@@ -74,6 +74,13 @@
   // module comme `protegeeEnCours`, pour la même raison : la garde par réserve se lit sur des chemins que la consigne traverse en profondeur, avec
   // des options réduites. `null` : pas une barre (aucun plancher de barre). Lue par `familleDuCalcul`.
   var familleEnCours = null;
+  // 01/12/2026 (Q3, MOTEUR §9.9 delta, I290) — 65 ANS ET PLUS CONNUS (`options.plus65`), un drapeau du module comme `protegeeEnCours`, pour la même raison : la
+  // reprise se lit sur des chemins que la consigne traverse en profondeur (le rejeu du compteur, la consigne de chaque séance passée). `false` : moins de 65 ans ou âge inconnu.
+  // Une option explicite (`o.plus65`, booléen) prime sur le drapeau (`faits.reprisesAvantLeTest` la donne, hors de tout calcul de consigne).
+  var plus65EnCours = false;
+  function plus65DuCalcul(o) {
+    return o && typeof o.plus65 === 'boolean' ? o.plus65 : plus65EnCours;
+  }
   function familleDuCalcul(opt) {
     return opt && typeof opt.famille === 'string' && opt.famille ? opt.famille : familleEnCours;
   }
@@ -82,13 +89,15 @@
     var aPru = !!options && !!options.prudence && typeof options.prudence === 'object';
     var aProt = !!options && typeof options.protegee === 'boolean';
     var aFam = !!options && options.famille !== undefined;
-    if (!aDeb && !aPru && !aProt && !aFam) return calcul();
-    var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours;
+    var aP65 = !!options && typeof options.plus65 === 'boolean';
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65) return calcul();
+    var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
+    if (aP65) plus65EnCours = options.plus65;
     if (aDeb) debutantEnCours = options.debutant;
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -1536,18 +1545,26 @@
   // 16/11/2026 — SANS RYTHME (une seule séance antérieure, écart habituel `null`) : une absence
   // STRICTEMENT supérieure à `SEUIL_REPRISE_LONGUE` jours = reprise longue, sinon aucune. UN
   // prédicat, lu par `repriseDe` et par `coupureDansLaFatigue` (une notion = une fonction).
-  function repriseSansRythme(depuis) {
-    return depuis > SEUIL_REPRISE_LONGUE ? REPRISE_LONGUE : AUCUNE_REPRISE;
+  // 01/12/2026 (Q3, I290) — À 65 ANS ET PLUS (âge connu, `o.plus65`), la reprise est LONGUE dès que l'absence dépasse `PRUDENCE.repriseAgeJours` (28, une
+  // CONVENTION prudente, comme les 84 jours : aucune étude ne mesure quatre semaines d'absence d'un seul exercice pendant que l'entraînement continue ;
+  // Grgic 2022, Coetsee 2015, Smith 2003) ET `PRUDENCE.repriseAgeFacteur` (2) fois l'écart habituel (au moins une séance de l'exercice sautée : un exercice fait
+  // une fois par mois n'est pas en reprise à chaque séance). Sans rythme connu, 28 jours suffisent. Le réglage n'y joue pas. Pour les autres, rien ne change.
+  // UN prédicat (`repriseApres`), lu par `repriseDe` et par `coupureDansLaFatigue` (la copie voulue de 229 : elle reçoit `o` aussi).
+  function repriseSansRythme(depuis, o) {
+    var seuil = plus65DuCalcul(o) ? PRUDENCE.repriseAgeJours : SEUIL_REPRISE_LONGUE;
+    return depuis > seuil ? REPRISE_LONGUE : AUCUNE_REPRISE;
   }
-  function repriseDe(seances, avant) {
+  function repriseApres(depuis, habituel, o) {
+    if (habituel === null) return repriseSansRythme(depuis, o);
+    if (plus65DuCalcul(o) && depuis > PRUDENCE.repriseAgeJours && depuis > PRUDENCE.repriseAgeFacteur * habituel) return REPRISE_LONGUE;
+    if (!(depuis > FACTEUR_COUPURE * habituel)) return AUCUNE_REPRISE;
+    return depuis <= SEUIL_REPRISE_LONGUE ? REPRISE_COURTE : REPRISE_LONGUE;
+  }
+  function repriseDe(seances, avant, o) {
     var coupure = instant(avant);
     var dates = anterieures(seances, avant).map(function (se) { return instant(se.debut); });
     if (coupure === null || !dates.length) return AUCUNE_REPRISE;
-    var habituel = ecartHabituel(seances, avant);
-    var depuis = (coupure - dates[dates.length - 1]) / JOUR;
-    if (habituel === null) return repriseSansRythme(depuis);
-    if (!(depuis > FACTEUR_COUPURE * habituel)) return AUCUNE_REPRISE;
-    return depuis <= SEUIL_REPRISE_LONGUE ? REPRISE_COURTE : REPRISE_LONGUE;
+    return repriseApres((coupure - dates[dates.length - 1]) / JOUR, ecartHabituel(seances, avant), o);
   }
 
   // ── §9.13 — LA CONSIGNE, EN CALCUL PUR ───────────────────────────────────
@@ -1612,6 +1629,8 @@
     plafondDeSautPrudent: 0.10,   // idem pour le débutant et les 65 ans et plus
     agePlafondBas: 65,            // « 65 ans et plus » (âge connu)
     ageUnCran: 50,                // le débutant de 50 ans et plus monte d'un cran à la fois
+    repriseAgeJours: 28,          // « 65 ans et plus » (Q3, I290) : la reprise longue au-delà de 28 jours d'absence… CONVENTION prudente (comme les 84 jours), jamais une mesure
+    repriseAgeFacteur: 2,         // … ET de plus de 2 fois l'écart habituel de l'exercice (au moins une séance sautée)
     reservePlancher: 2,           // la réserve affichée de la population protégée et de la reprise longue ne descend jamais sous 2
     // la réserve affichée à la barre (I241). Les quatre premières clés sont des CLASSES de barre (`classeDeBarre`) ; les autres, des MOUVEMENTS du catalogue
     // à la barre (27/11/2026, décision d'Aurélien : le soulevé roumain et le soulevé jambes tendues, `jambes_tendues`, 1 ; le good morning attend son `mouvement`).
@@ -2840,7 +2859,7 @@
       }
       if (!se) return null;
       if (plafondActif(seances, se.debut, nombre(se.palier)) !== null) return 'apres_zero';
-      if (repriseDe(vues, se.debut) === REPRISE_LONGUE) return 'reprise_longue';
+      if (repriseDe(vues, se.debut, opt) === REPRISE_LONGUE) return 'reprise_longue';
       return null;
     }
     // I252 / I252 bis — la capacité de la série `s` : ses reps SAISIES (`Palier.repsComptees`, jamais `repsPrudentes` : sinon le calcul prudent 68B
@@ -3037,7 +3056,7 @@
     // 3. La reprise prime sur tout le reste : après une coupure, le moteur ne
     // demande pas de rep de plus (§9.9), et au-delà de 12 semaines il repart un
     // cran dessous. Rien ici ne dit la durée de l'absence (CADRAGE §3.1 bis).
-    var reprise = repriseDe(vues, avant);
+    var reprise = repriseDe(vues, avant, opt);
     // §9.9 (delta 49-36, 01/10/2026) — UNE REPRISE NE VISE JAMAIS AU-DESSUS DU
     // HAUT DE LA ZONE (52,5 kg × 10 en Mix 6-8, séance du 01/10). Les reprises
     // seulement : l'étirement dépasse la zone exprès. Quand la borne
@@ -7306,7 +7325,7 @@
   function cleDuContrat(groupes, etat, mesure, options) {
     var o = options || {};
     try {
-      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, protegeeEnCours, o.protegee === true, prudenceEffective(debutantEnCours, prudenceEnCours), groupes],
+      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, protegeeEnCours, o.protegee === true, plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), groupes],
         function (k, v) { return v === undefined ? '\u0000u' : v; });
     } catch (e) { return null; }
   }
@@ -7733,7 +7752,7 @@
     var verdicts = [], blocages = [];
     liste.forEach(function (se, i) {
       if (o.toutes !== true && se.sousConsigne !== true) {
-        if (!premiere && repriseDe(liste.slice(0, i), se.debut) !== AUCUNE_REPRISE) repriseEnAttente = true;
+        if (!premiere && repriseDe(liste.slice(0, i), se.debut, o) !== AUCUNE_REPRISE) repriseEnAttente = true;
         return;
       }
       // La consigne que la séance a REÇUE, sa zone lue À SA FIN (§12.2 bis,
@@ -7758,7 +7777,7 @@
       // tenait la charge ; suivre sans progrès ne ferait pas monter la stagnation), une présence pour la reprise.
       if (!Modele().vote(se, 'compteur') || !k || k.etat === 'silence' || k.etat === 'tenue_apres_zero' || k.etat === 'retour_jour_sans' ||
           ((k.zone === null || k.zone === undefined) && !sansZoneMaisCompte) || P === null) {
-        if (!premiere && k && repriseDe(liste.slice(0, i), se.debut) !== AUCUNE_REPRISE) repriseEnAttente = true;
+        if (!premiere && k && repriseDe(liste.slice(0, i), se.debut, o) !== AUCUNE_REPRISE) repriseEnAttente = true;
         return;
       }
       var A = seriesAuPalier(v);
@@ -8580,7 +8599,7 @@
 
   // UNE COUPURE (§9.9) dans l'évaluation : une séance qui reprend après plus de 3 fois l'écart habituel, dans les 6 semaines
   // ou les 3 semaines qui les précèdent. `debuts` : le début de TOUTES les séances (une séance allégée est une présence).
-  function coupureDansLaFatigue(debuts, depuisLe, jusquAu) {
+  function coupureDansLaFatigue(debuts, depuisLe, jusquAu, o) {
     // 229 — le MÊME calcul que `repriseDe(liste.slice(0, i), …)` (§9.9 : les séances strictement antérieures, l'écart habituel
     // = la médiane des 8 derniers écarts, la coupure stricte), mais sur les dates triées une seule fois : avant, chaque séance de
     // la fenêtre retriait tout l'historique (plusieurs secondes par geste sur un téléphone). Le test 229 compare les deux.
@@ -8599,12 +8618,12 @@
       // distincts, sans rythme (16/11/2026) : le même prédicat que `repriseDe`, l'absence comptée depuis la dernière séance.
       var ecarts = ecartsDesJours(t.slice(0, j));
       if (ecarts === null) {
-        if (repriseSansRythme((t[i] - t[j - 1]) / JOUR) !== AUCUNE_REPRISE) return true;
+        if (repriseSansRythme((t[i] - t[j - 1]) / JOUR, o) !== AUCUNE_REPRISE) return true;
         continue;
       }
       var habituel = mediane(ecarts);
       if (habituel === null) continue;
-      if ((t[i] - t[j - 1]) / JOUR > FACTEUR_COUPURE * habituel) return true;
+      if (repriseApres((t[i] - t[j - 1]) / JOUR, habituel, o) !== AUCUNE_REPRISE) return true;
     }
     return false;
   }
@@ -8640,7 +8659,7 @@
     if (!f) { sortie.raison = 'semaines'; return sortie; }
     sortie.ancien = { debut: f.ancien.debut, fin: f.ancien.fin };
     sortie.recent = { debut: f.recent.debut, fin: f.recent.fin };
-    if (coupureDansLaFatigue(e.seances, f.ancien.debut, J)) { sortie.raison = 'coupure'; return sortie; }
+    if (coupureDansLaFatigue(e.seances, f.ancien.debut, J, e)) { sortie.raison = 'coupure'; return sortie; }
     var dans = function (fenetre) {
       return function (jr) { return !dansPeriodes(allegees, jr) && fenetre.semaines.indexOf(numeroDeSemaine(jr)) >= 0; };
     };

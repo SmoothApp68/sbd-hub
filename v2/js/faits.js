@@ -2444,10 +2444,12 @@
     // 19/11/2026 (MOTEUR §9.32, « Pas d'essai sur un vieux max ») — LA REPRISE DE CHAQUE BARRE au premier jour de la semaine de mesure : un FAIT, lu par
     // la notion existante (`Moteur.repriseDe` : les séances de la barre STRICTEMENT avant le jour, l'écart habituel, la coupure ; aucune fenêtre de
     // plus). Même gel que `unRMAvantLeTest` (minuit local du jour de début). `aucune` · `courte` · `longue` ; `Moteur.testBarreTestable` décide.
-    function reprisesAvantLeTest(c, slugs, debut) {
+    // 01/12/2026 (Q3, I290) — `plus65` : 65 ans et plus (`true` seulement, âge connu), GELÉ à ce même jour de début par l'appelant : la reprise longue à 65 ans et plus
+    // (`Moteur.repriseDe`, `o.plus65`) ne se lit pas à l'âge d'un autre jour.
+    function reprisesAvantLeTest(c, slugs, debut, plus65) {
       var avant = new Date(String(debut) + 'T00:00:00'), sortie = {};
       (slugs || []).forEach(function (slug) {
-        sortie[slug] = isNaN(avant.getTime()) ? null : Moteur.repriseDe(seancesDuSlug(c, slug), avant);
+        sortie[slug] = isNaN(avant.getTime()) ? null : Moteur.repriseDe(seancesDuSlug(c, slug), avant, { plus65: plus65 === true });
       });
       return sortie;
     }

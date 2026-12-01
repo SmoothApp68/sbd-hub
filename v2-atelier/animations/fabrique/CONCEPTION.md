@@ -139,12 +139,12 @@ dérogation dit sa raison et sa contre-mesure.
 | `coude_flexion_max_deg` | angle bras / avant-bras | ≤ 152 | leçon 7 |
 | `poignet_inclinaison_deg` | radiale / cubitale | ≤ 25 / ≤ 35 | leçon 7 |
 | (clavicule) | élévation de l'omoplate bras levé | ~10° n'est PAS un défaut | McClure 2001 (leçon 7) |
-| `pli_coude_cm` / `pli_genou_cm` | profondeur de l'avant-bras distal dans l'os du bras ; de la jambe et du pied dans l'os de la cuisse | ≤ 0,5 | à confirmer : le mollet touche la cuisse en squat profond (2 cm sur squat_barre) |
+| `pli_coude_cm` / `pli_genou_cm` | profondeur de l'avant-bras distal dans l'os du bras ; de la jambe et du pied dans l'os de la cuisse | ≤ 0,5, **à confirmer** : mesuré et montré, jamais un échec | le mollet touche la cuisse en squat profond (2 cm sur squat_barre ; 10 % des 481 au-delà de 1,1 cm) |
 | `sol_min_cm` | sommet le plus bas de la peau dessinée | ≥ −0,5 | seuil des JSON existants (`pieds_sol_cm` min −0,5) |
 | `prise_ecart_max_cm` | distance du point de prise de la main (`communs.PRISES`, relevé sur l'app) à l'axe du solide tenu, pour les prises que la recette déclare | ≤ 1,5 | seuil des JSON existants (`mains_barre` 1,45) |
-| `saut_os_max_deg` / `saut_os_max_cm` | écart d'une image au MILIEU de ses deux voisines (différence seconde : une remontée rapide n'est pas un saut), en rotation et au centre de l'os, boucle comprise | ≤ 25° / ≤ 6 cm | relevé sur les 481 (§7) |
+| `saut_os_max_deg` / `saut_os_max_cm` | écart d'une image au MILIEU de ses deux voisines (différence seconde : une remontée rapide n'est pas un saut), en rotation et au centre de l'os, boucle comprise | ≤ 25° / ≤ 8 cm | relevé sur les 481 : max 17,2° et 6,7 cm (§7) |
 | `articulations_disjointes_cm` | résidu du modèle articulé (un os qui quitte son articulation) | ≤ 0,2 | ≤ 0,06 sur les fichiers sains |
-| `materiel_mou_sous_la_peau_cm` | matériel `mou` (coussin, banc) dans le corps | ≤ 1,0 | à confirmer (le dos s'enfonce dans le banc) |
+| `materiel_mou_sous_la_peau_cm` | matériel `mou` (coussin, banc) dans le corps | ≤ 1,0, **à confirmer** : mesuré et montré, jamais un échec | le dos s'enfonce dans le coussin (10 % des 481 au-delà de 1,3 cm) |
 
 **Le témoin (leçon 1) est un test, pas une option** : pour chaque mesure de profondeur, on enfonce exprès un membre de
 2, 4, 6, 8 et 10 cm dans le corps ; la profondeur lue doit croître et rester à ±0,5 cm de l'enfoncement planté au-delà de 3 cm.
@@ -186,4 +186,34 @@ Une variante = `importer` + une modification des rotations locales ou des cibles
 
 ## 7. Résultats (tenu à jour par le lot)
 
-(rempli à la fin du lot)
+État au 01/12/2026 (branche `anim-fabrique`). Tests : `npx jest tests/unit/anim-` (import, fabrique, contrôles, commande) ;
+`npm test` complet vert (499 suites).
+
+**(a) Allers-retours.** Brut : 481/481 fichiers réécrits octet pour octet. Articulé (chaque pose repasse par le modèle) :
+≤ 0,023° et ≤ 0,05 cm par os sur 477 fichiers — l'écart vient des arrondis du fichier (4 et 2 décimales), ~22 % des nombres
+changent d'une unité sur leur dernière décimale. Hors de ça : 4 fichiers dont un pied est détaché de la cheville
+(rowing_elastique 5,1 cm, gainage_tape_epaule 3,1, poirier et poirier_contre_mur 2,6) ; le modèle les recolle.
+
+**(b) Trois animations refabriquées de zéro**, comparées image par image (angle de chaque rotation locale) :
+| animation | pire écart | où, et pourquoi |
+|---|---|---|
+| squat_barre | 4,8° | genou en milieu de descente : l'aisance n'est pas exactement celle de l'ancienne fabrique ; bras ≤ 1° |
+| developpe_couche_barre | 9,9° | constant sur l'avant-bras : l'app met une torsion dans le poignet (main / avant-bras), la fabrique la porte par l'avant-bras (le poignet n'a pas de rotation propre) |
+| curl_biceps_haltere | 14,8° | l'ancienne animation fait tourner le bras de 10° en 2 images au début de la montée ; la fabrique interpole sans saut. Poses figées ≤ 1° |
+
+**(c-d) `fabriquer.js --tous` sur les 481 JSON de l'app** (≈ 5 s par animation, 40 min en tout) : 85 en échec.
+| contrôle | échecs | ce que ça dit |
+|---|---|---|
+| hanche_flexion_max_deg | 19 | squats et soulevés : jusqu'à 143° (le bassin et les lombaires ne font qu'un os : la flexion lombaire est comptée à la hanche) — leçon 7 |
+| bras_dans_corps_cm | 19 | shrugs, kettlebells, swings, tirage entre les jambes : 1,8 à 3 cm. **14 des 49 dérogations `bras_corps` (posées au plafond de 3 cm de l'ancienne mesure) sont de vrais contacts** ; les 35 autres passent |
+| poignet_inclinaison_radiale | 26 | jusqu'à 44° (flexion_laterale_cou_disque, squat_overhead, arraché) |
+| cheville sans appui | 12 | burpee, step-up, relevé de genoux assis (jusqu'à 79°) |
+| articulations_disjointes_cm | 5 | les 4 pieds détachés + extension_mollets_hack_squat_machine (0,23 cm) |
+| coude, pli du coude, poignet cubital, jambe dans jambe, cheville en charge, matériel | 5, 4, 3, 2, 1, 1 | hip_thrust_poids_corps (coude 164°, poignet 67°), squat_avant (main sur le bras), abdos_ciseaux |
+Seuils À CONFIRMER, montrés sans échouer : pli du genou (90 au-delà de 0,5 cm), dos dans un coussin (79 au-delà de 1 cm).
+Recettes : curl et développé passent tout ; squat_barre échoue à la hanche (143°), comme l'animation de l'app.
+
+**Ce qui manque encore** : les recettes des autres familles (soulevé, militaire, tractions, rowing — leçon 9) ; la vérification
+à l'image (leçon 5 : un rendu des vues, aucun contrôle ne la remplace) ; un `rachis_mi` (§2) pour dire la hanche juste ; des
+sources pour les seuils « à confirmer » ; l'assembleur n'écrit pas encore de `bilan` (vide) ; les animations à `versions`
+(variantes `slug--x.json`) ne se fabriquent pas encore.

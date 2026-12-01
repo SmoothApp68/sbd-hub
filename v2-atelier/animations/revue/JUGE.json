@@ -1,0 +1,517 @@
+{
+ "corrections": [
+  {
+   "slug": "developpe_militaire_barre",
+   "consigne": "Départ (bouton Départ, et bas de la boucle) : avancer les coudes sous la barre, avant-bras verticaux de profil : flexion d'épaule de ~0° à 35-40°, coude de ~150° à 135-140°, barre posée sur l'avant des épaules ; la Fin ne change pas. Vérifier de profil qu'aucun coude ne reste derrière le buste.",
+   "priorite": 1,
+   "source": "https://stronglifts.com/overhead-press/ (coudes presque sous la barre de profil, avant-bras verticaux)"
+  },
+  {
+   "slug": "developpe_militaire_debout_barre",
+   "consigne": "Départ (bouton Départ, et bas de la boucle) : avancer les coudes sous la barre, avant-bras verticaux de profil : flexion d'épaule de ~0° à 35-40°, coude de ~150° à 135-140°, barre posée sur l'avant des épaules ; la Fin ne change pas. Vérifier de profil qu'aucun coude ne reste derrière le buste.",
+   "priorite": 1,
+   "source": "https://stronglifts.com/overhead-press/ (coudes presque sous la barre de profil, avant-bras verticaux)"
+  },
+  {
+   "slug": "developpe_militaire_assis_barre",
+   "consigne": "Départ (bouton Départ, et bas de la boucle) : avancer les coudes sous la barre, avant-bras verticaux de profil : flexion d'épaule de ~0° à 35-40°, coude de ~150° à 135-140°, barre posée sur l'avant des épaules ; la Fin ne change pas. Vérifier de profil qu'aucun coude ne reste derrière le buste.",
+   "priorite": 1,
+   "source": "https://stronglifts.com/overhead-press/ (coudes presque sous la barre de profil, avant-bras verticaux)"
+  },
+  {
+   "slug": "developpe_militaire_machine_smith",
+   "consigne": "Départ (bouton Départ, et bas de la boucle) : avancer les coudes sous la barre, avant-bras verticaux de profil : flexion d'épaule de ~0° à 35-40°, coude de ~150° à 135-140°, barre posée sur l'avant des épaules ; la Fin ne change pas. Vérifier de profil qu'aucun coude ne reste derrière le buste.",
+   "priorite": 1,
+   "source": "https://stronglifts.com/overhead-press/ (coudes presque sous la barre de profil, avant-bras verticaux)"
+  },
+  {
+   "slug": "developpe_militaire_barre_elastique",
+   "consigne": "Départ (bouton Départ, et bas de la boucle) : avancer les coudes sous la barre, avant-bras verticaux de profil : flexion d'épaule de ~0° à 35-40°, coude de ~150° à 135-140°, barre posée sur l'avant des épaules ; la Fin ne change pas. Vérifier de profil qu'aucun coude ne reste derrière le buste.",
+   "priorite": 1,
+   "source": "https://stronglifts.com/overhead-press/ (coudes presque sous la barre de profil, avant-bras verticaux)"
+  },
+  {
+   "slug": "souleve_de_terre_barre",
+   "consigne": "Départ (i0, et retour en bas) : hanches relevées de ~5 cm, genou de 74° à ~60°, flexion de hanche de 130° à 110-115°, dos plat, épaules juste devant la barre, barre au tibia sur le milieu du pied ; supprimer l'écrasement du ventre sur les cuisses (pli de maillage visible en 2×). Fin inchangée. Défaut manqué par R1.",
+   "priorite": 1,
+   "source": "https://www.strongerbyscience.com/trap-bar-deadlift/ (soulevé conventionnel : hanche ~100-110°, genou ~50-60° au départ ; barre hex : à 2-6° du conventionnel)"
+  },
+  {
+   "slug": "dips_triceps",
+   "consigne": "De 50 % à la Fin : inclinaison du tronc ramenée de 34° à ≤ 15°, coudes vers l'arrière (extension d'épaule ~45°, coude ~90°), jambes sous le corps ou un peu derrière ; dips_torse reste à ~32° et doit se distinguer de profil.",
+   "priorite": 2,
+   "source": "https://fitnessvolt.com/chest-dips-vs-triceps-dips/ (triceps : buste surtout droit, jambes sous soi ou un peu derrière ; torse : penché en avant)"
+  },
+  {
+   "slug": "dips_triceps_elastique",
+   "consigne": "De 50 % à la Fin : inclinaison du tronc ramenée de 34° à ≤ 15°, coudes vers l'arrière (extension d'épaule ~45°, coude ~90°), jambes sous le corps ou un peu derrière ; dips_torse reste à ~32° et doit se distinguer de profil.",
+   "priorite": 2,
+   "source": "https://fitnessvolt.com/chest-dips-vs-triceps-dips/ (triceps : buste surtout droit, jambes sous soi ou un peu derrière ; torse : penché en avant)"
+  },
+  {
+   "slug": "dips_triceps_assiste",
+   "consigne": "De 50 % à la Fin : inclinaison du tronc ramenée de 34° à ≤ 15°, coudes vers l'arrière (extension d'épaule ~45°, coude ~90°), jambes sous le corps ou un peu derrière ; dips_torse reste à ~32° et doit se distinguer de profil.",
+   "priorite": 2,
+   "source": "https://fitnessvolt.com/chest-dips-vs-triceps-dips/ (triceps : buste surtout droit, jambes sous soi ou un peu derrière ; torse : penché en avant)"
+  },
+  {
+   "slug": "dips_triceps_lestes",
+   "consigne": "De 50 % à la Fin : inclinaison du tronc ramenée de 34° à ≤ 15°, coudes vers l'arrière (extension d'épaule ~45°, coude ~90°), jambes sous le corps ou un peu derrière ; dips_torse reste à ~32° et doit se distinguer de profil.",
+   "priorite": 2,
+   "source": "https://fitnessvolt.com/chest-dips-vs-triceps-dips/ (triceps : buste surtout droit, jambes sous soi ou un peu derrière ; torse : penché en avant)"
+  },
+  {
+   "slug": "souleve_de_terre_haltere",
+   "consigne": "Bas (Fin) : genou de 95° à ~65-70°, hanches reculées et ~10 cm au-dessus des genoux, buste ~45°, haltères le long des jambes à mi-tibia (le texte) ; départ debout inchangé.",
+   "priorite": 2,
+   "source": "https://www.muscleandstrength.com/exercises/dumbbell-deadlift.html ; https://www.strongfirst.com/?p=100582 (charnière : hanches en arrière, au-dessus des genoux)"
+  },
+  {
+   "slug": "souleve_de_terre_barre_hex",
+   "consigne": "Départ (i0, et retour en bas) : genou de 107° à 75-80°, hanches ~10 cm au-dessus des genoux, flexion de hanche ≤ 115°, buste ~40-45° ; poignées, disques au sol et Fin inchangés.",
+   "priorite": 2,
+   "source": "https://www.strongerbyscience.com/trap-bar-deadlift/ (soulevé conventionnel : hanche ~100-110°, genou ~50-60° au départ ; barre hex : à 2-6° du conventionnel)"
+  },
+  {
+   "slug": "souleve_terre_kettlebell",
+   "consigne": "Départ (bas) : genou de 94° à ~70-75°, hanches au-dessus des genoux (texte), hanche ≤ 115°, dos plat, kettlebell au sol entre les pieds ; Fin inchangée.",
+   "priorite": 2,
+   "source": "https://www.muscleandstrength.com/exercises/dumbbell-deadlift.html ; https://www.strongfirst.com/?p=100582 (charnière : hanches en arrière, au-dessus des genoux) ; https://www.nasm.org/resource-center/exercise-library/kettlebell-deadlift"
+  },
+  {
+   "slug": "extension_triceps_haltere",
+   "consigne": "Toute la boucle : haltère vertical dans l'axe des avant-bras (rotation de 90°), mains l'une sur l'autre en cœur sous le disque du haut ; trajectoire inchangée (coudes vers le haut, descente derrière la nuque).",
+   "priorite": 2,
+   "source": "https://weighttraining.guide/exercises/seated-dumbbell-overhead-triceps-extension (haltère vertical, une main sur l'autre, mains en cœur sous le disque)"
+  },
+  {
+   "slug": "souleve_de_terre_deficit_barre",
+   "consigne": "Départ (i0) : flexion de hanche de 137° à ≤ 125° en relevant la poitrine (buste ~10° plus haut) et les hanches de 2 à 3 cm au plus ; genou ≥ 80° (un déficit garde PLUS de genou que le conventionnel, jamais une jambe tendue), barre au-dessus du milieu du pied, sur la cale.",
+   "priorite": 3,
+   "source": "https://powerliftingtechnique.com/deficit-deadlift-benefits/ (départ en déficit : hanches un peu plus basses, plus de flexion du genou) ; https://www.strongerbyscience.com/trap-bar-deadlift/ (soulevé conventionnel : hanche ~100-110°, genou ~50-60° au départ ; barre hex : à 2-6° du conventionnel)"
+  },
+  {
+   "slug": "souleve_de_terre_prise_arrache_barre",
+   "consigne": "Départ (i0) : NE PAS relever les hanches (consigne R1 rejetée). Garder les hanches juste au-dessus de la parallèle, genou ~85-90° (genoux un peu en avant de la barre), relever la poitrine : flexion de hanche de 142° à ≤ 125°, buste décollé des cuisses, épaules au-dessus ou juste devant la barre ; poignet ≤ 35° d'inclinaison cubitale vers t = 0,85 s.",
+   "priorite": 3,
+   "source": "https://www.garagegymreviews.com/snatch-grip-deadlift (prise arraché : hanches juste au-dessus de la parallèle, poitrine haute, dos plus incliné que le conventionnel)"
+  },
+  {
+   "slug": "souleve_terre_sumo_haltere",
+   "consigne": "Bas (Fin) : genou de 95° à ~75°, hanches ~8 cm au-dessus des genoux, buste plus penché (~45°), haltère tenu bras tendus entre les jambes, disque près du sol ; départ inchangé.",
+   "priorite": 3,
+   "source": "https://www.strongfirst.com/?p=100582 ; texte de la base (« les hanches restent au-dessus des genoux »)"
+  },
+  {
+   "slug": "souleve_terre_sumo_kettlebell",
+   "consigne": "Départ (bas) : relever les hanches de ~5 cm (genou 95° → ~80°), buste un peu plus penché, kettlebell au sol ; Fin inchangée. Un sumo garde des cuisses presque horizontales : ne pas aller au-delà.",
+   "priorite": 4,
+   "source": "https://www.nasm.org/resource-center/exercise-library/kettlebell-deadlift ; texte de la base"
+  },
+  {
+   "slug": "crunch_poulie",
+   "consigne": "De 75 % à la Fin : flexion du rachis de 68° à ~45°, coudes au-dessus du milieu des cuisses, tête au-dessus du niveau des hanches ; hanches inchangées (36°), la corde suit.",
+   "priorite": 3,
+   "source": "https://exrx.net/WeightExercises/RectusAbdominis/CBKneelingCrunch"
+  },
+  {
+   "slug": "extension_mollets_debout_barre",
+   "consigne": "Toute la boucle : extension d'épaule de 74° à 45-50° (pose de bras de squat_barre), coudes sous la barre vers le bas-arrière, mains juste à l'extérieur des épaules ; jambes inchangées.",
+   "priorite": 3,
+   "source": "https://www.acefitness.org/resources/everyone/exercise-library/51/calf-raises/"
+  },
+  {
+   "slug": "extension_mollets_debout_machine_smith",
+   "consigne": "Toute la boucle : extension d'épaule de 74° à 45-50° (pose de bras de squat_barre), coudes sous la barre vers le bas-arrière, mains juste à l'extérieur des épaules ; jambes inchangées.",
+   "priorite": 3,
+   "source": "https://www.acefitness.org/resources/everyone/exercise-library/51/calf-raises/"
+  },
+  {
+   "slug": "rowing_divergent_machine",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −36 (miroir exact de bras_d / moyeu_d) ; vérifier la vue face aux 5 instants.",
+   "priorite": 4,
+   "source": "Planche + capture 2× (levier gauche penché de 10°, droit vertical) ; ACE 2018 pour le geste"
+  },
+  {
+   "slug": "tirage_machine_convergente",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −36 (miroir exact de bras_d / moyeu_d) ; vérifier la vue face aux 5 instants.",
+   "priorite": 4,
+   "source": "Planche + capture 2× (levier gauche penché de 10°, droit vertical) ; ACE 2018 pour le geste"
+  },
+  {
+   "slug": "rowing_divergent_un_bras_machine",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −36 (miroir exact de bras_d / moyeu_d) ; vérifier la vue face aux 5 instants.",
+   "priorite": 4,
+   "source": "Planche + capture 2× (levier gauche penché de 10°, droit vertical) ; ACE 2018 pour le geste"
+  },
+  {
+   "slug": "rowing_convergent_un_bras_machine",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −36 (miroir exact de bras_d / moyeu_d) ; vérifier la vue face aux 5 instants.",
+   "priorite": 4,
+   "source": "Planche + capture 2× (levier gauche penché de 10°, droit vertical) ; ACE 2018 pour le geste"
+  },
+  {
+   "slug": "rowing_assis_machine",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −36, x et y égaux au côté droit (42,89 ; 175,02).",
+   "priorite": 4,
+   "source": "Planche + JSON"
+  },
+  {
+   "slug": "pompes_contre_mur",
+   "consigne": "Vues : face de trois quarts avant qui contourne le mur, p. ex. vues.face = [70, 10] comme extension_mollets_debout_poids_du_corps (vérifier à 380 px aux 5 instants ; [140, 10] proposé par R2 est à vérifier, il peut regarder de dos).",
+   "priorite": 4,
+   "source": "Planche : la vue Face ne montre que le mur / la porte"
+  },
+  {
+   "slug": "tirage_poitrine_bras_tendus_elastique",
+   "consigne": "Vues : vues.face = [70, 10] (ou [-90, 6], vue de dos) ; ne pas toucher au geste ni à la porte.",
+   "priorite": 4,
+   "source": "Planche : la vue Face ne montre que le mur / la porte"
+  },
+  {
+   "slug": "etirement_mollet_mur",
+   "consigne": "vues = { face: [70, 10], dos: [-45, 12] } ; vérifier le corps visible dans chaque vue.",
+   "priorite": 4,
+   "source": "Planche : la vue Face ne montre que le mur / la porte"
+  },
+  {
+   "slug": "etirement_soleaire",
+   "consigne": "vues = { face: [70, 10], dos: [-45, 12] } ; vérifier le corps visible dans chaque vue.",
+   "priorite": 4,
+   "source": "Planche : la vue Face ne montre que le mur / la porte"
+  },
+  {
+   "slug": "dips_negatif",
+   "consigne": "boucle.fin → instant « bas » (t = 4,6 s) et recopier cette image dans « fin ».",
+   "priorite": 4,
+   "source": "Planche : Fin = mi-descente ; texte de la base"
+  },
+  {
+   "slug": "releve_genoux_assis",
+   "consigne": "De 50 % à la Fin : cheville gardée à ~−17° (pied dans le prolongement) au lieu de +79° ; hanche et genou inchangés. Peu visible à 380 px, coût faible.",
+   "priorite": 5,
+   "source": "https://podiatry-anatomy-app.qut.edu.au/content/joints/ankle-rom.html"
+  },
+  {
+   "slug": "traction_negative",
+   "consigne": "boucle.fin → « bas » (t = 4,6 s), recopier dans « fin ».",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "traction_supination_negative",
+   "consigne": "boucle.fin → « bas » (t = 4,6 s), recopier dans « fin ».",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "traction_un_bras_negative",
+   "consigne": "boucle.fin → « bas » (t = 6,1 s), recopier dans « fin ».",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "muscle_up_negatif",
+   "consigne": "boucle.fin → « bas » (t = 6,5 s, suspension), recopier dans « fin ».",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "souleve_de_terre_avec_pause",
+   "consigne": "« fin » = la station debout de la boucle, pas la pause sous les genoux.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "fente_marchee",
+   "consigne": "« depart » = la station debout, pas le bas de la fente.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "fente_marchee_haltere",
+   "consigne": "« depart » = la station debout.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "fente_marchee_barre",
+   "consigne": "« depart » = la station debout.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "rowing_divergent_machine--prise_large",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −40 (miroir).",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "tirage_machine_convergente--prise_large",
+   "consigne": "materiel : bras_g.a et moyeu_g.position à z = −40 (miroir).",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "kickbacks_poulie",
+   "consigne": "vues.face qui contourne la colonne (trois quarts, p. ex. [60, 10]).",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "oiseau_machine",
+   "consigne": "vues.face = [-90, 6] ou trois quarts arrière.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "rowing_poulie_un_bras",
+   "consigne": "vues.face = [-90, 6] ou trois quarts.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "tirage_vertical_elastique",
+   "consigne": "vues.face = [-90, 6] ou trois quarts.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "extension_triceps_un_bras_poulie",
+   "consigne": "Aligner l'ancre du câble (z = 19) sous la potence dessinée.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  },
+  {
+   "slug": "squat_barre",
+   "consigne": "JSON : nom « Squat (Barre) » (celui de la base ; lu par aria-label), au lieu de « Squat Barre Basse (Barre) ». Geste inchangé.",
+   "priorite": 5,
+   "source": "Mineur retenu : coût faible (réglage de vue, de boucle, de matériel ou de nom)"
+  }
+ ],
+ "textes": {
+  "ecarte_machine": "Règle le siège pour avoir les poignées à hauteur d'épaules.\nAssieds-toi le dos contre le dossier et prends les poignées, les coudes légèrement fléchis.\nRamène les bras devant toi en serrant les pectoraux.\nOuvre lentement jusqu'à l'étirement, sans laisser la charge toucher la pile.\nGarde les épaules basses pendant tout le mouvement.",
+  "extension_triceps_haltere": "Assis ou debout, tiens un haltère à la verticale au-dessus de la tête, bras tendus.\nLes deux mains l'une sur l'autre, en cœur sous le disque du haut.\nDescends-le derrière la nuque en pliant les coudes.\nTends les bras pour le remonter.\nGarde les coudes pointés vers le haut, sans les écarter.",
+  "leg_extension_elastique": "Assieds-toi au bout d'un banc, les pieds à plat au sol, les genoux à 90°.\nFixe l'élastique au pied du banc, près du sol, et passe-le autour d'une cheville.\nGarde le dos droit, les mains sur les hanches.\nTends la jambe devant toi presque à l'horizontale, sans verrouiller le genou, et tiens 1 s.\nReviens lentement, la cuisse immobile sur le banc et l'autre pied à plat.\nFinis la série, puis change de jambe."
+ },
+ "muscles": {
+  "elevation_frontale_barre": {
+   "primaires": [
+    "deltoide_anterieur"
+   ],
+   "secondaires": [
+    "pectoraux"
+   ],
+   "stabilisateurs": []
+  },
+  "elevation_frontale_haltere": {
+   "primaires": [
+    "deltoide_anterieur"
+   ],
+   "secondaires": [
+    "pectoraux"
+   ],
+   "stabilisateurs": []
+  },
+  "elevation_frontale_poulie": {
+   "primaires": [
+    "deltoide_anterieur"
+   ],
+   "secondaires": [
+    "pectoraux"
+   ],
+   "stabilisateurs": []
+  },
+  "elevation_frontale_elastique": {
+   "primaires": [
+    "deltoide_anterieur"
+   ],
+   "secondaires": [
+    "pectoraux"
+   ],
+   "stabilisateurs": []
+  },
+  "tractions_scapulaires": {
+   "primaires": [
+    "grand_dorsal"
+   ],
+   "secondaires": [
+    "haut_du_dos",
+    "trapezes"
+   ],
+   "stabilisateurs": [
+    "avant_bras"
+   ]
+  },
+  "rowing_incline_poitrine_haltere": {
+   "primaires": [
+    "haut_du_dos",
+    "grand_dorsal"
+   ],
+   "secondaires": [
+    "biceps",
+    "deltoide_posterieur",
+    "trapezes"
+   ],
+   "stabilisateurs": [
+    "avant_bras"
+   ]
+  },
+  "seal_row_barre": {
+   "primaires": [
+    "haut_du_dos",
+    "grand_dorsal"
+   ],
+   "secondaires": [
+    "biceps",
+    "deltoide_posterieur",
+    "trapezes"
+   ],
+   "stabilisateurs": [
+    "avant_bras"
+   ]
+  },
+  "rowing_allonge_banc_haltere": {
+   "primaires": [
+    "haut_du_dos",
+    "grand_dorsal"
+   ],
+   "secondaires": [
+    "biceps",
+    "deltoide_posterieur",
+    "trapezes"
+   ],
+   "stabilisateurs": [
+    "avant_bras"
+   ]
+  },
+  "elevation_y_incline_haltere": {
+   "primaires": [
+    "trapezes"
+   ],
+   "secondaires": [
+    "deltoide_posterieur",
+    "haut_du_dos"
+   ],
+   "stabilisateurs": []
+  },
+  "curl_inverse_barre": {
+   "primaires": [
+    "avant_bras"
+   ],
+   "secondaires": [
+    "biceps"
+   ],
+   "stabilisateurs": []
+  },
+  "curl_inverse_barre_ez": {
+   "primaires": [
+    "avant_bras"
+   ],
+   "secondaires": [
+    "biceps"
+   ],
+   "stabilisateurs": []
+  },
+  "curl_inverse_haltere": {
+   "primaires": [
+    "avant_bras"
+   ],
+   "secondaires": [
+    "biceps"
+   ],
+   "stabilisateurs": []
+  },
+  "curl_inverse_pupitre_barre_ez": {
+   "primaires": [
+    "avant_bras"
+   ],
+   "secondaires": [
+    "biceps"
+   ],
+   "stabilisateurs": []
+  },
+  "curl_inverse_cable": {
+   "primaires": [
+    "avant_bras"
+   ],
+   "secondaires": [
+    "biceps"
+   ],
+   "stabilisateurs": []
+  },
+  "souleve_de_terre_roumain_haltere": {
+   "primaires": [
+    "ischio_jambiers",
+    "fessiers"
+   ],
+   "secondaires": [],
+   "stabilisateurs": [
+    "abdominaux",
+    "bas_du_dos"
+   ]
+  },
+  "souleve_terre_roumain_kettlebell": {
+   "primaires": [
+    "ischio_jambiers",
+    "fessiers"
+   ],
+   "secondaires": [],
+   "stabilisateurs": [
+    "abdominaux",
+    "bas_du_dos"
+   ]
+  },
+  "souleve_terre_roumain_elastique": {
+   "primaires": [
+    "ischio_jambiers",
+    "fessiers"
+   ],
+   "secondaires": [],
+   "stabilisateurs": [
+    "abdominaux",
+    "bas_du_dos"
+   ]
+  }
+ },
+ "rejetes": [
+  {
+   "slug": "souleve_de_terre_prise_arrache_barre",
+   "raison": "Défaut confirmé (hanche 142°, buste couché sur les cuisses), mais la consigne R1 (relever les hanches, genou 81° → 72°) sort le geste de sa technique : la prise arraché part hanches plus BASSES et poitrine haute (Garage Gym Reviews). Consigne réécrite."
+  },
+  {
+   "slug": "souleve_de_terre_deficit_barre",
+   "raison": "Consigne R1 amendée : la cible ≤ 130° est au plafond de la leçon 7 et ne juge rien (leçon 2) ; viser ≤ 125° par la poitrine, sans réduire le genou sous 80° (le déficit garde plus de genou)."
+  },
+  {
+   "slug": "souleve_de_terre_sumo",
+   "raison": "Mineur R1 non retenu : cuisses presque horizontales au départ (genou 85°, hanche 119°) restent une position de sumo admise ; aucun texte contredit."
+  },
+  {
+   "slug": "squat_barre / squat_avec_pause_barre / squat_barre_basse_barre",
+   "raison": "Hanche 135° en bas d'un squat barre basse sous la parallèle : pas corrigé (le pli ventre-cuisses se voit en 2× seulement) ; seul le nom du JSON de squat_barre est retenu."
+  },
+  {
+   "slug": "tractions_prise_mixte",
+   "raison": "Doute levé : la main droite est bien en supination (quaternion différent de tractions), prise mixte réelle."
+  },
+  {
+   "slug": "planche_laterale",
+   "raison": "Doute levé : coude à 97°, appui sur l'avant-bras, conforme au texte."
+  },
+  {
+   "slug": "vues.face = [-90, 6] (R3) / [140, 10] (R2)",
+   "raison": "Préférer une vue de trois quarts avant (p. ex. [70, 10], déjà en usage) : une « Face » qui montre le dos trompe ; à vérifier à 380 px dans chaque cas."
+  }
+ ],
+ "manques": [
+  {
+   "slug": "souleve_de_terre_barre",
+   "defaut": "Jugé « optimal » par R1. Au départ, hanche à 130,2° (le plafond) et genou à 74° : le buste est presque horizontal, couché sur les cuisses (pli du ventre visible en capture 2×), loin des ~100-110° de hanche et ~50-60° de genou d'un départ conventionnel (Stronger by Science). Exercice n° 3 en usage : priorité 1."
+  },
+  {
+   "slug": "dips_negatif / traction_negative / traction_supination_negative / traction_un_bras_negative / muscle_up_negatif",
+   "defaut": "Même défaut (Fin = mi-descente) jugé « a_corriger » par R2 et « mineur » par R3 : harmonisé, corrigé à coût faible."
+  }
+ ]
+}

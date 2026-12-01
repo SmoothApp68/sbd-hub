@@ -45,9 +45,11 @@ Ce que l'app ne lit pas (`controles`, `derogations`, `bilan`) est la trace de la
   `repere: "x devant, y haut, z côté droit"`. Sept maillages à peau : `muscles` (21 524 sommets, attribut `_MUSCLE`),
   `noyau` (10 180), `mains_B`, `mains_D`, `mains_O`, `mains_P_g`, `mains_P_d`. Le lecteur Node (`corps.js`) décode les accesseurs
   (entiers normalisés compris) et rend chaque sommet au repos en cm, ses 4 os et poids, et ses triangles.
-- **Le `noyau` est fait de 10 volumes FERMÉS** (chaque arête servie deux fois ; 13 arêtes à 4 faces, des contacts de coques) :
-  tête · tronc (avec moignons d'épaules et de hanches) · bras+coude (×2) · avant-bras distal (×2) · cuisse+jambe (×2) · pied (×2).
-  C'est ce qui rend possible une mesure de profondeur **par volume** (§5), qui ne plafonne pas (leçon 2).
+- **Le `noyau` est fait de 10 volumes FERMÉS** (chaque arête servie deux fois ; 13 arêtes à 4 faces) : tête · tronc · bras+coude
+  (×2) · avant-bras distal (×2) · cuisse+jambe (×2) · pied (×2). **Mais ce n'est pas le corps** (corrigé en construisant, 01/12) :
+  à la taille, le tronc du noyau n'a que 8 cm d'épaisseur, derrière les abdominaux. Le corps visible est la RÉUNION des solides
+  (22 groupes de muscles, chacun fermé à ses rares trous près, et le noyau), avec des vides et des fentes entre eux. La mesure de
+  profondeur se fait donc sur un **corps plein reconstruit** (§4, `voxels.js`).
 - **Les articulations ne sont pas dans le glTF** (aucune translation de nœud). Elles se déduisent des 481 animations : pour deux os
   A et B qui partagent une articulation, le centre c vérifie `T_A(c) = T_B(c)` à chaque image ; on le résout aux moindres carrés
   sur 8 968 poses. Résidus moyens 0,003 à 0,03 cm, max ≤ 0,06 cm (cheville : max 5,1 cm, un pied détaché dans 1 fichier à
@@ -97,14 +99,18 @@ La fabrique porte déjà le pli en deux parts dans son modèle (`rachis: {bas, h
 
 | fichier | rôle |
 |---|---|
-| `corps.js` | lit `corps-glb.json` : sommets au repos, os et poids, triangles, groupes de muscles, volumes fermés du noyau |
+| `corps.js` | lit `corps-glb.json` : sommets au repos, os et poids, triangles, groupes de muscles, morceaux du noyau |
 | `squelette.js` / `deduire-squelette.js` | la table des articulations (§2) et sa déduction depuis les JSON |
 | `pose.js` | modèle articulé ↔ 30 os : cinématique directe, `_mi`, décomposition d'une pose existante (import) |
 | `ik.js` | IK analytique à 2 os (bras : épaule-coude-poignet ; jambe : hanche-genou-cheville) avec un pôle (où va le coude/genou) |
 | `poseur.js` | pose un corps par CIBLES : bassin, pli du rachis, tête, omoplates, mains (position + orientation de prise), pieds |
 | `assembleur.js` | une RECETTE → le JSON format 8 : poses clés, étapes, courbe d'aisance, images, pistes, matériel, caméra, contrôles |
 | `peau.js` | la peau posée (skinning linéaire), le même calcul que three.js |
-| `controles.js` | les juges (§4), chacun avec son témoin |
+| `voxels.js` | le corps PLEIN au repos (voxels de 0,5 cm par région, champ de profondeur signé) : le juge des contacts (§4) |
+| `controles.js` | les juges (§4), chacun avec un test qui plante son défaut ; le témoin de la leçon 1 |
+| `communs.js` | le vocabulaire des recettes : angles anatomiques, miroir gauche/droite, prises des mains, étapes |
+| `cadrage.js` | la caméra : `Commun.chercherCamera` de l'app sur les points extrêmes de la peau posée et du matériel |
+| `comparer.js` | l'écart image par image, en angles, entre deux animations |
 | `importer.js` | un JSON existant → un objet de travail (métadonnées intactes + poses articulées) ; `exporter` le réécrit |
 | `recettes/*.js` | une recette par animation refabriquée (squat_barre, developpe_couche_barre, curl_biceps_haltere) |
 | `fabriquer.js` | la commande : `node v2-atelier/animations/fabrique/fabriquer.js <slug>` ou `--tous` |
@@ -125,27 +131,41 @@ dérogation dit sa raison et sa contre-mesure.
 
 | contrôle | mesure | seuil | source |
 |---|---|---|---|
-| `bras_dans_corps_cm` | profondeur max d'un sommet du bras (noyau bras/avant-bras + mains) DANS le volume fermé du tronc | ≤ 0,5 | leçons 1-2 |
-| `jambe_dans_jambe_cm` | profondeur max d'une jambe dans l'autre (volumes cuisse+jambe, pied) | ≤ 0,5 | leçons 1-2 |
-| `materiel_sous_la_peau_cm` | profondeur max d'un point de solide `collision` (hors prises tenues) dans un volume du corps | ≤ 0,5 | leçon 2 |
-| `hanche_flexion_max_deg` | angle cuisse / bassin | ≤ 130 (≤ 125 exercice repris) | leçon 7 (juge de l'audit, 27/11) |
-| `cheville_dorsiflexion_max_deg` | angle tibia / pied, au-delà du repos | ≤ 55 en charge, ≤ 30 sans appui | leçon 7 |
+| `bras_dans_corps_cm` | profondeur max d'un sommet du bras (muscles + noyau + main dessinée) dans le corps plein, tous os hors du bras | ≤ 0,5 | leçons 1-2 |
+| `jambe_dans_jambe_cm` | profondeur max d'une jambe dans les os de l'autre | ≤ 0,5 | leçons 1-2 |
+| `materiel_sous_la_peau_cm` | profondeur max d'un point de solide `collision` dans le corps plein (hors prise à moins de 12 cm d'une main, hors objet porté par un os) | ≤ 0,5 | leçon 2 |
+| `hanche_flexion_max_deg` | angle de la cuisse dans le plan sagittal du bassin (os `tronc`) | ≤ 130 (≤ 125 exercice repris) | leçon 7 (juge de l'audit, 27/11) |
+| `cheville_dorsiflexion_*_max_deg` | angle tibia / pied, au-delà du repos ; « en charge » si le pied est à moins de 1,5 cm du sol | ≤ 55 en charge, ≤ 30 sans appui | leçon 7 |
 | `coude_flexion_max_deg` | angle bras / avant-bras | ≤ 152 | leçon 7 |
 | `poignet_inclinaison_deg` | radiale / cubitale | ≤ 25 / ≤ 35 | leçon 7 |
 | (clavicule) | élévation de l'omoplate bras levé | ~10° n'est PAS un défaut | McClure 2001 (leçon 7) |
-| `pli_coude_min_deg` / `pli_genou_min_deg` | angle intérieur minimal (le pli de peau s'écrase en dessous) | ≥ 28 / ≥ 25 | 180 − 152 (leçon 7) ; genou : à confirmer |
-| `sol_min_cm` / `pieds_sol_cm` | sommet le plus bas de la peau ; pied d'appui au sol | ≥ −0,5 ; \|·\| ≤ 0,5 | seuil des JSON existants (`pieds_sol_cm` min −0,5 max 0,5) |
-| `prise_ecart_max_cm` | distance du centre de la main (os `main`) à l'axe de la prise | ≤ 1,5 | seuil des JSON existants (`mains_barre` 1,45) |
-| `saut_os_max_deg` | rotation max d'un os entre deux images consécutives (et image N−1 → 0) | ≤ 20 | à confirmer sur les 481 |
+| `pli_coude_cm` / `pli_genou_cm` | profondeur de l'avant-bras distal dans l'os du bras ; de la jambe et du pied dans l'os de la cuisse | ≤ 0,5 | à confirmer : le mollet touche la cuisse en squat profond (2 cm sur squat_barre) |
+| `sol_min_cm` | sommet le plus bas de la peau dessinée | ≥ −0,5 | seuil des JSON existants (`pieds_sol_cm` min −0,5) |
+| `prise_ecart_max_cm` | distance du point de prise de la main (`communs.PRISES`, relevé sur l'app) à l'axe du solide tenu, pour les prises que la recette déclare | ≤ 1,5 | seuil des JSON existants (`mains_barre` 1,45) |
+| `saut_os_max_deg` / `saut_os_max_cm` | écart d'une image au MILIEU de ses deux voisines (différence seconde : une remontée rapide n'est pas un saut), en rotation et au centre de l'os, boucle comprise | ≤ 25° / ≤ 6 cm | relevé sur les 481 (§7) |
+| `articulations_disjointes_cm` | résidu du modèle articulé (un os qui quitte son articulation) | ≤ 0,2 | ≤ 0,06 sur les fichiers sains |
+| `materiel_mou_sous_la_peau_cm` | matériel `mou` (coussin, banc) dans le corps | ≤ 1,0 | à confirmer (le dos s'enfonce dans le banc) |
 
 **Le témoin (leçon 1) est un test, pas une option** : pour chaque mesure de profondeur, on enfonce exprès un membre de
 2, 4, 6, 8 et 10 cm dans le corps ; la profondeur lue doit croître et rester à ±0,5 cm de l'enfoncement planté au-delà de 3 cm.
 Chaque contrôle a un test jest qui plante un défaut (bras dans le tronc, pied sous le sol, coude à 160°, main à 3 cm de la barre,
 saut de 40° entre deux images) et prouve qu'il est attrapé.
 
-La mesure par volume : un sommet est DANS un volume fermé si son nombre d'enroulement (winding number, somme des angles solides)
-vaut 1 ; sa profondeur est alors sa distance au triangle le plus proche du volume. Pas de normale : pas de plafond à 3 cm, pas de
-« face intérieure d'une coque fine » (le défaut des 45 dérogations `bras_corps` à 3 cm, cf. §6).
+**La mesure — le corps plein (`voxels.js`)**, après deux essais abandonnés (le noyau seul n'est pas le corps ; une « peau
+extérieure » choisie par lancer de rayons fuit par les fentes entre muscles) :
+1. chaque solide (composante connexe des muscles, morceau du noyau) est rempli par parité, en voxels de 0,5 cm, et rangé dans
+   sa RÉGION (tronc, tête, membre supérieur ×2, membre inférieur ×2) ;
+2. chaque région est FERMÉE à part (dilatation, remplissage du dehors, érosion ; le tronc tranche par tranche horizontale avec
+   un rayon de 5 cm, car il est ouvert au cou, aux épaules et aux hanches) : les vides et les fentes deviennent du corps
+   (tronc 29,8 L, profondeur max 11,3 cm), sans souder un bras au tronc ;
+3. chaque voxel appartient à l'os dominant du sommet le plus proche ; un champ de distance SIGNÉ (transformée de distance
+   exacte, Felzenszwalb & Huttenlocher 2012), lu par interpolation trilinéaire, donne la profondeur au mm ;
+4. un point posé p est DANS l'os b si T_b⁻¹(p) tombe dans le corps à un voxel de b : aucune normale, aucune face intérieure.
+   Les sommets à moins de 12 cm du centre de l'épaule (de la hanche) ne jugent pas un contact : c'est la peau de la jonction
+   (deltoïde sur l'omoplate, aine), qui glisse sur le tronc quand le membre bouge. Les sommets déjà dedans au repos non plus.
+
+Le témoin (test) : un point planté de 2 à 10 cm vers le voxel le plus profond du tronc est lu à ±0,5 cm, au repos comme dans
+le corps penché du bas du squat ; un bras enfoncé de 0 à 10 cm dans le flanc : la lecture croît (0 → plus de 5 cm).
 
 ## 5. L'IMPORT : un JSON existant comme point de départ d'une variante
 

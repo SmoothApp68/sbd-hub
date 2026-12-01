@@ -2578,6 +2578,19 @@
     return null;
   }
 
+  // 01/12/2026 (I60, MOTEUR §9.28) — UNE SÉANCE D'UNE PÉRIODE ALLÉGÉE NE SERT JAMAIS DE RÉFÉRENCE AUX RECULS : la liste des séances sans celles dont le
+  // jour civil tombe dans une période allégée (`[{ debut, fin }]` en jours civils, `periodesAllegees()` de l'app). À passer à `seancesAReculs` AVANT
+  // sa limite : les séances écartées ne mangent pas les 12 lues. Pure ; sans période, la liste rendue est la même.
+  function sansPeriodesAllegees(seances, periodes) {
+    var ps = (periodes || []).filter(function (p) { return p && p.debut && p.fin; });
+    if (!ps.length) return seances || [];
+    var Mo = racine.THMoteur;
+    return (seances || []).filter(function (s) {
+      var d = s && s.debut && Mo ? Mo.jourCivil(s.debut) : null;
+      return !(d && ps.some(function (p) { return p.debut <= d && d <= p.fin; }));
+    });
+  }
+
   // 193-5 (MOTEUR §9.28) — LES SÉANCES À RECULS de l'exercice, la plus récente d'abord (jusqu'à `max`) : la correction du max du jour se
   // rejoue sur elles. Même forme que `precedentAReculs`, plus l'effort noté de chaque série (`rpe`, `ressenti`), que la marge lit.
   function seancesAReculs(slug, seances, seriesDe, saufId, max) {
@@ -3664,6 +3677,7 @@
     toutesLesSeries: toutesLesSeries,
     precedentAReculs: precedentAReculs,
     seancesAReculs: seancesAReculs,
+    sansPeriodesAllegees: sansPeriodesAllegees,
     compter: compter,
     rempliesNonValidees: rempliesNonValidees,
     remettreSerie: remettreSerie,

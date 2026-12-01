@@ -8756,11 +8756,13 @@
   // changer depuis). Un fait lu sur l'historique ; le plan décide de l'écart.
   function reculsDeLaSeance(exos) {
     var sortie = {};
+    // 01/12/2026 (I60) — une séance d'une période allégée (décharge, semaine allégée, forme ajustée, veille légère) ne sert pas de référence aux reculs.
+    var lesSeancesHorsPeriodesAllegees = Seance.sansPeriodesAllegees(local.seances, periodesAllegees());
     (exos || []).forEach(function (x) {
       var slug = x && x.exercise_slug;
       if (!slug || Object.prototype.hasOwnProperty.call(sortie, slug)) return;
       if (!(x.series || []).some(function (s) { return Modele.estRecul(s); })) return;
-      var liste = Seance.seancesAReculs(slug, local.seances, seriesDe, seance ? seance.id : null, 12).map(function (prec) {
+      var liste = Seance.seancesAReculs(slug, lesSeancesHorsPeriodesAllegees, seriesDe, seance ? seance.id : null, 12).map(function (prec) {
         var cible = null;
         var rt = prec.routine_id ? (routines || []).filter(function (r) { return r && r.id === prec.routine_id; })[0] : null;
         var dans = rt ? (rt.exercices || []).filter(function (e) { return e && e.exercise_slug === slug; })[0] : null;

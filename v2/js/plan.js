@@ -7772,6 +7772,17 @@
   function verifierApresLaDecharge(plan, entrees, erreurs) {
     var M = Moteur();
     var periodes = entrees && entrees.periodesAllegees ? entrees.periodesAllegees : [];
+    // 01/12/2026 — I60 étendu aux séances lues par les reculs (`entrees.reculs[slug].historique[].seance.debut`), sans nouveau numéro (132).
+    var reculs = entrees && entrees.reculs ? entrees.reculs : {};
+    Object.keys(reculs).forEach(function (slug) {
+      var h = reculs[slug] && Array.isArray(reculs[slug].historique) ? reculs[slug].historique : [];
+      h.forEach(function (p) {
+        var d = p && p.seance && p.seance.debut ? M.jourCivil(p.seance.debut) : null;
+        if (d && periodes.some(function (q) { return q && q.debut && q.fin && q.debut <= d && d <= q.fin; })) {
+          erreurs.push('I60 — exercice ' + slug + ' : les reculs lisent une séance allégée (' + d + ') comme référence');
+        }
+      });
+    });
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var nom = ' — exercice ' + i + ' (' + (x && x.slug) + ') : ';
       var k = x && x.consigne;

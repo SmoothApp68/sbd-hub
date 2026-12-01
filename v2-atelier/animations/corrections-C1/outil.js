@@ -172,6 +172,7 @@ function finir(tr, slug, o) {
     }
     J.bilan = Object.assign({}, J.bilan || {}, { correction_C1: n });
   }
+  if (o.derogations) J.derogations = o.derogations;
   const texte = JSON.stringify(J);
   fs.writeFileSync(path.join(o.dossier || DOSSIER_MOUVEMENTS, slug + '.json'), texte);
   console.log((r.ok ? 'OK    ' : 'ÉCHEC ') + slug + (r.echecs.length ? ' : ' + r.echecs.map((e) => e.nom + '=' + e.valeur + ' ' + (e.ou || '')).join(' ; ') : ''));

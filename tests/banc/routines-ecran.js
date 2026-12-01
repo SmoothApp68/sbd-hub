@@ -2338,7 +2338,7 @@ const ALIAS_COMMUNS = [
     const vu = await pageSans.evaluate(() => (document.getElementById('liste-routines') || {}).textContent || '');
     sansCopie.vus.push(vu); sansCopie.fin = vu;
     if (/réseau|Réessayer/i.test(vu)) break;
-    await attendre(300);
+    await attendre(300);   // le pas d'une boucle d'attente d'état (pas un délai fixe)
   }
   ok('[790 témoin] sans copie des routines, elle dit qu’elle ne peut pas charger, et propose de réessayer',
     /réseau/i.test(sansCopie.fin) && /Réessayer/.test(sansCopie.fin), sansCopie.fin.replace(/\n+/g, ' | ').slice(0, 90));

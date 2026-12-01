@@ -9007,6 +9007,8 @@
       if (o.apres) {
         if (o.apres.titre) g.appendChild(el('div', 'q-sous-titre', o.apres.titre));
         g.appendChild(blocPuces(o.apres, a));
+        // 01/12/2026 — d'autres blocs sous les mêmes puces (la durée sous les jours, « Construis-le-moi » du parcours court).
+        (o.apres.suite || []).forEach(function (sb) { dessinerBlocDuQuestionnaire(g, sb, a); });
       }
     });
     return g;

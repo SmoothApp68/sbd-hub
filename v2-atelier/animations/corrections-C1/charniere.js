@@ -39,3 +39,23 @@ function poser(art, D, k, o) {
 }
 
 module.exports = { poser, milieuHanches, distBras };
+
+// la même correction du bassin et du rachis, mais les bras PENDENT (haltères tenus) : chaque bras garde sa forme et son
+// orientation du monde, il suit l'épaule (le poignet à la même place sous l'épaule qu'à l'origine)
+function poserBrasPendants(art, D, k) {
+  if (k < 1e-6) return art;
+  const m0 = P.cinematique(art), Hm = milieuHanches(m0), c0 = O.centres(m0);
+  const a = O.clone(art);
+  O.bougerTronc(a, (D.dth - D.del) * k, Hm, [D.dx * k, D.dy * k, 0]);
+  a.loc.thorax = M.qNorm(M.qMul(C.rachis({ flexion: D.del * k }), art.loc.thorax));
+  O.jambesFixes(a, m0);
+  const m1 = P.cinematique(a), c1 = O.centres(m1);
+  ['d', 'g'].forEach((c) => {
+    const W = M.add(c1['epaule_' + c], M.sub(c0['poignet_' + c], c0['epaule_' + c]));
+    const el = M.sub(c0['coude_' + c], c0['epaule_' + c]), ax = M.norm(M.sub(c0['poignet_' + c], c0['epaule_' + c]));
+    const pole = M.norm(M.sub(el, M.mul(ax, M.dot(el, ax))));
+    O.brasVers(a, c, W, M.len(pole) > 0.5 ? pole : [1, 0, 0], m0['main_' + c].q);
+  });
+  return a;
+}
+module.exports.poserBrasPendants = poserBrasPendants;

@@ -110,6 +110,7 @@ function signer(X, H, groupes, i, avant, etat) {
   delete cat[H.slug].famille; delete cat[H.slug].kg; delete cat[H.slug].salle;
   const o = { mesure: E.mesure, equipement: E.equipement, intention: 'progresser', reglage: H.reglage, edition: false,
     debutant: H.debutant, protegee: H.protegee || H.debutant || (H.age !== null && H.age >= 65), correction: H.zone,
+    plus65: H.age !== null && H.age >= 65,   // 01/12/2026 (Q3, I290) : comme `optionsDeConsigne` de l'app ; une version sans la règle l'ignore
     // 27/11/2026 : comme l'app (`Plan.cleDePlancherDe`), la clé du plancher — la barre, ou le mouvement `jambes_tendues` à la barre ; une version sans la fonction garde `famille`.
     famille: X.T.cleDePlancherDe && E.mouvement ? X.T.cleDePlancherDe(cat, H.slug) : E.famille,
     prudence: X.M.prudenceDeMontee({ debutant: H.debutant, age: H.age }) };

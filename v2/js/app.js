@@ -8005,6 +8005,8 @@
       // relevée au plancher de 2. Le même prédicat que le plan (`Moteur.populationProtegee`), jamais deviné (`plus65` : `true` seulement).
       protegee: Moteur.populationProtegee({ plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil),
                                             objectif: Profil.objectifDe(profil) }),
+      // 01/12/2026 (Q3, I290) — 65 ans et plus (`true` seulement, âge connu) : la reprise longue de la consigne (`Moteur.repriseDe`, MOTEUR §9.9 delta).
+      plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true,
       // Lot F, A1 (MOTEUR §9.26 ter, I241) — la barre de l'exercice (la barre ou un frère à la barre), ou `null` : la réserve affichée ne descend
       // pas sous le plancher de sa barre (`Moteur.plancherDeBarre`). Le plan la recalcule depuis le catalogue (`familleDeLExercice`).
       famille: Plan.cleDePlancherDe(index, slug),   // 27/11/2026 : la barre, ou le mouvement à plancher (le roumain) — `Moteur.cleDePlancher`
@@ -10331,14 +10333,17 @@
   }
   function jourPlus(jour, n) { return Moteur.jourCivil(new Date(Date.parse(jour + 'T12:00:00Z') + n * 86400000)); }
   var maxTestMemo = { cle: '', val: {} };
+  // 01/12/2026 (Q3, I290) — 65 ans et plus, GELÉ au début de la semaine de mesure (`jour` : le premier jour de la semaine), jamais à l'âge du jour du calcul.
+  function plus65AuJour(jour) { return Profil.plus65DuProfil(profil, new Date(String(jour) + 'T00:00:00')) === true; }
   function semaineDeTestDesEntrees(exos) {
     var T = testDesCartes();
     if (!T) return null;
     var slugs = (exos || []).map(function (x) { return x && x.exercise_slug; }).filter(Boolean);
-    var cle = T.debut + '|' + slugs.join(',') + '|' + (local.series || []).length;
+    var p65 = plus65AuJour(T.debut);
+    var cle = T.debut + '|' + slugs.join(',') + '|' + (local.series || []).length + '|' + p65;
     if (maxTestMemo.cle !== cle) maxTestMemo = { cle: cle, val: faits.maxEstimesAvantLeTest(corpus(), slugs, T.debut),
                                                   series: faits.seriesDesMaxEstimesAvantLeTest(corpus(), slugs, T.debut),
-                                                  reprises: faits.reprisesAvantLeTest(corpus(), slugs, T.debut) };
+                                                  reprises: faits.reprisesAvantLeTest(corpus(), slugs, T.debut, p65) };
     return { debut: T.debut, fin: T.fin, modes: T.modes || {}, mesures: T.mesures || {}, refus: T.refus || {}, arrets: T.arrets || {},
              maxEstimes: maxTestMemo.val, seriesDuMax: maxTestMemo.series, reprises: maxTestMemo.reprises };
   }
@@ -10346,9 +10351,10 @@
   // et la MÊME règle (`Moteur.testBarreTestable`) que le plan. `{ slug: { testable, raison } }`.
   var barresTestablesMemo = { cle: '', val: {} };
   function barresTestablesLe(jour) {
-    var cle = jour + '|' + (local.seances || []).length + '|' + (local.series || []).length;
+    var p65 = plus65AuJour(jour);
+    var cle = jour + '|' + (local.seances || []).length + '|' + (local.series || []).length + '|' + p65;
     if (barresTestablesMemo.cle === cle) return barresTestablesMemo.val;
-    var maxs = faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, jour), reprises = faits.reprisesAvantLeTest(corpus(), Modele.BARRES, jour);
+    var maxs = faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, jour), reprises = faits.reprisesAvantLeTest(corpus(), Modele.BARRES, jour, p65);
     var sortie = {};
     Modele.BARRES.forEach(function (slug) { sortie[slug] = Moteur.testBarreTestable({ max: maxs[slug], reprise: reprises[slug] }); });
     barresTestablesMemo = { cle: cle, val: sortie };

@@ -178,3 +178,43 @@ function finir(tr, slug, o) {
   return r;
 }
 module.exports.finir = finir;
+
+// l'écart (cm) entre l'axe d'une barre et la peau des SEULS os listés (p. ex. les tibias), |z| ≤ zmax
+function ecartBarreOs(monde, main, pt, zmax, seuls, rayon) {
+  const cp = corps(), garde = new Set(seuls.map((n) => cp.os.indexOf(n)));
+  let best = Infinity;
+  for (const m of peau(monde, main, true)) m.pts.forEach((v, i) => {
+    if (Math.abs(v[2]) > zmax) return;
+    const o = m.os[i], w = m.poids[i]; let dom = 0; for (let j = 1; j < 4; j++) if (w[j] > w[dom]) dom = j;
+    if (!garde.has(o[dom])) return;
+    const d = Math.hypot(v[0] - pt[0], v[1] - pt[1]) - (rayon || 1.4); if (d < best) best = d;
+  });
+  return best;
+}
+// tourner le tronc (racine) de `deg` autour de z (+ = penché en avant) autour du point `pivot` (monde), puis le translater de `dt`
+function bougerTronc(art, deg, pivot, dt) {
+  const q = M.qAxe([0, 0, 1], -deg), r = art.racine;
+  const nq = M.qNorm(M.qMul(q, r.q)), nt = M.add(M.add(pivot, M.qRot(q, M.sub(r.t, pivot))), dt || [0, 0, 0]);
+  art.racine = { q: nq, t: nt };
+}
+// re-poser les deux jambes : chevilles et pieds gardés où ils sont dans `mondeRef`, le genou vers son pôle d'origine
+function jambesFixes(art, mondeRef) {
+  ['d', 'g'].forEach((c) => {
+    const A = M.appliquer(mondeRef['tibia_' + c], S.centre('cheville', c)), Qp = mondeRef['pied_' + c].q;
+    const H = M.appliquer(mondeRef.tronc, S.centre('hanche', c)), K = M.appliquer(mondeRef['tibia_' + c], S.centre('genou', c));
+    const ax = M.norm(M.sub(A, H)), v = M.sub(K, H), pole = M.norm(M.sub(v, M.mul(ax, M.dot(v, ax))));
+    jambeVers(art, c, A, pole, Qp);
+  });
+}
+// re-poser les deux bras sur leurs points de prise (monde), axe de prise `axe(c)`, pôle et poignet de la pose `ref`
+function brasSurPrise(art, ref, main, points, axe) {
+  const mr = P.cinematique(ref), out = {};
+  ['d', 'g'].forEach((c) => {
+    const sh = M.appliquer(mr['omoplate_' + c], S.centre('epaule', c)), el = M.appliquer(mr['avbp_' + c], S.centre('coude', c));
+    const g = points[c], ax = M.norm(M.sub(g, sh)), v = M.sub(el, sh);
+    let pole = M.sub(v, M.mul(ax, M.dot(v, ax))); if (M.len(pole) < 1e-3) pole = [1, 0, 0];
+    out[c] = prise(art, c, main, g, axe(c), M.norm(pole), ref.loc['main_' + c]);
+  });
+  return out;
+}
+module.exports.ecartBarreOs = ecartBarreOs; module.exports.bougerTronc = bougerTronc; module.exports.jambesFixes = jambesFixes; module.exports.brasSurPrise = brasSurPrise;

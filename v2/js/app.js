@@ -29,6 +29,7 @@
   var Export = racine.THExport;
   var Mentions = racine.THMentions;   // 212
   var Silhouettes = racine.THSilhouettes;   // 218
+  var Ecran = racine.THEcran;   // l'écran reste allumé en séance (26/11/2026)
   var Mouvement = racine.THMouvement;   // 271 — l'animation 3D du mouvement (onglet « Comment faire »)
   var Generateur = racine.THGenerateur;
   var Rejeu = racine.THRejeu, Bilan = racine.THBilan;
@@ -53,10 +54,18 @@
   var faits = racine.THFaits.creer();
 
   var vues = {};
-  var local = { semaineChoix: [], seances: [], series: [], exercices: [], alias: [], pesees: [], zones: [], modes: [],
-                predictions: [], sousConsigne: {}, parisLegers: [], escalier: [], parSeance: null,
-                blocs: [], programme: [], records: [], connues: {},
-                objectifs: [], objectifsDispo: null, parisObjectif: [] };
+  // P0 (28/11/2026) — LA MÉMOIRE D'UN COMPTE VIDE : une seule fabrique, au démarrage comme quand un compte part
+  // (`oublierLaMemoireDuCompte`). « Quitter » en recopiait une à la main, sans `alias`, `blocs` ni `programme`.
+  function localVide() {
+    return { semaineChoix: [], seances: [], series: [], exercices: [], alias: [], pesees: [], zones: [], modes: [],
+             predictions: [], sousConsigne: {}, parisLegers: [], escalier: [], parSeance: null,
+             blocs: [], programme: [], records: [], connues: {},
+             objectifs: [], objectifsDispo: null, parisObjectif: [] };
+  }
+  var local = localVide();
+  // P0 — le compte dont la mémoire porte les données (`null` : aucune). Un autre compte qui entre la trouve vidée
+  // AVANT toute attente du disque (`garantirProprietaire`).
+  var compteEnMemoire = null;
   var etat = { code: 'vide', libelle: '', local: false };
   var syncEnCours = false;
   // 117 (audit du 16/10, 06 #1) — le nombre d'envois de séries confirmés depuis l'ouverture. Le rapprochement des
@@ -74,15 +83,117 @@
   function generationValide(g) { return g === generation; }
   // Le cache va être vidé : ce qui était en vol n'écrira plus, et les verrous
   // des tâches en vol sont libérés pour le compte qui suit.
+  // (Ce que le compte qui part laisse EN MÉMOIRE — les gestes sociaux, les questions au coach — se vide avec le reste,
+  // `oublierLaMemoireDuCompte`.)
   function nouvelleGeneration() {
     generation++;
     syncEnCours = false;
     vidangeEnCours = false;
     vidangeARelancer = false;
-    // 107 — les gestes sociaux confirmés et le refus à dire appartiennent au compte qui part.
-    social.confirmes = []; social.refus = null; social.aRafraichir = null;
-    // 160 — le nombre de questions qui restent aujourd'hui appartient au compte qui part.
+  }
+
+  // ⚠️ P0 (28/11/2026, synthèse de la vague 3 §1.1) — L'ÉTAT DU COMPTE NE SE VIDE QU'ICI.
+  //
+  // Il se vidait à la main à quatre endroits (« Quitter », un autre compte qui entre, la session qui se termine
+  // seule, la génération), quatre listes différentes : la session de A finie sans « Quitter », B entrait sur le même
+  // téléphone avec les chauffes coupées, le « plus léger » du jour et le son de A — et, si le stockage ne répondait
+  // pas à cet instant, avec l'historique, les routines et la séance de A, restés en mémoire.
+  //
+  // `pour` :
+  //   · 'memoire'    — la mémoire seule (un autre compte se présente : avant même de lire le disque) ;
+  //   · 'session'    — la session est finie : la mémoire et la session ; le disque RESTE (il attend le retour du compte) ;
+  //   · 'changement' — un autre compte entre (`ancien` → `nouveau`) : la mémoire, les réglages d'appareil du compte
+  //                    qui part (`Quitter.effacerReglagesDuCompte`), puis les magasins, échangés
+  //                    (`Cache.changerDeCompte` : sa file et ce qui attend lui sont gardés). Un échec du disque REMONTE ;
+  //   · 'quitter'    — « Quitter » : la mémoire et la session, tout le disque, le jeton, puis toutes les clés `th-v2…`.
+  // Tout ce qui ne touche que la mémoire est fait AVANT la première attente : la fonction est `async`, son début est
+  // synchrone.
+  async function viderEtatDuCompte(pour, ancien, nouveau) {
+    var surLeDisque = pour === 'changement' || pour === 'quitter';
+    // 59-5 — avant de vider le disque : ce qui était en vol pour le compte qui part n'écrira plus.
+    if (surLeDisque) nouvelleGeneration();
+    // Les réglages d'appareil du compte qui part, AVANT la mémoire : elle relit ce qui reste (un appareil neuf).
+    if (pour === 'changement') Quitter.effacerReglagesDuCompte([stockageSur('localStorage'), stockageSur('sessionStorage')]);
+    oublierLaMemoireDuCompte();
+    if (pour === 'session' || pour === 'quitter') {
+      // Plus de session : plus aucune vue authentifiée rendue ; la prochaine entrée, même du même compte, est complète.
+      sessionActive = null; entreeFaitePour = null;
+      recuperation = null; renduPour = null;
+    }
+    // 60-2c — le pseudo à inscrire est celui du compte QUI ENTRE (posé avant `signUp`) : seul « Quitter » le jette.
+    if (pour === 'quitter') pseudoAInscrire = null;
+    if (pour === 'changement') {
+      // 117 / 118 — tout est vidé SAUF la file du compte qui part et ce qui attend hors d'elle, gardés sous son
+      // identifiant ; ceux du compte qui entre lui sont rendus (relus juste après : `chargerCache`, `chargerSeanceLocale`,
+      // `chargerProfilLocal`). Seul « Quitter » explicite vide une file, après sa fenêtre.
+      var changement = await Cache.changerDeCompte(ancien, nouveau, gardesDuCompte(), preparerGardesDuCompte);
+      if (changement && changement.rendue && changement.rendue.length) {
+        console.warn('File d\u2019envoi rendue à ce compte : ' + changement.rendue.length + ' envoi(s) gardé(s) depuis sa dernière visite.');
+      }
+    }
+    if (pour === 'quitter') {
+      try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
+      // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
+      try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
+      // 59-2 — PUIS toutes les clés `th-v2…` de l'appareil (et le sexe du dessin des muscles). Après le jeton, jamais
+      // avant : effacé d'abord, `signOut` ne trouverait plus de session à révoquer côté serveur.
+      Quitter.effacerStockages([stockageSur('localStorage'), stockageSur('sessionStorage')]);
+      oublierLaMemoireDuCompte();   // relit des stockages vides : un appareil neuf
+    }
+  }
+
+  // La mémoire du compte, à zéro : ses données, ses écrans en cours, ses réveils, ses mémos, ses réglages relus du
+  // stockage de l'appareil. UNE liste. Une variable d'état ajoutée demain s'ajoute ICI, et nulle part ailleurs.
+  function oublierLaMemoireDuCompte() {
+    compteEnMemoire = null;
+    local = localVide();
+    faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
+    etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
+    memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
+    parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
+    maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
+    journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
+    // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
+    routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
+    // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
+    seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
+    suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
+    oublierSuppressionDifferee();
+    // Un « Annuler » prêt à réécrire les routines du compte qui part.
+    faitVariation = null; faitEquilibre = null;
+    // 106 / 121 — le groupe, ses messages gardés hors ligne, et le social (liens, badge, guilde, gestes confirmés).
+    oublierGroupe();
+    oublierSocial();
+    // 160 — le nombre de questions qui restent aujourd'hui.
     if (Assistant) Assistant.oublier();
+    // Le profil, et son envoi en attente avec lui : le rejouer sur le compte suivant écrirait sa ligne `profiles`.
+    profil = null; profilAEnvoyer = false; refusProfil = null;
+    fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
+    // 272 — le niveau d'entraînement.
+    niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
+    // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
+    sourdine = false; modeRPE = false; refusChauffes = null;
+    dossiersReplies = lireDossiersReplies(); avisVus = lireAvisVus();
+  }
+
+  // P0 — le stockage du téléphone ne répond pas au moment de vérifier à qui est le cache : on ne sait pas à qui
+  // appartient ce qu'il contient. L'entrée s'ARRÊTE, et le dit : continuer, c'était risquer d'afficher les données
+  // d'un autre compte (le `catch` avalait l'erreur).
+  var PHRASE_STOCKAGE_MUET = 'Le stockage du téléphone ne répond pas. Recharge l\u2019app.';
+  function arreterLEntree(e) {
+    console.warn('Entrée arrêtée, le propriétaire du cache ne se vérifie pas :', texteErreur(e));
+    viderEtatDuCompte('session');
+    allerA(Routeur.CONNEXION, {}, true);
+    rendreEntree('connexion');
+    $('erreur-connexion').textContent = PHRASE_STOCKAGE_MUET;
+  }
+
+  // La session se termine toute seule (jeton révoqué, mot de passe changé ailleurs) : la mémoire part, le disque reste
+  // pour le retour du compte ; ses réglages d'appareil partiront si c'est un AUTRE compte qui entre.
+  function sessionTerminee() {
+    viderEtatDuCompte('session');
+    allerA(Routeur.CONNEXION, {}, true);
+    rendreEntree('connexion', { garderCode: true });
   }
   var lundiAffiche = null;   // le lundi de la semaine à l'écran
   var gardes = [];           // vues qui peuvent refuser la sortie (§ écran de saisie)
@@ -1050,8 +1161,8 @@
     try { reponsesDeSaisie = (await Cache.lireMeta(CLE_REPONSES_SAISIE)) || {}; }
     catch (e) { reponsesDeSaisie = {}; }
     // 106 — les messages du groupe écrits hors ligne, gardés sur le téléphone : ils partiront au retour du réseau.
-    try { grp.file = Social.fileDeMessages(await Cache.lireBrouillon(CLE_FILE_GROUPE)); }
-    catch (e) { grp.file = []; }
+    try { grp.file = Social.fileDeMessages(await Cache.lireBrouillon(CLE_FILE_GROUPE)); grpFileLue = true; }
+    catch (e) { grp.file = []; grpFileLue = false; }
     // 121 (05 #5) — ce que l'appareil a déjà fait partir de mes nombres de guilde (comparé au démarrage).
     try { scoresGuildeConnus = (await Cache.lireMeta(CLE_SCORES_GUILDE)) || null; }
     catch (e) { scoresGuildeConnus = null; }
@@ -1132,63 +1243,14 @@
   // Le cache appartient à un compte et à un seul. Un cache qui survivrait à un
   // changement de compte montrerait les séances de quelqu'un d'autre.
   async function garantirProprietaire(userId) {
+    // P0 — la mémoire d'un autre compte part AVANT toute attente du disque.
+    if (compteEnMemoire !== (userId || null)) viderEtatDuCompte('memoire');
     var meta = await Cache.lireMeta('proprietaire');
     if (Sync.cacheAppartientA(meta, userId)) return;
-    // 59-5 — un autre compte entre : ce qui était en vol pour le précédent
-    // n'écrira plus (même règle que « Quitter »).
-    nouvelleGeneration();
-    // 117 (audit du 16/10, 06 #6) — tout est vidé SAUF la file du compte qui part, gardée sous son identifiant ; et
-    // la file gardée pour le compte qui entre lui est rendue (relue juste après, `chargerSeanceLocale`). Seul
-    // « Quitter » explicite vide une file, après sa fenêtre.
-    // 118 — et ce qui attend HORS de la file (la réponse de profil, les messages du groupe) : gardé de même, rendu de
-    // même (relu juste après, `chargerCache` et `chargerProfilLocal`).
-    var changement = await Cache.changerDeCompte(meta && meta.userId, userId, gardesDuCompte(), preparerGardesDuCompte);
-    if (changement && changement.rendue && changement.rendue.length) {
-      console.warn('File d\u2019envoi rendue à ce compte : ' + changement.rendue.length + ' envoi(s) gardé(s) depuis sa dernière visite.');
-    }
-    // Les routines (leur copie locale, magasin `routines`, vient d'être vidée avec les autres par `changerDeCompte`) appartiennent au
-    // compte précédent : les laisser en mémoire montrerait la bibliothèque de
-    // quelqu'un d'autre le temps d'une requête.
-    routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
-    // La séance en cours et la file appartiennent au compte précédent. Le
-    // changement de compte ci-dessus a vidé leurs magasins (la file, gardée à
-    // part pour lui) ; on remet la mémoire d'accord avec le disque.
-    seance = null; attente = []; chrono = null;
-    oublierSuppressionDifferee();
-    // §12.9 (49-U13) — les séances sous consigne aussi (le brouillon qui les
-    // porte vient d'être effacé avec le reste).
-    local.sousConsigne = {};
-    local.parisLegers = [];
-    local.escalier = [];
-    local.blocs = [];
-    local.programme = [];
-    local.connues = {};
-    // 106 — le groupe et ses messages gardés appartiennent au compte précédent (leur brouillon vient d'être vidé).
-    oublierGroupe();
-    // 121 (05 #13) — le social aussi : ses liens, son badge, sa guilde, ce qu'il a publié.
-    oublierSocial();
-
-    // 109 — les objectifs et leurs paris appartiennent au compte précédent.
-    local.objectifs = []; local.objectifsDispo = null; local.parisObjectif = [];
-    // 58-2 — le journal des records aussi (son magasin vient d'être vidé), et
-    // son remplissage : il se décidera pour le compte qui arrive.
-    local.records = [];
-    // 59-2 — les paris du compte précédent : leur magasin est désormais vidé
-    // avec les autres (`MAGASINS`), la mémoire le suit.
-    local.predictions = [];
-    journalDecide = false;
-    remplissage = null;
-    // Le profil aussi appartient au compte précédent — et son envoi en attente
-    // avec lui. Le rejouer sur le compte suivant écrirait la taille de
-    // quelqu'un d'autre dans sa ligne `profiles`.
-    // ⚠️ MAIS PAS LE PSEUDO À INSCRIRE (60-2c). Il n'est pas l'état du compte précédent : c'est celui du
-    // compte QUI ENTRE, posé par `soumettreEntree` juste avant `signUp` — et un compte neuf n'est jamais
-    // propriétaire du cache, donc cette branche s'exécute à CHAQUE inscription. Le remettre à zéro ici
-    // faisait naître la ligne de profil sans pseudo. Il tombe ailleurs : « Quitter » (`deconnecter`),
-    // l'échec d'une inscription, une connexion (`soumettreEntree`) et la création de la ligne (`chargerProfil`).
-    profil = null; profilAEnvoyer = false; refusProfil = null;
-    fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
-    faits.oublierDates();
+    // Un autre compte entre (P0 : UNE fonction, `viderEtatDuCompte`) : ce qui était en vol pour le précédent n'écrira
+    // plus, ses réglages d'appareil partent, sa mémoire aussi, et les magasins changent de compte — sa file et ce qui
+    // attend hors d'elle lui sont gardés. Le pseudo à inscrire (60-2c) est celui du compte QUI ENTRE : il reste.
+    await viderEtatDuCompte('changement', meta && meta.userId, userId);
     await Cache.ecrireMeta('proprietaire', { userId: userId });
   }
 
@@ -2171,6 +2233,20 @@
   }
   function poserSilhouette(sexe) {
     try { racine.localStorage.setItem(CLE_SILHOUETTE, Silhouettes.sexeValide(sexe)); } catch (e) { /* tant pis : le choix ne dure que le temps de l'écran */ }
+  }
+
+  // 26/11/2026 — « Garder l'écran allumé en séance » : une préférence PAR APPAREIL (`localStorage`, jamais en base), allumée par défaut.
+  // `ecranAllume` (`ecran.js`) ne tient le verrou d'écran que pendant une séance ; rien n'est écrit.
+  var CLE_ECRAN_ALLUME = 'th-v2-ecran-allume';
+  function lireEcranAllume() {
+    try { return racine.localStorage.getItem(CLE_ECRAN_ALLUME) !== '0'; } catch (e) { return true; }
+  }
+  var ecranAllume = Ecran.creer({ navigateur: racine.navigator, document: doc, actif: lireEcranAllume });
+  function suivreLEcran() { if (ecranAllume) ecranAllume.synchroniser(!!seance); }
+  function basculerEcranAllume() {
+    try { racine.localStorage.setItem(CLE_ECRAN_ALLUME, lireEcranAllume() ? '0' : '1'); } catch (e) { /* tant pis : le choix ne dure pas */ }
+    suivreLEcran();
+    rendreProfilEcran();
   }
 
   // La vue de « Ta semaine et tes équilibres » pour « Ton parcours » : l'analyse, la dernière proposition acceptée, les gestes.
@@ -3749,8 +3825,11 @@
   }
   // 106 — LA FILE EST GARDÉE SUR LE TÉLÉPHONE (le brouillon du cache, comme la séance) : écrite AVANT le premier essai
   // d'envoi, réécrite à chaque départ. Un « Quitter » en vol n'y réécrit rien (la génération).
+  // D1 — une file du groupe non lue au démarrage ne s'écrase pas par une file vide.
+  var grpFileLue = true;
   function garderFileGroupe(g) {
     if (g !== undefined && !generationValide(g)) return Promise.resolve();
+    if (!grpFileLue && !grp.file.length) return Promise.resolve();
     return Cache.ecrireBrouillon(CLE_FILE_GROUPE, grp.file.length ? grp.file : null).catch(function (e) {
       console.warn('La file des messages du groupe n’a pas pu être gardée :', texteErreur(e));
     });
@@ -4507,6 +4586,12 @@
     if (suppressionDifferee) await solderSuppression();
     semerSeance();
     try {
+      // D1 — un brouillon non lu au démarrage ne s'écrase pas : on le relit, sinon on ne l'écrit pas.
+      if (!seanceLue && !(await reprendreLaLectureLocale()) && !seanceLue) {
+        var nonLue = new Error('Le brouillon de séance n\u2019a pas pu être lu : rien n\u2019est écrit par-dessus');
+        nonLue.code = 'SEANCE_NON_LUE';
+        throw nonLue;
+      }
       await Cache.ecrireBrouillon('seance', seance);
       demanderPersistance();
     } catch (e) {
@@ -4558,10 +4643,35 @@
     return res;
   }
 
+  // D1 — la lecture ratée au démarrage se reprend ICI, à la prochaine écriture (aucun minuteur) : si le disque répond
+  // enfin, la file relue se FOND avec ce qui a été posé entre-temps, et le brouillon relu n'est pris que si aucune autre
+  // séance n'est apparue. Sinon : on n'écrit rien, on le dit.
+  async function reprendreLaLectureLocale() {
+    if (fileLue && seanceLue) return true;
+    var r;
+    try { r = await Cache.lireLeLocal(Seance.marquerLeBrouillonDAvant); }
+    catch (e) { return false; }
+    if (!fileLue && r.fileLue) { attente = Attente.fusionnerLue(r.attente, attente); fileLue = true; }
+    if (!seanceLue && r.seanceLue) {
+      if (!r.seance) seanceLue = true;
+      else if (!seance) { seance = r.seance; seanceLue = true; }
+      else if (seance.id === r.seance.id) seanceLue = true;
+    }
+    return fileLue && seanceLue;
+  }
+  async function ecrireLaFile() {
+    if (!fileLue && !(await reprendreLaLectureLocale()) && !fileLue) {
+      var e = new Error('La file locale n\u2019a pas pu être lue : rien n\u2019est écrit par-dessus');
+      e.code = 'FILE_NON_LUE';
+      throw e;
+    }
+    return Cache.ecrireAttente(attente);
+  }
+
   async function poser(operation) {
     noterGesteEnVol(operation);
     attente = Attente.poser(attente, operation);
-    try { await Cache.ecrireAttente(attente); }
+    try { await ecrireLaFile(); }
     catch (e) { console.warn('File non persistée :', texteErreur(e)); direSauvegardeImpossible(); }
     rendreEtatSync();
     vidanger();   // volontairement PAS attendu : la saisie ne dépend pas du réseau
@@ -4623,6 +4733,7 @@
     vue.addEventListener('touchcancel', function () { y0 = null; dy = 0; cacherTirage(); });
   }
 
+  var PHRASE_AUTRE_FENETRE = 'TrainHub est ouvert dans une autre fenêtre : ferme-la, puis recharge celle-ci.';
   function rendreEtatSync() {
     // 219 — la barre change de hauteur quand le texte paraît ou disparaît : re-mesurée par la même fonction que les autres.
     if (Rendu.majEnvoiBandeau($('bandeau-seance'), texteEnvoiSeance())) mesurerBarres();
@@ -4632,6 +4743,11 @@
     // (une ancienne version) : l'app a démarré sans elle, sur le réseau ; elle le dit, au lieu d'attendre sans fin.
     if (Cache.estBloquee && Cache.estBloquee()) {
       Rendu.rendreEtat(noeud, { code: 'bloque', libelle: 'Données de l\u2019appareil indisponibles : ferme l\u2019autre onglet de l\u2019app' });
+      return;
+    }
+    // D1 — une autre fenêtre de l'app écrit sur l'appareil : celle-ci lit seulement, et le dit.
+    if (Cache.estLecteur && Cache.estLecteur()) {
+      Rendu.rendreEtat(noeud, { code: 'bloque', libelle: PHRASE_AUTRE_FENETRE });
       return;
     }
     var decide = Attente.deciderEtat(etat, attente);
@@ -4681,7 +4797,7 @@
         // la marque : c'est elle que `issueSociale` lit (un PREMIER envoi n'est jamais « rejoué »).
         if (op.table === Attente.SOCIAL && !op.parti) {
           attente = Attente.marquerParti(attente, op.cle);
-          await Cache.ecrireAttente(attente).catch(function () {});
+          await ecrireLaFile().catch(function () {});
           if (!generationValide(g)) return;
         }
         var echec = await Attente.envoyer(op, executer, refermerSeancesSauf);
@@ -4699,7 +4815,7 @@
           // (`issueSociale`, `Social.issueDuGeste`).
           var issue = Attente.apresEchec(attente, op, echec, issueSociale);
           attente = issue.file;
-          await Cache.ecrireAttente(attente).catch(function () {});
+          await ecrireLaFile().catch(function () {});
           if (issue.suite === 'faite') { noterGesteSocial(op, null); continue; }
           if (issue.suite === 'refusee') {
             console.warn('Geste social refusé par la base (' + op.cle + ') :', texteErreur(echec));
@@ -4740,7 +4856,7 @@
         // Les observations qui attendaient repartent (`apresSucces`).
         attente = Attente.apresSucces(attente, op);
         if (op.table === Attente.SETS) envoisDeSeries++;
-        await Cache.ecrireAttente(attente).catch(function () {});
+        await ecrireLaFile().catch(function () {});
         if (op.table === Attente.OBSERVATIONS) await confirmerObservation(op);
         if (op.table === Attente.SOCIAL) noterGesteSocial(op, null);
       }
@@ -5090,7 +5206,7 @@
     var r = Attente.reparerIdentifiants(attente, uuid);
     if (!r.entrees) return;
     attente = r.file;
-    try { await Cache.ecrireAttente(attente); }
+    try { await ecrireLaFile(); }
     catch (e) { console.warn('File réparée non persistée :', texteErreur(e)); }
     console.warn('File réparée : ' + r.lignes + ' série(s) sans identifiant dans ' +
       r.entrees + ' envoi(s) — ' + 'déblocage et renvoi complet.');
@@ -5113,7 +5229,7 @@
     var r = Attente.reparerBornes(attente, Seance.bornerLigne);
     if (!r.entrees) return;
     attente = r.file;
-    try { await Cache.ecrireAttente(attente); }
+    try { await ecrireLaFile(); }
     catch (e) { console.warn('File réparée non persistée :', texteErreur(e)); }
     console.warn('File réparée : ' + r.entrees + ' envoi(s) hors bornes débloqué(s)' +
       (r.lignes ? ', ' + r.lignes + ' série(s) bornée(s)' : '') + '.');
@@ -5129,7 +5245,7 @@
     var r = Attente.reparerConflitsEnCours(attente);
     if (!r.entrees) return;
     attente = r.file;
-    try { await Cache.ecrireAttente(attente); }
+    try { await ecrireLaFile(); }
     catch (e) { console.warn('File réparée non persistée :', texteErreur(e)); }
     console.warn('File réparée : ' + r.entrees + ' séance(s) en conflit « une seule en cours » débloquée(s).');
   }
@@ -5140,7 +5256,7 @@
     var r = Attente.reparerSchema(attente);
     if (!r.entrees) return;
     attente = r.file;
-    try { await Cache.ecrireAttente(attente); }
+    try { await ecrireLaFile(); }
     catch (e) { console.warn('File réparée non persistée :', texteErreur(e)); }
     console.warn('File : ' + r.entrees + ' envoi(s) refusé(s) faute de colonne ou de table retenté(s).');
   }
@@ -5345,15 +5461,18 @@
   // Toujours résolue (jamais rejetée) : on l'attend sans jamais en dépendre.
   var verificationSeance = null;
 
+  // D1 — UNE LECTURE RATÉE N'EST JAMAIS UNE FILE VIDE. `Cache.lireLeLocal` lit le brouillon, sa passerelle et la file
+  // chacun pour soi. Ce qui n'a pas été lu reste marqué (`seanceLue`, `fileLue`) : tant que la file n'est pas lue, rien
+  // ne l'écrit (`ecrireLaFile`) — le disque garde ce qu'il porte, et la lecture est reprise à la prochaine écriture.
+  var seanceLue = true, fileLue = true;
   async function chargerSeanceLocale() {
-    try {
-      seance = await Cache.lireBrouillon('seance');
-      // 21/11/2026 (I253) — un brouillon d'une version d'avant la marque de la série de mesure : la passerelle, au brouillon seulement.
-      if (seance) seance = Seance.marquerLeBrouillonDAvant(seance);
-      attente = await Cache.lireAttente();
-    } catch (e) {
-      console.warn('Séance locale illisible :', texteErreur(e));
-      seance = null; attente = [];
+    var r = await Cache.lireLeLocal(Seance.marquerLeBrouillonDAvant);
+    seance = r.seance; attente = r.attente; seanceLue = r.seanceLue; fileLue = r.fileLue;
+    // 21/11/2026 (I253) — la passerelle d'un brouillon d'avant la marque de la série de mesure : si elle lève, le brouillon brut est gardé.
+    if (r.passerelleEnEchec) console.warn('Brouillon relu sans passerelle :', texteErreur(r.passerelleEnEchec));
+    if (!r.seanceLue || !r.fileLue) {
+      console.warn('Séance locale illisible, rien n\u2019est écrit par-dessus :', texteErreur(r.erreur));
+      direSauvegardeImpossible();
     }
     // §9.13 bis (49-U3) — les consignes figées de CETTE séance, relues avec
     // elle. Une lecture qui échoue ne coûte qu'un recalcul : on n'invente rien.
@@ -5400,7 +5519,7 @@
     if (!lignes || !lignes.length) {
       var avant = attente.length;
       attente = Attente.retirer(attente, Attente.cleDe(Attente.RECORDS, id));
-      if (attente.length !== avant) await Cache.ecrireAttente(attente).catch(function () {});
+      if (attente.length !== avant) await ecrireLaFile().catch(function () {});
       return;
     }
     var r = Sync.ajouterAuJournal(local.records, lignes);
@@ -5657,6 +5776,7 @@
     // 91 — mon XP de la séance part au groupe (nulle jeu éteint) ; le récap du groupe viendra après le mien.
     publierFinPourLeGroupe(finie, jeuDuRecap);
     seance = null; chrono = null; arreterMinuteur();
+    suivreLEcran();
     // La barre s'efface AVEC la séance : la laisser affichée lui ferait
     // traverser la fin, et la réserve du bas la suivrait.
     rendreChrono();
@@ -6273,6 +6393,7 @@
     // resté seul était refusé à vie par la base (sa séance n'existe pas) : « 1 envoi refusé » pour toujours.
     attente = Attente.retirerSeance(attente, id, idsSeriesDe(seance));
     seance = null; chrono = null; arreterMinuteur();
+    suivreLEcran();
     rendreChrono();
     await Cache.ecrireBrouillon('seance', null);
     await oublierConnues(id);
@@ -11290,6 +11411,7 @@
 
   function rendreSeance() {
     montrer('seance', Routeur.SAISIE);
+    suivreLEcran();
     reactionPerimee = false;
     routinesATardivesEnAttente = false;   // F2 — ce rendu lit les routines d'à présent
     ecouterSortieDesChamps();
@@ -17464,8 +17586,24 @@
   async function entrerVraiment(session) {
     sessionActive = session || null;
     var userId = session && session.user && session.user.id;
+    // ⚠️ P0 (28/11/2026) — À QUI EST LE CACHE ? Si le stockage ne le dit pas, l'entrée s'arrête (`arreterLEntree`) :
+    // l'erreur était avalée et l'entrée continuait, sur la mémoire ou le disque d'un autre compte. Seule exception, la
+    // base tenue par une autre page de l'app restée ouverte (117, `Cache.estBloquee`) : elle est hors service pour
+    // TOUTE cette page — rien du disque ne se lira —, la mémoire d'un autre compte est déjà vidée, et l'app démarre
+    // sur le réseau en le disant (ECRAN-SAISIE).
+    // D1 — UN SEUL ONGLET ÉCRIT : le verrou se prend ICI, avant toute lecture et toute écriture du cache, hors rendu.
+    // Une page qui ne l'obtient pas lit, n'écrit rien, et le dit (`rendreEtatSync`).
+    try { await Cache.devenirEcrivain(); } catch (e) { /* refus : la page reste lecteur */ }
     try {
       await garantirProprietaire(userId);
+    } catch (e) {
+      // D1 + P0 — une page LECTEUR (un autre onglet écrit, `Cache.devenirEcrivain`) ne peut pas échanger les magasins :
+      // la mémoire de l'autre compte est déjà vidée, rien n'est écrit, la page lit — ce n'est pas un stockage muet.
+      if (!(Cache.estBloquee && Cache.estBloquee()) && !(e && e.code === 'LECTEUR')) return arreterLEntree(e);
+      console.warn('Cache local indisponible :', texteErreur(e));
+    }
+    compteEnMemoire = userId || null;
+    try {
       await chargerCache();
     } catch (e) {
       console.warn('Cache local indisponible :', texteErreur(e));
@@ -17595,54 +17733,9 @@
   // l'écran de connexion et les données restent là pour la prochaine ouverture.
   async function deconnecter() {
     departs++;
-    // 272 — le niveau d'entraînement : rien ne passe d'un compte au suivant.
-    niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
-    departs++;
-    // 59-5 — AVANT DE VIDER QUOI QUE CE SOIT : une nouvelle génération. Tout
-    // écrivain asynchrone encore en vol (synchro, journal, remplissage,
-    // vidange, profil) abandonnera sans écrire ; les verrous des tâches en
-    // vol sont libérés pour le compte suivant.
-    nouvelleGeneration();
-    // Avant toute chose : plus de session, donc plus aucune vue authentifiée
-    // rendue — y compris par un retour qui atterrirait sur une ancienne entrée.
-    sessionActive = null;
-    // La prochaine entrée, même du même compte, repart du disque (vidé).
-    entreeFaitePour = null;
-    try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
-    local = { semaineChoix: [], seances: [], series: [], exercices: [], pesees: [], zones: [], modes: [],
-              predictions: [], sousConsigne: {}, parisLegers: [], escalier: [], parSeance: null,
-              records: [], connues: {}, objectifs: [], objectifsDispo: null, parisObjectif: [] };
-    journalDecide = false;
-    notesEnCours = {};
-    // Les routines vivent en mémoire, pas dans le cache — mais elles
-    // appartiennent quand même au compte qui part.
-    routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0;
-    seance = null; attente = []; chrono = null; arreterMinuteur();
-    oublierSuppressionDifferee();
-    // 106 — le groupe aussi, et ses messages gardés hors ligne (leur brouillon vient d'être vidé) : les envoyer au nom du
-    // compte suivant serait parler à sa place.
-    oublierGroupe();
-    // 121 (05 #13) — et le social du compte qui part (liens, badge des demandes, guilde, ce qu'il a publié).
-    oublierSocial();
-    // Le profil appartient au compte qui part, et son envoi en attente avec lui :
-    // rejouer une modification de profil sur le compte suivant serait pire que
-    // de la perdre.
-    profil = null; profilAEnvoyer = false; refusProfil = null; pseudoAInscrire = null;
-    fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
-    recuperation = null; renduPour = null;
-    faits.oublierDates();
-    remplissage = null;
-    // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface
-    // localement quand le serveur ne répond pas).
-    try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
-    // 59-2 — PUIS toutes les clés `th-v2…` de l'appareil : le jeton s'il en
-    // restait, et les réglages retenus pour ce compte (le son du repos, la
-    // bascule effort, les « non merci » des chauffes, les dossiers repliés, la
-    // garde de développement). Après le jeton, jamais avant : effacé d'abord,
-    // `signOut` ne trouverait plus de session à révoquer côté serveur. La
-    // mémoire revient aux valeurs d'un appareil neuf.
-    Quitter.effacerStockages([stockageSur('localStorage'), stockageSur('sessionStorage')]);
-    sourdine = false; modeRPE = false; refusChauffes = null; dossiersReplies = {};
+    // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
+    // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
+    await viderEtatDuCompte('quitter');
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -17760,17 +17853,21 @@
   // ⚠️ LE CACHE D'ABORD, LE RÉSEAU ENSUITE, ET JAMAIS D'ATTENTE. Le profil
   // s'affiche hors ligne comme le reste : il tient dans le magasin `meta`, qui
   // existe depuis la version 1 du cache — aucune montée de version ici.
+  // D1 — une lecture ratée du profil à envoyer n'est pas « rien à envoyer » : on n'écrit pas `false` par-dessus.
+  var profilEnvoiLu = true;
   async function chargerProfilLocal() {
     try {
       var v = await Cache.lireMeta(CLE_PROFIL);
       if (v) profil = v;
       profilAEnvoyer = Profil.lireEnAttente(await Cache.lireMeta(CLE_PROFIL_ENVOI));
-    } catch (e) { /* cache indisponible : on repartira du réseau */ }
+      profilEnvoiLu = true;
+    } catch (e) { profilEnvoiLu = false; /* cache indisponible : on repartira du réseau */ }
   }
 
   async function sauverProfilLocal() {
     try {
       await Cache.ecrireMeta(CLE_PROFIL, profil);
+      if (!profilEnvoiLu && !profilAEnvoyer) return;
       await Cache.ecrireMeta(CLE_PROFIL_ENVOI, profilAEnvoyer);
     } catch (e) { /* rien à faire : la copie réseau reste la référence */ }
   }
@@ -19874,7 +19971,10 @@
           { titre: 'AFFICHAGE', lignes: [
             { libelle: 'Faits seulement', sansValeur: true,
               sous: 'Masque le niveau, l’XP, les succès, les titres et les cadres. Garde les records, les courbes, les paris et les jalons.',
-              interrupteur: { actif: modeSobre(), surBascule: basculerModeSobre } }
+              interrupteur: { actif: modeSobre(), surBascule: basculerModeSobre } },
+            { libelle: 'Garder l’écran allumé en séance', sansValeur: true,
+              sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',
+              interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } }
           ] },
           // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
           { titre: 'MES DONNÉES', lignes: [
@@ -20379,7 +20479,7 @@
   // séances, c'est 50 entrées, et `Cache.ecrireAttente` réécrit toute la file.
   async function poserPaquet(ops) {
     ops.forEach(function (op) { attente = Attente.poser(attente, op); });
-    try { await Cache.ecrireAttente(attente); }
+    try { await ecrireLaFile(); }
     catch (e) { console.warn('File non persistée :', texteErreur(e)); direSauvegardeImpossible(); }
     rendreEtatSync();
     vidanger();
@@ -21408,13 +21508,7 @@
       }
       if (session) { oublierCodeEnAttente(); entrer(session); return; }   // 27/11/2026 : une session ouverte, l'adresse en attente n'attend plus personne
       if (Auth.sessionPersistee()) return;
-      sessionActive = null;
-      entreeFaitePour = null;
-      recuperation = null; renduPour = null;
-      fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
-      profil = null; faits.oublierDates();
-      allerA(Routeur.CONNEXION, {}, true);
-      rendreEntree('connexion', { garderCode: true });
+      sessionTerminee();
     });
 
     // ── DÉMARRAGE SANS RÉSEAU ────────────────────────────────────────────

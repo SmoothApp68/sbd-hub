@@ -32,13 +32,20 @@ function bac() {
     lireTout: (m) => { lectures.push('tout:' + m); return Promise.resolve([]); },
     lireBrouillon: (c) => { lectures.push('brouillon:' + c); return Promise.resolve(null); },
     lireAttente: lire('attente', []),
-    lireMeta: (c) => { lectures.push('meta:' + c); return Promise.resolve(null); }
+    lireMeta: (c) => { lectures.push('meta:' + c); return Promise.resolve(null); },
+    // D1 — `chargerSeanceLocale` lit par `lireLeLocal` : les mêmes deux lectures (brouillon, file) ; et le verrou de l'écrivain.
+    lireLeLocal: () => {
+      lectures.push('brouillon:seance'); lectures.push('attente');
+      return Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true });
+    },
+    devenirEcrivain: () => Promise.resolve(true)
   };
   const vue = { hidden: true };
   const ctx = {
     console: { warn: () => {} },
     racine: { location: { pathname: '/' } },
     Cache: cache,
+    seanceLue: true, fileLue: true,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,
     entreeEnCours: null, entreeFaitePour: null,
@@ -202,12 +209,14 @@ describe('ce qui reste une entrée complète', () => {
     DANGEREUSES.forEach((l) => expect(b.lectures).toContain(l));
   });
 
+  // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (« Quitter » et la session finie seule).
   test('`deconnecter` et le rappel sans session remettent bien la marque à zéro', () => {
-    const deco = extraire('deconnecter');
-    expect(deco).toMatch(/entreeFaitePour = null/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'\)/);
+    expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\)/);
+    expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?entreeFaitePour = null/);
     // 70 — le rappel reçoit aussi l'événement (`PASSWORD_RECOVERY`).
     const rappel = APP.match(/Auth\.surChangement\(function \(session, evenement\) \{[\s\S]*?\n    \}\);/);
-    expect(rappel && rappel[0]).toMatch(/entreeFaitePour = null/);
+    expect(rappel && rappel[0]).toMatch(/if \(Auth\.sessionPersistee\(\)\) return;\s*sessionTerminee\(\);/);
   });
 
   test('deux entrées simultanées au démarrage partagent la même promesse (garde existante)', async () => {

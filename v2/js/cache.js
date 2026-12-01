@@ -35,8 +35,9 @@
   //   à froid sans réseau, on démarre depuis elle). Sans perte : un cache d'avant s'ouvre, le magasin naît vide et se remplit à la
   //   première lecture réussie. Rafraîchi en entier (`remplacerTout`) ; l'ÉCRITURE d'une routine reste en ligne.
   var VERSION = 9;
-  // ⚠️ C'EST CETTE LISTE QUE « QUITTER » VIDE (`viderTout`) : un magasin qui
-  // n'y est pas survit à la déconnexion et se relit sous le compte suivant.
+  // Les magasins que cette version CRÉE. Depuis P0 (28/11/2026), « Quitter » (`viderTout`) et le changement de
+  // compte (`changerDeCompte`) ne vident plus cette liste : ils PARCOURENT les magasins de la base
+  // (`nomsDesMagasins`), si bien qu'un magasin oublié ici serait vidé quand même. Elle reste la référence :
   // `records` (58-2) y est ; `predictions` y manquait (relevé de sécurité 59-0)
   // et y est depuis 59-2. Tout magasin créé plus bas doit y figurer — le test
   // `v2-cache-integrite` le vérifie, magasin par magasin.
@@ -173,6 +174,58 @@
 
   function estBloquee() { return !!_horsService; }
 
+  // ⚠️ D1 (lot « aucune perte de séance ») — UN SEUL ONGLET ÉCRIT.
+  //
+  // La file d'envoi, le brouillon de séance, le profil à envoyer, la file du groupe, la routine en cours d'édition :
+  // chacun est UN enregistrement réécrit EN ENTIER depuis la mémoire de la page. Deux onglets ouverts s'écrasent donc
+  // l'un l'autre — le dernier qui écrit gagne, et la séance de l'autre disparaît. Un verrou Web Locks, pris pour toute
+  // la vie de la page (il tombe seul quand elle meurt, même tuée), désigne l'unique écrivain. Les autres pages
+  // LISENT ; toute écriture y est refusée (`code: 'LECTEUR'`), rien n'est écrit par-dessus.
+  //   · `_ecrivain === null` : pas encore décidé — les écritures passent (tests, outils). L'app décide à l'entrée.
+  //   · Sans `navigator.locks`, on ne peut pas savoir si une autre page écrit : la page ne devient PAS écrivain
+  //     (le plus sûr — pas de repli qui ressemblerait à une garantie). Web Locks existe sur Chrome (69), Safari
+  //     (15.4) : les deux cibles.
+  //   · Un rechargement libère le verrou de l'ancienne page au moment où elle meurt : la nouvelle l'attend un peu
+  //     (`ATTENTE_VERROU_MS`, une seule fois, au démarrage — pas dans la file) avant de se déclarer lecteur.
+  var NOM_VERROU = 'trainhub-v2-ecrivain';
+  var ATTENTE_VERROU_MS = 2000;
+  var _ecrivain = null;
+  var _demandeVerrou = null;
+
+  function devenirEcrivain(attenteMs) {
+    if (_ecrivain === true) return Promise.resolve(true);
+    if (_demandeVerrou) return _demandeVerrou;
+    var verrous = racine.navigator && racine.navigator.locks;
+    if (!verrous || typeof verrous.request !== 'function') {
+      _ecrivain = false;
+      return Promise.resolve(false);
+    }
+    var delai = typeof attenteMs === 'number' ? attenteMs : ATTENTE_VERROU_MS;
+    _demandeVerrou = new Promise(function (resoudre) {
+      var ctl = typeof racine.AbortController === 'function' ? new racine.AbortController() : null;
+      var options = ctl ? { signal: ctl.signal } : { ifAvailable: true };
+      var minuteur = ctl ? setTimeout(function () { ctl.abort(); }, delai) : null;
+      var fini = function (oui) {
+        if (minuteur) clearTimeout(minuteur);
+        _ecrivain = oui;
+        _demandeVerrou = null;
+        resoudre(oui);
+      };
+      var p;
+      try {
+        p = verrous.request(NOM_VERROU, options, function (verrou) {
+          if (!verrou) { fini(false); return undefined; }
+          fini(true);
+          return new Promise(function () { /* tenu jusqu'à la mort de la page */ });
+        });
+      } catch (e) { fini(false); return; }
+      if (p && typeof p.catch === 'function') p.catch(function () { if (_ecrivain !== true) fini(false); });
+    });
+    return _demandeVerrou;
+  }
+  function estEcrivain() { return _ecrivain !== false; }
+  function estLecteur() { return _ecrivain === false; }
+
   // 134 (I-02, audit iPhone) — UNE CONNEXION PERDUE SE ROUVRE, UNE FOIS.
   //
   // La connexion peut mourir sans que `close` soit encore arrivé : la transaction échoue alors à l'ouverture
@@ -184,12 +237,36 @@
     if (!err) return false;
     return err.name === 'InvalidStateError' || /Connection to Indexed Database server lost/i.test(String(err.message || ''));
   }
-  function operation(magasins, mode, travail) {
+  // P0 (28/11/2026, comptes étanches) — `magasins` à `TOUS` : la transaction porte sur TOUS les magasins que la base
+  // contient vraiment (`nomsDesMagasins`), parcourus et non listés à la main — un magasin ajouté demain (une montée
+  // de VERSION) est vidé au changement de compte et à « Quitter » sans que personne pense à l'inscrire. `travail`
+  // reçoit alors la liste en second argument.
+  var TOUS = null;
+  function nomsDesMagasins(db) {
+    var n = db && db.objectStoreNames;
+    if (n && typeof n.length === 'number') {
+      var noms = [];
+      for (var i = 0; i < n.length; i++) noms.push(n.item ? n.item(i) : n[i]);
+      // Les magasins connus d'abord (ils existent toujours après la montée), puis ceux que la liste ignore.
+      return MAGASINS.filter(function (m) { return noms.indexOf(m) >= 0; })
+        .concat(noms.filter(function (m) { return MAGASINS.indexOf(m) < 0; }));
+    }
+    return MAGASINS.slice();
+  }
+  function operation(magasins, mode, travail, sansVerrou) {
+    // D1 — une page qui n'est pas l'écrivain n'écrit rien (voir `devenirEcrivain`). Seul « Quitter » (`viderTout`),
+    // un geste explicite de l'utilisateur, passe outre.
+    if (mode === 'readwrite' && _ecrivain === false && !sansVerrou) {
+      var refus = new Error('Cette page n\u2019est pas celle qui écrit sur l\u2019appareil');
+      refus.code = 'LECTEUR';
+      return Promise.reject(refus);
+    }
     var essai = function () {
       var connexion = null;
       return ouvrir().then(function (db) {
         connexion = db;
-        return travail(db.transaction(magasins, mode));
+        var noms = magasins === TOUS ? nomsDesMagasins(db) : magasins;
+        return travail(db.transaction(noms, mode), noms);
       }).catch(function (err) {
         if (connexion && connexionPerdue(err)) {
           if (_db === connexion) _db = null;
@@ -308,11 +385,12 @@
 
   // Purge totale. Appelée à la déconnexion et dès qu'un autre compte se
   // présente : le cloisonnement local doit valoir celui du RLS.
+  // P0 (28/11/2026) — tous les magasins de la base, parcourus (`TOUS`), pas seulement ceux de la liste.
   function viderTout() {
-    return operation(MAGASINS, 'readwrite', function (tx) {
-      MAGASINS.forEach(function (m) { tx.objectStore(m).clear(); });
+    return operation(TOUS, 'readwrite', function (tx, noms) {
+      noms.forEach(function (m) { tx.objectStore(m).clear(); });
       return finDe(tx);
-    });
+    }, true);
   }
 
   // ⚠️ 117 (audit du 16/10, 06 #6) — UN AUTRE COMPTE ENTRE : tout est vidé, SAUF la file du compte qui part, gardée
@@ -328,8 +406,10 @@
   var CLE_FILES_GARDEES = 'files-gardees';
   var CLE_GARDES_AUTRES = 'gardes-du-compte';
   function changerDeCompte(ancienUid, nouveauUid, autres, preparer) {
-    var liste = (autres || []).filter(function (x) { return x && MAGASINS.indexOf(x.magasin) >= 0 && x.cle; });
-    return operation(MAGASINS, 'readwrite', function (tx) {
+    var demandes = (autres || []).filter(function (x) { return x && x.magasin && x.cle; });
+    // P0 (28/11/2026) — TOUS les magasins de la base, parcourus : un magasin qui manque à `MAGASINS` est vidé quand même.
+    return operation(TOUS, 'readwrite', function (tx, noms) {
+      var liste = demandes.filter(function (x) { return noms.indexOf(x.magasin) >= 0; });
       var issue = { rendue: [], gardees: {}, rendues: {} };
       var b = tx.objectStore('brouillon'), a = tx.objectStore('attente');
       var lu = b.get(CLE_FILES_GARDEES);
@@ -345,13 +425,13 @@
               var calc = racine.THAttente.changerDeCompte(gardees, ancienUid, file.result || [], nouveauUid);
               var aGarder = typeof preparer === 'function' ? preparer(valeurs) : valeurs;
               var calcAutres = racine.THAttente.changerDeCompteAutres(gardesAutres, ancienUid, aGarder, nouveauUid);
-              MAGASINS.forEach(function (m) { tx.objectStore(m).clear(); });
+              noms.forEach(function (m) { tx.objectStore(m).clear(); });
               if (Object.keys(calc.gardees).length) b.put({ cle: CLE_FILES_GARDEES, valeur: calc.gardees });
               if (Object.keys(calcAutres.gardes).length) b.put({ cle: CLE_GARDES_AUTRES, valeur: calcAutres.gardes });
               calc.rendue.forEach(function (e) { a.put(e); });
               Object.keys(calcAutres.rendues).forEach(function (k) {
                 var i = k.indexOf(':'), m = k.slice(0, i);
-                if (MAGASINS.indexOf(m) >= 0) tx.objectStore(m).put({ cle: k.slice(i + 1), valeur: calcAutres.rendues[k] });
+                if (noms.indexOf(m) >= 0) tx.objectStore(m).put({ cle: k.slice(i + 1), valeur: calcAutres.rendues[k] });
               });
               issue = { rendue: calc.rendue, gardees: calc.gardees, rendues: calcAutres.rendues };
             };
@@ -407,7 +487,28 @@
   function lireAttente() { return lireTout('attente'); }
   function ecrireAttente(file) { return remplacerTout('attente', file || []); }
 
+  // ⚠️ D1 — UNE LECTURE RATÉE N'EST JAMAIS UNE FILE VIDE. Le brouillon, sa passerelle et la file se lisent chacun
+  // pour soi : l'échec de l'un ne vide pas l'autre. `seanceLue` / `fileLue` disent ce qui a VRAIMENT été lu ; tant
+  // que `fileLue` est faux, l'appelant n'écrit pas la file (il garde ce qui est sur le disque et relit plus tard).
+  // `passerelle` (`marquerLeBrouillonDAvant`) est du JS qui peut lever : alors le brouillon brut est gardé tel quel.
+  async function lireLeLocal(passerelle) {
+    var r = { seance: null, attente: [], seanceLue: false, fileLue: false, erreur: null, passerelleEnEchec: null };
+    try { r.seance = await lireBrouillon('seance'); r.seanceLue = true; }
+    catch (e) { r.erreur = e; }
+    if (r.seance && typeof passerelle === 'function') {
+      try { r.seance = passerelle(r.seance); }
+      catch (e) { r.passerelleEnEchec = e; }
+    }
+    try { r.attente = await lireAttente(); r.fileLue = true; }
+    catch (e) { r.erreur = r.erreur || e; }
+    return r;
+  }
+
   racine.THCache = {
+    devenirEcrivain: devenirEcrivain,
+    estEcrivain: estEcrivain,
+    estLecteur: estLecteur,
+    lireLeLocal: lireLeLocal,
     ouvrir: ouvrir,
     lireBrouillon: lireBrouillon,
     ecrireBrouillon: ecrireBrouillon,
@@ -425,6 +526,7 @@
     lireFilesGardees: lireFilesGardees,
     lireGardesAutres: lireGardesAutres,
     estBloquee: estBloquee,
+    nomsDesMagasins: nomsDesMagasins,
     DELAI_BLOQUE_MS: DELAI_BLOQUE_MS
   };
 })(typeof self !== 'undefined' ? self : globalThis);

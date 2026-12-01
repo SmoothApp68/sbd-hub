@@ -1003,7 +1003,8 @@
     if (c === null || b === null || c < b - 1e-9) return { ok: false };
     var reste = Math.round((c - b) / 2 * 100);
     if (Math.abs((c - b) / 2 * 100 - reste) > 1e-6 * Math.max(1, reste)) return { ok: false };
-    var ds = (presents || []).map(function (k) { return Math.round(k * 100); }).sort(function (x, y) { return y - x; });
+    // b2 (7) — un disque à 0 (ou négatif, ou illisible) n'existe pas : `Math.floor(r / 0)` est infini et la boucle ne finissait jamais.
+    var ds = (presents || []).map(function (k) { return Math.round(k * 100); }).filter(function (k) { return k > 0; }).sort(function (x, y) { return y - x; });
     var echecs = {};
     function chercher(r, i) {
       if (r === 0) return [];
@@ -1525,9 +1526,9 @@
   // pas. Sinon une semaine de retard sur un exercice hebdomadaire deviendrait
   // une reprise, et le moteur se tairait sans raison.
   //
-  // 84 jours INCLUS restent une reprise courte : douze semaines pile, c'est la
-  // borne mesurée au banc M14 — jusque-là, la personne tient son palier dès la
-  // première séance 73 à 74 fois sur 100.
+  // 84 jours INCLUS restent une reprise courte : douze semaines pile, une convention
+  // de l'app (aucune étude ne fixe cette borne) ; le banc M14 mesure seulement que, jusque-là, la personne tient son palier
+  // dès la première séance 73 à 74 fois sur 100.
   //
   // ⚠️ RIEN ICI NE DIT LA DURÉE DE L'ABSENCE, et rien ne doit la dire :
   // `CADRAGE §3.1 bis` interdit tout commentaire sur l'assiduité. Cette fonction
@@ -1607,7 +1608,7 @@
   // (le plan, ses invariants I154, I160, I205, I206, I241, la phrase de 65 ans) ne changent pas. ⚠️ `populationProtegee` décide AUSSI du jour sans (`jourSansOuvrable`), des
   // chutes, des lignes test et haute et de I160 : elle reste exportée sous son nom, c'est une projection de `prudence` (`.protegee`), jamais une copie.
   var PRUDENCE = {
-    plafondDeSaut: 0.15,          // le plafond d'un saut de plusieurs crans : 15 % est un choix de l'app (décision 186) ; l'ACSM 2009 dit +2 à 10 % (moins pour les petits muscles), d'où plafondDeSautPrudent
+    plafondDeSaut: 0.15,          // le plafond d'un saut de plusieurs crans : convention de l'app (décision 186), aucune source ne le fixe ; l'ACSM 2009 donne +2 à 10 % pour une hausse ordinaire (moins pour les petits muscles)
     plafondDeSautPrudent: 0.10,   // idem pour le débutant et les 65 ans et plus
     agePlafondBas: 65,            // « 65 ans et plus » (âge connu)
     ageUnCran: 50,                // le débutant de 50 ans et plus monte d'un cran à la fois
@@ -2135,6 +2136,16 @@
   function neutraliserLeZero(se) {
     return { debut: se.debut, palier: null, neutre: true, series: se.series || [], plafondZero: se.plafondZero, decharge: se.decharge };
   }
+  // b2 (1) — « ta grosse série » et « tes reculs » du jour sans : deux lectures DISTINCTES (elles étaient la même expression). Les reculs : des séries de recul restées à 0 rep.
+  // La grosse série : une série non-recul restée à 0 (travail ou manquée), dans une séance qui a des reculs (« ta grosse série » seulement en bloc à reculs, MOTEUR §9.42 bis).
+  function reculsDuZero(series) {
+    return (series || []).some(function (x) { return !!x && x.origine === 'recul' && nombre(x.reps) === 0; });
+  }
+  function grosseDuZero(series) {
+    var liste = series || [];
+    var grosse = liste.some(function (x) { return !!x && x.origine !== 'recul' && nombre(x.reps) === 0 && (x.role === 'palier' || x.role === 'travail' || x.origine === 'echec'); });
+    return grosse && liste.some(function (x) { return !!x && x.origine === 'recul'; });
+  }
   // La séance de zéro `triees[i]` ouvre-t-elle un jour sans ? `legeres` : les séances légères passées d'avant (neutres), `jeton` : un jour sans ouvert, pas encore clos.
   // Rend `{ palier, charge, niveau, zoneBas, tenue, grosse, reculs }` ou `null`.
   function jourSansOuvrable(triees, i, legeres, jeton, opt, protegee) {
@@ -2154,8 +2165,7 @@
     if (lues.length < JOUR_SANS_LUES) return null;
     var zone = zoneParCle(base.zone);
     return { palier: P, charge: Ch, niveau: nombre(base.niveau), zoneBas: zone === null ? null : zone.bas,
-             tenue: lues[lues.length - 1].debut, grosse: (Z.series || []).some(function (x) { return x && x.origine === 'recul'; }),
-             reculs: (Z.series || []).some(function (x) { return x && x.origine === 'recul'; }) };
+             tenue: lues[lues.length - 1].debut, grosse: grosseDuZero(Z.series), reculs: reculsDuZero(Z.series) };
   }
   // « Elle passe » : au moins une série couverte (palier ou travail), et aucune sous le bas de la zone de `base` (`rateSousLaZone`, la notion partagée).
   function legerePasse(se, zoneBas, niveau) {
@@ -5467,6 +5477,8 @@
     nouvelle_zone: 'depart', depart_leste: 'depart', depart_routine: 'depart', carte_lest: 'depart', salle_max: 'salle',
     silence: 'silence' });
   var MOTS_DE_PLUS = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+  // « Trois séances » : le nombre de séances du bord se lit sur `BORD_SEANCES_SANS_MONTER`, jamais recopié dans la phrase (27/11/2026, revue des chiffres).
+  function motsDeSeances(n) { var m = MOTS_DE_PLUS[n]; return m ? m.charAt(0).toUpperCase() + m.slice(1) + ' séances' : n + ' séances'; }
 
   // `{ verbe, famille, plus, de: { charge, reps }, vers: { charge, reps }, sansMarge, cause }`. `plus` : les reps de plus de la ligne (même charge) ;
   // `sansMarge` : `{ derniere, protegee }` quand une série faite à la charge de la ligne était à fond ; `cause` : la phrase le DIT (le verbe garde ou
@@ -6602,7 +6614,7 @@
       case 'tenue_apres_zero':
         return f.plafondZero ? pourquoiDeLaTenueApresZero(f.plafondZero, c) : '';
       case 'bord_vague':
-        return !f.bord ? '' : phraseDeBord(c.etat, f.bord) + ' Trois séances sans passer au-dessus de ton meilleur : je baisse d\'environ ' +
+        return !f.bord ? '' : phraseDeBord(c.etat, f.bord) + ' ' + motsDeSeances(BORD_SEANCES_SANS_MONTER) + ' sans passer au-dessus de ton meilleur : je baisse d\'environ ' +
           nombreFr(Math.round((1 - BORD_VAGUE) * 100), regle('constante')) + INSECABLE + '%.';
     }
     return '';
@@ -8477,7 +8489,7 @@
   //
   // « Tes séries baissent depuis 3 semaines. » Un second déclencheur de la MÊME carte que le blocage généralisé (§14.4) :
   // jamais deux cartes. Tout est pur : l'entrée est un fait assemblé par `faits.js` (`entreeFatigue`), la date de la séance
-  // qui s'ouvre vient de l'appelant. Décidé par Aurélien le 30/10/2026 (maquette `maquette-fatigue-v2`), lecture de Gemini S6.
+  // qui s'ouvre vient de l'appelant. Décidé par Aurélien le 30/10/2026 (maquette `maquette-fatigue-v2`), seuils : convention de l'app.
   //
   //   · fenêtre récente = les 3 dernières semaines ACTIVES (au moins une séance), fenêtre d'avant = les 3 précédentes ;
   //   · par exercice suivi : la meilleure série de chaque séance, estimée (Epley, `unRMEpley`), séries de travail de 1 à 12
@@ -9359,8 +9371,12 @@
     var phrasePari = null;
     if (pari && nombre(pari.predite) !== null && nombre(pari.observee) !== null) {
       var pp = nombre(pari.predite), po = nombre(pari.observee);
-      phrasePari = 'Le coach avait parié que tes ' + nombreFr(pp, regle('programme.predite')) + ' exercices progresseraient' +
-        DEUX_POINTS + nombreFr(po, regle('programme.observee')) + (po > 1 ? ' ont progressé.' : ' a progressé.');
+      // b2 (6) — les pluriels : « ton exercice progresserait » (un seul exercice parié, jamais « tes 1 exercices »), « aucun n’a progressé » (jamais « 0 a progressé »).
+      var unSeul = pp === 1;
+      phrasePari = 'Le coach avait parié que ' + (unSeul ? 'ton exercice progresserait' : 'tes ' + nombreFr(pp, regle('programme.predite')) + ' exercices progresseraient') + DEUX_POINTS +
+        (po < 1 ? (unSeul ? 'il n’a pas progressé.' : 'aucun n’a progressé.')
+          : unSeul ? 'il a progressé.'
+          : nombreFr(po, regle('programme.observee')) + (po > 1 ? ' ont progressé.' : ' a progressé.'));
     }
     var suivant = blocSuivant(bloc, phases, objectif);
     if (phases) {
@@ -10998,7 +11014,7 @@
   function plancherDuCalage(equipement, salle) {
     var l = chargesDeLaSalle(salle);
     if (l.length) return l[0];
-    if (equipement === 'barre') return BARRE_VIDE;
+    if (equipement === 'barre') return barreDesChauffes();   // b2 (4) — la barre DÉCLARÉE (20 kg sans branchement), comme les chauffes
     var pas = repliDe(equipement, 0, 1);
     return pas === null || pas === undefined ? null : pas;
   }
@@ -12725,8 +12741,12 @@
   // `x` : { n, seance, quand (ms) } ; `maintenant` : ms. Pure.
   function chauffesEnSilence(x, maintenant) {
     if (!x || !(Number(x.n) >= CHAUFFE_REFUS_SILENCE)) return false;
+    // b2 (5) — PAS DE SILENCE SANS DATE : un refus sans date (une entrée d'avant les dates) ne peut pas échoir, donc ne met jamais en silence (il restait silencieux pour toujours, au
+    // lieu des quatre semaines que la phrase promet). Une horloge absente (`maintenant`) laisse, elle, le silence en place : le refus de la personne est respecté.
+    if (x.quand === null || x.quand === undefined || x.quand === '') return false;
     var q = Number(x.quand), t = Number(maintenant);
-    if (!isFinite(q) || !isFinite(t)) return true;
+    if (!isFinite(q)) return false;
+    if (!isFinite(t)) return true;
     return t - q < CHAUFFE_SILENCE_JOURS * 24 * 3600 * 1000;
   }
 
@@ -12743,7 +12763,6 @@
   function degressiveVide(phrase) {
     return { charge: null, vise: null, repos: null, phrase: phrase, gestes: GESTES_DEGRESSIVE_VIDE.slice() };
   }
-  var DISQUES = [25, 20, 15, 10, 5, 2.5, 1.25];
   var BAISSE_MIN_BARRE = 0.15, BAISSE_MAX_BARRE = 0.30;
   // Ce qu'on enlève de CHAQUE côté (kg), ou `null` si rien ne tombe dans la fenêtre.
   function disquesAEnlever(der, baisse) {
@@ -12751,8 +12770,12 @@
     var cible = der * (baisse || BAISSE_DEGRESSIVE) / 2;
     var dans = function (v) { return v >= bas && v <= haut; };
     // 190 — jamais un disque plus petit que le plus petit de la salle.
+    // b2 (3) — la liste standard (`DISQUES_STANDARD`, jusqu'à 0,25 kg) filtrée par la salle : une salle qui a des disques de 1 kg ou moins les voit. Salle inconnue : les disques
+    // de 1 kg et moins sont supposés absents (`DISQUES_ABSENTS_DEFAUT`), comme pour le cran de la barre.
     var plusPetit = plusPetitDisqueConnu();
-    var disques = DISQUES.filter(function (d) { return plusPetit === null || d >= plusPetit - 1e-9; });
+    var disques = DISQUES_STANDARD.filter(function (d) {
+      return plusPetit === null ? DISQUES_ABSENTS_DEFAUT.indexOf(d) < 0 : d >= plusPetit - 1e-9;
+    });
     var seul = disques.filter(dans).sort(function (a, b) {
       var da = Math.abs(a - cible), db = Math.abs(b - cible);
       return da !== db ? da - db : a - b;
@@ -12889,8 +12912,8 @@
   // de la charge (le palier, le test, le cran : rien ne change pour elle) ; les reculs la SUIVENT, sans règle de charge à eux.
   //   charge d'un recul = la charge de la grosse série DU JOUR − un écart, arrondie au cran le PLUS PROCHE du matériel, vers le BAS
   //   en cas d'égalité (150 × 0,925 = 138,75 → 137,5, pas 140), jamais au niveau de la grosse (le cran de départ est celui d'en dessous).
-  //   écart : au départ, la table des reps (266 : `ecartDeDepartDeRecul`) ; 10 % sans reps connues (convention des coachs : RTS, powerbuilding, 10 à 15 % ; en powerlifting, les séries qui suivent un single
-  //   se font vers 80 % de ce single — Androulakis-Korakakis 2021). Il se LIT sur la dernière séance de l'exercice qui avait des
+  //   écart : au départ, la table des reps (266 : `ecartDeDepartDeRecul`) ; 10 % sans reps connues : un choix de l'app, entre RTS (jusqu'à 7 %) et les reculs après un single
+  //   (environ 20 %, Androulakis-Korakakis 2021). Il se LIT sur la dernière séance de l'exercice qui avait des
   //   reculs : l'écart réel (1 − charge des reculs ÷ charge de la grosse), borné 5 % à 20 %, puis ± 2,5 points selon les reps —
   //   TOUS les reculs à la cible + 2 ou plus : il baisse ; UN recul sous la cible : il monte. Les chiffres 2,5 et 5-20 % sont une
   //   convention, dite comme telle. Une fonction pure, sous la garde, appelée par `planDeSeance`.
@@ -13012,6 +13035,7 @@
   // le recul en est le pourcentage de ses propres reps, marge 2, corrigé de ce que la personne a montré. Reculs aux mêmes reps (ou
   // moins) : la 193-1, inchangée. La table est celle de Tuchscherer (RPE 10 = marge 0), une CONVENTION dite comme telle ; elle
   // COEXISTE avec Epley (`unRMEpley`, records et bilans) : deux usages, deux lectures, aucune ne remplace l'autre.
+  // Les 11e et 12e valeurs (70,7 et 68,0) ne sont pas des reps de plus : ce sont les cases 10 reps à RPE 9 et à RPE 8 de la même table.
   var PCT_MAX_PAR_REPS = [100, 95.5, 92.2, 89.2, 86.3, 83.7, 81.1, 78.6, 76.2, 73.9, 70.7, 68.0];
   var RECUL_MARGE_VISEE = 2;            // la marge d'un recul : on en garde 2
 
@@ -13183,8 +13207,8 @@
       t += f.deduit === true
         ? ' Premier écart, tiré de la table des reps' + DEUX_POINTS + 'ta grosse série à ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' reps ' + margeDite(f.marge) +
           ', tes reculs à ' + nombreFr(f.vise, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve ; jamais moins de ' +
-          nombreFr(5, regle('recul.depart')) + INSECABLE + '%.'
-        : ' Premier écart' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '%, la convention des coachs.';
+          nombreFr(5, regle('recul.plancher')) + INSECABLE + '%.'
+        : ' Premier écart' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '%, un choix de l’app.';
     }
     if (f.sens && f.reps && f.reps.length) {
       t += ' La dernière fois, tes séries de recul ont fait ' + listeDeRecul(f.reps) + ' pour une cible de ' + nombreFr(f.cible, regle('recul.reps')) + '. ' +
@@ -13442,7 +13466,7 @@
     var kine = [], retenues = [];
     zones.forEach(function (z) {
       var t = MOBILITE_ZONES[z];
-      if (t.menagee && menager.indexOf(t.menagee) >= 0) { kine.push(t.accord + (/^Tes /.test(t.accord) ? ' sont' : ' est') + ' à ménager : pour l’étirer, demande l’avis d’un kiné.'); return; }
+      if (t.menagee && menager.indexOf(t.menagee) >= 0) { var pluriel = /^Tes /.test(t.accord); kine.push(t.accord + (pluriel ? ' sont' : ' est') + ' à ménager : pour ' + (pluriel ? 'les ' : 'l’') + 'étirer, demande l’avis d’un kiné.'); return; }   // b2 (6) : « Tes épaules … pour les étirer »
       var fait = Number(faites[z]) > 0 ? Number(faites[z]) : 0;
       if (fait >= MOBILITE_CIBLE_MIN) return;
       var servie = t.muscles.some(function (m) { return muscles.indexOf(m) >= 0; });
@@ -13995,7 +14019,7 @@
     // L'effort visé : « garde N ».
     reserve: [
       { type: 'etude', auteur: 'Refalo', annee: 2024, effectif: '18 pratiquants entraînés',
-        texte: 'Refalo 2024 (18 pratiquants entraînés, quadriceps) : à 1-2 reps de l’échec, le muscle progresse presque autant qu’à l’échec.' },
+        texte: 'Refalo 2024 (18 pratiquants entraînés, quadriceps) : à 1-2 reps de l’échec, le muscle progresse autant qu’à l’échec.' },
       { type: 'etude', auteur: 'Robinson', annee: 2024, effectif: '55 études',
         texte: 'Robinson 2024 (55 études réunies, analyse exploratoire) : la force progresse de la même façon loin ou près de l’échec ; le muscle croît davantage à mesure qu’on s’en approche.' }
     ],
@@ -14006,13 +14030,13 @@
       { type: 'etude', auteur: 'Reynolds', annee: 2006, effectif: '70 personnes',
         texte: 'Reynolds 2006 (70 personnes, couché et presse) : le max se calcule le mieux depuis une série de 5 reps (environ 3 kg d’écart au couché) ; au-delà de 10 reps, on ne le calcule plus.' }
     ],
-    'recul.depart': { type: 'convention',
-      texte: 'Le plancher de 5 % sous la grosse série : la fatigue d’une grosse série que la table ne voit pas ; un choix de l’app, dans la fourchette des coachs (RTS : 5 à 10 %).' },
+    'recul.plancher': { type: 'convention',
+      texte: 'Le plancher de 5 % : un choix de l’app ; RTS compte 2, 5 ou 7 % de fatigue selon l’effort.' },
     'recul.correction': { type: 'convention',
       texte: 'Le pas de 2,5 % (corrigé par tes séries) : un choix de l’app.' },
     // La dégressive.
-    degressive: { type: 'etude', auteur: 'Sodal', annee: 2023, effectif: '6 études',
-      texte: 'Sodal 2023 (6 études) : les séries dégressives donnent le même résultat en 54 à 70 % de temps en moins.' },
+    degressive: { type: 'etude', auteur: 'Sødal', annee: 2023, effectif: '6 études',
+      texte: 'Sødal 2023 (6 études, 5 dans le calcul) : les séries dégressives font gagner autant de muscle que les séries classiques ; certaines façons de les faire prennent la moitié au tiers du temps.' },
     // La semaine de mesure.
     test: { type: 'coachs', auteur: 'Juggernaut, 5/3/1, SBS, Candito',
       texte: 'Juggernaut, 5/3/1, SBS et Candito recalent sur une série lourde ou une série de mesure plutôt que sur un vrai max.' },
@@ -14023,7 +14047,7 @@
       texte: 'Le défaut « série de mesure » à partir de 65 ans : un choix de l’app, aucune étude ne fixe d’âge.' },
     // La baisse de force attendue en sèche (198).
     'seche.baisse': { type: 'convention',
-      texte: 'Une baisse de 2 à 5 % sur les charges en sèche : un choix de l’app, une convention du coach. Garthe 2011 (24 athlètes) suit la masse maigre, pas la force : il ne mesure pas cette baisse.' },
+      texte: 'Une baisse de 2 à 5 % sur les charges en sèche : un choix de l’app, que les études ne montrent pas. Garthe 2011 a mesuré la force de 24 athlètes en perte de poids et ne montre pas cette baisse. Une méta-analyse (Murphy et Koehler 2022) trouve des gains de force comparables avec ou sans déficit.' },
     // La semaine allégée, la phase.
     allegee: { type: 'coachs', auteur: 'Calgary Barbell, Candito',
       texte: 'La décharge planifiée : la pratique de Calgary Barbell et de Candito.' },
@@ -14165,7 +14189,11 @@
   var RATE_FORME_FLANCHENT = 2;         // la forme du jour : 2 exercices qui flanchent…
   var RATE_FORME_SUR = 3;               // … sur les 3 derniers
   var RATE_PARIS_A_LA_SUITE = 2;        // deux séances de suite où le pari n'a pas tenu
-  var RATE_PAS_PAR_DEFAUT = { barre: 2.5, machine: 2.5, machine_smith: 2.5, poulie: 2.5, haltere: 2, haltere_seul: 1 };   // 16/11/2026 : un bras, l'haltère tenu, +1 kg ; 245 (D-H5) — haltères : la PAIRE, +1 kg par main, aligné sur REPLI_MATERIEL.haltere.pas
+  // b2 (2) — UNE SEULE TABLE DE CRANS DE REPLI : `REPLI_MATERIEL` (§10.2). La table propre à la réaction la recopiait et divergeait (machine 2,5 contre 5 kg, kettlebell 2,5
+  // contre 4) : un « Prends X kg » se calculait sur un cran que la salle ne fait pas. Matériel inconnu : 2,5 kg, comme avant.
+  function pasDeRepliDe(materiel) {
+    return Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, materiel) ? REPLI_MATERIEL[materiel].pas : REPLI_MATERIEL.barre.pas;
+  }
 
   function rateReglage(r) { return r === 'prudent' || r === 'franc' ? r : 'normal'; }
   // 16/11/2026 (MOTEUR §9.39 delta, I216) — LE PLANCHER DE LA RÉACTION : le « garde N » d'une réaction au raté n'est jamais sous la réserve AFFICHÉE de la
@@ -14307,7 +14335,7 @@
     }
     var prudent = reg === 'prudent' || fiche.prudente;
     var pas = nombre(c.pas);
-    if (pas === null || pas <= 0) pas = RATE_PAS_PAR_DEFAUT[c.materiel] || 2.5;
+    if (pas === null || pas <= 0) pas = pasDeRepliDe(c.materiel);
     var kgBaisse = null, fourchette;
     if (baisse && !corps) {
       var marge = reserve === null ? 0 : reserve;
@@ -14417,7 +14445,7 @@
     if (n === null || n < RATE_PARIS_A_LA_SUITE) return silence('tenu');
     var ch = nombre(c.charge), reps = nombre(c.reps);
     if (ch === null || reps === null) return silence('sans_chiffres');
-    var dessous = rateSousLeCran(ch, nombre(c.pas) || RATE_PAS_PAR_DEFAUT[c.materiel] || 2.5);
+    var dessous = rateSousLeCran(ch, nombre(c.pas) || pasDeRepliDe(c.materiel));
     if (dessous === null) return silence('rien_dessous');
     return { niveau: 'paris', cas: 'P', silence: false, n: n, palier: { charge: ch, reps: reps },
              cran: { charge: dessous, reps: reps }, boutons: ['cran', 'retente'] };
@@ -14873,6 +14901,7 @@
     SEANCES_DU_PLAFOND: SEANCES_DU_PLAFOND,
     // 236 (§9.39) — le coach en temps réel après un raté : UNE fonction de décision, ses mots, ses constantes
     reactionAuRate: reactionAuRate,
+    pasDeRepliDe: pasDeRepliDe,
     phraseDeRate: phraseDeRate,
     boutonDeRate: boutonDeRate,
     // 251 — la porte du cran (une décision, ses mots) et la notion « sous la zone » partagée.

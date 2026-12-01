@@ -140,7 +140,7 @@ function prises(J, poses, decl) {
     const etat = { os: monde, pistes: pistesA(J, lieu) };
     decl.forEach((d) => d.mains.forEach((os) => {
       const c = os.slice(-1), g = M.appliquer(monde[os], Cn.prise(main, c).local);
-      const p = dev.parties.find((x) => x.id === d.partie); if (!p) return;
+      const p = dev.parties.find((x) => x.id === d.partie) || dev.parties.find((x) => x.type === d.partie); if (!p) return;
       const T = Cm.placer(p, etat);
       let best = Infinity;
       p.solides.filter((s) => s.prise).forEach((s) => {

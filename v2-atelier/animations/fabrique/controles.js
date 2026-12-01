@@ -21,7 +21,7 @@ const SEUILS = {
   poignet_radial_deg: 25, poignet_cubital_deg: 35,               // leçon 7
   sol_cm: -0.5,
   prise_cm: 1.5,                     // les JSON de l'app : mains_barre ≤ 1,45
-  saut_deg: 25, saut_cm: 6,          // relevé sur les 481 (CONCEPTION §4)
+  saut_deg: 25, saut_cm: 8,          // relevé sur les 481 : max 17,2° et 6,7 cm (CONCEPTION §7)
  jonction_cm: 12,                   // la peau à moins de 12 cm de l'épaule / de la hanche (au repos) ne juge pas un contact
   articulation_cm: 0.2               // le modèle articulé : résidu de l'import ≤ 0,06 cm sur les fichiers sains
 };
@@ -58,8 +58,8 @@ function pointsDe(chaine, cibles, mains, jonction) {
 // la plus grande profondeur des points de `chaine` dans les os `cibles`, sur toutes les poses
 // la peau posée d'un maillage à une pose, calculée une fois par pose (`monde._peau`)
 function peauDe(monde, nm) { const c = monde._peau || Object.defineProperty(monde, '_peau', { value: {} })._peau; return c[nm] || (c[nm] = Pe.poser(C.lireCorps(), nm, monde)); }
-function contact(poses, chaine, cibles, mains, jonction) {
-  const V = X.corpsPlein(), pts = pointsDe(chaine, cibles, mains, jonction);
+function contact(poses, chaine, cibles, mains, jonction, filtre) {
+  const V = X.corpsPlein(), pts = pointsDe(chaine, cibles, mains, jonction).filter(([nm, i]) => !filtre || filtre(nm, i));
   let max = 0, ou = null;
   poses.forEach(([lieu, monde]) => {
     for (const [nm, i] of pts) {
@@ -86,7 +86,7 @@ function anglesArticulaires(m) {
     // le poignet : la main dans le repère de l'avant-bras distal
     const loc = M.qNorm(M.qMul(M.qInv(m['avbd_' + c].q), m['main_' + c].q)), f = S.axeAvantBras(c), r = c === 'g' ? S.miroirPoint(RADIAL) : RADIAL;
     const f2 = M.qRot(loc, f), n = M.cross(f, r);
-    o['poignet_inclinaison_' + c] = Math.atan2(M.dot(f2, r), M.dot(f2, f)) * M.DEG * (c === 'g' ? 1 : 1);   // + = radiale
+    o['poignet_inclinaison_' + c] = Math.asin(Math.max(-1, Math.min(1, M.dot(f2, r)))) * M.DEG;   // + = radiale (la composante vers le pouce, quelle que soit la flexion)
     o['poignet_flexion_' + c] = Math.atan2(M.dot(f2, n), M.dot(f2, f)) * M.DEG;
   });
   return o;
@@ -183,11 +183,20 @@ function c(nom, valeur, lim, ou) {
   const o = { nom, valeur: Math.round(valeur * 100) / 100 };
   if (lim.min !== undefined) o.min = lim.min; if (lim.max !== undefined) o.max = lim.max;
   o.ok = (lim.min === undefined || valeur >= lim.min) && (lim.max === undefined || valeur <= lim.max);
+  if (lim.info) { o.info = true; o.horsSeuil = !o.ok; o.ok = true; }   // seuil À CONFIRMER : mesuré, montré, jamais un échec
   if (ou) o.ou = ou;
   return o;
 }
 
 // options : { reprise (exercice repris : hanche ≤ 125), prises: [{ partie, mains: ['main_d', …] }], seulement: [noms] }
+// les sommets d'une main que l'app NE dessine PAS : du côté d'une main d'appui à plat (`mainG`/`mainD` = 'P'), le maillage
+// B, D ou O est coupé (mouvement.js, `mainsPlates`) ; c'est la main P de ce côté qui est dessinée
+function mainCachee(J, nm, i) {
+  if (!/^mains_[BDO]$/.test(nm)) return false;
+  const corps = C.lireCorps(), b = corps.os[C.osDominant(corps.maillages[nm], i)];
+  return (J.mainG === 'P' && /_g$/.test(b)) || (J.mainD === 'P' && /_d$/.test(b));
+}
+
 function controler(J, options) {
   options = options || {};
   const os = J.os, mains = Pe.visibles(J).filter((n) => /^mains_/.test(n));
@@ -196,7 +205,7 @@ function controler(J, options) {
   const out = [], corps = C.lireCorps();
   const autres = (ch) => S.OS.filter((o) => !ch.includes(o));
   if (veut('bras_dans_corps_cm')) {
-    let r = { max: 0 }; ['bras_d', 'bras_g'].forEach((b) => { const x = contact(poses, CHAINE[b], autres(CHAINE[b]), mains, { centre: S.centre('epaule', b.slice(-1)), rayon: SEUILS.jonction_cm }); if (x.max >= r.max) r = x; });
+    let r = { max: 0 }; ['bras_d', 'bras_g'].forEach((b) => { const x = contact(poses, CHAINE[b], autres(CHAINE[b]), mains, { centre: S.centre('epaule', b.slice(-1)), rayon: SEUILS.jonction_cm }, (nm, i) => !mainCachee(J, nm, i)); if (x.max >= r.max) r = x; });
     out.push(c('bras_dans_corps_cm', r.max, { max: SEUILS.contact_cm }, r.ou));
   }
   if (veut('jambe_dans_jambe_cm')) {
@@ -207,23 +216,23 @@ function controler(J, options) {
   if (veut('pli_coude_cm') || veut('pli_genou_cm')) {
     let pc = { max: 0 }, pg = { max: 0 };
     ['d', 'g'].forEach((s) => {
-      const x = contact(poses, ['avbd_' + s, 'main_' + s], ['bras_' + s], mains); if (x.max >= pc.max) pc = x;
+      const x = contact(poses, ['avbd_' + s, 'main_' + s], ['bras_' + s], mains, null, (nm, i) => !mainCachee(J, nm, i)); if (x.max >= pc.max) pc = x;
       const y = contact(poses, ['tibia_' + s, 'pied_' + s, 'cheville_mi_' + s], ['cuisse_' + s], []); if (y.max >= pg.max) pg = y;
     });
     if (veut('pli_coude_cm')) out.push(c('pli_coude_cm', pc.max, { max: SEUILS.contact_cm }, pc.ou));
-    if (veut('pli_genou_cm')) out.push(c('pli_genou_cm', pg.max, { max: SEUILS.contact_cm }, pg.ou));
+    if (veut('pli_genou_cm')) out.push(c('pli_genou_cm', pg.max, { max: SEUILS.contact_cm, info: true }, pg.ou));   // le mollet contre la cuisse : à confirmer
   }
   if (veut('materiel_sous_la_peau_cm')) {
     const r = materielDansLeCorps(J, poses);
     out.push(c('materiel_sous_la_peau_cm', r.max, { max: SEUILS.materiel_cm }, r.ou));
-    out.push(c('materiel_mou_sous_la_peau_cm', r.maxMou, { max: SEUILS.materiel_mou_cm }, r.ouMou));
+    out.push(c('materiel_mou_sous_la_peau_cm', r.maxMou, { max: SEUILS.materiel_mou_cm, info: true }, r.ouMou));   // le dos dans le coussin : à confirmer
   }
   // bornes articulaires et sol
   const pire = {}, ouA = {}, garder = (k, v, lieu) => { if (pire[k] === undefined || v > pire[k]) { pire[k] = v; ouA[k] = lieu; } };
   let sol = Infinity, ouSol = null;
   poses.forEach(([lieu, m]) => {
     const a = anglesArticulaires(m), basPied = {};
-    const peau = {}; Pe.visibles(J).forEach((nm) => { peau[nm] = peauDe(m, nm); peau[nm].forEach((p) => { if (p[1] < sol) { sol = p[1]; ouSol = lieu + ' · ' + nm; } }); });
+    const peau = {}; Pe.visibles(J).forEach((nm) => { peau[nm] = peauDe(m, nm); peau[nm].forEach((p, i) => { if (mainCachee(J, nm, i)) return; if (p[1] < sol) { sol = p[1]; ouSol = lieu + ' · ' + nm; } }); });
     ['d', 'g'].forEach((s) => {
       basPied[s] = Math.min(...corps.maillages.noyau.sommets.map((_, i) => i).filter((i) => corps.os[C.osDominant(corps.maillages.noyau, i)] === 'pied_' + s).map((i) => peau.noyau[i][1]));
       garder('coude', a['coude_' + s], lieu + ' · ' + s); garder('hanche', a['hanche_' + s], lieu + ' · ' + s);

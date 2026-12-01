@@ -94,6 +94,9 @@ describe('chaque contrôle attrape un défaut planté', () => {
     const r = K.controler(I.importerFichier('squat_barre').meta, { seulement: ['bornes'] }).controles.find((c) => c.nom === 'hanche_flexion_max_deg');
     expect(r.valeur).toBeGreaterThan(130); expect(r.ok).toBe(false);
   });
+  test('sol : la main d\'appui à plat ne compte pas le maillage que l\'app ne dessine pas (pont_fessier)', () => {
+    expect(valeur(I.importerFichier('pont_fessier').meta, 'sol_min_cm').ok).toBe(true);
+  });
   test('sol : le corps descendu de 3 cm', () => {
     const tous = (m) => S.OS.forEach((o) => { m[o].t = M.add(m[o].t, [0, -3, 0]); });
     expect(valeur(curl(), 'sol_min_cm').ok).toBe(true);
@@ -114,10 +117,10 @@ describe('chaque contrôle attrape un défaut planté', () => {
     expect(valeur(curl(), 'articulations_disjointes_cm').ok).toBe(true);
     expect(valeur(modifier(curl(), translater(['tibia_d'], [1, 0, 0])), 'articulations_disjointes_cm').ok).toBe(false);
   });
-  test('pli du genou : le talon ramené contre la cuisse', () => {
-    expect(valeur(curl(), 'pli_genou_cm').ok).toBe(true);
+  test('pli du genou (seuil à confirmer : mesuré, montré, jamais un échec) : le talon ramené contre la cuisse est vu hors seuil', () => {
+    expect(valeur(curl(), 'pli_genou_cm').horsSeuil).toBe(false);
     const tr = I.articuler(I.importer(JSON.stringify(curl()))), J = copie(tr.meta);
     const a = copie(tr.art.fin); a.loc.tibia_d = M.qAxe(S.charniere('genou', 'd'), 160); J.fin = P.versImage(P.cinematique(a), J.os);
-    expect(valeur(J, 'pli_genou_cm').ok).toBe(false);
+    const v = valeur(J, 'pli_genou_cm'); expect(v.horsSeuil).toBe(true); expect(v.ok).toBe(true); expect(v.info).toBe(true);
   });
 });

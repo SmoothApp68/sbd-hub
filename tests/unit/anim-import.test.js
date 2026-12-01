@@ -11,8 +11,9 @@ const M = require(path.join(F, 'maths.js'));
 
 const FICHIERS = fs.readdirSync(DOSSIER_MOUVEMENTS).filter((f) => f.endsWith('.json') && f !== 'corps-glb.json').sort();
 const lire = (f) => fs.readFileSync(path.join(DOSSIER_MOUVEMENTS, f), 'utf8');
-// les pieds détachés de la cheville dans les fichiers de l'app (relevé de la fabrique, 01/12/2026)
-const PIEDS_DETACHES = ['gainage_tape_epaule.json', 'poirier.json', 'poirier_contre_mur.json', 'rowing_elastique.json'];
+// les pieds détachés de la cheville dans les fichiers de l'app : 4 relevés par la fabrique le 01/12/2026 (gainage_tape_epaule,
+// poirier, poirier_contre_mur, rowing_elastique), recollés au lot C1 (v2-atelier/animations/corrections-C1/pieds.js)
+const PIEDS_DETACHES = [];
 // 24 animations variées (familles, matériel, mains à plat, un bras, versions, muscle-up à 180° d'épaule)
 const VARIEES = ['squat_barre', 'developpe_couche_barre', 'curl_biceps_haltere', 'souleve_de_terre_barre', 'tractions', 'muscle_up_kipping',
   'rowing_poulie_assis', 'pompes', 'presse_a_cuisses', 'hip_thrust_barre', 'tapis_roulant--plat', 'extension_triceps_corde', 'planche_laterale',

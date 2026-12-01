@@ -1,7 +1,9 @@
 'use strict';
 // squelette.js — LA table des articulations du corps de l'app, au repos (cm ; x devant, y haut, z côté droit).
 // Elle n'est pas dans le glTF : elle est DÉDUITE des 481 animations par `deduire-squelette.js` (moindres carrés sur 8 968
-// poses ; résidus moyens 0,002 à 0,03 cm, max ≤ 0,05 cm — sauf la cheville de rowing_elastique.json, pied détaché de 5,1 cm).
+// poses ; résidus moyens 0,002 à 0,03 cm, max ≤ 0,05 cm hors cheville).
+// Cheville : (−4,49 ; 7,06 ; 8,14) tant que 4 fichiers portaient un pied détaché (jusqu'à 5,1 cm) ; recollés au lot C1
+// (corrections-C1/pieds.js), la déduction donne (−4,46 ; 7,07 ; 8,15) : 0,035 cm d'écart, la table suit.
 // `tests/unit/anim-squelette.test.js` vérifie que la table n'a pas dérivé de la déduction (≤ 0,02 cm, ≤ 0,2°).
 
 const OS = ['tronc', 'thorax', 'tete', 'cou_mi', 'cuisse_d', 'tibia_d', 'pied_d', 'bras_d', 'avbp_d', 'avbd_d', 'hanche_mi_d', 'genou_mi_d', 'cheville_mi_d',
@@ -18,7 +20,7 @@ const CENTRES = {
   poignet: [1.40, 85.59, 26.46],
   hanche: [-0.53, 85.95, 8.44],
   genou: [-3.23, 44.99, 7.84],
-  cheville: [-4.49, 7.06, 8.14]
+  cheville: [-4.46, 7.07, 8.15]
 };
 // axes de charnière du côté droit (dans le repère du parent au repos) ; le gauche : (−x, −y, z) (vecteur axial au miroir)
 const CHARNIERES = { coude: [-0.1445, 0.1626, 0.9761], genou: [0.0124, 0.0026, -0.9999] };

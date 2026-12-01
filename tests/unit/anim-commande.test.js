@@ -25,10 +25,12 @@ test('une recette qui échoue à un contrôle : code 1, et l\'échec est nommé 
   expect(r.status).toBe(1);
   expect(r.stdout).toMatch(/hanche_flexion_max_deg/);
 });
-test('sans recette : le JSON de l\'app est contrôlé tel qu\'il est (pied détaché de rowing_elastique : code 1)', () => {
+test('sans recette : le JSON de l\'app est contrôlé tel qu\'il est (poignet de rowing_elastique à 25,0° pour 25 : code 1)', () => {
+  // jusqu'au lot C1, le même test lisait le pied détaché de rowing_elastique (recollé depuis : corrections-C1/pieds.js)
   const r = lancer(['rowing_elastique']);
   expect(r.status).toBe(1);
-  expect(r.stdout).toMatch(/articulations_disjointes_cm/);
+  expect(r.stdout).toMatch(/poignet_inclinaison_radiale_max_deg/);
+  expect(r.stdout).not.toMatch(/articulations_disjointes_cm/);
 });
 test('un slug inconnu ou une option inconnue : code 2', () => {
   expect(lancer(['pas_un_exercice']).status).toBe(2);

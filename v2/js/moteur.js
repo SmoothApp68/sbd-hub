@@ -1653,8 +1653,11 @@
   // Raison : les tendons s'adaptent plus lentement que les muscles, et plus encore avec l'âge (Magnusson et Kjaer, 2019, J Physiol) ; l'ACSM
   // recommande une progression prudente chez les plus âgés (position stand 2009).
   var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas, AGE_UN_CRAN = PRUDENCE.ageUnCran;
-  var RAISON_PRUDENCE = { debutant: 'debutant', age: 'age', debutantAge: 'debutant_age' };
-  // `o` : `{ plus65, debutant, objectif, age }`. Rend `{ protegee, plafond, unCran, raison, reservePlancher, plancherDeBarre }` : la ligne de la table PRUDENCE qui s'applique.
+  var RAISON_PRUDENCE = { debutant: 'debutant', age: 'age', debutantAge: 'debutant_age', menager: 'menager' };
+  // 01/12/2026 (déc. 103, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, PAR UN CHAMP À PART : `o.reglage === 'prudent'` rend `menager: true`. Il ajoute des gardes de SÉCURITÉ seulement
+  //   (le saut de plusieurs crans à +10 % au plus, calage compris ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée) et JAMAIS `protegee` : le rythme, le jour sans, la capacité tenue,
+  //   les chutes et la réserve affichée ne le lisent pas. La réserve (2 sur la ligne, 1 sur la ligne de test : déc. 124) et le dépassement d'un cran existent déjà (`reserveVisee`, déc. 169).
+  // `o` : `{ plus65, debutant, objectif, age, reglage }`. Rend `{ protegee, menager, plafond, unCran, raison, reservePlancher, plancherDeBarre }` : la ligne de la table PRUDENCE qui s'applique.
   //   protegee : 65 ans et plus CONNUS (`plus65`), débutant, ou objectif Forme (jamais deviné) · plafond / unCran / raison : la prudence de montée (`age` : années révolues ou `null`,
   //   absent : aucune règle d'âge) ; `raison` est `null` sans prudence · reservePlancher : 2 si protégée, sinon 0 · plancherDeBarre : celui de la barre `famille`, ou `null`.
   function prudence(o) {
@@ -1665,15 +1668,16 @@
     var senior = age !== null && age >= AGE_PLAFOND_BAS;
     var unCran = debutant && age !== null && age >= AGE_UN_CRAN;
     var protegee = x.plus65 === true || debutant || Modele().specialiteDe(x.objectif).seance.protegee;
-    return { protegee: protegee,
-             plafond: debutant || senior ? PLAFOND_SAUT_DEBUTANT : PLAFOND_SAUT, unCran: unCran,
-             raison: unCran ? RAISON_PRUDENCE.debutantAge : senior ? RAISON_PRUDENCE.age : debutant ? RAISON_PRUDENCE.debutant : null,
+    var menager = x.reglage === 'prudent';
+    return { protegee: protegee, menager: menager,
+             plafond: debutant || senior || menager ? PLAFOND_SAUT_DEBUTANT : PLAFOND_SAUT, unCran: unCran,
+             raison: unCran ? RAISON_PRUDENCE.debutantAge : senior ? RAISON_PRUDENCE.age : debutant ? RAISON_PRUDENCE.debutant : menager ? RAISON_PRUDENCE.menager : null,
              reservePlancher: protegee ? RESERVE_PLANCHER : 0,
              plancherDeBarre: plancherDeBarre(x.famille === undefined ? null : x.famille) };
   }
   // Une projection de `prudence` : la prudence de montée seule (`profil.js`, `prudenceEffective`).
   function prudenceDeMontee(o) {
-    var p = prudence({ debutant: !!o && o.debutant === true, age: o ? o.age : null });
+    var p = prudence({ debutant: !!o && o.debutant === true, age: o ? o.age : null, reglage: o ? o.reglage : null });
     return { plafond: p.plafond, unCran: p.unCran, raison: p.raison };
   }
   // La prudence EN VIGUEUR : celle qu'on donne (une prudence valide), sinon celle du seul débutant (sans âge : rien de deviné).
@@ -1686,7 +1690,10 @@
   // Une phrase du « Pourquoi » quand la prudence a changé ce que le coach propose. Un fait, pas de nombre.
   var PHRASE_UN_CRAN = 'Un cran à la fois : les tendons s’adaptent plus lentement que les muscles.';
   var PHRASE_PLAFOND = 'Le saut reste limité : les tendons s’adaptent plus lentement que les muscles.';
-  function phrasePrudence(quoi) { return quoi === 'un_cran' ? PHRASE_UN_CRAN : quoi === 'plafond' ? PHRASE_PLAFOND : null; }
+  var PHRASE_PLAFOND_MENAGER = 'Le saut reste limité : tu as choisi de te ménager.';
+  function phrasePrudence(quoi, raison) {
+    return quoi === 'un_cran' ? PHRASE_UN_CRAN : quoi === 'plafond' ? (raison === RAISON_PRUDENCE.menager ? PHRASE_PLAFOND_MENAGER : PHRASE_PLAFOND) : null;
+  }
 
   // ── §9.26 (154) — L'EFFORT VISÉ : « garde-en N » ─────────────────────────────────────────────────────────────────
   //
@@ -6468,7 +6475,7 @@
             'dans la limite de ' + nombreFr(Math.round((f.plafond || MARGE_DOUBLE_SAUT) * 100), regle('constante')) + INSECABLE + '%.';
         }
         // 191 — la prudence de montée a ralenti ce saut : une phrase, un fait.
-        if (f.prudence && phrasePrudence(f.prudence.quoi)) dit += ' ' + phrasePrudence(f.prudence.quoi);
+        if (f.prudence && phrasePrudence(f.prudence.quoi, f.prudence.raison)) dit += ' ' + phrasePrudence(f.prudence.quoi, f.prudence.raison);
         // 175 — un gros cran : l'écart dit, et ce qui suffit pour s'y installer.
         if (f.cranGros && c.haut && c.haut.charge !== null && c.haut.charge !== undefined) dit += ' ' + phraseGrosCran(f.cranGros);
         return dit;
@@ -9600,11 +9607,14 @@
   //   · `menagee` : l'exercice charge une zone à ménager (le profil, `zonesMenagees`), choisie ou non par la personne : proposer le lourd à une zone
   //     que la personne ménage contredit 187 (A4) et I75 ;
   //   · `protegee` : la population protégée (`populationProtegee` : 65 ans et plus connus, débutant, objectif Forme).
-  // Rend la raison (`'menagee'` d'abord, `'protegee'`), ou `null`. Un seul sens : elle n'ouvre rien, elle ne ferme que la carte vers Lourd.
+  //   · `menager` (01/12/2026, déc. 103, I291) : le réglage « Me ménager » (`prudence(o).menager`). Il ferme AUSSI la carte de bord (« Passer à 3-5 reps » depuis des simples ou doubles,
+  //     après six séances sans monter), que les deux autres raisons laissent ouverte : le plan l'interroge seul (`{ menager }`) pour cette carte-là.
+  // Rend la raison (`'menagee'` d'abord, `'protegee'`, `'menager'`), ou `null`. Un seul sens : elle n'ouvre rien, elle ne ferme que la carte vers 3-5 reps.
   function versLourdInterdit(o) {
     var x = o || {};
     if (x.menagee === true) return 'menagee';
     if (x.protegee === true) return 'protegee';
+    if (x.menager === true) return 'menager';
     return null;
   }
 
@@ -9951,11 +9961,11 @@
   // `estPolyarticulaire`, la définition de la salle) ; la routine (ou la
   // saisie) n'a pas déjà de ligne dégressive sur l'exercice ; ni en sèche, ni
   // en zone force (Lourd, Mix), ni en décharge (semaine allégée ou décharge
-  // planifiée), ni en Entretenir (I13), ni pour un débutant.
+  // planifiée), ni en Entretenir (I13), ni pour un débutant, ni en « Me ménager » (`menager`, 01/12/2026, I291).
   function degressivePossible(o) {
     var c = o || {};
     return c.polyarticulaire === false && !estZoneForce(c.zone) && c.phase !== 'seche' &&
-      !c.allegee && !c.entretien && !c.debutant && !c.aUneDegressive;
+      !c.allegee && !c.entretien && !c.debutant && !c.menager && !c.aUneDegressive;
   }
 
   // Une dégressive a-t-elle été proposée (acceptée ou refusée) depuis le

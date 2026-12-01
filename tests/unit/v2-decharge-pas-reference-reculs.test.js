@@ -63,4 +63,13 @@ describe('la décharge ne sert pas de référence aux reculs', () => {
     expect(avec[0]).toMatch(/2026-12-01/);
     expect(sans).toEqual([]);
   });
+
+  test('le câblage : `reculsDeLaSeance` ne lit que les séances hors périodes allégées, filtrées AVANT seancesAReculs', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    const f = src.slice(src.indexOf('function reculsDeLaSeance('));
+    const corps = f.slice(0, f.indexOf('function entreesDuPlan('));
+    expect(corps).toMatch(/Seance\.sansPeriodesAllegees\(local\.seances, periodesAllegees\(\)\)/);
+    expect(corps).not.toMatch(/seancesAReculs\(slug, local\.seances/);
+    expect(corps.indexOf('sansPeriodesAllegees')).toBeLessThan(corps.indexOf('seancesAReculs('));
+  });
 });

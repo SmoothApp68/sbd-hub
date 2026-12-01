@@ -1155,8 +1155,11 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
     expect(Q.ecranPret('programme', rep, true)).toBe(false);                  // les jours manquent
     expect(Q.ecranPret('programme', rep, false)).toBe(true);                  // le complet a son écran 8b pour eux
     rep = Q.appliquerChoix(rep, 'seances', 4);
+    expect(Q.ecranPret('programme', rep, true)).toBe(false);                  // 01/12/2026 : la durée manque aussi (v2-duree-parcours-court.test.js)
+    rep = Q.appliquerChoix(rep, 'duree', 60);
     expect(Q.ecranPret('programme', rep, true)).toBe(true);
-    expect(Q.champsDeLEcran('programme', rep, {}, { court: true }).champs).toEqual({ programme_choix: 'construis', seances_par_semaine: 4 });
+    expect(Q.champsDeLEcran('programme', rep, {}, { court: true }).champs)
+      .toEqual({ programme_choix: 'construis', seances_par_semaine: 4, duree_seance_min: 60, temps_reponse: 'max' });
     expect(Q.champsDeLEcran('programme', rep, {}, {}).champs).toEqual({ programme_choix: 'construis' });
   });
   test('le dernier écran dit « Commencer » ; la barre compte les 6 écrans, sans saut', () => {

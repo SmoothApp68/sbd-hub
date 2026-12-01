@@ -217,6 +217,12 @@
   // LES JOURS DE « CONSTRUIS-LE-MOI » (60-4) : 2 à 6, les bornes du générateur (jamais recopiées). Ceux que
   // la personne a déjà dits (`seances_par_semaine`, par 3b ou le Profil) d'abord, bornés ; sinon le rythme que
   // l'écran 3a lui a montré (`faits.rythme`), arrondi et borné ; sinon rien — elle choisit.
+  // 01/12/2026 — la durée d'une séance, sous « Construis-le-moi » (parcours court) : un entier dans les bornes du Profil
+  // (`profiles_duree_seance_bornee`). Les puces et le champ « Plus » n'en produisent pas d'autre.
+  function dureeValide(n) {
+    var P = Profil();
+    return typeof n === 'number' && Math.floor(n) === n && n >= P.DUREE_MIN && n <= P.DUREE_MAX;
+  }
   function joursValides(n) {
     var G = Generateur();
     return typeof n === 'number' && Math.floor(n) === n && n >= G.JOURS_MIN && n <= G.JOURS_MAX;
@@ -261,7 +267,8 @@
     if (id === ANCIENNETE) return !!r.depuis && (r.depuis === COMMENCE || !!r.notees);
     if (id === SALLE) return true;
     if (id === BUT) return court ? true : !!r.objectif && !!r.phase;
-    if (id === PROGRAMME) return !!r.programme && (!court || r.programme !== 'construis' || joursValides(r.seances));
+    // 01/12/2026 : en parcours court, « Construis-le-moi » attend les jours ET la durée (les jours sont pré-cochés, la durée jamais inventée).
+    if (id === PROGRAMME) return !!r.programme && (!court || r.programme !== 'construis' || (joursValides(r.seances) && dureeValide(r.duree)));
     if (id === CONSTRUIT) return joursValides(r.seances);
     if (id === COACH) return !!r.coach;
     return true;
@@ -279,7 +286,9 @@
     var r = reponsesInitiales(profil, null);
     if (!ecranPret(ANCIENNETE, r)) return true;
     if (aDesRoutines === false) {
-      if (!ecranPret(PROGRAMME, r, true)) return true;
+      // La durée n'entre PAS dans le bandeau : seul l'écran l'exige (décision du 27/11/2026, n° 59, inchangée — un compte déjà
+      // construit n'est pas rappelé pour une durée ; « Refaire mon programme » la redemande).
+      if (!r.programme || (r.programme === 'construis' && !joursValides(r.seances))) return true;
     }
     return false;
   }
@@ -335,7 +344,16 @@
     } else if (id === PROGRAMME) {
       entrees = { programme_choix: r.programme };
       // Lot 5 : en parcours court, les jours se répondent SUR cet écran (sous « Construis-le-moi ») : la même écriture que l'écran 8b.
-      if (c.court && r.programme === 'construis') entrees.seances_par_semaine = seancesAEcrire(r);
+      if (c.court && r.programme === 'construis') {
+        entrees.seances_par_semaine = seancesAEcrire(r);
+        // 01/12/2026 — la durée sous « Construis-le-moi » : la MÊME écriture que l'écran « Ton temps » (`duree_seance_min`, avec
+        // `temps_reponse` = « C'est mon maximum »), pour que `Moteur.cibleDuProgramme` rende une cible. Un `temps_reponse` déjà
+        // répondu (« Moins en ce moment », « Ça varie ») est gardé. Sans durée valide, rien n'est écrit.
+        if (dureeValide(r.duree)) {
+          entrees.duree_seance_min = r.duree;
+          entrees.temps_reponse = r.temps || 'max';
+        }
+      }
     }
     else if (id === SALLE) {
       entrees = { materiel: r.materiel };
@@ -897,7 +915,9 @@
       for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
       options.forEach(function (o) {
         if (o.cle === 'construis' && etat.rep.programme === 'construis') {
-          o.apres = { type: 'puces', cle: 'seances', titre: 'Combien de jours par semaine, réalistement ?', valeur: etat.rep.seances, options: jours };
+          o.apres = { type: 'puces', cle: 'seances', titre: 'Combien de jours par semaine, réalistement ?', valeur: etat.rep.seances, options: jours,
+                      // 01/12/2026 : la durée, juste sous les jours (les puces de l'écran « Ton temps », `blocsDeLaDuree`), jamais pré-cochée.
+                      suite: blocsDeLaDuree(etat, 'Combien de temps par séance ?') };
         }
       });
     }

@@ -919,9 +919,12 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
     choix('programme', 'construis');
     expect(b.vueCourante().bouton.actif).toBe(false);                            // les jours manquent
     choix('seances', 4);
+    expect(b.vueCourante().bouton.actif).toBe(false);                            // 01/12/2026 : la durée manque aussi
+    choix('duree', 60);
+    expect(b.vueCourante().bouton.actif).toBe(true);
     const avant = b.journal.profil.length;
     await cont();
-    expect(b.journal.profil.slice(avant)).toEqual([{ programme_choix: 'construis', seances_par_semaine: 4 }]);
+    expect(b.journal.profil.slice(avant)).toEqual([{ programme_choix: 'construis', seances_par_semaine: 4, duree_seance_min: 60, temps_reponse: 'max' }]);
     expect(b.ctx.questionnaire).toBeNull();                                      // fini : pas de récapitulatif
     expect(b.journal.saisie).toBe(1);
     expect(b.journal.apercu).toBe(1);                                            // l'aperçu du programme construit arrive

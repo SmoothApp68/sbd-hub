@@ -60,7 +60,10 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       console: { warn: () => {} },
       racine: { location: { pathname: '/' } },
       Cache: { lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
-               lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null) },
+               lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
+               lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
+               devenirEcrivain: () => Promise.resolve(true) },
+      seanceLue: true, fileLue: true,
       local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
       sessionActive: null, profil: null, etat: null, verificationSeance: null,
       entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0,
@@ -404,7 +407,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       // 121 (05 #13) — le social aussi (liens, badge, guilde, ce qu'il a publié).
       oublierSocial: () => { journal.socialOublie++; },
       // 115 (E2) — une suppression de série en attente d'« Annuler » appartient aussi au compte précédent.
-      oublierSuppressionDifferee: () => {},
+      oublierSuppressionDifferee: () => {}, suivreLEcran: () => {},
       // 118 — ce qui attend hors de la file (réponse de profil, messages du groupe) se garde avec la file.
       gardesDuCompte: () => [], preparerGardesDuCompte: (v) => v,
       Donnees: {

@@ -391,6 +391,7 @@ Posée le 15/09/2026, **tranchée le 19/09/2026** au chantier 48 (MOTEUR §9.8, 
 
 - **l'intention** (Progresser · Juste un carnet — « Entretenir » jusqu'au 07/10/2026) décide si le coach parle : en « Juste un carnet », il se tait entièrement (MOTEUR I13, précisé le 07/10/2026) ;
 - **le rythme**, en Progresser, a trois crans — *prudent · normal · franc*, défaut normal — et agit sur trois choses : quand la charge monte, de combien, et ce que devient un test réussi. Jamais sur le vocabulaire.
+- **Delta du 01/12/2026 (décision 103 d'Aurélien) — « Me ménager » protège aussi.** Le rythme garde ces trois effets et rien d'autre ; **en plus**, le réglage « Me ménager » (`prudent`) porte des **gardes de sécurité seulement**, par un champ à part (`menager`, MOTEUR §9.8 delta du 01/12/2026, I291), **jamais** par `populationProtegee` : la réserve affichée n'est jamais sous 2 (exception de la déc. 124 : la ligne de test à 1) ; un saut de plusieurs crans va au plus à +10 %, première séance comprise ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée par le coach. « Me pousser » n'assouplit aucune garde de profil. La phrase « plus lent, pas plus sûr » ne vaut plus pour « Me ménager » ; elle reste un fait pour qui conçoit le moteur, jamais un argument à l'écran.
 
 Les mots d'Aurélien : Entretenir, « pour ceux qui s'en fichent et ne veulent pas de coach » ; Prudent, « pour ceux qui sont un peu frileux » ; Franc, « le plus fort ; je le prendrais, perso, pour aller plus vite dans ma progression ». La suite de cette section garde la réflexion qui y a mené.
 

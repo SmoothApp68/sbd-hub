@@ -2443,6 +2443,8 @@
     var x = e || {};
     return Moteur().populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: objectifDuPlan(x.objectif) });
   }
+  // 01/12/2026 (déc. 103, I291) — « ME MÉNAGER » comme champ de sécurité À PART : jamais `protegeeDeEntrees`. Le réglage des ENTRÉES (`e.reglage`), comme `reglageDe`.
+  function menagerDeEntrees(e) { return !!e && e.reglage === 'prudent'; }
   function reglageDe(e) { return e.reglage === 'franc' || e.reglage === 'prudent' ? e.reglage : 'normal'; }
   // « Une seule garde » (I232, I216) — la garde des lignes d'un exercice du plan, RECALCULÉE depuis les entrées (réglage, population protégée,
   // mesure du catalogue) par la même fonction que le plan (`gardeDeLigne`) : les vérificateurs ne lisent jamais `x.gardeDeLigne`.
@@ -4023,10 +4025,10 @@
   // 27/11/2026 (SÉCURITÉ, I282) — LA CARTE VERS LOURD (« Passer à 3-5 reps ») NE SE DIT JAMAIS à un exercice à ménager ni à une personne protégée. UNE
   // fonction du moteur (`versLourdInterdit`) décide, sur ce que les ENTRÉES disent : la zone à ménager du profil (`zonesMenagees`, choisie ou non par la
   // personne : elle ménage cette zone) ou l'exercice que le moteur a déjà tenu hors de Lourd (`fondement.menagee`), et la population protégée.
-  function sansLourdDe(e, slug, consigne) {
+  function sansLourdDe(e, slug, consigne, horsReglage) {
     var zm = e && e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) ? e.zonesMenagees[slug] : null;
     var f = consigne && consigne.fondement;
-    return Moteur().versLourdInterdit({ menagee: !!zm || !!(f && f.menagee === true), protegee: protegeeDeEntrees(e) }) !== null;
+    return Moteur().versLourdInterdit({ menagee: !!zm || !!(f && f.menagee === true), protegee: protegeeDeEntrees(e), menager: horsReglage !== true && menagerDeEntrees(e) }) !== null;
   }
 
   function marchesIsolees(e, seance, consignes, esc, phase, intentionProfil) {
@@ -4055,6 +4057,8 @@
       // 174 (3/3) — SOUS 3 REPS, SIX SÉANCES SANS MONTER : la zone 3-5 est proposée, par la carte du schéma. L'exercice n'a
       // pas de zone, donc ni compteur d'escalier ni repli : cette marche est la seule qu'il entende.
       if (c.bord) {
+        // 01/12/2026 (I291) — en « Me ménager », la carte de bord (« Passer à 3-5 reps ») ne se dit jamais : le silence, comme le schéma fermé.
+        if (Moteur().versLourdInterdit({ menager: menagerDeEntrees(e) }) !== null) return;
         var mBord = marcheDuBord(seance, slug, c, jour, marches, enBloc);
         if (mBord) sortie[slug] = mBord;
         return;
@@ -4419,6 +4423,7 @@
       allegee: !!(esc && esc.allegee),
       entretien: Moteur().intentionDe(intentionProfil || 'progresser', modeX) === 'entretien',
       debutant: e.debutant === true,
+      menager: menagerDeEntrees(e),   // I291 : aucune dégressive proposée en « Me ménager »
       aUneDegressive: degressiveDeLaRoutine(e, seance, slug)
     };
   }
@@ -7149,6 +7154,7 @@
     verifierChutes(plan, entrees, erreurs);
     verifierPlaceRelue(plan, entrees, erreurs);
     verifierSansLourd(plan, entrees, erreurs);
+    verifierMenager(plan, entrees, erreurs);
     verifierAnnonce(plan, erreurs);
     verifierRegimes(plan, entrees, erreurs);
     verifierSuiteAujourdhui(plan, erreurs);
@@ -8364,10 +8370,24 @@
       var k = x.consigne || {};
       var versLourd = !m.bord && (k.zone === 'mix' || !!(m.carte && m.carte.nouvelle_zone === 'lourd'));   // la carte de bord MONTE vers 3-5 depuis des simples ou doubles : moins lourd, hors règle
       if (!versLourd) return;
-      if (sansLourdDe(entrees, x.slug, k)) {
+      if (sansLourdDe(entrees, x.slug, k, true)) {   // hors réglage : « Me ménager » a son invariant, I291
         erreurs.push('I282 — exercice ' + i + ' (' + x.slug + ') : « Passer à 3-5 reps » proposé à ' +
           (protegeeDeEntrees(entrees) ? 'une personne protégée' : 'un exercice à ménager'));
       }
+    });
+  }
+  // I291 (01/12/2026, déc. 103, MOTEUR §9.8 delta) — « ME MÉNAGER » NE REÇOIT NI « PASSER À 3-5 REPS » NI UNE DÉGRESSIVE PROPOSÉE, RECALCULÉ depuis les ENTRÉES (`reglage`) par les mêmes
+  //   fonctions que le plan (`versLourdInterdit`, `degressivePossible` via `conditionsDegressive`) : aucune carte du schéma vers Lourd (Mix → Lourd, ET la carte de bord des simples ou doubles),
+  //   aucune marche dégressive de l'escalier. La carte « Passer à 6-8 reps » (Lourd → Mix) et les autres marches restent ouvertes. Le champ `menager` ne touche jamais `populationProtegee`.
+  function verifierMenager(plan, entrees, erreurs) {
+    var M = Moteur();
+    if (!menagerDeEntrees(entrees)) return;
+    ((plan && plan.exercices) || []).forEach(function (x, i) {
+      var m = x && x.escalier;
+      if (!m) return;
+      if (m.marche === M.MARCHE_DEGRESSIVE) erreurs.push('I291 — exercice ' + i + ' (' + x.slug + ') : dégressive proposée en « Me ménager »');
+      if (m.marche !== M.MARCHE_SCHEMA || m.depassement) return;
+      if (m.carte && m.carte.nouvelle_zone === 'lourd') erreurs.push('I291 — exercice ' + i + ' (' + x.slug + ') : « Passer à 3-5 reps » proposé en « Me ménager »');
     });
   }
   // I281 (G7, 27/11/2026, MOTEUR §14.7 ter) — LA PLACE RELUE À CHAQUE SÉANCE, RECALCULÉE depuis les ENTRÉES (le volume, les douleurs, les zones à ménager) :

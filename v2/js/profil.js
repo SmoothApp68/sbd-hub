@@ -186,7 +186,10 @@
   // ⚠️ LES PHRASES NE DISENT JAMAIS QU'UN RÉGLAGE EST MEILLEUR. Mesuré au banc
   // M11 : les montées tiennent 79 à 81 fois sur 100 quel que soit le réglage —
   // « Prudent est plus lent, pas plus sûr » est un fait pour qui conçoit le
-  // moteur, jamais un argument à l'écran (CADRAGE §2 terdecies). Chaque phrase
+  // moteur, jamais un argument à l'écran (CADRAGE §2 terdecies). Depuis le
+  // 01/12/2026 (déc. 103, I291), « Me ménager » porte aussi des gardes de
+  // sécurité (saut ≤ +10 %, jamais « Passer à 3-5 reps », aucune dégressive
+  // proposée) : la phrase ne les annonce pas encore (à valider avec la voix). Chaque phrase
   // dit CE QUE FAIT le réglage, et rien d'autre.
   var RYTHMES = [
     { cle: 'prudent', libelle: 'Me ménager',
@@ -452,7 +455,7 @@
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
   function prudenceDuProfil(profil, aujourdhui) {
     var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui) });
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p) });
   }
 
   // 197 — 65 ans et plus, lu sur `date_naissance` : `true`, `false`, ou `null` (pas de date : rien de deviné). La borne est celle du moteur.

@@ -218,3 +218,18 @@ function brasSurPrise(art, ref, main, points, axe) {
   return out;
 }
 module.exports.ecartBarreOs = ecartBarreOs; module.exports.bougerTronc = bougerTronc; module.exports.jambesFixes = jambesFixes; module.exports.brasSurPrise = brasSurPrise;
+
+// re-poser les deux bras avec chaque MAIN gardée telle quelle dans le monde (position et orientation de `ref`) : seuls le bras et
+// l'avant-bras bougent (mains posées sur un appui fixe : barres de dips…) ; le coude vers son pôle d'origine (ou `poles[c]`)
+function brasMainFixe(art, ref, poles) {
+  const mr = P.cinematique(ref), out = {};
+  ['d', 'g'].forEach((c) => {
+    const W = M.appliquer(mr['main_' + c], S.centre('poignet', c)), Qm = mr['main_' + c].q;
+    const sh = M.appliquer(P.cinematique(art)['omoplate_' + c], S.centre('epaule', c)), el = M.appliquer(mr['avbp_' + c], S.centre('coude', c));
+    const ax = M.norm(M.sub(W, sh)), v = M.sub(el, sh);
+    const pole = (poles && poles[c]) || M.norm(M.sub(v, M.mul(ax, M.dot(v, ax))));
+    out[c] = brasVers(art, c, W, pole, Qm);
+  });
+  return out;
+}
+module.exports.brasMainFixe = brasMainFixe;

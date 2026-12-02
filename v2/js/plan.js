@@ -1626,6 +1626,17 @@
     });
     return tente;
   }
+  // 02/12/2026 (Q4, I293) — « Retenter 6 kg » (`gros_retente`) sur CET exercice, non suivi d'« Annuler » (`gros_retente_annulee`) : la même lecture que `cranTenteDe`. L'app la lit
+  // pour recalculer la consigne de la séance (`options.retenter`) ; le plan, pour dire le geste et son « Annuler » (`x.retente`).
+  function retenteDe(gestes, slug) {
+    var retente = false;
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (!g || g.slug !== slug) return;
+      if (g.geste === 'gros_retente') retente = true;
+      else if (g.geste === 'gros_retente_annulee') retente = false;
+    });
+    return retente;
+  }
   // PR 4b (R-A) — « Tenter 102,5 kg » (`cran_zero_tente`) sur CET exercice, non suivi d'« Annuler » (`cran_zero_tente_annule`) : la même lecture que `cranTenteDe`.
   function zeroTenteDe(gestes, slug) {
     var tente = false;
@@ -2804,6 +2815,10 @@
         // `entrees.volume`. Un fait, rien d'affiché : la série de plus (PR 2c)
         // le lira. `null` sans entrée de volume.
         x.placeSerieDePlus = placeDeLExercice(e, slug, phase);
+        // Q4 (I293) — « Retenter » posé dans cette séance : la consigne porte la ligne haute au cran (`cranGros.retente`) ; le plan dit le geste et son « Annuler ». Aucun chiffre dans la phrase : la ligne haute le dit.
+        x.retente = null;
+        var cgR = c && c.consigne && c.consigne.fondement && c.consigne.fondement.cranGros;
+        if (cgR && cgR.retente === true) x.retente = { texte: Moteur().PHRASE_RETENTE, annuler: Moteur().ANNULER_RETENTE };
         // 175 (MOTEUR §10 bis) — LE TEMPO LENT EN COURS : le levier « Tempo lent » accepté, pas de progrès depuis — la consigne le
         // dit (« 3 s en descente, jusqu'à ton prochain progrès »), même charge, même zone. Le coach actif seulement.
         x.tempo = null;
@@ -4354,9 +4369,11 @@
       m.remplacant = { slug: remplacant.slug, nom: remplacant.nom || remplacant.slug, mesure: remplacant.mesure,
                        salle: remplacant.salle || null };
     }
+    // Q4 (I293) — « Retenter » : le dernier levier, pour la personne qui ne teste un gros cran qu'une fois, tant que le retest est permis (un seul essai raté dans l'épisode, `retenterPossible`).
     var leviers = M.leviersDuGros({ nom: nom, remplacant: m.remplacant || null,
       detail: remplacant ? M.detailRemplacement(remplacant) : null,
-      tempoActif: !!M.levierActif(slug, jour, k, marches, compteurs, M.LEVIER_TEMPO) });
+      tempoActif: !!M.levierActif(slug, jour, k, marches, compteurs, M.LEVIER_TEMPO),
+      retenter: g.unEssai === true && g.retenterPossible === true ? { charge: g.vers } : null });
     m.leviers = leviers;
     if (deja) { m.reponse = deja.reponse; return m; }
     var cap = Voix().capturer(function () { return M.carteLeviersGros(c.compteur.meilleur, g); });
@@ -7232,7 +7249,7 @@
     verifierReposConseille(plan, entrees, erreurs);
     verifierDepassement(plan, erreurs);
     verifierDessous(plan, erreurs);
-    verifierGrosCran(plan, erreurs);
+    verifierGrosCran(plan, erreurs, entrees);
     verifierAlleger(plan, erreurs);
     verifierFatigue(plan, entrees, erreurs);
     verifierSansAuMax(plan, erreurs);
@@ -9157,7 +9174,11 @@
   // se valide au plancher max(bas − 2, 8 sur une isolation, 4 sinon), jamais au-dessus du bas ni sous 8 sur une isolation ;
   // la cible d'étirement va de haut + 2 à haut + 6, jamais au-delà de 30 ; la carte des leviers ne vient qu'après deux essais
   // ratés ou au plafond de la cible, et ne porte jamais de réserve ni d'échec.
-  function verifierGrosCran(plan, erreurs) {
+  // 02/12/2026 (Q4, I68 amendé, I293) — « deux essais ratés » vaut pour tous SAUF la population de Q4 (`Moteur.essaisDuGrosCran` : 65 ans et plus, « Me ménager », zone à ménager ; un saut de plus de 10 %) :
+  // elle n'a qu'UN essai ; ratée, la consigne tient (`progression`, aucune ligne haute, aucun retest d'office), monte les reps jusqu'au haut + 6 et la carte vient tout de suite. I293 le recalcule depuis les ENTRÉES.
+  //   · I293 — `cranGros.unEssai` ssi la population de Q4 (recalculée) ; jamais un `retest`, un `etirement` ni un `retest_un_cran` pour elle ; une ligne haute seulement par « Retenter » (`cranGros.retente`,
+  //     une série au cran `vise` = plancher, `k` = 1, une seule fois par épisode : `retenterPossible`), avec son « Annuler » (`x.retente`) ; « Retenter » est le dernier levier de la carte, et seulement s'il est permis.
+  function verifierGrosCran(plan, erreurs, entrees) {
     var M = Moteur();
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var k = x && x.consigne;
@@ -9182,7 +9203,38 @@
           erreurs.push(nom + 'la cible d’étirement ' + cible + ' hors de ' + (z.haut + M.GROS_RECUL_REPS) + '-' + max);
         }
         var carte = x.escalier && x.escalier.gros === true;
-        if (carte && !(g.carte === true)) erreurs.push(nom + 'la carte des leviers du gros cran sans deux essais ratés ni cible au plafond');
+        if (carte && !(g.carte === true)) erreurs.push(nom + 'la carte des leviers du gros cran sans le nombre d’essais ratés de la règle (deux, un seul pour la population de Q4) ni cible au plafond');
+      }
+      // I293 — Q4 : un seul essai pour la population nommée.
+      var nomQ = 'I293 — exercice ' + i + ' (' + x.slug + ') : ';
+      if (entrees) {
+        var zmQ = entrees.zonesMenagees && Object.prototype.hasOwnProperty.call(entrees.zonesMenagees, x.slug) ? entrees.zonesMenagees[x.slug] : null;
+        var essais = M.essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: entrees.plus65 === true, reglage: reglageDe(entrees),
+                                         menagee: !!zmQ || k.fondement.menagee === true });
+        if ((g.unEssai === true) !== (essais === 1 && g.ratees !== undefined)) {
+          erreurs.push(nomQ + 'un gros cran ' + (g.unEssai === true ? 'à un seul essai pour une personne hors de la population de Q4' : 'à deux essais pour la population de Q4 (65 ans et plus, Me ménager, zone à ménager)'));
+        }
+        if (essais === 1 && (k.etat === 'retest' || k.etat === 'etirement' || k.etat === 'retest_un_cran')) {
+          erreurs.push(nomQ + 'un gros cran reproposé d’office (' + k.etat + ') à la population de Q4');
+        }
+      }
+      if (g.unEssai === true) {
+        if (k.etat !== 'progression') erreurs.push(nomQ + 'après l’essai unique, la consigne ne tient pas (' + k.etat + ')');
+        if (k.haut) erreurs.push(nomQ + 'après l’essai unique, une ligne haute au cran sans « Retenter »');
+        if (g.carte !== true) erreurs.push(nomQ + 'après l’essai unique, la carte des leviers ne vient pas');
+        if (g.plafond !== M.cibleMaxDuGros(z)) erreurs.push(nomQ + 'la cible va jusqu’à ' + g.plafond + ', pas ' + M.cibleMaxDuGros(z));
+        if (k.ligne && nombre(k.ligne.vise) !== null && nombre(k.ligne.vise) > Math.max(g.plafond, nombre(k.niveau) === null ? 0 : nombre(k.niveau))) {
+          erreurs.push(nomQ + 'les reps visées ' + k.ligne.vise + ' dépassent le haut + 6 (' + g.plafond + ')');
+        }
+      }
+      if (g.retente === true) {
+        if (k.etat !== 'test_propose' || !k.haut || nombre(k.haut.charge) !== nombre(g.vers) || k.haut.vise !== g.plancher || k.haut.k !== 1) {
+          erreurs.push(nomQ + '« Retenter » ne pose pas UNE série au cran au plancher');
+        }
+        if (g.retenterPossible === false) erreurs.push(nomQ + '« Retenter » une deuxième fois');
+        if (!x.retente) erreurs.push(nomQ + '« Retenter » sans son « Annuler »');
+      } else if (x.retente) {
+        erreurs.push(nomQ + 'un « Annuler » de « Retenter » sans retest posé');
       }
     });
   }
@@ -10223,7 +10275,7 @@
       var cles = liste.map(function (lv) { return lv && lv.cle; });
       // 175 — la carte du GROS CRAN : « Ma salle » en tête, jamais « Viser N reps » (monter en reps ne rapproche pas du cran).
       if (m.gros === true) {
-        var ordreG = ['salle', 'remplacement', 'tempo'];
+        var ordreG = ['salle', 'remplacement', 'tempo', 'retenter'];
         var rg = cles.map(function (c) { return ordreG.indexOf(c); });
         if (!cles.length || cles[0] !== 'salle') erreurs.push(nom + 'la carte du gros cran ne s’ouvre pas sur les poids d’appoint de Ma salle');
         if (cles.indexOf('reps') >= 0) erreurs.push(nom + 'la carte du gros cran propose « Viser plus de reps »');
@@ -10695,7 +10747,7 @@
     REFUS_DEFINITIFS: REFUS_DEFINITIFS,
     refuserChauffes: refuserChauffes,
     accepterChauffes: accepterChauffes,
-    veilleDuJour: veilleDuJour, noterVeilleDuJour: noterVeilleDuJour, veilleLegereDesGestes: veilleLegereDesGestes, causesTues: causesTues,
+    veilleDuJour: veilleDuJour, noterVeilleDuJour: noterVeilleDuJour, veilleLegereDesGestes: veilleLegereDesGestes, retenteDe: retenteDe, causesTues: causesTues,
     refusChauffesDe: refusChauffesDe, miseEnSilence: miseEnSilence, annulerRefusChauffes: annulerRefusChauffes,
     SERIES_DEPART_PROGRESSER: SERIES_DEPART_PROGRESSER,
     SERIES_DEPART_ENTRETIEN: SERIES_DEPART_ENTRETIEN,

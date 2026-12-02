@@ -3666,6 +3666,12 @@
           classe: 'proposition-chauffes chauffes-auto' + (pca.origine === 'posee' ? ' chauffes-posees' : ''), texte: pca.texte,
           gestes: [{ texte: pca.annuler, classe: 'pc-annuler-auto', secondaire: true, surClic: function () { vue.surAnnulerChauffesPosees(s._iExo); } }]
         }, s._iExo));
+        // 02/12/2026 (Q4, I293) — « Retenter » posé sur le gros cran : la phrase du plan et « Annuler » (secondaire), une ligne comme les chauffes posées.
+        var pre = typeof vue.retente === 'function' ? vue.retente(s._iExo) : null;
+        if (pre) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-retente', texte: pre.texte,
+          gestes: [{ texte: pre.annuler, classe: 'pr-annuler', secondaire: true, surClic: function () { vue.surAnnulerRetente(s._iExo); } }]
+        }, s._iExo));
         // 237-bis (MOTEUR §9.41) — le silence annoncé : la phrase du moteur, « Annuler » (retire ce dernier refus).
         var psl = typeof vue.silenceChauffes === 'function' ? vue.silenceChauffes(s._iExo) : null;
         if (psl) hoteCartes.appendChild(propositionDExercice({

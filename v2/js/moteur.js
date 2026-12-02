@@ -1944,11 +1944,28 @@
       nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. À ' + enKg(g.vers, cV) + ', ' +
       nombreFr(g.plancher, regle('cran.plancher')) + ' reps suffisent pour t\'y installer.';
   }
+  // Q4 (I293) — « De 4 à 6 kg, c'est +50 % : environ 20 reps d'écart. Je ne le reteste pas de moi-même. » — le cran d'une personne qui ne le teste qu'une fois : l'écart, puis ce que le coach ne fait plus.
+  function phraseGrosCranUnEssai(g) {
+    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) +
+      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' +
+      nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. Je ne le reteste pas de moi-même.';
+  }
     // Le plafond de la cible d'étirement d'un gros cran : le haut de la zone + 6, au plus 30.
   function cibleMaxDuGros(zone) { return Math.min(PLAFOND_CIBLE, nombre(zone.haut) + GROS_CIBLE_MAX); }
   // La cible d'étirement après `ratees` essais ratés : le haut + 2 par essai, plafonnée.
   function cibleDuGros(zone, ratees) {
     return Math.min(cibleMaxDuGros(zone), nombre(zone.haut) + GROS_RECUL_REPS * Math.max(1, ratees));
+  }
+  // 02/12/2026 (Q4, décisions 105 et 125, MOTEUR §9.7 delta, I293) — UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager » (`prudence({ reglage }).menager`) ou
+  // sur un exercice qui charge une zone à ménager (le prédicat d'I282 : le profil, choisie ou non). Gros = un saut de plus de 10 % (`PRUDENCE.plafondDeSautPrudent`), la borne écrite ICI pour la
+  // liste nommée : `prudence(o).plafond` lit l'ÂGE (15 % à 65 ans et plus sans âge passé), et « à ménager » n'y figure pas. UNE fonction : 1 essai pour cette population, `GROS_ESSAIS_AVANT_LEVIERS`
+  // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, plus65, reglage, menagee }`.
+  function essaisDuGrosCran(o) {
+    var x = o || {};
+    var p = nombre(x.de), t = nombre(x.vers);
+    if (p === null || t === null || !(p > 0)) return GROS_ESSAIS_AVANT_LEVIERS;
+    var population = x.plus65 === true || x.menagee === true || prudence({ reglage: x.reglage }).menager === true;
+    return population && (t - p) / p > PRUDENCE.plafondDeSautPrudent + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
   }
 
   function episodeEtirement(duCouple, P, vues, avant, equipement, correction, salle, isolation) {
@@ -3111,6 +3128,26 @@
     var hi = zone.haut;
     var vise = cible(Math.min(niv + 1, hi));
 
+    // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
+    var essaisDuGros = function (g) {
+      return essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: plus65DuCalcul(opt), reglage: reglage, menagee: opt.menagee === true || opt.zoneAMenager === true });
+    };
+    // Après l'essai unique raté : les reps montent d'une par séance jusqu'au haut + 6 (`cibleMaxDuGros`), puis la consigne TIENT (« Tu restes à 4 kg × 18 ») : aucun retest d'office, aucune ligne
+    // haute (T1, pour cette population seulement). La carte des leviers vient (`carte`). « Retenter » (`opt.retenter`, un geste de cette séance) pose UNE série au cran, une seule fois par épisode
+    // (`retenterPossible` : un seul essai raté jusqu'ici) ; ratée, la consigne revient ici, aux reps. `fait` : le fait du test pour la phrase (branche 8) ; absent, `rendre` le lit sur la dernière séance.
+    var apresUnEssai = function (g, ratees, chargeTest, faitTest) {
+      var cap = cibleMaxDuGros(zone);
+      var nv = niv === null ? 0 : niv;
+      var visee = ligneDe(P, cible(nv >= cap ? nv : nv + 1));
+      var retenterPossible = ratees <= 1;
+      if (opt.retenter === true && retenterPossible) {
+        return rendre('test_propose', visee, hautDe(chargeTest, g.plancher, 1), { cranGros: Object.assign({ retente: true }, g) });
+      }
+      var plus = { cranGros: Object.assign({ ratees: ratees, plafond: cap, essais: 1, unEssai: true, carte: true, retenterPossible: retenterPossible }, g) };
+      if (faitTest) plus.test = faitTest;
+      return rendre('progression', visee, null, plus);
+    };
+
     // 6. Un test dans `L` : l'échelle AVANT la bascule.
     var t = testDe(L);
     if (t !== null && t.niveau !== null) {
@@ -3167,6 +3204,8 @@
         var plusEtirement = null;
         if (gros) {
           var rateesG = Math.max(1, rates.length);
+          // Q4 (I293) — un seul essai : le coach monte les reps jusqu'au haut + 6 et ne repropose plus le test de lui-même ; la carte des leviers vient tout de suite.
+          if (essaisDuGros(gros) === 1) return apresUnEssai(gros, rateesG, t.charge);
           cibleEtirement = cibleDuGros(zone, rateesG);
           plusEtirement = { cranGros: Object.assign({ ratees: rateesG, plafond: cibleMaxDuGros(zone),
             carte: rateesG >= GROS_ESSAIS_AVANT_LEVIERS || cibleEtirement >= cibleMaxDuGros(zone) }, gros) };
@@ -3218,6 +3257,7 @@
         var grosEnCours = grosCran(P, episode.test.charge, zone, isolation);
         if (grosEnCours) {
           var rateesEnCours = Math.max(1, rates.length);
+          if (essaisDuGros(grosEnCours) === 1) return apresUnEssai(grosEnCours, rateesEnCours, episode.test.charge, faitEpisode.test);   // Q4 (I293)
           cibleEnCours = cibleDuGros(zone, rateesEnCours);
           faitEpisode.cible = cibleEnCours;
           faitEpisode.cranGros = Object.assign({ ratees: rateesEnCours, plafond: cibleMaxDuGros(zone),
@@ -5960,6 +6000,10 @@
         // ⚠️ L'ANNONCE DU RETEST NE SE DIT QU'À UN SEUL CRAN. À deux crans, le
         // coach ne sait pas encore ce qu'il retestera : promettre « on le
         // retestera » serait promettre une charge qu'il va réduire.
+        // Q4 (I293) — après l'essai unique d'un gros cran : le fait du test, puis le verbe de la ligne (« Mardi : 6 kg × 4, pas encore dans ta zone. Une rep de plus : 4 kg × 16. »). Rien n'est promis.
+        if (t !== null && f.cranGros && f.cranGros.unEssai === true && c.ligne) {
+          return grisDuVerbe(c, verbeDeLaConsigne(c), function () { return rate().replace(/\.$/, ''); }, z === null ? null : z.bas, z === null ? null : z.haut, court);
+        }
         if (t !== null) return rate() + (f.testUnCran ? ' On le retestera au haut de ta zone.' : '');
         // La note de la série à fond REMPLACE « une rep de plus », elle ne s'y
         // ajoute pas : une seule phrase grise par en-tête.
@@ -6439,6 +6483,10 @@
 
       case 'progression':
         if (f.effortVise && f.effortVise.effet === 'garde') return annonceDe('effort', { ev: f.effortVise, consigne: c, moment: 'aujourdhui' });
+        // Q4 (I293) — l'écart du cran, dit une fois, et ce que le coach ne fait plus : retester de lui-même. Le levier « Retenter » est sur la carte.
+        if (t !== null && f.cranGros && f.cranGros.unEssai === true && c.ligne) {
+          return rateDit() + ' ' + phraseGrosCranUnEssai(f.cranGros) + ' ' + pourquoiDeLaProgression(c);
+        }
         return (t !== null ? rateDit() + ' ' : '') + pourquoiDeLaProgression(c);
 
       case 'test_propose':
@@ -9480,6 +9528,8 @@
   var LEVIER_TEMPO = 'tempo';
   var LEVIER_REPS = 'reps';
   var LEVIER_SALLE = 'salle';
+  // 02/12/2026 (Q4, décision 125, I293) — « Retenter 6 kg : une série, à ta place » : le geste d'une séance, pas un pari ; il pose UNE série au cran, une fois par épisode, et s'annule.
+  var LEVIER_RETENTER = 'retenter';
   var TEMPO_DESCENTE_S = 3;        // « Tempo lent : 3 s en descente »
   var RALLONGE_REPS = 3;           // « Viser [haut + 3] reps »
   var RALLONGE_MAX_REPS = 30;      // au plus (le plafond des reps au poids du corps, `PLAFOND_CIBLE`)
@@ -10389,6 +10439,9 @@
         ', et le cran suivant est de +' + nombreFr(g.pct, regle('cran.pct')) + INSECABLE + '%. Pour continuer à monter' + INSECABLE + ':'
     };
   }
+  // Q4 (I293) — la ligne d'une séance où « Retenter » est posé, et son « Annuler » : sans chiffre (la ligne haute porte le cran).
+  var PHRASE_RETENTE = 'Une série au cran, à ta place. Ratée, je reviens aux reps.';
+  var ANNULER_RETENTE = 'Annuler';
   // Les leviers du gros cran, dans l'ordre : les poids d'appoint de la machine (Ma salle), un frère plus chargeable, le tempo
   // lent. Jamais « Viser N reps ». `o` : `{ nom, remplacant, detail, tempoActif }`.
   function leviersDuGros(o) {
@@ -10400,6 +10453,10 @@
     }
     if (x.tempoActif !== true) {
       liste.push({ cle: LEVIER_TEMPO, texte: 'Tempo lent' + DEUX_POINTS + Modele().secondes(TEMPO_DESCENTE_S) + ' en descente' });
+    }
+    // Q4 (I293) — le dernier levier de la carte d'une personne qui ne teste un gros cran qu'une fois : `o.retenter` = `{ charge }` (le cran), posé par le plan seulement si le retest est encore permis.
+    if (x.retenter && nombre(x.retenter.charge) !== null) {
+      liste.push({ cle: LEVIER_RETENTER, texte: 'Retenter ' + Modele().charge(x.retenter.charge) + DEUX_POINTS + 'une série, à ta place' });
     }
     return liste;
   }
@@ -11697,7 +11754,7 @@
     // charge, §9.10), et le fondement le dit (`menagee`). Une zone choisie par la personne reste la sienne : le moteur
     // propose, elle décide.
     if (options && options.menagee === true && !options.correction && !options.zonePlan && r && r.consigne && r.consigne.zone === 'lourd') {
-      var o2 = Object.assign({}, options, { correction: ZONE_SANS_LOURD, menagee: false });
+      var o2 = Object.assign({}, options, { correction: ZONE_SANS_LOURD, menagee: false, zoneAMenager: true });   // Q4 : la zone à ménager reste dite à la règle du gros cran
       var r2 = avecDebutant(o2, function () { return consigneDExerciceCalcul(groupes, etat, avant, o2); });
       if (r2 && r2.consigne && r2.consigne.zone && r2.consigne.zone !== 'lourd') {
         r2.consigne = Object.assign({}, r2.consigne, { fondement: Object.assign({}, r2.consigne.fondement, { menagee: true }) });
@@ -11777,6 +11834,8 @@
     var consigne = consigneApresAFond(seances, avant,
       { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null,
         lestReponse: o.lestReponse, lestPossible: o.lestPossible, salle: o.salle || null, rallonge: o.rallonge || null, echelle: o.echelle === true,
+        // Q4 (I293) — la zone à ménager de l'exercice (`menagee`, ou `zoneAMenager` quand la règle de ménagement a déjà repris la main) et « Retenter » (le geste de la séance).
+        zoneAMenager: o.menagee === true || o.zoneAMenager === true, retenter: o.retenter === true,
         plancherDesChutes: true });   // §9.2 ter : le plancher de la dernière série ne vit que dans CETTE consigne (jamais le compteur, le bord, `consigneDeLaSeance`)
     // §9.10 (53-1) — LA ZONE A CHANGÉ depuis la dernière séance : la charge se
     // reporte (la plus basse de la charge déjà tenue et de l'estimation, au bas
@@ -14891,6 +14950,9 @@
     LEVIER_TEMPO: LEVIER_TEMPO,
     LEVIER_REPS: LEVIER_REPS,
     LEVIER_SALLE: LEVIER_SALLE,
+    LEVIER_RETENTER: LEVIER_RETENTER,
+    PHRASE_RETENTE: PHRASE_RETENTE,
+    ANNULER_RETENTE: ANNULER_RETENTE,
     TEMPO_DESCENTE_S: TEMPO_DESCENTE_S,
     NON_LEVIERS: NON_LEVIERS,
     carteLeviers: carteLeviers,
@@ -14914,6 +14976,7 @@
     plancherDuGros: plancherDuGros,
     cibleMaxDuGros: cibleMaxDuGros,
     cibleDuGros: cibleDuGros,
+    essaisDuGrosCran: essaisDuGrosCran,
     ORIGINE_SALLE_MAX: ORIGINE_SALLE_MAX,
     MARCHES_PLAFOND: MARCHES_PLAFOND,
     auPlafondDeLaSalle: auPlafondDeLaSalle,

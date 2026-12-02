@@ -7818,6 +7818,14 @@
         delete consignes.parSlug[slug];
       }
     }
+    // 02/12/2026 (Q4, I293) — DE MÊME, « RETENTER » : la consigne figée d'un gros cran d'une personne qui ne le teste qu'une fois (`cranGros.unEssai`) se recalcule quand le geste est posé (la ligne haute au
+    // cran), et quand « Annuler » le retire. Les séries de sa routine restent celles figées à l'ouverture.
+    else if (attendait && attendait.consigne && attendait.consigne.fondement && attendait.consigne.fondement.cranGros &&
+             (attendait.consigne.fondement.cranGros.unEssai === true || attendait.consigne.fondement.cranGros.retente === true) &&
+             (attendait.consigne.fondement.cranGros.retente === true) !== Plan.retenteDe(seance.gestes, slug)) {
+      seriesFigees = attendait.seriesRoutine;
+      delete consignes.parSlug[slug];
+    }
     if (!Object.prototype.hasOwnProperty.call(consignes.parSlug, slug)) {
       var exo = consignes.index[slug];
       if (!exo && (local.exercices || []).length) {
@@ -8042,6 +8050,8 @@
       lestPossible: exo ? Modele.lesteDe(index, slug) !== null : false,
       // 175 (MOTEUR §10 bis) — la visée acceptée (le levier « Viser N reps »), qui rallonge le plafond de la plus lourde.
       rallonge: rallongeDe(slug),
+      // 02/12/2026 (Q4, I293) — « Retenter » posé dans CETTE séance (le geste `gros_retente`, non annulé) : le gros cran d'une personne qui ne le teste qu'une fois revient une série.
+      retenter: !!seance && Plan.retenteDe(seance.gestes, slug),
       // 175 (MOTEUR §9.7) — l'exercice est-il une ISOLATION (la définition du moteur) ? Le plancher d'un gros cran ne descend
       // pas sous 8 reps.
       isolation: exo ? Moteur.estIsolation({ prim: exo.muscles_primaires || [], sec: exo.muscles_secondaires || [],
@@ -10013,6 +10023,16 @@
     if (cle === Moteur.LEVIER_REMPLACEMENT) {
       return remplacerAuPlafond(iExo, x.slug, levier.vers);
     }
+    // 02/12/2026 (Q4, I293) — « Retenter 6 kg » : un geste de la séance, jamais un pari ; la consigne se recalcule avec la ligne haute au cran, la routine ne change pas, « Annuler » le retire.
+    if (cle === Moteur.LEVIER_RETENTER) {
+      reponseEnCours = true;
+      try {
+        seance = Seance.noterGeste(seance, { geste: 'gros_retente', slug: x.slug });
+      } finally {
+        reponseEnCours = false;
+      }
+      return apresGeste();
+    }
     var acceptee = cle !== 'garder';
     var extra = { levier: acceptee ? cle : null, debut: seance.debut,
                   plafond: { charge: m.plafond.charge, reps: m.plafond.reps } };
@@ -11681,6 +11701,18 @@
         if (enEdition()) return null;
         var x = planDeLExercice(i);
         return x && x.chauffesPosees ? x.chauffesPosees : null;
+      },
+      // 02/12/2026 (Q4, I293) — « Retenter » posé : la phrase du plan et « Annuler » (le geste `gros_retente_annulee` ; la consigne revient aux reps).
+      retente: function (i) {
+        if (enEdition()) return null;
+        var x = planDeLExercice(i);
+        return x && x.retente ? x.retente : null;
+      },
+      surAnnulerRetente: async function (i) {
+        var x = planDeLExercice(i);
+        if (!x || !x.retente || reponseEnCours) return;
+        seance = Seance.noterGeste(seance, { geste: 'gros_retente_annulee', slug: x.slug });
+        await apresGeste();
       },
       surAnnulerChauffesPosees: async function (i) {
         var x = planDeLExercice(i);

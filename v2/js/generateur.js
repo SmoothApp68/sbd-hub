@@ -54,8 +54,9 @@
     forme_charniere: ['souleve_de_terre_roumain_haltere', 'souleve_de_terre_haltere', 'hip_thrust_une_jambe_poids_corps'],
     forme_poussee: ['pompes_inclinees', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
     // Le tirage ALTERNE d'une séance à l'autre (décision du 31/10/2026) : vertical (A, C), horizontal (B). La règle du débutant
-    // s'applique au vertical : la poulie, les tractions dès « 1 à 3 ans » ou déjà faites.
-    forme_tirage_vertical: ['tractions', 'tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique'],
+    // s'applique au vertical, à toute ancienneté (02/12/2026, Q5) : la poulie d'abord ; les tractions seulement si elles sont déjà
+    // dans l'historique (le tri par historique de `choisirBrut` les remet devant), jamais d'office (Flanagan et al. 2003).
+    forme_tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tractions', 'tirage_vertical_elastique'],
     forme_tirage: ['rowing_haltere', 'rowing_poulie_assis', 'rowing_elastique', 'rowing_inverse'],
     // Le porté : AUCUN exercice du catalogue (relevé du 31/10/2026) — la place saute tant qu'il n'y en a pas (rapport du 197).
     forme_porte: [],

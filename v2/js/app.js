@@ -11881,8 +11881,21 @@
         seance = Seance.insererMobilite(seance, lignes, uuid, ou === 'avant' ? 'avant' : 'fin', Moteur.MOBILITE_CONSIGNE);
         await apresGeste({ structure: true });
       },
+      // 02/12/2026 (Q13, MOTEUR §9.31) — le 3e « Non merci » met la mobilité en silence 4 semaines et le DIT (le geste `chauffes_silence` sur la clé de la
+      // mobilité, la même mécanique que les chauffes) ; « Annuler » retire ce dernier refus : la proposition revient.
       surRefuserMobilite: async function () {
-        refuserChauffes(Moteur.MOBILITE_REFUS_CLE);
+        refuserChauffesEtDire(Moteur.MOBILITE_REFUS_CLE);
+        await apresGeste({ structure: false });
+      },
+      silenceMobilite: function () {
+        if (enEdition() || !seance) return null;
+        var p = planActuel();
+        return p && p.mobilite && p.mobilite.silence ? p.mobilite.silence : null;
+      },
+      surAnnulerSilenceMobilite: async function () {
+        if (!seance) return;
+        ecrireRefusChauffes(Plan.annulerRefusChauffes(lireRefusChauffes(), Moteur.MOBILITE_REFUS_CLE, seance.id));
+        seance = Seance.noterGeste(seance, { geste: 'chauffes_silence_annule', slug: Moteur.MOBILITE_REFUS_CLE });
         await apresGeste({ structure: false });
       },
       // MOTEUR §14.5 (49-U15) — la carte de schéma, sous l'exercice, lue sur

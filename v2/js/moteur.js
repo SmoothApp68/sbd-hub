@@ -12714,6 +12714,7 @@
   var CHAUFFE_ISOLATION = { p: 0.50, reps: 15 };
   var CHAUFFE_AUTO_APRES = 2;
   var CHAUFFE_REFUS_SILENCE = 2;
+  var MOBILITE_REFUS_SILENCE = 3;   // 02/12/2026 (Q13) : le 3e « Non merci » de la mobilité met la proposition en silence (`CHAUFFE_SILENCE_JOURS`)
   var CHAUFFE_SILENCE_JOURS = 28;
 
   // 15/11/2026 (§9.41 bis, règle 8, I184) — LA CHARGE DE RÉFÉRENCE DES CHAUFFES, UNE SEULE : la première charge saisie de la première ligne de
@@ -12745,6 +12746,11 @@
   function phraseDuSilenceDesChauffes(nom) {
     var semaines = CHAUFFE_SILENCE_JOURS / 7;
     return 'D\u2019accord, je ne te les propose plus sur ' + (nom ? Modele().nomParle(nom) : 'cet exercice') + ' pendant ' + semaines + ' semaines.';   // 256 (D13) : le nom parlé
+  }
+
+  // 02/12/2026 (Q13, §9.31) — la phrase du silence de la mobilité, dite UNE fois au 3e « Non merci » : la même mécanique, une seule source (le plan la porte, I98 la vérifie).
+  function phraseDuSilenceDeLaMobilite() {
+    return 'Je ne te propose plus la mobilit\u00e9 pendant ' + (CHAUFFE_SILENCE_JOURS / 7) + ' semaines.';
   }
 
   // `entree` : { equipement, reference (la charge de travail ; au lesté, le lest), e1rm (le max estimé connu, ou null), premier (le premier
@@ -12850,8 +12856,10 @@
   }
   // 6. LA MÉMOIRE DES « NON MERCI » : 2 refus d'affilée sur un exercice -> silence pendant 4 semaines, puis la proposition revient.
   // `x` : { n, seance, quand (ms) } ; `maintenant` : ms. Pure.
-  function chauffesEnSilence(x, maintenant) {
-    if (!x || !(Number(x.n) >= CHAUFFE_REFUS_SILENCE)) return false;
+  // 02/12/2026 (Q13, §9.31) — le MÊME silence pour la mobilité (clé `MOBILITE_REFUS_CLE`), au seuil de TROIS « Non merci » (`seuilDeSilence`) : plus de « définitif sans un mot ».
+  function seuilDeSilence(slug) { return slug === MOBILITE_REFUS_CLE ? MOBILITE_REFUS_SILENCE : CHAUFFE_REFUS_SILENCE; }
+  function chauffesEnSilence(x, maintenant, seuil) {
+    if (!x || !(Number(x.n) >= (seuil || CHAUFFE_REFUS_SILENCE))) return false;
     // b2 (5) — PAS DE SILENCE SANS DATE : un refus sans date (une entrée d'avant les dates) ne peut pas échoir, donc ne met jamais en silence (il restait silencieux pour toujours, au
     // lieu des quatre semaines que la phrase promet). Une horloge absente (`maintenant`) laisse, elle, le silence en place : le refus de la personne est respecté.
     if (x.quand === null || x.quand === undefined || x.quand === '') return false;
@@ -15009,6 +15017,7 @@
     phraseDesChauffesPosees: phraseDesChauffesPosees,
     pourquoiDesChauffes: pourquoiDesChauffes,
     chauffesEnSilence: chauffesEnSilence, phraseDuSilenceDesChauffes: phraseDuSilenceDesChauffes,
+    seuilDeSilence: seuilDeSilence, phraseDuSilenceDeLaMobilite: phraseDuSilenceDeLaMobilite, MOBILITE_REFUS_SILENCE: MOBILITE_REFUS_SILENCE,
     CHAUFFE_AUTO_APRES: CHAUFFE_AUTO_APRES,
     CHAUFFE_REFUS_SILENCE: CHAUFFE_REFUS_SILENCE,
     CHAUFFE_SILENCE_JOURS: CHAUFFE_SILENCE_JOURS,

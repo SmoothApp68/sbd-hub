@@ -143,7 +143,6 @@ describe('237-bis — le silence annoncé (une seule source)', () => {
     const m2 = Pl.refuserChauffes(m1, 'x', 'S2', t);
     expect(Pl.miseEnSilence(m1, m2, 'x', t)).toBe(true);
     expect(Pl.miseEnSilence(m2, Pl.refuserChauffes(m2, 'x', 'S2', t), 'x', t)).toBe(false);
-    expect(Pl.miseEnSilence(m1, m2, M.MOBILITE_REFUS_CLE, t)).toBe(false);
   });
   test('« Annuler » retire ce dernier refus : plus de silence, le compte revient à 1', () => {
     const t = Date.parse('2026-10-20T10:00:00Z');

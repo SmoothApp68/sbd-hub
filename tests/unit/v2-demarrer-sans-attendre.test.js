@@ -1,8 +1,9 @@
-// Q64 / ECR-13 (02/12/2026) — « DÉMARRER » N'ATTEND PLUS LE RÉSEAU quand la dernière lecture des séances ouvertes
-// (celle du lancement) date de moins de 10 minutes et n'a trouvé aucune autre séance. ECRAN-SAISIE §7 duovicies.1 ter, delta Q64.
-//
-// Le chemin réel : `resoudreSeanceEnCoursDistante` (lancement) note la lecture, `avantDeCommencer` (« Démarrer ») la lit.
-// Le réseau lent est un `seancesEnCours` qui ne répond jamais : sur main, « Démarrer » attend alors DELAI_AVANT_COMMENCER.
+// Q64 / ECR-13 (02/12/2026) — « DÉMARRER » N'ATTEND PLUS LE RÉSEAU, et la création ne part jamais sans la réponse.
+// ECRAN-SAISIE §7 duovicies.1 ter, delta Q64. L'écran s'ouvre tout de suite ; la lecture des autres séances ouvertes part
+// en parallèle ; la ligne `sessions` n'est envoyée qu'après la réponse (ou le plafond `DELAI_AVANT_COMMENCER`).
+// Le défaut de la première version (banc [D2A] S2a) : une vérification « fraîche » de 10 minutes faisait créer la séance
+// de B alors que celle de A, commencée depuis, était vivante : l'index `sessions_une_seule_en_cours` la refusait, et la
+// vidange fermait la séance de A sans question. Ici le cas D2A est joué par la vraie `commencerSansAttendre`.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -14,139 +15,131 @@ function extraire(nom) {
   return m ? m[0] : '';
 }
 const constante = (nom) => (APP.match(new RegExp('^  var ' + nom + '[^\\n]*', 'm')) || [''])[0];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const MIN = 60 * 1000;
-
+// o.autres : ce que la base répond ; o.lecture = 'jamais' : le réseau ne répond pas (réseau lent).
 function contexte(options) {
-  const o = Object.assign({ enLigne: true, lancement: [], apres: 'jamais' }, options);
+  const o = Object.assign({ enLigne: true, autres: [], lecture: 'repond' }, options);
   const ctx = {
-    horloge: 1000000,
-    appels: 0, commence: 0, feuilles: 0,
-    sessionActive: { user: 'u' }, generation: 1, seance: null,
+    commence: 0, feuilles: 0, vidanges: [], retirees: 0, fermees: [], abandons: 0,
+    sessionActive: { user: 'u' }, generation: 1, seance: null, fenetre: null,
     racine: { navigator: { onLine: o.enLigne } },
-    console: { warn: () => {} },
-    texteErreur: String,
-    setTimeout, clearTimeout,
-    Date: { now: () => ctx.horloge },
+    console: { warn: () => {} }, texteErreur: String, setTimeout, clearTimeout,
     generationValide: (g) => g === ctx.generation,
     lireActivite: async (lignes) => lignes.map((l) => ({ ligne: l, series: [], activite: l.debut, vivante: !!l.vivante })),
-    Seance: { feuilleAutreAppareil: () => ({ titre: 't', aide: 'a', libelle: 'l', libelleAnnuler: 'x' }) },
-    Rendu: { rendreFeuilleConfirmer: () => { ctx.feuilles++; } },
-    $: () => ({}), ouvrirVoile: () => {}, fermerVoile: () => {}, rendreSaisie: () => {},
-    reprendreDistante: async () => {}, refermerSeancesSauf: async () => {},
+    Seance: { feuilleAutreAppareil: () => ({ titre: 't', aide: 'a', libelle: 'La terminer et commencer', libelleAnnuler: 'Annuler' }) },
+    Rendu: { rendreFeuilleConfirmer: (_, f) => { ctx.feuilles++; ctx.fenetre = f; } },
+    $: () => ({}), ouvrirVoile: () => {}, fermerVoile: () => {},
+    // La vidange réelle ne part pas tant que `retenueDeCreation` est posé : on note ce qu'elle voit.
+    vidanger: () => { ctx.vidanges.push(vm.runInContext('retenueDeCreation', ctx) === null ? 'part' : 'retenue'); },
+    abandonnerSeance: async () => { ctx.abandons++; ctx.seance = null; },
     Donnees: {
-      // Le lancement lit ce que `lancement` dit ; ensuite le réseau ne répond jamais (réseau lent).
-      seancesEnCours: () => {
-        ctx.appels++;
-        if (ctx.appels === 1) return Promise.resolve(o.lancement);
-        if (o.apres === 'jamais') return new Promise(() => {});
-        return Promise.resolve([]);
-      },
-      refermerSeance: async () => {}
+      seancesEnCours: () => (o.lecture === 'jamais' ? new Promise(() => {}) : Promise.resolve(o.autres)),
+      refermerSeance: async (id) => { ctx.fermees.push(id); }
     }
   };
   vm.createContext(ctx);
-  [constante('DELAI_AVANT_COMMENCER'), constante('FRAICHEUR_VERIF_DISTANTE_MS'), constante('verifDistante')]
+  [constante('DELAI_AVANT_COMMENCER'), constante('retenueDeCreation')]
     .forEach((c) => { if (c) vm.runInContext(c.replace(/^  var /, 'var '), ctx); });
-  ['noterVerifDistante', 'verifDistanteFraiche', 'resoudreSeanceEnCoursDistante', 'avantDeCommencer']
-    .forEach((n) => { const f = extraire(n); if (f) vm.runInContext(f, ctx); });
-  vm.runInContext('var verifDistante = (typeof verifDistante === "undefined") ? null : verifDistante;', ctx);
-  ctx.demarrer = async () => {
-    const t0 = process.hrtime.bigint();
-    await vm.runInContext('avantDeCommencer(function () { commence++; })', ctx);
-    return Number(process.hrtime.bigint() - t0) / 1e6;
-  };
+  ['libererLaCreation', 'commencerSansAttendre'].forEach((n) => { vm.runInContext(extraire(n), ctx); });
+  ctx.demarrer = (commencer) => vm.runInContext('commencerSansAttendre', ctx)(commencer || (async () => {
+    ctx.commence++; ctx.seance = { id: 'b-1' };
+  }));
   return ctx;
 }
 
-describe('Q64 — « Démarrer » après une vérification récente', () => {
-  test('⚠️ DISCRIMINANT — lecture du lancement vide, il y a 4 min : aucune attente, aucune seconde lecture', async () => {
+describe('Q64 — l\'écran s\'ouvre tout de suite, l\'envoi attend la réponse', () => {
+  test('⚠️ DISCRIMINANT (D2A S2a) — une séance vivante ailleurs : la feuille du cas 2 s\'ouvre, RIEN n\'est parti', async () => {
+    const c = contexte({ autres: [{ id: 'a-1', debut: '2026-12-02T10:00:00Z', vivante: true }] });
+    await c.demarrer();
+    expect(c.commence).toBe(1);                 // l'écran est ouvert
+    expect(c.feuilles).toBe(1);                 // la feuille du cas 2
+    expect(c.vidanges).toEqual([]);             // la création n'est pas partie : le serveur n'aura rien à refuser
+    expect(vm.runInContext('retenueDeCreation', c)).not.toBeNull();
+  });
+
+  test('« Annuler » : la séance locale est abandonnée, l\'envoi est libéré, l\'autre n\'est pas touchée', async () => {
+    const c = contexte({ autres: [{ id: 'a-1', debut: '2026-12-02T10:00:00Z', vivante: true }] });
+    await c.demarrer();
+    await c.fenetre.surAnnuler();
+    expect(c.abandons).toBe(1);
+    expect(c.fermees).toEqual([]);
+    expect(c.vidanges).toEqual(['part']);       // ne part que la suppression, la création a été retirée de la file
+    expect(vm.runInContext('retenueDeCreation', c)).toBeNull();
+  });
+
+  test('« La terminer et commencer » : l\'autre est refermée PUIS l\'envoi part ; la séance locale reste', async () => {
+    const c = contexte({ autres: [{ id: 'a-1', debut: '2026-12-02T10:00:00Z', vivante: true }] });
+    await c.demarrer();
+    await c.fenetre.surConfirmer();
+    expect(c.fermees).toEqual(['a-1']);
+    expect(c.abandons).toBe(0);
+    expect(c.seance).toEqual({ id: 'b-1' });
+    expect(c.vidanges).toEqual(['part']);
+  });
+
+  test('aucune autre séance : l\'écran est ouvert, l\'envoi part aussitôt la réponse, pas de feuille', async () => {
     const c = contexte();
-    await vm.runInContext('resoudreSeanceEnCoursDistante()', c);
-    expect(c.appels).toBe(1);
-    c.horloge += 4 * MIN;
-    const ms = await c.demarrer();
+    await c.demarrer();
     expect(c.commence).toBe(1);
-    expect(c.appels).toBe(1);        // rien n'est relu
-    expect(ms).toBeLessThan(300);    // sur main : ~1 500 ms
+    expect(c.feuilles).toBe(0);
+    expect(c.vidanges).toEqual(['part']);
+  });
+
+  test('une séance ouverte mais abandonnée (non vivante) : pas de feuille, comme avant', async () => {
+    const c = contexte({ autres: [{ id: 'v-1', debut: '2026-12-01T08:00:00Z', vivante: false }] });
+    await c.demarrer();
+    expect(c.feuilles).toBe(0);
+    expect(c.vidanges).toEqual(['part']);
+  });
+
+  test('⚠️ réseau muet : l\'écran s\'ouvre SANS attendre ; l\'envoi attend le plafond (1,5 s) puis part, comme avant', async () => {
+    const c = contexte({ lecture: 'jamais' });
+    const t0 = Date.now();
+    const fin = c.demarrer();
+    await sleep(100);
+    expect(c.commence).toBe(1);                 // sur main : rien avant 1,5 s
+    expect(c.vidanges).toEqual([]);             // la création est retenue
+    await fin;
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(1400);
+    expect(c.vidanges).toEqual(['part']);
     expect(c.feuilles).toBe(0);
   });
 
-  test('juste sous la limite (9 min 59 s) : sans attente ; à 10 min pile : attente comme avant', async () => {
+  test('hors ligne : aucune retenue, comme avant', async () => {
+    const c = contexte({ enLigne: false, lecture: 'jamais' });
+    await c.demarrer();
+    expect(c.commence).toBe(1);
+    expect(vm.runInContext('retenueDeCreation', c)).toBeNull();
+  });
+
+  test('la création qui échoue libère l\'envoi (jamais une file bloquée)', async () => {
     const c = contexte();
-    await vm.runInContext('resoudreSeanceEnCoursDistante()', c);
-    c.horloge += 10 * MIN - 1000;
-    expect(await c.demarrer()).toBeLessThan(300);
-    const d = contexte();
-    await vm.runInContext('resoudreSeanceEnCoursDistante()', d);
-    d.horloge += 10 * MIN;
-    const ms = await d.demarrer();
-    expect(d.appels).toBe(2);
-    expect(ms).toBeGreaterThanOrEqual(1400);
+    await expect(c.demarrer(async () => { throw new Error('boum'); })).rejects.toThrow('boum');
+    expect(vm.runInContext('retenueDeCreation', c)).toBeNull();
+  });
+
+  test('le compte change pendant la lecture : plus de feuille, plus de libération sur le nouveau compte', async () => {
+    const c = contexte({ autres: [{ id: 'a-1', debut: '2026-12-02T10:00:00Z', vivante: true }] });
+    const fin = c.demarrer(async () => { c.seance = { id: 'b-1' }; c.generation++; vm.runInContext('retenueDeCreation = null', c); });
+    await fin;
+    expect(c.feuilles).toBe(0);
   });
 });
 
-describe('Q64 — témoins : ce qui attend comme avant', () => {
-  test('TÉMOIN — vérification vieille de 11 min, réseau qui ne répond pas : 1,5 s puis on commence', async () => {
-    const c = contexte();
-    await vm.runInContext('resoudreSeanceEnCoursDistante()', c);
-    c.horloge += 11 * MIN;
-    const ms = await c.demarrer();
-    expect(c.appels).toBe(2);
-    expect(ms).toBeGreaterThanOrEqual(1400);
-    expect(c.commence).toBe(1);
+describe('Q64 — le câblage dans app.js', () => {
+  test('la vidange s\'arrête tant que la création est retenue, AVANT de passer en cours', () => {
+    const v = extraire('vidanger');
+    const i = v.indexOf('if (retenueDeCreation) return;');
+    expect(i).toBeGreaterThan(0);
+    expect(i).toBeLessThan(v.indexOf('vidangeEnCours = true;'));
   });
-
-  test('TÉMOIN — aucune vérification faite (lancement pas fini ou en échec) : on attend, et une séance vivante ailleurs pose la question', async () => {
-    const c = contexte({ apres: 'rapide' });
-    // Pas de lancement : la première lecture est celle de « Démarrer » (elle voit une séance vivante).
-    c.Donnees.seancesEnCours = () => { c.appels++; return Promise.resolve([{ id: 'ailleurs', debut: 'x', vivante: true }]); };
-    await vm.runInContext('avantDeCommencer(function () { commence++; })', c);
-    expect(c.appels).toBe(1);
-    expect(c.feuilles).toBe(1);
-    expect(c.commence).toBe(0);
+  test('« Démarrer » et « Refaire » passent par commencerSansAttendre ; l\'activité d\'un autre sport garde la vérification d\'avant', () => {
+    expect(extraire('demarrerSeance')).toMatch(/commencerSansAttendre\(/);
+    expect(extraire('refaireSeance')).toMatch(/commencerSansAttendre\(/);
+    expect(extraire('enregistrerActivite')).toMatch(/avantDeCommencer\(/);
   });
-
-  test('TÉMOIN — le lancement a trouvé une séance ouverte ailleurs : la vérification ne compte pas, « Démarrer » relit et demande', async () => {
-    const c = contexte({ lancement: [{ id: 'ailleurs', debut: 'x', vivante: true }] });
-    c.Donnees.refermerSeance = async () => {};
-    await vm.runInContext('resoudreSeanceEnCoursDistante()', c);
-    c.feuilles = 0;
-    c.Donnees.seancesEnCours = () => { c.appels++; return Promise.resolve([{ id: 'ailleurs', debut: 'x', vivante: true }]); };
-    await vm.runInContext('avantDeCommencer(function () { commence++; })', c);
-    expect(c.appels).toBe(2);
-    expect(c.feuilles).toBe(1);
-    expect(c.commence).toBe(0);
-  });
-
-  test('TÉMOIN — compte changé depuis la lecture (génération) : la vérification ne vaut plus', async () => {
-    const c = contexte();
-    await vm.runInContext('resoudreSeanceEnCoursDistante()', c);
-    c.generation++;
-    const ms = await c.demarrer();
-    expect(c.appels).toBe(2);
-    expect(ms).toBeGreaterThanOrEqual(1400);
-  });
-
-  test('TÉMOIN — hors ligne : on commence tout de suite, sans lire, comme avant', async () => {
-    const c = contexte({ enLigne: false });
-    const ms = await c.demarrer();
-    expect(c.appels).toBe(0);
-    expect(c.commence).toBe(1);
-    expect(ms).toBeLessThan(300);
-  });
-
-  test('une lecture de « Démarrer » qui ne trouve rien rafraîchit la vérification (le « Démarrer » suivant ne relit pas)', async () => {
-    const c = contexte({ apres: 'rapide' });
-    c.appels = 1; // pas de lancement : le premier « Démarrer » lit
-    await c.demarrer();
-    expect(c.appels).toBe(2);
-    await c.demarrer();
-    expect(c.appels).toBe(2);
-    expect(c.commence).toBe(2);
-  });
-
-  test('la mémoire du compte oublie la vérification', () => {
-    expect(extraire('oublierLaMemoireDuCompte')).toMatch(/verifDistante = null/);
+  test('le changement de compte oublie la retenue', () => {
+    expect(APP).toMatch(/retenueDeCreation = null;\s+\/\/ Q64/);
   });
 });

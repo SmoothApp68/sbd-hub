@@ -162,7 +162,7 @@
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
-    verifDistante = null;   // Q64 — la vérification de l'autre appareil est celle du compte qui part
+    retenueDeCreation = null;   // Q64 — la retenue d'un envoi est celle du compte qui part
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
@@ -4834,6 +4834,7 @@
   async function vidanger() {
     if (vidangeEnCours) { vidangeARelancer = true; return; }
     if (!sessionActive) return;
+    if (retenueDeCreation) return;   // Q64 — la création d'une séance attend la lecture des autres appareils (`commencerSansAttendre`)
     vidangeEnCours = true;
     vidangeARelancer = false;
     var g = generation;
@@ -5119,7 +5120,7 @@
   // ne change jamais (ECRAN-SAISIE §6.3).
   // 84 — commencer passe d'abord par la question de l'autre appareil.
   function demarrerSeance(routine, raccourci) {
-    return avantDeCommencer(function () { return creerSeance(routine, raccourci); });
+    return commencerSansAttendre(function () { return creerSeance(routine, raccourci); });
   }
   async function creerSeance(routine, raccourci) {
     var id = uuid();
@@ -5372,7 +5373,6 @@
     var etrangeres = (ouvertes || []).filter(function (x) {
       return x && x.id && !(seance && seance.id === x.id);
     });
-    noterVerifDistante(g, etrangeres);
     if (!etrangeres.length) return;
 
     // ⚠️ 84 (12/10/2026) — UNE SÉANCE VIVANTE D'UN AUTRE APPAREIL NE SE FERME NI
@@ -5478,24 +5478,8 @@
   // limite assumée : l'envoi refermera l'autre, `refermerSeancesSauf`). Les
   // abandonnées : comme avant, l'envoi les referme.
   var DELAI_AVANT_COMMENCER = 1500;
-  // Q64 (02/12/2026) — « DÉMARRER » N'ATTEND PLUS LE RÉSEAU quand la dernière lecture réussie des séances ouvertes
-  // (celle du lancement, `resoudreSeanceEnCoursDistante`, ou celle d'un « Démarrer » précédent) date de moins de
-  // `FRAICHEUR_VERIF_DISTANTE_MS` et n'a trouvé AUCUNE autre séance ouverte. Une lecture qui a trouvé une séance
-  // ailleurs, ou qui a échoué, ne compte pas : on attend comme avant. Ce qui reste couvert : une séance déjà ouverte
-  // sur un autre appareil au lancement (la feuille de reprise la voit), l'index unique en base et la fermeture à
-  // l'envoi (`refermerSeancesSauf`). Ce qui n'est plus rattrapé : une séance commencée ailleurs depuis cette lecture.
-  var FRAICHEUR_VERIF_DISTANTE_MS = 10 * 60 * 1000;
-  var verifDistante = null;   // { g, a } : la génération du compte et l'heure de la dernière lecture « aucune autre »
-  function noterVerifDistante(g, etrangeres) {
-    verifDistante = (etrangeres && etrangeres.length) ? null : { g: g, a: Date.now() };
-  }
-  function verifDistanteFraiche() {
-    return !!verifDistante && generationValide(verifDistante.g) && Date.now() - verifDistante.a < FRAICHEUR_VERIF_DISTANTE_MS;
-  }
   async function avantDeCommencer(commencer) {
     if (!sessionActive || (racine.navigator && racine.navigator.onLine === false)) return commencer();
-    if (verifDistanteFraiche()) return commencer();
-    var g0 = generation;
     var lues;
     try {
       lues = await Promise.race([
@@ -5512,7 +5496,6 @@
       console.warn('Séances en cours illisibles avant de commencer :', texteErreur(e));
       return commencer();
     }
-    if (generationValide(g0)) noterVerifDistante(g0, lues);
     var vivantes = (lues || []).filter(function (x) { return x.vivante; })
       .sort(function (a, b) { return String(b.activite).localeCompare(String(a.activite)); });
     if (!vivantes.length) return commencer();
@@ -5529,6 +5512,65 @@
         await commencer();
       },
       surAnnuler: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+
+  // Q64 / ECR-13 (02/12/2026) — « DÉMARRER » N'ATTEND PLUS LE RÉSEAU : l'écran de séance s'ouvre tout de suite, la lecture
+  // des autres séances ouvertes (la même, `DELAI_AVANT_COMMENCER` au plus) part en parallèle, et c'est l'ENVOI de la
+  // ligne `sessions` qui l'attend : `retenueDeCreation` suspend la vidange jusqu'à la réponse (ou au plafond). Une
+  // séance vivante ailleurs : la feuille du cas 2, mêmes mots, mêmes boutons — « Annuler » abandonne la séance locale
+  // (rien n'est parti), « La terminer et commencer » referme l'autre puis libère l'envoi. Lecture impossible : comme avant.
+  // ⚠️ Jamais d'envoi sans cette réponse : l'index `sessions_une_seule_en_cours` refuserait la création, et la vidange
+  // fermerait l'autre séance, vivante, sans question.
+  var retenueDeCreation = null;   // un jeton tant que la création attend la lecture ; la vidange ne part pas
+  function libererLaCreation(jeton) {
+    if (retenueDeCreation !== jeton) return;
+    retenueDeCreation = null;
+    vidanger();
+  }
+  async function commencerSansAttendre(commencer) {
+    if (!sessionActive || (racine.navigator && racine.navigator.onLine === false)) return commencer();
+    var g0 = generation, jeton = {};
+    retenueDeCreation = jeton;
+    var lecture = Promise.race([
+      Donnees.seancesEnCours().then(function (ouvertes) {
+        return lireActivite((ouvertes || []).filter(function (x) {
+          return x && x.id && !(seance && seance.id === x.id);
+        }));
+      }),
+      new Promise(function (_, refuser) {
+        setTimeout(function () { refuser(new Error('lecture trop lente')); }, DELAI_AVANT_COMMENCER);
+      })
+    ]).catch(function (e) {
+      console.warn('Séances en cours illisibles avant de commencer :', texteErreur(e));
+      return [];
+    });
+    try { await commencer(); }
+    catch (e) { libererLaCreation(jeton); throw e; }
+    var idCree = seance && seance.id;
+    var lues = await lecture;
+    if (retenueDeCreation !== jeton || !generationValide(g0)) return;
+    var vivantes = (lues || []).filter(function (x) { return x.vivante; })
+      .sort(function (a, b) { return String(b.activite).localeCompare(String(a.activite)); });
+    if (!vivantes.length) return libererLaCreation(jeton);
+    var v = vivantes[0];
+    var mots = Seance.feuilleAutreAppareil(v.ligne, v.series, 'commencer');
+    Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
+      titre: mots.titre, aide: mots.aide, libelle: mots.libelle, libelleAnnuler: mots.libelleAnnuler,
+      surConfirmer: async function () {
+        fermerVoile();
+        for (var i = 0; i < vivantes.length; i++) {
+          try { await Donnees.refermerSeance(vivantes[i].ligne.id); }
+          catch (e) { console.warn('Séance de l\u2019autre appareil non refermée :', texteErreur(e)); }
+        }
+        libererLaCreation(jeton);
+      },
+      surAnnuler: async function () {
+        fermerVoile();
+        try { if (seance && seance.id === idCree) await abandonnerSeance(); }
+        finally { libererLaCreation(jeton); }
+      }
     });
     ouvrirVoile($('feuille-seance'));
   }
@@ -17653,7 +17695,7 @@
   async function refaireSeance(ligne, blocs) {
     if (seanceEnCoursBloque()) return;
     // 84 — commencer passe d'abord par la question de l'autre appareil.
-    return avantDeCommencer(function () { return creerRefaite(ligne, blocs); });
+    return commencerSansAttendre(function () { return creerRefaite(ligne, blocs); });
   }
   async function creerRefaite(ligne, blocs) {
     seance = Seance.refaire({

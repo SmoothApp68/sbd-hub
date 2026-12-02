@@ -501,7 +501,8 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       fermerLAnnonceDeNiveau: () => {},
       Routeur: { SAISIE: 'saisie' },
       // 84 — la question de l'autre appareil : aucune séance ailleurs, on commence.
-      avantDeCommencer: (commencer) => commencer()
+      avantDeCommencer: (commencer) => commencer(),
+      commencerSansAttendre: (commencer) => commencer()
     };
     vm.createContext(ctx);
     ['demarrerSeance', 'creerSeance', 'nombreDeSeriesDeTravail', 'routineAFiger'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
@@ -532,7 +533,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       appliquerAllegee: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, reprendreLaVeilleDuJour: async () => {},
       apresCreationPourLeGroupe: async () => {}, fermerLAnnonceDeNiveau: () => {}, Routeur: { SAISIE: 'saisie' },
-      avantDeCommencer: (commencer) => commencer(),
+      avantDeCommencer: (commencer) => commencer(), commencerSansAttendre: (commencer) => commencer(),
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] }),
       demarre: null
     };

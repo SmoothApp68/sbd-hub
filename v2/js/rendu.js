@@ -9899,7 +9899,7 @@
     if (vue.phrase) {
       vue.phrase.textContent = inscription
         ? 'Ton profil se remplit après, à ton rythme.'
-        : 'Le carnet qui ne raconte pas d’histoires.';
+        : 'Le coach qui s’explique.';
     }
     if (vue.pseudo) vue.pseudo.hidden = !inscription;
     // 70 — « Mot de passe oublié ? » sous la phrase de l'inscription (`oubliSous`) : c'est la seule issue d'une
@@ -10959,7 +10959,7 @@
       rg.appendChild(el('b', null, 'Ton rang'));
       rg.appendChild(el('p', 's-gris s-cache', 'Un nom que tu choisis. Il ne donne aucun pouvoir, et tu le changes quand tu veux.'));
       var pr2 = el('div', 's-choix');
-      vue.rangs.forEach(function (r) { pr2.appendChild(puceSocial(r.rang, r.actif, r.sur, { 'data-rang': r.rang })); });
+      vue.rangs.forEach(function (r) { pr2.appendChild(puceSocial(r.mot || r.rang, r.actif, r.sur, { 'data-rang': r.rang })); });
       rg.appendChild(pr2);
       cible.appendChild(rg);
       if (vue.invitables) {

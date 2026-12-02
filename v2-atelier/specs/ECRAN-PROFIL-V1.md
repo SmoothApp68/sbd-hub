@@ -784,3 +784,5 @@ Mêmes lignes, mêmes réglages, mêmes feuilles ; l'écran se range en quatre g
 ## Lire mes notes (250, L9, 05/11/2026)
 
 Dans le groupe **Mon coach**, une section « NOTES » : la ligne **Lire mes notes** (interrupteur ; `profiles.notes_ia_accord_a` : une date = accordé, vide = pas d'accord ou retiré) et la ligne **Ce qui part, et ce qui ne part jamais** (le texte de « En savoir plus »). La section n'existe pas tant que `THConfig.NOTES_IA_OUVERTE` est éteint ou que la colonne manque. Couper l'interrupteur n'efface rien : plus aucune lecture, plus aucun bloc. L'accord s'écrit par `poserProfil` seulement (la file du profil), jamais ailleurs.
+
+> **Delta du 02/12/2026 — déc. 131 : la phrase d'accueil devient « Le coach qui s'explique. »** Elle remplace « Le carnet qui ne raconte pas d'histoires » (§3.4), à l'écran d'entrée (`rendreEntree`, connexion). Vérifié par `tests/unit/v2-profil-ecran.test.js` et `v2-mots-decides.test.js`.

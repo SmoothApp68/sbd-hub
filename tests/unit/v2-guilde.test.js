@@ -72,10 +72,15 @@ describe('90 — social.js : les règles de la guilde', () => {
   test('les rangs : les neuf, Novice par défaut ; l’affichage « jordan · Squatteur · <titre du jeu> », sans titre jeu éteint', () => {
     expect(Social.RANGS).toEqual(['Squatteur', 'Bencheur', 'Terreur', 'Pousseur', 'Tireur', 'Chargeur', 'Gymbro', 'Motiveur', 'Novice']);
     expect(Social.RANG_PAR_DEFAUT).toBe('Novice');
+    // 129 — l'écran dit « Membre », la base garde 'Novice' ; les autres rangs gardent leur argot (témoin).
+    expect(Social.motDuRang('Novice')).toBe('Membre');
+    Social.RANGS.filter((r) => r !== 'Novice').forEach((r) => expect(Social.motDuRang(r)).toBe(r));
+    expect(Social.RANGS).toContain('Novice');
+    expect(Social.RANGS).not.toContain('Membre');
     const T = { athlete: 'Athlète' };
     expect(Social.ligneMembre({ pseudo: 'jordan', rang: 'Squatteur', titre: 'athlete' }, T)).toBe('jordan · Squatteur · Athlète');
-    expect(Social.ligneMembre({ pseudo: 'lea', rang: 'Novice', titre: null }, T)).toBe('lea · Novice');
-    expect(Social.ligneMembre({ pseudo: 'lea', rang: 'Chef', titre: null }, T)).toBe('lea · Novice');
+    expect(Social.ligneMembre({ pseudo: 'lea', rang: 'Novice', titre: null }, T)).toBe('lea · Membre');
+    expect(Social.ligneMembre({ pseudo: 'lea', rang: 'Chef', titre: null }, T)).toBe('lea · Membre');
   });
 
   test('137 (05 #15) — DISCRIMINANT : « La guilde cette semaine » compte comme la jauge : records_semaine, jamais medailles', () => {
@@ -610,7 +615,7 @@ describe('121 — la guilde, le compte privé (D5) et le blocage (05 #6) : la ba
     const m = f.rpc('u-moi', 'guilde_liste_membres');
     expect(m).toHaveLength(4);
     expect(m.filter((x) => x.user_id === 'u-melodie')[0]).toMatchObject({ pseudo: null, rang: null, titre: null });
-    expect(m.map((x) => Social.ligneMembre(x, { athlete: 'Athlète' }))).toEqual(['jordan · Novice · Athlète', 'moi · Novice', 'un membre', 'pub · Novice · Athlète']);
+    expect(m.map((x) => Social.ligneMembre(x, { athlete: 'Athlète' }))).toEqual(['jordan · Membre · Athlète', 'moi · Membre', 'un membre', 'pub · Membre · Athlète']);
     expect(f.rpc('u-moi', 'guilde_progression').map((x) => x.pseudo)).not.toContain('melodie');
     expect(f.rpc('u-melodie', 'guilde_liste_membres').filter((x) => x.user_id === 'u-moi')[0].pseudo).toBeNull();
     expect(f.rpc('u-melodie', 'guilde_progression').map((x) => x.pseudo)).not.toContain('moi');

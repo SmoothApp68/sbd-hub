@@ -3642,7 +3642,7 @@
           surTransmettre: moi.admin && !m.moi ? function () { poserGuilde('guilde_transmettre', { p_user: m.user_id }, { pseudo: nomme }); } : null };
       });
       v.rangs = Social.RANGS.map(function (r) {
-        return { rang: r, actif: r === monRang, sur: function () {
+        return { rang: r, mot: Social.motDuRang(r), actif: r === monRang, sur: function () {
           if (r !== monRang && Social.rangValide(r)) poserGuilde('guilde_choisir_rang', { p_rang: r });
         } };
       });
@@ -11447,7 +11447,7 @@
       },
       surAnnulerSelection: function () { selectionGroupe = null; rendreSeance(); },
       surTerminer: terminerOuEnregistrer,
-      // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet Saisie, son point et la carte
+      // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet S’entraîner, son point et la carte
       // « Prochaine séance » y ramènent). Le « ⋯ » porte « Modifier » et « S'entraîner ensemble ».
       surReduire: function () {
         allerA(Routeur.RACINE, {});
@@ -13952,7 +13952,7 @@
   }
 
   function rendreSaisie() {
-    // L'onglet Saisie EST la saisie : s'il y a une séance en cours, c'est elle
+    // L'onglet S’entraîner EST la saisie : s'il y a une séance en cours, c'est elle
     // qu'on ouvre. Un rechargement, un retour d'arrière-plan, une app tuée et
     // rouverte — on retombe toujours dedans, sans rien chercher.
     if (seance) return rendreSeance();
@@ -16132,7 +16132,7 @@
       return;
     }
     // Le nom libre et les repos lisent la bibliothèque : on la charge si elle
-    // ne l'est pas encore (on vient des séances, pas de l'onglet Saisie).
+    // ne l'est pas encore (on vient des séances, pas de l'onglet S’entraîner).
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     Rendu.rendreFeuilleEnFaireUneRoutine($('feuille-contenu'), {
       sujet: ligne.titre || 'Séance',
@@ -17400,7 +17400,7 @@
     chrono = null;
     sauverSeance();
     // ⚠️ REMPLACER, PAS EMPILER (chantier 47) — comme `refaireSeance` juste en
-    // dessous, et comme les CINQ autres entrées dans l'onglet Saisie. Ces deux
+    // dessous, et comme les CINQ autres entrées dans l'onglet S’entraîner. Ces deux
     // lignes-ci étaient les seules à empiler, et c'est ce qui rendait le retour
     // faux : un aller-retour « Modifier → Enregistrer » laissait deux entrées
     // de plus, si bien que « ← Séances » remontait sur /saisie au lieu des

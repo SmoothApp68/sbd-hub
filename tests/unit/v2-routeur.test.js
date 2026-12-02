@@ -465,7 +465,7 @@ describe('66B — la route de la relecture', () => {
     expect(R.construire(R.RELECTURE, {})).toBe('/saisie/relecture');
   });
 
-  test('un segment illisible retombe sur la bibliothèque ; la vue allume l’onglet Saisie', () => {
+  test('un segment illisible retombe sur la bibliothèque ; la vue allume l’onglet S’entraîner', () => {
     expect(R.analyser('/saisie/relecture/%E0%A4%A')).toEqual({ vue: R.SAISIE, params: {}, repli: 'dossier-invalide' });
     expect(R.analyser('/saisie/relecture/a/b').vue).toBe(R.RACINE);
     expect(R.ongletDe(R.RELECTURE)).toBe(R.SAISIE);

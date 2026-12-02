@@ -8,7 +8,7 @@
 //   /                       la semaine courante — la racine, onglet Séances
 //   /semaine/AAAA-MM-JJ     une semaine, désignée par son lundi
 //   /seance/<uuid>          le détail d'une séance
-//   /saisie                 onglet Saisie — la bibliothèque de routines
+//   /saisie                 onglet S’entraîner — la bibliothèque de routines
 //   /routine/nouvelle       créer une routine
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
@@ -96,7 +96,7 @@
   var ROUTINE_NEUVE = 'nouvelle';
   // 66B (QUESTIONNAIRE §5 ter.4 bis) — « Le coach relit ta semaine », une vue SOUS Saisie : « /saisie/relecture »
   // (les routines sans dossier) ou « /saisie/relecture/<dossier> » (le nom du dossier, encodé : c'est un texte libre).
-  // L'onglet Saisie reste allumé. Le routeur ne sait pas si le dossier existe : `app.js` le vérifie.
+  // L'onglet S’entraîner reste allumé. Le routeur ne sait pas si le dossier existe : `app.js` le vérifie.
   var RELECTURE = 'relecture';
 
   // Les vues qui vivent SOUS Progression. Le chemin est « /progression/<clé> »

@@ -847,7 +847,7 @@ const SETS_IMPORTES = [
   // ⚠️ 71 — LE RÉCAP DE FIN DE SÉANCE SE REFERME DE LUI-MÊME dans les sections qui ne le testent pas.
   // Lot 3 (25/11/2026) : « Terminer » ne l'ouvre plus. Il revient à la semaine avec le toast « Séance enregistrée · Voir le récap ».
   // Le banc fait le geste de l'utilisateur : dans les sections qui TESTENT le récap (`sessionStorage['banc-garder-recap'] = '1'`),
-  // il touche « Voir le récap » (le récap s'ouvre, comme avant, et reste ouvert) ; dans les autres, il va à l'onglet Saisie (ce que
+  // il touche « Voir le récap » (le récap s'ouvre, comme avant, et reste ouvert) ; dans les autres, il va à l'onglet S’entraîner (ce que
   // faisaient « Fermer » puis l'onglet). Une section qui teste le TOAST lui-même le garde : `banc-garder-toast`.
   await ctx.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
@@ -7627,7 +7627,7 @@ const SETS_IMPORTES = [
   // « Modifier » puis « Enregistrer » revenaient en empilant deux fois, et
   // « ← Séances » remontait alors sur /saisie — le bouton mentait sur sa
   // destination. Les deux REMPLACENT désormais, comme les cinq autres entrées
-  // dans l'onglet Saisie.
+  // dans l'onglet S’entraîner.
   await aller('/seance/' + ID_MIXTE);
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('#vue-detail .detail-gestes button'))
@@ -7756,7 +7756,7 @@ const SETS_IMPORTES = [
   // 8 · 8 · 8, la dernière séance a fait 4 · 5 · 3.
   //
   // Ce que seul ce banc prouve : l'aller-retour Progresser → Entretenir → séance
-  // par les VRAIS écrans (l'onglet Profil, le segment, l'onglet Saisie, puis un
+  // par les VRAIS écrans (l'onglet Profil, le segment, l'onglet S’entraîner, puis un
   // rechargement), avec le profil qui fait l'aller-retour serveur — le mémo de
   // `app.js` se re-cle sur l'intention, et l'en-tête ET le fantôme le lisent.
   // Le soulevé de terre : quatre séances, la dernière une seconde avant
@@ -7821,7 +7821,7 @@ const SETS_IMPORTES = [
       sansInsecables(await enteteExo()) === sansInsecables(enteteAttendu(cTerre, PLAN.length).concat([cTerre.libelles.gris])),
       JSON.stringify(await enteteExo()).replace(/\u00a0/g, '·'));
 
-    // ── Profil → Entretenir → retour par l'onglet Saisie ───────────────────
+    // ── Profil → Entretenir → retour par l'onglet S’entraîner ───────────────────
     await choisirIntention('entretien');
     ok('[H] l’intention est partie au serveur, et la ligne rendue la porte',
       base.profiles[0].intention === 'entretien' &&
@@ -11186,7 +11186,7 @@ const SETS_IMPORTES = [
       (await annonces259()).length === 0 && (await phrasesU('degressive')).map(esp).some((t) => /^Dégressive : 45 kg/.test(t)), esp(JSON.stringify([await phrasesU('avant_degressive'), await phrasesU('degressive')])));
     // La visée : la moitié des reps de la dernière série de travail FAITE (15).
     ok('[U10] la phrase de la dégressive',
-      esp((await phrasesU('degressive'))[0]) === 'Dégressive : 45 kg, sans repos, jusqu\'à l\'échec. Vise 6 à 8.',
+      esp((await phrasesU('degressive'))[0]) === 'Dégressive : 45 kg, sans repos, jusqu\'au bout. Vise 6 à 8.',
       esp(JSON.stringify(await phrasesU('degressive'))));
     // PR 3 de la consolidation (delta 49-38, MOTEUR §9.15.3) — LA DÉGRESSIVE
     // N'A QU'UNE VOIX : les reps grisées de la ligne sont le milieu de « Vise
@@ -11211,7 +11211,7 @@ const SETS_IMPORTES = [
     // 32,5 au cran de 2,5), et la phrase dit quoi enlever.
     f = await fantomesU();
     ok('[U10] 94 — DISCRIMINANT : à la barre, la dégressive posée se remplit (32,5)', f[12] === '32,5', JSON.stringify(f.slice(10, 13)));
-    ok('[U10] 94 — et la phrase dit quoi enlever', (await phrasesU('degressive')).map(esp).indexOf('Enlève 5 kg de chaque côté : 32,5 kg. Sans repos, jusqu\'à l\'échec. Vise 3 à 5.') >= 0,
+    ok('[U10] 94 — et la phrase dit quoi enlever', (await phrasesU('degressive')).map(esp).indexOf('Enlève 5 kg de chaque côté : 32,5 kg. Sans repos, jusqu\'au bout. Vise 3 à 5.') >= 0,
       esp(JSON.stringify(await phrasesU('degressive'))));
 
     // Un exercice ajouté hors routine, à la barre, sans chauffe : la proposition.
@@ -19034,7 +19034,7 @@ const SETS_IMPORTES = [
       await page.waitForFunction(() => window.innerWidth === 360, null, { timeout: 5000 });
     };
     await capture204('seance-en-haut');
-    // ── B bis. 204 — LA SÉANCE EN SALLE : les onglets se cachent, « ⌄ » les rend, « Reprendre » (l'onglet Saisie) ramène.
+    // ── B bis. 204 — LA SÉANCE EN SALLE : les onglets se cachent, « ⌄ » les rend, « Reprendre » (l'onglet S’entraîner) ramène.
     const salle = () => page.evaluate(() => ({
       ongletsCaches: document.getElementById('onglets').hidden,
       reserve: getComputedStyle(document.documentElement).getPropertyValue('--h-onglets').trim(),
@@ -19069,7 +19069,7 @@ const SETS_IMPORTES = [
     await page.click('.onglet[data-vue="saisie"]');
     await jusqua(async () => (await salle()).ongletsCaches === true, 5000, 'salle: reprendre');
     const s2 = await salle();
-    ok('[salle] 204 — l’onglet Saisie ramène à la séance, onglets de nouveau cachés', JSON.stringify(s2.vues) === '["vue-seance"]' && s2.reserve === '0px', JSON.stringify(s2));
+    ok('[salle] 204 — l’onglet S’entraîner ramène à la séance, onglets de nouveau cachés', JSON.stringify(s2.vues) === '["vue-seance"]' && s2.reserve === '0px', JSON.stringify(s2));
 
     // ── C. ELLE RESTE EN HAUT QUAND ON DESCEND — au tiers, au milieu, tout en bas.
     const max0 = await maxDefilement();
@@ -20651,10 +20651,10 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('membres', async () => { const x = await lire(); return x.lignes.length === 3 && x.invitables.length > 0; });
     const b1 = await lire();
-    ok('[guilde] jordan a reçu l’invitation (de moi) et l’a acceptée ; melodie est entrée par jordan ; les membres : « toi · Novice » (+ « · Collectionneur » selon les succès déjà gagnés plus haut dans le banc), ' +
-      '« jordan · Squatteur · Athlète », « melodie · Novice » (jeu éteint : pas de titre) ; aucun chef affiché',
-      inv.length === 1 && inv[0].invitant === 'banc' && /^toi · Novice( · Collectionneur)?$/.test(b1.lignes[0]) && JSON.stringify(b1.lignes.slice(1)) === JSON.stringify([
-        'jordan · Squatteur · Athlète', 'melodie · Novice']) && b1.lignes.length === 3 && !/admin|chef/i.test(b1.texte) && !/pas pu se faire/.test(b1.texte) &&
+    ok('[guilde] jordan a reçu l’invitation (de moi) et l’a acceptée ; melodie est entrée par jordan ; les membres : « toi · Membre » (Novice en base) (+ « · Collectionneur » selon les succès déjà gagnés plus haut dans le banc), ' +
+      '« jordan · Squatteur · Athlète », « melodie · Membre » (jeu éteint : pas de titre) ; aucun chef affiché',
+      inv.length === 1 && inv[0].invitant === 'banc' && /^toi · Membre( · Collectionneur)?$/.test(b1.lignes[0]) && JSON.stringify(b1.lignes.slice(1)) === JSON.stringify([
+        'jordan · Squatteur · Athlète', 'melodie · Membre']) && b1.lignes.length === 3 && !/admin|chef/i.test(b1.texte) && !/pas pu se faire/.test(b1.texte) &&
         JSON.stringify(b1.invitables) === JSON.stringify(['lea']), JSON.stringify(b1));
     // 107 — LE RANG CHOISI HORS LIGNE (les écritures coupées, les lectures passent), l'app RECHARGÉE, puis le retour.
     base.ecrituresSocialesCoupees = true;
@@ -20678,10 +20678,12 @@ const SETS_IMPORTES = [
 
     // ── C. SEMAINE : mes nombres publiés, le défi choisi par moi (administrateur), la jauge commune.
     const mien = S.gscores.filter((x) => x.user_id === 'u-banc')[0];
-    ok('[guilde] DISCRIMINANT — mes nombres partent, calculés sur l’appareil : la semaine et le mois en cours, mes 5 séances prévues ' +
-      '(le profil, pas la médiane) — et RIEN d’autre (aucune fuite)',
-      !!mien && mien.semaine === fauxSocial.lundiCourant() && mien.mois === fauxSocial.moisCourant() && mien.prevues === 5 &&
-        Number.isInteger(mien.seances) && mien.exercices_record <= mien.exercices && S.fuites.length === 0 &&
+    // 112 (minimisation RGPD) — le défi de la semaine est ici celui des séries (le défaut) : l'assiduité (séances et prévues)
+    // ne part PAS, la base la veut à 0 ; les mêmes nombres partent à 5 plus bas, quand le défi « séances » est choisi.
+    ok('[guilde] DISCRIMINANT — mes nombres partent, calculés sur l’appareil : la semaine et le mois en cours — et, le défi étant celui des séries, ' +
+      'mon assiduité à 0 et 0 (112) — et RIEN d’autre (aucune fuite)',
+      !!mien && mien.semaine === fauxSocial.lundiCourant() && mien.mois === fauxSocial.moisCourant() && mien.prevues === 0 &&
+        mien.seances === 0 && mien.exercices_record <= mien.exercices && S.fuites.length === 0 &&
         // 120 (D3, v2_093) — et mes séries de musculation de la semaine, avec leur moyenne des 4 semaines d'avant.
         Number.isInteger(mien.series_semaine) && typeof mien.series_moyenne === 'number' && mien.series_moyenne >= 0,
       JSON.stringify([mien, S.fuites]));
@@ -20775,6 +20777,9 @@ const SETS_IMPORTES = [
     ab('u-jordan', 'u-lea'); ab('u-lea', 'u-jordan');
     S.blocages.push({ bloqueur: 'u-lea', bloque: 'u-banc' });
     const refusLea = fauxSocial.rpc('u-jordan', 'guilde_inviter', { p_user: 'u-lea' });
+    // 112 — le défi de la semaine devient « séances prévues » (l'état du faux serveur) : à l'ouverture de la guilde, mon
+    // assiduité repart avec ses vraies valeurs (mes 5 séances prévues, le profil, pas la médiane) ; la section suivante les relit.
+    S.defis[0].type = 'seances'; S.defis[0].n = null;
     await aller('/jeu/guilde');
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('membres', async () => (await lire()).lignes.length === 3);
@@ -21554,7 +21559,7 @@ const SETS_IMPORTES = [
     if (process.env.BANC_CAPTURES) {
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'relecture-avant.png'), fullPage: true });
     }
-    ok('[relecture] la rangée ouvre la vue : son chemin (dossier encodé), l’onglet Saisie, le retour « ‹ Routines · ' + DOSSIER + ' »',
+    ok('[relecture] la rangée ouvre la vue : son chemin (dossier encodé), l’onglet S’entraîner, le retour « ‹ Routines · ' + DOSSIER + ' »',
       JSON.stringify(await visible()) === '["vue-relecture"]' && (await chemin()) === '/saisie/relecture/' + encodeURIComponent(DOSSIER) &&
         (await texte('#btn-retour-relecture')) === '← Retour · ' + DOSSIER,
       JSON.stringify([await visible(), await chemin(), await texte('#btn-retour-relecture')]));
@@ -24289,7 +24294,7 @@ const SETS_IMPORTES = [
     ok('[D111] A — la carte de la dégressive sous le curl : la phrase, le détail, « Ajouter une dégressive » / « Non merci »',
       a.curl.marche === 'degressive' && !!a.curl.carte &&
       nb111(a.curl.carte.texte) === nb111('25 kg × 12 reste ta meilleure charge de travail depuis 8 séances. Une dégressive après ta dernière série ?') &&
-      a.curl.carte.detail === '−20 à 25 %, sans repos, jusqu\'à l\'échec. La même croissance en moins de temps (Sødal et al. 2023).' &&
+      a.curl.carte.detail === '−20 à 25 %, sans repos, jusqu\'au bout. La même croissance en moins de temps (Sødal et al. 2023, des 19-27 ans, à l\'échec, sur machine).' &&
       a.curl.carte.oui === 'Ajouter une dégressive' && a.curl.carte.non === 'Non merci', nb111(a.curl));
     ok('[D111] A — DISCRIMINANT : la presse (polyarticulaire) n’a jamais de dégressive proposée ; une seule carte à l’écran',
       a.presse.marche !== 'degressive' && !a.presse.carte && a.cartes === 1, nb111({ presse: a.presse, cartes: a.cartes }));
@@ -25095,7 +25100,7 @@ const SETS_IMPORTES = [
       !!lourd112 && !!lourd112.degressive && lourd112.degressive.charge === 80 && !!rl112 && rl112.charge === '80',
       nb112([lourd112, rl112]));
     ok('[S112] et la phrase, à l’écran, dit quoi enlever : « Enlève 10 kg de chaque côté : 80 kg. … »',
-      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'à l\'échec. Vise 3 à 5.') >= 0,
+      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'au bout. Vise 3 à 5.') >= 0,
       nb112(phrasesDeg112));
     // ── (4) 151 — LA SECONDE BAISSE : deux lignes dégressives posées, la seconde remplie à −20 % de la première ──────
     const deg151 = () => page.evaluate(() => {
@@ -25110,8 +25115,8 @@ const SETS_IMPORTES = [
     ok('[S151] DISCRIMINANT — curl poulie 30 × 15, deux dégressives posées : 22,5 kg puis 17,5 kg (−20 % de la première, et non −22,5 %), reps pré-remplies 7 puis 5',
       !!p151 && p151.premiere === 22.5 && p151.plus.length === 1 && p151.plus[0].charge === 17.5 && p151.plus[0].rang === 2 &&
       !!r151a && r151a.charge === '22,5' && r151a.reps === '7' && !!r151b && r151b.charge === '17,5' && r151b.reps === '5', nb112([p151, r151a, r151b]));
-    ok('[S151] la phrase de la seconde, à l’écran : « Deuxième baisse : 17,5 kg, sans repos, jusqu’à l’échec. Vise 4 à 6. » ; sa rangée porte « D2 »',
-      (await phrases151()).map(esp112).indexOf('Deuxième baisse : 17,5 kg, sans repos, jusqu\'à l\'échec. Vise 4 à 6.') >= 0 && !!r151b && r151b.no === 'D2',
+    ok('[S151] la phrase de la seconde, à l’écran : « Deuxième baisse : 17,5 kg, sans repos, jusqu’au bout. Vise 4 à 6. » ; sa rangée porte « D2 »',
+      (await phrases151()).map(esp112).indexOf('Deuxième baisse : 17,5 kg, sans repos, jusqu\'au bout. Vise 4 à 6.') >= 0 && !!r151b && r151b.no === 'D2',
       nb112([await phrases151(), r151b]));
     await valider112(4, 1, 22.5, 3);
     const arret151 = await deg151(), prop151 = await propDeg112(4), r151c = await rangee112(4, 2);
@@ -28546,9 +28551,9 @@ const SETS_IMPORTES = [
     // ── 3. RETOUR PAR L'ONGLET : Séances puis Saisie, sans rechargement ──────────────────────────────────────────────────────────────
     await page.click('#onglet-seances'); await vueAffichee('vue-liste');
     await page.click('#onglet-saisie'); await vueAffichee('vue-seance');
-    await avoirSuite('f2 retour par l’onglet Saisie : la suite');
+    await avoirSuite('f2 retour par l’onglet S’entraîner : la suite');
     e = await lireF2();
-    ok('[f2 retour par l’onglet Saisie] la suite est toujours juste', suiteDite(e) && e.erreurs.length === 0, dit(e));
+    ok('[f2 retour par l’onglet S’entraîner] la suite est toujours juste', suiteDite(e) && e.erreurs.length === 0, dit(e));
 
     // ── 4. HORS LIGNE (avion) : l'app se tait sur la suite, au lieu de la dire fausse ──────────────────────────────────────────────
     base.reseau = false;

@@ -1,8 +1,8 @@
-# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I290, I291)
+# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I290, I291, I292)
 
 > Sorti de CLAUDE.md §4 ter le 21/11/2026 (chantier « Simplifier », PR 0) : le registre tenait sur une seule ligne de plus de 25 Ko, relue par chaque agent à chaque lancement. Le texte d'origine est conservé mot pour mot plus bas ; la table n'en est qu'un index.
 > **Le code et MOTEUR-PROGRESSION-V2.md font foi** (§9.13 bis et la section de chaque règle). En cas d'écart, le code a raison.
-> **Prochain numéro libre : I283 (I283 à I287 sont réclamés par des brouillons `coach/trous/` ; I290 à I299 sont RÉSERVÉS aux « grilles modulables » (déc. 102-105), I290 étant la reprise à 65 ans et plus et I291 « Me ménager » protège ; I282 : jamais « Passer à 3-5 reps » à un exercice à ménager ni à une personne protégée ; I273 à I279 sont RÉSERVÉS : règles du mauvais jour et D2 ; I280 : « Le coach dit ce qu'il n'a pas lu » (PR #764) ; I281 : la place relue, G7), à vérifier sur `main` ET sur les PR ouvertes** (`gh pr list` puis grep « I27 » dans leurs diffs) avant d'en prendre un.
+> **Prochain numéro libre : I283 (I283 à I287 sont réclamés par des brouillons `coach/trous/` ; I290 à I299 sont RÉSERVÉS aux « grilles modulables » (déc. 102-105), I290 étant la reprise à 65 ans et plus, I291 « Me ménager » protège et I292 la dégressive à la barre ; I282 : jamais « Passer à 3-5 reps » à un exercice à ménager ni à une personne protégée ; I273 à I279 sont RÉSERVÉS : règles du mauvais jour et D2 ; I280 : « Le coach dit ce qu'il n'a pas lu » (PR #764) ; I281 : la place relue, G7), à vérifier sur `main` ET sur les PR ouvertes** (`gh pr list` puis grep « I27 » dans leurs diffs) avant d'en prendre un.
 
 ## Table
 
@@ -54,7 +54,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I141 | Non décrit dans le registre d'origine ; voir MOTEUR | voir MOTEUR | voir MOTEUR | voir MOTEUR |
 | I142 | La veille d'une activité dure = variante « plus léger aujourd'hui » (charge × 0,95 au cran, séance neutre) ; clause « Au max » retirée | `verifierPlan` | §9.40 | 253 (X2) |
 | I143 | Pris par 255 (report de zone ; relu par I235) | `verifierPlan` | §9.26 bis | 255 |
-| I144 | Absent de CLAUDE.md ; voir MOTEUR | voir MOTEUR | voir MOTEUR | voir MOTEUR |
+| I144 | Absent de CLAUDE.md ; voir MOTEUR. Amendé le 02/12/2026 (I292, T2) : une charge nulle n'annonce rien ; une réserve demandée s'annonce (« …, 2 en réserve. ») | voir MOTEUR | voir MOTEUR | voir MOTEUR |
 | I145-I146 | Un accessoire qui change au début d'un bloc : jamais une barre lourde, un par muscle, deux au plus, 1re semaine du bloc | `Generateur.verifierVariations` | §9.22 ter | 266 |
 | I147 | Le départ de l'écart de recul tiré de la table | `verifierPlan` | §9.28 | 266 |
 | I148 | La variante à pause en Force | `Generateur.verifierPauses` | §9.29 | 266 |
@@ -117,6 +117,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I290-I299 | RÉSERVÉS (01/12/2026) : « les grilles modulables » (déc. 102-105 : dégressive, « Me ménager », reprise à 65 ans et plus, cran de +50 %) ; I290 est pris (ci-dessous), les autres restent à ces PR | — | — | 01/12/2026 |
 | I290 | La reprise à 65 ans et plus : plus de 28 jours (convention prudente) ET plus de 2 fois l'écart habituel de l'exercice → reprise longue ; sans rythme, plus de 28 jours ; les autres, inchangés ; le réglage n'y joue pas | `Moteur.repriseApres`, `v2-reprise-65-ans.test.js` | §9.9 | 01/12/2026 |
 | I291 | « Me ménager » protège, pour la sécurité seulement (champ `menager`, jamais `populationProtegee`) : aucune carte vers Lourd (schéma Mix → Lourd ET carte de bord « Passer à 3-5 reps »), aucune dégressive proposée, saut de plusieurs crans à +10 % au plus (calage compris) ; la réserve (2, la ligne de test à 1) et le rythme ne changent pas | `Plan.verifierMenager`, `Moteur.prudence` (`menager`), `Moteur.versLourdInterdit`, `Moteur.degressivePossible`, `v2-menager-protege.test.js` | §9.8 (delta 01/12/2026), CADRAGE §2 terdecies | 01/12/2026 |
+| I292 | La dégressive à la barre et la réserve (déc. 102 et 123) : à la barre (`plancherDeBarre(cleDePlancherDe(…)) !== null`, le roumain compris) aucune ligne dégressive n'est remplie, sauf en « Me pousser » d'une personne ni protégée ni à ménager (« N en réserve », N = le plancher de la barre) ; la ligne vide dit « Pas de dégressive à la barre… », porte ses deux gestes et n'annonce rien (I144 amendé : une charge nulle n'annonce rien) ; une personne protégée, « Me ménager » ou un exercice à ménager lit « 2 en réserve » et ne reçoit aucune dégressive proposée ; ailleurs « jusqu'au bout » ; jamais « jusqu'à l'échec » | `Plan.verifierDegressiveDeLaBarre`, `Moteur.regleDeLaDegressive`, `Moteur.finDeDegressive`, `Moteur.degressivePossible`, `v2-degressive-barre.test.js` | §9.15.3 (delta 02/12/2026) | 02/12/2026 |
 
 ### Numéros réservés, retirés, trous
 

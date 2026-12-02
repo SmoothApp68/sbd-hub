@@ -3447,7 +3447,9 @@
   async function publierScoresGuilde() {
     var moi = userId();
     if (!moi || !profil) return false;
-    var s = mesScoresDeGuilde();
+    // 112 — les séances et les prévues ne partent que si le défi de la semaine les lit (`Social.scoresPourLeDefi`).
+    var sem = await Donnees.guildeSemaine();
+    var s = Social.scoresPourLeDefi(mesScoresDeGuilde(), sem && sem.defi);
     if (!Social.scoresGuildeChanges(s, scoresGuildePublies)) return false;
     await Donnees.publierScoresGuilde(moi, s);
     scoresGuildePublies = s;
@@ -3473,8 +3475,11 @@
   async function publierScoresGuildeDeLaFile(d) {
     var g = await Donnees.guildeMoi();
     if (g) {
-      await Donnees.publierScoresGuilde(d.moi, d.scores);
-      if (d.moi === userId()) scoresGuildePublies = d.scores;
+      // 112 — la file garde les nombres calculés ; le défi de la semaine se lit à l'envoi (une erreur : la file rejoue).
+      var sem = await Donnees.guildeSemaine();
+      var p = Social.scoresPourLeDefi(d.scores, sem && sem.defi);
+      await Donnees.publierScoresGuilde(d.moi, p);
+      if (d.moi === userId()) scoresGuildePublies = p;
     }
     if (d.moi === userId()) {
       scoresGuildeConnus = d.scores;
@@ -3642,7 +3647,7 @@
           surTransmettre: moi.admin && !m.moi ? function () { poserGuilde('guilde_transmettre', { p_user: m.user_id }, { pseudo: nomme }); } : null };
       });
       v.rangs = Social.RANGS.map(function (r) {
-        return { rang: r, actif: r === monRang, sur: function () {
+        return { rang: r, mot: Social.motDuRang(r), actif: r === monRang, sur: function () {
           if (r !== monRang && Social.rangValide(r)) poserGuilde('guilde_choisir_rang', { p_rang: r });
         } };
       });
@@ -11481,7 +11486,7 @@
       },
       surAnnulerSelection: function () { selectionGroupe = null; rendreSeance(); },
       surTerminer: terminerOuEnregistrer,
-      // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet Saisie, son point et la carte
+      // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet S’entraîner, son point et la carte
       // « Prochaine séance » y ramènent). Le « ⋯ » porte « Modifier » et « S'entraîner ensemble ».
       surReduire: function () {
         allerA(Routeur.RACINE, {});
@@ -13986,7 +13991,7 @@
   }
 
   function rendreSaisie() {
-    // L'onglet Saisie EST la saisie : s'il y a une séance en cours, c'est elle
+    // L'onglet S’entraîner EST la saisie : s'il y a une séance en cours, c'est elle
     // qu'on ouvre. Un rechargement, un retour d'arrière-plan, une app tuée et
     // rouverte — on retombe toujours dedans, sans rien chercher.
     if (seance) return rendreSeance();
@@ -16166,7 +16171,7 @@
       return;
     }
     // Le nom libre et les repos lisent la bibliothèque : on la charge si elle
-    // ne l'est pas encore (on vient des séances, pas de l'onglet Saisie).
+    // ne l'est pas encore (on vient des séances, pas de l'onglet S’entraîner).
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     Rendu.rendreFeuilleEnFaireUneRoutine($('feuille-contenu'), {
       sujet: ligne.titre || 'Séance',
@@ -17434,7 +17439,7 @@
     chrono = null;
     sauverSeance();
     // ⚠️ REMPLACER, PAS EMPILER (chantier 47) — comme `refaireSeance` juste en
-    // dessous, et comme les CINQ autres entrées dans l'onglet Saisie. Ces deux
+    // dessous, et comme les CINQ autres entrées dans l'onglet S’entraîner. Ces deux
     // lignes-ci étaient les seules à empiler, et c'est ce qui rendait le retour
     // faux : un aller-retour « Modifier → Enregistrer » laissait deux entrées
     // de plus, si bien que « ← Séances » remontait sur /saisie au lieu des
@@ -19729,7 +19734,7 @@
       },
       // 60-5 — LA FEUILLE VÉRIFIE AVANT DE SE FERMER (ECRAN-PROFIL §3.1), par la vérification de
       // l'inscription (`Donnees.pseudoPris`, les trois états de §5.2). Pris : un refus, avec ses deux
-      // alternatives (celles de l'e-mail du compte), la feuille reste ouverte et RIEN n'est écrit. Libre,
+      // alternatives (neutres, jamais tirées de l'e-mail), la feuille reste ouverte et RIEN n'est écrit. Libre,
       // ou « on ne sait pas » (hors ligne, la fonction absente) : `null`, la feuille se ferme et l'envoi
       // part — la base reste l'autorité (`envoyerProfilMaintenant`). Son propre pseudo n'est « pris » que
       // par lui-même : il ne se redemande pas.
@@ -20907,8 +20912,8 @@
   }
 
   // Vérifié À LA FRAPPE, et le refus PROPOSE DEUX ALTERNATIVES (§3.1) — sinon
-  // on tâtonne. Les alternatives se dérivent de l'e-mail déjà saisi : « mel »
-  // avec melodie.dupont@… donne « melodie » et « mel_d ».
+  // on tâtonne. Les alternatives sont NEUTRES (un mot de salle et un nombre,
+  // `barre_42`) : jamais tirées de l'e-mail (décision 121).
   function surFrappePseudo() {
     var e = etatEntree();
     pseudoPris = null;

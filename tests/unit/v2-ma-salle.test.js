@@ -384,7 +384,7 @@ describe('§10 bis — dans le plan : la grille, la dégressive à barre fixe, l
     const p = T.planDeSeance(e);
     const d = p.exercices[0].degressive;
     expect(d.charge).toBe(25);   // 245 : la barre la plus proche de la cible (−22,5 % de 30 = 23,25 → 25)
-    expect(d.phrase).toBe('Prends la barre de 25' + NB + 'kg. Sans repos, jusqu\'à l\'échec. Vise 5 à 7.');
+    expect(d.phrase).toBe('Prends la barre de 25' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 5 à 7.');
     expect(d.repos).toBe(0);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     // Prémisse : sans salle, la règle de la barre (un disque de chaque côté).
@@ -397,7 +397,7 @@ describe('§10 bis — dans le plan : la grille, la dégressive à barre fixe, l
     let se = seanceDe('curl_biceps_barre_ez', 1, null, true);
     se = valider(se, 0, 25, 12);
     const p = T.planDeSeance(entrees(se, 'curl_biceps_barre_ez', null));
-    expect(p.exercices[0].degressive.phrase).toBe('Prends la barre de 20' + NB + 'kg. Sans repos, jusqu\'à l\'échec. Vise 5 à 7.');
+    expect(p.exercices[0].degressive.phrase).toBe('Prends la barre de 20' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 5 à 7.');
   });
 
   test('les chauffes de la routine : des barres que la salle a, sous la référence', () => {

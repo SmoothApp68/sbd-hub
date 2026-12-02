@@ -34,7 +34,7 @@ describe('151 — la seconde baisse, au moteur', () => {
     expect(b.charge).toBe(17.5);
     expect(b.vise).toEqual([4, 6]);
     expect(b.repos).toBe(0);
-    expect(b.phrase).toBe('Deuxième baisse : 17,5' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 4 à 6.');
+    expect(b.phrase).toBe('Deuxième baisse : 17,5' + NB + 'kg, sans repos, jusqu\'au bout. Vise 4 à 6.');
   });
 
   test('DISCRIMINANT — −20 % et non −22,5 % : 40 → 32,5 à la seconde (et 30 à la première) — 245 : le cran le plus proche', () => {
@@ -49,7 +49,7 @@ describe('151 — la seconde baisse, au moteur', () => {
     expect(a.charge).toBe(36);
     const b = M.degressiveDe({ rang: 2, equipement: 'haltere', derniere_serie: a.charge, reps_travail: 12, salle });
     expect(b.charge).toBe(28);
-    expect(b.phrase).toBe('Deuxième baisse : 28' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 4 à 6.');
+    expect(b.phrase).toBe('Deuxième baisse : 28' + NB + 'kg, sans repos, jusqu\'au bout. Vise 4 à 6.');
   });
 
   test('barre fixe déclarée : la barre la plus proche (30 → 25 → 20 ; 245)', () => {
@@ -58,7 +58,7 @@ describe('151 — la seconde baisse, au moteur', () => {
     expect(a.charge).toBe(25);
     const b = M.degressiveDe({ rang: 2, equipement: 'barre', derniere_serie: 25, reps_travail: 12, salle });
     expect(b.charge).toBe(20);
-    expect(b.phrase).toBe('Prends la barre de 20' + NB + 'kg. Sans repos, jusqu\'à l\'échec. Vise 4 à 6.');
+    expect(b.phrase).toBe('Prends la barre de 20' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 4 à 6.');
   });
 
   test('la chaîne s\'arrête sous 4 reps (le nombre réel) ; à 4, la seconde est remplie', () => {
@@ -84,7 +84,7 @@ describe('151 — la seconde baisse, au moteur', () => {
 
   test('la première baisse ne change pas (sans rang : −22,5 %)', () => {
     expect(M.degressiveDe({ equipement: 'poulie', derniere_serie: 30, reps_travail: 15 }).phrase)
-      .toBe('Dégressive : 22,5' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 6 à 8.');
+      .toBe('Dégressive : 22,5' + NB + 'kg, sans repos, jusqu\'au bout. Vise 6 à 8.');
   });
 });
 
@@ -115,7 +115,7 @@ describe('151 — dans le plan', () => {
     expect(x.degressivesPlus).toHaveLength(1);
     const d2 = x.degressivesPlus[0];
     expect([d2.iSerie, d2.apres, d2.rang, d2.reference, d2.charge, d2.repos]).toEqual([2, 1, 2, 22.5, 17.5, 0]);
-    expect(d2.phrase).toBe('Deuxième baisse : 17,5' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 4 à 6.');
+    expect(d2.phrase).toBe('Deuxième baisse : 17,5' + NB + 'kg, sans repos, jusqu\'au bout. Vise 4 à 6.');
     expect(x.lignes[2].fantome).toEqual({ charge: 17.5, reps: null, source: 'degressive' });
     expect(x.lignes[2].degressive.vise).toEqual([4, 6]);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
@@ -148,10 +148,11 @@ describe('151 — dans le plan', () => {
     expect(T.verifierPlan(r4.p, r4.e).erreurs).toEqual([]);
   });
 
-  test('squat (barre lourde) avec deux dégressives : la première se remplit, la seconde dit « une seule baisse »', () => {
+  // 02/12/2026 (I292) — la barre n'est remplie qu'en « Me pousser » ; en réglage normal, ni la première ni la seconde (v2-degressive-barre.test.js).
+  test('squat (barre lourde) en « Me pousser » avec deux dégressives : la première se remplit, la seconde dit « une seule baisse »', () => {
     let se = seanceDe('squat_barre', 2);
     se = valider(se, 0, 140, 6);
-    const { e, p, x } = planDe(se, 'squat_barre');
+    const { e, p, x } = planDe(se, 'squat_barre', { reglage: 'franc' });
     expect(x.degressive.charge).not.toBeNull();
     const d2 = x.degressivesPlus[0];
     expect(d2.charge).toBeNull();

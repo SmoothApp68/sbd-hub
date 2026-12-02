@@ -2170,10 +2170,10 @@ jamais les charges. Même règle qu'une routine — le moteur décide des charge
 > **conçu pour servir aux deux**. Ce qui varie est donné par l'appelant — le quoi, le sujet,
 > l'ancienneté, le libellé de la seconde action. Il reste à la séance : décider l'emplacement
 > (ci-dessous, toujours non tranché), calculer le sujet et l'ancienneté depuis `seance.debut`,
-> câbler « Reprendre » et « Terminer », et poser la pastille sur l'onglet Saisie.
+> câbler « Reprendre » et « Terminer », et poser la pastille sur l'onglet S’entraîner.
 
 Une séance en cours survit à tout (chantier 22) et se reprend au lancement. Mais **c'est
-l'utilisateur qui va la chercher** dans l'onglet Saisie.
+l'utilisateur qui va la chercher** dans l'onglet S’entraîner.
 
 > **Un bandeau la signale : titre, durée écoulée, séries validées. Deux actions — reprendre,
 > ou terminer.**
@@ -2189,7 +2189,7 @@ Progression), ou au-dessus de la barre d'onglets sur tous les écrans (toujours 
 un rang permanent tant qu'une séance est ouverte). Le second existe déjà dans la maquette de
 la page d'exercice et ne gênait pas.
 
-Une **pastille sur l'onglet Saisie** l'accompagne dans les deux cas.
+Une **pastille sur l'onglet S’entraîner** l'accompagne dans les deux cas.
 
 ---
 
@@ -3394,7 +3394,7 @@ page d'exercice depuis le chantier 40 — le banc ne l'avait jamais vu parce qu'
 toujours une entrée avant de cliquer.
 
 ⚠️ **Et il a fallu corriger ce qui rendait le retour faux.** `modifierSeance` et
-`enregistrerEdition` étaient les **deux seules** navigations vers l'onglet Saisie à
+`enregistrerEdition` étaient les **deux seules** navigations vers l'onglet S’entraîner à
 empiler ; les cinq autres remplacent déjà. Un aller-retour « Modifier → Enregistrer »
 laissait donc deux entrées de plus, et `history.back()` remontait alors sur `/saisie` —
 le bouton mentait sur sa destination. Les deux remplacent désormais, comme leurs
@@ -3950,6 +3950,8 @@ Sous l'exercice, une ligne repliée « Chauffe · N séries › » ; ouverte, el
 - **Vérifié par** `tests/unit/v2-lot3-salle-ligne.test.js`, `v2-lot3-recap-court.test.js`, `v2-lot3-fin-un-ecran.test.js` et les sections `7-septies`, `recap`, `jeu` du banc de séance.
 
 > **Delta du 25/11/2026 — lot 2, n° 2 (maquette `maquette-lot2.html`) : la barre de séance dit « 7 sur 12 séries ».** Aucune décision du coach ne change. La barre (`rendreBandeauSeance`) écrit « 34 min · 7 sur 12 séries » : les séries de TRAVAIL faites (`Seance.compter().travail`) sur les séries de travail que la séance contient, faites ou non (`Seance.compter().prevues`, la même règle que le fait : chauffes et sorties de musculation exclues). « + Série » et un exercice ajouté le font monter, une suppression le fait baisser. Le texte vient d'UN formateur, `Modele.avancementDeSeance(faites, prevues)` (pluriel par `Modele.pluriel` : « 1 sur 1 série ») ; sans série prévue, la barre garde « N séries de travail ». La durée avance seule (`data-suite` porte la fin) ; la correction garde « Modification · N séries de travail ». Remplace « N séries de travail » du §7 de la barre. Vérifié par `tests/unit/v2-lot2-avancement.test.js` et les contrôles `[C]` et `[barre]` du banc de séance.
+
+> **Delta du 02/12/2026 — déc. 127 : l'onglet « Saisie » s'appelle « S'entraîner ».** Un mot seulement : le libellé de l'onglet et le titre de l'écran (`<h1>`). Mesuré à 360 px (colonne utile de 68 px, Barlow Condensed 600, 12 px, majuscules) : « Entraînement » fait 72 px et ne tient pas même à 100 % ; « S'entraîner » fait 61 px et tient. Les identifiants `onglet-saisie` et `vue-saisie`, la route `/saisie` et le nom de cette spec restent. Vérifié par `tests/unit/v2-mots-decides.test.js`.
 
 ---
 

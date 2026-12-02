@@ -93,8 +93,8 @@ describe('§14 (111) — la carte', () => {
     expect(k.type).toBe('degressive');
     expect(k.phrase).toBe('27' + NB + 'kg × 12 reste ta meilleure charge de travail depuis 8 séances. ' +
       'Une dégressive après ta dernière série ?');
-    expect(k.detail).toBe('−20 à 25 %, sans repos, jusqu\'à l\'échec. ' +
-      'La même croissance en moins de temps (Sødal et al. 2023).');
+    expect(k.detail).toBe('−20 à 25 %, sans repos, jusqu\'au bout. ' +
+      'La même croissance en moins de temps (Sødal et al. 2023, des 19-27 ans, à l\'échec, sur machine).');
     expect([k.oui, k.non]).toEqual(['Ajouter une dégressive', 'Non merci']);
   });
 });

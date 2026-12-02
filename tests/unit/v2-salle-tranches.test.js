@@ -146,7 +146,7 @@ describe('123 — le coach lit les tranches (§10 bis)', () => {
   test('⚠️ DISCRIMINANT — la dégressive à 2 × 24 : 2 × 18 (−22,5 % = 37,2, la charge que la salle fait la plus proche, 245)', () => {
     const d = M.degressiveDe({ equipement: 'haltere', derniere_serie: 48, reps_travail: 12, salle: salleDe(SALLE_AUREL) });
     expect(d.charge).toBe(36);
-    expect(d.phrase).toBe('Dégressive : 36' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 5 à 7.');
+    expect(d.phrase).toBe('Dégressive : 36' + NB + 'kg, sans repos, jusqu\'au bout. Vise 5 à 7.');
     // Sous 10 kg, les crans de 1 kg : 2 × 9 = 18 → −22,5 % = 13,95 → 2 × 7 = 14 (245 : le plus proche ; 12 serait −33 %).
     expect(M.degressiveDe({ equipement: 'haltere', derniere_serie: 18, reps_travail: 12, salle: salleDe(SALLE_AUREL) }).charge).toBe(14);
   });

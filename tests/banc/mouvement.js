@@ -135,7 +135,7 @@ const vivants = (p) => p.evaluate(() => window.__gl.crees - window.__gl.perdus);
       let pire = 0, restes = [];
       for (let i = 0; i < 10; i++) {
         // sortir par un onglet (Saisie), revenir par le retour du navigateur (le retour d'Android)
-        await p.evaluate(() => [...document.querySelectorAll('.onglet')].find((b) => b.textContent.trim() === 'Saisie').click());
+        await p.evaluate(() => [...document.querySelectorAll('.onglet')].find((b) => b.textContent.trim() === 'S’entraîner').click());
         await p.waitForFunction(() => document.getElementById('vue-exercice').hidden, null, { timeout: 30000 });
         restes.push(await p.evaluate(() => [window.__gl.crees - window.__gl.perdus, document.querySelectorAll('canvas.thm-canevas').length, THMouvement.etat().montees, THMouvement.etat().atelier ? 1 : 0].join('/')));
         await p.evaluate(() => history.back());

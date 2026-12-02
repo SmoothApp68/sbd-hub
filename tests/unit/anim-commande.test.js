@@ -9,6 +9,7 @@ jest.setTimeout(180000);
 
 const lancer = (args) => spawnSync(process.execPath, [CMD].concat(args), { cwd: RACINE, encoding: 'utf8' });
 const sortie = fs.mkdtempSync(path.join(os.tmpdir(), 'anim-commande-'));
+afterAll(() => fs.rmSync(sortie, { recursive: true, force: true }));
 const empreinteV2 = () => execFileSync('git', ['status', '--porcelain', '--', 'v2'], { cwd: RACINE, encoding: 'utf8' });
 
 test('une recette qui passe tout : code 0, le JSON écrit dans le dossier de sortie, au format 8, avec ses contrôles', () => {

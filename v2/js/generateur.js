@@ -2057,6 +2057,9 @@
   // Chaque entrée : `{ slugs: [exercices], reps: 'zone' }`.
   var DEPART_PRUDENT = { tractions: ['traction_negative', 'rowing_inverse'], pompes: ['pompes_genoux'], dips: ['dips_negatif'],
                          jambes: ['split_squat_bulgare_poids_du_corps'] };
+  // 02/12/2026 (Q45, contradicteur) : 8 pompes d'affilée tiennent 3 \u00d7 5 ; avant, 14 pompes donnaient encore les genoux alors que les tractions et
+  // les dips partaient d\u00e8s 1 rep. Une CONVENTION, \u00e9crite comme telle ; ni les tractions ni les dips ne changent.
+  var POMPES_SEUIL_GENOUX = 7;
   function departDeCalisthenie(d) {
     var x = d || {};
     var n = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; };
@@ -2067,7 +2070,7 @@
         : t <= 4 ? ['tractions', 'traction_negative']
         : t <= 11 ? ['tractions'] : ['tractions_leste'],
       pompes: p === null ? DEPART_PRUDENT.pompes
-        : p <= 4 ? ['pompes_inclinees'] : p <= 14 ? ['pompes_genoux'] : p <= 29 ? ['pompes'] : ['pompes_declinees'],
+        : p <= 4 ? ['pompes_inclinees'] : p <= POMPES_SEUIL_GENOUX ? ['pompes_genoux'] : p <= 29 ? ['pompes'] : ['pompes_declinees'],
       dips: di === null ? DEPART_PRUDENT.dips
         : di === 0 ? ['dips_negatif'] : di <= 14 ? ['dips_torse'] : ['dips_torse_lestes'],
       jambes: x.pistol === true ? ['pistol_squat'] : DEPART_PRUDENT.jambes

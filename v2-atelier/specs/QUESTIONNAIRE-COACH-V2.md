@@ -689,6 +689,7 @@ l'écran (les valeurs restent en base, aucune n'est lue). Les quatre phrases qui
   Inconnu : tractions négatives + rowing inversé, pompes aux genoux, dips négatifs, squat bulgare.
 
 
+**Delta du 02/12/2026 — le seuil des pompes (Q45, corrigé par le contradicteur).** Pompes 0-4 → inclinées ; **5-7 → genoux ; 8-29 → pompes** ; 30 et plus → déclinées. Avant : 5-14 genoux, si bien que 14 pompes d'affilée donnaient les genoux alors que les tractions et les dips partaient dès 1 rep. Le seuil de 8 (un maximum de 8 tient 3 × 5) est une **convention**, écrite comme telle. La règle unique « la marche que tu tiens en 3 × 5 » est écartée : elle faisait reculer des départs (5 tractions ne menaient plus aux tractions) ; **tractions et dips ne changent pas**, le moteur règle déjà les reps. Code : `POMPES_SEUIL_GENOUX` dans `generateur.js`. Aucun invariant.
 
 **Ma salle — 05/11/2026 (245).** « Ajuster Ma salle » n'écrit plus les haltères (`ma_salle.halteres`, lu par personne depuis 163 ; rien n'est effacé en base). La note devient : « Aux haltères, tu notes le poids des deux ensemble. »
 

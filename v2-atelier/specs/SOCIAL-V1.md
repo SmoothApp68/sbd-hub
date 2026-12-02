@@ -285,6 +285,13 @@ invitations, défis : des fonctions SECURITY DEFINER (`guilde_choisir_defi` refu
 - **Limite connue (audit 05 #5)** : comme les séances et les records, un membre ne compte que s'il a ouvert l'app cette
   semaine. *(16/10/2026, prompt 121 : il n'a plus besoin d'ouvrir l'écran Guilde — ses nombres partent par la file, à
   la fin d'une séance et au démarrage — §6.2.)*
+- **Delta du 02/12/2026 (décision 112, minimisation RGPD)** : `seances` et `prevues` (mon assiduité) ne partent en base
+  que si le défi de la semaine est « Chacun fait ses séances prévues ». Avec tout autre défi (ou un défi inconnu), l'app
+  publie `0` et `0` : la base les veut `NOT NULL` sans défaut (v2_080), donc ni `null` ni l'absence. `Social.scoresPourLeDefi`
+  copie la ligne ; le défi se lit (`guilde_semaine`) à l'envoi, et un changement de défi republie. Le défi reste au choix
+  de l'administrateur (D3 inchangée). Aucune colonne retirée : l'app part AVANT toute migration (sinon `PGRST204`).
+  Hors de cette décision, notés pour plus tard : `jeu_niveau` publié aux mutuels et le calendrier d'un ami montrent aussi
+  l'assiduité.
 
 ### 6.5 Le compte privé et le blocage dans la guilde — audit du 16/10/2026 (D5, 05 #6, #7, #11 ; prompt 121)
 

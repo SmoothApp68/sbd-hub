@@ -2172,10 +2172,11 @@
     });
     k.appendChild(el('div', 'eq-calme-texte', vue.cardio.reste));
     if (vue.cardio.intense) k.appendChild(el('div', 'eq-calme-texte', vue.cardio.intense));
+    // 02/12/2026 (SEC-18, choix d'Aurélien) : la phrase d'alerte est TOUJOURS visible, en petite ligne grise, hors du dépli.
+    k.appendChild(el('p', 'eq-calme-texte forme-alerte', vue.alerte));
     var d = el('details', 'forme-pourquoi');
     d.appendChild(el('summary', null, 'Pourquoi ces chiffres ?'));
     d.appendChild(el('p', null, vue.pourquoi));
-    d.appendChild(el('p', 'forme-alerte', vue.alerte));
     k.appendChild(d);
     var m = el('button', 'discret', 'Masquer cette carte');
     m.type = 'button';
@@ -11443,6 +11444,7 @@
   };
 
   racine.THRendu = {
+    rendreSemaineForme: rendreSemaineForme,   // SEC-18 : lu par le test du rendu de la phrase d’alerte
     rendreBandeauSeance: rendreBandeauSeance,
     majDureeBandeau: majDureeBandeau,
     majEnvoiBandeau: majEnvoiBandeau,

@@ -258,7 +258,7 @@ body{
 .carte-lecture{margin:8px 0 0;padding:16px;border:1px solid var(--filet);border-radius:8px;background:var(--panneau-2)}
 .carte-lecture[hidden]{display:none}
 .cl-ligne{display:flex;gap:10px;align-items:flex-start}
-.cl-icone{flex:none;width:20px;font-size:20px;line-height:20px;color:var(--texte)}
+.cl-icone{flex:none;width:20px;height:20px;font-size:18px;line-height:20px;text-align:center;color:var(--texte)}
 .cl-titre{font-size:13px;font-weight:700;color:var(--texte)}
 .cl-texte{font-size:13px;color:var(--texte-2);margin-top:2px}
 .cl-bouton{height:48px;margin-top:14px}

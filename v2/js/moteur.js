@@ -11330,6 +11330,9 @@
     // §9.17 — ni un corps (0), ni une aide (négative) : une estimation sur une
     // charge qui n'est pas la masse levée ne veut rien dire.
     if (P <= 0) return null;
+    // Q34 (02/12/2026, MOTEUR §9.10) — l'estimation ne part que d'une série que `Modele.eligibilite1RM` admet (`modeDeReps` : 1 à 10 reps ;
+    // Epley surestime au-delà, Reynolds 2006) : la borne n'est écrite QUE là. Au-delà, pas de report : la charge de travail et le calage prennent la suite.
+    if (Modele().modeDeReps(n) === null) return null;
     // La visée : le bas de la zone, d'où l'on remonte.
     var visee = z.bas;
     // 255 (06/11/2026, décision d'Aurélien) — LA RÉSERVE COMPTE DES DEUX CÔTÉS. Côté source : `n + réserve notée` de la série

@@ -636,7 +636,8 @@
   // 237-bis (§9.41, règle 6) — LE SILENCE ANNONCÉ : au 2e « Non merci » (ou « Annuler » des chauffes automatiques), le geste `chauffes_silence`
   // est noté ; tant qu'aucune série de l'exercice n'est faite et que la personne n'a pas annulé (`chauffes_silence_annule`, le DERNIER des
   // deux fait foi), le plan expose la phrase du moteur (une seule source) et « Annuler ». `null` sinon.
-  function silenceChauffesDe(gestes, slug, nomExo, x) {
+  // 02/12/2026 (Q13) — `phrase` : la phrase de la mobilité (clé `MOBILITE_REFUS_CLE`), la même mécanique ; sans elle, celle des chauffes.
+  function silenceChauffesDe(gestes, slug, nomExo, x, phrase) {
     var gs = Array.isArray(gestes) ? gestes : [], etat = null;
     gs.forEach(function (g) {
       if (g && g.slug === slug && g.geste === 'chauffes_silence') etat = true;
@@ -645,7 +646,7 @@
     // 15/11/2026 (I130 complété) — dès qu'une ligne de chauffe est posée, la phrase se retire : elle dirait « je ne te les propose plus » à côté
     // de chauffes posées. Elle revient si elles sont retirées.
     if (etat !== true || (x.lignes || []).some(function (l) { return l.validee || l.type === 'echauffement'; })) return null;
-    return { slug: slug, texte: Moteur().phraseDuSilenceDesChauffes(nomExo), annuler: 'Annuler' };
+    return { slug: slug, texte: phrase || Moteur().phraseDuSilenceDesChauffes(nomExo), annuler: 'Annuler' };
   }
 
   // 15/11/2026 (§9.41 bis, règle 8) — LA CHARGE SAISIE de la première ligne de travail (`Modele.estTravail`, jamais le type en dur) : une valeur
@@ -2286,18 +2287,17 @@
   // un par séance au plus ; `seance` celle du dernier. Rend toujours un objet
   // NEUF : l'app s'en sert comme clé de son mémo.
   // 237 (§9.41) — pour les chauffes : 2 « Non merci » d'affilée = silence pendant 4 semaines (`Moteur.chauffesEnSilence`), puis la
-  // proposition revient ; la mobilité (clé `MOBILITE_REFUS_CLE`) garde ses trois « Non merci » de suite, définitifs.
-  var REFUS_DEFINITIFS = 3;
-
-  function silenceExpire(x, maintenant) {
-    return !!x && Number(x.n) >= Moteur().CHAUFFE_REFUS_SILENCE && !Moteur().chauffesEnSilence(x, maintenant);
+  // proposition revient ; la mobilité (clé `MOBILITE_REFUS_CLE`) : la MÊME mémoire, au seuil de 3 (02/12/2026, Q13, `Moteur.seuilDeSilence`).
+  function silenceExpire(x, maintenant, slug) {
+    var seuil = Moteur().seuilDeSilence(slug);
+    return !!x && Number(x.n) >= seuil && !Moteur().chauffesEnSilence(x, maintenant, seuil);
   }
 
   function refuserChauffes(memoire, slug, seanceId, quand) {
     var r = Object.assign({}, memoire || {});
     var x = r[slug] || { n: 0, seance: null };
     // Un silence échu : le compte repart de zéro (la proposition est revenue, ce refus est le premier).
-    if (slug !== Moteur().MOBILITE_REFUS_CLE && silenceExpire(x, quand)) x = { n: 0, seance: null };
+    if (silenceExpire(x, quand, slug)) x = { n: 0, seance: null };
     // `avant` : l'état d'avant ce refus, pour que « Annuler » (237-bis) le retire vraiment.
     r[slug] = x.seance === seanceId ? x : { n: (Number(x.n) || 0) + 1, seance: seanceId, quand: quand === undefined ? null : quand,
                                             avant: { n: Number(x.n) || 0, seance: x.seance === undefined ? null : x.seance, quand: x.quand === undefined ? null : x.quand } };
@@ -2306,9 +2306,9 @@
 
   // 237-bis — ce refus vient-il de mettre l'exercice en silence ? (la phrase se dit à CE geste, une fois). Pure.
   function miseEnSilence(avant, apres, slug, maintenant) {
-    if (slug === Moteur().MOBILITE_REFUS_CLE) return false;
+    var seuil = Moteur().seuilDeSilence(slug);
     var a = (avant || {})[slug], b = (apres || {})[slug];
-    return !!b && Moteur().chauffesEnSilence(b, maintenant) && !(a && Moteur().chauffesEnSilence(a, maintenant));
+    return !!b && Moteur().chauffesEnSilence(b, maintenant, seuil) && !(a && Moteur().chauffesEnSilence(a, maintenant, seuil));
   }
 
   // 237-bis — « Annuler » la mise en silence : retire ce dernier refus (celui de CETTE séance). Sans refus de cette séance : inchangé.
@@ -2329,14 +2329,13 @@
   }
 
   // L'entrée du plan : `{ [slug]: true }` — refusée dans CETTE séance, ou en silence (chauffes : 2 refus depuis moins de 4
-  // semaines ; mobilité : 3 d'affilée).
+  // semaines ; mobilité : 3 refus depuis moins de 4 semaines).
   function refusChauffesDe(memoire, seanceId, maintenant) {
     var sortie = {};
     Object.keys(memoire || {}).forEach(function (slug) {
       var x = memoire[slug] || {};
       if (x.seance === seanceId) sortie[slug] = true;
-      else if (slug === Moteur().MOBILITE_REFUS_CLE) { if (Number(x.n) >= REFUS_DEFINITIFS) sortie[slug] = true; }
-      else if (Moteur().chauffesEnSilence(x, maintenant)) sortie[slug] = true;
+      else if (Moteur().chauffesEnSilence(x, maintenant, Moteur().seuilDeSilence(slug))) sortie[slug] = true;
     });
     return sortie;
   }
@@ -2427,7 +2426,11 @@
     var zones = M.zonesRaidesConnues(e.zonesRaides);
     if (!zones || !zones.length || seance.edition || intentionProfil === 'entretien') return null;
     if (e.raccourci) return { retiree: 'peu_de_temps', avant: null, fin: null };
-    if ((e.refusChauffes || {})[M.MOBILITE_REFUS_CLE]) return null;
+    if ((e.refusChauffes || {})[M.MOBILITE_REFUS_CLE]) {
+      // 02/12/2026 (Q13, I98) — le silence se DIT une fois, au geste (`chauffes_silence` sur la clé de la mobilité), avec « Annuler » : la même mécanique que les chauffes.
+      var sil = silenceChauffesDe(seance.gestes, M.MOBILITE_REFUS_CLE, null, { lignes: [] }, M.phraseDuSilenceDeLaMobilite());
+      return sil ? { retiree: 'silence', avant: null, fin: null, silence: sil } : null;
+    }
     var cat = e.catalogue || {};
     var slugs = exos.map(function (x) { return x && x.exercise_slug; }).filter(Boolean);
     var muscles = [];
@@ -9683,7 +9686,20 @@
     if (!zonesRaides.length) erreurs.push('I98 — un bloc de mobilité sans zone raide déclarée');
     if (plan.edition) erreurs.push('I98 — un bloc de mobilité en Édition');
     if (plan.intention === 'entretien') erreurs.push('I98 — un bloc de mobilité en « Juste un carnet »');
-    if ((e.refusChauffes || {})[M.MOBILITE_REFUS_CLE]) erreurs.push('I98 — un bloc de mobilité après trois « Non merci » de suite');
+    if (mob.retiree === 'silence') {
+      // I98 (02/12/2026, Q13) — le silence de la mobilité est DIT : la phrase du moteur et « Annuler », sur un geste de mise en silence non annulé ; jamais de bloc avec.
+      var gsm = (e.seance && e.seance.gestes) || [], etatM = null;
+      gsm.forEach(function (g) {
+        if (g && g.slug === M.MOBILITE_REFUS_CLE && g.geste === 'chauffes_silence') etatM = true;
+        else if (g && g.slug === M.MOBILITE_REFUS_CLE && g.geste === 'chauffes_silence_annule') etatM = false;
+      });
+      if (etatM !== true) erreurs.push('I98 — la phrase du silence de la mobilité sans geste de mise en silence');
+      if (!mob.silence || mob.silence.texte !== M.phraseDuSilenceDeLaMobilite()) erreurs.push('I98 — le silence de la mobilité sans sa phrase');
+      else if (mob.silence.annuler !== 'Annuler') erreurs.push('I98 — le silence de la mobilité sans « Annuler »');
+      if (mob.avant || mob.fin) erreurs.push('I98 — un bloc de mobilité dans le silence');
+      return;
+    }
+    if ((e.refusChauffes || {})[M.MOBILITE_REFUS_CLE]) erreurs.push('I98 — un bloc de mobilité pendant le silence des « Non merci »');
     if (mob.retiree) {
       if (!e.raccourci) erreurs.push('I97 — un bloc retiré sans « J\u2019ai peu de temps »');
       if (mob.avant || mob.fin) erreurs.push('I97 — un bloc de mobilité dans une séance raccourcie');
@@ -10758,7 +10774,6 @@
     reposEstConseille: reposEstConseille,
     get REPOS_ENTRE_CHAUFFES() { return Moteur().REPOS_ENTRE_CHAUFFES; },
     get REPOS_APRES_CHAUFFES() { return Moteur().REPOS_APRES_CHAUFFES; },
-    REFUS_DEFINITIFS: REFUS_DEFINITIFS,
     refuserChauffes: refuserChauffes,
     accepterChauffes: accepterChauffes,
     veilleDuJour: veilleDuJour, noterVeilleDuJour: noterVeilleDuJour, veilleLegereDesGestes: veilleLegereDesGestes, retenteDe: retenteDe, causesTues: causesTues,

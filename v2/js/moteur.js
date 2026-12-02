@@ -11325,6 +11325,10 @@
     return { estimee: estimee, charge: auCranInferieur(p.palier, estimee, p.cran), maxSource: maxSource };
   }
 
+  // Q34 — ce que `reportDeZone` rend quand la série source est au-delà de `eligibilite1RM` : AUCUNE estimation, le calage s'ouvre (`consigneNouvelleZone` en fait
+  // « première fois »). Distinct de `null` (« pas de report ici » : même zone, aucune séance, corps, aide) : sans lui, la consigne retomberait sur le palier
+  // de l'ANCIENNE zone (I80).
+  var REPORT_AU_CALAGE = Object.freeze({ calage: true });
   function reportDeZone(o) {
     var p = o || {};
     var z = zoneParCle(p.zone);
@@ -11343,6 +11347,10 @@
     // §9.17 — ni un corps (0), ni une aide (négative) : une estimation sur une
     // charge qui n'est pas la masse levée ne veut rien dire.
     if (P <= 0) return null;
+    // Q34 (02/12/2026, MOTEUR §9.10) — l'estimation ne part que d'une série que `Modele.eligibilite1RM` admet (`modeDeReps` : 1 à 10 reps ;
+    // Epley surestime au-delà, Reynolds 2006) : la borne n'est écrite QUE là. Au-delà, pas de report : la charge de travail et le calage prennent la suite.
+    // Exception : « Plus léger » (`sansMontee`, la douleur) : l'allègement est le but, et sa charge ne se perd pas à 11 reps ou plus (militaire 20 kg × 12 → 15 kg × 15, §9.10).
+    if (p.sansMontee !== true && Modele().modeDeReps(n) === null) return REPORT_AU_CALAGE;
     // La visée : le bas de la zone, d'où l'on remonte.
     var visee = z.bas;
     // 255 (06/11/2026, décision d'Aurélien) — LA RÉSERVE COMPTE DES DEUX CÔTÉS. Côté source : `n + réserve notée` de la série
@@ -11460,7 +11468,7 @@
       cran: function (charge, sens) { return voisineSalleComprise(vues, avant, charge, equipement, sens, salle || null); }
     });
     // Sous la plus légère de la salle : la plus légère (`arrondieALaSalle`).
-    if (r && r.charge === null && salle) r = Object.assign({}, r, { charge: arrondieALaSalle(salle, 0.01) });
+    if (r && r.calage !== true && r.charge === null && salle) r = Object.assign({}, r, { charge: arrondieALaSalle(salle, 0.01) });
     return r;
   }
 
@@ -11505,6 +11513,8 @@
     var zoneAvant = o.zoneAvantDuPlan !== undefined ? o.zoneAvantDuPlan : zoneDeLaDerniere(seances, avant, o);
     var r = reportSur(seances, avant, zoneAvant, consigne.zone, o.equipement, o.reglage, o.salle || null, false, protegeeEnCours || o.protegee === true, familleDuCalcul(o));
     if (r === null) return null;
+    // Q34 — la série source est au-delà des reps de `eligibilite1RM` : pas de report, le calage s'ouvre (la même « première fois » que l'exercice neuf).
+    if (r.calage === true) return { etat: 'silence', raison: 'premiere_fois', fondement: {} };
     var f = consigne.fondement || {};
     var garde = { date: f.date, reps: f.reps, seance: f.seance, habitude: f.habitude, correction: f.correction,
                   deuxSeances: f.deuxSeances };
@@ -12717,6 +12727,7 @@
   var CHAUFFE_ISOLATION = { p: 0.50, reps: 15 };
   var CHAUFFE_AUTO_APRES = 2;
   var CHAUFFE_REFUS_SILENCE = 2;
+  var MOBILITE_REFUS_SILENCE = 3;   // 02/12/2026 (Q13) : le 3e « Non merci » de la mobilité met la proposition en silence (`CHAUFFE_SILENCE_JOURS`)
   var CHAUFFE_SILENCE_JOURS = 28;
 
   // 15/11/2026 (§9.41 bis, règle 8, I184) — LA CHARGE DE RÉFÉRENCE DES CHAUFFES, UNE SEULE : la première charge saisie de la première ligne de
@@ -12748,6 +12759,11 @@
   function phraseDuSilenceDesChauffes(nom) {
     var semaines = CHAUFFE_SILENCE_JOURS / 7;
     return 'D\u2019accord, je ne te les propose plus sur ' + (nom ? Modele().nomParle(nom) : 'cet exercice') + ' pendant ' + semaines + ' semaines.';   // 256 (D13) : le nom parlé
+  }
+
+  // 02/12/2026 (Q13, §9.31) — la phrase du silence de la mobilité, dite UNE fois au 3e « Non merci » : la même mécanique, une seule source (le plan la porte, I98 la vérifie).
+  function phraseDuSilenceDeLaMobilite() {
+    return 'Je ne te propose plus la mobilit\u00e9 pendant ' + (CHAUFFE_SILENCE_JOURS / 7) + ' semaines.';
   }
 
   // `entree` : { equipement, reference (la charge de travail ; au lesté, le lest), e1rm (le max estimé connu, ou null), premier (le premier
@@ -12853,8 +12869,10 @@
   }
   // 6. LA MÉMOIRE DES « NON MERCI » : 2 refus d'affilée sur un exercice -> silence pendant 4 semaines, puis la proposition revient.
   // `x` : { n, seance, quand (ms) } ; `maintenant` : ms. Pure.
-  function chauffesEnSilence(x, maintenant) {
-    if (!x || !(Number(x.n) >= CHAUFFE_REFUS_SILENCE)) return false;
+  // 02/12/2026 (Q13, §9.31) — le MÊME silence pour la mobilité (clé `MOBILITE_REFUS_CLE`), au seuil de TROIS « Non merci » (`seuilDeSilence`) : plus de « définitif sans un mot ».
+  function seuilDeSilence(slug) { return slug === MOBILITE_REFUS_CLE ? MOBILITE_REFUS_SILENCE : CHAUFFE_REFUS_SILENCE; }
+  function chauffesEnSilence(x, maintenant, seuil) {
+    if (!x || !(Number(x.n) >= (seuil || CHAUFFE_REFUS_SILENCE))) return false;
     // b2 (5) — PAS DE SILENCE SANS DATE : un refus sans date (une entrée d'avant les dates) ne peut pas échoir, donc ne met jamais en silence (il restait silencieux pour toujours, au
     // lieu des quatre semaines que la phrase promet). Une horloge absente (`maintenant`) laisse, elle, le silence en place : le refus de la personne est respecté.
     if (x.quand === null || x.quand === undefined || x.quand === '') return false;
@@ -15004,6 +15022,7 @@
     phraseDesChauffesPosees: phraseDesChauffesPosees,
     pourquoiDesChauffes: pourquoiDesChauffes,
     chauffesEnSilence: chauffesEnSilence, phraseDuSilenceDesChauffes: phraseDuSilenceDesChauffes,
+    seuilDeSilence: seuilDeSilence, phraseDuSilenceDeLaMobilite: phraseDuSilenceDeLaMobilite, MOBILITE_REFUS_SILENCE: MOBILITE_REFUS_SILENCE,
     CHAUFFE_AUTO_APRES: CHAUFFE_AUTO_APRES,
     CHAUFFE_REFUS_SILENCE: CHAUFFE_REFUS_SILENCE,
     CHAUFFE_SILENCE_JOURS: CHAUFFE_SILENCE_JOURS,

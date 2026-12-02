@@ -30,6 +30,8 @@ const RAPIECES_255 = [
   ['depuis: { date: r.depuis.debut, palier: r.depuis.palier, niveau: r.depuis.niveau },',
     'depuis: r.depuis.reserve === null || r.depuis.reserve === undefined ? { date: r.depuis.debut, palier: r.depuis.palier, niveau: r.depuis.niveau } : { date: r.depuis.debut, palier: r.depuis.palier, niveau: r.depuis.niveau, reserve: r.depuis.reserve },'],
   ['{ equipement: o.equipement, salle: salle }),', '{ equipement: o.equipement, salle: salle, reglage: o.reglage }),'],
+  // Q34 (02/12/2026) — au-delà des reps de `eligibilite1RM`, le report rend `REPORT_AU_CALAGE` : la consigne devient « première fois ».
+  ['if (r === null) return null;\n    var f = consigne.fondement || {};', 'if (r === null) return null; if (r.calage === true) return { etat: \'silence\', raison: \'premiere_fois\', fondement: {} };\n    var f = consigne.fondement || {};'],
   // « Une seule garde » (19/11/2026, C-3) — le fondement du report écrit la réserve visée qu'il a utilisée (relue par I143).
   ['ligne: origineDeLaLigne(o.ligneDeZone) };', 'ligne: origineDeLaLigne(o.ligneDeZone) }; if (r.reserve !== null && r.reserve !== undefined) fondement.report.reserve = r.reserve;']
 ];
@@ -38,6 +40,8 @@ function lireAncien(nom) {
   if (nom === 'moteur') {
     const courant = fs.readFileSync(path.join(RACINE, 'v2/js/moteur.js'), 'utf8');
     FONCTIONS_255.forEach((f) => { const o = fonction255(src, f), n = fonction255(courant, f); src = src.slice(0, o.i) + n.texte + src.slice(o.j); });
+    // Q34 (02/12/2026) — le `Modele` d'avant 232 n'a pas `modeDeReps` : la borne de l'éligibilité (1 à 10 reps, I170) est posée en clair sur la copie d'avant, qui ne sert qu'à comparer.
+    src = src.replace('Modele().modeDeReps(n) === null) return REPORT_AU_CALAGE;', '!(n >= 1 && n <= 10)) return REPORT_AU_CALAGE;');
     const gros = courant.slice(courant.indexOf('  // 255 bis — au-dessus de cette perte'), courant.indexOf('  function reportDeZone(o) {'));
     // « Une seule garde » (19/11/2026, C-3) — le report lit la réserve AFFICHÉE (`reserveAffichee`, absente d'avant 232) : ce test ne passe jamais
     // `protegee`, l'affichée y vaut donc la table (`reserveVisee`, présente avant 232).

@@ -3328,6 +3328,12 @@
         : rendreBlocSaisie(bloc, iBloc, vue));
     });
     if (mob && mob.fin) cible.appendChild(carteDeMobilite(mob.fin, 'fin', vue));
+    // 02/12/2026 (Q13, MOTEUR §9.31) — le silence de la mobilité, dit une fois : la phrase du plan et « Annuler » (la proposition revient).
+    var silM = !vue.modifier && typeof vue.silenceMobilite === 'function' ? vue.silenceMobilite() : null;
+    if (silM) cible.appendChild(propositionDExercice({
+      classe: 'proposition-mobilite mobilite-silence', texte: silM.texte,
+      gestes: [{ texte: silM.annuler, classe: 'pc-annuler-silence', secondaire: true, surClic: function () { vue.surAnnulerSilenceMobilite(); } }]
+    }, -1));
   }
 
   function ligneDeVeilleReprise(r, vue) {

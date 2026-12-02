@@ -290,9 +290,10 @@ describe('T-A2 / T-A2b / T-A3 / T-A3b — ce que remplace le plafond', () => {
     ['_bord', '_lues'].forEach((cle) => { const d = Object.getOwnPropertyDescriptor(c, cle); expect(d).toBeDefined(); expect(d.enumerable).toBe(false); });
   });
   test('T-A2b (O3, mutation t3) : `nouvelle_zone` à 65 (≥ Ch 62,5) avec un palier 60 traverse consigneDExercice → tenue au palier 60, jamais 65', () => {
-    const base = [brute(60, 15), brute(60, 15), brute(60, 15)];
-    const gr = [seanceN(0, base), seanceN(1, base.map((s) => brute(60, 15)).concat([brute(62.5, 0)]))];
-    const o = Object.assign({}, OPT, { equipement: 'barre', correction: 'volume', zoneAvantDuPlan: 'lourd' });
+    // Q34 (02/12/2026) : la source du report est à 10 reps au plus (`eligibilite1RM`) ; à 15 reps le report n'existe plus et ce test ne verrait plus `nouvelle_zone`.
+    const base = [brute(60, 10), brute(60, 10), brute(60, 10)];
+    const gr = [seanceN(0, base), seanceN(1, base.map((s) => brute(60, 10)).concat([brute(62.5, 0)]))];
+    const o = Object.assign({}, OPT, { equipement: 'barre', correction: 'lourd', zoneAvantDuPlan: 'volume' });
     const c = M.consigneDExercice(gr, undefined, avantN(2), o).consigne;
     expect(c.etat).toBe('tenue_apres_zero');
     expect(c.ligne.charge).toBe(60);

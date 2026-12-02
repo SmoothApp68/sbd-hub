@@ -47,13 +47,28 @@
     var Modele = racine.THModele, Semaine = racine.THSemaine, Bilan = racine.THBilan, Seance = racine.THSeance;
     var Periode = racine.THPeriode, Moteur = racine.THMoteur;
 
+    // D4 (02/12/2026) — LA CLÉ DU CORPUS : la RÉFÉRENCE de `c.seances` et de `c.series` (un numéro par tableau,
+    // donné une fois) et leur longueur. L'app ne modifie jamais ces tableaux en place : une Édition, une synchro,
+    // un import les RÉASSIGNENT. Une correction à comptes égaux (une charge, un exercice remplacé) change donc la
+    // clé ; sans correction, la clé ne bouge pas et le mémo sert. Même principe que le catalogue (par référence).
+    var idsDeTableaux = new WeakMap(), prochainId = 0;
+    function idDe(t) {
+      if (!t || typeof t !== 'object') return 0;
+      var n = idsDeTableaux.get(t);
+      if (!n) { n = ++prochainId; idsDeTableaux.set(t, n); }
+      return n;
+    }
+    function cleDuCorpus(c) {
+      return idDe(c.seances) + ':' + (c.seances || []).length + '|' + idDe(c.series) + ':' + (c.series || []).length;
+    }
+
     // ── Les séances et leurs séries (55-1, `app.js` `seancesAvecSeries`) ────
     //
     // Les séances avec leurs séries, une fois par état du cache : le bilan, ses
     // records et le dernier record les relisent.
     var memoSeancesBilan = { cle: null, liste: [] };
     function seancesAvecSeries(c) {
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoSeancesBilan.cle !== cle) {
         memoSeancesBilan = { cle: cle, liste: (c.seances || []).filter(Boolean).map(function (s) {
           return { id: s.id, debut: s.debut, fin: s.fin || null, series: Modele.trierParRang(c.seriesDe(s.id)) };
@@ -193,7 +208,7 @@
     // pas : elle n'est dans le cache qu'une fois terminée).
     var memoParSlug = { cle: null, parSlug: {} };
     function seancesDuSlug(c, slug) {
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoParSlug.cle !== cle) memoParSlug = { cle: cle, parSlug: {} };
       if (!memoParSlug.parSlug[slug]) {
         memoParSlug.parSlug[slug] = seancesAvecSeries(c).map(function (s) {
@@ -335,7 +350,7 @@
     var memoPoints = { cle: null, parSlug: {} };
     function pointsDeLExercice(c, slug, maintenant, o) {
       var ref = maintenant instanceof Date && !isNaN(maintenant.getTime()) ? maintenant : new Date();
-      var cle = (c.seances || []).length + '|' + (c.series || []).length + '|' + Periode.jourISO(ref);
+      var cle = cleDuCorpus(c) + '|' + Periode.jourISO(ref);
       if (memoPoints.cle !== cle) memoPoints = { cle: cle, parSlug: {} };
       var memo = memoPoints.parSlug[slug];
       if (!memo) {
@@ -475,7 +490,7 @@
       var periode = racine.THBilans.periodeDesDerniersMois(mois, Moteur.jourCivil(maintenant));
       if (!periode) return [];
       var memo = memoAvance;
-      var cle = (c.seances || []).length + '|' + (c.series || []).length + '|' + periode.cle;
+      var cle = cleDuCorpus(c) + '|' + periode.cle;
       if (memo.cle !== cle || memo.catalogue !== c.catalogue()) {
         memoAvance = memo = { cle: cle, catalogue: c.catalogue(),
                               slugs: racine.THBilans.ceQuiAvance(entreeDuBilan(c, periode, maintenant, autres)) };
@@ -527,7 +542,7 @@
     var memoNotes = { cle: null, parClef: {} };
     function noteDeLaDerniereFois(c, slug, consigne, sauf) {
       if (!slug) return null;
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoNotes.cle !== cle || memoNotes.seances !== c.seances || memoNotes.series !== c.series) memoNotes = { cle: cle, seances: c.seances, series: c.series, parClef: {} };
       var consignes = (Array.isArray(consigne) ? consigne : [consigne]).map(espacesNormalises).filter(function (t) { return t !== ''; });
       var clef = slug + '\u0001' + consignes.join('\u0002') + '\u0003' + (sauf || '');
@@ -565,7 +580,7 @@
     // d'avant et aux séries d'avant dans la séance — la même règle qu'en séance.
     var memoRecordsSeance = { cle: null, parId: {} };
     function recordsDeLaSeance(c, se) {
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoRecordsSeance.cle !== cle) memoRecordsSeance = { cle: cle, parId: {} };
       if (memoRecordsSeance.parId[se.id]) return memoRecordsSeance.parId[se.id];
       var out = recordsCalcules(c, se, null);
@@ -620,7 +635,7 @@
     // fois par exercice, et se relit quand la séance ou le cache changent.
     var memoRecords = { cle: null, parSlug: {} };
     function historiqueDesRecords(c, seance, slug) {
-      var cle = (seance ? seance.id : '') + '|' + (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = (seance ? seance.id : '') + '|' + cleDuCorpus(c);
       if (memoRecords.cle !== cle) memoRecords = { cle: cle, parSlug: {} };
       if (!memoRecords.parSlug[slug]) {
         memoRecords.parSlug[slug] = (c.seances || []).filter(function (s) {
@@ -651,7 +666,7 @@
     // corpus). `Modele.recordsBattus` filtre sur la date de la série.
     var memoToutes = { cle: null, liste: null };
     function toutesLesSeancesPourMarche(c) {
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoToutes.cle !== cle) {
         memoToutes = { cle: cle, liste: seancesAvecSeries(c).map(function (s) { return { id: s.id, debut: s.debut, series: s.series }; }) };
       }
@@ -1600,7 +1615,7 @@
     // des séries. Un balayage, gardé par la clé « séances | séries » (la même que `seancesAvecSeries`).
     var memoFaitesParSeance = { cle: null, liste: [] };
     function exercicesFaitsParSeance(c) {
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoFaitesParSeance.cle !== cle) {
         var liste = [], routineDe = {};
         (c.seances || []).forEach(function (x) { if (x && x.id) routineDe[x.id] = x.routine_id || null; });
@@ -1617,7 +1632,7 @@
     // `{ slug: nombre de séances où il est fait }`, toute l'histoire.
     var memoSeancesParExercice = { cle: null, compte: {} };
     function seancesParExercice(c) {
-      var cle = (c.seances || []).length + '|' + (c.series || []).length;
+      var cle = cleDuCorpus(c);
       if (memoSeancesParExercice.cle !== cle) {
         var compte = {};
         exercicesFaitsParSeance(c).forEach(function (s) {
@@ -1924,7 +1939,7 @@
     }
     function parcoursDe(c, aujourdhui, profil) {
       var Profil = racine.THProfil, catalogue = c.catalogue();
-      var cle = (c.seances || []).length + '|' + (c.series || []).length + '|' + Moteur.jourCivil(aujourdhui) + '|' +
+      var cle = cleDuCorpus(c) + '|' + Moteur.jourCivil(aujourdhui) + '|' +
         (Profil ? Profil.prioritesDe(profil) : []).join(',') + '|' + (profil && profil.sexe);
       if (memoParcours.cle !== cle || memoParcours.catalogue !== catalogue) {
         memoParcours = { cle: cle, catalogue: catalogue,
@@ -1995,7 +2010,7 @@
     var memoBilans = {};
     function bilanDePeriode(c, periode, aujourdhui, autres) {
       var o = autres || {}, catalogue = c.catalogue();
-      var cle = (c.seances || []).length + '|' + (c.series || []).length + '|' +
+      var cle = cleDuCorpus(c) + '|' +
         Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length;
       var ici = periode.type + ':' + periode.cle, m = memoBilans[ici];
       if (!m || m.cle !== cle || m.catalogue !== catalogue) {

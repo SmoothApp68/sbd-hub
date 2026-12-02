@@ -31,7 +31,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I82 | Non décrit dans le registre d'origine | voir MOTEUR | voir MOTEUR | voir MOTEUR |
 | **I83-I87** | **RETIRÉS le 20/11/2026** avec « Au max » (I251) | sans objet | §9.30 | retirés 20/11/2026 |
 | I88-I93 | La semaine de test : trois essais au plus, une barre testée par séance, pourcentages du max estimé, l'arrêt, le max mesuré et son pari ; I90 vérifie aussi le défaut prudent (§9.32) | `verifierSemaineDeTest` | §9.32 | 193-4 |
-| I94-I98 | La mobilité en fin de séance | `verifierPlan` | §9.31 | 194-1 |
+| I94-I98 | La mobilité en fin de séance (I98 amendé le 02/12/2026 : le silence de la mobilité est dit une fois, avec « Annuler », et prend fin au bout de 4 semaines) | `verifierPlan` | §9.31 | 194-1 |
 | **I99** | **RETIRÉ le 20/11/2026** (l'échec sur une barre, 193-6b ; avec « Au max », I251) | sans objet | §9.30 bis | retiré 20/11/2026 |
 | I100, I104 | La calisthénie : une marche d'habileté seulement en objectif calisthénie (clause « Au max » retirée) | `verifierPlan` | §9.35 | 195 |
 | I101-I103 | Figures, zone coude/épaule, barre de traction | `Generateur.verifierCalisthenie` | §9.35 | 195 |

@@ -2172,10 +2172,11 @@
     });
     k.appendChild(el('div', 'eq-calme-texte', vue.cardio.reste));
     if (vue.cardio.intense) k.appendChild(el('div', 'eq-calme-texte', vue.cardio.intense));
+    // 02/12/2026 (SEC-18, choix d'Aurélien) : la phrase d'alerte est TOUJOURS visible, en petite ligne grise, hors du dépli.
+    k.appendChild(el('p', 'eq-calme-texte forme-alerte', vue.alerte));
     var d = el('details', 'forme-pourquoi');
     d.appendChild(el('summary', null, 'Pourquoi ces chiffres ?'));
     d.appendChild(el('p', null, vue.pourquoi));
-    d.appendChild(el('p', null, vue.douleur));
     k.appendChild(d);
     var m = el('button', 'discret', 'Masquer cette carte');
     m.type = 'button';
@@ -3328,6 +3329,12 @@
         : rendreBlocSaisie(bloc, iBloc, vue));
     });
     if (mob && mob.fin) cible.appendChild(carteDeMobilite(mob.fin, 'fin', vue));
+    // 02/12/2026 (Q13, MOTEUR §9.31) — le silence de la mobilité, dit une fois : la phrase du plan et « Annuler » (la proposition revient).
+    var silM = !vue.modifier && typeof vue.silenceMobilite === 'function' ? vue.silenceMobilite() : null;
+    if (silM) cible.appendChild(propositionDExercice({
+      classe: 'proposition-mobilite mobilite-silence', texte: silM.texte,
+      gestes: [{ texte: silM.annuler, classe: 'pc-annuler-silence', secondaire: true, surClic: function () { vue.surAnnulerSilenceMobilite(); } }]
+    }, -1));
   }
 
   function ligneDeVeilleReprise(r, vue) {
@@ -11443,6 +11450,7 @@
   };
 
   racine.THRendu = {
+    rendreSemaineForme: rendreSemaineForme,   // SEC-18 : lu par le test du rendu de la phrase d’alerte
     rendreBandeauSeance: rendreBandeauSeance,
     majDureeBandeau: majDureeBandeau,
     majEnvoiBandeau: majEnvoiBandeau,

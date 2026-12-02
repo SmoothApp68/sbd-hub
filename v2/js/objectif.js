@@ -353,8 +353,14 @@
     var ambigu = mois === auj.getMonth() && annee !== auj.getFullYear();
     return 'fin ' + moisLong(mois) + (ambigu ? ' ' + annee : '');
   }
+  // Q52 (02/12/2026, MOTEUR §9.25) — une échéance PASSÉE s'écrit avec son année (« fin avril » serait ambigu) et se dit pour
+  // ce qu'elle est : « Fin avril 2027 est passée : pas encore. » Le pari reste celui de la pose ; seule la lecture change.
   function ligneDeDate(o, aujourdhui) {
     var t = finDeMois(o && o.echeance, aujourdhui);
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(o && o.echeance || ''));
+    var auj = new Date(instant(aujourdhui));
+    if (t && m && instant(o.echeance) < new Date(auj.getFullYear(), auj.getMonth(), auj.getDate()).getTime())
+      return 'Fin ' + moisLong(Number(m[2]) - 1) + ' ' + m[1] + ' est pass\u00e9e\u00a0: pas encore.';
     return t ? 'Le pari du coach\u00a0: ' + t + '.' : null;
   }
   // 150 (23/10/2026) — « Posé le 16 oct. On verra s'il tombe juste. » : la date de pose, l'année seulement si elle

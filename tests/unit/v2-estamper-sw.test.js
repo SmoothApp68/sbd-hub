@@ -26,8 +26,12 @@ const SW_MODELE = [
   ''
 ].join('\n');
 
+// Chaque dossier créé est noté et supprimé en fin de suite (sans ça, chaque copie de v2/ reste sur le disque).
+const crees = [];
+const tmp = (prefixe) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), prefixe)); crees.push(d); return d; };
+
 function dossier(extra) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'estamper-'));
+  const d = tmp('estamper-');
   fs.mkdirSync(path.join(d, 'js'));
   fs.writeFileSync(path.join(d, 'service-worker.js'), SW_MODELE);
   fs.writeFileSync(path.join(d, 'index.html'), '<html>accueil</html>');
@@ -42,6 +46,10 @@ const lire = (d) => fs.readFileSync(path.join(d, 'service-worker.js'), 'utf8');
 const numeroDe = (d) => (/const CACHE_V2 = '([^']*)';/.exec(lire(d)) || [])[1];
 
 describe('estamper-sw (178)', () => {
+  afterAll(() => {
+    crees.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
+  });
+
   test('la coquille est lue dans SHELL, commentaires écartés', () => {
     expect(E.coquilleDe(SW_MODELE)).toEqual(['./', './index.html', './js/a.js', './js/b.js']);
   });
@@ -110,7 +118,7 @@ describe('estamper-sw (178)', () => {
 
   test('le VRAI service worker du dépôt : littéral au format attendu, coquille complète, sortie valide', () => {
     const racine = path.join(__dirname, '..', '..', 'v2');
-    const copie = fs.mkdtempSync(path.join(os.tmpdir(), 'estamper-reel-'));
+    const copie = tmp('estamper-reel-');
     fs.cpSync(racine, copie, { recursive: true });
     const n = E.estamper(copie);
     expect(n).toMatch(/^trainhub-v2-[0-9a-f]{10}$/);

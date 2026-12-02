@@ -15,7 +15,11 @@ const E = require('../../v2-atelier/outils/estamper-sw.js');
 const RACINE = path.join(__dirname, '..', '..', 'v2');
 const SCRIPT = path.join(__dirname, '..', '..', 'v2-atelier', 'outils', 'minifier.js');
 const lire = (p) => fs.readFileSync(p, 'utf8');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'minifier-'));
+// Chaque dossier créé est noté ici et supprimé en fin de suite (une copie de v2/ fait ~60 Mo : sans ça le disque se remplit).
+const crees = [];
+const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'minifier-')); crees.push(d); return d; };
+const compterMinifier = () => fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('minifier-')).length;
+const AVANT_SUITE = compterMinifier();
 
 // L'ordre des scripts de la page : celui que le navigateur exécute.
 function ordre(dossier) {
@@ -52,6 +56,9 @@ describe('minifier (203-2)', () => {
     copie = tmp();
     fs.cpSync(RACINE, copie, { recursive: true });
     bilan = M.minifier(copie);
+  });
+  afterAll(() => {
+    crees.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
   });
 
   test('la sortie est bien minifiée : nettement plus petite, sans commentaire de ligne ni carte source', () => {
@@ -122,5 +129,13 @@ describe('minifier (203-2)', () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/minification impossible/);
     expect(lire(path.join(d, 'service-worker.js'))).toBe(lire(path.join(RACINE, 'service-worker.js')));
+  });
+});
+
+// GARDE : la suite ci-dessus ne laisse aucun dossier minifier-* dans os.tmpdir() (chaque copie de v2/ fait ~60 Mo).
+// Le compte est pris au chargement du module, avant toute suite ; cette garde joue après le nettoyage de la suite.
+describe('garde : aucun dossier minifier-* laissé dans os.tmpdir()', () => {
+  test('autant de dossiers minifier-* qu’avant la suite', () => {
+    expect(compterMinifier()).toBeLessThanOrEqual(AVANT_SUITE);
   });
 });

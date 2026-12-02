@@ -376,7 +376,9 @@ describe('§9.15.1 — le repos des chauffes (60 s, puis 120 s avant le travail)
     const x = T.planDeSeance(entreesDe(seanceDe(EXOS), EXOS)).exercices[0];
     expect(T.reposApres(x, 2, null)).toBe(60);
     expect(T.reposApres(x, 3, 90)).toBe(120);
-    expect(T.reposApres(x, 4, null)).toBeNull();
+    // 02/12/2026 (décision 126) : sans repos réglé, une série de travail repart du repos CONSEILLÉ du plan (rien si le coach se tait).
+    expect(T.reposApres(x, 4, null)).toBe(x.reposConseille ? x.reposConseille.s : null);
+    expect(T.reposApres(x, 4, null, true)).toBeNull();
   });
 
   test('une chauffe unique est aussi la dernière : 120 s', () => {

@@ -364,15 +364,14 @@ describe('§E — valider une série arme AVEC l’exercice', () => {
   // l'exécute avec un plan d'exercice fourni ; la règle elle-même est éprouvée
   // dans `v2-chauffes-plan.test.js`.
   function bacArmement(enEdition, cible) {
-    const re = /^    if \(!enEdition\(\)\) demarrerChrono\(.*$/m;
+    const re = /^    if \(!enEdition\(\)\) \{ var rpl = reposDuPlan.*$/m;
     const m = APP.match(re);
     if (!m) throw new Error("ligne d'armement introuvable dans v2/js/app.js");
     const vus = [];
     const ctx = {
       enEdition: () => !!enEdition,
       demarrerChrono: function () { vus.push(Array.prototype.slice.call(arguments)); },
-      Plan: { reposApres: (x, j, reposExo) => (x === 'plan-3' && j === 2 ? (cible === undefined ? reposExo : cible) : 'faux') },
-      planDeLExercice: (i) => 'plan-' + i,
+      reposDuPlan: (i, j) => ({ cible: i === 3 && j === 2 ? (cible === undefined ? 180 : cible) : 'faux', conseille: false }),
       exo: { exercise_slug: 'developpe-couche', repos_cible_s: 180 },
       iExo: 3, iSerie: 2
     };
@@ -383,7 +382,7 @@ describe('§E — valider une série arme AVEC l’exercice', () => {
 
   // 78 (MOTEUR §17.2 bis) — et la SÉRIE : la question de réserve du repos se décide sur elle.
   test('elle passe la cible, l’indice, le slug ET la série — les quatre', () => {
-    expect(bacArmement(false)).toEqual([[180, 3, 'developpe-couche', 2]]);
+    expect(bacArmement(false)).toEqual([[180, 3, 'developpe-couche', 2, false]]);
   });
 
   // ⚠️ PAS DE REPOS EN CORRECTION : en rouvrant une séance d'avant-hier, le
@@ -397,7 +396,7 @@ describe('§E — valider une série arme AVEC l’exercice', () => {
   // nulle avant la dégressive (rien ne s'arme, le repos d'avant s'arrête), 60
   // ou 120 s après une chauffe.
   test('la cible est celle du plan de l’exercice, pour cette série', () => {
-    expect(bacArmement(false, null)).toEqual([[null, 3, 'developpe-couche', 2]]);
-    expect(bacArmement(false, 120)).toEqual([[120, 3, 'developpe-couche', 2]]);
+    expect(bacArmement(false, null)).toEqual([[null, 3, 'developpe-couche', 2, false]]);
+    expect(bacArmement(false, 120)).toEqual([[120, 3, 'developpe-couche', 2, false]]);
   });
 });

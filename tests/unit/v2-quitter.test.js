@@ -7,7 +7,7 @@
 //      nombre de SÉANCES distinctes de la file.
 //   2. L'enchaînement (`THQuitter.quitter`) : envoyer d'abord si le réseau est
 //      là ; quitter sans rien demander si la file s'est vidée ; sinon la
-//      fenêtre — et seul « Quitter quand même » vide la file.
+//      fenêtre à trois choix — et seul « Tout effacer » vide la file.
 //   3. Après « Quitter » : plus aucun magasin rempli, aucune clé `th-v2…`,
 //      aucun jeton — même hors ligne.
 
@@ -29,8 +29,9 @@ describe('59-2 — la fenêtre : la maquette, mot pour mot', () => {
     expect(Quitter.enAttente(f)).toEqual({ seances: 2, autres: 0 });
     expect(Quitter.fenetreDeSortie(f)).toEqual({
       titre: '2 séances pas encore envoyées.',
-      aide: 'Si tu quittes maintenant, elles sont perdues.',
-      rester: 'Rester', quitter: 'Quitter quand même'
+      aide: 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.',
+      perte: 'Les effacer de ce téléphone : elles seront perdues.',
+      garder: 'Garder sur ce téléphone et quitter', rester: 'Rester', effacer: 'Tout effacer'
     });
   });
 
@@ -38,7 +39,17 @@ describe('59-2 — la fenêtre : la maquette, mot pour mot', () => {
     const f = file([{ table: Attente.SETS, op: Attente.REMPLACER, id: 'A', donnees: [] }]);
     const v = Quitter.fenetreDeSortie(f);
     expect(v.titre).toBe('1 séance pas encore envoyée.');
-    expect(v.aide).toBe('Si tu quittes maintenant, elle est perdue.');
+    expect(v.aide).toBe('Gardée ici, elle partira à ta prochaine connexion sur ce téléphone.');
+    expect(v.perte).toBe('Les effacer de ce téléphone : elle sera perdue.');
+    expect(v.autreCompte).toBeUndefined();
+  });
+
+  test('des séances d’un autre compte, gardées ici : une ligne de plus (et seules, elles suffisent à la fenêtre)', () => {
+    const f = file(seance('A'));
+    expect(Quitter.fenetreDeSortie(f, false, 0, 1).autreCompte).toBe('Et 1 séance d’un autre compte, gardée ici.');
+    expect(Quitter.fenetreDeSortie(f, false, 0, 2).autreCompte).toBe('Et 2 séances d’un autre compte, gardées ici.');
+    expect(Quitter.fenetreDeSortie([], false, 0, 1).titre).toBe('1 séance d’un autre compte, gardée ici.');
+    expect(Quitter.fenetreDeSortie([], false, 0, 0)).toBeNull();
   });
 
   test('aucune séance, mais un choix fait hors ligne : la fenêtre le dit, sans nombre', () => {
@@ -58,8 +69,9 @@ describe('59-2 — la fenêtre : la maquette, mot pour mot', () => {
     expect(Quitter.enAttente([], true)).toEqual({ seances: 0, autres: 1 });
     expect(Quitter.fenetreDeSortie([], true)).toEqual({
       titre: 'Des changements pas encore envoyés.',
-      aide: 'Si tu quittes maintenant, ils sont perdus.',
-      rester: 'Rester', quitter: 'Quitter quand même'
+      aide: 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.',
+      perte: 'Les effacer de ce téléphone : elles seront perdues.',
+      garder: 'Garder sur ce téléphone et quitter', rester: 'Rester', effacer: 'Tout effacer'
     });
     // Le même résultat que pour un choix de zone fait hors ligne : une seule phrase.
     const zone = file([{ table: Attente.ZONES, op: Attente.UPSERT, id: 'z1', donnees: {} }]);
@@ -92,13 +104,13 @@ describe('59-2 — la fenêtre : la maquette, mot pour mot', () => {
 describe('59-2 — l’enchaînement de « Quitter »', () => {
   // `etat.file` est la file de l'app ; `envoyer` la vide si le réseau « passe ».
   function scenario(o) {
-    const etat = { file: o.file, envois: 0, fenetres: [], deconnexions: 0 };
+    const etat = { file: o.file, envois: 0, fenetres: [], deconnexions: 0, options: [] };
     const d = {
       file: () => etat.file,
       enLigne: () => o.enLigne,
       envoyer: async () => { etat.envois++; if (o.envoiPasse) etat.file = []; },
       fenetre: async (vue) => { etat.fenetres.push(vue); return o.choix; },
-      deconnecter: async () => { etat.deconnexions++; etat.file = []; }
+      deconnecter: async (opt) => { etat.deconnexions++; etat.options.push(opt); if (!(opt && opt.garder)) etat.file = []; }
     };
     return { etat, d };
   }
@@ -132,10 +144,26 @@ describe('59-2 — l’enchaînement de « Quitter »', () => {
     expect([etat.envois, etat.fenetres.length, etat.deconnexions]).toEqual([1, 1, 0]);
   });
 
-  test('« Quitter quand même » : alors seulement la file est vidée', async () => {
-    const { etat, d } = scenario({ file: file(seance('A')), enLigne: false, choix: 'quitter' });
+  test('« Tout effacer » : alors seulement la file est vidée', async () => {
+    const { etat, d } = scenario({ file: file(seance('A')), enLigne: false, choix: 'effacer' });
     expect(await Quitter.quitter(d)).toBe('quitte');
     expect([etat.fenetres.length, etat.deconnexions, etat.file.length]).toEqual([1, 1, 0]);
+    expect(etat.options).toEqual([undefined]);          // sans `garder` : le chemin d'avant
+  });
+
+  test('« Garder sur ce téléphone et quitter » : on quitte en demandant de GARDER (la file n’est pas vidée par le quitter)', async () => {
+    const { etat, d } = scenario({ file: file(seance('A')), enLigne: false, choix: 'garder' });
+    expect(await Quitter.quitter(d)).toBe('quitte');
+    expect(etat.options).toEqual([{ garder: true }]);
+    expect(etat.file.length).toBe(3);
+  });
+
+  test('fermer sans choisir (rendu `rester` par l’app) = « Rester » ; tout autre retour aussi', async () => {
+    for (const choix of ['rester', undefined, null, 'quitter']) {
+      const { etat, d } = scenario({ file: file(seance('A')), enLigne: false, choix });
+      expect(await Quitter.quitter(d)).toBe('reste');
+      expect(etat.deconnexions).toBe(0);
+    }
   });
 });
 
@@ -173,8 +201,8 @@ describe('60-2c — l’enchaînement de « Quitter » compte la réponse de pro
     expect([etat.deconnexions, etat.profil]).toEqual([0, true]);        // rien n'est touché, le drapeau reste levé
   });
 
-  test('profil seul, hors ligne : « Quitter quand même » quitte (la réponse part avec l’appareil, voulu)', async () => {
-    const { etat, d } = scenario({ profil: true, enLigne: false, choix: 'quitter' });
+  test('profil seul, hors ligne : « Tout effacer » quitte (la réponse part avec l’appareil, voulu)', async () => {
+    const { etat, d } = scenario({ profil: true, enLigne: false, choix: 'effacer' });
     expect(await Quitter.quitter(d)).toBe('quitte');
     expect([etat.fenetres.length, etat.deconnexions]).toEqual([1, 1]);
   });

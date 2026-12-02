@@ -670,7 +670,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
   });
 
   test('la déconnexion ferme le questionnaire et oublie l’envoi en vol', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder)?\)/);
     expect(extraire('oublierLaMemoireDuCompte')).toMatch(/fermerQuestionnaire\(\);\s*envoiProfil = null/);
   });
 });

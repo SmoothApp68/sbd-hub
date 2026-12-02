@@ -1127,25 +1127,31 @@
     return cible;
   }
 
-  // 59-2 — LA FENÊTRE DE SORTIE : des séances pas encore envoyées. Elle
-  // n'écrit aucune phrase : le titre, l'aide et les deux libellés viennent de
-  // `THQuitter.fenetreDeSortie`. « Rester » est le bouton principal ; « Quitter
-  // quand même » prend le rouge (`--manque`), seul usage permis : une action
-  // destructive.
+  // 59-2 / déc. 113 — LA FENÊTRE DE SORTIE : des séances pas encore envoyées. Trois boutons empilés, pleine largeur,
+  // 48 px au moins, en minuscules ; elle n'écrit aucune phrase : tout vient de `THQuitter.fenetreDeSortie`.
+  // Le choix qui ne perd rien d'abord, « Rester », puis la perte isolée derrière un filet, avec sa ligne.
   function rendreFeuilleSortie(cible, vue) {
     vider(cible);
-    cible.appendChild(el('div', 'feuille-t', vue.titre));
-    cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    cible.appendChild(el('div', 'feuille-t sortie-t', vue.titre));
+    if (vue.aide) cible.appendChild(el('p', 'sortie-aide', vue.aide));
+    if (vue.autreCompte) cible.appendChild(el('p', 'sortie-aide', vue.autreCompte));
     var actions = el('div', 'sortie-actions');
-    var rester = el('button', 'principal sortie-rester', vue.rester);
+    var garder = el('button', 'principal sortie-garder', vue.garder);
+    garder.type = 'button';
+    garder.addEventListener('click', function () { vue.surGarder(); });
+    actions.appendChild(garder);
+    var rester = el('button', 'sortie-rester', vue.rester);
     rester.type = 'button';
     rester.addEventListener('click', function () { vue.surRester(); });
     actions.appendChild(rester);
-    var quitter = el('button', 'sortie-quitter', vue.quitter);
-    quitter.type = 'button';
-    quitter.addEventListener('click', function () { vue.surQuitter(); });
-    actions.appendChild(quitter);
     cible.appendChild(actions);
+    var perte = el('div', 'sortie-perte');
+    perte.appendChild(el('p', 'sortie-perte-t', vue.perte));
+    var effacer = el('button', 'sortie-effacer', vue.effacer);
+    effacer.type = 'button';
+    effacer.addEventListener('click', function () { vue.surEffacer(); });
+    perte.appendChild(effacer);
+    cible.appendChild(perte);
     return cible;
   }
 

@@ -96,8 +96,9 @@ describe('« Quitter » et une réponse de profil donnée HORS LIGNE', () => {
     await b.repondre({ temps_reponse: 'max' });
     expect(b.ctx.attente).toEqual([]);
     expect(await b.quitter()).toBe('reste');
-    expect(b.etat.fenetres).toEqual([{ titre: TITRE, aide: 'Si tu quittes maintenant, ils sont perdus.',
-      rester: 'Rester', quitter: 'Quitter quand même' }]);
+    expect(b.etat.fenetres).toEqual([{ titre: TITRE, aide: 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.',
+      perte: 'Les effacer de ce téléphone : elles seront perdues.',
+      rester: 'Rester', garder: 'Garder sur ce téléphone et quitter', effacer: 'Tout effacer' }]);
     expect(b.etat.deconnexions).toBe(0);
   });
 
@@ -115,8 +116,8 @@ describe('« Quitter » et une réponse de profil donnée HORS LIGNE', () => {
     expect(b.ctx.profilAEnvoyer).toBe(false);
   });
 
-  test('« Quitter quand même » : alors seulement l’appareil est vidé (la réponse part avec lui — voulu)', async () => {
-    const b = bac({ reseau: false, choix: 'quitter' });
+  test('« Tout effacer » : alors seulement l’appareil est vidé (la réponse part avec lui — voulu)', async () => {
+    const b = bac({ reseau: false, choix: 'effacer' });
     await b.repondre({ temps_reponse: 'max' });
     expect(await b.quitter()).toBe('quitte');
     expect([b.etat.fenetres.length, b.etat.deconnexions, b.ctx.profilAEnvoyer]).toEqual([1, 1, false]);
@@ -226,8 +227,8 @@ describe('GARDES — le branchement', () => {
   });
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (`viderEtatDuCompte('quitter')`).
-  test('« Quitter quand même » remet toujours le profil à zéro (`deconnecter`, inchangée)', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'\)/);
+  test('« Tout effacer » remet toujours le profil à zéro (`deconnecter`, inchangée)', () => {
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder\)/);
     const f = extraire('oublierLaMemoireDuCompte');
     expect(f).toMatch(/profilAEnvoyer = false/);
     expect(f).toMatch(/fermerQuestionnaire\(\); envoiProfil = null/);

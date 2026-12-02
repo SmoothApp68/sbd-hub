@@ -11186,7 +11186,7 @@ const SETS_IMPORTES = [
       (await annonces259()).length === 0 && (await phrasesU('degressive')).map(esp).some((t) => /^Dégressive : 45 kg/.test(t)), esp(JSON.stringify([await phrasesU('avant_degressive'), await phrasesU('degressive')])));
     // La visée : la moitié des reps de la dernière série de travail FAITE (15).
     ok('[U10] la phrase de la dégressive',
-      esp((await phrasesU('degressive'))[0]) === 'Dégressive : 45 kg, sans repos, jusqu\'à l\'échec. Vise 6 à 8.',
+      esp((await phrasesU('degressive'))[0]) === 'Dégressive : 45 kg, sans repos, jusqu\'au bout. Vise 6 à 8.',
       esp(JSON.stringify(await phrasesU('degressive'))));
     // PR 3 de la consolidation (delta 49-38, MOTEUR §9.15.3) — LA DÉGRESSIVE
     // N'A QU'UNE VOIX : les reps grisées de la ligne sont le milieu de « Vise
@@ -11211,7 +11211,7 @@ const SETS_IMPORTES = [
     // 32,5 au cran de 2,5), et la phrase dit quoi enlever.
     f = await fantomesU();
     ok('[U10] 94 — DISCRIMINANT : à la barre, la dégressive posée se remplit (32,5)', f[12] === '32,5', JSON.stringify(f.slice(10, 13)));
-    ok('[U10] 94 — et la phrase dit quoi enlever', (await phrasesU('degressive')).map(esp).indexOf('Enlève 5 kg de chaque côté : 32,5 kg. Sans repos, jusqu\'à l\'échec. Vise 3 à 5.') >= 0,
+    ok('[U10] 94 — et la phrase dit quoi enlever', (await phrasesU('degressive')).map(esp).indexOf('Enlève 5 kg de chaque côté : 32,5 kg. Sans repos, jusqu\'au bout. Vise 3 à 5.') >= 0,
       esp(JSON.stringify(await phrasesU('degressive'))));
 
     // Un exercice ajouté hors routine, à la barre, sans chauffe : la proposition.
@@ -24289,7 +24289,7 @@ const SETS_IMPORTES = [
     ok('[D111] A — la carte de la dégressive sous le curl : la phrase, le détail, « Ajouter une dégressive » / « Non merci »',
       a.curl.marche === 'degressive' && !!a.curl.carte &&
       nb111(a.curl.carte.texte) === nb111('25 kg × 12 reste ta meilleure charge de travail depuis 8 séances. Une dégressive après ta dernière série ?') &&
-      a.curl.carte.detail === '−20 à 25 %, sans repos, jusqu\'à l\'échec. La même croissance en moins de temps (Sødal et al. 2023).' &&
+      a.curl.carte.detail === '−20 à 25 %, sans repos, jusqu\'au bout. La même croissance en moins de temps (Sødal et al. 2023, des 19-27 ans, à l\'échec, sur machine).' &&
       a.curl.carte.oui === 'Ajouter une dégressive' && a.curl.carte.non === 'Non merci', nb111(a.curl));
     ok('[D111] A — DISCRIMINANT : la presse (polyarticulaire) n’a jamais de dégressive proposée ; une seule carte à l’écran',
       a.presse.marche !== 'degressive' && !a.presse.carte && a.cartes === 1, nb111({ presse: a.presse, cartes: a.cartes }));
@@ -25095,7 +25095,7 @@ const SETS_IMPORTES = [
       !!lourd112 && !!lourd112.degressive && lourd112.degressive.charge === 80 && !!rl112 && rl112.charge === '80',
       nb112([lourd112, rl112]));
     ok('[S112] et la phrase, à l’écran, dit quoi enlever : « Enlève 10 kg de chaque côté : 80 kg. … »',
-      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'à l\'échec. Vise 3 à 5.') >= 0,
+      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'au bout. Vise 3 à 5.') >= 0,
       nb112(phrasesDeg112));
     // ── (4) 151 — LA SECONDE BAISSE : deux lignes dégressives posées, la seconde remplie à −20 % de la première ──────
     const deg151 = () => page.evaluate(() => {
@@ -25110,8 +25110,8 @@ const SETS_IMPORTES = [
     ok('[S151] DISCRIMINANT — curl poulie 30 × 15, deux dégressives posées : 22,5 kg puis 17,5 kg (−20 % de la première, et non −22,5 %), reps pré-remplies 7 puis 5',
       !!p151 && p151.premiere === 22.5 && p151.plus.length === 1 && p151.plus[0].charge === 17.5 && p151.plus[0].rang === 2 &&
       !!r151a && r151a.charge === '22,5' && r151a.reps === '7' && !!r151b && r151b.charge === '17,5' && r151b.reps === '5', nb112([p151, r151a, r151b]));
-    ok('[S151] la phrase de la seconde, à l’écran : « Deuxième baisse : 17,5 kg, sans repos, jusqu’à l’échec. Vise 4 à 6. » ; sa rangée porte « D2 »',
-      (await phrases151()).map(esp112).indexOf('Deuxième baisse : 17,5 kg, sans repos, jusqu\'à l\'échec. Vise 4 à 6.') >= 0 && !!r151b && r151b.no === 'D2',
+    ok('[S151] la phrase de la seconde, à l’écran : « Deuxième baisse : 17,5 kg, sans repos, jusqu’au bout. Vise 4 à 6. » ; sa rangée porte « D2 »',
+      (await phrases151()).map(esp112).indexOf('Deuxième baisse : 17,5 kg, sans repos, jusqu\'au bout. Vise 4 à 6.') >= 0 && !!r151b && r151b.no === 'D2',
       nb112([await phrases151(), r151b]));
     await valider112(4, 1, 22.5, 3);
     const arret151 = await deg151(), prop151 = await propDeg112(4), r151c = await rangee112(4, 2);

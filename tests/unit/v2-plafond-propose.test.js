@@ -230,7 +230,7 @@ describe('§10 bis (113, 175) — le curl EZ au plafond : les leviers, la série
       const { e, p, x } = plan(auPlafond(8), { marches: [marche('serie_de_plus', r, 4)] });
       expect(x.escalier.marche).toBe('degressive');
       expect(esp(x.escalier.carte.phrase)).toBe(PHRASE(8) + ' Une dégressive après ta dernière série ?');
-      expect(x.escalier.carte.detail).toBe('−20 à 25 %, sans repos, jusqu\'à l\'échec. La même croissance en moins de temps (Sødal et al. 2023).');
+      expect(x.escalier.carte.detail).toBe('−20 à 25 %, sans repos, jusqu\'au bout. La même croissance en moins de temps (Sødal et al. 2023, des 19-27 ans, à l\'échec, sur machine).');
       expect([x.escalier.carte.oui, x.escalier.carte.non]).toEqual(['Ajouter une dégressive', 'Non merci']);
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     });

@@ -359,7 +359,7 @@ function bacFeuille(o) {
     DELAI_PSEUDO_MS,
     Profil, Modele: global.THModele,
     profil: opt.profil === undefined ? { id: 'u1', username: null } : opt.profil,
-    sessionActive: { user: { email: opt.email === undefined ? 'melodie.dupont@exemple.fr' : opt.email } },
+    sessionActive: { user: { email: opt.email === undefined ? 'prenom.nom@exemple.fr' : opt.email } },
     Donnees: { pseudoPris: async (nom) => {
       etat.questions.push(nom);
       if (opt.differe) await opt.differe;
@@ -394,13 +394,12 @@ describe('la feuille « Pseudo » du Profil', () => {
     expect(b.ctx.feuilleProfil).not.toBe(null);
   });
 
-  test('les alternatives viennent de l’e-mail du compte (ECRAN-PROFIL §5.3)', async () => {
+  test('les alternatives sont neutres : jamais tirées de l’e-mail du compte (décision 121)', async () => {
     const b = bacFeuille({ pris: true, email: 'jordan.durand@exemple.fr' });
-    const refus = await b.ouvrir('username').surValider('jo');
-    // « jo » est trop court ? non : 3 caractères minimum → refus local, sans question.
-    expect(refus).toBe(Profil.PSEUDO_MIN + ' caractères minimum.');
-    const refus2 = await b.ouvrir('username').surValider('jor');
-    expect(refus2).toContain('« jordan »');
+    const refus = await b.ouvrir('username').surValider('jor');
+    expect(refus).toMatch(/^Déjà pris — essaie « [a-z]+_\d+ » ou « [a-z]+_\d+ »\.$/);
+    expect(refus).not.toContain('jordan');
+    expect(refus).not.toContain('durand');
   });
 
   test('un pseudo LIBRE : la feuille se ferme et le pseudo (normalisé) s’écrit', async () => {

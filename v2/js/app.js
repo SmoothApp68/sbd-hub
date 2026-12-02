@@ -19695,7 +19695,7 @@
       },
       // 60-5 — LA FEUILLE VÉRIFIE AVANT DE SE FERMER (ECRAN-PROFIL §3.1), par la vérification de
       // l'inscription (`Donnees.pseudoPris`, les trois états de §5.2). Pris : un refus, avec ses deux
-      // alternatives (celles de l'e-mail du compte), la feuille reste ouverte et RIEN n'est écrit. Libre,
+      // alternatives (neutres, jamais tirées de l'e-mail), la feuille reste ouverte et RIEN n'est écrit. Libre,
       // ou « on ne sait pas » (hors ligne, la fonction absente) : `null`, la feuille se ferme et l'envoi
       // part — la base reste l'autorité (`envoyerProfilMaintenant`). Son propre pseudo n'est « pris » que
       // par lui-même : il ne se redemande pas.
@@ -20873,8 +20873,8 @@
   }
 
   // Vérifié À LA FRAPPE, et le refus PROPOSE DEUX ALTERNATIVES (§3.1) — sinon
-  // on tâtonne. Les alternatives se dérivent de l'e-mail déjà saisi : « mel »
-  // avec melodie.dupont@… donne « melodie » et « mel_d ».
+  // on tâtonne. Les alternatives sont NEUTRES (un mot de salle et un nombre,
+  // `barre_42`) : jamais tirées de l'e-mail (décision 121).
   function surFrappePseudo() {
     var e = etatEntree();
     pseudoPris = null;

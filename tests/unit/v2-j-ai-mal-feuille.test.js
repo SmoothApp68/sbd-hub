@@ -23,7 +23,8 @@ describe('51-3 — la feuille « J’ai mal »', () => {
       .toBe('Pour aujourd’hui, Squat (Barre) est sans coach : il ne comptera pas comme un recul.');
     expect(textes(c, '.choix-mp .mp-titre')).toEqual(['Alléger', 'Changer de position', 'Un frère', 'Arrêter cet exercice']);
     expect(c.lastChild.className).toMatch(/douleur-securite/);
-    expect(c.lastChild.textContent).toBe('Si la douleur dépasse 5 sur 10, ou ne redescend pas en 24 heures, demande l’avis d’un professionnel.');
+    expect(c.lastChild.textContent).toBe('Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, demande l’avis d’un kiné ou d’un médecin.');
+    expect(c.textContent).not.toMatch(/sur 10/);
     c.querySelectorAll('.choix-mp').forEach((b) => b.click());
     expect(cles).toEqual(['alleger', 'position', 'frere', 'arreter']);
   });

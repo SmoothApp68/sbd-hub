@@ -14471,8 +14471,9 @@ const SETS_IMPORTES = [
         JSON.stringify(fa.choix) === JSON.stringify(['Alléger', 'Changer de position', 'Un frère', 'Arrêter cet exercice']),
       JSON.stringify(fa));
     ok('[D53] DISCRIMINANT — une seule phrase de sécurité, telle quelle ; aucun diagnostic',
-      fa.securite === 'Si la douleur dépasse 5 sur 10, ou ne redescend pas en 24 heures, demande l’avis d’un professionnel.' &&
-        !/tendin|entorse|inflamm|médecin|glace/i.test(JSON.stringify(fa)), fa.securite);
+      fa.securite === 'Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, demande l’avis d’un kiné ou d’un médecin.' &&
+        !/sur 10/.test(fa.securite) &&
+        !/tendin|entorse|inflamm|glace/i.test(JSON.stringify(fa)), fa.securite);
     // La marque se pose AU CHOIX : « Arrêter cet exercice ».
     await entree('^Arrêter cet exercice');
     await attendre(1500);

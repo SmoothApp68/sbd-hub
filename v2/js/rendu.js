@@ -1187,6 +1187,33 @@
   // Indicateur discret : il dit d'où viennent les données, il n'alarme pas et
   // ne bloque rien. Une app qui refuse de s'ouvrir faute de synchronisation est
   // pire que le problème qu'elle résout.
+  // Déc. 116 — LA CARTE « OUVERT DANS UNE AUTRE FENÊTRE ». Posée sous l'en-tête, elle ne bloque pas la lecture : elle dit ce
+  // qu'on peut faire ici, et un seul bouton (ambre, 48 px) prend la main. `vue` : { seance, bouton, occupe, surUtiliser }.
+  // Sans `bouton` (pas de navigator.locks : rien ne garantit la prise de main), la carte n'a que ses phrases.
+  function rendreCarteLecture(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return;
+    var tete = el('div', 'cl-ligne');
+    tete.appendChild(el('span', 'cl-icone', '\u29C9'));
+    tete.setAttribute('aria-hidden', 'false');
+    var textes = el('div', 'cl-textes');
+    textes.appendChild(el('div', 'cl-titre', 'Ouvert dans une autre fenêtre'));
+    textes.appendChild(el('div', 'cl-texte', 'Ici, tu peux lire, pas modifier.'));
+    if (vue.seance) textes.appendChild(el('div', 'cl-texte', 'Ta séance en cours est dans l\u2019autre fenêtre.'));
+    tete.appendChild(textes);
+    cible.appendChild(tete);
+    if (vue.bouton) {
+      var b = el('button', 'principal cl-bouton', vue.occupe ? 'Un instant…' : 'Utiliser ici');
+      b.type = 'button';
+      b.id = 'carte-lecture-bouton';
+      if (vue.occupe) b.disabled = true;
+      else b.addEventListener('click', function () { if (vue.surUtiliser) vue.surUtiliser(); });
+      cible.appendChild(b);
+    }
+  }
+
   function rendreEtat(cible, etat) {
     if (!cible) return;
     vider(cible);
@@ -11375,6 +11402,7 @@
 
   var api = {
     rendreEtat: rendreEtat,
+    rendreCarteLecture: rendreCarteLecture,
     rendreOnglets: rendreOnglets,
     rendreApercu: rendreApercu,
     rendreBarreSemaine: rendreBarreSemaine,
@@ -11514,6 +11542,7 @@
     dateCourte: dateCourte,
     dateLongue: dateLongue,
     rendreEtat: rendreEtat,
+    rendreCarteLecture: rendreCarteLecture,
     rendreOnglets: rendreOnglets,
     rendreApercu: rendreApercu,
     libelleSemaine: libelleSemaine,

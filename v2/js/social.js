@@ -1039,10 +1039,12 @@
   // (`23505`), une invitation déjà refusée ; et, quand l'envoi est REJOUÉ (un essai précédent a pu passer sans que la
   // réponse revienne), ce que le premier envoi a déjà fait. `refus` : tout autre refus de la base — l'entrée quitte la
   // file, l'écran le dit en une phrase et revient à l'état réel. Jamais un refus ne bloque la file.
-  var CODES_PASSAGERS = /^(08|53|57|PGRST0|PGRST3)/;
+  // 02/12/2026 (lot D2) — le classement est celui de la file (`Attente.classerLErreur`), pas une règle de plus.
+  // Ici l'entrée qui n'est ni une panne connue ni une session perdue QUITTE la file : le social garde SA suite.
   function erreurPassagere(e) {
-    var c = String((e && e.code) || '');
-    return !c || CODES_PASSAGERS.test(c) || c === '40001' || c === '40P01';
+    var A = racine.THAttente || (typeof require === 'function' ? require('./attente.js') : null);
+    var c = A.classerLErreur(e);
+    return c === 'session' || (c === 'panne' && !A.estInconnue(e));
   }
   // 121 (05 #3) — `guilde_inviter` : rejouée après que l'invité a rejoint, l'invitation dit « déjà membre » ; c'est fait.
   var DEJA_FAIT_AU_REJEU = {

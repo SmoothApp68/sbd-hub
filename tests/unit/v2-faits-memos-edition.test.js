@@ -85,3 +85,11 @@ test('le record et le bilan suivent aussi', () => {
   const apres = rec(corpusDe(etat('dc', 110)));
   expect(apres).not.toBe(avant);
 });
+
+test('seules les séries sont réassignées (les séances gardent leur référence) : les mémos suivent', () => {
+  const F = Faits.creer();
+  const e = etat('dc', 100);
+  expect(lire(F, corpusDe(e)).seancesDe).toBe('100/90');
+  const e2 = { seances: e.seances, series: e.series.map((s) => (s.id === 'b1' ? Object.assign({}, s, { charge_kg: 110 }) : s)) };
+  expect(lire(F, corpusDe(e2)).seancesDe).toBe('110/90');
+});

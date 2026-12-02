@@ -59,7 +59,7 @@ describe('199 — le générateur place les jambes lourdes loin du cardio régul
         });
         const dit = G.phrasesHybrides(rts, e).join(' ');
         if (lourdes.some((rt) => rt.hybride.impossible)) expect(dit).toMatch(/Je n’ai pas pu écarter de ton cardio/);
-        if (lourdes.some((rt) => rt.hybride.deplace)) expect(dit).toMatch(/passe au/);
+        if (lourdes.some((rt) => rt.hybride.deplace)) expect(dit).toMatch(/Mets plutôt tes jambes lourdes/);   // Q46 : sans jour déclaré, un conseil
       });
     }));
   });
@@ -73,6 +73,25 @@ describe('199 — le générateur place les jambes lourdes loin du cardio régul
     expect(phrases).toMatch(/Tu fais du cardio le lundi \(4 des 4 dernières semaines\)/);
     expect(phrases).toMatch(/Schumann 2022/);
     expect(phrases).toMatch(/convention de coachs/);
+  });
+  // Q46 (02/12/2026) — « passe au jeudi » promettait un jour que rien n'écrit sur les routines : sans jour déclaré, c'est un conseil.
+  test('Q46 — sans jour déclaré : un conseil (« Mets plutôt tes jambes lourdes … le … »), jamais « passe au »', () => {
+    const e = entree({ objectif: 'les_deux', cardioJours: [0] });
+    const dit = G.phrasesHybrides(G.generer(cat, e), e).join(' ');
+    expect(dit).toMatch(/Mets plutôt tes jambes lourdes \(.*\) le (mardi|mercredi|jeudi|vendredi|samedi|dimanche) que le /);
+    expect(dit).not.toMatch(/passe au/);
+  });
+  test('Q46 — avec des jours déclarés : la phrase d’avant, « passe au »', () => {
+    const e = entree({ objectif: 'les_deux', cardioJours: [0], joursSeances: [0, 2, 4] });
+    const dit = G.phrasesHybrides(G.generer(cat, e), e).join(' ');
+    expect(dit).toMatch(/passe au/);
+    expect(dit).not.toMatch(/Mets plutôt/);
+  });
+  test('Q46 témoin — sans jour de cardio ou sans déplacement : aucune phrase de plus', () => {
+    const e = entree({ cardioJours: [2] });
+    const dit = G.phrasesHybrides(G.generer(cat, e), e).join(' ');
+    expect(dit).not.toMatch(/Mets plutôt/);
+    expect(G.phrasesHybrides(G.generer(cat, entree({})), entree({}))).toEqual([]);
   });
   test('Force, 3 séances, cardio le mercredi : trois séances de jambes lourdes, une ne peut pas être écartée — le générateur le dit', () => {
     const e = entree({ cardioJours: [2] });

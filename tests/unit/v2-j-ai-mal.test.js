@@ -258,13 +258,14 @@ describe('51-3 — les phrases de §9.20', () => {
     expect(f.titre).toBe('Squat (Barre) : tu as mal');
     expect(f.phrase).toBe('Pour aujourd’hui, Squat (Barre) est sans coach : il ne comptera pas comme un recul.');
     expect(f.choix.map((q) => q.texte)).toEqual(['Alléger', 'Changer de position', 'Un frère', 'Arrêter cet exercice']);
-    expect(f.securite).toBe('Si la douleur dépasse 5 sur 10, ou ne redescend pas en 24 heures, demande l’avis d’un professionnel.');
+    expect(f.securite).toBe('Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, demande l’avis d’un kiné ou d’un médecin.');
+    expect(f.securite).not.toMatch(/sur 10/);
   });
 
   test('aucun diagnostic, aucune localisation, aucun conseil médical : rien d’autre que la sécurité', () => {
     const f = M.feuilleDouleur('X');
     const tout = [f.titre, f.phrase, f.securite].concat(f.choix.map((q) => q.texte + ' ' + (q.sous || ''))).join(' ');
-    expect(tout).not.toMatch(/tendin|entorse|déchir|inflamm|genou|épaule|dos|glace|anti-?inflam|repos complet|médecin/i);
+    expect(tout).not.toMatch(/tendin|entorse|déchir|inflamm|genou|épaule|dos|glace|anti-?inflam|repos complet/i);
   });
 
   test('la carte de reprise : trois choix, sans question', () => {

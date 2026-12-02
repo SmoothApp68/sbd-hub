@@ -5155,8 +5155,8 @@
     frere: 'Un frère',
     arreter: 'Arrêter cet exercice',
     arreterSous: 'Passer au suivant : les lignes restantes ne sont pas faites.',
-    securite: 'Si la douleur dépasse 5 sur 10, ou ne redescend pas en 24 heures, ' +
-              'demande l’avis d’un professionnel.',
+    securite: 'Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, ' +
+              'demande l’avis d’un kiné ou d’un médecin.',
     reprisePhrase: 'On reprend comme tu veux. Tu peux toujours changer d’avis depuis l’étiquette de l’exercice.',
     sansCoach: 'Sans coach cette fois'
   });

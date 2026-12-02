@@ -210,6 +210,7 @@
   function ouvrirCanal() {
     if (_canal || typeof racine.BroadcastChannel !== 'function') return _canal;
     try { _canal = new racine.BroadcastChannel(NOM_CANAL); } catch (e) { _canal = null; return null; }
+    if (typeof _canal.unref === 'function') _canal.unref();   // Node (tests) : le canal ne retient pas le processus
     _canal.onmessage = function (ev) {
       var m = ev && ev.data;
       if (!m || m.type !== 'rends-le-verrou' || _ecrivain !== true) return;

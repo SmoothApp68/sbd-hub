@@ -14474,8 +14474,9 @@ const SETS_IMPORTES = [
         JSON.stringify(fa.choix) === JSON.stringify(['Alléger', 'Changer de position', 'Un frère', 'Arrêter cet exercice']),
       JSON.stringify(fa));
     ok('[D53] DISCRIMINANT — une seule phrase de sécurité, telle quelle ; aucun diagnostic',
-      fa.securite === 'Si la douleur dépasse 5 sur 10, ou ne redescend pas en 24 heures, demande l’avis d’un professionnel.' &&
-        !/tendin|entorse|inflamm|médecin|glace/i.test(JSON.stringify(fa)), fa.securite);
+      fa.securite === 'Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, demande l’avis d’un kiné ou d’un médecin.' &&
+        !/sur 10/.test(fa.securite) &&
+        !/tendin|entorse|inflamm|glace/i.test(JSON.stringify(fa)), fa.securite);
     // La marque se pose AU CHOIX : « Arrêter cet exercice ».
     await entree('^Arrêter cet exercice');
     await attendre(1500);
@@ -16496,9 +16497,11 @@ const SETS_IMPORTES = [
     const feuilleQ = () => page.evaluate(() => ({
       ouverte: !document.querySelector('#feuille-seance').hidden,
       titre: (document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || null,
-      aide: (document.querySelector('#feuille-contenu .feuille-aide') || {}).textContent || null,
-      boutons: Array.from(document.querySelectorAll('#feuille-contenu .sortie-actions button'))
-        .map((b) => [b.className, b.textContent, getComputedStyle(b).color]) }));
+      aide: (document.querySelector('#feuille-contenu .sortie-aide') || {}).textContent || null,
+      perte: (document.querySelector('#feuille-contenu .sortie-perte-t') || {}).textContent || null,
+      boutons: Array.from(document.querySelectorAll('#feuille-contenu .sortie-actions button, #feuille-contenu .sortie-effacer'))
+        .map((b) => [b.className, b.textContent, getComputedStyle(b).color, Math.round(b.getBoundingClientRect().height),
+                     Math.round(b.getBoundingClientRect().width)]) }));
     const rougeQ = () => page.evaluate(() => {
       const i = document.createElement('i'); i.style.color = 'var(--manque)'; document.body.appendChild(i);
       const c = getComputedStyle(i).color; i.remove(); return c;
@@ -16528,10 +16531,14 @@ const SETS_IMPORTES = [
     await quitterQ();
     const fen = await feuilleQ();
     const rouge = await rougeQ();
-    ok('[Q59] DISCRIMINANT — la fenêtre : « 1 séance pas encore envoyée. », « Si tu quittes maintenant, elle est perdue. », [Rester] [Quitter quand même]',
-      fen.ouverte && fen.titre === '1 séance pas encore envoyée.' && fen.aide === 'Si tu quittes maintenant, elle est perdue.' &&
-        fen.boutons.length === 2 && /principal/.test(fen.boutons[0][0]) && fen.boutons[0][1] === 'Rester' &&
-        fen.boutons[1][1] === 'Quitter quand même' && fen.boutons[1][2] === rouge, JSON.stringify([fen, rouge]));
+    ok('[Q59] DISCRIMINANT — la fenêtre (déc. 113) : « 1 séance pas encore envoyée. », son aide, [Garder sur ce téléphone et quitter] [Rester] [Tout effacer], 48 px, pleine largeur',
+      fen.ouverte && fen.titre === '1 séance pas encore envoyée.' &&
+        fen.aide === 'Gardée ici, elle partira à ta prochaine connexion sur ce téléphone.' &&
+        fen.perte === 'Les effacer de ce téléphone : elle sera perdue.' &&
+        fen.boutons.length === 3 && /principal/.test(fen.boutons[0][0]) &&
+        fen.boutons[0][1] === 'Garder sur ce téléphone et quitter' && fen.boutons[1][1] === 'Rester' &&
+        fen.boutons[2][1] === 'Tout effacer' && fen.boutons[2][2] === rouge &&
+        fen.boutons.every((b) => b[3] >= 48 && b[4] === fen.boutons[0][4]), JSON.stringify([fen, rouge]));
     await page.click('#feuille-contenu .sortie-rester');
     await attendre(800);
     const apresRester = await fileQ();
@@ -16571,8 +16578,8 @@ const SETS_IMPORTES = [
     await quitterQ();
     const fenF1 = await feuilleQ();
     ok('[Q60c] DISCRIMINANT — « Quitter » avec une réponse de profil pas partie : la fenêtre « Des changements pas encore envoyés. » (la file est pourtant vide)',
-      fenF1.ouverte && fenF1.titre === 'Des changements pas encore envoyés.' && fenF1.aide === 'Si tu quittes maintenant, ils sont perdus.' &&
-        fenF1.boutons.length === 2 && fenF1.boutons[0][1] === 'Rester' && fenF1.boutons[1][1] === 'Quitter quand même', JSON.stringify(fenF1));
+      fenF1.ouverte && fenF1.titre === 'Des changements pas encore envoyés.' && fenF1.aide === 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.' &&
+        fenF1.boutons.length === 3 && fenF1.boutons[1][1] === 'Rester' && fenF1.boutons[2][1] === 'Tout effacer', JSON.stringify(fenF1));
     await page.click('#feuille-contenu .sortie-rester');
     await attendre(800);
     ok('[Q60c] DISCRIMINANT — « Rester » ne perd rien : toujours connecté sur le profil, la fenêtre fermée, la réponse toujours là',

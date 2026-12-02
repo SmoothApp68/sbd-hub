@@ -1127,25 +1127,31 @@
     return cible;
   }
 
-  // 59-2 — LA FENÊTRE DE SORTIE : des séances pas encore envoyées. Elle
-  // n'écrit aucune phrase : le titre, l'aide et les deux libellés viennent de
-  // `THQuitter.fenetreDeSortie`. « Rester » est le bouton principal ; « Quitter
-  // quand même » prend le rouge (`--manque`), seul usage permis : une action
-  // destructive.
+  // 59-2 / déc. 113 — LA FENÊTRE DE SORTIE : des séances pas encore envoyées. Trois boutons empilés, pleine largeur,
+  // 48 px au moins, en minuscules ; elle n'écrit aucune phrase : tout vient de `THQuitter.fenetreDeSortie`.
+  // Le choix qui ne perd rien d'abord, « Rester », puis la perte isolée derrière un filet, avec sa ligne.
   function rendreFeuilleSortie(cible, vue) {
     vider(cible);
-    cible.appendChild(el('div', 'feuille-t', vue.titre));
-    cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    cible.appendChild(el('div', 'feuille-t sortie-t', vue.titre));
+    if (vue.aide) cible.appendChild(el('p', 'sortie-aide', vue.aide));
+    if (vue.autreCompte) cible.appendChild(el('p', 'sortie-aide', vue.autreCompte));
     var actions = el('div', 'sortie-actions');
-    var rester = el('button', 'principal sortie-rester', vue.rester);
+    var garder = el('button', 'principal sortie-garder', vue.garder);
+    garder.type = 'button';
+    garder.addEventListener('click', function () { vue.surGarder(); });
+    actions.appendChild(garder);
+    var rester = el('button', 'sortie-rester', vue.rester);
     rester.type = 'button';
     rester.addEventListener('click', function () { vue.surRester(); });
     actions.appendChild(rester);
-    var quitter = el('button', 'sortie-quitter', vue.quitter);
-    quitter.type = 'button';
-    quitter.addEventListener('click', function () { vue.surQuitter(); });
-    actions.appendChild(quitter);
     cible.appendChild(actions);
+    var perte = el('div', 'sortie-perte');
+    perte.appendChild(el('p', 'sortie-perte-t', vue.perte));
+    var effacer = el('button', 'sortie-effacer', vue.effacer);
+    effacer.type = 'button';
+    effacer.addEventListener('click', function () { vue.surEffacer(); });
+    perte.appendChild(effacer);
+    cible.appendChild(perte);
     return cible;
   }
 
@@ -1187,6 +1193,33 @@
   // Indicateur discret : il dit d'où viennent les données, il n'alarme pas et
   // ne bloque rien. Une app qui refuse de s'ouvrir faute de synchronisation est
   // pire que le problème qu'elle résout.
+  // Déc. 116 — LA CARTE « OUVERT DANS UNE AUTRE FENÊTRE ». Posée sous l'en-tête, elle ne bloque pas la lecture : elle dit ce
+  // qu'on peut faire ici, et un seul bouton (ambre, 48 px) prend la main. `vue` : { seance, bouton, occupe, surUtiliser }.
+  // Sans `bouton` (pas de navigator.locks : rien ne garantit la prise de main), la carte n'a que ses phrases.
+  function rendreCarteLecture(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return;
+    var tete = el('div', 'cl-ligne');
+    tete.appendChild(el('span', 'cl-icone', '\u29C9'));
+    tete.setAttribute('aria-hidden', 'false');
+    var textes = el('div', 'cl-textes');
+    textes.appendChild(el('div', 'cl-titre', 'Ouvert dans une autre fenêtre'));
+    textes.appendChild(el('div', 'cl-texte', 'Ici, tu peux lire, pas modifier.'));
+    if (vue.seance) textes.appendChild(el('div', 'cl-texte', 'Ta séance en cours est dans l\u2019autre fenêtre.'));
+    tete.appendChild(textes);
+    cible.appendChild(tete);
+    if (vue.bouton) {
+      var b = el('button', 'principal cl-bouton', vue.occupe ? 'Un instant…' : 'Utiliser ici');
+      b.type = 'button';
+      b.id = 'carte-lecture-bouton';
+      if (vue.occupe) b.disabled = true;
+      else b.addEventListener('click', function () { if (vue.surUtiliser) vue.surUtiliser(); });
+      cible.appendChild(b);
+    }
+  }
+
   function rendreEtat(cible, etat) {
     if (!cible) return;
     vider(cible);
@@ -3638,6 +3671,12 @@
         if (pca) hoteCartes.appendChild(propositionDExercice({
           classe: 'proposition-chauffes chauffes-auto' + (pca.origine === 'posee' ? ' chauffes-posees' : ''), texte: pca.texte,
           gestes: [{ texte: pca.annuler, classe: 'pc-annuler-auto', secondaire: true, surClic: function () { vue.surAnnulerChauffesPosees(s._iExo); } }]
+        }, s._iExo));
+        // 02/12/2026 (Q4, I293) — « Retenter » posé sur le gros cran : la phrase du plan et « Annuler » (secondaire), une ligne comme les chauffes posées.
+        var pre = typeof vue.retente === 'function' ? vue.retente(s._iExo) : null;
+        if (pre) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-retente', texte: pre.texte,
+          gestes: [{ texte: pre.annuler, classe: 'pr-annuler', secondaire: true, surClic: function () { vue.surAnnulerRetente(s._iExo); } }]
         }, s._iExo));
         // 237-bis (MOTEUR §9.41) — le silence annoncé : la phrase du moteur, « Annuler » (retire ce dernier refus).
         var psl = typeof vue.silenceChauffes === 'function' ? vue.silenceChauffes(s._iExo) : null;
@@ -11375,6 +11414,7 @@
 
   var api = {
     rendreEtat: rendreEtat,
+    rendreCarteLecture: rendreCarteLecture,
     rendreOnglets: rendreOnglets,
     rendreApercu: rendreApercu,
     rendreBarreSemaine: rendreBarreSemaine,
@@ -11514,6 +11554,7 @@
     dateCourte: dateCourte,
     dateLongue: dateLongue,
     rendreEtat: rendreEtat,
+    rendreCarteLecture: rendreCarteLecture,
     rendreOnglets: rendreOnglets,
     rendreApercu: rendreApercu,
     libelleSemaine: libelleSemaine,

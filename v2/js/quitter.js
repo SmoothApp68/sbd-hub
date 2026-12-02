@@ -9,9 +9,9 @@
 //      réseau est là → on l'envoie d'abord, par le même envoi que d'habitude
 //      (la vidange, et le profil avec elle) ;
 //   2. tout est parti → on quitte, sans rien demander ;
-//   3. il reste quelque chose → une fenêtre dit combien de séances, et que les
-//      quitter maintenant les perd. « Rester » ne touche à rien ; seul
-//      « Quitter quand même » vide la file.
+//   3. il reste quelque chose → une fenêtre à trois choix (déc. 113) : « Garder sur ce téléphone et quitter »
+//      (la file reste sous l'identifiant du compte, et repart à sa prochaine connexion), « Rester » (ne touche à
+//      rien) et « Tout effacer » (seul chemin qui vide la file).
 //
 // Le PROFIL ne passe pas par la file (60-2c) : ses écritures sont locales d'abord,
 // puis un envoi qui garde un drapeau levé tant qu'il n'est pas confirmé. « Quitter »
@@ -51,51 +51,71 @@
     return { seances: Object.keys(seances).length, autres: autres };
   }
 
-  // Le texte de la fenêtre (la maquette du 07/10/2026, mot pour mot), ou `null`
-  // quand rien n'attend : on quitte alors sans rien demander.
-  function fenetreDeSortie(file, profilEnAttente, autresEnAttente) {
+  // Le texte de la fenêtre (la maquette validée, déc. 113 et 135, mot pour mot), ou `null` quand rien n'attend :
+  // on quitte alors sans rien demander. Trois choix : « Garder sur ce téléphone et quitter » (la file reste, sous
+  // l'identifiant du compte), « Rester », « Tout effacer » (la perte, isolée en bas, avec sa ligne).
+  //   `file` : la file de CE compte ; `ailleurs` : le nombre de séances gardées ici pour un AUTRE compte.
+  function fenetreDeSortie(file, profilEnAttente, autresEnAttente, ailleurs) {
     var n = enAttente(file, profilEnAttente, autresEnAttente);
+    var autreCompte = typeof ailleurs === 'number' && ailleurs > 0 ? ailleurs : 0;
+    var vue = { garder: 'Garder sur ce téléphone et quitter', rester: 'Rester', effacer: 'Tout effacer' };
+    var pluriel = n.seances > 1;
     if (n.seances === 1) {
-      return { titre: '1 séance pas encore envoyée.', aide: 'Si tu quittes maintenant, elle est perdue.',
-               rester: 'Rester', quitter: 'Quitter quand même' };
+      vue.titre = '1 séance pas encore envoyée.';
+    } else if (n.seances > 1) {
+      vue.titre = n.seances + ' séances pas encore envoyées.';
+    } else if (n.autres > 0) {
+      // Aucune séance, mais autre chose : un choix fait hors ligne (une zone, un mode, une routine…).
+      vue.titre = 'Des changements pas encore envoyés.'; pluriel = true;
+    } else if (autreCompte) {
+      // Rien pour ce compte : seules des séances d'un autre compte sont gardées ici.
+      vue.titre = (autreCompte === 1 ? '1 séance d’un autre compte, gardée ici.'
+                                     : autreCompte + ' séances d’un autre compte, gardées ici.');
+      vue.aide = '';
+      vue.perte = autreCompte === 1 ? 'Les effacer de ce téléphone : elle sera perdue.'
+                                    : 'Les effacer de ce téléphone : elles seront perdues.';
+      return vue;
+    } else {
+      return null;
     }
-    if (n.seances > 1) {
-      return { titre: n.seances + ' séances pas encore envoyées.', aide: 'Si tu quittes maintenant, elles sont perdues.',
-               rester: 'Rester', quitter: 'Quitter quand même' };
+    vue.aide = pluriel ? 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.'
+                       : 'Gardée ici, elle partira à ta prochaine connexion sur ce téléphone.';
+    if (autreCompte) {
+      vue.autreCompte = autreCompte === 1 ? 'Et 1 séance d’un autre compte, gardée ici.'
+                                          : 'Et ' + autreCompte + ' séances d’un autre compte, gardées ici.';
     }
-    // Aucune séance, mais autre chose : un choix fait hors ligne (une zone, un
-    // mode, une routine…). La maquette ne le prévoit pas ; on le dit sans
-    // inventer de nombre.
-    if (n.autres > 0) {
-      return { titre: 'Des changements pas encore envoyés.', aide: 'Si tu quittes maintenant, ils sont perdus.',
-               rester: 'Rester', quitter: 'Quitter quand même' };
-    }
-    return null;
+    // L'accord suit ce que le titre a nommé (« 1 séance » → « elle »), plus les séances d'un autre compte ; les
+    // autres changements (un réglage, une zone) ne sont pas des « elles » que le titre ait comptées.
+    vue.perte = (pluriel || autreCompte > 0) ? 'Les effacer de ce téléphone : elles seront perdues.'
+                                       : 'Les effacer de ce téléphone : elle sera perdue.';
+    return vue;
   }
 
   // L'ENCHAÎNEMENT. `d` porte les gestes de l'app :
-  //   file()       → la file telle qu'elle est maintenant ;
+  //   file()       → la file de CE compte telle qu'elle est maintenant ;
+  //   ailleurs()   → (facultatif) le nombre de séances gardées ici pour un autre compte ;
   //   profil()     → (facultatif) une réponse de profil n'est-elle pas encore partie ? ;
   //   enLigne()    → le réseau est-il là ? ;
   //   envoyer()    → la vidange habituelle (et l'envoi du profil), attendue jusqu'au bout ;
-  //   fenetre(vue) → montre la fenêtre, rend 'rester' ou 'quitter' ;
-  //   deconnecter()→ vide l'appareil et ferme la session.
-  // Rend 'quitte' ou 'reste'.
+  //   fenetre(vue) → montre la fenêtre, rend 'garder', 'rester' ou 'effacer' ;
+  //   deconnecter({ garder }) → vide l'appareil et ferme la session ; `garder` : la file reste, sous le compte.
+  // Rend 'quitte' ou 'reste'. Fermée sans choisir, la fenêtre rend 'rester' (côté app).
   async function quitter(d) {
     // Le profil se relit APRÈS l'envoi : `envoyer` ne lève pas quand l'envoi du profil échoue
     // (il garde son drapeau levé) — c'est le drapeau qui dit ce qui est vraiment parti.
     var profil = function () { return typeof d.profil === 'function' && !!d.profil(); };
     // 118 — `autres()` (facultatif) : un nombre, ce qui attend hors de la file et du profil.
     var autres = function () { var n = typeof d.autres === 'function' ? Number(d.autres()) : 0; return n > 0 ? n : 0; };
+    var ailleurs = function () { var n = typeof d.ailleurs === 'function' ? Number(d.ailleurs()) : 0; return n > 0 ? n : 0; };
     if (((d.file() || []).length || profil() || autres()) && d.enLigne()) {
       try { await d.envoyer(); } catch (e) { /* ce qui n'est pas parti reste en attente : la fenêtre le dira */ }
     }
-    var vue = fenetreDeSortie(d.file(), profil(), autres());
+    var vue = fenetreDeSortie(d.file(), profil(), autres(), ailleurs());
     if (!vue) { await d.deconnecter(); return 'quitte'; }
     var choix = await d.fenetre(vue);
-    if (choix !== 'quitter') return 'reste';
-    await d.deconnecter();
-    return 'quitte';
+    if (choix === 'garder') { await d.deconnecter({ garder: true }); return 'quitte'; }
+    if (choix === 'effacer') { await d.deconnecter(); return 'quitte'; }
+    return 'reste';
   }
 
   // Retire toutes les clés `th-v2…` de chaque stockage donné. Rend la liste

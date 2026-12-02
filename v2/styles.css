@@ -253,6 +253,18 @@ body{
 /* Un écart se constate, il ne s'alarme pas : pastille neutre, le texte dit le fait. */
 .etat-sync.partiel .etat-pastille{background:var(--texte-2)}
 .etat-sync.sync .etat-pastille{background:var(--texte)}
+/* Déc. 116 — la carte « Ouvert dans une autre fenêtre » : sous l'en-tête, 16 px de marge, contour --filet, 8 px sous l'en-tête ;
+   le bouton ambre fait 48 px. Elle ne cache rien : la lecture reste possible. */
+.carte-lecture{margin:8px 0 0;padding:16px;border:1px solid var(--filet);border-radius:8px;background:var(--panneau-2)}
+.carte-lecture[hidden]{display:none}
+.cl-ligne{display:flex;gap:10px;align-items:flex-start}
+.cl-icone{flex:none;width:20px;height:20px;font-size:18px;line-height:20px;text-align:center;color:var(--texte)}
+.cl-titre{font-size:13px;font-weight:700;color:var(--texte)}
+.cl-texte{font-size:13px;color:var(--texte-2);margin-top:2px}
+.cl-bouton{height:48px;margin-top:14px}
+@media (prefers-reduced-motion: no-preference){
+  .carte-lecture.vibre{animation:vibrer-carte .3s ease-out}
+  @keyframes vibrer-carte{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}}
 .actions{display:flex;gap:6px}
 
 /* ── Boutons ──────────────────────────────────────────────────────────── */
@@ -1627,13 +1639,18 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
   color:var(--texte);font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .feuille-menu button.sel{color:var(--texte);font-weight:700}
 .feuille-menu button.danger,.danger{color:var(--manque)}
-/* 59-2 — la fenêtre de sortie : « Rester » (principal) et « Quitter quand
-   même » côte à côte. Le rouge (`--manque`) ne sert qu'à l'action destructive. */
-.sortie-actions{display:flex;gap:10px;margin-top:var(--e2)}
-.sortie-actions button{flex:1;height:42px;margin-top:0}
-.sortie-quitter{background:transparent;color:var(--manque);border:1px solid var(--manque);
-  border-radius:var(--r-bouton);font-size:14px;font-weight:700;font-family:var(--pile-c);
-  text-transform:uppercase;letter-spacing:.05em}
+/* Déc. 113 — la fenêtre de sortie : trois boutons empilés, pleine largeur, 48 px au moins, en minuscules (le
+   libellé de 35 signes ne tient pas en majuscules espacées ; à 130 % il passe sur deux lignes, la hauteur suit).
+   Le rouge (`--manque`) ne sert qu'à l'action qui perd, isolée en bas derrière un filet. */
+.sortie-t{font-size:18px;font-weight:700;padding-bottom:var(--e2)}
+.sortie-aide{font-size:13px;line-height:1.4;color:var(--texte-2);margin:0 0 var(--e2)}
+.sortie-actions{display:flex;flex-direction:column;gap:8px;margin-top:var(--e3)}
+.sortie-actions button,.sortie-effacer{width:100%;min-height:48px;height:auto;margin-top:0;padding:10px var(--e2);
+  border-radius:var(--r-bouton);font-size:15px;font-weight:700;font-family:var(--pile-c);line-height:1.25;text-transform:none}
+.sortie-rester{background:transparent;color:var(--texte);border:1px solid var(--filet)}
+.sortie-perte{margin-top:24px;padding-top:var(--e2);border-top:1px solid var(--filet)}
+.sortie-perte-t{font-size:12px;line-height:1.4;color:var(--texte-3);margin:0 0 var(--e2)}
+.sortie-effacer{background:transparent;color:var(--manque);border:1px solid var(--manque-trait,var(--manque))}
 /* Une entrée de menu INERTE se voit comme telle : « Voir la progression »
    attend la page d'exercice (§7 quater), et un bouton qui ne répond pas sans le
    dire vaut moins qu'un bouton absent. */

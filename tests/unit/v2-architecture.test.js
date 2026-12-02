@@ -2712,10 +2712,10 @@ describe('architecture — un seul coach, un seul câblage', () => {
     poserLignesDeZone: 1,   // une correction de zone datée arrive à échéance
     poserMode: 1,           // la personne change le mode d'un exercice
     poserZoneDePlanDe: 1,   // 193-3 : la personne change la zone du jour (routine ou « juste pour aujourd'hui »)
-    consigneDe: 2,          // la réponse au lest (`carte_lest`) et la salle qui change le plafond (`salle_max`)
+    consigneDe: 3,          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), et « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute)
     calculerRejeu: 1        // le rejeu d'une séance reprise
   };
-  test('⚠️ B-M3 — les dégels de consigne d’app.js sont sept, tous inscrits : un huitième échoue', () => {
+  test('⚠️ B-M3 — les dégels de consigne d’app.js sont huit, tous inscrits : un neuvième échoue', () => {
     const app = FICHIERS.filter((f) => f.nom === 'app.js')[0];
     const code = nettoyer(app.src, false);
     const re = /delete\s+[\w.]*parSlug\s*\[/g;
@@ -2725,7 +2725,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
     const vus = {};
     idx.forEach((i) => { const n = dans[i] || '(hors fonction)'; vus[n] = (vus[n] || 0) + 1; });
     expect(vus).toEqual(DEGELS);
-    expect(idx).toHaveLength(7);
+    expect(idx).toHaveLength(8);
     // aucun autre fichier servi ne dégèle une consigne
     FICHIERS.filter((f) => f.nom !== 'app.js').forEach((f) =>
       expect([f.nom, /delete\s+[\w.]*parSlug\s*\[/.test(nettoyer(f.src, false))]).toEqual([f.nom, false]));

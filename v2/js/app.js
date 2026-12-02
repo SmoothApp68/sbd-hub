@@ -108,7 +108,10 @@
   //   · 'quitter'    — « Quitter » : la mémoire et la session, tout le disque, le jeton, puis toutes les clés `th-v2…`.
   // Tout ce qui ne touche que la mémoire est fait AVANT la première attente : la fonction est `async`, son début est
   // synchrone.
-  async function viderEtatDuCompte(pour, ancien, nouveau) {
+  //   `garder` (« quitter » seulement, déc. 113) : « Garder sur ce téléphone et quitter » — la file du compte et ce qui
+  //   attend hors d'elle restent sous son identifiant, par la MÊME transaction que le changement de compte
+  //   (`Cache.changerDeCompte`, sans compte qui entre) ; tout le reste est vidé. Aucun second chemin.
+  async function viderEtatDuCompte(pour, ancien, nouveau, garder) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
     // 59-5 — avant de vider le disque : ce qui était en vol pour le compte qui part n'écrira plus.
     if (surLeDisque) nouvelleGeneration();
@@ -132,7 +135,12 @@
       }
     }
     if (pour === 'quitter') {
-      try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
+      if (garder && ancien) {
+        // Un échec REMONTE : on ne quitte pas en croyant avoir gardé ce qui n'a pas été gardé.
+        await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
+      } else {
+        try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
+      }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
       try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
       // 59-2 — PUIS toutes les clés `th-v2…` de l'appareil (et le sexe du dessin des muscles). Après le jeton, jamais
@@ -4739,7 +4747,33 @@
     vue.addEventListener('touchcancel', function () { y0 = null; dy = 0; cacherTirage(); });
   }
 
-  var PHRASE_AUTRE_FENETRE = 'TrainHub est ouvert dans une autre fenêtre : ferme-la, puis recharge celle-ci.';
+  // Déc. 116 — « Utiliser ici » : la carte remplace la phrase provisoire. Le bouton demande la main (`Cache.prendreLaMain` : l'autre
+  // fenêtre enregistre et rend le verrou, ou `steal` après 2 s), puis la page SE RECHARGE pour relire le disque par le démarrage ordinaire.
+  var priseDeMainEnCours = false;
+  function utiliserIci() {
+    if (priseDeMainEnCours) return;
+    priseDeMainEnCours = true;
+    rendreEtatSync();
+    Promise.resolve(Cache.prendreLaMain()).then(function (oui) {
+      if (oui) { racine.location.reload(); return; }
+      priseDeMainEnCours = false;
+      rendreEtatSync();
+    }).catch(function () { priseDeMainEnCours = false; rendreEtatSync(); });
+  }
+  // Un geste d'écriture tenté en lecture ne fait rien EN SILENCE : la carte vibre une fois, le bouton prend le focus.
+  function signalerLecture() {
+    var carte = $('carte-lecture');
+    if (!carte || carte.hidden) return;
+    carte.classList.remove('vibre');
+    void carte.offsetWidth;
+    carte.classList.add('vibre');
+    var b = $('carte-lecture-bouton');
+    if (b && b.focus) b.focus();
+  }
+  if (Cache.surPerteDuVerrou) Cache.surPerteDuVerrou(function () { priseDeMainEnCours = false; rendreEtatSync(); });
+  if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
+  // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu.
+  if (Cache.avantDeRendre) Cache.avantDeRendre(function () { return seance ? sauverSeance() : null; });
   function rendreEtatSync() {
     // 219 — la barre change de hauteur quand le texte paraît ou disparaît : re-mesurée par la même fonction que les autres.
     if (Rendu.majEnvoiBandeau($('bandeau-seance'), texteEnvoiSeance())) mesurerBarres();
@@ -4751,11 +4785,19 @@
       Rendu.rendreEtat(noeud, { code: 'bloque', libelle: 'Données de l\u2019appareil indisponibles : ferme l\u2019autre onglet de l\u2019app' });
       return;
     }
-    // D1 — une autre fenêtre de l'app écrit sur l'appareil : celle-ci lit seulement, et le dit.
+    // D1 + déc. 116 — une autre fenêtre de l'app écrit sur l'appareil : celle-ci lit seulement, et la carte le dit.
+    var carte = $('carte-lecture');
     if (Cache.estLecteur && Cache.estLecteur()) {
-      Rendu.rendreEtat(noeud, { code: 'bloque', libelle: PHRASE_AUTRE_FENETRE });
+      Rendu.rendreEtat(noeud, null);
+      Rendu.rendreCarteLecture(carte, {
+        seance: seanceEnCours(),
+        bouton: !!(Cache.peutPrendreLaMain && Cache.peutPrendreLaMain()),
+        occupe: priseDeMainEnCours,
+        surUtiliser: utiliserIci
+      });
       return;
     }
+    if (carte) Rendu.rendreCarteLecture(carte, null);
     var decide = Attente.deciderEtat(etat, attente);
     Rendu.rendreEtat(noeud, decide);
     // Lot 3 (changement 6) — la ligne qui dit le geste tant que l'état n'est pas « À jour » ; elle ne décide rien, elle lit la décision.
@@ -7863,6 +7905,14 @@
         delete consignes.parSlug[slug];
       }
     }
+    // 02/12/2026 (Q4, I293) — DE MÊME, « RETENTER » : la consigne figée d'un gros cran d'une personne qui ne le teste qu'une fois (`cranGros.unEssai`) se recalcule quand le geste est posé (la ligne haute au
+    // cran), et quand « Annuler » le retire. Les séries de sa routine restent celles figées à l'ouverture.
+    else if (attendait && attendait.consigne && attendait.consigne.fondement && attendait.consigne.fondement.cranGros &&
+             (attendait.consigne.fondement.cranGros.unEssai === true || attendait.consigne.fondement.cranGros.retente === true) &&
+             (attendait.consigne.fondement.cranGros.retente === true) !== retenteDeLExercice(slug)) {
+      seriesFigees = attendait.seriesRoutine;
+      delete consignes.parSlug[slug];
+    }
     if (!Object.prototype.hasOwnProperty.call(consignes.parSlug, slug)) {
       var exo = consignes.index[slug];
       if (!exo && (local.exercices || []).length) {
@@ -7916,6 +7966,11 @@
   // elle rallonge le plafond de sa plus lourde (`Moteur.avecRallonge`), dans les options de la consigne.
   function rallongeDe(slug) {
     return Moteur.rallongeAcceptee(slug, Moteur.marchesDesParis(parisEscalierConnus()));
+  }
+
+  // 02/12/2026 (Q4, I293) — « Retenter » posé dans la séance en cours sur cet exercice (le geste `gros_retente`, non annulé : `Plan.retenteDe`, la seule lecture).
+  function retenteDeLExercice(slug) {
+    return !!seance && Plan.retenteDe(seance.gestes, slug) === true;
   }
 
   // §9.17 bis (127) — la marche suivante d'un exercice, quand le coach peut la proposer (`Modele.marcheSuivante`,
@@ -8089,6 +8144,8 @@
       lestPossible: exo ? Modele.lesteDe(index, slug) !== null : false,
       // 175 (MOTEUR §10 bis) — la visée acceptée (le levier « Viser N reps »), qui rallonge le plafond de la plus lourde.
       rallonge: rallongeDe(slug),
+      // 02/12/2026 (Q4, I293) — « Retenter » posé dans CETTE séance (le geste `gros_retente`, non annulé) : le gros cran d'une personne qui ne le teste qu'une fois revient une série.
+      retenter: retenteDeLExercice(slug),
       // 175 (MOTEUR §9.7) — l'exercice est-il une ISOLATION (la définition du moteur) ? Le plancher d'un gros cran ne descend
       // pas sous 8 reps.
       isolation: exo ? Moteur.estIsolation({ prim: exo.muscles_primaires || [], sec: exo.muscles_secondaires || [],
@@ -10062,6 +10119,16 @@
     if (cle === Moteur.LEVIER_REMPLACEMENT) {
       return remplacerAuPlafond(iExo, x.slug, levier.vers);
     }
+    // 02/12/2026 (Q4, I293) — « Retenter 6 kg » : un geste de la séance, jamais un pari ; la consigne se recalcule avec la ligne haute au cran, la routine ne change pas, « Annuler » le retire.
+    if (cle === Moteur.LEVIER_RETENTER) {
+      reponseEnCours = true;
+      try {
+        seance = Seance.noterGeste(seance, { geste: 'gros_retente', slug: x.slug });
+      } finally {
+        reponseEnCours = false;
+      }
+      return apresGeste();
+    }
     var acceptee = cle !== 'garder';
     var extra = { levier: acceptee ? cle : null, debut: seance.debut,
                   plafond: { charge: m.plafond.charge, reps: m.plafond.reps } };
@@ -11735,6 +11802,18 @@
         if (enEdition()) return null;
         var x = planDeLExercice(i);
         return x && x.chauffesPosees ? x.chauffesPosees : null;
+      },
+      // 02/12/2026 (Q4, I293) — « Retenter » posé : la phrase du plan et « Annuler » (le geste `gros_retente_annulee` ; la consigne revient aux reps).
+      retente: function (i) {
+        if (enEdition()) return null;
+        var x = planDeLExercice(i);
+        return x && x.retente ? x.retente : null;
+      },
+      surAnnulerRetente: async function (i) {
+        var x = planDeLExercice(i);
+        if (!x || !x.retente || reponseEnCours) return;
+        seance = Seance.noterGeste(seance, { geste: 'gros_retente_annulee', slug: x.slug });
+        await apresGeste();
       },
       surAnnulerChauffesPosees: async function (i) {
         var x = planDeLExercice(i);
@@ -17798,11 +17877,14 @@
   // Déconnexion EXPLICITE : le cache de ce compte part avec elle. Une session
   // qui expire toute seule, en revanche, ne doit rien effacer — on revient à
   // l'écran de connexion et les données restent là pour la prochaine ouverture.
-  async function deconnecter() {
+  async function deconnecter(options) {
     departs++;
+    var garder = !!(options && options.garder);
+    // Le compte dont on garde la file : lu AVANT que la mémoire soit vidée.
+    var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
-    await viderEtatDuCompte('quitter');
+    await viderEtatDuCompte('quitter', uid, null, garder);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -20150,7 +20232,7 @@
   // d'envoi sans prévenir : une séance saisie hors ligne et pas encore montée
   // était perdue. L'enchaînement vit dans `THQuitter.quitter` (testé) : envoyer
   // d'abord si le réseau est là, puis quitter si la file s'est vidée, sinon la
-  // fenêtre. Seul « Quitter quand même » vide la file (`deconnecter`).
+  // fenêtre. Seul « Tout effacer » vide la file (`deconnecter()`), « Garder… et quitter » la garde.
   async function quitterSansRienPerdre() {
     // 117 (audit du 16/10, 06 #6) — les files GARDÉES pour un autre compte de cet appareil partent aussi avec
     // « Quitter » : la fenêtre les compte, rien ne se perd sans qu'elle le dise.
@@ -20159,7 +20241,9 @@
     // 118 — et ce qui attend hors de la file pour un autre compte (sa réponse de profil, ses messages du groupe).
     try { autresGardes = Attente.compterGardesAutres(await Cache.lireGardesAutres()); } catch (e) { autresGardes = 0; }
     return Quitter.quitter({
-      file: function () { return attente.concat(gardees); },
+      // Déc. 113 — la file de CE compte seule ; les séances gardées pour un autre compte se comptent à part.
+      file: function () { return attente; },
+      ailleurs: function () { return Quitter.enAttente(gardees).seances; },
       // 60-2c : une réponse de profil pas encore envoyée (hors file) compte aussi.
       profil: function () { return profilAEnvoyer; },
       // 118 (audit 06 #3, suite de 117) — les messages du groupe écrits hors ligne (`grp.file`, leur propre file)
@@ -20202,7 +20286,8 @@
       feuilleProfil = function (cible) {
         Rendu.rendreFeuilleSortie(cible, Object.assign({}, vue, {
           surRester: function () { choisir('rester'); fermerVoile(); },
-          surQuitter: function () { choisir('quitter'); fermerVoile(); }
+          surGarder: function () { choisir('garder'); fermerVoile(); },
+          surEffacer: function () { choisir('effacer'); fermerVoile(); }
         }));
       };
       feuilleProfil($('feuille-contenu'));

@@ -1925,6 +1925,8 @@ Exception à « jamais le délai » : la règle d'ECRAN-SAISIE §3.5, §7 bis.15
 **Maquette** : `v2-atelier/maquettes/maquette-salle-objectif-v1.html`, écrans 3 et 4 (validée le 15/10/2026 ; l'écran 3 n'affiche qu'une ligne de date). **Tests** : `tests/unit/v2-objectif-date.test.js` ; banc : section `mon-objectif`.
 
 
+**Delta du 02/12/2026 (Q52, l'échéance passée)** : quand l'échéance d'un objectif à date est PASSÉE (fin de mois antérieure au jour civil d'aujourd'hui), `ligneDeDate` (`objectif.js`) n'écrit plus « Le pari du coach : fin avril. » (ambigu) mais « Fin avril 2027 est passée : pas encore. » : le mois, l'année toujours, et « pas encore » (VOIX) ; jamais « raté ». La ligne « Au rythme d'aujourd'hui : fin juin. » (`ligneDuRythme`) suit, inchangée. Le pari reste celui de la pose : `objectifs` et `predictions` immuables, seule la lecture change. Échéance future ou du jour : rien ne change. Aucune décision du coach, aucun invariant.
+
 ### 9.26 L'effort visé — « réserve N » (ex-« garde-en N ») — décidé le 23-24/10/2026 (chantier 154)
 
 > **Delta du 20/11/2026 (revue des règles, VOIX « Un mot par notion »).** La marge visée sur la dernière série se dit **« réserve N »** en en-tête et **« N en réserve »** dans les phrases (« vise 1 en réserve ») ; une réserve visée de **0** se dit **« jusqu'au bout »** (jamais « réserve 0 », jamais « sans marge »). Aucun calcul ne change : `reserveAffichee`, les plafonds et I216/I232/I241 sont ceux d'avant ; seuls les mots changent. Là où ce texte dit encore « garde-en N » ou « garde N », lire « réserve N ».

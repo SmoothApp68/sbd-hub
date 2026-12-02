@@ -493,3 +493,25 @@ describe('266 — l’objectif sans date reste suivi', () => {
       .filter(Boolean).forEach((t) => { expect(t).not.toMatch(/impossible/i); expect(t).not.toMatch(/estim/i); });
   });
 });
+
+// Q52 (02/12/2026) — l'échéance passée : « fin avril » devient ambigu, la ligne le dit avec l'année et « pas encore ».
+describe('l’échéance passée (Q52)', () => {
+  const pose = () => O.ligneDe('squat', 150, 1, MAINTENANT.toISOString(), projeter({}), 'u', 'pari-q52');   // échéance 2027-04-30
+  const vueA = (ligne, maintenant) => O.vue({ objectif: ligne, seances: HISTOIRE(), options: BARRE, maintenant });
+
+  test('témoin : échéance future, la ligne ne change pas', () => {
+    expect(vueA(pose(), MAINTENANT).ligne).toBe('Le pari du coach : fin avril.');
+    expect(vueA(pose(), new Date(2027, 3, 30, 12)).ligne).toBe('Le pari du coach : fin avril.');   // le jour même : pas encore passée
+  });
+  test('échéance passée : le mois et l’année, « pas encore » ; jamais « raté »', () => {
+    const l = vueA(pose(), new Date(2027, 4, 2, 12)).ligne;
+    expect(l).toBe('Fin avril 2027 est passée : pas encore.');
+    expect(l).not.toMatch(/rat|retard|échec/i);
+  });
+  test('le pari reste celui de la pose (immuable) : seule la lecture change', () => {
+    const l = pose();
+    const avant = JSON.stringify(l);
+    vueA(l, new Date(2027, 4, 2, 12));
+    expect(JSON.stringify(l)).toBe(avant);
+  });
+});

@@ -162,6 +162,7 @@
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
+    verifDistante = null;   // Q64 — la vérification de l'autre appareil est celle du compte qui part
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
@@ -5363,6 +5364,7 @@
     var etrangeres = (ouvertes || []).filter(function (x) {
       return x && x.id && !(seance && seance.id === x.id);
     });
+    noterVerifDistante(g, etrangeres);
     if (!etrangeres.length) return;
 
     // ⚠️ 84 (12/10/2026) — UNE SÉANCE VIVANTE D'UN AUTRE APPAREIL NE SE FERME NI
@@ -5468,8 +5470,24 @@
   // limite assumée : l'envoi refermera l'autre, `refermerSeancesSauf`). Les
   // abandonnées : comme avant, l'envoi les referme.
   var DELAI_AVANT_COMMENCER = 1500;
+  // Q64 (02/12/2026) — « DÉMARRER » N'ATTEND PLUS LE RÉSEAU quand la dernière lecture réussie des séances ouvertes
+  // (celle du lancement, `resoudreSeanceEnCoursDistante`, ou celle d'un « Démarrer » précédent) date de moins de
+  // `FRAICHEUR_VERIF_DISTANTE_MS` et n'a trouvé AUCUNE autre séance ouverte. Une lecture qui a trouvé une séance
+  // ailleurs, ou qui a échoué, ne compte pas : on attend comme avant. Ce qui reste couvert : une séance déjà ouverte
+  // sur un autre appareil au lancement (la feuille de reprise la voit), l'index unique en base et la fermeture à
+  // l'envoi (`refermerSeancesSauf`). Ce qui n'est plus rattrapé : une séance commencée ailleurs depuis cette lecture.
+  var FRAICHEUR_VERIF_DISTANTE_MS = 10 * 60 * 1000;
+  var verifDistante = null;   // { g, a } : la génération du compte et l'heure de la dernière lecture « aucune autre »
+  function noterVerifDistante(g, etrangeres) {
+    verifDistante = (etrangeres && etrangeres.length) ? null : { g: g, a: Date.now() };
+  }
+  function verifDistanteFraiche() {
+    return !!verifDistante && generationValide(verifDistante.g) && Date.now() - verifDistante.a < FRAICHEUR_VERIF_DISTANTE_MS;
+  }
   async function avantDeCommencer(commencer) {
     if (!sessionActive || (racine.navigator && racine.navigator.onLine === false)) return commencer();
+    if (verifDistanteFraiche()) return commencer();
+    var g0 = generation;
     var lues;
     try {
       lues = await Promise.race([
@@ -5486,6 +5504,7 @@
       console.warn('Séances en cours illisibles avant de commencer :', texteErreur(e));
       return commencer();
     }
+    if (generationValide(g0)) noterVerifDistante(g0, lues);
     var vivantes = (lues || []).filter(function (x) { return x.vivante; })
       .sort(function (a, b) { return String(b.activite).localeCompare(String(a.activite)); });
     if (!vivantes.length) return commencer();

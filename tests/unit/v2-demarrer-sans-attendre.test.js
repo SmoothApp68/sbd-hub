@@ -29,10 +29,10 @@ function contexte(options) {
     lireActivite: async (lignes) => lignes.map((l) => ({ ligne: l, series: [], activite: l.debut, vivante: !!l.vivante })),
     Seance: { feuilleAutreAppareil: () => ({ titre: 't', aide: 'a', libelle: 'La terminer et commencer', libelleAnnuler: 'Annuler' }) },
     Rendu: { rendreFeuilleConfirmer: (_, f) => { ctx.feuilles++; ctx.fenetre = f; } },
-    $: () => ({}), ouvrirVoile: () => {}, fermerVoile: () => {},
+    blocs: { innerHTML: '' }, $: (id) => (id === 'blocs-seance' ? ctx.blocs : {}), ouvrirVoile: () => {}, fermerVoile: () => {},
     // La vidange réelle ne part pas tant que `retenueDeCreation` est posé : on note ce qu'elle voit.
     vidanger: () => { ctx.vidanges.push(vm.runInContext('retenueDeCreation', ctx) === null ? 'part' : 'retenue'); },
-    abandonnerSeance: async () => { ctx.abandons++; ctx.seance = null; },
+    abandonnerSeance: async () => { ctx.abandons++; ctx.seance = null; ctx.vue = 'saisie'; },
     Donnees: {
       seancesEnCours: () => (o.lecture === 'jamais' ? new Promise(() => {}) : Promise.resolve(o.autres)),
       refermerSeance: async (id) => { ctx.fermees.push(id); }
@@ -43,7 +43,7 @@ function contexte(options) {
     .forEach((c) => { if (c) vm.runInContext(c.replace(/^  var /, 'var '), ctx); });
   ['libererLaCreation', 'commencerSansAttendre'].forEach((n) => { vm.runInContext(extraire(n), ctx); });
   ctx.demarrer = (commencer) => vm.runInContext('commencerSansAttendre', ctx)(commencer || (async () => {
-    ctx.commence++; ctx.seance = { id: 'b-1' };
+    ctx.commence++; ctx.seance = { id: 'b-1' }; ctx.blocs.innerHTML = '<div class="ligne-serie"></div>';
   }));
   return ctx;
 }
@@ -61,8 +61,10 @@ describe('Q64 — l\'écran s\'ouvre tout de suite, l\'envoi attend la réponse'
   test('« Annuler » : la séance locale est abandonnée, l\'envoi est libéré, l\'autre n\'est pas touchée', async () => {
     const c = contexte({ autres: [{ id: 'a-1', debut: '2026-12-02T10:00:00Z', vivante: true }] });
     await c.demarrer();
+    expect(c.blocs.innerHTML).not.toBe('');
     await c.fenetre.surAnnuler();
     expect(c.abandons).toBe(1);
+    expect(c.blocs.innerHTML).toBe('');         // banc D2A S2a : aucune `.ligne-serie` ne reste dans le DOM
     expect(c.fermees).toEqual([]);
     expect(c.vidanges).toEqual(['part']);       // ne part que la suppression, la création a été retirée de la file
     expect(vm.runInContext('retenueDeCreation', c)).toBeNull();

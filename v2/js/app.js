@@ -5568,7 +5568,14 @@
       },
       surAnnuler: async function () {
         fermerVoile();
-        try { if (seance && seance.id === idCree) await abandonnerSeance(); }
+        try {
+          if (seance && seance.id === idCree) {
+            await abandonnerSeance();
+            // Retour à S'entraîner comme avant « Démarrer » : les lignes de la séance, dessinées pendant la lecture,
+            // ne restent pas dans l'écran caché (`abandonnerSeance` ne vide pas `#blocs-seance`).
+            var blocs = $('blocs-seance'); if (blocs) blocs.innerHTML = '';
+          }
+        }
         finally { libererLaCreation(jeton); }
       }
     });

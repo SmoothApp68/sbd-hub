@@ -2175,7 +2175,7 @@
     var d = el('details', 'forme-pourquoi');
     d.appendChild(el('summary', null, 'Pourquoi ces chiffres ?'));
     d.appendChild(el('p', null, vue.pourquoi));
-    d.appendChild(el('p', null, vue.douleur));
+    d.appendChild(el('p', 'forme-alerte', vue.alerte));
     k.appendChild(d);
     var m = el('button', 'discret', 'Masquer cette carte');
     m.type = 'button';

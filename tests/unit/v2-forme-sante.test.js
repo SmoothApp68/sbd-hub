@@ -161,8 +161,36 @@ describe('197 — la semaine « Forme et santé » (`faits.semaineDeForme`)', ()
 describe('197 — les phrases : aucune promesse médicale', () => {
   const interdit = /gu[ée]ri|soign|ost[ée]opor|diab[èe]t|th[ée]rap|maladie|prévent|prevent|récupér/i;
   test('repères, puissance, douleur', () => {
-    [M.FORME_REPERES_PHRASE, M.FORME_PUISSANCE_PHRASE, M.FORME_PUISSANCE_POURQUOI, M.FORME_DOULEUR_PHRASE].forEach((t) => expect(t).not.toMatch(interdit));
-    expect(M.FORME_DOULEUR_PHRASE).toMatch(/avis d’un médecin ou d’un kiné/);
+    [M.FORME_REPERES_PHRASE, M.FORME_PUISSANCE_PHRASE, M.FORME_PUISSANCE_POURQUOI, M.FORME_ALERTE_PHRASE].forEach((t) => expect(t).not.toMatch(interdit));
     expect(M.FORME_REPERES_PHRASE).toMatch(/repères généraux, pas une prescription/);
+  });
+});
+
+describe('SEC-18 (décision 84) — la phrase d’alerte de la Forme', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const lire = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+  const Mentions = require('../../v2/js/mentions.js');
+  test('elle nomme les quatre signes, « à l’effort ou juste après », arrêter et consulter', () => {
+    const t = M.FORME_ALERTE_PHRASE;
+    [/poitrine/, /essoufflement/, /palpitations/, /malaise/, /à l’effort ou juste après/, /arrête-toi/, /consulte/].forEach((r) => expect(t).toMatch(r));
+    expect(t).not.toMatch(/\d|\bans\b|âge|infarctus|cardiaque/i);
+  });
+  test('elle est rendue là où l’ancienne l’était (vue de la semaine Forme → écran), une seule fois', () => {
+    expect(lire('v2/js/app.js')).toMatch(/alerte: Moteur\.FORME_ALERTE_PHRASE/);
+    expect(lire('v2/js/rendu.js')).toMatch(/vue\.alerte/);
+    expect(lire('v2/js/moteur.js').match(/palpitations/g).length).toBe(1);   // une seule phrase, un seul endroit
+  });
+  test('l’ancienne a disparu', () => {
+    ['v2/js/moteur.js', 'v2/js/app.js', 'v2/js/rendu.js', 'v2/js/mentions.js'].forEach((f) => {
+      expect(lire(f)).not.toMatch(/FORME_DOULEUR_PHRASE|Si une douleur dure/);
+    });
+    expect(M.FORME_DOULEUR_PHRASE).toBeUndefined();
+  });
+  test('la source est citée dans les crédits, avec son lien', () => {
+    const t = JSON.stringify(Mentions.page('credits'));
+    expect(t).toMatch(/Club des Cardiologues du Sport/);
+    expect(t).toMatch(/10 règles d’or/);
+    expect(t).toMatch(/https:\/\/www\.clubcardiosport\.com\/10-regles-or/);
   });
 });

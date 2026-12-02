@@ -540,7 +540,7 @@ describe('l’écran d’entrée : un écran, deux modes', () => {
   test('en connexion : la phrase d’accueil, pas de pseudo, « mot de passe oublié »', () => {
     const v = monter(); v.mode = 'connexion';
     R().rendreEntree(v);
-    expect(v.phrase.textContent).toBe('Le carnet qui ne raconte pas d’histoires.');
+    expect(v.phrase.textContent).toBe('Le coach qui s’explique.');
     expect(v.pseudo.hidden).toBe(true);
     expect(v.oubli.hidden).toBe(false);
     expect(v.bouton.textContent).toBe('Se connecter');

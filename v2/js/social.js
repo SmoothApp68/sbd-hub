@@ -388,6 +388,10 @@
   var MEMBRES_MAX = 30;
   var RANGS = ['Squatteur', 'Bencheur', 'Terreur', 'Pousseur', 'Tireur', 'Chargeur', 'Gymbro', 'Motiveur', 'Novice'];
   var RANG_PAR_DEFAUT = 'Novice';
+  // 129 (décision d'Aurélien) — le rang par défaut s'AFFICHE « Membre ». La base garde `'Novice'` (contrainte `guilde_membres_rang`,
+  // v2_080, et son déclencheur) : cette table ne sert qu'à l'écran, valeur en base → mot affiché. Les autres rangs gardent leur argot.
+  var MOT_DU_RANG = { Novice: 'Membre' };
+  function motDuRang(r) { return Object.prototype.hasOwnProperty.call(MOT_DU_RANG, r) ? MOT_DU_RANG[r] : r; }
   // Les défis SÛRS — et eux seuls : la base refuse tout autre type (`guilde_defis_type`).
   // 120 (D3, décision du 16/10/2026, audit 06 #9) — LE DÉFI PAR DÉFAUT devient « les séries de travail de la guilde
   // dans la semaine, objectif = sa moyenne des 4 dernières semaines » (au lieu de « séances sur prévues », qui mesure
@@ -439,7 +443,7 @@
   function ligneMembre(m, titres) {
     if (!m || !m.pseudo) return MEMBRE_ANONYME;
     var t = m && m.titre && titres && titres[m.titre] ? ' · ' + titres[m.titre] : '';
-    return String(m.pseudo) + ' · ' + (rangValide(m.rang) ? m.rang : RANG_PAR_DEFAUT) + t;
+    return String(m.pseudo) + ' · ' + motDuRang(rangValide(m.rang) ? m.rang : RANG_PAR_DEFAUT) + t;
   }
   // ⚠️ 121 (D5, décision d'Aurélien du 16/10/2026) — « Voir la séance » d'une séance du fil de la guilde : seulement si je
   // suis abonné (accepté) à son auteur — sinon son profil ne montre pas ses séances (« Abonne-toi pour voir ses
@@ -508,6 +512,17 @@
   var COLONNES_GUILDE_FACULTATIVES = ['series_semaine', 'series_moyenne'];
   var COLONNES_GUILDE = ['semaine', 'seances', 'prevues', 'records_semaine', 'mois', 'exercices', 'exercices_record']
     .concat(COLONNES_GUILDE_FACULTATIVES);
+  // 112 (décision d'Aurélien, minimisation RGPD, 02/12/2026) — `seances` et `prevues` (mon assiduité) ne partent en base
+  // que si le défi de la semaine est « Chacun fait ses séances prévues » : aucun autre défi ne les lit. La base les
+  // veut (NOT NULL, sans défaut, v2_080 : ni `null`, ni absence) : tout autre défi, ou un défi qu'on ne connaît pas,
+  // publie 0 et 0 (dans les bornes). La ligne publiée est une COPIE ; ce que l'appareil calcule ne change pas.
+  var COLONNES_ASSIDUITE = ['seances', 'prevues'];
+  function scoresPourLeDefi(s, defi) {
+    if (!s || defi === 'seances') return s;
+    var p = Object.assign({}, s);
+    COLONNES_ASSIDUITE.forEach(function (k) { p[k] = 0; });
+    return p;
+  }
   function scoresGuildeChanges(s, deja) {
     if (!s) return false;
     return !deja || COLONNES_GUILDE.some(function (k) { return s[k] !== deja[k]; });
@@ -1152,9 +1167,11 @@
     MEMBRES_MAX: MEMBRES_MAX,
     RANGS: RANGS,
     RANG_PAR_DEFAUT: RANG_PAR_DEFAUT,
+    motDuRang: motDuRang,
     DEFIS: DEFIS,
     COULEURS_GUILDE: COULEURS_GUILDE,
     COLONNES_GUILDE: COLONNES_GUILDE,
+    scoresPourLeDefi: scoresPourLeDefi,
     COLONNES_GUILDE_FACULTATIVES: COLONNES_GUILDE_FACULTATIVES,
     defiDe: defiDe,
     defiValide: defiValide,

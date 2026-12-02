@@ -3455,7 +3455,9 @@
   async function publierScoresGuilde() {
     var moi = userId();
     if (!moi || !profil) return false;
-    var s = mesScoresDeGuilde();
+    // 112 — les séances et les prévues ne partent que si le défi de la semaine les lit (`Social.scoresPourLeDefi`).
+    var sem = await Donnees.guildeSemaine();
+    var s = Social.scoresPourLeDefi(mesScoresDeGuilde(), sem && sem.defi);
     if (!Social.scoresGuildeChanges(s, scoresGuildePublies)) return false;
     await Donnees.publierScoresGuilde(moi, s);
     scoresGuildePublies = s;
@@ -3481,8 +3483,11 @@
   async function publierScoresGuildeDeLaFile(d) {
     var g = await Donnees.guildeMoi();
     if (g) {
-      await Donnees.publierScoresGuilde(d.moi, d.scores);
-      if (d.moi === userId()) scoresGuildePublies = d.scores;
+      // 112 — la file garde les nombres calculés ; le défi de la semaine se lit à l'envoi (une erreur : la file rejoue).
+      var sem = await Donnees.guildeSemaine();
+      var p = Social.scoresPourLeDefi(d.scores, sem && sem.defi);
+      await Donnees.publierScoresGuilde(d.moi, p);
+      if (d.moi === userId()) scoresGuildePublies = p;
     }
     if (d.moi === userId()) {
       scoresGuildeConnus = d.scores;
@@ -3650,7 +3655,7 @@
           surTransmettre: moi.admin && !m.moi ? function () { poserGuilde('guilde_transmettre', { p_user: m.user_id }, { pseudo: nomme }); } : null };
       });
       v.rangs = Social.RANGS.map(function (r) {
-        return { rang: r, actif: r === monRang, sur: function () {
+        return { rang: r, mot: Social.motDuRang(r), actif: r === monRang, sur: function () {
           if (r !== monRang && Social.rangValide(r)) poserGuilde('guilde_choisir_rang', { p_rang: r });
         } };
       });
@@ -5091,7 +5096,10 @@
       // quand elle se fige. Sans lui : couché 4 → 2 → 1, et une ligne remise.
       (raccourci.complet || []).forEach(function (e) {
         var cle = id + '|' + e.slug;
-        if (e && e.tr > 0 && !Object.prototype.hasOwnProperty.call(routinesHeritees, cle)) routinesHeritees[cle] = e.tr;
+        if (e && e.tr > 0 && !Object.prototype.hasOwnProperty.call(routinesHeritees, cle)) {
+          routinesHeritees[cle] = e.tr;
+          reculsHerites[cle] = e.rec > 0 ? e.rec : 0;   // 02/12/2026 (décision 134) : les reculs de la routine COMPLÈTE
+        }
       });
     }
     // 272 — la carte « Nouveau niveau » reste jusqu'à « Compris » ou le début de la prochaine séance.
@@ -5491,6 +5499,7 @@
       Object.keys(consignesSauvees.parSlug).forEach(function (sl) {
         var c = consignesSauvees.parSlug[sl];
         if (c && c.seriesRoutine > 0) routinesFigees[consignesSauvees.seanceId + '|' + sl] = c.seriesRoutine;
+        if (c && typeof c.reculsRoutine === 'number' && c.reculsRoutine >= 0) reculsFiges[consignesSauvees.seanceId + '|' + sl] = c.reculsRoutine;
       });
     }
   }
@@ -7752,6 +7761,13 @@
     return exo ? (exo.series || []).filter(function (s) { return Modele.estTravail(s) && !Modele.estRecul(s); }).length : 0;
   }
 
+  // 02/12/2026 (décision 134) — les RECULS de la routine (type enregistré `recul`) : leur compte, figé avec la consigne à côté de `seriesRoutine`
+  // (dont le sens ne change pas), fait avec elle la base de la décharge (60 % des séries, reculs compris).
+  function nombreDeReculs(slug) {
+    var exo = ((seance && seance.exercices) || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
+    return exo ? (exo.series || []).filter(function (s) { return Modele.estRecul(s); }).length : 0;
+  }
+
   // §14.4 (consolidation 4/7, décision du 02/10/2026) — UN REMPLACEMENT
   // PENDANT UNE SEMAINE ALLÉGÉE. Le nouvel exercice reprend la place, donc
   // les lignes DÉJÀ ALLÉGÉES de l'exercice remplacé. Figer sa routine à ces
@@ -7759,6 +7775,7 @@
   // s'applique une seule fois, sur la routine de l'exercice remplacé : le
   // nouvel exercice en hérite, et sa consigne la fige.
   var routinesHeritees = {};
+  var reculsHerites = {};
   function heriterRoutine(iExo, slug) {
     var p = planActuel();
     var x = p && p.allegee ? (p.exercices || []).filter(function (e) { return e.iExo === iExo; })[0] : null;
@@ -7766,6 +7783,7 @@
     var deja = consignes && consignes.parSlug && consignes.parSlug[slug];
     if (deja && deja.seriesRoutine > 0) return;
     routinesHeritees[seance.id + '|' + slug] = nombreDeSeriesRoutine(x.slug);
+    reculsHerites[seance.id + '|' + slug] = nombreDeReculsRoutine(x.slug);
   }
   // Les séries de la routine à figer avec la consigne : l'héritage d'un
   // remplacement, sinon les séries de travail de la séance ouverte.
@@ -7786,6 +7804,21 @@
     return vivantes;
   }
   var routinesFigees = {};
+  // 02/12/2026 (décision 134) — `reculsRoutine`, le frère de `seriesRoutine` : figé au premier calcul (avant la coupe), il survit à un recalcul
+  // et à la coupe (le modèle `degressiveRoutine`, relu sur les lignes vivantes, n'y survivrait pas). 0 est une valeur.
+  var reculsFiges = {};
+  function reculsAFiger(slug, refaire) {
+    var cle = seance.id + '|' + slug;
+    if (Object.prototype.hasOwnProperty.call(reculsHerites, cle)) {
+      var h = reculsHerites[cle];
+      delete reculsHerites[cle];
+      reculsFiges[cle] = h;
+      return h;
+    }
+    if (!refaire && Object.prototype.hasOwnProperty.call(reculsFiges, cle)) return reculsFiges[cle];
+    reculsFiges[cle] = nombreDeReculs(slug);
+    return reculsFiges[cle];
+  }
 
   function consigneDe(slug) {
     if (!seance) return null;
@@ -7803,11 +7836,12 @@
     // étire les reps) se recalcule une fois qu'une réponse existe, qu'elle
     // vienne de cet appareil ou d'un autre. Les séries de sa routine restent
     // celles figées à l'ouverture. Les autres exercices ne bougent pas.
-    var seriesFigees;
+    var seriesFigees, reculsFigesAvant;
     var attendait = consignes.parSlug[slug];
     if (attendait && attendait.consigne && attendait.consigne.etat === 'carte_lest' &&
         lestReponseDeLExercice(slug) !== null) {
       seriesFigees = attendait.seriesRoutine;
+      reculsFigesAvant = attendait.reculsRoutine;
       delete consignes.parSlug[slug];
     }
     // 175 (MOTEUR §10 bis) — DE MÊME, LE LEVIER « VISER N REPS » : une consigne figée au maintien (la plus lourde, au plafond
@@ -7818,6 +7852,7 @@
       var rl = rallongeDe(slug), fs = attendait.consigne.fondement.salle;
       if (Moteur.rallongeChangeLePlafond(rl, fs)) {
         seriesFigees = attendait.seriesRoutine;
+        reculsFigesAvant = attendait.reculsRoutine;
         delete consignes.parSlug[slug];
       }
     }
@@ -7844,6 +7879,7 @@
       // consigne : la semaine allégée en couvre 60 %, et « + Série » ne change
       // pas ce compte en cours de séance.
       if (calculee) calculee.seriesRoutine = seriesFigees !== undefined ? seriesFigees : routineAFiger(slug);
+      if (calculee) calculee.reculsRoutine = typeof reculsFigesAvant === 'number' ? reculsFigesAvant : reculsAFiger(slug);
       // §14 (111) — la ligne dégressive de la routine (ou de la saisie), FIGÉE
       // avec la consigne : « Ajouter une dégressive » n'en fait pas une ligne
       // de la routine en pleine séance.
@@ -7861,6 +7897,7 @@
       var premieres = routineAFiger(slug);
       if (premieres > 0) {
         figee.seriesRoutine = premieres;
+        figee.reculsRoutine = reculsAFiger(slug, true);
         versionConsignes++;
         sauverConsignes();
       }
@@ -9215,7 +9252,7 @@
   }
 
   function escalierDesEntrees(cs) {
-    var noms = {}, seriesRoutine = {}, degressivesRoutine = {};
+    var noms = {}, seriesRoutine = {}, reculsRoutine = {}, degressivesRoutine = {};
     var index = catalogueIndexe();
     Object.keys(index).forEach(function (s) { if (index[s] && index[s].nom) noms[s] = index[s].nom; });
     Object.keys(cs).forEach(function (s) {
@@ -9224,6 +9261,8 @@
       // d'aujourd'hui.
       seriesRoutine[s] = c && typeof c.seriesRoutine === 'number' && c.seriesRoutine > 0
         ? c.seriesRoutine : nombreDeSeriesDeTravail(s);
+      // 02/12/2026 (décision 134) — les reculs de la routine, figés avec la consigne ; une consigne figée avant : les reculs d'aujourd'hui.
+      reculsRoutine[s] = c && typeof c.reculsRoutine === 'number' && c.reculsRoutine >= 0 ? c.reculsRoutine : nombreDeReculs(s);
       // §14 (111) — figée avec la consigne ; une consigne figée avant 111 : la séance d'aujourd'hui.
       degressivesRoutine[s] = c && typeof c.degressiveRoutine === 'boolean' ? c.degressiveRoutine : aUneLigneDegressive(s);
     });
@@ -9266,7 +9305,7 @@
         if (rate) premierEssai[s] = true;
       }
     });
-    return { cartes: cartes, compteurs: compteurs, noms: noms, seriesRoutine: seriesRoutine, marches: marches,
+    return { cartes: cartes, compteurs: compteurs, noms: noms, seriesRoutine: seriesRoutine, reculsRoutine: reculsRoutine, marches: marches,
              degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, premierEssai: premierEssai,
              // 189 (MOTEUR §14.11) — la baisse générale (lue À LA DEMANDE : le plan la demande si une carte est possible), la
              // « série de moins » en cours et les priorités de la séance, que cette réponse ne touche jamais.
@@ -10722,6 +10761,11 @@
     var c = consigneDe(slug);
     return c && typeof c.seriesRoutine === 'number' && c.seriesRoutine > 0 ? c.seriesRoutine : nombreDeSeriesDeTravail(slug);
   }
+  // Les reculs de la routine d'un exercice, figés avec sa consigne (décision 134) : le remplaçant les hérite, comme `nombreDeSeriesRoutine`.
+  function nombreDeReculsRoutine(slug) {
+    var c = consigneDe(slug);
+    return c && typeof c.reculsRoutine === 'number' && c.reculsRoutine >= 0 ? c.reculsRoutine : nombreDeReculs(slug);
+  }
 
   // §14.7 (49-U17) — LA LIGNE EN PLUS, une fois : à l'acceptation, et à la
   // création d'une séance pendant que la série de plus est en cours. Jamais au
@@ -11455,7 +11499,7 @@
       },
       surAnnulerSelection: function () { selectionGroupe = null; rendreSeance(); },
       surTerminer: terminerOuEnregistrer,
-      // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet Saisie, son point et la carte
+      // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet S’entraîner, son point et la carte
       // « Prochaine séance » y ramènent). Le « ⋯ » porte « Modifier » et « S'entraîner ensemble ».
       surReduire: function () {
         allerA(Routeur.RACINE, {});
@@ -13960,7 +14004,7 @@
   }
 
   function rendreSaisie() {
-    // L'onglet Saisie EST la saisie : s'il y a une séance en cours, c'est elle
+    // L'onglet S’entraîner EST la saisie : s'il y a une séance en cours, c'est elle
     // qu'on ouvre. Un rechargement, un retour d'arrière-plan, une app tuée et
     // rouverte — on retombe toujours dedans, sans rien chercher.
     if (seance) return rendreSeance();
@@ -16140,7 +16184,7 @@
       return;
     }
     // Le nom libre et les repos lisent la bibliothèque : on la charge si elle
-    // ne l'est pas encore (on vient des séances, pas de l'onglet Saisie).
+    // ne l'est pas encore (on vient des séances, pas de l'onglet S’entraîner).
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     Rendu.rendreFeuilleEnFaireUneRoutine($('feuille-contenu'), {
       sujet: ligne.titre || 'Séance',
@@ -17408,7 +17452,7 @@
     chrono = null;
     sauverSeance();
     // ⚠️ REMPLACER, PAS EMPILER (chantier 47) — comme `refaireSeance` juste en
-    // dessous, et comme les CINQ autres entrées dans l'onglet Saisie. Ces deux
+    // dessous, et comme les CINQ autres entrées dans l'onglet S’entraîner. Ces deux
     // lignes-ci étaient les seules à empiler, et c'est ce qui rendait le retour
     // faux : un aller-retour « Modifier → Enregistrer » laissait deux entrées
     // de plus, si bien que « ← Séances » remontait sur /saisie au lieu des
@@ -19706,7 +19750,7 @@
       },
       // 60-5 — LA FEUILLE VÉRIFIE AVANT DE SE FERMER (ECRAN-PROFIL §3.1), par la vérification de
       // l'inscription (`Donnees.pseudoPris`, les trois états de §5.2). Pris : un refus, avec ses deux
-      // alternatives (celles de l'e-mail du compte), la feuille reste ouverte et RIEN n'est écrit. Libre,
+      // alternatives (neutres, jamais tirées de l'e-mail), la feuille reste ouverte et RIEN n'est écrit. Libre,
       // ou « on ne sait pas » (hors ligne, la fonction absente) : `null`, la feuille se ferme et l'envoi
       // part — la base reste l'autorité (`envoyerProfilMaintenant`). Son propre pseudo n'est « pris » que
       // par lui-même : il ne se redemande pas.
@@ -20887,8 +20931,8 @@
   }
 
   // Vérifié À LA FRAPPE, et le refus PROPOSE DEUX ALTERNATIVES (§3.1) — sinon
-  // on tâtonne. Les alternatives se dérivent de l'e-mail déjà saisi : « mel »
-  // avec melodie.dupont@… donne « melodie » et « mel_d ».
+  // on tâtonne. Les alternatives sont NEUTRES (un mot de salle et un nombre,
+  // `barre_42`) : jamais tirées de l'e-mail (décision 121).
   function surFrappePseudo() {
     var e = etatEntree();
     pseudoPris = null;

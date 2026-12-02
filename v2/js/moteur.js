@@ -4817,7 +4817,13 @@
   // exercices auront une consigne ce jour-là.
   function structureAllegee(structure) {
     return copieStructure(structure).map(function (e) {
-      if (aDesMuscles(e) && !enDuree(e) && e.tr > 0) e.tr = seriesAllegees(e.tr);
+      if (aDesMuscles(e) && !enDuree(e) && e.tr > 0) {
+        // 02/12/2026 (décision 134) — 60 % des séries de la routine, RECULS COMPRIS : la grosse série d'abord, puis les premiers reculs.
+        var garde = seriesAllegees(e.tr + e.rec);
+        var trGardees = Math.min(e.tr, garde);
+        e.rec = garde - trGardees;
+        e.tr = trGardees;
+      }
       return e;
     });
   }
@@ -9953,19 +9959,21 @@
   // ne porte toujours aucun pari (§9.15.4).
   // Le signe moins (U+2212) est celui de la phrase décidée, écrit tel quel :
   // une phrase fixe, aucun nombre formaté ici.
-  var DETAIL_DEGRESSIVE = '−20 à 25 %, sans repos, jusqu\'à l\'échec. ' +
-    'La même croissance en moins de temps (Sødal et al. 2023).';
+  // 02/12/2026 (I292, déc. 102 et 123) — la source dit ce qu'elle a mesuré : des 19-27 ans, à l'échec, sur machine (Sødal et al. 2023). La dégressive
+  // proposée n'existe que là où « jusqu'au bout » se dit (ni barre, ni personne protégée, ni zone à ménager). Une ligne qui demande une réserve n'a pas de « Pourquoi ? » à elle (rien ne l'affiche).
+  var DETAIL_DEGRESSIVE = '−20 à 25 %, sans repos, jusqu\'au bout. ' +
+    'La même croissance en moins de temps (Sødal et al. 2023, des 19-27 ans, à l\'échec, sur machine).';
   var QUESTION_DEGRESSIVE = ' Une dégressive après ta dernière série ?';
 
   // LES CONDITIONS, toutes requises : une isolation (`polyarticulaire` faux —
   // `estPolyarticulaire`, la définition de la salle) ; la routine (ou la
   // saisie) n'a pas déjà de ligne dégressive sur l'exercice ; ni en sèche, ni
   // en zone force (Lourd, Mix), ni en décharge (semaine allégée ou décharge
-  // planifiée), ni en Entretenir (I13), ni pour un débutant, ni en « Me ménager » (`menager`, 01/12/2026, I291).
+  // planifiée), ni en Entretenir (I13), ni pour un débutant, ni en « Me ménager » (`menager`, 01/12/2026, I291), ni pour une personne protégée ni sur une zone à ménager (`protegee`, `zoneMenagee`, 02/12/2026, I292).
   function degressivePossible(o) {
     var c = o || {};
     return c.polyarticulaire === false && !estZoneForce(c.zone) && c.phase !== 'seche' &&
-      !c.allegee && !c.entretien && !c.debutant && !c.menager && !c.aUneDegressive;
+      !c.allegee && !c.entretien && !c.debutant && !c.menager && !c.protegee && !c.zoneMenagee && !c.aUneDegressive;
   }
 
   // Une dégressive a-t-elle été proposée (acceptée ou refusée) depuis le
@@ -12156,6 +12164,9 @@
   var VISEE_SECONDE = [4, 6];
   var REPS_MIN_CHAINE = 4;
   var PHRASE_BARRE_LOURDE = 'À la barre lourde, une seule baisse.';
+  // 02/12/2026 (I292, déc. 102 et 123, GRILLES-MODULABLES Q1) — LA DÉGRESSIVE À LA BARRE : le coach ne la remplit pas, une ligne vide dit pourquoi (une seule phrase pour toutes les lignes
+  // dégressives de la barre) et porte ses deux gestes. « La barre » est `plancherDeBarre(cleDePlancher(…)) !== null` : le roumain et les jambes tendues y sont (déc. 93).
+  var PHRASE_PAS_DE_DEGRESSIVE_A_LA_BARRE = 'Pas de dégressive à la barre : fais-la à la presse, ou fais-en une série normale.';
   var PHRASE_TROISIEME = 'Deux baisses au plus : une troisième fatigue sans rien ajouter.';
 
   // « Soulevé au sol » (§9.15.1) : le conventionnel, le sumo, la barre
@@ -12789,6 +12800,23 @@
   // pas remplir rend `{ charge: null, phrase, gestes }` : la phrase dit
   // pourquoi, les gestes proposent d'en faire une série normale ou de la retirer.
   var GESTES_DEGRESSIVE_VIDE = ['serie_normale', 'retirer'];
+  // 02/12/2026 (I292, déc. 102 et 123) — CE QU'UNE LIGNE DÉGRESSIVE DEMANDE, UNE FONCTION : `{ vide: true }` (le coach ne la remplit pas), `{ reserve: N }` (remplie, « N en réserve ») ou
+  // `{ reserve: null }` (remplie, « jusqu'au bout »). La case la plus prudente gagne : vide > N en réserve > jusqu'au bout.
+  //   `plancher` : `plancherDeBarre(cleDePlancher(…))` de l'exercice (un nombre : une barre ; `null` : pas une barre) ;
+  //   `protegee` (65 ans et plus connus, débutant, Forme), `menager` (« Me ménager ») et `menagee` (une zone à ménager : le prédicat d'I282) ferment ; `reglage` : `'franc'` ouvre la barre seulement.
+  // À la barre : vide, sauf « Me pousser » d'une personne ni protégée ni à ménager : remplie au plancher de la barre (1, et 2 au soulevé). Hors barre : N = 2 pour qui est protégé ou à ménager.
+  function regleDeLaDegressive(o) {
+    var x = o || {};
+    var ferme = x.protegee === true || x.menager === true || x.menagee === true;
+    var plancher = nombre(x.plancher);
+    if (plancher !== null) return ferme || x.reglage !== 'franc' ? { vide: true } : { vide: false, reserve: plancher };
+    return { vide: false, reserve: ferme ? RESERVE_PLANCHER : null };
+  }
+  // « jusqu'au bout » ou « N en réserve » : la fin d'une phrase de dégressive. Le nombre est une constante du moteur (`regle('constante')`).
+  function finDeDegressive(reserve) {
+    var r = nombre(reserve);
+    return r === null ? 'jusqu\'au bout' : nombreFr(r, regle('constante')) + ' en réserve';
+  }
   function degressiveVide(phrase) {
     return { charge: null, vise: null, repos: null, phrase: phrase, gestes: GESTES_DEGRESSIVE_VIDE.slice() };
   }
@@ -12841,6 +12869,7 @@
   function degressiveDe(entree) {
     var e = entree || {};
     var rang = nombre(e.rang) || 1;
+    if (e.vide === true) return degressiveVide(PHRASE_PAS_DE_DEGRESSIVE_A_LA_BARRE);
     if (rang >= 2 && e.lourde) return degressiveVide(PHRASE_BARRE_LOURDE);
     if (rang >= 3) return degressiveVide(PHRASE_TROISIEME);
     var rp = nombre(e.reps_premiere);
@@ -12857,7 +12886,7 @@
     // plus proche que la salle fait (245) — une barre fixe, une paire d'haltères. À la
     // barre fixe, on change de barre : « Prends la barre de 20 kg. »
     var salle = e.salle ? salleEnVigueur(e.salle, der) : null;
-    if (salle) return degressiveDeLaSalle(salle, der, nombre(e.reps_travail), seconde);
+    if (salle) return degressiveDeLaSalle(salle, der, nombre(e.reps_travail), seconde, e.reserve);
     var barre = estBarre(e.equipement);
     var charge = null, choix = null;
     if (!barre) {
@@ -12887,22 +12916,25 @@
       return {
         charge: charge, vise: vise, repos: 0, enleve: enleve,
         phrase: 'Enlève ' + Modele().charge(enleve, undefined, regle('degressive.enleve')) + ' de chaque côté : ' +
-          Modele().charge(charge, undefined, regle('degressive')) + '. Sans repos, jusqu\'à l\'échec. ' + visee
+          Modele().charge(charge, undefined, regle('degressive')) + '. Sans repos, ' + finDeDegressive(e.reserve) + '. ' + visee
       };
     }
     return {
       charge: charge, vise: vise, repos: 0, choix: choix,
       phrase: debutPhrase + ' : ' + Modele().charge(charge, undefined, regle('degressive')) +
-        ', sans repos, jusqu\'à l\'échec. ' + visee
+        ', sans repos, ' + finDeDegressive(e.reserve) + '. ' + visee
     };
   }
 
   // 259 — L'ANNONCE DE LA DÉGRESSIVE, SUR LA SÉRIE D'AVANT : « Dernière série : 12 reps, puis baisse à 25 kg et continue. » Les reps sont
   // celles visées de la série ; la charge, celle que `degressiveDe` a déjà calculée (`degressiveLaPlusProche`, I132) — rien n'est recalculé ici.
   // Charge inconnue (la dégressive n'a pas pu se calculer) : « puis baisse la charge et continue » ; reps inconnues : « Dernière série, puis … ».
-  function phraseAvantDegressive(reps, charge) {
-    var r = nombre(reps), c = nombre(charge);
+  // 02/12/2026 (I292, T2) — sans charge (la ligne est vide : « Trop léger… », « Pas de dégressive à la barre ») il n'y a RIEN à annoncer : le plan n'appelle plus cette fonction, il ne pose pas d'annonce.
+  // Une réserve demandée (`reserve`, un nombre) : « …, puis baisse à 25 kg, 2 en réserve. » ; « et continue » reste pour « jusqu'au bout ».
+  function phraseAvantDegressive(reps, charge, reserve) {
+    var r = nombre(reps), c = nombre(charge), v = nombre(reserve);
     var debut = r !== null && r > 0 ? 'Dernière série : ' + nombreFr(r) + (r === 1 ? ' rep' : ' reps') : 'Dernière série';
+    if (c !== null && c > 0 && v !== null) return debut + ', puis baisse à ' + enKg(c) + ', ' + nombreFr(v, regle('constante')) + ' en réserve.';
     var suite = c !== null && c > 0 ? 'baisse à ' + enKg(c) : 'baisse la charge';
     return debut + ', puis ' + suite + ' et continue.';
   }
@@ -12919,20 +12951,20 @@
   }
   // §10 bis (108) — la dégressive dans la salle déclarée : la charge qu'elle
   // fait juste sous −22,5 %, toujours sous la dernière série de travail.
-  function degressiveDeLaSalle(salle, der, reps, seconde) {
+  function degressiveDeLaSalle(salle, der, reps, seconde, reserve) {
     // 245 (C2) — la charge que la salle fait la plus proche de la baisse visée, dans la fenêtre ; sinon rien.
     var choix = degressiveLaPlusProche(der, seconde ? BAISSE_SECONDE : BAISSE_DEGRESSIVE, chargesDeLaSalle(salle), null);
     if (choix.charge === null) return degressiveVide('Trop léger pour une dégressive.');
     var charge = choix.charge;
     var vise = seconde ? VISEE_SECONDE.slice() : viseeDegressive(reps);
-    var suite = 'Sans repos, jusqu\'à l\'échec. ' + phraseViseeDegressive(vise);
+    var suite = 'Sans repos, ' + finDeDegressive(reserve) + '. ' + phraseViseeDegressive(vise);
     if (SALLE_BARRES.indexOf(salle.materiel) >= 0) {
       return { charge: charge, vise: vise, repos: 0, barreFixe: true, choix: choix,
                phrase: 'Prends la barre de ' + Modele().charge(charge, undefined, regle('degressive')) + '. ' + suite };
     }
     return { charge: charge, vise: vise, repos: 0, choix: choix,
              phrase: (seconde ? 'Deuxième baisse' : 'Dégressive') + ' : ' + Modele().charge(charge, undefined, regle('degressive')) +
-               ', sans repos, jusqu\'à l\'échec. ' + phraseViseeDegressive(vise) };
+               ', sans repos, ' + finDeDegressive(reserve) + '. ' + phraseViseeDegressive(vise) };
   }
 
   // ══ 193-1 (MOTEUR §9.28) — LA SÉRIE DE RECUL : SA CHARGE, SON ÉCART ═══════════════════════════════════════════════════════
@@ -14908,6 +14940,9 @@
     CHAUFFE_SEUIL_MAX: CHAUFFE_SEUIL_MAX,
     CHAUFFE_PLAFOND: CHAUFFE_PLAFOND,
     degressiveDe: degressiveDe,
+    regleDeLaDegressive: regleDeLaDegressive,
+    finDeDegressive: finDeDegressive,
+    PHRASE_PAS_DE_DEGRESSIVE_A_LA_BARRE: PHRASE_PAS_DE_DEGRESSIVE_A_LA_BARRE,
     phraseAvantDegressive: phraseAvantDegressive,
     // 193-1 (§9.28) — la série de recul.
     reculDe: reculDe,

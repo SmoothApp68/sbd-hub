@@ -1977,7 +1977,7 @@ const ALIAS_COMMUNS = [
   await page.evaluate(() => {
     document.getElementById("onglet-saisie").click();
   });
-  await jusqua('onglet Saisie', () => vueVisible(page, 'vue-saisie'));
+  await jusqua('onglet S’entraîner', () => vueVisible(page, 'vue-saisie'));
   await calme('changement d’onglet : rien ne part');
   await rendu(page);
   ok('[46] changer d’onglet referme le mode — il ne traverse pas les écrans',
@@ -2793,7 +2793,7 @@ const ALIAS_COMMUNS = [
       === '["vue-connexion"]',
     await page4.evaluate(() => location.pathname));
   ok('[46 §2 ter] la phrase d’accueil, et plus aucun « v2 · socle »',
-    /ne raconte pas d’histoires/.test(await page4.evaluate(() =>
+    /Le coach qui s’explique\./.test(await page4.evaluate(() =>
       (document.querySelector('#entree-phrase') || {}).textContent || '')) &&
     await page4.evaluate(() => !document.querySelector('.jalon')),
     await page4.evaluate(() => (document.querySelector('#entree-phrase') || {}).textContent || ''));
@@ -2818,7 +2818,7 @@ const ALIAS_COMMUNS = [
   // en base (le banc répond PGRST202) : l'écran doit se TAIRE sur la
   // disponibilité, et surtout ne pas retenir l'inscription.
   await page4.fill('#champ-pseudo', 'melodie');
-  await page4.fill('#champ-email', 'melodie.dupont@exemple.fr');
+  await page4.fill('#champ-email', 'prenom.nom@exemple.fr');
   const sondesAvant = base.envois.filter((e) => e.table === 'pseudo_libre').length;
   await page4.fill('#champ-mdp', 'motdepasse1');
       await page4.check('#champ-age15');

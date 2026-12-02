@@ -2450,60 +2450,51 @@
     return s.slice(0, PSEUDO_MAX).replace(/_+$/, '');
   }
 
-  // ── Les deux alternatives (§3.1) ─────────────────────────────────────────
+  // ── Les deux alternatives (§3.1, décision 121) ───────────────────────────
   //
   // « Le refus PROPOSE DEUX ALTERNATIVES — sinon on tâtonne. »
   //
-  // ⚠️ LA MAQUETTE MONTRE « melodie » ET « mel_d » POUR « mel », et ces deux-là
-  // ne se devinent pas d'un pseudo seul : « melodie » est une EXPANSION. Elles
-  // se dérivent en revanche exactement de l'ADRESSE E-MAIL, qui est saisie sur
-  // le même écran — `melodie.dupont@…` donne « melodie » par sa première partie
-  // et « mel_d » par l'initiale de la seconde. C'est donc l'e-mail qu'on lit, et
-  // les suffixes numériques ne servent que de repli.
-  //
-  // Rien n'est proposé qui soit invalide, déjà pris, ou égal à ce qui vient
-  // d'être refusé.
+  // ⚠️ Un pseudo est PUBLIC, l'e-mail ne l'est pas (décision 121 d'Aurélien, 02/12/2026) : les
+  // propositions sont NEUTRES — un mot de salle et un nombre (`barre_42`, `squat_317`) — et ne
+  // lisent JAMAIS l'adresse e-mail, ni le pseudo tapé (qui peut être un prénom). `contexte.email`
+  // est ignoré exprès. Le tirage est DÉTERMINISTE (graine = le pseudo refusé) : le rendu reste pur,
+  // et la même frappe redonne les mêmes propositions. Format : `[a-z0-9_]`, 3 à 20 caractères
+  // (`normaliserPseudo`, `PSEUDO_MIN`/`PSEUDO_MAX`). La disponibilité ne change pas de chemin :
+  // celles que l'on sait prises (`contexte.pris`) sont sautées ; la base reste l'autorité à l'envoi.
+  // Mots de salle, français, sans genre ni nom de personne ; aucun ne contient « nom ».
+  var MOTS_DE_SALLE = ['barre', 'squat', 'banc', 'fonte', 'disque', 'rack', 'tirage', 'charge',
+                       'serie', 'chauffe', 'tempo', 'gainage', 'presse', 'traction', 'poids', 'force',
+                       'rep', 'magnesie', 'plateau', 'collier'];
+
+  // Un petit hachage (FNV-1a, 32 bits) : de quoi varier les tirages, rien de plus.
+  function graineDe(texte) {
+    var h = 2166136261;
+    for (var i = 0; i < texte.length; i++) {
+      h ^= texte.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h;
+  }
+
   function alternatives(brut, contexte) {
     var ctx = contexte || {};
     var base = normaliserPseudo(brut);
     var pris = {};
     (ctx.pris || []).forEach(function (n) { pris[normaliserPseudo(n)] = true; });
 
-    var bouts = [];
-    var local = String(ctx.email || '').split('@')[0];
-    if (local) {
-      bouts = normaliserPseudo(local).split('_').filter(Boolean);
-    }
-
-    var candidats = [], i;
-    // 1. La PREMIÈRE partie de l'e-mail : « melodie.dupont@… » donne « melodie ».
-    if (bouts.length) candidats.push(bouts[0]);
-    // 2. Ce qui a été tapé, plus l'initiale de la partie suivante : « mel_d ».
-    if (base && bouts.length > 1) {
-      for (i = 1; i < bouts.length; i++) candidats.push(base + '_' + bouts[i].charAt(0));
-    }
-    // 3. L'e-mail EN ENTIER, en dernier recours seulement. « melodie_dupont »
-    //    est un identifiant lisible PARTOUT — donc un nom de famille exposé à
-    //    tout le monde. On ne le propose pas d'emblée, on le garde pour le cas
-    //    où les deux formes courtes sont prises.
-    if (bouts.length > 1) candidats.push(bouts.join('_'));
-    // 4. Repli pur : des suffixes. Sans e-mail exploitable, c'est tout ce qu'on
-    //    a — et deux suggestions valent mieux qu'un refus sec.
-    if (base) {
-      for (i = 2; i <= 9; i++) candidats.push(base + i);
-      for (i = 1; i <= 9; i++) candidats.push(base + '_' + i);
-    }
-
     var sortie = [], vus = {};
     vus[base] = true;
-    candidats.forEach(function (c) {
-      if (sortie.length >= 2) return;
-      var p = normaliserPseudo(c);
-      if (!p || vus[p] || pris[p]) return;
-      if (p.length < PSEUDO_MIN || p.length > PSEUDO_MAX) return;
+    var graine = graineDe(base);
+    for (var k = 0; k < 200 && sortie.length < 2; k++) {
+      var h = graineDe(base + '|' + k) ^ graine;
+      var mot = MOTS_DE_SALLE[(h >>> 0) % MOTS_DE_SALLE.length];
+      var nombre = 10 + (((h >>> 0) >>> 5) % 990);            // 10 à 999
+      var p = normaliserPseudo(mot + '_' + nombre);
+      if (!p || vus[p] || pris[p]) continue;
+      if (p.length < PSEUDO_MIN || p.length > PSEUDO_MAX) continue;
       vus[p] = true;
       sortie.push(p);
-    });
+    }
     return sortie;
   }
 

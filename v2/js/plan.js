@@ -884,9 +884,13 @@
     // 22,5 % d'une charge nulle ou négative n'a pas de sens (I30). Aucun objet,
     // pas seulement aucune charge.
     if (charge !== null && charge <= 0) return sortie;
+    // 02/12/2026 (I292, déc. 102 et 123) — ce que la ligne demande : vide (la barre, par défaut), « N en réserve » (la barre en « Me pousser », une personne protégée, « Me ménager », une zone à ménager) ou « jusqu'au bout ».
+    var regleD = M.regleDeLaDegressive({ plancher: materiel.plancher === undefined ? null : materiel.plancher, protegee: materiel.protegee === true,
+                                         menager: materiel.menager === true, menagee: materiel.aMenager === true, reglage: materiel.reglage });
     var capD = Voix().capturer(function () {
       return M.degressiveDe({ equipement: materiel.equipement, derniere_serie: charge,
-                             reps_travail: reps, cran: materiel.pas, salle: materiel.salle || null });
+                             reps_travail: reps, cran: materiel.pas, salle: materiel.salle || null,
+                             vide: regleD.vide, reserve: regleD.reserve });
     });
     var d = capD.texte;
     sortie.citations.degressive = capD.citations;
@@ -894,9 +898,11 @@
                        repos: d.repos === undefined ? null : d.repos, phrase: d.phrase };
     if (!deg.validee) deg.fantome = { charge: d.charge, reps: null, source: 'degressive' };
     sortie.degressive = { iSerie: deg.iSerie, apres: t.iSerie, reference: charge,
-                          charge: d.charge, repos: deg.degressive.repos, phrase: d.phrase,
-                          // 259 — l'annonce de la série d'avant (reps visées de la série, charge déjà calculée) ; l'écran la pose sur la ligne `apres`.
-                          annonce: M.phraseAvantDegressive(reps, d.charge) };
+                          charge: d.charge, repos: deg.degressive.repos, phrase: d.phrase };
+    // 259 — l'annonce de la série d'avant (reps visées de la série, charge déjà calculée) ; l'écran la pose sur la ligne `apres`.
+    // 02/12/2026 (I292, T2) — une ligne que le coach ne remplit pas n'annonce rien : « puis baisse la charge et continue » contredirait sa phrase (I144 amendé).
+    if (d.charge !== null && d.charge !== undefined) sortie.degressive.annonce = M.phraseAvantDegressive(reps, d.charge, regleD.reserve);
+    if (regleD.reserve !== null && regleD.reserve !== undefined) sortie.degressive.reserve = regleD.reserve;
     // §9.15.3 (94) — à la barre, ce qu'on enlève de chaque côté ; une ligne
     // que le coach ne peut pas remplir porte ses deux gestes (« En faire une
     // série normale », « La retirer »), tant qu'elle n'est pas faite.
@@ -931,7 +937,8 @@
         var capK = Voix().capturer(function () {
           return M.degressiveDe({ equipement: materiel.equipement, derniere_serie: refPrec, reps_travail: reps,
                                   cran: materiel.pas, salle: materiel.salle || null, rang: rang,
-                                  lourde: !!materiel.lourde, reps_premiere: repsPremiere });
+                                  lourde: !!materiel.lourde, reps_premiere: repsPremiere,
+                                  vide: regleD.vide, reserve: regleD.reserve });
         });
         dk = capK.texte;
         citK = capK.citations;
@@ -1265,6 +1272,13 @@
     // 193-5 — les reculs à PLUS de reps que la grosse série : le max du jour. Les reps de la grosse série : faites, sinon proposées
     // ou visées ; sa marge : notée, sinon la visée de la consigne, sinon 0. Rien de connu : la 193-1.
     var grosseReps = null, margeGrosse = null;
+    // 02/12/2026 (décision 134) — EN DÉCHARGE, LE RECUL GARDÉ EST CELUI D'UNE SEMAINE NORMALE : la ligne de la grosse série a perdu des reps à charge égale
+    // (`avant.vise` − `ligne.vise`) ; sa marge supposée, non notée, les compte (le max du jour dit est le vrai), et le choix 193-1 / 193-5 se lit sur les
+    // reps d'AVANT la décharge. La décharge touche le NOMBRE de reculs, jamais leur charge.
+    var allegeeR = consigne && consigne.allegee ? consigne.allegee : null;
+    var avantVise = allegeeR && allegeeR.avant ? nombre(allegeeR.avant.vise) : null;
+    var viseAllegee = allegeeR && consigne.ligne ? nombre(consigne.ligne.vise) : null;
+    var repsPerdues = avantVise !== null && viseAllegee !== null && avantVise > viseAllegee ? avantVise - viseAllegee : 0;
     if (ligneGrosse !== null) {
       var srG = liste[ligneGrosse.iSerie] || {};
       if (ligneGrosse.validee) grosseReps = nombre(srG.reps);
@@ -1279,6 +1293,7 @@
         // et à celui de la population protégée ou de la reprise longue (CONTRA-723 C4 : l'affichée, comme I235 ; un chiffre même sur une ligne de test).
         margeGrosse = M.plancherDeReserve(M.reserveVisee({ zone: consigne.zone, role: roleDeLaVisee({ lignes: lignes }), reglage: o.reglage }),
           o.protegee === true || M.enRepriseLongue(consigne), o.famille || null);
+        if (margeGrosse !== null) margeGrosse += repsPerdues;
       }
       if (margeGrosse === null) margeGrosse = 0;
     }
@@ -1289,6 +1304,8 @@
       { bas: zoneDuJour ? zoneDuJour.bas : null, objectif: o.objectif || null, barre: !!(materiel && materiel.equipement === 'barre') });
     var correction = M.correctionDeRecul(pool);
     var capM = V.capturer(function () {
+      // Des reculs qui n'avaient pas plus de reps que la grosse série d'AVANT la décharge restent sur leur écart appris (193-1) : la ligne allégée a perdu des reps, pas eux.
+      if (avantVise !== null && aujourdhui !== null && !(aujourdhui > avantVise)) return null;
       return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur,
                             cran: cran, salle: salle });
     });
@@ -1341,6 +1358,8 @@
         if (o.phase !== undefined) fondement.phase = o.phase;
         if (o.objectif !== undefined) fondement.objectif = o.objectif;
         if (o.occurrence) fondement.occurrence = o.occurrence;
+        // Décharge : le pari d'un recul gardé dit « allégée » (I19) et ne compte pas dans « le coach en a tenu N sur M » (`Bilan.compteLe`).
+        if (allegeeR) fondement.allegee = true;
         sortie.paris[l.iSerie] = { module: 'moteur.consigne', exercise_slug: o.slug === undefined ? null : o.slug, grandeur: 'reps',
                                    valeur_predite: vise, borne_basse: null, borne_haute: null, fondement: fondement };
       }
@@ -1631,6 +1650,13 @@
   }
 
   // Lot F, A1 (I241) — `famille` : la barre de l'exercice (`familleDeLExercice`), ou `null`.
+  // 02/12/2026 (décision 134) — LA BASE DE LA DÉCHARGE : les séries de travail de la routine, reculs compris (`seriesRoutine` + `reculsRoutine`).
+  // `seriesRoutine` seul reste le compte des cinq autres règles (série de plus, de moins, « alléger », G7, I32) : on ne l'élargit pas.
+  function baseDeDecharge(series, reculs) {
+    var n = nombre(series), r = nombre(reculs);
+    return n === null ? null : n + (r !== null && r > 0 ? r : 0);
+  }
+
   function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille) {
     var S = Seance(), M = Moteur();
     var series = (exo && exo.series) || [];
@@ -2220,7 +2246,13 @@
       salle: cat.salle || null,
       // 151 — la barre lourde (les quatre barres et leurs frères à la barre, la définition du générateur) : une
       // seule baisse. Lue à l'appel ; sans générateur chargé, jamais lourde.
-      lourde: !!(racine.THGenerateur && racine.THGenerateur.estBarreLourde && racine.THGenerateur.estBarreLourde(slug, catalogue))
+      // 02/12/2026 (I292) — « la barre » de la dégressive est LE PLANCHER (`cleDePlancherDe`, déc. 93 : le roumain y est), plus `estBarreLourde` ; `plancher` est celui de la barre, ou `null`.
+      lourde: M.plancherDeBarre(cleDePlancherDe(catalogue, slug)) !== null,
+      plancher: M.plancherDeBarre(cleDePlancherDe(catalogue, slug)),
+      // Ce qui ferme la dégressive du coach : le prédicat d'I282 (la zone à ménager du profil, CHOISIE ou non, ou l'exercice que le moteur tient hors de Lourd), « Me ménager », « Me pousser ».
+      aMenager: !!zm || !!(consigneDuSlug && consigneDuSlug.fondement && consigneDuSlug.fondement.menagee === true),
+      menager: c.menager === true,
+      reglage: c.reglage || null
     };
   }
 
@@ -2541,7 +2573,7 @@
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
     var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci, zonesMenagees: e.zonesMenagees || null,
                         e1rms: e.e1rms || null, ajoutees: e.chauffesAjoutees || null, gestes: seance.gestes,
-                        duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e) };
+                        duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e) };
     var priorites = prioritesDuPlan(e.priorites);
     // §9.17 (50-1) — CE QUE LE PLAN PORTE, pour qu'I13 et I28 à I31 se vérifient
     // sur lui seul : la mesure de chaque exercice (`catalogue`), son mode
@@ -2574,6 +2606,8 @@
     // la séance reste celle que la personne a posée. I13 le garde.
     var esc = intentionProfil === 'entretien' ? { allegee: null, carte: null } : escalierDuPlan(e, seance, consignes);
     var seriesRoutine = (e.escalier && e.escalier.seriesRoutine) || {};
+    // 02/12/2026 (décision 134) — les reculs de la routine, figés avec elle (`reculsRoutine`, à côté de `seriesRoutine` dont le sens ne change pas).
+    var reculsRoutine = (e.escalier && e.escalier.reculsRoutine) || {};
     // §14 (111) — le DÉBUTANT (« moins d'un an », `Profil.estDebutant`), gelé
     // pour la séance par l'app : la dégressive proposée ne lui est jamais faite.
     var debutant = e.debutant === true;
@@ -2725,7 +2759,7 @@
         var intentionX = Moteur().intentionDe(intentionProfil, modeX);
         var x = planDExercice(exo, i, c, Seance().parisDeLOccurrence(e.paris || [], seance, i), seance.id, e.reglage, suite, seance.debut,
           intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes), phase,
-          esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? seriesRoutine[slug] : null, m,
+          esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]) : null, m,
           Object.prototype.hasOwnProperty.call(plus, slug) ? plus[slug] : null,
           Seance().exerciceFini(seance, slug),
           precedentPourLeMoteur(Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null, salleEl),
@@ -3943,11 +3977,25 @@
       var alleger = !!x.consigne.alleger;
       if (!semaine && !alleger) return;
       if (typeof iExo === 'number' && x.iExo !== iExo) return;
-      (x.lignes || []).filter(function (l) {
+      // 02/12/2026 (décision 134, MOTEUR §9.28, I19 amendé) — LA DÉCHARGE GARDE 60 % DES SÉRIES DE LA ROUTINE, RECULS COMPRIS : après les
+      // lignes de travail couvertes (la grosse série) et les reculs déjà validés, les PREMIERS reculs non validés jusqu'au compte
+      // `allegee.series`. Les autres partent. Une ligne validée n'est jamais retirée, et elle compte.
+      var lignesX = (x.lignes || []).slice().sort(function (p, q) { return p.iSerie - q.iSerie; });
+      var restantAGarder = 0;
+      if (semaine) {
+        var dejaGardees = lignesX.filter(function (l) {
+          return (l.type === 'travail' && (l.validee || l.role !== 'hors')) || (l.type === 'recul' && l.validee);
+        }).length;
+        var dit = nombre(x.consigne.allegee.series);
+        restantAGarder = Math.max(0, (dit === null ? 0 : dit) - dejaGardees);
+      }
+      lignesX.filter(function (l) {
         if (l.validee) return false;
         if (l.role === 'hors' && l.type === 'travail') return true;
-        // 193-1 — la semaine allégée retire aussi les reculs non validés : sans grosse série pleine, pas de séries de recul.
-        if (semaine && l.type === 'recul') return true;
+        if (semaine && l.type === 'recul') {
+          if (restantAGarder > 0) { restantAGarder -= 1; return false; }
+          return true;
+        }
         return alleger && l.type === 'degressive';
       }).map(function (l) { return l.iSerie; }).sort(function (a, b) { return b - a; })
         .forEach(function (i) { sortie.push({ iExo: x.iExo, iSerie: i }); });
@@ -4424,6 +4472,9 @@
       entretien: Moteur().intentionDe(intentionProfil || 'progresser', modeX) === 'entretien',
       debutant: e.debutant === true,
       menager: menagerDeEntrees(e),   // I291 : aucune dégressive proposée en « Me ménager »
+      // I292 : ni pour une personne protégée, ni sur une zone à ménager du profil (le prédicat d'I282, `fondement.menagee` en moins : la consigne n'est pas là).
+      protegee: protegeeDeEntrees(e),
+      zoneMenagee: !!(e.zonesMenagees && slug && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) && e.zonesMenagees[slug]),
       aUneDegressive: degressiveDeLaRoutine(e, seance, slug)
     };
   }
@@ -6086,8 +6137,10 @@
       if (c && typeof c.seriesRoutine === 'number' && c.seriesRoutine > 0 && c.seriesRoutine !== tr) {
         erreurs.push(nom + 'la consigne lit ' + c.seriesRoutine + ' séries de routine, la routine complète en a ' + tr);
       }
-      if (x.consigne.allegee && x.consigne.allegee.routine !== null && x.consigne.allegee.routine !== tr) {
-        erreurs.push(nom + 'la semaine allégée part de ' + x.consigne.allegee.routine + ' séries, la routine complète en a ' + tr);
+      // 02/12/2026 (décision 134) — la base de la décharge compte les reculs de la routine complète (`rec`), à côté de ses séries de travail.
+      var trRec = tr + (completDe[x.slug].rec > 0 ? completDe[x.slug].rec : 0);
+      if (x.consigne.allegee && x.consigne.allegee.routine !== null && x.consigne.allegee.routine !== trRec) {
+        erreurs.push(nom + 'la semaine allégée part de ' + x.consigne.allegee.routine + ' séries, la routine complète en a ' + trRec);
       }
       if (x.consigne.serieDePlus && x.consigne.serieDePlus.routine !== tr) {
         erreurs.push(nom + 'la série de plus part de ' + x.consigne.serieDePlus.routine + ' séries, la routine complète en a ' + tr);
@@ -6345,6 +6398,17 @@
       var attendu = Math.min(a.series, travail);
       if (couvertes !== attendu) {
         err(couvertes + ' ligne(s) couverte(s), pour ' + attendu + ' attendue(s) (60 % de ' + base + ')');
+      }
+      // 02/12/2026 (décision 134, I19 amendé, aucun numéro de plus) — LE NOMBRE DE SÉRIES POSÉ EST LE NOMBRE ANNONCÉ, reculs compris : T lignes de
+      // travail ou de recul, R que la coupe retire, N celles qu'elle ne retire jamais (validées ou couvertes). T − R = max(min(a.series, T), N).
+      var posables = (x.lignes || []).filter(function (l) { return l.type === 'travail' || l.type === 'recul'; });
+      var retirees = {};
+      lignesARetirer(plan, x.iExo).forEach(function (r) { retirees[r.iSerie] = true; });
+      var posees = posables.filter(function (l) { return retirees[l.iSerie] !== true; }).length;
+      var intouchables = posables.filter(function (l) { return l.validee || l.role !== 'hors'; }).length;
+      var annoncees = Math.max(Math.min(a.series, posables.length), intouchables);
+      if (posees !== annoncees) {
+        err(posees + ' série(s) posée(s) après la coupe, pour ' + annoncees + ' annoncée(s) (60 % de ' + base + ', reculs compris)');
       }
       (x.paris || []).forEach(function (q, i) {
         if (q && !(q.fondement && q.fondement.allegee === true)) err('le pari de la série ' + i + ' ne dit pas « allégée »');
@@ -7155,6 +7219,7 @@
     verifierPlaceRelue(plan, entrees, erreurs);
     verifierSansLourd(plan, entrees, erreurs);
     verifierMenager(plan, entrees, erreurs);
+    verifierDegressiveDeLaBarre(plan, entrees, erreurs);
     verifierAnnonce(plan, erreurs);
     verifierRegimes(plan, entrees, erreurs);
     verifierSuiteAujourdhui(plan, erreurs);
@@ -8401,6 +8466,33 @@
       if (m.carte && m.carte.nouvelle_zone === 'lourd') erreurs.push('I291 — exercice ' + i + ' (' + x.slug + ') : « Passer à 3-5 reps » proposé en « Me ménager »');
     });
   }
+  // I292 (02/12/2026, déc. 102 et 123, MOTEUR §9.15.3 delta) — LA DÉGRESSIVE À LA BARRE ET LA RÉSERVE, RECALCULÉES depuis les ENTRÉES (catalogue, réglage, population protégée, zones à ménager) par la
+  //   même fonction que le plan (`Moteur.regleDeLaDegressive`) : à la barre (`plancherDeBarre(cleDePlancherDe(…))`, le roumain compris), le coach ne remplit AUCUNE ligne dégressive sauf en « Me pousser » d'une
+  //   personne ni protégée ni à ménager (alors « N en réserve », N = le plancher de la barre) ; la ligne vide dit la phrase de la barre, porte ses deux gestes et n'annonce rien (I144) ; une personne
+  //   protégée, « Me ménager » ou un exercice à ménager lit « 2 en réserve » ; ailleurs « jusqu'au bout ». Jamais « jusqu'à l'échec ».
+  function verifierDegressiveDeLaBarre(plan, entrees, erreurs) {
+    var M = Moteur(), e = entrees || {};
+    ((plan && plan.exercices) || []).forEach(function (x, i) {
+      if (!x || !x.degressive || !x.slug) return;
+      var nom = 'I292 — exercice ' + i + ' (' + x.slug + ') : ';
+      var k = x.consigne || null, f = k && k.fondement;
+      var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) ? e.zonesMenagees[x.slug] : null;
+      var r = M.regleDeLaDegressive({ plancher: M.plancherDeBarre(cleDePlancherDe(e.catalogue || {}, x.slug)), protegee: protegeeDeEntrees(e),
+                                      menager: menagerDeEntrees(e), menagee: !!zm || !!(f && f.menagee === true), reglage: reglageDe(e) });
+      [x.degressive].concat(x.degressivesPlus || []).forEach(function (d, rang) {
+        if (r.vide) {
+          if (d.charge !== null && d.charge !== undefined) erreurs.push(nom + 'une dégressive remplie (' + d.charge + ' kg) à la barre, ou pour une personne protégée ou à ménager');
+          if (d.phrase !== M.PHRASE_PAS_DE_DEGRESSIVE_A_LA_BARRE) erreurs.push(nom + 'la ligne vide de la barre ne dit pas « Pas de dégressive à la barre » (« ' + d.phrase + ' »)');
+          return;
+        }
+        if (d.charge === null || d.charge === undefined) return;
+        var phrase = String(d.phrase || '');
+        if (/échec/.test(phrase)) erreurs.push(nom + 'la dégressive dit « échec » (« ' + phrase + ' »)');
+        var attendue = M.finDeDegressive(r.reserve);
+        if (rang === 0 && phrase.indexOf(attendue) < 0) erreurs.push(nom + 'la dégressive ne dit pas « ' + attendue + ' » (« ' + phrase + ' »)');
+      });
+    });
+  }
   // I281 (G7, 27/11/2026, MOTEUR §14.7 ter) — LA PLACE RELUE À CHAQUE SÉANCE, RECALCULÉE depuis les ENTRÉES (le volume, les douleurs, les zones à ménager) :
   //   · une série de plus EN COURS (`consigne.serieDePlus`) n'existe que si le muscle a de la place, sans douleur récente ni zone à ménager sur l'exercice ;
   //   · une série de plus ARRÊTÉE (`x.serieDePlusArretee`) dit la raison recalculée, la dit une fois (en gris, `entete.plus`) et ne laisse aucune ligne en plus.
@@ -9403,7 +9495,12 @@
       if (x.degressive && x.degressive.annonce !== undefined) {
         var an = String(x.degressive.annonce);
         var dgc = x.degressive.charge;
-        var attendue144 = dgc !== null && dgc !== undefined ? 'baisse à ' + racine.THModele.charge(dgc) + ' et continue.' : 'baisse la charge et continue.';
+        // I144 amendé (02/12/2026, I292, T2) — une charge nulle n'annonce RIEN : l'annonce d'une ligne vide serait une erreur. Avec une réserve demandée : « …, puis baisse à 25 kg, 2 en réserve. »
+        if (dgc === null || dgc === undefined) erreurs.push('I144' + nom + ' : une annonce de dégressive sur une ligne que le coach ne remplit pas (« ' + an + ' »)');
+        var resD = x.degressive.reserve;
+        var attendue144 = dgc !== null && dgc !== undefined
+          ? (resD !== undefined && resD !== null ? 'baisse à ' + racine.THModele.charge(dgc) + ', ' + racine.THModele.nombre(resD) + ' en réserve.' : 'baisse à ' + racine.THModele.charge(dgc) + ' et continue.')
+          : 'baisse la charge et continue.';
         if (!/^Dernière série/.test(an) || an.indexOf(attendue144) < 0) erreurs.push('I144' + nom + ' : l’annonce de la dégressive (« ' + an + ' ») ne dit pas la charge du plan (' + attendue144 + ')');
         if (x.degressive.apres === undefined || x.degressive.apres === null || x.degressive.apres >= x.degressive.iSerie) erreurs.push('I144' + nom + ' : l’annonce de la dégressive hors de la série qui la précède');
       }

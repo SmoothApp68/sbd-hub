@@ -25,6 +25,9 @@ const os = require('os');
 const path = require('path');
 
 const BANC = path.join(__dirname, '../banc');
+// Dossiers de passage créés par les tests, supprimés en fin de fichier.
+const crees = [];
+afterAll(() => crees.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 const DELAI = /\b(attendre|pause)\(\s*\d+\s*\)|setTimeout\(\s*r\s*,\s*\d+\s*\)/;
 const DELAI_ETENDU = [
   /\battendre\(\s*(?!\d+\s*\))[^)\s]/,         // attendre(expr)
@@ -137,6 +140,7 @@ describe('135 — les délais fixes des bancs', () => {
   test('la garde voit vraiment un délai nu, et accepte un délai marqué', () => {
     // Hors de `tests/banc` : un fichier de passage y serait vu par les autres gardes qui parcourent le dépôt.
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'delais-'));
+    crees.push(dossier);
     const essai = (texte) => {
       fs.writeFileSync(path.join(dossier, 'essai.js'), texte);
       return delaisNus('essai.js', dossier).length;
@@ -167,6 +171,7 @@ describe('135 — les délais fixes des bancs', () => {
 
   test('la garde refuse un « VOULU » sans motif, et un doublon d’aide', () => {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'delais-'));
+    crees.push(dossier);
     const voulu = (texte) => {
       fs.writeFileSync(path.join(dossier, 'essai.js'), texte);
       return voulusSansMotif('essai.js', dossier).length;

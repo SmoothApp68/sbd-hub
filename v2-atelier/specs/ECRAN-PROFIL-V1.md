@@ -602,26 +602,21 @@ qui n'existe pas encore : PostgREST répond `PGRST202`, un disjoncteur retient l
 réponse pour la session, et la vérification devient vivante **le jour où la
 fonction est créée** — sans une ligne de code de plus.
 
-### 5.3 Les deux alternatives viennent de l'E-MAIL
+### 5.3 Les deux alternatives sont NEUTRES
 
-La maquette propose « melodie » et « mel_d » pour « mel ». **Ces deux-là ne se
-devinent pas d'un pseudo seul** — « melodie » est une *expansion*. Elles se
-dérivent en revanche exactement de l'adresse saisie sur le même écran :
+> **Delta du 02/12/2026 (décision 121 d'Aurélien).** Le pseudo est public, l'e-mail ne l'est pas : les
+> alternatives ne se dérivent plus de l'adresse (ni du pseudo tapé). Elles remplacent l'ancienne règle
+> (première partie de l'adresse, initiale de la suivante, adresse entière, suffixes), qui exposait souvent
+> un prénom.
 
-```
-mel + melodie.dupont@exemple.fr
-  → « melodie »   (première partie de l'adresse)
-  → « mel_d »     (ce qui est tapé + initiale de la partie suivante)
-```
+Chaque alternative est **un mot de salle et un nombre** : `barre_42`, `squat_317`.
 
-Ordre des candidats, et sa raison :
-
-1. la **première** partie de l'adresse ;
-2. le pseudo tapé + l'initiale de la partie suivante ;
-3. l'adresse **entière** (`melodie_dupont`) — **en dernier recours seulement** :
-   un pseudo est un identifiant lisible partout, donc un nom de famille exposé à
-   tout le monde. On ne le propose pas d'emblée ;
-4. repli numéroté (`mel2`, `mel3`) quand l'adresse ne donne rien.
+- Le mot vient d'une petite liste française (`MOTS_DE_SALLE` : barre, squat, banc, fonte…), sans genre ni
+  nom de personne ; le nombre va de 10 à 999.
+- Le tirage est déterministe (graine = le pseudo refusé) : la même frappe redonne les mêmes propositions.
+- Format de la base : `[a-z0-9_]`, 3 à 20 caractères. Les noms que l'on sait pris sont sautés ; la
+  disponibilité se vérifie par le chemin déjà en place (`pseudo_libre`), la base reste l'autorité.
+- Les pseudos déjà choisis ne changent pas : seules les propositions changent.
 
 ### 5.4 Ce qu'on a le droit d'écrire : une liste BLANCHE
 
@@ -784,6 +779,8 @@ Mêmes lignes, mêmes réglages, mêmes feuilles ; l'écran se range en quatre g
 ## Lire mes notes (250, L9, 05/11/2026)
 
 Dans le groupe **Mon coach**, une section « NOTES » : la ligne **Lire mes notes** (interrupteur ; `profiles.notes_ia_accord_a` : une date = accordé, vide = pas d'accord ou retiré) et la ligne **Ce qui part, et ce qui ne part jamais** (le texte de « En savoir plus »). La section n'existe pas tant que `THConfig.NOTES_IA_OUVERTE` est éteint ou que la colonne manque. Couper l'interrupteur n'efface rien : plus aucune lecture, plus aucun bloc. L'accord s'écrit par `poserProfil` seulement (la file du profil), jamais ailleurs.
+
+> **Delta du 02/12/2026 — déc. 131 : la phrase d'accueil devient « Le coach qui s'explique. »** Elle remplace « Le carnet qui ne raconte pas d'histoires » (§3.4), à l'écran d'entrée (`rendreEntree`, connexion). Vérifié par `tests/unit/v2-profil-ecran.test.js` et `v2-mots-decides.test.js`.
 
 ### Delta du 02/12/2026 : « Quitter » avec des envois en attente (déc. 113 et 135)
 

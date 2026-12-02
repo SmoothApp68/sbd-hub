@@ -267,7 +267,7 @@ describe('§9.15.3 — la dégressive', () => {
     expect(d.role).toBe('hors');
     expect(d.fantome.charge).toBe(45);
     expect(x.degressive).toEqual({ iSerie: 2, apres: 1, reference: 60, charge: 45, repos: 0,
-      phrase: 'Dégressive : 45' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 6 à 8.',
+      phrase: 'Dégressive : 45' + NB + 'kg, sans repos, jusqu\'au bout. Vise 6 à 8.',
       // 259 — l'annonce de la série d'avant (la visée de la ligne est connue ici : 15).
       annonce: x.degressive.annonce });
     expect(x.degressive.annonce).toBe('Dernière série : 15 reps, puis baisse à 45' + NB + 'kg et continue.');
@@ -292,7 +292,7 @@ describe('§9.15.3 — la dégressive', () => {
     const x = T.planDeSeance(entreesDe(se, MACHINE)).exercices[0];
     // 70 × 0,775 = 54,25 → 55 au cran de 5 (245 : le plus proche) ; 12 reps → vise 5 à 7.
     expect(x.degressive.charge).toBe(55);
-    expect(x.degressive.phrase).toBe('Dégressive : 55' + NB + 'kg, sans repos, jusqu\'à l\'échec. Vise 5 à 7.');
+    expect(x.degressive.phrase).toBe('Dégressive : 55' + NB + 'kg, sans repos, jusqu\'au bout. Vise 5 à 7.');
   });
 
   test('sans consigne : la dégressive se cale sur la série de travail faite (cran de 2,5)', () => {
@@ -312,7 +312,7 @@ describe('§9.15.3 — la dégressive', () => {
     // Un disque de 5 kg de chaque côté (−25 %, le plus proche de −22,5 %).
     expect(x.degressive.charge).toBe(30);
     expect(x.degressive.enleve).toBe(5);
-    expect(x.degressive.phrase).toBe('Enlève 5' + NB + 'kg de chaque côté : 30' + NB + 'kg. Sans repos, jusqu\'à l\'échec. Vise 5 à 7.');
+    expect(x.degressive.phrase).toBe('Enlève 5' + NB + 'kg de chaque côté : 30' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 5 à 7.');
     expect(x.lignes[2].fantome).toEqual({ charge: 30, reps: null, source: 'degressive' });
     expect(x.degressive.gestes).toBeUndefined();
     ok(p, e);
@@ -325,7 +325,7 @@ describe('§9.15.3 — la dégressive', () => {
     const x = p.exercices[0];
     // 15/10 : un disque de 15 kg de chaque côté (le plus proche de −22,5 %).
     expect(x.degressive.charge).toBe(110);
-    expect(x.degressive.phrase).toBe('Enlève 15' + NB + 'kg de chaque côté : 110' + NB + 'kg. Sans repos, jusqu\'à l\'échec. Vise 3 à 5.');
+    expect(x.degressive.phrase).toBe('Enlève 15' + NB + 'kg de chaque côté : 110' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 3 à 5.');
     ok(p, e);
   });
 
@@ -465,7 +465,7 @@ describe('I16, I17 — des violations forgées sont attrapées', () => {
 
   test('I17 (94) — à la barre, une phrase qui ne dit pas quoi enlever', () => {
     const p = clone(plan(BARRE));
-    p.exercices[0].degressive.phrase = 'Enlève 2 × 5 kg : 30 kg, sans repos, jusqu\'à l\'échec. Vise 5 à 7.';
+    p.exercices[0].degressive.phrase = 'Enlève 2 × 5 kg : 30 kg, sans repos, jusqu\'au bout. Vise 5 à 7.';
     expect(erreurs(p).join('\n')).toMatch(/^I17 — .*la dégressive à la barre ne dit pas quoi enlever/m);
   });
 

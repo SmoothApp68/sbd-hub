@@ -3447,7 +3447,9 @@
   async function publierScoresGuilde() {
     var moi = userId();
     if (!moi || !profil) return false;
-    var s = mesScoresDeGuilde();
+    // 112 — les séances et les prévues ne partent que si le défi de la semaine les lit (`Social.scoresPourLeDefi`).
+    var sem = await Donnees.guildeSemaine();
+    var s = Social.scoresPourLeDefi(mesScoresDeGuilde(), sem && sem.defi);
     if (!Social.scoresGuildeChanges(s, scoresGuildePublies)) return false;
     await Donnees.publierScoresGuilde(moi, s);
     scoresGuildePublies = s;
@@ -3473,8 +3475,11 @@
   async function publierScoresGuildeDeLaFile(d) {
     var g = await Donnees.guildeMoi();
     if (g) {
-      await Donnees.publierScoresGuilde(d.moi, d.scores);
-      if (d.moi === userId()) scoresGuildePublies = d.scores;
+      // 112 — la file garde les nombres calculés ; le défi de la semaine se lit à l'envoi (une erreur : la file rejoue).
+      var sem = await Donnees.guildeSemaine();
+      var p = Social.scoresPourLeDefi(d.scores, sem && sem.defi);
+      await Donnees.publierScoresGuilde(d.moi, p);
+      if (d.moi === userId()) scoresGuildePublies = p;
     }
     if (d.moi === userId()) {
       scoresGuildeConnus = d.scores;

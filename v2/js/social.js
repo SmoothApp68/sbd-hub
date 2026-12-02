@@ -508,6 +508,17 @@
   var COLONNES_GUILDE_FACULTATIVES = ['series_semaine', 'series_moyenne'];
   var COLONNES_GUILDE = ['semaine', 'seances', 'prevues', 'records_semaine', 'mois', 'exercices', 'exercices_record']
     .concat(COLONNES_GUILDE_FACULTATIVES);
+  // 112 (décision d'Aurélien, minimisation RGPD, 02/12/2026) — `seances` et `prevues` (mon assiduité) ne partent en base
+  // que si le défi de la semaine est « Chacun fait ses séances prévues » : aucun autre défi ne les lit. La base les
+  // veut (NOT NULL, sans défaut, v2_080 : ni `null`, ni absence) : tout autre défi, ou un défi qu'on ne connaît pas,
+  // publie 0 et 0 (dans les bornes). La ligne publiée est une COPIE ; ce que l'appareil calcule ne change pas.
+  var COLONNES_ASSIDUITE = ['seances', 'prevues'];
+  function scoresPourLeDefi(s, defi) {
+    if (!s || defi === 'seances') return s;
+    var p = Object.assign({}, s);
+    COLONNES_ASSIDUITE.forEach(function (k) { p[k] = 0; });
+    return p;
+  }
   function scoresGuildeChanges(s, deja) {
     if (!s) return false;
     return !deja || COLONNES_GUILDE.some(function (k) { return s[k] !== deja[k]; });
@@ -1155,6 +1166,7 @@
     DEFIS: DEFIS,
     COULEURS_GUILDE: COULEURS_GUILDE,
     COLONNES_GUILDE: COLONNES_GUILDE,
+    scoresPourLeDefi: scoresPourLeDefi,
     COLONNES_GUILDE_FACULTATIVES: COLONNES_GUILDE_FACULTATIVES,
     defiDe: defiDe,
     defiValide: defiValide,

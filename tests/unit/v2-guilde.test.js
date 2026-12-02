@@ -511,11 +511,12 @@ describe('121 — `poserScoresGuilde` / `publierScoresGuildeDeLaFile` : à la fi
       uuid: () => 'x', scoresGuildeConnus: o.connus === undefined ? null : o.connus, scoresGuildePublies: null,
       poser: (op) => { j.poses.push(op); return Promise.resolve(); }, redessinerSocial: () => { j.redessine = true; },
       Donnees: { guildeMoi: () => Promise.resolve(o.membre ? { id: 'g-1' } : null),
+        guildeSemaine: () => Promise.resolve(o.defi === null ? null : { defi: o.defi === undefined ? 'seances' : o.defi }),
         publierScoresGuilde: (moi, s) => { j.publies.push([moi, s]); return Promise.resolve(true); } },
       Cache: { ecrireMeta: (k, v) => { j.meta.push([k, v]); return Promise.resolve(); } }, CLE_SCORES_GUILDE: 'guilde-scores-connus'
     };
     vm.createContext(ctx);
-    ['mesScoresDeGuilde', 'poserGesteSocial', 'poserScoresGuilde', 'publierScoresGuildeDeLaFile'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['mesScoresDeGuilde', 'poserGesteSocial', 'poserScoresGuilde', 'publierScoresGuildeDeLaFile', 'publierScoresGuilde'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, j, run: (code) => vm.runInContext(code, ctx) };
   }
   test('⚠️ DISCRIMINANT — écran Guilde jamais ouvert (`social.guilde` absent) : mes nombres sont POSÉS dans la file, une seule clé ; rien d’autre ne change à l’écran', async () => {
@@ -546,6 +547,57 @@ describe('121 — `poserScoresGuilde` / `publierScoresGuildeDeLaFile` : à la fi
     expect(n.j.publies).toEqual([]);
     // Pas membre : rien de publié en base (l'ouverture de la guilde publiera en direct), mais l'appareil sait l'avoir traité.
     expect([n.ctx.scoresGuildePublies, n.ctx.scoresGuildeConnus]).toEqual([null, SCORES]);
+  });
+  // 112 (décision d'Aurélien, minimisation RGPD, 02/12/2026) — `seances` et `prevues` : mon assiduité ne part que si le défi
+  // de la semaine les lit. La base les veut NOT NULL sans défaut (v2_080) : 0 et 0, jamais `null` ni l'absence.
+  const SANS_ASSIDUITE = Object.assign({}, SCORES, { seances: 0, prevues: 0 });
+  test('⚠️ DISCRIMINANT (112) — la file : défi « séries » (ou « records », « variété ») choisi, séances et prévues partent à 0 et 0 ; le reste part tel quel', async () => {
+    for (const defi of ['series', 'records', 'variete']) {
+      const m = bac({ membre: true, defi });
+      m.ctx.__d = { moi: 'u-moi', geste: 'scores_guilde', scores: SCORES };
+      await m.run('publierScoresGuildeDeLaFile(__d)');
+      expect(m.j.publies).toEqual([['u-moi', SANS_ASSIDUITE]]);
+      expect(m.ctx.scoresGuildePublies).toEqual(SANS_ASSIDUITE);
+      // l'appareil garde ses vrais nombres (ce qu'il a traité) : la file ne rejoue pas pour autant
+      expect(m.ctx.scoresGuildeConnus).toEqual(SCORES);
+    }
+    expect(SCORES.seances).toBe(2);   // la copie : l'original n'est pas touché
+  });
+  test('TÉMOIN (112) — défi « séances prévues » choisi : elles partent comme avant', async () => {
+    const m = bac({ membre: true, defi: 'seances' });
+    m.ctx.__d = { moi: 'u-moi', geste: 'scores_guilde', scores: SCORES };
+    await m.run('publierScoresGuildeDeLaFile(__d)');
+    expect(m.j.publies).toEqual([['u-moi', SCORES]]);
+  });
+  test('(112) un défi inconnu (aucune ligne) : on ne publie pas l’assiduité ; une erreur de lecture du défi : rien ne part, la file rejoue', async () => {
+    const m = bac({ membre: true, defi: null });
+    m.ctx.__d = { moi: 'u-moi', geste: 'scores_guilde', scores: SCORES };
+    await m.run('publierScoresGuildeDeLaFile(__d)');
+    expect(m.j.publies).toEqual([['u-moi', SANS_ASSIDUITE]]);
+    const e = bac({ membre: true });
+    e.ctx.Donnees.guildeSemaine = () => Promise.reject(new Error('réseau'));
+    e.ctx.__d = { moi: 'u-moi', geste: 'scores_guilde', scores: SCORES };
+    await expect(e.run('publierScoresGuildeDeLaFile(__d)')).rejects.toThrow('réseau');
+    expect(e.j.publies).toEqual([]);
+  });
+  test('(112) l’ouverture de la guilde, en direct : même règle ; un changement de défi republie, sans changement rien ne part', async () => {
+    const b = bac({ defi: 'series' });
+    expect(await b.run('publierScoresGuilde()')).toBe(true);
+    expect(b.j.publies).toEqual([['u-moi', SANS_ASSIDUITE]]);
+    expect(await b.run('publierScoresGuilde()')).toBe(false);
+    b.ctx.Donnees.guildeSemaine = () => Promise.resolve({ defi: 'seances' });
+    expect(await b.run('publierScoresGuilde()')).toBe(true);
+    expect(b.j.publies[1]).toEqual(['u-moi', SCORES]);
+  });
+  test('(112) la base accepte 0 et 0 (v2_080 : NOT NULL, sans défaut, bornes 0 à 100 et 0 à 14) ; ni `null` ni l’absence', () => {
+    expect(MIGRATION).toMatch(/seances\s+integer NOT NULL CHECK \(seances BETWEEN 0 AND 100\)/);
+    expect(MIGRATION).toMatch(/prevues\s+integer NOT NULL CHECK \(prevues BETWEEN 0 AND 14\)/);
+    expect(Social.scoresPourLeDefi(SCORES, 'series')).toEqual(SANS_ASSIDUITE);
+    expect(Social.scoresPourLeDefi(SCORES, 'seances')).toBe(SCORES);
+    expect(Social.scoresPourLeDefi(SCORES, undefined).seances).toBe(0);
+    const f = FauxSocial.creer({ profiles: [{ id: 'u-moi', username: 'moi' }], sessions: [], sets: [], records: [] }, { moi: 'u-moi', v2_093: true });
+    const l = Object.assign({ user_id: 'u-moi' }, Social.scoresPourLeDefi(Object.assign({}, SCORES, { semaine: f.lundiCourant(), mois: f.moisCourant() }), 'series'));
+    expect(f.appeler('u-moi', 'POST', 'guilde_scores', l).status).toBeLessThan(300);
   });
   test('la fin d’une séance pose (plus de condition « écran Guilde ouvert ») ; le démarrage pose une fois le profil lu', () => {
     expect(APP).not.toMatch(/if \(social\.guilde && social\.guilde\.g\) publierScoresGuilde\(\)/);

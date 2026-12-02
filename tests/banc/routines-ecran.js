@@ -2793,7 +2793,7 @@ const ALIAS_COMMUNS = [
       === '["vue-connexion"]',
     await page4.evaluate(() => location.pathname));
   ok('[46 §2 ter] la phrase d’accueil, et plus aucun « v2 · socle »',
-    /ne raconte pas d’histoires/.test(await page4.evaluate(() =>
+    /Le coach qui s’explique\./.test(await page4.evaluate(() =>
       (document.querySelector('#entree-phrase') || {}).textContent || '')) &&
     await page4.evaluate(() => !document.querySelector('.jalon')),
     await page4.evaluate(() => (document.querySelector('#entree-phrase') || {}).textContent || ''));

@@ -7939,13 +7939,24 @@
   // Aucune carte : l'écart entre deux validations ne mesure pas le vrai repos (une série validée après coup, un oubli). Une seule
   // ligne, dans le « Pourquoi » d'un gros mouvement qui stagne : les reps chutent d'au moins 30 % de la série 1 à la série 3 sur
   // 3 séances de suite, et le repos RÉEL (233 : l'écart entre deux séries validées du même exercice, `reposReel`, pas la valeur du
-  // minuteur) est de 90 s ou moins.
-  var CHUTE_DE_REPS = 0.30, SEANCES_DE_CHUTE = 3, REPOS_COURT_S = 90;
+  // minuteur) est « court » (`reposCourt`, Q39 du 02/12/2026 : UNE définition, la même que sous un raté).
+  var CHUTE_DE_REPS = 0.30, SEANCES_DE_CHUTE = 3;
+  // Q39 (02/12/2026) — « LE REPOS RÉEL EST COURT » : UNE fonction, lue par la ligne du repos d'un gros mouvement qui stagne
+  // (`reposAConseiller`, 188-2), par la réaction sous un raté (`reposCourtDe`, 236) et par l'invariant I76 (`plan.js`). `reel` est le
+  // temps entre deux séries validées (série comprise, `reposReel`), `cible` le repos réglé de l'exercice. Avec une cible : moins de
+  // 75 % de la cible ; sans cible : moins de 120 s (le plancher des grands mouvements, `REPOS_PLANCHER_GRAND_S`). `false` sans mesure :
+  // on ne devine pas. Les deux seuils sont des conventions, dites comme telles.
+  var REPOS_COURT_SANS_CIBLE_S = 120, REPOS_COURT_PART = 0.75;
+  function reposCourt(reel, cible) {
+    var r = nombre(reel);
+    if (r === null || !(r > 0)) return false;
+    var c = nombre(cible);
+    return c !== null && c > 0 ? r < c * REPOS_COURT_PART : r < REPOS_COURT_SANS_CIBLE_S;
+  }
   function reposAConseiller(o) {
     var x = o || {};
     if (x.grand !== true || x.stagne !== true) return false;
-    var r = Number(x.reposS);
-    if (!(r > 0) || r > REPOS_COURT_S) return false;       // pas de repos mesuré : rien à dire, on ne devine pas
+    if (!reposCourt(x.reposS, x.reposCible)) return false; // pas de repos mesuré ou pas court : rien à dire, on ne devine pas
     var ch = Array.isArray(x.chutes) ? x.chutes : [];
     if (ch.length < SEANCES_DE_CHUTE) return false;
     return ch.slice(0, SEANCES_DE_CHUTE).every(function (v) { return typeof v === 'number' && v >= CHUTE_DE_REPS; });
@@ -14295,8 +14306,6 @@
   // séances de suite où le pari d'un exercice n'a pas tenu). Le plan la LIT (`x.rate`, `plan.formeDuJour`, `x.parisRates`) et
   // rédige sous capture (`phraseDeRate`, I26) ; l'écran dessine. Rien n'est écrit dans une série : « Prendre X kg » est un geste
   // (`sessions.gestes`), la saisie fait foi. Les seuils sont des conventions, dites comme telles, à recaler sur la mesure (`gestes`).
-  var RATE_REPOS_PART = 0.75;           // un repos réel de moins de 75 % du repos cible est « court »
-  var RATE_REPOS_DEFAUT_S = 120;        // le repos cible, quand l'exercice n'en dit pas
   var RATE_PLUS_REPOS_S = 60;           // « +1 min »
   var RATE_IGNOREES_MAX = 2;            // deux PROPOSITIONS (à bouton, `estUneProposition`) ignorées sur un exercice : le coach se tait jusqu'à sa fin
   // 16/11/2026 (« le coach se tait à tort », MOTEUR §9.39) — UNE PROPOSITION = une réaction qui porte au moins un BOUTON (un levier à toucher).
@@ -14503,14 +14512,8 @@
       autreSalle: c.autreSalle === true
     });
   }
-  // Le repos réel est « court » : moins de 75 % du repos cible (ou de 120 s sans cible). `null` : on ne sait pas.
-  function reposCourtDe(c) {
-    var reel = nombre(c.reposReel);
-    if (reel === null) return false;
-    var cible = nombre(c.reposCible);
-    if (cible === null || cible <= 0) cible = RATE_REPOS_DEFAUT_S;
-    return reel < cible * RATE_REPOS_PART;
-  }
+  // Le repos réel est « court » : la définition unique, `reposCourt` (Q39).
+  function reposCourtDe(c) { return reposCourt(c.reposReel, c.reposCible); }
 
   // Niveau 2 — après 2 séries sous la cible, la suivante vise ce qui vient d'être fait (charge inchangée).
   function reactionDExercice(c) {
@@ -14800,7 +14803,7 @@
     REPOS_DE_TEST_S: REPOS_DE_TEST_S, REPOS_PAR_MEMBRE_S: REPOS_PAR_MEMBRE_S, REPOS_PLANCHER_GRAND_S: REPOS_PLANCHER_GRAND_S, REPOS_PLANCHER_S: REPOS_PLANCHER_S,
     REPOS_PLAFOND_S: REPOS_PLAFOND_S, REPOS_P_COURT: REPOS_P_COURT, REPOS_P_LONG: REPOS_P_LONG,
     reposReel: reposReel, reposReelHabituel: reposReelHabituel, REPOS_REEL_MAX_S: REPOS_REEL_MAX_S,
-    CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, REPOS_COURT_S: REPOS_COURT_S,
+    CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
     ZONE_SANS_LOURD: ZONE_SANS_LOURD, calagePremiereFois: calagePremiereFois, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
@@ -15041,7 +15044,6 @@
     RATE_IGNOREES_MAX: RATE_IGNOREES_MAX,
     estUneProposition: estUneProposition,
     RATE_PLUS_REPOS_S: RATE_PLUS_REPOS_S,
-    RATE_REPOS_PART: RATE_REPOS_PART,
     RATE_SOUS_ZONE_FRANC: RATE_SOUS_ZONE_FRANC,
     RATE_FORME_FLANCHENT: RATE_FORME_FLANCHENT,
     RATE_FORME_SUR: RATE_FORME_SUR,

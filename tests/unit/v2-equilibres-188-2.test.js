@@ -624,9 +624,9 @@ describe('188-2 — « Sur un gros mouvement, ton repos réel est court ; le con
     expect(M.reposAConseiller(Object.assign(bon(), { chutes: [0.35, 0.4] }))).toBe(false);
     expect(M.reposAConseiller(Object.assign(bon(), { chutes: [0.35, 0.29, 0.4] }))).toBe(false);
   });
-  test('les bornes : 30 % pile et 90 s pile comptent', () => {
-    expect(M.reposAConseiller({ grand: true, stagne: true, chutes: [0.3, 0.3, 0.3], reposS: 90 })).toBe(true);
-    expect(M.reposAConseiller({ grand: true, stagne: true, chutes: [0.3, 0.3, 0.3], reposS: 91 })).toBe(false);
+  test('les bornes : 30 % pile compte ; sans cible, 119 s est court et 120 s ne l’est pas (Q39)', () => {
+    expect(M.reposAConseiller({ grand: true, stagne: true, chutes: [0.3, 0.3, 0.3], reposS: 119 })).toBe(true);
+    expect(M.reposAConseiller({ grand: true, stagne: true, chutes: [0.3, 0.3, 0.3], reposS: 120 })).toBe(false);
   });
   test('le fait : la chute de la série 1 à la série 3, à la même charge, sur les séances récentes', () => {
     const F = require('../../v2/js/faits.js').creer();

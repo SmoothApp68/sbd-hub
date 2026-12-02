@@ -4733,7 +4733,33 @@
     vue.addEventListener('touchcancel', function () { y0 = null; dy = 0; cacherTirage(); });
   }
 
-  var PHRASE_AUTRE_FENETRE = 'TrainHub est ouvert dans une autre fenêtre : ferme-la, puis recharge celle-ci.';
+  // Déc. 116 — « Utiliser ici » : la carte remplace la phrase provisoire. Le bouton demande la main (`Cache.prendreLaMain` : l'autre
+  // fenêtre enregistre et rend le verrou, ou `steal` après 2 s), puis la page SE RECHARGE pour relire le disque par le démarrage ordinaire.
+  var priseDeMainEnCours = false;
+  function utiliserIci() {
+    if (priseDeMainEnCours) return;
+    priseDeMainEnCours = true;
+    rendreEtatSync();
+    Promise.resolve(Cache.prendreLaMain()).then(function (oui) {
+      if (oui) { racine.location.reload(); return; }
+      priseDeMainEnCours = false;
+      rendreEtatSync();
+    }).catch(function () { priseDeMainEnCours = false; rendreEtatSync(); });
+  }
+  // Un geste d'écriture tenté en lecture ne fait rien EN SILENCE : la carte vibre une fois, le bouton prend le focus.
+  function signalerLecture() {
+    var carte = $('carte-lecture');
+    if (!carte || carte.hidden) return;
+    carte.classList.remove('vibre');
+    void carte.offsetWidth;
+    carte.classList.add('vibre');
+    var b = $('carte-lecture-bouton');
+    if (b && b.focus) b.focus();
+  }
+  if (Cache.surPerteDuVerrou) Cache.surPerteDuVerrou(function () { priseDeMainEnCours = false; rendreEtatSync(); });
+  if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
+  // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu.
+  if (Cache.avantDeRendre) Cache.avantDeRendre(function () { return seance ? sauverSeance() : null; });
   function rendreEtatSync() {
     // 219 — la barre change de hauteur quand le texte paraît ou disparaît : re-mesurée par la même fonction que les autres.
     if (Rendu.majEnvoiBandeau($('bandeau-seance'), texteEnvoiSeance())) mesurerBarres();
@@ -4745,11 +4771,19 @@
       Rendu.rendreEtat(noeud, { code: 'bloque', libelle: 'Données de l\u2019appareil indisponibles : ferme l\u2019autre onglet de l\u2019app' });
       return;
     }
-    // D1 — une autre fenêtre de l'app écrit sur l'appareil : celle-ci lit seulement, et le dit.
+    // D1 + déc. 116 — une autre fenêtre de l'app écrit sur l'appareil : celle-ci lit seulement, et la carte le dit.
+    var carte = $('carte-lecture');
     if (Cache.estLecteur && Cache.estLecteur()) {
-      Rendu.rendreEtat(noeud, { code: 'bloque', libelle: PHRASE_AUTRE_FENETRE });
+      Rendu.rendreEtat(noeud, null);
+      Rendu.rendreCarteLecture(carte, {
+        seance: seanceEnCours(),
+        bouton: !!(Cache.peutPrendreLaMain && Cache.peutPrendreLaMain()),
+        occupe: priseDeMainEnCours,
+        surUtiliser: utiliserIci
+      });
       return;
     }
+    if (carte) Rendu.rendreCarteLecture(carte, null);
     var decide = Attente.deciderEtat(etat, attente);
     Rendu.rendreEtat(noeud, decide);
     // Lot 3 (changement 6) — la ligne qui dit le geste tant que l'état n'est pas « À jour » ; elle ne décide rien, elle lit la décision.

@@ -191,6 +191,63 @@
   var ATTENTE_VERROU_MS = 2000;
   var _ecrivain = null;
   var _demandeVerrou = null;
+  var _rendreLeVerrou = null;     // résout la promesse que le verrou tient : le verrou tombe
+  var _ecouteurs = [];            // appelés quand la page PERD le verrou (rendu ou pris)
+  var _surRefus = [];             // appelés quand une écriture est refusée (LECTEUR)
+  var _avantDeRendre = null;      // enregistre ce que la page a en mémoire, avant de rendre le verrou
+  var NOM_CANAL = 'trainhub-v2-ecrivain';
+  var _canal = null;
+
+  function aPerduLeVerrou() {
+    if (_ecrivain !== true) return;
+    // ⚠️ D1 + déc. 116 — le verrou est pris (`steal`) ou rendu : le code de cette page CONTINUE de tourner. Elle passe
+    // en lecture AU MÊME INSTANT : toute écriture est refusée d'ici là. Sans cela, « Utiliser ici » recréerait deux écrivains.
+    _ecrivain = false;
+    _rendreLeVerrou = null;
+    _ecouteurs.slice().forEach(function (f) { try { f(); } catch (e) { /* un écouteur ne casse rien */ } });
+  }
+
+  function ouvrirCanal() {
+    if (_canal || typeof racine.BroadcastChannel !== 'function') return _canal;
+    try { _canal = new racine.BroadcastChannel(NOM_CANAL); } catch (e) { _canal = null; return null; }
+    _canal.onmessage = function (ev) {
+      var m = ev && ev.data;
+      if (!m || m.type !== 'rends-le-verrou' || _ecrivain !== true) return;
+      // L'autre fenêtre demande la main : enregistrer, rendre le verrou, répondre.
+      var enregistre = Promise.resolve().then(function () { return _avantDeRendre ? _avantDeRendre() : null; });
+      enregistre.catch(function () { /* l'écriture a échoué : le brouillon écrit à chaque geste reste sur le disque */ })
+        .then(function () {
+          var rendre = _rendreLeVerrou;
+          aPerduLeVerrou();
+          if (rendre) rendre();
+          try { _canal.postMessage({ type: 'verrou-rendu' }); } catch (e) { /* canal fermé */ }
+        });
+    };
+    return _canal;
+  }
+
+  // Le verrou : tenu jusqu'à la mort de la page, rendu à la demande de l'autre fenêtre, ou pris (`steal`).
+  function demanderLeVerrou(options, delai, surResultat) {
+    var ctl = typeof racine.AbortController === 'function' && !options.steal ? new racine.AbortController() : null;
+    var opts = ctl ? { signal: ctl.signal } : (options.steal ? { steal: true } : { ifAvailable: true });
+    var minuteur = ctl ? setTimeout(function () { ctl.abort(); }, delai) : null;
+    var obtenu = false;
+    var fini = function (oui) {
+      if (minuteur) clearTimeout(minuteur);
+      if (oui) obtenu = true;
+      surResultat(oui);
+    };
+    var p;
+    try {
+      p = racine.navigator.locks.request(NOM_VERROU, opts, function (verrou) {
+        if (!verrou) { fini(false); return undefined; }
+        fini(true);
+        return new Promise(function (rendre) { _rendreLeVerrou = rendre; /* tenu jusqu'à la mort de la page */ });
+      });
+    } catch (e) { fini(false); return; }
+    // Le verrou pris par une autre page (`steal`) rejette cette promesse : c'est le seul signal que la page reçoit.
+    if (p && typeof p.catch === 'function') p.catch(function () { if (obtenu) aPerduLeVerrou(); else fini(false); });
+  }
 
   function devenirEcrivain(attenteMs) {
     if (_ecrivain === true) return Promise.resolve(true);
@@ -201,27 +258,52 @@
       return Promise.resolve(false);
     }
     var delai = typeof attenteMs === 'number' ? attenteMs : ATTENTE_VERROU_MS;
+    ouvrirCanal();
     _demandeVerrou = new Promise(function (resoudre) {
-      var ctl = typeof racine.AbortController === 'function' ? new racine.AbortController() : null;
-      var options = ctl ? { signal: ctl.signal } : { ifAvailable: true };
-      var minuteur = ctl ? setTimeout(function () { ctl.abort(); }, delai) : null;
-      var fini = function (oui) {
-        if (minuteur) clearTimeout(minuteur);
+      demanderLeVerrou({}, delai, function (oui) {
         _ecrivain = oui;
         _demandeVerrou = null;
         resoudre(oui);
-      };
-      var p;
-      try {
-        p = verrous.request(NOM_VERROU, options, function (verrou) {
-          if (!verrou) { fini(false); return undefined; }
-          fini(true);
-          return new Promise(function () { /* tenu jusqu'à la mort de la page */ });
-        });
-      } catch (e) { fini(false); return; }
-      if (p && typeof p.catch === 'function') p.catch(function () { if (_ecrivain !== true) fini(false); });
+      });
     });
     return _demandeVerrou;
+  }
+
+  // Déc. 116 — « Utiliser ici ». Demande à l'autre fenêtre d'enregistrer puis de rendre le verrou ; après `attenteMs`
+  // (2 s) au plus — une page gelée par Android ne reçoit rien —, prend le verrou avec `steal`. Résout `true` quand cette
+  // page écrit ; l'app se recharge alors, pour relire le disque par le démarrage ordinaire.
+  function prendreLaMain(attenteMs) {
+    var verrous = racine.navigator && racine.navigator.locks;
+    if (!verrous || typeof verrous.request !== 'function') return Promise.resolve(false);
+    if (_ecrivain === true) return Promise.resolve(true);
+    var delai = typeof attenteMs === 'number' ? attenteMs : ATTENTE_VERROU_MS;
+    var canal = ouvrirCanal();
+    return new Promise(function (resoudre) {
+      var pris = false;
+      var prendre = function () {
+        if (pris) return;
+        pris = true;
+        demanderLeVerrou({ steal: true }, delai, function (oui) { _ecrivain = oui; resoudre(oui); });
+      };
+      if (!canal) { prendre(); return; }
+      var minuteur = setTimeout(prendre, delai);
+      var ecoute = function (ev) {
+        if (ev && ev.data && ev.data.type === 'verrou-rendu') {
+          clearTimeout(minuteur);
+          canal.removeEventListener && canal.removeEventListener('message', ecoute);
+          prendre();
+        }
+      };
+      if (canal.addEventListener) canal.addEventListener('message', ecoute);
+      try { canal.postMessage({ type: 'rends-le-verrou' }); } catch (e) { clearTimeout(minuteur); prendre(); }
+    });
+  }
+  function surPerteDuVerrou(f) { if (typeof f === 'function') _ecouteurs.push(f); }
+  function surRefusDEcriture(f) { if (typeof f === 'function') _surRefus.push(f); }
+  function avantDeRendre(f) { _avantDeRendre = typeof f === 'function' ? f : null; }
+  function peutPrendreLaMain() {
+    var v = racine.navigator && racine.navigator.locks;
+    return !!(v && typeof v.request === 'function');
   }
   function estEcrivain() { return _ecrivain !== false; }
   function estLecteur() { return _ecrivain === false; }
@@ -259,6 +341,7 @@
     if (mode === 'readwrite' && _ecrivain === false && !sansVerrou) {
       var refus = new Error('Cette page n\u2019est pas celle qui écrit sur l\u2019appareil');
       refus.code = 'LECTEUR';
+      _surRefus.slice().forEach(function (f) { try { f(); } catch (e) { /* un écouteur ne casse rien */ } });
       return Promise.reject(refus);
     }
     var essai = function () {
@@ -508,6 +591,11 @@
     devenirEcrivain: devenirEcrivain,
     estEcrivain: estEcrivain,
     estLecteur: estLecteur,
+    prendreLaMain: prendreLaMain,
+    peutPrendreLaMain: peutPrendreLaMain,
+    surPerteDuVerrou: surPerteDuVerrou,
+    surRefusDEcriture: surRefusDEcriture,
+    avantDeRendre: avantDeRendre,
     lireLeLocal: lireLeLocal,
     ouvrir: ouvrir,
     lireBrouillon: lireBrouillon,

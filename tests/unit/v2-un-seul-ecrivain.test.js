@@ -155,3 +155,109 @@ describe('D1 — un seul onglet écrit (Web Locks)', () => {
     expect(surDisque(f, 'attente')).toEqual(['a:1']);
   });
 });
+
+// ── Déc. 116 — « Utiliser ici » : la fenêtre qui PERD le verrou passe en lecture, l'autre le prend ────────────────
+// Un gestionnaire de verrous qui connaît `steal` : le détenteur voit sa promesse rejetée (AbortError), comme Web Locks.
+function verrousAvecSteal() {
+  let detenteur = null;
+  return {
+    request(nom, options, rappel) {
+      return new Promise((resoudre, rejeter) => {
+        const prendre = () => {
+          const moi = { rejeter };
+          detenteur = moi;
+          Promise.resolve(rappel({ name: nom })).then((v) => { if (detenteur === moi) detenteur = null; resoudre(v); }, rejeter);
+        };
+        if (!detenteur) return prendre();
+        if (options.steal) { const ancien = detenteur; detenteur = null; const e = new Error('volé'); e.name = 'AbortError'; ancien.rejeter(e); return prendre(); }
+        if (options.ifAvailable) return Promise.resolve(rappel(null)).then(resoudre, rejeter);
+        if (options.signal) options.signal.addEventListener('abort', () => { const e = new Error('abandonné'); e.name = 'AbortError'; rejeter(e); });
+      });
+    }
+  };
+}
+function fauxCanaux() {
+  const ouverts = [];
+  return class Canal {
+    constructor(nom) { this.nom = nom; this.ecouteurs = []; ouverts.push(this); }
+    postMessage(data) {
+      ouverts.filter((c) => c !== this && c.nom === this.nom).forEach((c) => setTimeout(() => {
+        const ev = { data };
+        if (c.onmessage) c.onmessage(ev);
+        c.ecouteurs.forEach((f) => f(ev));
+      }, 0));
+    }
+    addEventListener(t, f) { this.ecouteurs.push(f); }
+    removeEventListener(t, f) { this.ecouteurs = this.ecouteurs.filter((x) => x !== f); }
+  };
+}
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+
+describe('déc. 116 — « Utiliser ici »', () => {
+  afterEach(() => { delete global.indexedDB; delete global.THCache; delete global.navigator; delete global.BroadcastChannel; });
+
+  test('⚠️ la fenêtre dont le verrou est PRIS passe en lecture et refuse toute écriture IndexedDB', async () => {
+    const f = fauxDisque(), v = verrousAvecSteal();
+    global.BroadcastChannel = undefined;                 // pas de canal : la prise est directe
+    const A = onglet(f, v); await A.devenirEcrivain(20);
+    await A.ecrireBrouillon('seance', { id: 'S' });
+    let perdu = 0; A.surPerteDuVerrou(() => { perdu++; });
+    const B = onglet(f, v);
+    expect(await B.devenirEcrivain(20)).toBe(false);
+    expect(await B.prendreLaMain(50)).toBe(true);
+    await attendre(10);
+    expect(A.estLecteur()).toBe(true);
+    expect(perdu).toBe(1);
+    await expect(A.ecrireBrouillon('seance', { id: 'ECRASE' })).rejects.toMatchObject({ code: 'LECTEUR' });
+    await expect(A.ecrireAttente([{ cle: 'x:1' }])).rejects.toMatchObject({ code: 'LECTEUR' });
+    expect(await B.lireBrouillon('seance')).toEqual({ id: 'S' });
+    await B.ecrireAttente([{ cle: 'b:1' }]);
+    expect(surDisque(f, 'attente')).toEqual(['b:1']);
+  });
+
+  test('le message part, l\u2019autre fenêtre enregistre PUIS rend le verrou, sans attendre les 2 s', async () => {
+    const f = fauxDisque(), v = verrousAvecSteal();
+    global.BroadcastChannel = fauxCanaux();
+    const A = onglet(f, v); await A.devenirEcrivain(20);
+    const ordre = [];
+    A.avantDeRendre(async () => { ordre.push('enregistre'); await A.ecrireBrouillon('seance', { id: 'S2' }); });
+    A.surPerteDuVerrou(() => ordre.push('rendu'));
+    const B = onglet(f, v);                               // même BroadcastChannel (global), autre module
+    expect(await B.devenirEcrivain(20)).toBe(false);
+    const t0 = Date.now();
+    expect(await B.prendreLaMain(2000)).toBe(true);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(ordre).toEqual(['enregistre', 'rendu']);
+    expect(await B.lireBrouillon('seance')).toEqual({ id: 'S2' });
+    expect(A.estLecteur()).toBe(true);
+  });
+
+  test('l\u2019autre fenêtre ne répond pas (page gelée) : `steal` après le délai', async () => {
+    const f = fauxDisque(), v = verrousAvecSteal();
+    global.BroadcastChannel = fauxCanaux();
+    const A = onglet(f, v); await A.devenirEcrivain(20);
+    A.avantDeRendre(() => new Promise(() => {}));        // ne finit jamais : la page est gelée
+    const B = onglet(f, v); await B.devenirEcrivain(20);
+    const t0 = Date.now();
+    expect(await B.prendreLaMain(150)).toBe(true);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(140);
+    await attendre(10);
+    expect(A.estLecteur()).toBe(true);
+    await expect(A.ecrireBrouillon('seance', {})).rejects.toMatchObject({ code: 'LECTEUR' });
+  });
+
+  test('une écriture refusée est signalée (la carte vibre) ; sans navigator.locks, aucune prise de main possible', async () => {
+    const f = fauxDisque(), v = verrousAvecSteal();
+    const A = onglet(f, v); await A.devenirEcrivain(20);
+    const B = onglet(f, v); await B.devenirEcrivain(20);
+    let refus = 0; B.surRefusDEcriture(() => { refus++; });
+    await expect(B.ecrireAttente([])).rejects.toMatchObject({ code: 'LECTEUR' });
+    expect(refus).toBe(1);
+    const C = onglet(f, null);
+    await C.devenirEcrivain(20);
+    expect(C.peutPrendreLaMain()).toBe(false);
+    expect(await C.prendreLaMain(10)).toBe(false);
+    expect(C.estLecteur()).toBe(true);
+  });
+});
+

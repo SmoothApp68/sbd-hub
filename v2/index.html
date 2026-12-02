@@ -131,6 +131,8 @@
       <div class="entete-titre">
         <h1>Mes séances</h1>
         <div id="etat-sync" class="etat-sync"></div>
+        <!-- Déc. 116 — « Ouvert dans une autre fenêtre » : une carte sous l'en-tête, à la place de la ligne d'état (`Rendu.rendreCarteLecture`). -->
+        <div id="carte-lecture" class="carte-lecture" role="status" aria-live="polite" hidden></div>
         <!-- Lot 3 (25/11/2026, changement 6) — « Rafraîchir » a quitté l'en-tête : on tire la liste vers le bas. Cette ligne le DIT tant que
              l'état n'est pas « À jour » ; elle ne décrit pas l'état (`#etat-sync`, `Attente.deciderEtat`, ne change pas). -->
         <div id="aide-tirage" class="aide-tirage" hidden>Tire la liste vers le bas pour mettre à jour.</div>

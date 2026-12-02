@@ -84,8 +84,9 @@
       vue.autreCompte = autreCompte === 1 ? 'Et 1 séance d’un autre compte, gardée ici.'
                                           : 'Et ' + autreCompte + ' séances d’un autre compte, gardées ici.';
     }
-    var total = n.seances + n.autres + autreCompte;
-    vue.perte = (total > 1 || pluriel) ? 'Les effacer de ce téléphone : elles seront perdues.'
+    // L'accord suit ce que le titre a nommé (« 1 séance » → « elle »), plus les séances d'un autre compte ; les
+    // autres changements (un réglage, une zone) ne sont pas des « elles » que le titre ait comptées.
+    vue.perte = (pluriel || autreCompte > 0) ? 'Les effacer de ce téléphone : elles seront perdues.'
                                        : 'Les effacer de ce téléphone : elle sera perdue.';
     return vue;
   }

@@ -4817,7 +4817,13 @@
   // exercices auront une consigne ce jour-là.
   function structureAllegee(structure) {
     return copieStructure(structure).map(function (e) {
-      if (aDesMuscles(e) && !enDuree(e) && e.tr > 0) e.tr = seriesAllegees(e.tr);
+      if (aDesMuscles(e) && !enDuree(e) && e.tr > 0) {
+        // 02/12/2026 (décision 134) — 60 % des séries de la routine, RECULS COMPRIS : la grosse série d'abord, puis les premiers reculs.
+        var garde = seriesAllegees(e.tr + e.rec);
+        var trGardees = Math.min(e.tr, garde);
+        e.rec = garde - trGardees;
+        e.tr = trGardees;
+      }
       return e;
     });
   }

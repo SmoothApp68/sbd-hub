@@ -191,13 +191,69 @@ describe('194-1 — le plan : proposé, jamais imposé (I94 à I98)', () => {
     expect(T.planDeSeance(ed).mobilite).toBeNull();
     expect(T.planDeSeance(entrees(se, { intention: 'entretien' })).mobilite).toBeNull();
   });
-  test('trois « Non merci » de suite : le plan se tait', () => {
-    let mem = {};
-    ['A', 'B', 'C'].forEach((id) => { mem = T.refuserChauffes(mem, M.MOBILITE_REFUS_CLE, id); });
-    const e = entrees(seanceDe([SQ]), { refusChauffes: T.refusChauffesDe(mem, 'S') });
-    expect(T.planDeSeance(e).mobilite).toBeNull();
-    // « Ajouter » (ou valider les zones dans le Profil) remet le compte à zéro.
-    expect(T.accepterChauffes(mem, M.MOBILITE_REFUS_CLE)[M.MOBILITE_REFUS_CLE]).toBeUndefined();
+  // 02/12/2026 (Q13, I98 amendé) — le silence de la mobilité se DIT une fois, s'annule, et prend fin seul au bout de 4 semaines.
+  describe('Q13 — la mobilité dit son silence (3 « Non merci », 4 semaines)', () => {
+    const J = 24 * 3600 * 1000, t0 = Date.parse('2026-10-31T10:00:00Z'), K = M.MOBILITE_REFUS_CLE;
+    const refus = (n, ids = ['A', 'B', 'C']) => ids.slice(0, n).reduce((m, id, i) => T.refuserChauffes(m, K, id, t0 + i * J), {});
+    const planAvec = (mem, gestes, maintenant, seanceId = 'S') => {
+      const se = seanceDe([SQ]);
+      const e = entrees(se, { refusChauffes: T.refusChauffesDe(mem, seanceId, maintenant) });
+      e.seance = Object.assign({}, e.seance, { gestes: gestes || [] });
+      return { p: T.planDeSeance(e), e };
+    };
+    const silence = [{ geste: 'chauffes_silence', slug: K }];
+
+    test('le 3e « Non merci » met en silence (et pas le 2e) : miseEnSilence le dit une fois', () => {
+      const m2 = refus(2), m3 = refus(3);
+      expect(T.miseEnSilence(refus(1), m2, K, t0 + 3 * J)).toBe(false);
+      expect(T.miseEnSilence(m2, m3, K, t0 + 3 * J)).toBe(true);
+      expect(T.miseEnSilence(m3, T.refuserChauffes(m3, K, 'C', t0 + 3 * J), K, t0 + 3 * J)).toBe(false);
+    });
+    test('3 refus : la phrase s\u2019affiche une fois (avec « Annuler »), puis silence', () => {
+      const m = refus(3);
+      const dit = planAvec(m, silence, t0 + 3 * J, 'C');
+      expect(dit.p.mobilite.retiree).toBe('silence');
+      expect(dit.p.mobilite.silence).toEqual({ slug: K, texte: 'Je ne te propose plus la mobilité pendant 4 semaines.', annuler: 'Annuler' });
+      expect(dit.p.mobilite.avant).toBeNull();
+      expect(dit.p.mobilite.fin).toBeNull();
+      expect(erreurs(dit.p, dit.e)).toEqual([]);
+      // une autre séance, 5 jours plus tard : le silence tient, sans un mot de plus
+      const apres = planAvec(m, [], t0 + 8 * J, 'S');
+      expect(apres.p.mobilite).toBeNull();
+    });
+    test('« Annuler » : la proposition revient tout de suite', () => {
+      const m = refus(3, ['A', 'B', 'S']);
+      expect(planAvec(m, silence, t0 + 3 * J, 'S').p.mobilite.silence).not.toBeNull();
+      const annule = T.annulerRefusChauffes(m, K, 'S');
+      expect(annule[K].n).toBe(2);
+      const g = silence.concat([{ geste: 'chauffes_silence_annule', slug: K }]);
+      const r = planAvec(annule, g, t0 + 3 * J, 'S');
+      expect(r.p.mobilite.fin || r.p.mobilite.avant).toBeTruthy();
+      expect(r.p.mobilite.silence).toBeUndefined();
+      expect(erreurs(r.p, r.e)).toEqual([]);
+    });
+    test('au bout de 4 semaines, la proposition revient seule, et le compte repart de zéro', () => {
+      const m = refus(3);
+      const avant = planAvec(m, [], t0 + 2 * J + 27 * J);
+      expect(avant.p.mobilite).toBeNull();
+      const apres = planAvec(m, [], t0 + 2 * J + 29 * J);
+      expect(apres.p.mobilite.fin || apres.p.mobilite.avant).toBeTruthy();
+      // un refus après l'échéance est le premier : pas de silence
+      const m4 = T.refuserChauffes(m, K, 'D', t0 + 40 * J);
+      expect(m4[K].n).toBe(1);
+      expect(T.miseEnSilence(m, m4, K, t0 + 40 * J)).toBe(false);
+    });
+    test('I98 forgé — un silence sans sa phrase, ou sans geste, est attrapé', () => {
+      const dit = planAvec(refus(3), silence, t0 + 3 * J, 'C');
+      const p = JSON.parse(JSON.stringify(dit.p));
+      p.mobilite.silence.texte = 'Bon.';
+      expect(erreurs(p, dit.e).join('\n')).toMatch(/I98 — le silence de la mobilité sans sa phrase/);
+      const q = JSON.parse(JSON.stringify(dit.p));
+      expect(erreurs(q, Object.assign({}, dit.e, { seance: Object.assign({}, dit.e.seance, { gestes: [] }) })).join('\n')).toMatch(/I98 — la phrase du silence/);
+    });
+    test('« Ajouter » ou valider les zones dans le Profil remet le compte à zéro', () => {
+      expect(T.accepterChauffes(refus(3), K)[K]).toBeUndefined();
+    });
   });
   test('« J’ai peu de temps » retire le bloc d’abord, avant toute série (I97)', () => {
     const e = entrees(seanceDe([SQ]), { raccourci: { retires: [] } });

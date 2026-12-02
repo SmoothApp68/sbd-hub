@@ -108,7 +108,10 @@
   //   · 'quitter'    — « Quitter » : la mémoire et la session, tout le disque, le jeton, puis toutes les clés `th-v2…`.
   // Tout ce qui ne touche que la mémoire est fait AVANT la première attente : la fonction est `async`, son début est
   // synchrone.
-  async function viderEtatDuCompte(pour, ancien, nouveau) {
+  //   `garder` (« quitter » seulement, déc. 113) : « Garder sur ce téléphone et quitter » — la file du compte et ce qui
+  //   attend hors d'elle restent sous son identifiant, par la MÊME transaction que le changement de compte
+  //   (`Cache.changerDeCompte`, sans compte qui entre) ; tout le reste est vidé. Aucun second chemin.
+  async function viderEtatDuCompte(pour, ancien, nouveau, garder) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
     // 59-5 — avant de vider le disque : ce qui était en vol pour le compte qui part n'écrira plus.
     if (surLeDisque) nouvelleGeneration();
@@ -132,7 +135,12 @@
       }
     }
     if (pour === 'quitter') {
-      try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
+      if (garder && ancien) {
+        // Un échec REMONTE : on ne quitte pas en croyant avoir gardé ce qui n'a pas été gardé.
+        await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
+      } else {
+        try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
+      }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
       try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
       // 59-2 — PUIS toutes les clés `th-v2…` de l'appareil (et le sexe du dessin des muscles). Après le jeton, jamais
@@ -17739,11 +17747,14 @@
   // Déconnexion EXPLICITE : le cache de ce compte part avec elle. Une session
   // qui expire toute seule, en revanche, ne doit rien effacer — on revient à
   // l'écran de connexion et les données restent là pour la prochaine ouverture.
-  async function deconnecter() {
+  async function deconnecter(options) {
     departs++;
+    var garder = !!(options && options.garder);
+    // Le compte dont on garde la file : lu AVANT que la mémoire soit vidée.
+    var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
-    await viderEtatDuCompte('quitter');
+    await viderEtatDuCompte('quitter', uid, null, garder);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -20091,7 +20102,7 @@
   // d'envoi sans prévenir : une séance saisie hors ligne et pas encore montée
   // était perdue. L'enchaînement vit dans `THQuitter.quitter` (testé) : envoyer
   // d'abord si le réseau est là, puis quitter si la file s'est vidée, sinon la
-  // fenêtre. Seul « Quitter quand même » vide la file (`deconnecter`).
+  // fenêtre. Seul « Tout effacer » vide la file (`deconnecter()`), « Garder… et quitter » la garde.
   async function quitterSansRienPerdre() {
     // 117 (audit du 16/10, 06 #6) — les files GARDÉES pour un autre compte de cet appareil partent aussi avec
     // « Quitter » : la fenêtre les compte, rien ne se perd sans qu'elle le dise.
@@ -20100,7 +20111,9 @@
     // 118 — et ce qui attend hors de la file pour un autre compte (sa réponse de profil, ses messages du groupe).
     try { autresGardes = Attente.compterGardesAutres(await Cache.lireGardesAutres()); } catch (e) { autresGardes = 0; }
     return Quitter.quitter({
-      file: function () { return attente.concat(gardees); },
+      // Déc. 113 — la file de CE compte seule ; les séances gardées pour un autre compte se comptent à part.
+      file: function () { return attente; },
+      ailleurs: function () { return Quitter.enAttente(gardees).seances; },
       // 60-2c : une réponse de profil pas encore envoyée (hors file) compte aussi.
       profil: function () { return profilAEnvoyer; },
       // 118 (audit 06 #3, suite de 117) — les messages du groupe écrits hors ligne (`grp.file`, leur propre file)
@@ -20143,7 +20156,8 @@
       feuilleProfil = function (cible) {
         Rendu.rendreFeuilleSortie(cible, Object.assign({}, vue, {
           surRester: function () { choisir('rester'); fermerVoile(); },
-          surQuitter: function () { choisir('quitter'); fermerVoile(); }
+          surGarder: function () { choisir('garder'); fermerVoile(); },
+          surEffacer: function () { choisir('effacer'); fermerVoile(); }
         }));
       };
       feuilleProfil($('feuille-contenu'));

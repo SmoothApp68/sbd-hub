@@ -165,6 +165,42 @@ describe('le cache : une transaction qui vide tout, sauf la file du compte qui p
     expect(await C.lireGardesAutres()).toEqual({});
   });
 
+  test('⚠️ DISCRIMINANT — déc. 113 « Garder… et quitter » : même compte, la file est rendue ; un AUTRE compte, jamais', async () => {
+    const C = global.THCache;
+    await C.ecrireAttente([entree('sessions:s1', 1), entree('sets:s1', 2)]);
+    await C.ecrireLot('series', [{ id: 'serie-de-A', session_id: 's1' }]);
+    await C.ecrireMeta('proprietaire', { userId: 'A' });
+    // « Garder… et quitter » : aucun compte n'entre (`nouveau` = null), tout est vidé sauf la file sous l'identifiant de A.
+    const r = await C.changerDeCompte('A', null);
+    expect(r.rendue).toEqual([]);
+    expect(await C.lireAttente()).toEqual([]);                       // l'appareil est vidé
+    expect(await C.lireTout('series')).toEqual([]);
+    expect(await C.lireMeta('proprietaire')).toBeFalsy();            // plus de propriétaire : la prochaine entrée passe par `changerDeCompte`
+    expect(Object.keys(await C.lireFilesGardees())).toEqual(['A']);
+    // Un AUTRE compte se connecte : rien ne lui est rendu, la file de A reste gardée.
+    const versB = await C.changerDeCompte(undefined, 'B');
+    expect(versB.rendue).toEqual([]);
+    expect(await C.lireAttente()).toEqual([]);
+    expect(Object.keys(await C.lireFilesGardees())).toEqual(['A']);
+    // Le MÊME compte revient : sa file lui est rendue.
+    const versA = await C.changerDeCompte(undefined, 'A');
+    expect(versA.rendue.map((e) => e.cle)).toEqual(['sessions:s1', 'sets:s1']);
+    expect((await C.lireAttente()).map((e) => e.cle).sort()).toEqual(['sessions:s1', 'sets:s1']);
+    expect(await C.lireFilesGardees()).toEqual({});
+  });
+
+  test('déc. 113 « Tout effacer » : la file est vide, les files gardées pour d’autres comptes aussi, rien ne revient', async () => {
+    const C = global.THCache;
+    await C.ecrireAttente([entree('sessions:s0', 1)]);
+    await C.changerDeCompte('Z', 'B');                               // une file gardée pour Z
+    await C.ecrireAttente([entree('sessions:s1', 1)]);
+    await C.viderTout();
+    expect(await C.lireAttente()).toEqual([]);
+    expect(await C.lireFilesGardees()).toEqual({});
+    expect((await C.changerDeCompte(undefined, 'A')).rendue).toEqual([]);
+    expect((await C.changerDeCompte(undefined, 'Z')).rendue).toEqual([]);
+  });
+
   test('« Quitter » (`viderTout`) vide aussi les files gardées', async () => {
     const C = global.THCache;
     await C.ecrireAttente([entree('sessions:s1', 1)]);
@@ -202,6 +238,15 @@ describe('le branchement dans app.js', () => {
   test('la fenêtre de « Quitter » compte les files gardées pour un autre compte', () => {
     const q = corps('quitterSansRienPerdre');
     expect(q).toMatch(/Attente\.entreesGardees\(await Cache\.lireFilesGardees\(\)\)/);
-    expect(q).toMatch(/file:\s*function \(\) \{ return attente\.concat\(gardees\); \}/);
+    // Déc. 113 — la file de CE compte seule ; les séances gardées pour un autre compte se comptent à part (« Et N séance(s) d'un autre compte »).
+    expect(q).toMatch(/file:\s*function \(\) \{ return attente; \}/);
+    expect(q).toMatch(/ailleurs:\s*function \(\) \{ return Quitter\.enAttente\(gardees\)\.seances; \}/);
+  });
+
+  test('déc. 113 — « Garder… et quitter » passe par `changerDeCompte` (aucun second chemin), « Tout effacer » par `viderTout`', () => {
+    const v = corps('viderEtatDuCompte');
+    expect(v).toMatch(/if \(garder && ancien\) \{[\s\S]*?Cache\.changerDeCompte\(ancien, null, gardesDuCompte\(\), preparerGardesDuCompte\)[\s\S]*?\} else \{[\s\S]*?Cache\.viderTout\(\)/);
+    expect(corps('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder\)/);
+    expect(corps('montrerFenetreDeSortie')).toMatch(/choisir\('garder'\)[\s\S]*choisir\('effacer'\)[\s\S]*choisir\('rester'\)/);
   });
 });

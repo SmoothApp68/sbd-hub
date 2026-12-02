@@ -14,9 +14,17 @@ describe('195-2 — la table de départ (maquette du 31/10)', () => {
     [5, ['tractions']], [11, ['tractions']], [12, ['tractions_leste']], [30, ['tractions_leste']], [null, ['traction_negative', 'rowing_inverse']]
   ])('tractions %s', (n, att) => expect(d({ tractions: n }).tractions).toEqual(att));
   test.each([
-    [0, ['pompes_inclinees']], [4, ['pompes_inclinees']], [5, ['pompes_genoux']], [14, ['pompes_genoux']],
-    [15, ['pompes']], [29, ['pompes']], [30, ['pompes_declinees']], [null, ['pompes_genoux']]
+    [0, ['pompes_inclinees']], [4, ['pompes_inclinees']], [5, ['pompes_genoux']], [7, ['pompes_genoux']],
+    [8, ['pompes']], [14, ['pompes']], [15, ['pompes']], [29, ['pompes']], [30, ['pompes_declinees']], [null, ['pompes_genoux']]
   ])('pompes %s', (n, att) => expect(d({ pompes: n }).pompes).toEqual(att));
+  test('Q45 : 14 pompes partent des pompes (avant : genoux), 7 restent aux genoux ; tractions et dips inchang\u00e9s', () => {
+    expect(d({ pompes: 14 }).pompes).toEqual(['pompes']);
+    expect(d({ pompes: 7 }).pompes).toEqual(['pompes_genoux']);
+    // t\u00e9moin : 5 tractions partent toujours des tractions, 1 dip des dips
+    expect(d({ tractions: 5 }).tractions).toEqual(['tractions']);
+    expect(d({ tractions: 4 }).tractions).toEqual(['tractions', 'traction_negative']);
+    expect(d({ dips: 1 }).dips).toEqual(['dips_torse']);
+  });
   test.each([
     [0, ['dips_negatif']], [1, ['dips_torse']], [7, ['dips_torse']], [8, ['dips_torse']], [14, ['dips_torse']],
     [15, ['dips_torse_lestes']], [null, ['dips_negatif']]

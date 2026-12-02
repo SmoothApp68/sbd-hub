@@ -27980,8 +27980,9 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await jusqua(async () => /^Deux fois/.test(String((await entete169()).dit || '')), 8000);
     const a2 = await entete169();
+    // 02/12/2026 : « × 8 » et non « × 6 » — l'exercice (un seul muscle principal, aucun secondaire) est une ISOLATION pour le moteur (`estIsolation`) : le plancher du gros cran est 8 (MOTEUR §9.7 bis, delta 02/12/2026).
     ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et dit « Deux fois 30 kg × 10 au haut de ta zone »',
-      /^Deux fois 30 kg × 10 au haut de ta zone : aujourd’hui, on teste (≈ )?32,5 kg × 6\.$/.test(sp169(a2.dit)) &&
+      /^Deux fois 30 kg × 10 au haut de ta zone : aujourd’hui, on teste (≈ )?32,5 kg × 8\.$/.test(sp169(a2.dit)) &&
         a2.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a2));
     const v169 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;

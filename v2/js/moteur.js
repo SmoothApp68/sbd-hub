@@ -11834,6 +11834,8 @@
     var consigne = consigneApresAFond(seances, avant,
       { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null,
         lestReponse: o.lestReponse, lestPossible: o.lestPossible, salle: o.salle || null, rallonge: o.rallonge || null, echelle: o.echelle === true,
+        // 02/12/2026 — l'exercice est une ISOLATION (l'app le lit sur le catalogue) : le plancher du gros cran est 8, pas 6 (MOTEUR §9.7).
+        isolation: o.isolation === true,
         // Q4 (I293) — la zone à ménager de l'exercice (`menagee`, ou `zoneAMenager` quand la règle de ménagement a déjà repris la main) et « Retenter » (le geste de la séance).
         zoneAMenager: o.menagee === true || o.zoneAMenager === true, retenter: o.retenter === true,
         plancherDesChutes: true });   // §9.2 ter : le plancher de la dernière série ne vit que dans CETTE consigne (jamais le compteur, le bord, `consigneDeLaSeance`)

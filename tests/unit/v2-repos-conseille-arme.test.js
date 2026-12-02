@@ -102,6 +102,42 @@ describe('le plan : aucun repos réglé → le repos conseillé', () => {
   });
 });
 
+describe('« Désactiver » n\'est pas « jamais réglé » (décision 126)', () => {
+  const exoDe = (se) => se.exercices[0];
+  function bacDesactive(se) {
+    const m = monter(null);
+    const ctx = { Seance: S, Date, conseilArrete: {}, seance: se, Plan: T, planDeLExercice: () => m.x };
+    vm.createContext(ctx);
+    vm.runInContext(['cleConseil', 'reposDuPlan'].map(extraire).join('\n') + '\nthis.reposDuPlan = reposDuPlan;', ctx);
+    return { r: ctx.reposDuPlan(0, iTravail(m.x)), m };
+  }
+  test('« Désactiver » puis valider une série : rien ne part', () => {
+    const m = monter(120);
+    const se = S.definirReposCible(m.seance, 0, null);
+    expect(exoDe(se).repos_cible_s).toBeNull();
+    expect(exoDe(se).repos_desactive).toBe(true);
+    expect(bacDesactive(se).r).toEqual({ cible: null, conseille: false });
+  });
+  test('un exercice jamais réglé : le minuteur part, « conseillé »', () => {
+    const m = monter(null);
+    expect(exoDe(m.seance).repos_desactive).toBeUndefined();
+    expect(bacDesactive(m.seance).r).toEqual({ cible: 180, conseille: true });
+  });
+  test('désactiver puis régler à 2:00 : le repos réglé revient, sans « conseillé »', () => {
+    const m = monter(null);
+    let se = S.definirReposCible(m.seance, 0, null);
+    se = S.definirReposCible(se, 0, 120);
+    expect(exoDe(se).repos_desactive).toBeUndefined();
+    expect(bacDesactive(se).r).toEqual({ cible: 120, conseille: false });
+  });
+  test('le drapeau survit aux gestes suivants de la séance (une note, une série)', () => {
+    const m = monter(null);
+    let se = S.definirReposCible(m.seance, 0, null);
+    se = S.definirNoteExercice(se, 0, 'x');
+    expect(exoDe(se).repos_desactive).toBe(true);
+  });
+});
+
 describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour l\'exercice', () => {
   function bac(plan, exo) {
     const dessins = [];

@@ -1498,7 +1498,9 @@
       n = Math.round(n);
       if (n < REPOS_CIBLE_MIN || n > REPOS_CIBLE_MAX) return seance;
     }
-    return avecExercice(seance, iExo, { repos_cible_s: n });
+    // 02/12/2026 (décision 126) — « Désactiver » (`null`) se DIT : `repos_desactive`, sur l'exercice de la séance (brouillon de l'appareil, jamais
+    // écrit en base ni dans la routine). Il distingue « désactivé » de « jamais réglé » : le repos conseillé n'arme alors JAMAIS le minuteur.
+    return avecExercice(seance, iExo, { repos_cible_s: n, repos_desactive: n === null ? true : undefined });
   }
 
   // ── Ce que l'écran de fin déclare (§7 septies.4) ────────────────────────

@@ -6444,7 +6444,7 @@
   function reposDuPlan(iExo, iSerie) {
     var exo = seance && seance.exercices[iExo];
     var x = planDeLExercice(iExo);
-    var sans = !!(exo && conseilArrete[cleConseil(exo.exercise_slug)]);
+    var sans = !!(exo && (exo.repos_desactive === true || conseilArrete[cleConseil(exo.exercise_slug)]));
     var rep = exo && exo.repos_cible_s;
     return { cible: Plan.reposApres(x, iSerie, rep, sans), conseille: Plan.reposEstConseille(x, iSerie, rep, sans) };
   }

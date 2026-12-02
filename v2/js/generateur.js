@@ -306,18 +306,18 @@
   // `session` : les exercices DÉJÀ DANS cette séance (60-6, S2/S6). Le repli « un exercice déjà pris » les exclut : le
   // même exercice deux fois dans une séance n'a pas de sens, la place saute plutôt. `debutant` (S3) : on cherche
   // d'abord SANS les trois exercices de poids du corps lourd qui ne sont pas dans l'historique, puis, si rien, avec.
-  function choisir(motif, ok, ecartes, pris, menager, faits, materiel, debutant, session, allonge, equipementDe) {
+  function choisir(motif, ok, ecartes, pris, menager, faits, materiel, debutant, session, allonge, equipementDe, recents) {
     if (debutant) {
       var sans = function (s) { return !(contient(PDC_LOURD, s) && !(possede(faits, s) ? Number(faits[s]) || 0 : 0)); };
-      var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe);
+      var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents);
       if (r) return r;
     }
-    return choisirBrut(motif, ok, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe);
+    return choisirBrut(motif, ok, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents);
   }
 
   function candidatsDe(motif) { return liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]); }
 
-  function choisirBrut(motif, ok, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe) {
+  function choisirBrut(motif, ok, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents) {
     function candidats(src, sansPris) {
       return src.filter(function (s) {
         return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !(!sansPris && possede(session, s));
@@ -352,7 +352,9 @@
     // douce, pratique). Le split squat bulgare, à l'haltère, passait devant `squat_barre` sur le vrai catalogue (sans compte, rien d'autre
     // ne départageait). `allonge` absent : rien ne change.
     function cle(s) {
-      return [s !== doux ? 1 : 0, -(possede(faits, s) ? Number(faits[s]) || 0 : 0), corps && contient(ELASTIQUES, s) ? 0 : 1, src.indexOf(s)];
+      // Q47 (02/12/2026) : l'ANCIENNETÉ classe, elle n'exclut pas (60-1 : un exercice déjà fait n'est jamais rétrogradé) — ce qui a été
+      // fait ces 4 dernières semaines passe avant le reste de l'historique (`recents` : `faits.recentsDesExercices`) ; sans lui, rien ne change.
+      return [s !== doux ? 1 : 0, recents && !possede(recents, s) ? 1 : 0, -(possede(faits, s) ? Number(faits[s]) || 0 : 0), corps && contient(ELASTIQUES, s) ? 0 : 1, src.indexOf(s)];
     }
     function comparer(x, y) {
       var kx = cle(x), ky = cle(y);
@@ -365,7 +367,7 @@
       var kt = cle(tete);
       for (var j = 1; j < tries.length; j++) {
         var kj = cle(tries[j]);
-        if (kj[0] === kt[0] && kj[1] === kt[1] && kj[2] === kt[2] && allonge(tries[j])) return tries[j];
+        if (kj[0] === kt[0] && kj[1] === kt[1] && kj[2] === kt[2] && kj[3] === kt[3] && allonge(tries[j])) return tries[j];
       }
     }
     return tete;
@@ -637,8 +639,8 @@
       // s'il n'en reste aucune (sinon le Hack squat de l'historique prenait la grosse place du jour A).
       var specLourde = gabarit[pl.r][1][pl.j][2];
       var s = specLourde && specLourde.lourd && !estMenagee(pl.motif, p.menager)
-        ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe) : null;
-      if (!s) s = choisir(pl.motif, ok, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe);
+        ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents) : null;
+      if (!s) s = choisir(pl.motif, ok, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents);
       if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; }
     });
     // Les zones dont toutes les places du programme sont des principaux : la priorité de zone n'y aurait aucun effet.
@@ -782,7 +784,7 @@
     liees.forEach(function (c) { nouveau[c[0]].exercices.forEach(function (x) { pris[x.exercise_slug] = true; }); });
     // `pris` = les exercices de CETTE séance : le repli ne les reprend jamais (60-6, S6) ; le débutant reste débutant.
     var s = choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, p.menager, faits, p.materiel,
-                    racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; });
+                    racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents);
     if (s === null) {
       // rien au catalogue : la place disparaît (ses places liées avec elle, de la dernière à la première pour garder les rangs)
       liees.slice().sort(function (a, b) { return b[1] - a[1]; }).forEach(function (c) { nouveau[c[0]].exercices.splice(c[1], 1); });
@@ -938,6 +940,8 @@
     }
     if (total <= 2 && sq <= 1 && co <= 1) phrases.push('Avec ' + total + ' séances, chaque barre passe une fois.');
     phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries.');
+    // Q47 : dire vrai — le volume ne dépend pas de l'ancienneté, et le coach l'ajuste ensuite (la série de plus, les cartes d'équilibre).
+    phrases.push('Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.');
     if (sq >= 2 || co >= 2) {
       phrases.push('Fréquence\u00a0: environ 3\u00a0% de force de plus par séance hebdomadaire ajoutée sur un mouvement (Pelland 2026).');
     }

@@ -1345,6 +1345,25 @@
       return { debut: P.jourISO(f.debut), fin: P.jourISO(f.fin) };
     }
 
+    // Q47 (02/12/2026, MOTEUR §9.37 bis) — L'ANCIENNETÉ DES EXERCICES : `{ slug: true }` de ceux qui ont une série de travail dans les
+    // 4 DERNIÈRES SEMAINES (28 jours qui finissent à SA dernière séance, comme `historiqueDesExercices`). Le générateur les passe AVANT
+    // le reste de l'historique ; il ne retire rien (60-1 : un exercice déjà fait n'est jamais rétrogradé). `{}` sans séance datée.
+    var SEMAINES_RECENTES = 4;
+    function recentsDesExercices(c) {
+      var datees = seancesDatees(c);
+      if (!datees.length) return {};
+      var fin = racine.THRoutines.fenetreDeLaPersonne(derniereSeance(c)).fin;
+      var fenetre = racine.THPeriode.fenetres(SEMAINES_RECENTES * 7, fin).courante;
+      var recents = {};
+      datees.forEach(function (s) {
+        if (!Periode.dans(s.debut, fenetre)) return;
+        (s.series || []).forEach(function (x) {
+          if (x && x.exercise_slug && Modele.estTravail(x)) recents[x.exercise_slug] = true;
+        });
+      });
+      return recents;
+    }
+
     // ── L'historique du programme construit (60-4, QUESTIONNAIRE-COACH-V2 §5 bis) ──
     //
     // Par exercice, le nombre de SÉANCES où il a au moins une série de travail, sur la fenêtre de la personne : les
@@ -2653,6 +2672,7 @@
       ceQueJeSais: ceQueJeSais,
       programmeDeduit: programmeDeduit,
       historiqueDesExercices: historiqueDesExercices,
+      recentsDesExercices: recentsDesExercices,
       marchesTenues: marchesTenues,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,

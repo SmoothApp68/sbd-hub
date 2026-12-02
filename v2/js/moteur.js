@@ -11312,6 +11312,10 @@
     return { estimee: estimee, charge: auCranInferieur(p.palier, estimee, p.cran), maxSource: maxSource };
   }
 
+  // Q34 — ce que `reportDeZone` rend quand la série source est au-delà de `eligibilite1RM` : AUCUNE estimation, le calage s'ouvre (`consigneNouvelleZone` en fait
+  // « première fois »). Distinct de `null` (« pas de report ici » : même zone, aucune séance, corps, aide) : sans lui, la consigne retomberait sur le palier
+  // de l'ANCIENNE zone (I80).
+  var REPORT_AU_CALAGE = Object.freeze({ calage: true });
   function reportDeZone(o) {
     var p = o || {};
     var z = zoneParCle(p.zone);
@@ -11332,7 +11336,8 @@
     if (P <= 0) return null;
     // Q34 (02/12/2026, MOTEUR §9.10) — l'estimation ne part que d'une série que `Modele.eligibilite1RM` admet (`modeDeReps` : 1 à 10 reps ;
     // Epley surestime au-delà, Reynolds 2006) : la borne n'est écrite QUE là. Au-delà, pas de report : la charge de travail et le calage prennent la suite.
-    if (Modele().modeDeReps(n) === null) return null;
+    // Exception : « Plus léger » (`sansMontee`, la douleur) : l'allègement est le but, et sa charge ne se perd pas à 11 reps ou plus (militaire 20 kg × 12 → 15 kg × 15, §9.10).
+    if (p.sansMontee !== true && Modele().modeDeReps(n) === null) return REPORT_AU_CALAGE;
     // La visée : le bas de la zone, d'où l'on remonte.
     var visee = z.bas;
     // 255 (06/11/2026, décision d'Aurélien) — LA RÉSERVE COMPTE DES DEUX CÔTÉS. Côté source : `n + réserve notée` de la série
@@ -11450,7 +11455,7 @@
       cran: function (charge, sens) { return voisineSalleComprise(vues, avant, charge, equipement, sens, salle || null); }
     });
     // Sous la plus légère de la salle : la plus légère (`arrondieALaSalle`).
-    if (r && r.charge === null && salle) r = Object.assign({}, r, { charge: arrondieALaSalle(salle, 0.01) });
+    if (r && r.calage !== true && r.charge === null && salle) r = Object.assign({}, r, { charge: arrondieALaSalle(salle, 0.01) });
     return r;
   }
 
@@ -11495,6 +11500,8 @@
     var zoneAvant = o.zoneAvantDuPlan !== undefined ? o.zoneAvantDuPlan : zoneDeLaDerniere(seances, avant, o);
     var r = reportSur(seances, avant, zoneAvant, consigne.zone, o.equipement, o.reglage, o.salle || null, false, protegeeEnCours || o.protegee === true, familleDuCalcul(o));
     if (r === null) return null;
+    // Q34 — la série source est au-delà des reps de `eligibilite1RM` : pas de report, le calage s'ouvre (la même « première fois » que l'exercice neuf).
+    if (r.calage === true) return { etat: 'silence', raison: 'premiere_fois', fondement: {} };
     var f = consigne.fondement || {};
     var garde = { date: f.date, reps: f.reps, seance: f.seance, habitude: f.habitude, correction: f.correction,
                   deuxSeances: f.deuxSeances };

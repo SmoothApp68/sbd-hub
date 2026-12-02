@@ -492,12 +492,17 @@ describe('Q34 — reportDeZone : la borne de reps est celle de eligibilite1RM', 
     seances: [{ debut: '2026-09-01T12:00:00Z', palier: 80, niveau }],
     avant: '2026-09-10T12:00:00Z', zoneAvant, zone, cran: (x, s) => x + s * 2.5
   });
-  test('80 kg × 20 (Séries longues) vers Lourd : plus de report estimé', () => {
-    expect(rejouer(20, 'series_longues', 'lourd')).toBeNull();
+  test('80 kg × 20 (Séries longues) vers Lourd : le calage s\'ouvre', () => {
+    expect(rejouer(20, 'series_longues', 'lourd')).toEqual({ calage: true });
   });
   test('80 kg × 11 et × 12 (Volume) vers Lourd : au-delà de 10 reps, plus de report', () => {
-    expect(rejouer(11, 'volume', 'lourd')).toBeNull();
-    expect(rejouer(12, 'volume', 'lourd')).toBeNull();
+    expect(rejouer(11, 'volume', 'lourd')).toEqual({ calage: true });
+    expect(rejouer(12, 'volume', 'lourd')).toEqual({ calage: true });
+  });
+  test('« Plus léger » (sansMontee, la douleur) garde son estimation au-delà de 10 reps : l\'allègement est le but', () => {
+    const r = M.reportDeZone({ seances: [{ debut: '2026-09-01T12:00:00Z', palier: 20, niveau: 12 }], avant: '2026-09-10T12:00:00Z',
+      zoneAvant: 'volume', zone: 'series_longues', sansMontee: true, cran: (x, s) => x + s * 5 });
+    expect(r && r.charge).toBe(15);
   });
   test('témoin : 80 kg × 10 (la borne) et × 5 reportent comme avant ; la borne est celle de Modele', () => {
     const r10 = rejouer(10, 'volume', 'lourd'), r5 = rejouer(5, 'lourd', 'mix');

@@ -1272,6 +1272,13 @@
     // 193-5 — les reculs à PLUS de reps que la grosse série : le max du jour. Les reps de la grosse série : faites, sinon proposées
     // ou visées ; sa marge : notée, sinon la visée de la consigne, sinon 0. Rien de connu : la 193-1.
     var grosseReps = null, margeGrosse = null;
+    // 02/12/2026 (décision 134) — EN DÉCHARGE, LE RECUL GARDÉ EST CELUI D'UNE SEMAINE NORMALE : la ligne de la grosse série a perdu des reps à charge égale
+    // (`avant.vise` − `ligne.vise`) ; sa marge supposée, non notée, les compte (le max du jour dit est le vrai), et le choix 193-1 / 193-5 se lit sur les
+    // reps d'AVANT la décharge. La décharge touche le NOMBRE de reculs, jamais leur charge.
+    var allegeeR = consigne && consigne.allegee ? consigne.allegee : null;
+    var avantVise = allegeeR && allegeeR.avant ? nombre(allegeeR.avant.vise) : null;
+    var viseAllegee = allegeeR && consigne.ligne ? nombre(consigne.ligne.vise) : null;
+    var repsPerdues = avantVise !== null && viseAllegee !== null && avantVise > viseAllegee ? avantVise - viseAllegee : 0;
     if (ligneGrosse !== null) {
       var srG = liste[ligneGrosse.iSerie] || {};
       if (ligneGrosse.validee) grosseReps = nombre(srG.reps);
@@ -1286,6 +1293,7 @@
         // et à celui de la population protégée ou de la reprise longue (CONTRA-723 C4 : l'affichée, comme I235 ; un chiffre même sur une ligne de test).
         margeGrosse = M.plancherDeReserve(M.reserveVisee({ zone: consigne.zone, role: roleDeLaVisee({ lignes: lignes }), reglage: o.reglage }),
           o.protegee === true || M.enRepriseLongue(consigne), o.famille || null);
+        if (margeGrosse !== null) margeGrosse += repsPerdues;
       }
       if (margeGrosse === null) margeGrosse = 0;
     }
@@ -1296,6 +1304,8 @@
       { bas: zoneDuJour ? zoneDuJour.bas : null, objectif: o.objectif || null, barre: !!(materiel && materiel.equipement === 'barre') });
     var correction = M.correctionDeRecul(pool);
     var capM = V.capturer(function () {
+      // Des reculs qui n'avaient pas plus de reps que la grosse série d'AVANT la décharge restent sur leur écart appris (193-1) : la ligne allégée a perdu des reps, pas eux.
+      if (avantVise !== null && aujourdhui !== null && !(aujourdhui > avantVise)) return null;
       return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur,
                             cran: cran, salle: salle });
     });
@@ -1348,6 +1358,8 @@
         if (o.phase !== undefined) fondement.phase = o.phase;
         if (o.objectif !== undefined) fondement.objectif = o.objectif;
         if (o.occurrence) fondement.occurrence = o.occurrence;
+        // Décharge : le pari d'un recul gardé dit « allégée » (I19) et ne compte pas dans « le coach en a tenu N sur M » (`Bilan.compteLe`).
+        if (allegeeR) fondement.allegee = true;
         sortie.paris[l.iSerie] = { module: 'moteur.consigne', exercise_slug: o.slug === undefined ? null : o.slug, grandeur: 'reps',
                                    valeur_predite: vise, borne_basse: null, borne_haute: null, fondement: fondement };
       }
@@ -1638,6 +1650,13 @@
   }
 
   // Lot F, A1 (I241) — `famille` : la barre de l'exercice (`familleDeLExercice`), ou `null`.
+  // 02/12/2026 (décision 134) — LA BASE DE LA DÉCHARGE : les séries de travail de la routine, reculs compris (`seriesRoutine` + `reculsRoutine`).
+  // `seriesRoutine` seul reste le compte des cinq autres règles (série de plus, de moins, « alléger », G7, I32) : on ne l'élargit pas.
+  function baseDeDecharge(series, reculs) {
+    var n = nombre(series), r = nombre(reculs);
+    return n === null ? null : n + (r !== null && r > 0 ? r : 0);
+  }
+
   function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille) {
     var S = Seance(), M = Moteur();
     var series = (exo && exo.series) || [];
@@ -2587,6 +2606,8 @@
     // la séance reste celle que la personne a posée. I13 le garde.
     var esc = intentionProfil === 'entretien' ? { allegee: null, carte: null } : escalierDuPlan(e, seance, consignes);
     var seriesRoutine = (e.escalier && e.escalier.seriesRoutine) || {};
+    // 02/12/2026 (décision 134) — les reculs de la routine, figés avec elle (`reculsRoutine`, à côté de `seriesRoutine` dont le sens ne change pas).
+    var reculsRoutine = (e.escalier && e.escalier.reculsRoutine) || {};
     // §14 (111) — le DÉBUTANT (« moins d'un an », `Profil.estDebutant`), gelé
     // pour la séance par l'app : la dégressive proposée ne lui est jamais faite.
     var debutant = e.debutant === true;
@@ -2738,7 +2759,7 @@
         var intentionX = Moteur().intentionDe(intentionProfil, modeX);
         var x = planDExercice(exo, i, c, Seance().parisDeLOccurrence(e.paris || [], seance, i), seance.id, e.reglage, suite, seance.debut,
           intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes), phase,
-          esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? seriesRoutine[slug] : null, m,
+          esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]) : null, m,
           Object.prototype.hasOwnProperty.call(plus, slug) ? plus[slug] : null,
           Seance().exerciceFini(seance, slug),
           precedentPourLeMoteur(Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null, salleEl),
@@ -3956,11 +3977,25 @@
       var alleger = !!x.consigne.alleger;
       if (!semaine && !alleger) return;
       if (typeof iExo === 'number' && x.iExo !== iExo) return;
-      (x.lignes || []).filter(function (l) {
+      // 02/12/2026 (décision 134, MOTEUR §9.28, I19 amendé) — LA DÉCHARGE GARDE 60 % DES SÉRIES DE LA ROUTINE, RECULS COMPRIS : après les
+      // lignes de travail couvertes (la grosse série) et les reculs déjà validés, les PREMIERS reculs non validés jusqu'au compte
+      // `allegee.series`. Les autres partent. Une ligne validée n'est jamais retirée, et elle compte.
+      var lignesX = (x.lignes || []).slice().sort(function (p, q) { return p.iSerie - q.iSerie; });
+      var restantAGarder = 0;
+      if (semaine) {
+        var dejaGardees = lignesX.filter(function (l) {
+          return (l.type === 'travail' && (l.validee || l.role !== 'hors')) || (l.type === 'recul' && l.validee);
+        }).length;
+        var dit = nombre(x.consigne.allegee.series);
+        restantAGarder = Math.max(0, (dit === null ? 0 : dit) - dejaGardees);
+      }
+      lignesX.filter(function (l) {
         if (l.validee) return false;
         if (l.role === 'hors' && l.type === 'travail') return true;
-        // 193-1 — la semaine allégée retire aussi les reculs non validés : sans grosse série pleine, pas de séries de recul.
-        if (semaine && l.type === 'recul') return true;
+        if (semaine && l.type === 'recul') {
+          if (restantAGarder > 0) { restantAGarder -= 1; return false; }
+          return true;
+        }
         return alleger && l.type === 'degressive';
       }).map(function (l) { return l.iSerie; }).sort(function (a, b) { return b - a; })
         .forEach(function (i) { sortie.push({ iExo: x.iExo, iSerie: i }); });
@@ -6102,8 +6137,10 @@
       if (c && typeof c.seriesRoutine === 'number' && c.seriesRoutine > 0 && c.seriesRoutine !== tr) {
         erreurs.push(nom + 'la consigne lit ' + c.seriesRoutine + ' séries de routine, la routine complète en a ' + tr);
       }
-      if (x.consigne.allegee && x.consigne.allegee.routine !== null && x.consigne.allegee.routine !== tr) {
-        erreurs.push(nom + 'la semaine allégée part de ' + x.consigne.allegee.routine + ' séries, la routine complète en a ' + tr);
+      // 02/12/2026 (décision 134) — la base de la décharge compte les reculs de la routine complète (`rec`), à côté de ses séries de travail.
+      var trRec = tr + (completDe[x.slug].rec > 0 ? completDe[x.slug].rec : 0);
+      if (x.consigne.allegee && x.consigne.allegee.routine !== null && x.consigne.allegee.routine !== trRec) {
+        erreurs.push(nom + 'la semaine allégée part de ' + x.consigne.allegee.routine + ' séries, la routine complète en a ' + trRec);
       }
       if (x.consigne.serieDePlus && x.consigne.serieDePlus.routine !== tr) {
         erreurs.push(nom + 'la série de plus part de ' + x.consigne.serieDePlus.routine + ' séries, la routine complète en a ' + tr);
@@ -6361,6 +6398,17 @@
       var attendu = Math.min(a.series, travail);
       if (couvertes !== attendu) {
         err(couvertes + ' ligne(s) couverte(s), pour ' + attendu + ' attendue(s) (60 % de ' + base + ')');
+      }
+      // 02/12/2026 (décision 134, I19 amendé, aucun numéro de plus) — LE NOMBRE DE SÉRIES POSÉ EST LE NOMBRE ANNONCÉ, reculs compris : T lignes de
+      // travail ou de recul, R que la coupe retire, N celles qu'elle ne retire jamais (validées ou couvertes). T − R = max(min(a.series, T), N).
+      var posables = (x.lignes || []).filter(function (l) { return l.type === 'travail' || l.type === 'recul'; });
+      var retirees = {};
+      lignesARetirer(plan, x.iExo).forEach(function (r) { retirees[r.iSerie] = true; });
+      var posees = posables.filter(function (l) { return retirees[l.iSerie] !== true; }).length;
+      var intouchables = posables.filter(function (l) { return l.validee || l.role !== 'hors'; }).length;
+      var annoncees = Math.max(Math.min(a.series, posables.length), intouchables);
+      if (posees !== annoncees) {
+        err(posees + ' série(s) posée(s) après la coupe, pour ' + annoncees + ' annoncée(s) (60 % de ' + base + ', reculs compris)');
       }
       (x.paris || []).forEach(function (q, i) {
         if (q && !(q.fondement && q.fondement.allegee === true)) err('le pari de la série ' + i + ' ne dit pas « allégée »');

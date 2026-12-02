@@ -385,6 +385,7 @@ describe('5 — répondre à la carte du lest ne recalcule que l’exercice qui 
       // 58-1 : les séances d'un exercice viennent du module des faits.
       faits: { seancesDeLExercice: (c, slug) => ({ slug }) }, corpus: () => ({}),
       routineAFiger: (slug) => { routines[slug] = (routines[slug] || 0) + 1; return routines[slug] === 1 ? 3 : 99; },
+      reculsAFiger: () => 0,   // décision 134 : les reculs de la routine, figés avec la consigne
       sauverConsignes: () => {},
       // 111 — la ligne dégressive de la routine, figée avec la consigne : aucune ici.
       aUneLigneDegressive: () => false,

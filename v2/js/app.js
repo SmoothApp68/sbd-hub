@@ -7822,7 +7822,7 @@
     // cran), et quand « Annuler » le retire. Les séries de sa routine restent celles figées à l'ouverture.
     else if (attendait && attendait.consigne && attendait.consigne.fondement && attendait.consigne.fondement.cranGros &&
              (attendait.consigne.fondement.cranGros.unEssai === true || attendait.consigne.fondement.cranGros.retente === true) &&
-             (attendait.consigne.fondement.cranGros.retente === true) !== Plan.retenteDe(seance.gestes, slug)) {
+             (attendait.consigne.fondement.cranGros.retente === true) !== retenteDeLExercice(slug)) {
       seriesFigees = attendait.seriesRoutine;
       delete consignes.parSlug[slug];
     }
@@ -7877,6 +7877,11 @@
   // elle rallonge le plafond de sa plus lourde (`Moteur.avecRallonge`), dans les options de la consigne.
   function rallongeDe(slug) {
     return Moteur.rallongeAcceptee(slug, Moteur.marchesDesParis(parisEscalierConnus()));
+  }
+
+  // 02/12/2026 (Q4, I293) — « Retenter » posé dans la séance en cours sur cet exercice (le geste `gros_retente`, non annulé : `Plan.retenteDe`, la seule lecture).
+  function retenteDeLExercice(slug) {
+    return !!seance && Plan.retenteDe(seance.gestes, slug) === true;
   }
 
   // §9.17 bis (127) — la marche suivante d'un exercice, quand le coach peut la proposer (`Modele.marcheSuivante`,
@@ -8051,7 +8056,7 @@
       // 175 (MOTEUR §10 bis) — la visée acceptée (le levier « Viser N reps »), qui rallonge le plafond de la plus lourde.
       rallonge: rallongeDe(slug),
       // 02/12/2026 (Q4, I293) — « Retenter » posé dans CETTE séance (le geste `gros_retente`, non annulé) : le gros cran d'une personne qui ne le teste qu'une fois revient une série.
-      retenter: !!seance && Plan.retenteDe(seance.gestes, slug),
+      retenter: retenteDeLExercice(slug),
       // 175 (MOTEUR §9.7) — l'exercice est-il une ISOLATION (la définition du moteur) ? Le plancher d'un gros cran ne descend
       // pas sous 8 reps.
       isolation: exo ? Moteur.estIsolation({ prim: exo.muscles_primaires || [], sec: exo.muscles_secondaires || [],

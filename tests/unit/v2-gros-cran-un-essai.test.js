@@ -233,3 +233,23 @@ describe('Q4 — le plan', () => {
     expect(T.verifierPlan(d, e).erreurs.join('|')).toMatch(/I293/);
   });
 });
+
+describe('Q4 — le câblage de l’app (lu sur le source : le banc ne tourne pas en local)', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  test('« Retenter » écrit le geste, jamais un pari ni la routine ; « Annuler » écrit son inverse', () => {
+    expect(app).toMatch(/cle === Moteur\.LEVIER_RETENTER[\s\S]{0,400}geste: 'gros_retente', slug: x\.slug/);
+    expect(app).toMatch(/geste: 'gros_retente_annulee', slug: x\.slug/);
+    const bloc = app.slice(app.indexOf('cle === Moteur.LEVIER_RETENTER'), app.indexOf('var acceptee = cle !== \'garder\''));
+    expect(bloc).not.toMatch(/ecrirePariDeMarche|poserRoutineVoulue|remplacerAuPlafond/);
+  });
+  test('la consigne figée se recalcule quand le geste est posé ou annulé, et reçoit `retenter` dans ses options', () => {
+    expect(app).toMatch(/retenter: retenteDeLExercice\(slug\)/);
+    expect(app).toMatch(/cranGros\.retente === true\) !== retenteDeLExercice\(slug\)/);
+    expect(app).toMatch(/function retenteDeLExercice\(slug\) \{\s*return !!seance && Plan\.retenteDe\(seance\.gestes, slug\) === true;/);
+  });
+  test('le rendu pose « Annuler » sous la carte, lu sur le plan', () => {
+    const rendu = fs.readFileSync(require('path').join(__dirname, '../../v2/js/rendu.js'), 'utf8');
+    expect(rendu).toMatch(/vue\.retente\(s\._iExo\)[\s\S]{0,500}vue\.surAnnulerRetente\(s\._iExo\)/);
+  });
+});

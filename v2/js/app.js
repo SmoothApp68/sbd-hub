@@ -3923,7 +3923,9 @@
     });
   }
   // Un refus de la base (une règle du groupe), pas le réseau.
-  function refusDuGroupe(e) { return !!e && /groupe_/.test(String(e.message || e.details || '')); }
+  // 02/12/2026 (lot D2) — le classement est celui de la file (`Attente.classerLErreur`) : une règle du groupe
+  // (`P0001`), une contrainte, tout ce que la base refuse. Une panne, un code inconnu, une session perdue : on réessaie.
+  function refusDuGroupe(e) { return !!e && Attente.classerLErreur(e, { sessionPerdue: sessionExpiree() }) === 'refus' && !Attente.estInconnue(e); }
   async function envoyerMessageGroupe(texte) {
     var t = Social.messageValide(texte);
     if (!t) { grp.message = 'Un message fait de 1 à 140 caractères.'; return dessinerGroupeSeance(); }
@@ -4823,6 +4825,12 @@
   // avec elle. Sûr à répéter : une vidange en cours se relance après elle (`vidangeARelancer`).
   function renvoyerCeQuiAttend() { vidanger(); if (profilAEnvoyer) envoyerProfil(); }
 
+  // 02/12/2026 (lot D2) — le jeton de la session est expiré (le renouvellement a échoué) : le RLS répondra `42501`,
+  // et ce n'est pas un refus, c'est « reconnecte-toi » : l'envoi attend (`Attente.classerLErreur`).
+  function sessionExpiree() {
+    var t = sessionActive && sessionActive.expires_at;
+    return typeof t === 'number' && t * 1000 < Date.now();
+  }
   async function vidanger() {
     if (vidangeEnCours) { vidangeARelancer = true; return; }
     if (!sessionActive) return;
@@ -4862,7 +4870,7 @@
         if (echec) {
           // 107 — un geste social : « déjà fait » sort comme un succès, un refus sort sans arrêter la vidange
           // (`issueSociale`, `Social.issueDuGeste`).
-          var issue = Attente.apresEchec(attente, op, echec, issueSociale);
+          var issue = Attente.apresEchec(attente, op, echec, issueSociale, { sessionPerdue: sessionExpiree() });
           attente = issue.file;
           await ecrireLaFile().catch(function () {});
           if (issue.suite === 'faite') { noterGesteSocial(op, null); continue; }

@@ -179,7 +179,9 @@
   // tentatives : contrainte violée, RLS, colonne inconnue. Les réessayer en
   // boucle userait la batterie sans rien changer — et surtout, cacherait à
   // l'utilisateur que quelque chose ne montera pas.
-  var CODES_DEFINITIFS = ['23502', '23503', '23505', '23514', '22P02', '42501', '42703'];
+  var CODES_DEFINITIFS = ['23502', '23503', '23505', '23514', '22P02', '42501', '42703',
+    // 02/12/2026 (lot D2) — « nombre hors bornes » et ses voisins : la valeur ne passera jamais telle quelle.
+    '22003', '22001', '22007', '22008', '22023', 'P0001', 'PGRST100'];
 
   // ⚠️ 117 (audit du 16/10, 06 #4 et #17) — CE QUE LA BASE N'A PAS ENCORE.
   //
@@ -234,18 +236,47 @@
     }
   }
 
-  function estDefinitive(erreur) {
-    if (!erreur) return false;
-    if (estConflitEnCours(erreur)) return false;
+  // ══ UNE SEULE FAÇON DE CLASSER UNE ERREUR D'ENVOI (lot D2, 02/12/2026) ═══════════════════════════════════
+  //
+  // `classerLErreur(e, contexte)` rend `refus` (la base répond non, et répondrait non à l'identique), `panne` (le
+  // réseau, le serveur : on réessaie) ou `session` (la connexion est perdue : l'entrée ATTEND la reconnexion).
+  // Le statut HTTP n'arrive pas jusqu'ici (`throw r.error`) : on classe sur le CODE PostgreSQL / PostgREST ; un
+  // code vide = le réseau ou une réponse qui n'est pas du JSON. Les codes PASSAGERS (délai dépassé `57014`,
+  // sérialisation `40001`, interblocage `40P01`, ressources `53…`, connexion `08…`) sont une panne, jamais un
+  // refus : un serveur lent ne fait refuser aucune séance. Un code qu'aucune liste ne connaît reste une panne
+  // (on préfère réessayer pour rien que perdre une séance) mais il est COMPTÉ (`estInconnue`, `PLAFOND_INCONNUS`)
+  // pour ne pas retenir la file à jamais. Chaque lecteur (la file, le social, le profil, le groupe) garde SA
+  // suite ; aucun minuteur ici.
+  //
+  // `contexte.sessionPerdue` : l'appelant sait que le jeton est expiré. Une session perdue envoie la clé anonyme,
+  // et le RLS répond `42501` : ce n'est pas un refus, c'est « reconnecte-toi ».
+  var CODES_PASSAGERS = /^(08|53|58|57|PGRST0)/;
+  var CODES_PASSAGERS_PRECIS = ['40001', '40P01', '55P03'];
+  var CODES_SESSION = /^PGRST30[0-3]$/;
+  var PLAFOND_INCONNUS = 8;
+
+  function analyserErreur(erreur, contexte) {
+    if (!erreur) return { classe: 'panne', inconnue: false };
     var code = String(erreur.code || '');
-    if (CODES_DEFINITIFS.indexOf(code) >= 0) return true;
     var texte = String(erreur.message || '') + ' ' + String(erreur.details || '');
-    if (/row-level security/i.test(texte)) return true;
-    // Le réseau, lui, revient. Tout ce qui n'est pas nommé ci-dessus est
-    // considéré comme temporaire : on préfère réessayer pour rien que
-    // d'abandonner une séance.
-    return false;
+    var statut = Number(erreur.status || 0);
+    if (estConflitEnCours(erreur)) return { classe: 'panne', inconnue: false };   // se résout dans l'envoi
+    if (CODES_SESSION.test(code) || statut === 401 || /\bjwt\b/i.test(texte)) return { classe: 'session', inconnue: false };
+    if ((code === '42501' || /row-level security/i.test(texte)) && contexte && contexte.sessionPerdue) {
+      return { classe: 'session', inconnue: false };
+    }
+    if (!code) {
+      return { classe: /row-level security/i.test(texte) ? 'refus' : 'panne', inconnue: false };
+    }
+    if (CODES_PASSAGERS.test(code) || CODES_PASSAGERS_PRECIS.indexOf(code) >= 0) return { classe: 'panne', inconnue: false };
+    if (CODES_DEFINITIFS.indexOf(code) >= 0) return { classe: 'refus', inconnue: false };
+    return { classe: 'panne', inconnue: true };
   }
+  function classerLErreur(erreur, contexte) { return analyserErreur(erreur, contexte).classe; }
+  // Un code que la file ne connaît pas : le serveur a répondu, mais personne ne sait quoi en faire.
+  function estInconnue(erreur, contexte) { return analyserErreur(erreur, contexte).inconnue; }
+
+  function estDefinitive(erreur, contexte) { return classerLErreur(erreur, contexte) === 'refus'; }
 
   // ── Poser une intention ─────────────────────────────────────────────────
   //
@@ -444,13 +475,20 @@
   // Marque l'échec SUR l'entrée, sans la retirer. Rien ne quitte la file sans
   // confirmation du serveur — c'est la règle du chantier 15 appliquée à
   // l'écriture : le compte autorise, il ne constate pas.
-  function marquerEchec(file, cle, erreur) {
+  function marquerEchec(file, cle, erreur, contexte) {
+    var a = analyserErreur(erreur, contexte);
     return (file || []).map(function (e) {
       if (e.cle !== cle) return e;
+      // Un code inconnu est compté ; au plafond, l'entrée passe « refusée » (visible, jamais effacée). Une panne
+      // passagère ou une session perdue ne compte pas : elles se résolvent d'elles-mêmes.
+      var inconnus = (e.inconnus || 0) + (a.inconnue ? 1 : 0);
+      var refus = a.classe === 'refus' || (a.inconnue && inconnus >= PLAFOND_INCONNUS);
       return Object.assign({}, e, {
         essais: (e.essais || 0) + 1,
-        bloquee: estDefinitive(erreur)
-          ? { code: (erreur && erreur.code) || '', message: (erreur && erreur.message) || '' }
+        inconnus: inconnus,
+        bloquee: refus
+          ? { code: (erreur && erreur.code) || '', message: (erreur && erreur.message) || '',
+              details: (erreur && erreur.details) || '', hint: (erreur && erreur.hint) || '' }
           : null
       });
     });
@@ -629,12 +667,12 @@
   // 107 — un geste social : `issueSociale(op, erreur)` rend `fait`, `refus` ou `reessayer` (`Social.issueDuGeste`).
   // Sans elle, la règle commune décide (définitif → refus, sinon on réessaie). `fait` : l'entrée sort comme un
   // succès (`suite: 'faite'`) ; `refus` : elle sort, sans arrêter la vidange (`suite: 'refusee'`).
-  function apresEchec(file, op, erreur, issueSociale) {
+  function apresEchec(file, op, erreur, issueSociale, contexte) {
     if (op && op.table === SOCIAL) {
-      var issue = issueSociale ? issueSociale(op, erreur) : (estDefinitive(erreur) ? 'refus' : 'reessayer');
+      var issue = issueSociale ? issueSociale(op, erreur) : (estDefinitive(erreur, contexte) ? 'refus' : 'reessayer');
       if (issue === 'fait') return { file: apresSucces(file, op), suite: 'faite' };
       if (issue === 'refus') return { file: retirer(file, op.cle, op.version || 1), suite: 'refusee' };
-      return { file: marquerEchec(file, op.cle, erreur), suite: 'arret' };
+      return { file: marquerEchec(file, op.cle, erreur, contexte), suite: 'arret' };
     }
     if (seanceDisparue(file, op, erreur)) {
       var sans = retirer(file, op.cle, op.version || 1);
@@ -661,7 +699,11 @@
     // 117 (audit du 16/10, 06 #4) — UN REFUS N'ARRÊTE PLUS LA VIDANGE. L'entrée est marquée (`bloquee`), et
     // `prochaine` la dépasse avec ce qui dépend d'elle : la vidange continue aussitôt avec les entrées suivantes
     // (`suite: 'bloquee'`), au lieu d'attendre le geste suivant. Seul ce qui se réessaie (le réseau) l'arrête.
-    return { file: marquerEchec(file, op.cle, erreur), suite: estDefinitive(erreur) ? 'bloquee' : 'arret' };
+    // 02/12/2026 (lot D2) — le classement est celui de `classerLErreur` ; une session perdue ATTEND (`arret`, aucune
+    // marque de refus : la reconnexion relance la vidange), un code inconnu au plafond devient un refus.
+    var apres = marquerEchec(file, op.cle, erreur, contexte);
+    var marquee = apres.filter(function (e) { return e.cle === op.cle; })[0];
+    return { file: apres, suite: marquee && marquee.bloquee ? 'bloquee' : 'arret' };
   }
 
   // Retirée APRÈS confirmation, et seulement si elle est restée celle qu'on a
@@ -1018,6 +1060,9 @@
     compterGardesAutres: compterGardesAutres,
     cleDe: cleDe,
     estDefinitive: estDefinitive,
+    classerLErreur: classerLErreur,
+    estInconnue: estInconnue,
+    PLAFOND_INCONNUS: PLAFOND_INCONNUS,
     estConflitEnCours: estConflitEnCours,
     envoyer: envoyer,
     CONTRAINTE_EN_COURS: CONTRAINTE_EN_COURS,

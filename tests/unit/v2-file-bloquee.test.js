@@ -208,8 +208,9 @@ describe('l’état de la file', () => {
     expect(e.libelle).toMatch(/refusé/);
   });
 
+  // D2 (02/12/2026) : `22003` est désormais un refus ; la panne passagère de ce test est un délai de requête (`57014`).
   test('`marquerEchec` sur un code non définitif compte les essais sans bloquer', () => {
-    const f = Attente.marquerEchec([entree({})], 'sets:s1', { code: '22003' });
+    const f = Attente.marquerEchec([entree({})], 'sets:s1', { code: '57014' });
     expect(f[0].bloquee).toBeNull();
     expect(f[0].essais).toBe(1);
     expect(Attente.deciderEtat({ code: 'a-jour' }, f).code).toBe('echec');

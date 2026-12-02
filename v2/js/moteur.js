@@ -7943,20 +7943,22 @@
   var CHUTE_DE_REPS = 0.30, SEANCES_DE_CHUTE = 3;
   // Q39 (02/12/2026) — « LE REPOS RÉEL EST COURT » : UNE fonction, lue par la ligne du repos d'un gros mouvement qui stagne
   // (`reposAConseiller`, 188-2), par la réaction sous un raté (`reposCourtDe`, 236) et par l'invariant I76 (`plan.js`). `reel` est le
-  // temps entre deux séries validées (série comprise, `reposReel`), `cible` le repos réglé de l'exercice. Avec une cible : moins de
-  // 75 % de la cible ; sans cible : moins de 120 s (le plancher des grands mouvements, `REPOS_PLANCHER_GRAND_S`). `false` sans mesure :
-  // on ne devine pas. Les deux seuils sont des conventions, dites comme telles.
+  // temps entre deux séries validées (série comprise, `reposReel`), `cible` le repos réglé de l'exercice, `grand` : un gros mouvement.
+  // Court = moins de 120 s sur un gros mouvement (le plancher des grands mouvements, `REPOS_PLANCHER_GRAND_S` ; Q39 A : la physiologie,
+  // pas le réglage — un repos réglé à 75 s sur un squat reste court), sinon moins de 75 % de la cible, ou moins de 120 s sans cible.
+  // `false` sans mesure : on ne devine pas. Les deux seuils sont des conventions, dites comme telles.
   var REPOS_COURT_SANS_CIBLE_S = 120, REPOS_COURT_PART = 0.75;
-  function reposCourt(reel, cible) {
+  function reposCourt(reel, cible, grand) {
     var r = nombre(reel);
     if (r === null || !(r > 0)) return false;
+    if (grand === true && r < REPOS_COURT_SANS_CIBLE_S) return true;
     var c = nombre(cible);
     return c !== null && c > 0 ? r < c * REPOS_COURT_PART : r < REPOS_COURT_SANS_CIBLE_S;
   }
   function reposAConseiller(o) {
     var x = o || {};
     if (x.grand !== true || x.stagne !== true) return false;
-    if (!reposCourt(x.reposS, x.reposCible)) return false; // pas de repos mesuré ou pas court : rien à dire, on ne devine pas
+    if (!reposCourt(x.reposS, x.reposCible, true)) return false; // pas de repos mesuré ou pas court : rien à dire, on ne devine pas
     var ch = Array.isArray(x.chutes) ? x.chutes : [];
     if (ch.length < SEANCES_DE_CHUTE) return false;
     return ch.slice(0, SEANCES_DE_CHUTE).every(function (v) { return typeof v === 'number' && v >= CHUTE_DE_REPS; });
@@ -14513,7 +14515,7 @@
     });
   }
   // Le repos réel est « court » : la définition unique, `reposCourt` (Q39).
-  function reposCourtDe(c) { return reposCourt(c.reposReel, c.reposCible); }
+  function reposCourtDe(c) { return reposCourt(c.reposReel, c.reposCible, c.grand === true); }
 
   // Niveau 2 — après 2 séries sous la cible, la suivante vise ce qui vient d'être fait (charge inchangée).
   function reactionDExercice(c) {

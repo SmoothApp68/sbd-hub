@@ -10177,7 +10177,7 @@
         if (x && x.pourquoi && x.pourquoi.repos) erreurs.push(nom + 'la ligne du repos sans son fait');
         return;
       }
-      if (!M.reposCourt(r.reposS, r.reposCible)) erreurs.push(nom + 'un repos réel de ' + r.reposS + ' s (cible ' + r.reposCible + ') : absent ou pas court (Moteur.reposCourt)');
+      if (!M.reposCourt(r.reposS, r.reposCible, true)) erreurs.push(nom + 'un repos réel de ' + r.reposS + ' s (cible ' + r.reposCible + ') : absent ou pas court (Moteur.reposCourt)');
       if (!Array.isArray(r.chutes) || r.chutes.length < M.SEANCES_DE_CHUTE || r.chutes.some(function (v) { return !(v >= M.CHUTE_DE_REPS); })) {
         erreurs.push(nom + 'des reps qui ne chutent pas d’au moins ' + Math.round(M.CHUTE_DE_REPS * 100) + ' % sur ' + M.SEANCES_DE_CHUTE + ' séances');
       }

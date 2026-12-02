@@ -1029,9 +1029,13 @@
   // de la lecture qui suit l'écriture, et toutes les colonnes le recevraient — les jeter perdrait tous les gestes.
   // Ni le refus d'un pseudo (`23505`, son propre chemin : `estRefusDePseudo`), ni le RLS (`42501`, un état de
   // session) n'en sont : ils gardent leur traitement.
-  var REFUS_DEFINITIFS = ['23502', '23514', '22P02', '22001', '22003', '22007', '22008', '22023', 'PGRST204'];
+  // 02/12/2026 (lot D2) — « refus » se lit dans `Attente.classerLErreur` ; le profil garde SA suite (retirer la
+  // colonne fautive) et n'y met pas ce qui n'est pas une colonne : une clé, une contrainte nommée, un état de session.
+  var PAS_UNE_COLONNE = ['23503', '23505', '42501', '42703', '42P01', 'PGRST205', 'PGRST202', '42883', 'TH001', 'P0001', 'PGRST100'];
   function estRefusDefinitif(erreur) {
-    return !!erreur && REFUS_DEFINITIFS.indexOf(String(erreur.code || '')) >= 0;
+    if (!erreur) return false;
+    var A = racine.THAttente || (typeof require === 'function' ? require('./attente.js') : null);
+    return A.classerLErreur(erreur) === 'refus' && PAS_UNE_COLONNE.indexOf(String(erreur.code || '')) < 0;
   }
   // Le nom d'une colonne, comme le Profil la montre ; une colonne sans ligne au Profil : « un réglage ».
   var LIBELLES_COLONNES = {

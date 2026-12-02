@@ -81,12 +81,13 @@ describe('136 — `Seance.reposAReprendre` : le repos relu depuis la dernière s
 
 describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question', () => {
   function bac(seance, plan) {
-    const ctx = { Seance, Date, seance, chrono: null,
-      Plan: { reposApres: (x, iSerie, reposExo) => (x && x.chauffe === iSerie ? 60 : reposExo === undefined ? null : reposExo) },
+    const ctx = { Seance, Date, seance, chrono: null, conseilArrete: {},
+      Plan: { reposApres: (x, iSerie, reposExo) => (x && x.chauffe === iSerie ? 60 : reposExo === undefined ? null : reposExo),
+              reposEstConseille: () => false },
       planDeLExercice: (i) => (plan || {})[i] || null,
       questionDuRepos: (i, j) => ({ iExo: i, iSerie: j, id: 'q' }) };
     vm.createContext(ctx);
-    vm.runInContext(extraire('reprendreChrono') + '\nthis.reprendreChrono = reprendreChrono;', ctx);
+    vm.runInContext(extraire('cleConseil') + extraire('reposDuPlan') + extraire('reprendreChrono') + '\nthis.reprendreChrono = reprendreChrono;', ctx);
     return ctx;
   }
 
@@ -95,7 +96,7 @@ describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question
     const c = bac(s);
     c.reprendreChrono();
     expect(c.chrono).toEqual({ depuis: Date.parse(s.exercices[0].series[0].validee_a), cible: 120, sonne: false,
-      exo: { i: 0, slug: 'a' }, question: { iExo: 0, iSerie: 0, id: 'q' } });
+      exo: { i: 0, slug: 'a' }, conseille: false, question: { iExo: 0, iSerie: 0, id: 'q' } });
   });
 
   test('la cible vient de `Plan.reposApres` (60 s après une chauffe), pas du seul repos de l’exercice', () => {

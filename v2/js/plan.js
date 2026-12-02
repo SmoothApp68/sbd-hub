@@ -976,22 +976,34 @@
   // « sans repos ») ; 60 s après une chauffe, 120 s après la DERNIÈRE chauffe
   // de l'exercice ; sinon `reposExo`, le repos de l'exercice. Pure : l'app
   // la lit, et le minuteur ne calcule rien.
-  function reposApres(x, iSerie, reposExo) {
+  //
+  // 02/12/2026 (décision 126, Q41 ; MOTEUR §9.52, I259 amendé) — QUAND AUCUN REPOS N'EST RÉGLÉ (`reposExo` nul ou absent : une séance
+  // vide, un exercice ajouté à la main), une série de travail repart du repos CONSEILLÉ du plan (`x.reposConseille.s`, lu tel quel :
+  // rien n'est calculé ici). Un repos réglé garde son comportement, y compris `0` (aucun minuteur). `sansConseil` : la personne a
+  // arrêté le conseil pour cet exercice (un toucher sur « Passer ») ; le repos retombe alors sur « aucun ».
+  function reposChoisi(x, iSerie, reposExo, sansConseil) {
     var lignes = (x && x.lignes) || [];
     var chaine = (x && x.degressive ? [x.degressive] : []).concat((x && x.degressivesPlus) || []);
     for (var c = 0; c < chaine.length; c++) {
       var d = chaine[c];
       if (d.apres === iSerie && d.repos === 0 && d.charge !== null &&
-          lignes[d.iSerie] && !lignes[d.iSerie].validee) return null;
+          lignes[d.iSerie] && !lignes[d.iSerie].validee) return { s: null, conseille: false };
     }
     var l = lignes[iSerie];
     if (l && l.type === 'echauffement') {
       var derniere = -1;
       lignes.forEach(function (h, i) { if (h.type === 'echauffement') derniere = i; });
-      return iSerie === derniere ? Moteur().REPOS_APRES_CHAUFFES : Moteur().REPOS_ENTRE_CHAUFFES;
+      return { s: iSerie === derniere ? Moteur().REPOS_APRES_CHAUFFES : Moteur().REPOS_ENTRE_CHAUFFES, conseille: false };
     }
-    return reposExo === undefined ? null : reposExo;
+    if (reposExo === undefined || reposExo === null) {
+      var conseil = !sansConseil && x && x.reposConseille ? nombre(x.reposConseille.s) : null;
+      return conseil !== null && conseil > 0 ? { s: conseil, conseille: true } : { s: null, conseille: false };
+    }
+    return { s: reposExo, conseille: false };
   }
+  function reposApres(x, iSerie, reposExo, sansConseil) { return reposChoisi(x, iSerie, reposExo, sansConseil).s; }
+  // Vrai quand le repos qui suit cette série est le CONSEIL (la barre le dit : « conseillé »).
+  function reposEstConseille(x, iSerie, reposExo, sansConseil) { return reposChoisi(x, iSerie, reposExo, sansConseil).conseille; }
 
   // 151 — la référence d'une ligne dégressive : la dernière série de travail pour la première baisse, la baisse
   // d'avant pour la suivante.
@@ -1142,8 +1154,8 @@
   // ── 20/11/2026 (MOTEUR §9.52, I256 à I266) — LE REPOS CONSEILLÉ DE BASE, dans la molette du minuteur ───────────────────────────────────────
   //
   // Une valeur par exercice (`x.reposConseille = { s, cas, pourquoi, … }`), le porteur du tour pour un superset (le dernier membre ; les
-  // autres : `null`). Le plan la calcule UNE fois (`Moteur.reposConseilleDeBase`) ; la molette la lit, rien n'est écrit : ni le minuteur
-  // (le conseil n'ARME jamais), ni `repos_cible_s`, ni la routine. Silence (`null`) : sans reps visées (une durée), sans famille (aucun muscle au
+  // autres : `null`). Le plan la calcule UNE fois (`Moteur.reposConseilleDeBase`) ; la molette la lit, rien n'est écrit : ni `repos_cible_s`, ni la routine
+  // (02/12/2026, décision 126 : le conseil arme le minuteur quand AUCUN repos n'est réglé, par `reposApres` — il n'écrit toujours rien). Silence (`null`) : sans reps visées (une durée), sans famille (aucun muscle au
   // catalogue), en Entretenir (profil ou exercice), en Édition, et là où le coach se tait pour l'exercice (« J'ai mal », « Sans coach cette fois »).
   // Les chauffes automatiques (60 s, puis 120 s) ne passent pas ici. L'adaptation en séance (+1 min après un raté) est un autre chantier.
   function nombreDeSeriesDeTravail(x, liste) {
@@ -10013,7 +10025,7 @@
   //   I256 une valeur par exercice (le porteur du tour pour un superset), `null` sans reps visées, sans famille, en Entretenir, en Édition, sans coach ;
   //   I257 monotonie : la table ne raccourcit jamais quand P baisse, grand ≥ poly ≥ isolation, « près de l'échec » ne raccourcit jamais, une décharge ≤ le jour normal ;
   //   I258 bornes : planchers 2:00 (grand) et 1:30, plafond 4:00, au cran de la molette (hors raccourci) ;
-  //   I259 rien n'est écrit : le conseil ne porte aucun champ d'écriture (minuteur, `repos_cible_s`) ;
+  //   I259 rien n'est écrit : le conseil ne porte aucun champ d'écriture (minuteur, `repos_cible_s`) — amendé le 02/12/2026 : il arme le minuteur sans repos réglé, par `reposApres`, sans rien écrire ;
   //   I260 les chauffes automatiques restent 60 s puis 120 s ; aucune ligne de chauffe ne porte de conseil ;
   //   I261 la garde est celle des LIGNES (`gardeDeLigne`) et n'est dite que si elle égale la visée affichée ; « sans marge » seulement à garde 0 ;
   //   I262 `Routines.reposParDefaut` donne, à P égal (reps visées + 2), la base du conseil ;
@@ -10742,6 +10754,7 @@
     seriesDites: seriesDites,
     seriesDeDepart: seriesDeDepart,
     reposApres: reposApres,
+    reposEstConseille: reposEstConseille,
     get REPOS_ENTRE_CHAUFFES() { return Moteur().REPOS_ENTRE_CHAUFFES; },
     get REPOS_APRES_CHAUFFES() { return Moteur().REPOS_APRES_CHAUFFES; },
     REFUS_DEFINITIFS: REFUS_DEFINITIFS,

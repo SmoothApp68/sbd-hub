@@ -3419,10 +3419,13 @@ const SETS_IMPORTES = [
   };
   const derniere = await ajouterUneSerie();
   await saisirSerie(derniere, 80, 10);
-  ok('[45] repos DÉSACTIVÉ : valider n’arme AUCUN chronomètre',
-    (await barreVisible()) === false,
+  // ⚠️ 02/12/2026 (décision 126, Q41 ; MOTEUR §9.52, I259 amendé) : AUCUN repos réglé n'est plus « aucun minuteur » — la série part sur
+  // le repos CONSEILLÉ du plan, et la barre le dit. Ce qui ne part toujours pas : un exercice sans conseil (silence du coach) ; ici le
+  // second bloc porte un conseil, donc la barre est là, marquée « conseillé », et jamais sur la cible 3:00 du premier bloc.
+  ok('[45] AUCUN repos réglé : valider arme le repos CONSEILLÉ (« conseillé »), pas la cible du bloc d’à côté',
+    (await barreVisible()) === true && /conseillé/.test(await texte('#repos')) && !/cible 3:00/.test(await texte('#repos')),
     'barre visible = ' + (await barreVisible()) +
-    ' · « ' + (await texte('#repos')).replace(/\s+/g, ' ').slice(0, 40) + ' »');
+    ' · « ' + (await texte('#repos')).replace(/\s+/g, ' ').slice(0, 60) + ' »');
 
   // L'autre moitié, sur le bloc d'à côté : un repos prescrit arme, lui.
   // ⚠️ SUR UNE LIGNE NEUVE, jamais sur la ligne 0. À ce stade de la séance les
@@ -31047,29 +31050,41 @@ const SETS_IMPORTES = [
     const CONFIGS = [
       { nom: 'a-en-cours', repos: 90, attente: 0, cible: '2:30' },
       { nom: 'b-fini', repos: 5, attente: 8000, cible: '1:00' },
-      { nom: 'c-null', repos: null, attente: 0, cible: '1:00' }
+      // 02/12/2026 (décision 126) : « sans minuteur » = « Désactiver » dans la molette (`repos_desactive`), plus un repos jamais réglé.
+      { nom: 'c-null', repos: null, attente: 0, cible: '1:00', desactive: true },
+      // Témoin : jamais réglé → le minuteur part avec le repos CONSEILLÉ ; « +1 min » ajoute une minute à cette barre qui tourne.
+      { nom: 'd-jamais-regle', repos: null, attente: 0, cible: null, conseille: true }
     ];
+    const enSecP1 = (t) => { const m = /^(\d+):(\d\d)$/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
     for (const cfg of CONFIGS) {
       routinePlus1.routine_exercises[0].repos_cible_s = cfg.repos;
       await aller('/saisie');
       await demarrerRoutine('Curl RTP1');
       await attendreQue(() => page.evaluate(() => !!(window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan &&
         window.THPlan.dernier.plan.exercices.some((x) => x.slug === 'rtp1-curl' && x.consigne))), 15000, 'planRTP1');
+      if (cfg.desactive) {
+        await toucherBloc(0, '.repos-cible');
+        await page.click('#feuille-contenu .feuille-pied .des');
+        await feuilleFermee();
+        await brouillonPose();
+      }
       await saisirSerie(0, 20, 8);
       await attendreQue(() => lirePlus1().then((p) => !!p.rate), 15000, 'rateRTP1');
       if (cfg.attente) await attendreQue(() => barrePlus1().then((b) => !b.visible), 20000, 'finRTP1');   // le minuteur de 5 s est fini : la barre s'en va
       const avant = await barrePlus1();
       const pAvant = await lirePlus1();
       const bouton = await page.$('.rate-reaction button[data-cle="repos"]');
-      ok('[RTP1 ' + cfg.nom + '] avant : la réaction C propose « +1 min »' + (cfg.nom === 'a-en-cours' ? ', barre visible' : ', barre absente'),
-        !!bouton && pAvant.rate.cas === 'C' && avant.visible === (cfg.nom === 'a-en-cours'), nbP1([avant, pAvant]));
+      ok('[RTP1 ' + cfg.nom + '] avant : la réaction C propose « +1 min »' + (cfg.nom === 'a-en-cours' || cfg.conseille ? ', barre visible' : ', barre absente'),
+        !!bouton && pAvant.rate.cas === 'C' && avant.visible === (cfg.nom === 'a-en-cours' || !!cfg.conseille) &&
+        (!cfg.conseille || /conseillé/.test(avant.texte)) && (cfg.nom !== 'a-en-cours' || !/conseillé/.test(avant.texte)), nbP1([avant, pAvant]));
       if (!bouton) { await abandonner(); continue; }
       await bouton.click();
       await attendreQue(() => lirePlus1().then((p) => p.rate && p.rate.pris.indexOf('repos') >= 0), 15000, 'priseRTP1');
-      await attendreQue(() => barrePlus1().then((b) => b.visible && b.cible === cfg.cible), 6000, 'barreRTP1');
+      const cibleAttendue = cfg.conseille ? (() => { const t = enSecP1(avant.cible) + 60; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); })() : cfg.cible;
+      await attendreQue(() => barrePlus1().then((b) => b.visible && b.cible === cibleAttendue), 6000, 'barreRTP1');
       const apres = await barrePlus1();
       const pApres = await lirePlus1();
-      ok('[RTP1 ' + cfg.nom + '] DISCRIMINANT — la barre est visible avec la bonne cible (' + cfg.cible + ')', apres.visible && apres.cible === cfg.cible, nbP1([avant, apres]));
+      ok('[RTP1 ' + cfg.nom + '] DISCRIMINANT — la barre est visible avec la bonne cible (' + cibleAttendue + ')', apres.visible && apres.cible === cibleAttendue, nbP1([avant, apres]));
       ok('[RTP1 ' + cfg.nom + '] le geste est noté UNE fois et le bouton a disparu',
         pApres.rate.pris.filter((c) => c === 'repos').length === 1 && !(await page.$('.rate-reaction button[data-cle="repos"]')), nbP1(pApres));
       ok('[RTP1 ' + cfg.nom + '] aucune violation de la garde, aucune erreur de page', gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,

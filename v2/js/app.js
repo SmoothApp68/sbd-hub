@@ -268,7 +268,8 @@
   // pas perdue : elle se relance à la fin de celle en cours. Sans elle, un geste fait à cet instant attendait le
   // déclencheur suivant (un autre geste, la prochaine ouverture de l'app).
   var vidangeARelancer = false;
-  var chrono = null;         // { depuis, cible, sonne, exo } — le repos en cours
+  var chrono = null;         // { depuis, cible, sonne, exo, conseille } — le repos en cours (`conseille` : la cible est le repos conseillé du plan, 02/12/2026)
+  var conseilArrete = {};    // « Passer » sur un repos conseillé l'arrête pour CET exercice, le temps de la séance (clé : séance + slug)
   var minuteur = null;       // l'intervalle d'affichage du chronomètre
   var dureeTimer = null;     // le réveil de la durée de la barre de séance (62) — un SEUL, voir `armerDuree`
   var sourdine = false;      // le son du repos, coupé et retenu (§3 bis.8)
@@ -6479,14 +6480,25 @@
   // la séance n'a pas d'identifiant par exercice, l'indice bouge à la
   // réorganisation, et le slug ne distingue pas deux fois le même exercice.
   // Les deux ensemble échouent FERMÉ : dès qu'ils divergent, on ne retarge rien.
-  function demarrerChrono(cible, iExo, slug, iSerie) {
+  // 02/12/2026 (décision 126, Q41) — le conseil arme le minuteur seulement quand AUCUN repos n'est réglé : le plan le dit (`Plan.reposApres`,
+  // `Plan.reposEstConseille`), l'écran ne calcule rien. Un toucher sur « Passer » l'arrête pour l'exercice (`conseilArrete`).
+  function cleConseil(slug) { return (seance && seance.id ? seance.id : '') + '|' + slug; }
+  function reposDuPlan(iExo, iSerie) {
+    var exo = seance && seance.exercices[iExo];
+    var x = planDeLExercice(iExo);
+    var sans = !!(exo && (exo.repos_desactive === true || conseilArrete[cleConseil(exo.exercise_slug)]));
+    var rep = exo && exo.repos_cible_s;
+    return { cible: Plan.reposApres(x, iSerie, rep, sans), conseille: Plan.reposEstConseille(x, iSerie, rep, sans) };
+  }
+
+  function demarrerChrono(cible, iExo, slug, iSerie, conseille) {
     var c = Seance.cibleArmable(cible);
     // C'est `rendreChrono` qui décide si le minuteur tourne — ici on repart
     // juste de zéro. Deux endroits qui lancent des `setInterval` finissent
     // toujours par en laisser un derrière.
     arreterMinuteur();
     chrono = c === null ? null
-      : { depuis: Date.now(), cible: c, sonne: false, exo: { i: iExo, slug: slug },
+      : { depuis: Date.now(), cible: c, sonne: false, exo: { i: iExo, slug: slug }, conseille: !!conseille,
           // MOTEUR §17.2 bis (78) — la question de réserve de CE repos, décidée à l'armement : le plan la porte sur
           // cette série, et son effort n'est pas déjà noté. Elle part avec le repos (la fin, ou la série suivante).
           question: questionDuRepos(iExo, iSerie) };
@@ -6505,13 +6517,10 @@
   // (MOTEUR §17.2 bis) revient avec lui si elle était due (`questionDuRepos`, la règle de l'armement). Le son de
   // l'échéance dépend ici de la plateforme : le contexte audio ne naît que d'un geste, et une reprise n'en est pas un.
   function reprendreChrono() {
-    var r = Seance.reposAReprendre(seance, function (iExo, iSerie) {
-      var exo = seance.exercices[iExo];
-      return Plan.reposApres(planDeLExercice(iExo), iSerie, exo && exo.repos_cible_s);
-    }, Date.now());
+    var r = Seance.reposAReprendre(seance, function (iExo, iSerie) { return reposDuPlan(iExo, iSerie).cible; }, Date.now());
     if (!r) return;
     var exo = seance.exercices[r.iExo];
-    chrono = { depuis: r.depuis, cible: r.cible, sonne: false, exo: { i: r.iExo, slug: exo.exercise_slug },
+    chrono = { depuis: r.depuis, cible: r.cible, sonne: false, exo: { i: r.iExo, slug: exo.exercise_slug }, conseille: reposDuPlan(r.iExo, r.iSerie).conseille,
                question: questionDuRepos(r.iExo, r.iSerie) };
   }
 
@@ -6793,11 +6802,16 @@
       // fois la cible. La barre s'en va, l'observation continue.
       restant: Seance.secondesRestantes(chrono.cible, secondes),
       cible: chrono.cible,
+      conseille: !!chrono.conseille,
       sourdine: sourdine,
       pas: Seance.PAS_REPOS,
       surAjuster: function (delta) { ajusterRepos(delta); },
       surSourdine: function () { basculerSourdine(); },
-      surPasser: function () { eteindreChrono(); },
+      surPasser: function () {
+        // 02/12/2026 (Q41) — un toucher sur un repos CONSEILLÉ l'arrête pour cet exercice : les séries suivantes n'arment plus rien.
+        if (chrono && chrono.conseille && chrono.exo) conseilArrete[cleConseil(chrono.exo.slug)] = true;
+        eteindreChrono();
+      },
       question: vueDeLaQuestion(chrono.question)
     });
     // APRÈS le rendu : la barre vient de prendre sa hauteur définitive.
@@ -6837,6 +6851,7 @@
   function appliquerCible(cible) {
     if (!chrono) return;
     chrono.cible = cible;
+    chrono.conseille = false;   // la cible est maintenant celle de la personne, plus le conseil
     // Une cible repoussée AU-DELÀ de l'écoulé réarme l'échéance : c'est une
     // échéance neuve, posée à la main, pas une répétition de la précédente.
     if (chrono.cible > secondesDeRepos()) chrono.sonne = false;
@@ -7368,7 +7383,7 @@
     // repos de l'exercice pour une série de travail. Une cible nulle n'arme
     // rien ET arrête le repos d'avant — valider met toujours fin au repos
     // précédent.
-    if (!enEdition()) demarrerChrono(Plan.reposApres(planDeLExercice(iExo), iSerie, exo.repos_cible_s), iExo, exo.exercise_slug, iSerie);
+    if (!enEdition()) { var rpl = reposDuPlan(iExo, iSerie); demarrerChrono(rpl.cible, iExo, exo.exercise_slug, iSerie, rpl.conseille); }
     // ⚠️ L'OBSERVATION VIENT APRÈS `apresGeste`, ET C'EST L'ORDRE QUI COMPTE :
     // `poserSeries` y pose l'entrée des séries, donc avec un `seq` plus petit
     // que celui de la prédiction. `set_observe` trouve alors toujours sa série.
@@ -13164,7 +13179,7 @@
         exercice: nom,
         repos: exo.repos_cible_s,
         // 20/11/2026 (MOTEUR §9.52) — le repos conseillé du plan, lu tel quel (l'écran ne calcule rien) ; « Prendre » est la seule façon de l'écrire
-        // dans la séance, et c'est un geste : le conseil n'arme jamais le minuteur.
+        // dans la séance, et c'est un geste (le conseil n'arme le minuteur que sans repos réglé, `Plan.reposApres`, 02/12/2026).
         conseil: (planDeLExercice(feuille.iExo) || {}).reposConseille || null,
         surPrendre: poserRepos,
         aide: 'Pour cette séance. La routine n\u2019est pas touchée sans ta réponse à la question de fin.',

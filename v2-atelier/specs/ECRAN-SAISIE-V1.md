@@ -3950,3 +3950,12 @@ Sous l'exercice, une ligne repliée « Chauffe · N séries › » ; ouverte, el
 - **Vérifié par** `tests/unit/v2-lot3-salle-ligne.test.js`, `v2-lot3-recap-court.test.js`, `v2-lot3-fin-un-ecran.test.js` et les sections `7-septies`, `recap`, `jeu` du banc de séance.
 
 > **Delta du 25/11/2026 — lot 2, n° 2 (maquette `maquette-lot2.html`) : la barre de séance dit « 7 sur 12 séries ».** Aucune décision du coach ne change. La barre (`rendreBandeauSeance`) écrit « 34 min · 7 sur 12 séries » : les séries de TRAVAIL faites (`Seance.compter().travail`) sur les séries de travail que la séance contient, faites ou non (`Seance.compter().prevues`, la même règle que le fait : chauffes et sorties de musculation exclues). « + Série » et un exercice ajouté le font monter, une suppression le fait baisser. Le texte vient d'UN formateur, `Modele.avancementDeSeance(faites, prevues)` (pluriel par `Modele.pluriel` : « 1 sur 1 série ») ; sans série prévue, la barre garde « N séries de travail ». La durée avance seule (`data-suite` porte la fin) ; la correction garde « Modification · N séries de travail ». Remplace « N séries de travail » du §7 de la barre. Vérifié par `tests/unit/v2-lot2-avancement.test.js` et les contrôles `[C]` et `[barre]` du banc de séance.
+
+---
+
+## Delta du 02/12/2026 — « Utiliser ici » : une fenêtre en lecture (déc. 116 et 135)
+
+- **Le verrou d'écriture** (`trainhub-v2-ecrivain`, Web Locks) désigne l'unique fenêtre qui écrit. Une fenêtre dont le verrou est pris ou rendu passe en lecture **au même instant** (`Cache.surPerteDuVerrou`) : toute écriture est refusée (`LECTEUR`). Sans cela, `steal` recréerait deux écrivains.
+- **La carte** remplace le bandeau « bloqué » (`PHRASE_AUTRE_FENETRE` retirée) pour ce cas : posée sous l'en-tête de la liste, elle ne bloque pas la lecture. Mots : « Ouvert dans une autre fenêtre » ; « Ici, tu peux lire, pas modifier. » ; « Ta séance en cours est dans l'autre fenêtre. » (séance en cours seulement) ; bouton ambre « Utiliser ici », 48 px. Sans `navigator.locks` : pas de bouton. Le cas 117 (`estBloquee`) garde son bandeau.
+- **La prise de main** (`Cache.prendreLaMain`) : message `BroadcastChannel` ; l'autre fenêtre enregistre sa séance puis rend le verrou ; après 2 s au plus, `steal` ; puis la page se recharge. Pendant ce temps : « Un instant… », inerte. L'autre fenêtre montre la même carte.
+- **Un geste d'écriture tenté en lecture** ne fait rien en silence : la carte vibre une fois (`aria-live="polite"`), le bouton prend le focus.

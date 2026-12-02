@@ -27,7 +27,7 @@ function contexte(dir) {
 function alea(graine) { let s = graine % 2147483648; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
 const EXOS = { squat_barre: { nom: 'Squat', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, kg: 100, famille: 'squat_barre' },
   souleve_de_terre_barre: { nom: 'Soulevé de terre', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, kg: 140, famille: 'souleve_de_terre_barre' },
-  curl_halteres: { nom: 'Curl', equipement: 'haltere', mesure: 'charge_reps', pas: 2, kg: 14, famille: null },
+  curl_halteres: { nom: 'Curl', equipement: 'haltere', mesure: 'charge_reps', pas: 2, kg: 14, famille: null, isolation: true },
   rowing_halteres: { nom: 'Rowing', equipement: 'haltere', mesure: 'charge_reps', pas: 2, kg: 30, famille: null },
   developpe_militaire_barre: { nom: 'Développé militaire', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, kg: 40, famille: 'developpe_militaire_barre' },
   // Les cas ajoutés : le poids du corps (une charge qui vaut 0), l'aide (une charge négative), l'élastique (une salle de crans virtuels).
@@ -107,7 +107,7 @@ const jourDe = iso => iso.slice(0, 10);
 function signer(X, H, groupes, i, avant, etat) {
   const E = EXOS[H.slug], cas = H.cas || null;
   const cat = { [H.slug]: Object.assign({ muscles_primaires: ['quadriceps'], muscles_secondaires: [], muscles_stabilisateurs: [] }, E) };
-  delete cat[H.slug].famille; delete cat[H.slug].kg; delete cat[H.slug].salle;
+  delete cat[H.slug].famille; delete cat[H.slug].kg; delete cat[H.slug].salle; delete cat[H.slug].isolation;
   const o = { mesure: E.mesure, equipement: E.equipement, intention: 'progresser', reglage: H.reglage, edition: false,
     debutant: H.debutant, protegee: H.protegee || H.debutant || (H.age !== null && H.age >= 65), correction: H.zone,
     plus65: H.age !== null && H.age >= 65,   // 01/12/2026 (Q3, I290) : comme `optionsDeConsigne` de l'app ; une version sans la règle l'ignore
@@ -115,6 +115,7 @@ function signer(X, H, groupes, i, avant, etat) {
     famille: X.T.cleDePlancherDe && E.mouvement ? X.T.cleDePlancherDe(cat, H.slug) : E.famille,
     prudence: X.M.prudenceDeMontee({ debutant: H.debutant, age: H.age }) };
   if (E.salle) o.salle = E.salle;
+  if (E.isolation === true) o.isolation = true;   // 02/12/2026 : comme l'app (`optionsDeConsigne`), l'exercice d'isolation le dit ; une version qui l'ignore ne change pas
   if (cas === 'lest') { o.lestReponse = H.lest; o.lestPossible = true; }
   if (cas === 'decharge') o.periodesAllegees = etat.periodes;
   o.seancesSousConsigne = groupes.map(g => g.seance.id);   // B3 : toutes les séances d'avant comptent comme sous consigne (le banc d'origine n'en passe aucune)

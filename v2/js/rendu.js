@@ -5357,7 +5357,7 @@
   function majRepos(st, vue) {
     var t = mmss(vue.restant);
     if (st.g.textContent !== t) st.g.textContent = t;
-    var ct = 'cible ' + (vue.cible ? mmss(vue.cible) : '—');
+    var ct = 'cible ' + (vue.cible ? mmss(vue.cible) : '—') + (vue.conseille ? ' · conseillé' : '');
     if (st.c.textContent !== ct) st.c.textContent = ct;
     var titre = vue.sourdine ? 'Rétablir le son du repos' : 'Couper le son du repos';
     var texte = vue.sourdine ? 'Son ✕' : 'Son';
@@ -6552,7 +6552,7 @@
     // 20/11/2026 (MOTEUR §9.52, ECRAN-SAISIE §7 sexdecies bis) — LE REPOS CONSEILLÉ, dans la molette et nulle part ailleurs : une ligne
     // ambre (« Conseillé : 2:30 », « Entre les tours : conseillé 1:30 ») et son pourquoi. `vue.conseil` : { s, cas, pourquoi, entreLesTours }.
     // Aucun réglage : la molette se POSE sur le conseil. Un repos réglé : elle reste sur le réglage, « Ta routine : 2:00 » à côté, et
-    // « Prendre 2:30 » pose le conseil pour la séance et ferme en un geste. Le conseil n'ARME jamais le minuteur : rien ne part tant qu'on ne touche rien.
+    // « Prendre 2:30 » pose le conseil pour la séance et ferme en un geste. Ce geste n'arme rien ; le conseil n'arme le minuteur que sans repos réglé (02/12/2026, `Plan.reposApres`).
     var conseil = vue.conseil && typeof vue.conseil.s === 'number' ? vue.conseil : null;
     var regle = vue.repos !== null && vue.repos !== undefined && isFinite(vue.repos) && Number(vue.repos) > 0 ? Number(vue.repos) : null;
     if (conseil) {

@@ -3419,10 +3419,13 @@ const SETS_IMPORTES = [
   };
   const derniere = await ajouterUneSerie();
   await saisirSerie(derniere, 80, 10);
-  ok('[45] repos DÉSACTIVÉ : valider n’arme AUCUN chronomètre',
-    (await barreVisible()) === false,
+  // ⚠️ 02/12/2026 (décision 126, Q41 ; MOTEUR §9.52, I259 amendé) : AUCUN repos réglé n'est plus « aucun minuteur » — la série part sur
+  // le repos CONSEILLÉ du plan, et la barre le dit. Ce qui ne part toujours pas : un exercice sans conseil (silence du coach) ; ici le
+  // second bloc porte un conseil, donc la barre est là, marquée « conseillé », et jamais sur la cible 3:00 du premier bloc.
+  ok('[45] AUCUN repos réglé : valider arme le repos CONSEILLÉ (« conseillé »), pas la cible du bloc d’à côté',
+    (await barreVisible()) === true && /conseillé/.test(await texte('#repos')) && !/cible 3:00/.test(await texte('#repos')),
     'barre visible = ' + (await barreVisible()) +
-    ' · « ' + (await texte('#repos')).replace(/\s+/g, ' ').slice(0, 40) + ' »');
+    ' · « ' + (await texte('#repos')).replace(/\s+/g, ' ').slice(0, 60) + ' »');
 
   // L'autre moitié, sur le bloc d'à côté : un repos prescrit arme, lui.
   // ⚠️ SUR UNE LIGNE NEUVE, jamais sur la ligne 0. À ce stade de la séance les

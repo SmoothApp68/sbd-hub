@@ -1977,7 +1977,7 @@ const ALIAS_COMMUNS = [
   await page.evaluate(() => {
     document.getElementById("onglet-saisie").click();
   });
-  await jusqua('onglet Saisie', () => vueVisible(page, 'vue-saisie'));
+  await jusqua('onglet S’entraîner', () => vueVisible(page, 'vue-saisie'));
   await calme('changement d’onglet : rien ne part');
   await rendu(page);
   ok('[46] changer d’onglet referme le mode — il ne traverse pas les écrans',

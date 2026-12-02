@@ -388,6 +388,10 @@
   var MEMBRES_MAX = 30;
   var RANGS = ['Squatteur', 'Bencheur', 'Terreur', 'Pousseur', 'Tireur', 'Chargeur', 'Gymbro', 'Motiveur', 'Novice'];
   var RANG_PAR_DEFAUT = 'Novice';
+  // 129 (décision d'Aurélien) — le rang par défaut s'AFFICHE « Membre ». La base garde `'Novice'` (contrainte `guilde_membres_rang`,
+  // v2_080, et son déclencheur) : cette table ne sert qu'à l'écran, valeur en base → mot affiché. Les autres rangs gardent leur argot.
+  var MOT_DU_RANG = { Novice: 'Membre' };
+  function motDuRang(r) { return Object.prototype.hasOwnProperty.call(MOT_DU_RANG, r) ? MOT_DU_RANG[r] : r; }
   // Les défis SÛRS — et eux seuls : la base refuse tout autre type (`guilde_defis_type`).
   // 120 (D3, décision du 16/10/2026, audit 06 #9) — LE DÉFI PAR DÉFAUT devient « les séries de travail de la guilde
   // dans la semaine, objectif = sa moyenne des 4 dernières semaines » (au lieu de « séances sur prévues », qui mesure
@@ -439,7 +443,7 @@
   function ligneMembre(m, titres) {
     if (!m || !m.pseudo) return MEMBRE_ANONYME;
     var t = m && m.titre && titres && titres[m.titre] ? ' · ' + titres[m.titre] : '';
-    return String(m.pseudo) + ' · ' + (rangValide(m.rang) ? m.rang : RANG_PAR_DEFAUT) + t;
+    return String(m.pseudo) + ' · ' + motDuRang(rangValide(m.rang) ? m.rang : RANG_PAR_DEFAUT) + t;
   }
   // ⚠️ 121 (D5, décision d'Aurélien du 16/10/2026) — « Voir la séance » d'une séance du fil de la guilde : seulement si je
   // suis abonné (accepté) à son auteur — sinon son profil ne montre pas ses séances (« Abonne-toi pour voir ses
@@ -1152,6 +1156,7 @@
     MEMBRES_MAX: MEMBRES_MAX,
     RANGS: RANGS,
     RANG_PAR_DEFAUT: RANG_PAR_DEFAUT,
+    motDuRang: motDuRang,
     DEFIS: DEFIS,
     COULEURS_GUILDE: COULEURS_GUILDE,
     COLONNES_GUILDE: COLONNES_GUILDE,

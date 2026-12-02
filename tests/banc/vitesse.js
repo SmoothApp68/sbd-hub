@@ -151,7 +151,7 @@ async function passage(port, errs) {
     for (let i = 0; i < 1500 && !(fini.sessions && fini.sets); i++) await new Promise((r) => setTimeout(r, 100));
     if (!(fini.sessions && fini.sets)) throw new Error('historique non lu en entier');
     await calme(page);
-    await page.evaluate(() => [...document.querySelectorAll('.onglet')].find((b) => b.textContent.trim() === 'Saisie').click());
+    await page.evaluate(() => [...document.querySelectorAll('.onglet')].find((b) => b.textContent.trim() === 'S’entraîner').click());
     await page.waitForSelector('button.demarrer', { timeout: 60000 });
     await calme(page);
     const g = {};

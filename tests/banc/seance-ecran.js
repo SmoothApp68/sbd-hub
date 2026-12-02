@@ -847,7 +847,7 @@ const SETS_IMPORTES = [
   // ⚠️ 71 — LE RÉCAP DE FIN DE SÉANCE SE REFERME DE LUI-MÊME dans les sections qui ne le testent pas.
   // Lot 3 (25/11/2026) : « Terminer » ne l'ouvre plus. Il revient à la semaine avec le toast « Séance enregistrée · Voir le récap ».
   // Le banc fait le geste de l'utilisateur : dans les sections qui TESTENT le récap (`sessionStorage['banc-garder-recap'] = '1'`),
-  // il touche « Voir le récap » (le récap s'ouvre, comme avant, et reste ouvert) ; dans les autres, il va à l'onglet Saisie (ce que
+  // il touche « Voir le récap » (le récap s'ouvre, comme avant, et reste ouvert) ; dans les autres, il va à l'onglet S’entraîner (ce que
   // faisaient « Fermer » puis l'onglet). Une section qui teste le TOAST lui-même le garde : `banc-garder-toast`.
   await ctx.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
@@ -7627,7 +7627,7 @@ const SETS_IMPORTES = [
   // « Modifier » puis « Enregistrer » revenaient en empilant deux fois, et
   // « ← Séances » remontait alors sur /saisie — le bouton mentait sur sa
   // destination. Les deux REMPLACENT désormais, comme les cinq autres entrées
-  // dans l'onglet Saisie.
+  // dans l'onglet S’entraîner.
   await aller('/seance/' + ID_MIXTE);
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('#vue-detail .detail-gestes button'))
@@ -7756,7 +7756,7 @@ const SETS_IMPORTES = [
   // 8 · 8 · 8, la dernière séance a fait 4 · 5 · 3.
   //
   // Ce que seul ce banc prouve : l'aller-retour Progresser → Entretenir → séance
-  // par les VRAIS écrans (l'onglet Profil, le segment, l'onglet Saisie, puis un
+  // par les VRAIS écrans (l'onglet Profil, le segment, l'onglet S’entraîner, puis un
   // rechargement), avec le profil qui fait l'aller-retour serveur — le mémo de
   // `app.js` se re-cle sur l'intention, et l'en-tête ET le fantôme le lisent.
   // Le soulevé de terre : quatre séances, la dernière une seconde avant
@@ -7821,7 +7821,7 @@ const SETS_IMPORTES = [
       sansInsecables(await enteteExo()) === sansInsecables(enteteAttendu(cTerre, PLAN.length).concat([cTerre.libelles.gris])),
       JSON.stringify(await enteteExo()).replace(/\u00a0/g, '·'));
 
-    // ── Profil → Entretenir → retour par l'onglet Saisie ───────────────────
+    // ── Profil → Entretenir → retour par l'onglet S’entraîner ───────────────────
     await choisirIntention('entretien');
     ok('[H] l’intention est partie au serveur, et la ligne rendue la porte',
       base.profiles[0].intention === 'entretien' &&
@@ -19034,7 +19034,7 @@ const SETS_IMPORTES = [
       await page.waitForFunction(() => window.innerWidth === 360, null, { timeout: 5000 });
     };
     await capture204('seance-en-haut');
-    // ── B bis. 204 — LA SÉANCE EN SALLE : les onglets se cachent, « ⌄ » les rend, « Reprendre » (l'onglet Saisie) ramène.
+    // ── B bis. 204 — LA SÉANCE EN SALLE : les onglets se cachent, « ⌄ » les rend, « Reprendre » (l'onglet S’entraîner) ramène.
     const salle = () => page.evaluate(() => ({
       ongletsCaches: document.getElementById('onglets').hidden,
       reserve: getComputedStyle(document.documentElement).getPropertyValue('--h-onglets').trim(),
@@ -19069,7 +19069,7 @@ const SETS_IMPORTES = [
     await page.click('.onglet[data-vue="saisie"]');
     await jusqua(async () => (await salle()).ongletsCaches === true, 5000, 'salle: reprendre');
     const s2 = await salle();
-    ok('[salle] 204 — l’onglet Saisie ramène à la séance, onglets de nouveau cachés', JSON.stringify(s2.vues) === '["vue-seance"]' && s2.reserve === '0px', JSON.stringify(s2));
+    ok('[salle] 204 — l’onglet S’entraîner ramène à la séance, onglets de nouveau cachés', JSON.stringify(s2.vues) === '["vue-seance"]' && s2.reserve === '0px', JSON.stringify(s2));
 
     // ── C. ELLE RESTE EN HAUT QUAND ON DESCEND — au tiers, au milieu, tout en bas.
     const max0 = await maxDefilement();
@@ -20651,10 +20651,10 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('membres', async () => { const x = await lire(); return x.lignes.length === 3 && x.invitables.length > 0; });
     const b1 = await lire();
-    ok('[guilde] jordan a reçu l’invitation (de moi) et l’a acceptée ; melodie est entrée par jordan ; les membres : « toi · Novice » (+ « · Collectionneur » selon les succès déjà gagnés plus haut dans le banc), ' +
-      '« jordan · Squatteur · Athlète », « melodie · Novice » (jeu éteint : pas de titre) ; aucun chef affiché',
-      inv.length === 1 && inv[0].invitant === 'banc' && /^toi · Novice( · Collectionneur)?$/.test(b1.lignes[0]) && JSON.stringify(b1.lignes.slice(1)) === JSON.stringify([
-        'jordan · Squatteur · Athlète', 'melodie · Novice']) && b1.lignes.length === 3 && !/admin|chef/i.test(b1.texte) && !/pas pu se faire/.test(b1.texte) &&
+    ok('[guilde] jordan a reçu l’invitation (de moi) et l’a acceptée ; melodie est entrée par jordan ; les membres : « toi · Membre » (Novice en base) (+ « · Collectionneur » selon les succès déjà gagnés plus haut dans le banc), ' +
+      '« jordan · Squatteur · Athlète », « melodie · Membre » (jeu éteint : pas de titre) ; aucun chef affiché',
+      inv.length === 1 && inv[0].invitant === 'banc' && /^toi · Membre( · Collectionneur)?$/.test(b1.lignes[0]) && JSON.stringify(b1.lignes.slice(1)) === JSON.stringify([
+        'jordan · Squatteur · Athlète', 'melodie · Membre']) && b1.lignes.length === 3 && !/admin|chef/i.test(b1.texte) && !/pas pu se faire/.test(b1.texte) &&
         JSON.stringify(b1.invitables) === JSON.stringify(['lea']), JSON.stringify(b1));
     // 107 — LE RANG CHOISI HORS LIGNE (les écritures coupées, les lectures passent), l'app RECHARGÉE, puis le retour.
     base.ecrituresSocialesCoupees = true;
@@ -21554,7 +21554,7 @@ const SETS_IMPORTES = [
     if (process.env.BANC_CAPTURES) {
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'relecture-avant.png'), fullPage: true });
     }
-    ok('[relecture] la rangée ouvre la vue : son chemin (dossier encodé), l’onglet Saisie, le retour « ‹ Routines · ' + DOSSIER + ' »',
+    ok('[relecture] la rangée ouvre la vue : son chemin (dossier encodé), l’onglet S’entraîner, le retour « ‹ Routines · ' + DOSSIER + ' »',
       JSON.stringify(await visible()) === '["vue-relecture"]' && (await chemin()) === '/saisie/relecture/' + encodeURIComponent(DOSSIER) &&
         (await texte('#btn-retour-relecture')) === '← Retour · ' + DOSSIER,
       JSON.stringify([await visible(), await chemin(), await texte('#btn-retour-relecture')]));
@@ -28546,9 +28546,9 @@ const SETS_IMPORTES = [
     // ── 3. RETOUR PAR L'ONGLET : Séances puis Saisie, sans rechargement ──────────────────────────────────────────────────────────────
     await page.click('#onglet-seances'); await vueAffichee('vue-liste');
     await page.click('#onglet-saisie'); await vueAffichee('vue-seance');
-    await avoirSuite('f2 retour par l’onglet Saisie : la suite');
+    await avoirSuite('f2 retour par l’onglet S’entraîner : la suite');
     e = await lireF2();
-    ok('[f2 retour par l’onglet Saisie] la suite est toujours juste', suiteDite(e) && e.erreurs.length === 0, dit(e));
+    ok('[f2 retour par l’onglet S’entraîner] la suite est toujours juste', suiteDite(e) && e.erreurs.length === 0, dit(e));
 
     // ── 4. HORS LIGNE (avion) : l'app se tait sur la suite, au lieu de la dire fausse ──────────────────────────────────────────────
     base.reseau = false;

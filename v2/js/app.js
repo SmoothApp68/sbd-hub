@@ -16793,13 +16793,19 @@
   // vont jusqu'à la routine écrite.
   // 187 (A5) — la charge de départ d'une barre, donnée par une série récente au questionnaire (sinon `null`).
   var chargesDeDepartDuQuestionnaire = [];
-  function departRecentDe(slug) {
+  // 02/12/2026 (déc. 140, Q22 ; QUESTIONNAIRE-COACH-V2 §3 bis, delta) — une série récente SOUS LA VISÉE de la ligne (140 × 3 pour une
+  // place à 6 ou 8 reps) ne pose AUCUNE charge : le calage s'ouvre pour cette barre à la première séance (MOTEUR §9.21). On compare à
+  // `reps` de la ligne, la visée écrite dans la routine, qui est au moins le bas de sa zone : un bas de zone laisserait passer 140 × 6
+  // sur une place à 8. Une série à la visée ou au-dessus garde le départ d'avant. Ligne sans reps (une tenue) : rien ne change.
+  function departRecentDe(slug, visee) {
     var x = chargesDeDepartDuQuestionnaire.filter(function (y) { return y.slug === slug; })[0];
-    return x ? x.depart : null;
+    if (!x) return null;
+    if (visee > 0 && x.reps < visee) return null;
+    return x.depart;
   }
   function deduiteDuProgramme(rt) {
     return { nom: rt.nom, exercices: rt.exercices.map(function (l) {
-      var depart = departRecentDe(l.exercise_slug);
+      var depart = departRecentDe(l.exercise_slug, l.reps);
       var x = { exercise_slug: l.exercise_slug, series: l.series, reps: l.reps, chauffes: l.chauffes || 0,
                 groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset };
       // 193-2 — une grosse série et ses reculs (193-1), la zone du jour (193-3) : portées jusqu'à la routine créée.

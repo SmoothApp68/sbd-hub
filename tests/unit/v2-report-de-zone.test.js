@@ -374,7 +374,8 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
     const r = (P, n, de, vers, reglage) => M.reportDeZone({ seances: [{ debut: '2026-09-01T10:00:00Z', palier: P, niveau: n }],
       avant: '2026-09-08T10:00:00Z', zoneAvant: de, zone: vers, reglage, cran: (x, s) => x + s * 2.5 }).charge;
     expect([r(120, 6, 'mix', 'volume', 'normal'), r(120, 6, 'mix', 'volume', 'franc')]).toEqual([105, 107.5]);
-    expect([r(80, 12, 'volume', 'lourd', 'normal'), r(80, 12, 'volume', 'lourd', 'franc')]).toEqual([95, 97.5]);
+    // Q34 (02/12/2026) : 80 × 12 est au-delà des 10 reps de `eligibilite1RM` — plus de report (voir le bloc Q34) ; 80 × 10 garde la règle.
+    expect([r(80, 10, 'hypertrophie', 'lourd', 'normal'), r(80, 10, 'hypertrophie', 'lourd', 'franc')]).toEqual([90, 92.5]);
   });
 
   test('la branche « tenue » ne change pas : la plus basse des deux, à égalité la charge déjà tenue', () => {
@@ -480,5 +481,34 @@ describe('255 bis — les gros crans, la salle et la plus petite réserve notée
     expect(r.libelles.jaune.map(norm).join(' ')).toMatch(/15 kg × 20/);
     expect(norm(r.libelles.gris)).toBe('Nouvelle zone : Séries longues. Estimée depuis ton 25 kg × 6, un peu en dessous pour démarrer.');
     expect(M.dansLaSalle(salle, r.consigne.ligne.charge)).toBe(true);
+  });
+});
+
+// ══ Q34 (02/12/2026) — LE REPORT NE LIT QUE LES SÉRIES QUE `Modele.eligibilite1RM` ADMET ═════════════════════════════
+// Epley surestime au-delà de 10 reps (Reynolds 2006) : 80 kg × 20 ne dit presque rien de la charge pour 5 reps. La borne est celle de
+// I170 (`Modele.modeDeReps`), jamais recopiée ; au-delà, `reportDeZone` rend `null` (le calage / la charge de travail prend la suite).
+describe('Q34 — reportDeZone : la borne de reps est celle de eligibilite1RM', () => {
+  const rejouer = (niveau, zoneAvant, zone) => M.reportDeZone({
+    seances: [{ debut: '2026-09-01T12:00:00Z', palier: 80, niveau }],
+    avant: '2026-09-10T12:00:00Z', zoneAvant, zone, cran: (x, s) => x + s * 2.5
+  });
+  test('80 kg × 20 (Séries longues) vers Lourd : le calage s\'ouvre', () => {
+    expect(rejouer(20, 'series_longues', 'lourd')).toEqual({ calage: true });
+  });
+  test('80 kg × 11 et × 12 (Volume) vers Lourd : au-delà de 10 reps, plus de report', () => {
+    expect(rejouer(11, 'volume', 'lourd')).toEqual({ calage: true });
+    expect(rejouer(12, 'volume', 'lourd')).toEqual({ calage: true });
+  });
+  test('« Plus léger » (sansMontee, la douleur) garde son estimation au-delà de 10 reps : l\'allègement est le but', () => {
+    const r = M.reportDeZone({ seances: [{ debut: '2026-09-01T12:00:00Z', palier: 20, niveau: 12 }], avant: '2026-09-10T12:00:00Z',
+      zoneAvant: 'volume', zone: 'series_longues', sansMontee: true, cran: (x, s) => x + s * 5 });
+    expect(r && r.charge).toBe(15);
+  });
+  test('témoin : 80 kg × 10 (la borne) et × 5 reportent comme avant ; la borne est celle de Modele', () => {
+    const r10 = rejouer(10, 'volume', 'lourd'), r5 = rejouer(5, 'lourd', 'mix');
+    expect(r10 && r10.origine).toBe('estimee');
+    expect(r5 && r5.origine).toBe('estimee');
+    expect(Mo.modeDeReps(10)).toBe('projection');
+    expect(Mo.modeDeReps(11)).toBeNull();
   });
 });

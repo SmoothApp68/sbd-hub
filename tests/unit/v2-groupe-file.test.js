@@ -29,7 +29,7 @@ function bac(o) {
   const etat = { refus: o.refus, reseau: o.reseau !== false, groupeServeur: o.groupeServeur === undefined ? 'g-1' : o.groupeServeur };
   const panne = () => { const e = new Error('Failed to fetch'); throw e; };
   const ctx = {
-    Social, console: { warn: () => {} }, texteErreur: (e) => String(e && e.message),
+    Social, Attente: require('../../v2/js/attente.js'), sessionExpiree: () => false, console: { warn: () => {} }, texteErreur: (e) => String(e && e.message),
     grpFileLue: true,   // D1 — la file du groupe lue au démarrage
     generation: 1, generationValide: () => true,
     grp: { moi: { id: 'g-1' }, etat: [{ moi: true, session_id: 's1' }], direct: [], messages: [], file: [], envoi: null,
@@ -42,7 +42,7 @@ function bac(o) {
       groupeMoi: async () => { j.moiLus++; if (!etat.reseau) panne(); return etat.groupeServeur ? { id: etat.groupeServeur } : null; },
       groupePublier: async (ex, xp) => { if (!etat.reseau) panne(); j.publies.push([ex, xp]); },
       groupeQuitter: async () => { if (!etat.reseau) panne(); j.quittes.push(true); },
-      groupeEnvoyer: async (t) => { if (etat.refus) throw new Error(etat.refus); if (!etat.reseau) panne(); j.messages.push(t); }
+      groupeEnvoyer: async (t) => { if (etat.refus) throw Object.assign(new Error(etat.refus), { code: 'P0001' }); /* D2 : un refus se lit sur le code */ if (!etat.reseau) panne(); j.messages.push(t); }
     }
   };
   vm.createContext(ctx);

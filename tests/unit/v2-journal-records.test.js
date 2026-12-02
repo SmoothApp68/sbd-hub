@@ -64,7 +64,7 @@ describe('la file : l’entrée du journal', () => {
     const seule = f.filter((e) => e.table === 'records');
     expect(Attente.deciderEtat({ code: 'a-jour', libelle: 'À jour' }, seule).libelle).toBe('À jour');
     // En échec, elle se dit — rien ne reste en attente sans que l'écran le sache.
-    const echouee = Attente.marquerEchec(seule, seule[0].cle, { code: 'P0001', message: 'immuable' });
+    const echouee = Attente.marquerEchec(seule, seule[0].cle, { code: '57014', message: 'canceling statement due to statement timeout' });
     expect(Attente.resume(echouee).enEchec).toBe(1);
     const refusee = Attente.marquerEchec(seule, seule[0].cle, { code: '23503', message: 'fk' });
     expect(Attente.resume(refusee).bloquees).toBe(1);

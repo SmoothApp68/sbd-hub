@@ -3,7 +3,7 @@
  "interdits": [
   { "motif": "\\bgarde\\s+\\d+(?:,\\d+)?\\s+reps?\\b", "drapeaux": "i", "regle": "D1 : « garde » dit la charge, jamais des reps (« je garde 8 reps » est refusé)" },
   { "motif": "\\bon ne rajoute pas\\b", "drapeaux": "i", "regle": "l'ancienne phrase « sans marge : on ne rajoute pas de rep » (PR 4a : « Tu restes à C × R »)" },
-  { "motif": "\\bjusqu['’]au bout\\b", "drapeaux": "i", "regle": "C3 : un mot, un fait — « sans marge », défini au Pourquoi par « il ne t'en restait aucune »" },
+  { "motif": "(?<!sans repos, )\\bjusqu['’]au bout\\b", "drapeaux": "i", "regle": "C3 : un mot, un fait — « sans marge », défini au Pourquoi par « il ne t'en restait aucune » (02/12/2026 : « jusqu'au bout » reste la VISÉE d'une réserve de 0, dite par la dégressive : « Dégressive : 10 kg, sans repos, jusqu'au bout. »)" },
   { "motif": "\\bOn garde\\s+\\d", "drapeaux": "", "regle": "C4 : « je » = le coach décide la charge (« Je garde 130 kg »)" },
   { "motif": "\\bon tient\\s+\\d", "drapeaux": "i", "regle": "C4 : « tu restes à C × R »" },
   { "motif": "\\bje vise\\s+(?!\\d+\\s+en réserve)", "drapeaux": "i", "regle": "C5 : « viser » est pris par la réserve (« je vise 2 en réserve ») ; les reps se disent par le chiffre de la ligne" },

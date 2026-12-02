@@ -884,9 +884,13 @@
     // 22,5 % d'une charge nulle ou négative n'a pas de sens (I30). Aucun objet,
     // pas seulement aucune charge.
     if (charge !== null && charge <= 0) return sortie;
+    // 02/12/2026 (I292, déc. 102 et 123) — ce que la ligne demande : vide (la barre, par défaut), « N en réserve » (la barre en « Me pousser », une personne protégée, « Me ménager », une zone à ménager) ou « jusqu'au bout ».
+    var regleD = M.regleDeLaDegressive({ plancher: materiel.plancher === undefined ? null : materiel.plancher, protegee: materiel.protegee === true,
+                                         menager: materiel.menager === true, menagee: materiel.aMenager === true, reglage: materiel.reglage });
     var capD = Voix().capturer(function () {
       return M.degressiveDe({ equipement: materiel.equipement, derniere_serie: charge,
-                             reps_travail: reps, cran: materiel.pas, salle: materiel.salle || null });
+                             reps_travail: reps, cran: materiel.pas, salle: materiel.salle || null,
+                             vide: regleD.vide, reserve: regleD.reserve });
     });
     var d = capD.texte;
     sortie.citations.degressive = capD.citations;
@@ -894,9 +898,11 @@
                        repos: d.repos === undefined ? null : d.repos, phrase: d.phrase };
     if (!deg.validee) deg.fantome = { charge: d.charge, reps: null, source: 'degressive' };
     sortie.degressive = { iSerie: deg.iSerie, apres: t.iSerie, reference: charge,
-                          charge: d.charge, repos: deg.degressive.repos, phrase: d.phrase,
-                          // 259 — l'annonce de la série d'avant (reps visées de la série, charge déjà calculée) ; l'écran la pose sur la ligne `apres`.
-                          annonce: M.phraseAvantDegressive(reps, d.charge) };
+                          charge: d.charge, repos: deg.degressive.repos, phrase: d.phrase };
+    // 259 — l'annonce de la série d'avant (reps visées de la série, charge déjà calculée) ; l'écran la pose sur la ligne `apres`.
+    // 02/12/2026 (I292, T2) — une ligne que le coach ne remplit pas n'annonce rien : « puis baisse la charge et continue » contredirait sa phrase (I144 amendé).
+    if (d.charge !== null && d.charge !== undefined) sortie.degressive.annonce = M.phraseAvantDegressive(reps, d.charge, regleD.reserve);
+    if (regleD.reserve !== null && regleD.reserve !== undefined) sortie.degressive.reserve = regleD.reserve;
     // §9.15.3 (94) — à la barre, ce qu'on enlève de chaque côté ; une ligne
     // que le coach ne peut pas remplir porte ses deux gestes (« En faire une
     // série normale », « La retirer »), tant qu'elle n'est pas faite.
@@ -931,7 +937,8 @@
         var capK = Voix().capturer(function () {
           return M.degressiveDe({ equipement: materiel.equipement, derniere_serie: refPrec, reps_travail: reps,
                                   cran: materiel.pas, salle: materiel.salle || null, rang: rang,
-                                  lourde: !!materiel.lourde, reps_premiere: repsPremiere });
+                                  lourde: !!materiel.lourde, reps_premiere: repsPremiere,
+                                  vide: regleD.vide, reserve: regleD.reserve });
         });
         dk = capK.texte;
         citK = capK.citations;
@@ -2220,7 +2227,13 @@
       salle: cat.salle || null,
       // 151 — la barre lourde (les quatre barres et leurs frères à la barre, la définition du générateur) : une
       // seule baisse. Lue à l'appel ; sans générateur chargé, jamais lourde.
-      lourde: !!(racine.THGenerateur && racine.THGenerateur.estBarreLourde && racine.THGenerateur.estBarreLourde(slug, catalogue))
+      // 02/12/2026 (I292) — « la barre » de la dégressive est LE PLANCHER (`cleDePlancherDe`, déc. 93 : le roumain y est), plus `estBarreLourde` ; `plancher` est celui de la barre, ou `null`.
+      lourde: M.plancherDeBarre(cleDePlancherDe(catalogue, slug)) !== null,
+      plancher: M.plancherDeBarre(cleDePlancherDe(catalogue, slug)),
+      // Ce qui ferme la dégressive du coach : le prédicat d'I282 (la zone à ménager du profil, CHOISIE ou non, ou l'exercice que le moteur tient hors de Lourd), « Me ménager », « Me pousser ».
+      aMenager: !!zm || !!(consigneDuSlug && consigneDuSlug.fondement && consigneDuSlug.fondement.menagee === true),
+      menager: c.menager === true,
+      reglage: c.reglage || null
     };
   }
 
@@ -2541,7 +2554,7 @@
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
     var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci, zonesMenagees: e.zonesMenagees || null,
                         e1rms: e.e1rms || null, ajoutees: e.chauffesAjoutees || null, gestes: seance.gestes,
-                        duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e) };
+                        duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e) };
     var priorites = prioritesDuPlan(e.priorites);
     // §9.17 (50-1) — CE QUE LE PLAN PORTE, pour qu'I13 et I28 à I31 se vérifient
     // sur lui seul : la mesure de chaque exercice (`catalogue`), son mode
@@ -4424,6 +4437,9 @@
       entretien: Moteur().intentionDe(intentionProfil || 'progresser', modeX) === 'entretien',
       debutant: e.debutant === true,
       menager: menagerDeEntrees(e),   // I291 : aucune dégressive proposée en « Me ménager »
+      // I292 : ni pour une personne protégée, ni sur une zone à ménager du profil (le prédicat d'I282, `fondement.menagee` en moins : la consigne n'est pas là).
+      protegee: protegeeDeEntrees(e),
+      zoneMenagee: !!(e.zonesMenagees && slug && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) && e.zonesMenagees[slug]),
       aUneDegressive: degressiveDeLaRoutine(e, seance, slug)
     };
   }
@@ -7155,6 +7171,7 @@
     verifierPlaceRelue(plan, entrees, erreurs);
     verifierSansLourd(plan, entrees, erreurs);
     verifierMenager(plan, entrees, erreurs);
+    verifierDegressiveDeLaBarre(plan, entrees, erreurs);
     verifierAnnonce(plan, erreurs);
     verifierRegimes(plan, entrees, erreurs);
     verifierSuiteAujourdhui(plan, erreurs);
@@ -8401,6 +8418,33 @@
       if (m.carte && m.carte.nouvelle_zone === 'lourd') erreurs.push('I291 — exercice ' + i + ' (' + x.slug + ') : « Passer à 3-5 reps » proposé en « Me ménager »');
     });
   }
+  // I292 (02/12/2026, déc. 102 et 123, MOTEUR §9.15.3 delta) — LA DÉGRESSIVE À LA BARRE ET LA RÉSERVE, RECALCULÉES depuis les ENTRÉES (catalogue, réglage, population protégée, zones à ménager) par la
+  //   même fonction que le plan (`Moteur.regleDeLaDegressive`) : à la barre (`plancherDeBarre(cleDePlancherDe(…))`, le roumain compris), le coach ne remplit AUCUNE ligne dégressive sauf en « Me pousser » d'une
+  //   personne ni protégée ni à ménager (alors « N en réserve », N = le plancher de la barre) ; la ligne vide dit la phrase de la barre, porte ses deux gestes et n'annonce rien (I144) ; une personne
+  //   protégée, « Me ménager » ou un exercice à ménager lit « 2 en réserve » ; ailleurs « jusqu'au bout ». Jamais « jusqu'à l'échec ».
+  function verifierDegressiveDeLaBarre(plan, entrees, erreurs) {
+    var M = Moteur(), e = entrees || {};
+    ((plan && plan.exercices) || []).forEach(function (x, i) {
+      if (!x || !x.degressive || !x.slug) return;
+      var nom = 'I292 — exercice ' + i + ' (' + x.slug + ') : ';
+      var k = x.consigne || null, f = k && k.fondement;
+      var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) ? e.zonesMenagees[x.slug] : null;
+      var r = M.regleDeLaDegressive({ plancher: M.plancherDeBarre(cleDePlancherDe(e.catalogue || {}, x.slug)), protegee: protegeeDeEntrees(e),
+                                      menager: menagerDeEntrees(e), menagee: !!zm || !!(f && f.menagee === true), reglage: reglageDe(e) });
+      [x.degressive].concat(x.degressivesPlus || []).forEach(function (d, rang) {
+        if (r.vide) {
+          if (d.charge !== null && d.charge !== undefined) erreurs.push(nom + 'une dégressive remplie (' + d.charge + ' kg) à la barre, ou pour une personne protégée ou à ménager');
+          if (d.phrase !== M.PHRASE_PAS_DE_DEGRESSIVE_A_LA_BARRE) erreurs.push(nom + 'la ligne vide de la barre ne dit pas « Pas de dégressive à la barre » (« ' + d.phrase + ' »)');
+          return;
+        }
+        if (d.charge === null || d.charge === undefined) return;
+        var phrase = String(d.phrase || '');
+        if (/échec/.test(phrase)) erreurs.push(nom + 'la dégressive dit « échec » (« ' + phrase + ' »)');
+        var attendue = M.finDeDegressive(r.reserve);
+        if (rang === 0 && phrase.indexOf(attendue) < 0) erreurs.push(nom + 'la dégressive ne dit pas « ' + attendue + ' » (« ' + phrase + ' »)');
+      });
+    });
+  }
   // I281 (G7, 27/11/2026, MOTEUR §14.7 ter) — LA PLACE RELUE À CHAQUE SÉANCE, RECALCULÉE depuis les ENTRÉES (le volume, les douleurs, les zones à ménager) :
   //   · une série de plus EN COURS (`consigne.serieDePlus`) n'existe que si le muscle a de la place, sans douleur récente ni zone à ménager sur l'exercice ;
   //   · une série de plus ARRÊTÉE (`x.serieDePlusArretee`) dit la raison recalculée, la dit une fois (en gris, `entete.plus`) et ne laisse aucune ligne en plus.
@@ -9403,7 +9447,12 @@
       if (x.degressive && x.degressive.annonce !== undefined) {
         var an = String(x.degressive.annonce);
         var dgc = x.degressive.charge;
-        var attendue144 = dgc !== null && dgc !== undefined ? 'baisse à ' + racine.THModele.charge(dgc) + ' et continue.' : 'baisse la charge et continue.';
+        // I144 amendé (02/12/2026, I292, T2) — une charge nulle n'annonce RIEN : l'annonce d'une ligne vide serait une erreur. Avec une réserve demandée : « …, puis baisse à 25 kg, 2 en réserve. »
+        if (dgc === null || dgc === undefined) erreurs.push('I144' + nom + ' : une annonce de dégressive sur une ligne que le coach ne remplit pas (« ' + an + ' »)');
+        var resD = x.degressive.reserve;
+        var attendue144 = dgc !== null && dgc !== undefined
+          ? (resD !== undefined && resD !== null ? 'baisse à ' + racine.THModele.charge(dgc) + ', ' + racine.THModele.nombre(resD) + ' en réserve.' : 'baisse à ' + racine.THModele.charge(dgc) + ' et continue.')
+          : 'baisse la charge et continue.';
         if (!/^Dernière série/.test(an) || an.indexOf(attendue144) < 0) erreurs.push('I144' + nom + ' : l’annonce de la dégressive (« ' + an + ' ») ne dit pas la charge du plan (' + attendue144 + ')');
         if (x.degressive.apres === undefined || x.degressive.apres === null || x.degressive.apres >= x.degressive.iSerie) erreurs.push('I144' + nom + ' : l’annonce de la dégressive hors de la série qui la précède');
       }

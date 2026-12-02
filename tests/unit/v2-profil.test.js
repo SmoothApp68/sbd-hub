@@ -7,7 +7,8 @@
 //
 // Trois pièges, et chacun a son test bâti pour y tomber si la règle saute :
 //
-//  1. LES DEUX ALTERNATIVES. La maquette montre « melodie » et « mel_d » pour
+//  1. LES DEUX ALTERNATIVES. Neutres depuis la décision 121 (02/12/2026) : un mot de salle et un nombre.
+//     (Ancien énoncé : la maquette montrait « melodie » et « mel_d » pour
 //     « mel » — deux propositions qu'un pseudo SEUL ne peut pas produire
 //     (« melodie » est une expansion). Elles se dérivent de l'ADRESSE E-MAIL.
 //     Un test sans e-mail à point ne distinguerait donc pas la vraie règle d'un
@@ -73,42 +74,63 @@ describe('les référentiels suivent les CHECK de la base', () => {
 });
 
 // ── TEST 10 — le pseudo déjà pris propose DEUX alternatives ────────────────
-describe('test 10 — pseudo déjà pris → deux alternatives', () => {
-  // La configuration de la maquette, à la lettre : « mel » refusé, et
-  // « melodie » / « mel_d » proposés. Elle n'est reproductible QUE si les
-  // alternatives se dérivent de l'e-mail.
-  const CTX = { email: 'melodie.dupont@exemple.fr' };
+describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décision 121)', () => {
+  const FORMAT = /^[a-z][a-z0-9_]{2,19}$/;
+  const NEUTRE = /^[a-z]+_\d{2,3}$/;
 
-  test('les deux propositions de la maquette sortent de l’e-mail', () => {
-    const v = Profil.verdictPseudo('mel', true, CTX);
+  // ⚠️ ÉCHOUE SUR main : l'ancienne règle rendait « prenom » (première partie de l'adresse).
+  test('une adresse prenom.nom@… ne donne jamais un pseudo contenant « prenom » ou « nom »', () => {
+    const v = Profil.verdictPseudo('pre', true, { email: 'prenom.nom@exemple.fr' });
     expect(v.code).toBe('pris');
     expect(v.alternatives).toHaveLength(2);
-    expect(v.alternatives).toContain('melodie');
-    expect(v.alternatives).toContain('mel_d');
-    expect(v.message).toContain('Déjà pris');
-    expect(v.message).toContain('melodie');
+    v.alternatives.forEach((a) => {
+      expect(a).not.toContain('prenom');
+      expect(a).not.toContain('nom');
+    });
+    expect(v.message).not.toContain('prenom');
   });
 
-  // ⚠️ LE TEST QUI MORD. Sans e-mail exploitable, la règle ne peut plus
-  // qu'inventer des suffixes — et si elle se contentait TOUJOURS de suffixes,
-  // le test précédent échouerait. Les deux ensemble distinguent les deux codes.
-  test('sans e-mail, le repli est numéroté — et il propose quand même DEUX noms', () => {
-    const v = Profil.verdictPseudo('mel', true, {});
-    expect(v.alternatives).toEqual(['mel2', 'mel3']);
+  test('les propositions sont un mot et un nombre, au format accepté par la base', () => {
+    ['mel', 'jordan_d', 'x_x', 'a'.repeat(20), 'Léa'].forEach((brut) => {
+      const v = Profil.verdictPseudo(brut, true, { email: 'prenom.nom@exemple.fr' });
+      expect(v.alternatives).toHaveLength(2);
+      expect(v.alternatives[0]).not.toBe(v.alternatives[1]);
+      v.alternatives.forEach((a) => {
+        expect(a).toMatch(FORMAT);
+        expect(a).toMatch(NEUTRE);
+        expect(a.length).toBeLessThanOrEqual(Profil.PSEUDO_MAX);
+        expect(Profil.normaliserPseudo(a)).toBe(a);
+      });
+    });
   });
 
-  test('une alternative déjà prise est sautée, pas proposée', () => {
-    const v = Profil.verdictPseudo('mel', true, { email: 'melodie.dupont@x.fr',
-                                                  pris: ['melodie', 'mel_d'] });
-    expect(v.alternatives).not.toContain('melodie');
-    expect(v.alternatives).not.toContain('mel_d');
+  test('l’e-mail n’est pas lu : avec ou sans adresse, les mêmes propositions', () => {
+    const avec = Profil.verdictPseudo('mel', true, { email: 'melodie.dupont@x.fr' }).alternatives;
+    const sans = Profil.verdictPseudo('mel', true, {}).alternatives;
+    expect(avec).toEqual(sans);
+  });
+
+  test('le mot vient de la liste de salle, jamais du pseudo tapé', () => {
+    const v = Profil.verdictPseudo('melodie', true, {});
+    v.alternatives.forEach((a) => expect(a).not.toContain('melodie'));
+  });
+
+  test('une alternative déjà connue prise est sautée, pas proposée', () => {
+    const premiere = Profil.verdictPseudo('mel', true, {}).alternatives;
+    const v = Profil.verdictPseudo('mel', true, { pris: premiere });
+    premiere.forEach((a) => expect(v.alternatives).not.toContain(a));
     expect(v.alternatives).toHaveLength(2);
   });
 
   test('jamais le pseudo refusé lui-même', () => {
-    const v = Profil.verdictPseudo('melodie', true, { email: 'melodie@exemple.fr' });
-    expect(v.alternatives).not.toContain('melodie');
+    const v = Profil.verdictPseudo('barre_42', true, {});
+    expect(v.alternatives).not.toContain('barre_42');
     expect(v.alternatives).toHaveLength(2);
+  });
+
+  test('déterministe : la même frappe redonne les mêmes propositions', () => {
+    expect(Profil.verdictPseudo('mel', true, {}).alternatives)
+      .toEqual(Profil.verdictPseudo('mel', true, {}).alternatives);
   });
 
   // ── LE TROISIÈME ÉTAT ────────────────────────────────────────────────────

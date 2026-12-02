@@ -2818,7 +2818,7 @@ const ALIAS_COMMUNS = [
   // en base (le banc répond PGRST202) : l'écran doit se TAIRE sur la
   // disponibilité, et surtout ne pas retenir l'inscription.
   await page4.fill('#champ-pseudo', 'melodie');
-  await page4.fill('#champ-email', 'melodie.dupont@exemple.fr');
+  await page4.fill('#champ-email', 'prenom.nom@exemple.fr');
   const sondesAvant = base.envois.filter((e) => e.table === 'pseudo_libre').length;
   await page4.fill('#champ-mdp', 'motdepasse1');
       await page4.check('#champ-age15');

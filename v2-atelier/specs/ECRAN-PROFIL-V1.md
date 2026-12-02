@@ -784,3 +784,16 @@ Mêmes lignes, mêmes réglages, mêmes feuilles ; l'écran se range en quatre g
 ## Lire mes notes (250, L9, 05/11/2026)
 
 Dans le groupe **Mon coach**, une section « NOTES » : la ligne **Lire mes notes** (interrupteur ; `profiles.notes_ia_accord_a` : une date = accordé, vide = pas d'accord ou retiré) et la ligne **Ce qui part, et ce qui ne part jamais** (le texte de « En savoir plus »). La section n'existe pas tant que `THConfig.NOTES_IA_OUVERTE` est éteint ou que la colonne manque. Couper l'interrupteur n'efface rien : plus aucune lecture, plus aucun bloc. L'accord s'écrit par `poserProfil` seulement (la file du profil), jamais ailleurs.
+
+### Delta du 02/12/2026 : « Quitter » avec des envois en attente (déc. 113 et 135)
+
+Quand des séances ou des changements restent à envoyer après l'envoi (jusqu'à 15 s), la feuille de sortie dit la situation et propose trois boutons, empilés, en pleine largeur, d'au moins 48 px de haut, en minuscules :
+
+- **le titre** : « N séance(s) pas encore envoyée(s). », ou « Des changements pas encore envoyés. » ;
+- **l'aide** : « Gardée(s) ici, elle(s) partira/partiront à ta prochaine connexion sur ce téléphone. » ;
+- **s'il y a lieu** : « Et N séance(s) d'un autre compte, gardée(s) ici. » ;
+- **« Garder sur ce téléphone et quitter »**, en ambre. Il reprend le mécanisme des files gardées (`Cache.changerDeCompte`, 117 et 118) et ne crée aucun second chemin. Tout repart à la prochaine connexion du **même** compte, jamais d'un autre ;
+- **« Rester »**, en contour. Fermer la feuille sans choisir revient à « Rester » ;
+- **un filet**, puis « Les effacer de ce téléphone : elle sera perdue. » (ou « elles seront perdues. »), puis **« Tout effacer »** en `--manque`. C'est l'ancien « Quitter quand même ».
+
+Reste à faire, noté : la ligne « Envoi de ce qui attend… » pendant l'envoi.

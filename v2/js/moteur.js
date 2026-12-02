@@ -14129,7 +14129,9 @@
   }
   var FORME_PUISSANCE_PHRASE = 'Monte vite, descends en contrôlant.';
   var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge légère, montée vite, descendue en contrôlant.';
-  var FORME_DOULEUR_PHRASE = 'Si une douleur dure, demande l’avis d’un médecin ou d’un kiné.';
+  // SEC-18 (décision 84, 02/12/2026) — LA phrase d'alerte de la Forme : les signes, « à l'effort ou juste après », s'arrêter et consulter. Source :
+  // les « 10 règles d'or » du Club des Cardiologues du Sport (Profil › À propos › Crédits). Aucun diagnostic, aucun âge. UNE phrase, lue par `vueDeLaSemaineForme`.
+  var FORME_ALERTE_PHRASE = 'Douleur ou gêne dans la poitrine, essoufflement inhabituel, palpitations, malaise : si ça arrive à l’effort ou juste après, arrête-toi et consulte un médecin.';
   var FORME_REPERES_PHRASE = 'Les repères de l’OMS et de l’ANSES pour l’adulte : du renforcement au moins 2 fois par semaine, 150 min de cardio modéré (ou 75 min intense). Ce sont des repères généraux, pas une prescription.';
   // UN exercice de puissance par séance : le premier, dans l'ordre de la séance, qui est polyarticulaire, léger (jamais une barre), mesuré en
   // reps, et qui ne charge ni une zone à ménager ni une douleur récente. `exercices` : [{ slug, prim, sec, stab, equipement, mesure,
@@ -14762,7 +14764,7 @@
     // 225 (§9.40) — les activités notées et la veille des jambes lourdes.
     ACTIVITE_RPE: ACTIVITE_RPE, ACTIVITE_INTENSITES: ACTIVITE_INTENSITES, intensiteDActivite: intensiteDActivite,
     ACTIVITES_JAMBES: ACTIVITES_JAMBES, activiteChargeLesJambes: activiteChargeLesJambes, veilleActivite: veilleActivite, VEILLE_LEGERE_SURPLUS_RESERVE: VEILLE_LEGERE_SURPLUS, VEILLE_LEGERE_RESERVE_PLAFOND: VEILLE_LEGERE_RESERVE_MAX, veilleLegere: veilleLegere, phraseDeLaVeilleLegere: phraseDeLaVeilleLegere, phraseDeLaVeilleReprise: phraseDeLaVeilleReprise,
-    FORME_PUISSANCE_PHRASE: FORME_PUISSANCE_PHRASE, FORME_PUISSANCE_POURQUOI: FORME_PUISSANCE_POURQUOI, FORME_DOULEUR_PHRASE: FORME_DOULEUR_PHRASE,
+    FORME_PUISSANCE_PHRASE: FORME_PUISSANCE_PHRASE, FORME_PUISSANCE_POURQUOI: FORME_PUISSANCE_POURQUOI, FORME_ALERTE_PHRASE: FORME_ALERTE_PHRASE,
     FORME_REPERES_PHRASE: FORME_REPERES_PHRASE, plusDe65Ans: plusDe65Ans, exerciceDePuissance: exerciceDePuissance,
     // 194-1 (§9.31) — la mobilité en fin de séance : une table, un bloc, des phrases.
     ZONES_RAIDES: ZONES_RAIDES, MOBILITE_ZONES: MOBILITE_ZONES, MOBILITE_CIBLE_MIN: MOBILITE_CIBLE_MIN, MOBILITE_CONSIGNE: MOBILITE_CONSIGNE,

@@ -2286,7 +2286,7 @@
                 reste: f.cardio.reste > 0 ? 'Il te reste ' + f.cardio.reste + ' min cette semaine.' : 'Tes ' + f.cardio.cible + ' min de la semaine sont faites.',
                 intense: f.cardio.intenses > 0 ? 'Dont ' + f.cardio.intenses + ' min intenses, comptées double.' : null },
       pourquoi: Moteur.FORME_REPERES_PHRASE,
-      douleur: Moteur.FORME_DOULEUR_PHRASE,
+      alerte: Moteur.FORME_ALERTE_PHRASE,
       surMasquer: function () {
         var toutes = Object.assign({}, reponsesDesCartes());
         toutes.forme_semaine = { masquee: true };

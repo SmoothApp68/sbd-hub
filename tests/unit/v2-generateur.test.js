@@ -513,7 +513,8 @@ describe('197 — Forme : le tirage alterne, vertical puis horizontal', () => {
   };
   test('A et C : tirage vertical ; B : horizontal', () => {
     const r = forme('1_a_3_ans');
-    expect(r[0]).toContain('tractions');
+    expect(r[0]).toContain('tirage_poitrine_poulie');   // 02/12/2026 (Q5) : la poulie d'abord, même à « 1 à 3 ans »
+    expect(r[0]).not.toContain('tractions');
     // C reprend un tirage vertical, mais pas le même exercice que A tant qu'il y a le choix (la variété de la semaine).
     expect(r[2].some((x) => ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique'].includes(x))).toBe(true);
     expect(r[1].some((s) => /^rowing/.test(s))).toBe(true);
@@ -525,6 +526,21 @@ describe('197 — Forme : le tirage alterne, vertical puis horizontal', () => {
     expect(d[0]).toContain('tirage_poitrine_poulie');
     expect(d[1].some((s) => /^rowing/.test(s))).toBe(true);
     expect([].concat(...forme('moins_1_an', { tractions: true }))).toContain('tractions');
+  });
+  test('02/12/2026 (Q5) : Forme, 2 ans de pratique, aucune traction dans l\u2019historique : la poulie, quelle que soit l\u2019ancienneté', () => {
+    ['1_a_3_ans', '3_a_5_ans', 'plus_5_ans'].forEach((a) => {
+      const r = [].concat(...forme(a));
+      expect(r).toContain('tirage_poitrine_poulie');
+      expect(r).not.toContain('tractions');
+    });
+  });
+  test('02/12/2026 (Q5) : Forme, des tractions dans l\u2019historique : elles restent', () => {
+    expect([].concat(...forme('1_a_3_ans', { tractions: true }))).toContain('tractions');
+  });
+  test('02/12/2026 (Q5) : témoin, objectif Lourd (Force) : les tractions restent en tête du tirage vertical', () => {
+    const e = Object.assign(entreeDeSans('un_an_3j_forme_salle_complete'), { objectif: 'force', famille: false, jours: 3, anciennete: '1_a_3_ans' });
+    const slugs = [].concat(...G.generer(catalogue(), e).map((rt) => rt.exercices.map((x) => x.exercise_slug)));
+    expect(slugs).toContain('tractions');
   });
 });
 

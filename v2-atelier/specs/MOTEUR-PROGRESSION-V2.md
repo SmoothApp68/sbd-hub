@@ -2387,6 +2387,8 @@ La 193-6b ne bornait que la réserve demandée de la dernière série « Au max 
 - **La mobilité en priorité** : `priorites` ne contient que des clés de zones musculaires et des exercices — pas de mobilité (relevé du 31/10/2026). Non ajoutée : la mobilité a ses `zones_raides` (§9.31).
 - **Invariants** : I110, la consigne de puissance seulement avec un âge connu de 65 ans ou plus, jamais en Édition ni en « Juste un carnet », la phrase est celle du moteur ; I111, l'exercice est dans la séance, polyarticulaire, léger, en reps, hors zone à ménager et douleur récente ; I112, aucune promesse médicale.
 
+*Delta daté du 02/12/2026 (Q5, « la poulie d'abord »). Constat : à « 1 à 3 ans » de pratique, le tirage vertical de Forme donnait 3 × 10 tractions (55 ans, 2 ans de salle, jamais de tractions). Règle : dans `forme_tirage_vertical`, le tirage à la poulie passe avant les tractions, à toute ancienneté ; le tri par historique de `choisirBrut` rend les tractions à qui en a déjà fait (une traction assistée compte, l'aide se règle). Aucune règle nouvelle, aucun invariant ; Muscle, Force, Les deux et Calisthénie ne changent pas. Source : Flanagan et al. 2003, apprendre la traction à des femmes.*
+
 ### 9.37 Hybride : les jambes lourdes loin du cardio — décidé le 31/10/2026 (chantier 199)
 
 *Delta daté du 31/10/2026. Maquette : `maquette-forme-sante-hybride-v1`. Recherche : Schumann 2022 (43 études). Aucune colonne nouvelle.*

@@ -20678,10 +20678,12 @@ const SETS_IMPORTES = [
 
     // ── C. SEMAINE : mes nombres publiés, le défi choisi par moi (administrateur), la jauge commune.
     const mien = S.gscores.filter((x) => x.user_id === 'u-banc')[0];
-    ok('[guilde] DISCRIMINANT — mes nombres partent, calculés sur l’appareil : la semaine et le mois en cours, mes 5 séances prévues ' +
-      '(le profil, pas la médiane) — et RIEN d’autre (aucune fuite)',
-      !!mien && mien.semaine === fauxSocial.lundiCourant() && mien.mois === fauxSocial.moisCourant() && mien.prevues === 5 &&
-        Number.isInteger(mien.seances) && mien.exercices_record <= mien.exercices && S.fuites.length === 0 &&
+    // 112 (minimisation RGPD) — le défi de la semaine est ici celui des séries (le défaut) : l'assiduité (séances et prévues)
+    // ne part PAS, la base la veut à 0 ; les mêmes nombres partent à 5 plus bas, quand le défi « séances » est choisi.
+    ok('[guilde] DISCRIMINANT — mes nombres partent, calculés sur l’appareil : la semaine et le mois en cours — et, le défi étant celui des séries, ' +
+      'mon assiduité à 0 et 0 (112) — et RIEN d’autre (aucune fuite)',
+      !!mien && mien.semaine === fauxSocial.lundiCourant() && mien.mois === fauxSocial.moisCourant() && mien.prevues === 0 &&
+        mien.seances === 0 && mien.exercices_record <= mien.exercices && S.fuites.length === 0 &&
         // 120 (D3, v2_093) — et mes séries de musculation de la semaine, avec leur moyenne des 4 semaines d'avant.
         Number.isInteger(mien.series_semaine) && typeof mien.series_moyenne === 'number' && mien.series_moyenne >= 0,
       JSON.stringify([mien, S.fuites]));
@@ -20775,6 +20777,9 @@ const SETS_IMPORTES = [
     ab('u-jordan', 'u-lea'); ab('u-lea', 'u-jordan');
     S.blocages.push({ bloqueur: 'u-lea', bloque: 'u-banc' });
     const refusLea = fauxSocial.rpc('u-jordan', 'guilde_inviter', { p_user: 'u-lea' });
+    // 112 — le défi de la semaine devient « séances prévues » (l'état du faux serveur) : à l'ouverture de la guilde, mon
+    // assiduité repart avec ses vraies valeurs (mes 5 séances prévues, le profil, pas la médiane) ; la section suivante les relit.
+    S.defis[0].type = 'seances'; S.defis[0].n = null;
     await aller('/jeu/guilde');
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('membres', async () => (await lire()).lignes.length === 3);

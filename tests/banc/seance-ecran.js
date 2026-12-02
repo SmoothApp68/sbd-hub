@@ -18617,9 +18617,10 @@ const SETS_IMPORTES = [
     ap = await apercuDe({ anciennete: '1_a_3_ans' }, 3);
     nomsJ = tousLesNoms(ap);
     // 197 : le gabarit Forme alterne le tirage (vertical en A et C) et n'a PAS d'abdos (le gainage, des tenues) : le relevé de genoux
-    // suspendu ne s'y trouve plus. Les tractions reviennent en Forme à « 1 à 3 ans » ; le relevé, lui, se prouve sur Muscle (qui a des abdos).
-    ok('[R60] J — ⚠️ le même profil en « 1 à 3 ans » : les tractions reviennent (Forme : le tirage vertical de la séance A)',
-      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) >= 0, JSON.stringify(nomsJ));
+    // suspendu ne s'y trouve plus. 02/12/2026 (Q5) : sans traction dans l'historique, Forme à « 1 à 3 ans » donne la poulie, plus les
+    // tractions ; le relevé, lui, se prouve sur Muscle (qui a des abdos). Les tractions déjà faites restent : contrôle plus bas.
+    ok('[R60] J — ⚠️ le même profil en « 1 à 3 ans », sans traction dans l’historique : la poulie, pas les tractions (Forme : le tirage vertical de la séance A)',
+      ap.ouverte && nomsJ.indexOf(nomDe('tirage_poitrine_poulie')) >= 0 && nomsJ.indexOf(nomDe('tractions')) < 0, JSON.stringify(nomsJ));
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
@@ -18645,6 +18646,11 @@ const SETS_IMPORTES = [
     nomsJ = tousLesNoms(ap);
     ok('[R60] J — ⚠️ « Moins d’un an » avec des tractions déjà faites : elles restent (l’historique l’emporte) ; le relevé de genoux, jamais fait, non',
       ap.ouverte && nomsJ.indexOf(nomDe('tractions')) >= 0 && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) < 0, JSON.stringify(nomsJ));
+    await fermerApercu();
+    ap = await apercuDe({ anciennete: '1_a_3_ans' }, 3);
+    nomsJ = tousLesNoms(ap);
+    ok('[R60] J — ⚠️ Forme en « 1 à 3 ans » avec des tractions déjà faites : elles restent (Q5 : l’historique l’emporte sur la poulie)',
+      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) >= 0, JSON.stringify(nomsJ));
     await fermerApercu();
     base.sessions = base.sessions.filter((x) => x.id !== idT);
     base.sets = base.sets.filter((x) => x.session_id !== idT);

@@ -1142,14 +1142,15 @@
     // font ~3 min. Sans mesure (séries importées, une seule série validée), rien à dire : on ne devine pas.
     var reel = e.reposReels && Object.prototype.hasOwnProperty.call(e.reposReels, slug) ? e.reposReels[slug] : null;
     var reposS = reel !== null && reel !== undefined ? Number(reel) : null;
+    var reposCible = exo && exo.repos_cible_s !== null && exo.repos_cible_s !== undefined ? Number(exo.repos_cible_s) : null;   // Q39 : le même « court » que sous un raté
     var fait = { grand: M.estGrandMouvement({ slug: slug, prim: cat.muscles_primaires || [], sec: cat.muscles_secondaires || [], stab: cat.muscles_stabilisateurs || [],
                                              equipement: cat.equipement }),
-                 stagne: c.compteur.compteur >= M.SEUIL_COMPTEUR, chutes: chutes, reposS: reposS };
+                 stagne: c.compteur.compteur >= M.SEUIL_COMPTEUR, chutes: chutes, reposS: reposS, reposCible: reposCible };
     if (!M.reposAConseiller(fait)) return null;
     var cap = Voix().capturer(function () { return M.phraseReposLong(); });
     if (x.pourquoi) x.pourquoi.repos = cap.texte;
     x.phrases.push({ ou: 'pourquoi.repos', texte: cap.texte, citations: cap.citations });
-    return { grand: true, stagne: true, chutes: chutes.slice(0, M.SEANCES_DE_CHUTE), reposS: reposS, phrase: cap.texte };
+    return { grand: true, stagne: true, chutes: chutes.slice(0, M.SEANCES_DE_CHUTE), reposS: reposS, reposCible: reposCible, phrase: cap.texte };
   }
 
   // ── 20/11/2026 (MOTEUR §9.52, I256 à I266) — LE REPOS CONSEILLÉ DE BASE, dans la molette du minuteur ───────────────────────────────────────
@@ -10180,8 +10181,8 @@
   }
 
   // I76 (MOTEUR §9.27 bis, 188-2) — LE REPOS D'UN GROS MOUVEMENT QUI STAGNE EST UNE LIGNE DU « POURQUOI », JAMAIS UNE CARTE :
-  //   elle n'existe que si les reps ont chuté d'au moins 30 % de la série 1 à la série 3 sur 3 séances, que le repos RÉGLÉ de
-  //   l'exercice est de 90 s ou moins, que c'est un gros mouvement dont le compteur de stagnation parle, que le coach est actif
+  //   elle n'existe que si les reps ont chuté d'au moins 30 % de la série 1 à la série 3 sur 3 séances, que le repos réel de
+  //   l'exercice est court (`Moteur.reposCourt`, Q39), que c'est un gros mouvement dont le compteur de stagnation parle, que le coach est actif
   //   (ni « Juste un carnet », ni Édition, ni semaine allégée) ; et, quand elle existe, elle est au « Pourquoi », une seule fois.
   function verifierReposLong(plan, erreurs) {
     var M = Moteur();
@@ -10192,7 +10193,7 @@
         if (x && x.pourquoi && x.pourquoi.repos) erreurs.push(nom + 'la ligne du repos sans son fait');
         return;
       }
-      if (!(r.reposS > 0 && r.reposS <= M.REPOS_COURT_S)) erreurs.push(nom + 'un repos réglé de ' + r.reposS + ' s : absent ou au-delà de ' + M.REPOS_COURT_S + ' s');
+      if (!M.reposCourt(r.reposS, r.reposCible, true)) erreurs.push(nom + 'un repos réel de ' + r.reposS + ' s (cible ' + r.reposCible + ') : absent ou pas court (Moteur.reposCourt)');
       if (!Array.isArray(r.chutes) || r.chutes.length < M.SEANCES_DE_CHUTE || r.chutes.some(function (v) { return !(v >= M.CHUTE_DE_REPS); })) {
         erreurs.push(nom + 'des reps qui ne chutent pas d’au moins ' + Math.round(M.CHUTE_DE_REPS * 100) + ' % sur ' + M.SEANCES_DE_CHUTE + ' séances');
       }

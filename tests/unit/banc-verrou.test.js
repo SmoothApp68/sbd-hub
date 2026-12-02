@@ -12,7 +12,10 @@ const V = require('../banc/verrou.js');
 const { creer } = require('../../v2-atelier/banc/serveur-pages.js');
 
 const VERROU_JS = path.join(__dirname, '../banc/verrou.js');
-const frais = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'verrou-test-')), 'v.verrou');
+// Dossiers créés par les tests, supprimés en fin de fichier.
+const crees = [];
+afterAll(() => crees.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+const frais = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'verrou-test-')); crees.push(d); return path.join(d, 'v.verrou'); };
 const opt = (fichier, plus) => Object.assign({ fichier, env: {}, surSortie: false, pas: 20, dire: () => {} }, plus || {});
 
 // Un PID mort, sûr : un processus lancé puis fini.
@@ -128,6 +131,7 @@ describe('168 — le verrou des bancs', () => {
 describe('168 — aucun port fixe', () => {
   test('deux serveurs de banc démarrés ensemble ont deux ports différents', async () => {
     const racine = fs.mkdtempSync(path.join(os.tmpdir(), 'serveur-test-'));
+    crees.push(racine);
     fs.writeFileSync(path.join(racine, 'index.html'), '<!doctype html>');
     const s1 = creer({ racine }), s2 = creer({ racine });
     try {

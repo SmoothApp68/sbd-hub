@@ -28,10 +28,10 @@ function contexte(options) {
     generationValide: (g) => g === ctx.generation,
     lireActivite: async (lignes) => lignes.map((l) => ({ ligne: l, series: [], activite: l.debut, vivante: !!l.vivante })),
     Seance: { feuilleAutreAppareil: () => ({ titre: 't', aide: 'a', libelle: 'La terminer et commencer', libelleAnnuler: 'Annuler' }) },
-    Rendu: { rendreFeuilleConfirmer: (_, f) => { ctx.feuilles++; ctx.fenetre = f; } },
+    Rendu: { rendreFeuilleConfirmer: (_, f) => { ctx.feuilles++; ctx.fenetre = f; }, vider: (n) => { n.innerHTML = ''; } },
     blocs: { innerHTML: '' }, $: (id) => (id === 'blocs-seance' ? ctx.blocs : {}), ouvrirVoile: () => {}, fermerVoile: () => {},
     // La vidange réelle ne part pas tant que `retenueDeCreation` est posé : on note ce qu'elle voit.
-    vidanger: () => { ctx.vidanges.push(vm.runInContext('retenueDeCreation', ctx) === null ? 'part' : 'retenue'); },
+    vidanger: async () => { ctx.vidanges.push(vm.runInContext('retenueDeCreation', ctx) === null ? 'part' : 'retenue'); },
     abandonnerSeance: async () => { ctx.abandons++; ctx.seance = null; ctx.vue = 'saisie'; },
     Donnees: {
       seancesEnCours: () => (o.lecture === 'jamais' ? new Promise(() => {}) : Promise.resolve(o.autres)),
@@ -41,7 +41,8 @@ function contexte(options) {
   vm.createContext(ctx);
   [constante('DELAI_AVANT_COMMENCER'), constante('retenueDeCreation')]
     .forEach((c) => { if (c) vm.runInContext(c.replace(/^  var /, 'var '), ctx); });
-  ['libererLaCreation', 'commencerSansAttendre'].forEach((n) => { vm.runInContext(extraire(n), ctx); });
+  ['libererLaCreation', 'attendreLaCreation', 'commencerSansAttendre'].forEach((n) => { vm.runInContext(extraire(n), ctx); });
+  ctx.attendre = () => vm.runInContext('attendreLaCreation()', ctx);
   ctx.demarrer = (commencer) => vm.runInContext('commencerSansAttendre', ctx)(commencer || (async () => {
     ctx.commence++; ctx.seance = { id: 'b-1' }; ctx.blocs.innerHTML = '<div class="ligne-serie"></div>';
   }));
@@ -129,7 +130,54 @@ describe('Q64 — l\'écran s\'ouvre tout de suite, l\'envoi attend la réponse'
   });
 });
 
+describe('Q64 — rejoindre un groupe (MUTATION 106 b du banc [groupe])', () => {
+  // `rejoindreAvec` démarre une séance ; `apresCreationPourLeGroupe` → `rejoindre` attend, DANS la création, que la
+  // ligne `sessions` soit partie (la base doit connaître la séance avant `groupeRejoindre`).
+  test('⚠️ la création qui attend l\'envoi ne bloque pas la lecture : « rejoindre » part APRÈS la libération, sans interblocage', async () => {
+    const c = contexte();
+    const ordre = [];
+    await c.demarrer(async () => {
+      c.commence++; c.seance = { id: 'b-1' };
+      await c.attendre();            // ce que fait `rejoindre`
+      ordre.push('rejoindre : vidanges=' + c.vidanges.join(','));
+    });
+    expect(ordre).toEqual(['rejoindre : vidanges=part']);   // la vidange a eu lieu AVANT le geste du groupe
+  });
+
+  test('une séance vivante ailleurs : « rejoindre » attend la réponse à la feuille, « La terminer et commencer » le libère', async () => {
+    const c = contexte({ autres: [{ id: 'a-1', debut: '2026-12-02T10:00:00Z', vivante: true }] });
+    const ordre = [];
+    c.demarrer(async () => {
+      c.commence++; c.seance = { id: 'b-1' };
+      await c.attendre();
+      ordre.push('rejoindre');
+    });
+    await sleep(100);
+    expect(c.feuilles).toBe(1);
+    expect(ordre).toEqual([]);
+    await c.fenetre.surConfirmer();
+    await sleep(20);
+    expect(ordre).toEqual(['rejoindre']);
+  });
+
+  test('le changement de compte libère ceux qui attendent', async () => {
+    const c = contexte({ lecture: 'jamais' });
+    c.demarrer(async () => { c.seance = { id: 'b-1' }; });
+    await sleep(20);
+    let libere = false;
+    c.attendre().then(() => { libere = true; });
+    vm.runInContext('retenueDeCreation.fini(); retenueDeCreation = null', c);
+    await sleep(20);
+    expect(libere).toBe(true);
+  });
+});
+
 describe('Q64 — le câblage dans app.js', () => {
+  test('rejoindre, inviter et quitter attendent la création retenue avant de vider la file', () => {
+    expect(extraire('rejoindre')).toMatch(/await attendreLaCreation\(\);\s+await vidanger\(\)/);
+    expect(extraire('inviterAuGroupe')).toMatch(/await attendreLaCreation\(\);\s+await vidanger\(\)/);
+    expect(APP).toMatch(/attendreLaCreation\(\), attendre\(/);
+  });
   test('la vidange s\'arrête tant que la création est retenue, AVANT de passer en cours', () => {
     const v = extraire('vidanger');
     const i = v.indexOf('if (retenueDeCreation) return;');
@@ -142,6 +190,6 @@ describe('Q64 — le câblage dans app.js', () => {
     expect(extraire('enregistrerActivite')).toMatch(/avantDeCommencer\(/);
   });
   test('le changement de compte oublie la retenue', () => {
-    expect(APP).toMatch(/retenueDeCreation = null;\s+\/\/ Q64/);
+    expect(APP).toMatch(/retenueDeCreation\.fini\(\);\s+\/\/ Q64[^\n]*\n\s+retenueDeCreation = null;/);
   });
 });

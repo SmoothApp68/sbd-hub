@@ -162,7 +162,8 @@
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
-    retenueDeCreation = null;   // Q64 — la retenue d'un envoi est celle du compte qui part
+    if (retenueDeCreation) retenueDeCreation.fini();   // Q64 — la retenue d'un envoi est celle du compte qui part (ceux qui l'attendent repartent)
+    retenueDeCreation = null;
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
@@ -4171,6 +4172,7 @@
       if (!groupeDeLaSeance()) {
         // 106 — la base doit savoir ma séance précédente finie (elle ferme alors ma place dans son groupe) : la file
         // d'envoi part d'abord.
+        await attendreLaCreation();
         await vidanger().catch(function () {});
         await Donnees.groupeCreer(seance.id, exercicesDe(seance));
         grp.publie = exercicesDe(seance).join(',');
@@ -4233,6 +4235,7 @@
     if (!seance) return;
     try {
       // 106 — comme pour lancer : la base apprend d'abord que ma séance précédente est finie.
+      await attendreLaCreation();
       await vidanger().catch(function () {});
       await Donnees.groupeRejoindre(invitation.groupe_id, seance.id, exercicesDe(seance));
       grp.publie = exercicesDe(seance).join(',');
@@ -5527,11 +5530,15 @@
   function libererLaCreation(jeton) {
     if (retenueDeCreation !== jeton) return;
     retenueDeCreation = null;
-    vidanger();
+    jeton.fini(vidanger().catch(function () {}));   // la promesse du jeton rend la main APRÈS l'envoi
   }
+  // Tout geste qui a besoin que la base connaisse la séance (rejoindre / inviter à un groupe, quitter) attend d'abord
+  // la fin de la retenue ET l'envoi qui la suit : `vidanger()` seul rend la main tout de suite tant que la création est retenue.
+  function attendreLaCreation() { return retenueDeCreation ? retenueDeCreation.promesse : Promise.resolve(); }
   async function commencerSansAttendre(commencer) {
     if (!sessionActive || (racine.navigator && racine.navigator.onLine === false)) return commencer();
     var g0 = generation, jeton = {};
+    jeton.promesse = new Promise(function (fini) { jeton.fini = fini; });
     retenueDeCreation = jeton;
     var lecture = Promise.race([
       Donnees.seancesEnCours().then(function (ouvertes) {
@@ -5546,14 +5553,17 @@
       console.warn('Séances en cours illisibles avant de commencer :', texteErreur(e));
       return [];
     });
-    try { await commencer(); }
-    catch (e) { libererLaCreation(jeton); throw e; }
-    var idCree = seance && seance.id;
+    // ⚠️ La création et la lecture sont INDÉPENDANTES : « rejoindre un groupe » démarre une séance dont la création
+    // attend (`attendreLaCreation`) la libération de l'envoi. Attendre `commencer()` avant de lire la réponse l'interbloquerait.
+    var fait = Promise.resolve().then(commencer);
+    fait.catch(function () { libererLaCreation(jeton); });
     var lues = await lecture;
-    if (retenueDeCreation !== jeton || !generationValide(g0)) return;
+    if (retenueDeCreation !== jeton || !generationValide(g0)) { if (retenueDeCreation === jeton) libererLaCreation(jeton); return fait; }
     var vivantes = (lues || []).filter(function (x) { return x.vivante; })
       .sort(function (a, b) { return String(b.activite).localeCompare(String(a.activite)); });
-    if (!vivantes.length) return libererLaCreation(jeton);
+    if (!vivantes.length) { libererLaCreation(jeton); return fait; }
+    for (var n = 0; n < 20 && !seance; n++) await new Promise(function (r) { setTimeout(r, 25); });   // la feuille se pose sur la séance déjà créée
+    var idCree = seance && seance.id;
     var v = vivantes[0];
     var mots = Seance.feuilleAutreAppareil(v.ligne, v.series, 'commencer');
     Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
@@ -5573,7 +5583,7 @@
             await abandonnerSeance();
             // Retour à S'entraîner comme avant « Démarrer » : les lignes de la séance, dessinées pendant la lecture,
             // ne restent pas dans l'écran caché (`abandonnerSeance` ne vide pas `#blocs-seance`).
-            var blocs = $('blocs-seance'); if (blocs) blocs.innerHTML = '';
+            var blocs = $('blocs-seance'); if (blocs) Rendu.vider(blocs);
           }
         }
         finally { libererLaCreation(jeton); }
@@ -20364,6 +20374,7 @@
     var profilEnvoye = profilAEnvoyer ? envoyerProfil().catch(function () {}) : null;
     // 118 — les messages du groupe écrits hors ligne partent aussi, dans la même course de 15 s.
     var messagesEnvoyes = grp.file.length ? envoyerFileGroupe().catch(function () {}) : null;
+    await Promise.race([attendreLaCreation(), attendre(Math.max(0, fin - Date.now()))]);
     while (vidangeEnCours && Date.now() < fin) await attendre(100);
     var envois = [vidanger()];
     if (profilEnvoye) envois.push(profilEnvoye);

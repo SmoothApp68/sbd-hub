@@ -34,6 +34,11 @@ const catalogue = () => {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const champs = (x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.zone || null, x.reculs || 0, x.reps_recul || null,
   !!x.lourd, x.lien || null, x.prioritaire, x.menage, x.barre_fixe, !!x.au_max];
+// 03/12/2026 (SEC-08, décision 107) — LE SEUL ÉCART au fichier reçu de Claude.ai (octets épinglés, `v2-generateur-reference.test.js`) : un coude ménagé
+// lit désormais le tirage vertical, donc ses places sont `menage: true` (index 6 de la ligne). Le fichier ne change pas ; l'écart s'écrit ici, avec sa date.
+const ECART_SEC08 = (c) => (c.id === 'neuf_4j_muscle_epaule_coude'
+  ? c.attendu.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map((x) => (x[1] === 'tirage_vertical' ? x.slice(0, 6).concat([true], x.slice(7)) : x)) }))
+  : c.attendu);
 const vue = (cat, rs) => rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt), exercices: rt.exercices.map(champs) }));
 const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
 const entree = (o) => Object.assign(clone(BASE), o);
@@ -90,7 +95,7 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
       const rs = G.generer(cat, Object.assign(clone(c.entree), { famille: false }));
       expect(rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt),
         exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.menage, x.barre_fixe]) })))
-        .toEqual(c.attendu);
+        .toEqual(ECART_SEC08(c));
     });
   });
 

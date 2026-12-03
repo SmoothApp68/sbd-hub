@@ -18214,8 +18214,10 @@ const SETS_IMPORTES = [
         ap.voix[2] === 'Dans la semaine : squat 2 fois, couché 3 fois.' &&
         ap.voix[3] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
         ap.voix[4] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
-        /^Fréquence : environ 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement \(Pelland 2026\)\.$/.test(ap.voix[5] || '') &&
-        /^Tu ménages ton dos : .+, sans série lourde\. Toutes leurs séries restent ; 8 répétitions au plus au soulevé\.$/.test(ap.voix[6] || '') &&
+        // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
+        ap.voix[5] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
+        /^Fréquence : environ 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement \(Pelland 2026\)\.$/.test(ap.voix[6] || '') &&
+        /^Tu ménages ton dos : .+, sans série lourde\. Toutes leurs séries restent ; 8 répétitions au plus au soulevé\.$/.test(ap.voix[7] || '') &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
       JSON.stringify(ap.voix));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',

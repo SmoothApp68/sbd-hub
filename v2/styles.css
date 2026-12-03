@@ -429,8 +429,9 @@ button{font-family:inherit;cursor:pointer}
 
 /* UN SEUL cran d'indentation. Le troisième niveau est une fenêtre. */
 .zone-muscles{padding:0 var(--e4) var(--e3) 33px}
+/* ECR-08 (03/12/2026, Q79) : la ligne qui ouvre la fiche d'un muscle passe de 30 à 48 px (Android : 48 dp). C'est la ligne visible qui grandit : aucune zone invisible ne déborde sur la voisine. */
 .muscle-ligne{display:flex;align-items:baseline;gap:var(--e2);width:100%;
-  padding:6px 0;background:none;border:none;color:inherit;font-family:inherit;
+  padding:15px 0;min-height:48px;background:none;border:none;color:inherit;font-family:inherit;
   text-align:left}
 .muscle-ligne + .muscle-ligne{border-top:1px solid var(--trait)}
 .muscle-nom{font-size:13px;line-height:1.4;color:var(--texte-2);white-space:nowrap}
@@ -1623,7 +1624,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .repos-q-t{margin:0 0 var(--e2);font-size:15px;color:var(--texte-2)}
 .repos-q-t b{color:var(--accent);font-weight:600}
 .repos-q-b{display:flex;gap:var(--e2)}
-.repos-q-b button{flex:1;height:40px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);
+/* ECR-08 (03/12/2026, Q79) : 40 → 44 px, la réponse de réserve se touche au pouce comme le reste de la séance. */
+.repos-q-b button{flex:1;height:44px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);
   color:var(--texte);font-family:var(--pile-c);font-size:18px;font-weight:600}
 .repos-q-b button.passer{flex:1.4;background:none;color:var(--texte-2);font-weight:400}
 .repos-q-b button.sel{background:var(--accent);border-color:var(--accent);color:var(--sur-accent)}

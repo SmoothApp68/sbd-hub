@@ -67,7 +67,7 @@ describe('190 — le pas de la barre', () => {
       expect(consigne(VOLUME.concat([[40, [15, 15, 15]]]), f).consigne.haut.charge).toBe(b);
     });
 
-  const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: true, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;
+  const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;   // non-débutant : le débutant ne monte que d'un cran (décision 142)
   test.each([[0.5, 21, 22], [1.25, 22.5, 25], [2.5, 25, 30], [null, 22.5, 25]])(
     'LE CALAGE (187) : disque %p → +1 cran (%p) ou +2 crans (%p)', (d, un, deux) => {
       avec(d);

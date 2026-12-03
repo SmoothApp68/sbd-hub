@@ -34,6 +34,11 @@ const catalogue = () => {
 
 // Les 8 champs du fichier de cas, dans l'ordre de `format_exercice`.
 const champs = (x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.menage, x.barre_fixe];
+// 03/12/2026 (SEC-08, décision 107) — LE SEUL ÉCART au fichier reçu de Claude.ai (octets épinglés, `v2-generateur-reference.test.js`) : un coude ménagé
+// lit désormais le tirage vertical, donc ses places sont `menage: true` (index 6 de la ligne). Le fichier ne change pas ; l'écart s'écrit ici, avec sa date.
+const ECART_SEC08 = (c) => (c.id === 'neuf_4j_muscle_epaule_coude'
+  ? c.attendu.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map((x) => (x[1] === 'tirage_vertical' ? x.slice(0, 6).concat([true], x.slice(7)) : x)) }))
+  : c.attendu);
 const vue = (cat, rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt), exercices: rt.exercices.map(champs) });
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -54,7 +59,7 @@ describe('60-6 — generer : les 32 programmes du fichier de cas, à l’identiq
     test(c.id + ' — l’ordre des routines et des exercices, les 8 champs, la ligne « pourquoi »', () => {
       const cat = catalogue();
       const rs = G.generer(cat, entreeDe(c));
-      expect(rs.map((rt) => vue(cat, rt))).toEqual(c.attendu);
+      expect(rs.map((rt) => vue(cat, rt))).toEqual(ECART_SEC08(c));
     });
   });
 });

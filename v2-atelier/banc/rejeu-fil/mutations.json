@@ -204,10 +204,10 @@
   "nouveau": "paris:           ['jourSans']"
  },
  {
-  "nom": "l4c — un cran à la fois dès 60 ans au lieu de 50 (prudence.ageUnCran)",
+  "nom": "l4c — un cran à la fois seulement dès 50 ans (le seuil retiré par la décision 142)",
   "fichier": "moteur.js",
-  "ancien": "ageUnCran: 50, ",
-  "nouveau": "ageUnCran: 60, "
+  "ancien": "var unCran = debutant; //",
+  "nouveau": "var unCran = debutant && age !== null && age >= 50; //"
  },
  {
   "nom": "l3g — QUI_VOTE.plafondDuZero : le plafond après un zéro lit une décharge",

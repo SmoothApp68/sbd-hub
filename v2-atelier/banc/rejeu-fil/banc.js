@@ -89,7 +89,7 @@ function histoires(n) {
   for (let k = 0; k < 18; k++) H.push(fiche('decharge', qp(['squat_barre', 'curl_halteres', 'developpe_militaire_barre']), { nseances: 14 }));   // la décharge (allegee)
   for (let k = 0; k < 18; k++) H.push(fiche('veille', qp(['squat_barre', 'souleve_de_terre_barre']), { zone: 'lourd', reglage: qp(['normal', 'franc']), nseances: 12 }));  // la veille d'une activité dure
   for (let k = 0; k < 12; k++) H.push(fiche('test', qp(['squat_barre', 'souleve_de_terre_barre']), { nseances: 12 }));          // la semaine de test
-  // LOT 4 : le débutant de 50 à 59 ans (un cran à la fois, `AGE_UN_CRAN`) : le saut de plusieurs crans au squat (100 kg : 10 % = 4 crans), que le tirage libre ne joue jamais.
+  // LOT 4 : le débutant de 50 à 59 ans (un cran à la fois ; depuis la décision 142 pour tout débutant, ces cas gardent leur tirage) : le saut de plusieurs crans au squat (100 kg : 10 % = 4 crans), que le tirage libre ne joue jamais.
   for (let k = 0; k < 24; k++) H.push(Object.assign(fiche('debutant50', 'squat_barre', { zone: qp(['lourd', 'hypertrophie']), reglage: 'franc', debutant: true, nseances: SCRIPTS.saut.length }), { cas: null, dirigee: 'saut50', script: SCRIPTS.saut, age: [50, 54, 59][k % 3], noteR: false }));
   // G7 (27/11/2026, MOTEUR §14.7 ter, I281) — LA SÉRIE DE PLUS ACCEPTÉE ET LA PLACE RELUE : une série de plus acceptée à la séance 2 ; le volume du muscle a de la place jusqu'à la séance `placeJusque` (4, 7 ou jamais),
   // puis plus. La base (sans G7) la garde jusqu'au progrès ; la version G7 l'arrête, une fois, en gris (la séance d'avant portait la ligne en plus).

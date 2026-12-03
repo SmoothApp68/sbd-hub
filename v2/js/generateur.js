@@ -70,7 +70,12 @@
     cal_tirage: ['traction_negative', 'tractions', 'tractions_leste'],
     cal_rowing: ['rowing_inverse', 'rowing_inverse_pieds_sureleves'],
     cal_poussee: ['dips_negatif', 'dips_torse', 'dips_torse_lestes', 'pompes_pike', 'pompes_pike_surelevees', 'pompes_equilibre_mur', 'pompes_equilibre_libre'],
-    cal_pompes: ['pompes_inclinees', 'pompes_genoux', 'pompes', 'pompes_declinees']
+    cal_pompes: ['pompes_inclinees', 'pompes_genoux', 'pompes', 'pompes_declinees'],
+    // 03/12/2026 (SEC-08, décision 107) — TOUS LES DIPS, en lecture seule comme les `cal_*` : aucune place ne le choisit, mais un dips d'une
+    // routine (barres, banc, machine, anneaux, assisté, lesté) est vu par `zonesQueChargeLExercice`. Placé APRÈS `cal_poussee` : `motifDe` garde
+    // le motif des marches d'échelle pour les dips que la calisthénie connaît déjà.
+    dips: ['dips_torse', 'dips_triceps', 'dips_banc', 'dips_negatif', 'dips_torse_assiste', 'dips_triceps_assiste', 'dips_torse_elastique',
+      'dips_triceps_elastique', 'dips_torse_lestes', 'dips_triceps_lestes', 'machine_dips_assis', 'dips_anneaux']
   };
 
   // Rien de faisable dans un motif : son voisin (même muscle, autre angle).
@@ -226,8 +231,10 @@
     genou: ['squat', 'presse', 'quad_iso', 'forme_jambes', 'cal_jambes'],
     dos: ['charniere', 'jambes_tendues', 'squat', 'rowing', 'forme_charniere', 'forme_jambes', 'forme_tirage', 'forme_tirage_vertical',
       'cal_jambes', 'cal_charniere', 'cal_tirage', 'cal_rowing'],
-    epaule: ['militaire', 'couche', 'couche_serre', 'elev_lat', 'forme_poussee', 'cal_poussee', 'cal_pompes'],
-    coude: ['triceps', 'curl', 'cal_poussee', 'cal_pompes'],
+    // 03/12/2026 (SEC-08, décision 107) — l'épaule ménagée ajoute les dips ; le coude ménagé ajoute les tractions et le tirage vertical
+    // (le motif entier, la poulie comprise). Le développé incliné n'y est pas.
+    epaule: ['militaire', 'couche', 'couche_serre', 'elev_lat', 'forme_poussee', 'cal_poussee', 'cal_pompes', 'dips'],
+    coude: ['triceps', 'curl', 'cal_poussee', 'cal_pompes', 'tirage_vertical', 'forme_tirage_vertical', 'cal_tirage'],
     hanche: ['hip_thrust', 'squat', 'charniere', 'forme_jambes', 'forme_charniere', 'cal_jambes', 'cal_charniere']
   };
 

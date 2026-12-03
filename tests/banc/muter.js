@@ -26,6 +26,7 @@
 //     routines         tests/banc/routines-ecran.js, entier
 //     sw-navigation    tests/banc/sw-navigation.js, entier ou le seul « scenario »
 //     vitesse          tests/banc/vitesse.js, entier (231 : les plafonds de vitesse d'une séance)
+//     cibles-44-48     tests/banc/cibles-44-48.js, entier (ECR-08 : les cibles au pouce à 360 px)
 //     aucun            les tests unitaires seuls
 //   Il peut aussi être une LISTE de ces noms. Absent : « seance » s'il y a des
 //   « sections », « aucun » sinon.
@@ -68,7 +69,8 @@ const BANCS = {
   routines: 'tests/banc/routines-ecran.js',
   'sw-navigation': 'tests/banc/sw-navigation.js',
   vitesse: 'tests/banc/vitesse.js',
-  'tete-3plus1': 'tests/banc/tete-3plus1.js'
+  'tete-3plus1': 'tests/banc/tete-3plus1.js',
+  'cibles-44-48': 'tests/banc/cibles-44-48.js'   // ECR-08 (03/12/2026)
 };
 const NOMS_DE_BANC = ['seance', 'aucun'].concat(Object.keys(BANCS));
 

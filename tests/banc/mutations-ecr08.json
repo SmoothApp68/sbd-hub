@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "ecr08-reponse-de-reserve-redescend-a-40",
+  "fichier": "v2/styles.css",
+  "ancien": ".repos-q-b button{flex:1;height:44px;",
+  "nouveau": ".repos-q-b button{flex:1;height:40px;",
+  "banc": "cibles-44-48"
+ },
+ {
+  "nom": "ecr08-ligne-de-muscle-redescend-a-30",
+  "fichier": "v2/styles.css",
+  "ancien": "padding:15px 0;min-height:48px;",
+  "nouveau": "padding:6px 0;",
+  "banc": "cibles-44-48"
+ },
+ {
+  "nom": "ecr08-ligne-d-exercice-sous-48",
+  "fichier": "v2/styles.css",
+  "ancien": "padding:12px var(--e3);min-height:50px;border:none;border-top:1px solid var(--filet);",
+  "nouveau": "padding:6px var(--e3);min-height:40px;border:none;border-top:1px solid var(--filet);",
+  "banc": "cibles-44-48"
+ }
+]

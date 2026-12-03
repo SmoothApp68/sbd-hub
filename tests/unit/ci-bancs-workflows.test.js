@@ -99,7 +99,7 @@ describe('bancs-nuit.yml : ce que l\'horloge fixe retire des PR, la nuit le rejo
 });
 
 describe('un banc qui date ses séances passe par horloge.js', () => {
-  test.each(['tete-3plus1.js'])('%s', (f) => {
+  test.each(['tete-3plus1.js', 'cibles-44-48.js'])('%s', (f) => {
     const s = lire('tests/banc/' + f);
     expect(s).toMatch(/tests\/banc\/horloge\.js/);
     expect(s).toMatch(/Horloge\.scriptNavigateur\(Horloge\.DECALAGE\)/);

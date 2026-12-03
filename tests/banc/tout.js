@@ -55,6 +55,8 @@ if (require.main === module) (async () => {
     // 21/11/2026 — « Simplifier », pilote 3+1 : les cinq états de la tête d'un exercice, la hauteur gagnée
     lancer('banc de la tête 3+1', [path.join(__dirname, 'tete-3plus1.js')]),
     lancer('banc de la tête 3+1 (360 px)', [path.join(__dirname, 'tete-3plus1.js')], { LARGEUR: '360' }),
+    // ECR-08 (03/12/2026) : les cibles au pouce, mesurées à 360 px (44 px les gestes, 48 px les lignes qui ouvrent une fiche)
+    lancer('banc des cibles 44-48 (360 px)', [path.join(__dirname, 'cibles-44-48.js')]),
     lancer('banc d’écran de séance', [path.join(__dirname, 'seance-rapide.js')].concat(seq ? ['--sequentiel'] : []))
   ])).then((r) => v.concat(r))).then((r) => {
     console.log('\n══ TOUT (sur l’état commité) ══');

@@ -16757,6 +16757,7 @@
       menager: Profil.zonesAMenagerValides(p.zones_a_menager) || [],
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
       faits: faits.historiqueDesExercices(corpus()),
+      recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
       depart_calisthenie: p.depart_calisthenie || null,   // 195 : les quatre chiffres du questionnaire

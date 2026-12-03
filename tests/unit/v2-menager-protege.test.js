@@ -37,7 +37,7 @@ describe('I291 — `prudence(o).menager` : un champ à part', () => {
   test('la raison d\'âge ou de débutant passe devant : « menager » n\'est que la dernière', () => {
     expect(M.prudence({ reglage: 'prudent', age: 70 }).raison).toBe('age');
     expect(M.prudence({ reglage: 'prudent', debutant: true }).raison).toBe('debutant');
-    expect(M.prudence({ reglage: 'prudent', debutant: true, age: 55 }).raison).toBe('debutant_age');
+    expect(M.prudence({ reglage: 'prudent', debutant: true, age: 55 }).raison).toBe('debutant');
   });
   test('le profil donne le réglage (`rythme_progression`) à la prudence de montée', () => {
     const p = (r) => P.prudenceDuProfil({ rythme_progression: r, anciennete: '3_a_5_ans', date_naissance: '1986-03-04' }, new Date('2026-12-01T10:00:00Z'));

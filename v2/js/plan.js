@@ -10237,8 +10237,8 @@
   //   · aucune consigne n'a pour cran (ligne ou haut) la charge d'une série hors palier de la dernière séance (un single n'est jamais
   //     un pas du matériel) ;
   //   · un saut de plusieurs crans (`fondement.crans` > 1) ne dépasse jamais +15 % de la charge de travail (+10 % pour un débutant
-  //     ou 65 ans et plus, `fondement.plafond`, 191), ni trois crans ; aucun saut de plusieurs crans pour un débutant de 50 ans et
-  //     plus (« un cran à la fois », `plan.prudence`) ;
+  //     ou 65 ans et plus, `fondement.plafond`, 191), ni trois crans ; aucun saut de plusieurs crans pour un débutant (« un cran à la fois », `plan.prudence` ;
+  //     décision 142, plus de seuil d'âge) ;
   //   · la zone ne change que par un choix : la carte « Passer en <zone suivante> » ne vient qu'après trois séances au-dessus du
   //     haut, vers la zone d'à côté, jamais d'une zone de force, jamais seule (elle se pose à l'acceptation, `poserZone`).
   function verifierDepassement(plan, erreurs) {

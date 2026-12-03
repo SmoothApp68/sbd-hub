@@ -1621,14 +1621,13 @@
   var DEPASSEMENT_NORMAL_PART = 0.5;
   // ══ LA PRUDENCE : UNE TABLE, UNE FONCTION (chantier « Le coach en un fil », lot 4, principe P9, MOTEUR §9.13 bis) ═══════════════════════════════════════════
   // Les planchers et plafonds de prudence vivaient en cinq constantes éparses ; ils sont ICI, dans la table `PRUDENCE`, et UNE fonction, `prudence(o)`, les lit. Les noms
-  // historiques (`PLAFOND_SAUT`, `PLAFOND_SAUT_DEBUTANT`, `AGE_PLAFOND_BAS`, `AGE_UN_CRAN`, `RESERVE_PLANCHER`, `PLANCHER_DE_BARRE`) restent des alias de la table : leurs lecteurs
+  // historiques (`PLAFOND_SAUT`, `PLAFOND_SAUT_DEBUTANT`, `AGE_PLAFOND_BAS`, `RESERVE_PLANCHER`, `PLANCHER_DE_BARRE`) restent des alias de la table : leurs lecteurs
   // (le plan, ses invariants I154, I160, I205, I206, I241, la phrase de 65 ans) ne changent pas. ⚠️ `populationProtegee` décide AUSSI du jour sans (`jourSansOuvrable`), des
   // chutes, des lignes test et haute et de I160 : elle reste exportée sous son nom, c'est une projection de `prudence` (`.protegee`), jamais une copie.
   var PRUDENCE = {
     plafondDeSaut: 0.15,          // le plafond d'un saut de plusieurs crans : convention de l'app (décision 186), aucune source ne le fixe ; l'ACSM 2009 donne +2 à 10 % pour une hausse ordinaire (moins pour les petits muscles)
     plafondDeSautPrudent: 0.10,   // idem pour le débutant et les 65 ans et plus
     agePlafondBas: 65,            // « 65 ans et plus » (âge connu)
-    ageUnCran: 50,                // le débutant de 50 ans et plus monte d'un cran à la fois
     repriseAgeJours: 28,          // « 65 ans et plus » (Q3, I290) : la reprise longue au-delà de 28 jours d'absence… CONVENTION prudente (comme les 84 jours), jamais une mesure
     repriseAgeFacteur: 2,         // … ET de plus de 2 fois l'écart habituel de l'exercice (au moins une séance sautée)
     reservePlancher: 2,           // la réserve affichée de la population protégée et de la reprise longue ne descend jamais sous 2
@@ -1645,15 +1644,15 @@
   // (I71, I73) : rien ne se recopie.
   //   · PLAFOND À +10 % (au lieu de +15 %) pour les sauts de plusieurs crans : le débutant (`anciennete = moins_1_an`) OU
   //     65 ans et plus, quelle que soit l'expérience ;
-  //   · UN CRAN À LA FOIS (calage : réserve 3 ou plus → +1 cran ; dépassement : jamais deux ni trois crans) pour le débutant de
-  //     50 ans et plus.
+  //   · UN CRAN À LA FOIS (calage : réserve 3 ou plus → +1 cran ; dépassement : jamais deux ni trois crans) pour TOUT débutant
+  //     (décision 142, 03/12/2026 : plus de seuil d'âge).
   //   · Un cran seul reste TOUJOURS permis : la prudence ne bloque jamais la montée, elle la ralentit.
   //   · L'âge est celui du profil (`date_naissance`). ABSENT (`null`) : aucune de ces règles, jamais un âge deviné. Rien ne change
   //     sur la charge de départ : ce n'est pas une estimation de force par population.
   // Raison : les tendons s'adaptent plus lentement que les muscles, et plus encore avec l'âge (Magnusson et Kjaer, 2019, J Physiol) ; l'ACSM
   // recommande une progression prudente chez les plus âgés (position stand 2009).
-  var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas, AGE_UN_CRAN = PRUDENCE.ageUnCran;
-  var RAISON_PRUDENCE = { debutant: 'debutant', age: 'age', debutantAge: 'debutant_age', menager: 'menager' };
+  var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas;
+  var RAISON_PRUDENCE = { debutant: 'debutant', age: 'age', menager: 'menager' };
   // 01/12/2026 (déc. 103, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, PAR UN CHAMP À PART : `o.reglage === 'prudent'` rend `menager: true`. Il ajoute des gardes de SÉCURITÉ seulement
   //   (le saut de plusieurs crans à +10 % au plus, calage compris ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée) et JAMAIS `protegee` : le rythme, le jour sans, la capacité tenue,
   //   les chutes et la réserve affichée ne le lisent pas. La réserve (2 sur la ligne, 1 sur la ligne de test : déc. 124) et le dépassement d'un cran existent déjà (`reserveVisee`, déc. 169).
@@ -1666,12 +1665,12 @@
     var a = nombre(x.age);
     var age = a !== null && a >= 0 && a < 130 ? a : null;
     var senior = age !== null && age >= AGE_PLAFOND_BAS;
-    var unCran = debutant && age !== null && age >= AGE_UN_CRAN;
+    var unCran = debutant; // 03/12/2026 (déc. 142) : un cran à la fois pour TOUT débutant, sans âge (le seuil de 50 ans n'avait aucune source)
     var protegee = x.plus65 === true || debutant || Modele().specialiteDe(x.objectif).seance.protegee;
     var menager = x.reglage === 'prudent';
     return { protegee: protegee, menager: menager,
              plafond: debutant || senior || menager ? PLAFOND_SAUT_DEBUTANT : PLAFOND_SAUT, unCran: unCran,
-             raison: unCran ? RAISON_PRUDENCE.debutantAge : senior ? RAISON_PRUDENCE.age : debutant ? RAISON_PRUDENCE.debutant : menager ? RAISON_PRUDENCE.menager : null,
+             raison: debutant ? RAISON_PRUDENCE.debutant : senior ? RAISON_PRUDENCE.age : menager ? RAISON_PRUDENCE.menager : null,
              reservePlancher: protegee ? RESERVE_PLANCHER : 0,
              plancherDeBarre: plancherDeBarre(x.famille === undefined ? null : x.famille) };
   }
@@ -3380,7 +3379,7 @@
       }
       if (niv !== null && niv >= 2 * hi) { cransVoulus = 3; preuveDe = 'haut'; }
     }
-    // 191 — LA PRUDENCE DE MONTÉE : le plafond (10 % au lieu de 15 %) et, pour le débutant de 50 ans et plus, UN CRAN À LA FOIS.
+    // 191 — LA PRUDENCE DE MONTÉE : le plafond (10 % au lieu de 15 %) et, pour TOUT débutant (décision 142), UN CRAN À LA FOIS.
     var plafondSaut = prudence.plafond;
     var cransPris = 1;
     var prudenceDit = null;
@@ -11204,7 +11203,7 @@
     if (derniere.chauffe) { crans = 2; pourquoi = 'en_montant'; }          // les approches montent ; leur réserve n'est pas demandée
     else {
       crans = reserve === null ? 0 : reserve >= 3 ? 2 : reserve === 2 ? 1 : 0;
-      // 191 — UN CRAN À LA FOIS (le débutant de 50 ans et plus) : « 3 ou plus » monte d'un cran, pas de deux.
+      // 191 — UN CRAN À LA FOIS (tout débutant, décision 142) : « 3 ou plus » monte d'un cran, pas de deux.
       var cranVoulu = crans;
       if (prudence.unCran && crans > 1) crans = 1;
       pourquoi = reserve === null ? 'sans_reponse' : crans === 2 ? 'facile' : crans === 1 ? 'un_cran' : 'tenue';

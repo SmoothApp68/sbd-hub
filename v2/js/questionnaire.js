@@ -296,6 +296,18 @@
     return Profil().questionnaireAFaire(profil) && reponseNecessaireManque(profil, aDesRoutines);
   }
 
+  // ── LE PROGRAMME CHOISI, JAMAIS CRÉÉ (décision d'Aurélien du 07/12/2026, §8.z) ──
+  //
+  // « Construis-le-moi » est répondu, mais l'aperçu a été fermé sans « Créer » : aucune routine active, aucune
+  // `programme_construit_le` (posée à la première routine créée). Les réponses sont là, `questionnaireAAchever` se tait ;
+  // c'est le PROGRAMME qui reste à finir. Le bandeau de Saisie le lit (le même bandeau, « Voir mon programme » rouvre
+  // l'aperçu). Trois états, comme le reste : routines pas encore lues (`aDesRoutines` ≠ false) ou colonne absente du
+  // profil → rien. « moi » et « deduit » ne sont jamais concernés. Aucune écriture.
+  function programmeAFinir(profil, aDesRoutines) {
+    return !!profil && profil.programme_choix === 'construis' && aDesRoutines === false &&
+      Object.prototype.hasOwnProperty.call(profil, 'programme_construit_le') && !profil.programme_construit_le;
+  }
+
   // ── Ce que chaque écran ÉCRIT ────────────────────────────────────────────
   //
   // Une écriture par écran validé ; « ‹ Retour » n'écrit rien. Les colonnes
@@ -1155,7 +1167,7 @@
     ecransVisibles: ecransVisibles,
     progression: progression,
     ecranSuivant: ecranSuivant,
-    questionnaireAAchever: questionnaireAAchever, reprise: reprise, ecranRepondu: ecranRepondu, ECRANS_COURT: ECRANS_COURT,
+    questionnaireAAchever: questionnaireAAchever, programmeAFinir: programmeAFinir, reprise: reprise, ecranRepondu: ecranRepondu, ECRANS_COURT: ECRANS_COURT,
     ecranPrecedent: ecranPrecedent,
     reponsesInitiales: reponsesInitiales,
     coachDe: coachDe,

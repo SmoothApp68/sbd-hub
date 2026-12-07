@@ -53,3 +53,36 @@ describe('le bandeau ne parle que d’une réponse utile', () => {
     expect(Q.questionnaireAAchever(null, false)).toBe(false);
   });
 });
+
+// Décision d'Aurélien du 07/12/2026 (QUESTIONNAIRE §8.z) — « Construis-le-moi » répondu, l'aperçu fermé sans « Créer » :
+// aucune routine, aucune `programme_construit_le`. Les réponses sont là (`questionnaireAAchever` se tait), le PROGRAMME reste à finir.
+describe('le programme choisi, jamais créé (`programmeAFinir`)', () => {
+  // Le cas réel : parcours court terminé sous « Construis-le-moi », jours et durée écrits, rien de construit.
+  const carnet = (plus) => court(Object.assign({ duree_seance_min: 60, programme_construit_dossier: null, programme_construit_le: null }, plus || {}));
+
+  test('DISCRIMINANT — construis + aucune routine + pas de date : le programme est à finir (et le questionnaire, lui, ne l’est pas)', () => {
+    expect(Q.programmeAFinir(carnet(), false)).toBe(true);
+    expect(Q.questionnaireAAchever(carnet(), false)).toBe(false);
+  });
+  test('vaut aussi après le parcours complet (`questionnaire_fait_le` posé) : l’aperçu se ferme de la même façon', () => {
+    expect(Q.programmeAFinir(carnet({ questionnaire_fait_le: '2026-12-01T09:00:00.000Z' }), false)).toBe(true);
+  });
+  test('une routine active existe : rien', () => {
+    expect(Q.programmeAFinir(carnet(), true)).toBe(false);
+  });
+  test('`programme_construit_le` posé (une routine a été créée puis supprimée) : rien', () => {
+    expect(Q.programmeAFinir(carnet({ programme_construit_dossier: 'Mon programme', programme_construit_le: '2026-12-01T09:00:00.000Z' }), false)).toBe(false);
+  });
+  test('routines pas encore lues (null) : on ne suppose rien', () => {
+    expect(Q.programmeAFinir(carnet(), null)).toBe(false);
+  });
+  test('« Je crée mes routines moi-même », « Garder ce que je fais » ou aucun choix : rien', () => {
+    expect(Q.programmeAFinir(carnet({ programme_choix: 'moi' }), false)).toBe(false);
+    expect(Q.programmeAFinir(carnet({ programme_choix: 'deduit' }), false)).toBe(false);
+    expect(Q.programmeAFinir(carnet({ programme_choix: null }), false)).toBe(false);
+  });
+  test('profil inconnu ou colonne absente : rien', () => {
+    expect(Q.programmeAFinir(null, false)).toBe(false);
+    expect(Q.programmeAFinir(court(), false)).toBe(false);               // ligne partielle, sans `programme_construit_le`
+  });
+});

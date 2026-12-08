@@ -33,7 +33,7 @@ function extraire(nom) {
 }
 
 const FONCTIONS = ['questionnaireDejaVuIci', 'marquerQuestionnaireVuIci', 'ouvrirQuestionnaireSiDu',
-  'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'ecransDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
+  'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'rendreQuestionnaire', 'choisirDansQuestionnaire', 'saisirDansQuestionnaire', 'ouvrirDureeDuQuestionnaire',
   'changerDepuisLeRecap', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
   'terminerQuestionnaire', 'rendreBandeauQuestionnaire'];
@@ -477,6 +477,48 @@ describe('60-2a — le bandeau de Saisie', () => {
     const inconnu = bac({ profil: null });
     inconnu.appel('rendreBandeauQuestionnaire()');
     expect(inconnu.journal.bandeaux).toEqual([null]);
+  });
+
+  // Décision d'Aurélien du 07/12/2026 (QUESTIONNAIRE §8.z) : « Construis-le-moi », aperçu fermé sans « Créer ».
+  const sansProgramme = (plus) => Object.assign({ id: 'u1', questionnaire_fait_le: null, anciennete: '1_a_3_ans', historique_declare: 'non_note',
+    programme_choix: 'construis', seances_par_semaine: 3, duree_seance_min: 60, programme_construit_dossier: null, programme_construit_le: null }, plus || {});
+
+  test('DISCRIMINANT — construis, aucune routine, pas de date : « Ton programme n’est pas encore créé. » · « Voir mon programme » rouvre l’APERÇU, pas le questionnaire', () => {
+    const b = bac({ profil: sansProgramme(), routines: [] });
+    b.appel('rendreBandeauQuestionnaire()');
+    const v = b.journal.bandeaux.pop();
+    expect(v.quoi).toBe('Ton programme n’est pas encore créé.');
+    expect(v.libelleReprendre).toBe('Voir mon programme');
+    expect(v.surQuitter).toBeUndefined();
+    v.surReprendre();
+    expect(b.journal.apercu).toBe(1);
+    expect(b.ctx.questionnaire).toBeNull();
+    expect(b.journal.profil).toEqual([]);                              // rien n'est écrit
+  });
+
+  test('une routine archivée ne compte pas : le bandeau du programme reste', () => {
+    const b = bac({ profil: sansProgramme(), routines: [{ id: 'r1', archivee_a: '2026-12-01T09:00:00Z' }] });
+    b.appel('rendreBandeauQuestionnaire()');
+    expect(b.journal.bandeaux.pop().quoi).toBe('Ton programme n’est pas encore créé.');
+  });
+
+  test('« Voir mon programme » n’ouvre rien par-dessus une séance ou une feuille', () => {
+    const b = bac({ profil: sansProgramme(), routines: [] });
+    b.appel('rendreBandeauQuestionnaire()');
+    const v = b.journal.bandeaux.pop();
+    b.ctx.voileOuvert = {};
+    v.surReprendre();
+    expect(b.journal.apercu).toBeUndefined();
+  });
+
+  test('contre-cas : une routine active, `programme_construit_le` posé, « moi », routines pas encore lues → pas de bandeau du programme', () => {
+    const cas = [
+      bac({ profil: sansProgramme(), routines: [{ id: 'r1', archivee_a: null }] }),
+      bac({ profil: sansProgramme({ programme_construit_dossier: 'Mon programme', programme_construit_le: '2026-12-01T09:00:00Z' }), routines: [] }),
+      bac({ profil: sansProgramme({ programme_choix: 'moi' }), routines: [] }),
+      bac({ profil: sansProgramme() })                                  // routines pas encore lues
+    ];
+    cas.forEach((b) => { b.appel('rendreBandeauQuestionnaire()'); expect(b.journal.bandeaux).toEqual([null]); });
   });
 
   test('le bandeau « Le terminer » rouvre le questionnaire même quand la clé « déjà vu ici » est posée', () => {

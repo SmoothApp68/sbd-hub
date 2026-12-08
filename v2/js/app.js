@@ -18581,6 +18581,11 @@
     return etatRoutines.code === 'ok' ? routines.length > 0 : null;
   }
 
+  // 07/12/2026 — « aucune routine ACTIVE » (une routine archivée ne compte pas), lue par `Questionnaire.programmeAFinir`.
+  function aDesRoutinesActivesConnu() {
+    return etatRoutines.code === 'ok' ? routines.some(function (r) { return r && !r.archivee_a; }) : null;
+  }
+
   function ecransDuQuestionnaire() {
     if (questionnaire.refaire) return [Questionnaire.CONSTRUIT];
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
@@ -18835,9 +18840,21 @@
   // Le bandeau de Saisie : « Ton questionnaire n'est pas terminé. », tant qu'il
   // ne l'est pas. Le composant du « brouillon oublié », sans « Abandonner » : il
   // ne se ferme qu'en le remplissant.
+  //
+  // 07/12/2026 (QUESTIONNAIRE §8.z) — le MÊME bandeau dit aussi le programme choisi et jamais créé (« Construis-le-moi »,
+  // aucune routine, aucune `programme_construit_le`) : son geste rouvre l'APERÇU, pas le questionnaire. Il passe avant :
+  // les réponses du programme sont déjà là. Une routine créée ou la date posée, il disparaît au rendu suivant.
   function rendreBandeauQuestionnaire() {
     var noeud = $('bandeau-questionnaire');
     if (!noeud) return;
+    if (Questionnaire.programmeAFinir(profil, aDesRoutinesActivesConnu())) {
+      Rendu.rendreBandeauReprise(noeud, {
+        quoi: 'Ton programme n’est pas encore créé.',
+        libelleReprendre: 'Voir mon programme',
+        surReprendre: function () { if (!seance && !voileOuvert) ouvrirApercuProgramme(); }
+      });
+      return;
+    }
     if (!Questionnaire.questionnaireAAchever(profil, aDesRoutinesConnu())) { Rendu.rendreBandeauReprise(noeud, null); return; }
     Rendu.rendreBandeauReprise(noeud, {
       quoi: 'Ton questionnaire n’est pas terminé.',

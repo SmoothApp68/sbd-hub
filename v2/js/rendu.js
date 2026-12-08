@@ -7640,16 +7640,6 @@
       bande.appendChild(b);
     });
     c.appendChild(bande);
-    if (vue.apres) {
-      c.appendChild(el('p', 'semaine-titre', vue.apres.titre));
-      (vue.apres.exercices || []).forEach(function (n) { c.appendChild(el('div', 'semaine-exo', n)); });
-      var d = el('button', 'principal', 'Démarrer');
-      d.type = 'button';
-      d.addEventListener('click', function () { vue.apres.surDemarrer(); });
-      c.appendChild(d);
-      cible.appendChild(c);
-      return cible;
-    }
     // 266 (§9.24) — les choix de la semaine, lisibles sous la bande (le liseré du coach), « Annuler » tant qu'aucune séance qu'ils portent n'est
     // commencée ; pour une répartition, « Voir ce qui a été ajouté » déplie une ligne par ajout. Le rendu ne calcule rien.
     (vue.faits || []).forEach(function (f) {
@@ -7677,6 +7667,16 @@
       }
       c.appendChild(bloc);
     });
+    if (vue.apres) {
+      c.appendChild(el('p', 'semaine-titre', vue.apres.titre));
+      (vue.apres.exercices || []).forEach(function (n) { c.appendChild(el('div', 'semaine-exo', n)); });
+      var d = el('button', 'principal', 'Démarrer');
+      d.type = 'button';
+      d.addEventListener('click', function () { vue.apres.surDemarrer(); });
+      c.appendChild(d);
+      cible.appendChild(c);
+      return cible;
+    }
     if (!vue.titre) { cible.appendChild(c); return cible; }
     c.appendChild(el('p', 'semaine-titre', vue.titre));
     if (vue.phrase) c.appendChild(el('p', 'semaine-phrase', vue.phrase));

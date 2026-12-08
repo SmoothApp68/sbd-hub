@@ -24922,6 +24922,18 @@ const SETS_IMPORTES = [
     ok('[D99] « la suite se décale » : la bande — mardi vide, Jambes mercredi, Pull jeudi, vendredi et samedi inchangés — et Jambes du jour, ses séries, « Démarrer »',
       !!c3 && nb99(c3.bande) === nb99(['Push D99', '—', 'Jambes D99', 'Pull D99', 'Push D99', 'Jambes D99', '—']) &&
         c3.titre === 'Jambes D99 · aujourd’hui' && c3.exos.length === 3 && /^Squat D99 \(Barre\) · 4 séries$/.test(c3.exos[0]) && c3.demarrer, nb99(c3));
+    // Point 3 (trace du décalage) : juste après le geste, la vue « après » porte la MÊME phrase et le MÊME « Annuler » que la vue relue.
+    ok('[D99] « la suite se décale » : juste après le geste, la phrase « Jambes D99 passée à mercredi ; la suite se décale. » et « Annuler » sont là',
+      !!c3 && nb99(c3.faits) === nb99(['Jambes D99 passée à mercredi ; la suite se décale.']) && c3.annuler === true, nb99(c3));
+    // « Annuler » sur un décalage : la ligne `annule` part par la file, la semaine revient (bande d'origine) et la question avec elle.
+    await page.click('#carte-semaine button[data-annuler]');
+    await jusqua(async () => base.semaineChoix.some((x) => x.routine_id === 'r-d99-jambes' && x.choix === 'annule'), 15000);
+    await jusqua(async () => !!(await question99()), 10000);
+    const q3 = await question99();
+    const l3 = base.semaineChoix.filter((x) => x.routine_id === 'r-d99-jambes')[0] || {};
+    ok('[D99] « Annuler » sur un décalage : ligne `annule` (avant = decaler), la bande d’origine revient, la question aussi, plus de fait',
+      l3.choix === 'annule' && l3.detail.avant === 'decaler' && !!q3 && nb99(q3.bande) === nb99(c1.bande) && q3.faits.length === 0, nb99([l3, q3]));
+    await choisir99('decaler');
     await page.click('#carte-semaine .carte-semaine > .principal');
     await attendre(1500);
     const titre3 = (base.sessions.filter((x) => x.statut === 'en_cours')[0] || {}).routine_id;

@@ -450,6 +450,14 @@ describe('266 — annuler un choix de la semaine', () => {
     expect(lire([L('haut-b', 'non', T1)])[0].phrase).toBe('Haut B : rien d’ajouté.');
   });
 
+  test('la phrase d’un décalage nomme le jour de la place qui a bougé : Jambes lundi et mercredi, lundi fait, mercredi décalé à jeudi', () => {
+    const R = [{ id: 'jambes', nom: 'Lundi — Jambes' }, { id: 'pull', nom: 'Jeudi — Pull' }];
+    // Le planning garde la place déjà passée (lundi) ; la manquée (mercredi, `jour: 3`) est passée à jeudi.
+    const f = lire([L('jambes', 'decaler', T1, { jour: 3, planning: [{ routine: 'jambes', jour: 1 }, { routine: 'jambes', jour: 4 }, { routine: 'pull', jour: 5 }] })],
+      { routines: R })[0];
+    expect(f.phrase).toBe('Jambes passée à jeudi ; la suite se décale.');
+  });
+
   test('un geste = un fait (une ligne par clé, groupées) ; la ligne annulée n’en fait plus ; une autre semaine : rien', () => {
     const lignes = [L('haut-b', 'garder', T1), L('pull', 'garder', T1, { jour: 3 }), L('bas-b', 'non', T2, { jour: 4 })];
     expect(lire(lignes).map((f) => [f.choix, f.lignes.length])).toEqual([['garder', 2], ['non', 1]]);

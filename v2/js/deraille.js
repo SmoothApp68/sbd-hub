@@ -449,7 +449,9 @@
         var a0 = ajouts[0] || { nom: '', jourNom: '' };
         phrase = manquee + '\u00a0: ' + a0.nom + ' ajouté ' + a0.jourNom + '.';
       } else if (g.choix === 'decaler') {
-        var pl = (Array.isArray(d.planning) ? d.planning : []).filter(function (x) { return x.routine === porteur.routine_id; })[0];
+        // La place qui a bougé : celle de la routine APRÈS le jour de la séance manquée (`d.jour`) ; les places d'avant, déjà passées, restent au planning.
+        var pl = (Array.isArray(d.planning) ? d.planning : []).filter(function (x) { return x.routine === porteur.routine_id && (!(d.jour > 0) || x.jour > d.jour); })[0]
+          || (Array.isArray(d.planning) ? d.planning : []).filter(function (x) { return x.routine === porteur.routine_id; })[0];
         portees = g.lignes.map(function (l) { return l.routine_id; }).concat((Array.isArray(d.planning) ? d.planning : []).map(function (x) { return x.routine; }));
         phrase = manquee + ' passée à ' + (pl ? noms()[pl.jour - 1] : '') + ' ; la suite se décale.';
       } else if (g.choix === 'garder') {

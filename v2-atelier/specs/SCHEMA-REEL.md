@@ -1,8 +1,884 @@
-# Schéma réel — état au 24 octobre 2026
+# Schéma réel — état au 7 décembre 2026
 
-**Régénéré depuis la base**, projet Supabase `swwygywahfdenyzotrce` (eu-west-1).
-Dernière migration appliquée : **`v2_125`** (la calisthénie, 195) ; avant elle **`v2_124`** (`zones_raides`) puis **`v2_123`** (la dernière série « Au max », 193-6 ; `v2_122` : l'ondulation, 193-3) ; avant elles **`v2_120`** (la série de recul, 193-1) ; avant elle **`v2_119`** (`profiles.ma_salle` : le plus petit disque et la barre de traction, 190 ; appliquée par Claude.ai avant la PR). Prochain numéro libre : **`v2_120`** (`v2_113` et `v2_115` : voir le dépôt/la base avant de s'y fier).
-⚠️ **`v2_106` n'a jamais été lancée** (décision du 22/10 : le volume reste un record) : le numéro reste vide.
+**Régénéré le 07/12/2026 depuis la base, dernière migration `v2_blocs_arrete_a` ; prochaine : `v2_152`.**
+Projet Supabase `swwygywahfdenyzotrce` (eu-west-1). Le relevé est celui de Claude.ai (`list_tables` détaillé, schéma
+`public` : tables, colonnes, types, défauts, nullabilité, clés, contraintes CHECK, clés étrangères, commentaires) ;
+Claude Code l'a mis en forme sans accéder à la base.
+
+**Ce que ce relevé ne porte pas** : les index, les règles RLS, les déclencheurs, les fonctions, l'action des clés
+étrangères (`ON DELETE …`) et les contraintes UNIQUE à plusieurs colonnes. Pour eux, les relevés précédents
+(« Historique », en bas) restent la meilleure source écrite ; en cas de doute, **la base fait foi, pas ce fichier**.
+Il est régénéré, pas rédigé.
+
+> ⚠️ Ce document remplace `SCHEMA-V2_2.md` depuis le 21/09/2026. La section « Les tables au 07/12/2026 » fait foi
+> pour les colonnes ; les sections d'historique gardent leur date et ne sont plus mises à jour.
+
+## Numérotation des migrations (décidée le 08/12/2026)
+
+- La numérotation **reprend à `v2_152`**, puis un nom : `v2_152_<nom>`, `v2_153_<nom>`… Le dernier numéro posé est
+  `v2_151_muscles_developpe` (12/11/2026) ; les cinq migrations qui l'ont suivie (16 au 21/11) n'ont pas de numéro et
+  le gardent (on ne renomme pas une migration appliquée).
+- **Les migrations restent à Claude.ai** (CLAUDE.md §2) : le dépôt les propose, ne les lance jamais. Une PR qui en a
+  besoin le dit dans sa description, avec le nom attendu.
+- Avant de prendre un numéro : relire `claude/ETAT-DU-PROJET.md` et les PR ouvertes ; un numéro réservé par une PR non
+  fusionnée est pris.
+
+## Volumétrie (07/12/2026, comptes de `list_tables`)
+
+1 420 séances · 31 244 séries · 870 exercices · 961 alias (`exercise_alias`) · 1 237 prédictions · 3 883 records ·
+14 profils · 48 routines · 328 exercices de routine · 863 séries programmées · 62 zones corrigées · 5 blocs ·
+124 pesées · 5 objectifs. Archive v1 : `sbd_profiles` 4, `workout_sessions` **0** (voir « Écarts »).
+
+## Depuis `v2_129` — ce qui est appliqué en base (constaté le 07/12/2026)
+
+| Migration | Ce qu'elle a laissé en base |
+|---|---|
+| `v2_131`, `v2_132`, `v2_135`, `v2_136` | Voir l'historique plus bas (blocs du 22/10 et du 05/11) |
+| `v2_133` | **`sets.unilateral` n'existe plus** (retrait décidé le 05/11/2026) |
+| `v2_137` | `profiles.notes_ia_accord_a` et `notes_ia_question_a` (timestamptz NULL) sont en base |
+| *(266, `V2-137-SEMAINE-CHOIX-ANNULE.sql`)* | `semaine_choix.choix` accepte **`annule`** (`decaler` · `repartir` · `garder` · `ajouter` · `non` · `annule`) |
+| `v2_128` (le bloc Hypertrophie, 221) | `blocs.zone` accepte **`hypertrophie`** (`lourd` · `mix` · `hypertrophie`) ; **`blocs.grosse_serie`** boolean NOT NULL DEFAULT false (« Garder une grosse série lourde » ; le fichier proposé pose aussi `blocs_grosse_serie_ok`, contrainte de table hors de ce relevé) |
+| `v2_140` (268) | **`sets.pente_pct`** numeric NULL (0 à 40) ; `exercises.champs_series` accepte `pente_pct` (⊂ `{denivele_m, etages, pente_pct}`) |
+| `v2_143` (272) | `profiles.debutant_fin` et `profiles.anciennete_choisie_le` |
+| `v2_144` (social 3) | Une fonction, `social_structure_seance` (citée par le code ; les fonctions sont hors de ce relevé) |
+| … jusqu'à **`v2_151_muscles_developpe`** (12/11/2026) | Dernière migration numérotée. Le détail des numéros non cités ici vit dans `claude/ETAT-DU-PROJET.md` et les PR ; ce relevé ne décrit que l'état |
+| `v2_sets_sans_coach` (16/11) | **`sets.sans_coach`** boolean NOT NULL DEFAULT false (MOTEUR §9.41 ter, I202 et I203) |
+| `routine_exercises_chauffes_du_coach` (20/11) | **`routine_exercises.chauffes_du_coach`** boolean NULL, sans défaut (MOTEUR §9.15, I244 à I250, PR #725) |
+| `routine_sets_au_max_retire` (20/11) | « Au max » retiré des routines (MOTEUR §9.30, I251). ⚠️ **La colonne `routine_sets.au_max` est toujours là** (NOT NULL DEFAULT false) : voir « Écarts » |
+| `v2_serie_de_mesure` (21/11) | **`sets.serie_de_mesure`** boolean NOT NULL DEFAULT false (MOTEUR §9.32, I253) |
+| `v2_blocs_arrete_a` (21/11) | **`blocs.arrete_a`** timestamptz NULL (MOTEUR §9.22, I267) — **la dernière appliquée** |
+
+**Sans migration** : #780 (27/11/2026) écrit une clé de plus dans le jsonb **`semaine_choix.detail`** : `ajouts[].de`,
+le nom court de la routine d'où vient l'exercice ajouté (« vient de Haut A »). Ce n'est pas une colonne ; aucune
+contrainte ne lit `detail`.
+
+## Écarts entre le code et la base (07/12/2026)
+
+Les listes de colonnes du code (`COLONNES_SET`, `COLONNES_SESSION` de `seance.js` ; `COLONNES_ROUTINE`,
+`COLONNES_ROUTINE_EXO`, `COLONNES_ROUTINE_SET`, `COLONNES_ZONE`, `COLONNES_MODE`, `COLONNES_PREDICTION`,
+`COLONNES_BLOC`, `COLONNES_RECORD`, `COLONNES_SEMAINE_CHOIX`, `COLONNES_OBJECTIF`, `COLONNES_PROFIL` de `donnees.js` ;
+`COLONNES_GUILDE` de `social.js`), facultatives comprises, ont été comparées au relevé.
+
+- **Aucune colonne lue ou écrite par l'app ne manque en base.**
+- **Toutes les colonnes « facultatives » sont en base** : `sets.pente_pct`, `sans_coach`, `serie_de_mesure` ;
+  `routine_exercises.chauffes_du_coach` ; `blocs.arrete_a` ; les onze de `COLONNES_FACULTATIVES` du profil. Les filets
+  (« colonne absente → la requête repart sans elle ») ne servent plus qu'aux bases d'essai ; les commentaires du code
+  qui disent « tant que la migration n'est pas passée » sont périmés. Noté, non corrigé.
+- **`routine_sets.au_max`** existe encore malgré le nom de la migration `routine_sets_au_max_retire` (la valeur, pas la
+  colonne, semble retirée : à confirmer par Claude.ai). L'app ne la lit ni ne l'écrit depuis le 20/11/2026.
+- **`sets.au_max_reserve`** existe encore (CHECK 0 à 3) ; l'app ne la lit ni ne l'écrit depuis le 21/11/2026 (C6 :
+  suppression à Claude.ai quand plus aucune version installée ne l'écrit).
+- **Commentaires en base absents** sur les colonnes récentes : `sets.pente_pct`, `sans_coach`, `serie_de_mesure`,
+  `blocs.grosse_serie`, `arrete_a`. **Commentaire périmé** : `predictions.valeur_observee` dit encore « seul champ que
+  l'on a le droit de renseigner après coup » (ils sont trois depuis `v2_046` ; le commentaire de la table, lui, est
+  juste). À reprendre dans une prochaine migration qui touche ces tables.
+- **`workout_sessions` : 0 ligne** au relevé, alors que son commentaire dit « 891 séances d'origine, conservée comme
+  filet de comparaison ». Compte à confirmer par Claude.ai (statistique pas à jour, ou table vidée).
+- Colonnes en base absentes des listes du code ci-dessus : `sets.poids_corps_kg`, `tempo_*`, `elastique_norme` (générée) ; `sessions.fc_moyenne`, `fc_max`, `calories`, `visibilite` (lue par les
+  fonctions sociales) ; dans `profiles`, les colonnes v1 (`visibility_*`, `friend_code`, `mode_entrainement`, `unites`,
+  `niveau_declare`, `jours_vises`, `onboarding_completed`, `consent_*`, `is_menstrual_active`, `xp_high_water_mark`,
+  `titre_actif`, `ornement_actif`, `last_login`…), `zone_force_reponse*` (réservée, 60-2a) et `activites_habituelles`
+  (réservée, `v2_129`).
+
+---
+
+## Les tables au 07/12/2026 (fait foi)
+
+Une section par table v2, dans l'ordre du relevé. « NULL : oui » = la colonne accepte NULL. Les colonnes **GÉNÉRÉES**
+ne s'écrivent jamais. Les clés étrangères listées sont celles du relevé, sans leur action (`ON DELETE`) : voir
+l'historique pour les cascades connues. Un commentaire en base qui cite les données d'un compte est abrégé
+(le dépôt est public).
+
+### Tables v1 archivées
+
+`sbd_profiles` (4 lignes) et `workout_sessions` (0 ligne au relevé) : **ARCHIVE v1 — FIGÉE, ne plus écrire** (commentaire
+en base) ; lecture seule de ses lignes depuis `v2_064`. Non détaillées ici.
+
+### `profiles` — 14 lignes · RLS active
+
+> v2 — un profil par compte auth. Le username sert d'identifiant lisible. RLS strictement propriétaire.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |  |
+| `username` | text | oui |  |  |  |
+| `friend_code` (unique) | text | oui |  |  |  |
+| `updated_at` | timestamptz | oui | now() |  |  |
+| `bio` | text | oui | '' |  |  |
+| `visibility_bio` | text | NOT NULL | 'private' | visibility_bio = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `visibility_prs` | text | NOT NULL | 'private' | visibility_prs = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `visibility_programme` | text | NOT NULL | 'private' | visibility_programme = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `visibility_seances` | text | NOT NULL | 'private' | visibility_seances = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `visibility_stats` | text | NOT NULL | 'private' | visibility_stats = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `onboarding_completed` | bool | oui | false |  |  |
+| `deleted_at` | timestamptz | oui |  |  |  |
+| `is_admin` | bool | oui | false |  |  |
+| `tier` | text | NOT NULL | 'member' | tier = ANY (ARRAY['member', 'premium']) |  |
+| `tier_awarded_at` | timestamptz | oui |  |  |  |
+| `last_login` | timestamptz | oui |  |  |  |
+| `visibility_feed` | text | NOT NULL | 'private' | visibility_feed = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `is_menstrual_active` | bool | oui | false |  |  |
+| `consent_health` | bool | oui | false |  |  |
+| `consent_menstrual` | bool | oui | false |  |  |
+| `sexe` | text | NOT NULL | 'non_precise' | sexe = ANY (ARRAY['homme', 'femme', 'non_precise']) |  |
+| `taille_cm` | int4 | oui |  | taille_cm IS NULL OR taille_cm >= 100 AND taille_cm <= 250 |  |
+| `date_naissance` | date | oui |  |  |  |
+| `entrainement_depuis` | date | oui |  |  |  |
+| `mode_entrainement` | text | NOT NULL | 'musculation' | mode_entrainement = ANY (ARRAY['bien_etre', 'musculation', 'powerbuilding', 'powerlifting', 'calisthenics']) |  |
+| `unites` | text | NOT NULL | 'kg' | unites = ANY (ARRAY['kg', 'lb']) |  |
+| `xp_high_water_mark` | int4 | NOT NULL | 0 | xp_high_water_mark >= 0 |  |
+| `titre_actif` | text | oui |  |  |  |
+| `ornement_actif` | text | oui |  |  |  |
+| `anciennete` | text | oui |  | anciennete IS NULL OR (anciennete = ANY (ARRAY['moins_1_an', '1_a_3_ans', '3_a_5_ans', 'plus_5_ans'])) | Fourchette, pas une date : « depuis quand régulièrement ». On peut s'entraîner depuis 5 ans et rester débutant. |
+| `intention` | text | NOT NULL | 'progresser' | intention = ANY (ARRAY['progresser', 'entretien']) | progresser \| entretien. En entretien, la double progression n'a rien à dire : le moteur se tait sur la charge et garde repos, structure et suivi. |
+| `materiel` | text | oui |  | materiel IS NULL OR (materiel = ANY (ARRAY['salle_complete', 'salle_basique', 'maison_equipee', 'maison_minimal', 'poids_du_corps'])) |  |
+| `niveau_declare` | text | oui |  | niveau_declare IS NULL OR (niveau_declare = ANY (ARRAY['debutant', 'intermediaire', 'avance', 'expert'])) | Déclaré par l'utilisateur. Le niveau MESURÉ est calculé sur les charges réelles et ne se stocke pas — la v1 stockait les deux (level / _realLevel) sans jamais montrer l'écart. |
+| `seances_par_semaine` | int4 | oui |  |  |  |
+| `jours_vises` | text[] | oui |  |  |  |
+| `duree_seance_min` | int4 | oui |  |  |  |
+| `rythme_progression` | text | NOT NULL | 'normal' | rythme_progression = ANY (ARRAY['prudent', 'normal', 'franc']) | Réglage de rythme du moteur (chantier 48) : prudent \| normal \| franc. Ne joue qu'en intention = progresser ; en entretien, le moteur se tait sur la charge. Prudent = plus lent (confirmation), pas plus sûr (banc M11). Nommée rythme_progression car « rythme » désigne déjà les séances par semaine (profiles_rythme_borne, v2_043). |
+| `phase` | text | oui |  | phase IS NULL OR (phase = ANY (ARRAY['prise_de_masse', 'maintien', 'seche'])) | Phase nutritionnelle déclarée (QUESTIONNAIRE-COACH-V1 §3.2) : prise_de_masse, maintien, seche ; NULL = maintien (« je ne sais pas »). |
+| `phase_depuis` | timestamptz | oui |  |  | Date de la dernière déclaration de phase (redemandée environ toutes les 6 semaines). |
+| `lest_reponse` | text | oui |  | lest_reponse IS NULL OR (lest_reponse = ANY (ARRAY['oui', 'non'])) | Réponse à la carte du lest (MOTEUR §9.17, 03/10/2026) : oui (j'ai du lest), non (pas de lest), NULL = pas encore posée. |
+| `lest_reponse_le` | timestamptz | oui |  |  | Date de la réponse à la carte du lest. |
+| `objectif` | text | oui |  | objectif = ANY (ARRAY['force', 'muscle', 'les_deux', 'forme', 'calisthenie']) | Questionnaire (v2_065) : force, muscle, les_deux, forme ; vide = non répondu. |
+| `objectif_depuis` | timestamptz | oui |  |  |  |
+| `priorites` | text[] | oui |  | priorites IS NULL OR cardinality(priorites) <= 3 | Questionnaire (v2_065) : jusqu'à 3 slugs d'exercice ou groupes du radar (ZONE_DE). |
+| `temps_reponse` | text | oui |  | temps_reponse = ANY (ARRAY['max', 'marge', 'moins', 'varie']) | Questionnaire (v2_065) : ce que la personne veut faire de son temps habituel. |
+| `historique_declare` | text | oui |  | historique_declare = ANY (ARRAY['import', 'non_note', 'debutant']) | Questionnaire (v2_065) : import, non_note, debutant. |
+| `programme_choix` | text | oui |  | programme_choix = ANY (ARRAY['deduit', 'moi', 'construis']) | Questionnaire (v2_065) : deduit, moi, construis. |
+| `zones_a_menager` | text[] | oui |  | zones_a_menager IS NULL OR zones_a_menager <@ ARRAY['epaule', 'dos', 'genou', 'coude', 'hanche'] | Questionnaire (v2_065), construis-le-moi seulement : zones à ménager ; jamais un diagnostic. |
+| `zone_force_reponse` | text | oui |  | zone_force_reponse = ANY (ARRAY['oui', 'non']) | Carte « zone de force », une fois (v2_065) ; modifiable dans Profil. |
+| `zone_force_reponse_le` | timestamptz | oui |  |  |  |
+| `phase_confirmee_le` | timestamptz | oui |  |  | Dernière confirmation de la phase (rappel à 6 semaines, v2_065). |
+| `questionnaire_fait_le` | timestamptz | oui |  |  | Questionnaire rempli (v2_065) ; vide = à proposer à la connexion. |
+| `exercices_ecartes` | text[] | oui |  | exercices_ecartes IS NULL OR cardinality(exercices_ecartes) <= 200 |  |
+| `programme_construit_dossier` | text | oui |  | programme_construit_dossier IS NULL OR programme_construit_dossier = btrim(programme_construit_dossier) AND char_length(programme_construit_dossier) >= 1 AND char_length(programme_construit_dossier) <= 40 |  |
+| `programme_construit_le` | timestamptz | oui |  |  |  |
+| `carte_cycles_le` | timestamptz | oui |  |  |  |
+| `jeu_actif` | bool | NOT NULL | true |  | Jeu V1 (JEU-V1.md) : l'interrupteur « Activer le jeu ». Éteint, le jeu disparaît sans rien perdre : tout se recalcule. |
+| `compte_prive` | bool | NOT NULL | true |  |  |
+| `jeu_niveau` | int4 | oui |  |  |  |
+| `jeu_titre` | text | oui |  |  |  |
+| `ma_salle` | jsonb | oui |  | (ma_salle IS NULL OR NOT ma_salle ? 'elastiques' OR CASE WHEN jsonb_typeof(ma_salle -> 'elastiques') = 'array' THEN jsonb_array_length(ma_salle -> 'elastiques') <= 10 AND NOT jsonb_path_exists(ma_salle, '$."elastiques"[*]?(@.type() != "object")'::jsonpath) AND NOT jsonb_path_exists(ma_salle, 'strict $."elastiques"[*].keyvalue()?(@."key" != "nom" && @."key" != "kg")'::jsonpath) AND NOT jsonb_path_exists(ma_salle, '$."elastiques"[*]?(!(@."nom".type() == "string" && @."nom" like_regex "^[^ ](.{0,28}[^ ])?$"))'::jsonpath) AND NOT jsonb_path_exists(ma_salle, '$."elastiques"[*]?((exists (@."kg") && @."kg".type() != "null") && (((@."kg".type() != "number" \|\| @."kg" < 0.5) \|\| @."kg" > 100) \|\| @."kg" % 0.5 != 0))'::jsonpath) ELSE false END) AND (ma_salle IS NULL OR NOT ma_salle ? 'elastiques_par_nom' OR jsonb_typeof(ma_salle -> 'elastiques_par_nom') = 'boolean') | Ma salle (MOTEUR §10 bis, v2_088, v2_095) : barres fixes EZ et droites (kg), haltères { max, pas } ou 1 à 3 tranches [{ jusqua, pas }] (par haltère). NULL = non renseignée : rien ne change. |
+| `bilans_annonces` | text[] | NOT NULL | '{}'[] | cardinality(bilans_annonces) <= 200 |  |
+| `marche_reponses` | jsonb | oui |  | marche_reponses IS NULL OR jsonb_typeof(marche_reponses) = 'object' AND NOT jsonb_path_exists(marche_reponses, '$.*?((((@.type() != "object" \|\| !(@."r" == "oui" \|\| @."r" == "non")) \|\| !(exists (@."le"))) \|\| @."le".type() != "string") \|\| (exists (@."aide") && @."aide".type() != "number") && @."aide".type() != "string")'::jsonpath) | Carte « marche suivante » (v2_099) : par exercice de départ (slug), {r: oui\|non, le: date ISO, aide?: la charge d'aide ou l'élastique au moment de la réponse}. |
+| `completer_refus` | text[] | oui |  | completer_refus IS NULL OR cardinality(completer_refus) = 0 OR cardinality(completer_refus) <= 200 AND array_to_string(completer_refus, ',') ~ '^[a-z0-9_]{1,80}:(denivele_m\|etages\|distance_m)(,[a-z0-9_]{1,80}:(denivele_m\|etages\|distance_m))*$' | « Je ne sais plus » de la carte « Ce qui manque à tes séances » (v2_101) : « slug:colonne », un groupe fermé pour de bon. |
+| `assistant_accord_a` | timestamptz | oui |  |  |  |
+| `cartes_semaine` | jsonb | NOT NULL | '{}' | jsonb_typeof(cartes_semaine) = 'object' | v2_118 (188) : réponses aux cartes de la semaine, {cle_carte: {r: oui\|non, le: date, refus: n}}. Le silence se calcule depuis le réglage (rythme_progression). |
+| `zones_raides` | text[] | oui |  | zones_raides IS NULL OR zones_raides <@ ARRAY['chevilles', 'hanches', 'ischios', 'quadriceps', 'epaules', 'haut_du_dos'] | 194-1 : zones déclarées raides (mobilité). NULL = pas répondu ; {} = aucune. Lue par le bloc de fin de séance. |
+| `depart_calisthenie` | jsonb | oui |  |  | 195 : les quatre chiffres de départ (tractions, pompes, dips : entiers ou null = je ne sais pas ; pistol : booléen ou null), avec leur date. Lu par le générateur et le bilan. |
+| `objectifs_entretien` | text[] | oui |  |  |  |
+| `activites_habituelles` | jsonb | oui |  | activites_habituelles IS NULL OR jsonb_typeof(activites_habituelles) = 'array' AND jsonb_array_length(activites_habituelles) <= 10 |  |
+| `notes_exercices` | jsonb | NOT NULL | '{}' |  | v2_131 — par slug : { texte, a } (« ta note pour cet exercice ») ou { masquee: <id de la série dont la note est retirée>, a }. Écrit par la file (poserProfil). |
+| `notes_ia_accord_a` | timestamptz | oui |  |  | L9 : accord à « Lire mes notes » (preuve, art. 7.1) ; NULL = pas d'accord ou retiré |
+| `notes_ia_question_a` | timestamptz | oui |  |  | L9 : la question de l'accord a été posée (Oui ou Non merci) ; elle ne revient jamais |
+| `debutant_fin` | date | oui |  |  | Niveau (v2_143) : date de sortie precoce du statut debutant, posee une fois (verrou) ; null = regle du temps seule. |
+| `anciennete_choisie_le` | date | oui |  |  | Niveau (v2_143) : date du dernier choix explicite de l anciennete (Annuler, profil, import « J ai commence avant ») ; suspend le calcul automatique 6 mois. |
+
+Clé primaire : `id`.
+Clés étrangères : `id` → `auth.users(id)`.
+
+### `exercises` — 870 lignes · RLS active
+
+> Catalogue TrainHub v2, revision 4. Donnee de reference partagee, non specifique a un utilisateur.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `slug` | text | NOT NULL |  |  |  |
+| `nom` | text | NOT NULL |  |  |  |
+| `famille` | text | NOT NULL |  |  |  |
+| `charge` | text | NOT NULL |  | charge = ANY (ARRAY['aucune', 'absolue', 'machine', 'assistance', 'ajoutee', 'elastique']) |  |
+| `mesure` | text | NOT NULL |  | mesure = ANY (ARRAY['charge_reps', 'reps', 'temps', 'distance_temps', 'charge_distance', 'charge_temps']) |  |
+| `parent` | text | oui |  |  | Slug du mouvement parent. Une variante est une facon de faire le meme mouvement : equipement, assistance, lest, prise. |
+| `muscles_primaires` | text[] | NOT NULL | '{}'[] |  |  |
+| `muscles_secondaires` | text[] | NOT NULL | '{}'[] |  |  |
+| `muscles_source` | text | oui |  |  |  |
+| `coef_pdc` | numeric | oui |  |  | Regle du suspendu : 1.0 = suspendu (100 pourcent du poids de corps date), 0.0 = appui au sol (zero), null = sans objet. |
+| `coef_pdc_source` | text | oui |  |  |  |
+| `compte_tonnage` | bool | NOT NULL | false |  |  |
+| `masse_depart_kg` | numeric | NOT NULL | 0 |  |  |
+| `masse_depart_reglable` | bool | NOT NULL | false |  |  |
+| `repli_reps` | text | oui |  |  |  |
+| `repli_mesure` | bool | NOT NULL | false |  |  |
+| `actif` | bool | NOT NULL | true |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `proprietaire` | uuid | oui |  |  |  |
+| `media_url` | text | oui |  |  |  |
+| `equipement` | text | oui |  | equipement IS NULL OR (equipement = ANY (ARRAY['aucun', 'barre', 'haltere', 'poulie', 'machine', 'machine_smith', 'disque', 'kettlebell', 'elastique'])) | Equipement du mouvement. Source dans equipement_source : nom = derive du libelle, manuel = arbitre par le proprietaire du catalogue. |
+| `equipement_source` | text | oui |  | equipement_source IS NULL OR (equipement_source = ANY (ARRAY['nom', 'manuel'])) |  |
+| `mouvement` | text | oui |  |  | Le mouvement (MOTEUR §13, exercices frères, 02/10/2026) : deux exercices sont frères s'ils ont le même mouvement (même geste, matériel ou angle différent). NULL = sans frère. Plus fin que famille (affichage, repli de calcul §13.3). |
+| `muscles_stabilisateurs` | text[] | NOT NULL | '{}'[] |  | Poids ¼ (POIDS-DES-MUSCLES, 10/10/2026) : le muscle tient la position ou change peu de longueur. Principal 1, secondaire ½. |
+| `habilete` | bool | NOT NULL | false |  | Une habileté (muscle-up, poirier…) : se travaille pour la technique, jamais pour combler un volume (générateur v2, G4 ; 10/10/2026). |
+| `schema_mouvement` | text | oui |  |  |  |
+| `nature` | text | NOT NULL | 'force' | nature = ANY (ARRAY['force', 'habilete', 'mobilite', 'cardio']) | v2_096 (lancée le 17/10/2026 sous le nom v2_091) : ce que le coach fait de l'exercice. force = le moteur ; habilete = figure, saut, lancer (= colonne habilete) ; mobilite = mobilité et étirements, le coach note sans prescrire ; cardio = sortie. |
+| `description` | text | oui |  | description IS NULL OR char_length(btrim(description)) >= 20 AND char_length(btrim(description)) <= 1500 AND array_length(string_to_array(description, E'\n'), 1) >= 3 AND array_length(string_to_array(description, E'\n'), 1) <= 6 AND POSITION((E'\n\n') IN (description)) = 0 | v2_096, v2_097 (lancées le 17/10/2026 sous les noms v2_091, v2_092) : comment faire l'exercice, étape par étape (3 à 6 lignes, une étape par ligne, au tu, VOIX-DU-COACH) ; l'app numérote les lignes. |
+| `description_source` | text | oui |  | description_source IS NULL OR (description_source = ANY (ARRAY['claude', 'manuel'])) | v2_096 (lancée le 17/10/2026 sous le nom v2_091) : claude (rédigée par Claude.ai, à relire) ou manuel. |
+| `hors_salle` | bool | NOT NULL | false |  | Ne se fait pas à la salle : la recherche ne le met jamais en avant, sauf déjà fait ou cherché par son nom (décision du 17/10/2026, v2_098). |
+| `echelle` | text | oui |  |  | Échelle des variantes (chantier B, v2_099) : le nom de l'échelle ; NULL = hors échelle. |
+| `echelle_rang` | int2 | oui |  |  | Rang dans l'échelle, 1 = la plus facile ; un rang peut être partagé (élastique et machine d'aide). |
+| `barre_charge_fixe` | bool | NOT NULL | false |  | Vrai : exercice à la barre fait avec une barre fixe (Ma salle arrondit à ses barres) ; faux : une barre qu'on charge (audit 03 #14, v2_099). |
+| `champs_series` | text[] | NOT NULL | '{}'[] | champs_series <@ ARRAY['denivele_m', 'etages', 'pente_pct'] | Colonnes de sets en plus de la mesure, au cas par cas (v2_101, 21/10/2026) : denivele_m, etages. Facultatives. |
+| `type_elastique` | text | oui |  |  | La liste de Ma salle qui va avec l'exercice (v2_102) : grand (ma_salle.elastiques) ou mini (ma_salle.mini_bandes). NULL hors élastique. |
+| `echelle_seuil_s` | int2 | oui |  |  | Chantier C (v2_108) : la tenue de travail, en secondes, qui ouvre la marche suivante de l'échelle ; vide au sommet et pour les échelles en reps. |
+| `accent_allonge` | bool | NOT NULL | false |  | 196 : l'exercice charge le muscle en position étirée (Maeo 2021, Pedrosa 2022, Kassiano 2023, Wolf 2023-2025). Préféré à égalité par le générateur et l'échange ; jamais imposé. |
+
+Clé primaire : `slug`.
+Clés étrangères : `proprietaire` → `auth.users(id)` · `parent` → `exercises(slug)`.
+
+### `exercise_alias` — 961 lignes · RLS active
+
+> Pont ancien nom -> slug v2. Permet de rebrancher les 891 seances v1 sur le catalogue revision 4 sans toucher aux tables v1.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `alias` | text | NOT NULL |  |  |  |
+| `slug` | text | NOT NULL |  |  |  |
+| `source` | text | NOT NULL | 'v1' |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `alias`.
+Clés étrangères : `slug` → `exercises(slug)`.
+
+### `sessions` — 1420 lignes · RLS active
+
+> v2 — Etage 1 : observé, jamais recalculé. Aucune grandeur dérivée (tonnage, volume, durée) n'est stockée ici. Remplace workout_sessions (v1).
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `debut` | timestamptz | NOT NULL |  |  |  |
+| `fin` | timestamptz | oui |  |  |  |
+| `titre` | text | oui |  |  |  |
+| `note` | text | oui |  |  |  |
+| `source` | text | NOT NULL | 'app' |  |  |
+| `source_ref` | text | oui |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `statut` | text | NOT NULL | 'terminee' | statut = ANY (ARRAY['en_cours', 'terminee']) |  |
+| `visibilite` | text | NOT NULL | 'mutuels' | visibilite = ANY (ARRAY['private', 'mutuels', 'public']) |  |
+| `routine_id` | uuid | oui |  |  | Routine dont la séance est issue. NULL = séance vide. Ex-program_day_id, jamais alimentée. |
+| `fc_moyenne` | int4 | oui |  |  |  |
+| `fc_max` | int4 | oui |  |  |  |
+| `calories` | int4 | oui |  | calories IS NULL OR calories >= 0 AND calories <= 5000 |  |
+| `salle` | text | oui |  | salle IS NULL OR length(salle) >= 1 AND length(salle) <= 60 |  |
+| `salle_norme` | text | oui | **GÉNÉRÉE** : `NULLIF(translate(lower(btrim(regexp_replace(translate(salle, '-''’', '   '), '\s+', ' ', 'g'))), 'àâäéèêëîïôöùûüç', 'aaaeeeeiioouuuc'), '')` — jamais écrite |  |  |
+| `gestes` | jsonb | NOT NULL | '[]' | jsonb_typeof(gestes) = 'array' | v2_118 (188) : gestes de la séance qui expliquent un écart, [{geste: raccourci\|machine_prise\|remplacement\|ajout_serie\|retrait, slug, vers?, n?}]. Faits seulement, jamais un compteur d'assiduité. |
+
+Clé primaire : `id`.
+Clés étrangères : `user_id` → `auth.users(id)` · `routine_id` → `routines(id)`.
+
+### `sets` — 31244 lignes · RLS active
+
+> Etage 1 : observe, jamais recalcule. Une ligne = une serie validee.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `session_id` | uuid | NOT NULL |  |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `charge_kg` | numeric | oui |  |  | Charge totale saisie, masse de depart incluse. Pour une charge d'assistance, valeur negative. |
+| `reps` | int4 | oui |  |  |  |
+| `duree_s` | int4 | oui |  | duree_s IS NULL OR duree_s >= 1 AND duree_s <= 86399 |  |
+| `distance_m` | numeric | oui |  | distance_m IS NULL OR distance_m > 0 AND distance_m <= 1000000 |  |
+| `type_serie` | text | NOT NULL | 'travail' | type_serie = ANY (ARRAY['echauffement', 'travail', 'degressive', 'echec', 'test', 'recul']) |  |
+| `validee_a` | timestamptz | oui |  |  | Horodatage de VALIDATION de la série, jamais de son insertion. NULL tant que non validée. Aucun DEFAULT, volontairement : la base doit rendre impossible une chronologie inventée par pré-création de lignes. |
+| `rang` | int4 | NOT NULL |  | rang >= 1 |  |
+| `groupe_superset` | int4 | oui |  |  | Numero de groupe du superset. Sans lui, impossible de distinguer un repos court d'un enchainement programme. |
+| `poids_corps_kg` | numeric | oui |  |  | Poids de corps fige a la saisie. Regle du suspendu : le tonnage ne doit jamais bouger retroactivement. |
+| `ressenti` | text | oui |  | ressenti IS NULL OR (ressenti = ANY (ARRAY['reste_3_plus', 'reste_2', 'reste_1', 'reste_0'])) | Reps restantes estimees en fin de serie, en trois bandes. reste_3_plus = loin de l echec, information faible : au dela de trois reps personne n estime correctement (Steele 2017). reste_1_2 = proche de l echec, bande ou l instrument fonctionne. reste_0 = aucune rep de plus. NULL autorise et attendu : une reponse devinee pollue plus qu un vide, car le vide se detecte et pas la devinette. Ancien format facile/moyen/difficile abandonne le 29/08/2026, zero ligne concernee. Voir REFERENTIEL-BORNES-V1 section 3. |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `source` | text | NOT NULL | 'app' | source = ANY (ARRAY['app', 'hevy', 'import', 'collage']) |  |
+| `rpe` | numeric | oui |  | rpe IS NULL OR rpe > 0 AND rpe <= 10 | RPE tel que note par le pratiquant, demi-points compris. Valeur observee, jamais recalculee. Les trois bandes de ressenti s en deduisent au calcul selon la regle 22.7 : moins de 8 = reste_3_plus, 8 a 9.5 = reste_1_2, 10 = reste_0. On stocke le nombre et pas la bande, parce que la bande se retrouve depuis le nombre et l inverse est faux. |
+| `note` | text | oui |  |  | Note attachee a l'exercice par l'utilisateur au moment de la seance (colonne exercise_notes de Hevy). Hevy la repete a l'identique sur chaque serie du meme exercice dans la seance ; on conserve cette repetition telle quelle, dedupliquer serait deja interpreter. ATTENTION : cette note porte parfois la seule information qui rend la serie interpretable — exemple réel d'un compte (un rack pull noté sur un squat sumo), détail retiré du dépôt public. Le moteur ne doit jamais comparer deux series sans avoir verifie leurs notes. |
+| `modifie_a` | timestamptz | oui |  |  | Date de la derniere modification de la ligne apres sa creation. NULL = jamais retouchee. Distingue une observation validee barre en main d une valeur corrigee apres coup. validee_a ne bouge pas. |
+| `elastique` | text | oui |  | elastique IS NULL OR length(elastique) >= 1 AND length(elastique) <= 40 | Identite de l'elastique telle que saisie (ex. "verte", "noir 32mm"). Observe : jamais reecrit. |
+| `elastique_norme` | text | oui | **GÉNÉRÉE** : `NULLIF(translate(lower(btrim(regexp_replace(elastique, '\s+', ' ', 'g'))), 'àâäéèêëîïôöùûüç', 'aaaeeeeiioouuuc'), '')` — jamais écrite |  | Forme normalisee de elastique. Sert UNIQUEMENT a la comparabilite entre series, jamais a l'affichage. |
+| `tempo_descente` | int2 | oui |  |  | Tempo, phase excentrique, en secondes. NULL si aucun tempo saisi. |
+| `tempo_pause` | int2 | oui |  |  | Tempo, pause en position basse, en secondes. |
+| `tempo_montee` | int2 | oui |  |  | Tempo, phase concentrique, en secondes. Le triplet sert UNIQUEMENT a      l'egalite stricte entre series, jamais a estimer une difficulte. |
+| `repos_s` | int4 | oui |  | repos_s IS NULL OR repos_s >= 0 AND repos_s <= 3600 | Repos RÉEL avant cette série, en secondes. Mesuré par le chronomètre à partir de la VALIDATION de la série précédente — le temps d'exécution n'y entre donc pas. Corrigeable à la main. NULL sur les 28 103 séries importées : l'export Hevy ne porte pas le repos. |
+| `douleur` | bool | NOT NULL | false |  | MOTEUR §9.20 (05/10/2026) : la série a été faite après « J'ai mal » sur cet exercice ; la séance-exercice devient neutre (déclarée). Aucune localisation, aucune description, aucun diagnostic. |
+| `occurrence` | uuid | oui |  |  | MOTEUR §9.13 bis / §9.19 (05/10/2026) : l'identifiant de l'occurrence de l'exercice dans la séance (séances saisies dans l'app) ; NULL pour les séances importées ou anciennes (regroupement par voisinage). |
+| `denivele_m` | int4 | oui |  | denivele_m IS NULL OR denivele_m >= 1 AND denivele_m <= 10000 | Dénivelé positif en mètres (v2_101), facultatif ; seulement sur les exercices dont champs_series le porte. |
+| `etages` | int4 | oui |  | etages IS NULL OR etages >= 1 AND etages <= 2000 | Étages montés, tels que la machine les affiche (v2_101), facultatif. |
+| `hors_calcul` | bool | NOT NULL | false |  | 185 : série gardée au journal mais exclue des records, des crans et du moteur (saisie confirmée « ne compte pas »). |
+| `au_max_reserve` | int2 | oui |  | au_max_reserve IS NULL OR au_max_reserve >= 0 AND au_max_reserve <= 3 | 193-6 : NULL = pas une série « Au max » ; 0 = jusqu'à l'échec ; 1 à 3 = en gardant N reps (réserve DEMANDÉE, écrite à la validation depuis la ligne du plan). |
+| `pente_pct` | numeric | oui |  | pente_pct IS NULL OR pente_pct >= 0 AND pente_pct <= 40 |  |
+| `sans_coach` | bool | NOT NULL | false |  |  |
+| `serie_de_mesure` | bool | NOT NULL | false |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `session_id` → `sessions(id)` · `exercise_slug` → `exercises(slug)` · `user_id` → `auth.users(id)`.
+
+### `body_weight_log` — 124 lignes · RLS active
+
+> Etage 1 : observe. Une pesee par jour et par utilisateur. Sert a figer sets.poids_corps_kg a la saisie.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `date` | date | NOT NULL |  |  |  |
+| `poids_kg` | numeric | NOT NULL |  | poids_kg > 20 AND poids_kg < 400 |  |
+| `source` | text | NOT NULL | 'app' |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `masse_grasse_pct` | numeric | oui |  | masse_grasse_pct IS NULL OR masse_grasse_pct > 3 AND masse_grasse_pct < 70 | Masse grasse en pourcentage, mesuree par impedance sur la meme balance que le poids. BRUIT MESURE : ecart-type 1,055 point d'un jour a l'autre sur 47 paires de jours consecutifs, ce qui donne 1,07 kg de bruit sur la masse maigre deduite. Le coach ne commente jamais cette valeur sur moins d'un trimestre : en dessous il ne lit que du bruit. |
+
+Clé primaire : `id`.
+Clés étrangères : `user_id` → `auth.users(id)`.
+
+### `predictions` — 1237 lignes · RLS active
+
+> Etage 3 : affirme, immuable. Permet de mesurer le taux d'erreur module par module au lieu de le deviner a l'ecran. Verrou v2_046 : seules valeur_observee, observee_a et set_observe se renseignent apres coup. Les suppressions restent possibles (suppression de compte).
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `module` | text | NOT NULL |  |  |  |
+| `module_version` | text | NOT NULL |  |  |  |
+| `emise_a` | timestamptz | NOT NULL | now() |  |  |
+| `exercise_slug` | text | oui |  |  |  |
+| `grandeur` | text | NOT NULL |  |  |  |
+| `horizon_jours` | int4 | oui |  |  |  |
+| `valeur_predite` | numeric | NOT NULL |  |  |  |
+| `borne_basse` | numeric | oui |  |  |  |
+| `borne_haute` | numeric | oui |  |  |  |
+| `fondement` | jsonb | oui |  |  | Entrees ayant servi au calcul. Permet de rejouer une prediction et de comprendre pourquoi elle etait fausse. |
+| `valeur_observee` | numeric | oui |  |  | Seul champ que l'on a le droit de renseigner apres coup. Le reste est fige a l'emission. |
+| `observee_a` | timestamptz | oui |  |  |  |
+| `set_observe` | uuid | oui |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `session_id` | uuid | oui | **GÉNÉRÉE** : `((fondement ->> 'seance'))::uuid` — jamais écrite |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `user_id` → `auth.users(id)` · `exercise_slug` → `exercises(slug)` · `set_observe` → `sets(id)` · `session_id` → `sessions(id)`.
+
+### `user_exercise_model` — 59 lignes · RLS active
+
+> Etage 2 : deduit, recalculable, append-only. Une ligne = un etat du modele a une date. On n'ecrase jamais.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `calcule_a` | timestamptz | NOT NULL | now() |  |  |
+| `algo_version` | text | NOT NULL |  |  |  |
+| `n_series` | int4 | NOT NULL |  | n_series >= 0 | Nombre de series ayant nourri le modele. Sert au seuil de detection : en dessous, on ne conclut pas. |
+| `fenetre_debut` | date | oui |  |  |  |
+| `fenetre_fin` | date | oui |  |  |  |
+| `parametres` | jsonb | NOT NULL |  |  |  |
+| `bruit_estime` | numeric | oui |  |  | Taille du bruit de la mesure. Referentiel §2.2 : aucune decision sous ce seuil. |
+| `confiance` | text | oui |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `exercise_slug` → `exercises(slug)` · `user_id` → `auth.users(id)`.
+
+### `routines` — 48 lignes · RLS active
+
+> Bibliothèque de structures de séance. Porte la structure, jamais les charges (ECRAN-SAISIE-V1 §1).
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `nom` | text | NOT NULL |  | char_length(nom) >= 1 AND char_length(nom) <= 60 |  |
+| `note` | text | oui |  |  |  |
+| `archivee_a` | timestamptz | oui |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `modifiee_a` | timestamptz | NOT NULL | now() |  |  |
+| `rang` | int4 | oui |  | rang IS NULL OR rang >= 0 |  |
+| `dossier` | text | oui |  | dossier IS NULL OR dossier = btrim(dossier) AND char_length(dossier) >= 1 AND char_length(dossier) <= 40 | ECRAN-SAISIE §7 duodecies.3 (amendé le 05/10/2026, chantier 52) : une simple étiquette de rangement, sans ordre ni cycle ; NULL = « Sans dossier ». |
+| `jours` | int2[] | oui |  | jours IS NULL OR cardinality(jours) >= 1 AND cardinality(jours) <= 7 AND jours <@ ARRAY[1, 2, 3, 4, 5, 6, 7] |  |
+
+Clé primaire : `id`.
+Clés étrangères : `user_id` → `auth.users(id)`.
+
+### `routine_exercises` — 328 lignes · RLS active
+
+> Lignes d'une routine. rang = ordre d'affichage. groupe_superset : même mécanisme que sets.groupe_superset.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `routine_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `rang` | int4 | NOT NULL |  | rang >= 0 |  |
+| `groupe_superset` | int4 | oui |  | groupe_superset IS NULL OR groupe_superset >= 0 |  |
+| `note` | text | oui |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `repos_cible_s` | int4 | oui |  | repos_cible_s IS NULL OR repos_cible_s >= 5 AND repos_cible_s <= 1800 | Repos PRESCRIT pour cet exercice, en secondes. 5 à 1800. NULL = non prescrit. La routine porte la structure, jamais les charges (ECRAN-SAISIE-V1 §1). |
+| `zone` | text | oui |  | zone IS NULL OR (zone = ANY (ARRAY['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'])) | v2_122 (193-3) : zone fixée par la routine pour ce jour (rang « plan » de MOTEUR §9.1). NULL = Automatique : le coach lit la zone dans les séances, comme avant. |
+| `chauffes_du_coach` | bool | oui |  |  | Chauffes : true = le coach choisit le nombre de chauffes (programme construit par le coach) ; NULL/false = la routine fixe le nombre. PR #725, MOTEUR §9.15 (20/11/2026). |
+
+Clé primaire : `id`.
+Clés étrangères : `routine_id` → `routines(id)` · `exercise_slug` → `exercises(slug)`.
+
+### `routine_sets` — 863 lignes · RLS active
+
+> v2 — une ligne par série PROGRAMMÉE. Miroir de `sets` pour les routines : même forme, donc même rendu. Permet de programmer échauffements et dégressives, ce que routine_exercises.series (un entier) ne pouvait pas. Les charges cibles sont facultatives : le moteur les propose en séance.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `routine_exercise_id` | uuid | NOT NULL |  |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `rang` | int4 | NOT NULL |  | rang >= 1 |  |
+| `type_serie` | text | NOT NULL | 'travail' | type_serie = ANY (ARRAY['travail', 'echauffement', 'degressive', 'echec', 'recul']) |  |
+| `reps_visees` | int4 | oui |  | reps_visees IS NULL OR reps_visees >= 1 AND reps_visees <= 100 |  |
+| `charge_cible_kg` | numeric | oui |  |  | Facultative. Le moteur propose la charge en séance ; celle-ci ne sert que faute de mieux. |
+| `duree_cible_s` | int4 | oui |  | duree_cible_s IS NULL OR duree_cible_s >= 1 AND duree_cible_s <= 35999 |  |
+| `distance_cible_m` | numeric | oui |  | distance_cible_m IS NULL OR distance_cible_m >= 0 AND distance_cible_m <= 100000 |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `au_max` | bool | NOT NULL | false |  | 193-6 : la dernière série de travail ou de recul de la ligne est « Au max » (reps visées suivies de +). |
+
+Clé primaire : `id`.
+Clés étrangères : `user_id` → `profiles(id)` · `routine_exercise_id` → `routine_exercises(id)`.
+
+### `zones_exercice` — 62 lignes · RLS active
+
+> Étage 1 : déclaré par l'utilisateur, append-only. Une ligne = une correction datée de la zone d'un exercice, valable pour toutes ses routines. Zone courante = la dernière ligne par (user_id, exercise_slug) ; zone vide = retour à la déduction. La zone déduite (médiane des 8 dernières séances) ne se stocke jamais. Priorité : plan d'un programme > cette correction > déduction. Toute fusion de catalogue doit aussi réécrire exercise_slug ici.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `zone` | text | oui |  | zone IS NULL OR (zone = ANY (ARRAY['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'])) | lourd 3-5 \| mix 6-8 \| hypertrophie 8-10 \| volume 10-12 \| series_longues 15-20 (noms validés le 19/09/2026). Vide = revenir à la zone déduite. |
+| `corrigee_a` | timestamptz | NOT NULL | now() |  | Heure de la correction côté appareil (saisie hors ligne possible) ; created_at = arrivée en base. |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `origine` | text | NOT NULL | 'personne' | origine = ANY (ARRAY['personne', 'bloc']) | MOTEUR §9.1.1 amendé (05/10/2026) : qui a déclaré la zone — la personne, ou un bloc à son début ; la déclaration la plus récente l'emporte. |
+| `bloc_id` | uuid | oui |  |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `bloc_id` → `blocs(id)` · `user_id` → `profiles(id)` · `exercise_slug` → `exercises(slug)`.
+
+### `modes_exercice` — 0 ligne · RLS active
+
+> Mode par exercice (MOTEUR §9.17, 03/10/2026) : réglage explicite (jamais déduit, CADRAGE 15/09), une ligne par changement, la dernière fait foi ; le profil reste l'interrupteur général. Patron de zones_exercice.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `mode` | text | NOT NULL |  | mode = ANY (ARRAY['progresser', 'entretien']) |  |
+| `choisi_a` | timestamptz | NOT NULL | now() |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `exercise_slug` → `exercises(slug)` · `user_id` → `profiles(id)`.
+
+### `blocs` — 5 lignes · RLS active
+
+> MOTEUR §9.22 (05/10/2026, chantier 53) : un bloc d'un programme ; le programme = les blocs d'un même dossier (routines.dossier, une étiquette, inchangée), chaînés par precedent. Zone Lourd ou Mix pour les barres (§19 amendé), 3 à 6 semaines, décharge planifiée la dernière semaine.
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `dossier` | text | NOT NULL |  | dossier = btrim(dossier) AND char_length(dossier) >= 1 AND char_length(dossier) <= 40 |  |
+| `zone` | text | NOT NULL |  | zone = ANY (ARRAY['lourd', 'mix', 'hypertrophie']) |  |
+| `debut` | date | NOT NULL |  |  |  |
+| `semaines` | int4 | NOT NULL |  | semaines >= 3 AND semaines <= 6 |  |
+| `decharge` | bool | NOT NULL | true |  |  |
+| `exercices` | text[] | NOT NULL |  | cardinality(exercices) >= 1 |  |
+| `statut` | text | NOT NULL | 'en_cours' | statut = ANY (ARRAY['en_cours', 'termine', 'arrete']) |  |
+| `precedent` | uuid | oui |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `modifie_a` | timestamptz | NOT NULL | now() |  |  |
+| `grosse_serie` | bool | NOT NULL | false |  |  |
+| `arrete_a` | timestamptz | oui |  |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `precedent` → `blocs(id)` · `user_id` → `profiles(id)`.
+
+### `records` — 3883 lignes · RLS active
+
+> Journal des records (MOTEUR §9.23), écrit à « Terminer » et rempli une fois pour l'historique ; immuable ; disparaît avec sa série (v2_061).
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `set_id` | uuid | NOT NULL |  |  |  |
+| `session_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `type` | text | NOT NULL |  | type = ANY (ARRAY['charge_a_reps', 'reps_a_charge', 'charge_max', 'cap', 'un_rm_estime', 'volume_seance', 'duree_s', 'distance_m', 'allure', 'marche', 'denivele_m', 'etages']) |  |
+| `valeur` | numeric | NOT NULL |  |  |  |
+| `reps` | int4 | oui |  |  |  |
+| `ancien` | numeric | oui |  |  |  |
+| `ancien_le` | timestamptz | oui |  |  |  |
+| `sur_douze_mois` | bool | NOT NULL | false |  |  |
+| `battu_le` | timestamptz | NOT NULL |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+| `charge` | numeric | oui |  |  | Charge du record « reps à charge » (type reps_a_charge), 0 au poids du corps ; vide sinon (v2_062). |
+| `unite` | text | oui |  | unite = ANY (ARRAY['kg', 'reps', 's_km', 's_100m', 's_500m']) | Unité du record de volume (type volume_seance) : kg, ou reps au poids du corps ; vide sinon (v2_062). |
+| `palier_m` | int4 | oui |  |  | v2_109 : pour un record d'allure, la distance minimum (m) de la catégorie (« sur 5 km ou plus » = 5000). |
+
+Clé primaire : `id`.
+Clés étrangères : `user_id` → `profiles(id)` · `exercise_slug` → `exercises(slug)` · `set_id` → `sets(id)` · `session_id` → `sessions(id)`.
+
+### `alias_exercice` — 0 ligne · RLS active
+
+> v2_076 (69) : un nom d'exercice importé (Hevy) rattaché par la personne à un exercice du catalogue ; relu au prochain import. Supprimé avec le profil (cascade).
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `user_id` | uuid | NOT NULL | auth.uid() |  |  |
+| `alias` | text | NOT NULL |  | btrim(alias) <> '' AND length(alias) <= 120 |  |
+| `alias_norme` | text | oui | **GÉNÉRÉE** : `translate(lower(btrim(alias)), 'àâäéèêëîïôöùûüçœ', 'aaaeeeeiioouuuco')` — jamais écrite |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `created_at` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `exercise_slug` → `exercises(slug)` · `user_id` → `profiles(id)`.
+
+### `abonnements` — 14 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `suiveur` | uuid | NOT NULL |  |  |  |
+| `suivi` | uuid | NOT NULL |  |  |  |
+| `statut` | text | NOT NULL | 'demande' | statut = ANY (ARRAY['demande', 'accepte']) |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+| `accepte_le` | timestamptz | oui |  |  |  |
+
+Clé primaire : `suiveur`, `suivi`.
+Clés étrangères : `suiveur` → `auth.users(id)` · `suivi` → `auth.users(id)`.
+
+### `blocages` — 0 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `bloqueur` | uuid | NOT NULL |  |  |  |
+| `bloque` | uuid | NOT NULL |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `bloqueur`, `bloque`.
+Clés étrangères : `bloque` → `auth.users(id)` · `bloqueur` → `auth.users(id)`.
+
+### `reactions_seance` — 0 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `session_id` | uuid | NOT NULL |  |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `session_id`, `user_id`.
+Clés étrangères : `session_id` → `sessions(id)` · `user_id` → `auth.users(id)`.
+
+### `scores_force` — 47 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `score` | numeric | NOT NULL |  | score > 0 AND score < 2000 | Score DOTS calculé sur l'appareil sur un poids flouté (pesée + décalage secret, arrondie à la dizaine : social.js poidsFloute). |
+| `charge_kg` | numeric | oui |  | charge_kg IS NULL | Vide depuis v2_091 (audit du 16/10/2026) : score + charge redonnaient le poids de corps. Gardée pour la signature de social_scores_force. |
+| `maj_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `user_id`, `exercise_slug`.
+Clés étrangères : `user_id` → `auth.users(id)` · `exercise_slug` → `exercises(slug)`.
+
+### `guildes` — 1 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `nom` | text | NOT NULL |  | nom = btrim(nom) AND char_length(nom) >= 3 AND char_length(nom) <= 24 |  |
+| `nom_cle` | text | oui | **GÉNÉRÉE** : `translate(lower(btrim(nom)), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ', 'aaaaaaceeeeiiiinooooouuuuyy')` — jamais écrite |  |  |
+| `blason` | text | NOT NULL | 'bouclier' | blason = 'bouclier' |  |
+| `couleur` | text | NOT NULL |  | couleur = ANY (ARRAY['#b39ad1', '#8fb08a', '#6fa3d8', '#d9b45a', '#d98f6f', '#7fc4c0', '#c98fb4', '#a3a9b3']) |  |
+| `admin` | uuid | oui |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `admin` → `auth.users(id)`.
+
+### `guilde_membres` — 3 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `guilde_id` | uuid | NOT NULL |  |  |  |
+| `rang` | text | NOT NULL | 'Novice' | rang = ANY (ARRAY['Squatteur', 'Bencheur', 'Terreur', 'Pousseur', 'Tireur', 'Chargeur', 'Gymbro', 'Motiveur', 'Novice']) |  |
+| `entre_le` | timestamptz | NOT NULL | clock_timestamp() |  |  |
+
+Clé primaire : `user_id`.
+Clés étrangères : `user_id` → `auth.users(id)` · `guilde_id` → `guildes(id)`.
+
+### `guilde_invitations` — 0 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `guilde_id` | uuid | NOT NULL |  |  |  |
+| `invite` | uuid | NOT NULL |  |  |  |
+| `invitant` | uuid | NOT NULL |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `guilde_id`, `invite`.
+Clés étrangères : `invitant` → `auth.users(id)` · `invite` → `auth.users(id)` · `guilde_id` → `guildes(id)`.
+
+### `guilde_defis` — 1 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `guilde_id` | uuid | NOT NULL |  |  |  |
+| `semaine` | date | NOT NULL |  | EXTRACT(isodow FROM semaine) = 1 |  |
+| `type` | text | NOT NULL |  | type = ANY (ARRAY['series', 'seances', 'records', 'variete']) |  |
+| `n` | int4 | oui |  |  |  |
+| `choisi_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `guilde_id`, `semaine`.
+Clés étrangères : `guilde_id` → `guildes(id)`.
+
+### `guilde_scores` — 3 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `semaine` | date | NOT NULL |  | EXTRACT(isodow FROM semaine) = 1 |  |
+| `seances` | int4 | NOT NULL |  | seances >= 0 AND seances <= 100 |  |
+| `prevues` | int4 | NOT NULL |  | prevues >= 0 AND prevues <= 14 |  |
+| `records_semaine` | int4 | NOT NULL |  | records_semaine >= 0 AND records_semaine <= 1000 |  |
+| `mois` | date | NOT NULL |  | EXTRACT(day FROM mois) = 1 |  |
+| `exercices` | int4 | NOT NULL |  | exercices >= 0 AND exercices <= 500 |  |
+| `exercices_record` | int4 | NOT NULL |  | exercices_record >= 0 AND exercices_record <= 500 |  |
+| `maj_le` | timestamptz | NOT NULL | now() |  |  |
+| `series_semaine` | int4 | NOT NULL | 0 | series_semaine >= 0 AND series_semaine <= 2000 |  |
+| `series_moyenne` | numeric | NOT NULL | 0 | series_moyenne >= 0 AND series_moyenne <= 2000 |  |
+
+Clé primaire : `user_id`.
+Clés étrangères : `user_id` → `auth.users(id)`.
+
+### `groupes` — 1 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `createur` | uuid | oui |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+| `fini_le` | timestamptz | oui |  |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `createur` → `auth.users(id)`.
+
+### `groupe_membres` — 2 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `groupe_id` | uuid | NOT NULL |  |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `session_id` | uuid | NOT NULL |  |  |  |
+| `exercices` | text[] | NOT NULL | '{}'[] | cardinality(exercices) <= 60 |  |
+| `xp` | int4 | oui |  | xp >= 0 AND xp <= 100000 |  |
+| `entre_le` | timestamptz | NOT NULL | clock_timestamp() |  |  |
+| `ferme` | bool | NOT NULL | false |  |  |
+
+Clé primaire : `groupe_id`, `user_id`.
+Clés étrangères : `user_id` → `auth.users(id)` · `groupe_id` → `groupes(id)`.
+
+### `groupe_invitations` — 0 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `groupe_id` | uuid | NOT NULL |  |  |  |
+| `invite` | uuid | NOT NULL |  |  |  |
+| `invitant` | uuid | NOT NULL |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `groupe_id`, `invite`.
+Clés étrangères : `groupe_id` → `groupes(id)` · `invitant` → `auth.users(id)` · `invite` → `auth.users(id)`.
+
+### `groupe_messages` — 0 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `groupe_id` | uuid | NOT NULL |  |  |  |
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `texte` | text | NOT NULL |  | texte = btrim(texte) AND char_length(texte) >= 1 AND char_length(texte) <= 140 |  |
+| `cree_le` | timestamptz | NOT NULL | clock_timestamp() |  |  |
+
+Clé primaire : `id`.
+Clés étrangères : `groupe_id` → `groupes(id)` · `user_id` → `auth.users(id)`.
+
+### `groupe_recaps` — 34 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `groupe_id` | uuid | NOT NULL |  |  |  |
+| `session_id` | uuid | NOT NULL |  |  |  |
+| `le` | timestamptz | NOT NULL |  |  |  |
+| `recap` | jsonb | NOT NULL |  |  |  |
+| `fige_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `user_id`, `groupe_id`.
+Clés étrangères : `user_id` → `auth.users(id)`.
+
+### `semaine_choix` — 4 lignes · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `semaine` | date | NOT NULL |  | EXTRACT(isodow FROM semaine) = 1 |  |
+| `routine_id` | uuid | NOT NULL |  |  |  |
+| `choix` | text | NOT NULL |  | choix = ANY (ARRAY['decaler', 'repartir', 'garder', 'ajouter', 'non', 'annule']) |  |
+| `detail` | jsonb | oui |  |  |  |
+| `cree_le` | timestamptz | NOT NULL | now() |  |  |
+
+Clé primaire : `user_id`, `semaine`, `routine_id`.
+Clés étrangères : `user_id` → `auth.users(id)` · `routine_id` → `routines(id)`.
+
+### `objectifs` — 5 lignes · RLS active
+
+> L'objectif posé par la personne sur un exercice (charge × reps), un par exercice, à l'essai (MOTEUR §9.25). Le pari de date vit dans predictions (module objectif, grandeur jours).
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `exercise_slug` | text | NOT NULL |  |  |  |
+| `charge_kg` | numeric | NOT NULL |  | charge_kg > 0 AND charge_kg <= 1000 |  |
+| `reps` | int4 | NOT NULL |  | reps >= 1 AND reps <= 100 |  |
+| `pose_le` | timestamptz | NOT NULL |  |  |  |
+| `depart_kg` | numeric | oui |  | depart_kg IS NULL OR depart_kg >= 0 |  |
+| `projection` | text | NOT NULL |  | projection = ANY (ARRAY['date', 'pas_encore', 'plus_d_un_an', 'carnet']) |  |
+| `echeance` | date | oui |  |  |  |
+| `pari_id` | uuid | oui |  |  |  |
+
+Clé primaire : `user_id`, `exercise_slug`.
+Clés étrangères : `user_id` → `auth.users(id)` · `exercise_slug` → `exercises(slug)` · `pari_id` → `predictions(id)`.
+
+### `assistant_questions` — 1 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `id` | uuid | NOT NULL | gen_random_uuid() |  |  |
+| `cree_a` | timestamptz | NOT NULL | now() |  |  |
+| `exercise_slug` | text | oui |  |  |  |
+| `etat` | text | oui |  |  |  |
+| `question` | text | NOT NULL |  | length(question) >= 1 AND length(question) <= 500 |  |
+| `reponse` | text | oui |  | reponse IS NULL OR length(reponse) <= 2000 |  |
+| `contexte` | jsonb | NOT NULL |  |  |  |
+| `bloquee` | bool | NOT NULL | false |  |  |
+| `raison` | text | oui |  | raison IS NULL OR (raison = ANY (ARRAY['nombre_absent', 'sante', 'erreur_modele', 'vide'])) |  |
+| `modele` | text | oui |  |  |  |
+
+Clé primaire : `id`.
+
+### `assistant_quota` — 1 ligne · RLS active
+
+| Colonne | Type | NULL | Défaut | Contrainte (CHECK) | Commentaire en base |
+|---|---|---|---|---|---|
+| `user_id` | uuid | NOT NULL |  |  |  |
+| `jour` | date | NOT NULL |  |  |  |
+| `n` | int2 | NOT NULL | 0 | n >= 0 AND n <= 100 |  |
+
+Clé primaire : `user_id`, `jour`.
+Clés étrangères : `user_id` → `auth.users(id)`.
+
+---
+
+## Pièges à connaître avant d'écrire du code
+
+**`validee_a` n'a plus de valeur par défaut** (`v2_039`). C'est délibéré.
+
+> `rang` = **ordre d'affichage**. `validee_a` = **chronologie réelle**.
+> `validee_a` s'écrit **à la validation de la série, jamais à son insertion**.
+
+Le `DEFAULT now()` a été retiré parce qu'il rendait la règle impossible à tenir : si l'app
+pré-crée les lignes vides d'une routine au démarrage d'une séance, chaque ligne aurait reçu
+l'horodatage de la création. La chronologie serait fausse dès le premier jour, les tests
+passeraient, et le moteur travaillerait sur une histoire inventée.
+
+**`validee_a` est NULL sur les 28 688 séries importées.** Ne construis rien qui le suppose
+renseigné.
+
+**Deux colonnes sont générées** et ne doivent jamais être écrites :
+`sessions.salle_norme` et `sets.elastique_norme` — repliage minuscules, accents, espaces,
+traits d'union et apostrophes.
+
+**`sets.groupe_superset`** porte le regroupement en blocs : **9 484 séries** y sont
+rattachées, tous les blocs valides.
+
+> ✅ **Corrigé par `v2_041`** (12/09/2026). 13 blocs ne contenaient qu'un seul exercice — un
+> groupe de superset décrit une alternance, avec un seul exercice il ne décrit rien. 49 séries
+> sur 12 séances et 3 comptes sont repassées en bloc simple. **Plus aucun orphelin.**
+
+**`sets_validee_si_saisie` interdit d'insérer une série non validée** quand `source = 'app'`.
+Pré-créer les lignes vides d'une routine au démarrage d'une séance est donc **mécaniquement
+impossible** — la base garantit ce qu'une convention ne pouvait que demander.
+
+**`sessions.statut` vaut `'terminee'` PAR DÉFAUT**, et accepte `'en_cours'`. Une séance créée
+au démarrage sans statut explicite serait donc immédiatement réputée terminée, et polluerait
+l'historique et le moteur. **Écrire `en_cours` explicitement.**
+
+**`sets.ressenti`** accepte `reste_3_plus`, `reste_2`, `reste_1`, `reste_0` — du RIR, plus
+simple à donner qu'un RPE chiffré. **Aucun écran ne l'utilise encore**, alors que `sets.rpe`
+n'est renseigné que sur **288 séries** (1 %). `ressenti` : **6 séries**, toutes saisies
+dans l'app.
+
+**Les identifiants sont des `uuid` avec `gen_random_uuid()` en défaut.** L'app peut donc les
+**fabriquer côté client**, ce qui rend la synchronisation **idempotente** : la même ligne
+envoyée deux fois écrase la même ligne. C'est ce qui rend l'écriture hors ligne faisable sans
+résolution de conflit.
+
+**Les étiquettes A1/B1/C1 ne sont jamais stockées** — elles se recalculent à l'affichage.
+Même chose pour la dégressive, le rest-pause, le numéro de tour et la période
+d'entraînement. Doctrine : une étiquette qui se déduit ne se stocke jamais.
+
+---
+
+## RLS
+
+**Toutes les tables l'ont actif.** Motif unique depuis `v2_064` : rôle `authenticated`, `auth.uid()` enveloppé dans
+un `SELECT` (évite la réévaluation par ligne). Détail : « Règles d'accès (état au 07/10) » plus haut.
+
+> ✅ **Point de l'advisor du 19/09 réglé côté `public`** par `v2_064` (les 5 règles v2 et les 9 règles v1 signalées).
+> Restent signalées dans le schéma `archive` (tables v1, 52 règles) : hors API de l'app, sans objet pour la v2.
+
+`routine_exercises` n'a pas de `user_id` : sa propriété est héritée de `routines` via un
+`EXISTS`, avec le même `WITH CHECK` — c'est lui qui empêche de rattacher une ligne à la
+routine d'autrui. `routine_sets`, elle, **porte son `user_id`** : le client doit donc le
+renseigner à l'écriture (il n'a pas de défaut).
+
+> **Le cloisonnement est le travail du RLS, pas du client.** Ne filtre pas sur `user_id`
+> côté application : ça masquerait un RLS défaillant au lieu de le révéler.
+
+
+---
+
+## Règle de travail
+
+**Claude.ai fait tout le Supabase** : lectures via MCP ; **toute écriture** (données, migrations, RLS) par un script
+`DO $do$ … $do$` à deux passages (`essai := true` puis `false`) qu'Aurélien lance dans l'éditeur SQL — les écritures
+par l'outil de Claude.ai sont annulées d'office depuis le 06/10. Une migration s'inscrit elle-même dans
+`supabase_migrations.schema_migrations`. **Lecture du schéma autorisée** pour Claude Code, afin de ne jamais coder sur
+des noms non vérifiés. **Écriture, migration et RLS : jamais.** Aucun test du dépôt ne parle à la vraie base (garde
+réseau des bancs, #380).
+
+**Numérotation** : voir « Numérotation des migrations » en tête. Au 07/12/2026, la dernière appliquée est `v2_blocs_arrete_a` ; **la prochaine est `v2_152`** (puis un nom). Avant de la prendre : lire `claude/ETAT-DU-PROJET.md` et la liste des PR ouvertes (`list_migrations` ne voit pas les migrations lancées dans l’éditeur depuis v2_078).
+
+---
+
+# Historique des relevés (avant le 07/12/2026)
+
+> Les blocs ci-dessous gardent leur date et ne sont plus mis à jour. Pour les colonnes, **« Les tables au 07/12/2026 »
+> fait foi** : une mention « À APPLIQUER », « facultative » ou « non appliquée » ci-dessous est dépassée quand la
+> colonne figure dans le relevé. Ils restent la meilleure source écrite pour ce que `list_tables` ne montre pas
+> (index, RLS, déclencheurs, fonctions, cascades).
+
+## L'en-tête du relevé du 24/10/2026
+
+Dernière migration appliquée alors : **`v2_125`** (la calisthénie, 195) ; avant elle **`v2_124`** (`zones_raides`) puis **`v2_123`** (la dernière série « Au max », 193-6 ; `v2_122` : l'ondulation, 193-3) ; avant elles **`v2_120`** (la série de recul, 193-1) ; avant elle **`v2_119`** (`profiles.ma_salle`). `v2_106` n'a jamais été lancée (décision du 22/10 : le volume reste un record) : le numéro reste vide.
 
 **Volumétrie (24/10, 2 h 30)** : 1 288 séances · 29 673 séries · 860 exercices (848 actifs) · 961 alias
 (`exercise_alias`) · 361 prédictions · 3 647 records · 9 profils · 36 règles d'accès.
@@ -328,54 +1204,6 @@ reste ; aucune règle de suppression sur `profiles`.
   clé primaire `alias` (le nom tel quel, **pas** normalisé).
 
 
-## Pièges à connaître avant d'écrire du code
-
-**`validee_a` n'a plus de valeur par défaut** (`v2_039`). C'est délibéré.
-
-> `rang` = **ordre d'affichage**. `validee_a` = **chronologie réelle**.
-> `validee_a` s'écrit **à la validation de la série, jamais à son insertion**.
-
-Le `DEFAULT now()` a été retiré parce qu'il rendait la règle impossible à tenir : si l'app
-pré-crée les lignes vides d'une routine au démarrage d'une séance, chaque ligne aurait reçu
-l'horodatage de la création. La chronologie serait fausse dès le premier jour, les tests
-passeraient, et le moteur travaillerait sur une histoire inventée.
-
-**`validee_a` est NULL sur les 28 688 séries importées.** Ne construis rien qui le suppose
-renseigné.
-
-**Deux colonnes sont générées** et ne doivent jamais être écrites :
-`sessions.salle_norme` et `sets.elastique_norme` — repliage minuscules, accents, espaces,
-traits d'union et apostrophes.
-
-**`sets.groupe_superset`** porte le regroupement en blocs : **9 484 séries** y sont
-rattachées, tous les blocs valides.
-
-> ✅ **Corrigé par `v2_041`** (12/09/2026). 13 blocs ne contenaient qu'un seul exercice — un
-> groupe de superset décrit une alternance, avec un seul exercice il ne décrit rien. 49 séries
-> sur 12 séances et 3 comptes sont repassées en bloc simple. **Plus aucun orphelin.**
-
-**`sets_validee_si_saisie` interdit d'insérer une série non validée** quand `source = 'app'`.
-Pré-créer les lignes vides d'une routine au démarrage d'une séance est donc **mécaniquement
-impossible** — la base garantit ce qu'une convention ne pouvait que demander.
-
-**`sessions.statut` vaut `'terminee'` PAR DÉFAUT**, et accepte `'en_cours'`. Une séance créée
-au démarrage sans statut explicite serait donc immédiatement réputée terminée, et polluerait
-l'historique et le moteur. **Écrire `en_cours` explicitement.**
-
-**`sets.ressenti`** accepte `reste_3_plus`, `reste_2`, `reste_1`, `reste_0` — du RIR, plus
-simple à donner qu'un RPE chiffré. **Aucun écran ne l'utilise encore**, alors que `sets.rpe`
-n'est renseigné que sur **288 séries** (1 %). `ressenti` : **6 séries**, toutes saisies
-dans l'app.
-
-**Les identifiants sont des `uuid` avec `gen_random_uuid()` en défaut.** L'app peut donc les
-**fabriquer côté client**, ce qui rend la synchronisation **idempotente** : la même ligne
-envoyée deux fois écrase la même ligne. C'est ce qui rend l'écriture hors ligne faisable sans
-résolution de conflit.
-
-**Les étiquettes A1/B1/C1 ne sont jamais stockées** — elles se recalculent à l'affichage.
-Même chose pour la dégressive, le rest-pause, le numéro de tour et la période
-d'entraînement. Doctrine : une étiquette qui se déduit ne se stocke jamais.
-
 ---
 
 ## Ménage de la base — 15/09/2026
@@ -621,34 +1449,3 @@ collision, plutôt que de les renuméroter en place.
 (**archive v1, en lecture seule depuis `v2_064`**).
 
 `body_weight_log` (246) : `UNIQUE (user_id, date)` (`body_weight_log_une_par_jour`), `CHECK 20 < poids_kg < 400`, `source` texte libre (`app`, `import_hevy`, …). **`masse_grasse_pct` n'est PAS remplie** (minimisation : l'import des mesures de Hevy ne lit que le poids, aucun écran ne la montre). Deux écrivains seulement : `enregistrerPesee` (la pesée saisie, un upsert qui fusionne) et `ajouterPesees` (l'import, un ajout seul, `ignoreDuplicates`).
-
----
-
-## RLS
-
-**Toutes les tables l'ont actif.** Motif unique depuis `v2_064` : rôle `authenticated`, `auth.uid()` enveloppé dans
-un `SELECT` (évite la réévaluation par ligne). Détail : « Règles d'accès (état au 07/10) » plus haut.
-
-> ✅ **Point de l'advisor du 19/09 réglé côté `public`** par `v2_064` (les 5 règles v2 et les 9 règles v1 signalées).
-> Restent signalées dans le schéma `archive` (tables v1, 52 règles) : hors API de l'app, sans objet pour la v2.
-
-`routine_exercises` n'a pas de `user_id` : sa propriété est héritée de `routines` via un
-`EXISTS`, avec le même `WITH CHECK` — c'est lui qui empêche de rattacher une ligne à la
-routine d'autrui. `routine_sets`, elle, **porte son `user_id`** : le client doit donc le
-renseigner à l'écriture (il n'a pas de défaut).
-
-> **Le cloisonnement est le travail du RLS, pas du client.** Ne filtre pas sur `user_id`
-> côté application : ça masquerait un RLS défaillant au lieu de le révéler.
-
----
-
-## Règle de travail
-
-**Claude.ai fait tout le Supabase** : lectures via MCP ; **toute écriture** (données, migrations, RLS) par un script
-`DO $do$ … $do$` à deux passages (`essai := true` puis `false`) qu'Aurélien lance dans l'éditeur SQL — les écritures
-par l'outil de Claude.ai sont annulées d'office depuis le 06/10. Une migration s'inscrit elle-même dans
-`supabase_migrations.schema_migrations`. **Lecture du schéma autorisée** pour Claude Code, afin de ne jamais coder sur
-des noms non vérifiés. **Écriture, migration et RLS : jamais.** Aucun test du dépôt ne parle à la vraie base (garde
-réseau des bancs, #380).
-
-Avant de nommer une migration : lire `claude/ETAT-DU-PROJET.md` et la liste des PR ouvertes (`list_migrations` ne voit pas les migrations lancées dans l’éditeur depuis v2_078). Prochain numéro libre au 17/10/2026 : **`v2_098`**.

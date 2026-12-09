@@ -465,16 +465,30 @@
       var vue = vueDeSeance(se);
       var d = instant(se && se.debut);
       var zs = zonesDeLaSeanceDePlan(vue, (groupes || [])[i], zonesDeRoutine);
-      return { i: i, d: d, zs: zs, membre: zs.indexOf(zonePlan) >= 0, compte: Modele().vote(se, 'palier') && vue.retenues.length > 0 };
+      // 09/12/2026 (MOTEUR §9.22, §9.9) — UNE SÉANCE NEUTRE (décharge, allégée) RESTE UNE PRÉSENCE POUR LE RYTHME : ses reps retenues sont vides
+      // (elle ne vote pas), donc aucune zone ; sans cette ligne elle sortait de la sous-histoire et la 1re séance d'après passait pour une reprise.
+      // Rangée par les reps de ses séries faites, elle n'est QUE présence : `compte` reste faux (aucune référence, I60), et seule elle ne ferme
+      // pas l'historique de la zone (`presenceSeule`).
+      var presenceSeule = false;
+      if (!zs.length && vue.neutre === true) {
+        zs = zonesDeLaSeanceDePlan({ retenues: parRole(vue.series, ROLES_RETENUS) }, (groupes || [])[i], null);
+        presenceSeule = zs.indexOf(zonePlan) >= 0;
+      }
+      return { i: i, d: d, zs: zs, membre: zs.indexOf(zonePlan) >= 0, presenceSeule: presenceSeule, compte: Modele().vote(se, 'palier') && vue.retenues.length > 0 };
     }).filter(function (x) { return x.d !== null && (t === null || x.d < t); });
+    var vraisMembres = 0;
     infos.forEach(function (x) {
-      if (x.membre) { membres.push(x.i); if (x.compte && (tDerniere === null || x.d > tDerniere)) tDerniere = x.d; }
+      if (x.membre) {
+        membres.push(x.i);
+        if (!x.presenceSeule) vraisMembres++;
+        if (x.compte && (tDerniere === null || x.d > tDerniere)) tDerniere = x.d;
+      }
     });
     if (tDerniere !== null) {
       infos.forEach(function (x) { if (!x.membre && x.compte && x.d > tDerniere) autreDepuis = true; });
     }
     var perimee = tDerniere !== null && t !== null && autreDepuis && (t - tDerniere) / JOUR > ZONE_PERIMEE_JOURS;
-    if (!membres.length || perimee) {
+    if (!vraisMembres || perimee) {
       // La zone d'AVANT, pour le report : celle de la dernière séance de l'exercice, lue sur ce qui a été fait (ou sur sa routine),
       // jamais rejouée — une habitude mêlée d'anciennes séances Mix y lirait « Mix » et le report ne partirait pas.
       var derniere = null;
@@ -492,7 +506,7 @@
     (seances || []).forEach(function (se, i) {
       if (gardes[i]) { gs.push(groupes[i]); ss.push(se); }
     });
-    return { mode: 'zone', groupes: gs, seances: ss, n: membres.length, perimee: false };
+    return { mode: 'zone', groupes: gs, seances: ss, n: vraisMembres, perimee: false };
   }
 
   // ── §9.2 — LE NIVEAU VALIDÉ ──────────────────────────────────────────────

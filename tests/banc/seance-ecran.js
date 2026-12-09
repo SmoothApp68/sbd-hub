@@ -17294,8 +17294,8 @@ const SETS_IMPORTES = [
       profilBase().objectif === 'muscle' && !!profilBase().objectif_depuis && profilBase().phase === 'maintien' && !!profilBase().phase_confirmee_le,
       JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, profilBase().phase, profilBase().phase_confirmee_le]));
     e = await ecranQ();
-    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « Jusqu’à trois. »',
-      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === 'Jusqu’à trois.', JSON.stringify(e));
+    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 1 ou 2 marchent le mieux, 3 au plus. »',
+      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '1 ou 2 marchent le mieux, 3 au plus.', JSON.stringify(e));
     const puces = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-puce')).map((n) => n.dataset.cle));
     for (const c of puces.slice(0, 4)) await cliquerQ('.q-puce[data-cle="' + c + '"]', 200);
     e = await ecranQ();

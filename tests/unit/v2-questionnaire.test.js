@@ -662,10 +662,10 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(v.bouton.actif).toBe(false);
   });
 
-  test('priorités : « Jusqu’à trois. » — et EN SÈCHE, la phrase du coach', () => {
+  test('priorités : « 1 ou 2 marchent le mieux, 3 au plus. » (163) — et EN SÈCHE, la phrase du coach', () => {
     const rep = (phase) => Object.assign(Q.reponsesInitiales({}, {}), { phase });
-    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('Jusqu’à trois.');
-    expect(vue('priorites', { rep: rep(null) }).voix).toBe('Jusqu’à trois.');
+    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('1 ou 2 marchent le mieux, 3 au plus.');
+    expect(vue('priorites', { rep: rep(null) }).voix).toBe('1 ou 2 marchent le mieux, 3 au plus.');
     expect(vue('priorites', { rep: rep('seche') }).voix).toBe(
       'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.');
     expect(JSON.stringify(vue('priorites'))).not.toMatch(/fin de chaque bloc/);

@@ -19245,6 +19245,20 @@
     var jour = Moteur.jourCivil(maintenant);
     var e = entreeDeLaSemaine(jour);
     var vue = { bande: Deraille.bandeDeLaSemaine(e.routines, e.etat, jour), aujourdhui: (maintenant.getDay() + 6) % 7 };
+    // 266 (§9.24) — les choix faits cette semaine restent lisibles sous la bande, avec « Annuler » tant qu'aucune séance qu'ils portent n'est
+    // commencée. La carte s'affiche s'il y a une question OU un choix.
+    var faitsDeLaSemaine = Deraille.choixDeLaSemaine({
+      lignes: local.semaineChoix || [], jour: jour, routines: e.routines, catalogue: e.catalogue,
+      seances: e.seances, enCours: seance && seance.routine_id || null });
+    vue.faits = faitsDeLaSemaine.map(function (f) {
+      return { cle: f.cle, choix: f.choix, phrase: f.phrase, ajouts: f.ajouts, annulable: f.annulable,
+               surAnnuler: function () {
+                 poserChoixDeSemaine(Deraille.lignesDAnnulation(f.lignes, new Date().toISOString()))
+                   .catch(function (er) { console.warn('Annulation du choix non posée :', texteErreur(er)); });
+                 semaineDecalee = null;
+                 rendreSaisie();
+               } };
+    });
     if (semaineDecalee && semaineDecalee.jour === jour) {
       var r = routines.filter(function (x) { return x.id === semaineDecalee.routine; })[0];
       if (r) {
@@ -19260,21 +19274,7 @@
       }
     }
     var carte = Deraille.semaineQuiDeraille(e);
-    // 266 (§9.24) — les choix faits cette semaine restent lisibles sous la bande, avec « Annuler » tant qu'aucune séance qu'ils portent n'est
-    // commencée. La carte s'affiche s'il y a une question OU un choix.
-    var faitsDeLaSemaine = Deraille.choixDeLaSemaine({
-      lignes: local.semaineChoix || [], jour: jour, routines: e.routines, catalogue: e.catalogue,
-      seances: e.seances, enCours: seance && seance.routine_id || null });
     if (!carte && !faitsDeLaSemaine.length) { Rendu.rendreCarteSemaine(noeud, null); return; }
-    vue.faits = faitsDeLaSemaine.map(function (f) {
-      return { cle: f.cle, choix: f.choix, phrase: f.phrase, ajouts: f.ajouts, annulable: f.annulable,
-               surAnnuler: function () {
-                 poserChoixDeSemaine(Deraille.lignesDAnnulation(f.lignes, new Date().toISOString()))
-                   .catch(function (er) { console.warn('Annulation du choix non posée :', texteErreur(er)); });
-                 semaineDecalee = null;
-                 rendreSaisie();
-               } };
-    });
     if (carte) {
       vue.titre = carte.titre;
       vue.phrase = carte.phrase || null;

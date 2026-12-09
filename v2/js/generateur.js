@@ -129,8 +129,13 @@
   var FORME_JOURS_MAX = 3;
   function tenue(motif, role, n, secondes) { return pl(motif, role, { n: n, reps: null, duree: secondes }); }
   function forme(nom, i) {
-    return [nom, [acc('forme_jambes', 'P', 3, 10), acc(i % 2 === 0 ? 'forme_tirage_vertical' : 'forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10),
-                  acc('forme_charniere', 'S', 2, 10), tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30)]];
+    // 03/12/2026 (décision 167) — CHAQUE séance porte un tirage horizontal (le rowing) ; le tirage vertical reste aux séances A et C, avant lui.
+    // Avant, 3 séries de tirage horizontal pour 6 ou 9 de poussée : 0,50 à 2 séances, 0,33 à 3, sous le seuil de 0,60 de la carte d'équilibre.
+    var places = [acc('forme_jambes', 'P', 3, 10)];
+    if (i % 2 === 0) places.push(acc('forme_tirage_vertical', 'S', 3, 10));
+    places.push(acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10), acc('forme_charniere', 'S', 2, 10),
+                tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
+    return [nom, places];
   }
   function gabaritDeForme(p) {
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false) return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)

@@ -14067,7 +14067,7 @@
   // ── 197 (MOTEUR §9.36) — FORME ET SANTÉ : la semaine (renforcement, cardio) et la puissance des 65 ans et plus ──────────────────────
   // Repères généraux de l'OMS (2020) et de l'ANSES pour l'adulte, dits comme des repères, jamais une prescription ni une promesse médicale.
   var FORME_RENFORCEMENT_CIBLE = 2, FORME_CARDIO_CIBLE_MIN = 150, FORME_INTENSE_FACTEUR = 2;
-  // Une série de cardio est INTENSE à partir de ce RPE (convention de l'app, choix de 8 ; l'OMS 2020 place l'intense à 7 ou 8 sur 10, et le modéré à 5 ou 6) — lue par la semaine (197) et par le cardio régulier (199).
+  // Une série de cardio est INTENSE à partir de ce RPE. 8 sur 10 est une CONVENTION de l'app (décision 152), pas un chiffre de l'OMS : la source du CDC (« vigorous » : 7 ou 8 sur une échelle de 0 à 10) ; 7 est écarté pour ne pas se confondre avec le RPE de musculation. Lue par la semaine (197) et par le cardio régulier (199).
   var CARDIO_RPE_INTENSE = 8;
   // ── 225 (MOTEUR §9.40) — LES ACTIVITÉS NOTÉES ET LA VEILLE DES JAMBES LOURDES ────────────────────────────────────────────────
   // Une activité notée (un sport : `Semaine.estActivite`) est une séance courte : un exercice hors salle, une durée, une distance

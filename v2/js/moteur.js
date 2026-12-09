@@ -13104,19 +13104,28 @@
   var RECUL_ECART_PAS = 0.025;
   var RECUL_ECART_MIN = 0.05;
   var RECUL_ECART_MAX = 0.20;
+  var RECUL_FATIGUE = 0.075;             // 182 : la fatigue de la grosse série, ajoutée à l'écart de la table (convention)
+  var RECUL_DEPART_MIN = 0.075;          // 182 : la borne basse du DÉPART (l'écart appris garde RECUL_ECART_MIN)
+  var RECUL_DEPART_MIN_PRUDENT = 0.10;   // 182 : protégée, 65 ans et plus, « Me ménager », débutant
   var RECUL_MARGE_REPS = 2;
   function bornerEcartDeRecul(v) {
     return Math.min(RECUL_ECART_MAX, Math.max(RECUL_ECART_MIN, Math.round(v * 1e6) / 1e6));
   }
   // 266 (MOTEUR §9.28, décision du 07/11/2026) — LE DÉPART DE L'ÉCART, SANS SÉANCE À RECULS : la table des reps (Tuchscherer, celle de 193-5)
-  // entre la grosse série (ses reps, sa marge) et un recul (ses reps, en gardant 2), au demi-point, borné 5 à 20 %. `null` quand une
-  // donnée manque ou sort de la table : le 10 % d'avant reste.
-  function ecartDeDepartDeRecul(grosseReps, marge, reps) {
+  // entre la grosse série (ses reps RÉELLES quand elle est faite, sa marge notée sinon visée) et un recul (ses reps, en gardant 2), au demi-point.
+  // 09/12/2026 (décision 182, MOTEUR §9.28 delta) — LA FATIGUE EST UN TERME AJOUTÉ, plus un plancher qui remplace la table : + `RECUL_FATIGUE`
+  // (7,5 %, une CONVENTION : RTS compte 7 % de fatigue « élevée », Helms 2018), borné `RECUL_DEPART_MIN` (7,5 %) à 20 % ; `RECUL_DEPART_MIN_PRUDENT`
+  // (10 %) pour la personne protégée, 65 ans et plus, « Me ménager » et le débutant : `prudent` est calculé par l'appelant avec les prédicats
+  // existants (`populationProtegee`, `prudence(o).menager`), jamais ici. L'écart APPRIS (`ecartDeRecul`) garde sa borne de 5 %.
+  // `null` quand une donnée manque ou sort de la table : le 10 % d'avant reste.
+  function ecartDeDepartDeRecul(grosseReps, marge, reps, prudent) {
     var gr = nombre(grosseReps), m = nombre(marge), r = nombre(reps);
     if (gr === null || r === null || gr < 1 || r < 1) return null;
     var pG = pctDuMax(gr, m === null ? 0 : m), pR = pctDuMax(r, RECUL_MARGE_VISEE);
     if (pG === null || pR === null) return null;
-    return bornerEcartDeRecul(Math.round((1 - pR / pG) * 200) / 200);
+    var v = Math.round((1 - pR / pG + RECUL_FATIGUE) * 200) / 200;
+    var bas = prudent === true ? RECUL_DEPART_MIN_PRUDENT : RECUL_DEPART_MIN;
+    return Math.min(RECUL_ECART_MAX, Math.max(bas, Math.round(v * 1e6) / 1e6));
   }
   // Le cran sous P le plus proche de `cible`, VERS LE BAS à égalité (contrairement à `cranSousProcheDe`, qui garde le plus lourd :
   // il sert aux vagues de bord). Départ : le cran en dessous de P, donc jamais P ni plus lourd. `null` : rien de plus léger.
@@ -13389,8 +13398,9 @@
     if (f.depart === true) {
       t += f.deduit === true
         ? ' Premier écart, tiré de la table des reps' + DEUX_POINTS + 'ta grosse série à ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' reps ' + margeDite(f.marge) +
-          ', tes reculs à ' + nombreFr(f.vise, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve ; jamais moins de ' +
-          nombreFr(5, regle('recul.plancher')) + INSECABLE + '%.'
+          ', tes reculs à ' + nombreFr(f.vise, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, plus ' +
+          nombreFr(pctDeRecul(RECUL_FATIGUE), regle('recul.fatigue')) + INSECABLE + '% pour la fatigue de ta grosse série' +
+          (f.prudent === true ? ' ; jamais moins de ' + nombreFr(pctDeRecul(RECUL_DEPART_MIN_PRUDENT), regle('recul.plancher')) + INSECABLE + '%.' : '.')
         : ' Premier écart' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '%, un choix de l’app.';
     }
     if (f.sens && f.reps && f.reps.length) {
@@ -15116,6 +15126,9 @@
     phrasePremierPari: phrasePremierPari,
     RECUL_ECART_DEPART: RECUL_ECART_DEPART,
     RECUL_ECART_MIN: RECUL_ECART_MIN,
+    RECUL_FATIGUE: RECUL_FATIGUE,
+    RECUL_DEPART_MIN: RECUL_DEPART_MIN,
+    RECUL_DEPART_MIN_PRUDENT: RECUL_DEPART_MIN_PRUDENT,
     FENETRE_HABITUDE: FENETRE_HABITUDE,
     FENETRE_COUPLE: FENETRE_COUPLE,
     MAJORITE_COUPLE: MAJORITE_COUPLE,

@@ -57,7 +57,7 @@ describe('2. « avec N en réserve » (VOIX), plus « en gardant N »', () => {
   });
   test('le recul, premier écart tiré de la table', () => {
     const t = sp(M.pourquoiRecul({ grosse: 132.5, charge: 112.5, ecart: 0.15, depart: true, deduit: true, grosseReps: 4, marge: 1, vise: 8 }));
-    expect(t).toMatch(/ta grosse série à 4 reps avec 1 en réserve, tes reculs à 8 avec 2 en réserve ; jamais moins de 5 %/);
+    expect(t).toMatch(/ta grosse série à 4 reps avec 1 en réserve, tes reculs à 8 avec 2 en réserve, plus 7,5 % pour la fatigue de ta grosse série\./);
   });
   test('l\'essai d\'une marche', () => {
     expect(sp(M.phraseEssaiDeMarche({ nom: 'Tractions', n: 3, faites: 0, nomDepart: 'Tractions (Élastique)' })))

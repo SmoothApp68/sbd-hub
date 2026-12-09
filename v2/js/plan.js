@@ -1314,7 +1314,9 @@
     // 266 (§9.28) — sans séance à reculs, le départ de l'écart se lit sur la table des reps (grosse série, recul), sinon le 10 % d'avant.
     // R1 — la zone d'aujourd'hui lit « la grosse série a raté » de la séance d'avant (une approximation, comme `cible`) ; `rateSousLaZone` reste la seule notion.
     var zoneDuJour = consigne && consigne.zone ? M.zoneParCle(consigne.zone) : null;
-    var lu = M.ecartDeRecul(precEcart, cible, M.ecartDeDepartDeRecul(grosseReps, margeGrosse, aujourdhui),
+    // 182 — la borne basse du départ est de 10 % pour la population protégée (65 ans et plus, débutant, Forme) et pour « Me ménager » : les prédicats existants.
+    var departPrudent = o.protegee === true || M.prudence({ reglage: o.reglage }).menager === true;
+    var lu = M.ecartDeRecul(precEcart, cible, M.ecartDeDepartDeRecul(grosseReps, margeGrosse, aujourdhui, departPrudent),
       { bas: zoneDuJour ? zoneDuJour.bas : null, objectif: o.objectif || null, barre: !!(materiel && materiel.equipement === 'barre') });
     var correction = M.correctionDeRecul(pool);
     var capM = V.capturer(function () {
@@ -1343,7 +1345,7 @@
                                         pct: surMax.pct, charge: d.charge, correction: surMax.correction, pas: correction.pas });
         }
         return M.pourquoiRecul({ grosse: grosse, charge: d.charge, ecart: d.ecart, depart: lu.depart, sens: lu.sens, reel: lu.reel,
-                                 reps: lu.reps, cible: lu.cible, deduit: lu.deduit === true, grosseReps: grosseReps, marge: margeGrosse, vise: aujourdhui });
+                                 reps: lu.reps, cible: lu.cible, deduit: lu.deduit === true, grosseReps: grosseReps, marge: margeGrosse, vise: aujourdhui, prudent: departPrudent });
       });
       pourquoi = capQ.texte;
       citesP = capQ.citations;
@@ -1386,7 +1388,7 @@
     }
     sortie.reculs = {
       iSerie: rec[0].iSerie, lignes: rec.map(function (l) { return l.iSerie; }), grosse: grosse, charge: d.charge, ecart: d.ecart,
-      depart: lu.depart, deduit: lu.deduit === true, grosseReps: grosseReps, margeGrosse: margeGrosse,
+      depart: lu.depart, deduit: lu.deduit === true, grosseReps: grosseReps, margeGrosse: margeGrosse, departPrudent: departPrudent,
       sens: lu.sens, reel: lu.reel, reps: lu.reps, cible: lu.cible === null ? cible : lu.cible,
       vise: aujourdhui, phrase: phrase, pourquoi: pourquoi, constat: constat, faites: fait
     };
@@ -5170,7 +5172,7 @@
     if (R.mode !== 'max_du_jour' && R.depart === true && c !== null) {
       var M147 = Moteur();
       if (R.deduit === true) {
-        var att147 = M147.ecartDeDepartDeRecul(R.grosseReps, R.margeGrosse, R.vise);
+        var att147 = M147.ecartDeDepartDeRecul(R.grosseReps, R.margeGrosse, R.vise, R.departPrudent === true);
         if (att147 === null || e === null || Math.abs(e - att147) > 1e-9) err('I147', 'le départ des reculs (' + e + ') n\u2019est pas celui de la table (' + att147 + ')');
       } else if (e === null || Math.abs(e - M147.RECUL_ECART_DEPART) > 1e-9) {
         err('I147', 'le départ des reculs sans reps connues (' + e + ') n\u2019est pas le ' + M147.RECUL_ECART_DEPART + ' de départ');
@@ -6951,8 +6953,9 @@
       'recul.pct': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeur: x.reculs.pct } : null,
       'recul.marge': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeurs: [x.reculs.marge, Moteur().RECUL_MARGE_VISEE] }
         : (x.reculs && x.reculs.depart === true && x.reculs.deduit === true ? { valeurs: [x.reculs.margeGrosse, Moteur().RECUL_MARGE_VISEE] } : null),
-      // 266 — le plancher du départ de l'écart (5 %), cité quand le départ est tiré de la table.
-      'recul.plancher': x.reculs && x.reculs.depart === true && x.reculs.deduit === true ? { valeur: Math.round(Moteur().RECUL_ECART_MIN * 1000) / 10 } : null,
+      // 182 — la fatigue du départ de l'écart (7,5 %) et, pour qui est ménagé, son plancher (10 %), cités quand le départ est tiré de la table.
+      'recul.fatigue': x.reculs && x.reculs.depart === true && x.reculs.deduit === true ? { valeur: Math.round(Moteur().RECUL_FATIGUE * 1000) / 10 } : null,
+      'recul.plancher': x.reculs && x.reculs.depart === true && x.reculs.deduit === true && x.reculs.departPrudent === true ? { valeur: Math.round(Moteur().RECUL_DEPART_MIN_PRUDENT * 1000) / 10 } : null,
       'recul.correction': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeur: Math.round(Math.abs(x.reculs.correction) * 1000) / 10 } : null,
       'recul.derniere': x.reculs && x.reculs.derniere ? { charge: x.reculs.derniere.charge } : null,
       // 236 — le coach après un raté : les reps, la garde et les charges dits par la réaction, la carte de la forme du jour, la carte des paris.

@@ -51,20 +51,42 @@ describe('193-1 — la charge : le cran le plus proche, vers le bas à égalité
   });
 });
 
-describe('266 — le départ de l’écart tiré de la table des reps (MOTEUR §9.28)', () => {
-  test('130 × 3 en gardant 1, reculs × 3 : le plancher de 5 % ; sans marge : 6,5 % (au demi-point)', () => {
-    expect(M.ecartDeDepartDeRecul(3, 1, 3)).toBeCloseTo(0.05, 9);
-    expect(M.ecartDeDepartDeRecul(3, 0, 3)).toBeCloseTo(0.065, 9);
+describe('266 + 182 — le départ de l’écart : la table, plus 7,5 % de fatigue (MOTEUR §9.28, décision 182)', () => {
+  test('les trois cas de la décision : 137,5 × 4 (1 en réserve) → 122,5 ; notée 0 → 120 ; 120 × 5 (1 en réserve) → reculs × 4 à 110', () => {
+    expect(M.ecartDeDepartDeRecul(4, 1, 4)).toBeCloseTo(0.105, 9);
+    expect(charge(137.5, M.ecartDeDepartDeRecul(4, 1, 4))).toBe(122.5);
+    expect(M.ecartDeDepartDeRecul(4, 0, 4)).toBeCloseTo(0.135, 9);
+    expect(charge(137.5, M.ecartDeDepartDeRecul(4, 0, 4))).toBe(120);
+    expect(M.ecartDeDepartDeRecul(5, 1, 4)).toBeCloseTo(0.075, 9);
+    expect(charge(120, M.ecartDeDepartDeRecul(5, 1, 4))).toBe(110);
   });
-  test('moins de reps au recul : le plancher ; donnée absente ou hors de la table : null (le 10 % reste)', () => {
-    expect(M.ecartDeDepartDeRecul(5, 1, 3)).toBeCloseTo(0.05, 9);
+  test('130 × 3 en gardant 1, reculs × 3 : 3,5 % de la table + 7,5 % = 11 % (et non plus le plancher de 5 %)', () => {
+    expect(M.ecartDeDepartDeRecul(3, 1, 3)).toBeCloseTo(0.11, 9);
+    expect(charge(130, M.ecartDeDepartDeRecul(3, 1, 3))).toBe(115);
+  });
+  test('la fatigue est un terme AJOUTÉ : 7,5 % de plus que la table, au demi-point', () => {
+    expect(M.RECUL_FATIGUE).toBe(0.075);
+    expect(M.ecartDeDepartDeRecul(4, 2, 4)).toBeCloseTo(0.075, 9);       // table à 0 : la fatigue seule
+    expect(M.ecartDeDepartDeRecul(4, 0, 4) - M.ecartDeDepartDeRecul(4, 1, 4)).toBeCloseTo(0.03, 9);   // 1 rep de réserve de moins : 3 points de plus
+  });
+  test('moins de reps au recul : la borne basse du départ (7,5 %), jamais le 5 % d\u2019avant ; donnée absente ou hors table : null (le 10 % reste)', () => {
+    expect(M.ecartDeDepartDeRecul(5, 1, 3)).toBeCloseTo(0.075, 9);
     expect(M.ecartDeDepartDeRecul(null, 1, 3)).toBeNull();
     expect(M.ecartDeDepartDeRecul(10, 0, 12)).toBeNull();
   });
+  test('la personne protégée, 65 ans et plus, « Me ménager », le débutant : 10 % au moins', () => {
+    expect(M.ecartDeDepartDeRecul(5, 1, 4, true)).toBeCloseTo(0.10, 9);
+    expect(M.ecartDeDepartDeRecul(4, 1, 4, true)).toBeCloseTo(0.105, 9);   // au-dessus de la borne : la formule
+    expect(M.ecartDeDepartDeRecul(4, 1, 4, false)).toBeCloseTo(0.105, 9);
+    expect(M.RECUL_DEPART_MIN_PRUDENT).toBe(0.10);
+  });
+  test('le plafond reste 20 %', () => {
+    expect(M.ecartDeDepartDeRecul(1, 0, 8)).toBeCloseTo(0.2, 9);
+  });
   test('ecartDeRecul : le 3e argument sert sans séance à reculs, il est ignoré avec une séance à reculs', () => {
-    expect(M.ecartDeRecul(null, 3, 0.05)).toMatchObject({ ecart: 0.05, depart: true, deduit: true });
+    expect(M.ecartDeRecul(null, 3, 0.075)).toMatchObject({ ecart: 0.075, depart: true, deduit: true });
     expect(M.ecartDeRecul(null, 3)).toMatchObject({ ecart: 0.10, depart: true, deduit: false });
-    expect(M.ecartDeRecul({ series: [g(150, 4), r(135, 6), r(135, 6)] }, 6, 0.05)).toMatchObject({ ecart: 0.10, reel: 0.10 });
+    expect(M.ecartDeRecul({ series: [g(150, 4), r(135, 6), r(135, 6)] }, 6, 0.075)).toMatchObject({ ecart: 0.10, reel: 0.10 });
   });
 });
 
@@ -106,5 +128,101 @@ describe('193-1 — l’écart : lu sur la dernière séance à reculs', () => {
   test('un recul hors calcul n’est pas lu (le modèle le dit)', () => {
     const e = M.ecartDeRecul({ series: [g(150, 4), Object.assign(r(135, 6), { hors_calcul: true })] }, 6);
     expect(e.depart).toBe(true);
+  });
+});
+
+// ── 182 au plan : la borne des protégés, la décharge identique à la semaine normale, 193-5 inchangé ──────────────────────────────
+describe('182 — le départ dans le plan', () => {
+  const S = require('../../v2/js/seance.js');
+  require('../../v2/js/periode.js');
+  require('../../v2/js/bilan.js');
+  const T = require('../../v2/js/plan.js');
+  const COUCHE = 'developpe_couche_barre';
+  const esp = (x) => String(x).replace(/[  ]/g, ' ');
+  const BLOC = { id: 'b1', dossier: 'Force', zone: 'hypertrophie', grosse_serie: true, debut: '2026-10-12', semaines: 4, decharge: true, statut: 'en_cours', exercices: [COUCHE], precedent: null };
+  const SEMAINE_4 = '2026-11-03T10:00:00+00:00', SEMAINE_2 = '2026-10-20T10:00:00+00:00';
+  // Une grosse série (`vise` reps, `charge`) puis trois reculs aux reps `repsRecul` ; `extra` : plus65, reglage…
+  function jouer(o) {
+    o = Object.assign({ charge: 135, vise: 4, repsRecul: 4, debut: SEMAINE_2, routine: 1, reculs: 3, reglage: 'franc', extra: {} }, o);
+    let k = 0;
+    const id = () => 's' + (++k);
+    let se = S.creer({ id: 'S1', userId: 'u', idSerie: id });
+    se = S.ajouterExercice(se, COUCHE, id, { series: 4 });
+    se.exercices[0].series.forEach((s, i) => { s.type_serie = i === 0 ? 'travail' : 'recul'; s.reps_visees = i === 0 ? o.vise : o.repsRecul; });
+    const K = { etat: 'progression', zone: 'lourd', palier: o.charge, niveau: o.vise, n: 1, ligne: { charge: o.charge, vise: o.vise }, haut: null,
+      fondement: { date: '2026-10-26T17:00:00.000Z', reps: [o.vise] } };
+    const e = Object.assign({ seance: { id: 'S1', debut: o.debut, edition: false, exercices: se.exercices },
+      consignes: { [COUCHE]: { consigne: K, libelles: M.libellesConsigne(K), compteur: { compteur: 0, meilleur: null, blocages: [] }, repli: null } },
+      reglage: o.reglage, paris: [], suites: {}, phase: 'maintien', catalogue: { [COUCHE]: { equipement: 'barre', mesure: 'charge_reps', pas: 2.5 } },
+      escalier: { cartes: [], compteurs: [], noms: { [COUCHE]: 'Développé couché (barre)' }, seriesRoutine: { [COUCHE]: o.routine }, reculsRoutine: { [COUCHE]: o.reculs }, marches: [] },
+      programme: { blocs: [BLOC], lignes: [], familles: { [COUCHE]: COUCHE } } }, o.extra);
+    const p = T.planDeSeance(e);
+    return { e: e, p: p, x: p.exercices[0] };
+  }
+  const ecartsDe = (r) => r.x.lignes.filter((l) => l.type === 'recul').map((l) => [l.recul.charge, l.recul.ecart]);
+
+  test('le plan joue la règle : 135 × 4, reculs × 4, le départ vaut la table + 7,5 % et I147 le vérifie', () => {
+    const r = jouer({});
+    expect(r.x.reculs).toMatchObject({ depart: true, deduit: true, grosseReps: 4, departPrudent: false });
+    expect(r.x.reculs.ecart).toBeCloseTo(M.ecartDeDepartDeRecul(4, r.x.reculs.margeGrosse, 4), 9);
+    expect(esp(r.x.reculs.pourquoi)).toContain('plus 7,5 % pour la fatigue de ta grosse série');
+    expect(esp(r.x.reculs.pourquoi)).not.toContain('jamais moins de');
+    expect(T.verifierPlan(r.p, r.e).erreurs).toEqual([]);
+    expect(T.verifierPhrases(r.p)).toEqual([]);
+  });
+  test('la personne protégée (65 ans et plus) : 10 % au moins, dit ; I147 refuse le départ sans la borne', () => {
+    const base = jouer({});
+    const prot = jouer({ extra: { plus65: true } });
+    expect(prot.x.reculs.departPrudent).toBe(true);
+    expect(prot.x.reculs.ecart).toBeGreaterThanOrEqual(0.10 - 1e-9);
+    expect(M.ecartDeDepartDeRecul(prot.x.reculs.grosseReps, prot.x.reculs.margeGrosse, prot.x.reculs.vise, false)).toBeCloseTo(0.075, 9);   // la table seule : 7,5 %, la borne la relève
+    expect(base.x.reculs.ecart).toBeGreaterThan(0.10);
+    expect(esp(prot.x.reculs.pourquoi)).toContain('jamais moins de 10 %');
+    expect(T.verifierPlan(prot.p, prot.e).erreurs).toEqual([]);
+    const f = JSON.parse(JSON.stringify(prot.p));
+    f.exercices[0].reculs.ecart = 0.075;
+    expect(T.verifierPlan(f, prot.e).erreurs.join('|')).toMatch(/I147/);
+  });
+  test('« Me ménager » : la même borne de 10 %', () => {
+    const m = jouer({ reglage: 'prudent' });
+    expect(m.x.reculs.departPrudent).toBe(true);
+    expect(m.x.reculs.ecart).toBeGreaterThanOrEqual(0.10 - 1e-9);
+  });
+  test('la décharge : le recul gardé est celui d’une semaine normale (même charge, même écart)', () => {
+    const norm = jouer({});
+    const dech = jouer({ debut: SEMAINE_4 });
+    expect(dech.p.allegee).toBeTruthy();
+    expect(ecartsDe(dech)).toEqual(ecartsDe(norm));
+    expect(dech.x.reculs.ecart).toBeCloseTo(norm.x.reculs.ecart, 9);
+    expect(T.verifierPlan(dech.p, dech.e).erreurs).toEqual([]);
+  });
+  test('les reps RÉELLES de la lourde faite, pas ses reps visées : 135 × 5 faite sur 4 visées, marge notée 0', () => {
+    let k = 0;
+    const id = () => 's' + (++k);
+    let se = S.creer({ id: 'S1', userId: 'u', idSerie: id });
+    se = S.ajouterExercice(se, COUCHE, id, { series: 4 });
+    se.exercices[0].series.forEach((s, i) => { s.type_serie = i === 0 ? 'travail' : 'recul'; s.reps_visees = 4; });
+    se = S.modifierSerie(se, 0, 0, { charge_kg: 135, reps: 5 });
+    se = S.definirEffort(se, 0, 0, { rpe: 10 });
+    se = S.valider(se, 0, 0, new Date('2026-11-03T10:30:00Z'));
+    const base = jouer({});
+    const K = base.e.consignes[COUCHE];
+    const e = Object.assign({}, base.e, { seance: { id: 'S1', debut: SEMAINE_2, edition: false, exercices: se.exercices } });
+    const p = T.planDeSeance(e);
+    const R = p.exercices[0].reculs;
+    expect(K).toBeTruthy();
+    expect(R.grosseReps).toBe(5);
+    expect(R.margeGrosse).toBe(0);
+    expect(R.ecart).toBeCloseTo(M.ecartDeDepartDeRecul(5, 0, 4), 9);
+    expect(R.ecart).not.toBeCloseTo(M.ecartDeDepartDeRecul(4, 0, 4), 9);
+    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+  });
+  test('193-5 inchangé : des reculs à PLUS de reps restent sur le max du jour', () => {
+    const r = jouer({ repsRecul: 8 });
+    expect(r.x.reculs.mode).toBe('max_du_jour');
+    expect(ecartsDe(r)[0][0]).toBe(115);
+  });
+  test('l’écart APPRIS garde sa borne de 5 % (la fatigue ne concerne que le départ)', () => {
+    expect(M.ecartDeRecul({ series: [g(150, 4), r(147.5, 4)] }, 4, 0.105)).toMatchObject({ ecart: 0.05, depart: false });
   });
 });

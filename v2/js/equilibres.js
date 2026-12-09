@@ -587,10 +587,32 @@
     liste(prep.semaines).forEach(function (w) { w.seances.forEach(function (x) { out.push(x); }); });
     return out;
   }
-  // LA ROUTINE (règle 1) : parmi celles qui n'ont pas l'exercice, du bon côté (jamais un exercice du haut dans une routine sans
-  // exercice du haut, et inversement) ; celle qui travaille déjà un de ses muscles principaux d'abord ; à égalité, la plus fréquentée.
-  // `portent(r)` : en plus, les routines qui portent déjà le mouvement (la fréquence) sont écartées. Aucune routine du bon côté,
-  // ou aucune rep connue : `null`.
+  // La durée ajoutée par un ajout (décision 165, 09/12/2026) : l'estimation de la routine AVEC l'exercice, telle que `Routines.ajoutDExercice`
+  // l'écrirait (2 séries, ses reps, sa place), moins celle d'avant — la MÊME fonction que la durée de la routine (`Moteur.dureeEstimee`
+  // sur `Moteur.structureDeRoutine`). `null` quand l'estimation n'est pas fiable : une routine vide, un exercice sans fiche au
+  // catalogue, une ligne au temps dont la mesure ne dit pas le temps (la durée serait ignorée). On n'invente jamais un « +N min ».
+  function dureeDeLAjout(r, slug, reps, cat) {
+    var M = Moteur(), exercices = liste(r.exercices);
+    if (!exercices.length || !cat[slug]) return null;
+    for (var i = 0; i < exercices.length; i++) if (!exercices[i] || !cat[exercices[i].exercise_slug]) return null;
+    var apres = Routines().ajoutDExercice(r, slug, SERIES_D_AJOUT, { reps: reps, cat: cat });
+    if (!apres) return null;
+    // Une durée cible encore au vocabulaire de la base (`duree_cible_s`, jamais passée par `enSaisie`) n'est pas lue par la structure.
+    var brute = exercices.some(function (x) { return liste(x.series).some(function (t) { return !!t && t.duree_cible_s > 0 && !(t.duree_s > 0); }); });
+    if (brute) return null;
+    var avantS = M.structureDeRoutine(exercices, cat), apresS = M.structureDeRoutine(apres, cat);
+    var ignoree = function (e) { return e.duree > 0 && M.dureeEstimee([e]) === M.dureeEstimee([Object.assign({}, e, { duree: 0 })]); };
+    if (avantS.some(ignoree) || apresS.some(ignoree)) return null;
+    var delta = M.dureeEstimee(apresS) - M.dureeEstimee(avantS);
+    return delta > 0 ? { ajoute_s: delta, apres_s: M.dureeEstimee(apresS) } : null;
+  }
+  // LA ROUTINE (règle 1, amendée le 09/12/2026, décision 165) : parmi celles qui n'ont pas l'exercice NI un de ses frères (le même
+  // `mouvement` : jamais un squat de plus dans une séance qui a déjà du squat, `Modele.freresDe`), du bon côté (jamais un exercice du
+  // haut dans une routine sans exercice du haut, et inversement) ; celle qui travaille déjà un de ses muscles principaux d'abord ;
+  // à égalité, la plus fréquentée ; à égalité encore, la plus COURTE une fois l'ajout fait (`dureeDeLAjout`, seulement si toutes les
+  // routines à égalité ont une estimation fiable) ; sinon la première de la liste. Le « +N min » (`a.minutes`) est celui de la routine
+  // choisie, `null` si l'estimation n'est pas fiable. `portent(r)` : en plus, les routines qui portent déjà le mouvement (la fréquence)
+  // sont écartées. Aucune routine du bon côté, ou aucune rep connue : `null`.
   function ajoutPropose(prep, slug, portent) {
     var e = prep.e, cat = prep.cat, fiche = slug ? cat[slug] : null;
     if (!fiche) return null;
@@ -598,8 +620,10 @@
     var reps = repsHabituelles(prep, slug);
     if (reps === null) return null;
     var seances = seancesDePrep(prep);
+    var freres = {};
+    Modele().freresDe(cat, slug).forEach(function (sl) { freres[sl] = true; });
     var candidates = liste(e.routines).filter(function (r) {
-      if (liste(r.exercices).some(function (y) { return y.exercise_slug === slug; })) return false;
+      if (liste(r.exercices).some(function (y) { return y.exercise_slug === slug || freres[y.exercise_slug] === true; })) return false;
       if (portent && portent(r)) return false;
       if (cote === null) return true;
       return liste(r.exercices).some(function (y) { return coteDeLexercice(cat[y.exercise_slug]) === cote; });
@@ -612,10 +636,17 @@
       }) ? 1 : 0;
     };
     var f = function (r) { return semainesFaites(seances.filter(function (s) { return s.routine_id === r.id; })); };
-    var choisie = candidates.map(function (r, i) { return { r: r, i: i, fam: famille(r), f: f(r) }; })
-      .sort(function (a, b) { return b.fam - a.fam || b.f - a.f || a.i - b.i; })[0].r;
+    var rangees = candidates.map(function (r, i) { return { r: r, i: i, fam: famille(r), f: f(r), d: dureeDeLAjout(r, slug, reps, cat) }; })
+      .sort(function (a, b) { return b.fam - a.fam || b.f - a.f || a.i - b.i; });
+    var egales = rangees.filter(function (x) { return x.fam === rangees[0].fam && x.f === rangees[0].f; });
+    var choix = rangees[0];
+    if (egales.length > 1 && egales.every(function (x) { return x.d !== null; })) {
+      choix = egales.slice().sort(function (a, b) { return a.d.apres_s - b.d.apres_s || a.i - b.i; })[0];
+    }
+    var choisie = choix.r;
     var place = Routines().placeDAjout(choisie, slug, cat);
-    var a = { routine_id: choisie.id, nomRoutine: choisie.nom, slug: slug, series: SERIES_D_AJOUT, reps: reps, apres: place.apres, avant: place.avant };
+    var a = { routine_id: choisie.id, nomRoutine: choisie.nom, slug: slug, series: SERIES_D_AJOUT, reps: reps, apres: place.apres, avant: place.avant,
+              minutes: choix.d ? Math.max(1, Math.round(choix.d.ajoute_s / 60)) : null };
     a.libelle = libelleDAjout(prep, a);
     return a;
   }
@@ -623,7 +654,9 @@
   function lieuDAjout(nom, a) { return a.apres ? ', après ' + nom(a.apres) : (a.avant ? ', avant ' + nom(a.avant) : ', en dernier'); }
   function libelleDAjout(prep, a) {
     var nom = function (sl) { return nomDe(prep.e, sl); };
-    return 'Ajouter ' + nom(a.slug) + ', ' + a.series + ' × ' + a.reps + ', à « ' + a.nomRoutine + ' »' + lieuDAjout(nom, a) + '.';
+    // 09/12/2026 (décision 165) : le temps que l'ajout met à la routine choisie, par le formateur unique ; rien sans estimation fiable.
+    var duree = a.minutes ? ' (+' + Modele().dureeEnMinutes(a.minutes) + ')' : '';
+    return 'Ajouter ' + nom(a.slug) + ', ' + a.series + ' × ' + a.reps + ', à « ' + a.nomRoutine + ' »' + lieuDAjout(nom, a) + duree + '.';
   }
   // Le « Fait : … » dit la même chose, au présent (`catalogue` : le catalogue indexé par slug).
   function faitDAjout(catalogue, a) {
@@ -633,7 +666,7 @@
   // Une proposition `ajouter` complète, dans la forme que les cartes et l'écriture lisent.
   function propositionAjouter(a) {
     return { type: 'ajouter', libelle: a.libelle, routine_id: a.routine_id, nomRoutine: a.nomRoutine, slug: a.slug, series: a.series,
-             reps: a.reps, apres: a.apres, avant: a.avant };
+             reps: a.reps, apres: a.apres, avant: a.avant, minutes: a.minutes };
   }
 
   // La proposition « ajouter » du côté qui manque : l'exercice le plus fait de ce côté, dans la routine choisie par `ajoutPropose`.

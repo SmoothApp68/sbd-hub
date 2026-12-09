@@ -856,12 +856,13 @@ const NOTIONS = [
   { notion: 'la durée estimée d’une routine (MOTEUR §9.18)', pr: '51-U1',
     // generateur.js (66D) : `associer` estime chaque séance par la même fonction — le superset tant qu'elle
     // dépasse la cible (QUESTIONNAIRE-COACH-V2 §5 quater.4 bis).
-    module: 'moteur.js', fonction: 'dureeEstimee', lecteurs: ['app.js', 'generateur.js', 'deraille.js'],
+    module: 'moteur.js', fonction: 'dureeEstimee', lecteurs: ['app.js', 'generateur.js', 'deraille.js', 'equilibres.js'],
     par: ['raccourcirRoutine'],
-    parAilleurs: { 'app.js': ['tempsDeLaRoutine'], 'generateur.js': ['associer'] },
+    parAilleurs: { 'app.js': ['tempsDeLaRoutine'], 'generateur.js': ['associer'], 'equilibres.js': ['dureeDeLAjout'] },
     raison: 'une seule fonction pour la durée affichée sur la routine, la durée allégée et la carte ; ' +
       'ses constantes sont des valeurs par défaut, définies une fois (`DUREE_PAR_DEFAUT`). 99 : la semaine qui déraille ' +
-      'n’ajoute un exercice à une séance que dans la durée visée, par cette même estimation (`deraille.js`).' },
+      'n’ajoute un exercice à une séance que dans la durée visée, par cette même estimation (`deraille.js`). 165 : la carte ' +
+      'd’équilibre choisit la routine la plus courte et dit « +N min » par cette même estimation (`equilibres.js`, `dureeDeLAjout`).' },
   { notion: 'le raccourci d’une routine (« J’ai peu de temps », MOTEUR §9.18)', pr: '51-U1',
     module: 'moteur.js', fonction: 'raccourcirRoutine', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['montrerCarteRaccourci'] },
@@ -1802,7 +1803,7 @@ const NOTIONS = [
   // font sont dans GARDEES). Inscrites ici, chacune a désormais ses lecteurs ; le contrôle « 124 » (plus bas) refuse
   // toute fonction de `moteur.js` lue ailleurs sans être inscrite.
   { notion: 'la structure d’une routine (ses séries par type, ses repos, ses muscles), pour l’estimer', pr: '124-U1',
-    module: 'moteur.js', fonction: 'structureDeRoutine', lecteurs: ['app.js', 'deraille.js'],
+    module: 'moteur.js', fonction: 'structureDeRoutine', lecteurs: ['app.js', 'deraille.js', 'equilibres.js'],
     raison: 'MOTEUR §9.18 : la durée de la routine, la durée allégée, la carte de « J’ai peu de temps », la durée d’une ' +
       'carte du programme construit et la semaine qui déraille (99) lisent la même structure, jamais refaite à l’écran.' },
   { notion: 'la structure d’une semaine allégée (pour la seule estimation de sa durée)', pr: '124-U1',

@@ -22,7 +22,8 @@ const M = require('../../v2/js/moteur.js');
 
 const FICHIER = require('./fixtures/cas-49u13-compteur.json');
 const octets = (s) => (s === null || s === undefined ? s : Buffer.from(s, 'utf8').toString('hex'));
-const options = (c, plus) => Object.assign({ reglage: c.reglage, equipement: c.equipement, correction: null }, plus || {});
+// 09/12/2026 (I283) : le simulateur `coach49.py` ne connaît que le seuil de 4 ; ces cas le DONNENT (`pasImpose`), le rythme réel est jugé par v2-escalier-21-jours.test.js.
+const options = (c, plus) => Object.assign({ reglage: c.reglage, equipement: c.equipement, correction: null, pasImpose: 4 }, plus || {});
 
 describe('§12.9 — les cas du simulateur (14 ; K014 remplacé au 49-30 : le soulevé roumain de Léa)', () => {
   test('le fichier a 14 cas, dont 6 avec une phrase', () => {
@@ -79,7 +80,7 @@ const AVANT = jour(18);
 // (ou de celle qu'on prescrit), et un choix fait entre les deux serait le sien.
 const finie = (s) => Object.assign({}, s, { fin: new Date(Date.parse(s.debut) + 3600000).toISOString() });
 const PLATEAU_FINI = PLATEAU.map(finie);
-const OPTS = { reglage: 'normal', equipement: 'barre', correction: null };
+const OPTS = { reglage: 'normal', equipement: 'barre', correction: null, pasImpose: 4 };   // I283 : ces historiques à 3 jours gardent le seuil de 4
 
 describe('§12.9 — quelles séances comptent', () => {
   test('toutes sous consigne : le plateau compte 4 séances, et la phrase les dit', () => {
@@ -112,7 +113,7 @@ describe('§12.9 — quelles séances comptent', () => {
       series: s.series.map((x, j) => ({ id: 'S' + i + '-' + j, charge_kg: x.charge_kg, reps: x.reps, rpe: null,
         ressenti: null, type_serie: 'travail', validee_a: s.debut }))
     }));
-    const base = { mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser' };
+    const base = { mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', pasImpose: 4 };
     const avec = M.consigneDExercice(groupes, null, AVANT,
       Object.assign({ seancesSousConsigne: ['S1', 'S2', 'S3', 'S4', 'S5'] }, base));
     expect(avec.compteur.compteur).toBe(4);
@@ -120,7 +121,7 @@ describe('§12.9 — quelles séances comptent', () => {
     expect(sans.compteur.compteur).toBe(0);
     expect(sans.compteur.meilleur).toBeNull();
     // Ce que la consigne figée garde (écrite sur le disque) : pas les verdicts.
-    expect(Object.keys(avec.compteur).sort()).toEqual(['blocages', 'compteur', 'derniere', 'meilleur']);
+    expect(Object.keys(avec.compteur).sort()).toEqual(['blocages', 'compteur', 'derniere', 'meilleur', 'pas']);
   });
 
   test('une zone choisie AUJOURD’HUI ne réécrit pas les séances passées ; choisie entre deux, elle remet à zéro', () => {

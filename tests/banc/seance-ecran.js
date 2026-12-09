@@ -11828,12 +11828,13 @@ const SETS_IMPORTES = [
     // séance à 20 kg, SOUS la charge proposée : ni progrès ni stagnation (le
     // compteur reste à 4), et la phrase cite toujours le meilleur, 25 kg × 12,
     // jamais la charge du jour.
-    poserK('curl-u13', 'k-c0', 40, false);
-    [35, 30, 25, 20, 15].forEach((j, i) => poserK('curl-u13', 'k-c' + (i + 1), j, true));
-    poserK('curl-u13', 'k-c6', 10, true, 20);
+    // I283 (09/12/2026) : une séance par semaine, le seuil de l'escalier reste à 4 (21 ÷ 7 = 3, plancher 4) ; à 5 jours ou moins il monterait.
+    poserK('curl-u13', 'k-c0', 49, false);
+    [42, 35, 28, 21, 14].forEach((j, i) => poserK('curl-u13', 'k-c' + (i + 1), j, true));
+    poserK('curl-u13', 'k-c6', 7, true, 20);
     // Le tirage : sept séances ; les deux du milieu SANS pari.
-    poserK('tirage-u13', 'k-t0', 40, false);
-    [[35, true], [30, true], [25, false], [20, false], [15, true], [10, true]]
+    poserK('tirage-u13', 'k-t0', 49, false);
+    [[42, true], [35, true], [28, false], [21, false], [14, true], [7, true]]
       .forEach(([j, p], i) => poserK('tirage-u13', 'k-t' + (i + 1), j, p));
     ROUTINES.push({ id: 'r-u13', nom: 'Compteur U13', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
@@ -12329,7 +12330,8 @@ const SETS_IMPORTES = [
                    palier: kg, niveau: reps, seance: id, role: 'ligne', phase: 'maintien', compteur },
       valeur_observee: reps, observee_a: debut, set_observe: id + '-' + slug + '-s1', created_at: debut });
     // Le couché : six séances à 125 × 5 (4 séries), la première sans pari.
-    [30, 25, 20, 15, 10, 5].forEach((j, i) => {
+    // I283 (09/12/2026) : une séance par semaine, le seuil de l'escalier reste à 4 (21 ÷ 7 = 3, plancher 4) ; à 5 jours ou moins il monterait.
+    [40, 33, 26, 19, 12, 5].forEach((j, i) => {
       const id = 'u14-c' + i;
       const debut = sessionK(id, j);
       [1, 2, 3, 4].forEach((r) => serieK(id, 'couche-u14', r, 125, 5, debut));
@@ -12828,28 +12830,29 @@ const SETS_IMPORTES = [
           valeur_observee: reps, observee_a: debut, set_observe: id + '-s1', created_at: debut });
       }
     };
-    // Une séance tous les 4 jours, la dernière il y a 6 jours : plus loin, la
+    // Une séance par semaine (I283 : le seuil de l'escalier reste à 4), la dernière il y a 6 jours : plus loin, la
     // séance qui s'ouvre serait une REPRISE, qui remet le compteur à zéro dès
     // l'ouverture (§12.9). Le blocage de `frat-u20` commence au jour −22 (son
     // dernier progrès : la remise à zéro de la première séance sous consigne).
-    poserF('frat-u20', 'f-b0', 26, false, 100, 5, 'lourd');
-    [22, 18, 14, 10, 6].forEach((j, i) => poserF('frat-u20', 'f-b' + (i + 1), j, true, 100, 5, 'lourd'));
+    // I283 (09/12/2026) : une séance par semaine, le seuil de l'escalier reste à 4 (21 ÷ 7 = 3, plancher 4) ; à 5 jours ou moins il monterait.
+    poserF('frat-u20', 'f-b0', 41, false, 100, 5, 'lourd');
+    [34, 27, 20, 13, 6].forEach((j, i) => poserF('frat-u20', 'f-b' + (i + 1), j, true, 100, 5, 'lourd'));
     // Son frère : 30 kg × 10 AVANT le blocage (j −24), puis 32 et 34 PENDANT.
-    poserF('frat-u20-h', 'f-h0', 28, false, 28, 10, 'volume');
-    poserF('frat-u20-h', 'f-h1', 24, true, 30, 10, 'volume');
-    poserF('frat-u20-h', 'f-h2', 16, true, 32, 10, 'volume');
-    poserF('frat-u20-h', 'f-h3', 8, true, 34, 10, 'volume');
+    poserF('frat-u20-h', 'f-h0', 43, false, 28, 10, 'volume');
+    poserF('frat-u20-h', 'f-h1', 36, true, 30, 10, 'volume');
+    poserF('frat-u20-h', 'f-h2', 22, true, 32, 10, 'volume');
+    poserF('frat-u20-h', 'f-h3', 10, true, 34, 10, 'volume');
     // Le cousin : un progrès plus récent (j −5), d'un autre mouvement.
-    poserF('cousin-u20', 'f-c0', 28, false, 20, 10, 'volume');
-    poserF('cousin-u20', 'f-c1', 24, true, 20, 10, 'volume');
+    poserF('cousin-u20', 'f-c0', 40, false, 20, 10, 'volume');
+    poserF('cousin-u20', 'f-c1', 36, true, 20, 10, 'volume');
     poserF('cousin-u20', 'f-c2', 5, true, 24, 10, 'volume');
     // `germain-u20` : 25 kg × 12, une remise à zéro au jour −26 puis cinq
     // séances suivies sans progrès → 5. Son frère : 50 → 55 kg × 12 pendant.
-    poserF('germain-u20', 'f-g0', 30, false, 25, 12, 'volume');
-    [26, 22, 18, 14, 10, 6].forEach((j, i) => poserF('germain-u20', 'f-g' + (i + 1), j, true, 25, 12, 'volume'));
-    poserF('germain-u20-m', 'f-m0', 32, false, 50, 12, 'volume');
-    poserF('germain-u20-m', 'f-m1', 28, true, 50, 12, 'volume');
-    poserF('germain-u20-m', 'f-m2', 12, true, 55, 12, 'volume');
+    poserF('germain-u20', 'f-g0', 48, false, 25, 12, 'volume');
+    [41, 34, 27, 20, 13, 6].forEach((j, i) => poserF('germain-u20', 'f-g' + (i + 1), j, true, 25, 12, 'volume'));
+    poserF('germain-u20-m', 'f-m0', 50, false, 50, 12, 'volume');
+    poserF('germain-u20-m', 'f-m1', 43, true, 50, 12, 'volume');
+    poserF('germain-u20-m', 'f-m2', 20, true, 55, 12, 'volume');
     ROUTINES.push({ id: 'r-u20', nom: 'Frères U20', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
@@ -24218,7 +24221,8 @@ const SETS_IMPORTES = [
     CATALOGUE.push({ slug: 'mollet-d111', nom: 'Mollet D111 (Machine)', mesure: 'charge_reps', charge: 'externe',
       equipement: 'machine', muscles_primaires: ['mollets'], muscles_secondaires: [] });
     // Le cran du curl : deux séances à 22,5 kg, hors consigne (aucun pari), avant les dix sous consigne.
-    [48, 45].forEach((j) => {
+    // I283 (09/12/2026) : une séance par semaine, le seuil de l'escalier reste à 4 (21 ÷ 7 = 3, plancher 4) ; à 5 jours ou moins il monterait.
+    [75, 72].forEach((j) => {
       const id = 'd111-h' + j, debut = ilYa(j * 86400000, t111).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'D111 — ' + id, debut,
         fin: finDe(debut, t111).toISOString(), statut: 'terminee', note: null,
@@ -24267,7 +24271,7 @@ const SETS_IMPORTES = [
         });
       }
     };
-    decor111(exos111, 5, 4, 'd111-s');
+    decor111(exos111, 5, 7, 'd111-s');
     // Tous les 8 jours, la dernière il y a 12 jours : pas de coupure (3 × 8 jours, §12.6).
     decor111([['mollet-d111', 60, 12]], 12, 8, 'd111-m');
     ROUTINES.push({ id: 'r-d111', nom: 'Dégressive D111', note: null, archivee_a: null,
@@ -28083,7 +28087,7 @@ const SETS_IMPORTES = [
       [36, 140, [1, 1, 1]], [30, 137.5, [2, 2, 2]], [24, 137.5, [2, 2, 2]], [18, 137.5, [2, 2, 2]], [12, 137.5, [2, 2, 2]], [6, 137.5, [2, 2, 2]]]);
     // D : le curl, 14 séances tous les 4 jours sans progrès ; la première hors consigne, les 13 autres sous consigne (compteur 12).
     for (let i = 0; i < 14; i++) {
-      const j = 5 + 4 * (13 - i), id = 'cr174-curl-s' + i, debut = ilYa(j * 86400000, t174).toISOString();
+      const j = 5 + 7 * (13 - i), id = 'cr174-curl-s' + i, debut = ilYa(j * 86400000, t174).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'CR174 — ' + id, debut,
         fin: finDe(debut, t174).toISOString(), statut: 'terminee', note: null,
         salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });

@@ -98,7 +98,7 @@ let nb = 0;
 const brute = (kg, reps, ressenti) => ({ id: 'r' + (++nb), rang: nb, charge_kg: kg, reps, rpe: null, ressenti: ressenti === undefined ? null : ressenti,
   type_serie: 'travail', exercise_slug: 'dc' });
 const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false };
-const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 3, 18)).toISOString();
+const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 7, 18)).toISOString();
 const groupes = (liste) => liste.map(([kg, reps, ressenti], i) => ({ seance: { id: 'H' + i, debut: jourN(i) },
   series: (Array.isArray(reps) ? reps : [reps, reps, reps]).map((r, j, tout) => brute(kg, r, j === tout.length - 1 ? ressenti : null)) }));
 const avantDe = (liste) => new Date(Date.parse(jourN(liste.length - 1)) + 3 * 864e5).toISOString();

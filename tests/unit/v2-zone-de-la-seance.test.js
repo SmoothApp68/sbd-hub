@@ -32,7 +32,7 @@ let rang = 0;
 const groupes = PLAN.map(([j, kg, r]) => ({ seance: { id: 'S' + j, debut: h(j, 10), fin: h(j, 11) },
   series: [r, r, r].map((x) => ({ id: 'x' + (++rang), rang, charge_kg: kg, reps: x, rpe: null, ressenti: null,
     type_serie: 'travail', exercise_slug: 'x' })) }));
-const O = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal',
+const O = { pasImpose: 4, mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal',
   correction: 'mix', correctionsDeZone: LIGNES, seancesSousConsigne: groupes.map((g) => g.seance.id) };
 
 describe('54-1 — la zone d’une séance se lit à sa fin, une seule fois', () => {

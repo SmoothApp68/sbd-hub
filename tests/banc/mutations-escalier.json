@@ -1,0 +1,75 @@
+[
+ {
+  "nom": "162-1-les-21-jours-deviennent-14",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var FENETRE_STAGNATION_JOURS = 21;",
+  "nouveau": "var FENETRE_STAGNATION_JOURS = 14;",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-2-le-debutant-n-est-plus-a-4",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    if (debutant === true) return SEUIL_COMPTEUR;\n    var e = nombre(ecart);",
+  "nouveau": "    var e = nombre(ecart);",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-3-la-garde-monotone-est-retiree",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "pas: compteur > 0 ? Math.max(pasEcrit, pasFinal) : pasFinal };",
+  "nouveau": "pas: pasFinal };",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-4-les-marches-restent-a-4-8-12",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    var n = nombre(c), p = nombre(pas) !== null && pas >= PAS_ESCALIER ? pas : PAS_ESCALIER;\n    return n !== null && n >= p && n % p === 0;",
+  "nouveau": "    var n = nombre(c), p = PAS_ESCALIER;\n    return n !== null && n >= p && n % p === 0;",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-5-la-phrase-du-compteur-attend-4",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (!c || c.compteur < pasDuCompteur(c) || !c.meilleur",
+  "nouveau": "if (!c || c.compteur < SEUIL_COMPTEUR || !c.meilleur",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-6-le-rang-des-marches-ignore-le-seuil",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    return Math.floor((c - p) / p) + 1 - (nombre(repondus) || 0);",
+  "nouveau": "    return Math.floor((c - PAS_ESCALIER) / PAS_ESCALIER) + 1 - (nombre(repondus) || 0);",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-7-le-plan-lit-4-au-lieu-du-seuil",
+  "fichier": "v2/js/plan.js",
+  "ancien": "      var pasX = M.pasDuCompteur(c.compteur);\n",
+  "nouveau": "      var pasX = M.SEUIL_COMPTEUR;\n",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-8-l-invariant-i283-ne-refuse-plus-un-multiple-faux",
+  "fichier": "v2/js/plan.js",
+  "ancien": "if (!M.estDeclenchement(m.compteur, pas)) erreurs.push(nom + 'marche déclenchée à '",
+  "nouveau": "if (false) erreurs.push(nom + 'marche déclenchée à '",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "162-temoin-l-epsilon-d-arrondi-ne-change-rien",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "Math.ceil(FENETRE_STAGNATION_JOURS / e - 1e-9)",
+  "nouveau": "Math.ceil(FENETRE_STAGNATION_JOURS / e - 1e-8)",
+  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
+  "banc": "aucun",
+  "attendu": "survit"
+ }
+]

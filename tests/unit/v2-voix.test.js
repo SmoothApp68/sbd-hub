@@ -323,7 +323,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
   // cas, et des meilleurs décimaux, de 4 à 12 séances, avec et sans « plus long
   // que d'habitude ».
   require('./fixtures/cas-49u13-compteur.json').cas.forEach((c) => {
-    const r = M.compteurDe(c.seances, c.avant, { reglage: c.reglage, equipement: c.equipement, correction: null, toutes: true });
+    const r = M.compteurDe(c.seances, c.avant, { reglage: c.reglage, equipement: c.equipement, correction: null, toutes: true, pasImpose: 4 });   // I283 : le seuil des cas du simulateur
     noter('compteur', 'cas-49u13 ' + c.id, M.phraseCompteur(r, c.blocages_termines === null ? undefined : c.blocages_termines));
   });
   [4, 5, 9, 12].forEach((k) => [[122.5, 6], [16, 10], [275.7, 12]].forEach(([kg, n]) => {

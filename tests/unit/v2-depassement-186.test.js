@@ -21,7 +21,7 @@ const T = require('../../v2/js/plan.js');
 let n = 0;
 const brute = (kg, reps) => ({ id: 'r' + (++n), rang: n, charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: 'dc' });
 const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false };
-const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 3, 18)).toISOString();
+const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 7, 18)).toISOString();
 function groupes(liste) {
   return liste.map(([kg, reps], i) => ({ seance: { id: 'H' + i, debut: jourN(i) },
     series: (Array.isArray(reps) ? reps : [reps, reps, reps]).map((r) => brute(kg, r)) }));

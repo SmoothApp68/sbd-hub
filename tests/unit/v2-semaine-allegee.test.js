@@ -121,7 +121,7 @@ describe('§14.4 — la détection, aux bords', () => {
       .not.toBeNull();
   });
   test('un déclenchement : 4, 8, 12 — pas 5, 6, 7', () => {
-    expect([3, 4, 5, 7, 8, 11, 12, 16].map(M.estDeclenchement)).toEqual([false, true, false, false, true, false, true, true]);
+    expect([3, 4, 5, 7, 8, 11, 12, 16].map((c) => M.estDeclenchement(c))).toEqual([false, true, false, false, true, false, true, true]);
   });
   test('le déclencheur est un exercice de la séance qui s’ouvre (les candidats)', () => {
     const jours = { '2026-07-27': { presse: 4, autre: 8 }, '2026-07-25': { couche: 4, tirage: 4 } };

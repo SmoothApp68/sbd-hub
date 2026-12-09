@@ -233,8 +233,10 @@
       'cal_jambes', 'cal_charniere', 'cal_tirage', 'cal_rowing'],
     // 03/12/2026 (SEC-08, décision 107) — l'épaule ménagée ajoute les dips ; le coude ménagé ajoute les tractions et le tirage vertical
     // (le motif entier, la poulie comprise). Le développé incliné n'y est pas.
+    // 03/12/2026 (décision 168) — le coude ménagé lit AUSSI le motif `dips` de l'épaule (le même, jamais une seconde liste) : dips triceps et
+    // au banc, mais aussi barres, machine, anneaux, assistés, élastiques et lestés. `cal_poussee` y gardait seulement `dips_torse`.
     epaule: ['militaire', 'couche', 'couche_serre', 'elev_lat', 'forme_poussee', 'cal_poussee', 'cal_pompes', 'dips'],
-    coude: ['triceps', 'curl', 'cal_poussee', 'cal_pompes', 'tirage_vertical', 'forme_tirage_vertical', 'cal_tirage'],
+    coude: ['triceps', 'curl', 'cal_poussee', 'cal_pompes', 'dips', 'tirage_vertical', 'forme_tirage_vertical', 'cal_tirage'],
     hanche: ['hip_thrust', 'squat', 'charniere', 'forme_jambes', 'forme_charniere', 'cal_jambes', 'cal_charniere']
   };
 

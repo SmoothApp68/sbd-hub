@@ -64,9 +64,33 @@ describe('SEC-08 — l’épaule ménagée : tous les dips', () => {
   test('le développé incliné n’est pas ménagé par l’épaule', () => {
     expect(G.zonesQueChargeLExercice('developpe_couche_incline_haltere', ['epaule'])).toEqual([]);
   });
-  test('les dips sont dans l\u2019épaule, pas dans le coude (décision 107)', () => {
+  test('les dips sont dans l\u2019épaule ET dans le coude (décisions 107 et 168)', () => {
     expect(G.CHARGE_ZONE.epaule).toContain('dips');
-    expect(G.CHARGE_ZONE.coude).not.toContain('dips');
+    expect(G.CHARGE_ZONE.coude).toContain('dips');
+  });
+});
+
+describe('Décision 168 — le coude ménagé lit tous les dips', () => {
+  test('la lecture en séance : dips triceps, au banc, torse, machine, lestés', () => {
+    ['dips_triceps', 'dips_banc', 'dips_torse', 'machine_dips_assis', 'dips_triceps_lestes', 'dips_anneaux']
+      .forEach((s) => expect(G.zonesQueChargeLExercice(s, ['coude'])).toEqual(['coude']));
+  });
+  // Le catalogue de test n'a aucun dips et aucune place du gabarit n'en choisit : le chemin réel est le programme DÉDUIT (`habiller`, 66D).
+  test('un coude à ménager : une ligne de dips déduite est ménagée (aucune série lourde), toutes ses séries restent', () => {
+    ['dips_triceps', 'dips_banc'].forEach((slug) => {
+      const l = { exercise_slug: slug, series: 4, reps: 5, chauffes: 1 };
+      const avec = G.habiller({}, l, { objectif: 'muscle', menager: ['coude'], priorites: [] });
+      const sans = G.habiller({}, l, { objectif: 'muscle', menager: [], priorites: [] });
+      expect(avec.motif).toBe('dips');
+      expect(avec.menage).toBe(true);
+      expect(avec.series).toBe(4);
+      expect(avec.reps).toBeGreaterThan(5);        // les reps d'un secondaire au moins : plus de série lourde
+      expect(sans.menage).toBe(false);
+      expect(sans.reps).toBe(5);
+    });
+  });
+  test('témoin : sans zone, les dips ne sont pas lus ; un genou ou un dos ménagés non plus', () => {
+    ['dips_triceps', 'dips_banc'].forEach((s) => { expect(G.zonesQueChargeLExercice(s, [])).toEqual([]); expect(G.zonesQueChargeLExercice(s, ['genou', 'dos'])).toEqual([]); });
   });
 });
 

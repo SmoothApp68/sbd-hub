@@ -185,7 +185,7 @@ const BARRE = [0, 3, 6, 9, 12, 15].map((n, i) => groupe('B' + i, n, 25, [12, 12,
 const HALTERES = [groupe('H0', 1, 20, [12, 12, 12]), groupe('H1', 2, 20, [12, 12, 12]),
   groupe('H2', 7, 22, [12, 12, 12]), groupe('H3', 13, 24, [12, 12, 12])];
 const AVANT = jour(18);
-const BASE = { mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser' };
+const BASE = { mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', pasImpose: 4 };   // I283 : le seuil de 4 est donné (historiques à 3 jours)
 const optionsBarre = (ids) => Object.assign({ seancesSousConsigne: ids || ['B1', 'B2', 'B3', 'B4', 'B5'] }, BASE);
 const frereHalteres = (extra) => Object.assign({ slug: 'dc-h', nom: 'Développé Couché (Haltère)', groupes: HALTERES, etat: null,
   options: Object.assign({}, BASE, { equipement: 'haltere', seancesSousConsigne: ['H1', 'H2', 'H3'] }) }, extra || {});

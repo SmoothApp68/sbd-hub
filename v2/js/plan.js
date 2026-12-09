@@ -1145,7 +1145,7 @@
     var reposCible = exo && exo.repos_cible_s !== null && exo.repos_cible_s !== undefined ? Number(exo.repos_cible_s) : null;   // Q39 : le même « court » que sous un raté
     var fait = { grand: M.estGrandMouvement({ slug: slug, prim: cat.muscles_primaires || [], sec: cat.muscles_secondaires || [], stab: cat.muscles_stabilisateurs || [],
                                              equipement: cat.equipement }),
-                 stagne: c.compteur.compteur >= M.SEUIL_COMPTEUR, chutes: chutes, reposS: reposS, reposCible: reposCible };
+                 stagne: c.compteur.compteur >= M.pasDuCompteur(c.compteur), chutes: chutes, reposS: reposS, reposCible: reposCible };
     if (!M.reposAConseiller(fait)) return null;
     var cap = Voix().capturer(function () { return M.phraseReposLong(); });
     if (x.pourquoi) x.pourquoi.repos = cap.texte;
@@ -2066,7 +2066,7 @@
       // §14.5 (49-U15) — la marche de l'escalier de cet exercice, ou `null` :
       // `{ marche, n, compteur, declenchement, zone, carte?, repli?, reponse? }`.
       escalier: marche || null,
-      compteur: compteur ? { compteur: compteur.compteur, meilleur: compteur.meilleur } : null,
+      compteur: compteur ? { compteur: compteur.compteur, meilleur: compteur.meilleur, pas: M.pasDuCompteur(compteur) } : null,
       // §13.6 (49-U20) — le frère dit dans l'en-tête, ou `null` : la source de
       // ses deux chiffres pour I26 (`frere.avant`, `frere.maintenant`).
       frere: phraseDuFrere ? { slug: frere.id === undefined ? null : frere.id, nom: frere.nom,
@@ -4037,6 +4037,16 @@
     return sortie;
   }
 
+  // 09/12/2026 (déc. 162, I283) — le seuil de chaque exercice : celui des compteurs figés des autres séances (`Moteur.pasDesCompteurs`), remplacé
+  // par le compteur vivant des exercices de la séance qui s'ouvre. `{ exercice: pas }`.
+  function pasDesExercices(e, esc, consignes) {
+    var pas = Moteur().pasDesCompteurs(esc.compteurs || [], !!e && e.debutant === true);
+    Object.keys(consignes || {}).forEach(function (slug) {
+      var c = consignes[slug];
+      if (c && c.compteur && typeof c.compteur.compteur === 'number') pas[slug] = Moteur().pasDuCompteur(c.compteur);
+    });
+    return pas;
+  }
   // Les compteurs à l'ouverture, par jour : ceux des AUTRES séances (lus dans
   // leurs paris), plus ceux de la séance qui s'ouvre (ses consignes figées).
   // Rend `{ jours, ouverts }` — `ouverts` : les exercices de la séance qui
@@ -4161,7 +4171,9 @@
       // reprend (la marche ne bloque rien).
       var mg = marcheDuGrosCran(e, seance, slug, c, zone, jour, marches, compteurs);
       if (mg) { sortie[slug] = mg; return; }
-      var n = M.nIsole(k, M.declenchementsRepondus(slug, jour, k, cartes, compteurs));
+      // 09/12/2026 (déc. 162, I283) — le seuil de CET exercice : tout déclenchement, tout rang de marche le lit (`Moteur.pasDuCompteur`).
+      var pasX = M.pasDuCompteur(c.compteur);
+      var n = M.nIsole(k, M.declenchementsRepondus(slug, jour, k, cartes, compteurs, pasX), pasX);
       // §14.7 (49-U17) — la place sur chacun des muscles primaires (§14.6), et
       // une série de plus déjà proposée depuis le dernier progrès.
       var place = placeDeLExercice(e, slug, phase);
@@ -4181,7 +4193,7 @@
       // bloc en cours : le bloc fixe déjà son schéma. Le repli et la série de
       // plus restent.
       if (marche === M.MARCHE_SCHEMA && enBloc[slug]) marche = M.MARCHE_SILENCE;
-      var declenche = M.estDeclenchement(k);
+      var declenche = M.estDeclenchement(k, pasX);
       // 174 (MOTEUR §14.5, §14.7) — LA 4e MARCHE : là où l'escalier se tairait (3e déclenchement isolé et au-delà, le repli
       // sauté compris), le coach propose d'alléger, une fois par blocage ; refusée, une ligne la rappelle à chaque séance.
       // Jamais en sèche (§9.16 : « rien de plus »), jamais au plafond de la salle (son escalier est plus haut).
@@ -4189,7 +4201,7 @@
         var nR = Object.prototype.hasOwnProperty.call(E.seriesRoutine || {}, slug) ? Number(E.seriesRoutine[slug]) : null;
         var prop = nR === null || !isFinite(nR) ? null : M.propositionAlleger(c.consigne, c.alleger, nR);
         if (prop) {
-          var ma = { marche: M.MARCHE_ALLEGER, n: n, compteur: k, declenchement: declenche, zone: zone === undefined ? null : zone,
+          var ma = { marche: M.MARCHE_ALLEGER, n: n, compteur: k, pas: pasX, declenchement: declenche, zone: zone === undefined ? null : zone,
                      mode: prop.mode, alleger: prop };
           var dejaA = marches.filter(function (x) {
             return x && x.seance === seance.id && x.exercice === slug && x.marche === M.MARCHE_ALLEGER;
@@ -4215,7 +4227,7 @@
         }
       }
       if (!declenche && marche !== M.MARCHE_SILENCE) return;
-      var m = { marche: marche, n: n, compteur: k, declenchement: declenche, zone: zone === undefined ? null : zone };
+      var m = { marche: marche, n: n, compteur: k, pas: pasX, declenchement: declenche, zone: zone === undefined ? null : zone };
       if (marche === M.MARCHE_REPLI) {
         // Repli sauté (aucun palier ne remplit les cinq conditions) : le silence.
         if (c.repli) m.repli = c.repli;
@@ -4236,7 +4248,7 @@
           m.reponse = deja.reponse;
         } else {
           if (J === null) J = joursDesCompteurs(E, seance, consignes, jour);
-          var avancent = M.autresAvancent(J.jours, jour, slug);
+          var avancent = M.autresAvancent(J.jours, jour, slug, pasDesExercices(e, E, consignes));
           var capCarte = Voix().capturer(function () {
             if (marche === M.MARCHE_DEGRESSIVE) return M.carteDegressive(c.compteur.meilleur, k);
             return marche === M.MARCHE_SCHEMA
@@ -4306,7 +4318,7 @@
     var refus = marches.filter(function (x) {
       return x && x.exercice === slug && x.marche === M.MARCHE_SCHEMA && x.reponse === 'refusee' && !!x.jour && x.seance !== seance.id;
     }).sort(function (a, b) { return a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0; })[0];
-    var m = { marche: M.MARCHE_SCHEMA, n: 1, compteur: d.n, declenchement: true, zone: c.consigne ? c.consigne.zone : null, depassement: d };
+    var m = { marche: M.MARCHE_SCHEMA, n: 1, compteur: d.n, pas: M.pasDuCompteur(c.compteur), declenchement: true, zone: c.consigne ? c.consigne.zone : null, depassement: d };
     if (ici) { m.reponse = ici.reponse; return m; }
     if (refus) {
       var apres = (d.jours || []).filter(function (j) { return !!j && j > refus.jour; }).length;
@@ -4349,13 +4361,14 @@
     var d = d0;
     if (!d || !d.slug || !d.nom) return null;
     var cpt = c.compteur.compteur;
-    if (typeof cpt !== 'number' || cpt < M.PAS_ESCALIER) return null;
+    var pasD = M.pasDuCompteur(c.compteur);
+    if (typeof cpt !== 'number' || cpt < pasD) return null;
     var deja = marches.filter(function (x) {
       return x && x.seance === seance.id && x.exercice === slug && x.marche === M.MARCHE_DESSOUS;
     })[0] || M.marcheProposee(slug, jour, cpt, marches, compteurs || [], M.MARCHE_DESSOUS);
-    var declenche = M.estDeclenchement(cpt);
+    var declenche = M.estDeclenchement(cpt, pasD);
     if (!deja && !declenche) return null;
-    var m = { marche: M.MARCHE_DESSOUS, n: 1, compteur: cpt, declenchement: declenche, zone: null,
+    var m = { marche: M.MARCHE_DESSOUS, n: 1, compteur: cpt, pas: pasD, declenchement: declenche, zone: null,
               dessous: { slug: d.slug, nom: d.nom } };
     if (deja) { m.reponse = deja.reponse; return m; }
     var cap = Voix().capturer(function () { return M.carteDessous(c.compteur.meilleur, cpt, d.nom); });
@@ -4382,7 +4395,7 @@
     var cat = e.catalogue && Object.prototype.hasOwnProperty.call(e.catalogue, slug) ? e.catalogue[slug] : null;
     var nom = cat && cat.nom ? cat.nom : slug;
     var remplacant = M.remplacantAuPlafond(remplacantsDe(e, slug), g.de);
-    var m = { marche: M.MARCHE_LEVIERS, n: 1, compteur: k, declenchement: false, zone: zone === undefined ? null : zone,
+    var m = { marche: M.MARCHE_LEVIERS, n: 1, compteur: k, pas: M.pasDuCompteur(c.compteur), declenchement: false, zone: zone === undefined ? null : zone,
               plafond: { charge: g.de, reps: c.compteur.meilleur.niveau }, gros: true, objets: {}, proposees: {} };
     if (remplacant) {
       m.remplacant = { slug: remplacant.slug, nom: remplacant.nom || remplacant.slug, mesure: remplacant.mesure,
@@ -4447,12 +4460,13 @@
     var repriseLegere = !!(seance.reprises && Object.prototype.hasOwnProperty.call(seance.reprises, slug) &&
       seance.reprises[slug] && seance.reprises[slug].choix === 'leger');
     objets[M.MARCHE_LEVIERS] = !c.consigne.repli && !repriseLegere;
-    var choix = M.marcheAuPlafond(k, proposees, objets);
+    var pasP = M.pasDuCompteur(c.compteur);
+    var choix = M.marcheAuPlafond(k, proposees, objets, pasP);
     if (!choix) return null;
     var dejaVues = {};
     M.MARCHES_PLAFOND.forEach(function (mk) { dejaVues[mk] = !!proposees[mk]; });
-    var m = { marche: choix.marche, n: M.nIsole(k, M.declenchementsRepondus(slug, jour, k, cartes, compteurs)),
-              compteur: k, declenchement: M.estDeclenchement(k), zone: zone === undefined ? null : zone,
+    var m = { marche: choix.marche, n: M.nIsole(k, M.declenchementsRepondus(slug, jour, k, cartes, compteurs, pasP), pasP),
+              compteur: k, pas: pasP, declenchement: M.estDeclenchement(k, pasP), zone: zone === undefined ? null : zone,
               plafond: { charge: plafond.charge, reps: plafond.reps }, objets: objets, proposees: dejaVues };
     if (choix.marche === M.MARCHE_LEVIERS && remplacant) {
       m.remplacant = { slug: remplacant.slug, nom: remplacant.nom || remplacant.slug, mesure: remplacant.mesure,
@@ -4817,7 +4831,8 @@
     // la déclencheraient, et elle masquerait les marches qu'on veut montrer.
     if (esc.carteSuspendue === true) return vide;
     var J = joursDesCompteurs(esc, seance, consignes, jour);
-    var b = M.blocageGeneralise(J.jours, jour, esc.noms || null, J.ouverts);
+    var pasMap = pasDesExercices(e, esc, consignes);
+    var b = M.blocageGeneralise(J.jours, jour, esc.noms || null, J.ouverts, pasMap);
     // 189 — UNE FOIS PAR ÉPISODE : aucune carte de fatigue dans les 4 semaines d'une autre, quel que soit son déclencheur
     // (elle s'ajoute à la mémoire du déclencheur, §14.3, sans la remplacer).
     if (b && (!M.carteAutorisee(b.declencheur, jour, cartes, esc.compteurs || [], blocs) || !M.fatigueAutorisee(cartes, jour))) b = null;
@@ -4845,7 +4860,7 @@
       return {
         allegee: null,
         carte: { jour: jour, declencheur: b.declencheur, compteur: b.compteur, cites: b.cites.slice(), source: 'blocage', titre: null,
-                 phrase: M.phraseCarte(b.cites.map(nom)), detail: M.detailCarte(), oui: M.libelleAlleger() }
+                 pas: b.pas, phrase: M.phraseCarte(b.cites.map(nom), b.pas), detail: M.detailCarte(), oui: M.libelleAlleger() }
       };
     }
     var seche = phaseDuPlan(e.phase) === 'seche';
@@ -7072,7 +7087,7 @@
                 function (t) { return t === ca.detail; });
       } else {
         if (ca.phrase) {
-          refaite('carte.phrase', ca.phrase, function () { return Moteur().phraseCarte(ca.cites || []); },
+          refaite('carte.phrase', ca.phrase, function () { return Moteur().phraseCarte(ca.cites || [], ca.pas); },
                   function (t) { return queue(t) === queue(ca.phrase); });
         }
         if (ca.detail) {
@@ -7255,6 +7270,7 @@
     verifierChutes(plan, entrees, erreurs);
     verifierPlaceRelue(plan, entrees, erreurs);
     verifierSansLourd(plan, entrees, erreurs);
+    verifierSeuilDeStagnation(plan, entrees, erreurs);
     verifierMenager(plan, entrees, erreurs);
     verifierDegressiveDeLaBarre(plan, entrees, erreurs);
     verifierAnnonce(plan, erreurs);
@@ -8487,6 +8503,25 @@
         erreurs.push('I282 — exercice ' + i + ' (' + x.slug + ') : « Passer à 3-5 reps » proposé à ' +
           (protegeeDeEntrees(entrees) ? 'une personne protégée' : 'un exercice à ménager'));
       }
+    });
+  }
+  // I283 (09/12/2026, décisions 162 et 185, MOTEUR §14 delta) — LE SEUIL DE L'ESCALIER EST CELUI DE LA RÈGLE, RECALCULÉ : le seuil que porte le compteur d'un exercice est un entier d'au moins 4 ; un
+  //   débutant (entrées) reste à 4, quel que soit son rythme ; une marche déclenchée (hors schéma de dépassement, règle de bord et premier essai, qui ont leur propre compte) l'est à un MULTIPLE de ce seuil, avec
+  //   le seuil que porte le plan (`m.pas`) ; le réglage ne le module pas (le seuil ne lit ni `reglage` ni `menager`). Un seul seuil, `Moteur.seuilDeStagnation`.
+  function verifierSeuilDeStagnation(plan, entrees, erreurs) {
+    var M = Moteur();
+    ((plan && plan.exercices) || []).forEach(function (x, i) {
+      if (!x || !x.compteur || typeof x.compteur.compteur !== 'number') return;
+      var nom = 'I283 — exercice ' + i + ' (' + x.slug + ') : ';
+      var pas = M.pasDuCompteur(x.compteur);
+      if (x.compteur.pas !== undefined && (typeof x.compteur.pas !== 'number' || x.compteur.pas < M.SEUIL_COMPTEUR || Math.floor(x.compteur.pas) !== x.compteur.pas)) {
+        erreurs.push(nom + 'un seuil de stagnation de ' + x.compteur.pas + ' : un entier d’au moins ' + M.SEUIL_COMPTEUR);
+      }
+      if (entrees && entrees.debutant === true && pas !== M.SEUIL_COMPTEUR) erreurs.push(nom + 'un débutant à un seuil de ' + pas + ' : il reste à ' + M.SEUIL_COMPTEUR);
+      var m = x.escalier;
+      if (!m || m.declenchement !== true || m.depassement || m.bord || m.premierEssai === true || typeof m.compteur !== 'number') return;
+      if (m.pas !== undefined && m.pas !== pas) erreurs.push(nom + 'la marche porte un seuil de ' + m.pas + ', le compteur de ' + pas);
+      if (!M.estDeclenchement(m.compteur, pas)) erreurs.push(nom + 'marche déclenchée à ' + m.compteur + ', pas un multiple du seuil ' + pas);
     });
   }
   // I291 (01/12/2026, déc. 103, MOTEUR §9.8 delta) — « ME MÉNAGER » NE REÇOIT NI « PASSER À 3-5 REPS » NI UNE DÉGRESSIVE PROPOSÉE, RECALCULÉ depuis les ENTRÉES (`reglage`) par les mêmes
@@ -10206,7 +10241,7 @@
         erreurs.push(nom + 'des reps qui ne chutent pas d’au moins ' + Math.round(M.CHUTE_DE_REPS * 100) + ' % sur ' + M.SEANCES_DE_CHUTE + ' séances');
       }
       if (r.grand !== true) erreurs.push(nom + 'un exercice qui n’est pas un gros mouvement');
-      if (!(x.compteur && x.compteur.compteur >= M.SEUIL_COMPTEUR)) erreurs.push(nom + 'un exercice dont le compteur de stagnation ne parle pas');
+      if (!(x.compteur && x.compteur.compteur >= M.pasDuCompteur(x.compteur))) erreurs.push(nom + 'un exercice dont le compteur de stagnation ne parle pas');
       if (plan.intention === 'entretien') erreurs.push(nom + 'en « Juste un carnet »');
       if (plan.edition) erreurs.push(nom + 'en Édition');
       if (plan.allegee) erreurs.push(nom + 'pendant une semaine allégée');
@@ -10362,8 +10397,9 @@
       if (m.premierEssai === true) {
         if (m.compteur !== 0 || m.declenchement !== true) erreurs.push(nom + 'le premier essai raté déclenche à compteur 0');
       } else {
-        if (typeof m.compteur !== 'number' || m.compteur < M.PAS_ESCALIER) erreurs.push(nom + 'la marche d’en dessous avant ' + M.PAS_ESCALIER + ' séances sans progrès');
-        if (m.declenchement === true && !M.estDeclenchement(m.compteur)) erreurs.push(nom + 'déclenchée à ' + m.compteur + ', pas un multiple de ' + M.PAS_ESCALIER);
+        var pasI = M.pasDuCompteur(x.compteur);
+        if (typeof m.compteur !== 'number' || m.compteur < pasI) erreurs.push(nom + 'la marche d’en dessous avant ' + pasI + ' séances sans progrès');
+        if (m.declenchement === true && !M.estDeclenchement(m.compteur, pasI)) erreurs.push(nom + 'déclenchée à ' + m.compteur + ', pas un multiple de ' + pasI);
       }
       if (!m.dessous || !m.dessous.slug) erreurs.push(nom + 'la marche d’en dessous sans exercice du dessous');
       else if (m.carte && m.carte.cible !== m.dessous.slug) erreurs.push(nom + 'la carte cible ' + m.carte.cible + ', pas ' + m.dessous.slug);
@@ -10765,6 +10801,7 @@
     planDesLignes: planDesLignes, gardeDeLigne: gardeDeLigne,
     rejouer: rejouer,
     verifierPlan: verifierPlan,
+    verifierSeuilDeStagnation: verifierSeuilDeStagnation,
     verifierCapacite: verifierCapacite,
     verifierNonLues: verifierNonLues,
     verifierCalisthenie: verifierCalisthenie,

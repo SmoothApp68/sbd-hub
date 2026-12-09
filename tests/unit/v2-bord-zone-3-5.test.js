@@ -25,7 +25,7 @@ const brute = (kg, reps, ressenti) => ({
   ressenti: ressenti === undefined ? null : ressenti, type_serie: 'travail', exercise_slug: 'dc'
 });
 const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false };
-const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 3, 18)).toISOString();
+const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 7, 18)).toISOString();
 function groupes(liste) {
   return liste.map(([kg, reps, ressenti], i) => ({
     seance: { id: 'H' + i, debut: jourN(i) },

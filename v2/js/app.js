@@ -9270,7 +9270,7 @@
     var avecConsigne = Object.keys(cs).filter(function (s) { return cs[s] && cs[s].consigne && cs[s].consigne.etat !== 'silence'; });
     var compteurDe = function (slug, n, meilleur) {
       return Object.assign({ meilleur: null, derniere: null, blocages: [] }, cs[slug].compteur || {},
-        { compteur: n }, meilleur ? { meilleur: meilleur } : {});
+        { compteur: n, pas: Moteur.SEUIL_COMPTEUR }, meilleur ? { meilleur: meilleur } : {});
     };
     if (demoModeEscalier() === 'degressive') return degressiveDeDemo(cs, copie, avecConsigne, compteurDe);
     if (demoModeEscalier() === 'plafond') return plafondDeDemo(cs, copie, avecConsigne, compteurDe);
@@ -9961,7 +9961,7 @@
         fondement: {
           seance: seance.id, jour: carte.jour, marche: Moteur.MARCHE_SEMAINE_ALLEGEE,
           reponse: moins ? Moteur.REPONSE_SERIE_DE_MOINS : (acceptee ? 'acceptee' : 'refusee'),
-          declencheur: carte.declencheur, compteur: carte.compteur, cites: carte.cites.slice(),
+          declencheur: carte.declencheur, compteur: carte.compteur, pas: carte.pas, cites: carte.cites.slice(),
           debut: acceptee ? carte.jour : null, fin: acceptee ? Moteur.finAllegee(carte.jour) : null,
           phase: p.phase, objectif: p.objectif
         },
@@ -10030,7 +10030,7 @@
       valeur_predite: 1, borne_basse: null, borne_haute: null,
       fondement: Object.assign({
         seance: seance.id, jour: Moteur.jourCivil(seance.debut), exercice: x.slug,
-        marche: marche, reponse: reponse, compteur: x.escalier.compteur, n: x.escalier.n,
+        marche: marche, reponse: reponse, compteur: x.escalier.compteur, pas: x.escalier.pas, n: x.escalier.n,
         zone: x.escalier.zone, phase: plan.phase,
         // MOTEUR §9.16 (60-2b, I40) — l'objectif gelé, jumeau de la phase.
         objectif: plan.objectif

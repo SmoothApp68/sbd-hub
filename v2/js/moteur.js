@@ -7741,6 +7741,36 @@
   // « la charge du jour », que la phrase ne cite JAMAIS (§12.8, delta 49-28 :
   // elle peut osciller sous le meilleur). Pure.
   var SEUIL_COMPTEUR = 4;
+  // 09/12/2026 (décisions 162 et 185, MOTEUR §14 delta, I283) — LE SEUIL DE L'ESCALIER, UNE FOIS : N = max(4, ⌈21 jours ÷ l'écart habituel de
+  // l'exercice⌉) séances suivies sans progrès avant « ça stagne » ; les marches suivantes à n × N. `SEUIL_COMPTEUR` (4) en est le PLANCHER (le débutant,
+  // l'exercice sans rythme connu, une séance par semaine). Le réglage (Franc, Normal, Prudent ; Me pousser, Me ménager) ne le module pas (déc. 139).
+  // 21 jours : une CONVENTION de l'app (aucune étude ne le fixe sur un exercice) ; la mesure M-2 (09/12/2026) a tenu la règle.
+  var FENETRE_STAGNATION_JOURS = 21;
+  function seuilDeStagnation(ecart, debutant) {
+    if (debutant === true) return SEUIL_COMPTEUR;
+    var e = nombre(ecart);
+    if (e === null || !(e > 0)) return SEUIL_COMPTEUR;
+    return Math.max(SEUIL_COMPTEUR, Math.ceil(FENETRE_STAGNATION_JOURS / e - 1e-9));
+  }
+  // Le seuil que PORTE un compteur (`compteurDe` le pose) ; un compteur sans seuil (un pari d'avant, une démonstration) garde 4.
+  function pasDuCompteur(c) {
+    var p = c ? nombre(c.pas) : null;
+    return p !== null && p >= SEUIL_COMPTEUR ? p : SEUIL_COMPTEUR;
+  }
+  // Le seuil de chaque exercice lu dans les compteurs figés des paris (leurs dates de séance) : pour les AUTRES exercices que celui qui s'ouvre
+  // (le blocage généralisé), dont le compteur vivant n'est pas rejoué. `{ exercice: pas }`.
+  function pasDesCompteurs(compteurs, debutant) {
+    var par = {}, sortie = {};
+    (compteurs || []).forEach(function (x) {
+      var t = x && x.exercice ? instant(x.debut) : null;
+      if (t !== null) (par[x.exercice] || (par[x.exercice] = [])).push(t);
+    });
+    Object.keys(par).forEach(function (slug) {
+      var e = ecartsDesJours(par[slug].sort(function (a, b) { return a - b; }));
+      sortie[slug] = seuilDeStagnation(e === null ? null : mediane(e), debutant === true);
+    });
+    return sortie;
+  }
   var BLOCAGES_CONNUS = 8;
   // ⚠️ PAS DE FENÊTRE : le rejeu couvre TOUTES les séances sous consigne. Les
   // blocages terminés (« plus long que d'habitude ») se comptent sur tout
@@ -7841,6 +7871,18 @@
     var repriseEnAttente = false;
     var zonePrecedente, premiere = true;
     var verdicts = [], blocages = [];
+    // 09/12/2026 (déc. 162, I283) — LE SEUIL DE L'ESCALIER de cet exercice, au rythme de SES séances (toutes, comptées ou non), et sa GARDE MONOTONE :
+    // au cours d'un même épisode (depuis la dernière remise à zéro ou le dernier progrès), le seuil ne baisse jamais sous celui qu'une phrase ou une marche a DÉJÀ porté
+    // (un compteur qui avait atteint le seuil d'alors) : `pasEcrit` le garde. Les premières estimations du rythme, avant tout affichage, ne comptent pas.
+    var instantsListe = liste.map(function (se) { return instant(se.debut); });
+    // `o.pasImpose` : un seuil DONNÉ par l'appelant (les cas du simulateur `coach49.py` et les bancs, qui ne connaissent que 4) ; l'app ne le passe jamais.
+    var impose = nombre(o.pasImpose);
+    var pasApres = function (i) {
+      if (impose !== null && impose >= SEUIL_COMPTEUR) return impose;
+      var e = ecartsDesJours(instantsListe.slice(0, i + 1).filter(function (t) { return t !== null; }));
+      return seuilDeStagnation(e === null ? null : mediane(e), debutantEnCours);
+    };
+    var pasEcrit = SEUIL_COMPTEUR;
     liste.forEach(function (se, i) {
       if (o.toutes !== true && se.sousConsigne !== true) {
         if (!premiere && repriseDe(liste.slice(0, i), se.debut, o) !== AUCUNE_REPRISE) repriseEnAttente = true;
@@ -7918,6 +7960,9 @@
       }
       // §13.6 (49-U20) — le MEILLEUR après la séance, avec chaque verdict : les
       // frères se lisent là (« avant », « maintenant », un meilleur en hausse).
+      var pasI = pasApres(i);
+      if (progres) pasEcrit = SEUIL_COMPTEUR;
+      else if (compteur >= pasI) pasEcrit = Math.max(pasEcrit, pasI);
       verdicts.push({ debut: se.debut, zone: k.zone === undefined ? null : k.zone, progres: progres,
                       suivie: suivie, remise_a_zero: rz, compteur: compteur,
                       meilleur: meilleur === null ? null : { palier: meilleur.palier, niveau: meilleur.niveau } });
@@ -7940,7 +7985,9 @@
         compteur = 0;
       }
     }
-    return { compteur: compteur, meilleur: meilleur, derniere: derniere, verdicts: verdicts, blocages: blocages };
+    var pasFinal = pasApres(liste.length - 1);
+    return { compteur: compteur, meilleur: meilleur, derniere: derniere, verdicts: verdicts, blocages: blocages,
+             pas: compteur > 0 ? Math.max(pasEcrit, pasFinal) : pasFinal };
   }
 
   // §12.8, §20 — la phrase du compteur. À 4 séances ou plus : « 25 kg × 12
@@ -7954,9 +8001,9 @@
   // ordinaires autour de « × » et avant « : » — comme la proposition de
   // chauffes (49-U10), et pas comme `chargeFois`. Signalé dans la PR.
   function phraseCompteur(c, blocages) {
-    if (!c || c.compteur < SEUIL_COMPTEUR || !c.meilleur || c.meilleur.niveau === null) return null;
+    if (!c || c.compteur < pasDuCompteur(c) || !c.meilleur || c.meilleur.niveau === null) return null;
     var b = blocages || c.blocages || [];
-    var courts = b.filter(function (d) { return d < SEUIL_COMPTEUR; }).length;
+    var courts = b.filter(function (d) { return d < pasDuCompteur(c); }).length;
     var plusLong = b.length >= BLOCAGES_CONNUS && courts * 4 >= b.length * 3;
     var cM = cite(FAIT, { quoi: 'meilleur' }), cR = cite(FAIT, { quoi: 'meilleur', champ: 'reps' });
     return Modele().charge(c.meilleur.palier, undefined, cM) + ' × ' + nombreFr(c.meilleur.niveau, cR) +
@@ -8268,9 +8315,10 @@
   function libelleAlleger() { return 'Décharge ' + DUREE_ALLEGEE_JOURS + ' jours'; }
   var PHRASE_REFUS = 'Séance normale. Au prochain blocage, je regarderai exercice par exercice.';
 
-  function estDeclenchement(c) {
-    var n = nombre(c);
-    return n !== null && n >= PAS_ESCALIER && n % PAS_ESCALIER === 0;
+  // `pas` : le seuil de l'exercice (`pasDuCompteur`), 4 sans lui.
+  function estDeclenchement(c, pas) {
+    var n = nombre(c), p = nombre(pas) !== null && pas >= PAS_ESCALIER ? pas : PAS_ESCALIER;
+    return n !== null && n >= p && n % p === 0;
   }
 
   // ── LES JOURS CIVILS, UNE FOIS (124, audit du 16/10/2026, 01 #14 : l'arithmétique était écrite trois fois — ici,
@@ -8313,12 +8361,17 @@
   // Rend `null` ou `{ declencheur, compteur, cites: [exercices] }`.
   // `candidats` (facultatif) : les exercices qui PEUVENT déclencher — ceux de
   // la séance qui s'ouvre, quand d'autres séances du même jour sont lues.
-  function blocageGeneralise(jours, jour, noms, candidats) {
+  // 09/12/2026 (déc. 162) — `pas` : `{ exercice: seuil }` (`pasDesCompteurs`, complété par le compteur vivant des exercices de la séance) ; 4 sans lui.
+  function pasDeLExercice(pas, x) {
+    var p = pas ? nombre(pas[x]) : null;
+    return p !== null && p >= PAS_ESCALIER ? p : PAS_ESCALIER;
+  }
+  function blocageGeneralise(jours, jour, noms, candidats, pas) {
     var J = jours || {}, d0 = numeroDuJour(jour);
     var nomDe = function (x) { return noms && noms[x] ? String(noms[x]) : String(x); };
     var aujourdhui = J[jour] || {};
     var declencheurs = Object.keys(aujourdhui).filter(function (x) {
-      return estDeclenchement(aujourdhui[x]) && (!candidats || candidats.indexOf(x) >= 0);
+      return estDeclenchement(aujourdhui[x], pasDeLExercice(pas, x)) && (!candidats || candidats.indexOf(x) >= 0);
     });
     if (d0 === null || !declencheurs.length) return null;
     declencheurs.sort(function (a, b) {
@@ -8336,15 +8389,18 @@
         if (max[x] === undefined || c > max[x]) max[x] = c;
       });
     });
-    var autres = Object.keys(max).filter(function (x) { return max[x] >= PAS_ESCALIER; });
+    var autres = Object.keys(max).filter(function (x) { return max[x] >= pasDeLExercice(pas, x); });
     if (autres.length < AUTRES_EXERCICES_MIN) return null;
     autres.sort(function (a, b) { return max[b] - max[a] || avantAlpha(nomDe(a), nomDe(b)); });
-    return { declencheur: d, compteur: nombre(aujourdhui[d]), cites: [d].concat(autres) };
+    // Le seuil que la phrase dit : le plus bas des exercices cités (chacun en a au moins autant).
+    var cites = [d].concat(autres);
+    return { declencheur: d, compteur: nombre(aujourdhui[d]), cites: cites,
+             pas: Math.min.apply(null, cites.map(function (x) { return pasDeLExercice(pas, x); })) };
   }
 
   // « A, B et C : aucun n'a progressé depuis 4 séances. » — au plus 4 noms ;
   // au-delà, les 3 premiers puis « et N autres exercices ».
-  function phraseCarte(noms) {
+  function phraseCarte(noms, pas) {
     var l = (noms || []).map(String);
     var liste;
     if (l.length > NOMS_MAX_CARTE) {
@@ -8354,7 +8410,7 @@
     } else {
       liste = l.join('');
     }
-    return liste + ' : aucun n\'a progressé depuis ' + nombreFr(PAS_ESCALIER, regle('constante')) + ' séances.';
+    return liste + ' : aucun n\'a progressé depuis ' + nombreFr(pasDeLExercice({ x: pas }, 'x'), regle('constante')) + ' séances.';
   }
 
   // 60 % des séries de travail de la routine, au plus proche, au moins une :
@@ -8539,7 +8595,7 @@
       return l && l.module === MODULE_ESCALIER && l.fondement && l.fondement.marche === MARCHE_SEMAINE_ALLEGEE;
     }).map(function (l) {
       var f = l.fondement;
-      return { id: l.id || null, seance: f.seance || null, jour: f.jour || jourCivil(f.debut),
+      var carte = { id: l.id || null, seance: f.seance || null, jour: f.jour || jourCivil(f.debut),
                declencheur: f.declencheur, compteur: nombre(f.compteur), reponse: f.reponse,
                debut: f.debut || null, fin: f.fin || null,
                // §14.5 (49-U15) — les exercices cités : une carte répondue dans
@@ -8549,6 +8605,9 @@
                // de chaque exercice cité, figée dans le pari (le pari se juge dessus).
                source: f.source === SOURCE_BAISSE ? SOURCE_BAISSE : 'blocage',
                avant: f.avant && typeof f.avant === 'object' && !Array.isArray(f.avant) ? Object.assign({}, f.avant) : null };
+      // 09/12/2026 (déc. 162) — le seuil écrit avec la carte ; une carte d'avant n'en a pas (4).
+      if (nombre(f.pas) !== null) carte.pas = pasDeLExercice({ x: f.pas }, 'x');
+      return carte;
     });
   }
 
@@ -8581,7 +8640,7 @@
       if (c && c.declencheur === declencheur && c.jour <= jour && (!derniere || c.jour > derniere.jour)) derniere = c;
     });
     if (!derniere) return true;
-    var seuil = derniere.compteur === null || derniere.compteur === undefined ? PAS_ESCALIER : derniere.compteur;
+    var seuil = derniere.compteur === null || derniere.compteur === undefined ? pasDeLExercice({ x: derniere.pas }, 'x') : derniere.compteur;
     return (compteurs || []).some(function (x) {
       return x && x.exercice === declencheur && x.jour > derniere.jour && x.jour <= jour &&
         nombre(x.compteur) !== null && nombre(x.compteur) < seuil;
@@ -8596,7 +8655,8 @@
     if (!carte || carte.reponse !== 'acceptee' || carte.source === SOURCE_BAISSE) return null;
     var c0 = nombre(carte.compteur);
     if (c0 === null) return null;
-    var prochain = c0 - (c0 % PAS_ESCALIER) + PAS_ESCALIER;
+    var pasC = pasDeLExercice({ x: carte.pas }, 'x');   // le seuil écrit avec la carte ; une carte d'avant : 4
+    var prochain = c0 - (c0 % pasC) + pasC;
     var apres = (compteurs || []).filter(function (x) {
       return x && x.exercice === carte.declencheur && x.jour > carte.jour && nombre(x.compteur) !== null;
     }).sort(function (a, b) { return avantAlpha(String(a.debut || a.jour), String(b.debut || b.jour)); });
@@ -9595,10 +9655,10 @@
   // allégée dont l'exercice était le déclencheur. Entre deux déclenchements,
   // la marche du dernier (le silence s'y lit : « la phrase quitte l'en-tête »).
   // 0 sous le premier déclenchement.
-  function nIsole(compteur, repondus) {
-    var c = nombre(compteur);
-    if (c === null || c < PAS_ESCALIER) return 0;
-    return Math.floor((c - PAS_ESCALIER) / PAS_ESCALIER) + 1 - (nombre(repondus) || 0);
+  function nIsole(compteur, repondus, pas) {
+    var c = nombre(compteur), p = pasDeLExercice({ x: pas }, 'x');
+    if (c === null || c < p) return 0;
+    return Math.floor((c - p) / p) + 1 - (nombre(repondus) || 0);
   }
 
   // Les déclenchements de `exercice` répondus par une carte de semaine allégée
@@ -9606,12 +9666,12 @@
   // déclencheur, un compteur au plus égal à celui d'aujourd'hui, et aucun
   // compteur plus bas n'a été vu sur cet exercice entre la carte et `jour`.
   // `cartes` : `cartesDesParis` ; `compteurs` : `[{ exercice, jour, compteur }]`.
-  function declenchementsRepondus(exercice, jour, compteur, cartes, compteurs) {
-    var c = nombre(compteur);
+  function declenchementsRepondus(exercice, jour, compteur, cartes, compteurs, pas) {
+    var c = nombre(compteur), p = pasDeLExercice({ x: pas }, 'x');
     if (c === null) return 0;
     return (cartes || []).filter(function (k) {
       var kc = nombre(k && k.compteur);
-      if (!k || k.declencheur !== exercice || kc === null || kc < PAS_ESCALIER || kc > c) return false;
+      if (!k || k.declencheur !== exercice || kc === null || kc < p || kc > c) return false;
       if (k.reponse !== 'acceptee' && k.reponse !== 'refusee') return false;
       if (!k.jour || k.jour > jour) return false;
       return !(compteurs || []).some(function (x) {
@@ -9680,7 +9740,7 @@
   // « Et tes autres exercices avancent » : aucun AUTRE exercice n'a eu un
   // compteur à 4 ou plus sur 0 à 7 jours (la fenêtre de la semaine allégée).
   // `jours` : la forme de `blocageGeneralise`.
-  function autresAvancent(jours, jour, exercice) {
+  function autresAvancent(jours, jour, exercice, pas) {
     var d0 = numeroDuJour(jour);
     if (d0 === null) return false;
     return !Object.keys(jours || {}).some(function (jr) {
@@ -9688,7 +9748,7 @@
       if (k === null || d0 - k < 0 || d0 - k > FENETRE_BLOCAGE_JOURS) return false;
       return Object.keys(jours[jr] || {}).some(function (x) {
         var c = nombre(jours[jr][x]);
-        return x !== exercice && c !== null && c >= PAS_ESCALIER;
+        return x !== exercice && c !== null && c >= pasDeLExercice(pas, x);
       });
     });
   }
@@ -9827,6 +9887,8 @@
                 exercice: f.exercice || l.exercise_slug || null, marche: f.marche,
                 reponse: f.reponse || null, compteur: nombre(f.compteur), debut: f.debut || null,
                 n: nombre(f.n_routine) };
+      // 09/12/2026 (déc. 162) — le seuil écrit avec la marche ; une marche d'avant n'en a pas (4).
+      if (nombre(f.pas) !== null) m.pas = pasDeLExercice({ x: f.pas }, 'x');
       // §10 bis (113) — une marche AU PLAFOND DE LA SALLE : son origine et le plafond qu'elle parie de tenir.
       if (f.origine === ORIGINE_SALLE_MAX) {
         m.origine = ORIGINE_SALLE_MAX;
@@ -9861,7 +9923,8 @@
       return x && x.exercice === m.exercice && x.jour > m.jour && nombre(x.compteur) !== null;
     }).sort(function (a, b) { return avantAlpha(String(a.debut || a.jour), String(b.debut || b.jour)); });
     var schema = m.marche === MARCHE_SCHEMA;
-    var prochain = schema ? PAS_ESCALIER : c0 - (c0 % PAS_ESCALIER) + PAS_ESCALIER;
+    var pasM = pasDeLExercice({ x: m.pas }, 'x');   // le seuil écrit avec la marche ; une marche d'avant : 4
+    var prochain = schema ? pasM : c0 - (c0 % pasM) + pasM;
     var precedent = schema ? null : c0;
     for (var i = 0; i < apres.length; i++) {
       var v = nombre(apres[i].compteur);
@@ -10109,7 +10172,7 @@
   //   poids du corps, aide (palier <= 0)        une série de moins si la routine en compte 3 ou plus, sinon le silence.
   //
   // Les crans (`cran`, `cinq`) se lisent sur l'historique : `consigneDExercice` les fige avec la consigne, comme le repli.
-  var ALLEGER_DES = 3 * PAS_ESCALIER;      // le 3e déclenchement : compteur 12
+  // Le 3e déclenchement : 3 × N (compteur 12 au seuil de 4) ; `compteur.pas`, le seuil de l'exercice (09/12/2026, déc. 162).
   var ALLEGER_PART = 0.95;
   function crans(seances, avant, palier, equipement, salle) {
     var P = nombre(palier);
@@ -10356,7 +10419,8 @@
   // avec son pari (`deja`), sans carte. Sinon, la première marche APRÈS la dernière proposée, qui a un objet ; les
   // marches sautées ne reviennent pas (une marche par déclenchement, dans cet ordre). Aucune : `null`, le coach
   // maintient. Rend `{ marche, deja }`.
-  function marcheAuPlafond(compteur, proposees, objets) {
+  function marcheAuPlafond(compteur, proposees, objets, pas) {
+    var pasP = pasDeLExercice({ x: pas }, 'x');
     var k = nombre(compteur);
     if (k === null) return null;
     var p = proposees || {}, o = objets || {};
@@ -10364,13 +10428,13 @@
     // atteint, la carte des leviers (une réponse, gardée) ; elle ne revient pas depuis le dernier progrès. Ensuite
     // seulement, aux déclenchements, la série de plus et la dégressive.
     if (!p[MARCHE_LEVIERS] && o[MARCHE_LEVIERS] === true) return { marche: MARCHE_LEVIERS, deja: null };
-    if (!estDeclenchement(k)) return null;
+    if (!estDeclenchement(k, pasP)) return null;
     var iDerniere = -1;
     MARCHES_PLAFOND.forEach(function (mk, i) { if (p[mk]) iDerniere = i; });
     if (iDerniere >= 0) {
       var d = p[MARCHES_PLAFOND[iDerniere]];
       var dc = nombre(d.compteur);
-      if (dc !== null && Math.floor(dc / PAS_ESCALIER) === Math.floor(k / PAS_ESCALIER)) {
+      if (dc !== null && Math.floor(dc / pasP) === Math.floor(k / pasP)) {
         return { marche: MARCHES_PLAFOND[iDerniere], deja: d };
       }
     }
@@ -10558,7 +10622,8 @@
     var c0 = nombre(m.compteur), P = nombre(m.plafond.charge), R = nombre(m.plafond.reps), n = nombre(m.n);
     if (c0 === null || P === null || R === null || n === null || n < 1) return null;
     var attendues = m.marche === MARCHE_SERIE_DE_PLUS ? n + 1 : n;
-    var prochain = c0 - (c0 % PAS_ESCALIER) + PAS_ESCALIER;
+    var pasO = pasDeLExercice({ x: m.pas }, 'x');
+    var prochain = c0 - (c0 % pasO) + pasO;
     var t0 = instant(m.debut);
     var parSeance = {};
     (compteurs || []).forEach(function (x) {
@@ -11965,9 +12030,9 @@
              bord: bordSansMonter(consigne),
              // 186 — TROIS SÉANCES AU-DESSUS DU HAUT : de quoi proposer la zone suivante, figé avec la consigne.
              depassement: depassementLong(seances, avant, consigne),
-             alleger: compteur.compteur >= ALLEGER_DES && consigne && consigne.zone
+             alleger: compteur.compteur >= 3 * pasDuCompteur(compteur) && consigne && consigne.zone
                ? crans(seances, avant, consigne.palier, o.equipement, salle) : null,
-             repli: compteur.compteur >= PAS_ESCALIER && consigne && consigne.zone
+             repli: compteur.compteur >= pasDuCompteur(compteur) && consigne && consigne.zone
                ? repliDansLaSalle(repliEscalier(marquees, avant, compteur.meilleur, consigne.zone,
                                                 { zoneAu: zoneAu, actuel: consigne.palier }), salle)
                : null,
@@ -11981,7 +12046,7 @@
              // §13.6 (49-U20) — LE FRÈRE QUI PROGRESSE PENDANT LE BLOCAGE, figé
              // avec la consigne. Ses frères ne sont demandés (`o.freres`, une
              // fonction) et rejoués que si le compteur est à 4 ou plus.
-             frere: compteur.compteur >= SEUIL_COMPTEUR && typeof o.freres === 'function'
+             frere: compteur.compteur >= pasDuCompteur(compteur) && typeof o.freres === 'function'
                ? frereDuBlocage(rejeu.complet.verdicts, o.freres, avant, o.mesure) : null };
     // 193-3 — la clé n'existe que pour une zone de plan : sans elle, la sortie est celle d'avant, octet pour octet.
     if (plan !== null) resultat.plan = plan;
@@ -12008,7 +12073,7 @@
       o.periodesSerieDePlus);
     return { marquees: marquees,
              complet: compteurDe(marquees, avant, { reglage: o.reglage, equipement: o.equipement,
-               correction: o.correction || null, corrections: o.correctionsDeZone || null, toutes: toutes === true,
+               correction: o.correction || null, corrections: o.correctionsDeZone || null, toutes: toutes === true, pasImpose: o.pasImpose,
                salle: o.salle || null }) };
   }
 
@@ -12061,7 +12126,7 @@
   // les consignes) : le compte, le meilleur, la dernière séance et les blocages
   // — pas le détail des verdicts, que rien ne relit hors des tests.
   function compteurFige(c) {
-    return { compteur: c.compteur, meilleur: c.meilleur, derniere: c.derniere, blocages: c.blocages };
+    return { compteur: c.compteur, meilleur: c.meilleur, derniere: c.derniere, blocages: c.blocages, pas: pasDuCompteur(c) };
   }
 
   // 165 (MOTEUR §9.22, §14.4, décision d'Aurélien du 24/10/2026) — UNE SÉANCE ALLÉGÉE NE SERT JAMAIS DE RÉFÉRENCE.
@@ -14881,6 +14946,10 @@
     carteRaccourcir: carteRaccourcir,
     chuteDe: chuteDe,
     SEUIL_COMPTEUR: SEUIL_COMPTEUR,
+    seuilDeStagnation: seuilDeStagnation,
+    pasDuCompteur: pasDuCompteur,
+    pasDesCompteurs: pasDesCompteurs,
+    FENETRE_STAGNATION_JOURS: FENETRE_STAGNATION_JOURS,
     compteurDe: compteurDe,
     consigneDeLaSeance: consigneDeLaSeance,
     finEffective: finEffective,

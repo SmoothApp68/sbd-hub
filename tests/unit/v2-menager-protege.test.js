@@ -88,7 +88,7 @@ describe('I291 — témoins : la réserve et le rythme de « Me ménager » ne c
 let nb = 0;
 const brute = (kg, reps) => ({ id: 'r' + (++nb), rang: nb, charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: 'squat' });
 const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false };
-const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 3, 18)).toISOString();
+const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 7, 18)).toISOString();
 const groupes = (liste) => liste.map(([kg, reps], i) => ({ seance: { id: 'H' + i, debut: jourN(i) },
   series: (Array.isArray(reps) ? reps : [reps, reps, reps]).map((r) => brute(kg, r)) }));
 const avantDe = (liste) => new Date(Date.parse(jourN(liste.length - 1)) + 3 * 864e5).toISOString();

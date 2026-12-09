@@ -39,7 +39,7 @@ describe('§12.9 — le compteur, lu par le plan', () => {
     const phrase = '25 kg × 12 reste ta meilleure charge de travail depuis 4 séances.';
     expect(x.entete.compteur).toBe(phrase);
     expect(x.pourquoi.compteur).toBe(phrase);
-    expect(x.compteur).toEqual({ compteur: 4, meilleur: { palier: 25, niveau: 12 } });
+    expect(x.compteur).toEqual({ compteur: 4, meilleur: { palier: 25, niveau: 12 }, pas: 4 });   // I283 : le seuil que porte le plan (4 sans rythme)
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 

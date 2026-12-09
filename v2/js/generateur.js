@@ -411,7 +411,30 @@
   }
 
   // `solo` : les zones dont TOUTES les places du programme sont des principaux (60-6, S4) — { cleDeZone : true }.
-  function ligne(catalogue, slug, motif, role, p, solo, spec) {
+  // Les zones prioritaires qu'un exercice travaille (ses muscles primaires, `zoneDe`).
+  function zonesDePriorite(fiche, priorites) {
+    var cles = [];
+    liste(fiche.muscles_primaires).forEach(function (m) {
+      var z = zoneDe(m);
+      if (z && contient(priorites, z.cle) && !contient(cles, z.cle)) cles.push(z.cle);
+    });
+    return cles;
+  }
+  // 163 — UNE fonction pour le plafond d'une priorité de zone : `bud` = { semaine : { zone : séries }, seance : { zone : true } }, la
+  // seconde remise à zéro à chaque séance. Rend vrai (et compte) si une des zones n'a pas encore sa série dans cette séance et en a
+  // moins de PRIORITE_PAR_SEMAINE dans la semaine. Sans `bud` (une place remplacée seule), la série est due, comme avant.
+  var PRIORITE_PAR_SEMAINE = 2;   // une convention prudente (ordre de grandeur de Scarpelli et RP), pas une mesure
+  function prendreSaSerie(bud, zones) {
+    if (!bud) return true;
+    var prise = false;
+    zones.forEach(function (z) {
+      if (bud.seance[z] || (bud.semaine[z] || 0) >= PRIORITE_PAR_SEMAINE) return;
+      bud.seance[z] = true; bud.semaine[z] = (bud.semaine[z] || 0) + 1; prise = true;
+    });
+    return prise;
+  }
+
+  function ligne(catalogue, slug, motif, role, p, solo, spec, bud) {
     var objectif = p.objectif, phase = p.phase;
     var priorites = liste(p.priorites), menager = liste(p.menager);
     var r = repsDeObjectif(objectif);
@@ -422,16 +445,16 @@
       (contient(PETITS, motif) && (role === 'I' || role === 'T') ? 3 : 0);
     var n = seriesDe(role, objectif);
     var prioEx = contient(priorites, slug) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
-    // Un muscle prioritaire, hors sèche (un exercice prioritaire l'est toujours, sèche comprise) : +1 série sur un
-    // secondaire, une isolation ou le tronc ; sur un principal seulement quand sa zone n'a aucune autre place dans le
-    // programme (`solo`) — sinon la priorité passe par les autres places de la zone (60-6, S4).
-    var prioMu = phase !== 'seche' && liste(fiche.muscles_primaires).some(function (m) {
-      var z = zoneDe(m);
-      return !!z && contient(priorites, z.cle);
-    });
-    if (prioEx || (prioMu && (role === 'S' || role === 'I' || role === 'T' ||
-                              (role === 'P' && possede(solo, cleDeZone(fiche)))))) n += 1;
     var menage = estMenagee(motif, menager);
+    // Un muscle prioritaire, hors sèche (un exercice prioritaire l'est toujours) : +1 série sur un secondaire, une isolation ou le
+    // tronc ; sur un principal seulement quand sa zone n'a aucune autre place dans le programme (`solo`) — sinon la priorité passe par
+    // les autres places de la zone (60-6, S4). Décision 163 (09/12/2026) : +1 PAR SÉANCE qui travaille la zone (la première place qui
+    // la porte), +2 PAR SEMAINE au plus et par zone (`zonesDePriorite`, `bud`) ; une place à ménager n'en reçoit aucune.
+    var zonesPrio = phase !== 'seche' ? zonesDePriorite(fiche, priorites) : [];
+    var eligible = zonesPrio.length > 0 && (role === 'S' || role === 'I' || role === 'T' ||
+                              (role === 'P' && possede(solo, cleDeZone(fiche))));
+    var prioMu = !menage && eligible && prendreSaSerie(bud, zonesPrio);
+    if (!menage && (prioEx || prioMu)) n += 1;
     if (spec) return ligneDeFamille(fiche, slug, motif, role, p, spec, n - seriesDe(role, objectif), prioEx, menage);
     reps = repsDeLaPlace(reps, motif, menage, objectif);
     return { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps,
@@ -448,7 +471,7 @@
     var barreDeLaFamille = !!spec.zone;
     var n = spec.n, reps = spec.reps, zone = spec.zone || null;
     var reculs = spec.reculs || 0, repsRecul = reculs ? spec.repsRecul : null;
-    if (barreDeLaFamille) { if (prioEx) { if (reculs) reculs += 1; else n += 1; } }
+    if (barreDeLaFamille) { if (prioEx && !menage) { if (reculs) reculs += 1; else n += 1; } }
     else n += bonus;
     if (menage) {
       if (zone === 'lourd') zone = specialite(objectif).programme.menageLourd;
@@ -667,9 +690,11 @@
       (gabarit[Number(parts[0])][1][Number(parts[1])][1] === 'P' ? zonesP : zonesAutres)[cleDeZone(fiche)] = true;
     });
     Object.keys(zonesP).forEach(function (cle) { if (!possede(zonesAutres, cle)) solo[cle] = true; });
+    var bud = { semaine: {}, seance: {} };   // 163 — le plafond des priorités de zone
     var gardees = {};     // 225 — les barres déjà gardées lourdes cette semaine (une grosse série par barre)
     return placerLesJambesLourdes(gabarit.map(function (rt, r) {
       var ex = [];
+      bud.seance = {};
       rt[1].forEach(function (pl, j) {
         var s = choix[r + '-' + j];
         if (!s) return;
@@ -679,7 +704,7 @@
           motif = gabarit[Number(kp[0])][1][Number(kp[1])][0];
         }
         if (!spec) spec = specEntretienForce(catalogue, s, motif, pl[1], p, gardees, debutant);
-        ex.push(ligne(catalogue, s, motif, pl[1], p, solo, spec));
+        ex.push(ligne(catalogue, s, motif, pl[1], p, solo, spec, bud));
       });
       // Stable : l'exercice prioritaire d'abord, puis par rôle.
       ex = trier(ex, function (x, y) {

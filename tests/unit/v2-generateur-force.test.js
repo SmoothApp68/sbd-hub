@@ -7,6 +7,7 @@
 // Les deux avec barre) y sont rejoués, avec leur raison, dans `reprises_de_60_6`. Ce que le fichier ne dit pas, les règles ci-dessous
 // le vérifient sur CHAQUE famille, de 2 à 6 jours : fréquence, espacement, places liées, reculs, zones.
 const fs = require('fs');
+const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
 const path = require('path');
 
 const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-193-2-programmes-force.json'), 'utf8'));
@@ -95,7 +96,7 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
       const rs = G.generer(cat, Object.assign(clone(c.entree), { famille: false }));
       expect(rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt),
         exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.menage, x.barre_fixe]) })))
-        .toEqual(ECART_SEC08(c));
+        .toEqual(ecartDuProgramme(c, ECART_SEC08(c)));
     });
   });
 

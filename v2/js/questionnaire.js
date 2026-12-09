@@ -876,7 +876,7 @@
       // de masse (§3, écran 6). Un exercice prioritaire, oui.
       voix: enSeche
         ? 'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.'
-        : 'Jusqu’à trois.',
+        : '1 ou 2 marchent le mieux, 3 au plus.',
       blocs: [
         { type: 'puces', cle: 'priorite', titre: 'Des exercices', multiple: true, valeurs: choix,
           options: Profil().EXERCICES_PRIORITAIRES },

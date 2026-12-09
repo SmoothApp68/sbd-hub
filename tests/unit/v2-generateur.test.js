@@ -9,6 +9,7 @@
 // La forme du catalogue du cas — slug → [équipement, principaux, secondaires] — est celle de la base ; le module lit
 // celle de l'app — slug → { equipement, muscles_primaires, muscles_secondaires } — et le test convertit.
 const fs = require('fs');
+const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
 const path = require('path');
 
 const CAS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-6-generateur.json'), 'utf8'));
@@ -59,7 +60,7 @@ describe('60-6 — generer : les 32 programmes du fichier de cas, à l’identiq
     test(c.id + ' — l’ordre des routines et des exercices, les 8 champs, la ligne « pourquoi »', () => {
       const cat = catalogue();
       const rs = G.generer(cat, entreeDe(c));
-      expect(rs.map((rt) => vue(cat, rt))).toEqual(ECART_SEC08(c));
+      expect(rs.map((rt) => vue(cat, rt))).toEqual(ecartDuProgramme(c, ECART_SEC08(c)));
     });
   });
 });
@@ -96,7 +97,7 @@ describe('60-6 — neVeuxPas : les 78 gestes du fichier de cas', () => {
         p = Object.assign({}, p, { ecartes: sortie.ecartes });
         touchee = c.routine;
       }
-      expect(vue(cat, rs[touchee])).toEqual(c.attendu_routine);
+      expect(vue(cat, rs[touchee])).toEqual(ecart163(c.programme, c.attendu_routine));
       rs.forEach((rt, i) => { if (i !== touchee) expect(rt).toEqual(routines[i]); });
       expect(p.ecartes.slice().sort()).toEqual(c.ecartes.slice().sort());
     });
@@ -378,7 +379,9 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     expect(ligne(avec, 'squat_barre').series).toBe(ligne(base, 'squat_barre').series);
     expect(ligne(avec, 'souleve_de_terre_barre').series).toBe(ligne(base, 'souleve_de_terre_barre').series);
     expect(ligne(avec, 'presse_a_cuisses').series).toBe(ligne(base, 'presse_a_cuisses').series + 1);
-    expect(ligne(avec, 'extension_jambes').series).toBe(ligne(base, 'extension_jambes').series + 1);
+    // 163 : +1 par SÉANCE (la première place de la zone), +2 par semaine au plus — plus « +1 par place » : l'extension de jambes, 2e place
+    // de sa séance après la presse, ne monte plus (voir `v2-priorites-plafond-163.test.js`).
+    expect(ligne(avec, 'extension_jambes').series).toBe(ligne(base, 'extension_jambes').series);
   });
 
   test('G4 — en sèche, une priorité de ZONE ne change rien ; celle d’un EXERCICE donne toujours sa série', () => {

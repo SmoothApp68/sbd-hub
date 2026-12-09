@@ -1862,6 +1862,9 @@
     // jamais coupée à l'écran. Elle n'existe que pour la phrase grise de base (une décharge a la sienne) ; une forme que le moteur ne sait pas raccourcir (repli, alléger, silence, ...) reste
     // entière. Rédigée sous capture, pour I26 ; I269 la relit contre le gris, I162 et I165 contre le verbe et la clause.
     var grisCourt = null, citesCourt = [];
+    // 09/12/2026 (décision 183) — ce que le coach n'a pas lu (MOTEUR §9.54), calculé ICI une fois : la tête courte garde le fait daté quand une décharge plus récente n'est pas lue, le « Pourquoi ? » dit la même chose.
+    var nonLuesX = c.nonLues && consigne.etat !== 'silence' && consigne.fondement && c.consigne && c.consigne.fondement &&
+      consigne.fondement.date && consigne.fondement.date === c.consigne.fondement.date ? c.nonLues : null;
     if (gris) {
       try {
         if (consigne.allegee) {
@@ -1871,7 +1874,7 @@
           if (capCA.texte && capCA.texte !== gris) { grisCourt = capCA.texte; citesCourt = (capCA.citations || []).filter(function (q) { return q.texte && capCA.texte.indexOf(q.texte) >= 0; }); }
           }
         } else if (capG && capG.texte === gris && !consigne.repli) {
-          var capCK = V.capturer(function () { return M.grisCourt(consigne, debut); });
+          var capCK = V.capturer(function () { return M.grisCourt(consigne, debut, nonLuesX); });
           if (capCK.texte) { grisCourt = capCK.texte; citesCourt = (capCK.citations || []).filter(function (q) { return q.texte && capCK.texte.indexOf(q.texte) >= 0; }); }
         }
       } catch (exCourt) { grisCourt = null; citesCourt = []; }
@@ -1899,8 +1902,6 @@
     // MOTEUR §9.54 (27/11/2026) — CE QUE LE COACH N'A PAS LU : les séances plus récentes que celle d'où la consigne repart, avec leur raison.
     // Le moteur les calcule (`consigneDExercice`, `nonLues`), UNE phrase les dit (`pourquoiNonLues`), I280 la relit. Seulement quand la consigne
     // appliquée repart de la même séance que celle du calcul (jamais une phrase sur une consigne qui n'est plus celle-là).
-    var nonLuesX = c.nonLues && consigne.etat !== 'silence' && consigne.fondement && c.consigne && c.consigne.fondement &&
-      consigne.fondement.date && consigne.fondement.date === c.consigne.fondement.date ? c.nonLues : null;
     var capNL = V.capturer(function () { return nonLuesX ? M.pourquoiNonLues(nonLuesX) : null; });
     var phraseNonLues = capNL.texte || null;
     if (pourquoi && phraseNonLues) pourquoi.nonLues = phraseNonLues;
@@ -8642,7 +8643,11 @@
       // I269
       if (typeof en.court === 'string' && en.court !== '') {
         var g = norm(en.gris), c = norm(en.court);
-        var extrait = g !== '' && c !== g && c.length < g.length && (
+        // 09/12/2026 (décision 183) — « Avant ta décharge, le 24 nov. : … » : le fait DATÉ du gris (sa date, son fait), introduit par la décharge que le « Pourquoi ? » dit ne pas lire ; plus long que le gris, jamais un autre fait.
+        var finDate = g.indexOf(' : '), prefixe = 'Avant ta décharge, ';
+        var avantDecharge = finDate > 0 && c.indexOf(prefixe) === 0 && /\(décharge\)/.test(norm(x.pourquoi && x.pourquoi.nonLues)) &&
+          c.slice(prefixe.length, prefixe.length + finDate + 3) === g.charAt(0).toLowerCase() + g.slice(1, finDate + 3);
+        var extrait = avantDecharge || g !== '' && c !== g && c.length < g.length && (
           g.slice(-c.length) === c ||
           (g.indexOf(c.replace(/\.$/, '')) === 0 && /^\s/.test(g.slice(c.replace(/\.$/, '').length))) ||
           g.replace(/,\s+semaine\s+\d+\s+sur\s+\d+/, '') === c);

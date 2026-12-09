@@ -7794,6 +7794,14 @@
       }).filter(Boolean));
   }
 
+  var memoPeriodesRendu = null;
+  function periodesAllegeesDuRendu() {
+    var cle = [local.blocs, local.seances, local.predictions, local.escalier, seance];
+    if (memoPeriodesRendu && memoPeriodesRendu.cle.every(function (x, i) { return x === cle[i]; })) return memoPeriodesRendu.valeur;
+    memoPeriodesRendu = { cle: cle, valeur: periodesAllegees() };
+    return memoPeriodesRendu.valeur;
+  }
+
   // Les séances terminées dont le geste `forme_ajustee` est noté (`sessions.gestes`) : la lecture unique de l'exemption de stagnation.
   function seancesAjusteesALaForme() {
     return (local.seances || []).filter(function (x) {
@@ -11651,6 +11659,8 @@
       elastiqueAAjouter: elastiqueAAjouter,
       surElastique: function (i, j) { ouvrirFeuille('elastique', i, j); },
       precedent: precedentDe,
+      // 09/12/2026 (décision 183) — les périodes allégées, pour « (décharge) » sur la bande de PRÉC. (mémo : même corpus, même rendu ; jamais recalculé à la frappe).
+      periodesAllegees: periodesAllegeesDuRendu,
       fantome: function (i, j) {
         return fantomeDe(i, j);
       },

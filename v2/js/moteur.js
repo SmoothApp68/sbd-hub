@@ -465,16 +465,30 @@
       var vue = vueDeSeance(se);
       var d = instant(se && se.debut);
       var zs = zonesDeLaSeanceDePlan(vue, (groupes || [])[i], zonesDeRoutine);
-      return { i: i, d: d, zs: zs, membre: zs.indexOf(zonePlan) >= 0, compte: Modele().vote(se, 'palier') && vue.retenues.length > 0 };
+      // 09/12/2026 (MOTEUR §9.22, §9.9) — UNE SÉANCE NEUTRE (décharge, allégée) RESTE UNE PRÉSENCE POUR LE RYTHME : ses reps retenues sont vides
+      // (elle ne vote pas), donc aucune zone ; sans cette ligne elle sortait de la sous-histoire et la 1re séance d'après passait pour une reprise.
+      // Rangée par les reps de ses séries faites, elle n'est QUE présence : `compte` reste faux (aucune référence, I60), et seule elle ne ferme
+      // pas l'historique de la zone (`presenceSeule`).
+      var presenceSeule = false;
+      if (!zs.length && vue.neutre === true) {
+        zs = zonesDeLaSeanceDePlan({ retenues: parRole(vue.series, ROLES_RETENUS) }, (groupes || [])[i], null);
+        presenceSeule = zs.indexOf(zonePlan) >= 0;
+      }
+      return { i: i, d: d, zs: zs, membre: zs.indexOf(zonePlan) >= 0, presenceSeule: presenceSeule, compte: Modele().vote(se, 'palier') && vue.retenues.length > 0 };
     }).filter(function (x) { return x.d !== null && (t === null || x.d < t); });
+    var vraisMembres = 0;
     infos.forEach(function (x) {
-      if (x.membre) { membres.push(x.i); if (x.compte && (tDerniere === null || x.d > tDerniere)) tDerniere = x.d; }
+      if (x.membre) {
+        membres.push(x.i);
+        if (!x.presenceSeule) vraisMembres++;
+        if (x.compte && (tDerniere === null || x.d > tDerniere)) tDerniere = x.d;
+      }
     });
     if (tDerniere !== null) {
       infos.forEach(function (x) { if (!x.membre && x.compte && x.d > tDerniere) autreDepuis = true; });
     }
     var perimee = tDerniere !== null && t !== null && autreDepuis && (t - tDerniere) / JOUR > ZONE_PERIMEE_JOURS;
-    if (!membres.length || perimee) {
+    if (!vraisMembres || perimee) {
       // La zone d'AVANT, pour le report : celle de la dernière séance de l'exercice, lue sur ce qui a été fait (ou sur sa routine),
       // jamais rejouée — une habitude mêlée d'anciennes séances Mix y lirait « Mix » et le report ne partirait pas.
       var derniere = null;
@@ -492,7 +506,7 @@
     (seances || []).forEach(function (se, i) {
       if (gardes[i]) { gs.push(groupes[i]); ss.push(se); }
     });
-    return { mode: 'zone', groupes: gs, seances: ss, n: membres.length, perimee: false };
+    return { mode: 'zone', groupes: gs, seances: ss, n: vraisMembres, perimee: false };
   }
 
   // ── §9.2 — LE NIVEAU VALIDÉ ──────────────────────────────────────────────
@@ -5653,6 +5667,9 @@
   // que la colonne PRÉC. et la feuille du « Pourquoi » disent déjà) et garde le verbe avec son chiffre (I162). Une CAUSE (« la dernière sans marge ») est un fait que le
   // verbe annonce : avec elle, la phrase reste entière. `tete` peut être une fonction : le fait n'est rédigé (donc cité, I26) que s'il est dit.
   function grisDuVerbe(c, v, tete, zoneBas, zoneHaut, court) {
+    // 09/12/2026 (décision 183) — `court === 'avant_decharge'` : la forme courte GARDE le fait daté de la séance lue (la tête est déjà « Avant ta décharge, le 24 nov. : … ») ;
+    // le verbe qui garde sans cause ni chute se dit « Tu restes là. » (la ligne est déjà dans le fait). Tout autre verbe garde sa phrase entière.
+    var avantDecharge = court === 'avant_decharge';
     var cause = v.cause ? (v.sansMarge.derniere ? ', la dernière sans marge' : ', une série sans marge') : '';
     var seul = court === true && !v.cause;
     var debut = function (sep) { return seul ? '' : (typeof tete === 'function' ? tete() : tete) + sep; };
@@ -5670,6 +5687,7 @@
     var tombee = v.tombee !== null && v.tombee !== undefined && !v.cause ? 'Dernière série à ' + nombreFr(v.tombee, cite(FAIT, { quoi: 'palier', champ: 'reps' })) + DEUX_POINTS : '';
     if (v.verbe === VERBES.GARDE_CIBLE && tombee) return (court === true ? '' : (typeof tete === 'function' ? tete() : tete) + '. ') + tombee + tuRestes(c) + versZone + '.';
     if (v.verbe === VERBES.BORNE && tombee) return (court === true ? '' : (typeof tete === 'function' ? tete() : tete) + '. ') + tombee + (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c) + versZone + '.';
+    if (avantDecharge && v.verbe === VERBES.GARDE_CIBLE && !v.cause && versZone === '') return debut('. ') + 'Tu restes là.';
     if (v.verbe === VERBES.GARDE_CIBLE) return debut(cause + '. ') + tuRestes(c).charAt(0).toUpperCase() + tuRestes(c).slice(1) + versZone + '.';
     if (v.verbe === VERBES.BORNE) return debut(cause + '. ') + (v.baisse ? 'Ta cible passe à ' : 'Ta cible : ') + ligneDeLaConsigne(c) + versZone + '.';
     return (typeof tete === 'function' ? tete() : tete) + '.';
@@ -5960,6 +5978,10 @@
   // ══ FIN DE L'ANNONCE ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
   function phraseGrise(c, reference, court) {
+    // `court === 'avant_decharge'` (09/12/2026, décision 183) : la forme courte d'une consigne dont une décharge plus récente n'est pas lue ; elle ne change que la progression
+    // à fait daté (plus bas), toute autre branche la traite comme la forme courte ordinaire.
+    var avantDecharge = court === 'avant_decharge';
+    if (avantDecharge) court = true;
     var f = c.fondement || {};
     var z = zoneParCle(c.zone);
     var hi = z === null ? null : z.haut;
@@ -6015,6 +6037,12 @@
         if (f.effortVise && f.effortVise.effet === 'garde') return annonceDe('effort', { ev: f.effortVise, consigne: c, moment: 'aujourdhui' });
         // PR 4a — LE VERBE VIENT DE LA LIGNE (`verbeDeLaConsigne`), plus de l'état : « sans marge » ne se dit que si le verbe le rend vrai.
         // 200b — la cible (dernière fois + 1) encore sous le bas de la zone : « vers tes 6-8 » (VOIX, I26).
+        // 09/12/2026 (décision 183) — après une décharge non lue : « Avant ta décharge, le 24 nov. : 81,3 kg × 12. Tu restes là. » — le fait DATÉ de la séance lue, jamais retiré.
+        if (avantDecharge && court === true && f.date) {
+          return grisDuVerbe(c, verbeDeLaConsigne(c), function () {
+            return 'Avant ta décharge, ' + quand(f.date, reference, false, cite(FAIT, { quoi: 'palier' })) + DEUX_POINTS + auPalier();
+          }, z === null ? null : z.bas, z === null ? null : z.haut, 'avant_decharge');
+        }
         return grisDuVerbe(c, verbeDeLaConsigne(c), function () { return jour() + DEUX_POINTS + auPalier(); }, z === null ? null : z.bas, z === null ? null : z.haut, court);
 
       case 'test_propose':
@@ -7316,10 +7344,13 @@
 
   // 21/11/2026 (« Simplifier », pilote 3+1) — LA TÊTE COURTE, écrite par le moteur : la phrase grise sans le fait daté (« Une rep de plus : 90 kg × 9. », « On essaie
   // 92,5 kg. »), ou `null` quand la phrase est déjà ce qu'elle est (aucune forme plus courte). Le plan la rédige sous capture (I26) et I162 la relit ; l'écran ne coupe rien.
-  function grisCourt(consigne, reference) {
+  // 09/12/2026 (décision 183, MOTEUR §9.53 delta) — `nonLues` (`seancesNonLues`) : quand une séance de DÉCHARGE plus récente que celle d'où la consigne repart n'est pas lue, la forme courte garde
+  // le fait daté (« Avant ta décharge, le 24 nov. : 81,3 kg × 12. Tu restes là. »), pour que la cible ne se lise ni comme +2 reps ni comme une baisse sans raison. Seulement ce cas.
+  function grisCourt(consigne, reference, nonLues) {
     if (!consigne) return null;
     var pleine = phraseGrise(consigne, reference);
-    var court = phraseGrise(consigne, reference, true);
+    var decharge = Array.isArray(nonLues) && nonLues.some(function (x) { return x && x.cause === 'decharge'; });
+    var court = phraseGrise(consigne, reference, decharge ? 'avant_decharge' : true);
     return typeof court === 'string' && court !== '' && court !== pleine ? court : null;
   }
 

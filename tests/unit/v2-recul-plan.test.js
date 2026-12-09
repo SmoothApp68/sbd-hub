@@ -37,31 +37,31 @@ function entrees(se, extra) {
 }
 
 describe('193-1 — le plan des reculs', () => {
-  test('150 × 4 puis trois reculs : la ligne recul est hors couverture, à 142,5 kg (5 %, le départ tiré de la table), avec son fantôme', () => {
+  test('150 × 4 puis trois reculs : la ligne recul est hors couverture, à 137,5 kg (7,5 %, le départ tiré de la table : 0 % de la table, 6 reps avec 2 en réserve des deux côtés, + 7,5 % de fatigue), avec son fantôme', () => {
     const e = entrees(seance(3));
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
     expect(x.lignes.map((l) => [l.type, l.role])).toEqual([['travail', 'ligne'], ['recul', 'hors'], ['recul', 'hors'], ['recul', 'hors']]);
     x.lignes.slice(1).forEach((l) => {
-      expect(l.recul.charge).toBe(142.5);
-      expect(l.fantome).toEqual({ charge: 142.5, reps: null, source: 'recul' });
-      expect(l.prerempli.charge_kg).toBe(142.5);
+      expect(l.recul.charge).toBe(137.5);
+      expect(l.fantome).toEqual({ charge: 137.5, reps: null, source: 'recul' });
+      expect(l.prerempli.charge_kg).toBe(137.5);
       expect(l.prerempli.reps).toBe(6);
     });
     expect(x.reculs.grosse).toBe(150);
     expect(x.reculs.depart).toBe(true);
-    expect(x.reculs.phrase.replace(/[\u00a0\u202f]/g, ' ')).toBe('Recul : 142,5 kg, 5 % sous ta grosse série.');
+    expect(x.reculs.phrase.replace(/[\u00a0\u202f]/g, ' ')).toBe('Recul : 137,5 kg, 7,5 % sous ta grosse série.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     expect(T.verifierPhrases(p)).toEqual([]);
   });
 
-  test('266 — sans historique de reculs, le départ est tiré de la table (5 %), dit dans le Pourquoi ; I147 refuse un 10 % forcé', () => {
+  test('266 — sans historique de reculs, le départ est tiré de la table (7,5 %), dit dans le Pourquoi ; I147 refuse un 10 % forcé', () => {
     const e = entrees(seance(3));
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
     expect(x.reculs.depart).toBe(true);
     expect(x.reculs.deduit).toBe(true);
-    expect(x.reculs.ecart).toBe(0.05);
+    expect(x.reculs.ecart).toBe(0.075);
     expect(x.reculs.pourquoi).toContain('tiré de la table des reps');
     expect(T.verifierPlan(p, e).erreurs.filter((m) => m.indexOf('I147') === 0)).toEqual([]);
     const f = JSON.parse(JSON.stringify(p));
@@ -77,7 +77,7 @@ describe('193-1 — le plan des reculs', () => {
     [1, 2, 3].forEach((i) => {
       expect(paris[i].fondement.role).toBe('recul');
       expect(paris[i].fondement.rang).toBe('r' + i);
-      expect(paris[i].fondement.charge).toBe(142.5);
+      expect(paris[i].fondement.charge).toBe(137.5);
       expect(paris[i].valeur_predite).toBe(6);
       expect(paris[i].grandeur).toBe('reps');
     });
@@ -185,11 +185,11 @@ describe('193-1 — l’observation d’un pari de recul', () => {
   test('une série de recul observe le pari de SON rang texte, et compte ses reps', () => {
     const p = T.planDeSeance(entrees(seance(2))).exercices[0];
     const pari = Object.assign({}, p.paris[1], { id: 'p1', set_observe: null, valeur_observee: null });
-    const serie = { id: 'sr', charge_kg: 142.5, reps: 5, type_serie: 'recul', exercise_slug: 'sq' };
+    const serie = { id: 'sr', charge_kg: 137.5, reps: 5, type_serie: 'recul', exercise_slug: 'sq' };
     const a = S.parisAObserver([pari], serie, 'r1', [serie]);
     expect(a).toEqual([pari]);
     expect(S.parisAObserver([pari], serie, 'r2', [serie])).toEqual([]);
-    const vue = M.observationDe(pari.fondement, { enBase: true, id: 'sr', charge: 142.5, reps: 5 });
+    const vue = M.observationDe(pari.fondement, { enBase: true, id: 'sr', charge: 137.5, reps: 5 });
     expect(vue.set_observe).toBe('sr');
     expect(vue.valeur_observee).toBe(5);
   });

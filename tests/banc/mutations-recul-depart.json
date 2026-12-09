@@ -1,0 +1,43 @@
+[
+ {
+  "nom": "182-1-la-fatigue-retombe-a-5-pour-cent",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var RECUL_FATIGUE = 0.075;",
+  "nouveau": "var RECUL_FATIGUE = 0.05;",
+  "unitaires": ["tests/unit/v2-recul-charge.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "182-2-la-borne-des-proteges-est-retiree",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var bas = prudent === true ? RECUL_DEPART_MIN_PRUDENT : RECUL_DEPART_MIN;",
+  "nouveau": "var bas = RECUL_DEPART_MIN;",
+  "unitaires": ["tests/unit/v2-recul-charge.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "182-3-les-reps-visees-au-lieu-des-reps-reelles",
+  "fichier": "v2/js/plan.js",
+  "ancien": "      if (ligneGrosse.validee) grosseReps = nombre(srG.reps);\n      else {",
+  "nouveau": "      if (false) grosseReps = nombre(srG.reps);\n      else {",
+  "unitaires": ["tests/unit/v2-recul-charge.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "182-4-me-menager-ne-protege-plus-le-depart",
+  "fichier": "v2/js/plan.js",
+  "ancien": "o.protegee === true || M.prudence({ reglage: o.reglage }).menager === true;",
+  "nouveau": "o.protegee === true;",
+  "unitaires": ["tests/unit/v2-recul-charge.test.js"],
+  "banc": "aucun"
+ },
+ {
+  "nom": "182-temoin-l-arrondi-interne-ne-change-rien",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return Math.min(RECUL_ECART_MAX, Math.max(bas, Math.round(v * 1e6) / 1e6));",
+  "nouveau": "return Math.min(RECUL_ECART_MAX, Math.max(bas, Math.round(v * 1e7) / 1e7));",
+  "unitaires": ["tests/unit/v2-recul-charge.test.js"],
+  "banc": "aucun",
+  "attendu": "survit"
+ }
+]

@@ -63,6 +63,49 @@ describe('165 — la reprise après la décharge', () => {
   });
 });
 
+// ── 09/12/2026 — LA DÉCHARGE RESTE UNE PRÉSENCE, AUSSI AVEC UNE ZONE DE PLAN (MOTEUR §9.22, §9.9) ────────────────
+// Une séance neutre n'a aucune rep retenue : rangée par elles, elle sortait de la sous-histoire de la zone et la 1re séance
+// d'après la décharge passait pour une « reprise après une pause » (cas d'Alexis : squat hebdomadaire, zone « lourd »).
+describe('la décharge est une présence pour la reprise, avec une zone de plan', () => {
+  const g = (id, debut, sets) => ({
+    seance: { id: id, debut: debut, routine_id: 'R' },
+    series: sets.map((s, k) => ({ id: id + k, charge_kg: s[0], reps: s[1], reserve: s[2], rpe: null, type_serie: 'travail', validee_a: debut }))
+  });
+  const HEBDO = [
+    g('a', jour(10, 13), [[110, 5], [110, 5]]), g('b', jour(10, 20), [[115, 5], [115, 5]]), g('c', jour(10, 27), [[115, 5], [115, 5]]),
+    g('d', jour(11, 3), [[120, 5, 0]]), g('e', jour(11, 10), [[120, 5, 0], [120, 5, 0]]), g('f', jour(11, 16), [[120, 3]]),
+    g('x', jour(11, 30), [[120, 3]]), g('y', jour(12, 4), [[120, 3]])   // la décharge du 30/11 au 06/12
+  ];
+  const DEC = [{ debut: '2026-11-30', fin: '2026-12-06' }];
+  const lundi = jour(12, 8);
+  const calc = (h, avant, plus) => M.consigneDExercice(h, null, avant, Object.assign({}, BASE, { reglage: 'franc' }, plus || {})).consigne;
+
+  test('DISCRIMINANT — avec la zone du plan, la séance d’après la décharge n’est PAS une reprise (comme sans zone)', () => {
+    const sans = calc(HEBDO, lundi, { periodesAllegees: DEC });
+    const avec = calc(HEBDO, lundi, { periodesAllegees: DEC, zonePlan: 'lourd' });
+    expect(sans.etat).toBe('progression');
+    expect(avec.etat).toBe('progression');
+    expect(avec.ligne).toEqual(sans.ligne);
+  });
+
+  test('la décharge n’est jamais la référence de charge (I60) : la consigne reste celle de la dernière séance normale', () => {
+    const avec = calc(HEBDO, lundi, { periodesAllegees: DEC, zonePlan: 'lourd' });
+    expect(avec.fondement.date).toBe(jour(11, 16));
+  });
+
+  test('une vraie reprise (4 semaines sans AUCUNE séance de l’exercice) reste une reprise, avec ou sans zone', () => {
+    const vieux = HEBDO.slice(0, 5);
+    expect(calc(vieux, jour(12, 14)).etat).toBe('reprise_courte');
+    expect(calc(vieux, jour(12, 14), { zonePlan: 'lourd' }).etat).toBe('reprise_courte');
+  });
+
+  test('une décharge seule dans la zone ne ferme pas l’historique : première fois dans la zone, comme avant', () => {
+    const mix = [g('m1', jour(10, 12), [[80, 9], [80, 9]]), g('m2', jour(10, 19), [[80, 9], [80, 9]]), g('dd', jour(11, 30), [[120, 3]])];
+    const r = M.consigneDExercice(mix, null, lundi, Object.assign({}, BASE, { zonePlan: 'lourd', periodesAllegees: DEC }));
+    expect(r.consigne.fondement && r.consigne.fondement.zonePlan ? r.consigne.fondement.zonePlan.mode : 'premiere').toBe('premiere');
+  });
+});
+
 // ── LE PLAN : pendant la décharge, ni « garde-en » ni question ; la feuille dit « Décharge » ────────────────
 const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');

@@ -2589,11 +2589,14 @@
   function sansPeriodesAllegees(seances, periodes) {
     var ps = (periodes || []).filter(function (p) { return p && p.debut && p.fin; });
     if (!ps.length) return seances || [];
+    return (seances || []).filter(function (s) { return !dansUnePeriodeAllegee(s, ps); });
+  }
+  // 09/12/2026 (décision 183) — UN SEUL prédicat : le jour civil de la séance tombe dans une période allégée (`[{ debut, fin }]`, `periodesAllegees()` de l'app). Lu par
+  // `sansPeriodesAllegees` (les reculs) et par la bande « Mardi 1er déc. (décharge) : … » (`bandeDePrecedent`).
+  function dansUnePeriodeAllegee(s, periodes) {
     var Mo = racine.THMoteur;
-    return (seances || []).filter(function (s) {
-      var d = s && s.debut && Mo ? Mo.jourCivil(s.debut) : null;
-      return !(d && ps.some(function (p) { return p.debut <= d && d <= p.fin; }));
-    });
+    var d = s && s.debut && Mo ? Mo.jourCivil(s.debut) : null;
+    return !!(d && (periodes || []).some(function (p) { return p && p.debut && p.fin && p.debut <= d && d <= p.fin; }));
   }
 
   // 193-5 (MOTEUR §9.28) — LES SÉANCES À RECULS de l'exercice, la plus récente d'abord (jusqu'à `max`) : la correction du max du jour se
@@ -2821,7 +2824,9 @@
   // CHARGE seule : des reps différentes (9, 8, 7) restent sur la bande. Sinon `null` et la colonne PRÉC. reste, ligne à ligne
   // (`correspondant`). Le jour se lit sur `debut` (le champ réel d'une séance ; il n'existe pas de `date`). C'est toujours « la dernière fois » (décision 49), lue sur `prec` seul, jamais sur la saisie en cours.
   // Rend le texte et ses deux morceaux (le jour, la phrase en gras) ; l'écran n'écrit rien d'autre.
-  function bandeDePrecedent(prec, maintenant) {
+  // 09/12/2026 (décision 183) — `periodes` : les périodes allégées (`periodesAllegees()`) ; la séance qui y tombe se dit « (décharge) » : « Mardi 1er déc. (décharge) : 81,3 kg × 10, 10 »
+  // (le coach repart de la dernière séance non allégée, le gris le dit). Aucun chiffre ne change ; sans période, la bande est celle d'avant.
+  function bandeDePrecedent(prec, maintenant, periodes) {
     if (!prec || !prec.series || !prec.seance) return null;
     var M = racine.THModele;
     var travail = prec.series.filter(function (x) { return estTravail(x); });
@@ -2837,8 +2842,10 @@
     }
     var jour = M.jourDeLaBande(prec.seance.debut, maintenant);
     if (!jour) return null;
+    var decharge = dansUnePeriodeAllegee(prec.seance, periodes);
+    if (decharge) jour += ' (d\u00e9charge)';
     var phrase = M.phraseDeLaBande(charge, reps);
-    return { jour: jour, phrase: phrase, texte: jour + ' : ' + phrase };
+    return { jour: jour, phrase: phrase, texte: jour + ' : ' + phrase, decharge: decharge };
   }
 
   // ── §7 septendecies.3 — LE PLAN : ce que le moteur propose, série par série ──
@@ -3699,6 +3706,7 @@
     precedent: precedent,
     correspondant: correspondant,
     bandeDePrecedent: bandeDePrecedent,
+    dansUnePeriodeAllegee: dansUnePeriodeAllegee,
     derniereSaisie: derniereSaisie,
     fantome: fantome,
     casesManquantes: casesManquantes,

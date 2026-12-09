@@ -3520,7 +3520,8 @@
   function bandeDuBloc(bloc, vue, g) {
     if (vue.programme || bloc.superset || !bloc.exercices || bloc.exercices.length !== 1) return null;
     if (g.mesure !== 'charge_reps' || g.elastique || typeof vue.precedent !== 'function') return null;
-    return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug));
+    // 09/12/2026 (décision 183) — « (décharge) » : la séance de PRÉC. tombe dans une période allégée, que l'app donne (`vue.periodesAllegees`) ; l'écran ne la calcule pas.
+    return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug), undefined, typeof vue.periodesAllegees === 'function' ? vue.periodesAllegees() : null);
   }
 
   function classeDeGrille(g) {

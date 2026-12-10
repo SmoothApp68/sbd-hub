@@ -157,8 +157,10 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
 });
 
 describe('D2 — corriger une série validée', () => {
-  test('la case remplie sélectionne son chiffre au toucher (rendu.js)', () => {
+  test('la case d’une série VALIDÉE sélectionne son chiffre au toucher ; une série pas encore validée garde le curseur (rendu.js)', () => {
     expect(RENDU).toMatch(/setSelectionRange\(0, input\.value\.length\)/);
+    expect(RENDU).toMatch(/if \(o\.selectionne !== true \|\| input\.value === ''\) return;/);
+    expect(RENDU).toMatch(/selectionne: !!s\.faite && !vue\.programme/);
   });
   test('une correction qui appelle la question est retenue à la frappe et posée à la sortie (app.js)', () => {
     expect(APP).toMatch(/if \(questionDeCorrection\(i, j, retenue\)\) \{ correctionsRetenues\[s0\.id\] = retenue; return; \}/);

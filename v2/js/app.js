@@ -5186,7 +5186,7 @@
     await poserSeance(true);
     allerA(Routeur.SAISIE, {}, true);
     rendreSeance();
-    if (racine.scrollTo) racine.scrollTo(0, 0);   // Carnet (D8) — une séance neuve s'ouvre en haut
+    try { racine.scrollTo(0, 0); } catch (e) { /* Carnet (D8) — une séance neuve s'ouvre en haut ; sans fenêtre, rien */ }
     // §14.4 (49-U14) — une séance créée PENDANT une semaine allégée ne garde
     // que ses lignes allégées.
     await appliquerAllegee();

@@ -3009,7 +3009,9 @@
       surSaisie(input.value);
     });
     input.addEventListener('blur', tairePlafond);
-    // Carnet (10/12/2026, relevé D2) — TOUCHER UNE CASE REMPLIE SÉLECTIONNE SON CHIFFRE : ce qu'on tape le remplace. Le curseur
+    // Carnet (10/12/2026, relevé D2) — TOUCHER UNE CASE D'UNE SÉRIE VALIDÉE (`options.selectionne`) SÉLECTIONNE SON CHIFFRE : ce
+    // qu'on tape le remplace. Une série pas encore validée garde le curseur (on continue une frappe : « 8 » puis « 5 », §7
+    // quinvicies quinquies). Le curseur
     // posé là où tombait le doigt faisait « 89 » d'un « 8 » tapé devant « 9 ». Le téléphone pose son curseur après le focus :
     // on resélectionne au tour suivant, et le premier relâché après le focus ne désélectionne pas.
     var vientDEntrer = false;
@@ -3017,7 +3019,7 @@
       try { if (doc.activeElement === input && input.value !== '') input.setSelectionRange(0, input.value.length); } catch (e) { /* champ sans sélection */ }
     };
     input.addEventListener('focus', function () {
-      if (input.value === '') return;
+      if (o.selectionne !== true || input.value === '') return;
       vientDEntrer = true;
       toutSelectionner();
       setTimeout(toutSelectionner, 0);
@@ -5237,6 +5239,7 @@
         function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v); },
         { indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
           ferme: c.cle === 'reps' && !vue.programme,
+          selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
           surQuitte: typeof vue.surChampQuitte === 'function'
             ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
       caseSerie.setAttribute('data-champ', nom);

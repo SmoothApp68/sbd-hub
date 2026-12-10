@@ -3512,14 +3512,39 @@
   //   · rend `{ depuis, cible, iExo, iSerie }` (`depuis` en ms : l'instant de la validation), ou `null`.
   //
   // À égalité d'instant, la première série dans l'ordre de la séance (celle de `derniereValidation`).
-  function reposAReprendre(seance, cibleDe, maintenant) {
-    if (!seance || seance.statut !== EN_COURS || typeof cibleDe !== 'function') return null;
+  // La dernière série validée de la séance (la plus récente `validee_a`) : `{ t, iExo, iSerie }` ou `null`. UNE lecture, pour le
+  // repos à reprendre et pour l'endroit où reprendre la séance (carnet, 10/12/2026).
+  function derniereValidee(seance) {
     var derniere = null;
-    toutesLesSeries(seance).forEach(function (x) {
+    toutesLesSeries(seance || {}).forEach(function (x) {
       var t = x.serie && x.serie.validee_a ? Date.parse(x.serie.validee_a) : NaN;
       if (isNaN(t)) return;
       if (!derniere || t > derniere.t) derniere = { t: t, iExo: x.iExo, iSerie: x.iSerie };
     });
+    return derniere;
+  }
+
+  // Carnet (10/12/2026, relevé D8) — OÙ REPRENDRE UNE SÉANCE : la première série pas encore faite après la dernière validée, dans
+  // son exercice puis dans les suivants ; à défaut, la première pas encore faite de toute la séance. `{ iExo, iSerie }` ou `null`
+  // (rien de validé, ou tout est fait : la séance s'ouvre en haut). Pure : une position, aucune décision du coach.
+  function serieOuReprendre(seance) {
+    var derniere = derniereValidee(seance);
+    if (!derniere) return null;
+    var plat = toutesLesSeries(seance);
+    var apres = null, premiere = null;
+    plat.forEach(function (x) {
+      if (partEnBase(x.serie)) return;
+      if (!premiere) premiere = x;
+      var plusLoin = x.iExo > derniere.iExo || (x.iExo === derniere.iExo && x.iSerie > derniere.iSerie);
+      if (!apres && plusLoin) apres = x;
+    });
+    var cible = apres || premiere;
+    return cible ? { iExo: cible.iExo, iSerie: cible.iSerie } : null;
+  }
+
+  function reposAReprendre(seance, cibleDe, maintenant) {
+    if (!seance || seance.statut !== EN_COURS || typeof cibleDe !== 'function') return null;
+    var derniere = derniereValidee(seance);
     if (!derniere) return null;
     var c = cibleArmable(cibleDe(derniere.iExo, derniere.iSerie));
     if (c === null) return null;
@@ -3596,6 +3621,8 @@
     reposTermine: reposTermine,
     secondesRestantes: secondesRestantes,
     reposAReprendre: reposAReprendre,
+    derniereValidee: derniereValidee,
+    serieOuReprendre: serieOuReprendre,
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, REPOS_MAX: REPOS_MAX,
     REPOS_CIBLE_MIN: REPOS_CIBLE_MIN, REPOS_CIBLE_MAX: REPOS_CIBLE_MAX,
     SALLE_MAX: SALLE_MAX,

@@ -1,0 +1,184 @@
+/** @jest-environment node */
+//
+// Carnet (10/12/2026, relevé du carnet sur le compte test, PR « Saisie sûre ») — QUATRE GESTES QUI NE DOIVENT PLUS TROMPER.
+//
+//   D1 — la ligne touchée ne bouge pas après une validation (`tenirLaLigne`) : un second toucher rapide tombait sur la coche voisine.
+//   D2 — une série validée qu'on corrige passe par la question de vraisemblance, à la sortie de la case (`questionDeCorrection`).
+//   D8 — reprendre une séance amène à la série qui attend (`Seance.serieOuReprendre`).
+//   D9 — « Passer » un repos reste passé après la réouverture de l'app (`noterReposPasse`, `reposDejaPasse`).
+//
+// Les fonctions sont les VRAIES, extraites de app.js et jouées dans un bac à sable (comme v2-repos-recharge.test.js).
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+require('../../v2/js/modele.js');
+const Seance = require('../../v2/js/seance.js');
+const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
+
+function extraire(nom) {
+  const m = APP.match(new RegExp('^  (?:async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'));
+  if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
+  return m[0];
+}
+
+const T0 = Date.parse('2026-12-10T18:00:00.000Z');
+const iso = (ms) => new Date(T0 + ms).toISOString();
+function seanceAvec(validees) {
+  const exo = (slug) => ({ exercise_slug: slug, series: [0, 1, 2].map((k) => ({ id: slug + k,
+    charge_kg: 100, reps: 5, type_serie: 'travail', validee_a: null, source: 'app' })) });
+  const s = { id: 's1', statut: Seance.EN_COURS, exercices: [exo('a'), exo('b')] };
+  validees.forEach(([i, j, ms]) => { s.exercices[i].series[j].validee_a = iso(ms); });
+  return s;
+}
+
+describe('D8 — `Seance.serieOuReprendre` : la série qui attend après la dernière validée', () => {
+  test('rien de validé : `null` (la séance s’ouvre en haut)', () => {
+    expect(Seance.serieOuReprendre(seanceAvec([]))).toBe(null);
+  });
+  test('la suivante dans le même exercice', () => {
+    expect(Seance.serieOuReprendre(seanceAvec([[0, 0, 0], [0, 1, 1000]]))).toEqual({ iExo: 0, iSerie: 2 });
+  });
+  test('l’exercice fini : la première série de l’exercice suivant', () => {
+    expect(Seance.serieOuReprendre(seanceAvec([[0, 0, 0], [0, 1, 1000], [0, 2, 2000]]))).toEqual({ iExo: 1, iSerie: 0 });
+  });
+  test('DISCRIMINANT — c’est la DERNIÈRE validée qui compte, pas la première série vide de la séance', () => {
+    // a1 sautée, puis b0 validée : on reprend à b1, pas à a1.
+    expect(Seance.serieOuReprendre(seanceAvec([[0, 0, 0], [1, 0, 5000]]))).toEqual({ iExo: 1, iSerie: 1 });
+  });
+  test('rien après la dernière validée : la première série pas faite de la séance', () => {
+    expect(Seance.serieOuReprendre(seanceAvec([[1, 0, 0], [1, 1, 1000], [1, 2, 2000]]))).toEqual({ iExo: 0, iSerie: 0 });
+  });
+  test('tout est fait : `null`', () => {
+    const toutes = [];
+    [0, 1].forEach((i) => [0, 1, 2].forEach((j) => toutes.push([i, j, (i * 3 + j) * 1000])));
+    expect(Seance.serieOuReprendre(seanceAvec(toutes))).toBe(null);
+  });
+});
+
+describe('D9 — « Passer » reste passé à la reprise', () => {
+  function bac(seance) {
+    const stock = {};
+    const ctx = {
+      JSON, Number, Seance, seance,
+      racine: { localStorage: { setItem: (k, v) => { stock[k] = String(v); }, getItem: (k) => (k in stock ? stock[k] : null) } },
+    };
+    vm.createContext(ctx);
+    vm.runInContext("var CLE_REPOS_PASSE = 'th-v2-repos-passe';\n" + extraire('noterReposPasse') + '\n' + extraire('reposDejaPasse'), ctx);
+    return { ctx, stock };
+  }
+  test('DISCRIMINANT — le repos passé de la dernière validation ne se réarme pas', () => {
+    const s = seanceAvec([[0, 0, 0], [0, 1, 90000]]);
+    const { ctx, stock } = bac(s);
+    expect(ctx.reposDejaPasse(T0 + 90000)).toBe(false);
+    ctx.noterReposPasse();
+    expect(JSON.parse(stock['th-v2-repos-passe'])).toEqual({ seance: 's1', depuis: T0 + 90000 });
+    expect(ctx.reposDejaPasse(Seance.reposAReprendre(s, () => 180, new Date(T0 + 100000)).depuis)).toBe(true);
+  });
+  test('une validation de plus : le repos suivant s’arme comme toujours', () => {
+    const s = seanceAvec([[0, 0, 0], [0, 1, 90000]]);
+    const { ctx } = bac(s);
+    ctx.noterReposPasse();
+    s.exercices[0].series[2].validee_a = iso(200000);
+    expect(ctx.reposDejaPasse(Seance.reposAReprendre(s, () => 180, new Date(T0 + 210000)).depuis)).toBe(false);
+  });
+  test('une autre séance n’hérite pas du repos passé', () => {
+    const s = seanceAvec([[0, 0, 0]]);
+    const { ctx } = bac(s);
+    ctx.noterReposPasse();
+    ctx.seance = Object.assign({}, s, { id: 's2' });
+    expect(ctx.reposDejaPasse(T0)).toBe(false);
+  });
+  test('app.js le branche : « Passer » le note, la reprise le lit', () => {
+    expect(APP).toMatch(/noterReposPasse\(\);\s*\n\s*eteindreChrono\(\);/);
+    expect(extraire('reprendreChrono')).toMatch(/reposDejaPasse\(r\.depuis\)/);
+  });
+});
+
+describe('D1 — la ligne touchée reste à sa place après une validation', () => {
+  function bac() {
+    let haut = 300;                       // la position de la ligne à l'écran
+    const defile = [];
+    const ecouteurs = {};
+    const images = [];
+    const ligne = { getBoundingClientRect: () => ({ top: haut }) };
+    const ctx = {
+      Date,
+      doc: {
+        querySelector: () => ligne,
+        addEventListener: (g, f) => { (ecouteurs[g] = ecouteurs[g] || []).push(f); },
+        removeEventListener: (g, f) => { ecouteurs[g] = (ecouteurs[g] || []).filter((x) => x !== f); },
+      },
+      racine: {
+        scrollBy: (x, y) => { defile.push(y); haut -= y; },
+        requestAnimationFrame: (f) => { images.push(f); },
+      },
+    };
+    vm.createContext(ctx);
+    vm.runInContext('var TENUE_DE_LIGNE_MS = 1500; var lacherLaLigne = function () {};\n' + extraire('tenirLaLigne'), ctx);
+    const image = () => { const f = images.shift(); if (f) f(); };
+    return { ctx, defile, ecouteurs, image, bouger: (d) => { haut += d; } };
+  }
+  test('DISCRIMINANT — une ligne disparue au-dessus (−33 px) : la page défile de −33, la ligne revient sous le doigt', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    b.bouger(-33);
+    b.image();
+    expect(b.defile).toEqual([-33]);
+  });
+  test('une ligne apparue au-dessus (+40 px) : la page défile de +40', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    b.bouger(40);
+    b.image();
+    expect(b.defile).toEqual([40]);
+  });
+  test('un geste de la personne lâche la ligne : plus aucun défilement', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    (b.ecouteurs.touchstart || []).slice().forEach((f) => f());
+    b.bouger(-33);
+    b.image();
+    expect(b.defile).toEqual([]);
+    expect((b.ecouteurs.touchstart || []).length).toBe(0);
+  });
+  test('rien n’a bougé : rien ne défile', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    b.image(); b.image();
+    expect(b.defile).toEqual([]);
+  });
+  test('app.js le branche : chaque toucher de ✓ tient sa ligne, et le défilement voulu du recul la lâche', () => {
+    expect(extraire('validerSerieSansRebond')).toMatch(/tenirLaLigne\(iExo, iSerie\);\s*\n\s*return validerSerie\(iExo, iSerie\);/);
+    expect(extraire('montrerLeReculSuivant')).toMatch(/lacherLaLigne\(\);/);
+  });
+});
+
+describe('D2 — corriger une série validée', () => {
+  test('la case remplie sélectionne son chiffre au toucher (rendu.js)', () => {
+    expect(RENDU).toMatch(/setSelectionRange\(0, input\.value\.length\)/);
+  });
+  test('une correction qui appelle la question est retenue à la frappe et posée à la sortie (app.js)', () => {
+    expect(APP).toMatch(/if \(questionDeCorrection\(i, j, retenue\)\) \{ correctionsRetenues\[s0\.id\] = retenue; return; \}/);
+    expect(APP).toMatch(/poserQuestionDeSaisie\(i, j, 'correction', qc\)/);
+    expect(extraire('repondreQuestionDeSaisie')).toMatch(/e\.mode === 'correction'/);
+  });
+  test('`questionDeCorrection` lit la valeur tapée, pas celle de la série écrite', () => {
+    const vus = [];
+    const ctx = {
+      seance: { exercices: [{ exercise_slug: 'dc', series: [{ charge_kg: 85, reps: 9 }] }] },
+      elastiqueDeLaGrille: () => null,
+      saisieDeLaSerie: () => ({ charge: 85, reps: 9, type: 'travail', equipement: 'barre' }),
+      contexteDeVraisemblance: () => ({ cible: 9 }),
+      Modele: global.THModele,
+      faits: { vraisemblanceDeLaSerie: (s) => { vus.push(s); return s.reps > 22 ? { genre: 'reps_haut', texte: 'x', boutons: [] } : null; } },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(extraire('questionDeCorrection'), ctx);
+    expect(ctx.questionDeCorrection(0, 0, { reps: '89' })).toEqual(expect.objectContaining({ genre: 'reps_haut' }));
+    expect(vus[0].reps).toBe(89);
+    expect(ctx.questionDeCorrection(0, 0, { reps: '8' })).toBe(null);
+  });
+});

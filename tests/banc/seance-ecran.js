@@ -8539,6 +8539,32 @@ const SETS_IMPORTES = [
     ok('[P] revenue à la charge proposée : l’observation revient',
       parRang(1).valeur_observee === 4, JSON.stringify(parRang(1).valeur_observee));
 
+    // ── Carnet (10/12/2026, relevé D2) — UNE CORRECTION INVRAISEMBLABLE ATTEND SA QUESTION, À LA SORTIE DE LA CASE ──
+    {
+      const idD2 = parRang(1).set_observe;
+      const repsD2 = () => (base.sets.find((x) => x.id === idD2) || {}).reps;
+      const avantD2 = repsD2();
+      await taper(0, 1, 99);
+      // VOULU : l'absence d'une écriture ne se prouve par aucun état.
+      await attendre(800 * RALENTI);
+      ok('[D2] 99 reps tapées sur une série validée : rien ne s’écrit pendant la frappe, aucune question pendant la frappe',
+        repsD2() === avantD2 && (await page.evaluate(() => !document.querySelector('.question-saisie'))),
+        JSON.stringify({ avant: avantD2, maintenant: repsD2() }));
+      await page.locator('.ligne-serie').nth(0).locator('input').nth(1).evaluate((e) => e.blur());
+      await jusqua(async () => page.evaluate(() => !!document.querySelector('.question-saisie .qs-texte')), 6000, 'D2 · la question');
+      const texteD2 = await page.evaluate(() => document.querySelector('.question-saisie .qs-texte').textContent);
+      ok('[D2] à la sortie de la case : la question « 99 reps ? »', /^99 reps \?/.test(texteD2), texteD2);
+      await page.evaluate(() => Array.from(document.querySelectorAll('.question-saisie .qs-bouton'))
+        .filter((b) => b.textContent === 'Corriger')[0].click());
+      await jusqua(async () => page.evaluate(() => !document.querySelector('.question-saisie')), 6000, 'D2 · la question part');
+      // VOULU : l'absence d'une écriture ne se prouve par aucun état.
+      await attendre(800 * RALENTI);
+      ok('[D2] « Corriger » : la série garde ses reps et reste validée', repsD2() === avantD2 &&
+        (await page.evaluate(() => !!document.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie.cochee'))),
+        JSON.stringify({ avant: avantD2, maintenant: repsD2() }));
+      await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });   // la case rendue, refermée
+    }
+
     // ── L'ORDRE DANS LA FILE, ET HORS LIGNE ───────────────────────────────
     base.reseau = false;
     await taper(0, 1, 3);

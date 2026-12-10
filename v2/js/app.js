@@ -7124,42 +7124,36 @@
   // Carnet (10/12/2026, relevé D1) — LA LIGNE TOUCHÉE NE BOUGE PAS. Après une validation, une ligne peut apparaître ou disparaître
   // AU-DESSUS de celle qu'on vient de toucher (l'annonce des chauffes qui s'efface, la réaction du coach d'une série d'avant qui
   // change) : la page glissait sous le doigt, et un second toucher rapide tombait sur la coche VOISINE — une autre case, que
-  // l'anti-rebond (184) ne connaît pas : une série jamais faite était validée. La page défile du même écart, image après image,
-  // pour que la ligne touchée reste où elle était, pendant TENUE_DE_LIGNE_MS ; le moindre geste de la personne (toucher, molette,
-  // clavier, champ) la lâche. Valider plusieurs séries à la suite reste aussi rapide : chaque coche est où le doigt l'attend.
-  // Rien n'est calculé ni écrit : une position.
+  // l'anti-rebond (184) ne connaît pas : une série jamais faite était validée. Après chaque redessin de la séance pendant
+  // TENUE_DE_LIGNE_MS (`recalerLaLigne`, appelé par `rendreSeance`), la page défile du même écart pour que la ligne touchée reste
+  // où elle était. Le moindre geste de la personne (toucher, molette, clavier, champ) ou un défilement venu d'ailleurs la lâche.
+  // Valider plusieurs séries à la suite reste aussi rapide : chaque coche est où le doigt l'attend. Rien n'est calculé ni écrit.
+  // Aucune boucle par image : une mesure par redessin (le banc de vitesse compte la validation).
   var TENUE_DE_LIGNE_MS = 1500;
-  var lacherLaLigne = function () {};
+  var ligneTenue = null;   // { sel, haut, attendue, fin }
+  var GESTES_QUI_LACHENT = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'];
+  function lacherLaLigne() {
+    if (!ligneTenue) return;
+    ligneTenue = null;
+    GESTES_QUI_LACHENT.forEach(function (g) { doc.removeEventListener(g, lacherLaLigne, true); });
+  }
+  function positionDeLaPage() { return Number(racine.scrollY) || 0; }
   function tenirLaLigne(iExo, iSerie) {
     lacherLaLigne();
     var sel = '#blocs-seance .serie[data-iexo="' + iExo + '"][data-iserie="' + iSerie + '"]';
     var n = doc.querySelector(sel);
-    if (!n || typeof racine.scrollBy !== 'function' || typeof racine.requestAnimationFrame !== 'function') return;
-    var haut = n.getBoundingClientRect().top;
-    var fin = Date.now() + TENUE_DE_LIGNE_MS, finie = false;
-    var gestes = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'];
-    var lacher = function () {
-      if (finie) return;
-      finie = true;
-      gestes.forEach(function (g) { doc.removeEventListener(g, lacher, true); });
-    };
-    gestes.forEach(function (g) { doc.addEventListener(g, lacher, true); });
-    lacherLaLigne = lacher;
-    // Un défilement qui ne vient pas d'ici (le doigt, l'app qui amène une ligne en vue, un banc) lâche aussi la ligne : seul ce
-    // qui BOUGE SOUS la page (une ligne qui apparaît ou disparaît) se compense, jamais la page qu'on fait défiler.
-    var position = function () { return Number(racine.scrollY) || 0; };
-    var attendue = position();
-    var tour = function () {
-      if (finie) return;
-      if (Date.now() > fin || Math.abs(position() - attendue) >= 1) { lacher(); return; }
-      var m = doc.querySelector(sel);
-      if (m) {
-        var ecart = m.getBoundingClientRect().top - haut;
-        if (Math.abs(ecart) >= 1) { racine.scrollBy(0, ecart); attendue = position(); }
-      }
-      racine.requestAnimationFrame(tour);
-    };
-    racine.requestAnimationFrame(tour);
+    if (!n || typeof racine.scrollBy !== 'function') return;
+    ligneTenue = { sel: sel, haut: n.getBoundingClientRect().top, attendue: positionDeLaPage(), fin: Date.now() + TENUE_DE_LIGNE_MS };
+    GESTES_QUI_LACHENT.forEach(function (g) { doc.addEventListener(g, lacherLaLigne, true); });
+  }
+  function recalerLaLigne() {
+    var t = ligneTenue;
+    if (!t) return;
+    if (Date.now() > t.fin || Math.abs(positionDeLaPage() - t.attendue) >= 1) { lacherLaLigne(); return; }
+    var m = doc.querySelector(t.sel);
+    if (!m) return;
+    var ecart = m.getBoundingClientRect().top - t.haut;
+    if (Math.abs(ecart) >= 1) { racine.scrollBy(0, ecart); t.attendue = positionDeLaPage(); }
   }
 
   // ══ 185 — LA SAISIE VÉRIFIÉE (ECRAN-SAISIE « La question de vraisemblance ») ══════════════════════════════════════
@@ -12173,6 +12167,7 @@
     brancherReorg('blocs-seance');
     brancherAppuiLong('blocs-seance');
     rendrePiedReorg();
+    recalerLaLigne();   // Carnet (D1) — la ligne touchée reste sous le doigt
     // §9.11 (49-C) — plus aucun pari à l'affichage : chacun s'écrit à la
     // validation de SA série (`enregistrerPari`).
   }

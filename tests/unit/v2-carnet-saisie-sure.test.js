@@ -102,47 +102,49 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
     let haut = 300;                       // la position de la ligne à l'écran
     const defile = [];
     const ecouteurs = {};
-    const images = [];
     const ligne = { getBoundingClientRect: () => ({ top: haut }) };
     const ctx = {
-      Date,
+      Date, Number, Math,
       doc: {
         querySelector: () => ligne,
         addEventListener: (g, f) => { (ecouteurs[g] = ecouteurs[g] || []).push(f); },
         removeEventListener: (g, f) => { ecouteurs[g] = (ecouteurs[g] || []).filter((x) => x !== f); },
       },
-      racine: {
-        scrollY: 0,
-        scrollBy: (x, y) => { defile.push(y); haut -= y; ctx.racine.scrollY += y; },
-        requestAnimationFrame: (f) => { images.push(f); },
-      },
+      racine: { scrollY: 0, scrollBy: (x, y) => { defile.push(y); haut -= y; ctx.racine.scrollY += y; } },
     };
     vm.createContext(ctx);
-    vm.runInContext('var TENUE_DE_LIGNE_MS = 1500; var lacherLaLigne = function () {};\n' + extraire('tenirLaLigne'), ctx);
-    const image = () => { const f = images.shift(); if (f) f(); };
-    return { ctx, defile, ecouteurs, image, bouger: (d) => { haut += d; },
+    vm.runInContext("var TENUE_DE_LIGNE_MS = 1500; var ligneTenue = null; var GESTES_QUI_LACHENT = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'];\n" +
+      ['lacherLaLigne', 'positionDeLaPage', 'tenirLaLigne', 'recalerLaLigne'].map(extraire).join('\n'), ctx);
+    return { ctx, defile, ecouteurs, redessin: () => ctx.recalerLaLigne(), bouger: (d) => { haut += d; },
       defilerAilleurs: (d) => { ctx.racine.scrollY += d; haut -= d; } };
   }
-  test('DISCRIMINANT — une ligne disparue au-dessus (−33 px) : la page défile de −33, la ligne revient sous le doigt', () => {
+  test('DISCRIMINANT — une ligne disparue au-dessus (−33 px) : au redessin, la page défile de −33, la ligne revient sous le doigt', () => {
     const b = bac();
     b.ctx.tenirLaLigne(0, 1);
     b.bouger(-33);
-    b.image();
+    b.redessin();
     expect(b.defile).toEqual([-33]);
   });
   test('une ligne apparue au-dessus (+40 px) : la page défile de +40', () => {
     const b = bac();
     b.ctx.tenirLaLigne(0, 1);
     b.bouger(40);
-    b.image();
+    b.redessin();
     expect(b.defile).toEqual([40]);
+  });
+  test('deux redessins de suite : chacun compense ce qui a bougé depuis le précédent', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    b.bouger(-33); b.redessin();
+    b.bouger(-20); b.redessin();
+    expect(b.defile).toEqual([-33, -20]);
   });
   test('un geste de la personne lâche la ligne : plus aucun défilement', () => {
     const b = bac();
     b.ctx.tenirLaLigne(0, 1);
     (b.ecouteurs.touchstart || []).slice().forEach((f) => f());
     b.bouger(-33);
-    b.image();
+    b.redessin();
     expect(b.defile).toEqual([]);
     expect((b.ecouteurs.touchstart || []).length).toBe(0);
   });
@@ -150,24 +152,18 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
     const b = bac();
     b.ctx.tenirLaLigne(0, 1);
     b.defilerAilleurs(400);
-    b.image(); b.image();
+    b.redessin();
     expect(b.defile).toEqual([]);
-  });
-  test('après une compensation, la ligne reste tenue (son propre défilement ne la lâche pas)', () => {
-    const b = bac();
-    b.ctx.tenirLaLigne(0, 1);
-    b.bouger(-33); b.image();
-    b.bouger(-20); b.image();
-    expect(b.defile).toEqual([-33, -20]);
   });
   test('rien n’a bougé : rien ne défile', () => {
     const b = bac();
     b.ctx.tenirLaLigne(0, 1);
-    b.image(); b.image();
+    b.redessin(); b.redessin();
     expect(b.defile).toEqual([]);
   });
-  test('app.js le branche : chaque toucher de ✓ tient sa ligne, et le défilement voulu du recul la lâche', () => {
+  test('app.js le branche : chaque toucher de ✓ tient sa ligne, chaque redessin la recale, le défilement voulu du recul la lâche', () => {
     expect(extraire('validerSerieSansRebond')).toMatch(/tenirLaLigne\(iExo, iSerie\);\s*\n\s*return validerSerie\(iExo, iSerie\);/);
+    expect(extraire('rendreSeance')).toMatch(/recalerLaLigne\(\);/);
     expect(extraire('montrerLeReculSuivant')).toMatch(/lacherLaLigne\(\);/);
   });
 });

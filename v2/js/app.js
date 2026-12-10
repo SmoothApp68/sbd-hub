@@ -7145,13 +7145,17 @@
     };
     gestes.forEach(function (g) { doc.addEventListener(g, lacher, true); });
     lacherLaLigne = lacher;
+    // Un défilement qui ne vient pas d'ici (le doigt, l'app qui amène une ligne en vue, un banc) lâche aussi la ligne : seul ce
+    // qui BOUGE SOUS la page (une ligne qui apparaît ou disparaît) se compense, jamais la page qu'on fait défiler.
+    var position = function () { return Number(racine.scrollY) || 0; };
+    var attendue = position();
     var tour = function () {
       if (finie) return;
-      if (Date.now() > fin) { lacher(); return; }
+      if (Date.now() > fin || Math.abs(position() - attendue) >= 1) { lacher(); return; }
       var m = doc.querySelector(sel);
       if (m) {
         var ecart = m.getBoundingClientRect().top - haut;
-        if (Math.abs(ecart) >= 1) racine.scrollBy(0, ecart);
+        if (Math.abs(ecart) >= 1) { racine.scrollBy(0, ecart); attendue = position(); }
       }
       racine.requestAnimationFrame(tour);
     };

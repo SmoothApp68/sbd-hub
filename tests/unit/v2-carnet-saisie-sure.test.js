@@ -112,14 +112,16 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
         removeEventListener: (g, f) => { ecouteurs[g] = (ecouteurs[g] || []).filter((x) => x !== f); },
       },
       racine: {
-        scrollBy: (x, y) => { defile.push(y); haut -= y; },
+        scrollY: 0,
+        scrollBy: (x, y) => { defile.push(y); haut -= y; ctx.racine.scrollY += y; },
         requestAnimationFrame: (f) => { images.push(f); },
       },
     };
     vm.createContext(ctx);
     vm.runInContext('var TENUE_DE_LIGNE_MS = 1500; var lacherLaLigne = function () {};\n' + extraire('tenirLaLigne'), ctx);
     const image = () => { const f = images.shift(); if (f) f(); };
-    return { ctx, defile, ecouteurs, image, bouger: (d) => { haut += d; } };
+    return { ctx, defile, ecouteurs, image, bouger: (d) => { haut += d; },
+      defilerAilleurs: (d) => { ctx.racine.scrollY += d; haut -= d; } };
   }
   test('DISCRIMINANT — une ligne disparue au-dessus (−33 px) : la page défile de −33, la ligne revient sous le doigt', () => {
     const b = bac();
@@ -143,6 +145,20 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
     b.image();
     expect(b.defile).toEqual([]);
     expect((b.ecouteurs.touchstart || []).length).toBe(0);
+  });
+  test('DISCRIMINANT — un défilement venu d’ailleurs (l’app, un banc) lâche la ligne : la page n’est pas ramenée', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    b.defilerAilleurs(400);
+    b.image(); b.image();
+    expect(b.defile).toEqual([]);
+  });
+  test('après une compensation, la ligne reste tenue (son propre défilement ne la lâche pas)', () => {
+    const b = bac();
+    b.ctx.tenirLaLigne(0, 1);
+    b.bouger(-33); b.image();
+    b.bouger(-20); b.image();
+    expect(b.defile).toEqual([-33, -20]);
   });
   test('rien n’a bougé : rien ne défile', () => {
     const b = bac();

@@ -2197,6 +2197,10 @@
           });
         });
         exo.nbTravail = tour;
+        // Carnet (10/12/2026, relevé D3) — la note de l'exercice (la première série qui en porte une : l'app projette la note sur
+        // chaque série), pour le détail d'une séance. Un fait, ses mots tels quels.
+        var notee = exo.series.filter(function (x) { return x && typeof x.note === 'string' && x.note.trim() !== ''; })[0];
+        exo.note = notee ? notee.note.trim() : null;
         bloc.nbTravail += tour;
         if (tour > bloc.nbTours) bloc.nbTours = tour;
       });

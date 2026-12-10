@@ -7504,8 +7504,11 @@
   // se recalcule seule (`consigneDe`), et la version lestée, absente du mémo,
   // se calcule à son arrivée.
   function cleConsignes() {
+    // Carnet (10/12/2026, relevé D4) — L'ÉDITION A SA PROPRE CLÉ : une séance qu'on vient de terminer et qu'on rouvre pour la
+    // corriger relisait les consignes figées pendant la séance (même identifiant) : la tête montrait le coach (« 85 kg × 9 · Une rep
+    // de plus », garde I13). En Édition, le moteur ne prescrit rien (§7 octies) ; la clé d'une séance en cours ne change pas.
     return (seance ? seance.id : '') + '|' + ((profil && profil.intention) || '') +
-      '|' + Profil.rythmeDe(profil);
+      '|' + Profil.rythmeDe(profil) + (enEdition() ? '|edition' : '');
   }
 
   // Une consigne sauvée sous l'ANCIENNE clé (avec la réponse au lest en
@@ -11776,6 +11779,9 @@
       surNote: function (i) { ouvrirFeuille('note', i, null); },
       // 242 — la note de l'exercice sous son nom (épinglée, ou celle de la dernière fois) ; « Modifier » / « Garder » / « Ne plus afficher ».
       noteSousLeNom: noteSousLeNom,
+      // Carnet (10/12/2026, relevé D3) — la note de l'exercice est-elle celle de la personne (pas la consigne de sa routine) ? La règle
+      // unique de `faits.estUneNote` (250).
+      notePersonnelle: function (slug, texte) { return faits.estUneNote(texte, consignesDeLExercice(slug)); },
       brouillonNote: function (slug) { return brouillonDeNote && brouillonDeNote.slug === slug && seance && brouillonDeNote.seanceId === seance.id ? brouillonDeNote.texte : null; },
       surBrouillonNote: function (slug, texte) { brouillonDeNote = texte === null ? null : { slug: slug, seanceId: seance ? seance.id : null, texte: texte }; },
       surNoteGardee: function (slug, texte) { garderNoteExercice(slug, texte).catch(function (e) { console.warn('Note d’exercice :', texteErreur(e)); }); },
@@ -13390,9 +13396,16 @@
     // 137 (E12) — « vide » se lit par la règle de l'abandon (`aEffacerALAbandon`), pas par un compte de plus.
     var remplies = Seance.rempliesNonValidees(seance);
     var vide = !aEffacerALAbandon().lignes;
+    // Carnet (D7) — « Ne pas la garder » : TERMINER ne redemande plus (le choix vaut pour cette feuille ouverte).
+    var ignorees = !!(feuille && feuille.rempliesIgnorees);
     Rendu.rendreFeuilleFin(cible, {
       vide: vide,
-      remplies: remplies.length,
+      remplies: ignorees && !vide ? 0 : remplies.length,
+      rempliesOu: remplies.map(function (p) {
+        var e = seance.exercices[p.iExo];
+        return e ? Modele.nommer(index, e.exercise_slug) : '';
+      }).filter(function (n, k, l) { return n && l.indexOf(n) === k; }).join(', '),
+      surIgnorerRemplies: function () { if (feuille) feuille.rempliesIgnorees = true; rendreFeuille(); },
       surValider: function () { fermerVoile(); amenerEnVue(remplies[0]); },
       surContinuer: function () { fermerVoile(); },
       // 25/11/2026 (lot 3, changement 1) — décision 71 rouverte (ECRAN-SAISIE §7 septies.4 bis, delta) : les records du jour et ce que le
@@ -13437,7 +13450,7 @@
       // 115 (audit du 16/10, E4 ; décision D10) — des séries remplies mais pas validées ne partent pas en
       // silence : une phrase d'abord, « Les valider » ou « Terminer quand même ».
       surTerminer: async function () {
-        if (Seance.rempliesNonValidees(seance).length) { feuille.quoi = 'non-validees'; rendreFeuille(); return; }
+        if (Seance.rempliesNonValidees(seance).length && !(feuille && feuille.rempliesIgnorees)) { feuille.quoi = 'non-validees'; rendreFeuille(); return; }
         await terminerOuDemander(verdict);
       },
       // 115 (audit du 16/10, E1) — « Abandonner et tout effacer » DEMANDE dès qu'une série est faite : la

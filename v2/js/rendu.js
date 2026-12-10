@@ -166,6 +166,8 @@
         ligne.appendChild(el('span', 'nom', x.nom));
       }
       exos.appendChild(ligne);
+      // Carnet (10/12/2026, relevé D3) — la note de l'exercice, dans le détail d'une séance et l'historique de l'exercice : ses mots.
+      if (x.note) exos.appendChild(el('div', 'note-bloc', '\u00ab\u00a0' + x.note + '\u00a0\u00bb'));
     });
     section.appendChild(exos);
     section.appendChild(el('div', 'resume', bloc.resume));
@@ -3940,7 +3942,12 @@
       var encadre = null, encadrePose = false;
       if (!vue.programme) {
         var nsn = typeof vue.noteSousLeNom === 'function' ? vue.noteSousLeNom(x.slug) : null;
-        if (x.note || nsn) encadre = encadreConsigneEtNote(x, nsn, vue, bloc);
+        // Carnet (10/12/2026, relevé D3, maquette PR B validée) — LA NOTE QU'ON A ÉCRITE SE VOIT : seule (pas de note d'une autre fois), elle
+        // tient sur une ligne toujours visible, « TA NOTE · … », un toucher la rouvre. Elle n'est plus rangée sous « Consigne » ni repliée
+        // à la première série validée (on croyait l'avoir perdue). La consigne d'une routine garde l'encadré de 253.
+        var perso = !!x.note && typeof vue.notePersonnelle === 'function' && vue.notePersonnelle(x.slug, x.note);
+        if (perso && !nsn) encadre = ligneTaNote(x, vue);
+        else if (x.note || nsn) encadre = encadreConsigneEtNote(x, nsn, vue, bloc, perso);
       }
       var poserEncadre = function () { if (encadre && !encadrePose) { entree.appendChild(encadre); encadrePose = true; } };
 
@@ -5467,15 +5474,24 @@
   function titreDeNote(note) {
     return note.mode === 'epinglee' ? 'Ta note pour cet exercice' : 'Ta note du ' + M().jourCourtDeNote(note.jour);
   }
-  function encadreConsigneEtNote(x, note, vue, bloc) {
+  function ligneTaNote(x, vue) {
+    var b = el('button', 'note-exo pleine note-sous-nom ta-note');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Ta note, ' + x.nom + ' : ' + x.note + '. Modifier');
+    b.appendChild(el('span', 'ta-note-mot', 'Ta note'));
+    b.appendChild(el('span', 'ta-note-texte', x.note));
+    if (typeof vue.surNote === 'function') b.addEventListener('click', function () { vue.surNote(x._iExo); });
+    return b;
+  }
+  function encadreConsigneEtNote(x, note, vue, bloc, perso) {
     var series = (bloc.series || []).filter(function (q) { return q._iExo === x._iExo; });
     var faites = series.filter(function (q) { return q.faite; }).length;
     var cle = ((bloc.series && bloc.series[0] && bloc.series[0].id) || '') + '|' + x._iExo + '|' + x.slug;
     var edition = note && typeof vue.brouillonNote === 'function' && typeof vue.brouillonNote(x.slug) === 'string';
     var choix = choixEncadres[cle];
-    var ouvert = edition ? true : (choix && choix.n === faites ? choix.ouvert : faites === 0);
+    var ouvert = edition ? true : (choix && choix.n === faites ? choix.ouvert : (faites === 0 || perso === true));
     var parts = [];
-    if (x.note) parts.push('Consigne');
+    if (x.note) parts.push(perso === true ? 'Ta note' : 'Consigne');
     if (note) parts.push(titreDeNote(note));
     var n = el('div', 'encadre-exo' + (ouvert ? ' ouvert' : ''));
     n.setAttribute('data-encadre', x.slug || '');
@@ -7058,6 +7074,26 @@
       return cible;
     }
     cible.appendChild(t);
+    // Carnet (10/12/2026, relevé D7, maquette PR B validée) — UNE SÉRIE REMPLIE PAS VALIDÉE SE DIT EN PREMIER, dans la feuille, avant
+    // le récap : « La valider » (la feuille se ferme, la ligne vient en vue) ou « Ne pas la garder » (TERMINER ne redemande plus).
+    // Avant, elle n'arrivait qu'après TERMINER, dans une seconde feuille.
+    if (vue.remplies && typeof vue.surIgnorerRemplies === 'function') {
+      var fr = el('div', 'fin-remplies');
+      fr.appendChild(el('strong', '', vue.remplies > 1
+        ? vue.remplies + ' séries remplies ne sont pas validées.'
+        : '1 série remplie n\u2019est pas validée.'));
+      if (vue.rempliesOu) fr.appendChild(el('p', 'feuille-aide', vue.rempliesOu));
+      var frb = el('div', 'fin-remplies-boutons');
+      var fv = el('button', 'discret', vue.remplies > 1 ? 'Les valider' : 'La valider');
+      fv.type = 'button';
+      fv.addEventListener('click', vue.surValider);
+      var fi = el('button', 'discret', vue.remplies > 1 ? 'Ne pas les garder' : 'Ne pas la garder');
+      fi.type = 'button';
+      fi.addEventListener('click', vue.surIgnorerRemplies);
+      frb.appendChild(fv); frb.appendChild(fi);
+      fr.appendChild(frb);
+      cible.appendChild(fr);
+    }
 
     // 25/11/2026 (lot 3, changement 1) — LE RÉCAP COURT, AVANT « TERMINER » : les quatre chiffres, les records, ce que le coach avait
     // visé (la phrase et les paris ratés), « Détail » replié. Le même corps que le récap d'après (`recapCorps`), lu sur

@@ -2794,6 +2794,9 @@
       cible.appendChild(m2);
     }
 
+    // Carnet (11/12/2026, relevé D10) — PENDANT « RÉORGANISER », PAS DE « TERMINER » : il se lisait collé à « Terminé » (qui ferme le
+    // mode), deux mots presque identiques pour deux gestes opposés. Le mode a sa sortie (« Terminé », et « Annuler / Enregistrer » en bas).
+    if (vue.modifier) return;
     var b = el('button', 'bandeau-fin ' + (vue.edition ? 'discret' : 'principal'), vue.edition ? 'Enregistrer' : 'Terminer');
     b.type = 'button';
     b.addEventListener('click', vue.surTerminer);
@@ -3971,8 +3974,17 @@
         // tient sur une ligne toujours visible, « TA NOTE · … », un toucher la rouvre. Elle n'est plus rangée sous « Consigne » ni repliée
         // à la première série validée (on croyait l'avoir perdue). La consigne d'une routine garde l'encadré de 253.
         var perso = !!x.note && typeof vue.notePersonnelle === 'function' && vue.notePersonnelle(x.slug, x.note);
-        if (perso && !nsn) encadre = ligneTaNote(x, vue);
-        else if (x.note || nsn) encadre = encadreConsigneEtNote(x, nsn, vue, bloc, perso);
+        // 11/12/2026 (Aurélien) — avec une note d'une autre fois, « TA NOTE » reste seule sur sa ligne, et la note de l'autre fois vient
+        // dessous, dans son encadré daté (« Ta note du 10 déc. ») : jamais « Ta note · Ta note du … ».
+        if (perso) {
+          encadre = ligneTaNote(x, vue);
+          if (nsn) {
+            var deux = el('div', 'notes-exo');
+            deux.appendChild(encadre);
+            deux.appendChild(encadreConsigneEtNote(Object.assign({}, x, { note: null }), nsn, vue, bloc, false));
+            encadre = deux;
+          }
+        } else if (x.note || nsn) encadre = encadreConsigneEtNote(x, nsn, vue, bloc, false);
       }
       var poserEncadre = function () { if (encadre && !encadrePose) { entree.appendChild(encadre); encadrePose = true; } };
 
@@ -7764,6 +7776,11 @@
   // L'état vide est le cas NORMAL au premier lancement : les tables sont vides
   // en base. Une phrase qui dit quoi faire, et rien d'autre — pas d'excuse, pas
   // d'illustration, pas de « oups ».
+  // Carnet (11/12/2026, relevé D11) — une routine sans série de travail (le cardio, les étirements) ne dit pas « 0 série » : ses
+  // exercices et sa durée suffisent.
+  function seriesDeLApercu(a) {
+    return a.nbSeries ? ' \u00b7 ' + a.nbSeries + ' série' + (a.nbSeries > 1 ? 's' : '') : '';
+  }
   function rendreListeRoutines(cible, routines, vue) {
     vider(cible);
     var v = vue || {};
@@ -7823,6 +7840,15 @@
       return;
     }
 
+    // On entre par où on veut (ECRAN-SAISIE §1) : une séance vide se note exercice par exercice. Carnet (11/12/2026, relevé A2) —
+    // EN HAUT de la liste, comme chez Hevy : elle était sous tous les dossiers (1 440 px sur 1 742, deux écrans de défilement).
+    if (!v.reorganiser && v.surSeanceVide) {
+      var vide2 = el('button', 'discret bloc-large seance-vide-haut', 'Séance vide');
+      vide2.type = 'button';
+      vide2.addEventListener('click', v.surSeanceVide);
+      cible.appendChild(vide2);
+    }
+
     // §7 duodecies.3 (52-1) — LES DOSSIERS : la bibliothèque regroupée,
     // chaque dossier repliable, « Sans dossier » en dernier. L'ordre dans un
     // dossier est l'ordre global (`rang`). Pendant qu'on RANGE, la liste reste
@@ -7872,12 +7898,7 @@
 
     // On entre par où on veut (ECRAN-SAISIE §1) : une séance vide se note
     // exercice par exercice.
-    if (!v.reorganiser && v.surSeanceVide) {
-      var vide2 = el('button', 'discret bloc-large', 'Séance vide');
-      vide2.type = 'button';
-      vide2.addEventListener('click', v.surSeanceVide);
-      cible.appendChild(vide2);
-    }
+
     // 225 — à côté de « Séance vide » : une activité notée (un sport), sans exercice à saisir.
     if (!v.reorganiser && v.surActivite) cible.appendChild(boutonActivite(v));
   }
@@ -8470,7 +8491,7 @@
     var a = R().apercu(r.exercices, vue.catalogue);
     var temps = vue.temps ? vue.temps(r) : null;
     carte.appendChild(el('div', 'prochaine-meta',
-      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + ' \u00b7 ' + a.nbSeries + ' série' + (a.nbSeries > 1 ? 's' : '') +
+      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a) +
       (temps && temps.texte ? ' \u00b7 ' + temps.texte : '')));
     var pied = el('div', 'prochaine-pied');
     var go = el('button', 'principal prochaine-go', vue.enCours ? 'Continuer la séance' : 'Démarrer');
@@ -8615,8 +8636,7 @@
     // volume comprise).
     var a = R().apercu(r.exercices, v.catalogue);
     carte.appendChild(el('div', 'routine-meta',
-      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') +
-      ' \u00b7 ' + a.nbSeries + ' série' + (a.nbSeries > 1 ? 's' : '')));
+      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a)));
     // §9.18 (51-1) — LA DURÉE ESTIMÉE, toujours « (estimation) » ; pendant
     // une semaine allégée, sa durée allégée. Lue sur `vue.temps`, jamais
     // calculée ici.

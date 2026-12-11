@@ -230,11 +230,13 @@ describe('ce que la barre montre', () => {
     expect(b.querySelector('.bandeau-ch[data-suite]')).toBe(null);
   });
 
-  test('le mode Modifier ne change que le libellé du bouton, comme avant', () => {
+  // Carnet (11/12/2026, relevé D10) — pendant « Réorganiser », « Terminé » ferme le mode et « TERMINER » (la séance) se retire : les
+  // deux mots presque identiques collés l'un à l'autre faisaient deux gestes opposés.
+  test('le mode Modifier : « Terminé » ferme le mode, et « Terminer » la séance n’est pas là', () => {
     const b = barre({ modifier: true });
     expect(b.querySelector('.bandeau-modifier').textContent).toBe('Terminé');
     expect(b.querySelector('.bandeau-modifier').getAttribute('aria-pressed')).toBe('true');
-    expect(b.querySelector('.bandeau-fin')).not.toBe(null);
+    expect(b.querySelector('.bandeau-fin')).toBe(null);
   });
 
   test('une date de départ invalide : « 0 min », jamais « NaN min »', () => {

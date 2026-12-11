@@ -709,6 +709,15 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
   `objectif_charge` (clé ∈ exercices faits, `nombre` = la charge dite : la feuille d'objectif, charge pré-remplie), `competence` (« Pas encore : je sais le
   noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil, aussi pour une réponse bloquée
   ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre absent de la phrase (`nombresDe`) : `hors_liste`.
+- **`pourquoi`** (11/12/2026, décision d'Aurélien, aucune duplication) : « pourquoi 82,5 kg au squat ? ». Clé ∈ exercices faits (la liste déjà construite
+  pour `ecarter` et `objectif_charge`, `LISTES_DE_L_INTENTION.pourquoi = ['exercices_faits']`, copie prouvée identique). Le chat NE lance pas de séance et ne
+  renvoie pas vers la séance : il AFFICHE ce que la feuille « Pourquoi » répondrait. **Source** : hors séance il n'y a pas de plan (`planDuSlug` exige une
+  séance), donc la MÊME consigne que la page d'exercice, `consigneDeLExercice(slug)`, rédigée par `Moteur.pourquoiConsigne(consigne, Profil.rythmeDe(profil),
+  null, { sansDonc: true })` (app.js `pourquoiHorsSeance`, inscrite à `AUTORISATIONS.pourquoiConsigne` : « Parler au coach : le Pourquoi hors séance »). La
+  carte (`genre: 'pourquoi'`, `Rendu.rendreParler`) pose l'en-tête FIXE « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes
+  par `rendreFeuillePourquoi` (dernière séance, zone, palier, état, réglage, fin) : aucune phrase composée à l'écran, aucune par l'IA. **Sans historique**
+  (consigne absente ou coach muet, `etat === 'silence'`) : « Pas encore d’historique sur cet exercice. », sans carte. Le nombre dit (82,5) n'est ni
+  transmis, ni lu, ni écrit. Aucune puce d'écriture, aucun « J'ai compris » ; une clé hors liste ou un exercice non fait : `Parler.repliSansIA()`.
 - **Le pré-rempli est un BROUILLON.** Chaque feuille accepte un argument facultatif `pre` (aucun comportement changé sans lui) ; rien ne s'écrit avant
   « Valider » (« Écarter », « Poser l'objectif » pour les deux feuilles qui n'ont pas de « Valider ») ; la feuille dit, en phrase fixe, « Pré-rempli d’après ta phrase. ».
   Après l'écriture, on reste dans le chat (« C’est noté dans ton Profil. »).

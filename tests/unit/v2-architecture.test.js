@@ -2379,6 +2379,7 @@ const NOTIONS = [
       sauf: {
         'profil.js': 'la liste des buts de la base (`OBJECTIFS`, `ENTRETIEN_CLES`, la validité d’une donnée en base) : un métier de la base, pas du coach',
         'generateur.js': 'les invariants du générateur (`verifierProgramme` : R4 « un repère de ratio hors Force / Les deux », I148 « une pause hors Force ») gardent leur littéral : un invariant qui lirait la table la vérifierait avec elle-même',
+        'construction-par-cibles.js': 'le module des cibles de volume est PAR NATURE celui du but « Muscle » (PR 4a, 11/12/2026) : `ciblesPour` rend null pour tout autre but ; `sans_reponse` (même gabarit « standard ») est exclu exprès, la fiche de spécialité ne les distingue pas',
         'construction.js': 'les contrôles du validateur de construction (I303 bloquant en Muscle et Les deux, I317 en Force et Les deux) gardent leur littéral : un contrôle qui lirait la table de la fiche la vérifierait avec elle-même',
         'plan.js': 'la liste des buts du plan (`OBJECTIFS_DU_PLAN`, I40 : le fondement porte la clé de la personne) et les invariants I100 et I125 gardent leur littéral'
       } },

@@ -3890,6 +3890,7 @@
     regroupementDe: regroupementDe,
     membresDuRegroupement: membresDuRegroupement,
     membresRanges: membresRanges,
+    echelleDuRegroupement: echelleDuRegroupement,
     varianteDansLeRegroupement: varianteDansLeRegroupement,
     exceptionsOrphelines: exceptionsOrphelines,
     REGROUPEMENTS_RELUS: REGROUPEMENTS_RELUS,

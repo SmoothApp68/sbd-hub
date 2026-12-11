@@ -15492,6 +15492,8 @@
     // exercices la fois suivante.
     filtresCatalogue = { equipement: null, muscle: null };
     ongletCatalogue = 'tout';   // 268 (E) — l'onglet « Nouveaux » aussi revient à « Tout »
+    regroupementOuvert = null;  // §7 quindecies.12 — la liste, jamais une fiche restée ouverte
+    ficheEnEntier = false;
     $('choix-filtre-exo').hidden = true;
     $('resultats-exo').hidden = false;
     rendreCatalogue();
@@ -15737,9 +15739,115 @@
         pied: pied, surChoix: choisir, ecartes: o.ecartes, decrire: descriptionExo
       });
     }
-    Rendu.rendreResultatsExo($('resultats-exo'),
-      Routines.chercher(local.exercices, requete, Object.assign({}, o, { filtres: filtresDeRecherche })),
-      choisir, o.ecartes, descriptionExo, mentions);
+    // 268 (E) — l'onglet « Nouveaux » reste une liste d'exercices exacts.
+    if (surNouveaux) {
+      return Rendu.rendreResultatsExo($('resultats-exo'),
+        Routines.chercher(local.exercices, requete, Object.assign({}, o, { filtres: filtresDeRecherche })),
+        choisir, o.ecartes, descriptionExo, mentions);
+    }
+    // ECRAN-SAISIE §7 quindecies.12 (11/12/2026) — l'exercice d'abord, sa variante et son matériel au toucher.
+    var oR = Object.assign({}, o, { filtres: filtresDeRecherche });
+    if (regroupementOuvert !== null) return rendreFicheDuRegroupement(regroupementOuvert, oR, choisir, mentions);
+    Rendu.rendreRegroupementsExo($('resultats-exo'), {
+      lignes: Routines.chercherParRegroupement(local.exercices, requete, oR).map(function (g) {
+        return ligneDeRegroupement(g, oR, mentions);
+      }),
+      surChoix: choisir, ecartes: o.ecartes,
+      surOuvrir: function (nom) { regroupementOuvert = nom; ficheEnEntier = false; rendreCatalogue(); }
+    });
+  }
+
+  // ECRAN-SAISIE §7 quindecies.12 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — CHOISIR UN EXERCICE PAR SON
+  // REGROUPEMENT. `regroupementOuvert` : le nom de la fiche ouverte dans le catalogue (`null` : la liste), remis à `null`
+  // à l'ouverture, à la frappe et par « ‹ Retour » ; `ficheEnEntier` : « Toutes les variantes » touché.
+  var regroupementOuvert = null;
+  var ficheEnEntier = false;
+  var VARIANTES_AVANT_TOUTES = 4;
+  // Le libellé d'une puce : la variante dans le regroupement et le matériel du nom (« Prise Serrée · Barre »), ou le
+  // matériel du catalogue quand le nom n'en dit pas (`Profil.libelleEquipement`).
+  function libelleDePuce(nomG, e, avecVariante) {
+    var m = Modele.materielDuNom(e.nom) || (e.equipement ? Profil.libelleEquipement(e.equipement) : '');
+    var v = avecVariante ? Modele.varianteDansLeRegroupement(nomG, e.nom) : '';
+    return [v, m].filter(Boolean).join(' \u00b7 ') || e.nom || e.slug;
+  }
+  function puceDe(nomG, e, o, mentions, avecVariante) {
+    var m = (o.ecartes.indexOf(e.slug) >= 0 ? ['écarté'] : []).concat(mentions(e));
+    return { exo: e, libelle: libelleDePuce(nomG, e, avecVariante), mention: m[0] || null };
+  }
+  // Les matériels d'une liste d'exercices, sans doublon, dans l'ordre (4 au plus, puis « … »).
+  function materielsDe(exos) {
+    var vus = [];
+    exos.forEach(function (e) {
+      var m = Modele.materielDuNom(e.nom) || (e.equipement ? Profil.libelleEquipement(e.equipement) : '');
+      if (m && vus.indexOf(m) < 0) vus.push(m);
+    });
+    return vus.length > 4 ? vus.slice(0, 4).join(', ') + '\u2026' : vus.join(', ');
+  }
+  function sousDuRegroupement(g) {
+    var tetes = [];
+    g.membres.forEach(function (e) { var t = Modele.teteDuNom(e.nom); if (tetes.indexOf(t) < 0) tetes.push(t); });
+    var mats = materielsDe(g.membres);
+    var compte = g.membres.length < g.total ? g.membres.length + ' sur ' + g.total
+      : tetes.length > 1 ? tetes.length + ' ' + Modele.pluriel(tetes.length, 'variante') : '';
+    return [compte, mats].filter(Boolean).join(' \u00b7 ');
+  }
+  function ligneDeRegroupement(g, o, mentions) {
+    if (g.membres.length <= 1) {
+      var e = g.membres[0] || g.trouves[0];
+      return { type: 'seul', exo: e, sous: descriptionExo(e), mentions: mentions(e) };
+    }
+    var sous = sousDuRegroupement(g);
+    var montres = g.deplier ? g.trouves.slice(0, 3) : [];
+    return {
+      type: 'regroupement', nom: g.nom, sous: sous, aria: g.nom + ', ' + sous + ', ouvrir la fiche',
+      puces: g.deplier ? [] : g.faites.map(function (e) { return puceDe(g.nom, e, o, mentions, true); }),
+      deplies: montres.map(function (e) { return { exo: e, sous: descriptionExo(e), mentions: mentions(e) }; }),
+      plus: g.deplier && g.membres.length > montres.length ? g.membres.length : 0
+    };
+  }
+  function rendreFicheDuRegroupement(nomG, o, choisir, mentions) {
+    var f = Routines.ficheDuRegroupement(local.exercices, nomG, o);
+    var sections = [];
+    if (f.faites.length) {
+      sections.push({ titre: 'Tes variantes', puces: f.faites.map(function (e) { return puceDe(nomG, e, o, mentions, true); }) });
+    }
+    var toutes = null;
+    if (f.echelle !== null) {
+      var marches = f.membres.filter(function (e) { return Modele.echelleDe(e) === f.echelle; });
+      sections.push({ titre: marches.length + ' marches, de la plus facile à la plus dure', lignes: f.membres.map(function (e) {
+        var i = marches.indexOf(e);
+        return { exo: e, sous: i >= 0 ? 'Marche ' + (i + 1) + ' sur ' + marches.length : descriptionExo(e), mentions: mentions(e) };
+      }) });
+    } else {
+      var groupes = [], parTete = {};
+      f.membres.forEach(function (e) {
+        var t = Modele.teteDuNom(e.nom);
+        if (!parTete[t]) { parTete[t] = []; groupes.push(t); }
+        parTete[t].push(e);
+      });
+      var montres = ficheEnEntier ? groupes : groupes.slice(0, VARIANTES_AVANT_TOUTES);
+      if (montres.length < groupes.length) toutes = 'Toutes les variantes (' + (groupes.length - montres.length) + ' de plus)';
+      sections.push({ titre: groupes.length > 1 ? 'Les variantes' : 'Le matériel', lignes: montres.map(function (t) {
+        var exos = parTete[t];
+        if (exos.length === 1) return { exo: exos[0], sous: descriptionExo(exos[0]), mentions: mentions(exos[0]) };
+        return { titre: Modele.varianteDansLeRegroupement(nomG, exos[0].nom) || nomG,
+                 puces: exos.map(function (e) { return puceDe(nomG, e, o, mentions, false); }) };
+      }) });
+    }
+    Rendu.rendreFicheExo($('resultats-exo'), {
+      nom: nomG, sous: f.membres.length + ' ' + Modele.pluriel(f.membres.length, 'exercice'),
+      sections: sections, toutes: toutes, ecartes: o.ecartes, surChoix: choisir,
+      surToutes: function () { ficheEnEntier = true; rendreCatalogue(); },
+      surRetour: function () {
+        var nom = regroupementOuvert;
+        regroupementOuvert = null; ficheEnEntier = false;
+        rendreCatalogue();
+        var b = Array.prototype.filter.call($('resultats-exo').querySelectorAll('.resultat-regroupement'), function (x) {
+          return x.getAttribute('data-regroupement') === nom;
+        })[0];
+        if (b) b.focus();
+      }
+    });
   }
 
   // ── Vue Volume : la semaine, le relevé, puis le radar ────────────────────
@@ -21816,7 +21924,7 @@
     $('btn-supprimer-routine').addEventListener('click', demanderSuppressionRoutine);
     $('btn-dupliquer-routine').addEventListener('click', demanderDuplication);
     $('btn-fermer-catalogue').addEventListener('click', fermerVoile);
-    $('champ-recherche-exo').addEventListener('input', rendreCatalogue);
+    $('champ-recherche-exo').addEventListener('input', function () { regroupementOuvert = null; ficheEnEntier = false; rendreCatalogue(); });
     $('btn-fermer-muscle').addEventListener('click', fermerVoile);
     $('btn-fermer-calendrier').addEventListener('click', fermerVoile);
     $('btn-cette-semaine').addEventListener('click', function () {

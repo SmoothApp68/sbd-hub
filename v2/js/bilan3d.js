@@ -1,0 +1,295 @@
+// v2/js/bilan3d.js — LA SÉQUENCE 3D DE « TON ANNÉE » (BILANS-V2 §8 et §9) : l'hôte.
+//
+// Chargé À LA DEMANDE par `annee.js` (jamais dans la coquille du service worker : un premier chargement manqué, hors ligne, retombe sur le
+// lecteur 2D). Il ne calcule rien : il joue la liste d'écrans que `Annee.ecrans3D` lui donne, chacun `{ cle, donnees, image }`.
+//
+//   · « ouverture » : « 2026 » gravé dans une plaque d'acier brossé (un canevas 2D de l'hôte, 3,2 s, un toucher passe) ;
+//   · les autres écrans : UN DOCUMENT PAR ÉCRAN, `iframe.srcdoc` bâti ici — des scripts EXTERNES (`/js/bilan-<ecran>.js`), une feuille de style
+//     servie (`/bilan/<ecran>.css`), aucun style ni script en ligne (la CSP les refuse), three r160 chargé DANS le document (le `THREE` r128 de
+//     `mouvement.js` n'est jamais touché). Un `srcdoc` n'est pas une navigation : ni `X-Frame-Options`, ni le service worker (`servirCoquille`)
+//     ne le voient ; ses sous-ressources passent par `servirRessource` (cache à la demande).
+//   · protocole `postMessage` (jamais d'autre canal) : hôte → écran `donnees` (au `load`), `jouer`, `arret` (l'écran revient à l'image 0),
+//     `pause`, `reprendre`, `photo` ; écran → hôte `pret` (`sans3d`), `t`, `fin`, `photo`.
+//   · toucher à droite = suivant, à gauche = précédent, appui long = pause ; barre de progression segmentée ; un écran qui ne répond plus est
+//     repris à l'horloge (`SECOURS`) — AUCUN `await` sans issue : tout attend avec un délai.
+//   · la photo d'un écran : l'hôte demande `photo` à l'écran affiché (son dernier plan), puis `opts.partager(image, fond)` compose l'image
+//     1080 × 1920 (`Annee.partager`) : le fond 3D, le texte par-dessus.
+(function (racine) {
+  'use strict';
+  var doc = racine.document;
+  var DUREE_OUVERTURE = 3.2, SECOURS = 6, ATTENTE_MAX = 12, SILENCE_MAX = 5000, DELAI_PHOTO = 3000;
+  var BIBLIOTHEQUES = '/vendor/three-r160.min.js';
+  // Les scripts de chaque document-écran, dans l'ordre : three r160, (le GLTFLoader pour les objets), `Modele` (les formateurs), le socle, le kit de rendu, l'écran.
+  var SCRIPTS = {
+    tonnes: [BIBLIOTHEQUES, '/vendor/GLTFLoader-r160.js', '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-tonnes.js'],
+    muscle: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-muscle.js'],
+    avance: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-avance.js'],
+    medailles: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-medailles.js'],
+    charge: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-charge.js'],
+    plaque: [BIBLIOTHEQUES, '/js/bilan-socle.js', '/js/bilan-plaque.js']
+  };
+  // Le document d'un écran : `lang`, `emb` (le cadre plein écran), sa feuille de style, ses scripts. Le corps est bâti par le script de l'écran.
+  function documentDe(cle) {
+    var h = '<!DOCTYPE html><html lang="fr" class="emb"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+      '<link rel="stylesheet" href="/bilan/' + cle + '.css"></head><body>';
+    (SCRIPTS[cle] || []).forEach(function (src) { h += '<script src="' + src + '"><\/script>'; });
+    return h + '</body></html>';
+  }
+  function el(balise, classe, texte) {
+    var n = doc.createElement(balise);
+    if (classe) n.className = classe;
+    if (texte !== undefined && texte !== null) n.textContent = String(texte);
+    return n;
+  }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+  function ouvrir(hote, opts) {
+    var sequence = opts.sequence, N = sequence.length;
+    var reduce = racine.matchMedia ? racine.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+    var AN = opts.annee;
+    while (hote.firstChild) hote.removeChild(hote.firstChild);
+    hote.hidden = false;
+    var tel = el('div', 'tel');
+    var bar = el('div', 'bar');
+    tel.appendChild(bar);
+    var ouv = el('div', 'ouv');
+    var cv = el('canvas');
+    cv.setAttribute('aria-label', AN);
+    ouv.appendChild(cv);
+    tel.appendChild(ouv);
+    var repos = el('div', 'repos', 'Chargement…');
+    repos.hidden = true;
+    tel.appendChild(repos);
+    var zone = el('div', 'toucher');
+    tel.appendChild(zone);
+    var fermer = el('button', 'fermer', '×');
+    fermer.type = 'button'; fermer.setAttribute('aria-label', 'Fermer');
+    var bPartage = el('button', 'partage', 'Partager');
+    bPartage.type = 'button'; bPartage.setAttribute('aria-label', 'Partager cet écran');
+    tel.appendChild(fermer); tel.appendChild(bPartage);
+    hote.appendChild(tel);
+
+    var frames = [], pret = [], sans3d = [], bs = [], photoAttendue = null;
+    sequence.forEach(function (e, k) {
+      var i = el('i'), b = el('b');
+      i.appendChild(b); bar.appendChild(i); bs.push(b);
+      if (e.cle !== 'ouverture') {
+        var f = el('iframe');
+        f.title = e.cle; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+        tel.insertBefore(f, ouv);
+        frames[k] = f;
+        f.addEventListener('load', function () {
+          if (!f.getAttribute('srcdoc') || !f.contentWindow) return;
+          try { f.contentWindow.postMessage({ bilan: 'donnees', ecran: e.cle, donnees: e.donnees }, '*'); } catch (x) { /* l'écran est parti */ }
+        });
+      }
+    });
+    var cur = -1, prog = 0, paused = false, attend = false, horloge = false, tEcran = 0, dernierT = 0, fini = false, ferme = false, raf = null, partageEnCours = false;
+    function dire(n, m) { var f = frames[n]; if (f && f.contentWindow) { try { f.contentWindow.postMessage({ bilan: m }, '*'); } catch (x) { /* l'écran est parti */ } } }
+    function charger(n) { if (n >= 0 && n < N && frames[n] && !frames[n].getAttribute('srcdoc')) frames[n].setAttribute('srcdoc', documentDe(sequence[n].cle)); }
+    function liberer(n) {   // un contexte WebGL libéré en quittant un écran lointain : on vide son document
+      var f = frames[n];
+      if (f && f.getAttribute('srcdoc') && Math.abs(n - cur) > 2) { f.removeAttribute('srcdoc'); f.src = 'about:blank'; pret[n] = false; sans3d[n] = false; }
+    }
+    function aller(n) {
+      n = Math.max(0, Math.min(N - 1, n));
+      if (cur >= 0 && frames[cur]) { dire(cur, 'arret'); frames[cur].classList.remove('on'); }
+      cur = n; prog = 0; tEcran = 0; paused = false; fini = false;
+      tel.classList.remove('hold');
+      charger(n); charger(n + 1); charger(n + 2);
+      for (var j = 0; j < N; j++) liberer(j);
+      var ou = sequence[n].cle === 'ouverture';
+      ouv.classList.toggle('on', ou);
+      bPartage.hidden = false;
+      if (ou) { attend = false; horloge = true; repos.hidden = true; }
+      else {
+        frames[n].classList.add('on');
+        horloge = reduce || !!sans3d[n]; attend = !pret[n] && !horloge; repos.hidden = !attend;
+        if (pret[n] && !horloge) dire(n, 'jouer');
+        dernierT = racine.performance.now();
+      }
+      hote.dataset.ecran = sequence[n].cle;
+      hote.dataset.periode = opts.annee;
+      barres();
+    }
+    function suivant() { if (cur < N - 1) aller(cur + 1); }
+    function precedent() { aller(cur > 0 ? cur - 1 : 0); }
+    function barres() { bs.forEach(function (b, j) { b.style.width = (j < cur ? 100 : j > cur ? 0 : Math.max(0, Math.min(1, prog)) * 100) + '%'; }); }
+    function indice(src) { for (var j = 0; j < N; j++) if (frames[j] && frames[j].contentWindow === src) return j; return -1; }
+    function surMessage(e) {
+      var d = e.data || {};
+      if (!d.bilan) return;
+      var n = indice(e.source);
+      if (n < 0) return;
+      if (d.bilan === 'photo') { if (photoAttendue && photoAttendue.n === n) photoAttendue.ok(d); return; }
+      if (d.bilan === 'pret') {
+        pret[n] = true; if (d.sans3d) sans3d[n] = true;
+        if (n === cur && attend) {
+          attend = false; repos.hidden = true;
+          if (sans3d[n] || reduce) horloge = true; else { dire(n, 'jouer'); dernierT = racine.performance.now(); }
+        }
+      } else if (n === cur && !horloge) {
+        if (d.bilan === 't' && d.d > 0) { prog = d.t / d.d; dernierT = racine.performance.now(); }
+        else if (d.bilan === 'fin' && !paused) { prog = 1; fini = true; if (cur < N - 1) suivant(); }
+      }
+    }
+    racine.addEventListener('message', surMessage);
+
+    // ── ouverture : « 2026 » gravé dans une plaque d'acier brossé, reflet qui la traverse (sans 3D) ──
+    var g = cv.getContext('2d');
+    /* ---------- ouverture : « 2026 » gravé dans une plaque d'acier brossé, reflet qui la traverse, sans 3D ---------- */
+    var grain=null,grav=null,gw=0,gh=0,PL=null;
+    function graine(a){var x=Math.sin(a*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+    function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();}
+    function calque(){var c=document.createElement('canvas');c.width=gw;c.height=gh;return c;}
+    function preparer(){
+      var r=tel.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+      cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);gw=cv.width;gh=cv.height;
+      var pw=gw*0.88,ph=gw*0.5,px=(gw-pw)/2,py=gh*0.47-ph/2,rad=gw*0.04,u=dpr;PL={x:px,y:py,w:pw,h:ph,r:rad};
+      /* la plaque : dégradé métallique, stries de brossage très fines, biseau */
+      var m=calque(),x=m.getContext('2d'),q;
+      x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=gw*0.06;x.shadowOffsetY=gw*0.025;x.fillStyle='#2b3036';rr(x,px,py,pw,ph,rad);x.fill();x.restore();
+      var lg=x.createLinearGradient(px,py,px+pw*0.45,py+ph);
+      lg.addColorStop(0,'#59606a');lg.addColorStop(0.2,'#8a919a');lg.addColorStop(0.38,'#3c4249');lg.addColorStop(0.58,'#6a7179');lg.addColorStop(0.8,'#30353b');lg.addColorStop(1,'#464c53');
+      x.fillStyle=lg;rr(x,px,py,pw,ph,rad);x.fill();
+      x.save();rr(x,px,py,pw,ph,rad);x.clip();
+      for(q=0;q<ph;q+=u){var a=graine(q*0.37);x.fillStyle=a>0.5?'rgba(255,255,255,'+(0.025+0.035*a).toFixed(3)+')':'rgba(0,0,0,'+(0.04*(1-a)+0.01).toFixed(3)+')';x.fillRect(px,py+q,pw,u);}
+      var vg=x.createRadialGradient(gw/2,py+ph*0.5,pw*0.2,gw/2,py+ph*0.5,pw*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');x.fillStyle=vg;x.fillRect(px,py,pw,ph);
+      x.restore();
+      var bg=x.createLinearGradient(0,py,0,py+ph);bg.addColorStop(0,'rgba(255,255,255,.42)');bg.addColorStop(0.5,'rgba(255,255,255,.08)');bg.addColorStop(1,'rgba(0,0,0,.55)');
+      x.lineWidth=1.6*u;x.strokeStyle=bg;rr(x,px+u,py+u,pw-2*u,ph-2*u,rad);x.stroke();
+      grain=m;
+      /* la gravure : creux sombre, lèvre basse éclairée, ombre intérieure en haut */
+      var fs=Math.round(gw*0.36),T=AN,cx=gw/2,cy=py+ph*0.53;
+      var e=calque(),y=e.getContext('2d');
+      function txt(c,dx,dy){c.font='800 '+fs+'px Archivo,system-ui,sans-serif';if('fontStretch' in c)try{c.fontStretch='condensed';}catch(_){}
+        c.textAlign='center';c.textBaseline='middle';c.fillText(T,cx+dx,cy+dy);}
+      var tw=(y.font='800 '+fs+'px Archivo,system-ui,sans-serif',y.measureText(T).width);if(tw>pw*0.8)fs=Math.round(fs*pw*0.8/tw);
+      y.fillStyle='rgba(255,255,255,.45)';txt(y,0,2.2*u);
+      var cg=y.createLinearGradient(0,cy-fs*0.4,0,cy+fs*0.4);cg.addColorStop(0,'#06080a');cg.addColorStop(1,'#242a31');y.fillStyle=cg;txt(y,0,0);
+      var s2=calque(),z=s2.getContext('2d');z.fillStyle='rgba(0,0,0,.85)';z.fillRect(0,0,gw,gh);z.globalCompositeOperation='destination-out';
+      z.shadowColor='#000';z.shadowBlur=5*u;z.shadowOffsetX=gw*3;z.fillStyle='#000';z.font='800 '+fs+'px Archivo,system-ui,sans-serif';
+      if('fontStretch' in z)try{z.fontStretch='condensed';}catch(_){}
+      z.textAlign='center';z.textBaseline='middle';z.fillText(T,cx-gw*3,cy+5*u);
+      z.shadowColor='transparent';z.globalCompositeOperation='destination-in';z.fillStyle='#000';z.fillText(T,cx,cy);
+      y.drawImage(s2,0,0);grav=e;
+    }
+    function dessinerCraie(t){
+      if(!grain||gw!==Math.round(tel.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)))preparer();
+      g.clearRect(0,0,gw,gh);
+      var ap=reduce?1:clamp01(t/0.3),gr=reduce?1:clamp01((t-0.2)/0.5),k=reduce?0.5:clamp01((t-0.3)/1.1),ek=k*k*(3-2*k);
+      var sc=reduce?1:1.025-0.025*(1-Math.pow(1-clamp01(t/0.6),3));
+      g.save();g.translate(gw/2,gh*0.47);g.scale(sc,sc);g.translate(-gw/2,-gh*0.47);
+      g.globalAlpha=ap;g.drawImage(grain,0,0);g.globalAlpha=ap*gr;g.drawImage(grav,0,0);g.globalAlpha=ap;
+      /* reflet : bande lumineuse oblique qui traverse la plaque, plus vive que sur le fond dans la gravure */
+      g.save();rr(g,PL.x,PL.y,PL.w,PL.h,PL.r);g.clip();
+      var cx=PL.x-PL.w*0.25+PL.w*1.5*ek,hw=PL.w*0.16,gl=g.createLinearGradient(cx-hw,PL.y,cx+hw,PL.y+PL.h*0.55);
+      gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(0.5,'rgba(255,255,255,.34)');gl.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=gl;g.fillRect(PL.x,PL.y,PL.w,PL.h);g.restore();
+      g.restore();
+    }
+    function clamp01(v){return Math.max(0,Math.min(1,v));}
+
+    var avant = racine.performance.now();
+    function boucle(now) {
+      if (ferme) return;
+      var dt = Math.min(0.1, (now - avant) / 1000); avant = now;
+      if (!paused && !fini) {
+        if (sequence[cur].cle === 'ouverture') {
+          tEcran += dt; prog = tEcran / DUREE_OUVERTURE;
+          dessinerCraie(Math.min(tEcran / 1.7, DUREE_OUVERTURE));
+          if (tEcran >= DUREE_OUVERTURE) suivant();
+        } else if (horloge) {
+          tEcran += dt; prog = tEcran / (reduce ? 5 : SECOURS);
+          if (prog >= 1) { prog = 1; if (cur < N - 1) suivant(); else fini = true; }
+        } else if (attend) {
+          tEcran += dt;
+          if (tEcran > ATTENTE_MAX) { attend = false; horloge = true; tEcran = 0; repos.hidden = true; }
+        } else if (now - dernierT > SILENCE_MAX) { horloge = true; tEcran = prog * SECOURS; }   // l'écran ne répond plus : l'horloge reprend
+      }
+      barres();
+      raf = racine.requestAnimationFrame(boucle);
+    }
+
+    // ── toucher : droite = suivant, gauche = précédent, appui long = pause ──
+    var minut = null, long = false, sx = 0, bouge = false;
+    zone.addEventListener('pointerdown', function (e) {
+      long = false; bouge = false; sx = e.clientX;
+      minut = setTimeout(function () { long = true; paused = true; tel.classList.add('hold'); if (frames[cur]) dire(cur, 'pause'); }, 260);
+    });
+    zone.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 12) bouge = true; });
+    zone.addEventListener('pointerup', function (e) {
+      clearTimeout(minut);
+      if (long) { long = false; paused = false; tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); dernierT = racine.performance.now(); return; }
+      if (bouge) return;
+      var r = tel.getBoundingClientRect();
+      if (e.clientX - r.left < r.width * 0.35) precedent(); else suivant();
+    });
+    zone.addEventListener('pointercancel', function () { clearTimeout(minut); if (long) { long = false; paused = false; tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); } });
+    zone.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    function clavier(e) {
+      if (e.key === 'ArrowRight') suivant();
+      if (e.key === 'ArrowLeft') precedent();
+      if (e.key === 'Escape') sortir();
+    }
+    doc.addEventListener('keydown', clavier);
+
+    // ── la photo de l'écran affiché : son dernier plan (l'écran le rend), puis l'image 1080 × 1920 ──
+    function photoDe(n) {
+      var e = sequence[n];
+      if (e.cle === 'ouverture') {
+        var r = tel.getBoundingClientRect(), png = null;
+        dessinerCraie(DUREE_OUVERTURE);
+        try { png = cv.toDataURL('image/png'); } catch (x) { png = null; }
+        return Promise.resolve({ png: png, w: r.width, h: r.height, x: 0, y: 0, cw: r.width, ch: r.height });
+      }
+      return new Promise(function (ok) {
+        var minuteur = setTimeout(function () { photoAttendue = null; ok(null); }, DELAI_PHOTO);
+        photoAttendue = { n: n, ok: function (d) { clearTimeout(minuteur); photoAttendue = null; ok(d && d.png ? d : null); } };
+        dire(n, 'photo');
+      });
+    }
+    bPartage.addEventListener('pointerup', function (ev) {
+      ev.stopPropagation();
+      if (partageEnCours) return;
+      partageEnCours = true; paused = true;
+      var n = cur, libelle = 'Partager';
+      bPartage.textContent = 'Image…';
+      photoDe(n).then(function (fond) { return opts.partager(sequence[n].image, fond); }).then(function (r) {
+        bPartage.textContent = r === 'annule' ? libelle : 'Image prête';
+        setTimeout(function () { bPartage.textContent = libelle; }, 1400);
+      }, function () { bPartage.textContent = libelle; }).then(function () {
+        partageEnCours = false; paused = false;
+        if (frames[n]) { aller(n); }   // l'écran repart de son image 0 (la photo l'a posé sur son dernier plan)
+      });
+    });
+    fermer.addEventListener('pointerup', function (ev) { ev.stopPropagation(); sortir(); });
+    fermer.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    bPartage.addEventListener('click', function (ev) { ev.stopPropagation(); });
+
+    function sortir(ailleurs) {
+      if (ferme) return;
+      ferme = true;
+      if (raf) racine.cancelAnimationFrame(raf);
+      racine.removeEventListener('message', surMessage);
+      doc.removeEventListener('keydown', clavier);
+      clearTimeout(minut);
+      frames.forEach(function (f) { if (f) { f.removeAttribute('srcdoc'); f.src = 'about:blank'; } });   // les contextes WebGL partent avec leurs documents
+      hote.hidden = true;
+      while (hote.firstChild) hote.removeChild(hote.firstChild);
+      if (opts.surFermer) opts.surFermer(ailleurs);
+    }
+
+    // ── départ : la plaque d'ouverture (ou le premier écran) dès les polices, l'horloge ensuite ──
+    var go = function () { if (ferme) return; aller(0); avant = racine.performance.now(); raf = racine.requestAnimationFrame(boucle); };
+    if (doc.fonts && doc.fonts.load) Promise.race([doc.fonts.load('800 100px Archivo'), new Promise(function (r) { setTimeout(r, 1500); })]).then(go, go); else go();
+    return { fermer: sortir, aller: aller, partages: [], suivant: suivant, precedent: precedent,
+             etat: function () { return { cur: cur, prog: prog, pret: pret.slice(), attend: attend, horloge: horloge, paused: paused }; } };
+  }
+
+  var api = { ouvrir: ouvrir, documentDe: documentDe, SCRIPTS: SCRIPTS };
+  racine.THBilan3D = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof self !== 'undefined' ? self : globalThis);

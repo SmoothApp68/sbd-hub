@@ -336,6 +336,140 @@
     return out;
   }
 
+  // ── BILANS-V2 §8 — LA SÉQUENCE 3D DE L'ANNÉE (« Ton année » en 3D) ────────────────────────────────────────────────────────
+  //
+  // `ecrans3D(vue)` (pur) : la liste des écrans de la séquence, dans l'ordre validé — ouverture · tonnes · muscle · avance · médailles · charge ·
+  // plaque — chacun `{ cle, donnees, image }` : `donnees` (`ecran.donnees`) est ce que le document-écran lit, TOUT FAIT (aucun chiffre ni mot
+  // n'est calculé dans un écran 3D) ; `image` est l'écran de la photo (`dessiner`, 1080 × 1920). Un écran sans donnée suffisante n'apparaît pas ;
+  // moins de 3 écrans de contenu : la plaque seule. Les sources : `vue.bilan` (`faits.bilanDePeriode`), `vue.medaillesAnnee`
+  // (`faits.medaillesDeLAnnee`, la règle des médailles de #849), `vue.salleAvance` et `vue.salleCharge` (`faits.salleDeLaScene`), `vue.ors`.
+  var LIBELLES_DE_NIVEAU = ['Or', 'Argent', 'Bronze'];
+  var LEGENDE_DES_MEDAILLES = [
+    ['Or', 'la charge la plus lourde que tu aies faite sur l’exercice', 'or'],
+    ['Argent', 'un poids jamais soulevé, ou 3 reps de plus d’un coup', 'argent'],
+    ['Bronze', '1 ou 2 reps de plus à un poids déjà fait', 'bronze']];
+  // « Développé couché (barre) » → « DC », « Soulevé de terre » → « SDT » : l'écusson d'une médaille (les initiales, trois au plus).
+  function codeDeLExercice(nom) {
+    var mots = sansParentheses(nom).split(/[\s’'-]+/).filter(function (m) { return !!m; });
+    return mots.slice(0, 3).map(function (m) { return m.charAt(0).toUpperCase(); }).join('') || '?';
+  }
+  function pastilleDuJour(vue) {
+    var p = vue.bilan.periode, J = vue.aujourdhui || '';
+    return J && J < p.fin ? 'Au ' + M().jourDit(J, { annee: true }) : '';
+  }
+  function ecrans3D(vue) {
+    var b = vue.bilan, p = b.periode, an = String(p.libelle), pastille = pastilleDuJour(vue), qui = vue.qui ? '@' + vue.qui : '';
+    var commun = { an: an, pastille: pastille, pseudo: qui, sans3d: '3D indisponible sur cet appareil' };
+    var de = function (cle, donnees, image) {
+      image = Object.assign({ cle: cle, fichier: 'trainhub-annee-' + an + '-' + cle + '.png' }, image || {});
+      return { cle: cle, donnees: Object.assign({}, commun, donnees), image: image };
+    };
+    var out = { contenu: [], ouverture: null, plaque: null, sousPlancher: false };
+    if (b.vide) return out;
+    out.ouverture = de('ouverture', {}, { lab: 'TrainHub', chiffre: { v: an, craie: true }, titre: 'Ton année sous la barre.' });
+
+    // tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran.
+    var ob = b.tonnes && b.tonnes.objet;
+    if (ob) {
+      var t = tonnes(b.tonnes.kg);
+      out.contenu.push(de('tonnes', { tonnes: t.v, objet: ob, phrase: ob.phrase },
+        { lab: 'Tu as soulevé', chiffre: { v: t.v, dec: t.dec, unite: 't' }, txt: [g(ob.phrase), '.', ' ', ob.legende] }));
+    }
+    // muscle : la part des séries de travail par famille, de la plus à la moins travaillée (`bilan.zones`, somme 100).
+    var zs = b.zones || [];
+    if (zs.length) {
+      var suite = zs.slice(1, 3).map(function (z) { return z.libelle.toLowerCase() + ' ' + M().pourcentTexte(z.pct); });
+      var suiteTxt = suite.length ? 'puis ' + suite.join(', ') : '';
+      out.contenu.push(de('muscle', { zones: zs, titre: zs[0].libelle, pct: zs[0].pct, suite: suiteTxt, lab: 'Ton muscle de l’année',
+        def: 'de tes séries de travail' },
+        { lab: 'Ton muscle de l’année', titre: zs[0].libelle, chiffre: { v: zs[0].pct, unite: '%', moyen: true, espace: true },
+          txt: ['de tes séries de travail' + (suiteTxt ? ', ' + suiteTxt : '') + '.'] }));
+    }
+    // avance : le gain choisi (`avance.choisi`, premier dans l'ordre de la période) ; la salle dit le type de scène (barre, haltères, machine, lest).
+    var ch = b.avance && b.avance.choisi;
+    if (ch) {
+      var sl = vue.salleAvance || null, kind = sl && sl.kind ? sl.kind : null;
+      var donnees = { exo: sansParentheses(ch.nom), kind: kind, a: ch.de, b: ch.a, reps: ch.reps, lab: 'Ce qui a le plus avancé',
+        av: M().nombreTexte(ch.de) + ' →', unite: M().kgTexte(0).replace(/^0/, ''), repsTxt: '× ' + M().nombreTexte(ch.reps),
+        pill: M().kgTexte(ch.a - ch.de, { plus: true }),
+        dates: ch.jourDe && ch.jourA ? M().jourDit(ch.jourDe, { annee: Number(String(ch.jourA).slice(0, 4)) }) + ' → ' + M().jourDit(ch.jourA) : '',
+        egal: 'à ' + M().repsTexte(ch.reps) + ', les deux fois' };
+      if (kind === 'barre') { donnees.barre = sl.barre; donnees.disques = sl.disques; }
+      if (kind === 'lest') donnees.disques = sl.disques;
+      if (kind === 'machine') { donnees.pas = sl.pas; donnees.nb = sl.nb; }
+      if (kind === 'halteres') {
+        // Le rack numérote la paire notée, de cran en cran : un pas régulier d'ici à là, sinon pas de scène (le texte seul).
+        var crans = (sl.crans || []).filter(function (c) { return c >= ch.de - 1e-9 && c <= ch.a + 1e-9; });
+        var pas = crans.length > 1 ? Math.round((crans[1] - crans[0]) * 100) / 100 : 0;
+        var regulier = pas > 0 && crans.every(function (c, i) { return i === 0 || Math.abs((c - crans[i - 1]) - pas) < 1e-6; }) &&
+          Math.abs(crans[0] - ch.de) < 1e-6 && Math.abs(crans[crans.length - 1] - ch.a) < 1e-6;
+        if (regulier) donnees.pas = pas; else donnees.kind = null;
+      }
+      out.contenu.push(de('avance', donnees,
+        { lab: 'Ce qui a le plus avancé', titre: sansParentheses(ch.nom),
+          txt: ['À ' + M().repsTexte(ch.reps) + ', tu es passé de ', g(M().nombreTexte(ch.de) + ' à ' + kg(ch.a)), '.'] }));
+    }
+    // médailles : le total, les niveaux, les trois du premier plan, la légende de la règle ; les ors gagnés (`faits.orsDeLaPeriode`).
+    var md = vue.medaillesAnnee || null;
+    if (md && md.total > 0) {
+      var phr = phraseDesOrs(vue.ors || md.ors);
+      var premier = (md.medailles || []).map(function (x) {
+        var n = M().nomParle(x.exercice), libelle = LIBELLES_DE_NIVEAU[M().NIVEAUX_DES_MEDAILLES.indexOf(x.niveau)];
+        return { niveau: x.niveau, niveauLibelle: libelle, code: codeDeLExercice(x.exercice), nom: majuscule(n.toLowerCase()),
+                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps }), jour: M().jourDit(x.jour) };
+      });
+      // Gauche, centre, droite : argent · or · bronze (l'or au centre) ; un niveau absent laisse la place aux autres.
+      var rang = { argent: 0, or: 1, bronze: 2 };
+      premier.sort(function (a, c) { return rang[a.niveau] - rang[c.niveau]; });
+      out.contenu.push(de('medailles', { total: md.total, niveaux: md.niveaux, premier: premier, legende: LEGENDE_DES_MEDAILLES,
+        libellesNiveaux: LIBELLES_DE_NIVEAU, ors: phr ? texteDe(phr) : '', lab: 'Tes médailles de ' + an },
+        { lab: 'Tes médailles de ' + an, chiffre: { v: md.total },
+          lignes: premier.map(function (x) { return { n: x.nom + ' · ' + x.niveauLibelle, v: x.mesure + ', ' + x.jour }; }),
+          txt: phr || null }));
+    }
+    // charge : le premier exercice de l'ordre de la période qui a progressé (barre, machine, poids du corps).
+    var cg = b.charge;
+    if (cg) {
+      var corps = cg.variante === 'corps', salle = vue.salleCharge || null, nm = M().nomParle(cg.nom);
+      var d = { variante: cg.variante, kg0: cg.avant, kg1: cg.kg, r0: cg.avant, r1: cg.reps, vieVraie: !!cg.vie,
+        titre: corps ? 'Ton meilleur enchaînement' : 'Ta charge la plus lourde',
+        unite: corps ? ' ' + M().uniteReps(cg.reps) : M().kgTexte(0).replace(/^0/, ''),
+        unite1: ' ' + M().uniteReps(1),
+        def: nm + (corps ? ' d’affilée, ' : ', ') + 'sur une série de travail',
+        avant: 'En ' + (Number(an) - 1) + ' : ' + (corps ? M().repsTexte(cg.avant) : M().kgTexte(cg.avant)),
+        vie: corps ? 'Le plus long de ta vie.' : 'La plus lourde de ta vie.',
+        final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
+      if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques }; d.pas = salle.pas; d.nb = salle.nb; }
+      out.contenu.push(de('charge', d,
+        { lab: d.titre, titre: nm, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
+          txt: [d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
+    }
+
+    // Moins de 3 écrans de contenu : la plaque seule (un seul écran, toujours partageable).
+    out.sousPlancher = out.contenu.length < 3;
+    // plaque : trois faits (tonnes et leur objet ; la charge, l'enchaînement ou le muscle ; les médailles), le pseudo.
+    var f = { a: '', b: '', c: '', d: '', e: '' };
+    f.a = texteTonnes(b.tonnes.kg);
+    if (ob) f.b = ob.phrase;
+    if (cg && !corps_(cg)) { f.c = sansParentheses(M().nomParle(cg.nom)); f.d = M().kgTexte(cg.kg); }
+    else if (cg) { f.c = M().nomParle(cg.nom) + ' d’affilée'; f.d = M().repsTexte(cg.reps); }
+    else if (zs.length) { f.c = 'Muscle de l’année'; f.d = zs[0].libelle; }
+    if (md && md.total > 0) f.e = md.total + (md.total > 1 ? ' médailles' : ' médaille');
+    var casesPlaque = [{ k: 'Soulevé', g: f.a, q: f.b || null }];
+    if (f.c) casesPlaque.push({ k: f.c, g: f.d });
+    if (f.e) casesPlaque.push({ k: 'Médailles', g: String(md.total) });
+    out.plaque = de('plaque', { faits: f }, { plaque: { an: 'Ton année ' + an, qui: vue.qui || '', cases: casesPlaque, pied: 'Ton année ' + an, heros: true,
+      bouton: 'Partager mon année' } });
+    return out;
+  }
+  function corps_(cg) { return cg && cg.variante === 'corps'; }
+  // La liste jouée : l'ouverture, les écrans de contenu, la plaque ; sous le plancher, la plaque seule.
+  function sequence3D(vue) {
+    var s = ecrans3D(vue);
+    if (!s.plaque) return [];
+    return s.sousPlancher ? [s.plaque] : [s.ouverture].concat(s.contenu, [s.plaque]);
+  }
+
   // ── Le DOM ───────────────────────────────────────────────────────────────
   function el(balise, classe, texte) {
     var n = doc.createElement(balise);
@@ -706,6 +840,11 @@
     var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
     fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
     ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
+    // BILANS-V2 §9 — la photo d'un écran 3D : son DERNIER plan (rendu par le document-écran) en fond, recadré « cover » ; le texte par-dessus.
+    if (e.fond3d) {
+      var f3 = e.fond3d, k3 = Math.max(IMG_L / f3.w, IMG_H / f3.h);
+      ctx.drawImage(f3.img, (IMG_L - f3.w * k3) / 2 + f3.x * k3, (IMG_H - f3.h * k3) / 2 + f3.y * k3, f3.cw * k3, f3.ch * k3);
+    }
     ctx.textBaseline = 'alphabetic';
     var ecrire = function (t, poids, taille, couleur, interligne) {
       ctx.font = police(poids, taille); ctx.fillStyle = couleur;
@@ -789,21 +928,31 @@
     ctx.textAlign = 'right'; ctx.fillText(an, X + L, IMG_H - 110); ctx.textAlign = 'left';
   }
   // Rend une promesse du `Blob` PNG de l'écran.
-  function image(e, an) {
-    var c = doc.createElement('canvas');
+  // `fond` (facultatif, la photo d'un écran 3D) : `{ png, w, h, x, y, cw, ch }` rendu par le document-écran ; sans image lisible, l'image 2D d'avant.
+  function fondDeLaPhoto(fond) {
+    if (!fond || !fond.png || typeof racine.Image !== 'function') return Promise.resolve(null);
+    return new Promise(function (ok) {
+      var im = new racine.Image();
+      im.onload = function () { ok(Object.assign({}, fond, { img: im })); };
+      im.onerror = function () { ok(null); };
+      im.src = fond.png;
+    });
+  }
+  function image(e, an, fond) {
+    var c = racine.document.createElement('canvas');
     c.width = IMG_L; c.height = IMG_H;
     var ctx = c.getContext('2d');
-    var pret = doc.fonts && doc.fonts.load ? doc.fonts.load(police(900, 100)).catch(function () {}) : Promise.resolve();
-    return pret.then(function () {
-      dessiner(ctx, e, an);
+    var pret = racine.document.fonts && racine.document.fonts.load ? racine.document.fonts.load(police(900, 100)).catch(function () {}) : Promise.resolve();
+    return Promise.all([pret, fondDeLaPhoto(fond)]).then(function (r) {
+      dessiner(ctx, r[1] ? Object.assign({}, e, { fond3d: r[1] }) : e, an);
       return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
     });
   }
   // Partager : la feuille de partage de l'appareil si elle prend un fichier ; sinon, un téléchargement.
   // `an` : le titre de la période (« Ton année 2026 », « Fall Arc 2026 ») ; `cle` : la clé de la période (le nom
   // du fichier).
-  function partager(e, an, cle) {
-    return image(e, an).then(function (blob) {
+  function partager(e, an, cle, fond) {
+    return image(e, an, fond).then(function (blob) {
       if (!blob) return 'rien';
       var nom = e.fichier || 'trainhub-' + cle + '-' + e.cle + '.png';   // social 2 — un record, une séance : leur nom est dans l'écran
       var nav = racine.navigator || {};
@@ -839,7 +988,7 @@
   }
 
   // ── Le lecteur ───────────────────────────────────────────────────────────
-  function ouvrir(hote, vue) {
+  function ouvrir2D(hote, vue) {
     var liste = ecrans(vue), an = titreDe(vue), clePeriode = vue.bilan.periode.cle;
     while (hote.firstChild) hote.removeChild(hote.firstChild);
     hote.hidden = false;
@@ -951,6 +1100,62 @@
     return etat;
   }
 
+  // ── Ouvrir : la séquence 3D de l'année (BILANS-V2 §8), le lecteur 2D en repli ────────────────────────────────────────────
+  // `vue.trois_d` (posé par l'app pour une année) : la séquence 3D, bâtie par `bilan3d.js`, chargé À LA DEMANDE (jamais dans la coquille du
+  // service worker : un premier chargement manqué, hors ligne, retombe sur le lecteur 2D). Tout autre cas : le lecteur 2D, inchangé.
+  // AUCUN `await` sans issue : le chargement a un délai, et son échec ouvre le 2D.
+  function charger(src, delai) {
+    return new Promise(function (ok, ko) {
+      var s = doc.createElement('script'), fini = false;
+      var fin = function (bon, e) { if (fini) return; fini = true; clearTimeout(minuteur); if (bon) ok(); else { if (s.parentNode) s.parentNode.removeChild(s); ko(e); } };
+      var minuteur = setTimeout(function () { fin(false, new Error('délai ' + src)); }, delai || 8000);
+      s.src = src; s.onload = function () { fin(true); }; s.onerror = function () { fin(false, new Error('script ' + src)); };
+      doc.head.appendChild(s);
+    });
+  }
+  function ouvrir(hote, vue) {
+    if (!(vue.trois_d && vue.bilan.periode.type === 'annee')) return ouvrir2D(hote, vue);
+    var sequence = sequence3D(vue);
+    if (!sequence.length) return ouvrir2D(hote, vue);
+    var etat = { partages: [], fermer: null, ferme: false, interne: null, trois_d: true };
+    while (hote.firstChild) hote.removeChild(hote.firstChild);
+    hote.hidden = false;
+    var attente = el('div', 'tel');
+    var x = el('button', 'fermer', '×');
+    x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+    attente.appendChild(x);
+    hote.appendChild(attente);
+    etat.fermer = function (ailleurs) {
+      if (etat.ferme) return;
+      etat.ferme = true;
+      if (etat.interne) { etat.interne.fermer(ailleurs); return; }
+      hote.hidden = true;
+      while (hote.firstChild) hote.removeChild(hote.firstChild);
+      if (!ailleurs && vue.surFermer) vue.surFermer();
+    };
+    x.addEventListener('click', function () { etat.fermer(); });
+    var an = titreDe(vue), cle = vue.bilan.periode.cle;
+    var jouer3D = function () {
+      if (etat.ferme) return;
+      if (!racine.THBilan3D) throw new Error('bilan3d');
+      etat.interne = racine.THBilan3D.ouvrir(hote, {
+        sequence: sequence, an: an, annee: String(vue.bilan.periode.libelle),
+        partager: function (e, fond) {
+          return partager(e, an, cle, fond).then(function (r) { etat.partages.push({ cle: e.cle, issue: r }); hote.dataset.partages = String(etat.partages.length); return r; });
+        },
+        surFermer: function (ailleurs) { etat.ferme = true; if (!ailleurs && vue.surFermer) vue.surFermer(); }
+      });
+    };
+    var en2D = function () {
+      if (etat.ferme) return;
+      var e2 = ouvrir2D(hote, vue);
+      etat.interne = e2; etat.fermer = function (a) { etat.ferme = true; e2.fermer(a); };
+      etat.partages = e2.partages;
+    };
+    (racine.THBilan3D ? Promise.resolve() : charger('/js/bilan3d.js')).then(jouer3D).catch(en2D);
+    return etat;
+  }
+
   // ── L'annonce du 1er janvier : un seul message dans l'app ────────────────
   // `vue = { an, surVoir(), surFermer() }`. L'app décide QUAND (une fois par personne et par année) ; ici, le message.
   function annonce(hote, vue) {
@@ -968,7 +1173,7 @@
     hote.hidden = false;
   }
 
-  var api = { ecrans: ecrans, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, ajuste: ajuste, annonce: annonce };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, ajuste: ajuste, annonce: annonce };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

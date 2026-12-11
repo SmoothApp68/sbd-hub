@@ -139,6 +139,8 @@ describe('271 — le module de l’app (js/mouvement.js) : le catalogue et les m
     expect(csp).not.toMatch(/wasm-unsafe-eval|unsafe-eval|unsafe-inline/);
     // 11/12/2026 — `blob:` pour les IMAGES seulement : le GLTFLoader décode les textures d'un GLB par une URL `blob:` (Safari, Firefox). Jamais pour un script, un cadre ou une connexion.
     expect(csp).toMatch(/img-src 'self' data: blob:;/);
-    expect(csp.replace(/img-src[^;]*;/, '')).not.toMatch(/blob:/);   // l'image figée de la vue est un toDataURL
+    // `blob:` aussi en `connect-src` : le GLTFLoader (Chrome) décode une texture par `fetch(blob:)` (ImageBitmapLoader) ; rien d'autre n'y change.
+    expect(csp).toMatch(/connect-src 'self' blob: https:\/\/swwygywahfdenyzotrce\.supabase\.co;/);
+    expect(csp.replace(/img-src[^;]*;/, '').replace(/connect-src[^;]*;/, '')).not.toMatch(/blob:/);   // jamais pour un script, un cadre ou un style ; l'image figée de la vue est un toDataURL
   });
 });

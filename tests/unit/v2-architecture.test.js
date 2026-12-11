@@ -729,7 +729,7 @@ const NOTIONS = [
       '66A : la jauge d’une barre de la relecture (§5 ter.3) est cet arrondi, à 2 décimales.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -1703,7 +1703,7 @@ const NOTIONS = [
       'le reçoit dans l’entrée (`e.ordre`) pour choisir l’exercice de `avance` (le premier gain dans l’ordre) et de `charge` (le premier qui a progressé) : ' +
       'aucun écran ne trie les exercices.' },
   { notion: 'les médailles de l’année (le choix des trois du premier plan, une par niveau, sur les entrées de `medaillesParNiveau`)', pr: 'correctif 11/12/2026',
-    module: 'faits.js', fonction: 'medaillesDeLAnnee', lecteurs: [],
+    module: 'faits.js', fonction: 'medaillesDeLAnnee', lecteurs: ['app.js'],
     raison: 'BILANS-V2 §8 : AUCUN second calcul de médaille. L’écran `medailles` lit UN objet, mémorisé avec le bilan : le total et les niveaux de `medaillesParNiveau` (sur ' +
       '`recordsDeLaSeance`, la règle finale de #849 : or, argent, bronze), les ors de `orsDeLaPeriode`, et le seul CHOIX des trois du premier plan (une par niveau, le plus gros écart) ; ' +
       'l’écran ne boucle pas sur les séances et ne choisit rien.' },
@@ -1712,7 +1712,7 @@ const NOTIONS = [
     par: ['salleDeLaScene'],
     raison: 'BILANS-V2 §8 : aucune source dans le profil (`ma_salle` ne porte pas la pile) ; UNE fonction pure, lue par l’assemblage de la salle des scènes.' },
   { notion: 'la salle d’une scène de l’année (barre et disques présents, pas de la pile, crans d’haltères)', pr: 'correctif 11/12/2026',
-    module: 'faits.js', fonction: 'salleDeLaScene', lecteurs: [],
+    module: 'faits.js', fonction: 'salleDeLaScene', lecteurs: ['app.js'],
     raison: 'BILANS-V2 §8 : les scènes `avance` et `charge` lisent la salle assemblée ici, à partir de `Profil.disquesPresentsDuProfil`, `Profil.barreDe` et du repli du matériel ; ' +
       'aucun écran n’écrit un 20 kg ni une liste de disques.' },
   { notion: 'l’objet qui dit les tonnes (l’échelle des huit objets du lot 1, tirage stable)', pr: 'correctif 11/12/2026',
@@ -3875,7 +3875,8 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
 
   // 271 — une seule exception, nommée : l'animation du mouvement lit SES fichiers statiques (le corps 3D et un JSON par
   // exercice, sous /mouvements/), jamais le serveur de données. Une lecture du site lui-même, aucune écriture.
-  const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)' };
+  const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)',
+    'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)' };
   test('271 — l’exception `fetch` de mouvement.js ne lit que des chemins du site, en GET', () => {
     const src = parNom['mouvement.js'].code;
     expect((src.match(/\bfetch\s*\(/g) || []).length).toBe(1);

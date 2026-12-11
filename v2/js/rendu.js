@@ -224,18 +224,23 @@
     cible.appendChild(tete);
     if (det && blocs.length) {
       var tuiles = el('div', 'recap-tuiles detail-tuiles');
-      var tuile = function (valeur, libelle) {
+      var tuile = function (valeur, libelle, petit) {
         var t = el('div', 'recap-tuile');
         t.appendChild(el('b', null, valeur));
         t.appendChild(el('span', null, libelle));
+        if (petit) t.appendChild(el('small', 'tuile-chauffe', petit));
         tuiles.appendChild(t);
       };
+      // Passe visuelle (11/12/2026) — les chauffes à côté, en petit : le gros chiffre reste le travail.
+      var ch = det.chauffes || { n: 0 };
       tuile(det.duree_min === null || det.duree_min === undefined ? '\u2014' : M().dureeEnMinutes(det.duree_min), 'durée');
-      tuile(String(det.series || 0), 'séries');
-      tuile(det.volume_texte, 'volume');
+      tuile(String(det.series || 0), 'séries', ch.n ? '+ ' + ch.n + (ch.n > 1 ? ' chauffes' : ' chauffe') : null);
+      tuile(det.volume_texte, 'volume', ch.volume_texte ? '+ ' + ch.volume_texte + ' en chauffe' : null);
       if (det.records) tuile(String(det.records), det.records > 1 ? 'records' : 'record');
       else tuile(String(det.exercices || 0), 'exercices');
       cible.appendChild(tuiles);
+      // « 4,6 t soulevées : à peu près un cheval de trait » — la comparaison que les gens aiment, la même que le récap.
+      if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
     }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2

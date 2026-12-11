@@ -3627,3 +3627,6 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 #vue-seance .consigne-heros .c-charge,#vue-seance .consigne-heros .c-reps{font-size:48px;font-weight:800}
 #vue-seance .consigne-heros .c-kg{font-size:22px}
 #vue-seance .serie:not(.faite) .ch-serie,#vue-seance .serie:not(.faite) .rp-serie{border-style:dashed}
+/* Passe visuelle — le détail : les chauffes en petit sous le chiffre du travail, la comparaison du volume sous les tuiles. */
+.detail-tuiles .recap-tuile .tuile-chauffe{display:block;margin-top:3px;font-size:11px;color:var(--chauffe);white-space:normal;line-height:1.2}
+.detail-comp{margin:-4px 0 14px}

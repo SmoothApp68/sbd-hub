@@ -78,3 +78,29 @@ describe('corriger une séance passée : la question sans cible', () => {
     expect(src).toMatch(/Object\.assign\(contexteDeVraisemblance\(iExo, iSerie\), \{ repsAvant: avant \}\)/);
   });
 });
+
+describe('passe visuelle (11/12/2026) — les chauffes à côté, la comparaison sous les tuiles', () => {
+  test('le fait : le travail reste le chiffre principal, la chauffe se compte à part (55 × 8 = 0,44 t)', () => {
+    const d = faits().detailDeLaSeance(corpus([]), LIGNE, SERIES);
+    expect(d.series).toBe(2);
+    expect(d.volume_kg).toBe(85 * 8 + 85 * 9);
+    expect(d.chauffes).toEqual({ n: 1, volume_kg: 440, volume_texte: Modele.tonnesTexte(440) });
+  });
+  test('sans chauffe : n = 0 et rien à afficher', () => {
+    const sans = SERIES.filter((x) => x.type_serie !== 'echauffement');
+    const d = faits().detailDeLaSeance(corpus([]), LIGNE, sans);
+    expect(d.chauffes).toEqual({ n: 0, volume_kg: 0, volume_texte: null });
+  });
+  test('DISCRIMINANT — l’écran : « + 1 chauffe » sous les séries (le 2 reste 2), « + … en chauffe » sous le volume, la comparaison sous les tuiles', () => {
+    const cible = document.createElement('div');
+    const blocs = Modele.construireBlocs(SERIES, EXOS);
+    window.THRendu.rendreDetail(cible, LIGNE, blocs, { detail: faits().detailDeLaSeance(corpus([]), LIGNE, SERIES) });
+    const tuiles = [...cible.querySelectorAll('.detail-tuiles .recap-tuile')];
+    expect(tuiles[1].querySelector('b').textContent).toBe('2');
+    expect(tuiles[1].querySelector('.tuile-chauffe').textContent).toBe('+ 1 chauffe');
+    expect(tuiles[2].querySelector('.tuile-chauffe').textContent).toMatch(/^\+ .* en chauffe$/);
+    expect(tuiles[0].querySelector('.tuile-chauffe')).toBeNull();
+    expect(cible.querySelector('.detail-comp').textContent).toMatch(/soulev|à peu près|plus/);
+  });
+});
+

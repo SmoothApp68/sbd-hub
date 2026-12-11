@@ -815,6 +815,18 @@
     // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeKg`), les exercices de musculation
     // (`Semaine.exercicesDeMusculation`, comme la tuile du récap) et SES RECORDS, lus au journal (le record qui compte, `recordsDuJournal`) :
     // une médaille par SÉRIE (`set_id`), comme partout. Rien n'est recalculé ni écrit. `series` : les séries de la séance.
+    // Les chauffes FAITES d'une séance : leur nombre et leur volume (charge × reps, sans zéro), en tonnes écrites par le formateur unique.
+    function chauffesDe(series) {
+      var n = 0, kg = 0;
+      series.forEach(function (x) {
+        if (!x || x.type_serie !== 'echauffement') return;
+        n++;
+        var ch = Number(x.charge_kg), r = Number(x.reps);
+        if (isFinite(ch) && ch > 0 && isFinite(r) && r > 0) kg += ch * r;
+      });
+      kg = Math.round(kg * 100) / 100;
+      return { n: n, volume_kg: kg, volume_texte: kg > 0 ? Modele.tonnesTexte(kg) : null };
+    }
     function detailDeLaSeance(c, ligne, series) {
       if (!ligne) return null;
       var exercices = c.exercices || [];
@@ -829,6 +841,11 @@
         series: Semaine.compteSeriesTravail(series || [], exercices),
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
+        // Passe visuelle (11/12/2026, décision d'Aurélien) — l'effort des CHAUFFES se voit, à côté, en petit ; le chiffre en gros reste le travail
+        // (celui du coach, comparable d'une semaine à l'autre). Lu ici seulement (type `echauffement`).
+        chauffes: chauffesDe(series || []),
+        // « 10,1 t soulevées : à peu près un tricératops » — la même fonction que le récap de fin de séance (`Bilan.phraseComparaison`).
+        phraseVolume: Bilan.phraseComparaison(volume, ligne.id),
         exercices: Semaine.exercicesDeMusculation(series || [], exercices).length,
         records: Object.keys(medaillees).length,
         seriesRecord: medaillees

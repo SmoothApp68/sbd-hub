@@ -204,3 +204,29 @@ describe('la lecture unique du journal (faits.recordsDuJournal)', () => {
     expect([m.total, m.or.length, m.argent.length, m.bronze.length]).toEqual([4, 1, 1, 2]);
   });
 });
+
+describe('les ors d’une période et l’ancien or (une seule règle : celle de la médaille)', () => {
+  const Faits = require('../../v2/js/faits.js');
+  const faits = Faits.creer();
+  const Moteur = global.THMoteur;
+  // Trois séances de squat : 100 (nov. 2025), 110 (mars 2026), 120 (oct. 2026) — le dernier or détrône 110.
+  const seances = ['2025-11-03', '2026-03-02', '2026-10-12'].map((d, i) => ({ id: 's' + i, debut: J(d), fin: J(d), statut: 'terminee' }));
+  const series = [S(100, 5, { id: 'a', session_id: 's0' }), S(110, 5, { id: 'b', session_id: 's1' }), S(120, 5, { id: 'c', session_id: 's2' })];
+  const corpus = {
+    seances: seances.slice().reverse(), series, exercices: [], journal: [],
+    seriesDe: (id) => series.filter((x) => x.session_id === id),
+    catalogue: () => ({ sq: { slug: 'sq', nom: 'Squat (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre' } })
+  };
+  test('2026 : 2 ors gagnés (110, 120 — le 100 est la première séance), 1 encore en titre au 31/12 ; l’or de mars est détrôné', () => {
+    const o = faits.orsDeLaPeriode(corpus, { type: 'annee', cle: '2026', debut: '2026-01-01', fin: '2026-12-31' }, new Date('2027-01-15T10:00:00Z'));
+    expect([o.gagnes, o.enTitre, o.jusqua]).toEqual([2, 1, '2026-12-31']);
+    const m = faits.orsDeLaPeriode(corpus, { type: 'saison', cle: 'x', debut: '2026-01-01', fin: '2026-03-31' }, new Date('2027-01-15T10:00:00Z'));
+    expect([m.gagnes, m.enTitre]).toEqual([1, 1]);   // au 31/3, le 110 de mars est encore en titre
+  });
+  test('l’ancien or : « 110 kg, détrôné par 120 kg le 12 oct. » — le fait, sans bravo', () => {
+    const ao = faits.ancienOrDeLExercice(corpus, 'sq');
+    expect(ao).toMatchObject({ ancien: 110, valeur: 120 });
+    expect(nb(Modele.phraseDeLAncienOr(ao, J('2026-12-20')))).toBe('Ancien or : 110 kg, détrôné par 120 kg le 12 oct.');
+    expect(Modele.phraseDeLAncienOr(null, J('2026-12-20'))).toBe(null);
+  });
+});

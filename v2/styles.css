@@ -1830,7 +1830,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .exo-li-v .au{font:500 12px/1 var(--pile);color:var(--texte-2)}
 /* La phrase qui dit pourquoi il n'y a pas de palier, et celle qui explique les
    lignes grisées : du texte, pas un code de moteur. */
-.exo-note{font-size:12px;line-height:1.5;color:var(--texte-3);padding:var(--e2) var(--e1) 0}
+.exo-note,.exo-ancien-or{font-size:12px;line-height:1.5;color:var(--texte-3);padding:var(--e2) var(--e1) 0}
 
 /* ── §7 quater.5 (125) — « Comment faire » : la fiche, puis les étapes ──────
    Transcription de maquette-comment-faire-v1.html. La fiche lit du texte (des

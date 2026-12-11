@@ -16474,7 +16474,7 @@ const SETS_IMPORTES = [
         !base.records.some((x) => x.type === 'un_rm_estime'),
       JSON.stringify(base.records.filter((x) => x.session_id === enCoursJ).map((x) => [x.set_id, x.type])));
     ok('[J58] chaque ligne porte ce que la médaille a constaté : la charge d’un « reps à charge », l’unité d’un volume, l’ancien record et sa date',
-      presDe(lJ(0, 'charge_a_reps').valeur, 150) && lJ(0, 'charge_a_reps').reps === 1 &&
+      presDe(lJ(0, 'charge_a_reps').valeur, 150) && lJ(0, 'charge_a_reps').reps === 2 &&
         presDe(lJ(0, 'charge_a_reps').ancien, 147.5) && lJ(0, 'charge_a_reps').ancien_le === derniere &&
         base.records.filter((x) => x.session_id === enCoursJ).every((x) => x.battu_le === debutJ && x.sur_douze_mois === false),
       JSON.stringify(base.records.filter((x) => x.session_id === enCoursJ)));
@@ -23544,7 +23544,7 @@ const SETS_IMPORTES = [
     ok('[A95] DISCRIMINANT — `?bilan=' + ANNEE + '` ouvre « Ton année » sur l’ouverture, les écrans dans l’ordre de la maquette',
       ouvert.visible && ouvert.ecran === 'ouverture' &&
         JSON.stringify(ouvert.cles) === JSON.stringify(['ouverture', 'tonnes', 'salle', 'mois', 'reps', 'profil', 'muscle',
-          'exercice', 'seance', 'barres', 'avance', 'jeu', 'plaque']), JSON.stringify(ouvert));
+          'exercice', 'seance', 'barres', 'ors', 'avance', 'jeu', 'plaque']), JSON.stringify(ouvert));
     await page.waitForFunction(() => document.getElementById('annee').dataset.ecran === 'tonnes', null, { timeout: 9000 })
       .catch(() => {});
     ok('[A95] DISCRIMINANT — il défile seul : l’ouverture laisse place aux tonnes', (await ecran()) === 'tonnes', await ecran());
@@ -27570,15 +27570,17 @@ const SETS_IMPORTES = [
     await feuilleOuverte('.principal');
     await page.click('#feuille-contenu .principal');
     await terminerQuandMeme();
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 3), 8000);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 2), 8000);
     const recap153 = await page.evaluate(() => ({
       lignes: Array.from(document.querySelectorAll('#recap-corps .recap-rec')).map((x) => x.textContent),
       jeu: Array.from(document.querySelectorAll('#jeu-fin .j-ligne')).map((x) => x.textContent) }));
-    ok('[H153] le récap : les trois médailles (allure, distance, première fois)',
-      recap153.lignes.length === 3 && /Record d.allure sur 1 km ou plus/.test(sp153(recap153.lignes.join(' '))) &&
+    // 11/12/2026 — UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) ne font qu'une médaille, la première
+    // à égalité de niveau (ni charge ni reps à départager) ; la première fois sur le Muscle-Up est un autre exercice.
+    ok('[H153] le récap : deux médailles (le tapis : allure, puis la première fois)',
+      recap153.lignes.length === 2 && /Record d.allure sur 1 km ou plus/.test(sp153(recap153.lignes.join(' '))) &&
         /Première fois : Muscle-Up/.test(sp153(recap153.lignes.join(' '))) &&
         /Record d.allure sur 1 km ou plus : 7:00 \/km\./.test(sp153(recap153.lignes.join(' '))) &&
-        /Plus longue distance : 5 km/.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
+        !/Plus longue distance : 5 km/.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
     ok('[H153] le bloc « Le jeu » porte le succès « Premier 5 km de course »',
       recap153.jeu.some((t) => /Premier 5 km de course/.test(sp153(t))), JSON.stringify(recap153.jeu.map(sp153)));
     await fermerRecapBanc();

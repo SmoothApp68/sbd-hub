@@ -78,7 +78,7 @@ Rareté → points : **commun** 10 · **rare** 25 · **exceptionnel** 50 · **ma
 
 > **Delta du 11/12/2026 (médailles or, argent, bronze).** Paliers `records` recalibrés ×0,4 : **4 c · 20 c · 40 r · 100 r · 200 e · 400 e · 1 000 m** (la règle par ligne du tableau
 > fait moins de médailles ; les anciens seuils étaient plus hauts, donc un palier obtenu reste acquis). XP d'une série médaillée : **or 30, argent 20, bronze 8** à partir de
-> `DATE_BASCULE_RECORDS` (2026-12-11) ; avant, **20** (l'acquis ne baisse pas). Le niveau se dérive du type des lignes du journal (`THModele.niveauDesRecords`), sans colonne.
+> `DATE_BASCULE_RECORDS` (2026-12-11) ; avant, **20** (l'acquis ne baisse pas). Le niveau se dérive des colonnes des lignes du journal (type, `valeur` − `ancien` : `THModele.niveauDesRecords`, la fonction unique de la règle finale — argent = poids jamais soulevé ou +3 reps, bronze = +1 ou +2 reps), sans colonne ; `jeu_ref.py` ne rejoue que l'XP d'avant la bascule (20 par série médaillée).
 | Randonnée | `rando-N` | 50 c · 100 r · 250 e · 500 m (km) | Σ `distance_m` des séries de travail de `randonnee` ÷ 1 000 |
 | Grande sortie | `rando-sortie-20` | rare | une série de travail de `randonnee` de plus de 20 000 m |
 | Caps de distance (153, 23/10/2026) | `course-5` c · `course-10` r · `course-semi` e (21 097 m) · `course-marathon` m (42 195 m) · `nage-1` c · `nage-2` r · `velo-50` c · `velo-100` r | une série de travail d'**au moins** cette distance : course (course à pied **et** tapis), natation, vélo (dehors). Libellés « Premier 10 km de course », « Premier 2 km de nage », « Première sortie de 100 km à vélo ». Le jeu reçoit la plus grande distance par sport de `faits.js` (`faitsDuJeu().distances`, sports de `SPORTS`) ; il ne lit pas les séries |

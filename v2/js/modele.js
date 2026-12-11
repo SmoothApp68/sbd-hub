@@ -3385,9 +3385,7 @@
       var slug = se.series[indice].exercise_slug;
       var cle = function (liste, k) {
         var x = se.series[k], c = valeurNumerique(x, 'charge_kg'), r = valeurNumerique(x, 'reps');
-        var v = 0;
-        liste.forEach(function (q) { v = Math.max(v, Number(q.valeur) || 0); });
-        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r), -v, k];
+        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r), k];
       };
       var moi = cle(res.records, indice), perdu = false;
       se.series.forEach(function (x, k) {
@@ -3544,7 +3542,7 @@
   // L'ANCIEN OR (la fiche d'un exercice) : « Ancien or : 165 kg, détrôné par 170 kg le 12 oct. » — le fait, jamais un bravo. `ao` : `faits.ancienOrDeLExercice`.
   function phraseDeLAncienOr(ao, reference) {
     if (!ao) return null;
-    return 'Ancien or : ' + kgTexte(ao.ancien) + ', détrôné par ' + kgTexte(ao.valeur) + ' ' + dateDeLaMedaille(ao.debut, reference) + '.';
+    return 'Ancien or : ' + kgTexte(ao.ancien) + ', détrôné par ' + kgTexte(ao.valeur) + ' ' + dateDeLaMedaille(ao.debut, reference).replace(/\.$/, '') + '.';
   }
 
   // 268 (D) — « MIEUX UN JOUR » : LA LIGNE DU COACH sous une série dont la durée ou la distance bat la meilleure d'avant — UN FAIT, jamais un

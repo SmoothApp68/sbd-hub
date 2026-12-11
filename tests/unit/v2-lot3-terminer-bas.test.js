@@ -20,7 +20,7 @@ test('le bouton du bas est dans la vue de séance, sous « Ajouter un exercice �
 test('⚠️ les deux boutons appellent la même fonction, qui est la seule à décider (Enregistrer en correction, la feuille de fin sinon)', () => {
   expect(APP).toMatch(/surTerminer: terminerOuEnregistrer,/);
   expect(APP).toMatch(/\$\('btn-terminer-bas'\)\.addEventListener\('click', terminerOuEnregistrer\)/);
-  expect(APP).toMatch(/function terminerOuEnregistrer\(\) \{ if \(enEdition\(\)\) return enregistrerEdition\(\); confirmerFin\(\); \}/);
+  expect(APP).toMatch(/function terminerOuEnregistrer\(\) \{ appliquerCorrectionsRetenues\(\); if \(enEdition\(\)\) return enregistrerEdition\(\); confirmerFin\(\); \}/);
   expect(APP.split('confirmerFin();').length - 1).toBe(1);        // un seul appel : celui de la fonction
   expect(APP.split('enregistrerEdition();').length - 1).toBe(1);
 });

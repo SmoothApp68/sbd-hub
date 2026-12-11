@@ -19101,8 +19101,9 @@ const SETS_IMPORTES = [
       const bloc = document.querySelector('.bloc-seance');
       const r = (n) => { const q = n.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
       return { pts: r(bloc.querySelector('.legende-haut .menu-pts')), nom: r(bloc.querySelector('.legende-haut .nom-exo.lien')),
-        repos: r(bloc.querySelector('.cols-seance .repos-cible')), type: !!bloc.querySelector('.type-mesure'),
-        reglages: bloc.querySelectorAll('.reglages-exo').length, texteRepos: bloc.querySelector('.cols-seance .repos-cible').textContent };
+        // Écran 5 (11/12/2026) : quand la bande de la fois d'avant est seule, le repos est dans la bande.
+        repos: r(bloc.querySelector('.cols-seance .repos-cible, .bande .repos-cible')), type: !!bloc.querySelector('.type-mesure'),
+        reglages: bloc.querySelectorAll('.reglages-exo').length, texteRepos: bloc.querySelector('.cols-seance .repos-cible, .bande .repos-cible').textContent };
     });
     ok('[salle] 204 — le « ⋯ » et le nom de l’exercice mesurent 44 px de haut au moins ; le repos est en tête de la colonne ✓ ; ni « CHARGE × REPS » ni rangée de réglages',
       cibles0.pts[0] >= 44 && cibles0.pts[1] >= 44 && cibles0.nom[1] >= 44 && cibles0.type === false && cibles0.reglages === 0 &&

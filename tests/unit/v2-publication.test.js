@@ -27,7 +27,13 @@ const DOSSIERS = {
   fonts: /^([a-z0-9-]+\.woff2|OFL\.txt)$/,        // les polices servies et leur licence
   // le SDK, versé localement (aucun CDN) ; 271 — three.js r128 et son GLTFLoader (examples/js), avec leur licence MIT,
   // injectés à la demande par `THMouvement` (jamais par index.html). Des noms EXACTS : pas de joker.
-  vendor: /^(supabase\.js|three\.min\.js|GLTFLoader\.js|LICENSE-three\.txt)$/,
+  // 11/12/2026 — three r160 et son GLTFLoader à côté (« Ton année » en 3D : chargés SEULEMENT dans les documents d'écran du bilan, jamais
+  // dans l'app ; `mouvement.js` reste en r128).
+  vendor: /^(supabase\.js|three\.min\.js|GLTFLoader\.js|three-r160\.min\.js|GLTFLoader-r160\.js|LICENSE-three\.txt)$/,
+  // 11/12/2026 — « Ton année » en 3D : les huit objets 3D des tonnes (CC0, 1024 px) et la feuille de style de chacun des six documents-écrans
+  // (`iframe.srcdoc` bâti par `bilan3d.js` ; aucun style en ligne, la CSP les refuse). Des noms EXACTS, chargés à la demande à l'ouverture
+  // de la story de l'année, jamais dans la coquille du service worker.
+  bilan: /^((autocar|avion|cheval|elephant|hippo|loco|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque)\.css)$/,
   // 271 — les animations du mouvement : le corps (Z-Anatomy adapté, CC BY-SA 4.0) et un JSON par slug du catalogue
   // (`THMouvement.CATALOGUE`, garde dans v2-mouvement.test.js : ni fichier orphelin, ni slug sans fichier).
   mouvements: /^(corps-glb|[a-z0-9]+(_[a-z0-9]+)*(--[a-z0-9]+(_[a-z0-9]+)*)?)\.json$/,
@@ -103,6 +109,16 @@ describe('59-1 — le dossier publié ne contient que l’app', () => {
     // 271 — vendor/ et mouvements/ : des noms exacts, pas un joker
     expect(publiables('vendor/three.min.js')).toBe(true);
     expect(publiables('vendor/three.js')).toBe(false);
+    expect(publiables('vendor/three-r160.min.js')).toBe(true);
+    expect(publiables('vendor/GLTFLoader-r160.js')).toBe(true);
+    expect(publiables('vendor/three-r175.min.js')).toBe(false);
+    expect(publiables('bilan/avion.glb')).toBe(true);
+    expect(publiables('bilan/avion.gltf')).toBe(false);
+    expect(publiables('bilan/dragon.glb')).toBe(false);
+    expect(publiables('bilan/sous/avion.glb')).toBe(false);
+    expect(publiables('bilan/tonnes.css')).toBe(true);
+    expect(publiables('bilan/autre.css')).toBe(false);
+    expect(publiables('bilan-annee.css')).toBe(false);
     expect(publiables('vendor/meshopt_decoder.js')).toBe(false);
     expect(publiables('vendor/README.md')).toBe(false);
     expect(publiables('mouvements/squat_barre.json')).toBe(true);

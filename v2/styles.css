@@ -2961,6 +2961,17 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .annee .bar i b{display:block;height:100%;width:0;background:var(--craie)}
 .annee .partage{position:absolute;top:26px;right:14px;z-index:6;font:600 13px "Archivo",system-ui,sans-serif;color:var(--craie);background:var(--annee-blanc-14);border:1px solid var(--annee-blanc-2e);border-radius:18px;padding:6px 12px}
 .annee .fermer{position:absolute;top:24px;left:10px;z-index:6;width:36px;height:36px;font:400 28px/1 "Archivo",system-ui,sans-serif;color:var(--cendre);background:transparent;border:0;border-radius:18px}
+/* BILANS-V2 §8 — « Ton année » en 3D (bilan3d.js) : un document par écran en iframe, l'ouverture dessinée sur un canevas 2D, une zone de toucher au-dessus. */
+.annee .tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;pointer-events:none;background:transparent}
+.annee .tel iframe.on{visibility:visible}
+.annee .ouv{position:absolute;inset:0;display:none}
+.annee .ouv.on{display:block}
+.annee .ouv canvas{position:absolute;inset:0;width:100%;height:100%}
+.annee .toucher{position:absolute;inset:0;z-index:4;cursor:pointer}
+.annee .repos{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 15px "Archivo",system-ui,sans-serif;color:var(--cendre);pointer-events:none;z-index:1}
+.annee .repos[hidden]{display:none}
+.annee .tel .bar{pointer-events:none;transition:opacity .2s}
+.annee .tel.hold .bar{opacity:0}
 .annee .partage:focus-visible,.annee .btn:focus-visible,.annee .fermer:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .annee .s{position:absolute;inset:0;padding:76px 26px 44px;display:none;flex-direction:column;justify-content:center;gap:10px}
 .annee .s.on{display:flex}

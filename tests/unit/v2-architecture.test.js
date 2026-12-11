@@ -731,7 +731,7 @@ const NOTIONS = [
       '66A : la jauge d’une barre de la relecture (§5 ter.3) est cet arrondi, à 2 décimales.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -748,7 +748,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
       '« 127,3 » dans la story et l’image de partage). Un formateur ; les arrondis de CALCUL ne sont pas touchés.' },
   { notion: 'un volume soulevé en tonnes : « 12,3 t » (toujours au dixième, les milliers séparés)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'faits.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'bilans.js', 'faits.js', 'rendu.js'],
     interditAilleurs: { motif: /(['"`])(?:[  ]|\\u00a0)t\1|\btonnesDuRecap\b/,
       raison: 'une unité « t » écrite à la main : les tonnes passent par `Modele.tonnesTexte` (I198)' },
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
@@ -1698,6 +1698,33 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'entreeDuBilan', lecteurs: [],
     par: ['bilanDePeriode'],
     raison: 'BILANS-V1 (95) : une seule assemblée, celle que le bilan mémorisé lit.' },
+  { notion: 'l’ordre des exercices d’une période (priorités du profil, barres, charge × reps, poids du corps) — l’exercice de `avance` et de `charge`', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'ordreDeLaPeriode', lecteurs: [],
+    par: ['entreeDuBilan'],
+    raison: 'BILANS-V2 §1.1 : UN ordre, celui de « Tes exercices » (`exercicesFrequents`, le même tri) lu sur [début, fin] de la période ; le moteur du bilan ' +
+      'le reçoit dans l’entrée (`e.ordre`) pour choisir l’exercice de `avance` (le premier gain dans l’ordre) et de `charge` (le premier qui a progressé) : ' +
+      'aucun écran ne trie les exercices.' },
+  { notion: 'les médailles de l’année (le choix des trois du premier plan, une par niveau, sur les entrées de `medaillesParNiveau`)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'medaillesDeLAnnee', lecteurs: ['app.js'],
+    raison: 'BILANS-V2 §8 : AUCUN second calcul de médaille. L’écran `medailles` lit UN objet, mémorisé avec le bilan : le total et les niveaux de `medaillesParNiveau` (sur ' +
+      '`recordsDeLaSeance`, la règle finale de #849 : or, argent, bronze), les ors de `orsDeLaPeriode`, et le seul CHOIX des trois du premier plan (une par niveau, le plus gros écart) ; ' +
+      'l’écran ne boucle pas sur les séances et ne choisit rien.' },
+  { notion: 'le pas d’une pile de plaques (le mode des écarts entre charges distinctes, sinon le repli du matériel)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'pasDeLaPile', lecteurs: [],
+    par: ['salleDeLaScene'],
+    raison: 'BILANS-V2 §8 : aucune source dans le profil (`ma_salle` ne porte pas la pile) ; UNE fonction pure, lue par l’assemblage de la salle des scènes.' },
+  { notion: 'la salle d’une scène de l’année (barre et disques présents, pas de la pile, crans d’haltères)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'salleDeLaScene', lecteurs: ['app.js'],
+    raison: 'BILANS-V2 §8 : les scènes `avance` et `charge` lisent la salle assemblée ici, à partir de `Profil.disquesPresentsDuProfil`, `Profil.barreDe` et du repli du matériel ; ' +
+      'aucun écran n’écrit un 20 kg ni une liste de disques.' },
+  { notion: 'l’objet qui dit les tonnes (l’échelle des huit objets du lot 1, tirage stable)', pr: 'correctif 11/12/2026',
+    module: 'bilans.js', fonction: 'objetDesTonnes', lecteurs: [],
+    par: ['bilanDeLaPeriode'],
+    raison: 'BILANS-V2 §1.2 : une seule échelle dans les bilans, pour l’année ET le mois ; l’écran lit `tonnes.objet.phrase`, il ne choisit ni ne formate l’objet.' },
+  { notion: 'la variante de l’écran `charge` (barre, machine, poids du corps ; haltères, lest, aide et élastique sautés)', pr: 'correctif 11/12/2026',
+    module: 'bilans.js', fonction: 'varianteDeCharge', lecteurs: [],
+    par: ['bilanDeLaPeriode'],
+    raison: 'BILANS-V2 §8 : aucune scène validée pour une charge aux haltères ou lestée ; la règle est écrite une fois, dans le moteur, et l’exercice est sauté.' },
   { notion: 'les heures et les jours à la salle d’une période (jours distincts, durées des séances terminées, rien au-delà de 5 h)', pr: '97-U1',
     module: 'faits.js', fonction: 'tempsALaSalle', lecteurs: [],
     par: ['entreeDuBilan'],
@@ -3087,7 +3114,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(63);   // 11/12/2026 médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(67);   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 
@@ -3850,7 +3877,8 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
 
   // 271 — une seule exception, nommée : l'animation du mouvement lit SES fichiers statiques (le corps 3D et un JSON par
   // exercice, sous /mouvements/), jamais le serveur de données. Une lecture du site lui-même, aucune écriture.
-  const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)' };
+  const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)',
+    'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)' };
   test('271 — l’exception `fetch` de mouvement.js ne lit que des chemins du site, en GET', () => {
     const src = parNom['mouvement.js'].code;
     expect((src.match(/\bfetch\s*\(/g) || []).length).toBe(1);

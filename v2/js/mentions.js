@@ -23,7 +23,7 @@
   // 271 — la licence de three.js (vendor/LICENSE-three.txt, le même texte), à conserver avec la bibliothèque.
   var LICENCE_THREE = [
     'The MIT License',
-    'Copyright © 2010-2021 three.js authors',
+    'Copyright © 2010-2023 three.js authors',
     'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:',
     'The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.',
     'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.'
@@ -130,7 +130,7 @@
         { titre: 'Corps des animations du mouvement',
           texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour TrainHub : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0.' },
         { titre: 'three.js',
-          texte: 'L’affichage 3D utilise three.js r128 et son GLTFLoader (licence MIT, © 2010-2021 three.js authors, https://threejs.org). Texte de la licence ci-dessous.' },
+          texte: 'L’affichage 3D utilise three.js (r128 et r160) et son GLTFLoader (licence MIT, © 2010-2023 three.js authors, https://threejs.org). Texte de la licence ci-dessous.' },
         { titre: 'Les 10 règles d’or du cœur et du sport',
           texte: 'La phrase d’alerte de la Forme (douleur dans la poitrine, essoufflement, palpitations, malaise, à l’effort ou juste après) s’appuie sur les « 10 règles d’or » du Club des Cardiologues du Sport (règles 1 à 3). Les règles : https://www.clubcardiosport.com/10-regles-or' },
         { titre: 'Licence MIT (three.js)', texte: LICENCE_THREE }

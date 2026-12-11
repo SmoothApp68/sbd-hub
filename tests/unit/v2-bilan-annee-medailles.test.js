@@ -1,0 +1,241 @@
+/** @jest-environment node */
+//
+// BILANS-V2 §8 (PR « Ton année en 3D », commit 3) — LES MÉDAILLES DE L'ANNÉE (`faits.medaillesDeLAnnee`), LE PAS D'UNE PILE (`faits.pasDeLaPile`,
+// pur) et LA SALLE DES SCÈNES (`faits.salleDeLaScene` : disques présents, barre, crans d'haltères). Des fixtures SYNTHÉTIQUES.
+
+process.env.TZ = 'Europe/Paris';
+
+global.self = global;
+const Modele = require('../../v2/js/modele.js');
+require('../../v2/js/semaine.js');
+require('../../v2/js/bilan.js');
+require('../../v2/js/profil.js');
+require('../../v2/js/palier.js');
+require('../../v2/js/moteur.js');
+require('../../v2/js/seance.js');
+require('../../v2/js/periode.js');
+require('../../v2/js/poids.js');
+require('../../v2/js/parcours.js');
+require('../../v2/js/bilans.js');
+const Bilans = global.THBilans;
+const Faits = require('../../v2/js/faits.js');
+
+const CATALOGUE = [
+  { slug: 'squat_barre', nom: 'Squat (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['quadriceps'], muscles_secondaires: [] },
+  { slug: 'developpe_couche_barre', nom: 'Développé Couché (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['pectoraux'], muscles_secondaires: [] },
+  { slug: 'developpe_militaire_barre', nom: 'Développé Militaire (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['deltoide_anterieur'], muscles_secondaires: [] },
+  { slug: 'rowing_barre', nom: 'Rowing (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
+  { slug: 'curl_halteres', nom: 'Curl (Haltères)', equipement: 'haltere', mesure: 'charge_reps', muscles_primaires: ['biceps'], muscles_secondaires: [] },
+  { slug: 'rowing_haltere', nom: 'Rowing Un Bras (Haltère)', equipement: 'haltere', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
+  { slug: 'presse', nom: 'Presse (Machine)', equipement: 'machine', mesure: 'charge_reps', muscles_primaires: ['quadriceps'], muscles_secondaires: [] },
+  { slug: 'tirage_poulie', nom: 'Tirage (Poulie)', equipement: 'poulie', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
+  { slug: 'dips_lestes', nom: 'Dips lestés', equipement: 'aucun', charge: 'ajoutee', mesure: 'charge_reps', muscles_primaires: ['triceps'], muscles_secondaires: [] },
+  { slug: 'presse_smith', nom: 'Développé (Smith)', equipement: 'machine_smith', mesure: 'charge_reps', muscles_primaires: ['pectoraux'], muscles_secondaires: [] },
+  { slug: 'tractions_assistees', nom: 'Tractions assistées', equipement: 'machine', charge: 'assistance', mesure: 'reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] }
+];
+const INDEX = Modele.indexerExercices(CATALOGUE);
+const ANNEE = Bilans.periodeDeLAnnee(2026);
+const AUJ = new Date(2026, 11, 31, 12);
+
+let n = 0;
+// Une séance : `[jour, [[slug, charge, reps]…], statut?]`.
+function seance(jour, series, statut) {
+  const id = 's' + (++n);
+  return { id, jour, statut: statut || 'terminee', series: series.map((x, i) => ({ id: id + '-' + i, session_id: id, exercise_slug: x[0],
+    charge_kg: x[1], reps: x[2], type_serie: 'travail', rang: i + 1 })) };
+}
+function chaqueSemaine(de, a, fn) {
+  const out = [];
+  let k = 0;
+  for (let d = new Date(de + 'T12:00:00Z'); d <= new Date(a + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 7)) out.push(seance(d.toISOString().slice(0, 10), fn(k++, d.toISOString().slice(0, 10))));
+  return out;
+}
+function corpusDe(seances) {
+  const sc = [], series = [];
+  seances.slice().sort((a, b) => (a.jour < b.jour ? 1 : -1)).forEach((s) => {
+    sc.push({ id: s.id, debut: s.jour + 'T17:00:00Z', fin: s.jour + 'T18:00:00Z', statut: s.statut });
+    s.series.forEach((x) => series.push(x));
+  });
+  return { seances: sc, series, exercices: CATALOGUE, seriesDe: (id) => series.filter((x) => x.session_id === id),
+           catalogue: () => INDEX, journal: [] };
+}
+
+// ═══ Les médailles ═══════════════════════════════════════════════════════════
+describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§8)', () => {
+  test('une série qui bat DEUX records est UNE médaille ; le total compte les séries', () => {
+    const f = Faits.creer();
+    const s = chaqueSemaine('2025-01-02', '2025-12-25', () => [['developpe_couche_barre', 60, 5]])
+      .concat([seance('2026-03-05', [['developpe_couche_barre', 62.5, 5]]), seance('2026-03-12', [['developpe_couche_barre', 60, 5]])]);
+    const c = corpusDe(s);
+    const seanceDuRecord = c.seances.find((x) => x.debut.slice(0, 10) === '2026-03-05');
+    const lues = f.recordsDeLaSeance(c, { id: seanceDuRecord.id, debut: seanceDuRecord.debut, series: c.seriesDe(seanceDuRecord.id) });
+    expect(lues).toHaveLength(1);
+    expect(lues[0].records.length).toBeGreaterThanOrEqual(2);   // charge à reps ET charge max : la même série
+    expect(f.medaillesDeLAnnee(c, ANNEE, AUJ, {}).total).toBe(1);
+  });
+  test('la période : une médaille de 2025 ne compte pas ; la séance en cours non plus ; sans record, 0', () => {
+    const f = Faits.creer();
+    const base = chaqueSemaine('2024-01-04', '2024-12-26', () => [['developpe_couche_barre', 60, 5]]);
+    const s = base.concat([seance('2025-12-30', [['developpe_couche_barre', 70, 5]]),
+      seance('2026-05-01', [['developpe_couche_barre', 75, 5]], 'en_cours')]);
+    expect(f.medaillesDeLAnnee(corpusDe(s), ANNEE, AUJ, {})).toMatchObject({ total: 0, niveaux: { or: 0, argent: 0, bronze: 0 }, medailles: [] });
+  });
+
+  // 2026 : de quoi remplir les trois du premier plan, dans un autre ordre que celui des exercices.
+  //   squat      : le `charge` de l'année (≥ 10 séries, un record de 130 contre 110 en 2025) — plus gros écart (20), EXCLU
+  //   militaire  : le gain d'`avance` — un 80 contre 55 (écart 25), EXCLU
+  //   presse     : 2025 : 100 → 2026 : 120 (écart 20)
+  //   rowing     : 2025 : 60 → 2026 : 72 (écart 12)
+  //   couché     : 2025 : 60 → 2026 : 62,5 puis 70 (écarts 2,5 puis 7,5 : UNE médaille au premier plan, la plus grosse)
+  //   curl       : 2025 : 20 → 2026 : 26 (écart 6) : le quatrième : hors du premier plan
+  function annee() {
+    const s = chaqueSemaine('2025-01-02', '2025-12-25', (k) => [
+      ['squat_barre', 100, 5], ['squat_barre', 110, 3], ['developpe_militaire_barre', 50, 5], ['developpe_militaire_barre', 55, 3],
+      ['developpe_couche_barre', 60, 5], ['presse', 100, 10], ['rowing_barre', 60, 8], ['curl_halteres', 20, 10],
+      ['rowing_haltere', 30, 8], ['tirage_poulie', 40, 10]]);
+    const deux = chaqueSemaine('2026-01-01', '2026-12-24', (k) => [
+      ['squat_barre', k === 2 ? 130 : 105, k === 2 ? 3 : 5], ['squat_barre', 108, 3], ['developpe_militaire_barre', k === 4 ? 80 : 55, k === 4 ? 3 : 5],
+      ['developpe_militaire_barre', 55, 3], ['developpe_couche_barre', k === 10 ? 62.5 : (k === 20 ? 70 : 60), 5],
+      ['presse', k === 6 ? 120 : 100, 10], ['rowing_barre', k === 8 ? 72 : 60, 8], ['curl_halteres', k === 12 ? 26 : 20, 10],
+      ['rowing_haltere', 30, k === 5 ? 11 : 8], ['tirage_poulie', 40, k === 9 ? 11 : 10]]);
+    return s.concat(deux);
+  }
+  const AUTRES = { priorites: ['squat_barre', 'developpe_militaire_barre'], compte: 'u' };
+
+  test('l’exercice de `charge` (squat) et celui d’`avance` (militaire) sont exclus du premier plan', () => {
+    const f = Faits.creer(), c = corpusDe(annee());
+    const b = f.bilanDePeriode(c, ANNEE, AUJ, AUTRES);
+    expect(b.charge.slug).toBe('squat_barre');
+    expect(b.avance.choisi.slug).toBe('developpe_militaire_barre');
+    const m = f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES);
+    expect(m.medailles.map((x) => x.slug)).not.toContain('squat_barre');
+    expect(m.medailles.map((x) => x.slug)).not.toContain('developpe_militaire_barre');
+  });
+  test('UN calcul : le total et les niveaux sont ceux de `medaillesParNiveau` sur `recordsDeLaSeance` ; les ors, ceux de `orsDeLaPeriode`', () => {
+    const f = Faits.creer(), c = corpusDe(annee());
+    const m = f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES);
+    const entrees = [];
+    c.seances.forEach((se) => { if (se.debut >= '2026') f.recordsDeLaSeance(c, { id: se.id, debut: se.debut, series: c.seriesDe(se.id) }).forEach((x) => entrees.push(x)); });
+    const par = f.medaillesParNiveau(entrees);
+    expect(m.total).toBe(par.total);
+    expect(m.niveaux).toEqual({ or: par.or.length, argent: par.argent.length, bronze: par.bronze.length });
+    expect(m.ors).toEqual(f.orsDeLaPeriode(c, ANNEE, AUJ));
+    expect(m.total).toBeGreaterThanOrEqual(7);
+  });
+  test('les trois du premier plan : UNE par niveau (or, argent, bronze), la plus grosse en écart `valeur − ancien`, un exercice une seule fois', () => {
+    const f = Faits.creer();
+    const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
+    expect(m.medailles.map((x) => [x.niveau, x.slug])).toEqual([
+      ['or', 'presse'], ['argent', 'rowing_haltere'], ['bronze', 'tirage_poulie']]);
+    expect(m.medailles[0]).toMatchObject({ charge: 120, ancien: 100, ecart: 20 });
+    // L'argent : 3 reps de plus (11 contre 8) au même poids ; le bronze : 1 rep de plus (11 contre 10).
+    expect(m.medailles[1]).toMatchObject({ charge: 30, reps: 11, ancien: 8, type: 'reps_a_charge', ecart: 3 });
+    expect(m.medailles[2]).toMatchObject({ charge: 40, reps: 11, ancien: 10, ecart: 1 });
+    expect(new Set(m.medailles.map((x) => x.slug)).size).toBe(m.medailles.length);
+  });
+  test('la forme : niveau, exercice, charge, reps, jour, ancien ; le niveau est celui de la règle (`Modele.niveauDesRecords`)', () => {
+    const f = Faits.creer();
+    const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
+    expect(m.medailles[0]).toMatchObject({ niveau: 'or', slug: 'presse', exercice: 'Presse (Machine)', charge: 120, reps: 10, ancien: 100, jour: '2026-02-12' });
+    m.medailles.forEach((x) => expect(['or', 'argent', 'bronze']).toContain(x.niveau));
+  });
+  test('l’exclusion suit le bilan : d’autres priorités, d’autres exclus (le rowing devient `charge`, un des deux gros écarts revient)', () => {
+    const f = Faits.creer(), c = corpusDe(annee());
+    const autres = { priorites: ['rowing_barre'], compte: 'u' };
+    const b = f.bilanDePeriode(c, ANNEE, AUJ, autres);
+    expect(b.charge.slug).toBe('rowing_barre');
+    const slugs = f.medaillesDeLAnnee(c, ANNEE, AUJ, autres).medailles.map((x) => x.slug);
+    expect(slugs).not.toContain('rowing_barre');
+    expect(slugs).not.toContain(b.avance.choisi.slug);
+    expect(slugs).not.toContain(b.avance.choisi.slug);
+  });
+  test('mémorisée AVEC le bilan : le même objet tant que le corpus, le jour et les priorités ne changent pas', () => {
+    const f = Faits.creer(), c = corpusDe(annee());
+    const a = f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES);
+    expect(f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES)).toBe(a);
+    // D'autres priorités : un autre bilan, donc un autre calcul.
+    const b = f.medaillesDeLAnnee(c, ANNEE, AUJ, { priorites: ['curl_halteres'], compte: 'u' });
+    expect(b).not.toBe(a);
+  });
+});
+
+// ═══ Le pas d'une pile ═══════════════════════════════════════════════════════
+describe('faits.pasDeLaPile — le mode des écarts entre charges distinctes consécutives (pur)', () => {
+  const f = Faits.creer();
+  const pas = (l, repli) => f.pasDeLaPile(l, repli === undefined ? 99 : repli);
+  test('5 / 2,5 / 7,5 : le pas de la personne', () => {
+    expect(pas([10, 15, 20, 25, 30])).toBe(5);
+    expect(pas([10, 12.5, 15, 17.5, 20])).toBe(2.5);
+    expect(pas([7.5, 15, 22.5, 30])).toBe(7.5);
+  });
+  test('le MODE, pas le plus petit écart : un demi-cran isolé ne change pas le pas', () => {
+    expect(pas([10, 15, 20, 25, 27.5, 32.5, 37.5])).toBe(5);
+  });
+  test('l’ordre et les doublons n’y font rien ; les valeurs illisibles sont ignorées', () => {
+    expect(pas([30, 10, 20, 15, 25, 25, 10, null, 0, -5, '', 'x', undefined])).toBe(5);
+  });
+  test('à égalité, le plus petit écart', () => {
+    expect(pas([10, 15, 20, 22.5, 25])).toBe(2.5);
+  });
+  test('un historique pauvre dit le repli : moins de 3 écarts, ou aucun écart répété', () => {
+    expect(pas([], 5)).toBe(5);
+    expect(pas([10, 15], 5)).toBe(5);
+    expect(pas([10, 15, 20], 2.5)).toBe(2.5);       // deux écarts seulement
+    expect(pas([10, 15, 22.5, 32.5], 2.5)).toBe(2.5);   // trois écarts, tous différents : aucun pas
+  });
+  test('l’historique ne dit pas « 7,50000001 » : les flottants sont arrondis au centième', () => {
+    expect(pas([0.1 + 0.2, 7.8, 15.3, 22.8])).toBe(7.5);
+  });
+});
+
+// ═══ La salle d'une scène ════════════════════════════════════════════════════
+describe('faits.salleDeLaScene — la salle d’une scène (barre, disques présents, pas de la pile, crans d’haltères)', () => {
+  const f = Faits.creer();
+  const BASIC_FIT = { ma_salle: { barre_kg: 20, disques_absents: [25, 15, 1, 0.5, 0.25] } };
+  const vide = corpusDe([]);
+  test('la barre : sa masse et les disques PRÉSENTS de la salle, du plus lourd au plus léger (Basic-Fit)', () => {
+    const s = f.salleDeLaScene(vide, BASIC_FIT, 'squat_barre', [140, 145], AUJ);
+    expect(s).toEqual({ kind: 'barre', barre: 20, disques: [20, 10, 5, 2.5, 1.25] });
+  });
+  test('les disques viennent de la salle : un autre profil, d’autres disques ; sans salle, ceux par défaut', () => {
+    expect(f.salleDeLaScene(vide, { ma_salle: { barre_kg: 15, disques_absents: [25, 20, 15, 1, 0.5, 0.25] } }, 'squat_barre', [100], AUJ))
+      .toEqual({ kind: 'barre', barre: 15, disques: [10, 5, 2.5, 1.25] });
+    const defaut = f.salleDeLaScene(vide, {}, 'squat_barre', [100], AUJ);
+    expect(defaut.barre).toBe(20);
+    expect(defaut.disques).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
+  });
+  test('le lest : les disques présents, sans barre', () => {
+    expect(f.salleDeLaScene(vide, BASIC_FIT, 'dips_lestes', [20, 30], AUJ)).toEqual({ kind: 'lest', disques: [20, 10, 5, 2.5, 1.25] });
+  });
+  test('une machine : le pas de l’historique de la FENÊTRE du matériel (12 mois), et le nombre de plaques qu’il faut', () => {
+    // Il y a plus de 12 mois : des écarts de 10 (hors fenêtre) ; récemment : des écarts de 2,5.
+    const vieux = [40, 50, 60, 70, 80, 90, 100].map((v, i) => seance('2024-0' + (i + 1) + '-10', [['presse', v, 10]]));
+    const recent = [100, 102.5, 105, 107.5, 110].map((v, i) => seance('2026-0' + (i + 1) + '-10', [['presse', v, 10]]));
+    const s = f.salleDeLaScene(corpusDe(vieux.concat(recent)), BASIC_FIT, 'presse', [105, 110], AUJ);
+    expect(s).toEqual({ kind: 'machine', pas: 2.5, nb: 44 });   // 110 ÷ 2,5
+  });
+  test('machine sans historique : le repli du matériel (5 kg une machine, 2,5 une poulie)', () => {
+    expect(f.salleDeLaScene(vide, BASIC_FIT, 'presse', [100], AUJ)).toEqual({ kind: 'machine', pas: 5, nb: 20 });
+    expect(f.salleDeLaScene(vide, BASIC_FIT, 'tirage_poulie', [50], AUJ)).toEqual({ kind: 'machine', pas: 2.5, nb: 20 });
+  });
+  test('des haltères : le rack numérote la PAIRE notée (+2 jusqu’à 20 kg, +4 au-delà) et garde les charges notées', () => {
+    const s = f.salleDeLaScene(vide, {}, 'curl_halteres', [20, 30], AUJ);
+    expect(s.kind).toBe('halteres');
+    expect(s.paire).toBe(true);
+    expect(s.crans).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 30]);   // 30 est noté : il y est, même hors du pas de 4
+  });
+  test('des haltères déclarés (par haltère) : la paire = 2 × la tranche déclarée', () => {
+    const s = f.salleDeLaScene(vide, { ma_salle: { halteres: { max: 20, pas: 5 } } }, 'curl_halteres', [30], AUJ);
+    expect(s.crans).toEqual([10, 20, 30]);   // 5, 10, 15 par haltère → 10, 20, 30 la paire (jusqu'à 30)
+  });
+  test('un exercice à un bras : l’haltère tenu, +1 jusqu’à 10 kg puis +2', () => {
+    const s = f.salleDeLaScene(vide, {}, 'rowing_haltere', [14], AUJ);
+    expect(s.paire).toBe(false);
+    expect(s.crans).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]);
+  });
+  test('aucune scène : aide, Smith ; exercice inconnu : null', () => {
+    expect(f.salleDeLaScene(vide, BASIC_FIT, 'tractions_assistees', [20], AUJ)).toEqual({ kind: null });
+    expect(f.salleDeLaScene(vide, BASIC_FIT, 'presse_smith', [60], AUJ)).toEqual({ kind: null });
+    expect(f.salleDeLaScene(vide, BASIC_FIT, 'inconnu', [60], AUJ)).toBeNull();
+  });
+});

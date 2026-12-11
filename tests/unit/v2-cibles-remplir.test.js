@@ -55,7 +55,7 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
       const e = entreeDe({ materiel, jours, priorites, menager });
       const brut = G.generer(cat, JSON.parse(JSON.stringify(e)));
       const cibles = T.ciblesPour({ objectif: 'muscle', reglage, priorites });
-      const res = T.remplir(brut, cibles, { catalogue: cat, entree: e });
+      const res = T.remplir(brut, cibles, { catalogue: cat, entree: e, dureeMin: 999 });
       lignes.push({ id: [materiel, jours, reglage, priorites.join('+') || '-', menager.join('+') || '-'].join(' '),
         e, brut, cibles, res, avant: bloquants(brut, e), apres: bloquants(res.routines, e) });
     };
@@ -140,7 +140,7 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
       expect(a).toBeLessThanOrEqual(L.cibles.groupes.dos.plafond + T.TOLERANCE + 12);
     });
     expect(comparés).toBe(45);
-    expect(relevés).toBeGreaterThanOrEqual(9);   // mesuré 9 sur 45 ; une cible sans priorité (milieu de plage) en donne 7
+    expect(relevés).toBeGreaterThanOrEqual(8);   // mesuré 8 sur 45 (PR 4d : les ancres ne bougent plus)
     expect(tenus / comparés).toBeGreaterThan(0.6);   // mesuré ; la priorité qui ne relève pas son groupe est un écart de la PR 4c
   });
 

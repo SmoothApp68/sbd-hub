@@ -156,10 +156,15 @@
       nRec = rm.length;
       nomsRec = rm.map(function (r) { return r.nom; });
       if (rm.length) {
+        // Médailles : le total et les trois niveaux (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici) ; l'or d'abord.
+        var md = vue.medailles || null;
+        var rangees = md ? md.or.concat(md.argent, md.bronze) : rm;
         var reste = rm.length - 3;
         out.push({ cle: 'records', d: 8400, lab: 'Tes records ' + (/^[aeiouéè]/i.test(p.nom) ? 'd’' : 'de ') + p.nom,
-                   lignes: rm.slice(0, 3).map(function (r) { return { n: r.nom, v: r.mesure }; }),
-                   txt: reste > 0 ? ['Et ', g(reste + (reste > 1 ? ' autres' : ' autre')), '.'] : null,
+                   lignes: rangees.slice(0, 3).map(function (r) { return { n: r.nom, v: r.mesure }; }),
+                   txt: md ? [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')),
+                              ' : ' + md.or.length + ' or, ' + md.argent.length + ' argent, ' + md.bronze.length + ' bronze.']
+                           : reste > 0 ? ['Et ', g(reste + (reste > 1 ? ' autres' : ' autre')), '.'] : null,
                    bouton: { action: 'records', texte: 'Tous les records du mois' } });
       }
     }

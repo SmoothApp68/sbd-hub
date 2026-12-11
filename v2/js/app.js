@@ -2428,6 +2428,7 @@
     if (periode.type === 'mois') {
       var mois = periode.cle;
       vue.records = faits.recordsDuMois(corpus(), mois);
+      vue.medailles = faits.medaillesParNiveau(vue.records);
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
     Annee.ouvrir($('annee'), vue);
@@ -4503,7 +4504,7 @@
       // PR 6 des mots : « Aucun record ce mois-ci. » seulement pour le mois qui contient aujourd'hui, sinon « en septembre ».
       vide: 'Aucun record ' + Modele.libelleDePeriode({ genre: 'mois', cle: mois }, new Date()) + '.',
       records: faits.recordsDuMois(corpus(), mois).map(function (r) {
-        return { seanceId: r.seanceId, texte: r.nom + ' ' + r.mesure,
+        return { seanceId: r.seanceId, texte: r.nom + ' ' + r.mesure, niveau: r.niveau,
                  date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
       }),
       surPrecedent: function () { afficherRecordsDuMois(Bilan.moisPrecedent(mois)); },
@@ -11642,7 +11643,7 @@
   // `[gras, gris]` sous la rangée d'une série, ou rien.
   function medailleSurLigne(iExo, iSerie) {
     if (!seance) return null;
-    var r = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie);
+    var r = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie).records;
     if (!r.length) return null;
     var exo = catalogueIndexe()[seance.exercices[iExo].exercise_slug];
     var index = catalogueIndexe();
@@ -11655,10 +11656,12 @@
   // médaille et du journal) et dite par le formateur (`Modele.phraseDuMeilleur`) : l'écran ne calcule rien.
   function mieuxSurLigne(iExo, iSerie) {
     if (!seance) return null;
-    var r = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie);
-    if (!r.length) return null;
+    var rm = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie);
     var exo = catalogueIndexe()[seance.exercices[iExo].exercise_slug];
-    return Modele.phraseDuMeilleur(r, exo ? exo.nom : '', seance.debut);
+    if (rm.records.length) return Modele.phraseDuMeilleur(rm.records, exo ? exo.nom : '', seance.debut);
+    // La ligne grise des charges (« 100 kg × 9 : ta meilleure à 100 kg. Avant : × 8, le 22 nov. ») : elle bat l'ancienne règle sans médaille.
+    var p = Modele.phraseDuMieux(rm.mieux, seance.debut);
+    return p ? p.filter(Boolean).join(' ') : null;
   }
 
 

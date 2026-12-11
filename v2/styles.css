@@ -1295,6 +1295,20 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
   position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--medaille-bord)}
 .medaille::after{content:"";position:absolute;left:5px;top:15px;border-left:4px solid transparent;
   border-right:4px solid transparent;border-top:6px solid var(--medaille)}
+.medaille.argent{background:radial-gradient(circle at 35% 30%,#f4f6f8 0,#b8c0c8 45%,#6f7882 100%)}
+.medaille.argent::after{border-top-color:#b8c0c8}
+.medaille.bronze{background:radial-gradient(circle at 35% 30%,#f0c9a0 0,#c98a4b 45%,#7a4a22 100%)}
+.medaille.bronze::after{border-top-color:#c98a4b}
+.recap-rec .l1{display:flex;gap:8px;align-items:center}
+.recap-rec .l1 .medaille{width:14px;height:14px}
+.recap-rec .l1 .medaille::after{display:none}
+.medailles-total{font-weight:600;margin:6px 0}
+.medailles-niveaux{display:flex;gap:8px;margin:6px 0 10px}
+.medailles-niveau{flex:1;display:flex;gap:6px;align-items:center;justify-content:center;min-height:44px;background:var(--fond-carte,transparent);
+  border:1px solid var(--bordure,rgba(255,255,255,.14));border-radius:var(--r-grand);color:var(--texte);font:inherit}
+.medailles-niveau .medaille{width:14px;height:14px}
+.medailles-niveau .medaille::after{display:none}
+.medailles-liste[hidden]{display:none}
 .record-serie{display:flex;gap:10px;align-items:flex-start;background:var(--medaille-fond);
   border:1px solid var(--medaille-trait);border-radius:var(--r-grand);padding:10px 12px;margin:2px 0 6px 35px;
   font-size:14px;line-height:1.35}

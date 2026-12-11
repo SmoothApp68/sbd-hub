@@ -2499,14 +2499,42 @@
       cible.appendChild(el('p', 'vide', vue.vide || 'Aucun record.'));
       return;
     }
-    var c = carteMois(null);
-    vue.records.forEach(function (x) {
-      var droite = el('span', 'gris', x.date);
-      var l = ligneMois(x.texte, droite, 'lien');
-      l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-      c.appendChild(l);
+    // Le total, puis les trois niveaux EN UNE RANGÉE (or, argent, bronze) ; un toucher ouvre la liste du niveau, le bronze est replié.
+    // Les listes viennent de `vue.records` (`faits.recordsDuMois`), rangées ici par `niveau` : rien n'est recompté.
+    var NOMS = { or: 'or', argent: 'argent', bronze: 'bronze' };
+    var par = { or: [], argent: [], bronze: [] };
+    vue.records.forEach(function (x) { (par[x.niveau] || par.or).push(x); });
+    cible.appendChild(el('p', 'medailles-total', vue.records.length + (vue.records.length > 1 ? ' médailles' : ' médaille')));
+    var rangee = el('div', 'medailles-niveaux');
+    var listes = el('div', 'medailles-listes');
+    ['or', 'argent', 'bronze'].forEach(function (n) {
+      var liste = par[n];
+      var ouvert = n !== 'bronze';
+      var b = el('button', 'medailles-niveau ' + n);
+      b.type = 'button';
+      b.appendChild(pastilleMedaille(n));
+      b.appendChild(el('b', null, String(liste.length)));
+      b.appendChild(el('span', null, NOMS[n]));
+      b.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+      rangee.appendChild(b);
+      var c = carteMois(null);
+      c.classList.add('medailles-liste', n);
+      liste.forEach(function (x) {
+        var droite = el('span', 'gris', x.date);
+        var l = ligneMois(x.texte, droite, 'lien');
+        l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
+        c.appendChild(l);
+      });
+      c.hidden = !ouvert || !liste.length;
+      b.addEventListener('click', function () {
+        var ouvre = c.hidden;
+        c.hidden = !ouvre || !liste.length;
+        b.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
+      });
+      listes.appendChild(c);
     });
-    cible.appendChild(c);
+    cible.appendChild(rangee);
+    cible.appendChild(listes);
   }
 
   // ── Sélecteur de période, en pastilles ──────────────────────────────────
@@ -4552,8 +4580,10 @@
 
   // MOTEUR §9.23 (55-1) — la médaille : le rond, le gras, le gris (maquette
   // « La médaille »). Le texte vient de `phraseDeRecord`.
-  function pastilleMedaille() {
-    var m = el('span', 'medaille');
+  // Le disque dit son niveau (`or` par défaut, `argent`, `bronze`) : la classe donne la couleur, jamais le texte seul (le disque est
+  // décoratif, `aria-hidden` ; le niveau se LIT dans la rangée de chiffres et dans la liste).
+  function pastilleMedaille(niveau) {
+    var m = el('span', 'medaille' + (niveau === 'argent' || niveau === 'bronze' ? ' ' + niveau : ''));
     m.setAttribute('aria-hidden', 'true');
     return m;
   }
@@ -7417,8 +7447,11 @@
     if (r.records && r.records.length) {
       groupe(r.records.length + (r.records.length > 1 ? ' records' : ' record'), 'or');
       r.records.forEach(function (x) {
-        var rec = el('div', 'recap-rec');
-        rec.appendChild(el('div', 'l1', x.nom + ' : ' + x.mesure));
+        var rec = el('div', 'recap-rec ' + (x.niveau || 'or'));
+        var l1 = el('div', 'l1');
+        l1.appendChild(pastilleMedaille(x.niveau));
+        l1.appendChild(doc.createTextNode(x.nom + ' : ' + x.mesure));
+        rec.appendChild(l1);
         var p = x.phrase || [];
         var texte = [p[0], p[1]].filter(Boolean).join(' ');
         if (texte) rec.appendChild(el('div', 'l2', texte));

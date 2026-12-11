@@ -1541,6 +1541,162 @@
     }).sort();
   }
 
+  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.12) — LE REGROUPEMENT d'un exercice : le nom sous lequel
+  // la recherche le range (« Développé Couché » pour « Développé Couché Prise Serrée (Barre) »), puis sa variante et son
+  // matériel au toucher. Un AFFICHAGE seulement : chaque exercice garde son slug, son historique, ses records et ses
+  // frères ; aucun calcul du coach ne lit le regroupement.
+  //   · LA RÈGLE : la tête du nom (le nom sans la parenthèse du matériel, `teteDuNom`) ; puis le plus court début de
+  //     cette tête, coupé à un mot, qui est lui-même la tête d'un exercice du catalogue ET partage son `mouvement` (les
+  //     frères, `mouvementDe`) ou son échelle (`echelleDe`). Sans mouvement ni échelle, l'exercice garde sa tête. Jamais
+  //     un nom inventé.
+  //   · LES EXCEPTIONS RELUES (`REGROUPEMENTS_RELUS`, par slug, relues le 11/12/2026 avec trois tours de contradicteur) :
+  //     là où le nom guide mieux que la règle (les dips réunis, la planche de calisthénie, le rowing inversé à part…).
+  //   · Les exercices perso suivent la même règle. Mémorisé sur la référence de l'index (le catalogue se réassigne).
+  var REGROUPEMENTS_RELUS = {
+    arrache_muscle_barre: 'Arraché',
+    crunch_bicyclette: 'Crunch Oblique',
+    crunch_croise: 'Crunch Oblique',
+    curl_poignet_arriere_debout_barre: 'Curl Poignets',
+    dips_banc: 'Dips',
+    dips_banc_lestes: 'Dips',
+    dips_barre_droite: 'Dips',
+    dips_coreens: 'Dips',
+    dips_triceps: 'Dips',
+    dips_triceps_assiste: 'Dips',
+    dips_triceps_elastique: 'Dips',
+    dips_triceps_lestes: 'Dips',
+    machine_dips_assis: 'Dips',
+    dragon_flag_negatif: 'Dragon Flag',
+    fente_rotation_worlds_greatest: 'Fente',
+    fente_sautee: 'Fente',
+    front_lever_negatif: 'Front Lever',
+    front_lever_raises: 'Front Lever',
+    gainage_jacks: 'Gainage',
+    gainage_pompe_basse: 'Gainage',
+    gainage_tape_epaule: 'Gainage',
+    planche_commando: 'Gainage',
+    planche_laterale_abduction_elastique: 'Gainage Latéral',
+    planche_laterale_montee_de_hanches: 'Gainage Latéral',
+    planche_laterale_rotation: 'Gainage Latéral',
+    muscle_up_kipping: 'Muscle-Up',
+    ecarte_inverse_elastique: 'Oiseau',
+    grenouille_equilibre: 'Planche',
+    planche_complete_street: 'Planche',
+    planche_groupee_avancee_street: 'Planche',
+    planche_groupee_street: 'Planche',
+    planche_jambes_ecartees_street: 'Planche',
+    planche_penchee_parallettes: 'Planche',
+    planche_penchee_street: 'Planche',
+    pompes_claquees: 'Pompes',
+    pompes_doigts: 'Pompes',
+    pompes_hindoues: 'Pompes',
+    pompes_pseudo_planche: 'Pompes',
+    pompes_pic: 'Pompes Pike',
+    pompes_pic_pieds_sureleves: 'Pompes Pike',
+    pompes_planche_groupee: 'Pompes Planche',
+    pompes_equilibre_libre: 'Pompes en Équilibre',
+    pompes_equilibre_mur: 'Pompes en Équilibre',
+    releve_jambes_obliques_suspendu: 'Relevé de Jambes',
+    rowing_anneaux: 'Rowing Inversé',
+    rowing_inverse: 'Rowing Inversé',
+    rowing_inverse_pieds_sureleves: 'Rowing Inversé',
+    rowing_sangles: 'Rowing Inversé',
+    souleve_terre_kickstand_haltere: 'Soulevé de Terre Roumain',
+    split_squat_bulgare_poids_du_corps: 'Squat Bulgare',
+    step_up_peterson: 'Step-Up',
+    step_up_poliquin: 'Step-Up',
+    traction_supination_negative: 'Tractions',
+    tractions_kipping: 'Tractions',
+    tractions_l_sit: 'Tractions',
+    tractions_machine_a_ecrire: 'Tractions',
+    elevation_y_incline_haltere: 'Élévation Y'
+  };
+  function teteDuNom(nom) {
+    return String(nom === null || nom === undefined ? '' : nom).replace(/\s*\([^()]*\)\s*$/, '').trim();
+  }
+  // Le matériel écrit dans le nom (« Poulie Haute » pour « Extension Triceps (Poulie Haute) »), ou `null`.
+  function materielDuNom(nom) {
+    var m = /\(([^()]*)\)\s*$/.exec(String(nom || ''));
+    return m ? m[1].trim() : null;
+  }
+  var memoRegroupements = { index: null, r: null };
+  function regroupementsDuCatalogue(index) {
+    if (memoRegroupements.index === index && memoRegroupements.r) return memoRegroupements.r;
+    var cles = {};      // tête → { 'm:…': true, 'e:…': true }
+    var slugs = Object.keys(index || {}).filter(function (s) { return index[s] && index[s].slug; }).sort();
+    var clesDe = function (x) {
+      var k = [], m = mouvementDe(index, x.slug), e = echelleDe(x);
+      if (m !== null) k.push('m:' + m);
+      if (e !== null) k.push('e:' + e);
+      return k;
+    };
+    slugs.forEach(function (s) {
+      var t = teteDuNom(index[s].nom || s);
+      if (!cles[t]) cles[t] = {};
+      clesDe(index[s]).forEach(function (k) { cles[t][k] = true; });
+    });
+    var de = {}, membres = {};
+    slugs.forEach(function (s) {
+      var x = index[s], t = teteDuNom(x.nom || s), nom = t;
+      var k = clesDe(x);
+      if (Object.prototype.hasOwnProperty.call(REGROUPEMENTS_RELUS, s)) nom = REGROUPEMENTS_RELUS[s];
+      else if (k.length) {
+        var mots = t.split(' ');
+        for (var n = 1; n < mots.length; n++) {
+          var debut = mots.slice(0, n).join(' ');
+          if (cles[debut] && k.some(function (c) { return cles[debut][c]; })) { nom = debut; break; }
+        }
+      }
+      de[s] = nom;
+      (membres[nom] = membres[nom] || []).push(s);
+    });
+    memoRegroupements = { index: index, r: { de: de, membres: membres } };
+    return memoRegroupements.r;
+  }
+  // Le nom du regroupement d'un exercice (sa tête s'il est seul), et ses membres (lui compris, triés par slug).
+  function regroupementDe(index, slug) {
+    var r = regroupementsDuCatalogue(index);
+    return Object.prototype.hasOwnProperty.call(r.de, slug) ? r.de[slug] : teteDuNom(nommer(index, slug));
+  }
+  function membresDuRegroupement(index, nom) {
+    return (regroupementsDuCatalogue(index).membres[nom] || []).slice();
+  }
+  // La variante d'un exercice DANS son regroupement : la tête sans le nom du regroupement (« Prise Serrée »), '' pour la
+  // variante de base ; une tête qui ne commence pas par le nom (une exception relue) se dit en entier.
+  function varianteDansLeRegroupement(nomDuRegroupement, nomDeLExercice) {
+    var t = teteDuNom(nomDeLExercice), r = String(nomDuRegroupement || '');
+    if (t === r) return '';
+    return t.indexOf(r + ' ') === 0 ? t.slice(r.length + 1) : t;
+  }
+  // L'échelle d'un regroupement, quand plus de la moitié de ses membres en sont des marches (la planche, le front lever) :
+  // la fiche les range alors de la plus facile à la plus dure (`echelle_rang`, lu ici seulement). `null` sinon.
+  function echelleDuRegroupement(index, slugs) {
+    var n = {};
+    (slugs || []).forEach(function (s) { var e = echelleDe(index[s]); if (e !== null) n[e] = (n[e] || 0) + 1; });
+    var e = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); })[0];
+    return e && n[e] * 2 > slugs.length ? e : null;
+  }
+  // Les membres dans l'ordre de la fiche : les marches de l'échelle du regroupement d'abord (rang, puis slug), puis la
+  // variante de base, puis les autres variantes par ordre alphabétique de leur nom, matériel compris.
+  function membresRanges(index, nom) {
+    var l = membresDuRegroupement(index, nom), ech = echelleDuRegroupement(index, l);
+    var cle = function (s) {
+      var x = index[s], marche = ech !== null && echelleDe(x) === ech;
+      return [marche ? 0 : 1, marche ? x.echelle_rang : 0, varianteDansLeRegroupement(nom, x.nom) === '' ? 0 : 1,
+              String(x.nom || s).toLowerCase()];
+    };
+    var c = {};
+    l.forEach(function (s) { c[s] = cle(s); });
+    return l.sort(function (a, b) {
+      for (var i = 0; i < 4; i++) { if (c[a][i] < c[b][i]) return -1; if (c[a][i] > c[b][i]) return 1; }
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+  }
+  // La garde : les exceptions qui ne visent aucun exercice du catalogue lu (un slug renommé, retiré). Vide d'ordinaire.
+  function exceptionsOrphelines(index) {
+    return Object.keys(REGROUPEMENTS_RELUS).filter(function (s) { return !(index && index[s]); }).sort();
+  }
+
   // 188-1 (MOTEUR §9.27) — LE SENS D'UN TIRAGE OU D'UNE POUSSÉE : `'horizontal'` ou `'vertical'` d'après le
   // `schema_mouvement` du catalogue (`pousser_horizontal`, `tirer_vertical`…), ou `null` (un autre schéma, une colonne
   // absente, une habileté). Avec `cousinsDe`, la SEULE lecture de `schema_mouvement` : les cartes d'équilibre de la
@@ -3728,6 +3884,15 @@
     mouvementDe: mouvementDe,
     cousinsDe: cousinsDe,
     sensDuMouvement: sensDuMouvement,
+    // ECRAN-SAISIE §7 quindecies.12 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.
+    teteDuNom: teteDuNom,
+    materielDuNom: materielDuNom,
+    regroupementDe: regroupementDe,
+    membresDuRegroupement: membresDuRegroupement,
+    membresRanges: membresRanges,
+    varianteDansLeRegroupement: varianteDansLeRegroupement,
+    exceptionsOrphelines: exceptionsOrphelines,
+    REGROUPEMENTS_RELUS: REGROUPEMENTS_RELUS,
     lesteDe: lesteDe,
     parentDe: parentDe,
     // MOTEUR §9.17 bis (127) — l'échelle des variantes.

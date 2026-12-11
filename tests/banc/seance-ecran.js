@@ -13281,6 +13281,9 @@ const SETS_IMPORTES = [
       JSON.stringify(valeurEnBase()));
     const c = await champCharge();
     await c.click();
+    // #840 (10/12/2026) : toucher la case d'une série validée sélectionne son chiffre, aussi au tour suivant (setTimeout 0) ;
+    // on laisse passer ce tour avant de poser le curseur à la fin, sinon la resélection arrive après « End » (course).
+    await attendre(100);
     await page.keyboard.press('End');
     await page.keyboard.press('Backspace');
     await page.keyboard.type('0');

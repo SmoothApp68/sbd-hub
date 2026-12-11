@@ -1,4 +1,4 @@
-# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I290, I291, I292, I293)
+# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293)
 
 > Sorti de CLAUDE.md §4 ter le 21/11/2026 (chantier « Simplifier », PR 0) : le registre tenait sur une seule ligne de plus de 25 Ko, relue par chaque agent à chaque lancement. Le texte d'origine est conservé mot pour mot plus bas ; la table n'en est qu'un index.
 > **Le code et MOTEUR-PROGRESSION-V2.md font foi** (§9.13 bis et la section de chaque règle). En cas d'écart, le code a raison.

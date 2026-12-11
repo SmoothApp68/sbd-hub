@@ -583,7 +583,6 @@
   // Hors capture, rien ne s'inscrit et le texte est exactement le même : la
   // capture est une observation du formateur, pas une autre façon d'écrire.
   // Synchrone, rendue dans `finally` : aucune autre phrase ne s'y glisse.
-  var NATURES = { CIBLE: 'cible_du_jour', FAIT: 'fait_passe', SUIVANTE: 'cible_suivante', REGLE: 'regle' };
   var registres = [];
 
   function capturer(fn) {
@@ -3926,7 +3925,6 @@
     secondes: secondes,
     capturer: capturer,
     reporter: reporter,
-    NATURES: NATURES,
     chargeFois: chargeFois,
     serie: serie,
     quand: quand,

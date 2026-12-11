@@ -178,6 +178,11 @@
   // de dégressive), les zones d'un bloc (§19.2 amendé : la force seulement), les invariants et la démonstration la
   // lisent par `estZoneForce`.
   var ZONES_FORCE = ['lourd', 'mix'];
+  // « 3-5 », « 6-8 » : le texte d'une fourchette de reps s'écrit à partir de la table ZONES, jamais recopié (câblage G3).
+  function fourchetteDe(cle) {
+    for (var i = 0; i < ZONES.length; i++) if (ZONES[i].cle === cle) return ZONES[i].bas + '-' + ZONES[i].haut;
+    return null;
+  }
   function estZoneForce(zone) { return ZONES_FORCE.indexOf(zone) >= 0; }
 
   // ── LE RANGEMENT : UNE HABITUDE, UNE ZONE (§9.1.2) ───────────────────────
@@ -9640,8 +9645,8 @@
   var HAUT_FORCE = 5;
   // Lourd → Mix, Mix → Lourd : le schéma voisin, et les deux libellés.
   var SCHEMAS = {
-    lourd: { vers: 'mix', oui: 'Passer à 6-8 reps', non: 'Garder 3-5' },
-    mix: { vers: 'lourd', oui: 'Passer à 3-5 reps', non: 'Garder 6-8' }
+    lourd: { vers: 'mix', oui: 'Passer à ' + fourchetteDe('mix') + ' reps', non: 'Garder ' + fourchetteDe('lourd') },
+    mix: { vers: 'lourd', oui: 'Passer à ' + fourchetteDe('lourd') + ' reps', non: 'Garder ' + fourchetteDe('mix') }
   };
   var DETAIL_SCHEMA = 'En force, une série de plus aide peu. Changer de schéma quelques semaines ' +
     'peut relancer la barre, avant d\'y revenir.';
@@ -10270,7 +10275,7 @@
   // consigne SANS ZONE : `bord` est figé avec la consigne (`consigneDExercice`) et dit ce que la carte écrit. Aller à
   // l'échec n'est jamais un motif : seul le compte parle.
   var BORD_PROPOSE_DES = 6;
-  var DETAIL_BORD_SCHEMA = 'Quelques semaines en 3-5 reps peuvent relancer la barre, avant d\'y revenir.';
+  var DETAIL_BORD_SCHEMA = 'Quelques semaines en ' + fourchetteDe('lourd') + ' reps peuvent relancer la barre, avant d\'y revenir.';
   // `{ total, charge, reps, aRecule, depuis }` à partir de la sixième séance sans dépasser le record ; sinon `null`.
   function bordSansMonter(consigne) {
     var b = consigne && consigne._bord;
@@ -10288,7 +10293,7 @@
       phrase: Modele().charge(bord.charge, undefined, cB) + ' × ' + nombreFr(r, cite(FAIT, { quoi: 'bord.record', champ: 'reps' })) +
         ' depuis ' + nombreFr(bord.total, cite(FAIT, { quoi: 'bord.long' })) + ' séances' +
         (bord.aRecule ? ', malgré le recul.' : '.'),
-      detail: DETAIL_BORD_SCHEMA, oui: 'Passer à 3-5 reps',
+      detail: DETAIL_BORD_SCHEMA, oui: 'Passer à ' + fourchetteDe('lourd') + ' reps',
       non: r === 1 ? 'Garder les simples' : r === 2 ? 'Garder les doubles' : 'Garder ' + Modele().nombre(r) + ' reps'
     };
   }
@@ -12332,7 +12337,6 @@
   //
   // La référence est la charge de la consigne FIGÉE (la ligne, pas le test) :
   // une montée en séance ne change aucune chauffe.
-  var BARRE_VIDE = 20;
   var SEUIL_BARRE_LOURDE = 70;
   var SEUIL_DIZAINE = 100;
   var CRAN_PAR_DEFAUT = 2.5;
@@ -14902,7 +14906,6 @@
     voisineDeLaSalle: voisineDeLaSalle,
     dansLaSalle: dansLaSalle,
     arrondieALaSalle: arrondieALaSalle,
-    BARRE_VIDE: BARRE_VIDE,
     SOULEVES_AU_SOL: SOULEVES_AU_SOL,
     monteeDeChauffe: monteeDeChauffe, brancherBarreDeLaSalle: brancherBarreDeLaSalle, barreDesChauffes: barreDesChauffes, chargeDeLaChauffeAjoutee: chargeDeLaChauffeAjoutee,
     plafondDeLaChauffeAjoutee: plafondDeLaChauffeAjoutee, repsDuMouvement: repsDuMouvement,
@@ -15269,6 +15272,12 @@
     reactionPour: reactionPour,
     consigneFigee: consigneFigee,
     REPLI_MAX_REPRISE: REPLI_MAX_REPRISE,
+    RECUL_ECART_MAX: RECUL_ECART_MAX,
+    RECUL_CORRECTION_PAS: RECUL_CORRECTION_PAS,
+    RECUL_CORRECTION_MAX: RECUL_CORRECTION_MAX,
+    TROP_LEGER: TROP_LEGER,
+    TROP_PROCHE: TROP_PROCHE,
+    fourchetteDe: fourchetteDe,
     secondeCharge: secondeCharge,
     sautsDeMontee: sautsDeMontee,
     contexteReaction: contexteReaction,

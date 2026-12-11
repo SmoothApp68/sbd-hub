@@ -2435,7 +2435,8 @@
     // BILANS-V2 §8 — la séquence 3D de l'année : les médailles (la règle de #849, le choix des trois du premier plan) et la salle des scènes
     // d'`avance` et de `charge` (barre et disques présents, pas de la pile). Lecture seule : rien ne se calcule dans un écran.
     if (periode.type === 'annee') {
-      vue.trois_d = true;
+      // `?lecteur=2d` : le lecteur 2D (le repli) sur demande, pour le banc et pour les appareils sans 3D ; rien d'autre ne change.
+      vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
       var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
       if (ba && ba.choisi) vue.salleAvance = faits.salleDeLaScene(corpus(), profil, ba.choisi.slug, [ba.choisi.de, ba.choisi.a], moment);

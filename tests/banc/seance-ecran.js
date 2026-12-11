@@ -23531,10 +23531,9 @@ const SETS_IMPORTES = [
     const ecran = () => page.evaluate(() => document.getElementById('annee').dataset.ecran || null);
 
     // ── A. `?bilan=AAAA` OUVRE LE BILAN ; IL DÉFILE SEUL.
-    // Depuis « Ton année en 3D » (11/12/2026) la séquence 3D est l'écran par défaut ; ce bloc contrôle le LECTEUR 2D, qui reste le repli :
-    // `bilan3d.js` est refusé, comme hors ligne au premier lancement, et le lecteur 2D s'ouvre (le repli est donc aussi testé).
-    await page.route('**/js/bilan3d.js', (r) => r.abort());
-    await aller('/progression?bilan=' + ANNEE);
+    // Depuis « Ton année en 3D » (11/12/2026) la séquence 3D est l'écran par défaut ; ce bloc contrôle le LECTEUR 2D, qui reste le repli
+    // (`?lecteur=2d`). Le banc ne joue pas la 3D (WebGL logiciel, lent) : un contrôle sur appareil la couvre.
+    await aller('/progression?bilan=' + ANNEE + '&lecteur=2d');
     await page.waitForFunction(() => { const h = document.getElementById('annee'); return h && !h.hidden && h.dataset.ecran; },
       null, { timeout: 15000 }).catch(() => console.log('   (plafond de 15 s : « Ton année » ne s’est pas ouvert)'));
     const ecritures95 = ecritures();
@@ -23651,7 +23650,6 @@ const SETS_IMPORTES = [
       JSON.stringify([ferme, blocAn]));
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
-    await page.unroute('**/js/bilan3d.js');
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
     base.sessions = sessionsAvant;
     base.sets = setsAvant;

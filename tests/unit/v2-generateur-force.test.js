@@ -10,8 +10,11 @@ const fs = require('fs');
 const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
 const path = require('path');
 
-const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-193-2-programmes-force.json'), 'utf8'));
-const CAS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-6-generateur.json'), 'utf8'));
+// 11/12/2026 — « Pompes en Pic » fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike` ; les fichiers de cas
+// (octets épinglés) gardent l'ancien slug, l'écart s'écrit ici (voir v2-generateur.test.js).
+const NOM = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8').replace(/pompes_pic\b/g, 'pompes_pike'));
+const F = NOM('cas-193-2-programmes-force.json');
+const CAS = NOM('cas-60-6-generateur.json');
 
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');

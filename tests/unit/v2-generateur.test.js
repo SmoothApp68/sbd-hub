@@ -12,7 +12,10 @@ const fs = require('fs');
 const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
 const path = require('path');
 
-const CAS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-6-generateur.json'), 'utf8'));
+// 11/12/2026 — « Pompes en Pic » a été fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike`. Le fichier de cas
+// (octets épinglés, `v2-generateur-reference.test.js`) garde l'ancien slug ; l'écart s'écrit ICI, explicitement : les 5 cas de « Corps entier B » sans
+// matériel (neuf_2j / neuf_3j poids du corps et leurs gestes `neVeuxPas`) rejouent le même programme avec le nouveau nom, jamais un changement caché.
+const CAS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-6-generateur.json'), 'utf8').replace(/pompes_pic\b/g, 'pompes_pike'));
 
 let G, Profil;
 beforeAll(() => {

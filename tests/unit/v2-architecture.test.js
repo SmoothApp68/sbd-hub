@@ -1695,6 +1695,18 @@ const NOTIONS = [
     raison: 'BILANS-V2 §1.1 : UN ordre, celui de « Tes exercices » (`exercicesFrequents`, le même tri) lu sur [début, fin] de la période ; le moteur du bilan ' +
       'le reçoit dans l’entrée (`e.ordre`) pour choisir l’exercice de `avance` (le premier gain dans l’ordre) et de `charge` (le premier qui a progressé) : ' +
       'aucun écran ne trie les exercices.' },
+  { notion: 'les médailles de l’année (une médaille = une série médaillée ; les trois du premier plan par écart `valeur − ancien`)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'medaillesDeLAnnee', lecteurs: [],
+    raison: 'BILANS-V2 §8 : l’écran `medailles` lit UN calcul, mémorisé avec le bilan, bâti sur `recordsDeLaSeance` (la règle de la médaille en séance et du journal) ; ' +
+      'l’écran ne boucle pas sur les séances et ne choisit pas les trois du premier plan.' },
+  { notion: 'le pas d’une pile de plaques (le mode des écarts entre charges distinctes, sinon le repli du matériel)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'pasDeLaPile', lecteurs: [],
+    par: ['salleDeLaScene'],
+    raison: 'BILANS-V2 §8 : aucune source dans le profil (`ma_salle` ne porte pas la pile) ; UNE fonction pure, lue par l’assemblage de la salle des scènes.' },
+  { notion: 'la salle d’une scène de l’année (barre et disques présents, pas de la pile, crans d’haltères)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'salleDeLaScene', lecteurs: [],
+    raison: 'BILANS-V2 §8 : les scènes `avance` et `charge` lisent la salle assemblée ici, à partir de `Profil.disquesPresentsDuProfil`, `Profil.barreDe` et du repli du matériel ; ' +
+      'aucun écran n’écrit un 20 kg ni une liste de disques.' },
   { notion: 'l’objet qui dit les tonnes (l’échelle des huit objets du lot 1, tirage stable)', pr: 'correctif 11/12/2026',
     module: 'bilans.js', fonction: 'objetDesTonnes', lecteurs: [],
     par: ['bilanDeLaPeriode'],
@@ -3070,7 +3082,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(61);   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode (BILANS-V2 §1.1) ; 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(64);   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode (BILANS-V2 §1.1), medaillesDeLAnnee, pasDeLaPile, salleDeLaScene (§8) ; 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

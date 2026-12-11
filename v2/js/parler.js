@@ -59,7 +59,6 @@
   // Les feuilles du Profil qu'une puce ouvre : le libellé de la puce et son chemin.
   var FEUILLES = {
     priorites: { libelle: 'Priorités', chemin: 'Profil › Priorités' },
-    zones: { libelle: 'Zones à ménager', chemin: 'Profil › À ménager' },
     duree: { libelle: 'Durée d’une séance', chemin: 'Profil › Durée d’une séance' },
     seances: { libelle: 'Séances par semaine', chemin: 'Profil › Séances par semaine' },
     objectif: { libelle: 'But d’entraînement', chemin: 'Profil › But d’entraînement' },
@@ -88,9 +87,9 @@
   // Rend `null` (rien de sensible : la phrase peut partir à la fonction) ou la réponse FIXE : `{ sujet, texte, puces }`.
   function trier(phrase) {
     var sujet = racine.THAssistant.sujetSensible(phrase);
-    if (sujet === 'sante') return { sujet: sujet, texte: TEXTES.sante, puces: [puce('zones')] };
+    if (sujet === 'sante') return { sujet: sujet, texte: TEXTES.sante, puces: [] };
     if (sujet === 'alimentation') return { sujet: sujet, texte: TEXTES.alimentation, puces: [] };
-    if (sujet === 'corps') return { sujet: sujet, texte: TEXTES.corps, puces: [puce('priorites'), puce('zones')] };
+    if (sujet === 'corps') return { sujet: sujet, texte: TEXTES.corps, puces: [puce('priorites')] };
     return null;
   }
 

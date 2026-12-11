@@ -11469,7 +11469,8 @@
     // ligne de chauffe ; celle de la dégressive, au-dessus d'elle. Du plan,
     // jamais recomposées ici.
     var x = planDeLExercice(iExo);
-    if (x && x.chauffes && x.chauffes.phrase && x.chauffes.iSerie === iSerie) {
+    // Carnet (11/12/2026) — quand le « Pourquoi » porte la phrase des chauffes (`pourquoi.chauffesPhrase`), elle ne s'affiche plus ici.
+    if (x && x.chauffes && x.chauffes.phrase && !(x.pourquoi && x.pourquoi.chauffesPhrase) && x.chauffes.iSerie === iSerie) {
       return { message: { type: 'chauffe', phrase: x.chauffes.phrase }, proposee: false, fourchette: null };
     }
     // 193-1 (MOTEUR §9.28) — la phrase des reculs, au-dessus du premier recul tant qu'il reste un recul à faire ; du plan.

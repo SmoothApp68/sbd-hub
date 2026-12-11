@@ -1,0 +1,883 @@
+{
+ "Abduction Hanche": [
+  "Abduction Hanche (Machine)",
+  "Abduction Hanche Allongé sur le Côté",
+  "Abduction Hanche Assis (Élastique)",
+  "Abduction Hanche Debout (Poulie)",
+  "Abduction Hanche Debout (Élastique)",
+  "Abduction Hanche Penché (Machine)"
+ ],
+ "Adduction Hanche": [
+  "Adduction Hanche (Machine)",
+  "Adduction Hanche (Poulie)",
+  "Adduction Hanche (Élastique)",
+  "Adduction Hanche Allongé sur le Côté"
+ ],
+ "Arraché": [
+  "Arraché (Barre)",
+  "Arraché (Haltère)",
+  "Arraché (Kettlebell)",
+  "Arraché Musclé (Barre)",
+  "Arraché en Force (Barre)",
+  "Arraché en Suspension (Barre)"
+ ],
+ "Back Lever": [
+  "Back Lever",
+  "Back Lever Groupé",
+  "Back Lever Groupé Avancé",
+  "Back Lever Jambes Écartées"
+ ],
+ "Battements de Jambes": [
+  "Battements de Jambes",
+  "Battements de Jambes sur Banc"
+ ],
+ "Burpee": [
+  "Burpee",
+  "Burpee Saut sur Box",
+  "Burpee au-dessus de la Barre",
+  "Burpee sans Pompe"
+ ],
+ "Chest Press": [
+  "Chest Press (Machine)",
+  "Chest Press Convergent (Machine)",
+  "Chest Press Décliné (Machine)",
+  "Chest Press Un Bras (Machine)"
+ ],
+ "Chest Press Incliné": [
+  "Chest Press Incliné (Machine)",
+  "Chest Press Incliné Convergent (Machine)"
+ ],
+ "Corde à Sauter": [
+  "Corde à Sauter",
+  "Corde à Sauter Double Tour"
+ ],
+ "Crunch": [
+  "Crunch (Ballon)",
+  "Crunch (Disque)",
+  "Crunch (Machine)",
+  "Crunch (Poids du Corps)",
+  "Crunch (Poulie)",
+  "Crunch Debout (Poulie)",
+  "Crunch Décliné",
+  "Crunch Décliné (Disque)",
+  "Crunch Jambes Surélevées"
+ ],
+ "Crunch Inversé": [
+  "Crunch Inversé",
+  "Crunch Inversé Décliné"
+ ],
+ "Crunch Oblique": [
+  "Crunch Bicyclette",
+  "Crunch Croisé",
+  "Crunch Oblique",
+  "Crunch Oblique (Poulie)"
+ ],
+ "Curl Araignée": [
+  "Curl Araignée (Barre EZ)",
+  "Curl Araignée (Haltère)"
+ ],
+ "Curl Biceps": [
+  "Curl Biceps (Barre EZ)",
+  "Curl Biceps (Barre)",
+  "Curl Biceps (Haltère)",
+  "Curl Biceps (Kettlebell)",
+  "Curl Biceps (Poulie Haute)",
+  "Curl Biceps (Poulie)",
+  "Curl Biceps (Sangles)",
+  "Curl Biceps (Élastique)",
+  "Curl Biceps Alterné (Haltère)",
+  "Curl Biceps Assis (Haltère)",
+  "Curl Biceps Corde (Poulie)",
+  "Curl Biceps Prise Large (Barre)",
+  "Curl Biceps Prise Serrée (Barre EZ)",
+  "Curl Biceps Un Bras (Poulie)"
+ ],
+ "Curl Inversé": [
+  "Curl Inversé (Barre EZ)",
+  "Curl Inversé (Barre)",
+  "Curl Inversé (Haltère)",
+  "Curl Inversé (Poulie)",
+  "Curl Inversé Pupitre (Barre EZ)"
+ ],
+ "Curl Marteau": [
+  "Curl Marteau (Haltère)",
+  "Curl Marteau (Poulie)",
+  "Curl Marteau Croisé (Haltère)"
+ ],
+ "Curl Poignets": [
+  "Curl Poignets (Haltère)",
+  "Curl Poignets (Poulie)",
+  "Curl Poignets Assis (Barre)",
+  "Curl Poignets Derrière le Dos (Barre)"
+ ],
+ "Curl Pupitre": [
+  "Curl Pupitre (Barre EZ)",
+  "Curl Pupitre (Barre)",
+  "Curl Pupitre (Haltère)",
+  "Curl Pupitre (Machine)",
+  "Curl Pupitre (Poulie)"
+ ],
+ "Dead Bug": [
+  "Dead Bug",
+  "Dead Bug (Élastique)"
+ ],
+ "Dips": [
+  "Dips (Anneaux)",
+  "Dips Assis (Machine)",
+  "Dips Barre Droite",
+  "Dips Coréens",
+  "Dips Négatifs",
+  "Dips Torse",
+  "Dips Torse (Élastique)",
+  "Dips Torse Assistés (Machine)",
+  "Dips Torse Lestés",
+  "Dips Triceps",
+  "Dips Triceps (Élastique)",
+  "Dips Triceps Assistés (Machine)",
+  "Dips Triceps Lestés",
+  "Dips sur Banc",
+  "Dips sur Banc Lestés"
+ ],
+ "Dragon Flag": [
+  "Dragon Flag",
+  "Dragon Flag Négatif"
+ ],
+ "Drapeau": [
+  "Drapeau",
+  "Drapeau Groupé"
+ ],
+ "Développé Couché": [
+  "Développé Couché (Barre)",
+  "Développé Couché (Haltère)",
+  "Développé Couché (Machine Smith)",
+  "Développé Couché (Poulie)",
+  "Développé Couché Alterné (Haltère)",
+  "Développé Couché Guillotine (Barre)",
+  "Développé Couché Larsen (Barre)",
+  "Développé Couché Prise Inversée (Barre)",
+  "Développé Couché Prise Large (Barre)",
+  "Développé Couché Prise Neutre (Haltère)",
+  "Développé Couché Prise Serrée (Barre)",
+  "Développé Couché Prise Serrée (Haltère)",
+  "Développé Couché Prise Serrée (Machine Smith)",
+  "Développé Couché Spoto (Barre)",
+  "Développé Couché Un Bras (Haltère)",
+  "Développé Couché au Sol (Barre)",
+  "Développé Couché au Sol (Haltère)",
+  "Développé Couché au Sol (Kettlebell)",
+  "Développé Couché aux Planches (Barre)",
+  "Développé Couché avec Chaînes (Barre)",
+  "Développé Couché avec Pause (Barre)",
+  "Développé Couché avec Élastiques (Barre)",
+  "Développé Couché sur Butées (Barre)"
+ ],
+ "Développé Debout": [
+  "Développé Debout (Poulie)",
+  "Développé Debout (Élastique)"
+ ],
+ "Développé Décliné": [
+  "Développé Décliné (Barre)",
+  "Développé Décliné (Haltère)",
+  "Développé Décliné (Machine Smith)"
+ ],
+ "Développé Incliné": [
+  "Développé Incliné (Barre)",
+  "Développé Incliné (Haltère)",
+  "Développé Incliné (Machine Smith)",
+  "Développé Incliné Prise Neutre (Haltère)",
+  "Développé Incliné Prise Serrée (Barre)"
+ ],
+ "Développé Landmine": [
+  "Développé Landmine (Barre)",
+  "Développé Landmine Un Bras (Barre)"
+ ],
+ "Développé Militaire": [
+  "Développé Militaire (Barre EZ)",
+  "Développé Militaire (Barre)",
+  "Développé Militaire (Haltère)",
+  "Développé Militaire (Kettlebell)",
+  "Développé Militaire (Machine Smith)",
+  "Développé Militaire Assis (Barre)",
+  "Développé Militaire Assis (Haltère)",
+  "Développé Militaire Debout (Barre)",
+  "Développé Militaire Prise Neutre (Haltère)",
+  "Développé Militaire Un Bras (Haltère)",
+  "Développé Militaire avec Élastiques (Barre)"
+ ],
+ "Développé Épaules": [
+  "Développé Épaules (Poulie)",
+  "Développé Épaules (Élastique)",
+  "Développé Épaules Assis (Machine)",
+  "Développé Épaules Convergent (Machine)"
+ ],
+ "Essuie-Glace": [
+  "Essuie-Glace",
+  "Essuie-Glace au Sol"
+ ],
+ "Extension Mollets Assis": [
+  "Extension Mollets Assis (Haltère)",
+  "Extension Mollets Assis (Machine)"
+ ],
+ "Extension Mollets Debout": [
+  "Extension Mollets Debout (Barre)",
+  "Extension Mollets Debout (Haltère)",
+  "Extension Mollets Debout (Machine Smith)",
+  "Extension Mollets Debout (Machine)",
+  "Extension Mollets Debout (Poids du Corps)"
+ ],
+ "Extension Mollets Une Jambe": [
+  "Extension Mollets Une Jambe (Haltère)",
+  "Extension Mollets Une Jambe (Machine)",
+  "Extension Mollets Une Jambe (Poids du Corps)"
+ ],
+ "Extension Poignets": [
+  "Extension Poignets (Haltère)",
+  "Extension Poignets Assis (Barre)"
+ ],
+ "Extension Triceps": [
+  "Extension Triceps (Machine)",
+  "Extension Triceps (Poulie Haute)",
+  "Extension Triceps (Poulie)",
+  "Extension Triceps (Sangles)",
+  "Extension Triceps (Élastique)",
+  "Extension Triceps Allongé (Poulie)",
+  "Extension Triceps Barre en V (Poulie)",
+  "Extension Triceps Corde (Poulie)",
+  "Extension Triceps Croisée (Poulie)",
+  "Extension Triceps Prise Supination (Poulie)",
+  "Extension Triceps Un Bras (Poulie)",
+  "Extension Triceps au Sol"
+ ],
+ "Extension Triceps au-dessus de la Tête": [
+  "Extension Triceps au-dessus de la Tête (Barre EZ)",
+  "Extension Triceps au-dessus de la Tête (Haltère)",
+  "Extension Triceps au-dessus de la Tête (Poulie)",
+  "Extension Triceps au-dessus de la Tête Un Bras (Haltère)",
+  "Extension Triceps au-dessus de la Tête Un Bras (Poulie)"
+ ],
+ "Extension du Cou": [
+  "Extension du Cou (Disque)",
+  "Extension du Cou (Harnais)",
+  "Extension du Cou (Machine)"
+ ],
+ "Face Pull": [
+  "Face Pull (Poulie)",
+  "Face Pull (Élastique)"
+ ],
+ "Fente": [
+  "Fente (Machine Smith)",
+  "Fente Arrière (Barre)",
+  "Fente Arrière (Haltère)",
+  "Fente Arrière (Machine Smith)",
+  "Fente Arrière (Poids du Corps)",
+  "Fente Arrière Déficit (Haltère)",
+  "Fente Avant (Barre)",
+  "Fente Avant (Haltère)",
+  "Fente Avant (Kettlebell)",
+  "Fente Avant (Poids du Corps)",
+  "Fente Croisée (Haltère)",
+  "Fente Croisée (Poids du Corps)",
+  "Fente Landmine (Barre)",
+  "Fente Marchée (Barre)",
+  "Fente Marchée (Haltère)",
+  "Fente Marchée (Poids du Corps)",
+  "Fente Sautée",
+  "Fente avec Montée de Genou",
+  "Fente avec Rotation"
+ ],
+ "Fente Latérale": [
+  "Fente Latérale (Haltère)",
+  "Fente Latérale (Kettlebell)",
+  "Fente Latérale (Poids du Corps)"
+ ],
+ "Fire Hydrant": [
+  "Fire Hydrant",
+  "Fire Hydrant (Élastique)"
+ ],
+ "Flexion Latérale": [
+  "Flexion Latérale (Banc à Lombaires)",
+  "Flexion Latérale (Haltère)",
+  "Flexion Latérale (Kettlebell)",
+  "Flexion Latérale (Poids du Corps)",
+  "Flexion Latérale (Poulie)"
+ ],
+ "Flexion de Hanche": [
+  "Flexion de Hanche (Poulie)",
+  "Flexion de Hanche (Élastique)"
+ ],
+ "Frog Pumps": [
+  "Frog Pumps",
+  "Frog Pumps (Haltère)"
+ ],
+ "Front Lever": [
+  "Front Lever",
+  "Front Lever Groupé",
+  "Front Lever Groupé Avancé",
+  "Front Lever Jambes Écartées",
+  "Front Lever Négatif",
+  "Front Lever Raises",
+  "Front Lever Une Jambe"
+ ],
+ "Gainage": [
+  "Gainage",
+  "Gainage (Ballon)",
+  "Gainage Bras Tendus",
+  "Gainage Commando",
+  "Gainage Jacks",
+  "Gainage Pompe Basse",
+  "Gainage RKC",
+  "Gainage avec Levée de Jambe",
+  "Gainage avec Touchers d'Épaule"
+ ],
+ "Gainage Latéral": [
+  "Gainage Latéral",
+  "Gainage Latéral avec Abduction (Élastique)",
+  "Gainage Latéral avec Montées de Hanches",
+  "Gainage Latéral avec Rotation",
+  "Gainage Latéral sur les Genoux"
+ ],
+ "Good Morning": [
+  "Good Morning (Barre)",
+  "Good Morning (Machine Smith)",
+  "Good Morning (Élastique)",
+  "Good Morning Assis (Barre)"
+ ],
+ "Hack Squat": [
+  "Hack Squat (Barre)",
+  "Hack Squat (Machine)",
+  "Hack Squat Inversé (Machine)"
+ ],
+ "Hip Thrust": [
+  "Hip Thrust (Barre)",
+  "Hip Thrust (Haltère)",
+  "Hip Thrust (Machine Smith)",
+  "Hip Thrust (Machine)",
+  "Hip Thrust (Poids du Corps)",
+  "Hip Thrust (Élastique)",
+  "Hip Thrust Une Jambe (Haltère)",
+  "Hip Thrust Une Jambe (Poids du Corps)",
+  "Hip Thrust avec Élastiques (Barre)"
+ ],
+ "Hyperextension": [
+  "Hyperextension (Banc)",
+  "Hyperextension 45° (Banc)",
+  "Hyperextension Lestée (Banc)"
+ ],
+ "JM Press": [
+  "JM Press (Barre)",
+  "JM Press (Machine Smith)"
+ ],
+ "Jeté": [
+  "Jeté (Barre)",
+  "Jeté Fendu (Barre)",
+  "Jeté en Force (Barre)"
+ ],
+ "Kickback Fessier": [
+  "Kickback Fessier (Machine)",
+  "Kickback Fessier (Poulie)",
+  "Kickback Fessier (Élastique)",
+  "Kickback Fessier à Quatre Pattes",
+  "Kickback Fessier à Quatre Pattes (Lest Cheville)"
+ ],
+ "Kickback Triceps": [
+  "Kickback Triceps (Haltère)",
+  "Kickback Triceps (Poulie)"
+ ],
+ "L-Sit": [
+  "L-Sit",
+  "L-Sit (Parallettes)",
+  "L-Sit Groupé",
+  "L-Sit Jambes Écartées",
+  "L-Sit Pieds au Sol"
+ ],
+ "Leg Curl": [
+  "Leg Curl (Ballon)",
+  "Leg Curl (Haltère)",
+  "Leg Curl (Sangles)",
+  "Leg Curl (Élastique)",
+  "Leg Curl Allongé (Machine)",
+  "Leg Curl Allongé Une Jambe (Machine)",
+  "Leg Curl Assis (Machine)",
+  "Leg Curl Assis Une Jambe (Machine)",
+  "Leg Curl Debout (Machine)",
+  "Leg Curl Glissé"
+ ],
+ "Leg Curl Nordique": [
+  "Leg Curl Nordique",
+  "Leg Curl Nordique Assisté (Élastique)"
+ ],
+ "Leg Extension": [
+  "Leg Extension (Machine)",
+  "Leg Extension (Élastique)",
+  "Leg Extension Une Jambe (Machine)"
+ ],
+ "Marche": [
+  "Marche",
+  "Marche Inclinée sur Tapis",
+  "Marche Nordique"
+ ],
+ "Muscle-Up": [
+  "Muscle-Up (Anneaux)",
+  "Muscle-Up (Barre Fixe)",
+  "Muscle-Up (Élastique)",
+  "Muscle-Up Assisté (Élastique)",
+  "Muscle-Up Kipping",
+  "Muscle-Up Lesté",
+  "Muscle-Up Négatif"
+ ],
+ "Oiseau": [
+  "Oiseau (Haltère)",
+  "Oiseau (Machine)",
+  "Oiseau (Poulie)",
+  "Oiseau Allongé sur le Côté (Haltère)",
+  "Oiseau Buste Appuyé (Haltère)",
+  "Oiseau Un Bras (Poulie)",
+  "Écarté Inversé (Élastique)"
+ ],
+ "Pallof Press": [
+  "Pallof Press (Poulie)",
+  "Pallof Press (Élastique)"
+ ],
+ "Passage d'Épaules": [
+  "Passage d'Épaules (Élastique)",
+  "Passage d'Épaules au Bâton"
+ ],
+ "Pistol Squat": [
+  "Pistol Squat (Haltère)",
+  "Pistol Squat (Poids du Corps)"
+ ],
+ "Planche": [
+  "Grenouille d'Équilibre",
+  "Planche Complète",
+  "Planche Groupée",
+  "Planche Groupée Avancée",
+  "Planche Jambes Écartées",
+  "Planche Penchée",
+  "Planche Penchée (Parallettes)"
+ ],
+ "Poirier": [
+  "Poirier",
+  "Poirier contre le Mur"
+ ],
+ "Pompes": [
+  "Pompes",
+  "Pompes (Anneaux)",
+  "Pompes (Parallettes)",
+  "Pompes (Sangles)",
+  "Pompes (Élastique)",
+  "Pompes Archer",
+  "Pompes Claquées",
+  "Pompes Contre le Mur",
+  "Pompes Diamant",
+  "Pompes Doigts",
+  "Pompes Déclinées",
+  "Pompes Gilet Lesté",
+  "Pompes Hindoues",
+  "Pompes Inclinées",
+  "Pompes Lestées (Disque)",
+  "Pompes Négatives",
+  "Pompes Prise Large",
+  "Pompes Prise Serrée",
+  "Pompes Pseudo-Planche",
+  "Pompes Spiderman",
+  "Pompes avec Rotation",
+  "Pompes en Déficit",
+  "Pompes à Genoux",
+  "Pompes à Une Main"
+ ],
+ "Pompes Pike": [
+  "Pompes Pike",
+  "Pompes Pike Pieds Surélevés",
+  "Pompes en Pic",
+  "Pompes en Pic Pieds Surélevés"
+ ],
+ "Pompes Planche": [
+  "Pompes Planche",
+  "Pompes Planche Groupée"
+ ],
+ "Pompes en Équilibre": [
+  "Pompes en Équilibre Libre",
+  "Pompes en Équilibre contre le Mur"
+ ],
+ "Pont Fessier": [
+  "Pont Fessier",
+  "Pont Fessier (Barre)",
+  "Pont Fessier (Haltère)",
+  "Pont Fessier Kas (Barre)",
+  "Pont Fessier Marché",
+  "Pont Fessier Une Jambe"
+ ],
+ "Presse à Cuisses": [
+  "Presse à Cuisses (Machine)",
+  "Presse à Cuisses Horizontale (Machine)",
+  "Presse à Cuisses Pieds Bas (Machine)",
+  "Presse à Cuisses Pieds Hauts (Machine)",
+  "Presse à Cuisses Pieds Serrés (Machine)",
+  "Presse à Cuisses Pieds Écartés (Machine)",
+  "Presse à Cuisses Une Jambe (Machine)",
+  "Presse à Cuisses Verticale (Machine)"
+ ],
+ "Pull-Over": [
+  "Pull-Over (Barre)",
+  "Pull-Over (Haltère)",
+  "Pull-Over (Machine)"
+ ],
+ "Push Press": [
+  "Push Press (Barre)",
+  "Push Press (Haltère)"
+ ],
+ "Relevé de Genoux": [
+  "Relevé de Genoux",
+  "Relevé de Genoux (Chaise Romaine)",
+  "Relevé de Genoux Assis",
+  "Relevé de Genoux Suspendu"
+ ],
+ "Relevé de Jambes": [
+  "Relevé de Jambes (Barres Parallèles)",
+  "Relevé de Jambes (Chaise Romaine)",
+  "Relevé de Jambes Allongé",
+  "Relevé de Jambes Décliné",
+  "Relevé de Jambes Obliques Suspendu",
+  "Relevé de Jambes Suspendu",
+  "Relevé de Jambes Suspendu Lesté (Lest Cheville)"
+ ],
+ "Relevé de Pointes": [
+  "Relevé de Pointes",
+  "Relevé de Pointes (Machine)",
+  "Relevé de Pointes (Élastique)"
+ ],
+ "Roll-Out": [
+  "Roll-Out (Ballon)",
+  "Roll-Out (Barre)",
+  "Roll-Out (Sangles)"
+ ],
+ "Rotation Externe Épaule": [
+  "Rotation Externe Épaule (Haltère)",
+  "Rotation Externe Épaule (Poulie)",
+  "Rotation Externe Épaule (Élastique)"
+ ],
+ "Rotation Interne Épaule": [
+  "Rotation Interne Épaule (Poulie)",
+  "Rotation Interne Épaule (Élastique)"
+ ],
+ "Rotation Russe": [
+  "Rotation Russe (Disque)",
+  "Rotation Russe (Kettlebell)",
+  "Rotation Russe (Médecine-Ball)",
+  "Rotation Russe (Poids du Corps)"
+ ],
+ "Rotation du Buste": [
+  "Rotation du Buste (Machine)",
+  "Rotation du Buste (Poulie)"
+ ],
+ "Roue Abdominale": [
+  "Roue Abdominale",
+  "Roue Abdominale à Genoux"
+ ],
+ "Rowing": [
+  "Rowing (Élastique)",
+  "Rowing Allongé sur Banc (Barre)",
+  "Rowing Allongé sur Banc (Haltère)",
+  "Rowing Assis (Machine)",
+  "Rowing Assis Prise Large (Poulie)",
+  "Rowing Assis Prise en V (Poulie)",
+  "Rowing Assis Supination (Poulie)",
+  "Rowing Convergent (Machine)",
+  "Rowing Convergent Un Bras (Machine)",
+  "Rowing Divergent (Machine)",
+  "Rowing Divergent Un Bras (Machine)",
+  "Rowing Gorilla (Kettlebell)",
+  "Rowing Haut (Machine)",
+  "Rowing Haut (Poulie)",
+  "Rowing Incliné sur Poitrine (Haltère)",
+  "Rowing Kroc (Haltère)",
+  "Rowing Landmine (Barre)",
+  "Rowing Meadows (Barre)",
+  "Rowing Penché (Barre)",
+  "Rowing Penché (Haltère)",
+  "Rowing Penché (Kettlebell)",
+  "Rowing Penché (Machine Smith)",
+  "Rowing Penché Supination (Barre)",
+  "Rowing Pendlay (Barre)",
+  "Rowing Renegade (Haltère)",
+  "Rowing T-Bar (Barre)",
+  "Rowing T-Bar Appui Poitrine (Machine)",
+  "Rowing Un Bras (Haltère)",
+  "Rowing Un Bras (Poulie)",
+  "Rowing Un Bras (Élastique)"
+ ],
+ "Rowing Debout": [
+  "Rowing Debout (Barre EZ)",
+  "Rowing Debout (Barre)",
+  "Rowing Debout (Haltère)",
+  "Rowing Debout (Kettlebell)",
+  "Rowing Debout (Machine Smith)",
+  "Rowing Debout (Poulie)"
+ ],
+ "Rowing Inversé": [
+  "Rowing (Anneaux)",
+  "Rowing (Sangles)",
+  "Rowing Inversé",
+  "Rowing Inversé Pieds Surélevés"
+ ],
+ "Rowing Oiseau": [
+  "Rowing Oiseau (Barre)",
+  "Rowing Oiseau (Haltère)"
+ ],
+ "Shrug": [
+  "Shrug (Barre Hex)",
+  "Shrug (Barre)",
+  "Shrug (Haltère)",
+  "Shrug (Kettlebell)",
+  "Shrug (Machine Smith)",
+  "Shrug (Machine)",
+  "Shrug (Poulie)",
+  "Shrug Derrière le Dos (Barre)",
+  "Shrug Kelso (Haltère)"
+ ],
+ "Sit-Up": [
+  "Sit-Up",
+  "Sit-Up Décliné",
+  "Sit-Up Décliné Lesté (Disque)"
+ ],
+ "Skullcrusher": [
+  "Skullcrusher (Barre EZ)",
+  "Skullcrusher (Barre)",
+  "Skullcrusher (Haltère)"
+ ],
+ "Soulevé de Terre": [
+  "Soulevé de Terre (Barre Hex)",
+  "Soulevé de Terre (Barre)",
+  "Soulevé de Terre (Haltère)",
+  "Soulevé de Terre (Kettlebell)",
+  "Soulevé de Terre Déficit (Barre)",
+  "Soulevé de Terre Prise Arraché (Barre)",
+  "Soulevé de Terre Sumo (Barre)",
+  "Soulevé de Terre Sumo (Haltère)",
+  "Soulevé de Terre Sumo (Kettlebell)",
+  "Soulevé de Terre avec Chaînes (Barre)",
+  "Soulevé de Terre avec Pause (Barre)",
+  "Soulevé de Terre avec Élastiques (Barre)",
+  "Soulevé de Terre d'Épaulé (Barre)"
+ ],
+ "Soulevé de Terre Jambes Tendues": [
+  "Soulevé de Terre Jambes Tendues (Barre)",
+  "Soulevé de Terre Jambes Tendues (Haltère)"
+ ],
+ "Soulevé de Terre Roumain": [
+  "Soulevé de Terre Kickstand (Haltère)",
+  "Soulevé de Terre Roumain (Barre)",
+  "Soulevé de Terre Roumain (Haltère)",
+  "Soulevé de Terre Roumain (Kettlebell)",
+  "Soulevé de Terre Roumain (Machine Smith)",
+  "Soulevé de Terre Roumain (Élastique)",
+  "Soulevé de Terre Roumain Déficit (Barre)"
+ ],
+ "Soulevé de Terre Une Jambe": [
+  "Soulevé de Terre Une Jambe (Haltère)",
+  "Soulevé de Terre Une Jambe (Kettlebell)",
+  "Soulevé de Terre Une Jambe (Poids du Corps)"
+ ],
+ "Soutien": [
+  "Soutien (Anneaux)",
+  "Soutien (Barres Parallèles)",
+  "Soutien Barre Fixe"
+ ],
+ "Split Squat": [
+  "Split Squat (Barre)",
+  "Split Squat (Haltère)",
+  "Split Squat (Poids du Corps)",
+  "Split Squat Genou Avancé"
+ ],
+ "Squat": [
+  "Squat (Barre Hex)",
+  "Squat (Barre)",
+  "Squat (Haltère)",
+  "Squat (Machine Smith)",
+  "Squat (Machine)",
+  "Squat (Poids du Corps)",
+  "Squat (Safety Bar)",
+  "Squat (Sangles)",
+  "Squat (Élastique)",
+  "Squat Avant (Barre)",
+  "Squat Avant (Haltère)",
+  "Squat Avant (Kettlebell)",
+  "Squat Avant (Machine Smith)",
+  "Squat Barre Haute (Barre)",
+  "Squat Box (Barre)",
+  "Squat Goblet (Haltère)",
+  "Squat Goblet (Kettlebell)",
+  "Squat Landmine (Barre)",
+  "Squat Overhead (Barre)",
+  "Squat Sumo (Barre)",
+  "Squat Sumo (Haltère)",
+  "Squat Sumo (Kettlebell)",
+  "Squat Sumo (Poids du Corps)",
+  "Squat Talons Surélevés (Haltère)",
+  "Squat Zercher (Barre)",
+  "Squat avec Chaînes (Barre)",
+  "Squat avec Pause (Barre)",
+  "Squat avec Élastiques (Barre)",
+  "Squat sur Butées (Barre)"
+ ],
+ "Squat Bulgare": [
+  "Squat Bulgare (Barre)",
+  "Squat Bulgare (Haltère)",
+  "Squat Bulgare (Kettlebell)",
+  "Squat Bulgare (Machine Smith)",
+  "Squat Bulgare (Poids du Corps)"
+ ],
+ "Squat Cosaque": [
+  "Squat Cosaque",
+  "Squat Cosaque (Kettlebell)"
+ ],
+ "Squat Sauté": [
+  "Squat Sauté",
+  "Squat Sauté Lesté (Haltère)"
+ ],
+ "Squat Sissy": [
+  "Squat Sissy",
+  "Squat Sissy (Machine)"
+ ],
+ "Step-Up": [
+  "Step-Up (Barre)",
+  "Step-Up (Haltère)",
+  "Step-Up (Poids du Corps)",
+  "Step-Up Latéral (Haltère)",
+  "Step-Up Peterson",
+  "Step-Up Poliquin"
+ ],
+ "Swing": [
+  "Swing (Haltère)",
+  "Swing (Kettlebell)",
+  "Swing Un Bras (Kettlebell)"
+ ],
+ "Thruster": [
+  "Thruster (Barre)",
+  "Thruster (Haltère)",
+  "Thruster (Kettlebell)"
+ ],
+ "Tirage Poitrine": [
+  "Tirage Poitrine (Machine)",
+  "Tirage Poitrine (Poulie)",
+  "Tirage Poitrine (Élastique)",
+  "Tirage Poitrine Convergent (Machine)",
+  "Tirage Poitrine Prise Large (Poulie)",
+  "Tirage Poitrine Prise Neutre (Poulie)",
+  "Tirage Poitrine Prise Serrée (Poulie)",
+  "Tirage Poitrine Supination (Poulie)",
+  "Tirage Poitrine Un Bras (Machine)",
+  "Tirage Poitrine Un Bras (Poulie)",
+  "Tirage Poitrine Un Bras à Genoux (Poulie)"
+ ],
+ "Tirage Poitrine Bras Tendus": [
+  "Tirage Poitrine Bras Tendus (Poulie)",
+  "Tirage Poitrine Bras Tendus (Élastique)",
+  "Tirage Poitrine Bras Tendus Corde (Poulie)"
+ ],
+ "Tirage entre les Jambes": [
+  "Tirage entre les Jambes (Poulie)",
+  "Tirage entre les Jambes (Élastique)"
+ ],
+ "Tractions": [
+  "Tractions",
+  "Tractions (Anneaux)",
+  "Tractions (Élastique)",
+  "Tractions Archer",
+  "Tractions Assistées (Machine)",
+  "Tractions Explosives",
+  "Tractions Isométriques",
+  "Tractions Kipping",
+  "Tractions L-Sit",
+  "Tractions Lestées",
+  "Tractions Machine à Écrire",
+  "Tractions Négatives",
+  "Tractions Poitrine à la Barre",
+  "Tractions Prise Large",
+  "Tractions Prise Mixte",
+  "Tractions Prise Neutre",
+  "Tractions Prise Neutre Lestées",
+  "Tractions Prise Serrée",
+  "Tractions Sautées",
+  "Tractions Supination",
+  "Tractions Supination (Élastique)",
+  "Tractions Supination Assistées (Machine)",
+  "Tractions Supination Lestées",
+  "Tractions Supination Négatives",
+  "Tractions Un Bras",
+  "Tractions Un Bras Négatives"
+ ],
+ "Woodchop": [
+  "Woodchop (Médecine-Ball)",
+  "Woodchop (Poulie)",
+  "Woodchop Inversé (Poulie)"
+ ],
+ "Écarté": [
+  "Écarté (Anneaux)",
+  "Écarté (Haltère)",
+  "Écarté (Machine)",
+  "Écarté (Poulie Basse)",
+  "Écarté (Poulie Haute)",
+  "Écarté (Élastique)",
+  "Écarté Assis (Poulie)",
+  "Écarté Couché (Poulie)",
+  "Écarté Décliné (Haltère)",
+  "Écarté Incliné (Haltère)",
+  "Écarté Incliné (Poulie)",
+  "Écarté Un Bras (Poulie)",
+  "Écarté Vis-à-Vis (Poulie)"
+ ],
+ "Élévation Frontale": [
+  "Élévation Frontale (Barre)",
+  "Élévation Frontale (Disque)",
+  "Élévation Frontale (Haltère)",
+  "Élévation Frontale (Poulie)",
+  "Élévation Frontale (Élastique)"
+ ],
+ "Élévation Latérale": [
+  "Élévation Latérale (Haltère)",
+  "Élévation Latérale (Kettlebell)",
+  "Élévation Latérale (Machine)",
+  "Élévation Latérale (Poulie)",
+  "Élévation Latérale (Élastique)",
+  "Élévation Latérale Appui Poitrine (Haltère)",
+  "Élévation Latérale Assis (Haltère)",
+  "Élévation Latérale Complète (Haltère)",
+  "Élévation Latérale Couché Incliné (Haltère)",
+  "Élévation Latérale Derrière le Dos (Poulie)",
+  "Élévation Latérale Manchette (Poulie)",
+  "Élévation Latérale Un Bras (Haltère)",
+  "Élévation Latérale Un Bras (Poulie)",
+  "Élévation Latérale en Appui (Haltère)"
+ ],
+ "Élévation Y": [
+  "Élévation Y (Haltère)",
+  "Élévation Y (Poulie)",
+  "Élévation Y Incliné (Haltère)"
+ ],
+ "Épaulé": [
+  "Épaulé (Barre)",
+  "Épaulé (Haltère)",
+  "Épaulé (Kettlebell)",
+  "Épaulé en Force (Barre)",
+  "Épaulé en Force en Suspension (Barre)",
+  "Épaulé en Suspension (Barre)"
+ ],
+ "Épaulé-Développé": [
+  "Épaulé-Développé (Barre)",
+  "Épaulé-Développé (Haltère)",
+  "Épaulé-Développé (Kettlebell)"
+ ],
+ "Épaulé-Jeté": [
+  "Épaulé-Jeté (Barre)",
+  "Épaulé-Jeté (Kettlebell)"
+ ],
+ "Étirement Grand Dorsal": [
+  "Étirement Grand Dorsal",
+  "Étirement Grand Dorsal au Banc"
+ ],
+ "Étirement Ischios": [
+  "Étirement Ischios",
+  "Étirement Ischios Allongé (Élastique)"
+ ]
+}

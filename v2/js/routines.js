@@ -1999,6 +1999,63 @@
       .slice(0, o.limite).map(function (s) { return ix.ex[s]; });
   }
 
+  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13) — LA RECHERCHE PAR REGROUPEMENT. Les exercices
+  // trouvés par `chercher` (la même règle : faute tolérée, accents repliés, historique d'abord, filtres AVANT), rangés
+  // sous leur regroupement (`Modele.regroupementDe`, jamais recalculé ici), dans l'ordre de leur meilleur exercice ;
+  // le regroupement dont le nom EST la requête passe devant, puis celui dont le nom la commence. Chaque entrée :
+  //   `nom` ; `membres` (les exercices du regroupement retenus par les filtres, sans l'exclu, dans l'ordre de la fiche,
+  //   `Modele.membresRanges`) ; `total` (tous ses exercices) ; `trouves` (ceux que la requête trouve, dans l'ordre de la
+  //   recherche) ; `deplier` (la requête porte un mot absent du nom du regroupement — « squat AVANT » —, ou elle en trouve
+  //   3 au plus : on les montre) ; `faites` (tes variantes faites, la plus faite d'abord, 3 au plus).
+  // Un regroupement d'un seul exercice se montre comme aujourd'hui : une ligne, un toucher.
+  var DEPLIER_JUSQUA = 3;
+  function chercherParRegroupement(exercices, requete, options) {
+    var o = optionsDe(options);
+    var M = racine.THModele;
+    var ix = indexDeRecherche(exercices, o.alias);
+    var trouves = chercher(exercices, requete, Object.assign({}, options || {}, { limite: Infinity }));
+    var mots = motsDe(replier(requete)), rq = replier(requete);
+    var ordre = [], par = {};
+    trouves.forEach(function (e) {
+      var g = M.regroupementDe(ix.ex, e.slug);
+      if (!par[g]) { par[g] = []; ordre.push(g); }
+      par[g].push(e);
+    });
+    var rang = {};
+    ordre.forEach(function (g, i) {
+      var r = replier(g);
+      rang[g] = [!rq ? 2 : r === rq ? 0 : r.indexOf(rq) === 0 ? 1 : 2, i];
+    });
+    ordre.sort(function (a, b) { return comparerCles(rang[a], rang[b]); });
+    return ordre.slice(0, o.limite).map(function (g) {
+      var membres = M.membresRanges(ix.ex, g).filter(function (s) {
+        return s !== o.exclu && retenu(ix.ex[s], o.filtres);
+      }).map(function (s) { return ix.ex[s]; });
+      var motsDuNom = motsDe(replier(g));
+      var faites = membres.filter(function (e) { return nombre(o.faits, e.slug) > 0; })
+        .sort(function (a, b) { return nombre(o.faits, b.slug) - nombre(o.faits, a.slug); }).slice(0, DEPLIER_JUSQUA);
+      return {
+        nom: g, membres: membres, total: M.membresDuRegroupement(ix.ex, g).length, trouves: par[g], faites: faites,
+        deplier: par[g].length <= DEPLIER_JUSQUA || mots.some(function (m) { return !motTrouve(m, motsDuNom); })
+      };
+    });
+  }
+
+  // La fiche d'un regroupement (§7 quindecies.13) : ses exercices dans l'ordre de la fiche (`Modele.membresRanges`),
+  // retenus par les filtres, sans l'exclu ; tes variantes faites (la plus faite d'abord) ; `echelle` quand la fiche se
+  // lit comme une échelle (`Modele.echelleDuRegroupement`).
+  function ficheDuRegroupement(exercices, nom, options) {
+    var o = optionsDe(options);
+    var M = racine.THModele;
+    var ix = indexDeRecherche(exercices, o.alias);
+    var tous = M.membresRanges(ix.ex, nom);
+    var membres = tous.filter(function (s) { return s !== o.exclu && retenu(ix.ex[s], o.filtres); })
+      .map(function (s) { return ix.ex[s]; });
+    var faites = membres.filter(function (e) { return nombre(o.faits, e.slug) > 0; })
+      .sort(function (a, b) { return nombre(o.faits, b.slug) - nombre(o.faits, a.slug); });
+    return { nom: nom, membres: membres, total: tous.length, faites: faites, echelle: M.echelleDuRegroupement(ix.ex, tous) };
+  }
+
   // ── Le champ vide : les suggestions selon le contexte (`suggestions()` de la référence) ──
   //
   // « Pour les mêmes muscles » / « Les mêmes muscles » : de la force, un muscle principal en commun ; ni déjà là, ni
@@ -2039,7 +2096,7 @@
   var SUGGESTIONS = 5;
   var TITRES_SUGGESTIONS = {
     souvent: 'Souvent avec cette séance', muscles: 'Pour les mêmes muscles', recents: 'Récents',
-    plusFaits: 'Les plus faits', leMemeMouvement: 'Le même mouvement', memesMuscles: 'Les mêmes muscles',
+    plusFaits: 'Les plus faits', leMemeExercice: 'Le même exercice', leMemeMouvement: 'Le même mouvement', memesMuscles: 'Les mêmes muscles',
     proches: 'Les plus proches'
   };
 
@@ -2067,13 +2124,23 @@
         slugs: memesMuscles(ix, musclesDe(ix, dans), o, ensemble(dans), null, SUGGESTIONS) }] : [];
     } else if (t === 'remplacer' && c.remplace && ix.ex[c.remplace]) {
       var x = c.remplace;
-      var fr = propre(ix, c.freres, o, x).slice(0, SUGGESTIONS);
+      // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — « Le même exercice » d'abord : son regroupement
+      // (`Modele.regroupementDe`), la même variante avec un autre matériel en tête (Développé Couché (Barre) → (Haltère)),
+      // puis les autres variantes ; ni déjà là, ni écarté, ni hors salle jamais fait. Les frères qui y sont déjà ne se
+      // répètent pas dans « Le même mouvement ».
+      var M = racine.THModele, nomX = M.regroupementDe(ix.ex, x), teteX = M.teteDuNom(ix.ex[x].nom);
+      var memeEx = propre(ix, sauf(M.membresRanges(ix.ex, nomX), dans), o, x);
+      memeEx = memeEx.filter(function (s) { return M.teteDuNom(ix.ex[s].nom) === teteX; })
+        .concat(memeEx.filter(function (s) { return M.teteDuNom(ix.ex[s].nom) !== teteX; })).slice(0, SUGGESTIONS);
+      var dejaVus = ensemble(memeEx);
+      var fr = propre(ix, c.freres, o, x).filter(function (s) { return !dejaVus[s]; }).slice(0, SUGGESTIONS);
       // « Autre mouvement » : pas un frère de l'exercice remplacé — les frères ont UNE définition
       // (`Modele.freresDe`, la seule lecture de `mouvement`) ; sans mouvement, aucun frère, rien n'est retiré.
       var memeMouvement = ensemble(racine.THModele.freresDe(ix.ex, x));
-      var mus = memesMuscles(ix, ix.ex[x].muscles_primaires || [], o, ensemble(fr.concat(dans)), x, 50)
+      var mus = memesMuscles(ix, ix.ex[x].muscles_primaires || [], o, ensemble(fr.concat(dans, memeEx)), x, 50)
         .filter(function (s) { return !memeMouvement[s]; }).slice(0, SUGGESTIONS);
-      out = [{ titre: TITRES_SUGGESTIONS.leMemeMouvement, slugs: fr }, { titre: TITRES_SUGGESTIONS.memesMuscles, slugs: mus }];
+      out = [{ titre: TITRES_SUGGESTIONS.leMemeExercice, slugs: memeEx },
+             { titre: TITRES_SUGGESTIONS.leMemeMouvement, slugs: fr }, { titre: TITRES_SUGGESTIONS.memesMuscles, slugs: mus }];
     }
     return out.filter(function (s) { return s.slugs.length; });
   }
@@ -2365,6 +2432,8 @@
     MIN_FAUTE: MIN_FAUTE,
     indexDeRecherche: indexDeRecherche,
     chercher: chercher,
+    chercherParRegroupement: chercherParRegroupement,
+    ficheDuRegroupement: ficheDuRegroupement,
     suggestions: suggestions,
     TITRES_SUGGESTIONS: TITRES_SUGGESTIONS,
     plusProches: plusProches,

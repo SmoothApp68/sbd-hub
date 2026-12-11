@@ -8823,6 +8823,101 @@
     });
   }
 
+  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13, maquette `maquette-choix-exercice-v2.html`) — LES
+  // RÉSULTATS PAR REGROUPEMENT. Rien n'est calculé ici : l'app range (`Routines.chercherParRegroupement`) et écrit les
+  // libellés. Une ligne `seul` est le bouton d'un exercice, comme avant (`.resultat`). Une ligne `regroupement` : le
+  // bouton qui ouvre la fiche (`.resultat-regroupement`, son nom et « N variantes · matériels »), puis tes variantes en
+  // puces (un toucher chacune), ou, dépliée, les exercices trouvés (des `.resultat`) et « Toute la fiche (N) ».
+  //   vue : { lignes: [{ type: 'seul', exo, sous, mentions } | { type: 'regroupement', nom, sous, aria, puces: [{ exo,
+  //           libelle, mention }], deplies: [{ exo, sous, mentions }], plus }], surChoix(exo), surOuvrir(nom), ecartes }
+  function pucesExo(puces, surChoix) {
+    var rangee = el('div', 'puces-exo');
+    (puces || []).forEach(function (p) {
+      var b = el('button', 'puce-exo' + (p.faite ? ' faite' : ''), p.libelle);
+      b.type = 'button';
+      b.setAttribute('aria-label', (p.exo.nom || p.exo.slug) + (p.mention ? ', ' + p.mention : ''));
+      if (p.mention) b.appendChild(el('small', 'puce-exo-mention', p.mention));
+      b.addEventListener('click', function () { surChoix(p.exo); });
+      rangee.appendChild(b);
+    });
+    return rangee;
+  }
+  function rendreRegroupementsExo(cible, vue) {
+    vider(cible);
+    var v = vue || {};
+    var ecarte = v.ecartes || [];
+    if (!(v.lignes || []).length) {
+      cible.appendChild(el('p', 'vide', 'Aucun exercice ne correspond.'));
+      return;
+    }
+    v.lignes.forEach(function (l) {
+      if (l.type === 'seul') {
+        cible.appendChild(boutonResultat(l.exo, v.surChoix, ecarte, l.sous || '', l.mentions || []));
+        return;
+      }
+      var bloc = el('div', 'regroupement-exo');
+      var b = el('button', 'resultat-regroupement');
+      b.type = 'button';
+      b.setAttribute('data-regroupement', l.nom);
+      b.setAttribute('aria-label', l.aria || l.nom);
+      b.appendChild(el('span', 'regroupement-nom', l.nom));
+      if (l.sous) b.appendChild(el('small', 'resultat-sous', l.sous));
+      b.addEventListener('click', function () { v.surOuvrir(l.nom); });
+      bloc.appendChild(b);
+      if ((l.puces || []).length) bloc.appendChild(pucesExo(l.puces, v.surChoix));
+      if ((l.deplies || []).length) {
+        var d = el('div', 'regroupement-deplie');
+        l.deplies.forEach(function (x) { d.appendChild(boutonResultat(x.exo, v.surChoix, ecarte, x.sous || '', x.mentions || [])); });
+        if (l.plus) {
+          var t = el('button', 'regroupement-tout', 'Toute la fiche (' + l.plus + ')');
+          t.type = 'button';
+          t.addEventListener('click', function () { v.surOuvrir(l.nom); });
+          d.appendChild(t);
+        }
+        bloc.appendChild(d);
+      }
+      cible.appendChild(bloc);
+    });
+  }
+
+  // LA FICHE D'UN EXERCICE, dans la même fenêtre : « ‹ Retour », son nom, puis ses sections — des puces (« Tes
+  // variantes »), ou des lignes de variante (une ligne d'un seul exercice est un `.resultat` ; sinon son titre et ses
+  // puces de matériel). Une échelle se lit en lignes numérotées (« Marche 2 sur 5 », écrit). Rien n'est calculé ici.
+  //   vue : { nom, sous, sections: [{ titre, puces } | { titre, lignes: [{ titre, exo, sous, mentions, puces }] }],
+  //           toutes: libellé ou null, surToutes(), surRetour(), surChoix(exo), ecartes }
+  function rendreFicheExo(cible, vue) {
+    vider(cible);
+    var v = vue || {};
+    var ecarte = v.ecartes || [];
+    var tete = el('div', 'fiche-exo-tete');
+    var r = el('button', 'fiche-exo-retour', '‹ Retour');
+    r.type = 'button';
+    r.addEventListener('click', v.surRetour);
+    tete.appendChild(r);
+    var h = el('h3', 'fiche-exo-nom', v.nom);
+    tete.appendChild(h);
+    cible.appendChild(tete);
+    if (v.sous) cible.appendChild(el('p', 'compte-exo', v.sous));
+    (v.sections || []).forEach(function (sec) {
+      if (sec.titre) cible.appendChild(el('p', 'resultats-groupe', sec.titre));
+      if (sec.puces) { cible.appendChild(pucesExo(sec.puces, v.surChoix)); return; }
+      (sec.lignes || []).forEach(function (l) {
+        if (l.exo) { cible.appendChild(boutonResultat(l.exo, v.surChoix, ecarte, l.sous || '', l.mentions || [])); return; }
+        var d = el('div', 'variante-exo');
+        d.appendChild(el('span', 'variante-exo-nom', l.titre));
+        d.appendChild(pucesExo(l.puces, v.surChoix));
+        cible.appendChild(d);
+      });
+    });
+    if (v.toutes) {
+      var t = el('button', 'regroupement-tout', v.toutes);
+      t.type = 'button';
+      t.addEventListener('click', v.surToutes);
+      cible.appendChild(t);
+    }
+    r.focus();
+  }
+
   // 126 (ES §7 quindecies.11, maquette `maquette-recherche-v1.html`) — LE CHAMP VIDE : les sections titrées que l'app a
   // décidées (« Souvent avec cette séance », « Les plus proches »…), puis la phrase du pied (« Tape pour chercher dans
   // les N exercices. »). Rien n'est calculé ici ; une section vide ne s'affiche pas.
@@ -11692,6 +11787,8 @@
     champChrono: champChrono,
     rendreResultatsExo: rendreResultatsExo,
     rendreSuggestionsExo: rendreSuggestionsExo,
+    rendreRegroupementsExo: rendreRegroupementsExo,
+    rendreFicheExo: rendreFicheExo,
     rendreFiltresExo: rendreFiltresExo,
     rendreOngletsExo: rendreOngletsExo,
     el: el,

@@ -11,6 +11,7 @@
 // Puis : le repli, l'index mémoïsé, les faits de la recherche (`faits.js`), le câblage d'app.js (le contexte
 // d'ouverture, les suggestions, les mentions, Rattacher qui s'ouvre vide), le rendu, le cache et la synchronisation.
 
+const { brancherRegroupements } = require('./aide-regroupements.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -302,6 +303,7 @@ function bac(o) {
   };
   vm.createContext(ctx);
   FONCTIONS.forEach((n) => vm.runInContext(extraire(n), ctx));
+  brancherRegroupements(ctx, vm, extraire);
   return { ctx, appel: (code) => vm.runInContext(code, ctx), taper: (q) => { $('champ-recherche-exo').value = q; vm.runInContext('rendreCatalogue()', ctx); } };
 }
 const ligne = (slug) => ({ exercise_slug: slug, series: [] });
@@ -334,12 +336,14 @@ describe('126 — le champ vide selon le contexte (app.js décide, le rendu affi
     expect([vide.ctx.__vue.sections, vide.ctx.__vue.pied]).toEqual([[], 'Tape pour chercher dans les 8 exercices.']);
   });
 
-  test('« Remplacer » en séance → « Chercher dans le catalogue » : « Le même mouvement » (l’ordre de la feuille), « Les mêmes muscles », jamais le remplacé', () => {
+  test('« Remplacer » en séance → « Chercher dans le catalogue » : « Le même exercice » (son regroupement, §7 quindecies.13), « Les mêmes muscles », jamais le remplacé', () => {
     const b = bac({ seance: { id: 's', routine_id: 'r1', exercices: [ligne('dc-barre'), ligne('tirage')] },
       freres: ['dc-smith', 'dc-halteres'] });
     b.appel('ouvrirCatalogue(null, 0)');
     expect(b.ctx.appels.freres).toEqual(['dc-barre', ['dc-barre', 'tirage']]);
-    expect(b.ctx.__vue.sections).toEqual([['Le même mouvement', ['dc-smith', 'dc-halteres']], ['Les mêmes muscles', ['ecarte']]]);
+    // Depuis le 11/12/2026 (§7 quindecies.13) : les frères du même regroupement (« Développé Couché ») passent dans « Le même
+    // exercice », rangés par la fiche (la variante de base, puis l'alphabet) ; « Le même mouvement » ne les répète pas.
+    expect(b.ctx.__vue.sections).toEqual([['Le même exercice', ['dc-halteres', 'dc-smith']], ['Les mêmes muscles', ['ecarte']]]);
     expect(b.ctx.__vue.pied).toBe('Tape pour chercher dans tout le catalogue.');
     // Et en tapant : le remplacé n'apparaît pas ; ses frères (« va avec le contexte » : 0) passent devant, rangés entre
     // eux par la suite de l'ordre (ici l'alphabet).
@@ -352,11 +356,11 @@ describe('126 — le champ vide selon le contexte (app.js décide, le rendu affi
   test('« Remplacer » dans l’éditeur et dans l’aperçu du programme : le même contexte', () => {
     const ed = bac({ brouillon: { exercices: [ligne('curl'), ligne('dc-barre')] }, freres: ['dc-halteres'] });
     ed.appel('ouvrirCatalogue(null, 1)');
-    expect(ed.ctx.__vue.sections[0]).toEqual(['Le même mouvement', ['dc-halteres']]);
+    expect(ed.ctx.__vue.sections[0]).toEqual(['Le même exercice', ['dc-halteres', 'dc-smith']]);
     const ap = bac({ construit: { routines: [{ exercices: [ligne('tirage'), ligne('dc-barre')] }] }, freres: ['dc-smith'] });
     ap.appel('ouvrirCatalogue(null, null, { i: 0, k: 1, retour: function () {} })');
     expect(ap.ctx.appels.freres).toEqual(['dc-barre', ['tirage', 'dc-barre']]);
-    expect(ap.ctx.__vue.sections[0]).toEqual(['Le même mouvement', ['dc-smith']]);
+    expect(ap.ctx.__vue.sections[0]).toEqual(['Le même exercice', ['dc-halteres', 'dc-smith']]);
     expect(ap.ctx.__vue.pied).toBe('Tape pour chercher dans tout le catalogue.');
   });
 

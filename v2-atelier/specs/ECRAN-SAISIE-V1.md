@@ -3211,6 +3211,46 @@ déjà fait ; puis l'alphabet ; **au plus 5**. Quand c'est un nom alternatif qui
 quel : « comme « Lat Pulldown » ». **Rien n'est jamais rattaché tout seul** : c'est la personne qui choisit (un nom
 inconnu n'est jamais deviné).
 
+## 7 quindecies.13 Choisir l'exercice, puis la variante et le matériel — décidé le 11/12/2026
+
+> **La demande d'Aurélien** (11/12/2026) : partout où l'on choisit un exercice, on voit l'EXERCICE ; la variante et le
+> matériel viennent au toucher. Maquette (deux tours de contradicteur, un troisième sans objection) :
+> `choix-exercice/maquette-choix-exercice-v2.html` du projet. Recherche : NN/g « Products with multiple variants »
+> (une fiche par produit, les variantes dedans, dire qu'elles existent), Baymard (« combine variations into one list
+> item » ; montrer la variante que la recherche nomme), NN/g « flat vs deep » (des raccourcis vers le bas). Hevy,
+> Strong, StrongLifts et MacroFactor gardent une liste à plat : c'est l'écart voulu.
+
+**Le regroupement** (`Modele.regroupementDe`, `membresDuRegroupement`, `membresRanges` ; AFFICHAGE seulement : le
+coach, l'historique, les records et les frères ne le lisent jamais) :
+- la **tête** du nom (sans le matériel entre parenthèses, `Modele.teteDuNom`) ;
+- puis le plus court début de la tête, mot par mot, qui est lui-même la tête d'un exercice du catalogue ET partage son
+  mouvement (`mouvementDe`) ou son échelle (`echelleDe`) : « Développé Couché Spoto » → « Développé Couché » ; « Chest
+  Press » reste à part (aucun début commun). Sans mouvement ni échelle, l'exercice garde sa tête ;
+- les **exceptions relues** (`REGROUPEMENTS_RELUS`, 57 slugs, dans le code et pas en base) priment : les dips réunis,
+  la planche de calisthénie, le rowing inversé à part, les gainages… Chaque exception doit toucher un slug du catalogue
+  ET changer le résultat (`tests/unit/v2-regroupements.test.js`, sur l'instantané du catalogue du 11/12/2026 :
+  855 exercices → 331 lignes, 119 regroupements pour 643 exercices).
+
+**La recherche** (`Routines.chercherParRegroupement`, sur `Routines.chercher` sans changer son ordre) : une ligne par
+regroupement, à la place de son premier exercice trouvé ; le nom exact de la requête d'abord, puis le nom qui commence
+par elle. La ligne dit « N variantes · matériels » (« N sur T » sous un filtre), et porte en puces les variantes déjà
+faites (3 au plus, la plus faite d'abord) : l'habitué garde UN toucher. Un regroupement de 3 résultats ou moins, ou
+quand la requête porte un mot hors de son nom (« spoto », « haltère »), se déplie : ses lignes s'affichent comme avant.
+
+**La fiche** (`Routines.ficheDuRegroupement`) : « ‹ Retour », le nom, « Tes variantes » (puces), puis les variantes
+par tête (« Les variantes » ou « Le matériel »), les 4 premières et « Toutes les variantes (k de plus) ». Quand plus de
+la moitié des membres sont les marches d'une échelle, la fiche les range de la plus facile à la plus dure (« Marche i
+sur N »). Ajouter, écarter, les mentions : inchangés, au toucher d'une ligne.
+
+**« Remplacer »** (§7 quindecies.11, suggestions) : une section **« Le même exercice »** vient d'abord : le
+regroupement du remplacé, la même tête avec un autre matériel en tête (Développé Couché (Barre) → (Haltère)), puis les
+autres variantes, 5 au plus ; ni déjà là, ni écarté, ni hors salle jamais fait. Les frères qui y sont ne se répètent
+pas dans « Le même mouvement » ; « Les mêmes muscles » ne les reprend pas. Référence : `recherche126.py`, cas n° 5 de
+`cas-126.json` mis à jour.
+
+**Hors périmètre, noté** : les doublons du catalogue (Pompes Pike / en Pic, hyperextension) ; un alias commun Hip
+Thrust / Pont Fessier ; les « Nouveaux exercices » restent une liste à plat.
+
 ## 7 decies. Un groupe de superset a toujours au moins deux exercices
 
 > **Règle invariante, posée le 13/09/2026.**

@@ -90,6 +90,55 @@ def memes_muscles(index, muscles, faits, materiel, ecartes, deja, exclu=None, n=
 def propre(index, l, faits, ecartes, exclu=None):
     return [s for s in l if s in index.ex and s not in ecartes and s != exclu and not (index.ex[s].get('hors_salle') and not faits.get(s))]
 
+# ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — LE REGROUPEMENT d'un exercice (affichage seulement). La tête du nom
+# (sans le matériel entre parenthèses) ; puis le plus court début de nom, mot par mot, qui est lui-même la tête d'un
+# exercice du catalogue ET partage son mouvement ou son échelle ; les exceptions relues (`REGROUPEMENTS_RELUS`, lues
+# dans `v2/js/modele.js`, une seule table) priment.
+import os
+def _relus():
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'v2', 'js', 'modele.js'), encoding='utf-8').read()
+    bloc = re.search(r'var REGROUPEMENTS_RELUS = \{(.*?)\};', src, re.S).group(1)
+    return dict(re.findall(r"(\w+): '([^']*)'", bloc))
+RELUS = _relus()
+
+def tete(nom):
+    return re.sub(r'\s*\([^()]*\)\s*$', '', str(nom or '')).strip()
+
+def _echelle(e):
+    return e.get('echelle') if e.get('echelle') and isinstance(e.get('echelle_rang'), (int, float)) else None
+
+def regroupements(index):
+    if getattr(index, '_regr', None): return index._regr
+    cles_de = lambda e: ({'m:' + e['mouvement']} if e.get('mouvement') else set()) | ({'e:' + _echelle(e)} if _echelle(e) else set())
+    cles = {}
+    for s in sorted(index.ex):
+        cles.setdefault(tete(index.ex[s]['nom']), set()).update(cles_de(index.ex[s]))
+    de, membres = {}, {}
+    for s in sorted(index.ex):
+        t = tete(index.ex[s]['nom']); nom = t; k = cles_de(index.ex[s])
+        if s in RELUS: nom = RELUS[s]
+        elif k:
+            mots = t.split(' ')
+            for n in range(1, len(mots)):
+                debut = ' '.join(mots[:n])
+                if debut in cles and k & cles[debut]: nom = debut; break
+        de[s] = nom; membres.setdefault(nom, []).append(s)
+    index._regr = (de, membres)
+    return index._regr
+
+def membres_ranges(index, nom):
+    l = list(regroupements(index)[1].get(nom, []))
+    n = {}
+    for s in l:
+        e = _echelle(index.ex[s])
+        if e: n[e] = n.get(e, 0) + 1
+    ech = sorted(n, key=lambda e: (-n[e], e))[0] if n else None
+    if ech and not n[ech] * 2 > len(l): ech = None
+    def cle(s):
+        x = index.ex[s]; marche = ech is not None and _echelle(x) == ech
+        return (0 if marche else 1, x['echelle_rang'] if marche else 0, 0 if tete(x['nom']) == nom else 1, str(x['nom']).lower(), s)
+    return sorted(l, key=cle)
+
 def suggestions(index, contexte, faits=None, materiel=None, ecartes=()):
     """contexte : {'type': 'seance_routine'|'seance_libre'|'routine'|'remplacer', ...} → [(titre, [slugs])]."""
     faits = faits or {}; c = contexte; t = c['type']; out = []
@@ -107,11 +156,17 @@ def suggestions(index, contexte, faits=None, materiel=None, ecartes=()):
         mus = {m for s in dans for m in (index.ex[s].get('mp') or [])}
         out = [('Pour les mêmes muscles', memes_muscles(index, mus, faits, materiel, ecartes, set(dans)))] if dans else []
     elif t == 'remplacer':
-        x = c['remplace']; fr = propre(index, c['freres'], faits, ecartes, x)[:5]   # l'ordre de Seance.freresProposes
+        x = c['remplace']
+        # « Le même exercice » d'abord (§7 quindecies.13, 11/12/2026) : le regroupement, la même tête (un autre matériel)
+        # en tête, puis les autres variantes ; les frères qui y sont ne se répètent pas dans « Le même mouvement ».
+        tx = tete(index.ex[x]['nom'])
+        meme = propre(index, [s for s in membres_ranges(index, regroupements(index)[0][x]) if s not in dans], faits, ecartes, x)
+        meme = ([s for s in meme if tete(index.ex[s]['nom']) == tx] + [s for s in meme if tete(index.ex[s]['nom']) != tx])[:5]
+        fr = [s for s in propre(index, c['freres'], faits, ecartes, x) if s not in meme][:5]   # l'ordre de Seance.freresProposes
         mv = index.ex[x].get('mouvement')
-        mus = memes_muscles(index, index.ex[x].get('mp') or [], faits, materiel, ecartes, set(fr) | set(dans), x, n=50)
+        mus = memes_muscles(index, index.ex[x].get('mp') or [], faits, materiel, ecartes, set(fr) | set(dans) | set(meme), x, n=50)
         mus = [s for s in mus if not mv or index.ex[s].get('mouvement') != mv][:5]
-        out = [('Le même mouvement', fr), ('Les mêmes muscles', mus)]
+        out = [('Le même exercice', meme), ('Le même mouvement', fr), ('Les mêmes muscles', mus)]
     return [(titre, l) for titre, l in out if l]
 
 def plus_proches(index, nom_hevy, faits=None, limite=5):

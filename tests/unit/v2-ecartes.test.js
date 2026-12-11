@@ -12,6 +12,7 @@
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 
+const { brancherRegroupements } = require('./aide-regroupements.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -429,6 +430,7 @@ describe('revue adverse — le catalogue : la mention, la limite de 30, la remis
     vm.createContext(ctx);
     ['optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
+    brancherRegroupements(ctx, vm, extraire);
     return ctx;
   }
 

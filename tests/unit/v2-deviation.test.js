@@ -100,9 +100,9 @@ describe('grouper deux blocs en séance (§5.7)', () => {
       id: avant[0].id, charge_kg: 100, reps: 5,
       note: 'Barre basse', validee_a: avant[0].validee_a
     });
-    // Le repos cible de l'exercice reste le sien, pas celui du bloc.
-    expect(s.exercices[0].repos_cible_s).toBe(120);
-    expect(s.exercices[1].repos_cible_s).toBe(null);
+    // §5.7 bis (11/12/2026) — le repos se prend en fin de tour : le dernier porte le plus long, la tête n'en a plus.
+    expect(s.exercices[0].repos_cible_s).toBe(null);
+    expect(s.exercices[1].repos_cible_s).toBe(120);
   });
 
   test('grouper un bloc DISTANT le ramène juste après le premier (§5.7)', () => {
@@ -701,8 +701,9 @@ describe('les écarts de structure (§6.2)', () => {
     s = Seance.grouperBlocs(s, [0], [1]);
     const v = Seance.ecartsRoutine(s, routine);
     expect(v.ecarts.map((e) => e.type)).toEqual(['repos', 'groupement']);
+    // §5.7 bis : le repos de la tête passe au dernier, il se rapporte avec le groupement.
     expect(v.voulues.map((x) => [x.repos_cible_s, x.groupe_superset]))
-      .toEqual([[90, 1], [null, 1]]);
+      .toEqual([[null, 1], [90, 1]]);
   });
 
   // Le report passe par `planEcritures`, exactement comme l'éditeur : une seule
@@ -766,5 +767,63 @@ describe('les écarts de structure (§6.2)', () => {
     expect(plan.series[0].lignes.map((l) => l.type_serie))
       .toEqual(['travail', 'echauffement']);
     expect(plan.series[0].lignes.map((l) => l.rang)).toEqual([1, 2]);
+  });
+});
+
+// ══ §5.7 bis (11/12/2026) — LE REPOS D'UN SUPERSET GROUPÉ EN SÉANCE : EN FIN DE TOUR ══════════════════════════
+//
+// Configuration discriminante : la TÊTE a le repos le PLUS LONG (180 s contre 60 s). « Le dernier garde le sien » et
+// « le dernier prend le plus long » s'y distinguent, et une tête qui garderait son repos armerait le minuteur au milieu du tour.
+describe('le repos d\'un superset groupé en séance (§5.7 bis)', () => {
+  function deux(rA, rB) {
+    let { seance: s } = seanceDe([['squat', 2, null], ['dc', 2, null], ['curl', 1, null]]);
+    s = Seance.definirReposCible(s, 0, rA);
+    s = Seance.definirReposCible(s, 1, rB);
+    s = Seance.definirReposCible(s, 2, 75);
+    const b = blocs(s);
+    return Seance.grouperBlocs(s, indicesDe(b[0]), indicesDe(b[1]));
+  }
+
+  test('la tête n\'a plus de repos, le dernier porte le plus long du groupe', () => {
+    const s = deux(180, 60);
+    expect(s.exercices.map((e) => e.repos_cible_s)).toEqual([null, 180, 75]);
+    // `null` « jamais réglé », pas « désactivé » : rien n'arme la tête, le conseil reste au dernier.
+    expect(s.exercices[0].repos_desactive).toBeUndefined();
+  });
+
+  test('l\'exercice hors du superset ne bouge pas', () => {
+    expect(deux(180, 60).exercices[2]).toMatchObject({ exercise_slug: 'curl', repos_cible_s: 75 });
+  });
+
+  test('sans aucun repos réglé, rien n\'est inventé', () => {
+    let { seance: s } = seanceDe([['squat', 1, null], ['dc', 1, null]]);
+    const b = blocs(s);
+    s = Seance.grouperBlocs(s, indicesDe(b[0]), indicesDe(b[1]));
+    expect(s.exercices.map((e) => e.repos_cible_s)).toEqual([null, null]);
+  });
+
+  test('dégrouper rend à chacun son repos d\'avant', () => {
+    let s = deux(180, 60);
+    s = Seance.degrouperExercice(s, 1, indicesDe(blocs(s)[0]));
+    expect(s.exercices.map((e) => e.repos_cible_s)).toEqual([180, 60, 75]);
+    expect(s.exercices.some((e) => 'repos_avant_groupe' in e)).toBe(false);
+  });
+
+  test('à trois, celui qui sort retrouve le sien, les deux autres restent en fin de tour', () => {
+    let s = deux(180, 60);
+    let b = blocs(s);
+    s = Seance.grouperBlocs(s, indicesDe(b[0]), indicesDe(b[1]));
+    expect(s.exercices.map((e) => e.repos_cible_s)).toEqual([null, null, 180]);
+    s = Seance.degrouperExercice(s, 0, indicesDe(blocs(s)[0]));
+    expect(formes(s)).toEqual([['dc', 'curl'], ['squat']]);
+    expect(s.exercices.map((e) => [e.exercise_slug, e.repos_cible_s])).toEqual([['dc', null], ['curl', 180], ['squat', 180]]);
+  });
+
+  test('une routine déjà en superset n\'est pas touchée (seul le geste de grouper agit)', () => {
+    const r = routineDe([['squat', 1, 1], ['dc', 1, 1]]);
+    r.exercices[0].repos_cible_s = 60;
+    r.exercices[1].repos_cible_s = 90;
+    const s = Seance.creer({ id: 'S', userId: USER, routine: r, idSerie: uuid });
+    expect(s.exercices.map((e) => e.repos_cible_s)).toEqual([60, 90]);
   });
 });

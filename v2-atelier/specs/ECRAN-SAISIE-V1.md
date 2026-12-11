@@ -829,6 +829,15 @@ sélection : les autres blocs s'allument et deviennent tapables, on tape celui �
 joindre. Un tap de plus, aucune ambiguïté, et ça marche à n'importe quelle
 distance dans la liste.
 
+**5.7 bis — Le repos se prend en fin de tour** (11/12/2026, décision d'Aurélien). Grouper en séance retire le repos
+des premiers exercices du nouveau superset : seul le **dernier** en garde un, le **plus long** des repos réglés du
+groupe (rien n'est raccourci ; aucun réglé : rien n'est inventé, le conseil du plan vit déjà sur le dernier membre).
+Les premiers passent à « jamais réglé » (pas « désactivé ») et n'arment donc aucun minuteur. Chacun garde son repos
+d'avant dans le brouillon de la séance (`repos_avant_groupe`, jamais écrit) : **dégrouper le lui rend** (à deux, aux
+deux). La séance seulement : la routine ne change qu'à la question de fin, sur « Oui », avec le groupement. Une routine
+déjà en superset n'est pas touchée : un repos de tête réglé exprès (séries appariées des programmes de force) reste
+respecté. Code : `Seance.grouperBlocs` / `degrouperExercice` ; tests : `tests/unit/v2-deviation.test.js`.
+
 **5.8 — Dégrouper** agit sur **un exercice**, jamais sur le bloc entier. Sortir un
 exercice le place dans son propre bloc, **juste après le bloc d'origine**. Il ne
 remonte pas en fin de séance.

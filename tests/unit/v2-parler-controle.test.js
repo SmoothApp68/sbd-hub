@@ -119,7 +119,7 @@ describe('mode comprendre : l’outil forcé', () => {
     const vide = C.verifierListes({ durees: ['45'] }).listes;
     const s = C.schemaComprendre(vide);
     expect(s.properties.intention.enum).toContain('duree');
-    ['materiel', 'objectif', 'raides', 'ecarter', 'objectif_charge', 'priorites'].forEach((i) => expect(s.properties.intention.enum).not.toContain(i));
+    ['materiel', 'objectif', 'raides', 'ecarter', 'objectif_charge', 'pourquoi', 'priorites'].forEach((i) => expect(s.properties.intention.enum).not.toContain(i));
     ['seances', 'programme', 'competence', 'hors_liste'].forEach((i) => expect(s.properties.intention.enum).toContain(i));
     expect(C.schemaComprendre(C.verifierListes({}).listes).properties.cle).toBeUndefined();
   });
@@ -153,6 +153,13 @@ describe('mode comprendre : la sortie du modèle est revérifiée', () => {
     expect(v({ intention: 'raides', cle: 'hanches' })).toEqual({ intention: 'raides', cle: 'hanches' });
     expect(v({ intention: 'ecarter', cle: 'curl_barre' })).toEqual({ intention: 'ecarter', cle: 'curl_barre' });
     expect(v({ intention: 'competence' })).toEqual({ intention: 'competence' });
+    expect(v({ intention: 'pourquoi', cle: 'squat' }, 'pourquoi 82,5 kg au squat ?')).toEqual({ intention: 'pourquoi', cle: 'squat' });
+  });
+  test('pourquoi : clé hors liste ou absente refusée, le nombre n’est jamais rendu', () => {
+    expect(v({ intention: 'pourquoi', cle: 'presse' }, 'pourquoi ?')).toEqual({ intention: 'hors_liste' });
+    expect(v({ intention: 'pourquoi', cle: 'hanches' }, 'pourquoi ?')).toEqual({ intention: 'hors_liste' });
+    expect(v({ intention: 'pourquoi' }, 'pourquoi ?')).toEqual({ intention: 'hors_liste' });
+    expect(v({ intention: 'pourquoi', cle: 'squat', nombre: 82.5 }, '82,5 kg au squat')).toEqual({ intention: 'pourquoi', cle: 'squat' });
   });
   test('DISCRIMINANT — une clé hors liste, ou prise dans la liste d’une AUTRE intention, est refusée', () => {
     expect(v({ intention: 'priorites', cle: 'curl_barre' })).toEqual(HORS);    // un exercice fait n'est pas une priorité

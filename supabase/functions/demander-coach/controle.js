@@ -237,11 +237,11 @@
   // La personne écrit une phrase ; le modèle la range dans UNE intention et UNE clé prise dans les listes que l'APP envoie (les listes
   // du Profil, jamais recopiées ici). Il n'écrit rien, ne calcule rien. Tout ce qu'il rend est revérifié ici : une clé absente des listes
   // envoyées, une intention inconnue, un nombre absent de la phrase → `hors_liste`.
-  var INTENTIONS = ['priorites', 'duree', 'seances', 'objectif', 'materiel', 'raides', 'programme', 'ecarter', 'objectif_charge', 'competence', 'hors_liste'];
+  var INTENTIONS = ['priorites', 'duree', 'seances', 'objectif', 'materiel', 'raides', 'programme', 'ecarter', 'objectif_charge', 'pourquoi', 'competence', 'hors_liste'];
   // Les listes que chaque intention lit ; une intention absente de cette table n'a pas de clé.
   var LISTES_DE_L_INTENTION = {
     priorites: ['exercices_prioritaires', 'muscles_prioritaires'], duree: ['durees'], objectif: ['objectifs'], materiel: ['materiels'],
-    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits']
+    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits'], pourquoi: ['exercices_faits']
   };
   var NOMS_DES_LISTES = ['exercices_prioritaires', 'muscles_prioritaires', 'durees', 'objectifs', 'materiels', 'zones_raides', 'exercices_faits'];
   var MAX_LISTE = 80;

@@ -85,6 +85,9 @@ describe('valider : la revérification côté app', () => {
     expect(P.valider({ intention: 'duree', cle: '50' }, L, '50 min')).toEqual(HORS);
     expect(P.valider({ intention: 'raides', cle: 'epaules_inconnues' }, L, '')).toEqual(HORS);
     expect(P.valider({ intention: 'ecarter', cle: 'presse_inconnue' }, L, '')).toEqual(HORS);
+    expect(P.valider({ intention: 'pourquoi', cle: 'presse_inconnue' }, L, 'pourquoi 82,5 kg ?')).toEqual(HORS);
+    expect(P.valider({ intention: 'pourquoi', cle: 'inconnu_hors_catalogue' }, L, '')).toEqual(HORS);   // hors catalogue : jamais dans la liste
+    expect(P.valider({ intention: 'pourquoi' }, L, '')).toEqual(HORS);
     expect(P.valider({ intention: 'objectif', cle: 'squat_barre' }, L, '')).toEqual(HORS);   // la clé d'une AUTRE liste
     expect(P.valider({ intention: 'ecrire_en_base' }, L, '')).toEqual(HORS);
     expect(P.valider(null, L, '')).toEqual(HORS);
@@ -116,6 +119,23 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
     expect(f({ intention: 'ecarter', cle: 'curl_barre' })).toBe('ecartes');
     expect(f({ intention: 'objectif_charge', cle: 'squat_barre', nombre: 150 })).toBe('objectif_charge');
     expect(P.actionDe({ intention: 'programme', jours: 4 }, ctx).puce).toMatchObject({ feuille: 'programme', pre: { jours: 4 } });
+  });
+  test('pourquoi : la clé d’un exercice fait passe, le nombre dit n’est jamais gardé', () => {
+    const L = P.listesPourLeModele(parExercice, index);
+    expect(P.valider({ intention: 'pourquoi', cle: 'squat_barre', nombre: 82.5 }, L, 'pourquoi 82,5 kg au squat ?')).toEqual({ intention: 'pourquoi', cle: 'squat_barre' });
+  });
+  test('pourquoi : la carte porte la phrase fixe et le Pourquoi lu hors séance ; aucune puce, aucune écriture', () => {
+    const lu = [];
+    const pq = { seance: { date: 'mardi', lignes: [] }, zone: 'Zone.', etat: 'État.', reglage: 'Ton réglage : normal. Il se change dans Profil.', fin: 'Fin.' };
+    const a = P.actionDe({ intention: 'pourquoi', cle: 'squat_barre' }, { index, profil: {}, pourquoiDe: (s) => { lu.push(s); return pq; } });
+    expect(lu).toEqual(['squat_barre']);
+    expect(a).toEqual({ compris: null, texte: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.', puce: null, carte: { nom: 'Squat barre', pourquoi: pq } });
+  });
+  test('pourquoi : sans historique, la phrase fixe seule ; sans lecteur, le repli', () => {
+    expect(P.actionDe({ intention: 'pourquoi', cle: 'squat_barre' }, { index, pourquoiDe: () => null }))
+      .toEqual({ compris: null, texte: 'Pas encore d’historique sur cet exercice.', puce: null });
+    expect(P.actionDe({ intention: 'pourquoi', cle: 'squat_barre' }, { index })).toEqual(P.repliSansIA());
+    expect(P.actionDe(P.valider({ intention: 'pourquoi', cle: 'hors_liste_x' }, P.listesPourLeModele(parExercice, index), ''), { index, pourquoiDe: () => ({}) })).toEqual(P.repliSansIA());
   });
   test('compétence : la phrase fixe, aucune puce. Hors liste : « Je ne sais pas encore faire ça. » et le Profil', () => {
     expect(P.actionDe({ intention: 'competence' }, ctx)).toEqual({ compris: null, texte: 'Pas encore : je sais le noter, pas encore le construire.', puce: null });

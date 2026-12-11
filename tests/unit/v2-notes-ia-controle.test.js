@@ -276,8 +276,9 @@ describe('250 · demander-coach ne bouge pas', () => {
     const h = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(DOSSIER, 'demander-coach', f))).digest('hex').slice(0, 16);
     // 250 comparait `controle.js` à la branche 248 (la base de L9). 11/12/2026, « Parler au coach » le change exprès
     // (`sujetSensible`, le mode `comprendre`) : la référence n'est plus une branche, c'est cette somme. Un changement de
-    // `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: '8990ec881de874a1' });
+    // 11/12/2026, intention `pourquoi` (le « Pourquoi » hors séance) : sa liste (`exercices_faits`) et son enum entrent dans `controle.js`.
+    // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
+    expect({ c: h('controle.js') }).toEqual({ c: 'a4e87f877f5309e7' });
   });
 });
 

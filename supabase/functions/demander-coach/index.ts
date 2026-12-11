@@ -51,7 +51,8 @@ const CONSIGNE = 'Tu es le coach de TrainHub. Tu réponds à une question sur la
 
 // La consigne du mode `comprendre`. Ne pas la reformuler ici : la changer est une décision (11/12/2026).
 const CONSIGNE_COMPRENDRE = 'Tu ranges la demande d\'un pratiquant de musculation dans UNE intention de l\'outil, avec la clé de la liste qui ' +
-  'correspond. Tu ne réponds rien d\'autre. Dans le doute, `hors_liste`. Tu ne choisis jamais une clé absente des listes.';
+  'correspond. `pourquoi` : la personne demande pourquoi le coach propose une charge sur un exercice (la clé est l\'exercice) ; tu ignores le nombre. ' +
+  'Tu ne réponds rien d\'autre. Dans le doute, `hors_liste`. Tu ne choisis jamais une clé absente des listes.';
 
 function entetes(origine: string | null) {
   const h: Record<string, string> = {

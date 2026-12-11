@@ -45,6 +45,8 @@
     corps: 'Tu veux le travailler plus ou le ménager ?',
     competence: 'Pas encore : je sais le noter, pas encore le construire.',
     horsListe: 'Je ne sais pas encore faire ça.',
+    pourquoiEntete: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.',
+    pourquoiSansHistorique: 'Pas encore d’historique sur cet exercice.',
     programme: 'Je te construis ça avec le questionnaire, déjà rempli avec ce que tu m’as dit.',
     accordTitre: 'Avant de parler au coach',
     // Le même gabarit que l'accord de « Demander au coach » (`Rendu.rendreFeuilleAccord`) : un morceau sur deux en gras.
@@ -72,9 +74,9 @@
   // ⚠️ copie de `controle.js` (prouvée identique par un test) : les listes que lit chaque intention.
   var LISTES_DE_L_INTENTION = {
     priorites: ['exercices_prioritaires', 'muscles_prioritaires'], duree: ['durees'], objectif: ['objectifs'], materiel: ['materiels'],
-    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits']
+    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits'], pourquoi: ['exercices_faits']
   };
-  var INTENTIONS = ['priorites', 'duree', 'seances', 'objectif', 'materiel', 'raides', 'programme', 'ecarter', 'objectif_charge', 'competence'];
+  var INTENTIONS = ['priorites', 'duree', 'seances', 'objectif', 'materiel', 'raides', 'programme', 'ecarter', 'objectif_charge', 'pourquoi', 'competence'];
 
   function Profil() { return racine.THProfil; }
   function puce(feuille, pre) {
@@ -156,9 +158,10 @@
   function sous(avant) { return avant ? 'Avant : ' + avant + '.' : null; }
   function dureeTexte(n) { return n + ' min'; }
 
-  // actionDe(reponse, { profil, index }) → { compris: { titre, sous } | null, texte: string | null, puce: puce | null }
+  // actionDe(reponse, { profil, index, pourquoiDe }) → { compris: { titre, sous } | null, texte: string | null, puce: puce | null, carte?: { nom, pourquoi } }
   //   `reponse` : la sortie de `valider`. `texte` : la phrase du coach quand l'intention n'a pas de feuille (compétence, hors liste).
-  //   `puce.pre` : le brouillon que la feuille montre déjà ; la feuille n'écrit qu'à « Valider ».
+  //   `ctx.pourquoiDe(slug)` : le « Pourquoi » hors séance de l'exercice (`null` : pas d'historique), pour `pourquoi`. `carte` : `{ nom, pourquoi }`.
+//   `puce.pre` : le brouillon que la feuille montre déjà ; la feuille n'écrit qu'à « Valider ».
   function actionDe(reponse, ctx) {
     var P = Profil(), c = ctx || {}, p = c.profil || {}, index = c.index || null;
     var r = reponse && typeof reponse === 'object' ? reponse : { intention: 'hors_liste' };
@@ -187,6 +190,14 @@
       case 'objectif_charge':
         return { compris: { titre: 'Objectif : ' + nomDe(index, r.cle) + (r.nombre ? ', ' + racine.THModele.kgTexte(r.nombre) : ''), sous: null },
                  texte: null, puce: puce('objectif_charge', { slug: r.cle, charge: r.nombre === undefined ? null : r.nombre }) };
+      case 'pourquoi': {
+        // 11/12/2026 — « pourquoi 82,5 kg au squat ? » : la carte AFFICHE ce que la feuille « Pourquoi » dirait (`c.pourquoiDe(slug)` : la consigne
+        // hors séance, lue par l'app) ; le nombre dit n'est jamais lu. Aucune écriture, aucune puce.
+        var pq = typeof c.pourquoiDe === 'function' ? c.pourquoiDe(r.cle) : undefined;
+        if (pq === undefined) return repliSansIA();
+        if (!pq) return { compris: null, texte: TEXTES.pourquoiSansHistorique, puce: null };
+        return { compris: null, texte: TEXTES.pourquoiEntete, puce: null, carte: { nom: nomDe(index, r.cle), pourquoi: pq } };
+      }
       case 'programme':
         return { compris: { titre: 'Un programme' + (r.jours ? ', ' + r.jours + ' jours' : ''), sous: null },
                  texte: TEXTES.programme, puce: puce('programme', { jours: r.jours === undefined ? null : r.jours }) };

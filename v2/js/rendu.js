@@ -8818,7 +8818,7 @@
     });
   }
 
-  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.12, maquette `maquette-choix-exercice-v2.html`) — LES
+  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13, maquette `maquette-choix-exercice-v2.html`) — LES
   // RÉSULTATS PAR REGROUPEMENT. Rien n'est calculé ici : l'app range (`Routines.chercherParRegroupement`) et écrit les
   // libellés. Une ligne `seul` est le bouton d'un exercice, comme avant (`.resultat`). Une ligne `regroupement` : le
   // bouton qui ouvre la fiche (`.resultat-regroupement`, son nom et « N variantes · matériels »), puis tes variantes en

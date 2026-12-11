@@ -15,6 +15,7 @@
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 
+const { brancherRegroupements } = require('./aide-regroupements.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -199,6 +200,7 @@ function bac(options) {
   };
   vm.createContext(ctx);
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
+  brancherRegroupements(ctx, vm, extraire);
   return { ctx, journal, appel: (code) => vm.runInContext(code, ctx) };
 }
 

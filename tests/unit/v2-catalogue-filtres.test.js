@@ -4,6 +4,7 @@
 // d'équipement (`Profil.libelleEquipement`), le rendu (`rendreFiltresExo`, la sous-ligne de `rendreResultatsExo`) et
 // le câblage d'app.js (les filtres remis à zéro à chaque ouverture, le choix dans le catalogue).
 
+const { brancherRegroupements } = require('./aide-regroupements.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -192,6 +193,7 @@ function bac() {
   ['optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue',
     'ouvrirChoixFiltre', 'retirerFiltre', 'descriptionExo']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
+  brancherRegroupements(ctx, vm, extraire);
   ctx.noeuds = noeuds;
   return ctx;
 }

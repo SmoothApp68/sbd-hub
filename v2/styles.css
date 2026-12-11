@@ -883,7 +883,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .compte-exo{margin:var(--e1) 2px 0;font-size:12px;color:var(--texte-3)}
 .choix-filtre-exo{max-height:52vh;overflow-y:auto;margin-top:var(--e2)}
 .resultat .resultat-sous{display:block;font-size:12px;color:var(--texte-2);margin-top:2px}
-/* ECRAN-SAISIE §7 quindecies.12 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — choisir un exercice par son
+/* ECRAN-SAISIE §7 quindecies.13 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — choisir un exercice par son
    regroupement : la ligne du regroupement (son nom, « N variantes · matériels »), tes variantes en puces (44 px, elles
    passent à la ligne, jamais un défilement caché), les exercices dépliés en retrait, la fiche (« ‹ Retour », ses variantes). */
 .regroupement-exo{border-bottom:1px solid var(--trait);padding-bottom:var(--e2)}
@@ -895,7 +895,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .puces-exo{display:flex;flex-wrap:wrap;gap:var(--e2);padding:4px var(--e1) 0}
 .puce-exo{min-height:44px;padding:0 12px;background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit);
   color:var(--texte);font:500 14px var(--pile);cursor:pointer;text-align:left}
-.puce-exo-mention{display:block;font-size:11px;color:var(--texte-3)}
+.puce-exo-mention{display:block;font-size:12px;color:var(--texte-3)}
 .regroupement-deplie{margin:2px 0 0 var(--e3);border-left:2px solid var(--trait);padding-left:var(--e2)}
 .regroupement-deplie .resultat:last-child{border-bottom:none}
 .regroupement-tout{min-height:44px;padding:0 var(--e1);background:none;border:0;color:var(--texte-2);font:600 14px var(--pile);
@@ -903,7 +903,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .fiche-exo-tete{display:flex;align-items:center;gap:var(--e3);margin-bottom:var(--e1)}
 .fiche-exo-retour{min-height:44px;padding:0 12px;background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-bouton);
   color:var(--texte-2);font:600 14px var(--pile);cursor:pointer}
-.fiche-exo-nom{margin:0;font:700 20px/1.15 var(--pile-c)}
+.fiche-exo-nom{margin:0;font:700 22px/1.15 var(--pile-c)}
 .variante-exo{border-bottom:1px solid var(--trait);padding:10px 0 var(--e2)}
 .variante-exo-nom{display:block;padding:0 var(--e1);font-size:14px}
 

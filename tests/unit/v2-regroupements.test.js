@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.12) — LE REGROUPEMENT d'un exercice : la recherche
+// CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13) — LE REGROUPEMENT d'un exercice : la recherche
 // montre « Développé Couché », puis sa variante et son matériel au toucher.
 //
 //   1. Le catalogue du 11/12/2026 (instantané sans donnée personnelle : slug, nom, matériel, mouvement, échelle) donne

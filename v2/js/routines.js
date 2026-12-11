@@ -1999,7 +1999,7 @@
       .slice(0, o.limite).map(function (s) { return ix.ex[s]; });
   }
 
-  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.12) — LA RECHERCHE PAR REGROUPEMENT. Les exercices
+  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13) — LA RECHERCHE PAR REGROUPEMENT. Les exercices
   // trouvés par `chercher` (la même règle : faute tolérée, accents repliés, historique d'abord, filtres AVANT), rangés
   // sous leur regroupement (`Modele.regroupementDe`, jamais recalculé ici), dans l'ordre de leur meilleur exercice ;
   // le regroupement dont le nom EST la requête passe devant, puis celui dont le nom la commence. Chaque entrée :
@@ -2041,7 +2041,7 @@
     });
   }
 
-  // La fiche d'un regroupement (§7 quindecies.12) : ses exercices dans l'ordre de la fiche (`Modele.membresRanges`),
+  // La fiche d'un regroupement (§7 quindecies.13) : ses exercices dans l'ordre de la fiche (`Modele.membresRanges`),
   // retenus par les filtres, sans l'exclu ; tes variantes faites (la plus faite d'abord) ; `echelle` quand la fiche se
   // lit comme une échelle (`Modele.echelleDuRegroupement`).
   function ficheDuRegroupement(exercices, nom, options) {
@@ -2124,7 +2124,7 @@
         slugs: memesMuscles(ix, musclesDe(ix, dans), o, ensemble(dans), null, SUGGESTIONS) }] : [];
     } else if (t === 'remplacer' && c.remplace && ix.ex[c.remplace]) {
       var x = c.remplace;
-      // ECRAN-SAISIE §7 quindecies.12 (11/12/2026) — « Le même exercice » d'abord : son regroupement
+      // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — « Le même exercice » d'abord : son regroupement
       // (`Modele.regroupementDe`), la même variante avec un autre matériel en tête (Développé Couché (Barre) → (Haltère)),
       // puis les autres variantes ; ni déjà là, ni écarté, ni hors salle jamais fait. Les frères qui y sont déjà ne se
       // répètent pas dans « Le même mouvement ».

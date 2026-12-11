@@ -15492,7 +15492,7 @@
     // exercices la fois suivante.
     filtresCatalogue = { equipement: null, muscle: null };
     ongletCatalogue = 'tout';   // 268 (E) — l'onglet « Nouveaux » aussi revient à « Tout »
-    regroupementOuvert = null;  // §7 quindecies.12 — la liste, jamais une fiche restée ouverte
+    regroupementOuvert = null;  // §7 quindecies.13 — la liste, jamais une fiche restée ouverte
     ficheEnEntier = false;
     $('choix-filtre-exo').hidden = true;
     $('resultats-exo').hidden = false;
@@ -15745,7 +15745,7 @@
         Routines.chercher(local.exercices, requete, Object.assign({}, o, { filtres: filtresDeRecherche })),
         choisir, o.ecartes, descriptionExo, mentions);
     }
-    // ECRAN-SAISIE §7 quindecies.12 (11/12/2026) — l'exercice d'abord, sa variante et son matériel au toucher.
+    // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — l'exercice d'abord, sa variante et son matériel au toucher.
     var oR = Object.assign({}, o, { filtres: filtresDeRecherche });
     if (regroupementOuvert !== null) return rendreFicheDuRegroupement(regroupementOuvert, oR, choisir, mentions);
     Rendu.rendreRegroupementsExo($('resultats-exo'), {
@@ -15757,7 +15757,7 @@
     });
   }
 
-  // ECRAN-SAISIE §7 quindecies.12 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — CHOISIR UN EXERCICE PAR SON
+  // ECRAN-SAISIE §7 quindecies.13 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — CHOISIR UN EXERCICE PAR SON
   // REGROUPEMENT. `regroupementOuvert` : le nom de la fiche ouverte dans le catalogue (`null` : la liste), remis à `null`
   // à l'ouverture, à la frappe et par « ‹ Retour » ; `ficheEnEntier` : « Toutes les variantes » touché.
   var regroupementOuvert = null;

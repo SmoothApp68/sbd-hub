@@ -1541,7 +1541,7 @@
     }).sort();
   }
 
-  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.12) — LE REGROUPEMENT d'un exercice : le nom sous lequel
+  // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13) — LE REGROUPEMENT d'un exercice : le nom sous lequel
   // la recherche le range (« Développé Couché » pour « Développé Couché Prise Serrée (Barre) »), puis sa variante et son
   // matériel au toucher. Un AFFICHAGE seulement : chaque exercice garde son slug, son historique, ses records et ses
   // frères ; aucun calcul du coach ne lit le regroupement.
@@ -3884,7 +3884,7 @@
     mouvementDe: mouvementDe,
     cousinsDe: cousinsDe,
     sensDuMouvement: sensDuMouvement,
-    // ECRAN-SAISIE §7 quindecies.12 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.
+    // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.
     teteDuNom: teteDuNom,
     materielDuNom: materielDuNom,
     regroupementDe: regroupementDe,

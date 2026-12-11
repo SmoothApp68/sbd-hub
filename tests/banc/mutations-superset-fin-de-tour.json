@@ -1,0 +1,5 @@
+[
+ {"nom": "sft-1-la-tete-garde-son-repos", "fichier": "v2/js/seance.js", "ancien": "var repos = i === dernier ? (plusLong !== null ? plusLong : avant) : null;", "nouveau": "var repos = i === dernier ? (plusLong !== null ? plusLong : avant) : avant;", "banc": "seance", "sections": ["touchers"], "unitaires": ["tests/unit/v2-deviation.test.js"]},
+ {"nom": "sft-2-le-dernier-garde-le-sien", "fichier": "v2/js/seance.js", "ancien": "var repos = i === dernier ? (plusLong !== null ? plusLong : avant) : null;", "nouveau": "var repos = i === dernier ? avant : null;", "banc": "seance", "sections": ["touchers"], "unitaires": ["tests/unit/v2-deviation.test.js"]},
+ {"nom": "sft-3-degrouper-ne-rend-rien", "fichier": "v2/js/seance.js", "ancien": "if (!e || e.repos_avant_groupe === undefined) return e;", "nouveau": "return e;", "banc": "aucun", "unitaires": ["tests/unit/v2-deviation.test.js"]}
+]

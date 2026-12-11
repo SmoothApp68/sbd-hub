@@ -33041,6 +33041,137 @@ const SETS_IMPORTES = [
     await aller('/saisie');
   }
 
+  console.log('\n══ touchers. COMPTER LES TOUCHERS DES GESTES DE LA SAISIE ; LE SUPERSET GROUPÉ EN SÉANCE N’ARME LE REPOS QU’EN FIN DE TOUR (ECRAN-SAISIE §5.7 bis, 11/12/2026) ══');
+  // Chaque geste passe par de VRAIS événements (`page.click`, `page.keyboard`) : un compteur posé dans la page (phase de capture)
+  // compte les `pointerdown` (touchers) et les `keydown` (frappes). Un plafond par scénario : le relevé du 11/12/2026, sans marge.
+  // Monter un plafond se justifie dans la PR (un geste de plus pour l'utilisateur) ; le baisser est un progrès.
+  {
+    const erreursAvant = erreurs.length;
+    const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsAvant = gardeBanc.violations;
+    const nbCatAvant = CATALOGUE.length;
+    const sessionsAvant = base.sessions, setsAvant = base.sets, parisAvant = base.predictions;
+    const routinesAvant = ROUTINES.splice(0, ROUTINES.length);
+    const profilAvant = Object.assign({}, base.profiles[0]);
+    const rendreLesBlocs = await retirerBlocsDeLAppareil();
+    const nb = (x) => JSON.stringify(x === undefined ? null : x);
+    CATALOGUE.push(
+      { slug: 'tc-tirage', nom: 'Tirage Compté (Poulie)', mesure: 'charge_reps', charge: 'externe', equipement: 'poulie',
+        muscles_primaires: ['dos'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'tirer_vertical' },
+      { slug: 'tc-dev', nom: 'Développé Compté (Haltères)', mesure: 'charge_reps', charge: 'externe', equipement: 'halteres',
+        muscles_primaires: ['epaules'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'pousser_vertical' });
+    base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
+      cartes_semaine: null, priorites: null, jours_vises: null });
+    // La tête a le repos le PLUS LONG (120 s contre 60 s) : une tête qui garderait le sien armerait le minuteur au milieu du tour.
+    ROUTINES.push({ id: 'r-tc', nom: 'Touchers', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
+      routine_exercises: [
+        { id: 're-tc-0', routine_id: 'r-tc', exercise_slug: 'tc-tirage', rang: 0, zone: null, repos_cible_s: 120, groupe_superset: null, note: null, routine_sets: progr(4, 10) },
+        { id: 're-tc-1', routine_id: 'r-tc', exercise_slug: 'tc-dev', rang: 1, zone: null, repos_cible_s: 60, groupe_superset: null, note: null, routine_sets: progr(3, 10) }] });
+    base.sessions = []; base.sets = []; base.predictions = [];
+    const PLAFONDS = { premiere: 4, suivante: 1, corriger: 3, passer: 1, grouper: 3 };
+    const releve = {};
+    const remettre = () => page.evaluate(() => {
+      if (!window.__touchers) {
+        window.__touchers = { t: 0, f: 0 };
+        window.addEventListener('pointerdown', () => { window.__touchers.t++; }, true);
+        window.addEventListener('keydown', () => { window.__touchers.f++; }, true);
+      }
+      window.__touchers.t = 0; window.__touchers.f = 0;
+    });
+    const lire = () => page.evaluate(() => Object.assign({}, window.__touchers));
+    const serieQ = (e, i) => '.serie[data-iexo="' + e + '"][data-iserie="' + i + '"]';
+    const cochee = (e, i) => page.evaluate((q) => { const r = document.querySelector(q); return r ? !!r.querySelector('.ok-serie.cochee') : null; }, serieQ(e, i));
+    const reposVisible = () => page.evaluate(() => { const r = document.getElementById('repos'); return !!r && !r.hidden; });
+    const cocher = async (e, i) => {
+      const depart = await departGeste();
+      await page.click(serieQ(e, i) + ' .ok-serie');
+      await serieMontee(() => cochee(e, i), depart, true);
+    };
+    const mesurer = async (nom, geste) => {
+      await remettre();
+      await geste();
+      const c = await lire();
+      releve[nom] = c.t + c.f;
+      ok('[touchers] ' + nom + ' : ' + c.t + ' toucher(s) + ' + c.f + ' frappe(s), plafond ' + PLAFONDS[nom], c.t + c.f <= PLAFONDS[nom], nb(c));
+    };
+    // Le repos ouvert se ferme hors compte (il n'est pas le geste mesuré, sauf « passer »).
+    const fermerLeRepos = async () => {
+      if (!(await reposVisible())) return;
+      await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#repos button')).filter((x) => /^Passer$/.test(x.textContent.trim()))[0]; if (b) b.click(); });
+      await attendreQue(async () => !(await reposVisible()), 3000, 'touchersReposFerme').catch(() => {});
+    };
+    try {
+      await aller('/saisie');
+      await demarrerRoutine('Touchers');
+      // 1. La première série : la charge et les reps à taper, puis la coche (2 cases + 3 chiffres… comptés tels quels).
+      await mesurer('premiere', async () => {
+        await page.click(serieQ(0, 0) + ' [data-champ="charge_kg"] input');
+        await page.keyboard.type('50');
+        await page.click(serieQ(0, 0) + ' .ok-serie');
+        await serieMontee(() => cochee(0, 0), null, true);
+      });
+      ok('[touchers] la première série est cochée', (await cochee(0, 0)) === true, '');
+      // 2. Le repos s'ouvre : « Passer », UN toucher.
+      ok('[touchers] seul, l’exercice arme son repos', await reposVisible(), '');
+      await mesurer('passer', async () => {
+        await page.click('#repos button:has-text("Passer")');
+        await attendreQue(async () => !(await reposVisible()), 3000, 'touchersPasser').catch(() => {});
+      });
+      // 3. La série suivante, préremplie : la coche seule.
+      await mesurer('suivante', async () => { await cocher(0, 1); });
+      await fermerLeRepos();
+      // 4. Corriger les reps d'une série préremplie, puis valider.
+      await mesurer('corriger', async () => {
+        await page.click(serieQ(0, 2) + ' [data-champ="reps"] input');
+        await page.keyboard.type('9');
+        await cocher(0, 2);
+      });
+      await fermerLeRepos();
+      // 5. Grouper les deux exercices en superset : « ⋯ » du bloc, « Grouper en superset », le bloc à joindre.
+      await mesurer('grouper', async () => {
+        await page.click('.bloc-seance >> nth=0 >> .menu-pts[aria-label="Actions du bloc"]');
+        await feuilleOuverte('.feuille-menu button');
+        await page.click('#feuille-contenu .feuille-menu button:has-text("Grouper en superset")');
+        await attendreQue(() => page.evaluate(() => document.querySelectorAll('.bloc-seance.cible-groupe').length > 0), 4000, 'touchersSelection').catch(() => {});
+        await page.click('.bloc-seance.cible-groupe >> nth=0');
+        await attendreQue(() => page.evaluate(() => document.querySelectorAll('.bloc-seance.superset').length === 1), 4000, 'touchersGroupe').catch(() => {});
+        await poseApresGeste();
+      });
+      ok('[superset] les deux exercices forment un superset', (await compter('.bloc-seance.superset')) === 1, '');
+      const brouillon = await brouillonPose();
+      const repos = ((brouillon && brouillon.exercices) || []).map((e) => e.repos_cible_s);
+      ok('[superset] la tête n’a plus de repos, le dernier porte le plus long (120 s)', nb(repos) === nb([null, 120]), nb(repos));
+      // 6. LE CONSTAT D'AURÉLIEN : la tête validée n'arme RIEN ; le dernier du tour arme le repos.
+      await fermerLeRepos();
+      await cocher(0, 3);
+      ok('[superset] DISCRIMINANT — la tête du tour, validée, n’arme AUCUN repos (avant le 11/12 : ses 120 s)', !(await reposVisible()), '');
+      await page.click(serieQ(1, 0) + ' [data-champ="charge_kg"] input');
+      await page.keyboard.type('20');
+      await page.evaluate(() => document.activeElement && document.activeElement.blur());
+      await cocher(1, 0);
+      ok('[superset] le dernier du tour, validé, arme le repos du tour', await reposVisible(), '');
+      await fermerLeRepos();
+      await abandonner();
+      console.log('  relevé des touchers (toucher + frappe) : ' + nb(releve));
+    } catch (e) {
+      ok('[touchers] [exception] la section a pu se jouer jusqu’au bout', false, String(e && e.stack || e).slice(0, 600));
+      await remettreAPropre();
+    }
+    recapDesDefauts();
+    ok('[touchers] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
+      base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
+      nb([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));
+    base.sessions = sessionsAvant;
+    base.sets = setsAvant;
+    base.predictions = parisAvant;
+    CATALOGUE.length = nbCatAvant;
+    ROUTINES.length = 0;
+    routinesAvant.forEach((r) => ROUTINES.push(r));
+    base.profiles[0] = profilAvant;
+    rendreLesBlocs();
+    await aller('/saisie');
+  }
+
   console.log('\n══ 7 G bis. LA GARDE DU BANC — LE COMPTE ══');
   // Le compte vit dans `garde-compte.js` : le lanceur parallèle refait les
   // mêmes contrôles sur le compte fusionné de ses groupes.

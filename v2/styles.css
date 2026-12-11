@@ -1069,7 +1069,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .zone-routine.fixee{color:var(--texte-2);border-color:var(--trait-case);background:var(--panneau-2)}
 .note-exo{flex:1 1 140px;min-width:0;overflow:hidden;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.note-sous-nom.ta-note{display:flex;gap:8px;align-items:baseline;min-height:44px;text-align:left}
+.note-sous-nom.ta-note{flex:none;display:flex;gap:8px;align-items:baseline;min-height:44px;text-align:left}
 .ta-note-mot{flex:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--texte-3)}
 .ta-note-texte{color:var(--texte);white-space:pre-wrap;overflow-wrap:anywhere}
 .notes-exo{display:flex;flex-direction:column;gap:6px}

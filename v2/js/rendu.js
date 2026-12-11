@@ -3017,11 +3017,16 @@
     // quinvicies quinquies). Le curseur
     // posé là où tombait le doigt faisait « 89 » d'un « 8 » tapé devant « 9 ». Le téléphone pose son curseur après le focus :
     // on resélectionne au tour suivant, et le premier relâché après le focus ne désélectionne pas.
-    var vientDEntrer = false;
+    // Une touche du clavier (une flèche, « Fin », un chiffre) dit ce que la personne veut : la resélection différée s'efface devant
+    // elle (sinon, « Fin » puis « ⌫ » effaçait tout : vu au banc 0310).
+    var vientDEntrer = false, clavierParle = false;
     var toutSelectionner = function () {
+      if (clavierParle) return;
       try { if (doc.activeElement === input && input.value !== '') input.setSelectionRange(0, input.value.length); } catch (e) { /* champ sans sélection */ }
     };
+    input.addEventListener('keydown', function () { clavierParle = true; });
     input.addEventListener('focus', function () {
+      clavierParle = false;
       if (o.selectionne !== true || input.value === '') return;
       vientDEntrer = true;
       toutSelectionner();

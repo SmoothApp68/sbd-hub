@@ -7247,6 +7247,18 @@
   // Carnet (10/12/2026, relevé D2) — LA CORRECTION D'UNE SÉRIE VALIDÉE : les champs tapés (`champs`, colonnes de `sets`) passés à la
   // même règle qu'à la validation ; `null` ou la question. Un refus sur place (reps négatives ou décimales) reste celui de la frappe.
   var correctionsRetenues = {};   // id de la série -> { colonne: valeur tapée } : une correction qui attend sa question
+  // Une correction retenue qui n'a pas eu sa sortie de case (un geste qui part sans quitter le champ : « Enregistrer », « Terminer ») :
+  // elle s'écrit telle quelle avant que la séance parte. Rien ne se perd.
+  function appliquerCorrectionsRetenues() {
+    var ids = Object.keys(correctionsRetenues);
+    if (!ids.length || !seance) return;
+    (seance.exercices || []).forEach(function (e, i) {
+      (e.series || []).forEach(function (x, j) {
+        if (x && x.id && correctionsRetenues[x.id]) seance = Seance.modifierSerie(seance, i, j, correctionsRetenues[x.id]);
+      });
+    });
+    correctionsRetenues = {};
+  }
   function questionDeCorrection(iExo, iSerie, champs) {
     var exo = seance.exercices[iExo];
     if (!exo || elastiqueDeLaGrille(exo.exercise_slug)) return null;
@@ -11650,7 +11662,7 @@
   // ── L'écran ─────────────────────────────────────────────────────────────
   // Lot 3 (changement 5) — UNE action, deux boutons : celui de la barre du haut et celui du bas de la liste (`#btn-terminer-bas`)
   // appellent cette fonction, jamais une copie : « Enregistrer » en correction d'une séance passée, la feuille de fin sinon.
-  function terminerOuEnregistrer() { if (enEdition()) return enregistrerEdition(); confirmerFin(); }
+  function terminerOuEnregistrer() { appliquerCorrectionsRetenues(); if (enEdition()) return enregistrerEdition(); confirmerFin(); }
 
   function rendreSeance() {
     montrer('seance', Routeur.SAISIE);
@@ -11801,14 +11813,16 @@
           retirerQuestionDeSaisie(i, j);
           Rendu.retirerQuestion($('blocs-seance'), i, j);
         }
-        // Carnet (10/12/2026, relevé D2) — UNE SÉRIE VALIDÉE QU'ON CORRIGE PASSE PAR LA MÊME QUESTION QU'À LA VALIDATION (185), à la
-        // SORTIE de la case, jamais pendant la frappe. Une valeur qui la déclencherait n'est pas écrite : elle est retenue
-        // (`correctionsRetenues`) et la question vient à la sortie (`surChampQuitte`). Une valeur sans question s'écrit comme avant.
+        // Carnet (10/12/2026, relevé D2 ; 11/12, vérifié sur le compte test) — UNE SÉRIE VALIDÉE QU'ON CORRIGE NE S'ÉCRIT QU'À LA SORTIE
+        // DE LA CASE, après la même question qu'à la validation (185) si elle s'impose. Pendant la frappe, rien n'est écrit : la
+        // correction est retenue (`correctionsRetenues`) et `surChampQuitte` l'écrit ou pose la question. Écrire à chaque frappe
+        // enregistrait les chiffres de passage (« 8 » en tapant « 89 ») : le coach réagissait à « 8 », et « Corriger » laissait 8.
         var s0 = seance.exercices[i] && seance.exercices[i].series[j];
-        if (s0 && s0.id && Seance.partEnBase(s0)) {
-          var retenue = Object.assign({}, correctionsRetenues[s0.id] || {}, defObjet(champ, valeur));
-          if (questionDeCorrection(i, j, retenue)) { correctionsRetenues[s0.id] = retenue; return; }
-          delete correctionsRetenues[s0.id];
+        // Seulement la charge et les reps (les cases de la question, qui ont une sortie, `surChampQuitte`) : une durée au pavé ou au
+        // chrono, une distance, s'écrivent comme avant.
+        if (s0 && s0.id && Seance.partEnBase(s0) && (champ === 'charge_kg' || champ === 'reps')) {
+          correctionsRetenues[s0.id] = Object.assign({}, correctionsRetenues[s0.id] || {}, defObjet(champ, valeur));
+          return;
         }
         seance = Seance.modifierSerie(seance, i, j, defObjet(champ, valeur));
         rafraichirConstats();
@@ -11877,7 +11891,7 @@
           var entree = questionDe(i, j);
           if (entree) entree.champs = retenue;
         } else if (retenue) {
-          // Rien à demander finalement : la correction s'écrit, comme à la frappe.
+          // Rien à demander : la correction s'écrit, maintenant.
           seance = Seance.modifierSerie(seance, i, j, retenue);
           apresGeste({ rendre: false }).then(function () { return observerSerie(i, j); })
             .catch(function () { /* la file garde la séance */ });
@@ -17762,6 +17776,7 @@
   }
 
   async function enregistrerEdition() {
+    appliquerCorrectionsRetenues();
     var id = seance.id;
     await enregistrerCorrection(seance);
     seance = null; chrono = null;

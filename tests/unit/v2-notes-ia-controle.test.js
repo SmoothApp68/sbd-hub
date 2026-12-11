@@ -274,13 +274,10 @@ describe('250 · index.ts : rien n\'est gardé, rien n\'est journalisé', () => 
 describe('250 · demander-coach ne bouge pas', () => {
   test('somme de contrôle des contrôles partagés de demander-coach', () => {
     const h = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(DOSSIER, 'demander-coach', f))).digest('hex').slice(0, 16);
-    const { execSync } = require('child_process');
-    // le fichier doit être identique à celui de la branche de départ
-    const ref = (f) => crypto.createHash('sha256').update(execSync('git show origin/claude/248-train-coach-poids-captcha:supabase/functions/demander-coach/' + f, { cwd: path.join(__dirname, '../..') })).digest('hex').slice(0, 16);
-    let base;
-    // 252 : index.ts change exprès (plus de `temperature`, 1 000 jetons) ; seuls les contrôles partagés restent figés.
-    try { base = { c: ref('controle.js') }; } catch (e) { return; }   // branche absente (CI sans la branche) : rien à comparer
-    expect({ c: h('controle.js') }).toEqual(base);
+    // 250 comparait `controle.js` à la branche 248 (la base de L9). 11/12/2026, « Parler au coach » le change exprès
+    // (`sujetSensible`, le mode `comprendre`) : la référence n'est plus une branche, c'est cette somme. Un changement de
+    // `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
+    expect({ c: h('controle.js') }).toEqual({ c: '8990ec881de874a1' });
   });
 });
 

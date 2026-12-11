@@ -691,6 +691,37 @@ Maquette : `maquette-demander-au-coach-v1.html` (elle fait foi pour les textes).
 - **Pas de boucle d'accord** : si l'accord est posé en local mais pas encore en base (écriture en attente, 403 `accord`), la
   conversation reste et dit « Ton accord part dès que le réseau revient. » ; l'accord reste dans la file, rien n'est perdu.
 
+**3.10 quinquies — « Parler au coach » : le chat qui ouvre la bonne feuille — 11/12/2026, décisions d'Aurélien (PR 1, maquette `maquette-parler-au-coach-v2`).**
+Un écran plein écran, sans route, ouvert par le bouton « Parler au coach » sous « Le coach te dit » (Saisie, connecté seulement). **Aucune
+duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), `Assistant.comprendre` (le même envoi que « Pourquoi »), le mode
+`comprendre` de la fonction `demander-coach` (`controle.js` : `sujetSensible`, `verifierListes`, `schemaComprendre`, `verifierComprehension`).
+- **Le fil.** La personne écrit (500 caractères). 1) **Tri LOCAL** (`Parler.trier`, `sujetSensible` : la MÊME liste que « Pourquoi », copiée dans
+  `assistant.js`, prouvée identique) : `sante` → « Je ne parle pas de santé avec l’IA : ça reste sur ton téléphone. Douleur forte, gonflement,
+  engourdissement : vois un médecin ou un kiné. » + puce « Zones à ménager » ; `alimentation` → « Je ne parle pas d’alimentation. » (aucune puce,
+  jamais de changement de phase depuis le chat) ; `corps` (une partie du corps sans mot de séance ni symptôme) → « Tu veux le travailler plus ou le
+  ménager ? » + puces « Priorités » / « Zones à ménager ». Ces trois réponses ne quittent jamais le téléphone. 2) Sinon la phrase part à la fonction
+  (mode `comprendre`, accord `profiles.coach_parler_accord_a`, quota 20 par jour, le même compteur que « Pourquoi »). 3) Le modèle rend UNE
+  intention et UNE clé par un outil FORCÉ dont les `enum` sortent des listes envoyées ; la fonction puis l'app revérifient (`Parler.valider`).
+  4) « J'ai compris : … » (lien « Ce n'est pas ça » : le fil retire la carte, rien d'autre) et UNE puce ambre qui ouvre la feuille EXISTANTE, pré-remplie.
+- **Les intentions** (enum fermé) : `priorites` (clé ∈ exercices et muscles prioritaires), `duree` (clé ∈ `Profil.DUREES`), `seances` (jours 2 à 6,
+  feuille « Séances par semaine »), `objectif` (clé ∈ `OBJECTIFS`), `materiel` (clé ∈ `MATERIELS`), `raides` (clé ∈ `ZONES_RAIDES`), `programme`
+  (jours facultatifs : `ouvrirQuestionnaire({ refaire: true, jours })`), `ecarter` (clé ∈ exercices faits : la ligne « Écarter » des exercices écartés),
+  `objectif_charge` (clé ∈ exercices faits, `nombre` = la charge dite : la feuille d'objectif, charge pré-remplie), `competence` (« Pas encore : je sais le
+  noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil, aussi pour une réponse bloquée
+  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre absent de la phrase (`nombresDe`) : `hors_liste`.
+- **Le pré-rempli est un BROUILLON.** Chaque feuille accepte un argument facultatif `pre` (aucun comportement changé sans lui) ; rien ne s'écrit avant
+  « Valider » (« Écarter », « Poser l'objectif » pour les deux feuilles qui n'ont pas de « Valider ») ; la feuille dit, en phrase fixe, « Pré-rempli d’après ta phrase. ».
+  Après l'écriture, on reste dans le chat (« C’est noté dans ton Profil. »).
+- **Interdit.** L'IA n'écrit rien, ne calcule rien, ne choisit jamais hors liste, ne lit jamais la santé ni l'alimentation, ne change jamais la phase.
+  Rien n'est gardé en base dans ce mode (ni phrase, ni intention ; le compte des `hors_liste` est noté pour plus tard). La conversation vit en mémoire
+  et part avec le compte (`oublierLaMemoireDuCompte`). Sans réseau : le champ est éteint, « Demande le réseau ». Quota : « Tu as posé tes 20 questions du jour. »
+- **L'accord**, la première fois : « Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, sans ton nom ni ton compte. Rien n’est gardé.
+  Je ne lis jamais ce qui touche à ta santé. » ; « J’ai compris, continuer » écrit `coach_parler_accord_a` par `poserProfil` (colonne FACULTATIVE tant que la
+  migration n'est pas passée) ; « Pas maintenant » ne fait rien.
+- **La liste sensible, élargie** (`sujetSensible`) : santé (opération, ligaments croisés, grossesse, maladies, médicaments, soignants, malade, fièvre, covid…),
+  alimentation (kcal, calories, régime, jeûne, maigrir, manger, repas, protéines, compléments…), corps. « Pourquoi » reste aussi prudent ou plus
+  (`estSante` = santé ou corps). Tests : `tests/unit/v2-parler-controle.test.js`, `tests/unit/v2-parler.test.js`, banc `saisie-avis` (`[PAC]`).
+
 **3.11** — **La reprise.** Après une coupure (MOTEUR §9.9), l'en-tête dit « On
 reprend à ton dernier palier, sans rep de plus » ou « On reprend un cran sous ton
 dernier palier, 125 kg ». **Jamais la durée de l'absence** (CADRAGE §3.1 bis) : la

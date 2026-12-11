@@ -25121,8 +25121,14 @@ const SETS_IMPORTES = [
     ok('[S112] DISCRIMINANT (§9.15.5) — DEUX chauffes ajoutées : ~60 % (muscle déjà sollicité) puis ~88 % → 35 kg × 3 · 50 kg × 2',
       !!r2a && !!r2b && r2a.charge === '35' && r2a.reps === '3' && r2b.charge === '50' && r2b.reps === '2',
       nb112([r2a, r2b, deux112 && deux112.charges]));
-    const phrasesChauffe112 = await page.evaluate(() => Array.from(document.querySelectorAll('.reaction-serie.chauffe')).map((e) => e.textContent));
-    ok('[S112] la phrase suit, à l’écran : « Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2. »',
+    // Écran 5 (11/12/2026) : la phrase des chauffes est dans « Pourquoi ? » (section « La chauffe ») quand l'exercice en a un ; sinon dans la grille.
+    const phrasesChauffe112 = await page.evaluate(() => {
+      const d = window.THPlan && window.THPlan.dernier;
+      const x = d && d.plan.exercices.filter((e) => e.slug === 'extension-s112')[0];
+      return Array.from(document.querySelectorAll('.reaction-serie.chauffe')).map((e) => e.textContent)
+        .concat(x && x.pourquoi && x.pourquoi.chauffesPhrase ? [x.pourquoi.chauffesPhrase] : []);
+    });
+    ok('[S112] la phrase suit, à l’écran ou dans « Pourquoi ? » : « Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2. »',
       phrasesChauffe112.map(esp112).indexOf('Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2.') >= 0, nb112(phrasesChauffe112));
 
     // ── (2) LA DÉGRESSIVE QUE LE COACH NE PEUT PAS REMPLIR ──────────────────────────────────────────────

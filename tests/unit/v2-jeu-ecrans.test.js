@@ -51,7 +51,7 @@ describe('descriptionDuSucces — chaque identifiant du jeu, depuis ses tables',
   test('les catégories, la grande sortie, un muscle, tous les muscles, un cap rond', () => {
     expect(Jeu.descriptionDuSucces('seances-1000')).toEqual({ categorie: 'seances', cle: null, palier: 1000, rarete: 'majeur', points: 100 });
     expect(Jeu.descriptionDuSucces('serie-26')).toEqual({ categorie: 'serie', cle: null, palier: 26, rarete: 'rare', points: 25 });
-    expect(Jeu.descriptionDuSucces('records-1000')).toEqual({ categorie: 'records', cle: null, palier: 1000, rarete: 'exceptionnel', points: 50 });
+    expect(Jeu.descriptionDuSucces('records-1000')).toEqual({ categorie: 'records', cle: null, palier: 1000, rarete: 'majeur', points: 100 });
     expect(Jeu.descriptionDuSucces('rando-50')).toEqual({ categorie: 'rando', cle: null, palier: 50, rarete: 'commun', points: 10 });
     expect(Jeu.descriptionDuSucces('decouverte-100')).toEqual({ categorie: 'decouverte', cle: null, palier: 100, rarete: 'exceptionnel', points: 50 });
     expect(Jeu.descriptionDuSucces('rando-sortie-20')).toEqual({ categorie: 'sortie', cle: null, palier: 20, rarete: 'rare', points: 25 });
@@ -78,13 +78,13 @@ describe('descriptionDuSucces — chaque identifiant du jeu, depuis ses tables',
 
 describe('vitrine — trois au plus, les plus rares, à égalité le plus tard', () => {
   test('la rareté décroissante, le plus rare d’abord', () => {
-    const e = etat({ ids: ['seances-10', 'seances-100', 'serie-52', 'records-2500', 'serie-4'] });
-    expect(Jeu.vitrine(e)).toEqual(['records-2500', 'serie-52', 'seances-100']);
+    const e = etat({ ids: ['seances-10', 'seances-100', 'serie-52', 'records-1000', 'serie-4'] });
+    expect(Jeu.vitrine(e)).toEqual(['records-1000', 'serie-52', 'seances-100']);
   });
 
   test('⚠️ à rareté égale, celui qui vient le plus tard dans `succes.ids`', () => {
-    expect(Jeu.vitrine(etat({ ids: ['seances-10', 'serie-4', 'records-10', 'decouverte-10'] })))
-      .toEqual(['decouverte-10', 'records-10', 'serie-4']);
+    expect(Jeu.vitrine(etat({ ids: ['seances-10', 'serie-4', 'records-4', 'decouverte-10'] })))
+      .toEqual(['decouverte-10', 'records-4', 'serie-4']);
     expect(Jeu.vitrine(etat({ ids: ['muscle-dos-40', 'muscle-tronc-40', 'seances-1000', 'seances-10'] })))
       .toEqual(['seances-1000', 'muscle-tronc-40', 'muscle-dos-40']);
   });
@@ -154,8 +154,8 @@ describe('apport — ce que la séance ajoute', () => {
 
   test('les succès nouveaux : ceux d’après absents d’avant, dans l’ordre d’après — jamais les anciens', () => {
     const a = Jeu.apport(etat({ ids: ['seances-10', 'serie-4'] }),
-      etat({ ids: ['seances-10', 'serie-4', 'records-10', 'muscle-dos-10', 'cap-squat_barre-40'] }));
-    expect(a.succes).toEqual(['records-10', 'muscle-dos-10', 'cap-squat_barre-40']);
+      etat({ ids: ['seances-10', 'serie-4', 'records-4', 'muscle-dos-10', 'cap-squat_barre-40'] }));
+    expect(a.succes).toEqual(['records-4', 'muscle-dos-10', 'cap-squat_barre-40']);
   });
 
   test('les points s’arrondissent à 6 décimales (des minutes de cardio)', () => {
@@ -216,7 +216,7 @@ describe('les lectures des vues (64B, JEU-V1 §9.2) — décidées dans le modul
     expect(Jeu.parCategorie(e)).toEqual([
       { cle: 'seances', obtenus: 2, total: 6, prochain: 100 },
       { cle: 'serie', obtenus: 1, total: 5, prochain: 12 },
-      { cle: 'records', obtenus: 0, total: 7, prochain: 10 },
+      { cle: 'records', obtenus: 0, total: 7, prochain: 4 },
       { cle: 'rando', obtenus: 2, total: 5, prochain: 100 },
       { cle: 'decouverte', obtenus: 0, total: 4, prochain: 10 },
       { cle: 'muscle', obtenus: 3, total: 35, prochain: null },

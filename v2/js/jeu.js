@@ -38,7 +38,8 @@
   var COUT_NIVEAU = 3, NIVEAU_MAX_MUSCLE = 50, PLAFOND_MUSCLE = 7500;
 
   // §4 — l'XP et le niveau global.
-  var XP_RECORD = 20, XP_SEMAINE = 165, POIDS_XP = 0.5;
+  // XP d'une médaille : or > argent > bronze. Avant la bascule des médailles (`DATE_BASCULE_RECORDS`), toute médaille valait 20 : l'acquis reste.
+  var XP_RECORD = 20, XP_MEDAILLE = { or: 30, argent: 20, bronze: 8 }, XP_SEMAINE = 165, POIDS_XP = 0.5;
   var XP_DU_PLAFOND = 40000;
   var NIVEAU_MAX = 100;
   var PLAFOND = ORDRE_DES_MUSCLES.length * PLAFOND_MUSCLE + POIDS_XP * XP_DU_PLAFOND;  // 72 500
@@ -60,8 +61,10 @@
     { cle: 'seances', paliers: [[10, 'commun'], [50, 'commun'], [100, 'rare'], [250, 'rare'], [500, 'exceptionnel'],
       [1000, 'majeur']] },
     { cle: 'serie', paliers: [[4, 'commun'], [12, 'commun'], [26, 'rare'], [52, 'exceptionnel'], [104, 'majeur']] },
-    { cle: 'records', paliers: [[10, 'commun'], [50, 'commun'], [100, 'rare'], [250, 'rare'], [500, 'exceptionnel'],
-      [1000, 'exceptionnel'], [2500, 'majeur']] },
+    // Recalibrés ×0,4 à la bascule des médailles (la règle par ligne du tableau en fait moins) ; les anciens seuils (10, 50, 100, 250,
+    // 500, 1000, 2500) sont plus hauts : un palier obtenu reste acquis.
+    { cle: 'records', paliers: [[4, 'commun'], [20, 'commun'], [40, 'rare'], [100, 'rare'], [200, 'exceptionnel'],
+      [400, 'exceptionnel'], [1000, 'majeur']] },
     { cle: 'rando', paliers: [[50, 'commun'], [100, 'rare'], [250, 'exceptionnel'], [500, 'majeur']] },
     { cle: 'decouverte', paliers: [[10, 'commun'], [25, 'commun'], [50, 'rare'], [100, 'exceptionnel']] }
   ];
@@ -202,21 +205,29 @@
   // ── §5 Les succès ────────────────────────────────────────────────────────
 
   function compteurs(entree, sem, Modele) {
-    var metres = 0, sortie = false, medailles = {}, records = 0;
+    var metres = 0, sortie = false, records = 0, xp = 0;
     (entree.series || []).forEach(function (s) {
       if (!Modele.estTravail(s) || s.exercise_slug !== RANDONNEE) return;
       metres += s.distance_m || 0;
       if ((s.distance_m || 0) > SORTIE_M) sortie = true;
     });
-    // Une série médaillée compte une fois, quel que soit le nombre de types battus.
+    // Une série médaillée compte une fois, quel que soit le nombre de types battus ; son niveau (`Modele.niveauDesRecords`, la fonction
+    // unique) se lit sur TOUTES les lignes de la série — le journal ne porte pas de colonne `niveau`.
+    var parSerie = {}, ordre = [];
     (entree.journal || []).forEach(function (l) {
-      if (!l || !l.set_id || possede(medailles, l.set_id)) return;
-      medailles[l.set_id] = true;
+      if (!l || !l.set_id) return;
+      if (!possede(parSerie, l.set_id)) { parSerie[l.set_id] = []; ordre.push(l.set_id); }
+      parSerie[l.set_id].push(l);
+    });
+    ordre.forEach(function (id) {
+      var ls = parSerie[id];
       records += 1;
+      xp += Modele.avantLaBascule(ls[0].battu_le) ? XP_RECORD : (XP_MEDAILLE[Modele.niveauDesRecords(ls)] || XP_MEDAILLE.bronze);
     });
     return {
       valeurs: { seances: (entree.seances || []).length, serie: sem.meilleure, records: records,
                  rando: metres / METRES_PAR_KM, decouverte: entree.exercicesFaits || 0 },
+      xpRecords: xp,
       sortie: sortie
     };
   }
@@ -315,7 +326,7 @@
     var liste = succes(entree, sem, mus, comptes);
 
     var ptsSucces = liste.reduce(function (t, s) { return t + RARETES[s.rarete].points; }, 0);
-    var xpRecords = XP_RECORD * comptes.valeurs.records;
+    var xpRecords = comptes.xpRecords;
     var xpSemaines = XP_SEMAINE * sem.actives;
     var xp = xpRecords + xpSemaines + ptsSucces;
 

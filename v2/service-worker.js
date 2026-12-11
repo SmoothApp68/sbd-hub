@@ -94,6 +94,7 @@ const SHELL = [
   './js/social.js',
   './js/profil.js',
   './js/generateur.js',
+  './js/construction.js',
   './js/questionnaire.js',
   './js/importhevy.js',
   './js/export.js',

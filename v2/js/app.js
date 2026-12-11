@@ -32,7 +32,7 @@
   var Silhouettes = racine.THSilhouettes;   // 218
   var Ecran = racine.THEcran;   // l'écran reste allumé en séance (26/11/2026)
   var Mouvement = racine.THMouvement;   // 271 — l'animation 3D du mouvement (onglet « Comment faire »)
-  var Generateur = racine.THGenerateur;
+  var Generateur = racine.THGenerateur, Construction = racine.THConstruction;
   var Rejeu = racine.THRejeu, Bilan = racine.THBilan;
   // 64B — le jeu (JEU-V1 §9) : l'écran le LIT, il ne le refait pas ; le coach ne le lit jamais.
   var Jeu = racine.THJeu;
@@ -1888,7 +1888,7 @@
     var entree = entreeDuProgramme();
     var historique = Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
     if (!historique) {
-      return fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(Generateur.generer(catalogueIndexe(), entree))))
+      return Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction())
         .filter(function (rt) { return rt.exercices.length; });
     }
     var jetable = { entree: entree, routines: [], faites: [], changements: [], ajouts: {}, reprises: {},
@@ -17211,7 +17211,7 @@
       else rt.exercices[k] = Object.assign({}, t.ligne, { series: rt.exercices[k].series });
     });
     // Fondues AVANT `associer` : une ligne, une entrée de structure (deux voisins identiques feraient un seul bloc).
-    habillees = fondreLesVoisins(habillees);
+    habillees = Construction.fondreLesVoisins(habillees);
     // 266 — une paire habituelle refusée (« Les séparer ») redevient deux séries classiques AVANT les structures (leurs repos).
     habillees = habillees.map(function (rt) {
       var refusees = {};
@@ -17226,7 +17226,7 @@
     var assoc = Generateur.associer({ routines: habillees, structures: habillees.map(structureDuProgramme),
       cible_min: cibleDuProgrammeConstruit(), catalogue: index, refus_paires: h.refusPaires });
     var faitesNoms = c.routines.filter(function (rt, i) { return c.faites[i]; }).map(function (rt) { return rt.nom; });
-    c.routines = fondreLesVoisins(raccourcirLeProgramme(assoc.routines)).filter(function (rt) { return rt.exercices.length; });
+    c.routines = Construction.raccourcirEtFondre(assoc.routines, ctxDeConstruction()).filter(function (rt) { return rt.exercices.length; });
     c.faites = c.routines.map(function (rt) { return faitesNoms.indexOf(rt.nom) >= 0; });
     c.changements = Generateur.changementsDeLApercu(compl.journal, assoc.journal,
       { muscles: h.refus.muscles, reprises: h.refus.reprises, tirage: h.refus.tirage, paires: h.refusPaires },
@@ -17307,75 +17307,12 @@
     }) };
   }
 
-  // Deux lignes voisines du même exercice n'en feraient qu'un bloc à l'écriture (`memeBloc`) : on les fond ICI,
-  // pour que l'aperçu montre ce qui sera écrit.
-  function fondreLesVoisins(routinesDuProgramme) {
-    return routinesDuProgramme.map(function (rt) {
-      var sortie = [];
-      rt.exercices.forEach(function (l) {
-        var avant = sortie[sortie.length - 1];
-        // Seulement dans le même superset (ou hors de tout superset) : `memeBloc` ne les joindrait pas sinon.
-        // 193-2 — jamais deux lignes qui portent des reculs ou des zones : ce sont deux places (la même barre, deux zones).
-        if (avant && avant.exercise_slug === l.exercise_slug && !avant.reculs && !l.reculs && !avant.zone && !l.zone &&
-            (avant.groupe_superset || null) === (l.groupe_superset || null)) avant.series += l.series;
-        else sortie.push(Object.assign({}, l));
-      });
-      return Object.assign({ nom: rt.nom, exercices: sortie }, rt.hybride ? { hybride: rt.hybride } : {});
-    });
-  }
-
-  // « C'est mon maximum », « Moins en ce moment », « Ça varie » + une durée déclarée : chaque séance passe par
-  // `raccourcirRoutine`, qui coupe les dernières séries (jamais un muscle). Une seule fois, à l'ouverture : les
-  // séries restent ensuite celles de la place, que la personne change ou non l'exercice.
-  //
-  // R4/R6 (60-5) : les exercices dont la place charge une zone à ménager sont EXEMPTÉS (`exemptsDuRaccourci`) — leurs
-  // séries ne sont jamais coupées, le temps se prend sur les autres ; s'il ne reste qu'eux, la cible n'est pas tenue
-  // et l'aperçu montre la durée réelle (`lectureDuProgramme` la lit sur la structure écrite, jamais sur la cible).
-  //
-  // 66D : une ligne garde son `groupe_superset` ; une paire dont le raccourci retire un membre redevient une série
-  // classique (§5 quater.5).
-  function raccourcirLeProgramme(routinesDuProgramme) {
-    var cible = cibleDuProgrammeConstruit();
-    if (cible === null) return routinesDuProgramme;
-    return routinesDuProgramme.map(function (rt) {
-      // 188-2 — jamais une priorité (la personne l'a choisie) ni une zone à ménager : exemptées.
-      var exemptes = Generateur.exemptsDuRaccourci(rt).concat(Generateur.exemptsDesPriorites(
-        rt.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), catalogueIndexe()));
-      var r = Moteur.raccourcirRoutine(structureDuProgramme(rt), cible, exemptes);
-      var lignes = [];
-      rt.exercices.forEach(function (l, j) {
-        var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
-        // `raccourcie` : cet exercice a perdu des séries pour tenir la durée (l'aperçu ne promet plus « toutes leurs séries »).
-        var nl = Object.assign({}, l, { series: tr }, tr < l.series ? { raccourcie: true } : {});
-        // 193-2 — les reculs que le raccourci a retirés (étape 3 bis) : le nombre qui reste est celui de la ligne.
-        if (l.reculs > 0 && r.exercices[j] && r.exercices[j].rec < l.reculs) {
-          nl.raccourcie = true;
-          if (r.exercices[j].rec > 0) nl.reculs = r.exercices[j].rec; else { delete nl.reculs; delete nl.reps_recul; }
-        }
-        // 188-2 — les deux premiers pas de la compression : un superset de plus, un repos d'isolation raccourci.
-        r.journal.forEach(function (t) {
-          // 266 — une paire que la personne a séparée (« Les séparer », `refusPaires`) ne se regroupe pas en silence par le raccourci.
-          var separee = ((construit && construit.historique && construit.historique.refusPaires) || []).some(function (p) {
-            return p[0] === rt.nom && ((p[1] === t.slug && p[2] === t.avec) || (p[1] === t.avec && p[2] === t.slug));
-          });
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee) nl.groupe_superset = t.groupe;
-          if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
-        });
-        if (tr > 0) lignes.push(nl);
-      });
-      var membres = {};
-      lignes.forEach(function (l) {
-        if (l.groupe_superset !== null && l.groupe_superset !== undefined) membres[l.groupe_superset] = (membres[l.groupe_superset] || 0) + 1;
-      });
-      lignes = lignes.map(function (l) {
-        var g = l.groupe_superset;
-        if (!(g !== null && g !== undefined && membres[g] < 2)) return l;
-        var n = Object.assign({}, l, { groupe_superset: null });
-        delete n.superset_habituel;      // 266 : un membre retiré par le raccourci, l'autre redevient une série classique
-        return n;
-      });
-      return Object.assign({ nom: rt.nom, exercices: lignes }, rt.hybride ? { hybride: rt.hybride } : {});
-    });
+  // Le contexte de la chaîne de construction (`THConstruction`, pur) : ce que l'IIFE d'app.js est seule à savoir.
+  // `refusPaires` se lit sur le programme en cours à l'instant de l'appel (vide si aucun n'est ouvert).
+  function ctxDeConstruction() {
+    return { cible: cibleDuProgrammeConstruit(), priorites: Profil.prioritesDe(profil), catalogue: catalogueIndexe(),
+             refusPaires: (construit && construit.historique && construit.historique.refusPaires) || [],
+             structureDe: structureDuProgramme, Generateur: Generateur, Moteur: Moteur };
   }
 
   // Ce que l'aperçu dit de chaque séance qui reste à créer : le nom qui sera ÉCRIT (rendu unique), la durée de la
@@ -17475,7 +17412,7 @@
       assemblerLeProgramme();
       rts = construit.routines;
     } else if (local.exercices.length) {
-      rts = fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(Generateur.generer(catalogueIndexe(), entree))))
+      rts = Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction())
         .filter(function (rt) { return rt.exercices.length; });
     }
     if (!rts.length) {
@@ -17556,7 +17493,7 @@
       assemblerLeProgramme();
       c.neuf = marque(c.routines.map(function (x) { return x.nom; }).indexOf(rt.nom));
     } else {
-      c.routines = fondreLesVoisins(res.routines);
+      c.routines = Construction.fondreLesVoisins(res.routines);
       c.neuf = marque(i);
       // Une séance vidée par les refus n'a plus rien à écrire : elle sort du programme (et de `faites`, qui la suit).
       // 193-2 — les places liées s'en vont avec elle : toute séance vidée sort, de la dernière à la première.
@@ -17622,7 +17559,7 @@
                                     ligne: ligneDeRetouche(remplacees[i].exercices[k]) });
       assemblerLeProgramme();
       j = c.routines.map(function (x) { return x.nom; }).indexOf(nomRt);
-    } else c.routines = fondreLesVoisins(remplacees);
+    } else c.routines = Construction.fondreLesVoisins(remplacees);
     if (j >= 0) o[j + ':' + slug] = true;
     if (!c.historique) places.forEach(function (cc) { o[cc[0] + ':' + slug] = true; });       // 193-2 : les places liées aussi
     c.neuf = o;

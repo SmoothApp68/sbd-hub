@@ -20585,8 +20585,6 @@
           // ⚠️ « TA SEMAINE », ET PLUS « RYTHME VISÉ » (ECRAN-PROFIL §2.4, renommé le 19/09) : « rythme » désigne le réglage de progression.
           // 250 — « Lire mes notes » : l'interrupteur (absent tant que la mise en service est éteinte ou que la colonne n'existe pas).
           sectionNotesIA(),
-          // 11/12/2026 — la deuxième porte de « Parler au coach » (la première : S'entraîner) : là où l'on règle, pour qui ne trouve pas le bon écran.
-          sectionParlerAuCoach(),
           { titre: 'TA SEMAINE', lignes: [
             { libelle: 'Séances par semaine', valeur: p.seances_par_semaine || null,
               surChoix: function () { ouvrirRythmeProfil('seances_par_semaine'); } },
@@ -20595,7 +20593,9 @@
               surChoix: function () { ouvrirRythmeProfil('duree_seance_min'); } },
             // 60-2a — les quatre réponses de l'écran « Temps » (leurs phrases sont dans la feuille).
             Profil.ligneTemps(p, ouvrirReponseProfil)
-          ] }
+          ] },
+          // 11/12/2026 — la deuxième porte de « Parler au coach » (la première : S'entraîner), APRÈS « TA SEMAINE » (le banc Q60 fixe l'ordre des cinq premières).
+          sectionParlerAuCoach()
         ]),
         dansLeGroupe('Mon programme', [
           // 60-4 (ECRAN-PROFIL §4 bis) — le programme construit : la zone à ménager, les exercices écartés (la ligne

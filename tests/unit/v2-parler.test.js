@@ -209,6 +209,6 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(app).toMatch(/cible\.hidden = !userId\(\) \|\| !!seance;/);
     expect(app).toMatch(/function ouvrirParler\(\) \{\s*if \(!userId\(\) \|\| seance\) return;/);
     expect(app).toMatch(/function sectionParlerAuCoach\(\) \{\s*if \(!userId\(\) \|\| seance\) return null;[\s\S]*?surChoix: ouvrirParler/);
-    expect(app).toMatch(/sectionNotesIA\(\),[^\n]*\n[^\n]*\n\s*sectionParlerAuCoach\(\),/);
+    expect(app).toMatch(/Profil\.ligneTemps\(p, ouvrirReponseProfil\)\s*\] \},[\s\S]{0,300}?\n\s*sectionParlerAuCoach\(\)\s*\]\),/);
   });
 });

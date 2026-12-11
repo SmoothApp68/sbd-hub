@@ -2197,49 +2197,55 @@
 
     // ── BILANS-V2 §8 — LES MÉDAILLES DE L'ANNÉE (écran `medailles`) ──────────────────────────────────────────────────────
     //
-    // UNE MÉDAILLE = UNE SÉRIE MÉDAILLÉE (la règle de `recordsDeLaSeance`, celle du journal et de la médaille en séance : une série qui a
-    // battu au moins un record, tous types) — jamais un record compté deux fois pour une même série. `total` : le nombre de séries
-    // médaillées des séances TERMINÉES de la période (jusqu'à aujourd'hui). `medailles` : les TROIS DU PREMIER PLAN, les plus gros
-    // écarts `valeur − ancien` sur la charge max (`charge_max`), UNE par exercice, hors l'exercice de `charge` et celui d'`avance` (qu'un
-    // autre écran a déjà montrés). Pas de niveaux (or, argent, bronze) tant que `records.niveau` n'existe pas : UN SEUL MUR ; la forme
-    // `{ niveau?, … }` les prévoit (le champ n'est posé que si le record le porte). Mémorisée AVEC le bilan : même clé, même moment.
-    // Rend `{ total, medailles: [{ slug, exercice, charge, reps, jour, ancien, ecart, douzeMois, niveau? }] }`. Un fait : rien n'est jugé.
-    var MEDAILLES_DU_PREMIER_PLAN = 3;
+    // AUCUN SECOND CALCUL DE MÉDAILLE. La règle (or, argent, bronze ; une médaille par exercice et par séance ; aucune à la première séance) est
+    // celle de PR #849 : `recordsDeLaSeance` porte le `niveau` (`Modele.niveauDesRecords`) ; `medaillesParNiveau` en fait le total et les trois
+    // listes ; `orsDeLaPeriode` dit « N ors gagnés, M encore en titre ». Ici, UN SEUL CHOIX : les trois du premier plan — pour chaque niveau, la
+    // médaille au plus gros écart `valeur − ancien` (le premier record de la série qui a un ancien ; sans ancien, 0), à égalité la plus récente,
+    // puis l'ordre des exercices ; hors l'exercice de `charge` et celui d'`avance` du bilan (qu'un autre écran a déjà montrés), un par exercice.
+    // Mémorisée AVEC le bilan (même clé, même moment). Rend
+    //   `{ total, niveaux: { or, argent, bronze }, ors, medailles: [{ niveau, slug, exercice, charge, reps, jour, ancien, type, ecart }] }`.
+    // Un fait : rien n'est jugé.
     function medaillesDeLAnnee(c, periode, aujourdhui, autres) {
       var bilan = bilanDePeriode(c, periode, aujourdhui, autres);
       var m = memoBilans[periode.type + ':' + periode.cle];
       if (m && m.bilan === bilan && m.medailles) return m.medailles;
       var auj = Moteur.jourCivil(aujourdhui), fin = auj && auj < periode.fin ? auj : periode.fin;
       var index = c.catalogue() || {};
-      var encours = {};
-      (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
       var exclus = {};
       if (bilan.charge) exclus[bilan.charge.slug] = true;
       if (bilan.avance && bilan.avance.choisi) exclus[bilan.avance.choisi.slug] = true;
-      var total = 0, parExercice = {};
+      var entrees = [], serieDe = {}, encours = {};
+      (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
       seancesAvecSeries(c).forEach(function (se) {
         if (!se || encours[se.id]) return;
-        var jour = Moteur.jourCivil(se.debut);
+        var jour = se.debut ? Moteur.jourCivil(se.debut) : null;
         if (!jour || jour < periode.debut || jour > fin) return;
-        var serieDe = {};
         se.series.forEach(function (x) { if (x && x.id) serieDe[x.id] = x; });
-        recordsDeLaSeance(c, se).forEach(function (r) {
-          total++;
-          var rec = r.records.filter(function (x) { return x.type === 'charge_max'; })[0];
-          if (!rec || exclus[r.slug] || rec.ancien === null || rec.ancien === undefined || !(rec.valeur > rec.ancien)) return;
-          var ecart = rec.valeur - rec.ancien, courant = parExercice[r.slug];
-          if (courant && (courant.ecart > ecart || (courant.ecart === ecart && courant.jour <= jour))) return;
-          var x = serieDe[r.serieId], reps = x ? Number(x.reps) : NaN;
-          var med = { slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug, charge: rec.valeur,
-                      reps: isFinite(reps) ? reps : null, jour: jour, ancien: rec.ancien, ecart: ecart, douzeMois: !!rec.douzeMois };
-          if (rec.niveau !== undefined && rec.niveau !== null) med.niveau = rec.niveau;
-          parExercice[r.slug] = med;
-        });
+        recordsDeLaSeance(c, se).forEach(function (r) { entrees.push({ entree: r, jour: jour }); });
       });
-      var premier = Object.keys(parExercice).map(function (k) { return parExercice[k]; }).sort(function (a, b) {
-        return b.ecart - a.ecart || (a.slug < b.slug ? -1 : 1);
-      }).slice(0, MEDAILLES_DU_PREMIER_PLAN);
-      var out = { total: total, medailles: premier };
+      var par = medaillesParNiveau(entrees.map(function (x) { return x.entree; }));
+      var choix = {};
+      entrees.forEach(function (x) {
+        var r = x.entree, niv = r.niveau;
+        if (!niv || exclus[r.slug]) return;
+        // Le record qui FAIT le niveau de la série (la même fonction que la médaille), à défaut le premier.
+        var rec = r.records.filter(function (y) { return Modele.niveauDesRecords([y]) === niv; })[0] || r.records[0];
+        var ecart = rec && rec.ancien !== null && rec.ancien !== undefined ? Number(rec.valeur) - Number(rec.ancien) : 0;
+        var s = serieDe[r.serieId], reps = s ? Number(s.reps) : NaN, charge = s ? Number(s.charge_kg) : NaN;
+        var med = { niveau: niv, slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug,
+                    charge: isFinite(charge) ? charge : null, reps: isFinite(reps) ? reps : null, jour: x.jour,
+                    ancien: rec && rec.ancien !== undefined ? rec.ancien : null, type: rec ? rec.type : null, ecart: ecart };
+        var cur = choix[niv];
+        if (cur && (cur.ecart > ecart || (cur.ecart === ecart && cur.jour >= x.jour))) return;
+        choix[niv] = med;
+      });
+      var premier = [], vus = {};
+      Modele.NIVEAUX_DES_MEDAILLES.forEach(function (niv) {
+        var med = choix[niv];
+        if (med && !vus[med.slug]) { vus[med.slug] = true; premier.push(med); }
+      });
+      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length },
+                  ors: orsDeLaPeriode(c, periode, aujourdhui), medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;
     }

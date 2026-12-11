@@ -1702,10 +1702,11 @@ const NOTIONS = [
     raison: 'BILANS-V2 §1.1 : UN ordre, celui de « Tes exercices » (`exercicesFrequents`, le même tri) lu sur [début, fin] de la période ; le moteur du bilan ' +
       'le reçoit dans l’entrée (`e.ordre`) pour choisir l’exercice de `avance` (le premier gain dans l’ordre) et de `charge` (le premier qui a progressé) : ' +
       'aucun écran ne trie les exercices.' },
-  { notion: 'les médailles de l’année (une médaille = une série médaillée ; les trois du premier plan par écart `valeur − ancien`)', pr: 'correctif 11/12/2026',
+  { notion: 'les médailles de l’année (le choix des trois du premier plan, une par niveau, sur les entrées de `medaillesParNiveau`)', pr: 'correctif 11/12/2026',
     module: 'faits.js', fonction: 'medaillesDeLAnnee', lecteurs: [],
-    raison: 'BILANS-V2 §8 : l’écran `medailles` lit UN calcul, mémorisé avec le bilan, bâti sur `recordsDeLaSeance` (la règle de la médaille en séance et du journal) ; ' +
-      'l’écran ne boucle pas sur les séances et ne choisit pas les trois du premier plan.' },
+    raison: 'BILANS-V2 §8 : AUCUN second calcul de médaille. L’écran `medailles` lit UN objet, mémorisé avec le bilan : le total et les niveaux de `medaillesParNiveau` (sur ' +
+      '`recordsDeLaSeance`, la règle finale de #849 : or, argent, bronze), les ors de `orsDeLaPeriode`, et le seul CHOIX des trois du premier plan (une par niveau, le plus gros écart) ; ' +
+      'l’écran ne boucle pas sur les séances et ne choisit rien.' },
   { notion: 'le pas d’une pile de plaques (le mode des écarts entre charges distinctes, sinon le repli du matériel)', pr: 'correctif 11/12/2026',
     module: 'faits.js', fonction: 'pasDeLaPile', lecteurs: [],
     par: ['salleDeLaScene'],

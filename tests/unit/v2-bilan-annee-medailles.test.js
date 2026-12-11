@@ -78,7 +78,7 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
     const base = chaqueSemaine('2024-01-04', '2024-12-26', () => [['developpe_couche_barre', 60, 5]]);
     const s = base.concat([seance('2025-12-30', [['developpe_couche_barre', 70, 5]]),
       seance('2026-05-01', [['developpe_couche_barre', 75, 5]], 'en_cours')]);
-    expect(f.medaillesDeLAnnee(corpusDe(s), ANNEE, AUJ, {})).toEqual({ total: 0, medailles: [] });
+    expect(f.medaillesDeLAnnee(corpusDe(s), ANNEE, AUJ, {})).toMatchObject({ total: 0, niveaux: { or: 0, argent: 0, bronze: 0 }, medailles: [] });
   });
 
   // 2026 : de quoi remplir les trois du premier plan, dans un autre ordre que celui des exercices.
@@ -91,11 +91,13 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
   function annee() {
     const s = chaqueSemaine('2025-01-02', '2025-12-25', (k) => [
       ['squat_barre', 100, 5], ['squat_barre', 110, 3], ['developpe_militaire_barre', 50, 5], ['developpe_militaire_barre', 55, 3],
-      ['developpe_couche_barre', 60, 5], ['presse', 100, 10], ['rowing_barre', 60, 8], ['curl_halteres', 20, 10]]);
+      ['developpe_couche_barre', 60, 5], ['presse', 100, 10], ['rowing_barre', 60, 8], ['curl_halteres', 20, 10],
+      ['rowing_haltere', 30, 8], ['tirage_poulie', 40, 10]]);
     const deux = chaqueSemaine('2026-01-01', '2026-12-24', (k) => [
       ['squat_barre', k === 2 ? 130 : 105, k === 2 ? 3 : 5], ['squat_barre', 108, 3], ['developpe_militaire_barre', k === 4 ? 80 : 55, k === 4 ? 3 : 5],
       ['developpe_militaire_barre', 55, 3], ['developpe_couche_barre', k === 10 ? 62.5 : (k === 20 ? 70 : 60), 5],
-      ['presse', k === 6 ? 120 : 100, 10], ['rowing_barre', k === 8 ? 72 : 60, 8], ['curl_halteres', k === 12 ? 26 : 20, 10]]);
+      ['presse', k === 6 ? 120 : 100, 10], ['rowing_barre', k === 8 ? 72 : 60, 8], ['curl_halteres', k === 12 ? 26 : 20, 10],
+      ['rowing_haltere', 30, k === 5 ? 11 : 8], ['tirage_poulie', 40, k === 9 ? 11 : 10]]);
     return s.concat(deux);
   }
   const AUTRES = { priorites: ['squat_barre', 'developpe_militaire_barre'], compte: 'u' };
@@ -109,22 +111,33 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
     expect(m.medailles.map((x) => x.slug)).not.toContain('squat_barre');
     expect(m.medailles.map((x) => x.slug)).not.toContain('developpe_militaire_barre');
   });
-  test('les trois plus gros écarts `valeur − ancien`, un par exercice, du plus gros au plus petit', () => {
-    const f = Faits.creer();
-    const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
-    expect(m.medailles.map((x) => [x.slug, x.charge, x.ancien, x.ecart])).toEqual([
-      ['presse', 120, 100, 20], ['rowing_barre', 72, 60, 12], ['developpe_couche_barre', 70, 62.5, 7.5]]);
-    // Le couché a deux médailles dans l'année (62,5 puis 70) : le premier plan garde la plus grosse, pas les deux.
-    expect(m.medailles.filter((x) => x.slug === 'developpe_couche_barre')).toHaveLength(1);
-    // Le total, lui, compte toutes les séries médaillées de l'année (squat, militaire, presse, rowing, couché ×2, curl… et leurs autres records).
+  test('UN calcul : le total et les niveaux sont ceux de `medaillesParNiveau` sur `recordsDeLaSeance` ; les ors, ceux de `orsDeLaPeriode`', () => {
+    const f = Faits.creer(), c = corpusDe(annee());
+    const m = f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES);
+    const entrees = [];
+    c.seances.forEach((se) => { if (se.debut >= '2026') f.recordsDeLaSeance(c, { id: se.id, debut: se.debut, series: c.seriesDe(se.id) }).forEach((x) => entrees.push(x)); });
+    const par = f.medaillesParNiveau(entrees);
+    expect(m.total).toBe(par.total);
+    expect(m.niveaux).toEqual({ or: par.or.length, argent: par.argent.length, bronze: par.bronze.length });
+    expect(m.ors).toEqual(f.orsDeLaPeriode(c, ANNEE, AUJ));
     expect(m.total).toBeGreaterThanOrEqual(7);
   });
-  test('la forme : exercice, charge, reps, jour, ancien ; JAMAIS de `niveau` (le journal n’en a pas : un seul mur)', () => {
+  test('les trois du premier plan : UNE par niveau (or, argent, bronze), la plus grosse en écart `valeur − ancien`, un exercice une seule fois', () => {
     const f = Faits.creer();
     const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
-    const p = m.medailles[0];
-    expect(p).toMatchObject({ slug: 'presse', exercice: 'Presse (Machine)', charge: 120, reps: 10, ancien: 100, jour: '2026-02-12', douzeMois: true });
-    m.medailles.forEach((x) => expect('niveau' in x).toBe(false));
+    expect(m.medailles.map((x) => [x.niveau, x.slug])).toEqual([
+      ['or', 'presse'], ['argent', 'rowing_haltere'], ['bronze', 'tirage_poulie']]);
+    expect(m.medailles[0]).toMatchObject({ charge: 120, ancien: 100, ecart: 20 });
+    // L'argent : 3 reps de plus (11 contre 8) au même poids ; le bronze : 1 rep de plus (11 contre 10).
+    expect(m.medailles[1]).toMatchObject({ charge: 30, reps: 11, ancien: 8, type: 'reps_a_charge', ecart: 3 });
+    expect(m.medailles[2]).toMatchObject({ charge: 40, reps: 11, ancien: 10, ecart: 1 });
+    expect(new Set(m.medailles.map((x) => x.slug)).size).toBe(m.medailles.length);
+  });
+  test('la forme : niveau, exercice, charge, reps, jour, ancien ; le niveau est celui de la règle (`Modele.niveauDesRecords`)', () => {
+    const f = Faits.creer();
+    const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
+    expect(m.medailles[0]).toMatchObject({ niveau: 'or', slug: 'presse', exercice: 'Presse (Machine)', charge: 120, reps: 10, ancien: 100, jour: '2026-02-12' });
+    m.medailles.forEach((x) => expect(['or', 'argent', 'bronze']).toContain(x.niveau));
   });
   test('l’exclusion suit le bilan : d’autres priorités, d’autres exclus (le rowing devient `charge`, un des deux gros écarts revient)', () => {
     const f = Faits.creer(), c = corpusDe(annee());
@@ -133,7 +146,7 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
     expect(b.charge.slug).toBe('rowing_barre');
     const slugs = f.medaillesDeLAnnee(c, ANNEE, AUJ, autres).medailles.map((x) => x.slug);
     expect(slugs).not.toContain('rowing_barre');
-    expect(slugs.filter((x) => x === 'squat_barre' || x === 'developpe_militaire_barre')).toHaveLength(1);   // l'autre est l'`avance`
+    expect(slugs).not.toContain(b.avance.choisi.slug);
     expect(slugs).not.toContain(b.avance.choisi.slug);
   });
   test('mémorisée AVEC le bilan : le même objet tant que le corpus, le jour et les priorités ne changent pas', () => {

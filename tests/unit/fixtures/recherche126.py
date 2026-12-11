@@ -55,18 +55,31 @@ def va(e, s, ctx):
     if s in ctx.get('freres', ()): return 0
     return 1 if set(e.get('mp') or []) & set(ctx.get('muscles', ())) else 2
 
-def cle(index, s, mots, faits, ctx, materiel, ecartes):
+def habitudes_du_materiel(index, faits):
+    """Carnet (11/12/2026) : les séances par matériel (`equipement`, « aucun » sans), sommées sur les exercices faits."""
+    h = {}
+    for s, n in faits.items():
+        if s in index.ex and n:
+            k = index.ex[s].get('equipement') or 'aucun'
+            h[k] = h.get(k, 0) + n
+    return h
+
+def cle(index, s, mots, faits, ctx, materiel, ecartes, habitudes=None):
     e = index.ex[s]; n = faits.get(s, 0)
     c = index.commence(s, mots) if mots else 0
     g = 0 if (n or e['nature'] == 'force') and not (not n and e.get('hors_salle')) else (2 if e.get('hors_salle') else 1)
+    h = (habitudes or {}).get(e.get('equipement') or 'aucun', 0)
+    nom = replier(e['nom'])
+    # Carnet (11/12/2026) — le départage avant l'alphabet : le matériel habituel, puis le nom le plus court.
     return (1 if s in ecartes else 0, 0 if c < 2 else 1, g, c, -n, va(e, s, ctx),
-            1 if (not n and hors_materiel(e, materiel)) else 0, replier(e['nom']))
+            1 if (not n and hors_materiel(e, materiel)) else 0, -h, len(nom), nom)
 
 def chercher(index, requete, faits=None, ctx=None, materiel=None, ecartes=(), exclu=None, filtre=None, limite=30):
     faits = faits or {}; ctx = ctx or {}
     mots = replier(requete).split()
     l = [s for s in index.ex if s != exclu and (filtre is None or filtre(index.ex[s])) and (not mots or index.trouve(s, mots))]
-    return sorted(l, key=lambda s: cle(index, s, mots, faits, ctx, materiel, ecartes))[:limite]
+    h = habitudes_du_materiel(index, faits)
+    return sorted(l, key=lambda s: cle(index, s, mots, faits, ctx, materiel, ecartes, h))[:limite]
 
 def memes_muscles(index, muscles, faits, materiel, ecartes, deja, exclu=None, n=5):
     l = [s for s, e in index.ex.items() if e['nature'] == 'force' and set(e.get('mp') or []) & set(muscles)

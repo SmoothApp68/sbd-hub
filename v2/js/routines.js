@@ -1917,12 +1917,28 @@
   // LA CLÉ D'ORDRE (`cle()` de la référence), critère pour critère : les écartés à la fin ; commence / ne commence pas ;
   // le groupe (la musculation ou déjà fait, puis street/mobilité/cardio de salle, puis hors salle) ; le nom avant
   // l'alias ; le plus fait d'abord ; le contexte ; le matériel ; l'alphabet du nom replié.
-  function cle(ix, s, mots, o) {
+  // Carnet (11/12/2026, Aurélien) — LE DÉPARTAGE avant l'alphabet : TON MATÉRIEL HABITUEL (les séances faites avec ce
+  // matériel, tous exercices confondus : `habitudesDuMateriel`), puis LE NOM LE PLUS COURT (la version de base avant ses
+  // variantes : « Élévation Latérale (Haltère) » avant « … Appui Poitrine (Haltère) »), puis l'alphabet. Avant, l'alphabet
+  // du nom entier rangeait toutes les variantes longues devant la base. Les critères d'avant ne changent pas.
+  function cle(ix, s, mots, o, habitudes) {
     var e = ix.ex[s], n = nombre(o.faits, s);
     var c = mots.length ? commence(ix, s, mots) : 0;
     var g = (n || estForce(e)) && !(!n && e.hors_salle) ? 0 : (e.hors_salle ? 2 : 1);
     return [o.ecartes.indexOf(s) >= 0 ? 1 : 0, c < 2 ? 0 : 1, g, c, -n, vaAvec(e, s, o.contexte),
-            !n && horsMateriel(e, o.equipements, o.sansBarre) ? 1 : 0, ix.replie[s]];
+            !n && horsMateriel(e, o.equipements, o.sansBarre) ? 1 : 0,
+            -(habitudes[e.equipement || 'aucun'] || 0), ix.replie[s].length, ix.replie[s]];
+  }
+  // Le nombre de séances par matériel (`equipement`, « aucun » sans matériel), sommé sur les exercices faits.
+  function habitudesDuMateriel(ix, faits) {
+    var h = {};
+    Object.keys(faits || {}).forEach(function (s) {
+      var e = ix.ex[s], n = nombre(faits, s);
+      if (!e || !n) return;
+      var k = e.equipement || 'aucun';
+      h[k] = (h[k] || 0) + n;
+    });
+    return h;
   }
   // Les noms repliés se comparent PAR CODES DE CARACTÈRES (`a < b`), comme la référence — pas `localeCompare`, qui
   // rangerait autrement les espaces et les chiffres.
@@ -1976,8 +1992,8 @@
     var liste = ix.ordre.filter(function (s) {
       return s !== o.exclu && retenu(ix.ex[s], o.filtres) && (!mots.length || trouve(ix, s, mots));
     });
-    var cles = {};
-    liste.forEach(function (s) { cles[s] = cle(ix, s, mots, o); });
+    var cles = {}, habitudes = habitudesDuMateriel(ix, o.faits);
+    liste.forEach(function (s) { cles[s] = cle(ix, s, mots, o, habitudes); });
     return liste.sort(function (a, b) { return comparerCles(cles[a], cles[b]); })
       .slice(0, o.limite).map(function (s) { return ix.ex[s]; });
   }

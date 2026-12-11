@@ -4954,13 +4954,13 @@
           return;
         }
         if (l.chauffe.trop_leger) {
-          if (ch.phrase !== null && (ch.phrase || '').indexOf('Trop léger pour une chauffe de plus.') < 0) err('I16', 'une chauffe trop légère sans sa phrase (série ' + l.iSerie + ')');
+          if (ch.phrase !== null && (ch.phrase || '').indexOf(Moteur().TROP_LEGER) < 0) err('I16', 'une chauffe trop légère sans sa phrase (série ' + l.iSerie + ')');
           return;
         }
         // 265 (§9.15.7, I149) — une chauffe vide parce que trop proche de la charge de travail a toujours sa phrase, même
         // après une chauffe faite (`phrase_apres_faites`).
         if (l.chauffe.trop_proche) {
-          if ((ch.phrase || '').indexOf('Trop proche de ta charge de travail pour une chauffe de plus.') < 0) err('I149', 'une chauffe trop proche sans sa phrase (série ' + l.iSerie + ')');
+          if ((ch.phrase || '').indexOf(Moteur().TROP_PROCHE) < 0) err('I149', 'une chauffe trop proche sans sa phrase (série ' + l.iSerie + ')');
           return;
         }
         if (vues <= ch.prevues) err('I16', 'une chauffe de la routine restée vide (série ' + l.iSerie + ')');
@@ -5177,7 +5177,7 @@
       var gr = nombre(R.grosseReps), vi = nombre(R.vise), co = nombre(R.correction), mg = nombre(R.marge);
       if (c === null || gr === null || vi === null || !(vi > gr)) err('I82', 'un recul sur le max du jour sans reps plus hautes que la grosse série (' + vi + ' contre ' + gr + ')');
       else {
-        if (mg === null || mg < 0 || co === null || Math.abs(co) > 0.10 + 1e-9 || Math.abs(Math.round(co / 0.025) * 0.025 - co) > 1e-6) {
+        if (mg === null || mg < 0 || co === null || Math.abs(co) > M.RECUL_CORRECTION_MAX + 1e-9 || Math.abs(Math.round(co / M.RECUL_CORRECTION_PAS) * M.RECUL_CORRECTION_PAS - co) > 1e-6) {
           err('I82', 'la marge (' + mg + ') ou la correction (' + co + ') des reculs sort de ses bornes (± 10 %, par pas de 2,5 %)');
         } else if (!R.surSalle) {
           var attendu = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, cran: R.cran === null ? undefined : R.cran });
@@ -5200,7 +5200,7 @@
     if (c !== null) {
       if (g === null || !(c > 0) || !(c < g)) err('I78', 'le recul à ' + c + ' kg n\u2019est pas sous la grosse série (' + g + ' kg)');
       // I78 amendé (193-5) : les bornes 5 à 20 % valent pour la 193-1 ; sur le max du jour, l'écart est un fait descriptif (I82).
-      if (R.mode !== 'max_du_jour' && (e === null || e < 0.05 - 1e-9 || e > 0.2 + 1e-9)) err('I78', 'l\u2019écart des reculs (' + e + ') sort des bornes 5 à 20 %');
+      if (R.mode !== 'max_du_jour' && (e === null || e < Moteur().RECUL_ECART_MIN - 1e-9 || e > Moteur().RECUL_ECART_MAX + 1e-9)) err('I78', 'l\u2019écart des reculs (' + e + ') sort des bornes 5 à 20 %');
       rec.forEach(function (l) {
         if (l.validee) return;
         if (!l.fantome || l.fantome.source !== 'recul' || !memeChargeOuVides(l.fantome.charge, c)) {

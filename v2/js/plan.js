@@ -10638,12 +10638,21 @@
       ((exo && exo.series) || []).forEach(function (s, k2) {
         if (!s || !Seance().partEnBase(s)) return;
         if (s.elastique !== null && s.elastique !== undefined) {
-          // La veille, la MÊME série notée en kg, une rep de moins : sans la règle, celle du jour la battrait.
+          // La veille, la MÊME série notée en kg, une rep de moins : sans la règle, celle du jour la battrait. Au poids du corps
+          // (`corps: true`), une charge vide vaut 0 : la fixture déclenche VRAIMENT le chemin (sans élastique, elle fait un record —
+          // `tests/unit/v2-elastiques.test.js`). Rejouée sous l'ancienne règle ET sous la nouvelle (médailles, `DATE_BASCULE_RECORDS`).
           var faible = Object.assign({}, s, { elastique: null, reps: Math.max(1, (Number(s.reps) || 1) - 1) });
-          var veille = { debut: new Date(Date.parse((entrees.seance && entrees.seance.debut) || 0) - 864e5).toISOString(),
-                         series: [faible] };
-          var r = Mo.recordsBattus([veille], { debut: entrees.seance.debut, series: [s] }, 0, {});
-          if (r.length) erreurs.push(nom + 'la série ' + k2 + ' (' + s.elastique + ') ferait un record (' + r[0].type + ')');
+          var avantBascule = Date.parse(entrees.seance.debut || 0);
+          var apresBascule = Date.parse(Mo.DATE_BASCULE_RECORDS) + 864e5 * 2;
+          [avantBascule, apresBascule].forEach(function (t0) {
+            if (!isFinite(t0)) return;
+            var veille = { debut: new Date(t0 - 864e5).toISOString(), series: [faible] };
+            [{}, { corps: true }].forEach(function (opt) {
+              var r = Mo.recordsBattus([veille], { debut: new Date(t0).toISOString(), series: [s] }, 0, opt);
+              var tout = ((r && r.records) || []).concat((r && r.mieux) || []);
+              if (tout.length) erreurs.push(nom + 'la série ' + k2 + ' (' + s.elastique + ') ferait un record (' + tout[0].type + ')');
+            });
+          });
           if ((el.liste || []).indexOf(s.elastique) < 0 && faites &&
               (x.lignes || []).some(function (l) { return l && l.iSerie === k2 && l.role !== 'hors' && l.faite && nombre(l.faite.charge) !== null; })) {
             erreurs.push(nom + 'la série neutre ' + k2 + ' (' + s.elastique + ') compte dans les séries faites');

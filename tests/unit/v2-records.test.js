@@ -89,7 +89,7 @@ describe('§9.23 — le rejeu sur l\'historique réel (chaque série de travail 
     F.rejeu.attendus.forEach((a) => {
       const se = parDebut[a.seance];
       const s = se.series[a.indice];
-      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s));
+      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s)).records;
       comparer(r, a.records).forEach((f) => fautes.push(a.seance + ' #' + a.indice + ' ' + f));
     });
     expect(fautes).toEqual([]);
@@ -100,7 +100,7 @@ describe('§9.23 — le rejeu sur l\'historique réel (chaque série de travail 
     F.rejeu.attendus.forEach((a) => {
       const se = parDebut[a.seance];
       const s = se.series[a.indice];
-      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s));
+      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s)).records;
       const p = Mo.phraseDeRecord(r, NOM_COURT[s.exercise_slug], se.debut);
       if (JSON.stringify(p) !== JSON.stringify(a.phrase)) {
         fautes.push(a.seance + ' #' + a.indice + ' : ' + JSON.stringify(p) + ' ≠ ' + JSON.stringify(a.phrase));
@@ -117,7 +117,7 @@ describe('§9.23 — les cas d\'une règle chacun', () => {
     test(c.titre, () => {
       const se = seanceDe(c.seance);
       const s = se.series[c.indice];
-      const r = Mo.recordsBattus(c.historique.map(seanceDe), se, c.indice, optionsDe(s));
+      const r = Mo.recordsBattus(c.historique.map(seanceDe), se, c.indice, optionsDe(s)).records;
       expect(comparer(r, c.records)).toEqual([]);
       expect(Mo.phraseDeRecord(r, NOM_COURT[s.exercise_slug], se.debut)).toEqual(c.phrase);
     });
@@ -296,13 +296,13 @@ describe('120 (D1) — la force estimée n’est plus un record', () => {
     const hist = [{ debut: '2026-09-01T18:00', series: [t(90, 10)] }, { debut: '2026-09-08T18:00', series: [t(100, 12)] }];
     const se = { debut: '2026-09-15T18:00', series: [t(100, 10)] };
     // Avant D1 : `[{ type: 'un_rm_estime', valeur: 133.3 }]` — une série moins bonne que 100 × 12, médaillée.
-    expect(Mo.recordsBattus(hist, se, 0, { equipement: 'barre' })).toEqual([]);
+    expect(Mo.recordsBattus(hist, se, 0, { equipement: 'barre' }).records).toEqual([]);
     expect(Mo.phraseDeRecord([], 'presse', se.debut)).toBeNull();
   });
   test('une vraie barre reste un record, sans « 1RM estimé » dans la médaille', () => {
     const hist = [{ debut: '2026-09-01T18:00', series: [t(140, 5)] }];
     const se = { debut: '2026-09-15T18:00', series: [t(142.5, 5)] };
-    const r = Mo.recordsBattus(hist, se, 0, { equipement: 'barre' });
+    const r = Mo.recordsBattus(hist, se, 0, { equipement: 'barre' }).records;
     expect(r.map((x) => x.type)).toEqual(['charge_a_reps', 'charge_max']);
     expect(Mo.phraseDeRecord(r, 'presse', se.debut)[0]).not.toMatch(/1RM|estim/);
   });

@@ -13,7 +13,7 @@ const passee = (jour, ...series) => ({ debut: '2026-0' + jour + 'T10:00:00Z', se
 const aujourdhui = '2026-09-01T10:00:00Z';
 // Les records de la série `i` de la séance du jour, face à l'historique.
 const records = (histo, series, i, options) =>
-  Modele.recordsBattus(histo, { debut: aujourdhui, series: series }, i === undefined ? series.length - 1 : i, options || {});
+  Modele.recordsBattus(histo, { debut: aujourdhui, series: series }, i === undefined ? series.length - 1 : i, options || {}).records;
 const de = (r, type) => r.filter((x) => x.type === type)[0] || null;
 
 describe('153 (A) — l’allure pour au moins N', () => {

@@ -16,6 +16,7 @@ const EXCEPTIONS = [
   { re: /Kotarsky 2018/, raison: 'une source citée (la progression au poids du corps), pas une phrase du coach' },
   { re: /si tu restes à/, raison: 'la carte « plus léger que prévu » de la réaction en séance (MOTEUR §9.39, I115 à I122)' },
   { re: /te les compte : tu restes à/, raison: 'le détail du dépassement (MOTEUR §9.x, I71) : une carte, pas la consigne' },
+  { re: /'Une rep de plus à '/, raison: 'la phrase de la médaille BRONZE (`phraseDeRecord`, MOTEUR §9.23, delta du 11/12/2026) : un fait de record, jamais la consigne' },
   { re: /sans rep de plus|pas de rep de plus|jamais une rep de plus/, raison: 'les négations de reprise et de bord (exemptées d’I162 sens 2, vérifiées par la négation : jamais devant monte_reps)' }
 ];
 

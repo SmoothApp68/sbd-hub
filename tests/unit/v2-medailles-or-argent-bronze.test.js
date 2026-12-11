@@ -1,0 +1,176 @@
+/** @jest-environment node */
+//
+// LES MÉDAILLES : OR, ARGENT, BRONZE (MOTEUR §9.23, delta du 11/12/2026).
+//
+// `recordsBattus` rend `{ records, mieux }` ; le niveau se DÉRIVE du type (`niveauDesRecords`, aucune colonne) ; la constante unique
+// `DATE_BASCULE_RECORDS` sépare l'ancienne règle (`volume_seance` compté) de la nouvelle. Chaque cas ci-dessous est DISCRIMINANT :
+// sa fixture déclenche le chemin visé (le cas voisin, sans la condition, donne autre chose).
+
+process.env.TZ = 'Europe/Paris';
+global.self = global;
+const Modele = require('../../v2/js/modele.js');
+require('../../v2/js/profil.js');
+require('../../v2/js/periode.js');
+require('../../v2/js/moteur.js');
+const Jeu = require('../../v2/js/jeu.js');
+
+const J = (d) => d + 'T10:00:00.000Z';
+const APRES = '2026-12-20', AVANT_LA_BASCULE = '2026-12-01';
+let n = 0;
+const S = (kg, reps, extra) => Object.assign({ id: 'x' + (++n), exercise_slug: 'sq', type_serie: 'travail', charge_kg: kg, reps }, extra || {});
+const seanceDe = (jour, series) => ({ debut: J(jour), series });
+const battus = (histo, jour, series, i, options) => Modele.recordsBattus(histo, seanceDe(jour, series), i === undefined ? series.length - 1 : i, options || {});
+const nb = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
+const types = (r) => r.records.map((x) => x.type);
+
+// L'historique qui pose les lignes : 105 × 1 (la plus lourde), 95 × 10 (ligne des 10 reps), 100 × 8 (ligne des 8 reps).
+const HISTO = [seanceDe('2026-11-02', [S(105, 1)]), seanceDe('2026-11-09', [S(95, 10)]), seanceDe('2026-11-16', [S(100, 8)])];
+
+describe('la constante et la dérivation du niveau', () => {
+  test('DATE_BASCULE_RECORDS est unique et dite par le modèle', () => {
+    expect(Modele.DATE_BASCULE_RECORDS).toBe('2026-12-11');
+    expect(Modele.avantLaBascule('2026-12-10T23:00:00Z')).toBe(true);
+    expect(Modele.avantLaBascule('2026-12-11T00:00:00Z')).toBe(false);
+    expect(Modele.avantLaBascule(null)).toBe(true);
+  });
+  test('niveauDesRecords : or, argent, bronze ; un charge_a_reps qui est aussi charge_max est or', () => {
+    const n2 = Modele.niveauDesRecords;
+    expect(n2([{ type: 'charge_max' }])).toBe('or');
+    expect(n2([{ type: 'charge_a_reps', reps: 10 }])).toBe('argent');
+    expect(n2([{ type: 'charge_a_reps', reps: 5 }, { type: 'charge_max' }])).toBe('or');
+    expect(n2([{ type: 'reps_a_charge', charge: 100 }])).toBe('bronze');
+    expect(n2([{ type: 'reps_a_charge', charge: 0 }])).toBe('or');
+    expect(n2([{ type: 'duree_s' }])).toBe('or');
+    expect(n2([{ type: 'volume_seance' }])).toBe('bronze');
+    expect(n2([{ type: 'un_rm_estime' }])).toBe(null);
+  });
+});
+
+describe('un cas par niveau (après la bascule)', () => {
+  test('OR : la charge la plus lourde, tout nombre de reps — aucun seuil d’historique', () => {
+    const r = battus(HISTO, APRES, [S(110, 3)]);
+    expect(types(r)).toContain('charge_max');
+    expect(r.records.every((x) => x.niveau === 'or')).toBe(true);
+    expect(Modele.niveauDesRecords(r.records)).toBe('or');
+  });
+  test('ARGENT : fait monter la ligne des 10 reps (100 > 95), sans être l’or (105 est plus lourd)', () => {
+    const r = battus(HISTO, APRES, [S(100, 10)]);
+    expect(types(r)).toEqual(['charge_a_reps']);
+    expect(r.records[0]).toMatchObject({ reps: 10, valeur: 100, ancien: 95, niveau: 'argent' });
+    expect(nb(Modele.phraseDeRecord(r.records, 'squat', J(APRES))[0])).toBe('Record à 10 reps : 100 kg.');
+  });
+  test('ARGENT à une ligne du tableau seulement : 6 reps font monter la ligne des 5 (et non « 6 reps »)', () => {
+    const histo = [seanceDe('2026-11-02', [S(105, 1)]), seanceDe('2026-11-09', [S(90, 5)])];
+    const r = battus(histo, APRES, [S(100, 6)]);
+    expect(r.records[0]).toMatchObject({ type: 'charge_a_reps', reps: 5, niveau: 'argent' });
+  });
+  test('BRONZE : une rep de plus à une charge > 0 déjà faite (100 × 8 → 9)', () => {
+    const r = battus(HISTO, APRES, [S(100, 9)]);
+    expect(types(r)).toEqual(['reps_a_charge']);
+    expect(r.records[0]).toMatchObject({ valeur: 9, charge: 100, ancien: 8, niveau: 'bronze' });
+    expect(nb(Modele.phraseDeRecord(r.records, 'squat', J(APRES))[0])).toBe('Une rep de plus à 100 kg : 9.');
+  });
+  test('MIEUX : 12 → 15 reps à charge fixe n’est pas une médaille (la ligne grise, rien au journal)', () => {
+    const histo = [seanceDe('2026-11-02', [S(120, 1)]), seanceDe('2026-11-09', [S(100, 12)])];
+    const r = battus(histo, APRES, [S(100, 15)]);
+    expect(r.records).toEqual([]);
+    expect(r.mieux).toHaveLength(1);
+    expect(r.mieux[0]).toMatchObject({ type: 'reps_a_charge', valeur: 15, charge: 100, ancien: 12 });
+    expect(nb(Modele.phraseDuMieux(r.mieux, J(APRES))[0])).toBe('100 kg × 15 : ta meilleure à 100 kg.');
+    expect(nb(Modele.phraseDuMieux(r.mieux, J(APRES))[1])).toMatch(/^Avant : × 12, le /);
+  });
+});
+
+describe('au plus un bronze, jamais avec un or ou un argent du même exercice', () => {
+  test('DISCRIMINANT — un bronze écarté par un or de la même séance (et il reste seul sans lui)', () => {
+    const seul = battus(HISTO, APRES, [S(100, 9)], 0);
+    expect(types(seul)).toEqual(['reps_a_charge']);
+    const avecOr = [S(100, 9), S(110, 1)];
+    expect(battus(HISTO, APRES, avecOr, 0).records).toEqual([]);
+    expect(types(battus(HISTO, APRES, avecOr, 1))).toContain('charge_max');
+  });
+  test('deux bronzes dans la séance : le plus haut seul garde sa médaille', () => {
+    const histo = [seanceDe('2026-11-02', [S(105, 1)]), seanceDe('2026-11-16', [S(100, 8)]), seanceDe('2026-11-20', [S(90, 8)])];
+    const duo = [S(90, 9), S(100, 9)];
+    expect(types(battus(histo, APRES, [S(90, 9)], 0))).toEqual(['reps_a_charge']);   // seul, le 90 × 9 est un bronze
+    expect(battus(histo, APRES, duo, 0, {}).records).toEqual([]);
+  });
+});
+
+describe('les garde-fous, inchangés', () => {
+  test('première séance de l’exercice : aucune médaille (rien à battre)', () => {
+    expect(battus([], APRES, [S(100, 5)])).toEqual({ records: [], mieux: [] });
+  });
+  test('haltères : la fenêtre est de 12 mois — un 150 d’il y a 14 mois n’existe plus, et sans séance dans la fenêtre : rien', () => {
+    const vieux = [seanceDe('2025-10-01', [S(30, 10)])];
+    expect(battus(vieux, APRES, [S(32, 10)], 0, { equipement: 'haltere' })).toEqual({ records: [], mieux: [] });
+    // le même historique à la barre (toute la vie) : médaille
+    expect(battus(vieux, APRES, [S(32, 10)], 0, { equipement: 'barre' }).records.length).toBeGreaterThan(0);
+    // des haltères dans la fenêtre : médaille
+    const recent = [seanceDe('2026-06-01', [S(30, 10)])];
+    expect(battus(recent, APRES, [S(32, 10)], 0, { equipement: 'haltere' }).records.length).toBeGreaterThan(0);
+  });
+  test('poids du corps (charge vide) : le plus de reps est un or, une rep de moins rien', () => {
+    const histo = [seanceDe('2026-11-02', [S(null, 8)])];
+    const r = battus(histo, APRES, [S(null, 9)], 0, { corps: true });
+    expect(r.records[0]).toMatchObject({ type: 'reps_a_charge', charge: 0, valeur: 9, niveau: 'or' });
+    expect(nb(Modele.phraseDeRecord(r.records, 'tractions', J(APRES))[0])).toBe('Record au poids du corps : 9 reps.');
+    expect(battus(histo, APRES, [S(null, 7)], 0, { corps: true })).toEqual({ records: [], mieux: [] });
+  });
+  test('élastique par nom : ni médaille, ni ligne grise — même fixture qu’en kg, qui, elle, fait un record', () => {
+    const veille = [seanceDe('2026-12-18', [S(-35, 10)])];
+    const enKg = battus(veille, APRES, [S(-35, 12)], 0);
+    expect(enKg.records.length + enKg.mieux.length).toBeGreaterThan(0);
+    expect(battus(veille, APRES, [S(-35, 12, { elastique: 'Noir' })], 0)).toEqual({ records: [], mieux: [] });
+  });
+  test('une série de mobilité ne fait rien', () => {
+    expect(battus(HISTO, APRES, [S(110, 3)], 0, { sansRecord: true })).toEqual({ records: [], mieux: [] });
+  });
+});
+
+describe('le passé : la bascule datée, sans DELETE', () => {
+  const serie = [S(100, 5), S(100, 5), S(100, 5)];
+  const histo = [seanceDe('2026-11-02', [S(100, 5)])];
+  test('avant la bascule : l’ancienne règle (volume_seance compté) ; après : plus de volume_seance', () => {
+    const avant = battus(histo, AVANT_LA_BASCULE, serie, 1);
+    expect(types(avant)).toContain('volume_seance');
+    const apres = battus(histo, APRES, serie, 1);
+    expect(types(apres)).not.toContain('volume_seance');
+  });
+  test('avant la bascule, un record à tous les N reps reste ce qu’il était (charge_a_reps à N reps réels)', () => {
+    const h = [seanceDe('2026-11-02', [S(95, 6)]), seanceDe('2026-11-09', [S(105, 1)])];
+    expect(battus(h, AVANT_LA_BASCULE, [S(100, 6)], 0).records[0]).toMatchObject({ type: 'charge_a_reps', reps: 6 });
+  });
+});
+
+describe('le jeu : XP or > argent > bronze, l’acquis gardé', () => {
+  const ligne = (id, type, jour, extra) => Object.assign({ set_id: id, session_id: 's', exercise_slug: 'sq', type, valeur: 1, battu_le: J(jour) }, extra || {});
+  const xp = (journal) => Jeu.etatDuJeu({ aujourdhui: '2026-12-30', seances: [], series: [], catalogue: {}, journal, maximums: [], exercicesFaits: 0 }).xp.records;
+  test('après la bascule : or 30, argent 20, bronze 8 ; une série médaillée compte une fois', () => {
+    expect(xp([ligne('a', 'charge_max', APRES)])).toBe(30);
+    expect(xp([ligne('a', 'charge_a_reps', APRES, { reps: 10 })])).toBe(20);
+    expect(xp([ligne('a', 'reps_a_charge', APRES, { charge: 100 })])).toBe(8);
+    expect(xp([ligne('a', 'charge_a_reps', APRES), ligne('a', 'charge_max', APRES)])).toBe(30);
+  });
+  test('avant la bascule : 20 XP par médaille, comme avant (l’acquis ne baisse pas)', () => {
+    expect(xp([ligne('a', 'reps_a_charge', AVANT_LA_BASCULE, { charge: 100 }), ligne('b', 'charge_max', AVANT_LA_BASCULE)])).toBe(40);
+  });
+});
+
+describe('la lecture unique du journal (faits.recordsDuJournal)', () => {
+  const Faits = require('../../v2/js/faits.js');
+  const faits = Faits.creer();
+  const l = (id, type, jour, extra) => Object.assign({ set_id: id, session_id: 's', exercise_slug: 'sq', type, valeur: 1, battu_le: J(jour) }, extra || {});
+  test('un volume_seance écrit à la bascule ou après (vieux client) n’est plus lu ; avant, il reste ; le niveau se dérive par série', () => {
+    const journal = [l('a', 'volume_seance', AVANT_LA_BASCULE), l('b', 'volume_seance', APRES), l('c', 'charge_a_reps', APRES),
+      l('c', 'charge_max', APRES), l('d', 'reps_a_charge', APRES, { charge: 100 })];
+    const lues = faits.recordsDuJournal({ journal });
+    expect(lues.map((x) => x.set_id + ':' + x.type).sort()).toEqual(['a:volume_seance', 'c:charge_a_reps', 'c:charge_max', 'd:reps_a_charge']);
+    const niveau = (id) => lues.filter((x) => x.set_id === id)[0].niveau;
+    expect([niveau('a'), niveau('c'), niveau('d')]).toEqual(['bronze', 'or', 'bronze']);
+  });
+  test('medaillesParNiveau : le total et les trois listes, une seule fonction', () => {
+    const m = faits.medaillesParNiveau([{ niveau: 'or' }, { niveau: 'argent' }, { niveau: 'bronze' }, { niveau: 'bronze' }]);
+    expect([m.total, m.or.length, m.argent.length, m.bronze.length]).toEqual([4, 1, 1, 2]);
+  });
+});

@@ -595,12 +595,13 @@
       se.series.forEach(function (x, k) {
         if (!x || !Modele.estTravail(x)) return;
         if (slugSeul !== null && x.exercise_slug !== slugSeul) return;
-        var r = Modele.recordsBattus(seancesDuSlug(c, x.exercise_slug), se, k, Object.assign({ partage: partage }, optionsDesRecords(c, x.exercise_slug)));
+        var r = Modele.recordsBattus(seancesDuSlug(c, x.exercise_slug), se, k, Object.assign({ partage: partage }, optionsDesRecords(c, x.exercise_slug))).records;
         if (!r.length) return;
         var nom = Modele.nomCourt(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
         // 58-2 — `serieId` : le journal écrit une ligne par série et par type.
         out.push({ seanceId: se.id, serieId: x.id, debut: se.debut, slug: x.exercise_slug,
-                   nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(x), records: r });
+                   nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(x), records: r,
+                   niveau: Modele.niveauDesRecords(r) });
       });
       return out;
     }
@@ -682,10 +683,12 @@
       return function (slug) { return index[slug] ? index[slug].nom : slug; };
     }
 
+    // `{ records, mieux }` d'une série de la séance en cours : `records` les médailles (le journal, les comptes), `mieux` la ligne
+    // grise (bat l'ancienne règle sans médaille : ni journal, ni compte).
     function recordsDeLaSerie(c, seance, iExo, iSerie, lue) {
       var v = lue || seanceDesRecords(seance);
       var k = v.positions[iExo + ':' + iSerie];
-      if (k === undefined) return [];
+      if (k === undefined) return { records: [], mieux: [] };
       var slug = v.series[k].exercise_slug;
       return Modele.recordsBattus(historiqueDesRecords(c, seance, slug), v, k, optionsDesRecords(c, slug));
     }
@@ -701,15 +704,31 @@
       var v = seanceDesRecords(seance), index = c.catalogue(), out = [];
       seance.exercices.forEach(function (exo, i) {
         (exo.series || []).forEach(function (s, j) {
-          var r = recordsDeLaSerie(c, seance, i, j, v);
+          var r = recordsDeLaSerie(c, seance, i, j, v).records;
           if (!r.length) return;
           var nom = Modele.nomCourt(index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug);
           var ligne = { nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(s) };
           if (avecPhrase) ligne.phrase = Modele.phraseDeRecord(r, nom, seance.debut, nomCompletDuCatalogue(c));
           // social 2 — « Partager en image » : la série médaillée et ses records bruts (l'écart, la courbe), jamais recalculés ailleurs.
+          // Le niveau (or, argent, bronze) ne se pose qu'avec la phrase ou le détail : la forme sans option reste celle d'avant.
+          if (avecPhrase || avecDetail) ligne.niveau = Modele.niveauDesRecords(r);
           if (avecDetail) { ligne.slug = exo.exercise_slug; ligne.serie = s; ligne.records = r; }
           out.push(ligne);
         });
+      });
+      // Rangées par niveau (or, argent, bronze), l'ordre de la séance gardé dans un niveau.
+      if (!avecPhrase && !avecDetail) return out;
+      var rang = function (l) { return Modele.NIVEAUX_DES_MEDAILLES.indexOf(l.niveau); };
+      return out.map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) { return rang(a.l) - rang(b.l) || a.i - b.i; })
+        .map(function (x) { return x.l; });
+    }
+
+    // LES MÉDAILLES D'UNE LISTE DE SÉRIES MÉDAILLÉES (`recordsDuMois`, `recordsDuJour`) PAR NIVEAU : le total et les trois listes.
+    // La seule fonction du bilan (l'année, le mois, le récap) : rien ne se recompte ailleurs.
+    function medaillesParNiveau(entrees) {
+      var out = { total: 0, or: [], argent: [], bronze: [] };
+      (entrees || []).forEach(function (m) {
+        if (out[m.niveau]) { out[m.niveau].push(m); out.total += 1; }
       });
       return out;
     }
@@ -1035,7 +1054,7 @@
       var v = seanceDesRecords(seance), out = [];
       seance.exercices.forEach(function (exo, i) {
         (exo.series || []).forEach(function (s, j) {
-          recordsDeLaSerie(c, seance, i, j, v).forEach(function (r) {
+          recordsDeLaSerie(c, seance, i, j, v).records.forEach(function (r) {
             out.push(ligneDuJournal(r, { id: s.id, exercise_slug: exo.exercise_slug }, seance, userId));
           });
         });
@@ -1071,12 +1090,25 @@
                            'volume_seance', 'duree_s', 'distance_m', 'allure', 'denivele_m', 'etages', 'marche'];
     var TYPES_HORS_RECORDS = ['un_rm_estime'];
     function estUnRecord(l) { return !!l && TYPES_HORS_RECORDS.indexOf(l.type) < 0; }
+    // LA BASCULE DES MÉDAILLES : une ligne `volume_seance` écrite à la date de bascule ou après (un vieux client PWA) n'est plus lue —
+    // ni par le jeu, ni par la guilde, ni par le récap, ni par les bilans ; avant, elle reste (le passé garde l'acquis).
+    function estLueDuJournal(l) {
+      return estUnRecord(l) && !(l.type === 'volume_seance' && !Modele.avantLaBascule(l.battu_le));
+    }
     function recordsDuJournal(c, filtre) {
       var f = filtre || {};
       var instant = function (x) { var t = Date.parse(x); return isNaN(t) ? null : t; };
       var depuis = f.depuis ? instant(f.depuis) : null, jusqua = f.jusqua ? instant(f.jusqua) : null;
+      // Le niveau d'une ligne : celui de SA série (toutes les lignes de la série, quel que soit le filtre), dérivé du type.
+      var parSerie = {};
+      (c.journal || []).forEach(function (l) {
+        if (!estLueDuJournal(l) || !l.set_id) return;
+        (parSerie[l.set_id] = parSerie[l.set_id] || []).push(l);
+      });
+      var niveaux = {};
+      Object.keys(parSerie).forEach(function (id) { niveaux[id] = Modele.niveauDesRecords(parSerie[id]); });
       return (c.journal || []).filter(function (l) {
-        if (!estUnRecord(l)) return false;
+        if (!estLueDuJournal(l)) return false;
         if (f.slug && l.exercise_slug !== f.slug) return false;
         if (f.seance && l.session_id !== f.seance) return false;
         if (f.type && l.type !== f.type) return false;
@@ -1084,7 +1116,7 @@
         if (depuis !== null && (t === null || t < depuis)) return false;
         if (jusqua !== null && (t === null || t > jusqua)) return false;
         return true;
-      }).map(function (l) { return Object.assign({}, l); }).sort(function (a, b) {
+      }).map(function (l) { return Object.assign({}, l, { niveau: l.set_id ? niveaux[l.set_id] : Modele.niveauDesRecords([l]) }); }).sort(function (a, b) {
         var ta = instant(a.battu_le) || 0, tb = instant(b.battu_le) || 0;
         if (ta !== tb) return ta - tb;
         return ORDRE_DES_TYPES.indexOf(a.type) - ORDRE_DES_TYPES.indexOf(b.type);
@@ -1118,7 +1150,7 @@
       (lignes || []).forEach(function (l) {
         // 120 (D1) — une ligne `un_rm_estime` n'est pas un record : une série médaillée par elle seule n'a pas de
         // médaille (audit 05 #2 : « 1 record » dans le fil).
-        if (!estUnRecord(l) || !l.set_id) return;
+        if (!estLueDuJournal(l) || !l.set_id) return;
         if (!parSerie[l.set_id]) { parSerie[l.set_id] = []; ordre.push(l.set_id); }
         parSerie[l.set_id].push(l);
       });
@@ -1133,7 +1165,7 @@
         return { serieId: id, slug: slug, battu_le: ls[0].battu_le || null, rang: rang,
                  nom: nom.charAt(0).toUpperCase() + nom.slice(1),
                  mesure: serie ? Modele.formatMesure(serie) : null,
-                 types: ls.map(function (l) { return l.type; }) };
+                 types: ls.map(function (l) { return l.type; }), niveau: Modele.niveauDesRecords(ls) };
       }).sort(function (a, b) { return instant(a.battu_le) - instant(b.battu_le) || a.rang - b.rang; });
     }
 
@@ -2690,6 +2722,7 @@
       historiqueDesRecords: historiqueDesRecords,
       seanceDesRecords: seanceDesRecords,
       recordsDeLaSerie: recordsDeLaSerie,
+      medaillesParNiveau: medaillesParNiveau,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,
       estLaPremiereSeance: estLaPremiereSeance,

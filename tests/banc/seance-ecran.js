@@ -16082,8 +16082,9 @@ const SETS_IMPORTES = [
         lignes: Array.from(document.querySelectorAll('#recap-corps .recap-rec .l1')).map((x) => x.textContent) };
     });
     ok('[P55] DISCRIMINANT — les records du jour : plus dans la feuille « Terminer », dans le récap (71)',
-      feuille55 === 0 && sp(fin.tete) === '2 records' &&
-        JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé u55 : 125 kg × 5', 'Médaillé u55 : 100 kg × 5']),
+      // 11/12/2026 — les médailles : le volume de la séance n'est plus un record ; 125 × 5 (la plus lourde : or) reste seule.
+      feuille55 === 0 && sp(fin.tete) === '1 record' &&
+        JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé u55 : 125 kg × 5']),
       JSON.stringify([feuille55, fin]));
     await fermerRecapBanc();
     await garderRecap(false);
@@ -16108,8 +16109,8 @@ const SETS_IMPORTES = [
       som.length === 6 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
-    ok('[P55] le bloc Records dit le dernier, « Médaillé u55 100 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 100 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
+    ok('[P55] le bloc Records dit le dernier, « Médaillé u55 125 kg × 5 », daté d’aujourd’hui',
+      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
 
@@ -16191,9 +16192,9 @@ const SETS_IMPORTES = [
     });
     await attendre(900);
     const rec = await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois')).map((x) => x.textContent));
-    ok('[P55] la liste des records du mois porte les deux records de la séance',
+    ok('[P55] la liste des records du mois porte le record de la séance (le volume n\u2019en est plus un)',
       rec.filter((x) => /Médaillé u55 125\s*kg\s*×\s*5/.test(sp(x))).length === 1 &&
-        rec.filter((x) => /Médaillé u55 100\s*kg\s*×\s*5/.test(sp(x))).length === 1, JSON.stringify(rec));
+        rec.filter((x) => /Médaillé u55 100\s*kg\s*×\s*5/.test(sp(x))).length === 0, JSON.stringify(rec));
     await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois'))
       .filter((x) => /Médaillé u55 125/.test(x.textContent.replace(/\u00a0/g, ' ')))[0].click());
     await attendre(1200);
@@ -16464,24 +16465,22 @@ const SETS_IMPORTES = [
     const derniere = debutsJ[N58 - 1];
     const lJ = (i, t) => lignesDe(setsJ[i]).filter((x) => x.type === t)[0] || {};
     const debutJ = (base.sessions.filter((x) => x.id === enCoursJ)[0] || {}).debut;
-    ok('[J58] DISCRIMINANT — « Terminer » écrit une ligne par série et par type : 150 × 2 (charge pour 2 reps, la plus lourde, cap rond), 100 × 5 (volume), 147,5 × 6 (reps à charge ; 120, D1 : plus de 1RM estimé)',
+    // 11/12/2026 — LES MÉDAILLES : 150 × 2 est l'OR (la plus lourde : ligne des 1 rep, charge la plus lourde, cap rond) ; 100 × 5 ne bat rien (le
+    // volume de la séance n'est plus un record) ; 147,5 × 6 serait un BRONZE (une rep de plus à 147,5), ÉCARTÉ par l'or du même exercice.
+    ok('[J58] DISCRIMINANT — « Terminer » écrit une ligne par série et par type : 150 × 2 (ligne des 1 rep, la plus lourde, cap rond : l’or) ; 100 × 5 rien ; 147,5 × 6 rien (le bronze, écarté par l’or du même exercice)',
       setsJ.length === 3 && typesDe(setsJ[0]) === 'cap,charge_a_reps,charge_max' &&
-        typesDe(setsJ[1]) === 'volume_seance' && typesDe(setsJ[2]) === 'reps_a_charge' &&
-        base.records.filter((x) => x.session_id === enCoursJ).length === 5 &&
+        typesDe(setsJ[1]) === '' && typesDe(setsJ[2]) === '' &&
+        base.records.filter((x) => x.session_id === enCoursJ).length === 3 &&
         !base.records.some((x) => x.type === 'un_rm_estime'),
       JSON.stringify(base.records.filter((x) => x.session_id === enCoursJ).map((x) => [x.set_id, x.type])));
     ok('[J58] chaque ligne porte ce que la médaille a constaté : la charge d’un « reps à charge », l’unité d’un volume, l’ancien record et sa date',
-      presDe(lJ(0, 'charge_a_reps').valeur, 150) && lJ(0, 'charge_a_reps').reps === 2 &&
+      presDe(lJ(0, 'charge_a_reps').valeur, 150) && lJ(0, 'charge_a_reps').reps === 1 &&
         presDe(lJ(0, 'charge_a_reps').ancien, 147.5) && lJ(0, 'charge_a_reps').ancien_le === derniere &&
-        presDe(lJ(1, 'volume_seance').valeur, 800) && lJ(1, 'volume_seance').unite === 'kg' &&
-        presDe(lJ(1, 'volume_seance').ancien, 737.5) &&
-        presDe(lJ(2, 'reps_a_charge').valeur, 6) && presDe(lJ(2, 'reps_a_charge').charge, 147.5) &&
-        presDe(lJ(2, 'reps_a_charge').ancien, 5) &&
         base.records.filter((x) => x.session_id === enCoursJ).every((x) => x.battu_le === debutJ && x.sur_douze_mois === false),
       JSON.stringify(base.records.filter((x) => x.session_id === enCoursJ)));
-    ok('[J58] le récap (71) montre ces trois séries, la feuille plus aucune — le journal garde ce qu’il affiche',
+    ok('[J58] le récap (71) montre la série médaillée, la feuille plus aucune — le journal garde ce qu’il affiche',
       feuilleJ === 0 &&
-      JSON.stringify(finJ) === JSON.stringify(['Journal u58 : 150 kg × 2', 'Journal u58 : 100 kg × 5', 'Journal u58 : 147,5 kg × 6']),
+      JSON.stringify(finJ) === JSON.stringify(['Journal u58 : 150 kg × 2']),
       JSON.stringify([feuilleJ, finJ]));
     await fermerRecapBanc();
     await garderRecap(false);
@@ -16494,8 +16493,8 @@ const SETS_IMPORTES = [
     await attendreQue(async () => base.ecrituresRecords.length > ecrituresAvantC && (await fileJ()).length === 0, 15000);
     const renvoi = base.ecrituresRecords.slice(ecrituresAvantC);
     ok('[J58] DISCRIMINANT — le renvoi : les mêmes lignes repartent, AUCUN doublon, AUCUN refus (un ajout qui ignore, jamais un upsert qui modifie)',
-      renvoi.length >= 1 && renvoi.every((x) => x.ignorer && !x.fusionner) && renvoi.some((x) => x.n === 5) &&
-        base.records.filter((x) => x.session_id === enCoursJ).length === 5 &&
+      renvoi.length >= 1 && renvoi.every((x) => x.ignorer && !x.fusionner) && renvoi.some((x) => x.n === 3) &&
+        base.records.filter((x) => x.session_id === enCoursJ).length === 3 &&
         base.journal.filter((j) => j.op === 'refus').length === refusAvant,
       JSON.stringify([renvoi, base.journal.filter((j) => j.op === 'refus').slice(refusAvant)]));
 
@@ -23116,7 +23115,7 @@ const SETS_IMPORTES = [
     const feuilleA = await terminerR(true);
     const a = await recapVu();
     ok('[R71] (a) lot 3 — l’écran de fin montre les quatre chiffres et les records AVANT « Terminer », le jeu replié ; ni « Fermer » ni « Voir la séance » ; il garde son compte',
-      feuilleA.records === 2 && feuilleA.tuiles === 4 && feuilleA.recapFinComplet === 0 && feuilleA.jeuReplie &&
+      feuilleA.records === 1 && feuilleA.tuiles === 4 && feuilleA.recapFinComplet === 0 && feuilleA.jeuReplie &&
       /^4 séries de travail enregistrées$/.test(feuilleA.entete.replace(/[\u00a0\u202f]/g, ' ')), nbR(feuilleA));
     ok('[R71] (a) lot 3 — la salle d’avant (« Garage R71 ») est ÉCRITE EN CLAIR sur la ligne de l’écran de fin',
       /Garage R71/.test(feuilleA.resume), nbR(feuilleA.resume));
@@ -23135,12 +23134,11 @@ const SETS_IMPORTES = [
       nbR(a.tuiles));
     ok('[R71] (a) la comparaison : « 3,8 t soulevées : à peu près … » (sous « Détail » depuis le lot 3)',
       /^3,8 t soulevées : à peu près .+\.$/.test((a.comp || '').replace(/[\u00a0\u202f]/g, ' ')), nbR(a.comp));
-    // Deux records : la série 1 (80 kg à 12, contre 79) et la série 4 (le volume de la séance passe 3 792 kg).
-    // 140 : le volume de la séance reste un record (revient sur 137, D9).
+    // Un record : la série 1 (80 kg à 12, contre 79 : l'or). 11/12/2026 — les médailles : le volume de la séance (série 4) n'est plus un record.
     // 29/11/2026 (« Les paris en coulisse ») — plus aucun bloc des paris au récap : ni « Ce que le coach avait visé », ni « Paris tenus ».
     ok('[R71] (a) les records (or), puis sous « Détail » les séries par muscle (la fonction du bloc Volume) ; plus de bloc des paris',
-      a.groupes.map((g) => g.trim()).slice(0, 4).join(' | ') === '2 records | Séries par muscle' &&
-      nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing r71 : 80 kg × 12', 'Rowing r71 : 80 kg × 12']),
+      a.groupes.map((g) => g.trim()).slice(0, 4).join(' | ') === '1 record | Séries par muscle' &&
+      nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing r71 : 80 kg × 12']),
       nbR([a.groupes, a.muscles, a.records]));
     // 211 — cette séance n'est pas la première (quatre avant elle) : pas de « Point de départ ». 29/11/2026 : ni phrase des paris, ni « Mon premier pari »,
     // ni ligne de pari au récap (le compte vit à Profil › À propos de ton coach).
@@ -23181,7 +23179,7 @@ const SETS_IMPORTES = [
     const choixListe = await page.evaluate(() => Array.from(document.querySelectorAll('#recap-corps .recap-partage-choix')).map((b) => b.textContent.replace(/[\u00a0\u202f]/g, ' ')));
     ok('[R214] 19/11 — un seul « Partager » : fermé au départ, aucun bouton sur les lignes de records ; ouvert, ses choix (texte, image de la séance, un par record)',
       choixAvant.ferme === true && choixAvant.boutonsParRecord === 0 &&
-      nbR(choixListe) === nbR(['Résumé en texte', 'Image de la séance', 'Image du record : Rowing r71', 'Image du record : Rowing r71']), nbR([choixAvant, choixListe]));
+      nbR(choixListe) === nbR(['Résumé en texte', 'Image de la séance', 'Image du record : Rowing r71']), nbR([choixAvant, choixListe]));
     await page.evaluate(() => Array.from(document.querySelectorAll('#recap-corps .recap-partage-choix')).filter((b) => b.textContent === 'Résumé en texte')[0].click());
     await attendreQue(() => page.evaluate(() => !!window.__p214.recu));
     await page.evaluate(() => {
@@ -23197,7 +23195,7 @@ const SETS_IMPORTES = [
         texte: window.__p214.recu && window.__p214.recu.text, copie: window.__p214.copie, libelle: c ? c.textContent : b.textContent };
     });
     ok('[R214] « Partager » : bouton secondaire ; le texte court (titre, séries de travail, tonnage, records) part à la feuille de partage',
-      partage.present && partage.secondaire && /^.+\n4 séries de travail · 3,8.t\n2 records :\n• Rowing r71 : 80\skg × 12\n• Rowing r71 : 80\skg × 12$/.test(partage.texte || '') &&
+      partage.present && partage.secondaire && /^.+\n4 séries de travail · 3,8.t\n1 record :\n• Rowing r71 : 80\skg × 12$/.test(partage.texte || '') &&
       !/coach|http/i.test(partage.texte || ''), nbR(partage));
     ok('[R214] sans feuille de partage : copié dans le presse-papiers, le bouton dit « Copié »', partage.copie === partage.texte && partage.libelle === 'Copié', nbR(partage));
     // (g) — attendre que tout soit monté, puis l'espion : rien n'a été écrit PAR le récap.

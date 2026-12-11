@@ -89,13 +89,13 @@ describe('185 — les records ignorent la série hors calcul (le journal est imm
   const seance = (series) => ({ debut: '2026-09-20T18:00:00.000Z', series });
   const passee = { debut: '2026-09-10T18:00:00.000Z', series: [brute(125, 5)] };
   test('une série de travail au-dessus du meilleur fait un record', () => {
-    expect(Modele.recordsBattus([passee], seance([brute(155, 5)]), 0, { equipement: 'barre' }).length).toBeGreaterThan(0);
+    expect(Modele.recordsBattus([passee], seance([brute(155, 5)]), 0, { equipement: 'barre' }).records.length).toBeGreaterThan(0);
   });
   test('DISCRIMINANT : la même série marquée hors calcul n’en fait aucun', () => {
-    expect(Modele.recordsBattus([passee], seance([brute(155, 5, { hors_calcul: true })]), 0, { equipement: 'barre' })).toEqual([]);
+    expect(Modele.recordsBattus([passee], seance([brute(155, 5, { hors_calcul: true })]), 0, { equipement: 'barre' }).records).toEqual([]);
   });
   test('et elle ne sert pas de base à battre : une série à 150 kg après elle bat 125, pas 155', () => {
-    const r = Modele.recordsBattus([passee], seance([brute(155, 5, { hors_calcul: true }), brute(150, 5)]), 1, { equipement: 'barre' });
+    const r = Modele.recordsBattus([passee], seance([brute(155, 5, { hors_calcul: true }), brute(150, 5)]), 1, { equipement: 'barre' }).records;
     expect(r.length).toBeGreaterThan(0);
   });
 });

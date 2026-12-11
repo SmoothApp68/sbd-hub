@@ -1096,7 +1096,7 @@
   // Les buts à repère de ratio : `Modele.specialiteDe(objectif).programme.ratios`.
   var MOIS_PLAT = 12;               // « pas encore dépassé » : un record d'au moins 12 mois (calendaires, `THPeriode.moisAvant`), sur une barre travaillée
   var SECHE_DEPASSEMENT = 1.3;      // en sèche, un muscle à plus de 1,3 × son plus haut volume (N3)
-  var PAR_SEANCE = 11;              // ~11 séries d'un muscle par séance (Remmert, Pelland et al. 2025)
+  var PAR_SEANCE = 11;              // ~11 séries d'un muscle par séance (C : consensus de coachs ; aucune source lue ne donne un plafond par séance)
   var PEU_TRAVAILLE = 2;            // Muscle / Forme : sous 2 séries par semaine, même à son plus haut
   var MUSCLES_SUIVIS = ['pectoraux', 'grand_dorsal', 'deltoide_lateral', 'deltoide_posterieur', 'biceps', 'triceps',
                         'quadriceps', 'ischio_jambiers', 'fessiers', 'abdominaux'];
@@ -1419,7 +1419,7 @@
   // des coachs, K une convention de l'app.
   var ECART = 1;                         // G4 : « sous son habitude » = plus d'une série sous sa cible (K)
   var SERIES_MAX = 5;                    // G4 : une série de plus seulement sous 5 séries (K, D8)
-  // G4 : ~11 séries fractionnaires d'un muscle par séance (Remmert, Pelland et al. 2025, préprint) (s) — `PAR_SEANCE`.
+  // G4 : ~11 séries fractionnaires d'un muscle par séance (C : consensus de coachs) — `PAR_SEANCE`.
   var MARGE_SEANCE = 2;                  // G4 : au plus la taille habituelle d'une séance + 2 séries (K)
   var NOUVEAU_MIN = 2, NOUVEAU_MAX = 3;  // G4 : un exercice ajouté prend ses séries habituelles, bornées à 2-3 (K)
   var TOURS = 200;                       // le garde-fou des boucles (jamais atteint sur les cas)
@@ -2316,6 +2316,7 @@
     mentionsDeLigne: mentionsDeLigne,
     zonesQueChargeLExercice: zonesQueChargeLExercice,
     zonesQuiEcartentLaMarche: zonesQuiEcartentLaMarche,
+    FORME_JOURS_MAX: FORME_JOURS_MAX, joursDuProgramme: joursDuProgramme, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDuRaccourci: exemptsDuRaccourci,

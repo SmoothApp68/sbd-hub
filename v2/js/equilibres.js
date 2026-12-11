@@ -694,15 +694,32 @@
       prep.refait = Array.isArray(brut) && brut.length ? brut : null;
     }
     if (!prep.refait) return false;
+    return !rapportSousLaMarche(prep.refait, prep.cat, r);
+  }
+
+  // UNE lecture du rapport sur des routines (la carte « Je corrige » ET le validateur de construction, `construction.js`) :
+  // `(a − marge) / b < seuil` est « sous », seulement quand le côté b existe. `routines` : des lignes `{ exercise_slug, series, reculs }`.
+  function sommesDuRapport(routines, cat, r) {
     var a = 0, b = 0;
-    prep.refait.forEach(function (rt) {
+    liste(routines).forEach(function (rt) {
       liste(rt && rt.exercices).forEach(function (x) {
-        var c = classesDe(x.exercise_slug, prep.cat);
+        var c = classesDe(x.exercise_slug, cat);
         if (c[r.a]) a += seriesDeLaLigne(x);
         if (c[r.b]) b += seriesDeLaLigne(x);
       });
     });
-    return !(b > 0 && (a - MARGE_DU_COACH) / b < r.seuil);
+    return { a: a, b: b };
+  }
+  function rapportSousLaMarche(routines, cat, r) {
+    var s = sommesDuRapport(routines, cat, r);
+    return s.b > 0 && (s.a - MARGE_DU_COACH) / s.b < r.seuil;
+  }
+  // Les rapports sous la marge d'un programme : `[{ cle, a, b, seuil, nomA, nomB }]` (a, b : les séries comptées).
+  function rapportsSousLaMarche(routines, cat) {
+    return RAPPORTS.filter(function (r) { return rapportSousLaMarche(routines, cat, r); }).map(function (r) {
+      var s = sommesDuRapport(routines, cat, r);
+      return { cle: r.cle, a: s.a, b: s.b, seuil: r.seuil, nomA: r.nomA, nomB: r.nomB };
+    });
   }
 
   // ── Les constats et les cartes ─────────────────────────────────────────────────────────────────────────────────
@@ -2026,6 +2043,7 @@
     SEUIL_CHAINE: SEUIL_CHAINE,
     MARGE_DU_COACH: MARGE_DU_COACH,
     correctionCorrige: correctionCorrige,
+    rapportsSousLaMarche: rapportsSousLaMarche,
     SEMAINES_FENETRE: SEMAINES_FENETRE,
     SEMAINES_MIN: SEMAINES_MIN,
     SEANCES_MIN: SEANCES_MIN,

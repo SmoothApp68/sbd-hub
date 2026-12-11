@@ -26094,12 +26094,16 @@ const SETS_IMPORTES = [
       const r = document.getElementById('resultats-exo');
       const out = { sections: [], noms: [], pied: null };
       Array.from(r.children).forEach((n) => {
-        if (n.classList.contains('resultats-groupe')) out.sections.push([n.textContent, []]);
-        else if (n.classList.contains('resultat')) {
-          const nom = n.firstChild.textContent;
+        const noter = (x) => {
+          const nom = x.firstChild.textContent;
           out.noms.push(nom);
           if (out.sections.length) out.sections[out.sections.length - 1][1].push(nom);
-        } else if (n.classList.contains('resultats-plus')) out.pied = n.textContent;
+        };
+        if (n.classList.contains('resultats-groupe')) out.sections.push([n.textContent, []]);
+        else if (n.classList.contains('resultat')) noter(n);
+        // Depuis le 11/12/2026 (§7 quindecies.13) : un regroupement déplié porte ses lignes en dessous de sa tête.
+        else if (n.classList.contains('regroupement-exo')) n.querySelectorAll('.resultat').forEach(noter);
+        else if (n.classList.contains('resultats-plus')) out.pied = n.textContent;
       });
       return out;
     });
@@ -26148,14 +26152,15 @@ const SETS_IMPORTES = [
     await page.click('#btn-fermer-catalogue');
     await attendre(400);
 
-    // ── D. « Remplacer » le développé : le catalogue s'ouvre sur « Le même mouvement » (son frère haltère), puis « Les
-    // mêmes muscles » ; le remplacé n'apparaît ni dans les suggestions ni dans la recherche.
+    // ── D. « Remplacer » le développé : le catalogue s'ouvre sur « Le même exercice » (le même avec un autre matériel,
+    // §7 quindecies.13, 11/12/2026 ; « Le même mouvement » jusque-là), puis « Les mêmes muscles » ; le remplacé
+    // n'apparaît ni dans les suggestions ni dans la recherche.
     await menuBloc(0);
     await entree('Remplacer');
     await attendre(500);
     c126 = await catalogue126();
-    ok('[126] D — « Remplacer » → le catalogue : « Le même mouvement » (le frère haltère), « Les mêmes muscles », sans l’exercice remplacé ; « Tape pour chercher dans tout le catalogue. »',
-      c126.sections.length >= 1 && c126.sections[0][0] === 'Le même mouvement' &&
+    ok('[126] D — « Remplacer » → le catalogue : « Le même exercice » (le frère haltère), « Les mêmes muscles », sans l’exercice remplacé ; « Tape pour chercher dans tout le catalogue. »',
+      c126.sections.length >= 1 && c126.sections[0][0] === 'Le même exercice' &&
         c126.sections[0][1][0] === 'Développé Couché U126 (Haltère)' &&
         (c126.sections.length < 2 || c126.sections[1][0] === 'Les mêmes muscles') &&
         c126.noms.indexOf('Développé Couché U126 (Barre)') < 0 && c126.pied === 'Tape pour chercher dans tout le catalogue.',

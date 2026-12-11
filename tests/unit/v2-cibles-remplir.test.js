@@ -5,7 +5,7 @@
 // `remplir` règle les séries de chaque ligne (et ajoute des places) pour que chaque groupe de muscles tombe dans sa plage.
 //
 // Ce que le test garde : (1) aucun muscle au-delà de PAR_SEANCE dans une séance, (2) `remplir` n'ajoute AUCUN bloquant que `generer` n'avait
-// pas (I301, I303, I304, I310, I311), (3) le tirage/poussée s'améliore, (4) une priorité ne change que le groupe visé, jamais compté deux
+// pas (I301, I303, I310, I311), (3) le tirage/poussée s'améliore, (4) une priorité ne change que le groupe visé, jamais compté deux
 // fois, (5) chaque écart de plage est RAPPORTÉ avec sa cause, (6) les plafonds tiennent (sauf liste). Les écarts restants sont l'objet de la
 // PR 4c (mesure) : ils ne sont jamais cachés ici.
 const fs = require('fs');
@@ -26,7 +26,7 @@ const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({
 })), cat);
 const entreeDe = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
   faits: {}, priorites: [], menager: [], ecartes: [] }, o || {});
-const BLOQUANTS = ['I301', 'I303', 'I304', 'I310', 'I311'];
+const BLOQUANTS = ['I301', 'I303', 'I310', 'I311'];   // I304 (zone à ménager) est retiré : la zone n'existe plus
 const cle = (f) => f.id + '|' + f.texte;
 const bloquants = (prog, e) => C.valider(prog, { catalogue: cat, entree: e, structureDe }, { avecTests: false })
   .filter((f) => f.statut === 'bloquant' && BLOQUANTS.indexOf(f.id) >= 0);
@@ -48,7 +48,7 @@ describe('4b — squelettesPour', () => {
   });
 });
 
-describe('4b — la grille : Muscle × 2-6 j × 3 matériels × (3 réglages × 2 priorités, puis 5 zones à ménager)', () => {
+describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2 priorités', () => {
   const lignes = [];
   beforeAll(() => {
     const un = (materiel, jours, reglage, priorites, menager) => {
@@ -62,12 +62,10 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × (3 réglages × 
     ['salle_complete', 'salle_basique', 'maison_minimal'].forEach((materiel) => [2, 3, 4, 5, 6].forEach((jours) => {
       // matériel × jours × réglages × priorités (sans zone à ménager) …
       ['leger', 'standard', 'charge'].forEach((reglage) => [[], ['dos']].forEach((priorites) => un(materiel, jours, reglage, priorites, [])));
-      // … et matériel × jours × zones à ménager (réglage standard, sans priorité)
-      [['epaule'], ['genou'], ['dos'], ['coude'], ['hanche']].forEach((menager) => un(materiel, jours, 'standard', [], menager));
     }));
   });
 
-  test('165 combinaisons rendues', () => { expect(lignes).toHaveLength(165); });
+  test('90 combinaisons rendues', () => { expect(lignes).toHaveLength(90); });
 
   test('jamais plus de PAR_SEANCE séries sur un muscle dans une séance', () => {
     const trop = [];
@@ -78,7 +76,7 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × (3 réglages × 
     expect(trop).toEqual([]);
   });
 
-  test('aucun bloquant NOUVEAU (I301, I303, I304, I310, I311) par rapport au générateur', () => {
+  test('aucun bloquant NOUVEAU (I301, I303, I310, I311) par rapport au générateur', () => {
     const neufs = [];
     lignes.forEach((L) => {
       const avant = new Set(L.avant.map(cle));
@@ -144,17 +142,6 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × (3 réglages × 
     expect(comparés).toBe(45);
     expect(relevés).toBeGreaterThanOrEqual(9);   // mesuré 9 sur 45 ; une cible sans priorité (milieu de plage) en donne 7
     expect(tenus / comparés).toBeGreaterThan(0.6);   // mesuré ; la priorité qui ne relève pas son groupe est un écart de la PR 4c
-  });
-
-  test('une zone à ménager : les exercices ajoutés ne la chargent jamais et un exercice du générateur reste en place', () => {
-    lignes.forEach((L) => {
-      if (!L.e.menager.length) return;
-      const avant = new Set([].concat(...L.brut.map((rt) => rt.exercices.map((l) => l.exercise_slug))));
-      L.res.routines.forEach((rt) => rt.exercices.forEach((l) => {
-        if (avant.has(l.exercise_slug)) return;
-        expect({ id: L.id, slug: l.exercise_slug, charge: G.zonesQueChargeLExercice(l.exercise_slug, L.e.menager).length }).toEqual({ id: L.id, slug: l.exercise_slug, charge: 0 });
-      }));
-    });
   });
 
   test('remplir ne touche ni l\'entrée ni les lignes de famille ; les séances gardent leur nombre', () => {

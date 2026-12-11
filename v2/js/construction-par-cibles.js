@@ -142,7 +142,7 @@
   }
 
   // Les motifs (de `MOTIFS`) qui portent un groupe, du plus utile au moins utile : une place AJOUTÉE se choisit par le même
-  // `Generateur.choisir` que les places du gabarit (matériel, historique, zones à ménager, exercice écarté).
+  // `Generateur.choisir` que les places du gabarit (matériel, historique, exercice écarté).
   var MOTIFS_DU_GROUPE = {
     pectoraux: ['incline', 'ecarte'], dos: ['rowing', 'tirage_vertical'], quadriceps: ['quad_iso', 'presse'],
     ischio_jambiers: ['leg_curl'], fessiers: ['hip_thrust'], biceps: ['curl'], triceps: ['triceps'],
@@ -212,11 +212,10 @@
       for (var m = 0; m < motifs.length; m++) for (var k = 0; k < ordre.length; k++) {
         var r = ordre[k], session = {};
         liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.menager, e.faits || {}, e.materiel, false, session, allonge, equipementDe, e.recents);
+        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, [], e.faits || {}, e.materiel, false, session, allonge, equipementDe, e.recents);
         if (!slug || session[slug] || !cat[slug]) continue;
-        // I311 : jamais deux gestes du même mouvement dans une séance ; I304 : jamais un exercice qui charge une zone à ménager.
+        // I311 : jamais deux gestes du même mouvement dans une séance (la zone à ménager n'existe plus : décision du 11/12).
         if (racine.THModele.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;
-        if (G.zonesQueChargeLExercice(slug, e.menager).length) continue;
         var l = G.ligne(cat, slug, motifs[m], 'I', pLigne, {}, null, { semaine: {}, seance: {} });
         l.series = SERIES_MIN;
         var w = poidsDe(l, cat), vs = volumeDeLaSeance(rts[r], cat);
@@ -278,7 +277,7 @@
       if (v >= Gr.min - TOLERANCE - 1e-9 && v <= Gr.max + TOLERANCE + 1e-9) return;
       var porte = lignesFin.some(function (L) { return apport(L.w, g) > 0; });
       ecarts.push({ groupe: g, valeur: v, min: Gr.min, max: Gr.max,
-        cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel, exercices écartés ou zone à ménager)' :
+        cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel ou exercices écartés)' :
           v < Gr.min ? 'séries au plafond de ligne, de séance ou d\'un autre groupe' : 'séries au minimum de ligne, ou nécessaires à un autre groupe' });
     });
     return { routines: rts, ecarts: ecarts, volume: fin, ajouts: ajouts };

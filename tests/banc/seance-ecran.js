@@ -3734,7 +3734,8 @@ const SETS_IMPORTES = [
   ok('les en-têtes suivent la mesure',
     JSON.stringify(g4.map((x) => x.entetes)) ===
       // Lot 4 (n° 1) : la fois d'avant du premier exercice a une charge égale sur son travail : la bande remplace la colonne PRÉC.
-      JSON.stringify([['KG', 'REPS'], ['PRÉC.', 'REPS'],
+      // Écran 5 (11/12/2026) : seule, la bande porte aussi le repos (⏱) ; la rangée KG · REPS disparaît (le grand chiffre la dit).
+      JSON.stringify([[], ['PRÉC.', 'REPS'],
                       ['PRÉC.', 'DURÉE'], ['PRÉC.', 'DURÉE', 'DISTANCE']]),
     JSON.stringify(g4.map((x) => x.entetes)));
   // Depuis le chantier 25, la DURÉE ne porte plus d'unité écrite : c'est la
@@ -4099,9 +4100,10 @@ const SETS_IMPORTES = [
   // 204 — le repos est en tête de la colonne ✓ ; la note vit dans le « ⋯ » de l'exercice (« + Note » n'existe plus).
   ok('chaque exercice porte son repos en tête de la colonne ✓, et plus de rangée de réglages',
     (await compter('.reglages-exo')) === 0 &&
-    (await compter('.cols-seance .repos-cible')) === 2 &&
+    // Écran 5 (11/12/2026) : quand la bande de la fois d'avant est seule, le repos est dans la bande.
+    (await compter('.cols-seance .repos-cible, .bande .repos-cible')) === 2 &&
     (await compter('.note-exo')) === 0,
-    (await compter('.cols-seance .repos-cible')) + ' repos · ' + (await compter('.reglages-exo')) + ' rangée(s) de réglages');
+    (await compter('.cols-seance .repos-cible, .bande .repos-cible')) + ' repos · ' + (await compter('.reglages-exo')) + ' rangée(s) de réglages');
   const reglages = await page.evaluate(() => Array.from(document.querySelectorAll('.bloc-seance'))
     .map((b) => b.querySelector('.repos-cible').textContent.trim()));
   ok('le repos prescrit s’affiche, et son ABSENCE aussi — pas zéro, pas deviné',
@@ -11153,6 +11155,7 @@ const SETS_IMPORTES = [
       const d = window.THPlan && window.THPlan.dernier;
       const x = d && d.plan.exercices.filter((e) => e.slug === sl)[0];
       return x ? { reference: x.chauffes && x.chauffes.reference, degressive: x.degressive,
+                   phrase: (x.pourquoi && x.pourquoi.chauffesPhrase) || null,
                    paris: (x.paris || []).map((q, i) => (q ? x.lignes[i].type : null)).filter(Boolean) } : null;
     }, slug);
     const violationsAvant = gardeBanc.violations;
@@ -11165,8 +11168,11 @@ const SETS_IMPORTES = [
     ok('[U10] la référence des chauffes est la ligne de la consigne : 125', pb && pb.reference === 125, JSON.stringify(pb));
     ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 90 · 110 (avant : vides)',
       JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '90', '110']), JSON.stringify(f.slice(0, 7)));
-    ok('[U10] la phrase des chauffes, au-dessus de la première',
-      esp((await phrasesU('chauffe'))[0]) === 'Chauffes calées sur 125 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.', esp(JSON.stringify(await phrasesU('chauffe'))));
+    // Écran 5 (11/12/2026) : la phrase des chauffes quitte la grille pour la section « La chauffe » de « Pourquoi ? ».
+    ok('[U10] la phrase des chauffes, dans « Pourquoi ? » (plus au-dessus de la première)',
+      pb && esp(pb.phrase) === 'Chauffes calées sur 125 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.' &&
+      (await phrasesU('chauffe')).length === 0,
+      esp(JSON.stringify(pb && pb.phrase)) + ' · grille : ' + esp(JSON.stringify(await phrasesU('chauffe'))));
     ok('[U10] aucun pari sur une chauffe ni une dégressive', pb && pb.paris.every((t) => t === 'travail'), JSON.stringify(pb && pb.paris));
 
     // Valider une chauffe SANS RIEN TAPER : sa charge s'écrit (ce qui est gris devient réel).

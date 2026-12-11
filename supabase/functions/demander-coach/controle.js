@@ -98,25 +98,54 @@
     "\\b(?:ca|qui) (?:me |m')?(?:tire|tirent|tiraille|tiraillent|lache|lachent|bloque|brule|pique|lance|pince)\\b",
     "\\b(?:me|m') ?(?:lache|lachent|gene|genent|bloque|brule|pique|pince|tiraille)\\b",
     '\\bsouci (?:physique|de sante|medical)\\b',
-    '\\bje boite\\b|\\bje boitille\\b'
+    '\\bje boite\\b|\\bje boitille\\b',
+    // Parler au coach (11/12/2026) : ce qui touche à la santé ne part jamais chez le modèle, même sans douleur nommée
+    '\\b(?:opere|operee|operes|operees|operer|operation|operations|chirurgie|chirurgical\\w*|chirurgien\\w*)\\b',
+    '\\b(?:ligaments? croises?|lca|lcp)\\b',
+    '\\b(?:enceinte|grossesse|post-?partum|accouch\\w*|menopause)\\b',
+    '\\b(?:maladies?|diabet\\w*|hypertension|hypotension|asthm\\w*|arthrose|arthrite|scoliose|cancer\\w*|avc|cardiaques?|cholesterol|epilep\\w*|migraines?|osteoporose|fibromyalgie)\\b',
+    '\\b(?:medicaments?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
+    '\\b(?:kines?|kinesitherap\\w*|medecins?|osteo\\w*|docteurs?|chiropracteurs?|physiotherap\\w*|cardiologue|rhumatologue)\\b',
+    '\\b(?:malades?|fievre|covid|grippe|rhume|gastro|infection|virus)\\b',
+    '\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
+  ];
+  // L'alimentation ne part jamais non plus : le coach n'en parle pas (jamais de changement de phase depuis le chat).
+  // « jeûne » s'écrit « jeune » une fois les accents retirés : seuls « jeûner », « faire le jeûne », « je jeûne » comptent.
+  var MOTIFS_ALIMENTATION = [
+    '\\b(?:kcal|calories?|caloriques?|macros|glucides?|lipides?)\\b',
+    '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b',
+    '\\b(?:maigrir|mincir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
+    '\\b(?:manger|mange|manges|mangeons|repas|grignot\\w*|aliments?|alimentation|alimentaires?|nutrition\\w*|dietetique|dietetician\\w*|diete)\\b',
+    '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b'
   ];
   function normaliser(texte) {
     return String(texte || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[\u2019\u2018`\u00b4]/g, "'").replace(/\s+/g, ' ');
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
+  var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
   var RE_CORPS = new RegExp('\\b(?:' + PARTIES_CORPS + ')\\b');
   var RE_NOM_EXERCICE = new RegExp('\\b' + NOMS_EXERCICES + '\\b(?:[ \']+(?:' + LIENS_EXERCICES + ')\\b){0,5}', 'g');
   var RE_SYMPTOMES = new RegExp('\\b' + SYMPTOMES + '\\b');
   var RE_SEANCE = new RegExp('\\b' + MOTS_DE_SEANCE + '\\b');
-  // Une douleur ne part jamais : un motif, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme, OU une partie
-  // du corps nommée sans aucun mot de séance (« mon épaule ? »). « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
-  function estSante(question) {
-    var q = normaliser(question);
-    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return true;
+  // UNE seule liste pour « Pourquoi » et pour « Parler au coach » : `sujetSensible(texte)` rend
+  //   · 'sante'        — un motif de santé, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme ;
+  //   · 'alimentation' — un motif d'alimentation ;
+  //   · 'corps'        — une partie du corps nommée sans aucun mot de séance et sans symptôme (« mon épaule ? », « plus de pecs ») ;
+  //   · null           — rien de sensible. « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
+  function sujetSensible(texte) {
+    var q = normaliser(texte);
+    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
+    if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
-    if (!RE_CORPS.test(sansExercice)) return false;
-    return RE_SYMPTOMES.test(sansExercice) || !RE_SEANCE.test(sansExercice);
+    if (!RE_CORPS.test(sansExercice)) return null;
+    if (RE_SYMPTOMES.test(sansExercice)) return 'sante';
+    return RE_SEANCE.test(sansExercice) ? null : 'corps';
+  }
+  // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
+  function estSante(question) {
+    var r = sujetSensible(question);
+    return r === 'sante' || r === 'corps';
   }
 
   // ── Le contexte reçu : liste blanche, longueurs bornées, aucune date ─────
@@ -204,6 +233,96 @@
     return { ok: true, raison: null };
   }
 
+  // ── « Parler au coach » : le mode `comprendre` (11/12/2026) ──────────────
+  // La personne écrit une phrase ; le modèle la range dans UNE intention et UNE clé prise dans les listes que l'APP envoie (les listes
+  // du Profil, jamais recopiées ici). Il n'écrit rien, ne calcule rien. Tout ce qu'il rend est revérifié ici : une clé absente des listes
+  // envoyées, une intention inconnue, un nombre absent de la phrase → `hors_liste`.
+  var INTENTIONS = ['priorites', 'duree', 'seances', 'objectif', 'materiel', 'raides', 'programme', 'ecarter', 'objectif_charge', 'competence', 'hors_liste'];
+  // Les listes que chaque intention lit ; une intention absente de cette table n'a pas de clé.
+  var LISTES_DE_L_INTENTION = {
+    priorites: ['exercices_prioritaires', 'muscles_prioritaires'], duree: ['durees'], objectif: ['objectifs'], materiel: ['materiels'],
+    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits']
+  };
+  var NOMS_DES_LISTES = ['exercices_prioritaires', 'muscles_prioritaires', 'durees', 'objectifs', 'materiels', 'zones_raides', 'exercices_faits'];
+  var MAX_LISTE = 80;
+  var RE_CLE = /^[a-z0-9_]{1,80}$/;
+  var JOURS_MIN = 2, JOURS_MAX = 6;
+
+  // verifierListes(l) → { ok, raison, listes } : liste blanche de noms, chaque liste ≤ 80 éléments, chaque clé `^[a-z0-9_]{1,80}$`.
+  // Une liste absente vaut vide ; `listes` rend des tableaux de textes.
+  function verifierListes(l) {
+    if (!l || typeof l !== 'object' || Array.isArray(l)) return { ok: false, raison: 'listes', listes: null };
+    var noms = Object.keys(l), sortie = {};
+    for (var i = 0; i < noms.length; i++) {
+      var nom = noms[i], v = l[nom];
+      if (NOMS_DES_LISTES.indexOf(nom) < 0) return { ok: false, raison: nom, listes: null };
+      if (!Array.isArray(v) || v.length > MAX_LISTE) return { ok: false, raison: nom, listes: null };
+      var propres = [];
+      for (var j = 0; j < v.length; j++) {
+        var c = typeof v[j] === 'number' ? String(v[j]) : v[j];
+        if (typeof c !== 'string' || !RE_CLE.test(c)) return { ok: false, raison: nom, listes: null };
+        if (propres.indexOf(c) < 0) propres.push(c);
+      }
+      sortie[nom] = propres;
+    }
+    NOMS_DES_LISTES.forEach(function (n) { if (!sortie[n]) sortie[n] = []; });
+    return { ok: true, raison: null, listes: sortie };
+  }
+
+  // Les clés qu'une intention accepte : l'union de ses listes.
+  function clesDeLIntention(intention, listes) {
+    var noms = LISTES_DE_L_INTENTION[intention], sortie = [];
+    (noms || []).forEach(function (n) {
+      ((listes && listes[n]) || []).forEach(function (c) { if (sortie.indexOf(c) < 0) sortie.push(c); });
+    });
+    return sortie;
+  }
+
+  // Le schéma de l'outil forcé `comprendre` : ses `enum` sortent des listes reçues (une intention dont la liste est vide n'est pas offerte).
+  function schemaComprendre(listes) {
+    var intentions = INTENTIONS.filter(function (i) { return !LISTES_DE_L_INTENTION[i] || clesDeLIntention(i, listes).length > 0; });
+    var toutes = [];
+    NOMS_DES_LISTES.forEach(function (n) { ((listes && listes[n]) || []).forEach(function (c) { if (toutes.indexOf(c) < 0) toutes.push(c); }); });
+    var proprietes = {
+      intention: { type: 'string', enum: intentions, description: 'UNE intention de la liste.' },
+      jours: { type: 'integer', minimum: JOURS_MIN, maximum: JOURS_MAX, description: 'Seulement si la personne dit un nombre de séances par semaine (seances, programme).' },
+      nombre: { type: 'number', description: 'Seulement pour objectif_charge : la charge en kg dite par la personne, recopiée telle quelle.' }
+    };
+    if (toutes.length) proprietes.cle = { type: 'string', enum: toutes, description: 'La clé de la liste de l\'intention choisie.' };
+    return { type: 'object', additionalProperties: false, required: ['intention'], properties: proprietes };
+  }
+
+  // verifierComprehension(sortie, listes, phrase) → { intention, cle?, jours?, nombre? } ou { intention: 'hors_liste' }.
+  // La sortie du modèle est revérifiée ENTIÈREMENT : intention connue, clé ∈ la liste de CETTE intention (celle que l'app a envoyée),
+  // jours entier 2 à 6 et nombre présents mot pour mot dans la phrase (`nombresDe`). Dans le doute : hors_liste.
+  function verifierComprehension(sortie, listes, phrase) {
+    var HORS = { intention: 'hors_liste' };
+    if (!sortie || typeof sortie !== 'object' || Array.isArray(sortie)) return HORS;
+    var intention = sortie.intention;
+    if (typeof intention !== 'string' || INTENTIONS.indexOf(intention) < 0 || intention === 'hors_liste') return HORS;
+    var rendu = { intention: intention };
+    if (LISTES_DE_L_INTENTION[intention]) {
+      var cle = sortie.cle;
+      if (typeof cle !== 'string' || clesDeLIntention(intention, listes).indexOf(cle) < 0) return HORS;
+      rendu.cle = cle;
+    }
+    var connus = nombresDe(phrase).concat(nombresDe(phrase, true));
+    var dit = function (v) { return connus.indexOf(v) >= 0; };
+    var avecJours = intention === 'seances' || intention === 'programme';
+    if (avecJours && sortie.jours !== undefined && sortie.jours !== null) {
+      var j = sortie.jours;
+      if (typeof j !== 'number' || Math.floor(j) !== j || j < JOURS_MIN || j > JOURS_MAX || !dit(j)) return HORS;
+      rendu.jours = j;
+    }
+    if (intention === 'seances' && rendu.jours === undefined) return HORS;
+    if (intention === 'objectif_charge' && sortie.nombre !== undefined && sortie.nombre !== null) {
+      var n = sortie.nombre;
+      if (typeof n !== 'number' || !isFinite(n) || n <= 0 || !dit(n)) return HORS;
+      rendu.nombre = n;
+    }
+    return rendu;
+  }
+
   // ── CORS ────────────────────────────────────────────────────────────────
   function origineAutorisee(origine) {
     var o = String(origine || '');
@@ -212,9 +331,11 @@
   }
 
   var api = {
-    nombresDe: nombresDe, phrasesDe: phrasesDe, controlerReponse: controlerReponse, estSante: estSante,
+    nombresDe: nombresDe, phrasesDe: phrasesDe, controlerReponse: controlerReponse, estSante: estSante, sujetSensible: sujetSensible,
     verifierContexte: verifierContexte, origineAutorisee: origineAutorisee, normaliser: normaliser,
-    MOTIFS_SANTE: MOTIFS_SANTE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, sansDate: sansDate, contientDate: contientDate,
+    MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, sansDate: sansDate, contientDate: contientDate,
+    INTENTIONS: INTENTIONS, LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, NOMS_DES_LISTES: NOMS_DES_LISTES, MAX_LISTE: MAX_LISTE,
+    verifierListes: verifierListes, clesDeLIntention: clesDeLIntention, schemaComprendre: schemaComprendre, verifierComprehension: verifierComprehension,
     nettoyerQuestion: nettoyerQuestion, nettoyerContexte: nettoyerContexte, corpsTropGros: corpsTropGros, MAX_CORPS: MAX_CORPS, MAX_QUESTION: MAX_QUESTION, MAX_PHRASES: MAX_PHRASES
   };
   racine.THControle = api;

@@ -60,25 +60,54 @@
     "\\b(?:ca|qui) (?:me |m')?(?:tire|tirent|tiraille|tiraillent|lache|lachent|bloque|brule|pique|lance|pince)\\b",
     "\\b(?:me|m') ?(?:lache|lachent|gene|genent|bloque|brule|pique|pince|tiraille)\\b",
     '\\bsouci (?:physique|de sante|medical)\\b',
-    '\\bje boite\\b|\\bje boitille\\b'
+    '\\bje boite\\b|\\bje boitille\\b',
+    // Parler au coach (11/12/2026) : ce qui touche à la santé ne part jamais chez le modèle, même sans douleur nommée
+    '\\b(?:opere|operee|operes|operees|operer|operation|operations|chirurgie|chirurgical\\w*|chirurgien\\w*)\\b',
+    '\\b(?:ligaments? croises?|lca|lcp)\\b',
+    '\\b(?:enceinte|grossesse|post-?partum|accouch\\w*|menopause)\\b',
+    '\\b(?:maladies?|diabet\\w*|hypertension|hypotension|asthm\\w*|arthrose|arthrite|scoliose|cancer\\w*|avc|cardiaques?|cholesterol|epilep\\w*|migraines?|osteoporose|fibromyalgie)\\b',
+    '\\b(?:medicaments?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
+    '\\b(?:kines?|kinesitherap\\w*|medecins?|osteo\\w*|docteurs?|chiropracteurs?|physiotherap\\w*|cardiologue|rhumatologue)\\b',
+    '\\b(?:malades?|fievre|covid|grippe|rhume|gastro|infection|virus)\\b',
+    '\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
+  ];
+  // L'alimentation ne part jamais non plus : le coach n'en parle pas (jamais de changement de phase depuis le chat).
+  // « jeûne » s'écrit « jeune » une fois les accents retirés : seuls « jeûner », « faire le jeûne », « je jeûne » comptent.
+  var MOTIFS_ALIMENTATION = [
+    '\\b(?:kcal|calories?|caloriques?|macros|glucides?|lipides?)\\b',
+    '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b',
+    '\\b(?:maigrir|mincir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
+    '\\b(?:manger|mange|manges|mangeons|repas|grignot\\w*|aliments?|alimentation|alimentaires?|nutrition\\w*|dietetique|dietetician\\w*|diete)\\b',
+    '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b'
   ];
   function normaliser(texte) {
     return String(texte || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ');
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
+  var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
   var RE_CORPS = new RegExp('\\b(?:' + PARTIES_CORPS + ')\\b');
   var RE_NOM_EXERCICE = new RegExp('\\b' + NOMS_EXERCICES + '\\b(?:[ \']+(?:' + LIENS_EXERCICES + ')\\b){0,5}', 'g');
   var RE_SYMPTOMES = new RegExp('\\b' + SYMPTOMES + '\\b');
   var RE_SEANCE = new RegExp('\\b' + MOTS_DE_SEANCE + '\\b');
-  // Une douleur ne part jamais : un motif, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme, OU une partie
-  // du corps nommée sans aucun mot de séance (« mon épaule ? »). « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
-  function estSante(question) {
-    var q = normaliser(question);
-    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return true;
+  // UNE seule liste pour « Pourquoi » et pour « Parler au coach » : `sujetSensible(texte)` rend
+  //   · 'sante'        — un motif de santé, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme ;
+  //   · 'alimentation' — un motif d'alimentation ;
+  //   · 'corps'        — une partie du corps nommée sans aucun mot de séance et sans symptôme (« mon épaule ? », « plus de pecs ») ;
+  //   · null           — rien de sensible. « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
+  function sujetSensible(texte) {
+    var q = normaliser(texte);
+    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
+    if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
-    if (!RE_CORPS.test(sansExercice)) return false;
-    return RE_SYMPTOMES.test(sansExercice) || !RE_SEANCE.test(sansExercice);
+    if (!RE_CORPS.test(sansExercice)) return null;
+    if (RE_SYMPTOMES.test(sansExercice)) return 'sante';
+    return RE_SEANCE.test(sansExercice) ? null : 'corps';
+  }
+  // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
+  function estSante(question) {
+    var r = sujetSensible(question);
+    return r === 'sante' || r === 'corps';
   }
 
   // ── Les textes locaux (aucune IA) ───────────────────────────────────────
@@ -280,7 +309,7 @@
   }
 
   var api = {
-    estSante: estSante, MOTIFS_SANTE: MOTIFS_SANTE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
+    estSante: estSante, sujetSensible: sujetSensible, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
     cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, MAX_QUESTION: MAX_QUESTION,
     resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander

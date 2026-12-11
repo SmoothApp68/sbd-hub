@@ -41,13 +41,13 @@
 
   // ── Les écrans, dans l'ordre ─────────────────────────────────────────────
   var ANCIENNETE = 'anciennete', SAIT = 'sait';   // 26/11/2026 (lot 5, n° 4) : plus d'écran « Bienvenue », la première question parle
-  var SALLE = 'salle', ZONE = 'zone', RAIDES = 'raides', RECENTE = 'recente';   // 194-1 : RAIDES, les zones raides (facultatif)
-  //   // 187 : où tu t'entraînes, une zone à ménager, une série récente
+  var SALLE = 'salle', RAIDES = 'raides', RECENTE = 'recente';   // 194-1 : RAIDES, les zones raides (facultatif)
+  //   // 187 : où tu t'entraînes, une série récente (la zone à ménager n'existe plus, décision d'Aurélien du 11/12/2026)
   var TOI = 'toi', BUT = 'but', PRIORITES = 'priorites', TEMPS = 'temps', PROGRAMME = 'programme';
   var CONSTRUIT = 'construit';   // l'écran 8b (60-4) : « Construis-le-moi »
   var COACH = 'coach', RECAP = 'recap';
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
-  var ECRANS = [ANCIENNETE, SAIT, SALLE, ZONE, RAIDES, RECENTE, TOI, BUT, DEPART, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
+  var ECRANS = [ANCIENNETE, SAIT, SALLE, RAIDES, RECENTE, TOI, BUT, DEPART, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
                 COACH, RECAP];
 
   // L'écran 3a (« Ce que je sais ») ET l'écran 3b (« Sans historique ») : l'un
@@ -78,7 +78,7 @@
   // à la place de la salle (un exercice déjà fait n'est jamais rétrogradé par le matériel, §4). Tout le reste attend le questionnaire
   // complet (« Terminer mon questionnaire »), qui reprend au premier écran sans réponse. Une SÉLECTION d'écrans existants : mêmes écrans,
   // même écriture (`Profil.preparerChamps`), pas de second tunnel (CADRAGE : « l'onboarding, c'est le profil »).
-  var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, SALLE, ZONE, BUT, PROGRAMME];
+  var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, SALLE, BUT, PROGRAMME];
 
   function ecransVisibles(contexte) {
     var avec = aUnHistorique(contexte);
@@ -207,7 +207,6 @@
       barreKg: Profil().brouillonSalle(p).barre_kg,
       barreTraction: Profil().barreTractionDe(p),
       programme: Profil().libelleDe(Profil().PROGRAMMES, p.programme_choix) ? p.programme_choix : null,
-      menager: Profil().zonesAMenagerValides(p.zones_a_menager) || [],
       // 194-1 — `null` : pas répondu ; `[]` : aucune.
       raides: Profil().zonesRaidesValides(p.zones_raides),
       coach: coachDe(p)
@@ -371,8 +370,7 @@
       entrees = { materiel: r.materiel };
       var salle = salleAEcrire(r, profil);
       if (salle !== undefined) extra.ma_salle = salle;
-    } else if (id === ZONE) entrees = { zones_a_menager: r.menager };
-    else if (id === RAIDES) entrees = Array.isArray(r.raides) ? { zones_raides: r.raides } : null;
+    } else if (id === RAIDES) entrees = Array.isArray(r.raides) ? { zones_raides: r.raides } : null;
     else if (id === RECENTE) entrees = null;   // rien en base : les séries partent au programme construit (`seriesRecentes`)
     else if (id === CONSTRUIT) entrees = { seances_par_semaine: seancesAEcrire(r) };
     else if (id === COACH) entrees = coachEnChamps(r.coach);
@@ -431,7 +429,6 @@
     if (cle === 'priorite') r.priorites = basculerPriorite(r.priorites, valeur);
     else if (cle === 'aucune') r.priorites = [];
     else if (cle === 'entretien') r.entretien = Profil().basculerEntretien(r.entretien, valeur, r.objectif);   // 225
-    else if (cle === 'zone') r.menager = Profil().basculerZone(r.menager, valeur);
     else if (cle === 'raide') r.raides = Profil().basculerZoneRaide(r.raides, valeur);
     else if (cle === 'duree') {
       // 137 — « Plus » ne porte pas de durée : elle ouvre le champ des minutes. Une durée déjà au-delà des
@@ -697,19 +694,6 @@
         { type: 'replie', cle: 'salleOuverte', libelle: 'Ajuster Ma salle', ouvert: !!rep.salleOuverte,
           resume: phraseDeLaSalle(rep), blocs: ajuster }
       ]
-    };
-  }
-
-  // ── 187 (A4) — « Une zone à ménager ? », posée à tout le monde ────────────────
-  function ecranZone(etat) {
-    var rep = etat.rep;
-    var zones = Profil().ZONES_A_MENAGER.concat([{ cle: 'aucune', libelle: 'Aucune' }]);
-    var choisies = Array.isArray(rep.menager) ? rep.menager : [];
-    return {
-      id: ZONE, etape: 'Ton corps · facultatif',
-      titre: 'Quelque chose à ménager ?',
-      voix: 'Je ne te proposerai pas de série lourde dessus, et « J’ai mal » sera à portée de main.',
-      blocs: [{ type: 'puces', cle: 'zone', multiple: true, valeurs: choisies.length ? choisies : ['aucune'], options: zones }]
     };
   }
 
@@ -1033,7 +1017,6 @@
         { libelle: 'Plus petit disque', valeur: Moteur().plusPetitDisquePresent(materielDe(rep)) !== null
             ? Modele().kgTexte(Moteur().plusPetitDisquePresent(materielDe(rep))) : tiret, ecran: SALLE },
         { libelle: 'Barre de traction', valeur: rep.barreTraction === true ? 'Oui' : rep.barreTraction === false ? 'Non' : tiret, ecran: SALLE },
-        { libelle: 'À ménager', valeur: zonesTexte(rep.menager), ecran: ZONE },
         { libelle: 'Zones raides', valeur: Array.isArray(rep.raides) ? (rep.raides.length ? rep.raides.map(function (z) { return Profil().libelleDe(Profil().ZONES_RAIDES, z) || z; }).join(', ') : 'Aucune') : tiret, ecran: RAIDES }
       ]).concat(programme, [
         { libelle: 'Coach', valeur: coach || tiret, ecran: COACH }
@@ -1043,12 +1026,6 @@
 
   // 187 (A7) — « Ta première séance » : le récapitulatif DIT VRAI, exercice par exercice. Des charges proposées quand
   // on en a (un historique, ou une série récente donnée), « on la trouve ensemble » pour le reste, et la zone à ménager.
-  var TON_ARTICLE = { epaule: 'Ton épaule', dos: 'Ton dos', genou: 'Ton genou', coude: 'Ton coude', hanche: 'Ta hanche' };
-  function zonesTexte(menager) {
-    var l = Array.isArray(menager) ? menager : [];
-    if (!l.length) return 'Aucune';
-    return l.map(function (z) { return Profil().libelleDe(Profil().ZONES_A_MENAGER, z) || z; }).join(', ');
-  }
   function premiereSeance(rep, etat) {
     if (rep.coach === 'carnet') return [];
     var lignes = [];
@@ -1064,9 +1041,6 @@
       lignes.push({ libelle: recentes.length ? 'Les autres exercices' : 'Tous les exercices',
                     valeur: 'on trouve ta charge ensemble à la première séance, en 2 ou 3 séries qui comptent.' });
     }
-    (Array.isArray(rep.menager) ? rep.menager : []).forEach(function (z) {
-      lignes.push({ libelle: TON_ARTICLE[z] || z, valeur: 'pas de série lourde dessus.' });
-    });
     return [{ type: 'faits', titre: 'Ta première séance', lignes: lignes }];
   }
 
@@ -1076,7 +1050,6 @@
     FABRIQUES[ANCIENNETE] = ecranAnciennete;
   FABRIQUES[SAIT] = ecranSait;
   FABRIQUES[SALLE] = ecranSalle;
-  FABRIQUES[ZONE] = ecranZone;
   FABRIQUES[RAIDES] = ecranRaides;
   FABRIQUES[RECENTE] = ecranRecente;
     FABRIQUES[TOI] = ecranToi;
@@ -1135,7 +1108,6 @@
     if (id === ANCIENNETE) return ecranPret(ANCIENNETE, r);
     if (id === SAIT) return ecranPret(ANCIENNETE, r);               // une lecture, qui suit l'ancienneté : répondue avec elle, jamais une ancre
     if (id === SALLE) return !!r.materiel;
-    if (id === ZONE) return Array.isArray(r.menager) && r.menager.length > 0;
     if (id === RAIDES) return Array.isArray(r.raides);
     if (id === RECENTE || id === COACH) return false;               // aucun état : remontrés
     if (id === TOI) return !!r.sexe;
@@ -1157,7 +1129,7 @@
   }
 
   var api = {
-    ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, ZONE: ZONE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
+    ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
     TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT,
     COACH: COACH, RECAP: RECAP,

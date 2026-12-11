@@ -15784,11 +15784,10 @@
     return vus.length > 4 ? vus.slice(0, 4).join(', ') + '\u2026' : vus.join(', ');
   }
   function sousDuRegroupement(g) {
-    var tetes = [];
-    g.membres.forEach(function (e) { var t = Modele.teteDuNom(e.nom); if (tetes.indexOf(t) < 0) tetes.push(t); });
     var mats = materielsDe(g.membres);
+    // Un seul chiffre, celui de la fiche : le total du regroupement, dans la même unité (« 23 exercices »).
     var compte = g.membres.length < g.total ? g.membres.length + ' sur ' + g.total
-      : tetes.length > 1 ? tetes.length + ' ' + Modele.pluriel(tetes.length, 'variante') : '';
+      : g.membres.length + ' ' + Modele.pluriel(g.membres.length, 'exercice');
     return [compte, mats].filter(Boolean).join(' \u00b7 ');
   }
   function ligneDeRegroupement(g, o, mentions) {

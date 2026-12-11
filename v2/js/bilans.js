@@ -45,8 +45,21 @@
   // La comparaison : moins de 2 mois de données, aucune ; moins de 12, début contre fin de la période.
   var MOIS_MIN = 2, MOIS_PLEIN = 12;
   // Le poids du jour (BILANS-V1) : `THPoids.poidsAutourDe` (246, rangé dans `poids.js` : 60 j / 45 j), lu à l'appel.
-  // L'équivalence : un éléphant d'Afrique pèse 6 t.
-  var ELEPHANT_KG = 6000;
+  // L'échelle d'objets de « Ton année » ET du mois (BILANS-V2 delta §1.2, lot 1 : les HUIT objets modélisés, du plus léger au
+  // plus lourd). `masse` en tonnes ; `nom` : le nom de la légende (« un cheval de selle ≈ 0,5 t »). Une seule échelle dans les bilans
+  // (le récap de séance garde sa table, `THBilan.OBJETS`). TGV, A380 et Ariane 5 entrent avec leur modèle.
+  var ECHELLE = [
+    { cle: 'cheval', masse: 0.5, singulier: 'cheval', pluriel: 'chevaux', nom: 'un cheval de selle' },
+    { cle: 'voiture', masse: 1.1, singulier: 'citadine', pluriel: 'citadines', nom: 'une citadine hybride' },
+    { cle: 'hippopotame', masse: 1.5, singulier: 'hippopotame', pluriel: 'hippopotames', nom: 'un hippopotame' },
+    { cle: 'elephant', masse: 6, singulier: 'éléphant', pluriel: 'éléphants', nom: 'un éléphant d’Afrique mâle' },
+    { cle: 'autocar', masse: 13, singulier: 'autocar', pluriel: 'autocars', nom: 'un autocar de tourisme à vide' },
+    { cle: 'tram', masse: 40, singulier: 'tramway', pluriel: 'tramways', nom: 'un tramway à vide' },
+    { cle: 'locomotive', masse: 70, singulier: 'locomotive', pluriel: 'locomotives', nom: 'une locomotive diesel' },
+    { cle: 'avion', masse: 180, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' }
+  ];
+  // Le plancher de l'équivalence : sous 2 t, aucun objet. La fourchette d'exemplaires : de 4 à 10 (jamais moins de 2).
+  var OBJET_TONNES_MIN = 2, OBJET_N_MIN = 4, OBJET_N_MAX = 10, OBJET_N_PLANCHER = 2;
   // La saison et le mois : moins de 3 semaines de données dans la période, les faits seulement (décision du 14/10).
   var SEMAINES_MIN = 3;
   // Les saisons MÉTÉOROLOGIQUES (décision du 14/10/2026) : l'hiver AAAA va du 1er décembre AAAA à la fin de
@@ -179,6 +192,36 @@
     return ent;
   }
 
+  // ── Les zones en pourcents (BILANS-V2 delta §8) ──────────────────────────
+  var LIBELLE_DE_ZONE = { jambes: 'Jambes', dos: 'Dos', bras: 'Bras', epaules: 'Épaules', poitrine: 'Pectoraux', tronc: 'Abdos' };
+  function zonesEnPourcents(zones) {
+    var gardees = (zones || []).filter(function (z) { return z && !z.horsTable && LIBELLE_DE_ZONE[z.zone] && z.series > 0; })
+      .sort(function (a, b) { return b.series - a.series || (a.zone < b.zone ? -1 : 1); });
+    var parts = pourcents(gardees.map(function (z) { return z.series; }));
+    return gardees.map(function (z, i) { return { cle: z.zone, libelle: LIBELLE_DE_ZONE[z.zone], pct: parts[i] }; });
+  }
+
+  // ── L'objet des tonnes (BILANS-V2 delta §1.2) ────────────────────────────
+  // Les objets dont le nombre d'exemplaires tombe entre 4 et 10 ; dans un trou de la règle (15–24 t, 130–160 t, au-delà de 1 800 t),
+  // celui dont le nombre sort le MOINS de 4–10 (20 t : « ≈ 3 éléphants », pas « ≈ 13 hippopotames ») ; jamais moins de 2
+  // exemplaires ; à égalité, le tirage STABLE (`THBilan.fnv1a` de la graine : le compte et la période, jamais le hasard). Sous 2 t,
+  // aucun objet. Rend `{ cle, n, masse, singulier, pluriel, legende, phrase }` ; `phrase` = « ≈ 14 Boeing 747 », le « ≈ » compris :
+  // l'année, le mois et la plaque lisent LA MÊME phrase.
+  function objetDesTonnes(kg, graine) {
+    var t = Number(kg) / 1000;
+    if (!isFinite(t) || t < OBJET_TONNES_MIN) return null;
+    var candidats = ECHELLE.map(function (o) {
+      var r = t / o.masse;
+      return { o: o, n: Math.round(r), ecart: r < OBJET_N_MIN ? OBJET_N_MIN - r : (r > OBJET_N_MAX ? r - OBJET_N_MAX : 0) };
+    }).filter(function (c) { return c.n >= OBJET_N_PLANCHER; });
+    var meilleur = Math.min.apply(null, candidats.map(function (c) { return c.ecart; }));
+    var egaux = candidats.filter(function (c) { return c.ecart <= meilleur + 1e-9; });
+    var c = egaux[Bi().fnv1a(graine) % egaux.length];
+    return { cle: c.o.cle, n: c.n, masse: c.o.masse, singulier: c.o.singulier, pluriel: c.o.pluriel,
+             legende: c.o.nom + ' ≈ ' + Mo().tonnesTexte(c.o.masse * 1000),
+             phrase: '≈ ' + Mo().nombreGroupe(c.n) + ' ' + c.o.pluriel };
+  }
+
   // ── La comparaison : avec quoi, et sur quelles fenêtres ──────────────────
   // `moisDeDonnees` : les mois civils qui ont au moins une série de travail, de la première séance à la fin de la
   // période. Moins de 2 : aucune comparaison. 12 ou plus, et la période précédente a des séries : contre elle. Sinon,
@@ -231,11 +274,14 @@
     travail.forEach(function (t) {
       var p = dans(t.jour, cmp.avant) ? 'A' : (dans(t.jour, cmp.apres) ? 'B' : null);
       if (!p) return;
-      var slug = t.serie.exercise_slug, o = cel[slug] || (cel[slug] = { A: {}, B: {}, nA: {}, nB: {} });
+      var slug = t.serie.exercise_slug, o = cel[slug] || (cel[slug] = { A: {}, B: {}, nA: {}, nB: {}, jA: {}, jB: {} });
       o['n' + p][t.seance] = true;
       var c = nombre(t.serie.charge_kg), r = nombre(t.serie.reps);
       if (c === null || c <= 0 || r === null || r < 1 || r > Pa().REPS_CELLULE_MAX) return;
-      if (centiemes(c) > (o[p][r] || 0)) o[p][r] = centiemes(c);
+      // Le jour de la meilleure série de chaque côté (`jourDe`, `jourA`) ; à charge égale, le plus ancien.
+      var cc = centiemes(c);
+      if (cc > (o[p][r] || 0)) { o[p][r] = cc; o['j' + p][r] = t.jour; }
+      else if (cc === o[p][r] && t.jour < o['j' + p][r]) o['j' + p][r] = t.jour;
     });
     var compares = 0, progressent = 0, gains = [];
     Object.keys(cel).sort().forEach(function (slug) {
@@ -256,7 +302,8 @@
       if (best.q <= 1) return;
       // 245 — aux haltères la charge notée EST la paire (MOTEUR §10.1) : aucun doublement.
       gains.push({ slug: slug, nom: nomDe(slug), reps: best.reps, de: o.A[best.reps] / 100,
-                   a: o.B[best.reps] / 100, q: best.q, h: eg.h, n: eg.communs.length });
+                   a: o.B[best.reps] / 100, jourDe: o.jA[best.reps], jourA: o.jB[best.reps],
+                   q: best.q, h: eg.h, n: eg.communs.length });
     });
     gains.sort(function (x, y) { return y.q - x.q || (x.slug < y.slug ? -1 : 1); });
     return { compares: compares, progressent: progressent, gains: gains };
@@ -315,8 +362,7 @@
 
     // Les tonnes, et l'équivalence.
     var kg = Bi().volumeKg(seriesIci);
-    sortie.tonnes = { kg: kg, elephants: kg >= 1.5 * ELEPHANT_KG ? Math.round(kg / ELEPHANT_KG) : null,
-                      objet: kg >= 1.5 * ELEPHANT_KG ? null : Bi().comparaison(kg, 'bilan-' + periode.cle),
+    sortie.tonnes = { kg: kg, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
                       avant: null, ecart: null };
     // Les tonnes de la période d'avant (98) : la seule comparaison que montrent la saison et le mois.
     if (cmp.mode === 'precedente') {
@@ -381,6 +427,10 @@
 
     // Le muscle de l'année et les deux suivants (en séries, la règle du volume).
     sortie.muscles = Se().volumeParMuscle(seriesIci, exercices).slice(0, 3);
+    // Les six zones en POURCENTS (somme 100), de la plus à la moins travaillée (BILANS-V2 delta §8, `muscle`) : la part des séries
+    // de travail pondérées (`Semaine.volumeParZone`, la règle du volume), jamais un ordre anatomique fixe. Un muscle hors table
+    // (zone « hors-zone ») n'entre pas ; un libellé d'affichage par zone (`LIBELLE_DE_ZONE`).
+    sortie.zones = zonesEnPourcents(Se().volumeParZone(seriesIci, exercices));
 
     // L'exercice de l'année et les deux suivants : ses séances, puis ses reps.
     // 119 (audit du 16/10/2026, F1/F3 ; Aurélien, 16/10 : « Pour l'exercice du mois, le tapis ne devrait pas
@@ -523,6 +573,7 @@
     SAISONS: SAISONS,
     SEMAINES_MIN: SEMAINES_MIN,
     comparaisonDe: comparaisonDe,
+    objetDesTonnes: objetDesTonnes,
     get BARRES() { return barres(); }
   };
   racine.THBilans = api;

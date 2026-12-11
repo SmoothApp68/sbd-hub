@@ -2106,6 +2106,7 @@
       return {
         periode: periode,
         aujourdhui: auj,
+        compte: o.compte || '',   // le tirage stable de l'objet des tonnes (par compte et par période)
         seances: seances,
         salle: tempsALaSalle(c, periode.debut, auj && auj < periode.fin ? auj : periode.fin),
         exercices: Object.keys(index).map(function (slug) { return index[slug]; }),

@@ -746,7 +746,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
       '« 127,3 » dans la story et l’image de partage). Un formateur ; les arrondis de CALCUL ne sont pas touchés.' },
   { notion: 'un volume soulevé en tonnes : « 12,3 t » (toujours au dixième, les milliers séparés)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'faits.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'bilans.js', 'faits.js', 'rendu.js'],
     interditAilleurs: { motif: /(['"`])(?:[  ]|\\u00a0)t\1|\btonnesDuRecap\b/,
       raison: 'une unité « t » écrite à la main : les tonnes passent par `Modele.tonnesTexte` (I198)' },
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +

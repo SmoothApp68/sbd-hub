@@ -283,28 +283,50 @@
   function oublier() { memoire = { jour: null, reste: null }; }
 
   // ── L'appel ─────────────────────────────────────────────────────────────
+  // UN seul envoi pour les deux modes de la fonction (« Pourquoi » et « Parler au coach ») : `corps` change, pas le chemin.
+  // Rend `{ r, j }` (la réponse HTTP et son JSON, `{}` s'il n'y en a pas) ; rejette si le réseau manque.
+  function envoyer(o, corps) {
+    var f = o.fetch || racine.fetch;
+    if (typeof f !== 'function') return Promise.reject(new Error('reseau'));
+    return Promise.resolve().then(function () {
+      return f(o.url + '/functions/v1/demander-coach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + o.jeton, 'apikey': o.cle || '' },
+        body: JSON.stringify(corps)
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j || {} }; });
+    });
+  }
+
   // demander({ url, jeton, question, slug, contexte, fetch }) → une Promise de :
   //   { genre: 'reponse', texte, reste } · { genre: 'bloquee', texte, reste, sante? } · { genre: 'quota' } ·
   //   { genre: 'accord' } · { genre: 'indisponible' } · { genre: 'reseau' }
   // JAMAIS par la file : une question n'a pas de sens rejouée plus tard.
   function demander(o) {
-    var f = o.fetch || racine.fetch;
-    if (typeof f !== 'function') return Promise.resolve({ genre: 'reseau' });
-    return Promise.resolve().then(function () {
-      return f(o.url + '/functions/v1/demander-coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + o.jeton, 'apikey': o.cle || '' },
-        body: JSON.stringify({ question: o.question, slug: o.slug || undefined, contexte: o.contexte })
-      });
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        j = j || {};
-        if (j.quota) return { genre: 'quota' };
-        if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
-        if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
-        if (j.bloquee) return { genre: 'bloquee', texte: String(j.reponse || TEXTES.bloquee), sante: !!j.sante, reste: typeof j.reste === 'number' ? j.reste : null };
-        return { genre: 'reponse', texte: String(j.reponse || ''), reste: typeof j.reste === 'number' ? j.reste : null };
-      });
+    return envoyer(o, { question: o.question, slug: o.slug || undefined, contexte: o.contexte }).then(function (x) {
+      var r = x.r, j = x.j;
+      if (j.quota) return { genre: 'quota' };
+      if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
+      if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
+      if (j.bloquee) return { genre: 'bloquee', texte: String(j.reponse || TEXTES.bloquee), sante: !!j.sante, reste: typeof j.reste === 'number' ? j.reste : null };
+      return { genre: 'reponse', texte: String(j.reponse || ''), reste: typeof j.reste === 'number' ? j.reste : null };
+    }).catch(function () { return { genre: 'reseau' }; });
+  }
+
+  // « Parler au coach » (11/12/2026) — comprendre({ url, jeton, phrase, listes, fetch }) → une Promise de :
+  //   { genre: 'compris', reponse: { intention, cle?, jours?, nombre? } } · { genre: 'local' } (la fonction a jugé la phrase sensible) ·
+  //   { genre: 'quota' } · { genre: 'accord' } · { genre: 'indisponible' } · { genre: 'reseau' }
+  // La réponse est celle de la fonction, NON validée : `THParler.valider` la revérifie. Jamais par la file.
+  function comprendre(o) {
+    return envoyer(o, { mode: 'comprendre', phrase: o.phrase, listes: o.listes }).then(function (x) {
+      var r = x.r, j = x.j;
+      if (j.quota) return { genre: 'quota' };
+      if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
+      if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
+      if (j.local) return { genre: 'local' };
+      if (typeof j.intention !== 'string') return { genre: 'indisponible' };
+      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre } };
     }).catch(function () { return { genre: 'reseau' }; });
   }
 
@@ -312,7 +334,7 @@
     estSante: estSante, sujetSensible: sujetSensible, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
     cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, MAX_QUESTION: MAX_QUESTION,
-    resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander
+    resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre
   };
   racine.THAssistant = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

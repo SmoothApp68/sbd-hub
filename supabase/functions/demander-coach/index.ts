@@ -86,7 +86,7 @@ async function lireBorne(req: Request, max: number): Promise<string | null> {
 // ── Le mode `comprendre` ─────────────────────────────────────────────────
 // deno-lint-ignore no-explicit-any
 async function comprendre(corps: Record<string, unknown>, userId: string, service: any, rendre: (c: unknown, s?: number) => Response) {
-  // 1. Le corps : la phrase (500 au plus, sans date) et les listes (liste blanche, 80 éléments au plus, clés `^[a-z0-9_]{1,80}$`).
+  // Étape 1 — Le corps : la phrase (500 au plus, sans date) et les listes (liste blanche, 80 éléments au plus, clés `^[a-z0-9_]{1,80}$`).
   const brute = typeof corps.phrase === 'string' ? corps.phrase.trim() : '';
   if (!brute || brute.length > C.MAX_QUESTION) return rendre({ erreur: 'phrase' }, 400);
   const phrase = C.nettoyerQuestion(brute);
@@ -95,19 +95,19 @@ async function comprendre(corps: Record<string, unknown>, userId: string, servic
   if (!l.ok) return rendre({ erreur: 'listes', cle: l.raison }, 400);
   const listes = l.listes as Record<string, string[]>;
 
-  // 2. L'accord (écrit par l'app dans profiles.coach_parler_accord_a). Une colonne absente = pas d'accord.
+  // Étape 2 — L'accord (écrit par l'app dans profiles.coach_parler_accord_a). Une colonne absente = pas d'accord.
   const { data: prof, error: ep } = await service.from('profiles').select('coach_parler_accord_a').eq('id', userId).maybeSingle();
   if (ep || !prof || !prof.coach_parler_accord_a) return rendre({ erreur: 'accord' }, 403);
 
-  // 3. Un sujet sensible (santé, alimentation, partie du corps seule) ne part pas : aucun appel, aucune écriture, quota non compté.
+  // Étape 3 — Un sujet sensible (santé, alimentation, partie du corps seule) ne part pas : aucun appel, aucune écriture, quota non compté.
   if (C.sujetSensible(phrase) !== null) return rendre({ local: true });
 
-  // 4. Le quota du jour (le même compteur que « Pourquoi », heure de Paris, côté base).
+  // Étape 4 — Le quota du jour (le même compteur que « Pourquoi », heure de Paris, côté base).
   const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: MAX_PAR_JOUR_COMPRENDRE });
   if (eq) return rendre({ erreur: 'indisponible' }, 503);
   if (reste === -1) return rendre({ quota: true, reste: 0 }, 429);
 
-  // 5. Le modèle, avec UN outil forcé dont les `enum` sortent des listes reçues.
+  // Étape 5 — Le modèle, avec UN outil forcé dont les `enum` sortent des listes reçues.
   const cle = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
   let sortie: unknown = null;
   try {
@@ -134,7 +134,7 @@ async function comprendre(corps: Record<string, unknown>, userId: string, servic
     return rendre({ erreur: 'indisponible' }, 503);
   }
 
-  // 6. La sortie est revérifiée : intention connue, clé ∈ la liste envoyée, nombres présents mot pour mot dans la phrase.
+  // Étape 6 — La sortie est revérifiée : intention connue, clé ∈ la liste envoyée, nombres présents mot pour mot dans la phrase.
   const v = C.verifierComprehension(sortie, listes, phrase);
   // À NOTER (plus tard) : le compte des demandes `hors_liste`. Rien n'est écrit dans ce mode ; ni phrase ni intention ne sont gardées.
   return rendre(Object.assign({}, v, { reste }));

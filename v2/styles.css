@@ -3654,3 +3654,24 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 /* Passe visuelle — le détail : les chauffes en petit sous le chiffre du travail, la comparaison du volume sous les tuiles. */
 .detail-tuiles .recap-tuile .tuile-chauffe{display:block;margin-top:3px;font-size:12px;color:var(--chauffe);white-space:normal;line-height:1.2}
 .detail-comp{margin:-4px 0 14px}
+
+/* ── « Parler au coach » (11/12/2026, maquette-parler-au-coach-v2) ───────── */
+.parler-titre{font-family:var(--pile-c);font-size:28px;font-weight:700;margin:var(--e3) 0 2px}
+.parler-mention{font-size:13px;color:var(--texte-2);margin:0 0 var(--e3)}
+.parler-fil{display:flex;flex-direction:column;gap:12px;padding-bottom:var(--e3)}
+.parler-moi{align-self:flex-end;max-width:82%;background:var(--panneau-2);padding:10px 14px;border-radius:16px 16px 4px 16px}
+.parler-coach{align-self:flex-start;max-width:92%;background:var(--panneau);padding:10px 14px;border-radius:16px 16px 16px 4px;border:1px solid var(--trait)}
+.parler-attente{color:var(--texte-3)}
+.parler-carte{background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-grand);padding:14px}
+.parler-compris{border-left:3px solid var(--donnees)}
+.parler-carte h2{font-size:13px;font-weight:600;color:var(--texte-2);margin:0 0 6px}
+.parler-sous{font-size:13px;color:var(--texte-2);margin-top:6px}
+.parler-lien{background:none;border:0;padding:8px 0;min-height:44px;color:var(--texte-2);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.parler-puce{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:10px;min-height:48px;padding:0 14px;border-radius:var(--r-bouton);border:1px solid var(--accent-45);background:var(--accent-fond);color:var(--texte);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.parler-puce small{display:block;color:var(--texte-2);font-weight:400;font-size:13px}
+.parler-local{font-size:12px;color:var(--reussi);margin-top:6px}
+.parler-saisie{display:flex;gap:8px;align-items:center;padding:var(--e3) 0}
+.parler-saisie input{flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau);color:var(--texte);padding:0 12px;font-family:var(--police-champ);font-size:16px}
+.parler-envoyer{height:44px;padding:0 14px}
+.feuille-pre{color:var(--donnees);font-size:13px}
+#parler-coach{margin:var(--e3) 0}

@@ -23,6 +23,7 @@
   var Profil = racine.THProfil, Moteur = racine.THMoteur, Plan = racine.THPlan;
   // 160 — « Demander au coach » : le contexte d'une ligne, les garde-fous locaux, l'appel (la conversation vit en mémoire).
   var Assistant = racine.THAssistant;
+  var Parler = racine.THParler;
   var NotesIA = racine.THNotesIA;   // 250 — « Lire mes notes » (L9)
   var Questionnaire = racine.THQuestionnaire;
   var Import = racine.THImportHevy;
@@ -174,6 +175,8 @@
     oublierSocial();
     // 160 — le nombre de questions qui restent aujourd'hui.
     if (Assistant) Assistant.oublier();
+    // 11/12/2026 — la conversation « Parler au coach » (en mémoire seulement).
+    parler = null;   // sa garde de retour ne répond plus rien sans conversation
     // Le profil, et son envoi en attente avec lui : le rejouer sur le compte suivant écrirait sa ligne `profiles`.
     profil = null; profilAEnvoyer = false; refusProfil = null;
     fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
@@ -12947,6 +12950,176 @@
     });
   }
 
+  // ══ « PARLER AU COACH » (11/12/2026, PROMPT-PR1, maquette-parler-au-coach-v2) ═════════════════════════════
+  //
+  // La personne écrit une phrase. 1) tri LOCAL (`Parler.trier`, la liste de `assistant.js`) : santé, alimentation, partie du corps → phrase
+  // fixe, JAMAIS l'IA ; 2) sinon la phrase part à `demander-coach` (mode `comprendre`, `Assistant.comprendre`) avec les listes du Profil
+  // (`Parler.listesPourLeModele`) ; 3) la clé est revérifiée (`Parler.valider`) ; 4) « J'ai compris » et UNE puce qui ouvre la feuille
+  // EXISTANTE, pré-remplie : la feuille écrit, à « Valider » seulement. L'IA n'écrit rien, ne calcule rien. La conversation vit en mémoire
+  // (`parler`, vidé avec le compte), rien en cache ni en base ; seul l'accord s'écrit (`coach_parler_accord_a`, par `poserProfil`).
+  var parler = null;          // { bulles: [], saisie, enCours, n } — null : aucune conversation
+  var gardeParler = null;
+
+  function rendreBoutonParler() {
+    var cible = $('parler-coach');
+    if (!cible) return;
+    cible.textContent = '';
+    cible.hidden = !userId();
+    if (cible.hidden) return;
+    var b = Rendu.el('button', 'discret bloc-large', Parler.TEXTES.bouton);
+    b.type = 'button';
+    b.addEventListener('click', ouvrirParler);
+    cible.appendChild(b);
+  }
+
+  function ouvrirParler() {
+    if (!userId() || seance) return;
+    if (!(profil && profil.coach_parler_accord_a)) return ouvrirAccordParler();
+    if (!parler) parler = { bulles: [], saisie: '', enCours: false, n: 0 };
+    if (!gardeParler) {
+      gardeParler = function () { return parler && ecranCourant === 'parler' && !voileOuvert ? { raison: 'parler', afficher: fermerParler } : null; };
+      ajouterGarde(gardeParler);
+    }
+    rendreParlerEcran();
+  }
+
+  // L'accord, la première fois : « J'ai compris, continuer » l'écrit (colonne facultative : absente en base, il reste local) ; « Pas maintenant » ne fait rien.
+  function ouvrirAccordParler() {
+    Rendu.rendreFeuilleAccord($('feuille-contenu'), {
+      textes: Parler.TEXTES,
+      surAccord: function () {
+        poserProfil({ coach_parler_accord_a: new Date().toISOString() }).catch(function () {}).then(function () {
+          fermerVoile();
+          ouvrirParler();
+        });
+      },
+      surRefus: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'), null);
+  }
+
+  function fermerParler() {
+    if (gardeParler) { retirerGarde(gardeParler); gardeParler = null; }
+    afficherSaisie();
+  }
+
+  function oublierParler() {
+    if (gardeParler) { retirerGarde(gardeParler); gardeParler = null; }
+    parler = null;
+  }
+
+  function rendreParlerEcran() {
+    if (!parler) return;
+    montrer('parler');
+    var p = parler;
+    var bulles = p.bulles.map(function (b) {
+      var x = Object.assign({}, b);
+      if (b.genre === 'compris') x.surPasCa = function () { retirerDuChat(b.n); };
+      if (b.puces) x.puces = b.puces.map(function (pc) { return Object.assign({}, pc, { surClic: function () { ouvrirFeuilleDuChat(pc); } }); });
+      return x;
+    });
+    Rendu.rendreParler($('parler-corps'), {
+      textes: Parler.TEXTES, bulles: bulles, horsLigne: enLigneAssistant() ? null : Parler.TEXTES.horsLigne,
+      enCours: p.enCours, saisie: p.saisie, max: Parler.MAX_PHRASE,
+      surSaisie: function (v) { p.saisie = v; },
+      surEnvoyer: envoyerAuCoach,
+      surRetour: fermerParler
+    });
+    var fil = $('parler-corps').querySelector('.parler-fil');
+    if (fil && typeof fil.scrollIntoView === 'function') {
+      var dernier = fil.lastElementChild;
+      if (dernier && typeof dernier.scrollIntoView === 'function') dernier.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  // « Ce n'est pas ça » : rien ne s'écrit ; la carte et sa puce disparaissent du fil.
+  function retirerDuChat(n) {
+    if (!parler) return;
+    parler.bulles = parler.bulles.filter(function (b) { return b.n !== n; });
+    rendreParlerEcran();
+  }
+
+  function poserDansLeChat(bulle) { parler.bulles.push(bulle); }
+
+  // La réponse du coach à une action : la carte « J'ai compris » (si elle existe), puis le texte et la puce.
+  function poserActionDansLeChat(a) {
+    var n = ++parler.n;
+    if (a.compris) poserDansLeChat({ genre: 'compris', n: n, titre: a.compris.titre, sous: a.compris.sous });
+    var puces = a.puce ? [a.puce] : [];
+    if (a.texte) poserDansLeChat({ genre: 'coach', n: n, texte: a.texte, puces: puces });
+    else if (puces.length) {
+      var carte = parler.bulles[parler.bulles.length - 1];
+      if (carte && carte.n === n) carte.puces = puces;
+      else poserDansLeChat({ genre: 'coach', n: n, texte: '', puces: puces });
+    }
+  }
+
+  function envoyerAuCoach(brut) {
+    var p = parler;
+    var q = String(brut || '').trim().slice(0, Parler.MAX_PHRASE);
+    if (!p || !q || p.enCours) return;
+    p.saisie = '';
+    p.bulles.push({ genre: 'moi', texte: q });
+    // 1. Le tri local : une phrase sensible ne part JAMAIS.
+    var tri = Parler.trier(q);
+    if (tri) {
+      p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
+      return rendreParlerEcran();
+    }
+    if (!enLigneAssistant()) return rendreParlerEcran();
+    var index = catalogueIndexe();
+    var listes = Parler.listesPourLeModele(faits.seancesParExercice(corpus()), index);
+    var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
+    p.bulles.push(attente);
+    p.enCours = true;
+    rendreParlerEcran();
+    var fin = function (res) {
+      if (parler !== p) return;
+      p.bulles = p.bulles.filter(function (b) { return b !== attente; });
+      p.enCours = false;
+      var action;
+      if (res.genre === 'quota') action = { compris: null, texte: Parler.TEXTES.quota, puce: null };
+      else if (res.genre === 'accord') {
+        action = { compris: null, texte: profil && profil.coach_parler_accord_a ? Parler.TEXTES.accordEnAttente : Parler.TEXTES.horsListe, puce: null };
+      }
+      else if (res.genre === 'local') action = Parler.trier(q) || Parler.repliSansIA();
+      else if (res.genre === 'compris') {
+        var v = Parler.valider(res.reponse, listes, q);
+        action = Parler.actionDe(v, { profil: profil, index: index });
+      }
+      else action = Parler.repliSansIA();
+      poserActionDansLeChat(action);
+      rendreParlerEcran();
+    };
+    var cfg = racine.THConfig;
+    Promise.resolve(racine.THClient.obtenir().auth.getSession()).then(function (r) {
+      var jeton = r && r.data && r.data.session ? r.data.session.access_token : (sessionActive && sessionActive.access_token);
+      return Assistant.comprendre({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, phrase: q, listes: listes });
+    }).catch(function () { return { genre: 'reseau' }; }).then(fin);
+  }
+
+  // Une puce ouvre la feuille EXISTANTE ; `pre` est son brouillon (rien ne s'écrit avant « Valider »).
+  function ouvrirFeuilleDuChat(pc) {
+    if (voileOuvert) return;
+    var pre = pc.pre;
+    switch (pc.feuille) {
+      case 'priorites': return ouvrirPrioritesProfil(pre);
+      case 'zones': return ouvrirZonesProfil();
+      case 'duree': return ouvrirRythmeProfil('duree_seance_min', pre);
+      case 'seances': return ouvrirRythmeProfil('seances_par_semaine', pre);
+      case 'objectif': return ouvrirReponseProfil('objectif', pre);
+      case 'materiel': return ouvrirChoixProfil('materiel', pre);
+      case 'raides': return ouvrirRaidesProfil(pre);
+      case 'ecartes': return ouvrirEcartesProfil(pre);
+      case 'objectif_charge': return ouvrirFeuilleObjectif(pre.slug, null, { charge: pre.charge });
+      case 'programme': return questionnaire ? undefined : ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true });
+      default:
+        oublierParler();
+        allerA(Routeur.PROFIL, {});
+        return rendreProfilEcran();
+    }
+  }
+
   // ── 160 — « DEMANDER AU COACH » (ECRAN-SAISIE, la feuille « Pourquoi ») ─────
   //
   // L'IA EXPLIQUE la consigne du plan ; elle ne la change jamais. Le contexte vient du PLAN (`planDuSlug`), des faits
@@ -14297,6 +14470,7 @@
     rendreFinsDeCycleSaisie();
     brancherAvisSaisie();
     majAvisSaisie();
+    rendreBoutonParler();
     var cible = $('liste-routines');
     // ⚠️ « Je ne sais pas encore » n'est PAS « il n'y en a pas ». Tant qu'un
     // chargement n'a pas abouti, on ne montre pas l'état vide : hors ligne, il
@@ -18657,6 +18831,12 @@
 
   function ecrireProfil(champs) {
     var promesse = poserProfil(champs);   // `profil` est à jour avant le 1er await
+    // « Parler au coach » : la feuille ouverte depuis le chat écrit, puis on RESTE dans le chat (il le dit), on ne saute pas au Profil.
+    if (parler && ecranCourant === 'parler') {
+      parler.bulles.push({ genre: 'coach', n: ++parler.n, texte: Parler.TEXTES.fait, puces: [] });
+      rendreParlerEcran();
+      return promesse;
+    }
     rendreProfilEcran();
     return promesse;
   }
@@ -18880,6 +19060,7 @@
     var pesee = Poids.resume(local.pesees);
     if (!(options && options.ecran)) chargesDeDepartDuQuestionnaire = [];
     questionnaire = {
+      pre: !!(options && options.pre),   // Parler au coach : « Pré-rempli d'après ta phrase. » sous les jours
       ecran: refaire ? Questionnaire.CONSTRUIT : Questionnaire.ANCIENNETE,
       rep: Questionnaire.reponsesInitiales(profil, { poids: pesee ? pesee.poids : null }),
       faits: null, aDesSeances: false, textes: {}, erreurs: {}, retourRecap: false, refaire: refaire,
@@ -18929,6 +19110,7 @@
     montrer('questionnaire');
     var vue = Questionnaire.vueDe(q.ecran, { rep: q.rep, faits: q.faits, aDesSeances: q.aDesSeances, profil: profil,
       textes: q.textes, erreurs: q.erreurs, visibles: ecransDuQuestionnaire(), refaire: !!q.refaire, court: !!q.court,
+      pre: q.pre ? Parler.PHRASE_PRE : null,
       catalogue: q.ecran === Questionnaire.DEPART ? catalogueIndexe() : null });
     Rendu.rendreQuestionnaire($('questionnaire-corps'), vue, {
       surChoix: choisirDansQuestionnaire,
@@ -19299,14 +19481,16 @@
     };
   }
 
-  function ouvrirFeuilleObjectif(slug, apres) {
+  // `pre` (Parler au coach) : `{ charge }` — la charge dite, dans le champ ; rien ne s'écrit avant « Poser l'objectif ».
+  function ouvrirFeuilleObjectif(slug, apres, pre) {
     var index = Modele.indexerExercices(local.exercices), exo = index[slug];
     var o = objectifDe(slug);
     var seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
     var options = Modele.optionsDeRecord(exo), carnet = coachSeTaitIci();
     Rendu.rendreFeuilleObjectif($('feuille-contenu'), {
       nom: Modele.nommer(index, slug), existe: !!o,
-      charge: o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
+      pre: pre ? Parler.PHRASE_PRE : null,
+      charge: pre && pre.charge ? Modele.nombreTexte(pre.charge) : o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
       phrasePour: function (reps) { return Objectif.phraseDeSaisie(seances, reps, new Date(), options, carnet); },
       surValider: async function (c, r) {
         var refus = await poserObjectif(slug, c, r);
@@ -19735,16 +19919,22 @@
     return champs;
   }
 
-  function ouvrirChoixProfil(cle) {
+  // `pre` (Parler au coach) : `{ valeur }`, un BROUILLON — le choix se pose dans la feuille et rien ne s'écrit avant « Valider ».
+  function ouvrirChoixProfil(cle, pre) {
     var def = CHOIX[cle];
+    var brouillon = pre ? pre.valeur : null;
+    var redessiner = function () { feuilleProfil($('feuille-contenu')); };
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoix(cible, {
         titre: def.titre,
         aide: def.aide,
+        pre: pre ? Parler.PHRASE_PRE : null,
         options: listeDe(cle),
-        valeur: valeurProfil(cle),
+        valeur: pre ? brouillon : valeurProfil(cle),
         // 272 (D) — un choix manuel de l'ancienneté se date : il prime six mois sur le niveau calculé (effacer en est un).
-        surChoix: function (v) { fermerVoile(); ecrireProfil(champsDuChoixProfil(cle, v)); },
+        surChoix: pre ? function (v) { brouillon = v; redessiner(); }
+          : function (v) { fermerVoile(); ecrireProfil(champsDuChoixProfil(cle, v)); },
+        surValider: pre ? function () { fermerVoile(); ecrireProfil(champsDuChoixProfil(cle, brouillon)); } : null,
         surEffacer: def.effacable
           ? function () { fermerVoile(); ecrireProfil(champsDuChoixProfil(cle, null)); } : null,
         surAnnuler: fermerVoile
@@ -19765,8 +19955,10 @@
   // `rythme_progression` (MOTEUR §9.8), qui règle la vitesse de montée du
   // moteur et vit dans la section « TON RYTHME ». Les noms internes gardent
   // l'ancien mot ; seuls les libellés d'écran ont été dé-confondus.
-  function ouvrirRythmeProfil(cle) {
+  function ouvrirRythmeProfil(cle, pre) {
     var seances = cle === 'seances_par_semaine';
+    var brouillon = pre ? pre.valeur : null;   // Parler au coach : un BROUILLON, rien ne s'écrit avant « Valider »
+    var redessiner = function () { feuilleProfil($('feuille-contenu')); };
     var valeurs = [];
     if (seances) {
       for (var i = Profil.SEANCES_MIN; i <= Profil.SEANCES_MAX; i++) valeurs.push(i);
@@ -19777,9 +19969,11 @@
         aide: seances
           ? 'Ce que tu VISES, pas ce que tu fais — le compte réel, lui, se lit dans tes séances.'
           : 'Quand ta routine dépasse ce temps, je te propose de la raccourcir.',
+        pre: pre ? Parler.PHRASE_PRE : null,
         options: optionsNombre(valeurs, seances ? '' : ' min'),
-        valeur: valeurProfil(cle),
-        surChoix: function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },
+        valeur: pre ? brouillon : valeurProfil(cle),
+        surChoix: pre ? function (v) { brouillon = v; redessiner(); } : function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },
+        surValider: pre ? function () { fermerVoile(); ecrireProfil(defObjet(cle, brouillon)); } : null,
         surEffacer: function () { fermerVoile(); ecrireProfil(defObjet(cle, null)); },
         surAnnuler: fermerVoile
       });
@@ -19797,8 +19991,8 @@
     if (Object.keys(champs).length) ecrireProfil(champs);
   }
 
-  function ouvrirReponseProfil(cle) {
-    if (cle === 'priorites') return ouvrirPrioritesProfil();
+  function ouvrirReponseProfil(cle, pre) {
+    if (cle === 'priorites') return ouvrirPrioritesProfil(pre);
     if (cle === 'entretien') return ouvrirEntretienProfil();
     var objectif = cle === 'objectif';
     // 60-2c — « Moins en ce moment » DEMANDE COMBIEN. Le toucher ne ferme pas la feuille : il ouvre
@@ -19806,6 +20000,7 @@
     // questionnaire), et la feuille gagne un « Valider ». Rien ne s'écrit avant lui — « Annuler »
     // laisse tout comme c'était. Sans puce touchée, « Valider » n'écrit que la réponse de temps.
     var moinsOuvert = false, dureeChoisie = null, habituelle = null;
+    var brouillonObjectif = pre && objectif ? pre.valeur : null;   // Parler au coach : un BROUILLON, rien ne s'écrit avant « Valider »
     var redessiner = function () { feuilleProfil($('feuille-contenu')); };
     feuilleProfil = function (cible) {
       var options = objectif ? Profil.OBJECTIFS : Profil.optionsTemps();
@@ -19821,9 +20016,11 @@
         // 60-2b : ce que le coach fait de la réponse — une phrase pour l'objectif, une
         // sous-ligne par réponse de temps qu'il lit (`Profil.optionsTemps`).
         aide: objectif ? Profil.AIDE_OBJECTIF : null,
+        pre: brouillonObjectif ? Parler.PHRASE_PRE : null,
         options: options,
-        valeur: moinsOuvert ? 'moins' : valeurProfil(cle),
+        valeur: moinsOuvert ? 'moins' : brouillonObjectif ? brouillonObjectif : valeurProfil(cle),
         surChoix: function (v) {
+          if (brouillonObjectif) { brouillonObjectif = v; redessiner(); return; }
           if (!objectif && v === 'moins') {
             habituelle = dureeHabituelleDesSeances();
             moinsOuvert = true;
@@ -19834,7 +20031,7 @@
           ecrireReponse(defObjet(cle, v));
         },
         surPuce: function (n) { dureeChoisie = n; redessiner(); },
-        surValider: moinsOuvert ? function () {
+        surValider: brouillonObjectif ? function () { fermerVoile(); ecrireReponse(defObjet(cle, brouillonObjectif)); } : moinsOuvert ? function () {
           fermerVoile();
           ecrireReponse(dureeChoisie ? { temps_reponse: 'moins', duree_seance_min: dureeChoisie }
                                      : { temps_reponse: 'moins' });
@@ -19871,13 +20068,16 @@
   // Les priorités : une feuille à cocher, trois au plus. Le brouillon est celui
   // de la feuille — rien n'est écrit avant « Valider ». `null` : pas répondu ;
   // `[]` : « Pas de priorité », une réponse.
-  function ouvrirPrioritesProfil() {
+  // `pre` (Parler au coach) : `{ cle }` — cochée dans le BROUILLON (place permise, `Profil.basculerPriorite`), rien n'est écrit avant « Valider ».
+  function ouvrirPrioritesProfil(pre) {
     var liste = Array.isArray(profil && profil.priorites) ? profil.priorites.slice() : null;
+    if (pre && pre.cle && (liste || []).indexOf(pre.cle) < 0) liste = Profil.basculerPriorite(liste, pre.cle);
     var redessiner = function () { feuilleProfil($('feuille-contenu')); };
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoixMultiple(cible, {
         titre: 'Priorités',
         aide: Profil.AIDE_PRIORITES,
+        pre: pre ? Parler.PHRASE_PRE : null,
         groupes: [{ titre: 'Des exercices', options: Profil.EXERCICES_PRIORITAIRES },
                   { titre: 'Ou des muscles', options: Profil.musclesPrioritaires() }],
         valeurs: liste || [],
@@ -19923,15 +20123,18 @@
 
   // 194-1 — « Zones raides » : la même feuille à puces ; « Aucune » écrit la liste vide (une réponse). Valider remet à zéro les « Non merci »
   // du bloc de mobilité (le retrouver ici, MOTEUR §9.31).
-  function ouvrirRaidesProfil() {
+  // `pre` (Parler au coach) : `{ cle }` — cochée dans le BROUILLON, rien n'est écrit avant « Valider ».
+  function ouvrirRaidesProfil(pre) {
     var liste = Profil.zonesRaidesValides(profil && profil.zones_raides);
     var repondu = liste !== null;
     liste = liste || [];
+    if (pre && pre.cle && liste.indexOf(pre.cle) < 0) { liste = Profil.basculerZoneRaide(liste, pre.cle); repondu = true; }
     var redessiner = function () { feuilleProfil($('feuille-contenu')); };
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoixMultiple(cible, {
         titre: 'Zones raides',
         aide: Profil.PHRASE_RAIDES,
+        pre: pre ? Parler.PHRASE_PRE : null,
         groupes: [{ options: Profil.ZONES_RAIDES }],
         valeurs: liste,
         aucune: { libelle: 'Aucune', actif: repondu && liste.length === 0 },
@@ -20031,16 +20234,20 @@
 
   // « Exercices écartés » : la liste, « Reprendre » sur chacun. La feuille reste ouverte entre deux reprises ; le
   // dernier repris la ferme (la ligne du Profil s'efface, puisqu'elle ne s'affiche pas à vide).
-  function ouvrirEcartesProfil() {
+  // `pre` (Parler au coach) : `{ slug }` — une ligne « à écarter » avec son bouton « Écarter » : rien ne s'écrit avant ce geste.
+  function ouvrirEcartesProfil(pre) {
     var index = Modele.indexerExercices(local.exercices);
     feuilleProfil = function (cible) {
       var ecartes = Profil.ecartesDe(profil);
+      var aEcarter = pre && pre.slug && ecartes.indexOf(pre.slug) < 0 ? [{ nom: Modele.nommer(index, pre.slug), bouton: 'Écarter',
+        surReprendre: function () { ecarterDepuisLeChat(pre.slug); } }] : [];
       Rendu.rendreFeuilleEcartes(cible, {
         titre: 'Exercices écartés',
         aide: Profil.PHRASE_ECARTES,
-        exercices: ecartes.map(function (slug) {
+        pre: pre ? Parler.PHRASE_PRE : null,
+        exercices: aEcarter.concat(ecartes.map(function (slug) {
           return { nom: Modele.nommer(index, slug), surReprendre: function () { reprendreEcarte(slug); } };
-        }),
+        })),
         surFermer: fermerVoile
       });
     };
@@ -20093,6 +20300,16 @@
     memoEquilibres = null;
     if (!Equilibres.gestesRetenus(toutes).length) return fermerVoile();
     if (feuilleProfil) feuilleProfil($('feuille-contenu'));
+  }
+
+  // « Écarter » depuis « Parler au coach » : le MÊME chemin que « Je n'en veux pas » (`exercices_ecartes` par le profil).
+  function ecarterDepuisLeChat(slug) {
+    var ecartes = Profil.ecartesDe(profil);
+    if (ecartes.indexOf(slug) < 0) {
+      var champs = Profil.preparerChamps(profil, { exercices_ecartes: ecartes.concat([slug]) }, new Date());
+      if (Object.keys(champs).length) ecrireProfil(champs);
+    }
+    fermerVoile();
   }
 
   function reprendreEcarte(slug) {
@@ -21726,6 +21943,8 @@
       guilde: $('vue-guilde'),
       // 91 — le groupe de séance, plein écran, sans route.
       groupe: $('vue-groupe'),
+      // 11/12/2026 — « Parler au coach », plein écran, sans route.
+      parler: $('vue-parler'),
       // 66B — « Le coach relit ta semaine », sous Saisie.
       relecture: $('vue-relecture')
     };

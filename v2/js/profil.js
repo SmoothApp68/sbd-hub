@@ -879,7 +879,10 @@
                        'notes_exercices',
                        // 250 (v2_137, timestamptz NULL) — « Lire mes notes » (L9) : l'accord (NULL : pas d'accord, ou retiré) et la question posée
                        // (« Oui » ou « Non merci », elle ne revient jamais). FACULTATIVES (`COLONNES_FACULTATIVES`).
-                       'notes_ia_accord_a', 'notes_ia_question_a'];
+                       'notes_ia_accord_a', 'notes_ia_question_a',
+                       // 11/12/2026 — « Parler au coach » : l'accord (timestamptz NULL, NULL = pas d'accord). FACULTATIVE (`COLONNES_FACULTATIVES`) :
+                       // absente en base tant que la migration (Claude.ai) n'est pas passée, le profil se lit et s'écrit sans elle.
+                       'coach_parler_accord_a'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -971,7 +974,7 @@
         return;
       }
       // 160 — l'accord à l'assistant : un instant (texte) ou rien ; jamais un autre type.
-      if (c === 'assistant_accord_a') {
+      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a') {
         if (typeof src[c] === 'string' && !isNaN(Date.parse(src[c]))) sortie[c] = src[c];
         return;
       }
@@ -1045,7 +1048,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_a_menager: 'À ménager', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {

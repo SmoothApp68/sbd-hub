@@ -48,7 +48,8 @@ describe('D3 — la note de l’exercice', () => {
     expect(blocs[1].exercices[0].note).toBe(null);
   });
   test('rendu.js : la note de la personne a sa ligne « Ta note », la consigne de routine garde l’encadré', () => {
-    expect(RENDU).toMatch(/if \(perso && !nsn\) encadre = ligneTaNote\(x, vue\);/);
+    // 11/12 — « TA NOTE » seule, la note d'une autre fois dessous dans son encadré daté.
+    expect(RENDU).toMatch(/if \(perso\) \{\s*encadre = ligneTaNote\(x, vue\);\s*if \(nsn\)/);
     expect(RENDU).toMatch(/parts\.push\(perso === true \? 'Ta note' : 'Consigne'\)/);
     expect(RENDU).toMatch(/if \(x\.note\) exos\.appendChild\(el\('div', 'note-bloc'/);
   });

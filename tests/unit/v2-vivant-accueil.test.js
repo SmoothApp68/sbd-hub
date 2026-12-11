@@ -56,7 +56,7 @@ describe('la carte « Prochaine séance » (173)', () => {
     expect(cible.hidden).toBe(false);
     expect(cible.querySelector('.prochaine-eti').textContent).toBe('PROCHAINE SÉANCE');
     expect(cible.querySelector('.prochaine-nom').textContent).toBe('Bas');
-    expect(cible.querySelector('.prochaine-meta').textContent).toMatch(/^0 exercice · 0 série · ≈ 55 min/);
+    expect(cible.querySelector('.prochaine-meta').textContent).toMatch(/^0 exercice · ≈ 55 min/)  // D11 (11/12) : une routine sans série de travail ne dit pas « 0 série »;
     cible.querySelector('.prochaine-go').click();
     cible.querySelector('.prochaine-autre').click();
     expect(appels).toEqual({ demarrer: ['b'], reprendre: 0, autre: 1 });

@@ -59,6 +59,8 @@
     { cle: 'avion', masse: 180, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' }
   ];
   // Le plancher de l'équivalence : sous 2 t, aucun objet. La fourchette d'exemplaires : de 4 à 10 (jamais moins de 2).
+  // L'écran `charge` de l'année (BILANS-V2 §2 et §8) : au moins 10 séries de travail sur l'exercice dans l'année.
+  var SERIES_MIN_CHARGE = 10;
   var OBJET_TONNES_MIN = 2, OBJET_N_MIN = 4, OBJET_N_MAX = 10, OBJET_N_PLANCHER = 2;
   // La saison et le mois : moins de 3 semaines de données dans la période, les faits seulement (décision du 14/10).
   var SEMAINES_MIN = 3;
@@ -199,6 +201,19 @@
       .sort(function (a, b) { return b.series - a.series || (a.zone < b.zone ? -1 : 1); });
     var parts = pourcents(gardees.map(function (z) { return z.series; }));
     return gardees.map(function (z, i) { return { cle: z.zone, libelle: LIBELLE_DE_ZONE[z.zone], pct: parts[i] }; });
+  }
+
+  // ── La variante de l'écran `charge` (BILANS-V2 §8) ────────────────────────
+  // Trois scènes validées : la barre, la machine (pile de plaques : machine, poulie) et le poids du corps. Un exercice aux haltères
+  // (la charge notée est la paire), lesté (`charge = ajoutee`), assisté, à l'élastique, au Smith, au kettlebell : AUCUNE scène
+  // validée, l'exercice est SAUTÉ (on passe au suivant dans l'ordre). Un fait de catalogue : rien n'est jugé ici.
+  function varianteDeCharge(exo) {
+    if (!exo || exo.charge === 'ajoutee' || exo.charge === 'assistance' || exo.charge === 'elastique') return null;
+    if (exo.mesure === 'reps') return 'corps';
+    if (exo.mesure !== 'charge_reps') return null;
+    if (exo.equipement === 'barre') return 'barre';
+    if (exo.equipement === 'machine' || exo.equipement === 'poulie') return 'machine';
+    return null;
   }
 
   // ── L'objet des tonnes (BILANS-V2 delta §1.2) ────────────────────────────
@@ -527,6 +542,52 @@
     recs.sort(function (a, b) { return b.charge - a.charge || (a.slug < b.slug ? -1 : 1); });
     sortie.records = recs;
 
+    // L'écran `charge` de l'année (BILANS-V2 §8) : le PREMIER exercice de `e.ordre` (l'ordre de la période) qui a PROGRESSÉ sur l'année, sinon
+    // rien (pas d'écran). Un exercice entre s'il a une scène (`varianteDeCharge`) et au moins `SERIES_MIN_CHARGE` séries de travail dans
+    // l'année ; il a progressé quand sa plus lourde charge (ou, au poids du corps, son meilleur enchaînement) de l'année dépasse son record
+    // d'AVANT l'année — `Modele.recordsDeLExercice` ancré au 1er janvier (le filtre est strict : le 31/12 compte), dans la fenêtre de la
+    // médaille (12 mois pour une machine). Sans record d'avant, aucun constat : l'exercice passe. `vie` : plus que TOUT ce qui précède
+    // (« La plus lourde de ta vie. » ne se dit que si c'est vrai). Rend `{ slug, nom, variante, kg, reps, avant, vie, jour }` : `kg` pour la
+    // barre et la machine, `reps` (le meilleur enchaînement) pour le poids du corps ; `avant` dans la même unité.
+    var lourdeAvant = function (slug) {
+      var pour = [];
+      seances.forEach(function (s) {
+        if (s.jour >= periode.debut) return;
+        var siennes = (s.series || []).filter(function (x) { return x && x.exercise_slug === slug; });
+        if (siennes.length) pour.push({ debut: s.jour, series: siennes });
+      });
+      return Mo().recordsDeLExercice(pour, periode.debut, Mo().optionsDeRecord(index[slug] || null)).lourde;
+    };
+    sortie.charge = null;
+    if (periode.type === 'annee') {
+      (e.ordre || []).some(function (slug) {
+        var variante = varianteDeCharge(index[slug]);
+        if (!variante) return false;
+        var siennes = travailIci.filter(function (t) { return t.serie.exercise_slug === slug; });
+        if (siennes.length < SERIES_MIN_CHARGE) return false;
+        var l = lourdeAvant(slug);
+        if (variante === 'corps') {
+          // Au poids du corps : le meilleur enchaînement d'une série sans charge ; une charge saisie en fait un exercice lesté, sauté.
+          var best = null;
+          siennes.forEach(function (t) {
+            var c = nombre(t.serie.charge_kg), r = nombre(t.serie.reps);
+            if (r === null || r < 1) return;
+            if (c !== null && c > 0) { best = false; return; }
+            if (best !== false && (!best || r > best.reps || (r === best.reps && t.jour < best.jour))) best = { reps: r, jour: t.jour };
+          });
+          if (!best || !l || l.charge !== 0 || !(l.reps > 0) || best.reps <= l.reps) return false;
+          sortie.charge = { slug: slug, nom: nomDe(slug), variante: variante, kg: null, reps: best.reps, avant: l.reps, vie: true, jour: best.jour };
+          return true;
+        }
+        var an = lourdeDe(slug, function (j) { return j >= periode.debut; });
+        if (!an || !l || !(l.charge > 0) || an.charge <= l.charge) return false;
+        var vie = lourdeDe(slug, function (j) { return j < periode.debut; });
+        sortie.charge = { slug: slug, nom: nomDe(slug), variante: variante, kg: an.charge, reps: null, avant: l.charge,
+                          vie: !vie || an.charge > vie.charge, jour: an.jour };
+        return true;
+      });
+    }
+
     // Ce qui a le plus avancé : à reps égales, la fenêtre d'avant contre celle d'après. La règle « moins pratiqué »
     // de « Ton parcours » écarte un exercice qu'on a délaissé ; la comparaison à reps égales décide de la hausse.
     sortie.avance = null;
@@ -546,7 +607,18 @@
             if (b !== null) courbe.push([pm.mois, b]);
           });
         }
+        // BILANS-V2 §2.3 : l'exercice de l'écran `avance` = le PREMIER gain dans l'ordre de la période (jamais le plus grand rapport) ;
+        // si aucun gain n'y est, le plus grand rapport. L'exercice de `charge` est sauté ; s'il est le seul gain, pas d'écran.
+        var sansCharge = gains.filter(function (g) { return !sortie.charge || g.slug !== sortie.charge.slug; });
+        var choisi = null;
+        (e.ordre || []).some(function (slug) {
+          var g = sansCharge.filter(function (x) { return x.slug === slug; })[0];
+          if (g) choisi = g;
+          return !!g;
+        });
+        if (!choisi) choisi = sansCharge[0] || null;
         sortie.avance = {
+          choisi: choisi,
           tete: premier ? Object.assign({ courbe: courbe,
             partout: premier.h === premier.n ? 'toutes' : (premier.n >= 4 && premier.h >= premier.n - 1 ? 'presque' : null) },
             premier) : null,
@@ -574,6 +646,7 @@
     SEMAINES_MIN: SEMAINES_MIN,
     comparaisonDe: comparaisonDe,
     objetDesTonnes: objetDesTonnes,
+    varianteDeCharge: varianteDeCharge,
     get BARRES() { return barres(); }
   };
   racine.THBilans = api;

@@ -2384,9 +2384,13 @@
   //     v2_086, depuis 104) et sur l'appareil — elle ne revient pas sur un autre appareil.
   var Bilans = racine.THBilans, Annee = racine.THAnnee, PartageImage = racine.THPartageImage;
   var PREMIERE_ANNEE = 2026;
+  // BILANS-V2 §1.1 : ce que l'entrée du bilan reçoit en plus du corpus — les pesées, les priorités du profil (l'ordre des exercices de la
+  // période les lit en premier ; elles sont dans la clé du mémo) et le compte (le tirage stable de l'objet des tonnes).
+  function autresDuBilan() {
+    return { pesees: local.pesees || [], priorites: Profil.prioritesDe(profil), compte: idUtilisateur() || '' };
+  }
   function bilanDeLAnnee(an) {
-    return faits.bilanDePeriode(corpus(), Bilans.periodeDeLAnnee(an), new Date(),
-                         { pesees: local.pesees || [] });
+    return faits.bilanDePeriode(corpus(), Bilans.periodeDeLAnnee(an), new Date(), autresDuBilan());
   }
   function anneeDuSommaire() {
     var an = new Date().getFullYear() - 1;
@@ -2403,8 +2407,7 @@
   // (`faits.recordsDuMois`, tous au toucher : la liste des records du mois). Le nom de la saison suit la phase du profil au début de la saison (`Profil.phaseAuJour`).
   // Ce que l'app ajoute ne décide rien : QUAND le bloc et l'annonce paraissent. Rien n'est écrit en base, sauf la période annoncée (104).
   function bilanPeriode(periode) {
-    return faits.bilanDePeriode(corpus(), periode, new Date(),
-                                { pesees: local.pesees || [] });
+    return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
   }
   function titreDeSaison(cle) {
     var p = Bilans.periodeDeLaSaison(cle);

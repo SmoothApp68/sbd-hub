@@ -425,6 +425,28 @@
       return memo;
     }
 
+    // BILANS-V2 §1.1 — LE TRI DES EXERCICES FRÉQUENTS, extrait pour être partagé : les slugs des exercices qui ont au moins une série
+    // de travail dans les séances que `dedans(séance)` retient, du plus fait (le nombre de séances qui les portent) au moins fait ; à
+    // égalité, le plus récent (le rang de la séance dans le corpus). « Tes exercices » (Progression, fenêtre glissante) et l'ordre de
+    // la période (`ordreDeLaPeriode`) le lisent TOUS DEUX : aucun changement de résultat pour Progression.
+    function exercicesFrequents(c, dedans) {
+      var compte = {};
+      (c.seances || []).forEach(function (s, rang) {
+        if (!s || !dedans(s)) return;
+        var vus = {};
+        c.seriesDe(s.id).forEach(function (x) {
+          if (!x || !x.exercise_slug || !Modele.estTravail(x) || vus[x.exercise_slug]) return;
+          vus[x.exercise_slug] = true;
+          var k = compte[x.exercise_slug] || (compte[x.exercise_slug] = { slug: x.exercise_slug, n: 0, rang: rang });
+          k.n++;
+          if (rang < k.rang) k.rang = rang;
+        });
+      });
+      return Object.keys(compte).map(function (k) { return compte[k]; })
+        .sort(function (a, b) { return b.n - a.n || a.rang - b.rang; })
+        .map(function (k) { return k.slug; });
+    }
+
     // 206/220 — « TES EXERCICES » de Progression : au plus `combien` (4) exercices, des SLUGS, jamais un calcul d'écran.
     //   (a) seulement les exercices mesurés en charge × reps (le catalogue : `mesure === 'charge_reps'`) — jamais le cardio, le temps
     //       ni le poids du corps seul ; et qui ont au moins 2 points dans la fenêtre (`o.fenetre(points)`, les 6 mois de la courbe)
@@ -439,18 +461,10 @@
       o = o || {};
       var semaines = o.semaines || 8, combien = o.combien || 4;
       var t0 = new Date(maintenant.getTime() - semaines * 7 * 86400000).getTime();
-      var catalogue = c.catalogue() || {}, compte = {};
-      (c.seances || []).forEach(function (s, rang) {
-        var t = s && s.debut ? new Date(s.debut).getTime() : NaN;
-        if (isNaN(t) || t < t0 || t > maintenant.getTime()) return;
-        var vus = {};
-        c.seriesDe(s.id).forEach(function (x) {
-          if (!x || !x.exercise_slug || !Modele.estTravail(x) || vus[x.exercise_slug]) return;
-          vus[x.exercise_slug] = true;
-          var k = compte[x.exercise_slug] || (compte[x.exercise_slug] = { slug: x.exercise_slug, n: 0, rang: rang });
-          k.n++;
-          if (rang < k.rang) k.rang = rang;
-        });
+      var catalogue = c.catalogue() || {};
+      var frequentsDeLaFenetre = exercicesFrequents(c, function (s) {
+        var t = s.debut ? new Date(s.debut).getTime() : NaN;
+        return !(isNaN(t) || t < t0 || t > maintenant.getTime());
       });
       var admis = {};
       function admissible(slug) {
@@ -465,9 +479,7 @@
       }
       // Paresseux : `admissible` lit les points d'un exercice (un balayage des séances) ; on ne le demande que pour les
       // candidats qu'on est sur le point de poser, jamais pour les cent exercices d'une séance.
-      var frequents = Object.keys(compte).map(function (k) { return compte[k]; })
-        .sort(function (a, b) { return b.n - a.n || a.rang - b.rang; })
-        .map(function (k) { return k.slug; }).filter(function (s) { return !!catalogue[s] && catalogue[s].mesure === 'charge_reps'; });
+      var frequents = frequentsDeLaFenetre.filter(function (s) { return !!catalogue[s] && catalogue[s].mesure === 'charge_reps'; });
       var barres = frequents.filter(function (s) { return catalogue[s].equipement === 'barre'; });
       var autres = frequents.filter(function (s) { return catalogue[s].equipement !== 'barre'; });
       var sortie = [];
@@ -496,6 +508,31 @@
                               slugs: racine.THBilans.ceQuiAvance(entreeDuBilan(c, periode, maintenant, autres)) };
       }
       return memo.slugs;
+    }
+
+    // BILANS-V2 §1.1 — L'ORDRE DES EXERCICES D'UNE PÉRIODE (« Ton année », écrans `avance` et `charge`) : les slugs, SANS coupe, sur les
+    // séances terminées de [`periode.debut`, `periode.fin`] (pas la fenêtre glissante de Progression, pas de seuil de points : le seuil de
+    // séries est celui de chaque écran). Dans l'ordre : les priorités du profil (`priorites`, ce qui est au catalogue) → les exercices
+    // à la barre les plus faits → les autres exercices en charge × reps les plus faits → les exercices mesurés en reps sans charge
+    // ajoutée ni assistance (le poids du corps). Même tri que « Tes exercices » (`exercicesFrequents`). Un fait : rien n'est jugé ici.
+    function ordreDeLaPeriode(c, periode, priorites) {
+      var catalogue = c.catalogue() || {};
+      var frequents = exercicesFrequents(c, function (s) {
+        if (!s.debut || s.statut === 'en_cours') return false;
+        var jour = Moteur.jourCivil(s.debut);
+        return !!jour && jour >= periode.debut && jour <= periode.fin;
+      }).filter(function (slug) { return !!catalogue[slug]; });
+      var sortie = [];
+      function poser(slug) { if (catalogue[slug] && sortie.indexOf(slug) < 0) sortie.push(slug); }
+      (priorites || []).forEach(poser);
+      var chargees = frequents.filter(function (slug) { return catalogue[slug].mesure === 'charge_reps'; });
+      chargees.filter(function (slug) { return catalogue[slug].equipement === 'barre'; }).forEach(poser);
+      chargees.filter(function (slug) { return catalogue[slug].equipement !== 'barre'; }).forEach(poser);
+      frequents.filter(function (slug) {
+        var exo = catalogue[slug];
+        return exo.mesure === 'reps' && exo.charge !== 'ajoutee' && exo.charge !== 'assistance';
+      }).forEach(poser);
+      return sortie;
     }
 
     // 149 (MOTEUR §9.17 ter) — LES TENUES MAX D'UNE FIGURE : pour chaque séance faite qui porte l'exercice, sa meilleure
@@ -2107,6 +2144,8 @@
         periode: periode,
         aujourdhui: auj,
         compte: o.compte || '',   // le tirage stable de l'objet des tonnes (par compte et par période)
+        // BILANS-V2 §1.1 : l'ordre des exercices de la période (les priorités du profil d'abord), lu par `avance` et `charge`.
+        ordre: o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [],
         seances: seances,
         salle: tempsALaSalle(c, periode.debut, auj && auj < periode.fin ? auj : periode.fin),
         exercices: Object.keys(index).map(function (slug) { return index[slug]; }),
@@ -2143,12 +2182,15 @@
     var memoBilans = {};
     function bilanDePeriode(c, periode, aujourdhui, autres) {
       var o = autres || {}, catalogue = c.catalogue();
+      // BILANS-V2 §1.1 : les priorités du profil (celles du catalogue) et le compte entrent dans la clé : changer une priorité change l'ordre.
+      var priorites = (o.priorites || []).filter(function (k) { return !!(catalogue && catalogue[k]); });
       var cle = cleDuCorpus(c) + '|' +
-        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length;
+        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '');
       var ici = periode.type + ':' + periode.cle, m = memoBilans[ici];
       if (!m || m.cle !== cle || m.catalogue !== catalogue) {
         m = memoBilans[ici] = { cle: cle, catalogue: catalogue,
-                                bilan: racine.THBilans.bilanDeLaPeriode(entreeDuBilan(c, periode, aujourdhui, o)) };
+                                bilan: racine.THBilans.bilanDeLaPeriode(entreeDuBilan(c, periode, aujourdhui,
+                                  Object.assign({}, o, { priorites: priorites, avecOrdre: true }))) };
       }
       return m.bilan;
     }
@@ -2749,6 +2791,7 @@
       seancesAvecDouleurParExercice: seancesAvecDouleurParExercice,
       entreeFatigue: entreeFatigue,
       entreeDuBilan: entreeDuBilan,
+      ordreDeLaPeriode: ordreDeLaPeriode,
       tempsALaSalle: tempsALaSalle,
       bilanDePeriode: bilanDePeriode,
       faitsDuJeuDeLaPeriode: faitsDuJeuDeLaPeriode,

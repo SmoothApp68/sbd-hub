@@ -1696,6 +1696,20 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'entreeDuBilan', lecteurs: [],
     par: ['bilanDePeriode'],
     raison: 'BILANS-V1 (95) : une seule assemblée, celle que le bilan mémorisé lit.' },
+  { notion: 'l’ordre des exercices d’une période (priorités du profil, barres, charge × reps, poids du corps) — l’exercice de `avance` et de `charge`', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'ordreDeLaPeriode', lecteurs: [],
+    par: ['entreeDuBilan'],
+    raison: 'BILANS-V2 §1.1 : UN ordre, celui de « Tes exercices » (`exercicesFrequents`, le même tri) lu sur [début, fin] de la période ; le moteur du bilan ' +
+      'le reçoit dans l’entrée (`e.ordre`) pour choisir l’exercice de `avance` (le premier gain dans l’ordre) et de `charge` (le premier qui a progressé) : ' +
+      'aucun écran ne trie les exercices.' },
+  { notion: 'l’objet qui dit les tonnes (l’échelle des huit objets du lot 1, tirage stable)', pr: 'correctif 11/12/2026',
+    module: 'bilans.js', fonction: 'objetDesTonnes', lecteurs: [],
+    par: ['bilanDeLaPeriode'],
+    raison: 'BILANS-V2 §1.2 : une seule échelle dans les bilans, pour l’année ET le mois ; l’écran lit `tonnes.objet.phrase`, il ne choisit ni ne formate l’objet.' },
+  { notion: 'la variante de l’écran `charge` (barre, machine, poids du corps ; haltères, lest, aide et élastique sautés)', pr: 'correctif 11/12/2026',
+    module: 'bilans.js', fonction: 'varianteDeCharge', lecteurs: [],
+    par: ['bilanDeLaPeriode'],
+    raison: 'BILANS-V2 §8 : aucune scène validée pour une charge aux haltères ou lestée ; la règle est écrite une fois, dans le moteur, et l’exercice est sauté.' },
   { notion: 'les heures et les jours à la salle d’une période (jours distincts, durées des séances terminées, rien au-delà de 5 h)', pr: '97-U1',
     module: 'faits.js', fonction: 'tempsALaSalle', lecteurs: [],
     par: ['entreeDuBilan'],
@@ -3085,7 +3099,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(63);   // 11/12/2026 médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(64);   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

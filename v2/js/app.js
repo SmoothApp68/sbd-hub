@@ -12964,7 +12964,7 @@
     var cible = $('parler-coach');
     if (!cible) return;
     cible.textContent = '';
-    cible.hidden = !userId();
+    cible.hidden = !userId() || !!seance;   // jamais pendant une séance : en séance, « Pourquoi » (un seul coach, pas de doublon)
     if (cible.hidden) return;
     var b = Rendu.el('button', 'discret bloc-large', Parler.TEXTES.bouton);
     b.type = 'button';
@@ -20579,6 +20579,8 @@
           // ⚠️ « TA SEMAINE », ET PLUS « RYTHME VISÉ » (ECRAN-PROFIL §2.4, renommé le 19/09) : « rythme » désigne le réglage de progression.
           // 250 — « Lire mes notes » : l'interrupteur (absent tant que la mise en service est éteinte ou que la colonne n'existe pas).
           sectionNotesIA(),
+          // 11/12/2026 — la deuxième porte de « Parler au coach » (la première : S'entraîner) : là où l'on règle, pour qui ne trouve pas le bon écran.
+          userId() && !seance ? { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] } : null,
           { titre: 'TA SEMAINE', lignes: [
             { libelle: 'Séances par semaine', valeur: p.seances_par_semaine || null,
               surChoix: function () { ouvrirRythmeProfil('seances_par_semaine'); } },

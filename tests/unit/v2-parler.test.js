@@ -204,4 +204,10 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8')).toContain('<script src="/js/parler.js"></script>');
     expect(fs.readFileSync(path.join(__dirname, '../../v2/service-worker.js'), 'utf8')).toContain("'./js/parler.js'");
   });
+  test('le chat : jamais en séance (« Pourquoi » y reste seul), deux portes hors séance (S\'entraîner et Profil › Mon coach)', () => {
+    const app = src('app.js');
+    expect(app).toMatch(/cible\.hidden = !userId\(\) \|\| !!seance;/);
+    expect(app).toMatch(/function ouvrirParler\(\) \{\s*if \(!userId\(\) \|\| seance\) return;/);
+    expect(app).toMatch(/userId\(\) && !seance \? \{ titre: 'PARLER AU COACH'[^\n]*surChoix: ouvrirParler/);
+  });
 });

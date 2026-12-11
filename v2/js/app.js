@@ -2594,13 +2594,6 @@
     }
   }
 
-  // 87 — L'ONGLET « JEU & AMIS » : l'accueil du jeu, ou — jeu éteint — le fil.
-  function ouvrirOngletJeu() {
-    if (jeuVisible()) { allerA(Routeur.JEU, {}); return rendreJeu(); }
-    allerA(Routeur.FIL, {}, true);
-    return rendreFil();
-  }
-
   // ⚠️ LA MÉMOIRE DE L'ONGLET. `etatDuJeu` relit tout l'historique : il se recalcule quand change l'une de ces
   // clés — le nombre de séances et de séries du corpus, la taille du journal, le jour local, le catalogue (son
   // index, comparé par référence) — jamais à chaque rendu. « Aujourd'hui » est l'INSTANT (`new Date()`), comme
@@ -12226,8 +12219,6 @@
   // est ce qu'il faut restituer sur « Annuler ».
   var reorgOrdre = null;
   var reorgDepart = null;
-
-  function enReorganisation() { return modeModifier; }
 
   // Les trois surfaces, et ce qui change entre elles : d'où vient l'ordre, et
   // ce qu'« enregistrer » veut dire. Le geste, le pied et le repli, non.

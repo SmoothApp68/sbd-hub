@@ -4653,16 +4653,6 @@
     return true;
   }
 
-  function medailleDeSerie(phrase) {
-    var n = el('div', 'record-serie');
-    n.appendChild(pastilleMedaille());
-    var t = el('div', 'record-texte');
-    t.appendChild(el('b', null, phrase[0]));
-    if (phrase[1]) t.appendChild(el('div', 'record-avant', phrase[1]));
-    n.appendChild(t);
-    return n;
-  }
-
   // La phrase du coach. `propose` en couleur du coach ; `tenue` et `haut` en
   // blanc, précédés de la coche verte ; `pas_encore` en gris. Le texte vient
   // de `phraseReaction` — le rendu n'en écrit pas un mot.
@@ -8887,19 +8877,6 @@
       { classe: 'danger', surClic: vue.surSupprimer });
     cible.appendChild(sup);
     return cible;
-  }
-
-  // Les lettres A/B/C de l'éditeur, calculées comme celles de la séance : par
-  // suite de liens. Un exercice seul n'en porte pas (§2.3).
-  function lettresDeLiens(lies) {
-    var lettres = [], i = 0, n = (lies || []).length + 1;
-    while (i < n) {
-      var j = i;
-      while (j < lies.length && lies[j]) j++;
-      for (var k = i; k <= j; k++) lettres.push(j > i ? (M().LETTRES[k - i] || '?') : '');
-      i = j + 1;
-    }
-    return lettres;
   }
 
   // Les résultats du catalogue. 237 entrées, des noms qui vont jusqu'à

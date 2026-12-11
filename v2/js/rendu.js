@@ -145,7 +145,8 @@
   // `rendreBloc` pour son historique sans s'y rappeler elle-même.
   // 131 (écran 4) — `ajout` (facultatif) : pour une série, `{ texte, sur }` (« Ajouter le D+ ») ou `null` ; l'app
   // le décide, le rendu le pose sous la valeur.
-  function rendreBloc(bloc, surExercice, ajout) {
+  // Carnet (11/12/2026, écran 6) — `seriesRecord` : `{ id: true }`, les séries médaillées au journal (`faits.detailDeLaSeance`) ; leur ligne porte « RECORD ».
+  function rendreBloc(bloc, surExercice, ajout, seriesRecord) {
     var section = el('section', 'bloc' + (bloc.superset ? ' superset' : ''));
 
     // Légende A/B/C en tête de bloc : le nom de l'exercice n'apparaît qu'une
@@ -202,6 +203,7 @@
       if (s.motEchec) mesure.appendChild(el('span', 'etq' + (s.estTravail ? ' fond' : ''), s.motEchec));
       // 196 — rest-pause : les reps de la série et de ses mini-séries, cumulées, dites à part.
       if (s.repsCumulees) mesure.appendChild(el('span', 'etq', s.repsCumulees + ' reps avec les mini-séries'));
+      if (seriesRecord && s.id && seriesRecord[s.id]) mesure.appendChild(el('span', 'etq etq-record', 'RECORD'));
       ligne.appendChild(mesure);
       section.appendChild(ligne);
     });
@@ -213,11 +215,28 @@
     vider(cible);
     var tete = el('div', 'detail-tete');
     tete.appendChild(el('h2', null, (seance && seance.titre) || 'Séance'));
-    var sousTitre = [dateCourte(seance && seance.debut),
-                     (seance && (seance.salle_norme || seance.salle)) || '']
-      .filter(Boolean).join(' · ');
+    // Carnet (11/12/2026, maquette « Détail d'une séance », écran 6, validée) — l'heure de début et de fin (« jeudi 10 déc. · 21 h 19 → 22 h 02 »,
+    // le formateur du récap), puis quatre tuiles : durée, séries, volume, records (les exercices quand aucun record : jamais « 0 record »).
+    var det = vue && vue.detail;
+    var quand = det && det.debut ? M().plageDeSeance(det.debut, det.fin) : dateCourte(seance && seance.debut);
+    var sousTitre = [quand, (seance && (seance.salle_norme || seance.salle)) || ''].filter(Boolean).join(' · ');
     if (sousTitre) tete.appendChild(el('span', 'detail-meta', sousTitre));
     cible.appendChild(tete);
+    if (det && blocs.length) {
+      var tuiles = el('div', 'recap-tuiles detail-tuiles');
+      var tuile = function (valeur, libelle) {
+        var t = el('div', 'recap-tuile');
+        t.appendChild(el('b', null, valeur));
+        t.appendChild(el('span', null, libelle));
+        tuiles.appendChild(t);
+      };
+      tuile(det.duree_min === null || det.duree_min === undefined ? '\u2014' : M().dureeEnMinutes(det.duree_min), 'durée');
+      tuile(String(det.series || 0), 'séries');
+      tuile(det.volume_texte, 'volume');
+      if (det.records) tuile(String(det.records), det.records > 1 ? 'records' : 'record');
+      else tuile(String(det.exercices || 0), 'exercices');
+      cible.appendChild(tuiles);
+    }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
     // de `SCHEMA-REEL.md`, celui qu'on passe son temps à réparer ailleurs.
@@ -234,7 +253,7 @@
         : 'Aucune série sur cette séance.'));
     } else {
       blocs.forEach(function (b) {
-        cible.appendChild(rendreBloc(b, vue && vue.surExercice, vue && !vue.incomplet ? vue.ajout : null));
+        cible.appendChild(rendreBloc(b, vue && vue.surExercice, vue && !vue.incomplet ? vue.ajout : null, det ? det.seriesRecord : null));
       });
     }
 
@@ -3647,20 +3666,28 @@
       // 21/11/2026 (« Simplifier », pilote 3+1) — l'unité (« kg, les deux haltères ») répète la question de la charge habituelle tant qu'elle est posée : elle revient ensuite.
       var aideRedite = !vue.programme && !bloc.superset && typeof vue.habituelle === 'function' && !!vue.habituelle(bloc.exercices[0]._iExo);
       var bande = bandeDuBloc(bloc, vue, gabarits[0]);
-      var enTetes = enTetesColonnes(gabarits[0], vue.programme, charges && charges.length ? charges[0] : null,
-        bloc.series.some(function (q) { return q.faite; }),
-        xSeul ? { secondes: xSeul.repos_cible_s, nom: xSeul.nom, sur: function () { vue.surRepos(xSeul._iExo); } } : null, aideRedite, !!bande);
+      var reposSeul = xSeul ? { secondes: xSeul.repos_cible_s, nom: xSeul.nom, sur: function () { vue.surRepos(xSeul._iExo); } } : null;
+      // Carnet (11/12/2026, maquette « Tête d'exercice plus courte », validée par Aurélien) — un exercice seul qui a sa bande : la bande
+      // porte le repos (« Jeudi : 85 kg × 8, 9 ······ ⏱ 3:00 ») et REMPLACE la ligne des titres KG / REPS (le chiffre du jour, juste
+      // au-dessus, dit « 85 kg × 9 » dans l'ordre des cases ; l'unité des haltères garde sa ligne). Une ligne de moins avant la 1re série.
+      var bandePorte = !!(bande && reposSeul && !tours);
+      var enTetes = bandePorte ? null : enTetesColonnes(gabarits[0], vue.programme, charges && charges.length ? charges[0] : null,
+        bloc.series.some(function (q) { return q.faite; }), reposSeul, aideRedite, !!bande);
       // Lot 4 (n° 1) — la bande, UNE ligne au-dessus des en-têtes.
       if (bande) {
-        var nb = el('div', 'bande');
+        var nb = el('div', 'bande' + (bandePorte ? ' bande-repos' : ''));
         nb.setAttribute('data-bande', '');
-        nb.appendChild(doc.createTextNode(bande.jour + '\u00a0: '));
-        nb.appendChild(el('b', null, bande.phrase));
+        var nbTexte = el('span', 'bande-texte');
+        nbTexte.appendChild(doc.createTextNode(bande.jour + '\u00a0: '));
+        nbTexte.appendChild(el('b', null, bande.phrase));
+        nb.appendChild(nbTexte);
+        if (bandePorte) nb.appendChild(boutonReposCible(reposSeul));
         noeud.appendChild(nb);
+        if (bandePorte && gabarits[0].aide && aideRedite !== true) noeud.appendChild(el('div', 'aide-unite', gabarits[0].aide));
       }
       // 261 — dans les tours, une colonne de plus (le nom court de la ligne) : l'en-tête la tient, vide, pour que PRÉC., KG et
       // REPS restent au-dessus de leurs cases.
-      if (tours) {
+      if (!enTetes) { /* la bande les remplace */ } else if (tours) {
         var ligneEnTete = enTetes.querySelector ? enTetes.querySelector('.cols-seance') : null;
         if (!ligneEnTete && enTetes.classList && enTetes.classList.contains('cols-seance')) ligneEnTete = enTetes;
         if (ligneEnTete) { ligneEnTete.classList.add('en-tours'); ligneEnTete.insertBefore(el('span', '', ''), ligneEnTete.children[1] || null); }
@@ -4103,7 +4130,18 @@
         // 21/11/2026 (« Simplifier », décision 1) — « Pourquoi ? » AU BOUT de la ligne grise (230 : le SEUL geste qui ouvre la feuille ; sa cible reste à 44 px). Le texte de la ligne est celui du moteur, mot pour
         // mot (sa forme courte quand il en a écrit une) ; sans phrase grise — « pourquoi rien ? » —, le lien suit le titre du calage, sinon il a sa ligne.
         var lp = lienPourquoi();
-        if (lib.gris) {
+        // Carnet (11/12/2026, maquette « Tête d'exercice plus courte », validée) — « Pourquoi ? » MONTE SUR LA LIGNE DU CHIFFRE du jour
+        // (« 85 kg × 9 ········ ● Pourquoi ? ») : une ligne de moins avant la 1re série. La ligne grise reste dessous, mot pour mot.
+        var heros = entree.querySelector(':scope > .consigne-heros'), surLeChiffre = false;
+        if (lp && heros) {
+          surLeChiffre = true;
+          var rangHeros = el('div', 'ligne-gris ligne-heros');
+          entree.replaceChild(rangHeros, heros);
+          rangHeros.appendChild(heros);
+          rangHeros.appendChild(lp);
+          if (lib.gris) entree.appendChild(el('div', 'consigne-dit', lib.gris));
+        }
+        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris) {
           var ligneGris = el('div', 'consigne-dit', lib.gris);
           if (lp) { var rangGris = el('div', 'ligne-gris'); rangGris.appendChild(ligneGris); rangGris.appendChild(lp); entree.appendChild(rangGris); }
           else entree.appendChild(ligneGris);
@@ -4338,6 +4376,15 @@
   // la seconde ce qui vient d'être fait — deux observations, et une routine
   // n'observe rien. `EFFORT` tombe avec elles pour la même raison, et parce
   // que `routine_sets` n'a pas de colonne où le mettre.
+  // Le repos d'un exercice seul, « ⏱ 3:00 » (204) — en tête de la colonne ✓, ou au bout de la bande « Jeudi : … » (Carnet, 11/12/2026).
+  // Le repos s'affiche MÊME ABSENT (« ⏱ — ») : sans ça, rien à toucher pour en poser un.
+  function boutonReposCible(repos) {
+    var bRepos = el('button', 'repos-cible repos-entete num', '\u23f1\u00a0' + (repos.secondes ? mmss(repos.secondes) : '\u2014'));
+    bRepos.type = 'button';
+    bRepos.setAttribute('aria-label', 'Repos cible de ' + repos.nom);
+    bRepos.addEventListener('click', repos.sur);
+    return bRepos;
+  }
   function enTetesColonnes(g, programme, chargeProgramme, effortVu, repos, sansAide, sansPrec) {
     var noms = colonnesDe(g);
     var champs = noms.map(function (n) { return M().champDeMesure(n); });
@@ -4358,12 +4405,7 @@
     // 200-9 — « EFFORT » n'apparaît qu'une fois une série validée de l'exercice (la place reste tenue : rien ne saute à la validation).
     if (g.effort && !programme) entetes.appendChild(el('span', 'centre', effortVu ? 'EFFORT' : ''));
     if (repos) {
-      // Le repos s'affiche MÊME ABSENT (« ⏱ — ») : sans ça, rien à toucher pour en poser un.
-      var bRepos = el('button', 'repos-cible repos-entete num', '\u23f1\u00a0' + (repos.secondes ? mmss(repos.secondes) : '\u2014'));
-      bRepos.type = 'button';
-      bRepos.setAttribute('aria-label', 'Repos cible de ' + repos.nom);
-      bRepos.addEventListener('click', repos.sur);
-      entetes.appendChild(bRepos);
+      entetes.appendChild(boutonReposCible(repos));
     } else {
       entetes.appendChild(el('span', 'centre', ''));
     }
@@ -5824,11 +5866,13 @@
       cible.appendChild(pa);
       sections.approchee = pa;
     }
-    if (p.chauffe) {
+    // Carnet (11/12/2026) — la phrase des chauffes (« Chauffes calées sur 85 kg : 55 kg × 8. ») a quitté la grille : elle ouvre « La chauffe ».
+    if (p.chauffe || p.chauffesPhrase) {
       cible.appendChild(el('div', 'pq-sec pq-sec-chauffe', 'La chauffe'));
-      var pch = el('p', 'pq-p pq-chauffe', p.chauffe);
+      if (p.chauffesPhrase) cible.appendChild(el('p', 'pq-p pq-chauffes-phrase', p.chauffesPhrase));
+      var pch = p.chauffe ? el('p', 'pq-p pq-chauffe', p.chauffe) : cible.lastChild;
       pch.setAttribute('data-pq-section', 'chauffe');
-      cible.appendChild(pch);
+      if (p.chauffe) cible.appendChild(pch);
       sections.chauffe = pch;
     }
     if (vue.section && sections[vue.section] && typeof sections[vue.section].scrollIntoView === 'function') {

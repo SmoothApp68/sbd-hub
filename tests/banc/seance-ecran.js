@@ -3734,7 +3734,8 @@ const SETS_IMPORTES = [
   ok('les en-têtes suivent la mesure',
     JSON.stringify(g4.map((x) => x.entetes)) ===
       // Lot 4 (n° 1) : la fois d'avant du premier exercice a une charge égale sur son travail : la bande remplace la colonne PRÉC.
-      JSON.stringify([['KG', 'REPS'], ['PRÉC.', 'REPS'],
+      // Écran 5 (11/12/2026) : seule, la bande porte aussi le repos (⏱) ; la rangée KG · REPS disparaît (le grand chiffre la dit).
+      JSON.stringify([[], ['PRÉC.', 'REPS'],
                       ['PRÉC.', 'DURÉE'], ['PRÉC.', 'DURÉE', 'DISTANCE']]),
     JSON.stringify(g4.map((x) => x.entetes)));
   // Depuis le chantier 25, la DURÉE ne porte plus d'unité écrite : c'est la
@@ -4099,9 +4100,10 @@ const SETS_IMPORTES = [
   // 204 — le repos est en tête de la colonne ✓ ; la note vit dans le « ⋯ » de l'exercice (« + Note » n'existe plus).
   ok('chaque exercice porte son repos en tête de la colonne ✓, et plus de rangée de réglages',
     (await compter('.reglages-exo')) === 0 &&
-    (await compter('.cols-seance .repos-cible')) === 2 &&
+    // Écran 5 (11/12/2026) : quand la bande de la fois d'avant est seule, le repos est dans la bande.
+    (await compter('.cols-seance .repos-cible, .bande .repos-cible')) === 2 &&
     (await compter('.note-exo')) === 0,
-    (await compter('.cols-seance .repos-cible')) + ' repos · ' + (await compter('.reglages-exo')) + ' rangée(s) de réglages');
+    (await compter('.cols-seance .repos-cible, .bande .repos-cible')) + ' repos · ' + (await compter('.reglages-exo')) + ' rangée(s) de réglages');
   const reglages = await page.evaluate(() => Array.from(document.querySelectorAll('.bloc-seance'))
     .map((b) => b.querySelector('.repos-cible').textContent.trim()));
   ok('le repos prescrit s’affiche, et son ABSENCE aussi — pas zéro, pas deviné',
@@ -4575,8 +4577,9 @@ const SETS_IMPORTES = [
   ok('261 — un superset à mesures mélangées : l’en-tête se tait (il mentirait sur la moitié des lignes), chaque ligne garde son gabarit',
     (await page.evaluate(() =>
       document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.cols-seance').length)) === 0 &&
+    // Écran 5 (11/12/2026) : l'exercice seul a son en-tête, ou la bande de la fois d'avant qui porte le repos à sa place.
     (await page.evaluate(() =>
-      document.querySelectorAll('.bloc-seance')[1].querySelectorAll('.cols-seance').length)) === 1,
+      document.querySelectorAll('.bloc-seance')[1].querySelectorAll('.cols-seance, .bande.bande-repos').length)) === 1,
     'superset mélangé : aucun en-tête · exercice seul : un');
 
   // ── L'éclairage porte sur le TOUR, et le tour ne recule pas ─────────────
@@ -11160,6 +11163,7 @@ const SETS_IMPORTES = [
       const d = window.THPlan && window.THPlan.dernier;
       const x = d && d.plan.exercices.filter((e) => e.slug === sl)[0];
       return x ? { reference: x.chauffes && x.chauffes.reference, degressive: x.degressive,
+                   phrase: (x.pourquoi && x.pourquoi.chauffesPhrase) || null,
                    paris: (x.paris || []).map((q, i) => (q ? x.lignes[i].type : null)).filter(Boolean) } : null;
     }, slug);
     const violationsAvant = gardeBanc.violations;
@@ -11172,8 +11176,11 @@ const SETS_IMPORTES = [
     ok('[U10] la référence des chauffes est la ligne de la consigne : 125', pb && pb.reference === 125, JSON.stringify(pb));
     ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 90 · 110 (avant : vides)',
       JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '90', '110']), JSON.stringify(f.slice(0, 7)));
-    ok('[U10] la phrase des chauffes, au-dessus de la première',
-      esp((await phrasesU('chauffe'))[0]) === 'Chauffes calées sur 125 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.', esp(JSON.stringify(await phrasesU('chauffe'))));
+    // Écran 5 (11/12/2026) : la phrase des chauffes quitte la grille pour la section « La chauffe » de « Pourquoi ? ».
+    ok('[U10] la phrase des chauffes, dans « Pourquoi ? » (plus au-dessus de la première)',
+      pb && esp(pb.phrase) === 'Chauffes calées sur 125 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.' &&
+      (await phrasesU('chauffe')).length === 0,
+      esp(JSON.stringify(pb && pb.phrase)) + ' · grille : ' + esp(JSON.stringify(await phrasesU('chauffe'))));
     ok('[U10] aucun pari sur une chauffe ni une dégressive', pb && pb.paris.every((t) => t === 'travail'), JSON.stringify(pb && pb.paris));
 
     // Valider une chauffe SANS RIEN TAPER : sa charge s'écrit (ce qui est gris devient réel).
@@ -13282,6 +13289,10 @@ const SETS_IMPORTES = [
       JSON.stringify(valeurEnBase()));
     const c = await champCharge();
     await c.click();
+    // #840 (10/12/2026) : toucher la case d'une série validée sélectionne son chiffre, aussi au tour suivant (setTimeout 0) ;
+    // on laisse passer ce tour avant de poser le curseur à la fin, sinon la resélection arrive après « End » (course).
+    // VOULU — un setTimeout 0 posé APRÈS le focus passe après celui de l'app (#840) : un ordre, pas un délai fixe.
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
     await page.keyboard.press('End');
     await page.keyboard.press('Backspace');
     await page.keyboard.type('0');
@@ -19102,8 +19113,9 @@ const SETS_IMPORTES = [
       const bloc = document.querySelector('.bloc-seance');
       const r = (n) => { const q = n.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
       return { pts: r(bloc.querySelector('.legende-haut .menu-pts')), nom: r(bloc.querySelector('.legende-haut .nom-exo.lien')),
-        repos: r(bloc.querySelector('.cols-seance .repos-cible')), type: !!bloc.querySelector('.type-mesure'),
-        reglages: bloc.querySelectorAll('.reglages-exo').length, texteRepos: bloc.querySelector('.cols-seance .repos-cible').textContent };
+        // Écran 5 (11/12/2026) : quand la bande de la fois d'avant est seule, le repos est dans la bande.
+        repos: r(bloc.querySelector('.cols-seance .repos-cible, .bande .repos-cible')), type: !!bloc.querySelector('.type-mesure'),
+        reglages: bloc.querySelectorAll('.reglages-exo').length, texteRepos: bloc.querySelector('.cols-seance .repos-cible, .bande .repos-cible').textContent };
     });
     ok('[salle] 204 — le « ⋯ » et le nom de l’exercice mesurent 44 px de haut au moins ; le repos est en tête de la colonne ✓ ; ni « CHARGE × REPS » ni rangée de réglages',
       cibles0.pts[0] >= 44 && cibles0.pts[1] >= 44 && cibles0.nom[1] >= 44 && cibles0.type === false && cibles0.reglages === 0 &&
@@ -25121,8 +25133,14 @@ const SETS_IMPORTES = [
     ok('[S112] DISCRIMINANT (§9.15.5) — DEUX chauffes ajoutées : ~60 % (muscle déjà sollicité) puis ~88 % → 35 kg × 3 · 50 kg × 2',
       !!r2a && !!r2b && r2a.charge === '35' && r2a.reps === '3' && r2b.charge === '50' && r2b.reps === '2',
       nb112([r2a, r2b, deux112 && deux112.charges]));
-    const phrasesChauffe112 = await page.evaluate(() => Array.from(document.querySelectorAll('.reaction-serie.chauffe')).map((e) => e.textContent));
-    ok('[S112] la phrase suit, à l’écran : « Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2. »',
+    // Écran 5 (11/12/2026) : la phrase des chauffes est dans « Pourquoi ? » (section « La chauffe ») quand l'exercice en a un ; sinon dans la grille.
+    const phrasesChauffe112 = await page.evaluate(() => {
+      const d = window.THPlan && window.THPlan.dernier;
+      const x = d && d.plan.exercices.filter((e) => e.slug === 'extension-s112')[0];
+      return Array.from(document.querySelectorAll('.reaction-serie.chauffe')).map((e) => e.textContent)
+        .concat(x && x.pourquoi && x.pourquoi.chauffesPhrase ? [x.pourquoi.chauffesPhrase] : []);
+    });
+    ok('[S112] la phrase suit, à l’écran ou dans « Pourquoi ? » : « Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2. »',
       phrasesChauffe112.map(esp112).indexOf('Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2.') >= 0, nb112(phrasesChauffe112));
 
     // ── (2) LA DÉGRESSIVE QUE LE COACH NE PEUT PAS REMPLIR ──────────────────────────────────────────────

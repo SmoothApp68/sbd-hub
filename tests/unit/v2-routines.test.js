@@ -646,7 +646,8 @@ describe('la liste et le catalogue', () => {
       { slug: 'dm', nom: 'Développé Militaire' },
       { slug: 'cb', nom: 'Curl Biceps' }
     ];
-    expect(Routines.chercher(cat, 'developpe').map((e) => e.slug)).toEqual(['dc', 'dm']);
+    // Carnet (11/12/2026) — à égalité, le nom le plus court d'abord (ECRAN-SAISIE §7 quindecies.11, critère 8).
+    expect(Routines.chercher(cat, 'developpe').map((e) => e.slug)).toEqual(['dm', 'dc']);
     // Tous les mots doivent apparaître : on ne ramène pas tous les développés.
     expect(Routines.chercher(cat, 'couche barre').map((e) => e.slug)).toEqual(['dc']);
     expect(Routines.chercher(cat, '').length).toBe(3);

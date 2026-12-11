@@ -1151,6 +1151,14 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .bande{padding:8px var(--e3) 0;font-size:13px;color:var(--texte-2);line-height:18px}
 .bande b{font-weight:600;color:var(--texte)}
 .bande + .cols-seance{padding-top:3px}
+/* Carnet (11/12/2026, maquette « Tête d'exercice plus courte ») — la bande porte le repos et remplace les titres KG / REPS ; « Pourquoi ? » sur la ligne du chiffre. */
+.bande.bande-repos{display:flex;align-items:center;column-gap:10px;padding-bottom:4px}
+.bande.bande-repos .bande-texte{flex:1 1 auto;min-width:0}
+.bande.bande-repos .repos-entete{flex:0 0 auto;margin:-12px 0 -12px auto;white-space:nowrap;min-width:44px;height:44px;padding:0 2px;background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
+.bande.bande-repos .repos-entete:active{color:var(--texte)}
+.ligne-gris.ligne-heros{flex-wrap:nowrap;align-items:center;margin-top:8px}
+.ligne-gris.ligne-heros .consigne-heros{margin-top:0;flex:0 1 auto;min-width:0}
+.ligne-gris.ligne-heros .lien-pourquoi{margin-left:auto}
 .g-reps{grid-template-columns:30px 58px 1fr 44px 48px}              /* 260-a : 112 px */
 .g-temps{grid-template-columns:30px 62px 1fr 44px}                  /* 260-a : 169 px, pas d'effort */
 .g-distance_temps,.g-charge_distance,.g-charge_temps{grid-template-columns:30px 66px 1fr 1fr 44px}     /* 260-a : 80 px chacune */
@@ -3606,3 +3614,6 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .paris-explication[hidden]{display:none}
 .paris-plus{margin-top:12px}
 .paris-plus[hidden]{display:none}
+/* Carnet (11/12/2026, écran 6) — le détail d'une séance : ses tuiles, et « RECORD » sur la série médaillée (la couleur des records). */
+.detail-tuiles{margin:12px 0}
+.etq.etq-record{color:var(--record);border:1px solid currentColor;border-radius:6px;padding:1px 6px;font-size:12px;margin-left:8px}

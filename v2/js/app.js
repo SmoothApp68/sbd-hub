@@ -7265,7 +7265,9 @@
     var saisie = saisieDeLaSerie(iExo, iSerie);
     if (champs.charge_kg !== undefined) saisie.charge = Modele.lireNombre(champs.charge_kg);
     if (champs.reps !== undefined) saisie.reps = Modele.lireNombre(champs.reps);
-    var q = faits.vraisemblanceDeLaSerie(saisie, contexteDeVraisemblance(iExo, iSerie));
+    // Carnet (11/12/2026) — les reps que la correction remplace : la référence quand il n'y a pas de cible (une séance passée, en Édition).
+    var avant = exo.series[iSerie] ? Modele.lireNombre(exo.series[iSerie].reps) : null;
+    var q = faits.vraisemblanceDeLaSerie(saisie, Object.assign(contexteDeVraisemblance(iExo, iSerie), { repsAvant: avant }));
     return q && !q.refus ? q : null;
   }
   // Après l'écriture : le record qui dépasse le meilleur de plus de 20 % demande un mot de plus, avant le journal (immuable).
@@ -11571,7 +11573,8 @@
     // ligne de chauffe ; celle de la dégressive, au-dessus d'elle. Du plan,
     // jamais recomposées ici.
     var x = planDeLExercice(iExo);
-    if (x && x.chauffes && x.chauffes.phrase && x.chauffes.iSerie === iSerie) {
+    // Carnet (11/12/2026) — quand le « Pourquoi » porte la phrase des chauffes (`pourquoi.chauffesPhrase`), elle ne s'affiche plus ici.
+    if (x && x.chauffes && x.chauffes.phrase && !(x.pourquoi && x.pourquoi.chauffesPhrase) && x.chauffes.iSerie === iSerie) {
       return { message: { type: 'chauffe', phrase: x.chauffes.phrase }, proposee: false, fourchette: null };
     }
     // 193-1 (MOTEUR §9.28) — la phrase des reculs, au-dessus du premier recul tant qu'il reste un recul à faire ; du plan.
@@ -15910,7 +15913,9 @@
       surEnFaireUneRoutine: ligne ? function () { enFaireUneRoutine(ligne); } : null,
       surPartagerImage: ligne && ligne.statut !== 'en_cours' ? function () { return partagerEnImage(ecranDeSeanceDeLHistorique(ligne)); } : null,
       // 131 (écran 4) — « Ajouter le D+ » sous une série qui ne l'a pas.
-      ajout: ajoutDuDetail(ligne, blocs)
+      ajout: ajoutDuDetail(ligne, blocs),
+      // Carnet (11/12/2026, écran 6) — l'heure de fin, les quatre tuiles et les séries médaillées : un fait de `faits.js`.
+      detail: incomplet ? null : faits.detailDeLaSeance(corpus(), ligne, series)
     });
     rendreReactionsDeLaSeance(sessionId);
     // 91 — « Faite en groupe avec … » et le récap figé.

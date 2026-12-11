@@ -1896,6 +1896,10 @@
     // 200-7 — la phrase du recul (« Recul : 115 kg, 74 % de ton max aujourd'hui. ») ne s'étale plus au-dessus de la ligne : elle ouvre le
     // paragraphe du recul dans le « Pourquoi ». Le même texte, déjà cité plus bas (`dire('recul', …)`, I26).
     if (pourquoi && rec.reculs && rec.reculs.pourquoi && rec.reculs.phrase) pourquoi.reculPhrase = rec.reculs.phrase;
+    // Carnet (11/12/2026, maquette « Tête d'exercice plus courte », validée par Aurélien) — la phrase des chauffes (« Chauffes calées sur
+    // 85 kg : 55 kg × 8. ») ne s'étale plus au-dessus de la 1re chauffe (la ligne W la montre déjà) : elle passe au « Pourquoi », section
+    // « La chauffe », comme le recul (200-7). Le même texte, déjà cité (`dire('chauffes', …)`, I26) ; aucune décision ne change.
+    if (pourquoi && autour.chauffes && autour.chauffes.phrase) pourquoi.chauffesPhrase = autour.chauffes.phrase;
     // 193-3 — la zone vient de la routine : une ligne du « Pourquoi », sans chiffre (la zone et ses bornes sont l'étiquette).
     var phraseDuPlan = c.plan ? M.pourquoiPlan(c.plan) : null;
     if (pourquoi && phraseDuPlan) pourquoi.plan = phraseDuPlan;

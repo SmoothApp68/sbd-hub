@@ -3164,7 +3164,11 @@ début du mot de même longueur, d'une lettre de plus ou de moins (« squart » 
 6. **Ton matériel** (Ma salle) : la règle du matériel ne change pas (chantier 60-1, `Profil.estHorsMateriel`) — elle
    range sans cacher, et un exercice déjà fait n'est jamais rétrogradé. **Nouveau** : un exercice hors du matériel
    déclaré, jamais fait, porte la mention **« Pas dans Ma salle »** (la maquette l'a validée ; elle n'existait pas).
-7. L'ordre alphabétique du nom replié.
+7. **Ton matériel habituel** (Carnet, 11/12/2026, décision d'Aurélien) : à égalité, l'exercice dont le matériel
+   (`equipement`, « aucun » sans matériel) compte le plus de séances, tous exercices confondus, passe d'abord.
+8. **Le nom le plus court** (11/12/2026) : la version de base avant ses variantes (« Élévation Latérale (Haltère) »
+   avant « Élévation Latérale Appui Poitrine (Haltère) » ; le relevé du carnet la trouvait 8e sur 14).
+9. L'ordre alphabétique du nom replié.
 **Les écartés** passent après tout le reste, avec leur mention (§7 quindecies.9) ; **l'exercice remplacé** n'apparaît
 jamais (ni dans les suggestions ni dans la recherche). La limite de la liste (30) s'applique après l'ordre et les
 filtres.

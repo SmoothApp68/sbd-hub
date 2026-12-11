@@ -80,11 +80,12 @@ describe('l\'écran lit la bande', () => {
     const c = rendre(seance('dc', 3), () => p);
     const bande = c.querySelector('.bande');
     expect(bande).not.toBeNull();
-    expect(bande.textContent).toMatch(/: 90.kg × 8, 8, 8$/);
-    expect(bande.nextElementSibling.classList.contains('cols-seance')).toBe(true);
+    expect(bande.querySelector('.bande-texte').textContent).toMatch(/: 90.kg × 8, 8, 8$/);
+    // Carnet (11/12/2026, maquette « Tête d'exercice plus courte ») — la bande porte le repos et remplace les titres KG / REPS.
+    expect(bande.querySelector('.repos-entete')).not.toBeNull();
+    expect(c.querySelector('.cols-seance')).toBeNull();
     expect(c.querySelectorAll('.prec').length).toBe(0);
     expect(c.textContent).not.toMatch(/PRÉC\./);
-    expect(c.querySelector('.cols-seance').classList.contains('sans-prec')).toBe(true);
     expect(c.querySelector('.serie').classList.contains('sans-prec')).toBe(true);
   });
   test('charges différentes : la colonne PRÉC. reste, ligne à ligne, sans bande', () => {

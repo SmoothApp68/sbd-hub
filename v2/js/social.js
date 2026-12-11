@@ -420,9 +420,13 @@
   // 92 — ce que l'administrateur lit quand le choix lui est retiré.
   var PHRASE_DEFI_FIGE = 'Défi figé : la semaine a commencé. Tu en choisiras un lundi.';
   // Le nom : 3 à 24 caractères (espaces de bord retirés). Rend le nom propre, ou null.
+  // Les bornes et leurs phrases sont écrites ICI, une fois ; l'app lit les phrases, rendu.js garde son placeholder (test de parité).
+  var NOM_GUILDE_MIN = 3;
+  var NOM_GUILDE_MAX = 24;
+  var PHRASE_NOM_GUILDE = 'Le nom fait de ' + NOM_GUILDE_MIN + ' à ' + NOM_GUILDE_MAX + ' caractères.';
   function nomDeGuilde(nom) {
     var n = String(nom === null || nom === undefined ? '' : nom).trim();
-    return n.length >= 3 && n.length <= 24 ? n : null;
+    return n.length >= NOM_GUILDE_MIN && n.length <= NOM_GUILDE_MAX ? n : null;
   }
   function rangValide(r) { return RANGS.indexOf(r) >= 0; }
 
@@ -536,6 +540,7 @@
   // l'écran en montre. Le coach et les bilans ne lisent rien du groupe ; le plan de séance n'est jamais modifié par lui.
   var GROUPE_MAX = 6;
   var MESSAGE_MAX = 140;
+  var PHRASE_MESSAGE_GROUPE = 'Un message fait de 1 à ' + MESSAGE_MAX + ' caractères.';
   var MESSAGES_RAPIDES = ['On y va ?', 'Je commence', 'Dernière série !'];
   var EMOJIS_GROUPE = ['🔥', '💪'];
   var RAFRAICHIR_GROUPE_MS = 20000;       // le direct se relit environ toutes les 20 s (pas de temps réel)
@@ -1077,7 +1082,7 @@
   function phraseDeGuilde(e) {
     var m = String((e && (e.message || e.details)) || '');
     if (/guildes_nom_cle_uniq/.test(m)) return 'Ce nom est déjà pris.';
-    if (/guildes_nom_longueur/.test(m)) return 'Le nom fait de 3 à 24 caractères.';
+    if (/guildes_nom_longueur/.test(m)) return PHRASE_NOM_GUILDE;
     if (/guilde_pleine/.test(m)) return 'La guilde est complète : 30 membres.';
     if (/guilde_invite_non_mutuel/.test(m)) return 'On n’invite qu’un abonné mutuel.';
     if (/guilde_deja_dans_une|guilde_membres_pkey/.test(m)) return 'Tu es déjà dans une guilde.';
@@ -1192,6 +1197,10 @@
     // 91 — le groupe de séance
     GROUPE_MAX: GROUPE_MAX,
     MESSAGE_MAX: MESSAGE_MAX,
+    PHRASE_MESSAGE_GROUPE: PHRASE_MESSAGE_GROUPE,
+    NOM_GUILDE_MIN: NOM_GUILDE_MIN,
+    NOM_GUILDE_MAX: NOM_GUILDE_MAX,
+    PHRASE_NOM_GUILDE: PHRASE_NOM_GUILDE,
     MESSAGES_RAPIDES: MESSAGES_RAPIDES,
     EMOJIS_GROUPE: EMOJIS_GROUPE,
     RAFRAICHIR_GROUPE_MS: RAFRAICHIR_GROUPE_MS,

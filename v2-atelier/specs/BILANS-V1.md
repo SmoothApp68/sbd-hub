@@ -227,3 +227,10 @@ mot déictique est donc FAUX tant qu'on ne sait pas si la période contient aujo
 - Exception écrite : le bloc « Septembre » du sommaire (le mois écoulé, toujours celui d'avant J) garde le nom nu.
 - Hors périmètre, noté : le classement « la plus lourde » n'écarte pas la semaine tronquée (question de règle) ; le jour civil est celui de l'appareil
   (R-FUSEAU : une séance passée change de mois si l'appareil change de fuseau ; le serveur de la guilde coupe en Paris, le reste en UTC).
+
+### Delta du 11/12/2026 — les médailles par niveau (MOTEUR §9.23)
+
+Le bilan du mois (« Tes records d'… », « Tous les records du mois ») dit le **total** de médailles puis **les trois niveaux en une rangée** (or, argent, bronze) ; un toucher ouvre
+la liste du niveau (exercice, date, chacun mène à sa séance), le **bronze est replié**. Une seule source : `faits.recordsDuMois` → `faits.medaillesParNiveau` (rien n'est recompté
+dans `annee.js` ni `rendu.js`). La carte de la story dit « N médailles : a or, b argent, c bronze » et ses trois lignes prennent l'or d'abord. Le récap de fin de séance range ses
+médailles par niveau, un disque or/argent/bronze devant chacune. Le bilan de la saison (« Nouvelles charges max ») ne change pas.

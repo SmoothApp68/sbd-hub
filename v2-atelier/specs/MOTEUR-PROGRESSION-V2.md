@@ -4590,3 +4590,23 @@ Rejeu (`v2-atelier/banc/rejeu-fil/banc.js`, 9 617 séances) : 0 consigne changé
 - **Un code qu'aucune liste ne connaît** reste une panne (réessayée) mais est compté (`inconnus` sur l'entrée, `Attente.estInconnue`) : au 8e (`PLAFOND_INCONNUS`) l'entrée passe « refusée », visible, jamais effacée ; `prochaine` la dépasse, elle ne retient plus les séances suivantes. `details` et `hint` de l'erreur sont gardés dans `bloquee`.
 - **Aucun minuteur nouveau** (le chronomètre de repos reste le seul réveil périodique) : on réessaie au geste suivant, au retour du réseau et au retour au premier plan.
 - Non fait dans ce lot (notés) : l'attente par horodatage entre deux essais en panne, le retentage des refus de schéma au retour au premier plan, la valeur gardée tant qu'une colonne manque, la sortie de file d'une observation dont la série est effacée.
+
+### Delta du 11/12/2026 — §9.23 : les médailles or, argent, bronze (décisions d'Aurélien du 11/12/2026)
+
+`Modele.recordsBattus` rend **`{ records, mieux }`**. Une série porte UNE médaille, du niveau de son meilleur record ; le niveau se **dérive du type** déjà
+écrit (`Modele.niveauDesRecords`, aucune colonne, aucune migration) :
+- **OR** : `charge_max` (la charge la plus lourde, tout nombre de reps), `cap`, `duree_s`, `distance_m`, `allure`, `denivele_m`, `etages`, `marche` ; au poids du corps
+  (charge vide), le plus de reps (`reps_a_charge`, charge 0). Un `charge_a_reps` qui est en même temps `charge_max` est or. **Aucun seuil d'historique** : on garde tous
+  les ors ; seule règle, pas de médaille à la première séance de l'exercice (rien à battre ; 12 mois pour le matériel de salle, vie entière sinon).
+- **ARGENT** : `charge_a_reps` — la série fait monter une ligne du tableau des records (1, 3, 5, 8, 10 reps : `REPS_DU_TABLEAU`, la liste de `tableauDesRecords`) ; la médaille
+  dit la plus haute ligne qu'elle fait monter (« Record à 10 reps : 100 kg. »).
+- **BRONZE** : `reps_a_charge` à charge > 0 — UNE rep de plus à une charge déjà faite (« Une rep de plus à 100 kg : 9. »). Au plus un bronze par exercice et par séance
+  (le plus haut : charge, puis reps), jamais le même jour qu'un or ou un argent du même exercice.
+- **`mieux`** : ce qui bat l'ancienne règle sans médaille (12 → 15 reps à charge fixe ; plus de reps sans ligne du tableau) — la ligne grise sous la série
+  (« 100 kg × 9 : ta meilleure à 100 kg. » · « Avant : × 8, le 22 nov. »). Ni journal, ni compte, ni jeu.
+- **Retiré** : `volume_seance` (plus produit, plus lu). `un_rm_estime` reste hors records.
+- **Le passé, sans DELETE** : la constante unique `DATE_BASCULE_RECORDS` (`2026-12-11`, modele.js). Une séance d'avant garde l'ancienne règle (`volume_seance` compté) ; à la date
+  et après, la nouvelle. `faits.recordsDuJournal` — la seule lecture — ne lit plus une ligne `volume_seance` écrite à la date ou après (vieux client PWA). Le jeu garde l'acquis :
+  avant la bascule une médaille vaut 20 XP ; ensuite or 30, argent 20, bronze 8. Paliers `records` du jeu recalibrés ×0,4 (4, 20, 40, 100, 200, 400, 1000 ; les anciens étaient plus hauts :
+  un palier obtenu reste acquis).
+- **Suite possible (Claude.ai)** : lire la date de bascule côté serveur (`guilde_semaine` ignore `volume_seance` écrit après la date) ; aucune migration n'est faite ici.

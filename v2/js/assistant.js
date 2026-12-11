@@ -60,25 +60,54 @@
     "\\b(?:ca|qui) (?:me |m')?(?:tire|tirent|tiraille|tiraillent|lache|lachent|bloque|brule|pique|lance|pince)\\b",
     "\\b(?:me|m') ?(?:lache|lachent|gene|genent|bloque|brule|pique|pince|tiraille)\\b",
     '\\bsouci (?:physique|de sante|medical)\\b',
-    '\\bje boite\\b|\\bje boitille\\b'
+    '\\bje boite\\b|\\bje boitille\\b',
+    // Parler au coach (11/12/2026) : ce qui touche à la santé ne part jamais chez le modèle, même sans douleur nommée
+    '\\b(?:opere|operee|operes|operees|operer|operation|operations|chirurgie|chirurgical\\w*|chirurgien\\w*)\\b',
+    '\\b(?:ligaments? croises?|lca|lcp)\\b',
+    '\\b(?:enceinte|grossesse|post-?partum|accouch\\w*|menopause)\\b',
+    '\\b(?:maladies?|diabet\\w*|hypertension|hypotension|asthm\\w*|arthrose|arthrite|scoliose|cancer\\w*|avc|cardiaques?|cholesterol|epilep\\w*|migraines?|osteoporose|fibromyalgie)\\b',
+    '\\b(?:medicaments?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
+    '\\b(?:kines?|kinesitherap\\w*|medecins?|osteo\\w*|docteurs?|chiropracteurs?|physiotherap\\w*|cardiologue|rhumatologue)\\b',
+    '\\b(?:malades?|fievre|covid|grippe|rhume|gastro|infection|virus)\\b',
+    '\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
+  ];
+  // L'alimentation ne part jamais non plus : le coach n'en parle pas (jamais de changement de phase depuis le chat).
+  // « jeûne » s'écrit « jeune » une fois les accents retirés : seuls « jeûner », « faire le jeûne », « je jeûne » comptent.
+  var MOTIFS_ALIMENTATION = [
+    '\\b(?:kcal|calories?|caloriques?|macros|glucides?|lipides?)\\b',
+    '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b',
+    '\\b(?:maigrir|mincir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
+    '\\b(?:manger|mange|manges|mangeons|repas|grignot\\w*|aliments?|alimentation|alimentaires?|nutrition\\w*|dietetique|dietetician\\w*|diete)\\b',
+    '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b'
   ];
   function normaliser(texte) {
     return String(texte || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ');
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
+  var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
   var RE_CORPS = new RegExp('\\b(?:' + PARTIES_CORPS + ')\\b');
   var RE_NOM_EXERCICE = new RegExp('\\b' + NOMS_EXERCICES + '\\b(?:[ \']+(?:' + LIENS_EXERCICES + ')\\b){0,5}', 'g');
   var RE_SYMPTOMES = new RegExp('\\b' + SYMPTOMES + '\\b');
   var RE_SEANCE = new RegExp('\\b' + MOTS_DE_SEANCE + '\\b');
-  // Une douleur ne part jamais : un motif, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme, OU une partie
-  // du corps nommée sans aucun mot de séance (« mon épaule ? »). « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
-  function estSante(question) {
-    var q = normaliser(question);
-    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return true;
+  // UNE seule liste pour « Pourquoi » et pour « Parler au coach » : `sujetSensible(texte)` rend
+  //   · 'sante'        — un motif de santé, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme ;
+  //   · 'alimentation' — un motif d'alimentation ;
+  //   · 'corps'        — une partie du corps nommée sans aucun mot de séance et sans symptôme (« mon épaule ? », « plus de pecs ») ;
+  //   · null           — rien de sensible. « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
+  function sujetSensible(texte) {
+    var q = normaliser(texte);
+    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
+    if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
-    if (!RE_CORPS.test(sansExercice)) return false;
-    return RE_SYMPTOMES.test(sansExercice) || !RE_SEANCE.test(sansExercice);
+    if (!RE_CORPS.test(sansExercice)) return null;
+    if (RE_SYMPTOMES.test(sansExercice)) return 'sante';
+    return RE_SEANCE.test(sansExercice) ? null : 'corps';
+  }
+  // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
+  function estSante(question) {
+    var r = sujetSensible(question);
+    return r === 'sante' || r === 'corps';
   }
 
   // ── Les textes locaux (aucune IA) ───────────────────────────────────────
@@ -254,36 +283,58 @@
   function oublier() { memoire = { jour: null, reste: null }; }
 
   // ── L'appel ─────────────────────────────────────────────────────────────
+  // UN seul envoi pour les deux modes de la fonction (« Pourquoi » et « Parler au coach ») : `corps` change, pas le chemin.
+  // Rend `{ r, j }` (la réponse HTTP et son JSON, `{}` s'il n'y en a pas) ; rejette si le réseau manque.
+  function envoyer(o, corps) {
+    var f = o.fetch || racine.fetch;
+    if (typeof f !== 'function') return Promise.reject(new Error('reseau'));
+    return Promise.resolve().then(function () {
+      return f(o.url + '/functions/v1/demander-coach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + o.jeton, 'apikey': o.cle || '' },
+        body: JSON.stringify(corps)
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j || {} }; });
+    });
+  }
+
   // demander({ url, jeton, question, slug, contexte, fetch }) → une Promise de :
   //   { genre: 'reponse', texte, reste } · { genre: 'bloquee', texte, reste, sante? } · { genre: 'quota' } ·
   //   { genre: 'accord' } · { genre: 'indisponible' } · { genre: 'reseau' }
   // JAMAIS par la file : une question n'a pas de sens rejouée plus tard.
   function demander(o) {
-    var f = o.fetch || racine.fetch;
-    if (typeof f !== 'function') return Promise.resolve({ genre: 'reseau' });
-    return Promise.resolve().then(function () {
-      return f(o.url + '/functions/v1/demander-coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + o.jeton, 'apikey': o.cle || '' },
-        body: JSON.stringify({ question: o.question, slug: o.slug || undefined, contexte: o.contexte })
-      });
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        j = j || {};
-        if (j.quota) return { genre: 'quota' };
-        if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
-        if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
-        if (j.bloquee) return { genre: 'bloquee', texte: String(j.reponse || TEXTES.bloquee), sante: !!j.sante, reste: typeof j.reste === 'number' ? j.reste : null };
-        return { genre: 'reponse', texte: String(j.reponse || ''), reste: typeof j.reste === 'number' ? j.reste : null };
-      });
+    return envoyer(o, { question: o.question, slug: o.slug || undefined, contexte: o.contexte }).then(function (x) {
+      var r = x.r, j = x.j;
+      if (j.quota) return { genre: 'quota' };
+      if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
+      if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
+      if (j.bloquee) return { genre: 'bloquee', texte: String(j.reponse || TEXTES.bloquee), sante: !!j.sante, reste: typeof j.reste === 'number' ? j.reste : null };
+      return { genre: 'reponse', texte: String(j.reponse || ''), reste: typeof j.reste === 'number' ? j.reste : null };
+    }).catch(function () { return { genre: 'reseau' }; });
+  }
+
+  // « Parler au coach » (11/12/2026) — comprendre({ url, jeton, phrase, listes, fetch }) → une Promise de :
+  //   { genre: 'compris', reponse: { intention, cle?, jours?, nombre? } } · { genre: 'local' } (la fonction a jugé la phrase sensible) ·
+  //   { genre: 'quota' } · { genre: 'accord' } · { genre: 'indisponible' } · { genre: 'reseau' }
+  // La réponse est celle de la fonction, NON validée : `THParler.valider` la revérifie. Jamais par la file.
+  function comprendre(o) {
+    return envoyer(o, { mode: 'comprendre', phrase: o.phrase, listes: o.listes }).then(function (x) {
+      var r = x.r, j = x.j;
+      if (j.quota) return { genre: 'quota' };
+      if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
+      if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
+      if (j.local) return { genre: 'local' };
+      if (typeof j.intention !== 'string') return { genre: 'indisponible' };
+      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre } };
     }).catch(function () { return { genre: 'reseau' }; });
   }
 
   var api = {
-    estSante: estSante, MOTIFS_SANTE: MOTIFS_SANTE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
+    estSante: estSante, sujetSensible: sujetSensible, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
     cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, MAX_QUESTION: MAX_QUESTION,
-    resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander
+    resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre
   };
   racine.THAssistant = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

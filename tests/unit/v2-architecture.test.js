@@ -310,6 +310,13 @@ const LE_COACH = 'plan.js';
 // (29/09/2026) et sont RAPPORTÉES dans sa PR pour décision : elles ne sont pas
 // forcées dans le plan par ce commit.
 const AUTORISATIONS = {
+  // 11/12/2026 (« Parler au coach », intention `pourquoi`) — « pourquoi 82,5 kg au squat ? » : le chat AFFICHE ce que la feuille « Pourquoi » dirait.
+  pourquoiConsigne: {
+    'app.js': {
+      pourquoiHorsSeance: 'Parler au coach : le Pourquoi hors séance. Hors séance il n\u2019y a pas de plan (`planDuSlug` exige une séance) ; la carte du chat lit la ' +
+        'MÊME consigne que la page d\u2019exercice (`consigneDeLExercice`) et la rédige par la MÊME fonction que le plan (`sansDonc`). Rien n\u2019est écrit.'
+    }
+  },
   // 20/11/2026 (MOTEUR §9.52, décision d'Aurélien, I262) — les repos par défaut d'une routine créée ou générée sont le repos conseillé de base : une fonction, deux lecteurs.
   reposConseilleDeBase: {
     'routines.js': '20/11/2026 (MOTEUR §9.52, I262) : `Routines.reposParDefaut` (lue par `routineDepuisSeance`, donc par « En faire une routine », le programme construit, ' +
@@ -561,7 +568,7 @@ const AUTORISATIONS = {
 // bloquant (chaque test ci-dessous exige zéro faute).
 const NOTIONS = [
   { notion: 'la feuille « Pourquoi » (ses paragraphes)', pr: 'PR 1',
-    module: 'moteur.js', fonction: 'pourquoiConsigne', lecteurs: ['plan.js'],
+    module: 'moteur.js', fonction: 'pourquoiConsigne', lecteurs: ['plan.js', 'app.js'],
     raison: 'le plan la rédige sur la consigne qu’il applique (figée, allégée, repli, série de ' +
       'plus) et la pose dans `x.pourquoi` ; l’app la lisait sur une autre, et plantait.' },
   { notion: 'le mot d’ordre de la série restée (« première », « dernière »)', pr: 'PR 1',
@@ -722,7 +729,7 @@ const NOTIONS = [
       '66A : la jauge d’une barre de la relecture (§5 ter.3) est cet arrondi, à 2 décimales.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'faits.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -780,7 +787,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater : un pourcentage s’écrit avec l’espace insécable avant le signe ; un formateur, hors les phrases du coach (dette).' },
   // Après la consolidation, les notions d'un chantier portent son geste.
   { notion: 'la lecture d’un nombre tapé (l’inverse du formateur, tous les signes moins)', pr: 'correctif 03/10/2026',
-    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js'],
     motif: /\.\s*lireNombre\s*\(/g,
     parAilleurs: { 'seance.js': ['nombreOuNul'], 'routines.js': ['decimalOuNul'] },
     interditAilleurs: { motif: /\.replace\(\s*(['"]),\1\s*,\s*(['"])\.\2\s*\)/,

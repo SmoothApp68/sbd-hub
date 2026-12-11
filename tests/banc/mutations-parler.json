@@ -1,0 +1,66 @@
+[
+ {
+  "nom": "parler-1-cle-hors-liste-acceptee-app",
+  "fichier": "v2/js/parler.js",
+  "ancien": "if (typeof reponse.cle !== 'string' || permises.indexOf(reponse.cle) < 0) return HORS;",
+  "nouveau": "if (typeof reponse.cle !== 'string') return HORS;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-parler.test.js",
+   "tests/unit/v2-parler-controle.test.js"
+  ]
+ },
+ {
+  "nom": "parler-1b-cle-hors-liste-acceptee-fonction",
+  "fichier": "supabase/functions/demander-coach/controle.js",
+  "ancien": "if (typeof cle !== 'string' || clesDeLIntention(intention, listes).indexOf(cle) < 0) return HORS;",
+  "nouveau": "if (typeof cle !== 'string') return HORS;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-parler.test.js",
+   "tests/unit/v2-parler-controle.test.js"
+  ]
+ },
+ {
+  "nom": "parler-2-sante-envoyee",
+  "fichier": "v2/js/app.js",
+  "ancien": "    if (tri) {\n      p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte",
+  "nouveau": "    if (tri && tri.sujet !== 'sante') {\n      p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ],
+  "unitaires": [
+   "tests/unit/v2-parler.test.js",
+   "tests/unit/v2-parler-controle.test.js"
+  ]
+ },
+ {
+  "nom": "parler-3-pre-rempli-ecrit-sans-valider",
+  "fichier": "v2/js/app.js",
+  "ancien": "surChoix: pre ? function (v) { brouillon = v; redessiner(); } : function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },",
+  "nouveau": "surChoix: function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ],
+  "unitaires": [
+   "tests/unit/v2-parler.test.js",
+   "tests/unit/v2-parler-controle.test.js"
+  ]
+ },
+ {
+  "nom": "parler-4-pourquoi-lit-un-plan-de-seance",
+  "fichier": "v2/js/app.js",
+  "ancien": "    var c = consigneDeLExercice(slug);\n    if (!c || !c.consigne || c.consigne.etat === 'silence') return null;",
+  "nouveau": "    var c = { consigne: (planDuSlug(slug) || {}).consigne };\n    if (!c || !c.consigne || c.consigne.etat === 'silence') return null;",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ],
+  "unitaires": [
+   "tests/unit/v2-parler.test.js",
+   "tests/unit/v2-parler-controle.test.js"
+  ]
+ }
+]

@@ -614,6 +614,7 @@
   function rendreFeuilleObjectif(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif', vue.nom, null);
+    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     var champ = function (etiquette, valeur, mode, cle) {
       var env = el('label', 'champ-texte');
       env.appendChild(el('span', '', etiquette));
@@ -6017,6 +6018,87 @@
     return cible;
   }
 
+  // ── « PARLER AU COACH » (11/12/2026, maquette-parler-au-coach-v2) ─────────
+  // ⚠️ L'écran n'écrit aucune phrase : les textes arrivent de `THParler` (`vue.textes`) ; il ne calcule rien.
+  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente'|'pourquoi' (texte, nom, pourquoi, surProfil), texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
+  //           surPasCa }], horsLigne, enCours, saisie, max, surSaisie(t), surEnvoyer(t), surRetour }
+  function rendreParler(cible, vue) {
+    vider(cible);
+    var t = vue.textes;
+    var tete = el('header', 'entete parler-tete');
+    var ret = el('button', 'discret retour', '← ' + t.retour);
+    ret.type = 'button';
+    ret.addEventListener('click', vue.surRetour);
+    tete.appendChild(ret);
+    cible.appendChild(tete);
+    cible.appendChild(el('h1', 'parler-titre', t.titre));
+    cible.appendChild(el('p', 'parler-mention', t.mention));
+    var ajouterPuces = function (n, puces) {
+      (puces || []).forEach(function (p) {
+        var bp = el('button', 'parler-puce');
+        bp.type = 'button';
+        var q = el('span', '', p.libelle);
+        q.appendChild(el('small', '', p.chemin));
+        bp.appendChild(q);
+        bp.appendChild(el('span', '', '\u203a'));
+        bp.addEventListener('click', p.surClic);
+        n.appendChild(bp);
+      });
+    };
+    var fil = el('div', 'parler-fil');
+    fil.setAttribute('aria-live', 'polite');
+    vue.bulles.forEach(function (b) {
+      if (b.genre === 'moi') return fil.appendChild(el('div', 'parler-moi', b.texte));
+      if (b.genre === 'compris') {
+        var c = el('div', 'parler-carte parler-compris');
+        c.appendChild(el('h2', '', t.compris));
+        c.appendChild(el('b', '', b.titre));
+        if (b.sous) c.appendChild(el('div', 'parler-sous', b.sous));
+        var pc = el('button', 'parler-lien', t.pasCa);
+        pc.type = 'button';
+        pc.addEventListener('click', b.surPasCa);
+        c.appendChild(pc);
+        ajouterPuces(c, b.puces);
+        return fil.appendChild(c);
+      }
+      if (b.genre === 'pourquoi') {
+        // 11/12/2026 — le « Pourquoi » hors séance : l'en-tête fixe, puis les paragraphes de LA feuille « Pourquoi » (aucune phrase de plus ici).
+        var cp = el('div', 'parler-carte parler-pourquoi');
+        cp.appendChild(el('p', 'parler-coach-entete', b.texte));
+        var corps = el('div', 'parler-pourquoi-corps');
+        rendreFeuillePourquoi(corps, { pourquoi: b.pourquoi, nom: b.nom, surProfil: b.surProfil });
+        cp.appendChild(corps);
+        return fil.appendChild(cp);
+      }
+      var n = el('div', 'parler-coach' + (b.genre === 'attente' ? ' parler-attente' : ''), b.texte);
+      ajouterPuces(n, b.puces);
+      if (b.local) n.appendChild(el('div', 'parler-local', b.local));
+      fil.appendChild(n);
+    });
+    cible.appendChild(fil);
+    var form = el('form', 'parler-saisie');
+    var inp = el('input');
+    inp.type = 'text';
+    inp.maxLength = vue.max;
+    inp.placeholder = vue.horsLigne ? vue.horsLigne : t.placeholder;
+    inp.value = vue.saisie || '';
+    inp.setAttribute('aria-label', 'Ta demande');
+    inp.autocomplete = 'off';
+    inp.addEventListener('input', function () { vue.surSaisie(inp.value); });
+    var env = el('button', 'principal parler-envoyer', t.envoyer);
+    env.type = 'submit';
+    if (vue.horsLigne || vue.enCours) { inp.disabled = true; env.disabled = true; }
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var q = inp.value.trim();
+      if (q && !vue.enCours && !vue.horsLigne) vue.surEnvoyer(q);
+    });
+    form.appendChild(inp);
+    form.appendChild(env);
+    cible.appendChild(form);
+    return cible;
+  }
+
   // ── §3.8 — LE MENU DES ZONES ────────────────────────────────────────────
   //
   // Cinq zones, pas de saisie libre : une fourchette tapée à la main serait une
@@ -9482,6 +9564,7 @@
   function rendreFeuilleChoix(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.titre, null, vue.aide);
+    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     var menu = el('div', 'feuille-menu choix');
     (vue.options || []).forEach(function (o) {
       var b = el('button', o.cle === vue.valeur ? 'choisi' : '', '');
@@ -9524,6 +9607,7 @@
   function rendreFeuilleChoixMultiple(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.titre, null, vue.aide);
+    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     var valeurs = vue.valeurs || [];
     var plein = valeurs.length >= vue.max;
     (vue.groupes || []).forEach(function (g) {
@@ -9902,6 +9986,7 @@
   function rendreFeuilleEcartes(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.titre, null, vue.aide);
+    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     var liste = el('div', 'ecartes-liste');
     (vue.exercices || []).forEach(function (x) {
       var ligne = el('div', 'ecarte-ligne');
@@ -11732,7 +11817,7 @@
     texteChargeProgramme: texteChargeProgramme,
     rendreFeuillePourquoi: rendreFeuillePourquoi,
     rendreFeuilleAccord: rendreFeuilleAccord,
-    rendreFeuilleAssistant: rendreFeuilleAssistant,
+    rendreParler: rendreParler, rendreFeuilleAssistant: rendreFeuilleAssistant,
     rendreFeuilleZone: rendreFeuilleZone,
     rendreFeuilleBloc: rendreFeuilleBloc,
     rendreFeuilleMenuSeance: rendreFeuilleMenuSeance,

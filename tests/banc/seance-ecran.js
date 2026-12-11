@@ -29622,10 +29622,134 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await attendre(800);   // VOULU : l'absence d'un évènement — aucune carte ne vient après le second rendu
     const o171a = await ordre171();
-    ok('[SA171] a — DISCRIMINANT : un jour sans rien (ni fin de cycle, ni semaine, ni avis, ni questionnaire, ni installation) : sous l’en-tête, seulement la liste des routines',
-      JSON.stringify(o171a) === JSON.stringify(['liste-routines']) && (await ligne171()) === null, JSON.stringify(o171a));
+    ok('[SA171] a — DISCRIMINANT : un jour sans rien (ni fin de cycle, ni semaine, ni avis, ni questionnaire, ni installation) : sous l’en-tête, seulement le bouton « Parler au coach » (11/12/2026) et la liste des routines',
+      JSON.stringify(o171a) === JSON.stringify(['parler-coach', 'liste-routines']) && (await ligne171()) === null, JSON.stringify(o171a));
     ok('[SA171] a — le bloc « Groupe » n’existe plus dans Saisie (il reste sur l’accueil)',
       await page.evaluate(() => !document.getElementById('groupe-accueil-saisie') && !!document.getElementById('groupe-accueil')));
+
+    // (a bis) « PARLER AU COACH » (11/12/2026) : le bouton sous « Le coach te dit », l'accord la première fois, le tri LOCAL d'une phrase de santé
+    // (aucun appel à la fonction), la puce qui ouvre la feuille existante ; rien ne s'écrit sans « Valider ».
+    // Le profil arrive après le premier rendu : tant que l'accord n'est pas lu, le bouton ouvre la feuille d'accord ; on la ferme et on retente.
+    const ouvrirParler171 = async () => {
+      for (let k = 0; k < 12; k++) {
+        await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
+        await page.click('#parler-coach button');
+        const ouvert = await page.waitForSelector('#vue-parler:not([hidden]) .parler-saisie input', { timeout: 1500 }).then(() => true, () => false);
+        if (ouvert) return;
+        await page.evaluate(() => { const n = document.querySelector('.assistant-accord-non'); if (n) n.click(); });
+      }
+      throw new Error('l’écran « Parler au coach » ne s’ouvre pas');
+    };
+    const appelsFonction = [];
+    page.on('request', (r) => { if (/demander-coach/.test(r.url())) appelsFonction.push(r.url()); });
+    const ecritsAvant = JSON.stringify(profil171());
+    await page.click('#parler-coach button');
+    await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 4000, 'accord parler');
+    ok('[PAC] sans accord : la feuille d’accord s’ouvre (« Rien n’est gardé »), rien n’est écrit',
+      (await page.evaluate(() => document.getElementById('feuille-contenu').textContent)).indexOf('Rien n’est gardé') >= 0 && JSON.stringify(profil171()) === ecritsAvant);
+    await page.click('.assistant-accord-non');
+    ok('[PAC] « Pas maintenant » ne fait rien : la feuille se ferme, l’accord n’est pas écrit',
+      await page.evaluate(() => document.getElementById('feuille-seance').hidden) && !profil171().coach_parler_accord_a);
+    poserProfil({ coach_parler_accord_a: iso(0) });
+    await aller('/saisie');
+    await ouvrirParler171();
+    await page.fill('.parler-saisie input', 'Je me suis fait mal au genou hier au foot');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-coach .parler-puce')), 5000, 'réponse santé');
+    const repSante = await page.evaluate(() => ({ t: document.querySelector('.parler-coach').childNodes[0].textContent,
+      puce: (document.querySelector('.parler-coach .parler-puce span') || {}).firstChild.textContent, mention: document.querySelector('.parler-mention').textContent }));
+    ok('[PAC] santé : la phrase fixe, la puce « Zones à ménager », la mention de l’IA, et AUCUN appel à la fonction',
+      /^Je ne parle pas de santé avec l’IA/.test(repSante.t) && repSante.puce === 'Zones à ménager' && /Tu parles à une IA/.test(repSante.mention) && appelsFonction.length === 0,
+      JSON.stringify([repSante, appelsFonction]));
+    await page.click('.parler-coach .parler-puce');
+    await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 4000, 'feuille zones');
+    ok('[PAC] la puce ouvre la feuille EXISTANTE « À ménager » (la même que le Profil)',
+      (await page.evaluate(() => document.getElementById('feuille-contenu').textContent)).indexOf('À ménager') >= 0);
+    await page.click('#feuille-contenu .sec');
+    ok('[PAC] « Annuler » : rien n’est écrit, l’écran reste le chat',
+      JSON.stringify(profil171().zones_a_menager || null) === JSON.stringify(null) && await page.evaluate(() => !document.getElementById('vue-parler').hidden));
+    await page.fill('.parler-saisie input', 'combien de kcal par jour');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c.length > 1 && /alimentation/.test(c[c.length - 1].textContent); }), 5000, 'réponse alimentation');
+    ok('[PAC] alimentation : « Je ne parle pas d’alimentation. », aucune puce, toujours aucun appel',
+      (await page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c[c.length - 1].textContent; })).indexOf('Je ne parle pas d’alimentation.') === 0 && appelsFonction.length === 0);
+    // La fonction répond (faux serveur) : « plus que 45 min » → durée 45. « J'ai compris », puis la feuille pré-remplie ; rien ne s'écrit avant « Valider ».
+    await aller('/saisie');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 2');
+    let corpsEnvoye = null;
+    await page.route('**/functions/v1/demander-coach', async (route) => {
+      corpsEnvoye = route.request().postData();
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ intention: 'duree', cle: '45', reste: 19 }) });
+    });
+    await ouvrirParler171();
+    await page.fill('.parler-saisie input', 'En ce moment j’ai plus que 45 min par séance');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-compris')), 6000, 'carte compris');
+    const envoye = corpsEnvoye ? JSON.parse(corpsEnvoye) : {};
+    ok('[PAC] la phrase part en mode `comprendre` avec les listes du Profil (jamais le nom ni l’id), « J’ai compris : Durée d’une séance : 45 min »',
+      envoye.mode === 'comprendre' && envoye.phrase === 'En ce moment j’ai plus que 45 min par séance' && envoye.listes && envoye.listes.durees.indexOf('45') >= 0 &&
+        Object.keys(envoye).sort().join() === 'listes,mode,phrase' &&
+        (await page.evaluate(() => document.querySelector('.parler-compris b').textContent)) === 'Durée d’une séance : 45 min', corpsEnvoye && corpsEnvoye.slice(0, 200));
+    const avantDuree = profil171().duree_seance_min;
+    await page.click('.parler-compris .parler-puce');
+    await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 4000, 'feuille durée');
+    ok('[PAC] la feuille « Durée d’une séance » s’ouvre pré-remplie (45 cochée), signalée « Pré-rempli d’après ta phrase. », rien n’est écrit',
+      await page.evaluate(() => { const c = document.getElementById('feuille-contenu'); return /Pré-rempli d’après ta phrase\./.test(c.textContent) && !!c.querySelector('button.choisi[data-cle="45"]'); }) &&
+        profil171().duree_seance_min === avantDuree, String(profil171().duree_seance_min));
+    await page.click('#feuille-contenu .sec');
+    ok('[PAC] « Annuler » : toujours rien d’écrit', profil171().duree_seance_min === avantDuree);
+    await page.click('.parler-compris .parler-puce');
+    await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 4000, 'feuille durée 2');
+    await page.click('#feuille-contenu .pri');
+    await jusqua(() => Promise.resolve(profil171().duree_seance_min === 45), 8000, 'durée écrite');
+    ok('[PAC] « Valider » écrit la durée (45) par le profil, et on reste dans le chat (« C’est noté dans ton Profil. »)',
+      profil171().duree_seance_min === 45 && await page.evaluate(() => !document.getElementById('vue-parler').hidden && /C’est noté dans ton Profil\./.test(document.getElementById('parler-corps').textContent)));
+    await page.unroute('**/functions/v1/demander-coach');
+
+    // « pourquoi 82,5 kg au squat ? » (11/12/2026) : le chat AFFICHE ce que la feuille « Pourquoi » répondrait, hors séance, par la consigne de la
+    // page d'exercice. Aucune séance, aucune feuille, aucune puce, aucune écriture. Un exercice fait, trois séances à 82,5 kg.
+    CATALOGUE.push({ slug: 'squat_pac', nom: 'Squat PAC (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', parent: null,
+      nature: 'force', habilete: false, actif: true, muscles_primaires: ['quadriceps'], muscles_secondaires: [] });
+    [['pac-3', 21], ['pac-2', 14], ['pac-1', 7]].forEach(([id, j]) => {
+      const debut = iso(j);
+      base.sessions.push({ id, user_id: 'u-banc', titre: 'PAC — ' + id, debut, fin: finDe(debut).toISOString(), statut: 'terminee',
+        note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
+      [5, 5, 5].forEach((r, k) => base.sets.push({ id: id + '-s' + k, session_id: id, user_id: 'u-banc', exercise_slug: 'squat_pac',
+        charge_kg: 82.5, reps: r, duree_s: null, distance_m: null, type_serie: 'travail', rang: k + 1, groupe_superset: null,
+        validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
+    });
+    await aller('/saisie');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler pourquoi');
+    let corpsPourquoi = null;
+    await page.route('**/functions/v1/demander-coach', async (route) => {
+      corpsPourquoi = route.request().postData();
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ intention: 'pourquoi', cle: 'squat_pac', reste: 18 }) });
+    });
+    const profilAvantPq = JSON.stringify(profil171()), nbSetsAvantPq = base.sets.length, nbSessionsAvantPq = base.sessions.length;
+    await ouvrirParler171();
+    await page.fill('.parler-saisie input', 'pourquoi 82,5 kg au squat ?');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-pourquoi')), 8000, 'carte pourquoi');
+    const pq = await page.evaluate(() => {
+      const c = document.querySelector('.parler-pourquoi');
+      return { texte: c.textContent, entete: c.querySelector('.parler-coach-entete').textContent, paragraphes: c.querySelectorAll('.pq-p').length,
+        puces: document.querySelectorAll('.parler-puce').length, compris: document.querySelectorAll('.parler-compris').length,
+        feuille: !document.getElementById('feuille-seance').hidden, chat: !document.getElementById('vue-parler').hidden };
+    });
+    const envoyePq = corpsPourquoi ? JSON.parse(corpsPourquoi) : {};
+    ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes de la feuille « Pourquoi » (dernière séance, réglage)',
+      pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /Ta dernière séance/.test(pq.texte) && /Ton réglage/.test(pq.texte) && pq.paragraphes >= 2, JSON.stringify(pq));
+    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (le nombre dit n’en sort pas)',
+      envoyePq.mode === 'comprendre' && envoyePq.listes && envoyePq.listes.exercices_faits.indexOf('squat_pac') >= 0, corpsPourquoi && corpsPourquoi.slice(0, 200));
+    ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
+      pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
+        base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));
+    await page.unroute('**/functions/v1/demander-coach');
+    base.sessions = []; base.sets = [];
+    await aller('/saisie');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
 
     // (b) DEUX AVIS : la phase (due) et les échelles (une marche, deux semaines).
     const E171 = 'tr-sa171';
@@ -29652,7 +29776,7 @@ const SETS_IMPORTES = [
     const ob = await ordre171();
     ok('[SA171] b — deux avis : une ligne « Le coach te dit », ses titres « Échelles · Phase », le nombre 2, un point ambre, FERMÉE ; les deux cartes ne sont pas affichées',
       !!b0 && b0.n === '2 ›' && b0.titres === 'Échelles · Phase' && b0.point === true && b0.ouvert === false && b0.aria === 'false' &&
-        JSON.stringify(ob) === JSON.stringify(['avis-coach', 'liste-routines']) &&
+        JSON.stringify(ob) === JSON.stringify(['avis-coach', 'parler-coach', 'liste-routines']) &&
         await page.evaluate(() => !document.getElementById('avis-corps').offsetParent), JSON.stringify([b0, ob]));
     await page.click('#avis-ligne');
     const b1 = await ligne171();
@@ -29685,7 +29809,7 @@ const SETS_IMPORTES = [
     });
     await aller('/saisie');
     await jusqua(async () => (await ligne171()) === null, 12000);   // l'appareil et la base de papier n'ont plus de séances d'échelles
-    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['liste-routines']), JSON.stringify(await ordre171()));
+    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['parler-coach', 'liste-routines']), JSON.stringify(await ordre171()));
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
 
     // (c) UNE FIN DE CYCLE : le bloc a fini il y a longtemps ; la carte est en A, et reste dans la bibliothèque.

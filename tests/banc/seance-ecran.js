@@ -4577,8 +4577,9 @@ const SETS_IMPORTES = [
   ok('261 — un superset à mesures mélangées : l’en-tête se tait (il mentirait sur la moitié des lignes), chaque ligne garde son gabarit',
     (await page.evaluate(() =>
       document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.cols-seance').length)) === 0 &&
+    // Écran 5 (11/12/2026) : l'exercice seul a son en-tête, ou la bande de la fois d'avant qui porte le repos à sa place.
     (await page.evaluate(() =>
-      document.querySelectorAll('.bloc-seance')[1].querySelectorAll('.cols-seance').length)) === 1,
+      document.querySelectorAll('.bloc-seance')[1].querySelectorAll('.cols-seance, .bande.bande-repos').length)) === 1,
     'superset mélangé : aucun en-tête · exercice seul : un');
 
   // ── L'éclairage porte sur le TOUR, et le tour ne recule pas ─────────────

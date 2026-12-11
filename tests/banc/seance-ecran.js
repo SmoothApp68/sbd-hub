@@ -29706,6 +29706,48 @@ const SETS_IMPORTES = [
     ok('[PAC] « Valider » écrit la durée (45) par le profil, et on reste dans le chat (« C’est noté dans ton Profil. »)',
       profil171().duree_seance_min === 45 && await page.evaluate(() => !document.getElementById('vue-parler').hidden && /C’est noté dans ton Profil\./.test(document.getElementById('parler-corps').textContent)));
     await page.unroute('**/functions/v1/demander-coach');
+
+    // « pourquoi 82,5 kg au squat ? » (11/12/2026) : le chat AFFICHE ce que la feuille « Pourquoi » répondrait, hors séance, par la consigne de la
+    // page d'exercice. Aucune séance, aucune feuille, aucune puce, aucune écriture. Un exercice fait, trois séances à 82,5 kg.
+    CATALOGUE.push({ slug: 'squat_pac', nom: 'Squat PAC (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', parent: null,
+      nature: 'force', habilete: false, actif: true, muscles_primaires: ['quadriceps'], muscles_secondaires: [] });
+    [['pac-3', 21], ['pac-2', 14], ['pac-1', 7]].forEach(([id, j]) => {
+      const debut = iso(j);
+      base.sessions.push({ id, user_id: 'u-banc', titre: 'PAC — ' + id, debut, fin: finDe(debut).toISOString(), statut: 'terminee',
+        note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
+      [5, 5, 5].forEach((r, k) => base.sets.push({ id: id + '-s' + k, session_id: id, user_id: 'u-banc', exercise_slug: 'squat_pac',
+        charge_kg: 82.5, reps: r, duree_s: null, distance_m: null, type_serie: 'travail', rang: k + 1, groupe_superset: null,
+        validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
+    });
+    await aller('/saisie');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler pourquoi');
+    let corpsPourquoi = null;
+    await page.route('**/functions/v1/demander-coach', async (route) => {
+      corpsPourquoi = route.request().postData();
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ intention: 'pourquoi', cle: 'squat_pac', reste: 18 }) });
+    });
+    const profilAvantPq = JSON.stringify(profil171()), nbSetsAvantPq = base.sets.length, nbSessionsAvantPq = base.sessions.length;
+    await ouvrirParler171();
+    await page.fill('.parler-saisie input', 'pourquoi 82,5 kg au squat ?');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-pourquoi')), 8000, 'carte pourquoi');
+    const pq = await page.evaluate(() => {
+      const c = document.querySelector('.parler-pourquoi');
+      return { texte: c.textContent, entete: c.querySelector('.parler-coach-entete').textContent, paragraphes: c.querySelectorAll('.pq-p').length,
+        puces: document.querySelectorAll('.parler-puce').length, compris: document.querySelectorAll('.parler-compris').length,
+        feuille: !document.getElementById('feuille-seance').hidden, chat: !document.getElementById('vue-parler').hidden };
+    });
+    const envoyePq = corpsPourquoi ? JSON.parse(corpsPourquoi) : {};
+    ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes de la feuille « Pourquoi » (dernière séance, réglage)',
+      pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /Ta dernière séance/.test(pq.texte) && /Ton réglage/.test(pq.texte) && pq.paragraphes >= 2, JSON.stringify(pq));
+    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (le nombre dit n’en sort pas)',
+      envoyePq.mode === 'comprendre' && envoyePq.listes && envoyePq.listes.exercices_faits.indexOf('squat_pac') >= 0, corpsPourquoi && corpsPourquoi.slice(0, 200));
+    ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
+      pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
+        base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));
+    await page.unroute('**/functions/v1/demander-coach');
+    base.sessions = []; base.sets = [];
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
 

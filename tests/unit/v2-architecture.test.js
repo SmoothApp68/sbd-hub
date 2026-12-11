@@ -310,6 +310,13 @@ const LE_COACH = 'plan.js';
 // (29/09/2026) et sont RAPPORTÉES dans sa PR pour décision : elles ne sont pas
 // forcées dans le plan par ce commit.
 const AUTORISATIONS = {
+  // 11/12/2026 (« Parler au coach », intention `pourquoi`) — « pourquoi 82,5 kg au squat ? » : le chat AFFICHE ce que la feuille « Pourquoi » dirait.
+  pourquoiConsigne: {
+    'app.js': {
+      pourquoiHorsSeance: 'Parler au coach : le Pourquoi hors séance. Hors séance il n\u2019y a pas de plan (`planDuSlug` exige une séance) ; la carte du chat lit la ' +
+        'MÊME consigne que la page d\u2019exercice (`consigneDeLExercice`) et la rédige par la MÊME fonction que le plan (`sansDonc`). Rien n\u2019est écrit.'
+    }
+  },
   // 20/11/2026 (MOTEUR §9.52, décision d'Aurélien, I262) — les repos par défaut d'une routine créée ou générée sont le repos conseillé de base : une fonction, deux lecteurs.
   reposConseilleDeBase: {
     'routines.js': '20/11/2026 (MOTEUR §9.52, I262) : `Routines.reposParDefaut` (lue par `routineDepuisSeance`, donc par « En faire une routine », le programme construit, ' +
@@ -561,7 +568,7 @@ const AUTORISATIONS = {
 // bloquant (chaque test ci-dessous exige zéro faute).
 const NOTIONS = [
   { notion: 'la feuille « Pourquoi » (ses paragraphes)', pr: 'PR 1',
-    module: 'moteur.js', fonction: 'pourquoiConsigne', lecteurs: ['plan.js'],
+    module: 'moteur.js', fonction: 'pourquoiConsigne', lecteurs: ['plan.js', 'app.js'],
     raison: 'le plan la rédige sur la consigne qu’il applique (figée, allégée, repli, série de ' +
       'plus) et la pose dans `x.pourquoi` ; l’app la lisait sur une autre, et plantait.' },
   { notion: 'le mot d’ordre de la série restée (« première », « dernière »)', pr: 'PR 1',

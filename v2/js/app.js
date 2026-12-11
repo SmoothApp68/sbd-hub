@@ -13020,6 +13020,7 @@
     var p = parler;
     var bulles = p.bulles.map(function (b) {
       var x = Object.assign({}, b);
+      if (b.genre === 'pourquoi') x.surProfil = function () { ouvrirFeuilleDuChat({ feuille: 'profil' }); };
       if (b.genre === 'compris') x.surPasCa = function () { retirerDuChat(b.n); };
       if (b.puces) x.puces = b.puces.map(function (pc) { return Object.assign({}, pc, { surClic: function () { ouvrirFeuilleDuChat(pc); } }); });
       return x;
@@ -13052,12 +13053,22 @@
     var n = ++parler.n;
     if (a.compris) poserDansLeChat({ genre: 'compris', n: n, titre: a.compris.titre, sous: a.compris.sous });
     var puces = a.puce ? [a.puce] : [];
-    if (a.texte) poserDansLeChat({ genre: 'coach', n: n, texte: a.texte, puces: puces });
+    if (a.carte) poserDansLeChat({ genre: 'pourquoi', n: n, texte: a.texte, nom: a.carte.nom, pourquoi: a.carte.pourquoi });
+    else if (a.texte) poserDansLeChat({ genre: 'coach', n: n, texte: a.texte, puces: puces });
     else if (puces.length) {
       var carte = parler.bulles[parler.bulles.length - 1];
       if (carte && carte.n === n) carte.puces = puces;
       else poserDansLeChat({ genre: 'coach', n: n, texte: '', puces: puces });
     }
+  }
+
+  // 11/12/2026 — « pourquoi 82,5 kg au squat ? » : ce que la feuille « Pourquoi » répondrait HORS séance (aucun plan). La MÊME source que la page
+  // d'exercice (`consigneDeLExercice`) et la MÊME rédaction que le plan (`Moteur.pourquoiConsigne`, `sansDonc`) ; `null` : pas d'historique (consigne
+  // absente ou coach muet). Rien n'est écrit, aucun nombre dit n'est lu.
+  function pourquoiHorsSeance(slug) {
+    var c = consigneDeLExercice(slug);
+    if (!c || !c.consigne || c.consigne.etat === 'silence') return null;
+    return Moteur.pourquoiConsigne(c.consigne, Profil.rythmeDe(profil), null, { sansDonc: true });
   }
 
   function envoyerAuCoach(brut) {
@@ -13091,7 +13102,7 @@
       else if (res.genre === 'local') action = Parler.trier(q) || Parler.repliSansIA();
       else if (res.genre === 'compris') {
         var v = Parler.valider(res.reponse, listes, q);
-        action = Parler.actionDe(v, { profil: profil, index: index });
+        action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance });
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);

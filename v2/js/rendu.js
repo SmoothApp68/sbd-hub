@@ -6020,7 +6020,7 @@
 
   // ── « PARLER AU COACH » (11/12/2026, maquette-parler-au-coach-v2) ─────────
   // ⚠️ L'écran n'écrit aucune phrase : les textes arrivent de `THParler` (`vue.textes`) ; il ne calcule rien.
-  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente', texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
+  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente'|'pourquoi' (texte, nom, pourquoi, surProfil), texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
   //           surPasCa }], horsLigne, enCours, saisie, max, surSaisie(t), surEnvoyer(t), surRetour }
   function rendreParler(cible, vue) {
     vider(cible);
@@ -6060,6 +6060,15 @@
         c.appendChild(pc);
         ajouterPuces(c, b.puces);
         return fil.appendChild(c);
+      }
+      if (b.genre === 'pourquoi') {
+        // 11/12/2026 — le « Pourquoi » hors séance : l'en-tête fixe, puis les paragraphes de LA feuille « Pourquoi » (aucune phrase de plus ici).
+        var cp = el('div', 'parler-carte parler-pourquoi');
+        cp.appendChild(el('p', 'parler-coach-entete', b.texte));
+        var corps = el('div', 'parler-pourquoi-corps');
+        rendreFeuillePourquoi(corps, { pourquoi: b.pourquoi, nom: b.nom, surProfil: b.surProfil });
+        cp.appendChild(corps);
+        return fil.appendChild(cp);
       }
       var n = el('div', 'parler-coach' + (b.genre === 'attente' ? ' parler-attente' : ''), b.texte);
       ajouterPuces(n, b.puces);

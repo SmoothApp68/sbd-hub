@@ -48,5 +48,19 @@
    "tests/unit/v2-parler.test.js",
    "tests/unit/v2-parler-controle.test.js"
   ]
+ },
+ {
+  "nom": "parler-4-pourquoi-lit-un-plan-de-seance",
+  "fichier": "v2/js/app.js",
+  "ancien": "    var c = consigneDeLExercice(slug);\n    if (!c || !c.consigne || c.consigne.etat === 'silence') return null;",
+  "nouveau": "    var c = { consigne: (planDuSlug(slug) || {}).consigne };\n    if (!c || !c.consigne || c.consigne.etat === 'silence') return null;",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ],
+  "unitaires": [
+   "tests/unit/v2-parler.test.js",
+   "tests/unit/v2-parler-controle.test.js"
+  ]
  }
 ]

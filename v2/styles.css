@@ -3675,3 +3675,4 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-envoyer{height:44px;padding:0 14px}
 .feuille-pre{color:var(--donnees);font-size:13px}
 #parler-coach{margin:var(--e3) 0}
+.parler-coach-entete{margin:0 0 8px;font-weight:600}

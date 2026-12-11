@@ -912,9 +912,26 @@
     });
     g++;
 
+    // 11/12/2026 (décision d'Aurélien, ECRAN-SAISIE §5.7 bis) — LE REPOS SE PREND EN FIN DE TOUR. Seul le DERNIER exercice du
+    // nouveau superset (le dernier de B) garde un repos : le plus long des repos réglés du groupe, pour ne rien raccourcir. Les
+    // autres n'en ont plus (`null`, « jamais réglé » : le conseil du plan ne vit que sur le dernier membre, ils n'arment donc
+    // rien). Chacun garde son repos d'avant dans `repos_avant_groupe` (brouillon de la séance, jamais écrit) : le dégrouper le
+    // lui rend. La séance seulement ; la routine ne change qu'à la question de fin, sur « Oui », comme le groupement lui-même.
+    var membres = a.concat(b);
+    var dernier = b[b.length - 1];
+    var plusLong = null;
+    membres.forEach(function (i) {
+      var r = nombreOuNul(seance.exercices[i] && seance.exercices[i].repos_cible_s);
+      if (r !== null && r > 0 && (plusLong === null || r > plusLong)) plusLong = r;
+    });
     var exos = seance.exercices.map(function (e, i) {
-      if (a.indexOf(i) < 0 && b.indexOf(i) < 0) return e;
-      return Object.assign({}, e, { groupe_superset: g });
+      if (membres.indexOf(i) < 0) return e;
+      var avant = e.repos_cible_s === undefined ? null : e.repos_cible_s;
+      var memoire = e.repos_avant_groupe !== undefined ? e.repos_avant_groupe : avant;
+      var repos = i === dernier ? (plusLong !== null ? plusLong : avant) : null;
+      if (repos === avant) return Object.assign({}, e, { groupe_superset: g });
+      return Object.assign({}, e, { groupe_superset: g, repos_cible_s: repos, repos_avant_groupe: memoire,
+                                    repos_desactive: i === dernier ? e.repos_desactive : undefined });
     });
     // B se pose juste APRÈS A, dans l'ordre où on les a tapés.
     var apres = a[a.length - 1] + 1;
@@ -922,13 +939,23 @@
       normaliserGroupes(avecExercices(seance, bouger(exos, b, apres))));
   }
 
+  // Le repos d'avant le groupement (§5.7 bis), rendu à l'exercice qui sort d'un superset.
+  function avecSonReposDAvant(e) {
+    if (!e || e.repos_avant_groupe === undefined) return e;
+    var r = Object.assign({}, e, { repos_cible_s: e.repos_avant_groupe });
+    delete r.repos_avant_groupe;
+    return r;
+  }
+
   // §5.8 — Dégrouper agit sur UN exercice, jamais sur le bloc entier. Il sort et
   // se place JUSTE APRÈS son bloc d'origine : il ne remonte pas en fin de séance.
   function degrouperExercice(seance, iExo, indicesBloc) {
     var bloc = (indicesBloc || []).slice().sort(function (a, b) { return a - b; });
     if (bloc.indexOf(iExo) < 0 || bloc.length < 2) return seance;
+    // §5.7 bis — qui sort retrouve son repos d'avant ; à deux, l'autre aussi (le superset se dissout).
     var exos = seance.exercices.map(function (e, i) {
-      return i === iExo ? Object.assign({}, e, { groupe_superset: null }) : e;
+      if (i === iExo) return avecSonReposDAvant(Object.assign({}, e, { groupe_superset: null }));
+      return bloc.length <= 2 && bloc.indexOf(i) >= 0 ? avecSonReposDAvant(e) : e;
     });
     // Il ne se dépose derrière son bloc QUE s'il reste un bloc derrière lui.
     // À deux, le superset se dissout en entier (§5.9) : plus rien ne retient

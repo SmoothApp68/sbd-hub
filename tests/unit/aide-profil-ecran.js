@@ -103,7 +103,8 @@ function profilEcran(profil, options) {
     // 213 — les groupes repliés : le groupe ouvert, les routines (pour le résumé de « Mon programme »).
     groupeProfilOuvert: null, routines: [], etatRoutines: { code: opt.etatRoutines || 'ok', message: '' }, Routines: { visibles: (l) => l },
     // 250 — « Lire mes notes » : absente tant que l'interrupteur est fermé.
-    sectionNotesIA: () => null
+    sectionNotesIA: () => null,
+    sectionParlerAuCoach: () => null
   };
   vm.createContext(ctx);
   vm.runInContext(extraire('jeuAllume'), ctx);

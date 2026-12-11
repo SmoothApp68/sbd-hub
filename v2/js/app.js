@@ -12972,6 +12972,12 @@
     cible.appendChild(b);
   }
 
+  // 11/12/2026 — la deuxième porte de « Parler au coach » : Profil › Mon coach (jamais en séance, connecté seulement).
+  function sectionParlerAuCoach() {
+    if (!userId() || seance) return null;
+    return { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] };
+  }
+
   function ouvrirParler() {
     if (!userId() || seance) return;
     if (!(profil && profil.coach_parler_accord_a)) return ouvrirAccordParler();
@@ -20580,7 +20586,7 @@
           // 250 — « Lire mes notes » : l'interrupteur (absent tant que la mise en service est éteinte ou que la colonne n'existe pas).
           sectionNotesIA(),
           // 11/12/2026 — la deuxième porte de « Parler au coach » (la première : S'entraîner) : là où l'on règle, pour qui ne trouve pas le bon écran.
-          userId() && !seance ? { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] } : null,
+          sectionParlerAuCoach(),
           { titre: 'TA SEMAINE', lignes: [
             { libelle: 'Séances par semaine', valeur: p.seances_par_semaine || null,
               surChoix: function () { ouvrirRythmeProfil('seances_par_semaine'); } },

@@ -208,6 +208,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     const app = src('app.js');
     expect(app).toMatch(/cible\.hidden = !userId\(\) \|\| !!seance;/);
     expect(app).toMatch(/function ouvrirParler\(\) \{\s*if \(!userId\(\) \|\| seance\) return;/);
-    expect(app).toMatch(/userId\(\) && !seance \? \{ titre: 'PARLER AU COACH'[^\n]*surChoix: ouvrirParler/);
+    expect(app).toMatch(/function sectionParlerAuCoach\(\) \{\s*if \(!userId\(\) \|\| seance\) return null;[\s\S]*?surChoix: ouvrirParler/);
+    expect(app).toMatch(/sectionNotesIA\(\),[^\n]*\n[^\n]*\n\s*sectionParlerAuCoach\(\),/);
   });
 });

@@ -97,11 +97,191 @@
     return fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(Generateur.generer(catalogue, entree)), ctx));
   }
 
+  // ══ LE VALIDATEUR DE CONSTRUCTION (PR 2 « création de programme », LISTE-FINALE-CONTROLES) ═══════════════════════════════
+  //
+  // LECTURE SEULE : `valider(programme, ctx)` rend des FAITS, ne corrige rien et n'est appelé par aucun écran (le test seul
+  // l'exécute ; la PR 4 le câblera après le raccourci). Un fait : { id, statut, etiquette, texte, routine?, muscle? }.
+  //   statut   : 'bloquant' (la construction est à corriger) · 'affiche' (un fait à montrer, jamais une alerte) · 'test' (le test seul le lit)
+  //   etiquette: 'S' sourcé (source lue) · 'C' consensus de coachs · 'K' convention de l'app — jamais « la science » pour C ou K.
+  // `ctx` : { catalogue, entree, structureDe? } ; `entree` est celle de `Generateur.generer` (objectif, jours, materiel, priorites,
+  // menager, faits, barre_traction, joursSeances…). Les seuils se LISENT (Generateur.PAR_SEANCE, Equilibres.RAPPORTS) : aucune table recopiée.
+  //
+  // Registre : I300 plancher · I301 plafond par séance · I302 plafond par semaine · I303 tirage/poussée · I304 zone ménagée ·
+  // I306 durée · I308 fréquence · I309 variété · I310 matériel · I311 un exercice par mouvement · I312 ordre · I313 supersets ·
+  // I314 séances = jours · I317 espacement · I318 couverture · I320 reps du rôle. (I305, I307, I315, I316, I319 : supprimés ou méthode.)
+  var PLANCHER_SEMAINE = 4;          // K : le « maintien » (1 à 6 séries selon RP, BM, NSCA) ; jamais une exigence Force sur un muscle non servi
+  var PLAFOND_SEMAINE = 20;          // K : borne usuelle ; 22 avec une priorité, 26 en spécialisation
+  var PLAFOND_PRIORITE = 22, PLAFOND_SPECIALISATION = 26;
+  var DUREE_MIN_S = 30 * 60;         // K : décision d'Aurélien (aucune source) ; affichée, jamais une fusion de séances
+  var VARIETE_A_PARTIR_DE = 8;       // C : à partir de 8 séries d'un muscle dans la semaine, au moins 2 gestes
+  var EPS = 1e-9;
+
+  function liste(x) { return Array.isArray(x) ? x : []; }
+  function contient(l, x) { return liste(l).indexOf(x) >= 0; }
+  function seriesDe(l) { return (Number(l && l.series) || 0) + (Number(l && l.reculs) || 0); }
+  function arrondi(x) { return racine.THModele.nombre(x, 1); }
+
+  // LE COMPTAGE UNIQUE : `Semaine.sommeDesSeries` (poids de `Semaine.musclesPonderes`) × les séries de la ligne, reculs compris.
+  function volumeDe(routines, cat) {
+    var S = racine.THSemaine, parSeance = [], semaine = {};
+    liste(routines).forEach(function (rt) {
+      var v = S.sommeDesSeries(liste(rt && rt.exercices).map(function (l) { return { exo: (cat || {})[l.exercise_slug], n: seriesDe(l) }; }));
+      parSeance.push(v);
+      Object.keys(v).forEach(function (m) { semaine[m] = (semaine[m] || 0) + v[m]; });
+    });
+    return { parSeance: parSeance, semaine: semaine };
+  }
+
+  // Les muscles « en priorité » : les muscles principaux des zones prioritaires (`Semaine.ZONES`, comme `exemptsDesPriorites`).
+  function musclesPrioritaires(priorites) {
+    var out = [];
+    racine.THSemaine.ZONES.forEach(function (z) { if (contient(priorites, z.cle)) z.muscles.forEach(function (m) { out.push(m); }); });
+    return out;
+  }
+  function nomDuMuscle(m) { return racine.THSemaine.libelleMuscle(m) || m; }
+
+  function valider(programme, ctx, opts) {
+    var G = ctx.Generateur || racine.THGenerateur, M = ctx.Moteur || racine.THMoteur, E = racine.THEquilibres, Mo = racine.THModele;
+    var cat = ctx.catalogue, e = ctx.entree || {}, routines = liste(programme), faits = [];
+    var objectif = e.objectif, calisthenie = Mo.specialiteDe(objectif).programme.gabarit === 'calisthenie';
+    var priorites = liste(e.priorites), prioMuscles = musclesPrioritaires(priorites);
+    var v = volumeDe(routines, cat);
+    var pousse = function (id, statut, etiquette, texte, extra) { faits.push(Object.assign({ id: id, statut: statut, etiquette: etiquette, texte: texte }, extra || {})); };
+
+    // I300 — plancher ~4 séries par semaine pour un muscle SERVI (une place principale dans le programme). Affiché ; bloquant sur un muscle en priorité.
+    var servis = {};
+    routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+      liste(((cat || {})[l.exercise_slug] || {}).muscles_primaires).forEach(function (m) { servis[m] = true; }); }); });
+    G.MUSCLES_SUIVIS.forEach(function (m) {
+      if (!servis[m] || (v.semaine[m] || 0) + EPS >= PLANCHER_SEMAINE) return;
+      pousse('I300', contient(prioMuscles, m) ? 'bloquant' : 'affiche', 'K',
+        nomDuMuscle(m) + ' : ' + arrondi(v.semaine[m] || 0) + ' séries par semaine.', { muscle: m });
+    });
+
+    // I301 — au plus PAR_SEANCE séries d'un muscle par séance. Bloquant (construction).
+    v.parSeance.forEach(function (vs, i) {
+      Object.keys(vs).forEach(function (m) {
+        if (vs[m] > G.PAR_SEANCE + EPS) pousse('I301', 'bloquant', 'C', nomDuMuscle(m) + ' : ' + arrondi(vs[m]) + ' séries dans « ' + routines[i].nom + ' ».', { muscle: m, routine: routines[i].nom });
+      });
+    });
+
+    // I302 — au plus 20 séries par muscle et par semaine (22 avec une priorité, 26 en spécialisation). Affiché, jamais corrigé.
+    Object.keys(v.semaine).forEach(function (m) {
+      var plafond = e.specialisation && contient(prioMuscles, m) ? PLAFOND_SPECIALISATION : contient(prioMuscles, m) ? PLAFOND_PRIORITE : PLAFOND_SEMAINE;
+      if (v.semaine[m] > plafond + EPS) pousse('I302', 'affiche', 'K', nomDuMuscle(m) + ' : ' + arrondi(v.semaine[m]) + ' séries par semaine.', { muscle: m });
+    });
+
+    // I303 — tirage/poussée (et chaîne/quadriceps) tenus AVEC la marge du coach : la fonction de « Je corrige » (`Equilibres.rapportsSousLaMarche`).
+    // Bloquant en Muscle et Les deux ; affiché ailleurs.
+    E.rapportsSousLaMarche(routines, cat).forEach(function (r) {
+      pousse('I303', objectif === 'muscle' || objectif === 'les_deux' ? 'bloquant' : 'affiche', 'K',
+        r.a + ' séries de ' + r.nomA + ' pour ' + r.b + ' de ' + r.nomB + '.', { rapport: r.cle });
+    });
+
+    // I304 — une zone à ménager n'est pas chargée : jamais d'exercice qui la charge, sauf une place déjà marquée `menage` (reps relevées, jamais raccourcie).
+    var menager = liste(e.menager);
+    if (menager.length) routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+      if (!l.menage && G.zonesQueChargeLExercice(l.exercise_slug, menager).length) pousse('I304', 'bloquant', 'S', l.exercise_slug + ' charge une zone à ménager.', { routine: rt.nom });
+    }); });
+
+    // I306 — durée d'une séance sous 30 min : un fait (« cette séance fait N min »), jamais une fusion de séances.
+    if (typeof ctx.structureDe === 'function') routines.forEach(function (rt) {
+      var d = M.dureeEstimee(ctx.structureDe(rt));
+      if (d < DUREE_MIN_S) pousse('I306', 'affiche', 'K', 'Cette séance fait ' + Math.round(d / 60) + ' min.', { routine: rt.nom, duree_s: d });
+    });
+
+    // I308 — la fréquence, un fait : « N séances » pour un muscle qui a au moins PLANCHER séries (jamais bloquant).
+    Object.keys(v.semaine).forEach(function (m) {
+      if (v.semaine[m] + EPS < PLANCHER_SEMAINE) return;
+      var n = v.parSeance.filter(function (vs) { return (vs[m] || 0) >= 1 - EPS; }).length;
+      if (n) pousse('I308', 'affiche', 'S', nomDuMuscle(m) + ' : ' + n + (n > 1 ? ' séances' : ' séance') + '.', { muscle: m, seances: n });
+    });
+
+    // I309 — variété de gestes : à partir de 8 séries d'un muscle, au moins 2 exercices (pas en calisthénie, pas à 65 ans et plus).
+    if (!calisthenie && !e.plus65) Object.keys(v.semaine).forEach(function (m) {
+      if (v.semaine[m] + EPS < VARIETE_A_PARTIR_DE) return;
+      var slugs = {};
+      routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+        if (liste(((cat || {})[l.exercise_slug] || {}).muscles_primaires).indexOf(m) >= 0) slugs[l.exercise_slug] = true; }); });
+      if (Object.keys(slugs).length < 2) pousse('I309', 'affiche', 'C', nomDuMuscle(m) + ' : un seul exercice pour ' + arrondi(v.semaine[m]) + ' séries.', { muscle: m });
+    });
+
+    // I310 — le matériel : chaque exercice est faisable (la table de `Profil.equipementsDe`, via `Generateur.faisable`).
+    var faisable = G.faisable(cat, e.materiel, e.faits || {}, e.barre_traction);
+    routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+      if (!faisable(l.exercise_slug)) pousse('I310', 'bloquant', 'logique', l.exercise_slug + ' n’est pas faisable avec ce matériel.', { routine: rt.nom });
+    }); });
+
+    // I311 — un exercice par mouvement et par séance : jamais deux frères (`Modele.freresDe`) dans la même séance.
+    routines.forEach(function (rt) {
+      var slugs = liste(rt.exercices).map(function (l) { return l.exercise_slug; });
+      slugs.forEach(function (sl, i) {
+        var freres = Mo.freresDe(cat, sl);
+        slugs.forEach(function (autre, j) { if (j > i && autre !== sl && contient(freres, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
+      });
+    });
+
+    // I312 — l'ordre : aucune isolation (I) ou tronc (T) avant un exercice principal (P) de la séance. Affiché (`ranger` le garantit déjà).
+    routines.forEach(function (rt) {
+      var lignes = liste(rt.exercices), vuPetit = false;
+      lignes.forEach(function (l) {
+        if (l.role === 'I' || l.role === 'T') vuPetit = true;
+        else if (l.role === 'P' && vuPetit) pousse('I312', 'affiche', 'C', l.exercise_slug + ' vient après une isolation.', { routine: rt.nom });
+      });
+    });
+
+    // I313 — jamais de superset sur le squat ni le développé couché (les autres paires : V7 à V10 existants).
+    routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+      if (l.groupe_superset !== null && l.groupe_superset !== undefined && (l.motif === 'squat' || l.motif === 'couche'))
+        pousse('I313', 'bloquant', 'S', l.exercise_slug + ' est en superset.', { routine: rt.nom });
+    }); });
+
+    // I314 — autant de séances que de jours, jamais une séance vide (sauf plafond annoncé : au-delà de JOURS_MAX).
+    var jours = G.bornerJours(e.jours);
+    if (objectif === 'forme') jours = Math.min(jours, G.FORME_JOURS_MAX);      // le plafond annoncé de Forme
+    if (e.jours !== undefined && routines.length !== jours && !calisthenie)
+      pousse('I314', 'bloquant', 'logique', routines.length + ' séances pour ' + jours + ' jours.');
+    routines.forEach(function (rt) { if (!liste(rt.exercices).length) pousse('I314', 'bloquant', 'logique', '« ' + rt.nom + ' » est vide.', { routine: rt.nom }); });
+
+    // I317 — l'espacement : deux séances de jambes lourdes sur des jours qui se suivent. Force et Les deux seulement, jamais à 5 séances ou plus.
+    if ((objectif === 'force' || objectif === 'les_deux') && routines.length >= 2 && routines.length < 5) {
+      var jj = G.joursDuProgramme(routines.length, e);
+      if (jj) routines.forEach(function (rt, i) {
+        var k = (i + 1) % routines.length;
+        if (k !== i && G.aDesJambesLourdes(rt) && G.aDesJambesLourdes(routines[k]) && G.ecartDeJours(jj[i], jj[k]) < 2 && routines.length > 2)
+          pousse('I317', 'affiche', 'S', '« ' + rt.nom + ' » et « ' + routines[k].nom + ' » : jambes lourdes sur deux jours de suite.', { routine: rt.nom });
+      });
+    }
+
+    // I318 — la couverture : une jambe, un tirage, une poussée dans la semaine (pas en calisthénie sans jambes, ni quand une priorité bras ou épaules est déclarée).
+    if (!calisthenie && !contient(priorites, 'bras') && !contient(priorites, 'epaules')) {
+      var a = { jambe: false, tirage: false, poussee: false };
+      routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+        var f = (cat || {})[l.exercise_slug] || {};
+        if (liste(f.muscles_primaires).some(function (m) { return m === 'quadriceps' || m === 'ischio_jambiers' || m === 'fessiers'; })) a.jambe = true;
+        if (G.estTirage(f)) a.tirage = true;
+        if (G.estPoussee(l.exercise_slug, cat)) a.poussee = true;
+      }); });
+      if (routines.length) Object.keys(a).forEach(function (k) { if (!a[k]) pousse('I318', 'affiche', 'C', 'Aucun exercice de ' + (k === 'jambe' ? 'jambes' : k === 'tirage' ? 'tirage' : 'poussée') + ' dans la semaine.'); });
+    }
+
+    // I320 — les reps dans la zone du rôle (3 à 20 ; un principal jamais au-delà de 12) : pour le TEST seulement, jamais affiché.
+    if (opts && opts.avecTests) routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
+      if (l.reps === null || l.reps === undefined) return;
+      var haut = l.role === 'P' ? 12 : 20;
+      if (l.reps < 3 || l.reps > haut) pousse('I320', 'test', 'S', l.exercise_slug + ' : ' + l.reps + ' reps pour le rôle ' + l.role + '.', { routine: rt.nom });
+    }); });
+
+    return faits;
+  }
+
   var api = {
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme
+    construireLeProgramme: construireLeProgramme,
+    volumeDe: volumeDe,
+    valider: valider
   };
 
   racine.THConstruction = api;

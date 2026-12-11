@@ -798,7 +798,7 @@ const NOTIONS = [
       'charge et les reps d’un objectif tapées dans sa feuille (`objectif.js`, `lireSaisie`). 131 : la borne d’un champ ' +
       'de série (`rendu.js`, `champSerie` : au-delà de 400 km, le chiffre n’entre pas).' },
   { notion: 'les frères d’un exercice (même `mouvement` au catalogue, MOTEUR §13.6)', pr: '49-U20',
-    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js'],
+    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js'],
     parAilleurs: { 'app.js': ['freresPourLeMoteur', 'faitsDesFreres'], 'seance.js': ['freresProposes'],
                    'faits.js': ['barresDuBilan'], 'generateur.js': ['familleDeBarre'], 'parcours.js': ['parcours'] },
     interditAilleurs: { motif: /\.\s*mouvement\b|\[\s*(['"`])mouvement\1\s*\]/,
@@ -863,7 +863,7 @@ const NOTIONS = [
   { notion: 'la durée estimée d’une routine (MOTEUR §9.18)', pr: '51-U1',
     // generateur.js (66D) : `associer` estime chaque séance par la même fonction — le superset tant qu'elle
     // dépasse la cible (QUESTIONNAIRE-COACH-V2 §5 quater.4 bis).
-    module: 'moteur.js', fonction: 'dureeEstimee', lecteurs: ['app.js', 'generateur.js', 'deraille.js', 'equilibres.js'],
+    module: 'moteur.js', fonction: 'dureeEstimee', lecteurs: ['app.js', 'generateur.js', 'deraille.js', 'equilibres.js', 'construction.js'],
     par: ['raccourcirRoutine'],
     parAilleurs: { 'app.js': ['tempsDeLaRoutine'], 'generateur.js': ['associer'], 'equilibres.js': ['dureeDeLAjout'] },
     raison: 'une seule fonction pour la durée affichée sur la routine, la durée allégée et la carte ; ' +
@@ -1136,7 +1136,7 @@ const NOTIONS = [
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
-    module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js'],
+    module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js'],
     par: ['volumeParMuscle'],
     raison: '217 : trois boucles additionnaient les poids de `musclesPonderes` (le volume fait, le volume que le ' +
       'générateur compose, le volume que les équilibres relisent dans les routines) ; une seule somme, lue par les trois. ' +
@@ -2135,11 +2135,11 @@ const NOTIONS = [
     raison: 'Les cartes d’équilibre comparent le tirage et la poussée à l’horizontale, puis à la verticale : UNE lecture de ' +
       '`schema_mouvement` (avec `cousinsDe`), jamais lue à la main ailleurs (la garde `interditAilleurs` de la famille).' },
   { notion: 'une série directe de tirage (grand dorsal ou haut du dos en principal)', pr: '188-U1',
-    module: 'generateur.js', fonction: 'estTirage', lecteurs: ['equilibres.js'],
+    module: 'generateur.js', fonction: 'estTirage', lecteurs: ['equilibres.js', 'construction.js'],
     raison: 'La relecture de la semaine (66A) et les cartes d’équilibre (188-1) comptent le tirage par la même définition : ' +
       'deux listes de « tirage » diraient deux rapports différents pour la même semaine.' },
   { notion: 'une série directe de poussée (pectoraux en principal, ou le militaire et ses variantes)', pr: '188-U1',
-    module: 'generateur.js', fonction: 'estPoussee', lecteurs: ['equilibres.js'],
+    module: 'generateur.js', fonction: 'estPoussee', lecteurs: ['equilibres.js', 'construction.js'],
     raison: 'La relecture de la semaine (66A) et les cartes d’équilibre (188-1) comptent la poussée par la même définition.' },
   { notion: 'la barre d’un exercice (elle-même, ou une variante à la barre)', pr: '188-U1',
     module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js'],
@@ -2369,7 +2369,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js'],
     par: ['marcheSuivanteBrute'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'] },
@@ -2379,6 +2379,7 @@ const NOTIONS = [
       sauf: {
         'profil.js': 'la liste des buts de la base (`OBJECTIFS`, `ENTRETIEN_CLES`, la validité d’une donnée en base) : un métier de la base, pas du coach',
         'generateur.js': 'les invariants du générateur (`verifierProgramme` : R4 « un repère de ratio hors Force / Les deux », I148 « une pause hors Force ») gardent leur littéral : un invariant qui lirait la table la vérifierait avec elle-même',
+        'construction.js': 'les contrôles du validateur de construction (I303 bloquant en Muscle et Les deux, I317 en Force et Les deux) gardent leur littéral : un contrôle qui lirait la table de la fiche la vérifierait avec elle-même',
         'plan.js': 'la liste des buts du plan (`OBJECTIFS_DU_PLAN`, I40 : le fondement porte la clé de la personne) et les invariants I100 et I125 gardent leur littéral'
       } },
     raison: 'fiche de spécialité (26/11/2026) : ce que le but change se lit à UN endroit, `Modele.SPECIALITES` ; un `=== \'force\'` écrit à la main dans le coach ou un écran redonnerait deux vérités. ' +

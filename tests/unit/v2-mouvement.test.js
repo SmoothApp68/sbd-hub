@@ -133,10 +133,12 @@ describe('271 — le module de l’app (js/mouvement.js) : le catalogue et les m
     expect(SW.SHELL.filter((f) => /mouvements\/|three|GLTF/.test(f))).toEqual([]);
   });
 
-  test('⚠️ la CSP n’a pas bougé pour le mouvement : ni wasm, ni eval, ni blob:', () => {
+  test('⚠️ la CSP n’a pas bougé pour le mouvement : ni wasm, ni eval ; `blob:` seulement pour les images (les textures des GLB de « Ton année »)', () => {
     const index = fs.readFileSync(path.join(V2, 'index.html'), 'utf8');
     const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(index)[1];
-    expect(csp).not.toMatch(/wasm-unsafe-eval|unsafe-eval|unsafe-inline|blob:/);
-    expect(csp).toMatch(/img-src 'self' data:;/);   // l'image figée de la vue est un toDataURL
+    expect(csp).not.toMatch(/wasm-unsafe-eval|unsafe-eval|unsafe-inline/);
+    // 11/12/2026 — `blob:` pour les IMAGES seulement : le GLTFLoader décode les textures d'un GLB par une URL `blob:` (Safari, Firefox). Jamais pour un script, un cadre ou une connexion.
+    expect(csp).toMatch(/img-src 'self' data: blob:;/);
+    expect(csp.replace(/img-src[^;]*;/, '')).not.toMatch(/blob:/);   // l'image figée de la vue est un toDataURL
   });
 });

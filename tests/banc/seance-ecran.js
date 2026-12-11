@@ -8221,6 +8221,8 @@ const SETS_IMPORTES = [
     const taperReps = async (i, v) => {
       const champs = [0, 1, 2, 3].map((k) => page.locator('.ligne-serie').nth(i).locator('input').nth(k));  // 158 — localisateurs
       await champs[1].fill(String(v));
+      // Carnet (11/12/2026) — la correction d'une série validée s'écrit à la SORTIE de la case : le constat suit à la sortie.
+      await champs[1].evaluate((e) => e.blur());
       await attendre(500);
     };
     const repsOrigine = await repsDe(2);
@@ -8262,6 +8264,7 @@ const SETS_IMPORTES = [
       const champs = [0, 1, 2, 3].map((k) => page.locator('.ligne-serie').nth(i).locator('input').nth(k));  // 158 — localisateurs
       await champs[0].fill(String(charge));
       await champs[1].fill(String(reps));
+      await champs[1].evaluate((e) => e.blur());   // carnet (11/12) : la correction s'écrit à la sortie de la case
       await attendre(450);
     };
     await taper(0, 130, 5);

@@ -7247,6 +7247,18 @@
   // Carnet (10/12/2026, relevé D2) — LA CORRECTION D'UNE SÉRIE VALIDÉE : les champs tapés (`champs`, colonnes de `sets`) passés à la
   // même règle qu'à la validation ; `null` ou la question. Un refus sur place (reps négatives ou décimales) reste celui de la frappe.
   var correctionsRetenues = {};   // id de la série -> { colonne: valeur tapée } : une correction qui attend sa question
+  // Une correction retenue qui n'a pas eu sa sortie de case (un geste qui part sans quitter le champ : « Enregistrer », « Terminer ») :
+  // elle s'écrit telle quelle avant que la séance parte. Rien ne se perd.
+  function appliquerCorrectionsRetenues() {
+    var ids = Object.keys(correctionsRetenues);
+    if (!ids.length || !seance) return;
+    (seance.exercices || []).forEach(function (e, i) {
+      (e.series || []).forEach(function (x, j) {
+        if (x && x.id && correctionsRetenues[x.id]) seance = Seance.modifierSerie(seance, i, j, correctionsRetenues[x.id]);
+      });
+    });
+    correctionsRetenues = {};
+  }
   function questionDeCorrection(iExo, iSerie, champs) {
     var exo = seance.exercices[iExo];
     if (!exo || elastiqueDeLaGrille(exo.exercise_slug)) return null;
@@ -11650,7 +11662,7 @@
   // ── L'écran ─────────────────────────────────────────────────────────────
   // Lot 3 (changement 5) — UNE action, deux boutons : celui de la barre du haut et celui du bas de la liste (`#btn-terminer-bas`)
   // appellent cette fonction, jamais une copie : « Enregistrer » en correction d'une séance passée, la feuille de fin sinon.
-  function terminerOuEnregistrer() { if (enEdition()) return enregistrerEdition(); confirmerFin(); }
+  function terminerOuEnregistrer() { appliquerCorrectionsRetenues(); if (enEdition()) return enregistrerEdition(); confirmerFin(); }
 
   function rendreSeance() {
     montrer('seance', Routeur.SAISIE);
@@ -17764,6 +17776,7 @@
   }
 
   async function enregistrerEdition() {
+    appliquerCorrectionsRetenues();
     var id = seance.id;
     await enregistrerCorrection(seance);
     seance = null; chrono = null;

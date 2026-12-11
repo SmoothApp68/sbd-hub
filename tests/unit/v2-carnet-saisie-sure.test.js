@@ -180,6 +180,9 @@ describe('D2 — corriger une série validée', () => {
     expect(APP).toMatch(/\} else if \(retenue\) \{[\s\S]{0,120}seance = Seance\.modifierSerie\(seance, i, j, retenue\);/);
     expect(APP).toMatch(/poserQuestionDeSaisie\(i, j, 'correction', qc\)/);
     expect(extraire('repondreQuestionDeSaisie')).toMatch(/e\.mode === 'correction'/);
+    // une correction sans sortie de case (« Enregistrer », « Terminer ») s'écrit avant que la séance parte
+    expect(extraire('terminerOuEnregistrer')).toMatch(/appliquerCorrectionsRetenues\(\);/);
+    expect(extraire('enregistrerEdition')).toMatch(/appliquerCorrectionsRetenues\(\);/);
   });
   test('`questionDeCorrection` lit la valeur tapée, pas celle de la série écrite', () => {
     const vus = [];

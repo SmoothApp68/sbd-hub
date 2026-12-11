@@ -476,9 +476,9 @@ const AUTORISATIONS = {
   },
   // ── 60-4 — LE PROGRAMME CONSTRUIT (QUESTIONNAIRE-COACH-V2 §5 bis) ─────────
   generer: {
-    'app.js': 'QUESTIONNAIRE-COACH-V2 §5 bis (60-4) : le générateur est un calcul du PROGRAMME, avant toute séance — ' +
-      'donc sans plan. L’app compose (`entreeDuProgramme` lit le profil et les faits, `ouvrirApercuProgramme` appelle ' +
-      'le générateur une fois) ; elle ne décide ni un exercice, ni une série, ni des reps.'
+    'construction.js': 'QUESTIONNAIRE-COACH-V2 §5 bis (60-4) : le générateur est un calcul du PROGRAMME, avant toute séance — ' +
+      'donc sans plan. `construireLeProgramme` (PR 1 « création de programme », la chaîne unique extraite d’app.js) l’appelle ' +
+      'une fois ; l’app compose (`entreeDuProgramme` lit le profil et les faits) et ne décide ni un exercice, ni une série, ni des reps.'
   },
   neVeuxPas: {
     'app.js': 'ECRAN-SAISIE §7 quindecies.9 (60-4) : « Je n’en veux pas » dans l’aperçu change SEULE la place touchée, ' +
@@ -864,8 +864,8 @@ const NOTIONS = [
       'n’ajoute un exercice à une séance que dans la durée visée, par cette même estimation (`deraille.js`). 165 : la carte ' +
       'd’équilibre choisit la routine la plus courte et dit « +N min » par cette même estimation (`equilibres.js`, `dureeDeLAjout`).' },
   { notion: 'le raccourci d’une routine (« J’ai peu de temps », MOTEUR §9.18)', pr: '51-U1',
-    module: 'moteur.js', fonction: 'raccourcirRoutine', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['montrerCarteRaccourci'] },
+    module: 'moteur.js', fonction: 'raccourcirRoutine', lecteurs: ['app.js', 'construction.js'],
+    parAilleurs: { 'app.js': ['montrerCarteRaccourci'], 'construction.js': ['raccourcirLeProgramme'] },
     raison: 'le coach coupe les dernières séries, pas les muscles : la carte et la séance raccourcie ' +
       'lisent le même résultat, jamais une seconde règle à l’écran.' },
   { notion: 'la dernière séance d’un exercice, sur sa page et sous un frère de « Machine prise »', pr: '51-U2',

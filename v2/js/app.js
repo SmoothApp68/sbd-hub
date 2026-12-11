@@ -15774,7 +15774,9 @@
       surEnFaireUneRoutine: ligne ? function () { enFaireUneRoutine(ligne); } : null,
       surPartagerImage: ligne && ligne.statut !== 'en_cours' ? function () { return partagerEnImage(ecranDeSeanceDeLHistorique(ligne)); } : null,
       // 131 (écran 4) — « Ajouter le D+ » sous une série qui ne l'a pas.
-      ajout: ajoutDuDetail(ligne, blocs)
+      ajout: ajoutDuDetail(ligne, blocs),
+      // Carnet (11/12/2026, écran 6) — l'heure de fin, les quatre tuiles et les séries médaillées : un fait de `faits.js`.
+      detail: incomplet ? null : faits.detailDeLaSeance(corpus(), ligne, series)
     });
     rendreReactionsDeLaSeance(sessionId);
     // 91 — « Faite en groupe avec … » et le récap figé.

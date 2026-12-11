@@ -811,6 +811,30 @@
       };
     }
 
+    // Carnet (11/12/2026, maquette « Détail d'une séance », écran 6) — CE QUE LE DÉTAIL D'UNE SÉANCE PASSÉE MONTRE EN TÊTE : la durée,
+    // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeKg`), les exercices de musculation
+    // (`Semaine.exercicesDeMusculation`, comme la tuile du récap) et SES RECORDS, lus au journal (le record qui compte, `recordsDuJournal`) :
+    // une médaille par SÉRIE (`set_id`), comme partout. Rien n'est recalculé ni écrit. `series` : les séries de la séance.
+    function detailDeLaSeance(c, ligne, series) {
+      if (!ligne) return null;
+      var exercices = c.exercices || [];
+      var debut = Date.parse(ligne.debut), fin = Date.parse(ligne.fin);
+      var volume = Bilan.volumeKg(series || []);
+      var medaillees = {};
+      recordsDuJournal(c, { seance: ligne.id }).forEach(function (l) { if (l.set_id) medaillees[l.set_id] = true; });
+      return {
+        debut: ligne.debut || null,
+        fin: ligne.fin || null,
+        duree_min: isNaN(debut) || isNaN(fin) || fin < debut ? null : Math.round((fin - debut) / 60000),
+        series: Semaine.compteSeriesTravail(series || [], exercices),
+        volume_kg: volume,
+        volume_texte: Modele.tonnesTexte(volume),
+        exercices: Semaine.exercicesDeMusculation(series || [], exercices).length,
+        records: Object.keys(medaillees).length,
+        seriesRecord: medaillees
+      };
+    }
+
     // 211 — LES PREMIÈRES MINUTES. Deux faits, lus ici et nulle part ailleurs (les écrans ne calculent rien).
     //   · `estLaPremiereSeance(c, seance)` : aucune autre séance terminée (import compris) ne commence avant celle-ci ;
     //   · `premierPariDuCompte(c, paris)` : l'identifiant de la séance qui porte le premier pari de consigne du compte
@@ -2649,6 +2673,7 @@
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,
+      detailDeLaSeance: detailDeLaSeance,
       recordsDuMois: recordsDuMois,
       dernierRecord: dernierRecord,
       historiqueDesRecords: historiqueDesRecords,

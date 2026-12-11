@@ -145,7 +145,8 @@
   // `rendreBloc` pour son historique sans s'y rappeler elle-même.
   // 131 (écran 4) — `ajout` (facultatif) : pour une série, `{ texte, sur }` (« Ajouter le D+ ») ou `null` ; l'app
   // le décide, le rendu le pose sous la valeur.
-  function rendreBloc(bloc, surExercice, ajout) {
+  // Carnet (11/12/2026, écran 6) — `seriesRecord` : `{ id: true }`, les séries médaillées au journal (`faits.detailDeLaSeance`) ; leur ligne porte « RECORD ».
+  function rendreBloc(bloc, surExercice, ajout, seriesRecord) {
     var section = el('section', 'bloc' + (bloc.superset ? ' superset' : ''));
 
     // Légende A/B/C en tête de bloc : le nom de l'exercice n'apparaît qu'une
@@ -202,6 +203,7 @@
       if (s.motEchec) mesure.appendChild(el('span', 'etq' + (s.estTravail ? ' fond' : ''), s.motEchec));
       // 196 — rest-pause : les reps de la série et de ses mini-séries, cumulées, dites à part.
       if (s.repsCumulees) mesure.appendChild(el('span', 'etq', s.repsCumulees + ' reps avec les mini-séries'));
+      if (seriesRecord && s.id && seriesRecord[s.id]) mesure.appendChild(el('span', 'etq etq-record', 'RECORD'));
       ligne.appendChild(mesure);
       section.appendChild(ligne);
     });
@@ -213,11 +215,28 @@
     vider(cible);
     var tete = el('div', 'detail-tete');
     tete.appendChild(el('h2', null, (seance && seance.titre) || 'Séance'));
-    var sousTitre = [dateCourte(seance && seance.debut),
-                     (seance && (seance.salle_norme || seance.salle)) || '']
-      .filter(Boolean).join(' · ');
+    // Carnet (11/12/2026, maquette « Détail d'une séance », écran 6, validée) — l'heure de début et de fin (« jeudi 10 déc. · 21 h 19 → 22 h 02 »,
+    // le formateur du récap), puis quatre tuiles : durée, séries, volume, records (les exercices quand aucun record : jamais « 0 record »).
+    var det = vue && vue.detail;
+    var quand = det && det.debut ? M().plageDeSeance(det.debut, det.fin) : dateCourte(seance && seance.debut);
+    var sousTitre = [quand, (seance && (seance.salle_norme || seance.salle)) || ''].filter(Boolean).join(' · ');
     if (sousTitre) tete.appendChild(el('span', 'detail-meta', sousTitre));
     cible.appendChild(tete);
+    if (det && blocs.length) {
+      var tuiles = el('div', 'recap-tuiles detail-tuiles');
+      var tuile = function (valeur, libelle) {
+        var t = el('div', 'recap-tuile');
+        t.appendChild(el('b', null, valeur));
+        t.appendChild(el('span', null, libelle));
+        tuiles.appendChild(t);
+      };
+      tuile(det.duree_min === null || det.duree_min === undefined ? '\u2014' : M().dureeEnMinutes(det.duree_min), 'durée');
+      tuile(String(det.series || 0), 'séries');
+      tuile(det.volume_texte, 'volume');
+      if (det.records) tuile(String(det.records), det.records > 1 ? 'records' : 'record');
+      else tuile(String(det.exercices || 0), 'exercices');
+      cible.appendChild(tuiles);
+    }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
     // de `SCHEMA-REEL.md`, celui qu'on passe son temps à réparer ailleurs.
@@ -234,7 +253,7 @@
         : 'Aucune série sur cette séance.'));
     } else {
       blocs.forEach(function (b) {
-        cible.appendChild(rendreBloc(b, vue && vue.surExercice, vue && !vue.incomplet ? vue.ajout : null));
+        cible.appendChild(rendreBloc(b, vue && vue.surExercice, vue && !vue.incomplet ? vue.ajout : null, det ? det.seriesRecord : null));
       });
     }
 

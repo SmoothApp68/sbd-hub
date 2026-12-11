@@ -3613,3 +3613,6 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .paris-explication[hidden]{display:none}
 .paris-plus{margin-top:12px}
 .paris-plus[hidden]{display:none}
+/* Carnet (11/12/2026, écran 6) — le détail d'une séance : ses tuiles, et « RECORD » sur la série médaillée (la couleur des records). */
+.detail-tuiles{margin:12px 0}
+.etq.etq-record{color:var(--record);border:1px solid currentColor;border-radius:6px;padding:1px 6px;font-size:12px;margin-left:8px}

@@ -33087,6 +33087,13 @@ const SETS_IMPORTES = [
       await page.click(serieQ(e, i) + ' .ok-serie');
       await serieMontee(() => cochee(e, i), depart, true);
     };
+    // CAPTURES_PASSE=<dossier> : des captures d'écran pleine page aux étapes clés (passe visuelle, 11/12/2026) ; sans la variable, rien.
+    const capturer = async (nom) => {
+      const dossier = process.env.CAPTURES_PASSE;
+      if (!dossier) return;
+      require('fs').mkdirSync(dossier, { recursive: true });
+      await page.screenshot({ path: require('path').join(dossier, nom + '.png'), fullPage: true });
+    };
     const mesurer = async (nom, geste) => {
       await remettre();
       await geste();
@@ -33121,6 +33128,8 @@ const SETS_IMPORTES = [
       await mesurer('suivante', async () => { await cocher(0, 1); });
       await fermerLeRepos();
       // 4. Corriger les reps d'une série préremplie, puis valider.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await capturer('1-seance');
       await mesurer('corriger', async () => {
         await page.click(serieQ(0, 2) + ' [data-champ="reps"] input');
         await page.keyboard.type('9');
@@ -33150,6 +33159,7 @@ const SETS_IMPORTES = [
       await page.evaluate(() => document.activeElement && document.activeElement.blur());
       await cocher(1, 0);
       ok('[superset] le dernier du tour, validé, arme le repos du tour', await reposVisible(), '');
+      await capturer('2-superset');
       await fermerLeRepos();
       await abandonner();
       console.log('  relevé des touchers (toucher + frappe) : ' + nb(releve));

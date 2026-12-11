@@ -94,6 +94,7 @@
   --donnees:#6AA8FF;
   --teinte:#5CB8FF;      /* 218 — la teinte du bonhomme des muscles : un bleu dédié (0 série = --trait), jamais l'ambre */
   --record:#B79CFF;
+  --bande-carnet:#06080B; /* passe visuelle : la bande sombre entre deux exercices (plus sombre que le fond) */
   --reflet:rgba(255,255,255,.07); /* le reflet haut d'une carte */
 
   /* La rareté, pour le jeu (64B, JEU-V1 §9.6) : commun gris, rare bleu, exceptionnel violet ; MAJEUR = l'or des
@@ -3617,3 +3618,16 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 /* Carnet (11/12/2026, écran 6) — le détail d'une séance : ses tuiles, et « RECORD » sur la série médaillée (la couleur des records). */
 .detail-tuiles{margin:12px 0}
 .etq.etq-record{color:var(--record);border:1px solid currentColor;border-radius:6px;padding:1px 6px;font-size:12px;margin-left:8px}
+
+/* ══ PASSE VISUELLE — la séance (11/12/2026, validée par Aurélien ; ECRAN-SAISIE §7 sexvicies) ══
+   Moins de cartes grises, plus de hiérarchie : un exercice est une page de carnet, séparée de la suivante par une bande sombre.
+   Que du style : aucune structure, aucune décision du coach, aucune cible de toucher ne change. L'ambre reste la consigne seule. */
+#vue-seance .bloc-seance{background:transparent;border-radius:0;margin-bottom:0;box-shadow:none;border-top:8px solid var(--bande-carnet);padding-top:var(--e2)}
+#vue-seance .bloc-seance:first-of-type{border-top-color:transparent}
+#vue-seance .legende-haut .exo-seance{font-family:var(--pile-c);font-size:22px;font-weight:700;line-height:1.15;letter-spacing:0}
+#vue-seance .consigne-heros:not(.heros-leg) .c-charge,#vue-seance .consigne-heros:not(.heros-leg) .c-reps{font-size:48px;font-weight:800}
+#vue-seance .consigne-heros:not(.heros-leg) .c-kg{font-size:22px}
+#vue-seance .serie:not(.faite) .ch-serie,#vue-seance .serie:not(.faite) .rp-serie{border-style:dashed}
+/* Passe visuelle — le détail : les chauffes en petit sous le chiffre du travail, la comparaison du volume sous les tuiles. */
+.detail-tuiles .recap-tuile .tuile-chauffe{display:block;margin-top:3px;font-size:12px;color:var(--chauffe);white-space:normal;line-height:1.2}
+.detail-comp{margin:-4px 0 14px}

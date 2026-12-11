@@ -13283,7 +13283,8 @@ const SETS_IMPORTES = [
     await c.click();
     // #840 (10/12/2026) : toucher la case d'une série validée sélectionne son chiffre, aussi au tour suivant (setTimeout 0) ;
     // on laisse passer ce tour avant de poser le curseur à la fin, sinon la resélection arrive après « End » (course).
-    await attendre(100);
+    // VOULU — un setTimeout 0 posé APRÈS le focus passe après celui de l'app (#840) : un ordre, pas un délai fixe.
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
     await page.keyboard.press('End');
     await page.keyboard.press('Backspace');
     await page.keyboard.type('0');

@@ -492,6 +492,7 @@
         M().chargeFois(t.lourde.charge, t.lourde.reps));
     }
     carte.appendChild(fiche);
+    if (t.ancienOr) carte.appendChild(el('p', 'exo-note', t.ancienOr));
 
     var lignes = (t.tableau || []).filter(function (l) { return l.valeurs[0]; });
     if (lignes.length) {

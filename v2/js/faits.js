@@ -683,12 +683,11 @@
       return function (slug) { return index[slug] ? index[slug].nom : slug; };
     }
 
-    // `{ records, mieux }` d'une série de la séance en cours : `records` les médailles (le journal, les comptes), `mieux` la ligne
-    // grise (bat l'ancienne règle sans médaille : ni journal, ni compte).
+    // `{ records }` d'une série de la séance en cours : les médailles (le journal, les comptes), chacune avec son niveau.
     function recordsDeLaSerie(c, seance, iExo, iSerie, lue) {
       var v = lue || seanceDesRecords(seance);
       var k = v.positions[iExo + ':' + iSerie];
-      if (k === undefined) return { records: [], mieux: [] };
+      if (k === undefined) return { records: [] };
       var slug = v.series[k].exercise_slug;
       return Modele.recordsBattus(historiqueDesRecords(c, seance, slug), v, k, optionsDesRecords(c, slug));
     }
@@ -721,6 +720,47 @@
       var rang = function (l) { return Modele.NIVEAUX_DES_MEDAILLES.indexOf(l.niveau); };
       return out.map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) { return rang(a.l) - rang(b.l) || a.i - b.i; })
         .map(function (x) { return x.l; });
+    }
+
+    // L'ANCIEN OR D'UN EXERCICE (la fiche) : la dernière fois que la charge la plus lourde a été battue — l'or d'avant (`ancien`), celui qui l'a
+    // détrôné (`valeur`) et le jour. `null` sans or détrôné. La MÊME règle que la médaille (`recordsCalcules` → `Modele.recordsBattus`) : rien
+    // ne se recalcule ailleurs, rien ne s'écrit.
+    function ancienOrDeLExercice(c, slug) {
+      var dernier = null;
+      seancesDuSlug(c, slug).slice().sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); }).forEach(function (se) {
+        recordsCalcules(c, se, slug).forEach(function (m) {
+          m.records.forEach(function (r) {
+            if (r.type === 'charge_max' && r.ancien !== null && r.ancien !== undefined) dernier = { ancien: r.ancien, valeur: r.valeur, debut: se.debut };
+          });
+        });
+      });
+      return dernier;
+    }
+
+    // LES ORS D'UNE PÉRIODE (l'année, la saison) : « N ors gagnés, M encore en titre au 31/12 ». N = les médailles OR des séances de la période
+    // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont la charge la plus lourde À LA FIN de la
+    // période (`Modele.recordsDeLExercice(...).lourde`, la fonction de la médaille et du bilan) a été posée DANS la période — l'or n'est
+    // pas détrôné. Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).
+    function orsDeLaPeriode(c, periode, aujourdhui) {
+      var auj = Moteur.jourCivil(aujourdhui);
+      var fin = auj && auj < periode.fin ? auj : periode.fin;
+      var gagnes = 0, slugs = {};
+      seancesAvecSeries(c).forEach(function (se) {
+        var j = se.debut ? Moteur.jourCivil(se.debut) : null;
+        if (!j || j < periode.debut || j > fin) return;
+        recordsDeLaSeance(c, se).forEach(function (m) {
+          if (m.niveau !== 'or') return;
+          gagnes += 1;
+          if (m.records.some(function (r) { return r.type === 'charge_max'; })) slugs[m.slug] = true;
+        });
+      });
+      var index = c.catalogue(), aLaFin = new Date(fin + 'T23:59:59');
+      var enTitre = Object.keys(slugs).filter(function (slug) {
+        var l = Modele.recordsDeLExercice(seancesDuSlug(c, slug), aLaFin, Modele.optionsDeRecord(index[slug] || null)).lourde;
+        var j = l && l.date ? Moteur.jourCivil(l.date) : null;
+        return !!j && j >= periode.debut && j <= fin;
+      }).length;
+      return { gagnes: gagnes, enTitre: enTitre, jusqua: fin };
     }
 
     // LES MÉDAILLES D'UNE LISTE DE SÉRIES MÉDAILLÉES (`recordsDuMois`, `recordsDuJour`) PAR NIVEAU : le total et les trois listes.
@@ -2723,6 +2763,8 @@
       seanceDesRecords: seanceDesRecords,
       recordsDeLaSerie: recordsDeLaSerie,
       medaillesParNiveau: medaillesParNiveau,
+      orsDeLaPeriode: orsDeLaPeriode,
+      ancienOrDeLExercice: ancienOrDeLExercice,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,
       estLaPremiereSeance: estLaPremiereSeance,

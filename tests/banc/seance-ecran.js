@@ -32325,6 +32325,16 @@ const SETS_IMPORTES = [
     poser(1, avantS(1), H, [[36, 5], [36, 5]]);
     poser(2, avantS(8), H, [[36, 5], [36, 5]]);
     const idH = poser(3, jourH(15), H, [[40, 5], [36, 5]]);
+    // L'image du mois ne nomme que ses trois premières médailles (l'or d'abord) : les séances que d'autres sections laissent dans ce mois
+    // (le banc de nuit et l'horloge fixe les y mettent) la remplissaient d'autres exercices. Ce mois ne porte QUE les séances de la
+    // section ; les autres sont rendues à la fin (`ecartees`).
+    const debutMois = new Date(MILIEU[0], MILIEU[1], 1).getTime(), finMois = new Date(MILIEU[0], MILIEU[1] + 1, 1).getTime();
+    const dansLeMois = (x) => { const t = Date.parse(x.debut); return t >= debutMois && t < finMois && ids.indexOf(x.id) < 0; };
+    const ecartees = base.sessions.filter(dansLeMois);
+    const ecarteesIds = ecartees.map((x) => x.id);
+    const ecarteesSets = base.sets.filter((x) => ecarteesIds.indexOf(x.session_id) >= 0);
+    base.sessions = base.sessions.filter((x) => !dansLeMois(x));
+    base.sets = base.sets.filter((x) => ecarteesIds.indexOf(x.session_id) < 0);
 
     const ouvrirBilan = async (cle) => {
       await aller('/progression?bilan=' + cle);
@@ -32392,6 +32402,8 @@ const SETS_IMPORTES = [
     recapDesDefauts();
     base.sessions = base.sessions.filter((x) => ids.indexOf(x.id) < 0);
     base.sets = base.sets.filter((x) => ids.indexOf(x.session_id) < 0);
+    ecartees.forEach((x) => base.sessions.push(x));
+    ecarteesSets.forEach((x) => base.sets.push(x));
     base.records.length = 0;
     recordsAvant.forEach((r) => base.records.push(r));
     CATALOGUE.length = nbCat;

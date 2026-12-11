@@ -2424,6 +2424,8 @@
       surFermer: o.surFermer || null,
       surExercice: function (slug) { afficherExercice(slug); }
     };
+    // « N ors gagnés, M encore en titre au 31/12 » : une seule fonction (`faits.orsDeLaPeriode`), jamais recomptée par l'écran.
+    if (periode.type === 'annee' || periode.type === 'saison') vue.ors = faits.orsDeLaPeriode(corpus(), periode, new Date());
     if (periode.type === 'saison') vue.nom = Bilans.nomDeSaison(periode.saison, Profil.phaseAuJour(profil, periode.debut));
     if (periode.type === 'mois') {
       var mois = periode.cle;
@@ -11657,11 +11659,9 @@
   function mieuxSurLigne(iExo, iSerie) {
     if (!seance) return null;
     var rm = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie);
+    if (!rm.records.length) return null;
     var exo = catalogueIndexe()[seance.exercices[iExo].exercise_slug];
-    if (rm.records.length) return Modele.phraseDuMeilleur(rm.records, exo ? exo.nom : '', seance.debut);
-    // La ligne grise des charges (« 100 kg × 9 : ta meilleure à 100 kg. Avant : × 8, le 22 nov. ») : elle bat l'ancienne règle sans médaille.
-    var p = Modele.phraseDuMieux(rm.mieux, seance.debut);
-    return p ? p.filter(Boolean).join(' ') : null;
+    return Modele.phraseDuMeilleur(rm.records, exo ? exo.nom : '', seance.debut);
   }
 
 
@@ -16056,6 +16056,8 @@
         colonnes: { il6: Modele.jourMois(il6, maintenant.getFullYear()), il12: Modele.jourMois(il12, maintenant.getFullYear()) },
         douzeMois: recordsExo.douzeMois,
         lourde: record && record.charge !== null ? record : null,
+        // L'or détrôné (« Ancien or : 165 kg, détrôné par 170 kg le 12 oct. ») : `faits.ancienOrDeLExercice`, la règle de la médaille ; la phrase est celle du formateur.
+        ancienOr: Modele.phraseDeLAncienOr(faits.ancienOrDeLExercice(corpus(), slug), maintenant),
         force: recordsExo.force,   // « Un seul max » (MOTEUR §9.51) : la force AFFICHÉE (plancher, projection ou mesure), jamais `unRM`, que seul le coach lit
         tableau: Modele.tableauDesRecords(pourRecords, [maintenant, il6, il12], optionsRecords),
         travail: travail && travail.palier > 0 && !optionsRecords.corps ? travail : null,

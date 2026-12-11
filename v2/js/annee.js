@@ -49,6 +49,13 @@
   // Un texte : des morceaux, `[texte, gras]`.
   function g(t) { return [t, true]; }
 
+  // « 12 ors gagnés, 7 encore en titre au 31 décembre. » : le fait, jamais un bravo. `ors` : `faits.orsDeLaPeriode`, lu tel quel.
+  function phraseDesOrs(ors) {
+    if (!ors || !ors.gagnes) return null;
+    return [g(ors.gagnes + (ors.gagnes > 1 ? ' ors gagnés' : ' or gagné')), ', ', g(ors.enTitre + ' encore en titre'),
+            ' au ' + jourTexte(ors.jusqua) + '.'];
+  }
+
   // ── Les écrans (pur) ─────────────────────────────────────────────────────
   // Les durées : celles de la maquette (déjà × 1,4). 0 : le dernier, qui ne défile plus.
   function ecranSalle(b) {
@@ -151,6 +158,8 @@
                    lignes: rs.slice(0, 3).map(function (r) { return { n: r.nom, v: kg(r.charge) }; }),
                    txt: [g(nRec + ' record' + (nRec > 1 ? 's' : '') + ' de charge'), ' ' + nommee(vue) + '.'] });
       }
+      var orsS = phraseDesOrs(vue.ors);
+      if (orsS) out.push({ cle: 'ors', d: 7000, lab: 'Tes ors', txt: orsS });
     } else {
       var rm = vue.records || [];
       nRec = rm.length;
@@ -294,6 +303,9 @@
                    return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: COURT[l.slug] || l.nom };
                  }) : null });
     }
+    // Les ors : gagnés dans l'année, et ceux qui sont encore en titre à la fin (`faits.orsDeLaPeriode`).
+    var orsA = phraseDesOrs(vue.ors);
+    if (orsA) out.push({ cle: 'ors', d: 7000, lab: 'Tes ors', txt: orsA });
     // Ce qui a le plus avancé.
     var ava = ecranAvance(b);
     if (ava) out.push(ava);

@@ -403,10 +403,10 @@ describe('132 — le moteur lit l’ordre de la liste (§10 bis tel quel, sur le
   test('aucun record d’une série notée par nom (ni médaille, ni journal) ; la même série en kg, oui', () => {
     const se = { debut: AVANT, series: [{ exercise_slug: 'x', type_serie: 'travail', elastique: 'Noir', charge_kg: -35, reps: 12 }] };
     const veille = { debut: jourAvant(1), series: [{ exercise_slug: 'x', type_serie: 'travail', elastique: 'Noir', charge_kg: -35, reps: 10 }] };
-    expect(Mo.recordsBattus([veille], se, 0, {})).toEqual({ records: [], mieux: [] });
+    expect(Mo.recordsBattus([veille], se, 0, {})).toEqual({ records: [] });
     // La veille, la même aide notée en kg, deux reps de moins : la série du jour, notée par nom, ne la bat pas.
     const veilleKg = { debut: jourAvant(1), series: [{ exercise_slug: 'x', type_serie: 'travail', elastique: null, charge_kg: -35, reps: 10 }] };
-    expect(Mo.recordsBattus([veilleKg], se, 0, {})).toEqual({ records: [], mieux: [] });
+    expect(Mo.recordsBattus([veilleKg], se, 0, {})).toEqual({ records: [] });
     // … et une série notée par nom ne sert pas de base à battre : la série en kg du jour bat la veille en kg seule.
     const avecNommee = { debut: jourAvant(1), series: veilleKg.series.concat([{ exercise_slug: 'x', type_serie: 'travail',
       elastique: 'Noir', charge_kg: -35, reps: 15 }]) };
@@ -470,10 +470,10 @@ describe('132 — I51 : sur un exercice noté par nom', () => {
     const plan2 = T.planDeSeance(e);
     expect(I51(plan2, e)).toEqual([]);
     const garde = Mo.recordsBattus;
-    Mo.recordsBattus = () => ({ records: [{ type: 'reps_a_charge' }], mieux: [] });
+    Mo.recordsBattus = () => ({ records: [{ type: 'reps_a_charge' }] });
     try { expect(I51(plan2, e).join()).toMatch(/ferait un record \(reps_a_charge\)/); } finally { Mo.recordsBattus = garde; }
   });
-  test('e bis) DISCRIMINANT — la fixture du garde-fou déclenche VRAIMENT le chemin : sans le nom d’élastique, la même série fait une médaille (ou la ligne grise), sous les deux règles', () => {
+  test('e bis) DISCRIMINANT — la fixture du garde-fou déclenche VRAIMENT le chemin : sans le nom d’élastique, la même série fait une médaille sous les deux règles', () => {
     const { e } = base();
     const se = e.seance.exercices[0].series[0];
     Object.assign(se, { elastique: 'Vert', reps: 20, validee_a: AVANT, source: 'app' });
@@ -482,8 +482,8 @@ describe('132 — I51 : sur un exercice noté par nom', () => {
       const veille = { debut: new Date(t0 - 864e5).toISOString(), series: [faible] };
       const jour = (serie) => ({ debut: new Date(t0).toISOString(), series: [serie] });
       const r = Mo.recordsBattus([veille], jour(Object.assign({}, se, { elastique: null })), 0, { corps: true });
-      expect(r.records.length + r.mieux.length).toBeGreaterThan(0);
-      expect(Mo.recordsBattus([veille], jour(se), 0, { corps: true })).toEqual({ records: [], mieux: [] });
+      expect(r.records.length).toBeGreaterThan(0);
+      expect(Mo.recordsBattus([veille], jour(se), 0, { corps: true })).toEqual({ records: [] });
     });
   });
   test('f) une série neutre comptée, un pari sur l’exercice', () => {

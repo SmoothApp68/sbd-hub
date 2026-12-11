@@ -3233,7 +3233,7 @@ coach, l'historique, les records et les frères ne le lisent jamais) :
 
 **La recherche** (`Routines.chercherParRegroupement`, sur `Routines.chercher` sans changer son ordre) : une ligne par
 regroupement, à la place de son premier exercice trouvé ; le nom exact de la requête d'abord, puis le nom qui commence
-par elle. La ligne dit « N variantes · matériels » (« N sur T » sous un filtre), et porte en puces les variantes déjà
+par elle. La ligne dit « N exercices · matériels » (le même chiffre que la fiche) (« N sur T » sous un filtre), et porte en puces les variantes déjà
 faites (3 au plus, la plus faite d'abord) : l'habitué garde UN toucher. Un regroupement de 3 résultats ou moins, ou
 quand la requête porte un mot hors de son nom (« spoto », « haltère »), se déplie : ses lignes s'affichent comme avant.
 

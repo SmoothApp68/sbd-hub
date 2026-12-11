@@ -3686,7 +3686,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-local{font-size:12px;color:var(--reussi);margin-top:6px}
 .parler-saisie{display:flex;gap:8px;align-items:center;padding:var(--e3) 0}
 .parler-saisie input{flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau);color:var(--texte);padding:0 12px;font-family:var(--police-champ);font-size:16px}
-.parler-envoyer{height:44px;padding:0 14px}
+.parler-envoyer{height:44px;padding:0 14px;width:auto;flex:0 0 auto}
 .feuille-pre{color:var(--donnees);font-size:13px}
 #parler-coach{margin:var(--e3) 0}
 .parler-coach-entete{margin:0 0 8px;font-weight:600}

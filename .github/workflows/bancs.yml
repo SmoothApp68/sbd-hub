@@ -37,7 +37,7 @@ env:
   # (tests/banc/horloge.js : un décalage, le temps avance ensuite normalement). Plus de la moitié des faux rouges des
   # bancs étaient des dates (minuit, le 1er du mois, dimanche → lundi, heure d'hiver). Ces frontières ne disparaissent
   # PAS de la vérification : `.github/workflows/bancs-nuit.yml` les joue toutes les nuits, sur main, avec l'heure réelle.
-  BANC_HORLOGE: '2026-11-18T10:00:00'
+  BANC_HORLOGE: '2026-12-16T10:00:00'
 
 jobs:
   # La liste des passages : [1] pour une PR, [1, 2, 3] pour le bouton avec « 3 ». Les noms des jobs restent

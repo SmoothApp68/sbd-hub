@@ -528,7 +528,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     const seanceDe = (se) => ({ debut: se.debut, series: se.series.map(serieDe) });
     const medaille = (historique, se, i, source) => {
       const x = se.series[i];
-      const r = Modele.recordsBattus(historique, se, i, { equipement: x._equip, corps: x._equip === 'aucun' });
+      const r = Modele.recordsBattus(historique, se, i, { equipement: x._equip, corps: x._equip === 'aucun' }).records;
       const p = Modele.phraseDeRecord(r, 'squat', se.debut);
       if (p) noter('record', source, p, r.map((q) => q.ancien_le).filter(Boolean), se.debut);
     };

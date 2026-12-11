@@ -13,7 +13,7 @@ const S = (slug, o) => Object.assign({ exercise_slug: slug, type_serie: 'travail
 const passee = (debut, series) => ({ debut, series });
 const ce = (debut, series) => ({ debut, series });
 const norm = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
-const battus = (hist, seance, i) => Modele.recordsBattus(hist, ce('2026-11-07T10:00:00.000Z', seance), i, {});
+const battus = (hist, seance, i) => Modele.recordsBattus(hist, ce('2026-11-07T10:00:00.000Z', seance), i, {}).records;
 
 describe('une durée qui bat la meilleure', () => {
   const hist = [passee('2026-10-12T10:00:00.000Z', [S('planche', { duree_s: 115 })]), passee('2026-10-05T10:00:00.000Z', [S('planche', { duree_s: 90 })])];
@@ -40,7 +40,7 @@ describe('une durée qui bat la meilleure', () => {
     expect(battus(hist, [S('planche', { duree_s: 130 }), S('planche', { duree_s: 140 })], 1)[0]).toMatchObject({ valeur: 140, ancien: 130 });
   });
   test('une mobilité (étirement) ne fait aucun record : une tenue plus longue n’est pas un progrès', () => {
-    expect(Modele.recordsBattus(hist, ce('2026-11-07T10:00:00.000Z', [S('planche', { duree_s: 300 })]), 0, { sansRecord: true })).toEqual([]);
+    expect(Modele.recordsBattus(hist, ce('2026-11-07T10:00:00.000Z', [S('planche', { duree_s: 300 })]), 0, { sansRecord: true }).records).toEqual([]);
   });
   test('à plus d’une heure : la prose du journal', () => {
     const r = [{ type: 'duree_s', valeur: 3900, ancien: 3600, ancien_le: '2026-10-12T10:00:00.000Z' }];

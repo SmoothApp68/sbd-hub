@@ -3166,6 +3166,10 @@
   // aujourd'hui, une colonne passée est un sous-ensemble : elle ne dépasse
   // jamais le record d'aujourd'hui.
   var REPS_DU_TABLEAU = [1, 3, 5, 8, 10];
+  // LA MÉDAILLE LIT LA MÊME TABLE, À TOUTES LES LIGNES : « N reps ou plus », N de 1 à `PLAFOND_REPS_MEDAILLE` (les reps au-delà comptent 20).
+  // Les lignes 1, 3, 5, 8, 10 ne sont plus que l'AFFICHAGE du tableau ; aucune règle de médaille ne les lit.
+  var PLAFOND_REPS_MEDAILLE = 20;
+  var GAIN_ARGENT = 3;   // reps de plus d'un coup, à une charge déjà faite : l'argent (1 ou 2 : le bronze)
   function tableauDesRecords(seances, dates, options) {
     var ancre = (dates || [])[0];
     var tables = (dates || []).map(function (d) { return recordsDeLExercice(seances, d, options, ancre).table; });
@@ -3188,6 +3192,7 @@
   //                  fenêtre des 12 mois) et `corps` (au poids du corps, lesté
   //                  ou non : une charge vide vaut 0, et jamais de 1RM).
   //
+  // 11/12/2026 — RENDU : `{ records }` (voir `recordsBattusAvecNiveau`, l'export) ; ce qui suit décrit `records` sous l'ANCIENNE règle ; la règle des médailles est plus bas.
   // Rend la liste des records battus, dans l'ordre du §9.23 : `charge_a_reps`
   // (ou `reps_a_charge` quand la même charge a déjà été faite), `charge_max`,
   // `cap`, `volume_seance`, `duree_s`, `distance_m` (120, D1 : plus de `un_rm_estime`). Chacun
@@ -3244,19 +3249,23 @@
   function arrondi2(v) { return Math.round(v * 100) / 100; }
 
   function notee(s) { return !!s && s.elastique !== null && s.elastique !== undefined; }
+  function aucunRecord() { return { records: [] }; }
   function recordsBattus(historique, seance, indice, options) {
     var o = options || {};
     var se = seance || {};
     var series = se.series || [];
     var s = series[indice];
-    if (!s || !estTravail(s) || o.sansRecord === true) return [];
+    if (!s || !estTravail(s) || o.sansRecord === true) return aucunRecord();
     // 132 (MOTEUR §10 ter, I51) — UNE SÉRIE NOTÉE PAR NOM NE FAIT AUCUN RECORD (ni médaille, ni ligne du journal) :
     // un record est immuable, et l'ordre d'une liste d'élastiques peut changer. Elle ne sert pas non plus de base à
     // battre (ci-dessous, `siennes`). Le meilleur d'un tel exercice se lit à l'affichage (`THProfil.meilleurElastique`).
-    if (notee(s)) return [];
+    if (notee(s)) return aucunRecord();
     var slug = s.exercise_slug;
     var t0 = instantRecord(se.debut);
-    if (t0 === null) return [];
+    if (t0 === null) return aucunRecord();
+    // LA BASCULE DES MÉDAILLES (or / argent / bronze) : une séance d'AVANT `DATE_BASCULE_RECORDS` garde l'ancienne règle
+    // (octet pour octet, `volume_seance` compté) ; une séance de la date ou d'après suit la nouvelle.
+    var ancienne = t0 < instantRecord(DATE_BASCULE_RECORDS);
     var corps = !!o.corps;
     var M = racine.THMoteur;
     var siennes = function (liste) {
@@ -3313,15 +3322,41 @@
         var cx = chargeDeRecord(x, corps);
         if (rx !== null && rx > 0 && cx !== null) faites.push({ reps: rx, charge: cx, date: se.debut });
       });
-      // 232 — SEULE LA LIGNE « AU MOINS r REPS » de la table cumulée se calcule (`options.auMoins`) : c'est la seule que lit `auMoinsDe`.
-      var T = auMoinsDe(tableCumulee(faites.map(function (f) {
-        return { charge_kg: f.charge, reps: f.reps, _date: f.date };
-      }), function (x) { return x._date; }, { auMoins: r }), r);
-      if (T === null || c > T.charge + EPS_RECORD) {
-        var meme = plusGrand(faites.filter(function (f) { return Math.abs(f.charge - c) <= EPS_RECORD; })
-          .map(function (f) { return { v: f.reps, date: f.date }; }));
-        if (meme) out.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: meme.v, ancien_le: meme.date });
-        else out.push({ type: 'charge_a_reps', valeur: c, reps: r, ancien: T ? T.charge : null, ancien_le: T ? T.date : null });
+      if (ancienne) {
+        // 232 — SEULE LA LIGNE « AU MOINS r REPS » de la table cumulée se calcule (`options.auMoins`) : c'est la seule que lit `auMoinsDe`.
+        var T = auMoinsDe(tableCumulee(faites.map(function (f) {
+          return { charge_kg: f.charge, reps: f.reps, _date: f.date };
+        }), function (x) { return x._date; }, { auMoins: r }), r);
+        if (T === null || c > T.charge + EPS_RECORD) {
+          var meme = plusGrand(faites.filter(function (f) { return Math.abs(f.charge - c) <= EPS_RECORD; })
+            .map(function (f) { return { v: f.reps, date: f.date }; }));
+          if (meme) out.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: meme.v, ancien_le: meme.date });
+          else out.push({ type: 'charge_a_reps', valeur: c, reps: r, ancien: T ? T.charge : null, ancien_le: T ? T.date : null });
+        }
+      } else {
+        // LA RÈGLE DES MÉDAILLES (12/2026, décidée par Aurélien). Le OR (`charge_max`, `cap`, ci-dessous) ; ici l'ARGENT et le BRONZE.
+        //   · charge jamais soulevée avant (aucune série à cette charge exacte) : ARGENT si elle bat la table cumulée des records, à
+        //     `min(reps, 20)` reps ou plus — la MÊME fonction que le tableau (`tableCumulee` + `auMoinsDe`, les lignes de `recordsDeLExercice`) ;
+        //   · charge déjà faite : le gain = les reps de la série − le meilleur nombre de reps d'avant à cette charge OU PLUS LOURDE ;
+        //     1 ou 2 reps de plus : BRONZE, 3 ou plus : ARGENT (`GAIN_ARGENT`). Rien sinon : une ligne DÉDUITE du tableau ne donne rien.
+        //   · au poids du corps (charge vide) : le plus de reps (or), comme avant.
+        var memeCharge = faites.filter(function (f) { return Math.abs(f.charge - c) <= EPS_RECORD; });
+        if (c === 0) {
+          var memeCorps = plusGrand(memeCharge.map(function (f) { return { v: f.reps, date: f.date }; }));
+          if (memeCorps && r > memeCorps.v) out.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: memeCorps.v, ancien_le: memeCorps.date });
+        } else if (!memeCharge.length) {
+          var rr = Math.min(r, PLAFOND_REPS_MEDAILLE);
+          var ligneN = auMoinsDe(tableCumulee(faites.map(function (f) {
+            return { charge_kg: f.charge, reps: f.reps, _date: f.date };
+          }), function (x) { return x._date; }, { auMoins: rr }), rr);
+          if (ligneN === null || c > ligneN.charge + EPS_RECORD) {
+            out.push({ type: 'charge_a_reps', valeur: c, reps: rr, ancien: ligneN ? ligneN.charge : null, ancien_le: ligneN ? ligneN.date : null });
+          }
+        } else {
+          var haut = plusGrand(faites.filter(function (f) { return f.charge >= c - EPS_RECORD; })
+            .map(function (f) { return { v: f.reps, date: f.date }; }));
+          if (haut !== null && r > haut.v) out.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: haut.v, ancien_le: haut.date });
+        }
       }
       // La charge la plus lourde — une charge qu'on soulève : ni le corps, ni
       // une aide. À la barre, un multiple de 10 kg est un cap rond.
@@ -3341,7 +3376,7 @@
       // Le volume de l'exercice dans la séance : sur la série qui fait
       // dépasser, une fois, et seulement après une première série. En kg
       // (charge × reps) ; au poids du corps ou avec une aide, en reps.
-      if (avant.length) {
+      if (ancienne && avant.length) {
         var unite = c > 0 ? 'kg' : 'reps';
         var volumeDe = function (liste) {
           var v = 0;
@@ -3454,7 +3489,75 @@
     var douzeMois = plancher !== null;
     var TOUTE_LA_VIE = ['duree_s', 'distance_m', 'denivele_m', 'etages', 'allure', 'marche'];
     out.forEach(function (x) { x.douzeMois = douzeMois && TOUTE_LA_VIE.indexOf(x.type) < 0; });
-    return out;
+    return { records: out };
+  }
+
+  // ══ LES MÉDAILLES : OR, ARGENT, BRONZE (MOTEUR §9.23, delta du 11/12/2026, règle FINALE d'Aurélien) ═══════════════
+  //
+  // UNE médaille au plus par exercice et par séance : le niveau le plus haut atteint. UNE règle (`recordsBattus`, ci-dessus), UN
+  // niveau (`niveauDesRecords`), lus par le récap, le détail d'une séance, la fiche, les bilans, le jeu, la guilde et le fil.
+  // Aucune colonne du journal : le niveau se DÉRIVE des colonnes écrites (type, valeur, ancien, charge).
+  //   · OR     : une charge au-dessus de toutes celles des séances d'avant (`charge_max`), le cap rond, la durée, la distance,
+  //              l'allure, le D+, les étages, la première fois sur une marche ; au poids du corps, le plus de reps
+  //              (`reps_a_charge`, charge 0) ;
+  //   · ARGENT : un poids JAMAIS soulevé qui bat la table cumulée des records (`charge_a_reps`) ; OU 3 reps de plus d'un coup ou
+  //              plus à un poids déjà fait (`reps_a_charge` : `valeur` − `ancien` ≥ `GAIN_ARGENT`) ;
+  //   · BRONZE : 1 ou 2 reps de plus à un poids déjà fait (`reps_a_charge`, gain 1 ou 2) ; l'ancien `volume_seance` (avant la bascule).
+  // Aucune médaille à la première séance d'un exercice, ni pour une ligne déduite du tableau, ni pour une série notée par nom.
+  var DATE_BASCULE_RECORDS = '2026-12-11';   // la mise en ligne : avant, l'ancienne règle (`volume_seance` compté) ; ensuite, la nouvelle
+  var TYPES_OR = ['charge_max', 'cap', 'duree_s', 'distance_m', 'denivele_m', 'etages', 'allure', 'marche'];
+  var NIVEAUX_DES_MEDAILLES = ['or', 'argent', 'bronze'];
+  function niveauDUnRecord(x) {
+    if (TYPES_OR.indexOf(x.type) >= 0) return 'or';
+    if (x.type === 'charge_a_reps') return 'argent';
+    if (x.type === 'reps_a_charge') {
+      if (x.charge !== null && x.charge !== undefined && Number(x.charge) === 0) return 'or';
+      var gain = x.ancien !== null && x.ancien !== undefined ? Number(x.valeur) - Number(x.ancien) : 1;
+      return gain >= GAIN_ARGENT ? 'argent' : 'bronze';
+    }
+    return 'bronze';
+  }
+  function niveauDesRecords(liste) {
+    var l = (liste || []).filter(function (x) { return x && x.type && x.type !== 'un_rm_estime'; });
+    if (!l.length) return null;
+    var rang = 2;
+    l.forEach(function (x) { rang = Math.min(rang, NIVEAUX_DES_MEDAILLES.indexOf(niveauDUnRecord(x))); });
+    return NIVEAUX_DES_MEDAILLES[rang];
+  }
+  // Une date de journal est-elle d'avant la bascule ? (une ligne `volume_seance` écrite après n'est plus lue)
+  function avantLaBascule(iso) {
+    var t = instantRecord(iso);
+    return t === null || t < instantRecord(DATE_BASCULE_RECORDS);   // sans date : le passé (on ne rattrape rien)
+  }
+
+  // Rend `{ records }` : les records battus par la série, chacun portant son `niveau`. UNE médaille par exercice et par séance :
+  // une série dont une AUTRE série du même exercice, dans la même séance, a une médaille plus haute (ou, à niveau égal, une charge
+  // plus lourde, puis plus de reps, puis plus tôt) n'en porte aucune. Avant la bascule : l'ancienne règle, rien n'est écarté.
+  function recordsBattusAvecNiveau(historique, seance, indice, options) {
+    var res = recordsBattus(historique, seance, indice, options);
+    var niveau = niveauDesRecords(res.records);
+    var se = seance || {};
+    if (niveau !== null && !avantLaBascule(se.debut)) {
+      var slug = se.series[indice].exercise_slug;
+      var cle = function (liste, k) {
+        var x = se.series[k], c = valeurNumerique(x, 'charge_kg'), r = valeurNumerique(x, 'reps');
+        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r), k];
+      };
+      var moi = cle(res.records, indice), perdu = false;
+      se.series.forEach(function (x, k) {
+        if (perdu || k === indice || !x || x.exercise_slug !== slug) return;
+        var autre = recordsBattus(historique, seance, k, options).records;
+        if (!autre.length) return;
+        var a = cle(autre, k);
+        for (var i = 0; i < a.length; i++) {
+          if (a[i] < moi[i]) { perdu = true; return; }
+          if (a[i] > moi[i]) return;
+        }
+      });
+      if (perdu) return { records: [] };
+    }
+    res.records.forEach(function (x) { x.niveau = niveau; });
+    return res;
   }
 
   // Les options d'un exercice pour ses records : son matériel (la fenêtre des
@@ -3527,12 +3630,22 @@
     var allure = de('allure'), marche = de('marche'), deniv = de('denivele_m'), etages = de('etages');
     var nomComplet = function (slug) { return nomDe ? nomDe(slug) : slug; };
     var gras = [];
+    // Les mots de la règle des médailles ne se disent que pour une séance d'après la bascule : avant, l'ancienne phrase (une ligne de
+    // journal porte `battu_le`, une série du jour la date de sa séance).
+    var neuf = !avantLaBascule(liste[0].battu_le || aujourdhui);
     if (cap) gras.push('Premier ' + chargeDeLaMedaille(cap.valeur) + ' au ' + exercice + '.');
-    else if (car) gras.push('Record à ' + repsDeLaMedaille(car.reps) + ' : ' + chargeDeLaMedaille(car.valeur) + '.');
+    else if (car) gras.push(neuf ? 'Nouveau poids : ' + chargeDeLaMedaille(car.valeur) + ' \u00d7 ' + nombreTexte(car.reps, 0) + '.'
+                                 : 'Record à ' + repsDeLaMedaille(car.reps) + ' : ' + chargeDeLaMedaille(car.valeur) + '.');
     else if (rac) {
+      // Le fait, jamais un bravo : le bronze « Une rep de plus à 100 kg : 9. » (« 2 reps de plus … »), l'argent « +3 reps à 100 kg : 12. ».
+      var gainR = rac.ancien !== null && rac.ancien !== undefined ? Number(rac.valeur) - Number(rac.ancien) : null;
       gras.push(Number(rac.charge) === 0
         ? 'Record au poids du corps : ' + repsDeLaMedaille(rac.valeur) + '.'
-        : 'Record à ' + chargeDeLaMedaille(rac.charge) + ' : ' + repsDeLaMedaille(rac.valeur) + '.');
+        : !neuf || gainR === null || gainR < 1
+          ? 'Record à ' + chargeDeLaMedaille(rac.charge) + ' : ' + repsDeLaMedaille(rac.valeur) + '.'
+          : gainR >= GAIN_ARGENT
+            ? '+' + nombreTexte(gainR, 0) + INSECABLE + 'reps à ' + chargeDeLaMedaille(rac.charge) + ' : ' + nombreTexte(rac.valeur, 0) + '.'
+            : (gainR === 1 ? 'Une rep de plus à ' : nombreTexte(gainR, 0) + INSECABLE + 'reps de plus à ') + chargeDeLaMedaille(rac.charge) + ' : ' + nombreTexte(rac.valeur, 0) + '.');
     }
     if (lourde && !cap && !(car && Math.abs(car.valeur - lourde.valeur) <= EPS_RECORD)) {
       gras.push('Charge la plus lourde : ' + chargeDeLaMedaille(lourde.valeur) + '.');
@@ -3580,6 +3693,12 @@
         : fin('Avant : ' + nomComplet(marche.ancien_slug) + ', depuis ' + dateDeLaMedaille(marche.ancien_le, aujourdhui));
     }
     return [gras.join(' '), gris];
+  }
+
+  // L'ANCIEN OR (la fiche d'un exercice) : « Ancien or : 165 kg, détrôné par 170 kg le 12 oct. » — le fait, jamais un bravo. `ao` : `faits.ancienOrDeLExercice`.
+  function phraseDeLAncienOr(ao, reference) {
+    if (!ao) return null;
+    return 'Ancien or : ' + kgTexte(ao.ancien) + ', détrôné par ' + kgTexte(ao.valeur) + ' ' + dateDeLaMedaille(ao.debut, reference).replace(/\.$/, '') + '.';
   }
 
   // 268 (D) — « MIEUX UN JOUR » : LA LIGNE DU COACH sous une série dont la durée ou la distance bat la meilleure d'avant — UN FAIT, jamais un
@@ -3931,11 +4050,16 @@
     recordDeLaTable: recordDeLaTable,
     tableCumulee: tableCumulee,
     auMoinsDe: auMoinsDe,
-    recordsBattus: recordsBattus,
+    recordsBattus: recordsBattusAvecNiveau,
+    niveauDesRecords: niveauDesRecords,
+    NIVEAUX_DES_MEDAILLES: NIVEAUX_DES_MEDAILLES,
+    DATE_BASCULE_RECORDS: DATE_BASCULE_RECORDS,
+    avantLaBascule: avantLaBascule,
     SPORTS: SPORTS,
     allureDeSerie: allureDeSerie,
     distancesMaxParSport: distancesMaxParSport,
     phraseDeRecord: phraseDeRecord,
+    phraseDeLAncienOr: phraseDeLAncienOr,
     phraseDuMeilleur: phraseDuMeilleur,
     optionsDeRecord: optionsDeRecord,
     recordsDeLExercice: recordsDeLExercice,
@@ -3954,6 +4078,8 @@
     seancesDuPerimetre: seancesDuPerimetre,
     tableauDesRecords: tableauDesRecords,
     REPS_DU_TABLEAU: REPS_DU_TABLEAU,
+    PLAFOND_REPS_MEDAILLE: PLAFOND_REPS_MEDAILLE,
+    GAIN_ARGENT: GAIN_ARGENT,
     nomCourt: nomCourt,
     nomParle: nomParle,
     libelleAutres: libelleAutres,

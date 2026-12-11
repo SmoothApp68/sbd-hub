@@ -273,7 +273,7 @@ describe('136 — F5 : la saison et la médaille, un seul périmètre de record'
   const b = Bilans.bilanDeLaPeriode({ periode: automne, aujourdhui: '2026-11-30', seances: toutes, exercices: CAT.concat([PRESSE]),
     pesees: [], paris: [], salle: { jours: 0, minutes: 0 } });
   const medaille = Modele.recordsBattus(toutes.slice(0, 2).map((s) => ({ debut: s.jour, series: s.series })),
-    { debut: s26.jour, series: s26.series }, 0, Modele.optionsDeRecord(PRESSE)).filter((r) => r.type === 'charge_max')[0];
+    { debut: s26.jour, series: s26.series }, 0, Modele.optionsDeRecord(PRESSE)).records.filter((r) => r.type === 'charge_max')[0];
 
   test('DISCRIMINANT — la médaille du 10/09/2026 salue 190, contre 180 (11/2025) : 2024 est hors de sa fenêtre', () => {
     expect(medaille).toMatchObject({ valeur: 190, ancien: 180 });

@@ -89,7 +89,8 @@ const avant = (function () {
     var index = catalogueIndexe(), out = [];
     se.series.forEach(function (x, k) {
       if (!x || !Modele.estTravail(x)) return;
-      var r = Modele.recordsBattus(seancesDuSlug(x.exercise_slug), se, k, Modele.optionsDeRecord(index[x.exercise_slug] || null));
+      var r = Modele.recordsBattus(seancesDuSlug(x.exercise_slug), se, k, Modele.optionsDeRecord(index[x.exercise_slug] || null)).records
+        .map(function (q) { var y = Object.assign({}, q); delete y.niveau; return y; });   // l'oracle d'avant n'a pas de niveau
       if (!r.length) return;
       var nom = Modele.nomCourt(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
       out.push({ seanceId: se.id, debut: se.debut, slug: x.exercise_slug,
@@ -143,7 +144,7 @@ const avant = (function () {
     if (k === undefined) return [];
     var slug = v.series[k].exercise_slug;
     return Modele.recordsBattus(historiqueDesRecords(slug), v, k,
-      Modele.optionsDeRecord(catalogueIndexe()[slug] || null));
+      Modele.optionsDeRecord(catalogueIndexe()[slug] || null)).records;
   }
   function recordsDuJour() {
     if (!seance) return [];
@@ -199,6 +200,9 @@ const sansSerie = (r) => {
   if (!r) return r;
   const c = Object.assign({}, r);
   delete c.serieId;
+  // 11/12/2026 — les médailles ont un NIVEAU (or, argent, bronze), dérivé du type ; l'oracle d'avant n'en a pas.
+  delete c.niveau;
+  if (Array.isArray(c.records)) c.records = c.records.map((x) => { const y = Object.assign({}, x); delete y.niveau; return y; });
   return c;
 };
 const serieDuRecord = (r) => seriesDe(r.seanceId).filter((x) => x.id === r.serieId)[0];
@@ -260,7 +264,7 @@ describe('58-1 — le module des faits rend exactement ce que rendait app.js', (
     });
     seance = { id: derniere.id, debut: derniere.debut, exercices: exercices };
     seance.exercices.forEach((exo, i) => exo.series.forEach((s, j) => {
-      expect([i, j, faits.recordsDeLaSerie(corpus(), seance, i, j)]).toEqual([i, j, avant.recordsDeLaSerie(i, j)]);
+      expect([i, j, faits.recordsDeLaSerie(corpus(), seance, i, j).records]).toEqual([i, j, avant.recordsDeLaSerie(i, j)]);
     }));
     const duJour = faits.recordsDuJour(corpus(), seance);
     expect(duJour).toEqual(avant.recordsDuJour());

@@ -2462,6 +2462,26 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['viderEtatDuCompte'] },
     raison: 'l’effacement est le défaut (`cleDuCompte`) : seules les clés de l’appareil et celles qui portent l’identifiant du ' +
       'compte restent ; une clé ajoutée demain sans y penser ne peut pas passer d’un compte au suivant.' },
+  // ── 11/12/2026 — LES MÉDAILLES : UNE RÈGLE, UN NIVEAU, partout (consigne d'Aurélien : « une seule et même logique de médaille, aucun doublon »)
+  { notion: 'le niveau d’une médaille (or, argent, bronze), dérivé des colonnes du journal', pr: 'correctif 11/12/2026',
+    module: 'modele.js', fonction: 'niveauDesRecords', lecteurs: ['faits.js', 'jeu.js'],
+    par: ['recordsBattusAvecNiveau'],
+    interditAilleurs: { motif: /\bniveau\w*\s*[:=]\s*(['"])(?:or|argent|bronze)\1|\bTYPES_OR\b|\bGAIN_ARGENT\b|\bPLAFOND_REPS_MEDAILLE\b/,
+      sauf: {},
+      raison: 'un niveau de médaille posé à la main, ou un seuil de la règle (gain d’argent, plafond des reps) recopié : passer par `Modele.niveauDesRecords` / `Modele.recordsBattus`' },
+    raison: 'le récap, le détail d’une séance, la fiche, les bilans (mois, saison, année), le jeu (XP), la guilde et le fil lisent le MÊME niveau : celui de ' +
+      '`niveauDesRecords` — sur les records de la série du jour (`recordsBattus`, qui le pose) ou sur les lignes du journal (`recordsDuJournal`, qui le dérive par série). ' +
+      'Aucune colonne `niveau` : le type et le gain (`valeur` − `ancien`) le disent.' },
+  { notion: 'les médailles d’une liste, par niveau (le total et les trois listes)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'medaillesParNiveau', lecteurs: ['app.js'],
+    raison: 'le bilan du mois (« 12 médailles : 6 or, 1 argent, 5 bronze ») et la liste « Tous les records du mois » lisent UNE fonction ; `annee.js` et `rendu.js` ne recomptent rien.' },
+  { notion: 'les ors d’une période (« N ors gagnés, M encore en titre au 31/12 »)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'orsDeLaPeriode', lecteurs: ['app.js'],
+    par: [],
+    raison: 'calculé à l’affichage sur la règle de la médaille (`recordsDeLaSeance`) et la plus lourde de la fiche (`recordsDeLExercice`), jamais écrit ; l’écran lit.' },
+  { notion: 'l’ancien or d’un exercice (« détrôné par 170 kg le 12 oct. »)', pr: 'correctif 11/12/2026',
+    module: 'faits.js', fonction: 'ancienOrDeLExercice', lecteurs: ['app.js'],
+    raison: 'la fiche dit la dernière fois que la charge la plus lourde a été battue, lue sur `recordsCalcules` (la règle de la médaille) ; aucun second calcul.' },
 ];
 
 // ── 58-1 — UN FAIT NE SE DÉCLARE QUE DANS `faits.js` ─────────────────────────
@@ -3063,7 +3083,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(60);   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(63);   // 11/12/2026 médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

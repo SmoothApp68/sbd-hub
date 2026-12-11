@@ -129,7 +129,7 @@ const copie = (v) => JSON.parse(JSON.stringify(v));
 // « Un seul formateur » (§9.51 quater) met l'espace insécable avant l'unité ; l'ANCIEN code écrit l'espace ordinaire — la comparaison est à l'espace près.
 // 27/11/2026 (MOTEUR §9.54) : `nonLues` (les séances que le coach n'a pas lues, une explication) est écartée aussi, comme `vueJusqua` (la dernière séance que le calcul a vue, pour I280) : elles n'existent pas dans le code d'avant et ne touche aucun chiffre.
 // 09/12/2026 (I283) : `compteur.pas`, le seuil de l'escalier, est un fait de plus de la même sorte (le code d'avant n'en a pas).
-const dire = (v) => JSON.stringify(v, (k, x) => (k === 'sansMarge' || k === 'gris' || k === 'nonLues' || k === 'vueJusqua' ? undefined : (k === 'compteur' && x && typeof x === 'object' && 'pas' in x) ? Object.assign({}, x, { pas: undefined }) : typeof x === 'string' ? x.replace(/[\u00a0\u202f]/g, ' ') : x));
+const dire = (v) => JSON.stringify(v, (k, x) => (k === 'sansMarge' || k === 'niveau' || k === 'gris' || k === 'nonLues' || k === 'vueJusqua' ? undefined : (k === 'compteur' && x && typeof x === 'object' && 'pas' in x) ? Object.assign({}, x, { pas: undefined }) : typeof x === 'string' ? x.replace(/[\u00a0\u202f]/g, ' ') : x));
 
 // 243 (inventaire du 04/11) : ce test comparait, sans bruit, à RIEN quand le commit d'avant (AVANT_232) manquait — une copie sans .git, ou
 // le checkout superficiel de GitHub (profondeur 1, avant que les workflows ne demandent l'historique entier). Il échoue maintenant,

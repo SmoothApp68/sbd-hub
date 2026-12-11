@@ -227,3 +227,16 @@ mot déictique est donc FAUX tant qu'on ne sait pas si la période contient aujo
 - Exception écrite : le bloc « Septembre » du sommaire (le mois écoulé, toujours celui d'avant J) garde le nom nu.
 - Hors périmètre, noté : le classement « la plus lourde » n'écarte pas la semaine tronquée (question de règle) ; le jour civil est celui de l'appareil
   (R-FUSEAU : une séance passée change de mois si l'appareil change de fuseau ; le serveur de la guilde coupe en Paris, le reste en UTC).
+
+### Delta du 11/12/2026 — les médailles par niveau (MOTEUR §9.23)
+
+Le bilan du mois (« Tes records d'… », « Tous les records du mois ») dit le **total** de médailles puis **les trois niveaux en une rangée** (or, argent, bronze) ; un toucher ouvre
+la liste du niveau (exercice, date, chacun mène à sa séance), le **bronze est replié**. Une seule source : `faits.recordsDuMois` → `faits.medaillesParNiveau` (rien n'est recompté
+dans `annee.js` ni `rendu.js`). La carte de la story dit « N médailles : a or, b argent, c bronze » et ses trois lignes prennent l'or d'abord. Le récap de fin de séance range ses
+médailles par niveau, un disque or/argent/bronze devant chacune. Le bilan de la saison (« Nouvelles charges max ») ne change pas.
+
+### Delta du 11/12/2026 (règle finale) — les ors de la période
+
+La saison et l'année disent « **N ors gagnés, M encore en titre au 31 décembre.** » (un écran « Tes ors ») : N = les médailles OR des séances de la période, M = les exercices dont la
+charge la plus lourde à la fin de la période a été posée dans la période. Une seule source : `faits.orsDeLaPeriode` (`annee.js` ne recompte rien) ; calculé à l'affichage, jamais écrit ;
+la période en cours dit son dernier jour compté. Le mois garde la rangée or / argent / bronze. L'ancien or détrôné se dit sur la fiche de l'exercice (« Ancien or : 165 kg, détrôné par 170 kg le 12 oct. »).

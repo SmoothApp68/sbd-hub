@@ -155,7 +155,7 @@
     triceps: 'triceps', deltoide_lateral: 'deltoïdes latéraux', deltoide_posterieur: 'deltoïdes postérieurs', mollets: 'mollets', abdominaux: 'abdominaux' };
   function nomDuGroupe(g) { return NOMS_DES_GROUPES[g] || g; }
   var SINGULIERS = ['dos'];   // « Ton dos monte », jamais « tes dos montent »
-  function nombre1(x) { return racine.THModele.nombre ? String(racine.THModele.nombre(x, 1)).replace('.', ',') : String(x); }
+  function nombre1(x) { return racine.THModele.nombre ? String(racine.THModele.nombre(x, 1)) : String(x); }
 
   var CLASSE_DU_RAPPORT = { 'tp-horizontal': 'tirH', 'tp-vertical': 'tirV', 'chaine': 'post' };
   var MOTIFS_DU_RAPPORT = { 'tp-horizontal': ['rowing'], 'tp-vertical': ['tirage_vertical'], 'chaine': ['leg_curl', 'jambes_tendues'] };

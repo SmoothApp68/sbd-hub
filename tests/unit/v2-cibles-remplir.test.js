@@ -140,7 +140,7 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
       expect(a).toBeLessThanOrEqual(L.cibles.groupes.dos.plafond + T.TOLERANCE + 12);
     });
     expect(comparés).toBe(45);
-    expect(relevés).toBeGreaterThanOrEqual(9);   // mesuré 9 sur 45 ; une cible sans priorité (milieu de plage) en donne 7
+    expect(relevés).toBeGreaterThanOrEqual(8);   // mesuré 8 sur 45 (PR 4d : les ancres ne bougent plus)
     expect(tenus / comparés).toBeGreaterThan(0.6);   // mesuré ; la priorité qui ne relève pas son groupe est un écart de la PR 4c
   });
 

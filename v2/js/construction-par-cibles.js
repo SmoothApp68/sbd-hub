@@ -102,6 +102,7 @@
   // ménager, les priorités d'exercice restent ceux du générateur : rien n'est recopié) et RÈGLE LES SÉRIES de chaque ligne pour que
   // chaque groupe de muscles tombe dans sa plage. Il n'AJOUTE PAS de place (limite de la PR 4b, notée) : un groupe sans place capable
   // de le porter est rendu dans `ecarts` avec sa cause, jamais caché.
+  var TOLERANCE_EXCES = 0.5;              // K : voir `remplir` (réduire un groupe en excès)
   var TOLERANCE = 0.5;                    // K : un groupe peut tomber d'une demi-série sous sa plage pour en rendre une autre
   var SERIES_MIN = 2, SERIES_MAX = 5;     // K : une ligne de travail tient entre 2 et 5 séries (3 de base)
 
@@ -130,8 +131,8 @@
   // Un groupe de muscles (le « dos » : grand dorsal + haut du dos) se COMPTE par son muscle le plus travaillé : un rowing est UNE série de
   // dos, pas deux (aucune série n'est comptée deux fois). Pour un groupe d'un seul muscle, c'est ce muscle.
   function totalDuGroupe(vol, g) { return g.muscles.reduce(function (a, m) { return Math.max(a, vol[m] || 0); }, 0); }
-  // Une ligne dont les séries se règlent : ni famille (reculs, zone lourde), ni durée (cardio, tenue), ni exercice sans reps.
-  function reglable(l) { return !l.reculs && !l.zone && !l.duree_s && !l.entretien && Number(l.series) > 0; }
+  // Une ligne dont les séries se règlent : ni famille (reculs, zone lourde), ni durée (cardio, tenue), ni exercice sans reps, ni ANCRE (rôle P : ses séries restent celles du rôle).
+  function reglable(l) { return l.role !== 'P' && !l.reculs && !l.zone && !l.duree_s && !l.entretien && Number(l.series) > 0; }
 
   // Poids d'UNE série de la ligne sur chaque muscle (mesuré par la même somme : `Semaine.sommeDesSeries`).
   var POIDS = new WeakMap();   // par catalogue : slug → poids d'une série (la somme unique, mesurée une fois)
@@ -168,13 +169,15 @@
       rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l, i) { if (reglable(l)) out.push({ r: r, i: i, l: l, w: poidsDe(l, cat) }); }); });
       return out;
     };
-    var ajouts = 0;
+    var ajouts = 0, journal = [];   // « pourquoi ce programme » : chaque ajout, retrait et réglage de séries, avec son groupe
+    var note = function (action, slug, g, de, vers) { journal.push({ action: action, exercise_slug: slug, groupe: g, de: de, vers: vers }); };
 
     // Un pas de `delta` (+1 ou −1) sur une ligne : bornes de la ligne, ≤ PAR_SEANCE par muscle et par séance, aucun groupe au-delà de son
     // plafond (en montée) ni sous son minimum (en descente).
     var memoR = null;
     function rapportsSous() { return racine.THEquilibres.rapportsSousLaMarche(rts, cat).length; }
     function rapportsSousMemo() { if (memoR === null) memoR = rapportsSous(); return memoR; }
+    var excesDe = false;   // vrai quand le groupe qu'on réduit dépasse son maximum de plus d'une série : un autre groupe peut alors descendre d'une demi-série sous son minimum
     function permis(L, delta, vol) {
       var n = Number(L.l.series) + delta;
       if (n < SERIES_MIN || n > SERIES_MAX) return false;
@@ -182,11 +185,12 @@
         var vs = volumeDeLaSeance(rts[L.r], cat);
         if (Object.keys(L.w).some(function (m) { return (vs[m] || 0) + L.w[m] > PS + 1e-9; })) return false;
         if (noms.some(function (g) { var a = apport(L.w, g); return a > 0 && totalDuGroupe(vol, cibles.groupes[g]) + a > cibles.groupes[g].plafond + 1e-9; })) return false;
-      } else if (noms.some(function (g) { var a = apport(L.w, g); return a > 0 && totalDuGroupe(vol, cibles.groupes[g]) - a < cibles.groupes[g].min - 1e-9; })) return false;
+      } else if (noms.some(function (g) { var a = apport(L.w, g); return a > 0 && totalDuGroupe(vol, cibles.groupes[g]) - a < cibles.groupes[g].min - (excesDe ? TOLERANCE_EXCES : 0) - 1e-9; })) return false;
       return true;
     }
     function meilleure(lignes, g, delta, vol) {
       var cands = [];
+      excesDe = delta < 0 && totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 1;
       lignes.forEach(function (L) {
         var a = apport(L.w, g);
         if (a <= 0 || !permis(L, delta, vol)) return;
@@ -222,7 +226,7 @@
         if (accepte ? !accepte(w, slug) : apport(w, g) <= 0) continue;
         if (Object.keys(w).some(function (mu) { return (vs[mu] || 0) + w[mu] * SERIES_MIN > PS + 1e-9; })) continue;
         if (noms.some(function (h) { var a = apport(w, h) * SERIES_MIN; return a > 0 && totalDuGroupe(vol, cibles.groupes[h]) + a > cibles.groupes[h].plafond + 1e-9; })) continue;
-        rts[r].exercices.push(l); ajouts++;
+        rts[r].exercices.push(l); ajouts++; note('ajoute', slug, g || (motifsDe ? 'rapport' : null), 0, SERIES_MIN);
         return true;
       }
       return false;
@@ -231,15 +235,16 @@
     function retirer(g, vol) {
       var best = null;
       rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l, i) {
-        if (!reglable(l) || l.role === 'P' || l.prioritaire || Number(l.series) > SERIES_MIN) return;
+        if (!reglable(l) || l.prioritaire || Number(l.series) > SERIES_MIN) return;
         var w = poidsDe(l, cat), a = apport(w, g);
         if (a <= 0) return;
-        if (noms.some(function (h) { var b = apport(w, h) * Number(l.series); return h !== g && b > 0 && totalDuGroupe(vol, cibles.groupes[h]) - b < cibles.groupes[h].min - 1e-9; })) return;
+        if (noms.some(function (h) { var b = apport(w, h) * Number(l.series); return h !== g && b > 0 && totalDuGroupe(vol, cibles.groupes[h]) - b < cibles.groupes[h].min - (totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 1 ? TOLERANCE_EXCES : 0) - 1e-9; })) return;
         if (!best || a > best.a) best = { r: r, i: i, a: a };
       }); });
       if (!best) return false;
       var avantR = rapportsSous(), sorti = rts[best.r].exercices.splice(best.i, 1)[0];
       if (racine.THEquilibres.rapportsSousLaMarche(rts, cat).length > avantR) { rts[best.r].exercices.splice(best.i, 0, sorti); return false; }
+      note('retire', sorti.exercise_slug, g, sorti.series, 0);
       return true;
     }
 
@@ -249,7 +254,7 @@
       var hauts = noms.filter(function (g) { return totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 0.5 - 1e-9; });
       for (var a = 0; a < hauts.length && !agi; a++) {
         var Lb = meilleure(lignes, hauts[a], -1, vol);
-        if (Lb) { Lb.l.series = Number(Lb.l.series) - 1; agi = true; } else if (retirer(hauts[a], vol)) agi = true;
+        if (Lb) { note('reduit', Lb.l.exercise_slug, hauts[a], Lb.l.series, Number(Lb.l.series) - 1); Lb.l.series = Number(Lb.l.series) - 1; agi = true; } else if (retirer(hauts[a], vol)) agi = true;
       }
       if (agi) continue;
       // 1 bis. Tirage/poussée et chaîne/quadriceps tenus avec la marge du coach (I303, la fonction de « Je corrige ») : le côté en manque monte.
@@ -258,7 +263,7 @@
         var cl = CLASSE_DU_RAPPORT[sous[q].cle], lc = lignes.filter(function (L) { return racine.THEquilibres.classesDe(L.l.exercise_slug, cat)[cl]; });
         var best = null;
         lc.forEach(function (L) { if (permis(L, 1, vol) && (!best || Number(L.l.series) < Number(best.l.series))) best = L; });
-        if (best) { best.l.series = Number(best.l.series) + 1; agi = true; }
+        if (best) { note('monte', best.l.exercise_slug, sous[q].cle, best.l.series, Number(best.l.series) + 1); best.l.series = Number(best.l.series) + 1; agi = true; }
         else if (ajouter(null, vol, MOTIFS_DU_RAPPORT[sous[q].cle], function (w, slug) { return racine.THEquilibres.classesDe(slug, cat)[cl]; })) agi = true;
       }
       if (agi) continue;
@@ -266,7 +271,7 @@
         .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return y.manque - x.manque; });
       for (var b = 0; b < bas.length && !agi; b++) {
         var Lh = meilleure(lignes, bas[b].g, 1, vol);
-        if (Lh) { Lh.l.series = Number(Lh.l.series) + 1; agi = true; }
+        if (Lh) { note('monte', Lh.l.exercise_slug, bas[b].g, Lh.l.series, Number(Lh.l.series) + 1); Lh.l.series = Number(Lh.l.series) + 1; agi = true; }
         else if (totalDuGroupe(vol, cibles.groupes[bas[b].g]) < cibles.groupes[bas[b].g].min - 0.5 && ajouter(bas[b].g, vol)) agi = true;
       }
       if (!agi) break;
@@ -280,7 +285,7 @@
         cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel ou exercices écartés)' :
           v < Gr.min ? 'séries au plafond de ligne, de séance ou d\'un autre groupe' : 'séries au minimum de ligne, ou nécessaires à un autre groupe' });
     });
-    return { routines: rts, ecarts: ecarts, volume: fin, ajouts: ajouts };
+    return { routines: rts, ecarts: ecarts, volume: fin, ajouts: ajouts, journal: journal };
   }
 
   var api = {

@@ -34,7 +34,7 @@
     hip_thrust: ['hip_thrust_barre', 'hip_thrust_machine', 'hip_thrust_une_jambe_haltere'],
     leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere'],
     quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up'],
-    mollets: ['extension_mollets_debout_machine', 'extension_mollets_assis'],
+    mollets: ['extension_mollets_debout_machine', 'extension_mollets_assis', 'extension_mollets_debout_poids_du_corps'],   // PR 4d : le candidat sans matériel manquait (jamais choisi, d'où des programmes sans mollets)
     abdos: ['releve_de_genoux_suspendu', 'crunch_poulie', 'crunch'],
     couche: ['developpe_couche_barre', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
     incline: ['developpe_couche_incline_haltere', 'developpe_couche_incline_barre', 'chest_press_incline_machine',

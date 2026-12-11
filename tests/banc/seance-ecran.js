@@ -29629,6 +29629,17 @@ const SETS_IMPORTES = [
 
     // (a bis) « PARLER AU COACH » (11/12/2026) : le bouton sous « Le coach te dit », l'accord la première fois, le tri LOCAL d'une phrase de santé
     // (aucun appel à la fonction), la puce qui ouvre la feuille existante ; rien ne s'écrit sans « Valider ».
+    // Le profil arrive après le premier rendu : tant que l'accord n'est pas lu, le bouton ouvre la feuille d'accord ; on la ferme et on retente.
+    const ouvrirParler171 = async () => {
+      for (let k = 0; k < 12; k++) {
+        await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
+        await page.click('#parler-coach button');
+        const ouvert = await page.waitForSelector('#vue-parler:not([hidden]) .parler-saisie input', { timeout: 1500 }).then(() => true, () => false);
+        if (ouvert) return;
+        await page.evaluate(() => { const n = document.querySelector('.assistant-accord-non'); if (n) n.click(); });
+      }
+      throw new Error('l’écran « Parler au coach » ne s’ouvre pas');
+    };
     const appelsFonction = [];
     page.on('request', (r) => { if (/demander-coach/.test(r.url())) appelsFonction.push(r.url()); });
     const ecritsAvant = JSON.stringify(profil171());
@@ -29641,9 +29652,7 @@ const SETS_IMPORTES = [
       await page.evaluate(() => document.getElementById('feuille-seance').hidden) && !profil171().coach_parler_accord_a);
     poserProfil({ coach_parler_accord_a: iso(0) });
     await aller('/saisie');
-    await attendre(1500);   // VOULU : le profil arrive après le premier rendu
-    await page.click('#parler-coach button');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('#vue-parler:not([hidden]) .parler-saisie input')), 5000, 'écran parler');
+    await ouvrirParler171();
     await page.fill('.parler-saisie input', 'Je me suis fait mal au genou hier au foot');
     await page.press('.parler-saisie input', 'Enter');
     await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-coach .parler-puce')), 5000, 'réponse santé');
@@ -29661,20 +29670,19 @@ const SETS_IMPORTES = [
       JSON.stringify(profil171().zones_a_menager || null) === JSON.stringify(null) && await page.evaluate(() => !document.getElementById('vue-parler').hidden));
     await page.fill('.parler-saisie input', 'combien de kcal par jour');
     await page.press('.parler-saisie input', 'Enter');
-    await attendre(300);
+    await jusqua(() => page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c.length > 1 && /alimentation/.test(c[c.length - 1].textContent); }), 5000, 'réponse alimentation');
     ok('[PAC] alimentation : « Je ne parle pas d’alimentation. », aucune puce, toujours aucun appel',
       (await page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c[c.length - 1].textContent; })).indexOf('Je ne parle pas d’alimentation.') === 0 && appelsFonction.length === 0);
     // La fonction répond (faux serveur) : « plus que 45 min » → durée 45. « J'ai compris », puis la feuille pré-remplie ; rien ne s'écrit avant « Valider ».
     await aller('/saisie');
-    await attendre(800);
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 2');
     let corpsEnvoye = null;
     await page.route('**/functions/v1/demander-coach', async (route) => {
       corpsEnvoye = route.request().postData();
       await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify({ intention: 'duree', cle: '45', reste: 19 }) });
     });
-    await page.click('#parler-coach button');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('#vue-parler:not([hidden]) .parler-saisie input')), 5000, 'écran parler 2');
+    await ouvrirParler171();
     await page.fill('.parler-saisie input', 'En ce moment j’ai plus que 45 min par séance');
     await page.press('.parler-saisie input', 'Enter');
     await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-compris')), 6000, 'carte compris');
@@ -29699,7 +29707,7 @@ const SETS_IMPORTES = [
       profil171().duree_seance_min === 45 && await page.evaluate(() => !document.getElementById('vue-parler').hidden && /C’est noté dans ton Profil\./.test(document.getElementById('parler-corps').textContent)));
     await page.unroute('**/functions/v1/demander-coach');
     await aller('/saisie');
-    await attendre(500);
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
 
     // (b) DEUX AVIS : la phase (due) et les échelles (une marche, deux semaines).
     const E171 = 'tr-sa171';

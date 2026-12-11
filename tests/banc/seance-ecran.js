@@ -22561,7 +22561,7 @@ const SETS_IMPORTES = [
     ok('[C68B] DISCRIMINANT — prise à fond : la suite revient à 79 × 12',
       nbB(g2.slice(2)) === nbB(['79×12', '79×12']), nbB(g2));
     ok('[C68B] la phrase « 81,3 kg × 12 à fond : la suite revient à 79 kg × 12. », sans « pas encore »',
-      nbB(await phrasesB()) === nbB(['pas_encore | 81,3 kg × 12 à fond : la suite revient à 79 kg × 12.']), nbB(await phrasesB()));
+      nbB((await phrasesB()).filter((x) => !/^mieux \|/.test(x))) === nbB(['pas_encore | 81,3 kg × 12 à fond : la suite revient à 79 kg × 12.']), nbB(await phrasesB()));   // les lignes grises « mieux » (une rep de plus, sans médaille) sont d'une autre voix : la phrase de la suite se lit seule
     await abandonner();
 
     // ── 3. « À FOND » NOTÉ AVANT DE VALIDER : L'OBSERVATION, SUR LES REPS FAITES ─

@@ -169,3 +169,26 @@ describe('245 — aux haltères la charge notée est la PAIRE : l’image de l�
     expect(tout(e)).not.toMatch(/2 × /);
   });
 });
+
+describe('BILANS-V2 §1.2 — l’année ET le mois lisent la même phrase d’objet (`tonnes.objet.phrase`)', () => {
+  const gros = (jour) => [seance(jour, [['squat_barre', 100, 100], ['squat_barre', 100, 100]])];
+  const texte = (t) => (t || []).map((x) => (Array.isArray(x) ? x[0] : x)).join('');
+  test('le mois : « ≈ 3 éléphants », plus « éléphant d’Afrique » en dur ni « à peu près »', () => {
+    const p = Bilans.periodeDuMois('2026-12');
+    const b = Bilans.bilanDeLaPeriode({ periode: p, aujourdhui: '2026-12-31', seances: gros('2026-12-03'), exercices: CAT, pesees: [], paris: [] });
+    const t = Annee.ecrans({ bilan: b, qui: '', jeu: null }).find((x) => x.cle === 'tonnes');
+    expect(b.tonnes.objet.phrase).toBe('≈ 3 éléphants');
+    expect(texte(t.txt)).toContain('≈ 3 éléphants');
+    expect(texte(t.txt)).not.toMatch(/d’Afrique|à peu près/i);
+  });
+  test('l’année : la même phrase, rendue par le moteur', () => {
+    const b = bilan(gros('2026-12-03'), '2026-12-31');
+    const t = Annee.ecrans({ bilan: b, qui: '', jeu: null }).find((x) => x.cle === 'tonnes');
+    expect(texte(t.txt)).toBe(b.tonnes.objet.phrase + '.');
+  });
+  test('sous 2 t, pas d’équivalence', () => {
+    const b = bilan([seance('2026-12-03', [['squat_barre', 100, 10]])], '2026-12-31');
+    expect(b.tonnes.objet).toBeNull();
+    expect(Annee.ecrans({ bilan: b, qui: '', jeu: null }).find((x) => x.cle === 'tonnes').txt).toBeNull();
+  });
+});

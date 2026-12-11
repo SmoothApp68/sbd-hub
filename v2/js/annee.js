@@ -106,8 +106,8 @@
         : (ec > 0 ? '+' : '−') + te + ' ' + (cmp.par || 'sur ' + cmp.libelle);
     }
     // 226 — l'équivalent des tonnes, un seul fil : la story et la plaque le lisent.
-    var equivalent = b.tonnes.elephants ? { avant: '≈ ', quoi: milliers(b.tonnes.elephants) + ' éléphant' + (b.tonnes.elephants > 1 ? 's' : '') + ' d’Afrique' }
-      : (b.tonnes.objet ? { avant: 'à peu près ', quoi: b.tonnes.objet } : null);
+    // BILANS-V2 §1.2 : une seule échelle, une seule phrase (« ≈ 3 éléphants »), rendue par le moteur ; l'année la lit aussi.
+    var equivalent = b.tonnes.objet ? { avant: '', quoi: b.tonnes.objet.phrase } : null;
     out.push({ cle: 'tonnes', d: 7699, lab: plage, titre: saison ? vue.nom || null : null,
                chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
                txt: ['soulevées ' + nommee(vue)].concat(equivalent ? [' · ' + equivalent.avant, g(equivalent.quoi)] : [], ['.']),
@@ -215,9 +215,7 @@
     // Les tonnes.
     var t = tonnes(b.tonnes.kg);
     out.push({ cle: 'tonnes', d: 7699, lab: 'Tu as soulevé', chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
-               txt: b.tonnes.elephants ? ['À peu près ', g(milliers(b.tonnes.elephants) + ' éléphant' +
-                 (b.tonnes.elephants > 1 ? 's' : '') + ' d’Afrique'), '.']
-                 : (b.tonnes.objet ? ['À peu près ', g(b.tonnes.objet), '.'] : null) });
+               txt: b.tonnes.objet ? [g(b.tonnes.objet.phrase), '.'] : null });
     // Les heures et les jours à la salle (97) : un fait, jamais comparé — ni écart, ni flèche, ni « comme en ».
     var sal = ecranSalle(b);
     if (sal) out.push(sal);

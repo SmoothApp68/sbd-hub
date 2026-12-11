@@ -72,11 +72,14 @@ describe('95 — l’année pleine (2026 contre 2025)', () => {
     expect(b.versus.libelle).toBe('2025');
     expect(b.versus.moisDeDonnees).toBe(24);
   });
-  test('les tonnes, les éléphants, mois par mois', () => {
+  test('les tonnes, l’objet de l’échelle, mois par mois', () => {
     const ici = PLEINE.filter((s) => s.jour >= '2026-01-01');
     const kg = Bilan.volumeKg([].concat(...ici.map((s) => s.series)));
     expect(b.tonnes.kg).toBe(kg);
-    expect(b.tonnes.elephants).toBe(Math.round(kg / 6000));
+    // BILANS-V2 §1.2 : `elephants` n'existe plus ; l'objet vient de l'échelle (≈ 4 à 10 exemplaires, jamais moins de 2).
+    expect(b.tonnes.elephants).toBeUndefined();
+    expect(b.tonnes.objet.n).toBe(Math.round(kg / 1000 / b.tonnes.objet.masse));
+    expect(b.tonnes.objet.phrase).toBe('≈ ' + Modele.nombreGroupe(b.tonnes.objet.n) + ' ' + b.tonnes.objet.pluriel);
     expect(b.mois.liste).toHaveLength(12);
     expect(b.mois.plusLourd.kg).toBe(Math.max(...b.mois.liste.map((m) => m.kg)));
     expect(b.mois.enCours).toBe('2026-12');
@@ -382,5 +385,124 @@ describe('119 — F4 : un mois de seules sorties est vide', () => {
   test('une séance de gainage suffit : le mois n’est pas vide', () => {
     expect(bilan119([seance119('2026-08-05', [['planche', null, null, { duree_s: 60 }]])], Bilans.periodeDuMois('2026-08')).vide)
       .toBe(false);
+  });
+});
+
+
+// ═══ BILANS-V2 delta §1.2 et §8 — l'échelle d'objets, les zones en pourcents, les jours des gains (PR « Ton année en 3D », commit 1) ═══
+describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, les huit objets du lot 1)', () => {
+  const objet = (t, graine) => Bilans.objetDesTonnes(t * 1000, graine || 'c|annee:2026');
+  test('sous 2 t, aucun objet ; à 2 t, quatre chevaux', () => {
+    expect(objet(0)).toBeNull();
+    expect(objet(1.99)).toBeNull();
+    const o = objet(2);
+    expect([o.cle, o.n, o.phrase]).toEqual(['cheval', 4, '≈ 4 chevaux']);
+  });
+  test('un total dans la fourchette 4 à 10 : l’objet dont le nombre y tombe (jamais moins de 2)', () => {
+    // 60 t : l'éléphant en a 10, l'autocar 4,6 ; le tramway n'en a que 1,5 (sous 2 : jamais), le cheval 120 (hors fourchette).
+    for (let i = 0; i < 20; i++) {
+      const o = objet(60, 'g' + i);
+      expect(['elephant', 'autocar']).toContain(o.cle);
+      expect(o.n).toBe(o.cle === 'elephant' ? 10 : 5);
+    }
+    // 300 t : le tramway en a 7,5, la locomotive 4,3 (le tirage choisit entre les deux, jamais un troisième).
+    for (let i = 0; i < 20; i++) expect(['tram', 'locomotive']).toContain(objet(300, 'g' + i).cle);
+  });
+  test('un trou de la règle : le nombre qui sort le MOINS de 4–10, pas un « ≈ 13 hippopotames »', () => {
+    const o = objet(20);                          // éléphant : 3,3 ; hippopotame : 13,3
+    expect([o.cle, o.n, o.phrase]).toEqual(['elephant', 3, '≈ 3 éléphants']);
+    const t = objet(150);                         // tramway : 3,75 ; autocar : 11,5
+    expect([t.cle, t.n]).toEqual(['tram', 4]);
+  });
+  test('au-delà de l’échelle : l’avion, avec son nombre (2 595 t : ≈ 14 Boeing 747, la maquette validée)', () => {
+    const o = objet(2595);
+    expect([o.cle, o.n, o.phrase]).toEqual(['avion', 14, '≈ 14 Boeing 747']);
+    expect(o.pluriel).toBe('Boeing 747');
+    expect(o.legende).toBe('un Boeing 747 à vide ≈ ' + Modele.tonnesTexte(180000));
+  });
+  test('la légende dit l’objet et sa masse, par le formateur unique', () => {
+    expect(objet(2).legende).toBe('un cheval de selle ≈ ' + Modele.tonnesTexte(500));
+    expect(objet(2).masse).toBe(0.5);
+  });
+  test('le tirage est STABLE (même graine, même objet) et réellement partagé entre les objets à égalité', () => {
+    // 6 t : une citadine (5,5), un hippopotame (4) ; aucun autre n'est dans la fourchette (le cheval en a 12, l'éléphant 1).
+    const vus = {};
+    for (let i = 0; i < 40; i++) {
+      const a = objet(6, 'compte-' + i + '|annee:2026'), b = objet(6, 'compte-' + i + '|annee:2026');
+      expect(b).toEqual(a);
+      vus[a.cle] = (vus[a.cle] || 0) + 1;
+    }
+    expect(Object.keys(vus).sort()).toEqual(['hippopotame', 'voiture']);
+    expect(objet(6, 'x').n).toBe(objet(6, 'x').cle === 'voiture' ? 5 : 4);
+  });
+  test('l’année ET le mois lisent le même champ : `tonnes.objet.phrase`, sans éléphant en dur', () => {
+    const MOIS = Bilans.periodeDuMois('2026-12');
+    const s = [seance('2026-12-03', [['squat_barre', 100, 5], ['squat_barre', 100, 5]])];
+    const m = Bilans.bilanDeLaPeriode({ periode: MOIS, aujourdhui: '2026-12-31', seances: s, exercices: CATALOGUE, pesees: [], paris: [] });
+    expect(m.tonnes.kg).toBe(1000);
+    expect(m.tonnes.objet).toBeNull();
+    const gros = [seance('2026-12-03', [['squat_barre', 100, 100], ['squat_barre', 100, 100]])];
+    const m2 = Bilans.bilanDeLaPeriode({ periode: MOIS, aujourdhui: '2026-12-31', seances: gros, exercices: CATALOGUE, pesees: [], paris: [] });
+    expect(m2.tonnes.kg).toBe(20000);
+    expect(m2.tonnes.objet).toEqual(Bilans.objetDesTonnes(20000, '|mois:2026-12'));
+    expect(m2.tonnes.objet.phrase).toBe('≈ 3 éléphants');
+    expect(m2.tonnes.elephants).toBeUndefined();
+  });
+});
+
+describe('les zones en pourcents (BILANS-V2 §8, `muscle`)', () => {
+  const CAT = CATALOGUE.concat([{ slug: 'etrange', nom: 'Étrange', equipement: 'machine', mesure: 'charge_reps',
+    muscles_primaires: ['muscle_inconnu'], muscles_secondaires: [] }]);
+  const SERIES = [seance('2026-03-05', [
+    ['squat_barre', 100, 5], ['squat_barre', 100, 5], ['squat_barre', 100, 5], ['squat_barre', 100, 5],
+    ['developpe_couche_barre', 60, 5], ['developpe_couche_barre', 60, 5], ['developpe_militaire_barre', 40, 5]])];
+  const zones = (autres) => bilan(SERIES, Object.assign({ exercices: CAT }, autres || {})).zones;
+  test('la somme fait 100, du plus au moins travaillé, avec les libellés de la maquette', () => {
+    // Séries pondérées : squat 4 × (quadriceps 1 + fessiers ½) = 6 Jambes ; développé 2 × pectoraux 1 = 2 Poitrine ; triceps ½ × 2 = 1 Bras ;
+    // militaire : deltoïde antérieur 1 = 1 Épaules → 10 en tout.
+    expect(zones().map((z) => [z.cle, z.libelle, z.pct])).toEqual([
+      ['jambes', 'Jambes', 60], ['poitrine', 'Pectoraux', 20], ['bras', 'Bras', 10], ['epaules', 'Épaules', 10]]);
+    expect(zones().reduce((t, z) => t + z.pct, 0)).toBe(100);
+  });
+  test('une zone inconnue est ignorée : elle ne fausse ni la somme ni l’ordre', () => {
+    const avec = SERIES.concat([seance('2026-03-06', [['etrange', 50, 8], ['etrange', 50, 8], ['etrange', 50, 8]])]);
+    const z = bilan(avec, { exercices: CAT }).zones;
+    expect(z.map((x) => x.cle)).toEqual(['jambes', 'poitrine', 'bras', 'epaules']);
+    expect(z.reduce((t, x) => t + x.pct, 0)).toBe(100);
+  });
+  test('les pourcents sont entiers et font toujours 100 (plus grands restes)', () => {
+    const tiers = [seance('2026-03-05', [['squat_barre', 100, 5], ['developpe_couche_barre', 60, 5], ['developpe_militaire_barre', 40, 5]])];
+    const z = bilan(tiers, { exercices: CAT }).zones;
+    expect(z.every((x) => Number.isInteger(x.pct))).toBe(true);
+    expect(z.reduce((t, x) => t + x.pct, 0)).toBe(100);
+  });
+  test('MUTATION « tri décroissant retiré » : même si `volumeParZone` rend dans le désordre, le bilan trie', () => {
+    const vrai = global.THSemaine.volumeParZone;
+    global.THSemaine.volumeParZone = () => [
+      { zone: 'tronc', libelle: 'Tronc', series: 1, horsTable: false },
+      { zone: 'jambes', libelle: 'Jambes', series: 6, horsTable: false },
+      { zone: 'dos', libelle: 'Dos', series: 3, horsTable: false }];
+    try {
+      expect(zones().map((z) => [z.cle, z.libelle, z.pct])).toEqual([['jambes', 'Jambes', 60], ['dos', 'Dos', 30], ['tronc', 'Abdos', 10]]);
+    } finally { global.THSemaine.volumeParZone = vrai; }
+  });
+  test('sans série : aucune zone', () => { expect(bilan([seance('2026-03-05', [])]).zones).toEqual([]); });
+});
+
+describe('le jour de chaque côté d’un gain (`jourDe`, `jourA`)', () => {
+  // Deux ans, un squat par semaine à 100 × 5 ; une seule meilleure série de chaque côté, au milieu de l'année.
+  // (Une 2e cellule de reps — 3 reps, 110 puis 115 — pour que la comparaison à reps égales ait de quoi se tenir.)
+  const avecPics = (picsA, picsB) => chaqueSemaine('2025-01-02', '2025-12-25', (k) => [['squat_barre', picsA.indexOf(k) >= 0 ? 110 : 100, 5], ['squat_barre', 100, 3]])
+    .concat(chaqueSemaine('2026-01-01', '2026-12-24', (k) => [['squat_barre', picsB.indexOf(k) >= 0 ? 120 : 100, 5], ['squat_barre', 105, 3]]));
+  const tete = (s) => bilan(s).avance.tete;
+  test('le jour de la meilleure série de chaque côté, jamais le premier ni le dernier de la fenêtre', () => {
+    const t = tete(avecPics([20], [30]));
+    expect([t.slug, t.reps, t.de, t.a]).toEqual(['squat_barre', 5, 110, 120]);
+    expect(t.jourDe).toBe('2025-05-22');   // le jeudi de la semaine 20 de 2025
+    expect(t.jourA).toBe('2026-07-30');    // le jeudi de la semaine 30 de 2026
+  });
+  test('à charge égale, le jour le plus ancien', () => {
+    const t = tete(avecPics([30, 20], [40, 30]));
+    expect([t.jourDe, t.jourA]).toEqual(['2025-05-22', '2026-07-30']);
   });
 });

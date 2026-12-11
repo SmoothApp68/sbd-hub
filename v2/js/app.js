@@ -5186,6 +5186,7 @@
     await poserSeance(true);
     allerA(Routeur.SAISIE, {}, true);
     rendreSeance();
+    try { racine.scrollTo(0, 0); } catch (e) { /* Carnet (D8) — une séance neuve s'ouvre en haut ; sans fenêtre, rien */ }
     // §14.4 (49-U14) — une séance créée PENDANT une semaine allégée ne garde
     // que ses lignes allégées.
     await appliquerAllegee();
@@ -6524,9 +6525,27 @@
   // pendant le repos — jamais un compteur repris de zéro. Un repos déjà échu ne revient pas. La question de réserve
   // (MOTEUR §17.2 bis) revient avec lui si elle était due (`questionDuRepos`, la règle de l'armement). Le son de
   // l'échéance dépend ici de la plateforme : le contexte audio ne naît que d'un geste, et une reprise n'en est pas un.
+  // Carnet (10/12/2026, relevé D9) — « PASSER » RESTE PASSÉ. Le repos se réarme à la reprise depuis la dernière série validée
+  // (ci-dessous) : un repos passé revenait à la réouverture de l'app. « Passer » garde, sur l'appareil, la séance et l'instant de
+  // cette dernière validation ; la reprise ne réarme pas ce repos-là. Une validation de plus donne un nouvel instant : le repos
+  // suivant s'arme comme toujours. Clé effacée avec le compte (`Quitter`, effacement par défaut).
+  var CLE_REPOS_PASSE = 'th-v2-repos-passe';
+  function noterReposPasse() {
+    var d = seance ? Seance.derniereValidee(seance) : null;
+    if (!d) return;
+    try { racine.localStorage.setItem(CLE_REPOS_PASSE, JSON.stringify({ seance: seance.id, depuis: d.t })); }
+    catch (e) { /* un confort : sans stockage, le repos revient comme avant */ }
+  }
+  function reposDejaPasse(depuis) {
+    try {
+      var v = JSON.parse(racine.localStorage.getItem(CLE_REPOS_PASSE) || 'null');
+      return !!v && !!seance && v.seance === seance.id && Number(v.depuis) === Number(depuis);
+    } catch (e) { return false; }
+  }
+
   function reprendreChrono() {
     var r = Seance.reposAReprendre(seance, function (iExo, iSerie) { return reposDuPlan(iExo, iSerie).cible; }, Date.now());
-    if (!r) return;
+    if (!r || reposDejaPasse(r.depuis)) return;
     var exo = seance.exercices[r.iExo];
     chrono = { depuis: r.depuis, cible: r.cible, sonne: false, exo: { i: r.iExo, slug: exo.exercise_slug }, conseille: reposDuPlan(r.iExo, r.iSerie).conseille,
                question: questionDuRepos(r.iExo, r.iSerie) };
@@ -6818,6 +6837,7 @@
       surPasser: function () {
         // 02/12/2026 (Q41) — un toucher sur un repos CONSEILLÉ l'arrête pour cet exercice : les séries suivantes n'arment plus rien.
         if (chrono && chrono.conseille && chrono.exo) conseilArrete[cleConseil(chrono.exo.slug)] = true;
+        noterReposPasse();
         eteindreChrono();
       },
       question: vueDeLaQuestion(chrono.question)
@@ -7097,7 +7117,43 @@
     var cle = iExo + ':' + iSerie, maintenant = Date.now();
     if (dernierToucherOk.cle === cle && maintenant - dernierToucherOk.quand < ANTI_REBOND_OK_MS) return Promise.resolve();
     dernierToucherOk = { cle: cle, quand: maintenant };
+    tenirLaLigne(iExo, iSerie);
     return validerSerie(iExo, iSerie);
+  }
+
+  // Carnet (10/12/2026, relevé D1) — LA LIGNE TOUCHÉE NE BOUGE PAS. Après une validation, une ligne peut apparaître ou disparaître
+  // AU-DESSUS de celle qu'on vient de toucher (l'annonce des chauffes qui s'efface, la réaction du coach d'une série d'avant qui
+  // change) : la page glissait sous le doigt, et un second toucher rapide tombait sur la coche VOISINE — une autre case, que
+  // l'anti-rebond (184) ne connaît pas : une série jamais faite était validée. Après chaque redessin de la séance pendant
+  // TENUE_DE_LIGNE_MS (`recalerLaLigne`, appelé par `rendreSeance`), la page défile du même écart pour que la ligne touchée reste
+  // où elle était. Le moindre geste de la personne (toucher, molette, clavier, champ) ou un défilement venu d'ailleurs la lâche.
+  // Valider plusieurs séries à la suite reste aussi rapide : chaque coche est où le doigt l'attend. Rien n'est calculé ni écrit.
+  // Aucune boucle par image : une mesure par redessin (le banc de vitesse compte la validation).
+  var TENUE_DE_LIGNE_MS = 1500;
+  var ligneTenue = null;   // { sel, haut, attendue, fin }
+  var GESTES_QUI_LACHENT = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'];
+  function lacherLaLigne() {
+    if (!ligneTenue) return;
+    ligneTenue = null;
+    GESTES_QUI_LACHENT.forEach(function (g) { doc.removeEventListener(g, lacherLaLigne, true); });
+  }
+  function positionDeLaPage() { return Number(racine.scrollY) || 0; }
+  function tenirLaLigne(iExo, iSerie) {
+    lacherLaLigne();
+    var sel = '#blocs-seance .serie[data-iexo="' + iExo + '"][data-iserie="' + iSerie + '"]';
+    var n = doc.querySelector(sel);
+    if (!n || typeof racine.scrollBy !== 'function') return;
+    ligneTenue = { sel: sel, haut: n.getBoundingClientRect().top, attendue: positionDeLaPage(), fin: Date.now() + TENUE_DE_LIGNE_MS };
+    GESTES_QUI_LACHENT.forEach(function (g) { doc.addEventListener(g, lacherLaLigne, true); });
+  }
+  function recalerLaLigne() {
+    var t = ligneTenue;
+    if (!t) return;
+    if (Date.now() > t.fin || Math.abs(positionDeLaPage() - t.attendue) >= 1) { lacherLaLigne(); return; }
+    var m = doc.querySelector(t.sel);
+    if (!m) return;
+    var ecart = m.getBoundingClientRect().top - t.haut;
+    if (Math.abs(ecart) >= 1) { racine.scrollBy(0, ecart); t.attendue = positionDeLaPage(); }
   }
 
   // ══ 185 — LA SAISIE VÉRIFIÉE (ECRAN-SAISIE « La question de vraisemblance ») ══════════════════════════════════════
@@ -7188,6 +7244,18 @@
     if (elastiqueDeLaGrille(exo.exercise_slug)) return null;
     return faits.vraisemblanceDeLaSerie(saisieDeLaSerie(iExo, iSerie), contexteDeVraisemblance(iExo, iSerie));
   }
+  // Carnet (10/12/2026, relevé D2) — LA CORRECTION D'UNE SÉRIE VALIDÉE : les champs tapés (`champs`, colonnes de `sets`) passés à la
+  // même règle qu'à la validation ; `null` ou la question. Un refus sur place (reps négatives ou décimales) reste celui de la frappe.
+  var correctionsRetenues = {};   // id de la série -> { colonne: valeur tapée } : une correction qui attend sa question
+  function questionDeCorrection(iExo, iSerie, champs) {
+    var exo = seance.exercices[iExo];
+    if (!exo || elastiqueDeLaGrille(exo.exercise_slug)) return null;
+    var saisie = saisieDeLaSerie(iExo, iSerie);
+    if (champs.charge_kg !== undefined) saisie.charge = Modele.lireNombre(champs.charge_kg);
+    if (champs.reps !== undefined) saisie.reps = Modele.lireNombre(champs.reps);
+    var q = faits.vraisemblanceDeLaSerie(saisie, contexteDeVraisemblance(iExo, iSerie));
+    return q && !q.refus ? q : null;
+  }
   // Après l'écriture : le record qui dépasse le meilleur de plus de 20 % demande un mot de plus, avant le journal (immuable).
   function questionDuRecordApres(iExo, iSerie) {
     var exo = seance.exercices[iExo];
@@ -7203,6 +7271,25 @@
     if (!b) return;
     var slug = seance.exercices[iExo].exercise_slug;
     retirerQuestionDeSaisie(iExo, iSerie);
+    // Carnet (D2) — la question d'une CORRECTION : la série est déjà validée ; « Oui » ou la valeur proposée écrit la correction
+    // retenue, « Corriger » la laisse comme avant et rend la case. Rien d'autre ne change : la série reste validée.
+    if (e.mode === 'correction') {
+      if (b.action === 'corriger') {
+        await apresGeste({ structure: false });
+        Rendu.focusChamp($('blocs-seance'), iExo, iSerie, e.champ || 'charge_kg');
+        return;
+      }
+      var champs = Object.assign({}, e.champs || {});
+      if (b.action === 'garder') await compterUnOui(slug, e.q.genre);
+      if (b.action === 'reps') champs.reps = b.valeur;
+      if (b.action === 'charge') champs.charge_kg = b.valeur;
+      seance = Seance.modifierSerie(seance, iExo, iSerie, champs);
+      if (b.action === 'manquee' || b.action === 'mal') seance = Seance.marquerManquee(seance, iExo, iSerie);
+      if (b.action === 'mal') seance = Seance.marquerDouleur(seance, iExo);
+      await apresGeste();
+      await observerSerie(iExo, iSerie);
+      return;
+    }
     if (e.mode === 'record') {
       // Après l'écriture : « Non, ne compte pas » garde la série au journal et la sort du calcul ; « Oui » ne change rien.
       if (b.action === 'hors_calcul') {
@@ -7427,7 +7514,10 @@
       if (!n || !racine.scrollBy) return;
       var haut = ong && !ong.hidden ? ong.getBoundingClientRect().top : racine.innerHeight;
       var bas = n.getBoundingClientRect().bottom;
-      if (bas > haut - 8) racine.scrollBy(0, Math.ceil(bas - haut + 16));
+      if (bas > haut - 8) {
+        lacherLaLigne();   // Carnet (D1) — ce défilement voulu ne se bat pas avec la ligne tenue
+        racine.scrollBy(0, Math.ceil(bas - haut + 16));
+      }
     } catch (e) { /* un confort de lecture : jamais un geste cassé */ }
   }
 
@@ -11711,6 +11801,15 @@
           retirerQuestionDeSaisie(i, j);
           Rendu.retirerQuestion($('blocs-seance'), i, j);
         }
+        // Carnet (10/12/2026, relevé D2) — UNE SÉRIE VALIDÉE QU'ON CORRIGE PASSE PAR LA MÊME QUESTION QU'À LA VALIDATION (185), à la
+        // SORTIE de la case, jamais pendant la frappe. Une valeur qui la déclencherait n'est pas écrite : elle est retenue
+        // (`correctionsRetenues`) et la question vient à la sortie (`surChampQuitte`). Une valeur sans question s'écrit comme avant.
+        var s0 = seance.exercices[i] && seance.exercices[i].series[j];
+        if (s0 && s0.id && Seance.partEnBase(s0)) {
+          var retenue = Object.assign({}, correctionsRetenues[s0.id] || {}, defObjet(champ, valeur));
+          if (questionDeCorrection(i, j, retenue)) { correctionsRetenues[s0.id] = retenue; return; }
+          delete correctionsRetenues[s0.id];
+        }
         seance = Seance.modifierSerie(seance, i, j, defObjet(champ, valeur));
         rafraichirConstats();
         await apresGeste({ rendre: false });
@@ -11770,6 +11869,20 @@
       surChampQuitte: function (i, j) {
         var s0 = seance && seance.exercices[i] && seance.exercices[i].series[j];
         if (!s0 || !Seance.partEnBase(s0)) return;
+        // Carnet (D2) — la correction retenue pose sa question maintenant ; le redessin ci-dessous la montre sous la série.
+        var retenue = s0.id ? correctionsRetenues[s0.id] : null;
+        var qc = retenue ? questionDeCorrection(i, j, retenue) : null;
+        if (qc) {
+          poserQuestionDeSaisie(i, j, 'correction', qc);
+          var entree = questionDe(i, j);
+          if (entree) entree.champs = retenue;
+        } else if (retenue) {
+          // Rien à demander finalement : la correction s'écrit, comme à la frappe.
+          seance = Seance.modifierSerie(seance, i, j, retenue);
+          apresGeste({ rendre: false }).then(function () { return observerSerie(i, j); })
+            .catch(function () { /* la file garde la séance */ });
+        }
+        if (s0.id) delete correctionsRetenues[s0.id];
         reactionPerimee = true;
         setTimeout(redessinerSiSaisieFinie, 0);
       },
@@ -12054,6 +12167,7 @@
     brancherReorg('blocs-seance');
     brancherAppuiLong('blocs-seance');
     rendrePiedReorg();
+    recalerLaLigne();   // Carnet (D1) — la ligne touchée reste sous le doigt
     // §9.11 (49-C) — plus aucun pari à l'affichage : chacun s'écrit à la
     // validation de SA série (`enregistrerPari`).
   }
@@ -13524,6 +13638,15 @@
     if (l && l.scrollIntoView) l.scrollIntoView({ block: 'center' });
   }
 
+  // Carnet (10/12/2026, relevé D8) — REPRENDRE UNE SÉANCE, C'EST RETROUVER LA SÉRIE QUI ATTEND (`Seance.serieOuReprendre`) ;
+  // rien de validé ou tout fait : le haut de la séance. Démarrer une séance l'ouvre toujours en haut (`demarrerSeance`) : elle
+  // héritait du défilement de la liste des routines.
+  function amenerALaReprise() {
+    var p = seance ? Seance.serieOuReprendre(seance) : null;
+    if (p) amenerEnVue(p);
+    else if (racine.scrollTo) racine.scrollTo(0, 0);
+  }
+
   // Ce qui part avec la séance abandonnée : ses lignes faites (`partEnBase`), chauffes comprises — le compte de
   // `compterAEffacer`, celui de la suppression d'un bloc et d'une séance terminée (chantier 39, C1).
   function aEffacerALAbandon() {
@@ -14118,7 +14241,7 @@
       surDemarrer: demarrerRoutineParId,
       // §9.18 — la même feuille que sur la rangée de Saisie, pour la routine montrée.
       surPeuDeTemps: function () { if (suivante) ouvrirPeuDeTemps(suivante.routine); },
-      surReprendre: function () { allerA(Routeur.SAISIE, {}); rendreSeance(); },
+      surReprendre: function () { allerA(Routeur.SAISIE, {}); rendreSeance(); amenerALaReprise(); },
       surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); }
     });
   }
@@ -16001,7 +16124,7 @@
       // ramène : on consulte sans avoir l'impression d'avoir quitté.
       seanceEnCours: seance ? {
         titre: seance.titre || 'Séance',
-        surReprendre: function () { afficherSaisie(); }
+        surReprendre: function () { afficherSaisie(); amenerALaReprise(); }
       } : null,
       derniere: derniere,
       record: record,

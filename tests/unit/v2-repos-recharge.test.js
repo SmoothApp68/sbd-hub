@@ -85,7 +85,8 @@ describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question
       Plan: { reposApres: (x, iSerie, reposExo) => (x && x.chauffe === iSerie ? 60 : reposExo === undefined ? null : reposExo),
               reposEstConseille: () => false },
       planDeLExercice: (i) => (plan || {})[i] || null,
-      questionDuRepos: (i, j) => ({ iExo: i, iSerie: j, id: 'q' }) };
+      questionDuRepos: (i, j) => ({ iExo: i, iSerie: j, id: 'q' }),
+      reposDejaPasse: () => false };   // carnet (D9) : aucun repos passé ici
     vm.createContext(ctx);
     vm.runInContext(extraire('cleConseil') + extraire('reposDuPlan') + extraire('reprendreChrono') + '\nthis.reprendreChrono = reprendreChrono;', ctx);
     return ctx;

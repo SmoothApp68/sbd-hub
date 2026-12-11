@@ -2308,6 +2308,7 @@
     CARTE_JOURS: CARTE_JOURS,
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
+    choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas,
     lieesDe: lieesDe,

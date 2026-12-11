@@ -20,7 +20,7 @@ const entree = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 's
 const fait = (e, c) => {
   const brut = G.generer(c || cat, JSON.parse(JSON.stringify(e)));
   const cibles = T.ciblesPour({ objectif: 'muscle', reglage: e.reglage, priorites: e.priorites });
-  return { brut, cibles, res: T.remplir(brut, cibles, { catalogue: c || cat, entree: e }) };
+  return { brut, cibles, res: T.remplir(brut, cibles, { catalogue: c || cat, entree: e, dureeMin: 999 }) };
 };
 const slugs = (rts) => [].concat(...rts.map((rt) => rt.exercices.map((l) => l.exercise_slug)));
 

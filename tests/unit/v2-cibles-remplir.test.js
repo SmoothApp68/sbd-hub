@@ -55,7 +55,7 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
       const e = entreeDe({ materiel, jours, priorites, menager });
       const brut = G.generer(cat, JSON.parse(JSON.stringify(e)));
       const cibles = T.ciblesPour({ objectif: 'muscle', reglage, priorites });
-      const res = T.remplir(brut, cibles, { catalogue: cat, entree: e });
+      const res = T.remplir(brut, cibles, { catalogue: cat, entree: e, dureeMin: 999 });
       lignes.push({ id: [materiel, jours, reglage, priorites.join('+') || '-', menager.join('+') || '-'].join(' '),
         e, brut, cibles, res, avant: bloquants(brut, e), apres: bloquants(res.routines, e) });
     };

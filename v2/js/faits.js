@@ -2278,6 +2278,17 @@
         bs.push(bouton('Corriger', 'corriger'));
         return question('reps_haut', Modele.nombreTexte(reps) + ' reps ? La cible : ' + Modele.nombreTexte(cible) + '.', bs);
       }
+      // Carnet (11/12/2026, vérification de #840 sur le compte test) — CORRIGER UNE SÉANCE PASSÉE : l'Édition n'a pas de coach, donc pas de
+      // cible, et « 89 » à la place de « 9 » passait sans un mot. Sans cible, la correction se compare aux reps qu'elle remplace (`repsAvant`),
+      // à la même borne (2,5 fois) : « 89 reps ? Avant : 9. »
+      var avantC = nombreOuNul(c.repsAvant);
+      if (reps !== null && travaille && cible === null && avantC !== null && avantC > 0 && reps > REPS_PLAFOND_CIBLE * avantC) {
+        var corrigeA = repsPlausible(reps, Math.floor(REPS_PLAFOND_CIBLE * avantC));
+        var bsA = [bouton('Oui, ' + Modele.nombreTexte(reps), 'garder', corrigeA === null)];
+        if (corrigeA !== null) bsA.push(bouton(Modele.nombreTexte(corrigeA), 'reps', true, corrigeA));
+        bsA.push(bouton('Corriger', 'corriger'));
+        return question('reps_haut', Modele.nombreTexte(reps) + ' reps ? Avant : ' + Modele.nombreTexte(avantC) + '.', bsA);
+      }
       if (!aSesHabitudes) return null;
 
       var seuilHaltere = seuilAbsoluDesHalteres(s.equipement);

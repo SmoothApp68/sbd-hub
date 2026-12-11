@@ -58,3 +58,23 @@ describe('l’écran', () => {
     expect(c.querySelectorAll('.etq-record')).toHaveLength(0);
   });
 });
+
+// Carnet (11/12/2026, vérification de #840 sur le compte test) — en Édition d'une séance passée, pas de coach donc pas de cible :
+// « 89 » à la place de « 9 » passait sans question. La correction se compare aux reps qu'elle remplace.
+describe('corriger une séance passée : la question sans cible', () => {
+  const f = () => faits();
+  test('DISCRIMINANT — sans cible, 89 au lieu de 9 pose « 89 reps ? Avant : 9. »', () => {
+    const q = f().vraisemblanceDeLaSerie({ reps: 89, charge: 85, type: 'travail' }, { repsAvant: 9 });
+    expect(q && q.genre).toBe('reps_haut');
+    expect(q.texte).toBe('89 reps ? Avant : 9.');
+  });
+  test('témoin : une correction plausible (9 → 10) ne demande rien ; la cible, quand elle existe, garde la main', () => {
+    expect(f().vraisemblanceDeLaSerie({ reps: 10, charge: 85, type: 'travail' }, { repsAvant: 9 })).toBeNull();
+    const q = f().vraisemblanceDeLaSerie({ reps: 89, charge: 85, type: 'travail' }, { repsAvant: 9, cible: 8 });
+    expect(q.texte).toBe('89 reps ? La cible : 8.');
+  });
+  test('app.js passe les reps remplacées à la question de la correction', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(src).toMatch(/Object\.assign\(contexteDeVraisemblance\(iExo, iSerie\), \{ repsAvant: avant \}\)/);
+  });
+});

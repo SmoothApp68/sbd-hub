@@ -7253,7 +7253,9 @@
     var saisie = saisieDeLaSerie(iExo, iSerie);
     if (champs.charge_kg !== undefined) saisie.charge = Modele.lireNombre(champs.charge_kg);
     if (champs.reps !== undefined) saisie.reps = Modele.lireNombre(champs.reps);
-    var q = faits.vraisemblanceDeLaSerie(saisie, contexteDeVraisemblance(iExo, iSerie));
+    // Carnet (11/12/2026) — les reps que la correction remplace : la référence quand il n'y a pas de cible (une séance passée, en Édition).
+    var avant = exo.series[iSerie] ? Modele.lireNombre(exo.series[iSerie].reps) : null;
+    var q = faits.vraisemblanceDeLaSerie(saisie, Object.assign(contexteDeVraisemblance(iExo, iSerie), { repsAvant: avant }));
     return q && !q.refus ? q : null;
   }
   // Après l'écriture : le record qui dépasse le meilleur de plus de 20 % demande un mot de plus, avant le journal (immuable).

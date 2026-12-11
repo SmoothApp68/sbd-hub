@@ -3355,9 +3355,14 @@
   // validée, `x.carteParis` : « un cran dessous »), puis pour la séance (`plan.formeDuJour` et `x.carteForme`). Il rédige sous capture
   // (I26) et pose, sur les lignes qui restent, la fourchette (jamais la charge : la charge ne change que par « Prendre X kg »,
   // un geste de `sessions.gestes`). L'écran lit ; il ne calcule rien. Rien n'est écrit dans une série.
-  var GESTES_DU_COACH = /^(rate_|forme_|paris_|cran_)/;
+  // Les gestes de RÉACTION : ceux dont les préfixes disent qu'ils réagissent à un raté, à la forme, à un pari ou à un cran. La liste fermée des
+  // gestes du coach est `Seance.GESTES_DU_COACH` (elle valide l'écriture) ; `tests/unit/v2-cablage-gestes.test.js` prouve que chaque geste de
+  // la liste est soit lu ici (préfixe), soit lu à part (`GESTES_LUS_A_PART`), jamais ni l'un ni l'autre.
+  var PREFIXES_DE_REACTION = /^(rate_|forme_|paris_|cran_)/;
+  // Lus ailleurs, par leur propre lecteur : `veille_legere*` par `veilleLegereDesGestes`, `gros_retente*` par `retenteDe`.
+  var GESTES_LUS_A_PART = ['veille_legere', 'veille_legere_annulee', 'gros_retente', 'gros_retente_annulee'];
   function gestesDuCoach(seance) {
-    return (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return g && typeof g.geste === 'string' && GESTES_DU_COACH.test(g.geste); });
+    return (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return g && typeof g.geste === 'string' && PREFIXES_DE_REACTION.test(g.geste); });
   }
   function laLigneAUnSens(l) { return (l.type === 'travail' || l.type === 'recul') && l.role !== 'hors'; }
   // Pose une visée et une fourchette sur une ligne non validée, ni figée : la ligne, son fantôme, son pré-remplissage et son pari.
@@ -10834,6 +10839,7 @@
     get REPOS_APRES_CHAUFFES() { return Moteur().REPOS_APRES_CHAUFFES; },
     refuserChauffes: refuserChauffes,
     accepterChauffes: accepterChauffes,
+    gestesDuCoach: gestesDuCoach, PREFIXES_DE_REACTION: PREFIXES_DE_REACTION, GESTES_LUS_A_PART: GESTES_LUS_A_PART,
     veilleDuJour: veilleDuJour, noterVeilleDuJour: noterVeilleDuJour, veilleLegereDesGestes: veilleLegereDesGestes, retenteDe: retenteDe, causesTues: causesTues,
     refusChauffesDe: refusChauffesDe, miseEnSilence: miseEnSilence, annulerRefusChauffes: annulerRefusChauffes,
     SERIES_DEPART_PROGRESSER: SERIES_DEPART_PROGRESSER,

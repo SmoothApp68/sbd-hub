@@ -3756,6 +3756,7 @@
     noterGeste: noterGeste,
     gestesPropres: gestesPropres,
     GESTES: GESTES,
+    GESTES_DU_COACH: GESTES_DU_COACH,
     GESTES_NOTES: GESTES_NOTES,
     precedent: precedent,
     correspondant: correspondant,

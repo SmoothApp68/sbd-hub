@@ -1131,7 +1131,6 @@
   var api = {
     MOI: MOI, INCONNU: INCONNU, DEMANDE: DEMANDE, SUIVI: SUIVI, MUTUEL: MUTUEL,
     CHAMPS_INTERDITS: CHAMPS_INTERDITS,
-    JOURS_DU_FIL: 30,
     cercleDe: cercleDe,
     voitLeCalendrier: voitLeCalendrier,
     voitLeDetail: voitLeDetail,

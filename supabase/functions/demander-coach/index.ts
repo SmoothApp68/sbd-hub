@@ -21,7 +21,6 @@
 // ni la phrase, ni l'intention ne sont gardées (le compte des demandes `hors_liste` est noté pour plus tard : voir `// À NOTER`).
 // Base (Claude.ai) : profiles.coach_parler_accord_a (timestamptz NULL). Modèle, délai, CORS : ceux de « Pourquoi ».
 //
-// ⚠️ Les dossiers voisins `anthropic-proxy` et `coach-ai` sont du v1 archivé : non déployés, non touchés.
 // ============================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';

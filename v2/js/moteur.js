@@ -12332,7 +12332,6 @@
   //
   // La référence est la charge de la consigne FIGÉE (la ligne, pas le test) :
   // une montée en séance ne change aucune chauffe.
-  var BARRE_VIDE = 20;
   var SEUIL_BARRE_LOURDE = 70;
   var SEUIL_DIZAINE = 100;
   var CRAN_PAR_DEFAUT = 2.5;
@@ -14902,7 +14901,6 @@
     voisineDeLaSalle: voisineDeLaSalle,
     dansLaSalle: dansLaSalle,
     arrondieALaSalle: arrondieALaSalle,
-    BARRE_VIDE: BARRE_VIDE,
     SOULEVES_AU_SOL: SOULEVES_AU_SOL,
     monteeDeChauffe: monteeDeChauffe, brancherBarreDeLaSalle: brancherBarreDeLaSalle, barreDesChauffes: barreDesChauffes, chargeDeLaChauffeAjoutee: chargeDeLaChauffeAjoutee,
     plafondDeLaChauffeAjoutee: plafondDeLaChauffeAjoutee, repsDuMouvement: repsDuMouvement,

@@ -487,10 +487,6 @@
   }
 
   // ── Les phrases (fixes ; VOIX-DU-COACH « Les notes (250) ») ───────────────────
-  function rangsTexte(p, total) {
-    var r = p.rangs || [];
-    return r.map(function (j) { return j + 1; });
-  }
   // La désignation des séries : « dernière série », « séries 2 et 3 », « toutes les séries ». `p.rangs` : les rangs dans `exo.series`,
   // `p.nFaites` / `p.derniere` : posés par `ligne` depuis la séance.
   function designation(p, ctx) {

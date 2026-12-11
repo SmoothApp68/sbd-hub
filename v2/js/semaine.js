@@ -122,6 +122,27 @@
     return out;
   }
 
+  // ⚠️ LE COMPTAGE DES COMPOSÉS (11/12/2026, AMENDEMENT-COMPTAGE-DES-COMPOSES, convention TrainHub étiquetée K, inspirée de Pelland & Zourdos,
+  // préprint) : un exercice ne met pas plus de DEUX muscles à 1 ; les autres muscles principaux du catalogue passent à ½ (squat : quadriceps et
+  // fessiers 1, adducteurs ½ ; soulevé : ischios et fessiers 1, bas du dos ½). Les adducteurs et le bas du dos sont rangés en dernier : ils passent
+  // à ½ avant tout autre. Les secondaires (½) et stabilisateurs (¼) ne changent pas ; une isolation (un seul muscle principal) ne change pas.
+  // « ½ » dit « compté à moitié », jamais « non travaillé ». UNE carte, ici ; le constructeur de programme (`construction-par-cibles.js`) la lit par
+  // `sommeDesSeries(lignes, { compose: true })`. `musclesPonderes` (le volume affiché, les bilans, le jeu) NE CHANGE PAS tant qu'Aurélien n'a pas décidé.
+  var PRINCIPAUX_INDIRECTS = ['adducteurs', 'bas_du_dos'];
+  var PRINCIPAUX_A_1_MAX = 2;
+  function musclesDeComptage(exo) {
+    var base = musclesPonderes(exo);
+    var prim = base.filter(function (x) { return x.role === 'primaire'; });
+    if (prim.length <= PRINCIPAUX_A_1_MAX) return base;
+    var ordre = prim.map(function (x, i) { return { m: x.muscle, i: i, ind: PRINCIPAUX_INDIRECTS.indexOf(x.muscle) >= 0 ? 1 : 0 }; })
+      .sort(function (a, b) { return a.ind - b.ind || a.i - b.i; });
+    var a1 = {};
+    ordre.slice(0, PRINCIPAUX_A_1_MAX).forEach(function (o) { a1[o.m] = true; });
+    return base.map(function (x) {
+      return x.role === 'primaire' && !a1[x.muscle] ? { muscle: x.muscle, role: x.role, poids: POIDS_DES_MUSCLES.secondaire } : x;
+    });
+  }
+
   // Au centième (65) : ¼ et ¾ se gardent entiers (au dixième, 0,25 devenait 0,3
   // et 1,75 devenait 1,8). Avec des poids 1 et ½ seulement, rien ne change.
   function auCentieme(x) { return Math.round(x * 100) / 100; }
@@ -131,11 +152,11 @@
   // Rend `{ muscle: total }` brut (non arrondi) : n × le poids de `musclesPonderes`. Le volume fait
   // (`volumeParMuscle`), le programme que le générateur compose et celui que les équilibres relisent
   // la LISENT ; aucune autre boucle n'additionne des poids de muscles. Une fiche absente ne compte pour rien.
-  function sommeDesSeries(lignes) {
-    var total = {};
+  function sommeDesSeries(lignes, opt) {
+    var total = {}, compose = !!(opt && opt.compose);
     (lignes || []).forEach(function (l) {
       if (!l) return;
-      musclesPonderes(l.exo).forEach(function (x) {
+      (compose ? musclesDeComptage(l.exo) : musclesPonderes(l.exo)).forEach(function (x) {
         if (!x.muscle) return;
         total[x.muscle] = (total[x.muscle] || 0) + x.poids * l.n;
       });
@@ -464,6 +485,7 @@
     porteDuVolume: porteDuVolume,
     POIDS_DES_MUSCLES: POIDS_DES_MUSCLES,
     musclesPonderes: musclesPonderes,
+    musclesDeComptage: musclesDeComptage,
     sommeDesSeries: sommeDesSeries,
     compteSeriesTravail: compteSeriesTravail,
     estSerieDeMusculation: estSerieDeMusculation,

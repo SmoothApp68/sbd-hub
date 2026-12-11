@@ -217,7 +217,8 @@ describe('60-1 — le branchement dans app.js', () => {
   // 126 — le champ vide montre les suggestions (ES §7 quindecies.11) : on tape « exo », que tous les noms portent.
   const CAT = [];
   for (let i = 1; i <= 40; i++) CAT.push({ slug: 'a' + i, nom: 'Exo Aaa ' + (i < 10 ? '0' : '') + i, equipement: 'machine' });
-  for (let i = 1; i <= 5; i++) CAT.push({ slug: 'z' + i, nom: 'Exo Zzz ' + i, equipement: 'haltere' });
+  // Carnet (11/12/2026) — des noms de même longueur : le départage « nom le plus court » ne joue pas, l'alphabet départage.
+  for (let i = 1; i <= 5; i++) CAT.push({ slug: 'z' + i, nom: 'Exo Zzz 0' + i, equipement: 'haltere' });
 
   function bacCatalogue(profil, comptes) {
     const sorties = [];

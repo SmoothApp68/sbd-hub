@@ -70,9 +70,9 @@ def cle(index, s, mots, faits, ctx, materiel, ecartes, habitudes=None):
     g = 0 if (n or e['nature'] == 'force') and not (not n and e.get('hors_salle')) else (2 if e.get('hors_salle') else 1)
     h = (habitudes or {}).get(e.get('equipement') or 'aucun', 0)
     nom = replier(e['nom'])
-    # Carnet (11/12/2026) — le départage avant l'alphabet : le matériel habituel, puis le nom le plus court.
+    # Carnet (11/12/2026) — le départage avant l'alphabet : le matériel habituel, puis le nom le plus court ; une recherche tapée seulement.
     return (1 if s in ecartes else 0, 0 if c < 2 else 1, g, c, -n, va(e, s, ctx),
-            1 if (not n and hors_materiel(e, materiel)) else 0, -h, len(nom), nom)
+            1 if (not n and hors_materiel(e, materiel)) else 0, -h if mots else 0, len(nom) if mots else 0, nom)
 
 def chercher(index, requete, faits=None, ctx=None, materiel=None, ecartes=(), exclu=None, filtre=None, limite=30):
     faits = faits or {}; ctx = ctx or {}

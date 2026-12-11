@@ -1920,14 +1920,15 @@
   // Carnet (11/12/2026, Aurélien) — LE DÉPARTAGE avant l'alphabet : TON MATÉRIEL HABITUEL (les séances faites avec ce
   // matériel, tous exercices confondus : `habitudesDuMateriel`), puis LE NOM LE PLUS COURT (la version de base avant ses
   // variantes : « Élévation Latérale (Haltère) » avant « … Appui Poitrine (Haltère) »), puis l'alphabet. Avant, l'alphabet
-  // du nom entier rangeait toutes les variantes longues devant la base. Les critères d'avant ne changent pas.
+  // du nom entier rangeait toutes les variantes longues devant la base. Les critères d'avant ne changent pas. SEULEMENT UNE RECHERCHE
+  // TAPÉE : le champ vide (« Mes exercices », un filtre seul) reste dans l'ordre alphabétique, où l'on parcourt.
   function cle(ix, s, mots, o, habitudes) {
     var e = ix.ex[s], n = nombre(o.faits, s);
     var c = mots.length ? commence(ix, s, mots) : 0;
     var g = (n || estForce(e)) && !(!n && e.hors_salle) ? 0 : (e.hors_salle ? 2 : 1);
     return [o.ecartes.indexOf(s) >= 0 ? 1 : 0, c < 2 ? 0 : 1, g, c, -n, vaAvec(e, s, o.contexte),
             !n && horsMateriel(e, o.equipements, o.sansBarre) ? 1 : 0,
-            -(habitudes[e.equipement || 'aucun'] || 0), ix.replie[s].length, ix.replie[s]];
+            mots.length ? -(habitudes[e.equipement || 'aucun'] || 0) : 0, mots.length ? ix.replie[s].length : 0, ix.replie[s]];
   }
   // Le nombre de séances par matériel (`equipement`, « aucun » sans matériel), sommé sur les exercices faits.
   function habitudesDuMateriel(ix, faits) {

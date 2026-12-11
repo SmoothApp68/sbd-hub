@@ -173,7 +173,8 @@ describe('l’exercice en salle', () => {
     const note = { mode: 'derniere', jour: '2026-11-04', texte: 'genou gauche rentre un peu' };
     const c = rendre(s, { noteSousLeNom: () => note, brouillonNote: () => null });
     const exo = c.querySelector('.legende-exo');
-    const enfants = [...exo.children].map((n) => n.className.split(' ')[0]);
+    // Carnet (11/12/2026) — le chiffre du jour et « Pourquoi ? » partagent une ligne (`.ligne-heros`) : elle compte pour la consigne.
+    const enfants = [...exo.children].map((n) => (n.classList.contains('ligne-heros') ? 'consigne' : n.className.split(' ')[0]));
     expect(enfants.indexOf('consigne')).toBeGreaterThan(-1);
     expect(enfants.indexOf('consigne')).toBeLessThan(enfants.indexOf('encadre-exo'));
     expect(enfants.indexOf('legende-haut')).toBe(0);

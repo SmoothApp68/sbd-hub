@@ -175,7 +175,9 @@ describe('D2 — corriger une série validée', () => {
     expect(RENDU).toMatch(/selectionne: !!s\.faite && !vue\.programme/);
   });
   test('une correction qui appelle la question est retenue à la frappe et posée à la sortie (app.js)', () => {
-    expect(APP).toMatch(/if \(questionDeCorrection\(i, j, retenue\)\) \{ correctionsRetenues\[s0\.id\] = retenue; return; \}/);
+    // 11/12 — RIEN ne s'écrit pendant la frappe d'une série validée (« 8 » en tapant « 89 » s'écrivait) : tout attend la sortie.
+    expect(APP).toMatch(/correctionsRetenues\[s0\.id\] = Object\.assign\(\{\}, correctionsRetenues\[s0\.id\] \|\| \{\}, defObjet\(champ, valeur\)\);\s*\n\s*return;/);
+    expect(APP).toMatch(/\} else if \(retenue\) \{[\s\S]{0,120}seance = Seance\.modifierSerie\(seance, i, j, retenue\);/);
     expect(APP).toMatch(/poserQuestionDeSaisie\(i, j, 'correction', qc\)/);
     expect(extraire('repondreQuestionDeSaisie')).toMatch(/e\.mode === 'correction'/);
   });

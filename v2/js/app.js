@@ -11801,14 +11801,16 @@
           retirerQuestionDeSaisie(i, j);
           Rendu.retirerQuestion($('blocs-seance'), i, j);
         }
-        // Carnet (10/12/2026, relevé D2) — UNE SÉRIE VALIDÉE QU'ON CORRIGE PASSE PAR LA MÊME QUESTION QU'À LA VALIDATION (185), à la
-        // SORTIE de la case, jamais pendant la frappe. Une valeur qui la déclencherait n'est pas écrite : elle est retenue
-        // (`correctionsRetenues`) et la question vient à la sortie (`surChampQuitte`). Une valeur sans question s'écrit comme avant.
+        // Carnet (10/12/2026, relevé D2 ; 11/12, vérifié sur le compte test) — UNE SÉRIE VALIDÉE QU'ON CORRIGE NE S'ÉCRIT QU'À LA SORTIE
+        // DE LA CASE, après la même question qu'à la validation (185) si elle s'impose. Pendant la frappe, rien n'est écrit : la
+        // correction est retenue (`correctionsRetenues`) et `surChampQuitte` l'écrit ou pose la question. Écrire à chaque frappe
+        // enregistrait les chiffres de passage (« 8 » en tapant « 89 ») : le coach réagissait à « 8 », et « Corriger » laissait 8.
         var s0 = seance.exercices[i] && seance.exercices[i].series[j];
-        if (s0 && s0.id && Seance.partEnBase(s0)) {
-          var retenue = Object.assign({}, correctionsRetenues[s0.id] || {}, defObjet(champ, valeur));
-          if (questionDeCorrection(i, j, retenue)) { correctionsRetenues[s0.id] = retenue; return; }
-          delete correctionsRetenues[s0.id];
+        // Seulement la charge et les reps (les cases de la question, qui ont une sortie, `surChampQuitte`) : une durée au pavé ou au
+        // chrono, une distance, s'écrivent comme avant.
+        if (s0 && s0.id && Seance.partEnBase(s0) && (champ === 'charge_kg' || champ === 'reps')) {
+          correctionsRetenues[s0.id] = Object.assign({}, correctionsRetenues[s0.id] || {}, defObjet(champ, valeur));
+          return;
         }
         seance = Seance.modifierSerie(seance, i, j, defObjet(champ, valeur));
         rafraichirConstats();
@@ -11877,7 +11879,7 @@
           var entree = questionDe(i, j);
           if (entree) entree.champs = retenue;
         } else if (retenue) {
-          // Rien à demander finalement : la correction s'écrit, comme à la frappe.
+          // Rien à demander : la correction s'écrit, maintenant.
           seance = Seance.modifierSerie(seance, i, j, retenue);
           apresGeste({ rendre: false }).then(function () { return observerSerie(i, j); })
             .catch(function () { /* la file garde la séance */ });

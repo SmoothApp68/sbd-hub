@@ -8521,6 +8521,8 @@ const SETS_IMPORTES = [
     const taper = async (i, champ, v) => {
       const champs = [0, 1, 2, 3].map((k) => page.locator('.ligne-serie').nth(i).locator('input').nth(k));  // 158 — localisateurs
       await champs[champ].fill(String(v));
+      // Carnet (11/12/2026) — la correction d'une série validée s'écrit à la SORTIE de la case (le geste réel : on la quitte).
+      if (!taper.sansSortie) await champs[champ].evaluate((e) => e.blur());
     };
     // 135 — une correction monte par la file : on attend qu'elle soit en base (l'état que lit le contrôle).
     await taper(0, 1, 4);
@@ -8544,7 +8546,9 @@ const SETS_IMPORTES = [
       const idD2 = parRang(1).set_observe;
       const repsD2 = () => (base.sets.find((x) => x.id === idD2) || {}).reps;
       const avantD2 = repsD2();
+      taper.sansSortie = true;
       await taper(0, 1, 99);
+      taper.sansSortie = false;
       // VOULU : l'absence d'une écriture ne se prouve par aucun état.
       await attendre(800 * RALENTI);
       ok('[D2] 99 reps tapées sur une série validée : rien ne s’écrit pendant la frappe, aucune question pendant la frappe',

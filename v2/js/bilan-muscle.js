@@ -1,7 +1,7 @@
 
 THBilanEcran.surDonnees(function(D){
 'use strict';
-document.body.innerHTML="<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b id=\"prog\"><\/b><\/i><\/div>\n  <div class=\"ex\" id=\"ex\"><\/div>\n  <section class=\"s\">\n    <div class=\"haut\" id=\"haut\">\n      <p class=\"lab0\" id=\"lab\"><\/p>\n      <p class=\"titre\" id=\"titre\"><\/p>\n      <p class=\"big\" id=\"g\"><span id=\"n\">0<\/span><small>&nbsp;%<\/small><\/p>\n      <p class=\"def0\" id=\"d\"><\/p>\n    <\/div>\n    <p class=\"bas\" id=\"b\"><\/p>\n  <\/section>\n  <div class=\"repli\" id=\"repli\"><\/div>\n<\/div>";
+(function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b id=\"prog\"><\/b><\/i><\/div>\n  <div class=\"ex\" id=\"ex\"><\/div>\n  <section class=\"s\">\n    <div class=\"haut\" id=\"haut\">\n      <p class=\"lab0\" id=\"lab\"><\/p>\n      <p class=\"titre\" id=\"titre\"><\/p>\n      <p class=\"big\" id=\"g\"><span id=\"n\">0<\/span><small>&nbsp;%<\/small><\/p>\n      <p class=\"def0\" id=\"d\"><\/p>\n    <\/div>\n    <p class=\"bas\" id=\"b\"><\/p>\n  <\/section>\n  <div class=\"repli\" id=\"repli\"><\/div>\n<\/div>");
 var $=function(s){return document.querySelector(s);};
 var tel=$('#tel'),cv=$('#c'),ex=$('#ex');
 var ERR='';function oops(where,e){ERR='Souci '+where+' : '+String(e&&e.message||e).slice(0,60);ex.textContent=ERR;ex.style.color='#e8a090';}

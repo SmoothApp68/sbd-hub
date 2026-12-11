@@ -173,7 +173,7 @@ describe('le socle servi : des documents sans script ni style en ligne (la CSP),
   test('le gabarit d’un écran n’écrit aucun attribut style (`document.body.innerHTML`)', () => {
     ECRANS.forEach((cle) => {
       const src = fs.readFileSync(path.join(V2, 'js', 'bilan-' + cle + '.js'), 'utf8');
-      const tpl = /document\.body\.innerHTML=("(?:[^"\\]|\\.)*");/.exec(src);
+      const tpl = /\}\)\(("(?:[^"\\]|\\.)*")\);/.exec(src.split('\n')[3]);
       expect(tpl).not.toBeNull();
       expect(JSON.parse(tpl[1])).not.toMatch(/style=/);
     });

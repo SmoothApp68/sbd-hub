@@ -1,7 +1,7 @@
 
 THBilanEcran.surDonnees(function(D){
 'use strict';
-document.body.innerHTML="<div class=\"tel\" id=\"tel\">\n  <div class=\"prog\"><i id=\"barre\"><\/i><\/div>\n  <div class=\"pastille\" id=\"pastille\"><\/div>\n  <div class=\"txt\"><div class=\"titre\">Ton année<\/div><\/div>\n  <div class=\"pied\">TRAINHUB<\/div>\n  <div class=\"repli\" id=\"repli\"><span class=\"an or\" id=\"ran\"><\/span><span class=\"ra\" id=\"ra\"><\/span><span class=\"rb\" id=\"rb\"><\/span><span class=\"trou\"><\/span><span class=\"rc\" id=\"rc\"><\/span><span class=\"rd\" id=\"rd\"><\/span><span class=\"re or\" id=\"re\"><\/span><\/div>\n<\/div>";
+(function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <div class=\"prog\"><i id=\"barre\"><\/i><\/div>\n  <div class=\"pastille\" id=\"pastille\"><\/div>\n  <div class=\"txt\"><div class=\"titre\">Ton année<\/div><\/div>\n  <div class=\"pied\">TRAINHUB<\/div>\n  <div class=\"repli\" id=\"repli\"><span class=\"an or\" id=\"ran\"><\/span><span class=\"ra\" id=\"ra\"><\/span><span class=\"rb\" id=\"rb\"><\/span><span class=\"trou\"><\/span><span class=\"rc\" id=\"rc\"><\/span><span class=\"rd\" id=\"rd\"><\/span><span class=\"re or\" id=\"re\"><\/span><\/div>\n<\/div>");
 // Les faits, TOUS FAITS par l'hôte (`D.faits` : a = tonnes, b = leur objet, c/d = l'exercice et sa charge ou le muscle, e = médailles ; un fait absent : vide).
 var TIRAGES = [{nom:'Ton année', pseudo:D.pseudo || '', f:D.faits}];
 var PARTAGE = false, Q = new URLSearchParams('');   // aucun réglage de test dans l'app

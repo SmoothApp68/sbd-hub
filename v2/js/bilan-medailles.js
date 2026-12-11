@@ -1,7 +1,7 @@
 
 THBilanEcran.surDonnees(function(D){
 'use strict';
-document.body.innerHTML="<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b><\/b><\/i><\/div>\n  <div class=\"ex\"><\/div>\n\n  <section class=\"s\" id=\"s2\">\n    <div class=\"haut\"><p class=\"lab\" id=\"lab2\"><\/p><p class=\"big\"><span id=\"n2\">0<\/span><\/p><\/div>\n    <p class=\"bas rev\" id=\"b2\"><span class=\"niv\" id=\"niv\"><\/span><br><small id=\"ors\"><\/small><\/p>\n  <\/section>\n  <\/div>";
+(function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b><\/b><\/i><\/div>\n  <div class=\"ex\"><\/div>\n\n  <section class=\"s\" id=\"s2\">\n    <div class=\"haut\"><p class=\"lab\" id=\"lab2\"><\/p><p class=\"big\"><span id=\"n2\">0<\/span><\/p><\/div>\n    <p class=\"bas rev\" id=\"b2\"><span class=\"niv\" id=\"niv\"><\/span><br><small id=\"ors\"><\/small><\/p>\n  <\/section>\n  <\/div>");
 var $=function(s){return document.querySelector(s);};
 var tel=$('#tel'),cv=$('#c');
 var PAST=D.pastille||'',EMB=window.top!==window,M=THModele,PREM=D.premier||[];

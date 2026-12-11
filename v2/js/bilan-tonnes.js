@@ -1,7 +1,7 @@
 
 THBilanEcran.surDonnees(function(D){
 'use strict';
-document.body.innerHTML="<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b><\/b><\/i><\/div>\n  <div class=\"ex\"><\/div>\n\n  <section class=\"s\" id=\"s0\">\n    <div class=\"haut\"><p class=\"lab lab0\" id=\"lab0\"><\/p><p class=\"big big0\" id=\"g0\"><span id=\"n0\">0<\/span><small> t<\/small><\/p><p class=\"def0\" id=\"d0\"><\/p><p class=\"def0 prev0\" id=\"p0\"><\/p><\/div>\n    <p class=\"bas bas0\" id=\"b0\"><span id=\"b0a\"><\/span><br><small id=\"b0b\"><\/small><\/p>\n  <\/section>\n\n  <\/div>";
+(function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b><\/b><\/i><\/div>\n  <div class=\"ex\"><\/div>\n\n  <section class=\"s\" id=\"s0\">\n    <div class=\"haut\"><p class=\"lab lab0\" id=\"lab0\"><\/p><p class=\"big big0\" id=\"g0\"><span id=\"n0\">0<\/span><small> t<\/small><\/p><p class=\"def0\" id=\"d0\"><\/p><p class=\"def0 prev0\" id=\"p0\"><\/p><\/div>\n    <p class=\"bas bas0\" id=\"b0\"><span id=\"b0a\"><\/span><br><small id=\"b0b\"><\/small><\/p>\n  <\/section>\n\n  <\/div>");
 var $=function(s){return document.querySelector(s);};
 var tel=$('#tel'),cv=$('#c');
 var PAST=D.pastille||'',EMB=window.top!==window,M=THModele,O=D.objet;
@@ -423,7 +423,7 @@ function build1(){
     /* la légende compte les arrivées : « 3 éléphants d'Afrique », puis « ≈ 8 éléphants d'Afrique » et ce que vaut un objet */
     var done=whole>=N;
     b0a.style.opacity=whole>0||reduce?1:0;
-    b0a.innerHTML=whole===0&&!reduce?'':'≈ '+((done||reduce)?'<em>':'<em class="dim">')+(reduce?N:whole)+' '+(whole===1&&!reduce?V.nom1:V.nom)+'</em>';
+    b0a.textContent='';if(!(whole===0&&!reduce)){b0a.appendChild(document.createTextNode('≈ '));var em=document.createElement('em');if(!(done||reduce))em.className='dim';em.textContent=(reduce?N:whole)+' '+(whole===1&&!reduce?V.nom1:V.nom);b0a.appendChild(em);}
     b0b.style.opacity=(done&&t>tEnd-0.3)||reduce?0.7:0;
     if(lightsPts)lightsPts.material.opacity=0.75+0.2*Math.sin(t*2.1);
     /* caméra : lent travelling circulaire + légère avancée (≈ grue de cinéma), cadrée pour tout contenir à la fin */

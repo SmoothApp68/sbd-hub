@@ -17,6 +17,7 @@ const EXCEPTIONS = [
   { re: /si tu restes à/, raison: 'la carte « plus léger que prévu » de la réaction en séance (MOTEUR §9.39, I115 à I122)' },
   { re: /te les compte : tu restes à/, raison: 'le détail du dépassement (MOTEUR §9.x, I71) : une carte, pas la consigne' },
   { re: /'Une rep de plus à '/, raison: 'la phrase de la médaille BRONZE (`phraseDeRecord`, MOTEUR §9.23, delta du 11/12/2026) : un fait de record, jamais la consigne' },
+  { re: /'(?:un poids jamais soulevé, ou 3 reps de plus|1 ou 2 reps de plus à un poids déjà fait)/, raison: 'la LÉGENDE des niveaux de médaille de l’écran « Ton année » (annee.js, `LEGENDE_DES_MEDAILLES`, règle de `Modele.recordsBattus`, MOTEUR §9.23 delta du 11/12/2026) : une définition de niveau, jamais la consigne' },
   { re: /sans rep de plus|pas de rep de plus|jamais une rep de plus/, raison: 'les négations de reprise et de bord (exemptées d’I162 sens 2, vérifiées par la négation : jamais devant monte_reps)' }
 ];
 
@@ -53,7 +54,7 @@ describe('un seul endroit pour les mots du verbe', () => {
   });
   test('chaque exception est utilisée (la liste dit ce qui est)', () => {
     const toutes = [];
-    fichiers.forEach((f) => lignesDeCode(f).forEach((l) => { if (!l.dedans && /rep de plus|tu restes à|Tu restes à/.test(l.code)) toutes.push(l.code); }));
+    fichiers.forEach((f) => lignesDeCode(f).forEach((l) => { if (!l.dedans && /reps? de plus|tu restes à|Tu restes à/.test(l.code)) toutes.push(l.code); }));
     EXCEPTIONS.forEach((e) => expect([e.raison, toutes.some((c) => e.re.test(c))]).toEqual([e.raison, true]));
   });
   test('un littéral écrit hors région est attrapé (discriminant)', () => {

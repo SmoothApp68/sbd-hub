@@ -798,7 +798,7 @@ const NOTIONS = [
       'charge et les reps d’un objectif tapées dans sa feuille (`objectif.js`, `lireSaisie`). 131 : la borne d’un champ ' +
       'de série (`rendu.js`, `champSerie` : au-delà de 400 km, le chiffre n’entre pas).' },
   { notion: 'les frères d’un exercice (même `mouvement` au catalogue, MOTEUR §13.6)', pr: '49-U20',
-    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js'],
+    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['freresPourLeMoteur', 'faitsDesFreres'], 'seance.js': ['freresProposes'],
                    'faits.js': ['barresDuBilan'], 'generateur.js': ['familleDeBarre'], 'parcours.js': ['parcours'] },
     interditAilleurs: { motif: /\.\s*mouvement\b|\[\s*(['"`])mouvement\1\s*\]/,
@@ -1136,7 +1136,7 @@ const NOTIONS = [
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
-    module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js'],
+    module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     par: ['volumeParMuscle'],
     raison: '217 : trois boucles additionnaient les poids de `musclesPonderes` (le volume fait, le volume que le ' +
       'générateur compose, le volume que les équilibres relisent dans les routines) ; une seule somme, lue par les trois. ' +

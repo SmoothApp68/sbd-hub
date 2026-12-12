@@ -59,12 +59,14 @@ describe('190 — le pas de la barre', () => {
   });
 
   const VOLUME = [[40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]]];
-  test.each([[0.5, 41, 42], [1.25, 42.5, 45], [2.5, 45, 45], [null, 42.5, 45]])(
+  // 12/12/2026 : le plafond d'un saut de plusieurs crans est à +10 % pour tous ; à 40 kg, deux crans de 5 kg (+12,5 %) le dépassent : la proposition plus haute part de 60 kg.
+  const VOLUME60 = VOLUME.map(([, r]) => [60, r]);
+  test.each([[0.5, 61, 62], [1.25, 62.5, 65], [2.5, 65, 65], [null, 62.5, 65]])(
     'LE DÉPASSEMENT (186) : disque %p → la proposition haute suit le cran (%p, puis %p)', (d, a, b) => {
       avec(d);
       const f = { reglage: 'franc' };
-      expect(consigne(VOLUME.concat([[40, [14, 14, 14]]]), f).consigne.haut.charge).toBe(a);
-      expect(consigne(VOLUME.concat([[40, [15, 15, 15]]]), f).consigne.haut.charge).toBe(b);
+      expect(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne.haut.charge).toBe(a);
+      expect(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne.haut.charge).toBe(b);
     });
 
   const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;   // non-débutant : le débutant ne monte que d'un cran (décision 142)

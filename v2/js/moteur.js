@@ -1640,12 +1640,11 @@
   var DEPASSEMENT_NORMAL_PART = 0.5;
   // ══ LA PRUDENCE : UNE TABLE, UNE FONCTION (chantier « Le coach en un fil », lot 4, principe P9, MOTEUR §9.13 bis) ═══════════════════════════════════════════
   // Les planchers et plafonds de prudence vivaient en cinq constantes éparses ; ils sont ICI, dans la table `PRUDENCE`, et UNE fonction, `prudence(o)`, les lit. Les noms
-  // historiques (`PLAFOND_SAUT`, `PLAFOND_SAUT_DEBUTANT`, `AGE_PLAFOND_BAS`, `RESERVE_PLANCHER`, `PLANCHER_DE_BARRE`) restent des alias de la table : leurs lecteurs
+  // historiques (`PLAFOND_SAUT`, `AGE_PLAFOND_BAS`, `RESERVE_PLANCHER`, `PLANCHER_DE_BARRE`) restent des alias de la table : leurs lecteurs
   // (le plan, ses invariants I154, I160, I205, I206, I241, la phrase de 65 ans) ne changent pas. ⚠️ `populationProtegee` décide AUSSI du jour sans (`jourSansOuvrable`), des
   // chutes, des lignes test et haute et de I160 : elle reste exportée sous son nom, c'est une projection de `prudence` (`.protegee`), jamais une copie.
   var PRUDENCE = {
-    plafondDeSaut: 0.15,          // le plafond d'un saut de plusieurs crans : convention de l'app (décision 186), aucune source ne le fixe ; l'ACSM 2009 donne +2 à 10 % pour une hausse ordinaire (moins pour les petits muscles)
-    plafondDeSautPrudent: 0.10,   // idem pour le débutant et les 65 ans et plus
+    plafondDeSaut: 0.10,          // le plafond d'un saut de plusieurs crans, POUR TOUS (12/12/2026, décision d'Aurélien) : l'ACSM 2009 donne +2 à 10 % pour une hausse ordinaire (moins pour les petits muscles) ; avant : 15 %, une convention sans source
     agePlafondBas: 65,            // « 65 ans et plus » (âge connu)
     repriseAgeJours: 28,          // « 65 ans et plus » (Q3, I290) : la reprise longue au-delà de 28 jours d'absence… CONVENTION prudente (comme les 84 jours), jamais une mesure
     repriseAgeFacteur: 2,         // … ET de plus de 2 fois l'écart habituel de l'exercice (au moins une séance sautée)
@@ -1655,14 +1654,12 @@
     plancherDeBarre: { squat: 1, couche: 1, militaire: 1, souleve: 2, jambes_tendues: 1 }
   };
   var PLAFOND_SAUT = PRUDENCE.plafondDeSaut;
-  var PLAFOND_SAUT_DEBUTANT = PRUDENCE.plafondDeSautPrudent;
 
   // ══ 191 (MOTEUR §9.1.2 bis, décision d'Aurélien du 30/10/2026) — LA PRUDENCE DE MONTÉE, SELON L'ÂGE ET L'EXPÉRIENCE ═══════════
   //
   // UN SEUL PRÉDICAT, lu par le plafond d'un saut (186), le calage de la première séance (187), le dépassement et les invariants
   // (I71, I73) : rien ne se recopie.
-  //   · PLAFOND À +10 % (au lieu de +15 %) pour les sauts de plusieurs crans : le débutant (`anciennete = moins_1_an`) OU
-  //     65 ans et plus, quelle que soit l'expérience ;
+  //   · PLAFOND À +10 % pour les sauts de plusieurs crans, POUR TOUS (12/12/2026 : il n'y a plus de plafond à 15 %, donc plus de plafond à part pour le débutant, l'âge ou « Me ménager ») ;
   //   · UN CRAN À LA FOIS (calage : réserve 3 ou plus → +1 cran ; dépassement : jamais deux ni trois crans) pour TOUT débutant
   //     (décision 142, 03/12/2026 : plus de seuil d'âge).
   //   · Un cran seul reste TOUJOURS permis : la prudence ne bloque jamais la montée, elle la ralentit.
@@ -1671,25 +1668,21 @@
   // Raison : les tendons s'adaptent plus lentement que les muscles, et plus encore avec l'âge (Magnusson et Kjaer, 2019, J Physiol) ; l'ACSM
   // recommande une progression prudente chez les plus âgés (position stand 2009).
   var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas;
-  var RAISON_PRUDENCE = { debutant: 'debutant', age: 'age', menager: 'menager' };
+  var RAISON_PRUDENCE = { debutant: 'debutant' };
   // 01/12/2026 (déc. 103, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, PAR UN CHAMP À PART : `o.reglage === 'prudent'` rend `menager: true`. Il ajoute des gardes de SÉCURITÉ seulement
   //   (le saut de plusieurs crans à +10 % au plus, calage compris ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée) et JAMAIS `protegee` : le rythme, le jour sans, la capacité tenue,
   //   les chutes et la réserve affichée ne le lisent pas. La réserve (2 sur la ligne, 1 sur la ligne de test : déc. 124) et le dépassement d'un cran existent déjà (`reserveVisee`, déc. 169).
   // `o` : `{ plus65, debutant, objectif, age, reglage }`. Rend `{ protegee, menager, plafond, unCran, raison, reservePlancher, plancherDeBarre }` : la ligne de la table PRUDENCE qui s'applique.
-  //   protegee : 65 ans et plus CONNUS (`plus65`), débutant, ou objectif Forme (jamais deviné) · plafond / unCran / raison : la prudence de montée (`age` : années révolues ou `null`,
-  //   absent : aucune règle d'âge) ; `raison` est `null` sans prudence · reservePlancher : 2 si protégée, sinon 0 · plancherDeBarre : celui de la barre `famille`, ou `null`.
+  //   protegee : 65 ans et plus CONNUS (`plus65`), débutant, ou objectif Forme (jamais deviné) · plafond (10 %, pour tous) / unCran / raison : la prudence de montée ; `raison` est `null` hors débutant · reservePlancher : 2 si protégée, sinon 0 · plancherDeBarre : celui de la barre `famille`, ou `null`.
   function prudence(o) {
     var x = o || {};
     var debutant = x.debutant === true;
-    var a = nombre(x.age);
-    var age = a !== null && a >= 0 && a < 130 ? a : null;
-    var senior = age !== null && age >= AGE_PLAFOND_BAS;
     var unCran = debutant; // 03/12/2026 (déc. 142) : un cran à la fois pour TOUT débutant, sans âge (le seuil de 50 ans n'avait aucune source)
     var protegee = x.plus65 === true || debutant || Modele().specialiteDe(x.objectif).seance.protegee;
     var menager = x.reglage === 'prudent';
     return { protegee: protegee, menager: menager,
-             plafond: debutant || senior || menager ? PLAFOND_SAUT_DEBUTANT : PLAFOND_SAUT, unCran: unCran,
-             raison: debutant ? RAISON_PRUDENCE.debutant : senior ? RAISON_PRUDENCE.age : menager ? RAISON_PRUDENCE.menager : null,
+             plafond: PLAFOND_SAUT, unCran: unCran,
+             raison: debutant ? RAISON_PRUDENCE.debutant : null,
              reservePlancher: protegee ? RESERVE_PLANCHER : 0,
              plancherDeBarre: plancherDeBarre(x.famille === undefined ? null : x.famille) };
   }
@@ -1707,10 +1700,8 @@
   }
   // Une phrase du « Pourquoi » quand la prudence a changé ce que le coach propose. Un fait, pas de nombre.
   var PHRASE_UN_CRAN = 'Un cran à la fois : les tendons s’adaptent plus lentement que les muscles.';
-  var PHRASE_PLAFOND = 'Le saut reste limité : les tendons s’adaptent plus lentement que les muscles.';
-  var PHRASE_PLAFOND_MENAGER = 'Le saut reste limité : tu as choisi de te ménager.';
   function phrasePrudence(quoi, raison) {
-    return quoi === 'un_cran' ? PHRASE_UN_CRAN : quoi === 'plafond' ? (raison === RAISON_PRUDENCE.menager ? PHRASE_PLAFOND_MENAGER : PHRASE_PLAFOND) : null;
+    return quoi === 'un_cran' ? PHRASE_UN_CRAN : null;
   }
 
   // ── §9.26 (154) — L'EFFORT VISÉ : « garde-en N » ─────────────────────────────────────────────────────────────────
@@ -1976,14 +1967,14 @@
   }
   // 02/12/2026 (Q4, décisions 105 et 125, MOTEUR §9.7 delta, I293) — UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager » (`prudence({ reglage }).menager`) ou
   // sur un exercice qui charge une zone à ménager (le prédicat d'I282 : le profil, choisie ou non). Gros = un saut de plus de 10 % (`PRUDENCE.plafondDeSautPrudent`), la borne écrite ICI pour la
-  // liste nommée : `prudence(o).plafond` lit l'ÂGE (15 % à 65 ans et plus sans âge passé), et « à ménager » n'y figure pas. UNE fonction : 1 essai pour cette population, `GROS_ESSAIS_AVANT_LEVIERS`
+  // liste nommée : `prudence(o).plafond` vaut 10 % pour tous, et « à ménager » n'a pas de plafond à part. UNE fonction : 1 essai pour cette population, `GROS_ESSAIS_AVANT_LEVIERS`
   // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, plus65, reglage, menagee }`.
   function essaisDuGrosCran(o) {
     var x = o || {};
     var p = nombre(x.de), t = nombre(x.vers);
     if (p === null || t === null || !(p > 0)) return GROS_ESSAIS_AVANT_LEVIERS;
     var population = x.plus65 === true || x.menagee === true || prudence({ reglage: x.reglage }).menager === true;
-    return population && (t - p) / p > PRUDENCE.plafondDeSautPrudent + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
+    return population && (t - p) / p > PRUDENCE.plafondDeSaut + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
   }
 
   function episodeEtirement(duCouple, P, vues, avant, equipement, correction, salle, isolation) {
@@ -3378,8 +3369,8 @@
     // 186 (décision d'Aurélien du 29/10/2026, MOTEUR §9.1.2 / §9.8) — LE DÉPASSEMENT : de combien le niveau tenu passe le haut de
     // la zone décide du nombre de crans. +1 à +2 reps : un cran. Franc : deux crans dès +3 (ou l'effort « facile » / une réserve
     // plus grande que visée, la preuve d'avant). Normal : deux crans dès +6 reps ou +50 % au-dessus du haut. Au double du haut,
-    // trois crans au plus (Franc et Normal). Prudent : un cran. TOUT saut de plusieurs crans est plafonné à +15 % de la
-    // charge de travail (+10 % pour un débutant, `moins_1_an` ; le profil ne dit pas « sénior » : aucun plafond à part pour lui).
+    // trois crans au plus (Franc et Normal). Prudent : un cran. TOUT saut de plusieurs crans est plafonné à +10 % de la
+    // charge de travail, POUR TOUS (12/12/2026 : plus de plafond à 15 %, ni de plafond à part pour le débutant ou l'âge).
     // Remplace la borne des 10 % de Franc (« deux crans seulement s'ils restent sous 10 % », 19/09/2026).
     var depasse = niv !== null && niv > hi ? niv - hi : 0;
     var cransVoulus = 1, preuveDe = null;
@@ -3398,11 +3389,11 @@
       }
       if (niv !== null && niv >= 2 * hi) { cransVoulus = 3; preuveDe = 'haut'; }
     }
-    // 191 — LA PRUDENCE DE MONTÉE : le plafond (10 % au lieu de 15 %) et, pour TOUT débutant (décision 142), UN CRAN À LA FOIS.
+    // 191 — LA PRUDENCE DE MONTÉE : le plafond (10 %, pour tous) et, pour TOUT débutant (décision 142), UN CRAN À LA FOIS.
     var plafondSaut = prudence.plafond;
     var cransPris = 1;
     var prudenceDit = null;
-    // Le saut que la prudence a empêché : ce que le plafond ordinaire (15 %) et deux ou trois crans auraient permis.
+    // Le saut que « un cran à la fois » a empêché : ce que le plafond (10 %) et deux ou trois crans auraient permis.
     var sautSansPrudence = function (voulus) {
       var ch = [c1];
       for (var k0 = 2; k0 <= voulus; k0++) {
@@ -3428,7 +3419,6 @@
       for (var kp = chaine.length; kp >= 2; kp--) {
         if (auCentieme(chaine[kp - 1] - P) <= auCentieme(P * plafondSaut)) { saut = chaine[kp - 1]; cransPris = kp; preuveRetenue = preuveDe; break; }
       }
-      if (plafondSaut < PLAFOND_SAUT && cransPris < sautSansPrudence(cransVoulus)) prudenceDit = 'plafond';
     }
     var plusTest = preuveRetenue === null ? {} : { preuve: preuveRetenue, crans: cransPris, depasse: depasse, plafond: plafondSaut, materiel: equipement };
     if (prudenceDit !== null) plusTest.prudence = { quoi: prudenceDit, raison: prudence.raison };
@@ -6550,7 +6540,7 @@
         if (f.preuve) {
           var ecart = c.haut.charge === null ? null : c.haut.charge - c.ligne.charge;
           var pourcent = ecart === null ? null : Math.round(ecart / c.ligne.charge * 1000) / 10;
-          // « dans la limite de 15 % » (10 % pour un débutant) : l'égalité est permise (§9.8), « sous » disait le contraire.
+          // « dans la limite de 10 % » (pour tous, 12/12/2026) : l'égalité est permise (§9.8), « sous » disait le contraire.
           // 186 — « ta barre / tes haltères / ta machine » : le mot du matériel, pas « un cran » dans l'abstrait.
           dit += ' ' + (f.preuve === 'haut'
               ? 'Tu as dépassé le haut de ' + (f.depasse >= 1 ? nombreFr(f.depasse, cite(FAIT, { quoi: 'depasse' }))
@@ -11186,7 +11176,7 @@
   //     série de travail prise), puis la première série de travail.
   //   · LES SÉRIES SUIVANTES SONT PROPOSÉES (en gris), jamais écrites. La séance d'après repart de la série de travail la plus
   //     lourde réussie (`plusLourdeReussie`), lue par le coach ordinaire dès que l'historique existe.
-  //   · LE SAUT est plafonné comme au §9.1.2 (186) : +15 % (+10 % pour un débutant) de la charge de la série qu'on vient de
+  //   · LE SAUT est plafonné comme au §9.1.2 (186) : +10 % (pour tous) de la charge de la série qu'on vient de
   //     faire. SEULE la première montée depuis le plus petit cran (la barre vide n'est pas une charge de travail) n'est pas
   //     comptée en pourcentage : deux crans au plus. Le plafond ne vise que les sauts de PLUSIEURS crans : un seul cran (le plus petit pas du matériel) reste toujours permis, la montée à deux crans est ramenée à ce qui tient sous le plafond, jamais sous un cran.
   var CALAGE_REPS_DEFAUT = 10, CALAGE_REPS_APPROCHE = 5;
@@ -11225,7 +11215,7 @@
     var pas = repliDe(equipement, 0, 1);
     return pas === null || pas === undefined ? null : pas;
   }
-  // 191 — le plafond du calage est celui de la prudence de montée (le débutant, ou 65 ans et plus : +10 % ; sinon +15 %).
+  // 191 — le plafond du calage est celui de la prudence de montée (+10 % pour tous).
   // (`debutant` booléen accepté : le plafond du seul débutant, comme avant 191.)
   function plafondDuCalage(prudence) {
     return prudenceEffective(prudence === true, prudence && typeof prudence === 'object' ? prudence : undefined).plafond;
@@ -11311,11 +11301,6 @@
       if (cranVoulu > crans) { pourquoi = 'facile_un_cran'; r.prudence = { quoi: 'un_cran', raison: prudence.raison }; }
     }
     var mont = monteeDuCalage(o, charge, crans);
-    // 191 — le plafond de la prudence (10 %) a ramené la montée à moins de crans que le plafond ordinaire (15 %) n'en aurait permis.
-    if (prudence.plafond < PLAFOND_SAUT && !r.prudence && crans > 1 && !derniere.chauffe) {
-      var ord = monteeDuCalage(Object.assign({}, o, { prudence: { plafond: PLAFOND_SAUT, unCran: false } }), charge, crans);
-      if (ord.crans > mont.crans) { pourquoi = 'plafonne'; r.prudence = { quoi: 'plafond', raison: prudence.raison }; }
-    }
     r.suivante = { charge: mont.charge, reps: reps, role: role, pourquoi: pourquoi, crans: mont.crans, depuis: charge };
     return bornerLeCalage(o, r, borne);
   }
@@ -11353,7 +11338,6 @@
       else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte de deux crans.';
       else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte de deux crans.';
       else if (s.pourquoi === 'facile_un_cran') pourquoi = 'Facile : je monte d’un cran. ' + PHRASE_UN_CRAN;
-      else if (s.pourquoi === 'plafonne') pourquoi = 'Facile : je monte aussi haut que le plafond le permet. ' + PHRASE_PLAFOND;
       else if (s.pourquoi === 'un_cran') pourquoi = 'Il t’en restait 2 : je monte d’un cran.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
       else if (s.pourquoi === 'tenue') pourquoi = 'Il t’en restait peu : je garde cette charge.';

@@ -17,21 +17,20 @@ const index = { squat_barre: { slug: 'squat_barre', nom: 'Squat barre' }, curl_b
 const parExercice = { squat_barre: 12, curl_barre: 3, inconnu_hors_catalogue: 9, 'Pas-Valide': 4 };
 
 describe('trier : le tri local, jamais l’IA pour le sensible', () => {
-  test('santé : phrase fixe + puce « Zones à ménager »', () => {
+  test('santé : phrase fixe, aucune puce', () => {
     const t = P.trier('Je me suis fait mal au genou hier au foot');
     expect(t.sujet).toBe('sante');
     expect(t.texte).toBe('Je ne parle pas de santé avec l’IA : ça reste sur ton téléphone. Douleur forte, gonflement, engourdissement : vois un médecin ou un kiné.');
-    expect(t.puces.map((x) => x.feuille)).toEqual(['zones']);
-    expect(t.puces[0].libelle).toBe('Zones à ménager');
+    expect(t.puces).toEqual([]);
   });
   test('alimentation : une phrase, aucune puce', () => {
     const t = P.trier('combien de kcal par jour');
     expect(t).toMatchObject({ sujet: 'alimentation', texte: 'Je ne parle pas d’alimentation.', puces: [] });
   });
-  test('corps : « Tu veux le travailler plus ou le ménager ? » et deux puces', () => {
+  test('corps : « Tu veux le travailler plus ou le ménager ? » et une puce', () => {
     const t = P.trier('mon épaule ?');
     expect(t.texte).toBe('Tu veux le travailler plus ou le ménager ?');
-    expect(t.puces.map((x) => x.libelle)).toEqual(['Priorités', 'Zones à ménager']);
+    expect(t.puces.map((x) => x.libelle)).toEqual(['Priorités']);
   });
   test('une phrase ordinaire n’est pas triée : elle peut partir', () => {
     ['je veux un programme 4 jours', 'plus que 45 min', 'je veux un muscle-up'].forEach((q) => expect(P.trier(q)).toBeNull());
@@ -194,7 +193,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   });
   test('la puce du chat n’appelle que ces feuilles, et le programme par le questionnaire (`jours` existant)', () => {
     const f = corps('ouvrirFeuilleDuChat');
-    ['ouvrirPrioritesProfil(pre)', 'ouvrirZonesProfil()', "ouvrirRythmeProfil('duree_seance_min', pre)", "ouvrirRythmeProfil('seances_par_semaine', pre)",
+    ['ouvrirPrioritesProfil(pre)', "ouvrirRythmeProfil('duree_seance_min', pre)", "ouvrirRythmeProfil('seances_par_semaine', pre)",
       "ouvrirReponseProfil('objectif', pre)", "ouvrirChoixProfil('materiel', pre)", 'ouvrirRaidesProfil(pre)', 'ouvrirEcartesProfil(pre)',
       'ouvrirFeuilleObjectif(pre.slug, null', 'ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true })'].forEach((s) => expect(f).toContain(s));
   });

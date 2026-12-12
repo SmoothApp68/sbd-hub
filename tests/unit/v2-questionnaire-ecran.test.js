@@ -203,8 +203,6 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     cont();                                                          // 3a : rien à écrire
     expect(b.ecran()).toBe('salle');
     cont();                                                          // « Où tu t’entraînes ? » : rien de dit, rien d’écrit
-    expect(b.ecran()).toBe('zone');
-    cont();
     expect(b.ecran()).toBe('raides');                                // 194-1 : « Des zones raides ? », facultative
     cont();                                                          // pas répondu : rien d'écrit
     expect(b.ecran()).toBe('toi');
@@ -313,14 +311,14 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     expect(b.ecran()).toBe('salle');
   });
 
-  test('sans séance en base, depuis un an ou plus : « Une série récente ? » vient après la zone', () => {
+  test('sans séance en base, depuis un an ou plus : « Une série récente ? » vient après la salle', () => {
     const b = bac({ seances: [] });
     b.appel('ouvrirQuestionnaire()');
     b.actions().surContinuer();
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non');
     b.actions().surContinuer();
     expect(b.ecran()).toBe('salle');
-    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // salle, zone, raides
+    b.actions().surContinuer(); b.actions().surContinuer();   // salle, raides
     expect(b.ecran()).toBe('recente');
     b.actions().surContinuer();
     expect(b.ecran()).toBe('toi');
@@ -357,7 +355,7 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
     b.appel('ouvrirQuestionnaire()');
     b.actions().surContinuer();
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
-    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // 3a, salle, zone, raides
+    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // 3a, salle, raides
     expect(b.ecran()).toBe('toi');
   }
 
@@ -375,7 +373,7 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
     b.ctx.local.pesees = [{ id: 'a', date: '2026-09-01', poids_kg: 84 }, { id: 'b', date: '2026-10-06', poids_kg: 82.5 }];   // la synchro apporte 82,5
     b.actions().surContinuer();
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
-    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // 3a, salle, zone, raides → « Toi »
+    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // 3a, salle, raides → « Toi »
     expect(b.ecran()).toBe('toi');
     expect(b.ctx.questionnaire.rep.poids).toBe(82.5);
     b.actions().surContinuer();                                         // rien de tapé : rien d'écrit
@@ -743,7 +741,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const b = bac({ routines: [] });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
-    expect(b.vueCourante().progression.total).toBe(12);
+    expect(b.vueCourante().progression.total).toBe(11);
     cont();
     expect(b.ecran()).toBe('programme');
     expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['deduit', 'moi', 'construis']);
@@ -780,7 +778,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
                     profil: { id: 'u1', questionnaire_fait_le: null, programme_choix: 'deduit' } });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
-    expect(b.vueCourante().progression.total).toBe(11);
+    expect(b.vueCourante().progression.total).toBe(10);
     cont();
     expect(b.ecran()).toBe('coach');
     choix('coach', 'normal'); cont();
@@ -793,7 +791,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const b = bac({ routines: [], seances: [] });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
-    expect(b.vueCourante().progression.total).toBe(12);
+    expect(b.vueCourante().progression.total).toBe(11);
     cont();
     expect(b.ecran()).toBe('programme');
     expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['moi', 'construis']);
@@ -821,15 +819,15 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
   // ═══ 60-4 — « Construis-le-moi » : l'écran 8b dans le parcours ═══════════════
   const faitsAvecRythme = (rythme) => ({ seances: 30, depuis: new Date(2026, 4, 1), rythme, dureeMin: null, maximums: [], autres: [] });
 
-  test('⚠️ 60-4 — « Construis-le-moi » ouvre l’écran 8b : jours pré-cochés par le rythme, zone, écriture, récapitulatif', async () => {
+  test('⚠️ 60-4 — « Construis-le-moi » ouvre l’écran 8b : jours pré-cochés par le rythme, écriture, récapitulatif', async () => {
     const b = bac({ routines: [], faits: faitsAvecRythme(3.4) });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
     cont();
     expect(b.ecran()).toBe('programme');
-    expect(b.vueCourante().progression.total).toBe(12);
+    expect(b.vueCourante().progression.total).toBe(11);
     choix('programme', 'construis');
-    expect(b.vueCourante().progression.total).toBe(13);                    // la barre compte 8b dès le choix
+    expect(b.vueCourante().progression.total).toBe(12);                    // la barre compte 8b dès le choix
     cont();
     expect(b.journal.profil.pop()).toEqual({ programme_choix: 'construis' });
     expect(b.ecran()).toBe('construit');
@@ -837,7 +835,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(b.vueCourante().bouton.actif).toBe(true);
     choix('seances', 4);
     cont();
-    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 4 });          // la zone se répond à son écran (187)
+    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 4 });       
     expect(b.ecran()).toBe('coach');
     choix('coach', 'normal'); cont();
     expect(b.ecran()).toBe('recap');
@@ -876,7 +874,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const avant = b.journal.profil.length;
     cont();
     expect(b.ecran()).toBe('coach');
-    expect(b.journal.profil).toHaveLength(avant);                          // jours inchangés, aucune zone : rien à écrire
+    expect(b.journal.profil).toHaveLength(avant);                          // jours inchangés : rien à écrire
   });
 
   test('sans jours déclarés ni rythme : rien n’est pré-coché, « Continuer » attend', () => {
@@ -942,13 +940,13 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
 describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
   const ecrits = (b) => b.journal.profil.map((c) => Object.keys(c).sort().join('+'));
 
-  test('l’ouverture de lui-même est le parcours court : 6 écrans, sans « Bienvenue » ; l’année, seule, est dedans', async () => {
+  test('l’ouverture de lui-même est le parcours court : 5 écrans, sans « Bienvenue » ; l’année, seule, est dedans', async () => {
     const b = bac({ routines: [], seances: [] });
     b.appel('ouvrirQuestionnaireSiDu()');
     expect(b.ctx.questionnaire.court).toBe(true);
     const cont = () => b.actions().surContinuer();
     const choix = (c, v) => b.actions().surChoix(c, v);
-    expect(b.vueCourante().progression).toEqual({ rang: 0, total: 6, pourcent: 0 });
+    expect(b.vueCourante().progression).toEqual({ rang: 0, total: 5, pourcent: 0 });
     choix('depuis', 'commence'); cont();
     expect(b.ecran()).toBe('toi');
     expect(b.vueCourante().blocs.filter((x) => x.type === 'champs')[0].champs.map((c) => c.cle)).toEqual(['annee']);
@@ -956,7 +954,6 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
     expect(b.journal.profil.pop()).toEqual({ date_naissance: '1990-01-01' });   // ni sexe, ni taille ; aucune pesée
     expect(b.journal.pesees).toEqual([]);
     expect(b.ecran()).toBe('salle'); cont();
-    expect(b.ecran()).toBe('zone'); cont();
     expect(b.ecran()).toBe('but');
     expect(b.vueCourante().bouton.actif).toBe(true);                             // l'objectif est facultatif
     cont();                                                                      // sans objectif : rien d'écrit
@@ -985,7 +982,7 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
     expect(b.ecran()).toBe('sait');
     b.actions().surContinuer();
     expect(b.ecran()).toBe('toi');
-    b.actions().surContinuer(); b.actions().surContinuer();
+    b.actions().surContinuer();
     expect(b.ecran()).toBe('but');                                               // jamais la salle
     b.actions().surPlusTard();
     expect(b.ctx.questionnaire).toBeNull();
@@ -994,14 +991,14 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
   test('« Le terminer » après le parcours court : liste complète, reprise au premier écran sans réponse, les répondus ne se remontrent pas', () => {
     const b = bac({ routines: [], seances: [],
       profil: { id: 'u1', questionnaire_fait_le: null, historique_declare: 'debutant', anciennete: 'moins_1_an', date_naissance: '1990-01-01',
-                materiel: 'salle_complete', zones_a_menager: ['genou'], objectif: 'muscle', programme_choix: 'moi' } });
+                materiel: 'salle_complete', objectif: 'muscle', programme_choix: 'moi' } });
     b.appel('rendreBandeauQuestionnaire()');
     expect(b.journal.bandeaux.pop()).toBeNull();                                 // n° 59 : parcours court complet, plus de bandeau
     b.appel('ouvrirQuestionnaire()');                                            // « Terminer » reste possible (Profil › questionnaire)
     expect(b.ctx.questionnaire.court).toBe(false);
     expect(b.ecran()).toBe('raides');                                            // pas « ancienneté »
     expect(b.vueCourante().retour).toBe(true);
-    expect(b.vueCourante().progression.total).toBe(11);                          // la barre garde la liste complète
+    expect(b.vueCourante().progression.total).toBe(10);                          // la barre garde la liste complète
     const vus = [b.ecran()];
     for (let n = 0; b.ecran() !== 'recap' && n < 12; n++) {
       const e = b.ecran();

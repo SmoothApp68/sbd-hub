@@ -509,16 +509,6 @@ describe('les gestes : ouvrir l’aperçu', () => {
     }
   });
 
-  test('la zone à ménager vient du profil : la phrase du haut et la mention sous l’exercice', async () => {
-    const b = bac({ profil: { zones_a_menager: ['genou'], objectif: 'force' } });
-    await b.appel('ouvrirApercuProgramme()');
-    const v = b.vue();
-    expect(v.voix.length).toBe(3);
-    expect(v.voix[2]).toMatch(/^Tu ménages ton genou : .+, sans série lourde\. Toutes leurs séries restent\.$/);
-    const mentions = [].concat.apply([], v.routines.map((r) => r.exercices.map((x) => x.mentions.join('|'))));
-    expect(mentions).toContain('sans série lourde · ton genou');
-  });
-
   test('un exercice écarté du profil n’est pas proposé', async () => {
     const b = bac({ profil: { exercices_ecartes: ['developpe_couche_barre'] } });
     await b.appel('ouvrirApercuProgramme()');
@@ -1119,52 +1109,20 @@ describe('revue adverse — la phrase de zone ne ment pas, le motif suit l’exe
   });
 
   // ═══ R4/R6 (60-5) : LE RACCOURCI DE LA DURÉE NE COUPE JAMAIS UN EXERCICE MÉNAGÉ ═════════════════════════════
-  describe('l’aperçu : G8 + zone à ménager — le temps se prend ailleurs', () => {
-    const PROFIL = { zones_a_menager: ['genou'], objectif: 'force', temps_reponse: 'max', duree_seance_min: 30 };
+  describe('l’aperçu : G8 — le raccourci de la durée', () => {
+    const PROFIL = { objectif: 'force', temps_reponse: 'max', duree_seance_min: 30 };
     const lignes = (rts) => [].concat.apply([], rts.map((rt) => rt.exercices));
     const ouvrir = async (profil) => { const b = bac({ profil }); await b.appel('ouvrirApercuProgramme()'); return b; };
     // Le programme TEL QUE LE GÉNÉRATEUR L'ÉCRIT, avant le raccourci : la référence des séries.
     const complet = (b) => GENERATEUR_D_AVANT.generer(cat(), b.ctx.construit.entree);
     const seriesDe = (rts) => { const m = {}; rts.forEach((rt, i) => rt.exercices.forEach((x) => { m[i + ':' + x.exercise_slug] = x.series; })); return m; };
 
-    test('⚠️ DISCRIMINANT — genou ménagé, durée visée courte : le squat et la presse gardent leurs séries, les autres coupent', async () => {
-      const b = await ouvrir(PROFIL);
-      const ref = seriesDe(complet(b)), apres = seriesDe(b.ctx.construit.routines);
-      const menages = [], autres = [];
-      b.ctx.construit.routines.forEach((rt, i) => rt.exercices.forEach((x) => (x.menage ? menages : autres).push([i + ':' + x.exercise_slug, x])));
-      expect(menages.length).toBeGreaterThan(0);
-      expect(menages.map(([k]) => k).some((k) => /squat|presse/.test(k))).toBe(true);
-      menages.forEach(([k]) => expect(apres[k]).toBe(ref[k]));                        // aucune série d'un ménagé n'est coupée
-      expect(autres.some(([k]) => apres[k] < ref[k])).toBe(true);                     // le temps se prend sur les autres
-      // Sans zone à ménager, les mêmes lignes SERAIENT coupées : le test discrimine.
-      const sans = await ouvrir(Object.assign({}, PROFIL, { zones_a_menager: null }));
-      const refSans = seriesDe(complet(sans)), apresSans = seriesDe(sans.ctx.construit.routines);
-      expect(Object.keys(apresSans).some((k) => /squat|presse|extension/.test(k) && apresSans[k] < refSans[k])).toBe(true);
-    });
-
-    test('la phrase du haut dit « Toutes leurs séries restent » — avec raison — et aucune ligne ménagée n’est marquée coupée', async () => {
-      const b = await ouvrir(PROFIL);
-      expect(b.vue().voix[2]).toMatch(/^Tu ménages ton genou : .+, sans série lourde\. Toutes leurs séries restent\.$/);
-      expect(lignes(b.ctx.construit.routines).filter((x) => x.menage && x.raccourcie)).toEqual([]);
-    });
-
-    test('⚠️ la cible inatteignable (20 min) : les ménagés restent entiers, la durée AFFICHÉE est la durée réelle, jamais la cible', async () => {
+    test('⚠️ la cible inatteignable (20 min) : la durée AFFICHÉE est la durée réelle, jamais la cible', async () => {
       const b = await ouvrir(Object.assign({}, PROFIL, { duree_seance_min: 20 }));
-      const ref = seriesDe(complet(b)), apres = seriesDe(b.ctx.construit.routines);
-      b.ctx.construit.routines.forEach((rt, i) => rt.exercices.forEach((x) => { if (x.menage) expect(apres[i + ':' + x.exercise_slug]).toBe(ref[i + ':' + x.exercise_slug]); }));
       const minutes = b.vue().routines.map((r) => Number(/(\d+)/.exec(r.duree)[1]));
       // Une séance de jambes avec squat, presse et leur travail entier ne tient pas en 20 min : la carte le dit.
       expect(Math.max.apply(null, minutes)).toBeGreaterThan(20);
       b.vue().routines.forEach((r) => expect(r.duree).toMatch(/^≈[\u00a0 ]\d+[\u00a0 ]min$/));
-    });
-
-    test('une zone qui ne touche aucun exercice du programme : le raccourci est celui de toujours', async () => {
-      const coude = await ouvrir(Object.assign({}, PROFIL, { zones_a_menager: ['coude'] }));
-      const sans = await ouvrir(Object.assign({}, PROFIL, { zones_a_menager: null }));
-      const pris = (b) => b.ctx.construit.routines.map((rt) => rt.exercices.filter((x) => !x.menage).map((x) => [x.exercise_slug, x.series]));
-      expect(coude.ctx.construit.routines.some((rt) => rt.exercices.some((x) => x.menage))).toBe(true);
-      // Sur les lignes que la zone « coude » ne charge pas, rien ne diffère d'une personne sans zone, hors le temps rendu aux ménagées.
-      expect(pris(coude).length).toBe(pris(sans).length);
     });
 
     test('« J’ai de la marge » : aucun raccourci, aucune exemption à faire — rien ne change', async () => {
@@ -1172,22 +1130,6 @@ describe('revue adverse — la phrase de zone ne ment pas, le motif suit l’exe
       expect(seriesDe(b.ctx.construit.routines)).toEqual(seriesDe(complet(b)));
     });
 
-    test('⚠️ « Remplacer » met sur une place DÉJÀ raccourcie un exercice ménagé : la ligne garde ses séries coupées, la phrase ne promet plus « toutes »', async () => {
-      const b = await ouvrir(PROFIL);
-      // Une place non ménagée dont les séries ont été coupées pour le temps.
-      let r = -1, k = -1;
-      b.ctx.construit.routines.forEach((rt, i) => rt.exercices.forEach((x, j) => { if (r < 0 && x.raccourcie && !x.menage) { r = i; k = j; } }));
-      expect(r).toBeGreaterThanOrEqual(0);
-      const coupees = b.ctx.construit.routines[r].exercices[k].series;
-      b.appel("poserDansLeProgramme(" + r + ", " + k + ", 'extension_jambes')");
-      const nouvelle = b.ctx.construit.routines[r].exercices[k];
-      expect(nouvelle.exercise_slug).toBe('extension_jambes');
-      expect(nouvelle.menage).toBe(true);                                             // le motif suit l'exercice : il charge le genou
-      expect(nouvelle.series).toBe(coupees);                                          // elle garde les séries de la place, coupées
-      expect(nouvelle.raccourcie).toBe(true);
-      expect(b.vue().voix[2]).not.toMatch(/Toutes/);
-      expect(b.vue().voix[2]).toMatch(/^Tu ménages ton genou : .+, sans série lourde\.$/);
-    });
   });
 
   test('le marqueur « neuf » suit le SLUG, pas l’indice (une fusion de voisins ne le déplace pas)', async () => {

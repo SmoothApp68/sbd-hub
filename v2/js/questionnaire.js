@@ -935,8 +935,7 @@
       titre: 'Combien de jours par semaine, réalistement ?',
       voix: null,
       blocs: [
-        { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours },
-        { type: 'voix', texte: 'Ce que tu ménages, je le garde : l’exercice et toutes ses séries, sans série lourde.' }
+        { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours }
       ].concat(etat.pre ? [{ type: 'voix', texte: etat.pre }] : [])   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     };
   }

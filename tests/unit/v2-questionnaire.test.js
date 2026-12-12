@@ -79,15 +79,15 @@ describe('60-2a — les LISTES sont celles de la base (relevées par Claude.ai l
     m.forEach((x) => expect(x.libelle).toBe(Semaine.ZONES.filter((z) => z.cle === x.cle)[0].libelle));
   });
 
-  test('la liste blanche porte les 7 colonnes écrites, `programme_choix` depuis 60-3, les 5 du programme construit depuis 60-4… et PAS les autres', () => {
+  test('la liste blanche porte les 7 colonnes écrites, `programme_choix` depuis 60-3, les 4 du programme construit depuis 60-4… et PAS les autres', () => {
     ['objectif', 'objectif_depuis', 'priorites', 'temps_reponse', 'historique_declare',
       'phase_confirmee_le', 'questionnaire_fait_le', 'programme_choix'].forEach((c) => expect(Profil.CHAMPS_ECRITS).toContain(c));
-    ['zones_a_menager', 'exercices_ecartes', 'programme_construit_dossier', 'programme_construit_le', 'carte_cycles_le']
+    ['exercices_ecartes', 'programme_construit_dossier', 'programme_construit_le', 'carte_cycles_le']
       .forEach((c) => expect(Profil.CHAMPS_ECRITS).toContain(c));
-    ['zone_force_reponse', 'zone_force_reponse_le', 'is_admin', 'tier']
+    ['zones_a_menager', 'zone_force_reponse', 'zone_force_reponse_le', 'is_admin', 'tier']
       .forEach((c) => expect(Profil.CHAMPS_ECRITS).not.toContain(c));
     expect(Profil.champsEcrits({ objectif: 'force', is_admin: true, zone_force_reponse: 'x', zones_a_menager: ['dos'] }))
-      .toEqual({ objectif: 'force', zones_a_menager: ['dos'] });
+      .toEqual({ objectif: 'force' });
   });
 });
 
@@ -256,13 +256,13 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
 
   test('avec des séances en base : 3a (« Ce que je sais »), jamais 3b', () => {
     expect(ids({ aDesSeances: true, historique: 'import' })).toEqual(
-      ['anciennete', 'sait', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+      ['anciennete', 'sait', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
     expect(ids({ aDesSeances: true, historique: null })).toContain('sait');
     expect(ids({ aDesSeances: true, historique: 'non_note' })).toContain('sait');
   });
   test('sans séance : jamais 3a (187 : la question des jours et de la durée a quitté l’écran 3b)', () => {
     expect(ids({ aDesSeances: false, historique: 'debutant' })).toEqual(
-      ['anciennete', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+      ['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
     expect(ids({ aDesSeances: false, historique: 'import' })).not.toContain('sait');
     expect(ids({ aDesSeances: false, historique: 'import' })).not.toContain('sans_historique');
   });
@@ -279,20 +279,20 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
       expect(ids({ aDesSeances: false, historique: 'non_note', depuis })).not.toContain('recente');
     });
     expect(ids({ aDesSeances: false, historique: 'non_note', depuis: '1_a_3_ans' })).toEqual(
-      ['anciennete', 'salle', 'zone', 'raides', 'recente', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+      ['anciennete', 'salle', 'raides', 'recente', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
   });
   test('60-3 — l’écran 8 (« Ton programme ») seulement quand on SAIT qu’il n’y a aucune routine', () => {
     expect(Q.ECRANS.join(',')).toMatch(/temps,programme,construit,coach/);
     // Les routines pas encore lues (hors ligne) : l'écran n'existe pas.
-    expect(ids({ aDesSeances: true, historique: 'import' })).toHaveLength(11);
+    expect(ids({ aDesSeances: true, historique: 'import' })).toHaveLength(10);
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: null })).not.toContain('programme');
     // ⚠️ DISCRIMINANT — une routine, et l'écran n'existe pas.
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: true })).not.toContain('programme');
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: false })).toEqual(
-      ['anciennete', 'sait', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+      ['anciennete', 'sait', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
     // La barre le compte quand il est là, et seulement alors.
     const v = ids({ aDesSeances: true, historique: 'import', aDesRoutines: false });
-    expect(Q.progression(v, 'recap')).toEqual({ rang: 11, total: 12, pourcent: 100 });
+    expect(Q.progression(v, 'recap')).toEqual({ rang: 10, total: 11, pourcent: 100 });
     expect(Q.ecranSuivant(v, 'temps')).toBe('programme');
     expect(Q.ecranPrecedent(v, 'coach')).toBe('programme');
   });
@@ -310,8 +310,8 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
     expect(programme({ aDesSeances: true, historique: 'import', aDesRoutines: false })).toBe(true);
     expect(programme({ aDesSeances: true, historique: 'debutant', aDesRoutines: false })).toBe(true);
     const sans = ids({ aDesSeances: false, historique: 'import', aDesRoutines: false });
-    expect(sans).toEqual(['anciennete', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
-    expect(Q.progression(sans, 'recap')).toEqual({ rang: 10, total: 11, pourcent: 100 });
+    expect(sans).toEqual(['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+    expect(Q.progression(sans, 'recap')).toEqual({ rang: 9, total: 10, pourcent: 100 });
     expect(Q.ecranSuivant(sans, 'temps')).toBe('programme');
     // Les routines pas encore lues (hors ligne) : l'écran n'existe toujours pas.
     expect(programme({ aDesSeances: false, historique: 'import', aDesRoutines: null })).toBe(false);
@@ -322,18 +322,18 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
       expect(ids(Object.assign({ programme }, base))).not.toContain('construit');
     });
     const v = ids(Object.assign({ programme: 'construis' }, base));
-    expect(v).toEqual(['anciennete', 'sait', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'construit', 'coach', 'recap']);
+    expect(v).toEqual(['anciennete', 'sait', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'construit', 'coach', 'recap']);
     expect(Q.ecranSuivant(v, 'programme')).toBe('construit');
     expect(Q.ecranSuivant(v, 'construit')).toBe('coach');
-    expect(Q.progression(v, 'recap')).toEqual({ rang: 12, total: 13, pourcent: 100 });
+    expect(Q.progression(v, 'recap')).toEqual({ rang: 11, total: 12, pourcent: 100 });
     // Une routine : ni l'écran 8 ni le 8b, quel que soit le choix déjà en base.
     expect(ids(Object.assign({}, base, { programme: 'construis', aDesRoutines: true }))).not.toContain('construit');
     expect(ids(Object.assign({}, base, { programme: 'construis', aDesRoutines: null }))).not.toContain('construit');
   });
   test('la barre compte les écrans visibles : 0 % au premier, 100 % au dernier', () => {
     const v = ids({ aDesSeances: true, historique: 'import' });
-    expect(Q.progression(v, 'anciennete')).toEqual({ rang: 0, total: 11, pourcent: 0 });
-    expect(Q.progression(v, 'recap')).toEqual({ rang: 10, total: 11, pourcent: 100 });
+    expect(Q.progression(v, 'anciennete')).toEqual({ rang: 0, total: 10, pourcent: 0 });
+    expect(Q.progression(v, 'recap')).toEqual({ rang: 9, total: 10, pourcent: 100 });
     expect(Q.ecranSuivant(v, 'anciennete')).toBe('sait');
     expect(Q.ecranPrecedent(v, 'salle')).toBe('sait');
     expect(Q.ecranSuivant(v, 'recap')).toBeNull();
@@ -355,7 +355,7 @@ describe('60-2a — « Continuer » : obligatoire aux écrans 2, 5 et 9, actif a
     expect(Q.ecranPret('coach', { coach: 'carnet' })).toBe(true);
   });
   test('tous les autres : actif sans réponse (priorités et temps comprises)', () => {
-    ['sait', 'salle', 'zone', 'raides', 'recente', 'toi', 'priorites', 'temps', 'recap'].forEach((id) => {
+    ['sait', 'salle', 'raides', 'recente', 'toi', 'priorites', 'temps', 'recap'].forEach((id) => {
       expect(Q.ecranPret(id, {})).toBe(true);
     });
   });
@@ -391,11 +391,6 @@ describe('60-2a — ce que chaque écran ÉCRIT', () => {
     const avec = { ma_salle: { barres_ez: [10], barres_droites: [15], halteres: { max: 40, pas: 2 } } };
     expect(ecrit('salle', { halteresMax: 30, halteresPas: 2.5 }, avec).champs).toEqual({});
     expect(ecrit('salle', { materiel: 'salle_basique', halteresMax: 40, halteresPas: 2 }).champs).toEqual({ materiel: 'salle_basique' });
-  });
-  test('187 (A4) — « Quelque chose à ménager ? » → zones_a_menager (vide = NULL, rien d’inchangé)', () => {
-    expect(ecrit('zone', { menager: ['genou', 'dos'] }).champs).toEqual({ zones_a_menager: ['dos', 'genou'] });
-    expect(ecrit('zone', { menager: [] }).champs).toEqual({});
-    expect(ecrit('zone', { menager: [] }, { zones_a_menager: ['genou'] }).champs).toEqual({ zones_a_menager: null });
   });
   test('187 (A5) — « Une série récente ? » n’écrit rien en base (la charge de départ part avec les routines)', () => {
     expect(ecrit('recente', { rec_sq_kg: 100, rec_sq_reps: 6 })).toEqual({ champs: {}, pesee: null });
@@ -446,7 +441,6 @@ describe('60-2a — ce que chaque écran ÉCRIT', () => {
   test('toute colonne écrite passe la liste blanche du profil', () => {
     const tout = [
       ecrit('anciennete', choisi({}, 'depuis', 'commence')), ecrit('salle', { materiel: 'salle_basique', halteresMax: 40, halteresPas: 2 }),
-      ecrit('zone', { menager: ['genou'] }),
       ecrit('toi', { sexe: 'femme', annee: 1990, taille: 170 }), ecrit('but', { objectif: 'muscle', phase: 'seche' }),
       ecrit('priorites', { priorites: ['dos'] }), ecrit('temps', { temps: 'max', materiel: 'maison_equipee', duree: 60 }),
       ecrit('coach', { coach: 'prudent' }), ecrit('recap', {})];
@@ -468,7 +462,7 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
       taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max',
       materiel: 'salle_complete', plusPetitDisque: null, disquesAbsents: null, barreKg: null, barreTraction: null,
       dep_tractions: null, dep_pompes: null, dep_dips: null, dep_pistol: null,
-      menager: [], raides: null, coach: 'franc' });
+      raides: null, coach: 'franc' });
   });
   test('un profil neuf : rien de répondu, sauf le rythme par défaut et la phase vide', () => {
     const rep = Q.reponsesInitiales({}, {});
@@ -586,18 +580,6 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     // La phrase repliée dit ce qui est réglé.
     expect(sp(blocs(vue('salle'), 'replie')[0].resume)).toBe('Rien de réglé : je pars de disques de 1,25 kg.');
     expect(vue('salle').bouton.actif).toBe(true);
-  });
-  test('187 (A4) — « Quelque chose à ménager ? » : cinq zones et « Aucune », posée à tout le monde', () => {
-    const v = vue('zone');
-    expect(v.titre).toBe('Quelque chose à ménager ?');
-    expect(v.voix).toBe('Je ne te proposerai pas de série lourde dessus, et « J’ai mal » sera à portée de main.');
-    const puces = blocs(v, 'puces')[0];
-    expect(puces.options.map((o) => o.libelle)).toEqual(['Épaule', 'Dos', 'Genou', 'Coude', 'Hanche', 'Aucune']);
-    expect(puces.valeurs).toEqual(['aucune']);
-    const genou = Q.appliquerChoix(Q.reponsesInitiales({}, {}), 'zone', 'genou');
-    expect(blocs(vue('zone', { rep: genou }), 'puces')[0].valeurs).toEqual(['genou']);
-    expect(blocs(vue('zone', { rep: Q.appliquerChoix(genou, 'zone', 'aucune') }), 'puces')[0].valeurs).toEqual(['aucune']);
-    expect(vue('zone').bouton.actif).toBe(true);
   });
   test('187 (A5) — « Une série récente ? » : quatre barres en charge × reps ; une série complète devient la charge de départ, au cran de la barre', () => {
     const v = vue('recente');
@@ -764,10 +746,10 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
       temps: 'moins', materiel: 'maison_minimal', coach: 'franc', duree: 60, plusPetitDisque: 2.5, barreTraction: false });
     const v = vue('recap', { rep });
     const lignes = blocs(v, 'resume')[0].lignes;
-    expect(lignes.map((l) => l.libelle)).toEqual(['But d’entraînement', 'Phase', 'Priorités', 'Temps', 'Matériel', 'Plus petit disque', 'Barre de traction', 'À ménager', 'Zones raides', 'Coach']);
+    expect(lignes.map((l) => l.libelle)).toEqual(['But d’entraînement', 'Phase', 'Priorités', 'Temps', 'Matériel', 'Plus petit disque', 'Barre de traction', 'Zones raides', 'Coach']);
     expect(lignes.map((l) => l.valeur)).toEqual(['Force', 'Sèche', 'Squat, Dos', '60 min · j’ai moins de temps en ce moment',
-      'Maison, minimum', '2,5\u00a0kg', 'Non', 'Aucune', '—', 'Me pousser']);
-    expect(lignes.map((l) => l.ecran)).toEqual(['but', 'but', 'priorites', 'temps', 'salle', 'salle', 'salle', 'zone', 'raides', 'coach']);
+      'Maison, minimum', '2,5\u00a0kg', 'Non', '—', 'Me pousser']);
+    expect(lignes.map((l) => l.ecran)).toEqual(['but', 'but', 'priorites', 'temps', 'salle', 'salle', 'salle', 'raides', 'coach']);
     expect(v.bouton).toEqual({ libelle: 'Commencer', actif: true });
     expect(v.voix).toBe('À ta première séance, je te propose tes charges. Tu peux toujours taper autre chose.');
   });
@@ -785,7 +767,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     const v = vue('recap', { rep: Object.assign(Q.reponsesInitiales({}, {}), { coach: 'carnet' }) });
     expect(v.voix).toBe('Je me tais. Un geste dans Profil si tu veux mes propositions.');
     expect(blocs(v, 'resume')[0].lignes[0].valeur).toBe('—');
-    expect(blocs(v, 'resume')[0].lignes[9].valeur).toBe('Juste un carnet');
+    expect(blocs(v, 'resume')[0].lignes[8].valeur).toBe('Juste un carnet');
   });
 
   test('chaque écran visible a une vue, un bouton, une progression ; « Retour » existe sauf au premier', () => {
@@ -880,8 +862,8 @@ describe('60-3 — l’écran 8 : « Ton programme », sans routine', () => {
     const rep = Object.assign(Q.reponsesInitiales({}, {}), { programme: 'deduit' });
     const lignes = (visibles) => vue('recap', { rep, visibles }).blocs[0].lignes;
     const avec = lignes(Q.ecransVisibles({ aDesSeances: true, historique: 'import', aDesRoutines: false }));
-    expect(avec.map((l) => l.libelle)).toEqual(['But d’entraînement', 'Phase', 'Priorités', 'Temps', 'Matériel', 'Plus petit disque', 'Barre de traction', 'À ménager', 'Zones raides', 'Programme', 'Coach']);
-    expect(avec[9]).toEqual({ libelle: 'Programme', valeur: 'Garder ce que je fais', ecran: 'programme' });
+    expect(avec.map((l) => l.libelle)).toEqual(['But d’entraînement', 'Phase', 'Priorités', 'Temps', 'Matériel', 'Plus petit disque', 'Barre de traction', 'Zones raides', 'Programme', 'Coach']);
+    expect(avec[8]).toEqual({ libelle: 'Programme', valeur: 'Garder ce que je fais', ecran: 'programme' });
     const sans = lignes(Q.ecransVisibles({ aDesSeances: true, historique: 'import', aDesRoutines: true }));
     expect(sans.map((l) => l.libelle)).not.toContain('Programme');
     // 60-4 — aucune routine et aucune séance : l'écran 8 est du parcours, la ligne « Programme » aussi.
@@ -891,45 +873,19 @@ describe('60-3 — l’écran 8 : « Ton programme », sans routine', () => {
 });
 
 // ═══ 60-4 — L'ÉCRAN 8b (« Construis-le-moi »), QUESTIONNAIRE §3 et §5 bis ═══════
-describe('60-4 — l’écran 8b : les jours et la zone à ménager', () => {
+describe('60-4 — l’écran 8b : les jours', () => {
   const ctx = { aDesSeances: true, historique: 'import', aDesRoutines: false, programme: 'construis' };
   const rep0 = (profil) => Q.reponsesInitiales(profil || {}, {});
   const vue = (rep, etat) => Q.vueDe('construit', Object.assign({ rep, aDesSeances: true, faits: null, visibles: Q.ecransVisibles(ctx) }, etat || {}));
 
-  test('le titre, les cinq jours, la voix du coach (la zone se répond à son écran, 187)', () => {
+  test('le titre, les cinq jours, la voix du coach', () => {
     const v = vue(rep0());
     expect(v.etape).toBe('Ton programme');
     expect(v.titre).toBe('Combien de jours par semaine, réalistement ?');
     expect(v.blocs[0]).toMatchObject({ type: 'puces', cle: 'seances' });
     expect(v.blocs[0].options).toEqual([2, 3, 4, 5, 6].map((n) => ({ cle: n, libelle: String(n) })));
-    expect(v.blocs[1]).toEqual({ type: 'voix',
-      texte: 'Ce que tu ménages, je le garde : l’exercice et toutes ses séries, sans série lourde.' });
+    expect(v.blocs).toHaveLength(1);
     expect(v.bouton).toEqual({ libelle: 'Continuer', actif: false });
-  });
-
-  test('la zone : « Aucune » est cochée tant qu’aucune zone ne l’est ; en choisir une la décoche, « Aucune » les retire toutes', () => {
-    const vz = (rep) => Q.vueDe('zone', { rep, aDesSeances: true, faits: null, visibles: Q.ecransVisibles(ctx) });
-    const bz = (rep) => vz(rep).blocs.find((b) => b.cle === 'zone');
-    expect(bz(rep0()).valeurs).toEqual(['aucune']);
-    expect(bz(rep0()).options.map((o) => o.libelle)).toEqual(['Épaule', 'Dos', 'Genou', 'Coude', 'Hanche', 'Aucune']);
-    let r = Q.appliquerChoix(rep0(), 'zone', 'genou');
-    expect(r.menager).toEqual(['genou']);
-    expect(bz(r).valeurs).toEqual(['genou']);
-    r = Q.appliquerChoix(r, 'zone', 'dos');
-    expect(r.menager).toEqual(['dos', 'genou']);
-    r = Q.appliquerChoix(r, 'zone', 'genou');
-    expect(r.menager).toEqual(['dos']);
-    r = Q.appliquerChoix(r, 'zone', 'aucune');
-    expect(r.menager).toEqual([]);
-    expect(bz(r).valeurs).toEqual(['aucune']);
-    expect(Q.appliquerChoix(rep0(), 'zone', 'nuque').menager).toEqual([]);
-  });
-
-  test('les zones en base se relisent ; une valeur hors liste n’en est pas une', () => {
-    expect(rep0({ zones_a_menager: ['hanche', 'genou'] }).menager).toEqual(['genou', 'hanche']);
-    expect(rep0({ zones_a_menager: ['nuque', 'dos'] }).menager).toEqual(['dos']);
-    expect(rep0({ zones_a_menager: null }).menager).toEqual([]);
-    expect(rep0({}).menager).toEqual([]);
   });
 
   test('« Continuer » attend les jours : 2 à 6, les bornes du générateur', () => {
@@ -958,7 +914,7 @@ describe('60-4 — l’écran 8b : les jours et la zone à ménager', () => {
     const rep = Q.precocherJours(Q.reponsesInitiales(profil, {}), null);
     expect(rep.seances).toBe(6);                                   // l'écran montre 6 (le générateur va de 2 à 6)
     expect(Q.ecranPret('construit', rep)).toBe(true);
-    const champs = Q.champsDeLEcran('construit', Object.assign({}, rep, { menager: [] }), profil, { maintenant: MAINTENANT }).champs;
+    const champs = Q.champsDeLEcran('construit', rep, profil, { maintenant: MAINTENANT }).champs;
     expect(champs).toEqual({});                                    // avant 116 : { seances_par_semaine: 6 }
     // « Retour » jusqu'à 3b puis « Continuer » : pas davantage.
     expect(Q.champsDeLEcran('sans_historique', rep, profil, { maintenant: MAINTENANT }).champs).not.toHaveProperty('seances_par_semaine');
@@ -968,30 +924,26 @@ describe('60-4 — l’écran 8b : les jours et la zone à ménager', () => {
     const profil = { seances_par_semaine: 7 };
     let rep = Q.precocherJours(Q.reponsesInitiales(profil, {}), null);
     rep = Q.appliquerChoix(rep, 'seances', 6);
-    expect(Q.champsDeLEcran('construit', Object.assign({}, rep, { menager: [] }), profil, { maintenant: MAINTENANT }).champs)
+    expect(Q.champsDeLEcran('construit', rep, profil, { maintenant: MAINTENANT }).champs)
       .toEqual({ seances_par_semaine: 6 });
     const un = { seances_par_semaine: 1 };
     const r1 = Q.precocherJours(Q.reponsesInitiales(un, {}), null);
     expect(r1.seances).toBe(2);
-    expect(Q.champsDeLEcran('construit', Object.assign({}, r1, { menager: [] }), un, { maintenant: MAINTENANT }).champs).toEqual({});
+    expect(Q.champsDeLEcran('construit', r1, un, { maintenant: MAINTENANT }).champs).toEqual({});
   });
 
   test('(116) une pré-coche venue du rythme (rien de déclaré) s’écrit comme avant ; une valeur 2-6 déjà dite ne bouge pas', () => {
-    const r = Q.precocherJours({ seances: null, menager: [] }, { rythme: 3.6 });
-    expect(r).toEqual({ seances: 4, menager: [] });
+    const r = Q.precocherJours({ seances: null }, { rythme: 3.6 });
+    expect(r).toEqual({ seances: 4 });
     expect(Q.champsDeLEcran('construit', r, {}, { maintenant: MAINTENANT }).champs).toEqual({ seances_par_semaine: 4 });
     const d = { seances: 5 };
     expect(Q.precocherJours(d, { rythme: 2 })).toEqual({ seances: 5 });
     expect(Q.precocherJours({ seances: null }, null)).toEqual({ seances: null });
   });
 
-  test('⚠️ l’écran des jours écrit `seances_par_semaine`, l’écran de la zone `zones_a_menager` (vide = NULL) — rien d’inchangé', () => {
+  test('⚠️ l’écran des jours écrit `seances_par_semaine` ; les zones raides : rien d’inchangé', () => {
     const jours = (rep, profil) => Q.champsDeLEcran('construit', rep, profil || {}, { maintenant: MAINTENANT }).champs;
-    const zone = (rep, profil) => Q.champsDeLEcran('zone', rep, profil || {}, { maintenant: MAINTENANT }).champs;
-    expect(jours({ seances: 4, menager: ['genou'] })).toEqual({ seances_par_semaine: 4 });
-    expect(zone({ menager: ['genou'] })).toEqual({ zones_a_menager: ['genou'] });
-    expect(zone({ menager: [] })).toEqual({});
-    expect(zone({ menager: [] }, { zones_a_menager: ['dos'] })).toEqual({ zones_a_menager: null });
+    expect(jours({ seances: 4 })).toEqual({ seances_par_semaine: 4 });
     // 194-1 — les zones raides : pas répondu n'écrit rien ; « aucune » écrit la liste vide ; la même réponse n'écrit rien.
     const raides = (rep, profil) => Q.champsDeLEcran('raides', rep, profil || {}, { maintenant: MAINTENANT }).champs;
     expect(raides({ raides: null })).toEqual({});
@@ -1000,8 +952,6 @@ describe('60-4 — l’écran 8b : les jours et la zone à ménager', () => {
     expect(raides({ raides: [] }, { zones_raides: [] })).toEqual({});
     expect(Q.appliquerChoix(Q.reponsesInitiales({}, {}), 'raide', 'hanches').raides).toEqual(['hanches']);
     expect(Q.appliquerChoix(Q.appliquerChoix(Q.reponsesInitiales({}, {}), 'raide', 'hanches'), 'raide', 'aucune').raides).toEqual([]);
-    expect(zone({ menager: ['dos'] }, { zones_a_menager: ['dos'] })).toEqual({});
-    expect(zone({ menager: [] }, { zones_a_menager: [] })).toEqual({});
   });
 
   test('le récapitulatif dit « Construis-le-moi · 4 jours » ; sans l’écran 8b, le choix seul', () => {
@@ -1093,13 +1043,13 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
   const court = (ctx) => Q.ecransVisibles(Object.assign({ court: true }, ctx));
   const HORS_COURT = ['raides', 'recente', 'depart', 'priorites', 'temps', 'construit', 'coach', 'recap'];
 
-  test('sans historique : depuis quand · l’année · la salle · la zone · l’objectif · le programme (6 écrans, 11 à 15 avant)', () => {
+  test('sans historique : depuis quand · l’année · la salle · l’objectif · le programme (5 écrans)', () => {
     expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false }))
-      .toEqual(['anciennete', 'toi', 'salle', 'zone', 'but', 'programme']);
+      .toEqual(['anciennete', 'toi', 'salle', 'but', 'programme']);
   });
   test('avec un historique : « Ce que je sais » à la place de la salle (jamais rétrogradé par le matériel)', () => {
     expect(court({ aDesSeances: true, historique: 'import', aDesRoutines: false }))
-      .toEqual(['anciennete', 'sait', 'toi', 'zone', 'but', 'programme']);
+      .toEqual(['anciennete', 'sait', 'toi', 'but', 'programme']);
   });
   test('l’écran du programme n’existe que sans routine (comme avant) ; jamais les jours à part, jamais le récapitulatif', () => {
     expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: true })).not.toContain('programme');
@@ -1110,7 +1060,7 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
   });
   test('le parcours complet est inchangé sans `court`', () => {
     expect(Q.ecransVisibles({ aDesSeances: false, historique: 'debutant', aDesRoutines: false }))
-      .toEqual(['anciennete', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+      .toEqual(['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
   });
   test('⚠️ l’année de naissance reste dans le parcours court (seule réponse différable dont l’absence retire une prudence)', () => {
     expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false })).toContain('toi');
@@ -1162,29 +1112,25 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
       .toEqual({ programme_choix: 'construis', seances_par_semaine: 4, duree_seance_min: 60, temps_reponse: 'max' });
     expect(Q.champsDeLEcran('programme', rep, {}, {}).champs).toEqual({ programme_choix: 'construis' });
   });
-  test('le dernier écran dit « Commencer » ; la barre compte les 6 écrans, sans saut', () => {
+  test('le dernier écran dit « Commencer » ; la barre compte les 5 écrans, sans saut', () => {
     const v = court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false });
     expect(Q.vueDe('programme', { rep: Q.reponsesInitiales({}, {}), court: true, visibles: v }).bouton.libelle).toBe('Commencer');
-    expect(Q.vueDe('zone', { rep: Q.reponsesInitiales({}, {}), court: true, visibles: v }).bouton.libelle).toBe('Continuer');
-    expect(Q.progression(v, 'programme')).toEqual({ rang: 5, total: 6, pourcent: 100 });
+    expect(Q.vueDe('toi', { rep: Q.reponsesInitiales({}, {}), court: true, visibles: v }).bouton.libelle).toBe('Continuer');
+    expect(Q.progression(v, 'programme')).toEqual({ rang: 4, total: 5, pourcent: 100 });
   });
 });
 
 describe('lot 5 n° 3 — « Terminer mon questionnaire » reprend au premier écran sans réponse', () => {
-  const COMPLET = ['anciennete', 'salle', 'zone', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap'];
-  // Ce que le parcours court a écrit pour un débutant : ancienneté, année, salle, objectif, programme (la zone « Aucune » n'écrit rien).
+  const COMPLET = ['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap'];
+  // Ce que le parcours court a écrit pour un débutant : ancienneté, année, salle, objectif, programme.
   const apresCourt = { historique_declare: 'debutant', anciennete: 'moins_1_an', date_naissance: '1990-01-01', materiel: 'salle_complete',
                        objectif: 'muscle', programme_choix: 'moi', seances_par_semaine: null };
   const rep = (p) => Q.reponsesInitiales(p, {});
 
-  test('après le parcours court (zone « Aucune ») : on reprend à la zone, qui n’a pas d’état — remontrée, déjà remplie', () => {
+  test('après le parcours court : on reprend aux zones raides, qui n’ont pas d’état ; les 7 écrans qui restent, sans programme (déjà répondu), se déroulent dans l’ordre', () => {
     const r = Q.reprise(COMPLET, rep(apresCourt));
-    expect(r.ecran).toBe('zone');
-    expect(r.repondus).toEqual(['anciennete', 'salle', 'programme']);
-  });
-  test('zone à ménager écrite : on reprend aux zones raides ; les 7 écrans qui restent, sans programme (déjà répondu), se déroulent dans l’ordre', () => {
-    const r = Q.reprise(COMPLET, rep(Object.assign({ zones_a_menager: ['genou'] }, apresCourt)));
     expect(r.ecran).toBe('raides');
+    expect(r.repondus).toEqual(['anciennete', 'salle', 'programme']);
     let id = r.ecran; const vus = [id];
     while (Q.ecranSuivant(COMPLET, id, r.repondus)) { id = Q.ecranSuivant(COMPLET, id, r.repondus); vus.push(id); }
     expect(vus).toEqual(['raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
@@ -1204,11 +1150,9 @@ describe('lot 5 n° 3 — « Terminer mon questionnaire » reprend au premier é
     expect(Q.ecranRepondu('but', rep({ objectif: 'muscle', phase: 'seche' }))).toBe(true);
     expect(Q.ecranRepondu('but', rep({ objectif: 'muscle', phase: null, phase_confirmee_le: '2026-11-01T00:00:00Z' }))).toBe(true);
   });
-  test('zone vide, coach et « série récente » n’ont aucun état : jamais répondus (ni en base, ni sur l’appareil)', () => {
+  test('coach et « série récente » n’ont aucun état : jamais répondus (ni en base, ni sur l’appareil)', () => {
     expect(Q.ecranRepondu('coach', rep({ intention: 'progresser', rythme_progression: 'franc' }))).toBe(false);
     expect(Q.ecranRepondu('recente', rep({}))).toBe(false);
-    expect(Q.ecranRepondu('zone', rep({}))).toBe(false);
-    expect(Q.ecranRepondu('zone', rep({ zones_a_menager: ['dos'] }))).toBe(true);
     expect(Q.ecranRepondu('raides', rep({ zones_raides: [] }))).toBe(true);        // `[]` = « aucune » : une réponse
     expect(Q.ecranRepondu('raides', rep({ zones_raides: null }))).toBe(false);
   });

@@ -9263,7 +9263,7 @@
     var travail = 0;
     var z = zoneParCle(ZONE_HYPERTROPHIE);
     var sortie = series.map(function (x) {
-      if (!x || !T.estTravail(x) || T.estRecul(x)) return x;
+      if (!x || !T.estTravailHorsRecul(x)) return x;
       travail += 1;
       return travail === 1 ? x : Object.assign({}, x, { type_serie: 'recul', reps_visees: z.bas });
     });
@@ -11913,7 +11913,7 @@
     return (groupes || []).map(function (g) {
       var series = (g && g.series) || [], meilleure = null;
       series.forEach(function (x) {
-        if (!x || !T.estTravail(x) || T.estRecul(x)) return;
+        if (!x || !T.estTravailHorsRecul(x)) return;
         if (meilleure === null || (Number(x.charge_kg) || 0) > (Number(meilleure.charge_kg) || 0)) meilleure = x;
       });
       return Object.assign({}, g, { series: series.filter(function (x) { return !x || !T.estTravail(x) || x === meilleure; }) });

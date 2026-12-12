@@ -2936,7 +2936,7 @@
     var travail = [];
     // 193-1 (MOTEUR §9.28) — LA SÉRIE DE RECUL N'EST PAS COUVERTE : sa charge suit la grosse série du jour (`THPlan`, étape des reculs),
     // jamais la ligne ou le test de la consigne. Elle reste une série de travail pour tout le reste (`estTravail`).
-    liste.forEach(function (s, i) { if (estTravail(s) && !racine.THModele.estRecul(s)) travail.push(i); });
+    liste.forEach(function (s, i) { if (racine.THModele.estTravailHorsRecul(s)) travail.push(i); });
     var figeeDe = function (i) {
       var s = liste[i];
       return s && s.id && partEnBase(s) && gel[s.id] ? gel[s.id] : null;

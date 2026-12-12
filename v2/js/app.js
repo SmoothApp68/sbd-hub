@@ -7937,7 +7937,7 @@
 
   function nombreDeSeriesDeTravail(slug) {
     var exo = ((seance && seance.exercices) || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
-    return exo ? (exo.series || []).filter(function (s) { return Modele.estTravail(s) && !Modele.estRecul(s); }).length : 0;
+    return exo ? (exo.series || []).filter(function (s) { return Modele.estTravailHorsRecul(s); }).length : 0;
   }
 
   // 02/12/2026 (décision 134) — les RECULS de la routine (type enregistré `recul`) : leur compte, figé avec la consigne à côté de `seriesRoutine`
@@ -15584,7 +15584,7 @@
     var exo = ((seance && seance.exercices) || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
     if (!exo) return null;
     // 193-1 — un recul n'est pas un départ : sa charge suit la grosse série, qui n'existe pas encore.
-    var travail = (exo.series || []).filter(function (x) { return Modele.estTravail(x) && !Modele.estRecul(x); });
+    var travail = (exo.series || []).filter(function (x) { return Modele.estTravailHorsRecul(x); });
     // 180 (A-F-09, D4) — AU POIDS DU CORPS, le départ est fait des reps de la routine (pas de charge) : la première série de
     // travail qui les porte, sur un exercice jamais fait.
     var cat = catalogueIndexe()[slug];

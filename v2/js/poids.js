@@ -208,10 +208,9 @@
     var liste = normaliser(lignes);
     var j = jour instanceof Date ? jour : (depuisJour(jour) || new Date(jour));
     if (!(j instanceof Date) || isNaN(j.getTime())) return null;
-    var u = Date.UTC(j.getFullYear(), j.getMonth(), j.getDate());
     for (var i = liste.length - 1; i >= 0; i--) {
       var p = liste[i];
-      var ecart = Math.round((u - Date.UTC(p.date.getFullYear(), p.date.getMonth(), p.date.getDate())) / 86400000);
+      var ecart = racine.THModele.joursEntre(p.date, j);
       if (ecart < 0) continue;
       if (ecart >= jours) return null;
       return { poids: p.poids, date: p.date };
@@ -294,10 +293,7 @@
     var pts = [];
     for (var i = n - 1; i >= 0; i--) pts = pts.concat(parSemaine[depart - i]);
     pts.sort(function (a, b) { return a.date - b.date; });
-    var u0 = Date.UTC(pts[0].date.getFullYear(), pts[0].date.getMonth(), pts[0].date.getDate());
-    var xs = pts.map(function (p) {
-      return Math.round((Date.UTC(p.date.getFullYear(), p.date.getMonth(), p.date.getDate()) - u0) / 864e5);
-    });
+    var xs = pts.map(function (p) { return racine.THModele.joursEntre(pts[0].date, p.date); });
     var m = pts.length, mx = 0, my = 0;
     xs.forEach(function (x, k) { mx += x; my += pts[k].poids; });
     mx /= m; my /= m;

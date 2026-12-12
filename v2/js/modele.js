@@ -836,6 +836,12 @@
     return isNaN(d.getTime()) ? null : d;
   }
 
+  // LES JOURS DU CALENDRIER, UNE FOIS (câblage du 12/12/2026) : le numéro du jour local d'une Date (jours depuis 1970, sans heure : un
+  // changement d'heure ne décale rien) et l'écart entre deux Date en jours du calendrier. Les écrans, les routines, le poids et le profil
+  // les lisent ; plus aucune copie de `Date.UTC(an, mois, jour) / 86400000`.
+  function numeroDuJourDe(d) { return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+  function joursEntre(avant, apres) { return numeroDuJourDe(apres) - numeroDuJourDe(avant); }
+
   // « aujourd'hui » (même jour local), le NOM DU JOUR de 1 à 6 jours avant
   // (« mardi »), sinon « le 13 sept. ». `tete` : la majuscule, en tête de
   // phrase (« Mardi : … »).
@@ -860,8 +866,7 @@
     // `dateDeLaMedaille` ; sans référence, inchangé (aucune horloge dans une fonction pure).
     var dit = 'le ' + jourDit(d, { annee: r !== null ? r.getFullYear() : false });
     if (r !== null) {
-      var ecart = Math.round((Date.UTC(r.getFullYear(), r.getMonth(), r.getDate()) -
-                              Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      var ecart = joursEntre(d, r);
       if (ecart === 0) dit = 'aujourd\'hui';
       else if (ecart >= 1 && ecart <= JOURS_NOMMES) dit = JOURS[d.getDay()];
     }
@@ -1399,8 +1404,7 @@
     if (faits && Number(faits[slug]) > 0) return false;
     var depuis = jourLocal(NOUVEAUX_AU_CATALOGUE[slug]), auj = jourLocal(aujourdhui);
     if (depuis === null || auj === null) return false;
-    var jours = Math.round((Date.UTC(auj.getFullYear(), auj.getMonth(), auj.getDate()) -
-                            Date.UTC(depuis.getFullYear(), depuis.getMonth(), depuis.getDate())) / 86400000);
+    var jours = joursEntre(depuis, auj);
     return jours <= JOURS_DE_NOUVEAUTE;
   }
   // Les slugs nouveaux présents au catalogue de l'appareil, par nom.
@@ -2126,8 +2130,7 @@
     var d = jourLocal(iso), r = jourLocal(reference);
     if (d === null) return '';
     if (r !== null) {
-      var ecart = Math.round((Date.UTC(r.getFullYear(), r.getMonth(), r.getDate()) -
-                              Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      var ecart = joursEntre(d, r);
       if (ecart >= 0 && ecart <= JOURS_NOMMES) return quandTexte(iso, reference);
       if (r.getFullYear() === d.getFullYear()) return MOIS_LONGS[d.getMonth()];
     }
@@ -3609,8 +3612,7 @@
     if (d === null) return '';
     var r = jourLocal(reference);
     if (r !== null) {
-      var ecart = Math.round((Date.UTC(r.getFullYear(), r.getMonth(), r.getDate()) -
-                              Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      var ecart = joursEntre(d, r);
       if (ecart >= 0 && ecart <= JOURS_NOMMES) return quandTexte(iso, reference);
     }
     return 'le ' + jourDit(d, { annee: r !== null ? r.getFullYear() : true });
@@ -3980,6 +3982,7 @@
     tonnesValeur: tonnesValeur,
     quantieme: quantieme,
     jourDit: jourDit,
+    numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
     formatDistance: formatDistance,
     formatMesure: formatMesure,
     chargeEnColonne: chargeEnColonne,

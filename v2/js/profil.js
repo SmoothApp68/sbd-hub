@@ -490,7 +490,7 @@
     if (v === null || v === undefined || v === '') return null;
     var d = v instanceof Date ? v : new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) + 'T00:00:00' : v);
     if (isNaN(d.getTime())) return null;
-    return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return racine.THModele.numeroDuJourDe(d);
   }
 
   // 60-4 — Les jours CALENDAIRES écoulés depuis un instant (Date, ISO ou date seule) jusqu'à `aujourdhui` : la carte

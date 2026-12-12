@@ -4609,9 +4609,12 @@ d'une séance, la fiche, les bilans (mois, saison, année), le jeu (XP), la guil
 - **Aucune médaille à la première séance de l'exercice** ; aucun autre seuil d'historique. Séries admises : travail, échec, test ; `hors_calcul`, élastique nommé, reps ou charge
   absents : exclus. Au niveau du **niveau dérivé du journal** : `reps_a_charge` = argent si `valeur − ancien ≥ 3`, sinon bronze ; `charge_a_reps` = argent ; les autres types = or.
 - **Retiré** : `volume_seance` (plus produit, plus lu à partir de la bascule) et la ligne grise « mieux » (la règle couvre ces cas par le bronze et l'argent). `un_rm_estime` reste hors records.
-- **Le passé, sans DELETE** : la constante unique `DATE_BASCULE_RECORDS` (`2026-12-11`, modele.js). Une séance d'avant garde l'ancienne règle (`volume_seance` compté, une médaille par série, phrases d'avant) ; à la date
-  et après, la nouvelle. `faits.recordsDuJournal` — la seule lecture — ne lit plus une ligne `volume_seance` écrite à la date ou après (vieux client PWA). Le jeu garde l'acquis :
-  avant la bascule une médaille vaut 20 XP ; ensuite or 30, argent 20, bronze 8. Les lignes d'AVANT la bascule lues par `niveauDesRecords` prennent le niveau de leur type (un ancien `reps_a_charge` se lit par son gain : un affichage, jamais un gain d'XP).
+- **Le passé, sans DELETE — la règle se lit sur TOUT l'historique (12/12/2026, décision d'Aurélien : « on ne modifie jamais les données, on change leur lecture »)** :
+  `Modele.recordsBattus` ne connaît plus aucune date (la branche « ancienne règle », `volume_seance` compté et plusieurs médailles par exercice, est SUPPRIMÉE, pas masquée). Le journal (`records`) et `predictions` restent intacts en
+  base : jamais d'écriture, jamais de DELETE. Un NOMBRE de médailles se lit par la règle (`faits.recordsDeLaSeance`) : récap, détail d'une séance, fiche, bilans, fil de ses propres séances, et `records_semaine` / `exercices_record` de la guilde
+  (`recordsSansDepasser`) ; une médaille d'une AUTRE personne (le fil, `social_records_seance`) reste la lecture de son journal, faute d'historique. La constante `DATE_BASCULE_DU_JEU` (`2026-12-11`, ex-`DATE_BASCULE_RECORDS`) et
+  `avantLaBasculeDuJeu` ne servent PLUS QU'AUX POINTS : le jeu garde l'acquis (une ligne du journal d'avant = 20 XP ; ensuite or 30, argent 20, bronze 8), la phrase d'une ligne de journal d'avant (ancien sens des colonnes) et
+  `faits.estLueDuJournal` (une ligne `volume_seance` écrite à la date ou après, vieux client PWA, n'est pas lue).
 - **Bilans** : « N ors gagnés, M encore en titre au 31/12 » (`faits.orsDeLaPeriode` : les médailles OR de la période ; en titre = l'exercice dont la charge la plus lourde à la fin de la période a été posée dans la période), calculé à l'affichage,
   jamais écrit. **Fiche d'un exercice** : « Ancien or : 165 kg, détrôné par 170 kg le 12 oct. » (`faits.ancienOrDeLExercice`, lu sur la règle de la médaille ; `Modele.phraseDeLAncienOr`).
 - **Suite possible (Claude.ai)** : lire la date de bascule côté serveur (`guilde_semaine` ignore `volume_seance` écrit après la date) ; aucune migration n'est faite ici.

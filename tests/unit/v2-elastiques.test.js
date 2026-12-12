@@ -473,12 +473,12 @@ describe('132 — I51 : sur un exercice noté par nom', () => {
     Mo.recordsBattus = () => ({ records: [{ type: 'reps_a_charge' }] });
     try { expect(I51(plan2, e).join()).toMatch(/ferait un record \(reps_a_charge\)/); } finally { Mo.recordsBattus = garde; }
   });
-  test('e bis) DISCRIMINANT — la fixture du garde-fou déclenche VRAIMENT le chemin : sans le nom d’élastique, la même série fait une médaille sous les deux règles', () => {
+  test('e bis) DISCRIMINANT — la fixture du garde-fou déclenche VRAIMENT le chemin : sans le nom d’élastique, la même série fait une médaille, à la date de la séance comme 40 jours plus tard (une seule règle, 12/12/2026)', () => {
     const { e } = base();
     const se = e.seance.exercices[0].series[0];
     Object.assign(se, { elastique: 'Vert', reps: 20, validee_a: AVANT, source: 'app' });
     const faible = Object.assign({}, se, { elastique: null, reps: 19 });
-    [Date.parse(AVANT), Date.parse(Mo.DATE_BASCULE_RECORDS) + 2 * 864e5].forEach((t0) => {
+    [Date.parse(AVANT), Date.parse(AVANT) + 40 * 864e5].forEach((t0) => {
       const veille = { debut: new Date(t0 - 864e5).toISOString(), series: [faible] };
       const jour = (serie) => ({ debut: new Date(t0).toISOString(), series: [serie] });
       const r = Mo.recordsBattus([veille], jour(Object.assign({}, se, { elastique: null })), 0, { corps: true });

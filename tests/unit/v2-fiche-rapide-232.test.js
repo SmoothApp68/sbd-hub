@@ -180,20 +180,31 @@ describe('232 — la fiche d’un exercice : le même résultat, plus vite', () 
   });
 
   test('records : les médailles de chaque séance et le drapeau des points sont ceux d’avant', () => {
+    // 12/12/2026 — LA RÈGLE DES MÉDAILLES A CHANGÉ POUR TOUT L'HISTORIQUE (or / argent / bronze, une par exercice et par séance, plus de
+    // `volume_seance`) : le code d'avant 232 ne dit plus ce que le code d'aujourd'hui dit, par décision. Ce qui reste de la promesse de
+    // 232, c'est que ce que les séries d'une séance PARTAGENT (`options.partage`) ne change aucun résultat : `recordsDeLaSeance`
+    // (qui partage) rend les mêmes records que `Modele.recordsBattus` appelé série par série SANS partage.
     let medailles = 0;
     for (let essai = 0; essai < 12; essai++) {
       const h = tirer(10 + Math.floor(alea() * 50));
-      const FA = ANCIEN.THFaits.creer(), FN = NOUVEAU.THFaits.creer();
-      const ca = corpusDe(ANCIEN, h), cn = corpusDe(NOUVEAU, h);
-      FA.seancesAvecSeries(ca).forEach((s) => {
-        const a = FA.recordsDeLaSeance(ca, s), b = FN.recordsDeLaSeance(cn, s);
-        expect(dire(b)).toBe(dire(a));
-        medailles += a.length;
-      });
-      ['exo-a', 'exo-b'].forEach((slug) => {
-        expect(dire(FN.pointsDeLExercice(cn, slug).points.map((p) => p.record))).toBe(dire(FA.pointsDeLExercice(ca, slug).points.map((p) => p.record)));
+      const FN = NOUVEAU.THFaits.creer(), Mo = NOUVEAU.THModele;
+      const cn = corpusDe(NOUVEAU, h), index = cn.catalogue();
+      const seances = FN.seancesAvecSeries(cn);
+      seances.forEach((s) => {
+        const b = FN.recordsDeLaSeance(cn, s);
+        const direct = [];
+        s.series.forEach((x, k) => {
+          if (!x || !Mo.estTravail(x)) return;
+          const histo = seances.map((y) => ({ id: y.id, debut: y.debut, series: y.series.filter((z) => z && z.exercise_slug === x.exercise_slug) }))
+            .filter((y) => y.series.length);
+          const se = { id: s.id, debut: s.debut, series: s.series };
+          const r = Mo.recordsBattus(histo, se, k, Object.assign({}, Mo.optionsDeRecord(index[x.exercise_slug] || null))).records;
+          if (r.length) direct.push({ serieId: x.id, records: r });
+        });
+        expect(dire(b.map((m) => ({ serieId: m.serieId, records: m.records })))).toBe(dire(direct));
+        medailles += b.length;
       });
     }
-    expect(medailles).toBeGreaterThan(30);
+    expect(medailles).toBeGreaterThan(10);
   });
 });

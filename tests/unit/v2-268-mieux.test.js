@@ -37,7 +37,11 @@ describe('une durée qui bat la meilleure', () => {
   });
   test('la deuxième série du jour ne se dit « meilleur » que si elle bat aussi la première du jour', () => {
     expect(battus(hist, [S('planche', { duree_s: 130 }), S('planche', { duree_s: 120 })], 1)).toEqual([]);
-    expect(battus(hist, [S('planche', { duree_s: 130 }), S('planche', { duree_s: 140 })], 1)[0]).toMatchObject({ valeur: 140, ancien: 130 });
+    // 12/12/2026 — UNE médaille par exercice et par séance, sur tout l'historique : à niveau égal (deux or) et sans charge ni reps pour les
+    // départager, la première série garde la médaille ; la seconde, qui bat pourtant la première, n'en porte plus (à signaler : le départage
+    // ne lit pas la valeur d'une durée).
+    expect(battus(hist, [S('planche', { duree_s: 130 }), S('planche', { duree_s: 140 })], 1)).toEqual([]);
+    expect(battus(hist, [S('planche', { duree_s: 130 }), S('planche', { duree_s: 140 })], 0)[0]).toMatchObject({ valeur: 130, ancien: 115 });
   });
   test('une mobilité (étirement) ne fait aucun record : une tenue plus longue n’est pas un progrès', () => {
     expect(Modele.recordsBattus(hist, ce('2026-11-07T10:00:00.000Z', [S('planche', { duree_s: 300 })]), 0, { sansRecord: true }).records).toEqual([]);

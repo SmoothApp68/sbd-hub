@@ -38,7 +38,7 @@
   var COUT_NIVEAU = 3, NIVEAU_MAX_MUSCLE = 50, PLAFOND_MUSCLE = 7500;
 
   // §4 — l'XP et le niveau global.
-  // XP d'une médaille : or > argent > bronze. Avant la bascule des médailles (`DATE_BASCULE_RECORDS`), toute médaille valait 20 : l'acquis reste.
+  // XP d'une médaille : or > argent > bronze. Avant la bascule du jeu (`DATE_BASCULE_DU_JEU`), toute médaille valait 20 : l'acquis reste.
   var XP_RECORD = 20, XP_MEDAILLE = { or: 30, argent: 20, bronze: 8 }, XP_SEMAINE = 165, POIDS_XP = 0.5;
   var XP_DU_PLAFOND = 40000;
   var NIVEAU_MAX = 100;
@@ -222,7 +222,7 @@
     ordre.forEach(function (id) {
       var ls = parSerie[id];
       records += 1;
-      xp += Modele.avantLaBascule(ls[0].battu_le) ? XP_RECORD : (XP_MEDAILLE[Modele.niveauDesRecords(ls)] || XP_MEDAILLE.bronze);
+      xp += Modele.avantLaBasculeDuJeu(ls[0].battu_le) ? XP_RECORD : (XP_MEDAILLE[Modele.niveauDesRecords(ls)] || XP_MEDAILLE.bronze);
     });
     return {
       valeurs: { seances: (entree.seances || []).length, serie: sem.meilleure, records: records,

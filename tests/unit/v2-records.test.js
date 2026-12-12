@@ -17,6 +17,10 @@
 // série y est un tableau `[slug, equip, type, kg, reps, duree_s, distance_m]`,
 // `kg` à `null` = poids du corps sans lest, négatif = aide.
 
+// 12/12/2026 — LE FICHIER DE CAS EST RÉGÉNÉRÉ SOUS LA RÈGLE VALIDÉE (or / argent / bronze, une médaille par exercice et par séance, plus de
+// `volume_seance`), qui se lit sur TOUT l'historique : les deux séries qui n'ont plus de médaille (un volume de séance ; un 125 kg égalé
+// dans la même séance) et les phrases (« Une rep de plus à … », « Nouveau poids : … ») sont ceux de la règle d'aujourd'hui.
+
 // ⚠️ LE FUSEAU AVANT TOUTE DATE : les débuts du fichier sont des heures
 // locales sans décalage, et « le 1er sept. » se lit au calendrier local.
 process.env.TZ = 'Europe/Paris';
@@ -79,9 +83,9 @@ describe('§9.23 — le rejeu sur l\'historique réel (chaque série de travail 
   const parDebut = {};
   seances.forEach((s) => { parDebut[s.debut] = s; });
 
-  test('le fichier est bien lu : 109 séries attendues, 7 médailles', () => {
+  test('le fichier est bien lu : 109 séries attendues, 5 médailles', () => {
     expect(F.rejeu.attendus.length).toBe(109);
-    expect(F.rejeu.attendus.filter((a) => a.records.length).length).toBe(7);
+    expect(F.rejeu.attendus.filter((a) => a.records.length).length).toBe(5);
   });
 
   test('chaque série : ses records, l\'ancien record et sa date', () => {

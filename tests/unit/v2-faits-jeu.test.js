@@ -242,8 +242,8 @@ describe('64B — faitsDuJeu avec la séance en cours (« comme si elle était t
     const ec = enCoursDe(brouillon([{ slug: 'squat_barre', series: [{ charge_kg: 180, reps: 1 }, { charge_kg: 60, reps: 5 }] }]));
     const e = Faits.creer().faitsDuJeu(c, SOIR, ec);
     const lignes = e.journal.filter((l) => l.session_id === 'cur');
-    // 180 × 1 (charge maximale) et 60 × 5 (la charge pour 5 reps, jamais faite avant) : deux séries médaillées.
-    expect(Array.from(new Set(lignes.map((l) => l.set_id))).sort()).toEqual(['cur-squat_barre-0', 'cur-squat_barre-1']);
+    // 180 × 1 (charge maximale, l'or) et 60 × 5 : UNE médaille par exercice et par séance (12/12/2026), le niveau le plus haut — le 60 × 5 n'en porte aucune.
+    expect(Array.from(new Set(lignes.map((l) => l.set_id))).sort()).toEqual(['cur-squat_barre-0']);
     expect(lignes.every((l) => ec.lignes.some((x) => x.id === l.set_id))).toBe(true);
     expect(e.journal.length).toBe(Faits.creer().recordsDuJournal(c).length + lignes.length);
   });

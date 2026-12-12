@@ -3,7 +3,7 @@
 // LES MÉDAILLES : OR, ARGENT, BRONZE (MOTEUR §9.23, delta du 11/12/2026).
 //
 // `recordsBattus` rend `{ records }` ; le niveau se DÉRIVE du type (`niveauDesRecords`, aucune colonne) ; la constante unique
-// `DATE_BASCULE_RECORDS` sépare l'ancienne règle (`volume_seance` compté) de la nouvelle. Chaque cas ci-dessous est DISCRIMINANT :
+// la règle vaut sur TOUT l'historique (12/12/2026) ; `DATE_BASCULE_DU_JEU` ne sert qu'aux points du jeu. Chaque cas ci-dessous est DISCRIMINANT :
 // sa fixture déclenche le chemin visé (le cas voisin, sans la condition, donne autre chose).
 
 process.env.TZ = 'Europe/Paris';
@@ -13,6 +13,10 @@ require('../../v2/js/profil.js');
 require('../../v2/js/periode.js');
 require('../../v2/js/moteur.js');
 const Jeu = require('../../v2/js/jeu.js');
+require('../../v2/js/semaine.js');
+require('../../v2/js/bilan.js');
+require('../../v2/js/palier.js');
+require('../../v2/js/seance.js');
 
 const J = (d) => d + 'T10:00:00.000Z';
 const APRES = '2026-12-20', AVANT_LA_BASCULE = '2026-12-01';
@@ -27,11 +31,13 @@ const types = (r) => r.records.map((x) => x.type);
 const HISTO = [seanceDe('2026-11-02', [S(105, 1)]), seanceDe('2026-11-09', [S(95, 10)]), seanceDe('2026-11-16', [S(100, 8)])];
 
 describe('la constante et la dérivation du niveau', () => {
-  test('DATE_BASCULE_RECORDS est unique et dite par le modèle', () => {
-    expect(Modele.DATE_BASCULE_RECORDS).toBe('2026-12-11');
-    expect(Modele.avantLaBascule('2026-12-10T23:00:00Z')).toBe(true);
-    expect(Modele.avantLaBascule('2026-12-11T00:00:00Z')).toBe(false);
-    expect(Modele.avantLaBascule(null)).toBe(true);
+  test('DATE_BASCULE_DU_JEU est unique et dite par le modèle ; l\'ancien nom n\'existe plus', () => {
+    expect(Modele.DATE_BASCULE_DU_JEU).toBe('2026-12-11');
+    expect(Modele.avantLaBasculeDuJeu('2026-12-10T23:00:00Z')).toBe(true);
+    expect(Modele.avantLaBasculeDuJeu('2026-12-11T00:00:00Z')).toBe(false);
+    expect(Modele.avantLaBasculeDuJeu(null)).toBe(true);
+    expect(Modele.DATE_BASCULE_RECORDS).toBeUndefined();
+    expect(Modele.avantLaBascule).toBeUndefined();
   });
   test('niveauDesRecords : or, argent, bronze, dérivés des colonnes du journal (type, valeur, ancien, charge)', () => {
     const n2 = Modele.niveauDesRecords;
@@ -48,7 +54,7 @@ describe('la constante et la dérivation du niveau', () => {
   });
 });
 
-describe('un cas par niveau (après la bascule)', () => {
+describe('un cas par niveau', () => {
   test('OR : une charge au-dessus de toutes les séances d’avant, tout nombre de reps — aucun seuil d’historique', () => {
     const r = battus(HISTO, APRES, [S(110, 3)]);
     expect(types(r)).toContain('charge_max');
@@ -157,22 +163,39 @@ describe('les garde-fous, inchangés', () => {
   });
 });
 
-describe('le passé : la bascule datée, sans DELETE', () => {
-  const serie = [S(100, 5), S(100, 5), S(100, 5)];
+describe('le passé : la règle validée se lit sur TOUT l\'historique (12/12/2026), sans DELETE', () => {
   const histo = [seanceDe('2026-11-02', [S(100, 5)])];
-  test('avant la bascule : l’ancienne règle (volume_seance compté) ; après : plus de volume_seance', () => {
-    const avant = battus(histo, AVANT_LA_BASCULE, serie, 1);
-    expect(types(avant)).toContain('volume_seance');
-    const apres = battus(histo, APRES, serie, 1);
-    expect(types(apres)).not.toContain('volume_seance');
+  test('DISCRIMINANT — une séance de novembre avec 3 séries 80 × 8 (nouveau poids) : UNE médaille, aucun volume', () => {
+    const h = [seanceDe('2026-10-20', [S(100, 5)])];
+    const trois = [S(80, 8), S(80, 8), S(80, 8)];
+    const r = [0, 1, 2].map((i) => battus(h, AVANT_LA_BASCULE, trois, i).records);
+    expect(r.filter((x) => x.length > 0).length).toBe(1);
+    expect(r.reduce((t, x) => t.concat(types({ records: x })), [])).not.toContain('volume_seance');
   });
-  test('avant la bascule, un record à tous les N reps reste ce qu’il était (charge_a_reps à N reps réels)', () => {
+  test('DISCRIMINANT — la même série 100 × 5 × 3 en novembre : aucun volume_seance (l\'ancienne règle en comptait un)', () => {
+    const serie = [S(100, 5), S(100, 5), S(100, 5)];
+    [AVANT_LA_BASCULE, '2026-11-20', APRES].forEach((jour) => {
+      expect(types(battus(histo, jour, serie, 1))).not.toContain('volume_seance');
+    });
+  });
+  test('DISCRIMINANT — deux séances de suite à 80 × 8 : la 2e ne donne rien (une égalité ne donne rien), en novembre comme après', () => {
+    const h = [seanceDe('2026-10-20', [S(100, 5)]), seanceDe('2026-11-03', [S(80, 8)])];
+    expect(battus(h, '2026-11-10', [S(80, 8)], 0).records).toEqual([]);
+    expect(battus(h, APRES, [S(80, 8)], 0).records).toEqual([]);
+  });
+  test('avant la date de bascule du jeu, un record à tous les N reps lit la table N = 1 à 20 (charge_a_reps à min(reps, 20))', () => {
     const h = [seanceDe('2026-11-02', [S(95, 6)]), seanceDe('2026-11-09', [S(105, 1)])];
     expect(battus(h, AVANT_LA_BASCULE, [S(100, 6)], 0).records[0]).toMatchObject({ type: 'charge_a_reps', reps: 6 });
   });
+  test('la phrase d\'un record calculé en novembre dit les mots de la règle ; une ligne de journal d\'avant garde l\'ancienne phrase', () => {
+    const calc = battus(HISTO, AVANT_LA_BASCULE, [S(100, 9)], 0).records;
+    expect(nb(Modele.phraseDeRecord(calc, 'squat', J(AVANT_LA_BASCULE))[0])).toMatch(/Une rep de plus à 100/);
+    const ligneDAvant = [{ type: 'reps_a_charge', charge: 100, valeur: 9, ancien: 8, battu_le: J(AVANT_LA_BASCULE) }];
+    expect(nb(Modele.phraseDeRecord(ligneDAvant, 'squat', null)[0])).toMatch(/^Record à/);
+  });
 });
 
-describe('le jeu : XP or > argent > bronze, l’acquis gardé', () => {
+describe('le jeu : XP or > argent > bronze, l’acquis gardé (la date ne sert plus qu’ici)', () => {
   const ligne = (id, type, jour, extra) => Object.assign({ set_id: id, session_id: 's', exercise_slug: 'sq', type, valeur: 1, battu_le: J(jour) }, extra || {});
   const xp = (journal) => Jeu.etatDuJeu({ aujourdhui: '2026-12-30', seances: [], series: [], catalogue: {}, journal, maximums: [], exercicesFaits: 0 }).xp.records;
   test('après la bascule : or 30, argent 20, bronze 8 ; une série médaillée compte une fois', () => {
@@ -182,7 +205,7 @@ describe('le jeu : XP or > argent > bronze, l’acquis gardé', () => {
     expect(xp([ligne('a', 'reps_a_charge', APRES, { charge: 100, valeur: 11, ancien: 8 })])).toBe(20);
     expect(xp([ligne('a', 'charge_a_reps', APRES), ligne('a', 'charge_max', APRES)])).toBe(30);
   });
-  test('avant la bascule : 20 XP par médaille, comme avant (l’acquis ne baisse pas)', () => {
+  test('DISCRIMINANT — le jeu lit le JOURNAL : 20 XP pour une ligne d’avant la bascule, même si la règle en donnerait moins (l’acquis ne baisse pas)', () => {
     expect(xp([ligne('a', 'reps_a_charge', AVANT_LA_BASCULE, { charge: 100 }), ligne('b', 'charge_max', AVANT_LA_BASCULE)])).toBe(40);
   });
 });
@@ -228,5 +251,34 @@ describe('les ors d’une période et l’ancien or (une seule règle : celle de
     expect(ao).toMatchObject({ ancien: 110, valeur: 120 });
     expect(nb(Modele.phraseDeLAncienOr(ao, J('2026-12-20')))).toBe('Ancien or : 110 kg, détrôné par 120 kg le 12 oct.');
     expect(Modele.phraseDeLAncienOr(null, J('2026-12-20'))).toBe(null);
+  });
+});
+
+describe('un NOMBRE de médailles se lit par la règle, jamais au journal (12/12/2026)', () => {
+  const Faits = require('../../v2/js/faits.js');
+  const faits = Faits.creer();
+  const seances = [{ id: 's0', debut: J('2026-11-02'), fin: J('2026-11-02'), statut: 'terminee' }, { id: 's1', debut: J('2026-11-09'), fin: J('2026-11-09'), statut: 'terminee' }];
+  const series = [S(100, 5, { id: 'a', session_id: 's0' }), S(80, 8, { id: 'b1', session_id: 's1' }), S(80, 8, { id: 'b2', session_id: 's1' }), S(80, 8, { id: 'b3', session_id: 's1' })];
+  // Le journal d'AVANT (ancienne règle) : une ligne par série, plus un volume de séance — il reste en base, intact.
+  const jl = (id, type, extra) => Object.assign({ set_id: id, session_id: 's1', exercise_slug: 'sq', type, valeur: 1, battu_le: J('2026-11-09') }, extra || {});
+  const journal = [jl('b1', 'charge_a_reps', { reps: 8 }), jl('b2', 'charge_a_reps', { reps: 8 }), jl('b3', 'charge_a_reps', { reps: 8 }), jl('b3', 'volume_seance')];
+  const corpus = () => ({
+    seances: seances.slice().reverse(), series, exercices: [], journal,
+    seriesDe: (id) => series.filter((x) => x.session_id === id),
+    catalogue: () => ({ sq: { slug: 'sq', nom: 'Squat (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre' } })
+  });
+  test('DISCRIMINANT — le journal d\'avant porte 3 séries médaillées ; la règle n\'en lit qu\'une (récap du détail, fil de ses séances, guilde)', () => {
+    const c = corpus();
+    expect(faits.recordsDuJournal(c, { seance: 's1' }).map((x) => x.set_id).filter((v, i, a) => a.indexOf(v) === i).length).toBe(3);
+    const d = faits.detailDeLaSeance(c, seances[1], series.slice(1));
+    expect(d.records).toBe(1);
+    expect(Object.keys(d.seriesRecord)).toEqual(['b1']);
+    expect(faits.nomsDesRecordsDuJournal(c, 's1').length).toBe(1);
+    expect(faits.recordsSansDepasser(c, [], '2026-11-01', '2026-11-30').length).toBe(1);
+  });
+  test('le journal n\'est pas touché : toujours ses 4 lignes', () => {
+    const c = corpus();
+    faits.detailDeLaSeance(c, seances[1], series.slice(1));
+    expect(c.journal.length).toBe(4);
   });
 });

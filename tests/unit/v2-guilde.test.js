@@ -169,18 +169,15 @@ const rec = (set_id, session_id, slug, type, d) => ({ set_id, session_id, exerci
 const pari = (set, charge, revision, extra) => Object.assign({ id: 'p-' + set + '-' + (revision || 0), module: 'consigne', exercise_slug: 'x',
   set_observe: set, fondement: { charge, revision: revision || 0 } }, extra);
 
-describe('90 — faits.recordsSansDepasser : la règle du 14/10/2026', () => {
-  const lun = new Date(2026, 9, 12, 18), mar = new Date(2026, 9, 13, 18);
+describe('90 — faits.recordsSansDepasser : la règle du 14/10/2026 (les médailles se lisent par la règle, 12/12/2026)', () => {
+  const avant = new Date(2026, 9, 5, 18), lun = new Date(2026, 9, 12, 18), mar = new Date(2026, 9, 13, 18);
+  // La séance P (5 oct.) pose l'historique, hors de la semaine ; A et B portent les médailles : or (squat 100, deadlift 102,5, presse 200,
+  // rowing 70, curl 20) et bronze (dc 80 × 5 après 80 × 4). Le journal ne dit rien d'utile : il n'est PAS lu (la règle, si).
   const c = corpus([
-    ['A', lun, [['a1', 'squat', 100, 5], ['a2', 'squat', 102.5, 3], ['a3', 'dc', 80, 5], ['a4', 'gainage', null, null]]],
+    ['P', avant, [['p1', 'squat', 90, 5], ['p2', 'deadlift', 100, 3], ['p3', 'dc', 80, 4], ['p4', 'presse', 190, 10], ['p5', 'rowing', 60, 8], ['p6', 'curl', 18, 12]]],
+    ['A', lun, [['a1', 'squat', 100, 5], ['a2', 'deadlift', 102.5, 3], ['a3', 'dc', 80, 5]]],
     ['B', mar, [['b1', 'presse', 200, 10], ['b2', 'rowing', 70, 8], ['b3', 'curl', 20, 12]]]
-  ], [
-    rec('a1', 'A', 'squat', 'charge_a_reps', lun), rec('a1', 'A', 'squat', 'un_rm_estime', lun),
-    rec('a2', 'A', 'squat', 'charge_max', lun), rec('a3', 'A', 'dc', 'reps_a_charge', lun),
-    rec('a4', 'A', 'gainage', 'duree_s', lun),
-    rec('b1', 'B', 'presse', 'charge_a_reps', mar), rec('b2', 'B', 'rowing', 'cap', mar),
-    rec('b3', 'B', 'curl', 'volume_seance', mar), rec('b3', 'B', 'curl', 'un_rm_estime', mar)
-  ]);
+  ], [rec('zz', 'A', 'squat', 'charge_max', lun)]);
   const paris = [
     pari('a1', 100), // à la charge proposée : compte
     pari('a2', 100), // 102,5 > 100 : ne compte pas
@@ -190,21 +187,25 @@ describe('90 — faits.recordsSansDepasser : la règle du 14/10/2026', () => {
   ];
   const ids = (l) => l.map((x) => x.set_id).sort();
   test('sans pari relié : compte ; à la charge proposée : compte ; au-dessus : non ; sans chiffre : compte ; la dernière révision fait foi', () => {
-    expect(ids(Faits.creer().recordsSansDepasser(c, paris, '2026-10-12', '2026-10-18'))).toEqual(['a1', 'a3', 'a4', 'b1', 'b3']);
+    expect(ids(Faits.creer().recordsSansDepasser(c, paris, '2026-10-12', '2026-10-18'))).toEqual(['a1', 'a3', 'b1', 'b3']);
   });
-  test('un_rm_estime ne compte jamais ; volume_seance compte (140) ; une série à deux records = un', () => {
+  test('DISCRIMINANT (12/12/2026) — sans pari, chaque série médaillée PAR LA RÈGLE compte, une par série ; la première séance (P) ne donne rien ; le journal n\'est pas lu', () => {
     const l = Faits.creer().recordsSansDepasser(c, [], '2026-10-12', '2026-10-18');
-    // 140 : b3 (volume_seance + un_rm_estime) compte par son volume.
-    expect(ids(l)).toEqual(['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3']);
+    expect(ids(l)).toEqual(['a1', 'a2', 'a3', 'b1', 'b2', 'b3']);
+    expect(ids(Faits.creer().recordsSansDepasser(c, [], '2026-10-05', '2026-10-05'))).toEqual([]);
     expect(Faits.creer().TYPES_DE_LA_GUILDE).toEqual(['charge_a_reps', 'reps_a_charge', 'charge_max', 'cap', 'volume_seance', 'duree_s', 'distance_m',
       'allure', 'marche', 'denivele_m', 'etages']);   // 153 : les quatre types de la v2_109
   });
-  test('⚠️ DISCRIMINANT (140) — même séance : un volume seul compte dans la guilde, sauf pari relié dépassé', () => {
+  test('⚠️ DISCRIMINANT — plus de médaille de volume : un volume de séance au journal ne compte plus ; deux séances égales ne donnent rien', () => {
     const d = new Date(2026, 9, 14, 18);
-    const cc = corpus([['V', d, [['v1', 'presse', 200, 10]]]], [rec('v1', 'V', 'presse', 'volume_seance', d)]);
-    expect(ids(Faits.creer().recordsSansDepasser(cc, [], '2026-10-12', '2026-10-18'))).toEqual(['v1']);
-    expect(ids(Faits.creer().recordsSansDepasser(cc, [pari('v1', 150)], '2026-10-12', '2026-10-18'))).toEqual([]);
-    expect(ids(Faits.creer().recordsSansDepasser(cc, [pari('v1', 200)], '2026-10-12', '2026-10-18'))).toEqual(['v1']);
+    const cc = corpus([['W', avant, [['w0', 'presse', 200, 10]]], ['V', d, [['v1', 'presse', 200, 10], ['v2', 'presse', 200, 10]]]],
+      [rec('v2', 'V', 'presse', 'volume_seance', d)]);
+    expect(ids(Faits.creer().recordsSansDepasser(cc, [], '2026-10-12', '2026-10-18'))).toEqual([]);
+  });
+  test('une séance de novembre ou d\'avant la bascule du jeu se lit par la même règle : une médaille par exercice et par séance', () => {
+    const nov = new Date(2026, 10, 9, 18);
+    const cc = corpus([['W', new Date(2026, 9, 5, 18), [['w0', 'dc', 100, 5]]], ['N', nov, [['n1', 'dc', 80, 8], ['n2', 'dc', 80, 8], ['n3', 'dc', 80, 8]]]], []);
+    expect(Faits.creer().recordsSansDepasser(cc, [], '2026-11-01', '2026-11-30').length).toBe(1);
   });
   test('les bornes : un jour civil, inclus', () => {
     expect(ids(Faits.creer().recordsSansDepasser(c, paris, '2026-10-13', '2026-10-13'))).toEqual(['b1', 'b3']);

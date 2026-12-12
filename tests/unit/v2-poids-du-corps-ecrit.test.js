@@ -60,7 +60,11 @@ describe('133 — #10 : une charge de 0 kg est le poids du corps, partout', () =
   test('la médaille : la même écriture, en gras comme en gris', () => {
     const p = Modele.phraseDeRecord([{ type: 'charge_a_reps', reps: 12, valeur: 5, ancien: 0, ancien_le: '2026-10-07' }],
       'tractions lestées', '2026-10-21');
-    expect(esp(p[0])).toBe('Record à 12 reps : 5 kg.');
+    expect(esp(p[0])).toBe('Nouveau poids : 5 kg × 12.');   // 12/12/2026 : la règle se lit sur tout l'historique
+    // Une ligne du JOURNAL d'avant la bascule du jeu (elle porte `battu_le`, ses colonnes ont l'ancien sens) garde sa phrase.
+    const j = Modele.phraseDeRecord([{ type: 'charge_a_reps', reps: 12, valeur: 5, ancien: 0, ancien_le: '2026-10-07', battu_le: '2026-10-21T10:00:00Z' }],
+      'tractions lestées', null);
+    expect(esp(j[0])).toBe('Record à 12 reps : 5 kg.');
     expect(esp(p[1])).toBe('Avant : poids du corps à 12 reps, le 7 oct.');
     const q = Modele.phraseDeRecord([{ type: 'reps_a_charge', charge: 0, valeur: 13, ancien: 12, ancien_le: '2026-10-07' }],
       'tractions lestées', '2026-10-21');

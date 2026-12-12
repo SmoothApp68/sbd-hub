@@ -136,7 +136,7 @@ describe('182 — recapDetaille : l’en-tête, les tuiles, « ensemble », les 
     const r = Social.recapDetaille([moi(detail(D1[0], D1[1], a.exercices, [rec]), { records: 1 }), alexis(b)], outils);
     expect(r.records.length).toBe(1);
     expect(r.records[0].pseudo).toBe('toi');
-    expect(r.records[0].texte).toMatch(/^Squat · Record à 3.reps : 140.kg\.$/);
+    expect(r.records[0].texte).toMatch(/^Squat · Nouveau poids : 140.kg . 3\.$/);
     expect(Social.recapDetaille([moi(a), alexis(b)], outils).records).toEqual([]);
   });
   test('« Chacun » : volume et séries, « +N XP » seulement si l’XP n’est pas null (jeu éteint)', () => {

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "medailles-branche-ancienne-retablie",
+  "fichier": "v2/js/modele.js",
+  "ancien": "    var out = [];\n\n    // ── Les charges : pas de médaille",
+  "nouveau": "    var out = [];\n    if (t0 < Date.parse('2026-12-11') && avant.length) out.push({ type: 'volume_seance', valeur: 1, ancien: 0, ancien_le: null, unite: 'kg' });\n\n    // ── Les charges : pas de médaille",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-medailles-or-argent-bronze.test.js"
+  ]
+ },
+ {
+  "nom": "medailles-une-par-exercice-et-seance-desactivee",
+  "fichier": "v2/js/modele.js",
+  "ancien": "    if (niveau !== null) {\n      var slug = se.series[indice].exercise_slug;",
+  "nouveau": "    if (niveau !== null && false) {\n      var slug = se.series[indice].exercise_slug;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-medailles-or-argent-bronze.test.js"
+  ]
+ },
+ {
+  "nom": "jeu-lit-la-regle-au-lieu-du-journal",
+  "fichier": "v2/js/jeu.js",
+  "ancien": "xp += Modele.avantLaBasculeDuJeu(ls[0].battu_le) ? XP_RECORD :",
+  "nouveau": "xp += false ? XP_RECORD :",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-medailles-or-argent-bronze.test.js"
+  ]
+ }
+]

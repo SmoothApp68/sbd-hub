@@ -4674,15 +4674,7 @@
     if (!cible) return cible;
     vider(cible);
     var v = vue || {};
-    // 198 (MOTEUR §9.34) — la baisse attendue en sèche : une phrase, sans geste, quand aucune carte ne parle.
-    if (v.attendue && !v.carte) {
-      var att = el('div', 'carte-escalier ce-attendue');
-      att.appendChild(el('p', 'ce-titre', v.attendue.titre));
-      att.appendChild(el('p', 'ce-phrase', v.attendue.phrase));
-      // 202 — « D'où ça vient » (Garthe 2011), replié ; les textes viennent du registre du moteur.
-      if (v.attendue.sources && v.attendue.sources.length) att.appendChild(sourcesRepliees(v.attendue.sources));
-      cible.appendChild(att);
-    }
+    // 12/12/2026 : la phrase « baisse attendue en sèche » (198) est retirée, sans remplacement (aucune source ne porte « 2 à 5 % »).
     if (v.carte) {
       var c = el('div', 'carte-escalier');
       // 189 (MOTEUR §14.11) — la carte de BAISSE a un titre ; le blocage généralisé n'en a pas.

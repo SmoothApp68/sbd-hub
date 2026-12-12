@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
-// 198 — LA BAISSE ATTENDUE EN SÈCHE (MOTEUR §9.34, I107, I108) : en sèche, sous 5 % de baisse, pas de carte mais une phrase descriptive ;
-// au-delà, la carte habituelle. Aucune règle ne baisse le volume d'office.
+// 198 → 12/12/2026 — LA BAISSE EN SÈCHE (MOTEUR §9.34, I108) : la phrase « baisse attendue de 2 à 5 % » est retirée (aucune source) ; au-delà de 5 %,
+// la carte habituelle. Aucune règle ne baisse le volume d'office.
 
 process.env.TZ = 'Europe/Paris';
 
@@ -74,60 +74,33 @@ const lotPct = (n, pct, m) => {
 };
 const seche = (pct, o) => decor(Object.assign({ phase: 'seche', baisse: donnees(lotPct(4, pct, 2)) }, o || {}));
 
-describe('198 — la baisse attendue en sèche', () => {
-  test('3 % en sèche : pas de carte, la phrase descriptive, « sèche » une seule fois, I107 tenu', () => {
+describe('12/12/2026 — la phrase « baisse attendue en sèche » est retirée, sans remplacement', () => {
+  test('DISCRIMINANT — 3 % en sèche (4 exercices) : ni carte ni phrase, le plan ne porte plus de baisseAttendue', () => {
     const { e, p } = seche(3);
     expect(p.carte).toBeNull();
-    expect(p.baisseAttendue.titre).toBe('Tes séries baissent un peu');
-    expect(p.baisseAttendue.phrase.replace(/[\u00a0\u202f]/g, ' ')).toBe('Couché, Curl, Rowing et Squat' + ' : −3 % en moyenne depuis 3 semaines. En sèche, une baisse jusqu’à 5 % est attendue : tu manges moins, pas encore de quoi alléger. Garde tes charges.'.replace(' : ', ' : '));
-    expect((p.baisseAttendue.phrase.match(/sèche/g) || []).length).toBe(1);
+    expect(p.baisseAttendue).toBeUndefined();
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
-  test('202 — la baisse attendue dit d’où ça vient : un choix de l’app (Garthe 2011 mesure la force, pas cette baisse), et rien sur le poids', () => {
-    const { p } = seche(3);
-    const src = p.baisseAttendue.sources;
-    expect(src).toHaveLength(1);
-    expect(src[0]).toMatchObject({ type: 'convention' });
-    expect(src[0].texte).toMatch(/choix de l’app/);
-    expect(src[0].texte).toMatch(/Garthe 2011.*que les études ne montrent pas|que les études ne montrent pas.*Garthe 2011/);
-    expect(src[0].texte).not.toMatch(/0,7 %|1,4 %/);
-    expect(p.baisseAttendue.phrase).not.toMatch(/poids/);
+  test('le moteur n\u2019exporte plus la phrase ni sa source (aucune étude ne porte « 2 à 5 % »)', () => {
+    expect(M.baisseAttendue).toBeUndefined();
+    expect(M.phraseBaisseAttendue).toBeUndefined();
+    expect(M.sourcesDeRegles(['seche.baisse'])).toEqual([]);
   });
-
-  test('DISCRIMINANT — 8 % en sèche : la carte habituelle, pas la phrase', () => {
+  test('DISCRIMINANT — 8 % en sèche : la carte habituelle de baisse reste', () => {
     const { e, p } = seche(8);
     expect(p.carte.source).toBe('baisse');
-    expect(p.baisseAttendue).toBeNull();
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
-  });
-  test('DISCRIMINANT — une moyenne au-dessus de 5 % sans carte (3 exercices à 8 %, un à 3 %) : ni carte ni phrase « jusqu\'à 5 % »', () => {
-    const l = [exo('a', 100, 92, { nom: 'Aa' }), exo('b', 100, 92, { nom: 'Bb' }), exo('c', 100, 92, { nom: 'Cc' }),
-      exo('d', 100, 97, { nom: 'Dd' }), exo('t0', 100, 100, { nom: 'Te' }), exo('t1', 100, 100, { nom: 'Tf' })];
-    const { p } = decor({ phase: 'seche', baisse: donnees(l) });
-    expect(p.carte).toBeNull();
-    expect(p.baisseAttendue).toBeNull();
   });
   test('hors sèche, 3 % : ni carte ni phrase', () => {
     const { p } = decor({ phase: 'recomposition', baisse: donnees(lotPct(4, 3, 2)) });
-    expect(p.carte).toBeNull(); expect(p.baisseAttendue).toBeNull();
-  });
-  test('1 % (bruit) ou trois exercices seulement : rien', () => {
-    expect(seche(1).p.baisseAttendue).toBeNull();
-    expect(decor({ phase: 'seche', baisse: donnees(lotPct(3, 3, 0)) }).p.baisseAttendue).toBeNull();
-  });
-  test('une semaine allégée ou une carte récente : pas de phrase', () => {
-    expect(seche(3, { moins: true }).p.baisseAttendue).toBeNull();
-    expect(seche(3, { cartes: [{ jour: jourN(6 * 7 - 3), seance: 'x', reponse: 'refusee' }] }).p.baisseAttendue).toBeNull();
+    expect(p.carte).toBeNull(); expect(p.baisseAttendue).toBeUndefined();
   });
   test('aucun volume baissé d\'office : le plan garde toutes les séries en sèche', () => {
     const { p } = seche(3);
     expect(p.exercices[0].lignes.filter((l) => l.type === 'travail').length).toBe(4);
   });
-  test('I107 et I108 voient une phrase hors sèche et une carte sous 5 %', () => {
-    const { e, p } = seche(3);
-    const faux = Object.assign({}, p, { phase: 'recomposition' });
-    expect(T.verifierBaisseAttendue ? (() => { const r = []; T.verifierBaisseAttendue(faux, r); return r; })().some((x) => /^I107/.test(x)) : false).toBe(true);
-    const r2 = []; T.verifierBaisseAttendue({ phase: 'seche', carte: { source: 'baisse', fait: { moyenne: 3 } } }, r2);
+  test('I108 voit une carte de baisse en sèche sous 5 %', () => {
+    const r2 = []; T.verifierBaisseEnSeche({ phase: 'seche', carte: { source: 'baisse', fait: { moyenne: 3 } } }, r2);
     expect(r2.some((x) => /^I108/.test(x))).toBe(true);
   });
 });

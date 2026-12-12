@@ -36,7 +36,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I100, I104 | La calisthénie : une marche d'habileté seulement en objectif calisthénie (clause « Au max » retirée) | `verifierPlan` | §9.35 | 195 |
 | I101-I103 | Figures, zone coude/épaule, barre de traction | `Generateur.verifierCalisthenie` | §9.35 | 195 |
 | I105-I106 | Le rest-pause, À LA LECTURE SEULEMENT depuis le 21/11/2026 | `verifierPlan`, `Modele.restPauseDe` | §9.33 | 196 |
-| I107-I108 | La baisse attendue en sèche | `verifierPlan` | §9.34 | 198 |
+| I107 retiré · I108 | La baisse en sèche : I107 (phrase « baisse attendue », retirée le 12/12/2026) · I108 (une carte de baisse en sèche annonce plus de 5 %) | `verifierPlan` (`verifierBaisseEnSeche`) | §9.34 | 198 |
 | I109 | **TROU** : aucun invariant de ce numéro, ni dans CLAUDE.md, ni dans les specs, ni dans le code | — | — | — |
 | I110-I112 | Forme et santé : consigne de puissance seulement à 65 ans et plus connus, exercice de puissance léger et hors zone à ménager, aucune promesse médicale | `verifierPlan` | §9.36 | 197 |
 | I113 | La douleur répétée : à 2 séances avec douleur ou plus, « Plus léger » avant « Comme avant » et la phrase du kiné | `verifierPlan` | §9.20 | 202 |

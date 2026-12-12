@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 require('../../v2/js/modele.js');
-const M = global.THModele || (typeof window !== 'undefined' ? window.THModele : null) || require('../../v2/js/modele.js');
+const M = require('../../v2/js/modele.js');
 const JS = (f) => fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8');
 
 describe('jours du calendrier : une source, Modele.joursEntre', () => {
@@ -55,5 +55,23 @@ describe('série de travail hors recul : une fonction', () => {
     expect(M2.estTravailHorsRecul({ type_serie: 'echauffement', reps: 8 })).toBe(false);
     expect(M2.estTravailHorsRecul({ type_serie: 'degressive', reps: 8 })).toBe(false);
     expect(M2.estTravailHorsRecul({ type_serie: 'travail', reps: 5, hors_calcul: true })).toBe(false);
+  });
+});
+
+// P4 (12/12/2026) : la durée d'une séance et le seuil de 5 h n'ont qu'une source, Modele.
+describe('durée d\'une séance : une fonction, un seuil', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('fin − début en minutes entières ; null si illisible ou fin avant début', () => {
+    expect(Mo.dureeDeSeanceMin('2026-12-12T10:00:00Z', '2026-12-12T11:15:20Z')).toBe(75);
+    expect(Mo.dureeDeSeanceMin('2026-12-12T10:00:00Z', '2026-12-12T09:59:00Z')).toBeNull();
+    expect(Mo.dureeDeSeanceMin('2026-12-12T10:00:00Z', null)).toBeNull();
+    expect(Mo.dureeDeSeanceMin('nimporte quoi', '2026-12-12T10:00:00Z')).toBeNull();
+  });
+  test('le seuil de 5 h est lu partout, jamais recopié', () => {
+    expect(Mo.SEANCE_LONGUE_MS).toBe(5 * 3600000);
+    ['seance.js', 'importhevy.js', 'faits.js'].forEach((f) => {
+      expect(JS(f)).not.toMatch(/5 \* 3600000/);
+    });
+    expect((JS('faits.js').match(/Math\.round\(\(fin - debut\) \/ 60000\)/g) || []).length).toBe(0);
   });
 });

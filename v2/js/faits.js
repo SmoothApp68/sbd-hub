@@ -884,7 +884,7 @@
         titre: seance.titre || null,
         debut: seance.debut,
         fin: seance.fin || null,
-        duree_min: isNaN(debut) || isNaN(fin) || fin < debut ? null : Math.round((fin - debut) / 60000),
+        duree_min: Modele.dureeDeSeanceMin(debut, fin),
         series: Seance.compter(seance, exercices).travail,
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
@@ -933,7 +933,7 @@
       return {
         debut: ligne.debut || null,
         fin: ligne.fin || null,
-        duree_min: isNaN(debut) || isNaN(fin) || fin < debut ? null : Math.round((fin - debut) / 60000),
+        duree_min: Modele.dureeDeSeanceMin(debut, fin),
         series: Semaine.compteSeriesTravail(series || [], exercices),
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
@@ -2164,7 +2164,6 @@
     // 119 (audit du 16/10/2026, décision du 15/10 complétée le 16/10) — SEULES LES SÉANCES DE MUSCULATION
     // (`Semaine.estSeanceDeMusculation` : au moins une série de travail d'un exercice qui porte du volume) : une
     // randonnée, un vélo ou un tapis seul ne comptent ni en heures ni en jours ; une séance mixte compte en entier.
-    var SALLE_DUREE_MAX_MS = 5 * 3600000;
     function tempsALaSalle(c, de, a) {
       var jours = {}, ms = 0;
       var index = (c.catalogue && c.catalogue()) || {};
@@ -2175,7 +2174,7 @@
         if (!Semaine.estSeanceDeMusculation(c.seriesDe ? c.seriesDe(s.id) : [], index)) return;
         jours[jour] = true;
         var t0 = Date.parse(s.debut), t1 = s.fin ? Date.parse(s.fin) : NaN;
-        if (isFinite(t0) && isFinite(t1) && t1 > t0 && t1 - t0 <= SALLE_DUREE_MAX_MS) ms += t1 - t0;
+        if (isFinite(t0) && isFinite(t1) && t1 > t0 && t1 - t0 <= Modele.SEANCE_LONGUE_MS) ms += t1 - t0;
       });
       return { jours: Object.keys(jours).length, minutes: Math.round(ms / 60000) };
     }

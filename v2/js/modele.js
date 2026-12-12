@@ -849,6 +849,15 @@
   function numeroDuJourDe(d) { return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
   function joursEntre(avant, apres) { return numeroDuJourDe(apres) - numeroDuJourDe(avant); }
 
+  // LA DURÉE D'UNE SÉANCE, UNE FOIS (câblage P4, 12/12/2026) : fin − début, en minutes entières, ou `null` (une date illisible, une fin avant
+  // le début). Et le seuil « une séance de plus de 5 h n'est pas une vraie séance » (une séance oubliée ouverte), lu par l'alerte de « Terminer »,
+  // l'import et « À la salle » : strictement au-dessus, elle ne compte pas comme une durée réelle.
+  var SEANCE_LONGUE_MS = 5 * 3600000;
+  function dureeDeSeanceMin(debut, fin) {
+    var d = debut instanceof Date ? debut.getTime() : Date.parse(debut), f = fin instanceof Date ? fin.getTime() : Date.parse(fin);
+    return isNaN(d) || isNaN(f) || f < d ? null : Math.round((f - d) / 60000);
+  }
+
   // « aujourd'hui » (même jour local), le NOM DU JOUR de 1 à 6 jours avant
   // (« mardi »), sinon « le 13 sept. ». `tete` : la majuscule, en tête de
   // phrase (« Mardi : … »).
@@ -3991,6 +4000,7 @@
     quantieme: quantieme,
     jourDit: jourDit,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
+    SEANCE_LONGUE_MS: SEANCE_LONGUE_MS, dureeDeSeanceMin: dureeDeSeanceMin,
     formatDistance: formatDistance,
     formatMesure: formatMesure,
     chargeEnColonne: chargeEnColonne,

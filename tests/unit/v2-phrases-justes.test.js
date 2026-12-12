@@ -18,9 +18,13 @@ describe('la puissance : la source parle de fonction physique, pas de chutes', (
 
 describe('la douleur : enregistrée avec la séance, jamais envoyée à l’IA', () => {
   const faux = /reste sur ton téléphone|elle reste sur ton téléphone/;
-  test.each(['v2/confidentialite.html', 'v2/js/mentions.js'])('%s dit la vérité', (f) => {
-    const s = lire(f);
-    expect(s).not.toMatch(faux);
+  test.each(['v2/confidentialite.html', 'v2/js/mentions.js'])('%s ne dit pas le faux', (f) => {
+    expect(lire(f)).not.toMatch(faux);
+  });
+  // Le bloc de l'IA (où figure la phrase sur la douleur) n'est publié que quand « Lire mes notes » est ouverte (éteinte le 12/12/2026) :
+  // la phrase reste exigée dans la source, qui la sert dès qu'on rallume.
+  test('v2/js/mentions.js garde la phrase vraie sur la douleur pour le jour où le bloc de l’IA revient', () => {
+    const s = lire('v2/js/mentions.js');
     expect(s).toMatch(/n’est jamais envoyée à l’IA|elle n’est jamais envoyée à l’IA/);
     expect(s).toMatch(/enregistrée avec ta séance/);
   });

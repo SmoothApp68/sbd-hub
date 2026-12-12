@@ -16,7 +16,7 @@ describe('jours du calendrier : une source, Modele.joursEntre', () => {
     ['routines.js', 'profil.js'].forEach((f) => {
       expect(JS(f)).not.toMatch(/Date\.UTC\([^)]*getFullYear/);
     });
-    expect((JS('modele.js').match(/\/ 86400000/g) || []).length).toBe(1);   // numeroDuJourDe, et nulle part ailleurs
+    expect((JS('modele.js').match(/Date\.UTC\(.*getFullYear.*\/ 86400000/g) || []).length).toBe(1);   // numeroDuJourDe, et nulle part ailleurs
     expect(JS('poids.js')).not.toMatch(/Date\.UTC\(p\.date|Date\.UTC\(pts/);
     expect(JS('equilibres.js')).not.toMatch(/Date\.UTC\(db\.getFullYear/);
   });

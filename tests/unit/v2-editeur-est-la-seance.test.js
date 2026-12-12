@@ -408,22 +408,26 @@ describe('⚠️ la molette de repos, un seul composant pour les deux écrans', 
   };
 
   // 1. Les 36 valeurs, dans l'ordre, avec les DEUX pas.
-  test('36 valeurs : de 5 en 5 jusqu’à 2:00, puis de 15 en 15 jusqu’à 5:00', () => {
-    expect(Rendu().VALEURS_REPOS.length).toBe(36);
+  test('46 valeurs : de 5 en 5 jusqu’à 2:00, de 15 en 15 jusqu’à 5:00, puis de 30 en 30 jusqu’à 10:00', () => {
+    expect(Rendu().VALEURS_REPOS.length).toBe(46);
     // Les 24 premières : 5, 10, … 120.
     expect(Rendu().VALEURS_REPOS.slice(0, 24))
       .toEqual(Array.from({ length: 24 }, (_, i) => (i + 1) * 5));
     // Les 12 suivantes : 135, 150, … 300.
-    expect(Rendu().VALEURS_REPOS.slice(24))
+    expect(Rendu().VALEURS_REPOS.slice(24, 36))
       .toEqual(Array.from({ length: 12 }, (_, i) => 135 + i * 15));
+    // Les 10 dernières : 330, 360, … 600.
+    expect(Rendu().VALEURS_REPOS.slice(36))
+      .toEqual(Array.from({ length: 10 }, (_, i) => 330 + i * 30));
     // ⚠️ L'ORDRE EST STRICTEMENT CROISSANT, ET LE PAS CHANGE UNE SEULE FOIS.
     // Sans cette assertion, une liste mélangée ou à trois pas passerait : les
     // deux tranches ci-dessus ne disent rien de leur jonction.
     const pas = Rendu().VALEURS_REPOS.slice(1)
       .map((v, i) => v - Rendu().VALEURS_REPOS[i]);
-    expect(new Set(pas)).toEqual(new Set([5, 15]));
+    expect(new Set(pas)).toEqual(new Set([5, 15, 30]));
     expect(pas.indexOf(15)).toBe(23);
     expect(pas.lastIndexOf(5)).toBe(22);
+    expect(pas.indexOf(30)).toBe(35);
   });
 
   test('et elles s’écrivent en secondes sous la minute, en horloge au-dessus', () => {
@@ -432,7 +436,8 @@ describe('⚠️ la molette de repos, un seul composant pour les deux écrans', 
     expect(libelles[10]).toBe('55 s');
     expect(libelles[11]).toBe('1:00');
     expect(libelles[35]).toBe('5:00');
-    expect(libelles.length).toBe(36);
+    expect(libelles[45]).toBe('10:00');
+    expect(libelles.length).toBe(46);
   });
 
   // 2. Valider pose la valeur CENTRÉE — celle qu'on lit dans la fenêtre.
@@ -476,7 +481,8 @@ describe('⚠️ la molette de repos, un seul composant pour les deux écrans', 
     // est celle qui sera écrite. Une valeur tapée au pavé avant le chantier 44
     // — ou hors bornes — ne se garde donc pas en douce.
     expect(centre(200)).toBe('3:15');
-    expect(centre(1801)).toBe('5:00');
+    expect(centre(480)).toBe('8:00');      // D5 (12/12/2026) : un repos de 8:00 n'est plus ramené à 5:00
+    expect(centre(1801)).toBe('10:00');
     // Sans repos programmé, on se pose sur 1:30 — visiblement, et rien n'est
     // écrit tant qu'on n'a pas tapé Valider.
     expect(centre(null)).toBe('1:30');
@@ -525,9 +531,9 @@ describe('⚠️ la molette de repos, un seul composant pour les deux écrans', 
     bouton(c, 'Valider').click();
     p.scrollTop = 99999;
     p.dispatchEvent(new window.Event('scroll'));
-    expect(opts(c).filter((o) => o.classList.contains('sel'))[0].textContent).toBe('5:00');
+    expect(opts(c).filter((o) => o.classList.contains('sel'))[0].textContent).toBe('10:00');
     bouton(c, 'Valider').click();
-    expect(vus).toEqual([5, 300]);
+    expect(vus).toEqual([5, 600]);
     vus.forEach((v) => expect(Number.isFinite(v)).toBe(true));
   });
 

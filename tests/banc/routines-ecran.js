@@ -979,8 +979,8 @@ const ALIAS_COMMUNS = [
     const o = Array.from(document.querySelectorAll('#feuille-contenu .molette .opt'));
     return { n: o.length, premier: o[0].textContent, dernier: o[o.length - 1].textContent };
   });
-  ok('[44] la feuille du repos porte la MOLETTE — 36 valeurs, de 5 s à 5:00',
-    bornes.n === 36 && bornes.premier === '5 s' && bornes.dernier === '5:00',
+  ok('[44] la feuille du repos porte la MOLETTE — 46 valeurs, de 5 s à 10:00',
+    bornes.n === 46 && bornes.premier === '5 s' && bornes.dernier === '10:00',
     JSON.stringify(bornes));
   // ⚠️ ET PLUS AUCUN PAVÉ ICI. C'est la duplication qui disparaît : il y avait
   // deux systèmes pour la même question.

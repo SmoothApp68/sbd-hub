@@ -6743,8 +6743,8 @@
   // une durée — planche, rando, gainage — est arbitraire. Chacun là où il a du
   // sens, et `champChrono` reste le pavé des durées.
   //
-  // 36 valeurs : de 5 en 5 jusqu'à 2:00 (24), puis de 15 en 15 jusqu'à 5:00
-  // (12). Resserré là où la précision compte — 90 et 120 secondes ne sont pas
+  // 46 valeurs : de 5 en 5 jusqu'à 2:00 (24), de 15 en 15 jusqu'à 5:00
+  // (12), puis de 30 en 30 jusqu'à 10:00 (10). Resserré là où la précision compte — 90 et 120 secondes ne sont pas
   // la même chose — large au-delà, où le quart de minute suffit.
   // 20/11/2026 : la liste vit dans `modele.js` (`VALEURS_DE_REPOS`), lue aussi par le repos conseillé ; elle n'est plus écrite deux fois.
   var VALEURS_REPOS = M().VALEURS_DE_REPOS;

@@ -1753,11 +1753,10 @@
     bloc.classList.add('neuf');
     var bouts = [];
     // 98 (BILANS-V1) — jamais le nombre de séances : le mois dit ses tonnes ; il s'ouvre sur la story du mois.
-    // 119 (audit du 16/10/2026, F8) — UN MOIS SANS TONNES N'EST PAS UN MOIS SANS SÉRIE : au poids du corps (tractions,
-    // pompes, dips), le mois dit ses séries de travail ; « Aucune série de travail » seulement quand il n'en a aucune (les sorties
-    // seules n'en sont pas, comme la story du mois).
+    // 119 (F8), révisé le 12/12/2026 (BILANS-V2 delta §3) — UN MOIS SANS TONNES N'EST PAS UN MOIS SANS SÉRIE : au poids du corps (tractions,
+    // pompes, dips), le mois dit ses REPS (« 480 reps », jamais un nombre de séries) ; « Aucune série de travail » quand il n'en a aucune.
     bouts.push(v.kg ? M().tonnesTexte(v.kg) + ' soulevées'
-      : (v.series ? grand(v.series) + ' série' + (v.series > 1 ? 's' : '') + ' de travail' : 'Aucune série de travail'));
+      : (v.reps ? grand(v.reps) + ' ' + M().uniteReps(v.reps) : 'Aucune série de travail'));
     if (v.records) bouts.push(pluriel(v.records, 'record'));
     // 173 (« Vivant ») — le chiffre en héros : « 13 t » (puis « soulevées »), « 14 » (puis « records ») ; le texte, lui, ne change pas.
     var ligneM = el('div', 'bloc-ligne bloc-heros');

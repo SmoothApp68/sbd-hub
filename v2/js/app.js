@@ -1748,8 +1748,8 @@
       mois: {
         titre: nomDuMois(mois, false),
         kg: bm.tonnes.kg,
-        // 119 (F8) — les séries de travail du mois (la règle du volume) : un mois au poids du corps en a sans tonnes.
-        series: bm.reps.series,
+        // BILANS-V2 delta §3 (F8 révisé) — un mois sans tonnes dit ses REPS (jamais un nombre de séries) : `bilan.reps.reps`.
+        reps: bm.reps.reps,
         records: faits.recordsDuMois(corpus(), mois).length,
         surChoix: function () { afficherMois(mois); }
       },
@@ -2517,9 +2517,16 @@
     if (profil && cles.length) poserProfil({ bilans_annonces: Profil.ajouterBilansAnnonces(deja, cles) }).catch(function () {});
     return true;
   }
+  // BILANS-V2 delta §3 — l'annonce du MOIS ne se déclenche que s'il y a au moins UN record dans le mois (`faits.recordsDuMois`, la seule
+  // lecture) et que le mois n'est pas sous le plancher ; la story reste ouvrable depuis Progression.
+  function annonceAutorisee(p) {
+    var b = bilanPeriode(p);
+    if (b.vide) return false;
+    return p.type !== 'mois' || (!b.sousPlancher && faits.recordsDuMois(corpus(), p.cle).length > 0);
+  }
   function annoncerUnBilan(uid) {
     if (!uid) return false;
-    var a = annoncesDuJour(new Date()).filter(function (x) { return !annonceDejaVue(uid, x.periode) && !bilanPeriode(x.periode).vide; });
+    var a = annoncesDuJour(new Date()).filter(function (x) { return !annonceDejaVue(uid, x.periode) && annonceAutorisee(x.periode); });
     if (!a.length) return false;
     if (!noterAnnonces(uid, a.map(function (x) { return x.periode; }))) return false;
     // 222 — l'annonce du MOIS ne double pas son bloc : sur Progression, « Octobre » est déjà là, juste au-dessus ; le mois est noté

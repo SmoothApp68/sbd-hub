@@ -15971,10 +15971,11 @@ const SETS_IMPORTES = [
       null, { timeout: 15000 }).catch(() => {});
     const bil = await story55();
     await capturer55('4-bilan');
-    ok('[P55] DISCRIMINANT — le mois en cours : la story, ses écrans (tonnes, à la salle, semaines, muscle, exercice, records…, plaque) ; aucun ancien bilan',
+    ok('[P55] DISCRIMINANT — le mois en cours : la story, ses écrans (records en tête, charge, tonnes, plaque ; ni salle, ni semaines, ni muscle, ni exercice) ; aucun ancien bilan',
       bil.ouvert && bil.periode === cleMois55(ici) && bil.ancien === 0 &&
-        JSON.stringify(bil.cles.slice(0, 3)) === '["tonnes","salle","semaines"]' && bil.cles.indexOf('records') > 0 &&
-        bil.cles.indexOf('exercice') > 0 && bil.cles[bil.cles.length - 1] === 'plaque', JSON.stringify(bil));
+        JSON.stringify(bil.cles.slice(0, 2)) === '["records","charge"]' && bil.cles.indexOf('tonnes') > 1 &&
+        !bil.cles.some((c) => ['salle', 'semaines', 'muscle', 'exercice', 'avance'].indexOf(c) >= 0) &&
+        bil.cles[bil.cles.length - 1] === 'plaque', JSON.stringify(bil));
     // Les records du mois (les trois premiers, puis « Et N autres ») : d'autres sections du même groupe en posent
     // aussi ; la liste complète se lit plus bas (G).
     const recStory = await page.evaluate(() => {
@@ -15985,35 +15986,10 @@ const SETS_IMPORTES = [
     ok('[P55] l’écran des records du mois : les records de la séance, et « Tous les records du mois »',
       !!recStory && recStory.lignes.length >= 1 && recStory.bouton === 'Tous les records du mois', JSON.stringify(recStory));
 
-    // ── F bis (57-1). L'EXERCICE DU MOIS OUVRE SA PAGE, PAR SON IDENTIFIANT, et le retour rend la story du même mois.
-    const avantExo = await page.evaluate(() => location.pathname);
-    const touche = await page.evaluate(() => {
-      const b = document.querySelector('#annee .s[data-cle="exercice"] .btn[data-action="exercice"]');
-      if (!b) return null;
-      const s = b.closest('.s');
-      return { slug: b.dataset.slug, nom: (s.querySelector('.titre') || {}).textContent || null };
-    });
-    if (touche) {
-      await page.evaluate(() => {
-        // Le bouton se touche comme un doigt : `pointerdown` puis `pointerup` sur lui (le lecteur écoute `pointerup`).
-        const b = document.querySelector('#annee .s[data-cle="exercice"] .btn[data-action="exercice"]');
-        const o = { bubbles: true, clientX: 10, clientY: 10 };
-        b.dispatchEvent(new PointerEvent('pointerdown', o));
-        b.dispatchEvent(new PointerEvent('pointerup', o));
-      });
-    }
-    await attendre(900);
-    const versExo = { touche, route: await page.evaluate(() => location.pathname), vues: await visible(),
-      titre: await page.evaluate(() => { const h = document.querySelector('#page-exercice h2'); return h ? h.textContent : null; }) };
-    ok('[57-1] DISCRIMINANT — dans la story du mois, l’exercice du mois ouvre SA page (son identifiant)',
-      !!touche && JSON.stringify(versExo.vues) === '["vue-exercice"]' && versExo.titre === touche.nom &&
-        versExo.route === '/exercice/' + touche.slug, JSON.stringify(versExo));
-    if (JSON.stringify(versExo.vues) === '["vue-exercice"]') await page.click('#btn-retour-exercice');
-    await attendre(1200);
-    const retour55 = await story55();
-    ok('[57-1] le retour rend la story du même mois',
-      (await page.evaluate(() => location.pathname)) === avantExo && retour55.ouvert && retour55.periode === cleMois55(ici),
-      JSON.stringify([avantExo, await page.evaluate(() => location.pathname), retour55]));
+    // ── F bis (57-1). L'écran « exercice du mois » est RETIRÉ (BILANS-V2 delta §3, 12/12/2026) : aucun bouton d'exercice dans la story du mois.
+    const exoRetire = await page.evaluate(() => document.querySelector('#annee .s[data-cle="exercice"]') === null &&
+      document.querySelector('#annee .btn[data-action="exercice"]') === null);
+    ok('[57-1] DISCRIMINANT — la story du mois n’a plus d’écran « exercice du mois » (retiré, BILANS-V2 §3)', exoRetire, JSON.stringify(exoRetire));
 
     // ── G. LES RECORDS DU MOIS : « Tous les records du mois », dans la story, ouvre la liste ; chacun mène à sa séance.
     await page.evaluate(() => {
@@ -23552,20 +23528,19 @@ const SETS_IMPORTES = [
     const mo = await ouvrir98(MOIS);
     const ecritures98 = ecritures();
     const tonnesMois = (mo.ecrans.filter((x) => x.cle === 'tonnes')[0] || {}).texte || '';
-    ok('[B98] DISCRIMINANT — `?bilan=' + MOIS + '` ouvre la story du mois : tonnes, à la salle, semaines, muscle, exercice, records…, la plaque',
-      mo.visible && mo.periode === MOIS && mo.ecran === 'tonnes' &&
-        JSON.stringify(mo.cles.slice(0, 6)) === '["tonnes","salle","semaines","muscle","exercice","records"]' &&
-        mo.cles[mo.cles.length - 1] === 'plaque', JSON.stringify(mo.cles));
-    ok('[B98] DISCRIMINANT — la seule comparaison : les tonnes, « … t par rapport à ' + avantMois + ' » (mots PR 6) ; « À la salle » jamais comparé',
-      new RegExp('t par rapport à ' + avantMois).test(tonnesMois.replace(/ /g, ' ')) &&
-        !new RegExp('[+−→]|sur ' + avantMois + '|par rapport à|comme|qu’').test((mo.ecrans.filter((x) => x.cle === 'salle')[0] || {}).texte || '+'),
-      JSON.stringify(mo.ecrans.slice(0, 2)));
+    ok('[B98] DISCRIMINANT — `?bilan=' + MOIS + '` ouvre la story du mois : records en tête, la charge, les tonnes, la plaque (BILANS-V2 §3 : ni salle, ni semaines, ni muscle, ni exercice, ni avance)',
+      mo.visible && mo.periode === MOIS && mo.ecran === 'records' &&
+        JSON.stringify(mo.cles) === '["records","charge","tonnes","plaque"]', JSON.stringify(mo.cles));
+    ok('[B98] DISCRIMINANT — aucune comparaison au mois : ni « par rapport à ' + avantMois + ' », ni écart (+ / −), ni « À la salle »',
+      tonnesMois.length > 0 && !new RegExp('par rapport à|sur ' + avantMois + '|comme en|[+−]\\d').test(tonnesMois) &&
+        !mo.ecrans.some((x) => x.cle === 'salle'),
+      JSON.stringify(mo.ecrans.slice(0, 3)));
     ok('[B98] jamais le nombre de séances ; la plaque sans le coach',
       !mo.ecrans.some((x) => x.cle !== 'exercice' && /\d+\s*séances?/.test(x.texte)) &&
         !/pari|coach/i.test((mo.ecrans.filter((x) => x.cle === 'plaque')[0] || {}).texte || 'pari'),
       JSON.stringify(mo.ecrans.map((x) => x.texte.slice(0, 80))));
-    await page.waitForFunction(() => document.getElementById('annee').dataset.ecran === 'salle', null, { timeout: 11000 }).catch(() => {});
-    ok('[B98] il défile seul : les tonnes laissent place à « À la salle »', (await lire()).ecran === 'salle', (await lire()).ecran);
+    await page.waitForFunction(() => document.getElementById('annee').dataset.ecran === 'charge', null, { timeout: 11000 }).catch(() => {});
+    ok('[B98] il défile seul : les records laissent place à la charge', (await lire()).ecran === 'charge', (await lire()).ecran);
 
     // ── B. LE PARTAGE : une image PNG part vers la feuille de partage de l'appareil, nommée d'après le mois.
     await page.evaluate(() => {
@@ -23576,8 +23551,8 @@ const SETS_IMPORTES = [
     await page.click('#annee .partage');
     await page.waitForFunction(() => document.getElementById('annee').dataset.partages === '1', null, { timeout: 8000 }).catch(() => {});
     const part = await page.evaluate(() => window.__partages98);
-    ok('[B98] DISCRIMINANT — « Partager » : une image PNG du mois (trainhub-' + MOIS + '-salle.png)',
-      part.length === 1 && part[0].nom === 'trainhub-' + MOIS + '-salle.png' && part[0].type === 'image/png' &&
+    ok('[B98] DISCRIMINANT — « Partager » : une image PNG du mois (trainhub-' + MOIS + '-charge.png)',
+      part.length === 1 && part[0].nom === 'trainhub-' + MOIS + '-charge.png' && part[0].type === 'image/png' &&
         /^[A-ZÉ][a-zéû]+ \d{4}$/.test(part[0].titre), JSON.stringify(part));
 
     // ── C. 360 PX : aucun débordement, sur chaque écran du mois.
@@ -32265,19 +32240,17 @@ const SETS_IMPORTES = [
         const li = Array.from(document.querySelectorAll('#vue-volume .bonhomme .bh-liste li'))
           .filter((x) => /^Pectoraux/.test((x.querySelector('.n') || {}).textContent || ''))[0];
         return li ? Number(li.querySelector('b').textContent.replace(/[  \s]/g, '').replace(',', '.')) : null; }), 'bonhommeFV249');
-      const ecrans = await ouvrirBilan(new Date(t249).getFullYear() + '-' + String(new Date(t249).getMonth() + 1).padStart(2, '0'));
-      const mu = (ecrans || []).filter((e) => e.cle === 'muscle')[0];
-      const mois = mu ? Number(((/Sur ([\d  ]+) séries? de travail/.exec(mu.texte) || [])[1] || '').replace(/\D/g, '')) : null;
+      // BILANS-V2 §3 : la story du mois ne dit plus ses séries de travail (l'écran « muscle » est retiré) : ce lecteur-là n'existe plus.
       await aller('/');
       const carte = await lireStable(() => page.evaluate(() => Array.from(document.querySelectorAll('button.seance'))
         .filter((c) => /Fils FV249 0/.test(c.textContent)).map((c) => (c.querySelector('.seance-meta') || {}).textContent).filter(Boolean)[0] || null), 'carteFV249');
-      return { bonhomme: bh, mois: mois, carte: sp(carte) };
+      return { bonhomme: bh, carte: sp(carte) };
     };
 
     // ── A. LE VOLUME.
     const v0 = await lireVolume();
-    ok('[FV249] prémisse — les trois lecteurs comptent la séance d’aujourd’hui : bonhomme ≥ 6 pectoraux, mois ≥ 6 séries, carte « 6 séries de travail »',
-      v0.bonhomme >= 6 && v0.mois >= 6 && / 6 séries de travail$/.test(v0.carte), nb(v0));
+    ok('[FV249] prémisse — les lecteurs comptent la séance d’aujourd’hui : bonhomme ≥ 6 pectoraux, carte « 6 séries de travail » (la story du mois ne compte plus de séries : BILANS-V2 §3)',
+      v0.bonhomme >= 6 && / 6 séries de travail$/.test(v0.carte), nb(v0));
     await ouvrirEdition(idV);
     await toucher(0, '.no-serie');
     await page.click('#feuille-contenu .feuille-menu button.danger');
@@ -32287,8 +32260,8 @@ const SETS_IMPORTES = [
     const v1 = await lireVolume();
     ok('[FV249] prémisse — l’Édition a retiré une série en base (6 → 5)', base.sets.filter((x) => x.session_id === idV).length === 5,
       nb(base.sets.filter((x) => x.session_id === idV).length));
-    ok('[FV249] DISCRIMINANT — une série retirée dans l’Édition : le bonhomme, l’image du mois et la carte de la séance perdent chacun exactement 1',
-      v0.bonhomme - v1.bonhomme === 1 && v0.mois - v1.mois === 1 && / 5 séries de travail$/.test(v1.carte), nb({ avant: v0, apres: v1 }));
+    ok('[FV249] DISCRIMINANT — une série retirée dans l’Édition : le bonhomme et la carte de la séance perdent chacun exactement 1',
+      v0.bonhomme - v1.bonhomme === 1 && / 5 séries de travail$/.test(v1.carte), nb({ avant: v0, apres: v1 }));
 
     // ── B. D-H2 — UN RECORD AUX HALTÈRES, QUATRE LECTEURS.
     const rejeu = await rejouerJournal();

@@ -150,17 +150,18 @@ describe('98 — le mois', () => {
     expect(b.tonnes.ecart).toBeNull();
     expect(b.avance).toBeNull();
     const e = Annee.ecrans({ bilan: b, qui: '', jeu: null, records: [], paris: null });
-    expect(e[0].note).toBeNull();
+    expect(e[0].note).toBeUndefined();
     expect(JSON.stringify(e)).not.toMatch(/sur septembre|par rapport à septembre|qu’en septembre|comme en septembre/);
   });
-  test('3 semaines de données : contre le mois d’avant', () => {
+  test('3 semaines de données : le moteur compare toujours, MAIS le mois ne montre plus l’écart (BILANS-V2 §3 : ni note, ni « par rapport à »)', () => {
     const p = Bilans.periodeDuMois('2026-10');
     const trois = semaines('2026-10-01', '2026-10-15', () => [['squat_barre', 130, 5], ['developpe_couche_barre', 100, 5]]);
     const b = bilan(p, SEPT.concat(trois));
     expect(b.versus.mode).toBe('precedente');
     expect(b.versus.libelle).toBe('septembre');
     const e = Annee.ecrans({ bilan: b, qui: '', jeu: null, records: [], paris: null });
-    expect(e[0].note).toMatch(/^[+−][\d,]+\st par rapport à septembre$/);
+    expect(e[0].note).toBeUndefined();
+    expect(JSON.stringify(e)).not.toMatch(/par rapport|comme en|qu’en septembre|[+−][\d,]+\st/);
   });
   test('janvier se compare à décembre de l’année d’avant', () => {
     const p = Bilans.periodeDuMois('2027-01');
@@ -173,19 +174,23 @@ describe('98 — DISCRIMINANT : la story du mois reprend tout l’ancien bilan d
   const s = semaines('2026-09-03', '2026-09-24', () => [['squat_barre', 120, 5]])
     .concat(semaines('2026-10-01', '2026-10-29', (k) => [['squat_barre', 125 + k, 5], ['developpe_couche_barre', 100, 5],
       ['developpe_couche_halteres', 40, 8]]));
-  const b = bilan(p, s, '2026-10-31', { salle: { jours: 5, minutes: 300 },
+  const b = bilan(p, s, '2026-10-31', { salle: { jours: 5, minutes: 300 }, ordre: ['squat_barre', 'developpe_couche_barre', 'developpe_couche_halteres'],
+    nRecords: 5,
     paris: [{ jour: '2026-10-01', predite: 5, observee: 5 }, { jour: '2026-10-08', predite: 5, observee: 4 },
             { jour: '2026-09-20', predite: 5, observee: 5 }] });
   const RECORDS = [1, 2, 3, 4, 5].map((k) => ({ nom: 'Squat (Barre)', mesure: (125 + k) + ' kg × 5', seanceId: 's' + k, debut: '2026-10-0' + k }));
   const e = Annee.ecrans({ bilan: b, qui: 'aurel_br', jeu: null, records: RECORDS });
   const de = (cle) => e.filter((x) => x.cle === cle)[0];
-  test('les écrans, dans l’ordre', () => {
-    expect(e.map((x) => x.cle)).toEqual(['tonnes', 'salle', 'semaines', 'muscle', 'exercice', 'records', 'plaque']);
+  test('BILANS-V2 §3 — les écrans, dans l’ordre : records, charge, tonnes, plaque (ni salle, ni semaines, ni muscle, ni exercice, ni avance)', () => {
+    expect(e.map((x) => x.cle)).toEqual(['records', 'charge', 'tonnes', 'plaque']);
   });
-  test('le volume (tonnes), le temps (À la salle), les séries de travail (sous le muscle du mois)', () => {
+  test('le volume (tonnes) sans note d’écart ; la charge : le premier exercice de l’ordre, sans comparaison', () => {
     expect(de('tonnes').chiffre.v).toBe(Math.round(b.tonnes.kg / 100) / 10);
-    expect(de('salle').chiffre.v).toBe(5);
-    expect(JSON.stringify(de('muscle').txt)).toContain(b.reps.series + ' séries de travail');
+    expect(de('tonnes').note).toBeUndefined();
+    expect(de('charge').lab).toBe('Au squat, en octobre');
+    expect(de('charge').chiffre).toMatchObject({ v: 129, unite: 'kg' });
+    expect(JSON.stringify(de('charge').txt)).toBe('["ta charge la plus lourde, sur une série de travail"]');
+    expect(JSON.stringify(de('charge'))).not.toMatch(/vie|avant|En 20|record/i);
   });
   test('les records du mois : les trois premiers, « et 2 autres », et tous au toucher', () => {
     const r = de('records');
@@ -198,20 +203,17 @@ describe('98 — DISCRIMINANT : la story du mois reprend tout l’ancien bilan d
     expect(de('coach')).toBeUndefined();
     expect(JSON.stringify(e)).not.toMatch(/pari|Le détail des paris|jauge/i);
   });
-  test('les exercices les plus faits : chacun ouvre sa page (son identifiant)', () => {
-    const x = de('exercice');
-    expect(x.slug).toBe(b.exercices[0].slug);
-    expect(x.lignes.map((l) => l.slug)).toEqual(b.exercices.slice(1).map((y) => y.slug));
-  });
-  test('jamais le nombre de séances ; la plaque sans le coach', () => {
+  test('la plaque : tonnes, charge, nombre de records ; ni « séries de travail », ni « Plus gros progrès », ni « muscle »', () => {
+    const pl = de('plaque').plaque;
     expect(JSON.stringify(e)).not.toMatch(/\d+\s*séances?/);
-    expect(JSON.stringify(de('plaque'))).not.toMatch(/pari|coach/i);
-    expect(de('plaque').plaque.an).toBe('Octobre 2026');
-    expect(de('plaque').plaque.cases[1]).toEqual({ k: 'Records', g: '5', p: null });
-    // 226 — les records du mois en « charge × reps », sous la grille (3 au plus), et les séries de travail sous les tonnes.
-    expect(de('plaque').plaque.lignes.length).toBe(3);
-    expect(de('plaque').plaque.lignes.every((l) => /×/.test(l.v) && !!l.n)).toBe(true);
-    expect(de('plaque').plaque.cases[0].p).toMatch(/séries? de travail$/);
+    expect(JSON.stringify(pl)).not.toMatch(/pari|coach|séries? de travail|Plus gros progrès|[Mm]uscle/);
+    expect(pl.an).toBe('Octobre 2026');
+    expect(pl.cases.map((c) => c.k)).toEqual(['Soulevé', 'Charge la plus lourde', 'Records']);
+    expect(pl.cases[1]).toMatchObject({ g: '129\u00a0kg', p: 'Squat' });
+    expect(pl.cases[2]).toEqual({ k: 'Records', g: '5' });
+    // 226 — les records du mois en « charge × reps », sous la grille (3 au plus).
+    expect(pl.lignes.length).toBe(3);
+    expect(pl.lignes.every((l) => /×/.test(l.v) && !!l.n)).toBe(true);
   });
 });
 
@@ -231,18 +233,20 @@ describe('119 — l’exercice du mois : en reps, classé par ses reps, « 1 rep
   const b = Bilans.bilanDeLaPeriode({ periode: p, aujourdhui: '2026-10-31', seances: s, exercices: CAT119, pesees: [],
     paris: [], salle: { jours: 5, minutes: 300 } });
   const e = Annee.ecrans({ bilan: b, qui: '', jeu: null, records: [], paris: null });
-  const ex = e.filter((x) => x.cle === 'exercice')[0];
+  // BILANS-V2 §3 : l'écran « exercice du mois » est retiré ; le classement (moteur) reste, la plaque d'un mois sans record le dit.
   test('le squat (20 reps en 2 séances) devant le couché (5 reps en 3 séances) ; ni tapis ni planche', () => {
-    expect(ex.titre).toBe('Squat (Barre)');
-    expect(ex.chiffre).toMatchObject({ v: 20, unite: 'reps' });
-    expect(ex.lignes.map((l) => l.v)).toEqual(['Développé Couché (Barre) · 5 reps']);
-    expect(JSON.stringify(e)).not.toMatch(/Tapis|Planche|(^|[^0-9])0 reps/) // 226 : « 20 reps » n’est pas « 0 reps »;
+    expect(b.exercices.map((x) => [x.slug, x.reps])).toEqual([['squat_barre', 20], ['developpe_couche_barre', 5]]);
+    expect(e.filter((x) => x.cle === 'exercice')).toEqual([]);
+    const pl = e.filter((x) => x.cle === 'plaque')[0].plaque;
+    expect(pl.titreLignes).toBe('Tes exercices du mois');
+    expect(pl.lignes.map((l) => l.v)).toEqual(['20 reps', '5 reps']);
+    expect(JSON.stringify(e)).not.toMatch(/Tapis|Planche|(^|[^0-9])0 reps/);
   });
   test('F10 : un exercice à 1 rep se dit « 1 rep »', () => {
     const un = Bilans.bilanDeLaPeriode({ periode: p, aujourdhui: '2026-10-31', exercices: CAT119, pesees: [], paris: [],
       salle: { jours: 1, minutes: 60 }, seances: [seance('2026-10-02', [['squat_barre', 100, 1]])] });
-    const x = Annee.ecrans({ bilan: un, qui: '', jeu: null, records: [], paris: null }).filter((y) => y.cle === 'exercice')[0];
-    expect(x.chiffre).toMatchObject({ v: 1, unite: 'rep' });
+    const x = Annee.ecrans({ bilan: un, qui: '', jeu: null, records: [], paris: null }).filter((y) => y.cle === 'plaque')[0].plaque;
+    expect(x.lignes.map((l) => l.v)).toEqual(['1 rep']);
   });
 });
 
@@ -310,19 +314,18 @@ describe('PR 6 — la story nomme sa période (B1 à B9)', () => {
   const AOUT = semaines('2026-08-06', '2026-08-27', () => [['squat_barre', 110, 5]]);
   const sept = Bilans.periodeDuMois('2026-09');
 
-  test('septembre ouvert le 11/10 : « en septembre » partout, jamais « ce mois-ci » ; tonnes « par rapport à août »', () => {
+  test('septembre ouvert le 11/10 : « en septembre » partout, jamais « ce mois-ci » ; aucune comparaison à août', () => {
     const e = lire(sept, AOUT.concat(SEPT), '2026-10-11', { paris: { phrase: null } });
     const tout = JSON.stringify(e);
     expect(tout).not.toMatch(/ce mois-ci|cette saison|cette année/);
     expect(txt(e.find((x) => x.cle === 'tonnes'))).toMatch(/soulevées en septembre/);
-    expect(txt(e.find((x) => x.cle === 'muscle'))).toMatch(/de travail.*en septembre\./);
-    expect(e[0].note).toMatch(/par rapport à août$/);
+    expect(e.find((x) => x.cle === 'tonnes').note).toBeUndefined();   // BILANS-V2 §3 : plus d'écart au mois
+    expect(tout).not.toMatch(/par rapport à/);
   });
 
   test('septembre ouvert PENDANT septembre (J = 20/09) : « ce mois-ci »', () => {
     const e = lire(sept, AOUT.concat(SEPT), '2026-09-20');
     expect(txt(e.find((x) => x.cle === 'tonnes'))).toMatch(/soulevées ce mois-ci/);
-    expect(txt(e.find((x) => x.cle === 'muscle'))).toMatch(/ce mois-ci/);
   });
 
   test('un mois ou une saison vides disent leur période (« en septembre », « en été »), pas « ce mois-ci » / « cette saison »', () => {
@@ -352,20 +355,21 @@ describe('PR 6 — la story nomme sa période (B1 à B9)', () => {
     expect(JSON.stringify(lire(Bilans.periodeDeLAnnee(2025), s, '2026-02-10', { jeu }).find((x) => x.cle === 'jeu').lignes)).toMatch(/6 succès gagnés en 2025/);
   });
 
-  test('B6 — la semaine la plus lourde : « semaine du 14 sept. » (entière) ; à cheval : les jours comptés seuls, « du 28 au 30 sept. »', () => {
+  test('B6 — (la saison ; le mois n’a plus cet écran) la semaine la plus lourde : « semaine du 14 sept. » (entière) ; à cheval : les jours comptés seuls', () => {
+    const automne = Bilans.periodeDeLaSaison('2026-automne');
     const lourde = (jours) => {
       const seances = jours.map(([j, kg]) => seance(j, [['squat_barre', kg, 5]]));
-      const b = bilan(sept, seances, '2026-09-30');
-      return { b, e: Annee.ecrans({ bilan: b, qui: '', jeu: null, records: [], paris: null, aujourdhui: '2026-10-11' }) };
+      const b = bilan(automne, seances, '2026-11-30');
+      return { b, e: Annee.ecrans({ bilan: b, qui: '', jeu: null, records: [], paris: null, aujourdhui: '2026-12-11' }) };
     };
     // Semaine entière du 14 au 20 : la plus lourde.
     const a = lourde([['2026-09-15', 200], ['2026-09-17', 200], ['2026-09-22', 100]]);
     expect(a.b.semaines.plusLourde.tronquee).toBe(false);
     expect(txt(a.e.find((x) => x.cle === 'semaines'))).toMatch(/semaine du 14\u00a0sept\., /);
-    // La semaine du 28 sept. au 4 oct. : seuls 28, 29 et 30 comptent dans septembre.
-    const c = lourde([['2026-09-08', 100], ['2026-09-28', 200], ['2026-09-30', 200]]);
-    expect(c.b.semaines.plusLourde).toMatchObject({ lundi: '2026-09-28', du: '2026-09-28', au: '2026-09-30', tronquee: true });
-    expect(txt(c.e.find((x) => x.cle === 'semaines'))).toMatch(/La plus lourde : \\?"?.*du 28 au 30\u00a0sept\., /);
+    // La semaine du 31 août au 6 sept. : seuls les jours de septembre comptent dans l'automne (du 1er au 6).
+    const c = lourde([['2026-09-02', 200], ['2026-09-04', 200], ['2026-09-15', 100]]);
+    expect(c.b.semaines.plusLourde).toMatchObject({ lundi: '2026-08-31', du: '2026-09-01', au: '2026-09-06', tronquee: true });
+    expect(txt(c.e.find((x) => x.cle === 'semaines'))).toMatch(/du 1er au 6\u00a0sept\., /);
     expect(txt(c.e.find((x) => x.cle === 'semaines'))).not.toMatch(/semaine du|comptés/);
   });
 });

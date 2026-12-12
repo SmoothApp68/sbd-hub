@@ -13,7 +13,7 @@ const FINE = ' ';
 function sommaire(mois, zones) {
   const cible = document.createElement('div');
   window.THRendu.rendreSommaire(cible, {
-    mois: Object.assign({ titre: 'Septembre', kg: 13000, series: 40, records: 14, surChoix: () => {} }, mois || {}),
+    mois: Object.assign({ titre: 'Septembre', kg: 13000, reps: 40, records: 14, surChoix: () => {} }, mois || {}),
     records: { dernier: null, surChoix: null },
     volume: { quand: '19-25 oct.', zones: zones || [{ libelle: 'Pectoraux', series: 12 }], surChoix: () => {} },
     poids: { resume: null, surChoix: () => {} },
@@ -34,11 +34,11 @@ describe('175 — « 1 265 t » : l\'espace fine insécable des milliers', () =>
     expect(sommaire({ kg: 999000 }).querySelector('.bh-n').textContent).toBe('999 t');
     expect(sommaire({ kg: 7500 }).querySelector('.bh-n').textContent).toBe('7,5 t');
   });
-  test('les séries de travail (un mois au poids du corps), les records, le volume par muscle', () => {
-    const c = sommaire({ kg: 0, series: 1234, records: 1500 },
+  test('les reps (un mois au poids du corps), les records, le volume par muscle', () => {
+    const c = sommaire({ kg: 0, reps: 1234, records: 1500 },
       [{ libelle: 'Dos', series: 1100 }]);
     expect(c.querySelector('.bloc-heros').textContent)
-      .toBe('1' + FINE + '234 séries de travail · 1' + FINE + '500 records');
+      .toBe('1' + FINE + '234 reps · 1' + FINE + '500 records');
     expect(c.querySelector('.bloc-zone b').textContent).toBe('1' + FINE + '100');
   });
   test('le bilan : « 1 265,3 t » passe par le même formateur', () => {

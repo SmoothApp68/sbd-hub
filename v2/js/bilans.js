@@ -61,6 +61,8 @@
   // Le plancher de l'équivalence : sous 2 t, aucun objet. La fourchette d'exemplaires : de 4 à 10 (jamais moins de 2).
   // L'écran `charge` de l'année (BILANS-V2 §2 et §8) : au moins 10 séries de travail sur l'exercice dans l'année.
   var SERIES_MIN_CHARGE = 10;
+  // L'écran `charge` du MOIS (BILANS-V2 delta §3) : au moins 3 séries de travail sur l'exercice dans le mois.
+  var SERIES_MIN_CHARGE_MOIS = 3;
   var OBJET_TONNES_MIN = 2, OBJET_N_MIN = 4, OBJET_N_MAX = 10, OBJET_N_PLANCHER = 2;
   // La saison et le mois : moins de 3 semaines de données dans la période, les faits seulement (décision du 14/10).
   var SEMAINES_MIN = 3;
@@ -433,6 +435,22 @@
       if (ib >= 0) zones[ib]++;
     });
     sortie.reps = { reps: reps, series: Se().compteSeriesTravail(seriesIci, exercices) };
+    // BILANS-V2 delta §2.1 — LA VARIANTE `reps` DES TONNES : série par série (le lest se lit sur la série), séries de travail, toutes mesures en
+    // reps. `poidsDuCorps` : sans charge (`charge_kg` nul ou 0) sur un exercice dont la charge est `aucune` ou `ajoutee` ; `chargees` : avec
+    // `charge_kg` > 0, hors exercices `assistance` ; `assistance` et `elastique` ne comptent nulle part. Bascule : `poidsDuCorps > chargees`.
+    var repsPdc = 0, repsChargees = 0;
+    travailIci.forEach(function (t) {
+      var exoR = index[t.serie.exercise_slug];
+      if (!Mo().seMesureEnReps(exoR)) return;
+      var rr = nombre(t.serie.reps);
+      if (rr === null || rr < 1) return;
+      var cr = exoR.charge, kgR = nombre(t.serie.charge_kg);
+      if (cr === 'assistance' || cr === 'elastique') return;
+      if (kgR !== null && kgR > 0) repsChargees += rr;
+      else if (!cr || cr === 'aucune' || cr === 'ajoutee') repsPdc += rr;
+    });
+    sortie.reps.poidsDuCorps = repsPdc;
+    sortie.reps.chargees = repsChargees;
     var parts = pourcents(zones);
     // `premier` : la bande la plus fournie, SEULEMENT si elle est seule en tête (à égalité, `premier` est `null` et `egalite` liste
     // les bandes ex æquo : le titre dit alors le fait, jamais un « plutôt »). Les pourcents font 100 (`pourcents`).
@@ -588,6 +606,36 @@
       });
     }
 
+    // BILANS-V2 delta §3 — L'ÉCRAN `charge` DU MOIS : le PREMIER exercice de `e.ordre` (l'ordre de la période) qui a au moins
+    // `SERIES_MIN_CHARGE_MOIS` séries de travail dans le mois. AUCUNE comparaison (ni « avant », ni « de ta vie »). Sa plus lourde charge
+    // (série de travail, au moins 1 rep ; `lourdeDe`) ; lesté : la charge ajoutée ; au poids du corps : le meilleur enchaînement d'une série
+    // sans charge. Un exercice assisté ou à l'élastique, ou sans rien à dire, est SAUTÉ. Rend `{ slug, nom, variante, kg, reps, jour }`.
+    sortie.chargeMois = null;
+    if (periode.type === 'mois') {
+      (e.ordre || []).some(function (slug) {
+        var exo = index[slug];
+        if (!exo || exo.charge === 'assistance' || exo.charge === 'elastique' || !Mo().seMesureEnReps(exo)) return false;
+        var siennes = travailIci.filter(function (t) { return t.serie.exercise_slug === slug; });
+        if (siennes.length < SERIES_MIN_CHARGE_MOIS) return false;
+        var plus = lourdeDe(slug, function (j) { return j >= periode.debut; });
+        if (plus) {
+          var vm = exo.charge === 'ajoutee' ? 'lest' : exo.equipement === 'barre' ? 'barre'
+            : (exo.equipement === 'machine' || exo.equipement === 'poulie') ? 'machine' : 'charge';
+          sortie.chargeMois = { slug: slug, nom: nomDe(slug), variante: vm, kg: plus.charge, reps: null, jour: plus.jour };
+          return true;
+        }
+        var meilleur = null;
+        siennes.forEach(function (t) {
+          var cm = nombre(t.serie.charge_kg), rm = nombre(t.serie.reps);
+          if (rm === null || rm < 1 || (cm !== null && cm > 0)) return;
+          if (!meilleur || rm > meilleur.reps || (rm === meilleur.reps && t.jour < meilleur.jour)) meilleur = { reps: rm, jour: t.jour };
+        });
+        if (!meilleur) return false;
+        sortie.chargeMois = { slug: slug, nom: nomDe(slug), variante: 'corps', kg: null, reps: meilleur.reps, jour: meilleur.jour };
+        return true;
+      });
+    }
+
     // Ce qui a le plus avancé : à reps égales, la fenêtre d'avant contre celle d'après. La règle « moins pratiqué »
     // de « Ton parcours » écarte un exercice qu'on a délaissé ; la comparaison à reps égales décide de la hausse.
     sortie.avance = null;
@@ -625,6 +673,14 @@
           suivants: gains.slice(1, 3), progressent: progressent, compares: compares, qu: cmp.qu
         };
       }
+    }
+    // BILANS-V2 delta §3 — LE PLANCHER DU MOIS : les écrans de contenu sont `records` (`e.nRecords`, lu dans `faits.recordsDuMois`, jamais
+    // recompté ici), `charge`, `tonnes` ou `reps`. Aucun → `sousPlancher` : ni story, ni annonce (comme un mois vide). Un mois vide n'est pas « sous le plancher ».
+    sortie.reps.mode = sortie.reps.poidsDuCorps > sortie.reps.chargees ? 'reps' : 'tonnes';
+    sortie.sousPlancher = false;
+    if (periode.type === 'mois' && !sortie.vide) {
+      var contenu = (e.nRecords || 0) > 0 || !!sortie.chargeMois || (sortie.reps.mode === 'reps' ? sortie.reps.reps > 0 : kg > 0);
+      sortie.sousPlancher = !contenu;
     }
     sortie.versus.qu = cmp.qu || null;
     sortie.versus.comme = cmp.comme || null;

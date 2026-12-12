@@ -2146,6 +2146,8 @@
         compte: o.compte || '',   // le tirage stable de l'objet des tonnes (par compte et par période)
         // BILANS-V2 §1.1 : l'ordre des exercices de la période (les priorités du profil d'abord), lu par `avance` et `charge`.
         ordre: o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [],
+        // BILANS-V2 delta §3 — le nombre de records du mois (`recordsDuMois`, la seule fonction) : l'un des écrans de contenu du plancher.
+        nRecords: o.avecOrdre && periode.type === 'mois' ? recordsDuMois(c, periode.cle).length : 0,
         seances: seances,
         salle: tempsALaSalle(c, periode.debut, auj && auj < periode.fin ? auj : periode.fin),
         exercices: Object.keys(index).map(function (slug) { return index[slug]; }),

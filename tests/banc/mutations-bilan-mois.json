@@ -1,0 +1,38 @@
+[
+ {
+  "nom": "mois-annonce-sans-record",
+  "fichier": "v2/js/app.js",
+  "ancien": "!b.sousPlancher && faits.recordsDuMois(corpus(), p.cle).length > 0",
+  "nouveau": "!b.sousPlancher && true",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-bilans-sans-assiduite.test.js",
+   "tests/unit/v2-bilans-annonces.test.js",
+   "tests/unit/v2-saison-mois.test.js"
+  ]
+ },
+ {
+  "nom": "mois-bascule-reps-sans-seconde-condition",
+  "fichier": "v2/js/bilans.js",
+  "ancien": "sortie.reps.mode = sortie.reps.poidsDuCorps > sortie.reps.chargees ? 'reps' : 'tonnes';",
+  "nouveau": "sortie.reps.mode = sortie.reps.poidsDuCorps > 0 ? 'reps' : 'tonnes';",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-bilans-sans-assiduite.test.js",
+   "tests/unit/v2-bilans-annonces.test.js",
+   "tests/unit/v2-saison-mois.test.js"
+  ]
+ },
+ {
+  "nom": "mois-charge-sans-seuil-de-3-series",
+  "fichier": "v2/js/bilans.js",
+  "ancien": "var SERIES_MIN_CHARGE_MOIS = 3;",
+  "nouveau": "var SERIES_MIN_CHARGE_MOIS = 1;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-bilans-sans-assiduite.test.js",
+   "tests/unit/v2-bilans-annonces.test.js",
+   "tests/unit/v2-saison-mois.test.js"
+  ]
+ }
+]

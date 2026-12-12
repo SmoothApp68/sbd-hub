@@ -149,6 +149,8 @@ a toujours au moins une case.
 un mois sans tonnes ne dit plus « N séries de travail » (décision F8 du 16/10) mais « N reps » (`reps.poidsDuCorps`) ;
 `series` sort de `app.js:1748` ; « Aucune série de travail » reste pour un mois sans série.
 
+**Fait le 12/12/2026 (PR « Le mois allégé »)** : `records` · `charge` (`bilan.chargeMois`) · `tonnes` ou `reps` (`bilan.reps.mode`, `reps.poidsDuCorps` / `reps.chargees` du §2.1) · `plaque` ; `salle`, `semaines`, `muscle`, `exercice`, `avance` retirés du mois ; `bilan.sousPlancher` (records lus par `e.nRecords` ← `faits.recordsDuMois`) ; l'annonce du mois exige au moins 1 record (`annonceAutorisee`, décision d'Aurélien) ; bloc de Progression « N reps ». Tests : `v2-bilans-sans-assiduite`, `v2-saison-mois`, `v2-bilans-annonces` ; mutations : `tests/banc/mutations-bilan-mois.json`.
+
 ## 4. ⚑ La saison : retirée
 À défaire (relevé dans le dépôt) :
 - moteur : `periodeDeLaSaison`, `saisonDuJour`, `nomDeSaison`, `NOMS_DE_SAISON`, l'export `Bilans.SAISONS`

@@ -2698,8 +2698,6 @@
       reglage: reglagePlan,
       allegee: esc.allegee,
       carte: esc.carte,
-      // 198 — en sèche, sous 5 % : la phrase descriptive (sans carte, sans geste), ou `null`.
-      baisseAttendue: esc.attendue || null,
       // 189 — la série de moins en cours, ou `null` : de quoi dire le bandeau et son geste « Revenir à mes séries ».
       serieDeMoins: moinsActive ? serieDeMoinsDuPlan() : null,
       // §9.22 (53-2) — les exercices d'un bloc en cours ce jour-là (I39).
@@ -4848,22 +4846,14 @@
     // 189 (MOTEUR §14.11) — LE SECOND DÉCLENCHEUR, LA MÊME CARTE : tes séries baissent depuis 3 semaines. Aucune carte de fatigue
     // dans les 4 semaines d'une autre, ni pendant une semaine allégée ou une décharge planifiée (déjà rendues plus haut), ni
     // pendant une « série de moins » en cours. Les deux déclencheurs la même séance : une seule carte, le texte de la baisse.
-    var baisse = null, attendue = null;
+    var baisse = null;
     var moinsPose = !!(esc.serieDeMoins && esc.serieDeMoins.active === true);
     if (e.escalier.baisse && !moinsPose && M.baisseAutorisee(cartes, jour, blocs)) {
       var donnees = typeof e.escalier.baisse === 'function' ? e.escalier.baisse(jour) : e.escalier.baisse;
       var r = donnees ? M.baisseGenerale(donnees) : null;
       if (r && r.declenche) baisse = r;
-      // 198 — en sèche, sous 5 % : pas de carte, une phrase descriptive (MOTEUR §9.34).
-      else if (r && phaseDuPlan(e.phase) === 'seche') {
-        var att = M.baisseAttendue(r);
-        if (att) attendue = { titre: M.titreBaisseAttendue(), phrase: M.phraseBaisseAttendue(att.noms, att.moyenne, att.reserve),
-                              fait: { noms: att.noms, moyenne: att.moyenne, reserve: att.reserve },
-                              // 202 — « D'où ça vient » : Garthe 2011, lu au registre (aucune règle sur le poids : l'écran Poids prime).
-                              sources: M.sourcesDeRegles(['seche.baisse']) };
-      }
     }
-    if (!b && !baisse) return attendue ? { allegee: null, carte: null, attendue: attendue } : vide;
+    if (!b && !baisse) return vide;
     var nom = function (s) { return esc.noms && esc.noms[s] ? esc.noms[s] : s; };
     if (!baisse) {
       return {
@@ -7265,7 +7255,7 @@
     verifierRepriseAuBasDeZone(plan, entrees, erreurs);
     verifierRestPause(plan, erreurs);
     verifierSansRestPause(plan, erreurs);
-    verifierBaisseAttendue(plan, erreurs);
+    verifierBaisseEnSeche(plan, erreurs);
     verifierEffortVise(plan, entrees, erreurs);
     verifierCapacite(plan, entrees, erreurs);
     verifierPlancherDeBarre(plan, entrees, erreurs);
@@ -7460,26 +7450,14 @@
     })(plan, 'plan', '');
   }
 
-  // I107 et I108 (MOTEUR §9.34, 198) — LA BAISSE ATTENDUE EN SÈCHE.
-  //   · I107 — la phrase « baisse attendue » n'existe qu'en sèche, jamais avec une carte de fatigue ni une semaine allégée, annonce
-  //     2 à 5 % en moyenne, se refait de la règle et dit « sèche » une seule fois ;
-  //   · I108 — une carte de baisse en sèche annonce plus de 5 % (en dessous, c'est la phrase, pas la carte).
-  function verifierBaisseAttendue(plan, erreurs) {
+  // I108 (MOTEUR §9.34, 198) — une carte de baisse en sèche annonce plus de 5 %. (I107, la phrase « baisse attendue » de 2 à 5 %, est retiré
+  // le 12/12/2026 : la phrase n'existe plus, aucune source ne portait ce chiffre.)
+  function verifierBaisseEnSeche(plan, erreurs) {
     if (!plan) return;
-    var M = Moteur(), a = plan.baisseAttendue;
-    if (a) {
-      if (plan.phase !== 'seche') erreurs.push('I107 — la baisse attendue hors sèche');
-      if (plan.carte) erreurs.push('I107 — la baisse attendue avec une carte de fatigue');
-      if (plan.allegee) erreurs.push('I107 — la baisse attendue pendant une semaine allégée');
-      var f = a.fait || {};
-      if (!(f.moyenne >= 0 && f.moyenne <= M.FATIGUE_BAISSE_MIN)) erreurs.push('I107 — la baisse attendue annonce ' + f.moyenne + ' % en moyenne');
-      if (a.phrase !== M.phraseBaisseAttendue(f.noms, f.moyenne, f.reserve)) erreurs.push('I107 — la phrase de la baisse attendue ne se refait pas de la règle');
-      if ((String(a.phrase).match(/sèche/g) || []).length !== 1) erreurs.push('I107 — « sèche » doit être dit une seule fois');
-      if (a.titre !== M.titreBaisseAttendue()) erreurs.push('I107 — le titre de la baisse attendue');
-    }
+    var M = Moteur();
     var c = plan.carte;
     if (c && c.source === M.SOURCE_BAISSE && plan.phase === 'seche' && c.fait && c.fait.moyenne < M.FATIGUE_BAISSE_MIN) {
-      erreurs.push('I108 — une carte de baisse en sèche à ' + c.fait.moyenne + ' % (la phrase attendue suffit sous 5 %)');
+      erreurs.push('I108 — une carte de baisse en sèche à ' + c.fait.moyenne + ' % (sous 5 %, aucune carte)');
     }
   }
 
@@ -10825,7 +10803,7 @@
     verifierOndulation: verifierOndulation,
     verifierRestPause: verifierRestPause,
     verifierSansRestPause: verifierSansRestPause,
-    verifierBaisseAttendue: verifierBaisseAttendue,
+    verifierBaisseEnSeche: verifierBaisseEnSeche,
     verifierSilenceDuProgramme: verifierSilenceDuProgramme,
     verifierPhrases: verifierPhrases,
     gardeActive: gardeActive,

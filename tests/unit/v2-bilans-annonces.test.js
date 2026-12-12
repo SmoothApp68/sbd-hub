@@ -2,7 +2,7 @@
 //
 // 104 — L'ANNONCE D'UN BILAN NE REVIENT PAS SUR UN AUTRE APPAREIL (BILANS-V1, décision du 16/10/2026).
 //
-// LE DÉFAUT : l'annonce de l'année, de la saison et du mois était mémorisée sur l'appareil seulement (`localStorage`) :
+// LE DÉFAUT : l'annonce de l'année et du mois était mémorisée sur l'appareil seulement (`localStorage`) :
 // un deuxième téléphone, ou le même après « effacer les données », la reposait.
 //
 // LE CORRECTIF : `profiles.bilans_annonces` (v2_086, `text[] NOT NULL DEFAULT '{}'`, au plus 200) — la liste des
@@ -214,7 +214,6 @@ function appareil(base, o) {
     // BILANS-V2 delta §3 : l'annonce du mois lit `faits.recordsDuMois` (un record au moins) ; par défaut, le mois en a un.
     corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
-    titreDeSaison: (cle) => 'Saison ' + cle,
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
     userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
@@ -324,12 +323,29 @@ describe('L’annonce d’un bilan ne revient pas sur un autre appareil', () => 
     expect(b.annonces).toEqual([]);
   });
 
-  test('la saison (1er décembre) : la saison annoncée, le mois noté vu, les deux au profil', async () => {
+  test('12/12/2026 — DISCRIMINANT : le 1er décembre, plus d’annonce de saison ; le mois écoulé s’annonce seul, rien de saison au profil', async () => {
     const base = nouvelleBase();
     const a = appareil(base, { maintenant: '2026-12-01T10:00:00' });
     await a.demarrer();
-    expect(a.annonces).toEqual(['Ta saison Saison 2026-automne est prête.']);
-    expect(base.ligne.bilans_annonces).toEqual(['2026-automne', '2026-11']);
+    expect(a.annonces).toEqual(['Ton mois de novembre est prêt.']);
+    expect(base.ligne.bilans_annonces).toEqual(['2026-11']);
+    ['2026-03-01', '2026-06-01', '2026-09-01', '2026-12-01'].forEach((j) => {
+      expect(appareil(nouvelleBase(), { maintenant: j + 'T10:00:00' }).ctx.annoncesDuJour(new Date(j + 'T10:00:00')).map((x) => x.periode.type)).toEqual(['mois']);
+    });
+  });
+
+  test('12/12/2026 — une clé de saison déjà mémorisée au profil est ignorée : elle n’empêche ni le mois ni l’année', async () => {
+    const vieilles = ['2026-automne', '2026-ete', '2025-hiver'];
+    const base = nouvelleBase({ ligne: { id: 'u1', username: 'aurel', jeu_actif: true, bilans_annonces: vieilles } });
+    const a = appareil(base, { maintenant: '2026-12-01T10:00:00' });
+    await a.demarrer();
+    expect(a.annonces).toEqual(['Ton mois de novembre est prêt.']);
+    expect(base.ligne.bilans_annonces).toEqual(vieilles.concat(['2026-11']));   // jamais effacées, jamais réécrites
+    const an = nouvelleBase({ ligne: { id: 'u1', username: 'aurel', jeu_actif: true, bilans_annonces: vieilles } });
+    const b = appareil(an, { maintenant: '2027-01-02T10:00:00' });
+    await b.demarrer();
+    expect(b.annonces).toEqual(['Ton année 2026 est prête.']);
+    expect(an.ligne.bilans_annonces).toEqual(vieilles.concat(['2026', '2026-12']));
   });
 
   test('les périodes déjà au profil s’ajoutent sans doublon, la liste garde ses 200 dernières', async () => {

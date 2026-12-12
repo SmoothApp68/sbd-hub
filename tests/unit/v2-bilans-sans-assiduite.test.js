@@ -168,7 +168,7 @@ describe('le plancher du mois (§3) : records, charge, tonnes ou reps, sinon ni 
   test('un seul record suffit à lever le plancher (`nRecords` ← `faits.recordsDuMois`)', () => {
     expect(bilan(moisDe(() => [['tractions_assistees', null, 8]]), { ordre: ['tractions_assistees'], nRecords: 1 }).sousPlancher).toBe(false);
   });
-  test('un mois vide n’est pas « sous le plancher » ; l’année et la saison n’ont pas ce drapeau', () => {
+  test('un mois vide n’est pas « sous le plancher » ; l’année n’a pas ce drapeau', () => {
     expect(bilan([]).sousPlancher).toBe(false);
     expect(Bilans.bilanDeLaPeriode({ periode: Bilans.periodeDeLAnnee(2026), aujourdhui: '2026-12-31', seances: moisDe(lourd), exercices: CAT, pesees: [] }).sousPlancher).toBe(false);
   });

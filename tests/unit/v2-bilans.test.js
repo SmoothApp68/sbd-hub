@@ -309,7 +309,7 @@ const OCTOBRE = Bilans.periodeDuMois('2026-10');
 const bilan119 = (seances, periode) => Bilans.bilanDeLaPeriode({ periode: periode || OCTOBRE, aujourdhui: '2026-12-31',
   seances, exercices: CAT_119, pesees: [], paris: [] });
 
-describe('119 — F1/F3 : l’exercice du mois, de la saison, de l’année se mesure en reps, classé par le chiffre affiché', () => {
+describe('119 — F1/F3 : l’exercice du mois, de l’année se mesure en reps, classé par le chiffre affiché', () => {
   // 8 séances : le tapis (10 min, 1 km) et la planche à CHACUNE ; le squat 3 fois (30 reps), le couché 5 fois (10).
   const jours = ['2026-10-01', '2026-10-03', '2026-10-06', '2026-10-08', '2026-10-10', '2026-10-13', '2026-10-15', '2026-10-17'];
   const oct = jours.map((j, k) => seance119(j, [
@@ -338,8 +338,7 @@ describe('119 — F1/F3 : l’exercice du mois, de la saison, de l’année se m
     const impur = jours.map((j) => seance119(j, [['planche', null, 60], ['inconnu_x', 50, 40], ['squat_barre', 100, 5]]));
     expect(bilan119(impur).exercices.map((x) => x.slug)).toEqual(['squat_barre']);
   });
-  test('la saison aussi ; l’année montre les séances puis les reps, elle se classe ainsi', () => {
-    expect(bilan119(oct, Bilans.periodeDeLaSaison('2026-automne')).exercices[0].slug).toBe('squat_barre');
+  test('l’année montre les séances puis les reps, elle se classe ainsi', () => {
     expect(bilan119(oct, ANNEE).exercices.map((x) => x.slug)).toEqual(['developpe_couche_barre', 'tractions', 'squat_barre']);
   });
 });

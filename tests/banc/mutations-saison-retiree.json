@@ -1,0 +1,34 @@
+[
+ {
+  "nom": "saison-annonce-retablie",
+  "fichier": "v2/js/app.js",
+  "ancien": "    var mo = Bilans.periodeDuMois(Bilan.moisEcoule(maintenant));",
+  "nouveau": "    if ([12, 3, 6, 9].indexOf(n) >= 0) out.push({ periode: { type: 'saison', cle: maintenant.getFullYear() + '-automne' }, texte: 'Ta saison Fall Arc est prête.' });\n    var mo = Bilans.periodeDuMois(Bilan.moisEcoule(maintenant));",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-bilans-annonces.test.js",
+   "tests/unit/v2-saison-mois.test.js"
+  ]
+ },
+ {
+  "nom": "saison-bloc-du-sommaire-retabli",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));",
+  "nouveau": "    var blocS = coquilleBloc('Fall Arc 2026', '', false); blocS.classList.add('neuf', 'bloc-saison'); retro.push(blocS); noms.push('Fall Arc 2026');\n    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-courbes-ecrans.test.js",
+   "tests/unit/v2-saison-mois.test.js"
+  ]
+ },
+ {
+  "nom": "saison-adresse-bilan-retablie",
+  "fichier": "v2/js/app.js",
+  "ancien": "(?:0[1-9]|1[0-2]))(?:&|$)/.exec(rechercheAuChargement);\n    if (!m || !garde.active) return null;\n    return Bilans.periodeDuMois(m[1]);",
+  "nouveau": "(?:0[1-9]|1[0-2]|hiver|printemps|ete|automne))(?:&|$)/.exec(rechercheAuChargement);\n    if (!m || !garde.active) return null;\n    return /-\\d{2}$/.test(m[1]) ? Bilans.periodeDuMois(m[1]) : { type: 'saison', cle: m[1] };",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-saison-mois.test.js"
+  ]
+ }
+]

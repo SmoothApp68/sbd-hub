@@ -1,12 +1,12 @@
 // v2/js/bilans.js — le moteur des bilans de période (chantier 95, BILANS-V1).
 //
-// UN SEUL MOTEUR, la période en paramètre (année, saison, mois) : mêmes règles, même partage, seule la fenêtre
-// change (décision du 14-15/10/2026). Le prompt 95 a codé l'ANNÉE ; le prompt 98 la SAISON et le MOIS
-// (`periodeDeLaSaison`, `periodeDuMois`, maquette `maquette-saison-mois-v1.html`). Une période :
+// UN SEUL MOTEUR, la période en paramètre (année, mois) : mêmes règles, même partage, seule la fenêtre
+// change (décision du 14-15/10/2026). Le prompt 95 a codé l'ANNÉE ; le prompt 98 le MOIS
+// (`periodeDuMois`, maquette `maquette-saison-mois-v1.html` ; la SAISON a été retirée le 12/12/2026, décision d'Aurélien). Une période :
 // `{ type, cle, libelle, debut, fin, precedente: { debut, fin, libelle, en } }`.
 //
 // LA COMPARAISON dépend de la fenêtre (`comparaisonDe`) : l'année, contre l'année d'avant ou début contre fin ;
-// la saison et le mois, contre la saison ou le mois d'avant, et seulement avec au moins 3 semaines de données dans
+// le mois, contre le mois d'avant, et seulement avec au moins 3 semaines de données dans
 // la période — sinon les faits seuls.
 //
 // ⚠️ IL APPELLE CE QUI EXISTE, IL NE LE REFAIT PAS : la série de travail (`Modele.estTravail`), le volume soulevé
@@ -64,27 +64,10 @@
   // L'écran `charge` du MOIS (BILANS-V2 delta §3) : au moins 3 séries de travail sur l'exercice dans le mois.
   var SERIES_MIN_CHARGE_MOIS = 3;
   var OBJET_TONNES_MIN = 2, OBJET_N_MIN = 4, OBJET_N_MAX = 10, OBJET_N_PLANCHER = 2;
-  // La saison et le mois : moins de 3 semaines de données dans la période, les faits seulement (décision du 14/10).
+  // Le mois : moins de 3 semaines de données dans la période, les faits seulement (décision du 14/10).
   var SEMAINES_MIN = 3;
-  // Les saisons MÉTÉOROLOGIQUES (décision du 14/10/2026) : l'hiver AAAA va du 1er décembre AAAA à la fin de
-  // février AAAA+1. `en` : la préposition (« plus lourd qu’en été », « comme au printemps ») ; `ce` : « cet hiver ».
-  var SAISONS = {
-    hiver: { mois: 12, libelle: 'hiver', le: 'l’hiver', en: 'en hiver', ce: 'cet hiver', a: 'à l’hiver', avant: 'automne', decale: 0 },
-    printemps: { mois: 3, libelle: 'printemps', le: 'le printemps', en: 'au printemps', ce: 'ce printemps', a: 'au printemps', avant: 'hiver', decale: -1 },
-    ete: { mois: 6, libelle: 'été', le: 'l’été', en: 'en été', ce: 'cet été', a: 'à l’été', avant: 'printemps', decale: 0 },
-    automne: { mois: 9, libelle: 'automne', le: 'l’automne', en: 'en automne', ce: 'cet automne', a: 'à l’automne', avant: 'ete', decale: 0 }
-  };
-  // Le nom d'une saison (décision du 14/10/2026) : l'hiver est « Winter Arc » pour tout le monde ; les autres
-  // suivent la phase du profil au début de la saison (`profiles.phase` : `prise_de_masse`, `seche`, `maintien` ;
-  // vide = maintien).
-  var NOMS_DE_SAISON = {
-    hiver: { prise_de_masse: 'Winter Arc', seche: 'Winter Arc', maintien: 'Winter Arc' },
-    printemps: { prise_de_masse: 'Spring Bulk', seche: 'Summer Prep', maintien: 'Spring Arc' },
-    ete: { prise_de_masse: 'Summer Bulk', seche: 'Summer Shred', maintien: 'Summer Arc' },
-    automne: { prise_de_masse: 'Bulk Season', seche: 'Fall Cut', maintien: 'Fall Arc' }
-  };
   // Ce que dit une comparaison « début contre fin », selon la période.
-  var DEBUT_DE = { annee: 'en début d’année', saison: 'en début de saison', mois: 'en début de mois' };
+  var DEBUT_DE = { annee: 'en début d’année', mois: 'en début de mois' };
 
   // ── Les jours ────────────────────────────────────────────────────────────
   var RE_JOUR = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -146,36 +129,6 @@
                            fin: pa + '-' + deux(pn) + '-' + deux(dernierJour(pa, pn)),
                            libelle: nomAvant, en: 'en ' + nomAvant, a: 'à ' + nomAvant } };
   }
-  // La saison (98) : `AAAA-hiver|printemps|ete|automne`. L'hiver 2026 = décembre 2026 → février 2027.
-  function bornesDeLaSaison(an, cle) {
-    var m0 = SAISONS[cle].mois, a1 = m0 === 12 ? an + 1 : an, m1 = m0 === 12 ? 2 : m0 + 2;
-    return { debut: an + '-' + deux(m0) + '-01', fin: a1 + '-' + deux(m1) + '-' + deux(dernierJour(a1, m1)) };
-  }
-  function periodeDeLaSaison(cle) {
-    var m = /^(\d{4})-(hiver|printemps|ete|automne)$/.exec(String(cle || ''));
-    if (!m) return null;
-    var an = +m[1], sa = m[2], s = SAISONS[sa], b = bornesDeLaSaison(an, sa);
-    var av = s.avant, anAv = an + s.decale, ba = bornesDeLaSaison(anAv, av);
-    // `ce` et `en` : « cet été » / « en été » — la période se dit `ce` SEULEMENT si J y est (`Modele.libelleDePeriode`, PR 6 des mots) ;
-    // `a` de la précédente : « par rapport à l'été ».
-    return { type: 'saison', cle: cle, saison: sa, an: an, libelle: s.libelle + ' ' + an, ce: s.ce, en: s.en,
-             debut: b.debut, fin: b.fin,
-             precedente: { cle: anAv + '-' + av, debut: ba.debut, fin: ba.fin, libelle: SAISONS[av].le, en: SAISONS[av].en, a: SAISONS[av].a } };
-  }
-  // La saison d'un jour `AAAA-MM-JJ` : janvier et février sont l'hiver de l'année d'avant.
-  function saisonDuJour(jour) {
-    var m = RE_JOUR.exec(String(jour || ''));
-    if (!m) return null;
-    var a = +m[1], n = +m[2];
-    if (n === 12) return a + '-hiver';
-    if (n <= 2) return (a - 1) + '-hiver';
-    return a + '-' + (n <= 5 ? 'printemps' : (n <= 8 ? 'ete' : 'automne'));
-  }
-  function nomDeSaison(saison, phase) {
-    var t = NOMS_DE_SAISON[saison];
-    return t ? (t[phase] || t.maintien) : null;
-  }
-
   // ── Les nombres ──────────────────────────────────────────────────────────
   function nombre(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -245,9 +198,9 @@
   // si la période a au moins 2 mois de données : son début contre sa fin (la moitié des jours entre sa première et sa
   // dernière série). Sinon : aucune.
   //
-  // LA SAISON ET LE MOIS (98) : contre la période d'avant, seulement si la période a au moins 3 semaines de données
+  // LE MOIS (98) : contre la période d'avant, seulement si la période a au moins 3 semaines de données
   // (des semaines du lundi qui ont une série de travail) et la période d'avant au moins une série ; sinon, aucune.
-  // Jamais « début contre fin » : une saison ou un mois est trop court pour se couper en deux.
+  // Jamais « début contre fin » : un mois est trop court pour se couper en deux.
   function comparaisonDe(periode, travail) {
     var tous = {}, ici = {}, semaines = {}, avantAussi = false;
     travail.forEach(function (t) {
@@ -381,7 +334,7 @@
     var kg = Bi().volumeKg(seriesIci);
     sortie.tonnes = { kg: kg, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
                       avant: null, ecart: null };
-    // Les tonnes de la période d'avant (98) : la seule comparaison que montrent la saison et le mois.
+    // Les tonnes de la période d'avant (98) : la seule comparaison que montre le mois.
     if (cmp.mode === 'precedente') {
       var avantSeries = [];
       seances.forEach(function (s) { if (dans(s.jour, cmp.avant)) (s.series || []).forEach(function (x) { if (x) avantSeries.push(x); }); });
@@ -408,22 +361,6 @@
     parMois.forEach(function (x) { if (x.kg > 0 && (!lourd || x.kg > lourd.kg)) lourd = x; });
     sortie.mois = { liste: parMois, plusLourd: lourd,
                     enCours: J && J >= periode.debut && J <= periode.fin ? moisDe(J) : null };
-
-    // Semaine par semaine (98) : les semaines du lundi qui touchent la période, jusqu'à aujourd'hui ; seules les
-    // séances de la période comptent. La plus lourde : à égalité, la première.
-    var parSemaine = [], lu = lundiDe(periode.debut), luFin = lundiDe(fin);
-    while (lu <= luFin) {
-      var finSem = deNumero(numero(lu) + 6), lesSiennesS = [];
-      ici.forEach(function (s) { if (s.jour >= lu && s.jour <= finSem) (s.series || []).forEach(function (x) { if (x) lesSiennesS.push(x); }); });
-      // PR 6 des mots : les JOURS COMPTÉS d'une semaine (`du` → `au`) — une semaine à cheval sur deux périodes (ou sur aujourd'hui)
-      // ne compte que ceux de la période ; `tronquee` dit qu'elle n'est pas entière (le libellé ne dira jamais « semaine du … » alors).
-      var du = lu < periode.debut ? periode.debut : lu, au = finSem > fin ? fin : finSem;
-      parSemaine.push({ lundi: lu, kg: Bi().volumeKg(lesSiennesS), du: du, au: au, tronquee: du !== lu || au !== finSem });
-      lu = deNumero(numero(lu) + 7);
-    }
-    var lourdeS = null;
-    parSemaine.forEach(function (x) { if (x.kg > 0 && (!lourdeS || x.kg > lourdeS.kg)) lourdeS = x; });
-    sortie.semaines = { liste: parSemaine, plusLourde: lourdeS };
 
     // Reps et séries de travail.
     var reps = 0, bandes = Mo().BANDES_DE_REPS, zones = bandes.map(function () { return 0; });
@@ -468,8 +405,8 @@
     // L'exercice de l'année et les deux suivants : ses séances, puis ses reps.
     // 119 (audit du 16/10/2026, F1/F3 ; Aurélien, 16/10 : « Pour l'exercice du mois, le tapis ne devrait pas
     // apparaître ») — SEULS LES EXERCICES MESURÉS EN REPS (`Modele.seMesureEnReps` : `charge_reps`, `reps`), avec au
-    // moins une rep : ni le tapis, ni une randonnée, ni une planche. Et LE CLASSEMENT SUIT LE CHIFFRE AFFICHÉ : la
-    // saison et le mois montrent les reps, ils se classent par les reps ; l'année montre les séances puis les reps, elle
+    // mois montre les reps, il se classe par les reps ; l’année montre les séances puis les reps, elle
+    // mois montre les reps, ils se classent par les reps ; l'année montre les séances puis les reps, elle
     // se classe ainsi.
     var exo = {};
     travailIci.forEach(function (t) {
@@ -695,10 +632,6 @@
     periodeDeLAnnee: periodeDeLAnnee,
     periodeDesDerniersMois: periodeDesDerniersMois,
     periodeDuMois: periodeDuMois,
-    periodeDeLaSaison: periodeDeLaSaison,
-    saisonDuJour: saisonDuJour,
-    nomDeSaison: nomDeSaison,
-    SAISONS: SAISONS,
     SEMAINES_MIN: SEMAINES_MIN,
     comparaisonDe: comparaisonDe,
     objetDesTonnes: objetDesTonnes,

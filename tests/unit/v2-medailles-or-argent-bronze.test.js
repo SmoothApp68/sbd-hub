@@ -243,7 +243,7 @@ describe('les ors d’une période et l’ancien or (une seule règle : celle de
   test('2026 : 2 ors gagnés (110, 120 — le 100 est la première séance), 1 encore en titre au 31/12 ; l’or de mars est détrôné', () => {
     const o = faits.orsDeLaPeriode(corpus, { type: 'annee', cle: '2026', debut: '2026-01-01', fin: '2026-12-31' }, new Date('2027-01-15T10:00:00Z'));
     expect([o.gagnes, o.enTitre, o.jusqua]).toEqual([2, 1, '2026-12-31']);
-    const m = faits.orsDeLaPeriode(corpus, { type: 'saison', cle: 'x', debut: '2026-01-01', fin: '2026-03-31' }, new Date('2027-01-15T10:00:00Z'));
+    const m = faits.orsDeLaPeriode(corpus, { type: 'mois', cle: 'x', debut: '2026-01-01', fin: '2026-03-31' }, new Date('2027-01-15T10:00:00Z'));
     expect([m.gagnes, m.enTitre]).toEqual([1, 1]);   // au 31/3, le 110 de mars est encore en titre
   });
   test('l’ancien or : « 110 kg, détrôné par 120 kg le 12 oct. » — le fait, sans bravo', () => {

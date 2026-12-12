@@ -165,6 +165,8 @@ un mois sans tonnes ne dit plus « N séries de travail » (décision F8 du 16/1
   (dont les entrées de `nomDeSaison` et `phaseAuJour`).
 Les clés de saison déjà dans `profiles.bilans_annonces` restent et sont ignorées (aucune migration).
 
+**Fait le 12/12/2026 (PR « Retirer la saison », décision d'Aurélien)** : retirés `periodeDeLaSaison`, `saisonDuJour`, `nomDeSaison`, `SAISONS` (`bilans.js`) et `bilan.semaines` (plus aucun lecteur) ; `ecransDePeriode`, `barresDesSemaines` et les branches `saison` de `titreDe` / `nommee` (`annee.js`) ; `blocSaison` (`rendu.js`) ; `saisonDuSommaire`, `titreDeSaison`, l'annonce de saison, `?bilan=AAAA-saison` (`app.js`) ; le genre `saison` de `Modele.libelleDePeriode` ; `Profil.phaseAuJour` (son seul lecteur était le nom de la saison ; `phaseDe` reste). Gardés : semaine, mois allégé, ligne « Blocs terminés », année. `?bilan=AAAA-saison` n'ouvre rien ; une clé de saison déjà au profil est ignorée et n'empêche aucune annonce. Tests : `v2-saison-mois` (mois + retrait), `v2-bilans-annonces`, `v2-courbes-ecrans`, `v2-annee-ecrans`, `v2-architecture`, `v2-bancs-delais` (plafond `saison-mois` 2 → 1) ; mutations : `tests/banc/mutations-saison-retiree.json`. Le défi « Winter Arc » à activer viendra dans une autre PR (`profiles.winter_arc` n'est pas touché).
+
 ## 5. Ce qui ne change pas
 Ouverture le 1er janvier, mise en avant jusqu'à fin janvier, annonce mémorisée (`bilans_annonces`), une annonce par
 jour (l'année avant le mois), partage sur l'appareil, `?bilan=2026` et `?bilan=2026-11`, le récap de séance.

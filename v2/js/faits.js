@@ -1415,7 +1415,7 @@
     //     fréquentes d'abord.
     //
     // `aujourdhui` : le jour de l'ouverture, passé (jamais l'horloge).
-    var JOURS_DU_RYTHME = 84, SEMAINES_DU_RYTHME = 12, PAS_DE_DUREE = 5, AUTRES_MAX = 3;
+    var JOURS_DU_RYTHME = 84, PAS_DE_DUREE = 5, AUTRES_MAX = 3;
     var MS_PAR_MINUTE = 60000;
     function ceQueJeSais(c, aujourdhui, barres) {
       var index = c.catalogue();
@@ -1430,7 +1430,10 @@
 
       var fenetre = Periode.fenetres(JOURS_DU_RYTHME, aujourdhui).courante;
       var recentes = seances.filter(function (s) { return Periode.dans(s.debut, fenetre); });
-      var parSemaine = Math.round(recentes.length / SEMAINES_DU_RYTHME);
+      // LE RYTHME est `habitudes(c).seances_par_semaine` (câblage P6, 12/12/2026) : la médiane des semaines où la personne s'est entraînée,
+      // jamais une seconde définition (séances des 84 jours ÷ 12 : les semaines d'arrêt et les activités hors musculation la tiraient vers le bas).
+      var habituelles = habitudes(c);
+      var parSemaine = habituelles && habituelles.seances_par_semaine ? habituelles.seances_par_semaine : 0;
 
       var durees = [];
       recentes.forEach(function (s) {

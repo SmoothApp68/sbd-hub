@@ -792,7 +792,7 @@ describe('60-2a — « Ce que je sais » : les faits mis en mots', () => {
       autres: ['randonnée', 'escalade'] });
     expect(lignes).toEqual([
       { libelle: 'Historique', valeur: '164 séances · depuis mai 2025' },
-      { libelle: 'Rythme (12 dernières semaines)', valeur: 'environ 6 par semaine' },
+      { libelle: 'Rythme habituel', valeur: 'environ 6 par semaine' },
       { libelle: 'Durée habituelle', valeur: '≈ 75 min' },
       { libelle: 'Couché · squat · soulevé · militaire', valeur: '95 · 125 · 140 · 60 kg' },
       { libelle: 'Autres activités', valeur: 'randonnée, escalade' }]);

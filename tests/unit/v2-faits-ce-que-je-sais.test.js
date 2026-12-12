@@ -27,6 +27,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/seance.js');
+require('../../v2/js/routines.js');
 const Faits = require('../../v2/js/faits.js');
 
 const AUJ = new Date(2026, 9, 7, 12, 0, 0);
@@ -59,6 +60,7 @@ function corpus(specs) {
 }
 const BARRES = ['developpe_couche_barre', 'squat_barre', 'souleve_de_terre_barre', 'developpe_militaire_barre'];
 const sq = (kg, reps) => ({ exercise_slug: 'squat_barre', charge_kg: kg, reps });
+const DEUX = [sq(80, 8), { exercise_slug: 'developpe_couche_barre', charge_kg: 70, reps: 8 }];   // une séance compte à partir de deux exercices
 
 function historique() {
   const s = [];
@@ -89,22 +91,23 @@ describe('60-2a — `ceQueJeSais` : ce que les séances savent', () => {
     expect(f.depuis.getTime()).toBe(jourDe(400).getTime());
   });
 
-  test('le rythme : les séances des 84 derniers jours ÷ 12, au plus proche (26 ÷ 12 = 2)', () => {
-    expect(f.rythme).toBe(2);
+  test('le rythme est celui des HABITUDES (câblage P6) : la médiane des semaines faites, la randonnée n’est pas une séance de musculation', () => {
+    expect(f.rythme).toBe(faits.habitudes(c).seances_par_semaine);
+    expect(f.rythme).toBe(1);
   });
 
-  test('DISCRIMINANT du rythme : la fenêtre est « aujourd’hui et les 83 jours d’avant » — 12 séances à 83 jours comptent, à 84 non', () => {
-    const memeJour = (ilYa, n) => Array.from({ length: n }, (_, i) => ({ debut: jourDe(ilYa, 8 + i), minutes: 60 }));
-    expect(faits.ceQueJeSais(corpus(memeJour(83, 12)), AUJ, []).rythme).toBe(1);     // dans la fenêtre : 12 ÷ 12
-    expect(faits.ceQueJeSais(corpus(memeJour(84, 12)), AUJ, []).rythme).toBeNull();  // hors fenêtre
-    expect(faits.ceQueJeSais(corpus(memeJour(84, 12)), AUJ, []).seances).toBe(12);   // mais l’historique les compte
+  test('DISCRIMINANT : des semaines d’arrêt ne baissent pas le rythme (2 séances par semaine faite, 4 semaines faites sur 6 : 2, pas 8 ÷ 12 = 1)', () => {
+    const faite = (ilYa) => ({ debut: jourDe(ilYa), minutes: 60, series: DEUX });
+    const sept = [1, 2, 8, 9, 22, 23, 29, 30].map(faite);
+    expect(faits.ceQueJeSais(corpus(sept), AUJ, []).rythme).toBe(2);
+    expect(faits.ceQueJeSais(corpus(sept), AUJ, []).rythme).toBe(faits.habitudes(corpus(sept)).seances_par_semaine);
   });
 
-  test('le rythme s’arrondit au plus proche (18 ÷ 12 = 1,5 → 2 ; 17 ÷ 12 → 1) et reste absent sous 1', () => {
-    const n = (k) => Array.from({ length: k }, (_, i) => ({ debut: jourDe(1 + i), minutes: 60 }));
-    expect(faits.ceQueJeSais(corpus(n(18)), AUJ, []).rythme).toBe(2);
-    expect(faits.ceQueJeSais(corpus(n(17)), AUJ, []).rythme).toBe(1);
-    expect(faits.ceQueJeSais(corpus(n(5)), AUJ, []).rythme).toBeNull();
+  test('une seule séance par semaine : « 1 » ; la randonnée seule ne donne aucun rythme', () => {
+    const faite = (ilYa) => ({ debut: jourDe(ilYa), minutes: 60, series: DEUX });
+    expect(faits.ceQueJeSais(corpus([1, 8, 15].map(faite)), AUJ, []).rythme).toBe(1);
+    const rando = [1, 8, 15].map((j) => ({ debut: jourDe(j), minutes: 60, series: [{ exercise_slug: 'randonnee', duree_s: 7200, distance_m: 9000 }] }));
+    expect(faits.ceQueJeSais(corpus(rando), AUJ, []).rythme).toBeNull();
   });
 
   // 122 (suite du 119, audit du 16/10/2026) — INVERSÉ : la médiane était 80 (60, 70, 80, 90, 100), la randonnée de

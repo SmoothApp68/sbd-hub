@@ -18530,8 +18530,10 @@ const SETS_IMPORTES = [
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: ['tronc'] }, 4);
     const avecTronc = abdosDuBas(ap);
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte 3 séries d’abdos (2 sans la priorité)',
-      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '3 × 15', JSON.stringify([sansTronc, avecTronc]));
+    // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
+    // plafond de ligne de 4) — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
+    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte une série d’abdos de plus (3 sans la priorité, 4 avec)',
+      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.

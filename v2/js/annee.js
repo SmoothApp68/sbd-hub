@@ -159,6 +159,24 @@
     return out;
   }
 
+  // ── 12/12/2026 — L'ÉCRAN « WINTER ARC » (BILANS-V2 delta § Winter Arc) : le contrat de la personne, clos par UN écran de « Ton année » ──
+  // `vue.winterArc` (`faits.clotureDeWinterArc`, posé par l'app seulement si un contrat existe ET qu'un mouvement a monté) : les seuls
+  // mouvements qui ont monté, « départ → arrivée », et la phrase que la personne a écrite. Un fait par ligne (« 137,5 kg × 3 »), aucun
+  // mot sur les autres, aucune baisse, aucun « bravo ». Rien ne se calcule ici : `Modele.formatMesure` écrit les séries. Sans
+  // `vue.winterArc`, aucun écran. Le lecteur 3D le rend par un document-écran sans WebGL (`bilan-winter.js`) ; le lecteur 2D, par ce même objet.
+  function lignesDeWinter(w) {
+    return w.mouvements.map(function (m) { return { n: majuscule(M().nomParle(m.nom)), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
+  }
+  function ecranWinter(vue) {
+    var w = vue.winterArc;
+    if (!w || !w.mouvements || !w.mouvements.length) return null;
+    var phrase = w.phrase ? '« ' + w.phrase + ' »' : '';
+    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta plus lourde depuis le ' + M().jourDit(w.debut);
+    if (!/\.$/.test(sous)) sous += '.';
+    return { cle: 'winter', d: 7699, lab: 'Winter Arc', titre: 'Ton contrat', lignes: lignesDeWinter(w), txt: [sous], sous: sous,
+             total: phrase ? [phrase] : null, phrase: phrase };
+  }
+
   function ecrans(vue) {
     if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
@@ -258,6 +276,9 @@
                  txt: nd !== nf ? ['Tu as commencé l’année au ', g('niveau ' + nd), '.'] : null,
                  lignes: gagnes > 0 ? [{ v: gagnes + ' succès gagné' + (gagnes > 1 ? 's' : '') + ' ' + nommee(vue) }] : [] });
     }
+    // Winter Arc : un écran de plus, avant la plaque, seulement si un contrat existe et qu'un mouvement a monté (`vue.winterArc`).
+    var wa = ecranWinter(vue);
+    if (wa) out.push(wa);
     // La plaque finale, sans le coach.
     var cases = [{ k: 'Soulevé', g: texteTonnes(b.tonnes.kg) }];
     if (b.barres) cases.push({ k: 'Barre la plus lourde', g: kg(b.barres.tete.charge), p: sansParentheses(b.barres.tete.nom) });
@@ -307,7 +328,7 @@
       image = Object.assign({ cle: cle, fichier: 'trainhub-annee-' + an + '-' + cle + '.png' }, image || {});
       return { cle: cle, donnees: Object.assign({}, commun, donnees), image: image };
     };
-    var out = { contenu: [], ouverture: null, plaque: null, sousPlancher: false };
+    var out = { contenu: [], ouverture: null, winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
     out.ouverture = de('ouverture', {}, { lab: 'TrainHub', chiffre: { v: an, craie: true }, titre: 'Ton année sous la barre.' });
 
@@ -388,6 +409,12 @@
           txt: [d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
     }
 
+    // Winter Arc (12/12/2026) : l'écran du contrat, avant la plaque. Il ne compte PAS pour le plancher (il n'existe que pour qui a un contrat).
+    var wa = ecranWinter(vue);
+    if (wa) {
+      out.winter = de('winter', { lab: wa.lab, titre: wa.titre, sous: wa.sous, lignes: wa.lignes, phrase: wa.phrase },
+        { lab: wa.lab, titre: wa.titre, lignes: wa.lignes, txt: wa.txt, total: wa.total });
+    }
     // Moins de 3 écrans de contenu : la plaque seule (un seul écran, toujours partageable).
     out.sousPlancher = out.contenu.length < 3;
     // plaque : trois faits (tonnes et leur objet ; la charge, l'enchaînement ou le muscle ; les médailles), le pseudo.
@@ -410,7 +437,8 @@
   function sequence3D(vue) {
     var s = ecrans3D(vue);
     if (!s.plaque) return [];
-    return s.sousPlancher ? [s.plaque] : [s.ouverture].concat(s.contenu, [s.plaque]);
+    var winter = s.winter ? [s.winter] : [];
+    return s.sousPlancher ? winter.concat([s.plaque]) : [s.ouverture].concat(s.contenu, winter, [s.plaque]);
   }
 
   // ── Le DOM ───────────────────────────────────────────────────────────────

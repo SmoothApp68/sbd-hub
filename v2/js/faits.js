@@ -96,6 +96,114 @@
       return out;
     }
 
+    // ── 12/12/2026 — LA MEILLEURE SÉRIE DE TRAVAIL SUR UNE FENÊTRE (Winter Arc, BILANS-V2 delta) ─────────────────────────────────
+    //
+    // UNE SEULE FONCTION, lue par le départ ET par l'arrivée du contrat Winter Arc : `de`, `a` : des jours civils `AAAA-MM-JJ` inclus (ou
+    // null) ; `slug` : l'exercice. La série de travail (`Modele.estTravail`, au moins 1 rep) la plus LOURDE ; à charge égale, celle qui a
+    // le plus de reps ; à égalité, la première en date. Un exercice sans charge (poids du corps) : le plus de reps. Rend
+    // `{ charge, reps, jour }` (`charge` nulle au poids du corps), ou `null` : une fenêtre sans série ne s'invente pas. Un fait : rien
+    // n'est formaté ni jugé ici. (Cousin dans `bilans.js` : `lourdeDe`, une fermeture du bilan sur SA période, qui ne lit pas le corpus.)
+    function meilleureSerieDeTravail(c, slug, de, a) {
+      var lourde = null, corps = null;
+      seancesAvecSeries(c).forEach(function (s) {
+        var j = s.debut ? jourDeLaSeance(s.debut) : null;
+        if (!j || (de && j < de) || (a && j > a)) return;
+        s.series.forEach(function (x) {
+          if (!x || x.exercise_slug !== slug || !Modele.estTravail(x)) return;
+          var ch = nombreOuNul(x.charge_kg), r = nombreOuNul(x.reps);
+          if (r === null || r < 1) return;
+          if (ch !== null && ch > 0) {
+            if (!lourde || ch > lourde.charge || (ch === lourde.charge && (r > lourde.reps || (r === lourde.reps && j < lourde.jour)))) {
+              lourde = { charge: ch, reps: r, jour: j };
+            }
+          } else if (!corps || r > corps.reps || (r === corps.reps && j < corps.jour)) corps = { charge: null, reps: r, jour: j };
+        });
+      });
+      return lourde || corps;
+    }
+    // L'ÉTAT DE LA CARTE de Progression : `proposer` (du 1er au 31 décembre, sans contrat de l'année), `actif` (un contrat de l'année du jour, ou
+    // posé l'année d'avant et vu en janvier : sa clôture est dans « Ton année »), sinon `null` (rien ne s'affiche). `jour` : `AAAA-MM-JJ`.
+    function etatDeWinterArc(contrat, jour) {
+      var J = Moteur.jourCivil(jour);
+      if (!J) return null;
+      var an = Number(J.slice(0, 4));
+      if (contrat && contrat.debut) {
+        var anC = Number(String(contrat.debut).slice(0, 4));
+        if (anC === an || (anC === an - 1 && J.slice(5, 7) === '01')) return 'actif';
+      }
+      return J.slice(5, 7) === '12' ? 'proposer' : null;
+    }
+    // Un exercice qu'un contrat peut nommer : au catalogue, mesuré en reps (charge × reps ou reps seules), ni assisté ni à l'élastique
+    // (la charge y est une aide : « plus lourd » y voudrait dire l'inverse).
+    function winterArcPossible(exo) {
+      return !!exo && exo.charge !== 'assistance' && exo.charge !== 'elastique' && Modele.seMesureEnReps(exo);
+    }
+    function mesureDeLaSerie(m) { return m ? Modele.formatMesure({ charge_kg: m.charge, reps: m.reps }) : null; }
+    // LE DÉPART d'un contrat : pour chaque mouvement, la meilleure série de travail du MOIS CALENDAIRE QUI PRÉCÈDE `contrat.debut` ; un
+    // mouvement sans série ce mois-là est OMIS (jamais inventé). Rend `{ debut, phrase, de, a, mouvements: [{ slug, nom, charge, reps, jour,
+    // mesure }] }`. Rien n'est stocké : le départ se relit dans les séances.
+    function departDeWinterArc(c, contrat) {
+      if (!contrat || !contrat.debut) return null;
+      var mois = Bilan.moisPrecedent(String(contrat.debut).slice(0, 7));
+      var p = racine.THBilans.periodeDuMois(mois), catalogue = c.catalogue() || {};
+      var lignes = [];
+      (contrat.mouvements || []).forEach(function (slug) {
+        var exo = catalogue[slug];
+        if (!winterArcPossible(exo)) return;
+        var m = meilleureSerieDeTravail(c, slug, p.debut, p.fin);
+        if (m) lignes.push({ slug: slug, nom: exo.nom, charge: m.charge, reps: m.reps, jour: m.jour, mesure: mesureDeLaSerie(m) });
+      });
+      return { debut: contrat.debut, phrase: contrat.phrase || '', de: p.debut, a: p.fin, mois: mois, mouvements: lignes };
+    }
+    // « A monté » : une charge plus haute, ou plus de reps à charge égale ; au poids du corps, plus de reps. Deux séries de natures
+    // différentes (avec et sans charge) ne se comparent pas.
+    function aMonte(depart, arrivee) {
+      if (!depart || !arrivee) return false;
+      var d = depart.charge, a = arrivee.charge;
+      if ((d === null) !== (a === null)) return false;
+      if (d === null) return arrivee.reps > depart.reps;
+      return a > d || (a === d && arrivee.reps > depart.reps);
+    }
+    // LA CLÔTURE d'un contrat, pour l'année `an` : l'arrivée est la meilleure série de travail de `contrat.debut` au 31 décembre de l'année du
+    // contrat (la même fonction que le départ ; depuis l'activation, jamais avant : une série du 3 décembre n'est pas le fruit d'un contrat
+    // activé le 10). Rend `null` sans contrat, pour une autre année que celle du contrat, ou si AUCUN mouvement n'a monté ; sinon
+    // `{ phrase, mois, debut, mouvements: [{ slug, nom, depart: {…, mesure}, arrivee: {…, mesure} }] }` — les seuls mouvements qui ont monté. `jusqua` :
+    // le jour d'aujourd'hui plafonne la fenêtre (rien de futur).
+    function clotureDeWinterArc(c, contrat, an, jusqua) {
+      var dep = departDeWinterArc(c, contrat);
+      if (!dep || String(contrat.debut).slice(0, 4) !== String(an)) return null;
+      var fin = String(an) + '-12-31';
+      if (jusqua && jusqua < fin) fin = jusqua;
+      var lignes = [];
+      dep.mouvements.forEach(function (l) {
+        var arr = meilleureSerieDeTravail(c, l.slug, contrat.debut, fin);
+        if (!aMonte(l, arr)) return;
+        lignes.push({ slug: l.slug, nom: l.nom, depart: l, arrivee: Object.assign({ mesure: mesureDeLaSerie(arr) }, arr) });
+      });
+      return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, mouvements: lignes } : null;
+    }
+    // Le choix d'un contrat (Progression › Winter Arc › Activer) : les mouvements proposés, dans l'ordre — les priorités du profil qui sont
+    // des exercices du catalogue d'abord, puis couché et soulevé quand ils y sont ; au plus 4 cochés d'office. Puis les exercices faits sur
+    // 90 jours, les plus faits d'abord (au plus 12 en tout). Rend `{ propose: [{ slug, nom }], coches: [slug] }`. Aucune série n'est lue pour
+    // juger : un mouvement sans série le mois d'avant est simplement omis du départ.
+    function choixDeWinterArc(c, priorites, jour) {
+      var catalogue = c.catalogue() || {};
+      var ok = function (slug) { return winterArcPossible(catalogue[slug]); };
+      var coches = [];
+      var poser = function (slug) { if (ok(slug) && coches.indexOf(slug) < 0 && coches.length < 4) coches.push(slug); };
+      (priorites || []).forEach(poser);
+      [Modele.BARRES[1], Modele.BARRES[2]].forEach(poser);
+      var J = Moteur.jourCivil(jour), plancher = J ? Moteur.jourCivil(new Date(Date.parse(J + 'T12:00:00') - 90 * 86400000)) : null;
+      var frequents = exercicesFrequents(c, function (s) {
+        if (!s.debut || s.statut === 'en_cours') return false;
+        var j = Moteur.jourCivil(s.debut);
+        return !!j && (!plancher || j >= plancher) && (!J || j <= J);
+      }).filter(ok);
+      var propose = coches.slice();
+      frequents.forEach(function (slug) { if (propose.length < 12 && propose.indexOf(slug) < 0) propose.push(slug); });
+      return { propose: propose.map(function (slug) { return { slug: slug, nom: catalogue[slug].nom }; }), coches: coches };
+    }
+
     // ── 90 (SOCIAL-V1 « Guilde ») — LES NOMBRES DE MA GUILDE, calculés ici, publiés tels quels (`guilde_scores`) ──
     //
     // LE RECORD QUI COMPTE (décision du 14/10/2026) : une série médaillée par la règle (`recordsDeLaSeance`, 12/12/2026 : plus le journal ;
@@ -2979,6 +3087,11 @@
       recordsDeLaSeance: recordsDeLaSeance,
       detailDeLaSeance: detailDeLaSeance,
       recordsDuMois: recordsDuMois,
+      meilleureSerieDeTravail: meilleureSerieDeTravail,
+      departDeWinterArc: departDeWinterArc,
+      etatDeWinterArc: etatDeWinterArc,
+      clotureDeWinterArc: clotureDeWinterArc,
+      choixDeWinterArc: choixDeWinterArc,
       recordsDeLaFenetre: recordsDeLaFenetre,
       dernierRecord: dernierRecord,
       historiqueDesRecords: historiqueDesRecords,

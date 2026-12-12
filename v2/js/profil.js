@@ -872,7 +872,10 @@
                        'notes_ia_accord_a', 'notes_ia_question_a',
                        // 11/12/2026 — « Parler au coach » : l'accord (timestamptz NULL, NULL = pas d'accord). FACULTATIVE (`COLONNES_FACULTATIVES`) :
                        // absente en base tant que la migration (Claude.ai) n'est pas passée, le profil se lit et s'écrit sans elle.
-                       'coach_parler_accord_a'];
+                       'coach_parler_accord_a',
+                       // 12/12/2026 — le contrat Winter Arc (jsonb NULL, v2_159) : `{ debut, mouvements, phrase }` ; NULL = pas de défi.
+                       // FACULTATIVE (`COLONNES_FACULTATIVES`). Écrite par la file du profil seulement (`poserProfil`).
+                       'winter_arc'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -902,6 +905,25 @@
     if (x === null || y === null) return x === y;
     return ['tractions', 'pompes', 'dips', 'pistol'].every(function (k) { return x[k] === y[k]; });
   }
+  // 12/12/2026 — LE CONTRAT WINTER ARC (`profiles.winter_arc`, BILANS-V2 delta § « Winter Arc ») : `{ debut: 'AAAA-MM-JJ', mouvements: [slugs],
+  // phrase }` ; 1 à 4 mouvements sans doublon, une phrase facultative de 140 caractères au plus (la personne l'écrit, rien n'est écrit à sa
+  // place). `null` si l'objet n'en est pas un : rien ne part, et `null` (colonne vidée) reste la façon d'abandonner.
+  var WINTER_ARC_MOUVEMENTS_MAX = 4, WINTER_ARC_PHRASE_MAX = 140;
+  function winterArcValide(w) {
+    if (!w || typeof w !== 'object' || Array.isArray(w)) return null;
+    if (typeof w.debut !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.debut) || isNaN(Date.parse(w.debut + 'T12:00:00Z'))) return null;
+    var vus = {}, mv = [];
+    (Array.isArray(w.mouvements) ? w.mouvements : []).forEach(function (s) {
+      if (typeof s !== 'string' || !s || vus[s] || mv.length >= WINTER_ARC_MOUVEMENTS_MAX) return;
+      vus[s] = true;
+      mv.push(s);
+    });
+    if (!mv.length) return null;
+    var phrase = typeof w.phrase === 'string' ? w.phrase.replace(/\s+/g, ' ').trim().slice(0, WINTER_ARC_PHRASE_MAX) : '';
+    return { debut: w.debut, mouvements: mv, phrase: phrase };
+  }
+  // Le contrat d'un profil, ou `null` (pas de défi, ou une valeur illisible).
+  function winterArcDe(profil) { return winterArcValide(profil && profil.winter_arc); }
   function champsEcrits(champs) {
     var src = champs || {}, sortie = {};
     CHAMPS_ECRITS.forEach(function (c) {
@@ -961,6 +983,12 @@
       if (c === 'ma_salle') {
         var s = salleValide(src[c]);
         if (s !== undefined) sortie[c] = s;
+        return;
+      }
+      // 12/12/2026 — le contrat Winter Arc : `null` l'abandonne (rien d'autre n'est gardé) ; un objet valide part tel que borné ; le reste ne part pas.
+      if (c === 'winter_arc') {
+        if (src[c] === null) sortie[c] = null;
+        else { var wa = winterArcValide(src[c]); if (wa !== null) sortie[c] = wa; }
         return;
       }
       // 160 — l'accord à l'assistant : un instant (texte) ou rien ; jamais un autre type.
@@ -1038,7 +1066,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -2606,7 +2634,8 @@
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
     doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
-    champsEcrits: champsEcrits,
+    champsEcrits: champsEcrits, winterArcValide: winterArcValide, winterArcDe: winterArcDe,
+    WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
     fusionnerEnAttente: fusionnerEnAttente, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
     lireEnAttente: lireEnAttente,

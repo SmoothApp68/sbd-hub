@@ -1885,6 +1885,93 @@
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
+  // 12/12/2026 — « WINTER ARC » (Progression, BILANS-V2 delta § Winter Arc) : un défi facultatif, un contrat. L'écran LIT `v` (`faits.etatDeWinterArc`,
+  // `faits.departDeWinterArc`, tout fait par l'app) et n'écrit rien : « Activer » ouvre le choix, « Abandonner » remet le contrat à rien, sans
+  // trace ni reproche. `v.etat` : `proposer` (du 1er au 31 décembre, sans contrat) ou `actif` (le départ : `v.lignes` `{ n, v }`, `v.phrase`).
+  // Aucun objectif écrit à la place de la personne, aucune série de jours, aucune assiduité.
+  function blocWinterArc(v) {
+    var bloc = coquilleBloc('Winter Arc', '', true);
+    bloc.classList.add('neuf', 'bloc-winter');
+    if (v.etat === 'proposer') {
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; TrainHub note ta plus lourde série du mois d’avant, et ton année se termine par un écran « départ → arrivée ».'));
+      bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
+      var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
+      act.type = 'button';
+      act.addEventListener('click', v.surActiver);
+      bloc.appendChild(act);
+      return bloc;
+    }
+    bloc.appendChild(el('div', 'bloc-ligne', v.sous));
+    if (v.lignes.length) {
+      v.lignes.forEach(function (l) {
+        var r = el('div', 'bloc-ligne winter-ligne');
+        r.appendChild(el('span', 'winter-n', l.n));
+        r.appendChild(el('b', 'winter-v', l.v));
+        bloc.appendChild(r);
+      });
+    } else bloc.appendChild(el('div', 'bloc-ligne bloc-gris', v.vide));
+    if (v.phrase) bloc.appendChild(el('div', 'bloc-ligne winter-phrase', '« ' + v.phrase + ' »'));
+    var ab = el('button', 'discret bloc-large bloc-winter-abandonner', 'Abandonner');
+    ab.type = 'button';
+    ab.addEventListener('click', v.surAbandonner);
+    bloc.appendChild(ab);
+    return bloc;
+  }
+  // Le choix du contrat (la feuille « Activer ») : 1 à 4 mouvements cochés parmi `vue.propose` (`{ slug, nom }`, `vue.coches` d'office), une phrase
+  // facultative que la personne écrit. Rien ne part avant « Activer » ; `vue.surActiver(slugs, phrase)`.
+  function rendreFeuilleWinterArc(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'Ton Winter Arc', null, 'Choisis 1 à 4 mouvements. Aucun objectif n’est écrit à ta place ; tu peux arrêter quand tu veux, sans trace.');
+    var choisis = vue.coches.slice();
+    var liste = el('div', 'retrouver-liste');
+    var activer = null;
+    var maj = function () {
+      if (!activer) return;
+      var ok = choisis.length >= 1;
+      activer.disabled = !ok;
+      activer.classList.toggle('inerte', !ok);
+      activer.textContent = 'Activer (' + choisis.length + ')';
+    };
+    vue.propose.forEach(function (x) {
+      var carte = el('button', 'retrouver-carte' + (choisis.indexOf(x.slug) >= 0 ? ' active' : ''));
+      carte.type = 'button';
+      carte.setAttribute('data-slug', x.slug);
+      var case_ = el('span', 'rc-case', choisis.indexOf(x.slug) >= 0 ? '\u2611' : '\u2610');
+      carte.setAttribute('aria-pressed', choisis.indexOf(x.slug) >= 0 ? 'true' : 'false');
+      carte.appendChild(case_);
+      var corps = el('span', 'rc-corps');
+      corps.appendChild(el('span', 'rc-nom', x.nom));
+      carte.appendChild(corps);
+      carte.addEventListener('click', function () {
+        var i = choisis.indexOf(x.slug);
+        if (i >= 0) choisis.splice(i, 1);
+        else if (choisis.length < vue.max) choisis.push(x.slug);
+        var on = choisis.indexOf(x.slug) >= 0;
+        carte.classList.toggle('active', on);
+        carte.setAttribute('aria-pressed', on ? 'true' : 'false');
+        case_.textContent = on ? '\u2611' : '\u2610';
+        maj();
+      });
+      liste.appendChild(carte);
+    });
+    cible.appendChild(liste);
+    var env = el('label', 'champ-texte');
+    env.appendChild(el('span', '', 'Une phrase à toi (facultatif)'));
+    var champ = doc.createElement('input');
+    champ.type = 'text';
+    champ.maxLength = vue.maxPhrase;
+    champ.setAttribute('data-cle', 'phrase');
+    env.appendChild(champ);
+    cible.appendChild(env);
+    var pied = el('div', 'feuille-menu');
+    activer = entreeMenu(pied, 'Activer', { classe: 'principal winter-activer', surClic: function () {
+      if (choisis.length) vue.surActiver(choisis.slice(), champ.value);
+    } });
+    entreeMenu(pied, 'Pas maintenant', { surClic: vue.surAnnuler });
+    cible.appendChild(pied);
+    maj();
+    return cible;
+  }
   // PR 6 des mots (lexique fermé, MAQUETTE-PR6 §3.2) : un verdict est une PHRASE LISIBLE seule (« ↗ progresse légèrement »,
   // jamais « ↗ légèrement »), un état d'exercice dit ce qu'il compte (« moins de 5 séances sur une période », pas « peu de séances »).
   var MOTS_DU_VERDICT = { '↑': '↑ progresse', '↗': '↗ progresse légèrement', '▬': '▬ stable', '↘': '↘ recule légèrement',
@@ -2517,6 +2604,7 @@
     if (vue.annee) { retro.push(blocAnnee(vue.annee)); noms.push('ton année'); }
     if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));
     if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
+    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
     cible.appendChild(blocVolume(vue.volume));
     cible.appendChild(blocPoids(vue.poids));
   }
@@ -11978,7 +12066,7 @@
     rendreFeuilleMot: rendreFeuilleMot,
     rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
     rendreFeuilleSaisie: rendreFeuilleSaisie,
-    rendreFeuillePesee: rendreFeuillePesee,
+    rendreFeuillePesee: rendreFeuillePesee, rendreFeuilleWinterArc: rendreFeuilleWinterArc,
     rendreFeuilleObjectif: rendreFeuilleObjectif,
     rendreMesExercices: rendreMesExercices,
     rendreImport: rendreImport,

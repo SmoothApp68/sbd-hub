@@ -106,6 +106,10 @@ describe('5c — la phrase de l\'aperçu pour les écarts', () => {
     expect(t).toMatch(/Avec 3 séances, l’écart se resserre\./);
     expect(t).not.toMatch(/attention|bravo|erreur/i);
   });
+  test('un seul muscle sous sa plage : « sous sa plage », jamais « leur »', () => {
+    const f = { ecarts: [{ groupe: 'pectoraux', valeur: 10, min: 11, max: 13, texte: 'x', alternative: '4 séances' }] };
+    expect(C.phraseDesEcarts(f, 3)).toBe('Avec 3 séances, un muscle reste sous sa plage (pectoraux 10 sur 11 à 13 séries par semaine). Avec 4 séances, l’écart se resserre.');
+  });
   test('rien à dire : null (autre but, ou aucun écart sous la plage)', () => {
     expect(C.phraseDesEcarts(null, 3)).toBeNull();
     expect(C.phraseDesEcarts({ ecarts: [{ groupe: 'fessiers', valeur: 13, min: 7.5, max: 10.5, texte: null, alternative: null }] }, 5)).toBeNull();

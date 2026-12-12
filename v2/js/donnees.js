@@ -114,18 +114,21 @@
   //   absente(err) → la colonne que l'erreur dit absente, ou null (toute autre erreur reste une erreur) ; marquer(c) l'écarte ;
   //   colonnes() → celles qui restent ; sans(ligne) → la ligne sans les écartées ; avec(faire) → rejoue `faire` tant qu'une colonne sort.
   var CODES_COLONNE_ABSENTE = ['42703', 'PGRST204', 'PGRST200'];
-  function facultatives(liste) {
+  // `liste` : un tableau, ou une fonction qui le rend (la liste de la guilde vit dans `THSocial`, chargé après ce module).
+  function facultatives(source) {
     var absentes = {};
+    function liste() { return typeof source === 'function' ? source() : source; }
     function absente(err) {
       if (!err || CODES_COLONNE_ABSENTE.indexOf(err.code) < 0) return null;
       var txt = String(err.message || '') + ' ' + String(err.details || '') + ' ' + String(err.hint || '');
-      for (var i = 0; i < liste.length; i++) if (!absentes[liste[i]] && txt.indexOf(liste[i]) >= 0) return liste[i];
+      var l = liste();
+      for (var i = 0; i < l.length; i++) if (!absentes[l[i]] && txt.indexOf(l[i]) >= 0) return l[i];
       return null;
     }
     return {
       liste: liste, absentes: absentes, absente: absente,
       marquer: function (c) { absentes[c] = true; },
-      colonnes: function () { return liste.filter(function (c) { return !absentes[c]; }); },
+      colonnes: function () { return liste().filter(function (c) { return !absentes[c]; }); },
       sans: function (ligne) {
         var out = {};
         Object.keys(ligne || {}).forEach(function (c) { if (!absentes[c]) out[c] = ligne[c]; });
@@ -1335,19 +1338,15 @@
   function obligatoiresGuilde() {
     return racine.THSocial.COLONNES_GUILDE.filter(function (k) { return facultativesGuilde().indexOf(k) < 0; });
   }
-  var scoresGuildeAbsentes = {};
+  var GUILDE = facultatives(facultativesGuilde);
   async function publierScoresGuilde(moi, s) {
     for (;;) {
       var l = { user_id: moi };
       obligatoiresGuilde().forEach(function (k) { l[k] = s[k]; });
-      facultativesGuilde().forEach(function (k) { if (!scoresGuildeAbsentes[k] && s[k] !== undefined) l[k] = s[k]; });
+      facultativesGuilde().forEach(function (k) { if (!GUILDE.absentes[k] && s[k] !== undefined) l[k] = s[k]; });
       var r = await client().from('guilde_scores').upsert(l, { onConflict: 'user_id' });
-      var absente = null;
-      if (r.error && (r.error.code === 'PGRST204' || r.error.code === '42703')) {
-        var txt = String(r.error.message || '') + ' ' + String(r.error.details || '');
-        absente = facultativesGuilde().filter(function (k) { return !scoresGuildeAbsentes[k] && txt.indexOf(k) >= 0; })[0] || null;
-      }
-      if (absente) { scoresGuildeAbsentes[absente] = true; continue; }   // une fois par colonne : la boucle finit
+      var absente = GUILDE.absente(r.error);
+      if (absente) { GUILDE.marquer(absente); continue; }   // une fois par colonne : la boucle finit
       if (r.error) throw r.error;
       return true;
     }

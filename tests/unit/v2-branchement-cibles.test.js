@@ -60,3 +60,22 @@ describe('branchement — les autres buts ne changent pas', () => {
     });
   });
 });
+
+describe('5a — un écart sous la plage est un fait dit, avec son alternative', () => {
+  test('2 séances : chaque groupe sous sa plage porte un texte et propose 3 séances', () => {
+    const e = entreeDe({ jours: 2 });
+    const { faits } = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
+    const sous = faits.ecarts.filter((x) => x.valeur < x.min - 0.5);
+    expect(sous.length).toBeGreaterThan(0);
+    sous.forEach((x) => {
+      expect(x.texte).toMatch(/séries \(visé/);
+      expect(x.texte).not.toMatch(/bravo|attention/i);
+      expect(x.alternative).toBe('3 séances');
+    });
+  });
+  test('un écart au-dessus de la plage reste un fait sans phrase', () => {
+    const e = entreeDe({ jours: 5 });
+    const { faits } = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
+    faits.ecarts.filter((x) => x.valeur > x.max).forEach((x) => { expect(x.texte).toBeNull(); expect(x.alternative).toBeNull(); });
+  });
+});

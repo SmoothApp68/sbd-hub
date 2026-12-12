@@ -325,7 +325,11 @@
       var Gr = cibles.groupes[g], v = totalDuGroupe(fin, Gr);
       if (v >= Gr.min - TOLERANCE - 1e-9 && v <= Gr.max + TOLERANCE + 1e-9) return;
       var porte = lignesFin.some(function (L) { return apport(L.w, g) > 0; });
+      var sous = v < Gr.min - TOLERANCE - 1e-9;
       ecarts.push({ groupe: g, valeur: v, min: Gr.min, max: Gr.max,
+        // Un FAIT à afficher (voix du coach), jamais une alerte : ce que la semaine porte, ce qui était visé, et la façon d'y arriver (une séance de plus).
+        texte: sous ? (SINGULIERS.indexOf(g) >= 0 ? 'Ton ' : 'Tes ') + nomDuGroupe(g) + (SINGULIERS.indexOf(g) >= 0 ? ' est à ' : ' sont à ') + nombre1(v) + ' séries (visé ' + nombre1(Gr.min) + ' à ' + nombre1(Gr.max) + ') : ' + rts.length + ' séances ne le permettent pas.' : null,
+        alternative: sous && rts.length < 6 ? (rts.length + 1) + ' séances' : null,
         cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel ou exercices écartés)' :
           v < Gr.min ? 'séries au plafond de ligne, de séance ou d\'un autre groupe' : 'séries au minimum de ligne, ou nécessaires à un autre groupe' });
     });

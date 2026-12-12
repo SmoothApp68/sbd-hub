@@ -12,7 +12,7 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .bar{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:3px;z-index:5}
 .bar i{flex:1;height:3px;border-radius:2px;background:#ffffff26;overflow:hidden}
 .bar b{display:block;height:100%;width:0;background:var(--craie)}
-.ex{position:absolute;top:24px;right:14px;z-index:5;font:600 11px "Archivo",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cendre);border:1px solid #ffffff2e;border-radius:12px;padding:3px 9px}
+.ex{position:absolute;top:24px;right:92px;z-index:5;font:600 11px "Archivo",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cendre);border:1px solid #ffffff2e;border-radius:12px;padding:3px 9px}
 .s{position:absolute;inset:0;padding:64px 26px 34px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 .lab0{font:500 15px "Archivo",system-ui,sans-serif;color:var(--cendre)}
 .titre{font:800 30px/1.05 "Archivo",system-ui,sans-serif;color:var(--craie);margin-top:6px;letter-spacing:-.005em}

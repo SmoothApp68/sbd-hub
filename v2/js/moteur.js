@@ -9350,22 +9350,43 @@
   // (observée ≥ prédite). `seances` : `{ [slug]: [{ date, palier, niveau }] }` ;
   // `paris` : `[{ date, exercice, predite, observee }]` (de consigne
   // seulement : l'appelant écarte l'escalier et le programme).
-  function bilanDuBloc(bloc, seances, paris) {
+  // 13/12/2026 (« Blocs terminés ») — LA FENÊTRE DU BLOC, HORS DÉCHARGE : du début au dernier jour avant la décharge (ou la fin du bloc
+  // sans décharge), en jours civils « AAAA-MM-JJ ». UNE seule fenêtre : le bilan, ses séances de travail et les records du bloc la lisent.
+  function fenetreDuBloc(bloc) {
     var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
     var n = bloc ? nombre(bloc.semaines) : null;
-    var sortie = { exercices: {}, paris: 0, tenus: 0 };
-    if (d === null || n === null) return sortie;
+    if (d === null || n === null || n < 1) return null;
+    var fin = bloc.decharge === true ? debutDecharge(bloc) : null;
+    return { debut: jourCivil(bloc.debut), fin: fin !== null ? ajouterJours(fin, -1) : finDuBloc(bloc) };
+  }
+  // Les séances de travail d'un exercice dans la fenêtre du bloc, de la plus ancienne à la plus récente (la lecture de `bilanDuBloc`).
+  function seancesDeTravailDuBloc(bloc, seances, slug) {
+    var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
+    var n = bloc ? nombre(bloc.semaines) : null;
+    if (d === null || n === null) return [];
     var dd = bloc.decharge === true ? numeroDuJour(debutDecharge(bloc)) : null;
     var dans = function (date) {
       var j = numeroDuJour(jourCivil(date));
       if (j === null || j < d || j >= d + 7 * n) return false;
       return dd === null || j < dd;
     };
+    return ((seances || {})[slug] || []).filter(function (s) {
+      return s && dans(s.date) && nombre(s.palier) !== null && nombre(s.niveau) !== null;
+    }).slice().sort(function (a, b) { return avantAlpha(String(jourCivil(a.date)), String(jourCivil(b.date))); });
+  }
+  function bilanDuBloc(bloc, seances, paris) {
+    var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
+    var n = bloc ? nombre(bloc.semaines) : null;
+    var sortie = { exercices: {}, paris: 0, tenus: 0 };
+    if (d === null || n === null) return sortie;
+    var fen = fenetreDuBloc(bloc);
+    var dans = function (date) {
+      var j = numeroDuJour(jourCivil(date));
+      return j !== null && fen !== null && j >= d && j <= numeroDuJour(fen.fin);
+    };
     var exos = bloc.exercices || [];
     exos.forEach(function (slug) {
-      var l = ((seances || {})[slug] || []).filter(function (s) {
-        return s && dans(s.date) && nombre(s.palier) !== null && nombre(s.niveau) !== null;
-      }).slice().sort(function (a, b) { return avantAlpha(String(jourCivil(a.date)), String(jourCivil(b.date))); });
+      var l = seancesDeTravailDuBloc(bloc, seances, slug);
       if (!l.length) return;
       var a = l[0], b = l[l.length - 1];
       var premiere = [nombre(a.palier), nombre(a.niveau)], derniere = [nombre(b.palier), nombre(b.niveau)];
@@ -9600,6 +9621,36 @@
       commencer: suivant ? 'Commencer le bloc ' + libelleZoneDeBloc(suivant.zone) : null,
       ajuster: 'Ajuster le bloc',
       arreter: 'Arrêter le programme'
+    };
+  }
+
+  // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — LES BLOCS TERMINÉS, lus après coup dans Progression : ceux dont la personne a choisi la suite
+  // (`statut = 'termine'` ; un bloc arrêté n'est pas un bloc fini, un bloc fini mais pas encore choisi vit sur Saisie), du plus récent au plus ancien.
+  function blocsTermines(blocs) {
+    return (blocs || []).filter(function (b) { return b && b.statut === 'termine' && fenetreDuBloc(b) !== null; })
+      .slice().sort(function (a, b) { return avantAlpha(String(jourCivil(b.debut)), String(jourCivil(a.debut))); });
+  }
+  // Un exercice ne se lit qu'avec au moins 2 séances de travail dans la fenêtre : avec une seule, première et dernière charge sont la même.
+  var SEANCES_MIN_BLOC_LU = 2;
+  // LA CARTE D'UN BLOC TERMINÉ, en lecture seule : les MÊMES lignes et les MÊMES paris que `carteFinDeBloc` (`bilanDuBloc`, aucun second calcul),
+  // sans geste ; le titre dit les dates (jamais un nombre de séances ni de semaines tenues). `prediteDuPari` : le pari de programme, ou `null`.
+  function carteDeBlocTermine(bloc, seances, paris, noms, prediteDuPari, phases, objectif) {
+    var fen = bloc ? fenetreDuBloc(bloc) : null;
+    if (!fen) return null;
+    var bilan = bilanDuBloc(bloc, seances, paris);
+    var lu = { exercices: {}, paris: bilan.paris, tenus: bilan.tenus };
+    Object.keys(bilan.exercices).forEach(function (slug) {
+      if (seancesDeTravailDuBloc(bloc, seances, slug).length >= SEANCES_MIN_BLOC_LU) lu.exercices[slug] = bilan.exercices[slug];
+    });
+    var pari = nombre(prediteDuPari) !== null ? { predite: nombre(prediteDuPari), observee: progresDuBilan(bilan) } : null;
+    var k = carteFinDeBloc(bloc, lu, noms, pari, phases, objectif);
+    var cP = cite(FAIT, { quoi: 'bilan' });
+    return {
+      titre: (phases ? 'Ta phase' : 'Ton bloc ' + libelleZoneDeBloc(bloc.zone)) + ' du ' + Modele().jourCourt(jourCivil(bloc.debut), cP) +
+        ' au ' + Modele().jourCourt(finDuBloc(bloc), cP),
+      quand: (phases ? 'Phase' : libelleZoneDeBloc(bloc.zone)) + ', du ' + Modele().jourCourt(jourCivil(bloc.debut), cP) +
+        ' au ' + Modele().jourCourt(finDuBloc(bloc), cP),
+      entete: k.entete, lignes: k.lignes, paris: k.paris, pari: k.pari, fenetre: fen
     };
   }
 
@@ -15316,6 +15367,10 @@
     exercicesParDefaut: exercicesParDefaut,
     exercicesCandidatsDuBloc: exercicesCandidatsDuBloc,
     bilanDuBloc: bilanDuBloc,
+    fenetreDuBloc: fenetreDuBloc,
+    blocsTermines: blocsTermines,
+    carteDeBlocTermine: carteDeBlocTermine,
+    SEANCES_MIN_BLOC_LU: SEANCES_MIN_BLOC_LU,
     progresDuBilan: progresDuBilan,
     blocEnCours: blocEnCours,
     exercicesEnBloc: exercicesEnBloc,

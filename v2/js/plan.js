@@ -10622,11 +10622,11 @@
         if (s.elastique !== null && s.elastique !== undefined) {
           // La veille, la MÊME série notée en kg, une rep de moins : sans la règle, celle du jour la battrait. Au poids du corps
           // (`corps: true`), une charge vide vaut 0 : la fixture déclenche VRAIMENT le chemin (sans élastique, elle fait un record —
-          // `tests/unit/v2-elastiques.test.js`). Rejouée sous l'ancienne règle ET sous la nouvelle (médailles, `DATE_BASCULE_RECORDS`).
+          // `tests/unit/v2-elastiques.test.js`). Rejouée à la date de la séance ET plus tard : la règle des médailles est la même sur tout l'historique (12/12/2026).
           var faible = Object.assign({}, s, { elastique: null, reps: Math.max(1, (Number(s.reps) || 1) - 1) });
-          var avantBascule = Date.parse(entrees.seance.debut || 0);
-          var apresBascule = Date.parse(Mo.DATE_BASCULE_RECORDS) + 864e5 * 2;
-          [avantBascule, apresBascule].forEach(function (t0) {
+          var laDate = Date.parse(entrees.seance.debut || 0);
+          var plusTard = Date.parse(entrees.seance.debut || 0) + 864e5 * 40;
+          [laDate, plusTard].forEach(function (t0) {
             if (!isFinite(t0)) return;
             var veille = { debut: new Date(t0 - 864e5).toISOString(), series: [faible] };
             [{}, { corps: true }].forEach(function (opt) {

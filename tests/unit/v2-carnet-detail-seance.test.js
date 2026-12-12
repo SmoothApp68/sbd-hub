@@ -14,17 +14,25 @@ require('../../v2/js/rendu.js');
 
 const EXOS = [{ slug: 'dc', nom: 'Développé Couché (Barre)', mesure: 'charge_reps', nature: 'force', muscles_primaires: ['pectoraux'] }];
 const LIGNE = { id: 'S1', titre: 'Haut R', debut: '2026-12-10T20:19:00Z', fin: '2026-12-10T21:02:00Z', statut: 'terminee' };
+// 12/12/2026 — la médaille se lit par la règle (une par exercice et par séance), plus au journal : la séance S0 pose l'historique (85 × 7) ;
+// 85 × 8 et 85 × 9 sont deux bronzes (+1, +2) : la série `b` (plus de reps) garde l'unique médaille.
+const LIGNE_0 = { id: 'S0', titre: 'Haut R', debut: '2026-12-01T20:19:00Z', fin: '2026-12-01T21:02:00Z', statut: 'terminee' };
 const SERIES = [
   { id: 'w', session_id: 'S1', exercise_slug: 'dc', rang: 1, charge_kg: 55, reps: 8, type_serie: 'echauffement', validee_a: '2026-12-10T20:20:00Z' },
   { id: 'a', session_id: 'S1', exercise_slug: 'dc', rang: 2, charge_kg: 85, reps: 8, type_serie: 'travail', validee_a: '2026-12-10T20:25:00Z' },
   { id: 'b', session_id: 'S1', exercise_slug: 'dc', rang: 3, charge_kg: 85, reps: 9, type_serie: 'travail', validee_a: '2026-12-10T20:29:00Z' }
 ];
-const corpus = (journal) => ({ seances: [LIGNE], series: SERIES, exercices: EXOS, journal: journal || [],
-  catalogue: () => Modele.indexerExercices(EXOS), seriesDe: () => SERIES });
+const SERIES_0 = [{ id: 'z', session_id: 'S0', exercise_slug: 'dc', rang: 1, charge_kg: 85, reps: 7, type_serie: 'travail', validee_a: '2026-12-01T20:25:00Z' }];
+const TOUTES = SERIES_0.concat(SERIES);
+const corpus = (journal, sansHistoire) => {
+  const ss = sansHistoire ? SERIES : TOUTES;
+  return { seances: sansHistoire ? [LIGNE] : [LIGNE, LIGNE_0], series: ss, exercices: EXOS, journal: journal || [],
+    catalogue: () => Modele.indexerExercices(EXOS), seriesDe: (id) => ss.filter((x) => x.session_id === id) };
+};
 const faits = () => Faits.creer ? Faits.creer() : Faits;
 
 describe('le fait : `detailDeLaSeance`', () => {
-  test('durée, séries de travail, volume, et les séries médaillées du journal (une par série)', () => {
+  test('durée, séries de travail, volume, et les séries médaillées PAR LA RÈGLE (une par exercice et par séance), le journal n\'est plus lu', () => {
     const j = [{ session_id: 'S1', set_id: 'b', type: 'charge_a_reps', battu_le: '2026-12-10T20:29:00Z' },
                { session_id: 'S1', set_id: 'b', type: 'reps_a_charge', battu_le: '2026-12-10T20:29:00Z' },
                { session_id: 'S1', set_id: 'b', type: 'un_rm_estime', battu_le: '2026-12-10T20:29:00Z' }];
@@ -38,10 +46,10 @@ describe('le fait : `detailDeLaSeance`', () => {
 });
 
 describe('l’écran', () => {
-  const rendre = (journal) => {
+  const rendre = (journal, sansHistoire) => {
     const cible = document.createElement('div');
     const blocs = Modele.construireBlocs(SERIES, EXOS);
-    window.THRendu.rendreDetail(cible, LIGNE, blocs, { detail: faits().detailDeLaSeance(corpus(journal), LIGNE, SERIES) });
+    window.THRendu.rendreDetail(cible, LIGNE, blocs, { detail: faits().detailDeLaSeance(corpus(journal, sansHistoire), LIGNE, SERIES) });
     return cible;
   };
   test('DISCRIMINANT — l’heure de fin, les quatre tuiles, « RECORD » sur la série médaillée seulement', () => {
@@ -52,7 +60,7 @@ describe('l’écran', () => {
     expect(c.querySelectorAll('.etq-record')).toHaveLength(1);
   });
   test('sans record : la 4e tuile dit les exercices, jamais « 0 record »', () => {
-    const c = rendre([]);
+    const c = rendre([], true);   // la première séance de l'exercice : rien à battre, aucune médaille (même avec un journal d'avant)
     const tuiles = [...c.querySelectorAll('.detail-tuiles .recap-tuile span')].map((n) => n.textContent);
     expect(tuiles[3]).toBe('exercices');
     expect(c.querySelectorAll('.etq-record')).toHaveLength(0);

@@ -386,9 +386,11 @@ describe('58-2 — le journal des records : ce que la fonction des records a con
 
   test('le corpus exerce les types qui portent un champ propre (sinon les contrôles ne prouveraient rien)', () => {
     const vus = new Set(journal.map((l) => l.type));
-    ['charge_a_reps', 'reps_a_charge', 'charge_max', 'volume_seance'].forEach((t) => {
+    ['charge_a_reps', 'reps_a_charge', 'charge_max'].forEach((t) => {
       expect([t, vus.has(t)]).toEqual([t, true]);
     });
+    // 12/12/2026 — plus de médaille de volume de séance : la règle se lit sur tout l'historique, le journal calculé n'en porte plus.
+    expect(vus.has('volume_seance')).toBe(false);
     // 120 (D1) — et jamais `un_rm_estime` : le corpus en écrivait avant (le couché 122,5 × 5 puis × 6).
     expect(vus.has('un_rm_estime')).toBe(false);
     // La fenêtre des 12 mois : vraie pour un matériel de salle, fausse à la barre.

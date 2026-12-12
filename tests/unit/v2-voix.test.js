@@ -673,11 +673,11 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // donc, réglage, fin) + le constat.
     // 53-2 bis (D1) : + 2 débuts de bloc × (jaune, gris).
     expect(parFamille['nouvelle zone']).toBe(4 * (2 + 13) + 1 + 2 * 2);
-    // 55-1 : 7 médailles du rejeu (dont 1 sans ligne grise : le volume) + 13
-    // synthétiques (dont 3 sans ligne grise : deux volumes, et un record à
-    // 10 reps sans précédent) + celle d'avant-hier.
-    // 140 — le volume de la séance reste un record (revient sur 137, D9).
-    expect(parFamille.record).toBe((7 * 2 - 1) + (13 * 2 - 3) + 2);
+    // 55-1 : 5 médailles du rejeu (toutes avec ligne grise) + 11 synthétiques (dont 1 sans ligne grise :
+    // un record à 10 reps sans précédent) + celle d'avant-hier.
+    // 12/12/2026 — plus de médaille de volume de séance (la règle validée se lit sur tout l'historique) :
+    // le fichier de cas est régénéré, 7 → 5 et 13 → 11.
+    expect(parFamille.record).toBe((5 * 2) + (11 * 2 - 1) + 2);
     expect(vues.filter((v) => v.famille === 'record' && /^Avant : 5 reps, mardi\.$/.test(v.phrase)).length).toBe(1);
     // 120 (D1) — plus aucune médaille ne dit le 1RM estimé.
     expect(vues.filter((v) => v.famille === 'record' && /1RM/.test(v.phrase)).length).toBe(0);

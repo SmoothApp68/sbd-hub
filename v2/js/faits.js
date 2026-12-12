@@ -98,9 +98,8 @@
 
     // ── 90 (SOCIAL-V1 « Guilde ») — LES NOMBRES DE MA GUILDE, calculés ici, publiés tels quels (`guilde_scores`) ──
     //
-    // LE RECORD QUI COMPTE (décision du 14/10/2026) : une ligne du journal (`recordsDuJournal`) d'un des six types
-    // `TYPES_DE_LA_GUILDE` — jamais `un_rm_estime` (une estimation). 22/10/2026 : `volume_seance` COMPTE, comme les autres
-    // (décision d'Aurélien, revient sur l'exclusion du 14/10 : rare, un fait, sans jugement) ; une
+    // LE RECORD QUI COMPTE (décision du 14/10/2026) : une série médaillée par la règle (`recordsDeLaSeance`, 12/12/2026 : plus le journal ;
+    // plus de médaille de volume de séance ; `TYPES_DE_LA_GUILDE` reste la liste des types du journal) — jamais `un_rm_estime`. Une
     // série « à fond » compte, c'est un fait. Sa série (celle qui porte la médaille de volume) :
     //   · sans pari de consigne relié par `set_observe` (séance importée, série sans proposition) : elle COMPTE —
     //     sans consigne, il n'y a rien à dépasser ;
@@ -120,11 +119,15 @@
         var d = parSerie[p.set_observe];
         if (!d || (Number(p.fondement.revision) || 0) > (Number(d.fondement.revision) || 0)) parSerie[p.set_observe] = p;
       });
+      // 12/12/2026 — LES MÉDAILLES SE LISENT PAR LA RÈGLE (`recordsDeLaSeance` → `Modele.recordsBattus`), jamais au journal : « on ne modifie
+      // jamais les données, on change leur lecture ». Une médaille par série médaillée, le jour de sa séance.
       var vus = {}, out = [];
-      recordsDuJournal(c).forEach(function (l) {
-        if (TYPES_DE_LA_GUILDE.indexOf(l.type) < 0 || !l.set_id || vus[l.set_id]) return;
-        var j = l.battu_le ? Moteur.jourCivil(new Date(l.battu_le)) : null;
+      seancesAvecSeries(c).forEach(function (se) {
+        var j = se.debut ? Moteur.jourCivil(new Date(se.debut)) : null;
         if (!j || (de && j < de) || (a && j > a)) return;
+        recordsDeLaSeance(c, se).forEach(function (m) {
+          var l = { set_id: m.serieId, session_id: se.id, exercise_slug: m.slug };
+          if (!l.set_id || vus[l.set_id]) return;
         var pari = parSerie[l.set_id], serie = series[l.set_id];
         var propose = pari && pari.fondement.charge !== null && pari.fondement.charge !== undefined ? Number(pari.fondement.charge) : null;
         var faite = serie && serie.charge_kg !== null && serie.charge_kg !== undefined ? Number(serie.charge_kg) : null;
@@ -132,6 +135,7 @@
           Math.round(faite * 100) > Math.round(propose * 100)) return;
         vus[l.set_id] = true;
         out.push({ set_id: l.set_id, session_id: l.session_id, exercise_slug: l.exercise_slug, jour: j });
+        });
       });
       return out;
     }
@@ -816,9 +820,10 @@
     var TYPE_DE_COURBE = { charge: 'charge_max', duree: 'duree_s', distance: 'distance_m' };
     function recordsAPartager(c, seance) { return recordsDuJour(c, seance, { avecPhrase: true, avecDetail: true }); }
     function nomsDesRecordsDeLaSeance(c, seance) { return recordsDuJour(c, seance).map(function (l) { return l.nom; }); }
-    // Une séance de l'historique : ses médailles, lues au journal (une par série médaillée).
+    // Une séance de l'historique : ses médailles, lues par la règle (`recordsDeLaSeance`, une par série médaillée ; 12/12/2026).
     function nomsDesRecordsDuJournal(c, seanceId) {
-      return medaillesDuSocial(c, recordsDuJournal(c, { seance: seanceId })).map(function (m) { return m.nom; });
+      var se = seancesAvecSeries(c).filter(function (x) { return x.id === seanceId; })[0];
+      return se ? recordsDeLaSeance(c, se).map(function (m) { return m.nom; }) : [];
     }
     // Le record brut d'une ligne : sa nature, sa valeur, l'ancien et sa date (les mêmes que la phrase de la médaille).
     function recordDePartage(records) {
@@ -909,7 +914,7 @@
 
     // Carnet (11/12/2026, maquette « Détail d'une séance », écran 6) — CE QUE LE DÉTAIL D'UNE SÉANCE PASSÉE MONTRE EN TÊTE : la durée,
     // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeKg`), les exercices de musculation
-    // (`Semaine.exercicesDeMusculation`, comme la tuile du récap) et SES RECORDS, lus au journal (le record qui compte, `recordsDuJournal`) :
+    // (`Semaine.exercicesDeMusculation`, comme la tuile du récap) et SES RECORDS, lus par la règle (`recordsDeLaSeance`, 12/12/2026) :
     // une médaille par SÉRIE (`set_id`), comme partout. Rien n'est recalculé ni écrit. `series` : les séries de la séance.
     // Les chauffes FAITES d'une séance : leur nombre et leur volume (charge × reps, sans zéro), en tonnes écrites par le formateur unique.
     function chauffesDe(series) {
@@ -929,7 +934,8 @@
       var debut = Date.parse(ligne.debut), fin = Date.parse(ligne.fin);
       var volume = Bilan.volumeKg(series || []);
       var medaillees = {};
-      recordsDuJournal(c, { seance: ligne.id }).forEach(function (l) { if (l.set_id) medaillees[l.set_id] = true; });
+      var seanceLue = seancesAvecSeries(c).filter(function (x) { return x.id === ligne.id; })[0];
+      (seanceLue ? recordsDeLaSeance(c, seanceLue) : []).forEach(function (m) { if (m.serieId) medaillees[m.serieId] = true; });
       return {
         debut: ligne.debut || null,
         fin: ligne.fin || null,
@@ -1187,7 +1193,7 @@
     // LA BASCULE DES MÉDAILLES : une ligne `volume_seance` écrite à la date de bascule ou après (un vieux client PWA) n'est plus lue —
     // ni par le jeu, ni par la guilde, ni par le récap, ni par les bilans ; avant, elle reste (le passé garde l'acquis).
     function estLueDuJournal(l) {
-      return estUnRecord(l) && !(l.type === 'volume_seance' && !Modele.avantLaBascule(l.battu_le));
+      return estUnRecord(l) && !(l.type === 'volume_seance' && !Modele.avantLaBasculeDuJeu(l.battu_le));
     }
     function recordsDuJournal(c, filtre) {
       var f = filtre || {};

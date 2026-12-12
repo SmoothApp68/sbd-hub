@@ -72,7 +72,8 @@ describe('153 (A) — l’allure pour au moins N', () => {
     const histo = [passee('1-19', T('tapis_roulant', 500, 1000))];
     const series = [T('tapis_roulant', 480, 1000), T('tapis_roulant', 450, 1000)];
     expect(de(records(histo, series, 0), 'allure')).toMatchObject({ valeur: 480 });
-    expect(de(records(histo, series, 1), 'allure')).toMatchObject({ valeur: 450, ancien: 480 });
+    // 12/12/2026 — une médaille par exercice et par séance : à niveau égal (or), la première série garde la sienne, la seconde plus rapide n'en porte plus.
+    expect(records(histo, series, 1)).toEqual([]);
   });
   test('toute la vie : la ligne du journal n’est jamais « sur 12 mois »', () => {
     const r = records([passee('1-19', T('tapis_roulant', 500, 1000))], [T('tapis_roulant', 450, 1000)], 0, { equipement: 'machine' });

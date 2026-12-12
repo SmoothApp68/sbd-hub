@@ -73,6 +73,16 @@ describe('le mois ne dit jamais l’assiduité ni une comparaison (§6)', () => 
 });
 
 describe('les écrans du mois : cas du §6', () => {
+  test('la plaque et l’écran des records lisent UNE liste : mêmes trois lignes, médailles d’abord (jamais un record sans médaille en tête)', () => {
+    const sansMedaille = { nom: 'Développé Couché (Barre)', mesure: '80 kg × 8', seanceId: 's9', debut: '2026-10-09' };
+    const recs = [sansMedaille].concat(RECORDS);
+    const e = ecrans(bilan(moisDe(lourd), { ordre: BARRE, nRecords: 5 }), { records: recs, medailles: MEDAILLES });
+    const ecranRecords = e.find((x) => x.cle === 'records').lignes;
+    const plaque = { l: e.find((x) => x.cle === 'plaque').plaque.lignes };
+    const voir = (l) => l.map((x) => x.n + '|' + x.v);
+    expect(voir(plaque.l)).toEqual(voir(ecranRecords).map((t) => t.replace(/\s*\(.*?\)/, '')));
+    expect(voir(plaque.l).join()).not.toMatch(/Développé/);
+  });
   test('un mois sans record : pas d’écran `records`, ni de case « Records » ; la plaque dit ses exercices', () => {
     const e = ecrans(bilan(moisDe(lourd), { ordre: BARRE }));
     expect(cles(e)).toEqual(['charge', 'tonnes', 'plaque']);

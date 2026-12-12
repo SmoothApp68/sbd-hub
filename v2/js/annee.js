@@ -117,8 +117,10 @@
     var recs = vue.records || [], nRec = recs.length, reps = b.reps.mode === 'reps';
     var equivalent = !reps && b.tonnes.objet ? b.tonnes.objet.phrase : null;
     // Les records : le total par niveau (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici) ; l'or d'abord.
+    // UNE liste, lue par l'écran et par la plaque : les médailles, l'or d'abord (sans médailles, les records tels quels).
+    var md = vue.medailles || null, rangees = md ? md.or.concat(md.argent, md.bronze) : recs;
     if (nRec) {
-      var md = vue.medailles || null, rangees = md ? md.or.concat(md.argent, md.bronze) : recs, reste = nRec - 3;
+      var reste = nRec - 3;
       out.push({ cle: 'records', d: 8400, lab: 'Tes records ' + (/^[aeiouéè]/i.test(p.nom) ? 'd’' : 'de ') + p.nom,
                  lignes: rangees.slice(0, 3).map(function (r) { return { n: r.nom, v: r.mesure }; }),
                  txt: md ? [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')),
@@ -150,7 +152,7 @@
                              : { k: 'Charge la plus lourde', g: kg(cm.kg), p: sansParentheses(cm.nom) });
     if (nRec) cases.push({ k: 'Records', g: String(nRec) });
     var lignes = { titre: null, l: null };
-    if (nRec) lignes = { titre: 'Tes records', l: recs.slice(0, 3).map(function (r) { return { n: sansParentheses(r.nom), v: r.mesure }; }) };
+    if (nRec) lignes = { titre: 'Tes records', l: rangees.slice(0, 3).map(function (r) { return { n: sansParentheses(r.nom), v: r.mesure }; }) };
     else if ((b.exercices || []).length) lignes = { titre: 'Tes exercices du mois', l: b.exercices.slice(0, 3).map(function (x) { return { n: sansParentheses(x.nom), v: M().repsTexte(x.reps) }; }) };
     // 268 (F) — le dessin du mois : les mêmes séries que `bilan.muscles` (la somme unique `Semaine.sommeDesSeries`), sans chiffre.
     var dessin = null;

@@ -102,13 +102,30 @@
     var routines = Generateur.generer(catalogue, entree), faits = null;
     var cibles = Cibles && Cibles.ciblesPour ? Cibles.ciblesPour({ objectif: entree && entree.objectif, priorites: entree && entree.priorites }) : null;
     if (cibles) {
-      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: entree, dureeMin: typeof ctx.cible === 'number' ? ctx.cible : null });
+      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: entree, dureeMin: typeof ctx.cible === 'number' ? ctx.cible : null, structureDe: ctx.structureDe });
       routines = r.routines;
       faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
     }
     return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(routines), ctx)), faits: faits };
   }
   function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
+
+  // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les groupes restés SOUS leur plage faute de séances, les trois plus
+  // éloignés nommés avec leur compte et leur plage, et l'alternative d'une séance de plus. `null` : rien à dire. Aucun autre texte ne se compose ici :
+  // les noms et les nombres viennent des écarts de `THCibles.remplir`.
+  var NOMS = { pectoraux: 'pectoraux', dos: 'dos', quadriceps: 'quadriceps', ischio_jambiers: 'ischio-jambiers', fessiers: 'fessiers', biceps: 'biceps',
+    triceps: 'triceps', deltoide_lateral: 'deltoïdes latéraux', deltoide_posterieur: 'deltoïdes postérieurs', mollets: 'mollets', abdominaux: 'abdominaux' };
+  function phraseDesEcarts(faits, seances) {
+    var sous = faits && Array.isArray(faits.ecarts) ? faits.ecarts.filter(function (x) { return x.texte; }) : [];
+    if (!sous.length) return null;
+    var n = racine.THModele.nombre;
+    var pires = sous.slice().sort(function (a, b) { return (b.min - b.valeur) - (a.min - a.valeur); }).slice(0, 3).map(function (x) {
+      return (NOMS[x.groupe] || x.groupe) + ' ' + n(x.valeur, 1) + ' sur ' + n(x.min, 1) + ' à ' + n(x.max, 1);
+    });
+    var alt = sous[0].alternative;
+    return 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste' : sous.length + ' muscles restent') + ' sous leur plage (' + pires.join(', ') +
+      ' séries par semaine).' + (alt ? ' Avec ' + alt + ', l\u2019écart se resserre.' : '');
+  }
 
   // ══ LE VALIDATEUR DE CONSTRUCTION (PR 2 « création de programme », LISTE-FINALE-CONTROLES) ═══════════════════════════════
   //
@@ -292,7 +309,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, phraseDesEcarts: phraseDesEcarts,
     volumeDe: volumeDe,
     valider: valider
   };

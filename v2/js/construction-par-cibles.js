@@ -186,7 +186,10 @@
         reps: Number(l.reps) || null, garde: 2 });
       return r ? r.s : null;
     };
+    // La MÊME estimation que l'aperçu quand l'app la fournit (`ctx.structureDe` : la structure telle qu'elle sera CRÉÉE, chauffes et repos des routines
+    // compris, celle que lit `lectureDuProgramme`) ; sans elle (tests, module seul), l'estimation de base ci-dessous.
     var dureeDe = function (rt) {
+      if (typeof ctx.structureDe === 'function') return Mo.dureeEstimee(ctx.structureDe(rt));
       return Mo.dureeEstimee(liste(rt.exercices).map(function (l) {
         var f = cat[l.exercise_slug] || {};
         return { slug: l.exercise_slug, mesure: null, repos: reposDe(l), ch: 0, tr: Number(l.series) || 0, deg: 0, rec: Number(l.reculs) || 0, duree: null,

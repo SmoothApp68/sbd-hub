@@ -27,7 +27,7 @@ describe('branchement — Muscle passe par les cibles', () => {
   test.each([2, 3, 4, 5, 6])('Muscle %i séances : la chaîne = generer → remplir → fondre → raccourcir → fondre', (jours) => {
     const e = entreeDe({ jours });
     const ctx = ctxDe(e, null);
-    const attendu = T.remplir(G.generer(cat, clone(e)), T.ciblesPour({ objectif: 'muscle', priorites: [] }), { catalogue: cat, entree: e, dureeMin: null }).routines;
+    const attendu = T.remplir(G.generer(cat, clone(e)), T.ciblesPour({ objectif: 'muscle', priorites: [] }), { catalogue: cat, entree: e, dureeMin: null, structureDe }).routines;
     expect(JSON.stringify(C.construireLeProgramme(cat, clone(e), ctx)))
       .toBe(JSON.stringify(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx)));
   });
@@ -77,5 +77,39 @@ describe('5a — un écart sous la plage est un fait dit, avec son alternative',
     const e = entreeDe({ jours: 5 });
     const { faits } = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
     faits.ecarts.filter((x) => x.valeur > x.max).forEach((x) => { expect(x.texte).toBeNull(); expect(x.alternative).toBeNull(); });
+  });
+});
+
+describe('5b — le budget de temps lit l\'estimation de l\'aperçu quand l\'app la fournit', () => {
+  test('une structure plus longue que l\'estimation de base resserre le programme, et chaque séance tient dans le budget ainsi mesuré', () => {
+    const e = entreeDe({ jours: 3 });
+    const gonflee = (rt) => structureDe({ exercices: rt.exercices.map((l) => Object.assign({}, l, { series: l.series + 1 })) });
+    let appels = 0;
+    const cibles = T.ciblesPour({ objectif: 'muscle', priorites: [] });
+    const brut = () => G.generer(cat, clone(e));
+    const base = T.remplir(brut(), cibles, { catalogue: cat, entree: e, dureeMin: 60 });
+    const lu = T.remplir(brut(), cibles, { catalogue: cat, entree: e, dureeMin: 60, structureDe: (rt) => { appels++; return gonflee(rt); } });
+    const total = (p) => p.routines.reduce((a, rt) => a + rt.exercices.reduce((b, l) => b + l.series, 0), 0);
+    expect(appels).toBeGreaterThan(0);
+    expect(total(lu)).toBeLessThan(total(base));
+    lu.routines.forEach((rt) => expect(Mo.dureeEstimee(gonflee(rt))).toBeLessThanOrEqual(60 * 60 * 1.1 + 60));
+  });
+});
+
+describe('5c — la phrase de l\'aperçu pour les écarts', () => {
+  test('2 séances : une phrase, trois groupes au plus, l\'alternative « 3 séances » ; aucun mot d\'alerte', () => {
+    const e = entreeDe({ jours: 2 });
+    const r = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
+    const t = C.phraseDesEcarts(r.faits, r.routines.length);
+    expect(t).toMatch(/^Avec 2 séances, \d+ muscles restent sous leur plage \(/);
+    expect(t.split(' sur ').length - 1).toBeLessThanOrEqual(3);
+    expect(t).toMatch(/Avec 3 séances, l’écart se resserre\./);
+    expect(t).not.toMatch(/attention|bravo|erreur/i);
+  });
+  test('rien à dire : null (autre but, ou aucun écart sous la plage)', () => {
+    expect(C.phraseDesEcarts(null, 3)).toBeNull();
+    expect(C.phraseDesEcarts({ ecarts: [{ groupe: 'fessiers', valeur: 13, min: 7.5, max: 10.5, texte: null, alternative: null }] }, 5)).toBeNull();
+    const e = entreeDe({ objectif: 'force', jours: 3 });
+    expect(C.phraseDesEcarts(C.construireAvecFaits(cat, clone(e), ctxDe(e, null)).faits, 3)).toBeNull();
   });
 });

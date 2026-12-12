@@ -517,13 +517,14 @@
     return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
   }
 
-  // 20/11/2026 (MOTEUR §9.52) — LES CRANS DE LA MOLETTE DE REPOS, UNE SEULE FOIS : 36 valeurs, de 5 en 5 jusqu'à 2:00 (24), puis de 15 en
-  // 15 jusqu'à 5:00 (12). La molette (`Rendu.VALEURS_REPOS`) et le repos conseillé (`Moteur.reposConseilleDeBase`) lisent cette liste ;
+  // 20/11/2026 (MOTEUR §9.52) — LES CRANS DE LA MOLETTE DE REPOS, UNE SEULE FOIS : 46 valeurs, de 5 en 5 jusqu'à 2:00 (24), de 15 en
+  // 15 jusqu'à 5:00 (12), puis de 30 en 30 jusqu'à 10:00 (10 : 12/12/2026, un repos de 8:00 importé n'est plus ramené à 5:00 ; le repos CONSEILLÉ reste ≤ 4:00). La molette (`Rendu.VALEURS_REPOS`) et le repos conseillé (`Moteur.reposConseilleDeBase`) lisent cette liste ;
   // `reposAuCran` rend le cran le plus proche (à égalité, le plus long : un repos se rallonge plus volontiers qu'il ne se coupe).
   var VALEURS_DE_REPOS = (function () {
     var v = [], s;
     for (s = 5; s <= 120; s += 5) v.push(s);
     for (s = 135; s <= 300; s += 15) v.push(s);
+    for (s = 330; s <= 600; s += 30) v.push(s);
     return Object.freeze(v);
   }());
   // UNE SEULE FOIS les bornes d'un repos (câblage du 12/12/2026, `Seance`, `Routines` et `Moteur` les LISENT) : `cibleMin`/`cibleMax` = la
@@ -2075,7 +2076,6 @@
   //                                     n'est pas celle de J) ; `forme: 'pied'` : « sept. 2026 » (+ « (en cours) » si J y est) ;
   //                                     `forme: 'axe'` : « sept. 2026 », jamais « (en cours) » ;
   //             'annee'              — `{ cle: 'AAAA' }` : « cette année » / « en 2025 » ;
-  //             'saison'             — `{ ce: 'cet été', en: 'en été', debut, fin }` : `ce` si J y est, sinon `en`.
   // `J` : la date du jour, un `Date` ou « AAAA-MM-JJ ». Sans J lisible : jamais « ce/cette », toujours la période nommée.
   function jourDeLaReference(J) {
     var P = racine.THPeriode;
@@ -2137,7 +2137,6 @@
       if (!/^\d{4}$/.test(a)) return '';
       return ref && ref.slice(0, 4) === a ? 'cette année' : 'en ' + a;
     }
-    if (genre === 'saison') return contientJ ? p.ce : p.en;
     return '';
   }
 

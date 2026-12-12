@@ -1777,11 +1777,6 @@
         records: faits.recordsDuMois(corpus(), mois).length,
         surChoix: function () { afficherMois(mois); }
       },
-      // 98 — la saison écoulée, toute la saison suivante ; hors production, la saison en cours si l'écoulée est vide.
-      saison: (function () {
-        var cle = saisonDuSommaire();
-        return cle ? { titre: titreDeSaison(cle), surChoix: function () { ouvrirBilan(Bilans.periodeDeLaSaison(cle)); } } : null;
-      })(),
       // 75 — « Ton parcours », juste après « Le mois écoulé » : sa phrase, il s'ouvre sur la page.
       parcours: {
         phrase: faits.parcoursDe(corpus(), new Date(), profil).phrase,
@@ -2426,18 +2421,14 @@
   }
   function ouvrirAnnee(an) { ouvrirBilan(Bilans.periodeDeLAnnee(an)); }
 
-  // ══ 98 — LA SAISON ET LE MOIS (BILANS-V1, maquette `maquette-saison-mois-v1.html`) ════════════════════════════
+  // ══ 98 — LE MOIS (BILANS-V1, maquette `maquette-saison-mois-v1.html`) ════════════════════════════
   //
   // LE MÊME MOTEUR ET LE MÊME LECTEUR que « Ton année » : seule la fenêtre change. La story du mois REMPLACE l'ancien
   // bilan du mois de Progression (`/progression/mois/AAAA-MM` l'ouvre) et en reprend les records
-  // (`faits.recordsDuMois`, tous au toucher : la liste des records du mois). Le nom de la saison suit la phase du profil au début de la saison (`Profil.phaseAuJour`).
+  // (`faits.recordsDuMois`, tous au toucher : la liste des records du mois).
   // Ce que l'app ajoute ne décide rien : QUAND le bloc et l'annonce paraissent. Rien n'est écrit en base, sauf la période annoncée (104).
   function bilanPeriode(periode) {
     return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
-  }
-  function titreDeSaison(cle) {
-    var p = Bilans.periodeDeLaSaison(cle);
-    return Bilans.nomDeSaison(p.saison, Profil.phaseAuJour(profil, p.debut)) + ' ' + p.an;
   }
   function ouvrirBilan(periode, options) {
     var o = options || {};
@@ -2457,7 +2448,7 @@
       surExercice: function (slug) { afficherExercice(slug); }
     };
     // « N ors gagnés, M encore en titre au 31/12 » : une seule fonction (`faits.orsDeLaPeriode`), jamais recomptée par l'écran.
-    if (periode.type === 'annee' || periode.type === 'saison') vue.ors = faits.orsDeLaPeriode(corpus(), periode, new Date());
+    if (periode.type === 'annee') vue.ors = faits.orsDeLaPeriode(corpus(), periode, new Date());
     // BILANS-V2 §8 — la séquence 3D de l'année : les médailles (la règle de #849, le choix des trois du premier plan) et la salle des scènes
     // d'`avance` et de `charge` (barre et disques présents, pas de la pile). Lecture seule : rien ne se calcule dans un écran.
     if (periode.type === 'annee') {
@@ -2468,7 +2459,6 @@
       if (ba && ba.choisi) vue.salleAvance = faits.salleDeLaScene(corpus(), profil, ba.choisi.slug, [ba.choisi.de, ba.choisi.a], moment);
       if (bc) vue.salleCharge = faits.salleDeLaScene(corpus(), profil, bc.slug, [bc.avant, bc.kg], moment);
     }
-    if (periode.type === 'saison') vue.nom = Bilans.nomDeSaison(periode.saison, Profil.phaseAuJour(profil, periode.debut));
     if (periode.type === 'mois') {
       var mois = periode.cle;
       vue.records = faits.recordsDuMois(corpus(), mois);
@@ -2476,15 +2466,6 @@
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
     Annee.ouvrir($('annee'), vue);
-  }
-  // La saison du bloc de Progression : l'écoulée (non vide), toute la saison suivante ; hors production, la saison
-  // en cours quand l'écoulée n'a rien.
-  function saisonDuSommaire() {
-    var ici = Bilans.saisonDuJour(Moteur.jourCivil(new Date()));
-    var avant = Bilans.periodeDeLaSaison(ici).precedente.cle;
-    if (!bilanPeriode(Bilans.periodeDeLaSaison(avant)).vide) return avant;
-    if (garde.active && !bilanPeriode(Bilans.periodeDeLaSaison(ici)).vide) return ici;
-    return null;
   }
   // L'adresse lue AU CHARGEMENT (comme `?rejouer=`) : la navigation la réécrit avant la fin de la synchronisation.
   var rechercheAuChargement = (function () {
@@ -2494,17 +2475,16 @@
     var m = /[?&]bilan=(\d{4})(?:&|$)/.exec(rechercheAuChargement);
     return m && garde.active ? Number(m[1]) : null;
   }
-  // 98 — `?bilan=2026-10` (le mois), `?bilan=2026-automne` (la saison) : hors production, comme `?bilan=2026`.
+  // 98 — `?bilan=2026-10` (le mois) : hors production, comme `?bilan=2026`. Une saison (`?bilan=2026-automne`) n'ouvre plus rien (12/12/2026).
   function periodeDemandee() {
-    var m = /[?&]bilan=(\d{4}-(?:0[1-9]|1[0-2]|hiver|printemps|ete|automne))(?:&|$)/.exec(rechercheAuChargement);
+    var m = /[?&]bilan=(\d{4}-(?:0[1-9]|1[0-2]))(?:&|$)/.exec(rechercheAuChargement);
     if (!m || !garde.active) return null;
-    return /-\d{2}$/.test(m[1]) ? Bilans.periodeDuMois(m[1]) : Bilans.periodeDeLaSaison(m[1]);
+    return Bilans.periodeDuMois(m[1]);
   }
-  // 98 — L'ANNONCE DE LA SAISON ET DU MOIS : un seul message dans l'app, à l'ouverture, à partir du premier jour de
-  // la saison suivante (1er déc., 1er mars, 1er juin, 1er sept.) ou du 1er du mois, et pendant les 7 premiers jours
+  // 98 — L'ANNONCE DU MOIS (la saison n'est plus annoncée, 12/12/2026) : un seul message dans l'app, à l'ouverture, à partir du premier jour du mois, et pendant les 7 premiers jours
   // (le jour même seulement manquerait qui n'ouvre pas l'app ce jour-là) ; une fois par personne et par période,
-  // mémorisé dans le profil et sur l'appareil (comme l'année, 104). Un même jour, un seul message : l'année, sinon la saison, sinon le mois ;
-  // les autres restent dans Progression (et sont notés vus, pour ne pas s'enchaîner les jours suivants).
+  // mémorisé dans le profil et sur l'appareil (comme l'année, 104). Un même jour, un seul message : l'année, sinon le mois ;
+  // le mois reste dans Progression (et est noté vu, pour ne pas s'enchaîner les jours suivants).
   // 104 — L'ANNONCE NE REVIENT PAS SUR UN AUTRE APPAREIL (BILANS-V1, décision du 16/10/2026) : une période est
   // annoncée si elle n'est ni dans le profil (`bilans_annonces`, v2_086) ni dans la mémoire de l'appareil. Annoncée,
   // elle s'ajoute aux deux : au profil par son chemin d'écriture (`poserProfil` — local d'abord, la ligne rejouée au
@@ -2515,11 +2495,6 @@
   function annoncesDuJour(maintenant) {
     var out = [];
     if (maintenant.getDate() > JOURS_D_ANNONCE) return out;
-    var jour = Moteur.jourCivil(maintenant), n = maintenant.getMonth() + 1;
-    if (n === 12 || n === 3 || n === 6 || n === 9) {
-      var sa = Bilans.periodeDeLaSaison(Bilans.saisonDuJour(jour)).precedente.cle;
-      out.push({ periode: Bilans.periodeDeLaSaison(sa), texte: 'Ta saison ' + titreDeSaison(sa) + ' est prête.' });
-    }
     var mo = Bilans.periodeDuMois(Bilan.moisEcoule(maintenant));
     out.push({ periode: mo, texte: 'Ton mois ' + (/^[aeiouéè]/i.test(mo.nom) ? 'd’' : 'de ') + mo.nom + ' est prêt.' });
     return out;
@@ -2555,7 +2530,7 @@
     if (!a.length) return false;
     if (!noterAnnonces(uid, a.map(function (x) { return x.periode; }))) return false;
     // 222 — l'annonce du MOIS ne double pas son bloc : sur Progression, « Octobre » est déjà là, juste au-dessus ; le mois est noté
-    // vu et reste dans ce bloc (BILANS-V1, annonce). La saison, elle, garde son message.
+    // vu et reste dans ce bloc (BILANS-V1, annonce).
     if (ecranCourant === 'progression' && a[0].periode.type === 'mois') return false;
     Annee.annonce($('annonce-annee'), { texte: a[0].texte, surVoir: function () { ouvrirBilan(a[0].periode); } });
     return true;
@@ -2565,7 +2540,7 @@
     if (maintenant.getMonth() !== 0 || an < PREMIERE_ANNEE || !uid) return false;
     var p = Bilans.periodeDeLAnnee(an);
     if (annonceDejaVue(uid, p) || bilanDeLAnnee(an).vide) return false;
-    // Un seul message : l'année d'abord ; la saison et le mois du jour sont notés vus avec elle.
+    // Un seul message : l'année d'abord ; le mois du jour est noté vu avec elle.
     if (!noterAnnonces(uid, [p].concat(annoncesDuJour(maintenant).map(function (x) { return x.periode; })))) return false;
     Annee.annonce($('annonce-annee'), { an: an, surVoir: function () { ouvrirAnnee(an); } });
     return true;

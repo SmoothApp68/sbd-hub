@@ -87,3 +87,12 @@ describe('P7 — l’absence et les écarts habituels se comptent en jours civil
     expect(Moteur.repriseDe(seances, avant12, {})).toBe('aucune');
   });
 });
+
+describe('P6 — un seul rythme réel (12/12/2026)', () => {
+  const fs = require('fs');
+  test('`ceQueJeSais` ne recompte pas : il lit `habitudes`', () => {
+    const src = fs.readFileSync(require('path').join(__dirname, '../../v2/js/faits.js'), 'utf8');
+    expect(src).not.toMatch(/SEMAINES_DU_RYTHME/);
+    expect(src).toMatch(/var habituelles = habitudes\(c\);/);
+  });
+});

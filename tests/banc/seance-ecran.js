@@ -869,7 +869,7 @@ const SETS_IMPORTES = [
     });
   });
 
-  // ⚠️ 98 — L'ANNONCE D'UN BILAN (le mois, la saison, l'année) SE REFERME D'ELLE-MÊME, comme le récap : elle paraît
+  // ⚠️ 98 — L'ANNONCE D'UN BILAN (le mois, l'année) SE REFERME D'ELLE-MÊME, comme le récap : elle paraît
   // à l'ouverture du 1er au 7 du mois (BILANS-V1), une fois par appareil, et l'horloge du banc peut tomber ces
   // jours-là — posée en bas de l'écran, elle recouvrait « Abandonner » dans les sections écrites avant elle (trouvé
   // par `tout.js`, 15/10/2026). On fait le geste de l'utilisateur : « Plus tard ». Une section qui la teste la garde :
@@ -4191,9 +4191,9 @@ const SETS_IMPORTES = [
   };
   const patchsAvantRepos = patchsRoutine().length;
   await ouvrirFeuilleBloc(0, '.repos-cible');
-  ok('[44] un appui sur le repos ouvre la MOLETTE — 36 valeurs, pas 8',
+  ok('[44] un appui sur le repos ouvre la MOLETTE — 46 valeurs, pas 8',
     /Temps de repos/.test(await texte('#feuille-contenu')) &&
-    (await compter('#feuille-contenu .molette .opt')) === 36 &&
+    (await compter('#feuille-contenu .molette .opt')) === 46 &&
     (await compter('#feuille-contenu .grille-rpe button')) === 0,
     (await compter('#feuille-contenu .molette .opt')) + ' valeur(s)');
   // ⚠️ ET ELLE DIT QUE LA ROUTINE N'EST PAS TOUCHÉE. C'est la seule chose qui
@@ -15928,12 +15928,11 @@ const SETS_IMPORTES = [
     await onglet('progression');
     await attendre(800);
     // 95 — le bloc « Ton année » (l'année écoulée, toute l'année suivante ; hors production, l'année en cours) a sa
-    // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. 98 — de même pour le bloc de la
-    // saison ([B98]).
-    // 206 — « Rétrospectives » regroupe parcours, année et saison : leurs blocs, repliés dans la ligne, ne sont pas des blocs de tête.
+    // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. Le bloc de la saison est retiré (12/12/2026, [B98]).
+    // 206 — « Rétrospectives » regroupe parcours et année : leurs blocs, repliés dans la ligne, ne sont pas des blocs de tête.
     const som = (await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).filter((b) => !b.closest('.retro-liste')).map((b) => ({
       quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null,
-      neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi) && !b.saison)
+      neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
       .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }))
       // « Blocs terminés » n'existe que s'il y a un bloc terminé (selon l'horloge du banc) : sa présence a ses propres tests (v2-blocs-termines*).
       .filter((b) => b.quoi !== 'Blocs terminés');
@@ -15941,7 +15940,7 @@ const SETS_IMPORTES = [
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
-    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, « Rétrospectives » (parcours, année, saison) ; Volume, Poids ensuite',
+    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
       som.length === 6 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
@@ -23438,13 +23437,13 @@ const SETS_IMPORTES = [
       JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), erreurs.slice(erreursAvant)]));
   }
 
-  console.log('\n══ saison-mois. LA SAISON ET LE MOIS : OUVRIR, DÉFILER, PARTAGER, AUCUN DÉBORDEMENT À 360 PX (98, BILANS-V1) ══');
+  console.log('\n══ saison-mois. LE MOIS : OUVRIR, DÉFILER, PARTAGER, AUCUN DÉBORDEMENT À 360 PX ; LA SAISON EST RETIRÉE (98, BILANS-V1) ══');
   //
   // ⚠️ SES séances seulement (la méthode de [A95]) : la base est vidée pour la section, puis rendue. Une séance tous
   // les 3 jours depuis 200 jours, la charge du squat montant toutes les dix séances : le mois écoulé a plus de 3
   // semaines de données et un mois d'avant (la comparaison des tonnes paraît), et ses records. Le profil est mis en
-  // prise de masse depuis longtemps : la saison écoulée porte le nom « Bulk » de sa saison (l'hiver : « Winter Arc »).
-  // `?bilan=AAAA-MM` et `?bilan=AAAA-saison` ouvrent la story au démarrage (la garde du coach est active sur localhost).
+  // prise de masse depuis longtemps (la phase du profil ne nomme plus aucune saison).
+  // `?bilan=AAAA-MM` ouvre la story au démarrage (la garde du coach est active sur localhost) ; `?bilan=AAAA-saison` n'ouvre plus rien.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -23482,13 +23481,11 @@ const SETS_IMPORTES = [
     const MOIS = ecoule.getFullYear() + '-' + deux(ecoule.getMonth() + 1);
     const MOIS_L = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
     const avantMois = MOIS_L[new Date(ecoule.getFullYear(), ecoule.getMonth() - 1, 1).getMonth()];
-    // La saison écoulée : celle d'avant la saison d'aujourd'hui (saisons météorologiques).
+    // Une clé de saison (celle d'avant la saison d'aujourd'hui) : la saison est retirée, elle ne doit plus rien ouvrir.
     const m = maintenant.getMonth() + 1, a = maintenant.getFullYear();
     const ici98 = m === 12 ? [a, 'hiver'] : (m <= 2 ? [a - 1, 'hiver'] : [a, m <= 5 ? 'printemps' : (m <= 8 ? 'ete' : 'automne')]);
     const AVANT = { hiver: 'automne', printemps: 'hiver', ete: 'printemps', automne: 'ete' };
-    const SAISON = (ici98[1] === 'printemps' ? ici98[0] - 1 : ici98[0]) + '-' + AVANT[ici98[1]];
-    const NOM = { hiver: 'Winter Arc', printemps: 'Spring Bulk', ete: 'Summer Bulk', automne: 'Bulk Season' }[SAISON.slice(5)] +
-      ' ' + SAISON.slice(0, 4);
+    const SAISON = (ici98[1] === 'printemps' ? ici98[0] - 1 : ici98[0]) + '-' + AVANT[ici98[1]];   // une clé qui n'ouvre plus rien
     const ecritures = () => base.journal.filter((j) => j.op !== 'refus').length;
     const capturer98 = async (nom) => {
       if (!process.env.BANC_CAPTURES) return;
@@ -23533,7 +23530,7 @@ const SETS_IMPORTES = [
 
     // ── A. LE MOIS : `?bilan=AAAA-MM` l'ouvre ; les écrans dans l'ordre ; les tonnes comparées au mois d'avant.
     const mo = await ouvrir98(MOIS);
-    const ecritures98 = ecritures();
+    let ecritures98 = ecritures();
     const tonnesMois = (mo.ecrans.filter((x) => x.cle === 'tonnes')[0] || {}).texte || '';
     ok('[B98] DISCRIMINANT — `?bilan=' + MOIS + '` ouvre la story du mois : records en tête, la charge, les tonnes, la plaque (BILANS-V2 §3 : ni salle, ni semaines, ni muscle, ni exercice, ni avance)',
       mo.visible && mo.periode === MOIS && mo.ecran === 'records' &&
@@ -23570,29 +23567,20 @@ const SETS_IMPORTES = [
       !debMois.length && plaqueMois.cle === 'plaque' && plaqueMois.bouton === 'Partager mon mois',
       JSON.stringify([debMois, plaqueMois]));
 
-    // ── D. LA SAISON : `?bilan=AAAA-saison` ; son nom suit la phase du profil ; aucun débordement ; la plaque.
-    const sa = await ouvrir98(SAISON);
-    const tonnesSaison = (sa.ecrans.filter((x) => x.cle === 'tonnes')[0] || {}).texte || '';
-    ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` ouvre « ' + NOM + ' » (prise de masse) : tonnes, à la salle, semaines, exercice…',
-      sa.visible && sa.periode === SAISON && tonnesSaison.indexOf(NOM.replace(/ \d{4}$/, '')) >= 0 &&
-        JSON.stringify(sa.cles.slice(0, 4)) === '["tonnes","salle","semaines","exercice"]' && sa.cles[sa.cles.length - 1] === 'plaque',
-      JSON.stringify([sa.cles, tonnesSaison.slice(0, 120)]));
-    const debSaison = await deborde(sa.cles.length, 'saison');
-    const plaqueSaison = await page.evaluate(() => { const x = document.querySelector('#annee .s.on');
-      return { cle: x.dataset.cle, an: (x.querySelector('.plaque .an') || {}).textContent, bouton: (x.querySelector('.btn') || {}).textContent,
-               texte: x.textContent }; });
-    ok('[B98] DISCRIMINANT — la saison : aucun débordement à 360 px ; la plaque « ' + NOM + ' », « Partager ma saison », sans le coach',
-      !debSaison.length && plaqueSaison.cle === 'plaque' && plaqueSaison.an === NOM && plaqueSaison.bouton === 'Partager ma saison' &&
-        !/pari|coach/i.test(plaqueSaison.texte), JSON.stringify([debSaison, plaqueSaison]));
-
-    // ── E. RIEN N'EST ÉCRIT ; PROGRESSION PORTE LE BLOC DE LA SAISON.
-    ok('[B98] rien n’est écrit pendant les bilans', ecritures() === ecritures98, JSON.stringify([ecritures98, ecritures()]));
+    // ── D. LA SAISON EST RETIRÉE (12/12/2026) : `?bilan=AAAA-saison` n'ouvre rien ; l'app s'ouvre normalement ; le sommaire n'a plus de bloc de saison.
     await page.click('#annee .fermer');
-    await attendre(400);
-    await aller('/progression');
-    await page.waitForFunction(() => !!document.querySelector('#sommaire .bloc-saison'), null, { timeout: 15000 }).catch(() => {});
-    const blocSaison = await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-saison .bloc-quoi')).map((b) => b.textContent));
-    ok('[B98] Progression porte le bloc « ' + NOM + ' »', blocSaison.length === 1 && blocSaison[0] === NOM, JSON.stringify(blocSaison));
+    await page.waitForFunction(() => document.getElementById('annee').hidden, null, { timeout: 8000 }).catch(() => {});
+    ecritures98 = ecritures();
+    await aller('/progression?bilan=' + SAISON);
+    await page.waitForFunction(() => !!document.querySelector('#sommaire .bloc-som'), null, { timeout: 15000 }).catch(() => {});
+    // plafond : la story d'un mois s'ouvre en moins d'une seconde quand elle doit s'ouvrir ; ici elle ne vient pas, la borne est la mesure.
+    const saisonOuverte = await page.waitForFunction(() => { const h = document.getElementById('annee'); return !!h && !h.hidden && !!h.dataset.ecran; },
+      null, { timeout: 3000 }).then(() => true).catch(() => false);
+    const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('#sommaire .bloc-saison').length,
+      texte: /Winter Arc|Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
+    ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Progression n’a ni bloc de saison ni nom de saison',
+      !saisonOuverte && sansSaison.blocs === 0 && !sansSaison.texte, JSON.stringify([saisonOuverte, sansSaison]));
+    ok('[B98] rien n’est écrit pendant les bilans', ecritures() === ecritures98, JSON.stringify([ecritures98, ecritures()]));
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
@@ -32171,7 +32159,7 @@ const SETS_IMPORTES = [
     await aller('/saisie');
   }
 
-  console.log('\n══ fils-volume. LES FILS DU VOLUME ET DE LA CHARGE AUX HALTÈRES : BONHOMME, IMAGE DU MOIS, CARTE DE SÉANCE ; PAGE, JOURNAL, MOIS, SAISON (249, audit 238 D-H2) ══');
+  console.log('\n══ fils-volume. LES FILS DU VOLUME ET DE LA CHARGE AUX HALTÈRES : BONHOMME, IMAGE DU MOIS, CARTE DE SÉANCE ; PAGE, JOURNAL, MOIS (249, audit 238 D-H2) ══');
   //
   // LE BANC DE REJEU DES FILS (249), suite.
   //   A. LE VOLUME (la carte le dit sain, contrôles NORMAUX) : une séance d'AUJOURD'HUI (dans la semaine affichée ET le mois
@@ -32179,7 +32167,7 @@ const SETS_IMPORTES = [
   //      l'image du mois (« Sur N séries de travail ce mois-ci ») et la carte de la séance perdent chacun exactement 1.
   //      Comparés en DELTA : les autres sections du groupe ont pu poser des séries cette semaine.
   //   B. D-H2 : un développé aux haltères, record 40 kg × 5 au milieu de la SAISON ÉCOULÉE (dans les 12 mois) → la page
-  //      d'exercice, le journal (rejoué), l'image du mois et l'image de la saison disent-ils la même charge ?
+  //      d'exercice, le journal (rejoué), l'image du mois disent-ils la même charge ? (l'image de la saison est retirée, 12/12/2026)
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -32208,16 +32196,15 @@ const SETS_IMPORTES = [
     // A — aujourd'hui, dans la journée en cours (comme `decor-dates.js`) : même semaine et même mois à toute heure.
     const aujourdhui = new Date(Math.min(Math.max(t249 - 3600000, debutDeJournee(t249) + 1), t249 - 1)).toISOString();
     const idV = poser(0, aujourdhui, V, [[80, 8], [80, 8], [80, 8], [80, 8], [80, 8], [80, 8]]);
-    // B — la saison écoulée (saisons météorologiques, comme la section « saison-mois »), son mois du milieu, le 15.
+    // B — le milieu de la saison météorologique écoulée (la saison elle-même n'est plus lue), son mois, le 15.
     const ici = new Date(t249), m = ici.getMonth() + 1, a = ici.getFullYear();
     const saisonIci = m === 12 ? [a, 'hiver'] : (m <= 2 ? [a - 1, 'hiver'] : [a, m <= 5 ? 'printemps' : (m <= 8 ? 'ete' : 'automne')]);
     const AVANT = { hiver: 'automne', printemps: 'hiver', ete: 'printemps', automne: 'ete' };
     const anS = saisonIci[1] === 'printemps' ? saisonIci[0] - 1 : saisonIci[0], nomS = AVANT[saisonIci[1]];
-    const SAISON = anS + '-' + nomS;
     const MILIEU = { hiver: [anS + 1, 0], printemps: [anS, 3], ete: [anS, 6], automne: [anS, 9] }[nomS];
     const jourH = (d) => new Date(MILIEU[0], MILIEU[1], d, 18, 0, 0).toISOString();
     const MOIS = MILIEU[0] + '-' + String(MILIEU[1] + 1).padStart(2, '0');
-    // Le passé, dans la saison d'AVANT (l'image de la saison ne dit un record que contre ce qui précède la période), à
+    // Le passé, dans la saison d'AVANT (un record ne se dit que contre ce qui précède la période), à
     // moins de 12 mois (la fenêtre de la médaille aux haltères).
     const avantS = (d) => new Date(MILIEU[0], MILIEU[1] - 3, d, 18, 0, 0).toISOString();
     poser(1, avantS(1), H, [[36, 5], [36, 5]]);
@@ -32281,16 +32268,15 @@ const SETS_IMPORTES = [
       return l ? l.querySelector('.exo-li-v').textContent.replace(/[  ]/g, ' ').trim() : null; }), 'pageFH249');
     const recDe = (ecrans) => ((ecrans || []).filter((e) => e.cle === 'records')[0] || {}).texte || '';
     const moisH = recDe(await ouvrirBilan(MOIS));
-    const saisonH = recDe(await ouvrirBilan(SAISON));
     // La charge que chaque lecteur écrit à côté du nom de l'exercice (« 40 kg × 5 », « 2 × 40 kg »).
     // (Les images écrivent le nom court, « Développé fh249 », sans le matériel.)
     const apresNom = (t) => { const r = /Développé fh249(?: \(Haltère\))?/i.exec(t); return r ? t.slice(r.index + r[0].length).trim().slice(0, 16) : null; };
-    ok('[FV249] prémisse — le record de 40 kg est lu partout : journal rejoué (charge_max 40, séance du 15), page « 40 kg × 5 », image du mois et image de la saison nomment l’exercice',
+    ok('[FV249] prémisse — le record de 40 kg est lu partout : journal rejoué (charge_max 40, séance du 15), page « 40 kg × 5 », image du mois nomme l’exercice',
       rejeu && !!ligneJ && Number(ligneJ.valeur) === 40 && ligneJ.session_id === idH && pageH === '40 kg × 5' &&
-        apresNom(moisH) !== null && apresNom(saisonH) !== null, nb([!!ligneJ && ligneJ.valeur, pageH, apresNom(moisH), apresNom(saisonH), MOIS, SAISON, moisH.slice(0, 200), saisonH.slice(0, 200)]));
-    ok('[FV249] le record aux haltères se dit avec la même charge sur la page (40 kg), au journal (40), à l’image du mois et à l’image de la saison',
-      /^40 kg/.test(apresNom(moisH) || '') && /^40 kg/.test(apresNom(saisonH) || ''),
-      'page « ' + pageH + ' » · journal ' + nb(ligneJ && ligneJ.valeur) + ' · mois « ' + apresNom(moisH) + ' » · saison « ' + apresNom(saisonH) + ' »');
+        apresNom(moisH) !== null, nb([!!ligneJ && ligneJ.valeur, pageH, apresNom(moisH), MOIS, moisH.slice(0, 200)]));
+    ok('[FV249] le record aux haltères se dit avec la même charge sur la page (40 kg), au journal (40), et à l’image du mois',
+      /^40 kg/.test(apresNom(moisH) || ''),
+      'page « ' + pageH + ' » · journal ' + nb(ligneJ && ligneJ.valeur) + ' · mois « ' + apresNom(moisH) + ' »');
 
     ok('[FV249] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
@@ -32734,7 +32720,7 @@ const SETS_IMPORTES = [
       await attendreQue(() => page.evaluate(() => { const p = document.querySelector('#feuille-contenu .molette .piste'); const i = p ? Array.from(p.querySelectorAll('.opt')).findIndex((o) => o.classList.contains('sel')) : -1; return i > 0 && p.scrollTop === i * 48; }), 6000, 'molettePoseeRC');
       const f1 = await lireFeuille();
       ok('[RC] sans réglage : la molette est CENTRÉE sur le conseil (pas sur 1:30), le cran porte la marque « conseillé »',
-        f1.nbOpts === 36 && f1.centre === plan[0].r.s && f1.marque === plan[0].r.s && f1.defile === (await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .molette .opt')).findIndex((o) => o.classList.contains('sel')) * 48)),
+        f1.nbOpts === 46 && f1.centre === plan[0].r.s && f1.marque === plan[0].r.s && f1.defile === (await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .molette .opt')).findIndex((o) => o.classList.contains('sel')) * 48)),
         nb([f1, plan[0].r.s]));
       ok('[RC] …avec « Conseillé : m:ss » et la phrase du coach (3 reps… « je conseille … entre les séries »), sans « Prendre », sans « Ta routine »',
         new RegExp('^Conseillé : ' + Math.floor(plan[0].r.s / 60) + ':' + String(plan[0].r.s % 60).padStart(2, '0') + '$').test(sp(f1.entete)) && /^5 reps.* : je conseille .* entre les séries\.$/.test(sp(f1.pourquoi)) &&

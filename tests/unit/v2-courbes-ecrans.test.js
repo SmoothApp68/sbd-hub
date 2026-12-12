@@ -24,7 +24,6 @@ function sommaire(extra) {
     poids: { resume: null, surChoix: () => {} },
     parcours: { phrase: 'Ta phrase.', surChoix: () => {} },
     annee: { an: 2026, surChoix: () => {} },
-    saison: { titre: 'Fall Arc 2026', surChoix: () => {} },
     exercices: { legende: 'Force estimée par séance, 6 derniers mois', lignes: [
       { slug: 'squat', nom: 'Squat', mesure: '141 → 152 kg', mini: Courbe.mini(pts) },
       { slug: 'dc', nom: 'Développé couché', mesure: '102 kg', mini: Courbe.mini([P(J(2026, 9, 1), 102)]) }
@@ -62,21 +61,28 @@ describe('206 — Progression en courbes', () => {
     expect([vus, tous]).toEqual([['squat'], 1]);
   });
 
-  test('Rétrospectives : une ligne qui nomme les trois, replie les blocs existants, s\'ouvre au toucher', () => {
+  test('Rétrospectives : une ligne qui nomme les deux, replie les blocs existants, s\'ouvre au toucher', () => {
     const c = sommaire();
     const tete = c.querySelector('.retro-tete');
-    expect(tete.querySelector('.bloc-quand').textContent).toBe('ton parcours, ton année, Fall Arc 2026');
+    expect(tete.querySelector('.bloc-quand').textContent).toBe('ton parcours, ton année');
     const liste = c.querySelector('.retro-liste');
     expect(liste.hidden).toBe(true);
-    expect([...liste.querySelectorAll('.bloc-quoi')].map((e) => e.textContent)).toEqual(['Ton parcours', 'Ton année 2026', 'Fall Arc 2026']);
+    expect([...liste.querySelectorAll('.bloc-quoi')].map((e) => e.textContent)).toEqual(['Ton parcours', 'Ton année 2026']);
     tete.click();
     expect([liste.hidden, tete.getAttribute('aria-expanded')]).toEqual([false, 'true']);
   });
 
+  test('12/12/2026 — DISCRIMINANT : le sommaire n’a plus de bloc de saison, même si une vue en porte une', () => {
+    const c = sommaire({ saison: { titre: 'Fall Arc 2026', surChoix: () => {} } });
+    expect(c.querySelector('.bloc-saison')).toBeNull();
+    expect(c.textContent).not.toMatch(/Fall Arc|Winter Arc|saison/);
+    expect(c.querySelector('.retro-tete .bloc-quand').textContent).toBe('ton parcours, ton année');
+  });
+
   test('⚠️ sans contenu, pas de ligne Rétrospectives', () => {
-    const c = sommaire({ parcours: null, annee: null, saison: null });
+    const c = sommaire({ parcours: null, annee: null });
     expect(c.querySelector('.bloc-retro')).toBeNull();
-    const vide = sommaire({ parcours: { phrase: '', surChoix: () => {} }, annee: null, saison: null });
+    const vide = sommaire({ parcours: { phrase: '', surChoix: () => {} }, annee: null });
     expect(vide.querySelector('.bloc-retro')).toBeNull();
   });
 });

@@ -1718,7 +1718,7 @@
     return bloc;
   }
 
-  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, la saison, regroupés en UNE ligne qui s'ouvre sur les trois (les
+  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, regroupés en UNE ligne qui s'ouvre sur les trois (les
   // mêmes blocs, les mêmes destinations). Absente s'il n'y en a aucune.
   function blocRetrospectives(blocs, noms) {
     var env = el('div', 'bloc-retro');
@@ -1882,14 +1882,6 @@
     var bloc = coquilleBloc('Ton année ' + v.an, '', false);
     bloc.classList.add('neuf', 'bloc-annee');
     bloc.appendChild(el('div', 'bloc-ligne', 'Ton année sous la barre, à faire défiler.'));
-    bloc.addEventListener('click', v.surChoix);
-    return bloc;
-  }
-  // 98 — la saison écoulée (« Fall Arc 2026 ») : la saison suivante durant, elle s'ouvre plein écran.
-  function blocSaison(v) {
-    var bloc = coquilleBloc(v.titre, '', false);
-    bloc.classList.add('neuf', 'bloc-saison');
-    bloc.appendChild(el('div', 'bloc-ligne', 'Ta saison sous la barre, à faire défiler.'));
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
@@ -2523,7 +2515,6 @@
     // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
     if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
     if (vue.annee) { retro.push(blocAnnee(vue.annee)); noms.push('ton année'); }
-    if (vue.saison) { retro.push(blocSaison(vue.saison)); noms.push(vue.saison.titre); }
     if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));
     if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
     cible.appendChild(blocVolume(vue.volume));
@@ -6801,8 +6792,8 @@
   // une durée — planche, rando, gainage — est arbitraire. Chacun là où il a du
   // sens, et `champChrono` reste le pavé des durées.
   //
-  // 36 valeurs : de 5 en 5 jusqu'à 2:00 (24), puis de 15 en 15 jusqu'à 5:00
-  // (12). Resserré là où la précision compte — 90 et 120 secondes ne sont pas
+  // 46 valeurs : de 5 en 5 jusqu'à 2:00 (24), de 15 en 15 jusqu'à 5:00
+  // (12), puis de 30 en 30 jusqu'à 10:00 (10). Resserré là où la précision compte — 90 et 120 secondes ne sont pas
   // la même chose — large au-delà, où le quart de minute suffit.
   // 20/11/2026 : la liste vit dans `modele.js` (`VALEURS_DE_REPOS`), lue aussi par le repos conseillé ; elle n'est plus écrite deux fois.
   var VALEURS_REPOS = M().VALEURS_DE_REPOS;

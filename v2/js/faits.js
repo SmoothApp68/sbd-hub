@@ -2606,7 +2606,7 @@
         // 0 rep : une tentative manquée, jamais « ton niveau est 0 ».
         if (reps === 0 && Modele.estTravailOuEssai({ type_serie: type, reps: 0 })) {   // un 0 déjà tagué « échec » est déjà une tentative manquée
           return question('zero', '0 rep : tu l’as manquée ?', [
-            bouton('Oui, manquée', 'manquee', true), bouton('J’ai eu mal', 'mal'), bouton('Corriger', 'corriger')]);
+            bouton('Oui, manquée', 'manquee', true), bouton('Corriger', 'corriger')]);
         }
         // Moins de la moitié de la série d'avant du même exercice, à la même charge.
         if (reps > 0 && travaille && charge !== null) {
@@ -2669,7 +2669,6 @@
           if (!g) { g = vues[x.exercise_slug] = { jour: jr, series: [] }; e.seances.push(g); }
           g.series.push({ charge_kg: x.charge_kg, reps: x.reps, rpe: x.rpe, ressenti: x.ressenti, type_serie: x.type_serie,
                           hors_calcul: x.hors_calcul === true });
-          if (x.douleur === true && e.douleurs.indexOf(jr) < 0) e.douleurs.push(jr);
         });
       });
       // Les jours de changement de zone, par exercice : une ligne dont la zone diffère de la précédente (la première compte).
@@ -2706,7 +2705,7 @@
         var jr = s && s.debut ? jourDeLaSeance(s.debut) : null;
         if (!jr || jr < plancher || jr > J) return;
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (!x || !x.exercise_slug || x.douleur !== true) return;
+          if (!x || !x.exercise_slug || true) return;   // « J'ai mal » n'existe plus (PR Z2, 12/12/2026) : `sets.douleur` n'est plus lu
           var l = sortie[x.exercise_slug] || (sortie[x.exercise_slug] = []);
           if (l.indexOf(jr) < 0) l.push(jr);
         });
@@ -2729,7 +2728,7 @@
         if (!jr || jr < plancher) return;
         var vus = {};
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (!x || !x.exercise_slug || x.douleur !== true || vus[x.exercise_slug]) return;
+          if (!x || !x.exercise_slug || true || vus[x.exercise_slug]) return;   // « J'ai mal » n'existe plus (PR Z2) : `sets.douleur` n'est plus lu
           vus[x.exercise_slug] = true;
           sortie[x.exercise_slug] = (sortie[x.exercise_slug] || 0) + 1;
         });

@@ -194,15 +194,6 @@ describe('le plan — la référence suit la saisie', () => {
     expect(r.erreurs).toEqual([]);
   });
 
-  test('« J’ai mal » : pas de carte non plus ; la demande calcule', () => {
-    const se = S.marquerDouleur(tape(seanceDe(), 0, 100), 0);
-    expect(S.occurrenceDouloureuse(se.exercices[0])).toBe(true);
-    const r = plan(se);
-    expect(r.x.proposition).toBeNull();
-    expect(r.x.surDemande.reference).toBe(100);
-    expect(r.erreurs).toEqual([]);
-  });
-
   test('I187 — le silence tait la carte, pas la demande', () => {
     const r = plan(tape(seanceDe(), 0, 100), { refusChauffes: { squat_barre: true } });
     expect(r.x.proposition).toBeNull();

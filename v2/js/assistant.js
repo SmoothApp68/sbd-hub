@@ -116,7 +116,7 @@
     parJour: MAX_PAR_JOUR + ' questions par jour',
     horsLigne: 'Demande le réseau',
     mention: 'Rédigé par une IA à partir de la consigne du coach.',
-    sante: 'Je ne réponds pas sur une douleur. Dis-le au coach avec « J’ai mal » : il adapte ta séance.',
+    sante: 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.',
     quota: 'Tu as posé tes ' + MAX_PAR_JOUR + ' questions d’aujourd’hui. Le compteur repart demain.',
     indisponible: 'Je ne peux pas répondre pour l’instant. Regarde la feuille Pourquoi, ou réessaie plus tard.',
     reseau: 'Pas de réseau : je ne peux pas répondre.',
@@ -125,7 +125,7 @@
     accord: [
       ['Pour rédiger la réponse, ', 'ta question et la consigne de cet exercice', ' (charges, reps, tes 3 dernières séances) partent chez ', 'Anthropic, aux États-Unis', '.'],
       ['', 'Rien qui t’identifie', ' : ni nom, ni pseudo, ni date. Anthropic ne s’en sert pas pour entraîner ses modèles.'],
-      ['', 'Une douleur ne part jamais', ' : l’app te renvoie vers « J’ai mal ».'],
+      ['', 'Une question de santé ne part jamais', ' : l’app n’y répond pas.'],
       ['La réponse ', 'explique', ' la consigne ; elle ne la change jamais.'],
       ['Tes questions sont gardées 30 jours, sans ton nom, pour améliorer les réponses.']
     ],

@@ -117,7 +117,7 @@ describe('la feuille : celle de « Machine prise », sans « Plus tard »', () =
     expect(avec.cible.querySelector('.feuille-t').firstChild.textContent).toBe('Machine prise');
     expect(avec.cible.querySelector('.chercher-catalogue')).toBeNull();
     const sans = rendre({ nom: 'Planche', tard: null, freres: [] });
-    expect(Array.from(sans.cible.querySelectorAll('.feuille-menu button')).map(texte)).toEqual(['Remplacer l’exercice']);
+    expect(Array.from(sans.cible.querySelectorAll('.feuille-menu button')).map(texte)).toEqual(['Changer d’exercice']);
   });
 
   test('le menu ⋯ d’un exercice de l’éditeur porte « Remplacer », en tête', () => {
@@ -126,7 +126,7 @@ describe('la feuille : celle de « Machine prise », sans « Plus tard »', () =
     Rendu().rendreFeuilleExoRoutine(cible, { nom: 'Développé couché', peutGrouper: true, estGroupe: false,
       surRemplacer: () => { remplace++; }, surGrouper: () => {}, surDegrouper: () => {}, surReorganiser: null, surSupprimer: () => {} });
     const boutons = Array.from(cible.querySelectorAll('.feuille-menu button'));
-    expect(boutons.map(texte)).toEqual(['Remplacer', 'Grouper avec le suivant', 'Dégrouper', 'Réorganiser…', 'Supprimer l’exercice']);
+    expect(boutons.map(texte)).toEqual(['Changer d’exercice', 'Grouper avec le suivant', 'Dégrouper', 'Réorganiser…', 'Supprimer l’exercice']);
     boutons[0].click();
     expect(remplace).toBe(1);
   });
@@ -210,7 +210,7 @@ describe('les gestes : « Remplacer » dans l’éditeur', () => {
     b.appel('ouvrirFeuilleExoRoutine(1)');
     b.ctx.__menu.surRemplacer();
     const v = b.ctx.__feuille;
-    expect(v.titre).toBe('Remplacer');
+    expect(v.titre).toBe('Changer d’exercice');
     expect(v.nom).toBe('Développé couché (barre)');
     expect(v.tard).toBeNull();
     expect(v.chercher).toBe('Chercher dans le catalogue');

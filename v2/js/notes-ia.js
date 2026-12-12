@@ -133,6 +133,8 @@
   // gardé la note sur le téléphone ; celui-ci décide seulement de PROPOSER. Jamais si la partie du corps est suivie de « ok », « nickel »,
   // « ça va », « rien », « bien ».
   function douleurProposable(texte) {
+    return false;   // « J'ai mal » n'existe plus (PR Z2, 12/12/2026) : une note ne propose plus jamais une marque « douleur »
+    /* eslint-disable no-unreachable */
     var f = filtresDeSante();
     var q = norm(texte);
     if (f.ok.test(q)) return false;
@@ -543,7 +545,7 @@
     accord: [
       ['Quand tu écris « RPE 9 » ou « siège cran 4 », je te propose de le noter au bon endroit, à la fin de la séance. Le coach en tiendra compte la prochaine fois.'],
       ['Pour les comprendre, j’envoie ces notes à l’IA Claude (Anthropic, aux États-Unis), ', 'sans ton nom ni tes pseudos', '. Elle ne s’en sert pas pour apprendre.'],
-      ['Si tu parles d’une douleur, ', 'elle n’est jamais envoyée à l’IA', ' : elle est enregistrée avec ta séance.'],
+      ['Si tu parles d’une douleur, ', 'elle n’est jamais envoyée à l’IA', ' : l’app ne la traite pas.'],
       ['Un toucher pour dire oui, ou rien du tout. Tu peux arrêter quand tu veux.']
     ],
     plus: 'En savoir plus ›',

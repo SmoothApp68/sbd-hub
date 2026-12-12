@@ -12600,7 +12600,6 @@
       return Rendu.rendreFeuilleExercice(cible, {
         nom: Modele.nommer(index, seance.exercices[cibleExo].exercise_slug),
         surMachinePrise: machinePrise(cibleExo),
-        surJaiMal: jaiMal(cibleExo),
         sansCoach: sansCoachDe(cibleExo),
         surRemplacer: function () { demanderRemplacement(cibleExo); },
         surMonter: voisinDeLExercice(blocs, cibleExo, -1) ? function () { fermerVoile(); deplacerExerciceDUnCran(cibleExo, -1); } : null,
@@ -12627,7 +12626,6 @@
       noms: noms,
       peutGrouper: blocs.length > 1,
       surMachinePrise: bloc.superset ? null : machinePrise(indicesDe(bloc)[0]),
-      surJaiMal: bloc.superset ? null : jaiMal(indicesDe(bloc)[0]),
       sansCoach: bloc.superset ? null : sansCoachDe(indicesDe(bloc)[0]),
       surRemplacer: function () { demanderRemplacement(indicesDe(bloc)[0]); },
       note: bloc.superset ? '' : (seance.exercices[indicesDe(bloc)[0]].note || ''),
@@ -13216,19 +13214,7 @@
       reste: texteResteAssistant(),
       surSaisie: function (v) { conv.saisie = v; },
       surEnvoyer: envoyer,
-      surRetour: function () { f.vue = 'fiche'; rendreFeuille(); },
-      // « J'ai mal » : la feuille de la douleur de l'exercice, dans la séance (rien si l'exercice n'y est pas).
-      surJaiMal: function () {
-        if (!seance) return;
-        var iExo = -1;
-        seance.exercices.forEach(function (e, i) { if (iExo < 0 && e.exercise_slug === slug) iExo = i; });
-        if (iExo < 0) return;
-        var blocs = Modele.blocsDeSeance(seance, local.exercices), iBloc = -1;
-        blocs.forEach(function (b, k) { if (iBloc < 0 && indicesDe(b).indexOf(iExo) >= 0) iBloc = k; });
-        if (iBloc < 0) return;
-        feuille = { quoi: 'douleur', iBloc: iBloc, cibleExo: iExo };
-        rendreFeuille();
-      }
+      surRetour: function () { f.vue = 'fiche'; rendreFeuille(); }
     });
   }
 
@@ -15261,7 +15247,7 @@
                surChoisir: function () { fermerVoile(); remplacerDansLEditeur(i, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
-      titre: 'Remplacer',
+      titre: 'Changer d’exercice',
       nom: Modele.nommer(index, e.exercise_slug),
       tard: null,
       freres: freres.map(choix),

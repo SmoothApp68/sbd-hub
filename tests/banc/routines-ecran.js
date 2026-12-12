@@ -1296,9 +1296,9 @@ const ALIAS_COMMUNS = [
   // isolé ; deux entrées qui bougeaient d'un cran chacune ne le disaient pas.
   // 60-3 (ES §7 quindecies.8) — « Remplacer » en tête : cinq entrées. 60-4 (ES §7 quindecies.9) — « Je n'en veux pas »
   // juste après : six.
-  ok('[46] le menu porte « Remplacer » (60-3), « Je n’en veux pas » (60-4) et QUATRE gestes — Monter/Descendre ont fusionné',
+  ok('[46] le menu porte « Changer d’exercice » (60-3), « Je n’en veux pas » (60-4) et QUATRE gestes — Monter/Descendre ont fusionné',
     (await entreesMenu()).length === 6 &&
-    (await entreesMenu())[0] === 'Remplacer' &&
+    (await entreesMenu())[0] === 'Changer d’exercice' &&
     (await entreesMenu())[1] === 'Je n’en veux pas' &&
     /Grouper avec le suivant/.test((await entreesMenu())[2]) &&
     /Réorganiser/.test((await entreesMenu())[4]) &&

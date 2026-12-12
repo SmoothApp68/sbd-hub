@@ -6003,7 +6003,7 @@
       }
       fil.appendChild(el('div', 'assistant-r' + (b.local ? ' local' : ''), b.r));
       if (!b.local) fil.appendChild(el('div', 'assistant-mention', vue.mention));
-      if (b.sante && i === vue.bulles.length - 1) {
+      if (b.sante && vue.surJaiMal && i === vue.bulles.length - 1) {
         var jm = el('button', 'discret bloc-large assistant-jaimal', 'J\u2019ai mal');
         jm.type = 'button';
         jm.addEventListener('click', vue.surJaiMal);
@@ -6537,7 +6537,7 @@
     if (vue.surJaiMal) entreeMenu(menu, 'J’ai mal', { surClic: vue.surJaiMal });
     if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? 'Remettre le coach' : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
-    entreeMenu(menu, 'Remplacer l’exercice', { surClic: vue.surRemplacer });
+    entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
     if (vue.surNote) entreeMenu(menu, vue.note ? 'Modifier la note' : 'Ajouter une note', { classe: 'menu-note', surClic: vue.surNote });
     if (vue.surDisques) entreeMenu(menu, 'Disques', { classe: 'menu-disques', surClic: vue.surDisques });
   }
@@ -6641,7 +6641,7 @@
       actions = el('div', 'feuille-menu machine-prise');
     }
     // 60-3 — l'éditeur (« Remplacer ») dit « Chercher dans le catalogue », frères ou pas.
-    if (sansFrere && !vue.chercher && vue.surCatalogue) entreeMenu(actions, 'Remplacer l’exercice', { surClic: vue.surCatalogue });
+    if (sansFrere && !vue.chercher && vue.surCatalogue) entreeMenu(actions, 'Changer d’exercice', { surClic: vue.surCatalogue });
     // ES §7 quindecies.8 (60-3) — après les frères, le sélecteur d'exercices.
     if (vue.chercher) entreeMenu(actions, vue.chercher, { classe: 'chercher-catalogue', surClic: vue.surCatalogue });
     // 60-4 — depuis l'aperçu du programme construit, « Annuler » revient à l'aperçu (sans lui, la seule sortie était de
@@ -8854,7 +8854,7 @@
 
     var menu = el('div', 'feuille-menu');
     // ES §7 quindecies.8 (60-3) — la feuille de « Machine prise », sans « Plus tard ».
-    if (vue.surRemplacer) entreeMenu(menu, 'Remplacer', { surClic: vue.surRemplacer });
+    if (vue.surRemplacer) entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
     // 60-4 (ES §7 quindecies.9) — à côté de « Remplacer » : refuser l'exercice, c'est le dire une fois.
     if (vue.surNeVeuxPas) entreeMenu(menu, 'Je n\u2019en veux pas', { surClic: vue.surNeVeuxPas });
     entreeMenu(menu, 'Grouper avec le suivant',

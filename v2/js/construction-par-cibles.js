@@ -105,7 +105,7 @@
   var DUREE_DEFAUT_MIN = 60, MARGE_DUREE = 0.10;   // K : l'écran TEMPS n'existe pas dans le module ; défaut 60 min, tolérance de 10 %
   var TOLERANCE_EXCES = 0.5;              // K : voir `remplir` (réduire un groupe en excès)
   var TOLERANCE = 0.5;                    // K : un groupe peut tomber d'une demi-série sous sa plage pour en rendre une autre
-  var SERIES_MIN = 2, SERIES_MAX = 5;     // K : une ligne de travail tient entre 2 et 5 séries (3 de base)
+  var SERIES_MIN = 2, SERIES_MAX = 4;     // K : une ligne de travail tient entre 2 et 4 séries (3 de base). 12/12 : 5 → 4. Aucune source lue ne fixe un plafond par exercice (Schoenfeld 2016, Pelland 2024 et Henselmans, lus en résumé : rien par exercice) ; 5×10 de mollets a été toléré (Frontiers 2023, n=14) ; au-delà de 4 on AJOUTE une place (mesure : 102 lignes à 5 séries sur 688 → 0, 30 places de plus, 6 écarts de plage de plus sur 330 groupes)
 
   function squelettesPour(jours) {
     var G = racine.THGenerateur;
@@ -186,7 +186,10 @@
         reps: Number(l.reps) || null, garde: 2 });
       return r ? r.s : null;
     };
+    // La MÊME estimation que l'aperçu quand l'app la fournit (`ctx.structureDe` : la structure telle qu'elle sera CRÉÉE, chauffes et repos des routines
+    // compris, celle que lit `lectureDuProgramme`) ; sans elle (tests, module seul), l'estimation de base ci-dessous.
     var dureeDe = function (rt) {
+      if (typeof ctx.structureDe === 'function') return Mo.dureeEstimee(ctx.structureDe(rt));
       return Mo.dureeEstimee(liste(rt.exercices).map(function (l) {
         var f = cat[l.exercise_slug] || {};
         return { slug: l.exercise_slug, mesure: null, repos: reposDe(l), ch: 0, tr: Number(l.series) || 0, deg: 0, rec: Number(l.reculs) || 0, duree: null,
@@ -325,7 +328,11 @@
       var Gr = cibles.groupes[g], v = totalDuGroupe(fin, Gr);
       if (v >= Gr.min - TOLERANCE - 1e-9 && v <= Gr.max + TOLERANCE + 1e-9) return;
       var porte = lignesFin.some(function (L) { return apport(L.w, g) > 0; });
+      var sous = v < Gr.min - TOLERANCE - 1e-9;
       ecarts.push({ groupe: g, valeur: v, min: Gr.min, max: Gr.max,
+        // Un FAIT à afficher (voix du coach), jamais une alerte : ce que la semaine porte, ce qui était visé, et la façon d'y arriver (une séance de plus).
+        texte: sous ? (SINGULIERS.indexOf(g) >= 0 ? 'Ton ' : 'Tes ') + nomDuGroupe(g) + (SINGULIERS.indexOf(g) >= 0 ? ' est à ' : ' sont à ') + nombre1(v) + ' séries (visé ' + nombre1(Gr.min) + ' à ' + nombre1(Gr.max) + ') : ' + rts.length + ' séances ne le permettent pas.' : null,
+        alternative: sous && rts.length < 6 ? (rts.length + 1) + ' séances' : null,
         cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel ou exercices écartés)' :
           v < Gr.min ? 'séries au plafond de ligne, de séance ou d\'un autre groupe' : 'séries au minimum de ligne, ou nécessaires à un autre groupe' });
     });

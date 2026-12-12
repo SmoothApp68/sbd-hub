@@ -18458,7 +18458,7 @@ const SETS_IMPORTES = [
       ouverte: !document.getElementById('feuille-seance').hidden }));
     let li = await liste();
     ok('[R60] H — « Exercices écartés » : la liste (le squat barre refusé plus haut), « Reprendre » sur chacun',
-      li.ouverte && li.titre === 'Exercices écartés' && li.noms.join('|') === 'Squat barre', JSON.stringify(li));
+      li.ouverte && li.titre === 'Exercices écartés' && li.noms.join('|') === 'Squat (Barre)', JSON.stringify(li));
     await page.click('#feuille-contenu .ecarte-reprendre');
     await attendre(900);
     li = await liste();

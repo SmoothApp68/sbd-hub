@@ -6032,6 +6032,9 @@ const SETS_IMPORTES = [
     const lire261 = (t) => t.map((b) => (b.genre === 'tour' ? 'T' + b.rail.replace(/\D/g, '') : b.rail) + ':' + b.lignes.map((l) => l.no + (l.faite ? '✓' : '')).join(' ')).join(' | ');
     const placeDe261 = (iExo, iSerie) => page.evaluate(([e, s]) => { const r = document.querySelector('.bloc-seance.superset .serie[data-iexo="' + e + '"][data-iserie="' + s + '"]');
       if (!r) return null; const b = r.getBoundingClientRect(); return { y: Math.round(b.top + window.scrollY), haut: Math.round(b.top - document.querySelector('.bloc-seance.superset .tours').getBoundingClientRect().top), tour: r.closest('.tour').dataset.tour || r.closest('.tour').dataset.genre }; }, [iExo, iSerie]);
+    // « La ligne ne bouge pas » : sa place RELATIVE au bloc (`haut`) et son tour sont l'invariant ; la position absolue de la page (`y`, arrondie)
+    // varie d'un pixel d'un passage à l'autre (défilement et arrondi du texte au-dessus : cas 7 rouge au banc complet du 12/12 sur 331/332 avec `haut` = 26).
+    const memeY261 = (a, b) => !!a && !!b && Math.abs(a.y - b.y) <= 1;
     // Une série se coche par SON identité (exercice, rang dans l'exercice) : la ligne qui la porte change de place avec le bloc SEUL.
     const cocher261 = async (iExo, iSerie, kg) => {
       const loc = () => page.locator('.bloc-seance.superset .ligne-serie').filter({ has: page.locator('.serie[data-iexo="' + iExo + '"][data-iserie="' + iSerie + '"]') });
@@ -6124,7 +6127,7 @@ const SETS_IMPORTES = [
     ok('cas 6 — Couché fait en entier, Pull-over sauté : rien ne s’efface, B2 et B3 restent VIDES à leur place (tours 2 et 3)',
       lire261(t6) === 'T1:A1✓ B1✓ | T2:A2✓ B2 | T3:A3✓ B3 | T4:A4✓', lire261(t6));
     const apres6 = await placeDe261(1, 1);
-    ok('cas 6 — « rien ne bouge sous le pouce » : B2 est restée dans le tour 2, à la même place de l’écran', avant6 && apres6 && avant6.tour === apres6.tour && avant6.y === apres6.y && avant6.haut === apres6.haut, JSON.stringify([avant6, apres6]));
+    ok('cas 6 — « rien ne bouge sous le pouce » : B2 est restée dans le tour 2, à la même place de l’écran', avant6 && apres6 && avant6.tour === apres6.tour && memeY261(avant6, apres6) && avant6.haut === apres6.haut, JSON.stringify([avant6, apres6]));
     await capturer261('cas6-saute');
     await page.evaluate(() => Array.from(document.querySelectorAll('.bloc-seance.superset .ajout-tours'))[1].click());
     await jusqua(async () => lire261(await tours261()).indexOf('T4:A4✓ B4') >= 0, 6000, 'B4 ajoutée');
@@ -6143,7 +6146,7 @@ const SETS_IMPORTES = [
     const champ7 = page.locator('.bloc-seance.superset .serie[data-iexo="0"][data-iserie="0"] [data-champ="charge_kg"] input');
     await champ7.fill('90'); await champ7.evaluate((e) => e.blur()); await attendre(500);   // temps réel : la correction est écrite avant la mesure
     const apres7 = await placeDe261(0, 0);
-    ok('cas 7 — corriger une valeur d’un tour fait : la ligne ne bouge pas, elle reste cochée', avant7.y === apres7.y && avant7.tour === apres7.tour &&
+    ok('cas 7 — corriger une valeur d’un tour fait : la ligne ne bouge pas, elle reste cochée', memeY261(avant7, apres7) && avant7.haut === apres7.haut && avant7.tour === apres7.tour &&
       (await tours261())[0].lignes[0].faite, JSON.stringify([avant7, apres7]));
     await capturer261('cas7-correction');
     await finir261();

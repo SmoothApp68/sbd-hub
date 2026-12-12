@@ -152,8 +152,10 @@ describe('les bornes et le silence', () => {
       }));
     });
   });
-  test('la liste des crans : 36 valeurs, 5 s jusqu\'à 2:00 puis 15 s jusqu\'à 5:00 — la même que celle de la molette', () => {
-    expect(Modele.VALEURS_DE_REPOS).toHaveLength(36);
+  test('la liste des crans : 46 valeurs, 5 s jusqu\'à 2:00, 15 s jusqu\'à 5:00 puis 30 s jusqu\'à 10:00 — la même que celle de la molette', () => {
+    expect(Modele.VALEURS_DE_REPOS).toHaveLength(46);
+    expect(Modele.reposAuCran(480)).toBe(480);     // D5 : un repos de 8:00 n'est plus ramené à 5:00
+    expect(Modele.reposAuCran(1500)).toBe(600);
     expect(Modele.reposAuCran(100)).toBe(100);
     expect(Modele.reposAuCran(127)).toBe(120);
     expect(Modele.reposAuCran(128)).toBe(135);

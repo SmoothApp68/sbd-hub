@@ -4191,9 +4191,9 @@ const SETS_IMPORTES = [
   };
   const patchsAvantRepos = patchsRoutine().length;
   await ouvrirFeuilleBloc(0, '.repos-cible');
-  ok('[44] un appui sur le repos ouvre la MOLETTE — 36 valeurs, pas 8',
+  ok('[44] un appui sur le repos ouvre la MOLETTE — 46 valeurs, pas 8',
     /Temps de repos/.test(await texte('#feuille-contenu')) &&
-    (await compter('#feuille-contenu .molette .opt')) === 36 &&
+    (await compter('#feuille-contenu .molette .opt')) === 46 &&
     (await compter('#feuille-contenu .grille-rpe button')) === 0,
     (await compter('#feuille-contenu .molette .opt')) + ' valeur(s)');
   // ⚠️ ET ELLE DIT QUE LA ROUTINE N'EST PAS TOUCHÉE. C'est la seule chose qui
@@ -32734,7 +32734,7 @@ const SETS_IMPORTES = [
       await attendreQue(() => page.evaluate(() => { const p = document.querySelector('#feuille-contenu .molette .piste'); const i = p ? Array.from(p.querySelectorAll('.opt')).findIndex((o) => o.classList.contains('sel')) : -1; return i > 0 && p.scrollTop === i * 48; }), 6000, 'molettePoseeRC');
       const f1 = await lireFeuille();
       ok('[RC] sans réglage : la molette est CENTRÉE sur le conseil (pas sur 1:30), le cran porte la marque « conseillé »',
-        f1.nbOpts === 36 && f1.centre === plan[0].r.s && f1.marque === plan[0].r.s && f1.defile === (await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .molette .opt')).findIndex((o) => o.classList.contains('sel')) * 48)),
+        f1.nbOpts === 46 && f1.centre === plan[0].r.s && f1.marque === plan[0].r.s && f1.defile === (await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .molette .opt')).findIndex((o) => o.classList.contains('sel')) * 48)),
         nb([f1, plan[0].r.s]));
       ok('[RC] …avec « Conseillé : m:ss » et la phrase du coach (3 reps… « je conseille … entre les séries »), sans « Prendre », sans « Ta routine »',
         new RegExp('^Conseillé : ' + Math.floor(plan[0].r.s / 60) + ':' + String(plan[0].r.s % 60).padStart(2, '0') + '$').test(sp(f1.entete)) && /^5 reps.* : je conseille .* entre les séries\.$/.test(sp(f1.pourquoi)) &&

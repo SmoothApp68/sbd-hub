@@ -2582,6 +2582,8 @@ donc le même écran.
 
 ### 7 sexdecies.2 La progression — 36 valeurs
 
+> **Delta du 12/12/2026 (câblage du repos, D5)** : la liste passe à **46 valeurs** : 5 s en 5 s jusqu'à 2:00, 15 s en 15 s jusqu'à 5:00, puis **30 s en 30 s jusqu'à 10:00**. Un repos de 8:00 (importé ou réglé avant) se centre sur 8:00 et n'est plus ramené à 5:00 ; au-delà de 10:00, la molette se centre sur 10:00. Le repos CONSEILLÉ ne change pas (plafond 4:00).
+
 | Plage | Pas | Valeurs |
 |---|---|---|
 | 5 s → 2:00 | **5 s** | 24 |

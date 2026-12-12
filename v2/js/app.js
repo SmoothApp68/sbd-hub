@@ -5498,7 +5498,7 @@
   // abandonnées : comme avant, l'envoi les referme.
   var DELAI_AVANT_COMMENCER = 1500;
   async function avantDeCommencer(commencer) {
-    if (!sessionActive || (racine.navigator && racine.navigator.onLine === false)) return commencer();
+    if (!sessionActive || horsLigne()) return commencer();
     var lues;
     try {
       lues = await Promise.race([
@@ -6124,7 +6124,7 @@
     var accord = !!profil.notes_ia_accord_a;
     // Refusé, ou accord retiré : la question ne revient jamais, aucune note n'est lue.
     if (!accord && profil.notes_ia_question_a) return;
-    if (racine.navigator && racine.navigator.onLine === false) return;
+    if (horsLigne()) return;
     var c = NotesIA.candidates(finie, contexteNotesIA());
     if (!c.envoyer.length && !c.douleurs.length) return;
     recap.nia = { c: c, accord: !accord, plus: false, liste: [], etat: {}, faits: {} };
@@ -13131,7 +13131,7 @@
   // (`faits.seancesDeLExercice`) et de la salle (`Profil.salleDeLExercice`) : rien n'est calculé ici (`assistant.js`).
   // Une douleur ne part pas (`Assistant.estSante`, la même liste que la fonction) ; au bout du quota, rien ne part non
   // plus ; sans réseau, le bouton est éteint. La conversation vit dans `feuille.conv` — en mémoire, rien en base.
-  function enLigneAssistant() { return !(racine.navigator && racine.navigator.onLine === false); }
+  function enLigneAssistant() { return !horsLigne(); }
   function texteResteAssistant() {
     var r = Assistant.resteDuJour();
     return Assistant.TEXTES.parJour + (r === null ? '' : ' \u00b7 il en reste ' + r);
@@ -20696,7 +20696,7 @@
       // 118 (audit 06 #3, suite de 117) — les messages du groupe écrits hors ligne (`grp.file`, leur propre file)
       // comptent aussi : « Quitter » les effaçait sans les dire.
       autres: function () { return grp.file.length + autresGardes; },
-      enLigne: function () { return !(racine.navigator && racine.navigator.onLine === false); },
+      enLigne: function () { return !horsLigne(); },
       envoyer: envoyerAvantDeQuitter,
       fenetre: montrerFenetreDeSortie,
       deconnecter: deconnecter
@@ -20891,7 +20891,7 @@
   }
 
   function importEnLigne() {
-    return !(racine.navigator && racine.navigator.onLine === false) && !!userId();
+    return !horsLigne() && !!userId();
   }
 
   // Toutes les séances de la personne, telles que l'anti-doublon les lit.
@@ -22019,7 +22019,7 @@
     // réseau, n'attendait plus que le prochain geste. Hors ligne, rien : `online` s'en chargera.
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState !== 'visible') return;
-      if (racine.navigator && racine.navigator.onLine === false) return;
+      if (horsLigne()) return;
       renvoyerCeQuiAttend();
     });
     // 106 — les messages du groupe gardés hors ligne partent au retour du réseau.

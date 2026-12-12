@@ -611,7 +611,8 @@
   //     exercice avec elle — décochée. (81, 12/10/2026 : « commence pendant »
   //     laissait passer la séance démarrée dans Hevy avant l'app.) ;
   //   · `nouvelle` sinon. Deux activités qui se suivent ne se chevauchent pas.
-  var TROIS_HEURES = 3 * 3600 * 1000;
+  // La fin d'une séance sans heure de fin : LA borne du moteur (`Moteur.FIN_SANS_HEURE_MAX`, 3 h, MOTEUR §12.2 bis), jamais une copie.
+  function troisHeures() { return racine.THMoteur.FIN_SANS_HEURE_MAX; }
   function minute(iso) { var t = Date.parse(iso); return isNaN(t) ? null : Math.floor(t / 60000); }
 
   // Rend `{ verdict, avec }` : `avec`, la séance de la personne qui l'a décidé.
@@ -629,12 +630,12 @@
     }
     var t = d === null ? null : d * 60000;
     var fi = seance.fin ? Date.parse(seance.fin) : NaN;
-    if (t !== null && isNaN(fi)) fi = t + TROIS_HEURES;
+    if (t !== null && isNaN(fi)) fi = t + troisHeures();
     for (var j = 0; j < liste.length; j++) {
       var x = liste[j];
       if (!x || t === null) continue;
       var db = Date.parse(x.debut);
-      var fb = x.fin ? Date.parse(x.fin) : db + TROIS_HEURES;
+      var fb = x.fin ? Date.parse(x.fin) : db + troisHeures();
       if (isNaN(db) || !(t < fb && db < fi)) continue;
       if ((x.slugs || []).some(function (s) { return !!s && slugs[s]; })) return { verdict: 'meme_seance', avec: x };
     }

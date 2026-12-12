@@ -72,7 +72,7 @@ function bac(o) {
     deconnecter: async () => { etat.deconnexions++; ctx.profil = null; ctx.profilAEnvoyer = false; }
   };
   vm.createContext(ctx);
-  ['quitterSansRienPerdre', 'envoyerAvantDeQuitter', 'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil']
+  ['horsLigne', 'quitterSansRienPerdre', 'envoyerAvantDeQuitter', 'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return {
     ctx, etat,

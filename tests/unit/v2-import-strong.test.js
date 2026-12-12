@@ -15,6 +15,7 @@ require('../../v2/js/semaine.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/routines.js');
+require('../../v2/js/moteur.js');
 const I = require('../../v2/js/importhevy.js');
 
 const ANCIEN = [

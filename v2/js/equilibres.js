@@ -114,8 +114,7 @@
   function semainesEntre(a, b) {
     var da = dateDe(a), db = dateDe(b);
     if (!da || !db) return null;
-    var ms = Date.UTC(db.getFullYear(), db.getMonth(), db.getDate()) - Date.UTC(da.getFullYear(), da.getMonth(), da.getDate());
-    return Math.floor(ms / (7 * 864e5));
+    return Math.floor(Modele().joursEntre(da, db) / 7);
   }
   // Un jour civil (AAAA-MM-JJ) dans une période allégée `{ debut, fin }` (bornes comprises).
   function dansUnePeriode(periodes, jour) {
@@ -1697,11 +1696,7 @@
       var x = Routines().roleDansLaRoutine(r, slug, cat);
       return x ? x : 'seule:' + r.id;
     };
-    var lundi = function (v) {
-      var d = dateDe(v); if (!d) return null;
-      var l = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-      return cleDeJour(l);
-    };
+    var lundi = lundiDe;
     cartes.forEach(function (c) {
       var g = c.geste || {}, portee = liste(g.routines);
       if (!portee.length || portee.some(function (id) { return roleDe(parId[id], g.slug) === undefined; })) { fautes.push('I208 : ' + c.cle + ' hors routine'); return; }

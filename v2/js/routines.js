@@ -1240,8 +1240,7 @@
   }
 
   function joursDuCalendrier(avant, apres) {
-    return Math.round((Date.UTC(apres.getFullYear(), apres.getMonth(), apres.getDate()) -
-                       Date.UTC(avant.getFullYear(), avant.getMonth(), avant.getDate())) / 86400000);
+    return racine.THModele.joursEntre(avant, apres);
   }
 
   // LA FENÊTRE DE LA PERSONNE (QUESTIONNAIRE-COACH-V2 §5) : les `DEDUIT.jours` jours qui finissent à SA dernière

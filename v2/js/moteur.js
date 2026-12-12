@@ -13683,7 +13683,7 @@
     return MOBILITE_ZONES[z].tenus.indexOf(slug) >= 0 ? MOBILITE_TENUE_S : MOBILITE_AVANT_S;
   }
   function coteDeMobilite(slug) { return MOBILITE_UNILATERAL.indexOf(slug) >= 0 ? 2 : 1; }
-  function minutesUneSerie(slug) { return dureeDeMobilite(slug) * (MOBILITE_UNILATERAL.indexOf(slug) >= 0 ? 2 : 1) / 60; }
+  function minutesUneSerie(slug) { return dureeDeMobilite(slug) * coteDeMobilite(slug) / 60; }
   function arrondiMin(x) { return Math.round(x * 10) / 10; }
 
   // Le choix d'un exercice pour une zone : le premier de la liste qui ne charge aucune articulation à ménager.

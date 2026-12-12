@@ -65,6 +65,7 @@ describe('durée d\'une séance : une fonction, un seuil', () => {
     expect(Mo.dureeDeSeanceMin('2026-12-12T10:00:00Z', '2026-12-12T11:15:20Z')).toBe(75);
     expect(Mo.dureeDeSeanceMin('2026-12-12T10:00:00Z', '2026-12-12T09:59:00Z')).toBeNull();
     expect(Mo.dureeDeSeanceMin('2026-12-12T10:00:00Z', null)).toBeNull();
+    expect(Mo.dureeDeSeanceMin(Date.parse('2026-12-12T10:00:00Z'), Date.parse('2026-12-12T10:43:00Z'))).toBe(43);
     expect(Mo.dureeDeSeanceMin('nimporte quoi', '2026-12-12T10:00:00Z')).toBeNull();
   });
   test('le seuil de 5 h est lu partout, jamais recopié', () => {

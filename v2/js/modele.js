@@ -854,7 +854,8 @@
   // l'import et « À la salle » : strictement au-dessus, elle ne compte pas comme une durée réelle.
   var SEANCE_LONGUE_MS = 5 * 3600000;
   function dureeDeSeanceMin(debut, fin) {
-    var d = debut instanceof Date ? debut.getTime() : Date.parse(debut), f = fin instanceof Date ? fin.getTime() : Date.parse(fin);
+    var instant = function (v) { return typeof v === 'number' ? v : (v instanceof Date ? v.getTime() : Date.parse(v)); };   // un instant, une Date ou un texte
+    var d = instant(debut), f = instant(fin);
     return isNaN(d) || isNaN(f) || f < d ? null : Math.round((f - d) / 60000);
   }
 

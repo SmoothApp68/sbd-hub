@@ -237,7 +237,7 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const p = carte(a, 'tp-horizontal').propositions.filter((x) => x.type === 'ajouter')[0];
     // 224 : 2 séries de travail et leurs reps (celles de l’historique), la place dite avant le geste.
     expect(p).toMatchObject({ routine_id: 'r-b', slug: 'rowing_barre', series: 2, reps: 8, apres: 'curl' });
-    expect(p.libelle).toBe('Ajouter Rowing Penché (Barre), 2 × 8, à « Haut B », après Curl Biceps (+6 min).');
+    expect(p.libelle).toBe('Ajouter Rowing Penché (Barre), 2 × 8, à « Haut B », après Curl Biceps (+8 min).');
   });
   // « Bas A » (squat, extension, hip thrust) est faite chaque semaine, avec le haut du corps.
   const HAUT = { developpe_couche_barre: 3, rowing_barre: 3, tractions: 2, developpe_militaire_barre: 2, oiseau: 1, elevations_laterales: 1, curl: 1, extension_triceps: 1 };

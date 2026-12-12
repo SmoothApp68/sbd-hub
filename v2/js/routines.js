@@ -1080,11 +1080,12 @@
   // fonction que la molette du minuteur, avec les reps visées de la 1re série de travail + la garde Normal (`GARDE_DE_ROUTINE`, une convention) pour P. Les
   // anciennes valeurs (180 le premier polyarticulaire, 120 les autres, 90 une isolation) disparaissent pour les routines CRÉÉES ou GÉNÉRÉES à l'avenir ;
   // les routines existantes ne changent pas (aucune migration, aucune écriture de masse). Sans reps visées (une durée), aucun repos : le coach n'en invente pas.
-  var GARDE_DE_ROUTINE = 2;
+  // 12/12/2026 : la garde de routine vit dans `Moteur.GARDE_DE_ROUTINE` (l'estimation de durée la lit aussi) ; lecture tardive.
+  function gardeDeRoutine() { return racine.THMoteur.GARDE_DE_ROUTINE; }
   function reposParDefaut(muscles, series) {
     var Mo = racine.THMoteur;
     var premiere = (series || []).filter(function (q) { return q && racine.THModele.estTravail(q); })[0];
-    var r = Mo.reposConseilleDeBase({ famille: Mo.familleDeRepos(muscles), reps: premiere ? premiere.reps_visees : null, garde: GARDE_DE_ROUTINE });
+    var r = Mo.reposConseilleDeBase({ famille: Mo.familleDeRepos(muscles), reps: premiere ? premiere.reps_visees : null, garde: gardeDeRoutine() });
     return r ? r.s : null;
   }
   var ORIGINE_DEFAUT = 'par défaut', ORIGINE_SUPERSET = 'superset', ORIGINE_RACCOURCI = 'raccourci';
@@ -2353,7 +2354,7 @@
     zoneValide: zoneValide,
     CHAMPS_ROUTINE: CHAMPS_ROUTINE,
     DOSSIER_MAX: DOSSIER_MAX,
-    GARDE_DE_ROUTINE: GARDE_DE_ROUTINE, reposParDefaut: reposParDefaut,
+    get GARDE_DE_ROUTINE() { return gardeDeRoutine(); }, reposParDefaut: reposParDefaut,
     ORIGINE_DEFAUT: ORIGINE_DEFAUT,
     ORIGINE_SUPERSET: ORIGINE_SUPERSET,
     ORIGINE_RACCOURCI: ORIGINE_RACCOURCI,

@@ -1828,6 +1828,9 @@
   // qu'une garantie qu'on ne s'applique pas à soi-même finit par sauter
   // ailleurs.
   //
+  // ⚠️ DEUX MESURES, DEUX FAITS (câblage du repos, 12/12/2026) : `repos_s` = l'écart avec la dernière série validée de N'IMPORTE QUEL exercice (le
+  // temps de la personne entre deux séries, écrit en base, jamais lu pour décider) ; `Moteur.reposReel` = l'écart entre deux séries du MÊME
+  // exercice, recalculé depuis `validee_a`, lu par les règles. Ce ne sont pas des doublons : ne pas en retirer une pour l'autre.
   // `repos_s` est le repos AVANT cette série : le temps écoulé depuis la
   // validation précédente. Le temps d'exécution n'y entre donc pas — la valeur
   // est juste PAR CONSTRUCTION, et non déduite d'un écart qui contiendrait les

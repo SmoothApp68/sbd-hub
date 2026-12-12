@@ -14044,9 +14044,9 @@ const SETS_IMPORTES = [
     await entree('^45 min$');
     const e1 = await feuilleR();
     ok('[T51] DISCRIMINANT — inatteignable : « Au plus court : … (estimation) » et « Raccourcir à … », jamais « Pour tenir en 45 min »',
-      !resLong.tient && sp(e1.titre) === sp(carteLong.titre) && /^Au plus court : \d+ min \(estimation\)$/.test(sp(e1.titre)) &&
+      !resLong.tient && sp(e1.titre) === sp(carteLong.titre) && /^Au plus court : (?:\d+ min|\d+ h(?: \d\d)?) \(estimation\)$/.test(sp(e1.titre)) &&
         JSON.stringify(e1.boutons.map(sp)) === JSON.stringify(['Garder la séance', sp(carteLong.oui)]) &&
-        /^Raccourcir à \d+ min$/.test(sp(carteLong.oui)) && !/45 min/.test(sp(e1.titre) + sp(carteLong.oui)),
+        /^Raccourcir à (?:\d+ min|\d+ h(?: \d\d)?)$/.test(sp(carteLong.oui)) && !/45 min/.test(sp(e1.titre) + sp(carteLong.oui)),
       JSON.stringify([e1, carteLong.titre, carteLong.oui]));
     // On ferme par « Garder la séance » (la séance complète), puis on abandonne.
     await entree('^Garder la séance$');
@@ -14067,7 +14067,7 @@ const SETS_IMPORTES = [
     await entree('^Tenir en 60 min$');
     const f2 = await feuilleR();
     ok('[60-1] …et la carte part de 60 min : « Pour tenir en 60 min (estimation) », ou « Au plus court » si elle n’y arrive pas',
-      /^(Pour tenir en 60 min|Au plus court : \d+ min) \(estimation\)$/.test(sp(f2.titre)), JSON.stringify(f2));
+      /^(Pour tenir en 60 min|Au plus court : (?:\d+ min|\d+ h(?: \d\d)?)) \(estimation\)$/.test(sp(f2.titre)), JSON.stringify(f2));
     await entree('^Garder la séance$');
     await attendre(900);
     await abandonner();
@@ -14120,7 +14120,7 @@ const SETS_IMPORTES = [
     await reglerTemps({ temps_reponse: 'varie' });
     const vari = await dureeCouleur('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — « Ça varie » + durée visée 60 min : l’estimation de la routine qui la dépasse s’écrit en AMBRE (la couleur du coach), le texte ne change pas',
-      !!vari && /depasse/.test(vari.classes) && vari.couleur === AMBRE && /^Environ \d+ min \(estimation\)$/.test(spG(vari.texte)), JSON.stringify(vari));
+      !!vari && /depasse/.test(vari.classes) && vari.couleur === AMBRE && /^Environ (?:\d+ min|\d+ h(?: \d\d)?) \(estimation\)$/.test(spG(vari.texte)), JSON.stringify(vari));
     await cliquerDemarrer('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — « Ça varie » : « Démarrer » démarre tout de suite — aucune feuille, aucune question',
       JSON.stringify(await visible()) === JSON.stringify(['vue-seance']) && !(await voileOuvert()), JSON.stringify([await visible(), await voileOuvert()]));
@@ -14144,7 +14144,7 @@ const SETS_IMPORTES = [
     const carte1 = await feuilleR();
     ok('[60-2b] DISCRIMINANT — « Moins » : « Démarrer » ouvre d’abord la carte, à la durée visée (60 min), et la séance ne démarre pas',
       (await voileOuvert()) && JSON.stringify(await visible()) === saisieSeule &&
-        /^(Pour tenir en 60 min|Au plus court : \d+ min) \(estimation\)$/.test(spG(carte1.titre)) &&
+        /^(Pour tenir en 60 min|Au plus court : (?:\d+ min|\d+ h(?: \d\d)?)) \(estimation\)$/.test(spG(carte1.titre)) &&
         carte1.boutons.map(spG).some((b) => /^Garder la séance$/.test(b)), JSON.stringify([carte1, await visible()]));
     const cles = await clesVuesG();
     ok('[60-2b] la mémoire du jour est posée à l’OUVERTURE : une clé locale par compte, dans le préfixe que « Quitter » efface',
@@ -14163,7 +14163,7 @@ const SETS_IMPORTES = [
     const carte2 = await feuilleR();
     ok('[60-2b] … mais une AUTRE routine ouvre la sienne (« Trop long U51 » : sa propre carte, à la même durée visée)',
       (await voileOuvert()) && JSON.stringify(await visible()) === saisieSeule &&
-        /^(Pour tenir en 60 min|Au plus court : \d+ min) \(estimation\)$/.test(spG(carte2.titre)), JSON.stringify(carte2));
+        /^(Pour tenir en 60 min|Au plus court : (?:\d+ min|\d+ h(?: \d\d)?)) \(estimation\)$/.test(spG(carte2.titre)), JSON.stringify(carte2));
     await entree('^Annuler$|^Garder la séance$');
     await attendre(700);
     await abandonner();
@@ -18988,16 +18988,16 @@ const SETS_IMPORTES = [
       JSON.stringify([avantMinute, apresMinute]));
     await page.evaluate(() => document.activeElement.blur());
 
-    // ── E. LE FORMAT : « 47 min » sous une heure, « 1 h 12 » au-delà.
+    // ── E. LE FORMAT : « 47 min » jusqu'à 90 min, « 1 h 45 » au-delà (12/12/2026).
     const formats = [];
-    for (const [minutes, attendu] of [[47, /^47 min · /], [59, /^59 min · /], [60, /^1 h · /],
-      [72, /^1 h 12 · /], [125, /^2 h 05 · /]]) {
+    for (const [minutes, attendu] of [[47, /^47 min · /], [59, /^59 min · /], [60, /^60 min · /],
+      [72, /^72 min · /], [91, /^1 h 31 · /], [125, /^2 h 05 · /]]) {
       await decaler(minutes * MIN - ecouleReel());
       await revenir();
       const d = await lireDuree();
-      formats.push([minutes, d, attendu.test(d) && !/\b72 min\b/.test(d)]);
+      formats.push([minutes, d, attendu.test(d) && !/\b(91|125) min\b/.test(d)]);
     }
-    ok('[barre] 47 → « 47 min », 59 → « 59 min », 60 → « 1 h », 72 → « 1 h 12 » (jamais « 72 min »), 125 → « 2 h 05 »',
+    ok('[barre] 47 → « 47 min », 60 → « 60 min », 72 → « 72 min », 91 → « 1 h 31 », 125 → « 2 h 05 » (jamais « 125 min »)',
       formats.every((f) => f[2]), JSON.stringify(formats));
 
     // ── F. LE RETOUR D'ARRIÈRE-PLAN : recalculé depuis le départ, pas un compteur.

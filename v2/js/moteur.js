@@ -8052,7 +8052,7 @@
   // c'est ces 3 min que le corps a reposées. Une seule fonction, lue par la règle du repos long (`reposAConseiller`, 188-2), par la
   // fatigue et par la réaction « repos réel court » (236). Un écart au-delà d'une heure est une interruption (pas un repos) ; une
   // série sans `validee_a` (importée) ne mesure rien : sans deux séries validées, `null` — on ne devine pas.
-  var REPOS_REEL_MAX_S = 3600;
+  function reposReelMax() { return Modele().BORNES_DE_REPOS.mesureMax; }   // 12/12/2026 : la borne vit dans `Modele`
   // `series` : les lignes d'UN exercice d'UNE séance. Rend la médiane (secondes, entier) des écarts, ou `null`.
   function reposReel(series) {
     var M = Modele();
@@ -8062,7 +8062,7 @@
     var ecarts = [];
     for (var i = 1; i < t.length; i++) {
       var d = Math.round((t[i] - t[i - 1]) / 1000);
-      if (d > 0 && d <= REPOS_REEL_MAX_S) ecarts.push(d);
+      if (d > 0 && d <= reposReelMax()) ecarts.push(d);
     }
     var m = ecarts.length ? mediane(ecarts) : null;
     return m === null || m === undefined ? null : Math.round(m);
@@ -13805,7 +13805,7 @@
   var TEST_SERIE_RESERVE_SANS_SECURITES = 1;
   var TEST_SERIE_VISEE = 5, TEST_SERIE_VISEE_DEBUTANT = Object.freeze([6, 8]);
   var TEST_SERIE_PLAFOND = 10, TEST_SERIE_PLAFOND_SOULEVE = 6;
-  var TEST_REPOS_ESSAI_S = Object.freeze([240, 300, 300]);                          // 4 à 5 min
+  var TEST_REPOS_ESSAI_S = Object.freeze([REPOS_DE_TEST_S, 300, 300]);                          // 4 à 5 min
   var TEST_SEMAINES_MIN = 4;                                                         // d'entraînement, avant « Faire une semaine de mesure »
   var TEST_ACCESSOIRES_MAX = 2;
   var TEST_VALIDITE_JOURS = 90;                                                      // un max mesuré prime sur l'estimation, 90 jours
@@ -14932,7 +14932,7 @@
     REPOS_FAMILLES: REPOS_FAMILLES, TABLE_DE_REPOS: TABLE_DE_REPOS, REPOS_PRES_DE_L_ECHEC_S: REPOS_PRES_DE_L_ECHEC_S, REPOS_SERIES_PRES_DE_L_ECHEC: REPOS_SERIES_PRES_DE_L_ECHEC,
     REPOS_DE_TEST_S: REPOS_DE_TEST_S, REPOS_PAR_MEMBRE_S: REPOS_PAR_MEMBRE_S, REPOS_PLANCHER_GRAND_S: REPOS_PLANCHER_GRAND_S, REPOS_PLANCHER_S: REPOS_PLANCHER_S,
     REPOS_PLAFOND_S: REPOS_PLAFOND_S, REPOS_P_COURT: REPOS_P_COURT, REPOS_P_LONG: REPOS_P_LONG,
-    reposReel: reposReel, reposReelHabituel: reposReelHabituel, REPOS_REEL_MAX_S: REPOS_REEL_MAX_S,
+    reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
     ZONE_SANS_LOURD: ZONE_SANS_LOURD, calagePremiereFois: calagePremiereFois, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,

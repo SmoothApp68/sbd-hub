@@ -63,7 +63,6 @@
   // même endroit que le nom et le rang — pas par un second chemin.
   var CHAMPS_ROUTINE = ['user_id', 'nom', 'rang', 'dossier', 'jours'];
   var REPS_MIN = 1, REPS_MAX = 100;
-  var REPOS_MIN = 5, REPOS_MAX = 1800;
 
   // ⚠️ LISTE BLANCHE. Ce qui n'y figure pas ne part pas en base. Elle ne
   // contient aucun champ de charge, et c'est le point : la routine porte la
@@ -279,7 +278,7 @@
   }
 
   function repsValides(v) { return borne(v, REPS_MIN, REPS_MAX); }
-  function reposValide(v) { return borne(v, REPOS_MIN, REPOS_MAX); }
+  function reposValide(v) { var b = racine.THModele.BORNES_DE_REPOS; return borne(v, b.cibleMin, b.cibleMax); }
 
   // ⚠️ NORMALISER, C'EST BORNER — PAS SEULEMENT CONVERTIR (chantier 36, D5).
   //
@@ -2351,7 +2350,6 @@
   var api = {
     NOM_MAX: NOM_MAX,
     REPS_MIN: REPS_MIN, REPS_MAX: REPS_MAX,
-    REPOS_MIN: REPOS_MIN, REPOS_MAX: REPOS_MAX,
     CHAMPS_EXERCICE: CHAMPS_EXERCICE,
     zoneValide: zoneValide,
     CHAMPS_ROUTINE: CHAMPS_ROUTINE,

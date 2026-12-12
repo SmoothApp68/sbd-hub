@@ -32,11 +32,11 @@
   var TYPES = ['travail', 'echauffement', 'degressive', 'echec', 'test', 'recul'];   // `test` : v2_117 (186) ; `recul` : v2_120 (193-1)
   var RESSENTIS = ['reste_3_plus', 'reste_2', 'reste_1', 'reste_0'];
   var EN_COURS = 'en_cours', TERMINEE = 'terminee';
-  var REPOS_MAX = 3600;
+  // 12/12/2026 : les bornes d'un repos sont lues dans `Modele.BORNES_DE_REPOS`, jamais recopiées (lecture tardive : `THModele` se charge avant, mais pas dans tous les bancs).
+  function bornesDeRepos() { return racine.THModele.BORNES_DE_REPOS; }
   // Bornes relevées sur les CHECK de la base, pas supposées :
   //   routine_exos_repos_borne   repos_cible_s NULL ou 5 à 1800
   //   sessions_salle_non_vide    salle NULL ou 1 à 60 caractères
-  var REPOS_CIBLE_MIN = 5, REPOS_CIBLE_MAX = 1800;
   var SALLE_MAX = 60;
 
   // ⚠️ LISTE BLANCHE des colonnes de `sets` que cet écran écrit. Ce qui n'y
@@ -1523,7 +1523,7 @@
     var n = nombreOuNul(secondes);
     if (n !== null) {
       n = Math.round(n);
-      if (n < REPOS_CIBLE_MIN || n > REPOS_CIBLE_MAX) return seance;
+      if (n < bornesDeRepos().cibleMin || n > bornesDeRepos().cibleMax) return seance;
     }
     // 02/12/2026 (décision 126) — « Désactiver » (`null`) se DIT : `repos_desactive`, sur l'exercice de la séance (brouillon de l'appareil, jamais
     // écrit en base ni dans la routine). Il distingue « désactivé » de « jamais réglé » : le repos conseillé n'arme alors JAMAIS le minuteur.
@@ -1841,7 +1841,7 @@
       // Au-delà d'une heure, ce n'est plus un repos : c'est une interruption.
       // On rend NULL plutôt que de plafonner à 3600 — un chiffre faux se
       // propage, une absence se voit.
-      repos = (s >= 0 && s <= REPOS_MAX) ? s : null;
+      repos = (s >= 0 && s <= bornesDeRepos().mesureMax) ? s : null;
     }
     return avecSerie(seance, iExo, iSerie, {
       validee_a: t.toISOString(), repos_s: repos
@@ -3412,7 +3412,7 @@
     var base = Number(cible) || 0;
     var n = base + (Number(delta) || 0);
     if (n < 0) n = 0;
-    if (n > REPOS_MAX) n = REPOS_MAX;
+    if (n > bornesDeRepos().mesureMax) n = bornesDeRepos().mesureMax;
     return n;
   }
 
@@ -3648,8 +3648,8 @@
     reposAReprendre: reposAReprendre,
     derniereValidee: derniereValidee,
     serieOuReprendre: serieOuReprendre,
-    EN_COURS: EN_COURS, TERMINEE: TERMINEE, REPOS_MAX: REPOS_MAX,
-    REPOS_CIBLE_MIN: REPOS_CIBLE_MIN, REPOS_CIBLE_MAX: REPOS_CIBLE_MAX,
+    EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
+    get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,
     creer: creer,
     serieVide: serieVide,

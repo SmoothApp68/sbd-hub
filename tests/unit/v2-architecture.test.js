@@ -1684,7 +1684,7 @@ const NOTIONS = [
   { notion: 'le bilan d’une période (tonnes, mois, reps, profil, muscle, exercice, séance, barres, ce qui a avancé, le coach)', pr: '95-U1',
     module: 'bilans.js', fonction: 'bilanDeLaPeriode', lecteurs: ['faits.js'],
     parAilleurs: { 'faits.js': ['bilanDePeriode'] },
-    raison: 'BILANS-V1 (95) : un seul moteur, la période en paramètre (année, saison, mois) ; seul le module des faits ' +
+    raison: 'BILANS-V1 (95) : un seul moteur, la période en paramètre (année, mois) ; seul le module des faits ' +
       'l’appelle, sur l’entrée qu’il assemble — l’écran « Ton année » met en mots, il ne recompte rien.' },
   { notion: 'le poids du jour d’une perf (deux pesées à 60 j, sinon la plus proche à 45 j avec « ≈ »)', pr: '246-U2',
     module: 'poids.js', fonction: 'poidsAutourDe', lecteurs: ['bilans.js'],
@@ -1729,7 +1729,7 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'tempsALaSalle', lecteurs: [],
     par: ['entreeDuBilan'],
     raison: 'BILANS-V1 (décision du 15/10/2026) : un fait de la période, jamais comparé ; une seule règle de compte, ' +
-      'celle que l’entrée de tous les bilans (année, saison, mois) passe au moteur. 119 : seulement les séances de ' +
+      'celle que l’entrée de tous les bilans (année, mois) passe au moteur. 119 : seulement les séances de ' +
       'musculation (`Semaine.estSeanceDeMusculation`).' },
   // ── 119 — LES MESURES EN DURÉE ET EN DISTANCE (audit du 16/10/2026) ──
   { notion: 'la série de musculation (une série de travail d’un exercice qui porte du volume ; inconnu : comptée)', pr: '119-U1',
@@ -1745,15 +1745,7 @@ const NOTIONS = [
     parAilleurs: { 'faits.js': ['tempsALaSalle'] },
     raison: 'BILANS-V1 (décision du 15/10 complétée le 16/10/2026) : « à la salle » (heures et jours) ne compte que les ' +
       'séances de musculation ; CADRAGE §2 ter : une séance mixte en est une.' },
-  // ── 98 — LA SAISON ET LE MOIS (BILANS-V1, décisions du 14-15/10/2026) ──
-  { notion: 'le nom d’une saison (Winter Arc pour tous ; les autres selon la phase au début de la saison)', pr: '98-U1',
-    module: 'bilans.js', fonction: 'nomDeSaison', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['titreDeSaison', 'ouvrirBilan'] },
-    raison: 'BILANS-V1 (98) : une seule table de noms ; le bloc de Progression, l’annonce et la story disent le même nom.' },
-  { notion: 'la phase du profil à un jour (le défaut quand la phase a commencé après)', pr: '98-U1',
-    module: 'profil.js', fonction: 'phaseAuJour', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['titreDeSaison', 'ouvrirBilan'] },
-    raison: 'BILANS-V1 (98) : le nom de la saison suit la phase au début de la saison, lue une fois.' },
+  // ── 98 — LE MOIS (BILANS-V1, décisions du 14-15/10/2026) ──
   { notion: 'le bilan d’une période, mémorisé (le bloc de Progression, l’annonce, l’écran « Ton année »)', pr: '95-U1',
     module: 'faits.js', fonction: 'bilanDePeriode', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['bilanDeLAnnee'] },

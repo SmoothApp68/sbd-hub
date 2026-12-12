@@ -2065,7 +2065,6 @@
   //                                     n'est pas celle de J) ; `forme: 'pied'` : « sept. 2026 » (+ « (en cours) » si J y est) ;
   //                                     `forme: 'axe'` : « sept. 2026 », jamais « (en cours) » ;
   //             'annee'              — `{ cle: 'AAAA' }` : « cette année » / « en 2025 » ;
-  //             'saison'             — `{ ce: 'cet été', en: 'en été', debut, fin }` : `ce` si J y est, sinon `en`.
   // `J` : la date du jour, un `Date` ou « AAAA-MM-JJ ». Sans J lisible : jamais « ce/cette », toujours la période nommée.
   function jourDeLaReference(J) {
     var P = racine.THPeriode;
@@ -2127,7 +2126,6 @@
       if (!/^\d{4}$/.test(a)) return '';
       return ref && ref.slice(0, 4) === a ? 'cette année' : 'en ' + a;
     }
-    if (genre === 'saison') return contientJ ? p.ce : p.en;
     return '';
   }
 

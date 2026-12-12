@@ -22,11 +22,9 @@
   function kg(n) { return M().kgTexte(n); }
   function tonnes(kgs) { return { v: M().tonnesValeur(kgs), dec: 1 }; }
   function texteTonnes(kgs) { return M().tonnesTexte(kgs); }
-  // PR 6 des mots — LE NOM DE LA PÉRIODE DE LA STORY, une fois : « ce mois-ci » / « en septembre » (un mois), « cet été » / « en été » (une
-  // saison), « cette année » / « en 2025 » (une année). `vue.aujourdhui` : le jour J ; sans lui, jamais « ce / cette », toujours le nom.
+  // PR 6 des mots — LE NOM DE LA PÉRIODE DE LA STORY, une fois : « ce mois-ci » / « en septembre » (un mois), « cette année » / « en 2025 » (une année). `vue.aujourdhui` : le jour J ; sans lui, jamais « ce / cette », toujours le nom.
   function nommee(vue) {
     var p = vue.bilan.periode, J = vue.aujourdhui || null;
-    if (p.type === 'saison') return M().libelleDePeriode({ genre: 'saison', ce: p.ce, en: p.en, debut: p.debut, fin: p.fin }, J);
     if (p.type === 'mois') return M().libelleDePeriode({ genre: 'mois', cle: p.cle }, J);
     return M().libelleDePeriode({ genre: 'annee', cle: p.cle }, J);
   }
@@ -80,19 +78,15 @@
              }) };
   }
 
-  // Le titre d'une période, tel que la plaque, l'image et le partage le disent : « Ton année 2026 », « Fall Arc
-  // 2026 » (le nom de la saison arrive dans la vue : il suit la phase du profil), « Octobre 2026 ».
+  // Le titre d'une période, tel que la plaque, l'image et le partage le disent : « Ton année 2026 », « Octobre 2026 ».
   function titreDe(vue) {
     var p = vue.bilan.periode;
-    if (p.type === 'saison') return (vue.nom || majuscule(p.libelle)) + ' ' + p.an;
     if (p.type === 'mois') return majuscule(p.libelle);
     return 'Ton année ' + p.libelle;
   }
 
-  // ── 98 — LA SAISON ET LE MOIS (maquette `maquette-saison-mois-v1.html`, décisions du 14-15/10/2026) ──────
-  // Le même lecteur, les mêmes règles, la même plaque ; d'autres écrans : tonnes (et la seule comparaison, à la
-  // période d'avant), à la salle (jamais comparé), semaine par semaine, l'exercice de la saison — le muscle puis
-  // l'exercice du mois —, les records, ce qui a le plus avancé, la plaque
+  // ── 98 — LE MOIS (la saison a été retirée le 12/12/2026 ; maquette `maquette-saison-mois-v1.html`, décisions du 14-15/10/2026) ──────
+  // Le même lecteur, les mêmes règles, la même plaque ; d'autres écrans : les records, la charge, les tonnes, la plaque
   // (les paris du coach n'y sont plus : Profil › À propos › À propos de ton coach). Le mois reprend tout l'ancien bilan du mois de Progression : ses records (`vue.records`, ceux de
   // `faits.recordsDuMois`, tous au toucher).
   // BILANS-V2 delta §3 — « L'article » d'une phrase du mois : « Au squat », « Aux tractions », « À la presse », « À l’élévation ». Le genre ne
@@ -165,88 +159,8 @@
     return out;
   }
 
-  function ecransDePeriode(vue) {
-    if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
-    var b = vue.bilan, p = b.periode, out = [], saison = p.type === 'saison';
-    var titre = titreDe(vue);
-    var plage = saison ? M().MOIS_LONGS[Number(p.debut.slice(5, 7)) - 1] + (p.debut.slice(0, 4) !== p.fin.slice(0, 4) ? ' ' + p.debut.slice(0, 4) : '') +
-      ' → ' + M().MOIS_LONGS[Number(p.fin.slice(5, 7)) - 1] + ' ' + p.fin.slice(0, 4) : titre;
-    if (b.vide) {
-      out.push({ cle: 'vide', d: 0, lab: titre, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
-      return out;
-    }
-    // Les tonnes, et la seule comparaison de la saison et du mois (jamais les heures ni les jours).
-    var t = tonnes(b.tonnes.kg), ec = b.tonnes.ecart, cmp = b.versus;
-    var note = null;
-    if (ec !== null && ec !== undefined) {
-      var te = texteTonnes(Math.abs(ec));
-      note = te === M().tonnesTexte(0) ? majuscule(cmp.comme) + '.'
-        : (ec > 0 ? '+' : '−') + te + ' ' + (cmp.par || 'sur ' + cmp.libelle);
-    }
-    // 226 — l'équivalent des tonnes, un seul fil : la story et la plaque le lisent.
-    // BILANS-V2 §1.2 : une seule échelle, une seule phrase (« ≈ 3 éléphants »), rendue par le moteur ; l'année la lit aussi.
-    var equivalent = b.tonnes.objet ? { avant: '', quoi: b.tonnes.objet.phrase } : null;
-    out.push({ cle: 'tonnes', d: 7699, lab: plage, titre: saison ? vue.nom || null : null,
-               chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
-               txt: ['soulevées ' + nommee(vue)].concat(equivalent ? [' · ' + equivalent.avant, g(equivalent.quoi)] : [], ['.']),
-               note: note });
-    var sal = ecranSalle(b);
-    if (sal) out.push(sal);
-    // Semaine par semaine.
-    if (b.semaines && b.semaines.plusLourde) {
-      var pl = b.semaines.plusLourde;
-      out.push({ cle: 'semaines', d: 7699, lab: 'Semaine par semaine', semaines: b.semaines,
-                 // Une semaine ENTIÈRE : « semaine du 14 sept. » ; une semaine tronquée : seulement les jours comptés, « du 28 au 30 sept. ».
-                 txt: ['La plus lourde : ', g((pl.tronquee ? M().libelleDePeriode({ genre: 'jours', debut: pl.du, fin: pl.au }, vue.aujourdhui || null)
-                   : M().libelleDePeriode({ genre: 'semaineDu', debut: pl.lundi }, vue.aujourdhui || null)) + ', ' + texteTonnes(pl.kg)), '.'] });
-    }
-    // 119 (F10) — l'accord de « rep », une fois (`THModele.repsTexte`).
-    var repsTxt = function (n) { return M().repsTexte(n); };
-    // L'exercice de la saison (du mois) : ses reps, puis les deux suivants. Chaque nom ouvre sa page.
-    if (b.exercices.length) {
-      var ex = b.exercices;
-      out.push({ cle: 'exercice', d: 8400, lab: saison ? 'Ton exercice de la saison' : 'Ton exercice du mois', titre: ex[0].nom,
-                 slug: ex[0].slug, chiffre: { v: ex[0].reps, unite: M().uniteReps(ex[0].reps), moyen: true, espace: true },
-                 lignes: ex.slice(1).map(function (x, i) { return { n: i === 0 ? 'Puis' : null, v: x.nom + ' · ' + repsTxt(x.reps), slug: x.slug }; }) });
-    }
-    // Les records : la saison dit ses nouvelles charges max ; le mois, tous ses records (l'ancien bilan).
-    var nRec = 0, nomsRec = [];
-    if (saison) {
-      var rs = b.records || [];
-      nRec = rs.length;
-      nomsRec = rs.map(function (r) { return r.nom; });
-      if (rs.length) {
-        out.push({ cle: 'records', d: 8400, lab: 'Nouvelles charges max',
-                   lignes: rs.slice(0, 3).map(function (r) { return { n: r.nom, v: kg(r.charge) }; }),
-                   txt: [g(nRec + ' record' + (nRec > 1 ? 's' : '') + ' de charge'), ' ' + nommee(vue) + '.'] });
-      }
-      var orsS = phraseDesOrs(vue.ors);
-      if (orsS) out.push({ cle: 'ors', d: 7000, lab: 'Tes ors', txt: orsS });
-    }
-    var ava = ecranAvance(b);
-    if (ava) out.push(ava);
-    // La plaque, sans le coach.
-    // 226 — le mois : les séries de travail sous les tonnes, et ses 3 premiers records en « charge × reps » sous la grille.
-    var cases = [{ k: 'Soulevé', g: texteTonnes(b.tonnes.kg), q: equivalent ? equivalent.avant + equivalent.quoi : null }];
-    if (nRec) {
-      cases.push({ k: 'Nouvelles charges max', g: String(nRec),
-                   p: nomsRec.map(function (n) { return sansParentheses(n).toLowerCase(); })
-                     .filter(function (n, k, t) { return t.indexOf(n) === k; }).slice(0, 3).join(', ') });
-    }
-    if (b.avance && b.avance.tete) {
-      // 226 — le gain en clair : « Squat +5 kg », le détail dessous.
-      var gain = b.avance.tete.a - b.avance.tete.de;
-      cases.push({ k: 'Plus gros progrès', m: sansParentheses(b.avance.tete.nom) + (gain > 0 ? ' +' + kg(gain) : ''),
-                   p: M().nombreTexte(b.avance.tete.de) + ' → ' + kg(b.avance.tete.a) + ' à ' + M().repsTexte(b.avance.tete.reps) });
-    }
-    if (b.exercices.length) cases.push({ k: 'Exercice de la saison', m: sansParentheses(b.exercices[0].nom), p: repsTxt(b.exercices[0].reps) });
-    out.push({ cle: 'plaque', d: 0, plaque: { an: titre, qui: vue.qui || '', cases: cases.slice(0, 6), pied: titre,
-                                              heros: true, bouton: 'Partager ma saison' } });
-    return out;
-  }
-
   function ecrans(vue) {
-    if (vue.bilan.periode.type !== 'annee') return ecransDePeriode(vue);
+    if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
     var cmp = b.versus;
     out.push({ cle: 'ouverture', d: 4480, lab: 'TrainHub', chiffre: { v: p.libelle, craie: true },
@@ -628,7 +542,6 @@
     if (e.cle === 'ouverture') s.appendChild(el('p', 'a titre', e.titre));
     if (e.pile) s.appendChild(pile());
     if (e.mois) s.appendChild(barresDesMois(e.mois));
-    if (e.semaines) s.appendChild(barresDesSemaines(e.semaines));
     if (e.barre4) {
       var b3 = el('div', 'a barre4');
       ['rouge', 'or', 'bleu', 'vert'].forEach(function (c, i) {
@@ -723,20 +636,6 @@
       if (m.plusLourd && x.mois === m.plusLourd.mois) b.className = 'haut';
       d.appendChild(b);
       d.appendChild(doc.createTextNode(moisNom(x.mois).charAt(0).toUpperCase()));
-      box.appendChild(d);
-    });
-    return box;
-  }
-  // 98 — les semaines : la plus lourde en or ; sous chaque barre, le jour du lundi.
-  function barresDesSemaines(m) {
-    var box = el('div', 'a mois semaines');
-    var haut = m.plusLourde ? m.plusLourde.kg : 0;
-    m.liste.forEach(function (x) {
-      var d = el('div'), b = el('b');
-      b.dataset.h = String(haut ? Math.round(x.kg / haut * 130) : 0);
-      if (m.plusLourde && x.lundi === m.plusLourde.lundi) b.className = 'haut';
-      d.appendChild(b);
-      d.appendChild(doc.createTextNode(String(Number(x.lundi.slice(8, 10)))));
       box.appendChild(d);
     });
     return box;

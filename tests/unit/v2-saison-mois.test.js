@@ -1,9 +1,8 @@
 /** @jest-environment node */
 //
-// 98 — LES BILANS DE SAISON ET DE MOIS (BILANS-V1, décisions du 14-15/10/2026, maquette `maquette-saison-mois-v1.html`).
+// 98 — LE BILAN DU MOIS (la SAISON a été retirée le 12/12/2026) (BILANS-V1, décisions du 14-15/10/2026, maquette `maquette-saison-mois-v1.html`).
 // Le même moteur que l'année (`bilans.js`), le même lecteur (`annee.js`) ; seule la fenêtre change. Des fixtures
-// SYNTHÉTIQUES : chaque saison et chaque phase, un mois de moins de 3 semaines, le passage de décembre à l'hiver de
-// l'année suivante (l'hiver 2026 = déc. 2026 → févr. 2027), la reprise du contenu de l'ancien bilan du mois.
+// SYNTHÉTIQUES : un mois de moins de 3 semaines, la reprise du contenu de l'ancien bilan du mois.
 
 process.env.TZ = 'Europe/Paris';
 
@@ -44,98 +43,40 @@ function semaines(de, a, fn) {
 const bilan = (periode, seances, aujourdhui, autres) => Bilans.bilanDeLaPeriode(Object.assign({ periode,
   aujourdhui: aujourdhui || periode.fin, seances, exercices: CAT, pesees: [], paris: [], salle: { jours: 0, minutes: 0 } }, autres || {}));
 
-describe('98 — les saisons météorologiques', () => {
-  test('chaque saison, ses bornes et la saison d’avant', () => {
-    const p = (c) => { const x = Bilans.periodeDeLaSaison(c); return [x.debut, x.fin, x.precedente.cle, x.precedente.debut, x.precedente.fin]; };
-    expect(p('2026-printemps')).toEqual(['2026-03-01', '2026-05-31', '2025-hiver', '2025-12-01', '2026-02-28']);
-    expect(p('2026-ete')).toEqual(['2026-06-01', '2026-08-31', '2026-printemps', '2026-03-01', '2026-05-31']);
-    expect(p('2026-automne')).toEqual(['2026-09-01', '2026-11-30', '2026-ete', '2026-06-01', '2026-08-31']);
-    // L'hiver 2026 = décembre 2026 → février 2027 ; l'hiver 2027 finit un 29 février.
-    expect(p('2026-hiver')).toEqual(['2026-12-01', '2027-02-28', '2026-automne', '2026-09-01', '2026-11-30']);
-    expect(Bilans.periodeDeLaSaison('2027-hiver').fin).toBe('2028-02-29');
-    expect(Bilans.periodeDeLaSaison('2026-ete').precedente.libelle).toBe('le printemps');
-    expect(Bilans.periodeDeLaSaison('2026-11')).toBeNull();
+describe('12/12/2026 — la saison est retirée du moteur (décision d’Aurélien : « Retirer la saison »)', () => {
+  test('DISCRIMINANT — plus de période de saison, plus de nom de saison, plus de saison d’un jour', () => {
+    expect(Bilans.periodeDeLaSaison).toBeUndefined();
+    expect(Bilans.saisonDuJour).toBeUndefined();
+    expect(Bilans.nomDeSaison).toBeUndefined();
+    expect(Bilans.SAISONS).toBeUndefined();
+    expect(Profil.phaseAuJour).toBeUndefined();   // son seul lecteur était le nom de la saison
+    expect(Profil.phaseDe).toBeDefined();         // la phase du profil, elle, sert ailleurs
   });
-  test('la saison d’un jour : décembre ouvre l’hiver, janvier et février sont l’hiver de l’année d’avant', () => {
-    expect(Bilans.saisonDuJour('2026-11-30')).toBe('2026-automne');
-    expect(Bilans.saisonDuJour('2026-12-01')).toBe('2026-hiver');
-    expect(Bilans.saisonDuJour('2027-01-15')).toBe('2026-hiver');
-    expect(Bilans.saisonDuJour('2027-02-28')).toBe('2026-hiver');
-    expect(Bilans.saisonDuJour('2027-03-01')).toBe('2027-printemps');
-    expect(Bilans.saisonDuJour('2027-06-01')).toBe('2027-ete');
+  test('le bilan d’un mois ne porte plus « semaine par semaine »', () => {
+    expect(bilan(Bilans.periodeDuMois('2026-09'), semaines('2026-09-03', '2026-09-24', () => [['squat_barre', 120, 5]])).semaines).toBeUndefined();
   });
-  test('DISCRIMINANT — le nom suit la phase ; l’hiver est « Winter Arc » pour tout le monde', () => {
-    const t = {};
-    ['hiver', 'printemps', 'ete', 'automne'].forEach((s) => {
-      t[s] = ['prise_de_masse', 'seche', 'maintien'].map((ph) => Bilans.nomDeSaison(s, ph));
-    });
-    expect(t).toEqual({
-      hiver: ['Winter Arc', 'Winter Arc', 'Winter Arc'],
-      printemps: ['Spring Bulk', 'Summer Prep', 'Spring Arc'],
-      ete: ['Summer Bulk', 'Summer Shred', 'Summer Arc'],
-      automne: ['Bulk Season', 'Fall Cut', 'Fall Arc']
-    });
+  test('le lecteur ne sait plus lire une période de saison : aucun écran de saison', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/annee.js'), 'utf8');
+    expect(src).not.toMatch(/'saison'|periodeDeLaSaison|nomDeSaison|ecransDePeriode|barresDesSemaines/);
+    expect(typeof Annee.titreDe).toBe('function');
   });
-  test('la phase au début de la saison : vide = maintien ; commencée après le début = le défaut', () => {
-    const debut = '2026-09-01';
-    expect(Bilans.nomDeSaison('automne', Profil.phaseAuJour({ phase: null }, debut))).toBe('Fall Arc');
-    expect(Bilans.nomDeSaison('automne', Profil.phaseAuJour({ phase: 'maintien', phase_depuis: '2026-05-01T08:00:00Z' }, debut))).toBe('Fall Arc');
-    expect(Bilans.nomDeSaison('automne', Profil.phaseAuJour({ phase: 'prise_de_masse', phase_depuis: '2026-08-20T08:00:00Z' }, debut))).toBe('Bulk Season');
-    expect(Bilans.nomDeSaison('automne', Profil.phaseAuJour({ phase: 'seche' }, debut))).toBe('Fall Cut');
-    expect(Bilans.nomDeSaison('automne', Profil.phaseAuJour({ phase: 'seche', phase_depuis: '2026-10-02T08:00:00Z' }, debut))).toBe('Fall Arc');
+  // `periodeDemandee` (app.js) lue telle quelle : `?bilan=AAAA-MM` ouvre le mois, `?bilan=AAAA-saison` n'ouvre RIEN (repli : l'app normale).
+  const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const periodeDemandeeAvec = (recherche, actif) => {
+    const m = APP.match(/^  function periodeDemandee\b[\s\S]*?^  }/m);
+    if (!m) throw new Error('introuvable : periodeDemandee');
+    return require('vm').runInNewContext(m[0] + '; periodeDemandee();', { rechercheAuChargement: recherche, garde: { active: actif }, Bilans });
+  };
+  test('DISCRIMINANT — `?bilan=2026-automne` (et toute saison) n’ouvre aucune période ; `?bilan=2026-10` ouvre le mois', () => {
+    ['2026-automne', '2026-hiver', '2026-printemps', '2026-ete'].forEach((c) => expect(periodeDemandeeAvec('?bilan=' + c, true)).toBeNull());
+    expect(periodeDemandeeAvec('?bilan=2026-10', true).cle).toBe('2026-10');
+    expect(periodeDemandeeAvec('?bilan=2026-10', false)).toBeNull();   // hors production seulement
   });
-});
-
-describe('98 — la saison : comparaison, semaines, records', () => {
-  const ETE = semaines('2026-06-04', '2026-08-27', () => [['squat_barre', 120, 5], ['squat_barre', 95, 8], ['developpe_couche_barre', 100, 5],
-    ['souleve_de_terre_barre', 160, 3]]);
-  const AUTOMNE = semaines('2026-09-03', '2026-11-26', (k) => [['squat_barre', k === 6 ? 145 : 125, 5],
-    ['developpe_couche_barre', 100, 5], ['souleve_de_terre_barre', 170, 3], ['squat_barre', 100, k === 6 ? 20 : 8]]);
-  const p = Bilans.periodeDeLaSaison('2026-automne');
-  const b = bilan(p, ETE.concat(AUTOMNE));
-  test('contre l’été, et les tonnes seules comparées', () => {
-    expect(b.versus.mode).toBe('precedente');
-    expect(b.versus.libelle).toBe('l’été');
-    const kg = (l) => Bilan.volumeKg([].concat(...l.map((s) => s.series)));
-    expect(b.tonnes.kg).toBe(kg(AUTOMNE));
-    expect(b.tonnes.avant).toBe(kg(ETE));
-    expect(b.tonnes.ecart).toBe(kg(AUTOMNE) - kg(ETE));
-  });
-  test('semaine par semaine : des lundis, la plus lourde', () => {
-    expect(b.semaines.liste[0].lundi).toBe('2026-08-31');
-    expect(b.semaines.liste.every((x) => new Date(x.lundi + 'T12:00:00Z').getUTCDay() === 1)).toBe(true);
-    expect(b.semaines.plusLourde.lundi).toBe('2026-10-12');
-  });
-  test('les records : les nouvelles charges max seulement (le couché égale l’été : pas de record)', () => {
-    expect(b.records.map((r) => [r.slug, r.charge, r.avant])).toEqual([
-      ['souleve_de_terre_barre', 170, 160], ['squat_barre', 145, 120]]);
-  });
-  test('les écrans de la saison, dans l’ordre de la maquette ; « À la salle » juste après les tonnes', () => {
-    const bs = bilan(p, ETE.concat(AUTOMNE), null, { salle: { jours: 13, minutes: 13 * 75 }, paris: [{ jour: '2026-10-01', predite: 5, observee: 5 }] });
-    const e = Annee.ecrans({ bilan: bs, qui: 'aurel_br', nom: 'Fall Arc', jeu: null, aujourdhui: '2026-11-20' });   // PR 6 : la saison est en cours → « cet automne »
-    expect(e.map((x) => x.cle)).toEqual(['tonnes', 'salle', 'semaines', 'exercice', 'records', 'avance', 'plaque']);
-    expect(e[0].titre).toBe('Fall Arc');
-    expect(e[0].lab).toBe('septembre → novembre 2026');
-    expect(e[0].note).toMatch(/^\+[\d,]+\st par rapport à l’été$/);
-    expect(JSON.stringify(e[0].txt)).toMatch(/soulevées cet automne/);
-    // À la salle : un fait, jamais comparé.
-    expect(JSON.stringify(e[1])).not.toMatch(/[+−→]|l’été|comme|qu’/);
-    const plaque = e[e.length - 1].plaque;
-    expect(plaque.an).toBe('Fall Arc 2026');
-    expect(JSON.stringify(plaque)).not.toMatch(/pari|coach/i);
-    expect(Annee.titreDe({ bilan: bs, nom: 'Fall Arc' })).toBe('Fall Arc 2026');
-  });
-  test('le passage de décembre à l’hiver de l’année suivante : déc. 2026 et févr. 2027 dans « l’hiver 2026 »', () => {
-    const h = Bilans.periodeDeLaSaison('2026-hiver');
-    const s = AUTOMNE.concat(semaines('2026-12-03', '2027-02-25', () => [['squat_barre', 150, 3]]));
-    const bh = bilan(h, s, '2027-03-02');
-    expect(bh.versus.mode).toBe('precedente');
-    expect(bh.versus.libelle).toBe('l’automne');
-    expect(bh.tonnes.kg).toBe(13 * 450);
-    expect(bh.records.map((r) => r.charge)).toEqual([150]);
-    const e = Annee.ecrans({ bilan: bh, qui: '', nom: Bilans.nomDeSaison('hiver', 'prise_de_masse'), jeu: null });
-    expect(e[0].lab).toBe('décembre 2026 → février 2027');
-    expect(e[e.length - 1].plaque.an).toBe('Winter Arc 2026');
+  test('DISCRIMINANT — aucune annonce de saison, aucun bloc de saison, aucune lecture de la phase pour un nom de saison (sources lues)', () => {
+    const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/' + f), 'utf8');
+    expect(APP).not.toMatch(/periodeDeLaSaison|saisonDuJour|nomDeSaison|titreDeSaison|saisonDuSommaire|phaseAuJour|Ta saison/);
+    expect(lire('rendu.js')).not.toMatch(/blocSaison|bloc-saison|vue\.saison/);
+    expect(lire('profil.js')).not.toMatch(/phaseAuJour/);
   });
 });
 
@@ -265,7 +206,7 @@ describe('124 — les paris du mois : plus de fil de période (app.js)', () => {
 // 136 (audit du 16/10/2026, F5) — UN SEUL PÉRIMÈTRE DE RECORD. La presse du bilan : 200 × 8 en 2024, 180 × 8 en 11/2025,
 // 190 × 8 le 10/09/2026. Une machine : la médaille compare aux 12 mois avant la série (180) et salue 190 ; la saison
 // lisait toute la vie (200) et taisait le record. Elles lisent maintenant la même fenêtre, par la même fonction.
-describe('136 — F5 : la saison et la médaille, un seul périmètre de record', () => {
+describe('136 — F5 : le bilan et la médaille, un seul périmètre de record', () => {
   const Modele = require('../../v2/js/modele.js');
   const PRESSE = { slug: 'presse_a_cuisses', nom: 'Presse à cuisses', equipement: 'machine', mesure: 'charge_reps',
     muscles_primaires: ['quadriceps'], muscles_secondaires: [] };
@@ -273,8 +214,8 @@ describe('136 — F5 : la saison et la médaille, un seul périmètre de record'
   const s25 = seance('2025-11-13', [['presse_a_cuisses', 180, 8]]);
   const s26 = seance('2026-09-10', [['presse_a_cuisses', 190, 8]]);
   const toutes = [s24, s25, s26];
-  const automne = Bilans.periodeDeLaSaison('2026-automne');
-  const b = Bilans.bilanDeLaPeriode({ periode: automne, aujourdhui: '2026-11-30', seances: toutes, exercices: CAT.concat([PRESSE]),
+  const automne = Bilans.periodeDuMois('2026-09');
+  const b = Bilans.bilanDeLaPeriode({ periode: automne, aujourdhui: '2026-09-30', seances: toutes, exercices: CAT.concat([PRESSE]),
     pesees: [], paris: [], salle: { jours: 0, minutes: 0 } });
   const medaille = Modele.recordsBattus(toutes.slice(0, 2).map((s) => ({ debut: s.jour, series: s.series })),
     { debut: s26.jour, series: s26.series }, 0, Modele.optionsDeRecord(PRESSE)).records.filter((r) => r.type === 'charge_max')[0];
@@ -282,27 +223,27 @@ describe('136 — F5 : la saison et la médaille, un seul périmètre de record'
   test('DISCRIMINANT — la médaille du 10/09/2026 salue 190, contre 180 (11/2025) : 2024 est hors de sa fenêtre', () => {
     expect(medaille).toMatchObject({ valeur: 190, ancien: 180 });
   });
-  test('DISCRIMINANT — la saison dit le MÊME record : 190 kg, au-dessus de 180 (pas de 200, hors de la fenêtre)', () => {
+  test('DISCRIMINANT — le bilan dit le MÊME record : 190 kg, au-dessus de 180 (pas de 200, hors de la fenêtre)', () => {
     expect(b.records.filter((r) => r.slug === 'presse_a_cuisses').map((r) => [r.charge, r.avant, r.jour]))
       .toEqual([[medaille.valeur, medaille.ancien, '2026-09-10']]);
   });
-  test('une barre garde toute la vie : un squat à 200 en 2024 tait un 190 de l’automne', () => {
+  test('une barre garde toute la vie : un squat à 200 en 2024 tait un 190 de septembre', () => {
     const sq = [seance('2024-03-14', [['squat_barre', 200, 3]]), seance('2025-11-13', [['squat_barre', 180, 3]]),
       seance('2026-09-10', [['squat_barre', 190, 3]])];
-    const bs = Bilans.bilanDeLaPeriode({ periode: automne, aujourdhui: '2026-11-30', seances: sq, exercices: CAT,
+    const bs = Bilans.bilanDeLaPeriode({ periode: automne, aujourdhui: '2026-09-30', seances: sq, exercices: CAT,
       pesees: [], paris: [], salle: { jours: 0, minutes: 0 } });
     expect(bs.records).toEqual([]);
   });
-  test('la saison passe par la fonction de la médaille (`Modele.recordsDeLExercice`), pas une seconde règle', () => {
+  test('le bilan passe par la fonction de la médaille (`Modele.recordsDeLExercice`), pas une seconde règle', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/bilans.js'), 'utf8');
     expect(src).toMatch(/Mo\(\)\.recordsDeLExercice\(pour, jour, Mo\(\)\.optionsDeRecord\(index\[slug\] \|\| null\)\)\.lourde/);
   });
 });
 
 
-// ══ PR 6 des mots (14/11/2026) — LA STORY NOMME SA PÉRIODE : « ce mois-ci » / « cet été » / « cette année » seulement si la période
+// ══ PR 6 des mots (14/11/2026) — LA STORY NOMME SA PÉRIODE : « ce mois-ci » / « cette année » seulement si la période
 // contient aujourd'hui (`vue.aujourdhui`). CONFIGURATIONS DISCRIMINANTES : le même mois lu le mois d'après (J = 11/10/2026 pour
-// septembre, J = 20/09/2026 pendant), une saison écoulée, une année écoulée (la story 2025 s'ouvre toute l'année 2026), une semaine
+// septembre, J = 20/09/2026 pendant), une année écoulée (la story 2025 s'ouvre toute l'année 2026), une semaine
 // à cheval sur deux mois (du 28 sept. au 4 oct.).
 describe('PR 6 — la story nomme sa période (B1 à B9)', () => {
   const txt = (x) => (x ? JSON.stringify(x.txt) : '');
@@ -328,22 +269,9 @@ describe('PR 6 — la story nomme sa période (B1 à B9)', () => {
     expect(txt(e.find((x) => x.cle === 'tonnes'))).toMatch(/soulevées ce mois-ci/);
   });
 
-  test('un mois ou une saison vides disent leur période (« en septembre », « en été »), pas « ce mois-ci » / « cette saison »', () => {
+  test('un mois vide dit sa période (« en septembre »), pas « ce mois-ci » quand il est fini', () => {
     expect(lire(sept, [], '2026-10-11').find((x) => x.cle === 'vide').titre).toBe('Aucune série de travail en septembre.');
     expect(lire(sept, [], '2026-09-20').find((x) => x.cle === 'vide').titre).toBe('Aucune série de travail ce mois-ci.');
-    expect(lire(Bilans.periodeDeLaSaison('2026-ete'), [], '2026-10-11').find((x) => x.cle === 'vide').titre).toBe('Aucune série de travail en été.');
-    expect(lire(Bilans.periodeDeLaSaison('2026-ete'), [], '2026-07-15').find((x) => x.cle === 'vide').titre).toBe('Aucune série de travail cet été.');
-  });
-
-  test('une saison écoulée : « soulevées en été » ; pendant la saison : « cet été » (et « cet hiver » à cheval sur deux années)', () => {
-    const ete = Bilans.periodeDeLaSaison('2026-ete');
-    const s = semaines('2026-06-04', '2026-08-27', () => [['squat_barre', 120, 5]]);
-    expect(txt(lire(ete, s, '2026-10-11').find((x) => x.cle === 'tonnes'))).toMatch(/soulevées en été/);
-    expect(txt(lire(ete, s, '2026-08-27').find((x) => x.cle === 'tonnes'))).toMatch(/soulevées cet été/);
-    const hiver = Bilans.periodeDeLaSaison('2026-hiver');
-    const h = semaines('2026-12-03', '2027-02-25', () => [['squat_barre', 150, 3]]);
-    expect(txt(lire(hiver, h, '2027-01-20').find((x) => x.cle === 'tonnes'))).toMatch(/soulevées cet hiver/);
-    expect(txt(lire(hiver, h, '2027-03-02').find((x) => x.cle === 'tonnes'))).toMatch(/soulevées en hiver/);
   });
 
   test('l’année : la story 2025 ouverte en 2026 dit « en 2025 » (jamais « cette année »), la 2026 ouverte en 2026 dit « cette année »', () => {
@@ -353,23 +281,5 @@ describe('PR 6 — la story nomme sa période (B1 à B9)', () => {
     const s = semaines('2025-01-02', '2025-03-01', () => [['squat_barre', 100, 5]]);
     const jeu = { debut: { niveau: { niveau: 3 }, succes: { nombre: 4 } }, fin: { niveau: { niveau: 7 }, succes: { nombre: 10 } } };
     expect(JSON.stringify(lire(Bilans.periodeDeLAnnee(2025), s, '2026-02-10', { jeu }).find((x) => x.cle === 'jeu').lignes)).toMatch(/6 succès gagnés en 2025/);
-  });
-
-  test('B6 — (la saison ; le mois n’a plus cet écran) la semaine la plus lourde : « semaine du 14 sept. » (entière) ; à cheval : les jours comptés seuls', () => {
-    const automne = Bilans.periodeDeLaSaison('2026-automne');
-    const lourde = (jours) => {
-      const seances = jours.map(([j, kg]) => seance(j, [['squat_barre', kg, 5]]));
-      const b = bilan(automne, seances, '2026-11-30');
-      return { b, e: Annee.ecrans({ bilan: b, qui: '', jeu: null, records: [], paris: null, aujourdhui: '2026-12-11' }) };
-    };
-    // Semaine entière du 14 au 20 : la plus lourde.
-    const a = lourde([['2026-09-15', 200], ['2026-09-17', 200], ['2026-09-22', 100]]);
-    expect(a.b.semaines.plusLourde.tronquee).toBe(false);
-    expect(txt(a.e.find((x) => x.cle === 'semaines'))).toMatch(/semaine du 14\u00a0sept\., /);
-    // La semaine du 31 août au 6 sept. : seuls les jours de septembre comptent dans l'automne (du 1er au 6).
-    const c = lourde([['2026-09-02', 200], ['2026-09-04', 200], ['2026-09-15', 100]]);
-    expect(c.b.semaines.plusLourde).toMatchObject({ lundi: '2026-08-31', du: '2026-09-01', au: '2026-09-06', tronquee: true });
-    expect(txt(c.e.find((x) => x.cle === 'semaines'))).toMatch(/du 1er au 6\u00a0sept\., /);
-    expect(txt(c.e.find((x) => x.cle === 'semaines'))).not.toMatch(/semaine du|comptés/);
   });
 });

@@ -788,7 +788,7 @@
       return dernier;
     }
 
-    // LES ORS D'UNE PÉRIODE (l'année, la saison) : « N ors gagnés, M encore en titre au 31/12 ». N = les médailles OR des séances de la période
+    // LES ORS D'UNE PÉRIODE (l'année) : « N ors gagnés, M encore en titre au 31/12 ». N = les médailles OR des séances de la période
     // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont la charge la plus lourde À LA FIN de la
     // période (`Modele.recordsDeLExercice(...).lourde`, la fonction de la médaille et du bilan) a été posée DANS la période — l'or n'est
     // pas détrôné. Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).

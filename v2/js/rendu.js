@@ -1718,7 +1718,7 @@
     return bloc;
   }
 
-  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, la saison, regroupés en UNE ligne qui s'ouvre sur les trois (les
+  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, regroupés en UNE ligne qui s'ouvre sur les trois (les
   // mêmes blocs, les mêmes destinations). Absente s'il n'y en a aucune.
   function blocRetrospectives(blocs, noms) {
     var env = el('div', 'bloc-retro');
@@ -1882,14 +1882,6 @@
     var bloc = coquilleBloc('Ton année ' + v.an, '', false);
     bloc.classList.add('neuf', 'bloc-annee');
     bloc.appendChild(el('div', 'bloc-ligne', 'Ton année sous la barre, à faire défiler.'));
-    bloc.addEventListener('click', v.surChoix);
-    return bloc;
-  }
-  // 98 — la saison écoulée (« Fall Arc 2026 ») : la saison suivante durant, elle s'ouvre plein écran.
-  function blocSaison(v) {
-    var bloc = coquilleBloc(v.titre, '', false);
-    bloc.classList.add('neuf', 'bloc-saison');
-    bloc.appendChild(el('div', 'bloc-ligne', 'Ta saison sous la barre, à faire défiler.'));
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
@@ -2523,7 +2515,6 @@
     // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
     if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
     if (vue.annee) { retro.push(blocAnnee(vue.annee)); noms.push('ton année'); }
-    if (vue.saison) { retro.push(blocSaison(vue.saison)); noms.push(vue.saison.titre); }
     if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));
     if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
     cible.appendChild(blocVolume(vue.volume));

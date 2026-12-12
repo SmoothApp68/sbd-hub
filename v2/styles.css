@@ -3007,7 +3007,6 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .annee .mois div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;font-size:12px;color:var(--cendre)}
 .annee .mois b{display:block;width:100%;height:0;border-radius:4px 4px 1px 1px;background:var(--rayure);transition:height 1s cubic-bezier(.2,.8,.2,1)}
 .annee .mois b.haut{background:var(--or)}
-.annee .mois.semaines{gap:3px}.annee .mois.semaines div{font-size:12px}
 .annee .ligne button.v{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:var(--craie);font:inherit;font-size:18px;font-weight:650;cursor:pointer;text-decoration:underline;text-decoration-color:var(--annee-blanc-38);text-underline-offset:3px}
 .annee .detail{padding:10px 14px;border-radius:14px;background:var(--fonte)}.annee .detail[hidden]{display:none}.annee .detail .txt{font-size:15px;margin-top:8px}
 .annee .barre4{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:10px 0 4px;background:var(--fonte)}

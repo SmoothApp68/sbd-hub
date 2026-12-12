@@ -425,6 +425,28 @@
       return memo;
     }
 
+    // BILANS-V2 §1.1 — LE TRI DES EXERCICES FRÉQUENTS, extrait pour être partagé : les slugs des exercices qui ont au moins une série
+    // de travail dans les séances que `dedans(séance)` retient, du plus fait (le nombre de séances qui les portent) au moins fait ; à
+    // égalité, le plus récent (le rang de la séance dans le corpus). « Tes exercices » (Progression, fenêtre glissante) et l'ordre de
+    // la période (`ordreDeLaPeriode`) le lisent TOUS DEUX : aucun changement de résultat pour Progression.
+    function exercicesFrequents(c, dedans) {
+      var compte = {};
+      (c.seances || []).forEach(function (s, rang) {
+        if (!s || !dedans(s)) return;
+        var vus = {};
+        c.seriesDe(s.id).forEach(function (x) {
+          if (!x || !x.exercise_slug || !Modele.estTravail(x) || vus[x.exercise_slug]) return;
+          vus[x.exercise_slug] = true;
+          var k = compte[x.exercise_slug] || (compte[x.exercise_slug] = { slug: x.exercise_slug, n: 0, rang: rang });
+          k.n++;
+          if (rang < k.rang) k.rang = rang;
+        });
+      });
+      return Object.keys(compte).map(function (k) { return compte[k]; })
+        .sort(function (a, b) { return b.n - a.n || a.rang - b.rang; })
+        .map(function (k) { return k.slug; });
+    }
+
     // 206/220 — « TES EXERCICES » de Progression : au plus `combien` (4) exercices, des SLUGS, jamais un calcul d'écran.
     //   (a) seulement les exercices mesurés en charge × reps (le catalogue : `mesure === 'charge_reps'`) — jamais le cardio, le temps
     //       ni le poids du corps seul ; et qui ont au moins 2 points dans la fenêtre (`o.fenetre(points)`, les 6 mois de la courbe)
@@ -439,18 +461,10 @@
       o = o || {};
       var semaines = o.semaines || 8, combien = o.combien || 4;
       var t0 = new Date(maintenant.getTime() - semaines * 7 * 86400000).getTime();
-      var catalogue = c.catalogue() || {}, compte = {};
-      (c.seances || []).forEach(function (s, rang) {
-        var t = s && s.debut ? new Date(s.debut).getTime() : NaN;
-        if (isNaN(t) || t < t0 || t > maintenant.getTime()) return;
-        var vus = {};
-        c.seriesDe(s.id).forEach(function (x) {
-          if (!x || !x.exercise_slug || !Modele.estTravail(x) || vus[x.exercise_slug]) return;
-          vus[x.exercise_slug] = true;
-          var k = compte[x.exercise_slug] || (compte[x.exercise_slug] = { slug: x.exercise_slug, n: 0, rang: rang });
-          k.n++;
-          if (rang < k.rang) k.rang = rang;
-        });
+      var catalogue = c.catalogue() || {};
+      var frequentsDeLaFenetre = exercicesFrequents(c, function (s) {
+        var t = s.debut ? new Date(s.debut).getTime() : NaN;
+        return !(isNaN(t) || t < t0 || t > maintenant.getTime());
       });
       var admis = {};
       function admissible(slug) {
@@ -465,9 +479,7 @@
       }
       // Paresseux : `admissible` lit les points d'un exercice (un balayage des séances) ; on ne le demande que pour les
       // candidats qu'on est sur le point de poser, jamais pour les cent exercices d'une séance.
-      var frequents = Object.keys(compte).map(function (k) { return compte[k]; })
-        .sort(function (a, b) { return b.n - a.n || a.rang - b.rang; })
-        .map(function (k) { return k.slug; }).filter(function (s) { return !!catalogue[s] && catalogue[s].mesure === 'charge_reps'; });
+      var frequents = frequentsDeLaFenetre.filter(function (s) { return !!catalogue[s] && catalogue[s].mesure === 'charge_reps'; });
       var barres = frequents.filter(function (s) { return catalogue[s].equipement === 'barre'; });
       var autres = frequents.filter(function (s) { return catalogue[s].equipement !== 'barre'; });
       var sortie = [];
@@ -496,6 +508,31 @@
                               slugs: racine.THBilans.ceQuiAvance(entreeDuBilan(c, periode, maintenant, autres)) };
       }
       return memo.slugs;
+    }
+
+    // BILANS-V2 §1.1 — L'ORDRE DES EXERCICES D'UNE PÉRIODE (« Ton année », écrans `avance` et `charge`) : les slugs, SANS coupe, sur les
+    // séances terminées de [`periode.debut`, `periode.fin`] (pas la fenêtre glissante de Progression, pas de seuil de points : le seuil de
+    // séries est celui de chaque écran). Dans l'ordre : les priorités du profil (`priorites`, ce qui est au catalogue) → les exercices
+    // à la barre les plus faits → les autres exercices en charge × reps les plus faits → les exercices mesurés en reps sans charge
+    // ajoutée ni assistance (le poids du corps). Même tri que « Tes exercices » (`exercicesFrequents`). Un fait : rien n'est jugé ici.
+    function ordreDeLaPeriode(c, periode, priorites) {
+      var catalogue = c.catalogue() || {};
+      var frequents = exercicesFrequents(c, function (s) {
+        if (!s.debut || s.statut === 'en_cours') return false;
+        var jour = Moteur.jourCivil(s.debut);
+        return !!jour && jour >= periode.debut && jour <= periode.fin;
+      }).filter(function (slug) { return !!catalogue[slug]; });
+      var sortie = [];
+      function poser(slug) { if (catalogue[slug] && sortie.indexOf(slug) < 0) sortie.push(slug); }
+      (priorites || []).forEach(poser);
+      var chargees = frequents.filter(function (slug) { return catalogue[slug].mesure === 'charge_reps'; });
+      chargees.filter(function (slug) { return catalogue[slug].equipement === 'barre'; }).forEach(poser);
+      chargees.filter(function (slug) { return catalogue[slug].equipement !== 'barre'; }).forEach(poser);
+      frequents.filter(function (slug) {
+        var exo = catalogue[slug];
+        return exo.mesure === 'reps' && exo.charge !== 'ajoutee' && exo.charge !== 'assistance';
+      }).forEach(poser);
+      return sortie;
     }
 
     // 149 (MOTEUR §9.17 ter) — LES TENUES MAX D'UNE FIGURE : pour chaque séance faite qui porte l'exercice, sa meilleure
@@ -2106,6 +2143,9 @@
       return {
         periode: periode,
         aujourdhui: auj,
+        compte: o.compte || '',   // le tirage stable de l'objet des tonnes (par compte et par période)
+        // BILANS-V2 §1.1 : l'ordre des exercices de la période (les priorités du profil d'abord), lu par `avance` et `charge`.
+        ordre: o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [],
         seances: seances,
         salle: tempsALaSalle(c, periode.debut, auj && auj < periode.fin ? auj : periode.fin),
         exercices: Object.keys(index).map(function (slug) { return index[slug]; }),
@@ -2142,14 +2182,162 @@
     var memoBilans = {};
     function bilanDePeriode(c, periode, aujourdhui, autres) {
       var o = autres || {}, catalogue = c.catalogue();
+      // BILANS-V2 §1.1 : les priorités du profil (celles du catalogue) et le compte entrent dans la clé : changer une priorité change l'ordre.
+      var priorites = (o.priorites || []).filter(function (k) { return !!(catalogue && catalogue[k]); });
       var cle = cleDuCorpus(c) + '|' +
-        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length;
+        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '');
       var ici = periode.type + ':' + periode.cle, m = memoBilans[ici];
       if (!m || m.cle !== cle || m.catalogue !== catalogue) {
         m = memoBilans[ici] = { cle: cle, catalogue: catalogue,
-                                bilan: racine.THBilans.bilanDeLaPeriode(entreeDuBilan(c, periode, aujourdhui, o)) };
+                                bilan: racine.THBilans.bilanDeLaPeriode(entreeDuBilan(c, periode, aujourdhui,
+                                  Object.assign({}, o, { priorites: priorites, avecOrdre: true }))) };
       }
       return m.bilan;
+    }
+
+    // ── BILANS-V2 §8 — LES MÉDAILLES DE L'ANNÉE (écran `medailles`) ──────────────────────────────────────────────────────
+    //
+    // AUCUN SECOND CALCUL DE MÉDAILLE. La règle (or, argent, bronze ; une médaille par exercice et par séance ; aucune à la première séance) est
+    // celle de PR #849 : `recordsDeLaSeance` porte le `niveau` (`Modele.niveauDesRecords`) ; `medaillesParNiveau` en fait le total et les trois
+    // listes ; `orsDeLaPeriode` dit « N ors gagnés, M encore en titre ». Ici, UN SEUL CHOIX : les trois du premier plan — pour chaque niveau, la
+    // médaille au plus gros écart `valeur − ancien` (le premier record de la série qui a un ancien ; sans ancien, 0), à égalité la plus récente,
+    // puis l'ordre des exercices ; hors l'exercice de `charge` et celui d'`avance` du bilan (qu'un autre écran a déjà montrés), un par exercice.
+    // Mémorisée AVEC le bilan (même clé, même moment). Rend
+    //   `{ total, niveaux: { or, argent, bronze }, ors, medailles: [{ niveau, slug, exercice, charge, reps, jour, ancien, type, ecart }] }`.
+    // Un fait : rien n'est jugé.
+    function medaillesDeLAnnee(c, periode, aujourdhui, autres) {
+      var bilan = bilanDePeriode(c, periode, aujourdhui, autres);
+      var m = memoBilans[periode.type + ':' + periode.cle];
+      if (m && m.bilan === bilan && m.medailles) return m.medailles;
+      var auj = Moteur.jourCivil(aujourdhui), fin = auj && auj < periode.fin ? auj : periode.fin;
+      var index = c.catalogue() || {};
+      var exclus = {};
+      if (bilan.charge) exclus[bilan.charge.slug] = true;
+      if (bilan.avance && bilan.avance.choisi) exclus[bilan.avance.choisi.slug] = true;
+      var entrees = [], serieDe = {}, encours = {};
+      (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
+      seancesAvecSeries(c).forEach(function (se) {
+        if (!se || encours[se.id]) return;
+        var jour = se.debut ? Moteur.jourCivil(se.debut) : null;
+        if (!jour || jour < periode.debut || jour > fin) return;
+        se.series.forEach(function (x) { if (x && x.id) serieDe[x.id] = x; });
+        recordsDeLaSeance(c, se).forEach(function (r) { entrees.push({ entree: r, jour: jour }); });
+      });
+      var par = medaillesParNiveau(entrees.map(function (x) { return x.entree; }));
+      var choix = {};
+      entrees.forEach(function (x) {
+        var r = x.entree, niv = r.niveau;
+        if (!niv || exclus[r.slug]) return;
+        // Le record qui FAIT le niveau de la série (la même fonction que la médaille), à défaut le premier.
+        var rec = r.records.filter(function (y) { return Modele.niveauDesRecords([y]) === niv; })[0] || r.records[0];
+        var ecart = rec && rec.ancien !== null && rec.ancien !== undefined ? Number(rec.valeur) - Number(rec.ancien) : 0;
+        var s = serieDe[r.serieId], reps = s ? Number(s.reps) : NaN, charge = s ? Number(s.charge_kg) : NaN;
+        var med = { niveau: niv, slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug,
+                    charge: isFinite(charge) ? charge : null, reps: isFinite(reps) ? reps : null, jour: x.jour,
+                    ancien: rec && rec.ancien !== undefined ? rec.ancien : null, type: rec ? rec.type : null, ecart: ecart };
+        var cur = choix[niv];
+        if (cur && (cur.ecart > ecart || (cur.ecart === ecart && cur.jour >= x.jour))) return;
+        choix[niv] = med;
+      });
+      var premier = [], vus = {};
+      Modele.NIVEAUX_DES_MEDAILLES.forEach(function (niv) {
+        var med = choix[niv];
+        if (med && !vus[med.slug]) { vus[med.slug] = true; premier.push(med); }
+      });
+      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length },
+                  ors: orsDeLaPeriode(c, periode, aujourdhui), medailles: premier };
+      if (m && m.bilan === bilan) m.medailles = out;
+      return out;
+    }
+
+    // ── BILANS-V2 §8 — LA SALLE DES SCÈNES (écrans `avance` et `charge`) ────────────────────────────────────────────────────
+    //
+    // `pasDeLaPile(charges, repli)` : PUR. Le pas d'une pile de plaques (machine, poulie), déduit de l'historique : le MODE des écarts entre
+    // charges DISTINCTES consécutives (5 si la personne monte de 5 en 5, 2,5, 7,5…) ; à égalité, le plus petit. Un historique pauvre
+    // (moins de 3 écarts, ou aucun écart répété) ne dit rien : le repli du matériel (`Moteur.REPLI_MATERIEL`, 5 kg une machine, 2,5 une poulie).
+    var PILE_ECARTS_MIN = 3, PILE_REPETITION_MIN = 2;
+    function pasDeLaPile(charges, repli) {
+      var vues = {}, liste = [];
+      (charges || []).forEach(function (x) {
+        var n = Number(x);
+        if (x === null || x === '' || !isFinite(n) || n <= 0) return;
+        var k = Math.round(n * 100);
+        if (!vues[k]) { vues[k] = true; liste.push(k); }
+      });
+      liste.sort(function (a, b) { return a - b; });
+      var ecarts = {}, nb = 0;
+      for (var i = 1; i < liste.length; i++) { var e = liste[i] - liste[i - 1]; ecarts[e] = (ecarts[e] || 0) + 1; nb++; }
+      if (nb < PILE_ECARTS_MIN) return repli;
+      var best = null;
+      Object.keys(ecarts).map(Number).sort(function (a, b) { return a - b; }).forEach(function (e) {
+        if (best === null || ecarts[e] > ecarts[best]) best = e;
+      });
+      return ecarts[best] >= PILE_REPETITION_MIN ? best / 100 : repli;
+    }
+    // Le type de scène d'un exercice : le lest (charge ajoutée : des disques à la ceinture), les haltères (un rack de paires), la barre (la
+    // barre chargée de disques), la machine ou la poulie (une pile de plaques) ; `null` : aucune scène (aide, Smith, kettlebell, élastique…).
+    function sceneDe(exo) {
+      if (!exo || exo.charge === 'assistance' || exo.charge === 'elastique') return null;
+      if (exo.charge === 'ajoutee') return 'lest';
+      if (exo.equipement === 'haltere') return 'halteres';
+      if (exo.equipement === 'barre') return 'barre';
+      if (exo.equipement === 'machine' || exo.equipement === 'poulie') return 'machine';
+      return null;
+    }
+    // Les crans d'un rack d'haltères, EN CHARGE NOTÉE (aux haltères la charge notée est la PAIRE, MOTEUR §10.1 : le rack numérote la paire ;
+    // un exercice à un bras note l'haltère tenu) : les tranches déclarées dans `ma_salle.halteres` (par haltère : × 2 pour la paire), sinon le
+    // repli du matériel (la paire : +2 jusqu'à 20 kg, +4 au-delà ; à un bras : +1 jusqu'à 10 kg, +2 au-delà), jusqu'à `max` ; les charges
+    // notées (`notees`) s'y ajoutent toujours : le rack montre ce qui a été soulevé.
+    function cransDHalteres(profil, exo, max, notees) {
+      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo), facteur = paire ? 2 : 1;
+      var declarees = profil && profil.ma_salle && profil.ma_salle.halteres ? Profil.tranchesDe(profil.ma_salle.halteres).filter(function (t) {
+        return t && isFinite(t.jusqua) && t.jusqua > 0 && isFinite(t.pas) && t.pas > 0;
+      }) : [];
+      var liste = [];
+      if (declarees.length) {
+        Profil.chargesDesTranches(declarees).forEach(function (v) { liste.push(Math.round(v * facteur * 100) / 100); });
+      } else {
+        var r = Moteur.REPLI_MATERIEL[paire ? 'haltere' : 'haltere_seul'], v = 0;
+        while (v < max - 1e-9 && liste.length < 400) {
+          v = Math.round((v + (v >= r.bascule - 1e-9 ? r.pasLourd : r.pas)) * 100) / 100;
+          liste.push(v);
+        }
+      }
+      liste = liste.filter(function (v) { return v <= max + 1e-9; });
+      (notees || []).forEach(function (v) { if (liste.indexOf(v) < 0) liste.push(v); });
+      return liste.sort(function (a, b) { return a - b; });
+    }
+    // Les charges notées d'un exercice sur la fenêtre de son matériel (12 mois pour une machine, une poulie, des haltères : `plancherDuMateriel`,
+    // la même que la médaille), toutes séries confondues (une chauffe dit aussi un cran de la pile).
+    function chargesNoteesDe(c, slug, exo, aujourdhui) {
+      var plancher = Moteur.plancherDuMateriel(exo.equipement, aujourdhui), out = [];
+      seancesDuSlug(c, slug).forEach(function (g) {
+        var t = new Date(g.debut).getTime();
+        if (plancher !== null && !(t >= plancher)) return;
+        g.series.forEach(function (x) { var v = Number(x.charge_kg); if (x.charge_kg !== null && x.charge_kg !== '' && isFinite(v) && v > 0) out.push(v); });
+      });
+      return out;
+    }
+    // LA SALLE D'UNE SCÈNE, assemblée une fois, d'après le profil et l'historique : `charges` (les charges que la scène montre, par ex. `[a, b]`).
+    //   { kind, barre, disques, pas, nb, crans, paire }  — seuls les champs du `kind` sont posés :
+    //   barre : `barre` (`Profil.barreDe`) et `disques` PRÉSENTS de la salle (`Profil.disquesPresentsDuProfil`, du plus lourd au plus léger) ;
+    //   lest  : `disques` ; machine : `pas` (`pasDeLaPile`) et `nb` de plaques pour atteindre la plus grande charge ;
+    //   halteres : `crans` (en charge notée) et `paire`.
+    // `null` sans exercice au catalogue ; `kind: null` quand l'exercice n'a pas de scène.
+    function salleDeLaScene(c, profil, slug, charges, aujourdhui) {
+      var exo = (c.catalogue() || {})[slug];
+      if (!exo) return null;
+      var Profil = racine.THProfil, kind = sceneDe(exo);
+      var vues = (charges || []).map(Number).filter(function (v) { return isFinite(v) && v > 0; });
+      var max = vues.length ? Math.max.apply(null, vues) : 0, out = { kind: kind };
+      if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesPresentsDuProfil(profil); }
+      if (kind === 'lest') out.disques = Profil.disquesPresentsDuProfil(profil);
+      if (kind === 'machine') {
+        out.pas = pasDeLaPile(chargesNoteesDe(c, slug, exo, aujourdhui), Moteur.REPLI_MATERIEL[exo.equipement].pas);
+        out.nb = max > 0 ? Math.ceil(max / out.pas - 1e-9) : 0;
+      }
+      if (kind === 'halteres') { out.paire = !Modele.unSeulHaltere(exo); out.crans = cransDHalteres(profil, exo, max, vues); }
+      return out;
     }
 
     // Les faits du jeu au début et à la fin d'une période (l'écran du jeu du bilan) : `faitsDuJeu` sur le corpus
@@ -2747,8 +2935,12 @@
       seancesAvecDouleurParExercice: seancesAvecDouleurParExercice,
       entreeFatigue: entreeFatigue,
       entreeDuBilan: entreeDuBilan,
+      ordreDeLaPeriode: ordreDeLaPeriode,
       tempsALaSalle: tempsALaSalle,
       bilanDePeriode: bilanDePeriode,
+      medaillesDeLAnnee: medaillesDeLAnnee,
+      pasDeLaPile: pasDeLaPile,
+      salleDeLaScene: salleDeLaScene,
       faitsDuJeuDeLaPeriode: faitsDuJeuDeLaPeriode,
       entreeDuParcours: entreeDuParcours,
       parcoursDe: parcoursDe,

@@ -2385,9 +2385,13 @@
   //     v2_086, depuis 104) et sur l'appareil — elle ne revient pas sur un autre appareil.
   var Bilans = racine.THBilans, Annee = racine.THAnnee, PartageImage = racine.THPartageImage;
   var PREMIERE_ANNEE = 2026;
+  // BILANS-V2 §1.1 : ce que l'entrée du bilan reçoit en plus du corpus — les pesées, les priorités du profil (l'ordre des exercices de la
+  // période les lit en premier ; elles sont dans la clé du mémo) et le compte (le tirage stable de l'objet des tonnes).
+  function autresDuBilan() {
+    return { pesees: local.pesees || [], priorites: Profil.prioritesDe(profil), compte: idUtilisateur() || '' };
+  }
   function bilanDeLAnnee(an) {
-    return faits.bilanDePeriode(corpus(), Bilans.periodeDeLAnnee(an), new Date(),
-                         { pesees: local.pesees || [] });
+    return faits.bilanDePeriode(corpus(), Bilans.periodeDeLAnnee(an), new Date(), autresDuBilan());
   }
   function anneeDuSommaire() {
     var an = new Date().getFullYear() - 1;
@@ -2404,8 +2408,7 @@
   // (`faits.recordsDuMois`, tous au toucher : la liste des records du mois). Le nom de la saison suit la phase du profil au début de la saison (`Profil.phaseAuJour`).
   // Ce que l'app ajoute ne décide rien : QUAND le bloc et l'annonce paraissent. Rien n'est écrit en base, sauf la période annoncée (104).
   function bilanPeriode(periode) {
-    return faits.bilanDePeriode(corpus(), periode, new Date(),
-                                { pesees: local.pesees || [] });
+    return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
   }
   function titreDeSaison(cle) {
     var p = Bilans.periodeDeLaSaison(cle);
@@ -2430,6 +2433,16 @@
     };
     // « N ors gagnés, M encore en titre au 31/12 » : une seule fonction (`faits.orsDeLaPeriode`), jamais recomptée par l'écran.
     if (periode.type === 'annee' || periode.type === 'saison') vue.ors = faits.orsDeLaPeriode(corpus(), periode, new Date());
+    // BILANS-V2 §8 — la séquence 3D de l'année : les médailles (la règle de #849, le choix des trois du premier plan) et la salle des scènes
+    // d'`avance` et de `charge` (barre et disques présents, pas de la pile). Lecture seule : rien ne se calcule dans un écran.
+    if (periode.type === 'annee') {
+      // `?lecteur=2d` : le lecteur 2D (le repli) sur demande, pour le banc et pour les appareils sans 3D ; rien d'autre ne change.
+      vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
+      var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
+      vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
+      if (ba && ba.choisi) vue.salleAvance = faits.salleDeLaScene(corpus(), profil, ba.choisi.slug, [ba.choisi.de, ba.choisi.a], moment);
+      if (bc) vue.salleCharge = faits.salleDeLaScene(corpus(), profil, bc.slug, [bc.avant, bc.kg], moment);
+    }
     if (periode.type === 'saison') vue.nom = Bilans.nomDeSaison(periode.saison, Profil.phaseAuJour(profil, periode.debut));
     if (periode.type === 'mois') {
       var mois = periode.cle;

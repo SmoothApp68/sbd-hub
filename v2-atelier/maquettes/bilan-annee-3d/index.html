@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ton année 2026 — la séquence (tes données)</title>
+<meta name="claude:search" content="Séquence complète du bilan de l’année 2026 de TrainHub, façon stories verticales, réglée sur les données réelles d’un utilisateur : ouverture « 2026 » gravé dans l’acier, tonnes soulevées, muscle de l’année, ce qui a le plus avancé, médailles, meilleur enchaînement de tractions, plaque finale. Barre de progression segmentée, avance automatique, toucher à droite ou à gauche pour naviguer, appui long pour mettre en pause.">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--acier:#161a1f;--craie:#ece8df;--cendre:#9aa3ad;--or:#d9b45a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0f1216;color:var(--craie);font-family:"Archivo",system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tel{position:relative;width:min(100vw,400px);height:min(100dvh,780px);overflow:hidden;border-radius:18px;
+  background:radial-gradient(140% 70% at 50% 0%,#1d232a 0%,var(--acier) 60%);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+@media (max-width:400px),(max-height:780px){.tel{border-radius:0}}
+.tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;pointer-events:none;background:transparent}
+.tel iframe.on{visibility:visible}
+#ouv{position:absolute;inset:0;display:none}
+#ouv.on{display:block}
+#ouv canvas{position:absolute;inset:0;width:100%;height:100%}
+.bar{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:3px;z-index:8;pointer-events:none}
+.bar i{flex:1;height:3px;border-radius:2px;background:#ffffff26;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--craie)}
+.ex{position:absolute;top:24px;right:14px;z-index:8;font:600 11px "Archivo",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cendre);border:1px solid #ffffff2e;border-radius:12px;padding:3px 9px;pointer-events:none;display:none}
+.ex.on{display:block}
+#toucher{position:absolute;inset:0;z-index:9;cursor:pointer}
+.bar,.ex{transition:opacity .2s}
+.tel.hold .bar,.tel.hold .ex{opacity:0}
+.repos[hidden]{display:none}
+.repos{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 15px "Archivo",system-ui,sans-serif;color:var(--cendre);pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+<div class="tel" id="tel" aria-label="Ton année 2026, en stories">
+  <div class="repos" id="repos" hidden>Chargement…</div>
+  <div id="ouv" class="on"><canvas id="craie" aria-label="2026"></canvas></div>
+  <div class="bar" id="bar"></div>
+  <div class="ex on" id="ex">Tes données · au 11 déc. 2026</div>
+  <div id="toucher"></div>
+</div>
+<script>
+(function(){
+'use strict';
+/* ordre voulu : médailles entre avancé et charge */
+var ECRANS=[null,'tonnes.html','muscle.html','avance.html','medailles.html','charge.html','plaque.html'];
+var N=ECRANS.length,OUV=3.2,SECOURS=6;
+var tel=document.getElementById('tel'),bar=document.getElementById('bar'),ex=document.getElementById('ex'),ouv=document.getElementById('ouv'),repos=document.getElementById('repos');
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var frames=[],pret=[],sans3d=[],bs=[],k;
+for(k=0;k<N;k++){
+  var i=document.createElement('i'),b=document.createElement('b');i.appendChild(b);bar.appendChild(i);bs.push(b);
+  if(k>0){var f=document.createElement('iframe');f.title=ECRANS[k].replace('.html','');f.setAttribute('aria-hidden','true');f.tabIndex=-1;tel.insertBefore(f,ouv);frames[k]=f;}
+}
+var cur=-1,prog=0,paused=false,attend=false,horloge=false,tEcran=0,dernierT=0,fini=false;
+function dire(n,m){var f=frames[n];if(f&&f.contentWindow)try{f.contentWindow.postMessage({bilan:m},'*');}catch(e){}}
+function charger(n){if(n>0&&n<N&&!frames[n].getAttribute('src'))frames[n].setAttribute('src',ECRANS[n]);}
+function aller(n){
+  n=Math.max(0,Math.min(N-1,n));
+  if(cur>0){dire(cur,'arret');frames[cur].classList.remove('on');}
+  cur=n;prog=0;tEcran=0;paused=false;fini=false;tel.classList.remove('hold');
+  charger(n);charger(n+1);charger(n+2);
+  ouv.classList.toggle('on',n===0);ex.classList.toggle('on',n===0);
+  if(n===0){attend=false;horloge=true;repos.hidden=true;}
+  else{frames[n].classList.add('on');horloge=reduce||sans3d[n];attend=!pret[n]&&!horloge;repos.hidden=!attend;
+    if(pret[n]&&!horloge)dire(n,'jouer');dernierT=performance.now();}
+  barres();
+}
+function suivant(){if(cur<N-1)aller(cur+1);}
+function precedent(){aller(cur>0?cur-1:0);}
+function barres(){bs.forEach(function(b,j){b.style.width=(j<cur?100:j>cur?0:Math.max(0,Math.min(1,prog))*100)+'%';});}
+function indice(src){for(var j=1;j<N;j++)if(frames[j].contentWindow===src)return j;return -1;}
+window.addEventListener('message',function(e){var d=e.data||{};if(!d.bilan)return;var n=indice(e.source);if(n<0)return;
+  if(d.bilan==='pret'){pret[n]=true;if(d.sans3d)sans3d[n]=true;
+    if(n===cur&&attend){attend=false;repos.hidden=true;if(sans3d[n]||reduce)horloge=true;else{dire(n,'jouer');dernierT=performance.now();}}}
+  else if(n===cur&&!horloge){
+    if(d.bilan==='t'&&d.d>0){prog=d.t/d.d;dernierT=performance.now();}
+    else if(d.bilan==='fin'&&!paused){prog=1;fini=true;if(cur<N-1)suivant();}
+  }
+});
+var avant=performance.now();
+function boucle(now){
+  var dt=Math.min(0.1,(now-avant)/1000);avant=now;
+  if(!paused&&!fini){
+    if(cur===0){tEcran+=dt;prog=tEcran/OUV;dessinerCraie(Math.min(tEcran/1.7,OUV));if(tEcran>=OUV)suivant();}
+    else if(horloge){tEcran+=dt;prog=tEcran/(cur===0?OUV:(reduce?5:SECOURS));if(prog>=1){prog=1;if(cur<N-1)suivant();else fini=true;}}
+    else if(attend){tEcran+=dt;if(tEcran>12){attend=false;horloge=true;tEcran=0;repos.hidden=true;}}
+    /* l'écran ne donne plus signe de vie (3D bloquée) : on prend le relais à l'horloge */
+    else if(now-dernierT>5000){horloge=true;tEcran=prog*SECOURS;}
+  }
+  barres();requestAnimationFrame(boucle);
+}
+/* toucher : droite = suivant, gauche = précédent, appui long = pause */
+var t0=0,minut=null,long=false,sx=0,bouge=false;
+var zone=document.getElementById('toucher');
+zone.addEventListener('pointerdown',function(e){t0=performance.now();long=false;bouge=false;sx=e.clientX;
+  minut=setTimeout(function(){long=true;paused=true;tel.classList.add('hold');if(cur>0)dire(cur,'pause');},260);});
+zone.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>12)bouge=true;});
+zone.addEventListener('pointerup',function(e){clearTimeout(minut);
+  if(long){long=false;paused=false;tel.classList.remove('hold');if(cur>0)dire(cur,'reprendre');dernierT=performance.now();return;}
+  if(bouge)return;
+  var r=tel.getBoundingClientRect();if(e.clientX-r.left<r.width*0.35)precedent();else suivant();});
+zone.addEventListener('pointercancel',function(){clearTimeout(minut);if(long){long=false;paused=false;tel.classList.remove('hold');if(cur>0)dire(cur,'reprendre');}});
+zone.addEventListener('contextmenu',function(e){e.preventDefault();});
+document.addEventListener('keydown',function(e){if(e.key==='ArrowRight')suivant();if(e.key==='ArrowLeft')precedent();});
+
+/* ---------- ouverture : « 2026 » gravé dans une plaque d'acier brossé, reflet qui la traverse, sans 3D ---------- */
+var cv=document.getElementById('craie'),g=cv.getContext('2d'),grain=null,grav=null,gw=0,gh=0,PL=null;
+function graine(a){var x=Math.sin(a*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();}
+function calque(){var c=document.createElement('canvas');c.width=gw;c.height=gh;return c;}
+function preparer(){
+  var r=tel.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);gw=cv.width;gh=cv.height;
+  var pw=gw*0.88,ph=gw*0.5,px=(gw-pw)/2,py=gh*0.47-ph/2,rad=gw*0.04,u=dpr;PL={x:px,y:py,w:pw,h:ph,r:rad};
+  /* la plaque : dégradé métallique, stries de brossage très fines, biseau */
+  var m=calque(),x=m.getContext('2d'),q;
+  x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=gw*0.06;x.shadowOffsetY=gw*0.025;x.fillStyle='#2b3036';rr(x,px,py,pw,ph,rad);x.fill();x.restore();
+  var lg=x.createLinearGradient(px,py,px+pw*0.45,py+ph);
+  lg.addColorStop(0,'#59606a');lg.addColorStop(0.2,'#8a919a');lg.addColorStop(0.38,'#3c4249');lg.addColorStop(0.58,'#6a7179');lg.addColorStop(0.8,'#30353b');lg.addColorStop(1,'#464c53');
+  x.fillStyle=lg;rr(x,px,py,pw,ph,rad);x.fill();
+  x.save();rr(x,px,py,pw,ph,rad);x.clip();
+  for(q=0;q<ph;q+=u){var a=graine(q*0.37);x.fillStyle=a>0.5?'rgba(255,255,255,'+(0.025+0.035*a).toFixed(3)+')':'rgba(0,0,0,'+(0.04*(1-a)+0.01).toFixed(3)+')';x.fillRect(px,py+q,pw,u);}
+  var vg=x.createRadialGradient(gw/2,py+ph*0.5,pw*0.2,gw/2,py+ph*0.5,pw*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');x.fillStyle=vg;x.fillRect(px,py,pw,ph);
+  x.restore();
+  var bg=x.createLinearGradient(0,py,0,py+ph);bg.addColorStop(0,'rgba(255,255,255,.42)');bg.addColorStop(0.5,'rgba(255,255,255,.08)');bg.addColorStop(1,'rgba(0,0,0,.55)');
+  x.lineWidth=1.6*u;x.strokeStyle=bg;rr(x,px+u,py+u,pw-2*u,ph-2*u,rad);x.stroke();
+  grain=m;
+  /* la gravure : creux sombre, lèvre basse éclairée, ombre intérieure en haut */
+  var fs=Math.round(gw*0.36),T='2026',cx=gw/2,cy=py+ph*0.53;
+  var e=calque(),y=e.getContext('2d');
+  function txt(c,dx,dy){c.font='800 '+fs+'px Archivo,system-ui,sans-serif';if('fontStretch' in c)try{c.fontStretch='condensed';}catch(_){}
+    c.textAlign='center';c.textBaseline='middle';c.fillText(T,cx+dx,cy+dy);}
+  var tw=(y.font='800 '+fs+'px Archivo,system-ui,sans-serif',y.measureText(T).width);if(tw>pw*0.8)fs=Math.round(fs*pw*0.8/tw);
+  y.fillStyle='rgba(255,255,255,.45)';txt(y,0,2.2*u);
+  var cg=y.createLinearGradient(0,cy-fs*0.4,0,cy+fs*0.4);cg.addColorStop(0,'#06080a');cg.addColorStop(1,'#242a31');y.fillStyle=cg;txt(y,0,0);
+  var s2=calque(),z=s2.getContext('2d');z.fillStyle='rgba(0,0,0,.85)';z.fillRect(0,0,gw,gh);z.globalCompositeOperation='destination-out';
+  z.shadowColor='#000';z.shadowBlur=5*u;z.shadowOffsetX=gw*3;z.fillStyle='#000';z.font='800 '+fs+'px Archivo,system-ui,sans-serif';
+  if('fontStretch' in z)try{z.fontStretch='condensed';}catch(_){}
+  z.textAlign='center';z.textBaseline='middle';z.fillText(T,cx-gw*3,cy+5*u);
+  z.shadowColor='transparent';z.globalCompositeOperation='destination-in';z.fillStyle='#000';z.fillText(T,cx,cy);
+  y.drawImage(s2,0,0);grav=e;
+}
+function dessinerCraie(t){
+  if(!grain||gw!==Math.round(tel.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)))preparer();
+  g.clearRect(0,0,gw,gh);
+  var ap=reduce?1:clamp01(t/0.3),gr=reduce?1:clamp01((t-0.2)/0.5),k=reduce?0.5:clamp01((t-0.3)/1.1),ek=k*k*(3-2*k);
+  var sc=reduce?1:1.025-0.025*(1-Math.pow(1-clamp01(t/0.6),3));
+  g.save();g.translate(gw/2,gh*0.47);g.scale(sc,sc);g.translate(-gw/2,-gh*0.47);
+  g.globalAlpha=ap;g.drawImage(grain,0,0);g.globalAlpha=ap*gr;g.drawImage(grav,0,0);g.globalAlpha=ap;
+  /* reflet : bande lumineuse oblique qui traverse la plaque, plus vive que sur le fond dans la gravure */
+  g.save();rr(g,PL.x,PL.y,PL.w,PL.h,PL.r);g.clip();
+  var cx=PL.x-PL.w*0.25+PL.w*1.5*ek,hw=PL.w*0.16,gl=g.createLinearGradient(cx-hw,PL.y,cx+hw,PL.y+PL.h*0.55);
+  gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(0.5,'rgba(255,255,255,.34)');gl.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gl;g.fillRect(PL.x,PL.y,PL.w,PL.h);g.restore();
+  g.restore();
+}
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+window.addEventListener('resize',function(){grain=null;});
+/* test : état courant */
+window.__etat=function(){return {cur:cur,prog:prog,pret:pret.slice(),attend:attend,horloge:horloge,paused:paused};};
+window.__aller=aller;
+var go=function(){aller(0);requestAnimationFrame(function(n){avant=n;boucle(n);});};
+if(document.fonts&&document.fonts.load)Promise.race([document.fonts.load('800 100px Archivo'),new Promise(function(r){setTimeout(r,1500);})]).then(go,go);else go();
+})();
+</script>
+</body>
+</html>

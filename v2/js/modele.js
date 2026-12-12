@@ -523,6 +523,10 @@
     for (s = 135; s <= 300; s += 15) v.push(s);
     return Object.freeze(v);
   }());
+  // UNE SEULE FOIS les bornes d'un repos (câblage du 12/12/2026, `Seance`, `Routines` et `Moteur` les LISENT) : `cibleMin`/`cibleMax` = la
+  // contrainte `routine_exos_repos_borne` (repos_cible_s NULL ou 5 à 1800) ; `mesureMax` = `sets_repos_borne` (repos_s de 0 à 3600) et la
+  // limite d'un repos mesuré (au-delà : une interruption, pas un repos). Un test relit les CHECK de la base dans SCHEMA-REEL.
+  var BORNES_DE_REPOS = Object.freeze({ cibleMin: 5, cibleMax: 1800, mesureMax: 3600 });
   function reposAuCran(secondes) {
     var n = Number(secondes);
     if (!isFinite(n)) return null;
@@ -3948,7 +3952,7 @@
     aideAffichee: aideAffichee,
     nombreGroupe: nombreGroupe,
     mmss: mmss,
-    VALEURS_DE_REPOS: VALEURS_DE_REPOS, reposAuCran: reposAuCran,
+    VALEURS_DE_REPOS: VALEURS_DE_REPOS, BORNES_DE_REPOS: BORNES_DE_REPOS, reposAuCran: reposAuCran,
     dateCourte: dateCourte,
     dateLongue: dateLongue,
     jourMois: jourMois,

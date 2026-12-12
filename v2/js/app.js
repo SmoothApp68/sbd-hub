@@ -15414,8 +15414,8 @@
     // ⚠️ LE MESSAGE PARLE LA LANGUE DU CHAMP (chantier 42). Le repos se saisit
     // en mm:ss depuis le §7 quaterdecies.2 : annoncer une borne « en secondes »
     // obligerait à convertir de tête pour comprendre ce qu'on vient de taper.
-    if (s.champ === 'repos_cible_s') return 'Le repos va de ' + Rendu.mmss(Routines.REPOS_MIN) +
-      ' à ' + Rendu.mmss(Routines.REPOS_MAX) + ', ou reste vide.';
+    if (s.champ === 'repos_cible_s') return 'Le repos va de ' + Rendu.mmss(Modele.BORNES_DE_REPOS.cibleMin) +
+      ' à ' + Rendu.mmss(Modele.BORNES_DE_REPOS.cibleMax) + ', ou reste vide.';
     return 'Il manque un exercice sur une ligne.';
   }
 

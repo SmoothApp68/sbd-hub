@@ -76,3 +76,15 @@ describe('durée d\'une séance : une fonction, un seuil', () => {
     expect((JS('faits.js').match(/Math\.round\(\(fin - debut\) \/ 60000\)/g) || []).length).toBe(0);
   });
 });
+
+describe('P5 — une durée en minutes s’écrit d’une seule façon (12/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('« 75 min » jusqu’à 90 min, puis les heures', () => {
+    [[45, '45 min'], [75, '75 min'], [90, '90 min'], [91, '1 h 31'], [105, '1 h 45'], [120, '2 h']].forEach(([m, t]) => expect(Mo.dureeEnMinutes(m)).toBe(t));
+  });
+  test('une durée estimée du coach lit la même fonction', () => {
+    const Moteur = require('../../v2/js/moteur.js');
+    expect(Moteur.texteDureeEstimee(75 * 60)).toBe('Environ 75 min (estimation)');
+    expect(Moteur.texteDureeEstimee(105 * 60)).toBe('Environ 1 h 45 (estimation)');
+  });
+});

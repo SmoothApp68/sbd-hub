@@ -306,7 +306,6 @@
     var v = racine.navigator && racine.navigator.locks;
     return !!(v && typeof v.request === 'function');
   }
-  function estEcrivain() { return _ecrivain !== false; }
   function estLecteur() { return _ecrivain === false; }
 
   // 134 (I-02, audit iPhone) — UNE CONNEXION PERDUE SE ROUVRE, UNE FOIS.
@@ -590,7 +589,6 @@
 
   racine.THCache = {
     devenirEcrivain: devenirEcrivain,
-    estEcrivain: estEcrivain,
     estLecteur: estLecteur,
     prendreLaMain: prendreLaMain,
     peutPrendreLaMain: peutPrendreLaMain,

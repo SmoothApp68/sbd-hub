@@ -321,7 +321,9 @@ const AUTORISATIONS = {
   reposConseilleDeBase: {
     'routines.js': '20/11/2026 (MOTEUR §9.52, I262) : `Routines.reposParDefaut` (lue par `routineDepuisSeance`, donc par « En faire une routine », le programme construit, ' +
       '« Dupliquer » et le social) donne à une routine CRÉÉE le repos conseillé de base — famille × reps visées + la garde Normal (2) — au lieu de la table 180 / 120 / 90 ; ' +
-      'les routines existantes ne changent pas. Aucune table en double : le routage appelle la fonction du coach.'
+      'les routines existantes ne changent pas. Aucune table en double : le routage appelle la fonction du coach.',
+    'construction-par-cibles.js': '11/12/2026 (PR 4d-2, création de programme) : le budget de temps d\u2019un programme construit estime la durée d\u2019une séance avec le repos CONSEILLÉ de base ' +
+      '(la même source que les routines créées), jamais les 75 s par défaut ; un calcul du PROGRAMME, avant toute séance, donc sans plan.'
   },
   // 193-4 (MOTEUR §9.32) — la semaine de mesure : la décision par barre est au plan ; HORS séance (la carte de fin de phase, la feuille du
   // Profil, le bilan en tête de Saisie, les paris posés au lancement), l'app passe les faits à la règle et montre ce qu'elle rend.
@@ -798,7 +800,7 @@ const NOTIONS = [
       'charge et les reps d’un objectif tapées dans sa feuille (`objectif.js`, `lireSaisie`). 131 : la borne d’un champ ' +
       'de série (`rendu.js`, `champSerie` : au-delà de 400 km, le chiffre n’entre pas).' },
   { notion: 'les frères d’un exercice (même `mouvement` au catalogue, MOTEUR §13.6)', pr: '49-U20',
-    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js'],
+    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['freresPourLeMoteur', 'faitsDesFreres'], 'seance.js': ['freresProposes'],
                    'faits.js': ['barresDuBilan'], 'generateur.js': ['familleDeBarre'], 'parcours.js': ['parcours'] },
     interditAilleurs: { motif: /\.\s*mouvement\b|\[\s*(['"`])mouvement\1\s*\]/,
@@ -863,7 +865,7 @@ const NOTIONS = [
   { notion: 'la durée estimée d’une routine (MOTEUR §9.18)', pr: '51-U1',
     // generateur.js (66D) : `associer` estime chaque séance par la même fonction — le superset tant qu'elle
     // dépasse la cible (QUESTIONNAIRE-COACH-V2 §5 quater.4 bis).
-    module: 'moteur.js', fonction: 'dureeEstimee', lecteurs: ['app.js', 'generateur.js', 'deraille.js', 'equilibres.js', 'construction.js'],
+    module: 'moteur.js', fonction: 'dureeEstimee', lecteurs: ['app.js', 'generateur.js', 'deraille.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     par: ['raccourcirRoutine'],
     parAilleurs: { 'app.js': ['tempsDeLaRoutine'], 'generateur.js': ['associer'], 'equilibres.js': ['dureeDeLAjout'] },
     raison: 'une seule fonction pour la durée affichée sur la routine, la durée allégée et la carte ; ' +
@@ -959,7 +961,7 @@ const NOTIONS = [
       'proposée (MOTEUR §14), en isolation seulement — le plan la lit (`polyarticulaireDe`), et la démonstration ' +
       '`?escalier=degressive` de l’app y choisit son exercice (`degressiveDeDemo`).' },
   { notion: 'la famille du repos (grand = polyarticulaire à la barre · poly · isolation ; ce n’est PAS « un grand mouvement » de la compression)', pr: 'correctif 20/11/2026',
-    module: 'moteur.js', fonction: 'familleDeRepos', lecteurs: ['plan.js', 'routines.js'],
+    module: 'moteur.js', fonction: 'familleDeRepos', lecteurs: ['plan.js', 'routines.js', 'construction-par-cibles.js'],
     parAilleurs: { 'plan.js': ['reposConseillesDuPlan'], 'routines.js': ['reposParDefaut'] },
     raison: 'MOTEUR §9.52 : la famille propre au repos — les pompes, tractions et dips (poids du corps) sont des polyarticulaires ordinaires, pas des « grands » ; `estGrandMouvement` (191) reste la ' +
       'notion de la compression et de l’ordre. Une définition, lue par le plan (la molette) et par les repos par défaut d’une routine.' },
@@ -1136,7 +1138,7 @@ const NOTIONS = [
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
-    module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js'],
+    module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     par: ['volumeParMuscle'],
     raison: '217 : trois boucles additionnaient les poids de `musclesPonderes` (le volume fait, le volume que le ' +
       'générateur compose, le volume que les équilibres relisent dans les routines) ; une seule somme, lue par les trois. ' +

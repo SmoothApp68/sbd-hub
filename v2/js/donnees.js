@@ -826,12 +826,6 @@
     }, 'id'), 'id');
   }
 
-  function mesPredictions() {
-    return paginerParCle(trancheur(function () {
-      return client().from('predictions').select(COLONNES_PREDICTION);
-    }, 'id'), 'id');
-  }
-
   // ⚠️ LE PARI S'INSÈRE SANS SON OBSERVATION (§9.11, 27/09/2026). L'observation
   // part par sa propre entrée, derrière les séries qu'elle désigne : insérée
   // avec le pari, `set_observe` pouvait viser une série dévalidée entre-temps,
@@ -1448,7 +1442,6 @@
     enregistrerZone: enregistrerZone,
     mesModes: mesModes,
     enregistrerMode: enregistrerMode,
-    mesPredictions: mesPredictions,
     parisDeSeance: parisDeSeance,
     seancesAvecPari: seancesAvecPari,
     parisEscalier: parisEscalier,

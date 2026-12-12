@@ -190,6 +190,7 @@
   // P0 — le stockage du téléphone ne répond pas au moment de vérifier à qui est le cache : on ne sait pas à qui
   // appartient ce qu'il contient. L'entrée s'ARRÊTE, et le dit : continuer, c'était risquer d'afficher les données
   // d'un autre compte (le `catch` avalait l'erreur).
+  var PHRASE_ROUTINE_CHANGEE = 'Ta routine a changé depuis : je recalcule.';   // la carte « Annuler » des équilibres et des variations
   var PHRASE_STOCKAGE_MUET = 'Le stockage du téléphone ne répond pas. Recharge l\u2019app.';
   function arreterLEntree(e) {
     console.warn('Entrée arrêtée, le propriétaire du cache ne se vérifie pas :', texteErreur(e));
@@ -741,7 +742,7 @@
       }) });
     });
     if (!ecrites.length) {
-      faitVariation = { dossier: dossier, bloc: b.id, texte: 'Ta routine a changé depuis : je recalcule.', surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
+      faitVariation = { dossier: dossier, bloc: b.id, texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
       return rendreSaisie();
     }
     var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
@@ -1989,7 +1990,7 @@
     if (rt && p.type === 'serie') { voulues = Routines.ajoutDeSerie(rt, p.slug); fait = 'Fait : une série de plus sur ' + Modele.nommer(catalogueIndexe(), p.slug) + ' dans « ' + rt.nom + ' ».'; }
     if (!voulues) {
       // La routine a changé depuis la carte : rien n'est écrit, la carte se recalcule.
-      faitEquilibre = { texte: 'Ta routine a changé depuis : je recalcule.', surAnnuler: function () { faitEquilibre = null; repeindreLesEquilibres(); } };
+      faitEquilibre = { texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitEquilibre = null; repeindreLesEquilibres(); } };
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
@@ -2091,7 +2092,7 @@
     }
     if (!ecrites || !ecrites.length) {
       // Une routine a changé depuis la carte : rien n'est écrit, la carte se recalcule.
-      faitEquilibre = { texte: 'Ta routine a changé depuis : je recalcule.', surAnnuler: function () { faitEquilibre = null; repeindreLesEquilibres(); } };
+      faitEquilibre = { texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitEquilibre = null; repeindreLesEquilibres(); } };
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
@@ -2192,7 +2193,7 @@
       ajoutsFaits.push({ rt: rt, texte: Equilibres.faitDAjout(cat224, { slug: a.slug, series: a.series || 1, reps: a.reps, nomRoutine: rt.nom, apres: place224.apres, avant: place224.avant }).replace(/^Fait : /, '').replace(/\.$/, '') });
     });
     if (!ajoutsFaits.length) {
-      faitEquilibre = { texte: 'Ta routine a changé depuis : je recalcule.', surAnnuler: function () { faitEquilibre = null; repeindreLesEquilibres(); } };
+      faitEquilibre = { texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitEquilibre = null; repeindreLesEquilibres(); } };
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
@@ -2591,13 +2592,6 @@
       allerA(Routeur.RACINE, {}, true);
       rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
     }
-  }
-
-  // 87 — L'ONGLET « JEU & AMIS » : l'accueil du jeu, ou — jeu éteint — le fil.
-  function ouvrirOngletJeu() {
-    if (jeuVisible()) { allerA(Routeur.JEU, {}); return rendreJeu(); }
-    allerA(Routeur.FIL, {}, true);
-    return rendreFil();
   }
 
   // ⚠️ LA MÉMOIRE DE L'ONGLET. `etatDuJeu` relit tout l'historique : il se recalcule quand change l'une de ces
@@ -3587,7 +3581,7 @@
       v.creer = { couleur: g.couleur, surCouleur: function (c) { g.couleur = c; dessinerGuilde(); },
         surCreer: function (nom) {
           var n = Social.nomDeGuilde(nom);
-          if (!n) { g.message = 'Le nom fait de 3 à 24 caractères.'; return dessinerGuilde(); }
+          if (!n) { g.message = Social.PHRASE_NOM_GUILDE; return dessinerGuilde(); }
           poserGuilde('guilde_creer', { p_nom: n, p_couleur: g.couleur });
         } };
       return v;
@@ -3679,7 +3673,7 @@
           surCouleur: function (c) { g.couleurEdition = c; dessinerGuilde(); },
           surEnregistrer: function (nom) {
             var n = Social.nomDeGuilde(nom);
-            if (!n) { g.message = 'Le nom fait de 3 à 24 caractères.'; return dessinerGuilde(); }
+            if (!n) { g.message = Social.PHRASE_NOM_GUILDE; return dessinerGuilde(); }
             poserGuilde('guilde_modifier', { p_nom: n, p_couleur: g.couleurEdition || moi.couleur });
           },
           surAnnuler: function () { g.edition = false; g.couleurEdition = null; dessinerGuilde(); } }
@@ -3734,7 +3728,7 @@
     if (/groupe_deja_dans_un|groupe_membres_un_a_la_fois/.test(m)) return 'Tu es déjà dans un groupe avec quelqu’un : quitte-le d’abord.';
     if (/groupe_sans_invitation/.test(m)) return 'Cette invitation n’est plus valable.';
     if (/groupe_eteint/.test(m)) return 'Ce groupe est terminé.';
-    if (/groupe_messages_texte/.test(m)) return 'Un message fait de 1 à 140 caractères.';
+    if (/groupe_messages_texte/.test(m)) return Social.PHRASE_MESSAGE_GROUPE;
     console.warn('Groupe :', texteErreur(e));
     return phraseDuReseau(action || 's’entraîner ensemble');
   }
@@ -3933,7 +3927,7 @@
   function refusDuGroupe(e) { return !!e && Attente.classerLErreur(e, { sessionPerdue: sessionExpiree() }) === 'refus' && !Attente.estInconnue(e); }
   async function envoyerMessageGroupe(texte) {
     var t = Social.messageValide(texte);
-    if (!t) { grp.message = 'Un message fait de 1 à 140 caractères.'; return dessinerGroupeSeance(); }
+    if (!t) { grp.message = Social.PHRASE_MESSAGE_GROUPE; return dessinerGroupeSeance(); }
     if (!grp.moi) return;
     grp.file = grp.file.concat([{ id: uuid(), groupe_id: grp.moi.id, texte: t, le: new Date().toISOString() }]);
     grp.ecrire = false; grp.message = null;
@@ -12201,8 +12195,6 @@
   // est ce qu'il faut restituer sur « Annuler ».
   var reorgOrdre = null;
   var reorgDepart = null;
-
-  function enReorganisation() { return modeModifier; }
 
   // Les trois surfaces, et ce qui change entre elles : d'où vient l'ordre, et
   // ce qu'« enregistrer » veut dire. Le geste, le pied et le repli, non.

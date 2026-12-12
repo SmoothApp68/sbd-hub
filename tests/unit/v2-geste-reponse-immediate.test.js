@@ -28,6 +28,8 @@ function banc(options) {
   const ctx = {
     console: { warn: () => {} },
     JSON, Object, Array,
+    // la phrase de la carte est une constante d'app.js (câblage G2) : le bac à sable la lit au même endroit
+    PHRASE_ROUTINE_CHANGEE: APP.match(/var PHRASE_ROUTINE_CHANGEE = '([^']*)'/)[1],
     routines: [rt],
     avantRepeints: [],
     faitEquilibre: null, memoEquilibres: 'memo',

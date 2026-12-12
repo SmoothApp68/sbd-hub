@@ -3700,3 +3700,14 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .feuille-pre{color:var(--donnees);font-size:13px}
 #parler-coach{margin:var(--e3) 0}
 .parler-coach-entete{margin:0 0 8px;font-weight:600}
+
+/* Fin d'une échelle (12/12/2026) : la carte du sommet sous « Tes échelles », et la décision sur la page de l'échelle. */
+.ce-sommet{display:block;background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-grand);padding:var(--e3) 14px;margin-top:var(--e2)}
+.ce-sommet-phrase{display:block;margin-bottom:4px}
+.ce-sommet-actions,.ce-sommet-suite{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ce-sommet-btn{display:block;width:100%;min-height:44px;text-align:left;background:var(--panneau);color:inherit;border:1px solid var(--trait);border-radius:var(--r-petit);padding:10px 12px;font:inherit}
+.ce-sommet-btn.p{border-color:var(--texte-3)}
+.ce-sommet-btn small{display:block;color:var(--texte-3);font-size:12px}
+.ce-sommet-suite[hidden]{display:none}
+.te-decision{margin:10px 0 0;color:var(--texte-3);font-size:13px}
+.te-changer{display:block;min-height:44px;margin-top:6px;background:none;color:inherit;border:1px solid var(--trait);border-radius:var(--r-petit);padding:8px 12px;font:inherit}

@@ -16553,8 +16553,11 @@
     });
     // La phrase se tait en carnet (le profil) ; en Entretenir (l'exercice de départ), `phraseDe` le sait.
     var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil) })); };
-    return Modele.vueEchelle(index, slug, faites, zonesHaut, !Moteur.coachSeTait(profil && profil.intention), phraseDe,
-      { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle() });
+    var vue = Modele.vueEchelle(index, slug, faites, zonesHaut, !Moteur.coachSeTait(profil && profil.intention), phraseDe,
+      { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(), reponses: reponsesDesCartes() });
+    // Fin d'échelle : « Changer ma décision » efface la réponse (la carte revient), elle ne se rejoue pas en silence.
+    if (vue && vue.decision) vue.surChanger = function () { changerLaDecisionDuSommet(E, slug); };
+    return vue;
   }
 
   // 145 (ECRAN-SAISIE §7 quater.7, maquette `maquette-semaine-echelles-v1.html`, validée le 23/10/2026) — « TES ÉCHELLES
@@ -16620,6 +16623,9 @@
     });
     var cartes = Modele.vueEchellesDeLaSemaine(index, items, {
       lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(),
+      // Fin d'échelle : les réponses, le nombre de séances de l'échelle (« Plus tard ») et ce que la personne a déjà fait (prérequis).
+      reponses: reponsesDesCartes(), fait: function (s) { return !!dates[s]; },
+      seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
       phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil) })); },
       rondsDe: function (slug, e) {
@@ -16640,8 +16646,37 @@
     if (!noeud) return;
     if (seance) { Rendu.rendreCarteEchelles(noeud, null); return; }
     var vue = vueCarteEchelles(new Date());
-    if (vue) vue.surOuvrir = function (slug) { afficherExercice(slug); };
+    if (vue) { vue.surOuvrir = function (slug) { afficherExercice(slug); }; vue.surSommet = repondreAuSommet; }
     Rendu.rendreCarteEchelles(noeud, vue);
+  }
+  // Fin d'une échelle (MOTEUR §9.17 bis delta) : UNE réponse écrite dans `profiles.cartes_semaine['sommet:' + échelle]` par la file
+  // (`poserProfil`), jamais ailleurs. La carte se redessine tout de suite ; seul l'ÉCHEC rend les réponses d'avant. « Voir la suite »
+  // ouvre la page de l'exercice de départ de la voisine : RIEN n'est ajouté aux séances (la personne le fait d'elle-même).
+  async function ecrireLesReponsesDuSommet(nouvelles, apres) {
+    var avant = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var ecriture = poserProfil({ cartes_semaine: nouvelles });
+    if (apres) apres();
+    try { await ecriture; } catch (e) {
+      console.warn('Réponse non écrite :', texteErreur(e));
+      try { await poserProfil({ cartes_semaine: avant }); } catch (e2) { console.warn('Retour non écrit :', texteErreur(e2)); }
+      rendreCarteEchelles();
+    }
+  }
+  function repondreAuSommet(carte, geste) {
+    var jour = Moteur.jourCivil(new Date());
+    var toutes = reponsesDesCartes();
+    if (geste.declare) {
+      return ecrireLesReponsesDuSommet(Modele.declarerUnPrerequis(toutes, geste.declare.echelle, geste.declare.rang, jour), rendreCarteEchelles);
+    }
+    var nouvelles = Modele.reponseDuSommet(toutes, carte, geste.r, jour, geste.vers ? { vers: geste.vers } : null);
+    return ecrireLesReponsesDuSommet(nouvelles, function () {
+      rendreCarteEchelles();
+      if (geste.ouvrir) afficherExercice(geste.ouvrir);
+    });
+  }
+  function changerLaDecisionDuSommet(echelle, slug) {
+    var nouvelles = Modele.reponseDuSommet(reponsesDesCartes(), { echelle: echelle }, null, Moteur.jourCivil(new Date()));
+    return ecrireLesReponsesDuSommet(nouvelles, function () { rendreCarteEchelles(); afficherExercice(slug); });
   }
 
   // 125 — la vue de « Comment faire » : Matériel (`Profil.libelleEquipement`), Travaille (muscles primaires), Aussi

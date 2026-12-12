@@ -691,6 +691,14 @@
     });
     carte.appendChild(ol);
     if (v.phrase) carte.appendChild(el('p', 'te-phrase', v.phrase));
+    // Fin d'échelle : la décision gardée se DIT, et « Changer ma décision » la rend (rien ne s'efface en silence).
+    if (v.decision) {
+      carte.appendChild(el('p', 'te-decision', v.decision));
+      var ch = el('button', 'te-changer', 'Changer ma décision');
+      ch.type = 'button';
+      ch.addEventListener('click', function () { if (v.surChanger) v.surChanger(); });
+      carte.appendChild(ch);
+    }
     cible.appendChild(carte);
   }
 
@@ -767,8 +775,56 @@
     carte.appendChild(lien);
     carte.addEventListener('click', function () { if (vue.surOuvrir) vue.surOuvrir(vue.echelles[0].ouvre); });
     cible.appendChild(carte);
+    // Fin d'une échelle : une carte par échelle arrivée à sa dernière marche (MOTEUR §9.17 bis delta). Le dessin seulement.
+    vue.echelles.forEach(function (e) { if (e.sommet) rendreSommet(cible, e.sommet, vue.surSommet); });
     return cible;
   }
+  function rendreSommet(cible, s, surSommet) {
+    var bloc = el('section', 'ce-sommet');
+    bloc.appendChild(el('b', 'ce-sommet-phrase', s.phrase));
+    if (s.rappel) bloc.appendChild(el('span', 'ce-gris', s.rappel));
+    var bouton = function (parent, libelle, sous, geste, classe) {
+      var b = el('button', 'ce-sommet-btn' + (classe ? ' ' + classe : ''));
+      b.type = 'button';
+      b.appendChild(doc.createTextNode(libelle));
+      if (sous) b.appendChild(el('small', null, sous));
+      b.addEventListener('click', function () { if (surSommet) surSommet(s, geste); });
+      parent.appendChild(b);
+      return b;
+    };
+    var panneau = el('div', 'ce-sommet-suite');
+    panneau.hidden = true;
+    var su = s.suite;
+    if (su && su.ouverte) {
+      panneau.appendChild(el('b', null, su.nom));
+      panneau.appendChild(el('span', 'ce-gris', 'Prérequis tenus : ' + su.prerequis.join(', ') + '.'));
+      panneau.appendChild(el('span', 'ce-gris', 'Départ prudent : ' + su.nomDepart + ', ajusté en deux séances. Rien n\u2019est ajouté à tes séances avant ton oui.'));
+      bouton(panneau, 'Ouvrir cette échelle', null, { r: 'suite', vers: su.vers, ouvrir: su.depart }, 'p');
+      bouton(panneau, 'Pas celle-ci', null, { r: 'garder' });
+    } else if (su) {
+      panneau.appendChild(el('b', null, su.nom));
+      panneau.appendChild(el('span', 'ce-gris', 'Prérequis manquant : ' + su.manque.map(function (m) { return m.nom; }).join(', ') + '.'));
+      su.manque.forEach(function (m) {
+        bouton(panneau, 'Je l\u2019ai déjà fait : ' + m.nom, 'Noté comme déclaré, pas comme mesuré.', { declare: { echelle: m.echelle, rang: m.rang } });
+      });
+    } else {
+      panneau.appendChild(el('span', 'ce-gris', 'Aucune échelle voisine n\u2019est ouverte pour l\u2019instant.'));
+    }
+    var actions = el('div', 'ce-sommet-actions');
+    bouton(actions, 'Garder cet exercice', 'Rien ne change dans tes séances.', { r: 'garder' }, 'p');
+    var voir = el('button', 'ce-sommet-btn');
+    voir.type = 'button';
+    voir.appendChild(doc.createTextNode('Voir la suite'));
+    voir.appendChild(el('small', null, 'Une échelle voisine, si un prérequis est tenu.'));
+    voir.addEventListener('click', function () { panneau.hidden = !panneau.hidden; });
+    actions.appendChild(voir);
+    bouton(actions, 'Plus tard', 'Je reviens dans ' + MODELE_SEANCES() + ' séances de cette échelle.', { r: 'plus_tard' });
+    bouton(actions, 'Ne plus m\u2019en parler', 'Réversible depuis la page de l\u2019échelle.', { r: 'silence' });
+    bloc.appendChild(actions);
+    bloc.appendChild(panneau);
+    cible.appendChild(bloc);
+  }
+  function MODELE_SEANCES() { return M().SOMMET_SEANCES_PLUS_TARD; }
 
   // 206 — LA COURBE D'UN EXERCICE, en tête du Résumé. L'app envoie la géométrie faite (THCourbe.geometrie) ; l'écran la dessine :
   // points pâles (chaque séance), trait (moyenne glissante sur 3 séances), records en ambre. Toucher un point : la bulle dit

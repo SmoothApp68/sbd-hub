@@ -1978,7 +1978,7 @@
     var rangs = [];
     marches.forEach(function (x) { if (rangs.indexOf(x.echelle_rang) < 0) rangs.push(x.echelle_rang); });
     rangs.sort(function (a, b) { return b - a; });
-    return {
+    var sortie = {
       echelle: E,
       marches: rangs.map(function (r) {
         return {
@@ -1993,6 +1993,11 @@
       }),
       phrase: phrase
     };
+    // La décision gardée au sommet (« Changer ma décision » l'efface) : la clé n'existe que s'il y en a une (le contrat d'avant ne bouge pas).
+    var rep = o && o.reponses ? o.reponses['sommet:' + E] : null;
+    var decision = rep ? decisionDuSommet(o.reponses, E, rep.le ? jourDit(rep.le) : '') : null;
+    if (decision) sortie.decision = decision;
+    return sortie;
   }
 
   // « TES ÉCHELLES CETTE SEMAINE » (ECRAN-SAISIE §7 quater.7, maquette validée le 23/10/2026, 145) — la vue de la carte
@@ -2050,10 +2055,147 @@
         fait: ligne ? { slug: ligne, nom: nom(ligne), meilleur: ex[ligne].semaine, avant: ex[ligne].avant || null } : null,
         nouvelle: it.nouvelle ? { avant: it.nouvelle.ancienne ? it.nouvelle.ancienne.nom + (it.nouvelle.ancienne.texte ? ', ' + it.nouvelle.ancienne.texte : '') : null } : null,
         suite: suite,
+        // Fin d'échelle : la carte du sommet (ou `null`) ; `opt.reponses` absent = l'appelant d'avant, rien ne change.
+        sommet: opt.reponses ? carteDuSommet(index, depart.slug, { objectif: opt.objectif, lestRefuse: opt.lestRefuse === true,
+          reponses: opt.reponses, seances: typeof opt.seancesDe === 'function' ? opt.seancesDe(it.echelle) : 0, fait: opt.fait }) : null,
         ouvre: depart.slug
       });
     });
     return out;
+  }
+
+  // ── FIN D'UNE ÉCHELLE (12/12/2026, maquette validée par Aurélien ; MOTEUR §9.17 bis delta) ──────────────────────────────────
+  // Que fait l'app à la DERNIÈRE marche d'une échelle ? Elle le DIT comme un fait, une carte, jamais un « bravo », et laisse la
+  // personne choisir. Rien ne change dans ses séances sans son oui. Trois causes de « rien au-dessus » ne se confondent plus :
+  //   · `sommet`   : aucun rang au-dessus (la vraie dernière marche) ;
+  //   · `objectif` : le rang au-dessus est une habileté que l'objectif de la personne ne propose pas (« la dernière marche que ton
+  //                  objectif propose ») ;
+  //   · une marche ÉCARTÉE par une zone à ménager (`o.ecartee`) n'est PAS une fin : la carte ne se pose jamais (`null`).
+  // Les réponses vivent dans `profiles.cartes_semaine['sommet:' + échelle]` (colonne existante, jamais de migration) :
+  // `{ r: 'garder'|'plus_tard'|'silence'|'suite', le, rang, cause, slug, seances }`. « Ne plus m'en parler » vaut pour l'échelle ;
+  // « Garder » et « Voir la suite » valent tant que le sommet est le MÊME (rang et cause) ; « Plus tard » revient après
+  // SOMMET_SEANCES_PLUS_TARD séances de l'échelle. Un sommet qui change rappelle la réponse d'avant : rien ne s'efface en silence.
+  var SOMMET_SEANCES_PLUS_TARD = 4;
+  function finDeLEchelle(index, slug, o) {
+    var e = index && slug ? index[slug] : null;
+    var E = echelleDe(e);
+    if (E === null) return null;
+    if (e.charge === 'ajoutee') return null;          // une marche LESTÉE monte par la charge, sans fin (la carte du lest)
+    var m = marcheSuivanteBrute(index, slug, o);     // SANS le filtre `ecartee` : une marche écartée n'est pas une fin
+    var cause = m === null ? 'sommet' : (m.type === 'habilete' && m.proposable === false ? 'objectif' : null);
+    if (cause === null) return null;
+    return { echelle: E, nom: (index[E] && index[E].nom) || E, slug: slug, rang: e.echelle_rang, cause: cause };
+  }
+  // Le nombre de séances où la personne a travaillé un exercice de l'échelle (séries de travail, par séance distincte).
+  function seancesDeLEchelle(index, echelle, series) {
+    var vues = {}, n = 0;
+    (series || []).forEach(function (x) {
+      if (!x || !x.session_id || vues[x.session_id] || x.type_serie === 'echauffement') return;
+      if (index[x.exercise_slug] && echelleDe(index[x.exercise_slug]) === echelle) { vues[x.session_id] = true; n++; }
+    });
+    return n;
+  }
+  // Les échelles VOISINES : un CHOIX DE CONCEPTION (aucune étude ne dit quoi faire au sommet d'une échelle ; Convict Conditioning,
+  // r/bodyweightfitness et Calisteniapp convergent seulement sur « le sommet n'est pas la fin »). Une voisine n'est proposée que si
+  // ses prérequis sont un FAIT de la personne (une marche de l'échelle faite à ce rang ou au-dessus) ou DÉCLARÉS (« Je l'ai déjà
+  // fait », noté comme déclaré). Pas de back lever (épaule), pas de planche depuis les seules pompes. Nordique et pistol débouchent
+  // sur la charge : ce sont les « passages » du chantier coach, pas des voisines.
+  var VOISINES = {
+    tractions: [
+      { vers: 'muscle_up', depart: 'tractions_explosives', prerequis: [{ echelle: 'tractions', rang: 3 }, { echelle: 'dips_torse', rang: 3 }] },
+      { vers: 'front_lever', depart: 'front_lever_groupe', prerequis: [{ echelle: 'tractions', rang: 4 }] }
+    ],
+    dips_torse: [
+      { vers: 'muscle_up', depart: 'tractions_explosives', prerequis: [{ echelle: 'tractions', rang: 3 }, { echelle: 'dips_torse', rang: 3 }] }
+    ],
+    pompes: [
+      { vers: 'pompes_pike', depart: 'pompes_pike', prerequis: [{ echelle: 'pompes', rang: 3 }] }
+    ],
+    pompes_pike: [
+      { vers: 'poirier', depart: 'poirier_contre_mur', prerequis: [{ echelle: 'pompes_pike', rang: 3 }] }
+    ],
+    releves_suspendus: [
+      { vers: 'l_sit', depart: 'l_sit_pieds_sol', prerequis: [{ echelle: 'releves_suspendus', rang: 3 }] }
+    ],
+    l_sit: [
+      { vers: 'planche_street', depart: 'planche_penchee_street', prerequis: [{ echelle: 'l_sit', rang: 3 }, { echelle: 'pompes', rang: 5 }] }
+    ]
+  };
+  function prerequisTenu(index, p, o) {
+    var d = o && o.reponses && o.reponses['declare:' + p.echelle];
+    if (d && typeof d === 'object' && typeof d.rang === 'number' && d.rang >= p.rang) return true;
+    return Object.keys(index).some(function (s) {
+      var x = index[s];
+      return echelleDe(x) === p.echelle && x.echelle_rang >= p.rang && !!(o && typeof o.fait === 'function' && o.fait(s));
+    });
+  }
+  function nomDuRang(index, echelle, rang) {
+    var l = marchesDe(index, echelle).filter(function (x) { return x.echelle_rang === rang; }).sort(parSlug);
+    return l.length ? l[0].nom || l[0].slug : echelle;
+  }
+  // « Voir la suite » : UNE proposition refusable. `{ ouverte: true, vers, depart, nom, nomDepart, prerequis: [noms] }` quand tous les
+  // prérequis sont tenus ; `{ ouverte: false, vers, nom, manque: [{ echelle, rang, nom }] }` sinon (la première voisine de la table) ;
+  // `null` sans voisine : l'app le dit (« Aucune échelle voisine n'est ouverte pour l'instant. »).
+  function propositionDeSuite(index, echelle, o) {
+    var liste = VOISINES[echelle] || [], fermee = null;
+    for (var i = 0; i < liste.length; i++) {
+      var v = liste[i];
+      if (!index[v.depart] || echelleDe(index[v.depart]) !== v.vers) continue;
+      var manque = v.prerequis.filter(function (p) { return !prerequisTenu(index, p, o); });
+      var nom = (index[v.vers] && index[v.vers].nom) || v.vers;
+      if (!manque.length) {
+        return { ouverte: true, vers: v.vers, nom: nom, depart: v.depart, nomDepart: index[v.depart].nom || v.depart,
+                 prerequis: v.prerequis.map(function (p) { return nomDuRang(index, p.echelle, p.rang); }) };
+      }
+      if (!fermee) fermee = { ouverte: false, vers: v.vers, nom: nom,
+        manque: manque.map(function (p) { return { echelle: p.echelle, rang: p.rang, nom: nomDuRang(index, p.echelle, p.rang) }; }) };
+    }
+    return fermee;
+  }
+  // La carte du sommet d'une échelle pour ta marche `slug`, ou `null` (pas au sommet, marche écartée, ou déjà répondu).
+  // `o` : `{ objectif, lestRefuse, reponses (cartes_semaine), seances (n), fait(slug) }`.
+  function carteDuSommet(index, slug, o) {
+    var opt = o || {};
+    var fin = finDeLEchelle(index, slug, { objectif: opt.objectif, lestRefuse: opt.lestRefuse === true });
+    if (!fin) return null;
+    var rep = opt.reponses && opt.reponses['sommet:' + fin.echelle];
+    var n = typeof opt.seances === 'number' ? opt.seances : 0;
+    var rappel = null;
+    if (rep && typeof rep === 'object') {
+      if (rep.r === 'silence') return null;
+      var meme = rep.rang === fin.rang && rep.cause === fin.cause;
+      if (meme && (rep.r === 'garder' || rep.r === 'suite')) return null;
+      if (meme && rep.r === 'plus_tard' && n < (typeof rep.seances === 'number' ? rep.seances : 0) + SOMMET_SEANCES_PLUS_TARD) return null;
+      if (!meme && index[rep.slug]) rappel = 'Tu avais répondu pour ' + (index[rep.slug].nom || rep.slug) + ' ; ta dernière marche est maintenant ' + (index[slug].nom || slug) + '.';
+    }
+    var nomMarche = index[slug].nom || slug;
+    return {
+      echelle: fin.echelle, nom: fin.nom, slug: slug, rang: fin.rang, cause: fin.cause, seances: n,
+      phrase: nomMarche + ' : dernière marche de l’échelle ' + fin.nom + (fin.cause === 'objectif' ? ' que ton objectif propose.' : '.'),
+      rappel: rappel,
+      suite: propositionDeSuite(index, fin.echelle, opt)
+    };
+  }
+  // Écrit UNE réponse dans une COPIE de `cartes_semaine` (l'appelant écrit, par la file). `r` : 'garder' | 'plus_tard' | 'silence' |
+  // 'suite' ; `r === null` efface la réponse (« Changer ma décision »). `declare` : « Je l'ai déjà fait » (prérequis, noté déclaré).
+  function reponseDuSommet(reponses, carte, r, jour, extra) {
+    var out = Object.assign({}, reponses && typeof reponses === 'object' && !Array.isArray(reponses) ? reponses : {});
+    var cle = 'sommet:' + carte.echelle;
+    if (r === null) { delete out[cle]; return out; }
+    out[cle] = Object.assign({ r: r, le: jour, rang: carte.rang, cause: carte.cause, slug: carte.slug, seances: carte.seances }, extra || {});
+    return out;
+  }
+  function declarerUnPrerequis(reponses, echelle, rang, jour) {
+    var out = Object.assign({}, reponses && typeof reponses === 'object' && !Array.isArray(reponses) ? reponses : {});
+    out['declare:' + echelle] = { rang: rang, le: jour, declare: true };
+    return out;
+  }
+  // La décision gardée, DITE sur la page de l'échelle (« Changer ma décision » l'efface). `null` sans réponse.
+  function decisionDuSommet(reponses, echelle, jourTexte) {
+    var rep = reponses && reponses['sommet:' + echelle];
+    if (!rep || typeof rep !== 'object' || !rep.r) return null;
+    var mot = { garder: 'garder cet exercice', plus_tard: 'plus tard', silence: 'ne plus en parler', suite: 'voir la suite' }[rep.r];
+    return mot ? 'Décision : ' + mot + (jourTexte ? ', le ' + jourTexte : '') + '.' : null;
   }
 
   // « 12 au 18 oct. » : la semaine (lundi → dimanche) de la carte « Tes échelles cette semaine ». Les mois et les
@@ -4012,6 +4154,8 @@
     seuilDeLaMarche: seuilDeLaMarche,
     vueEchelle: vueEchelle,
     vueEchellesDeLaSemaine: vueEchellesDeLaSemaine,
+    finDeLEchelle: finDeLEchelle, seancesDeLEchelle: seancesDeLEchelle, carteDuSommet: carteDuSommet, propositionDeSuite: propositionDeSuite,
+    VOISINES: VOISINES, reponseDuSommet: reponseDuSommet, declarerUnPrerequis: declarerUnPrerequis, decisionDuSommet: decisionDuSommet, SOMMET_SEANCES_PLUS_TARD: SOMMET_SEANCES_PLUS_TARD,
     marcheLaPlusHaute: marcheLaPlusHaute,
     estPlusHaute: estPlusHaute,
     libelleDeLaSemaine: libelleDeLaSemaine,

@@ -1861,7 +1861,7 @@
     var k = Moteur.semaineDuBloc(bloc, x.jour);
     if (k === null || k > 1) return [];
     var reponses = x.reponses && x.reponses[bloc.id] ? x.reponses[bloc.id] : {};
-    var priorites = Profil.prioritesDe(profil), menager = Profil.zonesAMenagerValides(profil.zones_a_menager) || [];
+    var priorites = Profil.prioritesDe(profil), menager = [];   // la zone à ménager n'existe plus (11/12/2026, PR Z) : le profil n'est plus lu
     var ecartes = Profil.ecartesDe(profil), permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil));
     var dansLeDossier = {}, uniques = [];
     rts.forEach(function (rt) {

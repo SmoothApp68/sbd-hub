@@ -656,17 +656,16 @@
   // `recalculer` refait le signal). Deux choix par séance, `sans_fin` : VRAI par défaut (« Sans heure de fin » : la
   // séance et ses séries entrent, `fin` vide — le fichier ne donne pas l'heure de chaque série, rien n'est deviné) ;
   // FAUX = « Garder 9 h 42 ». Le signal ne change ni le verdict ni la case.
-  var SEUIL_LONGUE_MS = 5 * 3600000;
+  function seuilLongue() { return Mo().SEANCE_LONGUE_MS; }   // la borne est celle de `Modele` (5 h), jamais une copie
   function dureeLongue(s, catalogue) {
     var d = s && s.debut ? Date.parse(s.debut) : NaN, f = s && s.fin ? Date.parse(s.fin) : NaN;
-    if (isNaN(d) || isNaN(f) || f - d <= SEUIL_LONGUE_MS) return null;
+    if (isNaN(d) || isNaN(f) || f - d <= seuilLongue()) return null;
     var index = Mo().indexerExercices(catalogue || []);
     var muscu = (s.exercices || []).some(function (e) {
       return e.series.length && !(e.exercise_slug && Mo().estExerciceSortie(index[e.exercise_slug]));
     });
     if (!muscu) return null;
-    var m = Math.round((f - d) / 60000);
-    return Mo().dureeEnMinutes(m);
+    return Mo().dureeEnMinutes(Mo().dureeDeSeanceMin(s.debut, s.fin));
   }
   // Le signal d'une ligne, et son choix : `sans_fin` garde la valeur déjà choisie.
   function signalDeDuree(ligne, catalogue, avant) {
@@ -1017,7 +1016,7 @@
     preparer: preparer,
     verdict: verdict,
     verdictDetaille: verdictDetaille,
-    apercu: apercu, dureeLongue: dureeLongue, SEUIL_LONGUE_MS: SEUIL_LONGUE_MS,
+    apercu: apercu, dureeLongue: dureeLongue, get SEUIL_LONGUE_MS() { return seuilLongue(); },
     recalculer: recalculer,
     nomsARattacher: nomsARattacher,
     pretAImporter: pretAImporter,

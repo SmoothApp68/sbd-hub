@@ -1895,7 +1895,8 @@
   // `mode` : 'terminer' (défaut) ou 'edition' (la fin choisie ; pas de dernière série à proposer, l'Édition fixe déjà
   // `validee_a`). Rend null ou `{ duree_ms, duree, longue, derniere }` ; `derniere` (iso) n'est rendue que si
   // « Terminer à <heure> » est proposable (mode 'terminer', dernière série de plus d'1 h avant la fin).
-  var SEUIL_SEANCE_LONGUE_MS = 5 * 3600000, SEUIL_DERNIERE_SERIE_MS = 3600000;
+  var SEUIL_DERNIERE_SERIE_MS = 3600000;
+  function seuilSeanceLongue() { return racine.THModele.SEANCE_LONGUE_MS; }   // 5 h : la borne de `Modele`, jamais une copie
 
   // « 6 h 12 » : la durée, en heures et minutes, comme l'heure de l'app.
   function dureeDite(ms) { return racine.THModele.dureeEnMinutes(ms / 60000); }
@@ -1913,7 +1914,7 @@
     });
     if (!muscu) return null;
     var duree = t1 - t0;
-    var longue = duree > SEUIL_SEANCE_LONGUE_MS;
+    var longue = duree > seuilSeanceLongue();
     var ancienne = !edition && !!derniere && t1 - derniere.getTime() > SEUIL_DERNIERE_SERIE_MS;
     if (!longue && !ancienne) return null;
     return { duree_ms: duree, duree: dureeDite(duree), longue: longue,
@@ -3719,7 +3720,7 @@
     terminer: terminer,
     alerteDeDuree: alerteDeDuree,
     dureeDite: dureeDite,
-    SEUIL_SEANCE_LONGUE_MS: SEUIL_SEANCE_LONGUE_MS,
+    get SEUIL_SEANCE_LONGUE_MS() { return seuilSeanceLongue(); },
     SEUIL_DERNIERE_SERIE_MS: SEUIL_DERNIERE_SERIE_MS,
     COLONNES_SET: COLONNES_SET,
     COLONNES_SET_EN_PLUS: COLONNES_SET_EN_PLUS,

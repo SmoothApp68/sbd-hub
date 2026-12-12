@@ -32,14 +32,14 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
     expect(c.suivante).toMatchObject({ charge: 20, pourquoi: 'sans_reponse' });
     expect(c.question).toBe(true);
   });
-  test('⚠️ le saut est plafonné à +10 % (débutant) de la série d’avant — hors première montée depuis le plus petit cran', () => {
+  test('⚠️ le saut est plafonné à +10 % (pour tous) de la série d’avant — hors première montée depuis le plus petit cran', () => {
     const c = barre({ series: [faite(60, 8, 'reste_3_plus')] });
     expect(c.suivante.charge).toBeLessThanOrEqual(60 * 1.10 + 1e-9);
     expect(c.suivante.charge).toBeGreaterThanOrEqual(60);
     const i = M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, habituelle: null, series: [faite(60, 5, 'reste_3_plus')] });
-    expect(i.suivante.charge).toBeLessThanOrEqual(60 * 1.15 + 1e-9);
+    expect(i.suivante.charge).toBeLessThanOrEqual(60 * 1.10 + 1e-9);
     expect(M.plafondDuCalage(true)).toBe(0.10);
-    expect(M.plafondDuCalage(false)).toBe(0.15);
+    expect(M.plafondDuCalage(false)).toBe(0.10);
   });
   test('⚠️ (Q2) un seul cran reste toujours permis : machine à 10 kg, cran de 5 (+50 %) — la charge monte quand même d’un cran', () => {
     const m = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_2')] });

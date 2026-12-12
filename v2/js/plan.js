@@ -7341,7 +7341,7 @@
   // I72 à I74 (MOTEUR §9.21 bis, 187) — LE CALAGE DE LA PREMIÈRE SÉANCE.
   //   I72  il ne s'ouvre que sur une consigne « première fois » sans charge de départ (ni historique, ni routine qui en porte),
   //        pour une charge × reps ; jamais en Édition ni en « Juste un carnet » ;
-  //   I73  il ne propose jamais plus que le plafond : au plus +15 % (+10 % pour un débutant ou 65 ans et plus, 191) de la série qu'on vient de faire,
+  //   I73  il ne propose jamais plus que le plafond : au plus +10 % (pour tous, 12/12/2026) de la série qu'on vient de faire,
   //        sauf la première montée depuis le plus petit cran (deux crans au plus) ; jamais moins que la série d'avant ; trois
   //        séries au plus, et plus aucune proposition après la troisième ;
   //   I74  une proposition n'est JAMAIS une série : elle porte sur une ligne non validée, une seule par exercice, et la série
@@ -10288,8 +10288,7 @@
   // I71 (MOTEUR §9.1.2 / §9.7 / §10.2, 186) — LE CRAN, LE DÉPASSEMENT, LA ZONE :
   //   · aucune consigne n'a pour cran (ligne ou haut) la charge d'une série hors palier de la dernière séance (un single n'est jamais
   //     un pas du matériel) ;
-  //   · un saut de plusieurs crans (`fondement.crans` > 1) ne dépasse jamais +15 % de la charge de travail (+10 % pour un débutant
-  //     ou 65 ans et plus, `fondement.plafond`, 191), ni trois crans ; aucun saut de plusieurs crans pour un débutant (« un cran à la fois », `plan.prudence` ;
+  //   · un saut de plusieurs crans (`fondement.crans` > 1) ne dépasse jamais +10 % de la charge de travail (pour tous, `fondement.plafond`), ni trois crans ; aucun saut de plusieurs crans pour un débutant (« un cran à la fois », `plan.prudence` ;
   //     décision 142, plus de seuil d'âge) ;
   //   · la zone ne change que par un choix : la carte « Passer en <zone suivante> » ne vient qu'après trois séances au-dessus du
   //     haut, vers la zone d'à côté, jamais d'une zone de force, jamais seule (elle se pose à l'acceptation, `poserZone`).
@@ -10314,7 +10313,7 @@
           }
           if (plan && plan.prudence && plan.prudence.unCran) erreurs.push(nom + 'un saut de ' + f.crans + ' crans, un cran à la fois');
           if (f.crans > 3) erreurs.push(nom + 'un saut de ' + f.crans + ' crans, trois au plus');
-          if (plafond > Moteur().PRUDENCE.plafondDeSaut + 1e-9) erreurs.push(nom + 'un plafond de saut de ' + plafond + ', quinze pour cent au plus');
+          if (plafond > Moteur().PRUDENCE.plafondDeSaut + 1e-9) erreurs.push(nom + 'un plafond de saut de ' + plafond + ', dix pour cent au plus');
           if ((cH - cL) / cL > plafond + 1e-6) {
             erreurs.push(nom + 'un saut de ' + f.crans + ' crans de ' + cL + ' à ' + cH + ' kg dépasse ' + Math.round(plafond * 100) + ' %');
           }

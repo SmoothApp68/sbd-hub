@@ -4615,3 +4615,7 @@ d'une séance, la fiche, les bilans (mois, saison, année), le jeu (XP), la guil
 - **Bilans** : « N ors gagnés, M encore en titre au 31/12 » (`faits.orsDeLaPeriode` : les médailles OR de la période ; en titre = l'exercice dont la charge la plus lourde à la fin de la période a été posée dans la période), calculé à l'affichage,
   jamais écrit. **Fiche d'un exercice** : « Ancien or : 165 kg, détrôné par 170 kg le 12 oct. » (`faits.ancienOrDeLExercice`, lu sur la règle de la médaille ; `Modele.phraseDeLAncienOr`).
 - **Suite possible (Claude.ai)** : lire la date de bascule côté serveur (`guilde_semaine` ignore `volume_seance` écrit après la date) ; aucune migration n'est faite ici.
+
+### Delta du 12/12/2026 — un seul plafond de saut, +10 % pour tous (§9.1.2, §9.8, I71, I73)
+
+Décision d'Aurélien après revue des règles « gardées » : le plafond d'un saut de plusieurs crans passe de 15 % à **10 % pour tous**. Source : ACSM 2009 (position stand), +2 à 10 % pour une hausse ordinaire ; les 15 % étaient une convention sans source. `PRUDENCE.plafondDeSaut` = 0,10 est la seule valeur ; `plafondDeSautPrudent` est supprimé, ainsi que les phrases « Le saut reste limité » (le plafond est le même pour tous, rien à expliquer de plus). Le débutant garde « un cran à la fois » (décision 142) ; `prudence(o).raison` ne vaut plus que `debutant` ou `null`. I71 et I73 refusent tout plafond au-dessus de 10 %. Effet : à 40 kg, deux crans de 2,5 kg (+12,5 %) ne passent plus (un seul cran) ; à 60 kg, oui (+8,3 %).

@@ -43,16 +43,8 @@ describe('250 · le pré-filtre sur le jeu de cas (ce qui part, ce qui reste)', 
     test('cas ' + c.id + ' · ' + JSON.stringify(c.note).slice(0, 50), () => {
       const r = N.candidates(finieDe(c), contexteDe(c));
       expect([c.id, r.envoyer.length > 0]).toEqual([c.id, c.attendu.part]);
-      if (c.attendu.douleur) {
-        expect(r.douleurs.length).toBe(1);
-        if (c.attendu.douleur !== '*') expect(r.douleurs[0].partie).toBe(c.attendu.douleur);
-        else expect(r.douleurs[0].partie).toBeNull();
-        if (c.attendu.douleurExo !== undefined) expect(r.douleurs[0].iExo).toBe(c.attendu.douleurExo);
-      } else {
-        expect(r.douleurs).toEqual([]);
-      }
-      // une douleur ne part JAMAIS : si elle est proposée, aucune note n'est envoyée
-      if (r.douleurs.length) expect(r.envoyer).toEqual([]);
+      // « J'ai mal » est retiré : aucune note ne propose plus de marque douleur (la note de douleur ne part pas non plus)
+      expect(r.douleurs).toEqual([]);
     });
   });
 });
@@ -66,7 +58,7 @@ describe('250 · la liste retenue sur la sortie idéale du modèle', () => {
       const sansDouleur = vues.filter((v) => v.genre !== 'douleur');
       expect(sansDouleur.map((v) => ({ genre: v.genre, exercice: v.iExo, rangs: v.rangs || [], valeur: v.valeur })))
         .toEqual(c.attendu.vues.map((v) => ({ genre: v.genre, exercice: v.exercice, rangs: v.rangs, valeur: v.valeur })));
-      expect(vues.filter((v) => v.genre === 'douleur').length).toBe(c.attendu.douleur ? 1 : 0);
+      expect(vues.filter((v) => v.genre === 'douleur').length).toBe(0);
       // N7 — l'extrait affiché est une sous-chaîne de la note LOCALE (fautes comprises)
       vues.forEach((v) => expect(c.note.indexOf(v.extrait.replace(/…$/, ''))).toBeGreaterThanOrEqual(0));
     });
@@ -184,17 +176,17 @@ describe('250 · retenir : champ vide, ordre, plafond', () => {
     };
   }
   const prop = (note, genre, o) => Object.assign({ note, genre, extrait: null, series: null, rpe: null, reserve: null, type: null, exercice: null }, o);
-  test('N8 · 3 de l’IA + 1 douleur → 2 + 1, la douleur en dernier (DISCRIMINANT du plafond)', () => {
+  test('N8 · 3 de l’IA + une note de douleur → 3, aucune marque douleur (« J’ai mal » est retiré)', () => {
     const f = seance4();
     const r = N.candidates(f, ctx);
-    expect(r.douleurs.length).toBe(1);
+    expect(r.douleurs).toEqual([]);
     const rep = { propositions: [
       prop('n1', 'effort', { extrait: 'rpe 9 der', series: 'derniere', rpe: 9 }),
       prop('n2', 'type_serie', { extrait: 'drop set der', series: 'derniere', type: 'degressive' }),
       prop('n3', 'reglage', { extrait: 'cran 4 secu 12' })
     ] };
     const v = N.retenir(rep, f, r.envoyer, r.douleurs, ctx);
-    expect(v.map((x) => x.genre)).toEqual(['effort', 'type_serie', 'douleur']);
+    expect(v.map((x) => x.genre)).toEqual(['effort', 'type_serie', 'reglage']);
   });
   test('l’ordre est fixe : effort, type, réglage, douleur, quel que soit celui du modèle', () => {
     const f = seance4();
@@ -351,15 +343,6 @@ describe('250 · Seance.retirerDouleur et les gestes de note (N12)', () => {
   const base = () => ({ id: 'x', gestes: [], exercices: [
     { exercise_slug: 'curl', series: [{ id: 'a', douleur: false, validee_a: 'x' }, { id: 'b', douleur: false }] },
     { exercise_slug: 'squat', series: [{ id: 'c' }] }] });
-  test('retirerDouleur ∘ marquerDouleur = identité (sur une occurrence non marquée)', () => {
-    const s = base();
-    const marquee = Seance.marquerDouleur(s, 0);
-    expect(Seance.occurrenceDouloureuse(marquee.exercices[0])).toBe(true);
-    const r = Seance.retirerDouleur(marquee, 0);
-    expect(Seance.occurrenceDouloureuse(r.exercices[0])).toBe(false);
-    expect(r.exercices[0].series.map((x) => x.douleur)).toEqual([false, false]);
-    expect(r.exercices[1].series).toEqual(s.exercices[1].series);
-  });
   test('sans marque : la séance revient inchangée', () => {
     const s = base();
     expect(Seance.retirerDouleur(s, 0)).toBe(s);

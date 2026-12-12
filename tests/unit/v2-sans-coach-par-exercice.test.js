@@ -57,22 +57,12 @@ describe('la marque : une fonction, un prédicat', () => {
     expect(l[0].reps).toBe(5);
   });
 
-  test('marquerDouleur n’est qu’un appel de marquerSansCoach (douleur: true) : la même séance, aucune marque sans_coach en plus', () => {
-    const base = seanceDe();
-    const a = S.marquerDouleur(base, 0);
-    const b = S.marquerSansCoach(base, 0, { douleur: true });
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(a.exercices[0].sans_coach).toBeUndefined();
-    expect(S.occurrenceSansCoach(a.exercices[0])).toBe(true);
-    expect(S.occurrenceSansCoachChoisie(a.exercices[0])).toBe(false);
-  });
-
-  test('le prédicat : la marque du geste OU la douleur, relues des séries d’une séance reprise', () => {
+  test('le prédicat : la marque du geste seule (« J’ai mal » est retiré : sets.douleur n’est plus lu)', () => {
     expect(S.occurrenceSansCoach(null)).toBe(false);
     expect(S.occurrenceSansCoach({ series: [{}, {}] })).toBe(false);
     expect(S.occurrenceSansCoach({ series: [{}, { sans_coach: true }] })).toBe(true);
-    expect(S.occurrenceSansCoach({ series: [{ douleur: true }] })).toBe(true);
-    expect(S.occurrenceSansCoachChoisie({ series: [{ douleur: true, sans_coach: true }] })).toBe(false);
+    expect(S.occurrenceSansCoach({ series: [{ douleur: true }] })).toBe(false);
+    expect(S.occurrenceSansCoachChoisie({ series: [{ sans_coach: true }] })).toBe(true);
   });
 
   test('retirerSansCoach est l’inverse exact ; une occurrence non marquée revient inchangée', () => {
@@ -81,14 +71,6 @@ describe('la marque : une fonction, un prédicat', () => {
     expect(S.occurrenceSansCoach(r.exercices[0])).toBe(false);
     expect(r.exercices[0].series.every((s) => s.sans_coach === false)).toBe(true);
     expect(S.retirerSansCoach(base, 0)).toBe(base);
-  });
-
-  test('I203 — « Remettre le coach » ne touche JAMAIS une douleur', () => {
-    const se = S.marquerDouleur(seanceDe(), 0);
-    expect(S.retirerSansCoach(se, 0)).toBe(se);
-    const les2 = S.marquerDouleur(sansCoach(seanceDe()), 0);
-    expect(S.retirerSansCoach(les2, 0)).toBe(les2);
-    expect(S.occurrenceDouloureuse(S.retirerSansCoach(les2, 0).exercices[0])).toBe(true);
   });
 
   test('les gestes sans_coach / coach_remis s’écrivent par noterGeste, avec le slug', () => {
@@ -149,14 +131,6 @@ describe('le plan — le silence', () => {
     });
   });
 
-  test('I33 reste celui de la douleur : une douleur est aussi sans coach, et son plan est valide', () => {
-    const r = plan(S.marquerDouleur(seanceDe(), 0));
-    expect(r.x.douleur).toBe(true);
-    expect(r.x.sansCoach).toBe(true);
-    expect(r.x.consigne).toBeFalsy();
-    expect(r.erreurs).toEqual([]);
-  });
-
   test('I203 — « Remettre le coach » rend le plan IDENTIQUE à celui d’avant la marque', () => {
     [seanceDe(), tape(seanceDe(), 0, 100)].forEach((base) => {
       const avant = plan(base);
@@ -164,13 +138,6 @@ describe('le plan — le silence', () => {
       expect(JSON.stringify(remis.p)).toBe(JSON.stringify(avant.p));
       expect(remis.erreurs).toEqual(avant.erreurs);
     });
-  });
-
-  test('I203 — sur une douleur, « Remettre le coach » ne change rien au plan', () => {
-    const se = S.marquerDouleur(seanceDe(), 0);
-    const a = plan(se), b = plan(S.retirerSansCoach(se, 0));
-    expect(JSON.stringify(b.p)).toBe(JSON.stringify(a.p));
-    expect(b.x.douleur).toBe(true);
   });
 
   test('le plan est pur : deux plans de la même entrée sont identiques', () => {

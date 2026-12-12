@@ -499,16 +499,6 @@ describe('149 C — le coach actif seulement (I13 ne s’ouvre que pour les figu
       expect(c.erreurs).toEqual([]);
     });
   });
-  test('« J’ai mal » : sans coach pour cette occurrence', () => {
-    const base = figPlan({ tenues: [20], faites: [null, null, null, null] });
-    const se = S.marquerDouleur(Object.assign(S.creer({ id: 'S1', userId: 'u', idSerie: () => 'd' + Math.random() }), { exercices: base.e.seance.exercices }), 0);
-    expect(S.occurrenceDouloureuse(se.exercices[0])).toBe(true);
-    const e = Object.assign({}, base.e, { seance: Object.assign({}, base.e.seance, { exercices: se.exercices }) });
-    const plan = T.planDeSeance(e);
-    expect(plan.exercices[0].figure).toBeNull();
-    expect(plan.exercices[0].lignes.some((l) => l.tenue)).toBe(false);
-    expect(T.verifierPlan(plan, e).erreurs).toEqual([]);
-  });
   test('le gainage, le cardio, les étirements : rien ne change — aucune durée, aucune phrase du coach (I13)', () => {
     const plan = (slug) => {
       let n = 0; const id = () => 'g' + (++n);

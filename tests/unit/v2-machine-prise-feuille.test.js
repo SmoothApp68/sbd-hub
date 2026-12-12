@@ -68,7 +68,7 @@ describe('51-2 — la feuille « Machine prise »', () => {
     let ouvert = false;
     const c = feuille({ nom: 'Pull-over', tard: null, freres: [], surCatalogue: () => { ouvert = true; } });
     expect(c.querySelector('.sans-frere').textContent).toBe('Pas de frère au catalogue pour cet exercice.');
-    const b = Array.from(c.querySelectorAll('button')).filter((x) => x.textContent === 'Remplacer l’exercice')[0];
+    const b = Array.from(c.querySelectorAll('button')).filter((x) => x.textContent === 'Changer d’exercice')[0];
     b.click();
     expect(ouvert).toBe(true);
   });
@@ -128,7 +128,7 @@ describe('67A — la feuille : « Même famille » sous les frères', () => {
     const c = feuille({ nom: 'Tirage vers Visage', tard: null, freres: [],
       cousins: [{ nom: 'Rowing Poulie Assis', fait: null, surChoisir: () => {} }], surCatalogue: () => {} });
     expect(ordre(c)).toEqual(['Pas de frère au catalogue pour cet exercice.', 'Même famille', 'Rowing Poulie Assis',
-      'Remplacer l’exercice']);
+      'Changer d’exercice']);
   });
 
   test('⚠️ sans famille, la feuille est EXACTEMENT celle d’avant (même HTML, `cousins` absent ou vide)', () => {

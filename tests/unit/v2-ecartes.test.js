@@ -99,7 +99,7 @@ describe('le rendu : l’entrée du menu et la mention « écarté »', () => {
     let appels = 0;
     const cible = menu({ surNeVeuxPas: () => { appels++; } });
     expect(Array.from(cible.querySelectorAll('button')).map(texte)).toEqual(
-      ['Remplacer', 'Je n’en veux pas', 'Grouper avec le suivant', 'Dégrouper', 'Réorganiser…', 'Supprimer l’exercice']);
+      ['Changer d’exercice', 'Je n’en veux pas', 'Grouper avec le suivant', 'Dégrouper', 'Réorganiser…', 'Supprimer l’exercice']);
     cible.querySelectorAll('button')[1].click();
     expect(appels).toBe(1);
   });
@@ -265,7 +265,7 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     b.appel('neVeutPasDansLEditeur(1)');
     expect(b.slugs()).toEqual(['squat-barre', 'dc-barre', 'rowing-barre']);
     expect(b.journal.voile).toBe(voiles + 1);
-    expect(b.ctx.__feuille.titre).toBe('Remplacer');
+    expect(b.ctx.__feuille.titre).toBe('Changer d’exercice');
     expect(b.ctx.__feuille.nom).toBe('Développé couché (barre)');
     expect(b.journal.profil).toEqual([{ exercices_ecartes: ['dc-halteres', 'dc-machine', 'dc-smith', 'dc-barre'] }]);
     expect(b.noeud.hidden).toBe(true);                                   // pas de phrase : rien n'a été remplacé
@@ -275,7 +275,7 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     const b = bac();
     b.appel('neVeutPasDansLEditeur(0)');                                 // le squat n'a pas de frère
     expect(b.slugs()).toEqual(['squat-barre', 'dc-barre', 'rowing-barre']);
-    expect(b.ctx.__feuille.titre).toBe('Remplacer');
+    expect(b.ctx.__feuille.titre).toBe('Changer d’exercice');
     expect(b.journal.profil).toEqual([{ exercices_ecartes: ['squat-barre'] }]);
   });
 
@@ -366,7 +366,7 @@ describe('revue adverse — « Je n’en veux pas » : ce que les tests ne tenai
       exo('e2', 'dc-machine', [ligne('travail', 8, 70)]), exo('e3', 'dc-smith', [ligne('travail', 8, 60)]) ] });
     b.appel('neVeutPasDansLEditeur(0)');
     expect(b.slugs()).toEqual(['dc-barre', 'dc-halteres', 'dc-machine', 'dc-smith']);       // rien n'est remplacé
-    expect(b.ctx.__feuille.titre).toBe('Remplacer');
+    expect(b.ctx.__feuille.titre).toBe('Changer d’exercice');
     expect(b.noeud.hidden).toBe(true);
     expect(b.journal.profil).toEqual([{ exercices_ecartes: ['dc-barre'] }]);                // écarté quand même
   });

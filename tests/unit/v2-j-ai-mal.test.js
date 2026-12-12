@@ -299,23 +299,6 @@ const QUAND = new Date('2026-10-05T10:30:00Z');
 const faire = (se, i, j, kg, reps) => S.valider(S.modifierSerie(se, i, j, { charge_kg: kg, reps: reps }), i, j, QUAND);
 
 describe('51-3 — la marque sur l’occurrence, et l’envoi', () => {
-  test('⚠️ DISCRIMINANT — les séries validées ET à venir portent la marque ; la charge et les reps ne changent pas', () => {
-    let { se, id } = decor(['x', 'y']);
-    se = faire(se, 0, 0, 100, 5);
-    const avant = S.lignes(se).filter((l) => l.exercise_slug === 'x');
-    se = S.marquerDouleur(se, 0);
-    se = faire(se, 0, 1, 90, 8);
-    se = S.ajouterSerie(se, 0, id());
-    se = faire(se, 0, 3, 90, 8);
-    const l = S.lignes(se);
-    expect(l.filter((r) => r.exercise_slug === 'x').map((r) => r.douleur)).toEqual([true, true, true]);
-    expect(l.filter((r) => r.exercise_slug === 'y').map((r) => r.douleur)).toEqual([]);
-    expect(l.filter((r) => r.exercise_slug === 'x')[0].charge_kg).toBe(avant[0].charge_kg);
-    expect(l.filter((r) => r.exercise_slug === 'x')[0].reps).toBe(avant[0].reps);
-    expect(S.occurrenceDouloureuse(se.exercices[0])).toBe(true);
-    expect(S.occurrenceDouloureuse(se.exercices[1])).toBe(false);
-  });
-
   test('une série non marquée part avec `douleur: false`, jamais absente', () => {
     let { se } = decor(['x']);
     se = faire(se, 0, 0, 100, 5);
@@ -363,9 +346,10 @@ describe('51-3 — une séance relue sépare deux occurrences voisines', () => {
     const plat = [ligne('a', UUID(1), 1), ligne('b', UUID(2), 2, true)];
     const se = S.reprendre({ id: 'S', debut: '2026-10-01T09:00:00Z', statut: 'terminee' }, Modele.construireBlocs(plat, CAT));
     expect(se.exercices.map((e) => e.occurrence)).toEqual(['o-' + UUID(1), 'o-' + UUID(2)]);
-    expect(se.exercices.map((e) => S.occurrenceDouloureuse(e))).toEqual([false, true]);
-    // Renvoyée : les mêmes uuid, la même marque.
-    expect(S.lignes(se).map((r) => [r.occurrence, r.douleur])).toEqual([[UUID(1), false], [UUID(2), true]]);
+    // « J'ai mal » est retiré : la colonne `douleur` n'est plus lue, la marque ne revient jamais.
+    expect(se.exercices.map((e) => S.occurrenceDouloureuse(e))).toEqual([false, false]);
+    // Renvoyée : les mêmes uuid, aucune marque.
+    expect(S.lignes(se).map((r) => [r.occurrence, r.douleur])).toEqual([[UUID(1), false], [UUID(2), false]]);
   });
 });
 
@@ -386,21 +370,6 @@ const erreursDe = (p, e, inv) => T.verifierPlan(p, e).erreurs.filter((x) => x.in
 const copie = (o) => JSON.parse(JSON.stringify(o));
 
 describe('51-3 — I33 : une occurrence marquée est sans coach', () => {
-  test('⚠️ DISCRIMINANT — marquée en pleine séance : ni consigne, ni ligne du coach, ni pari ; l’autre occurrence non touchée', () => {
-    let { se } = decor(['x', 'y']);
-    const e0 = entreesDe(se);
-    expect(T.planDeSeance(e0).exercices[0].consigne).toBeTruthy();
-    se = faire(se, 0, 0, 50, 5);
-    se = S.marquerDouleur(se, 0);
-    const e = entreesDe(se);
-    const p = T.planDeSeance(e);
-    expect(p.exercices[0].douleur).toBe(true);
-    expect(p.exercices[0].consigne).toBe(null);
-    expect(p.exercices[0].lignes.every((l) => l.role === 'hors')).toBe(true);
-    expect((p.exercices[0].paris || []).filter(Boolean)).toEqual([]);
-    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
-  });
-
   test('violation forgée : une ligne du coach sur une occurrence marquée → I33', () => {
     let { se } = decor(['x']);
     const e = entreesDe(se);
@@ -491,15 +460,6 @@ describe('51-3 — I35 : la carte de reprise, et « Plus léger » par le repli'
     const sansMarque = entreesDe(se);
     const p2 = copie(T.planDeSeance(e));
     expect(erreursDe(p2, sansMarque, 'I35').join(' ')).toMatch(/sans dernière séance marquée/);
-  });
-
-  test('« Sans coach cette fois » : la marque, et ni carte ni coach', () => {
-    let { se } = decor(['x']);
-    se = S.marquerDouleur(se, 0);
-    const e = avecReprise(entreesDe(se));
-    const p = T.planDeSeance(e);
-    expect([p.exercices[0].carteReprise, p.exercices[0].consigne, p.exercices[0].douleur]).toEqual([null, null, true]);
-    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 });
 
@@ -596,7 +556,7 @@ describe('202 — I113 : la douleur répétée (2 séances avec douleur en 42 jo
     expect(M.phraseDouleurRepetee(null)).toBe(null);
   });
 
-  test('le fait : les séances avec douleur par exercice, 42 jours, la séance en cours exclue', () => {
+  test('le fait : « J’ai mal » est retiré, plus aucune séance avec douleur n’est comptée', () => {
     global.self = global;
     ['semaine', 'bilan', 'periode', 'parcours'].forEach((m) => require('../../v2/js/' + m + '.js'));
     const F = require('../../v2/js/faits.js').creer();
@@ -606,10 +566,22 @@ describe('202 — I113 : la douleur répétée (2 séances avec douleur en 42 jo
       mk('e', '2026-10-30T10:00:00Z', 'x', true), mk('f', '2026-10-12T10:00:00Z', 'y', true)];
     const c = { seances, seriesDe: (id) => seances.find((s) => s.id === id).serie };
     const f = (jour) => F.seancesAvecDouleurParExercice(c, jour);
-    expect(f('2026-10-30T12:00:00Z')).toEqual({ x: 3, y: 1 });        // d est hors fenêtre (42 j) ; c n'a pas de douleur
-    expect(f('2026-10-30T09:00:00Z')).toEqual({ x: 2, y: 1 });        // e commence après l'instant : la séance en cours ne se compte pas
-    expect(f('2026-10-11T00:00:00Z')).toEqual({ x: 2 });
-    expect(f('2026-09-26T00:00:00Z')).toEqual({ x: 1 });
-    expect(f('pas une date')).toEqual({});
+    ['2026-10-30T12:00:00Z', '2026-10-30T09:00:00Z', '2026-10-11T00:00:00Z', '2026-09-26T00:00:00Z', 'pas une date']
+      .forEach((j) => expect(f(j)).toEqual({}));
+  });
+});
+
+describe('« J’ai mal » est retiré du produit', () => {
+  const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8');
+  test('aucun appelant ne passe plus le geste (rendu.js garde une lecture morte de vue.surJaiMal)', () => {
+    ['v2/js/app.js', 'v2/js/assistant.js'].forEach((f) => expect(lire(f)).not.toMatch(/surJaiMal/));
+  });
+  test('aucune occurrence n’est jamais douloureuse, même sur une série portant `douleur: true`', () => {
+    expect(S.occurrenceDouloureuse({ douleur: true, series: [{ douleur: true }] })).toBe(false);
+  });
+  test('la réponse santé est la ligne d’urgence, dans l’assistant et dans la fonction', () => {
+    const ligne = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
+    expect(lire('v2/js/assistant.js')).toContain(ligne);
+    expect(lire('supabase/functions/demander-coach/index.ts')).toContain(ligne);
   });
 });

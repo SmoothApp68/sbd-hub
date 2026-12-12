@@ -619,14 +619,11 @@ describe('251 D2 — la porte du cran', () => {
     propre(r.p, r.e);
   });
 
-  test('contextes muets — Entretenir, « J’ai mal », semaine de mesure, semaine allégée : aucune porte', () => {
+  test('contextes muets — Entretenir, semaine de mesure, semaine allégée : aucune porte', () => {
     const base = planH({ couche: [[107.5, 2]] });
     const sans = (patch) => X0({ p: T.planDeSeance(Object.assign({}, base.e, patch)) });
     expect(sans({ intention: 'entretien' }).porteDuCran).toBeFalsy();
     expect(sans({ semaineDeTest: { debut: '2026-11-01', fin: '2026-11-07' } }).porteDuCran).toBeFalsy();
-    const mal = JSON.parse(JSON.stringify(base.e.seance));
-    mal.exercices[0].douleur = true;
-    expect(sans({ seance: Object.assign({}, base.e.seance, { exercices: mal.exercices }) }).porteDuCran).toBeFalsy();
     const jour = '2026-11-03';
     const allegee = sans({ escalier: { cartes: [{ seance: 'S0', jour, declencheur: 'couche', compteur: 4, reponse: 'acceptee', debut: jour, fin: M.finAllegee(jour) }],
       compteurs: [], noms: { couche: 'Développé Couché' }, seriesRoutine: { couche: 3 } } });

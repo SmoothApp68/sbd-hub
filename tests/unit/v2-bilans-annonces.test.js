@@ -211,7 +211,9 @@ function appareil(base, o) {
       // runner chargé, et l'annonce part avant le profil (flake de la CI du 16/11/2026, type G).
       setTimeout: (f, ms) => { if (opt.sansBorne && ms >= 1000) return 0; return setTimeout(f, Math.min(ms, 50)); }
     },
-    bilanPeriode: () => ({ vide: false }), bilanDeLAnnee: () => ({ vide: false }),
+    // BILANS-V2 delta §3 : l'annonce du mois lit `faits.recordsDuMois` (un record au moins) ; par défaut, le mois en a un.
+    corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
+    bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
     titreDeSaison: (cle) => 'Saison ' + cle,
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
@@ -239,7 +241,7 @@ function appareil(base, o) {
   };
   vm.createContext(ctx);
   vm.runInContext(VARS, ctx);
-  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee',
+  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee',
     'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   // Le démarrage tel que la synchronisation le fait : la lecture du profil, PAS attendue, puis l'annonce.
   etat.demarrer = async () => {
@@ -251,6 +253,28 @@ function appareil(base, o) {
   return etat;
 }
 const nouvelleBase = (o) => Object.assign({ avecColonne: true, ligne: { id: 'u1', username: 'aurel', jeu_actif: true, bilans_annonces: [] } }, o || {});
+
+// BILANS-V2 delta §3 (décision d'Aurélien, 12/12/2026) — L'ANNONCE DU MOIS NE SE DÉCLENCHE QUE S'IL Y A AU MOINS UN RECORD.
+describe('l’annonce du mois : un record au moins (`faits.recordsDuMois`)', () => {
+  test('un mois sans record : aucune annonce, rien n’est noté vu (la story reste ouvrable depuis Progression)', async () => {
+    const base = nouvelleBase();
+    const a = appareil(base, { sansRecord: true });
+    await a.demarrer();
+    expect(a.annonces).toEqual([]);
+    expect(base.ligne.bilans_annonces).toEqual([]);
+    expect(a.stock['th-v2-annonce-bilan:u1:mois:2026-10']).toBeUndefined();
+  });
+  test('un mois sous le plancher : aucune annonce, même avec un record', async () => {
+    const a = appareil(nouvelleBase(), { sousPlancher: true });
+    await a.demarrer();
+    expect(a.annonces).toEqual([]);
+  });
+  test('un mois avec un record : annoncé', async () => {
+    const a = appareil(nouvelleBase());
+    await a.demarrer();
+    expect(a.annonces).toEqual(['Ton mois d’octobre est prêt.']);
+  });
+});
 
 describe('L’annonce d’un bilan ne revient pas sur un autre appareil', () => {
   test('le 3 novembre, le premier appareil annonce octobre, et l’écrit au profil ET sur l’appareil', async () => {

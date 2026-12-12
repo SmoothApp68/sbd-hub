@@ -160,12 +160,12 @@ describe('245 — la baisse aux haltères : le seuil absolu est celui de la haus
 
 describe('185 — les reps', () => {
   const H = histo(30);
-  test('0 rep : la question de la maquette, avec ses trois boutons', () => {
+  test('0 rep : la question de la maquette, avec ses deux boutons', () => {
     const q = v({ charge: 30, reps: 0, equipement: 'poulie' }, { historique: H, cible: 8 });
     expect(q.genre).toBe('zero');
     expect(q.texte).toBe('0 rep : tu l’as manquée ?');
-    expect(q.boutons.map((b) => b.texte)).toEqual(['Oui, manquée', 'J’ai eu mal', 'Corriger']);
-    expect(q.boutons.map((b) => b.action)).toEqual(['manquee', 'mal', 'corriger']);
+    expect(q.boutons.map((b) => b.texte)).toEqual(['Oui, manquée', 'Corriger']);
+    expect(q.boutons.map((b) => b.action)).toEqual(['manquee', 'corriger']);
   });
   test('un essai de test à 0 rep pose encore la question (il garde son type, mais n’est pas du volume)', () => {
     const q = v({ charge: 30, reps: 0, type: 'test', equipement: 'poulie' }, { historique: H, cible: 8 });

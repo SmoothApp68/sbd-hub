@@ -4781,7 +4781,7 @@ const SETS_IMPORTES = [
 
   await menuBloc(1);
   ok('sur un bloc d’UN SEUL, le menu porte aussi les gestes de l’exercice',
-    (await entreesFeuille()).join(' | ').indexOf('Remplacer') >= 0 &&
+    (await entreesFeuille()).join(' | ').indexOf('Changer d’exercice') >= 0 &&
     (await entreesFeuille()).join(' | ').indexOf('Supprimer l’exercice') >= 0,
     (await entreesFeuille()).join(' | '));
   // §2.8 — « voir la progression » a été inerte du chantier 27 au 40 : la page
@@ -4791,12 +4791,12 @@ const SETS_IMPORTES = [
     (await entreesFeuille()).join(' | '));
   await fermerFeuille();
 
-  // §5.6 — sur un SUPERSET, « Remplacer » n'a pas de sens au niveau du bloc :
+  // §5.6 — sur un SUPERSET, « Changer d’exercice » n'a pas de sens au niveau du bloc :
   // il faut dire LEQUEL des trois. Le geste vit sur la branche, et le menu du
   // bloc ne le propose pas — masqué, pas grisé.
   await menuBloc(0);
-  ok('sur un SUPERSET, le menu du bloc ne propose PAS « Remplacer »',
-    !(await entreesFeuille()).some((t) => /Remplacer/.test(t)) &&
+  ok('sur un SUPERSET, le menu du bloc ne propose PAS « Changer d’exercice »',
+    !(await entreesFeuille()).some((t) => /Changer d’exercice/.test(t)) &&
     (await entreesFeuille()).some((t) => /Supprimer le bloc/.test(t)),
     (await entreesFeuille()).join(' | '));
   // ⚠️ L'ASYMÉTRIE EST LA MESURE. Sur un bloc d'un seul il est actif, sur un
@@ -4910,7 +4910,7 @@ const SETS_IMPORTES = [
   // nouveau démarre vide juste après. On ne récrit pas du travail réellement
   // fait sous un autre exercice — ce serait une donnée fausse, pas un raccourci.
   await menuExo(0, 0);            // Développé Couché — 1 série validée sur 3
-  await entree('Remplacer');
+  await entree('^Changer d’exercice$');
   await choisirCatalogue('tractions');
   // ⚠️ LE NOUVEAU HÉRITE DU SLOT ET DES LIGNES QUE L'ANCIEN N'A PAS FAITES —
   // deux, sur les trois du Développé Couché (prérequis d'« adapter »,
@@ -12516,7 +12516,7 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Allégée U14');
     await menuBloc(0);
-    await entree('Remplacer');
+    await entree('^Changer d’exercice$');
     await choisirCatalogue('Tirée U14');
     await attendre(900);
     const a4 = await page.evaluate(() => {
@@ -13729,7 +13729,7 @@ const SETS_IMPORTES = [
         JSON.stringify([['adapt-u51', 4], ['voisin-u51', 2], ['tiers-u51', 2]]), JSON.stringify(a0));
     for (const k of [0, 1, 2]) await validerDansBloc(0, k);
     await menuBloc(0);
-    await entree('Remplacer');
+    await entree('^Changer d’exercice$');
     await choisirCatalogue('Remplaçant U51');
     await attendre(900);
     const a1 = await etatA();
@@ -14337,7 +14337,7 @@ const SETS_IMPORTES = [
     await entree('^Machine prise$');
     const fd = await feuilleM();
     ok('[M52] sans frère : « Pas de frère au catalogue pour cet exercice. », et le catalogue habituel',
-      fd.sansFrere === 'Pas de frère au catalogue pour cet exercice.' && fd.boutons.indexOf('Remplacer l’exercice') >= 0 &&
+      fd.sansFrere === 'Pas de frère au catalogue pour cet exercice.' && fd.boutons.indexOf('Changer d’exercice') >= 0 &&
         fd.choix[0] === 'Plus tard', JSON.stringify(fd));
     await fermerFeuille();
 
@@ -14404,20 +14404,11 @@ const SETS_IMPORTES = [
     await aller('/saisie');
   }
 
-  console.log('\n══ 7 G duovicies. « J’AI MAL » : SANS COACH POUR LA SÉANCE, NEUTRE POUR LA SUITE, LA REPRISE AU CHOIX (51-3, MOTEUR §9.20) ══');
+  console.log('\n══ 7 G duovicies. « J’AI MAL » EST RETIRÉ : PAS DE BOUTON, PAS DE MARQUE, LES OCCURRENCES VOISINES RESTENT DISTINCTES (51-3, retiré le 12/12/2026) ══');
   //
-  // En séance, ⋯ → « J'ai mal » : la marque sur l'occurrence (en base, sur les
-  // séries validées et à venir), l'exercice sans coach (I33), la phrase de
-  // sécurité telle quelle, « Un frère » par la liste de §9.19. À la séance
-  // suivante : la carte de reprise et ses trois choix — « Comme avant »,
-  // « Sans coach cette fois » (la marque), « Plus léger, plus de reps » (la
-  // correction de zone et le repli, §14.5). Et l'occurrence enregistrée : une
-  // séance relue sépare deux occurrences voisines.
-  //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : un historique SOUS CONSIGNE (des paris),
-  // pour que le compteur ait un meilleur (120 kg) et le repli un palier tenu
-  // dans la zone suivante (110 kg × 6, à moins de 10 %) ; l'attendu se lit sur
-  // le plan que l'app calcule (`THPlan.dernier`) et dans la base du banc.
+  // « J'ai mal » n'existe plus : ni entrée du menu ⋯ d'un exercice, ni feuille de douleur, ni carte de reprise sur
+  // douleur, ni marque `douleur` posée par l'app. Reste ce que la section prouvait d'autre : l'occurrence enregistrée
+  // (une séance relue sépare deux occurrences voisines du même exercice) et la prémisse d'un exercice coaché.
   {
     const tD = Date.now();
     const sp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -14467,31 +14458,13 @@ const SETS_IMPORTES = [
           carte: x.carteReprise ? { titre: x.carteReprise.titre, phrase: x.carteReprise.phrase,
             choix: x.carteReprise.choix.map((q) => q.texte) } : null } };
     });
-    const feuilleD = () => page.evaluate(() => {
-      const c = document.getElementById('feuille-contenu');
-      return { titre: (c.querySelector('.feuille-t') || {}).textContent || '',
-        phrase: (c.querySelector('.douleur-phrase') || {}).textContent || '',
-        choix: Array.from(c.querySelectorAll('.choix-mp .mp-titre')).map((n) => n.textContent),
-        sous: Array.from(c.querySelectorAll('.choix-mp .mp-sous')).map((n) => n.textContent),
-        securite: (c.querySelector('.douleur-securite') || {}).textContent || '' };
-    });
     const validerD = async (iBloc, k) => {
       await casesSiVides(await ligneDuBloc(iBloc, k));
       await page.evaluate(([b, j]) => document.querySelectorAll('.bloc-seance')[b]
         .querySelectorAll('.ligne-serie')[j].querySelector('.ok-serie').click(), [iBloc, k]);
       await attendre(900);
     };
-    const carteD = () => page.evaluate(() => {
-      const k = document.querySelector('.proposition-reprise');
-      return k ? { titre: k.querySelector('.pc-texte').textContent, phrase: (k.querySelector('.pc-detail') || {}).textContent,
-        boutons: Array.from(k.querySelectorAll('button')).map((b) => b.className.replace(/.*\bpr-/, '') + ':' + b.textContent) } : null;
-    });
-    const choisirD = async (cle) => {
-      await page.evaluate((c) => document.querySelector('.proposition-reprise .pr-' + c).click(), cle);
-      await attendre(1500);
-    };
-
-    // ── A. LA SÉANCE OÙ L'ON A MAL.
+    // ── A. LA SÉANCE : PAS DE « J'AI MAL ».
     await aller('/saisie');
     await demarrerRoutine('Mal U53');
     await attendre(1200);
@@ -14501,63 +14474,17 @@ const SETS_IMPORTES = [
     const sidA = a0.seance;
     await validerD(0, 0);
     const malEnBase = () => base.sets.filter((x) => x.session_id === sidA && x.exercise_slug === 'mal-u53');
-    // 51-3 bis (D4) — OUVRIR PUIS FERMER NE MARQUE RIEN.
     await menuBloc(0);
-    await entree('^J’ai mal$');
-    await attendre(800);
+    const menuMal = await entreesFeuille();
+    ok('[D53] DISCRIMINANT — le menu ⋯ d’un exercice ne porte plus « J’ai mal » (et garde « Changer d’exercice » et « Sans coach cette fois »)',
+      !menuMal.some((t) => /J’ai mal|J'ai mal/.test(t)) && menuMal.indexOf('Changer d’exercice') >= 0 &&
+        menuMal.indexOf('Sans coach cette fois') >= 0, menuMal.join(' | '));
     await fermerFeuille();
-    await attendre(1200);
-    const aFerme = await planD();
-    ok('[D53] DISCRIMINANT — « J’ai mal » ouvert puis refermé sans choisir : rien n’est marqué, le coach reste',
-      !aFerme.mal.douleur && aFerme.mal.consigne !== null && malEnBase().length === 1 && malEnBase()[0].douleur === false,
-      JSON.stringify([aFerme.mal, malEnBase().map((x) => x.douleur)]));
-    await menuBloc(0);
-    await entree('^J’ai mal$');
-    await attendre(800);
-    const fa = await feuilleD();
-    ok('[D53] la feuille : « {exercice} : tu as mal », la phrase, les quatre choix, de §9.20',
-      sp(fa.titre) === 'Douleur U53 (Barre) : tu as mal' &&
-        sp(fa.phrase) === 'Pour aujourd’hui, Douleur U53 (Barre) est sans coach : il ne comptera pas comme un recul.' &&
-        JSON.stringify(fa.choix) === JSON.stringify(['Alléger', 'Changer de position', 'Un frère', 'Arrêter cet exercice']),
-      JSON.stringify(fa));
-    ok('[D53] DISCRIMINANT — une seule phrase de sécurité, telle quelle ; aucun diagnostic',
-      fa.securite === 'Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, demande l’avis d’un kiné ou d’un médecin.' &&
-        !/sur 10/.test(fa.securite) &&
-        !/tendin|entorse|inflamm|glace/i.test(JSON.stringify(fa)), fa.securite);
-    // La marque se pose AU CHOIX : « Arrêter cet exercice ».
-    await entree('^Arrêter cet exercice');
-    await attendre(1500);
-    const a1 = await planD();
-    ok('[D53] DISCRIMINANT — au choix, l’exercice passe sans coach pour la séance : ni consigne, ni ligne du coach, ni pari (I33)',
-      a1.mal.douleur && a1.mal.consigne === null && a1.mal.coach === 0 && a1.mal.paris === 0, JSON.stringify(a1.mal));
-    ok('[D53] DISCRIMINANT — la série déjà validée porte la marque en base (par la file), sa charge inchangée',
-      malEnBase().length === 1 && malEnBase()[0].douleur === true &&
-        /^[0-9a-f-]{36}$/.test(String(malEnBase()[0].occurrence)), JSON.stringify(malEnBase()));
-    ok('[D53] « Arrêter cet exercice » ferme la feuille et ne valide rien', malEnBase().length === 1,
-      String(malEnBase().length));
-
-    // « Un frère » : la liste de §9.19 (on ne la choisit pas ici).
-    await menuBloc(0);
-    await entree('^J’ai mal$');
-    await attendre(800);
-    await entree('^Un frère');
-    const ff = await page.evaluate(() => {
-      const c = document.getElementById('feuille-contenu');
-      return { titre: (c.querySelector('.feuille-t') || {}).textContent || '',
-        choix: Array.from(c.querySelectorAll('.choix-mp .mp-titre')).map((n) => n.textContent),
-        sous: Array.from(c.querySelectorAll('.choix-mp .mp-sous')).map((n) => n.textContent) };
-    });
-    ok('[D53] « Un frère » : la liste de §9.19, sans « Plus tard »',
-      /^Un frère/.test(sp(ff.titre)) && JSON.stringify(ff.choix) === JSON.stringify(['Un frère : Frère Mal U53 (Haltères)']) &&
-        ff.sous[0] === 'Première fois ici', JSON.stringify(ff));
-    await fermerFeuille();
-
-    // Une série à venir, validée APRÈS la marque : elle la porte aussi.
-    await validerD(0, 1);
-    await attendre(1200);
-    ok('[D53] DISCRIMINANT — la série validée après la marque la porte aussi, et la même occurrence',
-      malEnBase().length === 2 && malEnBase().every((x) => x.douleur === true) &&
-        malEnBase()[0].occurrence === malEnBase()[1].occurrence, JSON.stringify(malEnBase()));
+    await attendre(500);
+    const aApres = await planD();
+    ok('[D53] DISCRIMINANT — rien n’est marqué douleur : le coach reste, la série validée garde sa charge et sa marque à false',
+      !aApres.mal.douleur && aApres.mal.consigne !== null && malEnBase().length === 1 && malEnBase()[0].douleur === false,
+      JSON.stringify([aApres.mal, malEnBase().map((x) => x.douleur)]));
 
     // Deux occurrences VOISINES du voisin : en base, deux uuid ; relues, deux blocs.
     await menuBloc(1);
@@ -14577,102 +14504,6 @@ const SETS_IMPORTES = [
     const noms = await page.evaluate(() => Array.from(document.querySelectorAll('.exos .nom')).map((n) => n.textContent));
     ok('[D53] DISCRIMINANT — la séance relue sépare les deux occurrences voisines : deux blocs',
       noms.filter((n) => /Voisin Mal U53/.test(n)).length === 2, JSON.stringify(noms));
-
-    // ── B. LA SÉANCE SUIVANTE : LA CARTE DE REPRISE, ET SES TROIS CHOIX.
-    const ouvrirB = async () => {
-      await aller('/saisie');
-      await demarrerRoutine('Mal U53');
-      await attendre(1500);
-    };
-    await ouvrirB();
-    const b0 = await planD();
-    const kb = await carteD();
-    ok('[D53] DISCRIMINANT — la dernière séance porte la marque : la carte, sans question',
-      kb && /^Douleur U53 \(Barre\) : tu as noté une douleur( le \d{1,2}(er)? [^ ]+)?\.$/.test(sp(kb.titre)) &&
-        sp(kb.phrase) === 'On reprend comme tu veux. Tu peux toujours changer d’avis depuis l’étiquette de l’exercice.' &&
-        !/\?/.test(JSON.stringify(kb)), JSON.stringify(kb));
-    ok('[D53] DISCRIMINANT — trois choix : « Comme avant » dit la consigne, « Plus léger » le repli (110 kg × 6)',
-      kb && kb.boutons.length === 3 && sp(kb.boutons[0]) === sp('avant:' + b0.mal.carte.choix[0]) &&
-        /^avant:Comme avant : \d/.test(sp(kb.boutons[0])) &&
-        sp(kb.boutons[1]) === 'leger:Plus léger, plus de reps : 110 kg × 6' && sp(kb.boutons[2]) === 'sans:Sans coach cette fois',
-      JSON.stringify([kb, b0.mal]));
-    ok('[D53] DISCRIMINANT — « Comme avant » est la consigne calculée SANS la séance douloureuse (120 kg, pas 0)',
-      b0.mal.consigne && b0.mal.consigne.charge >= 120, JSON.stringify(b0.mal.consigne));
-    // « Comme avant ».
-    await choisirD('avant');
-    const b1 = await planD();
-    ok('[D53] « Comme avant » : la carte se retire, la consigne ne change pas',
-      (await carteD()) === null && JSON.stringify(b1.mal.consigne) === JSON.stringify(b0.mal.consigne), JSON.stringify(b1.mal));
-    await abandonner();
-    // « Sans coach cette fois ».
-    await ouvrirB();
-    ok('[D53] abandonnée, la séance ne compte pas : la carte revient', (await carteD()) !== null, '');
-    await choisirD('sans');
-    const b2 = await planD();
-    ok('[D53] DISCRIMINANT — « Sans coach cette fois » : l’exercice est sans coach par la marque de silence, SANS nouvelle douleur',
-      !b2.mal.douleur && b2.mal.sansCoach && b2.mal.consigne === null && b2.mal.coach === 0 && (await carteD()) === null, JSON.stringify(b2.mal));
-    await abandonner();
-    // « Plus léger, plus de reps ».
-    await ouvrirB();
-    const zonesAvant = base.zones.length;
-    await choisirD('leger');
-    await attendre(800);
-    const b3 = await planD();
-    const zoneEcrite = base.zones.slice(zonesAvant).filter((z) => z.exercise_slug === 'mal-u53');
-    ok('[D53] DISCRIMINANT — « Plus léger » : une correction de zone (la zone suivante, mix), comme un choix de l’étiquette',
-      zoneEcrite.length === 1 && zoneEcrite[0].zone === 'mix', JSON.stringify(zoneEcrite));
-    ok('[D53] DISCRIMINANT — et la charge du report (§9.10, 53-1 : la charge déjà tenue en Mix) : 110 kg × 6, la carte retirée',
-      b3.mal.consigne && b3.mal.consigne.charge === 110 && b3.mal.consigne.vise === 6 && b3.mal.consigne.zone === 'mix' &&
-        (await carteD()) === null, JSON.stringify(b3.mal));
-    await abandonner();
-
-    // ── C. 51-3 bis (D3) — SANS PALIER TENU DANS LA ZONE SUIVANTE : « Plus
-    // léger » par le repli de la reprise longue (§9.9). Un historique à 100 et
-    // 95 kg × 5 (jamais 6 reps : pas de repli de §14.5 en Mix), la dernière
-    // séance marquée EN BASE (la marque relue, pas posée dans l'app).
-    const serieD2 = (id, rang, kg, reps, debut, douleur) => base.sets.push({ id: id + '-s' + rang,
-      session_id: id, user_id: 'u-banc', exercise_slug: 'mal2-u53', charge_kg: kg, reps, duree_s: null,
-      distance_m: null, type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null,
-      ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null,
-      douleur: !!douleur, occurrence: null });
-    [[30, 95, 5], [23, 100, 5], [16, 100, 5], [9, 100, 5]].forEach(([j, kg, reps], i) => {
-      const id = 'd53b-' + i;
-      const debut = sessionD(id, j);
-      [1, 2, 3].forEach((r) => serieD2(id, r, kg, reps, debut));
-    });
-    const debutMal = sessionD('d53b-mal', 4);
-    [1, 2, 3].forEach((r) => serieD2('d53b-mal', r, 80, 8, debutMal, true));
-    ROUTINES.push({ id: 'r-u53b', nom: 'Mal Deux U53', note: null, archivee_a: null,
-      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-u53b-a', routine_id: 'r-u53b', exercise_slug: 'mal2-u53', rang: 0,
-        routine_sets: progr(3, 5), repos_cible_s: 120, groupe_superset: null, note: null }] });
-    await aller('/saisie');
-    await demarrerRoutine('Mal Deux U53');
-    await attendre(1500);
-    const kc = await carteD();
-    const planC = () => page.evaluate(() => {
-      const x = window.THPlan.dernier.plan.exercices.filter((q) => q.slug === 'mal2-u53')[0];
-      return x && x.consigne ? { charge: x.consigne.ligne.charge, vise: x.consigne.ligne.vise, zone: x.consigne.zone,
-        haut: x.consigne.haut, repli: !!x.consigne.repli, plusLegere: x.consigne.plusLegere || null } : null;
-    });
-    const c0 = await planC();
-    ok('[D53] DISCRIMINANT — sans palier tenu en Mix, la marque relue de la base pose la carte, avec TROIS choix',
-      kc && kc.boutons.length === 3 && /^avant:Comme avant : 100/.test(sp(kc.boutons[0])) &&
-        sp(kc.boutons[1]) === 'leger:Plus léger, plus de reps : 90 kg × 6', JSON.stringify([kc, c0]));
-    ok('[D53] « Comme avant » ne lit pas la séance douloureuse (100 kg, pas 80)', c0 && c0.charge === 100, JSON.stringify(c0));
-    await choisirD('leger');
-    await attendre(800);
-    const c1 = await planC();
-    // 53-1 (MOTEUR §9.10) — « Plus léger » est un changement de zone : la charge
-    // se REPORTE, par la même fonction que l'étiquette (avant 53-1 : le repli de
-    // la reprise longue, ici au même chiffre). 100 × 5 → Mix : 97,2 estimé, au
-    // cran inférieur, 95 — déjà fait. 255 : la réserve visée (2 au réglage Normal) est comptée, 90.
-    ok('[D53] DISCRIMINANT — « Plus léger » par le REPORT (§9.10) : 90 kg × 6 en Mix, sans ligne haute, sans repli d’escalier',
-      c1 && c1.charge === 90 && c1.vise === 6 && c1.zone === 'mix' && c1.haut === null && !c1.repli &&
-        c1.plusLegere && c1.plusLegere.source === 'report', JSON.stringify(c1));
-    ok('[D53] la garde de l’app (I22, I33 à I35) n’a rien signalé dans cette section', gardeBanc.violations === violationsAvant,
-      JSON.stringify(gardeBanc.liste.slice(-2)));
-    await abandonner();
     ok('[D53] aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs.slice(0, 2)));
     await aller('/saisie');
   }
@@ -18458,7 +18289,7 @@ const SETS_IMPORTES = [
       ouverte: !document.getElementById('feuille-seance').hidden }));
     let li = await liste();
     ok('[R60] H — « Exercices écartés » : la liste (le squat barre refusé plus haut), « Reprendre » sur chacun',
-      li.ouverte && li.titre === 'Exercices écartés' && li.noms.join('|') === 'Squat (Barre)', JSON.stringify(li));
+      li.ouverte && li.titre === 'Exercices écartés' && /^Squat (\(Barre\)|barre)$/.test(li.noms.join('|')), JSON.stringify(li));
     await page.click('#feuille-contenu .ecarte-reprendre');
     await attendre(900);
     li = await liste();
@@ -18804,12 +18635,12 @@ const SETS_IMPORTES = [
       JSON.stringify(await nomsEditeur()).indexOf('Remp A U603') >= 0, JSON.stringify(await nomsEditeur()));
     await menuExo(0);
     let f = await feuilleE();
-    ok('[RP60] A — le menu ⋯ d’un exercice (dans un superset) porte « Remplacer », en tête',
-      f.ouverte && f.titre === 'Exercice' && f.boutons[0] === 'Remplacer', JSON.stringify(f));
-    await entreeE('Remplacer');
+    ok('[RP60] A — le menu ⋯ d’un exercice (dans un superset) porte « Changer d’exercice », en tête',
+      f.ouverte && f.titre === 'Exercice' && f.boutons[0] === 'Changer d’exercice', JSON.stringify(f));
+    await entreeE('Changer d’exercice');
     f = await feuilleE();
     ok('[RP60] A — la feuille de « Machine prise » SANS « Plus tard » : le frère et son « Première fois ici », puis « Chercher dans le catalogue »',
-      f.ouverte && f.titre === 'Remplacer' && f.sujet === 'Remp A U603 (Barre)' &&
+      f.ouverte && f.titre === 'Changer d’exercice' && f.sujet === 'Remp A U603 (Barre)' &&
         JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
         JSON.stringify(f.sous) === '["Première fois ici"]', JSON.stringify(f));
     const ecritsAvant = ecritsR();
@@ -18830,7 +18661,7 @@ const SETS_IMPORTES = [
     await aller('/routine/' + ID_R);
     for (let n = 0; n < 60 && JSON.stringify(await nomsEditeur()).indexOf('Remp Frère U603') < 0; n++) await attendre(250);
     await menuExo(2);
-    await entreeE('Remplacer');
+    await entreeE('Changer d’exercice');
     f = await feuilleE();
     ok('[RP60] C — sans frère : la phrase, puis « Chercher dans le catalogue »',
       JSON.stringify(f.boutons) === '["Chercher dans le catalogue"]', JSON.stringify(f));
@@ -18853,8 +18684,8 @@ const SETS_IMPORTES = [
     for (let n = 0; n < 60 && JSON.stringify(await nomsEditeur()).indexOf('Remp Frère U603') < 0; n++) await attendre(250);
     await menuExo(0);
     f = await feuilleE();
-    ok('[RP60] D — le menu ⋯ porte « Je n’en veux pas », juste après « Remplacer »',
-      f.boutons[0] === 'Remplacer' && f.boutons[1] === 'Je n’en veux pas', JSON.stringify(f.boutons));
+    ok('[RP60] D — le menu ⋯ porte « Je n’en veux pas », juste après « Changer d’exercice »',
+      f.boutons[0] === 'Changer d’exercice' && f.boutons[1] === 'Je n’en veux pas', JSON.stringify(f.boutons));
     const avantD = JSON.stringify(formeR());
     await entreeE('Je n’en veux pas');
     const nomsD = await nomsEditeur();
@@ -18870,20 +18701,20 @@ const SETS_IMPORTES = [
       JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603"]' && JSON.stringify(formeR()) === avantD,
       JSON.stringify([base.profiles[0].exercices_ecartes, JSON.stringify(formeR()) === avantD]));
     await menuExo(0);
-    await entreeE('Remplacer');
+    await entreeE('Changer d’exercice');
     f = await feuilleE();
-    ok('[RP60] D — « Remplacer » montre le frère écarté, avec la mention « écarté » (rangé, jamais caché)',
-      f.titre === 'Remplacer' && JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
+    ok('[RP60] D — « Changer d’exercice » montre le frère écarté, avec la mention « écarté » (rangé, jamais caché)',
+      f.titre === 'Changer d’exercice' && JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
         JSON.stringify(f.sous) === '["écarté · Première fois ici"]', JSON.stringify(f));
     await page.click('#btn-fermer-feuille');
     await attendre(300);
-    // Le seul frère est écarté : « Je n'en veux pas » n'a personne à mettre — la feuille de « Remplacer » s'ouvre.
+    // Le seul frère est écarté : « Je n'en veux pas » n'a personne à mettre — la feuille de « Changer d’exercice » s'ouvre.
     await menuExo(0);
     await entreeE('Je n’en veux pas');
     f = await feuilleE();
     const nomsD2 = await nomsEditeur();
-    ok('[RP60] D — aucun frère possible : la feuille de « Remplacer » s’ouvre, l’exercice reste, et il est écarté quand même',
-      f.ouverte && f.titre === 'Remplacer' && /Remp A U603/.test(nomsD2[0]) &&
+    ok('[RP60] D — aucun frère possible : la feuille de « Changer d’exercice » s’ouvre, l’exercice reste, et il est écarté quand même',
+      f.ouverte && f.titre === 'Changer d’exercice' && /Remp A U603/.test(nomsD2[0]) &&
         JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603","remp-a-u603"]',
       JSON.stringify([f.titre, nomsD2, base.profiles[0].exercices_ecartes]));
     await entreeE('Chercher dans le catalogue');
@@ -22060,7 +21891,7 @@ const SETS_IMPORTES = [
 
     // ── A. L'extension mollets debout : ses frères, puis « Même famille » avec les mollets assis.
     await menuExo(0);
-    await entreeF('Remplacer');
+    await entreeF('Changer d’exercice');
     let f = await feuilleF();
     ok('[F67] A — les frères d’abord, puis « Même famille » : les mollets assis, nom seul, « Première fois ici » ; puis le catalogue',
       f.ouverte && f.sujet === 'Extension Mollets Debout U67 (Machine)' && JSON.stringify(f.lu) === JSON.stringify([
@@ -22076,7 +21907,7 @@ const SETS_IMPORTES = [
 
     // ── B. Le tirage vers visage : pas de frère, la phrase, puis 5 exercices de sa famille (sur 7).
     await menuExo(1);
-    await entreeF('Remplacer');
+    await entreeF('Changer d’exercice');
     f = await feuilleF();
     ok('[F67] B — sans frère : « Pas de frère au catalogue pour cet exercice. », puis « Même famille » et 5 exercices au plus (sur 7)',
       f.sujet === 'Tirage vers Visage U67' && f.lu[0] === 'Pas de frère au catalogue pour cet exercice.' &&
@@ -22089,7 +21920,7 @@ const SETS_IMPORTES = [
 
     // ── C. Un muscle-up (une habileté) : ni frère ni famille — la feuille d'avant.
     await menuExo(2);
-    await entreeF('Remplacer');
+    await entreeF('Changer d’exercice');
     f = await feuilleF();
     ok('[F67] C — un muscle-up : aucune famille, la feuille d’avant (la phrase, puis le catalogue)',
       f.sujet === 'Muscle Up U67' && f.cousins === 0 && JSON.stringify(f.lu) ===
@@ -22167,7 +21998,7 @@ const SETS_IMPORTES = [
     const versCatalogue = async () => {
       await page.evaluate(() => document.querySelectorAll('#exos-routine .menu-pts')[0].click());
       await attendre(450);
-      for (const x of ['Remplacer', 'Chercher dans le catalogue']) {
+      for (const x of ['Changer d’exercice', 'Chercher dans le catalogue']) {
         await page.evaluate((y) => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
           .filter((b) => ((b.querySelector('.mp-titre') || b).textContent) === y)[0].click(), x);
         await attendre(600);
@@ -26115,11 +25946,11 @@ const SETS_IMPORTES = [
     await page.click('#btn-fermer-catalogue');
     await attendre(400);
 
-    // ── D. « Remplacer » le développé : le catalogue s'ouvre sur « Le même exercice » (le même avec un autre matériel,
+    // ── D. « Changer d’exercice » le développé : le catalogue s'ouvre sur « Le même exercice » (le même avec un autre matériel,
     // §7 quindecies.13, 11/12/2026 ; « Le même mouvement » jusque-là), puis « Les mêmes muscles » ; le remplacé
     // n'apparaît ni dans les suggestions ni dans la recherche.
     await menuBloc(0);
-    await entree('Remplacer');
+    await entree('^Changer d’exercice$');
     await attendre(500);
     c126 = await catalogue126();
     ok('[126] D — « Remplacer » → le catalogue : « Le même exercice » (le frère haltère), « Les mêmes muscles », sans l’exercice remplacé ; « Tape pour chercher dans tout le catalogue. »',
@@ -29130,7 +28961,7 @@ const SETS_IMPORTES = [
     await feuilleOuverte('.assistant-accord-ok', 6000);
     const accord160 = sp160(await texte160('.assistant-accord'));
     ok('[DC160] DISCRIMINANT — l’accord dit ce qui part (Anthropic, États-Unis), ce qui ne part pas, et « gardées 30 jours, sans ton nom »',
-      /Anthropic, aux États-Unis/.test(accord160) && /Rien qui t’identifie/.test(accord160) && /Une douleur ne part jamais/.test(accord160) &&
+      /Anthropic, aux États-Unis/.test(accord160) && /Rien qui t’identifie/.test(accord160) && /Une question de santé ne part jamais/.test(accord160) &&
         /Tes questions sont gardées 30 jours, sans ton nom, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
     await page.click('#feuille-contenu .assistant-accord-non');
     await feuilleOuverte('.assistant-demander', 6000);
@@ -29163,14 +28994,19 @@ const SETS_IMPORTES = [
         /il en reste 9/.test(sp160(await texte160('.assistant-reste'))),
       JSON.stringify([await textes160('.assistant-r'), await texte160('.assistant-reste')]));
 
-    // D. UNE DOULEUR NE PART PAS : zéro appel de plus, la bulle locale, « J'ai mal ».
+    // D. UNE DOULEUR NE PART PAS : zéro appel de plus, la bulle locale (la ligne fixe de sécurité), AUCUN bouton « J'ai mal » (retiré le 12/12/2026).
+    const SANTE160 = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
     const avantDouleur = appels160();
     await page.fill('#feuille-contenu .assistant-champ input', 'J’ai mal au genou depuis hier, je continue ?');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-jaimal')), 8000);
-    ok('[DC160] DISCRIMINANT — une douleur ne part pas : le faux serveur compte zéro appel de plus, la bulle locale et le bouton « J’ai mal »',
-      appels160() === avantDouleur && /Je ne réponds pas sur une douleur/.test(sp160((await textes160('.assistant-r')).slice(-1)[0])) &&
-        sp160(await texte160('.assistant-jaimal')) === 'J’ai mal', JSON.stringify([appels160(), await textes160('.assistant-r')]));
+    await jusqua(() => page.evaluate((s) => Array.from(document.querySelectorAll('#feuille-contenu .assistant-r'))
+      .some((n) => n.textContent.replace(/\s+/g, ' ').trim() === s), SANTE160), 8000);
+    ok('[DC160] DISCRIMINANT — une douleur ne part pas : le faux serveur compte zéro appel de plus, la bulle locale est la ligne fixe de sécurité, sans bouton « J’ai mal »',
+      appels160() === avantDouleur && sp160((await textes160('.assistant-r')).slice(-1)[0]) === SANTE160 &&
+        (await page.evaluate(() => document.querySelectorAll('#feuille-contenu .assistant-jaimal').length)) === 0 &&
+        !/J’ai mal/.test(await page.evaluate(() => document.getElementById('feuille-contenu').textContent.replace(/\s+/g, ' '))
+          .then((x) => x.replace('J’ai mal au genou depuis hier, je continue ?', ''))),
+      JSON.stringify([appels160(), await textes160('.assistant-r')]));
     ok('[DC160] la question « je m’y prends mal » (pas une douleur) part bel et bien',
       await (async () => {
         await page.fill('#feuille-contenu .assistant-champ input', 'Je m’y prends mal, pourquoi pas plus ?');
@@ -29181,10 +29017,10 @@ const SETS_IMPORTES = [
       })(), String(appels160()));
     await page.fill('#feuille-contenu .assistant-champ input', 'mon genou qui craque');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-jaimal')), 8000);
-    await page.click('#feuille-contenu .assistant-jaimal');
-    await feuilleOuverte('.douleur-phrase', 6000);
-    ok('[DC160] « J’ai mal » ouvre la feuille de la douleur de l’exercice, sans appel de plus', appels160() === avantDouleur + 1,
+    await jusqua(() => page.evaluate((s) => Array.from(document.querySelectorAll('#feuille-contenu .assistant-r'))
+      .filter((n) => n.textContent.replace(/\s+/g, ' ').trim() === s).length >= 2, SANTE160), 8000);
+    ok('[DC160] « mon genou qui craque » : la même ligne de sécurité, aucun bouton, aucune feuille de douleur, sans appel de plus',
+      appels160() === avantDouleur + 1 && (await page.evaluate(() => document.querySelectorAll('#feuille-contenu .assistant-jaimal, #feuille-contenu .douleur-phrase').length)) === 0,
       String(appels160()));
     await fermerFeuille();
 
@@ -29378,7 +29214,7 @@ const SETS_IMPORTES = [
     await seance250();
     await page.evaluate(() => document.querySelectorAll('#recap-corps .nia-btn')[0].click());
     await jusqua(() => N250.appels.length === 1 && !!base.profiles[0].notes_ia_accord_a, 10000);
-    await jusqua(async () => (await lignes250()).length >= 2, 8000);
+    await jusqua(async () => (await lignes250()).length >= 1, 8000);
     const corps250 = (N250.appels[0] || {}).corps || {};
     const envoye250 = JSON.stringify(corps250);
     ok('[NI250] « Oui, vas-y » écrit `notes_ia_accord_a` par le profil (une date) et lance UNE lecture avec le jeton de session',
@@ -29389,10 +29225,10 @@ const SETS_IMPORTES = [
       Object.keys(corps250).sort().join() === 'exercices,notes' && /rpe 9 sur la derni/.test(envoye250) &&
         !/ni250-|u-banc|sess|\d{4}-\d{2}-\d{2}|coude/i.test(envoye250), envoye250.slice(0, 400));
     const l250 = await lignes250();
-    ok('[NI250] le bloc : deux lignes, l’effort d’abord, la douleur EN DERNIER, les phrases fixes',
-      l250.length === 2 && l250[0].cle === 'effort:0' && l250[1].cle === 'douleur:1' &&
+    ok('[NI250] le bloc : UNE ligne, l’effort, les phrases fixes ; la note « coude » ne propose AUCUNE marque douleur (retirée le 12/12/2026)',
+      l250.length === 1 && l250[0].cle === 'effort:0' && !l250.some((x) => /^douleur:/.test(x.cle)) &&
         /Ta note dit « rpe 9 »/.test(sp250(l250[0].texte)) && /Squat ni250, dernière série, 1 en réserve\./.test(sp250(l250[0].texte)) &&
-        /douleur au coude/.test(sp250(l250[1].texte)), JSON.stringify(l250));
+        !/douleur/i.test(sp250(l250[0].texte)), JSON.stringify(l250));
 
     // E. N4 : rien n'est écrit sans ✓ ; ✓ écrit l'effort de la seule dernière série ; Annuler le défait ; ✕ n'écrit rien.
     ok('[NI250] N4 — sans ✓, aucune série n’a d’effort : rien n’a été écrit',
@@ -29413,16 +29249,10 @@ const SETS_IMPORTES = [
     ok('[NI250] ✕ n’écrit rien : aucune série n’a d’effort, la ligne s’en va',
       setsDe250('ni250-a').every((x) => !x.ressenti) && !(await lignes250()).some((x) => x.cle === 'effort:0'), JSON.stringify(await lignes250()));
 
-    // F. LA DOULEUR : ✓ la marque sur les séries de l'exercice, Annuler la retire (N11), les gestes ne portent pas de texte (N12).
-    await page.click('#recap-corps .nia-ligne[data-cle="douleur:1"] .nia-ok');
-    await jusqua(() => setsDe250('ni250-b').some((x) => x.douleur === true), 10000);
-    ok('[NI250] ✓ sur la douleur : les séries du curl sont marquées « douleur », celles du squat non',
-      setsDe250('ni250-b').every((x) => x.douleur === true) && setsDe250('ni250-a').every((x) => x.douleur !== true),
+    // F. LES GESTES : aucune marque « douleur » n'est proposée ni écrite ; les gestes ne portent pas de texte (N12).
+    ok('[NI250] aucune série du curl ni du squat n’est marquée « douleur » (la note « coude » ne marque rien)',
+      setsDe250('ni250-b').every((x) => x.douleur !== true) && setsDe250('ni250-a').every((x) => x.douleur !== true),
       JSON.stringify([setsDe250('ni250-b').map((x) => x.douleur), setsDe250('ni250-a').map((x) => x.douleur)]));
-    await page.click('#recap-corps .nia-ligne[data-cle="douleur:1"] .nia-annuler');
-    await jusqua(() => setsDe250('ni250-b').every((x) => x.douleur !== true), 10000);
-    ok('[NI250] Annuler la douleur la retire (et seulement elle)', setsDe250('ni250-b').every((x) => x.douleur !== true),
-      JSON.stringify(setsDe250('ni250-b').map((x) => x.douleur)));
     const gestes250 = JSON.stringify(base.sessions.map((x) => x.gestes || null));
     ok('[NI250] N12 — les gestes de la séance (`sessions.gestes`) ne portent aucun texte de note',
       !/rpe 9|coude|dernière série/i.test(gestes250), gestes250.slice(0, 300));
@@ -29431,7 +29261,7 @@ const SETS_IMPORTES = [
 
     // F2. FERMER SANS TOUCHER (N4) : la base est identique — séries, séances, gestes compris.
     await seance250();
-    await jusqua(async () => (await lignes250()).length >= 2, 10000);
+    await jusqua(async () => (await lignes250()).length >= 1, 10000);
     const etatBase250 = () => JSON.stringify([base.sets.map((x) => [x.id, x.ressenti, x.rpe, x.douleur, x.type_serie, x.note]),
       base.sessions.map((x) => [x.id, x.gestes || null, x.note, x.statut])]);
     const avantFermer = etatBase250();
@@ -29450,17 +29280,19 @@ const SETS_IMPORTES = [
       String(N250.appels.length));
     await quitterRecap250();
 
-    // F4. LE DÉLAI : la fonction ne répond pas ; au bout du délai de l'app, le récap d'aujourd'hui (seule la douleur, locale, reste proposée).
+    // F4. LE DÉLAI : la fonction ne répond pas ; au bout du délai de l'app, le récap d'aujourd'hui (aucune ligne).
     N250.mode = 'pend';
     const appelsAvantF4 = N250.appels.length;
     await seance250();
     await jusqua(() => N250.appels.length === appelsAvantF4 + 1, 10000);
+    const tPend250 = Date.now();
     const pendant = await lignes250();
     ok('[NI250] la fonction ne répond pas : pendant l’attente, le récap reste celui d’aujourd’hui (aucune ligne, aucun message)',
       pendant.length === 0 && await page.evaluate(() => !document.querySelector('#recap-corps .nia-accord')), JSON.stringify(pendant));
-    await jusqua(async () => (await lignes250()).length === 1, 30000);
-    ok('[NI250] DISCRIMINANT — au bout du délai de l’app : aucune ligne de l’IA, aucun message ; la douleur, locale, reste proposée',
-      JSON.stringify((await lignes250()).map((x) => x.cle)) === '["douleur:1"]' &&
+    // Plus aucune ligne n'apparaît à la fin du délai (25 s, `DELAI_MS` de notes-ia.js) : on laisse passer ce délai, mesuré depuis l'appel.
+    await jusqua(() => Date.now() - tPend250 > 27000 * RALENTI, 40000 * RALENTI);
+    ok('[NI250] DISCRIMINANT — au bout du délai de l’app : aucune ligne de l’IA, aucun message, aucune ligne de douleur',
+      JSON.stringify((await lignes250()).map((x) => x.cle)) === '[]' &&
         !/indisponible|service|erreur|délai/i.test(await page.evaluate(() => (document.querySelector('#recap-corps .recap-notes') || {}).textContent || '')),
       JSON.stringify(await lignes250()));
     if (N250.liberer) N250.liberer();
@@ -29473,8 +29305,8 @@ const SETS_IMPORTES = [
     await seance250();
     await jusqua(() => N250.appels.length > appelsAvantG, 10000);
     await recapPose250();
-    ok('[NI250] DISCRIMINANT — panne du service (N9) : un appel tenté, aucune ligne de l’IA, aucun message ; seule la douleur, qui est locale, reste proposée',
-      N250.appels.length === appelsAvantG + 1 && JSON.stringify((await lignes250()).map((x) => x.cle)) === '["douleur:1"]' &&
+    ok('[NI250] DISCRIMINANT — panne du service (N9) : un appel tenté, aucune ligne de l’IA, aucun message, aucune ligne de douleur',
+      N250.appels.length === appelsAvantG + 1 && JSON.stringify((await lignes250()).map((x) => x.cle)) === '[]' &&
         await page.evaluate(() => !document.querySelector('#recap-corps .nia-accord') &&
           !/indisponible|service|erreur/i.test((document.querySelector('#recap-corps .recap-notes') || {}).textContent || '')),
       JSON.stringify([N250.appels.length, await lignes250()]));
@@ -30154,25 +29986,15 @@ const SETS_IMPORTES = [
     await serie185(5, 25, 8)(); await valider185(5);
     await serie185(6, 25, 0)(); await valider185(6);
     const q3 = await question185(6);
-    ok('[SV185] cas 3 — 0 rep : « tu l’as manquée ? », trois boutons dont « J’ai eu mal », rien d’écrit',
+    ok('[SV185] cas 3 — 0 rep : « tu l’as manquée ? », deux boutons, rien d’écrit',
       !!q3 && q3.genre === 'zero' && sp185(q3.texte) === '0 rep : tu l’as manquée ?' &&
-        nb185(q3.boutons.map((b) => b.t)) === nb185(['Oui, manquée', 'J’ai eu mal', 'Corriger']) && monte185('sv185-row').length === 1, nb185(q3));
+        nb185(q3.boutons.map((b) => b.t)) === nb185(['Oui, manquée', 'Corriger']) && monte185('sv185-row').length === 1, nb185(q3));
     await toucher185(6, 'Oui, manquée');
     const manquee = monte185('sv185-row')[1];
     ok('[SV185] cas 3 — « Oui, manquée » écrit la série comme une TENTATIVE MANQUÉE (type échec, 0 rep), pas comme un travail à 0',
       !!manquee && manquee.type_serie === 'echec' && manquee.reps === 0 && Number(manquee.charge_kg) === 25, nb185(monte185('sv185-row').map((s) => [s.type_serie, s.charge_kg, s.reps])));
     ok('[SV185] cas 3 — l’écran la dit « manquée »',
       /manquée/.test(await page.evaluate(() => document.querySelectorAll('.ligne-serie')[6].textContent)), '');
-    await serie185(7, 25, 0)(); await valider185(7);
-    await toucher185(7, 'J’ai eu mal');
-    const mal = monte185('sv185-row')[2];
-    ok('[SV185] cas 3 — « J’ai eu mal » écrit aussi une série manquée, et OUVRE le geste « J’ai mal » de l’exercice',
-      !!mal && mal.type_serie === 'echec' && mal.reps === 0 &&
-        await jusqua(() => page.evaluate(() => { const f = document.getElementById('feuille-seance'); return !!f && !f.hidden && !!f.querySelector('.douleur-phrase, .douleur-securite, .feuille-douleur'); }).catch(() => false), 6000),
-      nb185(mal));
-    await page.keyboard.press('Escape').catch(() => {});
-    await page.evaluate(() => { const v = document.querySelector('#feuille-seance .voile, #feuille-seance .fermer, #feuille-seance [data-fermer]'); if (v) v.click(); });
-    await jusqua(() => page.evaluate(() => { const f = document.getElementById('feuille-seance'); return !f || f.hidden; }).catch(() => true), 4000);
 
     // ── CAS 4. DES REPS IMPOSSIBLES, PUIS L’APPRENTISSAGE ───────────────────────────────────────────────────────
     await serie185(8, 30, 100)(); await valider185(8);
@@ -32506,7 +32328,7 @@ const SETS_IMPORTES = [
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : une séance vide, un exercice ajouté SANS historique (le calage « On trouve ta charge » le suivrait). ⋯ → « Sans coach cette
   // fois » : le calage et toute voix du coach partent (I202) ; la 1re charge tapée (100) permet encore « + Chauffe » ; l'entrée devient « Remettre le coach »,
-  // qui rend le plan d'avant (I203). « J'ai mal » n'a pas d'inverse : sous une douleur, aucune entrée « Sans coach » ni « Remettre ». Le rendu reste pur.
+  // qui rend le plan d'avant (I203). Le rendu reste pur.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -32536,9 +32358,9 @@ const SETS_IMPORTES = [
     ok('[SC2] prémisse — l’exercice ajouté sans historique est CALÉ par le coach (sans la marque, le test ne prouverait rien)', a0.calage === true && a0.sansCoach === false, nb2(a0));
     await menuBloc(0);
     const menu1 = await entreesFeuille();
-    ok('[SC2] le menu ⋯ porte « Sans coach cette fois » ENTRE « J’ai mal » et « Remplacer l’exercice », sur un exercice ajouté',
-      menu1.indexOf('Sans coach cette fois') > menu1.indexOf('J’ai mal') && menu1.indexOf('J’ai mal') >= 0 &&
-      menu1.indexOf('Sans coach cette fois') < menu1.indexOf('Remplacer l’exercice') && menu1.indexOf('Remettre le coach') < 0, nb2(menu1));
+    ok('[SC2] le menu ⋯ porte « Sans coach cette fois » AVANT « Changer d’exercice », sans « J’ai mal » (retiré), sur un exercice ajouté',
+      menu1.indexOf('Sans coach cette fois') >= 0 && menu1.indexOf('Sans coach cette fois') < menu1.indexOf('Changer d’exercice') &&
+      menu1.indexOf('J’ai mal') < 0 && menu1.indexOf('Remettre le coach') < 0, nb2(menu1));
     await entree('^Sans coach cette fois$');
     await attendreQue(() => lire2().then((p) => p && p.sansCoach), 15000, 'sansCoachSC2');
     const a1 = await lire2();
@@ -32578,16 +32400,6 @@ const SETS_IMPORTES = [
     const a3 = await lire2();
     ok('[SC2] I203 — DISCRIMINANT — « Remettre le coach » : le plan est celui d’AVANT la marque (calage de retour), plus aucune marque',
       !a3.sansCoach && a3.calage === a0.calage && a3.consigne === a0.consigne && a3.voix === a0.voix, nb2([a0, a3]));
-    // « J'ai mal » : une douleur, sans inverse ; « Sans coach cette fois » et « Remettre » n'y sont pas.
-    await menuBloc(0);
-    await entree('^J’ai mal$');
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#feuille-contenu button')).filter((x) => /Arrêter|Alléger/.test(x.textContent))[0]; if (b) b.click(); });
-    await attendreQue(() => lire2().then((p) => p && p.douleur), 15000, 'douleurSC2');
-    await menuBloc(0);
-    const menu3 = await entreesFeuille();
-    ok('[SC2] I203 — sous « J’ai mal » (une douleur) : ni « Sans coach cette fois » ni « Remettre le coach » — pas d’inverse sur une douleur',
-      menu3.indexOf('J’ai mal') >= 0 && menu3.indexOf('Sans coach cette fois') < 0 && menu3.indexOf('Remettre le coach') < 0, nb2(menu3));
-    await fermerFeuille();
     ok('[SC2] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
       nb2([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));

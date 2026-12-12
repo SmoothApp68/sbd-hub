@@ -15935,7 +15935,9 @@ const SETS_IMPORTES = [
       neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
       .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }))
       // « Blocs terminés » n'existe que s'il y a un bloc terminé (selon l'horloge du banc) : sa présence a ses propres tests (v2-blocs-termines*).
-      .filter((b) => b.quoi !== 'Blocs terminés');
+      .filter((b) => b.quoi !== 'Blocs terminés')
+      // « Winter Arc » (12/12/2026) : la carte du défi n'existe qu'en décembre (ou avec un contrat) ; elle a ses propres contrôles ci-dessous.
+      .filter((b) => b.quoi !== 'Winter Arc');
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
@@ -15948,6 +15950,27 @@ const SETS_IMPORTES = [
       som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
+
+    // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er au 31 décembre ; « Activer » ouvre le choix, « Abandonner » remet à rien.
+    const enDecembre = ici.getMonth() === 11;
+    const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#sommaire .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
+    const winter0 = await carteWinter();
+    ok('[W-A] la carte « Winter Arc » : proposée en décembre seulement (« Activer »), rien sinon', enDecembre ? !!winter0 && winter0.activer && !winter0.abandonner : winter0 === null, JSON.stringify([enDecembre, winter0]));
+    if (enDecembre && winter0) {
+      await page.click('#sommaire .bloc-winter-activer');
+      await page.waitForSelector('#feuille-contenu .winter-activer', { timeout: 5000 }).catch(() => {});
+      const choix = await page.evaluate(() => ({ cartes: document.querySelectorAll('#feuille-contenu .retrouver-carte').length, cochees: document.querySelectorAll('#feuille-contenu .retrouver-carte.active').length,
+        phrase: !!document.querySelector('#feuille-contenu input[data-cle="phrase"]') }));
+      ok('[W-A] « Activer » ouvre le choix : des mouvements, 1 à 4 cochés d\u2019office, une phrase facultative', choix.cartes >= 1 && choix.cochees >= 1 && choix.cochees <= 4 && choix.phrase, JSON.stringify(choix));
+      await page.click('#feuille-contenu .winter-activer');
+      await page.waitForSelector('#sommaire .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
+      const actif = await carteWinter();
+      ok('[W-A] activé : la carte montre le départ et « Abandonner » (ni « Activer », ni reproche)', !!actif && actif.abandonner && !actif.activer && !/manqu|échec|bravo|assidu/i.test(actif.texte), JSON.stringify(actif));
+      await page.click('#sommaire .bloc-winter-abandonner');
+      await page.waitForSelector('#sommaire .bloc-winter-activer', { timeout: 5000 }).catch(() => {});
+      const apres = await carteWinter();
+      ok('[W-A] « Abandonner » remet le contrat à rien : la carte propose de nouveau « Activer », sans trace', !!apres && apres.activer && !apres.abandonner, JSON.stringify(apres));
+    }
 
     // ── F. LE BILAN DU MOIS EST LA STORY DU MOIS (98, BILANS-V1) : le bloc du mois écoulé l'ouvre ; l'ancien bilan
     // n'est plus rendu. Les records de la section sont d'aujourd'hui : le mois EN COURS les porte (son adresse).
@@ -23577,7 +23600,7 @@ const SETS_IMPORTES = [
     const saisonOuverte = await page.waitForFunction(() => { const h = document.getElementById('annee'); return !!h && !h.hidden && !!h.dataset.ecran; },
       null, { timeout: 3000 }).then(() => true).catch(() => false);
     const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('#sommaire .bloc-saison').length,
-      texte: /Winter Arc|Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
+      texte: /Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
     ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Progression n’a ni bloc de saison ni nom de saison',
       !saisonOuverte && sansSaison.blocs === 0 && !sansSaison.texte, JSON.stringify([saisonOuverte, sansSaison]));
     ok('[B98] rien n’est écrit pendant les bilans', ecritures() === ecritures98, JSON.stringify([ecritures98, ecritures()]));

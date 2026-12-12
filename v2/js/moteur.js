@@ -1524,6 +1524,9 @@
   // la médiane tombait à ~0 : toute absence devenait une reprise courte. UNE fonction, `ecartsDesJours`, lue par `ecartHabituel`
   // et par `coupureDansLaFatigue`.
   // `instants` : des instants triés. Rend, pour chaque jour civil, le plus ancien (au plus `max` derniers jours si `max` est donné).
+  // Un écart ou une absence se compte en JOURS CIVILS (12/12/2026, décision d'Aurélien) : mercredi 18 h → mardi 8 h = 6 jours, pas 5,6 ; UNE
+  // fonction, `Modele.joursEntre` (changements d'heure compris), lue par les écarts habituels ET par la reprise.
+  function joursCivilsEntre(avant, apres) { return Modele().joursEntre(new Date(avant), new Date(apres)); }
   function premiersDesJours(instants) {
     var sortie = [], dernier = null;
     instants.forEach(function (t) {
@@ -1539,7 +1542,7 @@
     var d = premiersDesJours(instantsTries);
     if (d.length < 2) return null;
     var ecarts = [];
-    for (var i = 1; i < d.length; i++) ecarts.push((d[i] - d[i - 1]) / JOUR);
+    for (var i = 1; i < d.length; i++) ecarts.push(joursCivilsEntre(d[i - 1], d[i]));
     return ecarts.slice(-ECARTS_HABITUELS);
   }
   function ecartHabituel(seances, avant) {
@@ -1583,7 +1586,7 @@
     var coupure = instant(avant);
     var dates = anterieures(seances, avant).map(function (se) { return instant(se.debut); });
     if (coupure === null || !dates.length) return AUCUNE_REPRISE;
-    return repriseApres((coupure - dates[dates.length - 1]) / JOUR, ecartHabituel(seances, avant), o);
+    return repriseApres(joursCivilsEntre(dates[dates.length - 1], coupure), ecartHabituel(seances, avant), o);
   }
 
   // ── §9.13 — LA CONSIGNE, EN CALCUL PUR ───────────────────────────────────
@@ -8811,12 +8814,12 @@
       // distincts, sans rythme (16/11/2026) : le même prédicat que `repriseDe`, l'absence comptée depuis la dernière séance.
       var ecarts = ecartsDesJours(t.slice(0, j));
       if (ecarts === null) {
-        if (repriseSansRythme((t[i] - t[j - 1]) / JOUR, o) !== AUCUNE_REPRISE) return true;
+        if (repriseSansRythme(joursCivilsEntre(t[j - 1], t[i]), o) !== AUCUNE_REPRISE) return true;
         continue;
       }
       var habituel = mediane(ecarts);
       if (habituel === null) continue;
-      if (repriseApres((t[i] - t[j - 1]) / JOUR, habituel, o) !== AUCUNE_REPRISE) return true;
+      if (repriseApres(joursCivilsEntre(t[j - 1], t[i]), habituel, o) !== AUCUNE_REPRISE) return true;
     }
     return false;
   }

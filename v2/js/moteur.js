@@ -1541,8 +1541,8 @@
   function ecartsDesJours(instantsTries) {
     var d = premiersDesJours(instantsTries);
     if (d.length < 2) return null;
-    var ecarts = [];
-    for (var i = 1; i < d.length; i++) ecarts.push(joursCivilsEntre(d[i - 1], d[i]));
+    var ecarts = [], n = d.map(function (x) { return Modele().numeroDuJourDe(new Date(x)); });   // un numéro de jour par instant, pas deux dates par écart (chemin chaud : valider une série)
+    for (var i = 1; i < d.length; i++) ecarts.push(n[i] - n[i - 1]);
     return ecarts.slice(-ECARTS_HABITUELS);
   }
   function ecartHabituel(seances, avant) {

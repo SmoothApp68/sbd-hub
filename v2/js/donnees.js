@@ -102,7 +102,49 @@
     return S().COLONNES_SESSION.concat(S().COLONNES_SESSION_EN_PLUS).join(', ');
   }
   function colonnesSerie() {
-    return S().COLONNES_SET.concat(S().COLONNES_SET_EN_PLUS).filter(function (c) { return !seriesAbsentes[c]; }).join(', ');
+    return S().COLONNES_SET.concat(S().COLONNES_SET_EN_PLUS).filter(function (c) { return !SERIES.absentes[c]; }).join(', ');
+  }
+
+  // ══ LES COLONNES FACULTATIVES, UN SEUL FILET (câblage P3, 12/12/2026) ══════════════════════════════════════════════════════════════════
+  // Quatre tables avaient chacune leur copie du même filet (séries 268, routine_exercises 250, blocs 267, profil 104), et les copies avaient déjà
+  // divergé (`PGRST200` et `hint` lus par une seule). UNE fabrique : une colonne nommée dans une requête alors que la base ne l'a pas encore
+  // (migration pas lancée) fait échouer la lecture ENTIÈRE (`42703`) ou l'écriture ENTIÈRE (`PGRST204` ; `PGRST200` quand la colonne est lue
+  // dans une relation). Si le message, le détail ou l'indice nomme une colonne de la liste, elle quitte la lecture ET l'écriture POUR LA SESSION et
+  // la même requête repart une fois sans elle (la boucle finit : chaque colonne ne sort qu'une fois). Une colonne obligatoire n'entre JAMAIS dans une liste.
+  //   absente(err) → la colonne que l'erreur dit absente, ou null (toute autre erreur reste une erreur) ; marquer(c) l'écarte ;
+  //   colonnes() → celles qui restent ; sans(ligne) → la ligne sans les écartées ; avec(faire) → rejoue `faire` tant qu'une colonne sort.
+  var CODES_COLONNE_ABSENTE = ['42703', 'PGRST204', 'PGRST200'];
+  // `liste` : un tableau, ou une fonction qui le rend (la liste de la guilde vit dans `THSocial`, chargé après ce module).
+  function facultatives(source) {
+    var absentes = {};
+    function liste() { return typeof source === 'function' ? source() : source; }
+    function absente(err) {
+      if (!err || CODES_COLONNE_ABSENTE.indexOf(err.code) < 0) return null;
+      var txt = String(err.message || '') + ' ' + String(err.details || '') + ' ' + String(err.hint || '');
+      var l = liste();
+      for (var i = 0; i < l.length; i++) if (!absentes[l[i]] && txt.indexOf(l[i]) >= 0) return l[i];
+      return null;
+    }
+    return {
+      liste: liste, absentes: absentes, absente: absente,
+      marquer: function (c) { absentes[c] = true; },
+      colonnes: function () { return liste().filter(function (c) { return !absentes[c]; }); },
+      sans: function (ligne) {
+        var out = {};
+        Object.keys(ligne || {}).forEach(function (c) { if (!absentes[c]) out[c] = ligne[c]; });
+        return out;
+      },
+      avec: async function (faire) {
+        for (;;) {
+          try { return await faire(); }
+          catch (e) {
+            var c = absente(e);
+            if (!c) throw e;
+            absentes[c] = true;
+          }
+        }
+      }
+    };
   }
 
   // ⚠️ 268 (B, v2_140) — UNE COLONNE DE `sets` FACULTATIVE NE CASSE JAMAIS LA LECTURE NI LA FILE (le même défaut que #418, 104, pour les
@@ -114,32 +156,7 @@
   // 21/11/2026 (I253) — `serie_de_mesure` (la marque de la série de mesure, MOTEUR §9.32) aussi : absente, la série de mesure se tait (pas de
   // mesure, jamais une mesure fausse), la marque reste sur l'appareil.
   var COLONNES_SERIE_FACULTATIVES = ['pente_pct', 'sans_coach', 'serie_de_mesure'];
-  var seriesAbsentes = {};
-  function serieFacultativeAbsente(err) {
-    if (!err || (err.code !== '42703' && err.code !== 'PGRST204')) return null;
-    var txt = String(err.message || '') + ' ' + String(err.details || '');
-    for (var i = 0; i < COLONNES_SERIE_FACULTATIVES.length; i++) {
-      var c = COLONNES_SERIE_FACULTATIVES[i];
-      if (!seriesAbsentes[c] && txt.indexOf(c) >= 0) return c;
-    }
-    return null;
-  }
-  // Rejoue `faire` une fois par colonne facultative absente (la boucle finit : chaque colonne ne sort qu'une fois).
-  async function avecSeriesFacultatives(faire) {
-    for (;;) {
-      try { return await faire(); }
-      catch (e) {
-        var absente = serieFacultativeAbsente(e);
-        if (!absente) throw e;
-        seriesAbsentes[absente] = true;
-      }
-    }
-  }
-  function sansSeriesAbsentes(ligne) {
-    var out = {};
-    Object.keys(ligne || {}).forEach(function (c) { if (!seriesAbsentes[c]) out[c] = ligne[c]; });
-    return out;
-  }
+  var SERIES = facultatives(COLONNES_SERIE_FACULTATIVES);
 
   // Rafraîchissement COMPLET : 545 Ko, et `sessions` n'a aucune colonne de
   // modification. C'est le seul moyen de voir un titre changé ou une séance
@@ -192,7 +209,7 @@
   // INCRÉMENTAL : 15 Mo, qu'on ne retélécharge pas. Une ligne neuve porte
   // `created_at`, une ligne retouchée porte `modifie_a` — il faut les deux.
   function seriesDepuis(curseur) {
-    return avecSeriesFacultatives(function () {
+    return SERIES.avec(function () {
       return paginerParCle(trancheur(function () {
         var q = client().from('sets').select(colonnesSerie());
         // Le filtre incrémental et le curseur de clé se combinent : PostgREST
@@ -220,7 +237,7 @@
     var tous = (ids || []).filter(Boolean), out = [];
     for (var i = 0; i < tous.length; i += 100) {
       var paquet = tous.slice(i, i + 100);
-      var lignes = await avecSeriesFacultatives(async function () {
+      var lignes = await SERIES.avec(async function () {
         var r = await client().from('sets').select(colonnesSerie()).in('id', paquet);
         if (r.error) throw r.error;
         return r.data || [];
@@ -399,35 +416,9 @@
   // (268) : nommée dans un `select`, elle ferait échouer la lecture ENTIÈRE ; si la base dit qu'elle n'existe pas, elle quitte la lecture et
   // l'écriture pour la session, et la requête repart sans elle. Sans elle, l'app se comporte comme avant (la carte de chauffes).
   var COLONNES_ROUTINE_EXO_FACULTATIVES = ['chauffes_du_coach'];
-  var routineExoAbsentes = {};
+  var ROUTINE_EXO = facultatives(COLONNES_ROUTINE_EXO_FACULTATIVES);
   function colonnesRoutineExo() {
-    return COLONNES_ROUTINE_EXO + COLONNES_ROUTINE_EXO_FACULTATIVES.filter(function (c) { return !routineExoAbsentes[c]; })
-      .map(function (c) { return ', ' + c; }).join('');
-  }
-  function routineExoFacultativeAbsente(err) {
-    if (!err || (err.code !== '42703' && err.code !== 'PGRST204' && err.code !== 'PGRST200')) return null;
-    var txt = String(err.message || '') + ' ' + String(err.details || '') + ' ' + String(err.hint || '');
-    for (var i = 0; i < COLONNES_ROUTINE_EXO_FACULTATIVES.length; i++) {
-      var c = COLONNES_ROUTINE_EXO_FACULTATIVES[i];
-      if (!routineExoAbsentes[c] && txt.indexOf(c) >= 0) return c;
-    }
-    return null;
-  }
-  // Rejoue `faire` une fois par colonne facultative absente (la boucle finit : chaque colonne ne sort qu'une fois).
-  async function avecRoutineExoFacultatives(faire) {
-    for (;;) {
-      try { return await faire(); }
-      catch (e) {
-        var absente = routineExoFacultativeAbsente(e);
-        if (!absente) throw e;
-        routineExoAbsentes[absente] = true;
-      }
-    }
-  }
-  function sansRoutineExoAbsentes(ligne) {
-    var out = {};
-    Object.keys(ligne || {}).forEach(function (c) { if (!routineExoAbsentes[c]) out[c] = ligne[c]; });
-    return out;
+    return COLONNES_ROUTINE_EXO + ROUTINE_EXO.colonnes().map(function (c) { return ', ' + c; }).join('');
   }
 
   // Le miroir de `sets` pour les routines. Même forme, donc même rendu.
@@ -439,7 +430,7 @@
   // Les routines AVEC leurs exercices, en une requête. L'imbrication PostgREST
   // suit la clé étrangère `routine_exercises.routine_id`.
   async function mesRoutines() {
-    return avecRoutineExoFacultatives(async function () {
+    return ROUTINE_EXO.avec(async function () {
       var r = await client().from('routines')
         .select(COLONNES_ROUTINE + ', routine_exercises(' + colonnesRoutineExo() +
                 ', routine_sets(' + COLONNES_ROUTINE_SET + '))')
@@ -470,16 +461,16 @@
 
   async function insererExercices(lignes) {
     if (!lignes || !lignes.length) return [];
-    return avecRoutineExoFacultatives(async function () {
-      var r = await client().from('routine_exercises').insert(lignes.map(sansRoutineExoAbsentes)).select(colonnesRoutineExo());
+    return ROUTINE_EXO.avec(async function () {
+      var r = await client().from('routine_exercises').insert(lignes.map(ROUTINE_EXO.sans)).select(colonnesRoutineExo());
       if (r.error) throw r.error;
       return r.data || [];
     });
   }
 
   async function majExercice(id, champs) {
-    await avecRoutineExoFacultatives(async function () {
-      var propres = sansRoutineExoAbsentes(champs);
+    await ROUTINE_EXO.avec(async function () {
+      var propres = ROUTINE_EXO.sans(champs);
       if (!Object.keys(propres).length) return;
       var r = await client().from('routine_exercises').update(propres).eq('id', id);
       if (r.error) throw r.error;
@@ -615,8 +606,8 @@
 
     if (liste.length) {
       // 268 — la même ligne, sans la colonne facultative que la base dit absente (rien n'a été écrit).
-      await avecSeriesFacultatives(async function () {
-        var r = await client().from('sets').upsert(liste.map(sansSeriesAbsentes), { onConflict: 'id' });
+      await SERIES.avec(async function () {
+        var r = await client().from('sets').upsert(liste.map(SERIES.sans), { onConflict: 'id' });
         if (r.error) throw r.error;
       });
     }
@@ -651,7 +642,7 @@
   // Les séries d'une séance, pour reprendre une séance ouverte sur un autre
   // appareil — ou après une réinstallation.
   async function seriesDeSeance(sessionId) {
-    return avecSeriesFacultatives(async function () {
+    return SERIES.avec(async function () {
       var r = await client().from('sets').select(colonnesSerie())
         .eq('session_id', sessionId).order('rang', { ascending: true });
       if (r.error) throw r.error;
@@ -770,39 +761,13 @@
   // elle quitte la lecture et l'écriture pour la session et la requête repart sans elle (le moteur relit alors `modifie_a`,
   // `Moteur.arretDuBloc`). Sans ce filet, l'`upsert` d'un bloc arrêté resterait dans la file pour toujours (PGRST204).
   var COLONNES_BLOC_FACULTATIVES = ['arrete_a'];
-  var blocsAbsentes = {};
+  var BLOCS = facultatives(COLONNES_BLOC_FACULTATIVES);
   function colonnesBloc() {
-    return COLONNES_BLOC + COLONNES_BLOC_FACULTATIVES.filter(function (c) { return !blocsAbsentes[c]; })
-      .map(function (c) { return ', ' + c; }).join('');
-  }
-  function blocFacultativeAbsente(err) {
-    if (!err || (err.code !== '42703' && err.code !== 'PGRST204')) return null;
-    var txt = String(err.message || '') + ' ' + String(err.details || '') + ' ' + String(err.hint || '');
-    for (var i = 0; i < COLONNES_BLOC_FACULTATIVES.length; i++) {
-      var c = COLONNES_BLOC_FACULTATIVES[i];
-      if (!blocsAbsentes[c] && txt.indexOf(c) >= 0) return c;
-    }
-    return null;
-  }
-  // Rejoue `faire` une fois par colonne facultative absente (la boucle finit : chaque colonne ne sort qu'une fois).
-  async function avecBlocsFacultatives(faire) {
-    for (;;) {
-      try { return await faire(); }
-      catch (e) {
-        var absente = blocFacultativeAbsente(e);
-        if (!absente) throw e;
-        blocsAbsentes[absente] = true;
-      }
-    }
-  }
-  function sansBlocsAbsentes(ligne) {
-    var out = {};
-    Object.keys(ligne || {}).forEach(function (c) { if (!blocsAbsentes[c]) out[c] = ligne[c]; });
-    return out;
+    return COLONNES_BLOC + BLOCS.colonnes().map(function (c) { return ', ' + c; }).join('');
   }
 
   function mesBlocs() {
-    return avecBlocsFacultatives(function () {
+    return BLOCS.avec(function () {
       return paginerParCle(trancheur(function () {
         return client().from('blocs').select(colonnesBloc());
       }, 'id'), 'id');
@@ -810,8 +775,8 @@
   }
 
   async function enregistrerBloc(ligne) {
-    return avecBlocsFacultatives(async function () {
-      var r = await client().from('blocs').upsert(sansBlocsAbsentes(ligne), { onConflict: 'id' }).select(colonnesBloc()).single();
+    return BLOCS.avec(async function () {
+      var r = await client().from('blocs').upsert(BLOCS.sans(ligne), { onConflict: 'id' }).select(colonnesBloc()).single();
       if (r.error) throw r.error;
       return r.data;
     });
@@ -1117,31 +1082,16 @@
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
   var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a'];
-  var facultativesAbsentes = {};
+  var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
-    return COLONNES_PROFIL.split(', ').filter(function (c) { return !facultativesAbsentes[c]; }).join(', ');
-  }
-  // La colonne facultative que l'erreur dit absente, ou `null` (toute autre erreur reste une erreur).
-  function facultativeAbsente(err) {
-    if (!err || (err.code !== '42703' && err.code !== 'PGRST204')) return null;
-    var txt = String(err.message || '') + ' ' + String(err.details || '');
-    for (var i = 0; i < COLONNES_FACULTATIVES.length; i++) {
-      var c = COLONNES_FACULTATIVES[i];
-      if (!facultativesAbsentes[c] && txt.indexOf(c) >= 0) return c;
-    }
-    return null;
-  }
-  function sansAbsentes(champs) {
-    var out = {};
-    Object.keys(champs || {}).forEach(function (c) { if (!facultativesAbsentes[c]) out[c] = champs[c]; });
-    return out;
+    return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
   }
 
   async function monProfil(id) {
     for (;;) {
       var r = await client().from('profiles').select(colonnesProfil()).eq('id', id).maybeSingle();
-      var absente = facultativeAbsente(r.error);
-      if (absente) { facultativesAbsentes[absente] = true; continue; }   // une fois par colonne : la boucle finit
+      var absente = PROFIL.absente(r.error);
+      if (absente) { PROFIL.marquer(absente); continue; }   // une fois par colonne : la boucle finit
       if (r.error) throw r.error;
       return r.data || null;
     }
@@ -1155,11 +1105,11 @@
   // `is_admin`, `tier` et les visibilités ne traversent pas cette fonction.
   async function enregistrerProfil(id, champs) {
     for (;;) {
-      var ligne = Object.assign({ id: id }, sansAbsentes(champs), { updated_at: new Date().toISOString() });
+      var ligne = Object.assign({ id: id }, PROFIL.sans(champs), { updated_at: new Date().toISOString() });
       var r = await client().from('profiles').upsert(ligne, { onConflict: 'id' })
         .select(colonnesProfil()).single();
-      var absente = facultativeAbsente(r.error);
-      if (absente) { facultativesAbsentes[absente] = true; continue; }   // la même ligne, sans elle (rien n'a été écrit)
+      var absente = PROFIL.absente(r.error);
+      if (absente) { PROFIL.marquer(absente); continue; }   // la même ligne, sans elle (rien n'a été écrit)
       if (r.error) throw r.error;
       return r.data;
     }
@@ -1388,19 +1338,15 @@
   function obligatoiresGuilde() {
     return racine.THSocial.COLONNES_GUILDE.filter(function (k) { return facultativesGuilde().indexOf(k) < 0; });
   }
-  var scoresGuildeAbsentes = {};
+  var GUILDE = facultatives(facultativesGuilde);
   async function publierScoresGuilde(moi, s) {
     for (;;) {
       var l = { user_id: moi };
       obligatoiresGuilde().forEach(function (k) { l[k] = s[k]; });
-      facultativesGuilde().forEach(function (k) { if (!scoresGuildeAbsentes[k] && s[k] !== undefined) l[k] = s[k]; });
+      facultativesGuilde().forEach(function (k) { if (!GUILDE.absentes[k] && s[k] !== undefined) l[k] = s[k]; });
       var r = await client().from('guilde_scores').upsert(l, { onConflict: 'user_id' });
-      var absente = null;
-      if (r.error && (r.error.code === 'PGRST204' || r.error.code === '42703')) {
-        var txt = String(r.error.message || '') + ' ' + String(r.error.details || '');
-        absente = facultativesGuilde().filter(function (k) { return !scoresGuildeAbsentes[k] && txt.indexOf(k) >= 0; })[0] || null;
-      }
-      if (absente) { scoresGuildeAbsentes[absente] = true; continue; }   // une fois par colonne : la boucle finit
+      var absente = GUILDE.absente(r.error);
+      if (absente) { GUILDE.marquer(absente); continue; }   // une fois par colonne : la boucle finit
       if (r.error) throw r.error;
       return true;
     }

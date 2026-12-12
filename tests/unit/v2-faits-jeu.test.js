@@ -23,6 +23,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
 const Seance = require('../../v2/js/seance.js');
+require('../../v2/js/routines.js');
 const Faits = require('../../v2/js/faits.js');
 
 const AUJ = new Date(2026, 9, 9);

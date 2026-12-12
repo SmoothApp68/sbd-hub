@@ -207,6 +207,6 @@ describe('décision 134 — le câblage de l’app (`reculsRoutine` figé comme 
   });
   test('`seriesRoutine` ne change pas de sens (les reculs n’y entrent pas)', () => {
     const f = src.slice(src.indexOf('function nombreDeSeriesDeTravail('));
-    expect(f.slice(0, f.indexOf('\n  }'))).toMatch(/Modele\.estTravail\(s\) && !Modele\.estRecul\(s\)/);
+    expect(f.slice(0, f.indexOf('\n  }'))).toMatch(/Modele\.estTravailHorsRecul\(s\)/);
   });
 });

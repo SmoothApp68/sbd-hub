@@ -35,3 +35,25 @@ describe('hors ligne : une lecture', () => {
     expect((JS('app.js').match(/navigator\.onLine/g) || []).length).toBe(1);
   });
 });
+
+// P2 (12/12/2026) : « série de travail hors recul » n'a qu'une écriture, Modele.estTravailHorsRecul.
+describe('série de travail hors recul : une fonction', () => {
+  const fs2 = require('fs');
+  const dir = path.join(__dirname, '../../v2/js');
+  test('plus aucune écriture de estTravail(x) && !estRecul(x) ni de sa négation', () => {
+    fs2.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'modele.js').forEach((f) => {
+      const s = fs2.readFileSync(path.join(dir, f), 'utf8');
+      expect(f + ' : ' + (s.match(/estTravail\((\w+)\) && !\S*estRecul\(\1\)/g) || []).join()).toBe(f + ' : ');
+      expect(f + ' : ' + (s.match(/!\S*estTravail\((\w+)\) \|\| \S*estRecul\(\1\)/g) || []).join()).toBe(f + ' : ');
+    });
+  });
+  test('sens : travail, test et échec à 1 rep et plus comptent ; un recul, une chauffe, une dégressive, une série hors calcul non', () => {
+    const M2 = require('../../v2/js/modele.js');
+    expect(M2.estTravailHorsRecul({ type_serie: 'travail', reps: 5 })).toBe(true);
+    expect(M2.estTravailHorsRecul({ type_serie: 'test', reps: 1 })).toBe(true);
+    expect(M2.estTravailHorsRecul({ type_serie: 'recul', reps: 8 })).toBe(false);
+    expect(M2.estTravailHorsRecul({ type_serie: 'echauffement', reps: 8 })).toBe(false);
+    expect(M2.estTravailHorsRecul({ type_serie: 'degressive', reps: 8 })).toBe(false);
+    expect(M2.estTravailHorsRecul({ type_serie: 'travail', reps: 5, hors_calcul: true })).toBe(false);
+  });
+});

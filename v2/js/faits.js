@@ -1918,7 +1918,7 @@
       seances.forEach(function (s) { debutDe[s.id] = s.debut; });
       var parSlug = {};
       series.forEach(function (x) {
-        if (!x || !x.exercise_slug || !Modele.estTravail(x) || Modele.estRecul(x)) return;
+        if (!x || !x.exercise_slug || !Modele.estTravailHorsRecul(x)) return;
         var exo = index[x.exercise_slug];
         if (!exo || exo.mesure !== 'charge_reps' || Modele.natureDeCharge(exo) === 'aide' || exo.equipement === 'elastique') return;
         var charge = Number(x.charge_kg), reps = Number(x.reps);

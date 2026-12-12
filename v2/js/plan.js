@@ -1050,7 +1050,7 @@
     series.forEach(function (sr, j) {
       var chauffe = S.typeDe(sr) === 'echauffement';
       // 193-1 — un recul n'est pas une série de travail du calage (il suit une grosse série qui n'existe pas encore).
-      var tr = racine.THModele.estTravail(sr) && !racine.THModele.estRecul(sr);
+      var tr = racine.THModele.estTravailHorsRecul(sr);
       if (!chauffe && !tr) return;
       if (tr) travail.push(j);
       if (S.partEnBase(sr)) faites.push({ j: j, chauffe: chauffe });
@@ -1595,7 +1595,7 @@
     if (!zone || cran.charge === null || cran.charge <= 0) return null;
     var vise = nombre(consigne.ligne.vise), lues = [];
     (series || []).forEach(function (s, i) {
-      if (!S.partEnBase(s) || !T.estTravail(s) || T.estRecul(s)) return;
+      if (!S.partEnBase(s) || !T.estTravailHorsRecul(s)) return;
       var ch = nombre(s.charge_kg);
       if (ch === null || ch <= 0 || ch >= cran.charge || memeChargeOuVides(ch, cran.charge)) return;
       lues.push({ iSerie: i, charge: ch, reps: nombre(s.reps), vise: vise, reserve: P.reserveDeSerie(s) });
@@ -2202,7 +2202,7 @@
     var v = Number(c ? c.n : null);
     if (c && isFinite(v) && v >= 1 && Math.floor(v) === v) return v;
     var faites = prec && prec.series
-      ? prec.series.filter(function (s) { return Voix().estTravail(s) && !racine.THModele.estRecul(s); }).length : 0;
+      ? prec.series.filter(function (s) { return Voix().estTravailHorsRecul(s); }).length : 0;
     if (faites >= 1) return faites;
     return intention === 'entretien' ? SERIES_DEPART_ENTRETIEN : SERIES_DEPART_PROGRESSER;
   }
@@ -2862,7 +2862,7 @@
           var nRt = Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : NaN;
           var prP = Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null;
           var TP = racine.THModele;
-          var faites = prP && Array.isArray(prP.series) ? prP.series.filter(function (s) { return s && TP.estTravail(s) && !TP.estRecul(s); }).length : 0;
+          var faites = prP && Array.isArray(prP.series) ? prP.series.filter(function (s) { return s && TP.estTravailHorsRecul(s); }).length : 0;
           if (isFinite(nRt) && faites > nRt) {
             var capPl = Voix().capturer(function () { return Moteur().phraseSerieDePlusArretee(plusArretees[slug]); });
             if (capPl.texte) {
@@ -3297,7 +3297,7 @@
     var series = (exo && exo.series) || [];
     for (var j = series.length - 1; j >= 0; j--) {
       // 193-1 — la question d'effort se pose sur la grosse série, pas sur un recul.
-      if (racine.THModele.estTravail(series[j]) && !racine.THModele.estRecul(series[j])) return j;
+      if (racine.THModele.estTravailHorsRecul(series[j])) return j;
     }
     return null;
   }
@@ -7699,7 +7699,7 @@
         var series = (exos[iExo] && exos[iExo].series) || [];
         var sous = seuil !== null && series.some(function (sr) {
           var c = nombre(sr.charge_kg);
-          return T.estTravail(sr) && !T.estRecul(sr) && sr.validee_a && c !== null && c > 0 && c < seuil - 1e-9;
+          return T.estTravailHorsRecul(sr) && sr.validee_a && c !== null && c > 0 && c < seuil - 1e-9;
         });
         if (!sous) erreurs.push('I134' + ou + 'la carte cite « ' + nom + ' » comme baissé sans série de travail validée sous ' + seuil + ' kg');
       });
@@ -8013,7 +8013,7 @@
       var repsDesEntrees = function (charge) {
         var pr = Object.prototype.hasOwnProperty.call(precedents, x.slug) ? precedents[x.slug] : null;
         if (!pr || !pr.seance || !f || !f.date || Date.parse(pr.seance.debut) !== Date.parse(f.date)) return null;
-        var ss = (pr.series || []).filter(function (s) { return s && racine.THModele.estTravail(s) && !racine.THModele.estRecul(s) && nombre(s.charge_kg) !== null && Math.abs(nombre(s.charge_kg) - nombre(charge)) < 1e-6; });
+        var ss = (pr.series || []).filter(function (s) { return s && racine.THModele.estTravailHorsRecul(s) && nombre(s.charge_kg) !== null && Math.abs(nombre(s.charge_kg) - nombre(charge)) < 1e-6; });
         return ss.length ? nombre(ss[ss.length - 1].reps) : null;
       };
       var juger = function (quoi, charge, reps, reserve, vise, visee, hors) {
@@ -8651,7 +8651,7 @@
       var pr = Object.prototype.hasOwnProperty.call(precedents, x.slug) ? precedents[x.slug] : null;
       if (!pr || !pr.seance || !f.date || Date.parse(pr.seance.debut) !== Date.parse(f.date)) return;
       var ss = (pr.series || []).filter(function (s) {
-        return s && T.estTravail(s) && !T.estRecul(s) && s.hors_calcul !== true && nombre(s.charge_kg) !== null && Math.abs(nombre(s.charge_kg) - P) < 1e-6;
+        return s && T.estTravailHorsRecul(s) && s.hors_calcul !== true && nombre(s.charge_kg) !== null && Math.abs(nombre(s.charge_kg) - P) < 1e-6;
       });
       var c = ss.map(function (s) { return Pa.repsComptees(s); });
       if (ss.length < 3 || c.some(function (r) { return r === null || r === undefined; }) || ss.some(function (s) { return nombre(s.reps) === 0; })) return;

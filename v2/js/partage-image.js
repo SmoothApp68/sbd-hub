@@ -43,7 +43,7 @@
   function meilleureSerie(series) {
     var Mo = M(), meilleure = null, clef = null;
     (series || []).forEach(function (s) {
-      if (!Mo.estTravail(s) || Mo.estRecul(s)) return;
+      if (!Mo.estTravailHorsRecul(s)) return;
       var k = [nombre(s.charge_kg) || 0, nombre(s.reps) || 0, nombre(s.distance_m) || 0, nombre(s.duree_s) || 0];
       var mieux = !clef;
       for (var i = 0; clef && i < k.length && !mieux; i++) {

@@ -4226,8 +4226,8 @@ describe('architecture — 250 : « Lire mes notes » ne décide rien et n’éc
     expect(lecteurs).toEqual(['app.js']);
   });
 
-  test('l’interrupteur de mise en service est allumé (254), et seulement après les 60 cas : leurs résultats sont dans le dépôt', () => {
-    expect(require('../../v2/js/config.js').NOTES_IA_OUVERTE).toBe(true);
+  test('l’interrupteur « Lire mes notes » est éteint (12/12/2026, aucune note libre ne part vers l’IA) ; les résultats des 60 cas restent dans le dépôt', () => {
+    expect(require('../../v2/js/config.js').NOTES_IA_OUVERTE).toBe(false);
     expect(fs.existsSync(path.join(__dirname, '../../v2-atelier/banc/notes-ia/RESULTATS-2026-11-06.md'))).toBe(true);
   });
 

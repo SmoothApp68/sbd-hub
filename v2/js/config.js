@@ -20,7 +20,9 @@
     // joués par Claude.ai contre `lire-notes` déployée (`v2-atelier/banc/notes-ia/`).
     // 254 (06/11/2026) — ALLUMÉ : les 60 cas sont passés (22 montrées, 0 fausse ; v2-atelier/banc/notes-ia/RESULTATS-2026-11-06.md),
     // `lire-notes` redéployée depuis main après la PR 252.
-    NOTES_IA_OUVERTE: true
+    // 12/12/2026 — ÉTEINT sur décision d'Aurélien : plus aucune note libre ne part vers l'IA. L'effort et le type de série restent ceux que la
+    // personne saisit, lus par le coach sur le téléphone. Rien n'est effacé (accord et colonne gardés) ; on rallume par une ligne.
+    NOTES_IA_OUVERTE: false
   };
   racine.THConfig = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1744,6 +1744,71 @@
     return env;
   }
 
+  // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
+  // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
+  var RECORDS_MONTRES_DU_BLOC = 3;
+  function carteDeBlocTermine(k) {
+    var c = el('div', 'carte-fin-bloc carte-bloc-lu');
+    c.appendChild(el('p', 'cfb-titre', k.titre));
+    if (k.lignes.length) {
+      c.appendChild(el('p', 'cfb-entete', k.entete));
+      var l = el('div', 'cfb-bilan');
+      k.lignes.forEach(function (x) {
+        var rg = el('div', 'cfb-ligne');
+        rg.appendChild(el('span', 'cfb-nom', x.nom));
+        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
+        l.appendChild(rg);
+      });
+      c.appendChild(l);
+    }
+    c.appendChild(el('p', 'cfb-paris', k.paris));
+    if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
+    var m = k.medailles;
+    c.appendChild(el('p', 'cfb-entete', 'Records du bloc'));
+    if (!m || !m.total) {
+      c.appendChild(el('p', 'cfb-paris', 'Aucun record pendant ce bloc.'));
+      return c;
+    }
+    var bouts = [];
+    [['or', 'or'], ['argent', 'argent'], ['bronze', 'bronze']].forEach(function (n) { if (m[n[0]]) bouts.push(m[n[0]] + ' ' + n[1]); });
+    c.appendChild(el('p', 'cfb-paris', pluriel(m.total, 'médaille') + ' : ' + bouts.join(', ') + '.'));
+    var liste = el('div', 'cfb-bilan');
+    m.liste.slice(0, RECORDS_MONTRES_DU_BLOC).forEach(function (r) {
+      var rg = el('div', 'cfb-ligne');
+      var gauche = el('span', 'cfb-nom');
+      gauche.appendChild(pastilleMedaille(r.niveau));
+      gauche.appendChild(doc.createTextNode(' ' + r.texte));
+      rg.appendChild(gauche);
+      rg.appendChild(el('span', 'cfb-valeur num', r.date));
+      liste.appendChild(rg);
+    });
+    c.appendChild(liste);
+    if (m.liste.length > RECORDS_MONTRES_DU_BLOC) c.appendChild(el('p', 'cfb-paris', 'Et ' + (m.liste.length - RECORDS_MONTRES_DU_BLOC) + (m.liste.length - RECORDS_MONTRES_DU_BLOC > 1 ? ' autres.' : ' autre.')));
+    return c;
+  }
+  function blocBlocsTermines(blocs) {
+    var env = el('div', 'bloc-retro bloc-blocs-termines');
+    var tete = el('button', 'bloc-som retro-tete');
+    tete.type = 'button';
+    tete.setAttribute('aria-expanded', 'false');
+    var haut = el('div', 'bloc-haut');
+    haut.appendChild(el('span', 'bloc-quoi', 'Blocs terminés'));
+    haut.appendChild(el('span', 'bloc-quand', blocs[0].quand));
+    haut.appendChild(el('span', 'bloc-fl', '\u203a'));
+    tete.appendChild(haut);
+    var liste = el('div', 'retro-liste');
+    liste.hidden = true;
+    blocs.forEach(function (k) { liste.appendChild(carteDeBlocTermine(k)); });
+    tete.addEventListener('click', function () {
+      var ouvert = tete.getAttribute('aria-expanded') === 'true';
+      tete.setAttribute('aria-expanded', ouvert ? 'false' : 'true');
+      liste.hidden = ouvert;
+    });
+    env.appendChild(tete);
+    env.appendChild(liste);
+    return env;
+  }
+
   // MOTEUR §9.23 (55-1) — LE MOIS ÉCOULÉ, en tête : « Septembre — 13 t soulevées
   // · 33 records ». Un compte, sans jugement : rien n'est dit d'un nombre nul, aucune couleur.
   // (Les paris du coach n'y sont plus depuis le 29/11/2026 : Profil › À propos › À propos de ton coach.)
@@ -2460,6 +2525,7 @@
     if (vue.annee) { retro.push(blocAnnee(vue.annee)); noms.push('ton année'); }
     if (vue.saison) { retro.push(blocSaison(vue.saison)); noms.push(vue.saison.titre); }
     if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));
+    if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
     cible.appendChild(blocVolume(vue.volume));
     cible.appendChild(blocPoids(vue.poids));
   }

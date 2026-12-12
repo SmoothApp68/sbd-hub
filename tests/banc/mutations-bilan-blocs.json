@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "blocs-seuil-de-2-seances-retire",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var SEANCES_MIN_BLOC_LU = 2;",
+  "nouveau": "var SEANCES_MIN_BLOC_LU = 1;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-blocs-termines.test.js"
+  ]
+ },
+ {
+  "nom": "blocs-fenetre-incluant-la-decharge",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return { debut: jourCivil(bloc.debut), fin: fin !== null ? ajouterJours(fin, -1) : finDuBloc(bloc) };",
+  "nouveau": "return { debut: jourCivil(bloc.debut), fin: finDuBloc(bloc) };",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-blocs-termines.test.js"
+  ]
+ },
+ {
+  "nom": "blocs-ligne-affichee-sans-bloc-termine",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));",
+  "nouveau": "if (vue.revueDesBlocs) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-blocs-termines-ligne.test.js"
+  ]
+ }
+]

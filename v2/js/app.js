@@ -633,6 +633,30 @@
     return Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus());
   }
 
+  // 13/12/2026 (« Blocs terminés ») — LES BLOCS TERMINÉS, lus après coup dans Progression : la MÊME carte que la fin de bloc (`Moteur.carteDeBlocTermine`
+  // → `bilanDuBloc`, aucun second calcul), sans geste, plus les records de la fenêtre du bloc hors décharge (`faits.recordsDeLaFenetre`,
+  // `faits.medaillesParNiveau`). Rien n'est écrit. Vide : la ligne ne s'affiche pas.
+  function blocsTerminesDuSommaire() {
+    var c = corpus(), index = catalogueIndexe(), instantBilan = instantDuCalcul(), noms = nomsDuCatalogue();
+    return Moteur.blocsTermines(local.blocs).map(function (b) {
+      var parSlug = {};
+      (b.exercices || []).forEach(function (slug) {
+        parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(c, slug), etatsExercices[slug], optionsDeConsigne(slug, index[slug], instantBilan));
+      });
+      var pari = pariDuBloc(b);
+      var carte = Moteur.carteDeBlocTermine(b, parSlug, parisDeConsigneConnus(), noms, pari ? pari.valeur_predite : null,
+        Moteur.blocAPhases(b, routines), profil && profil.objectif);
+      if (!carte) return null;
+      var records = faits.recordsDeLaFenetre(c, carte.fenetre.debut, carte.fenetre.fin);
+      var par = faits.medaillesParNiveau(records);
+      carte.medailles = { total: par.total, or: par.or.length, argent: par.argent.length, bronze: par.bronze.length,
+        liste: par.or.concat(par.argent, par.bronze).map(function (r) {
+          return { texte: r.nom + ' ' + r.mesure, niveau: r.niveau, date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
+        }) };
+      return carte;
+    }).filter(Boolean);
+  }
+
   // Les paris de programme connus (serveur et appareil), et celui d'un bloc.
   function parisDeProgrammeConnus() {
     var parId = {};
@@ -1787,6 +1811,7 @@
         // 173 — « Peser » : la même pesée que la ligne « Poids » du Profil.
         surPeser: ouvrirPeseeProfil
       },
+      revueDesBlocs: blocsTerminesDuSommaire(),
       exercices: sommaireExercices(function (slug) { afficherExercice(slug); },
         // 173 — « Tous mes exercices » : la même destination que la porte du Profil.
         function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); })

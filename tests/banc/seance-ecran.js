@@ -15934,7 +15934,9 @@ const SETS_IMPORTES = [
     const som = (await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).filter((b) => !b.closest('.retro-liste')).map((b) => ({
       quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null,
       neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi) && !b.saison)
-      .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }));
+      .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }))
+      // « Blocs terminés » n'existe que s'il y a un bloc terminé (selon l'horloge du banc) : sa présence a ses propres tests (v2-blocs-termines*).
+      .filter((b) => b.quoi !== 'Blocs terminés');
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);

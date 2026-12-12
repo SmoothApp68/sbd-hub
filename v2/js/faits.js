@@ -647,13 +647,23 @@
       return out;
     }
 
-    // Les records d'un mois, dans l'ordre des séances.
-    function recordsDuMois(c, mois) {
+    // LES RECORDS D'UNE FENÊTRE DE JOURS CIVILS (« AAAA-MM-JJ », bornes comprises), dans l'ordre des séances : la seule lecture des médailles
+    // d'une période — le mois, les ors de l'année et de la saison, le bloc s'y appuient. Le jour d'une séance est son jour local.
+    function recordsDeLaFenetre(c, debut, fin) {
       var out = [];
-      Bilan.seancesDuMois(seancesAvecSeries(c), mois).slice().sort(function (a, b) {
+      seancesAvecSeries(c).filter(function (se) {
+        var j = se.debut ? Moteur.jourCivil(se.debut) : null;
+        return !!j && j >= debut && j <= fin;
+      }).sort(function (a, b) {
         return String(a.debut).localeCompare(String(b.debut));
       }).forEach(function (se) { recordsDeLaSeance(c, se).forEach(function (r) { out.push(r); }); });
       return out;
+    }
+
+    // Les records d'un mois, dans l'ordre des séances.
+    function recordsDuMois(c, mois) {
+      var m = /^(\d{4})-(\d{2})$/.exec(String(mois || ''));
+      return m ? recordsDeLaFenetre(c, mois + '-01', mois + '-31') : [];
     }
 
     // Le dernier record : la dernière série médaillée de la séance la plus
@@ -786,14 +796,10 @@
       var auj = Moteur.jourCivil(aujourdhui);
       var fin = auj && auj < periode.fin ? auj : periode.fin;
       var gagnes = 0, slugs = {};
-      seancesAvecSeries(c).forEach(function (se) {
-        var j = se.debut ? Moteur.jourCivil(se.debut) : null;
-        if (!j || j < periode.debut || j > fin) return;
-        recordsDeLaSeance(c, se).forEach(function (m) {
-          if (m.niveau !== 'or') return;
-          gagnes += 1;
-          if (m.records.some(function (r) { return r.type === 'charge_max'; })) slugs[m.slug] = true;
-        });
+      recordsDeLaFenetre(c, periode.debut, fin).forEach(function (m) {
+        if (m.niveau !== 'or') return;
+        gagnes += 1;
+        if (m.records.some(function (r) { return r.type === 'charge_max'; })) slugs[m.slug] = true;
       });
       var index = c.catalogue(), aLaFin = new Date(fin + 'T23:59:59');
       var enTitre = Object.keys(slugs).filter(function (slug) {
@@ -2974,6 +2980,7 @@
       recordsDeLaSeance: recordsDeLaSeance,
       detailDeLaSeance: detailDeLaSeance,
       recordsDuMois: recordsDuMois,
+      recordsDeLaFenetre: recordsDeLaFenetre,
       dernierRecord: dernierRecord,
       historiqueDesRecords: historiqueDesRecords,
       seanceDesRecords: seanceDesRecords,

@@ -1281,7 +1281,7 @@ const NOTIONS = [
   // plus bas, refuse une seconde déclaration ailleurs).
   { notion: 'les séances avec leurs séries (le cache groupé par séance, trié par rang)', pr: '58-U1',
     module: 'faits.js', fonction: 'seancesAvecSeries', lecteurs: ['app.js'],
-    par: ['seancesDuSlug', 'recordsDuMois', 'dernierRecord', 'programmeDeduit'],
+    par: ['seancesDuSlug', 'recordsDeLaFenetre', 'dernierRecord', 'programmeDeduit'],
     raison: 'UN-SEUL-FIL : le bilan du mois, ses records et le dernier record lisent le même groupement, ' +
       'avec le même mémo — un second groupement dirait une autre séance.' },
   { notion: 'les séances d’un exercice, pour ses records (`{ id, debut, series }`)', pr: '58-U1',
@@ -1327,7 +1327,7 @@ const NOTIONS = [
     raison: 'Une notion, une fonction : `THBilans…avance` est la seule règle de « ce qui a le plus avancé » ; la 4e ligne de Progression la lit, ne la recopie pas.' },
   { notion: 'les records d’une séance passée (ses séries médaillées)', pr: '58-U1',
     module: 'faits.js', fonction: 'recordsDeLaSeance', lecteurs: [],
-    par: ['recordsDuMois', 'dernierRecord', 'journalDeLaSeance'],
+    par: ['recordsDeLaFenetre', 'dernierRecord', 'journalDeLaSeance'],
     raison: 'MOTEUR §9.23 : un record est un fait ; le mois et le dernier record lisent les records ' +
       'd’une séance par la même fonction, au même mémo.' },
   { notion: 'les records d’un mois (dans l’ordre des séances)', pr: '58-U1',
@@ -2034,6 +2034,14 @@ const NOTIONS = [
   { notion: 'le bloc terminé (sa fin passée, jusqu’au choix de la personne)', pr: '124-U1',
     module: 'moteur.js', fonction: 'blocTermine', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 : la carte de fin de bloc et l’arrêt (fini ou arrêté) lisent la même fin.' },
+  { notion: 'les blocs terminés, lus après coup dans Progression (statut « termine », du plus récent au plus ancien)', pr: 'correctif 13/12/2026',
+    module: 'moteur.js', fonction: 'blocsTermines', lecteurs: ['app.js'],
+    raison: 'MOTEUR §9.55 : la ligne « Blocs terminés » de Progression ; un seul prédicat, jamais un `statut === \'termine\'` écrit dans un écran.' },
+  { notion: 'la carte d’un bloc terminé, en lecture seule (les lignes et les paris de `carteFinDeBloc`, sans geste ; ≥ 2 séances de travail par exercice)', pr: 'correctif 13/12/2026',
+    module: 'moteur.js', fonction: 'carteDeBlocTermine', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['blocsTerminesDuSommaire'] },
+    raison: 'MOTEUR §9.55 : le constat après coup lit `bilanDuBloc` et `carteFinDeBloc` — aucune seconde fonction de bilan ; sa fenêtre (`fenetreDuBloc`, hors décharge) ' +
+      'est aussi celle des records du bloc (`faits.recordsDeLaFenetre`).' },
   { notion: 'les lignes de zone qui comptent (celles d’un bloc arrêté avant son début sont ignorées)', pr: '124-U1',
     module: 'moteur.js', fonction: 'lignesDeZoneValides', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 (53-2 ter) : LA seule lecture des zones de l’app (`zonesLues`) — le plan, le compteur, le ' +

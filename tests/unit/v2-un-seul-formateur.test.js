@@ -133,7 +133,7 @@ describe('I198 — un volume s’écrit par `Modele.tonnesTexte` (F-01)', () => 
   test('la Progression : le bloc du mois dit le même texte que la story', () => {
     const cible = document.createElement('div');
     window.THRendu.rendreSommaire(cible, {
-      mois: { titre: 'Octobre', kg: bilan.tonnes.kg, series: 40, records: 2, paris: { verifies: 0, tenus: 0 }, surChoix: () => {} },
+      mois: { titre: 'Octobre', kg: bilan.tonnes.kg, reps: 40, records: 2, paris: { verifies: 0, tenus: 0 }, surChoix: () => {} },
       records: { dernier: null, surChoix: () => {} }, volume: { quand: '', zones: [], surChoix: () => {} },
       poids: { resume: null, surChoix: () => {} }, exercices: { quand: '', lignes: [] }
     });

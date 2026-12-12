@@ -17,12 +17,15 @@ const sommaire = (mois) => {
 };
 
 describe('119 — F8 : le bloc du mois écoulé, sans tonnes', () => {
-  test('un mois au poids du corps dit ses séries de travail, pas « Pas encore de série »', () => {
-    expect(sommaire({ kg: 0, series: 24 })).toBe('24 séries de travail');
-    expect(sommaire({ kg: 0, series: 1 })).toBe('1 série de travail');
+  // Révisé le 12/12/2026 (BILANS-V2 delta §3) : un mois sans tonnes dit ses REPS, jamais un nombre de séries.
+  test('un mois au poids du corps dit ses reps, pas « Pas encore de série » ni un nombre de séries', () => {
+    expect(sommaire({ kg: 0, reps: 480 })).toBe('480 reps');
+    expect(sommaire({ kg: 0, reps: 1 })).toBe('1 rep');
+    expect(sommaire({ kg: 0, reps: 480, series: 24 })).not.toMatch(/série/);
   });
-  test('sans série de travail (rien, ou des sorties seules) : « Aucune série de travail »', () => {
-    expect(sommaire({ kg: 0, series: 0 })).toBe('Aucune série de travail');
+  test('sans rep de travail (rien, ou des sorties seules) : « Aucune série de travail »', () => {
+    expect(sommaire({ kg: 0, reps: 0 })).toBe('Aucune série de travail');
+    expect(sommaire({ kg: 0 })).toBe('Aucune série de travail');
   });
   test('avec des tonnes : les tonnes, comme avant', () => {
     expect(sommaire({ kg: 52000, series: 80 })).toMatch(/soulevées$/);

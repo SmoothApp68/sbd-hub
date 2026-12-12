@@ -48,11 +48,11 @@ describe('268 (F) — la silhouette du mois', () => {
     expect(p.corps.volume.quadriceps).toBe(5);
     expect(p.corps.volume.biceps).toBe(2);
   });
-  test('le muscle du mois de la plaque est le plus chargé du dessin', () => {
+  test('le dessin du mois garde son muscle le plus chargé ; la plaque n’a plus de case « Muscle du mois » (BILANS-V2 §3)', () => {
     const { p } = plaque();
     const l = S.lire(p.corps.volume, p.corps.libelles);
-    const case_ = p.cases.find((c) => c.k === 'Muscle du mois');
-    expect(case_.m).toBe(l.lignes[0].libelle);
+    expect(p.cases.some((c) => c.k === 'Muscle du mois')).toBe(false);
+    expect(l.lignes[0].libelle).toBe(p.corps.libelles.quadriceps);
     expect(l.max).toBeGreaterThanOrEqual(5);
   });
   test('le sexe vient de l’appareil ; sans rien, le dessin par défaut', () => {

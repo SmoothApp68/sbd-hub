@@ -95,7 +95,76 @@
   // l'exercice du mois —, les records, ce qui a le plus avancé, la plaque
   // (les paris du coach n'y sont plus : Profil › À propos › À propos de ton coach). Le mois reprend tout l'ancien bilan du mois de Progression : ses records (`vue.records`, ceux de
   // `faits.recordsDuMois`, tous au toucher).
+  // BILANS-V2 delta §3 — « L'article » d'une phrase du mois : « Au squat », « Aux tractions », « À la presse », « À l’élévation ». Le genre ne
+  // se devine pas d'un nom : un pluriel (s final) dit « Aux », une voyelle ou un h « À l’ », une tête féminine connue « À la », le reste « Au ».
+  var TETES_FEMININES = ['presse', 'extension', 'élévation', 'elevation', 'flexion', 'fente', 'rotation', 'poussée', 'traction'];
+  function auNom(nom) {
+    var n = M().nomCourt(nom), mot = n.split(/[\s-]+/)[0] || '';
+    if (/[sx]$/.test(mot) && mot.length > 3) return 'Aux ' + n;
+    if (/^[aeiouyéèêàh]/i.test(n)) return 'À l’' + n;
+    if (TETES_FEMININES.indexOf(mot) >= 0) return 'À la ' + n;
+    return 'Au ' + n;
+  }
+  // LE MOIS (BILANS-V2 delta §3, 12/12/2026) : trois écrans de contenu au plus — `records` (en tête), `charge` (2D), `tonnes` (ou `reps`, la variante
+  // du poids du corps) — puis la plaque. Retirés : à la salle, semaine par semaine, muscle, exercice, avance. AUCUN nombre d'assiduité (jours,
+  // heures, séances, séries) et AUCUNE comparaison à un autre mois. Un mois sous le plancher (`bilan.sousPlancher`) n'a pas de story.
+  function ecransDuMois(vue) {
+    var b = vue.bilan, p = b.periode, out = [], titre = titreDe(vue);
+    if (b.vide || b.sousPlancher) {
+      out.push({ cle: 'vide', d: 0, lab: titre, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
+      return out;
+    }
+    var recs = vue.records || [], nRec = recs.length, reps = b.reps.mode === 'reps';
+    var equivalent = !reps && b.tonnes.objet ? b.tonnes.objet.phrase : null;
+    // Les records : le total par niveau (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici) ; l'or d'abord.
+    if (nRec) {
+      var md = vue.medailles || null, rangees = md ? md.or.concat(md.argent, md.bronze) : recs, reste = nRec - 3;
+      out.push({ cle: 'records', d: 8400, lab: 'Tes records ' + (/^[aeiouéè]/i.test(p.nom) ? 'd’' : 'de ') + p.nom,
+                 lignes: rangees.slice(0, 3).map(function (r) { return { n: r.nom, v: r.mesure }; }),
+                 txt: md ? [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')),
+                            ' : ' + md.or.length + ' or, ' + md.argent.length + ' argent, ' + md.bronze.length + ' bronze.']
+                         : reste > 0 ? ['Et ', g(reste + (reste > 1 ? ' autres' : ' autre')), '.'] : null,
+                 bouton: { action: 'records', texte: 'Tous les records du mois' } });
+    }
+    // La charge : l'exercice en titre, son chiffre, ce que c'est ; aucune comparaison, aucune mention dorée.
+    var cm = b.chargeMois, corps = !!cm && cm.variante === 'corps';
+    if (cm) {
+      var lest = cm.variante === 'lest';
+      out.push({ cle: 'charge', d: 7699, lab: auNom(cm.nom) + (cm.variante === 'machine' ? ' (machine)' : '') + ', ' + nommee(vue),
+                 chiffre: corps ? { v: cm.reps, unite: M().uniteReps(cm.reps), moyen: true, espace: true }
+                   : { v: cm.kg, dec: cm.kg % 1 === 0 ? 0 : 2, avant: lest ? '+' : undefined, unite: 'kg', moyen: true, espace: true },
+                 txt: [corps ? 'ton meilleur enchaînement' : 'ta charge la plus lourde, sur une série de travail'] });
+    }
+    // Les tonnes (et leur objet, §1.2), ou, au poids du corps, les reps : une seule phrase, sans note d'écart.
+    if (reps) {
+      if (b.reps.reps > 0) out.push({ cle: 'reps', d: 6300, lab: titre, chiffre: { v: b.reps.reps },
+                                      txt: [M().uniteReps(b.reps.reps) + ' enchaînées ' + nommee(vue) + '.'] });
+    } else if (b.tonnes.kg > 0) {
+      var t = tonnes(b.tonnes.kg);
+      out.push({ cle: 'tonnes', d: 7699, lab: titre, chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
+                 txt: ['soulevées ' + nommee(vue)].concat(equivalent ? [' · ', g(equivalent)] : [], ['.']) });
+    }
+    // La plaque : tonnes + objet (ou reps), la charge, le nombre de records ; sous la grille, les 3 premiers records.
+    var cases = [reps ? { k: 'Enchaîné', g: M().repsTexte(b.reps.reps) } : { k: 'Soulevé', g: texteTonnes(b.tonnes.kg), q: equivalent }];
+    if (cm) cases.push(corps ? { k: 'Meilleur enchaînement', g: String(cm.reps), p: sansParentheses(cm.nom) }
+                             : { k: 'Charge la plus lourde', g: kg(cm.kg), p: sansParentheses(cm.nom) });
+    if (nRec) cases.push({ k: 'Records', g: String(nRec) });
+    var lignes = { titre: null, l: null };
+    if (nRec) lignes = { titre: 'Tes records', l: recs.slice(0, 3).map(function (r) { return { n: sansParentheses(r.nom), v: r.mesure }; }) };
+    else if ((b.exercices || []).length) lignes = { titre: 'Tes exercices du mois', l: b.exercices.slice(0, 3).map(function (x) { return { n: sansParentheses(x.nom), v: M().repsTexte(x.reps) }; }) };
+    // 268 (F) — le dessin du mois : les mêmes séries que `bilan.muscles` (la somme unique `Semaine.sommeDesSeries`), sans chiffre.
+    var dessin = null;
+    if (b.muscles.length) {
+      dessin = { volume: {}, libelles: {}, sexe: vue.sexe || null };
+      b.muscles.forEach(function (m) { dessin.volume[m.muscle] = m.series; dessin.libelles[m.muscle] = m.libelle; });
+    }
+    out.push({ cle: 'plaque', d: 0, plaque: { an: titre, qui: vue.qui || '', cases: cases.slice(0, 6), pied: titre, heros: true, corps: dessin,
+                                              titreLignes: lignes.titre, lignes: lignes.l, bouton: 'Partager mon mois' } });
+    return out;
+  }
+
   function ecransDePeriode(vue) {
+    if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [], saison = p.type === 'saison';
     var titre = titreDe(vue);
     var plage = saison ? M().MOIS_LONGS[Number(p.debut.slice(5, 7)) - 1] + (p.debut.slice(0, 4) !== p.fin.slice(0, 4) ? ' ' + p.debut.slice(0, 4) : '') +
@@ -129,17 +198,8 @@
                  txt: ['La plus lourde : ', g((pl.tronquee ? M().libelleDePeriode({ genre: 'jours', debut: pl.du, fin: pl.au }, vue.aujourdhui || null)
                    : M().libelleDePeriode({ genre: 'semaineDu', debut: pl.lundi }, vue.aujourdhui || null)) + ', ' + texteTonnes(pl.kg)), '.'] });
     }
-    var seriesTxt = function (n) { return milliers(n) + ' série' + (n > 1 ? 's' : ''); };
     // 119 (F10) — l'accord de « rep », une fois (`THModele.repsTexte`).
     var repsTxt = function (n) { return M().repsTexte(n); };
-    // Le muscle du mois (et le total des séries de travail, qu'affichait l'ancien bilan).
-    if (!saison && b.muscles.length) {
-      var mu = b.muscles;
-      out.push({ cle: 'muscle', d: 7699, lab: 'Ton muscle du mois', titre: mu[0].libelle,
-                 chiffre: { v: Math.round(mu[0].series), unite: 'séries', moyen: true, espace: true },
-                 lignes: mu.slice(1).map(function (x, i) { return { n: i === 0 ? 'Puis' : null, v: x.libelle + ' · ' + seriesTxt(x.series) }; }),
-                 txt: ['Sur ', g(seriesTxt(b.reps.series) + ' de travail'), ' ' + nommee(vue) + '.'] });
-    }
     // L'exercice de la saison (du mois) : ses reps, puis les deux suivants. Chaque nom ouvre sa page.
     if (b.exercices.length) {
       var ex = b.exercices;
@@ -160,32 +220,15 @@
       }
       var orsS = phraseDesOrs(vue.ors);
       if (orsS) out.push({ cle: 'ors', d: 7000, lab: 'Tes ors', txt: orsS });
-    } else {
-      var rm = vue.records || [];
-      nRec = rm.length;
-      nomsRec = rm.map(function (r) { return r.nom; });
-      if (rm.length) {
-        // Médailles : le total et les trois niveaux (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici) ; l'or d'abord.
-        var md = vue.medailles || null;
-        var rangees = md ? md.or.concat(md.argent, md.bronze) : rm;
-        var reste = rm.length - 3;
-        out.push({ cle: 'records', d: 8400, lab: 'Tes records ' + (/^[aeiouéè]/i.test(p.nom) ? 'd’' : 'de ') + p.nom,
-                   lignes: rangees.slice(0, 3).map(function (r) { return { n: r.nom, v: r.mesure }; }),
-                   txt: md ? [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')),
-                              ' : ' + md.or.length + ' or, ' + md.argent.length + ' argent, ' + md.bronze.length + ' bronze.']
-                           : reste > 0 ? ['Et ', g(reste + (reste > 1 ? ' autres' : ' autre')), '.'] : null,
-                   bouton: { action: 'records', texte: 'Tous les records du mois' } });
-      }
     }
     var ava = ecranAvance(b);
     if (ava) out.push(ava);
     // La plaque, sans le coach.
     // 226 — le mois : les séries de travail sous les tonnes, et ses 3 premiers records en « charge × reps » sous la grille.
-    var cases = [{ k: 'Soulevé', g: texteTonnes(b.tonnes.kg), p: !saison && b.reps && b.reps.series ? seriesTxt(b.reps.series) + ' de travail' : null,
-                   q: equivalent ? equivalent.avant + equivalent.quoi : null }];
+    var cases = [{ k: 'Soulevé', g: texteTonnes(b.tonnes.kg), q: equivalent ? equivalent.avant + equivalent.quoi : null }];
     if (nRec) {
-      cases.push({ k: saison ? 'Nouvelles charges max' : 'Records', g: String(nRec),
-                   p: !saison ? null : nomsRec.map(function (n) { return sansParentheses(n).toLowerCase(); })
+      cases.push({ k: 'Nouvelles charges max', g: String(nRec),
+                   p: nomsRec.map(function (n) { return sansParentheses(n).toLowerCase(); })
                      .filter(function (n, k, t) { return t.indexOf(n) === k; }).slice(0, 3).join(', ') });
     }
     if (b.avance && b.avance.tete) {
@@ -194,25 +237,9 @@
       cases.push({ k: 'Plus gros progrès', m: sansParentheses(b.avance.tete.nom) + (gain > 0 ? ' +' + kg(gain) : ''),
                    p: M().nombreTexte(b.avance.tete.de) + ' → ' + kg(b.avance.tete.a) + ' à ' + M().repsTexte(b.avance.tete.reps) });
     }
-    if (saison && b.exercices.length) cases.push({ k: 'Exercice de la saison', m: sansParentheses(b.exercices[0].nom), p: repsTxt(b.exercices[0].reps) });
-    if (!saison && b.muscles.length) cases.push({ k: 'Muscle du mois', m: b.muscles[0].libelle, p: seriesTxt(b.muscles[0].series) });
-    // 226 — sous la grille : les 3 premiers records du mois ; un mois sans record dit ses exercices (jamais une image vide).
-    var lignes = { titre: null, l: null };
-    if (!saison && (vue.records || []).length) {
-      lignes = { titre: 'Tes records', l: vue.records.slice(0, 3).map(function (r) { return { n: sansParentheses(r.nom), v: r.mesure }; }) };
-    } else if (!saison && (b.exercices || []).length) {
-      lignes = { titre: 'Tes exercices du mois', l: b.exercices.slice(0, 3).map(function (x) { return { n: sansParentheses(x.nom), v: repsTxt(x.reps) }; }) };
-    }
-    // 268 (F) — le dessin du mois : les mêmes séries que « Muscle du mois » (`bilan.muscles`, la somme unique `Semaine.sommeDesSeries`), jamais un autre compte.
-    var corps = null;
-    if (!saison && b.muscles.length) {
-      corps = { volume: {}, libelles: {}, sexe: vue.sexe || null };
-      b.muscles.forEach(function (m) { corps.volume[m.muscle] = m.series; corps.libelles[m.muscle] = m.libelle; });
-    }
+    if (b.exercices.length) cases.push({ k: 'Exercice de la saison', m: sansParentheses(b.exercices[0].nom), p: repsTxt(b.exercices[0].reps) });
     out.push({ cle: 'plaque', d: 0, plaque: { an: titre, qui: vue.qui || '', cases: cases.slice(0, 6), pied: titre,
-                                              heros: true, corps: corps,
-                                              titreLignes: lignes.titre, lignes: lignes.l,
-                                              bouton: saison ? 'Partager ma saison' : 'Partager mon mois' } });
+                                              heros: true, bouton: 'Partager ma saison' } });
     return out;
   }
 

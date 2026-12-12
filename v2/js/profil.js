@@ -851,7 +851,7 @@
                        // dossier du programme construit et sa date, la date de la carte « Passer en
                        // cycles ». Leurs bornes sont celles des CHECK (`preparerChamps`) : un 23514
                        // bloquerait l'envoi de TOUT le profil.
-                       'zones_a_menager', 'zones_raides', 'exercices_ecartes', 'programme_construit_dossier',
+                       'zones_raides', 'exercices_ecartes', 'programme_construit_dossier',
                        'programme_construit_le', 'carte_cycles_le',
                        // 64B (v2_068) — l'interrupteur du jeu (JEU-V1 §9.1).
                        'jeu_actif',
@@ -1046,7 +1046,7 @@
     anciennete: 'Ancienneté', intention: 'Progresser ou carnet', rythme_progression: 'Ton rythme', phase: 'Ta phase',
     phase_depuis: 'Ta phase', lest_reponse: 'Lest', materiel: 'Matériel', seances_par_semaine: 'Séances par semaine',
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
-    historique_declare: 'Historique', programme_choix: 'Ton programme', zones_a_menager: 'À ménager', zones_raides: 'Zones raides',
+    historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle',
     marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach'
   };
@@ -1160,38 +1160,8 @@
 
   // ── LE PROGRAMME CONSTRUIT : zones à ménager, exercices écartés, dossier (60-4) ──
   //
-  // LES ZONES À MÉNAGER (`profiles.zones_a_menager`, v2_065) : cinq clés, celles du CHECK de la base
-  // (`profiles_zones_a_menager_ok`) ET celles que le générateur charge (`Generateur.CHARGE_ZONE`, un test les
-  // rapproche). « Aucune » n'est pas une valeur : c'est la liste vide, écrite `NULL` (vide = NULL). Le
-  // générateur seul les lit ; rien n'en change en séance (« J'ai mal » reste là).
-  var ZONES_A_MENAGER = [
-    { cle: 'epaule', libelle: 'Épaule' },
-    { cle: 'dos', libelle: 'Dos' },
-    { cle: 'genou', libelle: 'Genou' },
-    { cle: 'coude', libelle: 'Coude' },
-    { cle: 'hanche', libelle: 'Hanche' }
-  ];
-
-  // Une liste de zones telle que la base la veut : connues, sans doublon, dans l'ordre de `ZONES_A_MENAGER`
-  // (une même sélection s'écrit toujours pareil). `[]` est valide (« aucune ») ; ce qui n'est pas une liste
-  // n'en est pas une (`null`).
-  function zonesAMenagerValides(liste) {
-    if (!Array.isArray(liste)) return null;
-    return ZONES_A_MENAGER.filter(function (z) { return liste.indexOf(z.cle) >= 0; })
-      .map(function (z) { return z.cle; });
-  }
-
-  // Une zone qu'on touche : on l'ajoute, ou on la retire ; « aucune » les retire toutes. L'écran 8b et la
-  // feuille du Profil la partagent : un seul geste, une seule règle.
-  function basculerZone(liste, cle) {
-    if (cle === 'aucune') return [];
-    var l = zonesAMenagerValides(liste) || [];
-    if (ZONES_A_MENAGER.every(function (z) { return z.cle !== cle; })) return l;
-    var i = l.indexOf(cle);
-    if (i >= 0) l.splice(i, 1);
-    else l.push(cle);
-    return zonesAMenagerValides(l);
-  }
+  // 11/12/2026 — LA ZONE À MÉNAGER N'EXISTE PLUS (décision d'Aurélien) : la colonne `profiles.zones_a_menager` et son CHECK restent en base, ignorés ; le code
+  // ne la lit ni ne l'écrit.
 
   // ── 194-1 — LES ZONES RAIDES (`profiles.zones_raides`, v2_124) : celles où la personne manque d'amplitude ──────────────────────────
   // Six clés, celles du CHECK de la base ET de la table du moteur (`Moteur.ZONES_RAIDES`, un test les rapproche). Contrairement aux
@@ -1459,12 +1429,6 @@
     // 60-4 — le programme construit. Les listes vides s'écrivent `NULL` (vide = NULL) et se comparent
     // comme telles : « aucune zone » sur une colonne vide n'écrit rien. Un dossier hors des bornes, une date
     // illisible ne partent pas (un 23514 bloquerait l'envoi de tout le profil).
-    if (e.zones_a_menager !== undefined && e.zones_a_menager !== null) {
-      var zones = zonesAMenagerValides(e.zones_a_menager);
-      if (zones !== null && !memeListe(zones, zonesAMenagerValides(p.zones_a_menager) || [])) {
-        sortie.zones_a_menager = zones.length ? zones : null;
-      }
-    }
     // 194-1 — les zones raides : `[]` s'écrit `{}` (« aucune »), `NULL` reste « pas répondu » ; une liste identique n'écrit rien.
     if (e.zones_raides !== undefined && e.zones_raides !== null) {
       var raides = zonesRaidesValides(e.zones_raides);
@@ -1592,22 +1556,12 @@
   // liste, « Reprendre » sur chacun ; vide : la ligne ne s'affiche pas) et « Refaire mon programme » (les deux
   // questions de l'écran 8b, puis l'aperçu ; un NOUVEAU dossier, l'ancien reste). Chaque phrase dit ce qui est
   // branché : le programme construit lit la zone et les écartés, rien d'autre.
-  var PHRASE_ZONES = 'Je ne te propose pas de série lourde dessus, ni dans ton programme ni en séance.';
   var PHRASE_ECARTES = 'Un exercice écarté n\u2019est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.';
   var PHRASE_REFAIRE = 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.';
 
-  // « Genou, Dos » — dans l'ordre de la liste ; « Aucune » quand il n'y en a pas (une réponse, pas un trou).
-  function libelleDesZones(profil) {
-    var zones = zonesAMenagerValides(profil && profil.zones_a_menager) || [];
-    if (!zones.length) return 'Aucune';
-    return ZONES_A_MENAGER.filter(function (z) { return zones.indexOf(z.cle) >= 0; })
-      .map(function (z) { return z.libelle; }).join(', ');
-  }
-
   // `ouvrir(quoi)` : 'zones', 'ecartes' ou 'refaire'. Les lignes sont rendues par `rendreProfil` comme les autres.
   function lignesProgramme(profil, ouvrir) {
-    var lignes = [{ libelle: 'À ménager', sous: PHRASE_ZONES, valeur: libelleDesZones(profil),
-                    surChoix: function () { ouvrir('zones'); } }];
+    var lignes = [];
     var ecartes = ecartesDe(profil);
     if (ecartes.length) {
       lignes.push({ libelle: 'Exercices écartés', sous: PHRASE_ECARTES, valeur: String(ecartes.length),
@@ -2646,7 +2600,6 @@
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, AIDE_ENTRETIEN: AIDE_ENTRETIEN,
     departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES,
-    ZONES_A_MENAGER: ZONES_A_MENAGER, zonesAMenagerValides: zonesAMenagerValides, basculerZone: basculerZone,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, PHRASE_RAIDES: PHRASE_RAIDES,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,
@@ -2659,8 +2612,8 @@
     basculerPriorite: basculerPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
     AIDE_OBJECTIF: AIDE_OBJECTIF, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
-    lignesProgramme: lignesProgramme, libelleDesZones: libelleDesZones, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
-    PHRASE_ZONES: PHRASE_ZONES, PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
+    lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
+    PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
     doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
     champsEcrits: champsEcrits,

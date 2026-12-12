@@ -1081,7 +1081,7 @@
     'objectif, objectif_depuis, priorites, temps_reponse, historique_declare, ' +
     'phase_confirmee_le, questionnaire_fait_le, programme_choix, ' +
     // 60-4 (`v2_066`) — le programme construit : écrites, donc relues (le même piège).
-    'zones_a_menager, exercices_ecartes, programme_construit_dossier, programme_construit_le, carte_cycles_le, ' +
+    'exercices_ecartes, programme_construit_dossier, programme_construit_le, carte_cycles_le, ' +
     // 64B (`v2_068`, NOT NULL DEFAULT true) — l'interrupteur du jeu : écrit, donc relu (le même piège).
     'jeu_actif, ' +
     // 87 (`v2_078`) — le social : le compte privé (NOT NULL DEFAULT true), et le niveau et le titre du jeu

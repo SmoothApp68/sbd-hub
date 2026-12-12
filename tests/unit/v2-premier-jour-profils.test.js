@@ -79,12 +79,6 @@ const PROFILS = [
     expect(j.ecrans).not.toContain('recente');
     expect(recap(j)).toBe('À ta première séance, je te propose tes charges. Tu peux toujours taper autre chose.');
   }],
-  ['P8 genou à ménager, débutant : la zone est écrite pour tout le monde', [['depuis', 'commence'], ['zone', 'genou']], {}, (j) => {
-    expect(j.profil.zones_a_menager).toEqual(['genou']);
-  }],
-  ['P9 épaule et dos, 3 à 5 ans', [['depuis', '3_a_5_ans'], ['notees', 'non'], ['zone', 'epaule'], ['zone', 'dos']], {}, (j) => {
-    expect(j.profil.zones_a_menager).toEqual(['epaule', 'dos']);
-  }],
   ['P10 « Me ménager » : le rythme garde sa valeur de base (prudent)', [['depuis', '1_a_3_ans'], ['notees', 'non'], ['coach', 'prudent']], {}, (j) => {
     expect(j.profil.rythme_progression).toBe('prudent');
     expect(Profil.RYTHMES.filter((r) => r.cle === 'prudent')[0].libelle).toBe('Me ménager');
@@ -106,7 +100,7 @@ describe('187 — les 11 profils de la passe 2, du questionnaire à la première
     });
   });
 
-  test('onze profils, comme la passe 2', () => { expect(PROFILS).toHaveLength(11); });
+  test('neuf profils (P8 et P9, la zone à ménager, retirés)', () => { expect(PROFILS).toHaveLength(9); });
 
   test('« tes données » : « Je commence » ne pose jamais la question des séances notées', () => {
     const j = jouer([['depuis', 'commence']]);

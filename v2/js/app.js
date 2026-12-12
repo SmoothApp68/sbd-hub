@@ -6579,19 +6579,6 @@
     return { iExo: iExo, iSerie: iSerie, id: s.id };
   }
 
-  // 187 (A4) — les zones à ménager que charge chaque exercice de la séance : `{ slug: { zones, choisie } }`. `choisie` : la zone
-  // que la PERSONNE a posée (le moteur ne la remplace jamais). Lu sur le profil et la table du générateur.
-  function zonesMenageesDeLaSeance(exos) {
-    var sortie = {};
-    (exos || []).forEach(function (x) {
-      var slug = x && x.exercise_slug;
-      if (!slug || Object.prototype.hasOwnProperty.call(sortie, slug)) return;
-      var zones = Generateur.zonesQueChargeLExercice(slug, profil && profil.zones_a_menager);
-      if (zones.length) sortie[slug] = { zones: zones, choisie: zoneDe(slug) || null };
-    });
-    return Object.keys(sortie).length ? sortie : null;
-  }
-
   // 21/11/2026 (« Simplifier », pilote 3+1) — UNE SEULE CARTE DE DÉCISION à la fois : le plan range les cartes d'un exercice (`x.file`) ; celles qui ATTENDENT ne se dessinent pas (elles reviennent
   // dès que la précédente est répondue). L'écran ne choisit rien : il lit la file.
   function carteEnAttente(iExo, nom) {
@@ -8114,15 +8101,9 @@
   // 195 — l'objectif qui ouvre les marches d'habileté : celui, gelé, de la séance ; hors séance (la page d'exercice, la semaine),
   // celui du profil. Un `calisthenie` seulement : toute autre valeur laisse la règle d'avant.
   function objectifDeLEchelle() { return seance ? objectifDeLaSeance() : Profil.objectifDe(profil); }
-  // 245 (F3, I133) — une marche du motif triceps (le diamant, la prise serrée) ne se propose pas quand le COUDE est à ménager ; aucune
-  // autre zone n'écarte de marche (décidé le 05/11/2026) : la notion de zone du générateur, lue par `Modele.marcheSuivante`
-  // (`ecartee`), jamais une liste de slugs ici.
-  function marcheEcarteeParLaZone(slug) {
-    return Generateur.zonesQuiEcartentLaMarche(slug, profil && profil.zones_a_menager).length > 0;
-  }
   function marcheAProposer(index, slug) {
     // 175 — « Pas de lest » (le profil, ou la réponse de l'exercice) : la variante sans matériel devient la marche.
-    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle(), ecartee: marcheEcarteeParLaZone });
+    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle() });
     if (!m || !m.proposable) return null;
     // 190 — Ma salle dit « pas de barre de traction » : une marche qui en demande une (la stricte, l'archer, le muscle-up…) ne se
     // propose pas ; les marches qui n'en demandent pas restent.
@@ -8317,8 +8298,6 @@
       famille: Plan.cleDePlancherDe(index, slug),   // 27/11/2026 : la barre, ou le mouvement à plancher (le roumain) — `Moteur.cleDePlancher`
       // 191 — la prudence de montée (le plafond d'un saut ; « un cran à la fois »), au jour du calcul.
       prudence: Profil.prudenceDuProfil(profil, new Date(instant)),
-      // 187 (A4) — l'exercice charge une zone à ménager (profil + la table du générateur) : aucune série lourde.
-      menagee: Generateur.zonesQueChargeLExercice(slug, profil && profil.zones_a_menager).length > 0,
       // §9.1.1 — la zone choisie, ou `null`. Le mémo ne la porte pas dans
       // sa clé : `poserZone` le remet à zéro, et la synchronisation passe
       // par `recalculerEtats`, qui fait déjà de même.
@@ -8836,8 +8815,7 @@
       // 245 (I133) — la garde de développement vérifie le VRAI catalogue, une fois par chargement : aucune marche d'une autre mesure,
       // aucune marche écartée par le coude (le pire cas : la zone à ménager la plus restrictive). En production, `signaler` ne fait rien.
       if (typeof garde !== 'undefined' && garde && garde.active) {
-        var coude = function (slug) { return Generateur.zonesQuiEcartentLaMarche(slug, ['coude']).length > 0; };
-        garde.signaler(Modele.verifierI133(catalogueMemo.index, { ecartee: coude }), { invariant: 'I133' });
+        garde.signaler(Modele.verifierI133(catalogueMemo.index, {}), { invariant: 'I133' });
       }
     }
     return catalogueMemo.index;
@@ -9145,7 +9123,6 @@
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
       habituelles: seance.habituelles || null,
       // 187 (A4) — les zones à ménager que charge chaque exercice de la séance, et la zone que la personne a choisie.
-      zonesMenagees: zonesMenageesDeLaSeance(exos),
       // MOTEUR §14.6 (49-U16) — la règle de volume, gelée pour la séance.
       volume: volumeDeDemo(volumeDeLaSeance(), catalogue),
       catalogue: catalogue,
@@ -9218,8 +9195,7 @@
       zonesRaides: Array.isArray(profil && profil.zones_raides) ? profil.zones_raides : null,
       // 197 (MOTEUR §9.36) — 65 ans et plus (`true`), moins (`false`) ou inconnu (`null`) : le plan pose la consigne de puissance, il ne relit pas le profil.
       plus65: Profil.plus65DuProfil(profil, new Date(instantDuCalcul())),
-      mobiliteFaite: faits.minutesDeMobiliteParZone(corpus(), seance.debut),
-      menagerProfil: Profil.zonesAMenagerValides(profil && profil.zones_a_menager) || []
+      mobiliteFaite: faits.minutesDeMobiliteParZone(corpus(), seance.debut)
     };
   }
 
@@ -9579,7 +9555,7 @@
         planMemo.marches === (profil && profil.marche_reponses) && planMemo.demoMarche === demoMarche &&
         planMemo.blocs === local.blocs && planMemo.disque === Profil.plusPetitDisqueDe(profil) &&
         planMemo.moins === serieDeMoinsActive() && planMemo.cartes === (profil && profil.cartes_semaine) &&
-        planMemo.raides === (profil && profil.zones_raides) && planMemo.menager === (profil && profil.zones_a_menager) &&
+        planMemo.raides === (profil && profil.zones_raides) &&
         // F2 (MOTEUR §9.49) — LES ROUTINES ARRIVENT APRÈS LE PREMIER PLAN : leur génération et leur état « prêtes » font la clé.
         planMemo.routinesGen === generationRoutines && planMemo.routinesPretes === routinesPretes()) return planMemo.plan;
     var entrees = entreesDuPlan();
@@ -9591,7 +9567,7 @@
                  modes: local.modes, lest: lestReponseDe(), demoLest: demoLest, blocs: local.blocs, plan: plan,
                  marches: profil && profil.marche_reponses, demoMarche: demoMarche, disque: Profil.plusPetitDisqueDe(profil),
                  moins: serieDeMoinsActive(), cartes: profil && profil.cartes_semaine,
-                 raides: profil && profil.zones_raides, menager: profil && profil.zones_a_menager,
+                 raides: profil && profil.zones_raides,
                  routinesGen: generationRoutines, routinesPretes: routinesPretes() };
     // Le banc lit le dernier plan et ses entrées pour vérifier les invariants
     // après chaque geste (§9.13 bis) ; rien d'autre ne le relit. Un plan du
@@ -13129,7 +13105,6 @@
     var pre = pc.pre;
     switch (pc.feuille) {
       case 'priorites': return ouvrirPrioritesProfil(pre);
-      case 'zones': return ouvrirZonesProfil();
       case 'duree': return ouvrirRythmeProfil('duree_seance_min', pre);
       case 'seances': return ouvrirRythmeProfil('seances_par_semaine', pre);
       case 'objectif': return ouvrirReponseProfil('objectif', pre);
@@ -16587,7 +16562,7 @@
     // La phrase se tait en carnet (le profil) ; en Entretenir (l'exercice de départ), `phraseDe` le sait.
     var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil) })); };
     return Modele.vueEchelle(index, slug, faites, zonesHaut, !Moteur.coachSeTait(profil && profil.intention), phraseDe,
-      { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(), ecartee: marcheEcarteeParLaZone });
+      { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle() });
   }
 
   // 145 (ECRAN-SAISIE §7 quater.7, maquette `maquette-semaine-echelles-v1.html`, validée le 23/10/2026) — « TES ÉCHELLES
@@ -16652,7 +16627,7 @@
                                                          texte: meilleurTexte(n.ancienne.slug, n.ancienne.series) } } : null };
     });
     var cartes = Modele.vueEchellesDeLaSemaine(index, items, {
-      lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(), ecartee: marcheEcarteeParLaZone,
+      lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(),
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
       phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil) })); },
       rondsDe: function (slug, e) {
@@ -17149,7 +17124,6 @@
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
       anciennete: p.anciennete,               // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
-      menager: Profil.zonesAMenagerValides(p.zones_a_menager) || [],
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
       faits: faits.historiqueDesExercices(corpus()),
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
@@ -20057,31 +20031,9 @@
 
   // ── LE PROGRAMME CONSTRUIT, AU PROFIL (60-4, ECRAN-PROFIL §4 bis) ───────────
   function ouvrirProgrammeProfil(quoi) {
-    if (quoi === 'zones') return ouvrirZonesProfil();
     if (quoi === 'raides') return ouvrirRaidesProfil();
     if (quoi === 'ecartes') return ouvrirEcartesProfil();
     if (quoi === 'refaire') return refaireMonProgramme();
-  }
-
-  // « Zone à ménager » : une feuille à puces (une ou plusieurs, ou « Aucune »), la MÊME que l'écran 8b
-  // (`Profil.basculerZone`). Rien ne s'écrit avant « Valider » ; « Aucune » écrit le vide (`NULL`).
-  function ouvrirZonesProfil() {
-    var liste = Profil.zonesAMenagerValides(profil && profil.zones_a_menager) || [];
-    var redessiner = function () { feuilleProfil($('feuille-contenu')); };
-    feuilleProfil = function (cible) {
-      Rendu.rendreFeuilleChoixMultiple(cible, {
-        titre: 'À ménager',
-        aide: Profil.PHRASE_ZONES,
-        groupes: [{ options: Profil.ZONES_A_MENAGER }],
-        valeurs: liste,
-        aucune: { libelle: 'Aucune', actif: liste.length === 0 },
-        surBasculer: function (c) { liste = Profil.basculerZone(liste, c); redessiner(); },
-        surAucune: function () { liste = []; redessiner(); },
-        surValider: function () { fermerVoile(); ecrireReponse({ zones_a_menager: liste }); },
-        surAnnuler: fermerVoile
-      });
-    };
-    ouvrirFeuilleProfil();
   }
 
   // 194-1 — « Zones raides » : la même feuille à puces ; « Aucune » écrit la liste vide (une réponse). Valider remet à zéro les « Non merci »

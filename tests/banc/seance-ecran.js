@@ -17138,19 +17138,19 @@ const SETS_IMPORTES = [
     let e = await ecranQ();
     ok('[Q60] A — DISCRIMINANT : `questionnaire_fait_le` vide (onboarding_completed vrai) → le questionnaire s’ouvre de lui-même, seul à l’écran, barre d’onglets cachée',
       JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.onglets === false && e.ecran === 'anciennete', JSON.stringify(e));
-    ok('[Q60] A — l’écran 1, mot pour mot (lot 5, n° 4 : plus de « Bienvenue », la première question porte la voix) : étape, titre, voix, « Continuer » éteint, « Plus tard », pas de retour, progression 1 sur 11',
+    ok('[Q60] A — l’écran 1, mot pour mot (lot 5, n° 4 : plus de « Bienvenue », la première question porte la voix) : étape, titre, voix, « Continuer » éteint, « Plus tard », pas de retour, progression 1 sur 10',
       e.etape === 'Tes données' && e.titre === 'Tu t’entraînes depuis combien de temps ?' &&
         e.voix === 'Je te propose la charge de chaque série et je te dis pourquoi. Tu décides toujours.' &&
         e.bouton === 'Continuer' && e.plusTard === 'Plus tard' && e.retour === false && e.actif === false &&
-        JSON.stringify(e.progression) === '["1","5"]', JSON.stringify(e));
-    ok('[Q60] A — lot 5, n° 1 : l’ouverture de lui-même est le parcours COURT (compte avec séances et routines : depuis quand, Ce que je sais, l’année, la zone, l’objectif — 5 écrans, 0 pour le récapitulatif)',
-      e.progression[1] === '5', JSON.stringify(e.progression));
+        JSON.stringify(e.progression) === '["1","4"]', JSON.stringify(e));
+    ok('[Q60] A — lot 5, n° 1 : l’ouverture de lui-même est le parcours COURT (compte avec séances et routines : depuis quand, Ce que je sais, l’année, l’objectif — 4 écrans, 0 pour le récapitulatif)',
+      e.progression[1] === '4', JSON.stringify(e.progression));
     ok('[Q60] A — marqué « ouvert sur cet appareil » : une clé locale, par compte',
       (await clesVues()).length === 1, JSON.stringify(await clesVues()));
     await versLeComplet();
     e = await ecranQ();
-    ok('[Q60] A — « Plus tard » puis « Le terminer » : le parcours COMPLET, repris au premier écran sans réponse (compte vierge : le premier), barre sur 11 écrans',
-      e.ecran === 'anciennete' && e.retour === false && e.progression[1] === '11' && e.bouton === 'Continuer', JSON.stringify(e));
+    ok('[Q60] A — « Plus tard » puis « Le terminer » : le parcours COMPLET, repris au premier écran sans réponse (compte vierge : le premier), barre sur 10 écrans',
+      e.ecran === 'anciennete' && e.retour === false && e.progression[1] === '10' && e.bouton === 'Continuer', JSON.stringify(e));
 
     // ── Les écrans 1 → 2 : « Continuer » est éteint tant que l'historique n'est pas répondu.
     let ecritsAvant = ecritsProfil();
@@ -17183,15 +17183,12 @@ const SETS_IMPORTES = [
     ecritsAvant = ecritsProfil();
     await continuerQ();
     ok('[Q60] écran 3a — « Continuer » n’écrit rien (c’est une lecture)', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
-    // 187 — « Où tu t’entraînes ? » puis « Quelque chose à ménager ? » : sans réponse, rien n’est écrit.
+    // 187 — « Où tu t’entraînes ? » : sans réponse, rien n’est écrit (l'écran « zone » est retiré du produit).
     e = await ecranQ();
     ok('[Q60] écran 3b (187) — « Où tu t’entraînes ? »', e.ecran === 'salle' && e.titre === 'Où tu t’entraînes ?', JSON.stringify(e));
-    await continuerQ();
-    e = await ecranQ();
-    ok('[Q60] écran 3c (187) — « Quelque chose à ménager ? » pour tout le monde', e.ecran === 'zone' && e.titre === 'Quelque chose à ménager ?', JSON.stringify(e));
     ecritsAvant = ecritsProfil();
     await continuerQ();
-    ok('[Q60] écrans 3b et 3c — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
+    ok('[Q60] écran 3b — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
     // 194-1 — « Des zones raides ? » : facultative ; sans réponse, rien n'est écrit.
     e = await ecranQ();
     ok('[Q60] écran 3d (194-1) — « Des zones raides ? » pour tout le monde', e.ecran === 'raides' && e.titre === 'Des zones raides ?', JSON.stringify(e));
@@ -17295,8 +17292,8 @@ const SETS_IMPORTES = [
       profilBase().anciennete === '1_a_3_ans' && profilBase().historique_declare === 'non_note', JSON.stringify([profilBase().anciennete, profilBase().historique_declare]));
     await continuerQ();                                               // « Voici ce que tes séances me disent. » (pas répondu à l'ouverture : il se remontre)
     e = await ecranQ();
-    ok('[Q60] C — puis la salle, la barre garde la liste complète (3 sur 11), « Retour » existe',
-      e.ecran === 'salle' && e.retour === true && JSON.stringify(e.progression) === '["3","11"]', JSON.stringify(e));
+    ok('[Q60] C — puis la salle, la barre garde la liste complète (3 sur 10), « Retour » existe',
+      e.ecran === 'salle' && e.retour === true && JSON.stringify(e.progression) === '["3","10"]', JSON.stringify(e));
     await cliquerQ('.q-retour');
     await cliquerQ('.q-retour');                                  // « Retour » rejoint les écrans répondus : « Ce que je sais », puis l'ancienneté
     e = await ecranQ();
@@ -17310,8 +17307,7 @@ const SETS_IMPORTES = [
     ok('[Q60] C — le retour d’Android recule d’un écran (la salle → « Ce que je sais », n° 3 : en avançant, les écrans déjà répondus sont sautés), sans quitter le questionnaire',
       e.ecran === 'sait' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
     await continuerQ();
-    await continuerQ();
-    await continuerQ();                                               // 187 : « Où tu t’entraînes ? », « Quelque chose à ménager ? »
+    await continuerQ();                                               // 187 : « Où tu t’entraînes ? »
     await continuerQ();                                               // 194-1 : « Des zones raides » ; « Qui es-tu ? » (sexe répondu) est sauté en avançant…
     await cliquerQ('.q-retour');                                      // …et « Retour » le rejoint
     e = await ecranQ();
@@ -17404,11 +17400,11 @@ const SETS_IMPORTES = [
     ok('[Q60] écran 8 — écrit : intention = progresser, rythme = franc',
       profilBase().intention === 'progresser' && profilBase().rythme_progression === 'franc', JSON.stringify([profilBase().intention, profilBase().rythme_progression]));
     e = await ecranQ();
-    ok('[Q60] écran 9 — « Voici ce que j’ai compris. » : les onze lignes (187 : + la zone ; 190 : + le plus petit disque et la barre de traction ; 194-1 : + les zones raides), avec ce qui vient d’être répondu ; « Commencer »',
-      e.ecran === 'recap' && e.bouton === 'Commencer' && e.lignes.length === 11 && /^Tes exercices/.test(e.lignes[10]) &&
+    ok('[Q60] écran 9 — « Voici ce que j’ai compris. » : les dix lignes (190 : + le plus petit disque et la barre de traction ; 194-1 : + les zones raides), avec ce qui vient d’être répondu ; « Commencer »',
+      e.ecran === 'recap' && e.bouton === 'Commencer' && e.lignes.length === 10 && /^Tes exercices/.test(e.lignes[9]) &&
         /But d’entraînement.*Muscle/.test(e.lignes[0]) && /Phase.*Maintien/.test(e.lignes[1]) && /^Matériel/.test(e.lignes[4]) &&
-        /^Plus petit disque/.test(e.lignes[5]) && /^Barre de traction/.test(e.lignes[6]) && /^À ménager/.test(e.lignes[7]) &&
-        /^Zones raides/.test(e.lignes[8]) && /Coach.*Me pousser/.test(e.lignes[9]), JSON.stringify(e));
+        /^Plus petit disque/.test(e.lignes[5]) && /^Barre de traction/.test(e.lignes[6]) &&
+        /^Zones raides/.test(e.lignes[7]) && /Coach.*Me pousser/.test(e.lignes[8]), JSON.stringify(e));
     ok('[Q60] écran 9 — rien ne dit « fait » avant « Commencer » : `questionnaire_fait_le` est encore vide',
       profilBase().questionnaire_fait_le === null, JSON.stringify(profilBase().questionnaire_fait_le));
     await cliquerQ('.q-mod[data-ecran="but"]', 500);
@@ -17659,7 +17655,7 @@ const SETS_IMPORTES = [
     await versLeComplet();
     await cliquerQ('.q-puce[data-cle="1_a_3_ans"]'); await cliquerQ('.q-opt[data-cle="non"]');
     await continuerQ();
-    await continuerQ(); await continuerQ(); await continuerQ(); await continuerQ();      // 3a, « Où tu t’entraînes ? », « Quelque chose à ménager ? », « Des zones raides ? »
+    await continuerQ(); await continuerQ(); await continuerQ();      // 3a, « Où tu t’entraînes ? », « Des zones raides ? »
     e = await ecranQ();
     ok('[Q60] K — hors ligne, on avance quand même : l’écran « Toi » est atteint', e.ecran === 'toi', JSON.stringify(e));
     await cliquerQ('.q-puce[data-cle="femme"]');
@@ -18037,14 +18033,13 @@ const SETS_IMPORTES = [
       return false;
     };
     // Jusqu'à l'écran « Temps » : les réponses obligatoires, rien d'autre.
-    const jusquAuTemps = async (zone) => {
+    const jusquAuTemps = async () => {
       // Lot 5, n° 1 : l'ouverture de lui-même est le parcours court ; ces scénarios jouent le COMPLET (« Plus tard », puis « Le terminer »).
       await page.click(SEL + '.q-plus-tard');
       await page.click('#bandeau-questionnaire .principal');
       await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
       await cliquerR('.q-puce[data-cle="1_a_3_ans"]'); await cliquerR('.q-opt[data-cle="non"]'); await continuerR();
       for (let n = 0; n < 6 && (await ecranR()).ecran !== 'but'; n++) {
-        if (zone && (await ecranR()).ecran === 'zone') await cliquerR('.q-puce[data-cle="' + zone + '"]');   // 187 : la zone a son écran
         await continuerR();
       }
       await cliquerR('.q-puce[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
@@ -18080,7 +18075,7 @@ const SETS_IMPORTES = [
     let e = await jusquAuTemps();
     ok('[R60] prémisse : aucune routine en base, le questionnaire s’ouvre et arrive à « Temps et matériel »',
       ouvert && ROUTINES.length === 0 && e.ecran === 'temps', JSON.stringify([ouvert, ROUTINES.length, e.ecran]));
-    ok('[R60] A — sans routine, la barre compte l’écran 8 : 12 écrans', e.total === '12', JSON.stringify(e.total));
+    ok('[R60] A — sans routine, la barre compte l’écran 8 : 11 écrans', e.total === '11', JSON.stringify(e.total));
     await continuerR();
     e = await ecranR();
     ok('[R60] A — « Temps » mène à « Ton programme » : « Comment veux-tu t’entraîner ? », trois chemins et leurs sous-lignes, « Continuer » éteint',
@@ -18167,7 +18162,7 @@ const SETS_IMPORTES = [
       JSON.stringify(ROUTINES.length));
     await ouvrirLeQuestionnaire();
     e = await jusquAuTemps();
-    ok('[R60] D — ⚠️ DISCRIMINANT : avec des routines, la barre ne compte PAS l’écran 8 (11 écrans)', e.total === '11', JSON.stringify(e.total));
+    ok('[R60] D — ⚠️ DISCRIMINANT : avec des routines, la barre ne compte PAS l’écran 8 (10 écrans)', e.total === '10', JSON.stringify(e.total));
     await continuerR();
     e = await ecranR();
     ok('[R60] D — ⚠️ DISCRIMINANT : avec des routines, « Temps » mène directement à « Ton coach »', e.ecran === 'coach', JSON.stringify(e.ecran));
@@ -18182,9 +18177,9 @@ const SETS_IMPORTES = [
     Object.assign(profilBase(), { questionnaire_fait_le: profilAvant.questionnaire_fait_le });
     await aller('/saisie');
     await ouvrirLeQuestionnaire();
-    e = await jusquAuTemps('dos');
-    ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : aucune routine et AUCUNE séance : la barre compte l’écran 8 (12 écrans)',
-      e.ecran === 'temps' && e.total === '12', JSON.stringify(e));
+    e = await jusquAuTemps();
+    ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : aucune routine et AUCUNE séance : la barre compte l’écran 8 (11 écrans)',
+      e.ecran === 'temps' && e.total === '11', JSON.stringify(e));
     await continuerR();
     e = await ecranR();
     ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : « Temps » mène à « Ton programme » avec DEUX choix, jamais « Garder ce que je fais »',
@@ -18193,7 +18188,7 @@ const SETS_IMPORTES = [
     // ── F. 60-4 : « CONSTRUIS-LE-MOI » → l'écran 8b : les jours, une zone à ménager.
     await cliquerR('.q-opt[data-cle="construis"]');
     e = await ecranR();
-    ok('[R60] F — choisir « Construis-le-moi » : la barre compte l’écran 8b (13 écrans)', e.total === '13', JSON.stringify(e.total));
+    ok('[R60] F — choisir « Construis-le-moi » : la barre compte l’écran 8b (12 écrans)', e.total === '12', JSON.stringify(e.total));
     await continuerR();
     await attendre(400);
     const huitB = () => page.evaluate(() => ({
@@ -18208,8 +18203,8 @@ const SETS_IMPORTES = [
     ok('[R60] F — l’écran 8b : « Combien de jours par semaine, réalistement ? », 2 à 6, aucun pré-coché (aucune séance, aucun rythme), « Continuer » éteint',
       h.ecran === 'construit' && h.titre === 'Combien de jours par semaine, réalistement ?' &&
         JSON.stringify(h.jours) === '[["2",false],["3",false],["4",false],["5",false],["6",false]]' && h.actif === false, JSON.stringify(h));
-    ok('[R60] F — l’écran 8b ne porte plus la zone (187 : elle a son écran) : une seule rangée de puces, et la voix du coach',
-      h.nbPuces === 1 && /^Ce que tu ménages, je le garde : l’exercice et toutes ses séries, sans série lourde\.$/.test(sp(h.voix)),
+    ok('[R60] F — l’écran 8b ne porte plus la zone (retirée du produit) : une seule rangée de puces, et plus aucune voix sur ce que tu ménages',
+      h.nbPuces === 1 && !h.voix,
       JSON.stringify([h.nbPuces, h.voix]));
     await cliquerR('.q-puce[data-cle="4"]');
     h = await huitB();
@@ -18218,8 +18213,8 @@ const SETS_IMPORTES = [
     await continuerR();
     await attendre(500);
     e = await ecranR();
-    ok('[R60] F — « Continuer » écrit `seances_par_semaine` ; la zone (« Dos ») a été écrite à son écran ; puis « Ton coach »',
-      profilBase().seances_par_semaine === 4 && JSON.stringify(profilBase().zones_a_menager) === '["dos"]' &&
+    ok('[R60] F — « Continuer » écrit `seances_par_semaine` ; aucune zone n’est écrite ; puis « Ton coach »',
+      profilBase().seances_par_semaine === 4 && !profilBase().zones_a_menager &&
         profilBase().programme_choix === 'construis' && e.ecran === 'coach',
       JSON.stringify([profilBase().seances_par_semaine, profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
     await cliquerR('.q-opt[data-cle="normal"]');
@@ -18253,17 +18248,17 @@ const SETS_IMPORTES = [
       vuesG.indexOf('vue-saisie') >= 0 && vuesG.indexOf('vue-questionnaire') < 0 && ap.ouverte && ap.titre === 'Ton programme de départ : 4 séances par semaine.',
       JSON.stringify([vuesG, ap.ouverte, ap.titre]));
     // 193-2 — Force avec une barre : les phrases de la famille (combien de fois chaque barre, la zone de chaque jour, la semaine allégée, la
-    // fréquence) s'ajoutent entre la première phrase et celle de la zone à ménager. Un soulevé à ménager (dos) n'est plus « lourd » : il n'est pas dit.
-    ok('[R60] G — la voix du coach (lot 5, n° 5 : sans historique, la phrase du récapitulatif, pas « Je te propose tes charges »), puis la famille de force (squat 2 fois, couché 3 fois…), puis la phrase du dos',
+    // fréquence) s'ajoutent après la première phrase. Plus aucune zone à ménager : le soulevé est dit « lourd », et aucune phrase de zone ne vient.
+    ok('[R60] G — la voix du coach (lot 5, n° 5 : sans historique, la phrase du récapitulatif, pas « Je te propose tes charges »), puis la famille de force (squat 2 fois, couché 3 fois…), puis aucune phrase de zone',
       ap.voix[0] === 'À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.' &&
         ap.voix[1] === 'Touche un exercice pour le changer.' &&
-        ap.voix[2] === 'Dans la semaine : squat 2 fois, couché 3 fois.' &&
+        ap.voix[2] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
         ap.voix[3] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
         ap.voix[4] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
         ap.voix[5] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
         /^Fréquence : environ 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement \(Pelland 2026\)\.$/.test(ap.voix[6] || '') &&
-        /^Tu ménages ton dos : .+, sans série lourde\. Toutes leurs séries restent ; 8 répétitions au plus au soulevé\.$/.test(ap.voix[7] || '') &&
+        ap.voix.length === 7 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
       JSON.stringify(ap.voix));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',
@@ -18271,7 +18266,7 @@ const SETS_IMPORTES = [
         ap.cartes.every((k) => /^≈ \d+ min$/.test(k.duree) && /séries$/.test(k.pourquoi || '') && k.exos.length >= 3 &&
           k.exos.every((x) => /^\d+ × \d+$/.test(x.series))), JSON.stringify(ap.cartes.map((k) => [k.nom, k.duree, k.pourquoi, k.exos.length])));
     const menage = [].concat.apply([], ap.cartes.map((k) => k.exos.filter((x) => x.mentions.indexOf('sans série lourde · ton dos') >= 0)));
-    ok('[R60] G — sous un exercice qui charge le dos : « sans série lourde · ton dos »', menage.length >= 2, JSON.stringify(menage.map((x) => x.nom)));
+    ok('[R60] G — plus aucune zone envoyée au générateur : aucun exercice ne porte « sans série lourde · ton dos »', menage.length === 0, JSON.stringify(menage.map((x) => x.nom)));
     // 60-5 — LE BOUTON PRINCIPAL EST À L'AMBRE DE LA FORGE (constat d'Aurélien : il passait inaperçu). Le style CALCULÉ,
     // comparé aux jetons eux-mêmes (`--accent`, `--sur-accent`) lus dans la page — jamais une valeur recopiée ici — ;
     // le contraste du texte sur le fond, calculé dans la page (WCAG), ≥ 4,5:1 ; « Pas maintenant » reste une ligne de menu.
@@ -18299,7 +18294,7 @@ const SETS_IMPORTES = [
         ROUTINES.length === 0 && !profilBase().exercices_ecartes && !profilBase().programme_construit_dossier,
       JSON.stringify([ap.boutons, ROUTINES.length, profilBase().exercices_ecartes]));
 
-    // « Je n'en veux pas » sur le premier exercice de Jour A (193-2 : le squat, ici le belt squat, la zone à ménager est le dos).
+    // « Je n'en veux pas » sur le premier exercice de Jour A (193-2 : le squat, ici le squat barre : plus de zone à ménager).
     const premierNom = ap.cartes[0].exos[0].nom, autresHautB = JSON.stringify(ap.cartes[2]);
     const toucher = async (i, k) => { await page.evaluate(([a, b]) => document.querySelectorAll('#feuille-contenu .ap-routine')[a]
       .querySelectorAll('.ap-ex')[b].click(), [i, k]); await attendre(400); };
@@ -18336,7 +18331,7 @@ const SETS_IMPORTES = [
         ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Je ne te le proposerai plus.' &&
         JSON.stringify(ap.cartes[2]) === autresHautB, JSON.stringify([premierNom, neuvNom, ap.voix[ap.voix.length - 1], ap.cartes.map((k) => k.exos.map((x) => [x.nom, x.neuf]))]));
     ok('[R60] G — l’écarté est écrit AU GESTE (le profil, `exercices_ecartes`), rien d’autre n’est écrit',
-      JSON.stringify(profilBase().exercices_ecartes) === '["belt_squat_machine"]' && ROUTINES.length === 0,
+      JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]' && ROUTINES.length === 0,
       JSON.stringify([profilBase().exercices_ecartes, ROUTINES.length]));
 
     // « Remplacer » → « Chercher dans le catalogue » : le catalogue est un autre voile ; l'aperçu y reste en mémoire.
@@ -18377,7 +18372,7 @@ const SETS_IMPORTES = [
         /^\d+ × \d+$/.test(ap.cartes[1].exos[0].series) && ap.cartes[1].exos[0].series.split(' × ')[0] === avantRemp.series.split(' × ')[0],
       JSON.stringify([avantRemp, ap.cartes[1].exos[0]]));
     ok('[R60] G — « Remplacer » n’écarte rien : la liste des écartés est toujours celle du seul refus',
-      JSON.stringify(profilBase().exercices_ecartes) === '["belt_squat_machine"]', JSON.stringify(profilBase().exercices_ecartes));
+      JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]', JSON.stringify(profilBase().exercices_ecartes));
 
     // « Créer ces 4 routines » : le chemin de la feuille de 8a. Deux taps dans le même instant.
     const nomsApercu = ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)]);
@@ -18396,12 +18391,12 @@ const SETS_IMPORTES = [
     ok('[R60] G — ce qui est écrit est ce qui était montré (les exercices, dans l’ordre) ; l’écarté n’y est pas',
       rg.every((r, i) => JSON.stringify(r.routine_exercises.slice().sort((a, b) => a.rang - b.rang)
         .map((x) => (CATALOGUE.filter((c) => c.slug === x.exercise_slug)[0] || {}).nom)) === JSON.stringify(nomsApercu[i][1])) &&
-        !rg.some((r) => r.routine_exercises.some((x) => x.exercise_slug === 'belt_squat_machine')),
+        !rg.some((r) => r.routine_exercises.some((x) => x.exercise_slug === 'squat_barre')),
       JSON.stringify([nomsApercu, rg.map((r) => r.routine_exercises.map((x) => x.exercise_slug))]));
     ok('[R60] G — le profil porte le dossier réel et la date de création ; les écartés sont intacts',
       profilBase().programme_construit_dossier === 'Mon programme' && !!profilBase().programme_construit_le &&
         Math.abs(Date.now() - new Date(profilBase().programme_construit_le).getTime()) < 300000 &&
-        JSON.stringify(profilBase().exercices_ecartes) === '["belt_squat_machine"]',
+        JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]',
       JSON.stringify([profilBase().programme_construit_dossier, profilBase().programme_construit_le]));
     const biblioG = await page.evaluate(() => ({
       vues: Array.from(document.querySelectorAll('main > section')).filter((x) => !x.hidden).map((x) => x.id),
@@ -18450,54 +18445,29 @@ const SETS_IMPORTES = [
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
     const lh = (rows, lib) => (rows || []).filter((l) => l.lib === lib)[0] || {};
     // 108 — « Ma salle » (ECRAN-PROFIL 2.4 quinquies) ; 190 : toujours visible ; 213 : elle est dans « Moi », plus sous « Matériel ».
-    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Ma salle, puis À ménager (Dos), Exercices écartés (1), Refaire mon programme',
-      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|À ménager|Exercices écartés|Refaire mon programme|Zones raides' &&
-        lh(sh, 'À ménager').val === 'Dos' && lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
+    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
+      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Exercices écartés|Refaire mon programme|Zones raides' &&
+        lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
-      !!sh && lh(sh, 'À ménager').sous === 'Je ne te propose pas de série lourde dessus, ni dans ton programme ni en séance.' &&
-        lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
+      !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
         lh(sh, 'Refaire mon programme').sous === 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
-    // À ménager : une feuille à puces.
-    await toucherH('À ménager');
-    const puces = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
-      cochees: Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu.choix button[aria-pressed="true"]')).map((b) => b.dataset.cle),
-      toutes: Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu.choix button')).map((b) => b.dataset.cle) }));
-    let pu = await puces();
-    ok('[R60] H — « À ménager » : les cinq zones et « Aucune », « Dos » cochée',
-      pu.titre === 'À ménager' && pu.toutes.join('|') === 'epaule|dos|genou|coude|hanche|aucune' && pu.cochees.join('|') === 'dos', JSON.stringify(pu));
-    await page.click('#feuille-contenu button[data-cle="genou"]');
-    await attendre(250);
-    ok('[R60] H — rien n’est écrit avant « Valider »', JSON.stringify(profilBase().zones_a_menager) === '["dos"]', JSON.stringify(profilBase().zones_a_menager));
-    await page.click('#feuille-contenu .feuille-pied .pri');
-    await attendre(900);
-    sh = await sectionH();
-    ok('[R60] H — « Valider » : Dos et Genou écrits (dans l’ordre de la liste), la ligne dit « Dos, Genou »',
-      JSON.stringify(profilBase().zones_a_menager) === '["dos","genou"]' && lh(sh, 'À ménager').val === 'Dos, Genou',
-      JSON.stringify([profilBase().zones_a_menager, lh(sh, 'À ménager').val]));
-    await toucherH('À ménager');
-    await page.click('#feuille-contenu button[data-cle="aucune"]');
-    await page.click('#feuille-contenu .feuille-pied .pri');
-    await attendre(900);
-    sh = await sectionH();
-    ok('[R60] H — « Aucune » écrit le vide (NULL) ; la ligne dit « Aucune »',
-      profilBase().zones_a_menager === null && lh(sh, 'À ménager').val === 'Aucune', JSON.stringify([profilBase().zones_a_menager, lh(sh, 'À ménager').val]));
     // Exercices écartés : la liste, « Reprendre ».
     await toucherH('Exercices écartés');
     const liste = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
       noms: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-nom')).map((n) => n.textContent),
       ouverte: !document.getElementById('feuille-seance').hidden }));
     let li = await liste();
-    ok('[R60] H — « Exercices écartés » : la liste (le belt squat refusé plus haut), « Reprendre » sur chacun',
-      li.ouverte && li.titre === 'Exercices écartés' && li.noms.join('|') === 'Belt squat machine', JSON.stringify(li));
+    ok('[R60] H — « Exercices écartés » : la liste (le squat barre refusé plus haut), « Reprendre » sur chacun',
+      li.ouverte && li.titre === 'Exercices écartés' && li.noms.join('|') === 'Squat (Barre)', JSON.stringify(li));
     await page.click('#feuille-contenu .ecarte-reprendre');
     await attendre(900);
     li = await liste();
     sh = await sectionH();
     ok('[R60] H — « Reprendre » : l’exercice n’est plus écarté (NULL), la feuille se ferme, la ligne « Exercices écartés » s’efface',
-      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|À ménager|Refaire mon programme|Zones raides',
+      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Refaire mon programme|Zones raides',
       JSON.stringify([profilBase().exercices_ecartes, li.ouverte, sh && sh.map((l) => l.lib)]));
     // Refaire mon programme : « Retour » ramène au Profil sans rien écrire.
-    const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, profilBase().zones_a_menager, ROUTINES.length]);
+    const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]);
     await toucherH('Refaire mon programme');
     const huit = () => page.evaluate(() => ({
       ecran: (document.querySelector('#questionnaire-corps .q-corps') || {}).dataset ? document.querySelector('#questionnaire-corps .q-corps').dataset.ecran : null,
@@ -18517,25 +18487,20 @@ const SETS_IMPORTES = [
     const vuesRetour = await visible();
     ok('[R60] H — « Retour » : le Profil, rien d’écrit, aucun aperçu',
       vuesRetour.indexOf('vue-profil') >= 0 && vuesRetour.indexOf('vue-questionnaire') < 0 && !(await apercuR()).ouverte &&
-        JSON.stringify([profilBase().seances_par_semaine, profilBase().zones_a_menager, ROUTINES.length]) === avantRefaire,
+        JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]) === avantRefaire,
       JSON.stringify([vuesRetour, avantRefaire]));
-    // Refaire : 3 jours, genou → l'aperçu → « Créer » : un NOUVEAU dossier, l'ancien reste.
-    // 187 — la zone ne se répond plus à l'écran des jours : elle se pose dans le Profil (« À ménager »), que le programme lit.
-    await toucherH('À ménager');
-    await page.click('#feuille-contenu button[data-cle="genou"]');
-    await page.click('#feuille-contenu .feuille-pied .pri');
-    await attendreQue(() => JSON.stringify(profilBase().zones_a_menager) === '["genou"]', 8000);
+    // Refaire : 3 jours → l'aperçu → « Créer » : un NOUVEAU dossier, l'ancien reste.
     await toucherH('Refaire mon programme');
     await cliquerR('.q-puce[data-cle="3"]');
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
-      profilBase().seances_par_semaine === 4 && JSON.stringify(profilBase().zones_a_menager) === '["genou"]', JSON.stringify([profilBase().seances_par_semaine, profilBase().zones_a_menager]));
+      profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
-    ok('[R60] H — « Voir mon programme » : 3 jours et Genou écrits, puis l’aperçu de 3 séances par-dessus Saisie',
-      profilBase().seances_par_semaine === 3 && JSON.stringify(profilBase().zones_a_menager) === '["genou"]' &&
-        ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && ap.voix.some((v) => /^Tu ménages ton genou/.test(v)),
-      JSON.stringify([profilBase().seances_par_semaine, profilBase().zones_a_menager, ap.titre, ap.cartes.length]));
+    ok('[R60] H — « Voir mon programme » : 3 jours écrits, aucune zone, puis l’aperçu de 3 séances par-dessus Saisie',
+      profilBase().seances_par_semaine === 3 && !profilBase().zones_a_menager &&
+        ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
+      JSON.stringify([profilBase().seances_par_semaine, ap.titre, ap.cartes.length]));
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
     await attendre(1800);
@@ -29657,19 +29622,15 @@ const SETS_IMPORTES = [
     await ouvrirParler171();
     await page.fill('.parler-saisie input', 'Je me suis fait mal au genou hier au foot');
     await page.press('.parler-saisie input', 'Enter');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-coach .parler-puce')), 5000, 'réponse santé');
+    await jusqua(() => page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c.length > 0 && /^Je ne parle pas de santé/.test(c[0].textContent); }), 5000, 'réponse santé');
     const repSante = await page.evaluate(() => ({ t: document.querySelector('.parler-coach').childNodes[0].textContent,
-      puce: (document.querySelector('.parler-coach .parler-puce span') || {}).firstChild.textContent, mention: document.querySelector('.parler-mention').textContent }));
-    ok('[PAC] santé : la phrase fixe, la puce « Zones à ménager », la mention de l’IA, et AUCUN appel à la fonction',
-      /^Je ne parle pas de santé avec l’IA/.test(repSante.t) && repSante.puce === 'Zones à ménager' && /Tu parles à une IA/.test(repSante.mention) && appelsFonction.length === 0,
+      puces: document.querySelectorAll('.parler-coach .parler-puce').length, mention: document.querySelector('.parler-mention').textContent }));
+    ok('[PAC] santé : la phrase fixe, AUCUNE puce (la zone à ménager est retirée), la mention de l’IA, et AUCUN appel à la fonction',
+      /^Je ne parle pas de santé avec l’IA/.test(repSante.t) && repSante.puces === 0 && /Tu parles à une IA/.test(repSante.mention) && appelsFonction.length === 0,
       JSON.stringify([repSante, appelsFonction]));
-    await page.click('.parler-coach .parler-puce');
-    await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 4000, 'feuille zones');
-    ok('[PAC] la puce ouvre la feuille EXISTANTE « À ménager » (la même que le Profil)',
-      (await page.evaluate(() => document.getElementById('feuille-contenu').textContent)).indexOf('À ménager') >= 0);
-    await page.click('#feuille-contenu .sec');
-    ok('[PAC] « Annuler » : rien n’est écrit, l’écran reste le chat',
-      JSON.stringify(profil171().zones_a_menager || null) === JSON.stringify(null) && await page.evaluate(() => !document.getElementById('vue-parler').hidden));
+    ok('[PAC] santé : rien n’est écrit, l’écran reste le chat',
+      JSON.stringify(profil171()) === JSON.stringify(Object.assign({}, JSON.parse(ecritsAvant), { coach_parler_accord_a: profil171().coach_parler_accord_a })) &&
+        await page.evaluate(() => !document.getElementById('vue-parler').hidden && document.getElementById('feuille-seance').hidden));
     await page.fill('.parler-saisie input', 'combien de kcal par jour');
     await page.press('.parler-saisie input', 'Enter');
     await jusqua(() => page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c.length > 1 && /alimentation/.test(c[c.length - 1].textContent); }), 5000, 'réponse alimentation');

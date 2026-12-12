@@ -495,9 +495,9 @@ describe('12. la liste de lecture est DÉRIVÉE, jamais recopiée', () => {
     ['objectif', 'objectif_depuis', 'priorites', 'temps_reponse', 'historique_declare',
       'phase_confirmee_le', 'questionnaire_fait_le', 'programme_choix'].forEach((c) => expect(demandees).toContain(c));
     // 60-4 (v2_066) : écrites, donc relues — sinon `profil = rendu` les effacerait après le premier envoi.
-    ['zones_a_menager', 'exercices_ecartes', 'programme_construit_dossier', 'programme_construit_le', 'carte_cycles_le']
+    ['exercices_ecartes', 'programme_construit_dossier', 'programme_construit_le', 'carte_cycles_le']
       .forEach((c) => expect(demandees).toContain(c));
-    ['zone_force_reponse', 'zone_force_reponse_le'].forEach((c) => expect(demandees).not.toContain(c));
+    ['zones_a_menager', 'zone_force_reponse', 'zone_force_reponse_le'].forEach((c) => expect(demandees).not.toContain(c));
   });
 
   // Le lien qui manquait : `COLONNES_PROFIL` est une chaîne recopiée à la main, et

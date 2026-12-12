@@ -301,7 +301,7 @@
         // reprise), jamais recopiées dans une séance refaite : c'est une autre
         // séance.
         var occ = o.vider ? null : uuidDOccurrence(exo.series.length ? exo.series[0].occurrence : null);
-        var marque = !o.vider && exo.series.some(function (l) { return l.douleur === true; });
+        var marque = false;   // PR Z2 : `sets.douleur` n'est plus lu
         var marqueSansCoach = !o.vider && !marque && exo.series.some(function (l) { return l.sans_coach === true; });
         acc.push(Object.assign({
           exercise_slug: exo.slug,
@@ -2252,9 +2252,7 @@
   // base la tient de ses séries. La seule lecture de la marque en séance : le
   // plan (I33), l'envoi et l'écran passent par elle.
   function occurrenceDouloureuse(exo) {
-    if (!exo) return false;
-    if (exo.douleur === true) return true;
-    return (exo.series || []).some(function (s) { return !!s && s.douleur === true; });
+    return false;   // « J'ai mal » n'existe plus (PR Z2, 12/12/2026) : ni la marque d'une occurrence ni `sets.douleur` ne sont lus
   }
 
   // PR 2 « SANS COACH PAR EXERCICE » — UNE marque de silence, deux origines. `occurrenceSansCoach` est LE prédicat du SILENCE et de la
@@ -2507,7 +2505,7 @@
   // pas). AUCUN TEXTE DE NOTE dans un geste. Écrits par `Seance.noterGeste` depuis `app.js`, jamais ailleurs ; `equilibres.js` ne les lit pas
   // (il ne lit que les cinq premiers gestes). Le carnet (A7) les compte par genre.
   var GESTES_NOTES = ['note_prise', 'note_refusee', 'note_annulee'];
-  var GENRES_NOTES = ['effort', 'type_serie', 'reglage', 'douleur'];
+  var GENRES_NOTES = ['effort', 'type_serie', 'reglage'];
   // PR 2 — « Sans coach cette fois » et « Remettre le coach » : `{ geste, slug }` (mesure ; la marque elle-même vit sur l'occurrence).
   var GESTES_SANS_COACH = ['sans_coach', 'coach_remis'];
   // 16/11/2026 (« Essayer la marche ») — `{ geste, slug: départ, vers: marche }` : « Essayer », « Annuler », « Remettre <départ> »,
@@ -2602,7 +2600,7 @@
           seance: s, routine_id: s.routine_id || null,
           series: series.map(function (x) {
             return { charge_kg: x.charge_kg, reps: x.reps, type_serie: x.type_serie, hors_calcul: x.hors_calcul === true,
-                     douleur: x.douleur === true };   // R1 : « J'ai eu mal » sur la série — un 0 de recul n'éloigne pas l'écart
+                     douleur: false };   // PR Z2 : `sets.douleur` n'est plus lu ; R1 : « J'ai eu mal » sur la série — un 0 de recul n'éloigne pas l'écart
           })
         };
       }

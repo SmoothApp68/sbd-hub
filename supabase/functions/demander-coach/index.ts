@@ -32,7 +32,7 @@ const C = (globalThis as any).THControle;
 const MODELE = 'claude-haiku-5-5';
 const MAX_PAR_JOUR = 10;
 const DELAI_MODELE_MS = 20_000;   // 252 : la réflexion allonge la réponse
-const REPONSE_SANTE = 'Je ne réponds pas sur une douleur. Dis-le au coach avec « J\'ai mal » : il adapte ta séance.';
+const REPONSE_SANTE = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
 const MAX_PAR_JOUR_COMPRENDRE = 20;
 const REPONSE_BLOQUEE = 'Je n\'ai pas de réponse sûre : regarde la feuille Pourquoi.';
 

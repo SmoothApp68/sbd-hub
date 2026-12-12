@@ -91,11 +91,24 @@
     return fondreLesVoisins(raccourcirLeProgramme(routines, ctx));
   }
 
-  // LA chaîne du gabarit : générer, fondre, raccourcir, fondre.
-  function construireLeProgramme(catalogue, entree, ctx) {
-    var Generateur = ctx.Generateur || racine.THGenerateur;
-    return fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(Generateur.generer(catalogue, entree)), ctx));
+  // LA chaîne du gabarit : générer, (Muscle : régler les séries par cibles de volume), fondre, raccourcir, fondre.
+  // Branchement (PR « branchement », 12/12/2026, décision d'Aurélien) : pour le but Muscle seulement (`THCibles.ciblesPour` rend null
+  // pour tout autre but), `THCibles.remplir` règle les séries de chaque ligne que le générateur a bâtie, sous la contrainte de temps
+  // (`ctx.cible` si une durée est déclarée, 60 min sinon). Les autres buts passent par la chaîne d'avant, octet pour octet.
+  // `construireAvecFaits` rend aussi les faits de la construction (`reduites` : les cibles que le temps a fait baisser, avec leur
+  // alternative ; `ecarts`), jamais une alerte ; `construireLeProgramme` rend les seules routines.
+  function construireAvecFaits(catalogue, entree, ctx) {
+    var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles;
+    var routines = Generateur.generer(catalogue, entree), faits = null;
+    var cibles = Cibles && Cibles.ciblesPour ? Cibles.ciblesPour({ objectif: entree && entree.objectif, priorites: entree && entree.priorites }) : null;
+    if (cibles) {
+      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: entree, dureeMin: typeof ctx.cible === 'number' ? ctx.cible : null });
+      routines = r.routines;
+      faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
+    }
+    return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(routines), ctx)), faits: faits };
   }
+  function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
 
   // ══ LE VALIDATEUR DE CONSTRUCTION (PR 2 « création de programme », LISTE-FINALE-CONTROLES) ═══════════════════════════════
   //
@@ -279,7 +292,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits,
     volumeDe: volumeDe,
     valider: valider
   };

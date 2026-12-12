@@ -4848,24 +4848,57 @@
   function structureDeRoutine(exercices, index) {
     var exos = exercices || [];
     var idx = index || {};
-    return exos.map(function (e, i) {
+    var lignes = exos.map(function (e, i) {
       var cat = idx[e.exercise_slug] || {};
       var series = (e && e.series) || [];
       // Le type d'une ligne, par la seule règle (`typeDe` : `travail` quand il manque).
       var nb = function (t) { return series.filter(function (s) { return Modele().typeDe(s) === t; }).length; };
       var g = e.groupe_superset;
-      var suivant = exos[i + 1];
-      var porte = g !== null && g !== undefined && !!suivant && suivant.groupe_superset === g;
-      var repos = e.repos_cible_s !== null && e.repos_cible_s !== undefined ? Number(e.repos_cible_s)
-        : (porte ? null : DUREE_PAR_DEFAUT.reposSansReglage);
       var d = null;
       series.forEach(function (s) { if (d === null && s && s.duree_s !== null && s.duree_s !== undefined) d = Number(s.duree_s); });
-      return { slug: e.exercise_slug, mesure: cat.mesure || null, repos: repos,
+      return { slug: e.exercise_slug, mesure: cat.mesure || null,
+               repos: e.repos_cible_s !== null && e.repos_cible_s !== undefined ? Number(e.repos_cible_s) : undefined,
                ch: nb('echauffement'), tr: nb('travail') + nb('echec'), deg: nb('degressive'), rec: nb('recul'),
                duree: d, prim: cat.muscles_primaires || [], sec: cat.muscles_secondaires || [],
                stab: cat.muscles_stabilisateurs || [], equipement: cat.equipement || null,
                groupe: g === undefined ? null : g };
     });
+    var reps = exos.map(function (e) { return repsVisees((e && e.series) || []); });
+    var portes = exos.map(function (e, i) {
+      var g = e.groupe_superset, suivant = exos[i + 1];
+      return g !== null && g !== undefined && !!suivant && suivant.groupe_superset === g;
+    });
+    // 12/12/2026 (câblage du repos, D1 et D2) — un exercice SANS repos réglé se repose, en séance, du repos CONSEILLÉ (`reposConseilleDeBase`, la
+    // table du minuteur) : l'estimation lit la même fonction, avec les reps visées de sa première série de travail et la garde de routine (la
+    // même que celle des repos par défaut d'une routine créée). Dans un superset, seul le dernier membre porte le repos, celui du TOUR (le
+    // conseil du superset) ; les autres membres le portent à `null`. Sans reps visées ni muscle, le coach ne conseille rien : le repos le
+    // plus courant (`reposSansReglage`) reste la seule valeur de repli.
+    return lignes.map(function (x, i) {
+      if (x.repos !== undefined) return x;
+      if (portes[i]) { x.repos = null; return x; }
+      var debut = i;
+      while (x.groupe !== null && debut > 0 && lignes[debut - 1].groupe === x.groupe) debut--;
+      var r;
+      if (debut < i) {
+        var membres = [];
+        for (var k = debut; k <= i; k++) membres.push({ famille: familleDeRepos(lignes[k]), reps: reps[k], garde: GARDE_DE_ROUTINE });
+        r = reposConseilleDeBase({ membres: membres });
+      } else {
+        r = reposConseilleDeBase({ famille: familleDeRepos(x), reps: reps[i], garde: GARDE_DE_ROUTINE });
+      }
+      x.repos = r ? r.s : DUREE_PAR_DEFAUT.reposSansReglage;
+      return x;
+    });
+  }
+  // Les reps visées de la première série de travail d'une ligne de routine (`null` : une durée, ou rien de lisible).
+  function repsVisees(series) {
+    for (var i = 0; i < series.length; i++) {
+      var q = series[i];
+      if (!q || !Modele().estTravail(q)) continue;
+      var v = nombre(q.reps_visees);
+      return v !== null ? v : nombre(q.reps);
+    }
+    return null;
   }
 
   // §9.18 (51-1 ter) — LA STRUCTURE D'UNE SEMAINE ALLÉGÉE, pour l'estimation
@@ -8092,6 +8125,8 @@
   // La famille PROPRE AU REPOS (pas `estGrandMouvement`, qui range les pompes avec le squat pour la compression, 191) : « grand » =
   // polyarticulaire à la barre (la liste des équipements des grands, une seule) ; « poly » = les autres polyarticulaires (le poids du corps, les machines
   // lourdes) ; « isolation ». Un exercice sans muscle au catalogue n'a aucune famille : aucun conseil.
+  // La garde « Normal » d'une routine (convention) : celle des repos par défaut d'une routine créée (`Routines.reposParDefaut`) ET de l'estimation de durée.
+  var GARDE_DE_ROUTINE = 2;
   var REPOS_FAMILLES = ['grand', 'poly', 'isolation'];
   var REPOS_P_COURT = 6, REPOS_P_LONG = 12;                      // P ≤ 6 · 7 à 12 · ≥ 13 (convention)
   var TABLE_DE_REPOS = Object.freeze({ grand: [180, 150, 150], poly: [150, 120, 120], isolation: [120, 90, 90] });
@@ -14928,7 +14963,7 @@
     estGrandMouvement: estGrandMouvement,
     estUnMouvementAuPoidsDuCorps: estUnMouvementAuPoidsDuCorps,
     reposAConseiller: reposAConseiller, phraseReposLong: phraseReposLong,
-    reposConseilleDeBase: reposConseilleDeBase, phraseDuReposConseille: phraseDuReposConseille, familleDeRepos: familleDeRepos, baseDeRepos: baseDeRepos,
+    reposConseilleDeBase: reposConseilleDeBase, phraseDuReposConseille: phraseDuReposConseille, familleDeRepos: familleDeRepos, baseDeRepos: baseDeRepos, GARDE_DE_ROUTINE: GARDE_DE_ROUTINE,
     REPOS_FAMILLES: REPOS_FAMILLES, TABLE_DE_REPOS: TABLE_DE_REPOS, REPOS_PRES_DE_L_ECHEC_S: REPOS_PRES_DE_L_ECHEC_S, REPOS_SERIES_PRES_DE_L_ECHEC: REPOS_SERIES_PRES_DE_L_ECHEC,
     REPOS_DE_TEST_S: REPOS_DE_TEST_S, REPOS_PAR_MEMBRE_S: REPOS_PAR_MEMBRE_S, REPOS_PLANCHER_GRAND_S: REPOS_PLANCHER_GRAND_S, REPOS_PLANCHER_S: REPOS_PLANCHER_S,
     REPOS_PLAFOND_S: REPOS_PLAFOND_S, REPOS_P_COURT: REPOS_P_COURT, REPOS_P_LONG: REPOS_P_LONG,

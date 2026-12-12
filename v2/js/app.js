@@ -17379,7 +17379,7 @@
     var entree = entreeDuProgramme();
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
-    var rts = [];
+    var rts = [], annonceDesEcarts = null;
     construit = null;
     if (historique) {
       construit = { entree: entree, routines: [], faites: [], dossier: null, erreur: '', enCours: false, annonce: null,
@@ -17389,8 +17389,9 @@
       assemblerLeProgramme();
       rts = construit.routines;
     } else if (local.exercices.length) {
-      rts = Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction())
-        .filter(function (rt) { return rt.exercices.length; });
+      var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
+      rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
+      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length);
     }
     if (!rts.length) {
       construit = null;
@@ -17405,7 +17406,7 @@
     }
     if (!construit) {
       construit = { entree: entree, routines: rts, faites: [], dossier: null, erreur: '', enCours: false,
-                    annonce: null, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {} };
+                    annonce: annonceDesEcarts, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {} };
     }
     rendreApercuDuProgramme();
     var ouvert = construit;

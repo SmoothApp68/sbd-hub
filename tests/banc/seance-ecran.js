@@ -15961,7 +15961,11 @@ const SETS_IMPORTES = [
       await page.waitForSelector('#feuille-contenu .winter-activer', { timeout: 5000 }).catch(() => {});
       const choix = await page.evaluate(() => ({ cartes: document.querySelectorAll('#feuille-contenu .retrouver-carte').length, cochees: document.querySelectorAll('#feuille-contenu .retrouver-carte.active').length,
         phrase: !!document.querySelector('#feuille-contenu input[data-cle="phrase"]') }));
-      ok('[W-A] « Activer » ouvre le choix : des mouvements, 1 à 4 cochés d\u2019office, une phrase facultative', choix.cartes >= 1 && choix.cochees >= 1 && choix.cochees <= 4 && choix.phrase, JSON.stringify(choix));
+      ok('[W-A] « Activer » ouvre le choix : des mouvements, 4 cochés d\u2019office au plus, une phrase facultative', choix.cartes >= 1 && choix.cochees <= 4 && choix.phrase, JSON.stringify(choix));
+      const grise = await page.evaluate(() => document.querySelector('#feuille-contenu .winter-activer').disabled);
+      ok('[W-A] « Activer » reste grisé sans aucun mouvement', grise === (choix.cochees === 0), JSON.stringify([grise, choix.cochees]));
+      if (choix.cochees === 0) await page.click('#feuille-contenu .retrouver-carte');
+      await page.fill('#feuille-contenu input[data-cle="phrase"]', 'Une barre à la fois.');
       await page.click('#feuille-contenu .winter-activer');
       await page.waitForSelector('#sommaire .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
       const actif = await carteWinter();

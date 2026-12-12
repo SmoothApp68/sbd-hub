@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 01/12/2026 (déc. 103 et 124, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, POUR LA SÉCURITÉ SEULEMENT, PAR UN CHAMP À PART (`menager`), JAMAIS PAR `populationProtegee`.
-// Gardes : le saut de plusieurs crans à +10 % au plus (calage compris) · jamais « Passer à 3-5 reps » (schéma ET règle de bord) · aucune dégressive proposée.
+// Gardes : (le saut de plusieurs crans est à +10 % pour TOUS depuis le 12/12/2026 : plus de plafond à part) · jamais « Passer à 3-5 reps » (schéma ET règle de bord) · aucune dégressive proposée.
 // Existait déjà (témoins) : la réserve de 2 sur la ligne, 1 sur la ligne de test (déc. 124), la montée d'un seul cran (déc. 169). Le rythme ne change pas.
 // DISCRIMINANT : le scénario « 40 ans, Me ménager, squat bloqué depuis six séances » ÉCHOUE sur origin/main (la carte « Passer à 3-5 reps » y est posée).
 
@@ -18,12 +18,12 @@ const T = require('../../v2/js/plan.js');
 
 // ── 1. LE CHAMP : à côté de `protegee`, jamais dedans ───────────────────────
 describe('I291 — `prudence(o).menager` : un champ à part', () => {
-  test('le réglage « prudent » pose `menager` et le plafond à 10 % ; `protegee` ne bouge pas', () => {
+  test('le réglage « prudent » pose `menager` ; le plafond est à 10 % pour tous ; `protegee` ne bouge pas', () => {
     const men = M.prudence({ reglage: 'prudent' });
-    expect([men.menager, men.protegee, men.plafond, men.raison, men.unCran, men.reservePlancher]).toEqual([true, false, 0.10, 'menager', false, 0]);
+    expect([men.menager, men.protegee, men.plafond, men.raison, men.unCran, men.reservePlancher]).toEqual([true, false, 0.10, null, false, 0]);
     ['normal', 'franc', undefined, null, 'autre'].forEach((r) => {
       const p = M.prudence({ reglage: r });
-      expect([p.menager, p.protegee, p.plafond, p.raison]).toEqual([false, false, 0.15, null]);
+      expect([p.menager, p.protegee, p.plafond, p.raison]).toEqual([false, false, 0.10, null]);
     });
   });
   test('TABLE DE VÉRITÉ — `protegee` est le même avec ou sans « Me ménager », pour tous les profils', () => {
@@ -34,37 +34,34 @@ describe('I291 — `prudence(o).menager` : un champ à part', () => {
       expect(M.populationProtegee(Object.assign({ reglage: 'prudent' }, o))).toBe(M.populationProtegee(o));
     });
   });
-  test('la raison d\'âge ou de débutant passe devant : « menager » n\'est que la dernière', () => {
-    expect(M.prudence({ reglage: 'prudent', age: 70 }).raison).toBe('age');
+  test('la seule raison de prudence de montée est « débutant » : ni l\'âge ni « Me ménager » n\'en posent une', () => {
+    expect(M.prudence({ reglage: 'prudent', age: 70 }).raison).toBeNull();
     expect(M.prudence({ reglage: 'prudent', debutant: true }).raison).toBe('debutant');
     expect(M.prudence({ reglage: 'prudent', debutant: true, age: 55 }).raison).toBe('debutant');
   });
   test('le profil donne le réglage (`rythme_progression`) à la prudence de montée', () => {
     const p = (r) => P.prudenceDuProfil({ rythme_progression: r, anciennete: '3_a_5_ans', date_naissance: '1986-03-04' }, new Date('2026-12-01T10:00:00Z'));
-    expect(p('prudent')).toEqual({ plafond: 0.10, unCran: false, raison: 'menager' });
-    expect(p('normal')).toEqual({ plafond: 0.15, unCran: false, raison: null });
-    expect(p('franc').plafond).toBe(0.15);
-    expect(p(undefined).plafond).toBe(0.15);
+    expect(p('prudent')).toEqual({ plafond: 0.10, unCran: false, raison: null });
+    expect(p('normal')).toEqual({ plafond: 0.10, unCran: false, raison: null });
+    expect(p('franc').plafond).toBe(0.10);
+    expect(p(undefined).plafond).toBe(0.10);
   });
-  test('la phrase du plafond dit la vérité : « tu as choisi de te ménager », pas « les tendons »', () => {
-    expect(M.phrasePrudence('plafond', 'menager')).toBe('Le saut reste limité : tu as choisi de te ménager.');
-    expect(M.phrasePrudence('plafond', 'age')).toMatch(/tendons/);
-    expect(M.phrasePrudence('plafond')).toMatch(/tendons/);
-    expect(M.phrasePrudence('un_cran', 'menager')).toMatch(/Un cran à la fois/);
+  test('plus de phrase de plafond (le plafond est le même pour tous) ; « un cran à la fois » reste', () => {
+    expect(M.phrasePrudence('plafond', 'menager')).toBeNull();
+    expect(M.phrasePrudence('un_cran', 'debutant')).toMatch(/Un cran à la fois/);
   });
 });
 
 // ── 2. LE CALAGE : +10 % dès la première séance ────────────────────────────
-describe('I291 — le calage de la première séance plafonne à +10 % en « Me ménager »', () => {
+describe('I291 — le calage de la première séance plafonne à +10 %, en « Me ménager » comme ailleurs', () => {
   const salle = { materiel: 'machine', charges: [90, 100, 107.5, 115], isolation: false };
   const calage = (reglage) => M.calagePremiereFois({ debutant: false, prudence: P.prudenceDuProfil({ rythme_progression: reglage, anciennete: '3_a_5_ans', date_naissance: '1986-03-04' }, new Date('2026-12-01T10:00:00Z')),
     equipement: 'machine', salle, mesure: 'charge_reps', reps: 10, prochain: 'travail', series: [{ charge: 100, reps: 10, ressenti: 'reste_3_plus', chauffe: false }] });
-  test('DISCRIMINANT — « 3 ou plus » à 100 kg : normal 115 kg (+15 %), « Me ménager » 107,5 kg (+7,5 %, le cran sous +10 %)', () => {
-    expect(calage('normal').plafond).toBe(0.15);
-    expect(calage('normal').suivante.charge).toBe(115);
+  test('DISCRIMINANT — « 3 ou plus » à 100 kg : 115 kg (+15 %) dépasse 10 %, donc 107,5 kg (+7,5 %) pour tous les réglages', () => {
+    expect(calage('normal').plafond).toBe(0.10);
+    expect(calage('normal').suivante.charge).toBe(107.5);
     expect(calage('prudent').plafond).toBe(0.10);
     expect(calage('prudent').suivante.charge).toBe(107.5);
-    expect(calage('prudent').prudence).toEqual({ quoi: 'plafond', raison: 'menager' });
   });
 });
 

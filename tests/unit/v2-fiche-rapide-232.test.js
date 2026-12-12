@@ -30,6 +30,8 @@ const RAPIECES_255 = [
   ['depuis: { date: r.depuis.debut, palier: r.depuis.palier, niveau: r.depuis.niveau },',
     'depuis: r.depuis.reserve === null || r.depuis.reserve === undefined ? { date: r.depuis.debut, palier: r.depuis.palier, niveau: r.depuis.niveau } : { date: r.depuis.debut, palier: r.depuis.palier, niveau: r.depuis.niveau, reserve: r.depuis.reserve },'],
   ['{ equipement: o.equipement, salle: salle }),', '{ equipement: o.equipement, salle: salle, reglage: o.reglage }),'],
+  // 12/12/2026 — le plafond d'un saut de plusieurs crans passe de 15 à 10 % pour tous : une règle VOULUE, hors du périmètre de 232 (comme le report de la 255) ; l'ancien moteur la reçoit à l'identique.
+  ['var PLAFOND_SAUT = 0.15;', 'var PLAFOND_SAUT = 0.10;'],
   // Q34 (02/12/2026) — au-delà des reps de `eligibilite1RM`, le report rend `REPORT_AU_CALAGE` : la consigne devient « première fois ».
   ['if (r === null) return null;\n    var f = consigne.fondement || {};', 'if (r === null) return null; if (r.calage === true) return { etat: \'silence\', raison: \'premiere_fois\', fondement: {} };\n    var f = consigne.fondement || {};'],
   // « Une seule garde » (19/11/2026, C-3) — le fondement du report écrit la réserve visée qu'il a utilisée (relue par I143).

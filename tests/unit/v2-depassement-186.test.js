@@ -5,7 +5,7 @@
 //   1  les reps au-dessus du haut ne comptent dans l'habitude que jusqu'au haut (séances qui ont reçu une consigne) : la zone ne
 //      bascule plus seule ;
 //   2  le nombre de crans suit le dépassement : +1..+2 un cran ; Franc +3 deux crans ; Normal +6 reps ou +50 % deux crans ; au double
-//      du haut trois crans ; tout saut de plusieurs crans plafonné à +15 % (+10 % pour un débutant) ; Prudent un cran ;
+//      du haut trois crans ; tout saut de plusieurs crans plafonné à +10 % (pour tous, 12/12/2026) ; Prudent un cran ;
 //   3  la carte « Passer en Séries longues » après trois séances, « Garder Volume » la tait six séances ; I71.
 
 process.env.TZ = 'Europe/Paris';
@@ -33,6 +33,8 @@ function envelope(liste, o) {
   return M.consigneDExercice(groupes(liste), undefined, avantDe(liste), opt);
 }
 const VOLUME = [[40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]]];
+// À 40 kg, deux crans de 2,5 kg font +12,5 % : au-dessus du plafond de 10 % (pour tous). Les tests de deux crans partent de 60 kg (62,5 = +4,2 %, 65 = +8,3 %).
+const VOLUME60 = VOLUME.map(([, r]) => [60, r]);
 const ligne = (c) => c.consigne.ligne.charge;
 const haut = (c) => (c.consigne.haut ? c.consigne.haut.charge : null);
 
@@ -51,13 +53,13 @@ describe('186 — le plafond des reps de l\'habitude', () => {
     const c = envelope(l, { seancesSousConsigne: toutes(l) });
     expect(c.consigne.zone).not.toBe('lourd');
   });
-  test('A7 — 40 kg x 17, 17, 16 en Franc : 45 kg, la zone reste Volume', () => {
+  test('A7 — 60 kg x 17, 17, 16 en Franc : 65 kg, la zone reste Volume', () => {
     // 25/11/2026 (« Les chutes », §9.2 ter) : la séance d'origine, 17, 16, 15, finit à −2 reps sur des séries stables, donc la fois suivante garde sans test (voir ci-dessous) ;
     // le dépassement de deux crans se joue sur 17, 17, 16 (−1 : le niveau validé le tolère déjà).
-    const l = VOLUME.concat([[40, [17, 17, 16]]]);
+    const l = VOLUME60.concat([[60, [17, 17, 16]]]);
     const c = envelope(l, { reglage: 'franc', seancesSousConsigne: toutes(l) });
     expect(c.consigne.zone).toBe('volume');
-    expect(haut(c)).toBe(45);
+    expect(haut(c)).toBe(65);
     expect(c.consigne.fondement.crans).toBe(2);
   });
   test('A7 bis — 40 kg x 17, 16, 15 en Franc : −2 reps sur des séries stables, la fois suivante garde (tenue sans test, une fois), la zone reste Volume', () => {
@@ -69,46 +71,46 @@ describe('186 — le plafond des reps de l\'habitude', () => {
   });
 });
 
-describe('186 — les crans d\'un dépassement (barre, 40 kg, zone Volume 10-12)', () => {
-  const apres = (reps, o) => envelope(VOLUME.concat([[40, reps]]), o);
+describe('186 — les crans d\'un dépassement (barre, 60 kg, zone Volume 10-12)', () => {
+  const apres = (reps, o) => envelope(VOLUME60.concat([[60, reps]]), o);
   test('Franc : +2 reps, un cran ; +3 reps, deux crans', () => {
-    expect(haut(apres(14, { reglage: 'franc' }))).toBe(42.5);
-    expect(haut(apres(15, { reglage: 'franc' }))).toBe(45);
+    expect(haut(apres(14, { reglage: 'franc' }))).toBe(62.5);
+    expect(haut(apres(15, { reglage: 'franc' }))).toBe(65);
   });
   test('Normal : +5 reps, un cran ; +6 reps, deux crans', () => {
-    expect(haut(apres(17, { reglage: 'normal' }))).toBe(42.5);
-    expect(haut(apres(18, { reglage: 'normal' }))).toBe(45);
+    expect(haut(apres(17, { reglage: 'normal' }))).toBe(62.5);
+    expect(haut(apres(18, { reglage: 'normal' }))).toBe(65);
   });
   test('Normal : +50 % au-dessus du haut sur une zone basse (Lourd 3-5 : 8 reps = +60 %) = deux crans', () => {
     const l = [[100, 5], [100, 5], [100, 5], [100, 8]];
     expect(haut(envelope(l, { reglage: 'normal' }))).toBe(105);
   });
   test('Prudent : toujours un cran', () => {
-    const l = VOLUME.concat([[40, 20], [40, 20]]);
+    const l = VOLUME60.concat([[60, 20], [60, 20]]);
     const c = envelope(l, { reglage: 'prudent' });
     const crans = c.consigne.fondement.crans;
     expect(crans === undefined || crans === 1).toBe(true);
   });
-  test('au double du haut : trois crans au plus, et jamais plus de +15 %', () => {
+  test('au double du haut : trois crans au plus, et jamais plus de +10 % (le troisième, 67,5, serait à +12,5 %)', () => {
     const c = apres(24, { reglage: 'normal' });
     const h = haut(c);
-    expect(h).toBeLessThanOrEqual(40 * 1.15 + 1e-9);
-    expect(h).toBeGreaterThan(42.5);
+    expect(h).toBeLessThanOrEqual(60 * 1.10 + 1e-9);
+    expect(h).toBe(65);
   });
-  test('à 100 kg le troisième cran passe (7,5 % < 15 %) : trois crans', () => {
+  test('à 100 kg le troisième cran passe (7,5 % < 10 %) : trois crans', () => {
     const l = [[100, [11, 10, 10]], [100, [11, 10, 10]], [100, [11, 10, 10]], [100, [11, 10, 10]], [100, [24, 24, 24]]];
     const c = envelope(l, { reglage: 'normal' });
     expect(haut(c)).toBe(107.5);
     expect(c.consigne.fondement.crans).toBe(3);
   });
-  test('un débutant : 45 kg (12,5 %) dépasse 10 %, un seul cran', () => {
-    expect(haut(apres(15, { reglage: 'franc', debutant: true }))).toBe(42.5);
-    expect(haut(apres(15, { reglage: 'franc', debutant: false }))).toBe(45);
+  test('un débutant : un seul cran à la fois (décision 142), même quand deux passeraient sous 10 %', () => {
+    expect(haut(apres(15, { reglage: 'franc', debutant: true }))).toBe(62.5);
+    expect(haut(apres(15, { reglage: 'franc', debutant: false }))).toBe(65);
   });
-  test('B5 — Normal, 50 kg x 30 : le saut ne dépasse pas +15 %', () => {
+  test('B5 — Normal, 50 kg x 30 : le saut ne dépasse pas +10 %', () => {
     const l = [[50, [11, 10, 10]], [50, [11, 10, 10]], [50, [11, 10, 10]], [50, [30, 30, 30]]];
     const c = envelope(l, { reglage: 'normal' });
-    expect(haut(c)).toBeLessThanOrEqual(57.5 + 1e-9);
+    expect(haut(c)).toBeLessThanOrEqual(55 + 1e-9);
     expect(haut(c)).toBeGreaterThan(52.5);
   });
 });
@@ -177,7 +179,7 @@ describe('186 — « Passer en Séries longues »', () => {
     expect(T.verifierPlan(f, d.e).erreurs.filter((x) => /^I71/.test(x)).length).toBeGreaterThanOrEqual(1);
     const g = JSON.parse(JSON.stringify(d.p));
     g.exercices[0].consigne.fondement.crans = 2;
-    g.exercices[0].consigne.fondement.plafond = 0.15;
+    g.exercices[0].consigne.fondement.plafond = 0.10;
     g.exercices[0].consigne.ligne.charge = 40;
     g.exercices[0].consigne.haut = { charge: 52, vise: 8, n: 1 };
     expect(T.verifierPlan(g, d.e).erreurs.filter((x) => /^I71/.test(x)).length).toBe(1);

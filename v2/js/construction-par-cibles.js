@@ -117,9 +117,9 @@
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-  // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` (jamais un poids recopié).
+  // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` en comptage de composés (`{ compose: true }`, jamais un poids recopié).
   function volumeDeLaSeance(rt, cat) {
-    return racine.THSemaine.sommeDesSeries(liste(rt.exercices).map(function (l) { return { exo: cat[l.exercise_slug], n: Number(l.series) || 0 }; }));
+    return racine.THSemaine.sommeDesSeries(liste(rt.exercices).map(function (l) { return { exo: cat[l.exercise_slug], n: Number(l.series) || 0 }; }), { compose: true });
   }
   function volumeDeLaSemaine(routines, cat) {
     var tot = {};
@@ -139,7 +139,7 @@
   var POIDS = new WeakMap();   // par catalogue : slug → poids d'une série (la somme unique, mesurée une fois)
   function poidsDe(l, cat) {
     var m = POIDS.get(cat); if (!m) { m = {}; POIDS.set(cat, m); }
-    if (!m[l.exercise_slug]) m[l.exercise_slug] = racine.THSemaine.sommeDesSeries([{ exo: cat[l.exercise_slug], n: 1 }]);
+    if (!m[l.exercise_slug]) m[l.exercise_slug] = racine.THSemaine.sommeDesSeries([{ exo: cat[l.exercise_slug], n: 1 }], { compose: true });
     return m[l.exercise_slug];
   }
 

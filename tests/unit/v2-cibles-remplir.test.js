@@ -70,7 +70,7 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
   test('jamais plus de PAR_SEANCE séries sur un muscle dans une séance', () => {
     const trop = [];
     lignes.forEach((L) => L.res.routines.forEach((rt) => {
-      const v = Sem.sommeDesSeries(rt.exercices.map((l) => ({ exo: cat[l.exercise_slug], n: l.series })));
+      const v = Sem.sommeDesSeries(rt.exercices.map((l) => ({ exo: cat[l.exercise_slug], n: l.series })), { compose: true });
       Object.keys(v).forEach((m) => { if (v[m] > G.PAR_SEANCE + 1e-9) trop.push(L.id + ' ' + rt.nom + ' ' + m + ' ' + v[m]); });
     }));
     expect(trop).toEqual([]);

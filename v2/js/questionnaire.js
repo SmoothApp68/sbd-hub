@@ -523,7 +523,7 @@
     var depuis = f.depuis ? Modele().moisAnnee(f.depuis) : '';
     lignes.push({ libelle: 'Historique',
       valeur: f.seances + (f.seances > 1 ? ' séances' : ' séance') + (depuis ? ' · depuis ' + depuis : '') });
-    if (f.rythme) lignes.push({ libelle: 'Rythme (12 dernières semaines)', valeur: 'environ ' + f.rythme + ' par semaine' });
+    if (f.rythme) lignes.push({ libelle: 'Rythme habituel', valeur: 'environ ' + f.rythme + ' par semaine' });
     if (f.dureeMin) lignes.push({ libelle: 'Durée habituelle', valeur: '≈' + INSECABLE + en(f.dureeMin, 'min') });
     if (f.maximums && f.maximums.length) {
       lignes.push({

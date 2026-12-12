@@ -84,12 +84,6 @@ describe('G4 — les noms de période (Modele.libelleDePeriode) aux cas limites'
     expect(M.libelleDePeriode({ genre: 'mois', cle: '2025-09', forme: 'phrase' }, J)).toBe('en septembre 2025');
     expect(M.libelleDePeriode({ genre: 'mois', cle: '2026-09', forme: 'phrase' }, J)).toBe('en septembre');
   });
-  test('l’hiver chevauche deux années : « cet hiver » en janvier comme en décembre, « en hiver » une fois fini', () => {
-    const hiver = { genre: 'saison', debut: '2025-12-01', fin: '2026-02-28', ce: 'cet hiver', en: 'en hiver' };
-    expect(M.libelleDePeriode(hiver, '2026-01-15')).toBe('cet hiver');
-    expect(M.libelleDePeriode(hiver, '2025-12-01')).toBe('cet hiver');
-    expect(M.libelleDePeriode(hiver, '2026-03-01')).toBe('en hiver');
-  });
   test('un mois qui contient J se dit « ce mois-ci » en phrase, jamais le mois d’avant', () => {
     expect(M.libelleDePeriode({ genre: 'mois', cle: '2026-11', forme: 'phrase' }, J)).toBe('ce mois-ci');
     expect(M.libelleDePeriode({ genre: 'mois', cle: '2026-10', forme: 'phrase' }, J)).toBe('en octobre');

@@ -1,6 +1,6 @@
 /**
  * « Les paris en coulisse » (29/11/2026, maquette paris-en-coulisse validée) — le compte « le coach en a tenu N sur M »
- * quitte le récap de fin de séance, le mois, la saison et l'année ; il vit à UN endroit : Profil › À propos › À propos de ton coach.
+ * quitte le récap de fin de séance, le mois et l'année ; il vit à UN endroit : Profil › À propos › À propos de ton coach.
  *   · la page lit `faits.parisDuCoach` (un compte depuis le début, jamais par période) et ne calcule rien ;
  *   · « Pas tenu » en ambre, jamais en rouge, une ligne pas tenue se déplie sur « J'avais prévu… » ; 10 lignes, « Voir plus anciens » ;
  *   · sans pari vérifié : « Je n'ai encore vérifié aucun pari. », jamais « 0 sur 0 » ;

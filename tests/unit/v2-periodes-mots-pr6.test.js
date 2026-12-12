@@ -52,15 +52,10 @@ describe('G2 — Modele.libelleDePeriode : un nom de période ne s’écrit qu�
     expect(Modele.libelleDePeriode({ genre: 'mois', cle: '2026-10' }, new Date(2026, 9, 31, 23, 59))).toBe('ce mois-ci');
   });
 
-  test('année et saison : « cette année » / « en 2025 » ; « cet été » / « en été » selon que J est dans la saison', () => {
+  test('année : « cette année » / « en 2025 » ; la saison n’est plus un genre de période (12/12/2026)', () => {
     expect(Modele.libelleDePeriode({ genre: 'annee', cle: '2026' }, J)).toBe('cette année');
     expect(Modele.libelleDePeriode({ genre: 'annee', cle: '2025' }, J)).toBe('en 2025');
-    const ete = { genre: 'saison', ce: 'cet été', en: 'en été', debut: '2026-06-01', fin: '2026-08-31' };
-    expect(Modele.libelleDePeriode(ete, '2026-08-31')).toBe('cet été');
-    expect(Modele.libelleDePeriode(ete, J)).toBe('en été');
-    const hiver = { genre: 'saison', ce: 'cet hiver', en: 'en hiver', debut: '2025-12-01', fin: '2026-02-28' };
-    expect(Modele.libelleDePeriode(hiver, '2026-01-15')).toBe('cet hiver');   // l'hiver chevauche deux années
-    expect(Modele.libelleDePeriode(hiver, '2026-03-01')).toBe('en hiver');
+    expect(Modele.libelleDePeriode({ genre: 'saison', ce: 'cet été', en: 'en été', debut: '2026-06-01', fin: '2026-08-31' }, J)).toBe('');
   });
 
   test('sans jour lisible : jamais « ce / cette », toujours la période nommée', () => {

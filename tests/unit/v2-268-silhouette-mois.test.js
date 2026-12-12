@@ -59,7 +59,7 @@ describe('268 (F) — la silhouette du mois', () => {
     expect(plaque('femme').p.corps.sexe).toBe('femme');
     expect(plaque().p.corps.sexe).toBeNull();
   });
-  test('aucune silhouette sur une saison ni sans muscle travaillé', () => {
+  test('aucune silhouette sans muscle travaillé', () => {
     const b = Bilans.bilanDeLaPeriode({ periode: Bilans.periodeDuMois('2026-10'), aujourdhui: '2026-10-31', seances: [], exercices: CAT, pesees: [], paris: [] });
     const e = Annee.ecrans({ bilan: b, qui: 'aurel_br', jeu: null });
     const pl = e.find((x) => x.cle === 'plaque');

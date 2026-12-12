@@ -40,10 +40,10 @@ describe('179 — B-H1 : la santé, deux ensembles', () => {
     });
     COUPENT.concat(NE_COUPENT_PAS).forEach((q) => expect(A.estSante(q)).toBe(C.estSante(q)));
   });
-  test('la consigne du modèle porte le repli : une question qui parle du corps renvoie vers « J’ai mal »', () => {
+  test('la consigne du modèle porte le repli : une question qui parle du corps n’obtient aucune réponse du modèle (« J’ai mal » est retiré du produit)', () => {
     const index = fs.readFileSync(path.join(__dirname, '../../supabase/functions/demander-coach/index.ts'), 'utf8');
     const consigne = index.slice(index.indexOf('const CONSIGNE'), index.indexOf('function entetes'));
     expect(consigne).toMatch(/corps/);
-    expect(consigne).toMatch(/J\\'ai mal/);
+    expect(consigne).not.toMatch(/J\\'ai mal/);
   });
 });

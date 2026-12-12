@@ -123,7 +123,7 @@
       return (NOMS[x.groupe] || x.groupe) + ' ' + n(x.valeur, 1) + ' sur ' + n(x.min, 1) + ' à ' + n(x.max, 1);
     });
     var alt = sous[0].alternative;
-    return 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste' : sous.length + ' muscles restent') + ' sous leur plage (' + pires.join(', ') +
+    return 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste sous sa plage (' : sous.length + ' muscles restent sous leur plage (') + pires.join(', ') +
       ' séries par semaine).' + (alt ? ' Avec ' + alt + ', l\u2019écart se resserre.' : '');
   }
 

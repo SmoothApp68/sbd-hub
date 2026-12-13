@@ -13,10 +13,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 3,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -32,11 +32,11 @@
    "series": 3,
    "faites": [
     {
-     "charge": 73.0,
+     "charge": 73,
      "reps": 12
     },
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 10
     },
     {
@@ -49,12 +49,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -65,12 +65,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -86,12 +86,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -103,7 +103,7 @@
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -116,21 +116,21 @@
      "message": {
       "type": "plus_leger",
       "rang": 1,
-      "kg": 73.0,
+      "kg": 73,
       "reps": 12,
-      "prevue": 79.0
+      "prevue": 79
      }
     },
     {
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -154,12 +154,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -187,10 +187,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -206,15 +206,15 @@
    "series": 4,
    "faites": [
     {
-     "charge": 70.0,
+     "charge": 70,
      "reps": 12
     },
     {
-     "charge": 75.0,
+     "charge": 75,
      "reps": 12
     },
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 12
     }
    ],
@@ -223,17 +223,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -244,17 +244,17 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -270,17 +270,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -292,12 +292,12 @@
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -310,26 +310,26 @@
      "message": {
       "type": "plus_leger",
       "rang": 1,
-      "kg": 70.0,
+      "kg": 70,
       "reps": 12,
-      "prevue": 79.0
+      "prevue": 79
      }
     },
     {
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -342,7 +342,7 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -358,17 +358,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -401,10 +401,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -416,15 +416,15 @@
    "series": 4,
    "faites": [
     {
-     "charge": 73.0,
+     "charge": 73,
      "reps": 12
     },
     {
-     "charge": 73.0,
+     "charge": 73,
      "reps": 12
     },
     {
-     "charge": 73.0,
+     "charge": 73,
      "reps": 12
     }
    ],
@@ -433,43 +433,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -480,39 +480,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -520,31 +520,31 @@
      "message": {
       "type": "plus_leger",
       "rang": 1,
-      "kg": 73.0,
+      "kg": 73,
       "reps": 12,
-      "prevue": 79.0
+      "prevue": 79
      }
     },
     {
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -552,12 +552,12 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -568,22 +568,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -592,7 +592,7 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -611,10 +611,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 3,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -630,7 +630,7 @@
    "series": 3,
    "faites": [
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 12
     }
    ],
@@ -639,12 +639,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -655,12 +655,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -676,29 +676,29 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       }
@@ -706,7 +706,7 @@
      "message": {
       "type": "elan",
       "rang": 1,
-      "kg": 84.0,
+      "kg": 84,
       "reps": 12
      }
     }
@@ -714,7 +714,7 @@
   },
   {
    "id": "N05",
-   "titre": "Plus lourd qui ne tient pas : 84 × 9 — « pas encore », les lignes restent le plan",
+   "titre": "Plus lourd qui ne tient pas : 84 × 8 — « pas encore », les lignes restent le plan",
    "consigne": {
     "etat": "garde",
     "zone": {
@@ -722,10 +722,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 3,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -741,8 +741,8 @@
    "series": 3,
    "faites": [
     {
-     "charge": 84.0,
-     "reps": 9
+     "charge": 84,
+     "reps": 8
     }
    ],
    "attendu": [
@@ -750,12 +750,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -766,12 +766,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -787,12 +787,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -804,7 +804,7 @@
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -817,9 +817,9 @@
      "message": {
       "type": "pas_encore_soi",
       "rang": 1,
-      "kg": 84.0,
-      "reps": 9,
-      "palier": 79.0,
+      "kg": 84,
+      "reps": 8,
+      "palier": 79,
       "a_fond": false
      }
     }
@@ -827,7 +827,7 @@
   },
   {
    "id": "N06",
-   "titre": "Plus lourd pile au bas, sans effort noté : 84 × 10 — l'élan, et la suggestion d'effort",
+   "titre": "Plus lourd pile au bas, sans effort noté : 84 × 9 — l'élan, et la suggestion d'effort",
    "consigne": {
     "etat": "garde",
     "zone": {
@@ -835,10 +835,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 3,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -854,8 +854,8 @@
    "series": 3,
    "faites": [
     {
-     "charge": 84.0,
-     "reps": 10
+     "charge": 84,
+     "reps": 9
     }
    ],
    "attendu": [
@@ -863,12 +863,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -879,12 +879,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -900,29 +900,29 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       }
@@ -930,10 +930,10 @@
      "message": {
       "type": "effort_suggere",
       "rang": 1,
-      "kg": 84.0,
-      "reps": 10,
-      "palier": 79.0,
-      "retour": 79.0
+      "kg": 84,
+      "reps": 9,
+      "palier": 79,
+      "retour": 79
      }
     }
    ]
@@ -948,10 +948,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 3,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -967,7 +967,7 @@
    "series": 3,
    "faites": [
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 10,
      "rpe": 10
     }
@@ -977,12 +977,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -993,12 +993,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -1014,12 +1014,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -1031,7 +1031,7 @@
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -1044,9 +1044,9 @@
      "message": {
       "type": "pas_encore_soi",
       "rang": 1,
-      "kg": 84.0,
+      "kg": 84,
       "reps": 10,
-      "palier": 79.0,
+      "palier": 79,
       "a_fond": true
      }
     }
@@ -1062,10 +1062,10 @@
      "bas": 3,
      "haut": 5
     },
-    "palier": 130.0,
+    "palier": 130,
     "n": 4,
     "ligne": {
-     "charge": 130.0,
+     "charge": 130,
      "vise": 5
     },
     "haut": null
@@ -1077,11 +1077,11 @@
    "series": 4,
    "faites": [
     {
-     "charge": 135.0,
+     "charge": 135,
      "reps": 5
     },
     {
-     "charge": 135.0,
+     "charge": 135,
      "reps": 5
     }
    ],
@@ -1090,43 +1090,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       }
      ],
      "fantomes": [
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       },
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       },
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       },
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       }
@@ -1137,39 +1137,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "elan",
-       "charge": 135.0,
+       "charge": 135,
        "vise": 3
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 135.0,
+       "charge": 135,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       },
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       }
@@ -1177,7 +1177,7 @@
      "message": {
       "type": "elan",
       "rang": 1,
-      "kg": 135.0,
+      "kg": 135,
       "reps": 5
      }
     },
@@ -1185,22 +1185,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "elan",
-       "charge": 135.0,
+       "charge": 135,
        "vise": 3
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       },
       {
        "role": "ligne",
-       "charge": 130.0,
+       "charge": 130,
        "vise": 5
       }
      ],
@@ -1208,12 +1208,12 @@
       null,
       null,
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       },
       {
-       "charge": 130.0,
+       "charge": 130,
        "reps": 5,
        "source": "plan"
       }
@@ -1232,10 +1232,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -1251,7 +1251,7 @@
    "series": 4,
    "faites": [
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 15
     }
    ],
@@ -1260,17 +1260,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -1281,17 +1281,17 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -1307,17 +1307,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "coach",
        "charge": 81.3,
-       "vise": 10
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -1334,7 +1334,7 @@
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -1347,16 +1347,9 @@
      "message": {
       "type": "propose",
       "rang": 1,
-      "charges": [
-       81.3
-      ],
-      "marge": 3,
-      "kg": 79.0,
+      "kg": 79,
       "reps": 15,
-      "zone": [
-       10,
-       12
-      ]
+      "marge": 3
      }
     }
    ]
@@ -1371,10 +1364,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 3,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -1390,7 +1383,7 @@
    "series": 3,
    "faites": [
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 12,
      "rpe": 10
     }
@@ -1400,12 +1393,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -1416,12 +1409,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -1437,12 +1430,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 11
       },
       {
@@ -1454,7 +1447,7 @@
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 11,
        "source": "plan"
       },
@@ -1467,7 +1460,7 @@
      "message": {
       "type": "a_fond_suite",
       "rang": 1,
-      "kg": 79.0,
+      "kg": 79,
       "reps": 12,
       "vise": 11
      }
@@ -1484,10 +1477,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -1499,11 +1492,11 @@
    "series": 4,
    "faites": [
     {
-     "charge": 73.0,
+     "charge": 73,
      "reps": 12
     },
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 12
     }
    ],
@@ -1512,43 +1505,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -1559,39 +1552,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -1599,44 +1592,44 @@
      "message": {
       "type": "plus_leger",
       "rang": 1,
-      "kg": 73.0,
+      "kg": 73,
       "reps": 12,
-      "prevue": 79.0
+      "prevue": 79
      }
     },
     {
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       null,
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       }
@@ -1644,7 +1637,7 @@
      "message": {
       "type": "elan",
       "rang": 2,
-      "kg": 84.0,
+      "kg": 84,
       "reps": 12
      }
     }
@@ -1660,10 +1653,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -1675,11 +1668,11 @@
    "series": 4,
    "faites": [
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 12
     },
     {
-     "charge": 88.0,
+     "charge": 88,
      "reps": 12
     }
    ],
@@ -1688,43 +1681,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -1735,39 +1728,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       }
@@ -1775,7 +1768,7 @@
      "message": {
       "type": "elan",
       "rang": 1,
-      "kg": 84.0,
+      "kg": 84,
       "reps": 12
      }
     },
@@ -1783,35 +1776,35 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 88.0,
-       "vise": 10
+       "charge": 88,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 88.0,
-       "vise": 10
+       "charge": 88,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       null,
       {
-       "charge": 88.0,
+       "charge": 88,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 88.0,
+       "charge": 88,
        "reps": null,
        "source": "plan"
       }
@@ -1819,7 +1812,7 @@
      "message": {
       "type": "elan",
       "rang": 2,
-      "kg": 88.0,
+      "kg": 88,
       "reps": 12
      }
     }
@@ -1835,14 +1828,14 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 2,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
-     "charge": 90.0,
+     "charge": 90,
      "vise": 10,
      "k": 1
     }
@@ -1854,7 +1847,7 @@
    "series": 2,
    "faites": [
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 12
     }
    ],
@@ -1863,23 +1856,23 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "test",
-       "charge": 90.0,
+       "charge": 90,
        "vise": 10
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 90.0,
+       "charge": 90,
        "reps": 10,
        "source": "plan"
       }
@@ -1890,19 +1883,19 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "test",
-       "charge": 90.0,
+       "charge": 90,
        "vise": 10
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 90.0,
+       "charge": 90,
        "reps": 10,
        "source": "plan"
       }
@@ -1921,10 +1914,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -1936,15 +1929,15 @@
    "series": 4,
    "faites": [
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 15
     },
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 12
     },
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 12
     }
    ],
@@ -1953,43 +1946,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2000,22 +1993,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "coach",
        "charge": 81.3,
-       "vise": 10
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -2027,12 +2020,12 @@
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2040,38 +2033,31 @@
      "message": {
       "type": "propose",
       "rang": 1,
-      "charges": [
-       81.3
-      ],
-      "marge": 3,
-      "kg": 79.0,
+      "kg": 79,
       "reps": 15,
-      "zone": [
-       10,
-       12
-      ]
+      "marge": 3
      }
     },
     {
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "coach",
        "charge": 81.3,
-       "vise": 10
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -2079,12 +2065,12 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2095,22 +2081,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "coach",
        "charge": 81.3,
-       "vise": 10
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -2119,7 +2105,7 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2138,10 +2124,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -2153,11 +2139,11 @@
    "series": 4,
    "faites": [
     {
-     "charge": 84.0,
+     "charge": 84,
      "reps": 12
     },
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 12
     }
    ],
@@ -2166,43 +2152,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2213,39 +2199,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       }
@@ -2253,7 +2239,7 @@
      "message": {
       "type": "elan",
       "rang": 1,
-      "kg": 84.0,
+      "kg": 84,
       "reps": 12
      }
     },
@@ -2261,22 +2247,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -2284,12 +2270,12 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2308,10 +2294,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": {
@@ -2327,15 +2313,15 @@
    "series": 4,
    "faites": [
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 12
     },
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 12
     },
     {
-     "charge": 79.0,
+     "charge": 79,
      "reps": 15
     }
    ],
@@ -2344,12 +2330,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -2365,55 +2351,12 @@
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
-       "reps": 12,
-       "source": "plan"
-      },
-      {
-       "charge": 81.3,
-       "reps": 11,
-       "source": "plan"
-      },
-      {
-       "charge": 81.3,
-       "reps": 11,
-       "source": "plan"
-      }
-     ],
-     "message": null
-    },
-    {
-     "lignes": [
-      {
-       "role": "ligne",
-       "charge": 79.0,
-       "vise": 12
-      },
-      {
-       "role": "ligne",
-       "charge": 79.0,
-       "vise": 12
-      },
-      {
-       "role": "test",
-       "charge": 81.3,
-       "vise": 11
-      },
-      {
-       "role": "test",
-       "charge": 81.3,
-       "vise": 11
-      }
-     ],
-     "fantomes": [
-      null,
-      {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
@@ -2434,12 +2377,55 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
+       "vise": 12
+      },
+      {
+       "role": "test",
+       "charge": 81.3,
+       "vise": 11
+      },
+      {
+       "role": "test",
+       "charge": 81.3,
+       "vise": 11
+      }
+     ],
+     "fantomes": [
+      null,
+      {
+       "charge": 79,
+       "reps": 12,
+       "source": "plan"
+      },
+      {
+       "charge": 81.3,
+       "reps": 11,
+       "source": "plan"
+      },
+      {
+       "charge": 81.3,
+       "reps": 11,
+       "source": "plan"
+      }
+     ],
+     "message": null
+    },
+    {
+     "lignes": [
+      {
+       "role": "ligne",
+       "charge": 79,
+       "vise": 12
+      },
+      {
+       "role": "ligne",
+       "charge": 79,
        "vise": 12
       },
       {
@@ -2473,12 +2459,12 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
@@ -2505,7 +2491,7 @@
      "message": {
       "type": "test_suit",
       "rang": 3,
-      "kg": 79.0,
+      "kg": 79,
       "reps": 15,
       "marge": 4,
       "test": 81.3
@@ -2515,7 +2501,7 @@
   },
   {
    "id": "N17",
-   "titre": "Un élan sur un élan, pile au bas : 82 × 12 puis 84 × 10 — la suggestion revient à 82, la charge d'avant",
+   "titre": "Un élan sur un élan, pile au bas : 82 × 12 puis 84 × 9 — la suggestion revient à 82, la charge d'avant",
    "consigne": {
     "etat": "progression",
     "zone": {
@@ -2523,10 +2509,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -2538,12 +2524,12 @@
    "series": 4,
    "faites": [
     {
-     "charge": 82.0,
+     "charge": 82,
      "reps": 12
     },
     {
-     "charge": 84.0,
-     "reps": 10
+     "charge": 84,
+     "reps": 9
     }
    ],
    "attendu": [
@@ -2551,43 +2537,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2598,39 +2584,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 82.0,
-       "vise": 10
+       "charge": 82,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 82.0,
-       "vise": 10
+       "charge": 82,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 82.0,
-       "vise": 10
+       "charge": 82,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 82.0,
+       "charge": 82,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 82.0,
+       "charge": 82,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 82.0,
+       "charge": 82,
        "reps": null,
        "source": "plan"
       }
@@ -2638,7 +2624,7 @@
      "message": {
       "type": "elan",
       "rang": 1,
-      "kg": 82.0,
+      "kg": 82,
       "reps": 12
      }
     },
@@ -2646,35 +2632,35 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "elan",
-       "charge": 82.0,
-       "vise": 10
+       "charge": 82,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 84.0,
-       "vise": 10
+       "charge": 84,
+       "vise": 9
       }
      ],
      "fantomes": [
       null,
       null,
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       },
       {
-       "charge": 84.0,
+       "charge": 84,
        "reps": null,
        "source": "plan"
       }
@@ -2682,17 +2668,17 @@
      "message": {
       "type": "effort_suggere",
       "rang": 2,
-      "kg": 84.0,
-      "reps": 10,
-      "palier": 79.0,
-      "retour": 82.0
+      "kg": 84,
+      "reps": 9,
+      "palier": 79,
+      "retour": 82
      }
     }
    ]
   },
   {
    "id": "N18",
-   "titre": "Deux essais plus lourds qui ne tiennent pas : 84 × 9, puis 84 × 8 — « pas encore » une fois",
+   "titre": "Deux essais plus lourds qui ne tiennent pas : 84 × 8, puis 84 × 7 — « pas encore » une fois",
    "consigne": {
     "etat": "progression",
     "zone": {
@@ -2700,10 +2686,10 @@
      "bas": 9,
      "haut": 12
     },
-    "palier": 79.0,
+    "palier": 79,
     "n": 4,
     "ligne": {
-     "charge": 79.0,
+     "charge": 79,
      "vise": 12
     },
     "haut": null
@@ -2715,12 +2701,12 @@
    "series": 4,
    "faites": [
     {
-     "charge": 84.0,
-     "reps": 9
+     "charge": 84,
+     "reps": 8
     },
     {
-     "charge": 84.0,
-     "reps": 8
+     "charge": 84,
+     "reps": 7
     }
    ],
    "attendu": [
@@ -2728,43 +2714,43 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2775,39 +2761,39 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
      "fantomes": [
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }
@@ -2815,9 +2801,9 @@
      "message": {
       "type": "pas_encore_soi",
       "rang": 1,
-      "kg": 84.0,
-      "reps": 9,
-      "palier": 79.0,
+      "kg": 84,
+      "reps": 8,
+      "palier": 79,
       "a_fond": false
      }
     },
@@ -2825,22 +2811,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       },
       {
        "role": "ligne",
-       "charge": 79.0,
+       "charge": 79,
        "vise": 12
       }
      ],
@@ -2848,12 +2834,12 @@
       null,
       null,
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       },
       {
-       "charge": 79.0,
+       "charge": 79,
        "reps": 12,
        "source": "plan"
       }

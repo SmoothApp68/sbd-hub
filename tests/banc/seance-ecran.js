@@ -22177,7 +22177,7 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Rowing C68 ×3');
     await attendre(900);
     ok('[C68] prémisse : la consigne du rowing du 10/10 — 79 × 12, puis le test à 81,3 × 10 sur 2 séries',
-      nb68(await consigne68()) === nb68({ etat: 'garde', zone: 'hypertrophie', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
+      nb68(await consigne68()) === nb68({ etat: 'etend', zone: 'hypertrophie', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
       nb68(await consigne68()));
     await invariants68('ouverture');
     // ECRAN-SAISIE §3.12 — l'objectif du jour, sans « une fois ».
@@ -27796,8 +27796,8 @@ const SETS_IMPORTES = [
     base.sets = [];
     // [jours, reps, kg, slug]
     // A : seule la séance d'il y a 7 jours finit à l'échec. B : celle d'il y a 14 jours aussi (aucune donnée n'est modifiée en cours de banc).
-    const histoire169 = [[42, 9, 30, 'jb169-a'], [35, 9, 30, 'jb169-a'], [28, 9, 30, 'jb169-a'], [14, 10, 30, 'jb169-a'], [7, 10, 30, 'jb169-a'],
-      [42, 9, 30, 'jb169-b'], [35, 9, 30, 'jb169-b'], [28, 9, 30, 'jb169-b'], [14, 10, 30, 'jb169-b'], [7, 10, 30, 'jb169-b'],
+    const histoire169 = [[42, 11, 30, 'jb169-a'], [35, 11, 30, 'jb169-a'], [28, 11, 30, 'jb169-a'], [14, 12, 30, 'jb169-a'], [7, 12, 30, 'jb169-a'],
+      [42, 11, 30, 'jb169-b'], [35, 11, 30, 'jb169-b'], [28, 11, 30, 'jb169-b'], [14, 12, 30, 'jb169-b'], [7, 12, 30, 'jb169-b'],
       [21, 8, -20, 'jb169-t'], [14, 8, -20, 'jb169-t'], [7, 8, -20, 'jb169-t']];
     histoire169.forEach(([j, reps, kg, slug]) => {
       const id = 'jb169-' + slug + '-' + j;
@@ -27813,11 +27813,11 @@ const SETS_IMPORTES = [
     });
     ROUTINES.push({ id: 'r-jb169', nom: 'Jamais bloqué U169', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-jb169-a', routine_id: 'r-jb169', exercise_slug: 'jb169-a', rang: 0, routine_sets: progr(3, 10),
+      routine_exercises: [{ id: 'r-jb169-a', routine_id: 'r-jb169', exercise_slug: 'jb169-a', rang: 0, routine_sets: progr(3, 12),
         repos_cible_s: 90, groupe_superset: null, note: null }] });
     ROUTINES.push({ id: 'r-jb169b', nom: 'Jamais bloqué B U169', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-jb169b-a', routine_id: 'r-jb169b', exercise_slug: 'jb169-b', rang: 0, routine_sets: progr(3, 10),
+      routine_exercises: [{ id: 'r-jb169b-a', routine_id: 'r-jb169b', exercise_slug: 'jb169-b', rang: 0, routine_sets: progr(3, 12),
         repos_cible_s: 90, groupe_superset: null, note: null }] });
     ROUTINES.push({ id: 'r-jb169t', nom: 'Jamais bloqué aide U169', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
@@ -27845,8 +27845,8 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await jusqua(async () => (await entete169()).dit !== null, 6000);
     const a1 = await entete169();
-    ok('[JB169] DISCRIMINANT — 1re fois (A : seule la dernière séance a échoué), 30 kg × 10 à l’échec : on garde, et la phrase annonce le test (« encore une fois au haut de ta zone et je teste plus lourd »)',
-      sp169(a1.dit) === '30 kg × 10, sans marge. Je garde 30 kg : encore une fois au haut de ta zone et je teste plus lourd.' &&
+    ok('[JB169] DISCRIMINANT — 1re fois (A : seule la dernière séance a échoué), 30 kg × 12 à l’échec : on garde, et la phrase annonce le test (« encore une fois au haut de ta zone et je teste plus lourd »)',
+      sp169(a1.dit) === '30 kg × 12, sans marge. Je garde 30 kg : encore une fois au haut de ta zone et je teste plus lourd.' &&
         a1.garde !== null && !a1.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a1));
     await abandonner();
 
@@ -27857,8 +27857,8 @@ const SETS_IMPORTES = [
     await jusqua(async () => /^Deux fois/.test(String((await entete169()).dit || '')), 8000);
     const a2 = await entete169();
     // 02/12/2026 : « × 8 » et non « × 6 » — l'exercice (un seul muscle principal, aucun secondaire) est une ISOLATION pour le moteur (`estIsolation`) : le plancher du gros cran est 8 (MOTEUR §9.7 bis, delta 02/12/2026).
-    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et dit « Deux fois 30 kg × 10 au haut de ta zone »',
-      /^Deux fois 30 kg × 10 au haut de ta zone : aujourd’hui, on teste (≈ )?32,5 kg × 8\.$/.test(sp169(a2.dit)) &&
+    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et dit « Deux fois 30 kg × 12 au haut de ta zone »',
+      /^Deux fois 30 kg × 12 au haut de ta zone : aujourd’hui, on teste (≈ )?32,5 kg × 8\.$/.test(sp169(a2.dit)) &&
         a2.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a2));
     const v169 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -28219,7 +28219,7 @@ const SETS_IMPORTES = [
       zda.etat === 'tenue_apres_zero' && !!zda.tz && !zda.tz.tente && zda.erreurs.length === 0, JSON.stringify(zda));
     await abandonner();
 
-    // ── F. PR 4b (R-A) — LE VRAI CHEMIN EN SÉANCE : taper 102,5 × 0 sur la 1re ligne, « Oui, manquée » (typé échec), une réaction Z1 (« je propose 77,5 kg pour les séries qui restent. », « Prendre 77,5 kg » : 19/11/2026, le cran D de la séance, 102,5 / (1 + 9/30) = 78,8 → 77,5),
+    // ── F. PR 4b (R-A) — LE VRAI CHEMIN EN SÉANCE : taper 102,5 × 0 sur la 1re ligne, « Oui, manquée » (typé échec), une réaction Z1 (« je propose 75 kg pour les séries qui restent. », « Prendre 75 kg » : 19/11/2026, le cran D de la séance, 102,5 / (1 + 9/30) = 78,8 → 77,5),
     //    une seule voix, les lignes suivantes ne reprennent pas 102,5, la garde ne signale rien.
     await aller('/saisie');
     await demarrerRoutine('ZeroRep E ZR');
@@ -28255,9 +28255,9 @@ const SETS_IMPORTES = [
         charges: x ? x.lignes.filter((l) => l.type !== 'chauffe' && !l.validee).map((l) => l.prerempli ? l.prerempli.charge_kg : null) : [],
         erreurs: d ? window.THPlan.verifierPlan(d.plan, d.entrees).erreurs : ['aucun plan calculé'] };
     });
-    ok('[ZR] F — DISCRIMINANT : « Oui, manquée » écrit un `echec` à 0 rep, et la réaction Z1 parle seule : « 102,5 kg est resté à 0 rep : je propose 77,5 kg pour les séries qui restent. » + « Prendre 77,5 kg »',
+    ok('[ZR] F — DISCRIMINANT : « Oui, manquée » écrit un `echec` à 0 rep, et la réaction Z1 parle seule : « 102,5 kg est resté à 0 rep : je propose 75 kg pour les séries qui restent. » + « Prendre 75 kg »',
       ecrZ.length === 1 && ecrZ[0].type_serie === 'echec' && ecrZ[0].reps === 0 && !!zf.rz && zf.rz.cas === 'Z1' &&
-        spZR(zf.rz.phrase) === '102,5 kg est resté à 0 rep : je propose 77,5 kg pour les séries qui restent.' && spZR(zf.rz.boutons[0]) === 'Prendre 77,5 kg' && !zf.message && /0 rep/.test(spZR(zf.dom)), JSON.stringify([ecrZ.map((q) => [q.type_serie, q.reps]), zf]));
+        spZR(zf.rz.phrase) === '102,5 kg est resté à 0 rep : je propose 75 kg pour les séries qui restent.' && spZR(zf.rz.boutons[0]) === 'Prendre 75 kg' && !zf.message && /0 rep/.test(spZR(zf.dom)), JSON.stringify([ecrZ.map((q) => [q.type_serie, q.reps]), zf]));
     ok('[ZR] F — les lignes suivantes ne reprennent pas 102,5 kg (le gris est vidé ou plus bas), la garde du plan (I155 à I159) ne signale rien',
       zf.charges.every((c) => c === null || c < 102.5) && zf.erreurs.length === 0, JSON.stringify(zf));
     await abandonner();

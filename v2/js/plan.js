@@ -32,11 +32,7 @@
 
   var ROLES = { ligne: true, test: true, coach: true, retour: true, elan: true, hors: true };
 
-  function nombre(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombre(v) { return racine.THModele.nombreFini(v); }
   // 124 (audit du 16/10/2026, 01 #14) — « MÊME CHARGE » : l'arithmétique (au centième) est celle du moteur
   // (`THMoteur.memeCharge`, deux charges connues). Le plan compare aussi des lignes SANS charge : deux vides y sont
   // « la même », et le nom le dit — `memeCharge` du moteur rend faux dès qu'une charge manque.

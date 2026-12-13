@@ -127,11 +127,7 @@
                            libelle: nomAvant, en: 'en ' + nomAvant, a: 'à ' + nomAvant } };
   }
   // ── Les nombres ──────────────────────────────────────────────────────────
-  function nombre(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombre(v) { return Mo().nombreFini(v); }
   function centiemes(x) { return Math.round(Number(x) * 100); }
   // Des parts entières qui font 100 : les plus grands restes (à égalité, l'ordre donné).
   function pourcents(valeurs) {

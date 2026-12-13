@@ -2584,11 +2584,7 @@
     var EPSILON = 1e-9;                       // 100 × 1,15 vaut 114,99999… : une borne PILE n'est pas dépassée
     var GENRES_DE_QUESTION = ['hausse', 'baisse', 'zero', 'reps_haut', 'reps_bas'];
 
-    function nombreOuNul(v) {
-      if (v === null || v === undefined || v === '') return null;
-      var n = Number(v);
-      return isFinite(n) ? n : null;
-    }
+    function nombreOuNul(v) { return Modele.nombreFini(v); }
     function bouton(texte, action, principal, valeur) {
       var b = { texte: texte, action: action, principal: principal === true };
       if (valeur !== undefined) b.valeur = valeur;

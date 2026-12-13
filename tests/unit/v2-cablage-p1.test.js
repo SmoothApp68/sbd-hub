@@ -170,3 +170,18 @@ describe('P10 — le lundi, une seule règle (13/12/2026)', () => {
     expect(reste).toEqual([]);
   });
 });
+
+describe('P11 — un seul nombre fini (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('nombreFini', () => {
+    expect([Mo.nombreFini(null), Mo.nombreFini(undefined), Mo.nombreFini(''), Mo.nombreFini('abc'), Mo.nombreFini(Infinity)]).toEqual([null, null, null, null, null]);
+    expect([Mo.nombreFini(0), Mo.nombreFini('12.5'), Mo.nombreFini(-3)]).toEqual([0, 12.5, -3]);
+  });
+  test('la lecture stricte ne s’écrit plus qu’une fois', () => {
+    const fs = require('fs'), path = require('path');
+    const dir = path.join(__dirname, '../../v2/js');
+    const reste = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'modele.js' &&
+      /var n = Number\(v\);\s*return isFinite\(n\) \? n : null;/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+    expect(reste).toEqual([]);
+  });
+});

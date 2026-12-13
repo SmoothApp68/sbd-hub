@@ -146,11 +146,7 @@
 
   // ── Lecture des séries ───────────────────────────────────────────────────
 
-  function nombre(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombre(v) { return racine.THModele.nombreFini(v); }
 
   // `charger()` du Python écarte les lignes sans charge NI reps. Ce n'est pas
   // un détail de lecture de CSV : une série sans charge ne peut pas voter pour

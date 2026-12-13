@@ -2809,6 +2809,13 @@
     if (!l) return null;
     return jourDuNumeroCivil(Math.round(Date.parse(l + 'T00:00:00Z') / 864e5) + 7);
   }
+  // Un NOMBRE FINI lu tel quel (7 copies : bilans, moteur, plan, objectif, palier, parcours, faits) : null, undefined et '' donnent null, ce qui
+  // n'est pas fini aussi. Différent de `lireNombre` (qui lit aussi « 12,5 » et les espaces d'un champ saisi) : ici, une valeur déjà typée.
+  function nombreFini(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
@@ -4260,6 +4267,7 @@
     majuscule: majuscule,
     mediane: mediane,
     copieProfonde: copieProfonde,
+    nombreFini: nombreFini,
     rangDansLaSemaine: rangDansLaSemaine,
     rangDuNumero: rangDuNumero,
     lundiDuJour: lundiDuJour,

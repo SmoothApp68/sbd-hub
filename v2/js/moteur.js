@@ -209,11 +209,7 @@
 
   // ── Lecture ──────────────────────────────────────────────────────────────
 
-  function nombre(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombre(v) { return Modele().nombreFini(v); }
 
   // ⚠️ UN INSTANT, EN MILLISECONDES — PLUS UNE CHAÎNE (corrigé le 19/09/2026,
   // 48b-3, MOTEUR §9.12).

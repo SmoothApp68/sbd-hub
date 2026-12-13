@@ -3113,6 +3113,7 @@
           poserGesteSocial(Object.assign({ geste: G.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
         } });
     }
+    if (cercle !== Social.MOI) menu.push({ geste: 'signaler', texte: 'Signaler', sur: function () { ouvrirFeuilleSignalement(p, lui); } });
     var texteBouton = Social.boutonDe(p, cercle);
     var attend = gestesEnAttente().some(function (d) { return horsGuilde(d) && !estReaction(d) && (d.autre ? d.autre === p.id : d.pseudo === p.pseudo); });
     var etatTexte = cercle === Social.MOI ? 'C’est toi' : (Social.etatDe(p, cercle) || (p.compte_prive ? 'Compte privé' : null));
@@ -4401,6 +4402,39 @@
     });
   }
 
+  // ── Signaler un compte : la feuille (maquette validée le 13/12/2026) ──
+  // Une écriture directe, pas la file : elle demande le réseau et le dit. Le signalé n'est jamais prévenu.
+  function ouvrirFeuilleSignalement(p, lui) {
+    var etat = { choisi: null, mot: '', etat: 'choix', message: null };
+    function dessiner() {
+      Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
+        titre: 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
+        texteBloquer: 'Bloquer ' + p.pseudo,
+        surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
+        surMot: function (t) { etat.mot = t; },
+        surEnvoyer: async function () {
+          if (!etat.choisi || etat.etat === 'envoi') return;
+          etat.etat = 'envoi'; dessiner();
+          try {
+            await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
+            etat.etat = 'envoye'; etat.message = Social.PHRASES_SIGNALEMENT.envoye;
+          } catch (e) {
+            console.warn('Signalement :', texteErreur(e));
+            etat.etat = 'erreur'; etat.message = Social.phraseDeRefusDeSignalement(e);
+          }
+          dessiner();
+        },
+        surBloquer: function () {
+          fermerVoile();
+          poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
+        },
+        surFermer: fermerVoile
+      });
+    }
+    dessiner();
+    ouvrirVoile($('feuille-seance'));
+  }
+
   // ── Trouver des amis (＋) ──
   function personneDeRecherche(x, liens) {
     var suivis = {}, demandes = {}, abonnes = {};
@@ -4482,7 +4516,8 @@
         social.resultats = { texte: t, lignes: r };
         dessinerResultats();
       } catch (e) {
-        Rendu.rendreResultatsAmis($('social-resultats'), { etat: 'erreur', message: erreurSociale(e, 'la recherche') });
+        Rendu.rendreResultatsAmis($('social-resultats'), { etat: 'erreur',
+          message: Social.rechercheLimitee(e) ? Social.PHRASES_SIGNALEMENT.rechercheLimitee : erreurSociale(e, 'la recherche') });
       }
     }, 250);
   }

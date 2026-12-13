@@ -1197,6 +1197,12 @@
     return (Array.isArray(d) ? d[0] : d) || null;
   }
   async function socialRechercher(debut) { return (await rpc('social_rechercher', { p_debut: debut })) || []; }
+  // Signaler un compte (v2_160) : une écriture, hors de `rpc` qui ne lit que ; la base borne à 10 par jour (`signalement_plafond`).
+  async function socialSignaler(pseudo, motif, mot) {
+    var r = await client().rpc('social_signaler', { p_pseudo: pseudo, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
   async function socialFil() { return (await rpc('social_fil')) || []; }
   async function socialLiens() { return (await rpc('social_liens')) || []; }
   async function socialRecordsSeance(id) { return (await rpc('social_records_seance', { p_session: id })) || []; }
@@ -1422,7 +1428,7 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialFil: socialFil,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

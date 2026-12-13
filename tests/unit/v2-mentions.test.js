@@ -19,7 +19,7 @@ describe('212 — pages légales', () => {
   });
   test('les mentions disent l’éditeur, Cloudflare et Supabase UE', () => {
     const t = JSON.stringify(M.page('mentions'));
-    expect(t).toMatch(/Aurélien, à titre personnel/);
+    expect(t).toMatch(/Aurélien Broucke, à titre personnel/);
     expect(t).toMatch(/Cloudflare/);
     expect(t).toMatch(/Irlande, eu-west-1/);
   });

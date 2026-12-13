@@ -21461,7 +21461,7 @@
       aideMdp: $('aide-mdp'), bouton: $('btn-connexion'),
       bascule: $('btn-bascule-entree'), basculeAvant: $('entree-bascule-avant'),
       champEmail: $('champ-email'), champMdp: $('champ-mdp'), message: $('erreur-connexion'),
-      age15: $('env-age15'), conditions: $('entree-conditions'), legal: $('entree-legal'), surMentions: ouvrirMentions,
+      age18: $('env-age18'), conditions: $('entree-conditions'), legal: $('entree-legal'), surMentions: ouvrirMentions,
       captcha: $('captcha-zone'), captchaActif: Auth.captcha.actif()
     };
   }
@@ -21517,7 +21517,7 @@
     $('erreur-connexion').textContent = '';
     $('aide-pseudo').textContent = '';
     $('champ-mdp').value = '';
-    $('champ-age15').checked = false;   // 212
+    $('champ-age18').checked = false;   // 212
     pseudoPris = null;
     if (sondePseudo) { racine.clearTimeout(sondePseudo); sondePseudo = null; }
     var c = champsEntree();
@@ -21536,7 +21536,7 @@
       pseudo: $('champ-pseudo').value,
       email: $('champ-email').value.trim(),
       mdp: $('champ-mdp').value,
-      age15: $('champ-age15').checked,
+      age18: $('champ-age18').checked,
       pseudoPris: pseudoPris
     };
   }
@@ -21992,7 +21992,7 @@
     ['champ-email', 'champ-mdp'].forEach(function (id) {
       $(id).addEventListener('input', majBoutonEntree);
     });
-    $('champ-age15').addEventListener('change', majBoutonEntree);   // 212
+    $('champ-age18').addEventListener('change', majBoutonEntree);   // 212
     // 91 — le groupe de séance : le retour de sa vue, et le direct relu environ toutes les 20 s (en séance ou dans un
     // groupe seulement ; une lecture qui échoue ne dit rien).
     $('btn-retour-groupe').addEventListener('click', fermerVueGroupe);

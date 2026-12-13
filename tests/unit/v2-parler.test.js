@@ -27,9 +27,9 @@ describe('trier : le tri local, jamais l’IA pour le sensible', () => {
     const t = P.trier('combien de kcal par jour');
     expect(t).toMatchObject({ sujet: 'alimentation', texte: 'Je ne parle pas d’alimentation.', puces: [] });
   });
-  test('corps : « Tu veux le travailler plus ou le ménager ? » et une puce', () => {
+  test('corps : « Tu veux le travailler davantage ? » et une puce', () => {
     const t = P.trier('mon épaule ?');
-    expect(t.texte).toBe('Tu veux le travailler plus ou le ménager ?');
+    expect(t.texte).toBe('Tu veux le travailler davantage ?');
     expect(t.puces.map((x) => x.libelle)).toEqual(['Priorités']);
   });
   test('une phrase ordinaire n’est pas triée : elle peut partir', () => {

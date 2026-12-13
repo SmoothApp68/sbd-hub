@@ -161,7 +161,7 @@ describe('niveau 1 — réglage × objectif', () => {
   test('Forme : Prudent toujours, et le rappel « J’ai mal » dit tôt', () => {
     const d = r({ objectif: 'forme', reps: 9 });
     expect(d.garde).toBe(2);
-    expect(d.rappelMal).toBe(true);
+    expect(d.rappelMal).toBeUndefined();
     expect(r(Object.assign({ objectif: 'forme' }, sous)).charge.action).toBe('baisse');
   });
 });
@@ -181,7 +181,7 @@ describe('niveau 1 — les contextes', () => {
   test('zone à ménager ou douleur la veille : le rappel, jamais pousser', () => {
     ['zoneAMenager', 'douleurHier'].forEach((cle) => {
       const d = r({ reglage: 'franc', reps: 6, vise: 10, bas: 8, sousZoneAvant: 0, [cle]: true });
-      expect(d.rappelMal).toBe(true);
+      expect(d.rappelMal).toBeUndefined();
       expect(d.leviers).not.toContain('rest_pause');
       expect(d.leviers).not.toContain('degressive');
     });

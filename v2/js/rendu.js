@@ -5036,7 +5036,7 @@
 
   // 193-4 (MOTEUR §9.32) — LA SEMAINE DE TEST dans la séance : la barre testée aujourd'hui (la montée, la consigne, le « Pourquoi », la
   // mesure, les gestes) et, sur un accessoire, une ligne. Tout vient du plan (`vue.semaineDeTest`) ; rien n'est recalculé ici.
-  var ARRETS_DU_TEST = { mal: 'Tu as mal : on ne teste pas ce mouvement.', sans_marge: 'Ton premier essai n’a rien laissé : on s’arrête là, ton max aujourd’hui est lu sur lui.',
+  var ARRETS_DU_TEST = { sans_marge: 'Ton premier essai n’a rien laissé : on s’arrête là, ton max aujourd’hui est lu sur lui.',
     rate: 'Un essai raté : on s’arrête là.', technique: 'La technique lâche : on s’arrête là.', sans_cran: 'Rien de plus lourd à ta salle : on s’arrête là.' };
   function carteDeTest(t, iExo, vue) {
     var M = function () { return racine.THModele; };
@@ -10487,8 +10487,8 @@
       }
     }
     if (vue.aideMdp) vue.aideMdp.hidden = !inscription;
-    // 212 — la case « 15 ans ou plus » et la ligne des conditions n'existent qu'à l'inscription.
-    if (vue.age15) vue.age15.hidden = !inscription;
+    // 212 — la case « 18 ans ou plus » et la ligne des conditions n'existent qu'à l'inscription.
+    if (vue.age18) vue.age18.hidden = !inscription;
     if (vue.conditions) {
       vue.conditions.hidden = !inscription;
       if (inscription && !vue.conditions.firstChild) {

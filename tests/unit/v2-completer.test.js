@@ -133,3 +133,43 @@ describe('66C — completer est pure, et lit la colonne `habilete`', () => {
       expect([f, src.split(f).length - 1]).toEqual([f, 1]));
   });
 });
+
+describe('13/12/2026 — le plafond borne l’AJOUT du complément (une table : `Modele.PLAFONDS_DE_SERIES`)', () => {
+  // « serie-de-plus » ajoute deux séries d'élévations latérales (de 3 à 5) : on abaisse le plafond le temps du test pour voir l'ajout s'arrêter
+  // à lui (un volume réel à 20 séries demanderait un cas de vingt lignes ; la fonction lue est la même).
+  const T = global.THModele.PLAFONDS_DE_SERIES;
+  const avant = Object.assign({}, T);
+  afterEach(() => { Object.assign(T, avant); });
+  const lateral = (s) => s.routines.reduce((t, r) => t + r.exercices.reduce((u, x) => u + (x.exercise_slug === 'elevation_laterale_haltere' ? x.series : 0), 0), 0);
+  const entree = () => entreeDe(cas('serie-de-plus'));
+  test('sans plafond bas, l’ajout va jusqu’à 5 séries (le témoin : le cas de référence)', () => {
+    expect(lateral(G.completer(entree()))).toBe(5);
+  });
+  test('l’ajout s’arrête au plafond de la semaine', () => {
+    T.semaine = 4; T.priorite = 4;
+    const e = entree();
+    const s = G.completer(e);
+    expect(lateral(s)).toBe(4);
+    expect(G.verifierComplement(e, s)).toEqual([]);
+  });
+  test('un muscle d’une zone prioritaire (hors sèche) monte jusqu’au plafond « priorité »', () => {
+    T.semaine = 4; T.priorite = 5;
+    const e = entree();
+    e.priorites = ['epaules'];
+    expect(lateral(G.completer(e))).toBe(5);
+  });
+  test('un volume DÉJÀ au-dessus du plafond n’est jamais retiré (V1), seul l’ajout est borné', () => {
+    T.semaine = 2; T.priorite = 2;
+    const e = entree();
+    const s = G.completer(e);
+    expect(lateral(s)).toBe(3);                                         // les 3 séries d'avant, aucune de plus ni de moins
+    expect(G.verifierComplement(e, s)).toEqual([]);
+  });
+  test('V6 mord SEUL : une série de plus au-dessus du plafond se voit', () => {
+    T.semaine = 4; T.priorite = 4;
+    const e = entree();
+    const t = copie(G.completer(e));
+    ligne(t, 'Haut', 'elevation_laterale_haltere').series += 1;
+    expect(G.verifierComplement(e, t)).toEqual(['V6 deltoide_lateral au-dessus du plafond']);
+  });
+});

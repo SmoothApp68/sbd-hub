@@ -18,7 +18,7 @@ const bloc = (o) => Object.assign({ id: 'b1', dossier: 'Haut', zone: 'hypertroph
 const FAM = { [SQUAT]: SQUAT, [COUCHE]: COUCHE, [SOULEVE]: SOULEVE, curl_biceps: null };
 
 describe('221 — les zones proposées suivent l’objectif', () => {
-  test.each([['force', ['lourd', 'mix']], ['forme', ['lourd', 'mix']], ['calisthenie', ['lourd', 'mix']], [null, ['lourd', 'mix']],
+  test.each([['force', ['lourd', 'mix']], ['forme', ['lourd', 'mix']], ['calisthenie', ['lourd', 'mix']], [null, ['lourd', 'mix', 'hypertrophie']],
     ['muscle', ['lourd', 'mix', 'hypertrophie']], ['les_deux', ['lourd', 'mix', 'hypertrophie']]])('%s', (o, zones) => {
     expect(M.zonesDeBloc(o)).toEqual(zones);
   });

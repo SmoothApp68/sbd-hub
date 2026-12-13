@@ -218,6 +218,7 @@ function bac(options) {
     rendreProfilEcran: () => { journal.profilRendu++; journal.ordre.push('profil'); },
     afficherSaisie: () => { journal.saisie++; journal.ordre.push('saisie'); return Promise.resolve(); },
     ouvrirApercuProgramme: () => { journal.apercus++; journal.ordre.push('apercu'); return Promise.resolve(); },
+    aUnHistorique: () => null,
     plusTardQuestionnaire: () => {}, choisirDansQuestionnaire: () => {}, saisirDansQuestionnaire: () => {},
     ouvrirDureeDuQuestionnaire: () => {}, changerDepuisLeRecap: () => {}, terminerQuestionnaire: () => {},
     Date, Object, Array, Promise
@@ -291,6 +292,35 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.questionnaire).toBeNull();
     expect(b.journal.ordre.filter((x) => x === 'saisie' || x === 'apercu')).toEqual(['saisie', 'apercu']);
     expect(b.journal.apercus).toBe(1);
+  });
+
+  test('13/12/2026 — Muscle sans historique : les jours, puis « Comment veux-tu travailler tes muscles ? », puis l’aperçu ; le choix s’écrit', async () => {
+    require('../../v2/js/construction-par-cibles.js');
+    const b = bac({ profil: { seances_par_semaine: 3, objectif: 'muscle' } });
+    b.appel('refaireMonProgramme()');
+    const q = b.ctx.questionnaire;
+    q.rep.objectif = 'muscle';
+    b.ctx.continuerQuestionnaire();                                          // les jours : écrits (inchangés ici), puis la question
+    expect(q.ecran).toBe('volume');
+    expect(b.journal.apercus).toBe(0);
+    expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
+    q.rep.volume = 'charge';
+    b.ctx.continuerQuestionnaire();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(b.journal.poses).toEqual([{ volume_programme: 'charge' }]);
+    expect(b.ctx.questionnaire).toBeNull();
+    expect(b.journal.apercus).toBe(1);
+  });
+
+  test('13/12/2026 — « Retour » depuis la question ramène aux jours, sans rien écrire', () => {
+    require('../../v2/js/construction-par-cibles.js');
+    const b = bac({ profil: { seances_par_semaine: 3, objectif: 'muscle' } });
+    b.appel('refaireMonProgramme()');
+    b.ctx.questionnaire.rep.objectif = 'muscle';
+    b.ctx.continuerQuestionnaire();
+    b.ctx.reculerQuestionnaire();
+    expect(b.ctx.questionnaire.ecran).toBe('construit');
+    expect(b.journal.poses).toEqual([]);
   });
 
   test('inchangé : rien à écrire, l’aperçu s’ouvre quand même', async () => {

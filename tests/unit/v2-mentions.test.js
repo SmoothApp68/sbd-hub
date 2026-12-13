@@ -10,12 +10,12 @@ describe('212 — pages légales', () => {
   test('quatre pages : mentions, confidentialité, santé, crédits (218)', () => {
     expect(M.pages().map((p) => p.cle)).toEqual(['mentions', 'confidentialite', 'sante', 'credits']);
   });
-  test('la ligne contact est cachée tant qu’elle vaut le marqueur (qui reste dans le code)', () => {
-    expect(M.CONTACT).toBe('À COMPLÉTER');
-    expect(M.contactAffichable()).toBe(false);
+  test('la ligne contact s’affiche dès que le contact est renseigné, jamais le marqueur', () => {
+    expect(M.CONTACT).not.toBe(M.A_COMPLETER);
+    expect(M.contactAffichable()).toBe(true);
     const txt = JSON.stringify(M.pages());
     expect(txt).not.toMatch(/À COMPLÉTER/);
-    expect(M.page('mentions').blocs.some((b) => b.titre === 'Contact')).toBe(false);
+    expect(M.page('mentions').blocs.some((b) => b.titre === 'Contact' && b.texte === M.CONTACT)).toBe(true);
   });
   test('les mentions disent l’éditeur, Cloudflare et Supabase UE', () => {
     const t = JSON.stringify(M.page('mentions'));

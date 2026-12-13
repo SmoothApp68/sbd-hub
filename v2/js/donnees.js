@@ -1075,7 +1075,9 @@
     // 11/12/2026 — « Parler au coach » : l'accord (timestamptz NULL). FACULTATIVE : absente, le profil se lit sans elle.
     'coach_parler_accord_a, ' +
     // 12/12/2026 — le contrat Winter Arc (jsonb NULL, v2_159). FACULTATIVE : absente, le profil se lit sans elle.
-    'winter_arc';
+    'winter_arc, ' +
+    // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (text NULL, CHECK leger · standard · charge). FACULTATIVE : absente, le profil se lit sans elle.
+    'volume_programme';
 
   // ⚠️ 104 — UNE COLONNE FACULTATIVE NE CASSE JAMAIS LE PROFIL (le défaut de #418). Nommer une colonne que la base
   // n'a pas encore (migration pas lancée) fait échouer la lecture ENTIÈRE (`42703`, « column … does not exist ») et
@@ -1083,7 +1085,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'volume_programme'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1197,6 +1199,12 @@
     return (Array.isArray(d) ? d[0] : d) || null;
   }
   async function socialRechercher(debut) { return (await rpc('social_rechercher', { p_debut: debut })) || []; }
+  // Signaler un compte (v2_160) : une écriture, hors de `rpc` qui ne lit que ; la base borne à 10 par jour (`signalement_plafond`).
+  async function socialSignaler(pseudo, motif, mot) {
+    var r = await client().rpc('social_signaler', { p_pseudo: pseudo, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
   async function socialFil() { return (await rpc('social_fil')) || []; }
   async function socialLiens() { return (await rpc('social_liens')) || []; }
   async function socialRecordsSeance(id) { return (await rpc('social_records_seance', { p_session: id })) || []; }
@@ -1422,7 +1430,7 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialFil: socialFil,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

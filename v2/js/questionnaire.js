@@ -46,9 +46,10 @@
   var TOI = 'toi', BUT = 'but', PRIORITES = 'priorites', TEMPS = 'temps', PROGRAMME = 'programme';
   var CONSTRUIT = 'construit';   // l'écran 8b (60-4) : « Construis-le-moi »
   var COACH = 'coach', RECAP = 'recap';
+  var VOLUME = 'volume';   // 13/12/2026 : « Comment veux-tu travailler tes muscles ? » — Muscle, programme construit, sans historique
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
   var ECRANS = [ANCIENNETE, SAIT, SALLE, RAIDES, RECENTE, TOI, BUT, DEPART, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
-                COACH, RECAP];
+                VOLUME, COACH, RECAP];
 
   // L'écran 3a (« Ce que je sais ») ET l'écran 3b (« Sans historique ») : l'un
   // OU l'autre. 3a si la personne a au moins une séance en base et n'a pas
@@ -80,6 +81,16 @@
   // même écriture (`Profil.preparerChamps`), pas de second tunnel (CADRAGE : « l'onboarding, c'est le profil »).
   var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, SALLE, BUT, PROGRAMME];
 
+  // 13/12/2026 — le volume ne se demande que là où la construction par cibles le lit : le but Muscle, un programme à construire
+  // (« Construis-le-moi », ou « Refaire mon programme »), sans historique (avec lui, `completer` part des habitudes, pas du volume).
+  function volumeVisible(contexte) {
+    var c = contexte || {};
+    // « Muscle seulement » est une décision de la construction (`THCibles.ciblesPour` rend `null` ailleurs), jamais un but comparé ici.
+    var Cibles = racine.THCibles;
+    if (!Cibles || Cibles.ciblesPour({ objectif: c.objectif }) === null || aUnHistorique(c)) return false;
+    return c.refaire === true || (c.aDesRoutines === false && c.programme === 'construis');
+  }
+
   function ecransVisibles(contexte) {
     var avec = aUnHistorique(contexte);
     if (contexte && contexte.court) {
@@ -96,6 +107,7 @@
       if (id === RECENTE) return aUneAnnee(contexte) && !(contexte && contexte.aDesSeances);
       if (id === PROGRAMME) return !!contexte && contexte.aDesRoutines === false;
       if (id === CONSTRUIT) return !!contexte && contexte.aDesRoutines === false && contexte.programme === 'construis';
+      if (id === VOLUME) return volumeVisible(contexte);
       return true;
     });
   }
@@ -209,6 +221,7 @@
       programme: Profil().libelleDe(Profil().PROGRAMMES, p.programme_choix) ? p.programme_choix : null,
       // 194-1 — `null` : pas répondu ; `[]` : aucune.
       raides: Profil().zonesRaidesValides(p.zones_raides),
+      volume: Profil().volumeDe(p),   // 13/12/2026 : `null` = pas répondu
       coach: coachDe(p)
     };
   }
@@ -270,7 +283,7 @@
     if (id === PROGRAMME) return !!r.programme && (!court || r.programme !== 'construis' || (joursValides(r.seances) && dureeValide(r.duree)));
     if (id === CONSTRUIT) return joursValides(r.seances);
     if (id === COACH) return !!r.coach;
-    return true;
+    return true;   // VOLUME comprise : facultatif, sans réponse « Un bon rythme » reste le défaut de la construction
   }
 
   // ── LE BANDEAU NE PARLE QUE D'UNE RÉPONSE UTILE (décision du 27/11/2026, n° 59) ──
@@ -373,6 +386,7 @@
     } else if (id === RAIDES) entrees = Array.isArray(r.raides) ? { zones_raides: r.raides } : null;
     else if (id === RECENTE) entrees = null;   // rien en base : les séries partent au programme construit (`seriesRecentes`)
     else if (id === CONSTRUIT) entrees = { seances_par_semaine: seancesAEcrire(r) };
+    else if (id === VOLUME) entrees = Profil().volumeDe({ volume_programme: r.volume }) ? { volume_programme: r.volume } : null;
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
     return {
@@ -422,7 +436,7 @@
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
   var CHOIX = ['depuis', 'notees', 'seances', 'duree', 'dureeMoins', 'sexe', 'objectif', 'phase',
-               'temps', 'materiel', 'programme', 'coach', 'salleOuverte', 'dep_pistol'];
+               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol'];
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);
@@ -939,6 +953,18 @@
     };
   }
 
+  // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » : trois façons, dites par ce que la personne ressent (les libellés et
+  // les phrases sont ceux de `Profil.VOLUMES`, aucun nombre de séries par muscle). Facultatif.
+  function ecranVolume(etat) {
+    var options = Profil().VOLUMES.map(function (v) { return { cle: v.cle, libelle: v.libelle, sous: v.sous }; });
+    return {
+      id: VOLUME, etape: 'Ta façon de travailler',
+      titre: 'Comment veux-tu travailler tes muscles ?',
+      voix: 'Ça règle combien d’exercices je mets dans chaque séance. Sans réponse, je pars sur « Un bon rythme ». Tu pourras le changer plus tard.',
+      blocs: [{ type: 'options', cle: 'volume', valeur: etat.rep.volume, options: options }]
+    };
+  }
+
   function ecranCoach(etat) {
     var options = Profil().RYTHMES.map(function (r) { return { cle: r.cle, libelle: r.libelle, sous: r.phrase }; });
     options.push({ cle: 'carnet', libelle: Profil().libelleDe(Profil().INTENTIONS, 'entretien'),
@@ -995,6 +1021,9 @@
     var programme = visibles.indexOf(PROGRAMME) >= 0
       ? [{ libelle: 'Programme', valeur: choixProgramme, ecran: PROGRAMME }]
       : [];
+    var volume = visibles.indexOf(VOLUME) >= 0
+      ? [{ libelle: 'Ta façon de travailler', valeur: (rep.volume && Profil().libelleDe(Profil().VOLUMES, rep.volume)) || 'Un bon rythme (par défaut)', ecran: VOLUME }]
+      : [];
     return {
       id: RECAP, etape: 'C’est noté',
       titre: 'Voici ce que j’ai compris.',
@@ -1016,7 +1045,7 @@
             ? Modele().kgTexte(Moteur().plusPetitDisquePresent(materielDe(rep))) : tiret, ecran: SALLE },
         { libelle: 'Barre de traction', valeur: rep.barreTraction === true ? 'Oui' : rep.barreTraction === false ? 'Non' : tiret, ecran: SALLE },
         { libelle: 'Zones raides', valeur: Array.isArray(rep.raides) ? (rep.raides.length ? rep.raides.map(function (z) { return Profil().libelleDe(Profil().ZONES_RAIDES, z) || z; }).join(', ') : 'Aucune') : tiret, ecran: RAIDES }
-      ]).concat(programme, [
+      ]).concat(programme, volume, [
         { libelle: 'Coach', valeur: coach || tiret, ecran: COACH }
       ]) }].concat(premiereSeance(rep, etat))
     };
@@ -1057,6 +1086,7 @@
   FABRIQUES[TEMPS] = ecranTemps;
   FABRIQUES[PROGRAMME] = ecranProgramme;
   FABRIQUES[CONSTRUIT] = ecranConstruit;
+  FABRIQUES[VOLUME] = ecranVolume;
   FABRIQUES[COACH] = ecranCoach;
   FABRIQUES[RECAP] = ecranRecap;
 
@@ -1082,11 +1112,12 @@
     };
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre, pas de « Plus tard », un
     // retour qui ramène au Profil, et un bouton qui dit où il mène (le même que sur la maquette de l'écran).
-    if (e.refaire && id === CONSTRUIT) {
+    // 13/12/2026 — la question du volume (Muscle, sans historique) suit les jours : « Continuer » sur les jours, « Voir mon programme » sur la dernière.
+    if (e.refaire && (id === CONSTRUIT || id === VOLUME)) {
       vue.progression = null;
       vue.sansPlusTard = true;
       vue.retour = true;
-      vue.bouton.libelle = 'Voir mon programme';
+      vue.bouton.libelle = rang === visibles.length - 1 ? 'Voir mon programme' : 'Continuer';
     }
     return vue;
   }
@@ -1114,6 +1145,7 @@
     if (id === PRIORITES) return Array.isArray(r.priorites);
     if (id === TEMPS) return !!r.temps;
     if (id === PROGRAMME) return !!r.programme;
+    if (id === VOLUME) return !!r.volume;
     if (id === CONSTRUIT) return joursValides(r.seances);
     return false;                                                   // le récapitulatif : toujours à faire
   }
@@ -1129,7 +1161,7 @@
   var api = {
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
-    TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT,
+    TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME,
     COACH: COACH, RECAP: RECAP,
     BARRES: BARRES, PUCES_SEANCES: PUCES_SEANCES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,

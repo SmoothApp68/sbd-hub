@@ -3113,6 +3113,7 @@
           poserGesteSocial(Object.assign({ geste: G.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
         } });
     }
+    if (cercle !== Social.MOI) menu.push({ geste: 'signaler', texte: 'Signaler', sur: function () { ouvrirFeuilleSignalement(p, lui); } });
     var texteBouton = Social.boutonDe(p, cercle);
     var attend = gestesEnAttente().some(function (d) { return horsGuilde(d) && !estReaction(d) && (d.autre ? d.autre === p.id : d.pseudo === p.pseudo); });
     var etatTexte = cercle === Social.MOI ? 'C’est toi' : (Social.etatDe(p, cercle) || (p.compte_prive ? 'Compte privé' : null));
@@ -4401,6 +4402,39 @@
     });
   }
 
+  // ── Signaler un compte : la feuille (maquette validée le 13/12/2026) ──
+  // Une écriture directe, pas la file : elle demande le réseau et le dit. Le signalé n'est jamais prévenu.
+  function ouvrirFeuilleSignalement(p, lui) {
+    var etat = { choisi: null, mot: '', etat: 'choix', message: null };
+    function dessiner() {
+      Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
+        titre: 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
+        texteBloquer: 'Bloquer ' + p.pseudo,
+        surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
+        surMot: function (t) { etat.mot = t; },
+        surEnvoyer: async function () {
+          if (!etat.choisi || etat.etat === 'envoi') return;
+          etat.etat = 'envoi'; dessiner();
+          try {
+            await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
+            etat.etat = 'envoye'; etat.message = Social.PHRASES_SIGNALEMENT.envoye;
+          } catch (e) {
+            console.warn('Signalement :', texteErreur(e));
+            etat.etat = 'erreur'; etat.message = Social.phraseDeRefusDeSignalement(e);
+          }
+          dessiner();
+        },
+        surBloquer: function () {
+          fermerVoile();
+          poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
+        },
+        surFermer: fermerVoile
+      });
+    }
+    dessiner();
+    ouvrirVoile($('feuille-seance'));
+  }
+
   // ── Trouver des amis (＋) ──
   function personneDeRecherche(x, liens) {
     var suivis = {}, demandes = {}, abonnes = {};
@@ -4482,7 +4516,8 @@
         social.resultats = { texte: t, lignes: r };
         dessinerResultats();
       } catch (e) {
-        Rendu.rendreResultatsAmis($('social-resultats'), { etat: 'erreur', message: erreurSociale(e, 'la recherche') });
+        Rendu.rendreResultatsAmis($('social-resultats'), { etat: 'erreur',
+          message: Social.rechercheLimitee(e) ? Social.PHRASES_SIGNALEMENT.rechercheLimitee : erreurSociale(e, 'la recherche') });
       }
     }, 250);
   }
@@ -17190,6 +17225,7 @@
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
       anciennete: p.anciennete,               // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
+      reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
       faits: faits.historiqueDesExercices(corpus()),
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
@@ -19056,7 +19092,13 @@
   }
 
   function ecransDuQuestionnaire() {
-    if (questionnaire.refaire) return [Questionnaire.CONSTRUIT];
+    if (questionnaire.refaire) {
+      // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
+      // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
+      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: questionnaire.rep.objectif, refaire: true })
+        .indexOf(Questionnaire.VOLUME) >= 0;
+      return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
+    }
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
                                           programme: questionnaire.rep.programme,
@@ -19251,7 +19293,10 @@
     var q = questionnaire;
     if (!q) return;
     // 60-4 — « Refaire mon programme » : le retour ramène au Profil, sans rien écrire.
-    if (q.refaire) { fermerQuestionnaire(); return rendreProfilEcran(); }
+    if (q.refaire) {
+      if (q.ecran === Questionnaire.VOLUME) { q.ecran = Questionnaire.CONSTRUIT; return rendreQuestionnaire(); }
+      fermerQuestionnaire(); return rendreProfilEcran();
+    }
     if (q.retourRecap) {
       q.retourRecap = false;
       q.ecran = Questionnaire.RECAP;
@@ -19303,6 +19348,9 @@
     var ecrit = Questionnaire.champsDeLEcran(q.ecran, q.rep, profil, {
       pesees: local.pesees, jour: jourDuJour(), maintenant: new Date() });
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function () {});
+    // 13/12/2026 — les jours écrits, la question du volume suit (si elle a lieu) ; l'aperçu s'ouvre après elle.
+    var apresLesJours = q.ecran === Questionnaire.CONSTRUIT ? Questionnaire.ecranSuivant(ecransDuQuestionnaire(), q.ecran) : null;
+    if (apresLesJours) { q.ecran = apresLesJours; return rendreQuestionnaire(); }
     fermerQuestionnaire();
     await afficherSaisie();
     if (!seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();

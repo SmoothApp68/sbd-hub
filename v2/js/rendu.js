@@ -7975,6 +7975,38 @@
   // Le titre, les trois étapes et la phrase des 7 jours viennent de l'appelant (`Auth.PHRASES_IPHONE`, un seul
   // endroit) ; le « Fermer » est celui de la feuille de l'app (le voile). Le pictogramme Partager est dessiné en
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.
+  // Signaler un compte (13/12/2026) : les motifs, un mot facultatif, « Envoyer » ; puis la phrase et « Bloquer ».
+  // vue = { titre, motifs:[{cle,libelle}], choisi, etat:'choix'|'envoi'|'envoye'|'erreur', message, surChoisir(cle), surMot(t),
+  //         surEnvoyer(), surBloquer(), surFermer(), texteBloquer }
+  function rendreFeuilleSignalement(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    if (vue.etat === 'envoye') {
+      cible.appendChild(el('p', 'feuille-aide', vue.message));
+      var b1 = el('button', 's-btn s-b2', vue.texteBloquer); b1.type = 'button'; b1.id = 'signal-bloquer';
+      b1.addEventListener('click', vue.surBloquer); cible.appendChild(b1);
+      var b2 = el('button', 's-btn s-b2', 'Fermer'); b2.type = 'button'; b2.id = 'signal-fermer';
+      b2.addEventListener('click', vue.surFermer); cible.appendChild(b2);
+      return cible;
+    }
+    (vue.motifs || []).forEach(function (m) {
+      var l = el('button', 's-btn s-b2 signal-motif' + (vue.choisi === m.cle ? ' choisi' : ''), m.libelle);
+      l.type = 'button'; l.setAttribute('data-motif', m.cle); l.setAttribute('aria-pressed', vue.choisi === m.cle ? 'true' : 'false');
+      l.addEventListener('click', function () { vue.surChoisir(m.cle); });
+      cible.appendChild(l);
+    });
+    var champ = el('input', 'signal-mot'); champ.type = 'text'; champ.maxLength = 300; champ.id = 'signal-mot';
+    champ.placeholder = 'Un mot de plus (facultatif)';
+    champ.addEventListener('input', function () { vue.surMot(champ.value); });
+    cible.appendChild(champ);
+    if (vue.message) cible.appendChild(el('p', 'feuille-aide s-erreur', vue.message));
+    var env = el('button', 's-btn s-b1 s-principal', 'Envoyer'); env.type = 'button'; env.id = 'signal-envoyer';
+    env.disabled = !vue.choisi || vue.etat === 'envoi';
+    env.addEventListener('click', vue.surEnvoyer);
+    cible.appendChild(env);
+    return cible;
+  }
+
   function rendreFeuilleInstaller(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -12066,6 +12098,7 @@
     texteEffort: texteEffort,
     rendreBandeauReprise: rendreBandeauReprise,
     rendreFeuilleInstaller: rendreFeuilleInstaller,
+    rendreFeuilleSignalement: rendreFeuilleSignalement,
     rendreCarteSemaine: rendreCarteSemaine,
     rendreCoachDeLAccueil: rendreCoachDeLAccueil,
     rendreEquilibres: rendreEquilibres,

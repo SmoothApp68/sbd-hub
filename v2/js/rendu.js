@@ -241,6 +241,14 @@
       cible.appendChild(tuiles);
       // « 4,6 t soulevées : à peu près un cheval de trait » — la comparaison que les gens aiment, la même que le récap.
       if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
+      if (det.non_comptees) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseNonComptees(det.non_comptees)));
+      // Passe visuelle (11/12/2026) — le bonhomme des muscles de CETTE séance : le même dessin et la même lecture que « Volume par muscle »
+      // (`rendreBonhomme`, `faits.detailDeLaSeance().muscles`) ; sans séries de muscle (cardio seul), pas de carte.
+      var bh = vue && vue.bonhomme;
+      if (bh && det.muscles && Object.keys(det.muscles).length) {
+        rendreBonhomme(cible, { volume: det.muscles, libelles: bh.libelles, sexe: bh.sexe, surSexe: bh.surSexe,
+          sous: 'Séries de travail de la séance', periode: 'sur la séance' });
+      }
     }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
@@ -2323,7 +2331,7 @@
       vider(b);
       b.appendChild(doc.createTextNode(partie.libelle + ' : '));
       b.appendChild(el('b', null, nombreFr(partie.series)));
-      b.appendChild(doc.createTextNode(' série' + (partie.series >= 2 ? 's' : '') + ' sur la semaine'));
+      b.appendChild(doc.createTextNode(' série' + (partie.series >= 2 ? 's' : '') + ' ' + (vue.periode || 'sur la semaine')));
       b.hidden = false;
       // La bulle se pose au-dessus du muscle et reste dans le cadre du dessin.
       var cadre = cote.w.getBoundingClientRect();
@@ -7678,6 +7686,7 @@
     tuile(r.volume_texte, 'volume');
     tuile(String(r.exercices || 0), 'exercices');
     cible.appendChild(tuiles);
+    if (r.non_comptees) cible.appendChild(el('p', 'recap-comp', M().phraseNonComptees(r.non_comptees)));
 
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).

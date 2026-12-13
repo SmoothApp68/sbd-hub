@@ -1997,6 +1997,10 @@ const NOTIONS = [
     raison: 'les bornes d’une zone sont écrites une fois (`ZONES`) ; le plan et la démonstration les lisent par la clé. 193-3 : ' +
       'la zone d’une ligne de routine (`routines.zoneValide`) et la zone de plan copiée dans la séance (`seance.zoneDePlanValide`) ' +
       'se valident par la même table, jamais par une seconde liste de clés.' },
+  { notion: 'la zone qu’une habitude de reps range (le rangement, §9.1.2)', pr: 'correctif 12/12/2026',
+    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js'],
+    raison: '12/12/2026 : la zone écrite sur une ligne de routine par le programme construit (`deduiteDuProgramme`) est celle que le rangement ' +
+      'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs.' },
   { notion: 'les charges de travail d’un exercice, séance par séance', pr: '124-U1',
     module: 'moteur.js', fonction: 'chargesDeTravailDe', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 : le bilan du bloc et la tête des records de la page d’exercice lisent les charges de travail ' +
@@ -2299,10 +2303,14 @@ const NOTIONS = [
     module: 'notes-ia.js', fonction: 'candidates', lecteurs: ['app.js'],
     raison: '250 : le pré-filtre est UNE fonction pure ; l’écran et la lecture le lisent, aucun ne le refait. Elle ne décide rien : l’IA non plus.' },
   { notion: 'le poids à une date (la dernière pesée ≤ ce jour, d’au plus N jours, jamais interpolée)', pr: '246-U1',
-    module: 'poids.js', fonction: 'poidsALaDate', lecteurs: ['app.js'],
+    module: 'poids.js', fonction: 'poidsALaDate', lecteurs: ['app.js', 'faits.js', 'bilans.js'],
     par: ['rapportAuPoids'],
     raison: '246 : un seul « poids à une date » — le rapport au poids (14 j) et le score publié (90 j) le lisent ; ' +
-      'plus aucune lecture ad hoc de « la dernière pesée » pour un calcul.' },
+      'plus aucune lecture ad hoc de « la dernière pesée » pour un calcul. 12/12/2026 : le tonnage au poids du corps (`chargeEffective`, ' +
+      '14 j) le lit aussi, dans le récap et le détail (`faits.js`) et dans les bilans (`bilans.js`).' },
+  { notion: 'la charge effective d’une série (coef du corps × poids du jour + lest − aide) : la seule formule du tonnage au poids du corps', pr: 'correctif 12/12/2026',
+    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js'],
+    raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage.' },
   { notion: 'la tendance du poids (moindres carrés sur 4 à 12 semaines à ≥ 2 pesées) et sa phrase', pr: '246-U3',
     module: 'poids.js', fonction: 'tendanceDuPoids', lecteurs: ['app.js'],
     raison: '246 : une seule tendance, sur toutes les pesées ; l’écran Poids et la note de la sèche la LISENT, ' +

@@ -356,6 +356,8 @@
   // nombre à un calcul (le pas d'une approche, les minutes d'un plan, la valeur d'un record gardent le leur).
   var NBSP_FORMAT = '\u00a0';
   var MOINS_FORMAT = '\u2212';
+  // Un NOMBRE FINI lu tel quel (câblage P11 : 8 copies ailleurs, bilans, moteur, plan, objectif, palier, parcours, faits, poids, partage-image) : null,
+  // undefined et '' donnent null, ce qui n'est pas fini aussi. Différent de `lireNombre` (qui lit « 12,5 » et les espaces d'un champ saisi).
   function nombreFini(v) {
     if (v === null || v === undefined || v === '') return null;
     var n = Number(v);
@@ -2787,6 +2789,32 @@
     var m = l.length >> 1;
     return (l.length % 2) ? l[m] : (l[m - 1] + l[m]) / 2;
   }
+  // 13/12/2026 (câblage P10) — LE LUNDI, UNE FOIS : la semaine de l'app commence le lundi. Le RANG d'un jour dans la semaine
+  // (0 = lundi … 6 = dimanche) d'une date locale, et le LUNDI d'un jour civil « AAAA-MM-JJ » (null si ce n'est pas un jour).
+  function rangDansLaSemaine(d) { return (d.getDay() + 6) % 7; }
+  // Le même rang pour un NUMÉRO de jour (jours depuis 1970, UTC : `Moteur.numeroDuJour`).
+  function rangDuNumero(n) { return (new Date(n * 864e5).getUTCDay() + 6) % 7; }
+  function lundiDuJour(jour) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    var n = Math.round(t / 864e5);
+    return jourDuNumeroCivil(n - rangDuNumero(n));
+  }
+  function jourDuNumeroCivil(n) {
+    var l = new Date(n * 864e5);
+    return l.getUTCFullYear() + '-' + (l.getUTCMonth() < 9 ? '0' : '') + (l.getUTCMonth() + 1) + '-' + (l.getUTCDate() < 10 ? '0' : '') + l.getUTCDate();
+  }
+  // Le lundi qui SUIT (strictement) un jour civil : le lundi même renvoie le lundi d'après.
+  function lundiQuiSuit(jour) {
+    var l = lundiDuJour(jour);
+    if (!l) return null;
+    return jourDuNumeroCivil(Math.round(Date.parse(l + 'T00:00:00Z') / 864e5) + 7);
+  }
+  // Les espaces INSÉCABLES (fine ou non) lus comme des espaces simples, pour comparer un texte du coach (6 copies dans plan.js).
+  function espacesNormaux(t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); }
+  // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
+  function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
   var REGEX_ERREUR_RESEAU = /fetch|network|Failed to fetch|NetworkError/i;
   function estErreurReseau(texte) { return REGEX_ERREUR_RESEAU.test(String(texte)); }
@@ -4235,6 +4263,13 @@
     enumerer: enumerer,
     majuscule: majuscule,
     mediane: mediane,
+    copieProfonde: copieProfonde,
+    espacesNormaux: espacesNormaux,
+    nombreFini: nombreFini,
+    rangDansLaSemaine: rangDansLaSemaine,
+    rangDuNumero: rangDuNumero,
+    lundiDuJour: lundiDuJour,
+    lundiQuiSuit: lundiQuiSuit,
     estErreurReseau: estErreurReseau
   };
 

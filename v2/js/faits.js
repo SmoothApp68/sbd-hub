@@ -2584,11 +2584,7 @@
     var EPSILON = 1e-9;                       // 100 × 1,15 vaut 114,99999… : une borne PILE n'est pas dépassée
     var GENRES_DE_QUESTION = ['hausse', 'baisse', 'zero', 'reps_haut', 'reps_bas'];
 
-    function nombreOuNul(v) {
-      if (v === null || v === undefined || v === '') return null;
-      var n = Number(v);
-      return isFinite(n) ? n : null;
-    }
+    function nombreOuNul(v) { return Modele.nombreFini(v); }
     function bouton(texte, action, principal, valeur) {
       var b = { texte: texte, action: action, principal: principal === true };
       if (valeur !== undefined) b.valeur = valeur;
@@ -3014,7 +3010,7 @@
       Object.keys(parJour).forEach(function (jr) {
         var o = parJour[jr];
         if (!(o.s > CARDIO_LONG_S || o.intense)) return;
-        var d = new Date(jr + 'T12:00:00'), wd = (d.getDay() + 6) % 7;
+        var d = new Date(jr + 'T12:00:00'), wd = Modele.rangDansLaSemaine(d);
         semaines[wd] = (semaines[wd] || 0) + 1;
       });
       var jours = Object.keys(semaines).map(Number).filter(function (wd) { return semaines[wd] >= CARDIO_REGULIER_MIN; }).sort(function (a, b2) { return a - b2; });

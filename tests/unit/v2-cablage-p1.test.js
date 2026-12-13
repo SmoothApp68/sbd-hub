@@ -130,3 +130,70 @@ describe('P8 — majuscule, médiane et erreur réseau n’ont qu’une source (
     ['app.js', 'auth.js', 'routines.js'].forEach((f) => expect(lire(f)).not.toMatch(/\/fetch\|network\|Failed to fetch/));
   });
 });
+
+describe('P9 — une seule copie profonde (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('copieProfonde', () => {
+    const o = { a: [1, { b: 2 }] };
+    const c = Mo.copieProfonde(o);
+    expect(c).toEqual(o); expect(c.a[1]).not.toBe(o.a[1]);
+    expect(Mo.copieProfonde(undefined)).toBeUndefined();
+    expect(Mo.copieProfonde(null)).toBeNull();
+  });
+  test('plus aucun JSON.parse(JSON.stringify( dans les sources, sauf la définition', () => {
+    const fs = require('fs'), path = require('path');
+    const n = fs.readdirSync(path.join(__dirname, '../../v2/js')).filter((f) => f.endsWith('.js'))
+      .map((f) => [f, (fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8').match(/JSON\.parse\(JSON\.stringify\(/g) || []).length])
+      .filter((x) => x[1]);
+    expect(n).toEqual([['modele.js', 1]]);
+  });
+});
+
+describe('P10 — le lundi, une seule règle (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('rang et lundi', () => {
+    expect(Mo.rangDansLaSemaine(new Date(2026, 11, 14))).toBe(0);   // lundi
+    expect(Mo.rangDansLaSemaine(new Date(2026, 11, 13))).toBe(6);   // dimanche
+    expect(Mo.lundiDuJour('2026-12-13')).toBe('2026-12-07');
+    expect(Mo.lundiDuJour('2026-12-14')).toBe('2026-12-14');
+    expect(Mo.lundiDuJour('2026-01-01')).toBe('2025-12-29');
+    expect(Mo.lundiQuiSuit('2026-12-14')).toBe('2026-12-21');   // le lundi même : le suivant
+    expect(Mo.lundiQuiSuit('2026-12-13')).toBe('2026-12-14');
+    expect(Mo.lundiQuiSuit('2026-12-31')).toBe('2027-01-04');
+    expect(Mo.lundiDuJour('pas un jour')).toBeNull();
+    expect(Mo.rangDuNumero(Math.round(Date.UTC(2026, 11, 14) / 864e5))).toBe(0);
+  });
+  test('plus aucune formule « + 6) % 7 » hors de modele.js', () => {
+    const fs = require('fs'), path = require('path');
+    const dir = path.join(__dirname, '../../v2/js');
+    const reste = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'modele.js' && /\+ 6\) % 7/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+    expect(reste).toEqual([]);
+  });
+});
+
+describe('P11 — un seul nombre fini (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('nombreFini', () => {
+    expect([Mo.nombreFini(null), Mo.nombreFini(undefined), Mo.nombreFini(''), Mo.nombreFini('abc'), Mo.nombreFini(Infinity)]).toEqual([null, null, null, null, null]);
+    expect([Mo.nombreFini(0), Mo.nombreFini('12.5'), Mo.nombreFini(-3)]).toEqual([0, 12.5, -3]);
+  });
+  test('la lecture stricte ne s’écrit plus qu’une fois', () => {
+    const fs = require('fs'), path = require('path');
+    const dir = path.join(__dirname, '../../v2/js');
+    const reste = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'modele.js' &&
+      /v === ''\) return null;\s*var n = Number\(v\);\s*return isFinite\(n\) \? n : null;/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+    expect(reste).toEqual([]);
+  });
+});
+
+describe('P12 — les espaces insécables lus d’une seule façon (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('espacesNormaux', () => {
+    expect(Mo.espacesNormaux('130 kg × 4')).toBe('130 kg × 4');
+    expect(Mo.espacesNormaux(null)).toBe('');
+  });
+  test('plan.js ne réécrit plus la regex', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/plan.js'), 'utf8');
+    expect(src).not.toMatch(/replace\(\/\[\\u00a0\\u202f\]\/g, ' '\)/);
+  });
+});

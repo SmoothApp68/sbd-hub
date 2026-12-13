@@ -35,7 +35,7 @@
     return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'exercice';
   }
-  function nombre(v) { var n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? null : n; }
+  function nombre(v) { return M().nombreFini(v); }
 
   // LA MEILLEURE SÉRIE d'un exercice : la plus lourde série de TRAVAIL validée — chauffes, dégressives et reculs exclus. Les séries
   // passées sont déjà celles qui sont en base (`Seance.partEnBase`). Sans charge : le plus de reps, puis la plus longue distance, puis

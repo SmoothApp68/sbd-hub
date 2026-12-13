@@ -87,10 +87,7 @@
   }
   function dans(j, f) { return !!f && j >= f.debut && j <= f.fin; }
   // Le lundi de la semaine d'un jour (les semaines du bilan commencent le lundi, comme la semaine de l'app).
-  function lundiDe(j) {
-    var n = numero(j);
-    return deNumero(n - (new Date(n * 864e5).getUTCDay() + 6) % 7);
-  }
+  function lundiDe(j) { return Mo().lundiDuJour(j); }
   function deux(x) { return (x < 10 ? '0' : '') + x; }
   function dernierJour(an, mo) { return new Date(Date.UTC(an, mo, 0)).getUTCDate(); }
 
@@ -130,11 +127,7 @@
                            libelle: nomAvant, en: 'en ' + nomAvant, a: 'à ' + nomAvant } };
   }
   // ── Les nombres ──────────────────────────────────────────────────────────
-  function nombre(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombre(v) { return Mo().nombreFini(v); }
   function centiemes(x) { return Math.round(Number(x) * 100); }
   // Des parts entières qui font 100 : les plus grands restes (à égalité, l'ordre donné).
   function pourcents(valeurs) {

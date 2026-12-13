@@ -74,11 +74,7 @@
   }
 
   // ── Les séries qui comptent : de travail, chargées, avec des reps ───────────────────────────────────────────
-  function nombre(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombre(v) { return Modele().nombreFini(v); }
   function serieQuiCompte(s) {
     if (!s || !Modele().estTravail(s)) return false;
     var c = nombre(s.charge_kg), r = nombre(s.reps);

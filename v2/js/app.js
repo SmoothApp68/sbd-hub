@@ -494,11 +494,7 @@
   function idUtilisateur() { return (sessionActive && sessionActive.user && sessionActive.user.id) || null; }
   // Le lundi qui suit (strictement), au jour civil local.
   function lundiQuiSuit(jour) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
-    if (!m) return null;
-    var d = new Date(+m[1], +m[2] - 1, +m[3]);
-    d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
-    return Moteur.jourCivil(d.toISOString());
+    return Modele.lundiQuiSuit(jour);
   }
   function finsAllegeesConnues() {
     return Moteur.cartesDesParis(parisEscalierConnus()).filter(function (c) {
@@ -760,7 +756,7 @@
       return Routines.dossierPropre(r.dossier) === dossier && (v.routines || []).indexOf(r.id) >= 0;
     }).forEach(function (rt) {
       if (!(rt.exercices || []).some(function (x) { return x.exercise_slug === v.slug; })) return;
-      avant.push({ rt: rt, exercices: JSON.parse(JSON.stringify(rt.exercices)) });
+      avant.push({ rt: rt, exercices: Modele.copieProfonde(rt.exercices) });
       ecrites.push({ rt: rt, voulues: rt.exercices.map(function (x) {
         return x.exercise_slug === v.slug ? Routines.exerciceRemplace(x, v.vers, mesures) : x;
       }) });
@@ -769,7 +765,7 @@
       faitVariation = { dossier: dossier, bloc: b.id, texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
       return rendreSaisie();
     }
-    var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var noms = ecrites.map(function (x) { return '\u00ab\u00a0' + x.rt.nom + '\u00a0\u00bb'; });
     for (var i = 0; i < ecrites.length; i++) await poserRoutineVoulue(ecrites[i].rt, ecrites[i].voulues);
     await ecrireVariation(b, v.slug, 'changer');
@@ -2002,7 +1998,7 @@
     faitEquilibre = null;
     // 16/11/2026 — « Pas maintenant » se dit : « Noté. Je ne t'en reparle pas avant le <date absolue>. » + « Annuler » (les réponses
     // d'avant). La date : la fin du silence que la réponse ÉCRITE pose (`Equilibres.phraseDuSilence`, le silence doublé au 2ᵉ refus).
-    var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var rep = Equilibres.reponse(avantReponses, carte.cle, 'non', Moteur.jourCivil(new Date()));
     var ecriture = repondreALaCarte(carte.cle, 'non');
     faitEquilibre = {
@@ -2053,8 +2049,8 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var avantRoutine = JSON.parse(JSON.stringify(rt.exercices));
-    var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avantRoutine = Modele.copieProfonde(rt.exercices);
+    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var idRoutine = rt.id;
     await poserRoutineVoulue(rt, voulues);
     await repondreALaCarte(carte.cle, 'oui');
@@ -2085,7 +2081,7 @@
     try { return await repondreAuGesteUneFois(carte, p); } finally { gesteRoutineEnCours = false; }
   }
   async function repondreAuGesteUneFois(carte, p) {
-    var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var jour = Moteur.jourCivil(new Date());
     // 16/11/2026 (B) — la réponse vaut pour (exercice, rôle) : `p.groupe` (le rôle, ou la routine seule d'une routine sans volume).
     var groupe = p.groupe || p.routine_id;
@@ -2147,7 +2143,7 @@
         voulues = rt.exercices.map(function (x) { return x.exercise_slug === p.slug ? Routines.exerciceRemplace(x, p.vers, mesures) : x; });
       }
       if (!voulues) { ecrites = null; break; }
-      ecrites.push({ rt: rt, voulues: voulues, avant: JSON.parse(JSON.stringify(rt.exercices)), nom: rt.nom });
+      ecrites.push({ rt: rt, voulues: voulues, avant: Modele.copieProfonde(rt.exercices), nom: rt.nom });
     }
     if (!ecrites || !ecrites.length) {
       // Une routine a changé depuis la carte : rien n'est écrit, la carte se recalcule.
@@ -2203,7 +2199,7 @@
     var p0 = profil || {};
     var avantChamps = { duree_seance_min: p0.duree_seance_min === undefined ? null : p0.duree_seance_min,
                         temps_reponse: p0.temps_reponse === undefined ? null : p0.temps_reponse };
-    var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var entrees = { duree_seance_min: p.minutes };
     // « Juste la durée » : la réponse de temps ne change que si elle ne dit rien de la durée à tenir.
     if (['max', 'moins', 'varie'].indexOf(p0.temps_reponse) < 0) entrees.temps_reponse = 'moins';
@@ -2247,7 +2243,7 @@
       var voulues = Routines.ajoutDExercice(base, a.slug, a.series || 1, { reps: a.reps, cat: cat224 });
       if (!voulues) return;
       var place224 = Routines.placeDAjout(base, a.slug, cat224);
-      if (!enCours[rt.id]) avant.push({ id: rt.id, exercices: JSON.parse(JSON.stringify(rt.exercices)) });
+      if (!enCours[rt.id]) avant.push({ id: rt.id, exercices: Modele.copieProfonde(rt.exercices) });
       enCours[rt.id] = { rt: rt, base: { id: rt.id, nom: rt.nom, exercices: voulues }, voulues: voulues };
       ajoutsFaits.push({ rt: rt, texte: Equilibres.faitDAjout(cat224, { slug: a.slug, series: a.series || 1, reps: a.reps, nomRoutine: rt.nom, apres: place224.apres, avant: place224.avant }).replace(/^Fait : /, '').replace(/\.$/, '') });
     });
@@ -2256,7 +2252,7 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var avantReponses = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var ids224 = Object.keys(enCours);
     var ecrites224 = [];   // les routines réellement écrites (pour les rendre si une suivante échoue)
     var ecriture = (async function () {
@@ -6321,7 +6317,7 @@
         if (!seanceCorrigeableNotesIA(id)) return;   // ni note, ni « fait » : la séance n'est pas corrigeable maintenant
         // la note de l'exercice (242), par la file du profil ; l'ancienne entrée est gardée pour « Annuler »
         var avant = entreeDeNote(p.slug);
-        fait.avant = avant === null ? null : JSON.parse(JSON.stringify(avant));
+        fait.avant = avant === null ? null : Modele.copieProfonde(avant);
         await poserNoteExercice(p.slug, { texte: p.valeur, a: new Date().toISOString() });
         ecrite = await corrigerPourNotesIA(id, function (s) { return Seance.noterGeste(s, geste); });
         n.etat[cle] = 'fait'; n.faits[cle] = fait;
@@ -11422,7 +11418,7 @@
     var fait = faitDeLaNote(slug);
     var avant = entreeDeNote(slug);
     if (noteRetiree) clearTimeout(noteRetiree.minuteur);
-    var p = { slug: slug, avant: avant === null ? null : JSON.parse(JSON.stringify(avant)), minuteur: null };
+    var p = { slug: slug, avant: avant === null ? null : Modele.copieProfonde(avant), minuteur: null };
     noteRetiree = p;
     p.minuteur = setTimeout(function () {
       if (noteRetiree !== p) return;
@@ -16694,7 +16690,7 @@
   // (`poserProfil`), jamais ailleurs. La carte se redessine tout de suite ; seul l'ÉCHEC rend les réponses d'avant. « Voir la suite »
   // ouvre la page de l'exercice de départ de la voisine : RIEN n'est ajouté aux séances (la personne le fait d'elle-même).
   async function ecrireLesReponsesDuSommet(nouvelles, apres) {
-    var avant = JSON.parse(JSON.stringify(reponsesDesCartes()));
+    var avant = Modele.copieProfonde(reponsesDesCartes());
     var ecriture = poserProfil({ cartes_semaine: nouvelles });
     if (apres) apres();
     try { await ecriture; } catch (e) {
@@ -19708,7 +19704,7 @@
     var maintenant = new Date();
     var jour = Moteur.jourCivil(maintenant);
     var e = entreeDeLaSemaine(jour);
-    var vue = { bande: Deraille.bandeDeLaSemaine(e.routines, e.etat, jour), aujourdhui: (maintenant.getDay() + 6) % 7 };
+    var vue = { bande: Deraille.bandeDeLaSemaine(e.routines, e.etat, jour), aujourdhui: Modele.rangDansLaSemaine(maintenant) };
     // 266 (§9.24) — les choix faits cette semaine restent lisibles sous la bande, avec « Annuler » tant qu'aucune séance qu'ils portent n'est
     // commencée. La carte s'affiche s'il y a une question OU un choix.
     var faitsDeLaSemaine = Deraille.choixDeLaSemaine({

@@ -70,11 +70,7 @@
 
   // Une charge en centièmes entiers (la base la garde au centième).
   function centiemes(x) { return Math.round(Number(x) * 100); }
-  function nombreOuNul(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombreOuNul(v) { return racine.THModele.nombreFini(v); }
 
   // ── Les verdicts ─────────────────────────────────────────────────────────
   function verdictReps(h, b, n) {

@@ -28,11 +28,9 @@
 
   function jourLocal(a, m, j) { return new Date(a, m, j, 0, 0, 0, 0); }
 
-  // Le lundi de la semaine contenant `d`. Même règle que THSemaine, réécrite
-  // ici pour que le module reste sans dépendance.
+  // Le lundi de la semaine contenant `d` : celui de THSemaine (13/12/2026, une seule règle).
   function lundiDe(d) {
-    var recul = (d.getDay() + 6) % 7;      // getDay : 0 = dimanche
-    return jourLocal(d.getFullYear(), d.getMonth(), d.getDate() - recul);
+    return jourLocal(d.getFullYear(), d.getMonth(), d.getDate() - racine.THModele.rangDansLaSemaine(d));
   }
 
   function memeJour(a, b) {

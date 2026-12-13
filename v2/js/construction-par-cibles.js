@@ -115,8 +115,6 @@
     });
   }
 
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-
   // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` en comptage de composés (`{ compose: true }`, jamais un poids recopié).
   function volumeDeLaSeance(rt, cat) {
     return racine.THSemaine.sommeDesSeries(liste(rt.exercices).map(function (l) { return { exo: cat[l.exercise_slug], n: Number(l.series) || 0 }; }), { compose: true });
@@ -164,7 +162,7 @@
   // Rend { routines, ecarts: [{ groupe, valeur, min, max, cause }], volume }.
   function remplir(routines, cibles, ctx) {
     var G = racine.THGenerateur, S = racine.THSemaine, cat = ctx.catalogue, e = ctx.entree || {}, PS = cibles.parSeance;
-    var rts = clone(routines), noms = Object.keys(cibles.groupes);
+    var rts = racine.THModele.copieProfonde(routines), noms = Object.keys(cibles.groupes);
     var zones = S.ZONES.map(function (z) { return z.cle; });
     var pLigne = Object.assign({}, e, { priorites: liste(e.priorites).filter(function (x) { return zones.indexOf(x) < 0; }) });
     var ok = G.faisable(cat, e.materiel, e.faits || {}, e.barre_traction);

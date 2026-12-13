@@ -249,6 +249,8 @@ Sur les exercices sans tonnage (gainages, planches), le progrès se lit sur **de
 
 ---
 
+> **Delta du 12/12/2026 (décision d'Aurélien, après revue ; remplace le tableau ci-dessus pour les pompes).** UNE fonction, `Modele.chargeEffective` : `coef_pdc` de la fiche × le poids du jour + lest − aide, lue par `Bilan.volumeDetail` (récap, détail, bilans). Tractions, tractions menton, dips à la barre : 100 %. Pompes : 64 % (Ebben 2011 ; 49 % sur les genoux, 55 % mains surélevées, 70 % pieds surélevés — une CONVENTION, lue dans `exercises.coef_pdc`, jamais recopiée dans le code). Hevy compte 100 % pour les mouvements suspendus et rien pour les pompes : on suit la science plutôt qu'eux sur ce seul point. Le poids du jour est celui de `Poids.poidsALaDate` (14 jours, jamais postérieur). Sans poids connu, une série au poids du corps N'EST PAS COMPTÉE et le récap le dit (« N série(s) au poids du corps ne sont pas comptées… »). Une aide n'est jamais un poids soulevé. Pas encore lus : le tonnage social (la base le calcule de son côté : à aligner par Claude.ai) et `coef_pdc` des pompes (donnée de base, à poser par Claude.ai).
+
 ## 4 bis. Le poids de corps est une série temporelle, pas un champ
 
 Le coefficient de 100 % ne sert à rien sans le poids auquel l'appliquer. Et un poids, ça bouge.

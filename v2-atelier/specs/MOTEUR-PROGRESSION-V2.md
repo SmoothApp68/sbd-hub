@@ -4637,3 +4637,7 @@ Décision d'Aurélien après revue : aucune source ne porte « une baisse de 2 �
 ### Delta du 13/12/2026 — résidus de « J'ai mal », des zones à ménager et de la fatigue supposée (textes)
 
 Retirés des textes (décisions du 11/12 et du 13/12 d'Aurélien : l'app ne suppose rien sur la santé ni la récupération) : le renvoi « Si ça tire, « J'ai mal » est dans le menu » de la réaction au raté (`rappelMal` n'existe plus), « ce qui ne fait pas mal » (aide de « Changer de position »), « Tu as mal : on ne teste pas ce mouvement » (le repli « On s'arrête là. » reste), « le travailler plus ou le ménager ? » (chat), la mention des marques de douleur et des zones à ménager dans la page de confidentialité, et les deux suppositions de fatigue (« c'est souvent de la fatigue », « la fatigue masque ta force »), réécrites en simple fait. La ligne fixe d'urgence reste. Le code qui lit encore une douleur ou une zone enregistrée est inventorié à part.
+
+### Delta du 12/12/2026 — la charge effective, une seule formule du tonnage au poids du corps
+
+Voir REGLES-DE-COMPTAGE §4 (delta du 12/12/2026). `Modele.chargeEffective(serie, fiche, poidsKg)` rend `{ kg, raison }` ; `Bilan.volumeDetail(series, { fiche, poids })` somme et compte les séries laissées dehors faute de poids (`nonComptees`) ; `faits.recapDeLaSeance` et `detailDeLaSeance` (`non_comptees`), `bilans.js` (`tonnes.nonComptees`) le lisent. Aucun invariant. Test : `tests/unit/v2-charge-effective.test.js`.

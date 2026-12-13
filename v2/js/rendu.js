@@ -1645,14 +1645,20 @@
         // porte encore et que celui-ci avait perdu (audit, C1) : une fonction
         // pour les deux depuis 133 (`metaDeSeance`).
         var meta = r.incomplet ? 'séries pas encore reçues' : metaDeSeance(r);
-        // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`.
-        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') meta += ' \u00b7 ' + M().dureeEnMinutes(r.duree_min);
-        if (meta || r.records) {
-          var ligne = el('div', 'seance-meta', meta);
-          if (!r.incomplet && r.records) {
-            ligne.appendChild(el('span', 'seance-records', (meta ? ' \u00b7 ' : '') + nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
-          }
-          carte.appendChild(ligne);
+        // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`, dans
+        // UN élément à côté de la ligne « N exercices · N séries de travail » (qui garde son texte : la carte et la barre disent le même nombre).
+        var extra = [];
+        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') extra.push(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
+        if (!r.incomplet && r.records) extra.push(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
+        if (extra.length) {
+          var metas = el('div', 'seance-metas');
+          if (meta) metas.appendChild(el('div', 'seance-meta', meta));
+          var suite = el('div', 'seance-extra');
+          extra.forEach(function (n) { suite.appendChild(n); });
+          metas.appendChild(suite);
+          carte.appendChild(metas);
+        } else if (meta) {
+          carte.appendChild(el('div', 'seance-meta', meta));
         }
         // Une sortie garde sa carte évidée : durée et distance, pas d'aperçu.
         if (!r.estSortie) rendreApercu(carte, r.apercu);

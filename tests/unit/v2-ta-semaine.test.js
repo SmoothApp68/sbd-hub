@@ -73,12 +73,12 @@ describe('l’écran : la carte résumé', () => {
 });
 
 describe('l’écran : la carte de séance', () => {
-  test('la durée et les records s’ajoutent à la ligne « N exercices · N séries de travail »', () => {
+  test('la durée et les records s’ajoutent À CÔTÉ de la ligne « N exercices · N séries de travail », qui garde son texte', () => {
     const c = document.createElement('div');
     const resume = { id: 'S1', titre: 'Haut R', nbExercices: 5, nbSeriesTravail: 15, estSortie: false, incomplet: false, apercu: null, duree_min: 62, records: 5 };
     window.THRendu.rendreJours(c, [{ nom: 'Lundi', date: new Date(2026, 11, 7), seances: [{ id: 'S1' }] }], () => resume, () => {}, null, '');
-    const meta = c.querySelector('.seance-meta');
-    expect(meta.textContent).toBe('5 exercices · 15 séries de travail · 62 min · 5 records');
-    expect(meta.querySelector('.seance-records').textContent).toMatch(/5 records/);
+    expect(c.querySelector('.seance-meta').textContent).toBe('5 exercices · 15 séries de travail');
+    expect(c.querySelector('.seance-extra').textContent.replace(/\s+/g, ' ')).toBe('62 min5 records');
+    expect(c.querySelector('.seance-extra .seance-records').textContent).toBe('5 records');
   });
 });

@@ -16,6 +16,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/generateur.js');
 require('../../v2/js/moteur.js');
 const Q = require('../../v2/js/questionnaire.js');
+const MoteurDuBac = require('../../v2/js/moteur.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 function extraire(n) {
@@ -26,9 +27,9 @@ function extraire(n) {
 
 // Une place de squat à `reps` reps ; la personne a tapé `kg` × `tapees` au questionnaire.
 function ligneDeduite(kg, tapees, reps, extra) {
-  const ctx = { chargesDeDepartDuQuestionnaire: Q.seriesRecentes({ rec_sq_kg: kg, rec_sq_reps: tapees }) };
+  const ctx = { Moteur: MoteurDuBac, chargesDeDepartDuQuestionnaire: Q.seriesRecentes({ rec_sq_kg: kg, rec_sq_reps: tapees }) };
   vm.createContext(ctx);
-  ['departRecentDe', 'deduiteDuProgramme'].forEach((f) => vm.runInContext(extraire(f), ctx));
+  ['departRecentDe', 'zoneEcriteDeLaLigne', 'deduiteDuProgramme'].forEach((f) => vm.runInContext(extraire(f), ctx));
   ctx.__rt = { nom: 'Bas', exercices: [Object.assign({ exercise_slug: 'squat_barre', series: 3, reps }, extra || {})] };
   return vm.runInContext('deduiteDuProgramme(__rt).exercices[0]', ctx);
 }

@@ -8066,8 +8066,8 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Terre');
     const avecPlan = await enTeteO();
-    ok('[O] l’étiquette dit d’où vient la zone : « Volume · ta routine »',
-      (await puceO()) && (await puceO()).texte === '10-12\u00a0reps · réserve\u00a01' && (await puceO()).balise === 'BUTTON',   // 200-3 : une puce, le nom de la zone est dans la feuille
+    ok('[O] l’étiquette dit d’où vient la zone : « Hypertrophie (clé volume d’avant) · ta routine »',
+      (await puceO()) && (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01' && (await puceO()).balise === 'BUTTON',   // 200-3 : une puce, le nom de la zone est dans la feuille
       JSON.stringify(await puceO()) + ' (sans plan : ' + JSON.stringify(puceSansPlan) + ')');
     ok('[O] la consigne est celle de la zone du plan, pas celle de la correction d’exercice',
       JSON.stringify(avecPlan) !== JSON.stringify(sansPlan) && avecPlan.length > 0,
@@ -8100,7 +8100,7 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Terre');
     ok('[O] la séance suivante retrouve la zone de la routine',
-      (await puceO()).texte === '10-12\u00a0reps · réserve\u00a01' && JSON.stringify(await enTeteO()) === JSON.stringify(avecPlan),
+      (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01' && JSON.stringify(await enTeteO()) === JSON.stringify(avecPlan),
       JSON.stringify(await puceO()));
 
     // ── CHANGER LA ZONE DE LA ROUTINE : la ligne de routine est écrite ───────
@@ -8114,7 +8114,7 @@ const SETS_IMPORTES = [
     ok('[O] « Changer la zone de cette routine » écrit la ligne de routine (hypertrophie)',
       ligneTerre.zone === 'hypertrophie', 'zone = ' + ligneTerre.zone);
     ok('[O] et la consigne suit aussitôt : « Hypertrophie · ta routine »',
-      (await puceO()).texte === '8-10\u00a0reps · réserve\u00a01', JSON.stringify(await puceO()));
+      (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01', JSON.stringify(await puceO()));
     ok('[O] aucune correction d’exercice écrite non plus',
       JSON.stringify(base.zones) === zonesAvant, JSON.stringify(base.zones));
     await abandonner();
@@ -10773,8 +10773,8 @@ const SETS_IMPORTES = [
     // « Au max » disparaît (20/11/2026, I251) — la 4e série est notée 1 en réserve, la visée : aucune garde R < V, le rejeu confirme le test
     // (avant : « Au max » à l'échec noté 0, que C-1, I233, exemptait) (avant C-1 : « La prochaine fois : une rep de plus, 90 kg × 6. »). Le discriminant de 5a-bis (la suite
     // lit AUJOURD'HUI, jamais la fois d'hier « 90 kg × 5 ») est tenu par l'annonce et par la ligne suivante (contrôle d'après).
-    ok('[5a-bis] DISCRIMINANT — EN SÉANCE, après 5, 5, 5, 5 à 90 kg (la dernière notée « reste 1 »), l’annonce est la vraie suite : « Il te manque 5 reps pour tester ≈ 92,5 kg. » (avant 5a-bis : « … 90 kg × 5 », la fois d’hier)',
-      esp(live.suite) === 'Il te manque 5 reps pour tester ≈ 92,5 kg.', esp(JSON.stringify(live)));
+    ok('[5a-bis] DISCRIMINANT — EN SÉANCE, après 5, 5, 5, 5 à 90 kg (la dernière notée « reste 1 »), l’annonce est la vraie suite : « Il te manque 7 reps pour tester ≈ 92,5 kg. » (avant 5a-bis : « … 90 kg × 5 », la fois d’hier)',
+      esp(live.suite) === 'Il te manque 7 reps pour tester ≈ 92,5 kg.', esp(JSON.stringify(live)));
     ok('[5a-bis] la suite du plan est la ligne 90 × 6 (niveau 5), datée du jour de la séance (I167) — pas la fois d’avant (niveau 4)',
       !!live.planConstat && live.planConstat.suiteLignes.ligne.charge === 90 && live.planConstat.suiteLignes.ligne.vise === 6 && live.planConstat.suiteLignes.niveau === 5 &&
       live.planConstat.chargeRepetee === true && live.planConstat.suiteDate === live.planConstat.jourDuConstat, esp(JSON.stringify(live.planConstat)));
@@ -11773,8 +11773,8 @@ const SETS_IMPORTES = [
 
   console.log('\n══ 7 G nonies. LA CHUTE DE FIN DE SÉANCE NE TIRE PLUS LE NIVEAU ET BLOQUE LE TEST (49-U12, MOTEUR §9.2 bis) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : la séance du 29/09 d'Aurélien, 80 × 10,
-  // 10, puis 6 à RPE 10, après deux séances à 9 (zone Hypertrophie, 8 à 10).
+  // ⚠️ CONFIGURATION DISCRIMINANTE : la séance du 29/09 d'Aurélien, 80 × 12,
+  // 12, puis 8 à RPE 10, après deux séances à 11 (zone Hypertrophie, 9 à 12).
   // Sans la règle, le niveau tombait à 7 (« une rep de plus », 80 × 8) ; avec
   // le niveau à 10, le coach testerait plus lourd. Avec la règle : TENIR, à
   // 80 kg × 10, sans ligne haute, et la phrase grise le dit.
@@ -11790,13 +11790,13 @@ const SETS_IMPORTES = [
         type_serie: 'travail', rang: i + 1, groupe_superset: null, validee_a: debut, rpe: rpe || null,
         ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserC('u12-a', 15, [[80, 9], [80, 9], [80, 9]]);
-    poserC('u12-b', 8, [[80, 9], [80, 9], [80, 9]]);
-    poserC('u12-c', 1, [[80, 10], [80, 10], [80, 6, 10]]);
+    poserC('u12-a', 15, [[80, 11], [80, 11], [80, 11]]);
+    poserC('u12-b', 8, [[80, 11], [80, 11], [80, 11]]);
+    poserC('u12-c', 1, [[80, 12], [80, 12], [80, 8, 10]]);
     ROUTINES.push({ id: 'r-u12', nom: 'Chute U12', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-u12-e', routine_id: 'r-u12', exercise_slug: 'incline-u12', rang: 0,
-        routine_sets: progr(3, 10), repos_cible_s: 120, groupe_superset: null, note: null }] });
+        routine_sets: progr(3, 12), repos_cible_s: 120, groupe_superset: null, note: null }] });
     const esp = (t) => String(t || '').replace(/[  ]/g, ' ');
     const violationsAvant = gardeBanc.violations;
     await aller('/saisie');
@@ -11812,15 +11812,15 @@ const SETS_IMPORTES = [
       .map((e) => e.textContent))).map(esp);
     const gris = esp(await texte('.legende-exo .consigne-dit'));
     ok('[U12] la chute est repérée : la 3ᵉ série au palier', !!cons && !!cons.chute && cons.chute.rang === 3, JSON.stringify(cons));
-    ok('[U12] DISCRIMINANT — tenir : 80 kg × 10, niveau 10, sans ligne haute (avant : 80 kg × 8)',
-      !!cons && cons.etat === 'tenue_apres_chute' && cons.niveau === 10 && cons.haut === null &&
-      cons.ligne.charge === 80 && cons.ligne.vise === 10, JSON.stringify(cons));
-    ok('[U12] l’en-tête dit « 80 kg × 10 », et rien de plus lourd',
-      jaune.length === 1 && jaune[0] === '80 kg × 10', JSON.stringify(jaune));
-    ok('[U12] la phrase grise : « … : 80 kg × 10, 10, 6, la dernière sans marge. Tu restes à 80 kg × 10. » (25/11/2026, « Les chutes » : la série notée à fond dit sa cause, le fait « Dernière série à 6 » ne s’ajoute pas)',
-      /^\S+ : 80 kg × 10, 10, 6, la dernière sans marge\. Tu restes à 80 kg × 10\.$/.test(gris), gris);
-    // La réaction en séance n'est pas touchée : 13 reps sur la première série, le coach réagit.
-    await saisirSerie(0, 80, 13);
+    ok('[U12] DISCRIMINANT — tenir : 80 kg × 12, niveau 12, sans ligne haute (avant : 80 kg × 10)',
+      !!cons && cons.etat === 'tenue_apres_chute' && cons.niveau === 12 && cons.haut === null &&
+      cons.ligne.charge === 80 && cons.ligne.vise === 12, JSON.stringify(cons));
+    ok('[U12] l’en-tête dit « 80 kg × 12 », et rien de plus lourd',
+      jaune.length === 1 && jaune[0] === '80 kg × 12', JSON.stringify(jaune));
+    ok('[U12] la phrase grise : « … : 80 kg × 12, 12, 8, la dernière sans marge. Tu restes à 80 kg × 12. » (25/11/2026, « Les chutes » : la série notée à fond dit sa cause, le fait « Dernière série à 6 » ne s’ajoute pas)',
+      /^\S+ : 80 kg × 12, 12, 8, la dernière sans marge\. Tu restes à 80 kg × 12\.$/.test(gris), gris);
+    // La réaction en séance n'est pas touchée : 15 reps sur la première série, le coach réagit.
+    await saisirSerie(0, 80, 15);
     await attendre(900);
     const reaction = esp(await texte('.reaction-serie'));
     ok('[U12] la réaction en séance reste libre (3 reps de plus → le coach parle)', reaction.length > 0, reaction);
@@ -22115,7 +22115,7 @@ const SETS_IMPORTES = [
   console.log('\n══ ecarts. LE COACH QUAND ON S’ÉCARTE DU PLAN : PLUS LÉGER, L’ÉLAN, L’OBJECTIF DU JOUR (68A, MOTEUR §9.14 bis, ECRAN-SAISIE §3.12) ══');
   //
   // Le rowing du 10/10/2026, joué au doigt sur la grille de l'app réelle :
-  // consigne 79 × 12, test à 81,3 en série 3 (`garde`, zone Volume 10-12).
+  // consigne 79 × 12, test à 81,3 en série 3 (`garde`, zone Hypertrophie 9-12).
   // ⚠️ CONFIGURATION DISCRIMINANTE : 73 × 12 sur une ligne à 79. Avant 68A,
   // les fantômes des séries 2 et 3 passaient à 73 × 12 (la dernière série
   // recopiée) et le coach se taisait ; puis 79 × 10 faisait revenir le plan
@@ -22176,13 +22176,13 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Rowing C68 ×3');
     await attendre(900);
-    ok('[C68] prémisse : la consigne du rowing du 10/10 — 79 × 12, puis le test à 81,3 × 11 sur la dernière série',
-      nb68(await consigne68()) === nb68({ etat: 'garde', zone: 'volume', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 11, k: 1 } }),
+    ok('[C68] prémisse : la consigne du rowing du 10/10 — 79 × 12, puis le test à 81,3 × 10 sur 2 séries',
+      nb68(await consigne68()) === nb68({ etat: 'garde', zone: 'hypertrophie', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
       nb68(await consigne68()));
     await invariants68('ouverture');
     // ECRAN-SAISIE §3.12 — l'objectif du jour, sans « une fois ».
-    ok('[C68] l’en-tête : « Aujourd’hui : 79 kg × 12. » puis « Si ça passe, 81,3 kg × 11, à la série que tu veux. »',
-      nb68(await entete68()) === nb68(['Aujourd\'hui : 79 kg × 12.', 'Si ça passe, 81,3 kg × 11, à la série que tu veux.']),
+    ok('[C68] l’en-tête : « Aujourd’hui : 79 kg × 12. » puis « Si ça passe, 81,3 kg × 10 sur 2 séries, celles que tu veux. »',
+      nb68(await entete68()) === nb68(['Aujourd\'hui : 79 kg × 12.', 'Si ça passe, 81,3 kg × 10 sur 2 séries, celles que tu veux.']),
       nb68(await entete68()));
 
     // ── 1. PLUS LÉGER QUE PRÉVU : 73 × 12 sur la ligne à 79 ──────────────
@@ -22190,17 +22190,17 @@ const SETS_IMPORTES = [
     await attendre(700);
     await invariants68('73 × 12 (plus léger)');
     const g1 = await grille68();
-    ok('[C68] DISCRIMINANT — après 73 × 12, les fantômes gardent le plan : 79 × 12 puis le test à 81,3 × 11 (avant : 73 × 12 recopié)',
-      nb68(g1.slice(1)) === nb68(['79×12', '81,3×11']), nb68(g1));
+    ok('[C68] DISCRIMINANT — après 73 × 12, les fantômes gardent le plan : le test à 81,3 × 10 (avant : 73 × 12 recopié)',
+      nb68(g1.slice(1)) === nb68(['81,3×10', '81,3×10']), nb68(g1));
     ok('[C68] la phrase « plus léger que prévu », sur la série 2',
-      nb68(await phrases68()) === nb68(['plus_leger | 73 kg × 12, plus léger que prévu. La suite reste à 79 kg × 12 ; tape 73 kg si tu restes à 73 kg aujourd\'hui.']),
+      nb68(await phrases68()) === nb68(['plus_leger | 73 kg × 12, plus léger que prévu. La suite reste à 81,3 kg × 10 ; tape 73 kg si tu restes à 73 kg aujourd\'hui.']),
       nb68(await phrases68()));
     // ── 2. 79 × 10 : revenu à la charge prévue, plus de phrase ───────────
     await saisirSerie(1, 79, 10);
     await attendre(700);
     await invariants68('79 × 10');
-    ok('[C68] 79 × 10 : plus de phrase (« plus léger » se dit une fois), le test reste 81,3 × 11',
-      (await phrases68()).length === 0 && (await grille68())[2] === '81,3×11', nb68([await phrases68(), await grille68()]));
+    ok('[C68] 79 × 10 : plus de phrase (« plus léger » se dit une fois), le test reste 81,3 × 10',
+      (await phrases68()).length === 0 && (await grille68())[2] === '81,3×10', nb68([await phrases68(), await grille68()]));
     await abandonner();
 
     // ── 3. UNE SÉANCE « PLUS LOURD » : 84 × 12 sur la ligne à 79 — l'élan ─
@@ -22209,8 +22209,8 @@ const SETS_IMPORTES = [
     await attendre(700);
     await invariants68('84 × 12 (l’élan)');
     const g3 = await grille68();
-    ok('[C68] DISCRIMINANT — l’élan : les séries 2 et 3 passent à 84, la fourchette 10-12 à la place des reps (le test à 81,3 compris)',
-      nb68(g3.slice(1)) === nb68(['84×10-12', '84×10-12']), nb68(g3));
+    ok('[C68] DISCRIMINANT — l’élan : les séries 2 et 3 passent à 84, la fourchette 9-12 à la place des reps (le test à 81,3 compris)',
+      nb68(g3.slice(1)) === nb68(['84×9-12', '84×9-12']), nb68(g3));
     const couleurs = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).slice(1)
       .map((l) => !!l.querySelector('.ch-serie.coach')));
     ok('[C68] une ligne d’élan s’affiche comme une ligne du coach : la charge à sa couleur', nb68(couleurs) === nb68([true, true]),
@@ -22231,8 +22231,8 @@ const SETS_IMPORTES = [
     // La version des règles en vigueur, lue dans l'app (11 en 68A, 12 depuis 68B) : un
     // chiffre recopié ici dériverait à chaque chantier qui la monte.
     const version68 = await page.evaluate(() => window.THMoteur.VERSION_CONSIGNE);
-    ok('[C68] le pari de la série 2 est un pari d’élan : 84 kg, au bas (10), révision 2, version des règles en vigueur (≥ 11)',
-      !!pari68 && pari68.fondement.charge === 84 && pari68.valeur_predite === 10 && pari68.fondement.revision === 2 &&
+    ok('[C68] le pari de la série 2 est un pari d’élan : 84 kg, au bas (9), révision 2, version des règles en vigueur (≥ 11)',
+      !!pari68 && pari68.fondement.charge === 84 && pari68.valeur_predite === 9 && pari68.fondement.revision === 2 &&
       pari68.fondement.source === 'elan' && version68 >= 11 && pari68.module_version === version68,
       nb68(pari68 && { charge: pari68.fondement.charge, valeur: pari68.valeur_predite, rev: pari68.fondement.revision,
         source: pari68.fondement.source, version: pari68.module_version }));
@@ -24263,7 +24263,7 @@ const SETS_IMPORTES = [
       base.sessions.push({ id, user_id: 'u-banc', titre: 'Q78 — ' + id, debut,
         fin: finDe(debut, t78).toISOString(), statut: 'terminee', note: null,
         salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
-      [['q78-a', 60, 8], ['q78-b', 40, 10]].forEach(([slug, kg, reps], e) => [1, 2].forEach((k) => base.sets.push({
+      [['q78-a', 60, 10], ['q78-b', 40, 12]].forEach(([slug, kg, reps], e) => [1, 2].forEach((k) => base.sets.push({
         id: id + '-' + slug + '-' + k, session_id: id, user_id: 'u-banc', exercise_slug: slug,
         charge_kg: kg, reps, duree_s: null, distance_m: null, type_serie: 'travail',
         rang: e * 2 + k, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null,
@@ -24272,11 +24272,11 @@ const SETS_IMPORTES = [
     ROUTINES.push({ id: 'r-q78', nom: 'Séance Q78', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
-        { id: 'r-q78-a', routine_id: 'r-q78', exercise_slug: 'q78-a', rang: 0, routine_sets: progr(2, 8),
+        { id: 'r-q78-a', routine_id: 'r-q78', exercise_slug: 'q78-a', rang: 0, routine_sets: progr(2, 10),
           repos_cible_s: 120, groupe_superset: null, note: null },
         { id: 'r-q78-c', routine_id: 'r-q78', exercise_slug: 'q78-c', rang: 1, routine_sets: progr(2, 12),
           repos_cible_s: 90, groupe_superset: null, note: null },
-        { id: 'r-q78-b', routine_id: 'r-q78', exercise_slug: 'q78-b', rang: 2, routine_sets: progr(2, 10),
+        { id: 'r-q78-b', routine_id: 'r-q78', exercise_slug: 'q78-b', rang: 2, routine_sets: progr(2, 12),
           repos_cible_s: 90, groupe_superset: null, note: null }] });
     const nb78 = (x) => JSON.stringify(x).replace(/[  ]/g, ' ');
     const plan78 = () => page.evaluate(() => {
@@ -28108,12 +28108,12 @@ const SETS_IMPORTES = [
         repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     });
     poserZR('zr-a', [[3, [[20, 7], [25, 2], [25, 1]]]]);
-    poserZR('zr-b', [[6, [[100, 8], [100, 8], [100, 7]]], [3, [[102.5, 0], [102.5, 0], [102.5, 0]]]]);
+    poserZR('zr-b', [[6, [[100, 10], [100, 10], [100, 9]]], [3, [[102.5, 0], [102.5, 0], [102.5, 0]]]]);
     poserZR('zr-c', [[3, [[25, 0], [25, 0], [25, 0]]]]);
     ['a', 'b', 'c'].forEach((k) => ROUTINES.push({ id: 'r-zr-' + k, nom: 'ZeroRep ' + k.toUpperCase() + ' ZR', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-zr-' + k + '-0', routine_id: 'r-zr-' + k, exercise_slug: 'zr-' + k, rang: 0,
-        routine_sets: progr(3, k === 'b' ? 9 : 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
+        routine_sets: progr(3, k === 'b' ? 11 : 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
     const spZR = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     const lireZR = (slug) => page.evaluate((sl) => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -28151,8 +28151,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('ZeroRep B ZR');
     await pretZR();
     const zb = await lireZR('zr-b');
-    ok('[ZR] B — DISCRIMINANT : 102,5 kg × 0, 0, 0 → 97,5 kg × 9 (jamais 102,5), l\'en-tête du zéro rep, aucune zone',
-      zb.etat === 'zero_rep' && zb.zone === null && zb.jaune.some((t) => /97,5 kg × 9/.test(spZR(t))) && !zb.jaune.some((t) => /102,5/.test(spZR(t))) &&
+    ok('[ZR] B — DISCRIMINANT : 102,5 kg × 0, 0, 0 → 97,5 kg × 11 (jamais 102,5), l\'en-tête du zéro rep, aucune zone',
+      zb.etat === 'zero_rep' && zb.zone === null && zb.jaune.some((t) => /97,5 kg × 11/.test(spZR(t))) && !zb.jaune.some((t) => /102,5/.test(spZR(t))) &&
         spZR(zb.dit) === '102,5 kg × 0 : pas encore. Je baisse à 97,5 kg.' && zb.charges.every((c) => c === null || c === 97.5), JSON.stringify(zb));
     ok('[ZR] B — le badge « plus léger » est dessiné, aucune carte « Au max » n\'est proposée, la garde du plan (I153, I154) ne signale rien',
       zb.badge === 'plus léger' && zb.badgeDessine === 'plus léger' && zb.propositionAuMax === false && zb.erreurs.length === 0, JSON.stringify([zb.badge, zb.badgeDessine, zb.propositionAuMax, zb.erreurs]));
@@ -28182,11 +28182,11 @@ const SETS_IMPORTES = [
     const R3 = 'reste_3_plus';
     tentePoser('zr-d', [[7, [[24, 10, 'travail', R3], [24, 10, 'travail', R3], [24, 10, 'travail', R3]]],
       [3, [[24, 10, 'travail', R3], [24, 10, 'travail', R3], [24, 10, 'travail', R3], [26.5, 0, 'echec']]]]);
-    tentePoser('zr-e', [[11, [[100, 8], [100, 8], [100, 8]]], [7, [[100, 8], [100, 8], [100, 8]]], [3, [[100, 8], [100, 8], [100, 8]]]]);
+    tentePoser('zr-e', [[11, [[100, 10], [100, 10], [100, 10]]], [7, [[100, 10], [100, 10], [100, 10]]], [3, [[100, 10], [100, 10], [100, 10]]]]);
     ['d', 'e'].forEach((k) => ROUTINES.push({ id: 'r-zr-' + k, nom: 'ZeroRep ' + k.toUpperCase() + ' ZR', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-zr-' + k + '-0', routine_id: 'r-zr-' + k, exercise_slug: 'zr-' + k, rang: 0,
-        routine_sets: progr(3, 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
+        routine_sets: progr(3, k === 'e' ? 10 : 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
     const lireTenue = (slug) => page.evaluate((sl) => {
       const d = window.THPlan && window.THPlan.dernier;
       const x = d && d.plan.exercices.filter((e) => e.slug === sl)[0];
@@ -28358,7 +28358,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : une séance REPRISE (page rechargée) dont l'exercice, passé par une ZONE DE ROUTINE (`zone_plan`), est FINI,
   // l'historique ne se lisant que par la routine (`zonesDeRoutine`). Le premier rendu part AVANT l'arrivée des routines : sans correctif la suite redit la
   // fois d'avant (« Prochaine séance : 80 kg × 8 »), et la vue visible est la SÉANCE (jamais `vues.saisie`) — aucun re-rendu ne la guérit. Le contrôle
-  // négatif (le LIVE : « Il te manque 5 reps pour tester ≈ 92,5 kg » ; la dernière série notée « reste 1 » depuis le 20/11/2026, « Au max » disparaît) prouve que la fixture déclenche bien le chemin ; l'état est lu à l'écran, jamais sur le plan seul.
+  // négatif (le LIVE : « Il te manque 7 reps pour tester ≈ 92,5 kg » ; la dernière série notée « reste 1 » depuis le 20/11/2026, « Au max » disparaît) prouve que la fixture déclenche bien le chemin ; l'état est lu à l'écran, jamais sur le plan seul.
   {
     const rendreBlocsF2 = await retirerBlocsDeLAppareil();
     CATALOGUE.push({ slug: 'dl-a', nom: 'Développé Couché DL (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['pectoraux'], muscles_secondaires: [] });
@@ -28397,7 +28397,7 @@ const SETS_IMPORTES = [
     const ecouteRoutinesF2 = (rq) => { if (rq.method() === 'GET' && /\/rest\/v1\/routines/.test(rq.url())) nRoutinesGET++; };
     page.on('request', ecouteRoutinesF2);
     const dit = (v) => esp(JSON.stringify(v));
-    const suiteDite = (e) => /^Il te manque 5 reps pour tester ≈ 92,5 kg\.$/.test(esp(e.suite));
+    const suiteDite = (e) => /^Il te manque 7 reps pour tester ≈ 92,5 kg\.$/.test(esp(e.suite));
     const avoirSuite = (nom) => attendreQue(async () => suiteDite(await lireF2()), 10000, nom);
     const recharger = async () => { await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await ecranPose(); };
     const evenementOnline = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -28422,7 +28422,7 @@ const SETS_IMPORTES = [
     await faireLaSeance();
     await avoirSuite('f2 LIVE : la suite');
     let e = await lireF2();
-    ok('[f2 LIVE — contrôle négatif] la séance en cours dit « Il te manque 5 reps pour tester ≈ 92,5 kg. » (la dernière notée « reste 1 », la visée) (routines lues avant la séance)', suiteDite(e), dit(e));
+    ok('[f2 LIVE — contrôle négatif] la séance en cours dit « Il te manque 7 reps pour tester ≈ 92,5 kg. » (la dernière notée « reste 1 », la visée) (routines lues avant la séance)', suiteDite(e), dit(e));
     ok('[f2 LIVE] le verdict du jour et les invariants : « 90 kg : 4 reps mercredi, 5 aujourd\'hui. », aucune erreur', /5 aujourd/.test(esp(e.verdict)) && e.erreurs.length === 0 && e.routinesPretes === true, dit(e));
 
     // ── 2. RECHARGEMENT EN LIGNE : la suite redevient juste SANS aucun geste (le défaut : « Prochaine séance : 80 kg × 8 ») ─────────
@@ -28430,7 +28430,7 @@ const SETS_IMPORTES = [
     const surLaSeance = await vueAffichee('vue-seance').catch(() => false);
     const apresRecharge = await avoirSuite('f2 rechargement en ligne : la suite');
     e = await lireF2();
-    ok('[f2 rechargé en ligne] la vue visible est la séance et la suite redit « Il te manque 5 reps pour tester ≈ 92,5 kg » — plus « Prochaine séance : 80 kg × 8 »',
+    ok('[f2 rechargé en ligne] la vue visible est la séance et la suite redit « Il te manque 7 reps pour tester ≈ 92,5 kg » — plus « Prochaine séance : 80 kg × 8 »',
       surLaSeance && apresRecharge && suiteDite(e) && !/80/.test(esp(e.suite)), dit(e));
     ok('[f2 rechargé en ligne] le verdict reste, l\'en-tête d\'avant ne revient pas sur l\'exercice fini, aucun invariant en échec',
       /5 aujourd/.test(esp(e.verdict)) && e.entete.length === 0 && e.erreurs.length === 0, dit(e));
@@ -28469,7 +28469,7 @@ const SETS_IMPORTES = [
     await evenementOnline();
     const revenue = await avoirSuite('f2 retour du réseau : la suite');
     e = await lireF2();
-    ok('[f2 retour du réseau] l\'évènement `online` relit les routines : la séance se redessine et redit « Il te manque 5 reps pour tester ≈ 92,5 kg »', revenue && suiteDite(e) && e.routinesPretes === true && e.muet === false && e.erreurs.length === 0, dit(e));
+    ok('[f2 retour du réseau] l\'évènement `online` relit les routines : la séance se redessine et redit « Il te manque 7 reps pour tester ≈ 92,5 kg »', revenue && suiteDite(e) && e.routinesPretes === true && e.muet === false && e.erreurs.length === 0, dit(e));
 
     // ── 7. JAMAIS SOUS LA FRAPPE : un champ du journal a le focus quand les routines arrivent ─────────────────────────────────────────
     base.reseau = false;

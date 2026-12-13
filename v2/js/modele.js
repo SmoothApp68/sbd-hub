@@ -1302,6 +1302,37 @@
     return c === 'assistance' ? 'aide' : (c === 'ajoutee' ? 'lest' : null);
   }
 
+  // ══ LA CHARGE EFFECTIVE (12/12/2026, règle d'Aurélien : une seule formule du tonnage au poids du corps) ═══════════════
+  // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
+  // Tractions et dips à la barre 1,00 ; pompes ≈ 0,64 (convention : la part du poids du corps portée) ; `coef_pdc` vide ou 0 =
+  // l'exercice se charge de l'extérieur (barre, machine) : la charge saisie, comme avant. Une aide (machine assistée) n'est
+  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. Sans poids du corps connu
+  // (aucune pesée d'au plus `PDC_JOURS` (14) jours), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran
+  // le DIT (jamais un « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
+  // Un coefficient est une CONVENTION, pas une mesure : il se lit dans le catalogue (`exercises.coef_pdc`), jamais recopié ici.
+  var PDC_JOURS = 14;
+  function chargeEffective(serie, fiche, poidsKg) {
+    var ch = Number(serie && serie.charge_kg);
+    ch = isFinite(ch) && ch > 0 ? ch : 0;
+    var coef = Number(fiche && fiche.coef_pdc);
+    var nature = natureDeCharge(fiche);
+    if (!(coef > 0)) {
+      if (nature === 'aide') return { kg: null, raison: 'aide' };
+      return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
+    }
+    if (fiche.charge === 'elastique') return { kg: null, raison: 'elastique' };
+    var p = Number(poidsKg);
+    if (!(p > 0)) return { kg: null, raison: 'poids' };
+    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? ch : 0);
+    return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
+  }
+
+  // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
+  function phraseNonComptees(n) {
+    return n + (n > 1 ? ' séries au poids du corps ne sont pas comptées' : ' série au poids du corps n\u2019est pas comptée') +
+      ' : ton poids n\u2019est pas connu. Pèse-toi pour les compter.';
+  }
+
   function gabaritDe(exo) {
     var m = exo && exo.mesure;
     var g = Object.prototype.hasOwnProperty.call(GABARITS, m) ? GABARITS[m] : null;
@@ -4055,6 +4086,9 @@
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
     natureDeCharge: natureDeCharge,
+    chargeEffective: chargeEffective,
+    phraseNonComptees: phraseNonComptees,
+    PDC_JOURS: PDC_JOURS,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,
     ENTETES_DE_CHARGE: ENTETES_DE_CHARGE,
     champDeMesure: champDeMesure,

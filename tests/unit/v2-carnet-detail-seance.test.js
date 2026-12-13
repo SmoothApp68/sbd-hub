@@ -9,6 +9,7 @@ require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/seance.js');
 require('../../v2/js/periode.js');
+require('../../v2/js/silhouettes.js');
 const Faits = require('../../v2/js/faits.js');
 require('../../v2/js/rendu.js');
 
@@ -109,6 +110,30 @@ describe('passe visuelle (11/12/2026) — les chauffes à côté, la comparaison
     expect(tuiles[2].querySelector('.tuile-chauffe').textContent).toMatch(/^\+ .* en chauffe$/);
     expect(tuiles[0].querySelector('.tuile-chauffe')).toBeNull();
     expect(cible.querySelector('.detail-comp').textContent).toMatch(/soulev|à peu près|plus/);
+  });
+});
+
+describe('passe visuelle (11/12/2026) — le bonhomme des muscles de la séance', () => {
+  const rendre = (bonhomme) => {
+    const cible = document.createElement('div');
+    const blocs = Modele.construireBlocs(SERIES, EXOS);
+    window.THRendu.rendreDetail(cible, LIGNE, blocs, { bonhomme, detail: faits().detailDeLaSeance(corpus([]), LIGNE, SERIES) });
+    return cible;
+  };
+  test('le fait : les muscles de la séance sont ceux de `Semaine.volumeParMuscle` (deux séries de travail de développé couché)', () => {
+    const d = faits().detailDeLaSeance(corpus([]), LIGNE, SERIES);
+    expect(d.muscles.pectoraux).toBe(2);
+    expect(Object.values(d.muscles).every((n) => n > 0)).toBe(true);
+  });
+  test('DISCRIMINANT — l’écran : la carte « Tes muscles » sous les tuiles, « de la séance », jamais « de la semaine »', () => {
+    const c = rendre({ libelles: window.THSemaine ? window.THSemaine.LIBELLES_MUSCLE : {}, sexe: 'homme', surSexe: () => {} });
+    const carte = c.querySelector('.bonhomme');
+    expect(carte).not.toBeNull();
+    expect(carte.querySelector('.bh-sous').textContent).toBe('Séries de travail de la séance');
+    expect(c.querySelector('.detail-tuiles').compareDocumentPosition(carte) & 4).toBeTruthy();   // la carte vient APRÈS les tuiles
+  });
+  test('sans préférence de silhouette fournie, pas de carte (l’écran ne devine rien)', () => {
+    expect(rendre(null).querySelector('.bonhomme')).toBeNull();
   });
 });
 

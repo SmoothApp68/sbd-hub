@@ -241,6 +241,7 @@
       cible.appendChild(tuiles);
       // « 4,6 t soulevées : à peu près un cheval de trait » — la comparaison que les gens aiment, la même que le récap.
       if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
+      if (det.non_comptees) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseNonComptees(det.non_comptees)));
     }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
@@ -7678,6 +7679,7 @@
     tuile(r.volume_texte, 'volume');
     tuile(String(r.exercices || 0), 'exercices');
     cible.appendChild(tuiles);
+    if (r.non_comptees) cible.appendChild(el('p', 'recap-comp', M().phraseNonComptees(r.non_comptees)));
 
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).

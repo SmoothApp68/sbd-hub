@@ -140,8 +140,8 @@
   // I306 durée · I308 fréquence · I309 variété · I310 matériel · I311 un exercice par mouvement · I312 ordre · I313 supersets ·
   // I314 séances = jours · I317 espacement · I318 couverture · I320 reps du rôle. (I305, I307, I315, I316, I319 : supprimés ou méthode.)
   var PLANCHER_SEMAINE = 4;          // K : le « maintien » (1 à 6 séries selon RP, BM, NSCA) ; jamais une exigence Force sur un muscle non servi
-  var PLAFOND_SEMAINE = 20;          // K : borne usuelle ; 22 avec une priorité, 26 en spécialisation
-  var PLAFOND_PRIORITE = 22, PLAFOND_SPECIALISATION = 26;
+  var PLAFOND_SEMAINE = racine.THModele.PLAFONDS_DE_SERIES.semaine;   // K : borne usuelle ; 22 avec une priorité, 26 en spécialisation (`Modele.PLAFONDS_DE_SERIES`, la même source que la construction par cibles)
+  var PLAFOND_PRIORITE = racine.THModele.PLAFONDS_DE_SERIES.priorite, PLAFOND_SPECIALISATION = racine.THModele.PLAFONDS_DE_SERIES.specialisation;
   var DUREE_MIN_S = 30 * 60;         // K : décision d'Aurélien (aucune source) ; affichée, jamais une fusion de séances
   var VARIETE_A_PARTIR_DE = 8;       // C : à partir de 8 séries d'un muscle dans la semaine, au moins 2 gestes
   var EPS = 1e-9;

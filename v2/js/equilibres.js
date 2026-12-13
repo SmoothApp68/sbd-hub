@@ -75,7 +75,6 @@
   var PART_ECOURTEE = 0.75;         // une séance est écourtée sous 75 % des séries prévues par sa routine, ou par « J'ai peu de temps »
   var PART_DES_SEANCES = 0.5;       // la carte du temps : au moins la moitié des séances des 8 dernières semaines
   var ARRONDI_MINUTES = 5;          // la durée proposée : la médiane réelle des séances écourtées, arrondie aux 5 minutes
-  var DUREE_MIN = 10, DUREE_MAX = 300;   // les bornes de `profiles_rythme_borne`
   var SEUIL_FREQUENCE = 1.5;        // une priorité faite moins de 1,5 fois par semaine en moyenne (convention de l'app ; Pelland 2026 donne le sens, la force croît avec la fréquence à rendements décroissants, mais aucun seuil)
   var TIERS = 2 / 3;                // le dernier tiers d'une séance (Simão 2012)
 
@@ -1019,7 +1018,7 @@
   function minutesDe(s) {
     if (!s.fin || !s.debut) return null;
     var m = (new Date(s.fin).getTime() - new Date(s.debut).getTime()) / 60000;
-    return m >= DUREE_MIN && m <= DUREE_MAX ? m : null;
+    return m >= Modele().BORNES_DE_DUREE_DE_SEANCE.min && m <= Modele().BORNES_DE_DUREE_DE_SEANCE.max ? m : null;
   }
   function constatDuTemps(prep, apres) {
     var e = prep.e, ws = huitSemaines(prep, apres);
@@ -1044,7 +1043,7 @@
     var durees = ecourtees.map(minutesDe).filter(function (m) { return m !== null; });
     if (durees.length < FOIS_MIN) return c;
     var propose = Math.round(Modele().mediane(durees) / ARRONDI_MINUTES) * ARRONDI_MINUTES;
-    if (propose < DUREE_MIN) return c;
+    if (propose < Modele().BORNES_DE_DUREE_DE_SEANCE.min) return c;
     c.ecart = true;
     c.minutes = propose;
     c.fait = (Number(e.dureeSeanceMin) > 0 ? 'Ta durée est réglée sur ' + Number(e.dureeSeanceMin) + ' min. ' : '') +

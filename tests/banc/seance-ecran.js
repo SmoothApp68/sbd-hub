@@ -18545,8 +18545,10 @@ const SETS_IMPORTES = [
       ap.ouverte && ap.cartes.map((k) => k.nom.replace(/ \(\d+\)$/, '')).join('|') === 'Corps entier A|Corps entier B' &&
         ap.cartes.every((k) => k.exos.some((x) => /^Developpe couche /.test(x.nom) && !/incline/i.test(x.nom))),
       JSON.stringify(ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)])));
-    ok('[R60] J — 2 jours : des mollets, ni élévations latérales ni triceps en direct',
-      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && !tousLesNoms(ap).some((n) => /elevation laterale|triceps/i.test(n)),
+    // 13/12/2026 (conventions) : le haut de la plage du deltoïde latéral passe de 12 à 20 (RP) : le constructeur peut y poser une élévation latérale ;
+    // les triceps restent sans ligne directe (le pressing les couvre).
+    ok('[R60] J — 2 jours : des mollets, aucun triceps en direct (l’élévation latérale est permise depuis la plage 8-20)',
+      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && !tousLesNoms(ap).some((n) => /triceps/i.test(n)),
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
@@ -18558,9 +18560,9 @@ const SETS_IMPORTES = [
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: ['tronc'] }, 4);
     const avecTronc = abdosDuBas(ap);
     // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
-    // plafond de ligne de 4) — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte une série d’abdos de plus (3 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
+    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte une série d’abdos de plus (2 sans la priorité, 3 avec)',
+      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '3 × 15', JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.

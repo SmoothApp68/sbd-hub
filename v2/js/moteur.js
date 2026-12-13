@@ -5191,7 +5191,7 @@
     alleger: 'Alléger',
     allegerSous: 'Moins lourd, plus de reps : tu choisis la charge.',
     position: 'Changer de position',
-    positionSous: 'Amplitude, écart, tempo : ce qui ne fait pas mal.',
+    positionSous: 'Amplitude, écart, tempo.',
     frere: 'Un frère',
     arreter: 'Arrêter cet exercice',
     arreterSous: 'Passer au suivant : les lignes restantes ne sont pas faites.',
@@ -8312,7 +8312,7 @@
 
   // ══ §14.4 (49-U14) — L'ESCALIER, PREMIÈRE MARCHE : LA SEMAINE ALLÉGÉE ════
   //
-  // « Quand tout cale en même temps, c'est souvent de la fatigue. » Tout est
+  // « Tout cale en même temps. » Tout est
   // pur ici : les compteurs viennent des paris (le compteur de chaque exercice
   // est figé dans le fondement de chaque pari de consigne), la date de la
   // séance qui s'ouvre vient de l'appelant. Référence : `coach49.py`
@@ -8332,7 +8332,7 @@
   // Les trois constantes de la semaine allégée, écrites PAR LE FORMATEUR et
   // déclarées comme règles : le texte ne les recopie pas.
   function detailCarte() {
-    return 'Quand tout cale en même temps, c\'est souvent de la fatigue. ' + detailAllegeeProposee();
+    return 'Tout cale en même temps. ' + detailAllegeeProposee();
   }
   // 189 — la proposition de la semaine allégée, dite UNE fois : le blocage généralisé et la baisse générale la lisent.
   function detailAllegeeProposee() {
@@ -9007,8 +9007,8 @@
   }
   // Le détail : hors sèche, la proposition de la semaine allégée ; en sèche, « deux façons d'y répondre ».
   function detailBaisse(seche) {
-    var debut = 'Quand plusieurs exercices baissent ensemble, c’est souvent de la fatigue';
-    if (seche) return debut + ', et une sèche en ajoute. Deux façons d’y répondre' + INSECABLE + ':';
+    var debut = 'Plusieurs exercices baissent ensemble';
+    if (seche) return debut + '. Deux façons d’y répondre' + INSECABLE + ':';
     return debut + '. ' + detailAllegeeProposee();
   }
   function libelleSerieDeMoins() { return 'Une série de moins jusqu’à la fin de ta sèche'; }
@@ -14128,7 +14128,7 @@
   // 5b-2 : aucune date relative (« une semaine plus tard ») — la proposition ne porte pas la date de la phase suivante, la clause se TAIT (date ou silence, I164 sens 3).
   function phraseProposeTest(e) {
     if (!e) return null;
-    if (e.voie === 'alleger') return 'Pour tester, allège d’abord une semaine : après des semaines dures, la fatigue masque ta force. Tu peux quand même la faire.';
+    if (e.voie === 'alleger') return 'Pour tester, tu peux d’abord alléger une semaine. Tu peux quand même la faire.';
     if (e.voie === 'bibliotheque') return 'Tes quatre barres, un mouvement par jour, sur une semaine. Tu choisis, barre par barre, de viser ton max ou de faire une série de mesure.';
     return 'Deux phases sont faites, la décharge aussi. Je te propose de tester tes quatre barres, un mouvement par jour.';
   }
@@ -14679,7 +14679,7 @@
       charge: baisse ? { action: 'baisse', kg: kgBaisse } : { action: 'garde', kg: charge },
       garde: zeroCorps ? null : garde, fourchette: fourchette, leviers: leviers, recale: premiere && !zeroCorps, zero: zeroCorps ? true : undefined,
       approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0,
-      seche: c.seche === true, rappelMal: menage || fiche.prudente,
+      seche: c.seche === true,
       autreSalle: c.autreSalle === true
     });
   }
@@ -14818,7 +14818,6 @@
     if (d.zero === true) {
       var z0 = rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
       if (d.seche) z0 += ' En sèche, c’est attendu.';
-      if (d.rappelMal) z0 += ' Si ça tire, « J’ai mal » est dans le menu.';
       if (d.autreSalle) z0 += ' Autre salle que d’habitude.';
       return z0;
     }
@@ -14826,7 +14825,6 @@
     s += d.charge.action === 'baisse' ? ' On passe à ' + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
     s += rateClauseGarde(d.garde) + ', ' + rateEntre(d.fourchette) + '.';
     if (d.seche) s += ' En sèche, c’est attendu.';
-    if (d.rappelMal) s += ' Si ça tire, « J’ai mal » est dans le menu.';
     if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;
   }

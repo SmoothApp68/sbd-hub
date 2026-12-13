@@ -456,7 +456,7 @@ async function inscrireSansSession(nav, bd) {
   await page.fill('#champ-pseudo', PSEUDO_TAPE);
   await page.fill('#champ-email', 'b@banc.test');
   await page.fill('#champ-mdp', 'motdepasse123');
-      await page.check('#champ-age15');
+      await page.check('#champ-age18');
   await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
   await page.click('#btn-connexion');
   await attendreQue(page, () => bd.inscriptions.length > 0, 15000);
@@ -589,7 +589,7 @@ function ok(nom, cond, detail) {
       await page.fill('#champ-pseudo', 'test_0710');
       await page.fill('#champ-email', 'b@banc.test');
       await page.fill('#champ-mdp', 'motdepasse123');
-      await page.check('#champ-age15');
+      await page.check('#champ-age18');
       await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
       await page.click('#btn-connexion');
       const cree = await attendreQue(page, () => !!bd.profils[B], 15000);
@@ -704,9 +704,9 @@ function ok(nom, cond, detail) {
       await page.fill('#champ-pseudo', 'test_0710');
       await page.fill('#champ-email', 'b@banc.test');
       await page.fill('#champ-mdp', 'motdepasse123');
-      // 212 — la case « J'ai 15 ans ou plus » bloque l'inscription ; les pages légales s'ouvrent depuis le pied.
-      ok('212 DISCRIMINANT — case « 15 ans ou plus » décochée : le bouton reste éteint',
-        await page.evaluate(() => document.querySelector('#btn-connexion').disabled && !document.querySelector('#env-age15').hidden));
+      // 212 — la case « J'ai 18 ans ou plus » bloque l'inscription ; les pages légales s'ouvrent depuis le pied.
+      ok('212 DISCRIMINANT — case « 18 ans ou plus » décochée : le bouton reste éteint',
+        await page.evaluate(() => document.querySelector('#btn-connexion').disabled && !document.querySelector('#env-age18').hidden));
       for (const [cle, titre] of [['confidentialite', 'Confidentialité'], ['sante', 'Santé']]) {
         await page.click('#entree-conditions [data-mentions="' + cle + '"]');
         const titreVu = await attendreQue(page, () => page.evaluate((t) => {
@@ -715,7 +715,7 @@ function ok(nom, cond, detail) {
         await page.click('#btn-fermer-feuille'); // 215 : un seul « Fermer », celui de la feuille commune
         await attendreQue(page, () => page.evaluate(() => document.querySelector('#feuille-seance').hidden), 5000);
       }
-      await page.check('#champ-age15');
+      await page.check('#champ-age18');
       await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
       await page.click('#btn-connexion');
       const cree = await attendreQue(page, () => !!bd.profils[B], 15000);
@@ -1388,7 +1388,7 @@ function ok(nom, cond, detail) {
         await page.fill('#champ-pseudo', PSEUDO_TAPE);
         await page.fill('#champ-email', 'b@banc.test');
         await page.fill('#champ-mdp', 'motdepasse123');
-        await page.check('#champ-age15');
+        await page.check('#champ-age18');
         await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
         await page.click('#btn-connexion');
         await attendreQue(page, async () => (await code(page)).ouvert, 10000);
@@ -1793,7 +1793,7 @@ function ok(nom, cond, detail) {
       await page.fill('#champ-pseudo', 'test_0710');
       await page.fill('#champ-email', 'b@banc.test');
       await page.fill('#champ-mdp', 'motdepasse123');
-      await page.check('#champ-age15');
+      await page.check('#champ-age18');
       await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
       await page.click('#btn-connexion');
       const rate = await attendreQue(page, () => avertissements.length > 0, 15000);
@@ -2149,7 +2149,7 @@ function ok(nom, cond, detail) {
       await page.fill('#champ-pseudo', 'banc_captcha');
       await page.fill('#champ-email', 'b@banc.test');
       await page.fill('#champ-mdp', 'motdepasse123');
-      await page.check('#champ-age15');
+      await page.check('#champ-age18');
       await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
       await page.click('#btn-connexion');
       await attendreQue(page, () => bd.inscriptions.length > 0, 10000);

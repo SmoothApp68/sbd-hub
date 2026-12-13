@@ -31,9 +31,10 @@ const DOSSIERS = {
   // dans l'app ; `mouvement.js` reste en r128).
   vendor: /^(supabase\.js|three\.min\.js|GLTFLoader\.js|three-r160\.min\.js|GLTFLoader-r160\.js|LICENSE-three\.txt)$/,
   // 11/12/2026 — « Ton année » en 3D : les huit objets 3D des tonnes (CC0, 1024 px) et la feuille de style de chacun des six documents-écrans
+  // Winter Arc (12/12/2026) : un septième document-écran, `winter`, sans WebGL.
   // (`iframe.srcdoc` bâti par `bilan3d.js` ; aucun style en ligne, la CSP les refuse). Des noms EXACTS, chargés à la demande à l'ouverture
   // de la story de l'année, jamais dans la coquille du service worker.
-  bilan: /^((autocar|avion|cheval|elephant|hippo|loco|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque)\.css)$/,
+  bilan: /^((autocar|avion|cheval|elephant|hippo|loco|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque|winter)\.css)$/,
   // 271 — les animations du mouvement : le corps (Z-Anatomy adapté, CC BY-SA 4.0) et un JSON par slug du catalogue
   // (`THMouvement.CATALOGUE`, garde dans v2-mouvement.test.js : ni fichier orphelin, ni slug sans fichier).
   mouvements: /^(corps-glb|[a-z0-9]+(_[a-z0-9]+)*(--[a-z0-9]+(_[a-z0-9]+)*)?)\.json$/,

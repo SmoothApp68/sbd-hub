@@ -26,6 +26,8 @@
     avance: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-avance.js'],
     medailles: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-medailles.js'],
     charge: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-charge.js'],
+    // Winter Arc (12/12/2026) : un écran de texte, sans three ni WebGL (il dit `pret` avec `sans3d`).
+    winter: ['/js/bilan-socle.js', '/js/bilan-winter.js'],
     plaque: [BIBLIOTHEQUES, '/js/bilan-socle.js', '/js/bilan-plaque.js']
   };
   // Le document d'un écran : `lang`, `emb` (le cadre plein écran), sa feuille de style, ses scripts. Le corps est bâti par le script de l'écran.

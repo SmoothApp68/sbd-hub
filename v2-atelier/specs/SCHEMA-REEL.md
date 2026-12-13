@@ -168,6 +168,7 @@ en base) ; lecture seule de ses lignes depuis `v2_064`. Non détaillées ici.
 | `cartes_semaine` | jsonb | NOT NULL | '{}' | jsonb_typeof(cartes_semaine) = 'object' | v2_118 (188) : réponses aux cartes de la semaine, {cle_carte: {r: oui\|non, le: date, refus: n}}. Le silence se calcule depuis le réglage (rythme_progression). |
 | `zones_raides` | text[] | oui |  | zones_raides IS NULL OR zones_raides <@ ARRAY['chevilles', 'hanches', 'ischios', 'quadriceps', 'epaules', 'haut_du_dos'] | 194-1 : zones déclarées raides (mobilité). NULL = pas répondu ; {} = aucune. Lue par le bloc de fin de séance. |
 | `depart_calisthenie` | jsonb | oui |  |  | 195 : les quatre chiffres de départ (tractions, pompes, dips : entiers ou null = je ne sais pas ; pistol : booléen ou null), avec leur date. Lu par le générateur et le bilan. |
+| `winter_arc` | jsonb | oui |  |  | 12/12/2026 (v2_159, Claude.ai) : le contrat Winter Arc `{ debut: 'AAAA-MM-JJ', mouvements: [slugs], phrase }` ; NULL = pas de défi. Écrite par la file du profil ; le départ et l'arrivée se relisent dans les séances, rien n'est stocké pour le résultat. |
 | `objectifs_entretien` | text[] | oui |  |  |  |
 | `activites_habituelles` | jsonb | oui |  | activites_habituelles IS NULL OR jsonb_typeof(activites_habituelles) = 'array' AND jsonb_array_length(activites_habituelles) <= 10 |  |
 | `notes_exercices` | jsonb | NOT NULL | '{}' |  | v2_131 — par slug : { texte, a } (« ta note pour cet exercice ») ou { masquee: <id de la série dont la note est retirée>, a }. Écrit par la file (poserProfil). |

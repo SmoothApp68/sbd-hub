@@ -1807,10 +1807,49 @@
         surPeser: ouvrirPeseeProfil
       },
       revueDesBlocs: blocsTerminesDuSommaire(),
+      // 12/12/2026 — « Winter Arc » : le défi facultatif (carte lue, rien calculé dans l'écran).
+      winter: carteWinterArc(),
       exercices: sommaireExercices(function (slug) { afficherExercice(slug); },
         // 173 — « Tous mes exercices » : la même destination que la porte du Profil.
         function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); })
     });
+  }
+
+  // ══ 12/12/2026 — « WINTER ARC » (BILANS-V2 delta § Winter Arc, maquette-saison-v2) ══════════════════════════════════════════
+  //
+  // Un défi FACULTATIF, un contrat : 1 à 4 mouvements et une phrase à la personne, dans `profiles.winter_arc` (v2_159, jsonb NULL, facultative).
+  // Écriture par la file du profil (`poserProfil`) et nulle part ailleurs ; « Abandonner » remet `null`, sans trace. Le départ (la plus lourde
+  // série de travail du mois d'avant, par mouvement) et l'arrivée (« Ton année ») se RELISENT dans les séances (`faits.departDeWinterArc`,
+  // `faits.clotureDeWinterArc`, une seule `meilleureSerieDeTravail`) : rien n'est stocké pour le résultat. Aucun changement du coach.
+  function carteWinterArc() {
+    if (!profil) return null;
+    var contrat = Profil.winterArcDe(profil), etat = faits.etatDeWinterArc(contrat, Moteur.jourCivil(new Date()));
+    if (!etat) return null;
+    if (etat === 'proposer') return { etat: etat, surActiver: ouvrirWinterArc };
+    var dep = faits.departDeWinterArc(corpus(), contrat);
+    return { etat: etat, sous: 'Ta plus lourde série de travail de ' + nomDuMois(dep.mois, true) + ' :',
+             lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom), v: m.mesure }; }),
+             vide: 'Pas de série de travail ce mois-là sur ces mouvements.', phrase: dep.phrase, surAbandonner: abandonnerWinterArc };
+  }
+  function repeindreWinterArc() { if (ecranCourant === 'progression') rendreProgression(); }
+  function ouvrirWinterArc() {
+    if (!profil) return;
+    var choix = faits.choixDeWinterArc(corpus(), Profil.prioritesDe(profil), new Date());
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleWinterArc(cible, {
+        propose: choix.propose.map(function (x) { return { slug: x.slug, nom: Modele.nomParle(x.nom) }; }),
+        coches: choix.coches, max: Profil.WINTER_ARC_MOUVEMENTS_MAX, maxPhrase: Profil.WINTER_ARC_PHRASE_MAX,
+        surActiver: function (slugs, phrase) {
+          fermerVoile();
+          poserProfil({ winter_arc: { debut: jourDuJour(), mouvements: slugs, phrase: phrase } }).catch(function () {}).then(repeindreWinterArc);
+        },
+        surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+  function abandonnerWinterArc() {
+    poserProfil({ winter_arc: null }).catch(function () {}).then(repeindreWinterArc);
   }
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ───────
@@ -1827,7 +1866,7 @@
   // alors, pour ne pas refermer un groupe qu'on vient d'ouvrir.
   var profilDuParcours = null;
   function cleDuParcoursDuProfil(p) {
-    return String(p && p.sexe) + '|' + Profil.prioritesDe(p).join(',');
+    return String(p && p.sexe) + '|' + Profil.prioritesDe(p).join(',') + '|' + JSON.stringify((p && p.winter_arc) || null);
   }
   function parcoursSuitLeProfil() {
     if (ecranCourant !== 'progression' && ecranCourant !== 'parcours') return;
@@ -2456,6 +2495,8 @@
       vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
       var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
+      // 12/12/2026 — l'écran « Winter Arc » : seulement si un contrat existe ET qu'un mouvement a monté (`faits.clotureDeWinterArc`, sinon `null`).
+      vue.winterArc = faits.clotureDeWinterArc(corpus(), Profil.winterArcDe(profil), Number(periode.cle), Moteur.jourCivil(moment));
       if (ba && ba.choisi) vue.salleAvance = faits.salleDeLaScene(corpus(), profil, ba.choisi.slug, [ba.choisi.de, ba.choisi.a], moment);
       if (bc) vue.salleCharge = faits.salleDeLaScene(corpus(), profil, bc.slug, [bc.avant, bc.kg], moment);
     }

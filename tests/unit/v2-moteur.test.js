@@ -198,10 +198,10 @@ describe('§9.1.2 — la table de rangement, habitude par habitude', () => {
     expect(cle(5)).toBe('lourd');
     expect(cle(6)).toBe('mix');
     expect(cle(7)).toBe('mix');
-    expect(cle(8)).toBe('hypertrophie');
+    expect(cle(8)).toBe('mix');
     expect(cle(9)).toBe('hypertrophie');
-    expect(cle(10)).toBe('volume');
-    expect(cle(12)).toBe('volume');
+    expect(cle(10)).toBe('hypertrophie');
+    expect(cle(12)).toBe('hypertrophie');
     expect(cle(13)).toBe('series_longues');
     expect(cle(30)).toBe('series_longues');
   });
@@ -217,14 +217,15 @@ describe('§9.1.2 — la table de rangement, habitude par habitude', () => {
     // L'appelant écrira la consigne avec : aller les rechercher ailleurs
     // rouvrirait la porte à une seconde table de zones.
     expect(M.zoneDe(4)).toEqual({ cle: 'lourd', libelle: 'Lourd', bas: 3, haut: 5 });
-    // ⚠️ Le rangement et la zone NE SE RECOUVRENT PAS : une habitude de 13
-    // range en Séries longues, dont la zone commence à 15 (§9.1.2).
-    expect(M.zoneDe(13)).toEqual({ cle: 'series_longues', libelle: 'Séries longues', bas: 15, haut: 20 });
+    // 13/12/2026 (quatre zones, 3-5 · 6-8 · 9-12 · 13-20) : le rangement et la zone se confondent, une habitude de 13 range en Séries
+    // longues, dont la zone commence à 13 ; 8 reps restent en Mix.
+    expect(M.zoneDe(13)).toEqual({ cle: 'series_longues', libelle: 'Séries longues', bas: 13, haut: 20 });
+    expect(M.zoneDe(12)).toEqual({ cle: 'hypertrophie', libelle: 'Hypertrophie', bas: 9, haut: 12 });
   });
 
-  test('les cinq zones, et rien d’autre — les clés sont celles de `zones_exercice`', () => {
+  test('les quatre zones, et rien d’autre — les clés sont celles de `zones_exercice` (`volume` se lit Hypertrophie)', () => {
     expect(M.ZONES.map((z) => z.cle))
-      .toEqual(['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues']);
+      .toEqual(['lourd', 'mix', 'hypertrophie', 'series_longues']);
     M.ZONES.forEach((z) => {
       expect(typeof z.libelle).toBe('string');
       expect(z.bas).toBeLessThanOrEqual(z.haut);
@@ -241,7 +242,7 @@ describe('§9.1.2 — la table de rangement, habitude par habitude', () => {
 // ── §9.1.1 — LA PRIORITÉ : CORRECTION, SINON HABITUDE ──────────────────────
 describe('§9.1.1 — la correction prime sur l’habitude', () => {
   test('le tableau de la spec', () => {
-    expect(M.zoneRetenue('volume', 4).cle).toBe('volume');
+    expect(M.zoneRetenue('volume', 4).cle).toBe('hypertrophie');   // 13/12/2026 : une clé `volume` déjà écrite se lit Hypertrophie (aucune réécriture)
     expect(M.zoneRetenue(null, 4).cle).toBe('lourd');
     expect(M.zoneRetenue('bidule', 4).cle).toBe('lourd');
     expect(M.zoneRetenue(null, 2)).toBeNull();
@@ -332,13 +333,13 @@ describe('§9.1.2 — l’habitude, et ce que chaque variante fautive rendrait',
     expect(Math.ceil(require('../../v2/js/modele.js').mediane(meilleures))).toBe(15);   // la valeur fautive, mesurée
   });
 
-  test('F4 — le FILTRE DE COUPLE : habitude 12, donc Volume', () => {
+  test('F4 — le FILTRE DE COUPLE : habitude 12, donc Hypertrophie', () => {
     // Sans filtre, les quatre séries de 4 reps de la séance de force tirent la
     // médiane à 10. Vingt kilos séparent les deux formats du même mouvement
     // (§8.1) : les mélanger fait lire une chute là où il y a changement de
     // format.
     expect(M.habitudeDe(F4, AVANT)).toBe(12);
-    expect(M.zoneDe(M.habitudeDe(F4, AVANT)).cle).toBe('volume');
+    expect(M.zoneDe(M.habitudeDe(F4, AVANT)).cle).toBe('hypertrophie');
   });
 
   // ⚠️ CE TEST EST INVERSÉ DEPUIS 48b-5a. Il affirmait qu'une séance de force
@@ -351,7 +352,7 @@ describe('§9.1.2 — l’habitude, et ce que chaque variante fautive rendrait',
   test('F5 — une séance de force isolée ne fait PLUS basculer le couple', () => {
     const avec = F4.concat([se('2026-09-15', 60, 5, 5, 5)]);
     expect(M.habitudeDe(avec, AVANT)).toBe(12);
-    expect(M.zoneDe(M.habitudeDe(avec, AVANT)).cle).toBe('volume');
+    expect(M.zoneDe(M.habitudeDe(avec, AVANT)).cle).toBe('hypertrophie');
   });
 
   test('une seule séance (10, 11) — l’ARRONDI AU-DESSUS', () => {
@@ -1074,13 +1075,13 @@ describe('§9.13 — la consigne, en calcul pur', () => {
     const sans = M.consignePour(n2.seances, n2.avant,
       { reglage: 'normal', equipement: 'barre', correction: null });
     const avec = M.consignePour(n2.seances, n2.avant,
-      { reglage: 'normal', equipement: 'barre', correction: 'volume' });
+      { reglage: 'normal', equipement: 'barre', correction: 'hypertrophie' });
     // Sans correction : habitude 5 -> Lourd, le niveau touche le haut, test.
     expect(sans.zone).toBe('lourd');
     expect(sans.etat).toBe('test_propose');
-    // Avec « Volume » (10-12), le même niveau de 5 est loin du haut : on
+    // Avec « Hypertrophie » (9-12), le même niveau de 5 est loin du haut : on
     // progresse d'une rep, et plus aucun test n'est proposé.
-    expect(avec.zone).toBe('volume');
+    expect(avec.zone).toBe('hypertrophie');
     expect(avec.etat).toBe('progression');
     expect(avec.ligne).toEqual({ charge: 125, vise: 6 });
   });
@@ -1162,7 +1163,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
     expect(r.zone).toBe('series_longues');
     expect(r.etat).toBe('retest');
     expect(r.ligne).toEqual({ charge: 200, vise: 30 });
-    expect(r.haut).toEqual({ charge: 205, vise: 15, k: 1 });
+    expect(r.haut).toEqual({ charge: 205, vise: 13, k: 1 });
   });
 
   test('DISCRIMINANT — Prudent exige les deux séances AU MÊME palier', () => {
@@ -1201,8 +1202,8 @@ describe('§9.13 — la consigne, en calcul pur', () => {
       seance('2026-09-13T18:00:00+00:00', 100, ...auPalier(100, 13, 3))
     ];
     expect(pour(s, 'normal', 'machine')).toMatchObject({
-      etat: 'test_propose', zone: 'volume',
-      ligne: { charge: 100, vise: 12 }, haut: { charge: 110, vise: 8, k: 1 }
+      etat: 'test_propose', zone: 'hypertrophie',
+      ligne: { charge: 100, vise: 12 }, haut: { charge: 110, vise: 7, k: 1 }
     });
   });
 
@@ -1226,7 +1227,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
   });
 
   test('DISCRIMINANT — après la bascule, « tout passe » couvre AUSSI les restes', () => {
-    // Franc, zone Volume, la charge a basculé et une série est restée à 90 :
+    // Franc, zone Hypertrophie, la charge a basculé et une série est restée à 90 :
     // au haut de la zone, tout passe d'un coup — les trois séries, la restée
     // comprise. Sur les seules séries au palier : k = 2, et la série de 90 ne
     // recevrait jamais sa consigne.
@@ -1240,7 +1241,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
              ...auPalier(92.5, 12, 2))
     ];
     expect(pour(s, 'franc', 'barre')).toMatchObject({
-      etat: 'tout_passe', zone: 'volume', n: 3,
+      etat: 'tout_passe', zone: 'hypertrophie', n: 3,
       ligne: null, haut: { charge: 92.5, vise: 12, k: 3 }
     });
   });
@@ -1265,7 +1266,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
     expect(r.fondement.zoneFigee).toEqual({ date: '2026-09-06T18:00:00+00:00' });
     // Et la feuille le dit avec cette date-là.
     expect(M.pourquoiConsigne(r, 'normal').zone)
-      .toBe('Ta zone\u00a0: Volume, 10 à 12 reps, celle de ton test le 6\u00a0sept.\u00a0: '
+      .toBe('Ta zone\u00a0: Hypertrophie, 9 à 12 reps, celle de ton test le 6\u00a0sept.\u00a0: '
             + 'elle ne bouge pas pendant que ta zone s\'étire.'
             + ' Touche l\'étiquette pour la changer.');
   });

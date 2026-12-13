@@ -1,14 +1,14 @@
 /** @jest-environment node */
 // « Garde 0 » (19/11/2026) — à garde AFFICHÉE 0, « à fond » est la cible : la réaction en série ne la traite plus comme un doute et ne fait
-// pas reculer. Cas réel : développé militaire haltères, zone Hypertrophie 8-10, réglage Franc, ligne 64 kg × 8, série 1 à 72 kg × 8.
+// pas reculer. Cas réel : développé militaire haltères, zone Hypertrophie 8-10, réglage Franc, ligne 64 kg × 8, série 1 à 72 kg × 9.
 require('../../v2/js/palier.js');
 require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
 const M = require('../../v2/js/moteur.js');
 
 const consigne = { etat: 'nouvelle_zone', zone: 'hypertrophie', palier: 64, n: 4,
-  ligne: { charge: 64, vise: 8 }, haut: null };
-const serieUne = (ressenti) => [{ charge_kg: 72, reps: 8, rpe: null, ressenti: ressenti === undefined ? null : ressenti }];
+  ligne: { charge: 64, vise: 9 }, haut: null };
+const serieUne = (ressenti) => [{ charge_kg: 72, reps: 9, rpe: null, ressenti: ressenti === undefined ? null : ressenti }];
 const sp = (t) => String(t).replace(/[  ]/g, ' ');
 
 describe('à garde affichée 0', () => {
@@ -22,12 +22,12 @@ describe('à garde affichée 0', () => {
     expect(t).not.toMatch(/je reviens/);
   });
   test('« reste 0 » : sur la cible, les séries 2 à 4 restent à 72 kg (avant : retour à 64)', () => {
-    const r = M.reactionPour(consigne, [{ charge_kg: 72, reps: 8, rpe: 10, ressenti: null }], { gardeAffichee: 0 });
+    const r = M.reactionPour(consigne, [{ charge_kg: 72, reps: 9, rpe: 10, ressenti: null }], { gardeAffichee: 0 });
     expect(r.plan.slice(1).map((l) => l.charge)).toEqual([72, 72, 72]);
     expect(r.message === null || r.message.type !== 'pas_encore').toBe(true);
   });
   test('sous le bas de la zone, « à fond » garde son sens (retour à la ligne)', () => {
-    const r = M.reactionPour(consigne, [{ charge_kg: 72, reps: 6, rpe: 10, ressenti: null }], { gardeAffichee: 0 });
+    const r = M.reactionPour(consigne, [{ charge_kg: 72, reps: 7, rpe: 10, ressenti: null }], { gardeAffichee: 0 });
     expect(r.plan.slice(1).map((l) => l.charge)).toEqual([64, 64, 64]);
   });
 });
@@ -38,16 +38,16 @@ describe('à garde affichée ≥ 1 ou inconnue : rien ne change', () => {
     expect(r.message.type).toBe('effort_suggere');
     expect(r.message.garde0).toBe(false);
     expect(sp(M.phraseReaction(r.message, M.zoneParCle('hypertrophie')))).toMatch(/Si c'était à fond, note-le : je reviens à 64 kg/);
-    const f = M.reactionPour(consigne, [{ charge_kg: 72, reps: 8, rpe: 10, ressenti: null }], ctx);
+    const f = M.reactionPour(consigne, [{ charge_kg: 72, reps: 9, rpe: 10, ressenti: null }], ctx);
     expect(f.plan.slice(1).map((l) => l.charge)).toEqual([64, 64, 64]);
   });
 });
 
 describe('la phrase dit le fait en tête et passe le lexique', () => {
-  test('« 72 kg × 8, pile au bas de ta fourchette : je garde 72 kg. »', () => {
+  test('« 72 kg × 9, pile au bas de ta fourchette : je garde 72 kg. »', () => {
     const r = M.reactionPour(consigne, serieUne(), { gardeAffichee: 0 });
     const t = sp(M.phraseReaction(r.message, M.zoneParCle('hypertrophie')));
-    expect(t).toMatch(/^72 kg × 8, pile au bas de ta fourchette : je garde 72 kg\. Note ce qu'il t'en restait/);
+    expect(t).toMatch(/^72 kg × 9, pile au bas de ta fourchette : je garde 72 kg\. Note ce qu'il t'en restait/);
     expect(t).not.toMatch(/garde 0/);
   });
 });
@@ -87,15 +87,15 @@ describe('le vrai chemin du plan (planDeSeance + verifierPlan)', () => {
     }
     return sortie;
   }
-  const cons = (o) => Object.assign({ etat: 'nouvelle_zone', zone: 'hypertrophie', palier: 64, n: 4, ligne: { charge: 64, vise: 8 }, haut: null }, o || {});
+  const cons = (o) => Object.assign({ etat: 'nouvelle_zone', zone: 'hypertrophie', palier: 64, n: 4, ligne: { charge: 64, vise: 9 }, haut: null }, o || {});
 
   test.each([[4], [2]])('72 × 8 à fond en Franc (n = %i) : charge gardée sur les séries restantes, aucun invariant en échec', (n) => {
-    const r = jouer(cons({ n }), n, [{ charge: 72, reps: 8, rpe: 10 }], 'franc');
+    const r = jouer(cons({ n }), n, [{ charge: 72, reps: 9, rpe: 10 }], 'franc');
     expect(r.erreurs).toEqual([]);
-    expect(r.lignes.slice(1).every((l) => /^72x8/.test(l))).toBe(true);
+    expect(r.lignes.slice(1).every((l) => /^72x9/.test(l))).toBe(true);
   });
   test('un exercice aidé (palier négatif) n\'entre pas dans la règle : aucune ligne d\'élan à garde 0', () => {
-    const r = jouer(cons({ palier: -30, ligne: { charge: -30, vise: 8 } }), 4, [{ charge: -25, reps: 8, rpe: 10 }], 'franc');
-    expect(r.lignes.some((l) => /^-25x8\[elan\]/.test(l))).toBe(false);
+    const r = jouer(cons({ palier: -30, ligne: { charge: -30, vise: 9 } }), 4, [{ charge: -25, reps: 9, rpe: 10 }], 'franc');
+    expect(r.lignes.some((l) => /^-25x9\[elan\]/.test(l))).toBe(false);
   });
 });

@@ -1041,8 +1041,8 @@ const ALIAS_COMMUNS = [
   await ouvrirZoneRoutine(0);
   const choixZone = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .option-zone'))
     .map((b) => b.dataset.cle));
-  ok('[193-3] la feuille de zone propose Automatique puis les cinq zones',
-    JSON.stringify(choixZone) === JSON.stringify(['', 'lourd', 'mix', 'hypertrophie', 'volume', 'series_longues']),
+  ok('[193-3] la feuille de zone propose Automatique puis les quatre zones',
+    JSON.stringify(choixZone) === JSON.stringify(['', 'lourd', 'mix', 'hypertrophie', 'series_longues']),
     JSON.stringify(choixZone));
   ok('[193-3] « Automatique » est le choix de départ (aucune zone fixée)',
     (await page.evaluate(() => document.querySelector('#feuille-contenu .option-zone.active').dataset.cle)) === '');

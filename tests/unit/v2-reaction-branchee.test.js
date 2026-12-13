@@ -136,7 +136,7 @@ describe('§9.11 — le pari d’une révision, écrit à la validation de SA s�
     const l = revision([s(50, 12), s(52.5, 9)], 1);
     expect(l).toHaveLength(1);
     expect(l[0]).toMatchObject({ module: 'moteur.consigne', exercise_slug: 'dc', grandeur: 'reps',
-      valeur_predite: 8, borne_basse: 8, borne_haute: 10 });
+      valeur_predite: 9, borne_basse: 9, borne_haute: 12 });
     expect(l[0].fondement).toMatchObject({ rang: 2, charge: 52.5, revision: 1, seance: 'S-1',
       zone: 'hypertrophie', palier: 50, niveau: 9, reglage: 'normal', etat: 'progression',
       charges: [52.5], source: null,
@@ -152,7 +152,7 @@ describe('§9.11 — le pari d’une révision, écrit à la validation de SA s�
     const l = revision([s(50, 12), s(52.5, 9), s(52.5, 8)], 2);
     expect(l).toHaveLength(1);
     expect(l[0].fondement).toMatchObject({ rang: 3, revision: 2, charge: 52.5,
-      declencheur: { rang: 2, charge: 52.5, reps: 9, comptees: 9, marge: 1 } });
+      declencheur: { rang: 2, charge: 52.5, reps: 9, comptees: 9, marge: 0 } });
   });
 
   test('DISCRIMINANT — PAS AVANT sa validation : la série proposée non faite n’écrit rien', () => {

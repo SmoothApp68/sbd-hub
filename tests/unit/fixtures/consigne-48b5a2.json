@@ -1266,7 +1266,7 @@
      },
      {
       "charge_kg": 32,
-      "reps": 7,
+      "reps": 6,
       "rpe": null,
       "role": "exploration"
      }
@@ -1292,7 +1292,7 @@
   ],
   "attendu": {
    "etat": "etirement",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": [
     28,
@@ -1422,7 +1422,7 @@
      },
      {
       "charge_kg": 32,
-      "reps": 7,
+      "reps": 6,
       "rpe": null,
       "role": "exploration"
      }
@@ -1540,7 +1540,7 @@
   ],
   "attendu": {
    "etat": "retest",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": [
     28,
@@ -1548,7 +1548,7 @@
    ],
    "haut": [
     32,
-    8,
+    7,
     1
    ]
   }
@@ -3749,7 +3749,7 @@
   ],
   "attendu": {
    "etat": "test_propose",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": [
     30,
@@ -3757,7 +3757,7 @@
    ],
    "haut": [
     32.5,
-    8,
+    7,
     1
    ]
   }
@@ -4389,7 +4389,7 @@
   ],
   "attendu": {
    "etat": "tout_passe",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": null,
    "haut": [

@@ -164,7 +164,7 @@
   function reprise(lie, zone, n, reps) { return pl(null, 'S', { lie: lie, zone: zone, n: n, reps: reps }); }
   function acc(motif, role, n, reps, zone) { return pl(motif, role, zone ? { n: n, reps: reps, zone: zone } : { n: n, reps: reps }); }
   var SERREE = pl('couche_serre', 'S', { zone: 'hypertrophie', n: 3, reps: 8, variante: true });
-  var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'hypertrophie'); };
+  var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'mix'); };
 
   var HAUT_DU_CORPS = ['Haut du corps', [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
   var BAS_DU_CORPS = ['Bas du corps', [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];
@@ -477,6 +477,7 @@
       if (zone === 'lourd') zone = specialite(objectif).programme.menageLourd;
       if (reculs) { n += reculs; reculs = 0; repsRecul = null; }
       reps = repsDeLaPlace(reps, motif, true, objectif);
+      if (zone === 'mix' && racine.THModele.bandeDeReps(reps) === 'hautes') zone = 'hypertrophie';   // 13/12 : la zone suit les reps (le 8 est du Mix seul)
     } else if (motif === 'charniere') reps = Math.min(reps, CHARNIERE_MAX);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx, menage: menage,
               barre_fixe: demandeUneBarreFixe(slug, fiche), spec: spec };

@@ -18,10 +18,10 @@ const T = require('../../v2/js/plan.js');
 const sp = (t) => String(t).replace(/[  ]/g, ' ');
 const SQ = 'squat_barre';
 
-// ── la consigne de reprise longue, par le vrai moteur : une séance 100 × 9, 9, 9 le 13/04, Franc, aujourd'hui le 16/11 ──
+// ── la consigne de reprise longue, par le vrai moteur : une séance 100 × 11, 11, 11 le 13/04, Franc, aujourd'hui le 16/11 ──
 let n = 0;
 const brute = (kg, reps) => ({ id: 'r' + (++n), rang: n, charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: SQ });
-const HISTO = [{ seance: { id: 'H1', debut: new Date('2026-04-13T17:00:00Z').toISOString() }, series: [9, 9, 9].map((r) => brute(100, r)) }];
+const HISTO = [{ seance: { id: 'H1', debut: new Date('2026-04-13T17:00:00Z').toISOString() }, series: [11, 11, 11].map((r) => brute(100, r)) }];   // 13/12/2026 : 9 → 11 reps (zones 9-12)
 const OPT = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'franc', edition: false };
 const REPRISE = M.consigneDExercice(HISTO, undefined, '2026-11-16T17:00:00Z', OPT).consigne;
 // une consigne de progression ordinaire, zone Hypertrophie (réserve de la table : 1 en Normal), pour la population protégée et le témoin
@@ -176,7 +176,7 @@ describe('I216 — verifierPlan voit un « garde N » sous la réserve affichée
 test('la preuve du constat : squat 97,5 × 5 en reprise longue Franc, puis la baisse — « garde 2 » partout, aucune erreur', () => {
   const c = REPRISE.ligne.charge;
   const a = jouer([[c, 5]], REPRISE, { reglage: 'franc' });
-  expect(sp(a.p.exercices[0].rate.phrase)).toBe('5 au lieu de 9. Même charge, vise 2 en réserve, entre 4 et 6.');
+  expect(sp(a.p.exercices[0].rate.phrase)).toBe('5 au lieu de 11. Même charge, vise 2 en réserve, entre 4 et 6.');
   propre(a.p, a.e);
   const b = jouer([[c, 5], [c, 5]], REPRISE, { reglage: 'franc' });
   const r = b.p.exercices[0].rate;

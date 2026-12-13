@@ -17,14 +17,8 @@ const Moteur = require('../../v2/js/moteur.js');
 
 const C = Modele.COUPURES_DE_REPS;
 
-// Les écarts que le tour de table a acceptés, un par un. Un écart absent de cette liste fait échouer le lien.
-const ECARTS_NOMMES = {
-  // `RANGEMENT` range 8 reps en Hypertrophie (une habitude de 8 est du 8-10) ; la description range 8 en « 6 à 8 » : le bilan et la
-  // séance se contredisent sur le 8, et les bornes écrites à côté du bilan le disent (tour de table, §3 ligne 2).
-  rangementDu8: true,
-  // `ZONES` laisse 13 et 14 sans zone ; `RANGEMENT` les range en Séries longues ; la description les range en « 13 et plus ».
-  treizeQuatorze: true
-};
+// 13/12/2026 (zones 9-12, règle 3) : les deux écarts nommés d'avant (le 8, et les 13-14 sans zone) n'existent plus — ZONES, RANGEMENT et la description
+// disent la même chose (≤ 5 · 6 à 8 · 9 à 12 · 13+). Le test ci-dessous le prouve rep par rep.
 
 describe('coupures de reps — la table et son lien avec la prescription du coach', () => {
   test('la table est figée et ses trois bornes sont celles du tour de table', () => {
@@ -32,34 +26,25 @@ describe('coupures de reps — la table et son lien avec la prescription du coac
     expect(Object.isFrozen(C)).toBe(true);
   });
 
-  test('LIEN — chaque borne de description est la borne haute de la zone du coach qui porte son nom (Lourd, Mix, Volume)', () => {
+  test('LIEN — chaque borne de description est la borne haute de la zone du coach qui porte son nom (Lourd, Mix, Hypertrophie)', () => {
     const haut = (cle) => Moteur.ZONES.filter((z) => z.cle === cle)[0].haut;
-    expect([C.lourdMax, C.milieuMax, C.hautMax]).toEqual([haut('lourd'), haut('mix'), haut('volume')]);
+    expect([C.lourdMax, C.milieuMax, C.hautMax]).toEqual([haut('lourd'), haut('mix'), haut('hypertrophie')]);
   });
 
   test('LIEN — le rangement du coach change de zone à la borne lourde et à la borne haute de la description', () => {
     const rg = (r) => Moteur.RANGEMENT.filter((x) => r <= x.jusqua)[0].cle;
     expect(rg(C.lourdMax)).toBe('lourd');
     expect(rg(C.lourdMax + 1)).not.toBe('lourd');
-    expect(rg(C.hautMax)).toBe('volume');
+    expect(rg(C.hautMax)).toBe('hypertrophie');
     expect(rg(C.hautMax + 1)).toBe('series_longues');
   });
 
-  test('les écarts connus sont bien là (et seulement eux) : si le coach bouge, le test le dit', () => {
+  test('aucun écart : le rangement du coach et la bande de description se confondent, rep par rep, et toute rep de 9 à 20 est dans une zone', () => {
     const rg = (r) => Moteur.RANGEMENT.filter((x) => r <= x.jusqua)[0].cle;
-    // 8 reps : description « moyennes », rangement « hypertrophie » (pas « mix »).
-    expect([Modele.bandeDeReps(8), rg(8)]).toEqual(['moyennes', 'hypertrophie']);
-    expect(ECARTS_NOMMES.rangementDu8).toBe(true);
-    // 13-14 reps : aucune zone de menu, mais le rangement et la description s'accordent sur le haut.
+    const BANDE_DE_ZONE = { lourd: 'lourdes', mix: 'moyennes', hypertrophie: 'hautes', series_longues: 'longues' };
+    for (let r = 3; r <= 30; r++) expect([r, BANDE_DE_ZONE[rg(r)]]).toEqual([r, Modele.bandeDeReps(r)]);
     const dansUneZone = (r) => Moteur.ZONES.some((z) => r >= z.bas && r <= z.haut);
-    expect([dansUneZone(13), dansUneZone(14), rg(13), rg(14), Modele.bandeDeReps(13), Modele.bandeDeReps(14)])
-      .toEqual([false, false, 'series_longues', 'series_longues', 'longues', 'longues']);
-    expect(ECARTS_NOMMES.treizeQuatorze).toBe(true);
-    // Hors ces deux écarts, toute rep de 3 à 12 que le rangement met en « lourd » est une bande « lourdes », et inversement.
-    for (let r = 3; r <= 30; r++) {
-      expect([r, rg(r) === 'lourd']).toEqual([r, Modele.bandeDeReps(r) === 'lourdes']);
-      expect([r, rg(r) === 'series_longues']).toEqual([r, Modele.bandeDeReps(r) === 'longues']);
-    }
+    for (let r = 3; r <= 20; r++) expect([r, dansUneZone(r)]).toEqual([r, true]);
   });
 
   test('r = 1 à 30 : une seule bande par rep, des bandes contiguës et ordonnées', () => {

@@ -1,8 +1,8 @@
 /** @jest-environment node */
 //
 // 16/11/2026 — LA REPRISE LONGUE VISE LE BAS DE LA ZONE (MOTEUR §9.9, §9.14 bis, I204 à I206, I41 étendu). Le cas réel : squat, dernière séance
-// il y a 7 mois, 70 × 5, 70 × 8, 70 × 2 → niveau validé 3 ; zone Hypertrophie (8-10) choisie : le coach proposait 65 × 3, « garde 0 ».
-// Désormais : niveau sous le bas de la zone → bas de zone (8), charge = l'estimation au bas de zone (réserve AFFICHÉE ≥ 2), repli de 10 % au plus par-dessus.
+// il y a 7 mois, 70 × 5, 70 × 8, 70 × 2 → niveau validé 3 ; zone Hypertrophie (9-12) choisie : le coach proposait 65 × 3, « garde 0 ».
+// Désormais : niveau sous le bas de la zone → bas de zone (9), charge = l'estimation au bas de zone (réserve AFFICHÉE ≥ 2), repli de 10 % au plus par-dessus.
 // Le vrai chemin : `consigneDExercice`, `planDeSeance`, `verifierPlan`.
 
 process.env.TZ = 'Europe/Paris';
@@ -24,7 +24,7 @@ const marque = (c) => c.fondement && c.fondement.reprisePlancher;
 
 // Le cas réel : trois séances d'avant à d'autres reps (zone d'avant : Mix, ≠ Hypertrophie), puis 70 × 5, 8, 2.
 const REEL = [grp('2026-03-23T17:00:00Z', 60, [6, 6, 6]), grp('2026-03-30T17:00:00Z', 65, [6, 6, 6]), grp('2026-04-06T17:00:00Z', 70, [6, 6, 6]), grp('2026-04-13T17:00:00Z', 70, [5, 8, 2])];
-// La même zone d'avant et de maintenant : Hypertrophie (8 reps d'habitude), puis 70 × 9, 3, 3 (niveau 4).
+// La même zone d'avant et de maintenant : Hypertrophie (9 reps d'habitude), puis 70 × 9, 3, 3 (niveau 4).
 const MEME_ZONE = [grp('2026-03-23T17:00:00Z', 60, [9, 9, 9]), grp('2026-03-30T17:00:00Z', 65, [9, 9, 9]), grp('2026-04-06T17:00:00Z', 70, [9, 9, 9]), grp('2026-04-13T17:00:00Z', 70, [9, 3, 3])];
 
 describe('le cas réel de Mélody : 70 × 5, 8, 2, sept mois plus tard', () => {
@@ -33,12 +33,12 @@ describe('le cas réel de Mélody : 70 × 5, 8, 2, sept mois plus tard', () => {
     expect(c.etat).toBe('reprise_longue');
     expect(c.zone).toBe('hypertrophie');
     expect(c.niveau).toBe(3);
-    expect(c.ligne.vise).toBe(8);
+    expect(c.ligne.vise).toBe(9);
     // 70 × 3 → max estimé 77 ; au bas de zone (8) + 2 en réserve : 77 / (1 + 10/30) = 57,75 → cran du dessous 57,5 → repli au cran, 55.
-    expect(marque(c)).toMatchObject({ depuis: { palier: 70, niveau: 3, reserve: null }, reserve: 2, base: 57.5, bas: 8 });
-    expect(c.ligne.charge).toBe(55);
+    expect(marque(c)).toMatchObject({ depuis: { palier: 70, niveau: 3, reserve: null }, reserve: 2, base: 55, bas: 9 });
+    expect(c.ligne.charge).toBe(52.5);
     // jamais sous 10 % de la base, jamais plus lourd que l'estimation
-    expect(c.ligne.charge).toBeGreaterThanOrEqual(57.5 * 0.9 - 1e-9);
+    expect(c.ligne.charge).toBeGreaterThanOrEqual(55 * 0.9 - 1e-9);
     expect(M.unRMEpley(c.ligne.charge, c.ligne.vise + 2)).toBeLessThanOrEqual(M.unRMEpley(70, 3) + 1e-6);
   });
   test('zone d’avant IDENTIQUE : la reprise ne passe pas par `reportDeZone` (null), elle plancher quand même', () => {
@@ -46,8 +46,8 @@ describe('le cas réel de Mélody : 70 × 5, 8, 2, sept mois plus tard', () => {
     expect(M.reportDeZone({ zone: 'hypertrophie', zoneAvant: 'hypertrophie', avant: AVANT, seances: [{ debut: '2026-04-13T17:00:00Z', palier: 70, niveau: 3, reserve: null }] })).toBeNull();
     expect(c.etat).toBe('reprise_longue');
     expect(c.niveau).toBeLessThan(8);
-    expect(c.ligne.vise).toBe(8);
-    expect(marque(c)).toMatchObject({ reserve: 2, bas: 8 });
+    expect(c.ligne.vise).toBe(9);
+    expect(marque(c)).toMatchObject({ reserve: 2, bas: 9 });
     expect(c.ligne.charge).toBeLessThan(70 * 0.9);
   });
   test('la fonction d’estimation est UNE : le report l’appelle avec la même arithmétique', () => {
@@ -112,10 +112,10 @@ describe('ce que la règle ne touche pas', () => {
 });
 
 describe('`consigneFigee` : le repli ne se réapplique pas sur la ligne marquée', () => {
-  test('idempotente sur la ligne marquée (55, pas 70)', () => {
+  test('idempotente sur la ligne marquée (52,5, pas 70)', () => {
     const c = calc(REEL, { correction: 'hypertrophie' });
     expect(M.consigneFigee(c)).toBe(c);
-    expect(M.consigneFigee(M.consigneFigee(c)).ligne.charge).toBe(55);
+    expect(M.consigneFigee(M.consigneFigee(c)).ligne.charge).toBe(52.5);
   });
   test('sans la marque, le repli de 10 % remonte à 70 (la règle d’avant, intacte)', () => {
     const c = JSON.parse(JSON.stringify(calc(REEL, { correction: 'hypertrophie' })));
@@ -157,7 +157,7 @@ describe('le plan : I15, I204, I205, I206 et le pari', () => {
     const [s] = plan(c());
     expect(s.erreurs).toEqual([]);
     expect(s.phrases).toEqual([]);
-    expect(s.x.lignes.filter((l) => l.role === 'ligne').map((l) => [l.charge, l.vise])).toEqual([[55, 8], [55, 8], [55, 8]]);
+    expect(s.x.lignes.filter((l) => l.role === 'ligne').map((l) => [l.charge, l.vise])).toEqual([[52.5, 9], [52.5, 9], [52.5, 9]]);
   });
   test('SANS la marque, I15 se déclenche (55 < 63) et I204 aussi (vise 8 reste sous… non : la visée est 8) — I15 seul parle du repli', () => {
     const [s] = plan(c());
@@ -177,14 +177,14 @@ describe('le plan : I15, I204, I205, I206 et le pari', () => {
     const k = c(); delete k.fondement.reprisePlancher; k.ligne = { charge: 65, vise: 3 };
     expect(plan(k)[0].erreurs.some((m) => /^I204/.test(m))).toBe(true);
   });
-  test('le pari émis est la ligne (I7) : 55 kg × 8', () => {
+  test('le pari émis est la ligne (I7) : 52,5 kg × 9', () => {
     const s = plan(c(), null, [{ charge: 55, reps: 8 }]);
     expect(s[1].erreurs).toEqual([]);
     const pari = s[1].paris[0];
     expect(pari).toBeTruthy();
-    expect(pari.valeur_predite).toBe(8);
+    expect(pari.valeur_predite).toBe(9);
     expect(pari.fondement.reserve_visee).toBe(2);
-    expect(JSON.stringify(pari.fondement)).toMatch(/55/);
+    expect(JSON.stringify(pari.fondement)).toMatch(/52.5/);
   });
 });
 
@@ -241,7 +241,7 @@ describe('la phrase de la reprise : un fait dans la voix du coach, sans « un cr
     const k = calc(REEL, { correction: 'hypertrophie' });
     const l = M.libellesConsigne(k);
     const gris = String(l.gris === undefined ? JSON.stringify(l) : l.gris).replace(/[\u00a0\u202f]/g, ' ');
-    expect(JSON.stringify(l).replace(/[\u00a0\u202f]/g, ' ')).toMatch(/Reprise après une pause : on repart au bas de ta zone, 55 kg × 8\./);
+    expect(JSON.stringify(l).replace(/[\u00a0\u202f]/g, ' ')).toMatch(/Reprise après une pause : on repart au bas de ta zone, 52,5 kg × 9\./);
     expect(JSON.stringify(l)).not.toMatch(/un cran en dessous/);
     expect(gris).toBeTruthy();
     expect(M.verbeDeLaConsigne(k).verbe).toBe('recule');
@@ -263,7 +263,7 @@ describe('la réaction « plus léger que prévu » : jamais « la suite … vis
     expect(txt).not.toMatch(/vise 3/);
     expect(s[1].erreurs.filter((m) => /^I41/.test(m))).toEqual([]);
   });
-  test('reprise longue au bas de la zone : la suite (55 kg × 8) est au bas de la zone, elle peut se dire', () => {
+  test('reprise longue au bas de la zone : la suite (52,5 kg × 9) est au bas de la zone, elle peut se dire', () => {
     const s = plan(calc(REEL, { correction: 'hypertrophie' }), null, [{ charge: 50, reps: 10 }]);
     expect(s[1].x.message.type).toBe('plus_leger');
     expect(s[1].erreurs).toEqual([]);
@@ -278,6 +278,6 @@ describe('la réaction « plus léger que prévu » : jamais « la suite … vis
       return T.verifierPlan(faux, e0.entrees).erreurs.filter((m) => /^I41/.test(m));
     };
     expect(avec({ charge: 65, vise: 3, fourchette: false }).length).toBeGreaterThan(0);
-    expect(avec({ charge: 55, vise: 8, fourchette: false })).toEqual([]);
+    expect(avec({ charge: 52.5, vise: 9, fourchette: false })).toEqual([]);
   });
 });

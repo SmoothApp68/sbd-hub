@@ -2,8 +2,9 @@
 //
 // 02/12/2026 (décision 134, MOTEUR §9.28 et §14.4, I19 amendé) — LA DÉCHARGE GARDE 60 % DES SÉRIES DE LA ROUTINE, RECULS COMPRIS.
 // Le défaut : « 2 séries au lieu de 4 » était dit, 1 série était posée (la coupe retirait TOUS les reculs non validés). Le couché du fondateur,
-// « 1 travail 135 × 4 + 3 reculs 115 × 8 », enregistré en 4 `travail` (le bloc Hypertrophie lit les 3 derniers comme reculs : le cas réel) ou en
-// 1 `travail` + 3 `recul`. Après la règle : 2 séries posées, la lourde puis UN recul, à 115 × 8 — le recul d'une semaine NORMALE (charge et marge habituelles).
+// 13/12/2026 (zones 9-12) : les reculs du bloc Hypertrophie visent le BAS de la zone (9) : 110 × 9 et non 115 × 8.
+// « 1 travail 135 × 4 + 3 reculs 110 × 9 », enregistré en 4 `travail` (le bloc Hypertrophie lit les 3 derniers comme reculs : le cas réel) ou en
+// 1 `travail` + 3 `recul`. Après la règle : 2 séries posées, la lourde puis UN recul, à 110 × 9 — le recul d'une semaine NORMALE (charge et marge habituelles).
 
 process.env.TZ = 'Europe/Paris';
 global.self = global;
@@ -28,7 +29,7 @@ const SEMAINE_2 = '2026-10-20T10:00:00+00:00';   // une semaine normale du même
 
 // `types` : les types ENREGISTRÉS ; `reps` : les reps visées ; `routine`/`reculs` : les comptes figés avec la consigne.
 function jouer(o) {
-  o = Object.assign({ types: ['travail', 'recul', 'recul', 'recul'], reps: [4, 8, 8, 8], routine: 1, reculs: 3, debut: SEMAINE_4, charge: 135, vise: 4, bloc: BLOC }, o);
+  o = Object.assign({ types: ['travail', 'recul', 'recul', 'recul'], reps: [4, 9, 9, 9], routine: 1, reculs: 3, debut: SEMAINE_4, charge: 135, vise: 4, bloc: BLOC }, o);
   let k = 0;
   const id = () => 's' + (++k);
   let se = S.creer({ id: 'S1', userId: 'u', idSerie: id });
@@ -54,15 +55,15 @@ const ENREGISTREMENTS = [
   ['1 travail + 3 recul', { types: ['travail', 'recul', 'recul', 'recul'], routine: 1, reculs: 3 }]
 ];
 
-describe('décision 134 — 1 travail 135 × 4 + 3 reculs 115 × 8, en décharge', () => {
-  test.each(ENREGISTREMENTS)('%s : 2 séries posées, la lourde puis UN recul à 115 × 8, « 2 séries au lieu de 4 »', (_nom, o) => {
+describe('décision 134 — 1 travail 135 × 4 + 3 reculs 110 × 9, en décharge', () => {
+  test.each(ENREGISTREMENTS)('%s : 2 séries posées, la lourde puis UN recul à 110 × 9, « 2 séries au lieu de 4 »', (_nom, o) => {
     const r = jouer(o);
     expect(r.x.lignes.map((l) => l.type)).toEqual(['travail', 'recul', 'recul', 'recul']);
     expect(r.x.consigne.allegee).toMatchObject({ series: 2, routine: 4, base: 4, decharge: true });
     expect(esp(r.x.entete.gris)).toBe('Décharge, semaine 4 sur 4 : 2 séries au lieu de 4.');
     expect(r.retirees).toEqual([3, 2]);          // les DERNIERS reculs partent : la lourde et le premier recul restent
     expect(garde(r)).toBe(2);
-    expect(r.x.lignes[1].recul).toMatchObject({ charge: 115, vise: 8 });
+    expect(r.x.lignes[1].recul).toMatchObject({ charge: 110, vise: 9 });
     expect(T.verifierPlan(r.p, r.e).erreurs).toEqual([]);
   });
 
@@ -71,7 +72,7 @@ describe('décision 134 — 1 travail 135 × 4 + 3 reculs 115 × 8, en décharge
     const norm = jouer(Object.assign({ debut: SEMAINE_2 }, o));
     expect(norm.p.allegee).toBeFalsy();
     expect(norm.retirees).toEqual([]);
-    expect(reculs(norm.x)).toEqual([[115, 8], [115, 8], [115, 8]]);
+    expect(reculs(norm.x)).toEqual([[110, 9], [110, 9], [110, 9]]);
     expect(reculs(dech.x)).toEqual(reculs(norm.x));
     // la phrase dit la vérité : 135 kg × 2 avec 3 en réserve (la ligne a perdu 2 reps), max d'environ 156 kg — pas « avec 1 en réserve »
     expect(esp(dech.x.reculs.pourquoi)).toContain('135 kg × 2 avec 3 en réserve');
@@ -80,13 +81,13 @@ describe('décision 134 — 1 travail 135 × 4 + 3 reculs 115 × 8, en décharge
   });
 
   test('après la coupe (2 lignes posées), un recalcul dit toujours « 2 séries au lieu de 4 » : `reculsRoutine` est figé, pas relu sur les lignes vivantes', () => {
-    const apres = jouer({ types: ['travail', 'recul'], reps: [4, 8], routine: 1, reculs: 3 });
+    const apres = jouer({ types: ['travail', 'recul'], reps: [4, 9], routine: 1, reculs: 3 });
     expect(apres.x.consigne.allegee).toMatchObject({ series: 2, routine: 4 });
     expect(esp(apres.x.entete.gris)).toBe('Décharge, semaine 4 sur 4 : 2 séries au lieu de 4.');
     expect(apres.retirees).toEqual([]);
     expect(T.verifierPlan(apres.p, apres.e).erreurs).toEqual([]);
     // le modèle `degressiveRoutine` (relu sur les lignes vivantes) dirait « 1 série au lieu de 2 » : la valeur relue vaudrait 1
-    const relu = jouer({ types: ['travail', 'recul'], reps: [4, 8], routine: 1, reculs: 1 });
+    const relu = jouer({ types: ['travail', 'recul'], reps: [4, 9], routine: 1, reculs: 1 });
     expect(esp(relu.x.entete.gris)).toBe('Décharge, semaine 4 sur 4 : 1 série au lieu de 2.');
   });
 

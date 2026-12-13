@@ -94,16 +94,16 @@ const r3 = (kg, reps, res) => [[kg, reps, res], [kg, reps, res], [kg, reps, res]
 const PROFIL = { id: U, username: 'tete', onboarding_completed: true, intention: 'progresser', rythme_progression: 'normal', objectif: 'les_deux',
   questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans', niveau_declare: 'avance' };
 const HAUT_A = [
-  { slug: 'developpe-couche', series: 3, reps: 8, repos: 180 },
-  { slug: 'developpe-militaire', series: 3, reps: 8, repos: 150 },
-  { slug: 'tractions', series: 3, reps: 8, repos: 120 },
+  { slug: 'developpe-couche', series: 3, reps: 10, repos: 180 },
+  { slug: 'developpe-militaire', series: 3, reps: 10, repos: 150 },
+  { slug: 'tractions', series: 3, reps: 10, repos: 120 },
   { slug: 'elevation-laterale', series: 3, reps: 12, repos: 90 }
 ];
 function progStandard(slug, k, n) {
   const f = k / Math.max(1, n - 1);
-  if (slug === 'developpe-couche') return r3(80 + Math.round(f * 4) * 2.5, 8, 'reste_2');
-  if (slug === 'developpe-militaire') return r3(45 + Math.round(f * 2) * 2.5, 8, 'reste_1');
-  if (slug === 'tractions') return [[null, 9, 'reste_1'], [null, 8, 'reste_1'], [null, 7, 'reste_0']];
+  if (slug === 'developpe-couche') return r3(80 + Math.round(f * 4) * 2.5, 10, 'reste_2');
+  if (slug === 'developpe-militaire') return r3(45 + Math.round(f * 2) * 2.5, 10, 'reste_1');
+  if (slug === 'tractions') return [[null, 11, 'reste_1'], [null, 10, 'reste_1'], [null, 9, 'reste_0']];
   return null;   // élévation latérale : jamais faite (la première fois)
 }
 const SQUAT_A = [{ slug: 'squat_barre', series: 3, reps: 5, repos: 180 }];
@@ -120,7 +120,7 @@ function historiqueF() {
 const SCENARIOS = {
   a: { nom: 'chauffes proposées', exo: 0, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), progStandard) },
   b: { nom: 'test au cran au-dessus', exo: 0, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), (slug, k, n) => {
-    if (slug === 'developpe-couche') return k >= n - 2 ? r3(90, 9, 'reste_3_plus') : r3(87.5, 8, 'reste_2');
+    if (slug === 'developpe-couche') return k >= n - 2 ? r3(90, 11, 'reste_3_plus') : r3(87.5, 10, 'reste_2');
     return progStandard(slug, k, n); }) },
   c: { nom: 'première fois (calage)', exo: 3, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), progStandard) },
   // 26/11/2026 (lot 5 n° 6) — le même calage, mais la réponse se TAPE dans la ligne 1 et se valide par sa ✓ (la carte n'a plus de case).
@@ -320,7 +320,7 @@ async function jouer(code, sc, port) {
       const J = await jouer(code, sc, port);
       const { page, m, e, errs, capture } = J;
       try {
-        // (d) : la série 1 ratée (5 reps au lieu de 9), validée : la réaction du coach parle sous elle.
+        // (d) : la série 1 ratée (5 reps au lieu de 11), validée : la réaction du coach parle sous elle.
         if (code === 'd') {
           const l0 = page.locator('#vue-seance .bloc-seance').first().locator('.ligne-serie').first();
           const champs = l0.locator('input');
@@ -351,9 +351,9 @@ async function jouer(code, sc, port) {
         if (code !== 'f') verifier(h <= AVANT_PX[code] - GAIN_MIN[code], 'gain de hauteur ≥ ' + GAIN_MIN[code] + ' px (' + h + ' ≤ ' + (AVANT_PX[code] - GAIN_MIN[code]) + ')');
 
         if (code === 'a') {
-          verifier(e.gris.length === 1 && e.gris[0] === 'Tu restes à 90 kg × 9.', 'le verbe avec son chiffre, seul, en gris : « Tu restes à 90 kg × 9. » (25/11/2026, « Les chutes » : la 9 demandée la fois d’avant n’a pas été faite, 8, 8, 8 ; « une rep de plus » exigerait de dépasser la cible d’avant)', JSON.stringify(e.gris));
+          verifier(e.gris.length === 1 && e.gris[0] === 'Tu restes à 90 kg × 11.', 'le verbe avec son chiffre, seul, en gris : « Tu restes à 90 kg × 11. » (25/11/2026, « Les chutes » : la 11 demandée la fois d’avant n’a pas été faite, 10, 10, 10 ; « une rep de plus » exigerait de dépasser la cible d’avant)', JSON.stringify(e.gris));
           verifier(e.grisDansRang, '« Pourquoi ? » est au bout de la ligne grise');
-          verifier(e.consignes.length === 1 && /^90\s*kg\s*×\s*9/.test(e.consignes[0]), 'le chiffre du jour reste : 90 kg × 9', JSON.stringify(e.consignes));
+          verifier(e.consignes.length === 1 && /^90\s*kg\s*×\s*11/.test(e.consignes[0]), 'le chiffre du jour reste : 90 kg × 11', JSON.stringify(e.consignes));
           verifier(e.cartes.length === 1 && /Chauffe : 45 kg × 15\./.test(e.cartes[0]) && e.chauffesAjouter.length >= 1, 'la carte de chauffe reste, une rangée, avec « Ajouter » et « Non merci »', JSON.stringify(e.cartes));
           verifier(!!e.lien && e.lien.neuf, 'le point ambre de « Pourquoi ? » est allumé : la section « La chauffe » n’a pas été lue');
           await page.locator('#vue-seance .bloc-seance').first().locator('.lien-pourquoi').first().click();
@@ -367,7 +367,7 @@ async function jouer(code, sc, port) {
           verifier(m3.every((x) => !x.lien || !x.lien.neuf), 'la section « La chauffe » lue : le point ambre s’éteint');
         }
         if (code === 'b') {
-          verifier(/Si ça passe, ≈ 92,5 kg × 8, à la série que tu veux\./.test(e.puceTexte || ''), 'la puce « Si ça passe, ≈ 92,5 kg × 8 » reste, avec son « ≈ » (I61)', e.puceTexte);
+          verifier(/Si ça passe, ≈ 92,5 kg × 9, à la série que tu veux\./.test(e.puceTexte || ''), 'la puce « Si ça passe, ≈ 92,5 kg × 9 » reste, avec son « ≈ » (I61)', e.puceTexte);
           verifier(e.gris.length === 1 && e.gris[0] === 'On essaie 92,5 kg.', '« On essaie 92,5 kg. » reste, seul', JSON.stringify(e.gris));
           verifier(e.approchee.length === 0, 'la phrase « ≈ 92,5 kg : vise la barre au-dessus… » ne vit plus sous la puce');
           verifier(e.puce, 'la puce se touche (la feuille s’ouvre dessus)');
@@ -375,7 +375,7 @@ async function jouer(code, sc, port) {
           await calme(page);
           const f = await feuilleOuverte(page);
           verifier(!!f && f.sections.some((s) => /^approchee : ≈ 92,5 kg : vise la barre au-dessus, ou des petits disques si ta barre se charge\. Note ce que tu as mis\./.test(s)), 'la feuille dit comment charger le « ≈ », mot pour mot', JSON.stringify(f && f.sections));
-          verifier(!!f && /dernière série, 90 kg × 9|90 kg × 9/.test(f.texte), 'la feuille dit aussi la dernière série (« la dernière fois, 90 kg × 9 … » y est)', f && f.texte.slice(0, 200));
+          verifier(!!f && /dernière série, 90 kg × 11|90 kg × 11/.test(f.texte), 'la feuille dit aussi la dernière série (« la dernière fois, 90 kg × 11 … » y est)', f && f.texte.slice(0, 200));
           if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'apres-b-pourquoi.png') });
           await fermerFeuille(page);
         }
@@ -424,11 +424,11 @@ async function jouer(code, sc, port) {
         }
         if (code === 'd') {
           const r = e2.reactions;
-          verifier(r.length === 1 && /5 au lieu de 9\./.test(r[0]), 'la réaction au raté parle, entière : « 5 au lieu de 9. … »', JSON.stringify(r));
+          verifier(r.length === 1 && /5 au lieu de 11\./.test(r[0]), 'la réaction au raté parle, entière : « 5 au lieu de 11. … »', JSON.stringify(r));
           verifier(e2.reactionBoutons[0] && e2.reactionBoutons[0].length >= 1, 'ses gestes sont là', JSON.stringify(e2.reactionBoutons));
           verifier(e2.gaucheReaction.length === 1 && e2.gaucheReaction[0] != null && e2.gaucheChiffre != null && e2.gaucheReaction[0] >= e2.gaucheChiffre - 0.5 && e2.gaucheReaction[0] > e2.gaucheBloc + 4, 'la phrase de la réaction au raté ne touche pas le bord gauche : sa boîte ne commence pas plus à gauche que le chiffre de l’exercice (' + LARGEUR + ' px)', JSON.stringify({ reaction: e2.gaucheReaction, chiffre: e2.gaucheChiffre, bloc: e2.gaucheBloc }));
           verifier(e2.cartes.length === 0, 'une seule carte à la fois : la carte de chauffe a laissé la place à la réaction', JSON.stringify(e2.cartes));
-          verifier(e2.gris.length === 1 && e2.gris[0] === 'Tu restes à 90 kg × 9.', 'le verbe avec son chiffre reste', JSON.stringify(e2.gris));
+          verifier(e2.gris.length === 1 && e2.gris[0] === 'Tu restes à 90 kg × 11.', 'le verbe avec son chiffre reste', JSON.stringify(e2.gris));
         }
         if (code === 'f') {
           // 25/11/2026 — la veille d'une activité dure et la semaine de test sur la MÊME barre : aujourd'hui la veille se tait en semaine de mesure (`blocageVeille`), le test est la seule carte.

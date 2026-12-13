@@ -28,14 +28,14 @@ function deduite(ligne) {
 }
 
 describe('option B : la zone de toutes les lignes', () => {
-  test('la zone écrite est celle de Moteur.zoneDe(reps) pour chaque habitude de 8 à 30', () => {
-    for (let r = 8; r <= 30; r++) {
+  test('la zone écrite est celle de Moteur.zoneDe(reps) pour chaque habitude de 9 à 30', () => {
+    for (let r = 9; r <= 30; r++) {
       const attendu = Moteur.zoneDe(r).cle;
       expect(deduite({ reps: r }).zone).toBe(attendu);
     }
   });
   test('Lourd et Mix ne sont jamais déduits', () => {
-    [3, 4, 5, 6, 7].forEach((r) => {
+    [3, 4, 5, 6, 7, 8].forEach((r) => {
       if (Moteur.estZoneForce(Moteur.zoneDe(r).cle)) expect(deduite({ reps: r }).zone).toBeUndefined();
     });
   });

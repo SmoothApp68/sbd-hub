@@ -63,41 +63,41 @@ describe('la table et la fonction', () => {
   });
 });
 
-describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 8-10, trois séries égales)', () => {
+describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 9-12 (rejoué à +2 reps le 13/12/2026), trois séries égales)', () => {
   const franc = { reglage: 'franc' };
-  test('1. Franc, squat, 100 × 10 noté « sans marge » : la charge reste (main : test 102,5)', () => {
-    const g = histoire(100, 10, { reps: 10, ressenti: 'reste_0' });
+  test('1. Franc, squat, 100 × 12 noté « sans marge » : la charge reste (main : test 102,5)', () => {
+    const g = histoire(100, 12, { reps: 12, ressenti: 'reste_0' });
     expect(consigne(g, franc).etat).toBe('test_propose');                         // témoin : sans la barre
     const k = consigne(g, Object.assign({ famille: SQUAT }, franc));
     expect(k.etat).toBe('progression');
     expect(k.fondement.effortVise).toMatchObject({ effet: 'garde', reserve: 0, visee: 1, viseeTable: 0 });
   });
   test('2. Franc, soulevé : R 1 garde ; R 2 un cran sans preuve ; « 3 ou + » deux crans, preuve facile', () => {
-    const k1 = consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_1' }), Object.assign({ famille: SOULEVE }, franc));
+    const k1 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_1' }), Object.assign({ famille: SOULEVE }, franc));
     expect(k1.etat).toBe('progression');
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2 });
-    const k2 = consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_2' }), Object.assign({ famille: SOULEVE }, franc));
+    const k2 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), Object.assign({ famille: SOULEVE }, franc));
     expect(k2.etat).toBe('test_propose');
     expect(k2.haut.charge).toBe(102.5);
     expect(k2.fondement.preuve).toBeFalsy();
     expect(k2.fondement.effortVise.preuveFacile).toBeUndefined();
-    const k3 = consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_3_plus' }), Object.assign({ famille: SOULEVE }, franc));
+    const k3 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' }), Object.assign({ famille: SOULEVE }, franc));
     expect(k3.haut.charge).toBe(105);
     expect(k3.fondement.preuve).toBe('facile');
   });
-  test('Franc, 9 reps, R 2 : un cran au lieu de deux (le coût principal, CONTRA-TT3-A1 D)', () => {
-    const g = histoire(100, 9, { reps: 9, ressenti: 'reste_2' });
+  test('Franc, 11 reps, R 2 : un cran au lieu de deux (le coût principal, CONTRA-TT3-A1 D)', () => {
+    const g = histoire(100, 11, { reps: 11, ressenti: 'reste_2' });
     expect(consigne(g, franc).haut.charge).toBe(105);
     expect(consigne(g, Object.assign({ famille: SQUAT }, franc)).haut.charge).toBe(102.5);
   });
-  test('3. Normal, soulevé, 10 reps : R 1 garde (main : test) ; R 2 test, témoin inchangé', () => {
-    const k1 = consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_1' }), { famille: SOULEVE });
+  test('3. Normal, soulevé, 12 reps : R 1 garde (main : test) ; R 2 test, témoin inchangé', () => {
+    const k1 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_1' }), { famille: SOULEVE });
     expect(k1.etat).toBe('progression');
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2, viseeTable: 1 });
-    expect(consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_2' }), { famille: SOULEVE }).etat).toBe('test_propose');
+    expect(consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { famille: SOULEVE }).etat).toBe('test_propose');
   });
   test('4. témoin du périmètre : une machine (famille null) en Franc reste comme avant', () => {
-    const g = histoire(100, 10, { reps: 10, ressenti: 'reste_2' });
+    const g = histoire(100, 12, { reps: 12, ressenti: 'reste_2' });
     const k = consigne(g, Object.assign({ famille: null, equipement: 'machine' }, franc));
     expect(k.fondement.effortVise.visee).toBe(0);
     expect(k.fondement.preuve).toBe('facile');
@@ -109,11 +109,11 @@ describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 8-10, trois série
     expect(consigne(g, { reglage: 'franc', correction: null, famille: SOULEVE }).etat).toBe('bord_garde');
   });
   test('8. la phrase : jamais « ce que je visais » ET « Tu avais de la marge » ; la cause est dite ; l’accord « le 1 visé »', () => {
-    const k = consigneDe(histoire(100, 8, { reps: 8, ressenti: 'reste_2' }), Object.assign({ famille: SOULEVE }, franc));
+    const k = consigneDe(histoire(100, 10, { reps: 10, ressenti: 'reste_2' }), Object.assign({ famille: SOULEVE }, franc));
     const p = sp(JSON.stringify(M.pourquoiConsigne(k.consigne, 'franc', AVANT)));
     expect(p).toMatch(/laissait 2 en réserve, ce que je visais ; avec Me pousser, c’est assez pour tester le cran au-dessus/);
     expect(/ce que je visais/.test(p) && /Tu avais de la marge/.test(p)).toBe(false);
-    const k2 = consigneDe(histoire(100, 9, { reps: 9, ressenti: 'reste_2' }), Object.assign({ famille: SQUAT }, franc));
+    const k2 = consigneDe(histoire(100, 11, { reps: 11, ressenti: 'reste_2' }), Object.assign({ famille: SQUAT }, franc));
     const p2 = sp(JSON.stringify(M.pourquoiConsigne(k2.consigne, 'franc', AVANT)));
     expect(p2).toMatch(/plus que le 1 visé\s*:\s*on teste/);
     expect(p2).not.toMatch(/les 1 visées/);
@@ -212,7 +212,7 @@ describe('le plan : un seul chiffre par barre', () => {
     expect(r.erreurs).toEqual([]);
   });
   test('11. une consigne figée d’avant (visée 0, squat en Franc) : aucune fausse erreur (I64, I241 ne lit que le plan du jour)', () => {
-    const avant = consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_2' }), { reglage: 'franc' });
+    const avant = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { reglage: 'franc' });
     expect(avant.fondement.effortVise.visee).toBe(0);
     const r = jouer(SQUAT, avant, [], 'franc');
     expect(r.erreurs.filter((x) => /^I64|^I57|^I235/.test(x))).toEqual([]);
@@ -229,7 +229,7 @@ describe('I241 : le vérificateur', () => {
     expect(T.verifierPlan(test, r.e, null).erreurs.filter((x) => /^I241/.test(x))).toEqual([]);
   });
   test('9. I57 : un test au soulevé (R 2, visée 2, viseeTable 0) passe ; sans viseeTable, l’erreur I57', () => {
-    const k = consigne(histoire(100, 10, { reps: 10, ressenti: 'reste_2' }), { reglage: 'franc', famille: SOULEVE });
+    const k = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { reglage: 'franc', famille: SOULEVE });
     expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 2, visee: 2, viseeTable: 0 });
     const r = jouer(SOULEVE, k, [], 'franc');
     expect(r.erreurs.filter((x) => /^I57/.test(x))).toEqual([]);

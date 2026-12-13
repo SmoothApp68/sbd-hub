@@ -7881,7 +7881,7 @@ const SETS_IMPORTES = [
   //
   // Le soulevé de terre du §7 duovicies sert de sujet : son historique est
   // connu (125 × 4 · 125 × 5 · 130 × 3), sa zone déduite est Lourd, et une
-  // correction en Volume change la consigne du tout au tout — la configuration
+  // correction en Hypertrophie change la consigne du tout au tout — la configuration
   // discriminante, puisque deux zones voisines donneraient presque le même
   // chiffre et ne prouveraient pas le recalcul.
   {
@@ -7920,8 +7920,8 @@ const SETS_IMPORTES = [
 
     await ouvrirMenu();
     const opts = await optionsMenu();
-    ok('[Z] le menu montre les cinq zones, la déduite cochée, et sa raison',
-      opts.length === 5 && opts.filter((o) => o.actif).map((o) => o.cle).join() === 'lourd' &&
+    ok('[Z] le menu montre les quatre zones, la déduite cochée, et sa raison',
+      opts.length === 4 && opts.filter((o) => o.actif).map((o) => o.cle).join() === 'lourd' &&
       opts.filter((o) => o.sous).length === 1 && /reps d’|reps d'/.test(opts.filter((o) => o.sous)[0].sous),
       JSON.stringify(opts));
     ok('[Z] aucune zone choisie : pas de « Revenir » ; 215 — un seul « Fermer » dans la feuille, celui de la feuille commune',
@@ -7931,17 +7931,17 @@ const SETS_IMPORTES = [
       JSON.stringify(await boutonsMenu()));
 
     // ── LE CHOIX : l'écran d'abord, la base ensuite ───────────────────────
-    await choisirZone('volume');
+    await choisirZone('hypertrophie');
     ok('[Z] L’EN-TÊTE A CHANGÉ AUSSITÔT — la consigne s’est recalculée',
       JSON.stringify(await enTete()) !== JSON.stringify(avantCorrection) &&
       (await enTete()).length > 0,
       JSON.stringify(avantCorrection) + ' → ' + JSON.stringify(await enTete()));
-    ok('[Z] et l’étiquette passe au fond plein : Volume 10-12, choisie',
-      JSON.stringify(await puce()) === JSON.stringify({ balise: 'BUTTON', texte: '10-12\u00a0reps · réserve\u00a01', choisie: true }),
+    ok('[Z] et l’étiquette passe au fond plein : Hypertrophie 9-12, choisie',
+      JSON.stringify(await puce()) === JSON.stringify({ balise: 'BUTTON', texte: '9-12\u00a0reps · réserve\u00a01', choisie: true }),
       JSON.stringify(await puce()));
     ok('[Z] une ligne est montée en base, avec son identifiant et sa date',
       base.zones.length === 1 && base.zones[0].exercise_slug === 'souleve-terre' &&
-      base.zones[0].zone === 'volume' && !!base.zones[0].id && !!base.zones[0].corrigee_a &&
+      base.zones[0].zone === 'hypertrophie' && !!base.zones[0].id && !!base.zones[0].corrigee_a &&
       base.zones[0].user_id === 'u-banc',
       JSON.stringify(base.zones));
     ok('[Z] aucun refus du serveur : la ligne était acceptable',
@@ -8021,14 +8021,14 @@ const SETS_IMPORTES = [
     await page.click('#page-exercice .puce-zone');
     await attendre(700);
     ok('[Z] le menu s’ouvre SANS séance en cours',
-      (await optionsMenu()).length === 5, JSON.stringify((await optionsMenu()).map((o) => o.cle)));
+      (await optionsMenu()).length === 4, JSON.stringify((await optionsMenu()).map((o) => o.cle)));
     await choisirZone('hypertrophie');
     ok('[Z] le choix depuis la page d’exercice écrit sa ligne',
       base.zones.length === 4 && base.zones[3].zone === 'hypertrophie' &&
       base.zones[3].exercise_slug === 'souleve-terre',
       JSON.stringify(zonesEnBase()));
     ok('[Z] la file est repartie à vide, et la page s’est redessinée',
-      (await enFileZones()).length === 0 && (await puceExo()).texte === 'Hypertrophie 8-10' &&
+      (await enFileZones()).length === 0 && (await puceExo()).texte === 'Hypertrophie 9-12' &&
       (await puceExo()).choisie === true,
       JSON.stringify(await puceExo()));
     ok('[Z] aucune erreur de page pendant toute la correction',
@@ -8066,12 +8066,24 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Terre');
     const avecPlan = await enTeteO();
-    ok('[O] l’étiquette dit d’où vient la zone : « Volume · ta routine »',
-      (await puceO()) && (await puceO()).texte === '10-12\u00a0reps · réserve\u00a01' && (await puceO()).balise === 'BUTTON',   // 200-3 : une puce, le nom de la zone est dans la feuille
+    ok('[O] l’étiquette dit d’où vient la zone : « Hypertrophie (clé volume d’avant) · ta routine »',
+      (await puceO()) && (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01' && (await puceO()).balise === 'BUTTON',   // 200-3 : une puce, le nom de la zone est dans la feuille
       JSON.stringify(await puceO()) + ' (sans plan : ' + JSON.stringify(puceSansPlan) + ')');
+    // 13/12/2026 (quatre zones) : la zone par défaut du Terre est elle-même Hypertrophie 9-12 ; la clé `volume` du plan la
+    // retrouve donc à l'identique. Le discriminant compare deux zones de plan (Mix, Hypertrophie) : la consigne doit suivre le plan, et l'une au moins doit différer du défaut.
+    await abandonner();
+    ligneTerre.zone = 'mix';
+    await aller('/saisie');
+    await demarrerRoutine('Terre');
+    const avecPlanMix = await enTeteO();
+    await abandonner();
+    ligneTerre.zone = 'volume';
+    await aller('/saisie');
+    await demarrerRoutine('Terre');
     ok('[O] la consigne est celle de la zone du plan, pas celle de la correction d’exercice',
-      JSON.stringify(avecPlan) !== JSON.stringify(sansPlan) && avecPlan.length > 0,
-      JSON.stringify(sansPlan) + ' → ' + JSON.stringify(avecPlan));
+      JSON.stringify(avecPlanMix) !== JSON.stringify(avecPlan) && avecPlanMix.length > 0 && avecPlan.length > 0 &&
+        (JSON.stringify(avecPlanMix) !== JSON.stringify(sansPlan) || JSON.stringify(avecPlan) !== JSON.stringify(sansPlan)),
+      JSON.stringify(sansPlan) + ' → ' + JSON.stringify(avecPlanMix) + ' (volume : ' + JSON.stringify(avecPlan) + ')');
 
     await page.click('.legende-exo .puce-zone');
     await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .option-zone')), 6000);
@@ -8100,7 +8112,7 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Terre');
     ok('[O] la séance suivante retrouve la zone de la routine',
-      (await puceO()).texte === '10-12\u00a0reps · réserve\u00a01' && JSON.stringify(await enTeteO()) === JSON.stringify(avecPlan),
+      (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01' && JSON.stringify(await enTeteO()) === JSON.stringify(avecPlan),
       JSON.stringify(await puceO()));
 
     // ── CHANGER LA ZONE DE LA ROUTINE : la ligne de routine est écrite ───────
@@ -8114,7 +8126,7 @@ const SETS_IMPORTES = [
     ok('[O] « Changer la zone de cette routine » écrit la ligne de routine (hypertrophie)',
       ligneTerre.zone === 'hypertrophie', 'zone = ' + ligneTerre.zone);
     ok('[O] et la consigne suit aussitôt : « Hypertrophie · ta routine »',
-      (await puceO()).texte === '8-10\u00a0reps · réserve\u00a01', JSON.stringify(await puceO()));
+      (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01', JSON.stringify(await puceO()));
     ok('[O] aucune correction d’exercice écrite non plus',
       JSON.stringify(base.zones) === zonesAvant, JSON.stringify(base.zones));
     await abandonner();
@@ -10072,14 +10084,14 @@ const SETS_IMPORTES = [
         rang: i + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null,
         repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserEL('el-z', 35, [[52.5, 7], [52.5, 7], [52.5, 7]]);
-    poserEL('el-a', 21, [[50, 9], [50, 9], [50, 9]]);
-    poserEL('el-b', 14, [[50, 9], [50, 9], [50, 9]]);
-    poserEL('el-c', 7, [[50, 9], [50, 9], [50, 9]]);
+    poserEL('el-z', 35, [[52.5, 9], [52.5, 9], [52.5, 9]]);
+    poserEL('el-a', 21, [[50, 11], [50, 11], [50, 11]]);
+    poserEL('el-b', 14, [[50, 11], [50, 11], [50, 11]]);
+    poserEL('el-c', 7, [[50, 11], [50, 11], [50, 11]]);
     ROUTINES.push({ id: 'r-el', nom: 'EL ×3', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-el-e', routine_id: 'r-el', exercise_slug: 'elevations-laterales', rang: 0,
-        routine_sets: progr(3, 9), repos_cible_s: 90, groupe_superset: null, note: null }] });
+        routine_sets: progr(3, 11), repos_cible_s: 90, groupe_superset: null, note: null }] });
 
     const nbC = (x) => JSON.stringify(x).replace(/[  ]/g, ' ');
     const nr = (v) => Number(String(v).replace(',', '.').split('-')[0]);
@@ -10304,7 +10316,7 @@ const SETS_IMPORTES = [
     await abandonner();
 
     // ── (3) 16/11/2026 — REPRISE LONGUE, NIVEAU SOUS LE BAS DE LA ZONE (MOTEUR §9.9) ─────────────────────────────────────────────
-    // Zone Volume (10-12) par l'habitude, dernière séance 50 × 12, 4, 3 (niveau validé 4) il y a 140 jours : la ligne vise le BAS de la zone (10),
+    // Zone Hypertrophie (9-12) par l'habitude, dernière séance 50 × 12, 4, 3 (niveau validé 4) il y a 140 jours : la ligne vise le BAS de la zone (9),
     // à une charge estimée sous 90 % du palier, marquée ; la réserve affichée vaut au moins 2 ; la phrase est un fait.
     const poserQ = poser('rowing-u686', 'Dos U686');
     poserQ('q686-a', 160, [[45, 12], [45, 12], [45, 12]]);
@@ -10320,13 +10332,13 @@ const SETS_IMPORTES = [
     r = await planR();
     const kRP = r.consigne;
     ok('[RP3] prémisse : reprise longue, palier 50, niveau sous le bas de la zone', !!kRP && kRP.etat === 'reprise_longue' &&
-      kRP.palier === 50 && kRP.niveau < 10, nbR(kRP));
-    ok('[RP3] DISCRIMINANT — la ligne vise le bas de la zone (10), pas le niveau (avant : 4), marquée', !!kRP && kRP.ligne.vise === 10 &&
+      kRP.palier === 50 && kRP.niveau < 9, nbR(kRP));
+    ok('[RP3] DISCRIMINANT — la ligne vise le bas de la zone (9), pas le niveau (avant : 4), marquée', !!kRP && kRP.ligne.vise === 9 &&
       !!(kRP.fondement && kRP.fondement.reprisePlancher), nbR(kRP));
     ok('[RP3] …à une charge sous 90 % du palier (l\'estimation à plus de reps), jamais plus lourde que lui', !!kRP && kRP.ligne.charge < 45 + 1e-9 && kRP.ligne.charge > 0,
       nbR(kRP && kRP.ligne));
     g = await grilleR();
-    ok('[RP3] la grille porte la ligne du coach sur les trois séries', g.length === 3 && g.every((l) => nr(l.charge) === kRP.ligne.charge && nr(l.reps) === 10), nbR(g));
+    ok('[RP3] la grille porte la ligne du coach sur les trois séries', g.length === 3 && g.every((l) => nr(l.charge) === kRP.ligne.charge && nr(l.reps) === 9), nbR(g));
     ok('[RP3] …et la phrase est un fait, sans « un cran en dessous »',
       /^Reprise après une pause : on repart au bas de ta zone, /.test(await griseR()) && !/un cran en dessous/.test(await griseR()), nbR(await griseR()));
     const reserveRP = await page.evaluate(() => {
@@ -10773,8 +10785,8 @@ const SETS_IMPORTES = [
     // « Au max » disparaît (20/11/2026, I251) — la 4e série est notée 1 en réserve, la visée : aucune garde R < V, le rejeu confirme le test
     // (avant : « Au max » à l'échec noté 0, que C-1, I233, exemptait) (avant C-1 : « La prochaine fois : une rep de plus, 90 kg × 6. »). Le discriminant de 5a-bis (la suite
     // lit AUJOURD'HUI, jamais la fois d'hier « 90 kg × 5 ») est tenu par l'annonce et par la ligne suivante (contrôle d'après).
-    ok('[5a-bis] DISCRIMINANT — EN SÉANCE, après 5, 5, 5, 5 à 90 kg (la dernière notée « reste 1 »), l’annonce est la vraie suite : « Il te manque 5 reps pour tester ≈ 92,5 kg. » (avant 5a-bis : « … 90 kg × 5 », la fois d’hier)',
-      esp(live.suite) === 'Il te manque 5 reps pour tester ≈ 92,5 kg.', esp(JSON.stringify(live)));
+    ok('[5a-bis] DISCRIMINANT — EN SÉANCE, après 5, 5, 5, 5 à 90 kg (la dernière notée « reste 1 »), l’annonce est la vraie suite : « Il te manque 7 reps pour tester ≈ 92,5 kg. » (avant 5a-bis : « … 90 kg × 5 », la fois d’hier)',
+      esp(live.suite) === 'Il te manque 7 reps pour tester ≈ 92,5 kg.', esp(JSON.stringify(live)));
     ok('[5a-bis] la suite du plan est la ligne 90 × 6 (niveau 5), datée du jour de la séance (I167) — pas la fois d’avant (niveau 4)',
       !!live.planConstat && live.planConstat.suiteLignes.ligne.charge === 90 && live.planConstat.suiteLignes.ligne.vise === 6 && live.planConstat.suiteLignes.niveau === 5 &&
       live.planConstat.chargeRepetee === true && live.planConstat.suiteDate === live.planConstat.jourDuConstat, esp(JSON.stringify(live.planConstat)));
@@ -11773,8 +11785,8 @@ const SETS_IMPORTES = [
 
   console.log('\n══ 7 G nonies. LA CHUTE DE FIN DE SÉANCE NE TIRE PLUS LE NIVEAU ET BLOQUE LE TEST (49-U12, MOTEUR §9.2 bis) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : la séance du 29/09 d'Aurélien, 80 × 10,
-  // 10, puis 6 à RPE 10, après deux séances à 9 (zone Hypertrophie, 8 à 10).
+  // ⚠️ CONFIGURATION DISCRIMINANTE : la séance du 29/09 d'Aurélien, 80 × 12,
+  // 12, puis 8 à RPE 10, après deux séances à 11 (zone Hypertrophie, 9 à 12).
   // Sans la règle, le niveau tombait à 7 (« une rep de plus », 80 × 8) ; avec
   // le niveau à 10, le coach testerait plus lourd. Avec la règle : TENIR, à
   // 80 kg × 10, sans ligne haute, et la phrase grise le dit.
@@ -11790,13 +11802,13 @@ const SETS_IMPORTES = [
         type_serie: 'travail', rang: i + 1, groupe_superset: null, validee_a: debut, rpe: rpe || null,
         ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserC('u12-a', 15, [[80, 9], [80, 9], [80, 9]]);
-    poserC('u12-b', 8, [[80, 9], [80, 9], [80, 9]]);
-    poserC('u12-c', 1, [[80, 10], [80, 10], [80, 6, 10]]);
+    poserC('u12-a', 15, [[80, 11], [80, 11], [80, 11]]);
+    poserC('u12-b', 8, [[80, 11], [80, 11], [80, 11]]);
+    poserC('u12-c', 1, [[80, 12], [80, 12], [80, 8, 10]]);
     ROUTINES.push({ id: 'r-u12', nom: 'Chute U12', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-u12-e', routine_id: 'r-u12', exercise_slug: 'incline-u12', rang: 0,
-        routine_sets: progr(3, 10), repos_cible_s: 120, groupe_superset: null, note: null }] });
+        routine_sets: progr(3, 12), repos_cible_s: 120, groupe_superset: null, note: null }] });
     const esp = (t) => String(t || '').replace(/[  ]/g, ' ');
     const violationsAvant = gardeBanc.violations;
     await aller('/saisie');
@@ -11812,15 +11824,15 @@ const SETS_IMPORTES = [
       .map((e) => e.textContent))).map(esp);
     const gris = esp(await texte('.legende-exo .consigne-dit'));
     ok('[U12] la chute est repérée : la 3ᵉ série au palier', !!cons && !!cons.chute && cons.chute.rang === 3, JSON.stringify(cons));
-    ok('[U12] DISCRIMINANT — tenir : 80 kg × 10, niveau 10, sans ligne haute (avant : 80 kg × 8)',
-      !!cons && cons.etat === 'tenue_apres_chute' && cons.niveau === 10 && cons.haut === null &&
-      cons.ligne.charge === 80 && cons.ligne.vise === 10, JSON.stringify(cons));
-    ok('[U12] l’en-tête dit « 80 kg × 10 », et rien de plus lourd',
-      jaune.length === 1 && jaune[0] === '80 kg × 10', JSON.stringify(jaune));
-    ok('[U12] la phrase grise : « … : 80 kg × 10, 10, 6, la dernière sans marge. Tu restes à 80 kg × 10. » (25/11/2026, « Les chutes » : la série notée à fond dit sa cause, le fait « Dernière série à 6 » ne s’ajoute pas)',
-      /^\S+ : 80 kg × 10, 10, 6, la dernière sans marge\. Tu restes à 80 kg × 10\.$/.test(gris), gris);
-    // La réaction en séance n'est pas touchée : 13 reps sur la première série, le coach réagit.
-    await saisirSerie(0, 80, 13);
+    ok('[U12] DISCRIMINANT — tenir : 80 kg × 12, niveau 12, sans ligne haute (avant : 80 kg × 10)',
+      !!cons && cons.etat === 'tenue_apres_chute' && cons.niveau === 12 && cons.haut === null &&
+      cons.ligne.charge === 80 && cons.ligne.vise === 12, JSON.stringify(cons));
+    ok('[U12] l’en-tête dit « 80 kg × 12 », et rien de plus lourd',
+      jaune.length === 1 && jaune[0] === '80 kg × 12', JSON.stringify(jaune));
+    ok('[U12] la phrase grise : « … : 80 kg × 12, 12, 8, la dernière sans marge. Tu restes à 80 kg × 12. » (25/11/2026, « Les chutes » : la série notée à fond dit sa cause, le fait « Dernière série à 6 » ne s’ajoute pas)',
+      /^\S+ : 80 kg × 12, 12, 8, la dernière sans marge\. Tu restes à 80 kg × 12\.$/.test(gris), gris);
+    // La réaction en séance n'est pas touchée : 15 reps sur la première série, le coach réagit.
+    await saisirSerie(0, 80, 15);
     await attendre(900);
     const reaction = esp(await texte('.reaction-serie'));
     ok('[U12] la réaction en séance reste libre (3 reps de plus → le coach parle)', reaction.length > 0, reaction);
@@ -13681,14 +13693,14 @@ const SETS_IMPORTES = [
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserA('a51-1', 21, 'adapt-u51', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserA('a51-2', 14, 'adapt-u51', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserA('a51-3', 7, 'adapt-u51', [[60, 8], [60, 8], [60, 8], [60, 8]]);
+    poserA('a51-1', 21, 'adapt-u51', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserA('a51-2', 14, 'adapt-u51', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserA('a51-3', 7, 'adapt-u51', [[60, 10], [60, 10], [60, 10], [60, 10]]);
     ROUTINES.push({ id: 'r-u51', nom: 'Adapter U51', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
         { id: 'r-u51-a', routine_id: 'r-u51', exercise_slug: 'adapt-u51', rang: 0,
-          routine_sets: progr(4, 8), repos_cible_s: 90, groupe_superset: null, note: null },
+          routine_sets: progr(4, 10), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u51-b', routine_id: 'r-u51', exercise_slug: 'voisin-u51', rang: 1,
           routine_sets: progr(2, 8), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u51-c', routine_id: 'r-u51', exercise_slug: 'tiers-u51', rang: 2,
@@ -14228,9 +14240,9 @@ const SETS_IMPORTES = [
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserM('m52-1', 21, 'prise-u52', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserM('m52-2', 14, 'prise-u52', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserM('m52-3', 7, 'prise-u52', [[62.5, 8], [62.5, 8], [62.5, 8], [62.5, 8]]);
+    poserM('m52-1', 21, 'prise-u52', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserM('m52-2', 14, 'prise-u52', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserM('m52-3', 7, 'prise-u52', [[62.5, 10], [62.5, 10], [62.5, 10], [62.5, 10]]);
     // Le frère qui a un historique : sa meilleure série est 80 × 10, pas la
     // dernière (70 × 12) — le fait doit être celui de sa page.
     poserM('m52-4', 12, 'frere-recent-u52', [[80, 10], [70, 12]]);
@@ -14238,7 +14250,7 @@ const SETS_IMPORTES = [
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
         { id: 'r-u52-a', routine_id: 'r-u52', exercise_slug: 'prise-u52', rang: 0,
-          routine_sets: progr(4, 8), repos_cible_s: 90, groupe_superset: null, note: null },
+          routine_sets: progr(4, 10), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u52-b', routine_id: 'r-u52', exercise_slug: 'voisin-u52', rang: 1,
           routine_sets: progr(2, 10), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u52-c', routine_id: 'r-u52', exercise_slug: 'ss-a-u52', rang: 2,
@@ -15156,9 +15168,9 @@ const SETS_IMPORTES = [
     };
     const proposees = {};
     for (const o of ['force', 'les_deux', 'muscle', 'forme', null]) proposees[String(o)] = await zoneProposee(o);
-    ok('[O60] DISCRIMINANT — premier bloc : Force et Les deux proposent « Lourd (3-5) » ; Muscle et Forme, « Mix (6-8) » ; sans réponse, « Hypertrophie (8-10) » (décision du 12/12/2026)',
+    ok('[O60] DISCRIMINANT — premier bloc : Force et Les deux proposent « Lourd (3-5) » ; Muscle et Forme, « Mix (6-8) » ; sans réponse, « Hypertrophie (9-12) » (décision du 12/12/2026)',
       proposees.force === 'Lourd (3-5)' && proposees.les_deux === 'Lourd (3-5)' && proposees.muscle === 'Mix (6-8)' &&
-        proposees.forme === 'Mix (6-8)' && proposees['null'] === 'Hypertrophie (8-10)', JSON.stringify(proposees));
+        proposees.forme === 'Mix (6-8)' && proposees['null'] === 'Hypertrophie (9-12)', JSON.stringify(proposees));
     // ── A ter (60-2b, MOTEUR §9.22). L'EXERCICE PRIORITAIRE EST COCHÉ D'OFFICE, même hors
     // barre polyarticulaire (ici « Gamma », un curl à 1 muscle, décoché sinon) ; un exercice
     // prioritaire absent des routines du dossier ne fait rien ; une zone de muscle non plus.
@@ -15227,12 +15239,12 @@ const SETS_IMPORTES = [
     await choisirP('zone', 'Hypertrophie');
     const grosseMuscle = await page.evaluate(() => document.querySelector('#feuille-contenu .case-grosse').getAttribute('aria-pressed'));
     await page.click('#btn-fermer-feuille');
-    ok('[221] DISCRIMINANT — Hypertrophie (8-10) n’est offerte qu’en Les deux et Muscle ; en Force, Lourd et Mix seulement',
+    ok('[221] DISCRIMINANT — Hypertrophie (9-12) n’est offerte qu’en Les deux et Muscle ; en Force, Lourd et Mix seulement',
       JSON.stringify(zForce) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)']) &&
-        JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (8-10)']) &&
+        JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         JSON.stringify(zMuscle) === JSON.stringify(zLesDeux), JSON.stringify([zForce, zLesDeux, zMuscle]));
     ok('[221] la feuille en Hypertrophie : le Pourquoi, « Tes charges baissent pour faire plus de reps : c’est voulu. », la case grosse série cochée en Les deux, décochée en Muscle',
-      /Hypertrophie \(8-10\)\s*:\s*plus de volume pour le muscle\s*;\s*ta première série reste lourde pour garder ta force\./.test(hyp.phrase) &&
+      /Hypertrophie \(9-12\)\s*:\s*plus de volume pour le muscle\s*;\s*ta première série reste lourde pour garder ta force\./.test(hyp.phrase) &&
         sp(hyp.charges) === 'Tes charges baissent pour faire plus de reps : c’est voulu.' && hyp.grosse === 'true' && grosseMuscle === 'false',
       JSON.stringify([hyp, grosseMuscle]));
     base.profiles[0].objectif = null;
@@ -15251,7 +15263,7 @@ const SETS_IMPORTES = [
       /^Faire de ce dossier un programme/.test(sp(fp.titre)) &&
         JSON.stringify(fp.ordre) === JSON.stringify(['zone', 'semaines', 'decharge', 'debut']) &&
         fc.zone.libelle === 'Premier bloc' && fc.zone.choisi === 'Mix (6-8)' &&
-        JSON.stringify(fc.zone.options) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (8-10)']) &&
+        JSON.stringify(fc.zone.options) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         fc.semaines.libelle === 'Durée du bloc' && fc.semaines.choisi === '4 semaines (3 à 6)' && fc.semaines.options.length === 4 &&
         fc.decharge.libelle === 'Décharge à la fin' && fc.decharge.choisi === 'Oui, la dernière semaine' &&
         fc.debut.libelle === 'Début' && /^lundi \d+ \S+$/.test(sp(fc.debut.choisi)) && sp(fc.debut.options[1]) === 'aujourd’hui',
@@ -15654,15 +15666,15 @@ const SETS_IMPORTES = [
     const types234 = base.sets.slice(setsAvant234).filter((x) => x.exercise_slug === 'squat_barre').map((x) => x.type_serie);
     ok('[234] DISCRIMINANT — le squat en bloc Hypertrophie : grosse série `travail`, puis deux reculs enregistrés `recul`',
       JSON.stringify(types234) === JSON.stringify(['travail', 'recul', 'recul']), JSON.stringify(types234) + ' ' + JSON.stringify(base.sets.slice(setsAvant234).map((x) => [x.exercise_slug, x.type_serie, x.rang])) + ' ' + base.sets.length + '/' + setsAvant234);
-    // 251 (D3) — DISCRIMINANT : les deux reculs écrits portent la visée du bloc (8), pas celle de la routine (5). `reps_visees` est une
+    // 251 (D3) — DISCRIMINANT : les deux reculs écrits portent la visée du bloc (9, le bas de la zone), pas celle de la routine (5). `reps_visees` est une
     // INTENTION (aucune colonne dans `sets`, `COLONNES_SET`) : elle se lit dans la séance de l'appareil, que le plan relit ensuite.
     const vises251 = await page.evaluate(async () => {
       const b = await window.THCache.lireBrouillon('seance');
       const ex = b && (b.exercices || []).filter((e) => e.exercise_slug === 'squat_barre')[0];
       return ex ? ex.series.filter((q) => q.type_serie === 'recul').map((q) => q.reps_visees) : null;
     }).catch(() => null);
-    ok('[251] DISCRIMINANT — routine 3 × 5, bloc × 8 : les deux reculs enregistrés portent `reps_visees` 8 (jamais le 5 de la routine)',
-      JSON.stringify(vises251) === JSON.stringify([8, 8]), JSON.stringify(vises251));
+    ok('[251] DISCRIMINANT — routine 3 × 5, bloc × 9 : les deux reculs enregistrés portent `reps_visees` 9 (jamais le 5 de la routine)',
+      JSON.stringify(vises251) === JSON.stringify([9, 9]), JSON.stringify(vises251));
     ok('[251] DISCRIMINANT — la charge proposée au 2e recul ne bouge pas après la validation du 1er (pas de remontée à 81 %)',
       avant251 !== null && avant251 === apres251, avant251 + ' → ' + apres251);
     await abandonner();
@@ -22122,7 +22134,7 @@ const SETS_IMPORTES = [
   console.log('\n══ ecarts. LE COACH QUAND ON S’ÉCARTE DU PLAN : PLUS LÉGER, L’ÉLAN, L’OBJECTIF DU JOUR (68A, MOTEUR §9.14 bis, ECRAN-SAISIE §3.12) ══');
   //
   // Le rowing du 10/10/2026, joué au doigt sur la grille de l'app réelle :
-  // consigne 79 × 12, test à 81,3 en série 3 (`garde`, zone Volume 10-12).
+  // consigne 79 × 12, test à 81,3 en série 3 (`garde`, zone Hypertrophie 9-12).
   // ⚠️ CONFIGURATION DISCRIMINANTE : 73 × 12 sur une ligne à 79. Avant 68A,
   // les fantômes des séries 2 et 3 passaient à 73 × 12 (la dernière série
   // recopiée) et le coach se taisait ; puis 79 × 10 faisait revenir le plan
@@ -22183,13 +22195,13 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Rowing C68 ×3');
     await attendre(900);
-    ok('[C68] prémisse : la consigne du rowing du 10/10 — 79 × 12, puis le test à 81,3 × 11 sur la dernière série',
-      nb68(await consigne68()) === nb68({ etat: 'garde', zone: 'volume', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 11, k: 1 } }),
+    ok('[C68] prémisse : la consigne du rowing du 10/10 — 79 × 12, puis le test à 81,3 × 10 sur 2 séries',
+      nb68(await consigne68()) === nb68({ etat: 'etend', zone: 'hypertrophie', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
       nb68(await consigne68()));
     await invariants68('ouverture');
     // ECRAN-SAISIE §3.12 — l'objectif du jour, sans « une fois ».
-    ok('[C68] l’en-tête : « Aujourd’hui : 79 kg × 12. » puis « Si ça passe, 81,3 kg × 11, à la série que tu veux. »',
-      nb68(await entete68()) === nb68(['Aujourd\'hui : 79 kg × 12.', 'Si ça passe, 81,3 kg × 11, à la série que tu veux.']),
+    ok('[C68] l’en-tête : « Aujourd’hui : 79 kg × 12. » puis « Si ça passe, 81,3 kg × 10 sur 2 séries, celles que tu veux. »',
+      nb68(await entete68()) === nb68(['Aujourd\'hui : 79 kg × 12.', 'Si ça passe, 81,3 kg × 10 sur 2 séries, celles que tu veux.']),
       nb68(await entete68()));
 
     // ── 1. PLUS LÉGER QUE PRÉVU : 73 × 12 sur la ligne à 79 ──────────────
@@ -22197,17 +22209,17 @@ const SETS_IMPORTES = [
     await attendre(700);
     await invariants68('73 × 12 (plus léger)');
     const g1 = await grille68();
-    ok('[C68] DISCRIMINANT — après 73 × 12, les fantômes gardent le plan : 79 × 12 puis le test à 81,3 × 11 (avant : 73 × 12 recopié)',
-      nb68(g1.slice(1)) === nb68(['79×12', '81,3×11']), nb68(g1));
+    ok('[C68] DISCRIMINANT — après 73 × 12, les fantômes gardent le plan : le test à 81,3 × 10 (avant : 73 × 12 recopié)',
+      nb68(g1.slice(1)) === nb68(['81,3×10', '81,3×10']), nb68(g1));
     ok('[C68] la phrase « plus léger que prévu », sur la série 2',
-      nb68(await phrases68()) === nb68(['plus_leger | 73 kg × 12, plus léger que prévu. La suite reste à 79 kg × 12 ; tape 73 kg si tu restes à 73 kg aujourd\'hui.']),
+      nb68(await phrases68()) === nb68(['plus_leger | 73 kg × 12, plus léger que prévu. La suite reste à 81,3 kg × 10 ; tape 73 kg si tu restes à 73 kg aujourd\'hui.']),
       nb68(await phrases68()));
     // ── 2. 79 × 10 : revenu à la charge prévue, plus de phrase ───────────
     await saisirSerie(1, 79, 10);
     await attendre(700);
     await invariants68('79 × 10');
-    ok('[C68] 79 × 10 : plus de phrase (« plus léger » se dit une fois), le test reste 81,3 × 11',
-      (await phrases68()).length === 0 && (await grille68())[2] === '81,3×11', nb68([await phrases68(), await grille68()]));
+    ok('[C68] 79 × 10 : plus de phrase (« plus léger » se dit une fois), le test reste 81,3 × 10',
+      (await phrases68()).length === 0 && (await grille68())[2] === '81,3×10', nb68([await phrases68(), await grille68()]));
     await abandonner();
 
     // ── 3. UNE SÉANCE « PLUS LOURD » : 84 × 12 sur la ligne à 79 — l'élan ─
@@ -22216,8 +22228,8 @@ const SETS_IMPORTES = [
     await attendre(700);
     await invariants68('84 × 12 (l’élan)');
     const g3 = await grille68();
-    ok('[C68] DISCRIMINANT — l’élan : les séries 2 et 3 passent à 84, la fourchette 10-12 à la place des reps (le test à 81,3 compris)',
-      nb68(g3.slice(1)) === nb68(['84×10-12', '84×10-12']), nb68(g3));
+    ok('[C68] DISCRIMINANT — l’élan : les séries 2 et 3 passent à 84, la fourchette 9-12 à la place des reps (le test à 81,3 compris)',
+      nb68(g3.slice(1)) === nb68(['84×9-12', '84×9-12']), nb68(g3));
     const couleurs = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).slice(1)
       .map((l) => !!l.querySelector('.ch-serie.coach')));
     ok('[C68] une ligne d’élan s’affiche comme une ligne du coach : la charge à sa couleur', nb68(couleurs) === nb68([true, true]),
@@ -22238,8 +22250,8 @@ const SETS_IMPORTES = [
     // La version des règles en vigueur, lue dans l'app (11 en 68A, 12 depuis 68B) : un
     // chiffre recopié ici dériverait à chaque chantier qui la monte.
     const version68 = await page.evaluate(() => window.THMoteur.VERSION_CONSIGNE);
-    ok('[C68] le pari de la série 2 est un pari d’élan : 84 kg, au bas (10), révision 2, version des règles en vigueur (≥ 11)',
-      !!pari68 && pari68.fondement.charge === 84 && pari68.valeur_predite === 10 && pari68.fondement.revision === 2 &&
+    ok('[C68] le pari de la série 2 est un pari d’élan : 84 kg, au bas (9), révision 2, version des règles en vigueur (≥ 11)',
+      !!pari68 && pari68.fondement.charge === 84 && pari68.valeur_predite === 9 && pari68.fondement.revision === 2 &&
       pari68.fondement.source === 'elan' && version68 >= 11 && pari68.module_version === version68,
       nb68(pari68 && { charge: pari68.fondement.charge, valeur: pari68.valeur_predite, rev: pari68.fondement.revision,
         source: pari68.fondement.source, version: pari68.module_version }));
@@ -22330,7 +22342,7 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Rowing C68B ×4');
     await enBase(async () => !!(await consigneB()), 10000, 'consigne du rowing calculée');   // 192 — le plan arrivé, plus 900 ms fixes
     ok('[C68B] prémisse : la consigne — 79 × 12 sur trois séries, puis le test à 81,3',
-      nbB(await consigneB()) === nbB({ etat: 'garde', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 11, k: 1 } }),
+      nbB(await consigneB()) === nbB({ etat: 'etend', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
       nbB(await consigneB()));
 
     // ── 1. 79 × 12 VALIDÉE, PUIS « À FOND » NOTÉ SUR CETTE SÉRIE ──────────
@@ -22342,7 +22354,7 @@ const SETS_IMPORTES = [
     await invariantsB('« à fond » noté sur 79 × 12');
     const g1 = await grilleB();
     ok('[C68B] DISCRIMINANT — « à fond » noté : la série 2, à la même charge, vise 11 ; les autres ne bougent pas',
-      nbB(g1.slice(1)) === nbB(['79×11', '79×12', '81,3×11']), nbB(g1));
+      nbB(g1.slice(1)) === nbB(['79×11', '81,3×10', '81,3×10']), nbB(g1));
     ok('[C68B] la phrase « 79 kg × 12, sans marge : la suite vise 11. »',
       nbB(await phrasesB()) === nbB(['a_fond_suite | 79 kg × 12, sans marge : la suite vise 11.']), nbB(await phrasesB()));
     // 183 — LA SÉRIE QUE « À FOND » A RÉÉCRITE, VALIDÉE : le pari porte la révision 2 ; la garde de l'app ne doit pas crier
@@ -22395,8 +22407,8 @@ const SETS_IMPORTES = [
     const idSeanceB = base.sessions.filter((x) => x.statut === 'en_cours').map((x) => x.id)[0];
     const pariB = base.predictions.filter((q) => q.exercise_slug === 'rowing-c68b' && q.fondement &&
       q.fondement.seance === idSeanceB && q.fondement.role === 'coach')[0] || null;
-    ok('[C68B] DISCRIMINANT — le pari de la proposition (visée 10), validée à fond, est observé sur les reps FAITES : 12, pas 11',
-      !!pariB && pariB.valeur_predite === 10 && pariB.valeur_observee === 12,
+    ok('[C68B] DISCRIMINANT — le pari de la proposition (visée 9), validée à fond, est observé sur les reps FAITES : 12, pas 11',
+      !!pariB && pariB.valeur_predite === 9 && pariB.valeur_observee === 12,
       nbB(pariB && { visee: pariB.valeur_predite, observee: pariB.valeur_observee }));
     ok('[C68B] et la suite revient à 79 × 12', nbB((await grilleB()).slice(2)) === nbB(['79×12', '79×12']), nbB(await grilleB()));
 
@@ -24270,7 +24282,7 @@ const SETS_IMPORTES = [
       base.sessions.push({ id, user_id: 'u-banc', titre: 'Q78 — ' + id, debut,
         fin: finDe(debut, t78).toISOString(), statut: 'terminee', note: null,
         salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
-      [['q78-a', 60, 8], ['q78-b', 40, 10]].forEach(([slug, kg, reps], e) => [1, 2].forEach((k) => base.sets.push({
+      [['q78-a', 60, 10], ['q78-b', 40, 12]].forEach(([slug, kg, reps], e) => [1, 2].forEach((k) => base.sets.push({
         id: id + '-' + slug + '-' + k, session_id: id, user_id: 'u-banc', exercise_slug: slug,
         charge_kg: kg, reps, duree_s: null, distance_m: null, type_serie: 'travail',
         rang: e * 2 + k, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null,
@@ -24279,11 +24291,11 @@ const SETS_IMPORTES = [
     ROUTINES.push({ id: 'r-q78', nom: 'Séance Q78', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
-        { id: 'r-q78-a', routine_id: 'r-q78', exercise_slug: 'q78-a', rang: 0, routine_sets: progr(2, 8),
+        { id: 'r-q78-a', routine_id: 'r-q78', exercise_slug: 'q78-a', rang: 0, routine_sets: progr(2, 10),
           repos_cible_s: 120, groupe_superset: null, note: null },
         { id: 'r-q78-c', routine_id: 'r-q78', exercise_slug: 'q78-c', rang: 1, routine_sets: progr(2, 12),
           repos_cible_s: 90, groupe_superset: null, note: null },
-        { id: 'r-q78-b', routine_id: 'r-q78', exercise_slug: 'q78-b', rang: 2, routine_sets: progr(2, 10),
+        { id: 'r-q78-b', routine_id: 'r-q78', exercise_slug: 'q78-b', rang: 2, routine_sets: progr(2, 12),
           repos_cible_s: 90, groupe_superset: null, note: null }] });
     const nb78 = (x) => JSON.stringify(x).replace(/[  ]/g, ' ');
     const plan78 = () => page.evaluate(() => {
@@ -24840,7 +24852,7 @@ const SETS_IMPORTES = [
         fin: finDe(debut, t112).toISOString(), statut: 'terminee', note: null,
         salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
       let rang = 0;
-      [['presse-s112', 100, 10, 2], ['extension-s112', 60, 12, 2], ['leger-s112', 5, 10, 1], ['lourd-s112', 100, 8, 1]]
+      [['presse-s112', 100, 10, 2], ['extension-s112', 60, 12, 2], ['leger-s112', 5, 10, 1], ['lourd-s112', 100, 10, 1]]
         .forEach(([slug, kg, reps, n]) => {
           for (let k = 0; k < n; k++) {
             rang++;
@@ -24861,7 +24873,7 @@ const SETS_IMPORTES = [
         re112(0, 'presse-s112', [['travail', 10]], 120),
         re112(1, 'extension-s112', [['travail', 12], ['travail', 12]], 90),
         re112(2, 'leger-s112', [['travail', 12], ['degressive', null]], 90),
-        re112(3, 'lourd-s112', [['travail', 8], ['degressive', null]], 180),
+        re112(3, 'lourd-s112', [['travail', 10], ['degressive', null]], 180),
         // 151 — la seconde baisse : deux lignes dégressives posées par la routine.
         re112(4, 'poulie-s151', [['travail', 15], ['degressive', null], ['degressive', null]], 60)] });
     const nb112 = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
@@ -24986,7 +24998,7 @@ const SETS_IMPORTES = [
       !!lourd112 && !!lourd112.degressive && lourd112.degressive.charge === 80 && !!rl112 && rl112.charge === '80',
       nb112([lourd112, rl112]));
     ok('[S112] et la phrase, à l’écran, dit quoi enlever : « Enlève 10 kg de chaque côté : 80 kg. … »',
-      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'au bout. Vise 3 à 5.') >= 0,
+      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'au bout. Vise 4 à 6.') >= 0,
       nb112(phrasesDeg112));
     // ── (4) 151 — LA SECONDE BAISSE : deux lignes dégressives posées, la seconde remplie à −20 % de la première ──────
     const deg151 = () => page.evaluate(() => {
@@ -26551,8 +26563,8 @@ const SETS_IMPORTES = [
     ok('[132] A — DISCRIMINANT : les tractions au Noir : le plus léger, le Rouge, en dernière série',
       !!g132[1] && JSON.stringify(g132[1].cases.map(sp132)) === '["Noir°","Noir°","Rouge°"]', JSON.stringify(g132[1]));
     const xfp = p132 && p132.filter((x) => x.slug === FP)[0];
-    ok('[132] A — l’en-tête par les noms (« Vert × 20 », « Rouge × 15 »), sans kg ; aucun pari, aucune chauffe',
-      !!xfp && /Vert × 20/.test(sp132((xfp.jaune || []).join(' '))) && /Rouge × 15/.test(sp132((xfp.jaune || []).join(' '))) &&
+    ok('[132] A — l’en-tête par les noms (« Vert × 20 », « Rouge × 13 »), sans kg ; aucun pari, aucune chauffe',
+      !!xfp && /Vert × 20/.test(sp132((xfp.jaune || []).join(' '))) && /Rouge × 13/.test(sp132((xfp.jaune || []).join(' '))) &&
         !/kg/.test((xfp.jaune || []).join(' ') + (xfp.gris || '')) && p132.every((x) => x.paris === 0 && !x.chauffes), JSON.stringify(p132));
     ok('[132] A — le clamshell : rien à proposer (première fois), la case dit « choisir »',
       !!g132[2] && JSON.stringify(g132[2].cases.map(sp132)) === '["choisir","choisir","choisir"]', JSON.stringify(g132[2]));
@@ -27672,7 +27684,7 @@ const SETS_IMPORTES = [
 
   console.log('\n══ apres-decharge. PENDANT LA DÉCHARGE : NI « GARDE-EN » NI QUESTION ; LA SÉANCE D’APRÈS REPART DE LA DERNIÈRE SÉANCE NORMALE (165, MOTEUR §9.22, §9.26) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 80 kg × 8 × 4 trois fois, puis une décharge 80 kg × 6 × 2 dont la
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 80 kg × 10 × 4 trois fois, puis une décharge 80 kg × 8 × 2 dont la
   // dernière série porte « 3 et + » (sans le garde, c'est un TEST à la séance suivante). Deux temps : AUJOURD'HUI en décharge
   // (bloc commencé il y a 22 jours : ni « garde-en » ni puces) ; puis la décharge est derrière (bloc commencé il y a 35 jours) :
   // la séance du jour repart de 80 kg sur 4 séries, avec « garde-en », sans test. Aucun délai fixe.
@@ -27701,10 +27713,10 @@ const SETS_IMPORTES = [
         ressenti: ressentiFin && k === reps.length - 1 ? ressentiFin : null,
         repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    [35, 28, 21].forEach((j) => seance165('ad165-h' + j, j, [8, 8, 8, 8], null));
+    [35, 28, 21].forEach((j) => seance165('ad165-h' + j, j, [10, 10, 10, 10], null));
     ROUTINES.push({ id: 'r-ad165', nom: 'Après la décharge U165', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-ad165-a', routine_id: 'r-ad165', exercise_slug: 'ad165-a', rang: 0, routine_sets: progr(4, 8),
+      routine_exercises: [{ id: 'r-ad165-a', routine_id: 'r-ad165', exercise_slug: 'ad165-a', rang: 0, routine_sets: progr(4, 10),
         repos_cible_s: 90, groupe_superset: null, note: null }] });
     const sp165 = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     const bloc165 = (jours) => ({ id: 'b-ad165-' + jours, user_id: 'u-banc', dossier: 'AD165', zone: 'lourd', semaines: 4, decharge: true,
@@ -27750,7 +27762,7 @@ const SETS_IMPORTES = [
 
     // B. LA DÉCHARGE EST DERRIÈRE (bloc commencé il y a 35 jours) ; sa séance : 80 kg × 6 × 2, « 3 et + » sur la dernière.
     const rendreA = await retirerBlocsDeLAppareil();
-    seance165('ad165-d10', 10, [6, 6], 'reste_3_plus');
+    seance165('ad165-d10', 10, [8, 8], 'reste_3_plus');
     base.blocs.push(bloc165(35));
     await aller('/saisie');
     await demarrerRoutine('Après la décharge U165');
@@ -27758,8 +27770,8 @@ const SETS_IMPORTES = [
     await jusqua(async () => (await etat165()).jaune.length > 0, 8000);
     const b0 = await etat165();
     const dit = sp165(b0.jaune.join(' | '));
-    ok('[AD165] DISCRIMINANT — la séance d’après repart de 80 kg × 8-9, sur 4 lignes, sans test (ni 82,5 ni 85 kg)',
-      /80 kg × (8|9)/.test(dit) && !/8[25]/.test(dit) && b0.lignes >= 4, JSON.stringify(b0));
+    ok('[AD165] DISCRIMINANT — la séance d’après repart de 80 kg × 10-11, sur 4 lignes, sans test (ni 82,5 ni 85 kg)',
+      /80 kg × (10|11)/.test(dit) && !/8[25]/.test(dit) && b0.lignes >= 4, JSON.stringify(b0));
     ok('[AD165] DISCRIMINANT — hors décharge, le coach parle de nouveau : « garde-en », et la décharge n’est plus nommée',
       b0.garde !== null && !/décharge/i.test(sp165(b0.bandeau)), JSON.stringify(b0));
     await abandonner();
@@ -27803,8 +27815,8 @@ const SETS_IMPORTES = [
     base.sets = [];
     // [jours, reps, kg, slug]
     // A : seule la séance d'il y a 7 jours finit à l'échec. B : celle d'il y a 14 jours aussi (aucune donnée n'est modifiée en cours de banc).
-    const histoire169 = [[42, 9, 30, 'jb169-a'], [35, 9, 30, 'jb169-a'], [28, 9, 30, 'jb169-a'], [14, 10, 30, 'jb169-a'], [7, 10, 30, 'jb169-a'],
-      [42, 9, 30, 'jb169-b'], [35, 9, 30, 'jb169-b'], [28, 9, 30, 'jb169-b'], [14, 10, 30, 'jb169-b'], [7, 10, 30, 'jb169-b'],
+    const histoire169 = [[42, 11, 30, 'jb169-a'], [35, 11, 30, 'jb169-a'], [28, 11, 30, 'jb169-a'], [14, 12, 30, 'jb169-a'], [7, 12, 30, 'jb169-a'],
+      [42, 11, 30, 'jb169-b'], [35, 11, 30, 'jb169-b'], [28, 11, 30, 'jb169-b'], [14, 12, 30, 'jb169-b'], [7, 12, 30, 'jb169-b'],
       [21, 8, -20, 'jb169-t'], [14, 8, -20, 'jb169-t'], [7, 8, -20, 'jb169-t']];
     histoire169.forEach(([j, reps, kg, slug]) => {
       const id = 'jb169-' + slug + '-' + j;
@@ -27820,11 +27832,11 @@ const SETS_IMPORTES = [
     });
     ROUTINES.push({ id: 'r-jb169', nom: 'Jamais bloqué U169', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-jb169-a', routine_id: 'r-jb169', exercise_slug: 'jb169-a', rang: 0, routine_sets: progr(3, 10),
+      routine_exercises: [{ id: 'r-jb169-a', routine_id: 'r-jb169', exercise_slug: 'jb169-a', rang: 0, routine_sets: progr(3, 12),
         repos_cible_s: 90, groupe_superset: null, note: null }] });
     ROUTINES.push({ id: 'r-jb169b', nom: 'Jamais bloqué B U169', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-jb169b-a', routine_id: 'r-jb169b', exercise_slug: 'jb169-b', rang: 0, routine_sets: progr(3, 10),
+      routine_exercises: [{ id: 'r-jb169b-a', routine_id: 'r-jb169b', exercise_slug: 'jb169-b', rang: 0, routine_sets: progr(3, 12),
         repos_cible_s: 90, groupe_superset: null, note: null }] });
     ROUTINES.push({ id: 'r-jb169t', nom: 'Jamais bloqué aide U169', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
@@ -27852,8 +27864,8 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await jusqua(async () => (await entete169()).dit !== null, 6000);
     const a1 = await entete169();
-    ok('[JB169] DISCRIMINANT — 1re fois (A : seule la dernière séance a échoué), 30 kg × 10 à l’échec : on garde, et la phrase annonce le test (« encore une fois au haut de ta zone et je teste plus lourd »)',
-      sp169(a1.dit) === '30 kg × 10, sans marge. Je garde 30 kg : encore une fois au haut de ta zone et je teste plus lourd.' &&
+    ok('[JB169] DISCRIMINANT — 1re fois (A : seule la dernière séance a échoué), 30 kg × 12 à l’échec : on garde, et la phrase annonce le test (« encore une fois au haut de ta zone et je teste plus lourd »)',
+      sp169(a1.dit) === '30 kg × 12, sans marge. Je garde 30 kg : encore une fois au haut de ta zone et je teste plus lourd.' &&
         a1.garde !== null && !a1.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a1));
     await abandonner();
 
@@ -27864,8 +27876,8 @@ const SETS_IMPORTES = [
     await jusqua(async () => /^Deux fois/.test(String((await entete169()).dit || '')), 8000);
     const a2 = await entete169();
     // 02/12/2026 : « × 8 » et non « × 6 » — l'exercice (un seul muscle principal, aucun secondaire) est une ISOLATION pour le moteur (`estIsolation`) : le plancher du gros cran est 8 (MOTEUR §9.7 bis, delta 02/12/2026).
-    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et dit « Deux fois 30 kg × 10 au haut de ta zone »',
-      /^Deux fois 30 kg × 10 au haut de ta zone : aujourd’hui, on teste (≈ )?32,5 kg × 8\.$/.test(sp169(a2.dit)) &&
+    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et dit « Deux fois 30 kg × 12 au haut de ta zone »',
+      /^Deux fois 30 kg × 12 au haut de ta zone : aujourd’hui, on teste (≈ )?32,5 kg × 8\.$/.test(sp169(a2.dit)) &&
         a2.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a2));
     const v169 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -28115,12 +28127,12 @@ const SETS_IMPORTES = [
         repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     });
     poserZR('zr-a', [[3, [[20, 7], [25, 2], [25, 1]]]]);
-    poserZR('zr-b', [[6, [[100, 8], [100, 8], [100, 7]]], [3, [[102.5, 0], [102.5, 0], [102.5, 0]]]]);
+    poserZR('zr-b', [[6, [[100, 10], [100, 10], [100, 9]]], [3, [[102.5, 0], [102.5, 0], [102.5, 0]]]]);
     poserZR('zr-c', [[3, [[25, 0], [25, 0], [25, 0]]]]);
     ['a', 'b', 'c'].forEach((k) => ROUTINES.push({ id: 'r-zr-' + k, nom: 'ZeroRep ' + k.toUpperCase() + ' ZR', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-zr-' + k + '-0', routine_id: 'r-zr-' + k, exercise_slug: 'zr-' + k, rang: 0,
-        routine_sets: progr(3, k === 'b' ? 9 : 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
+        routine_sets: progr(3, k === 'b' ? 11 : 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
     const spZR = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     const lireZR = (slug) => page.evaluate((sl) => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -28158,8 +28170,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('ZeroRep B ZR');
     await pretZR();
     const zb = await lireZR('zr-b');
-    ok('[ZR] B — DISCRIMINANT : 102,5 kg × 0, 0, 0 → 97,5 kg × 9 (jamais 102,5), l\'en-tête du zéro rep, aucune zone',
-      zb.etat === 'zero_rep' && zb.zone === null && zb.jaune.some((t) => /97,5 kg × 9/.test(spZR(t))) && !zb.jaune.some((t) => /102,5/.test(spZR(t))) &&
+    ok('[ZR] B — DISCRIMINANT : 102,5 kg × 0, 0, 0 → 97,5 kg × 11 (jamais 102,5), l\'en-tête du zéro rep, aucune zone',
+      zb.etat === 'zero_rep' && zb.zone === null && zb.jaune.some((t) => /97,5 kg × 11/.test(spZR(t))) && !zb.jaune.some((t) => /102,5/.test(spZR(t))) &&
         spZR(zb.dit) === '102,5 kg × 0 : pas encore. Je baisse à 97,5 kg.' && zb.charges.every((c) => c === null || c === 97.5), JSON.stringify(zb));
     ok('[ZR] B — le badge « plus léger » est dessiné, aucune carte « Au max » n\'est proposée, la garde du plan (I153, I154) ne signale rien',
       zb.badge === 'plus léger' && zb.badgeDessine === 'plus léger' && zb.propositionAuMax === false && zb.erreurs.length === 0, JSON.stringify([zb.badge, zb.badgeDessine, zb.propositionAuMax, zb.erreurs]));
@@ -28189,11 +28201,11 @@ const SETS_IMPORTES = [
     const R3 = 'reste_3_plus';
     tentePoser('zr-d', [[7, [[24, 10, 'travail', R3], [24, 10, 'travail', R3], [24, 10, 'travail', R3]]],
       [3, [[24, 10, 'travail', R3], [24, 10, 'travail', R3], [24, 10, 'travail', R3], [26.5, 0, 'echec']]]]);
-    tentePoser('zr-e', [[11, [[100, 8], [100, 8], [100, 8]]], [7, [[100, 8], [100, 8], [100, 8]]], [3, [[100, 8], [100, 8], [100, 8]]]]);
+    tentePoser('zr-e', [[11, [[100, 10], [100, 10], [100, 10]]], [7, [[100, 10], [100, 10], [100, 10]]], [3, [[100, 10], [100, 10], [100, 10]]]]);
     ['d', 'e'].forEach((k) => ROUTINES.push({ id: 'r-zr-' + k, nom: 'ZeroRep ' + k.toUpperCase() + ' ZR', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-zr-' + k + '-0', routine_id: 'r-zr-' + k, exercise_slug: 'zr-' + k, rang: 0,
-        routine_sets: progr(3, 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
+        routine_sets: progr(3, k === 'e' ? 10 : 8), repos_cible_s: 180, groupe_superset: null, note: null }] }));
     const lireTenue = (slug) => page.evaluate((sl) => {
       const d = window.THPlan && window.THPlan.dernier;
       const x = d && d.plan.exercices.filter((e) => e.slug === sl)[0];
@@ -28226,7 +28238,7 @@ const SETS_IMPORTES = [
       zda.etat === 'tenue_apres_zero' && !!zda.tz && !zda.tz.tente && zda.erreurs.length === 0, JSON.stringify(zda));
     await abandonner();
 
-    // ── F. PR 4b (R-A) — LE VRAI CHEMIN EN SÉANCE : taper 102,5 × 0 sur la 1re ligne, « Oui, manquée » (typé échec), une réaction Z1 (« je propose 77,5 kg pour les séries qui restent. », « Prendre 77,5 kg » : 19/11/2026, le cran D de la séance, 102,5 / (1 + 9/30) = 78,8 → 77,5),
+    // ── F. PR 4b (R-A) — LE VRAI CHEMIN EN SÉANCE : taper 102,5 × 0 sur la 1re ligne, « Oui, manquée » (typé échec), une réaction Z1 (« je propose 75 kg pour les séries qui restent. », « Prendre 75 kg » : 19/11/2026, le cran D de la séance, 102,5 / (1 + 9/30) = 78,8 → 77,5),
     //    une seule voix, les lignes suivantes ne reprennent pas 102,5, la garde ne signale rien.
     await aller('/saisie');
     await demarrerRoutine('ZeroRep E ZR');
@@ -28262,9 +28274,9 @@ const SETS_IMPORTES = [
         charges: x ? x.lignes.filter((l) => l.type !== 'chauffe' && !l.validee).map((l) => l.prerempli ? l.prerempli.charge_kg : null) : [],
         erreurs: d ? window.THPlan.verifierPlan(d.plan, d.entrees).erreurs : ['aucun plan calculé'] };
     });
-    ok('[ZR] F — DISCRIMINANT : « Oui, manquée » écrit un `echec` à 0 rep, et la réaction Z1 parle seule : « 102,5 kg est resté à 0 rep : je propose 77,5 kg pour les séries qui restent. » + « Prendre 77,5 kg »',
+    ok('[ZR] F — DISCRIMINANT : « Oui, manquée » écrit un `echec` à 0 rep, et la réaction Z1 parle seule : « 102,5 kg est resté à 0 rep : je propose 75 kg pour les séries qui restent. » + « Prendre 75 kg »',
       ecrZ.length === 1 && ecrZ[0].type_serie === 'echec' && ecrZ[0].reps === 0 && !!zf.rz && zf.rz.cas === 'Z1' &&
-        spZR(zf.rz.phrase) === '102,5 kg est resté à 0 rep : je propose 77,5 kg pour les séries qui restent.' && spZR(zf.rz.boutons[0]) === 'Prendre 77,5 kg' && !zf.message && /0 rep/.test(spZR(zf.dom)), JSON.stringify([ecrZ.map((q) => [q.type_serie, q.reps]), zf]));
+        spZR(zf.rz.phrase) === '102,5 kg est resté à 0 rep : je propose 75 kg pour les séries qui restent.' && spZR(zf.rz.boutons[0]) === 'Prendre 75 kg' && !zf.message && /0 rep/.test(spZR(zf.dom)), JSON.stringify([ecrZ.map((q) => [q.type_serie, q.reps]), zf]));
     ok('[ZR] F — les lignes suivantes ne reprennent pas 102,5 kg (le gris est vidé ou plus bas), la garde du plan (I155 à I159) ne signale rien',
       zf.charges.every((c) => c === null || c < 102.5) && zf.erreurs.length === 0, JSON.stringify(zf));
     await abandonner();
@@ -28365,7 +28377,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : une séance REPRISE (page rechargée) dont l'exercice, passé par une ZONE DE ROUTINE (`zone_plan`), est FINI,
   // l'historique ne se lisant que par la routine (`zonesDeRoutine`). Le premier rendu part AVANT l'arrivée des routines : sans correctif la suite redit la
   // fois d'avant (« Prochaine séance : 80 kg × 8 »), et la vue visible est la SÉANCE (jamais `vues.saisie`) — aucun re-rendu ne la guérit. Le contrôle
-  // négatif (le LIVE : « Il te manque 5 reps pour tester ≈ 92,5 kg » ; la dernière série notée « reste 1 » depuis le 20/11/2026, « Au max » disparaît) prouve que la fixture déclenche bien le chemin ; l'état est lu à l'écran, jamais sur le plan seul.
+  // négatif (le LIVE : « Il te manque 7 reps pour tester ≈ 92,5 kg » ; la dernière série notée « reste 1 » depuis le 20/11/2026, « Au max » disparaît) prouve que la fixture déclenche bien le chemin ; l'état est lu à l'écran, jamais sur le plan seul.
   {
     const rendreBlocsF2 = await retirerBlocsDeLAppareil();
     CATALOGUE.push({ slug: 'dl-a', nom: 'Développé Couché DL (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['pectoraux'], muscles_secondaires: [] });
@@ -28404,7 +28416,7 @@ const SETS_IMPORTES = [
     const ecouteRoutinesF2 = (rq) => { if (rq.method() === 'GET' && /\/rest\/v1\/routines/.test(rq.url())) nRoutinesGET++; };
     page.on('request', ecouteRoutinesF2);
     const dit = (v) => esp(JSON.stringify(v));
-    const suiteDite = (e) => /^Il te manque 5 reps pour tester ≈ 92,5 kg\.$/.test(esp(e.suite));
+    const suiteDite = (e) => /^Il te manque 7 reps pour tester ≈ 92,5 kg\.$/.test(esp(e.suite));
     const avoirSuite = (nom) => attendreQue(async () => suiteDite(await lireF2()), 10000, nom);
     const recharger = async () => { await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await ecranPose(); };
     const evenementOnline = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -28429,7 +28441,7 @@ const SETS_IMPORTES = [
     await faireLaSeance();
     await avoirSuite('f2 LIVE : la suite');
     let e = await lireF2();
-    ok('[f2 LIVE — contrôle négatif] la séance en cours dit « Il te manque 5 reps pour tester ≈ 92,5 kg. » (la dernière notée « reste 1 », la visée) (routines lues avant la séance)', suiteDite(e), dit(e));
+    ok('[f2 LIVE — contrôle négatif] la séance en cours dit « Il te manque 7 reps pour tester ≈ 92,5 kg. » (la dernière notée « reste 1 », la visée) (routines lues avant la séance)', suiteDite(e), dit(e));
     ok('[f2 LIVE] le verdict du jour et les invariants : « 90 kg : 4 reps mercredi, 5 aujourd\'hui. », aucune erreur', /5 aujourd/.test(esp(e.verdict)) && e.erreurs.length === 0 && e.routinesPretes === true, dit(e));
 
     // ── 2. RECHARGEMENT EN LIGNE : la suite redevient juste SANS aucun geste (le défaut : « Prochaine séance : 80 kg × 8 ») ─────────
@@ -28437,7 +28449,7 @@ const SETS_IMPORTES = [
     const surLaSeance = await vueAffichee('vue-seance').catch(() => false);
     const apresRecharge = await avoirSuite('f2 rechargement en ligne : la suite');
     e = await lireF2();
-    ok('[f2 rechargé en ligne] la vue visible est la séance et la suite redit « Il te manque 5 reps pour tester ≈ 92,5 kg » — plus « Prochaine séance : 80 kg × 8 »',
+    ok('[f2 rechargé en ligne] la vue visible est la séance et la suite redit « Il te manque 7 reps pour tester ≈ 92,5 kg » — plus « Prochaine séance : 80 kg × 8 »',
       surLaSeance && apresRecharge && suiteDite(e) && !/80/.test(esp(e.suite)), dit(e));
     ok('[f2 rechargé en ligne] le verdict reste, l\'en-tête d\'avant ne revient pas sur l\'exercice fini, aucun invariant en échec',
       /5 aujourd/.test(esp(e.verdict)) && e.entete.length === 0 && e.erreurs.length === 0, dit(e));
@@ -28476,7 +28488,7 @@ const SETS_IMPORTES = [
     await evenementOnline();
     const revenue = await avoirSuite('f2 retour du réseau : la suite');
     e = await lireF2();
-    ok('[f2 retour du réseau] l\'évènement `online` relit les routines : la séance se redessine et redit « Il te manque 5 reps pour tester ≈ 92,5 kg »', revenue && suiteDite(e) && e.routinesPretes === true && e.muet === false && e.erreurs.length === 0, dit(e));
+    ok('[f2 retour du réseau] l\'évènement `online` relit les routines : la séance se redessine et redit « Il te manque 7 reps pour tester ≈ 92,5 kg »', revenue && suiteDite(e) && e.routinesPretes === true && e.muet === false && e.erreurs.length === 0, dit(e));
 
     // ── 7. JAMAIS SOUS LA FRAPPE : un champ du journal a le focus quand les routines arrivent ─────────────────────────────────────────
     base.reseau = false;
@@ -30918,7 +30930,7 @@ const SETS_IMPORTES = [
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
       cartes_semaine: null, priorites: null, jours_vises: null });
     const ligne236 = (id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rt236-curl',
-      charge_kg: 20, reps: 10, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
+      charge_kg: 20, reps: 12, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
       note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null, hors_calcul: false });
     for (let w = 1; w <= 6; w++) {
@@ -30928,7 +30940,7 @@ const SETS_IMPORTES = [
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-rt236', source: 'app', created_at: debut, gestes: [] });
       for (let r = 1; r <= 4; r++) base.sets.push(ligne236(id + '-s' + r, r, debut));
     }
-    const sets236 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rt236-' + i, rang: i, type_serie: 'travail', reps_visees: 10, charge_cible_kg: null,
+    const sets236 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rt236-' + i, rang: i, type_serie: 'travail', reps_visees: 12, charge_cible_kg: null,
       duree_cible_s: null, distance_cible_m: null }));
     ROUTINES.push({ id: 'r-rt236', nom: 'Curl RT236', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z',
       updated_at: '2026-01-05T10:00:00.000Z', routine_exercises: [{ id: 're-rt236-0', routine_id: 'r-rt236', exercise_slug: 'rt236-curl', rang: 0,
@@ -30957,9 +30969,9 @@ const SETS_IMPORTES = [
                boutons: Array.from(n.querySelectorAll('button')).map((b) => ({ cle: b.getAttribute('data-cle'), h: Math.round(b.getBoundingClientRect().height) })),
                nb: document.querySelectorAll('.rate-reaction:not(.rate-porte)').length };
     });
-    ok('[RT236] DISCRIMINANT — 5 au lieu de 10, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
+    ok('[RT236] DISCRIMINANT — 5 au lieu de 12, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 10\. On passe à [\d,]+ kg, vise 1 en réserve, entre 8 et 10\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 12\. On passe à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',
@@ -30995,7 +31007,7 @@ const SETS_IMPORTES = [
 
   console.log('\n══ plus-une-minute. « +1 MIN » APRÈS UN RATÉ : UN MINUTEUR QUI TOURNE GAGNE UNE MINUTE, SANS MINUTEUR LE GESTE EN ARME UNE (MOTEUR §9.39) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : la réaction C (8 au lieu de 10, dans la zone 8-10) propose « +1 min » SANS regarder si un minuteur existe. Avant
+  // ⚠️ CONFIGURATION DISCRIMINANTE : la réaction C (10 au lieu de 12, dans la zone 9-12) propose « +1 min » SANS regarder si un minuteur existe. Avant
   // la correction, le toucher ne faisait rien quand le repos n'était pas réglé (null) ou déjà fini : le bouton disparaissait, le geste était noté, la
   // barre restait cachée. Trois configurations : (a) repos 90 s, minuteur en cours → cible 2:30 ; (b) repos 5 s, minuteur fini (attente) → une barre de
   // 1:00 part du toucher ; (c) repos null → idem. À chaque fois : le geste noté UNE fois, le bouton disparu, aucune violation de la garde.
@@ -31016,7 +31028,7 @@ const SETS_IMPORTES = [
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
       cartes_semaine: null, priorites: null, jours_vises: null });
     const lignePlus1 = (id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rtp1-curl',
-      charge_kg: 20, reps: 10, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
+      charge_kg: 20, reps: 12, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
       note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null, hors_calcul: false });
     for (let w = 1; w <= 6; w++) {
@@ -31026,7 +31038,7 @@ const SETS_IMPORTES = [
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-rtp1', source: 'app', created_at: debut, gestes: [] });
       for (let r = 1; r <= 4; r++) base.sets.push(lignePlus1(id + '-s' + r, r, debut));
     }
-    const setsPlus1 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rtp1-' + i, rang: i, type_serie: 'travail', reps_visees: 10, charge_cible_kg: null,
+    const setsPlus1 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rtp1-' + i, rang: i, type_serie: 'travail', reps_visees: 12, charge_cible_kg: null,
       duree_cible_s: null, distance_cible_m: null }));
     const routinePlus1 = { id: 'r-rtp1', nom: 'Curl RTP1', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z',
       updated_at: '2026-01-05T10:00:00.000Z', routine_exercises: [{ id: 're-rtp1-0', routine_id: 'r-rtp1', exercise_slug: 'rtp1-curl', rang: 0,
@@ -31063,7 +31075,7 @@ const SETS_IMPORTES = [
         await feuilleFermee();
         await brouillonPose();
       }
-      await saisirSerie(0, 20, 8);
+      await saisirSerie(0, 20, 10);
       await attendreQue(() => lirePlus1().then((p) => !!p.rate), 15000, 'rateRTP1');
       if (cfg.attente) await attendreQue(() => barrePlus1().then((b) => !b.visible), 20000, 'finRTP1');   // le minuteur de 5 s est fini : la barre s'en va
       const avant = await barrePlus1();

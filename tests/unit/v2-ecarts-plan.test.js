@@ -135,10 +135,10 @@ describe('68A — les phrases de l’écart, au mot près', () => {
     expect(phrase('N04', 1)).toBe('84 kg × 12, au-dessus de ta charge de travail : la suite reste à 84 kg.');
   });
   test('N05 — plus lourd qui ne tient pas : pas encore', () => {
-    expect(phrase('N05', 1)).toBe('84 kg × 9 : pas encore. La suite reste à 79 kg × 12.');
+    expect(phrase('N05', 1)).toBe('84 kg × 8 : pas encore. La suite reste à 79 kg × 12.');
   });
   test('N06 — la suggestion d’effort', () => {
-    expect(phrase('N06', 1)).toBe('84 kg × 10, pile au bas de ta fourchette. Si c\'était à fond, note-le : je reviens à 79 kg pour la série suivante. Sinon, je garde 84 kg.');
+    expect(phrase('N06', 1)).toBe('84 kg × 9, pile au bas de ta fourchette. Si c\'était à fond, note-le : je reviens à 79 kg pour la série suivante. Sinon, je garde 84 kg.');
   });
   test('N07 — à fond : jamais « pas encore » à côté d’un chiffre dans la fourchette', () => {
     expect(phrase('N07', 1)).toBe('84 kg × 10 à fond : la suite reste à 79 kg × 12.');
@@ -147,27 +147,27 @@ describe('68A — les phrases de l’écart, au mot près', () => {
     expect(phrase('N08', 1)).toBe('135 kg × 5, au-dessus de ta charge de travail : une série de plus à 135 kg.');
   });
   test('N17 — la suggestion revient à 82, la charge d’avant cette série', () => {
-    expect(phrase('N17', 2)).toBe('84 kg × 10, pile au bas de ta fourchette. Si c\'était à fond, note-le : je reviens à 82 kg pour la série suivante. Sinon, je garde 84 kg.');
+    expect(phrase('N17', 2)).toBe('84 kg × 9, pile au bas de ta fourchette. Si c\'était à fond, note-le : je reviens à 82 kg pour la série suivante. Sinon, je garde 84 kg.');
   });
   test('plusieurs séries de plus, pas toutes ; « la suite » d’une ligne d’élan ; sans chiffre (décision 7)', () => {
-    const z = 'volume';
+    const z = 'hypertrophie';
     expect(esp(M.phraseReaction({ type: 'elan', rang: 1, charge: 84, reps: 12, series: 2, toutes: false }, z)))
       .toBe('84 kg × 12, au-dessus de ta charge de travail : 2 séries de plus à 84 kg.');
     expect(esp(M.phraseReaction({ type: 'pas_encore_soi', rang: 1, charge: 88, reps: 9, palier: 79, a_fond: false,
-      suite: { charge: 84, vise: 10, fourchette: true } }, z)))
-      .toBe('88 kg × 9 : pas encore. La suite reste à 84 kg, vise 10 à 12.');
+      suite: { charge: 84, vise: 9, fourchette: true } }, z)))
+      .toBe('88 kg × 9 : pas encore. La suite reste à 84 kg, vise 9 à 12.');
     expect(esp(M.phraseReaction({ type: 'pas_encore_soi', rang: 1, charge: 84, reps: 9, palier: 79, a_fond: false,
       suite: { charge: null, vise: 11, fourchette: false } }, z)))
       .toBe('84 kg × 9 : pas encore. La suite reste au cran au-dessus, vise 11.');
   });
   // ⚠️ AJOUTÉ APRÈS LE BANC DE MUTATION (M5). La suggestion ne se fait que
-  // SANS effort noté : 84 × 10 noté RPE 8, ou « il en restait 2 », tient
-  // (10 comptées) et l'effort est déjà dit — l'élan, sans la suggestion.
+  // SANS effort noté : 84 × 9 noté RPE 8, ou « il en restait 2 », tient
+  // (9 comptées) et l'effort est déjà dit — l'élan, sans la suggestion.
   test('DISCRIMINANT — pile au bas mais effort noté (RPE 8, ou un ressenti) : l’élan, pas la suggestion', () => {
     const c = cas('N06');
     [{ rpe: 8 }, { ressenti: 'reste_2' }].forEach((effort) => {
-      const e = jouerCas(c, [Object.assign({ charge: 84, reps: 10 }, effort)])[1];
-      expect(e.x.reaction.message).toMatchObject({ type: 'elan', rang: 1, charge: 84, reps: 10 });
+      const e = jouerCas(c, [Object.assign({ charge: 84, reps: 9 }, effort)])[1];
+      expect(e.x.reaction.message).toMatchObject({ type: 'elan', rang: 1, charge: 84, reps: 9 });
       expect(e.erreurs).toEqual([]);
     });
     // Témoin : sans effort, la suggestion (N06).
@@ -182,7 +182,7 @@ describe('68A — les phrases de l’écart, au mot près', () => {
 
 // ── LES PARIS D'ÉLAN ────────────────────────────────────────────────────────
 describe('68A — les paris d’une ligne d’élan', () => {
-  test('N04 complété (84 × 12, 84 × 11, 84 × 10) : les paris des séries 2 et 3 sont des paris d’élan, au bas (10) ; I7 tient', () => {
+  test('N04 complété (84 × 12, 84 × 11, 84 × 10) : les paris des séries 2 et 3 sont des paris d’élan, au bas (9) ; I7 tient', () => {
     const c = cas('N04');
     const faites = [{ charge: 84, reps: 12 }, { charge: 84, reps: 11 }, { charge: 84, reps: 10 }];
     const etapes = jouerCas(c, faites);
@@ -192,12 +192,12 @@ describe('68A — les paris d’une ligne d’élan', () => {
     expect(paris[0].fondement.role).toBe('ligne');
     [paris[1], paris[2]].forEach((q) => {
       expect(q.fondement).toMatchObject({ role: 'elan', source: 'elan', charge: 84, revision: 2 });
-      expect([q.valeur_predite, q.borne_basse, q.borne_haute]).toEqual([10, 10, 12]);
+      expect([q.valeur_predite, q.borne_basse, q.borne_haute]).toEqual([9, 9, 12]);
       expect(q.fondement.declencheur).toMatchObject({ rang: 1, charge: 84, reps: 12 });
     });
     // Relues dans les paris, les lignes figées restent des lignes d'élan.
     expect(etapes[3].x.lignes.map((l) => l.role + ':' + l.charge + '×' + l.vise))
-      .toEqual(['ligne:79×12', 'elan:84×10', 'elan:84×10']);
+      .toEqual(['ligne:79×12', 'elan:84×9', 'elan:84×9']);
   });
 
   // Décision 3 (validée le 11/10/2026) — le déclencheur d'un pari d'élan est

@@ -100,8 +100,11 @@ describe('§14.4 — les cas du simulateur', () => {
       const sans = M.compteurDe(c.seances.map((s) => Object.assign({}, s, { decharge: false })), c.avant, o);
       expect(r.compteur).toBe(c.attendu.compteur);
       expect(sans.compteur).toBe(c.attendu.sans_decharge);
+      // 13/12/2026 (zones 9-12) : au 13 août, la zone relue est Hypertrophie 9-12 et non plus 8-10 ; la séance n'est plus « suivie » (ses reps sont
+      // sous le bas de la nouvelle zone) ; le compteur (4 → 3) et le reste des verdicts ne changent pas.
+      const attendu = c.attendu.verdicts.map((v) => (c.id === 'K001' && v.debut === '2026-08-13T17:22:00+00:00' ? Object.assign({}, v, { suivie: false }) : v));
       expect(r.verdicts.map((v) => ({ debut: v.debut, progres: v.progres, suivie: v.suivie, compteur: v.compteur })))
-        .toEqual(c.attendu.verdicts);
+        .toEqual(attendu);
     });
   });
 });

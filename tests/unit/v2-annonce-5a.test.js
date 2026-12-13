@@ -66,16 +66,16 @@ describe('« Même cible » est supprimé : l’annonce redit le verbe de la con
 });
 
 describe('« Il te manque N reps pour tester X kg » : confirmée par le moteur, sinon silence (A7, B2)', () => {
-  const cA = prog(9, { niveau: 8 }), cB = prog(9, { niveau: 9 });
-  const manque = (confirme) => suite(cA, Object.assign({}, cB, { ligne: { charge: 70, vise: 10 } }), { fait: 9, testConfirme: confirme });
+  const cA = prog(11, { niveau: 10 }), cB = prog(11, { niveau: 11 });   // 13/12/2026 : +2 reps (haut de zone 12)
+  const manque = (confirme) => suite(cA, Object.assign({}, cB, { ligne: { charge: 70, vise: 12 } }), { fait: 11, testConfirme: confirme });
   test('confirmée : la phrase du lexique', () => {
     expect(manque(true)).toBe('Il te manque une rep pour tester 72,5 kg.');
-    expect(esp(M.annonceDe('suite', { cAvant: prog(9, { niveau: 7 }), cApres: prog(9, { niveau: 8 }), z: ZONE, reglage: 'normal', fait: 8, cranSuivant: 72.5, testConfirme: true })))
+    expect(esp(M.annonceDe('suite', { cAvant: prog(11, { niveau: 9 }), cApres: prog(11, { niveau: 10 }), z: ZONE, reglage: 'normal', fait: 10, cranSuivant: 72.5, testConfirme: true })))
       .toBe('Il te manque 2 reps pour tester 72,5 kg.');
   });
   test('non confirmée : jamais « Il te manque » ni un test promis ; la LIGNE VRAIE de la consigne suivante (arbitrage PR 5a-bis), jamais le silence', () => {
     [{ testConfirme: false }, {}].forEach((x) => {
-      const t = esp(M.annonceDe('suite', Object.assign({ cAvant: cA, cApres: Object.assign({}, cB), z: ZONE, reglage: 'normal', fait: 9, cranSuivant: 72.5 }, x)));
+      const t = esp(M.annonceDe('suite', Object.assign({ cAvant: cA, cApres: Object.assign({}, cB), z: ZONE, reglage: 'normal', fait: 11, cranSuivant: 72.5 }, x)));
       expect(t).toMatch(/^La prochaine fois : /);
       expect(t).not.toMatch(/Il te manque|tester/);
     });
@@ -87,20 +87,22 @@ describe('« Il te manque N reps pour tester X kg » : confirmée par le moteur,
     const gr = (ss) => ss.map((s, i) => ({ seance: { id: 'H' + i, debut: s[0], routine_id: 'R' },
       series: s[1].map((x) => ({ id: 'r' + (++nn), rang: nn, charge_kg: x[0], reps: x[1], rpe: null, ressenti: x[2] || null, type_serie: 'travail', exercise_slug: 'rowing_poulie_assis', au_max_reserve: null })) }));
     const confirme = (ressenti, repsDuJour) => {
-      const hist = gr([[d(0), [[70, 8], [70, 8], [70, 8]]], [d(1), [[70, 8], [70, 8], [70, 8]]]]);
+      const hist = gr([[d(0), [[70, 10], [70, 10], [70, 10]]], [d(1), [[70, 10], [70, 10], [70, 10]]]]);
       const j = gr([[d(2), repsDuJour.map((r, i) => [70, r, i === repsDuJour.length - 1 ? ressenti : null])]])[0];
       const su = M.suiteDExercice(hist, j, undefined, d(2).replace('17:00', '20:00'), o);
       return su.testConfirme;
     };
-    // 70 × 9, 9, 9 pour un haut de zone à 10 : il manque une rep. Avec de la marge, le test vient ; sans marge, la progression continue.
+    // 70 × 11, 11, 11 pour un haut de zone à 12 : il manque une rep. Avec de la marge, le test vient ; sans marge, la progression continue.
     const dits = [];
-    [[9, 9, 9], [8, 9, 9], [9, 9, 8]].forEach((reps) => dits.push([confirme('reste_2', reps), confirme('reste_0', reps)]));
+    [[11, 11, 11], [10, 11, 11], [11, 11, 10]].forEach((reps) => dits.push([confirme('reste_2', reps), confirme('reste_0', reps)]));
     expect(dits.some((x) => x[0] === true)).toBe(true);
     // 20/11/2026 (« Capacité tenue », I252, C1) — sans marge ne confirme plus « jamais » : la réserve notée est rejouée telle quelle, et une série qui
     // dépasse la consigne reçue (70 × 9) de la marge visée (10 + 0 ≥ 9 + 1) tient sa capacité. Ce qui reste vrai : sans marge n'est jamais PLUS
     // favorable qu'avec de la marge (aucune réserve inventée), et la valeur de chaque cas est nommée.
     dits.forEach((x) => { if (x[1] === true) expect(x[0]).toBe(true); });
-    expect(dits).toEqual([[false, false], [true, true], [false, false]]);
+    // 13/12/2026 (zones 9-12, rejoué à +2 reps : 11, 11, 11 pour un haut à 12) : 1 sous le haut avec 2 en réserve, la capacité tient (11 + 2 ≥ 12 + 1) et le test vient ;
+    // sans marge il ne vient jamais. Avant (haut 10), la zone de 3 reps ne laissait pas ce cas.
+    expect(dits).toEqual([[true, false], [true, true], [true, false]]);
   });
 });
 

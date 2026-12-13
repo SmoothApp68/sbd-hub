@@ -22,7 +22,7 @@ const groupes = (liste) => liste.map(([kg, reps, extra], i) => ({ seance: { id: 
 const avantApres = (liste, jours) => new Date(Date.parse(jourN(liste.length - 1)) + (jours || 3) * 864e5).toISOString();
 const r = (liste, options, jours) => M.consigneDExercice(groupes(liste), undefined, avantApres(liste, jours), Object.assign({}, OPTIONS, options || {}));
 const K = (liste, options, jours) => r(liste, options, jours).consigne;
-const BONNE = [100, [8, 8, 7]];
+const BONNE = [100, [9, 9, 8]];   // 13/12/2026 (zones 9-12) : décalé d'un cran, comme la zone
 const plat = (s) => s.replace(/[  ]/g, ' ');
 
 describe('B — Modele.seanceAZero : la définition unique', () => {
@@ -50,38 +50,38 @@ describe('B — Modele.seanceAZero : la définition unique', () => {
 });
 
 describe('B — une séance entière à zéro rep : plus léger, jamais la même charge', () => {
-  test('b1 — 100 × 8, 8, 7 puis 102,5 × 0 ×3 → zero_rep 97,5 × 9 (main : silence / pas_de_palier)', () => {
+  test('b1 — 100 × 9, 9, 8 puis 102,5 × 0 ×3 → zero_rep 97,5 × 10 (main : silence / pas_de_palier)', () => {
     const k = K([BONNE, [102.5, 0]]);
     expect(k.etat).toBe('zero_rep');
     expect(k.zone).toBeNull();
     expect(k.palier).toBe(100);
-    expect(k.niveau).toBe(8);
-    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 9 });
+    expect(k.niveau).toBe(9);
+    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 10 });
     expect(k.haut).toBeNull();
-    expect(k.fondement.zeroRep).toEqual({ charge: 102.5, series: 3, vers: 97.5, visees: 9, bornee: false });
+    expect(k.fondement.zeroRep).toEqual({ charge: 102.5, series: 3, vers: 97.5, visees: 10, bornee: false });
     expect(k.ligne.approchee).toBe(true);        // 97,5 kg n'a jamais été fait (I51)
     expect(k.fondement.approchee).toBe(true);
   });
   test('b2 — séries typées « echec » (manquées) : identique', () => {
     const k = K([BONNE, [102.5, 0, { type_serie: 'echec' }]]);
     expect(k.etat).toBe('zero_rep');
-    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 10 });
   });
-  test('b3 — une seule série tentée au-dessus de la charge de travail (105 × 0) : la ligne est celle de base (100 × 9)', () => {
+  test('b3 — une seule série tentée au-dessus de la charge de travail (105 × 0) : la ligne est celle de base (100 × 10)', () => {
     const k = K([BONNE, [105, [0]]]);
     expect(k.etat).toBe('zero_rep');
-    expect(k.ligne).toMatchObject({ charge: 100, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 100, vise: 10 });
     expect(k.fondement.zeroRep).toMatchObject({ charge: 105, series: 1, vers: 100, bornee: false });
   });
   test('b4 — deux zéros de suite : chacun neutre, le plus récent descend (100 → 95)', () => {
     const k = K([BONNE, [102.5, 0], [100, 0]]);
     expect(k.etat).toBe('zero_rep');
-    expect(k.ligne).toMatchObject({ charge: 95, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 95, vise: 10 });
   });
-  test('b5 — un zéro puis une bonne séance : le zéro ne pèse plus (progression 100 × 9)', () => {
-    const k = K([BONNE, [102.5, 0], [100, [8, 8, 8]]]);
+  test('b5 — un zéro puis une bonne séance : le zéro ne pèse plus (progression 100 × 10)', () => {
+    const k = K([BONNE, [102.5, 0], [100, [9, 9, 9]]]);
     expect(k.etat).toBe('progression');
-    expect(k.ligne).toMatchObject({ charge: 100, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 100, vise: 10 });
   });
   test('b6 — première séance toute à zéro : le calage recommence (silence / première fois), travail ou echec', () => {
     [[25, 0], [25, 0, { type_serie: 'echec' }]].forEach((s) => {
@@ -150,7 +150,7 @@ describe('B — une séance entière à zéro rep : plus léger, jamais la même
   test('b13 — une séance « J\'ai eu mal » (douleur) à zéro : neutre, jamais « je baisse »', () => {
     const k = K([BONNE, [102.5, 0, { douleur: true }]]);
     expect(k.etat).toBe('progression');
-    expect(k.ligne).toMatchObject({ charge: 100, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 100, vise: 10 });
   });
   test('b14 — semaine allégée : la séance de zéro est une décharge, aucune surcouche', () => {
     const periodes = [{ debut: '2026-09-04', fin: '2026-09-04' }];
@@ -166,7 +166,7 @@ describe('B — une séance entière à zéro rep : plus léger, jamais la même
     g[1].series.unshift(brute(60, 5, { type_serie: 'echauffement' }), brute(80, 5, { type_serie: 'echauffement' }));
     const k = M.consigneDExercice(g, undefined, avantApres([1, 2]), OPTIONS).consigne;
     expect(k.etat).toBe('zero_rep');
-    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 10 });
   });
   test('b17 — une série « hors calcul » à reps parmi les zéros est ignorée', () => {
     const g = groupes([BONNE, [102.5, 0]]);
@@ -179,7 +179,7 @@ describe('B — une séance entière à zéro rep : plus léger, jamais la même
     expect(avec.meilleur).toEqual(sans.meilleur);
   });
   test('b19 — la séance suivante est jugée contre la consigne reçue (zero_rep), la zone reste nulle', () => {
-    const k = K([BONNE, [102.5, 0], [97.5, [9, 9, 9]]]);
+    const k = K([BONNE, [102.5, 0], [97.5, [10, 10, 10]]]);
     expect(k.etat).toBe('progression');
     expect(k.palier).toBe(97.5);
   });
@@ -190,7 +190,7 @@ describe('B — les phrases (VOIX-DU-COACH : un fait, aucune cause, aucun bravo,
     const r1 = r([BONNE, [102.5, 0]]);
     expect(plat(r1.libelles.gris)).toBe('102,5 kg × 0 : pas encore. Je baisse à 97,5 kg.');
     const p1 = plat(M.pourquoiConsigne(r1.consigne, 'normal', avantApres([1, 2])).etat);
-    expect(p1).toBe('Tes séries à 102,5 kg sont restées à 0 rep. Je repars du cran le plus proche de 95 % de cette charge : 97,5 kg × 9. Je remonte dès que les reps passent.');
+    expect(p1).toBe('Tes séries à 102,5 kg sont restées à 0 rep. Je repars du cran le plus proche de 95 % de cette charge : 97,5 kg × 10. Je remonte dès que les reps passent.');
     const rb = r([[140, 1], [140, 1], [150, 0]], { debutant: false });
     expect(plat(rb.libelles.gris)).toBe('150 kg × 0 : pas encore. Je reviens à 140 kg.');
     expect(plat(M.pourquoiConsigne(rb.consigne, 'normal', avantApres([1, 2, 3])).etat)).toBe(

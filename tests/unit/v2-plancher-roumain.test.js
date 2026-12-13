@@ -103,12 +103,12 @@ describe('la réserve affichée et la consigne (vrai moteur)', () => {
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: null })).toBe(0);
     expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: 'jambes_tendues' })).toBe(0);   // la table n'en sait rien
   });
-  test('Franc : 60 kg × 10 noté « 0 en réserve » — le roumain gagne une séance de garde (sans le correctif : aucune)', () => {
-    const h = histoire(60, 9, { reps: 10, ressenti: 'reste_0' });
+  test('Franc : 60 kg × 12 noté « 0 en réserve » — le roumain gagne une séance de garde (sans le correctif : aucune)', () => {
+    const h = histoire(60, 11, { reps: 12, ressenti: 'reste_0' });   // 13/12/2026 : +2 reps (zones 9-12)
     const sans = consigne(h, { reglage: 'franc', famille: null });
     const avec = consigne(h, { reglage: 'franc', famille: 'jambes_tendues' });
     expect(sans.fondement.effortVise).toBeUndefined();
-    expect(avec.fondement.effortVise).toMatchObject({ effet: 'garde', reps: 10, reserve: 0, visee: 1, viseeTable: 0 });
+    expect(avec.fondement.effortVise).toMatchObject({ effet: 'garde', reps: 12, reserve: 0, visee: 1, viseeTable: 0 });
   });
   test('Franc : 60 kg × 10 noté « 2 en réserve », la ligne de test vise 1 au lieu de 0 (test sur la table, visée sur le plancher)', () => {
     const h = histoire(60, 9, { reps: 10, ressenti: 'reste_2' });

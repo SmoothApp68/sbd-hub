@@ -177,11 +177,11 @@ describe('68B — les paris d’une ligne « à fond » ; l’observation sur le
     expect(etapes[2].x.lignes[1]).toMatchObject({ role: 'ligne', vise: 11, source: 'a_fond', figee: true });
   });
 
-  test('⚠️ DISCRIMINANT — B06 : le pari de la série 2 (81,3 × 12 à fond, visée 10) est observé 12, les reps faites', () => {
+  test('⚠️ DISCRIMINANT — B06 : le pari de la série 2 (81,3 × 12 à fond, visée 9) est observé 12, les reps faites', () => {
     const etapes = jouerCas(cas('B06'));
     const q = etapes[2].paris[1];
     expect(q.fondement).toMatchObject({ role: 'coach', charge: 81.3 });
-    expect(q.valeur_predite).toBe(10);
+    expect(q.valeur_predite).toBe(9);
     const s2 = etapes[2].series[1];
     expect(s2.rpe).toBe(10);
     // Ce que l'app passe à l'observation : les reps saisies (MOTEUR §9.11 révisé).

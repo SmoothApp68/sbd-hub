@@ -78,14 +78,14 @@ describe('D1 — la grosse série, cochée par défaut dans un bloc Hypertrophie
 });
 
 describe('D1 — la carte de fin de bloc', () => {
-  test('Muscle : « Le suivant\u00a0: Mix (6-8)… » puis « Hypertrophie (8-10)… », sans comparaison', () => {
+  test('Muscle : « Le suivant\u00a0: Mix (6-8)… » puis « Hypertrophie (9-12)… », sans comparaison', () => {
     const a = carte(bloc('hypertrophie'), 'muscle');
     expect(a.suivant).toBe('Le suivant\u00a0: Mix (6-8) sur tes mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.');
     expect(a.commencer).toBe('Commencer le bloc Mix');
     const b = carte(bloc('mix'), 'muscle');
-    expect(b.suivant).toBe('Le suivant\u00a0: Hypertrophie (8-10) sur tes mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.');
+    expect(b.suivant).toBe('Le suivant\u00a0: Hypertrophie (9-12) sur tes mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.');
     expect(b.commencer).toBe('Commencer le bloc Hypertrophie');
-    expect(b.suivantZone).toBe('Hypertrophie (8-10)');
+    expect(b.suivantZone).toBe('Hypertrophie (9-12)');
   });
   test('Forme : Mix, sans comparaison', () => {
     const k = carte(bloc('mix'), 'forme');

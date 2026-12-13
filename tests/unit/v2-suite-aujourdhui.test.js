@@ -61,7 +61,7 @@ describe('la suite d\'un exercice, en séance (live)', () => {
     expect(annonce(JOUR, false)).toBe('La prochaine fois : une rep de plus, 90 kg × 6.');
   });
   test('C-1 : « Au max » jusqu\'à l\'échec noté « reste 0 » ne fait plus garder : le test est confirmé, l\'annonce le dit', () => {
-    expect(annonce(JOUR)).toBe('Il te manque 5 reps pour tester 92,5 kg.');
+    expect(annonce(JOUR)).toBe('Il te manque 7 reps pour tester 92,5 kg.');
   });
   test('garde de source : `suiteDe` (app.js) construit le groupe du jour par `faits.groupeDuJour`, jamais à la main', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');

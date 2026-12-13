@@ -18,13 +18,13 @@ const S = require('../../v2/js/seance.js');
 const P = require('../../v2/js/palier.js');
 const T = require('../../v2/js/plan.js');
 
-const ZONES = ['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'];
+const ZONES = ['lourd', 'mix', 'hypertrophie', 'series_longues'];   // 13/12/2026 : quatre zones (`volume` se lit hypertrophie, hors table)
 
 describe('154 A — la table de la réserve visée', () => {
   const attendu = {
-    prudent: { lourd: 2, mix: 2, hypertrophie: 2, volume: 2, series_longues: 2 },
-    normal: { lourd: 2, mix: 2, hypertrophie: 1, volume: 1, series_longues: 1 },
-    franc: { lourd: 1, mix: 1, hypertrophie: 0, volume: 0, series_longues: 0 }
+    prudent: { lourd: 2, mix: 2, hypertrophie: 2, series_longues: 2 },
+    normal: { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 },
+    franc: { lourd: 1, mix: 1, hypertrophie: 0, series_longues: 0 }
   };
   Object.keys(attendu).forEach((reglage) => {
     ZONES.forEach((zone) => {
@@ -38,7 +38,7 @@ describe('154 A — la table de la réserve visée', () => {
     expect(M.reserveVisee({ zone: 'hypertrophie', role: 'test', reglage: 'normal' })).toBe(0);
     expect(M.reserveVisee({ zone: 'lourd', role: 'test', reglage: 'normal' })).toBe(1);
     expect(M.reserveVisee({ zone: 'lourd', role: 'haut', reglage: 'prudent' })).toBe(1);   // 169 : Prudent Lourd = 2
-    expect(M.reserveVisee({ zone: 'volume', role: 'test', reglage: 'franc' })).toBe(0);
+    expect(M.reserveVisee({ zone: 'series_longues', role: 'test', reglage: 'franc' })).toBe(0);
   });
 
   test('bornée à [0, 3]', () => {

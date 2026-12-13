@@ -9324,7 +9324,7 @@
     if (!cible) return copie;
     var kc = cs[cible].consigne;
     var l = kc.ligne || kc.haut;
-    var zc = Moteur.estZoneForce(kc.zone) || !kc.zone ? 'volume' : kc.zone;
+    var zc = Moteur.estZoneForce(kc.zone) || !kc.zone ? 'hypertrophie' : kc.zone;
     copie[cible] = Object.assign({}, cs[cible], { consigne: Object.assign({}, kc, { zone: zc }),
       compteur: compteurDe(cible, 8, (cs[cible].compteur && cs[cible].compteur.meilleur) ||
         { palier: l.charge, niveau: typeof l.vise === 'number' ? l.vise : 10 }) });
@@ -9356,7 +9356,7 @@
     var charges = [];
     for (var v = P; v > 0 && charges.length < 12; v = Math.round((v - 2.5) * 100) / 100) charges.unshift(v);
     var salle = { materiel: 'barre_ez', charges: charges, isolation: true };
-    var zc = Moteur.estZoneForce(kc.zone) || !kc.zone ? 'volume' : kc.zone;
+    var zc = Moteur.estZoneForce(kc.zone) || !kc.zone ? 'hypertrophie' : kc.zone;
     var reponses = demoMarches.filter(function (x) {
       return x && x.exercice === cible && Moteur.MARCHES_PLAFOND.indexOf(x.marche) >= 0;
     }).length;
@@ -9467,7 +9467,7 @@
     demoSerieDePlus = null;
     if (c) {
       var kc = cs[c].consigne;
-      var zc = Moteur.estZoneForce(kc.zone) || !kc.zone ? 'volume' : kc.zone;
+      var zc = Moteur.estZoneForce(kc.zone) || !kc.zone ? 'hypertrophie' : kc.zone;
       copie[c] = Object.assign({}, cs[c], { consigne: Object.assign({}, kc, { zone: zc }),
         compteur: compteurDe(c, 4, (cs[c].compteur && cs[c].compteur.meilleur) || meilleurDe(kc)) });
       demoSerieDePlus = c;

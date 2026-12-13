@@ -650,7 +650,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // 20/11/2026 (MOTEUR §9.15 delta) : 35 — une routine à 5 chauffes les a toutes remplies, la note « le coach en calcule 4 » n'existe plus.
     expect(parFamille.chauffes).toBe(35);
     // 6 phrases des 14 cas (les 8 autres sont à 0-3 : rien) + 24 synthétiques.
-    expect(parFamille.compteur).toBe(30);
+    expect(parFamille.compteur).toBe(29);
     // 6 cartes × 2 phrases + 14 consignes allégées × 2 (moins les 2 à 1 série de routine, dont la clause des séries n'existe plus : « Les mots
     // disent vrai » PR 1) + 3 bandeaux + le refus.
     expect(parFamille.escalier).toBe(42);
@@ -709,7 +709,8 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
       .map((v) => v.source).sort()).toEqual(['début de bloc 0', 'report 0', 'report 0']);
     expect(vues.filter((v) => v.famille === 'départ' && /^Première fois ici : on part de ta charge de départ, 22,5 kg\.$/
       .test(v.phrase.replace(/[\u00a0\u202f]/g, ' '))).length).toBe(1);
-    expect(vues.filter((v) => v.famille === 'douleur' && /^Plus léger, plus de reps : 15/.test(v.phrase)).length).toBe(2);
+    // 13/12/2026 (zones 9-12) : le militaire reprend à 20 kg × 13 (la charge tient) : « Plus de reps », plus « Plus léger » ; le test sans chiffre de charge baissée reste tenu par texteRepriseLeger.
+    expect(vues.filter((v) => v.famille === 'douleur' && /^Plus de reps : 20/.test(v.phrase)).length).toBe(2);
     expect(vues.filter((v) => v.famille === 'frères' && / → /.test(v.phrase)).length).toBe(5);
     // INVERSÉ le 25/11/2026 (« Les chutes », §9.2 ter) : « Je ne compte pas la dernière série » n'existe plus ; la phrase de la dernière série tombée (« Dernière série à 10 : tu restes à … ») est bien jouée.
     expect(vues.filter((v) => v.famille === 'chute' && /Je ne compte pas la dernière série/.test(v.phrase)).length).toBe(0);
@@ -865,7 +866,7 @@ describe('§20.2 — les lignes de la feuille en séance, et l\'en-tête de form
       'consigne'
     ]);
     expect(esp(l[2].faite)).toBe('faite : 52,5 kg × 9');
-    expect(esp(l[2].texte)).toBe('52,5 kg × 8 à 10');
+    expect(esp(l[2].texte)).toBe('52,5 kg × 9 à 12');
   });
 
   test('J5 — l\'en-tête d\'une forme inhabituelle se dit segment par segment', () => {

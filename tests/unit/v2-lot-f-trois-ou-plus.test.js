@@ -105,7 +105,7 @@ describe('les invariants relisent la même fonction', () => {
   // CONTRA-723 C3 — par le chemin du moteur (`parReserve`), pas la fonction seule. « Au max » disparaît (20/11/2026, I251) : plus de réserve demandée ;
   // « 3 ou + » noté contre une visée affichée de 0 vaut la preuve, qu'une marque `au_max_reserve` d'avant soit là ou non (avant : demandé 3, pas de preuve).
   test('4. Franc Hypertrophie, noté « 3 ou + » : le test et la preuve « facile », avec ou sans une marque d’avant', () => {
-    const k = (dem) => { const h = histoire(100, 8, { ressenti: 'reste_3_plus' }); if (dem !== undefined) h[0].series[2].au_max_reserve = dem;
+    const k = (dem) => { const h = histoire(100, 10, { ressenti: 'reste_3_plus' }); if (dem !== undefined) h[0].series[2].au_max_reserve = dem;
       return consigne(h, { reglage: 'franc', correction: 'hypertrophie' }); };
     [undefined, 3, 2].forEach((dem) => {
       const c = k(dem);

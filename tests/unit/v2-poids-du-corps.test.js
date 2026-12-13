@@ -116,13 +116,13 @@ const AVANT_AIDE = '2026-10-04T10:00:00Z';
 
 // ═══ 0. LE FICHIER DE CAS N'EST PAS RETOUCHÉ ════════════════════════════════
 describe('le fichier de cas', () => {
-  test('son empreinte est celle du fichier reçu de Claude.ai', () => {
+  test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 et depart_leste rejoués)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('1afe8ef3dffc7209c940e86c00653b2b4ab62080c26bcafd1fff62c5d949d998');
+    expect(h).toBe('85a8472f177270579caa70ce3a03f4d13d51b5181f639b260f29aea4d817de64');
   });
   test('treize cas, les quatre listes', () => {
     expect(F.cas).toHaveLength(13);
-    expect(F.depart_leste).toHaveLength(3);
+    expect(F.depart_leste).toHaveLength(2);
     expect(F.aide).toHaveLength(4);
     expect(F.regles_sans_aide).toEqual(['chauffes', 'degressive', 'repli', 'seconde_charge', 'double_saut']);
   });
@@ -150,7 +150,7 @@ describe('50-1 — les 13 cas : le poids du corps suit la consigne des charges, 
 
   test('l\'en-tête dit « Poids du corps × N », par le formateur — jamais « 0 kg »', () => {
     const r = consigneDeCas(cas('B007'));
-    expect(r.consigne.etat).toBe('progression');
+    expect(r.consigne.etat).toBe('etirement_reps');
     expect(r.libelles.jaune.map(norm)).toEqual(['Poids du corps × 9']);
     expect(JSON.stringify(r.libelles)).not.toMatch(/0\s*kg/);
   });

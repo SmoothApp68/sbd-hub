@@ -6486,7 +6486,10 @@
         if (enBloc[x.slug]) erreurs.push('I81 — ' + nom + 'dans un bloc en cours alors que la routine fixe sa zone');
         return;
       }
-      if (x.consigne.zone !== undefined && x.consigne.zone !== null && x.consigne.zone !== zp.zone) {
+      // 13/12/2026 : une zone `volume` déjà écrite dans la routine se LIT hypertrophie (`zoneParCle`) ; on compare les clés lues.
+      var zRoutine = racine.THMoteur.zoneParCle(zp.zone), cleRoutine = zRoutine ? zRoutine.cle : zp.zone;
+      var zConsigne = racine.THMoteur.zoneParCle(x.consigne.zone), cleConsigne = zConsigne ? zConsigne.cle : x.consigne.zone;
+      if (x.consigne.zone !== undefined && x.consigne.zone !== null && cleConsigne !== cleRoutine) {
         erreurs.push('I79 — ' + nom + 'la routine fixe ' + zp.zone + ', la consigne porte ' + x.consigne.zone);
       }
       if (zp.mode === 'premiere' && zp.zoneAvant && !ETATS_SANS_PALIER_DE_ZONE[x.consigne.etat]) {
@@ -6505,7 +6508,7 @@
   //     d'origine « bloc » désigne un bloc, un de ses exercices, sa zone, et
   //     son début (00:00) — ni exercice, ni ordre, ni série, ni charge ;
   //   · I37 — un bloc porte une zone connue (Lourd, Mix, Hypertrophie) ; la restriction par objectif (Hypertrophie seulement en Muscle ou Les deux, `Moteur.zonesDeBloc`) vaut pour la proposition et la création, pas pour un bloc déjà lancé (221) ;
-  //   · I114 (221) — un bloc Hypertrophie : le soulevé de terre est posé en Mix (jamais 8-10) ; une grosse série gardée n'existe que dans
+  //   · I114 (221) — un bloc Hypertrophie : le soulevé de terre est posé en Mix (jamais en Hypertrophie) ; une grosse série gardée n'existe que dans
   //     un bloc Hypertrophie, et ne se pose ni au soulevé, ni hors d'une barre ;
   //   · I38 — jamais deux réductions à la fois : une décharge planifiée qui
   //     aurait lieu pendant (ou moins de 14 jours après) une semaine allégée
@@ -6541,7 +6544,7 @@
       // zone du bloc ; TOUTE AUTRE est celle d'un arrêt : d'un bloc qui n'est
       // plus en cours, après son début, sans zone ou avec la zone d'avant le
       // programme (une zone connue, pas forcément Lourd ou Mix).
-      // 221 — la ligne d'un bloc Hypertrophie est celle de `structureDeBloc` (le soulevé en Mix, jamais 8-10), I114.
+      // 221 — la ligne d'un bloc Hypertrophie est celle de `structureDeBloc` (le soulevé en Mix, jamais en Hypertrophie), I114.
       var attendue = b.zone === 'hypertrophie' && Object.prototype.hasOwnProperty.call(familles, l.exercise_slug)
         ? M.structureDeBloc(b, familles[l.exercise_slug]).zone : b.zone;
       // Une ligne posée au début du bloc, ou — en cours de bloc — par un ajustement (221) : même zone que la sienne.
@@ -7794,9 +7797,9 @@
     });
   }
 
-  // I114 (221, MOTEUR §19.2) — LE BLOC HYPERTROPHIE, lu sur le plan : le soulevé reste en Mix (jamais 8-10) ; en grosse série gardée, la
+  // I114 (221, MOTEUR §19.2) — LE BLOC HYPERTROPHIE, lu sur le plan : le soulevé reste en Mix (jamais en Hypertrophie) ; en grosse série gardée, la
   // consigne est celle du Lourd, la première série de travail reste une série de travail, les suivantes sont des reculs (aux reps du bloc,
-  // 8-10) ; sans grosse série, la consigne est en Hypertrophie, sans recul que le bloc ait fait naître.
+  // Hypertrophie) ; sans grosse série, la consigne est en Hypertrophie, sans recul que le bloc ait fait naître.
   function verifierBlocHypertrophie(plan, erreurs) {
     var M = Moteur(), z = M.zoneParCle('hypertrophie');
     ((plan && plan.exercices) || []).forEach(function (x, i) {
@@ -7808,7 +7811,7 @@
         erreurs.push('I114' + nom + 'la zone ' + k.zone + ' dans un bloc Hypertrophie (attendu ' + b.zone + ')');
       }
       if (b.zone === 'mix' && b.grosse) erreurs.push('I114' + nom + 'une grosse série gardée sur le soulevé');
-      if (b.zone === 'mix' && k && k.zone === 'hypertrophie') erreurs.push('I114' + nom + 'le soulevé en 8-10');
+      if (b.zone === 'mix' && k && k.zone === 'hypertrophie') erreurs.push('I114' + nom + 'le soulevé en Hypertrophie');
       if (!b.grosse) return;
       var types = (x.lignes || []).map(function (l) { return l.type; }).filter(function (t) { return t === 'travail' || t === 'recul'; });
       if (types.length && types[0] !== 'travail') erreurs.push('I114' + nom + 'la première série n’est pas la grosse série');
@@ -8425,6 +8428,10 @@
                     ['le constat', x.constat && (x.constat.verdict || '')]];
       // PR 5a — la SUITE du constat parle de la consigne suivante : I164 la lit, pas I162.
       var ligneDite = l && ch !== null && vise !== null ? norm(Voix().chargeFois(ch, vise)) : null;
+      // Un exercice noté par nom (§10 ter) : le texte dit son élastique (« Noir × 8 »), jamais « Aide 3 kg × 8 ». Ajouté le 13/12/2026 : le chemin « tu restes à » n’était jamais joué à 8 reps.
+      if (ligneDite !== null && x.elastique && x.elastique.noms && Object.prototype.hasOwnProperty.call(x.elastique.noms, String(ch))) {
+        ligneDite = norm(x.elastique.noms[String(ch)] + ' × ' + vise);
+      }
       if (v.famille === 'variante') return;   // décharge, repli, alléger, « plus léger aujourd'hui » : leurs phrases sont celles d'I165, I166, I140
       textes.forEach(function (p) {
         var t = norm(p[1]);

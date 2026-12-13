@@ -45,6 +45,7 @@ const CHANGES_U5 = { F026: 1, F027: 1, F028: 1, F029: 1, F030: 1, F031: 1, F032:
 // portent (F012, F013, F023, F042, F043 parmi les 25 du fichier régénéré, et
 // R002) sortent de la référence — et SEULS leurs paris d'élan diffèrent : le
 // test plus bas le vérifie, série par série.
+// 13/12/2026 (zones 9-12) : les cas F012 et F013 jouent 55 × 9 (et non 8) : 9 est le nouveau bas de la zone, l'élan tient comme avant.
 const CHANGES_68A = { F012: 1, F013: 1, F023: 1, F042: 1, F043: 1, R002: 1 };
 const sort = (id) => CHANGES_U5[id] || CHANGES_68A[id];
 

@@ -787,17 +787,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -824,17 +824,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -857,17 +857,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
+       "vise": 9
       },
       {
        "role": "retour",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -886,17 +886,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
+       "vise": 9
       },
       {
        "role": "retour",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -958,22 +958,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1005,22 +1005,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "ligne",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "ligne",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1048,22 +1048,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "retour",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "retour",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "retour",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1087,22 +1087,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "retour",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "retour",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "retour",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1122,22 +1122,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "retour",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "retour",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "retour",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1589,15 +1589,15 @@
    "faites": [
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     },
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     },
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     }
    ],
    "attendu": [
@@ -1605,17 +1605,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1642,18 +1642,18 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -1675,18 +1675,18 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -1704,18 +1704,18 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -1756,19 +1756,19 @@
    "faites": [
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     },
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     },
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     },
     {
      "charge": 55.0,
-     "reps": 8
+     "reps": 9
     }
    ],
    "attendu": [
@@ -1776,22 +1776,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -1823,23 +1823,23 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -1866,23 +1866,23 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -1905,23 +1905,23 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -1940,23 +1940,23 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       },
       {
        "role": "elan",
-       "charge": 55.0,
-       "vise": 8
+       "charge": 55,
+       "vise": 9
       }
      ],
      "fantomes": [
@@ -2014,17 +2014,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2051,17 +2051,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2084,17 +2084,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2113,17 +2113,17 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
+       "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2185,22 +2185,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2232,22 +2232,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "ligne",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "ligne",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2275,22 +2275,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "ligne",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "ligne",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2314,22 +2314,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "ligne",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "ligne",
+       "charge": 50,
        "vise": 9
       }
      ],
@@ -2349,22 +2349,22 @@
      "lignes": [
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
        "vise": 9
       },
       {
        "role": "coach",
        "charge": 52.5,
-       "vise": 8
-      },
-      {
-       "role": "ligne",
-       "charge": 50.0,
        "vise": 9
       },
       {
        "role": "ligne",
-       "charge": 50.0,
+       "charge": 50,
+       "vise": 9
+      },
+      {
+       "role": "ligne",
+       "charge": 50,
        "vise": 9
       }
      ],

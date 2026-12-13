@@ -14228,9 +14228,9 @@ const SETS_IMPORTES = [
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserM('m52-1', 21, 'prise-u52', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserM('m52-2', 14, 'prise-u52', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserM('m52-3', 7, 'prise-u52', [[62.5, 8], [62.5, 8], [62.5, 8], [62.5, 8]]);
+    poserM('m52-1', 21, 'prise-u52', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserM('m52-2', 14, 'prise-u52', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserM('m52-3', 7, 'prise-u52', [[62.5, 10], [62.5, 10], [62.5, 10], [62.5, 10]]);
     // Le frère qui a un historique : sa meilleure série est 80 × 10, pas la
     // dernière (70 × 12) — le fait doit être celui de sa page.
     poserM('m52-4', 12, 'frere-recent-u52', [[80, 10], [70, 12]]);
@@ -14238,7 +14238,7 @@ const SETS_IMPORTES = [
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
         { id: 'r-u52-a', routine_id: 'r-u52', exercise_slug: 'prise-u52', rang: 0,
-          routine_sets: progr(4, 8), repos_cible_s: 90, groupe_superset: null, note: null },
+          routine_sets: progr(4, 10), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u52-b', routine_id: 'r-u52', exercise_slug: 'voisin-u52', rang: 1,
           routine_sets: progr(2, 10), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u52-c', routine_id: 'r-u52', exercise_slug: 'ss-a-u52', rang: 2,

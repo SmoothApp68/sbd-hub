@@ -25,7 +25,8 @@ describe('212 — pages légales', () => {
   });
   test('la confidentialité cite droits, CNIL, aucune revente', () => {
     const t = JSON.stringify(M.page('confidentialite'));
-    ['CNIL', 'Aucune revente', 'Exporter mes données', 'supprimer ton compte', 'J’ai mal'].forEach((m) => expect(t).toContain(m));
+    ['CNIL', 'Aucune revente', 'Exporter mes données', 'supprimer ton compte'].forEach((m) => expect(t).toContain(m));
+    expect(t).not.toContain('J’ai mal');      // 13/12/2026 : la fonction est retirée, le texte ne la cite plus
   });
   test('la santé : avis médical, 15 ans', () => {
     const t = M.page('sante').blocs[0].texte;

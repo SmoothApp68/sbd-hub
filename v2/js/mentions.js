@@ -109,7 +109,7 @@
       { cle: 'mentions', titre: 'Mentions légales', blocs: mentions },
       { cle: 'confidentialite', titre: 'Confidentialité', blocs: blocsConfidentialite([
         { titre: 'Ce qui est enregistré',
-          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes marques de douleur « J’ai mal », tes zones à ménager, tes notes d’exercice et de séance, et tes relations dans le jeu et la guilde.' },
+          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, et tes relations dans le jeu et la guilde.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
         { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf la question que tu poses à « Demander au coach » : elle part à Anthropic, aux États-Unis, avec ton accord.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).

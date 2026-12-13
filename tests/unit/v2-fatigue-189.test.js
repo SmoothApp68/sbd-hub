@@ -253,7 +253,7 @@ describe('§14.11 — la carte, dans le plan', () => {
     expect(p.carte.source).toBe('baisse');
     expect(p.carte.titre).toBe('Tes séries baissent depuis 3 semaines');
     expect(p.carte.phrase).toBe('Aa, Bb, Cc et 2 autres exercices sont plus bas que les 3 semaines d’avant\u00a0: −10 % en moyenne.');
-    expect(p.carte.detail).toMatch(/^Quand plusieurs exercices baissent ensemble, c’est souvent de la fatigue\. Je te propose une décharge/);
+    expect(p.carte.detail).toMatch(/^Plusieurs exercices baissent ensemble\. Je te propose une décharge/);
     expect(p.carte.oui).toBe('Décharge 7 jours');
     expect(p.carte.serieDeMoins).toBeNull();
     expect(p.carte.pourquoi.lignes).toHaveLength(5);
@@ -275,7 +275,7 @@ describe('§14.11 — la carte, dans le plan', () => {
     const seche = decor({ phase: 'seche' });
     expect(seche.p.carte.phrase).toMatch(/Pendant ce temps, ton poids est passé de 84,2 à 82,6 kg\.$/);
     expect(seche.p.carte.serieDeMoins).toBe('Une série de moins jusqu’à la fin de ta sèche');
-    expect(seche.p.carte.detail).toBe('Quand plusieurs exercices baissent ensemble, c’est souvent de la fatigue, et une sèche en ajoute. Deux façons d’y répondre :');
+    expect(seche.p.carte.detail).toBe('Plusieurs exercices baissent ensemble. Deux façons d’y répondre :');
     expect(T.verifierPlan(seche.p, seche.e).erreurs).toEqual([]);
     // Sans pesée dans chaque fenêtre : le poids ne se dit pas, aucune excuse.
     const sans = decor({ phase: 'seche', baisse: donnees(lot(5, 4)) });

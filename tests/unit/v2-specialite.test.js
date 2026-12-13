@@ -155,7 +155,7 @@ describe('la fiche : la séance la lit (PR 3)', () => {
     expect(d.cas).toBe('D');
     expect(d.charge.action).toBe(f.charge && !f.prudente ? 'garde' : 'baisse');          // la 1re série ne baisse pas pour un écart de moins d'une rep
     expect(d.garde).toBe(f.prudente ? 2 : 1);
-    expect(d.rappelMal).toBe(f.prudente);
+    expect(d.rappelMal).toBeUndefined();   // 13/12/2026 : plus de renvoi à « J’ai mal » (retiré)
   });
   test.each(BUTS)('%p : la population protégée (l’âge et le débutant ne changent pas)', (but, i) => {
     expect(Mo.populationProtegee({ objectif: but })).toBe(VERITE['seance.protegee'][i]);

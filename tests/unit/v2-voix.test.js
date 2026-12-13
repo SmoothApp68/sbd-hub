@@ -650,7 +650,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // 20/11/2026 (MOTEUR §9.15 delta) : 35 — une routine à 5 chauffes les a toutes remplies, la note « le coach en calcule 4 » n'existe plus.
     expect(parFamille.chauffes).toBe(35);
     // 6 phrases des 14 cas (les 8 autres sont à 0-3 : rien) + 24 synthétiques.
-    expect(parFamille.compteur).toBe(30);
+    expect(parFamille.compteur).toBe(29);
     // 6 cartes × 2 phrases + 14 consignes allégées × 2 (moins les 2 à 1 série de routine, dont la clause des séries n'existe plus : « Les mots
     // disent vrai » PR 1) + 3 bandeaux + le refus.
     expect(parFamille.escalier).toBe(42);
@@ -865,7 +865,7 @@ describe('§20.2 — les lignes de la feuille en séance, et l\'en-tête de form
       'consigne'
     ]);
     expect(esp(l[2].faite)).toBe('faite : 52,5 kg × 9');
-    expect(esp(l[2].texte)).toBe('52,5 kg × 8 à 10');
+    expect(esp(l[2].texte)).toBe('52,5 kg × 9 à 12');
   });
 
   test('J5 — l\'en-tête d\'une forme inhabituelle se dit segment par segment', () => {

@@ -185,3 +185,15 @@ describe('P11 — un seul nombre fini (13/12/2026)', () => {
     expect(reste).toEqual([]);
   });
 });
+
+describe('P12 — les espaces insécables lus d’une seule façon (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('espacesNormaux', () => {
+    expect(Mo.espacesNormaux('130 kg × 4')).toBe('130 kg × 4');
+    expect(Mo.espacesNormaux(null)).toBe('');
+  });
+  test('plan.js ne réécrit plus la regex', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/plan.js'), 'utf8');
+    expect(src).not.toMatch(/replace\(\/\[\\u00a0\\u202f\]\/g, ' '\)/);
+  });
+});

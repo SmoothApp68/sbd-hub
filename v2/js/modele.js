@@ -2816,6 +2816,8 @@
     var n = Number(v);
     return isFinite(n) ? n : null;
   }
+  // Les espaces INSÉCABLES (fine ou non) lus comme des espaces simples, pour comparer un texte du coach (6 copies dans plan.js).
+  function espacesNormaux(t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); }
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
@@ -4267,6 +4269,7 @@
     majuscule: majuscule,
     mediane: mediane,
     copieProfonde: copieProfonde,
+    espacesNormaux: espacesNormaux,
     nombreFini: nombreFini,
     rangDansLaSemaine: rangDansLaSemaine,
     rangDuNumero: rangDuNumero,

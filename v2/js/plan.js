@@ -5545,7 +5545,7 @@
     //       moteur, nommée), et aucun test proposé n'est laissé de côté ; la meilleure série du réglage Franc ne suffit jamais ;
     //   (c) le jugement du moteur (`constat.cible`, posé quand le verdict tombe sur la dernière branche) et la phrase se disent la même chose.
     if (k10) {
-      var texte163 = String(k10.verdict || '').replace(/[\u00a0\u202f]/g, ' ');
+      var texte163 = racine.THModele.espacesNormaux(k10.verdict);
       var pas163 = /^Pas encore/.test(texte163), faite163 = /^Cible faite/.test(texte163);
       var jug163 = k10.cible && k10.cible.etat ? k10.cible.etat : null;
       if (pas163 || faite163) {
@@ -7976,7 +7976,7 @@
     var M = Moteur();
     var suites = entrees && entrees.suites ? entrees.suites : {};
     var precedents = entrees && entrees.precedents ? entrees.precedents : {};
-    var norm = function (t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); };
+    var norm = racine.THModele.espacesNormaux;
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       if (!x) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ') : ';
@@ -8584,7 +8584,7 @@
   function verifierChutes(plan, entrees, erreurs) {
     var precedents = entrees && entrees.precedents ? entrees.precedents : {};
     var T = racine.THModele, Pa = racine.THPalier;
-    var norm = function (t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); };
+    var norm = racine.THModele.espacesNormaux;
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var k = x && x.consigne;
       if (!k || !k.ligne) return;
@@ -8651,7 +8651,7 @@
   //   I271  une seule carte de décision à la fois, dans l'ordre reprise → veille → test (à gestes) → forme du jour → « un cran dessous » → calage → autres questions → chauffes (25/11/2026 : le test entre, la veille passe devant) ; les autres attendent ; une décision appliquée (chauffes posées,
   //         silence, plafond) n'entre jamais dans la file.
   function verifierTete(plan, erreurs) {
-    var norm = function (t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim(); };
+    var norm = function (t) { return racine.THModele.espacesNormaux(t).replace(/\s+/g, ' ').trim(); };
     var nombres = function (t) { return (norm(t).match(/\d+(?:,\d+)?/g) || []); };
     var NOMS = ['reprise', 'veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes'];
     ((plan && plan.exercices) || []).forEach(function (x, i) {
@@ -8742,7 +8742,7 @@
   function verifierNonLues(plan, entrees, erreurs) {
     var M = Moteur(), T = racine.THModele;
     var precedents = entrees && entrees.precedents ? entrees.precedents : {};
-    var norm = function (t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); };
+    var norm = racine.THModele.espacesNormaux;
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var k = x && x.consigne;
       if (!k || k.etat === 'silence' || !k.fondement || !k.fondement.date) return;
@@ -8802,7 +8802,7 @@
   //     du jour (Franc : la meilleure série) ET X = le cran suivant.
   // Hors périmètre (PR 5b) : la date (sens 3), les régimes à venir (décharge, bloc, zone suivante, pause).
   function verifierAnnonce(plan, erreurs) {
-    var norm = function (t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); };
+    var norm = racine.THModele.espacesNormaux;
     var memeC = function (a, b) { return Math.abs(a - b) < 1e-9; };
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var c = x && x.constat;
@@ -8891,7 +8891,7 @@
   var PHRASE_DE_REGIME = /^(?:Ta décharge commence le (\d{1,2} [^\s,.]+\.?), prévue par ton programme\.|Ta semaine de mesure commence le (\d{1,2} [^\s,.]+\.?)|Ton bloc commence le (\d{1,2} [^\s,.]+\.?))$/;
   function verifierRegimes(plan, entrees, erreurs) {
     var M = Moteur(), e = entrees || {};
-    var norm = function (t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); };
+    var norm = racine.THModele.espacesNormaux;
     var seance = e.seance || {};
     var jour = M.jourCivil(seance.debut);
     var jn = jour ? M.numeroDuJour(jour) : null;

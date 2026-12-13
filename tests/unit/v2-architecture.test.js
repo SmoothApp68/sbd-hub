@@ -693,8 +693,9 @@ const NOTIONS = [
     raison: 'audit du 16/10/2026 (F9) : le récap excluait le tapis par un filtre écrit à la main, à côté de ' +
       '`exercicesFaits` qui le compte ; deux définitions sans nom. ECRAN §7 septies.4 bis le dit désormais.' },
   { notion: 'l’exercice classé par un bilan (l’exercice du mois, de la saison, de l’année : mesuré en reps)', pr: '119-U1',
-    module: 'modele.js', fonction: 'seMesureEnReps', lecteurs: ['bilans.js'],
-    parAilleurs: { 'bilans.js': ['bilanDeLaPeriode'] },
+    module: 'modele.js', fonction: 'seMesureEnReps', lecteurs: ['bilans.js', 'faits.js'],
+    // 12/12/2026 — Winter Arc : le contrat ne nomme qu'un exercice mesuré en reps (`winterArcPossible`, la même définition, jamais copiée).
+    parAilleurs: { 'bilans.js': ['bilanDeLaPeriode'], 'faits.js': ['winterArcPossible'] },
     raison: 'audit du 16/10/2026 (F1, F9) : le tapis gagnait l’exercice du mois (« 0 reps ») ; seuls `charge_reps` ' +
       'et `reps` se classent, par le chiffre affiché (BILANS-V1, 16/10).' },
   { notion: 'l’exercice fait (au moins une série de travail, cardio compris)', pr: 'PR 6',

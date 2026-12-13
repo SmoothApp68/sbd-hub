@@ -2339,6 +2339,12 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 /* 173 — le liseré doré est retiré : les cartes ressortent par leur surface. */
 .bloc-som.neuf{border:none}
 .bloc-ligne{font-size:13px;line-height:1.5;color:var(--texte-2)}
+/* 12/12/2026 — Winter Arc : le départ du contrat, un fait par ligne ; la phrase est celle de la personne. */
+.bloc-winter .bloc-gris{color:var(--texte-3,var(--texte-2));margin-top:var(--e1,4px)}
+.bloc-winter .winter-ligne{display:flex;justify-content:space-between;gap:var(--e3)}
+.bloc-winter .winter-v{color:var(--texte)}
+.bloc-winter .winter-phrase{margin-top:var(--e2);font-style:italic}
+.bloc-winter .principal{display:block;width:100%;margin-top:var(--e3)}
 /* 173 — le mois : le chiffre en héros (Condensed 38 px pour le premier, 26 px pour les suivants). */
 .bloc-heros{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:14px}
 .bh-bout{display:inline-flex;align-items:baseline;white-space:nowrap}

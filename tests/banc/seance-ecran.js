@@ -14044,9 +14044,9 @@ const SETS_IMPORTES = [
     await entree('^45 min$');
     const e1 = await feuilleR();
     ok('[T51] DISCRIMINANT — inatteignable : « Au plus court : … (estimation) » et « Raccourcir à … », jamais « Pour tenir en 45 min »',
-      !resLong.tient && sp(e1.titre) === sp(carteLong.titre) && /^Au plus court : \d+ min \(estimation\)$/.test(sp(e1.titre)) &&
+      !resLong.tient && sp(e1.titre) === sp(carteLong.titre) && /^Au plus court : (?:\d+ min|\d+ h(?: \d\d)?) \(estimation\)$/.test(sp(e1.titre)) &&
         JSON.stringify(e1.boutons.map(sp)) === JSON.stringify(['Garder la séance', sp(carteLong.oui)]) &&
-        /^Raccourcir à \d+ min$/.test(sp(carteLong.oui)) && !/45 min/.test(sp(e1.titre) + sp(carteLong.oui)),
+        /^Raccourcir à (?:\d+ min|\d+ h(?: \d\d)?)$/.test(sp(carteLong.oui)) && !/45 min/.test(sp(e1.titre) + sp(carteLong.oui)),
       JSON.stringify([e1, carteLong.titre, carteLong.oui]));
     // On ferme par « Garder la séance » (la séance complète), puis on abandonne.
     await entree('^Garder la séance$');
@@ -14067,7 +14067,7 @@ const SETS_IMPORTES = [
     await entree('^Tenir en 60 min$');
     const f2 = await feuilleR();
     ok('[60-1] …et la carte part de 60 min : « Pour tenir en 60 min (estimation) », ou « Au plus court » si elle n’y arrive pas',
-      /^(Pour tenir en 60 min|Au plus court : \d+ min) \(estimation\)$/.test(sp(f2.titre)), JSON.stringify(f2));
+      /^(Pour tenir en 60 min|Au plus court : (?:\d+ min|\d+ h(?: \d\d)?)) \(estimation\)$/.test(sp(f2.titre)), JSON.stringify(f2));
     await entree('^Garder la séance$');
     await attendre(900);
     await abandonner();
@@ -14120,7 +14120,7 @@ const SETS_IMPORTES = [
     await reglerTemps({ temps_reponse: 'varie' });
     const vari = await dureeCouleur('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — « Ça varie » + durée visée 60 min : l’estimation de la routine qui la dépasse s’écrit en AMBRE (la couleur du coach), le texte ne change pas',
-      !!vari && /depasse/.test(vari.classes) && vari.couleur === AMBRE && /^Environ \d+ min \(estimation\)$/.test(spG(vari.texte)), JSON.stringify(vari));
+      !!vari && /depasse/.test(vari.classes) && vari.couleur === AMBRE && /^Environ (?:\d+ min|\d+ h(?: \d\d)?) \(estimation\)$/.test(spG(vari.texte)), JSON.stringify(vari));
     await cliquerDemarrer('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — « Ça varie » : « Démarrer » démarre tout de suite — aucune feuille, aucune question',
       JSON.stringify(await visible()) === JSON.stringify(['vue-seance']) && !(await voileOuvert()), JSON.stringify([await visible(), await voileOuvert()]));
@@ -14144,7 +14144,7 @@ const SETS_IMPORTES = [
     const carte1 = await feuilleR();
     ok('[60-2b] DISCRIMINANT — « Moins » : « Démarrer » ouvre d’abord la carte, à la durée visée (60 min), et la séance ne démarre pas',
       (await voileOuvert()) && JSON.stringify(await visible()) === saisieSeule &&
-        /^(Pour tenir en 60 min|Au plus court : \d+ min) \(estimation\)$/.test(spG(carte1.titre)) &&
+        /^(Pour tenir en 60 min|Au plus court : (?:\d+ min|\d+ h(?: \d\d)?)) \(estimation\)$/.test(spG(carte1.titre)) &&
         carte1.boutons.map(spG).some((b) => /^Garder la séance$/.test(b)), JSON.stringify([carte1, await visible()]));
     const cles = await clesVuesG();
     ok('[60-2b] la mémoire du jour est posée à l’OUVERTURE : une clé locale par compte, dans le préfixe que « Quitter » efface',
@@ -14163,7 +14163,7 @@ const SETS_IMPORTES = [
     const carte2 = await feuilleR();
     ok('[60-2b] … mais une AUTRE routine ouvre la sienne (« Trop long U51 » : sa propre carte, à la même durée visée)',
       (await voileOuvert()) && JSON.stringify(await visible()) === saisieSeule &&
-        /^(Pour tenir en 60 min|Au plus court : \d+ min) \(estimation\)$/.test(spG(carte2.titre)), JSON.stringify(carte2));
+        /^(Pour tenir en 60 min|Au plus court : (?:\d+ min|\d+ h(?: \d\d)?)) \(estimation\)$/.test(spG(carte2.titre)), JSON.stringify(carte2));
     await entree('^Annuler$|^Garder la séance$');
     await attendre(700);
     await abandonner();
@@ -15935,7 +15935,9 @@ const SETS_IMPORTES = [
       neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
       .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }))
       // « Blocs terminés » n'existe que s'il y a un bloc terminé (selon l'horloge du banc) : sa présence a ses propres tests (v2-blocs-termines*).
-      .filter((b) => b.quoi !== 'Blocs terminés');
+      .filter((b) => b.quoi !== 'Blocs terminés')
+      // « Winter Arc » (12/12/2026) : la carte du défi n'existe qu'en décembre (ou avec un contrat) ; elle a ses propres contrôles ci-dessous.
+      .filter((b) => b.quoi !== 'Winter Arc');
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
@@ -15948,6 +15950,31 @@ const SETS_IMPORTES = [
       som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
+
+    // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er au 31 décembre ; « Activer » ouvre le choix, « Abandonner » remet à rien.
+    const enDecembre = ici.getMonth() === 11;
+    const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#sommaire .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
+    const winter0 = await carteWinter();
+    ok('[W-A] la carte « Winter Arc » : proposée en décembre seulement (« Activer »), rien sinon', enDecembre ? !!winter0 && winter0.activer && !winter0.abandonner : winter0 === null, JSON.stringify([enDecembre, winter0]));
+    if (enDecembre && winter0) {
+      await page.click('#sommaire .bloc-winter-activer');
+      await page.waitForSelector('#feuille-contenu .winter-activer', { timeout: 5000 }).catch(() => {});
+      const choix = await page.evaluate(() => ({ cartes: document.querySelectorAll('#feuille-contenu .retrouver-carte').length, cochees: document.querySelectorAll('#feuille-contenu .retrouver-carte.active').length,
+        phrase: !!document.querySelector('#feuille-contenu input[data-cle="phrase"]') }));
+      ok('[W-A] « Activer » ouvre le choix : des mouvements, 4 cochés d\u2019office au plus, une phrase facultative', choix.cartes >= 1 && choix.cochees <= 4 && choix.phrase, JSON.stringify(choix));
+      const grise = await page.evaluate(() => document.querySelector('#feuille-contenu .winter-activer').disabled);
+      ok('[W-A] « Activer » reste grisé sans aucun mouvement', grise === (choix.cochees === 0), JSON.stringify([grise, choix.cochees]));
+      if (choix.cochees === 0) await page.click('#feuille-contenu .retrouver-carte');
+      await page.fill('#feuille-contenu input[data-cle="phrase"]', 'Une barre à la fois.');
+      await page.click('#feuille-contenu .winter-activer');
+      await page.waitForSelector('#sommaire .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
+      const actif = await carteWinter();
+      ok('[W-A] activé : la carte montre le départ et « Abandonner » (ni « Activer », ni reproche)', !!actif && actif.abandonner && !actif.activer && !/manqu|échec|bravo|assidu/i.test(actif.texte), JSON.stringify(actif));
+      await page.click('#sommaire .bloc-winter-abandonner');
+      await page.waitForSelector('#sommaire .bloc-winter-activer', { timeout: 5000 }).catch(() => {});
+      const apres = await carteWinter();
+      ok('[W-A] « Abandonner » remet le contrat à rien : la carte propose de nouveau « Activer », sans trace', !!apres && apres.activer && !apres.abandonner, JSON.stringify(apres));
+    }
 
     // ── F. LE BILAN DU MOIS EST LA STORY DU MOIS (98, BILANS-V1) : le bloc du mois écoulé l'ouvre ; l'ancien bilan
     // n'est plus rendu. Les records de la section sont d'aujourd'hui : le mois EN COURS les porte (son adresse).
@@ -18987,16 +19014,16 @@ const SETS_IMPORTES = [
       JSON.stringify([avantMinute, apresMinute]));
     await page.evaluate(() => document.activeElement.blur());
 
-    // ── E. LE FORMAT : « 47 min » sous une heure, « 1 h 12 » au-delà.
+    // ── E. LE FORMAT : « 47 min » jusqu'à 90 min, « 1 h 45 » au-delà (12/12/2026).
     const formats = [];
-    for (const [minutes, attendu] of [[47, /^47 min · /], [59, /^59 min · /], [60, /^1 h · /],
-      [72, /^1 h 12 · /], [125, /^2 h 05 · /]]) {
+    for (const [minutes, attendu] of [[47, /^47 min · /], [59, /^59 min · /], [60, /^60 min · /],
+      [72, /^72 min · /], [91, /^1 h 31 · /], [125, /^2 h 05 · /]]) {
       await decaler(minutes * MIN - ecouleReel());
       await revenir();
       const d = await lireDuree();
-      formats.push([minutes, d, attendu.test(d) && !/\b72 min\b/.test(d)]);
+      formats.push([minutes, d, attendu.test(d) && !/\b(91|125) min\b/.test(d)]);
     }
-    ok('[barre] 47 → « 47 min », 59 → « 59 min », 60 → « 1 h », 72 → « 1 h 12 » (jamais « 72 min »), 125 → « 2 h 05 »',
+    ok('[barre] 47 → « 47 min », 60 → « 60 min », 72 → « 72 min », 91 → « 1 h 31 », 125 → « 2 h 05 » (jamais « 125 min »)',
       formats.every((f) => f[2]), JSON.stringify(formats));
 
     // ── F. LE RETOUR D'ARRIÈRE-PLAN : recalculé depuis le départ, pas un compteur.
@@ -23577,7 +23604,7 @@ const SETS_IMPORTES = [
     const saisonOuverte = await page.waitForFunction(() => { const h = document.getElementById('annee'); return !!h && !h.hidden && !!h.dataset.ecran; },
       null, { timeout: 3000 }).then(() => true).catch(() => false);
     const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('#sommaire .bloc-saison').length,
-      texte: /Winter Arc|Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
+      texte: /Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
     ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Progression n’a ni bloc de saison ni nom de saison',
       !saisonOuverte && sansSaison.blocs === 0 && !sansSaison.texte, JSON.stringify([saisonOuverte, sansSaison]));
     ok('[B98] rien n’est écrit pendant les bilans', ecritures() === ecritures98, JSON.stringify([ecritures98, ecritures()]));

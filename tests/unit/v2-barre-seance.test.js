@@ -34,28 +34,28 @@ const DEBUT = '2026-10-08T10:00:00.000Z';
 const T0 = new Date(DEBUT).getTime();
 
 // ════════════════════════════════════════════════════════════════════════════
-// LE FORMAT — « 47 min » sous une heure, « 1 h 12 » au-delà
+// LE FORMAT — « 47 min » jusqu'à 90 min, « 1 h 45 » au-delà (décision d'Aurélien, 12/12/2026)
 // ════════════════════════════════════════════════════════════════════════════
 
 describe('le format de la durée', () => {
   test.each([
     [0, '0 min'], [1, '1 min'], [47, '47 min'], [59, '59 min'],
-    [60, '1 h'], [61, '1 h 01'], [72, '1 h 12'], [125, '2 h 05']
+    [60, '60 min'], [61, '61 min'], [72, '72 min'], [90, '90 min'], [91, '1 h 31'], [105, '1 h 45'], [125, '2 h 05'], [120, '2 h']
   ])('%i min s’écrit « %s »', (minutes, attendu) => {
     expect(Rendu().libelleDuree(minutes)).toBe(attendu);
   });
 
-  // ⚠️ MUTATION (f) : « 72 min » au lieu de « 1 h 12 ». Au-delà d'une heure, le mot
+  // ⚠️ MUTATION (f) : « 125 min » au lieu de « 2 h 05 ». Au-delà de 90 min, le mot
   // « min » ne doit plus porter un nombre à trois chiffres.
-  test('jamais « 72 min » : au-delà d’une heure, la barre passe aux heures', () => {
-    [60, 72, 125, 600].forEach((m) => {
+  test('jamais « 125 min » : au-delà de 90 min, la barre passe aux heures', () => {
+    [91, 105, 125, 600].forEach((m) => {
       expect(Rendu().libelleDuree(m)).not.toMatch(/\bmin\b/);
       expect(Rendu().libelleDuree(m)).toMatch(/^\d+ h( \d\d)?$/);
     });
   });
 
   test('c’est le format unique des durées (`Modele.dureeEnMinutes`), pas un second', () => {
-    [0, 5, 59, 60, 130].forEach((m) => expect(Rendu().libelleDuree(m)).toBe(Modele.dureeEnMinutes(m)));
+    [0, 5, 59, 60, 90, 91, 130].forEach((m) => expect(Rendu().libelleDuree(m)).toBe(Modele.dureeEnMinutes(m)));
   });
 });
 
@@ -178,9 +178,9 @@ describe('ce que la barre montre', () => {
     expect(b.querySelectorAll('button')).toHaveLength(2);
   });
 
-  test('« 1 h 12 » au-delà d’une heure, « 1 série » au singulier', () => {
+  test('« 72 min » jusqu’à 90 min, « 1 série » au singulier', () => {
     const b = barre({ debut: new Date(Date.now() - 72 * MIN).toISOString(), compte: { series: 1, validees: 1, travail: 1 } });
-    expect(lire(b.querySelector('.bandeau-ch'))).toBe('1 h 12 · 1 série de travail');
+    expect(lire(b.querySelector('.bandeau-ch'))).toBe('72 min · 1 série de travail');
   });
 
   // 204 : « Terminer » est LE bouton principal de la séance (l'ambre de la forge, 48 px) ; en correction, « Enregistrer » reste neutre.
@@ -253,7 +253,7 @@ describe('Rendu.majDureeBandeau', () => {
   test('réécrit le seul texte de la durée, à la minute', () => {
     const b = barre({ debut: DEBUT });
     expect(Rendu().majDureeBandeau(b, DEBUT, T0 + 72 * MIN)).toBe(true);
-    expect(lire(b.querySelector('.bandeau-ch'))).toBe('1 h 12 · 5 séries de travail');
+    expect(lire(b.querySelector('.bandeau-ch'))).toBe('72 min · 5 séries de travail');
     Rendu().majDureeBandeau(b, DEBUT, T0 + 47 * MIN);
     expect(lire(b.querySelector('.bandeau-ch'))).toBe('47 min · 5 séries de travail');
   });

@@ -77,14 +77,15 @@ describe('durée d\'une séance : une fonction, un seuil', () => {
   });
 });
 
-describe('P7 — l’absence et les écarts habituels se comptent en jours civils (12/12/2026)', () => {
-  test('12 jours civils (12,5 en 24 h) après un rythme de 4 jours : pile 3 × 4, ce n’est pas une coupure (règle stricte, §12.6)', () => {
+describe('P5 — une durée en minutes s’écrit d’une seule façon (12/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('« 75 min » jusqu’à 90 min, puis les heures', () => {
+    [[45, '45 min'], [75, '75 min'], [90, '90 min'], [91, '1 h 31'], [105, '1 h 45'], [120, '2 h']].forEach(([m, t]) => expect(Mo.dureeEnMinutes(m)).toBe(t));
+  });
+  test('une durée estimée du coach lit la même fonction', () => {
     const Moteur = require('../../v2/js/moteur.js');
-    const seances = [0, 4, 8, 12].map((j) => ({ debut: new Date(2026, 5, 1 + j, 10, 0).toISOString() }));
-    const avant12 = new Date(2026, 5, 13 + 12, 22, 0).toISOString();    // 12 jours civils après la dernière (12 j 12 h)
-    const avant13 = new Date(2026, 5, 13 + 13, 8, 0).toISOString();     // 13 jours civils (12 j 22 h)
-    expect(Moteur.repriseDe(seances, avant12, {})).not.toBe(Moteur.repriseDe(seances, avant13, {}));
-    expect(Moteur.repriseDe(seances, avant12, {})).toBe('aucune');
+    expect(Moteur.texteDureeEstimee(75 * 60)).toBe('Environ 75 min (estimation)');
+    expect(Moteur.texteDureeEstimee(105 * 60)).toBe('Environ 1 h 45 (estimation)');
   });
 });
 
@@ -94,5 +95,16 @@ describe('P6 — un seul rythme réel (12/12/2026)', () => {
     const src = fs.readFileSync(require('path').join(__dirname, '../../v2/js/faits.js'), 'utf8');
     expect(src).not.toMatch(/SEMAINES_DU_RYTHME/);
     expect(src).toMatch(/var habituelles = habitudes\(c\);/);
+  });
+});
+
+describe('P7 — l’absence et les écarts habituels se comptent en jours civils (12/12/2026)', () => {
+  test('12 jours civils (12,5 en 24 h) après un rythme de 4 jours : pile 3 × 4, ce n’est pas une coupure (règle stricte, §12.6)', () => {
+    const Moteur = require('../../v2/js/moteur.js');
+    const seances = [0, 4, 8, 12].map((j) => ({ debut: new Date(2026, 5, 1 + j, 10, 0).toISOString() }));
+    const avant12 = new Date(2026, 5, 13 + 12, 22, 0).toISOString();    // 12 jours civils après la dernière (12 j 12 h)
+    const avant13 = new Date(2026, 5, 13 + 13, 8, 0).toISOString();     // 13 jours civils (12 j 22 h)
+    expect(Moteur.repriseDe(seances, avant12, {})).not.toBe(Moteur.repriseDe(seances, avant13, {}));
+    expect(Moteur.repriseDe(seances, avant12, {})).toBe('aucune');
   });
 });

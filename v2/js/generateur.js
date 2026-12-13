@@ -477,6 +477,7 @@
       if (zone === 'lourd') zone = specialite(objectif).programme.menageLourd;
       if (reculs) { n += reculs; reculs = 0; repsRecul = null; }
       reps = repsDeLaPlace(reps, motif, true, objectif);
+      if (zone === 'mix' && reps > 8) zone = 'hypertrophie';   // 13/12 : la zone suit les reps (le 8 est du Mix seul)
     } else if (motif === 'charniere') reps = Math.min(reps, CHARNIERE_MAX);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx, menage: menage,
               barre_fixe: demandeUneBarreFixe(slug, fiche), spec: spec };

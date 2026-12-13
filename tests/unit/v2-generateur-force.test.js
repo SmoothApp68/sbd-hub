@@ -11,8 +11,9 @@ const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike` ; les fichiers de cas
-// (octets épinglés) gardent l'ancien slug, l'écart s'écrit ici (voir v2-generateur.test.js).
-const NOM = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8').replace(/pompes_pic\b/g, 'pompes_pike'));
+// (octets épinglés) gardent l'ancien slug, l'écart s'écrit ici (voir v2-generateur.test.js). 13/12/2026 (quatre zones) : le roumain à 8 reps est
+// en Mix, plus en Hypertrophie (le 8 est du Mix seul) ; même écart, écrit ici.
+const NOM = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8').replace(/pompes_pic\b/g, 'pompes_pike').replace(/("jambes_tendues",\s*"S",\s*\d+,\s*8,\s*)"hypertrophie"/g, '$1"mix"'));
 const F = NOM('cas-193-2-programmes-force.json');
 const CAS = NOM('cas-60-6-generateur.json');
 

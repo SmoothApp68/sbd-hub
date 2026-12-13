@@ -6,7 +6,8 @@
 // dépassement ». Mais `RANGEMENT` range le haut de Mix (8) en Hypertrophie et celui d'Hypertrophie (10) en Volume : plafonnée au haut,
 // l'habitude 7 devenait 8 en atteignant son haut, la zone DÉDUITE changeait parce que la personne avait fait ce qu'on lui demandait, et
 // la cible continuait de monter à charge plate. Le plafond est maintenant le plus haut nombre de reps que le rangement range encore
-// dans la zone (Mix 7, Hypertrophie 9 ; Lourd 5, Volume 12 et Séries longues 20 inchangés). Une zone CHOISIE ne passe pas par là.
+// dans la zone. Depuis le 13/12/2026 (quatre zones 3-5 · 6-8 · 9-12 · 13-20) le rangement et la zone se confondent : le plafond est le haut
+// prescrit (Lourd 5, Mix 8, Hypertrophie 12, Séries longues 20). Une zone CHOISIE ne passe pas par là.
 
 process.env.TZ = 'Europe/Paris';
 
@@ -36,14 +37,14 @@ describe('186 (rangement) — la zone déduite ne change pas parce que la person
     expect(c.consigne.etat).not.toBe('nouvelle_zone');
   });
 
-  test('DISCRIMINANT — Hypertrophie : neuf reps, puis dix (le haut d’Hypertrophie) cinq fois sous consigne : la zone reste Hypertrophie', () => {
-    const c = sousConsigne(histoire(9, 3, 10, 5));
+  test('DISCRIMINANT — Hypertrophie : dix reps, puis douze (le haut d’Hypertrophie) cinq fois sous consigne : la zone reste Hypertrophie', () => {
+    const c = sousConsigne(histoire(10, 3, 12, 5));
     expect(c.consigne.zone).toBe('hypertrophie');
     expect(c.consigne.etat).not.toBe('nouvelle_zone');
   });
 
-  test('DISCRIMINANT — à charge plate, la visée ne dépasse jamais le haut de la zone en vigueur (Mix 8, Hypertrophie 10)', () => {
-    [[7, 8, 'mix'], [9, 10, 'hypertrophie']].forEach(([a, b, zone]) => {
+  test('DISCRIMINANT — à charge plate, la visée ne dépasse jamais le haut de la zone en vigueur (Mix 8, Hypertrophie 12)', () => {
+    [[7, 8, 'mix'], [10, 12, 'hypertrophie']].forEach(([a, b, zone]) => {
       const c = sousConsigne(histoire(a, 3, b, 8));
       expect(c.consigne.zone).toBe(zone);
       expect(c.consigne.ligne.vise).toBeLessThanOrEqual(b);
@@ -52,7 +53,7 @@ describe('186 (rangement) — la zone déduite ne change pas parce que la person
 
   test('la grille : pour chaque zone, trois séances dans son rangement puis cinq à son haut prescrit, sous consigne : la zone ne bouge jamais', () => {
     // [reps du rangement, haut prescrit, zone] — le plafond est le plus haut nombre que RANGEMENT range encore dans la zone.
-    [[4, 5, 'lourd'], [7, 8, 'mix'], [9, 10, 'hypertrophie'], [11, 12, 'volume'], [15, 20, 'series_longues']].forEach(([a, b, zone]) => {
+    [[4, 5, 'lourd'], [7, 8, 'mix'], [10, 12, 'hypertrophie'], [15, 20, 'series_longues']].forEach(([a, b, zone]) => {
       for (let m = 1; m <= 6; m++) {
         const c = sousConsigne(histoire(a, 3, b, m));
         expect(c.consigne.zone).toBe(zone);
@@ -61,17 +62,17 @@ describe('186 (rangement) — la zone déduite ne change pas parce que la person
   });
 
   test('SANS consigne, l’habitude installée range toujours l’exercice (186 : « une habitude installée sans consigne se compte entière »)', () => {
-    const c = lire(histoire(7, 3, 8, 8));
-    expect(c.consigne.zone).toBe('hypertrophie');
+    const c = lire(histoire(11, 3, 13, 8));
+    expect(c.consigne.zone).toBe('series_longues');
   });
 
   test('une zone CHOISIE garde ses règles : la correction Mix reste Mix, Hypertrophie reste Hypertrophie, le haut est celui de la zone choisie', () => {
     const mix = sousConsigne(histoire(7, 3, 8, 5), { correction: 'mix' });
     expect(mix.consigne.zone).toBe('mix');
     expect(mix.consigne.ligne.vise).toBeLessThanOrEqual(8);
-    const hyp = sousConsigne(histoire(9, 3, 10, 5), { correction: 'hypertrophie' });
+    const hyp = sousConsigne(histoire(10, 3, 12, 5), { correction: 'hypertrophie' });
     expect(hyp.consigne.zone).toBe('hypertrophie');
-    expect(hyp.consigne.ligne.vise).toBeLessThanOrEqual(10);
+    expect(hyp.consigne.ligne.vise).toBeLessThanOrEqual(12);
     // Une correction posée SUR une habitude qui range ailleurs : la zone choisie l'emporte, comme avant.
     const choisie = sousConsigne(histoire(11, 3, 12, 5), { correction: 'mix' });
     expect(choisie.consigne.zone).toBe('mix');

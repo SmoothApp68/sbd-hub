@@ -6,7 +6,7 @@
 //      bascule plus seule ;
 //   2  le nombre de crans suit le dépassement : +1..+2 un cran ; Franc +3 deux crans ; Normal +6 reps ou +50 % deux crans ; au double
 //      du haut trois crans ; tout saut de plusieurs crans plafonné à +10 % (pour tous, 12/12/2026) ; Prudent un cran ;
-//   3  la carte « Passer en Séries longues » après trois séances, « Garder Volume » la tait six séances ; I71.
+//   3  la carte « Passer en Séries longues » après trois séances, « Garder Hypertrophie » la tait six séances ; I71.
 
 process.env.TZ = 'Europe/Paris';
 
@@ -40,9 +40,9 @@ const haut = (c) => (c.consigne.haut ? c.consigne.haut.charge : null);
 
 describe('186 — le plafond des reps de l\'habitude', () => {
   const SERIES = VOLUME.concat([[40, 15], [40, 15], [40, 15], [40, 15], [40, 15]]);
-  test('DISCRIMINANT — séances qui ont reçu une consigne : la zone reste Volume malgré cinq séances à 15', () => {
+  test('DISCRIMINANT — séances qui ont reçu une consigne : la zone reste Hypertrophie malgré cinq séances à 15', () => {
     const c = envelope(SERIES, { seancesSousConsigne: toutes(SERIES) });
-    expect(c.consigne.zone).toBe('volume');
+    expect(c.consigne.zone).toBe('hypertrophie');
   });
   test('DISCRIMINANT — une habitude installée SANS consigne glisse toujours (Séries longues)', () => {
     const c = envelope(SERIES);
@@ -53,25 +53,25 @@ describe('186 — le plafond des reps de l\'habitude', () => {
     const c = envelope(l, { seancesSousConsigne: toutes(l) });
     expect(c.consigne.zone).not.toBe('lourd');
   });
-  test('A7 — 60 kg x 17, 17, 16 en Franc : 65 kg, la zone reste Volume', () => {
+  test('A7 — 60 kg x 17, 17, 16 en Franc : 65 kg, la zone reste Hypertrophie', () => {
     // 25/11/2026 (« Les chutes », §9.2 ter) : la séance d'origine, 17, 16, 15, finit à −2 reps sur des séries stables, donc la fois suivante garde sans test (voir ci-dessous) ;
     // le dépassement de deux crans se joue sur 17, 17, 16 (−1 : le niveau validé le tolère déjà).
     const l = VOLUME60.concat([[60, [17, 17, 16]]]);
     const c = envelope(l, { reglage: 'franc', seancesSousConsigne: toutes(l) });
-    expect(c.consigne.zone).toBe('volume');
+    expect(c.consigne.zone).toBe('hypertrophie');
     expect(haut(c)).toBe(65);
     expect(c.consigne.fondement.crans).toBe(2);
   });
-  test('A7 bis — 40 kg x 17, 16, 15 en Franc : −2 reps sur des séries stables, la fois suivante garde (tenue sans test, une fois), la zone reste Volume', () => {
+  test('A7 bis — 40 kg x 17, 16, 15 en Franc : −2 reps sur des séries stables, la fois suivante garde (tenue sans test, une fois), la zone reste Hypertrophie', () => {
     const l = VOLUME.concat([[40, [17, 16, 15]]]);
     const c = envelope(l, { reglage: 'franc', seancesSousConsigne: toutes(l) });
-    expect(c.consigne.zone).toBe('volume');
+    expect(c.consigne.zone).toBe('hypertrophie');
     expect(c.consigne.etat).toBe('tenue_apres_chute');
     expect(haut(c)).toBeNull();
   });
 });
 
-describe('186 — les crans d\'un dépassement (barre, 60 kg, zone Volume 10-12)', () => {
+describe('186 — les crans d\'un dépassement (barre, 60 kg, zone Hypertrophie 9-12)', () => {
   const apres = (reps, o) => envelope(VOLUME60.concat([[60, reps]]), o);
   test('Franc : +2 reps, un cran ; +3 reps, deux crans', () => {
     expect(haut(apres(14, { reglage: 'franc' }))).toBe(62.5);
@@ -135,7 +135,7 @@ const DEUX = VOLUME.concat([[40, 15], [40, 15]]);
 describe('186 — « Passer en Séries longues »', () => {
   test('trois séances au-dessus du haut, à la même charge : le compte est là', () => {
     const d = envelope(TROIS, { seancesSousConsigne: toutes(TROIS) }).depassement;
-    expect(d).toMatchObject({ n: 3, charge: 40, zone: 'volume', vers: 'series_longues' });
+    expect(d).toMatchObject({ n: 3, charge: 40, zone: 'hypertrophie', vers: 'series_longues' });
   });
   test('DISCRIMINANT — deux séances : rien', () => {
     expect(envelope(DEUX, { seancesSousConsigne: toutes(DEUX) }).depassement).toBeNull();
@@ -150,7 +150,7 @@ describe('186 — « Passer en Séries longues »', () => {
     expect(m).toBeTruthy();
     expect(m.carte.nouvelle_zone).toBe('series_longues');
     expect(m.carte.oui).toBe('Passer en Séries longues');
-    expect(m.carte.non).toBe('Garder Volume');
+    expect(m.carte.non).toBe('Garder Hypertrophie');
     expect(String(m.carte.phrase).replace(/[  ]/g, ' ')).toBe('40 kg × 15 depuis 3 séances, au-dessus du haut de ta zone.');
     expect(T.verifierPlan(d.p, d.e).erreurs).toEqual([]);
   });
@@ -175,7 +175,7 @@ describe('186 — « Passer en Séries longues »', () => {
   test('I71 — violations forgées : un saut à +30 %, une zone qui saute', () => {
     const d = decor(TROIS);
     const f = JSON.parse(JSON.stringify(d.p));
-    f.exercices[0].escalier.depassement.vers = 'volume';
+    f.exercices[0].escalier.depassement.vers = 'hypertrophie';
     expect(T.verifierPlan(f, d.e).erreurs.filter((x) => /^I71/.test(x)).length).toBeGreaterThanOrEqual(1);
     const g = JSON.parse(JSON.stringify(d.p));
     g.exercices[0].consigne.fondement.crans = 2;
@@ -199,9 +199,9 @@ describe('« Au max » disparaît — une marque d’avant ne retient plus la ca
     return M.consigneDExercice(groupesAu(marque), undefined, avantDe(l), Object.assign({}, OPTIONS, { seancesSousConsigne: toutes(l) })).depassement;
   };
   test('DISCRIMINANT — la même dernière série, sans marque, déclenche la carte', () => {
-    expect(lire(false)).toMatchObject({ n: 3, zone: 'volume', vers: 'series_longues' });
+    expect(lire(false)).toMatchObject({ n: 3, zone: 'hypertrophie', vers: 'series_longues' });
   });
   test('DISCRIMINANT — avec une marque `au_max_reserve` d’avant : la même carte (avant : aucune)', () => {
-    expect(lire(true)).toMatchObject({ n: 3, zone: 'volume', vers: 'series_longues' });
+    expect(lire(true)).toMatchObject({ n: 3, zone: 'hypertrophie', vers: 'series_longues' });
   });
 });

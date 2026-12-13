@@ -214,7 +214,9 @@ describe('I200 — une durée s’écrit par `Modele.formatDuree` (F-10)', () =>
     expect(Seance.dureeDite(6 * 3600000)).toBe(Modele.formatDuree(6 * 3600));
     expect(Seance.dureeDite((9 * 60 + 42) * 60000)).toBe(Modele.formatDuree((9 * 60 + 42) * 60));
     expect(Bilan.texteTemps).toBeUndefined();   // la copie est supprimée : `Modele.dureeEnMinutes` est la seule
-    expect(Modele.dureeEnMinutes(60)).toBe(Modele.formatDuree(3600));
+    expect(Modele.dureeEnMinutes(60)).toBe('60 min');
+    expect(Modele.dureeEnMinutes(90)).toBe('90 min');
+    expect(Modele.dureeEnMinutes(105)).toBe('1 h 45');
     expect(Modele.dureeEnMinutes(725)).toBe(Modele.formatDuree(725 * 60));
     expect(Modele.dureeEnMinutes(45)).toBe('45 min');
     expect(Modele.dureeEnMinutes(0)).toBe('0 min');
@@ -222,7 +224,7 @@ describe('I200 — une durée s’écrit par `Modele.formatDuree` (F-10)', () =>
     const iso = new Date(2026, 10, 1, 14, 27).toISOString();
     expect(Modele.plageDeSeance(iso, new Date(2026, 10, 1, 15, 30).toISOString())).toContain(Modele.heureDite(14, 27) + ' → ' + Modele.heureDite(15, 30));
     expect(Modele.texteDePartage({ titre: 'Bas', duree_min: 45, series: 3, volume_texte: '1 t', records: [] })).toContain(Modele.formatDuree(45 * 60));
-    expect(Modele.texteDePartage({ titre: 'Bas', duree_min: 63, series: 3, volume_texte: '1 t', records: [] })).toContain(Modele.formatDuree(63 * 60));
+    expect(Modele.texteDePartage({ titre: 'Bas', duree_min: 63, series: 3, volume_texte: '1 t', records: [] })).toContain(Modele.dureeEnMinutes(63));
   });
 });
 

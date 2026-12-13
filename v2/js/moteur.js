@@ -4953,12 +4953,13 @@
   // LES PHRASES (la voix du coach, un seul formateur : `nombreFr`). Arrondies à
   // la minute, toujours « (estimation) ».
   function minutesDe(s) { return Math.round((Number(s) || 0) / SECONDES_PAR_MINUTE); }
-  function minutesFr(s, cle) { return nombreFr(minutesDe(s), regle(cle || 'estimation')); }
-  function texteDureeEstimee(s) { return 'Environ ' + minutesFr(s) + ' min (estimation)'; }
-  function texteDureeAllegee(s) { return 'Décharge : environ ' + minutesFr(s) + ' min (estimation)'; }
+  // Une durée estimée se dit comme une durée vécue : `Modele.dureeEnMinutes` (« 75 min », puis « 1 h 45 » au-delà de 90 min).
+  function minutesFr(s, cle) { return Modele().dureeEnMinutes(minutesDe(s), regle(cle || 'estimation')); }
+  function texteDureeEstimee(s) { return 'Environ ' + minutesFr(s) + ' (estimation)'; }
+  function texteDureeAllegee(s) { return 'Décharge : environ ' + minutesFr(s) + ' (estimation)'; }
   // 60-4 — la durée d'une routine du PROGRAMME CONSTRUIT, sur sa carte : « ≈ 69 min » (insécables). La même
   // minute que les phrases ci-dessus (`minutesDe`) : l'aperçu ne l'arrondit pas à part.
-  function texteDureeCourte(s) { return '\u2248\u00a0' + minutesFr(s) + '\u00a0min'; }
+  function texteDureeCourte(s) { return '\u2248\u00a0' + minutesFr(s).replace(/ /g, '\u00a0'); }
 
   // LA CARTE (§9.18 ; maquette `maquette-adapter-v1.html`). `avant` : la
   // structure complète ; `resultat` : `raccourcirRoutine` ; `nommer(slug)`.
@@ -4980,7 +4981,7 @@
         return;
       }
       if (enDuree(a) && Number(a.duree) !== Number(b.duree)) {
-        lignes.push(nom(a.slug) + ' ' + minutesFr(a.duree, 'duree.avant') + ' → ' + minutesFr(b.duree, 'duree.apres') + ' min');
+        lignes.push(nom(a.slug) + ' ' + nombreFr(minutesDe(a.duree), regle('duree.avant')) + ' → ' + nombreFr(minutesDe(b.duree), regle('duree.apres')) + ' min');
         return;
       }
       if (ta !== b.tr) {
@@ -5006,12 +5007,12 @@
     var court = resultat ? resultat.duree_s : 0;
     return {
       tient: tient,
-      titre: tient ? 'Pour tenir en ' + nombreFr(cibleMin, regle('cible')) + ' min (estimation)'
-                   : 'Au plus court : ' + minutesFr(court) + ' min (estimation)',
+      titre: tient ? 'Pour tenir en ' + Modele().dureeEnMinutes(cibleMin, regle('cible')) + ' (estimation)'
+                   : 'Au plus court : ' + minutesFr(court) + ' (estimation)',
       lignes: lignes,
       phrase: 'Tous tes muscles du jour gardent leurs premières séries : ce sont celles qui comptent le plus. ' +
               'Les charges ne changent pas.',
-      oui: tient ? 'Raccourcir' : 'Raccourcir à ' + minutesFr(court) + ' min',
+      oui: tient ? 'Raccourcir' : 'Raccourcir à ' + minutesFr(court),
       non: 'Garder la séance'
     };
   }
@@ -5088,7 +5089,7 @@
   // Le libellé d'une cible, dans la feuille « J'ai peu de temps » : « 45 min »,
   // ou « Tenir en 60 min » quand c'est la durée de la personne.
   function libelleCibleTemps(cible) {
-    var n = nombreFr(cible.min, regle('cible')) + ' min';
+    var n = Modele().dureeEnMinutes(cible.min, regle('cible'));
     return cible.declaree ? 'Tenir en ' + n : n;
   }
 

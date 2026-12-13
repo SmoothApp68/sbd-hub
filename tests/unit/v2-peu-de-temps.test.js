@@ -312,9 +312,9 @@ describe('51-1 — la carte, et la cible inatteignable qui ne se promet pas', ()
     expect(M.carteRaccourcir(e.routine, M.raccourcirRoutine(e.routine, 60), 60).lignes.map(sp))
       .toContain('extension_jambes : sans dégressive');
   });
-  test('la durée : « Environ 109 min (estimation) » ; pendant une semaine allégée, la durée allégée', () => {
+  test('la durée : « Environ 1 h 49 (estimation) » ; pendant une semaine allégée, la durée allégée', () => {
     const e01 = CAS.cas.find((x) => x.id === 'E01').routine;
-    expect(sp(M.texteDureeEstimee(M.dureeEstimee(e01)))).toBe('Environ 109 min (estimation)');
+    expect(sp(M.texteDureeEstimee(M.dureeEstimee(e01)))).toBe('Environ 1 h 49 (estimation)');
     const allegee = M.structureAllegee(e01);
     // 60 % des séries de travail des exercices coachés ; le cardio ne change pas.
     expect(allegee.map((e) => e.tr)).toEqual([1, 2, 2, 2, 2, 2, 2, 1]);

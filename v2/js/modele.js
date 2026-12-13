@@ -906,12 +906,17 @@
     var min = minutes % 60;
     return min ? heureDite(heures, min) : heures + ' h';
   }
-  // Une durée donnée EN MINUTES (le chrono d'une séance, la durée d'un récap) : « 0 min », « 45 min », « 1 h 03 » — jamais en secondes.
-  function dureeEnMinutes(minutes) {
+  // Une durée donnée EN MINUTES (le chrono d'une séance, la durée d'un récap, une durée ESTIMÉE) : « 0 min », « 75 min », « 90 min »,
+  // puis « 1 h 45 », « 2 h » — jamais en secondes. UNE fonction pour les durées vécues et les durées estimées (12/12/2026,
+  // décision d'Aurélien : « 75 min » jusqu'à 90 min, les heures au-delà). `cite` : la citation du registre des phrases du coach.
+  var DUREE_EN_MINUTES_MAX = 90;
+  function dureeEnMinutes(minutes, cite) {
     var n = nombreFini(minutes);
     if (n === null || n < 0) return '';
     var m = Math.round(n);
-    return m < 60 ? m + ' min' : formatDuree(m * 60);
+    var t = m <= DUREE_EN_MINUTES_MAX ? m + ' min' : formatDuree(m * 60);
+    declarer(cite, { valeur: m }, t);
+    return t;
   }
 
   // 22660 -> « 22,7 km » · 850 -> « 850 m » · 1000 -> « 1 km »
@@ -3954,6 +3959,7 @@
     anciennete: anciennete,
     formatDuree: formatDuree,
     dureeEnMinutes: dureeEnMinutes,
+    DUREE_EN_MINUTES_MAX: DUREE_EN_MINUTES_MAX,
     heureDite: heureDite,
     kgTexte: kgTexte,
     kg: kg,

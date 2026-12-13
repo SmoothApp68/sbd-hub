@@ -1431,6 +1431,26 @@
         muscles: seriesParMuscle(v.series, c.exercices)
       };
     }
+    // Passe visuelle « Ta semaine » (13/12/2026) — ce que la carte résumé de Séances et les cartes de séance disent EN PLUS de `semaineDe` :
+    // le volume de travail, la durée et les records de la semaine, et la durée et les records de chaque séance. Aucun calcul propre : la somme
+    // des `detailDeLaSeance` (la même fonction que l'écran de détail), une séance en cours n'y est pas. Lu à part de `semaineDe` (les records
+    // coûtent un passage sur l'historique, et Progression lit `semaineDe` sans en avoir besoin).
+    // `{ volume_kg, volume_texte, duree_min | null, records, nonComptees, parSeance: { id: { duree_min | null, records } } }`
+    function resumeDeLaSemaine(c, seances) {
+      var out = { volume_kg: 0, volume_texte: '', duree_min: null, records: 0, nonComptees: 0, parSeance: {} };
+      (seances || []).forEach(function (s) {
+        if (!s || !s.id || s.statut === 'en_cours') return;
+        var d = detailDeLaSeance(c, s, c.seriesDe(s.id));
+        if (!d) return;
+        out.volume_kg += Number(d.volume_kg) || 0;
+        if (typeof d.duree_min === 'number') out.duree_min = (out.duree_min || 0) + d.duree_min;
+        out.records += d.records || 0;
+        out.nonComptees += Number(d.non_comptees) || 0;
+        out.parSeance[s.id] = { duree_min: typeof d.duree_min === 'number' ? d.duree_min : null, records: d.records || 0 };
+      });
+      out.volume_texte = Modele.tonnesTexte(out.volume_kg);
+      return out;
+    }
     // 222 — le volume d'une FENÊTRE de jours (le radar de Volume : 7/30/90 jours contre les précédents) : `{ seances, series,
     // bilan, zones }`, par le même calcul que la semaine.
     function fenetreDe(c, fenetre) {
@@ -3136,6 +3156,7 @@
       CONFIRMATIONS_POUR_APPRENDRE: CONFIRMATIONS_POUR_APPRENDRE,
       medaillesDuSocial: medaillesDuSocial,
       semaineDe: semaineDe,
+      resumeDeLaSemaine: resumeDeLaSemaine,
       fenetreDe: fenetreDe,
       echellesDeLaSemaine: echellesDeLaSemaine,
       datesDesExercices: datesDesExercices,

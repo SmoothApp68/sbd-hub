@@ -3082,8 +3082,10 @@ const SETS_IMPORTES = [
   // ⚠️ DEUX séances de décor depuis le chantier 34 (`PASSEE` et `IMPORTEE`),
   // toutes deux TERMINÉES et dans la semaine affichée. Ce qui est éprouvé ici
   // reste intact : la séance EN COURS, elle, n'y entre pas.
+  // « Ta semaine » (13/12/2026) : le nombre de séances reste sous la date (un fait) ; les séries de travail sont le 1er chiffre de la carte résumé.
+  const seriesCarte = (await texte('#resume-semaine .resume-c')).replace(/\s+/g, ' ').trim();
   ok('les totaux de la semaine ne comptent QUE les séances terminées',
-    /^2 séances · 8 séries de travail$/.test(totaux), totaux);
+    /^2 séances$/.test(totaux) && /^8\s*séries de travail$/.test(seriesCarte), totaux + ' | ' + seriesCarte);
   ok('la liste ne montre que les deux cartes du décor', (await compter('.jour .seance')) === 2,
     (await compter('.jour .seance')) + ' carte(s)');
   ok('et c’est la séance terminée, pas celle en cours',
@@ -3093,8 +3095,10 @@ const SETS_IMPORTES = [
 
   // Le relevé par muscle : la séance en cours travaille le squat, le décor
   // aussi. S'il comptait les deux, les quadriceps doubleraient.
-  const rappel = (await texte('#rappel-zones')).replace(/\s+/g, ' ').trim();
-  ok('le relevé par zone ne double pas les jambes', /(^|\D)2(\D|$)/.test(rappel) && !/\b4\b/.test(rappel),
+  const rappel = (await texte('#resume-semaine .resume-top')).replace(/\s+/g, ' ').trim();
+  // 13/12/2026 : l'ancienne lecture (`textContent` sans séparateur, « Jambes 4Bras 2 ») ne pouvait pas voir « 4 » ; le décor porte 4 séries de jambes,
+  // la séance en cours 2 de plus : 6 si elle comptait.
+  ok('le relevé par zone ne double pas les jambes', /Jambes 4(\D|$)/.test(rappel) && !/Jambes 6/.test(rappel),
     rappel.slice(0, 70));
 
   // Et le cache : la séance en cours n'y entre pas non plus. C'est la même
@@ -3643,7 +3647,7 @@ const SETS_IMPORTES = [
   await aller('/');
   const totauxFin = (await texte('.barre-totaux')).replace(/\s+/g, ' ').trim();
   ok('terminée, elle entre dans les totaux de la semaine',
-    /^3 séances · \d+ séries de travail$/.test(totauxFin), totauxFin);
+    /^3 séances$/.test(totauxFin), totauxFin);
   ok('et elle prend sa carte dans la liste', (await compter('.jour .seance')) === 3,
     (await compter('.jour .seance')) + ' carte(s)');
 

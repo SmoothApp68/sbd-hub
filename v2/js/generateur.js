@@ -164,7 +164,7 @@
   function reprise(lie, zone, n, reps) { return pl(null, 'S', { lie: lie, zone: zone, n: n, reps: reps }); }
   function acc(motif, role, n, reps, zone) { return pl(motif, role, zone ? { n: n, reps: reps, zone: zone } : { n: n, reps: reps }); }
   var SERREE = pl('couche_serre', 'S', { zone: 'hypertrophie', n: 3, reps: 8, variante: true });
-  var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'hypertrophie'); };
+  var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'mix'); };
 
   var HAUT_DU_CORPS = ['Haut du corps', [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
   var BAS_DU_CORPS = ['Bas du corps', [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];

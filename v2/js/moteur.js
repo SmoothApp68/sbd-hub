@@ -22,7 +22,7 @@
 //
 // Les trois ont des bornes proches et différentes, et les confondre casse le
 // moteur des deux façons décrites au §9.1.1 : une habitude de 13 range en
-// « Séries longues », dont la zone est 15-20 — le rangement et la zone ne
+// « Séries longues », dont la zone est 13-20 — le rangement et la zone ne
 // disent pas la même chose, et c'est normal.
 
 (function (racine) {
@@ -164,8 +164,8 @@
   // exister ici non plus.
   //
   // ⚠️ LE BAS ET LE HAUT NE SONT PAS LES BORNES DU RANGEMENT. « Séries
-  // longues » se prescrit de 15 à 20 mais se déclenche dès une habitude de 13 :
-  // « 15-20 reste une zone, pas une cible nue » (§9.1.2) — avec un bas, le
+  // longues » se prescrit de 13 à 20 mais se déclenche dès une habitude de 13 :
+  // « 13-20 reste une zone, pas une cible nue » (§9.1.2) — avec un bas, le
   // moteur repart de là où l'on atterrit après un gros saut.
   var ZONES = [
     { cle: 'lourd',          libelle: 'Lourd',          bas: 3,  haut: 5 },
@@ -193,7 +193,7 @@
   //
   // C'est la TABLE qui range, pas l'appartenance à l'intervalle de la zone.
   // Deux zones se chevauchent — 8 appartient à Mix (6-8) comme à Hypertrophie
-  // (8-10) — et sans cette table, deux développeurs produiraient deux
+  // (9-12) — et sans cette table, deux développeurs produiraient deux
   // rangements différents sur la même habitude. Une habitude de 8 range en
   // Hypertrophie ; l'utilisateur peut toujours choisir Mix (ECRAN-SAISIE §3.8).
   //
@@ -809,7 +809,7 @@
   // pendant un étirement (§9.7) la rejoue sur un PRÉFIXE de ces séances.
   // 186 (décision d'Aurélien du 29/10/2026, MOTEUR §9.1.2) — LES REPS AU-DESSUS DU HAUT DE LA ZONE NE COMPTENT DANS L'HABITUDE
   // QUE JUSQU'AU HAUT. La zone en vigueur à chaque séance est celle que l'habitude des séances d'avant range, TOUS FORMATS CONFONDUS
-  // (la première séance, sans passé, ne se plafonne pas) : 17-16-15 en Volume (10-12) comptent 12-12-12. Seules les séances qui ont
+  // (la première séance, sans passé, ne se plafonne pas) : 17-16-15 en Hypertrophie (9-12) comptent 12-12-12. Seules les séances qui ont
   // REÇU une consigne (`sousConsigne`) sont plafonnées : une habitude installée sans consigne se compte entière. La zone ne bascule
   // plus seule sur un dépassement ; elle change par un choix de la personne (la carte « Passer en… », `poserZone`).
   // 26/11/2026 (MOTEUR §9.1.2, delta « le plafond de 186 est celui du rangement ») — LE PLAFOND D'UNE ZONE EST LE PLUS HAUT NOMBRE DE
@@ -3435,7 +3435,7 @@
   //
   // La consigne se calcule à l'ouverture et ne bouge plus ; la réaction la
   // relit après chaque série VALIDÉE. « 50 × 12, 3 de plus que visé : 52,5 dès
-  // la série 2, vise 8 à 10 ? » Elle ne rend pas de phrase (`phraseReaction`
+  // la série 2, vise 9 à 12 ? » Elle ne rend pas de phrase (`phraseReaction`
   // s'en charge) : elle rend le plan, le message, la proposition en attente et
   // le numéro de révision (§9.11).
   //
@@ -4441,7 +4441,7 @@
     }
   }
 
-  // « à 79 kg × 12 » pour une ligne, « à 84 kg, vise 10 à 12 » pour une ligne
+  // « à 79 kg × 12 » pour une ligne, « à 84 kg, vise 9 à 12 » pour une ligne
   // du coach ou d'élan — la ligne suivante comme la grille la montre.
   function laSuite(s, z) {
     var l = s || {};
@@ -9041,7 +9041,7 @@
   // ici ; une fonction par notion. Référence : `cycles53.py` ; cas
   // `cas-53-2-cycles.json`. Un bloc : `{ id, dossier, zone, debut, semaines,
   // decharge, exercices, statut, precedent }` (la table `blocs`, v2_058).
-  // 221 (MOTEUR §19.2, amendement 221) — LES ZONES D'UN BLOC SUIVENT L'OBJECTIF : Lourd et Mix pour tous ; Hypertrophie (8-10) en plus
+  // 221 (MOTEUR §19.2, amendement 221) — LES ZONES D'UN BLOC SUIVENT L'OBJECTIF : Lourd et Mix pour tous ; Hypertrophie (9-12) en plus
   // pour Muscle et Les deux. `ZONES_DE_BLOC` est l'ensemble des zones qu'un bloc peut PORTER ; `zonesDeBloc(objectif)` est la liste
   // qu'on PROPOSE (l'écran « Ajuster le bloc », I37). Une seule fonction, lue par l'écran, le plan et I37.
   var ZONE_HYPERTROPHIE = 'hypertrophie';
@@ -9190,8 +9190,8 @@
 
   // ══ 221 (MOTEUR §19.2, amendement 221) — LE BLOC HYPERTROPHIE ═══════════════════════════════════════════════════════════════
   //
-  // Hypertrophie (8-10) : proposée seulement en objectif Muscle ou Les deux. Sur les mouvements principaux à la barre (squat, couché),
-  // la consigne GARDE une première série dans la zone Lourd (3-5, garde 1), puis des reculs dans la zone du bloc (8-10) — par le
+  // Hypertrophie (9-12) : proposée seulement en objectif Muscle ou Les deux. Sur les mouvements principaux à la barre (squat, couché),
+  // la consigne GARDE une première série dans la zone Lourd (3-5, garde 1), puis des reculs dans la zone du bloc (9-12) — par le
   // mécanisme de la 193-1/193-5 (grosse série + reculs au max du jour). Par défaut : activé en Les deux, désactivé en Muscle. Le
   // SOULEVÉ DE TERRE reste en Mix (6-8) : des séries longues dégradent la technique et chargent le bas du dos (convention de kinés et de
   // coachs, dite comme telle). Les accessoires gardent leur zone. Pur : une fonction, lue par `zonesPosees`, l'écran et I114.
@@ -9266,7 +9266,7 @@
 
   // LE BLOC SUIVANT, PAR UNE RÈGLE FIXE — jamais DÉDUITE DU BLOC PASSÉ (§20.1), mais LUE dans le BUT (décision du fondateur du 26/11/2026,
   // MOTEUR §19.2, delta D1 des blocs) : Force, Les deux et « sans réponse » (ou calisthénie) → Mix/Hypertrophie → Lourd → Mix (221, inchangé) ;
-  // MUSCLE → Mix ⇄ Hypertrophie (6-8 puis 8-10, jamais Lourd par défaut) ; FORME → Mix. Lourd reste au menu (`zonesDeBloc`) ; un bloc Lourd
+  // MUSCLE → Mix ⇄ Hypertrophie (6-8 puis 9-12, jamais Lourd par défaut) ; FORME → Mix. Lourd reste au menu (`zonesDeBloc`) ; un bloc Lourd
   // en cours va à son terme et passe à Mix. Un bloc Hypertrophie proposé en Muscle porte la GROSSE SÉRIE cochée (`grosse: true`, décochable) : la
   // série lourde que gardait §19.2. `objectif` : `profil.objectif` brut (comme `zoneDuPremierBloc`), absent = « sans réponse ».
   function blocSuivant(bloc, phases, objectif) {

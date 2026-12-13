@@ -10,7 +10,7 @@
 // ÉTIQUETAGE (aucune étiquette de source pour une règle C ou K) :
 //   · K — TOUTES les plages ci-dessous sont des CONVENTIONS de TrainHub. Les chiffres viennent de blogs d'entraîneurs
 //         (Renaissance Periodization, 2020 : MEV, début et fin de la zone « MAV »), qui varient selon la source : aucune étude
-//         ne les fixe. Les trois réglages « léger · standard · chargé » (8-10 · 11-13 · 14-18 pour les gros muscles) sont
+//         ne les fixe. Les trois réglages « léger · standard · chargé » (un nombre de séries par muscle, léger, standard ou chargé) sont
 //         une décision d'Aurélien (11/12), à mesurer.
 //   · C — le plafond de 11 séries d'un muscle par SÉANCE (`Generateur.PAR_SEANCE`) est un consensus de coachs, sans source lue.
 //   · HYPOTHÈSE de l'agent, aucune source lue : les plages des fessiers (4-14) et des abdominaux (0-12) — elles viennent de la

@@ -26,9 +26,9 @@ const octets = (s) => (s === null || s === undefined ? s : Buffer.from(s, 'utf8'
 const options = (c, plus) => Object.assign({ reglage: c.reglage, equipement: c.equipement, correction: null, pasImpose: 4 }, plus || {});
 
 describe('§12.9 — les cas du simulateur (14 ; K014 remplacé au 49-30 : le soulevé roumain de Léa)', () => {
-  test('le fichier a 14 cas, dont 6 avec une phrase', () => {
+  test('le fichier a 14 cas, dont 5 avec une phrase', () => {
     expect(FICHIER.cas).toHaveLength(14);
-    expect(FICHIER.cas.filter((c) => c.attendu.phrase !== null)).toHaveLength(6);
+    expect(FICHIER.cas.filter((c) => c.attendu.phrase !== null)).toHaveLength(5);
   });
 
   FICHIER.cas.forEach((c) => {
@@ -131,13 +131,13 @@ describe('§12.9 — quelles séances comptent', () => {
     // (4 séances suivies sans progrès)… mais la séance qui s'ouvre change de
     // zone, et la remise à zéro vaut dès l'ouverture (§12.9, 49-29) → 0.
     const tard = M.compteurDe(PLATEAU_FINI, AVANT, Object.assign({ corrections: choix(jour(17), 'lourd') }, toutes));
-    expect(tard.verdicts.map((v) => v.zone)).toEqual(['volume', 'volume', 'volume', 'volume', 'volume']);
+    expect(tard.verdicts.map((v) => v.zone)).toEqual(['hypertrophie', 'hypertrophie', 'hypertrophie', 'hypertrophie', 'hypertrophie']);
     expect(tard.compteur).toBe(0);
     // Choisie le jour 8, avant la séance du jour 9 (la 3ᵉ comptée) : elle
     // change de zone → remise à zéro ; les deux suivantes repartent de là.
     const r = M.compteurDe(PLATEAU_FINI, AVANT, Object.assign({ corrections: choix(jour(8), 'lourd') }, toutes));
     expect(r.verdicts.map((v) => [v.zone, v.remise_a_zero])).toEqual(
-      [['volume', true], ['volume', false], ['lourd', true], ['lourd', false], ['lourd', false]]);
+      [['hypertrophie', true], ['hypertrophie', false], ['lourd', true], ['lourd', false], ['lourd', false]]);
     expect(r.compteur).toBe(2);
   });
 
@@ -239,9 +239,9 @@ describe('§12.9 (49-29) — la remise à zéro vaut dès l’ouverture', () => 
     const avantTout = M.compteurDe(PLATEAU, AVANT, Object.assign({ corrections: choix(jour(-1)) }, toutes));
     expect(avantTout.verdicts.every((v) => v.zone === 'lourd')).toBe(true);
     expect(avantTout.compteur).toBe(4);
-    // Lourd choisi APRÈS la dernière séance : rejeu en Volume, ouverture en Lourd → 0.
+    // Lourd choisi APRÈS la dernière séance : rejeu en Hypertrophie, ouverture en Lourd → 0.
     const apres = M.compteurDe(PLATEAU_FINI, AVANT, Object.assign({ corrections: choix(jour(17)) }, toutes));
-    expect(apres.verdicts.every((v) => v.zone === 'volume')).toBe(true);
+    expect(apres.verdicts.every((v) => v.zone === 'hypertrophie')).toBe(true);
     expect(apres.compteur).toBe(0);
     expect(M.phraseCompteur(apres)).toBeNull();
   });

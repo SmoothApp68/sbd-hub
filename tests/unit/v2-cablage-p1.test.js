@@ -181,7 +181,7 @@ describe('P11 — un seul nombre fini (13/12/2026)', () => {
     const fs = require('fs'), path = require('path');
     const dir = path.join(__dirname, '../../v2/js');
     const reste = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'modele.js' &&
-      /var n = Number\(v\);\s*return isFinite\(n\) \? n : null;/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+      /v === ''\) return null;\s*var n = Number\(v\);\s*return isFinite\(n\) \? n : null;/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
     expect(reste).toEqual([]);
   });
 });

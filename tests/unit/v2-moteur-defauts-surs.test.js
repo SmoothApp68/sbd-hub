@@ -147,7 +147,7 @@ describe('b2 (7) — decomposerCharge : un disque à 0 ne boucle jamais', () => 
   // Sans la garde, la boucle ne finit pas : le test la joue dans un processus à part, avec un délai (un test synchrone ne peut pas s'interrompre lui-même).
   const { spawnSync } = require('child_process');
   const joue = (presents, charge) => {
-    const code = "global.self = global; var M = require(" + JSON.stringify(require.resolve('../../v2/js/moteur.js')) + ");" +
+    const code = "global.self = global; require(" + JSON.stringify(require.resolve('../../v2/js/modele.js')) + "); var M = require(" + JSON.stringify(require.resolve('../../v2/js/moteur.js')) + ");" +
       "console.log(JSON.stringify(M.decomposerCharge(" + (charge || 60) + ", 20, " + JSON.stringify(presents) + ")));";
     const r = spawnSync(process.execPath, ['-e', code], { timeout: 8000, encoding: 'utf8', env: Object.assign({}, process.env, { TZ: 'Europe/Paris' }) });
     return { fini: r.error === undefined, sortie: (r.stdout || '').trim() };

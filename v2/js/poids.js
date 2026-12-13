@@ -236,11 +236,7 @@
     var m = RE_JOUR_STRICT.exec(String(j || ''));
     return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : null;
   }
-  function nombreFini(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombreFini(v) { return racine.THModele.nombreFini(v); }
   function poidsAutourDe(pesees, jour) {
     var n = numeroDeJour(jour);
     if (n === null) return null;

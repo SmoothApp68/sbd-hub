@@ -1,5 +1,5 @@
 // 212 — Mentions légales, Confidentialité, Santé : trois pages, contact caché tant qu'il vaut le marqueur,
-// case « 15 ans » obligatoire à l'inscription, pages câblées depuis Profil › À propos et le pied de l'inscription.
+// case « 18 ans » obligatoire à l'inscription, pages câblées depuis Profil › À propos et le pied de l'inscription.
 const fs = require('fs');
 const path = require('path');
 const M = require('../../v2/js/mentions.js');
@@ -27,10 +27,10 @@ describe('212 — pages légales', () => {
     const t = JSON.stringify(M.page('confidentialite'));
     ['CNIL', 'Aucune revente', 'Exporter mes données', 'supprimer ton compte', 'J’ai mal'].forEach((m) => expect(t).toContain(m));
   });
-  test('la santé : avis médical, 15 ans', () => {
+  test('la santé : avis médical, 18 ans', () => {
     const t = M.page('sante').blocs[0].texte;
     expect(t).toMatch(/pas un avis médical/);
-    expect(t).toMatch(/15 ans et plus/);
+    expect(t).toMatch(/18 ans et plus/);
   });
 });
 
@@ -56,15 +56,15 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
 });
 
 describe('212 — inscription', () => {
-  const OK = { pseudo: 'jordan_c', email: 'j@x.fr', mdp: 'motdepasse123', pseudoPris: false, age15: true };
+  const OK = { pseudo: 'jordan_c', email: 'j@x.fr', mdp: 'motdepasse123', pseudoPris: false, age18: true };
   test('la case bloque l’inscription', () => {
     expect(Profil.inscriptionPrete(OK)).toBe(true);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age15: false }))).toBe(false);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age15: undefined }))).toBe(false);
+    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: false }))).toBe(false);
+    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: undefined }))).toBe(false);
   });
   test('câblage : deux entrées, une case, la ligne sous le bouton', () => {
     const html = lire('index.html'), app = lire('js/app.js'), sw = lire('service-worker.js');
-    expect(html).toContain('id="champ-age15"');
+    expect(html).toContain('id="champ-age18"');
     expect(html).toContain('/js/mentions.js');
     expect(sw).toContain('./js/mentions.js');
     expect(app).toMatch(/titre: 'MENTIONS'/);

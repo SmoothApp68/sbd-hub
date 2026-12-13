@@ -33,7 +33,6 @@
     return M().jourDit(String(j || ''), { mois: 'long' });
   }
   function sansParentheses(nom) { return String(nom || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim(); }
-  function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
   // Les quatre bandes du profil (MOTEUR §9.51 sexies) : un mot, LIBELLÉ de la fourchette de reps (jamais un verdict : « muscle » ne vaut que
   // 9 à 12, « longues séries » ne dit rien de la charge) + la fourchette, fabriquée depuis la table (`Modele.libelleDeBande`).
   var MOT_DE_BANDE = { lourdes: 'force', moyennes: 'mix', hautes: 'muscle', longues: 'longues séries' };
@@ -81,7 +80,7 @@
   // Le titre d'une période, tel que la plaque, l'image et le partage le disent : « Ton année 2026 », « Octobre 2026 ».
   function titreDe(vue) {
     var p = vue.bilan.periode;
-    if (p.type === 'mois') return majuscule(p.libelle);
+    if (p.type === 'mois') return M().majuscule(p.libelle);
     return 'Ton année ' + p.libelle;
   }
 
@@ -165,7 +164,7 @@
   // mot sur les autres, aucune baisse, aucun « bravo ». Rien ne se calcule ici : `Modele.formatMesure` écrit les séries. Sans
   // `vue.winterArc`, aucun écran. Le lecteur 3D le rend par un document-écran sans WebGL (`bilan-winter.js`) ; le lecteur 2D, par ce même objet.
   function lignesDeWinter(w) {
-    return w.mouvements.map(function (m) { return { n: majuscule(M().nomParle(m.nom)), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
+    return w.mouvements.map(function (m) { return { n: M().majuscule(M().nomParle(m.nom)), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
   }
   function ecranWinter(vue) {
     var w = vue.winterArc;
@@ -198,7 +197,7 @@
     if (b.mois.plusLourd) {
       out.push({ cle: 'mois', d: 7699, lab: 'Mois par mois', mois: b.mois,
                  txt: ['Le plus lourd : ', g(moisNom(b.mois.plusLourd.mois) + ', ' + texteTonnes(b.mois.plusLourd.kg)), '.'],
-                 note: b.mois.enCours ? majuscule(moisNom(b.mois.enCours)) + ' est en cours.' : null });
+                 note: b.mois.enCours ? M().majuscule(moisNom(b.mois.enCours)) + ' est en cours.' : null });
     }
     // Reps et séries.
     out.push({ cle: 'reps', d: 6300, lab: 'En', chiffre: { v: b.reps.reps },
@@ -211,7 +210,7 @@
                    : 'À égalité : ' + M().enumerer(pr.egalite.map(fourchetteDeBande)) + '.',
                  barre4: bandes.map(function (c) { return pr[c]; }),
                  lignes: bandes.map(function (c) {
-                   return { pastille: PASTILLE_DE_BANDE[c], v: M().pourcentTexte(pr[c]) + ' · ' + majuscule(MOT_DE_BANDE[c]) + ' · ' + fourchetteDeBande(c) };
+                   return { pastille: PASTILLE_DE_BANDE[c], v: M().pourcentTexte(pr[c]) + ' · ' + M().majuscule(MOT_DE_BANDE[c]) + ' · ' + fourchetteDeBande(c) };
                  }) });
     }
     // Le muscle de l'année.
@@ -287,7 +286,7 @@
       var ec = b.barres.total.ecart;
       cases.push({ k: 'Squat, couché, soulevé', g: kg(b.barres.total.charge),
                    p: ec === null ? null : (ec !== 0 ? M().kgTexte(ec, { plus: true }) + ' sur ' + (cmp.mode === 'precedente' ? cmp.libelle : 'le début')
-                     : majuscule(cmp.comme)) });
+                     : M().majuscule(cmp.comme)) });
     }
     if (b.avance && b.avance.tete) {
       // 226 — le gain en clair : « Squat +5 kg », le détail dessous.
@@ -379,7 +378,7 @@
       var phr = phraseDesOrs(vue.ors || md.ors);
       var premier = (md.medailles || []).map(function (x) {
         var n = M().nomParle(x.exercice), libelle = LIBELLES_DE_NIVEAU[M().NIVEAUX_DES_MEDAILLES.indexOf(x.niveau)];
-        return { niveau: x.niveau, niveauLibelle: libelle, code: codeDeLExercice(x.exercice), nom: majuscule(n.toLowerCase()),
+        return { niveau: x.niveau, niveauLibelle: libelle, code: codeDeLExercice(x.exercice), nom: M().majuscule(n.toLowerCase()),
                  mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps }), jour: M().jourDit(x.jour) };
       });
       // Gauche, centre, droite : argent · or · bronze (l'or au centre) ; un niveau absent laisse la place aux autres.

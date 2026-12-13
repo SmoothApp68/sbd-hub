@@ -2324,7 +2324,7 @@
       return 'doublon';
     }
     if (code === '42501' || /row-level security/i.test(texte)) return 'refuse';
-    if (/fetch|network|Failed to fetch|NetworkError/i.test(texte)) return 'reseau';
+    if (racine.THModele.estErreurReseau(texte)) return 'reseau';
     return 'inconnue';
   }
 

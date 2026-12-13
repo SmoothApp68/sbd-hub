@@ -515,7 +515,6 @@
   var BARRES = racine.THModele.BARRES_DE_CE_QUE_JE_SAIS;
   var NOMS_DES_BARRES = racine.THModele.NOM_DE_BARRE;
 
-  function majuscule(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
   function lignesDeCeQueJeSais(f) {
     var lignes = [];
@@ -527,7 +526,7 @@
     if (f.dureeMin) lignes.push({ libelle: 'Durée habituelle', valeur: '≈' + INSECABLE + en(f.dureeMin, 'min') });
     if (f.maximums && f.maximums.length) {
       lignes.push({
-        libelle: majuscule(f.maximums.map(function (m) { return NOMS_DES_BARRES[m.slug] || m.slug; }).join(' · ')),
+        libelle: Modele().majuscule(f.maximums.map(function (m) { return NOMS_DES_BARRES[m.slug] || m.slug; }).join(' · ')),
         valeur: Modele().kgListe(f.maximums.map(function (m) { return m.charge; }))
       });
     }
@@ -1034,7 +1033,7 @@
       lignes.push({ libelle: 'Tes exercices', valeur: 'je te propose tes charges, d’après tes séances.' });
     } else {
       if (recentes.length) {
-        lignes.push({ libelle: majuscule(Modele().enumerer(recentes.map(function (x) { return x.nom.toLowerCase(); }))),
+        lignes.push({ libelle: Modele().majuscule(Modele().enumerer(recentes.map(function (x) { return x.nom.toLowerCase(); }))),
                       valeur: 'je te propose tes charges, à partir de tes séries récentes.' });
       }
       lignes.push({ libelle: recentes.length ? 'Les autres exercices' : 'Tous les exercices',

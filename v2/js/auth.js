@@ -286,7 +286,7 @@
   function phraseDeCode(e) {
     if (!e) return null;
     var m = String(e.message || e), st = e.status;
-    if (/fetch|network|Failed to fetch|NetworkError/i.test(m) || e.name === 'AuthRetryableFetchError' || st === 0) return null;
+    if (racine.THModele.estErreurReseau(m) || e.name === 'AuthRetryableFetchError' || st === 0) return null;
     if (st === 429 || /rate.?limit|too many|after \d+ seconds/i.test(m + ' ' + (e.code || ''))) return PHRASE_CODE_TROP;
     if (e.code === 'captcha_failed' || /captcha/i.test(m)) return null;
     if (st === 400 || st === 401 || st === 403 || st === 404 || st === 422 || /otp|token|expired|invalid/i.test(m + ' ' + (e.code || ''))) return PHRASE_CODE_FAUX;

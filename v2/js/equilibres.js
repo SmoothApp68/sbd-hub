@@ -911,11 +911,6 @@
     if (refait && (!apres || refait > apres)) apres = refait;
     return apres;
   }
-  function mediane(v) {
-    var t = v.slice().sort(function (a, b) { return a - b; });
-    if (!t.length) return null;
-    return t.length % 2 ? t[(t.length - 1) / 2] : (t[t.length / 2 - 1] + t[t.length / 2]) / 2;
-  }
   function moyenne(v) { return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; }
   function routineDeSeance(prep, s) { return liste(prep.e.routines).filter(function (r) { return r.id === s.routine_id; })[0] || null; }
   function placeDe(r, slug) {
@@ -960,7 +955,7 @@
     var ws = huitSemaines(prep, apres);
     if (ws.length < SEMAINES_MIN_JOURS) return null;
     var jours = ws.map(function (w) { return w.jours; });
-    var med = mediane(jours), moy = moyenne(jours);
+    var med = Modele().mediane(jours), moy = moyenne(jours);
     var routines = liste(e.routines);
     // La même séance de la routine, sautée : les semaines (parmi les 8) sans aucune séance de cette routine.
     var sauts = routines.map(function (r) {
@@ -1048,7 +1043,7 @@
     if (!(ecourtees.length >= PART_DES_SEANCES * comptees.length)) return c;
     var durees = ecourtees.map(minutesDe).filter(function (m) { return m !== null; });
     if (durees.length < FOIS_MIN) return c;
-    var propose = Math.round(mediane(durees) / ARRONDI_MINUTES) * ARRONDI_MINUTES;
+    var propose = Math.round(Modele().mediane(durees) / ARRONDI_MINUTES) * ARRONDI_MINUTES;
     if (propose < DUREE_MIN) return c;
     c.ecart = true;
     c.minutes = propose;

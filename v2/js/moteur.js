@@ -271,12 +271,7 @@
   // La médiane, sur une liste de nombres déjà nettoyée. Longueur paire : la
   // moyenne des deux du milieu — et c'est ELLE qui produit les demi-entiers que
   // le §8.2 et le §9.1.2 arrondissent AU-DESSUS.
-  function mediane(valeurs) {
-    var l = (valeurs || []).slice().sort(function (a, b) { return a - b; });
-    if (!l.length) return null;
-    var m = l.length >> 1;
-    return (l.length % 2) ? l[m] : (l[m - 1] + l[m]) / 2;
-  }
+  function mediane(valeurs) { return Modele().mediane(valeurs); }   // 13/12/2026 : UNE médiane, `Modele.mediane` ; ce nom relaie pour les lecteurs du moteur
 
   function repsDe(series) {
     var sortie = [];

@@ -2790,7 +2790,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .s-b2{background:var(--panneau-2);color:var(--texte)}
 .signal-motif{display:block;width:100%;text-align:left;margin-top:8px}
 .signal-motif.choisi{background:var(--accent,#2563eb);color:#fff}
-.signal-mot{display:block;width:100%;box-sizing:border-box;margin-top:10px}
+.signal-mot{display:block;width:100%;box-sizing:border-box;margin-top:10px;height:40px;padding:0 10px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);color:var(--texte);font-size:var(--police-champ);font-family:inherit}
+.signal-mot::placeholder{color:var(--texte-3);opacity:1}
 .s-b3{background:transparent;color:var(--texte-2)}
 .s-grise{background:var(--panneau);color:var(--texte-3)}
 .s-demande,.s-ligne{display:flex;align-items:center;gap:10px;min-width:0}

@@ -13681,14 +13681,14 @@ const SETS_IMPORTES = [
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserA('a51-1', 21, 'adapt-u51', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserA('a51-2', 14, 'adapt-u51', [[60, 8], [60, 8], [60, 8], [60, 8]]);
-    poserA('a51-3', 7, 'adapt-u51', [[60, 8], [60, 8], [60, 8], [60, 8]]);
+    poserA('a51-1', 21, 'adapt-u51', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserA('a51-2', 14, 'adapt-u51', [[60, 10], [60, 10], [60, 10], [60, 10]]);
+    poserA('a51-3', 7, 'adapt-u51', [[60, 10], [60, 10], [60, 10], [60, 10]]);
     ROUTINES.push({ id: 'r-u51', nom: 'Adapter U51', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [
         { id: 'r-u51-a', routine_id: 'r-u51', exercise_slug: 'adapt-u51', rang: 0,
-          routine_sets: progr(4, 8), repos_cible_s: 90, groupe_superset: null, note: null },
+          routine_sets: progr(4, 10), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u51-b', routine_id: 'r-u51', exercise_slug: 'voisin-u51', rang: 1,
           routine_sets: progr(2, 8), repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-u51-c', routine_id: 'r-u51', exercise_slug: 'tiers-u51', rang: 2,

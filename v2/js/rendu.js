@@ -2041,7 +2041,6 @@
   var PHRASE_COURBE = 'Reps différentes d’avant : lu sur ta courbe charge-reps.';
   function classeDuVerdict(etat) { return etat === '↑' || etat === '↗' ? 'pc-monte' : 'pc-neutre'; }
   function kg(n) { return M().kgTexte(n); }
-  function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
   var NOMS_DES_GRANDS = { squat_barre: 'Squat', developpe_couche_barre: 'Couché',
                           souleve_de_terre_barre: 'Soulevé de terre', developpe_militaire_barre: 'Militaire' };
 
@@ -2582,7 +2581,7 @@
         ? ' (' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.R[1] }, J) + ')' : '') + '.'));
       p.rapports.forEach(function (r) {
         var carte = el('div', 'carte-mois pc-rapport');
-        carte.appendChild(ligneMois(majuscule(vue.nomsCourts[r.num]) + ' / ' + vue.nomsCourts[r.den],
+        carte.appendChild(ligneMois(M().majuscule(vue.nomsCourts[r.num]) + ' / ' + vue.nomsCourts[r.den],
           el('span', r.lecture === 'en dessous' ? 'pc-neutre' : 'pc-gris', r.affiche)));
         if (r.repere !== null) {
           // 179 (D1) — un fait : le rapport et le repère de pratiquants, sans « pour t’y aligner » (descriptif, jamais prescriptif).

@@ -1553,7 +1553,7 @@
         var minutes = (new Date(s.fin) - new Date(s.debut)) / MS_PAR_MINUTE;
         if (isFinite(minutes) && minutes > 0) durees.push(minutes);
       });
-      var mediane = Moteur.mediane(durees);
+      var mediane = Modele.mediane(durees);
       var arrondie = mediane === null ? null : Math.round(mediane / PAS_DE_DUREE) * PAS_DE_DUREE;
 
       var maximums = [];
@@ -1773,7 +1773,7 @@
     //   · `taille_de_seance` : la médiane du nombre de séries de travail par séance comptée ;
     //   · `reps[slug]` : la médiane des reps (plus de 0) de ses séries de travail ;
     //   · `series[slug]` : la médiane, sur les séances comptées où il a une série de travail, de leur nombre.
-    // La médiane : `Moteur.mediane`, arrondie comme le programme déduit (`Routines.arrondiDeduit`, .5 vers le haut).
+    // La médiane : `Modele.mediane`, arrondie comme le programme déduit (`Routines.arrondiDeduit`, .5 vers le haut).
     // `null` sans séance comptée. Convention de l'app (K) : aucune donnée publiée ne définit « habituel ».
     function habitudes(c) {
       var Routines = racine.THRoutines;
@@ -1786,7 +1786,7 @@
         return Periode.dans(s.debut, fenetre) && Routines.signatureDeSeance(s, mesures) !== null;
       });
       if (!comptees.length) return null;
-      var mediane = function (v) { return Routines.arrondiDeduit(Moteur.mediane(v)); };
+      var mediane = function (v) { return Routines.arrondiDeduit(Modele.mediane(v)); };
       var parSemaine = {}, tailles = [], reps = {}, series = {};
       comptees.forEach(function (s) {
         var lundi = Semaine.bornesSemaine(s.debut).lundi.getTime();

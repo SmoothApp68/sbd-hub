@@ -271,12 +271,6 @@
   // La médiane, sur une liste de nombres déjà nettoyée. Longueur paire : la
   // moyenne des deux du milieu — et c'est ELLE qui produit les demi-entiers que
   // le §8.2 et le §9.1.2 arrondissent AU-DESSUS.
-  function mediane(valeurs) {
-    var l = (valeurs || []).slice().sort(function (a, b) { return a - b; });
-    if (!l.length) return null;
-    var m = l.length >> 1;
-    return (l.length % 2) ? l[m] : (l[m - 1] + l[m]) / 2;
-  }
 
   function repsDe(series) {
     var sortie = [];
@@ -451,7 +445,7 @@
     var reps = ((vue && vue.retenues) || []).map(function (s) { return nombre(s && s.reps); })
       .filter(function (r) { return r !== null && r > 0; });
     if (!reps.length) return [];
-    var m = Math.ceil(mediane(reps));
+    var m = Math.ceil(Modele().mediane(reps));
     var cles = {};
     var rangee = zoneDe(m);
     if (rangee) cles[rangee.cle] = true;
@@ -869,7 +863,7 @@
       parSeance.push(reps);
       var tout = [];
       parSeance.slice(-FENETRE_HABITUDE).forEach(function (l) { tout = tout.concat(l); });
-      var m = mediane(tout);
+      var m = Modele().mediane(tout);
       habitude = m === null ? null : Math.ceil(m);
       if (memoPlafonds && se) {
         memoPlafonds.set(se, { prec: precedente, prudent: prudent, palier: v.palier, neutre: v.neutre, nRoutine: v.nRoutine,
@@ -884,7 +878,7 @@
     (duCouple || []).slice(-FENETRE_HABITUDE).forEach(function (x) {
       reps = reps.concat(reposPlafonne(x, x.plafond));
     });
-    var m = mediane(reps);
+    var m = Modele().mediane(reps);
     return m === null ? null : Math.ceil(m);
   }
 
@@ -1369,7 +1363,7 @@
     // ⚠️ SANS EFFET SUR LES CHARGES PROPOSÉES : `chargeVoisine` ne lit le pas
     // QUE s'il est exact (rang 1). Ce que ce pas décrit, c'est l'ordre de
     // grandeur du cran de la salle, pour qui saura le lire.
-    var m = mediane(ecarts);
+    var m = Modele().mediane(ecarts);
     if (m === null) return null;
     return { pas: auDixieme(m), nature: 'approche' };
   }
@@ -1547,7 +1541,7 @@
   }
   function ecartHabituel(seances, avant) {
     var ecarts = ecartsDesJours(anterieures(seances, avant).map(function (se) { return instant(se.debut); }));
-    return ecarts === null ? null : mediane(ecarts);
+    return ecarts === null ? null : Modele().mediane(ecarts);
   }
 
   // §9.9 — « Après une coupure, le moteur ne demande pas de rep de plus.
@@ -4065,7 +4059,7 @@
     } else {
       var sauts = (e.sauts || []).map(nombre).filter(function (v) { return v !== null; });
       if (sauts.length >= MIN_MONTEES_HABITUDE) {
-        var seuil = auCentieme(palier * (1 + mediane(sauts)));
+        var seuil = auCentieme(palier * (1 + Modele().mediane(sauts)));
         var plusPetite = null;
         (e.charges || []).forEach(function (v) {
           var ch = nombre(v);
@@ -7799,7 +7793,7 @@
     });
     Object.keys(par).forEach(function (slug) {
       var e = ecartsDesJours(par[slug].sort(function (a, b) { return a - b; }));
-      sortie[slug] = seuilDeStagnation(e === null ? null : mediane(e), debutant === true);
+      sortie[slug] = seuilDeStagnation(e === null ? null : Modele().mediane(e), debutant === true);
     });
     return sortie;
   }
@@ -7912,7 +7906,7 @@
     var pasApres = function (i) {
       if (impose !== null && impose >= SEUIL_COMPTEUR) return impose;
       var e = ecartsDesJours(instantsListe.slice(0, i + 1).filter(function (t) { return t !== null; }));
-      return seuilDeStagnation(e === null ? null : mediane(e), debutantEnCours);
+      return seuilDeStagnation(e === null ? null : Modele().mediane(e), debutantEnCours);
     };
     var pasEcrit = SEUIL_COMPTEUR;
     liste.forEach(function (se, i) {
@@ -8091,7 +8085,7 @@
       var d = Math.round((t[i] - t[i - 1]) / 1000);
       if (d > 0 && d <= reposReelMax()) ecarts.push(d);
     }
-    var m = ecarts.length ? mediane(ecarts) : null;
+    var m = ecarts.length ? Modele().mediane(ecarts) : null;
     return m === null || m === undefined ? null : Math.round(m);
   }
   // L'habituel d'un exercice : la médiane des repos réels de ses dernières séances (`parSeance` : les séries de chaque séance,
@@ -8099,7 +8093,7 @@
   function reposReelHabituel(parSeance) {
     var l = (parSeance || []).map(reposReel);
     var vus = l.filter(function (v) { return v !== null; });
-    return { parSeance: l, habituel: vus.length ? Math.round(mediane(vus)) : null };
+    return { parSeance: l, habituel: vus.length ? Math.round(Modele().mediane(vus)) : null };
   }
 
   // 20/11/2026 (MOTEUR §9.52, I264) — la ligne du « Pourquoi » garde le FAIT (le repos réel est court) et ne dit plus de chiffre : le seul
@@ -8818,14 +8812,14 @@
         if (repriseSansRythme(joursCivilsEntre(t[j - 1], t[i]), o) !== AUCUNE_REPRISE) return true;
         continue;
       }
-      var habituel = mediane(ecarts);
+      var habituel = Modele().mediane(ecarts);
       if (habituel === null) continue;
       if (repriseApres(joursCivilsEntre(t[j - 1], t[i]), habituel, o) !== AUCUNE_REPRISE) return true;
     }
     return false;
   }
 
-  function medianeDeFatigue(valeurs) { return mediane(valeurs.map(function (v) { return v.valeur; })); }
+  function medianeDeFatigue(valeurs) { return Modele().mediane(valeurs.map(function (v) { return v.valeur; })); }
 
   // LE POIDS, dit seulement s'il y a au moins une pesée dans chaque fenêtre (la valeur du milieu de chacune).
   function poidsDeFatigue(pesees, f) {
@@ -8837,7 +8831,7 @@
       }).map(function (x) { return nombre(x.poids); });
     };
     var av = lire(f.ancien), ap = lire(f.recent);
-    return av.length && ap.length ? { avant: mediane(av), apres: mediane(ap) } : null;
+    return av.length && ap.length ? { avant: Modele().mediane(av), apres: Modele().mediane(ap) } : null;
   }
 
   // LA DÉTECTION. `d` : `{ jour, seances: [début ISO de toutes les séances], periodesAllegees: [{ debut, fin }],
@@ -8949,7 +8943,7 @@
       if (apres.length >= FATIGUE_SEANCES_MIN) rapports.push(medianeDeFatigue(apres) / a * 100);
     });
     if (!rapports.length) return null;
-    return { valeur: mediane(rapports) >= FATIGUE_RETOUR_PART - 1e-9 ? 1 : 0, jour: jourCivil(fermee), seance: null, debut: fermee };
+    return { valeur: Modele().mediane(rapports) >= FATIGUE_RETOUR_PART - 1e-9 ? 1 : 0, jour: jourCivil(fermee), seance: null, debut: fermee };
   }
 
   // ── « UNE SÉRIE DE MOINS JUSQU'À LA FIN DE TA SÈCHE » (la 3ᵉ réponse, en sèche) ──
@@ -15261,7 +15255,6 @@
     disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,
     RANGEMENT: RANGEMENT,
-    mediane: mediane,
     zoneParCle: zoneParCle,
     zoneDe: zoneDe,
     zoneRetenue: zoneRetenue,

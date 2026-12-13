@@ -2777,6 +2777,21 @@
     return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
   }
 
+  // 13/12/2026 (câblage P8) — TROIS petites notions qui s'écrivaient en copie : UNE fonction chacune, lue partout.
+  // La majuscule initiale (4 copies : annee, notes-ia, questionnaire, rendu).
+  function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+  // La médiane d'une liste de nombres déjà nettoyée ; vide : null ; longueur paire : la moyenne des deux du milieu
+  // (c'est ELLE qui produit les demi-entiers que MOTEUR §8.2 et §9.1.2 arrondissent AU-DESSUS).
+  function mediane(valeurs) {
+    var l = (valeurs || []).slice().sort(function (a, b) { return a - b; });
+    if (!l.length) return null;
+    var m = l.length >> 1;
+    return (l.length % 2) ? l[m] : (l[m - 1] + l[m]) / 2;
+  }
+  // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
+  var REGEX_ERREUR_RESEAU = /fetch|network|Failed to fetch|NetworkError/i;
+  function estErreurReseau(texte) { return REGEX_ERREUR_RESEAU.test(String(texte)); }
+
   // « et 1 autre exercice », « et 3 autres exercices ». Les DEUX mots
   // s'accordent — le second était resté au pluriel.
   function libelleAutres(n) {
@@ -4218,7 +4233,10 @@
     nomCourt: nomCourt,
     nomParle: nomParle,
     libelleAutres: libelleAutres,
-    enumerer: enumerer
+    enumerer: enumerer,
+    majuscule: majuscule,
+    mediane: mediane,
+    estErreurReseau: estErreurReseau
   };
 
   // Pas de module ES6 (contrainte du dépôt) : namespace global côté navigateur,

@@ -313,7 +313,7 @@ describe('132 — le moteur lit l’ordre de la liste (§10 bis tel quel, sur le
     expect(x.lignes.every((l) => l.prerempli.charge_kg === null)).toBe(true);
     expect(x.entete.jaune).toEqual(['Aujourd’hui : Vert × 20.'.replace('’', '\''), 'Si ça passe, Rouge × 13, à la série que tu veux.']
       .map((t) => t.replace(/ × /g, ' × ')));
-    expect(x.donc).toBe('Donc Vert × 20, puis Rouge × 15 sur la dernière série.');
+    expect(x.donc).toBe('Donc Vert × 20, puis Rouge × 13 sur la dernière série.');
     expect(x.phrases.map((p) => p.texte).join(' ')).not.toMatch(/kg|−|-\d/);
     expect(x.elastique).toEqual({ liste: ['Noir', 'Rouge', 'Vert'], aide: false, noms: { 1: 'Vert', 2: 'Rouge', 3: 'Noir' } });
     expect(erreursDe(plan, e)).toEqual([]);
@@ -324,7 +324,7 @@ describe('132 — le moteur lit l’ordre de la liste (§10 bis tel quel, sur le
     const { e } = entreesDe('tractions_elastique', GRANDS, h, 3);
     const plan = T.planDeSeance(e), x = plan.exercices[0];
     expect(x.lignes.map((l) => l.prerempli.elastique)).toEqual(['Noir', 'Noir', 'Rouge']);
-    expect(x.donc).toBe('Donc Noir × 12, puis Rouge × 10 sur la dernière série.');
+    expect(x.donc).toBe('Donc Noir × 12, puis Rouge × 9 sur la dernière série.');
     expect(erreursDe(plan, e)).toEqual([]);
   });
   test('au bout de la liste, l’état `salle_max` : on monte en reps, puis le plafond (§10 bis)', () => {

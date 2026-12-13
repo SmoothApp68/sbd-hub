@@ -120,8 +120,8 @@ describe('P8 — majuscule, médiane et erreur réseau n’ont qu’une source (
     expect(Mo.estErreurReseau('TypeError: Failed to fetch')).toBe(true);
     expect(Mo.estErreurReseau('Invalid login credentials')).toBe(false);
   });
-  test('le moteur relaie la même médiane', () => {
-    expect(require('../../v2/js/moteur.js').mediane([5, 1, 4, 2])).toBe(Mo.mediane([5, 1, 4, 2]));
+  test('le moteur n’exporte plus de médiane à lui', () => {
+    expect(require('../../v2/js/moteur.js').mediane).toBeUndefined();
   });
   test('aucune copie ne reste dans les sources', () => {
     const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js', f), 'utf8');

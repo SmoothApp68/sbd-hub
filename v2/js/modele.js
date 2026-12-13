@@ -2780,7 +2780,7 @@
   // La majuscule initiale (4 copies : annee, notes-ia, questionnaire, rendu).
   function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
   // La médiane d'une liste de nombres déjà nettoyée ; vide : null ; longueur paire : la moyenne des deux du milieu
-  // (c'est ELLE qui produit les demi-entiers que MOTEUR §8.2 et §9.1.2 arrondissent AU-DESSUS). Moteur.mediane la relaie.
+  // (c'est ELLE qui produit les demi-entiers que MOTEUR §8.2 et §9.1.2 arrondissent AU-DESSUS).
   function mediane(valeurs) {
     var l = (valeurs || []).slice().sort(function (a, b) { return a - b; });
     if (!l.length) return null;

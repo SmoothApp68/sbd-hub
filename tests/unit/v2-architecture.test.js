@@ -2122,7 +2122,7 @@ const NOTIONS = [
     raison: 'audit du 16/10/2026 (06 #16, 01 #14) : `ZONES_FORCE` et `ZONES_DE_BLOC` étaient deux listes identiques dans ' +
       'le moteur, et « lourd ou mix » s’écrivait en littéral dans le plan (la série de plus, I23, I48) et la démonstration.' },
   { notion: 'la médiane d’une liste de nombres', pr: '124-U1',
-    module: 'moteur.js', fonction: 'mediane', lecteurs: ['faits.js', 'routines.js'],
+    module: 'modele.js', fonction: 'mediane', lecteurs: ['moteur.js', 'equilibres.js', 'faits.js', 'routines.js'],
     raison: 'MOTEUR §8.2, §9.1.2 : la moyenne des deux du milieu pour une longueur paire ; les habitudes et le programme ' +
       'déduit la lisent, puis arrondissent par `Routines.arrondiDeduit`.' },
   // 185 (ECRAN-SAISIE « La question de vraisemblance », MOTEUR §9.2) — une saisie n'est pas forcément vraie.

@@ -1751,6 +1751,7 @@
   function reserveVisee(o) {
     var x = o || {};
     var z = typeof x.zone === 'string' ? x.zone : (x.zone && x.zone.cle) || null;
+    if (z !== null && Object.prototype.hasOwnProperty.call(ALIAS_DE_ZONE, z)) z = ALIAS_DE_ZONE[z];   // 13/12/2026 : une clé `volume` déjà écrite se lit hypertrophie
     if (z === null || !Object.prototype.hasOwnProperty.call(RESERVE_NORMALE, z)) return null;
     var role = x.role === undefined || x.role === null ? 'ligne' : x.role;
     if (!Object.prototype.hasOwnProperty.call(ROLES_A_RESERVE, role)) return null;

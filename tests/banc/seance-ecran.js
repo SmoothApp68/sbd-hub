@@ -18446,6 +18446,8 @@ const SETS_IMPORTES = [
       const pressee = await page.evaluate((j) => !!document.querySelector('#questionnaire-corps .q-puce[data-cle="' + j + '"][aria-pressed="true"]'), String(jours));
       if (!pressee) await cliquerR('.q-puce[data-cle="' + jours + '"]');
       await continuerR();
+      // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
+      if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
       await attendre(2200);
       return apercuR();
     };

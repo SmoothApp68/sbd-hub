@@ -9251,7 +9251,7 @@
 
   // LA ZONE PROPOSÉE POUR LE PREMIER BLOC (MOTEUR §9.22, 60-2b) : elle suit
   // l'OBJECTIF du questionnaire — Force ou Les deux → Lourd (la force se travaille
-  // lourde) ; Muscle, Forme ou sans réponse → Mix (le défaut d'avant). Une
+  // lourde) ; Muscle ou Forme → Mix ; sans réponse → Hypertrophie (12/12/2026). Une
   // PROPOSITION : la feuille du programme la laisse modifiable. Elle ne vaut que pour
   // un premier bloc ; le suivant garde sa règle fixe (`blocSuivant`). Pure, sans
   // lire le profil : l'appelant passe l'objectif.

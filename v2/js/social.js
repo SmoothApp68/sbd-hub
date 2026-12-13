@@ -1133,7 +1133,30 @@
     return d ? 'Le compte de ' + d.pseudo + ' est devenu privé : ta demande attend son accord.' : null;
   }
 
+  // ── Signaler un compte (13/12/2026, Google Play : signaler ET bloquer, dans l'app) ──
+  // Les motifs sont ceux que la base accepte (`signalements.motif`). Le signalé n'est jamais prévenu ; aucune séance n'est masquée.
+  var MOTIFS_SIGNALEMENT = [
+    { cle: 'contenu_choquant', libelle: 'Pseudo ou contenu choquant' },
+    { cle: 'harcelement', libelle: 'Harcèlement ou menaces' },
+    { cle: 'spam', libelle: 'Spam ou faux compte' },
+    { cle: 'autre', libelle: 'Autre' }
+  ];
+  var PHRASES_SIGNALEMENT = {
+    envoye: 'C’est envoyé. Je lis chaque signalement. Tu peux aussi bloquer ce compte : il ne te verra plus.',
+    plafond: 'Tu as déjà fait 10 signalements aujourd’hui. Réessaie demain.',
+    echec: 'Le signalement n’est pas parti. Réessaie quand le réseau revient.',
+    rechercheLimitee: 'Doucement : réessaie dans une minute.'
+  };
+  // La base répond par un message court (`signalement_plafond`, `recherche_limitee`) ; tout le reste est une panne.
+  function phraseDeRefusDeSignalement(e) {
+    var m = e && (e.message || e.details) ? String(e.message || e.details) : '';
+    return m.indexOf('signalement_plafond') >= 0 ? PHRASES_SIGNALEMENT.plafond : PHRASES_SIGNALEMENT.echec;
+  }
+  function rechercheLimitee(e) { return !!e && String(e.message || '').indexOf('recherche_limitee') >= 0; }
+
   var api = {
+    MOTIFS_SIGNALEMENT: MOTIFS_SIGNALEMENT, PHRASES_SIGNALEMENT: PHRASES_SIGNALEMENT,
+    phraseDeRefusDeSignalement: phraseDeRefusDeSignalement, rechercheLimitee: rechercheLimitee,
     MOI: MOI, INCONNU: INCONNU, DEMANDE: DEMANDE, SUIVI: SUIVI, MUTUEL: MUTUEL,
     CHAMPS_INTERDITS: CHAMPS_INTERDITS,
     cercleDe: cercleDe,

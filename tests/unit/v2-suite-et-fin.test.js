@@ -188,9 +188,9 @@ describe('PR 2 — I27 : la suite du constat a la zone choisie de la consigne', 
   }
   const I27 = (p) => T.verifierPlan(p).erreurs.filter((e) => e.indexOf('I27') === 0);
 
-  test('prémisse : C1 est en zone choisie (Hypertrophie)', () => {
-    expect(C1.correction).toBe('hypertrophie');
-    expect(k.zone).toBe('hypertrophie');
+  test('prémisse : C1 est en zone choisie (Mix : corrigé le 13/12/2026, zones 9-12)', () => {
+    expect(C1.correction).toBe('mix');
+    expect(k.zone).toBe('mix');
     expect(k.fondement.correction).toBeTruthy();
   });
 
@@ -204,7 +204,7 @@ describe('PR 2 — I27 : la suite du constat a la zone choisie de la consigne', 
     const p = plan(null);
     expect(p.exercices[0].constat).not.toBeNull();
     expect(I27(p)).toHaveLength(1);
-    expect(I27(p)[0]).toMatch(/zone choisie aucune, la consigne du jour hypertrophie/);
+    expect(I27(p)[0]).toMatch(/zone choisie aucune, la consigne du jour mix/);
   });
 
   test('une autre zone choisie pour la suite : I27 la voit aussi', () => {

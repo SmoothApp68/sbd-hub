@@ -50,19 +50,19 @@ describe('Moteur.grisCourt — le fait daté d’avant la décharge', () => {
     if (r.consigne.etat === 'progression') expect(esp(k)).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 12. Tu restes là.');
     else expect(k).toBeNull();   // une autre branche (test) : inchangée
   });
-  test('un verbe qui garde, avec « vers tes 15-20 », garde sa phrase entière après le fait daté', () => {
-    const gs = [g('a', j(11, 3), U(4, 12)), g('b', j(11, 10), U(4, 12)), g('c', j(11, 24), [[81.3, 12], [81.3, 12], [81.3, 12], [81.3, 11]]), DEC];
+  test('un verbe qui garde, avec « vers tes 13-20 », garde sa phrase entière après le fait daté', () => {
+    const gs = [g('a', j(11, 3), U(4, 11)), g('b', j(11, 10), U(4, 11)), g('c', j(11, 24), [[81.3, 11], [81.3, 11], [81.3, 11], [81.3, 10]]), DEC];
     const r = calcul(gs, { periodesAllegees: DECHARGE, reglage: 'franc', correction: 'series_longues' });
     const k = esp(M.grisCourt(r.consigne, AV, r.nonLues));
-    // Le verbe du coach reste celui du gris (ici, la cible 13 est sous le bas de la zone : « vers tes 15-20 ») ; seul le fait daté revient, une fois.
-    expect(k).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 12, 12, 12, 11. Tu restes à 81,3 kg × 13, vers tes 15-20.');
-    expect(esp(M.grisCourt(r.consigne, AV))).toBe('Tu restes à 81,3 kg × 13, vers tes 15-20.');
+    // Le verbe du coach reste celui du gris (ici, la cible 13 est sous le bas de la zone : « vers tes 13-20 ») ; seul le fait daté revient, une fois.
+    expect(k).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 11, 11, 11, 10. Tu restes à 81,3 kg × 12, vers tes 13-20.');
+    expect(esp(M.grisCourt(r.consigne, AV))).toBe('Tu restes à 81,3 kg × 12, vers tes 13-20.');
   });
   test('une cible qui BAISSE garde sa phrase entière, précédée du fait daté', () => {
-    const gs = [g('a', j(11, 3), U(4, 12)), g('b', j(11, 10), U(4, 12)), g('c', j(11, 24), [[81.3, 12], [81.3, 12], [81.3, 12], [81.3, 9]]), DEC];
+    const gs = [g('a', j(11, 3), U(4, 11)), g('b', j(11, 10), U(4, 11)), g('c', j(11, 24), [[81.3, 11], [81.3, 11], [81.3, 11], [81.3, 8]]), DEC];
     const r = calcul(gs, { periodesAllegees: DECHARGE, reglage: 'franc', correction: 'series_longues' });
     expect(esp(M.grisCourt(r.consigne, AV, r.nonLues)))
-      .toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 12, 12, 12, 9. Ta cible passe à 81,3 kg × 12, vers tes 15-20.');
+      .toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 11, 11, 11, 8. Ta cible passe à 81,3 kg × 11, vers tes 13-20.');
   });
   test('une cause « non lue » autre que la décharge ne change rien (sans coach)', () => {
     const sansCoach = g('d', j(12, 1), [[81.3, 10], [81.3, 10]]);

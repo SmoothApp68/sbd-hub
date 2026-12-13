@@ -29,11 +29,14 @@ const T = require('../../v2/js/plan.js');
 const { extraire } = require('./aide-profil-ecran.js');
 
 describe('§9.22 — la zone PROPOSÉE du premier bloc suit l’objectif', () => {
-  test('Force et Les deux → Lourd ; Muscle, Forme, sans réponse ou inconnu → Mix', () => {
+  test('Force et Les deux → Lourd ; Muscle et Forme → Mix ; sans réponse ou inconnu → Hypertrophie (12/12/2026)', () => {
     expect(M.zoneDuPremierBloc('force')).toBe('lourd');
     expect(M.zoneDuPremierBloc('les_deux')).toBe('lourd');
-    ['muscle', 'forme', null, undefined, '', 'autre', 0].forEach((v) => {
+    ['muscle', 'forme'].forEach((v) => {
       expect([v, M.zoneDuPremierBloc(v)]).toEqual([v, 'mix']);
+    });
+    [null, undefined, '', 'autre', 0].forEach((v) => {
+      expect([v, M.zoneDuPremierBloc(v)]).toEqual([v, 'hypertrophie']);
     });
   });
 
@@ -63,13 +66,13 @@ describe('§9.22 — la zone PROPOSÉE du premier bloc suit l’objectif', () =>
       return { ctx, ouvrir: (dossier, depuis) => { vm.runInContext('ouvrirProgramme(d, depuis)', Object.assign(ctx, { d: dossier, depuis: depuis || null })); return ctx.programmeEnCours; } };
     }
 
-    test.each([['force', 'lourd'], ['les_deux', 'lourd'], ['muscle', 'mix'], ['forme', 'mix'], [null, 'mix']])(
+    test.each([['force', 'lourd'], ['les_deux', 'lourd'], ['muscle', 'mix'], ['forme', 'mix'], [null, 'hypertrophie']])(
       '⚠️ DISCRIMINANT — premier bloc, objectif %s → la feuille propose %s', (objectif, zone) => {
         expect(bac({ objectif }).ouvrir('Force').zone).toBe(zone);
       });
 
-    test('sans profil lu (null), la zone proposée reste Mix', () => {
-      expect(bac(null).ouvrir('Force').zone).toBe('mix');
+    test('sans profil lu (null), la zone proposée est Hypertrophie', () => {
+      expect(bac(null).ouvrir('Force').zone).toBe('hypertrophie');
     });
 
     test('un bloc AJUSTÉ (`depuis`) prend la règle fixe du suivant, pas l’objectif', () => {

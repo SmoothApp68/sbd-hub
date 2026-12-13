@@ -4637,3 +4637,5 @@ Décision d'Aurélien après revue : aucune source ne porte « une baisse de 2 �
 ### Delta du 12/12/2026 — la charge effective, une seule formule du tonnage au poids du corps
 
 Voir REGLES-DE-COMPTAGE §4 (delta du 12/12/2026). `Modele.chargeEffective(serie, fiche, poidsKg)` rend `{ kg, raison }` ; `Bilan.volumeDetail(series, { fiche, poids })` somme et compte les séries laissées dehors faute de poids (`nonComptees`) ; `faits.recapDeLaSeance` et `detailDeLaSeance` (`non_comptees`), `bilans.js` (`tonnes.nonComptees`) le lisent. Aucun invariant. Test : `tests/unit/v2-charge-effective.test.js`.
+
+> **Delta du 13/12/2026 (décision d'Aurélien du 12/12 : « sans objectif » → Hypertrophie, pas Mix) — le premier bloc de « sans réponse ».** `Modele.SPECIALITES.sans_reponse.blocs` : `premier` = **Hypertrophie (8-10)** et `menu` = `complet` (Hypertrophie entre au menu, I37) ; le bloc SUIVANT ne change pas (règle `intensifier`, inchangée : à rejuger, Muscle alterne Mix ⇄ Hypertrophie). Les autres champs de la fiche ne changent pas. Tests : `v2-specialite`, `v2-objectif`, `v2-bloc-hypertrophie`.

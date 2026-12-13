@@ -23,8 +23,8 @@ const VERITE = {
   'programme.cycles': [true, false, true, false, false, false],
   'programme.ratios': [true, false, true, false, false, false],
   'programme.entretienForce': [false, true, false, false, true, true],
-  'blocs.menu': ['force', 'complet', 'complet', 'force', 'force', 'force'],
-  'blocs.premier': [L, M, L, M, M, M],
+  'blocs.menu': ['force', 'complet', 'complet', 'force', 'force', 'complet'],
+  'blocs.premier': [L, M, L, M, M, H],   // sans_reponse : Hypertrophie (décision du 12/12/2026)
   'blocs.suivant': ['intensifier', 'alterner', 'intensifier', 'mix', 'intensifier', 'intensifier'],
   'blocs.grosseParDefaut': [false, false, true, false, false, false],
   'blocs.grosseSurHypProposee': [false, true, false, false, false, false],

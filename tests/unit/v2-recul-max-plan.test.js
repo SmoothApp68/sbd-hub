@@ -194,11 +194,11 @@ describe('251 D3 — le recul validé porte la visée du bloc', () => {
       const apres = T.planDeSeance(e).exercices[0];
       expect(apres.lignes[2].fantome.charge).toBe(avant.lignes[2].fantome.charge);
       expect(apres.reculs.pct).toBe(avant.reculs.pct);
-      expect(apres.reculs.vise).toBe(8);
+      expect(apres.reculs.vise).toBe(9);
       propre(T.planDeSeance(e), e);
     });
   });
-  test('défense — un 1er recul validé qui porte déjà un faux `reps_visees: 5` : le 2e recul reste à la charge de 8 reps', () => {
+  test('défense — un 1er recul validé qui porte déjà un faux `reps_visees: 5` : le 2e recul reste à la charge de 9 reps', () => {
     let se = valider(route(), 'franc', 0, 155, 3);
     const avant = T.planDeSeance(ent(se, 'franc')).exercices[0];
     // on écrit le 1er recul comme avant le correctif : typé recul, MAIS visée de la routine

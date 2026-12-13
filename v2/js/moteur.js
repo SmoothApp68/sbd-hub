@@ -3133,7 +3133,10 @@
 
     var lo = zone.bas;
     var hi = zone.haut;
-    var vise = cible(Math.min(niv + 1, hi));
+    // 13/12/2026 (décision d'Aurélien, MOTEUR §9.22 delta) — LA PREMIÈRE SÉANCE APRÈS UNE DÉCHARGE RECONFIRME LE NIVEAU D'AVANT : la séance
+    // allégée est neutre (elle ne sert jamais de référence), mais la reprise ne vise pas une rep de plus que la dernière séance normale
+    // (96 × 8 refait avant de viser 96 × 9). Sous le haut de la zone seulement : au haut, la montée de charge suit sa règle.
+    var vise = cible(Math.min(niv + (opt.reconfirme === true && niv < hi ? 0 : 1), hi));
 
     // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
     var essaisDuGros = function (g) {
@@ -11943,6 +11946,19 @@
       return Object.assign({}, g, { series: series.filter(function (x) { return !x || !T.estTravail(x) || x === meilleure; }) });
     });
   }
+  // La séance la plus récente avant `avant` est une décharge (marque `decharge`, posée par `sansLesAllegees`) ET une séance normale l'a précédée :
+  // la prochaine séance est « la première après la décharge ». UNE fonction, lue par `consigneDExerciceCalcul` seulement.
+  function premiereApresDecharge(seances, avant) {
+    var t = instant(avant), derniere = null, normale = false;
+    (seances || []).forEach(function (se) {
+      var d = instant(se && se.debut);
+      if (d === null || (t !== null && d >= t)) return;
+      if (derniere === null || d > instant(derniere.debut)) derniere = se;
+      if (se.neutre !== true) normale = true;
+    });
+    return derniere !== null && derniere.decharge === true && derniere.neutre === true && normale;
+  }
+
   function consigneDExerciceCalcul(groupes, etat, avant, options) {
     var o = options || {};
     if (o.edition) return null;
@@ -11999,6 +12015,8 @@
     // reste : ce qui suit lit la consigne plafonnée.
     var consigne = consigneApresAFond(seances, avant,
       { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null,
+        // 13/12/2026 — la dernière séance d'avant est une décharge (neutre) précédée d'une séance normale : la reprise reconfirme (`premiereApresDecharge`).
+        reconfirme: premiereApresDecharge(seances, avant),
         lestReponse: o.lestReponse, lestPossible: o.lestPossible, salle: o.salle || null, rallonge: o.rallonge || null, echelle: o.echelle === true,
         // 02/12/2026 — l'exercice est une ISOLATION (l'app le lit sur le catalogue) : le plancher du gros cran est 8, pas 6 (MOTEUR §9.7).
         isolation: o.isolation === true,

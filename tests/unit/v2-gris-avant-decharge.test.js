@@ -34,13 +34,18 @@ describe('Moteur.grisCourt — le fait daté d’avant la décharge', () => {
   test('le défaut mesuré : sans nonLues, « Tu restes à 81,3 kg × 12. » sans date', () => {
     const r = calcul(NORMALES.concat([DEC]), { periodesAllegees: DECHARGE });
     expect(r.consigne.etat).toBe('progression');
-    expect(esp(M.grisCourt(r.consigne, AV))).toBe('Tu restes à 81,3 kg × 12.');
+    // 13/12/2026 : la 1re séance après la décharge reconfirme le niveau d'avant (11), elle ne vise plus 12.
+    expect(esp(M.grisCourt(r.consigne, AV))).toBe('Ta cible passe à 81,3 kg × 11.');
   });
   test('avec la décharge non lue : « Avant ta décharge, le 24 nov. : … Tu restes là. », la même consigne', () => {
     const r = calcul(NORMALES.concat([DEC]), { periodesAllegees: DECHARGE });
     expect(r.nonLues.map((x) => x.cause)).toEqual(['decharge']);
-    expect(esp(M.grisCourt(r.consigne, AV, r.nonLues))).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 12, 11, 11, 11. Tu restes là.');
-    expect(r.consigne).toEqual(calcul(NORMALES).consigne);
+    expect(esp(M.grisCourt(r.consigne, AV, r.nonLues))).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 12, 11, 11, 11. Ta cible passe à 81,3 kg × 11.');
+    // La consigne est celle d'avant la décharge, une rep de moins : la reprise reconfirme (13/12/2026).
+    const avant = calcul(NORMALES).consigne;
+    expect(r.consigne.etat).toBe(avant.etat);
+    expect(r.consigne.ligne.vise).toBe(avant.ligne.vise - 1);
+    expect(r.consigne.ligne.charge).toBe(avant.ligne.charge);
   });
   test('séries toutes égales : exactement la maquette « Avant ta décharge, le 24 nov. : 81,3 kg × 12. Tu restes là. »', () => {
     const gs = [g('a', j(11, 10), U(4, 11)), g('b', j(11, 17), U(4, 11)), g('c', j(11, 24), U(4, 12)), DEC];
@@ -55,8 +60,8 @@ describe('Moteur.grisCourt — le fait daté d’avant la décharge', () => {
     const r = calcul(gs, { periodesAllegees: DECHARGE, reglage: 'franc', correction: 'series_longues' });
     const k = esp(M.grisCourt(r.consigne, AV, r.nonLues));
     // Le verbe du coach reste celui du gris (ici, la cible 13 est sous le bas de la zone : « vers tes 13-20 ») ; seul le fait daté revient, une fois.
-    expect(k).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 11, 11, 11, 10. Tu restes à 81,3 kg × 12, vers tes 13-20.');
-    expect(esp(M.grisCourt(r.consigne, AV))).toBe('Tu restes à 81,3 kg × 12, vers tes 13-20.');
+    expect(k).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 11, 11, 11, 10. Ta cible passe à 81,3 kg × 11, vers tes 13-20.');
+    expect(esp(M.grisCourt(r.consigne, AV))).toBe('Ta cible passe à 81,3 kg × 11, vers tes 13-20.');
   });
   test('une cible qui BAISSE garde sa phrase entière, précédée du fait daté', () => {
     const gs = [g('a', j(11, 3), U(4, 11)), g('b', j(11, 10), U(4, 11)), g('c', j(11, 24), [[81.3, 11], [81.3, 11], [81.3, 11], [81.3, 8]]), DEC];

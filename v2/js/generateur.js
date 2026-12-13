@@ -1440,6 +1440,12 @@
     return !f.habilete && !estBarreLourde(slug, cat) && contient(MESURES_COMBLABLES, f.mesure);
   }
 
+  // Le plafond de séries fractionnaires d'un muscle pour un AJOUT du complément (une seule fonction : `completer` et son contrôle V5 la lisent).
+  function plafondDeLAjout(m, prio, seche) {
+    var z = racine.THSemaine.zoneDuMuscle(m), T = racine.THModele.PLAFONDS_DE_SERIES;
+    return z && contient(liste(prio), z.cle) && !seche ? T.priorite : T.semaine;
+  }
+
   function completer(entree) {
     var Semaine = racine.THSemaine;
     var e = entree || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {}, fois = e.fois || {};
@@ -1500,13 +1506,18 @@
       cibles.push(m);
     });
 
+    // 13/12/2026 — le PLAFOND (`Modele.PLAFONDS_DE_SERIES`, la même table que la construction par cibles) borne aussi un AJOUT : un muscle
+    // d'une zone prioritaire (hors sèche) monte jusqu'au plafond « priorité », les autres jusqu'au plafond de la semaine. Un volume DÉJÀ
+    // au-dessus (la personne le fait) n'est jamais retiré (V1) : seul l'ajout est borné.
+    var plafondDe = function (m) { return plafondDeLAjout(m, prio, seche); };
+
     // Ajouter `n` séries de `slug` dans `r` : aucun muscle au-dessus de son plus haut volume (S + K), ni de ~11 dans
     // la séance (s) ; la séance au plus sa taille habituelle + 2 (K).
     var permis = function (slug, n, v, r) {
       var p = ponderes(slug);
       for (var k = 0; k < p.length; k++) {
         var f = vol[p[k].muscle];
-        if (f && (v[p[k].muscle] || 0) + p[k].poids * n > f.max + 1e-9) return false;
+        if (f && (v[p[k].muscle] || 0) + p[k].poids * n > Math.min(f.max, plafondDe(p[k].muscle)) + 1e-9) return false;
         if (dansSeance(r, p[k].muscle) + p[k].poids * n > PAR_SEANCE + 1e-9) return false;
       }
       return taille(r) + n <= hab.taille_de_seance + MARGE_SEANCE;
@@ -1616,7 +1627,7 @@
 
   // LES INVARIANTS DU COMPLÉMENT (§5 quater.3) : V1 rien n'est retiré ; V2 aucune habileté ajoutée ; V3 aucune barre
   // lourde ajoutée ; V4 aucune séance au-delà de sa taille habituelle + 2 (sauf si elle l'était déjà) ; V5 aucun muscle
-  // poussé au-dessus de son plus haut volume par un ajout. Rend la liste des fautes (vide : le complément tient).
+  // poussé au-dessus de son plus haut volume par un ajout ; V6 aucun muscle poussé au-dessus du plafond de séries par un ajout. Rend la liste des fautes (vide : le complément tient).
   function verifierComplement(entree, sortie) {
     var Semaine = racine.THSemaine;
     var e = entree || {}, s = sortie || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {};
@@ -1657,6 +1668,8 @@
     MUSCLES.forEach(function (m) {
       var f = vol[m];
       if (f && tot[m] > Math.max(f.max, tot0[m]) + 1e-9) fautes.push('V5 ' + m + ' au-dessus de son plus haut volume');
+      // V6 (13/12/2026) — le plafond borne l'AJOUT : jamais plus haut que le plafond, sauf ce que la personne faisait déjà.
+      if (f && tot[m] > Math.max(plafondDeLAjout(m, e.priorites, (e.profil || {}).phase === 'seche'), tot0[m]) + 1e-9) fautes.push('V6 ' + m + ' au-dessus du plafond');
     });
     return fautes;
   }

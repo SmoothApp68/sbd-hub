@@ -2633,7 +2633,7 @@
     // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
     phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
       ? vue.pesees.nombre + ' pesées en huit semaines.'
-      : 'Pas assez de pesées : ' + vue.pesees.nombre + ' en huit semaines. Une par semaine suffit.'));
+      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app.'));
     cible.appendChild(phase);
 
     // Tous tes exercices.

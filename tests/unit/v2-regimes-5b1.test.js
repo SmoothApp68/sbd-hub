@@ -188,14 +188,15 @@ describe('B2 : une médiane, deux bornes — `ecartDuRythme` est inchangée', ()
       .filter((t, i, a) => { if (!i) return true; const d = new Date(t), p = new Date(a[i - 1]); return d.getFullYear() !== p.getFullYear() || d.getMonth() !== p.getMonth() || d.getDate() !== p.getDate(); });
     if (dates.length < 2) return 7;
     const ec = [];
-    for (let i = 1; i < dates.length; i++) ec.push((dates[i] - dates[i - 1]) / 86400000);
+    const jour = (x) => { const d = new Date(x); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };   // 12/12/2026 : un écart se compte en jours civils
+    for (let i = 1; i < dates.length; i++) ec.push(jour(dates[i]) - jour(dates[i - 1]));
     const s = ec.slice(-8).sort((a, b) => a - b), k = s.length >> 1;
     const m = s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
     return Math.min(14, Math.max(1, m));
   };
   let g = 7;
   const al = () => { g = (g * 1664525 + 1013904223) >>> 0; return g / 4294967296; };
-  test('mêmes valeurs que main sur des histoires de cadence 0,5 à 30 jours, avec gigue', () => {
+  test('mêmes valeurs que la formule d’avant, écarts comptés en jours civils, sur des histoires de cadence 0,5 à 30 jours, avec gigue', () => {
     [0.5, 1, 2, 3.5, 7, 10, 14, 21, 30].forEach((cad) => {
       for (let h = 0; h < 25; h++) {
         const n = Math.floor(al() * 14);

@@ -97,3 +97,14 @@ describe('P6 — un seul rythme réel (12/12/2026)', () => {
     expect(src).toMatch(/var habituelles = habitudes\(c\);/);
   });
 });
+
+describe('P7 — l’absence et les écarts habituels se comptent en jours civils (12/12/2026)', () => {
+  test('12 jours civils (12,5 en 24 h) après un rythme de 4 jours : pile 3 × 4, ce n’est pas une coupure (règle stricte, §12.6)', () => {
+    const Moteur = require('../../v2/js/moteur.js');
+    const seances = [0, 4, 8, 12].map((j) => ({ debut: new Date(2026, 5, 1 + j, 10, 0).toISOString() }));
+    const avant12 = new Date(2026, 5, 13 + 12, 22, 0).toISOString();    // 12 jours civils après la dernière (12 j 12 h)
+    const avant13 = new Date(2026, 5, 13 + 13, 8, 0).toISOString();     // 13 jours civils (12 j 22 h)
+    expect(Moteur.repriseDe(seances, avant12, {})).not.toBe(Moteur.repriseDe(seances, avant13, {}));
+    expect(Moteur.repriseDe(seances, avant12, {})).toBe('aucune');
+  });
+});

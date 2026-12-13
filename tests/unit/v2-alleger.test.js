@@ -61,7 +61,7 @@ describe('174 — la proposition, selon la zone et les séries', () => {
     expect(M.propositionAlleger(k('mix', 80), CRANS, 3).charge).toBeNull();
   });
   test('zone muscle, 2 séries : le cran en dessous, au bas de la zone', () => {
-    expect(M.propositionAlleger(k('volume', 107), CRANS, 2)).toEqual({ mode: 'cran', routine: 2, series: 2, charge: 105, vise: 10 });
+    expect(M.propositionAlleger(k('hypertrophie', 107), CRANS, 2)).toEqual({ mode: 'cran', routine: 2, series: 2, charge: 105, vise: 9 });
   });
   test('zone force (haut <= 5) : P x 0,95 au cran, séries gardées', () => {
     expect(M.propositionAlleger(k('lourd', 140), { cran: 137.5, cinq: 132.5 }, 4))
@@ -104,7 +104,7 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
   test('2 séries, zone muscle : un cran plus bas, au bas de la zone ; la zone force : « Garder la charge »', () => {
     const d = decor({ series: 2 });
     expect(d.p.exercices[0].escalier.carte.mode).toBe('cran');
-    expect(plat(d.p.exercices[0].escalier.carte.detail)).toMatch(/un cran plus bas, 105 kg × 10 \(le bas de ta zone\), sans dégressive/);
+    expect(plat(d.p.exercices[0].escalier.carte.detail)).toMatch(/un cran plus bas, 105 kg × 9 \(le bas de ta zone\), sans dégressive/);
     sansErreur(d);
     const f = decor({ consigne: { zone: 'lourd', palier: 140, ligne: { charge: 140, vise: 4 }, haut: null }, crans: { cran: 137.5, cinq: 132.5 } });
     expect(f.p.exercices[0].escalier.carte.mode).toBe('force');

@@ -19,7 +19,7 @@ describe('fourchettes de reps', () => {
   test('le texte vient de la table ZONES, identique à avant', () => {
     expect(M.fourchetteDe('lourd')).toBe('3-5');
     expect(M.fourchetteDe('mix')).toBe('6-8');
-    expect(M.fourchetteDe('hypertrophie')).toBe('8-10');
+    expect(M.fourchetteDe('hypertrophie')).toBe('9-12');
     expect(M.fourchetteDe('inconnue')).toBeNull();
     M.ZONES.forEach((z) => expect(M.fourchetteDe(z.cle)).toBe(z.bas + '-' + z.haut));
   });

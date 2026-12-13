@@ -8069,9 +8069,21 @@ const SETS_IMPORTES = [
     ok('[O] l’étiquette dit d’où vient la zone : « Hypertrophie (clé volume d’avant) · ta routine »',
       (await puceO()) && (await puceO()).texte === '9-12\u00a0reps · réserve\u00a01' && (await puceO()).balise === 'BUTTON',   // 200-3 : une puce, le nom de la zone est dans la feuille
       JSON.stringify(await puceO()) + ' (sans plan : ' + JSON.stringify(puceSansPlan) + ')');
+    // 13/12/2026 (quatre zones) : la zone par défaut du Terre est elle-même Hypertrophie 9-12 ; la clé `volume` du plan la
+    // retrouve donc à l'identique. Le discriminant compare deux zones de plan (Mix, Hypertrophie) : la consigne doit suivre le plan, et l'une au moins doit différer du défaut.
+    await abandonner();
+    ligneTerre.zone = 'mix';
+    await aller('/saisie');
+    await demarrerRoutine('Terre');
+    const avecPlanMix = await enTeteO();
+    await abandonner();
+    ligneTerre.zone = 'volume';
+    await aller('/saisie');
+    await demarrerRoutine('Terre');
     ok('[O] la consigne est celle de la zone du plan, pas celle de la correction d’exercice',
-      JSON.stringify(avecPlan) !== JSON.stringify(sansPlan) && avecPlan.length > 0,
-      JSON.stringify(sansPlan) + ' → ' + JSON.stringify(avecPlan));
+      JSON.stringify(avecPlanMix) !== JSON.stringify(avecPlan) && avecPlanMix.length > 0 && avecPlan.length > 0 &&
+        (JSON.stringify(avecPlanMix) !== JSON.stringify(sansPlan) || JSON.stringify(avecPlan) !== JSON.stringify(sansPlan)),
+      JSON.stringify(sansPlan) + ' → ' + JSON.stringify(avecPlanMix) + ' (volume : ' + JSON.stringify(avecPlan) + ')');
 
     await page.click('.legende-exo .puce-zone');
     await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .option-zone')), 6000);

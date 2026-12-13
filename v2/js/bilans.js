@@ -299,6 +299,18 @@
     var index = {};
     exercices.forEach(function (x) { if (x && x.slug) index[x.slug] = x; });
     var nomDe = function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; };
+    // LE TONNAGE (12/12/2026) : la charge effective (`Modele.chargeEffective`, la seule formule), séance par séance : le poids du corps est
+    // celui DU JOUR de la séance (`Poids.poidsALaDate`, au plus `PDC_JOURS` jours). `nonComptees` : les séries au poids du corps sans poids connu.
+    var pesees = (e.pesees || []).map(function (p) { return { date: p.jour, poids_kg: p.poids }; });
+    var volumeDe = function (liste) {
+      var kg = 0, non = 0;
+      (liste || []).forEach(function (s) {
+        var pp = Po().poidsALaDate(pesees, s.jour, { jours: Mo().PDC_JOURS });
+        var d = Bi().volumeDetail(s.series, { fiche: function (slug) { return index[slug] || null; }, poids: pp ? pp.poids : null });
+        kg += d.kg; non += d.nonComptees;
+      });
+      return { kg: Math.round(kg * 100) / 100, nonComptees: non };
+    };
 
     // Les séances jusqu'à la fin, et leurs séries de travail datées.
     var seances = (e.seances || []).filter(function (s) { return s && s.jour && s.jour <= fin; });
@@ -324,14 +336,12 @@
                    vide: !muscuIci.length };
 
     // Les tonnes, et l'équivalence.
-    var kg = Bi().volumeKg(seriesIci);
-    sortie.tonnes = { kg: kg, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
+    var vIci = volumeDe(ici), kg = vIci.kg;
+    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
                       avant: null, ecart: null };
     // Les tonnes de la période d'avant (98) : la seule comparaison que montre le mois.
     if (cmp.mode === 'precedente') {
-      var avantSeries = [];
-      seances.forEach(function (s) { if (dans(s.jour, cmp.avant)) (s.series || []).forEach(function (x) { if (x) avantSeries.push(x); }); });
-      sortie.tonnes.avant = Bi().volumeKg(avantSeries);
+      sortie.tonnes.avant = volumeDe(seances.filter(function (s) { return dans(s.jour, cmp.avant); })).kg;
       sortie.tonnes.ecart = kg - sortie.tonnes.avant;
     }
 
@@ -345,9 +355,7 @@
     // Mois par mois (jusqu'au mois d'aujourd'hui), le plus lourd, le mois en cours.
     var parMois = [], m = moisDe(periode.debut), mFin = moisDe(fin);
     while (m <= mFin) {
-      var lesSiennes = [];
-      ici.forEach(function (s) { if (moisDe(s.jour) === m) (s.series || []).forEach(function (x) { if (x) lesSiennes.push(x); }); });
-      parMois.push({ mois: m, kg: Bi().volumeKg(lesSiennes) });
+      parMois.push({ mois: m, kg: volumeDe(ici.filter(function (s) { return moisDe(s.jour) === m; })).kg });
       m = moisSuivant(m);
     }
     var lourd = null;
@@ -421,7 +429,7 @@
     // La séance la plus lourde (à égalité, la première).
     var lourde = null;
     ici.forEach(function (s) {
-      var v = Bi().volumeKg(s.series);
+      var v = volumeDe([s]).kg;
       if (v > 0 && (!lourde || v > lourde.kg)) lourde = { id: s.id, jour: s.jour, titre: s.titre || null, kg: v };
     });
     sortie.seance = lourde;

@@ -62,19 +62,24 @@
     return (seances || []).filter(function (s) { return s && cleMois(s.debut) === mois; });
   }
 
-  // Le volume soulevé : charge × reps des séries de travail, charges
-  // POSITIVES seulement (ni le corps, ni une aide).
-  function volumeKg(series) {
-    var v = 0;
+  // Le volume soulevé : la charge EFFECTIVE (`Modele.chargeEffective`, la seule formule) × reps des séries de travail.
+  // `ctx` (facultatif) : `{ fiche(slug), poids }` — la fiche du catalogue d'un exercice et le poids du corps DU JOUR de ces séries
+  // (une seule journée par appel). Sans `ctx`, ou sur un exercice sans `coef_pdc`, la charge saisie compte (barre, machine).
+  // `volumeDetail` rend aussi `nonComptees` : les séries au poids du corps dont le poids du jour est inconnu (jamais un « 0 t » silencieux).
+  function volumeDetail(series, ctx) {
+    var v = 0, non = 0;
     (series || []).forEach(function (s) {
       if (!Mo().estTravail(s)) return;
-      var c = Number(s.charge_kg), r = Number(s.reps);
-      if (s.charge_kg === null || s.charge_kg === undefined || !isFinite(c) || c <= 0) return;
+      var r = Number(s.reps);
       if (s.reps === null || s.reps === undefined || !isFinite(r) || r <= 0) return;
-      v += c * r;
+      var fiche = ctx && ctx.fiche ? ctx.fiche(s.exercise_slug) : null;
+      var e = Mo().chargeEffective(s, fiche, ctx ? ctx.poids : null);
+      if (e.kg === null) { if (e.raison === 'poids') non++; return; }
+      v += e.kg * r;
     });
-    return Math.round(v * 100) / 100;
+    return { kg: Math.round(v * 100) / 100, nonComptees: non };
   }
+  function volumeKg(series, ctx) { return volumeDetail(series, ctx).kg; }
 
   // ⚠️ LE COMPTE DES PARIS VÉRIFIÉS ET TENUS, UNE FOIS (71) : le bilan du mois
   // et le récap de fin de séance (ECRAN-SAISIE §7 septies.4 bis) le lisent ici.
@@ -268,6 +273,7 @@
     moisEcoule: moisEcoule,
     seancesDuMois: seancesDuMois,
     volumeKg: volumeKg,
+    volumeDetail: volumeDetail,
     bilanDuMois: bilanDuMois,
     compterParis: compterParis,
     compteLe: compteLe,

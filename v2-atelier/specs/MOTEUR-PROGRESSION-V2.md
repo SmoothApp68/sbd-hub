@@ -4633,3 +4633,7 @@ Décision d'Aurélien après revue des règles « gardées » : le plafond d'un 
 ### Delta du 12/12/2026 — la phrase « baisse attendue en sèche » est retirée (§9.34, I107)
 
 Décision d'Aurélien après revue : aucune source ne porte « une baisse de 2 à 5 % des charges en sèche » (Garthe 2011 suit la masse maigre ; Murphy et Koehler 2022 trouvent des gains de force comparables avec ou sans déficit). La phrase (« Tes séries baissent un peu » / « … une baisse jusqu'à 5 % est attendue : tu manges moins… »), `baisseAttendue` du plan, `Moteur.baisseAttendue`, `phraseBaisseAttendue`, la source `seche.baisse` et l'invariant I107 sont supprimés, SANS remplacement : sous 5 %, aucune carte et aucune phrase. La carte de baisse (plus de 5 % sur 4 exercices et 40 % des suivis, §14.11) ne change pas ; I108 reste (`Plan.verifierBaisseEnSeche`). Le coach ne baisse toujours jamais le volume d'office en sèche.
+
+### Delta du 12/12/2026 — la charge effective, une seule formule du tonnage au poids du corps
+
+Voir REGLES-DE-COMPTAGE §4 (delta du 12/12/2026). `Modele.chargeEffective(serie, fiche, poidsKg)` rend `{ kg, raison }` ; `Bilan.volumeDetail(series, { fiche, poids })` somme et compte les séries laissées dehors faute de poids (`nonComptees`) ; `faits.recapDeLaSeance` et `detailDeLaSeance` (`non_comptees`), `bilans.js` (`tonnes.nonComptees`) le lisent. Aucun invariant. Test : `tests/unit/v2-charge-effective.test.js`.

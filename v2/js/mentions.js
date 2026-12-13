@@ -6,7 +6,7 @@
 
   var A_COMPLETER = 'À COMPLÉTER';
   // Le contact de l'éditeur. Tant qu'il vaut le marqueur, rien ne s'affiche à l'écran.
-  var CONTACT = A_COMPLETER;
+  var CONTACT = 'aurelien.cofypro@gmail.com';   // provisoire (13/12/2026) : Aurélien le remplacera par une adresse dédiée
   var AGE_MINIMUM = 18;
 
   var SANTE = 'TrainHub t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal, et note-le : le coach adaptera la suite. L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';

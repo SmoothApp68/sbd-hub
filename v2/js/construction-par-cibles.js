@@ -47,9 +47,9 @@
 
   var REGLAGES = ['leger', 'standard', 'charge'];
   var REGLAGE_DES_GROS = { leger: [8, 10], standard: [11, 13], charge: [14, 18] };   // K, décision d'Aurélien (11/12)
-  var PLAFOND = 20;                    // K : séries fractionnaires par muscle et par semaine
-  var PLAFOND_PRIORITE = 22;           // K : un muscle en priorité
-  var PLAFOND_CHARGE = 18;             // K : « chargé » ne dépasse jamais 18, priorité comprise (décision d'Aurélien, 11/12)
+  var PLAFOND = racine.THModele.PLAFONDS_DE_SERIES.semaine;        // K : séries fractionnaires par muscle et par semaine (`Modele.PLAFONDS_DE_SERIES`)
+  var PLAFOND_PRIORITE = racine.THModele.PLAFONDS_DE_SERIES.priorite;   // K : un muscle en priorité
+  var PLAFOND_CHARGE = racine.THModele.PLAFONDS_DE_SERIES.charge;       // K : « chargé » ne dépasse jamais 18, priorité comprise (décision d'Aurélien, 11/12)
   // (Le plafond de 26 de la spécialisation est reporté à la PR 5 : il reste un fait AFFICHÉ, jamais bloquant.)
 
   function liste(x) { return Array.isArray(x) ? x : []; }

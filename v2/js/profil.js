@@ -1351,7 +1351,7 @@
 
   // `profiles_rythme_borne` : 10 à 300 minutes (les durées PROPOSÉES au profil
   // en sont un sous-ensemble ; celles du questionnaire vont jusqu'à 120).
-  var DUREE_MIN = 10, DUREE_MAX = 300;
+  var DUREE_MIN = racine.THModele.BORNES_DE_DUREE_DE_SEANCE.min, DUREE_MAX = racine.THModele.BORNES_DE_DUREE_DE_SEANCE.max;
 
   // ══ LA PRÉPARATION DES CHAMPS — UNE FOIS, POUR LE QUESTIONNAIRE ET LE PROFIL ═
   //

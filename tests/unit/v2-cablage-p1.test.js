@@ -197,3 +197,22 @@ describe('P12 — les espaces insécables lus d’une seule façon (13/12/2026)'
     expect(src).not.toMatch(/replace\(\/\[\\u00a0\\u202f\]\/g, ' '\)/);
   });
 });
+
+describe('P13 — les bornes de durée et les plafonds de séries n’ont qu’une source (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js', f), 'utf8');
+  test('valeurs', () => {
+    expect(Mo.BORNES_DE_DUREE_DE_SEANCE).toEqual({ min: 10, max: 300 });
+    expect(Mo.PLAFONDS_DE_SERIES).toEqual({ semaine: 20, priorite: 22, specialisation: 26, charge: 18 });
+  });
+  test('plus de nombre écrit à la main', () => {
+    expect(lire('equilibres.js')).not.toMatch(/DUREE_MIN = 10|DUREE_MAX = 300/);
+    expect(lire('profil.js')).not.toMatch(/DUREE_MIN = 10|DUREE_MAX = 300/);
+    expect(lire('construction.js')).not.toMatch(/PLAFOND_SEMAINE = 20|PLAFOND_PRIORITE = 22|PLAFOND_SPECIALISATION = 26/);
+    expect(lire('construction-par-cibles.js')).not.toMatch(/PLAFOND = 20|PLAFOND_PRIORITE = 22|PLAFOND_CHARGE = 18/);
+  });
+  test('les deux constructions lisent la même table', () => {
+    const T = require('../../v2/js/construction-par-cibles.js');
+    expect([T.PLAFOND, T.PLAFOND_PRIORITE, T.PLAFOND_CHARGE]).toEqual([Mo.PLAFONDS_DE_SERIES.semaine, Mo.PLAFONDS_DE_SERIES.priorite, Mo.PLAFONDS_DE_SERIES.charge]);
+  });
+});

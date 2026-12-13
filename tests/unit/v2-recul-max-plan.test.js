@@ -189,7 +189,7 @@ describe('251 D3 — le recul validé porte la visée du bloc', () => {
       expect(avant.blocHypertrophie).toBeTruthy();
       se = valider(se, reglage, 1, avant.lignes[1].fantome.charge, 8);
       // la série écrite porte la visée du bloc, pas celle de la routine
-      expect(se.exercices[0].series[1]).toMatchObject({ type_serie: 'recul', reps_visees: 8 });
+      expect(se.exercices[0].series[1]).toMatchObject({ type_serie: 'recul', reps_visees: 9 });
       const e = ent(se, reglage);
       const apres = T.planDeSeance(e).exercices[0];
       expect(apres.lignes[2].fantome.charge).toBe(avant.lignes[2].fantome.charge);

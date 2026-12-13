@@ -16,7 +16,7 @@ const V2 = path.join(__dirname, '../../v2');
 
 const ZONES = [['jambes', 'Jambes', 36], ['poitrine', 'Pectoraux', 19], ['dos', 'Dos', 16], ['epaules', 'Épaules', 12], ['bras', 'Bras', 11], ['tronc', 'Abdos', 6]]
   .map(([cle, libelle, pct]) => ({ cle, libelle, pct }));
-const OBJET = { cle: 'avion', n: 14, masse: 180, singulier: 'Boeing 747', pluriel: 'Boeing 747', legende: 'un Boeing 747 à vide ≈ 180 t', phrase: '≈ 14 Boeing 747' };
+const OBJET = { cle: 'avion', n: 14, masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', legende: 'un Boeing 747 à vide ≈ 180 t', phrase: '≈ 14 Boeing 747' };
 const SALLE = { kind: 'barre', barre: 20, disques: [20, 10, 5, 2.5, 1.25] };
 const MEDAILLES = { total: 412, niveaux: { or: 57, argent: 60, bronze: 125 }, ors: { gagnes: 57, enTitre: 40, jusqua: '2026-12-11' }, medailles: [
   { niveau: 'bronze', exercice: 'Soulevé de Terre (Barre)', charge: 165, reps: 6, jour: '2026-11-13' },

@@ -413,11 +413,11 @@ describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, les huit objets d
     const t = objet(150);                         // tramway : 3,75 ; autocar : 11,5
     expect([t.cle, t.n]).toEqual(['tram', 4]);
   });
-  test('au-delà de l’échelle : l’avion, avec son nombre (2 595 t : ≈ 14 Boeing 747, la maquette validée)', () => {
+  test('au-delà de l’échelle : l’avion, avec son nombre (2 595 t : ≈ 15 Boeing 747, la maquette validée)', () => {
     const o = objet(2595);
-    expect([o.cle, o.n, o.phrase]).toEqual(['avion', 14, '≈ 14 Boeing 747']);
+    expect([o.cle, o.n, o.phrase]).toEqual(['avion', 15, '≈ 15 Boeing 747']);
     expect(o.pluriel).toBe('Boeing 747');
-    expect(o.legende).toBe('un Boeing 747 à vide ≈ ' + Modele.tonnesTexte(180000));
+    expect(o.legende).toBe('un Boeing 747 à vide ≈ ' + Modele.tonnesTexte(170000));
   });
   test('la légende dit l’objet et sa masse, par le formateur unique', () => {
     expect(objet(2).legende).toBe('un cheval de selle ≈ ' + Modele.tonnesTexte(500));

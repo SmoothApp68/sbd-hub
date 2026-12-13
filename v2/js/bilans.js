@@ -56,7 +56,7 @@
     { cle: 'autocar', masse: 13, singulier: 'autocar', pluriel: 'autocars', nom: 'un autocar de tourisme à vide' },
     { cle: 'tram', masse: 40, singulier: 'tramway', pluriel: 'tramways', nom: 'un tramway à vide' },
     { cle: 'locomotive', masse: 70, singulier: 'locomotive', pluriel: 'locomotives', nom: 'une locomotive diesel' },
-    { cle: 'avion', masse: 180, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' }
+    { cle: 'avion', masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' }
   ];
   // Le plancher de l'équivalence : sous 2 t, aucun objet. La fourchette d'exemplaires : de 4 à 10 (jamais moins de 2).
   // L'écran `charge` de l'année (BILANS-V2 §2 et §8) : au moins 10 séries de travail sur l'exercice dans l'année.

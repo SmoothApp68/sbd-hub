@@ -423,7 +423,7 @@
   // 163 — UNE fonction pour le plafond d'une priorité de zone : `bud` = { semaine : { zone : séries }, seance : { zone : true } }, la
   // seconde remise à zéro à chaque séance. Rend vrai (et compte) si une des zones n'a pas encore sa série dans cette séance et en a
   // moins de PRIORITE_PAR_SEMAINE dans la semaine. Sans `bud` (une place remplacée seule), la série est due, comme avant.
-  var PRIORITE_PAR_SEMAINE = 2;   // une convention prudente (ordre de grandeur de Scarpelli et RP), pas une mesure
+  var PRIORITE_PAR_SEMAINE = 2;   // une convention de l’app (Scarpelli : un ordre de grandeur de +20 % de volume, pas « 2 séries »), pas une mesure
   function prendreSaSerie(bud, zones) {
     if (!bud) return true;
     var prise = false;
@@ -497,7 +497,7 @@
   // Force et Les deux, avec une barre à disposition (le squat ET le couché à la barre sont faisables : matériel, catalogue ; un
   // exercice « Je n'en veux pas » ne l'enlève pas, il se remplace) : `FAMILLES[objectif][jours]`. Sinon `null` : le gabarit d'avant,
   // inchangé (Muscle, Forme, sans objectif, maison sans barre). Moins d'un an : la même semaine, mais 3 × 5 sans zone, sans reculs
-  // et sans prise serrée (l'apprentissage du geste ; Moesgaard 2022 : la périodisation aide surtout les entraînés).
+  // et sans prise serrée (l'apprentissage du geste ; convention de l’app : l’ACSM 2026 ne trouve pas d’effet constant de la périodisation).
   function gabaritDeForce(catalogue, p, ok, debutant) {
     if (p.famille === false || specialite(p.objectif).programme.gabarit !== 'familles') return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     if (!ok('squat_barre') || !ok('developpe_couche_barre')) return null;
@@ -983,9 +983,6 @@
     phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries.');
     // Q47 : dire vrai — le volume ne dépend pas de l'ancienneté, et le coach l'ajuste ensuite (la série de plus, les cartes d'équilibre).
     phrases.push('Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.');
-    if (sq >= 2 || co >= 2) {
-      phrases.push('Fréquence\u00a0: environ 3\u00a0% de force de plus par séance hebdomadaire ajoutée sur un mouvement (Pelland 2026).');
-    }
     return phrases;
   }
 

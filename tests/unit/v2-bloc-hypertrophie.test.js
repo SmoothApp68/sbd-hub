@@ -67,7 +67,7 @@ describe('221 — après un bloc Hypertrophie', () => {
     const c = M.carteFinDeBloc(bloc({ grosse_serie: true }), { exercices: {}, paris: 0, tenus: 0 }, {}, null);
     expect(c.commencer).toBe('Commencer le bloc Lourd');
     expect(c.pourquoi).toBe(M.phraseBlocHypertrophie(true));
-    expect(c.pourquoi).toContain('Hypertrophie (8-10)');
+    expect(c.pourquoi).toContain('Hypertrophie (9-12)');
     expect(c.pourquoi).toContain('ta première série reste lourde pour garder ta force');
     expect(c.sources.map((s) => s.type)).toEqual(['etude', 'coachs', 'coachs', 'etude']);
   });
@@ -178,7 +178,7 @@ describe('221 — le plan du bloc Hypertrophie (planDeSeance)', () => {
     expect(x.lignes.map((l) => l.type)).toEqual(['travail', 'recul', 'recul', 'recul']);
     expect(x.reculs.grosse).toBe(150);
     expect(T.verifierPhrases(p)).toEqual([]);
-    x.lignes.slice(1).forEach((l) => expect(l.recul.vise).toBe(8));
+    x.lignes.slice(1).forEach((l) => expect(l.recul.vise).toBe(9));
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     // les séries de la séance, elles, ne sont pas modifiées
     expect(e.seance.exercices[0].series.every((s) => s.type_serie !== 'recul')).toBe(true);

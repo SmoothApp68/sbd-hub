@@ -17,7 +17,7 @@ const T = require('../../v2/js/plan.js');
 require('../../v2/js/generateur.js');
 require('../../v2/js/semaine.js');
 
-const ZONES = ['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'];
+const ZONES = ['lourd', 'mix', 'hypertrophie', 'series_longues'];
 const REGLAGES = ['prudent', 'normal', 'franc'];
 
 let n = 0;

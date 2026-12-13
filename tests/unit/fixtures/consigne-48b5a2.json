@@ -1292,7 +1292,7 @@
   ],
   "attendu": {
    "etat": "etirement",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": [
     28,
@@ -1540,7 +1540,7 @@
   ],
   "attendu": {
    "etat": "retest",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": [
     28,
@@ -3749,7 +3749,7 @@
   ],
   "attendu": {
    "etat": "test_propose",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": [
     30,
@@ -4389,7 +4389,7 @@
   ],
   "attendu": {
    "etat": "tout_passe",
-   "zone": "volume",
+   "zone": "hypertrophie",
    "n": 3,
    "ligne": null,
    "haut": [

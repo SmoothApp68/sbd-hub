@@ -170,10 +170,14 @@
   var ZONES = [
     { cle: 'lourd',          libelle: 'Lourd',          bas: 3,  haut: 5 },
     { cle: 'mix',            libelle: 'Mix',            bas: 6,  haut: 8 },
-    { cle: 'hypertrophie',   libelle: 'Hypertrophie',   bas: 8,  haut: 10 },
-    { cle: 'volume',         libelle: 'Volume',         bas: 10, haut: 12 },
-    { cle: 'series_longues', libelle: 'Séries longues', bas: 15, haut: 20 }
+    { cle: 'hypertrophie',   libelle: 'Hypertrophie',   bas: 9,  haut: 12 },
+    { cle: 'series_longues', libelle: 'Séries longues', bas: 13, haut: 20 }
   ];
+  // 13/12/2026 (décision d'Aurélien après revue) — QUATRE ZONES : 3-5 · 6-8 · 9-12 · 13-20. Hypertrophie (8-10) et Volume (10-12) fusionnent en
+  // 9-12 (8 appartient à Mix seul), « Séries longues » commence à 13 (la prescription et le rangement disent enfin la même chose). La clé
+  // `volume` n'existe plus ; une zone `volume` DÉJÀ ÉCRITE (`zones_exercice`, jamais effacée) se LIT `hypertrophie` : `zoneParCle` et
+  // `lignesDeZoneValides` sont les seuls lecteurs, rien n'est réécrit.
+  var ALIAS_DE_ZONE = { volume: 'hypertrophie' };
   // 124 (audit du 16/10/2026, 06 #16, 01 #14) — LA ZONE FORCE (Lourd, Mix), UNE FOIS : l'escalier (pas de série de plus ni
   // de dégressive), les zones d'un bloc (§19.2 amendé : la force seulement), les invariants et la démonstration la
   // lisent par `estZoneForce`.
@@ -201,9 +205,8 @@
   var RANGEMENT = [
     { jusqua: 2,        cle: null },
     { jusqua: 5,        cle: 'lourd' },
-    { jusqua: 7,        cle: 'mix' },
-    { jusqua: 9,        cle: 'hypertrophie' },
-    { jusqua: 12,       cle: 'volume' },
+    { jusqua: 8,        cle: 'mix' },
+    { jusqua: 12,       cle: 'hypertrophie' },
     { jusqua: Infinity, cle: 'series_longues' }
   ];
 
@@ -280,6 +283,7 @@
   // ── §9.1.2 / §3.8 — de l'habitude à la zone ──────────────────────────────
 
   function zoneParCle(cle) {
+    if (Object.prototype.hasOwnProperty.call(ALIAS_DE_ZONE, cle)) cle = ALIAS_DE_ZONE[cle];
     for (var i = 0; i < ZONES.length; i++) {
       if (ZONES[i].cle === cle) return ZONES[i];
     }
@@ -1703,7 +1707,7 @@
   // Normal — Lourd 2, Mix 2, Hypertrophie 1, Volume 1, Séries longues 1 ; Prudent +1, Franc −1 ; une ligne de test : celle de
   // sa zone moins 1 ; bornée à [0, 3]. `null` : pas de réserve visée (sans zone, sans coach, une chauffe, une durée, une
   // distance, une dégressive). Décision d'Aurélien, 24/10/2026.
-  var RESERVE_NORMALE = { lourd: 2, mix: 2, hypertrophie: 1, volume: 1, series_longues: 1 };
+  var RESERVE_NORMALE = { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 };
   var ROLES_A_RESERVE = { ligne: true, coach: true, retour: true, elan: true, test: true, haut: true };
   // 169 — L'ÉLIGIBILITÉ DE L'EFFORT VISÉ, une seule fonction pour le moteur et pour le plan : la règle ne joue pas au poids du
   // corps (palier 0) ni avec une aide (palier < 0). `palier` : le palier de la consigne (`consigne.palier`).
@@ -9425,6 +9429,8 @@
       if (!l || l.origine !== LIGNE_BLOC || !Object.prototype.hasOwnProperty.call(arretes, l.bloc_id)) return true;
       var a = arretes[l.bloc_id], t = instant(l.corrigee_a);
       return !(t !== null && t === a.debut && t > a.arret);
+    }).map(function (l) {
+      return l && Object.prototype.hasOwnProperty.call(ALIAS_DE_ZONE, l.zone) ? Object.assign({}, l, { zone: ALIAS_DE_ZONE[l.zone] }) : l;
     });
   }
 

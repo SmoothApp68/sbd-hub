@@ -58,7 +58,7 @@ describe('le rang plan', () => {
     expect(M.zoneRetenue('lourd', 4, null).cle).toBe('lourd');
     expect(M.zoneRetenue(null, 7, undefined).cle).toBe('mix');
     expect(M.zoneRetenue('lourd', 4, 'inconnue').cle).toBe('lourd');
-    expect(M.zoneRetenue(null, 4, 'volume').cle).toBe('volume');
+    expect(M.zoneRetenue(null, 4, 'volume').cle).toBe('hypertrophie');   // 13/12/2026 : la clé `volume` d'avant se lit `hypertrophie`
   });
 });
 
@@ -108,8 +108,8 @@ describe('l\'appartenance d\'une séance (C1)', () => {
     const z = (reps) => M.zonesDeLaSeanceDePlan(vue(reps), { seance: {} }, null).sort();
     expect(z([4, 4, 4, 4])).toEqual(['lourd']);
     expect(z([7, 7, 7, 6])).toEqual(['mix']);
-    expect(z([8, 8, 8, 8])).toEqual(['hypertrophie', 'mix']);       // 8 : le OU garde Mix
-    expect(z([10, 10, 10])).toEqual(['hypertrophie', 'volume']);
+    expect(z([8, 8, 8, 8])).toEqual(['mix']);                           // 8 : Mix seul (13/12/2026, 9-12 pour Hypertrophie)
+    expect(z([10, 10, 10])).toEqual(['hypertrophie']);
     expect(z([13, 13])).toEqual(['series_longues']);
     expect(z([2, 2, 1])).toEqual([]);                                // des maximaux : aucune zone
     expect(z([])).toEqual([]);
@@ -223,7 +223,7 @@ describe('trois zones dans la semaine', () => {
     }
     const g = grp(s);
     const avant = iso(J(9, 5));
-    const l = calc(g, avant, { zonePlan: 'lourd' }), m = calc(g, avant, { zonePlan: 'mix' }), v = calc(g, avant, { zonePlan: 'volume' });
+    const l = calc(g, avant, { zonePlan: 'lourd' }), m = calc(g, avant, { zonePlan: 'mix' }), v = calc(g, avant, { zonePlan: 'hypertrophie' });
     expect([l.consigne.palier, m.consigne.palier, v.consigne.palier]).toEqual([137.5, 117.5, 97.5]);
     [l, m, v].forEach((c) => { expect(c.plan.mode).toBe('zone'); expect(c.consigne.etat).not.toBe('nouvelle_zone'); });
   });

@@ -9,8 +9,8 @@
    "consigne": {
     "etat": "test_propose",
     "zone": {
-     "nom": "volume",
-     "bas": 10,
+     "nom": "hypertrophie",
+     "bas": 9,
      "haut": 12
     },
     "palier": 15.8,
@@ -75,8 +75,8 @@
    "consigne": {
     "etat": "test_propose",
     "zone": {
-     "nom": "volume",
-     "bas": 10,
+     "nom": "hypertrophie",
+     "bas": 9,
      "haut": 12
     },
     "palier": 15.8,
@@ -141,8 +141,8 @@
    "consigne": {
     "etat": "test_propose",
     "zone": {
-     "nom": "volume",
-     "bas": 10,
+     "nom": "hypertrophie",
+     "bas": 9,
      "haut": 12
     },
     "palier": 15.8,
@@ -207,8 +207,8 @@
    "consigne": {
     "etat": "test_propose",
     "zone": {
-     "nom": "volume",
-     "bas": 10,
+     "nom": "hypertrophie",
+     "bas": 9,
      "haut": 12
     },
     "palier": 15.8,
@@ -273,8 +273,8 @@
    "consigne": {
     "etat": "test_propose",
     "zone": {
-     "nom": "volume",
-     "bas": 10,
+     "nom": "hypertrophie",
+     "bas": 9,
      "haut": 12
     },
     "palier": 15.8,
@@ -340,8 +340,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -507,8 +507,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -749,8 +749,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -916,8 +916,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -1158,8 +1158,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -1325,8 +1325,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -1567,8 +1567,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -1734,8 +1734,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -1976,8 +1976,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,
@@ -2143,8 +2143,8 @@
     "etat": "progression",
     "zone": {
      "nom": "hypertrophie",
-     "bas": 8,
-     "haut": 10
+     "bas": 9,
+     "haut": 12
     },
     "palier": 50.0,
     "n": 3,

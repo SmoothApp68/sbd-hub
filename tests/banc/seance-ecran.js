@@ -7325,9 +7325,10 @@ const SETS_IMPORTES = [
   ]);
 
   await aller('/semaine/' + isoL(L_EXO));
-  const barreExo = (await texte('.barre-totaux')).replace(/\s+/g, ' ').trim();
+  // 13/12/2026 : le nombre de séries de travail de la semaine est le 1er chiffre de la carte résumé (la barre ne dit plus que « N séance(s) »).
+  const barreExo = (await texte('#resume-semaine .resume-c')).replace(/\s+/g, ' ').trim();
   const carteExo = (await texte('#liste-seances .seance-meta')).replace(/\s+/g, ' ').trim();
-  const nBarre = (barreExo.match(/(\d+) séries? de travail/) || [])[1];
+  const nBarre = (barreExo.match(/(\d+) ?séries? de travail/) || [])[1];
   const nCarte = (carteExo.match(/(\d+) séries? de travail/) || [])[1];
   ok('[40 §1] LA CARTE ET LA BARRE DISENT LE MÊME NOMBRE SUR UNE SÉANCE MIXTE',
     nBarre !== undefined && nBarre === nCarte,

@@ -35,13 +35,25 @@
   // semaines, puis +20 %/an » : le plafond a DEUX temps (`puis`), comptés depuis la pose. Avant, 40 % / 12 semaines
   // s'étendait à toute l'année projetée (≈ 14,5 % par mois, +174 % par an) : il ne coupait rien. Les autres tranches
   // n'ont qu'un temps, inchangé.
+  // 13/12/2026 — LA TABLE UNIQUE, revue (recherche + deux tours de contradicteur ; MOTEUR §9.25 delta). Chaque
+  // seuil est le seuil « hors littérature » du REFERENTIEL-BORNES §1.2, posé au bord HAUT de sa tranche (on ne coupe
+  // jamais un cas légitime de la tranche) ; `etiquette` dit ce que vaut le chiffre : les PLAGES plausibles sont sourcées
+  // (`plage`), le SEUIL est toujours une « convention » (1,6 à 5 fois le haut de la plage : marge pour le bruit de mesure
+  // de 3 à 5 %, la reprise après pause, un record isolé), jamais dérivé d'une formule. La date n'est donc PAS validée par
+  // la littérature : seul le seuil l'est, et il ne coupe que l'absurde.
+  // Une pause ne le fait pas jouer : le record est la table CUMULÉE (le meilleur jamais fait), le rythme reste nul
+  // jusqu'à le dépasser. Au-delà de 12 mois de projection : « plus d'un an », donc aucun effet de composition.
+  // « 10 ans et plus : 8 %/an » (référentiel) n'est pas appliqué : la base n'offre que 4 tranches (`profiles.anciennete`),
+  // « plus de 5 ans » couvre 5 à 10 et plus.
   var PLAFONDS = {
-    moins_1_an: { part: 0.40, jours: 84, puis: { part: 0.20, jours: 365 } },   // 40 % sur 12 semaines, puis 20 % par an
-    '1_a_3_ans': { part: 0.20, jours: 365 },      // 20 % par an
-    '3_a_5_ans': { part: 0.15, jours: 365 },      // 15 % par an
-    plus_5_ans: { part: 0.15, jours: 365 }
+    moins_1_an: { part: 0.40, jours: 84, puis: { part: 0.20, jours: 365 },     // 40 % sur 12 semaines, puis 20 % par an
+                  etiquette: 'convention', plage: 'novice +15 à +30 % sur 12 semaines (Barbell Medicine, synthèse, confiance B)' },
+    '1_a_3_ans': { part: 0.20, jours: 365, etiquette: 'convention', plage: '1re année structurée +7,5 à +12,5 %/an (Latella 2020, Ferrari 2025)' },
+    '3_a_5_ans': { part: 0.15, jours: 365, etiquette: 'convention', plage: 'entraîné 2-5 ans +2 à +6 %/an (Barbell Medicine)' },
+    plus_5_ans: { part: 0.10, jours: 365, etiquette: 'convention', plage: '5 à 10 ans et plus : +0,3 à +6 %/an (Ferrari 2025 : ~+20 % en 10 ans)' }
   };
-  var PLAFOND_PAR_DEFAUT = { part: 0.15, jours: 365 };   // non renseignée
+  // Non renseignée : le plus permissif des plafonds d'un an complet — on ne coupe que l'impossible.
+  var PLAFOND_PAR_DEFAUT = { part: 0.20, jours: 365, etiquette: 'convention', plage: 'ancienneté inconnue' };   // 20 % par an
 
   var JOURS_PAR_MOIS = 365.25 / 12;
   var JOUR_MS = 864e5;

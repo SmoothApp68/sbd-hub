@@ -73,10 +73,23 @@ describe('la date, à la pose', () => {
     const d = projeter({ seances: vite, anciennete: 'moins_1_an' });
     expect(d.plafond).toBeGreaterThan(d.rythme_brut);
     expect(d.echeance).toBe('2027-01-31');
-    // Non renseignée : 15 % par an, comme au-delà de 3 ans ; 1 à 3 ans : 20 %.
-    expect(projeter({ seances: vite, anciennete: null }).plafond).toBe(p.plafond);
-    expect(O.plafondDe('1_a_3_ans')).toEqual({ part: 0.20, jours: 365 });
-    expect(O.plafondDe('plus_5_ans')).toEqual({ part: 0.15, jours: 365 });
+    // Non renseignée : 20 % par an (le plus permissif d'un an complet) ; 1 à 3 ans : 20 % ; plus de 5 ans : 10 %.
+    expect(projeter({ seances: vite, anciennete: null }).plafond).toBeCloseTo(100 * 0.20 / (365 / O.JOURS_PAR_MOIS), 3);
+    expect(O.plafondDe('1_a_3_ans')).toMatchObject({ part: 0.20, jours: 365 });
+    expect(O.plafondDe('plus_5_ans')).toMatchObject({ part: 0.10, jours: 365 });
+    expect(O.plafondDe(null)).toMatchObject({ part: 0.20, jours: 365 });
+  });
+
+  test('la table unique : chaque plafond dit ce qu\u2019il vaut (« convention », avec sa plage sourcée), l\u2019ordre décroît avec l\u2019ancienneté', () => {
+    const cles = ['moins_1_an', '1_a_3_ans', '3_a_5_ans', 'plus_5_ans'];
+    cles.forEach(function (c) {
+      const p = O.PLAFONDS[c];
+      expect(p.etiquette).toBe('convention');
+      expect(typeof p.plage).toBe('string');
+    });
+    expect(O.PLAFOND_PAR_DEFAUT.etiquette).toBe('convention');
+    const parAn = cles.map(function (c) { const p = O.PLAFONDS[c]; return (p.puis || p).part; });
+    expect(parAn).toEqual([0.20, 0.20, 0.15, 0.10]);
   });
 
   // 120 (D12, décision d'Aurélien du 16/10/2026, audit 01 #12) — « moins d'un an » = « +40 % sur les 12 premières
@@ -84,7 +97,7 @@ describe('la date, à la pose', () => {
   test('⚠️ DISCRIMINANT — moins d’un an : 40 % sur les 12 semaines qui suivent la pose, puis 20 % par an', () => {
     const vite = [seance('2025-09-01', [[100, 1]]), seance('2025-10-01', [[100, 1]]), seance('2026-03-01', [[120, 1]]),
       seance('2026-09-01', [[140, 1]])];
-    expect(O.plafondDe('moins_1_an')).toEqual({ part: 0.40, jours: 84, puis: { part: 0.20, jours: 365 } });
+    expect(O.plafondDe('moins_1_an')).toMatchObject({ part: 0.40, jours: 84, puis: { part: 0.20, jours: 365 } });
     // 140 → 170 (30 kg) au rythme personnel (≈ 3,3 kg par mois) : avant D12, ≈ 9 mois (une date en juillet 2027).
     // Avec D12 : ≈ 9,2 kg pendant les 12 semaines, puis 20 % par an de 100 kg (≈ 1,67 kg par mois) : plus d'un an.
     const d = projeter({ seances: vite, anciennete: 'moins_1_an', charge: 170 });

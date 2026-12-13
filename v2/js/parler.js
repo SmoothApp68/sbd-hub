@@ -42,7 +42,7 @@
     local: 'Répondu sur ton téléphone, sans IA',
     sante: 'Je ne parle pas de santé avec l’IA : ça reste sur ton téléphone. Douleur forte, gonflement, engourdissement : vois un médecin ou un kiné.',
     alimentation: 'Je ne parle pas d’alimentation.',
-    corps: 'Tu veux le travailler plus ou le ménager ?',
+    corps: 'Tu veux le travailler davantage ?',
     competence: 'Pas encore : je sais le noter, pas encore le construire.',
     horsListe: 'Je ne sais pas encore faire ça.',
     pourquoiEntete: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.',

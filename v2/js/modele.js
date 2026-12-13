@@ -356,6 +356,8 @@
   // nombre à un calcul (le pas d'une approche, les minutes d'un plan, la valeur d'un record gardent le leur).
   var NBSP_FORMAT = '\u00a0';
   var MOINS_FORMAT = '\u2212';
+  // Un NOMBRE FINI lu tel quel (câblage P11 : 8 copies ailleurs, bilans, moteur, plan, objectif, palier, parcours, faits, poids, partage-image) : null,
+  // undefined et '' donnent null, ce qui n'est pas fini aussi. Différent de `lireNombre` (qui lit « 12,5 » et les espaces d'un champ saisi).
   function nombreFini(v) {
     if (v === null || v === undefined || v === '') return null;
     var n = Number(v);
@@ -2808,13 +2810,6 @@
     var l = lundiDuJour(jour);
     if (!l) return null;
     return jourDuNumeroCivil(Math.round(Date.parse(l + 'T00:00:00Z') / 864e5) + 7);
-  }
-  // Un NOMBRE FINI lu tel quel (7 copies : bilans, moteur, plan, objectif, palier, parcours, faits) : null, undefined et '' donnent null, ce qui
-  // n'est pas fini aussi. Différent de `lireNombre` (qui lit aussi « 12,5 » et les espaces d'un champ saisi) : ici, une valeur déjà typée.
-  function nombreFini(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
   }
   // Les espaces INSÉCABLES (fine ou non) lus comme des espaces simples, pour comparer un texte du coach (6 copies dans plan.js).
   function espacesNormaux(t) { return String(t || '').replace(/[\u00a0\u202f]/g, ' '); }

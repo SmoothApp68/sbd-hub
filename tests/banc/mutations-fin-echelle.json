@@ -1,0 +1,34 @@
+[
+ {
+  "nom": "fin-1-marche-ecartee-vaut-fin",
+  "fichier": "v2/js/modele.js",
+  "ancien": "var m = marcheSuivanteBrute(index, slug, o);     // SANS le filtre `ecartee` : une marche écartée n'est pas une fin",
+  "nouveau": "var m = marcheSuivante(index, slug, o);",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-fin-d-echelle.test.js"]
+ },
+ {
+  "nom": "fin-2-garder-ne-ferme-pas",
+  "fichier": "v2/js/modele.js",
+  "ancien": "if (meme && (rep.r === 'garder' || rep.r === 'suite')) return null;",
+  "nouveau": "if (false) return null;",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-fin-d-echelle.test.js"]
+ },
+ {
+  "nom": "fin-3-sommet-change-sans-rappel",
+  "fichier": "v2/js/modele.js",
+  "ancien": "if (!meme && index[rep.slug]) rappel =",
+  "nouveau": "if (false) rappel =",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-fin-d-echelle.test.js"]
+ },
+ {
+  "nom": "fin-4-lest-a-une-fin",
+  "fichier": "v2/js/modele.js",
+  "ancien": "if (e.charge === 'ajoutee') return null;          // une marche LESTÉE",
+  "nouveau": "if (false) return null;          // une marche LESTÉE",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-fin-d-echelle.test.js"]
+ }
+]

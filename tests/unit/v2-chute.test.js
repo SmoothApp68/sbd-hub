@@ -104,53 +104,53 @@ describe('§9.2 bis — la définition, sur les exemples de la spec', () => {
   });
 });
 
-describe('§9.2 bis — la séance d’Aurélien du 29/09 : 80 × 10, 10, 6 à RPE 10', () => {
+describe('§9.2 bis — la séance d’Aurélien du 29/09 : 80 × 12, 12, 8 à RPE 10', () => {
   const AVANT = '2026-10-01T17:00:00+02:00';
   const seance = (jour, reps, rpe3) => ({ debut: jour + 'T17:00:00+02:00', palier: 80,
     series: reps.map((r, i) => ({ charge_kg: 80, reps: r, rpe: i === 2 ? rpe3 : null, role: 'palier', origine: 'palier' })) });
-  const H = [seance('2026-09-15', [10, 10, 10]), seance('2026-09-22', [10, 10, 10]), seance('2026-09-29', [10, 10, 6], 10)];
+  const H = [seance('2026-09-15', [12, 12, 12]), seance('2026-09-22', [12, 12, 12]), seance('2026-09-29', [12, 12, 8], 10)];
   const k = M.consignePour(H, AVANT, { reglage: 'normal', equipement: 'haltere', correction: 'hypertrophie' });
 
-  test('tenir : la ligne à 80 kg × 10, sans ligne haute', () => {
+  test('tenir : la ligne à 80 kg × 12, sans ligne haute', () => {
     expect(k.etat).toBe('tenue_apres_chute');
-    expect(k.ligne).toEqual({ charge: 80, vise: 10 });
+    expect(k.ligne).toEqual({ charge: 80, vise: 12 });
     expect(k.haut).toBeNull();
-    expect(k.niveau).toBe(10);
+    expect(k.niveau).toBe(12);
   });
 
-  test('l’en-tête dit « 80 kg × 10 », et la phrase grise à l’octet', () => {
+  test('l’en-tête dit « 80 kg × 12 », et la phrase grise à l’octet', () => {
     const l = M.libellesConsigne(k, AVANT);
-    expect(l.jaune).toEqual(['80' + NB + 'kg' + NB + '×' + NB + '10']);
+    expect(l.jaune).toEqual(['80' + NB + 'kg' + NB + '×' + NB + '12']);
     // INVERSÉ le 25/11/2026 (« Les chutes », §9.2 ter) : « Je ne compte pas la dernière série » n'existe plus (la dernière série ne descend pas la cible, mais elle ne disparaît pas) ;
     // la phrase dit le fait, puis la conséquence.
-    expect(l.gris).toBe('Mardi' + NB + ': 80' + NB + 'kg' + NB + '×' + NB + '10, 10, 6. ' +
-      'Dernière série à 6' + NB + ': tu restes à 80' + NB + 'kg' + NB + '×' + NB + '10.');
+    expect(l.gris).toBe('Mardi' + NB + ': 80' + NB + 'kg' + NB + '×' + NB + '12, 12, 8. ' +
+      'Dernière série à 8' + NB + ': tu restes à 80' + NB + 'kg' + NB + '×' + NB + '12.');
   });
 
   test('la feuille « Pourquoi » l’explique en une phrase', () => {
     const p = M.pourquoiConsigne(k, 'normal', AVANT);
     // INVERSÉ le 25/11/2026 : plus de « c'est la fatigue » (une cause devinée) ni de « je ne la compte pas » ; le fait, puis ce que fait le coach.
-    expect(p.etat).toBe('Ta dernière série est tombée à 6, après des séries stables' + NB + ': ' +
-      'tu restes à 80' + NB + 'kg' + NB + '×' + NB + '10 avant de tester plus lourd.');
+    expect(p.etat).toBe('Ta dernière série est tombée à 8, après des séries stables' + NB + ': ' +
+      'tu restes à 80' + NB + 'kg' + NB + '×' + NB + '12 avant de tester plus lourd.');
   });
 
-  test('sans la chute (10-10-10), le coach testait plus lourd : c’est bien la règle qui tient', () => {
-    const H2 = [H[0], H[1], seance('2026-09-29', [10, 10, 10])];
+  test('sans la chute (12-12-12), le coach testait plus lourd : c’est bien la règle qui tient', () => {
+    const H2 = [H[0], H[1], seance('2026-09-29', [12, 12, 12])];
     const k2 = M.consignePour(H2, AVANT, { reglage: 'normal', equipement: 'haltere', correction: 'hypertrophie' });
     expect(k2.etat).toBe('test_propose');
     expect(k2.haut).not.toBeNull();
   });
 
   test('une échelle en cours n’est pas touchée : après un test tenu, pas de « tenir »', () => {
-    const avecTest = seance('2026-09-29', [10, 10, 6], 10);
+    const avecTest = seance('2026-09-29', [12, 12, 8], 10);
     avecTest.series.push({ charge_kg: 85, reps: 9, rpe: null, role: 'exploration', origine: 'exploration' });
     const k3 = M.consignePour([H[0], H[1], avecTest], AVANT, { reglage: 'normal', equipement: 'haltere', correction: 'hypertrophie' });
     expect(k3.etat).not.toBe('tenue_apres_chute');
   });
 
   test('la note « série à fond » ne cite pas la chute (elle ne compte pas du tout)', () => {
-    // Zone Volume : 10 < 12, progression ; la série à RPE 10 est la chute.
-    const kv = M.consignePour(H, AVANT, { reglage: 'normal', equipement: 'haltere', correction: 'volume' });
+    // Zone Séries longues (13-20) : 12 < 13, progression ; la série à RPE 10 est la chute.
+    const kv = M.consignePour(H, AVANT, { reglage: 'normal', equipement: 'haltere', correction: 'series_longues' });
     expect(kv.etat).toBe('progression');
     expect(kv.fondement.serieAFond).toBeUndefined();
   });

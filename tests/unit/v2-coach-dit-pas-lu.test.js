@@ -28,9 +28,9 @@ function serie(i, kg, reps, extra) {
 }
 // specs : [{ kg, reps?, extra?, seance? }], une séance tous les `ecart` jours à partir du 5 janv.
 function histoire(specs, ecart) {
-  return specs.map((s, i) => ({ seance: Object.assign({ id: 'S' + i, debut: jour(i * (ecart || 7)) }, s.seance || {}), series: serie(i, s.kg, s.reps || [8, 8, 8], s.extra) }));
+  return specs.map((s, i) => ({ seance: Object.assign({ id: 'S' + i, debut: jour(i * (ecart || 7)) }, s.seance || {}), series: serie(i, s.kg, s.reps || [10, 10, 10], s.extra) }));
 }
-const TROIS = [{ kg: 100 }, { kg: 100 }, { kg: 100, reps: [9, 9, 9] }];   // 5, 12 et 19 janv.
+const TROIS = [{ kg: 100 }, { kg: 100 }, { kg: 100, reps: [11, 11, 11] }];   // 5, 12 et 19 janv. (13/12/2026 : +2 reps, zones 9-12)
 const OPT = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false, correction: 'hypertrophie' };
 const calcul = (g, o) => M.consigneDExercice(g, undefined, AVANT, Object.assign({}, OPT, o || {}));
 const jours = (r) => (r.nonLues || []).map((x) => x.jour + ' ' + x.cause);

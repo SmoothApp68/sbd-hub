@@ -24,7 +24,7 @@ describe('144-2 — la durée d\'une séance va jusqu\'à 300 min', () => {
   test('210, 240 et 300 sont proposées, dans l\'ordre, dans la borne de la base', () => {
     [210, 240, 300].forEach((d) => expect(Profil.DUREES).toContain(d));
     expect(Profil.DUREES.slice().sort((a, b) => a - b)).toEqual(Profil.DUREES);
-    expect(Math.max.apply(null, Profil.DUREES)).toBe(Profil.DUREE_MAX);
+    expect(Math.max.apply(null, Profil.DUREES)).toBe(require('../../v2/js/modele.js').BORNES_DE_DUREE_DE_SEANCE.max);
   });
 });
 

@@ -220,7 +220,7 @@
   // (`profiles_duree_seance_bornee`). Les puces et le champ « Plus » n'en produisent pas d'autre.
   function dureeValide(n) {
     var P = Profil();
-    return typeof n === 'number' && Math.floor(n) === n && n >= P.DUREE_MIN && n <= P.DUREE_MAX;
+    return typeof n === 'number' && Math.floor(n) === n && n >= Modele().BORNES_DE_DUREE_DE_SEANCE.min && n <= Modele().BORNES_DE_DUREE_DE_SEANCE.max;
   }
   function joursValides(n) {
     var G = Generateur();
@@ -492,9 +492,9 @@
     }
     if (cle === 'duree') {
       // 137 — « Plus » : de 95 min à la borne de la base. Hors bornes : la phrase, rien n'est écrit.
-      var duree = n !== null && Math.floor(n) === n && n >= DUREE_PLUS_MIN && n <= P.DUREE_MAX ? n : null;
+      var duree = n !== null && Math.floor(n) === n && n >= DUREE_PLUS_MIN && n <= Modele().BORNES_DE_DUREE_DE_SEANCE.max ? n : null;
       return { valeur: duree, erreur: duree === null
-        ? 'Une durée entre ' + DUREE_PLUS_MIN + ' et ' + P.DUREE_MAX + ' min.' : null };
+        ? 'Une durée entre ' + DUREE_PLUS_MIN + ' et ' + Modele().BORNES_DE_DUREE_DE_SEANCE.max + ' min.' : null };
     }
     if (cle === 'poids') {
       var W = Poids();

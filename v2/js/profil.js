@@ -1351,7 +1351,6 @@
 
   // `profiles_rythme_borne` : 10 à 300 minutes (les durées PROPOSÉES au profil
   // en sont un sous-ensemble ; celles du questionnaire vont jusqu'à 120).
-  var DUREE_MIN = racine.THModele.BORNES_DE_DUREE_DE_SEANCE.min, DUREE_MAX = racine.THModele.BORNES_DE_DUREE_DE_SEANCE.max;
 
   // ══ LA PRÉPARATION DES CHAMPS — UNE FOIS, POUR LE QUESTIONNAIRE ET LE PROFIL ═
   //
@@ -1396,7 +1395,7 @@
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
-    var duree = entierDans(e.duree_seance_min, DUREE_MIN, DUREE_MAX);
+    var duree = entierDans(e.duree_seance_min, racine.THModele.BORNES_DE_DUREE_DE_SEANCE.min, racine.THModele.BORNES_DE_DUREE_DE_SEANCE.max);
     if (duree !== null && differe('duree_seance_min', duree)) sortie.duree_seance_min = duree;
     var taille = present(e.taille_cm) ? tailleValide(e.taille_cm) : null;
     if (taille !== null && differe('taille_cm', taille)) sortie.taille_cm = taille;
@@ -2625,7 +2624,6 @@
     PHRASE_PSEUDO_PRIS: PHRASE_PSEUDO_PRIS, pseudoDeLInscription: pseudoDeLInscription, lignePseudo: lignePseudo, resumesDesGroupes: resumesDesGroupes,
     get EXERCICES_PRIORITAIRES() { return exercicesPrioritaires(); }, PRIORITES_MAX: PRIORITES_MAX,
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
-    DUREE_MIN: DUREE_MIN, DUREE_MAX: DUREE_MAX,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
     AIDE_OBJECTIF: AIDE_OBJECTIF, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,

@@ -207,7 +207,7 @@ describe('P13 — les bornes de durée et les plafonds de séries n’ont qu’u
   });
   test('plus de nombre écrit à la main', () => {
     expect(lire('equilibres.js')).not.toMatch(/DUREE_MIN = 10|DUREE_MAX = 300/);
-    expect(lire('profil.js')).not.toMatch(/DUREE_MIN = 10|DUREE_MAX = 300/);
+    expect(lire('profil.js')).not.toMatch(/DUREE_MIN|DUREE_MAX/);
     expect(lire('construction.js')).not.toMatch(/PLAFOND_SEMAINE = 20|PLAFOND_PRIORITE = 22|PLAFOND_SPECIALISATION = 26/);
     expect(lire('construction-par-cibles.js')).not.toMatch(/PLAFOND = 20|PLAFOND_PRIORITE = 22|PLAFOND_CHARGE = 18/);
   });

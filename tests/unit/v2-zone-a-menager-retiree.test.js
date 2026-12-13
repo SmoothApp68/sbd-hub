@@ -3,6 +3,7 @@
 // sans l'accord d'Aurélien) mais plus aucun module de l'app ne la lit ni ne l'écrit : un compte qui en porte une reçoit le même programme.
 const fs = require('fs');
 const path = require('path');
+require('../../v2/js/modele.js');   // profil lit `THModele` à l'appel
 const Profil = require('../../v2/js/profil.js');
 
 const SRC = path.join(__dirname, '../../v2/js');

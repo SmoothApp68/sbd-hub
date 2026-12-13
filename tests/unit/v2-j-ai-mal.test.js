@@ -83,13 +83,15 @@ describe('51-3 — une séance marquée est neutre (les 4 cas d’Aurélien)', (
       // haute, le reste du cas ne bouge pas. Le fichier ne se retouche pas ; l'écart est nommé, et il est exact.
       const sansTest = (ref) => (['N01', 'N02'].indexOf(c.id) >= 0 && ref.etat === 'test_propose'
         ? Object.assign({}, ref, { etat: 'progression', haut: null }) : ref);
-      expect(avec).toEqual(sansTest(c.attendu));
+      // 13/12/2026 (zones 9-12) : N04, le test visait 8 reps au cran du dessus ; le bas de la zone suivante est 7 (la charge ne change pas).
+      const reps13 = (ref) => (c.id === 'N04' && ref.haut ? Object.assign({}, ref, { haut: [ref.haut[0], ref.haut[1] - 1, ref.haut[2]] }) : ref);
+      expect(avec).toEqual(reps13(sansTest(c.attendu)));
       expect(sans).toEqual(sansTest(c.sans_la_seance_douloureuse));
       // 20/11/2026 (« Capacité tenue », MOTEUR §9.26 delta, I252) — non marquées, N01 (95 × 8 à RPE 9, R = 1) et N02 (95 × 7 à RPE 10) tiennent leur
       // capacité (reps + R ≥ 5 + 2) : la garde de 154 n'a plus lieu, le test revient. N02 : celui du fichier (97,5 kg). N01 : 105 kg et non 100, le double
       // cran du dépassement (186 : 8 reps, 3 au-dessus du haut de la zone), écrit après le fichier ; l'écart est nommé à sa valeur exacte.
       const capacite = (ref) => (c.id === 'N01' ? Object.assign({}, ref, { haut: [100, 3, 1] }) : ref);
-      expect(nonMarquee).toEqual(capacite(c.si_elle_n_etait_pas_marquee));
+      expect(nonMarquee).toEqual(reps13(capacite(c.si_elle_n_etait_pas_marquee)));
       // LA PROPRIÉTÉ : la ligne avec la marque = la ligne sans la séance…
       expect(avec.ligne).toEqual(sans.ligne);
       // …et sans la marque, elle aurait reculé.
@@ -127,7 +129,8 @@ describe('51-3 — une séance marquée est neutre (les 4 cas d’Aurélien)', (
 
 describe('51-3 — la zone suivante en reps et la condition de la carte', () => {
   CAS.zone_plus_de_reps.forEach((c) => {
-    test(c.zone + ' → ' + c.attendu, () => { expect(M.zonePlusDeReps(c.zone)).toBe(c.attendu); });
+    // 13/12/2026 : `volume` n'est plus une zone (quatre zones) : la suivante d'hypertrophie est series_longues.
+    test(c.zone + ' → ' + c.attendu, () => { expect(M.zonePlusDeReps(c.zone)).toBe(c.attendu === 'volume' ? 'series_longues' : c.attendu); });
   });
   test('une zone inconnue n’a pas de suivante', () => { expect(M.zonePlusDeReps('x')).toBe(null); });
 
@@ -194,11 +197,11 @@ describe('51-3 — la zone suivante en reps et la condition de la carte', () => 
     const c = CAS.neutralite.find((x) => x.id === 'N04');
     const se = M.sansPalierRetenues(contrat(c), { equipement: 'barre' });
     const k = M.consignePour(se, c.avant, { equipement: 'barre' });
-    expect(M.reprisePour(se, c.avant, k, null, { equipement: 'barre' }).repli.ligne).toEqual([15, 15]);   // 255 bis : « Plus léger » ne monte JAMAIS les reps (l'allègement est le but, 20 → 15 reste 15 × 15) ; 255 : le report compte la réserve visée (1 en séries longues) : 19,6 estimé, au cran inférieur de l’appareil
+    expect(M.reprisePour(se, c.avant, k, null, { equipement: 'barre' }).repli.ligne).toEqual([20, 13]);   // 13/12/2026 (zones 9-12 : 13 reps au bas de Séries longues, la charge tient) ; 255 bis : « Plus léger » ne monte JAMAIS les reps (l'allègement est le but, 20 → 15 reste 15 × 15) ; 255 : le report compte la réserve visée (1 en séries longues) : 19,6 estimé, au cran inférieur de l’appareil
   });
 
   // 51-3 ter (D5, §20 bis) — le libellé ne contredit jamais son chiffre.
-  test('⚠️ DISCRIMINANT — le libellé suit son chiffre (militaire, 20 kg → 15 depuis 255) : « Plus léger » quand la charge baisse', () => {
+  test('le libellé suit son chiffre (militaire, 20 kg × 13 depuis les zones 9-12 : la charge tient, « Plus de reps » seul ; « Plus léger » quand la charge baisse est tenu par le test suivant)', () => {
     const c = CAS.neutralite.find((x) => x.id === 'N04');
     const se = M.sansPalierRetenues(contrat(c), { equipement: 'barre' });
     const k = M.consignePour(se, c.avant, { equipement: 'barre' });
@@ -207,7 +210,7 @@ describe('51-3 — la zone suivante en reps et la condition de la carte', () => 
     const t = M.carteRepriseTextes('Développé Militaire (Barre)', k, r);
     // 255 : la charge baisse maintenant (le report compte la réserve visée) : le libellé le dit, « Plus léger » — il suit son chiffre.
     expect(t.choix.map((q) => q.texte)).toEqual(['Comme avant : 20\u00a0kg\u00a0×\u00a012',
-      'Plus léger, plus de reps : 15\u00a0kg\u00a0×\u00a015', 'Sans coach cette fois']);
+      'Plus de reps : 20\u00a0kg\u00a0×\u00a013', 'Sans coach cette fois']);   // la charge ne baisse plus : « Plus léger » est tenu par le test suivant
     expect(t.choix.map((q) => q.cle)).toEqual(['avant', 'leger', 'sans']);
   });
 

@@ -494,8 +494,7 @@
   function idUtilisateur() { return (sessionActive && sessionActive.user && sessionActive.user.id) || null; }
   // Le lundi qui suit (strictement), au jour civil local.
   function lundiQuiSuit(jour) {
-    var n = Moteur.numeroDuJour(jour);
-    return n === null ? null : Modele.lundiDuJour(Moteur.jourDuNumero(n + 7));
+    return Modele.lundiQuiSuit(jour);
   }
   function finsAllegeesConnues() {
     return Moteur.cartesDesParis(parisEscalierConnus()).filter(function (c) {

@@ -2797,8 +2797,17 @@
     if (!m) return null;
     var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
     var n = Math.round(t / 864e5);
-    var l = new Date((n - rangDuNumero(n)) * 864e5);
+    return jourDuNumeroCivil(n - rangDuNumero(n));
+  }
+  function jourDuNumeroCivil(n) {
+    var l = new Date(n * 864e5);
     return l.getUTCFullYear() + '-' + (l.getUTCMonth() < 9 ? '0' : '') + (l.getUTCMonth() + 1) + '-' + (l.getUTCDate() < 10 ? '0' : '') + l.getUTCDate();
+  }
+  // Le lundi qui SUIT (strictement) un jour civil : le lundi même renvoie le lundi d'après.
+  function lundiQuiSuit(jour) {
+    var l = lundiDuJour(jour);
+    if (!l) return null;
+    return jourDuNumeroCivil(Math.round(Date.parse(l + 'T00:00:00Z') / 864e5) + 7);
   }
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
@@ -4254,6 +4263,7 @@
     rangDansLaSemaine: rangDansLaSemaine,
     rangDuNumero: rangDuNumero,
     lundiDuJour: lundiDuJour,
+    lundiQuiSuit: lundiQuiSuit,
     estErreurReseau: estErreurReseau
   };
 

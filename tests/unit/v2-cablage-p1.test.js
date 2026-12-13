@@ -157,6 +157,9 @@ describe('P10 — le lundi, une seule règle (13/12/2026)', () => {
     expect(Mo.lundiDuJour('2026-12-13')).toBe('2026-12-07');
     expect(Mo.lundiDuJour('2026-12-14')).toBe('2026-12-14');
     expect(Mo.lundiDuJour('2026-01-01')).toBe('2025-12-29');
+    expect(Mo.lundiQuiSuit('2026-12-14')).toBe('2026-12-21');   // le lundi même : le suivant
+    expect(Mo.lundiQuiSuit('2026-12-13')).toBe('2026-12-14');
+    expect(Mo.lundiQuiSuit('2026-12-31')).toBe('2027-01-04');
     expect(Mo.lundiDuJour('pas un jour')).toBeNull();
     expect(Mo.rangDuNumero(Math.round(Date.UTC(2026, 11, 14) / 864e5))).toBe(0);
   });

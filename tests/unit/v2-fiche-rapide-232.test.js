@@ -35,7 +35,15 @@ const RAPIECES_255 = [
   // Q34 (02/12/2026) — au-delà des reps de `eligibilite1RM`, le report rend `REPORT_AU_CALAGE` : la consigne devient « première fois ».
   ['if (r === null) return null;\n    var f = consigne.fondement || {};', 'if (r === null) return null; if (r.calage === true) return { etat: \'silence\', raison: \'premiere_fois\', fondement: {} };\n    var f = consigne.fondement || {};'],
   // « Une seule garde » (19/11/2026, C-3) — le fondement du report écrit la réserve visée qu'il a utilisée (relue par I143).
-  ['ligne: origineDeLaLigne(o.ligneDeZone) };', 'ligne: origineDeLaLigne(o.ligneDeZone) }; if (r.reserve !== null && r.reserve !== undefined) fondement.report.reserve = r.reserve;']
+  ['ligne: origineDeLaLigne(o.ligneDeZone) };', 'ligne: origineDeLaLigne(o.ligneDeZone) }; if (r.reserve !== null && r.reserve !== undefined) fondement.report.reserve = r.reserve;'],
+  // 13/12/2026 (règle 3, QUATRE ZONES 3-5 · 6-8 · 9-12 · 13-20, `volume` lu hypertrophie) : une règle VOULUE, hors du périmètre de 232 ; l'ancien moteur la reçoit
+  // à l'identique (remplacements exacts : la table, le rangement, la réserve de la table, l'alias et ses trois lecteurs).
+  ["    { cle: 'hypertrophie',   libelle: 'Hypertrophie',   bas: 8,  haut: 10 },\n    { cle: 'volume',         libelle: 'Volume',         bas: 10, haut: 12 },\n    { cle: 'series_longues', libelle: 'Séries longues', bas: 15, haut: 20 }\n  ];",
+    "    { cle: 'hypertrophie',   libelle: 'Hypertrophie',   bas: 9,  haut: 12 },\n    { cle: 'series_longues', libelle: 'Séries longues', bas: 13, haut: 20 }\n  ];\n  var ALIAS_DE_ZONE = { volume: 'hypertrophie' };"],
+  ["    { jusqua: 7,        cle: 'mix' },\n    { jusqua: 9,        cle: 'hypertrophie' },\n    { jusqua: 12,       cle: 'volume' },\n", "    { jusqua: 8,        cle: 'mix' },\n    { jusqua: 12,       cle: 'hypertrophie' },\n"],
+  ['  function zoneParCle(cle) {\n', '  function zoneParCle(cle) {\n    if (Object.prototype.hasOwnProperty.call(ALIAS_DE_ZONE, cle)) cle = ALIAS_DE_ZONE[cle];\n'],
+  ['hypertrophie: 1, volume: 1, series_longues: 1 };', 'hypertrophie: 1, series_longues: 1 };'],
+  ["    if (z === null || !Object.prototype.hasOwnProperty.call(RESERVE_NORMALE, z)) return null;", "    if (z !== null && Object.prototype.hasOwnProperty.call(ALIAS_DE_ZONE, z)) z = ALIAS_DE_ZONE[z];\n    if (z === null || !Object.prototype.hasOwnProperty.call(RESERVE_NORMALE, z)) return null;"]
 ];
 function lireAncien(nom) {
   let src = cp.execFileSync('git', ['show', AVANT_232 + ':v2/js/' + nom + '.js'], { cwd: RACINE, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');

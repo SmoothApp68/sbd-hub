@@ -1951,6 +1951,12 @@
       nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. À ' + enKg(g.vers, cV) + ', ' +
       nombreFr(g.plancher, regle('cran.plancher')) + ' reps suffisent pour t\'y installer.';
   }
+  // C6 — « De 14 à 19 kg, c'est +36 % : environ 14 reps d'écart. Je ne propose pas de test à ce cran : les reps montent d'abord. » — le cran qu'aucun test ne tiendrait.
+  function phraseGrosCranIntenable(g) {
+    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) +
+      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' +
+      nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. Je ne propose pas de test à ce cran' + DEUX_POINTS + 'les reps montent d\'abord.';
+  }
   // Q4 (I293) — « De 4 à 6 kg, c'est +50 % : environ 20 reps d'écart. Je ne le reteste pas de moi-même. » — le cran d'une personne qui ne le teste qu'une fois : l'écart, puis ce que le coach ne fait plus.
   function phraseGrosCranUnEssai(g) {
     return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) +
@@ -1959,6 +1965,16 @@
   }
     // Le plafond de la cible d'étirement d'un gros cran : le haut de la zone + 6, au plus 30.
   function cibleMaxDuGros(zone) { return Math.min(PLAFOND_CIBLE, nombre(zone.haut) + GROS_CIBLE_MAX); }
+  // C6 — UN TEST N'EST PROPOSÉ QUE S'IL EST TENABLE d'après nos propres chiffres : les reps attendues au cran (la meilleure série à P, `niveau`, moins l'écart du cran en
+  // reps) atteignent le plancher du test. L'écart se compte par le HAUT de la fourchette lue (une rep ≈ 2,4 à 2,7 % de charge : Epley, Nuzzo / Stronger By Science),
+  // `GROS_CRAN_PAR_REP_HAUT` : un test n'est écarté que s'il est intenable MÊME avec la constante la plus généreuse. UNE fonction, lue par la consigne et par I68.
+  // Intenable, les reps montent d'une par séance (jusqu'au haut + 6, `cibleMaxDuGros`), puis la consigne tient et la carte des leviers vient.
+  var GROS_CRAN_PAR_REP_HAUT = 2.7;     // % de charge par rep, borne haute de la fourchette lue (convention)
+  function grosCranTenable(g, zone, niveau) {
+    if (!g || !zone || !(nombre(g.de) > 0) || nombre(niveau) === null) return true;
+    var delta = (nombre(g.vers) - nombre(g.de)) / nombre(g.de) * 100;
+    return nombre(niveau) - Math.round(delta / GROS_CRAN_PAR_REP_HAUT) >= nombre(g.plancher);
+  }
   // La cible d'étirement après `ratees` essais ratés : le haut + 2 par essai, plafonnée.
   function cibleDuGros(zone, ratees) {
     return Math.min(cibleMaxDuGros(zone), nombre(zone.haut) + GROS_RECUL_REPS * Math.max(1, ratees));
@@ -3424,6 +3440,15 @@
     if (capacite !== null) plusTest.capacite = capacite;
     // 175 — LE GROS CRAN : le test du plus petit cran (une seule marche, jamais un double saut) se joue au plancher.
     var grosPropose = saut !== null && saut === c1 && preuveRetenue === null ? grosCran(P, saut, zone, isolation) : null;
+    // C6 (13/12/2026, I68 amendé) — UN TEST N'EST PROPOSÉ QUE S'IL EST TENABLE d'après la constante de l'app : un test qui ne se valide
+    // qu'au plancher, à P × r, doit pouvoir y arriver avec au plus haut + 6 reps (`cibleMaxDuGros`). Sinon le coach ne propose AUCUN
+    // test : les reps montent d'une par séance jusqu'au haut + 6, puis la consigne tient et la carte des leviers vient.
+    if (grosPropose && !grosCranTenable(grosPropose, zone, niv)) {
+      var capC6 = cibleMaxDuGros(zone);
+      var nvC6 = niv === null ? 0 : niv;
+      return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,
+        { cranGros: Object.assign({ intenable: true, ratees: 0, essais: 0, plafond: capC6, carte: nvC6 >= capC6 }, grosPropose) });
+    }
     if (grosPropose) {
       plusTest.cranGros = grosPropose;
       return rendre('test_propose', ligneDe(P, vise), hautDe(saut, grosPropose.plancher, 1), plusTest);
@@ -6541,6 +6566,8 @@
         if (t !== null && f.cranGros && f.cranGros.unEssai === true && c.ligne) {
           return rateDit() + ' ' + phraseGrosCranUnEssai(f.cranGros) + ' ' + pourquoiDeLaProgression(c);
         }
+        // C6 — le test n'est pas proposé parce qu'il ne serait pas tenable : l'écart du cran, dit une fois, et ce que fait le coach à la place.
+        if (f.cranGros && f.cranGros.intenable === true && c.ligne) return phraseGrosCranIntenable(f.cranGros) + ' ' + pourquoiDeLaProgression(c);
         return (t !== null ? rateDit() + ' ' : '') + pourquoiDeLaProgression(c);
 
       case 'test_propose':
@@ -15148,7 +15175,7 @@
     carteLeviersGros: carteLeviersGros,
     leviersDuGros: leviersDuGros,
     plancherDuGros: plancherDuGros,
-    cibleMaxDuGros: cibleMaxDuGros,
+    cibleMaxDuGros: cibleMaxDuGros, grosCranTenable: grosCranTenable, GROS_CRAN_PAR_REP_HAUT: GROS_CRAN_PAR_REP_HAUT,
     cibleDuGros: cibleDuGros,
     essaisDuGrosCran: essaisDuGrosCran,
     ORIGINE_SALLE_MAX: ORIGINE_SALLE_MAX,

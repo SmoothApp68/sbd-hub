@@ -9244,6 +9244,13 @@
       if (g.plancher !== plancher) erreurs.push(nom + 'le plancher est ' + g.plancher + ', attendu ' + plancher);
       if (g.plancher > z.bas) erreurs.push(nom + 'le plancher ' + g.plancher + ' au-dessus du bas ' + z.bas);
       if (iso && g.plancher < Math.min(z.bas, M.GROS_PLANCHER_ISOLATION)) erreurs.push(nom + 'le test d’une isolation validé sous ' + M.GROS_PLANCHER_ISOLATION + ' reps');
+      // C6 — un test n'est proposé que s'il est tenable ; un cran qui ne l'est pas ne donne AUCUN test (progression, aucune ligne haute).
+      if (g.intenable === true) {
+        if (k.etat !== 'progression' || k.haut) erreurs.push(nom + 'un cran intenable ne propose aucun test (état ' + k.etat + ')');
+        if (M.grosCranTenable(g, z, k.niveau)) erreurs.push(nom + 'le cran est dit intenable alors que ' + k.niveau + ' reps moins ' + g.reps + ' d’écart atteignent le plancher ' + g.plancher);
+      } else if (k.etat === 'test_propose' && g.retente !== true && !M.grosCranTenable(g, z, k.niveau)) {
+        erreurs.push(nom + 'un test proposé pour un cran intenable (' + g.pct + ' %, ' + k.niveau + ' reps à la charge, plancher ' + g.plancher + ')');
+      }
       if (k.etat === 'test_propose' && k.haut && k.haut.vise !== g.plancher) erreurs.push(nom + 'le test du gros cran vise ' + k.haut.vise + ', pas le plancher ' + g.plancher);
       if (g.ratees !== undefined) {
         var cible = k.fondement.cible;

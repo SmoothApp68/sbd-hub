@@ -19,14 +19,14 @@ const esp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ');
 const serie = (kg, reps, role) => ({ charge_kg: kg, reps: reps, rpe: null, ressenti: null, role: role });
 const seance = (debut, palier, ...series) => ({ debut: debut, palier: palier, series: series });
 const au = (kg, reps, n) => Array.from({ length: n }, () => serie(kg, reps, 'palier'));
-const SALLE = { materiel: 'machine', charges: [2, 4, 6, 8, 10, 12] };
+const SALLE = { materiel: 'machine', charges: [2, 4, 5, 6, 8, 10, 12] };
 const OPT = { reglage: 'franc', equipement: 'machine', correction: null, salle: SALLE, mesure: 'charge_reps', isolation: true };
 const jour = (i) => new Date(Date.UTC(2026, 9, 1 + i * 3, 18)).toISOString();
 const avant = (s) => new Date(Date.parse(s[s.length - 1].debut) + 2 * 864e5).toISOString();
 const pour = (s, o) => M.consignePour(s, avant(s), Object.assign({}, OPT, o || {}));
-// 72 ans, élévations latérales : trois séances à 4 kg × 12 (zone Volume 10-12), puis l'essai à 6 kg : +50 %, 4 reps.
+// 72 ans, élévations latérales : trois séances à 4 kg × 12 (zone Volume 10-12), puis l'essai à 5 kg : +25 %, 4 reps.
 const trois = () => [0, 1, 2].map((i) => seance(jour(i), 4, ...au(4, 12, 3)));
-const essaiRate = (i, reps) => seance(jour(i), 4, ...au(4, 12, 2), serie(6, reps === undefined ? 4 : reps, 'exploration'));
+const essaiRate = (i, reps) => seance(jour(i), 4, ...au(4, 12, 2), serie(5, reps === undefined ? 4 : reps, 'exploration'));
 const SENIOR = { plus65: true };
 
 // La personne fait ce que la consigne demande à sa ligne ; à une ligne haute, elle fait `repsAuCran` reps. Rend les consignes de chaque séance.
@@ -43,7 +43,7 @@ function jouer(histoire, nSeances, o, repsAuCran) {
   }
   return vues;
 }
-const testsAuCran = (vues) => vues.filter((r) => r.haut && r.haut.charge === 6).length;
+const testsAuCran = (vues) => vues.filter((r) => r.haut && r.haut.charge === 5).length;
 
 describe('Q4 — essaisDuGrosCran : la portée', () => {
   const base = { de: 4, vers: 6 };
@@ -66,9 +66,9 @@ describe('Q4 — essaisDuGrosCran : la portée', () => {
 });
 
 describe('Q4 — la consigne : un essai raté, puis les reps', () => {
-  test('l’essai est proposé comme avant (6 kg × 8, une série)', () => {
+  test('l’essai est proposé comme avant (5 kg × 8, une série)', () => {
     const r = pour(trois(), SENIOR);
-    expect(r).toMatchObject({ etat: 'test_propose', ligne: { charge: 4, vise: 12 }, haut: { charge: 6, vise: 8, k: 1 } });
+    expect(r).toMatchObject({ etat: 'test_propose', ligne: { charge: 4, vise: 12 }, haut: { charge: 5, vise: 8, k: 1 } });
   });
   test('raté : 4 kg × 13, 14 … 18 (haut + 6), jamais un retest d’office, la carte tout de suite', () => {
     const h = trois().concat([essaiRate(3)]);
@@ -76,10 +76,10 @@ describe('Q4 — la consigne : un essai raté, puis les reps', () => {
     expect(r.etat).toBe('progression');
     expect(r.ligne).toMatchObject({ charge: 4, vise: 13 });
     expect(r.haut).toBeNull();
-    expect(r.fondement.cranGros).toMatchObject({ unEssai: true, essais: 1, ratees: 1, carte: true, plafond: 18, retenterPossible: true, de: 4, vers: 6, pct: 50 });
-    expect(r.fondement.test).toMatchObject({ charge: 6, reps: 4 });
+    expect(r.fondement.cranGros).toMatchObject({ unEssai: true, essais: 1, ratees: 1, carte: true, plafond: 18, retenterPossible: true, de: 4, vers: 5, pct: 25 });
+    expect(r.fondement.test).toMatchObject({ charge: 5, reps: 4 });
   });
-  test('LE CAS DE LA DÉCISION — 21 séances : un test à 6 kg, puis les reps jusqu’à 18, sans nouveau test', () => {
+  test('LE CAS DE LA DÉCISION — 21 séances : un test à 5 kg, puis les reps jusqu’à 18, sans nouveau test', () => {
     const vues = jouer(trois(), 21, SENIOR, 4);
     expect(testsAuCran(vues)).toBe(1);
     expect(vues.slice(1, 7).map((r) => r.ligne.vise)).toEqual([13, 14, 15, 16, 17, 18]);
@@ -104,9 +104,9 @@ describe('Q4 — la consigne : un essai raté, puis les reps', () => {
   test('la phrase du jour dit le test, puis la ligne ; le « Pourquoi » dit le cran et ce que le coach ne fait plus', () => {
     const r = pour(trois().concat([essaiRate(3)]), SENIOR);
     const gris = esp(M.libellesConsigne(r, avant(trois().concat([essaiRate(3)]))).gris);
-    expect(gris).toMatch(/6 kg × 4, pas encore dans ta zone\. Une rep de plus : 4 kg × 13\.$/);
+    expect(gris).toMatch(/5 kg × 4, pas encore dans ta zone\. Une rep de plus : 4 kg × 13\.$/);
     const pq = esp(JSON.stringify(M.pourquoiConsigne(r, 'normal')));
-    expect(pq).toMatch(/De 4 à 6 kg, c'est \+50 % : environ 20 reps d'écart\. Je ne le reteste pas de moi-même\./);
+    expect(pq).toMatch(/De 4 à 5 kg, c'est \+25 % : environ 10 reps d'écart\. Je ne le reteste pas de moi-même\./);
   });
   test('au haut + 6, la consigne tient : « Tu restes à 4 kg × 18 »', () => {
     const h = trois().concat([essaiRate(3), ...[13, 14, 15, 16, 17, 18].map((n, i) => seance(jour(4 + i), 4, ...au(4, n, 3)))]);
@@ -119,38 +119,38 @@ describe('Q4 — la consigne : un essai raté, puis les reps', () => {
 
 describe('Q4 — « Retenter » : une série au cran, une seule fois', () => {
   const h = () => trois().concat([essaiRate(3), seance(jour(4), 4, ...au(4, 13, 3))]);
-  test('pose UNE série à 6 kg (au plancher), la ligne des reps continue', () => {
+  test('pose UNE série à 5 kg (au plancher), la ligne des reps continue', () => {
     const r = pour(h(), Object.assign({ retenter: true }, SENIOR));
     expect(r.etat).toBe('test_propose');
-    expect(r.haut).toMatchObject({ charge: 6, vise: 8, k: 1 });
+    expect(r.haut).toMatchObject({ charge: 5, vise: 8, k: 1 });
     expect(r.ligne).toMatchObject({ charge: 4, vise: 14 });
-    expect(r.fondement.cranGros).toMatchObject({ retente: true, de: 4, vers: 6 });
+    expect(r.fondement.cranGros).toMatchObject({ retente: true, de: 4, vers: 5 });
   });
   test('sans le geste, rien n’est posé', () => {
     expect(pour(h(), SENIOR).haut).toBeNull();
   });
   test('ratée : le coach revient aux reps, plus de « Retenter » (un seul essai de plus par épisode)', () => {
-    const apres = h().concat([seance(jour(5), 4, ...au(4, 14, 2), serie(6, 5, 'exploration'))]);
+    const apres = h().concat([seance(jour(5), 4, ...au(4, 14, 2), serie(5, 5, 'exploration'))]);
     const r = pour(apres, Object.assign({ retenter: true }, SENIOR));
     expect(r.etat).toBe('progression');
     expect(r.haut).toBeNull();
     expect(r.fondement.cranGros).toMatchObject({ unEssai: true, ratees: 2, retenterPossible: false, carte: true });
     expect(r.ligne.vise).toBe(15);
   });
-  test('réussie (8 reps à 6 kg) : le cran est gardé, la double progression reprend à 6 kg', () => {
-    const apres = h().concat([seance(jour(5), 4, ...au(4, 14, 2), serie(6, 8, 'exploration'))]);
+  test('réussie (8 reps à 5 kg) : le cran est gardé, la double progression reprend à 5 kg', () => {
+    const apres = h().concat([seance(jour(5), 4, ...au(4, 14, 2), serie(5, 8, 'exploration'))]);
     const r = pour(apres, SENIOR);
     expect(r.etat).toBe('garde');
-    expect(r.haut).toMatchObject({ charge: 6 });
+    expect(r.haut).toMatchObject({ charge: 5 });
   });
   test('hors population, « Retenter » ne change rien (le retest d’avant)', () => {
     const a = pour(trois().concat([essaiRate(3)]), { reglage: 'normal', retenter: true });
     expect(a.etat).toBe('etirement');
   });
-  test('les leviers : « Retenter 6 kg : une série, à ta place » est le dernier, et seulement s’il est permis', () => {
-    const l = M.leviersDuGros({ nom: 'machine', retenter: { charge: 6 } });
+  test('les leviers : « Retenter 5 kg : une série, à ta place » est le dernier, et seulement s’il est permis', () => {
+    const l = M.leviersDuGros({ nom: 'machine', retenter: { charge: 5 } });
     expect(l.map((x) => x.cle)).toEqual(['salle', 'tempo', 'retenter']);
-    expect(esp(l[2].texte)).toBe('Retenter 6 kg : une série, à ta place');
+    expect(esp(l[2].texte)).toBe('Retenter 5 kg : une série, à ta place');
     expect(M.leviersDuGros({ nom: 'machine' }).map((x) => x.cle)).toEqual(['salle', 'tempo']);
   });
   test('retenteDe : le dernier geste fait foi (« Annuler » le retire)', () => {
@@ -190,7 +190,7 @@ function planDe(lignes, o) {
   const p = T.planDeSeance(e);
   return { c, e, p, x: p.exercices[0] };
 }
-const RATE = trio.concat([[[4, 12], [4, 12], [6, 4]]]);
+const RATE = trio.concat([[[4, 12], [4, 12], [5, 4]]]);
 
 describe('Q4 — le plan', () => {
   test('72 ans, un essai raté : la carte des leviers vient tout de suite, « Retenter » en dernier ; les invariants tiennent', () => {
@@ -200,7 +200,7 @@ describe('Q4 — le plan', () => {
     const cles = x.escalier.carte.leviers.map((l) => l.cle);
     expect(cles[0]).toBe('salle');
     expect(cles[cles.length - 1]).toBe('retenter');
-    expect(esp(x.escalier.carte.leviers[cles.length - 1].texte)).toBe('Retenter 6 kg : une série, à ta place');
+    expect(esp(x.escalier.carte.leviers[cles.length - 1].texte)).toBe('Retenter 5 kg : une série, à ta place');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     expect(x.retente).toBeNull();
   });
@@ -210,7 +210,7 @@ describe('Q4 — le plan', () => {
     expect(x.escalier && x.escalier.gros).toBeFalsy();
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
-  test('« Retenter » posé : une ligne haute à 6 kg, le plan dit le geste et son « Annuler », plus de carte ; les invariants tiennent', () => {
+  test('« Retenter » posé : une ligne haute à 5 kg, le plan dit le geste et son « Annuler », plus de carte ; les invariants tiennent', () => {
     const { p, x, c, e } = planDe(RATE, { plus65: true, opt: { plus65: true, retenter: true }, gestes: [{ geste: 'gros_retente', slug: SLUG }] });
     expect(c.consigne.etat).toBe('test_propose');
     expect(c.consigne.fondement.cranGros.retente).toBe(true);
@@ -224,7 +224,7 @@ describe('Q4 — le plan', () => {
     a.exercices[0].consigne.etat = 'retest';
     expect(T.verifierPlan(a, e).erreurs.join('|')).toMatch(/I293/);
     const b = JSON.parse(JSON.stringify(p));
-    b.exercices[0].consigne.haut = { charge: 6, vise: 8, k: 1 };
+    b.exercices[0].consigne.haut = { charge: 5, vise: 8, k: 1 };
     expect(T.verifierPlan(b, e).erreurs.join('|')).toMatch(/I293.*ligne haute/);
     const e40 = Object.assign({}, e, { plus65: false, reglage: 'normal' });
     expect(T.verifierPlan(p, e40).erreurs.join('|')).toMatch(/I293.*hors de la population/);

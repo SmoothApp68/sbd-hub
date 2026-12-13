@@ -130,3 +130,21 @@ describe('P8 — majuscule, médiane et erreur réseau n’ont qu’une source (
     ['app.js', 'auth.js', 'routines.js'].forEach((f) => expect(lire(f)).not.toMatch(/\/fetch\|network\|Failed to fetch/));
   });
 });
+
+describe('P9 — une seule copie profonde (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('copieProfonde', () => {
+    const o = { a: [1, { b: 2 }] };
+    const c = Mo.copieProfonde(o);
+    expect(c).toEqual(o); expect(c.a[1]).not.toBe(o.a[1]);
+    expect(Mo.copieProfonde(undefined)).toBeUndefined();
+    expect(Mo.copieProfonde(null)).toBeNull();
+  });
+  test('plus aucun JSON.parse(JSON.stringify( dans les sources, sauf la définition', () => {
+    const fs = require('fs'), path = require('path');
+    const n = fs.readdirSync(path.join(__dirname, '../../v2/js')).filter((f) => f.endsWith('.js'))
+      .map((f) => [f, (fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8').match(/JSON\.parse\(JSON\.stringify\(/g) || []).length])
+      .filter((x) => x[1]);
+    expect(n).toEqual([['modele.js', 1]]);
+  });
+});

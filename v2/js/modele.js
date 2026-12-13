@@ -2787,6 +2787,8 @@
     var m = l.length >> 1;
     return (l.length % 2) ? l[m] : (l[m - 1] + l[m]) / 2;
   }
+  // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
+  function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
   var REGEX_ERREUR_RESEAU = /fetch|network|Failed to fetch|NetworkError/i;
   function estErreurReseau(texte) { return REGEX_ERREUR_RESEAU.test(String(texte)); }
@@ -4235,6 +4237,7 @@
     enumerer: enumerer,
     majuscule: majuscule,
     mediane: mediane,
+    copieProfonde: copieProfonde,
     estErreurReseau: estErreurReseau
   };
 

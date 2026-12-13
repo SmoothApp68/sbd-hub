@@ -1124,12 +1124,11 @@
   //   · `repli` : `null`, puis `continuer` ou `remis` (une seule proposition de repli).
   // La marque vit dans le brouillon seulement (la séance en base n'a pas de colonne pour elle) ; elle fait taire la question
   // de fin « mettre à jour la routine » sur ce remplacement (`ecartsRoutine`) : seule la carte de fin en parle.
-  function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   function essayerMarche(seance, iExo, slug, idSerie, info) {
     var ancien = (seance && seance.exercices || [])[iExo];
     if (!ancien || !slug || ancien.essai_marche) return seance;
     var o = info || {};
-    var origine = copieProfonde(ancien);
+    var origine = racine.THModele.copieProfonde(ancien);
     var avecFaites = (ancien.series || []).some(function (q) { return partEnBase(q); });
     var apres = remplacerExercice(seance, iExo, slug, idSerie);
     var iM = avecFaites ? iExo + 1 : iExo;
@@ -1153,7 +1152,7 @@
     var exos = ((seance && seance.exercices) || []).slice();
     var m = exos[iM];
     if (!m || !m.essai_marche || (m.series || []).some(function (q) { return partEnBase(q); })) return seance;
-    var origine = copieProfonde(m.essai_marche.origine);
+    var origine = racine.THModele.copieProfonde(m.essai_marche.origine);
     if (!origine) return seance;
     var iD = departResteDe(seance, iM);
     var vides = (origine.series || []).filter(function (q) { return !partEnBase(q); });
@@ -1184,7 +1183,7 @@
       if (iD >= 0) {
         exos[iD] = Object.assign({}, exos[iD], { series: (exos[iD].series || []).concat(vides) });
       } else {
-        var origine = copieProfonde(m.essai_marche.origine) || { exercise_slug: m.essai_marche.depart };
+        var origine = racine.THModele.copieProfonde(m.essai_marche.origine) || { exercise_slug: m.essai_marche.depart };
         exos.splice(iM + 1, 0, Object.assign({}, origine, { series: vides }));
       }
     }

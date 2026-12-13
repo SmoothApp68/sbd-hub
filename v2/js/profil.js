@@ -875,7 +875,10 @@
                        'coach_parler_accord_a',
                        // 12/12/2026 — le contrat Winter Arc (jsonb NULL, v2_159) : `{ debut, mouvements, phrase }` ; NULL = pas de défi.
                        // FACULTATIVE (`COLONNES_FACULTATIVES`). Écrite par la file du profil seulement (`poserProfil`).
-                       'winter_arc'];
+                       'winter_arc',
+                       // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (text NULL, v2_profiles_volume_programme, CHECK leger · standard ·
+                       // charge) : lue par la construction du programme en Muscle (`THCibles`, réglage de volume). FACULTATIVE (`COLONNES_FACULTATIVES`).
+                       'volume_programme'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -940,6 +943,11 @@
       if (c === 'marche_reponses') {
         var mr = src[c];
         if (mr === null || (mr && typeof mr === 'object' && !Array.isArray(mr))) sortie[c] = mr;
+        return;
+      }
+      // 13/12/2026 — le volume : une des trois clés du CHECK, jamais autre chose (un 23514 bloquerait l'envoi de tout le profil).
+      if (c === 'volume_programme') {
+        if (src[c] === null || dansLaListe(VOLUMES, src[c])) sortie[c] = src[c];
         return;
       }
       // 194-1 — les zones raides : une liste de clés connues (`{}` = aucune) ; jamais autre chose (le CHECK refuserait la ligne entière).
@@ -1066,7 +1074,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', volume_programme: 'Ta façon de travailler'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -1175,6 +1183,20 @@
     { cle: 'moi', libelle: 'Je crée mes routines moi-même' },
     { cle: 'construis', libelle: 'Construis-le-moi' }
   ];
+
+  // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (but Muscle, programme construit) : le réglage de volume de `THCibles`
+  // (`leger` · `standard` · `charge`, le CHECK de `profiles.volume_programme`). UNE liste : le questionnaire, le récapitulatif et la
+  // construction la lisent ; les nombres de séries vivent dans `construction-par-cibles.js`, jamais ici.
+  var VOLUMES = [
+    { cle: 'leger', libelle: 'Tranquille', sous: 'Des séances courtes, il te reste de l’énergie pour le reste.' },
+    { cle: 'standard', libelle: 'Un bon rythme', sous: 'Ce que font la plupart des pratiquants réguliers.' },
+    { cle: 'charge', libelle: 'À fond', sous: 'Des séances bien remplies pour pousser chaque muscle.' }
+  ];
+  // Le volume d'un profil : sa clé, ou `null` (pas répondu, ou illisible) ; la construction lit alors « standard ».
+  function volumeDe(profil) {
+    var v = profil && profil.volume_programme;
+    return dansLaListe(VOLUMES, v) ? v : null;
+  }
 
   // ── LE PROGRAMME CONSTRUIT : zones à ménager, exercices écartés, dossier (60-4) ──
   //
@@ -1392,6 +1414,7 @@
     fermee('rythme_progression', RYTHMES);
     fermee('intention', INTENTIONS);
     fermee('programme_choix', PROGRAMMES);
+    fermee('volume_programme', VOLUMES);
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
@@ -2616,7 +2639,7 @@
     manquants: manquants,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, AIDE_ENTRETIEN: AIDE_ENTRETIEN,
-    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES,
+    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, PHRASE_RAIDES: PHRASE_RAIDES,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

@@ -17225,6 +17225,7 @@
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
       anciennete: p.anciennete,               // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
+      reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
       faits: faits.historiqueDesExercices(corpus()),
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
@@ -19091,7 +19092,13 @@
   }
 
   function ecransDuQuestionnaire() {
-    if (questionnaire.refaire) return [Questionnaire.CONSTRUIT];
+    if (questionnaire.refaire) {
+      // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
+      // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
+      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: questionnaire.rep.objectif, refaire: true })
+        .indexOf(Questionnaire.VOLUME) >= 0;
+      return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
+    }
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
                                           programme: questionnaire.rep.programme,
@@ -19286,7 +19293,10 @@
     var q = questionnaire;
     if (!q) return;
     // 60-4 — « Refaire mon programme » : le retour ramène au Profil, sans rien écrire.
-    if (q.refaire) { fermerQuestionnaire(); return rendreProfilEcran(); }
+    if (q.refaire) {
+      if (q.ecran === Questionnaire.VOLUME) { q.ecran = Questionnaire.CONSTRUIT; return rendreQuestionnaire(); }
+      fermerQuestionnaire(); return rendreProfilEcran();
+    }
     if (q.retourRecap) {
       q.retourRecap = false;
       q.ecran = Questionnaire.RECAP;
@@ -19338,6 +19348,9 @@
     var ecrit = Questionnaire.champsDeLEcran(q.ecran, q.rep, profil, {
       pesees: local.pesees, jour: jourDuJour(), maintenant: new Date() });
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function () {});
+    // 13/12/2026 — les jours écrits, la question du volume suit (si elle a lieu) ; l'aperçu s'ouvre après elle.
+    var apresLesJours = q.ecran === Questionnaire.CONSTRUIT ? Questionnaire.ecranSuivant(ecransDuQuestionnaire(), q.ecran) : null;
+    if (apresLesJours) { q.ecran = apresLesJours; return rendreQuestionnaire(); }
     fermerQuestionnaire();
     await afficherSaisie();
     if (!seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();

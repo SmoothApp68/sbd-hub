@@ -7881,7 +7881,7 @@ const SETS_IMPORTES = [
   //
   // Le soulevé de terre du §7 duovicies sert de sujet : son historique est
   // connu (125 × 4 · 125 × 5 · 130 × 3), sa zone déduite est Lourd, et une
-  // correction en Volume change la consigne du tout au tout — la configuration
+  // correction en Hypertrophie change la consigne du tout au tout — la configuration
   // discriminante, puisque deux zones voisines donneraient presque le même
   // chiffre et ne prouveraient pas le recalcul.
   {
@@ -7920,8 +7920,8 @@ const SETS_IMPORTES = [
 
     await ouvrirMenu();
     const opts = await optionsMenu();
-    ok('[Z] le menu montre les cinq zones, la déduite cochée, et sa raison',
-      opts.length === 5 && opts.filter((o) => o.actif).map((o) => o.cle).join() === 'lourd' &&
+    ok('[Z] le menu montre les quatre zones, la déduite cochée, et sa raison',
+      opts.length === 4 && opts.filter((o) => o.actif).map((o) => o.cle).join() === 'lourd' &&
       opts.filter((o) => o.sous).length === 1 && /reps d’|reps d'/.test(opts.filter((o) => o.sous)[0].sous),
       JSON.stringify(opts));
     ok('[Z] aucune zone choisie : pas de « Revenir » ; 215 — un seul « Fermer » dans la feuille, celui de la feuille commune',
@@ -7931,17 +7931,17 @@ const SETS_IMPORTES = [
       JSON.stringify(await boutonsMenu()));
 
     // ── LE CHOIX : l'écran d'abord, la base ensuite ───────────────────────
-    await choisirZone('volume');
+    await choisirZone('hypertrophie');
     ok('[Z] L’EN-TÊTE A CHANGÉ AUSSITÔT — la consigne s’est recalculée',
       JSON.stringify(await enTete()) !== JSON.stringify(avantCorrection) &&
       (await enTete()).length > 0,
       JSON.stringify(avantCorrection) + ' → ' + JSON.stringify(await enTete()));
-    ok('[Z] et l’étiquette passe au fond plein : Volume 10-12, choisie',
-      JSON.stringify(await puce()) === JSON.stringify({ balise: 'BUTTON', texte: '10-12\u00a0reps · réserve\u00a01', choisie: true }),
+    ok('[Z] et l’étiquette passe au fond plein : Hypertrophie 9-12, choisie',
+      JSON.stringify(await puce()) === JSON.stringify({ balise: 'BUTTON', texte: '9-12\u00a0reps · réserve\u00a01', choisie: true }),
       JSON.stringify(await puce()));
     ok('[Z] une ligne est montée en base, avec son identifiant et sa date',
       base.zones.length === 1 && base.zones[0].exercise_slug === 'souleve-terre' &&
-      base.zones[0].zone === 'volume' && !!base.zones[0].id && !!base.zones[0].corrigee_a &&
+      base.zones[0].zone === 'hypertrophie' && !!base.zones[0].id && !!base.zones[0].corrigee_a &&
       base.zones[0].user_id === 'u-banc',
       JSON.stringify(base.zones));
     ok('[Z] aucun refus du serveur : la ligne était acceptable',
@@ -8021,14 +8021,14 @@ const SETS_IMPORTES = [
     await page.click('#page-exercice .puce-zone');
     await attendre(700);
     ok('[Z] le menu s’ouvre SANS séance en cours',
-      (await optionsMenu()).length === 5, JSON.stringify((await optionsMenu()).map((o) => o.cle)));
+      (await optionsMenu()).length === 4, JSON.stringify((await optionsMenu()).map((o) => o.cle)));
     await choisirZone('hypertrophie');
     ok('[Z] le choix depuis la page d’exercice écrit sa ligne',
       base.zones.length === 4 && base.zones[3].zone === 'hypertrophie' &&
       base.zones[3].exercise_slug === 'souleve-terre',
       JSON.stringify(zonesEnBase()));
     ok('[Z] la file est repartie à vide, et la page s’est redessinée',
-      (await enFileZones()).length === 0 && (await puceExo()).texte === 'Hypertrophie 8-10' &&
+      (await enFileZones()).length === 0 && (await puceExo()).texte === 'Hypertrophie 9-12' &&
       (await puceExo()).choisie === true,
       JSON.stringify(await puceExo()));
     ok('[Z] aucune erreur de page pendant toute la correction',
@@ -15225,12 +15225,12 @@ const SETS_IMPORTES = [
     await choisirP('zone', 'Hypertrophie');
     const grosseMuscle = await page.evaluate(() => document.querySelector('#feuille-contenu .case-grosse').getAttribute('aria-pressed'));
     await page.click('#btn-fermer-feuille');
-    ok('[221] DISCRIMINANT — Hypertrophie (8-10) n’est offerte qu’en Les deux et Muscle ; en Force, Lourd et Mix seulement',
+    ok('[221] DISCRIMINANT — Hypertrophie (9-12) n’est offerte qu’en Les deux et Muscle ; en Force, Lourd et Mix seulement',
       JSON.stringify(zForce) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)']) &&
-        JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (8-10)']) &&
+        JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         JSON.stringify(zMuscle) === JSON.stringify(zLesDeux), JSON.stringify([zForce, zLesDeux, zMuscle]));
     ok('[221] la feuille en Hypertrophie : le Pourquoi, « Tes charges baissent pour faire plus de reps : c’est voulu. », la case grosse série cochée en Les deux, décochée en Muscle',
-      /Hypertrophie \(8-10\)\s*:\s*plus de volume pour le muscle\s*;\s*ta première série reste lourde pour garder ta force\./.test(hyp.phrase) &&
+      /Hypertrophie \(9-12\)\s*:\s*plus de volume pour le muscle\s*;\s*ta première série reste lourde pour garder ta force\./.test(hyp.phrase) &&
         sp(hyp.charges) === 'Tes charges baissent pour faire plus de reps : c’est voulu.' && hyp.grosse === 'true' && grosseMuscle === 'false',
       JSON.stringify([hyp, grosseMuscle]));
     base.profiles[0].objectif = null;
@@ -15649,15 +15649,15 @@ const SETS_IMPORTES = [
     const types234 = base.sets.slice(setsAvant234).filter((x) => x.exercise_slug === 'squat_barre').map((x) => x.type_serie);
     ok('[234] DISCRIMINANT — le squat en bloc Hypertrophie : grosse série `travail`, puis deux reculs enregistrés `recul`',
       JSON.stringify(types234) === JSON.stringify(['travail', 'recul', 'recul']), JSON.stringify(types234) + ' ' + JSON.stringify(base.sets.slice(setsAvant234).map((x) => [x.exercise_slug, x.type_serie, x.rang])) + ' ' + base.sets.length + '/' + setsAvant234);
-    // 251 (D3) — DISCRIMINANT : les deux reculs écrits portent la visée du bloc (8), pas celle de la routine (5). `reps_visees` est une
+    // 251 (D3) — DISCRIMINANT : les deux reculs écrits portent la visée du bloc (9, le bas de la zone), pas celle de la routine (5). `reps_visees` est une
     // INTENTION (aucune colonne dans `sets`, `COLONNES_SET`) : elle se lit dans la séance de l'appareil, que le plan relit ensuite.
     const vises251 = await page.evaluate(async () => {
       const b = await window.THCache.lireBrouillon('seance');
       const ex = b && (b.exercices || []).filter((e) => e.exercise_slug === 'squat_barre')[0];
       return ex ? ex.series.filter((q) => q.type_serie === 'recul').map((q) => q.reps_visees) : null;
     }).catch(() => null);
-    ok('[251] DISCRIMINANT — routine 3 × 5, bloc × 8 : les deux reculs enregistrés portent `reps_visees` 8 (jamais le 5 de la routine)',
-      JSON.stringify(vises251) === JSON.stringify([8, 8]), JSON.stringify(vises251));
+    ok('[251] DISCRIMINANT — routine 3 × 5, bloc × 9 : les deux reculs enregistrés portent `reps_visees` 9 (jamais le 5 de la routine)',
+      JSON.stringify(vises251) === JSON.stringify([9, 9]), JSON.stringify(vises251));
     ok('[251] DISCRIMINANT — la charge proposée au 2e recul ne bouge pas après la validation du 1er (pas de remontée à 81 %)',
       avant251 !== null && avant251 === apres251, avant251 + ' → ' + apres251);
     await abandonner();
@@ -22323,7 +22323,7 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Rowing C68B ×4');
     await enBase(async () => !!(await consigneB()), 10000, 'consigne du rowing calculée');   // 192 — le plan arrivé, plus 900 ms fixes
     ok('[C68B] prémisse : la consigne — 79 × 12 sur trois séries, puis le test à 81,3',
-      nbB(await consigneB()) === nbB({ etat: 'garde', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 11, k: 1 } }),
+      nbB(await consigneB()) === nbB({ etat: 'etend', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
       nbB(await consigneB()));
 
     // ── 1. 79 × 12 VALIDÉE, PUIS « À FOND » NOTÉ SUR CETTE SÉRIE ──────────
@@ -22335,7 +22335,7 @@ const SETS_IMPORTES = [
     await invariantsB('« à fond » noté sur 79 × 12');
     const g1 = await grilleB();
     ok('[C68B] DISCRIMINANT — « à fond » noté : la série 2, à la même charge, vise 11 ; les autres ne bougent pas',
-      nbB(g1.slice(1)) === nbB(['79×11', '79×12', '81,3×11']), nbB(g1));
+      nbB(g1.slice(1)) === nbB(['79×11', '81,3×10', '81,3×10']), nbB(g1));
     ok('[C68B] la phrase « 79 kg × 12, sans marge : la suite vise 11. »',
       nbB(await phrasesB()) === nbB(['a_fond_suite | 79 kg × 12, sans marge : la suite vise 11.']), nbB(await phrasesB()));
     // 183 — LA SÉRIE QUE « À FOND » A RÉÉCRITE, VALIDÉE : le pari porte la révision 2 ; la garde de l'app ne doit pas crier
@@ -22388,8 +22388,8 @@ const SETS_IMPORTES = [
     const idSeanceB = base.sessions.filter((x) => x.statut === 'en_cours').map((x) => x.id)[0];
     const pariB = base.predictions.filter((q) => q.exercise_slug === 'rowing-c68b' && q.fondement &&
       q.fondement.seance === idSeanceB && q.fondement.role === 'coach')[0] || null;
-    ok('[C68B] DISCRIMINANT — le pari de la proposition (visée 10), validée à fond, est observé sur les reps FAITES : 12, pas 11',
-      !!pariB && pariB.valeur_predite === 10 && pariB.valeur_observee === 12,
+    ok('[C68B] DISCRIMINANT — le pari de la proposition (visée 9), validée à fond, est observé sur les reps FAITES : 12, pas 11',
+      !!pariB && pariB.valeur_predite === 9 && pariB.valeur_observee === 12,
       nbB(pariB && { visee: pariB.valeur_predite, observee: pariB.valeur_observee }));
     ok('[C68B] et la suite revient à 79 × 12', nbB((await grilleB()).slice(2)) === nbB(['79×12', '79×12']), nbB(await grilleB()));
 

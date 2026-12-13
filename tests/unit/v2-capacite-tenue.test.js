@@ -86,14 +86,14 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
     expect(etat(k7)).toBe('test_propose 180×5 test 182.5×3');
     expect(k7.fondement.capacite).toMatchObject({ reps: 7, reserve: 0, vise: 5, visee: 2, barre: 2 });
   });
-  test('couché Hypertrophie, visée 10 garde 1 : 80 × 11 sans marge → test 82,5 ; 80 × 10 sans marge → garde', () => {
-    const k = consigne('couche', 80, 9, [[80, 10, 11, 'reste_0']]);
+  test('couché Hypertrophie, visée 12 garde 1 : 80 × 13 sans marge → test 82,5 ; 80 × 12 sans marge → garde', () => {
+    const k = consigne('couche', 80, 11, [[80, 12, 13, 'reste_0']]);
     expect(k.etat).toBe('test_propose');
     expect(k.haut.charge).toBe(82.5);
-    expect(garde(consigne('couche', 80, 9, [[80, 10, 10, 'reste_0']]))).toBe(true);
+    expect(garde(consigne('couche', 80, 11, [[80, 12, 12, 'reste_0']]))).toBe(true);
   });
-  test('curl machine témoin, 30 × 11 sans marge : test, inchangé (visée 0, R = V)', () => {
-    const k = consigne('curl', 30, 9, [[30, 10, 11, 'reste_0']], { options: { equipement: 'machine' } });
+  test('curl machine témoin, 30 × 13 sans marge : test, inchangé (visée 0, R = V)', () => {
+    const k = consigne('curl', 30, 11, [[30, 12, 13, 'reste_0']], { options: { equipement: 'machine' } });
     expect(k.etat).toBe('test_propose');
     expect(k.fondement.capacite).toBeUndefined();
   });

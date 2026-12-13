@@ -206,7 +206,7 @@ describe('§10 bis — le curl EZ à 30 kg, la plus lourde de la salle (le cas r
       vues.push([c.etat, c.zone, c.ligne.charge, c.ligne.vise, c.haut, r.libelles.gris]);
       hist = [{ seance: { id: 'T' + i, debut: avant }, series: [1, 2, 3].map(() => brute(c.ligne.charge, c.ligne.vise)) }].concat(hist);
     }
-    vues.forEach((v) => { expect(v.slice(0, 3)).toEqual(['salle_max', 'volume', 30]); expect(v[4]).toBeNull(); });
+    vues.forEach((v) => { expect(v.slice(0, 3)).toEqual(['salle_max', 'hypertrophie', 30]); expect(v[4]).toBeNull(); });
     expect(vues.map((v) => v[3])).toEqual([13, 14, 15, 15, 15, 15, 15]);
     expect(vues[2][5]).toBe('30' + NB + 'kg, la plus lourde de ta salle' + NB + ': on monte en reps.');
     expect(vues[3][5]).toBe('30' + NB + 'kg' + NB + '×' + NB + '15, la plus lourde de ta salle.');
@@ -226,7 +226,7 @@ describe('§10 bis — le curl EZ à 30 kg, la plus lourde de la salle (le cas r
       { seance: { id: 'S2', debut: jour('10-10') }, series: [brute(30, r), brute(30, r), brute(30, r)] },
       { seance: { id: 'S1', debut: jour('10-06') }, series: [brute(30, 11), brute(30, 11), brute(30, 11)] }];
     const c = M.consigneDExercice(hist(12), undefined, AVANT, Object.assign({ salle: s }, O));
-    expect([c.consigne.etat, c.consigne.zone, c.consigne.ligne]).toEqual(['salle_max', 'volume', { charge: 30, vise: 12 }]);
+    expect([c.consigne.etat, c.consigne.zone, c.consigne.ligne]).toEqual(['salle_max', 'hypertrophie', { charge: 30, vise: 12 }]);
     expect(c.consigne.fondement.salle).toEqual({ materiel: 'barre_droite', max: 30, plafond: 12, maintien: true });
     expect(c.libelles.gris).toBe('30' + NB + 'kg' + NB + '×' + NB + '12, la plus lourde de ta salle.');
     // Au-delà du haut (13 faits) : la ligne reste au haut de la zone.

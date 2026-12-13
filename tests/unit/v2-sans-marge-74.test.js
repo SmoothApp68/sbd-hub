@@ -117,8 +117,36 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
   const FRONTIERE_180 = {
     'u2|squat_barre#9': { etat: 'progression', zone: 'volume', palier: 80, niveau: 5, ligne: { charge: 80, vise: 6 }, haut: null }
   };
+  // 13/12/2026 (règle 3, zones 9-12 : quatre zones, le 8 en Mix, Séries longues dès 13) — la LECTURE de ces 22 séance-exercices réels change : les reps
+  // gardent leur sens, les bornes bougent (8-10 → 9-12, 15-20 → 13-20, `volume` lu hypertrophie). Les charges ne bougent que par l'état (garde au lieu de
+  // progression sous le plancher de la chute, `rejoint`/`attend` sans ligne quand une seule série reste dessous). Le fichier de référence ne se retouche pas ;
+  // chaque écart est nommé à sa valeur exacte. Prend le pas sur les autres tables ci-dessus (elles décrivent l'ancienne géométrie).
+  const ZONES_13_12 = {
+    'u1|extension_jambes#7': {etat: 'etend', zone: 'mix', palier: 59, niveau: 8, ligne: {charge: 59, vise: 8}, haut: {charge: 66, vise: 7, k: 2}},
+    'u2|squat_barre#9': {etat: 'progression', zone: 'hypertrophie', palier: 80, niveau: 5, ligne: {charge: 80, vise: 6}, haut: null},
+    'u1|elevation_laterale_poulie#6': {etat: 'test_propose', zone: 'series_longues', palier: 4.6, niveau: 16, ligne: {charge: 4.6, vise: 17}, haut: {charge: 6.8, vise: 11, k: 1}},
+    'u1|developpe_couche_haltere#10': {etat: 'attend', zone: 'hypertrophie', palier: 88, niveau: 10, ligne: null, haut: {charge: 88, vise: 10, k: 2}},
+    'u1|developpe_couche_haltere#13': {etat: 'attend', zone: 'hypertrophie', palier: 92, niveau: 10, ligne: null, haut: {charge: 92, vise: 10, k: 2}},
+    'u1|developpe_couche_haltere#14': {etat: 'garde', zone: 'hypertrophie', palier: 92, niveau: 9, ligne: {charge: 92, vise: 10}, haut: {charge: 100, vise: 9, k: 1}},
+    'u1|souleve_de_terre_barre#24': {etat: 'nouvelle_zone', zone: 'hypertrophie', palier: 145, niveau: 10, ligne: {charge: 145, vise: 9}, haut: null},
+    'u1|developpe_couche_barre#23': {etat: 'nouvelle_zone', zone: 'mix', palier: 100, niveau: 8, ligne: {charge: 100, vise: 6}, haut: null},
+    'u1|developpe_couche_incline_haltere#9': {etat: 'tenue_apres_chute', zone: 'hypertrophie', palier: 64, niveau: 11, ligne: {charge: 64, vise: 12}, haut: null},
+    'u1|developpe_couche_incline_haltere#19': {etat: 'progression', zone: 'mix', palier: 92, niveau: 6, ligne: {charge: 92, vise: 7}, haut: null},
+    'u1|developpe_couche_incline_haltere#20': {etat: 'garde', zone: 'mix', palier: 80, niveau: 8, ligne: {charge: 80, vise: 8}, haut: {charge: 84, vise: 6, k: 1}},
+    'u1|curl_poignets_paumes_vers_le_haut_assis#9': {etat: 'test_propose', zone: 'series_longues', palier: 20, niveau: 15, ligne: {charge: 20, vise: 16}, haut: {charge: null, vise: 13, k: 1}},
+    'u1|curl_poignets_paumes_vers_le_haut_assis#12': {etat: 'test_propose', zone: 'series_longues', palier: 20, niveau: 20, ligne: {charge: 20, vise: 20}, haut: {charge: null, vise: 13, k: 1}},
+    'u1|curl_poignets_paumes_vers_le_haut_assis#13': {etat: 'garde', zone: 'series_longues', palier: 20, niveau: 16, ligne: {charge: 20, vise: 17}, haut: {charge: 25, vise: 12, k: 1}},
+    'u1|developpe_militaire_barre#9': {etat: 'nouvelle_zone', zone: 'hypertrophie', palier: 52.5, niveau: 9, ligne: {charge: 52.5, vise: 9}, haut: null},
+    'u1|tractions#9': {etat: 'carte_lest', zone: 'mix', palier: 0, niveau: 8, ligne: {charge: 0, vise: 8}, haut: null},
+    'u1|extension_mollets_debout_machine#10': {etat: 'rejoint', zone: 'series_longues', palier: 140.4, niveau: 15, ligne: {charge: 130.4, vise: 15}, haut: {charge: 140.4, vise: 15, k: 3}},
+    'u1|extension_mollets_debout_machine#12': {etat: 'garde', zone: 'series_longues', palier: 140.4, niveau: 16, ligne: {charge: 140.4, vise: 17}, haut: {charge: 150.4, vise: 13, k: 1}},
+    'u1|releve_de_genoux_suspendu#7': {etat: 'carte_lest', zone: 'hypertrophie', palier: 0, niveau: 12, ligne: {charge: 0, vise: 12}, haut: null},
+    'u1|curl_marteau_haltere#9': {etat: 'test_propose', zone: 'hypertrophie', palier: 32, niveau: 12, ligne: {charge: 32, vise: 12}, haut: {charge: 36, vise: 7, k: 1}},
+    'u1|rowing_divergent_un_bras_machine#0': {etat: 'test_propose', zone: 'hypertrophie', palier: 73, niveau: 12, ligne: {charge: 73, vise: 12}, haut: {charge: null, vise: 9, k: 1}},
+    'u1|rowing_divergent_un_bras_machine#3': {etat: 'test_propose', zone: 'hypertrophie', palier: 79, niveau: 12, ligne: {charge: 79, vise: 12}, haut: {charge: null, vise: 9, k: 1}}
+  };
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
-    const attendu = (c) => CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
+    const attendu = (c) => ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
       .filter(({ c, r }) => JSON.stringify(r) !== JSON.stringify(attendu(c)))

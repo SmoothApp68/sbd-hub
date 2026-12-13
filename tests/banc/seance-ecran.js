@@ -10304,7 +10304,7 @@ const SETS_IMPORTES = [
     await abandonner();
 
     // ── (3) 16/11/2026 — REPRISE LONGUE, NIVEAU SOUS LE BAS DE LA ZONE (MOTEUR §9.9) ─────────────────────────────────────────────
-    // Zone Volume (10-12) par l'habitude, dernière séance 50 × 12, 4, 3 (niveau validé 4) il y a 140 jours : la ligne vise le BAS de la zone (10),
+    // Zone Hypertrophie (9-12) par l'habitude, dernière séance 50 × 12, 4, 3 (niveau validé 4) il y a 140 jours : la ligne vise le BAS de la zone (9),
     // à une charge estimée sous 90 % du palier, marquée ; la réserve affichée vaut au moins 2 ; la phrase est un fait.
     const poserQ = poser('rowing-u686', 'Dos U686');
     poserQ('q686-a', 160, [[45, 12], [45, 12], [45, 12]]);
@@ -10320,13 +10320,13 @@ const SETS_IMPORTES = [
     r = await planR();
     const kRP = r.consigne;
     ok('[RP3] prémisse : reprise longue, palier 50, niveau sous le bas de la zone', !!kRP && kRP.etat === 'reprise_longue' &&
-      kRP.palier === 50 && kRP.niveau < 10, nbR(kRP));
-    ok('[RP3] DISCRIMINANT — la ligne vise le bas de la zone (10), pas le niveau (avant : 4), marquée', !!kRP && kRP.ligne.vise === 10 &&
+      kRP.palier === 50 && kRP.niveau < 9, nbR(kRP));
+    ok('[RP3] DISCRIMINANT — la ligne vise le bas de la zone (9), pas le niveau (avant : 4), marquée', !!kRP && kRP.ligne.vise === 9 &&
       !!(kRP.fondement && kRP.fondement.reprisePlancher), nbR(kRP));
     ok('[RP3] …à une charge sous 90 % du palier (l\'estimation à plus de reps), jamais plus lourde que lui', !!kRP && kRP.ligne.charge < 45 + 1e-9 && kRP.ligne.charge > 0,
       nbR(kRP && kRP.ligne));
     g = await grilleR();
-    ok('[RP3] la grille porte la ligne du coach sur les trois séries', g.length === 3 && g.every((l) => nr(l.charge) === kRP.ligne.charge && nr(l.reps) === 10), nbR(g));
+    ok('[RP3] la grille porte la ligne du coach sur les trois séries', g.length === 3 && g.every((l) => nr(l.charge) === kRP.ligne.charge && nr(l.reps) === 9), nbR(g));
     ok('[RP3] …et la phrase est un fait, sans « un cran en dessous »',
       /^Reprise après une pause : on repart au bas de ta zone, /.test(await griseR()) && !/un cran en dessous/.test(await griseR()), nbR(await griseR()));
     const reserveRP = await page.evaluate(() => {
@@ -27665,7 +27665,7 @@ const SETS_IMPORTES = [
 
   console.log('\n══ apres-decharge. PENDANT LA DÉCHARGE : NI « GARDE-EN » NI QUESTION ; LA SÉANCE D’APRÈS REPART DE LA DERNIÈRE SÉANCE NORMALE (165, MOTEUR §9.22, §9.26) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 80 kg × 8 × 4 trois fois, puis une décharge 80 kg × 6 × 2 dont la
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 80 kg × 10 × 4 trois fois, puis une décharge 80 kg × 8 × 2 dont la
   // dernière série porte « 3 et + » (sans le garde, c'est un TEST à la séance suivante). Deux temps : AUJOURD'HUI en décharge
   // (bloc commencé il y a 22 jours : ni « garde-en » ni puces) ; puis la décharge est derrière (bloc commencé il y a 35 jours) :
   // la séance du jour repart de 80 kg sur 4 séries, avec « garde-en », sans test. Aucun délai fixe.
@@ -27694,10 +27694,10 @@ const SETS_IMPORTES = [
         ressenti: ressentiFin && k === reps.length - 1 ? ressentiFin : null,
         repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    [35, 28, 21].forEach((j) => seance165('ad165-h' + j, j, [8, 8, 8, 8], null));
+    [35, 28, 21].forEach((j) => seance165('ad165-h' + j, j, [10, 10, 10, 10], null));
     ROUTINES.push({ id: 'r-ad165', nom: 'Après la décharge U165', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [{ id: 'r-ad165-a', routine_id: 'r-ad165', exercise_slug: 'ad165-a', rang: 0, routine_sets: progr(4, 8),
+      routine_exercises: [{ id: 'r-ad165-a', routine_id: 'r-ad165', exercise_slug: 'ad165-a', rang: 0, routine_sets: progr(4, 10),
         repos_cible_s: 90, groupe_superset: null, note: null }] });
     const sp165 = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     const bloc165 = (jours) => ({ id: 'b-ad165-' + jours, user_id: 'u-banc', dossier: 'AD165', zone: 'lourd', semaines: 4, decharge: true,
@@ -27743,7 +27743,7 @@ const SETS_IMPORTES = [
 
     // B. LA DÉCHARGE EST DERRIÈRE (bloc commencé il y a 35 jours) ; sa séance : 80 kg × 6 × 2, « 3 et + » sur la dernière.
     const rendreA = await retirerBlocsDeLAppareil();
-    seance165('ad165-d10', 10, [6, 6], 'reste_3_plus');
+    seance165('ad165-d10', 10, [8, 8], 'reste_3_plus');
     base.blocs.push(bloc165(35));
     await aller('/saisie');
     await demarrerRoutine('Après la décharge U165');
@@ -27751,8 +27751,8 @@ const SETS_IMPORTES = [
     await jusqua(async () => (await etat165()).jaune.length > 0, 8000);
     const b0 = await etat165();
     const dit = sp165(b0.jaune.join(' | '));
-    ok('[AD165] DISCRIMINANT — la séance d’après repart de 80 kg × 8-9, sur 4 lignes, sans test (ni 82,5 ni 85 kg)',
-      /80 kg × (8|9)/.test(dit) && !/8[25]/.test(dit) && b0.lignes >= 4, JSON.stringify(b0));
+    ok('[AD165] DISCRIMINANT — la séance d’après repart de 80 kg × 10-11, sur 4 lignes, sans test (ni 82,5 ni 85 kg)',
+      /80 kg × (10|11)/.test(dit) && !/8[25]/.test(dit) && b0.lignes >= 4, JSON.stringify(b0));
     ok('[AD165] DISCRIMINANT — hors décharge, le coach parle de nouveau : « garde-en », et la décharge n’est plus nommée',
       b0.garde !== null && !/décharge/i.test(sp165(b0.bandeau)), JSON.stringify(b0));
     await abandonner();
@@ -30911,7 +30911,7 @@ const SETS_IMPORTES = [
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
       cartes_semaine: null, priorites: null, jours_vises: null });
     const ligne236 = (id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rt236-curl',
-      charge_kg: 20, reps: 10, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
+      charge_kg: 20, reps: 12, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
       note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null, hors_calcul: false });
     for (let w = 1; w <= 6; w++) {
@@ -30921,7 +30921,7 @@ const SETS_IMPORTES = [
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-rt236', source: 'app', created_at: debut, gestes: [] });
       for (let r = 1; r <= 4; r++) base.sets.push(ligne236(id + '-s' + r, r, debut));
     }
-    const sets236 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rt236-' + i, rang: i, type_serie: 'travail', reps_visees: 10, charge_cible_kg: null,
+    const sets236 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rt236-' + i, rang: i, type_serie: 'travail', reps_visees: 12, charge_cible_kg: null,
       duree_cible_s: null, distance_cible_m: null }));
     ROUTINES.push({ id: 'r-rt236', nom: 'Curl RT236', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z',
       updated_at: '2026-01-05T10:00:00.000Z', routine_exercises: [{ id: 're-rt236-0', routine_id: 'r-rt236', exercise_slug: 'rt236-curl', rang: 0,
@@ -30950,9 +30950,9 @@ const SETS_IMPORTES = [
                boutons: Array.from(n.querySelectorAll('button')).map((b) => ({ cle: b.getAttribute('data-cle'), h: Math.round(b.getBoundingClientRect().height) })),
                nb: document.querySelectorAll('.rate-reaction:not(.rate-porte)').length };
     });
-    ok('[RT236] DISCRIMINANT — 5 au lieu de 10, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
+    ok('[RT236] DISCRIMINANT — 5 au lieu de 12, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 10\. On passe à [\d,]+ kg, vise 1 en réserve, entre 8 et 10\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 12\. On passe à [\d,]+ kg, vise 1 en réserve, entre 10 et 12\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',
@@ -30988,7 +30988,7 @@ const SETS_IMPORTES = [
 
   console.log('\n══ plus-une-minute. « +1 MIN » APRÈS UN RATÉ : UN MINUTEUR QUI TOURNE GAGNE UNE MINUTE, SANS MINUTEUR LE GESTE EN ARME UNE (MOTEUR §9.39) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : la réaction C (8 au lieu de 10, dans la zone 8-10) propose « +1 min » SANS regarder si un minuteur existe. Avant
+  // ⚠️ CONFIGURATION DISCRIMINANTE : la réaction C (10 au lieu de 12, dans la zone 9-12) propose « +1 min » SANS regarder si un minuteur existe. Avant
   // la correction, le toucher ne faisait rien quand le repos n'était pas réglé (null) ou déjà fini : le bouton disparaissait, le geste était noté, la
   // barre restait cachée. Trois configurations : (a) repos 90 s, minuteur en cours → cible 2:30 ; (b) repos 5 s, minuteur fini (attente) → une barre de
   // 1:00 part du toucher ; (c) repos null → idem. À chaque fois : le geste noté UNE fois, le bouton disparu, aucune violation de la garde.
@@ -31009,7 +31009,7 @@ const SETS_IMPORTES = [
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
       cartes_semaine: null, priorites: null, jours_vises: null });
     const lignePlus1 = (id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rtp1-curl',
-      charge_kg: 20, reps: 10, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
+      charge_kg: 20, reps: 12, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
       note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null, hors_calcul: false });
     for (let w = 1; w <= 6; w++) {
@@ -31019,7 +31019,7 @@ const SETS_IMPORTES = [
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-rtp1', source: 'app', created_at: debut, gestes: [] });
       for (let r = 1; r <= 4; r++) base.sets.push(lignePlus1(id + '-s' + r, r, debut));
     }
-    const setsPlus1 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rtp1-' + i, rang: i, type_serie: 'travail', reps_visees: 10, charge_cible_kg: null,
+    const setsPlus1 = [1, 2, 3, 4].map((i) => ({ id: 'pr-rtp1-' + i, rang: i, type_serie: 'travail', reps_visees: 12, charge_cible_kg: null,
       duree_cible_s: null, distance_cible_m: null }));
     const routinePlus1 = { id: 'r-rtp1', nom: 'Curl RTP1', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z',
       updated_at: '2026-01-05T10:00:00.000Z', routine_exercises: [{ id: 're-rtp1-0', routine_id: 'r-rtp1', exercise_slug: 'rtp1-curl', rang: 0,
@@ -31056,7 +31056,7 @@ const SETS_IMPORTES = [
         await feuilleFermee();
         await brouillonPose();
       }
-      await saisirSerie(0, 20, 8);
+      await saisirSerie(0, 20, 10);
       await attendreQue(() => lirePlus1().then((p) => !!p.rate), 15000, 'rateRTP1');
       if (cfg.attente) await attendreQue(() => barrePlus1().then((b) => !b.visible), 20000, 'finRTP1');   // le minuteur de 5 s est fini : la barre s'en va
       const avant = await barrePlus1();

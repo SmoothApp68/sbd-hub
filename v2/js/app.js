@@ -494,11 +494,8 @@
   function idUtilisateur() { return (sessionActive && sessionActive.user && sessionActive.user.id) || null; }
   // Le lundi qui suit (strictement), au jour civil local.
   function lundiQuiSuit(jour) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
-    if (!m) return null;
-    var d = new Date(+m[1], +m[2] - 1, +m[3]);
-    d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
-    return Moteur.jourCivil(d.toISOString());
+    var n = Moteur.numeroDuJour(jour);
+    return n === null ? null : Modele.lundiDuJour(Moteur.jourDuNumero(n + 7));
   }
   function finsAllegeesConnues() {
     return Moteur.cartesDesParis(parisEscalierConnus()).filter(function (c) {
@@ -19708,7 +19705,7 @@
     var maintenant = new Date();
     var jour = Moteur.jourCivil(maintenant);
     var e = entreeDeLaSemaine(jour);
-    var vue = { bande: Deraille.bandeDeLaSemaine(e.routines, e.etat, jour), aujourdhui: (maintenant.getDay() + 6) % 7 };
+    var vue = { bande: Deraille.bandeDeLaSemaine(e.routines, e.etat, jour), aujourdhui: Modele.rangDansLaSemaine(maintenant) };
     // 266 (§9.24) — les choix faits cette semaine restent lisibles sous la bande, avec « Annuler » tant qu'aucune séance qu'ils portent n'est
     // commencée. La carte s'affiche s'il y a une question OU un choix.
     var faitsDeLaSemaine = Deraille.choixDeLaSemaine({

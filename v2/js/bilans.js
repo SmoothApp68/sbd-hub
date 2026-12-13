@@ -87,10 +87,7 @@
   }
   function dans(j, f) { return !!f && j >= f.debut && j <= f.fin; }
   // Le lundi de la semaine d'un jour (les semaines du bilan commencent le lundi, comme la semaine de l'app).
-  function lundiDe(j) {
-    var n = numero(j);
-    return deNumero(n - (new Date(n * 864e5).getUTCDay() + 6) % 7);
-  }
+  function lundiDe(j) { return Mo().lundiDuJour(j); }
   function deux(x) { return (x < 10 ? '0' : '') + x; }
   function dernierJour(an, mo) { return new Date(Date.UTC(an, mo, 0)).getUTCDate(); }
 

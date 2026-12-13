@@ -52,7 +52,7 @@
   function bornesSemaine(date) {
     var d = date instanceof Date ? date : new Date(date);
     if (isNaN(d.getTime())) return null;
-    var recul = (d.getDay() + 6) % 7;            // getDay : 0 = dimanche
+    var recul = racine.THModele.rangDansLaSemaine(d);            // 0 = lundi
     var lundi = new Date(d.getFullYear(), d.getMonth(), d.getDate() - recul, 0, 0, 0, 0);
     var dimanche = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + 6, 23, 59, 59, 999);
     return { lundi: lundi, dimanche: dimanche };
@@ -84,7 +84,7 @@
       var d = new Date(s.debut);
       if (isNaN(d.getTime())) return;
       if (d < bornes.lundi || d > bornes.dimanche) return;
-      jours[(d.getDay() + 6) % 7].seances.push(s);
+      jours[racine.THModele.rangDansLaSemaine(d)].seances.push(s);
     });
     jours.forEach(function (j) {
       j.seances.sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); });

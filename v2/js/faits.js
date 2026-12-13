@@ -3014,7 +3014,7 @@
       Object.keys(parJour).forEach(function (jr) {
         var o = parJour[jr];
         if (!(o.s > CARDIO_LONG_S || o.intense)) return;
-        var d = new Date(jr + 'T12:00:00'), wd = (d.getDay() + 6) % 7;
+        var d = new Date(jr + 'T12:00:00'), wd = Modele.rangDansLaSemaine(d);
         semaines[wd] = (semaines[wd] || 0) + 1;
       });
       var jours = Object.keys(semaines).map(Number).filter(function (wd) { return semaines[wd] >= CARDIO_REGULIER_MIN; }).sort(function (a, b2) { return a - b2; });

@@ -148,3 +148,22 @@ describe('P9 — une seule copie profonde (13/12/2026)', () => {
     expect(n).toEqual([['modele.js', 1]]);
   });
 });
+
+describe('P10 — le lundi, une seule règle (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('rang et lundi', () => {
+    expect(Mo.rangDansLaSemaine(new Date(2026, 11, 14))).toBe(0);   // lundi
+    expect(Mo.rangDansLaSemaine(new Date(2026, 11, 13))).toBe(6);   // dimanche
+    expect(Mo.lundiDuJour('2026-12-13')).toBe('2026-12-07');
+    expect(Mo.lundiDuJour('2026-12-14')).toBe('2026-12-14');
+    expect(Mo.lundiDuJour('2026-01-01')).toBe('2025-12-29');
+    expect(Mo.lundiDuJour('pas un jour')).toBeNull();
+    expect(Mo.rangDuNumero(Math.round(Date.UTC(2026, 11, 14) / 864e5))).toBe(0);
+  });
+  test('plus aucune formule « + 6) % 7 » hors de modele.js', () => {
+    const fs = require('fs'), path = require('path');
+    const dir = path.join(__dirname, '../../v2/js');
+    const reste = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'modele.js' && /\+ 6\) % 7/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+    expect(reste).toEqual([]);
+  });
+});

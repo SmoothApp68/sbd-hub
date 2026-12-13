@@ -1479,7 +1479,7 @@
       if (a.stabilisateur) stabilisateur = true;
       var ligne = el('div', 'fen-exo');
       var nom = el('span', 'fen-nom', a.nom);
-      var ou = a.jour ? M().JOURS_COURTS[(a.jour.getDay() + 6) % 7] + ' ' + M().quantieme(a.jour.getDate()) + ' \u00b7 ' : '';
+      var ou = a.jour ? M().JOURS_COURTS[M().rangDansLaSemaine(a.jour)] + ' ' + M().quantieme(a.jour.getDate()) + ' \u00b7 ' : '';
       nom.appendChild(el('em', null, ou + a.seriesReelles + ' série' +
         (a.seriesReelles > 1 ? 's' : '') +
         (a.secondaire ? ', muscle secondaire' : a.stabilisateur ? ', muscle stabilisateur' : '')));

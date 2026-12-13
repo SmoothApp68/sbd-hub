@@ -272,7 +272,7 @@
   // bruit d'un matin à l'autre, 8 pesées sur 4 semaines ne donnent la pente qu'à ±0,3 kg/semaine près.
   var TENDANCE_MIN = 4, TENDANCE_MAX = 12, PESEES_PAR_SEMAINE = 2;
   function numeroDeLundi(d) {
-    var jourSemaine = (d.getDay() + 6) % 7;                   // lundi = 0
+    var jourSemaine = racine.THModele.rangDansLaSemaine(d);                   // lundi = 0
     return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - jourSemaine) / 864e5);
   }
   function tendanceDuPoids(lignes, aujourdhui) {

@@ -2787,6 +2787,19 @@
     var m = l.length >> 1;
     return (l.length % 2) ? l[m] : (l[m - 1] + l[m]) / 2;
   }
+  // 13/12/2026 (câblage P10) — LE LUNDI, UNE FOIS : la semaine de l'app commence le lundi. Le RANG d'un jour dans la semaine
+  // (0 = lundi … 6 = dimanche) d'une date locale, et le LUNDI d'un jour civil « AAAA-MM-JJ » (null si ce n'est pas un jour).
+  function rangDansLaSemaine(d) { return (d.getDay() + 6) % 7; }
+  // Le même rang pour un NUMÉRO de jour (jours depuis 1970, UTC : `Moteur.numeroDuJour`).
+  function rangDuNumero(n) { return (new Date(n * 864e5).getUTCDay() + 6) % 7; }
+  function lundiDuJour(jour) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    var n = Math.round(t / 864e5);
+    var l = new Date((n - rangDuNumero(n)) * 864e5);
+    return l.getUTCFullYear() + '-' + (l.getUTCMonth() < 9 ? '0' : '') + (l.getUTCMonth() + 1) + '-' + (l.getUTCDate() < 10 ? '0' : '') + l.getUTCDate();
+  }
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
@@ -4238,6 +4251,9 @@
     majuscule: majuscule,
     mediane: mediane,
     copieProfonde: copieProfonde,
+    rangDansLaSemaine: rangDansLaSemaine,
+    rangDuNumero: rangDuNumero,
+    lundiDuJour: lundiDuJour,
     estErreurReseau: estErreurReseau
   };
 

@@ -44,9 +44,9 @@
   // ── Les jours ────────────────────────────────────────────────────────────
   // Le numéro d'un jour civil et son inverse : l'arithmétique du moteur, écrite une fois (124, audit du 16/10/2026, 01 #14).
   function numero(j) { return Moteur().numeroDuJour(j); }
-  function jourDeSemaine(n) { return ((new Date(n * 864e5).getUTCDay() + 6) % 7) + 1; }   // 1 = lundi
+  function jourDeSemaine(n) { return racine.THModele.rangDuNumero(n) + 1; }   // 1 = lundi
   function civil(n) { return Moteur().jourDuNumero(n); }
-  function lundiDe(j) { var n = numero(j); return n === null ? null : civil(n - jourDeSemaine(n) + 1); }
+  function lundiDe(j) { return racine.THModele.lundiDuJour(j); }   // 13/12/2026 : le lundi du jour civil, UNE fonction
 
   // Le jour d'une routine écrite par le générateur : le préfixe exact « <Jour> — » (la règle de v2_084).
   function jourDuNom(nom) {

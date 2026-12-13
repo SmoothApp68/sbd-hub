@@ -18251,9 +18251,10 @@ const SETS_IMPORTES = [
       blocsG.length === 1 && blocsG[0].semaines === 5 && blocsG[0].decharge === true && blocsG[0].statut === 'en_cours' &&
         blocsG[0].exercices.length >= 1 && !base.zones.some((z) => z.bloc_id === blocsG[0].id),
       JSON.stringify([blocsG, base.zones.length]));
-    ok('[R60] G — 193-2 : la zone du jour est écrite sur les lignes de routine de la barre (`routine_exercises.zone`), les accessoires restent en Automatique',
+    ok('[R60] G — 193-2 : la zone du jour est écrite sur les lignes de routine de la barre (`routine_exercises.zone`), les accessoires portent la zone de leurs reps (option B), jamais Lourd ni Mix par déduction',
       rg.some((r) => r.routine_exercises.some((x) => x.zone === 'mix' || x.zone === 'lourd')) &&
-        rg.every((r) => r.routine_exercises.every((x) => x.zone === null || x.zone === undefined || ['lourd', 'mix', 'hypertrophie'].indexOf(x.zone) >= 0)) &&
+        rg.every((r) => r.routine_exercises.every((x) => x.zone === null || x.zone === undefined || ['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'].indexOf(x.zone) >= 0)) &&
+        rg.some((r) => r.routine_exercises.some((x) => x.zone === 'volume' || x.zone === 'series_longues')) &&
         blocsG[0].exercices.every((sl) => rg.some((r) => r.routine_exercises.some((x) => x.exercise_slug === sl && x.zone))),
       JSON.stringify(rg.map((r) => r.routine_exercises.map((x) => [x.exercise_slug, x.zone]))));
     const badgeG = await page.evaluate(() => {

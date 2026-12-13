@@ -865,10 +865,10 @@ describe('l’étiquette de zone (ECRAN-SAISIE §3.8)', () => {
     // en Séries longues si la zone suivait l'habitude. Elle ne la suit pas.
     const c = consigneDe('N8');
     expect(c.fondement.habitude.valeur).toBe(12);
-    expect(Moteur.etiquetteZone(c)).toBe('Volume 10-12');
+    expect(Moteur.etiquetteZone(c)).toBe('Hypertrophie 9-12');
     const n9 = consigneDe('N9');
     expect(n9.fondement.habitude.valeur).toBe(13);   // 13 reps d'habitude…
-    expect(Moteur.etiquetteZone(n9)).toBe('Volume 10-12');   // … et la zone tient
+    expect(Moteur.etiquetteZone(n9)).toBe('Hypertrophie 9-12');   // … et la zone tient
   });
 
   test('sans zone — silence et règle de bord — rien du tout', () => {
@@ -1051,10 +1051,10 @@ describe('la zone en vigueur se lit sur l’historique (MOTEUR §9.1.1)', () => 
     const sans = Moteur.consigneDExercice(couche(), undefined, AVANT, OPT);
     expect(sans.etiquette).toBe('Lourd 3-5');
     const avec = Moteur.consigneDExercice(couche(), undefined, AVANT,
-      Object.assign({}, OPT, { correction: 'volume' }));
-    expect(avec.etiquette).toBe('Volume 10-12');
+      Object.assign({}, OPT, { correction: 'hypertrophie' }));
+    expect(avec.etiquette).toBe('Hypertrophie 9-12');
     // Et ce n'est pas qu'une étiquette : la consigne entière a changé.
-    expect(avec.consigne.zone).toBe('volume');
+    expect(avec.consigne.zone).toBe('hypertrophie');
     expect(avec.libelles.jaune).not.toEqual(sans.libelles.jaune);
     // La feuille se rédige sur la consigne (le plan la pose, PR 1 de la
     // consolidation) : la zone choisie s'y dit.
@@ -1115,22 +1115,22 @@ describe('l’étiquette se touche, et le menu (ECRAN-SAISIE §3.8)', () => {
     const cible = document.createElement('div');
     Rendu().rendreFeuilleZone(cible, Object.assign({
       nom: 'Rowing Poulie Assis - Prise en V', zones: ZONES,
-      choisie: null, deduite: { zone: 'volume', habitude: 10, seances: 8 },
+      choisie: null, deduite: { zone: 'hypertrophie', habitude: 10, seances: 8 },
       surChoix: () => {}, surFermer: () => {}
     }, vue || {}));
     return cible;
   };
   const textes = (c, sel) => [...c.querySelectorAll(sel)].map((e) => e.textContent);
 
-  test('les cinq zones, avec leurs bornes, et le titre', () => {
+  test('les quatre zones, avec leurs bornes, et le titre', () => {
     const c = menu();
     expect(textes(c, '.feuille-t')).toEqual(['Zone de travail']);
     expect(textes(c, '.feuille-sous'))
       .toEqual(['Rowing Poulie Assis - Prise en V, dans toutes tes routines']);
-    expect(textes(c, '.oz-nom')).toEqual(['Lourd', 'Mix', 'Hypertrophie', 'Volume', 'Séries longues']);
+    expect(textes(c, '.oz-nom')).toEqual(['Lourd', 'Mix', 'Hypertrophie', 'Séries longues']);
     expect(textes(c, '.oz-reps')).toEqual(
-      ['3 à 5 reps', '6 à 8 reps', '8 à 10 reps', '10 à 12 reps', '15 à 20 reps']);
-    // Aucune saisie libre : cinq boutons, pas un champ.
+      ['3 à 5 reps', '6 à 8 reps', '9 à 12 reps', '13 à 20 reps']);
+    // Aucune saisie libre : quatre boutons, pas un champ.
     expect(c.querySelectorAll('input, textarea')).toHaveLength(0);
     // §20.2 (49-U9) — l'aide et « Fermer », figés ici aussi (Z5 ne l'était
     // que par le banc).
@@ -1140,24 +1140,24 @@ describe('l’étiquette se touche, et le menu (ECRAN-SAISIE §3.8)', () => {
 
   test('DISCRIMINANT — la coche suit la zone CHOISIE, sinon la déduite', () => {
     const actives = (c) => [...c.querySelectorAll('.option-zone.active')].map((n) => n.dataset.cle);
-    expect(actives(menu())).toEqual(['volume']);
-    expect(actives(menu({ choisie: 'hypertrophie' }))).toEqual(['hypertrophie']);
-    expect(menu({ choisie: 'hypertrophie' }).querySelector('[data-cle="hypertrophie"]')
+    expect(actives(menu())).toEqual(['hypertrophie']);
+    expect(actives(menu({ choisie: 'mix' }))).toEqual(['mix']);
+    expect(menu({ choisie: 'mix' }).querySelector('[data-cle="mix"]')
       .getAttribute('aria-pressed')).toBe('true');
   });
 
   test('19/11/2026 — une seule séance lue : « D’après ta dernière séance », jamais « tes 1 dernières séances »', () => {
-    const dit = (n) => textes(menu({ choisie: 'hypertrophie', deduite: { zone: 'volume', habitude: 10, seances: n } }), '.oz-sous')[0].replace(/\u00a0/g, ' ');
+    const dit = (n) => textes(menu({ choisie: 'mix', deduite: { zone: 'hypertrophie', habitude: 10, seances: n } }), '.oz-sous')[0].replace(/\u00a0/g, ' ');
     expect(dit(1)).toBe('D\'après ta dernière séance : 10 reps d\'habitude.');
     expect(dit(2)).toBe('D\'après tes 2 dernières séances : 10 reps d\'habitude.');
   });
 
   test('DISCRIMINANT — la raison ne vit que sous la zone DÉDUITE', () => {
-    const c = menu({ choisie: 'hypertrophie' });
+    const c = menu({ choisie: 'mix' });
     expect(textes(c, '.oz-sous')).toEqual(['D’après tes 8 dernières séances : 10 reps d’habitude.'
       .replace(/’/g, '\'')]);
-    expect(c.querySelector('[data-cle="volume"] .oz-sous')).not.toBeNull();
-    expect(c.querySelector('[data-cle="hypertrophie"] .oz-sous')).toBeNull();
+    expect(c.querySelector('[data-cle="hypertrophie"] .oz-sous')).not.toBeNull();
+    expect(c.querySelector('[data-cle="mix"] .oz-sous')).toBeNull();
     // Sans habitude — un exercice jamais fait — aucune raison à donner.
     expect(textes(menu({ deduite: null }), '.oz-sous')).toEqual([]);
   });
@@ -1165,17 +1165,17 @@ describe('l’étiquette se touche, et le menu (ECRAN-SAISIE §3.8)', () => {
   test('DISCRIMINANT — « Revenir » n’existe que si une zone est choisie', () => {
     const revenir = (c) => textes(c, 'button').filter((x) => /Revenir/.test(x));
     expect(revenir(menu())).toEqual([]);
-    expect(revenir(menu({ choisie: 'hypertrophie' })))
+    expect(revenir(menu({ choisie: 'mix' })))
       .toEqual(['Revenir à celle d\'après tes séances']);
   });
 
   test('choisir rend la clé ; « Revenir » rend null ; « Fermer » est celui de la feuille commune', () => {
     const vus = []; let ferme = 0;
     const c = menu({ choisie: 'lourd', surChoix: (v) => vus.push(v), surFermer: () => { ferme++; } });
-    c.querySelector('[data-cle="volume"]').click();
+    c.querySelector('[data-cle="hypertrophie"]').click();
     [...c.querySelectorAll('button')].filter((b) => /Revenir/.test(b.textContent))[0].click();
     expect([...c.querySelectorAll('button')].filter((b) => b.textContent === 'Fermer')).toHaveLength(0);   // 215 : celui de la feuille commune
-    expect(vus).toEqual(['volume', null]);
+    expect(vus).toEqual(['hypertrophie', null]);
     expect(ferme).toBe(0);
   });
 });
@@ -1400,15 +1400,15 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     c.equipement = 'machine';
     const trois = (d, r) => uneSeance('2026-' + d + 'T18:00:00+00:00', 40,
       [auPalier(40, r), auPalier(40, r), auPalier(40, r)]);
-    c.seances = ['07-19', '07-26', '08-02', '08-09', '09-13'].map((d) => trois(d, 8));
-    c.seanceDuJour = trois('09-20', 9);
+    c.seances = ['07-19', '07-26', '08-02', '08-09', '09-13'].map((d) => trois(d, 10));
+    c.seanceDuJour = trois('09-20', 11);
     c.testConfirme = true;
     const r = constatDe(c);
     // 163 (24/10/2026) — INVERSÉ (avant : `cran` nul, « tester le cran au-dessus ») : la machine a son pas (5 kg), le
     // cran suivant est 45, et jamais fait : « ≈ » devant lui dès que l'app le dit approché.
     expect(r.cran).toBe(45);
     expect(r.constat).toEqual({
-      verdict: '40' + NB + 'kg' + NB + ': 8 reps le 13' + NB + 'sept., 9 aujourd\'hui.',
+      verdict: '40' + NB + 'kg' + NB + ': 10 reps le 13' + NB + 'sept., 11 aujourd\'hui.',
       suite: 'Il te manque une rep pour tester 45' + NB + 'kg.'
     });
   });
@@ -1432,7 +1432,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
   };
 
   // Les cas dont « Il te manque N reps » est CONFIRMÉE par la simulation du moteur (les autres du fichier : silence).
-  const ID_CONFIRMES = ['K6', 'K13'];
+  const ID_CONFIRMES = ['K6', 'K10', 'K13'];   // 13/12/2026 (zones 9-12) : K10 (40 × 9, première fois) est confirmé par la chaîne : 9 reps sont dans la zone Hypertrophie, le test se rejoue.
   test('DISCRIMINANT — l’orchestrateur part des séries BRUTES, comme l’app', () => {
     // le pont (`constatBrut`, ex-`constatDExercice`) part des séries brutes : l'app lui passe ce qu'elle a
     // en mémoire, pas le contrat du moteur. Sans ce test, le pont pourrait

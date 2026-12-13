@@ -2392,10 +2392,11 @@ const NOTIONS = [
     parAilleurs: { 'plan.js': ['chauffesEtDegressive'] },
     raison: 'MOTEUR §9.41 bis (I184) : la séance en cours fait foi — la carte, la demande « + Chauffe » et les lignes posées se calent sur la même ' +
       'charge ; une copie dans un écran ferait dire deux charges à deux endroits.' },
+  // 13/12/2026 : generateur.js lit la bande d'une place « Mix » dont les reps montent au-dessus de 8 (la zone suit les reps, le 8 est du Mix seul).
   // MOTEUR §9.51 quinquies (PR A, 15/11/2026) : la table des coupures de reps. Aucun lecteur hors `modele.js` pour l'instant : les
   // trois copies du seuil lourd (bilans, plan, faits) ont été des exceptions NOMMÉES, retirées une à une (PR B : plan ; PR C : bilans ; PR D : faits) — la liste blanche est vide.
   { notion: 'la bande de reps d\u2019une série (lourdes ≤ 5, moyennes 6 à 8, hautes 9 à 12, longues 13 et plus)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'bandeDeReps', lecteurs: ['bilans.js', 'moteur.js', 'plan.js'],
+    module: 'modele.js', fonction: 'bandeDeReps', lecteurs: ['bilans.js', 'generateur.js', 'moteur.js', 'plan.js'],
     par: ['estSerieLourde'],
     interditAilleurs: { motif: /\bREPS_LOURDES_MAX\b|\bZONES_DE_REPS\b|\b(?:reps?|rp)\s*(?:<=?|>=?)\s*(?:5|6|8|9|12|13)\b|\bhautMax\b|\blourdMax\b|\bmilieuMax\b/,
       raison: 'une coupure de reps écrite en dur : la description d\u2019une série par ses reps lit `Modele.bandeDeReps` / `estSerieLourde` ; les bornes ne vivent que dans `COUPURES_DE_REPS`' },

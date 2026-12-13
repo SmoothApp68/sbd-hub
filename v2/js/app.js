@@ -17218,7 +17218,7 @@
     var p = profil || {};
     return {
       jours: Generateur.bornerJours(p.seances_par_semaine),
-      objectif: Profil.objectifDe(p),
+      objectif: Profil.objectifPourConstruire(p),   // 13/12/2026 : sans objectif répondu = Muscle (décision d'Aurélien)
       phase: Profil.phaseDe(p),
       materiel: p.materiel,
       barre_traction: Profil.barreTractionDe(p),   // 190 — Ma salle : `true`, `false`, ou `null` (inconnue)
@@ -19095,7 +19095,7 @@
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: questionnaire.rep.objectif, refaire: true })
+      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true })
         .indexOf(Questionnaire.VOLUME) >= 0;
       return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
     }

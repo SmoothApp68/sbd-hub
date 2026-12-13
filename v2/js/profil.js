@@ -547,6 +547,10 @@
     var v = profil && profil.objectif;
     return dansLaListe(OBJECTIFS, v) ? v : null;
   }
+  // 13/12/2026 (décision d'Aurélien du 11/12, 22 h 51) — « sans objectif » n'existe plus pour CONSTRUIRE : une personne sans objectif répondu
+  // (`objectifDe` rend `null`) reçoit un programme Muscle (hypertrophie). Le profil ne change pas (rien n'est écrit) ; seule la construction lit ceci.
+  var OBJECTIF_PAR_DEFAUT = 'muscle';
+  function objectifPourConstruire(profil) { return objectifDe(profil) || OBJECTIF_PAR_DEFAUT; }
 
 
   // ══ 225 — LES OBJECTIFS EN ENTRETIEN ═════════════════════════════════════════════════════════════════════════════════
@@ -2619,7 +2623,7 @@
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
     DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
-    objectifDe: objectifDe, objectifGele: objectifGele,
+    objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
     TAILLE_MIN: TAILLE_MIN, TAILLE_MAX: TAILLE_MAX,

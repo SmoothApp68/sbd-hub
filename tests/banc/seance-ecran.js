@@ -15156,9 +15156,9 @@ const SETS_IMPORTES = [
     };
     const proposees = {};
     for (const o of ['force', 'les_deux', 'muscle', 'forme', null]) proposees[String(o)] = await zoneProposee(o);
-    ok('[O60] DISCRIMINANT — premier bloc : Force et Les deux proposent « Lourd (3-5) » ; Muscle et Forme, « Mix (6-8) » ; sans réponse, « Hypertrophie (8-10) » (décision du 12/12/2026)',
+    ok('[O60] DISCRIMINANT — premier bloc : Force et Les deux proposent « Lourd (3-5) » ; Muscle et Forme, « Mix (6-8) » ; sans réponse, « Hypertrophie (9-12) » (décision du 12/12/2026)',
       proposees.force === 'Lourd (3-5)' && proposees.les_deux === 'Lourd (3-5)' && proposees.muscle === 'Mix (6-8)' &&
-        proposees.forme === 'Mix (6-8)' && proposees['null'] === 'Hypertrophie (8-10)', JSON.stringify(proposees));
+        proposees.forme === 'Mix (6-8)' && proposees['null'] === 'Hypertrophie (9-12)', JSON.stringify(proposees));
     // ── A ter (60-2b, MOTEUR §9.22). L'EXERCICE PRIORITAIRE EST COCHÉ D'OFFICE, même hors
     // barre polyarticulaire (ici « Gamma », un curl à 1 muscle, décoché sinon) ; un exercice
     // prioritaire absent des routines du dossier ne fait rien ; une zone de muscle non plus.
@@ -15251,7 +15251,7 @@ const SETS_IMPORTES = [
       /^Faire de ce dossier un programme/.test(sp(fp.titre)) &&
         JSON.stringify(fp.ordre) === JSON.stringify(['zone', 'semaines', 'decharge', 'debut']) &&
         fc.zone.libelle === 'Premier bloc' && fc.zone.choisi === 'Mix (6-8)' &&
-        JSON.stringify(fc.zone.options) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (8-10)']) &&
+        JSON.stringify(fc.zone.options) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         fc.semaines.libelle === 'Durée du bloc' && fc.semaines.choisi === '4 semaines (3 à 6)' && fc.semaines.options.length === 4 &&
         fc.decharge.libelle === 'Décharge à la fin' && fc.decharge.choisi === 'Oui, la dernière semaine' &&
         fc.debut.libelle === 'Début' && /^lundi \d+ \S+$/.test(sp(fc.debut.choisi)) && sp(fc.debut.options[1]) === 'aujourd’hui',

@@ -123,7 +123,7 @@ describe('niveau 3 — la forme du jour : la carte au rowing', () => {
     expect(retire.map((r) => r.iExo)).toEqual([2, 3]);
     expect(retire[0].iSerie).toBe(3);
     const row = p.exercices[2];
-    row.lignes.filter((l) => l.iSerie !== 3).forEach((l) => expect(l.vise).toBeLessThanOrEqual(8));
+    row.lignes.filter((l) => l.iSerie !== 3).forEach((l) => expect(l.vise).toBeLessThanOrEqual(9));   // 13/12/2026 : le bas de Hypertrophie est 9
     expect(row.auMax).toBeUndefined();
     propre(p, e);
   });
@@ -172,20 +172,20 @@ describe('une phrase seule ne fait jamais taire le coach (propositions ignorées
   };
   const cles = (x) => x.rate.boutons.map((b) => b.cle);
 
-  test('(a) le rejeu 10, 9, 9, 7 : la 4e série parle (cas D « Prendre 80 kg »), une seule phrase par exercice (I115)', () => {
-    const { e, p, x } = rowing([10, 9, 9, 7]);
+  test('(a) le rejeu 12, 11, 11, 8 : la 4e série parle (cas D « Prendre 80 kg »), une seule phrase par exercice (I115)', () => {
+    const { e, p, x } = rowing([12, 11, 11, 8], { vise: 12 });   // 13/12/2026 : zone 9-12, cible 12 (à 10 reps, 9 est le BAS de la zone : sous pour qui protège le volume)
     expect(x.rate).toBeTruthy();
     expect(x.rate.iSerie).toBe(3);
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('7 au lieu de 10. On passe à 80 kg, vise 1 en réserve, entre 8 et 10.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On passe à 80 kg, vise 1 en réserve, entre 9 et 11.');
     propre(p, e);   // I115 (une seule phrase, sous la dernière série validée) est vérifié par `verifierPlan`
   });
-  test('(b) le témoin 10, 7 : cas D, « Prendre 80 kg »', () => {
-    const { e, p, x } = rowing([10, 7]);
+  test('(b) le témoin 12, 8 : cas D, « Prendre 80 kg »', () => {
+    const { e, p, x } = rowing([12, 8], { vise: 12 });
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('7 au lieu de 10. On passe à 80 kg, vise 1 en réserve, entre 8 et 10.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On passe à 80 kg, vise 1 en réserve, entre 9 et 11.');
     propre(p, e);
   });
   test('(c) deux réactions À BOUTONS ignorées (7, 7) : la 3e série est muette PAR `ignorees` (5 séries : ce n’est pas la dernière, cas J)', () => {

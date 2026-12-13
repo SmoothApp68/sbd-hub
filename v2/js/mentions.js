@@ -93,7 +93,7 @@
   // Une page : { cle, titre, blocs: [{ titre?, texte }] }
   function pages() {
     var mentions = [
-      { titre: 'Éditeur', texte: 'Aurélien, à titre personnel.' }
+      { titre: 'Éditeur', texte: 'Aurélien Broucke, à titre personnel.' }
     ];
     if (contactAffichable()) mentions.push({ titre: 'Contact', texte: CONTACT });
     mentions.push(

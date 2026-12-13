@@ -50,26 +50,26 @@ const AVANT = '2026-09-20';
 // habitude se calcule sur des dizaines de séries, où ce cas est la règle.
 describe('la médiane — la brique sous le format et l’habitude', () => {
   test('DISCRIMINANT — longueur paire : la MOYENNE des deux du milieu', () => {
-    expect(M.mediane([4, 8])).toBe(6);          // « le plus haut » rendrait 8
-    expect(M.mediane([1, 2, 3, 4])).toBe(2.5);  // rendrait 3
-    expect(M.mediane([2, 10])).toBe(6);         // rendrait 10
+    expect(require('../../v2/js/modele.js').mediane([4, 8])).toBe(6);          // « le plus haut » rendrait 8
+    expect(require('../../v2/js/modele.js').mediane([1, 2, 3, 4])).toBe(2.5);  // rendrait 3
+    expect(require('../../v2/js/modele.js').mediane([2, 10])).toBe(6);         // rendrait 10
     // Et « le plus bas des deux » rendrait 4, 2 et 2.
   });
 
   test('longueur impaire : la valeur du milieu', () => {
-    expect(M.mediane([5])).toBe(5);
-    expect(M.mediane([3, 1, 2])).toBe(2);
+    expect(require('../../v2/js/modele.js').mediane([5])).toBe(5);
+    expect(require('../../v2/js/modele.js').mediane([3, 1, 2])).toBe(2);
   });
 
   test('elle trie ce qu’on lui donne, elle ne le suppose pas trié', () => {
-    expect(M.mediane([8, 4])).toBe(6);
-    expect(M.mediane([12, 3, 7, 1])).toBe(5);
-    expect(M.mediane([10, 2, 8, 4, 6])).toBe(6);
+    expect(require('../../v2/js/modele.js').mediane([8, 4])).toBe(6);
+    expect(require('../../v2/js/modele.js').mediane([12, 3, 7, 1])).toBe(5);
+    expect(require('../../v2/js/modele.js').mediane([10, 2, 8, 4, 6])).toBe(6);
   });
 
   test('rien à médianer : rien, jamais un zéro', () => {
-    expect(M.mediane([])).toBeNull();
-    expect(M.mediane(null)).toBeNull();
+    expect(require('../../v2/js/modele.js').mediane([])).toBeNull();
+    expect(require('../../v2/js/modele.js').mediane(null)).toBeNull();
   });
 });
 
@@ -329,7 +329,7 @@ describe('§9.1.2 — l’habitude, et ce que chaque variante fautive rendrait',
     expect(M.habitudeDe(F2, AVANT)).toBe(13);
     const fenetre = F2.slice(-8);
     const meilleures = fenetre.map((x) => Math.max.apply(null, x.retenues.map((r) => r.reps)));
-    expect(Math.ceil(M.mediane(meilleures))).toBe(15);   // la valeur fautive, mesurée
+    expect(Math.ceil(require('../../v2/js/modele.js').mediane(meilleures))).toBe(15);   // la valeur fautive, mesurée
   });
 
   test('F4 — le FILTRE DE COUPLE : habitude 12, donc Volume', () => {

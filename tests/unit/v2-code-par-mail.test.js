@@ -20,6 +20,7 @@ function charger(cle) {
       resetPasswordForEmail: (...a) => { appels.push(['resetPasswordForEmail', a]); return ok(); }
     } })
   };
+  require('../../v2/js/modele.js');   // auth lit `THModele.estErreurReseau` à l'appel
   require('../../v2/js/auth.js');
   return global.THAuth;
 }

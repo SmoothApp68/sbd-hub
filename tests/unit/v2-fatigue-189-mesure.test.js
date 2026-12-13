@@ -61,7 +61,7 @@ function cartes(M2, graine) {
 
 function moteurAuMaximum() {
   let src = fs.readFileSync(path.join(__dirname, '../../v2/js/moteur.js'), 'utf8');
-  const a = 'function medianeDeFatigue(valeurs) { return mediane(valeurs.map(function (v) { return v.valeur; })); }';
+  const a = 'function medianeDeFatigue(valeurs) { return Modele().mediane(valeurs.map(function (v) { return v.valeur; })); }';
   if (src.indexOf(a) < 0) throw new Error('medianeDeFatigue introuvable');
   src = src.replace(a, 'function medianeDeFatigue(valeurs) { return Math.max.apply(null, valeurs.map(function (v) { return v.valeur; })); }');
   const ctx = { module: { exports: {} }, console, Date, Math, Object, Array, JSON, Number, String, window: undefined };

@@ -380,7 +380,7 @@
     var m = e.message || String(e);
     var captcha = Auth.captcha.phrase(e);   // 16/11/2026 : jamais le texte brut d'un refus de captcha
     if (captcha) return captcha;
-    if (/fetch|network|Failed to fetch|NetworkError/i.test(m)) return 'Pas de réseau.';
+    if (Modele.estErreurReseau(m)) return 'Pas de réseau.';
     if (/Invalid login credentials/i.test(m)) return 'E-mail ou mot de passe incorrect.';
     return Auth.phraseDErreur(e) || m;   // 27/11/2026 : jamais le texte brut anglais d'un refus de l'authentification
   }

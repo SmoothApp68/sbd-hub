@@ -1393,9 +1393,9 @@
             if (r !== null && r !== 0) reps.push(r);
           });
         });
-        return { position: Mo.mediane(positions), exercise_slug: slug,
-                 series: arrondiDeduit(Mo.mediane(series)), reps: arrondiDeduit(Mo.mediane(reps)),
-                 chauffes: arrondiDeduit(Mo.mediane(chauffes)) };
+        return { position: racine.THModele.mediane(positions), exercise_slug: slug,
+                 series: arrondiDeduit(racine.THModele.mediane(series)), reps: arrondiDeduit(racine.THModele.mediane(reps)),
+                 chauffes: arrondiDeduit(racine.THModele.mediane(chauffes)) };
       }).sort(function (a, b) {
         return a.position - b.position || (a.exercise_slug < b.exercise_slug ? -1 : a.exercise_slug > b.exercise_slug ? 1 : 0);
       }).map(function (e) {
@@ -2324,7 +2324,7 @@
       return 'doublon';
     }
     if (code === '42501' || /row-level security/i.test(texte)) return 'refuse';
-    if (/fetch|network|Failed to fetch|NetworkError/i.test(texte)) return 'reseau';
+    if (racine.THModele.estErreurReseau(texte)) return 'reseau';
     return 'inconnue';
   }
 

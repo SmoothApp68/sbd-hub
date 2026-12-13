@@ -108,3 +108,25 @@ describe('P7 — l’absence et les écarts habituels se comptent en jours civil
     expect(Moteur.repriseDe(seances, avant12, {})).toBe('aucune');
   });
 });
+
+describe('P8 — majuscule, médiane et erreur réseau n’ont qu’une source (13/12/2026)', () => {
+  const Mo = require('../../v2/js/modele.js');
+  test('les trois fonctions', () => {
+    expect(Mo.majuscule('mardi')).toBe('Mardi');
+    expect(Mo.majuscule('')).toBe('');
+    expect(Mo.mediane([3, 1, 2])).toBe(2);
+    expect(Mo.mediane([1, 2, 3, 4])).toBe(2.5);
+    expect(Mo.mediane([])).toBeNull();
+    expect(Mo.estErreurReseau('TypeError: Failed to fetch')).toBe(true);
+    expect(Mo.estErreurReseau('Invalid login credentials')).toBe(false);
+  });
+  test('le moteur n’exporte plus de médiane à lui', () => {
+    expect(require('../../v2/js/moteur.js').mediane).toBeUndefined();
+  });
+  test('aucune copie ne reste dans les sources', () => {
+    const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js', f), 'utf8');
+    ['annee.js', 'notes-ia.js', 'questionnaire.js', 'rendu.js'].forEach((f) => expect(lire(f)).not.toMatch(/function majuscule\(/));
+    expect(lire('equilibres.js')).not.toMatch(/function mediane\(/);
+    ['app.js', 'auth.js', 'routines.js'].forEach((f) => expect(lire(f)).not.toMatch(/\/fetch\|network\|Failed to fetch/));
+  });
+});

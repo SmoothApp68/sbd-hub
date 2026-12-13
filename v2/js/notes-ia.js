@@ -388,7 +388,6 @@
   }
 
   // ── Ce qui se montre ─────────────────────────────────────────────────────────
-  function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
   function citationCourte(t) {
     var s = String(t).replace(/\s+/g, ' ').trim();
     return s.length > MAX_CITATION ? s.slice(0, MAX_CITATION).trimEnd() + '…' : s;
@@ -407,7 +406,7 @@
     var exos = (finie && finie.exercices) || [];
     var liste = (reponse && Array.isArray(reponse.propositions)) ? reponse.propositions : [];
     var rangs = exercicesEnvoyes(finie, envoyer, e);
-    var nom = function (slug) { return majuscule(Modele().nomCourt(e.nom ? e.nom(slug) : slug)); };
+    var nom = function (slug) { return Modele().majuscule(Modele().nomCourt(e.nom ? e.nom(slug) : slug)); };
     var vus = {};
     var ia = [];
 

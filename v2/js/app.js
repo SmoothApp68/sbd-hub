@@ -16225,7 +16225,9 @@
       // 131 (écran 4) — « Ajouter le D+ » sous une série qui ne l'a pas.
       ajout: ajoutDuDetail(ligne, blocs),
       // Carnet (11/12/2026, écran 6) — l'heure de fin, les quatre tuiles et les séries médaillées : un fait de `faits.js`.
-      detail: incomplet ? null : faits.detailDeLaSeance(corpus(), ligne, series)
+      detail: incomplet ? null : faits.detailDeLaSeance(corpus(), ligne, series),
+      // Passe visuelle — le bonhomme de la séance : le sexe du dessin est la préférence de l'appareil (jamais écrite en base).
+      bonhomme: { libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette(), surSexe: poserSilhouette }
     });
     rendreReactionsDeLaSeance(sessionId);
     // 91 — « Faite en groupe avec … » et le récap figé.

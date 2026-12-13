@@ -195,7 +195,7 @@ describe('193-2 (commit 4) — l’aperçu dit le programme de famille', () => {
     const lourde = rs[0].exercices.find((x) => x.zone === 'lourd');
     expect(G.mentionsDeLigne(lourde, e)).toEqual(['zone Lourd (3-5)']);
     const hyper = rs[0].exercices.find((x) => x.zone === 'hypertrophie');
-    expect(G.mentionsDeLigne(hyper, e)).toEqual(['zone Hypertrophie (8-10)']);
+    expect(G.mentionsDeLigne(hyper, e)).toEqual(['zone Hypertrophie (9-12)']);
     const libre = rs[0].exercices.find((x) => !x.zone);
     expect(G.mentionsDeLigne(libre, e).join(' ')).not.toMatch(/zone/);
   });

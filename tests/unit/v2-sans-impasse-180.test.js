@@ -57,7 +57,7 @@ describe('180 A — A-F-01 : la frontière de la chauffe, la règle de bord', ()
   const OPT = { reglage: 'franc', equipement: 'barre', correction: null, salle: null, mesure: 'charge_reps' };
   const trois = (reps) => (d) => sea(d, 50, sr(50, reps, 'palier'), sr(50, reps, 'palier'), sr(50, reps, 'palier'));
   test('DISCRIMINANT — UNE séance à 1 rep sur huit : pas de règle de bord, la zone reste', () => {
-    const h = days.map((d, i) => (i === 7 ? trois(1)(d) : trois(8)(d)));
+    const h = days.map((d, i) => (i === 7 ? trois(1)(d) : trois(10)(d))   // 13/12/2026 : 8 → 10 reps (huit reps se rangent en Mix depuis les zones 9-12));
     const k = M.consignePour(h, AV, OPT);
     expect(k.etat).toBe('progression');
     expect(k.zone).toBe('hypertrophie');

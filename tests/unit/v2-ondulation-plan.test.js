@@ -114,7 +114,7 @@ describe('I79, I80, I81', () => {
     const corpus = require('./fixtures/ondulation-corpus.js').histoires();
     let vus = 0;
     corpus.filter((h) => h.groupes.length).forEach((h) => {
-      ['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'].forEach((z) => {
+      ['lourd', 'mix', 'hypertrophie', 'series_longues'].forEach((z) => {   // 13/12/2026 : quatre zones
         const dernier = Date.parse(h.groupes[h.groupes.length - 1].seance.debut);
         [3, 40, 100].forEach((jours) => {
           const avant = new Date(dernier + jours * 864e5).toISOString();

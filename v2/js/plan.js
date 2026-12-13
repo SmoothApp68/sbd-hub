@@ -6486,7 +6486,10 @@
         if (enBloc[x.slug]) erreurs.push('I81 — ' + nom + 'dans un bloc en cours alors que la routine fixe sa zone');
         return;
       }
-      if (x.consigne.zone !== undefined && x.consigne.zone !== null && x.consigne.zone !== zp.zone) {
+      // 13/12/2026 : une zone `volume` déjà écrite dans la routine se LIT hypertrophie (`zoneParCle`) ; on compare les clés lues.
+      var zRoutine = racine.THMoteur.zoneParCle(zp.zone), cleRoutine = zRoutine ? zRoutine.cle : zp.zone;
+      var zConsigne = racine.THMoteur.zoneParCle(x.consigne.zone), cleConsigne = zConsigne ? zConsigne.cle : x.consigne.zone;
+      if (x.consigne.zone !== undefined && x.consigne.zone !== null && cleConsigne !== cleRoutine) {
         erreurs.push('I79 — ' + nom + 'la routine fixe ' + zp.zone + ', la consigne porte ' + x.consigne.zone);
       }
       if (zp.mode === 'premiere' && zp.zoneAvant && !ETATS_SANS_PALIER_DE_ZONE[x.consigne.etat]) {

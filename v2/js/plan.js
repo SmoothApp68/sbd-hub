@@ -8428,7 +8428,7 @@
                     ['le constat', x.constat && (x.constat.verdict || '')]];
       // PR 5a — la SUITE du constat parle de la consigne suivante : I164 la lit, pas I162.
       var ligneDite = l && ch !== null && vise !== null ? norm(Voix().chargeFois(ch, vise)) : null;
-      // Un exercice noté par nom (§10 ter) : le texte dit « Noir × 8 », pas « Aide 3 kg × 8 » (13/12/2026 : le chemin « tu restes à » n'était jamais joué à 8 reps).
+      // Un exercice noté par nom (§10 ter) : le texte dit son élastique (« Noir × 8 »), jamais « Aide 3 kg × 8 ». Ajouté le 13/12/2026 : le chemin « tu restes à » n’était jamais joué à 8 reps.
       if (ligneDite !== null && x.elastique && x.elastique.noms && Object.prototype.hasOwnProperty.call(x.elastique.noms, String(ch))) {
         ligneDite = norm(x.elastique.noms[String(ch)] + ' × ' + vise);
       }

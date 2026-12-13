@@ -8425,6 +8425,10 @@
                     ['le constat', x.constat && (x.constat.verdict || '')]];
       // PR 5a — la SUITE du constat parle de la consigne suivante : I164 la lit, pas I162.
       var ligneDite = l && ch !== null && vise !== null ? norm(Voix().chargeFois(ch, vise)) : null;
+      // Un exercice noté par nom (§10 ter) : le texte dit « Noir × 8 », pas « Aide 3 kg × 8 » (13/12/2026 : le chemin « tu restes à » n'était jamais joué à 8 reps).
+      if (ligneDite !== null && x.elastique && x.elastique.noms && Object.prototype.hasOwnProperty.call(x.elastique.noms, String(ch))) {
+        ligneDite = norm(x.elastique.noms[String(ch)] + ' × ' + vise);
+      }
       if (v.famille === 'variante') return;   // décharge, repli, alléger, « plus léger aujourd'hui » : leurs phrases sont celles d'I165, I166, I140
       textes.forEach(function (p) {
         var t = norm(p[1]);

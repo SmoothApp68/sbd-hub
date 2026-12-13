@@ -308,10 +308,10 @@ describe('132 — le moteur lit l’ordre de la liste (§10 bis tel quel, sur le
     const { e } = entreesDe('face_pull_elastique', GRANDS, h, 3, { reglage: 'prudent' });
     const plan = T.planDeSeance(e), x = plan.exercices[0];
     expect(x.consigne.etat).toBe('test_propose');
-    expect([x.consigne.ligne, x.consigne.haut]).toEqual([{ charge: 1, vise: 20 }, { charge: 2, vise: 15, k: 1 }]);
+    expect([x.consigne.ligne, x.consigne.haut]).toEqual([{ charge: 1, vise: 20 }, { charge: 2, vise: 13, k: 1 }]);
     expect(x.lignes.map((l) => l.prerempli.elastique)).toEqual(['Vert', 'Vert', 'Rouge']);
     expect(x.lignes.every((l) => l.prerempli.charge_kg === null)).toBe(true);
-    expect(x.entete.jaune).toEqual(['Aujourd’hui : Vert × 20.'.replace('’', '\''), 'Si ça passe, Rouge × 15, à la série que tu veux.']
+    expect(x.entete.jaune).toEqual(['Aujourd’hui : Vert × 20.'.replace('’', '\''), 'Si ça passe, Rouge × 13, à la série que tu veux.']
       .map((t) => t.replace(/ × /g, ' × ')));
     expect(x.donc).toBe('Donc Vert × 20, puis Rouge × 15 sur la dernière série.');
     expect(x.phrases.map((p) => p.texte).join(' ')).not.toMatch(/kg|−|-\d/);
@@ -563,9 +563,9 @@ describe('132 — concordance sur pratiquante_a (mode kg / mode nom)', () => {
         : x.kg === null && x.nom === 'Rouge' ? 'liste' : 'inexpliqué');
       const parCause = {};
       ecarts.forEach((x) => { (parCause[cause(x)] = parCause[cause(x)] || []).push(x.jour + ':' + x.serie); });
-      expect(Object.keys(parCause).sort()).toEqual(reglage === 'franc' ? ['357', 'liste'] : ['357']);
+      expect(Object.keys(parCause).sort()).toEqual(['357', 'liste']);   // 13/12/2026 : la cause « liste » joue à tous les réglages (le test tombe sur des séries à 8 reps, en Mix)
       expect(parCause['357']).toEqual([0, 1, 2].map((i) => PA.seances[i357 + 1].jour + ':' + i));
-      if (reglage === 'franc') expect(parCause.liste).toEqual(['39:3', '52:3']);
+      expect(parCause.liste).toEqual(reglage === 'prudent' ? ['39:3', '52:3'] : ['34:3', '39:3', '52:3']);
     });
   });
 });

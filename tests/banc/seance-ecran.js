@@ -26544,8 +26544,8 @@ const SETS_IMPORTES = [
     ok('[132] A — DISCRIMINANT : les tractions au Noir : le plus léger, le Rouge, en dernière série',
       !!g132[1] && JSON.stringify(g132[1].cases.map(sp132)) === '["Noir°","Noir°","Rouge°"]', JSON.stringify(g132[1]));
     const xfp = p132 && p132.filter((x) => x.slug === FP)[0];
-    ok('[132] A — l’en-tête par les noms (« Vert × 20 », « Rouge × 15 »), sans kg ; aucun pari, aucune chauffe',
-      !!xfp && /Vert × 20/.test(sp132((xfp.jaune || []).join(' '))) && /Rouge × 15/.test(sp132((xfp.jaune || []).join(' '))) &&
+    ok('[132] A — l’en-tête par les noms (« Vert × 20 », « Rouge × 13 »), sans kg ; aucun pari, aucune chauffe',
+      !!xfp && /Vert × 20/.test(sp132((xfp.jaune || []).join(' '))) && /Rouge × 13/.test(sp132((xfp.jaune || []).join(' '))) &&
         !/kg/.test((xfp.jaune || []).join(' ') + (xfp.gris || '')) && p132.every((x) => x.paris === 0 && !x.chauffes), JSON.stringify(p132));
     ok('[132] A — le clamshell : rien à proposer (première fois), la case dit « choisir »',
       !!g132[2] && JSON.stringify(g132[2].cases.map(sp132)) === '["choisir","choisir","choisir"]', JSON.stringify(g132[2]));

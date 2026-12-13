@@ -1071,6 +1071,7 @@
         // Passe visuelle (11/12/2026, décision d'Aurélien) — l'effort des CHAUFFES se voit, à côté, en petit ; le chiffre en gros reste le travail
         // (celui du coach, comparable d'une semaine à l'autre). Lu ici seulement (type `echauffement`).
         chauffes: chauffesDe(series || []),
+        muscles: seriesParMuscle(series || [], exercices),
         // « 10,1 t soulevées : à peu près un tricératops » — la même fonction que le récap de fin de séance (`Bilan.phraseComparaison`).
         phraseVolume: Bilan.phraseComparaison(volume, ligne.id),
         exercices: Semaine.exercicesDeMusculation(series || [], exercices).length,
@@ -1409,6 +1410,13 @@
         zones: Semaine.volumeParZone(series, c.exercices)
       };
     }
+    // `{ muscle: séries }` (poids 1, ½, ¼ de `Semaine.volumeParMuscle`, la somme unique 217) : lu par le bonhomme de la semaine (220) ET par
+    // celui d'une séance (passe visuelle, 11/12/2026). Une seule fonction, jamais une seconde boucle.
+    function seriesParMuscle(series, exercices) {
+      var m = {};
+      Semaine.volumeParMuscle(series, exercices).forEach(function (x) { m[x.muscle] = x.series; });
+      return m;
+    }
     function semaineDe(c, lundi) {
       var bornes = Semaine.bornesSemaine(lundi);
       var jours = Semaine.repartirParJour(c.seances, bornes.lundi);
@@ -1420,11 +1428,7 @@
         zones: v.zones,
         // 220 — le bonhomme des muscles lit la MÊME semaine que le relevé par zones : `{ muscle: séries }` (poids 1, ½, ¼ de
         // `Semaine.volumeParMuscle`, la somme unique 217), pour la semaine affichée, semaines précédentes comprises.
-        muscles: (function () {
-          var m = {};
-          Semaine.volumeParMuscle(v.series, c.exercices).forEach(function (x) { m[x.muscle] = x.series; });
-          return m;
-        })()
+        muscles: seriesParMuscle(v.series, c.exercices)
       };
     }
     // 222 — le volume d'une FENÊTRE de jours (le radar de Volume : 7/30/90 jours contre les précédents) : `{ seances, series,

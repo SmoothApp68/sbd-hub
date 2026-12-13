@@ -40,9 +40,11 @@ describe('53-1 — reportDeZone, les 39 cas du fichier', () => {
     expect(F.cas.length).toBe(39);
     expect(F.cas.filter((c) => /^R/.test(c.id)).length).toBe(34);
     expect(F.cas.filter((c) => /^L/.test(c.id)).length).toBe(5);
+    // 13/12/2026 : le fichier date des cinq zones ; la table est à quatre (9-12, 13-20), `volume` se lit hypertrophie.
+    const ZONES_13_12 = { lourd: [3, 5], mix: [6, 8], hypertrophie: [9, 12], volume: [9, 12], series_longues: [13, 20] };
     Object.keys(F.zones).forEach((cle) => {
       const z = M.zoneParCle(cle);
-      expect([cle, z.bas, z.haut]).toEqual([cle, F.zones[cle][0], F.zones[cle][1]]);
+      expect([cle, z.bas, z.haut]).toEqual([cle, ZONES_13_12[cle][0], ZONES_13_12[cle][1]]);
     });
   });
 
@@ -266,7 +268,7 @@ describe('53-1 — les phrases : d’où vient la charge, jamais un maximum', ()
       .toEqual(['nouvelle_zone', 'mix', 52.5, { charge: 55, vise: 6 }]);
     expect(norm(r.libelles.gris)).toBe('Nouvelle zone : Mix. Moins de reps, plus de charge : estimée depuis ton 52,5 kg × 10.');
     expect(norm(M.pourquoiConsigne(r.consigne, 'normal', AVANT_MIL).etat)).toBe(
-      'Ta zone passe de Volume à Mix : j\'estime ta charge depuis 52,5 kg × 10 : moins de reps, plus de charge. ' +
+      'Ta zone passe de Hypertrophie à Mix : j\'estime ta charge depuis 52,5 kg × 10 : moins de reps, plus de charge. ' +
       'On vise le bas de ta zone, 6 reps ; la progression reprend à la séance suivante.');
   });
 
@@ -373,7 +375,7 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
   test('Mix → Volume (120 × 6) et Volume → Lourd (80 × 12), Normal et Franc', () => {
     const r = (P, n, de, vers, reglage) => M.reportDeZone({ seances: [{ debut: '2026-09-01T10:00:00Z', palier: P, niveau: n }],
       avant: '2026-09-08T10:00:00Z', zoneAvant: de, zone: vers, reglage, cran: (x, s) => x + s * 2.5 }).charge;
-    expect([r(120, 6, 'mix', 'volume', 'normal'), r(120, 6, 'mix', 'volume', 'franc')]).toEqual([105, 107.5]);
+    expect([r(120, 6, 'mix', 'volume', 'normal'), r(120, 6, 'mix', 'volume', 'franc')]).toEqual([107.5, 110]);
     // Q34 (02/12/2026) : 80 × 12 est au-delà des 10 reps de `eligibilite1RM` — plus de report (voir le bloc Q34) ; 80 × 10 garde la règle.
     expect([r(80, 10, 'hypertrophie', 'lourd', 'normal'), r(80, 10, 'hypertrophie', 'lourd', 'franc')]).toEqual([90, 92.5]);
   });
@@ -400,15 +402,15 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
 // ══ 255 bis — LES GROS CRANS ET LA MARGE LUE CÔTÉ SOURCE (décisions du coach, 06/11/2026) ═══════════
 describe('255 bis — les gros crans, la salle et la plus petite réserve notée', () => {
   const e1 = (charge, reps) => M.unRMEpley(charge, reps);
-  const SOURCE = [{ debut: '2026-09-01T10:00:00Z', palier: 25, niveau: 6 }];
+  const SOURCE = [{ debut: '2026-09-01T10:00:00Z', palier: 30, niveau: 6 }]; // 13/12/2026 : 25 → 30 (le bas de Séries longues passe de 15 à 13 reps : à 25 × 6 l'estimation tombe pile au cran, plus de gros cran à tester)
   // Des crans sur une grille (des haltères de 5 kg, 2,5 kg…), comme la salle : le voisin strict au-dessus / au-dessous.
   const grille = (pas) => (x, s) => (s > 0 ? Math.floor(x / pas + 1e-9) + 1 : Math.ceil(x / pas - 1e-9) - 1) * pas;
   const rapporte = (extra) => M.reportDeZone(Object.assign({ seances: SOURCE, avant: '2026-09-08T10:00:00Z',
     zoneAvant: 'mix', zone: 'series_longues', reglage: 'normal', cran: grille(5) }, extra));
 
-  test('⚠️ DISCRIMINANT — haltères de 5 kg, 25 × 6 Mix → Séries longues : l’estimation exacte (19,6) tombe à 15 (−23 %) ; la charge reste 15, les reps visées montent à 20 (avant : 15 × 15)', () => {
+  test('⚠️ DISCRIMINANT — haltères de 5 kg, 30 × 6 Mix → Séries longues : l’estimation exacte (24,5) tombe à 20 (−18 %) ; la charge reste 20, les reps visées montent à 20', () => {
     const r = rapporte({});
-    expect([r.charge, r.visee, r.origine]).toEqual([15, 20, 'estimee']);
+    expect([r.charge, r.visee, r.origine]).toEqual([20, 20, 'estimee']);
     const rv = M.reserveVisee({ zone: 'series_longues', role: 'ligne', reglage: 'normal' });
     // Le plus grand r de la zone qui tient : 20 (le haut) ; à 21 on dépasserait la zone, pas la source.
     expect(e1(15, 20 + rv)).toBeLessThanOrEqual(e1(25, 6));
@@ -417,9 +419,9 @@ describe('255 bis — les gros crans, la salle et la plus petite réserve notée
 
   test('⚠️ la règle ne s’applique jamais quand l’écart est de 10 % ou moins : crans de 2,5 : la visée reste le bas', () => {
     const r = rapporte({ seances: [{ debut: '2026-09-01T10:00:00Z', palier: 26, niveau: 6 }], cran: grille(2.5) });
-    expect([r.charge, r.visee]).toEqual([20, 15]);         // 20,35 estimé, 20 au cran : −1,7 %
+    expect([r.charge, r.visee]).toEqual([20, 13]);         // 21,3 estimé (13 reps), 20 au cran : −6 %
     const t = rapporte({ seances: [{ debut: '2026-09-01T10:00:00Z', palier: 26, niveau: 6 }], cran: grille(1) });
-    expect([t.charge, t.visee]).toEqual([20, 15]);
+    expect([t.charge, t.visee]).toEqual([21, 13]);
   });
 
   test('repsAuCranDuDessous : le plus grand nombre de reps de la zone qui ne dépasse pas la source, sinon null (20 kg, zone 10-12, 1 en réserve)', () => {
@@ -473,13 +475,13 @@ describe('255 bis — les gros crans, la salle et la plus petite réserve notée
     expect(norm(M.pourquoiConsigne(c, 'franc', AVANT).etat)).toMatch(/j'estime ta charge depuis 100 kg × 5/);
   });
 
-  test('le câblage avec une salle à crans de 5 : le gros cran garde le cran du dessous et monte les reps (15 × 20), la phrase reste « Estimée depuis ton 25 kg × 6 », la consigne affiche la visée', () => {
-    const H = [g('2026-09-01T10:00:00Z', 25, [6, 6, 6]), g('2026-09-04T10:00:00Z', 25, [6, 6, 6]), g('2026-09-08T10:00:00Z', 25, [6, 6, 6])];
+  test('le câblage avec une salle à crans de 5 : le gros cran garde le cran du dessous et monte les reps (20 × 20), la phrase reste « Estimée depuis ton 30 kg × 6 », la consigne affiche la visée', () => {
+    const H = [g('2026-09-01T10:00:00Z', 30, [6, 6, 6]), g('2026-09-04T10:00:00Z', 30, [6, 6, 6]), g('2026-09-08T10:00:00Z', 30, [6, 6, 6])];
     const salle = { materiel: 'halteres', charges: [5, 10, 15, 20, 25, 30, 35, 40] };
     const r = consigne(H, Object.assign({ equipement: 'haltere', salle }, choix('series_longues', '2026-09-10T20:00:00Z')));
-    expect([r.consigne.ligne.charge, r.consigne.ligne.vise]).toEqual([15, 20]);
-    expect(r.libelles.jaune.map(norm).join(' ')).toMatch(/15 kg × 20/);
-    expect(norm(r.libelles.gris)).toBe('Nouvelle zone : Séries longues. Estimée depuis ton 25 kg × 6, un peu en dessous pour démarrer.');
+    expect([r.consigne.ligne.charge, r.consigne.ligne.vise]).toEqual([20, 20]);
+    expect(r.libelles.jaune.map(norm).join(' ')).toMatch(/20 kg × 20/);
+    expect(norm(r.libelles.gris)).toBe('Nouvelle zone : Séries longues. Estimée depuis ton 30 kg × 6, un peu en dessous pour démarrer.');
     expect(M.dansLaSalle(salle, r.consigne.ligne.charge)).toBe(true);
   });
 });

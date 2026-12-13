@@ -24833,7 +24833,7 @@ const SETS_IMPORTES = [
         fin: finDe(debut, t112).toISOString(), statut: 'terminee', note: null,
         salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
       let rang = 0;
-      [['presse-s112', 100, 10, 2], ['extension-s112', 60, 12, 2], ['leger-s112', 5, 10, 1], ['lourd-s112', 100, 8, 1]]
+      [['presse-s112', 100, 10, 2], ['extension-s112', 60, 12, 2], ['leger-s112', 5, 10, 1], ['lourd-s112', 100, 10, 1]]
         .forEach(([slug, kg, reps, n]) => {
           for (let k = 0; k < n; k++) {
             rang++;
@@ -24854,7 +24854,7 @@ const SETS_IMPORTES = [
         re112(0, 'presse-s112', [['travail', 10]], 120),
         re112(1, 'extension-s112', [['travail', 12], ['travail', 12]], 90),
         re112(2, 'leger-s112', [['travail', 12], ['degressive', null]], 90),
-        re112(3, 'lourd-s112', [['travail', 8], ['degressive', null]], 180),
+        re112(3, 'lourd-s112', [['travail', 10], ['degressive', null]], 180),
         // 151 — la seconde baisse : deux lignes dégressives posées par la routine.
         re112(4, 'poulie-s151', [['travail', 15], ['degressive', null], ['degressive', null]], 60)] });
     const nb112 = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
@@ -24979,7 +24979,7 @@ const SETS_IMPORTES = [
       !!lourd112 && !!lourd112.degressive && lourd112.degressive.charge === 80 && !!rl112 && rl112.charge === '80',
       nb112([lourd112, rl112]));
     ok('[S112] et la phrase, à l’écran, dit quoi enlever : « Enlève 10 kg de chaque côté : 80 kg. … »',
-      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'au bout. Vise 3 à 5.') >= 0,
+      phrasesDeg112.map(esp112).indexOf('Enlève 10 kg de chaque côté : 80 kg. Sans repos, jusqu\'au bout. Vise 4 à 6.') >= 0,
       nb112(phrasesDeg112));
     // ── (4) 151 — LA SECONDE BAISSE : deux lignes dégressives posées, la seconde remplie à −20 % de la première ──────
     const deg151 = () => page.evaluate(() => {
@@ -30952,7 +30952,7 @@ const SETS_IMPORTES = [
     });
     ok('[RT236] DISCRIMINANT — 5 au lieu de 12, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 12\. On passe à [\d,]+ kg, vise 1 en réserve, entre 10 et 12\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 12\. On passe à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',

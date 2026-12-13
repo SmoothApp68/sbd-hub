@@ -10072,14 +10072,14 @@ const SETS_IMPORTES = [
         rang: i + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null,
         repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserEL('el-z', 35, [[52.5, 7], [52.5, 7], [52.5, 7]]);
-    poserEL('el-a', 21, [[50, 9], [50, 9], [50, 9]]);
-    poserEL('el-b', 14, [[50, 9], [50, 9], [50, 9]]);
-    poserEL('el-c', 7, [[50, 9], [50, 9], [50, 9]]);
+    poserEL('el-z', 35, [[52.5, 9], [52.5, 9], [52.5, 9]]);
+    poserEL('el-a', 21, [[50, 11], [50, 11], [50, 11]]);
+    poserEL('el-b', 14, [[50, 11], [50, 11], [50, 11]]);
+    poserEL('el-c', 7, [[50, 11], [50, 11], [50, 11]]);
     ROUTINES.push({ id: 'r-el', nom: 'EL ×3', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-el-e', routine_id: 'r-el', exercise_slug: 'elevations-laterales', rang: 0,
-        routine_sets: progr(3, 9), repos_cible_s: 90, groupe_superset: null, note: null }] });
+        routine_sets: progr(3, 11), repos_cible_s: 90, groupe_superset: null, note: null }] });
 
     const nbC = (x) => JSON.stringify(x).replace(/[  ]/g, ' ');
     const nr = (v) => Number(String(v).replace(',', '.').split('-')[0]);

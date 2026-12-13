@@ -67,7 +67,12 @@ describe('49-U18 — le fichier de cas', () => {
   // 186 (29/10/2026, décision d'Aurélien, MOTEUR §10.2) — LE CRAN D'UNE BARRE EST SON PAS, JAMAIS UNE CHARGE DÉJÀ NOTÉE : la reprise
   // longue de B01 (couché décliné, barre) repart « un cran sous le dernier palier » — 65 − 2,5 = 62,5, et non plus le 60 d'une
   // charge attestée plus bas. Le fichier de cas ne se retouche pas ; l'écart est nommé ici, à sa valeur exacte.
-  const BARRE_186 = { B01: { etat: 'reprise_longue', zone: ['mix', 6, 8], ligne: [62.5, 8], haut: null } };
+  // 13/12/2026 (règle 3, zones 9-12) : les charges ne changent pas (la règle de la charge voisine tient), les REPS suivent la nouvelle géométrie :
+  // V03 (8 reps) se range en Mix, V04 (test 105,1 kg) vise 7 au lieu de 8, V01 (11 reps, sous le haut 12) progresse sans test.
+  const BARRE_186 = { B01: { etat: 'reprise_longue', zone: ['mix', 6, 8], ligne: [62.5, 8], haut: null },
+    V01: { etat: 'progression', zone: ['hypertrophie', 9, 12], ligne: [32, 11], haut: null },
+    V03: { etat: 'test_propose', zone: ['mix', 6, 8], ligne: [73, 8], haut: [80, 4, 1] },
+    V04: { etat: 'test_propose', zone: ['hypertrophie', 9, 12], ligne: [97.6, 12], haut: [105.1, 7, 1] } };
   F.cas.forEach((c) => {
     test(c.id + ' — ' + c.titre, () => {
       expect(forme(consigneDuCas(c))).toEqual(BARRE_186[c.id] || c.attendu);
@@ -85,12 +90,14 @@ describe('49-U18 — le fichier de cas', () => {
   // 163 (24/10/2026, décision d'Aurélien) — INVERSÉ : le rang 4 « sans chiffre » n'existe plus pour un exercice en kg.
   // Une machine sans charge connue au-dessus propose le pas du matériel (5 kg), APPROCHÉE : « ≈ 37 kg ».
   test('V01 : un test sans charge connue se dit « ≈ » le pas du matériel (§10.2 bis, plus de « cran au-dessus » sans chiffre)', () => {
-    const c = F.cas.filter((x) => x.id === 'V01')[0];
+    // 13/12/2026 : V01 rejoué à +2 reps partout (son haut de zone est 12 depuis les zones 9-12 : à 10 reps il progresse encore, sans test).
+    const c0 = F.cas.filter((x) => x.id === 'V01')[0];
+    const c = Object.assign({}, c0, { seances: c0.seances.map((s) => Object.assign({}, s, { series: s.series.map((r) => Object.assign({}, r, { reps: r.reps + 2 })) })) });
     const k = consigneDuCas(c);
     expect(k.haut.charge).toBe(37);
     expect(k.haut.approchee).toBe(true);
     const l = M.libellesConsigne(k, c.avant);
-    expect(l.jaune[1]).toBe('puis \u2248' + NB + '37' + NB + 'kg' + NB + '×' + NB + '6 sur la dernière série');
+    expect(l.jaune[1]).toBe('puis \u2248' + NB + '37' + NB + 'kg' + NB + '×' + NB + '7 sur la dernière série');
   });
 });
 
@@ -119,15 +126,15 @@ describe('49-U18 — l’écart habituel se lit sur les 8 derniers écarts (§9.
 
 // ── A2 — UNE REPRISE RESTE DANS LA ZONE ──────────────────────────────────
 describe('49-U18 — une reprise ne vise jamais au-dessus du haut de la zone (§9.9)', () => {
-  test('la borne se dit : « Ta zone Volume va jusqu’à 12 reps : 24,8 kg × 12. »', () => {
+  test('la borne se dit : « Ta zone Hypertrophie va jusqu’à 12 reps : 24,8 kg × 12. »', () => {
     const c = F.cas.filter((x) => x.id === 'B03')[0];
     const k = consigneDuCas(c);
-    expect(k.fondement.borneZone).toEqual({ zone: 'volume', haut: 12, niveau: 15 });
+    expect(k.fondement.borneZone).toEqual({ zone: 'hypertrophie', haut: 12, niveau: 15 });
     const l = M.libellesConsigne(k, c.avant);
     expect(l.jaune).toEqual(['24,8' + NB + 'kg' + NB + '×' + NB + '12']);
     expect(l.gris).toBe('Reprise après une pause' + NB + ': ta charge de travail, sans rep de plus.' +
-      ' Ta zone Volume va jusqu\'à 12 reps' + NB + ': 24,8' + NB + 'kg' + NB + '×' + NB + '12.');
-    expect(M.pourquoiConsigne(k, 'normal', c.avant).etat).toContain('Ta zone Volume va jusqu\'à 12 reps' + NB + ': 24,8' + NB + 'kg' + NB + '×' + NB + '12.');
+      ' Ta zone Hypertrophie va jusqu\'à 12 reps' + NB + ': 24,8' + NB + 'kg' + NB + '×' + NB + '12.');
+    expect(M.pourquoiConsigne(k, 'normal', c.avant).etat).toContain('Ta zone Hypertrophie va jusqu\'à 12 reps' + NB + ': 24,8' + NB + 'kg' + NB + '×' + NB + '12.');
   });
 
   test('la reprise longue aussi, avec sa propre phrase', () => {

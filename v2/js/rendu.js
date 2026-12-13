@@ -10487,8 +10487,8 @@
       }
     }
     if (vue.aideMdp) vue.aideMdp.hidden = !inscription;
-    // 212 — la case « 15 ans ou plus » et la ligne des conditions n'existent qu'à l'inscription.
-    if (vue.age15) vue.age15.hidden = !inscription;
+    // 212 — la case « 18 ans ou plus » et la ligne des conditions n'existent qu'à l'inscription.
+    if (vue.age18) vue.age18.hidden = !inscription;
     if (vue.conditions) {
       vue.conditions.hidden = !inscription;
       if (inscription && !vue.conditions.firstChild) {

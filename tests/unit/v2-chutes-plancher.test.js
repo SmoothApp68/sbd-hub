@@ -23,7 +23,7 @@ const jour = (d) => '2026-11-' + d + 'T17:00:00+01:00';
 const AVANT = jour('25');
 const groupe = (id, d, charge, reps) => ({ seance: { id, debut: jour(d) }, series: reps.map((r, i) => ({ id: id + i, session_id: id, exercise_slug: 'x', charge_kg: charge, reps: r,
   rpe: null, ressenti: null, type_serie: 'travail', rang: i + 1, validee_a: jour(d), source: 'app' })) });
-const HAUT = { lourd: 5, mix: 8, hypertrophie: 10, volume: 12, series_longues: 20 };
+const HAUT = { lourd: 5, mix: 8, hypertrophie: 12, series_longues: 20 };   // 13/12/2026 : quatre zones
 // Deux séances d'avant qui REÇOIVENT la cible du tableau (à la cible si elle est le haut de la zone, sinon au niveau d'en dessous), puis les séances faites.
 function histoire(charge, cible, faits, zone) {
   const prev = HAUT[zone] <= cible ? cible : cible - 1;
@@ -33,7 +33,7 @@ function histoire(charge, cible, faits, zone) {
 }
 const consigne = (groupes, zone, reglage) => M.consigneDExercice(groupes, undefined, AVANT,
   { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: reglage || 'franc', correction: zone });
-const zoneDe = (c) => (c <= 5 ? 'lourd' : c <= 8 ? 'mix' : c <= 10 ? 'hypertrophie' : c <= 12 ? 'volume' : 'series_longues');
+const zoneDe = (c) => (c <= 5 ? 'lourd' : c <= 8 ? 'mix' : c <= 12 ? 'hypertrophie' : 'series_longues');
 const gris = (r) => esp(r.libelles.gris);
 
 // ── 1. LE TABLEAU DE LA RÈGLE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -42,12 +42,12 @@ const TABLEAU = [
   [81.3, 12, [12, 12, 12, 10], 12, /Dernière série à 10 : tu restes à 81,3 kg × 12(?:, vers tes \d+-\d+)?\.$/],
   [81.3, 12, [12, 12, 12, 9], 12, /Dernière série à 9 : tu restes à 81,3 kg × 12(?:, vers tes \d+-\d+)?\.$/],
   [81.3, 12, [12, 12, 12, 8], 12, /Dernière série à 8 : tu restes à 81,3 kg × 12(?:, vers tes \d+-\d+)?\.$/],
-  [100, 10, [10, 10, 10, 7], 10, /Dernière série à 7 : tu restes à 100 kg × 10(?:, vers tes \d+-\d+)?\.$/],
-  [100, 10, [10, 10, 10, 6], 10, /Dernière série à 6 : tu restes à 100 kg × 10(?:, vers tes \d+-\d+)?\.$/],
+  [100, 12, [12, 12, 12, 7], 12, /Dernière série à 7 : tu restes à 100 kg × 12(?:, vers tes \d+-\d+)?\.$/],
+  [100, 12, [12, 12, 12, 6], 12, /Dernière série à 6 : tu restes à 100 kg × 12(?:, vers tes \d+-\d+)?\.$/],
   [140, 4, [4, 3, 2], 4, /Dernière série à 2 : tu restes à 140 kg × 4(?:, vers tes \d+-\d+)?\.$/],
   [100, 9, [9, 8, 6], 8, /Ta cible passe à 100 kg × 8(?:, vers tes \d+-\d+)?\.$/],
 ];
-const ZONES = { 12: ['volume', 'series_longues'], 10: ['hypertrophie', 'volume'], 4: ['lourd', 'mix'], 9: ['hypertrophie', 'volume'] };   // [au haut de zone, hors haut]
+const ZONES = { 12: ['hypertrophie', 'series_longues'], 4: ['lourd', 'mix'], 9: ['hypertrophie', 'series_longues'] };   // [au haut de zone, hors haut]
 
 describe('« Les chutes » — le tableau de la règle, rejoué sur le moteur (consigneDExercice)', () => {
   TABLEAU.forEach(([charge, cible, fait, vise, phrase]) => {

@@ -2200,7 +2200,8 @@
     var rep = reponses && reponses['sommet:' + echelle];
     if (!rep || typeof rep !== 'object' || !rep.r) return null;
     var mot = { garder: 'garder cet exercice', plus_tard: 'plus tard', silence: 'ne plus en parler', suite: 'voir la suite' }[rep.r];
-    return mot ? 'Décision : ' + mot + (jourTexte ? ', le ' + jourTexte : '') + '.' : null;
+    // `jourDit` rend « 13 déc. » : le point de l'abréviation fait déjà la fin de la phrase (jamais « déc.. »).
+    return mot ? ('Décision : ' + mot + (jourTexte ? ', le ' + jourTexte : '') + '.').replace(/\.\.$/, '.') : null;
   }
 
   // « 12 au 18 oct. » : la semaine (lundi → dimanche) de la carte « Tes échelles cette semaine ». Les mois et les

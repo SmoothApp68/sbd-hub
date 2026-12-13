@@ -158,6 +158,8 @@ describe('vueEchellesDeLaSemaine — la carte du sommet est dans la vue', () => 
     const rep = { 'sommet:tractions': { r: 'garder', le: '2026-12-12', rang: 7, cause: 'sommet', slug: 'traction_un_bras' } };
     const v = Modele.vueEchelle(INDEX, 'traction_un_bras', faites, {}, false, null, { reponses: rep });
     expect(v.decision).toMatch(/^Décision : garder cet exercice, le /);
+    expect(v.decision).toBe('Décision : garder cet exercice, le ' + Modele.jourDit('2026-12-12') + '');
+    expect(v.decision.endsWith('..')).toBe(false);
     expect(Modele.vueEchelle(INDEX, 'traction_un_bras', faites, {}, false, null, {}).decision).toBeUndefined();
   });
 });

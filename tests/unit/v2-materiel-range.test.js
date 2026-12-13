@@ -44,7 +44,7 @@ describe('60-1 — la table du matériel, exacte', () => {
     expect(Profil.equipementsDe('salle_complete')).toBeNull();
   });
 
-  test('Salle basique : tout sauf machine et machine_smith', () => {
+  test('Salle sans machines guidées : tout sauf machine et machine_smith', () => {
     expect(tri(Profil.equipementsDe('salle_basique'))).toEqual(tri(TOUS.filter((e) => e !== 'machine' && e !== 'machine_smith')));
   });
 

@@ -29,7 +29,7 @@
 
   var MATERIELS = [
     { cle: 'salle_complete', libelle: 'Salle complète', sous: 'Barres, machines, poulies' },
-    { cle: 'salle_basique', libelle: 'Salle basique', sous: 'Barres et haltères, peu de machines' },
+    { cle: 'salle_basique', libelle: 'Salle sans machines guidées', sous: 'Barres, haltères, poulies. Ni presse, ni machines (à pile ou à plaques), ni Smith.' },
     { cle: 'maison_equipee', libelle: 'Maison équipée', sous: 'Barre, rack, haltères' },
     { cle: 'maison_minimal', libelle: 'Maison, minimum', sous: 'Haltères ou élastiques' },
     { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Rien d’autre' }

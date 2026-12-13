@@ -32,8 +32,11 @@ describe('pages publiques', () => {
   test('adresses stables : /confidentialite et /mentions-legales', () => {
     expect(G.PAGES.map((p) => p.chemin)).toEqual(expect.arrayContaining(['confidentialite', 'mentions-legales']));
   });
-  test('la ligne contact reste cachée tant qu’elle vaut le marqueur', () => {
-    expect(lire('mentions-legales.html')).not.toMatch(/Contact|COMPLÉTER/);
+  test('la ligne contact est publiée avec l’adresse de l’éditeur, jamais le marqueur', () => {
+    const html = lire('mentions-legales.html');
+    expect(html).toContain('<b>Contact</b>');
+    expect(html).toContain(M.CONTACT);
+    expect(html).not.toMatch(/COMPLÉTER/);
   });
   test('le service worker ne met pas ces pages en cache et les laisse au réseau (coquille inchangée)', () => {
     const SW = require('../../v2/service-worker.js');

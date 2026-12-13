@@ -33,7 +33,7 @@ function banc() {
     faitEquilibre: 'avant', memoEquilibres: 'memo',
     reponsesDesCartes: () => ctx.profil.cartes_semaine,
     Moteur: { jourCivil: () => '2026-11-19' },
-    Modele: { enumerer: (l) => l.join(', ') },
+    Modele: { enumerer: (l) => l.join(', '), copieProfonde: (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o))) },
     Profil: { rythmeDe: () => 'x', preparerChamps: (p, e) => Object.assign({}, e) },
     Equilibres: {
       reponse: (toutes, cle, r) => ({ r, cle }),

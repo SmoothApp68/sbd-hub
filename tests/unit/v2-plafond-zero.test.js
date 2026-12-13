@@ -320,9 +320,9 @@ describe('T-A15 / T-A18 — idempotence, non-régression, jamais « mord toujour
     expect(M.plafonner(c, M.contratDe(plat([[20, 2], [25, [0, 0, 0]], [20, 2]]), undefined, 'charge_reps', { reglage: 'normal', equipement: 'machine' }), avantN(3), {})).toBe(c);
   });
   test('B octet pour octet : zero_rep (séance entière à zéro) = ce que livrait la PR 3, flaggé `mord: false`', () => {
-    const k = consigne(plat([[100, [8, 8, 7]], [102.5, 0]]), 2, { equipement: 'barre' }).consigne;
+    const k = consigne(plat([[100, [10, 10, 9]], [102.5, 0]]), 2, { equipement: 'barre' }).consigne;   // 13/12/2026 : +2 reps (zones 9-12)
     expect(k.etat).toBe('zero_rep');
-    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 9 });
+    expect(k.ligne).toMatchObject({ charge: 97.5, vise: 11 });
     expect(pz(k).mord).toBe(false);
   });
 });

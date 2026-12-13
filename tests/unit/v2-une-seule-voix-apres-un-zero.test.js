@@ -226,19 +226,19 @@ describe('UNE réaction par série à 0 rep (règle 4) — « entre 1 et 1 » ne
     expect(z2.x.zeros.every((z) => z.cas === 'Z2' && z.proposition === false)).toBe(true);
     expect(z2.x.rate && z2.x.rate.niveau).toBe('serie');
   });
-  test('lest et aide : le cas E du poids du corps, « 0 au lieu de 9. », ni fourchette ni « garde », « Plus d’aide » à la place de l\'élastique', () => {
+  test('lest et aide : le cas E du poids du corps, « 0 au lieu de 11. », ni fourchette ni « garde », « Plus d’aide » à la place de l\'élastique', () => {
     const aide = { equipement: 'machine', charge: 'assistance' };
-    const ga = plat([[-40, [8, 8, 8]], [-40, [8, 8, 8]]]);
-    const a = planZ([[-40, 8], [-40, 0]], { gr: ga, cat: aide, equip: 'machine' });
+    const ga = plat([[-40, [10, 10, 10]], [-40, [10, 10, 10]]]);   // 13/12/2026 : +2 reps (zones 9-12)
+    const a = planZ([[-40, 10], [-40, 0]], { gr: ga, cat: aide, equip: 'machine' });
     expect(a.x.rate).toMatchObject({ cas: 'E', fourchette: null, garde: null });
-    expect(sp(a.x.rate.phrase)).toBe('0 au lieu de 9.');
+    expect(sp(a.x.rate.phrase)).toBe('0 au lieu de 11.');
     expect(a.x.rate.boutons.map((b) => sp(b.texte))).toEqual(['Plus d’aide']);
     expect(a.erreurs).toEqual([]);
     const lest = { equipement: 'barre', charge: 'ajoutee' };
-    const gl = plat([[20, [8, 8, 8]], [20, [8, 8, 8]]]);
-    const l = planZ([[20, 8], [20, 0]], { gr: gl, cat: lest });
+    const gl = plat([[20, [10, 10, 10]], [20, [10, 10, 10]]]);
+    const l = planZ([[20, 10], [20, 0]], { gr: gl, cat: lest });
     expect(l.x.rate).toMatchObject({ cas: 'E', fourchette: null, garde: null });
-    expect(sp(l.x.rate.phrase)).toBe('0 au lieu de 9.');
+    expect(sp(l.x.rate.phrase)).toBe('0 au lieu de 11.');
     expect(l.x.rate.boutons.map((b) => sp(b.texte))).toEqual(['Avec un élastique']);
     expect(l.erreurs).toEqual([]);
   });

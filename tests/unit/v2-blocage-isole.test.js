@@ -187,12 +187,12 @@ describe('§14.2 — le repli, condition par condition', () => {
 
 // ── 3. LE CHANGEMENT DE ZONE REMET LE COMPTEUR À ZÉRO ───────────────────────
 describe('§14.5 — « Oui » au schéma = la correction de zone (48b-7) : le compteur repart de zéro', () => {
-  test('K005 (compteur 4 en Volume) : une zone choisie avant l\'ouverture remet le compteur à 0', () => {
+  test('K005 (compteur 4 en Hypertrophie, ex-Volume ; la zone choisie est Mix : `volume` se lit hypertrophie depuis le 13/12/2026) : une zone choisie avant l\'ouverture remet le compteur à 0', () => {
     const c = require('./fixtures/cas-49u13-compteur.json').cas.filter((x) => x.id === 'K005')[0];
     const o = { reglage: c.reglage, equipement: c.equipement, correction: null, toutes: true };
     expect(M.compteurDe(c.seances, c.avant, o).compteur).toBe(4);
     const juste = new Date(new Date(c.avant).getTime() - 60000).toISOString();
-    const corrigee = Object.assign({}, o, { corrections: [{ id: 'z1', zone: 'hypertrophie', corrigee_a: juste }] });
+    const corrigee = Object.assign({}, o, { corrections: [{ id: 'z1', zone: 'mix', corrigee_a: juste }] });
     expect(M.compteurDe(c.seances, c.avant, corrigee).compteur).toBe(0);
   });
 });

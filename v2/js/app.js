@@ -17336,6 +17336,16 @@
     if (visee > 0 && x.reps < visee) return null;
     return x.depart;
   }
+  // 12/12/2026 (option B, décision d'Aurélien) — UNE ligne de routine sans zone écrite par le générateur (un accessoire, une place
+  // déduite de tes séances) reçoit la zone que `Moteur.zoneDe` (le rangement, §9.1.2) donne à ses reps : sans elle, la séance ne lit pas
+  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas du couché d'Alexis). Les zones de
+  // force (Lourd, Mix) ne sont jamais déduites (elles changent le comportement de la place : MOTEUR §9.29) ; une tenue (sans reps),
+  // jamais. `null` = Automatique, comme avant.
+  function zoneEcriteDeLaLigne(l) {
+    if (!(l.reps > 0) || l.duree_s > 0) return undefined;
+    var z = Moteur.zoneDe(l.reps);
+    return z && !Moteur.estZoneForce(z.cle) ? z.cle : undefined;
+  }
   function deduiteDuProgramme(rt) {
     return { nom: rt.nom, exercices: rt.exercices.map(function (l) {
       var depart = departRecentDe(l.exercise_slug, l.reps);
@@ -17344,6 +17354,7 @@
       // 193-2 — une grosse série et ses reculs (193-1), la zone du jour (193-3) : portées jusqu'à la routine créée.
       if (l.reculs > 0) { x.reculs = l.reculs; x.reps_recul = l.reps_recul; }
       if (l.zone) x.zone = l.zone;
+      else { var ze = zoneEcriteDeLaLigne(l); if (ze) x.zone = ze; }
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — une place que le COACH a posée (le gabarit, ou un exercice ajouté par le générateur) : il en
       // choisit les chauffes (`chauffes_du_coach`). Une place déduite de tes séances garde ton nombre (`chauffes`, même 0).
       if (l.chauffes_du_coach === true || l.chauffes === undefined || l.chauffes === null) x.chauffes_du_coach = true;

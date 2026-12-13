@@ -376,7 +376,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'creerRoutin
   'rangSuivantBibliotheque', 'nomsReserves', 'messageVerdict',
   'entreeDuProgramme', 'aUnHistorique', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'assemblerLeProgramme',
   'basculerChangement', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme',
-  'departRecentDe', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
+  'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'creerLaPhaseDuProgramme'];
 
@@ -1321,7 +1321,9 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.journal.routines.length).toBe(4);
     const lignes = [].concat.apply([], b.journal.exercices);
     expect(lignes.some((l) => l.zone === 'lourd')).toBe(true);
-    expect(lignes.every((l) => l.zone === null || ['lourd', 'mix', 'hypertrophie'].indexOf(l.zone) >= 0)).toBe(true);
+    expect(lignes.every((l) => l.zone === null || ['lourd', 'mix', 'hypertrophie', 'volume', 'series_longues'].indexOf(l.zone) >= 0)).toBe(true);
+    // option B : un accessoire à reps (hors tenue) porte la zone de ses reps, jamais Lourd ni Mix
+    expect(lignes.filter((l) => !l.zone && l.exercise_slug && l.series).length).toBeLessThan(lignes.length);
     const series = [].concat.apply([], b.journal.series);
     expect(series.some((s) => s.type_serie === 'recul')).toBe(true);
     expect(series.every((s) => s.charge_cible_kg === null)).toBe(true);

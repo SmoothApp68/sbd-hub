@@ -27,6 +27,7 @@ const CATALOGUE = [
   { slug: 'rowing_barre', nom: 'Rowing (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
   { slug: 'curl_halteres', nom: 'Curl (Haltères)', equipement: 'haltere', mesure: 'charge_reps', muscles_primaires: ['biceps'], muscles_secondaires: [] },
   { slug: 'rowing_haltere', nom: 'Rowing Un Bras (Haltère)', equipement: 'haltere', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
+  { slug: 'developpe_couche_un_bras_haltere', nom: 'Développé couché un bras (haltère)', equipement: 'haltere', mesure: 'charge_reps', muscles_primaires: ['pectoraux'], muscles_secondaires: [] },
   { slug: 'presse', nom: 'Presse (Machine)', equipement: 'machine', mesure: 'charge_reps', muscles_primaires: ['quadriceps'], muscles_secondaires: [] },
   { slug: 'tirage_poulie', nom: 'Tirage (Poulie)', equipement: 'poulie', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
   { slug: 'dips_lestes', nom: 'Dips lestés', equipement: 'aucun', charge: 'ajoutee', mesure: 'charge_reps', muscles_primaires: ['triceps'], muscles_secondaires: [] },
@@ -229,9 +230,14 @@ describe('faits.salleDeLaScene — la salle d’une scène (barre, disques prés
     expect(s.crans).toEqual([10, 20, 30]);   // 5, 10, 15 par haltère → 10, 20, 30 la paire (jusqu'à 30)
   });
   test('un exercice à un bras : l’haltère tenu, +1 jusqu’à 10 kg puis +2', () => {
-    const s = f.salleDeLaScene(vide, {}, 'rowing_haltere', [14], AUJ);
+    const s = f.salleDeLaScene(vide, {}, 'developpe_couche_un_bras_haltere', [14], AUJ);
     expect(s.paire).toBe(false);
     expect(s.crans).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]);
+  });
+  test('14/12/2026 : le rowing haltère se note en paire (+2 jusqu’à 20 kg)', () => {
+    const s = f.salleDeLaScene(vide, {}, 'rowing_haltere', [14], AUJ);
+    expect(s.paire).toBe(true);
+    expect(s.crans.slice(0, 7)).toEqual([2, 4, 6, 8, 10, 12, 14]);
   });
   test('aucune scène : aide, Smith ; exercice inconnu : null', () => {
     expect(f.salleDeLaScene(vide, BASIC_FIT, 'tractions_assistees', [20], AUJ)).toEqual({ kind: null });

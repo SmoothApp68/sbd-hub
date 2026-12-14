@@ -6242,12 +6242,6 @@
       }
       fil.appendChild(el('div', 'assistant-r' + (b.local ? ' local' : ''), b.r));
       if (!b.local) fil.appendChild(el('div', 'assistant-mention', vue.mention));
-      if (b.sante && vue.surJaiMal && i === vue.bulles.length - 1) {
-        var jm = el('button', 'discret bloc-large assistant-jaimal', 'J\u2019ai mal');
-        jm.type = 'button';
-        jm.addEventListener('click', vue.surJaiMal);
-        fil.appendChild(jm);
-      }
     });
     cible.appendChild(fil);
     var form = el('form', 'assistant-champ');
@@ -6767,13 +6761,12 @@
   }
 
   // PR 2 — LES ENTRÉES D'UN EXERCICE, UNE SEULE COPIE (le menu d'un bloc d'un seul et celui d'un exercice de superset l'appellent toutes
-  // les deux) : « Machine prise » en tête (§9.19, le geste du moment où l'on ouvre ce menu en pleine séance), « J'ai mal » (§9.20),
-  // « Sans coach cette fois » — qui devient « Remettre le coach » quand la marque vient de ce geste, et n'existe pas sur une douleur —,
+  // les deux) : « Machine prise » en tête (§9.19, le geste du moment où l'on ouvre ce menu en pleine séance),
+  // « Sans coach cette fois » — qui devient « Remettre le coach » quand la marque vient de ce geste —,
   // « Remplacer l'exercice », la note (204 : une note posée s'affiche sous le nom) et « Disques ».
-  // `vue` : { surMachinePrise, surJaiMal, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
+  // `vue` : { surMachinePrise, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
   function entreesDeLExercice(menu, vue) {
     if (vue.surMachinePrise) entreeMenu(menu, 'Machine prise', { surClic: vue.surMachinePrise });
-    if (vue.surJaiMal) entreeMenu(menu, 'J’ai mal', { surClic: vue.surJaiMal });
     if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? 'Remettre le coach' : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
     entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
@@ -6887,31 +6880,6 @@
     // tout fermer, et l'aperçu avec).
     if (vue.surAnnuler) entreeMenu(actions, 'Annuler', { classe: 'annuler-remplacer', surClic: vue.surAnnuler });
     cible.appendChild(actions);
-    return cible;
-  }
-
-  // ── « J'AI MAL » (MOTEUR §9.20, chantier 51) ─────────────────────────────
-  //
-  // La feuille ne décide rien : ses phrases viennent du moteur (la voix du
-  // coach, `feuilleDouleur`) ; la marque est déjà posée quand elle s'ouvre.
-  // Jamais de diagnostic, de localisation ni de conseil médical : une seule
-  // phrase de sécurité, telle quelle, en bas.
-  function rendreFeuilleDouleur(cible, vue) {
-    vider(cible);
-    var f = vue.textes;
-    cible.appendChild(el('div', 'feuille-t', f.titre));
-    cible.appendChild(el('p', 'feuille-aide douleur-phrase', f.phrase));
-    var menu = el('div', 'feuille-menu machine-prise');
-    f.choix.forEach(function (q) {
-      var b = el('button', 'choix-mp douleur-' + q.cle);
-      b.type = 'button';
-      b.appendChild(el('span', 'mp-titre', q.texte));
-      if (q.sous) b.appendChild(el('span', 'mp-sous', q.sous));
-      b.addEventListener('click', function () { vue.surChoix(q.cle); });
-      menu.appendChild(b);
-    });
-    cible.appendChild(menu);
-    cible.appendChild(el('p', 'feuille-aide douleur-securite', f.securite));
     return cible;
   }
 
@@ -12107,7 +12075,6 @@
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
-    rendreFeuilleDouleur: rendreFeuilleDouleur,
     propositionDeReprise: propositionDeReprise,
     texteFaitFrere: texteFaitFrere,
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,

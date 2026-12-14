@@ -373,11 +373,11 @@ describe('revue adverse — « Je n’en veux pas » : ce que les tests ne tenai
 
   test('⚠️ DISCRIMINANT — « Je n’en veux pas » n’est dans AUCUN menu de séance (le bloc, le bloc d’un superset, l’exercice d’un superset)', () => {
     const menus = [
-      (c) => Rendu().rendreFeuilleBloc(c, { superset: false, noms: 'Squat', surMachinePrise: () => {}, surJaiMal: () => {}, surRemplacer: () => {},
+      (c) => Rendu().rendreFeuilleBloc(c, { superset: false, noms: 'Squat', surMachinePrise: () => {}, surRemplacer: () => {},
         surGrouper: () => {}, peutGrouper: true, surAjouterApres: () => {}, surReorganiser: () => {}, surProgression: () => {}, surSupprimer: () => {} }),
       (c) => Rendu().rendreFeuilleBloc(c, { superset: true, noms: 'Squat · Curl', surGrouper: () => {}, peutGrouper: false, surAjouterApres: () => {},
         surReorganiser: () => {}, surProgression: () => {}, surSupprimer: () => {} }),
-      (c) => Rendu().rendreFeuilleExercice(c, { nom: 'Squat', surMachinePrise: () => {}, surJaiMal: () => {}, surRemplacer: () => {},
+      (c) => Rendu().rendreFeuilleExercice(c, { nom: 'Squat', surMachinePrise: () => {}, surRemplacer: () => {},
         surDegrouper: () => {}, surProgression: () => {}, surSupprimer: () => {} })
     ];
     menus.forEach((rendre) => {

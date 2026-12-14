@@ -47,6 +47,10 @@
     ouEnEst: 'Où tu en es',
     luDans: 'lu dans tes séances',
     pasDeDonnee: 'pas de donnée : je te demande',
+    viser: 'Viser cette figure',
+    visee: 'Tu la vises : retirer',
+    viseeDite: 'C’est noté : tu vises cette figure. Ton programme ne change pas encore.',
+    retireeDite: 'C’est retiré.',
     derniereFois: 'dernière fois ',
     figureSeulement: 'Je ne la construis pas encore dans ton programme : je te montre seulement où tu en es.',
     sansBlocage: 'Ce sont des repères, pas des conditions : rien ne t’empêche de commencer.',
@@ -227,7 +231,8 @@
         });
         var notes = c.muet ? [] : (oe.lignes.length ? [TEXTES.sansBlocage] : [TEXTES.sansPrerequis]);
         return { compris: null, texte: null, puce: null,
-                 echelles: { titre: oe.nom + ' : ' + TEXTES.ouEnEst.toLowerCase(), sous: TEXTES.luDans, lignes: lignes, conseils: conseils, notes: notes.concat([TEXTES.figureSeulement]) } };
+                 echelles: { titre: oe.nom + ' : ' + TEXTES.ouEnEst.toLowerCase(), sous: TEXTES.luDans, lignes: lignes, conseils: conseils, notes: notes.concat([TEXTES.figureSeulement]),
+                            viser: { cle: r.cle, vise: c.figureVisee === r.cle } } };
       }
       default:
         return { compris: null, texte: TEXTES.horsListe, puce: puce('profil') };

@@ -6328,6 +6328,13 @@
         });
         b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });
         b.echelles.notes.forEach(function (x) { ce.appendChild(el('p', 'parler-sous', x)); });
+        if (b.echelles.viser && b.surViser) {
+          var bv = el('button', 'parler-puce parler-viser');
+          bv.type = 'button';
+          bv.appendChild(el('span', '', b.echelles.viser.vise ? t.visee : t.viser));
+          bv.addEventListener('click', b.surViser);
+          ce.appendChild(bv);
+        }
         return fil.appendChild(ce);
       }
       if (b.genre === 'pourquoi') {

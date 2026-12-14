@@ -60,6 +60,13 @@ describe('seancesNonLues — la dernière séance neutre est nommée, avec sa ra
       expect(esp(M.pourquoiNonLues(r.nonLues))).toBe(esp(phrase));
       // Aucune décision ne change : la consigne est celle de la même histoire SANS la 4e séance.
       const sans = calcul(histoire(TROIS), opt);
+      // 13/12/2026 : une 4e séance « décharge » ouvre la reconfirmation (une rep de moins que la visée d'avant, sous le haut de la zone).
+      if (cause === 'decharge') {
+        expect(decision(r).etat).toBe(decision(sans).etat);
+        expect(decision(r).ligne.charge).toBe(decision(sans).ligne.charge);
+        expect(decision(r).ligne.vise).toBe(decision(sans).ligne.vise - 1);
+        return;
+      }
       expect(decision(r)).toEqual(decision(sans));
       expect(esp(r.libelles.gris)).toBe(esp(sans.libelles.gris));
     });

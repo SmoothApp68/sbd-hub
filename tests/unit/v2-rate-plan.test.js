@@ -477,7 +477,7 @@ describe('251 D2 — la porte du cran', () => {
     expect(sp(q.bouton)).toBe('Tenter 110 kg quand même');
     expect(q.annuler).toBeNull();
     expect(x.entete.jaune.join(' ')).not.toMatch(/Si ça passe/);
-    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On passe à 92,5 kg, vise 1 en réserve, entre 3 et 5.');
+    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On passe à 90 kg, vise 2 en réserve, entre 3 et 5.');
     expect(x.rate.boutons.map((b) => b.cle)).toContain('prendre');
     // le Pourquoi : la raison, avec ta force du jour (113 kg ≈ 2 reps à 110 kg)
     expect(sp(x.pourquoi.porte)).toBe('Ta série à 107,5 kg × 2 est sous ta zone (3 à 5 reps) : le test à 110 kg × 3 attend une autre séance. ' +
@@ -487,13 +487,13 @@ describe('251 D2 — la porte du cran', () => {
     propre(r.p, r.e);
   });
 
-  test('⚠️ DISCRIMINANT (Franc) — 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole (« Prendre 92,5 kg »), plus « 2 puis 2, sous la cible »', () => {
+  test('⚠️ DISCRIMINANT (Franc) — 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole (« Prendre 90 kg »), plus « 2 puis 2, sous la cible »', () => {
     const r = planH({ couche: [[107.5, 2], [107.5, 2]] }, { reglage: 'franc' });
     const x = X0(r);
     expect(x.rate.niveau).toBe('serie');
     expect(x.rate.charge.action).toBe('baisse');
     expect(x.rate.boutons.map((b) => b.cle)).toContain('prendre');
-    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On passe à 92,5 kg, vise 1 en réserve, entre 3 et 5.');
+    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On passe à 90 kg, vise 2 en réserve, entre 3 et 5.');
     expect(x.porteDuCran.iSerie).toBe(0);                                        // la première série qui ferme
     propre(r.p, r.e);
   });
@@ -518,8 +518,8 @@ describe('251 D2 — la porte du cran', () => {
     propre(r.p, r.e);
   });
 
-  test('⚠️ DISCRIMINANT — « Prendre 97,5 kg » accepté (Muscle, 107,5 × 3 dans la zone) : la porte se ferme, la ligne 3 passe à 97,5, plus de « Si ça passe »', () => {
-    const prise = { geste: 'rate_prise', slug: 'couche', rang: 0, bouton: 'prendre', kg: 97.5 };
+  test('⚠️ DISCRIMINANT — « Prendre 92,5 kg » accepté (Muscle, 107,5 × 3 dans la zone) : la porte se ferme, la ligne 3 passe à 92,5, plus de « Si ça passe »', () => {
+    const prise = { geste: 'rate_prise', slug: 'couche', rang: 0, bouton: 'prendre', kg: 92.5 };
     const r = planH({ couche: [[107.5, 3]] }, Object.assign({ gestes: [prise] }, MUSCLE));
     const x = X0(r);
     expect(x.rate.charge.action).toBe('baisse');
@@ -528,7 +528,7 @@ describe('251 D2 — la porte du cran', () => {
     expect(sp(x.porteDuCran.bouton)).toBe('Tenter 110 kg quand même');
     expect(sp(x.pourquoi.porte)).toBe('Tu as baissé la charge après ta série à 107,5 kg × 3 : le test à 110 kg × 3 attend une autre séance.');
     expect(x.lignes.some((l) => l.role === 'test')).toBe(false);
-    expect(L(x, 2).charge).toBe(97.5);
+    expect(L(x, 2).charge).toBe(92.5);
     expect(x.entete.jaune.join(' ')).not.toMatch(/Si ça passe/);
     propre(r.p, r.e);
     // « Tenter 110 kg quand même » reste possible après la prise, avec « Annuler »
@@ -808,7 +808,7 @@ describe('251 — invariants I134 à I139 (plans forgés)', () => {
   });
 
   test('I136 — un « Prendre » accepté et une ligne de test encore proposée ; une porte « prise » sans le geste', () => {
-    const prise = { geste: 'rate_prise', slug: 'couche', rang: 0, bouton: 'prendre', kg: 97.5 };
+    const prise = { geste: 'rate_prise', slug: 'couche', rang: 0, bouton: 'prendre', kg: 92.5 };
     const r = planH({ couche: [[107.5, 3]] }, Object.assign({ gestes: [prise] }, MUSCLE));
     expect(a(r.p, r.e, 'I136')).toEqual([]);
     const p = clone(r.p);

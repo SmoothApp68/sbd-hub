@@ -70,13 +70,13 @@ describe('66A — relireSemaine : les onze cas de la référence, à l’identiq
     });
   });
 
-  test('Aurélien en sèche : les mollets, 9 séries pour 6,4 → 3 séries retirées, mardi 4 → 2, vendredi 3 → 2', () => {
+  test('Aurélien en sèche : les mollets, 9 séries pour 6,4 → 3 séries retirées, mardi 4 → 3, vendredi 5 → 3', () => {
     const { s } = relu('aurel-seche-avant');
     const p = s.semaine.propositions;
     expect(p.map((x) => x.muscle)).toEqual(['mollets']);
     expect(p[0].phrase).toBe('En sèche, tes mollets dépassent ton plus haut volume habituel : 9 séries par semaine pour 6,4.');
     expect(p[0].question).toBe('Retirer 3 séries ? Tes barres ne bougent pas.');
-    expect(p[0].lignes.map((l) => [l.de, l.a])).toEqual([[4, 2], [3, 2]]);
+    expect(p[0].lignes.map((l) => [l.de, l.a])).toEqual([[4, 3], [5, 3]]);
     // Son squat vaut 1,04 fois son couché : un fait et une proposition, jamais l'étiquette « en retard » (179, D1).
     expect(s.historique.barres.filter((b) => b.retard)).toEqual([]);
     expect(s.historique.ratio).not.toBeNull();

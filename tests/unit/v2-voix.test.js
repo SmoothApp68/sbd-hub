@@ -416,8 +416,6 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
   // cas réels, à la barre, avec et sans meilleur du compteur (le repli de
   // §14.5, sinon celui de la reprise longue — « Plus de reps » au militaire).
   const MAL = require('./fixtures/cas-51-3-j-ai-mal.json');
-  const fD = M.feuilleDouleur('Squat (Barre)');
-  noter('douleur', 'feuille', [fD.titre, fD.phrase, fD.securite].concat(fD.choix.map((q) => q.texte), fD.choix.map((q) => q.sous)));
   MAL.neutralite.forEach((c) => {
     const se = M.sansPalierRetenues(c.seances.map((x) => { const y = Object.assign({}, x); delete y.neutre; return y; }),
       { equipement: 'barre' });
@@ -679,9 +677,9 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     expect(parFamille['frères']).toBe(7);
     // 50-1 bis : une phrase, celle de la page d'un exercice au poids du corps.
     expect(parFamille['page d’exercice']).toBe(1);
-    // 51-3 : la feuille (3 phrases, 4 choix, 3 sous-titres) + 4 cas × 2 cartes ×
+    // 51-3 : 4 cas × 2 cartes ×
     // (titre, phrase, 3 choix) ; « Plus de reps » au militaire, à charge égale.
-    expect(parFamille.douleur).toBe(10 + 40);
+    expect(parFamille.douleur).toBe(40);
     // 52-1 : 3 charges de départ × (jaune, gris, puis la feuille : donc, état, réglage, fin).
     expect(parFamille['départ']).toBe(3 * 6);
     // 53-1 : 3 reports × (jaune, gris, puis 13 textes de feuille : la date et les

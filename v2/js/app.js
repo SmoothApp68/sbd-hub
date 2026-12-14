@@ -1707,10 +1707,10 @@
         afficherSemaine(lundi);
       },
       libelle: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
-      sousTitre: (avecSeances ? sem.bilan.nbSeances + ' séance' +
-        (sem.bilan.nbSeances > 1 ? 's' : '') + ' · ' : '') +
-        sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') +
-        ' de travail',
+      // Séances : un FAIT, « 5 séances » (les séries sont dans la carte résumé juste dessous) ; Volume : les séries de travail.
+      sousTitre: avecSeances
+        ? sem.bilan.nbSeances + ' séance' + (sem.bilan.nbSeances > 1 ? 's' : '')
+        : sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') + ' de travail',
       surPrecedente: function () { naviguer(-1); },
       surSuivante: function () { naviguer(1); },
       surDate: ouvrirCalendrier
@@ -1734,15 +1734,22 @@
     demanderLesRoutinesDeLAccueil();
     Rendu.rendreBarreSemaine($('barre-seances'), barrePour(sem, true));
     rendreCoachDeLAccueil();
-    Rendu.rendreRappel($('rappel-zones'), sem.zones, function () {
-      // Un rappel DE VOLUME ouvre le volume, pas le sommaire : passer par une
-      // table des matières pour retrouver ce qu'on vient de toucher serait un
-      // pas de plus pour rien.
-      allerA(Routeur.VOLUME, {});
-      rendreVolume();
-    });
+    var resume = faits.resumeDeLaSemaine(corpus(), sem.seances);
+    Rendu.rendreResumeSemaine($('resume-semaine'), sem.seances.length ? {
+      series: sem.bilan.nbSeriesTravail, volume: resume.volume_texte, duree_min: resume.duree_min, records: resume.records,
+      zones: sem.zones, muscles: sem.muscles, libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette(),
+      // Un RÉSUMÉ DE VOLUME ouvre le volume, pas le sommaire : passer par une table des matières pour retrouver ce qu'on vient de
+      // toucher serait un pas de plus pour rien.
+      surChoix: function () {
+        allerA(Routeur.VOLUME, {});
+        rendreVolume();
+      }
+    } : null);
     Rendu.rendreJours($('liste-seances'), Semaine.joursAvecSeances(sem.jours), function (s) {
-      return Modele.resumerSeance(s, seriesDe(s.id), local.exercices, Palier, etatsExercices, meilleurNomme);
+      var r = Modele.resumerSeance(s, seriesDe(s.id), local.exercices, Palier, etatsExercices, meilleurNomme);
+      var p = resume.parSeance[s.id];
+      if (p) { r.duree_min = p.duree_min; r.records = p.records; }
+      return r;
     }, afficherDetail, ouvrirMenuSeance, phraseVideDeLaSemaine(sem));
     // 91 — mes invitations à un groupe, et le groupe qui finit.
     dessinerGroupeAccueil();
@@ -7377,8 +7384,7 @@
       if (b.action === 'reps') champs.reps = b.valeur;
       if (b.action === 'charge') champs.charge_kg = b.valeur;
       seance = Seance.modifierSerie(seance, iExo, iSerie, champs);
-      if (b.action === 'manquee' || b.action === 'mal') seance = Seance.marquerManquee(seance, iExo, iSerie);
-      if (b.action === 'mal') seance = Seance.marquerDouleur(seance, iExo);
+      if (b.action === 'manquee') seance = Seance.marquerManquee(seance, iExo, iSerie);
       await apresGeste();
       await observerSerie(iExo, iSerie);
       return;
@@ -7403,18 +7409,9 @@
     if (b.action === 'garder') await compterUnOui(slug, e.q.genre);
     if (b.action === 'charge') seance = Seance.modifierSerie(seance, iExo, iSerie, { charge_kg: b.valeur });
     if (b.action === 'reps') seance = Seance.modifierSerie(seance, iExo, iSerie, { reps: b.valeur });
-    // 0 rep : « manquée » écrit la série comme une tentative manquée (le chemin de `echec` à 0 rep, `palier.js`), « J'ai eu mal »
-    // aussi, et ouvre le geste « J'ai mal » de l'exercice.
-    if (b.action === 'manquee' || b.action === 'mal') seance = Seance.marquerManquee(seance, iExo, iSerie);
-    // PR 2 (MOTEUR §9.42) — « J'ai eu mal » POSE LA MARQUE « douleur » DANS LE GESTE, avant la feuille : fermer la feuille laissait une
-    // série `echec` à 0 rep sans marque, que la règle du zéro rep aurait lue comme un échec. Une douleur ne devient jamais « je baisse ».
-    if (b.action === 'mal') seance = Seance.marquerDouleur(seance, iExo);
+    // 0 rep : « manquée » écrit la série comme une tentative manquée (le chemin de `echec` à 0 rep, `palier.js`).
+    if (b.action === 'manquee') seance = Seance.marquerManquee(seance, iExo, iSerie);
     await validerSerie(iExo, iSerie, { sansQuestion: true });
-    if (b.action === 'mal') {
-      var iBloc = -1;
-      Modele.blocsDeSeance(seance, local.exercices).forEach(function (bl, n) { if (iBloc < 0 && indicesDe(bl).indexOf(iExo) >= 0) iBloc = n; });
-      if (iBloc >= 0) ouvrirFeuilleBloc('douleur', iBloc, iExo);
-    }
   }
 
   async function validerSerie(iExo, iSerie, options) {
@@ -12615,25 +12612,6 @@
       return Rendu.rendreFeuilleMachinePrise(cible, vueMachinePrise(blocs, iBloc, cibleExo));
     }
 
-    // §9.20 — « J'ai mal » : la marque se pose AU CHOIX (51-3 bis, D4) — un
-    // « J'ai mal » touché par erreur, refermé sans choisir, ne change rien.
-    // « Un frère » marque, puis reprend la liste de §9.19.
-    if (quoiFeuille === 'douleur') {
-      return Rendu.rendreFeuilleDouleur(cible, {
-        textes: Moteur.feuilleDouleur(Modele.nommer(index, seance.exercices[cibleExo].exercise_slug)),
-        surChoix: function (cle) {
-          seance = Seance.marquerDouleur(seance, cibleExo);
-          if (cle === 'frere') {
-            feuille = { quoi: 'freres', iBloc: iBloc, cibleExo: cibleExo };
-            return apresGeste().then(rendreFeuille);
-          }
-          // « Alléger », « Changer de position », « Arrêter cet exercice » :
-          // la personne fait — rien n'est validé à sa place.
-          fermerVoile();
-          return apresGeste();
-        }
-      });
-    }
     if (quoiFeuille === 'freres') {
       return Rendu.rendreFeuilleMachinePrise(cible,
         Object.assign(vueMachinePrise(blocs, iBloc, cibleExo), { tard: null, titre: 'Un frère' }));
@@ -12647,15 +12625,6 @@
         rendreFeuille();
       };
     };
-    // §9.20 — « J'ai mal » ouvre la feuille, dans le même voile ; la marque
-    // attend le choix (51-3 bis, D4).
-    var jaiMal = function (iExo) {
-      return function () {
-        feuille = { quoi: 'douleur', iBloc: iBloc, cibleExo: iExo };
-        rendreFeuille();
-      };
-    };
-
     // PR 2 — « SANS COACH CETTE FOIS » / « REMETTRE LE COACH » : le geste explicite de la personne, sur TOUT exercice de la séance. Il pose la
     // marque de silence (`Seance.marquerSansCoach`, sans douleur) ou la retire (`retirerSansCoach`, jamais une douleur) ; le geste s'écrit dans
     // `sessions.gestes` (mesure). `null` quand l'occurrence porte déjà une douleur : elle est déjà sans coach, et n'a pas d'inverse.
@@ -13074,6 +13043,16 @@
     parler = null;
   }
 
+  function viserLaFigure(cle, viser) {
+    if (!parler || !cle) return;
+    var vise = viser ? Profil.figureViseeValide(cle) : null;
+    if (viser && vise === null) return;
+    poserProfil({ figure_visee: vise }).catch(function () {});
+    parler.bulles.forEach(function (b) { if (b.genre === 'echelles' && b.echelles.viser && b.echelles.viser.cle === cle) b.echelles.viser.vise = !!vise; });
+    poserDansLeChat({ genre: 'coach', n: ++parler.n, texte: vise ? Parler.TEXTES.viseeDite : Parler.TEXTES.retireeDite, puces: [] });
+    rendreParlerEcran();
+  }
+
   function rendreParlerEcran() {
     if (!parler) return;
     montrer('parler');
@@ -13082,6 +13061,8 @@
       var x = Object.assign({}, b);
       if (b.genre === 'pourquoi') x.surProfil = function () { ouvrirFeuilleDuChat({ feuille: 'profil' }); };
       if (b.genre === 'compris') x.surPasCa = function () { retirerDuChat(b.n); };
+      // 14/12/2026 — « Viser cette figure » : l'écriture se fait ICI, à ce toucher seulement (`poserProfil`, la file) ; « retirer » = `null`.
+      if (b.genre === 'echelles' && b.echelles.viser) x.surViser = function () { viserLaFigure(b.echelles.viser.cle, !b.echelles.viser.vise); };
       if (b.puces) x.puces = b.puces.map(function (pc) { return Object.assign({}, pc, { surClic: function () { ouvrirFeuilleDuChat(pc); } }); });
       return x;
     });
@@ -13113,7 +13094,8 @@
     var n = ++parler.n;
     if (a.compris) poserDansLeChat({ genre: 'compris', n: n, titre: a.compris.titre, sous: a.compris.sous });
     var puces = a.puce ? [a.puce] : [];
-    if (a.carte) poserDansLeChat({ genre: 'pourquoi', n: n, texte: a.texte, nom: a.carte.nom, pourquoi: a.carte.pourquoi });
+    if (a.echelles) poserDansLeChat({ genre: 'echelles', n: n, echelles: a.echelles });
+    else if (a.carte) poserDansLeChat({ genre: 'pourquoi', n: n, texte: a.texte, nom: a.carte.nom, pourquoi: a.carte.pourquoi });
     else if (a.texte) poserDansLeChat({ genre: 'coach', n: n, texte: a.texte, puces: puces });
     else if (puces.length) {
       var carte = parler.bulles[parler.bulles.length - 1];
@@ -13162,7 +13144,15 @@
       else if (res.genre === 'local') action = Parler.trier(q) || Parler.repliSansIA();
       else if (res.genre === 'compris') {
         var v = Parler.valider(res.reponse, listes, q);
-        action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance });
+        action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance,
+          // 14/12/2026 — « je veux faire un muscle-up » : où en est la personne, lu dans ses séances (`Modele.ouEnEstPourFigure`) ; muet à
+          // 65 ans et plus et en « Me ménager » (aucun repère, aucun conseil : les faits seuls).
+          ouEnEst: function (figure) {
+            return Modele.ouEnEstPourFigure(index, figure, function (slug) { var d = derniereSeanceDe(slug); return d ? { date: d.date } : null; });
+          },
+          jourEnTexte: function (date) { return Modele.quand(date); },
+          figureVisee: Profil.figureViseeDe(profil),
+          muet: Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent' });
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
@@ -13506,7 +13496,7 @@
     }
     if (feuille.quoi === 'bloc' || feuille.quoi === 'exercice' ||
         feuille.quoi === 'supprimer' || feuille.quoi === 'machine' ||
-        feuille.quoi === 'douleur' || feuille.quoi === 'freres') return rendreFeuilleDeviation(cible, index);
+        feuille.quoi === 'freres') return rendreFeuilleDeviation(cible, index);
 
     var exo = seance.exercices[feuille.iExo];
     if (!exo) return;
@@ -17218,7 +17208,7 @@
     var p = profil || {};
     return {
       jours: Generateur.bornerJours(p.seances_par_semaine),
-      objectif: Profil.objectifDe(p),
+      objectif: Profil.objectifPourConstruire(p),   // 13/12/2026 : sans objectif répondu = Muscle (décision d'Aurélien)
       phase: Profil.phaseDe(p),
       materiel: p.materiel,
       barre_traction: Profil.barreTractionDe(p),   // 190 — Ma salle : `true`, `false`, ou `null` (inconnue)
@@ -17511,7 +17501,8 @@
     } else if (local.exercices.length) {
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
-      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length);
+      // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
+      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree);
     }
     if (!rts.length) {
       construit = null;
@@ -19095,7 +19086,7 @@
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: questionnaire.rep.objectif, refaire: true })
+      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true })
         .indexOf(Questionnaire.VOLUME) >= 0;
       return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
     }

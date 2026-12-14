@@ -2922,17 +2922,13 @@
           // PR 2 (§9.42) — après un zéro rep, le recul est de ~5 % (le cran le plus proche), pas d'« un cran » : le badge dit le fait, « plus léger ».
           : x.consigne && x.consigne.etat === 'zero_rep' ? 'plus léger' : null;
         x.effortVise = rvX === null ? null : effortViseDuPlan(exo, rvX, suite, Seance().exerciceFini(seance, slug));
-        // PR 4a (§9.26 bis, D-B3) — « Me pousser » écrasé par le plancher : une ligne du « Pourquoi », rédigée sous capture (I26).
+        // Lot F, A1 (I241, CONTRA-TT3-A1 G) — le plancher de la BARRE relève la table : sa ligne du « Pourquoi », dans tous les réglages (le soulevé en Normal compris), rédigée
+        // sous capture (I26). 14/12/2026 : la ligne de la population protégée et de la reprise longue (« Me pousser écrasé ») tombe avec elle : le réglage ne change plus la table,
+        // la réserve affichée se lit dans l'en-tête.
         x.plancher = null;
-        // Lot F, A1 (I241, CONTRA-TT3-A1 G) — le plancher de la BARRE relève la table : sa ligne, dans tous les réglages (le soulevé en Normal compris), sur
-        // le modèle de `phraseDuPlancher` ; la population protégée et la reprise longue gardent la leur (en Franc), qui prime quand les deux relèvent.
         var pbX = Moteur().plancherDeBarre(x.familleDeBarre);
-        var parPopulation = (protegee || Moteur().enRepriseLongue(x.consigne)) && reglagePlan === 'franc';
-        var parBarre = !parPopulation && pbX !== null && rvTable !== null && pbX > rvTable;
-        if ((parPopulation || parBarre) && rvX !== null && rvTable !== null && rvX > rvTable && x.pourquoi) {
-          var capPl = Voix().capturer(function () {
-            return parBarre ? Moteur().phraseDeLaBarre(rvX, reglagePlan) : Moteur().phraseDuPlancher(rvX);
-          });
+        if (pbX !== null && rvTable !== null && pbX > rvTable && rvX !== null && rvX > rvTable && x.pourquoi) {
+          var capPl = Voix().capturer(function () { return Moteur().phraseDeLaBarre(rvX); });
           x.pourquoi.plancher = capPl.texte;
           x.plancher = { visee: rvX, table: rvTable, phrase: capPl.texte };
           x.phrases.push({ ou: 'pourquoi.plancher', texte: capPl.texte, citations: capPl.citations });
@@ -3432,6 +3428,7 @@
       plancher: plan.protegee === true || Moteur().enRepriseLongue(x.consigne) || plancherDeBarreRelevant(x.consigne, plan.reglage, x.familleDeBarre) ? nombre(x.gardeDeLigne) : null,
       // I232 — à garde 0 de la ligne, une série à fond dans la zone est sur la cible (`Moteur.aFondSurLaCible`) ; la réaction ne dit pas « garde N ».
       gardeAffichee: x.gardeDeLigne === 0 ? 0 : null,
+      gardeLigne: nombre(x.gardeDeLigne),   // 14/12/2026 : la garde de base de la réaction est celle de la ligne (la table `PRUDENCE.reserve`), plus un chiffre propre
       entretien: plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien',
       decharge: !!plan.allegee || !!(x.consigne && x.consigne.allegee),
       semaineDeTest: !!plan.semaineDeTest || !!x.semaineDeTest, debutant: plan.debutant === true, calage: !!x.calage,

@@ -29,14 +29,15 @@ for (let i = 0; i < 400; i++) {
 const routines = [0, 1, 2, 3].map((r) => ({ id: 'r' + r, nom: 'R' + r, exercices: Array.from({ length: 6 }, () => ({
   exercise_slug: choisir(slugs), n: Math.floor(alea() * 6) })) }));
 
-// ── AVANT : les trois boucles d'origine, copiées à l'identique ──
+// ── AVANT : les trois boucles d'origine, copiées à l'identique (13/12/2026 : le stabilisateur ne compte plus au volume, `ponderes` l'écarte) ──
+const ponderes = (f) => Semaine.musclesPonderes(f).filter((x) => x.role !== 'stabilisateur');
 function avantVolumeParMuscle(ser, exercices) {
   const cat = {}; exercices.forEach((e) => { cat[e.slug] = e; });
   const total = {};
   ser.forEach((s) => {
     if (!Modele.estTravail(s)) return;
     const exo = cat[s.exercise_slug]; if (!exo) return;
-    Semaine.musclesPonderes(exo).forEach((x) => { total[x.muscle] = (total[x.muscle] || 0) + x.poids; });
+    ponderes(exo).forEach((x) => { total[x.muscle] = (total[x.muscle] || 0) + x.poids; });
   });
   return Object.keys(total).map((m) => ({ muscle: m, libelle: Semaine.libelleMuscle(m),
     series: Math.round(total[m] * 100) / 100 }))
@@ -45,7 +46,7 @@ function avantVolumeParMuscle(ser, exercices) {
 function avantVolumeDuGenerateur(rs, cat) {
   const v = {};
   rs.forEach((r) => r.exercices.forEach((x) => {
-    Semaine.musclesPonderes(cat[x.exercise_slug]).forEach((p) => { v[p.muscle] = (v[p.muscle] || 0) + p.poids * x.n; });
+    ponderes(cat[x.exercise_slug]).forEach((p) => { v[p.muscle] = (v[p.muscle] || 0) + p.poids * x.n; });
   }));
   return v;
 }
@@ -53,7 +54,7 @@ function avantPrevuEquilibres(rs, cat, muscle) {
   let t = 0;
   rs.forEach((r) => r.exercices.forEach((x) => {
     const f = cat[x.exercise_slug]; if (!f) return;
-    Semaine.musclesPonderes(f).forEach((p) => { if (p.muscle === muscle) t += p.poids * x.n; });
+    ponderes(f).forEach((p) => { if (p.muscle === muscle) t += p.poids * x.n; });
   }));
   return Math.round(t * 100) / 100;
 }

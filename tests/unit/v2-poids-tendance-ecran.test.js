@@ -2,7 +2,7 @@
 // 246 (commit 4) — LA NOTE DU PARCOURS EN SÈCHE LIT LA MÊME TENDANCE.
 //   · tendance → la phrase de `THPoids.phraseDeTendance` (à la place de « N pesées en huit semaines. ») ;
 //   · pas de tendance, assez de pesées → « N pesées en huit semaines. » ;
-//   · pas assez → « Pas assez de pesées : N en huit semaines. Une par semaine suffit. »
+//   · pas assez → « Pas assez de pesées pour une tendance : N en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app. »
 //   · la vue ne calcule rien : `rendu.js` ne lit pas `tendance`, `app.js` la lit.
 // Environnement jsdom (PAS de docblock `node`).
 
@@ -36,7 +36,7 @@ describe('246 — la note de pesées de la phase', () => {
   });
   test('pas assez de pesées : l’invitation reste (décision d’Aurélien)', () => {
     expect(note({ nombre: 2, assez: false, phraseTendance: null }))
-      .toEqual(['Pas assez de pesées : 2 en huit semaines. Une par semaine suffit.']);
+      .toEqual(['Pas assez de pesées pour une tendance : 2 en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app.']);
   });
   test('la vue lit `Poids.tendanceDuPoids` dans app.js ; rendu.js ne la calcule pas', () => {
     const rendu = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');

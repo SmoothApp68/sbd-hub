@@ -353,3 +353,47 @@ describe('266 — la variante à pause (Force, deuxième exposition)', () => {
     expect(n).toBeGreaterThan(15);
   });
 });
+
+describe('14/12/2026 — le débutant à 5 ou 6 jours : 3 séances complètes, le reste en accessoires légers', () => {
+  const cat = catalogue();
+  const programme = (objectif, jours, o) => G.generer(cat, entree(Object.assign({ objectif, jours, anciennete: 'moins_1_an' }, o || {})));
+  const barres = (rt) => rt.exercices.filter((x) => x.lien || x.lourd || [SQUAT, COUCHE, SOULEVE].indexOf(x.exercise_slug) >= 0);
+
+  test('exactement 3 séances portent des barres (3 × 5, sans zone), les autres n’en portent aucune et chaque exercice a 2 séries', () => {
+    ['force', 'les_deux'].forEach((objectif) => {
+      [5, 6].forEach((jours) => {
+        const rs = programme(objectif, jours);
+        expect(rs.length).toBe(jours);
+        const lourdes = rs.filter((rt) => barres(rt).length > 0), legeres = rs.filter((rt) => barres(rt).length === 0);
+        expect(lourdes.length).toBe(3);
+        expect(legeres.length).toBe(jours - 3);
+        lourdes.forEach((rt) => barres(rt).forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); expect(x.zone).toBeUndefined(); }));
+        legeres.forEach((rt) => { expect(rt.exercices.length).toBeGreaterThan(0); rt.exercices.forEach((x) => expect(x.series).toBe(2)); });
+        [SQUAT, COUCHE, SOULEVE].forEach((b) => expect(lignes(rs).filter((x) => x.exercise_slug === b).length).toBeGreaterThanOrEqual(1));
+      });
+    });
+  });
+
+  test('deux séances lourdes ne se suivent jamais dans la semaine (≥ 1 séance légère entre deux, sauf la dernière paire à 5 jours)', () => {
+    const six = programme('force', 6).map((rt) => barres(rt).length > 0);
+    expect(six).toEqual([true, false, true, false, true, false]);
+    const cinq = programme('force', 5).map((rt) => barres(rt).length > 0);
+    expect(cinq).toEqual([true, false, true, true, false]);
+  });
+
+  test('4 jours et moins : inchangé (3 × 5, la semaine de la famille) ; non débutant à 5-6 jours : inchangé', () => {
+    expect(programme('force', 4).length).toBe(4);
+    expect(lignes(programme('force', 4)).some((x) => x.series === 2 && !x.lien)).toBe(true);   // la semaine de la famille, accessoires compris
+    expect(programme('force', 5, { anciennete: '3_a_5_ans' }).map((rt) => rt.nom).slice(4)).toEqual(['Haut du corps']);
+  });
+
+  test('la phrase du coach : seulement pour un débutant à 5-6 jours avec une barre ; un fait, jamais une alerte', () => {
+    const e = (o) => entree(Object.assign({ objectif: 'force', jours: 5, anciennete: 'moins_1_an' }, o || {}));
+    const phrase = G.phraseDuDebutantAccessoires(cat, e());
+    expect(phrase).toMatch(/3 séances complètes/);
+    expect(phrase).not.toMatch(/attention|il faut|trop/i);
+    expect(G.phraseDuDebutantAccessoires(cat, e({ jours: 4 }))).toBeNull();
+    expect(G.phraseDuDebutantAccessoires(cat, e({ anciennete: '3_a_5_ans' }))).toBeNull();
+    expect(G.phraseDuDebutantAccessoires(cat, e({ objectif: 'muscle' }))).toBeNull();
+  });
+});

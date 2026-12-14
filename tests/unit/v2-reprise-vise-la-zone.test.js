@@ -189,24 +189,24 @@ describe('le plan : I15, I204, I205, I206 et le pari', () => {
 });
 
 describe('la réserve affichée : 2 à la séance de reprise, le réglage normal ensuite', () => {
-  test('Franc, reprise longue : 2 (la table dit 0), « Pourquoi » et plancher posés ; I206 propre', () => {
+  test('Franc, reprise longue : 2 (la table dit 1), « Pourquoi » et plancher posés ; I206 propre', () => {
     const [s] = plan(calc(REEL, { correction: 'hypertrophie' }));
-    expect(s.x.reserveVisee).toBe(0);
+    expect(s.x.reserveVisee).toBe(1);
     expect(s.x.reserveAffichee).toBe(2);
     expect(s.erreurs).toEqual([]);
-    expect(s.x.plancher).toMatchObject({ visee: 2, table: 0 });
+    expect(s.x.plancher).toBeNull();   // 14/12/2026 : plus de phrase « Me pousser écrasé »
   });
-  test('la séance SUIVANTE (une séance trois jours après) : plus de reprise, la table (0 en Franc)', () => {
+  test('la séance SUIVANTE (une séance trois jours après) : plus de reprise, la table (1)', () => {
     const h = REEL.concat([grp('2026-11-16T17:00:00Z', 55, [8, 8, 8])]);
     const c2 = calc(h, { correction: 'hypertrophie' }, '2026-11-19T17:00:00Z');
     expect(c2.etat).not.toBe('reprise_longue');
     const [s] = plan(c2);
-    expect(s.x.reserveAffichee).toBe(0);
+    expect(s.x.reserveAffichee).toBe(1);
     expect(s.erreurs).toEqual([]);
   });
   test('`reserveAffichee` : le prédicat par exercice, la même constante, le réglage Prudent déjà au-dessus', () => {
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', repriseLongue: true })).toBe(M.RESERVE_PLANCHER);
-    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc' })).toBe(0);
+    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc' })).toBe(1);
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'normal', repriseLongue: true })).toBe(M.RESERVE_PLANCHER);
     expect(M.enRepriseLongue({ etat: 'reprise_longue' })).toBe(true);
     expect(M.enRepriseLongue({ etat: 'progression' })).toBe(false);

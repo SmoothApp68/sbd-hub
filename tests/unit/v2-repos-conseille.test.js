@@ -258,11 +258,11 @@ function monter(exos, reglage, extra) {
 const erreurs = (m) => T.verifierPlan(m.plan, m.entrees).erreurs;
 
 describe('le plan : `x.reposConseille`', () => {
-  test('squat 5 × 3, garde 1 (Franc, zone Lourd) : 3:30, la phrase du coach, le plan est propre', () => {
+  test('squat 5 × 3, garde 2 (Franc comme Normal depuis le 14/12/2026, zone Lourd) : 3:00, la phrase du coach, le plan est propre', () => {
     const m = monter([{ slug: 'squat_barre', vise: 3, series: 5 }], 'franc');
     const x = m.plan.exercices[0];
-    expect(x.reposConseille).toEqual(expect.objectContaining({ s: 210, cas: 'pres_echec', famille: 'grand', gardeDite: true, entreLesTours: false }));
-    expect(x.reposConseille.pourquoi).toBe('3 reps avec 1 en réserve, sur 5 séries : je conseille 3 min 30 entre les séries.');
+    expect(x.reposConseille).toEqual(expect.objectContaining({ s: 180, cas: 'base', famille: 'grand', gardeDite: true, entreLesTours: false }));
+    expect(x.reposConseille.pourquoi).toBe('3 reps avec 2 en réserve : je conseille 3 min entre les séries.');
     expect(x.phrases.some((p) => p.ou === 'repos.conseil')).toBe(true);
     expect(erreurs(m)).toEqual([]);
   });
@@ -281,14 +281,13 @@ describe('le plan : `x.reposConseille`', () => {
     expect(m.plan.exercices[1].reposConseille.famille).toBe('isolation');
     expect(m.plan.exercices[1].reposConseille.s).toBe(90);    // 12 reps, garde 1 : P = 13, isolation : 1:30 (3 séries : pas de « près de l'échec »)
   });
-  test('la garde dite est celle de la visée affichée (jamais une autre) ; une réserve visée de 0 se dit « jusqu’au bout »', () => {
-    // Hors barre : sans `generateur.js` chargé la barre n'a pas de plancher de réserve (I241), le squat Franc Volume afficherait 0 ici et 1 dans l'app.
+  test('la garde dite est celle de la visée affichée (jamais une autre)', () => {
     const m = monter([{ slug: 'ecarte_poulie', zone: 'volume', vise: 12, series: 3 }], 'franc');
     const x = m.plan.exercices[0];
     expect(x.gardeDeLigne).toBe(x.reserveAffichee);
-    expect(x.reserveAffichee).toBe(0);
+    expect(x.reserveAffichee).toBe(1);
     expect(x.reposConseille.gardeDite).toBe(true);
-    expect(x.reposConseille.pourquoi).toBe('12 reps jusqu’au bout : je conseille 2 min entre les séries.');
+    expect(x.reposConseille.pourquoi).toMatch(/^12 reps avec 1 en réserve : je conseille /);
     expect(x.reposConseille.pourquoi).not.toMatch(/sans marge/);
     expect(erreurs(m)).toEqual([]);
   });
@@ -357,7 +356,7 @@ describe('des violations FORGÉES sont attrapées par `verifierPlan`', () => {
   const avec = (modif) => { const m = base(); modif(m.plan.exercices[0].reposConseille, m.plan.exercices[0]); return erreurs(m); };
   test('le plan d\'origine est propre', () => { expect(erreurs(base())).toEqual([]); });
   test('I257 — une valeur qui n\'est pas celle de la règle (« près de l\'échec » compté deux fois)', () => {
-    const e = avec((r) => { r.s = 240; r.pourquoi = r.pourquoi.replace('3 min 30', '4 min'); });
+    const e = avec((r) => { r.s = 240; r.pourquoi = r.pourquoi.replace('3 min entre', '4 min entre'); });
     expect(e.some((x) => /^I257/.test(x))).toBe(true);
   });
   test('I258 — hors bornes ou hors cran', () => {
@@ -372,14 +371,14 @@ describe('des violations FORGÉES sont attrapées par `verifierPlan`', () => {
     expect(avec((r, x) => { r.garde = 0; }).some((x) => /^I261/.test(x))).toBe(true);
   });
   test('I261 — les anciens mots du conseil (« en gardant 1 », « sans marge ») sont refusés (VOIX l. 109, 154)', () => {
-    expect(avec((r) => { r.pourquoi = r.pourquoi.replace('avec 1 en réserve', 'en gardant 1'); }).some((x) => /^I261/.test(x))).toBe(true);
-    expect(avec((r) => { r.pourquoi = r.pourquoi.replace('avec 1 en réserve', 'sans marge'); }).some((x) => /^I261/.test(x))).toBe(true);
+    expect(avec((r) => { r.pourquoi = r.pourquoi.replace('avec 2 en réserve', 'en gardant 2'); }).some((x) => /^I261/.test(x))).toBe(true);
+    expect(avec((r) => { r.pourquoi = r.pourquoi.replace('avec 2 en réserve', 'sans marge'); }).some((x) => /^I261/.test(x))).toBe(true);
   });
   test('I264 — un chiffre de repos dans la ligne du repos long', () => {
     expect(avec((r, x) => { x.pourquoi = Object.assign({}, x.pourquoi, { repos: 'Sur un gros mouvement, 2 min 30 à 3 min de repos aident.' }); }).some((e) => /^I264/.test(e))).toBe(true);
   });
-  test('I266 — « 4 min » pour 3 min 30 (dureeEnMinutes)', () => {
-    expect(avec((r) => { r.pourquoi = r.pourquoi.replace('3 min 30', '4 min'); }).some((x) => /^I266/.test(x))).toBe(true);
+  test('I266 — « 4 min » pour 3 min (dureeEnMinutes)', () => {
+    expect(avec((r) => { r.pourquoi = r.pourquoi.replace('3 min entre', '4 min entre'); }).some((x) => /^I266/.test(x))).toBe(true);
   });
   test('I256 — un conseil là où le coach se tait', () => {
     const m = monter([{ slug: 'squat_barre', vise: 5 }]);

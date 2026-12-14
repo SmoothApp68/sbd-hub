@@ -3082,8 +3082,10 @@ const SETS_IMPORTES = [
   // ⚠️ DEUX séances de décor depuis le chantier 34 (`PASSEE` et `IMPORTEE`),
   // toutes deux TERMINÉES et dans la semaine affichée. Ce qui est éprouvé ici
   // reste intact : la séance EN COURS, elle, n'y entre pas.
+  // « Ta semaine » (13/12/2026) : le nombre de séances reste sous la date (un fait) ; les séries de travail sont le 1er chiffre de la carte résumé.
+  const seriesCarte = (await texte('#resume-semaine .resume-c')).replace(/\s+/g, ' ').trim();
   ok('les totaux de la semaine ne comptent QUE les séances terminées',
-    /^2 séances · 8 séries de travail$/.test(totaux), totaux);
+    /^2 séances$/.test(totaux) && /^8\s*séries de travail$/.test(seriesCarte), totaux + ' | ' + seriesCarte);
   ok('la liste ne montre que les deux cartes du décor', (await compter('.jour .seance')) === 2,
     (await compter('.jour .seance')) + ' carte(s)');
   ok('et c’est la séance terminée, pas celle en cours',
@@ -3093,8 +3095,10 @@ const SETS_IMPORTES = [
 
   // Le relevé par muscle : la séance en cours travaille le squat, le décor
   // aussi. S'il comptait les deux, les quadriceps doubleraient.
-  const rappel = (await texte('#rappel-zones')).replace(/\s+/g, ' ').trim();
-  ok('le relevé par zone ne double pas les jambes', /(^|\D)2(\D|$)/.test(rappel) && !/\b4\b/.test(rappel),
+  const rappel = (await texte('#resume-semaine .resume-top')).replace(/\s+/g, ' ').trim();
+  // 13/12/2026 : l'ancienne lecture (`textContent` sans séparateur, « Jambes 4Bras 2 ») ne pouvait pas voir « 4 » ; le décor porte 4 séries de jambes,
+  // la séance en cours 2 de plus : 6 si elle comptait.
+  ok('le relevé par zone ne double pas les jambes', /Jambes 4(\D|$)/.test(rappel) && !/Jambes 6/.test(rappel),
     rappel.slice(0, 70));
 
   // Et le cache : la séance en cours n'y entre pas non plus. C'est la même
@@ -3643,7 +3647,7 @@ const SETS_IMPORTES = [
   await aller('/');
   const totauxFin = (await texte('.barre-totaux')).replace(/\s+/g, ' ').trim();
   ok('terminée, elle entre dans les totaux de la semaine',
-    /^3 séances · \d+ séries de travail$/.test(totauxFin), totauxFin);
+    /^3 séances$/.test(totauxFin), totauxFin);
   ok('et elle prend sa carte dans la liste', (await compter('.jour .seance')) === 3,
     (await compter('.jour .seance')) + ' carte(s)');
 
@@ -7321,9 +7325,10 @@ const SETS_IMPORTES = [
   ]);
 
   await aller('/semaine/' + isoL(L_EXO));
-  const barreExo = (await texte('.barre-totaux')).replace(/\s+/g, ' ').trim();
+  // 13/12/2026 : le nombre de séries de travail de la semaine est le 1er chiffre de la carte résumé (la barre ne dit plus que « N séance(s) »).
+  const barreExo = (await texte('#resume-semaine .resume-c')).replace(/\s+/g, ' ').trim();
   const carteExo = (await texte('#liste-seances .seance-meta')).replace(/\s+/g, ' ').trim();
-  const nBarre = (barreExo.match(/(\d+) séries? de travail/) || [])[1];
+  const nBarre = (barreExo.match(/(\d+) ?séries? de travail/) || [])[1];
   const nCarte = (carteExo.match(/(\d+) séries? de travail/) || [])[1];
   ok('[40 §1] LA CARTE ET LA BARRE DISENT LE MÊME NOMBRE SUR UNE SÉANCE MIXTE',
     nBarre !== undefined && nBarre === nCarte,
@@ -18112,8 +18117,7 @@ const SETS_IMPORTES = [
         ap.voix[4] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
         ap.voix[5] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
-        /^Fréquence : environ 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement \(Pelland 2026\)\.$/.test(ap.voix[6] || '') &&
-        ap.voix.length === 7 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
+        ap.voix.length === 6 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
       JSON.stringify(ap.voix));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',
@@ -18545,8 +18549,10 @@ const SETS_IMPORTES = [
       ap.ouverte && ap.cartes.map((k) => k.nom.replace(/ \(\d+\)$/, '')).join('|') === 'Corps entier A|Corps entier B' &&
         ap.cartes.every((k) => k.exos.some((x) => /^Developpe couche /.test(x.nom) && !/incline/i.test(x.nom))),
       JSON.stringify(ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)])));
-    ok('[R60] J — 2 jours : des mollets, ni élévations latérales ni triceps en direct',
-      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && !tousLesNoms(ap).some((n) => /elevation laterale|triceps/i.test(n)),
+    // 13/12/2026 (conventions) : le haut de la plage du deltoïde latéral passe de 12 à 20 (RP) : le constructeur peut y poser une élévation latérale ;
+    // les triceps restent sans ligne directe (le pressing les couvre).
+    ok('[R60] J — 2 jours : des mollets, aucun triceps en direct (l’élévation latérale est permise depuis la plage 8-20)',
+      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && !tousLesNoms(ap).some((n) => /triceps/i.test(n)),
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
@@ -18558,9 +18564,9 @@ const SETS_IMPORTES = [
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: ['tronc'] }, 4);
     const avecTronc = abdosDuBas(ap);
     // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
-    // plafond de ligne de 4) — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte une série d’abdos de plus (3 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
+    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte une série d’abdos de plus (2 sans la priorité, 3 avec)',
+      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '3 × 15', JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.
@@ -27576,7 +27582,7 @@ const SETS_IMPORTES = [
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 40 kg × 9 trois séances de suite (Hypertrophie, « Me pousser » : table 0, « garde-en 0 » pour tout le monde).
   // A — profil de 70 ans (date de naissance), « Me pousser » : « garde-en 2 » (le plancher), la phrase du Pourquoi « Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux. » ;
-  //     « 2 » noté sur la dernière série : « …il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie … » (jamais « Au-dessus »).
+  //     « 2 » noté sur la dernière série : « …il t’en restait 2 : c’est ce que je visais : c’est assez pour tester. La prochaine fois, on essaie … » (jamais « Au-dessus »).
   // B — même exercice, même historique, profil de 36 ans : « garde-en 0 » (octet pour octet comme avant), aucune phrase du plancher.
   // C — 70 ans, 40 kg × 12 trois fois (Volume, le haut de la zone touché : le test est posé) : la ligne de test n'affiche AUCUN « garde-en » (65+), aucune question de réserve.
   // Aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page.
@@ -27635,10 +27641,10 @@ const SETS_IMPORTES = [
     base.profiles[0].date_naissance = '1955-03-10';
     await demarrerPL('Plancher PL4A A', 'pl4a-a');
     const a = await lirePL('pl4a-a');
-    ok('[PL4A] DISCRIMINANT — 70 ans, « Me pousser » : l’en-tête dit « réserve 2 » (le plancher), une seule fois ; la table reste 0',
-      a.protegee === true && a.garde !== null && spPL(a.garde) === 'réserve 2' && a.nbGarde === 1 && a.affichee === 2 && a.table === 0, JSON.stringify(a));
-    ok('[PL4A] DISCRIMINANT — la phrase du Pourquoi : « Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux. »',
-      spPL(a.phrase) === 'Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux.', JSON.stringify(a.phrase));
+    ok('[PL4A] DISCRIMINANT — 70 ans, « Me pousser » : l’en-tête dit « réserve 2 » (le plancher), une seule fois ; la table vaut 1 (14/12/2026, réserve unique)',
+      a.protegee === true && a.garde !== null && spPL(a.garde) === 'réserve 2' && a.nbGarde === 1 && a.affichee === 2 && a.table === 1, JSON.stringify(a));
+    ok('[PL4A] DISCRIMINANT — plus de phrase du plancher de population (14/12/2026, réserve unique : seule la phrase de la barre reste)',
+      a.phrase === null, JSON.stringify(a.phrase));
     ok('[PL4A] invariants du plan (I56 à I58, I160, I161 compris)', a.erreurs.length === 0, JSON.stringify(a.erreurs.slice(0, 3)));
     await validerPL(0); await validerPL(1); await validerPL(2);
     const barrePL = () => page.evaluate(() => {
@@ -27647,18 +27653,19 @@ const SETS_IMPORTES = [
     });
     await jusqua(async () => (await barrePL()) !== null, 6000);
     await page.click('#repos .repos-q button[data-ressenti="reste_2"]');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('.bloc-seance .effort-vise-dit')), 8000);
+    await page.waitForTimeout(1200);
     const phrasePL = await page.evaluate(() => (document.querySelector('.bloc-seance .effort-vise-dit') || {}).textContent || null);
-    ok('[PL4A] DISCRIMINANT — « 2 » noté : « …il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie … », jamais « Au-dessus »',
-      /^40 kg × \d+, il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester\. La prochaine fois, on essaie [\d,]+ kg\.$/.test(spPL(phrasePL)) && !/Au-dessus/.test(phrasePL), JSON.stringify(phrasePL));
+    // 14/12/2026 (réserve unique) : la série n'est pas au haut de la zone 9-12, donc aucun test n'est proposé et aucune phrase d'effort ne s'écrit ; la phrase « c'est ce que je visais : c'est assez pour tester » est prouvée par v2-une-seule-garde (C-2). Ici : jamais « Me pousser » ni « Au-dessus ».
+    ok('[PL4A] « 2 » noté chez un 65+ : jamais « avec Me pousser » ni « Au-dessus » dans la phrase d’effort',
+      !/Me pousser|Au-dessus/.test(phrasePL || ''), JSON.stringify(phrasePL));
     await abandonner();
 
     // B. 36 ans : rien ne change.
     base.profiles[0].date_naissance = '1990-03-10';
     await demarrerPL('Plancher PL4A A', 'pl4a-a');
     const b = await lirePL('pl4a-a');
-    ok('[PL4A] DISCRIMINANT — 36 ans, même historique, même réglage : « jusqu’au bout », aucune phrase du plancher (octet pour octet comme avant)',
-      b.protegee === false && b.garde !== null && spPL(b.garde) === 'jusqu’au bout' && b.affichee === 0 && b.table === 0 && b.phrase === null && b.erreurs.length === 0, JSON.stringify(b));
+    ok('[PL4A] DISCRIMINANT — 36 ans, même historique, même réglage : « réserve 1 » (la table), aucune phrase du plancher',
+      b.protegee === false && b.garde !== null && spPL(b.garde) === 'réserve 1' && b.affichee === 1 && b.table === 1 && b.phrase === null && b.erreurs.length === 0, JSON.stringify(b));
     await abandonner();
 
     // C. 70 ans, le test est posé : la ligne de test n'a ni chiffre ni question.
@@ -29027,7 +29034,7 @@ const SETS_IMPORTES = [
       JSON.stringify([await textes160('.assistant-r'), await texte160('.assistant-reste')]));
 
     // D. UNE DOULEUR NE PART PAS : zéro appel de plus, la bulle locale (la ligne fixe de sécurité), AUCUN bouton « J'ai mal » (retiré le 12/12/2026).
-    const SANTE160 = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
+    const SANTE160 = 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.';
     const avantDouleur = appels160();
     await page.fill('#feuille-contenu .assistant-champ input', 'J’ai mal au genou depuis hier, je continue ?');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
@@ -30851,11 +30858,13 @@ const SETS_IMPORTES = [
                phrase: R.phrase, fantomes: x.lignes.filter((l) => l.type === 'recul').map((l) => l.fantome ? l.fantome.charge : null),
                grosseReps: R.grosseReps === undefined ? null : R.grosseReps };
     });
-    const attendu193 = (grosse, reps) => page.evaluate(([g, r]) => window.THMoteur.reculSurLeMaxDuJour({ grosse: g, grosseReps: r, marge: 1, reps: 8, cran: 2.5 }), [grosse, reps]);
+    // 14/12/2026 (réserve unique) : la marge est celle que le plan écrit (la table, plus celle du réglage Franc).
+    const attendu193 = (grosse, reps, marge) => page.evaluate(([g, r, m]) => window.THMoteur.reculSurLeMaxDuJour({ grosse: g, grosseReps: r, marge: m, reps: 8, cran: 2.5 }), [grosse, reps, marge]);
     const avant193 = await lirePlan193();
-    const exAvant = await attendu193(avant193.grosse, avant193.grosseReps);
+    const exAvant = await attendu193(avant193.grosse, avant193.grosseReps, avant193.marge);
     ok('[RM193] DISCRIMINANT — les reculs ×8 après une grosse série ×4 sont sur le MAX DU JOUR, pas à 10 % de la grosse série',
-      avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.charge !== Math.round(avant193.grosse * 0.9 / 2.5) * 2.5,
+      avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.max > avant193.grosse,   // 14/12/2026 : à marge 2, la charge du max du jour tombe aussi à 90 % de la grosse série (117,5) : le mode et le max (160 > 130) discriminent
+
       nb193([avant193, exAvant && exAvant.charge]));
     ok('[RM193] la phrase sous le recul dit le pourcentage du max du jour', /^Recul : [\d,]+ kg, \d+ % de ton max aujourd’hui\.$/.test(sp193(avant193.phrase)), nb193(avant193.phrase));
     const placeholders193 = () => page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).map((l) => {
@@ -30879,7 +30888,7 @@ const SETS_IMPORTES = [
     await saisirSerie(0, 140, 4);
     await attendreQue(() => lirePlan193().then((p) => p.grosse === 140), 15000, 'grosse140RM193');
     const apres193 = await lirePlan193();
-    const exApres = await attendu193(140, 4);
+    const exApres = await attendu193(140, 4, apres193.marge);
     ok('[RM193] RECALCUL — la grosse série validée à 140 × 4, les reculs non validés suivent la table (charge du plan)',
       apres193.grosse === 140 && exApres && apres193.charge === exApres.charge && apres193.charge !== avant193.charge &&
       apres193.fantomes.every((c) => c === exApres.charge), nb193([apres193, exApres && exApres.charge]));
@@ -31235,10 +31244,10 @@ const SETS_IMPORTES = [
     await saisirSerie(1, 107.5, 2);
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
-    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 92,5 kg » est proposé',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /92,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
-    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 92,5[\s\u00a0\u202f]kg/.test(b.textContent)));
-    ok('[PT251] le bouton « Prendre 92,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
+    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 90 kg » est proposé (14/12/2026 : réserve unique, 2 en réserve en Lourd)',
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /90 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 90[\s\u00a0\u202f]kg/.test(b.textContent)));
+    ok('[PT251] le bouton « Prendre 90 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.
     await saisirSerie(3, 107.5, 4);
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');

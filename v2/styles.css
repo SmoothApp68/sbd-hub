@@ -398,17 +398,27 @@ button{font-family:inherit;cursor:pointer}
   color:var(--texte-2);font:600 12px/1 var(--pile)}
 .barre-retour:active{background:var(--panneau);color:var(--texte)}
 
-/* ── Ligne de rappel : six zones, trois colonnes, deux rangs, ~40 px ────── */
-.rappel{display:flex;align-items:center;gap:var(--e2);width:100%;
-  padding:10px var(--e3);margin-bottom:var(--e3);text-align:left;
-  background:var(--panneau);border:none;border-radius:var(--r-petit);
-  color:inherit;font-family:inherit}
-.rappel:active{background:var(--panneau-2)}
-.rappel-zones{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,1fr);
-  gap:2px var(--e2);font-size:12px;line-height:1.5;color:var(--texte-3)}
-.rappel-zone{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rappel-zone b{color:var(--texte-2);font-weight:600;font-variant-numeric:tabular-nums}
+/* ── Carte résumé de la semaine (Séances) : la silhouette, quatre chiffres, les trois zones les plus travaillées ──
+   Passe visuelle « Ta semaine » (13/12/2026). Le violet est celui des records, seulement sur leur chiffre. */
+.resume-sem{display:grid;grid-template-columns:72px 1fr;gap:var(--e2) var(--e3);align-items:center;width:100%;
+  padding:var(--e3) 0;margin-bottom:var(--e2);text-align:left;background:transparent;border:none;
+  border-top:1px solid var(--trait);border-bottom:1px solid var(--trait);color:inherit;font-family:inherit}
+.resume-sem:active{background:var(--panneau)}
+.resume-bh{grid-row:1 / span 2;display:block;width:72px}
+.resume-bh .bh{display:block;width:100%;height:auto}
+.resume-chiffres{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2) var(--e3);min-width:0}
+.resume-c{display:flex;flex-direction:column;min-width:0}
+.resume-v{font-family:var(--pile-c);font-weight:800;font-size:28px;line-height:1;font-variant-numeric:tabular-nums;color:var(--texte)}
+.resume-l{font-size:12px;color:var(--texte-3);margin-top:2px}
+.resume-c.record .resume-v,.resume-c.record .resume-l{color:var(--record)}
+.resume-top{grid-column:2;font-size:12px;color:var(--texte-3);min-width:0}
+.resume-top b{color:var(--texte-2);font-weight:600;font-variant-numeric:tabular-nums}
 .rappel-fl{color:var(--texte-3);font-size:13px;flex:none}
+.seance-metas{display:flex;flex-wrap:wrap;column-gap:var(--e2);align-items:baseline}
+.seance-extra{display:flex;gap:var(--e2);font-size:12px;color:var(--texte-2);margin-top:5px;font-variant-numeric:tabular-nums}
+.seance-extra span+span::before{content:'\00b7';margin-right:var(--e2);color:var(--texte-3);font-weight:400}
+.seance-metas .seance-extra::before{content:'\00b7';margin-right:var(--e2)}
+.seance-records{color:var(--record);font-weight:600}
 
 /* ── Relevé par zones (Progression) ─────────────────────────────────────── */
 .releve{background:var(--panneau);border-radius:var(--r-grand);
@@ -1725,7 +1735,6 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 
 /* §9.20 — « J'ai mal » : la phrase de sécurité, factuelle, sous les choix ;
    la carte de reprise a trois choix, empilés (un pouce, une ligne). */
-.douleur-securite{padding-top:var(--e2)}
 .pc-gestes.pc-choix{flex-direction:column;align-items:stretch}
 .pc-gestes.pc-choix button{width:100%;text-align:left}
 
@@ -3700,6 +3709,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-compris{border-left:3px solid var(--donnees)}
 .parler-carte h2{font-size:13px;font-weight:600;color:var(--texte-2);margin:0 0 6px}
 .parler-sous{font-size:13px;color:var(--texte-2);margin-top:6px}
+.parler-echelle{margin-top:8px}
 .parler-lien{background:none;border:0;padding:8px 0;min-height:44px;color:var(--texte-2);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .parler-puce{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:10px;min-height:48px;padding:0 14px;border-radius:var(--r-bouton);border:1px solid var(--accent-45);background:var(--accent-fond);color:var(--texte);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .parler-puce small{display:block;color:var(--texte-2);font-weight:400;font-size:13px}

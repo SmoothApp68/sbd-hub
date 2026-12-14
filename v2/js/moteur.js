@@ -1648,7 +1648,19 @@
     reservePlancher: 2,           // la réserve affichée de la population protégée et de la reprise longue ne descend jamais sous 2
     // la réserve affichée à la barre (I241). Les quatre premières clés sont des CLASSES de barre (`classeDeBarre`) ; les autres, des MOUVEMENTS du catalogue
     // à la barre (27/11/2026, décision d'Aurélien : le soulevé roumain et le soulevé jambes tendues, `jambes_tendues`, 1 ; le good morning attend son `mouvement`).
-    plancherDeBarre: { squat: 1, couche: 1, militaire: 1, souleve: 2, jambes_tendues: 1 }
+    plancherDeBarre: { squat: 1, couche: 1, militaire: 1, souleve: 2, jambes_tendues: 1 },
+    // LA RÉSERVE VISÉE, UN SEUL BLOC (14/12/2026, décision d'Aurélien, MOTEUR §9.26 delta) : Lourd et Mix 2 ; Hypertrophie, Séries longues (et la clé
+    // `volume` d'avant) 1 ; le RÉGLAGE n'y change plus rien (ni Me ménager, ni Me pousser) ; pas de rampe par semaine. Aucun chiffre de réserve ne s'écrit
+    // hors de ce bloc (`v2-architecture.test.js`). Les planchers (`reservePlancher`, `plancherDeBarre`) restent à côté, inchangés.
+    reserve: {
+      zones: { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 },
+      ecartTest: 1,          // une ligne de test ou haute vise 1 de moins que sa zone, en Lourd et en Mix seulement (trouver sa charge ne descend pas à 0)
+      essaiMarche: 2,        // « Essayer la marche » : avec 2 en réserve
+      sansSecurites: 1,      // la série de mesure sans sécurités : 1 en réserve
+      veilleSurplus: 2,      // la veille « plus légère » : la réserve affichée + 2…
+      veilleMax: 3,          // … plafonnée à 3
+      grilleMax: 3           // le haut de la grille de saisie (« 3 ou + »)
+    }
   };
   var PLAFOND_SAUT = PRUDENCE.plafondDeSaut;
 
@@ -1701,13 +1713,13 @@
     return quoi === 'un_cran' ? PHRASE_UN_CRAN : null;
   }
 
-  // ── §9.26 (154) — L'EFFORT VISÉ : « garde-en N » ─────────────────────────────────────────────────────────────────
+  // ── §9.26 (154) — L'EFFORT VISÉ : « réserve N » ─────────────────────────────────────────────────────────────────
   //
   // La réserve que le coach vise sur la dernière série de travail d'un exercice, en reps. Une table, un seul endroit :
-  // Normal — Lourd 2, Mix 2, Hypertrophie 1, Volume 1, Séries longues 1 ; Prudent +1, Franc −1 ; une ligne de test : celle de
-  // sa zone moins 1 ; bornée à [0, 3]. `null` : pas de réserve visée (sans zone, sans coach, une chauffe, une durée, une
+  // Lourd 2, Mix 2, Hypertrophie 1, Séries longues 1, quel que soit le réglage (14/12/2026) ; une ligne de test ou haute, en Lourd et en Mix : celle de
+  // sa zone moins 1 ; bornée à [0, 3]. Les chiffres vivent dans `PRUDENCE.reserve`. `null` : pas de réserve visée (sans zone, sans coach, une chauffe, une durée, une
   // distance, une dégressive). Décision d'Aurélien, 24/10/2026.
-  var RESERVE_NORMALE = { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 };
+  var RESERVE_NORMALE = PRUDENCE.reserve.zones;
   var ROLES_A_RESERVE = { ligne: true, coach: true, retour: true, elan: true, test: true, haut: true };
   // 169 — L'ÉLIGIBILITÉ DE L'EFFORT VISÉ, une seule fonction pour le moteur et pour le plan : la règle ne joue pas au poids du
   // corps (palier 0) ni avec une aide (palier < 0). `palier` : le palier de la consigne (`consigne.palier`).
@@ -1723,7 +1735,7 @@
   // Lot F, « 3 ou + vaut le seuil » (20/11/2026, MOTEUR §9.26 quater, décision d'Aurélien, I242) — LE HAUT DE LA GRILLE : la saisie plafonne à « 3 ou + »
   // (`reste_3_plus`) et le RPE à `min(3, 10 − RPE)` (`Palier.reserveDeSerie`) ; un test relie les trois. La case du haut est censurée à droite : quand le
   // seuil (visée + 2) dépasse la grille, la case du haut vaut le seuil.
-  var RESERVE_GRILLE_MAX = 3;
+  var RESERVE_GRILLE_MAX = PRUDENCE.reserve.grilleMax;
   // UNE fonction : la réserve notée `R` atteint-elle le seuil d'un signal au-dessus de `visee` ? `R > visee` ET `R ≥ min(RESERVE_GRILLE_MAX, visee + 2)`
   // (visée 0 → 2, 1 → 3, 2 → 3, 3 → jamais). Lue par le test par la réserve (sur la TABLE), « facile » (sur l'affichée) et
   // les invariants I57, I161, I234. **Exclue en Prudent** (`o.reglage === 'prudent'`) : sa prudence est dans son déclencheur (169), le seuil y
@@ -1756,12 +1768,9 @@
     var role = x.role === undefined || x.role === null ? 'ligne' : x.role;
     if (!Object.prototype.hasOwnProperty.call(ROLES_A_RESERVE, role)) return null;
     var v = RESERVE_NORMALE[z];
-    // 169 (25/10/2026, décision d'Aurélien) — le Prudent vise 2 en Lourd et en Mix, comme le Normal : à 3, le plafond de la
-    // réserve notée, la réserve bloquait la montée sans issue. Sa prudence reste dans son déclencheur (deux séances de suite).
-    if (x.reglage === 'prudent' && z !== 'lourd' && z !== 'mix') v += 1;
-    else if (x.reglage === 'franc') v -= 1;
-    if (role === 'test' || role === 'haut') v -= 1;
-    return Math.min(3, Math.max(0, v));
+    // 14/12/2026 : le réglage ne change plus la réserve visée (Me ménager et Me pousser gardent la même cible) ; sa prudence reste dans son déclencheur.
+    if ((role === 'test' || role === 'haut') && (z === 'lourd' || z === 'mix')) v -= PRUDENCE.reserve.ecartTest;
+    return Math.min(PRUDENCE.reserve.grilleMax, Math.max(0, v));
   }
 
   // PR 4a (MOTEUR §9.26 bis, décision d'Aurélien du 12/11/2026) — LE PLANCHER DE RÉSERVE. Pour les 65 ans et plus connus, les débutants et
@@ -3154,7 +3163,10 @@
 
     var lo = zone.bas;
     var hi = zone.haut;
-    var vise = cible(Math.min(niv + 1, hi));
+    // 13/12/2026 (décision d'Aurélien, MOTEUR §9.22 delta) — LA PREMIÈRE SÉANCE APRÈS UNE DÉCHARGE RECONFIRME LE NIVEAU D'AVANT : la séance
+    // allégée est neutre (elle ne sert jamais de référence), mais la reprise ne vise pas une rep de plus que la dernière séance normale
+    // (96 × 8 refait avant de viser 96 × 9). Sous le haut de la zone seulement : au haut, la montée de charge suit sa règle.
+    var vise = cible(Math.min(niv + (opt.reconfirme === true && niv < hi ? 0 : 1), hi));
 
     // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
     var essaisDuGros = function (g) {
@@ -5231,22 +5243,6 @@
     sansCoach: 'Sans coach cette fois'
   });
 
-  // La feuille « J'ai mal » : ses phrases, la voix du coach.
-  function feuilleDouleur(nom) {
-    var T = TEXTES_DOULEUR;
-    return {
-      titre: nom + ' : tu as mal',
-      phrase: 'Pour aujourd’hui, ' + nom + ' est sans coach : il ne comptera pas comme un recul.',
-      choix: [
-        { cle: 'alleger', texte: T.alleger, sous: T.allegerSous },
-        { cle: 'position', texte: T.position, sous: T.positionSous },
-        { cle: 'frere', texte: T.frere, sous: null },
-        { cle: 'arreter', texte: T.arreter, sous: T.arreterSous }
-      ],
-      securite: T.securite
-    };
-  }
-
   // La carte de reprise : ses phrases, sans question (§20.2). « Comme avant »
   // dit la consigne normale ; « Plus léger, plus de reps » la ligne du repli,
   // seulement s'il existe.
@@ -5578,17 +5574,11 @@
     return debut + d + 'Je remonte dès que les reps passent.';
   }
   // PR 5a (MOTEUR §9.48) — les phrases de l'effort visé (« Je garde 130 kg la prochaine fois », « on essaie 36 kg ») vivent dans la région « L'ANNONCE » (`annonceDe`, genre `effort`).
-  // PR 4a (§9.26 bis) — « Me pousser » écrasé par le plancher : une ligne du « Pourquoi », une fois par exercice. Honnête : elle dit la visée et que la
-  // personne note ce qu'elle veut ; elle ne promet pas de protéger de la montée. `n` : la réserve visée affichée (le plancher).
-  function phraseDuPlancher(n) {
-    return 'Pour cet exercice, je vise ' + nombreFr(n, regle('constante')) + ' en réserve. Tu notes ce que tu veux.';
-  }
-  // Lot F, A1 (MOTEUR §9.26 ter, I241) — le plancher de la BARRE relève la table : une ligne du « Pourquoi », une fois par exercice, sur le modèle de
-  // `phraseDuPlancher`. `n` : la réserve affichée ; `reglage` : « même avec Me pousser » seulement en Franc. Aucune raison médicale, aucun
+  // Lot F, A1 (MOTEUR §9.26 ter, I241) — le plancher de la BARRE relève la table : une ligne du « Pourquoi », une fois par exercice, `n` : la réserve affichée. Aucune raison médicale, aucun
   // « pour ta sécurité ». « Au max » disparaît (20/11/2026, I251) : la phrase « L'échec sur une barre passe par la série « Au max » » (#723) tombe avec
   // l'objet ; celui qui va au bout le note, et la capacité tenue (I252) le lit.
-  function phraseDeLaBarre(n, reglage) {
-    var d = 'Sur cette barre, je vise ' + nombreFr(n, regle('constante')) + ' en réserve' + (reglage === 'franc' ? ', même avec Me pousser' : '') + '.';
+  function phraseDeLaBarre(n) {
+    var d = 'Sur cette barre, je vise ' + nombreFr(n, regle('constante')) + ' en réserve.';
     return d + ' Tu notes ce que tu veux.';
   }
   // ══ PR 4a (chantier « Les mots disent vrai », MOTEUR §9.47) — LE VERBE UNIQUE DE LA CONSIGNE ═══════════════════════════════════════════
@@ -5961,8 +5951,8 @@
     if (ev.sortie === true) return phraseDeLaSortie(ev, haut, false, sans);
     // PR 4a (§9.26 bis) — la réserve notée ÉGALE à la visée affichée (le plancher à 2 sur une table à 0 ou 1 : le test se déclenche sur la
     // table) : « c'est ce que je visais », jamais « au-dessus » (I161). Lot F (CONTRA-723 C1, la correction C de CONTRA-TT3-A1) : faire la visée n'est
-    // pas en soi une raison de tester ; la cause est le réglage, et elle se dit. L'égalité n'arrive qu'en « Me pousser » : le test se lit sur la table
-    // (`reserveAtteintLeSeuil(R, table)`), R = la visée affichée ≤ 2 exige une table à 0, et seule la table du Franc descend à 0 (`reserveVisee`).
+    // pas en soi une raison de tester. Depuis le 14/12/2026 le réglage ne change plus la table : l'égalité ne reste possible que si le plancher relève la visée
+    // au niveau de la réserve notée (`reserveAtteintLeSeuil(R, table)` se lit sur la table).
     var egale = ev.reserve === ev.visee;
     // Lot F, « 3 ou + » (CONTRA-723 C1, TT-3PLUS §5) — la case du haut de la grille se dit telle qu'elle est notée, comme le gris et le Pourquoi.
     var tete = chargeFois(ev.charge, ev.reps, cite(FAIT, { quoi: 'effort_vise' })) + ', il t’en restait ' +
@@ -5970,7 +5960,7 @@
     // PR 5b-1 (Q3) — sous un régime : le fait de la séance, sans « on essaie » : « Au-dessus de ce que je visais. » reste (un fait, le seul retour sur la réponse).
     if (sans) return tete + (egale ? DEUX_POINTS + 'c’est ce que je visais.' : '. Au-dessus de ce que je visais.');
     return tete +
-      (egale ? DEUX_POINTS + 'c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie '
+      (egale ? DEUX_POINTS + 'c’est ce que je visais : c’est assez pour tester. La prochaine fois, on essaie '
              : '. Au-dessus de ce que je visais' + DEUX_POINTS + 'la prochaine fois, on essaie ') +
       enKg(charge, cite(FAIT, { quoi: 'effort_vise.haut' })) + '.';
   }
@@ -6591,7 +6581,7 @@
             (f.effortVise.reserve === f.effortVise.visee
               // PR 4a — le plancher : la réserve notée égale la visée affichée, elle ne la dépasse pas. Lot F, A1 (CONTRA-TT3-A1, C) : faire la visée
               // n'est pas en soi une raison de tester ; la cause est le réglage (le test se lit sur la table) : elle se dit.
-              ? ' en réserve, ce que je visais' + (reglage === 'franc' ? ' ; avec Me pousser, c’est assez pour tester' : DEUX_POINTS + 'c’est assez pour tester') +
+              ? ' en réserve, ce que je visais' + DEUX_POINTS + 'c’est assez pour tester' +
                 ' le cran au-dessus sur la dernière série.'
               // Lot F, « 3 ou + » (I242) — la case du haut de la grille se dit telle qu'elle est notée : « 3 en réserve ou plus, au-dessus des 2 visées ».
               : f.effortVise.reserve === RESERVE_GRILLE_MAX
@@ -10899,7 +10889,7 @@
   //     définition, lue par le plan (la carte de fin, le repli) et par les faits (le générateur, `faits.marchesTenues`).
   var SERIES_ESSAI_MIN = 2;
   var TENUE_MARCHE_MIN = 3, TENUE_MARCHE_MAX = 5, SERIES_TENUE_MARCHE = 2;
-  var RESERVE_ESSAI_MARCHE = 2;
+  var RESERVE_ESSAI_MARCHE = PRUDENCE.reserve.essaiMarche;
   function seuilDeTenueDeMarche(bas) {
     var b = nombre(bas);
     return Math.max(TENUE_MARCHE_MIN, Math.min(TENUE_MARCHE_MAX, b === null ? TENUE_MARCHE_MAX : b));
@@ -11975,6 +11965,19 @@
       return Object.assign({}, g, { series: series.filter(function (x) { return !x || !T.estTravail(x) || x === meilleure; }) });
     });
   }
+  // La séance la plus récente avant `avant` est une décharge (marque `decharge`, posée par `sansLesAllegees`) ET une séance normale l'a précédée :
+  // la prochaine séance est « la première après la décharge ». UNE fonction, lue par `consigneDExerciceCalcul` seulement.
+  function premiereApresDecharge(seances, avant) {
+    var t = instant(avant), derniere = null, normale = false;
+    (seances || []).forEach(function (se) {
+      var d = instant(se && se.debut);
+      if (d === null || (t !== null && d >= t)) return;
+      if (derniere === null || d > instant(derniere.debut)) derniere = se;
+      if (se.neutre !== true) normale = true;
+    });
+    return derniere !== null && derniere.decharge === true && derniere.neutre === true && normale;
+  }
+
   function consigneDExerciceCalcul(groupes, etat, avant, options) {
     var o = options || {};
     if (o.edition) return null;
@@ -12031,6 +12034,8 @@
     // reste : ce qui suit lit la consigne plafonnée.
     var consigne = consigneApresAFond(seances, avant,
       { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null,
+        // 13/12/2026 — la dernière séance d'avant est une décharge (neutre) précédée d'une séance normale : la reprise reconfirme (`premiereApresDecharge`).
+        reconfirme: premiereApresDecharge(seances, avant),
         lestReponse: o.lestReponse, lestPossible: o.lestPossible, salle: o.salle || null, rallonge: o.rallonge || null, echelle: o.echelle === true,
         // 02/12/2026 — l'exercice est une ISOLATION (l'app le lit sur le catalogue) : le plancher du gros cran est 8, pas 6 (MOTEUR §9.7).
         isolation: o.isolation === true,
@@ -13877,7 +13882,7 @@
   var TEST_ESSAIS_MAX = 3;
   var TEST_SERIE_PCT = 85, TEST_SERIE_PCT_DEBUTANT = 80;
   // 27/11/2026 — l'issue de la série de mesure sans sécurités ni pareur : « sinon, vise 1 en réserve » (`testConsigneSerie`, source `test.reserve_sans`).
-  var TEST_SERIE_RESERVE_SANS_SECURITES = 1;
+  var TEST_SERIE_RESERVE_SANS_SECURITES = PRUDENCE.reserve.sansSecurites;
   var TEST_SERIE_VISEE = 5, TEST_SERIE_VISEE_DEBUTANT = Object.freeze([6, 8]);
   var TEST_SERIE_PLAFOND = 10, TEST_SERIE_PLAFOND_SOULEVE = 6;
   var TEST_REPOS_ESSAI_S = Object.freeze([REPOS_DE_TEST_S, 300, 300]);                          // 4 à 5 min
@@ -14252,8 +14257,8 @@
     'après un match, la force des jambes reste diminuée un à trois jours (Nédélec 2012).';
   var VEILLE_LEGERE_PCT = 0.95;
   var VEILLE_LEGERE_MAX_BAISSE = 0.10;
-  var VEILLE_LEGERE_SURPLUS = 2;
-  var VEILLE_LEGERE_RESERVE_MAX = 3;
+  var VEILLE_LEGERE_SURPLUS = PRUDENCE.reserve.veilleSurplus;
+  var VEILLE_LEGERE_RESERVE_MAX = PRUDENCE.reserve.veilleMax;
   // La variante « plus léger » d'une barre : `e` : { charge, reps, reserve (celle du plan, 0 si inconnue), pas (le cran réel), equipement, salle }.
   // Rend `{ charge, reps, reserve, plan: { charge, reps, reserve }, baisse }` ou `null` (pas de variante : rien ne descend d'un cran, ou plus de 10 %).
   // L'arrondi est celui des marches de chauffe (`chargeDeMarche` : le cran le plus proche, l'égalité vers le bas, la salle déclarée comprise,
@@ -14544,6 +14549,13 @@
     if (c && c.gardeAffichee === 0) return 0;
     return rateGardeAuPlancher(garde, c);
   }
+  // 14/12/2026 (réserve unique, MOTEUR §9.26 delta) — LA GARDE DE BASE d'une réaction n'est plus un chiffre à elle (1, 2 en Prudent) : c'est la garde de la LIGNE de travail que le plan
+  // a calculée (`c.gardeLigne` = `x.gardeDeLigne`, la table `PRUDENCE.reserve`), ou, sans plan, celle de l'hypertrophie. Le réglage n'y change rien.
+  function rateGardeDeBase(c, prudente) {
+    var g = nombre(c && c.gardeLigne);
+    if (g !== null) return g;
+    return prudente === true ? PRUDENCE.reservePlancher : PRUDENCE.reserve.zones.hypertrophie;
+  }
   // La clause « , garde N » d'une phrase de raté ; à garde 0, rien (« garde 0 » se lirait mal à côté de « je garde 70 kg » : c'est la puce qui le dit).
   function rateClauseGarde(g, dejaVise) {   // 20/11/2026 : « vise 1 en réserve » (la réserve, un seul mot) ; « avec 1 en réserve » quand la phrase dit déjà « vise »
     return nombre(g) === 0 ? '' : (dejaVise === true ? ', avec ' : ', vise ') + rateGarde(g) + ' en réserve';
@@ -14631,7 +14643,7 @@
       // I252 (20/11/2026) — la même lecture que la capacité tenue : pile sur la cible à réserve 0 ne l'a tenue qu'à garde 0 (`capaciteTenue`, visée de la LIGNE).
       if (ecart === 0 && reserve === 0 && !capaciteTenue({ reps: faites, reserve: 0, vise: vise, visee: c.gardeAffichee })) {
         // M — pile sur la cible, sans rien en réserve : la suite le sait.
-        return Object.assign(sortie, { cas: 'M', charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeAuPlancher(1, c),
+        return Object.assign(sortie, { cas: 'M', charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeAuPlancher(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
           fourchette: rateFourchette(faites - 1, faites), leviers: [], recale: false });
       }
       return silence(ecart < 0 ? 'O' : null, ecart < 0 ? 'depasse_peu' : 'tenue');
@@ -14644,7 +14656,7 @@
     var echec = zoneLue.echec;                                   // L : l'échec franc, avant la cible
     var sous = zoneLue.sous;
     var sousAvant = nombre(c.sousZoneAvant) || 0;
-    var garde = rateGardeDeLaReaction(reg === 'prudent' || fiche.prudente ? 2 : 1, c);
+    var garde = rateGardeDeLaReaction(rateGardeDeBase(c, fiche.prudente), c);
     // G — la grosse série d'un bloc : ses reculs se recalent sur le max du jour (193-5), la charge ne change pas.
     if (role === 'grosse') {
       var mg = nombre(c.maxDuJour);
@@ -14731,9 +14743,8 @@
     if (!(nombre(a.reps) < nombre(a.vise) && nombre(b.reps) < nombre(b.vise))) return silence('tenu');
     if (!(nombre(c.restantes) >= 1)) return silence('derniere');
     var dernier = nombre(b.reps);
-    var reg = rateReglage(c.reglage);
     return { niveau: 'exercice', cas: 'X', silence: false, avant: nombre(a.reps), faites: dernier, vise: dernier,
-             charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeDeLaReaction(reg === 'prudent' || Modele().specialiteDe(c.objectif).seance.prudente ? 2 : 1, c),
+             charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeDeLaReaction(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
              fourchette: rateFourchette(dernier - 1, dernier + 1), leviers: [], recale: true };
   }
 
@@ -15119,7 +15130,6 @@
     repliDeLaRepriseLongue: repliDeLaRepriseLongue,
     consignePlusLegere: consignePlusLegere,
     repliDeReprise: repliDeReprise,
-    feuilleDouleur: feuilleDouleur,
     carteRepriseTextes: carteRepriseTextes,
     texteRepriseAvant: texteRepriseAvant,
     texteRepriseLeger: texteRepriseLeger,
@@ -15314,7 +15324,6 @@
     fenetreDeLaProchaineFois: fenetreDeLaProchaineFois,
     phraseDuRegime: phraseDuRegime,
     ecartDuRythme: ecartDuRythme,
-    phraseDuPlancher: phraseDuPlancher,
     effortViseEligible: effortViseEligible,
     RESERVE_ECART: RESERVE_ECART,
     RESERVE_GRILLE_MAX: RESERVE_GRILLE_MAX,

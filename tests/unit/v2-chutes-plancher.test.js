@@ -308,9 +308,9 @@ describe('D1 — `fondement.cibleAvant` est la visée que l’écran a montrée'
     expect(r.consigne.haut).toBeNull();
     expect(gris(r)).toMatch(/Je garde 100 kg/);
   });
-  test('le même cas en Franc : l’essai vient dans les deux cas (D1 ne change rien) ; en Prudent : « Tu restes à 100 kg × 5 »', () => {
+  test('le même cas en Franc : la même consigne qu’en Normal (le réglage ne change plus la visée, 14/12/2026) ; en Prudent : « Tu restes à 100 kg × 5 »', () => {
     const g = base().concat([avecReserve('c', '15', [5, 5, 5, 5])]);
-    expect(M.consigneDExercice(g, undefined, AVANT, o('franc')).consigne.etat).toBe('test_propose');
+    expect(M.consigneDExercice(g, undefined, AVANT, o('franc')).consigne.etat).toBe(M.consigneDExercice(g, undefined, AVANT, o('normal')).consigne.etat);
     expect(gris(M.consigneDExercice(g, undefined, AVANT, o('prudent')))).toMatch(/Tu restes à 100 kg × 5\.$/);
   });
   test('après 4, 4, 4, 4 (reçu 5) puis 5, 5, 5, 5 à 1 en réserve : la ligne relue est 5, comme après toute autre ligne 100 kg × 5', () => {

@@ -324,7 +324,7 @@ describe('les gestes : « Refaire mon programme »', () => {
   });
 
   test('inchangé : rien à écrire, l’aperçu s’ouvre quand même', async () => {
-    const b = bac({ profil: { seances_par_semaine: 4 } });
+    const b = bac({ profil: { seances_par_semaine: 4, objectif: 'force' } });   // Force : aucune question de volume (sans objectif = Muscle depuis le 13/12)
     b.appel('refaireMonProgramme()');
     b.ctx.continuerQuestionnaire();
     await new Promise((r) => setTimeout(r, 0));

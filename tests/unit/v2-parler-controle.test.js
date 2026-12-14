@@ -84,7 +84,8 @@ const LISTES = {
   muscles_prioritaires: ['jambes', 'dos', 'bras', 'epaules', 'poitrine', 'tronc'],
   durees: ['30', '45', '60', '75', '90'], objectifs: ['force', 'muscle', 'les_deux', 'forme', 'calisthenie'],
   materiels: ['salle_complete', 'maison_equipee', 'poids_du_corps'], zones_raides: ['chevilles', 'hanches', 'ischios'],
-  exercices_faits: ['curl_barre', 'squat']
+  exercices_faits: ['curl_barre', 'squat'],
+  figures: ['muscle_up', 'front_lever']
 };
 
 describe('mode comprendre : les listes reçues', () => {
@@ -119,8 +120,8 @@ describe('mode comprendre : l’outil forcé', () => {
     const vide = C.verifierListes({ durees: ['45'] }).listes;
     const s = C.schemaComprendre(vide);
     expect(s.properties.intention.enum).toContain('duree');
-    ['materiel', 'objectif', 'raides', 'ecarter', 'objectif_charge', 'pourquoi', 'priorites'].forEach((i) => expect(s.properties.intention.enum).not.toContain(i));
-    ['seances', 'programme', 'competence', 'hors_liste'].forEach((i) => expect(s.properties.intention.enum).toContain(i));
+    ['materiel', 'objectif', 'raides', 'ecarter', 'objectif_charge', 'pourquoi', 'priorites', 'competence'].forEach((i) => expect(s.properties.intention.enum).not.toContain(i));
+    ['seances', 'programme', 'hors_liste'].forEach((i) => expect(s.properties.intention.enum).toContain(i));
     expect(C.schemaComprendre(C.verifierListes({}).listes).properties.cle).toBeUndefined();
   });
   test('index.ts : l’outil `comprendre` forcé, la consigne, le quota de 20, l’accord, aucune écriture dans ce mode', () => {
@@ -128,6 +129,7 @@ describe('mode comprendre : l’outil forcé', () => {
     expect(src).toMatch(/tool_choice: \{ type: 'tool', name: 'comprendre' \}/);
     expect(src).toMatch(/const CONSIGNE_COMPRENDRE = 'Tu ranges la demande d\\'un pratiquant de musculation dans UNE intention de l\\'outil/);
     expect(src).toMatch(/Dans le doute, `hors_liste`\. Tu ne choisis jamais une clé absente des listes\./);
+    expect(src).toMatch(/`competence` : la personne dit vouloir réussir une figure/);
     expect(src).toMatch(/MAX_PAR_JOUR_COMPRENDRE = 20/);
     expect(src).toMatch(/coach_parler_accord_a/);
     const mode = src.slice(src.indexOf('async function comprendre('), src.indexOf('Deno.serve('));
@@ -152,7 +154,9 @@ describe('mode comprendre : la sortie du modèle est revérifiée', () => {
     expect(v({ intention: 'duree', cle: '45' }, 'plus que 45 min')).toEqual({ intention: 'duree', cle: '45' });
     expect(v({ intention: 'raides', cle: 'hanches' })).toEqual({ intention: 'raides', cle: 'hanches' });
     expect(v({ intention: 'ecarter', cle: 'curl_barre' })).toEqual({ intention: 'ecarter', cle: 'curl_barre' });
-    expect(v({ intention: 'competence' })).toEqual({ intention: 'competence' });
+    expect(v({ intention: 'competence', cle: 'muscle_up' })).toEqual({ intention: 'competence', cle: 'muscle_up' });
+    expect(v({ intention: 'competence', cle: 'planche' })).toEqual({ intention: 'hors_liste' });   // une figure absente de la liste envoyée
+    expect(v({ intention: 'competence' })).toEqual({ intention: 'hors_liste' });
     expect(v({ intention: 'pourquoi', cle: 'squat' }, 'pourquoi 82,5 kg au squat ?')).toEqual({ intention: 'pourquoi', cle: 'squat' });
   });
   test('pourquoi : clé hors liste ou absente refusée, le nombre n’est jamais rendu', () => {
@@ -195,6 +199,6 @@ describe('mode comprendre : la sortie du modèle est revérifiée', () => {
   });
   test('les jours et le nombre ne sont lus que par leurs intentions', () => {
     expect(v({ intention: 'duree', cle: '45', jours: 4, nombre: 9 }, '45 min 4 jours')).toEqual({ intention: 'duree', cle: '45' });
-    expect(v({ intention: 'competence', cle: 'squat', jours: 3 }, 'muscle-up')).toEqual({ intention: 'competence' });
+    expect(v({ intention: 'competence', cle: 'muscle_up', jours: 3 }, 'muscle-up')).toEqual({ intention: 'competence', cle: 'muscle_up' });
   });
 });

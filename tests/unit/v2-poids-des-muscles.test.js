@@ -62,18 +62,18 @@ describe('musclesPonderes — la seule table des poids', () => {
   });
 });
 
-describe('volumeParMuscle — un stabilisateur compte ¼', () => {
+describe('volumeParMuscle — un stabilisateur ne compte pas au volume (13/12/2026), sauf les abdominaux affichés', () => {
   const de = (v, m) => (v.filter((x) => x.muscle === m)[0] || {}).series;
 
-  test('⚠️ un muscle seulement stabilisateur reçoit 0,25 par série ; quatre séries font 1', () => {
-    expect(de(Semaine.volumeParMuscle(series('rowing_u65', 1), [ROWING]), 'avant_bras')).toBe(0.25);
-    expect(de(Semaine.volumeParMuscle(series('rowing_u65', 3), [ROWING]), 'avant_bras')).toBe(0.75);
+  test('⚠️ un muscle seulement stabilisateur ne reçoit rien ; les abdominaux, seulement à l’affichage (¼ par série)', () => {
     const v = Semaine.volumeParMuscle(series('rowing_u65', 4), [ROWING]);
-    expect([de(v, 'grand_dorsal'), de(v, 'biceps'), de(v, 'avant_bras'), de(v, 'abdominaux')]).toEqual([4, 2, 1, 1]);
+    expect([de(v, 'grand_dorsal'), de(v, 'biceps'), de(v, 'avant_bras'), de(v, 'abdominaux')]).toEqual([4, 2, undefined, undefined]);
+    const a = Semaine.volumeParMuscle(series('rowing_u65', 4), [ROWING], { affichage: true });
+    expect([de(a, 'grand_dorsal'), de(a, 'biceps'), de(a, 'avant_bras'), de(a, 'abdominaux')]).toEqual([4, 2, undefined, 1]);
   });
 
-  test('⚠️ l’arrondi est au CENTIÈME : 7 séries de stabilisateur font 1,75 (pas 1,8)', () => {
-    expect(de(Semaine.volumeParMuscle(series('rowing_u65', 7), [ROWING]), 'avant_bras')).toBe(1.75);
+  test('⚠️ l’arrondi est au CENTIÈME : 7 séries d’abdominaux affichés font 1,75 (pas 1,8)', () => {
+    expect(de(Semaine.volumeParMuscle(series('rowing_u65', 7), [ROWING], { affichage: true }), 'abdominaux')).toBe(1.75);
     const z = Semaine.volumeParZone(series('rowing_u65', 7), [ROWING]);
     expect(z.filter((x) => x.zone === 'tronc')[0].series).toBe(1.75);
   });
@@ -93,8 +93,9 @@ describe('volumeParMuscle — un stabilisateur compte ¼', () => {
 });
 
 describe('apportsParMuscle — la fenêtre « d’où vient ce chiffre »', () => {
-  test('⚠️ le stabilisateur : `role`, un apport de 0,25 par série, `stabilisateur` vrai, `secondaire` faux', () => {
-    const a = Semaine.apportsParMuscle('avant_bras', series('rowing_u65', 3), [ROWING], [{ id: 's1', debut: '2026-10-06T16:00:00Z' }]);
+  test('⚠️ le stabilisateur : aucun apport au volume (sauf les abdominaux affichés : `role`, 0,25 par série, `stabilisateur` vrai)', () => {
+    expect(Semaine.apportsParMuscle('avant_bras', series('rowing_u65', 3), [ROWING], [])).toEqual([]);
+    const a = Semaine.apportsParMuscle('abdominaux', series('rowing_u65', 3), [ROWING], [{ id: 's1', debut: '2026-10-06T16:00:00Z' }]);
     expect(a).toHaveLength(1);
     expect(a[0]).toEqual(expect.objectContaining({ role: 'stabilisateur', seriesReelles: 3, apport: 0.75,
       stabilisateur: true, secondaire: false }));

@@ -423,7 +423,7 @@
   // 163 — UNE fonction pour le plafond d'une priorité de zone : `bud` = { semaine : { zone : séries }, seance : { zone : true } }, la
   // seconde remise à zéro à chaque séance. Rend vrai (et compte) si une des zones n'a pas encore sa série dans cette séance et en a
   // moins de PRIORITE_PAR_SEMAINE dans la semaine. Sans `bud` (une place remplacée seule), la série est due, comme avant.
-  var PRIORITE_PAR_SEMAINE = 2;   // une convention prudente (ordre de grandeur de Scarpelli et RP), pas une mesure
+  var PRIORITE_PAR_SEMAINE = 2;   // une convention de l’app (Scarpelli : un ordre de grandeur de +20 % de volume, pas « 2 séries »), pas une mesure
   function prendreSaSerie(bud, zones) {
     if (!bud) return true;
     var prise = false;
@@ -497,12 +497,37 @@
   // Force et Les deux, avec une barre à disposition (le squat ET le couché à la barre sont faisables : matériel, catalogue ; un
   // exercice « Je n'en veux pas » ne l'enlève pas, il se remplace) : `FAMILLES[objectif][jours]`. Sinon `null` : le gabarit d'avant,
   // inchangé (Muscle, Forme, sans objectif, maison sans barre). Moins d'un an : la même semaine, mais 3 × 5 sans zone, sans reculs
-  // et sans prise serrée (l'apprentissage du geste ; Moesgaard 2022 : la périodisation aide surtout les entraînés).
+  // et sans prise serrée (l'apprentissage du geste ; convention de l’app : l’ACSM 2026 ne trouve pas d’effet constant de la périodisation).
   function gabaritDeForce(catalogue, p, ok, debutant) {
     if (p.famille === false || specialite(p.objectif).programme.gabarit !== 'familles') return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     if (!ok('squat_barre') || !ok('developpe_couche_barre')) return null;
-    var base = FAMILLES[p.objectif][bornerJours(p.jours)];
+    var jours = bornerJours(p.jours);
+    if (debutant && jours >= DEBUTANT_JOURS_ACCESSOIRES) return debutantEnAccessoires(p.objectif, jours);
+    var base = FAMILLES[p.objectif][jours];
     return debutant ? pourDebutant(base) : base;
+  }
+  // 14/12/2026, décision d'Aurélien du 12/12 (15 h 11) : un débutant qui choisit 5 ou 6 jours garde TROIS séances complètes (les lifts en
+  // 3 × 5, la semaine à 3 jours) ; les jours en plus sont des séances d'accessoires LÉGERS (2 séries), jamais plus de séries de lifts. Convention de
+  // coachs [C] : le novice standard fait 3 jours de corps entier, ≥ 1 jour entier entre deux (Rippetoe, SbS) ; aucune source ne donne 5-6 jours à un novice.
+  // Les séances lourdes se glissent entre les légères (jours TYPES : lundi, mercredi, vendredi quand la semaine le permet).
+  var DEBUTANT_JOURS_ACCESSOIRES = 5;
+  var LEGERES = [
+    ['Accessoires haut', [acc('incline', 'S', 2, 10), acc('rowing', 'S', 2, 10), acc('elev_lat', 'I', 2, 15), acc('curl', 'I', 2, 12)]],
+    ['Accessoires bas', [acc('presse', 'S', 2, 10), acc('leg_curl', 'I', 2, 12), acc('mollets', 'I', 2, 15)]],
+    ['Accessoires tronc', [acc('abdos', 'T', 2, 10), acc('arriere', 'I', 2, 15), acc('triceps', 'I', 2, 12)]]
+  ];
+  function debutantEnAccessoires(objectif, jours) {
+    var lourdes = pourDebutant(FAMILLES[objectif][3]), legeres = LEGERES.slice(0, jours - 3);
+    // 5 jours : lourde, légère, lourde, lourde, légère · 6 jours : lourde, légère, lourde, légère, lourde, légère.
+    var ordre = jours === 5 ? [lourdes[0], legeres[0], lourdes[1], lourdes[2], legeres[1]]
+                            : [lourdes[0], legeres[0], lourdes[1], legeres[1], lourdes[2], legeres[2]];
+    return ordre;
+  }
+  // La phrase du coach (un fait, jamais une alerte) quand le débutant a demandé 5 ou 6 jours ; `null` sinon.
+  function phraseDuDebutantAccessoires(catalogue, entree) {
+    var p = entree || {};
+    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
+    return 'Pour débuter, 3 séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
   }
   function pourDebutant(gabarit) {
     return gabarit.map(function (rt) {
@@ -983,9 +1008,6 @@
     phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries.');
     // Q47 : dire vrai — le volume ne dépend pas de l'ancienneté, et le coach l'ajuste ensuite (la série de plus, les cartes d'équilibre).
     phrases.push('Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.');
-    if (sq >= 2 || co >= 2) {
-      phrases.push('Fréquence\u00a0: environ 3\u00a0% de force de plus par séance hebdomadaire ajoutée sur un mouvement (Pelland 2026).');
-    }
     return phrases;
   }
 
@@ -1443,6 +1465,12 @@
     return !f.habilete && !estBarreLourde(slug, cat) && contient(MESURES_COMBLABLES, f.mesure);
   }
 
+  // Le plafond de séries fractionnaires d'un muscle pour un AJOUT du complément (une seule fonction : `completer` et son contrôle V5 la lisent).
+  function plafondDeLAjout(m, prio, seche) {
+    var z = racine.THSemaine.zoneDuMuscle(m), T = racine.THModele.PLAFONDS_DE_SERIES;
+    return z && contient(liste(prio), z.cle) && !seche ? T.priorite : T.semaine;
+  }
+
   function completer(entree) {
     var Semaine = racine.THSemaine;
     var e = entree || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {}, fois = e.fois || {};
@@ -1503,13 +1531,18 @@
       cibles.push(m);
     });
 
+    // 13/12/2026 — le PLAFOND (`Modele.PLAFONDS_DE_SERIES`, la même table que la construction par cibles) borne aussi un AJOUT : un muscle
+    // d'une zone prioritaire (hors sèche) monte jusqu'au plafond « priorité », les autres jusqu'au plafond de la semaine. Un volume DÉJÀ
+    // au-dessus (la personne le fait) n'est jamais retiré (V1) : seul l'ajout est borné.
+    var plafondDe = function (m) { return plafondDeLAjout(m, prio, seche); };
+
     // Ajouter `n` séries de `slug` dans `r` : aucun muscle au-dessus de son plus haut volume (S + K), ni de ~11 dans
     // la séance (s) ; la séance au plus sa taille habituelle + 2 (K).
     var permis = function (slug, n, v, r) {
       var p = ponderes(slug);
       for (var k = 0; k < p.length; k++) {
         var f = vol[p[k].muscle];
-        if (f && (v[p[k].muscle] || 0) + p[k].poids * n > f.max + 1e-9) return false;
+        if (f && (v[p[k].muscle] || 0) + p[k].poids * n > Math.min(f.max, plafondDe(p[k].muscle)) + 1e-9) return false;
         if (dansSeance(r, p[k].muscle) + p[k].poids * n > PAR_SEANCE + 1e-9) return false;
       }
       return taille(r) + n <= hab.taille_de_seance + MARGE_SEANCE;
@@ -1619,7 +1652,7 @@
 
   // LES INVARIANTS DU COMPLÉMENT (§5 quater.3) : V1 rien n'est retiré ; V2 aucune habileté ajoutée ; V3 aucune barre
   // lourde ajoutée ; V4 aucune séance au-delà de sa taille habituelle + 2 (sauf si elle l'était déjà) ; V5 aucun muscle
-  // poussé au-dessus de son plus haut volume par un ajout. Rend la liste des fautes (vide : le complément tient).
+  // poussé au-dessus de son plus haut volume par un ajout ; V6 aucun muscle poussé au-dessus du plafond de séries par un ajout. Rend la liste des fautes (vide : le complément tient).
   function verifierComplement(entree, sortie) {
     var Semaine = racine.THSemaine;
     var e = entree || {}, s = sortie || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {};
@@ -1660,6 +1693,8 @@
     MUSCLES.forEach(function (m) {
       var f = vol[m];
       if (f && tot[m] > Math.max(f.max, tot0[m]) + 1e-9) fautes.push('V5 ' + m + ' au-dessus de son plus haut volume');
+      // V6 (13/12/2026) — le plafond borne l'AJOUT : jamais plus haut que le plafond, sauf ce que la personne faisait déjà.
+      if (f && tot[m] > Math.max(plafondDeLAjout(m, e.priorites, (e.profil || {}).phase === 'seche'), tot0[m]) + 1e-9) fautes.push('V6 ' + m + ' au-dessus du plafond');
     });
     return fautes;
   }
@@ -2309,6 +2344,7 @@
     CARTE_JOURS: CARTE_JOURS,
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
+    phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas,

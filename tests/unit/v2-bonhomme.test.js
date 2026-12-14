@@ -119,11 +119,11 @@ describe('220 — le volume de la semaine affichée (`faits.semaineDe(…).muscl
     expect(f.muscles.grand_dorsal).toBeUndefined();
     expect(F.semaineDe(corpus(seances, series), new Date(2026, 9, 19)).muscles.grand_dorsal).toBe(4);
   });
-  test('la valeur est celle de la fonction unique (`Semaine.sommeDesSeries`), poids 1, ½, ¼ compris', () => {
+  test('la valeur est celle de la fonction unique (`Semaine.sommeDesSeries`), poids 1 et ½ (le stabilisateur ne compte pas, sauf les abdominaux affichés)', () => {
     const f = F.semaineDe(corpus(seances, series), L);
     const attendu = Semaine.sommeDesSeries([{ exo: CATALOGUE[0], n: 3 }, { exo: CATALOGUE[1], n: 2 }]);
     MUSCLES.forEach((m) => expect(f.muscles[m] || 0).toBeCloseTo(attendu[m] || 0, 5));
-    expect(f.muscles.bas_du_dos).toBe(0.75);
+    expect(f.muscles.bas_du_dos).toBeUndefined();
     expect(f.muscles.deltoide_anterieur).toBe(1);
   });
   test('la même source que le relevé par zones : la somme des muscles d’une zone = la zone', () => {

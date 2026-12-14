@@ -60,12 +60,13 @@ describe('I252 — le prédicat (une seule notion)', () => {
 });
 
 describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () => {
-  test('squat Lourd, visée 5 garde 1 : 100 × 6 sans marge → test 102,5 (main : garde)', () => {
-    const k = consigne('squat', 100, 4, [[100, 5, 6, 'reste_0']]);
+  test('squat Lourd, visée 5 réserve 2 : 100 × 7 sans marge → test 102,5 ; 100 × 6 → garde', () => {
+    expect(garde(consigne('squat', 100, 4, [[100, 5, 6, 'reste_0']]))).toBe(true);
+    const k = consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]);
     expect(etat(k)).toBe('test_propose 100×5 test 102.5×3');
     expect(garde(k)).toBe(false);
-    // B2 : en Franc, la table du squat (1) vaut le plancher (1) : pas de marque `barre` (« Sur cette barre » seulement quand le plancher relève la table).
-    expect(k.fondement.capacite).toEqual({ charge: 100, reps: 6, reserve: 0, vise: 5, visee: 1 });
+    // Réserve unique : Lourd = 2 pour tous, le plancher de barre (1) n'y change rien : pas de marque `barre`.
+    expect(k.fondement.capacite).toEqual({ charge: 100, reps: 7, reserve: 0, vise: 5, visee: 2 });
   });
   test('squat : 100 × 5 sans marge → garde (capacité non tenue)', () => {
     const k = consigne('squat', 100, 4, [[100, 5, 5, 'reste_0']]);
@@ -77,14 +78,14 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
     expect(consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]).etat).toBe('test_propose');
   });
   test('témoins : squat 100 × 5 / 100 × 6 avec 1 → test, sans fait de capacité', () => {
-    [5, 6].forEach((r) => { const k = consigne('squat', 100, 4, [[100, 5, r, 'reste_1']]); expect(k.etat).toBe('test_propose'); expect(k.fondement.capacite).toBeUndefined(); });
+    [5, 6].forEach((r) => { const k = consigne('squat', 100, 4, [[100, 5, r, 'reste_2']]); expect(k.etat).toBe('test_propose'); expect(k.fondement.capacite).toBeUndefined(); });
   });
   test('soulevé Lourd, visée 5 garde 2 : 180 × 6 sans marge → garde (6 < 5 + 2) ; 180 × 7 sans marge → test 182,5', () => {
     const k6 = consigne('souleve', 180, 4, [[180, 5, 6, 'reste_0']]);
     expect(garde(k6)).toBe(true);
     const k7 = consigne('souleve', 180, 4, [[180, 5, 7, 'reste_0']]);
     expect(etat(k7)).toBe('test_propose 180×5 test 182.5×3');
-    expect(k7.fondement.capacite).toMatchObject({ reps: 7, reserve: 0, vise: 5, visee: 2, barre: 2 });
+    expect(k7.fondement.capacite).toMatchObject({ reps: 7, reserve: 0, vise: 5, visee: 2 });
   });
   test('couché Hypertrophie, visée 12 garde 1 : 80 × 13 sans marge → test 82,5 ; 80 × 12 sans marge → garde', () => {
     const k = consigne('couche', 80, 11, [[80, 12, 13, 'reste_0']]);
@@ -92,18 +93,18 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
     expect(k.haut.charge).toBe(82.5);
     expect(garde(consigne('couche', 80, 11, [[80, 12, 12, 'reste_0']]))).toBe(true);
   });
-  test('curl machine témoin, 30 × 13 sans marge : test, inchangé (visée 0, R = V)', () => {
+  test('curl machine témoin, 60 × 13 sans marge : test (visée 1, capacité tenue)', () => {
     // 13/12/2026 (C6, I68 amendé) : à 30 kg, le cran de la machine (5 kg, +17 %, 7 reps d'écart) n'est pas tenable à 12 reps : aucun test, la fixture ne prouvait plus la capacité.
-    // Le témoin se joue à 60 kg (cran +8 %, 3 reps d'écart : tenable), le même cas pour la capacité : visée 0, R = V.
+    // Le témoin se joue à 60 kg (cran +8 %, 3 reps d'écart : tenable).
     const k = consigne('curl', 60, 11, [[60, 12, 13, 'reste_0']], { options: { equipement: 'machine' } });
     expect(k.etat).toBe('test_propose');
-    expect(k.fondement.capacite).toBeUndefined();
+    expect(k.fondement.capacite).toMatchObject({ reps: 13, vise: 12, visee: 1 });
   });
 });
 
 describe('I252 bis — la capacité lit les reps SAISIES (le calcul prudent 68B ne rétablit pas la garde)', () => {
-  test('100 × 6 sans marge : 68B compte 5, la capacité compte 6 : le plafond §17.4 rend le test du calcul prudent', () => {
-    const k = consigne('squat', 100, 4, [[100, 5, 6, 'reste_0']]);
+  test('100 × 7 sans marge : 68B compte 5, la capacité compte 7 : le plafond §17.4 rend le test du calcul prudent', () => {
+    const k = consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]);
     expect(k.etat).toBe('test_propose');
     // la ligne garde 100 kg et dit « sans marge » au fondement (un fait), jamais comme cause devant la ligne qui monte (I162)
     const p = sp(M.pourquoiConsigne(k, 'franc').etat || '');
@@ -202,24 +203,23 @@ function seanceDuJour(slug, kg, reps, ressenti, hab) {
 }
 
 describe('C1 — les reps visées sont celles de la consigne reçue', () => {
-  test('consigne reçue 100 × 4 (garde 1) : 4, 4, 5 sans marge tient la capacité (aucune garde) ; 6 sans marge : « 2 de plus que prévu »', () => {
-    const j5 = seanceDuJour('squat_barre', 100, [4, 4, 5], 'reste_0', 3);
+  test('consigne reçue 100 × 4 (garde 1) : 4, 4, 6 sans marge tient la capacité (aucune garde) ; 7 sans marge : « 3 de plus que prévu »', () => {
+    const j5 = seanceDuJour('squat_barre', 100, [4, 4, 6], 'reste_0', 3);
     expect(j5.recue.ligne).toEqual({ charge: 100, vise: 4 });
     expect(garde(j5.suite)).toBe(false);
-    expect(j5.suite.fondement.capacite).toMatchObject({ reps: 5, reserve: 0, vise: 4, visee: 1 });
-    const j6 = seanceDuJour('squat_barre', 100, [4, 4, 6], 'reste_0', 3);
+    expect(j5.suite.fondement.capacite).toMatchObject({ reps: 6, reserve: 0, vise: 4, visee: 2 });
+    const j6 = seanceDuJour('squat_barre', 100, [4, 4, 7], 'reste_0', 3);
     expect(j6.suite.etat).toBe('test_propose');
-    // B2 : en Franc, la table du squat (1) vaut le plancher (1) : pas de « Sur cette barre ».
-    expect(sp(j6.x.effortVise.phrase)).toBe('100 kg × 6, sans marge : 2 de plus que prévu.');
+    expect(sp(j6.x.effortVise.phrase)).toBe('100 kg × 7, sans marge : 3 de plus que prévu.');
     expect(j6.erreurs()).toEqual([]);
   });
-  test('la règle de bord lit la même notion : bord 100 × 2 visé, 3 sans marge → monte (main : garde)', () => {
-    const k = consigne('squat', 100, 2, [[100, 2, 3, 'reste_0']]);
+  test('la règle de bord lit la même notion : bord 100 × 2 visé, 4 sans marge → monte (main : garde)', () => {
+    const k = consigne('squat', 100, 2, [[100, 2, 4, 'reste_0']]);
     expect(k.etat).toBe('bord');
     expect(k.ligne.charge).toBe(102.5);
     const g = consigne('squat', 100, 2, [[100, 2, 2, 'reste_0']]);
     expect(g.etat).toBe('bord_garde');
-    expect(g.fondement.bord.capacite).toEqual({ vise: 2, visee: 1 });
+    expect(g.fondement.bord.capacite).toEqual({ vise: 2, visee: 2 });
   });
 });
 
@@ -256,14 +256,10 @@ describe('B2 (CONTRA-726) — « Sur cette barre, je vise N » seulement quand l
     expect(k.fondement.capacite.barre).toBeUndefined();
     expect(sp(M.annonceDe('effort', { ev: null, capacite: k.fondement.capacite, moment: 'apres' }))).toBe('100 kg × 8, sans marge : 3 de plus que prévu.');
   });
-  test('couché Franc Hypertrophie (table 0, plancher 1), sur l’écran : « Sur cette barre, je vise 1 en réserve. » ; I254 propre', () => {
+  test('couché Hypertrophie (table 1 = plancher), sur l’écran : aucune seconde phrase ; I254 propre', () => {
     const j = seanceDuJour('developpe_couche_barre', 80, [10, 10, 11], 'reste_0', 9);
     expect(j.recue.ligne.vise).toBe(10);
-    expect(sp(j.x.effortVise.phrase)).toBe('80 kg × 11, sans marge : 1 de plus que prévu. Sur cette barre, je vise 1 en réserve.');
+    expect(sp(j.x.effortVise.phrase)).toBe('80 kg × 11, sans marge : 1 de plus que prévu.');
     expect(j.erreurs()).toEqual([]);
-    const faux = JSON.parse(JSON.stringify(j.plan));
-    faux.exercices[0].effortVise.phrase = '80 kg × 11, sans marge : 1 de plus que prévu.';
-    const e = []; P.verifierCapacite(faux, j.entrees, e);
-    expect(e.join(' ')).toMatch(/I254 .*Sur cette barre/);
   });
 });

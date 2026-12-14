@@ -278,13 +278,12 @@ const GARDEES = [
   { fn: 'observationDe', module: 'objectif.js', cle: 'Objectif.observationDe', motif: /(?:\bObjectif|racine\.THObjectif)\s*\.\s*observationDe\b/g },
   { fn: 'idDObjectif', module: 'moteur.js' },
   // 124 (audit du 16/10/2026, 06 #5) — ce que le coach PROPOSE ou RÉDIGE hors de la séance : la carte de fin de bloc
-  // (§9.22), les cibles et la carte de « J'ai peu de temps » (§9.18), la feuille « J'ai mal » (§9.20). Appelées par
+  // (§9.22), les cibles et la carte de « J'ai peu de temps » (§9.18). Appelées par
   // l'écran, elles n'étaient inscrites nulle part : la garde ne les voyait pas. Le reste de ce que les écrans lisent du
   // moteur (faits, formats, lectures des lignes en base) est au registre des notions, bloc « 124 ».
   { fn: 'carteFinDeBloc', module: 'moteur.js' },
   { fn: 'ciblesDeTemps', module: 'moteur.js' },
   { fn: 'carteRaccourcir', module: 'moteur.js' },
-  { fn: 'feuilleDouleur', module: 'moteur.js' },
   // 127 (MOTEUR §9.17 bis) — l'échelle des variantes : la carte « marche suivante » (le plan la décide et la rédige)
   // et la phrase de « la suivante » sur la page d'exercice (la condition de la carte, dite hors séance).
   // `motif` : `x.carteMarche` est aussi le champ du plan que l'écran lit ; seul l'appel qualifié par le moteur compte.
@@ -545,11 +544,6 @@ const AUTORISATIONS = {
   carteRaccourcir: {
     'app.js': 'MOTEUR §9.18 (51-1) : la carte de « J’ai peu de temps », sur l’écran de la routine, avant toute séance — ' +
       'donc sans plan ; elle met en mots le résultat de `raccourcirRoutine` (app.js, `montrerCarteRaccourci`).'
-  },
-  feuilleDouleur: {
-    'app.js': 'MOTEUR §9.20 (51-3) : la feuille « J’ai mal » est un geste de la personne en séance ; ses phrases sont ' +
-      'fixes (`TEXTES_DOULEUR`, le nom de l’exercice), elle ne décide rien — la séance marquée devient neutre ensuite ' +
-      'par le plan (`sansPalierRetenues`) (app.js, `rendreFeuilleDeviation`).'
   }
 };
 
@@ -4302,12 +4296,11 @@ describe('I196 — aucune durée de mois en jours hors de THPeriode', () => {
 
 describe('architecture — le menu d’un exercice : une seule copie (PR 2 « sans coach par exercice »)', () => {
   const rendu = perimetre().filter((f) => f.nom === 'rendu.js')[0].src;
-  test('⚠️ « J’ai mal » et « Sans coach cette fois » ne s’écrivent qu’une fois, dans `entreesDeLExercice`', () => {
-    expect((rendu.match(/entreeMenu\(menu, 'J’ai mal'/g) || []).length).toBe(1);
+  test('⚠️ « Sans coach cette fois » ne s’écrit qu’une fois, dans `entreesDeLExercice`', () => {
+    expect(rendu).not.toMatch(/'J’ai mal'/);
     expect((rendu.match(/'Sans coach cette fois'/g) || []).length).toBe(1);
     expect((rendu.match(/'Remettre le coach'/g) || []).length).toBe(1);
     const corps = rendu.slice(rendu.indexOf('function entreesDeLExercice'), rendu.indexOf('function rendreFeuilleExercice'));
-    expect(corps).toMatch(/'J’ai mal'/);
     expect(corps).toMatch(/'Sans coach cette fois'/);
   });
   test('les deux menus (bloc d’un seul et exercice de superset) appellent la même fonction', () => {

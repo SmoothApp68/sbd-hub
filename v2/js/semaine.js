@@ -101,6 +101,10 @@
   // `musclesPonderes` : aucun autre endroit du code n'associe un poids à une
   // classe (garde d'architecture).
   var POIDS_DES_MUSCLES = { primaire: 1, secondaire: 0.5, stabilisateur: 0.25 };
+  // 13/12/2026 (décision d'Aurélien, relecture des conventions Q-C) : le stabilisateur compte POUR RIEN dans le VOLUME (`sommeDesSeries` :
+  // Henselmans, sous 40 % du stimulus = 0 ; RP : ½ pour les seuls secondaires). Le ¼ de la table reste lu par le jeu (`musclesPonderes`)
+  // et par l'AFFICHAGE des abdominaux (`opt.affichage`, le bonhomme).
+  var POIDS_STABILISATEUR_VOLUME = 0;
   var COLONNE_DU_ROLE = [['primaire', 'muscles_primaires'], ['secondaire', 'muscles_secondaires'],
                          ['stabilisateur', 'muscles_stabilisateurs']];
 
@@ -153,12 +157,14 @@
   // (`volumeParMuscle`), le programme que le générateur compose et celui que les équilibres relisent
   // la LISENT ; aucune autre boucle n'additionne des poids de muscles. Une fiche absente ne compte pour rien.
   function sommeDesSeries(lignes, opt) {
-    var total = {}, compose = !!(opt && opt.compose);
+    var total = {}, compose = !!(opt && opt.compose), affiche = !!(opt && opt.affichage);
     (lignes || []).forEach(function (l) {
       if (!l) return;
       (compose ? musclesDeComptage(l.exo) : musclesPonderes(l.exo)).forEach(function (x) {
         if (!x.muscle) return;
-        total[x.muscle] = (total[x.muscle] || 0) + x.poids * l.n;
+        var poids = x.role === 'stabilisateur' && !(affiche && x.muscle === 'abdominaux') ? POIDS_STABILISATEUR_VOLUME : x.poids;
+        if (!poids) return;
+        total[x.muscle] = (total[x.muscle] || 0) + poids * l.n;
       });
     });
     return total;
@@ -175,7 +181,7 @@
   // les exclure par leur nom. La cartographie fait le filtrage elle-même — et
   // c'est mieux qu'un critère séparé, qui retirerait aussi les gainages, dont
   // les muscles sont bien renseignés.
-  function volumeParMuscle(series, exercices) {
+  function volumeParMuscle(series, exercices, opt) {
     var cat = {};
     (exercices || []).forEach(function (e) { if (e && e.slug) cat[e.slug] = e; });
 
@@ -186,7 +192,7 @@
       if (!exo) return;
       lignes.push({ exo: exo, n: 1 });
     });
-    var total = sommeDesSeries(lignes);
+    var total = sommeDesSeries(lignes, { affichage: !!(opt && opt.affichage) });
 
     return Object.keys(total).map(function (m) {
       return { muscle: m, libelle: libelleMuscle(m), series: auCentieme(total[m]) };
@@ -278,7 +284,7 @@
   // Volume par zone, à partir du volume par muscle — donc la somme est la même
   // par construction, et le test le prouve plutôt que de le supposer.
   function volumeParZone(series, exercices) {
-    var parMuscle = volumeParMuscle(series, exercices);
+    var parMuscle = volumeParMuscle(series, exercices, { affichage: true });   // le relevé par zones est un AFFICHAGE : les abdominaux gardent leur ¼
     var paquets = {}, ordre = [];
 
     parMuscle.forEach(function (v) {
@@ -320,6 +326,7 @@
       if (!exo) return;
       var lui = musclesPonderes(exo).filter(function (x) { return x.muscle === muscle; })[0];
       if (!lui) return;
+      if (lui.role === 'stabilisateur' && muscle !== 'abdominaux') return;   // 13/12/2026 : un stabilisateur ne compte pas au volume (sauf l'affichage des abdominaux)
 
       var cle = s.exercise_slug + '|' + s.session_id;
       if (!paquets[cle]) {

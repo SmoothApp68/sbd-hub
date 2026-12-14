@@ -1386,32 +1386,58 @@
     }
   }
 
-  // ── La ligne de rappel (Séances) ────────────────────────────────────────
+  // ── La carte résumé de la semaine (Séances) ─────────────────────────────
   //
-  // Les six zones en trois colonnes sur deux rangs, ~40 px. Le relevé complet
-  // occupait ~250 px avant la première séance : sur une semaine à six séances,
-  // une seule était visible. Séances répond à « qu'ai-je fait », Progression à
-  // « comment ça se répartit ».
-  function rendreRappel(cible, zones, surChoix) {
+  // Passe visuelle « Ta semaine » (13/12/2026, maquette validée par Aurélien) : elle remplace la ligne de rappel des six zones. La
+  // silhouette de la semaine (le dessin des muscles, de face) et quatre chiffres : les séries de travail, le volume, la durée, les
+  // records (le violet des records, seulement s'il y en a). Dessous, les trois zones les plus travaillées. Un toucher ouvre le volume
+  // par muscle. L'écran LIT (`faits.semaineDe` + `faits.resumeDeLaSemaine`), ne calcule rien ; aucune semaine vide, aucun jour vide.
+  function rendreResumeSemaine(cible, vue) {
     if (!cible) return;
     vider(cible);
-    // Pas de rappel quand la semaine est vide : rien à rappeler.
-    if (!zones || !zones.length) return;
-
-    var ligne = el('button', 'rappel');
-    ligne.type = 'button';
-    ligne.setAttribute('aria-label', 'Voir la répartition dans Progression');
-    var grille = el('span', 'rappel-zones');
-    zones.forEach(function (z) {
-      var item = el('span', 'rappel-zone');
-      item.appendChild(el('span', null, z.libelle + ' '));
-      item.appendChild(el('b', null, nombreFr(z.series)));
-      grille.appendChild(item);
-    });
-    ligne.appendChild(grille);
-    ligne.appendChild(el('span', 'rappel-fl', '\u203a'));
-    ligne.addEventListener('click', surChoix);
-    cible.appendChild(ligne);
+    if (!vue) return;   // semaine sans séance : rien à résumer
+    var S = racine.THSilhouettes;
+    var carte = el('button', 'resume-sem');
+    carte.type = 'button';
+    carte.setAttribute('aria-label', 'Voir la répartition par muscle');
+    var lecture = S && vue.muscles ? S.lire(vue.muscles, vue.libelles || {}) : null;
+    if (lecture) {
+      var sexe = S.sexeValide(vue.sexe), v = S.VUES[sexe + '_avant'];
+      var corps = el('span', 'resume-bh');
+      corps.setAttribute('aria-hidden', 'true');
+      var dessin = svg('svg', 'bh', { viewBox: v.vb, focusable: 'false' });
+      dessin.appendChild(svg('path', 'bh-o', { d: v.o }));
+      dessin.appendChild(svg('path', 'bh-n', { d: v.n }));
+      lecture.parties.forEach(function (p) {
+        if (v.r[p.cle]) dessin.appendChild(svg('path', 'bh-m', { d: v.r[p.cle], fill: p.teinte }));
+      });
+      corps.appendChild(dessin);
+      carte.appendChild(corps);
+    }
+    var grille = el('span', 'resume-chiffres');
+    function chiffre(valeur, libelle, record) {
+      var c = el('span', 'resume-c' + (record ? ' record' : ''));
+      c.appendChild(el('span', 'resume-v', valeur));
+      c.appendChild(el('span', 'resume-l', libelle));
+      grille.appendChild(c);
+    }
+    chiffre(nombreFr(vue.series), 'série' + (vue.series > 1 ? 's' : '') + ' de travail');
+    if (vue.volume) chiffre(vue.volume, 'volume');
+    if (typeof vue.duree_min === 'number') chiffre(M().dureeEnMinutes(vue.duree_min), 'durée');
+    if (vue.records) chiffre(nombreFr(vue.records), 'record' + (vue.records > 1 ? 's' : ''), true);
+    carte.appendChild(grille);
+    var tete = (vue.zones || []).filter(function (z) { return z.series > 0; }).slice(0, 3);
+    if (tete.length) {
+      var top = el('span', 'resume-top', 'Le plus travaillé : ');
+      tete.forEach(function (z, i) {
+        if (i) top.appendChild(doc.createTextNode(' \u00b7 '));
+        top.appendChild(el('b', null, z.libelle + ' ' + nombreFr(z.series)));
+      });
+      top.appendChild(el('span', 'rappel-fl', ' \u203a'));
+      carte.appendChild(top);
+    }
+    carte.addEventListener('click', vue.surChoix);
+    cible.appendChild(carte);
   }
 
   // ── Le relevé par zones (Progression) ───────────────────────────────────
@@ -1619,7 +1645,21 @@
         // porte encore et que celui-ci avait perdu (audit, C1) : une fonction
         // pour les deux depuis 133 (`metaDeSeance`).
         var meta = r.incomplet ? 'séries pas encore reçues' : metaDeSeance(r);
-        if (meta) carte.appendChild(el('div', 'seance-meta', meta));
+        // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`, dans
+        // UN élément à côté de la ligne « N exercices · N séries de travail » (qui garde son texte : la carte et la barre disent le même nombre).
+        var extra = [];
+        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') extra.push(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
+        if (!r.incomplet && r.records) extra.push(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
+        if (extra.length) {
+          var metas = el('div', 'seance-metas');
+          if (meta) metas.appendChild(el('div', 'seance-meta', meta));
+          var suite = el('div', 'seance-extra');
+          extra.forEach(function (n) { suite.appendChild(n); });
+          metas.appendChild(suite);
+          carte.appendChild(metas);
+        } else if (meta) {
+          carte.appendChild(el('div', 'seance-meta', meta));
+        }
         // Une sortie garde sa carte évidée : durée et distance, pas d'aperçu.
         if (!r.estSortie) rendreApercu(carte, r.apercu);
         carte.addEventListener('click', function () { surChoix(r.id); });
@@ -2633,7 +2673,7 @@
     // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
     phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
       ? vue.pesees.nombre + ' pesées en huit semaines.'
-      : 'Pas assez de pesées : ' + vue.pesees.nombre + ' en huit semaines. Une par semaine suffit.'));
+      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app.'));
     cible.appendChild(phase);
 
     // Tous tes exercices.
@@ -6111,7 +6151,7 @@
     if (p.frere) cible.appendChild(el('p', 'pq-p', p.frere));
     // 188-2 — le repos d'un gros mouvement qui stagne : une ligne, jamais une carte.
     if (p.repos) cible.appendChild(el('p', 'pq-p', p.repos));
-    // PR 4a (§9.26 bis) — « Pour cet exercice, je vise 2 en réserve » : le plancher écrase « Me pousser », dit une fois.
+    // Lot F, A1 — « Sur cette barre, je vise N en réserve » : le plancher de la barre relève la table, dit une fois.
     if (p.plancher) cible.appendChild(el('p', 'pq-p pq-plancher', p.plancher));
     // 251 (D2) — la porte du cran : pourquoi le test n'est pas là aujourd'hui (une ligne, avec ta force du jour quand la table répond).
     if (p.porte) cible.appendChild(el('p', 'pq-p pq-porte', p.porte));
@@ -6202,12 +6242,6 @@
       }
       fil.appendChild(el('div', 'assistant-r' + (b.local ? ' local' : ''), b.r));
       if (!b.local) fil.appendChild(el('div', 'assistant-mention', vue.mention));
-      if (b.sante && vue.surJaiMal && i === vue.bulles.length - 1) {
-        var jm = el('button', 'discret bloc-large assistant-jaimal', 'J\u2019ai mal');
-        jm.type = 'button';
-        jm.addEventListener('click', vue.surJaiMal);
-        fil.appendChild(jm);
-      }
     });
     cible.appendChild(fil);
     var form = el('form', 'assistant-champ');
@@ -6240,7 +6274,7 @@
 
   // ── « PARLER AU COACH » (11/12/2026, maquette-parler-au-coach-v2) ─────────
   // ⚠️ L'écran n'écrit aucune phrase : les textes arrivent de `THParler` (`vue.textes`) ; il ne calcule rien.
-  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente'|'pourquoi' (texte, nom, pourquoi, surProfil), texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
+  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente'|'pourquoi'|'echelles' (echelles: { titre, sous, lignes, conseils, notes }, texte, nom, pourquoi, surProfil), texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
   //           surPasCa }], horsLigne, enCours, saisie, max, surSaisie(t), surEnvoyer(t), surRetour }
   function rendreParler(cible, vue) {
     vider(cible);
@@ -6280,6 +6314,28 @@
         c.appendChild(pc);
         ajouterPuces(c, b.puces);
         return fil.appendChild(c);
+      }
+      if (b.genre === 'echelles') {
+        // 14/12/2026 — « où tu en es » pour une figure visée : les lignes arrivent écrites par `THParler` ; le rendu ne calcule rien.
+        var ce = el('div', 'parler-carte parler-echelles');
+        ce.appendChild(el('h2', '', b.echelles.titre));
+        ce.appendChild(el('div', 'parler-sous', b.echelles.sous));
+        b.echelles.lignes.forEach(function (l) {
+          var ln = el('div', 'parler-echelle');
+          ln.appendChild(el('b', '', l.titre));
+          ln.appendChild(el('div', '', l.valeur));
+          ce.appendChild(ln);
+        });
+        b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });
+        b.echelles.notes.forEach(function (x) { ce.appendChild(el('p', 'parler-sous', x)); });
+        if (b.echelles.viser && b.surViser) {
+          var bv = el('button', 'parler-puce parler-viser');
+          bv.type = 'button';
+          bv.appendChild(el('span', '', b.echelles.viser.vise ? t.visee : t.viser));
+          bv.addEventListener('click', b.surViser);
+          ce.appendChild(bv);
+        }
+        return fil.appendChild(ce);
       }
       if (b.genre === 'pourquoi') {
         // 11/12/2026 — le « Pourquoi » hors séance : l'en-tête fixe, puis les paragraphes de LA feuille « Pourquoi » (aucune phrase de plus ici).
@@ -6727,13 +6783,12 @@
   }
 
   // PR 2 — LES ENTRÉES D'UN EXERCICE, UNE SEULE COPIE (le menu d'un bloc d'un seul et celui d'un exercice de superset l'appellent toutes
-  // les deux) : « Machine prise » en tête (§9.19, le geste du moment où l'on ouvre ce menu en pleine séance), « J'ai mal » (§9.20),
-  // « Sans coach cette fois » — qui devient « Remettre le coach » quand la marque vient de ce geste, et n'existe pas sur une douleur —,
+  // les deux) : « Machine prise » en tête (§9.19, le geste du moment où l'on ouvre ce menu en pleine séance),
+  // « Sans coach cette fois » — qui devient « Remettre le coach » quand la marque vient de ce geste —,
   // « Remplacer l'exercice », la note (204 : une note posée s'affiche sous le nom) et « Disques ».
-  // `vue` : { surMachinePrise, surJaiMal, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
+  // `vue` : { surMachinePrise, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
   function entreesDeLExercice(menu, vue) {
     if (vue.surMachinePrise) entreeMenu(menu, 'Machine prise', { surClic: vue.surMachinePrise });
-    if (vue.surJaiMal) entreeMenu(menu, 'J’ai mal', { surClic: vue.surJaiMal });
     if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? 'Remettre le coach' : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
     entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
@@ -6847,31 +6902,6 @@
     // tout fermer, et l'aperçu avec).
     if (vue.surAnnuler) entreeMenu(actions, 'Annuler', { classe: 'annuler-remplacer', surClic: vue.surAnnuler });
     cible.appendChild(actions);
-    return cible;
-  }
-
-  // ── « J'AI MAL » (MOTEUR §9.20, chantier 51) ─────────────────────────────
-  //
-  // La feuille ne décide rien : ses phrases viennent du moteur (la voix du
-  // coach, `feuilleDouleur`) ; la marque est déjà posée quand elle s'ouvre.
-  // Jamais de diagnostic, de localisation ni de conseil médical : une seule
-  // phrase de sécurité, telle quelle, en bas.
-  function rendreFeuilleDouleur(cible, vue) {
-    vider(cible);
-    var f = vue.textes;
-    cible.appendChild(el('div', 'feuille-t', f.titre));
-    cible.appendChild(el('p', 'feuille-aide douleur-phrase', f.phrase));
-    var menu = el('div', 'feuille-menu machine-prise');
-    f.choix.forEach(function (q) {
-      var b = el('button', 'choix-mp douleur-' + q.cle);
-      b.type = 'button';
-      b.appendChild(el('span', 'mp-titre', q.texte));
-      if (q.sous) b.appendChild(el('span', 'mp-sous', q.sous));
-      b.addEventListener('click', function () { vue.surChoix(q.cle); });
-      menu.appendChild(b);
-    });
-    cible.appendChild(menu);
-    cible.appendChild(el('p', 'feuille-aide douleur-securite', f.securite));
     return cible;
   }
 
@@ -11985,7 +12015,7 @@
     rendreOnglets: rendreOnglets,
     rendreApercu: rendreApercu,
     rendreBarreSemaine: rendreBarreSemaine,
-    rendreRappel: rendreRappel,
+    rendreResumeSemaine: rendreResumeSemaine,
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
@@ -12067,7 +12097,6 @@
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
-    rendreFeuilleDouleur: rendreFeuilleDouleur,
     propositionDeReprise: propositionDeReprise,
     texteFaitFrere: texteFaitFrere,
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,
@@ -12130,7 +12159,7 @@
     rendreApercu: rendreApercu,
     libelleSemaine: libelleSemaine,
     rendreBarreSemaine: rendreBarreSemaine,
-    rendreRappel: rendreRappel,
+    rendreResumeSemaine: rendreResumeSemaine,
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,

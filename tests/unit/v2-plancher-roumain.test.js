@@ -94,46 +94,46 @@ describe('la table et la clé : un seul endroit, un seul périmètre', () => {
 });
 
 describe('la réserve affichée et la consigne (vrai moteur)', () => {
-  test('la ligne de test du roumain : « jusqu\'au bout » (0) devient « 1 en réserve », Normal, Franc et Prudent ; une machine reste à 0 en Franc', () => {
+  test('14/12/2026 : le réglage ne change plus la table, le plancher du roumain (1) égale la table en hypertrophie : même réserve à la barre ou aux haltères', () => {
     ['normal', 'franc', 'prudent'].forEach((reglage) => {
-      expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage, famille: null })).toBe(reglage === 'prudent' ? 1 : 0);
+      expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage, famille: null })).toBe(1);
       expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage, famille: 'jambes_tendues' })).toBe(1);
     });
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: 'jambes_tendues' })).toBe(1);
-    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: null })).toBe(0);
-    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: 'jambes_tendues' })).toBe(0);   // la table n'en sait rien
+    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: null })).toBe(1);
+    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: 'jambes_tendues' })).toBe(1);
   });
-  test('Franc : 60 kg × 12 noté « 0 en réserve » — le roumain gagne une séance de garde (sans le correctif : aucune)', () => {
+  test('Franc : 60 kg × 12 noté « 0 en réserve » — le roumain garde sa charge comme tout exercice (visée 1)', () => {
     const h = histoire(60, 11, { reps: 12, ressenti: 'reste_0' });   // 13/12/2026 : +2 reps (zones 9-12)
     const sans = consigne(h, { reglage: 'franc', famille: null });
     const avec = consigne(h, { reglage: 'franc', famille: 'jambes_tendues' });
-    expect(sans.fondement.effortVise).toBeUndefined();
-    expect(avec.fondement.effortVise).toMatchObject({ effet: 'garde', reps: 12, reserve: 0, visee: 1, viseeTable: 0 });
+    expect(sans.fondement.effortVise).toMatchObject({ effet: 'garde', reserve: 0, visee: 1 });
+    expect(avec.fondement.effortVise).toMatchObject({ effet: 'garde', reps: 12, reserve: 0, visee: 1 });
   });
-  test('Franc : 60 kg × 10 noté « 2 en réserve », la ligne de test vise 1 au lieu de 0 (test sur la table, visée sur le plancher)', () => {
-    const h = histoire(60, 9, { reps: 10, ressenti: 'reste_2' });
-    expect(consigne(h, { reglage: 'franc', famille: null }).fondement.effortVise).toMatchObject({ effet: 'test', visee: 0 });
-    expect(consigne(h, { reglage: 'franc', famille: 'jambes_tendues' }).fondement.effortVise).toMatchObject({ effet: 'test', reserve: 2, visee: 1, viseeTable: 0 });
+  test('Franc : 60 kg × 10 noté « 3 en réserve » : le test, même visée à la barre et aux haltères', () => {
+    const h = histoire(60, 9, { reps: 10, ressenti: 'reste_3_plus' });
+    expect(consigne(h, { reglage: 'franc', famille: null }).fondement.effortVise).toMatchObject({ effet: 'test', visee: 1 });
+    expect(consigne(h, { reglage: 'franc', famille: 'jambes_tendues' }).fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1 });
   });
 });
 
 describe('le plan et I241', () => {
-  test('le roumain à la barre : réserve affichée 1 et garde des lignes 1 en Franc, aucune erreur ; aux haltères : 0 comme avant', () => {
+  test('le roumain à la barre : réserve affichée 1 et garde des lignes 1 en Franc, aucune erreur ; aux haltères : 1 aussi (14/12/2026)', () => {
     const r = jouer(ROUMAIN, progression, 'franc');
     expect(r.x.reserveAffichee).toBe(1);
     expect(r.x.gardeDeLigne).toBe(1);
-    expect(r.x.reserveVisee).toBe(0);
+    expect(r.x.reserveVisee).toBe(1);
     expect(r.erreurs).toEqual([]);
     const h = jouer(HALTERE, progression, 'franc');
-    expect(h.x.reserveAffichee).toBe(0);
-    expect(h.x.gardeDeLigne).toBe(0);
+    expect(h.x.reserveAffichee).toBe(1);
+    expect(h.x.gardeDeLigne).toBe(1);
     expect(h.erreurs).toEqual([]);
   });
-  test('le soulevé jambes tendues à la barre, Franc : en-tête 1 et garde 1 ; le good morning en Franc : 0 (hors périmètre)', () => {
+  test('le soulevé jambes tendues à la barre, Franc : en-tête 1 et garde 1 ; le good morning en Franc : 1 aussi', () => {
     const r = jouer(JT, progression, 'franc');
     expect(r.x.reserveAffichee).toBe(1);
     expect(r.x.gardeDeLigne).toBe(1);
-    expect(jouer(GM, progression, 'franc').x.reserveAffichee).toBe(0);
+    expect(jouer(GM, progression, 'franc').x.reserveAffichee).toBe(1);
   });
   test('I241 étendu : une réserve du roumain sous 1 est une erreur ; le roumain aux haltères n\'en a pas', () => {
     const r = jouer(ROUMAIN, progression, 'franc');
@@ -159,7 +159,7 @@ describe('« ménager le dos » : le roumain sortait à 9 reps « jusqu\'au bout
     expect(ligne[0]).toMatchObject({ menage: true, reps: 9 });
     const k = T.cleDePlancherDe(cat, ROUMAIN);
     expect(k).toBe('jambes_tendues');
-    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage: 'normal', famille: null })).toBe(0);
+    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage: 'normal', famille: null })).toBe(1);
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage: 'normal', famille: k })).toBe(1);
     // la phrase du coach : le « jusqu'au bout » de la ligne de test disparaît pour « avec 1 en réserve »
     const phrase = (famille) => {

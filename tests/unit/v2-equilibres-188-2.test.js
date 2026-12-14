@@ -367,9 +367,9 @@ describe('188-2 — Tes priorités, combien de fois par semaine', () => {
     expect(c).not.toBeNull();
     expect(c.famille).toBe('frequence');
     expect(c.lignes).toEqual([{ libelle: 'Tractions', texte: '1 fois / sem.', cle: 'tractions' }]);
-    expect(c.repere).toMatch(/^Deux séances par semaine sur un mouvement donnent un peu plus de force \(Pelland, 2026\) ; la part due aux séries en plus et celle due à la pratique ne se séparent pas\. Pour la masse, à volume égal, aucune différence\. /);
+    expect(c.repere).toMatch(/^Une revue de 2026 \(Pelland\) trouve un effet réel de la fréquence sur la force et faible sur l’hypertrophie ; la part due aux séries en plus et celle due à la pratique ne se séparent pas\. Pour le muscle, la fréquence d’au moins deux fois par semaine reste le repère courant \(Schoenfeld, 2016\)\. /);
     expect(c.repere).not.toMatch(/indépendamment|Grgic/);
-    expect(JSON.stringify(c)).not.toMatch(/Schoenfeld/);       // Schoenfeld 2019 dit que la fréquence compte peu pour l'hypertrophie : pas pour la force
+    expect(JSON.stringify(c)).not.toMatch(/Schoenfeld,? 2019/);       // Schoenfeld 2019 dit que la fréquence compte peu pour l'hypertrophie : pas pour la force
   });
   test('⚠️ le seuil 1,5 des deux côtés : 11 séances sur 8 semaines (1,375) est un écart, 12 (1,5) n’en est pas un', () => {
     const treize = (k) => ({ tractions: [0, 2, 4].indexOf(k) >= 0 ? 3 : 0 });                  // tractions en B 3 semaines : 8 + 3 = 11

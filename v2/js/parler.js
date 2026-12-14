@@ -44,6 +44,19 @@
     alimentation: 'Je ne parle pas d’alimentation.',
     corps: 'Tu veux le travailler davantage ?',
     competence: 'Pas encore : je sais le noter, pas encore le construire.',
+    ouEnEst: 'Où tu en es',
+    luDans: 'lu dans tes séances',
+    pasDeDonnee: 'pas de donnée : je te demande',
+    viser: 'Viser cette figure',
+    visee: 'Tu la vises : retirer',
+    viseeDite: 'C’est noté : tu vises cette figure. Ton programme ne change pas encore.',
+    retireeDite: 'C’est retiré.',
+    derniereFois: 'dernière fois ',
+    figureSeulement: 'Je ne la construis pas encore dans ton programme : je te montre seulement où tu en es.',
+    sansBlocage: 'Ce sont des repères, pas des conditions : rien ne t’empêche de commencer.',
+    sansPrerequis: 'Les sources que j’ai lues ne citent aucun prérequis de force dans un autre mouvement.',
+    conseille: 'conseillé',
+    repereCourant: 'repère courant',
     horsListe: 'Je ne sais pas encore faire ça.',
     pourquoiEntete: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.',
     pourquoiSansHistorique: 'Pas encore d’historique sur cet exercice.',
@@ -73,7 +86,7 @@
   // ⚠️ copie de `controle.js` (prouvée identique par un test) : les listes que lit chaque intention.
   var LISTES_DE_L_INTENTION = {
     priorites: ['exercices_prioritaires', 'muscles_prioritaires'], duree: ['durees'], objectif: ['objectifs'], materiel: ['materiels'],
-    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits'], pourquoi: ['exercices_faits']
+    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits'], pourquoi: ['exercices_faits'], competence: ['figures']
   };
   var INTENTIONS = ['priorites', 'duree', 'seances', 'objectif', 'materiel', 'raides', 'programme', 'ecarter', 'objectif_charge', 'pourquoi', 'competence'];
 
@@ -113,7 +126,9 @@
       objectifs: cles(P.OBJECTIFS),
       materiels: cles(P.MATERIELS),
       zones_raides: cles(P.ZONES_RAIDES),
-      exercices_faits: exercicesFaits(parExercice, index)
+      exercices_faits: exercicesFaits(parExercice, index),
+      // 14/12/2026 — les figures que la personne peut viser (les échelles de `Modele.LIENS_DE_FIGURES` présentes au catalogue)
+      figures: index ? cles(racine.THModele.figuresVisables(index)) : []
     };
   }
 
@@ -200,8 +215,25 @@
       case 'programme':
         return { compris: { titre: 'Un programme' + (r.jours ? ', ' + r.jours + ' jours' : ''), sous: null },
                  texte: TEXTES.programme, puce: puce('programme', { jours: r.jours === undefined ? null : r.jours }) };
-      case 'competence':
-        return { compris: null, texte: TEXTES.competence, puce: null };
+      case 'competence': {
+        // 14/12/2026 — « je veux faire un muscle-up » : la carte DIT où en est la personne, échelle par échelle, lu dans ses séances
+        // (`c.ouEnEst(figure)` : `Modele.ouEnEstPourFigure`). Une échelle sans donnée se demande, elle ne compte jamais comme une faiblesse.
+        // Un lien muet (`c.muet` : 65 ans et plus, « Me ménager ») ne montre aucun repère ni conseil. Rien n'est écrit, aucune puce.
+        var oe = typeof c.ouEnEst === 'function' && r.cle ? c.ouEnEst(r.cle) : null;
+        if (!oe) return { compris: null, texte: TEXTES.competence, puce: null };
+        var jour = typeof c.jourEnTexte === 'function' ? c.jourEnTexte : function (d) { return String(d); };
+        var lignes = oe.lignes.map(function (l) {
+          return { titre: l.titre, valeur: l.fait ? l.fait.nom + ' · ' + TEXTES.derniereFois + jour(l.fait.date) : TEXTES.pasDeDonnee };
+        });
+        var conseils = c.muet ? [] : oe.lignes.map(function (l) {
+          var q = l.repere ? TEXTES.repereCourant + ' : ' + l.repere.n + ' ' + l.repere.unite : TEXTES.conseille;
+          return l.titre + ' : ' + q + ' (' + l.note + ')';
+        });
+        var notes = c.muet ? [] : (oe.lignes.length ? [TEXTES.sansBlocage] : [TEXTES.sansPrerequis]);
+        return { compris: null, texte: null, puce: null,
+                 echelles: { titre: oe.nom + ' : ' + TEXTES.ouEnEst.toLowerCase(), sous: TEXTES.luDans, lignes: lignes, conseils: conseils, notes: notes.concat([TEXTES.figureSeulement]),
+                            viser: { cle: r.cle, vise: c.figureVisee === r.cle } } };
+      }
       default:
         return { compris: null, texte: TEXTES.horsListe, puce: puce('profil') };
     }

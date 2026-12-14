@@ -32,7 +32,7 @@ const C = (globalThis as any).THControle;
 const MODELE = 'claude-haiku-5-5';
 const MAX_PAR_JOUR = 10;
 const DELAI_MODELE_MS = 20_000;   // 252 : la réflexion allonge la réponse
-const REPONSE_SANTE = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
+const REPONSE_SANTE = 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.';
 const MAX_PAR_JOUR_COMPRENDRE = 20;
 const REPONSE_BLOQUEE = 'Je n\'ai pas de réponse sûre : regarde la feuille Pourquoi.';
 
@@ -51,6 +51,7 @@ const CONSIGNE = 'Tu es le coach de TrainHub. Tu réponds à une question sur la
 // La consigne du mode `comprendre`. Ne pas la reformuler ici : la changer est une décision (11/12/2026).
 const CONSIGNE_COMPRENDRE = 'Tu ranges la demande d\'un pratiquant de musculation dans UNE intention de l\'outil, avec la clé de la liste qui ' +
   'correspond. `pourquoi` : la personne demande pourquoi le coach propose une charge sur un exercice (la clé est l\'exercice) ; tu ignores le nombre. ' +
+  '`competence` : la personne dit vouloir réussir une figure (muscle-up, planche, front lever…) ; la clé est la figure. ' +
   'Tu ne réponds rien d\'autre. Dans le doute, `hors_liste`. Tu ne choisis jamais une clé absente des listes.';
 
 function entetes(origine: string | null) {

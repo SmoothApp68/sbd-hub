@@ -33,11 +33,11 @@
     pectoraux:         { muscles: ['pectoraux'],                      lo: 10, hi: 20, gros: true },
     dos:               { muscles: ['grand_dorsal', 'haut_du_dos'],    lo: 10, hi: 22, gros: true },
     quadriceps:        { muscles: ['quadriceps'],                     lo: 8,  hi: 18, gros: true },
-    ischio_jambiers:   { muscles: ['ischio_jambiers'],                lo: 6,  hi: 16 },
-    fessiers:          { muscles: ['fessiers'],                       lo: 4,  hi: 14 },      // HYPOTHÈSE (voir l'en-tête)
+    ischio_jambiers:   { muscles: ['ischio_jambiers'],                lo: 6,  hi: 14 },      // 13/12/2026 : haut 16 → 14 (RP, séries directes)
+    fessiers:          { muscles: ['fessiers'],                       lo: 6,  hi: 14 },      // 13/12/2026 : plancher 4 → 6 (RP, séries directes) ; le haut reste une HYPOTHÈSE (voir l'en-tête)
     biceps:            { muscles: ['biceps'],                         lo: 8,  hi: 20 },
     triceps:           { muscles: ['triceps'],                        lo: 6,  hi: 14 },
-    deltoide_lateral:  { muscles: ['deltoide_lateral'],               lo: 8,  hi: 12 },      // 2 à 3 fois par semaine
+    deltoide_lateral:  { muscles: ['deltoide_lateral'],               lo: 8,  hi: 20 },      // 13/12/2026 : haut 12 → 20 (RP : 16 à 20 en haut de plage, séries directes) ; 2 à 3 fois par semaine
     deltoide_posterieur: { muscles: ['deltoide_posterieur'],          lo: 4,  hi: 12 },      // 0 possible si le dos est travaillé en prises serrées
     mollets:           { muscles: ['mollets'],                        lo: 8,  hi: 16 },
     abdominaux:        { muscles: ['abdominaux'],                     lo: 0,  hi: 12 }       // HYPOTHÈSE (voir l'en-tête)

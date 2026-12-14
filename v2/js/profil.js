@@ -547,6 +547,10 @@
     var v = profil && profil.objectif;
     return dansLaListe(OBJECTIFS, v) ? v : null;
   }
+  // 13/12/2026 (décision d'Aurélien du 11/12, 22 h 51) — « sans objectif » n'existe plus pour CONSTRUIRE : une personne sans objectif répondu
+  // (`objectifDe` rend `null`) reçoit un programme Muscle (hypertrophie). Le profil ne change pas (rien n'est écrit) ; seule la construction lit ceci.
+  var OBJECTIF_PAR_DEFAUT = 'muscle';
+  function objectifPourConstruire(profil) { return objectifDe(profil) || OBJECTIF_PAR_DEFAUT; }
 
 
   // ══ 225 — LES OBJECTIFS EN ENTRETIEN ═════════════════════════════════════════════════════════════════════════════════
@@ -878,7 +882,10 @@
                        'winter_arc',
                        // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (text NULL, v2_profiles_volume_programme, CHECK leger · standard ·
                        // charge) : lue par la construction du programme en Muscle (`THCibles`, réglage de volume). FACULTATIVE (`COLONNES_FACULTATIVES`).
-                       'volume_programme'];
+                       'volume_programme',
+                       // 14/12/2026 — la figure VISÉE (text NULL, un slug du catalogue, ex. `muscle_up`) : posée à un toucher dans « Parler au coach », retirée
+                       // par `null`. FACULTATIVE (`COLONNES_FACULTATIVES`) : absente en base, le profil se lit et s'écrit sans elle. Rien ne la lit encore.
+                       'figure_visee'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -927,6 +934,9 @@
   }
   // Le contrat d'un profil, ou `null` (pas de défi, ou une valeur illisible).
   function winterArcDe(profil) { return winterArcValide(profil && profil.winter_arc); }
+  // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`) : un slug du catalogue ou `null`. UNE validation, lue par l'écriture et l'accesseur.
+  function figureViseeValide(s) { return typeof s === 'string' && /^[a-z0-9_]{1,60}$/.test(s) ? s : null; }
+  function figureViseeDe(profil) { return figureViseeValide(profil && profil.figure_visee); }
   function champsEcrits(champs) {
     var src = champs || {}, sortie = {};
     CHAMPS_ECRITS.forEach(function (c) {
@@ -948,6 +958,11 @@
       // 13/12/2026 — le volume : une des trois clés du CHECK, jamais autre chose (un 23514 bloquerait l'envoi de tout le profil).
       if (c === 'volume_programme') {
         if (src[c] === null || dansLaListe(VOLUMES, src[c])) sortie[c] = src[c];
+        return;
+      }
+      // 14/12/2026 — la figure visée : un slug (lettres, chiffres, tiret bas) ou `null` (retirée) ; jamais autre chose.
+      if (c === 'figure_visee') {
+        if (src[c] === null || figureViseeValide(src[c]) !== null) sortie[c] = src[c];
         return;
       }
       // 194-1 — les zones raides : une liste de clés connues (`{}` = aucune) ; jamais autre chose (le CHECK refuserait la ligne entière).
@@ -1074,7 +1089,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', volume_programme: 'Ta façon de travailler'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', volume_programme: 'Ta façon de travailler', figure_visee: 'Ta figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -2619,7 +2634,7 @@
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
     DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
-    objectifDe: objectifDe, objectifGele: objectifGele,
+    objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
     TAILLE_MIN: TAILLE_MIN, TAILLE_MAX: TAILLE_MAX,
@@ -2655,7 +2670,7 @@
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
     doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
-    champsEcrits: champsEcrits, winterArcValide: winterArcValide, winterArcDe: winterArcDe,
+    champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, winterArcValide: winterArcValide, winterArcDe: winterArcDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
     fusionnerEnAttente: fusionnerEnAttente, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,

@@ -1173,6 +1173,16 @@ lieu de ~250. Quatre séances visibles au lieu d'une.
 
 Pas de ligne de rappel quand la semaine est vide : rien à rappeler.
 
+> **Delta du 13/12/2026 — « Ta semaine » (passe visuelle, maquette validée par Aurélien) : la ligne de rappel devient une carte résumé.**
+> `Rendu.rendreResumeSemaine` remplace `rendreRappel` : la silhouette des muscles de la semaine (de face, le dessin de `THSilhouettes`,
+> décoratif) et quatre chiffres — séries de travail, volume (`Modele.tonnesTexte`), durée, records (le violet des records, seulement s'il y en
+> a) —, puis « Le plus travaillé : » les trois premières zones de `faits.semaineDe(…).zones`. Un toucher ouvre le volume par muscle, comme le
+> rappel. La carte ne se dessine pas sur une semaine sans séance. Sous la date, la barre de Séances dit le nombre de séances comme un FAIT
+> (« 5 séances » : jamais une absence, un jour vide ni un bandeau de présence) ; la barre du volume garde ses séries de travail.
+> Chaque carte de séance ajoute sa durée et ses records à la ligne « N exercices · N séries de travail » (« · 62 min · 5 records », records en
+> violet). Le fait est `faits.resumeDeLaSemaine(c, seances)` : la SOMME des `detailDeLaSeance` (une séance en cours n'y est pas), jamais un
+> second calcul de volume, de durée ou de médaille. Test : `tests/unit/v2-ta-semaine.test.js`.
+
 **Dans Progression — le relevé complet**, avec toute la hauteur disponible.
 
 **La barre de semaine est identique dans les deux onglets**, calendrier compris. Passer de
@@ -2154,14 +2164,14 @@ qui mène au détail complet pour qui veut le contexte des autres exercices.
 
 ---
 
-## 7 septies bis. L'effort visé — « garde-en N » — décidé le 24/10/2026 (chantier 154)
+## 7 septies bis. L'effort visé — « réserve N » — décidé le 24/10/2026 (chantier 154)
 
-- **Pendant une semaine allégée ou une décharge** (24/10/2026, décision d'Aurélien, chantier 165) : ni « garde-en N » dans l'en-tête, ni « Il t'en restait combien ? » sous la dernière série. Une réserve notée là ne compte jamais. La feuille « Pourquoi » dit « Décharge, semaine k sur N » (décharge planifiée) ou « Semaine allégée » (carte acceptée).
+- **Pendant une semaine allégée ou une décharge** (24/10/2026, décision d'Aurélien, chantier 165) : ni « réserve N » dans l'en-tête, ni « Il t'en restait combien ? » sous la dernière série. Une réserve notée là ne compte jamais. La feuille « Pourquoi » dit « Décharge, semaine k sur N » (décharge planifiée) ou « Semaine allégée » (carte acceptée).
 
 Maquette : `maquette-effort-vise-v1.html` (elle fait foi pour les textes). Détail de la règle : MOTEUR §9.26.
 
-- **Où les puces et l'étiquette vivent (25/10/2026, décision d'Aurélien — 169)** : seulement là où la règle peut jouer (MOTEUR §9.26, `effortViseEligible`, la même fonction que le moteur) : **pas au poids du corps (palier 0), pas avec une aide (palier < 0)** — ni « garde-en N » ni « Il t'en restait combien ? ». Sous le bas de la zone, les puces restent (la série peut changer) et la phrase se tait. Sur un exercice dont la dernière ligne du coach est un test, l'étiquette dit la visée du test (V − 1). La garde dit sa sortie : « …On garde 30 kg : encore une fois au haut de ta zone et je teste plus lourd. »
-- **L'en-tête de l'exercice** : la première ligne de la consigne est suivie de l'étiquette « garde-en N » (grise, au contour ; jamais jaune : le jaune est la voix du moteur). Une fois par exercice, **jamais sur chaque ligne**. Rien en « Juste un carnet », en Édition, sans consigne, sur une durée, une distance, une dégressive.
+- **Où les puces et l'étiquette vivent (25/10/2026, décision d'Aurélien — 169)** : seulement là où la règle peut jouer (MOTEUR §9.26, `effortViseEligible`, la même fonction que le moteur) : **pas au poids du corps (palier 0), pas avec une aide (palier < 0)** — ni « réserve N » ni « Il t'en restait combien ? ». Sous le bas de la zone, les puces restent (la série peut changer) et la phrase se tait. Sur un exercice dont la dernière ligne du coach est un test, l'étiquette dit la visée du test (V − 1). La garde dit sa sortie : « …On garde 30 kg : encore une fois au haut de ta zone et je teste plus lourd. »
+- **L'en-tête de l'exercice** : la première ligne de la consigne est suivie de l'étiquette « réserve N » (grise, au contour ; jamais jaune : le jaune est la voix du moteur). Une fois par exercice, **jamais sur chaque ligne**. Rien en « Juste un carnet », en Édition, sans consigne, sur une durée, une distance, une dégressive.
 - **Le geste** : sous la **dernière série de travail validée**, quand toutes les lignes de travail de l'exercice sont validées, les puces « Il t'en restait combien ? » **0 · 1 · 2 · 3 et +** et « Passer ». Elles écrivent le ressenti de cette série (comme la feuille de l'effort). « Passer » ne se retient que pour la séance en cours et n'écrit rien. Une série qui a déjà un ressenti ou un RPE : pas de puces. L'écran ne décide rien : il lit `x.effortVise` du plan.
 - **La phrase** : après la réponse, sous la série, en gris, la phrase du coach quand la règle a parlé (MOTEUR §9.26) ; sinon rien. La question de réserve de la carte de repos (§17.2 bis) reste ce qu'elle est : elle écrit le même ressenti, sur la même série.
 
@@ -3865,7 +3875,7 @@ Le bloc « Groupe » (`#groupe-accueil-saisie`, doublon de l'accueil) ne s'affic
 l'en-tête est la liste des routines. Cache 300.
 
 ## Refonte « Vivant » — la séance en cours (173, 25/10/2026, décision d'Aurélien)
-Aucune donnée, aucune règle, aucun texte retiré : la forme change. (1) **La consigne du jour en héros** : « Aujourd'hui : 105 kg × 5. » devient, sous l'étiquette « AUJOURD'HUI » (CSS), la charge en Barlow Condensed 40 px `--accent`, « kg × » 24 px `--texte-2`, les reps 40 px `--texte` ; « garde-en N » à droite, contour ambre. Le texte reste dans le DOM mot pour mot (`aria-label` = la phrase complète). Les autres formes (« 130 kg × 4 sur les 2 dernières séries », « Le cran au-dessus », temps, distance, élastique, « ≈ » de la 163, décharge) gardent leur phrase, en Condensed 22 px (`.consigne-grande`). (2) « Si ça passe… » : bulle `--panneau-2`, la charge × reps en gras ambre. (3) Une série validée s'allume : fond vert ~11 %, numéro et case ✓ pleins `--reussi`, le mot « fait » dans la colonne effort si elle est vide (animation de la coche 200 ms, coupée par `prefers-reduced-motion`). (4) La réaction du coach : texte `--texte`, liseré ambre de 3 px à gauche. (5) Le chrono de repos : chiffres ambre, barre ambre de 4 px. Cache 302.
+Aucune donnée, aucune règle, aucun texte retiré : la forme change. (1) **La consigne du jour en héros** : « Aujourd'hui : 105 kg × 5. » devient, sous l'étiquette « AUJOURD'HUI » (CSS), la charge en Barlow Condensed 40 px `--accent`, « kg × » 24 px `--texte-2`, les reps 40 px `--texte` ; « réserve N » à droite, contour ambre. Le texte reste dans le DOM mot pour mot (`aria-label` = la phrase complète). Les autres formes (« 130 kg × 4 sur les 2 dernières séries », « Le cran au-dessus », temps, distance, élastique, « ≈ » de la 163, décharge) gardent leur phrase, en Condensed 22 px (`.consigne-grande`). (2) « Si ça passe… » : bulle `--panneau-2`, la charge × reps en gras ambre. (3) Une série validée s'allume : fond vert ~11 %, numéro et case ✓ pleins `--reussi`, le mot « fait » dans la colonne effort si elle est vide (animation de la coche 200 ms, coupée par `prefers-reduced-motion`). (4) La réaction du coach : texte `--texte`, liseré ambre de 3 px à gauche. (5) Le chrono de repos : chiffres ambre, barre ambre de 4 px. Cache 302.
 
 ## Refonte « Vivant » — la Progression (§7 bis.14, 173, 25/10/2026, décision d'Aurélien)
 Mêmes données, mêmes textes : (1) un chiffre héros par carte qui en a un (le mois : « 13 t » 38 px puis « 14 » 26 px en Condensed ; le poids de corps 42 px, sa variation en `--donnees`) ; (2) les liserés dorés retirés (les cartes ressortent par leur surface) ; (3) le volume par muscle en barres horizontales `--donnees` (largeur proportionnelle au plus grand, le nombre à droite) ; (4) le dernier record : étoile et pastille « RECORD » `--record`, la charge × reps en gras ; (5) les courbes lisent les jetons (`--donnees` pour la série principale, `--record` pour la ligne du meilleur atteint) — il n'y a pas de Chart.js dans l'app : ce sont des SVG, colorés par classes CSS ; (6) « Peser » sur la carte du poids de corps (la même feuille que la ligne « Poids » du Profil) et « Tous mes exercices » sous les trois derniers exercices de « Par exercice » (la même destination que la porte du Profil, qui reste).

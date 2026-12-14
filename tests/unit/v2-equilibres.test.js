@@ -115,7 +115,7 @@ describe('la fenêtre : 4 semaines et 12 séances, sinon rien', () => {
 describe('le repère et la tendance', () => {
   test('le repère est une pratique de coach, jamais un risque de blessure', () => {
     const c = constat(Eq.analyser(rapportHorizontal(50, 100)), 'tp-horizontal');
-    expect(c.repere).toMatch(/^En musculation, beaucoup de coachs visent/);
+    expect(c.repere).toMatch(/^Repère de l’app, non démontré\u00a0: viser/);
     expect(c.repere).not.toMatch(/blessure|risque|danger/i);
   });
   test('la tendance sur l’année, quand elle existe', () => {

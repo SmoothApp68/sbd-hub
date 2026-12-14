@@ -501,8 +501,33 @@
   function gabaritDeForce(catalogue, p, ok, debutant) {
     if (p.famille === false || specialite(p.objectif).programme.gabarit !== 'familles') return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     if (!ok('squat_barre') || !ok('developpe_couche_barre')) return null;
-    var base = FAMILLES[p.objectif][bornerJours(p.jours)];
+    var jours = bornerJours(p.jours);
+    if (debutant && jours >= DEBUTANT_JOURS_ACCESSOIRES) return debutantEnAccessoires(p.objectif, jours);
+    var base = FAMILLES[p.objectif][jours];
     return debutant ? pourDebutant(base) : base;
+  }
+  // 14/12/2026, décision d'Aurélien du 12/12 (15 h 11) : un débutant qui choisit 5 ou 6 jours garde TROIS séances complètes (les lifts en
+  // 3 × 5, la semaine à 3 jours) ; les jours en plus sont des séances d'accessoires LÉGERS (2 séries), jamais plus de séries de lifts. Convention de
+  // coachs [C] : le novice standard fait 3 jours de corps entier, ≥ 1 jour entier entre deux (Rippetoe, SbS) ; aucune source ne donne 5-6 jours à un novice.
+  // Les séances lourdes se glissent entre les légères (jours TYPES : lundi, mercredi, vendredi quand la semaine le permet).
+  var DEBUTANT_JOURS_ACCESSOIRES = 5;
+  var LEGERES = [
+    ['Accessoires haut', [acc('incline', 'S', 2, 10), acc('rowing', 'S', 2, 10), acc('elev_lat', 'I', 2, 15), acc('curl', 'I', 2, 12)]],
+    ['Accessoires bas', [acc('presse', 'S', 2, 10), acc('leg_curl', 'I', 2, 12), acc('mollets', 'I', 2, 15)]],
+    ['Accessoires tronc', [acc('abdos', 'T', 2, 10), acc('arriere', 'I', 2, 15), acc('triceps', 'I', 2, 12)]]
+  ];
+  function debutantEnAccessoires(objectif, jours) {
+    var lourdes = pourDebutant(FAMILLES[objectif][3]), legeres = LEGERES.slice(0, jours - 3);
+    // 5 jours : lourde, légère, lourde, lourde, légère · 6 jours : lourde, légère, lourde, légère, lourde, légère.
+    var ordre = jours === 5 ? [lourdes[0], legeres[0], lourdes[1], lourdes[2], legeres[1]]
+                            : [lourdes[0], legeres[0], lourdes[1], legeres[1], lourdes[2], legeres[2]];
+    return ordre;
+  }
+  // La phrase du coach (un fait, jamais une alerte) quand le débutant a demandé 5 ou 6 jours ; `null` sinon.
+  function phraseDuDebutantAccessoires(catalogue, entree) {
+    var p = entree || {};
+    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
+    return 'Pour débuter, 3 séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
   }
   function pourDebutant(gabarit) {
     return gabarit.map(function (rt) {
@@ -2319,6 +2344,7 @@
     CARTE_JOURS: CARTE_JOURS,
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
+    phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas,

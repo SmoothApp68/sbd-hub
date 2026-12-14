@@ -17518,7 +17518,8 @@
     } else if (local.exercices.length) {
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
-      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length);
+      // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
+      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree);
     }
     if (!rts.length) {
       construit = null;

@@ -75,8 +75,9 @@ describe('PR 2 — la grille : la sortie finale de la construction', () => {
     });
   });
 
-  test('les cas connus du diagnostic : fessiers au-dessus de 20 en Force à 6 séances (affiché, K), tirage/poussée à 0,56-0,58 (bloquant)', () => {
-    expect(toutes.some(({ c, f }) => c.objectif === 'force' && c.jours === 6 && f.id === 'I302' && f.muscle === 'fessiers')).toBe(true);
+  test('les cas connus du diagnostic : fessiers plus au-dessus de 20 en Force à 6 séances depuis le 14/12 (affiché, K), tirage/poussée à 0,56-0,58 (bloquant)', () => {
+    // 14/12/2026 : le jour 6 de Force n'a plus ni presse ni hip thrust (FORCE-5-6-JOURS) : les fessiers ne dépassent plus 20 en Force à 6 séances.
+    expect(toutes.some(({ c, f }) => c.objectif === 'force' && c.jours === 6 && f.id === 'I302' && f.muscle === 'fessiers')).toBe(false);
     expect(toutes.some(({ c, f }) => c.objectif === 'muscle' && f.id === 'I303' && f.statut === 'bloquant')).toBe(true);
   });
 

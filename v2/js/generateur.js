@@ -176,6 +176,14 @@
   var HAUT_DU_CORPS = ['Haut du corps', [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
   var BAS_DU_CORPS = ['Bas du corps', [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];
 
+  // 14/12/2026 — FORCE à 5 et 6 jours, entraîné (recherche + contradicteur : recherche/FORCE-5-6-JOURS-*). Aucune source ne demande une exposition de lift de
+  // plus [S : à volume égal, la fréquence ne change presque rien à la force, Ralston 2018] et le minimum de 3 à 6 séries lourdes par lift est déjà tenu à 4 jours ;
+  // les jours en plus restent donc des jours d'ACCESSOIRES, mais ils se règlent sur la semaine : le couché y revient déjà 3 fois (B, A en reprise, C prise serrée) et
+  // le squat lourd ouvre la semaine suivante. Le jour 5 est donc à dominante TIRAGE (pas d'incliné ni d'écarté) ; le jour 6 charge les ischios, les mollets et le tronc,
+  // sans presse ni hip thrust (le geste du squat, la veille du squat lourd). Convention [K], dite comme telle ; Les deux garde ses jours (le muscle y est le but).
+  var HAUT_DU_CORPS_FORCE = ['Haut du corps', [['rowing', 'S'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['elev_lat', 'I'], ['curl', 'I'], ['triceps', 'I']]];
+  var BAS_DU_CORPS_FORCE = ['Bas du corps', [['leg_curl', 'I'], ['leg_curl', 'I'], ['mollets', 'I'], ['abdos', 'T']]];
+
   var F_QUATRE = [
     ['Jour A', [lourde('squat', 's', 4, 4), reprise('c', 'mix', 4, 6), acc('rowing', 'S', 3, 8), acc('elev_lat', 'I', 2, 15)]],
     ['Jour B', [lourde('couche', 'c', 4, 4), ROUMAIN(3), acc('tirage_vertical', 'S', 3, 7), acc('triceps', 'I', 2, 10)]],
@@ -196,8 +204,8 @@
           ['Jour B', [lourde('couche', 'c', 4, 4), reprise('s', 'mix', 4, 6), ROUMAIN(3), acc('tirage_vertical', 'S', 3, 7)]],
           ['Jour C', [lourde('charniere', 'd', 3, 3), SERREE, acc('arriere', 'I', 2, 15), acc('triceps', 'I', 2, 10)]]],
       4: F_QUATRE,
-      5: F_QUATRE.concat([HAUT_DU_CORPS]),
-      6: F_QUATRE.concat([HAUT_DU_CORPS, BAS_DU_CORPS])
+      5: F_QUATRE.concat([HAUT_DU_CORPS_FORCE]),
+      6: F_QUATRE.concat([HAUT_DU_CORPS_FORCE, BAS_DU_CORPS_FORCE])
     },
     les_deux: {
       2: [['Jour A', [grosse('squat', 's', 4, 2, 6), acc('tirage_vertical', 'S', 3, 9), acc('militaire', 'S', 3, 9), acc('leg_curl', 'I', 3, 12)]],

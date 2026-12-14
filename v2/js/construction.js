@@ -268,7 +268,6 @@
 
     // I314 — autant de séances que de jours, jamais une séance vide (sauf plafond annoncé : au-delà de JOURS_MAX).
     var jours = G.bornerJours(e.jours);
-    if (objectif === 'forme') jours = Math.min(jours, G.FORME_JOURS_MAX);      // le plafond annoncé de Forme
     if (e.jours !== undefined && routines.length !== jours && !calisthenie)
       pousse('I314', 'bloquant', 'logique', routines.length + ' séances pour ' + jours + ' jours.');
     routines.forEach(function (rt) { if (!liste(rt.exercices).length) pousse('I314', 'bloquant', 'logique', '« ' + rt.nom + ' » est vide.', { routine: rt.nom }); });

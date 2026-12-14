@@ -126,7 +126,7 @@
   // tirage, porté, gainage), 2-3 séries « en gardant 2 à 3 reps » (OMS 2020, ANSES : du renforcement au moins 2 fois par semaine).
   // Pas de figure, pas d'échec. La durée de séance du profil raccourcit comme pour les autres objectifs.
   // 65 ans et plus (`entree.plus65 === true`, lu sur `date_naissance` ; inconnue : rien de deviné) : un exercice d'équilibre en plus.
-  var FORME_JOURS_MAX = 3;
+  var FORME_SEANCES_PLEINES = 3;
   function tenue(motif, role, n, secondes) { return pl(motif, role, { n: n, reps: null, duree: secondes }); }
   function forme(nom, i) {
     // 03/12/2026 (décision 167) — CHAQUE séance porte un tirage horizontal (le rowing) ; le tirage vertical reste aux séances A et C, avant lui.
@@ -137,15 +137,37 @@
                 tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
     return [nom, places];
   }
+  // 14/12/2026 (décision d'Aurélien du 11/12 : « Forme : recommander 2-3 séances ; au-delà, des séances plus courtes » ; recherche/FORME-ET-SANTE-2026-12-14.md :
+  // aucune source ne chiffre un volume de santé, le plancher OMS est 2 jours) : à 4, 5 ou 6 jours, le choix de la personne est GARDÉ et le travail de trois séances
+  // (mêmes mouvements, mêmes séries, jamais plus) est RÉPARTI sur N séances plus courtes, comme pour le débutant. Un mouvement n'est jamais deux fois dans la même séance.
+  function repartirLaForme(trois, n) {
+    var seances = [];
+    for (var s = 0; s < n; s++) seances.push([]);
+    var motifs = [];
+    trois.forEach(function (rt) { rt[1].forEach(function (pl) { if (motifs.indexOf(pl[0]) < 0) motifs.push(pl[0]); }); });
+    var k = 0;
+    motifs.forEach(function (m) {
+      trois.forEach(function (rt) { rt[1].forEach(function (pl) { if (pl[0] === m) seances[k++ % n].push(pl); }); });
+    });
+    var noms = ['Séance A', 'Séance B', 'Séance C', 'Séance D', 'Séance E', 'Séance F'];
+    return seances.map(function (places, i) { return [noms[i], places]; });
+  }
+  function phraseDeLaSemaineDeForme(entree) {
+    var p = entree || {};
+    var n = bornerJours(p.jours);
+    if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false || n <= FORME_SEANCES_PLEINES) return null;
+    return 'Tu en as choisi ' + n + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
+  }
   function gabaritDeForme(p) {
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false) return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
-    var n = Math.min(bornerJours(p.jours), FORME_JOURS_MAX);
-    var noms = ['Corps entier A', 'Corps entier B', 'Corps entier C'].slice(0, n);
-    return noms.map(function (nom, i) {
-      var rt = forme(nom, i);
-      if (p.plus65 === true) rt[1].push(tenue('forme_equilibre', 'T', 2, 30));
-      return rt;
+    var n = bornerJours(p.jours);
+    var noms = ['Corps entier A', 'Corps entier B', 'Corps entier C'].slice(0, Math.min(n, FORME_SEANCES_PLEINES));
+    var trois = noms.map(function (nom, i) { return forme(nom, i); });
+    var rts = n > FORME_SEANCES_PLEINES ? repartirLaForme(trois, n) : trois;
+    rts.forEach(function (rt, i) {
+      if (p.plus65 === true && i < FORME_SEANCES_PLEINES) rt[1].push(tenue('forme_equilibre', 'T', 2, 30));     // la même dose d'équilibre qu'à 3 séances
     });
+    return rts;
   }
 
   // ── 193-2 — LES FAMILLES DE FORCE (Force = powerlifting, Les deux = powerbuilding), 2 à 6 jours ──────────────
@@ -2401,6 +2423,7 @@
     genererCalisthenie: genererCalisthenie,
     seancesDeCalisthenie: seancesDeCalisthenie,
     phraseDeLaSemaineDeCalisthenie: phraseDeLaSemaineDeCalisthenie,
+    phraseDeLaSemaineDeForme: phraseDeLaSemaineDeForme,
     verifierCalisthenie: verifierCalisthenie,
     PHRASE_SANS_BARRE: PHRASE_SANS_BARRE,
     avertissementsCalisthenie: avertissementsCalisthenie,
@@ -2436,7 +2459,7 @@
     mentionsDeLigne: mentionsDeLigne,
     zonesQueChargeLExercice: zonesQueChargeLExercice,
     zonesQuiEcartentLaMarche: zonesQuiEcartentLaMarche,
-    FORME_JOURS_MAX: FORME_JOURS_MAX, joursDuProgramme: joursDuProgramme, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
+    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDuRaccourci: exemptsDuRaccourci,

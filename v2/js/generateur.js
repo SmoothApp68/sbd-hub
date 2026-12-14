@@ -2201,7 +2201,7 @@
     [['cal_poussee', 'dips_torse'], ['cal_charniere', 'pont_fessier']],
     [['cal_rowing', 'rowing_inverse'], ['cal_pompes', 'pompes']]
   ];
-  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 4, CAL_FIGURE_SECONDES = 10, CAL_REPS_FIGURE = 3;
+  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 6, CAL_SEANCES_SANS_ACCES = 4, CAL_FIGURE_SECONDES = 10, CAL_REPS_FIGURE = 3;
   var CAL_FIGURE_PAR_DEFAUT = 'front_lever';
   var CAL_ZONES_BRAS_TENDUS = ['coude', 'epaule'];
   var PHRASE_SANS_BARRE = 'Pour progresser en tirage, il te faut une barre ou des anneaux.';
@@ -2265,13 +2265,39 @@
     return { exercise_slug: slug, motif: motif, role: role, series: series, reps: reps, prioritaire: false, menage: !!menage,
              barre_fixe: demandeUneBarreFixe(slug, catalogue[slug]), groupe_superset: null };
   }
+  // 14/12/2026 — CALISTHÉNIE À 5 ET 6 SÉANCES (décision d'Aurélien du 14/12 sur la maquette de nuit ; recherche/calisthenie-modeles/R-MODELES-5-6-SEANCES.md :
+  // aucun programme de figures à 5-6 séances n'est publié, tout est CONVENTION [K]). Jusqu'à 4 séances : le corps entier d'avant. À 5 séances : deux jours de
+  // figure (les séances 1 et 3, jamais consécutives), entre eux des jours sans figure ; à 6 : les 5 plus une séance FACULTATIVE sans figure (la semaine reste
+  // valide à 4). « Sans statique à bras tendus » ne veut pas dire sans effort sur coudes et poignets (pompes, dips, tractions). Aucun accès d'office :
+  // moins d'un an de pratique, 65 ans et plus et « Me ménager » restent à 4 séances au plus (le coach le DIT) ; la personne qui a plus d'un an et choisit 5 ou 6 les reçoit.
+  // Volumes indicatifs [K] : environ 8 à 12 séries par semaine et par groupe (tirage 12, poussée 12, jambes 9).
+  var CAL_SEMAINE_LONGUE = [
+    { nom: 'Haut A', figure: true, paires: [[['cal_tirage', CAL_SERIES], ['cal_poussee', CAL_SERIES]]] },
+    { nom: 'Bas A', figure: false, paires: [[['cal_jambes', CAL_SERIES], ['cal_charniere', CAL_SERIES]]] },
+    { nom: 'Haut B', figure: true, paires: [[['cal_rowing', CAL_SERIES], ['cal_pompes', CAL_SERIES]]] },
+    { nom: 'Bas B', figure: false, paires: [[['cal_jambes', CAL_SERIES], ['cal_tirage', 2]]] },
+    { nom: 'Volume haut', figure: false, paires: [[['cal_tirage', 2], ['cal_pompes', CAL_SERIES]], [['cal_poussee', CAL_SERIES]]] },
+    { nom: 'Bas léger (facultatif)', figure: false, paires: [[['cal_jambes', 2], ['cal_charniere', 2]]] }
+  ];
+  // Combien de séances la calisthénie construit : ce que la personne demande, borné ; 4 au plus sans accès (débutant, 65 ans et plus, « Me ménager »).
+  function seancesDeCalisthenie(p) {
+    var demande = Math.max(2, Math.min(CAL_SEANCES_MAX, bornerJours(p.jours)));
+    var sansAcces = racine.THProfil.estDebutant(p) || p.plus65 === true || p.menager_prudent === true;
+    return sansAcces ? Math.min(demande, CAL_SEANCES_SANS_ACCES) : demande;
+  }
+  // La phrase du coach (un fait) quand la semaine demandée est plus longue que celle construite ; `null` sinon.
+  function phraseDeLaSemaineDeCalisthenie(entree) {
+    var p = entree || {};
+    if (specialite(p.objectif).programme.gabarit !== 'calisthenie' || bornerJours(p.jours) <= seancesDeCalisthenie(p)) return null;
+    return 'Ta semaine compte ' + seancesDeCalisthenie(p) + ' séances : 5 ou 6 viennent avec plus d’un an de pratique, sans « Me ménager » et avant 65 ans.';
+  }
   function genererCalisthenie(catalogue, entree) {
     var p = entree || {};
     var faits = p.faits || {}, ecartes = liste(p.ecartes);
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var departs = departDeCalisthenie(p.depart_calisthenie);
     var bras = liste(p.menager).some(function (z) { return contient(CAL_ZONES_BRAS_TENDUS, z); });
-    var n = Math.max(2, Math.min(CAL_SEANCES_MAX, bornerJours(p.jours)));
+    var n = seancesDeCalisthenie(p);
     var figure = bras ? null : figureDeLaPersonne(catalogue, faits, ecartes, ok);
     // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`, décision d'Aurélien, MOTEUR « Delta du 14/12/2026 ») : la marche où la personne en est sur
     // l'échelle visée prend la place de la figure STATIQUE d'habitude (UNE figure à la fois ; les tractions, dips et le reste du programme ne changent pas : le bloc s'AJOUTE à eux), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
@@ -2298,12 +2324,12 @@
         }
       });
     });
-    var routines = [];
+    var routines = [], complementsPoses = [];
     for (var k = 0; k < n; k++) {
-      var ex = [];
+      var ex = [], longue = n >= 5 ? CAL_SEMAINE_LONGUE[k] : null;
       // Jamais deux séances de suite (dans l'ordre de la semaine) : une séance sur deux, et au plus 3 par semaine. Avec 3 ou 4 séances,
       // deux figures ; avec 2, une. Les jours exacts de la personne ne sont pas connus : l'ordre des séances est ce qui se lit.
-      if (figure && k % 2 === 0 && k < CAL_FIGURE_JOURS * 2) {
+      if (figure && (longue ? longue.figure : (k % 2 === 0 && k < CAL_FIGURE_JOURS * 2))) {
         // une tenue en secondes : `duree_cible_s`, jamais `reps` ; une marche en répétitions (la figure visée, muscle-up) : 3 reps explosives
         var enTemps = figure.mesure === 'temps';
         var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
@@ -2311,20 +2337,23 @@
         ex.push(lf);
       }
       var groupe = 0;
-      for (var i = 0; i < CAL_PAIRES.length; i++) {
-        var paire = CAL_PAIRES[(i + k) % CAL_PAIRES.length];
+      var paires = longue ? longue.paires : CAL_PAIRES.map(function (pr) { return pr.map(function (m) { return [m[0], CAL_SERIES]; }); });
+      for (var i = 0; i < paires.length; i++) {
+        var paire = longue ? paires[i] : paires[(i + k) % paires.length];
         var lignes = paire.map(function (m) {
           var mc = marches[m[0]];
-          return mc ? ligneCalisthenie(catalogue, mc.slug, m[0], 'S', CAL_SERIES, mc.depart ? CAL_REPS_DEPART : CAL_REPS, menages[m[0]].menage, p.objectif) : null;
+          return mc ? ligneCalisthenie(catalogue, mc.slug, m[0], 'S', m[1], mc.depart ? CAL_REPS_DEPART : CAL_REPS, menages[m[0]].menage, p.objectif) : null;
         }).filter(Boolean);
         if (lignes.length === 2) { groupe += 1; lignes[0].groupe_superset = lignes[1].groupe_superset = groupe; }
         lignes.forEach(function (l) { ex.push(l); });
       }
       complements.forEach(function (c) {
         if (ex.some(function (l) { return l.exercise_slug === c.slug; })) return;
+        if (longue && (!ex.some(function (l) { return l.motif === c.motif; }) || contient(complementsPoses, c.slug))) return;   // la semaine longue : le complément suit sa place, UNE fois dans la semaine
+        complementsPoses.push(c.slug);
         ex.push(ligneCalisthenie(catalogue, c.slug, c.motif, 'T', 2, 3, menages[c.motif].menage, p.objectif));
       });
-      var rt = { nom: 'Corps entier ' + 'ABCD'.charAt(k), exercices: liste(ex) };
+      var rt = { nom: longue ? longue.nom : 'Corps entier ' + 'ABCD'.charAt(k), exercices: liste(ex) };
       routines.push(rt);
     }
     return routines;
@@ -2362,6 +2391,8 @@
 
   var api = {
     genererCalisthenie: genererCalisthenie,
+    seancesDeCalisthenie: seancesDeCalisthenie,
+    phraseDeLaSemaineDeCalisthenie: phraseDeLaSemaineDeCalisthenie,
     verifierCalisthenie: verifierCalisthenie,
     PHRASE_SANS_BARRE: PHRASE_SANS_BARRE,
     avertissementsCalisthenie: avertissementsCalisthenie,

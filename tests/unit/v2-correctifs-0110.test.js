@@ -88,16 +88,18 @@ describe('49-U18 — le fichier de cas', () => {
   });
 
   // 163 (24/10/2026, décision d'Aurélien) — INVERSÉ : le rang 4 « sans chiffre » n'existe plus pour un exercice en kg.
-  // Une machine sans charge connue au-dessus propose le pas du matériel (5 kg), APPROCHÉE : « ≈ 37 kg ».
+  // Une machine sans charge connue au-dessus propose le pas du matériel (5 kg), APPROCHÉE : « ≈ 37 kg » (à 64 kg : 69).
   test('V01 : un test sans charge connue se dit « ≈ » le pas du matériel (§10.2 bis, plus de « cran au-dessus » sans chiffre)', () => {
     // 13/12/2026 : V01 rejoué à +2 reps partout (son haut de zone est 12 depuis les zones 9-12 : à 10 reps il progresse encore, sans test).
     const c0 = F.cas.filter((x) => x.id === 'V01')[0];
-    const c = Object.assign({}, c0, { seances: c0.seances.map((s) => Object.assign({}, s, { series: s.series.map((r) => Object.assign({}, r, { reps: r.reps + 2 })) })) });
+    // 13/12/2026 (C6, I68 amendé) : à 32 kg, le cran de 37 kg (+16 %, 6 reps d'écart) n'est plus un test tenable à 12 reps ; V01 est rejoué à 64 kg (charges × 2), cran de 69 kg
+    // (+7,8 %, 3 reps d'écart) : même matériel, même pas de 5 kg, même « ≈ ».
+    const c = Object.assign({}, c0, { seances: c0.seances.map((s) => Object.assign({}, s, { palier: s.palier * 2, series: s.series.map((r) => Object.assign({}, r, { reps: r.reps + 2, charge_kg: r.charge_kg * 2 })) })) });
     const k = consigneDuCas(c);
-    expect(k.haut.charge).toBe(37);
+    expect(k.haut.charge).toBe(69);
     expect(k.haut.approchee).toBe(true);
     const l = M.libellesConsigne(k, c.avant);
-    expect(l.jaune[1]).toBe('puis \u2248' + NB + '37' + NB + 'kg' + NB + '×' + NB + '7 sur la dernière série');
+    expect(l.jaune[1]).toBe('puis \u2248' + NB + '69' + NB + 'kg' + NB + '×' + NB + '7 sur la dernière série');
   });
 });
 

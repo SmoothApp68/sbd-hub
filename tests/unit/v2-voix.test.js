@@ -319,6 +319,22 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     });
   });
 
+  // (f bis) C6 (13/12/2026, I68 amendé) — le cran qu'aucun test ne tiendrait : « De 9 à 11,5 kg, c'est +28 % : environ 10 reps d'écart. Je ne propose pas de test à ce cran : les
+  // reps montent d'abord. » — jouée en feuille, à deux références de date, pour que la garde des mots interdits (« échec »,
+  // « bravo »…) la couvre.
+  (() => {
+    const jours = ['2026-09-23', '2026-09-30', '2026-10-07'];
+    const seances = jours.map((j) => ({ debut: j + 'T18:00:00+00:00', palier: 9,
+      series: [1, 2, 3].map(() => ({ charge_kg: 9, reps: 12, rpe: null, ressenti: null, role: 'palier' })) }));
+    const k = M.consignePour(seances, '2026-10-10T10:00:00+00:00', { reglage: 'franc', equipement: 'machine', correction: null, mesure: 'charge_reps',
+      salle: { materiel: 'machine', charges: [7, 9, 11.5, 14] } });
+    ['2026-10-10T10:00:00+00:00', '2026-10-09T10:00:00+00:00'].forEach((ref) => {
+      const l = M.libellesConsigne(k, ref);
+      noter('cran intenable', 'C6 ' + ref, l.jaune.concat([l.gris]), [jours[2] + 'T18:00:00+00:00'], ref);
+      noter('cran intenable', 'C6 ' + ref, textesDe(M.pourquoiConsigne(k, 'franc', ref)), [jours[2] + 'T18:00:00+00:00'], ref);
+    });
+  })();
+
   // (g) MOTEUR §12.9 (49-U13) — le compteur de stagnation : la phrase des 14
   // cas, et des meilleurs décimaux, de 4 à 12 séances, avec et sans « plus long
   // que d'habitude ».
@@ -715,7 +731,11 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // INVERSÉ le 25/11/2026 (« Les chutes », §9.2 ter) : « Je ne compte pas la dernière série » n'existe plus ; la phrase de la dernière série tombée (« Dernière série à 10 : tu restes à … ») est bien jouée.
     expect(vues.filter((v) => v.famille === 'chute' && /Je ne compte pas la dernière série/.test(v.phrase)).length).toBe(0);
     expect(vues.filter((v) => v.famille === 'chute' && /Dernière série à \d+ : (?:tu restes à |ta cible, )/.test(v.phrase.replace(/[\u00a0\u202f]/g, ' '))).length)
-      .toBeGreaterThanOrEqual(14);
+      .toBeGreaterThanOrEqual(12);   // 13/12/2026 (C6) : 14 → 12, le cas H015 (haltères 8 → 10 kg, +25 %) n'a plus de test à remplacer par « tenir » : il est joué sous « cran intenable »
+    // C6 — la phrase du cran intenable est jouée (les deux cas, en feuille) et la garde des mots interdits la couvre.
+    const intenables = vues.filter((v) => v.famille === 'cran intenable' && /Je ne propose pas de test à ce cran\s*:\s*les reps montent d'abord\./.test(v.phrase.replace(/[\u00a0\u202f]/g, ' ')));
+    expect(intenables.length).toBeGreaterThanOrEqual(2);
+    intenables.forEach((v) => expect(v.phrase).not.toMatch(/échec|bravo/i));
     // 20/11/2026 : 1 — la note « le coach en calcule 4 » n'existe plus (chaque ligne a sa marche).
     expect(vues.filter((v) => v.source === 'plan 49-U10').length).toBe(1);
     // Sans ces phrases, la règle des dates ne serait jamais éprouvée.

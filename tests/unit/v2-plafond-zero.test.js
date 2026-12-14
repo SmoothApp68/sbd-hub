@@ -251,9 +251,11 @@ describe('T-A1 / T-A1b — le yo-yo : machine pas 5, 20×2 ; 25×0 ; 20×2 …',
 });
 
 describe('T-A2 / T-A2b / T-A3 / T-A3b — ce que remplace le plafond', () => {
+  // 13/12/2026 (C6, I68 amendé) : l'historique de 24 kg passe de 10 à 12 reps. Le test à 26,5 kg (+10 %, 4 reps d'écart) n'est tenable qu'avec 12 − 4 = 8 ≥ 7 ;
+  // à 10 reps (10 − 4 = 6) il n'était plus proposé et la fixture n'atteignait plus la tenue après zéro. Même chemin, mêmes attendus.
   const histoireDuTest = (z) => {
-    const t = (i) => seanceN(i, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3)]);
-    return [t(0), seanceN(1, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3), brute(z, 0)])];
+    const t = (i) => seanceN(i, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3)]);
+    return [t(0), seanceN(1, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3), brute(z, 0)])];
   };
   const O = { equipement: 'barre' };
   test('T-A2 : un test proposé à 26,5 après un zéro à 26,5 → tenue 24 ; haut nul ; fondement minimal (I57/I61/I62/I68 par construction)', () => {
@@ -328,8 +330,8 @@ describe('T-A15 / T-A18 — idempotence, non-régression, jamais « mord toujour
 });
 
 describe('T-A10 (I2) — le compteur de stagnation : une tenue imposée ne compte pas (mutation n)', () => {
-  const R = (i) => seanceN(i, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3)]);
-  const gr = [R(0), seanceN(1, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3), brute(26.5, 0)]), R(2), R(3), R(4)];
+  const R = (i) => seanceN(i, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3)]);
+  const gr = [R(0), seanceN(1, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3), brute(26.5, 0)]), R(2), R(3), R(4)];
   const cpt = (k) => M.compteurDe(M.contratDe(gr.slice(0, k), undefined, 'charge_reps', { reglage: 'normal', equipement: 'barre' }), avantN(k),
     { reglage: 'normal', equipement: 'barre', toutes: true });
   test('la consigne reçue par les séances 2 et 3 est la tenue (fixture qui déclenche le chemin)', () => {
@@ -362,8 +364,8 @@ describe('le plan — pendant la tenue après un zéro : I155, I154 étendu, puc
     const p = T.planDeSeance(e);
     return { p, e, x: p.exercices[0], c };
   }
-  const R = (i) => seanceN(i, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3)]);
-  const gr = [R(0), seanceN(1, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3), brute(26.5, 0)])];
+  const R = (i) => seanceN(i, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3)]);
+  const gr = [R(0), seanceN(1, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3), brute(26.5, 0)])];
   test('T-A2 : un test proposé puis plafond → verifierPlan vert (I57/I61/I62/I68/I155), aucune ligne de test, aucun effort visé, aucune carte « Au max »', () => {
     const { p, e, x } = planDe(gr);
     expect(x.consigne.etat).toBe('tenue_apres_zero');
@@ -443,8 +445,8 @@ describe('le plan — séance en cours : gris vidé (I156), silences compris (T-
   }
   const grises = (x) => (x.lignes || []).filter((l) => !l.validee && l.type !== 'chauffe').map((l) => l.prerempli && l.prerempli.charge_kg);
   test('une tenue après un zéro : aucune ligne non validée préremplie à Ch (26,5) ni au-dessus ; aucune erreur', () => {
-    const R = (i) => seanceN(i, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3)]);
-    const gr = [R(0), seanceN(1, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3), brute(26.5, 0)])];
+    const R = (i) => seanceN(i, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3)]);
+    const gr = [R(0), seanceN(1, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3), brute(26.5, 0)])];
     const { p, e, x } = planAvec(gr);
     expect(x.consigne.etat).toBe('tenue_apres_zero');
     grises(x).forEach((g) => expect(g === null || g < 26.5).toBe(true));
@@ -477,8 +479,8 @@ describe('le plan — séance en cours : gris vidé (I156), silences compris (T-
     expect(grises(a.x).some((g) => g !== null)).toBe(true);
   });
   test('parisRates muet quand le plafond mord (mutation l) : plan-level, `entrees.parisRates` posé', () => {
-    const R = (i) => seanceN(i, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3)]);
-    const gr = [R(0), seanceN(1, [brute(24, 10, R3), brute(24, 10, R3), brute(24, 10, R3), brute(26.5, 0)])];
+    const R = (i) => seanceN(i, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3)]);
+    const gr = [R(0), seanceN(1, [brute(24, 12, R3), brute(24, 12, R3), brute(24, 12, R3), brute(26.5, 0)])];
     const avecPari = planAvec(gr, { parisRates: { dc: { n: 2, charge: 24, reps: 10 } } });
     expect(avecPari.x.consigne.etat).toBe('tenue_apres_zero');
     expect(avecPari.x.parisRates || null).toBeNull();
@@ -612,8 +614,8 @@ describe('« Tenter » : le libellé se lit sur `sans` (T-A17), le geste substit
     return { p, e, x: p.exercices[0], c };
   }
   const R3b = { ressenti: 'reste_3_plus' };
-  const hist = () => [seanceN(0, [brute(24, 10, R3b), brute(24, 10, R3b), brute(24, 10, R3b)]),
-    seanceN(1, [brute(24, 10, R3b), brute(24, 10, R3b), brute(24, 10, R3b), brute(26.5, 0)])];
+  const hist = () => [seanceN(0, [brute(24, 12, R3b), brute(24, 12, R3b), brute(24, 12, R3b)]),
+    seanceN(1, [brute(24, 12, R3b), brute(24, 12, R3b), brute(24, 12, R3b), brute(26.5, 0)])];
   const tente = [{ geste: 'cran_zero_tente', slug: 'dc', rang: 0 }];
 
   test('T-A17 : le bouton restitue la charge de `sans` (ligne, ou haut ≥ Ch), jamais Ch par défaut ; I159 vert', () => {
@@ -681,8 +683,8 @@ describe('t10 — `suivantes` est borné à SUIVANTES_MAX (le contrat ne grossit
 
 describe('t6 — §9.14 : la réaction série par série se tait pendant la tenue après un zéro', () => {
   test('la même série (24 × 16) : la consigne d\'avant plafond réagit, la tenue ne dit rien', () => {
-    const R = (i) => seanceN(i, [brute(24, 10, { ressenti: 'reste_3_plus' }), brute(24, 10, { ressenti: 'reste_3_plus' }), brute(24, 10, { ressenti: 'reste_3_plus' })]);
-    const gr = [R(0), seanceN(1, [brute(24, 10, { ressenti: 'reste_3_plus' }), brute(24, 10, { ressenti: 'reste_3_plus' }), brute(24, 10, { ressenti: 'reste_3_plus' }), brute(26.5, 0)])];
+    const R = (i) => seanceN(i, [brute(24, 12, { ressenti: 'reste_3_plus' }), brute(24, 12, { ressenti: 'reste_3_plus' }), brute(24, 12, { ressenti: 'reste_3_plus' })]);
+    const gr = [R(0), seanceN(1, [brute(24, 12, { ressenti: 'reste_3_plus' }), brute(24, 12, { ressenti: 'reste_3_plus' }), brute(24, 12, { ressenti: 'reste_3_plus' }), brute(26.5, 0)])];
     const k = M.consigneDExercice(gr, undefined, avantN(2), Object.assign({}, OPT, { equipement: 'barre' })).consigne;
     expect(k.etat).toBe('tenue_apres_zero');
     const faites = [{ charge_kg: 24, reps: 18, rpe: null, ressenti: 'reste_3_plus' }];

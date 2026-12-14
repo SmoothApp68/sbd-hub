@@ -93,7 +93,9 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
     expect(garde(consigne('couche', 80, 11, [[80, 12, 12, 'reste_0']]))).toBe(true);
   });
   test('curl machine témoin, 30 × 13 sans marge : test, inchangé (visée 0, R = V)', () => {
-    const k = consigne('curl', 30, 11, [[30, 12, 13, 'reste_0']], { options: { equipement: 'machine' } });
+    // 13/12/2026 (C6, I68 amendé) : à 30 kg, le cran de la machine (5 kg, +17 %, 7 reps d'écart) n'est pas tenable à 12 reps : aucun test, la fixture ne prouvait plus la capacité.
+    // Le témoin se joue à 60 kg (cran +8 %, 3 reps d'écart : tenable), le même cas pour la capacité : visée 0, R = V.
+    const k = consigne('curl', 60, 11, [[60, 12, 13, 'reste_0']], { options: { equipement: 'machine' } });
     expect(k.etat).toBe('test_propose');
     expect(k.fondement.capacite).toBeUndefined();
   });

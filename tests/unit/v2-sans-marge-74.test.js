@@ -145,11 +145,13 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
     'u1|rowing_divergent_un_bras_machine#0': {etat: 'test_propose', zone: 'hypertrophie', palier: 73, niveau: 12, ligne: {charge: 73, vise: 12}, haut: {charge: null, vise: 9, k: 1}},
     'u1|rowing_divergent_un_bras_machine#3': {etat: 'test_propose', zone: 'hypertrophie', palier: 79, niveau: 12, ligne: {charge: 79, vise: 12}, haut: {charge: null, vise: 9, k: 1}}
   };
-  // 13/12/2026 (C6, I68 amendé) — UN TEST N'EST PROPOSÉ QUE S'IL EST TENABLE : à 4,6 kg × 16, le test à 6,8 kg (+48 %, 19 reps d'écart) demanderait
-  // 13 + 19 = 32 reps à 4,6 kg, au-delà du haut + 6 (26). Aucun test : les reps montent (17), puis la consigne tient. Un cas réel sur 79 ; le fichier
+  // 13/12/2026 (C6, I68 amendé) — UN TEST N'EST PROPOSÉ QUE S'IL EST TENABLE : à 4,6 kg × 16, le test à 6,8 kg (+48 %, 18 reps d'écart) : 16 − 18 < plancher (8). Aucun test : les reps montent (17). Deux cas réels sur 79 ; le fichier
   // de référence ne se retouche pas. Prend le pas sur les tables ci-dessus.
   const TENABLE_C6 = {
-    'u1|elevation_laterale_poulie#6': { etat: 'progression', zone: 'series_longues', palier: 4.6, niveau: 16, ligne: { charge: 4.6, vise: 17 }, haut: null }
+    'u1|elevation_laterale_poulie#6': { etat: 'progression', zone: 'series_longues', palier: 4.6, niveau: 16, ligne: { charge: 4.6, vise: 17 }, haut: null },
+    // Le cas réel d'Aurélien : développé incliné haltères 64 × 11 → 72 kg (+12,5 %, 5 reps d'écart) : 11 − 5 = 6 reps à 64 kg, sous le plancher du test (7).
+    // Avant, `tenue_apres_chute` (garde de la chute) ; le test n'est plus proposé : les reps montent d'abord (12), aucune ligne haute. Attendu inversé.
+    'u1|developpe_couche_incline_haltere#9': { etat: 'progression', zone: 'hypertrophie', palier: 64, niveau: 11, ligne: { charge: 64, vise: 12 }, haut: null }
   };
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
     const attendu = (c) => TENABLE_C6[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;

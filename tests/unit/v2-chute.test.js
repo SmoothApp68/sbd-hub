@@ -31,6 +31,9 @@ const forme = (k) => {
 };
 const consigne = (c) => M.consignePour(c.seances, c.avant,
   { reglage: c.reglage, equipement: c.equipement, correction: null });
+// 13/12/2026 (C6, I68 amendé, ATTENDU INVERSÉ — le fichier ne se retouche pas) : H015, haltères de 8 kg à 10 reps, cran suivant 10 kg (+25 %, 9 reps d'écart) : 10 − 9 = 1 est sous le
+// plancher du test (4) : le coach ne propose plus ce test, donc la chute n'a plus de test à remplacer par « tenir » ; les reps montent d'abord (11). Seul cas des 23 touché.
+const ATTENDU_C6 = { H015: { etat: 'progression', zone: ['mix', 6, 8], niveau: 10, ligne: [8, 11], haut: null } };
 
 describe('§9.2 bis — les 23 cas du simulateur', () => {
   test('le fichier a 23 cas : 15 changent, 8 témoins', () => {
@@ -42,7 +45,7 @@ describe('§9.2 bis — les 23 cas du simulateur', () => {
     test(c.id + ' — ' + c.titre, () => {
       const k = consigne(c);
       // La consigne, champ par champ, à l'octet (JSON).
-      expect(JSON.stringify(forme(k))).toBe(JSON.stringify(c.attendu.consigne));
+      expect(JSON.stringify(forme(k))).toBe(JSON.stringify(ATTENDU_C6[c.id] || c.attendu.consigne));
       // La chute repérée, par son rang parmi les séries au palier.
       expect(k.fondement.chute ? k.fondement.chute.rang : null).toBe(c.attendu.chute_rang);
     });

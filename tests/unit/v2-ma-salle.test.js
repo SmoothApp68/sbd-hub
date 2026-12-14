@@ -279,14 +279,21 @@ describe('§10 bis — le curl EZ à 30 kg, la plus lourde de la salle (le cas r
     expect(r2.attente.charges[0]).toBe(32.5);
   });
 
-  test('sous la plus lourde : le test vise la barre déclarée juste au-dessus (25 → 30, jamais 27,5)', () => {
-    const hist = [
-      { seance: { id: 'S2', debut: jour('10-10') }, series: [brute(25, 12), brute(25, 12), brute(25, 12)] },
-      { seance: { id: 'S1', debut: jour('10-06') }, series: [brute(25, 11), brute(25, 11), brute(25, 11)] }];
-    expect(M.consigneDExercice(hist, undefined, AVANT, O).consigne.haut.charge).toBe(27.5);
-    const c = M.consigneDExercice(hist, undefined, AVANT, Object.assign({ salle: salleEZ() }, O)).consigne;
+  // 13/12/2026 (C6, I68 amendé) : 25 → 30 kg (+20 %, 7 reps d'écart) n'est plus tenable à 12 reps (12 − 7 < 8, une isolation) : aucun test, les reps montent.
+  // Le discriminant (la barre DÉCLARÉE au-dessus, jamais 27,5) se joue avec une barre déclarée à 28 kg (+12 %, 4 reps d'écart : 12 − 4 = 8, tenable).
+  const hist25 = [
+    { seance: { id: 'S2', debut: jour('10-10') }, series: [brute(25, 12), brute(25, 12), brute(25, 12)] },
+    { seance: { id: 'S1', debut: jour('10-06') }, series: [brute(25, 11), brute(25, 11), brute(25, 11)] }];
+  test('sous la plus lourde : le test vise la barre déclarée juste au-dessus (25 → 28, jamais 27,5)', () => {
+    expect(M.consigneDExercice(hist25, undefined, AVANT, O).consigne.haut.charge).toBe(27.5);
+    const c = M.consigneDExercice(hist25, undefined, AVANT, Object.assign({ salle: { materiel: 'barre_ez', charges: [10, 15, 20, 25, 28], isolation: true } }, O)).consigne;
     expect(c.etat).toBe('test_propose');
-    expect(c.haut.charge).toBe(30);
+    expect(c.haut.charge).toBe(28);
+  });
+  test('C6 — la barre déclarée à 30 kg (+20 %) n’est pas tenable à 12 reps : aucun test, les reps montent d’abord', () => {
+    const c = M.consigneDExercice(hist25, undefined, AVANT, Object.assign({ salle: salleEZ() }, O)).consigne;
+    expect(c).toMatchObject({ etat: 'progression', haut: null, ligne: { charge: 25, vise: 13 } });
+    expect(c.fondement.cranGros).toMatchObject({ intenable: true, de: 25, vers: 30 });
   });
 });
 
@@ -301,11 +308,25 @@ describe('§10 bis — les haltères, arrondis aux charges déclarées', () => {
   // Une salle aux haltères de 2,5 en 2,5 jusqu'à 25 kg : les paires 5, 10 … 50.
   const salle = () => salleForgee({ ma_salle: { halteres: { max: 25, pas: 2.5 } } }, 'developpe_couche_haltere', INDEX);
 
-  test('DISCRIMINANT — le test au pas déclaré (45), pas au pas de l’historique (44)', () => {
-    expect(M.consigneDExercice(histo([12, 12, 12]), undefined, AVANT, DH).consigne.haut.charge).toBe(44);
+  // 13/12/2026 (C6, I68 amendé) : 40 → 45 kg (+12,5 %, 5 reps d'écart) n'est plus un test tenable à 12 reps sur un haltère d'isolation (12 − 5 < 8). Le discriminant
+  // (le pas déclaré, pas celui de l'historique) se joue à 60 kg : 64 au pas de l'historique (4), 65 au pas déclaré (paires de 5, haltères jusqu'à 40) ; +8 % : 3 reps d'écart, tenable.
+  const histoLourd = (derniere) => [
+    { seance: { id: 'S4', debut: jour('10-10') }, series: derniere.map((r) => brute(60, r)) },
+    { seance: { id: 'S3', debut: jour('10-06') }, series: [brute(56, 12), brute(56, 12), brute(56, 12)] },
+    { seance: { id: 'S2', debut: jour('10-02') }, series: [brute(52, 12), brute(52, 12), brute(52, 12)] },
+    { seance: { id: 'S1', debut: jour('09-28') }, series: [brute(48, 12), brute(48, 12), brute(48, 12)] }];
+  const salleLourde = () => salleForgee({ ma_salle: { halteres: { max: 40, pas: 2.5 } } }, 'developpe_couche_haltere', INDEX);
+  test('DISCRIMINANT — le test au pas déclaré (65), pas au pas de l’historique (64)', () => {
+    expect(M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, DH).consigne.haut.charge).toBe(64);
+    const c = M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, Object.assign({ salle: salleLourde() }, DH)).consigne;
+    expect(c.etat).toBe('test_propose');
+    expect(c.haut.charge).toBe(65);
+    expect(c.ligne.charge).toBe(60);
+  });
+  test('C6 — 40 → 45 kg (+12,5 %) n’est pas tenable à 12 reps : aucun test, les reps montent d’abord', () => {
     const c = M.consigneDExercice(histo([12, 12, 12]), undefined, AVANT, Object.assign({ salle: salle() }, DH)).consigne;
-    expect(c.haut.charge).toBe(45);
-    expect(c.ligne.charge).toBe(40);
+    expect(c).toMatchObject({ etat: 'progression', haut: null, ligne: { charge: 40, vise: 13 } });
+    expect(c.fondement.cranGros).toMatchObject({ intenable: true, de: 40, vers: 45 });
   });
 
   test('une charge de travail que la salle n’a pas (42, une autre salle) s’arrondit en dessous (40)', () => {

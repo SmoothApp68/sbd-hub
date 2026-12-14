@@ -5204,22 +5204,6 @@
     sansCoach: 'Sans coach cette fois'
   });
 
-  // La feuille « J'ai mal » : ses phrases, la voix du coach.
-  function feuilleDouleur(nom) {
-    var T = TEXTES_DOULEUR;
-    return {
-      titre: nom + ' : tu as mal',
-      phrase: 'Pour aujourd’hui, ' + nom + ' est sans coach : il ne comptera pas comme un recul.',
-      choix: [
-        { cle: 'alleger', texte: T.alleger, sous: T.allegerSous },
-        { cle: 'position', texte: T.position, sous: T.positionSous },
-        { cle: 'frere', texte: T.frere, sous: null },
-        { cle: 'arreter', texte: T.arreter, sous: T.arreterSous }
-      ],
-      securite: T.securite
-    };
-  }
-
   // La carte de reprise : ses phrases, sans question (§20.2). « Comme avant »
   // dit la consigne normale ; « Plus léger, plus de reps » la ligne du repli,
   // seulement s'il existe.
@@ -15105,7 +15089,6 @@
     repliDeLaRepriseLongue: repliDeLaRepriseLongue,
     consignePlusLegere: consignePlusLegere,
     repliDeReprise: repliDeReprise,
-    feuilleDouleur: feuilleDouleur,
     carteRepriseTextes: carteRepriseTextes,
     texteRepriseAvant: texteRepriseAvant,
     texteRepriseLeger: texteRepriseLeger,

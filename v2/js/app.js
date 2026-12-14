@@ -7384,8 +7384,7 @@
       if (b.action === 'reps') champs.reps = b.valeur;
       if (b.action === 'charge') champs.charge_kg = b.valeur;
       seance = Seance.modifierSerie(seance, iExo, iSerie, champs);
-      if (b.action === 'manquee' || b.action === 'mal') seance = Seance.marquerManquee(seance, iExo, iSerie);
-      if (b.action === 'mal') seance = Seance.marquerDouleur(seance, iExo);
+      if (b.action === 'manquee') seance = Seance.marquerManquee(seance, iExo, iSerie);
       await apresGeste();
       await observerSerie(iExo, iSerie);
       return;
@@ -7410,18 +7409,9 @@
     if (b.action === 'garder') await compterUnOui(slug, e.q.genre);
     if (b.action === 'charge') seance = Seance.modifierSerie(seance, iExo, iSerie, { charge_kg: b.valeur });
     if (b.action === 'reps') seance = Seance.modifierSerie(seance, iExo, iSerie, { reps: b.valeur });
-    // 0 rep : « manquée » écrit la série comme une tentative manquée (le chemin de `echec` à 0 rep, `palier.js`), « J'ai eu mal »
-    // aussi, et ouvre le geste « J'ai mal » de l'exercice.
-    if (b.action === 'manquee' || b.action === 'mal') seance = Seance.marquerManquee(seance, iExo, iSerie);
-    // PR 2 (MOTEUR §9.42) — « J'ai eu mal » POSE LA MARQUE « douleur » DANS LE GESTE, avant la feuille : fermer la feuille laissait une
-    // série `echec` à 0 rep sans marque, que la règle du zéro rep aurait lue comme un échec. Une douleur ne devient jamais « je baisse ».
-    if (b.action === 'mal') seance = Seance.marquerDouleur(seance, iExo);
+    // 0 rep : « manquée » écrit la série comme une tentative manquée (le chemin de `echec` à 0 rep, `palier.js`).
+    if (b.action === 'manquee') seance = Seance.marquerManquee(seance, iExo, iSerie);
     await validerSerie(iExo, iSerie, { sansQuestion: true });
-    if (b.action === 'mal') {
-      var iBloc = -1;
-      Modele.blocsDeSeance(seance, local.exercices).forEach(function (bl, n) { if (iBloc < 0 && indicesDe(bl).indexOf(iExo) >= 0) iBloc = n; });
-      if (iBloc >= 0) ouvrirFeuilleBloc('douleur', iBloc, iExo);
-    }
   }
 
   async function validerSerie(iExo, iSerie, options) {
@@ -12622,25 +12612,6 @@
       return Rendu.rendreFeuilleMachinePrise(cible, vueMachinePrise(blocs, iBloc, cibleExo));
     }
 
-    // §9.20 — « J'ai mal » : la marque se pose AU CHOIX (51-3 bis, D4) — un
-    // « J'ai mal » touché par erreur, refermé sans choisir, ne change rien.
-    // « Un frère » marque, puis reprend la liste de §9.19.
-    if (quoiFeuille === 'douleur') {
-      return Rendu.rendreFeuilleDouleur(cible, {
-        textes: Moteur.feuilleDouleur(Modele.nommer(index, seance.exercices[cibleExo].exercise_slug)),
-        surChoix: function (cle) {
-          seance = Seance.marquerDouleur(seance, cibleExo);
-          if (cle === 'frere') {
-            feuille = { quoi: 'freres', iBloc: iBloc, cibleExo: cibleExo };
-            return apresGeste().then(rendreFeuille);
-          }
-          // « Alléger », « Changer de position », « Arrêter cet exercice » :
-          // la personne fait — rien n'est validé à sa place.
-          fermerVoile();
-          return apresGeste();
-        }
-      });
-    }
     if (quoiFeuille === 'freres') {
       return Rendu.rendreFeuilleMachinePrise(cible,
         Object.assign(vueMachinePrise(blocs, iBloc, cibleExo), { tard: null, titre: 'Un frère' }));
@@ -12654,15 +12625,6 @@
         rendreFeuille();
       };
     };
-    // §9.20 — « J'ai mal » ouvre la feuille, dans le même voile ; la marque
-    // attend le choix (51-3 bis, D4).
-    var jaiMal = function (iExo) {
-      return function () {
-        feuille = { quoi: 'douleur', iBloc: iBloc, cibleExo: iExo };
-        rendreFeuille();
-      };
-    };
-
     // PR 2 — « SANS COACH CETTE FOIS » / « REMETTRE LE COACH » : le geste explicite de la personne, sur TOUT exercice de la séance. Il pose la
     // marque de silence (`Seance.marquerSansCoach`, sans douleur) ou la retire (`retirerSansCoach`, jamais une douleur) ; le geste s'écrit dans
     // `sessions.gestes` (mesure). `null` quand l'occurrence porte déjà une douleur : elle est déjà sans coach, et n'a pas d'inverse.
@@ -13513,7 +13475,7 @@
     }
     if (feuille.quoi === 'bloc' || feuille.quoi === 'exercice' ||
         feuille.quoi === 'supprimer' || feuille.quoi === 'machine' ||
-        feuille.quoi === 'douleur' || feuille.quoi === 'freres') return rendreFeuilleDeviation(cible, index);
+        feuille.quoi === 'freres') return rendreFeuilleDeviation(cible, index);
 
     var exo = seance.exercices[feuille.iExo];
     if (!exo) return;

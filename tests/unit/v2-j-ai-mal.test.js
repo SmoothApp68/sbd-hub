@@ -256,21 +256,6 @@ describe('51-3 — la zone suivante en reps et la condition de la carte', () => 
 // ══ 3. LES PHRASES ═══════════════════════════════════════════════════════════
 
 describe('51-3 — les phrases de §9.20', () => {
-  test('la feuille « J’ai mal » : le titre, la phrase, quatre choix, la phrase de sécurité telle quelle', () => {
-    const f = M.feuilleDouleur('Squat (Barre)');
-    expect(f.titre).toBe('Squat (Barre) : tu as mal');
-    expect(f.phrase).toBe('Pour aujourd’hui, Squat (Barre) est sans coach : il ne comptera pas comme un recul.');
-    expect(f.choix.map((q) => q.texte)).toEqual(['Alléger', 'Changer de position', 'Un frère', 'Arrêter cet exercice']);
-    expect(f.securite).toBe('Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, demande l’avis d’un kiné ou d’un médecin.');
-    expect(f.securite).not.toMatch(/sur 10/);
-  });
-
-  test('aucun diagnostic, aucune localisation, aucun conseil médical : rien d’autre que la sécurité', () => {
-    const f = M.feuilleDouleur('X');
-    const tout = [f.titre, f.phrase, f.securite].concat(f.choix.map((q) => q.texte + ' ' + (q.sous || ''))).join(' ');
-    expect(tout).not.toMatch(/tendin|entorse|déchir|inflamm|genou|épaule|dos|glace|anti-?inflam|repos complet/i);
-  });
-
   test('la carte de reprise : trois choix, sans question', () => {
     const c = CAS.neutralite.find((x) => x.id === 'N01');
     const se = M.sansPalierRetenues(contrat(c), {});
@@ -468,26 +453,6 @@ describe('51-3 — I35 : la carte de reprise, et « Plus léger » par le repli'
 
 // ══ 6. 51-3 BIS (D4) — LA MARQUE SE POSE AU CHOIX ═════════════════════════════
 
-describe('51-3 bis — la marque se pose au choix, jamais à l’ouverture de la feuille', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-  const corps = APP.match(/^  function rendreFeuilleDeviation\b[\s\S]*?^  }/m)[0];
-
-  test('⚠️ DISCRIMINANT — ouvrir « J’ai mal » ne marque rien : la porte n’ouvre que la feuille', () => {
-    const porte = corps.match(/var jaiMal = function \(iExo\) \{[\s\S]*?\n    \};/)[0];
-    expect(porte).not.toMatch(/marquerDouleur|apresGeste/);
-    expect(porte).toMatch(/feuille = \{ quoi: 'douleur'/);
-  });
-
-  test('chacun des quatre choix marque, AVANT d’agir (le frère compris)', () => {
-    const feuilleDouleur = corps.slice(corps.indexOf("if (quoiFeuille === 'douleur')"), corps.indexOf("if (quoiFeuille === 'freres')"));
-    const surChoix = feuilleDouleur.slice(feuilleDouleur.indexOf('surChoix'));
-    expect(surChoix.indexOf('Seance.marquerDouleur(seance, cibleExo)')).toBeGreaterThan(-1);
-    expect(surChoix.indexOf('Seance.marquerDouleur')).toBeLessThan(surChoix.indexOf("cle === 'frere'"));
-  });
-});
-
 describe('202 — I113 : la douleur répétée (2 séances avec douleur en 42 jours ou plus)', () => {
   const planAvec = (nb, frere) => {
     const { se } = decor(['x']);
@@ -576,8 +541,8 @@ describe('202 — I113 : la douleur répétée (2 séances avec douleur en 42 jo
 
 describe('« J’ai mal » est retiré du produit', () => {
   const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8');
-  test('aucun appelant ne passe plus le geste (rendu.js garde une lecture morte de vue.surJaiMal)', () => {
-    ['v2/js/app.js', 'v2/js/assistant.js'].forEach((f) => expect(lire(f)).not.toMatch(/surJaiMal/));
+  test('aucun appelant ne passe plus le geste ', () => {
+    ['v2/js/app.js', 'v2/js/assistant.js', 'v2/js/rendu.js'].forEach((f) => expect(lire(f)).not.toMatch(/surJaiMal|rendreFeuilleDouleur|feuilleDouleur/));
   });
   test('aucune occurrence n’est jamais douloureuse, même sur une série portant `douleur: true`', () => {
     expect(S.occurrenceDouloureuse({ douleur: true, series: [{ douleur: true }] })).toBe(false);

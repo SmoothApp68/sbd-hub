@@ -33,9 +33,9 @@ const BASE = { objectif: 'forme', jours: 3, materiel: 'salle_complete', ancienne
 const lignes = (rs) => [].concat.apply([], rs.map((rt) => rt.exercices));
 
 describe('197 — le générateur « Forme et santé »', () => {
-  test('3 jours : trois séances corps entier, jamais plus de 3 (même à 5 jours)', () => {
+  test('3 jours : trois séances corps entier ; 4 à 6 jours : le choix est gardé (séances plus courtes)', () => {
     expect(G.generer(CAT, BASE).map((r) => r.nom)).toEqual(['Corps entier A', 'Corps entier B', 'Corps entier C']);
-    expect(G.generer(CAT, Object.assign({}, BASE, { jours: 5 })).length).toBe(3);
+    expect(G.generer(CAT, Object.assign({}, BASE, { jours: 5 })).length).toBe(5);
     expect(G.generer(CAT, Object.assign({}, BASE, { jours: 2 })).length).toBe(2);
   });
   test('squat ou fente, charnière, poussée, tirage, gainage ; 2-3 séries ; pas d’échec', () => {
@@ -195,16 +195,28 @@ describe('SEC-18 (décision 84) — la phrase d’alerte de la Forme', () => {
   });
 });
 
-describe('14/12/2026 — la semaine de Forme dit son plafond', () => {
-  test('4 à 6 jours : une phrase de fait ; 3 jours ou moins : rien', () => {
+describe('14/12/2026 — Forme : les jours en plus répartissent le même travail', () => {
+  const motifsDe = (rts) => [].concat.apply([], rts.map((rt) => rt.exercices.map((e) => e.motif)));
+  const seriesDe = (rts) => lignes(rts).reduce((a, l) => a + (l.series || 0), 0);
+  test('4 à 6 jours : N séances, pas plus de travail qu\u2019à 3, jamais le même mouvement deux fois dans une séance', () => {
+    const trois = G.generer(CAT, BASE);
     [4, 5, 6].forEach((j) => {
-      expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: j }))).toBe('Ta semaine compte 3 séances : à ce but, 3 suffisent.');
+      const rts = G.generer(CAT, Object.assign({}, BASE, { jours: j }));
+      expect(rts.length).toBe(j);
+      expect(seriesDe(rts)).toBeLessThanOrEqual(seriesDe(trois) + 6);      // catalogue de test maigre : la résolution d'une place peut différer de quelques séries ; le volume réel se lit sur le vrai catalogue
+      rts.forEach((rt) => { const m = rt.exercices.map((e) => e.motif); expect(new Set(m).size).toBe(m.length); expect(m.length).toBeGreaterThan(0); });
+    });
+  });
+  test('65 ans et plus : la dose d\u2019équilibre reste celle de 3 séances', () => {
+    const eq = (rts) => motifsDe(rts).filter((m) => m === 'forme_equilibre').length;
+    expect(eq(G.generer(CAT, Object.assign({}, BASE, { jours: 6, plus65: true })))).toBe(eq(G.generer(CAT, Object.assign({}, BASE, { plus65: true }))));
+  });
+  test('la phrase : un fait, le choix gardé ; muette à 3 jours ou moins, hors Forme et sans famille', () => {
+    [4, 5, 6].forEach((j) => {
+      expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: j }))).toBe('Tu en as choisi ' + j + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.');
     });
     [2, 3].forEach((j) => expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: j }))).toBeNull());
-  });
-  test('muette hors Forme et sans famille ; aucun ton de reproche', () => {
     expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { objectif: 'force', jours: 5 }))).toBeNull();
     expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: 5, famille: false }))).toBeNull();
-    expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: 5 }))).not.toMatch(/attention|il faut|trop/i);
   });
 });

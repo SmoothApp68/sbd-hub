@@ -214,11 +214,11 @@ describe('PR 2 — chaque contrôle détecte sa faute (mutations)', () => {
     expect(valide(prog('militaire', 'developpe_militaire_barre'), e0()).filter((x) => x.id === 'I313')).toHaveLength(0);
   });
 
-  test('I314 : 3 séances pour 4 jours, une séance vide — bloquants ; Forme plafonnée à 3 : annoncé, accepté', () => {
+  test('I314 : 3 séances pour 4 jours, une séance vide — bloquants ; Forme garde le choix de jours (14/12)', () => {
     const un = (nom) => ({ nom, exercices: [l('squat_barre', 'squat', 'P', 3, 8)] });
     expect(valide([un('A'), un('B'), un('C')], entreeDe({ jours: 4 })).filter((x) => x.id === 'I314')).toHaveLength(1);
     expect(valide([un('A'), { nom: 'B', exercices: [] }, un('C'), un('D')], entreeDe({ jours: 4 })).filter((x) => x.id === 'I314')).toHaveLength(1);
-    expect(valide([un('A'), un('B'), un('C')], entreeDe({ jours: 5, objectif: 'forme' })).filter((x) => x.id === 'I314')).toHaveLength(0);
+    expect(valide([un('A'), un('B'), un('C'), un('D'), un('E')], entreeDe({ jours: 5, objectif: 'forme' })).filter((x) => x.id === 'I314')).toHaveLength(0);   // Forme garde le choix (14/12)
   });
 
   test('I317 : jambes lourdes deux jours de suite — affiché (Force, moins de 5 séances) ; jamais en hypertrophie ni à 5 séances', () => {

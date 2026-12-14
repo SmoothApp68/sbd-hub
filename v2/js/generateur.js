@@ -137,6 +137,13 @@
                 tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
     return [nom, places];
   }
+  // 14/12/2026 (recherche/FORME-ET-SANTE-2026-12-14.md : aucune source ne chiffre un volume de santé ; le plancher OMS est 2 jours, les essais lus 2 à 3 fois par
+  // semaine) : la semaine de Forme reste à 3 séances au plus, mais le coach le DIT (avant, 4 à 6 jours demandés devenaient 3 séances sans un mot). Un fait [K].
+  function phraseDeLaSemaineDeForme(entree) {
+    var p = entree || {};
+    if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false || bornerJours(p.jours) <= FORME_JOURS_MAX) return null;
+    return 'Ta semaine compte ' + FORME_JOURS_MAX + ' séances : à ce but, ' + FORME_JOURS_MAX + ' suffisent.';
+  }
   function gabaritDeForme(p) {
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false) return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     var n = Math.min(bornerJours(p.jours), FORME_JOURS_MAX);
@@ -2393,6 +2400,7 @@
     genererCalisthenie: genererCalisthenie,
     seancesDeCalisthenie: seancesDeCalisthenie,
     phraseDeLaSemaineDeCalisthenie: phraseDeLaSemaineDeCalisthenie,
+    phraseDeLaSemaineDeForme: phraseDeLaSemaineDeForme,
     verifierCalisthenie: verifierCalisthenie,
     PHRASE_SANS_BARRE: PHRASE_SANS_BARRE,
     avertissementsCalisthenie: avertissementsCalisthenie,

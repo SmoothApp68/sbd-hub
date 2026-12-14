@@ -194,3 +194,17 @@ describe('SEC-18 (décision 84) — la phrase d’alerte de la Forme', () => {
     expect(t).toMatch(/https:\/\/www\.clubcardiosport\.com\/10-regles-or/);
   });
 });
+
+describe('14/12/2026 — la semaine de Forme dit son plafond', () => {
+  test('4 à 6 jours : une phrase de fait ; 3 jours ou moins : rien', () => {
+    [4, 5, 6].forEach((j) => {
+      expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: j }))).toBe('Ta semaine compte 3 séances : à ce but, 3 suffisent.');
+    });
+    [2, 3].forEach((j) => expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: j }))).toBeNull());
+  });
+  test('muette hors Forme et sans famille ; aucun ton de reproche', () => {
+    expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { objectif: 'force', jours: 5 }))).toBeNull();
+    expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: 5, famille: false }))).toBeNull();
+    expect(G.phraseDeLaSemaineDeForme(Object.assign({}, BASE, { jours: 5 }))).not.toMatch(/attention|il faut|trop/i);
+  });
+});

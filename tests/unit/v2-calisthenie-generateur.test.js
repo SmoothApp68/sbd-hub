@@ -62,9 +62,11 @@ describe('195-3 — corps entier, supersets, figure en premier', () => {
     const r = G.generer(CAT, entree({ faits: { pistol_squat: 4, pont_fessier_une_jambe: 2 } }));
     expect(slugs(r[0])).toEqual(expect.arrayContaining(['pistol_squat', 'pont_fessier_une_jambe']));
   });
-  test('2 à 4 séances, jamais plus', () => {
+  test('2 à 6 séances (5 et 6 : 14/12/2026), jamais plus ; 4 au plus sans accès', () => {
     expect(G.generer(CAT, entree({ jours: 2 }))).toHaveLength(2);
-    expect(G.generer(CAT, entree({ jours: 6 }))).toHaveLength(4);
+    expect(G.generer(CAT, entree({ jours: 6 }))).toHaveLength(6);
+    expect(G.generer(CAT, entree({ jours: 7 }))).toHaveLength(6);
+    expect(G.generer(CAT, entree({ jours: 4 }))).toHaveLength(4);
   });
 });
 
@@ -213,5 +215,55 @@ describe('28/11/2026 — la zone se lit aussi sur un exercice déjà dans la rou
     expect(G.zonesQueChargeLExercice('pompes_pike', ['epaule'])).toEqual(['epaule']);
     expect(G.zonesQueChargeLExercice('leg_curl_nordique', ['hanche', 'dos'])).toEqual(['hanche', 'dos']);
     expect(G.zonesQueChargeLExercice('rowing_inverse', ['dos'])).toEqual(['dos']);
+  });
+});
+
+
+describe('14/12/2026 — calisthénie à 5 et 6 séances : deux jours de figure, une 6e facultative sans figure', () => {
+  const rts = (jours, o) => G.generer(CAT, entree(Object.assign({ jours, depart_calisthenie: { tractions: 3, pompes: 18, dips: 0, pistol: false } }, o || {})));
+  const avecFigure = (r) => r.map((rt) => slugs(rt).indexOf('front_lever_groupe') >= 0);
+  const series = (r, motif) => [].concat.apply([], r.map((rt) => rt.exercices)).filter((l) => l.motif === motif).reduce((a, l) => a + l.series, 0);
+
+  test('5 séances : figure aux séances 1 et 3 seulement (jamais deux de suite), les trois autres sans figure', () => {
+    const r = rts(5);
+    expect(r.map((rt) => rt.nom)).toEqual(['Haut A', 'Bas A', 'Haut B', 'Bas B', 'Volume haut']);
+    expect(avecFigure(r)).toEqual([true, false, true, false, false]);
+    expect(G.verifierCalisthenie({ catalogue: CAT }, r)).toEqual([]);
+  });
+  test('6 séances : les 5 plus une séance facultative sans figure, légère (2 séries)', () => {
+    const r = rts(6);
+    expect(r.slice(0, 5).map((rt) => rt.nom)).toEqual(rts(5).map((rt) => rt.nom));
+    expect(r[5].nom).toMatch(/facultatif/);
+    expect(avecFigure(r)).toEqual([true, false, true, false, false, false]);
+    r[5].exercices.forEach((l) => expect(l.series).toBe(2));
+    expect(G.verifierCalisthenie({ catalogue: CAT }, r)).toEqual([]);
+  });
+  test('un volume hebdomadaire qui reste dans 8-12 séries par groupe (indicatif, K)', () => {
+    [5, 6].forEach((j) => {
+      const r = rts(j);
+      expect(series(r, 'cal_tirage') + series(r, 'cal_rowing')).toBeLessThanOrEqual(12);
+      expect(series(r, 'cal_poussee') + series(r, 'cal_pompes')).toBeLessThanOrEqual(12);
+    });
+  });
+  test('sans accès : moins d’un an, 65 ans et plus, « Me ménager » restent à 4 séances ; rien n’est changé à 4 séances', () => {
+    [{ anciennete: 'moins_1_an' }, { plus65: true }, { menager_prudent: true }].forEach((o) => {
+      expect(rts(6, o)).toHaveLength(4);
+      expect(JSON.stringify(rts(6, o))).toBe(JSON.stringify(rts(4, o)));
+    });
+    expect(rts(5, { plus65: false, menager_prudent: false })).toHaveLength(5);
+  });
+  test('la phrase : un fait, seulement quand la semaine construite est plus courte que celle demandée', () => {
+    const e = (o) => entree(Object.assign({ jours: 6 }, o || {}));
+    expect(G.phraseDeLaSemaineDeCalisthenie(e({ anciennete: 'moins_1_an' }))).toMatch(/4 séances/);
+    expect(G.phraseDeLaSemaineDeCalisthenie(e({ plus65: true }))).toMatch(/4 séances/);
+    expect(G.phraseDeLaSemaineDeCalisthenie(e())).toBeNull();
+    expect(G.phraseDeLaSemaineDeCalisthenie(e({ anciennete: 'moins_1_an', jours: 4 }))).toBeNull();
+    expect(G.phraseDeLaSemaineDeCalisthenie(e({ objectif: 'force', anciennete: 'moins_1_an' }))).toBeNull();
+    expect(G.phraseDeLaSemaineDeCalisthenie(e({ anciennete: 'moins_1_an' }))).not.toMatch(/attention|il faut|trop/i);
+  });
+  test('un complément de départ (tractions + négatives) suit sa place dans la semaine longue : UNE fois dans la semaine, à la première séance de tirage', () => {
+    const r = rts(5);
+    const neg = r.map((rt) => slugs(rt).filter((x) => x === 'traction_negative').length);
+    expect(neg).toEqual([1, 0, 0, 0, 0]);
   });
 });

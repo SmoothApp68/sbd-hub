@@ -10,7 +10,7 @@ const Rendu = () => window.THRendu;
 const MOB = {
   avant: { zone: 'chevilles', libelle: 'Chevilles', sert: 'squat', minutes: 2, consigne: 'Sans douleur : une tension nette, pas plus.',
     titre: 'Préparation · 2 min', sousTitre: 'Ta cheville sert ton squat aujourd’hui · en mouvement, jamais tenu',
-    pourquoi: 'Tenu longtemps juste avant de soulever, un étirement baisse ta force. Avant la séance, seulement du mouvement.',
+    pourquoi: 'Tenu une minute ou plus juste avant une série lourde, un étirement peut baisser un peu ta force. Avant la séance : du mouvement.',
     exercices: [{ slug: 'flexion_cheville_genou_mur', series: 2, duree_s: 30, cote: true, minutes: 2 }] },
   fin: { minutes: 6, consigne: 'Sans douleur : une tension nette, pas plus.', kine: ['Ta hanche est à ménager : pour l’étirer, demande l’avis d’un kiné.'],
     titre: 'Mobilité · 6 min', sousTitre: 'Ischios · facultatif', pourquoi: 'Ischios : 6 min aujourd’hui, 6 cette semaine sur 10.',

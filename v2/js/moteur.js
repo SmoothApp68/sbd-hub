@@ -2820,6 +2820,15 @@
       // que si elle a un sens.
       var hp = horsPalierDeLaDerniere(L, ant);
       if (hp !== null) f.horsPalier = hp;
+      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge de travail à celle d'au-dessus et d'en dessous sur
+      // du matériel à crans irréguliers (pile, poulie, machine). Une série à moins d'une marche de sa ligne est un AJUSTEMENT, pas un choix
+      // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
+      if (!salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement]) {
+        var vMh = voisine(P, 1), vMb = voisine(P, -1);
+        var mh = vMh !== null && vMh > P ? auCentieme(vMh - P) : null;
+        var mb = vMb !== null && vMb < P ? auCentieme(P - vMb) : null;
+        if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
+      }
       // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
       // porte `approchee: true`, et le fondement aussi (I51 les lit ensemble). Jamais avec une salle (les élastiques).
       if (!salle && !poidsDuCorps) {
@@ -3658,6 +3667,15 @@
     });
     return sortie;
   }
+  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE est un ajustement : la machine n'a pas la charge proposée. `marche` = `{ haut, bas }`
+  // (`fondement.marche`) ; sans marche connue, ou au-delà, ce n'est pas un ajustement. Un seul prédicat, lu par `reactionPour`.
+  function dansLaMarche(charge, prevue, marche) {
+    var c = nombre(charge), p = nombre(prevue);
+    if (c === null || p === null || !marche || memeCharge(c, p)) return false;
+    var d = auCentieme(c - p);
+    if (d > 0) return nombre(marche.haut) !== null && d < marche.haut;
+    return nombre(marche.bas) !== null && -d < marche.bas;
+  }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
     var plan = Array.isArray(planInitial)
@@ -3740,7 +3758,7 @@
     // ni élan ni « plus léger ». Une montée, elle, ne ferme que les propositions.
     var refus = false;
     // « Une fois par exercice » (N18) : retenu même quand rien n'est dit.
-    var legerDit = false, pasEncoreDit = false, effortDit = false;
+    var legerDit = false, pasEncoreDit = false, effortDit = false, ajusteDit = false;
     var attente = null;
     var revision = 0;
     var message = null;
@@ -3852,6 +3870,21 @@
         lig = lignePlanDe(i);
       }
       var prevue = lig.charge === undefined ? null : nombre(lig.charge);
+      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche de la charge de travail, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
+      // proposition ; les séries qui suivent à cette charge partent de la charge tapée, et la phrase le dit une fois.
+      if (charge !== null && prevue !== null && memeCharge(prevue, P) && dansLaMarche(charge, prevue, c.fondement ? c.fondement.marche : null)) {
+        var suivies = 0;
+        for (var ja = i + 1; ja < n; ja++) {
+          var qa = plan[ja];
+          if (qa.figee || qa.source !== 'consigne' || !memeCharge(nombre(qa.charge), prevue)) continue;
+          plan[ja] = Object.assign({}, qa, { charge: charge });
+          suivies++;
+        }
+        if (suivies > 0) revision += 1;
+        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps, prevue: prevue };
+        ajusteDit = true;
+        continue;
+      }
       if (charge !== null && prevue !== null && charge > prevue && !memeCharge(charge, prevue)) {
         // PLUS LOURDE QUE SA LIGNE, de son propre chef : une montée.
         clos = true;
@@ -4470,6 +4503,10 @@
         return m.a_fond
           ? fait + ' à fond' + DEUX_POINTS + 'la suite reste ' + laSuite(m.suite, z) + '.'
           : fait + DEUX_POINTS + 'pas encore. La suite reste ' + laSuite(m.suite, z) + '.';
+      // 14/12/2026 — un ajustement : le fait et la suite, une phrase, aucun conseil.
+      case 'ajuste':
+        return fait + DEUX_POINTS + 'je note que ta machine n\'a pas ' + enKg(m.prevue, cite(CIBLE, { role: 'ligne' })) + '. La suite part de ' +
+          enKg(m.charge, cite(FAIT, { quoi: 'du_jour' })) + '.';
       case 'plus_leger': {
         var cF = cite(FAIT, { quoi: 'du_jour' });
         if (m.suite === null) {
@@ -13038,7 +13075,7 @@
       // La visée elle-même (la part suit sa bande, `Modele.bandeDeReps`) : « Tes séries visent 4 reps : … ».
       pourquoi += ' ' + (q.visee !== null && q.visee !== undefined ? 'Tes séries visent ' + nombreFr(q.visee, regle('constante')) + ' reps : l' : 'L') + 'a dernière chauffe est à ' +
         Modele().charge(q.derniere, undefined, regle('chauffe')) + ', ' + nombreFr(Math.round(100 * q.derniere / q.reference), regle('chauffe.part')) +
-        ' % de ' + enKg(q.reference, regle('reference')) + '.';
+        ' % de ' + enKg(q.reference, regle('reference')) + '. Ces pourcentages sont un repère de coach, pas une règle prouvée.';   // 14/12/2026 : Ribeiro 2020 soutient seulement « inclure environ 80 % » ; les pourcentages sont un choix de l'app
     }
     if (q.nature === 'corps') pourquoi += ' Le mouvement lui-même, avec de la marge.';
     if (q.nature === 'lest') pourquoi += ' Avec un lest, tu passes d’abord au poids du corps.';
@@ -13862,7 +13899,7 @@
     return z.libelle + ' : ' + String(Math.round(z.minutes)) + ' min aujourd’hui, ' + String(Math.round(z.apres)) +
       ' cette semaine sur ' + MOBILITE_CIBLE_MIN + '. Tenir longtemps ou très fort n’apporte rien de plus ; le total de la semaine compte.';
   }
-  var MOBILITE_POURQUOI_AVANT = 'Tenu longtemps juste avant de soulever, un étirement baisse ta force. Avant la séance, seulement du mouvement.';
+  var MOBILITE_POURQUOI_AVANT = 'Tenu une minute ou plus juste avant une série lourde, un étirement peut baisser un peu ta force. Avant la séance : du mouvement.';   // 14/12/2026 : Behm 2016 (−4,6 % à 60 s ou plus, −1,1 % en dessous), Warneke et Lohmann 2024 ; rien n'est dit d'un seuil net
 
   // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
   // 193-4 (MOTEUR §9.32) — LA SEMAINE DE TEST. Une seule fois, ici : la montée, les essais, la série au max, le max mesuré, l'arrêt,

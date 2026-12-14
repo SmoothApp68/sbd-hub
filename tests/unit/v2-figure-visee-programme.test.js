@@ -38,6 +38,17 @@ describe('figure visée : placement', () => {
     expect(l.reps).toBe(3);
     r.forEach((rt) => expect(slugs(rt)).not.toContain('front_lever_groupe'));
   });
+  test('sans donnée, le départ est la marche en reps sans matériel du rang le plus bas, pas l’élastique ni la tenue', () => {
+    const cat = Object.assign({}, CAT, {
+      muscle_up_elastique: f('muscle_up_elastique', 'muscle_up', 1, { nature: 'habilete', mesure: 'charge_reps', equipement: 'elastique' }),
+      soutien_barre_fixe: f('soutien_barre_fixe', 'muscle_up', 1, { nature: 'habilete', mesure: 'temps' }),
+      tractions_explosives: f('tractions_explosives', 'muscle_up', 1, { nature: 'habilete' })   // comme en base : les quatre entrées sont au rang 1
+    });
+    // l'élastique et le soutien passent AVANT dans l'ordre du catalogue : le départ ne les prend pas
+    const ordre = {}; ['muscle_up_elastique', 'soutien_barre_fixe', 'tractions_explosives', 'muscle_up_transition', 'muscle_up'].forEach((s) => { ordre[s] = cat[s]; });
+    const r = G.generer(Object.assign({}, cat, ordre), entree({ figure_visee: 'muscle_up' }));
+    expect(r[0].exercices[0].exercise_slug).toBe('tractions_explosives');
+  });
   test('la marche suit ce que la personne a tenu', () => {
     const r = G.generer(CAT, entree({ figure_visee: 'muscle_up', faits: { muscle_up_transition: 12 }, marches_tenues: { muscle_up_transition: 12 } }));
     expect(r[0].exercices[0].exercise_slug).toBe('muscle_up_transition');

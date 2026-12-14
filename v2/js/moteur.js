@@ -2820,6 +2820,15 @@
       // que si elle a un sens.
       var hp = horsPalierDeLaDerniere(L, ant);
       if (hp !== null) f.horsPalier = hp;
+      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge de travail à celle d'au-dessus et d'en dessous sur
+      // du matériel à crans irréguliers (pile, poulie, machine). Une série à moins d'une marche de sa ligne est un AJUSTEMENT, pas un choix
+      // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
+      if (!salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement]) {
+        var vMh = voisine(P, 1), vMb = voisine(P, -1);
+        var mh = vMh !== null && vMh > P ? auCentieme(vMh - P) : null;
+        var mb = vMb !== null && vMb < P ? auCentieme(P - vMb) : null;
+        if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
+      }
       // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
       // porte `approchee: true`, et le fondement aussi (I51 les lit ensemble). Jamais avec une salle (les élastiques).
       if (!salle && !poidsDuCorps) {
@@ -3658,6 +3667,15 @@
     });
     return sortie;
   }
+  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE est un ajustement : la machine n'a pas la charge proposée. `marche` = `{ haut, bas }`
+  // (`fondement.marche`) ; sans marche connue, ou au-delà, ce n'est pas un ajustement. Un seul prédicat, lu par `reactionPour`.
+  function dansLaMarche(charge, prevue, marche) {
+    var c = nombre(charge), p = nombre(prevue);
+    if (c === null || p === null || !marche || memeCharge(c, p)) return false;
+    var d = auCentieme(c - p);
+    if (d > 0) return nombre(marche.haut) !== null && d < marche.haut;
+    return nombre(marche.bas) !== null && -d < marche.bas;
+  }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
     var plan = Array.isArray(planInitial)
@@ -3740,7 +3758,7 @@
     // ni élan ni « plus léger ». Une montée, elle, ne ferme que les propositions.
     var refus = false;
     // « Une fois par exercice » (N18) : retenu même quand rien n'est dit.
-    var legerDit = false, pasEncoreDit = false, effortDit = false;
+    var legerDit = false, pasEncoreDit = false, effortDit = false, ajusteDit = false;
     var attente = null;
     var revision = 0;
     var message = null;
@@ -3852,6 +3870,21 @@
         lig = lignePlanDe(i);
       }
       var prevue = lig.charge === undefined ? null : nombre(lig.charge);
+      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche de la charge de travail, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
+      // proposition ; les séries qui suivent à cette charge partent de la charge tapée, et la phrase le dit une fois.
+      if (charge !== null && prevue !== null && memeCharge(prevue, P) && dansLaMarche(charge, prevue, c.fondement ? c.fondement.marche : null)) {
+        var suivies = 0;
+        for (var ja = i + 1; ja < n; ja++) {
+          var qa = plan[ja];
+          if (qa.figee || qa.source !== 'consigne' || !memeCharge(nombre(qa.charge), prevue)) continue;
+          plan[ja] = Object.assign({}, qa, { charge: charge });
+          suivies++;
+        }
+        if (suivies > 0) revision += 1;
+        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps, prevue: prevue };
+        ajusteDit = true;
+        continue;
+      }
       if (charge !== null && prevue !== null && charge > prevue && !memeCharge(charge, prevue)) {
         // PLUS LOURDE QUE SA LIGNE, de son propre chef : une montée.
         clos = true;
@@ -4470,6 +4503,10 @@
         return m.a_fond
           ? fait + ' à fond' + DEUX_POINTS + 'la suite reste ' + laSuite(m.suite, z) + '.'
           : fait + DEUX_POINTS + 'pas encore. La suite reste ' + laSuite(m.suite, z) + '.';
+      // 14/12/2026 — un ajustement : le fait et la suite, une phrase, aucun conseil.
+      case 'ajuste':
+        return fait + DEUX_POINTS + 'je note que ta machine n\'a pas ' + enKg(m.prevue, cite(CIBLE, { role: 'ligne' })) + '. La suite part de ' +
+          enKg(m.charge, cite(FAIT, { quoi: 'du_jour' })) + '.';
       case 'plus_leger': {
         var cF = cite(FAIT, { quoi: 'du_jour' });
         if (m.suite === null) {

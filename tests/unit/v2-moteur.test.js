@@ -1409,6 +1409,8 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
       delete fond.approchee;
       // PR 4a — `sansMarge` : la cause « sans marge » lue sur la ligne finale (une série faite à fond à la charge de la ligne) ; testée à part (v2-verbe-unique-4a).
       delete fond.sansMarge;
+      // 14/12/2026 — `marche` : l'écart aux charges voisines du matériel à crans irréguliers (la réaction l'ajuste) ; testée à part (v2-ajustement-marche).
+      delete fond.marche;
       // 186 — un saut de plusieurs crans dit combien (crans), de combien le haut est dépassé (depasse), son plafond et le matériel.
       if (fond.preuve) { delete fond.crans; delete fond.depasse; delete fond.plafond; delete fond.materiel; }
       expect(Object.keys(fond).sort()).toEqual(Object.keys(c.fondement).sort());

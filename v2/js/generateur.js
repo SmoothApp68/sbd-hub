@@ -2233,7 +2233,12 @@
     var f = possede(catalogue, slug) ? catalogue[slug] : null;
     var echelle = f ? Mo.echelleDe(f) : null;
     if (echelle === null || echelle === undefined) return null;
-    var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, tenues);
+    // Le DÉPART sans donnée (14/12/2026) : parmi les marches les plus faciles, celle qui se compte en reps, sans matériel (muscle-up : « Tractions
+    // explosives », l'entrée des deux programmes lus), avant l'élastique, la machine ou une tenue ; sinon l'ordre du catalogue. Une marche tenue gagne toujours.
+    var depart = marchesDeLEchelle(catalogue, echelle).filter(function (r) { return ok(r.slug) && !contient(ecartes, r.slug); });
+    var plusBas = depart.length ? depart[0] : null;
+    var entree = plusBas ? depart.filter(function (r) { return Mo.rangDeLEchelle(r) === Mo.rangDeLEchelle(plusBas) && r.mesure === 'reps' && (!r.equipement || r.equipement === 'aucun'); })[0] : null;
+    var mc = marcheDeLaPersonne(catalogue, echelle, faits, entree ? [entree.slug] : [], ecartes, ok, tenues);
     return mc && possede(catalogue, mc.slug) ? catalogue[mc.slug] : null;
   }
   function figureDeLaPersonne(catalogue, faits, ecartes, ok) {

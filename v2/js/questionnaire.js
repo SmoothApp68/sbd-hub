@@ -48,7 +48,9 @@
   var COACH = 'coach', RECAP = 'recap';
   var VOLUME = 'volume';   // 13/12/2026 : « Comment veux-tu travailler tes muscles ? » — Muscle, programme construit, sans historique
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
-  var ECRANS = [ANCIENNETE, SAIT, SALLE, RAIDES, RECENTE, TOI, BUT, DEPART, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
+  // 14/12/2026 (décision d'Aurélien du 11/12 : « l'objectif avant la salle ») : qui tu es et ce que tu veux (TOI, BUT, DEPART) se demandent AVANT
+  // la salle et ses détails ; le reste suit dans l'ordre d'avant.
+  var ECRANS = [ANCIENNETE, SAIT, TOI, BUT, DEPART, SALLE, RAIDES, RECENTE, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
                 VOLUME, COACH, RECAP];
 
   // L'écran 3a (« Ce que je sais ») ET l'écran 3b (« Sans historique ») : l'un
@@ -79,7 +81,7 @@
   // à la place de la salle (un exercice déjà fait n'est jamais rétrogradé par le matériel, §4). Tout le reste attend le questionnaire
   // complet (« Terminer mon questionnaire »), qui reprend au premier écran sans réponse. Une SÉLECTION d'écrans existants : mêmes écrans,
   // même écriture (`Profil.preparerChamps`), pas de second tunnel (CADRAGE : « l'onboarding, c'est le profil »).
-  var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, SALLE, BUT, PROGRAMME];
+  var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, BUT, SALLE, PROGRAMME];
 
   // 13/12/2026 — le volume ne se demande que là où la construction par cibles le lit : le but Muscle, un programme à construire
   // (« Construis-le-moi », ou « Refaire mon programme »), sans historique (avec lui, `completer` part des habitudes, pas du volume).

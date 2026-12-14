@@ -201,11 +201,7 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     expect(b.ecran()).toBe('sait');                                  // des séances : 3a
 
     cont();                                                          // 3a : rien à écrire
-    expect(b.ecran()).toBe('salle');
-    cont();                                                          // « Où tu t’entraînes ? » : rien de dit, rien d’écrit
-    expect(b.ecran()).toBe('raides');                                // 194-1 : « Des zones raides ? », facultative
-    cont();                                                          // pas répondu : rien d'écrit
-    expect(b.ecran()).toBe('toi');
+    expect(b.ecran()).toBe('toi');                                   // 14/12/2026 : qui tu es et ce que tu veux AVANT la salle
     expect(b.journal.profil).toEqual([]);
 
     choix('sexe', 'homme'); cont();
@@ -215,6 +211,11 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     choix('objectif', 'force'); choix('phase', 'seche'); cont();
     const but = b.journal.profil.pop();
     expect(Object.keys(but).sort()).toEqual(['objectif', 'objectif_depuis', 'phase_confirmee_le']);   // la phase est inchangée : pas de phase_depuis
+    expect(b.ecran()).toBe('salle');
+    cont();                                                          // « Où tu t’entraînes ? » : rien de dit, rien d’écrit
+    expect(b.ecran()).toBe('raides');                                // 194-1 : « Des zones raides ? », facultative
+    cont();                                                          // pas répondu : rien d'écrit
+    expect(b.journal.profil).toEqual([]);
     expect(b.ecran()).toBe('priorites');
 
     choix('priorite', 'squat_barre'); choix('priorite', 'dos'); cont();
@@ -243,7 +244,7 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     b.appel('ouvrirQuestionnaire()');
     const cont = () => b.actions().surContinuer();
     const choix = (c, v) => b.actions().surChoix(c, v);
-    choix('depuis', '1_a_3_ans'); choix('notees', 'non'); cont(); cont(); cont(); cont(); cont(); choix('sexe', 'homme'); cont();
+    choix('depuis', '1_a_3_ans'); choix('notees', 'non'); cont(); cont(); choix('sexe', 'homme'); cont();
     expect(b.ecran()).toBe('but');
     b.journal.profil.length = 0;
     choix('objectif', 'force'); choix('phase', 'inconnue'); cont();
@@ -308,20 +309,23 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     b.actions().surChoix('depuis', 'commence');
     b.actions().surContinuer();
     expect(b.journal.profil.pop()).toEqual({ anciennete: 'moins_1_an', historique_declare: 'debutant' });
-    expect(b.ecran()).toBe('salle');
+    expect(b.ecran()).toBe('toi');
   });
 
-  test('sans séance en base, depuis un an ou plus : « Une série récente ? » vient après la salle', () => {
+  test('sans séance en base, depuis un an ou plus : « Une série récente ? » vient après la salle et les zones raides', () => {
     const b = bac({ seances: [] });
     b.appel('ouvrirQuestionnaire()');
     b.actions().surContinuer();
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non');
     b.actions().surContinuer();
+    expect(b.ecran()).toBe('toi');
+    b.actions().surChoix('sexe', 'homme'); b.actions().surContinuer();
+    b.actions().surChoix('objectif', 'force'); b.actions().surChoix('phase', 'seche'); b.actions().surContinuer();   // toi, but
     expect(b.ecran()).toBe('salle');
     b.actions().surContinuer(); b.actions().surContinuer();   // salle, raides
     expect(b.ecran()).toBe('recente');
     b.actions().surContinuer();
-    expect(b.ecran()).toBe('toi');
+    expect(b.ecran()).toBe('priorites');
   });
 
   test('« changer » au récapitulatif : l’écran concerné, puis on REVIENT au récapitulatif — et « Retour » aussi', () => {
@@ -355,7 +359,7 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
     b.appel('ouvrirQuestionnaire()');
     b.actions().surContinuer();
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
-    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // 3a, salle, raides
+    b.actions().surContinuer();   // 3a
     expect(b.ecran()).toBe('toi');
   }
 
@@ -373,7 +377,7 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
     b.ctx.local.pesees = [{ id: 'a', date: '2026-09-01', poids_kg: 84 }, { id: 'b', date: '2026-10-06', poids_kg: 82.5 }];   // la synchro apporte 82,5
     b.actions().surContinuer();
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
-    b.actions().surContinuer(); b.actions().surContinuer(); b.actions().surContinuer();   // 3a, salle, raides → « Toi »
+    b.actions().surContinuer();   // 3a → « Toi » (14/12/2026 : avant la salle)
     expect(b.ecran()).toBe('toi');
     expect(b.ctx.questionnaire.rep.poids).toBe(82.5);
     b.actions().surContinuer();                                         // rien de tapé : rien d'écrit
@@ -953,10 +957,10 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
     b.actions().surSaisie('annee', '1990'); cont();
     expect(b.journal.profil.pop()).toEqual({ date_naissance: '1990-01-01' });   // ni sexe, ni taille ; aucune pesée
     expect(b.journal.pesees).toEqual([]);
-    expect(b.ecran()).toBe('salle'); cont();
     expect(b.ecran()).toBe('but');
     expect(b.vueCourante().bouton.actif).toBe(true);                             // l'objectif est facultatif
     cont();                                                                      // sans objectif : rien d'écrit
+    expect(b.ecran()).toBe('salle'); cont();                                     // 14/12/2026 : l'objectif se demande AVANT la salle
     expect(b.ecran()).toBe('programme');
     expect(b.vueCourante().bouton).toEqual({ libelle: 'Commencer', actif: false });
     choix('programme', 'construis');
@@ -996,7 +1000,7 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
     expect(b.journal.bandeaux.pop()).toBeNull();                                 // n° 59 : parcours court complet, plus de bandeau
     b.appel('ouvrirQuestionnaire()');                                            // « Terminer » reste possible (Profil › questionnaire)
     expect(b.ctx.questionnaire.court).toBe(false);
-    expect(b.ecran()).toBe('raides');                                            // pas « ancienneté »
+    expect(b.ecran()).toBe('toi');                                               // pas « ancienneté » ; le sexe, la taille et le poids n'ont pas été demandés
     expect(b.vueCourante().retour).toBe(true);
     expect(b.vueCourante().progression.total).toBe(10);                          // la barre garde la liste complète
     const vus = [b.ecran()];
@@ -1007,16 +1011,16 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
       b.actions().surContinuer();
       if (b.ecran() !== e) vus.push(b.ecran());
     }
-    expect(vus).toEqual(['raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);   // « Programme » est déjà répondu
+    expect(vus).toEqual(['toi', 'but', 'raides', 'priorites', 'temps', 'coach', 'recap']);   // « Programme » et la salle sont déjà répondus
     b.actions().surRetour();
     expect(b.ecran()).toBe('coach');
   });
 
-  test('DISCRIMINANT — « Plus tard » à l’écran 3 : « Le terminer » reprend à la salle (celle qui manque), pas au début', () => {
+  test('DISCRIMINANT — « Plus tard » à l’écran 3 : « Le terminer » reprend à « Toi » (le premier qui manque), pas au début', () => {
     const b = bac({ routines: [], seances: [],
       profil: { id: 'u1', questionnaire_fait_le: null, historique_declare: 'debutant', anciennete: 'moins_1_an' } });
     b.appel('ouvrirQuestionnaire()');
-    expect(b.ecran()).toBe('salle');
+    expect(b.ecran()).toBe('toi');
   });
 
   test('un compte vierge qui touche « Le terminer » repart du premier écran (rien de sauté)', () => {

@@ -1389,9 +1389,9 @@
   // 16/11/2026 — UNE SEULE NOTION pour « un exercice aux haltères fait à un bras » : une liste NOMMÉE de slugs. Aucune colonne du
   // catalogue ne le porte (MOTEUR l. 782 : le côté est une variante du catalogue, jamais une case) ; le nom (« … Un Bras ») est du
   // texte libre, jamais lu. Les cinq variantes aux haltères du catalogue (vérifiées le 16/11/2026) : le « Rowing Un Bras (Haltère) »
-  // a le slug `rowing_haltere`. Les « Une Jambe » aux haltères ne sont PAS ici : on y tient un ou deux haltères, la paire reste notée.
+  // a le slug `rowing_haltere`, RETIRÉ de la liste le 14/12/2026 (décision d'Aurélien : il note les DEUX haltères, comme partout ; son historique est en paire). Les « Une Jambe » aux haltères ne sont PAS ici : on y tient un ou deux haltères, la paire reste notée.
   // Un exercice ajouté au catalogue à un bras s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
-  var EXERCICES_A_UN_SEUL_HALTERE = ['rowing_haltere', 'developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
+  var EXERCICES_A_UN_SEUL_HALTERE = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
     'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere'];   // le Kroc : un bras par définition
   function unSeulHaltere(exo) {
     return !!exo && typeof exo.slug === 'string' && EXERCICES_A_UN_SEUL_HALTERE.indexOf(exo.slug) >= 0;

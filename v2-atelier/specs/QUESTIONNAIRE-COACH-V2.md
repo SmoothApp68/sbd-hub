@@ -724,3 +724,12 @@ Décision d'Aurélien, 07/12/2026 (diagnostic « nouveaux inscrits », point 1).
 - **Il disparaît** dès qu'une routine existe ou que `programme_construit_le` est posé (au rendu suivant de Saisie, que la création déclenche).
 - **Ce qui ne change pas.** `questionnaireAAchever` et `reponseNecessaireManque` (n° 59) ; la ligne « Terminer mon questionnaire » du Profil (elle ne parle que du questionnaire ; « Refaire mon programme » reste au Profil) ; « Je crée mes routines moi-même » (`moi`) et « Garder ce que je fais » (`deduit`) restent sans bandeau. Aucune colonne, aucun écran, aucun invariant.
 - **Tests.** `tests/unit/v2-questionnaire-bandeau-juste.test.js` (la règle, le cas réel et ses contre-cas) ; `tests/unit/v2-questionnaire-ecran.test.js` (le câblage : texte, geste vers l'aperçu, routine archivée, voile ouvert, contre-cas).
+
+### 8.zz Delta du 14/12/2026 — l'objectif avant la salle
+
+Décision d'Aurélien (11/12/2026, maquette https://claude.ai/artifact/8jfKgJkHQFEMxvLqN7V6UC) : qui tu es et ce que tu veux se demandent AVANT la salle et ses détails.
+
+- **L'ordre.** `ECRANS` = ancienneté · « Ce que je sais » · Toi · But · Où tu en es (figure visée) · Salle · Zones raides · Une série récente · Priorités · Temps · Programme · Construis-le-moi · Volume · Coach · Récapitulatif. Le parcours court : ancienneté · « Ce que je sais » · Toi · But · Salle · Programme.
+- **Ce qui ne change pas.** Les écrans, leurs écritures et leurs règles de visibilité ; « Plus tard » ne perd rien ; la reprise (`Questionnaire.reprise`) part du premier écran sans réponse dans le NOUVEL ordre (après le parcours court, « Toi » et « But » qui n'ont pas livré sexe et phase reviennent avant les zones raides).
+- **Pas dans ce delta** (second chantier) : le programme demandé tôt quand des séances existent, le regroupement des jours et de la durée.
+- **Tests.** `v2-questionnaire`, `v2-questionnaire-ecran` ; banc `questionnaire` (écrans 3b et 3d déplacés après l'objectif) et `R60`.

@@ -13043,6 +13043,16 @@
     parler = null;
   }
 
+  function viserLaFigure(cle, viser) {
+    if (!parler || !cle) return;
+    var vise = viser ? Profil.figureViseeValide(cle) : null;
+    if (viser && vise === null) return;
+    poserProfil({ figure_visee: vise }).catch(function () {});
+    parler.bulles.forEach(function (b) { if (b.genre === 'echelles' && b.echelles.viser && b.echelles.viser.cle === cle) b.echelles.viser.vise = !!vise; });
+    poserDansLeChat({ genre: 'coach', n: ++parler.n, texte: vise ? Parler.TEXTES.viseeDite : Parler.TEXTES.retireeDite, puces: [] });
+    rendreParlerEcran();
+  }
+
   function rendreParlerEcran() {
     if (!parler) return;
     montrer('parler');
@@ -13051,6 +13061,8 @@
       var x = Object.assign({}, b);
       if (b.genre === 'pourquoi') x.surProfil = function () { ouvrirFeuilleDuChat({ feuille: 'profil' }); };
       if (b.genre === 'compris') x.surPasCa = function () { retirerDuChat(b.n); };
+      // 14/12/2026 — « Viser cette figure » : l'écriture se fait ICI, à ce toucher seulement (`poserProfil`, la file) ; « retirer » = `null`.
+      if (b.genre === 'echelles' && b.echelles.viser) x.surViser = function () { viserLaFigure(b.echelles.viser.cle, !b.echelles.viser.vise); };
       if (b.puces) x.puces = b.puces.map(function (pc) { return Object.assign({}, pc, { surClic: function () { ouvrirFeuilleDuChat(pc); } }); });
       return x;
     });
@@ -13139,6 +13151,7 @@
             return Modele.ouEnEstPourFigure(index, figure, function (slug) { var d = derniereSeanceDe(slug); return d ? { date: d.date } : null; });
           },
           jourEnTexte: function (date) { return Modele.quand(date); },
+          figureVisee: Profil.figureViseeDe(profil),
           muet: Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent' });
       }
       else action = Parler.repliSansIA();

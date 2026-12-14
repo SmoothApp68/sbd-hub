@@ -5353,7 +5353,16 @@
     // qui la reprend.
     // 16/11/2026 — la ligne posée au bas de la zone (`fondement.reprisePlancher`) est jugée contre son propre calcul par I205, pas contre le palier.
     var posee = x.consigne.fondement && x.consigne.fondement.reprisePlancher;
-    if (x.consigne.etat === 'reprise_longue' && !posee) {
+    // 14/12/2026 — un exercice retrouvé (plus d'un an) est posé à 80 % de la charge de travail : le repli de 10 % ne le juge pas, sa propre part oui
+    // (jamais au-dessus de 80 % du palier, jamais sans la marque).
+    var retrouve = x.consigne.fondement && x.consigne.fondement.retrouve;
+    if (x.consigne.etat === 'reprise_longue' && retrouve && x.consigne.ligne) {
+      var palR = nombre(x.consigne.palier), chR = nombre(x.consigne.ligne.charge);
+      if (palR !== null && chR !== null && chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9) {
+        err('I15', 'un exercice retrouvé repart à ' + chR + ' pour un palier de ' + palR + ' (au plus ' + Math.round(racine.THMoteur.PART_EXERCICE_RETROUVE * 100) + ' %)');
+      }
+    }
+    if (x.consigne.etat === 'reprise_longue' && !posee && !retrouve) {
       var Pal = nombre(x.consigne.palier);
       // §9.17 (50-1) — « 10 % sous le palier » n'a de sens que pour une charge
       // POSITIVE : sous un corps (0) ou une aide (négative), `Pal × 0,9` est au

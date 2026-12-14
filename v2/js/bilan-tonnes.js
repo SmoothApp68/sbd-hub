@@ -51,8 +51,9 @@ function txtTex(str,col){
 var variant=0;
 /* L'objet de l'échelle (`bilans.js`, BILANS-V2 §1.2) : sa clé dit la scène (la piste, le parking, le dépôt, la marche) ; les nombres et les noms arrivent faits. */
 var SCENE_DE={avion:{lay:'piste'},voiture:{lay:'parking'},autocar:{lay:'parking'},tram:{lay:'depot'},loco:{lay:'depot'},cheval:{lay:'marche',pas:'trot'},elephant:{lay:'marche'},hippo:{lay:'marche'}};
-var VAR=[{T:D.tonnes,m:O.masse,N:Math.min(O.n,16),obj:O.cle,nom:O.pluriel.replace(/ /g,'\u00a0'),nom1:O.singulier.replace(/ /g,'\u00a0'),un:O.legende,lay:SCENE_DE[O.cle].lay,pas:SCENE_DE[O.cle].pas}];
-var FILES={};FILES[O.cle]=1;
+var CLE3D={locomotive:'loco',hippopotame:'hippo'}, CLE=CLE3D[O.cle]||O.cle;   /* 13/12/2026 : l'échelle des bilans nomme `locomotive` et `hippopotame`, la scène `loco` et `hippo` */
+var VAR=[{T:D.tonnes,m:O.masse,N:Math.min(O.n,16),obj:CLE,nom:O.pluriel.replace(/ /g,'\u00a0'),nom1:O.singulier.replace(/ /g,'\u00a0'),un:O.legende,lay:SCENE_DE[CLE].lay,pas:SCENE_DE[CLE].pas}];
+var FILES={};FILES[CLE]=1;
 var MODELS={};
 function mt(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.1,flatShading:true});}
 function bx(w,h,d,c,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt(c));m.position.set(x,y,z);return m;}

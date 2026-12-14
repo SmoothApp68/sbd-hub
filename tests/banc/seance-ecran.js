@@ -18117,8 +18117,7 @@ const SETS_IMPORTES = [
         ap.voix[4] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
         ap.voix[5] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
-        /^Fréquence : environ 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement \(Pelland 2026\)\.$/.test(ap.voix[6] || '') &&
-        ap.voix.length === 7 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
+        ap.voix.length === 6 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
       JSON.stringify(ap.voix));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',
@@ -29019,7 +29018,7 @@ const SETS_IMPORTES = [
       JSON.stringify([await textes160('.assistant-r'), await texte160('.assistant-reste')]));
 
     // D. UNE DOULEUR NE PART PAS : zéro appel de plus, la bulle locale (la ligne fixe de sécurité), AUCUN bouton « J'ai mal » (retiré le 12/12/2026).
-    const SANTE160 = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
+    const SANTE160 = 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.';
     const avantDouleur = appels160();
     await page.fill('#feuille-contenu .assistant-champ input', 'J’ai mal au genou depuis hier, je continue ?');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');

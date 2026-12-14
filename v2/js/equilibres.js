@@ -726,7 +726,7 @@
     return 'Aucune série de ' + r.nomA + ' pour ' + b + ' de ' + r.nomB + '.';
   }
   function repereDe(r) {
-    return 'En musculation, beaucoup de coachs visent ' + (r.repere === 'tp'
+    return 'Repère de l’app, non démontré : viser ' + (r.repere === 'tp'
       ? 'un volume de tirage proche de celui de poussée.'
       : 'une chaîne postérieure qui ne reste pas très loin du volume des quadriceps.');
   }
@@ -785,7 +785,7 @@
              nomA: nom, fenetre: ec.fenetre,
              fait: '0 série ' + de(nom) + ' sur tes ' + SEMAINES_ZERO + ' dernières semaines d’entraînement (' +
                quandDesSemaines(prep.semaines.slice(0, SEMAINES_ZERO), prep.e.jour) + ').',
-             repere: 'En musculation, beaucoup de coachs gardent des séries chaque semaine sur chaque muscle principal.',
+             repere: 'Repère de l’app, non démontré : garder des séries chaque semaine sur chaque muscle principal.',
              prevu: { a: prevuPourMuscle(prep, muscle), b: 0 } };
   }
 
@@ -1148,7 +1148,7 @@
     var nomsLents = lents.map(function (x) { return x.cle === 'tractions' ? 'tractions' : M.NOM_DE_BARRE[x.cle]; });
     var deadLent = lents.some(function (x) { return x.cle === DEAD; });
     c.fait = '';
-    c.repere = 'Deux séances par semaine sur un mouvement donnent un peu plus de force (Pelland, 2026) ; la part due aux séries en plus et celle due à la pratique ne se séparent pas. Pour la masse, à volume égal, aucune différence. ' +
+    c.repere = 'Une revue de 2026 (Pelland) trouve un effet réel de la fréquence sur la force et faible sur l’hypertrophie ; la part due aux séries en plus et celle due à la pratique ne se séparent pas. Pour le muscle, la fréquence d’au moins deux fois par semaine reste le repère courant (Schoenfeld, 2016). ' +
       (lents.length === lignes.length && lents.length > 1 ? 'Tes ' + (lents.length === 3 ? 'trois ' : '') + 'priorités reviennent une fois ou moins.'
         : lents.length === 1 ? 'Ta priorité ' + nomsLents[0] + ' revient une fois ou moins.' : 'Tes priorités ' + Modele().enumerer(nomsLents) + ' reviennent une fois ou moins.');
     var causes = [];
@@ -1265,7 +1265,7 @@
     });
     var noms = items.map(function (x) { return nomDe(e, x.slug); });
     c.fait = (noms.length === 1 ? noms[0] + ' arrive' : Modele().enumerer(noms) + ' arrivent') + ' en moyenne dans le dernier tiers de tes séances.';
-    c.repere = 'En musculation, beaucoup de coachs placent d’abord ce qu’ils veulent faire progresser, quand on est frais (Simão, 2012). ' +
+    c.repere = 'Repère de pratique : placer d’abord ce qu’on veut faire progresser, quand on est frais (Simão, 2012). ' +
       'Une méta-analyse de 11 études (Nunes, 2021) le confirme pour la force : un exercice progresse le plus quand il vient tôt dans la séance ; pour le muscle, l’ordre ne change rien. ' +
       'Une isolation d’un muscle qui travaille aussi dans les gros mouvements du jour passe juste après eux, jamais avant : elle les pré-fatiguerait.';
     var props = [], causes = [];

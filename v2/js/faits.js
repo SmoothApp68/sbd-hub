@@ -1410,11 +1410,11 @@
         zones: Semaine.volumeParZone(series, c.exercices)
       };
     }
-    // `{ muscle: séries }` (poids 1, ½, ¼ de `Semaine.volumeParMuscle`, la somme unique 217) : lu par le bonhomme de la semaine (220) ET par
+    // `{ muscle: séries }` (poids 1, ½, ¼ aux seuls abdominaux affichés de `Semaine.volumeParMuscle`, la somme unique 217) : lu par le bonhomme de la semaine (220) ET par
     // celui d'une séance (passe visuelle, 11/12/2026). Une seule fonction, jamais une seconde boucle.
     function seriesParMuscle(series, exercices) {
       var m = {};
-      Semaine.volumeParMuscle(series, exercices).forEach(function (x) { m[x.muscle] = x.series; });
+      Semaine.volumeParMuscle(series, exercices, { affichage: true }).forEach(function (x) { m[x.muscle] = x.series; });
       return m;
     }
     function semaineDe(c, lundi) {

@@ -48,20 +48,20 @@ describe('4a — les autres muscles : plages propres coupées en trois, bornées
       expect(par[1][g].cible).toBeLessThanOrEqual(par[2][g].cible);
     });
   });
-  test('les plages publiées : biceps 8-20, triceps 6-14, mollets 8-16, ischios 6-16 sur l’ensemble des réglages (avant plafond)', () => {
+  test('les plages publiées : biceps 8-20, triceps 6-14, mollets 8-16, ischios 6-14 sur l’ensemble des réglages (avant plafond)', () => {
     const tous = (g) => { const v = T.REGLAGES.map((r) => muscle({ reglage: r }).groupes[g]); return [v[0].min, v[2].max]; };
     expect(tous('triceps')).toEqual([6, 14]);
     expect(tous('mollets')).toEqual([8, 16]);
-    expect(tous('ischio_jambiers')).toEqual([6, 16]);
+    expect(tous('ischio_jambiers')).toEqual([6, 14]);
     expect(tous('biceps')[0]).toBe(8);
     expect(tous('biceps')[1]).toBe(18);        // 20 coupé par le plafond de « chargé »
   });
-  test('deltoïdes : l’antérieur n’a AUCUNE cible (compté par le pressing) ; latéral 8-12 ; postérieur 4-12', () => {
+  test('deltoïdes : l’antérieur n’a AUCUNE cible (compté par le pressing) ; latéral 8-20 (18 sous le plafond du réglage chargé) ; postérieur 4-12', () => {
     const c = muscle();
     expect(c.groupes.deltoide_anterieur).toBeUndefined();
     expect(c.sansCible).toContain('deltoide_anterieur');
     const tous = (g) => { const v = T.REGLAGES.map((r) => muscle({ reglage: r }).groupes[g]); return [v[0].min, v[2].max]; };
-    expect(tous('deltoide_lateral')).toEqual([8, 12]);
+    expect(tous('deltoide_lateral')).toEqual([8, 18]);
     expect(tous('deltoide_posterieur')).toEqual([4, 12]);
   });
   test('le dos compte le grand dorsal ET le haut du dos', () => {

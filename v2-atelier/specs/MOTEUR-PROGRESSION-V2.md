@@ -1282,6 +1282,8 @@ série du jour passe bien) ; la justesse du ressenti près de l'échec (Zourdos 
 où il change la décision. Les deux façons de coacher, séries égales et « monte jusqu'à », coexistent : la forme des
 séries compte peu pour la masse (Angleri 2017).
 
+**Delta 14/12/2026 — moins d'une marche, c'est un ajustement (décision d'Aurélien).** Sur du matériel aux crans irréguliers (pile, poulie, machine), une série tapée à **moins d'une marche** de sa ligne, en haut ou en bas, n'est ni un élan ni un « plus léger » : la machine n'a pas la charge proposée. UNE notion, `fondement.marche` (`{ haut, bas }` : l'écart de la charge de travail à celle d'au-dessus et d'en dessous, par `voisine`), lue par UN prédicat, `dansLaMarche` (strictement moins d'une marche ; une marche pleine reste un choix). Jamais à la barre ni aux haltères (pas connu, `MATERIEL_AU_PAS_CONNU`), au poids du corps, ni avec une salle déclarée ; seulement sur la ligne de la charge de travail. L'ajustement ne clôt rien et ne propose rien ; les séries suivantes de la consigne à cette charge partent de la charge tapée (`revision`), et une phrase le dit, une fois (`message.type = 'ajuste'`) : « 16,1 kg × 8 : je note que ta machine n'a pas 15 kg. La suite part de 16,1 kg. » Aucun invariant de plus (I41 et I26 couvrent). Reste à faire (PR C) : la charge ajustée devient une charge RÉELLE de la machine à sa deuxième répétition ; aujourd'hui, une charge déjà notée est déjà lue comme voisine (§10.2, rang 2). Test : `tests/unit/v2-ajustement-marche.test.js`.
+
 #### 9.14 ter « À fond » pendant la séance — décidé le 11/10/2026 (68B)
 
 > **Une série à fond est tenue, mais sans marge : la charge ne monte pas sur sa foi, et la série suivante à la même

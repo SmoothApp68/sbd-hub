@@ -63,7 +63,7 @@ describe('décision 134 — 1 travail 135 × 4 + 3 reculs 110 × 9, en décharge
     expect(esp(r.x.entete.gris)).toBe('Décharge, semaine 4 sur 4 : 2 séries au lieu de 4.');
     expect(r.retirees).toEqual([3, 2]);          // les DERNIERS reculs partent : la lourde et le premier recul restent
     expect(garde(r)).toBe(2);
-    expect(r.x.lignes[1].recul).toMatchObject({ charge: 110, vise: 9 });
+    expect(r.x.lignes[1].recul).toMatchObject({ charge: 115, vise: 9 });
     expect(T.verifierPlan(r.p, r.e).erreurs).toEqual([]);
   });
 
@@ -72,11 +72,11 @@ describe('décision 134 — 1 travail 135 × 4 + 3 reculs 110 × 9, en décharge
     const norm = jouer(Object.assign({ debut: SEMAINE_2 }, o));
     expect(norm.p.allegee).toBeFalsy();
     expect(norm.retirees).toEqual([]);
-    expect(reculs(norm.x)).toEqual([[110, 9], [110, 9], [110, 9]]);
+    expect(reculs(norm.x)).toEqual([[115, 9], [115, 9], [115, 9]]);
     expect(reculs(dech.x)).toEqual(reculs(norm.x));
-    // la phrase dit la vérité : 135 kg × 2 avec 3 en réserve (la ligne a perdu 2 reps), max d'environ 156 kg — pas « avec 1 en réserve »
-    expect(esp(dech.x.reculs.pourquoi)).toContain('135 kg × 2 avec 3 en réserve');
-    expect(esp(dech.x.reculs.pourquoi)).toContain('156 kg');
+    // la phrase dit la vérité : 135 kg × 2 avec 4 en réserve (la ligne a perdu 2 reps), max d'environ 161 kg — pas « avec 1 en réserve »
+    expect(esp(dech.x.reculs.pourquoi)).toContain('135 kg × 2 avec 4 en réserve');
+    expect(esp(dech.x.reculs.pourquoi)).toContain('161 kg');
     expect(esp(dech.x.reculs.pourquoi)).not.toContain('avec 1 en réserve');
   });
 

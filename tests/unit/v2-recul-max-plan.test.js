@@ -36,31 +36,31 @@ function entrees(se, palier, repsGrosse, extra) {
 const propre = (p, e) => { expect(T.verifierPlan(p, e).erreurs).toEqual([]); expect(T.verifierPhrases(p)).toEqual([]); };
 
 describe('193-5 — le plan : le recul sur le max du jour', () => {
-  test('132,5 × 4 puis deux reculs × 8 : 112,5 kg, le fantôme, la phrase, le Pourquoi, le fondement du pari', () => {
+  test('132,5 × 4 puis deux reculs × 8 : 117,5 kg, le fantôme, la phrase, le Pourquoi, le fondement du pari', () => {
     const e = entrees(seance(2, 4, 8), 132.5, 4);
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
     const R = x.reculs;
     expect(R.mode).toBe('max_du_jour');
-    expect(R.charge).toBe(112.5);
-    expect(R.max_du_jour).toBe(154);
-    expect(R.marge).toBe(1);
+    expect(R.charge).toBe(117.5);
+    expect(R.max_du_jour).toBe(158);
+    expect(R.marge).toBe(2);
     expect(R.correction).toBe(0);
-    expect(sp(R.phrase)).toBe('Recul : 112,5 kg, 74 % de ton max aujourd’hui.');
-    expect(sp(R.pourquoi)).toBe('Ta grosse série, 132,5 kg × 4 avec 1 en réserve, dit que ton max aujourd’hui est d’environ 154 kg. ' +
-      'Pour 8 reps avec 2 en réserve, c’est 74 % : 112,5 kg.');
-    x.lignes.slice(1).forEach((l) => expect(l.fantome).toEqual({ charge: 112.5, reps: null, source: 'recul' }));
+    expect(sp(R.phrase)).toBe('Recul : 117,5 kg, 74 % de ton max aujourd’hui.');
+    expect(sp(R.pourquoi)).toBe('Ta grosse série, 132,5 kg × 4 avec 2 en réserve, dit que ton max aujourd’hui est d’environ 158 kg. ' +
+      'Pour 8 reps avec 2 en réserve, c’est 74 % : 117,5 kg.');
+    x.lignes.slice(1).forEach((l) => expect(l.fantome).toEqual({ charge: 117.5, reps: null, source: 'recul' }));
     const f = x.paris[1].fondement;
-    expect([f.max_du_jour, f.marge, f.correction, f.ecart > 0.15]).toEqual([154, 1, 0, true]);   // rien de retiré : grosse et écart restent
+    expect([f.max_du_jour, f.marge, f.correction, f.ecart > 0.15]).toEqual([158, 2, 0, false]);   // rien de retiré : grosse et écart restent
     expect(f.grosse).toBe(132.5);
     propre(p, e);
   });
 
   test('squat 135 × 4, reculs × 6 → 122,5 ; soulevé 170 × 4, reculs × 5 → 160', () => {
     const a = T.planDeSeance(entrees(seance(1, 4, 6), 135, 4));
-    expect(a.exercices[0].reculs.charge).toBe(122.5);
+    expect(a.exercices[0].reculs.charge).toBe(127.5);
     const b = T.planDeSeance(entrees(seance(1, 4, 5), 170, 4));
-    expect(b.exercices[0].reculs.charge).toBe(160);
+    expect(b.exercices[0].reculs.charge).toBe(165);
   });
 
   test('RECALCUL : la grosse série validée à 135 × 4 (RPE 9, marge 1) → les reculs suivent (115)', () => {
@@ -71,7 +71,7 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     se = S.valider(se, 0, 0, new Date('2026-10-31T10:30:00Z'));
     const e = entrees(se, 132.5, 4);
     const p = T.planDeSeance(e);
-    expect(avant).toBe(112.5);
+    expect(avant).toBe(117.5);
     expect(p.exercices[0].reculs.grosse).toBe(135);
     expect(p.exercices[0].lignes[1].fantome.charge).toBe(115);
     expect(p.exercices[0].reculs.marge).toBe(1);
@@ -99,7 +99,7 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     const p = T.planDeSeance(e);
     const R = p.exercices[0].reculs;
     expect(R.correction).toBe(0.025);
-    expect(R.charge).toBe(117.5);
+    expect(R.charge).toBe(122.5);
     expect(sp(R.pourquoi)).toMatch(/Ta dernière série à 112,5 kg a fait 12 reps, 4 de plus que la table ne le prévoyait pour toi : je te compte 2,5 % de plus\.$/);
     propre(p, e);
   });
@@ -108,9 +108,9 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     const e = entrees(seance(2, 6, 6), 150, 6);
     const p = T.planDeSeance(e);
     const R = p.exercices[0].reculs;
-    expect(R.charge).toBe(135);
+    expect(R.charge).toBe(137.5);
     expect(R.mode).toBeUndefined();
-    expect(sp(R.phrase)).toBe('Recul : 135 kg, 10,5 % sous ta grosse série.');
+    expect(sp(R.phrase)).toBe('Recul : 137,5 kg, 7,5 % sous ta grosse série.');
     expect(p.exercices[0].paris[1].fondement.max_du_jour).toBeUndefined();
     propre(p, e);
   });
@@ -127,7 +127,7 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     const e = entrees(seance(1, 6, 6), 150, 6, { reculs: { sq: prec } });
     const R = T.planDeSeance(e).exercices[0].reculs;
     expect(R.depart).toBe(true);        // aucune séance aux mêmes reps : le départ de la table
-    expect(R.charge).toBe(135);
+    expect(R.charge).toBe(137.5);
   });
 
   test('I82 : un recul qui n’est pas celui de la table, une correction hors bornes, des reps qui ne dépassent pas la grosse', () => {

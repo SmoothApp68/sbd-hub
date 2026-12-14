@@ -70,9 +70,9 @@ describe('PR 4a — reserveAffichee : la table hors population, le plancher deda
       expect(a).toBeLessThanOrEqual(3);
     }));
   });
-  test('protégée : Franc Hypertrophie (table 0) affiche 2 ; Normal Lourd (2) reste 2', () => {
-    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', protegee: true })).toBe(2);
-    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc' })).toBe(0);
+  test('protégée : Hypertrophie (table 1) affiche 2, quel que soit le réglage ; Normal Lourd (2) reste 2', () => {
+    REGLAGES.forEach((reglage) => expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage, protegee: true })).toBe(2));
+    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc' })).toBe(1);
     expect(M.reserveAffichee({ zone: 'lourd', role: 'ligne', reglage: 'normal', protegee: true })).toBe(2);
   });
   test('T-R3 protégée : une ligne de test ou haute n’affiche aucun chiffre (null), la table reste lisible', () => {
@@ -97,56 +97,54 @@ describe('PR 4a — reserveAffichee : la table hors population, le plancher deda
 });
 
 describe('PR 4a — la règle dans la consigne : la garde lit le plancher, le test lit la table', () => {
-  // Franc, Hypertrophie : table 0. 40 kg, zone 8-10 en hypertrophie (haut 10).
-  const franc = { reglage: 'franc' };
-  // « Une seule garde » (19/11/2026, C-2, I234) — le test se déclenche toujours sur la table ; la preuve « facile » (deux crans) se mesure contre la visée
-  // AFFICHÉE : un protégé qui note 2 sur une table à 0 a fait « ce que je visais », le test est d'un cran (avant : le haut était le même, 65 kg).
-  test('T-R2 séparation : R = 2 déclenche le test sur la TABLE (0 + 2), avec ou sans protégée ; le protégé monte d’un cran, pas de deux', () => {
-    const g = histoire(60, 9, { reps: 9, ressenti: 'reste_2' });
-    const sans = consigne(g, franc);
-    const avec = consigne(g, Object.assign({ protegee: true }, franc));
+  // Hypertrophie, table 1 (le réglage ne la change plus, 14/12/2026). 40 kg, zone 8-10 en hypertrophie (haut 10).
+  const nor = { reglage: 'normal' };
+  // « Une seule garde » (19/11/2026, C-2, I234) — le test se déclenche toujours sur la table (R ≥ 1 + 2 = 3) ; la preuve « facile » (deux crans) se mesure contre la visée
+  // AFFICHÉE : un protégé qui note 3 sur une table à 1 (visée affichée 2) a de la marge au-dessus de ce qu'il visait, mais le test reste d'un cran.
+  test('T-R2 séparation : R = 3 déclenche le test sur la TABLE (1 + 2), avec ou sans protégée', () => {
+    const g = histoire(60, 9, { reps: 9, ressenti: 'reste_3_plus' });
+    const sans = consigne(g, nor);
+    const avec = consigne(g, Object.assign({ protegee: true }, nor));
     expect(sans.etat).toBe('test_propose');
     expect(avec.etat).toBe('test_propose');
-    expect(sans.haut.charge).toBe(65);
-    expect(avec.haut.charge).toBe(62.5);
-    expect(sans.fondement.effortVise).toEqual({ effet: 'test', charge: 60, reps: 9, reserve: 2, visee: 0, preuveFacile: true });
-    expect(avec.fondement.effortVise).toEqual({ effet: 'test', charge: 60, reps: 9, reserve: 2, visee: 2, viseeTable: 0, protegee: true });
+    expect(sans.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1 });
+    expect(avec.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 2, viseeTable: 1, protegee: true });
   });
   test('T-R1 R = 2 protégé : la phrase dit « c’est ce que je visais » ; R = 3 : « Au-dessus de ce que je visais »', () => {
-    const ev2 = { effet: 'test', charge: 34, reps: 9, reserve: 2, visee: 2, viseeTable: 0, protegee: true };
+    const ev2 = { effet: 'test', charge: 34, reps: 9, reserve: 2, visee: 2, viseeTable: 1, protegee: true };
     expect(sansEspaces(M.annonceDe('effort', { ev: ev2, haut: 36, moment: 'apres' })))
-      .toBe('34 kg × 9, il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie 36 kg.');
+      .toBe('34 kg × 9, il t’en restait 2 : c’est ce que je visais : c’est assez pour tester. La prochaine fois, on essaie 36 kg.');
     const ev3 = Object.assign({}, ev2, { reserve: 3 });
     expect(sansEspaces(M.annonceDe('effort', { ev: ev3, haut: 36, moment: 'apres' })))
       .toBe('34 kg × 9, il t’en restait 3 ou plus. Au-dessus de ce que je visais : la prochaine fois, on essaie 36 kg.');
   });
-  test('R = 1 sur Franc Hypertrophie, au haut de la zone : non protégé monte (table 0), protégé GARDE (visée 2)', () => {
+  test('R = 1 en hypertrophie, au haut de la zone : non protégé monte (visée 1), protégé GARDE (visée 2)', () => {
     const g = histoire(40, 12, { reps: 12, ressenti: 'reste_1' });
-    expect(consigne(g, franc).etat).toBe('test_propose');
-    const k = consigne(g, Object.assign({ protegee: true }, franc));
+    expect(consigne(g, nor).etat).toBe('test_propose');
+    const k = consigne(g, Object.assign({ protegee: true }, nor));
     expect(k.etat).toBe('progression');
     expect(k.haut).toBeNull();
-    expect(k.fondement.effortVise).toMatchObject({ effet: 'garde', reserve: 1, visee: 2, viseeTable: 0, protegee: true });
+    expect(k.fondement.effortVise).toMatchObject({ effet: 'garde', reserve: 1, visee: 2, viseeTable: 1, protegee: true });
   });
   test('non protégé : le fondement n’a ni viseeTable ni protegee (octet pour octet)', () => {
     const k = consigne(histoire(60, 9, { reps: 9, ressenti: 'reste_3_plus' }));
     expect(Object.keys(k.fondement.effortVise).sort()).toEqual(['charge', 'effet', 'reps', 'reserve', 'visee']);
   });
   test('T-R4 garde de bord : un non-débutant protégé qui note 1 garde sa charge ; un débutant jamais', () => {
-    // Bord : séances sous 3 reps, Franc (table Lourd 1) — 100 kg × 2 deux séances, R = 1 sur la dernière série.
+    // Bord : séances sous 3 reps (table Lourd 2 pour tous les réglages) — 100 kg × 2 deux séances, R = 1 sur la dernière série.
     const bord = (extra) => {
       const g = [0, 1, 2].map((i) => ({ seance: { id: 'B' + i, debut: jour(['09-13', '09-06', '08-30'][i]) },
         series: [brute(100, 2), brute(100, 2, i === 0 ? 'reste_1' : null)] }));
       return consigne(g, Object.assign({ reglage: 'franc', mesure: 'charge_reps' }, extra));
     };
-    expect(bord({}).etat).toBe('bord');
+    expect(bord({}).etat).toBe('bord_garde');   // R = 1 sous la visée 2 : la garde vaut pour tous
     expect(bord({ protegee: true }).etat).toBe('bord_garde');
     expect(bord({ protegee: true, debutant: true }).etat).toBe('bord');
   });
   test('le drapeau de module suit options.protegee (compteur, rejeu) et se restaure', () => {
     const g = histoire(40, 12, { reps: 12, ressenti: 'reste_1' });
-    consigne(g, Object.assign({ protegee: true }, franc));
-    expect(consigne(g, franc).etat).toBe('test_propose');
+    consigne(g, Object.assign({ protegee: true }, nor));
+    expect(consigne(g, nor).etat).toBe('test_propose');
   });
 });
 
@@ -192,35 +190,33 @@ const lePlan = (reglage, o) => M.consigneDExercice(histoire(40, 9, { reps: 9 }),
 
 describe('PR 4a — le plan : l’affichage, le pari, la phrase', () => {
   const plus65Franc = { reglage: 'franc', plus65: true };
-  test('T-R1 65+ Franc : table 0, affichée 2, « garde 2 » ; le pari écrit la visée affichée ; plan.protegee', () => {
+  test('T-R1 65+ Franc : table 1, affichée 2, « garde 2 » ; le pari écrit la visée affichée ; plan.protegee', () => {
     const sim = simulateur(lePlan('franc', { plus65: true }), plus65Franc);
     const x = sim.exo();
     expect(sim.plan().protegee).toBe(true);
-    expect(x.reserveVisee).toBe(0);
+    expect(x.reserveVisee).toBe(1);
     expect(x.reserveAffichee).toBe(2);
     expect(x.effortVise).toMatchObject({ visee: 2 });
     (x.paris || []).filter(Boolean).forEach((q) => { if (q.fondement.role !== 'haut') expect(q.fondement.reserve_visee).toBe(2); });
     expect(sim.verifier().erreurs).toEqual([]);
   });
-  test('non protégé (même réglage) : octet pour octet, 0, aucune phrase du plancher', () => {
+  test('non protégé (même réglage) : octet pour octet, 1, aucune phrase du plancher', () => {
     const sim = simulateur(lePlan('franc'), { reglage: 'franc', plus65: false });
     const x = sim.exo();
     expect(sim.plan().protegee).toBe(false);
-    expect([x.reserveVisee, x.reserveAffichee]).toEqual([0, 0]);
+    expect([x.reserveVisee, x.reserveAffichee]).toEqual([1, 1]);
     expect(x.plancher).toBeNull();
     expect(x.pourquoi.plancher).toBeUndefined();
     expect(sim.verifier().erreurs).toEqual([]);
   });
-  test('T-R6 la phrase « je vise 2 » : Franc seulement, une fois, dans le Pourquoi, citée', () => {
-    const x = simulateur(lePlan('franc', { plus65: true }), plus65Franc).exo();
-    expect(sansEspaces(x.pourquoi.plancher)).toBe('Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux.');
-    expect(x.phrases.filter((q) => q.ou === 'pourquoi.plancher')).toHaveLength(1);
-    // Normal : le plancher relève 1 à 2 mais « Me pousser » n'est pas écrasé : aucune phrase.
-    const normal = simulateur(lePlan('normal', { plus65: true }), { reglage: 'normal', plus65: true }).exo();
-    expect(normal.reserveAffichee).toBe(2);
-    expect(normal.plancher).toBeNull();
-    // Franc Lourd (table 1) : relevée à 2, la phrase est vraie aussi.
-    expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', reglage: 'franc' })).toBe(1);
+  test('T-R6 la population protégée n’a plus de phrase de plancher (14/12/2026) : la réserve affichée se lit dans l’en-tête', () => {
+    ['franc', 'normal', 'prudent'].forEach((reglage) => {
+      const x = simulateur(lePlan(reglage, { plus65: true }), { reglage, plus65: true }).exo();
+      expect(x.reserveAffichee).toBe(2);
+      expect(x.plancher).toBeNull();
+      expect(x.pourquoi.plancher).toBeUndefined();
+    });
+    expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', reglage: 'franc' })).toBe(2);
   });
   test('débutant (Normal) : 1 devient 2 ; objectif Forme : idem ; 65+ inconnu (plus65 null) : rien', () => {
     expect(simulateur(lePlan('normal', { debutant: true }), { reglage: 'normal', debutant: true }).exo().reserveAffichee).toBe(2);
@@ -232,9 +228,8 @@ describe('PR 4a — le plan : l’affichage, le pari, la phrase', () => {
     sim.validerTout();
     sim.repondre('reste_2');
     const e = sim.exo().effortVise;
-    expect(e).toMatchObject({ reponse: 2, effet: 'test', visee: 2 });
-    // C-2 (I234) : « c'est ce que je visais » n'est pas « facile » — un cran (avant : 45 kg, deux crans).
-    expect(sansEspaces(e.phrase)).toBe('40 kg × 9, il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie 42,5 kg.');
+    // 14/12/2026 : la table est à 1, le test attend 3 ; 2 en réserve = la visée affichée du protégé, aucun test.
+    expect(e).toMatchObject({ reponse: 2, effet: null, visee: 2 });
     expect(sim.verifier().erreurs).toEqual([]);
   });
   test('R = 3 notée : « Au-dessus de ce que je visais »', () => {
@@ -309,7 +304,7 @@ describe('PR 4a — I56, I57, I58, I64, I160, I161 voient chacun leur violation'
   });
   test('I64 : la visée du fondement n’est ni l’affichée ni la table', () => {
     expect(erreurs((p, x) => { x.consigne.fondement.effortVise = { effet: 'garde', charge: 40, reps: 9, reserve: 1, visee: 3, viseeTable: 0, protegee: true }; })).toMatch(/I64/);
-    expect(erreurs((p, x) => { x.consigne.fondement.effortVise = { effet: 'garde', charge: 40, reps: 9, reserve: 1, visee: 2, viseeTable: 1, protegee: true }; })).toMatch(/I64/);
+    expect(erreurs((p, x) => { x.consigne.fondement.effortVise = { effet: 'garde', charge: 40, reps: 9, reserve: 1, visee: 2, viseeTable: 2, protegee: true }; })).toMatch(/I64/);
   });
   test('I160 : plan.protegee faux, réserve sous le plancher, fondement incohérent', () => {
     expect(erreurs((p) => { p.protegee = false; })).toMatch(/I160/);
@@ -317,8 +312,9 @@ describe('PR 4a — I56, I57, I58, I64, I160, I161 voient chacun leur violation'
     expect(erreurs((p, x) => { x.consigne.fondement.effortVise = { effet: 'garde', charge: 40, reps: 9, reserve: 1, visee: 2, viseeTable: 0, protegee: false }; })).toMatch(/I160/);
   });
   test('I161 : « Au-dessus » pour R = visée ; « c’est ce que je visais » pour R > visée', () => {
-    expect(erreurs((p, x) => { x.effortVise.phrase = 'x. Au-dessus de ce que je visais : y'; }, apres)).toMatch(/I161/);
-    expect(erreurs((p, x) => { x.effortVise.reponse = 3; x.effortVise.phrase = 'x : c’est ce que je visais.'; }, apres)).toMatch(/I161/);
-    expect(erreurs((p, x) => { x.effortVise.reponse = 1; x.effortVise.phrase = 'x'; }, apres)).toMatch(/I161/);
+    const apres3 = (sim) => { sim.validerTout(); sim.repondre('reste_3_plus'); };   // 14/12/2026 : la table est à 1, le test attend 3
+    expect(erreurs((p, x) => { x.effortVise.reponse = 2; x.effortVise.phrase = 'x. Au-dessus de ce que je visais : y'; }, apres3)).toMatch(/I161/);
+    expect(erreurs((p, x) => { x.effortVise.reponse = 3; x.effortVise.phrase = 'x : c’est ce que je visais.'; }, apres3)).toMatch(/I161/);
+    expect(erreurs((p, x) => { x.effortVise.reponse = 1; x.effortVise.phrase = 'x'; }, apres3)).toMatch(/I161/);
   });
 });

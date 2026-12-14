@@ -348,11 +348,11 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
     avant: '2026-09-08T10:00:00Z', zoneAvant: 'lourd', zone: 'mix', cran: (x, s) => x + s * 2.5 }, extra));
   const e1 = (charge, reps) => M.unRMEpley(charge, reps);
 
-  test('⚠️ DISCRIMINANT — 152,5 × 5 Lourd → Mix, Franc : 142,5 × 6 (et non 147,5), qui tient 6 reps avec 1 en réserve sans dépasser la source', () => {
+  test('⚠️ DISCRIMINANT — 152,5 × 5 Lourd → Mix, Franc : 140 × 6 comme en Normal (14/12/2026 : 2 en réserve en Mix quel que soit le réglage), sans dépasser la source', () => {
     const r = rapporte({ reglage: 'franc' });
-    expect([r.charge, r.visee, r.origine]).toEqual([142.5, 6, 'estimee']);
-    expect(M.reserveVisee({ zone: 'mix', role: 'ligne', reglage: 'franc' })).toBe(1);
-    expect(e1(r.charge, r.visee + 1)).toBeLessThanOrEqual(e1(152.5, 5));
+    expect([r.charge, r.visee, r.origine]).toEqual([140, 6, 'estimee']);
+    expect(M.reserveVisee({ zone: 'mix', role: 'ligne', reglage: 'franc' })).toBe(2);
+    expect(e1(r.charge, r.visee + 2)).toBeLessThanOrEqual(e1(152.5, 5));
     // L'ancien chiffre : 147,5 × 6 avec 1 en réserve = 7 reps, plus dur que la série d'où l'on part.
     expect(e1(147.5, 7)).toBeGreaterThan(e1(152.5, 5));
   });
@@ -362,12 +362,12 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
     expect(rapporte({}).charge).toBe(140);
   });
 
-  test('⚠️ DISCRIMINANT — une réserve connue sur la série source relève l’estimation : 1 en réserve → 147,5 en Franc, 142,5 en Normal', () => {
+  test('⚠️ DISCRIMINANT — une réserve connue sur la série source relève l’estimation : 1 en réserve → 142,5 en Franc comme en Normal (14/12/2026)', () => {
     const avec = (reserve, reglage) => rapporte({ reglage, seances: [{ debut: '2026-09-01T10:00:00Z', palier: 152.5, niveau: 5, reserve }] }).charge;
-    expect(avec(1, 'franc')).toBe(147.5);
+    expect(avec(1, 'franc')).toBe(142.5);
     expect(avec(1, 'normal')).toBe(142.5);
-    expect(avec(0, 'franc')).toBe(142.5);       // à l'échec : comme une réserve inconnue
-    expect(avec(null, 'franc')).toBe(142.5);    // inconnue : l'hypothèse prudente
+    expect(avec(0, 'franc')).toBe(140);       // à l'échec : comme une réserve inconnue
+    expect(avec(null, 'franc')).toBe(140);    // inconnue : l'hypothèse prudente
     // Même avec la réserve source, le max estimé de la proposition ne dépasse pas celui de la source (n + réserve).
     expect(e1(147.5, 7)).toBeLessThanOrEqual(e1(152.5, 6));
   });
@@ -375,9 +375,9 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
   test('Mix → Volume (120 × 6) et Volume → Lourd (80 × 12), Normal et Franc', () => {
     const r = (P, n, de, vers, reglage) => M.reportDeZone({ seances: [{ debut: '2026-09-01T10:00:00Z', palier: P, niveau: n }],
       avant: '2026-09-08T10:00:00Z', zoneAvant: de, zone: vers, reglage, cran: (x, s) => x + s * 2.5 }).charge;
-    expect([r(120, 6, 'mix', 'volume', 'normal'), r(120, 6, 'mix', 'volume', 'franc')]).toEqual([107.5, 110]);
+    expect([r(120, 6, 'mix', 'volume', 'normal'), r(120, 6, 'mix', 'volume', 'franc')]).toEqual([107.5, 107.5]);
     // Q34 (02/12/2026) : 80 × 12 est au-delà des 10 reps de `eligibilite1RM` — plus de report (voir le bloc Q34) ; 80 × 10 garde la règle.
-    expect([r(80, 10, 'hypertrophie', 'lourd', 'normal'), r(80, 10, 'hypertrophie', 'lourd', 'franc')]).toEqual([90, 92.5]);
+    expect([r(80, 10, 'hypertrophie', 'lourd', 'normal'), r(80, 10, 'hypertrophie', 'lourd', 'franc')]).toEqual([90, 90]);
   });
 
   test('la branche « tenue » ne change pas : la plus basse des deux, à égalité la charge déjà tenue', () => {
@@ -392,8 +392,8 @@ describe('255 — le report compte la réserve visée et la réserve de la séri
     const ligne = (groupes) => consigne(groupes, Object.assign({ reglage: 'franc' }, MIX_LE_10)).consigne.ligne;
     const inconnue = ligne(LOURD), reste1 = ligne(noter('reste_1'));
     // Inconnue : 100 × 5 → 116,7 de max ; Mix avec 1 en réserve (7 reps) : 94,6 → 92,5. Un reste_1 : n + 1 = 6 → 120, soit 97,3 → 95.
-    expect([inconnue.charge, inconnue.vise, reste1.charge]).toEqual([92.5, 6, 95]);
-    expect(ligne(noter('reste_0')).charge).toBe(92.5);   // à fond : comme une réserve inconnue
+    expect([inconnue.charge, inconnue.vise, reste1.charge]).toEqual([90, 6, 92.5]);
+    expect(ligne(noter('reste_0')).charge).toBe(90);   // à fond : comme une réserve inconnue
     expect(M.unRMEpley(inconnue.charge, inconnue.vise + 1)).toBeLessThanOrEqual(M.unRMEpley(100, 5) + 1e-9);
     expect(M.unRMEpley(reste1.charge, reste1.vise + 1)).toBeLessThanOrEqual(M.unRMEpley(100, 6) + 1e-9);
   });
@@ -458,11 +458,11 @@ describe('255 bis — les gros crans, la salle et la plus petite réserve notée
     const noter = (ressentis) => LOURD.map((x, k) => k < LOURD.length - 1 ? x : Object.assign({}, x, {
       series: x.series.map((sr, j) => Object.assign({}, sr, { ressenti: ressentis[j] })) }));
     const ligne = (groupes) => consigne(groupes, Object.assign({ reglage: 'franc' }, MIX_LE_10)).consigne.ligne.charge;
-    expect(ligne(noter(['reste_3_plus', 'reste_2', 'reste_1']))).toBe(95);      // plus petite = 1 (et c'est la dernière)
-    expect(ligne(noter(['reste_1', 'reste_3_plus', 'reste_3_plus']))).toBe(95);      // plus petite = 1, la dernière en dit 3 : avant, 100 × 5 + 3
-    expect(ligne(noter(['reste_0', 'reste_3_plus', 'reste_3_plus']))).toBe(92.5);    // un échec parmi elles : l'hypothèse prudente
-    expect(ligne(noter([null, null, null]))).toBe(92.5);                   // inconnue partout : n tel quel
-    expect(ligne(noter([null, 'reste_2', null]))).toBe(100);               // les séries sans note sont ignorées : 2 en réserve → n + 2 = 7
+    expect(ligne(noter(['reste_3_plus', 'reste_2', 'reste_1']))).toBe(92.5);      // plus petite = 1 (et c'est la dernière)
+    expect(ligne(noter(['reste_1', 'reste_3_plus', 'reste_3_plus']))).toBe(92.5);      // plus petite = 1, la dernière en dit 3 : avant, 100 × 5 + 3
+    expect(ligne(noter(['reste_0', 'reste_3_plus', 'reste_3_plus']))).toBe(90);    // un échec parmi elles : l'hypothèse prudente
+    expect(ligne(noter([null, null, null]))).toBe(90);                   // inconnue partout : n tel quel
+    expect(ligne(noter([null, 'reste_2', null]))).toBe(95);                // les séries sans note sont ignorées : 2 en réserve → n + 2 = 7
   });
 
   test('(b) la réserve de la source est dans le fondement et I143 la compte', () => {

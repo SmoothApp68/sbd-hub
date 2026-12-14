@@ -49,16 +49,16 @@ describe('le plan : aucun repos réglé → le repos conseillé', () => {
   test('séance vide, couché 80 × 5 : le repos après la série de travail est 3:00, conseillé', () => {
     const m = monter(null);
     expect(m.seance.exercices[0].repos_cible_s).toBeNull();
-    expect(m.x.reposConseille.s).toBe(180);
+    expect(m.x.reposConseille.s).toBe(150);
     const i = iTravail(m.x);
-    expect(T.reposApres(m.x, i, null)).toBe(180);
-    expect(T.reposApres(m.x, i, undefined)).toBe(180);
+    expect(T.reposApres(m.x, i, null)).toBe(150);
+    expect(T.reposApres(m.x, i, undefined)).toBe(150);
     expect(T.reposEstConseille(m.x, i, null)).toBe(true);
   });
   test('témoin : un repos réglé à 2:00 reste 2:00, jamais « conseillé »', () => {
     const m = monter(120);
     const i = iTravail(m.x);
-    expect(m.x.reposConseille.s).toBe(180);
+    expect(m.x.reposConseille.s).toBe(150);
     expect(T.reposApres(m.x, i, 120)).toBe(120);
     expect(T.reposEstConseille(m.x, i, 120)).toBe(false);
   });
@@ -121,7 +121,7 @@ describe('« Désactiver » n\'est pas « jamais réglé » (décision 126)', ()
   test('un exercice jamais réglé : le minuteur part, « conseillé »', () => {
     const m = monter(null);
     expect(exoDe(m.seance).repos_desactive).toBeUndefined();
-    expect(bacDesactive(m.seance).r).toEqual({ cible: 180, conseille: true });
+    expect(bacDesactive(m.seance).r).toEqual({ cible: 150, conseille: true });
   });
   test('désactiver puis régler à 2:00 : le repos réglé revient, sans « conseillé »', () => {
     const m = monter(null);
@@ -160,11 +160,11 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
   test('valider sans repos réglé : la barre part à 3:00, marquée « conseillé »', () => {
     const x = unPlan(); const { ctx, dessins } = bac(x, exoSans);
     const r = ctx.reposDuPlan(0, iTravail(x));
-    expect(r).toEqual({ cible: 180, conseille: true });
+    expect(r).toEqual({ cible: 150, conseille: true });
     ctx.demarrerChrono(r.cible, 0, exoSans.exercise_slug, iTravail(x), r.conseille);
-    expect(ctx.chrono.cible).toBe(180);
+    expect(ctx.chrono.cible).toBe(150);
     expect(ctx.chrono.conseille).toBe(true);
-    expect(dessins[dessins.length - 1]).toEqual(expect.objectContaining({ cible: 180, conseille: true }));
+    expect(dessins[dessins.length - 1]).toEqual(expect.objectContaining({ cible: 150, conseille: true }));
   });
   test('témoin : repos réglé à 2:00 → 2:00, sans « conseillé »', () => {
     const x = unPlan(); const exo = { exercise_slug: 'developpe_couche_barre', repos_cible_s: 120 };

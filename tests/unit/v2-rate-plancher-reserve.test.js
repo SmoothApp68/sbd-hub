@@ -59,7 +59,7 @@ test('la fixture déclenche VRAIMENT la reprise longue, avec une réserve affich
   expect(M.enRepriseLongue(REPRISE)).toBe(true);
   const { p } = jouer([], REPRISE, { reglage: 'franc' });
   expect(p.exercices[0].reserveAffichee).toBe(2);
-  expect(p.exercices[0].reserveVisee).toBe(0);   // la table, en Franc : le plancher est une autre valeur
+  expect(p.exercices[0].reserveVisee).toBe(1);   // la table (14/12/2026 : la même pour tous les réglages) ; le plancher est une autre valeur
 });
 
 describe('reprise longue, Franc : jamais « garde 1 » devant « garde 2 »', () => {
@@ -120,11 +120,11 @@ describe('le témoin : hors protection, la réserve de la table (1) et « garde 
     expect(sp(x.rate.phrase)).toMatch(/1 en réserve/);
     propre(p, e);
   });
-  test('Normal, zone Lourd (la table affiche déjà 2, ce n’est pas un plancher) : la réaction garde sa règle, garde 1', () => {
+  test('Normal, zone Lourd (la table affiche déjà 2, ce n’est pas un plancher) : la réaction lit la garde de la ligne : 2 (14/12/2026, plus de « garde 1 » à part)', () => {
     const { e, p } = jouer([[100, 2]], Object.assign({}, PROGRESSION, { zone: 'lourd' }), {}, 5);
     const x = p.exercices[0];
     expect(x.reserveAffichee).toBe(2);
-    expect(x.rate.garde).toBe(1);
+    expect(x.rate.garde).toBe(2);
     propre(p, e);
   });
 });
@@ -136,7 +136,7 @@ describe('Moteur.reactionAuRate — le plancher est une valeur reçue', () => {
     expect(M.reactionAuRate(Object.assign({}, base, { plancher: 2 })).garde).toBe(2);
     expect(M.reactionAuRate(Object.assign({}, base, { plancher: 1 })).garde).toBe(1);
     expect(M.reactionAuRate(Object.assign({}, base, { plancher: null })).garde).toBe(1);
-    expect(M.reactionAuRate(Object.assign({}, base, { reglage: 'prudent', plancher: 1 })).garde).toBe(2);
+    expect(M.reactionAuRate(Object.assign({}, base, { reglage: 'prudent', plancher: 1 })).garde).toBe(1);   // 14/12/2026 : le réglage ne change plus la garde
   });
   // Le cas M (pile sur la cible, réserve notée 0) : dans le plan, la réaction existante de l'écran (§9.14, `x.message`) garde la parole sur cette série ;
   // la décision du moteur, elle, porte le plancher (et x.rate ne s'écrit pas : I115).

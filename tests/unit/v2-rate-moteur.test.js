@@ -123,14 +123,14 @@ describe('niveau 1 — réglage × objectif', () => {
     expect(r(sous).charge.action).toBe('baisse');
     expect(r(sous).leviers).toEqual(['prendre']);
   });
-  test('Prudent : la baisse dès sous la zone, garde 2, jamais de rest-pause', () => {
+  test('Prudent : la baisse dès sous la zone, la garde de base (1, le réglage ne la change plus), jamais de rest-pause', () => {
     const d = r(Object.assign({ reglage: 'prudent', isolation: true, peutDegressive: true }, sous));
     expect(d.charge.action).toBe('baisse');
-    expect(d.garde).toBe(2);
+    expect(d.garde).toBe(1);
     expect(d.leviers).not.toContain('rest_pause');
     expect(d.leviers).not.toContain('degressive');
     const e = r({ reglage: 'prudent', reps: 9, isolation: true, peutDegressive: true });
-    expect(e.garde).toBe(2);
+    expect(e.garde).toBe(1);
     expect(e.leviers).not.toContain('rest_pause');
     expect(e.leviers).not.toContain('degressive');
   });
@@ -227,7 +227,7 @@ describe('niveau 2 — l’exercice', () => {
     expect(e({ entretien: true }).silence).toBe(true);
     expect(e({ ignorees: 2 }).silence).toBe(true);
   });
-  test('Prudent : garde 2', () => { expect(e({ reglage: 'prudent' }).garde).toBe(2); });
+  test('Prudent : la garde de base (1), comme Normal', () => { expect(e({ reglage: 'prudent' }).garde).toBe(1); });
 });
 
 describe('niveau 3 — la forme du jour', () => {

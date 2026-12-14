@@ -52,8 +52,8 @@ describe('la table et la fonction', () => {
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: SOULEVE })).toBe(2);
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage: 'normal', famille: SQUAT })).toBe(1);
     expect(M.reserveAffichee({ zone: 'lourd', role: 'ligne', reglage: 'normal', famille: SQUAT })).toBe(2);
-    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: null })).toBe(0);
-    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: SQUAT })).toBe(0);
+    expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: null })).toBe(1);   // 14/12/2026 : la table ne dépend plus du réglage
+    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc', famille: SQUAT })).toBe(1);
     // la ligne de test d'une protégée reste sans chiffre (D-B1)
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage: 'franc', famille: SQUAT, protegee: true })).toBeNull();
   });
@@ -65,30 +65,26 @@ describe('la table et la fonction', () => {
 
 describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 9-12 (rejoué à +2 reps le 13/12/2026), trois séries égales)', () => {
   const franc = { reglage: 'franc' };
-  test('1. Franc, squat, 100 × 12 noté « sans marge » : la charge reste (main : test 102,5)', () => {
+  test('1. squat, 100 × 12 noté « sans marge » : la charge reste, barre ou non (table 1 = plancher du squat, 14/12/2026)', () => {
     const g = histoire(100, 12, { reps: 12, ressenti: 'reste_0' });
-    expect(consigne(g, franc).etat).toBe('test_propose');                         // témoin : sans la barre
+    expect(consigne(g, franc).etat).toBe('progression');                         // sans la barre : R 0 < visée 1
     const k = consigne(g, Object.assign({ famille: SQUAT }, franc));
     expect(k.etat).toBe('progression');
-    expect(k.fondement.effortVise).toMatchObject({ effet: 'garde', reserve: 0, visee: 1, viseeTable: 0 });
+    expect(k.fondement.effortVise).toMatchObject({ effet: 'garde', reserve: 0, visee: 1 });
+    expect(k.fondement.effortVise.viseeTable).toBeUndefined();
   });
   test('2. Franc, soulevé : R 1 garde ; R 2 un cran sans preuve ; « 3 ou + » deux crans, preuve facile', () => {
     const k1 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_1' }), Object.assign({ famille: SOULEVE }, franc));
     expect(k1.etat).toBe('progression');
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2 });
-    const k2 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), Object.assign({ famille: SOULEVE }, franc));
-    expect(k2.etat).toBe('test_propose');
-    expect(k2.haut.charge).toBe(102.5);
-    expect(k2.fondement.preuve).toBeFalsy();
-    expect(k2.fondement.effortVise.preuveFacile).toBeUndefined();
     const k3 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' }), Object.assign({ famille: SOULEVE }, franc));
     expect(k3.haut.charge).toBe(105);
     expect(k3.fondement.preuve).toBe('facile');
   });
-  test('Franc, 11 reps, R 2 : un cran au lieu de deux (le coût principal, CONTRA-TT3-A1 D)', () => {
-    const g = histoire(100, 11, { reps: 11, ressenti: 'reste_2' });
-    expect(consigne(g, franc).haut.charge).toBe(105);
-    expect(consigne(g, Object.assign({ famille: SQUAT }, franc)).haut.charge).toBe(102.5);
+  test('11 reps, R 2 : la barre ne change rien au squat (table 1) ; le soulevé (plancher 2) reste à un cran', () => {
+    const g = histoire(100, 11, { reps: 11, ressenti: 'reste_3_plus' });
+    expect(consigne(g, franc).haut.charge).toBe(consigne(g, Object.assign({ famille: SQUAT }, franc)).haut.charge);
+    expect(consigne(g, Object.assign({ famille: SOULEVE }, franc)).haut.charge).toBeLessThanOrEqual(consigne(g, franc).haut.charge);
   });
   test('3. Normal, soulevé, 12 reps : R 1 garde (main : test) ; R 2 test, témoin inchangé', () => {
     const k1 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_1' }), { famille: SOULEVE });
@@ -96,26 +92,26 @@ describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 9-12 (rejoué à +
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2, viseeTable: 1 });
     expect(consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { famille: SOULEVE }).etat).toBe('test_propose');
   });
-  test('4. témoin du périmètre : une machine (famille null) en Franc reste comme avant', () => {
-    const g = histoire(100, 12, { reps: 12, ressenti: 'reste_2' });
+  test('4. témoin du périmètre : une machine (famille null) en Franc : visée 1', () => {
+    const g = histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' });
     const k = consigne(g, Object.assign({ famille: null, equipement: 'machine' }, franc));
-    expect(k.fondement.effortVise.visee).toBe(0);
+    expect(k.fondement.effortVise.visee).toBe(1);
     expect(k.fondement.preuve).toBe('facile');
   });
   test('5. Franc, soulevé, bord 150 × 2 noté 1 : la charge reste (main : 152,5)', () => {
     const g = [0, 1, 2].map((i) => ({ seance: { id: 'B' + i, debut: jour(['09-13', '09-06', '08-30'][i]) },
       series: [brute(150, 2, null, SOULEVE), brute(150, 2, i === 0 ? 'reste_1' : null, SOULEVE)] }));
-    expect(consigne(g, { reglage: 'franc', correction: null }).etat).toBe('bord');
+    expect(consigne(g, { reglage: 'franc', correction: null }).etat).toBe('bord_garde');   // 14/12/2026 : table Lourd 2, R 1 < visée
     expect(consigne(g, { reglage: 'franc', correction: null, famille: SOULEVE }).etat).toBe('bord_garde');
   });
-  test('8. la phrase : jamais « ce que je visais » ET « Tu avais de la marge » ; la cause est dite ; l’accord « le 1 visé »', () => {
-    const k = consigneDe(histoire(100, 10, { reps: 10, ressenti: 'reste_2' }), Object.assign({ famille: SOULEVE }, franc));
+  test('8. la phrase : jamais « ce que je visais » ET « Tu avais de la marge » ; l’accord « le 1 visé »', () => {
+    const k = consigneDe(histoire(100, 10, { reps: 10, ressenti: 'reste_3_plus' }), Object.assign({ famille: SOULEVE }, franc));
     const p = sp(JSON.stringify(M.pourquoiConsigne(k.consigne, 'franc', AVANT)));
-    expect(p).toMatch(/laissait 2 en réserve, ce que je visais ; avec Me pousser, c’est assez pour tester le cran au-dessus/);
+    expect(p).not.toMatch(/avec Me pousser/);
     expect(/ce que je visais/.test(p) && /Tu avais de la marge/.test(p)).toBe(false);
-    const k2 = consigneDe(histoire(100, 11, { reps: 11, ressenti: 'reste_2' }), Object.assign({ famille: SQUAT }, franc));
+    const k2 = consigneDe(histoire(100, 11, { reps: 11, ressenti: 'reste_3_plus' }), Object.assign({ famille: SQUAT }, franc));
     const p2 = sp(JSON.stringify(M.pourquoiConsigne(k2.consigne, 'franc', AVANT)));
-    expect(p2).toMatch(/plus que le 1 visé\s*:\s*on teste/);
+    expect(p2).toMatch(/au-dessus du 1 visé\s*:\s*on teste/);
     expect(p2).not.toMatch(/les 1 visées/);
   });
   test('le report de zone lit l’affichée de la barre (plus léger, voulu)', () => {
@@ -156,15 +152,15 @@ function jouer(slug, cons, faites, reglage, extra) {
 const progression = { etat: 'progression', zone: 'hypertrophie', palier: 100, niveau: 9, n: 3, ligne: { charge: 100, vise: 10 }, haut: null };
 
 describe('le plan : un seul chiffre par barre', () => {
-  test('6. squat en Franc : garde des lignes 1, en-tête « garde-en 1 », la réaction reçoit le plancher (I232, I216)', () => {
+  test('6. squat en Franc : garde des lignes 1, en-tête « réserve 1 » = la table (I232, I216)', () => {
     const c = consigne(histoire(100, 9, { reps: 9 }), { reglage: 'franc', famille: SQUAT });
     const r = jouer(SQUAT, c, [], 'franc');
     expect(r.x.gardeDeLigne).toBe(1);
     expect(r.x.reserveAffichee).toBe(1);
-    expect(r.x.reserveVisee).toBe(0);
+    expect(r.x.reserveVisee).toBe(1);
     expect(r.erreurs).toEqual([]);
   });
-  test('la porte du cran lit la garde de la barre : squat en Franc, 100 × 9 à RPE 10 devant un test, la porte se ferme (main : garde 0, ouverte)', () => {
+  test('la porte du cran lit la garde de la barre : squat en Franc, 100 × 9 à RPE 10 devant un test, la porte se ferme', () => {
     const avecTest = Object.assign({}, progression, { etat: 'test_propose', n: 4, haut: { charge: 102.5, vise: 8, k: 1 } });
     const r = jouer(SQUAT, avecTest, [[100, 9, 10]], 'franc');
     expect(r.x.gardeDeLigne).toBe(1);
@@ -173,8 +169,8 @@ describe('le plan : un seul chiffre par barre', () => {
     // témoin : la même série sur une machine (pas une barre) garde la porte ouverte
     const CAT = Object.assign({}, CATALOGUE, { presse: { nom: 'Presse', equipement: 'machine', mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['quadriceps'] } });
     const rm = jouer('presse', avecTest, [[100, 9, 10]], 'franc', { catalogue: CAT });
-    expect(rm.x.gardeDeLigne).toBe(0);
-    expect(rm.x.porteDuCran).toBeNull();
+    expect(rm.x.gardeDeLigne).toBe(1);   // 14/12/2026 : la machine garde aussi 1, la porte se ferme comme à la barre
+    expect(rm.x.porteDuCran && rm.x.porteDuCran.raison).toBe('echec');
   });
   test('soulevé en Normal Hypertrophie : en-tête 2 et garde des lignes 2, le même chiffre (main : 1 et 2)', () => {
     const r = jouer(SOULEVE, progression, [], 'normal');
@@ -188,8 +184,8 @@ describe('le plan : un seul chiffre par barre', () => {
     // « Au max » disparaît (I251) : la phrase n'annonce jamais d'échec.
     const rf = jouer(SQUAT, progression, [], 'franc');
     expect(rf.x.auMax).toBeUndefined();
-    expect(sp(rf.x.plancher.phrase)).toBe('Sur cette barre, je vise 1 en réserve, même avec Me pousser. Tu notes ce que tu veux.');
-    expect(jouer(SQUAT, progression, [], 'normal').x.plancher).toBeNull();     // Normal Hypertrophie : table 1 = plancher, rien à dire
+    expect(rf.x.plancher).toBeNull();     // Hypertrophie : table 1 = plancher du squat, rien à dire, dans tous les réglages
+    expect(jouer(SQUAT, progression, [], 'normal').x.plancher).toBeNull();
   });
   test('« Au max » disparaît (I251) — une marque `au_max` sur la ligne (une version d’avant) ne change ni la phrase, ni les paris (avant, CONTRA-723 C2 et C4 : la phrase d’échec et le pari de la table)', () => {
     let k = 0; const id = () => 'p-s' + (++k);
@@ -199,21 +195,21 @@ describe('le plan : un seul chiffre par barre', () => {
       consignes: { [SQUAT]: { consigne: progression, contexte: { cran: 2.5, haut: null } } }, reglage: 'franc', paris: [], objectif: 'muscle', catalogue: CATALOGUE };
     const p = T.planDeSeance(e), x = p.exercices[0];
     expect(x.auMax).toBeUndefined();
-    expect(sp(x.plancher.phrase)).toBe('Sur cette barre, je vise 1 en réserve, même avec Me pousser. Tu notes ce que tu veux.');
+    expect(x.plancher).toBeNull();
     expect(Object.keys(x.paris).map((i) => x.paris[i]).some((q) => q && q.fondement && q.fondement.au_max)).toBe(false);
     expect(T.verifierPlan(p, e, null).erreurs).toEqual([]);
-    expect(sp(M.phraseDeLaBarre(1, 'franc'))).toBe('Sur cette barre, je vise 1 en réserve, même avec Me pousser. Tu notes ce que tu veux.');
+    expect(sp(M.phraseDeLaBarre(2))).toBe('Sur cette barre, je vise 2 en réserve. Tu notes ce que tu veux.');
   });
-  test('ligne de test d’un squat en Normal Hypertrophie : 1 (main : 0)', () => {
+  test('ligne de test d’un squat en Normal Hypertrophie : 1 (la table, 14/12/2026)', () => {
     const avecTest = Object.assign({}, progression, { etat: 'test_propose', haut: { charge: 102.5, vise: 8, k: 1 } });
     const r = jouer(SQUAT, avecTest, [], 'normal');
-    expect(r.x.reserveVisee).toBe(0);
+    expect(r.x.reserveVisee).toBe(1);
     expect(r.x.reserveAffichee).toBe(1);
     expect(r.erreurs).toEqual([]);
   });
-  test('11. une consigne figée d’avant (visée 0, squat en Franc) : aucune fausse erreur (I64, I241 ne lit que le plan du jour)', () => {
-    const avant = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { reglage: 'franc' });
-    expect(avant.fondement.effortVise.visee).toBe(0);
+  test('11. une consigne figée d’avant (visée 0, une version d’avant) : aucune fausse erreur (I64, I241 ne lit que le plan du jour)', () => {
+    const avant = JSON.parse(JSON.stringify(consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' }), { reglage: 'franc' })));
+    avant.fondement.effortVise.visee = 1; delete avant.fondement.effortVise.viseeTable;
     const r = jouer(SQUAT, avant, [], 'franc');
     expect(r.erreurs.filter((x) => /^I64|^I57|^I235/.test(x))).toEqual([]);
   });
@@ -228,12 +224,13 @@ describe('I241 : le vérificateur', () => {
     const test = Object.assign({}, r.p, { exercices: [Object.assign({}, r.x, { reserveAffichee: 0, gardeDeLigne: 0, semaineDeTest: { barre: true } })] });
     expect(T.verifierPlan(test, r.e, null).erreurs.filter((x) => /^I241/.test(x))).toEqual([]);
   });
-  test('9. I57 : un test au soulevé (R 2, visée 2, viseeTable 0) passe ; sans viseeTable, l’erreur I57', () => {
-    const k = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { reglage: 'franc', famille: SOULEVE });
-    expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 2, visee: 2, viseeTable: 0 });
+  test('9. I57 : un test au soulevé (R 3, visée 2, viseeTable 1) passe ; sans viseeTable, l’erreur I57', () => {
+    const k = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' }), { reglage: 'franc', famille: SOULEVE });
+    expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 2, viseeTable: 1 });
     const r = jouer(SOULEVE, k, [], 'franc');
     expect(r.erreurs.filter((x) => /^I57/.test(x))).toEqual([]);
-    const sans = JSON.parse(JSON.stringify(k)); delete sans.fondement.effortVise.viseeTable;
-    expect(jouer(SOULEVE, sans, [], 'franc').erreurs.some((x) => /^I57/.test(x))).toBe(true);
+    // forgé : un test annoncé avec 2 en réserve pour 2 visées (le seuil est 3) : I57
+    const forge = JSON.parse(JSON.stringify(k)); Object.assign(forge.fondement.effortVise, { reserve: 2, visee: 2 }); delete forge.fondement.effortVise.viseeTable;
+    expect(jouer(SOULEVE, forge, [], 'franc').erreurs.some((x) => /^I57/.test(x))).toBe(true);
   });
 });

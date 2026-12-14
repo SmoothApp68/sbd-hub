@@ -58,11 +58,36 @@ describe('193-2 — le format du fichier de cas', () => {
 });
 
 describe('193-2 — generer : les cas du fichier, à l’identique', () => {
+  // 14/12/2026 — LE SEUL ÉCART aux cas de Force à 5 et 6 jours (recherche/FORCE-5-6-JOURS-*) : les jours 5 et 6 sont des jours d'accessoires réglés sur la
+  // semaine (le fichier garde les octets d'avant). Les quatre premiers jours sont ceux du fichier ; les jours en plus s'écrivent ici.
+  const JOURS_EN_PLUS = {
+    force_5j: [['Haut du corps', ['rowing_haltere', 'tirage_poitrine_poulie', 'oiseau_haltere', 'elevation_laterale_haltere', 'curl_biceps_barre_ez',
+      'extension_des_triceps_au_dessus_de_la_tete_cable']]],
+    force_6j: [['Haut du corps', ['rowing_haltere', 'tirage_poitrine_poulie', 'oiseau_haltere', 'elevation_laterale_haltere', 'curl_biceps_barre_ez',
+      'extension_des_triceps_au_dessus_de_la_tete_cable']], ['Bas du corps', ['leg_curl_assis', 'leg_curl_allonge_machine', 'extension_mollets_debout_machine', 'crunch_poulie']]]
+  };
   F.cas.forEach((c) => {
     test(c.id + ' — ' + c.raison, () => {
       const cat = catalogue();
-      expect(vue(cat, G.generer(cat, clone(c.entree)))).toEqual(c.attendu);
+      const vu = vue(cat, G.generer(cat, clone(c.entree)));
+      if (!JOURS_EN_PLUS[c.id]) return expect(vu).toEqual(c.attendu);
+      expect(vu.slice(0, 4)).toEqual(c.attendu.slice(0, 4));
+      expect(vu.slice(4).map((rt) => [rt.nom, rt.exercices.map((x) => x[0])])).toEqual(JOURS_EN_PLUS[c.id]);
     });
+  });
+  test('14/12/2026 — Force à 5-6 jours : aucun lift de plus que ceux de 4 jours, jamais de presse ni de hip thrust le jour 6, ni d’incliné le jour 5', () => {
+    const cat = catalogue();
+    const nb = (rs, slug) => lignes(rs).filter((x) => x.exercise_slug === slug).length;
+    const quatre = G.generer(cat, entree({ objectif: 'force', jours: 4 }));
+    [5, 6].forEach((jours) => {
+      const rs = G.generer(cat, entree({ objectif: 'force', jours }));
+      [SQUAT, COUCHE, SOULEVE].forEach((b) => expect(nb(rs, b)).toBe(nb(quatre, b)));
+      const en = rs.slice(4).map((rt) => rt.exercices.map((x) => x.motif)).reduce((a, b) => a.concat(b), []);
+      expect(en).not.toContain('incline'); expect(en).not.toContain('ecarte');
+      if (jours === 6) { expect(rs[5].exercices.map((x) => x.motif)).not.toContain('presse'); expect(rs[5].exercices.map((x) => x.motif)).not.toContain('hip_thrust'); }
+    });
+    // Les deux : ses jours ne changent pas (le muscle y est le but).
+    expect(G.generer(cat, entree({ objectif: 'les_deux', jours: 6 })).slice(4).map((rt) => rt.nom)).toEqual(['Haut du corps', 'Bas du corps']);
   });
   F.reprises_de_60_6.forEach((c) => {
     test('cas de 60-6 « ' + c.id + ' » — nouvelle sortie des familles', () => {

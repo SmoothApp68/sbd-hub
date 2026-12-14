@@ -2181,7 +2181,7 @@
     [['cal_poussee', 'dips_torse'], ['cal_charniere', 'pont_fessier']],
     [['cal_rowing', 'rowing_inverse'], ['cal_pompes', 'pompes']]
   ];
-  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 4, CAL_FIGURE_SECONDES = 10;
+  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 4, CAL_FIGURE_SECONDES = 10, CAL_REPS_FIGURE = 3;
   var CAL_FIGURE_PAR_DEFAUT = 'front_lever';
   var CAL_ZONES_BRAS_TENDUS = ['coude', 'epaule'];
   var PHRASE_SANS_BARRE = 'Pour progresser en tirage, il te faut une barre ou des anneaux.';
@@ -2205,6 +2205,16 @@
     // la marche de départ écartée ou impossible : la plus facile qui reste sur l'échelle
     var r = rungs.filter(function (f) { return libre(f.slug); })[0];
     return r ? { slug: r.slug, depart: true } : null;
+  }
+  // 14/12/2026 — la marche de l'échelle visée où la personne en est : la fiche du catalogue, ou `null` (rien de visé, échelle inconnue, rien de faisable).
+  function marcheViseeDe(catalogue, slug, faits, ecartes, ok, tenues) {
+    if (typeof slug !== 'string' || !slug) return null;
+    var Mo = racine.THModele;
+    var f = possede(catalogue, slug) ? catalogue[slug] : null;
+    var echelle = f ? Mo.echelleDe(f) : null;
+    if (echelle === null || echelle === undefined) return null;
+    var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, tenues);
+    return mc && possede(catalogue, mc.slug) ? catalogue[mc.slug] : null;
   }
   function figureDeLaPersonne(catalogue, faits, ecartes, ok) {
     var Mo = racine.THModele;
@@ -2238,6 +2248,12 @@
     var bras = liste(p.menager).some(function (z) { return contient(CAL_ZONES_BRAS_TENDUS, z); });
     var n = Math.max(2, Math.min(CAL_SEANCES_MAX, bornerJours(p.jours)));
     var figure = bras ? null : figureDeLaPersonne(catalogue, faits, ecartes, ok);
+    // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`, décision d'Aurélien, MOTEUR « Delta du 14/12/2026 ») : la marche où la personne en est sur
+    // l'échelle visée REMPLACE la figure d'habitude (UNE figure à la fois), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
+    // plus 2 par semaine avec 4 séances) ; en tête de séance, 3 séries. Muette pour 65 ans et plus et « Me ménager » ; jamais avec un coude ou une
+    // épaule à ménager (`bras`). Aucune marche n'est inventée : `marcheDeLaPersonne` (la marche tenue, sinon la plus facile libre).
+    var visee = bras || p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
+    if (visee) figure = visee;
     var marches = {}, menages = {}, complements = [];
     CAL_PAIRES.forEach(function (paire) {
       paire.forEach(function (m) {
@@ -2264,8 +2280,10 @@
       // Jamais deux séances de suite (dans l'ordre de la semaine) : une séance sur deux, et au plus 3 par semaine. Avec 3 ou 4 séances,
       // deux figures ; avec 2, une. Les jours exacts de la personne ne sont pas connus : l'ordre des séances est ce qui se lit.
       if (figure && k % 2 === 0 && k < CAL_FIGURE_JOURS * 2) {
-        var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, null);
-        lf.duree_s = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;   // une tenue en secondes : `duree_cible_s`, jamais `reps`
+        // une tenue en secondes : `duree_cible_s`, jamais `reps` ; une marche en répétitions (la figure visée, muscle-up) : 3 reps explosives
+        var enTemps = figure.mesure === 'temps';
+        var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
+        if (enTemps) lf.duree_s = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;
         ex.push(lf);
       }
       var groupe = 0;
@@ -2297,7 +2315,7 @@
   // à ménager coude ou épaule ; aucun exercice qui demande une barre de traction quand la personne dit qu'elle n'en a pas.
   function verifierCalisthenie(entree, routines) {
     var p = entree || {}, cat = p.catalogue || {}, fautes = [];
-    var estFigure = function (l) { var f = cat[l.exercise_slug]; return !!f && f.mesure === 'temps' && racine.THModele.echelleDe(f) !== null; };
+    var estFigure = function (l) { var f = cat[l.exercise_slug]; return l.motif === 'cal_figure' || (!!f && f.mesure === 'temps' && racine.THModele.echelleDe(f) !== null); };
     var avecFigure = liste(routines).filter(function (rt) { return liste(rt.exercices).some(estFigure); });
     if (avecFigure.length > CAL_FIGURE_JOURS) fautes.push('I101 ' + avecFigure.length + ' séances avec une figure (au plus ' + CAL_FIGURE_JOURS + ')');
     for (var i = 1; i < liste(routines).length; i++) {

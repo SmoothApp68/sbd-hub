@@ -27582,7 +27582,7 @@ const SETS_IMPORTES = [
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 40 kg × 9 trois séances de suite (Hypertrophie, « Me pousser » : table 0, « garde-en 0 » pour tout le monde).
   // A — profil de 70 ans (date de naissance), « Me pousser » : « garde-en 2 » (le plancher), la phrase du Pourquoi « Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux. » ;
-  //     « 2 » noté sur la dernière série : « …il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie … » (jamais « Au-dessus »).
+  //     « 2 » noté sur la dernière série : « …il t’en restait 2 : c’est ce que je visais : c’est assez pour tester. La prochaine fois, on essaie … » (jamais « Au-dessus »).
   // B — même exercice, même historique, profil de 36 ans : « garde-en 0 » (octet pour octet comme avant), aucune phrase du plancher.
   // C — 70 ans, 40 kg × 12 trois fois (Volume, le haut de la zone touché : le test est posé) : la ligne de test n'affiche AUCUN « garde-en » (65+), aucune question de réserve.
   // Aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page.
@@ -27641,10 +27641,10 @@ const SETS_IMPORTES = [
     base.profiles[0].date_naissance = '1955-03-10';
     await demarrerPL('Plancher PL4A A', 'pl4a-a');
     const a = await lirePL('pl4a-a');
-    ok('[PL4A] DISCRIMINANT — 70 ans, « Me pousser » : l’en-tête dit « réserve 2 » (le plancher), une seule fois ; la table reste 0',
-      a.protegee === true && a.garde !== null && spPL(a.garde) === 'réserve 2' && a.nbGarde === 1 && a.affichee === 2 && a.table === 0, JSON.stringify(a));
-    ok('[PL4A] DISCRIMINANT — la phrase du Pourquoi : « Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux. »',
-      spPL(a.phrase) === 'Pour cet exercice, je vise 2 en réserve. Tu notes ce que tu veux.', JSON.stringify(a.phrase));
+    ok('[PL4A] DISCRIMINANT — 70 ans, « Me pousser » : l’en-tête dit « réserve 2 » (le plancher), une seule fois ; la table vaut 1 (14/12/2026, réserve unique)',
+      a.protegee === true && a.garde !== null && spPL(a.garde) === 'réserve 2' && a.nbGarde === 1 && a.affichee === 2 && a.table === 1, JSON.stringify(a));
+    ok('[PL4A] DISCRIMINANT — plus de phrase du plancher de population (14/12/2026, réserve unique : seule la phrase de la barre reste)',
+      a.phrase === null, JSON.stringify(a.phrase));
     ok('[PL4A] invariants du plan (I56 à I58, I160, I161 compris)', a.erreurs.length === 0, JSON.stringify(a.erreurs.slice(0, 3)));
     await validerPL(0); await validerPL(1); await validerPL(2);
     const barrePL = () => page.evaluate(() => {
@@ -27655,16 +27655,16 @@ const SETS_IMPORTES = [
     await page.click('#repos .repos-q button[data-ressenti="reste_2"]');
     await jusqua(() => page.evaluate(() => !!document.querySelector('.bloc-seance .effort-vise-dit')), 8000);
     const phrasePL = await page.evaluate(() => (document.querySelector('.bloc-seance .effort-vise-dit') || {}).textContent || null);
-    ok('[PL4A] DISCRIMINANT — « 2 » noté : « …il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie … », jamais « Au-dessus »',
-      /^40 kg × \d+, il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester\. La prochaine fois, on essaie [\d,]+ kg\.$/.test(spPL(phrasePL)) && !/Au-dessus/.test(phrasePL), JSON.stringify(phrasePL));
+    ok('[PL4A] DISCRIMINANT — « 2 » noté : « …il t’en restait 2 : c’est ce que je visais : c’est assez pour tester. La prochaine fois, on essaie … », jamais « Au-dessus »',
+      /^40 kg × \d+, il t’en restait 2 : c’est ce que je visais : c’est assez pour tester\. La prochaine fois, on essaie [\d,]+ kg\.$/.test(spPL(phrasePL)) && !/Au-dessus/.test(phrasePL), JSON.stringify(phrasePL));
     await abandonner();
 
     // B. 36 ans : rien ne change.
     base.profiles[0].date_naissance = '1990-03-10';
     await demarrerPL('Plancher PL4A A', 'pl4a-a');
     const b = await lirePL('pl4a-a');
-    ok('[PL4A] DISCRIMINANT — 36 ans, même historique, même réglage : « jusqu’au bout », aucune phrase du plancher (octet pour octet comme avant)',
-      b.protegee === false && b.garde !== null && spPL(b.garde) === 'jusqu’au bout' && b.affichee === 0 && b.table === 0 && b.phrase === null && b.erreurs.length === 0, JSON.stringify(b));
+    ok('[PL4A] DISCRIMINANT — 36 ans, même historique, même réglage : « réserve 1 » (la table), aucune phrase du plancher',
+      b.protegee === false && b.garde !== null && spPL(b.garde) === 'réserve 1' && b.affichee === 1 && b.table === 1 && b.phrase === null && b.erreurs.length === 0, JSON.stringify(b));
     await abandonner();
 
     // C. 70 ans, le test est posé : la ligne de test n'a ni chiffre ni question.
@@ -30844,9 +30844,10 @@ const SETS_IMPORTES = [
                phrase: R.phrase, fantomes: x.lignes.filter((l) => l.type === 'recul').map((l) => l.fantome ? l.fantome.charge : null),
                grosseReps: R.grosseReps === undefined ? null : R.grosseReps };
     });
-    const attendu193 = (grosse, reps) => page.evaluate(([g, r]) => window.THMoteur.reculSurLeMaxDuJour({ grosse: g, grosseReps: r, marge: 1, reps: 8, cran: 2.5 }), [grosse, reps]);
+    // 14/12/2026 (réserve unique) : la marge est celle que le plan écrit (la table, plus celle du réglage Franc).
+    const attendu193 = (grosse, reps, marge) => page.evaluate(([g, r, m]) => window.THMoteur.reculSurLeMaxDuJour({ grosse: g, grosseReps: r, marge: m, reps: 8, cran: 2.5 }), [grosse, reps, marge]);
     const avant193 = await lirePlan193();
-    const exAvant = await attendu193(avant193.grosse, avant193.grosseReps);
+    const exAvant = await attendu193(avant193.grosse, avant193.grosseReps, avant193.marge);
     ok('[RM193] DISCRIMINANT — les reculs ×8 après une grosse série ×4 sont sur le MAX DU JOUR, pas à 10 % de la grosse série',
       avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.charge !== Math.round(avant193.grosse * 0.9 / 2.5) * 2.5,
       nb193([avant193, exAvant && exAvant.charge]));
@@ -30872,7 +30873,7 @@ const SETS_IMPORTES = [
     await saisirSerie(0, 140, 4);
     await attendreQue(() => lirePlan193().then((p) => p.grosse === 140), 15000, 'grosse140RM193');
     const apres193 = await lirePlan193();
-    const exApres = await attendu193(140, 4);
+    const exApres = await attendu193(140, 4, apres193.marge);
     ok('[RM193] RECALCUL — la grosse série validée à 140 × 4, les reculs non validés suivent la table (charge du plan)',
       apres193.grosse === 140 && exApres && apres193.charge === exApres.charge && apres193.charge !== avant193.charge &&
       apres193.fantomes.every((c) => c === exApres.charge), nb193([apres193, exApres && exApres.charge]));
@@ -31226,10 +31227,10 @@ const SETS_IMPORTES = [
     await saisirSerie(1, 107.5, 2);
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
-    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 92,5 kg » est proposé',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /92,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
-    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 92,5[\s\u00a0\u202f]kg/.test(b.textContent)));
-    ok('[PT251] le bouton « Prendre 92,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
+    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 90 kg » est proposé (14/12/2026 : réserve unique, 2 en réserve en Lourd)',
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /90 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 90[\s\u00a0\u202f]kg/.test(b.textContent)));
+    ok('[PT251] le bouton « Prendre 90 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.
     await saisirSerie(3, 107.5, 4);
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');

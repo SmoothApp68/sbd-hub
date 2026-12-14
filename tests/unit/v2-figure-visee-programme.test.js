@@ -1,0 +1,62 @@
+/** @jest-environment node */
+// 14/12/2026 — LA FIGURE VISÉE DANS LE PROGRAMME (tranche B, décision d'Aurélien : bloc de 3 séries, 2 fois par semaine, en tête de séance,
+// 48 h entre deux, compté dans le plafond de figure). La marche de l'échelle visée REMPLACE la figure d'habitude, aux mêmes jours.
+process.env.TZ = 'Europe/Paris';
+require('../../v2/js/modele.js');
+require('../../v2/js/profil.js');
+require('../../v2/js/semaine.js');
+const G = require('../../v2/js/generateur.js');
+
+const f = (slug, echelle, rang, o) => Object.assign({ slug, nom: slug, echelle, echelle_rang: rang, mesure: 'reps', charge: 'aucune', nature: 'force',
+  equipement: 'aucun', muscles_primaires: [], muscles_secondaires: [], muscles_stabilisateurs: [] }, o || {});
+const CAT = {};
+[
+  f('traction_negative', 'tractions', 2), f('tractions', 'tractions', 3),
+  f('dips_negatif', 'dips_torse', 2), f('dips_torse', 'dips_torse', 3),
+  f('pompes', 'pompes', 3), f('squat_poids_du_corps', 'squat_poids_du_corps', 1), f('pont_fessier', 'pont_fessier', 1),
+  f('rowing_inverse', 'rowing_inverse', 1),
+  f('front_lever_groupe', 'front_lever', 1, { mesure: 'temps', echelle_seuil_s: 15 }),
+  f('tractions_explosives', 'muscle_up', 0), f('muscle_up_elastique', 'muscle_up', 1, { nature: 'habilete' }),
+  f('muscle_up_transition', 'muscle_up', 2, { nature: 'habilete' }), f('muscle_up', 'muscle_up', 3, { nature: 'habilete' })
+].forEach((x) => { CAT[x.slug] = x; });
+const entree = (o) => Object.assign({ jours: 4, objectif: 'calisthenie', phase: 'maintien', materiel: 'poids_du_corps', barre_traction: true,
+  anciennete: '1_a_3_ans', priorites: [], menager: [], ecartes: [], faits: {}, depart_calisthenie: null }, o || {});
+const slugs = (rt) => rt.exercices.map((l) => l.exercise_slug);
+
+describe('figure visée : placement', () => {
+  test('sans figure visée, rien ne change (front lever d’habitude)', () => {
+    const r = G.generer(CAT, entree());
+    expect(slugs(r[0])[0]).toBe('front_lever_groupe');
+  });
+  test('muscle-up visé : sa marche remplace la figure, aux mêmes jours (séances 1 et 3 sur 4), en tête, 3 séries de 3', () => {
+    const r = G.generer(CAT, entree({ figure_visee: 'muscle_up' }));
+    const jours = r.map((rt) => rt.exercices[0].motif === 'cal_figure');
+    expect(jours).toEqual([true, false, true, false]);
+    const l = r[0].exercices[0];
+    expect(l.exercise_slug).toBe('tractions_explosives');   // aucune donnée : la marche la plus facile, jamais le muscle-up complet
+    expect(l.series).toBe(3);
+    expect(l.reps).toBe(3);
+    r.forEach((rt) => expect(slugs(rt)).not.toContain('front_lever_groupe'));
+  });
+  test('la marche suit ce que la personne a tenu', () => {
+    const r = G.generer(CAT, entree({ figure_visee: 'muscle_up', faits: { muscle_up_transition: 12 }, marches_tenues: { muscle_up_transition: 12 } }));
+    expect(r[0].exercices[0].exercise_slug).toBe('muscle_up_transition');
+  });
+  test('jamais de suite ni plus de 3 séances avec figure : les invariants I101 passent', () => {
+    [2, 3, 4, 6].forEach((j) => expect(G.verifierCalisthenie({ catalogue: CAT }, G.generer(CAT, entree({ jours: j, figure_visee: 'muscle_up' })))).toEqual([]));
+  });
+  test('I101 compte le muscle-up visé : deux séances de suite avec lui échouent', () => {
+    const r = G.generer(CAT, entree({ figure_visee: 'muscle_up' }));
+    r[1].exercices.unshift(Object.assign({}, r[0].exercices[0]));
+    expect(G.verifierCalisthenie({ catalogue: CAT }, r).join()).toMatch(/I101 deux séances de suite/);
+  });
+  test('muet : 65 ans et plus, « Me ménager »', () => {
+    [{ plus65: true }, { menager_prudent: true }].forEach((o) => {
+      const r = G.generer(CAT, entree(Object.assign({ figure_visee: 'muscle_up' }, o)));
+      r.forEach((rt) => expect(slugs(rt).some((s) => /muscle_up|tractions_explosives/.test(s))).toBe(false));
+    });
+  });
+  test('une figure inconnue, ou écartée en entier, ne change rien', () => {
+    expect(slugs(G.generer(CAT, entree({ figure_visee: 'inconnue' }))[0])[0]).toBe('front_lever_groupe');
+  });
+});

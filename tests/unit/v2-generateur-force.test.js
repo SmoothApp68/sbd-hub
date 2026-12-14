@@ -397,3 +397,47 @@ describe('14/12/2026 — le débutant à 5 ou 6 jours : 3 séances complètes, l
     expect(G.phraseDuDebutantAccessoires(cat, e({ objectif: 'muscle' }))).toBeNull();
   });
 });
+
+describe('14/12/2026 — 65 ans et plus en Force : la semaine est bornée, jamais le travail lourd', () => {
+  const cat = catalogue();
+  const prog = (objectif, jours, o) => G.generer(cat, entree(Object.assign({ objectif, jours, anciennete: '3_a_5_ans', plus65: true }, o || {})));
+  const e = (o) => entree(Object.assign({ objectif: 'force', jours: 6, anciennete: '3_a_5_ans', plus65: true }, o || {}));
+
+  test('moins d’un an : 3 séances au plus, 3 × 5 sur les barres, sans grosse série ni recul', () => {
+    ['force', 'les_deux'].forEach((objectif) => {
+      [3, 4, 5, 6].forEach((jours) => {
+        const rs = prog(objectif, jours, { anciennete: 'moins_1_an' });
+        expect(rs.length).toBe(3);
+        rs.forEach((rt) => rt.exercices.filter((x) => [SQUAT, COUCHE, SOULEVE].indexOf(x.exercise_slug) >= 0)
+          .forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); expect(x.zone).toBeUndefined(); }));
+      });
+    });
+  });
+
+  test('entraîné : 4 séances au plus, le programme d’un adulte (la zone Lourd gardée) ; en dessous, rien ne change', () => {
+    [5, 6].forEach((jours) => {
+      const rs = prog('force', jours);
+      expect(rs.length).toBe(4);
+      expect(JSON.stringify(rs)).toBe(JSON.stringify(prog('force', 4, { plus65: false })));
+    });
+    expect(lignes(prog('force', 4)).some((x) => x.zone === 'lourd')).toBe(true);
+    expect(JSON.stringify(prog('force', 3))).toBe(JSON.stringify(prog('force', 3, { plus65: false })));
+  });
+
+  test('âge inconnu (null) ou moins de 65 ans (false) : aucun effet ; Muscle : aucun effet', () => {
+    [null, false, undefined].forEach((v) => expect(prog('force', 6, { plus65: v }).length).toBe(6));
+    expect(prog('muscle', 6).length).toBe(6);
+  });
+
+  test('la phrase : un fait, seulement quand la semaine construite est plus courte que celle demandée', () => {
+    expect(G.phraseDuPlus65(cat, e({ anciennete: 'moins_1_an' }))).toMatch(/3 séances par semaine suffisent/);
+    expect(G.phraseDuPlus65(cat, e())).toMatch(/4 séances au plus/);
+    expect(G.phraseDuPlus65(cat, e({ jours: 4 }))).toBeNull();
+    expect(G.phraseDuPlus65(cat, e({ anciennete: 'moins_1_an', jours: 3 }))).toBeNull();
+    expect(G.phraseDuPlus65(cat, e({ plus65: false }))).toBeNull();
+    expect(G.phraseDuPlus65(cat, e({ plus65: null }))).toBeNull();
+    expect(G.phraseDuPlus65(cat, e({ objectif: 'muscle' }))).toBeNull();
+    expect(G.phraseDuPlus65(cat, e())).not.toMatch(/attention|il faut|trop/i);
+    expect(G.phraseDuDebutantAccessoires(cat, e({ anciennete: 'moins_1_an' }))).toBeNull();
+  });
+});

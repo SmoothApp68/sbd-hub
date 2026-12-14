@@ -44,7 +44,7 @@ describe('les reculs suivent la mesure d\'un recul déjà fait', () => {
     expect(sp(r.x.reculs.phrase)).toBe('Recul : 120 kg, d’après ton dernier recul.');
     expect(sp(r.x.reculs.pourquoi)).toContain('Ton dernier recul, 130 kg × 4 sans marge, dit que ta capacité du moment est d’environ 146 kg.');
     expect(sp(r.x.reculs.pourquoi)).toContain('Je ne baisse pas de plus de 7,5 % d’un recul à l’autre : 120 kg.');
-    expect(r.x.lignes.filter((l) => l.type === 'recul' && l.validee).map((l) => l.recul.charge)).toEqual([130, 130]);   // une ligne faite garde sa charge
+    expect(r.x.lignes.filter((l) => l.type === 'recul' && l.validee).map((l) => l.recul.charge)).toEqual([127.5, 127.5]);   // une ligne faite garde la charge de base (grosse non notée = 1 en réserve supposé, #939)
     propre(r);
   });
 
@@ -65,7 +65,7 @@ describe('les reculs suivent la mesure d\'un recul déjà fait', () => {
   test('un recul sans effort noté ne recalcule rien (aucune mesure)', () => {
     const r = plan([[135, 4], [130, 4]]);
     expect(r.x.reculs.mesure).toBeUndefined();
-    expect(fantomes(r.x)).toEqual([130, 130, 130]);
+    expect(fantomes(r.x)).toEqual([127.5, 127.5, 127.5]);   // la base : 1 en réserve supposé (#939)
     propre(r);
   });
 

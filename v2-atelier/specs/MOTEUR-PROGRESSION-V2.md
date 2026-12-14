@@ -4685,6 +4685,16 @@ Décision d'Aurélien (14/12, carte). `profiles.figure_visee` (text NULL, facult
 
 **Précision du 14/12/2026 — le départ de la figure visée, sans donnée.** Aucune marche tenue ni faite : le départ est, parmi les marches libres les plus faciles de l'échelle, celle qui se compte en reps sans matériel (échelle du muscle-up : « Tractions explosives », jamais l'élastique, la machine ni une tenue d'abord) ; sans telle marche, l'ordre du catalogue. Une marche tenue gagne toujours. Sources : les deux programmes lus (gymnasetips : étape 1 = tractions hautes explosives ; rpgfitness : niveau 1 = tractions explosives) ; science : rien ; tout K. Test : `tests/unit/v2-figure-visee-programme.test.js`.
 
+### Delta du 14/12/2026 — la réserve supposée des reculs, et la question après la grosse série
+
+Décision d'Aurélien (14/12, « Ok » sur la maquette). **Cas.** Une grosse série faite dont l'effort n'est pas noté faisait partir les reculs de la réserve prescrite (2 en Lourd) : une grosse série en fait menée à 0 donnait des reculs trop lourds (135 × 4 à 0 en réserve : 130 kg proposés au lieu de 122,5). **Mesure** (lecture seule, 3 comptes, 20 cas grosse série puis recul plus léger) : effort noté sur la grosse série dans 6 cas sur 20 (5 à 0 en réserve, 1 à 2) ; sur le premier recul, 1 cas sur 20. Échantillon mince, données produites par TrainHub : elle ne prouve pas 1 contre 2, elle incline vers 1.
+
+**Règle 1 — la réserve supposée.** `Moteur.RESERVE_SUPPOSEE_DES_RECULS` = 1 : grosse série VALIDÉE sans effort noté, `reculsDuPlan` la suppose à 1 en réserve (au plus : la réserve prescrite si elle est plus basse), pour les reculs SEULEMENT. Le risque est asymétrique (un recul trop lourd est manqué ; un trop léger perd peu). Convention [K] : aucune source ne chiffre la valeur ; les coachs (RTS, Barbell Medicine) et la science (Helms 2018) disent de baisser la charge d'après l'effort réel. La population protégée et la reprise longue gardent leur plancher (2). L'e1RM, les records et le reste du coach ne lisent pas cette valeur. Une grosse série non encore faite garde la réserve prescrite (la ligne affichée).
+
+**Règle 2 — la question.** Quand des reculs restent à faire et que l'exercice a un pari, le plan pose « Il t'en restait combien ? » sur la grosse série (motif `recul`, ajouté à `MOTIFS_RESERVE`), dans la barre de repos : un toucher, « Passer » possible. Elle ne revient pas à l'exercice en silence (5 séances de suite sans réponse : `THReserve.enSilence`, la même fonction que la cadence) ; elle compte dans les 4 questions au plus de la séance (I45). La réponse change aussitôt les reculs qui restent (la réserve notée remplace la supposée).
+
+Tests : `tests/unit/v2-recul-reserve-supposee.test.js`.
+
 
 ### Delta du 14/12/2026 — les reculs suivent la mesure d'un recul déjà fait (§9.28, I82)
 

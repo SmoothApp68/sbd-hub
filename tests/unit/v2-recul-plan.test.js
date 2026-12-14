@@ -111,14 +111,14 @@ describe('193-1 — le plan des reculs', () => {
     expect(R.charge).toBe(142.5);
   });
 
-  test('la grosse série du jour fait foi : validée à 155, les reculs non validés suivent (155 × 0,9 → 140)', () => {
+  test('la grosse série du jour fait foi : validée à 155, les reculs non validés suivent (155 × 3, 1 en réserve supposé → 137,5)', () => {
     let se = seance(2);
     se = S.modifierSerie(se, 0, 0, { charge_kg: 155, reps: 3 });
     se = S.valider(se, 0, 0, new Date('2026-10-31T10:30:00Z'));
     const p = T.planDeSeance(entrees(se));
     const x = p.exercices[0];
     expect(x.reculs.grosse).toBe(155);
-    expect(x.lignes[1].fantome.charge).toBe(140);
+    expect(x.lignes[1].fantome.charge).toBe(137.5);   // 14/12/2026 : effort non noté = 1 en réserve supposé (155 × 3 → 137,5)
   });
 
   test('sans grosse série : la ligne recul reste vide et dit pourquoi', () => {

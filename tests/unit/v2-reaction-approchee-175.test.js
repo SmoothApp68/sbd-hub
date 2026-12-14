@@ -19,7 +19,8 @@ const AVANT = '2026-10-20T10:00:00+00:00';
 let n = 0;
 const brute = (kg, reps) => ({ id: 'i' + (++n), rang: n, charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: SLUG });
 const seance = (id, md, kg, reps) => ({ seance: { id, debut: jour(md) }, series: [brute(kg, reps), brute(kg, reps), brute(kg, reps)] });
-const HIST = () => [seance('S3', '10-16', 30, 12), seance('S2', '10-09', 30, 12), seance('S1', '10-02', 30, 12)];
+// 13/12/2026 (C6, I68 amendé) : l'historique est à 60 kg (cran de la machine : 65 kg, +8 %, 3 reps d'écart, tenable à 12 reps) ; à 30 kg le cran de 35 kg (+17 %) n'était plus testé.
+const HIST = () => [seance('S3', '10-16', 60, 12), seance('S2', '10-09', 60, 12), seance('S1', '10-02', 60, 12)];
 const O = { mesure: 'charge_reps', equipement: 'machine', intention: 'progresser', reglage: 'normal', edition: false };
 const NB = ' ';
 const esp = (t) => String(t || '').replace(/[  ]/g, ' ');
@@ -50,21 +51,21 @@ describe('175 — la réaction écrit « ≈ » devant une charge approchée', (
     expect(esp(M.phraseReaction(Object.assign({ approchee: true }, m), 'volume'))).toBe('≈ 35 kg × 12 : le haut de ta zone.');
     expect(esp(M.phraseReaction(m, 'volume'))).toBe('35 kg × 12 : le haut de ta zone.');
   });
-  test('⚠️ DISCRIMINANT — la série à 35 kg (jamais faite : « ≈ ») : la réaction du plan écrit « ≈ 35 kg »', () => {
-    const { c, e, p, msg } = planAvec([[35, 12]]);
-    expect(c.consigne.haut).toMatchObject({ charge: 35, approchee: true });
+  test('⚠️ DISCRIMINANT — la série à 65 kg (jamais faite : « ≈ ») : la réaction du plan écrit « ≈ 65 kg »', () => {
+    const { c, e, p, msg } = planAvec([[65, 12]]);
+    expect(c.consigne.haut).toMatchObject({ charge: 65, approchee: true });
     expect(msg && msg.type).toBe('elan');
-    expect(msg.phrase).toBe('≈' + NB + '35' + NB + 'kg' + NB + '×' + NB + '12, au-dessus de ta charge de travail' + NB + ': la suite reste à 35' + NB + 'kg.');
+    expect(msg.phrase).toBe('≈' + NB + '65' + NB + 'kg' + NB + '×' + NB + '12, au-dessus de ta charge de travail' + NB + ': la suite reste à 65' + NB + 'kg.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('un « pas encore » sur la charge approchée l’écrit aussi', () => {
-    const { msg } = planAvec([[30, 12], [35, 6]]);
+    const { msg } = planAvec([[60, 12], [65, 6]]);
     expect(msg && msg.type).toBe('pas_encore_soi');
-    expect(msg.phrase.indexOf('≈' + NB + '35' + NB + 'kg' + NB + '×' + NB + '6')).toBe(0);
+    expect(msg.phrase.indexOf('≈' + NB + '65' + NB + 'kg' + NB + '×' + NB + '6')).toBe(0);
   });
-  test('DISCRIMINANT — une charge déjà notée (35 kg fait à la séance d’avant) : la même réaction, sans « ≈ »', () => {
-    const hist = [seance('S4', '10-18', 35, 8)].concat(HIST());
-    const { c, e, p, msg } = planAvec([[35, 12]], hist);
+  test('DISCRIMINANT — une charge déjà notée (65 kg fait à la séance d’avant) : la même réaction, sans « ≈ »', () => {
+    const hist = [seance('S4', '10-18', 65, 8)].concat(HIST());
+    const { c, e, p, msg } = planAvec([[65, 12]], hist);
     expect(c.consigne.ligne.approchee).toBeUndefined();
     expect(msg && msg.phrase).toBeTruthy();
     expect(msg.phrase).not.toContain('≈');

@@ -30,6 +30,9 @@ const seance = (id, md, kg, reps) => ({ seance: { id, debut: jour(md) }, series:
 const O = (equipement) => ({ mesure: 'charge_reps', equipement, intention: 'progresser', reglage: 'normal', edition: false });
 // 30 kg × 12 trois fois : au haut de la zone, le test monte d'un cran.
 const HIST = () => [seance('S3', '10-16', 30, 12), seance('S2', '10-09', 30, 12), seance('S1', '10-02', 30, 12)];
+// 13/12/2026 (C6, I68 amendé) : à 30 kg, le cran de la machine (35 kg, +17 %, 6 reps d'écart) n'est plus un test tenable à 12 reps : aucun test, donc aucune charge approchée à
+// montrer. Les cas de la charge approchée par la machine se jouent donc à 60 kg → 65 kg (+8 %, 3 reps d'écart : tenable) ; le pas (5 kg) et la notion sont les mêmes.
+const HIST60 = () => [seance('S3', '10-16', 60, 12), seance('S2', '10-09', 60, 12), seance('S1', '10-02', 60, 12)];
 const consigne = (hist, eq) => M.consigneDExercice(hist, undefined, AVANT, O(eq || 'machine')).consigne;
 const NB = ' ';
 
@@ -54,14 +57,14 @@ describe('163 — le pas par matériel : un chiffre, toujours (en kg)', () => {
 });
 
 describe('163 — une charge jamais faite est approchée (« ≈ »)', () => {
-  test('⚠️ DISCRIMINANT — machine sans historique au-dessus de 30 : 35, approchée, le fondement le dit', () => {
-    const c = consigne(HIST());
+  test('⚠️ DISCRIMINANT — machine sans historique au-dessus de 60 : 65, approchée, le fondement le dit', () => {
+    const c = consigne(HIST60());
     expect(c.etat).toBe('test_propose');
-    expect(c.haut).toMatchObject({ charge: 35, approchee: true });
-    expect(c.ligne.approchee).toBeUndefined();            // 30 kg a été fait
+    expect(c.haut).toMatchObject({ charge: 65, approchee: true });
+    expect(c.ligne.approchee).toBeUndefined();            // 60 kg a été fait
     expect(c.fondement.approchee).toBe(true);
     const l = M.libellesConsigne(c, AVANT);
-    expect(l.jaune).toEqual(['30' + NB + 'kg' + NB + '×' + NB + '12', 'puis ≈' + NB + '35' + NB + 'kg' + NB + '×' + NB + '7 sur la dernière série']);
+    expect(l.jaune).toEqual(['60' + NB + 'kg' + NB + '×' + NB + '12', 'puis ≈' + NB + '65' + NB + 'kg' + NB + '×' + NB + '7 sur la dernière série']);
   });
   test('⚠️ DISCRIMINANT — après 32,5 noté, la séance suivante propose 32,5 SANS « ≈ » (l’historique suffit)', () => {
     const apres = [seance('S4', '10-19', 32.5, 11)].concat(HIST());
@@ -89,8 +92,8 @@ describe('163 — une charge jamais faite est approchée (« ≈ »)', () => {
     expect(M.phraseApprochee('barre')).toBe('vise la barre au-dessus, ou des petits disques si ta barre se charge. Note ce que tu as mis.');
     expect(M.phraseApprochee('haltere')).toBe('vise l’haltère au-dessus. Note ce que tu as mis.');
     expect(M.phraseApprochee('poulie')).toBe('vise la plaque au-dessus, ou un petit disque si ta poulie en a. Note ce que tu as mis.');
-    const c = consigne(HIST());
-    expect(M.phraseApprochee('machine', c)).toBe('≈' + NB + '35' + NB + 'kg' + NB + ': ' + M.phraseApprochee('machine'));
+    const c = consigne(HIST60());
+    expect(M.phraseApprochee('machine', c)).toBe('≈' + NB + '65' + NB + 'kg' + NB + ': ' + M.phraseApprochee('machine'));
   });
 });
 
@@ -112,13 +115,13 @@ function entrees(c, equipement) {
 const plan = (c, eq) => { const e = entrees(c, eq); const p = T.planDeSeance(e); return { e, p, x: p.exercices[0] }; };
 
 describe('163 — le plan porte la charge approchée, et I61 la vérifie', () => {
-  test('⚠️ DISCRIMINANT — « ≈ 35 kg » dans l’en-tête, la phrase sous la ligne, la case préremplie à 35, plan vert', () => {
-    const { e, p, x } = plan(M.consigneDExercice(HIST(), undefined, AVANT, O('machine')));
-    expect(x.entete.jaune.join(' ')).toContain('≈' + NB + '35' + NB + 'kg');
+  test('⚠️ DISCRIMINANT — « ≈ 65 kg » dans l’en-tête, la phrase sous la ligne, la case préremplie à 65, plan vert', () => {
+    const { e, p, x } = plan(M.consigneDExercice(HIST60(), undefined, AVANT, O('machine')));
+    expect(x.entete.jaune.join(' ')).toContain('≈' + NB + '65' + NB + 'kg');
     expect(x.approchee).toMatchObject({ materiel: 'machine' });
-    expect(x.approchee.phrase).toBe('≈' + NB + '35' + NB + 'kg' + NB + ': ' + M.phraseApprochee('machine'));
+    expect(x.approchee.phrase).toBe('≈' + NB + '65' + NB + 'kg' + NB + ': ' + M.phraseApprochee('machine'));
     const derniere = x.lignes[x.lignes.length - 1];
-    expect(derniere.fantome.charge).toBe(35);                // la case est préremplie avec la charge approchée
+    expect(derniere.fantome.charge).toBe(65);                // la case est préremplie avec la charge approchée
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('une charge connue : pas de « ≈ », pas de phrase, la clé du plan est nulle', () => {
@@ -129,7 +132,7 @@ describe('163 — le plan porte la charge approchée, et I61 la vérifie', () =>
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('⚠️ DISCRIMINANT — I61 attrape : une charge approchée sans phrase, sans fondement, sur le palier, sans « ≈ »', () => {
-    const { e, p } = plan(M.consigneDExercice(HIST(), undefined, AVANT, O('machine')));
+    const { e, p } = plan(M.consigneDExercice(HIST60(), undefined, AVANT, O('machine')));
     const forge = (fn) => { const q = JSON.parse(JSON.stringify(p)); fn(q.exercices[0]); return T.verifierPlan(q, e).erreurs.filter((x) => /^I61/.test(x)); };
     expect(forge((x) => { x.approchee = null; })).not.toEqual([]);
     expect(forge((x) => { x.approchee.phrase = ''; })).not.toEqual([]);
@@ -225,15 +228,15 @@ describe('163 + 165 — la consigne allégée garde le « ≈ » (I61) et porte 
 });
 
 // ═══ 185 — LE TEST « HORS CALCUL » N'A PLUS DE LIGNE ═══════════════════════
-// Le test (35 kg, approchée) tombe sur la 3e ligne. Si la personne dit « Non, ne compte pas » à la série qui l'occupait, il ne reste
-// aucune ligne qui porte la charge approchée : la phrase « ≈ 35 kg : vise… » citerait une cible qu'aucune ligne n'affiche (I26).
+// Le test (65 kg, approchée) tombe sur la 3e ligne. Si la personne dit « Non, ne compte pas » à la série qui l'occupait, il ne reste
+// aucune ligne qui porte la charge approchée : la phrase « ≈ 65 kg : vise… » citerait une cible qu'aucune ligne n'affiche (I26).
 describe('185 — la charge approchée sans ligne qui la porte', () => {
-  // Deux lignes : la ligne du jour, puis le test (35 kg, approchée) — la routine n'a pas de 3e série à donner au test.
+  // Deux lignes : la ligne du jour, puis le test (65 kg, approchée) — la routine n'a pas de 3e série à donner au test.
   const avecTroisieme = (kg, horsCalcul) => {
-    const c = M.consigneDExercice(HIST(), undefined, AVANT, O('machine'));
+    const c = M.consigneDExercice(HIST60(), undefined, AVANT, O('machine'));
     const e = entrees(c, 'machine');
     let se = { id: 'S1', userId: 'u', exercices: e.seance.exercices.map((x) => Object.assign({}, x, { series: x.series.slice(0, 2) })) };
-    se = S.modifierSerie(se, 0, 0, { charge_kg: 30, reps: 12 }); se = S.valider(se, 0, 0, new Date('2026-10-20T10:01:00Z'));
+    se = S.modifierSerie(se, 0, 0, { charge_kg: 60, reps: 12 }); se = S.valider(se, 0, 0, new Date('2026-10-20T10:01:00Z'));
     se = S.modifierSerie(se, 0, 1, { charge_kg: kg, reps: 12 }); se = S.valider(se, 0, 1, new Date('2026-10-20T10:03:00Z'));
     if (horsCalcul) se = S.marquerHorsCalcul(se, 0, 1, true);
     e.seance = Object.assign({}, e.seance, { exercices: se.exercices });
@@ -242,7 +245,7 @@ describe('185 — la charge approchée sans ligne qui la porte', () => {
   };
   // Le plan produit : tant qu'un segment de l'en-tête porte la charge approchée, la phrase reste et `approcheeSansLigne` est faux.
   test('un segment de l’en-tête porte encore la charge approchée : la phrase reste, plan vert (la série hors calcul n’y change rien)', () => {
-    const { e, p, x } = avecTroisieme(40, true);
+    const { e, p, x } = avecTroisieme(70, true);
     expect(x.entete.segments.some((sg) => sg.approchee === true)).toBe(true);
     expect(x.approchee).not.toBeNull();
     expect(x.approcheeSansLigne).toBe(false);
@@ -260,17 +263,17 @@ describe('185 — la charge approchée sans ligne qui la porte', () => {
     return q;
   };
   test('⚠️ DISCRIMINANT — I61 accepte le silence quand le plan dit « approcheeSansLigne »', () => {
-    const { e, p } = avecTroisieme(40, true);
+    const { e, p } = avecTroisieme(70, true);
     const q = sansLigne(p); q.exercices[0].approcheeSansLigne = true;
     expect(T.verifierPlan(q, e).erreurs.filter((m) => /^I61/.test(m))).toEqual([]);
   });
   test('I61 reste armé : le même silence SANS « approcheeSansLigne » est refusé', () => {
-    const { e, p } = avecTroisieme(40, true);
+    const { e, p } = avecTroisieme(70, true);
     const q = sansLigne(p); q.exercices[0].approcheeSansLigne = false;
     expect(T.verifierPlan(q, e).erreurs.filter((m) => /^I61/.test(m))).not.toEqual([]);
   });
   test('I61 reste armé : « approcheeSansLigne » ne permet pas de taire une phrase dont un segment porte encore la charge', () => {
-    const { e, p } = avecTroisieme(40, true);
+    const { e, p } = avecTroisieme(70, true);
     const q = JSON.parse(JSON.stringify(p)); q.exercices[0].approchee = null; q.exercices[0].approcheeSansLigne = true;
     expect(T.verifierPlan(q, e).erreurs.filter((m) => /^I61/.test(m))).not.toEqual([]);
   });

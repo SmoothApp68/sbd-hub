@@ -501,10 +501,30 @@
   function gabaritDeForce(catalogue, p, ok, debutant) {
     if (p.famille === false || specialite(p.objectif).programme.gabarit !== 'familles') return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     if (!ok('squat_barre') || !ok('developpe_couche_barre')) return null;
-    var jours = bornerJours(p.jours);
+    var jours = joursDeForce(p, debutant);
     if (debutant && jours >= DEBUTANT_JOURS_ACCESSOIRES) return debutantEnAccessoires(p.objectif, jours);
     var base = FAMILLES[p.objectif][jours];
     return debutant ? pourDebutant(base) : base;
+  }
+  // 14/12/2026, décision d'Aurélien (65 ans et plus, Force et Les deux) : la semaine est bornée, jamais le travail lourd. Moins d'un an : 3 séances
+  // (3 × 5 sur les barres, ce que fait déjà `pourDebutant`) ; plus d'expérience : 4 séances au plus, la grosse série gardée. Le plafond de 4 est une
+  // CONVENTION [K] (aucune source ne compare des 65 ans et plus entraînés) ; les 2-3 séances par semaine du novice viennent de la revue de 2025 [S].
+  // `plus65 === true` seulement : une date de naissance inconnue ne change rien (rien n'est deviné).
+  var PLUS65_JOURS_DEBUTANT = 3, PLUS65_JOURS_ENTRAINE = 4;
+  function joursDeForce(p, debutant) {
+    var jours = bornerJours(p.jours);
+    if (p.plus65 !== true) return jours;
+    return Math.min(jours, debutant ? PLUS65_JOURS_DEBUTANT : PLUS65_JOURS_ENTRAINE);
+  }
+  // La phrase du coach (un fait) quand la semaine demandée est plus longue que celle construite à 65 ans et plus ; `null` sinon.
+  function phraseDuPlus65(catalogue, entree) {
+    var p = entree || {};
+    if (p.plus65 !== true || !familleApplicable(catalogue, p)) return null;
+    var debutant = racine.THProfil.estDebutant(p);
+    if (bornerJours(p.jours) <= joursDeForce(p, debutant)) return null;
+    return debutant
+      ? 'Pour débuter, 3 séances par semaine suffisent, avec au moins un jour de repos entre deux : ta semaine en compte 3.'
+      : 'Ta semaine compte 4 séances au plus, pour laisser du repos entre deux séances de la même barre.';
   }
   // 14/12/2026, décision d'Aurélien du 12/12 (15 h 11) : un débutant qui choisit 5 ou 6 jours garde TROIS séances complètes (les lifts en
   // 3 × 5, la semaine à 3 jours) ; les jours en plus sont des séances d'accessoires LÉGERS (2 séries), jamais plus de séries de lifts. Convention de
@@ -526,7 +546,7 @@
   // La phrase du coach (un fait, jamais une alerte) quand le débutant a demandé 5 ou 6 jours ; `null` sinon.
   function phraseDuDebutantAccessoires(catalogue, entree) {
     var p = entree || {};
-    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
+    if (p.plus65 === true || !racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
     return 'Pour débuter, 3 séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
   }
   function pourDebutant(gabarit) {
@@ -2181,7 +2201,7 @@
     [['cal_poussee', 'dips_torse'], ['cal_charniere', 'pont_fessier']],
     [['cal_rowing', 'rowing_inverse'], ['cal_pompes', 'pompes']]
   ];
-  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 4, CAL_FIGURE_SECONDES = 10;
+  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 4, CAL_FIGURE_SECONDES = 10, CAL_REPS_FIGURE = 3;
   var CAL_FIGURE_PAR_DEFAUT = 'front_lever';
   var CAL_ZONES_BRAS_TENDUS = ['coude', 'epaule'];
   var PHRASE_SANS_BARRE = 'Pour progresser en tirage, il te faut une barre ou des anneaux.';
@@ -2205,6 +2225,16 @@
     // la marche de départ écartée ou impossible : la plus facile qui reste sur l'échelle
     var r = rungs.filter(function (f) { return libre(f.slug); })[0];
     return r ? { slug: r.slug, depart: true } : null;
+  }
+  // 14/12/2026 — la marche de l'échelle visée où la personne en est : la fiche du catalogue, ou `null` (rien de visé, échelle inconnue, rien de faisable).
+  function marcheViseeDe(catalogue, slug, faits, ecartes, ok, tenues) {
+    if (typeof slug !== 'string' || !slug) return null;
+    var Mo = racine.THModele;
+    var f = possede(catalogue, slug) ? catalogue[slug] : null;
+    var echelle = f ? Mo.echelleDe(f) : null;
+    if (echelle === null || echelle === undefined) return null;
+    var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, tenues);
+    return mc && possede(catalogue, mc.slug) ? catalogue[mc.slug] : null;
   }
   function figureDeLaPersonne(catalogue, faits, ecartes, ok) {
     var Mo = racine.THModele;
@@ -2238,6 +2268,11 @@
     var bras = liste(p.menager).some(function (z) { return contient(CAL_ZONES_BRAS_TENDUS, z); });
     var n = Math.max(2, Math.min(CAL_SEANCES_MAX, bornerJours(p.jours)));
     var figure = bras ? null : figureDeLaPersonne(catalogue, faits, ecartes, ok);
+    // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`, décision d'Aurélien, MOTEUR « Delta du 14/12/2026 ») : la marche où la personne en est sur
+    // l'échelle visée prend la place de la figure STATIQUE d'habitude (UNE figure à la fois ; les tractions, dips et le reste du programme ne changent pas : le bloc s'AJOUTE à eux), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
+    // plus 2 par semaine avec 4 séances) ; en tête de séance, 3 séries. Muette pour 65 ans et plus et « Me ménager ». Aucune marche n'est inventée : `marcheDeLaPersonne` (la marche tenue, sinon la plus facile libre).
+    var visee = p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
+    if (visee) figure = visee;
     var marches = {}, menages = {}, complements = [];
     CAL_PAIRES.forEach(function (paire) {
       paire.forEach(function (m) {
@@ -2264,8 +2299,10 @@
       // Jamais deux séances de suite (dans l'ordre de la semaine) : une séance sur deux, et au plus 3 par semaine. Avec 3 ou 4 séances,
       // deux figures ; avec 2, une. Les jours exacts de la personne ne sont pas connus : l'ordre des séances est ce qui se lit.
       if (figure && k % 2 === 0 && k < CAL_FIGURE_JOURS * 2) {
-        var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, null);
-        lf.duree_s = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;   // une tenue en secondes : `duree_cible_s`, jamais `reps`
+        // une tenue en secondes : `duree_cible_s`, jamais `reps` ; une marche en répétitions (la figure visée, muscle-up) : 3 reps explosives
+        var enTemps = figure.mesure === 'temps';
+        var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
+        if (enTemps) lf.duree_s = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;
         ex.push(lf);
       }
       var groupe = 0;
@@ -2297,7 +2334,7 @@
   // à ménager coude ou épaule ; aucun exercice qui demande une barre de traction quand la personne dit qu'elle n'en a pas.
   function verifierCalisthenie(entree, routines) {
     var p = entree || {}, cat = p.catalogue || {}, fautes = [];
-    var estFigure = function (l) { var f = cat[l.exercise_slug]; return !!f && f.mesure === 'temps' && racine.THModele.echelleDe(f) !== null; };
+    var estFigure = function (l) { var f = cat[l.exercise_slug]; return l.motif === 'cal_figure' || (!!f && f.mesure === 'temps' && racine.THModele.echelleDe(f) !== null); };
     var avecFigure = liste(routines).filter(function (rt) { return liste(rt.exercices).some(estFigure); });
     if (avecFigure.length > CAL_FIGURE_JOURS) fautes.push('I101 ' + avecFigure.length + ' séances avec une figure (au plus ' + CAL_FIGURE_JOURS + ')');
     for (var i = 1; i < liste(routines).length; i++) {
@@ -2345,6 +2382,7 @@
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
     phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
+    phraseDuPlus65: phraseDuPlus65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas,

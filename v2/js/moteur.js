@@ -148,6 +148,11 @@
   // §9.9 / §12.6 — la coupure, et les deux reprises.
   var FACTEUR_COUPURE = 3;
   var SEUIL_REPRISE_LONGUE = 84;        // 12 semaines, INCLUSES dans la courte
+  // 14/12/2026 (décision d'Aurélien, MOTEUR §9.9 delta) — UN EXERCICE RETROUVÉ : absent plus d'un an, il repart à 80 % de la charge de travail d'alors
+  // (le cran en dessous), jamais plus haut. Mesuré sur 31 retours de plus d'un an (5 comptes) : le retour vaut en médiane la charge d'avant (1,00), mais
+  // 32 % reviennent sous 80 % ; « mieux vaut trop bas que trop haut ». 365 jours est une CONVENTION (un an) ; 0,80 aussi.
+  var SEUIL_EXERCICE_RETROUVE = 365;
+  var PART_EXERCICE_RETROUVE = 0.8;
   var AUCUNE_REPRISE = 'aucune';
   var REPRISE_COURTE = 'courte';
   var REPRISE_LONGUE = 'longue';
@@ -1575,6 +1580,13 @@
     if (plus65DuCalcul(o) && depuis > PRUDENCE.repriseAgeJours && depuis > PRUDENCE.repriseAgeFacteur * habituel) return REPRISE_LONGUE;
     if (!(depuis > FACTEUR_COUPURE * habituel)) return AUCUNE_REPRISE;
     return depuis <= SEUIL_REPRISE_LONGUE ? REPRISE_COURTE : REPRISE_LONGUE;
+  }
+  // 14/12/2026 — le dernier passage de l'exercice date de PLUS d'un an (jours civils, strictement) : UN prédicat, lu par la reprise longue de `consignePour`.
+  function exerciceRetrouve(seances, avant) {
+    var coupure = instant(avant);
+    var dates = anterieures(seances, avant).map(function (se) { return instant(se.debut); });
+    if (coupure === null || !dates.length) return false;
+    return joursCivilsEntre(dates[dates.length - 1], coupure) > SEUIL_EXERCICE_RETROUVE;
   }
   function repriseDe(seances, avant, o) {
     var coupure = instant(avant);
@@ -3144,6 +3156,15 @@
     // pas, et celui d'une aide — plus d'aide — serait un repli que la règle
     // refuse (I30).
     if (reprise === REPRISE_LONGUE) {
+      // 14/12/2026 (MOTEUR §9.9 delta) — UN EXERCICE RETROUVÉ (absent plus d'un an) : 80 % de la charge de travail d'alors, au cran en dessous ou égal, sans rep
+      // de plus. Ni aide, ni corps, ni lest, ni élastique (aucune part d'une masse). La marque `retrouve` dit que le repli de 10 % ne s'y applique pas.
+      if (exerciceRetrouve(vues, avant) && P > 0 && !poidsDuCorps && !aide && !elastique && equipement !== EQUIPEMENT_LEST) {
+        var chargeRetrouvee = auCranInferieur(P, P * PART_EXERCICE_RETROUVE, voisine);
+        if (chargeRetrouvee !== null && chargeRetrouvee > 0) {
+          return rendre('reprise_longue', ligneDe(chargeRetrouvee, viseReprise), null,
+            Object.assign({ retrouve: { depuis: P, part: PART_EXERCICE_RETROUVE } }, borne || {}));
+        }
+      }
       // 16/11/2026 (MOTEUR §9.9, décision d'Aurélien) — NIVEAU SOUS LE BAS DE LA ZONE : la visée est le bas de la zone, la charge l'estimation au bas de
       // zone (réserve AFFICHÉE ≥ 2), puis le repli de 10 % au plus sur cette estimation. Ni aide, ni corps, ni lest, ni élastique.
       var plancher = repriseAuBasDeZone();
@@ -3550,6 +3571,8 @@
     // 16/11/2026 — la ligne posée AU BAS DE LA ZONE porte sa marque (`fondement.reprisePlancher`) : son repli est déjà appliqué sur l'estimation,
     // le réappliquer sur le palier la remonterait à la charge de travail.
     if (c.fondement && c.fondement.reprisePlancher) return c;
+    // 14/12/2026 — un exercice retrouvé (plus d'un an) est posé à 80 % : le repli de 10 % ne le remonte pas.
+    if (c.fondement && c.fondement.retrouve) return c;
     var l = repliDeReprise(c.palier, c.ligne.charge);
     if (l === c.ligne.charge) return c;
     return Object.assign({}, c, { ligne: Object.assign({}, c.ligne, { charge: l }) });
@@ -6215,6 +6238,10 @@
       // Et RIEN sur la durée de l'absence (CADRAGE §3.1 bis).
       case 'reprise_longue':
         // 16/11/2026 (§9.9) — la ligne posée au bas de la zone : un fait, la ligne, jamais « un cran en dessous ».
+        // 14/12/2026 (VOIX : un fait, aucune durée d'absence, CADRAGE §3.1 bis) — un exercice retrouvé : la part et la ligne.
+        if (f.retrouve && c.ligne) {
+          return 'Exercice retrouvé' + DEUX_POINTS + 'je pars à ' + nombreFr(Math.round(f.retrouve.part * 100), regle('constante')) + INSECABLE + '% de ta charge de travail, ' + ligneDeLaConsigne(c) + '.';
+        }
         if (f.reprisePlancher && c.ligne) {
           return 'Reprise après une pause' + DEUX_POINTS + 'on repart au bas de ta zone, ' + ligneDeLaConsigne(c) + '.';
         }
@@ -6765,6 +6792,10 @@
                'La progression repart à la séance suivante.' + phraseBorneZone(f, c);
 
       case 'reprise_longue':
+        if (f.retrouve && c.ligne) {
+          return 'Exercice retrouvé' + DEUX_POINTS + 'je pars à ' + nombreFr(Math.round(f.retrouve.part * 100), regle('constante')) + INSECABLE + '% de ta charge de travail, ' + ligneDeLaConsigne(c) +
+                 ', sans rep de plus. Je prends plus bas que ta dernière séance : la charge remontera vite si elle est facile.';
+        }
         if (f.reprisePlancher && c.ligne) {
           return 'Reprise après une pause' + DEUX_POINTS + 'on repart au bas de ta zone, ' + ligneDeLaConsigne(c) +
                  ', avec de la marge sur ta dernière séance.';
@@ -15217,6 +15248,8 @@
     repliDeLaRepriseLongue: repliDeLaRepriseLongue,
     consignePlusLegere: consignePlusLegere,
     repliDeReprise: repliDeReprise,
+    SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE,
+    PART_EXERCICE_RETROUVE: PART_EXERCICE_RETROUVE,
     carteRepriseTextes: carteRepriseTextes,
     texteRepriseAvant: texteRepriseAvant,
     texteRepriseLeger: texteRepriseLeger,

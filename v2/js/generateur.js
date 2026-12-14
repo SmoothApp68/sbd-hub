@@ -501,10 +501,30 @@
   function gabaritDeForce(catalogue, p, ok, debutant) {
     if (p.famille === false || specialite(p.objectif).programme.gabarit !== 'familles') return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     if (!ok('squat_barre') || !ok('developpe_couche_barre')) return null;
-    var jours = bornerJours(p.jours);
+    var jours = joursDeForce(p, debutant);
     if (debutant && jours >= DEBUTANT_JOURS_ACCESSOIRES) return debutantEnAccessoires(p.objectif, jours);
     var base = FAMILLES[p.objectif][jours];
     return debutant ? pourDebutant(base) : base;
+  }
+  // 14/12/2026, décision d'Aurélien (65 ans et plus, Force et Les deux) : la semaine est bornée, jamais le travail lourd. Moins d'un an : 3 séances
+  // (3 × 5 sur les barres, ce que fait déjà `pourDebutant`) ; plus d'expérience : 4 séances au plus, la grosse série gardée. Le plafond de 4 est une
+  // CONVENTION [K] (aucune source ne compare des 65 ans et plus entraînés) ; les 2-3 séances par semaine du novice viennent de la revue de 2025 [S].
+  // `plus65 === true` seulement : une date de naissance inconnue ne change rien (rien n'est deviné).
+  var PLUS65_JOURS_DEBUTANT = 3, PLUS65_JOURS_ENTRAINE = 4;
+  function joursDeForce(p, debutant) {
+    var jours = bornerJours(p.jours);
+    if (p.plus65 !== true) return jours;
+    return Math.min(jours, debutant ? PLUS65_JOURS_DEBUTANT : PLUS65_JOURS_ENTRAINE);
+  }
+  // La phrase du coach (un fait) quand la semaine demandée est plus longue que celle construite à 65 ans et plus ; `null` sinon.
+  function phraseDuPlus65(catalogue, entree) {
+    var p = entree || {};
+    if (p.plus65 !== true || !familleApplicable(catalogue, p)) return null;
+    var debutant = racine.THProfil.estDebutant(p);
+    if (bornerJours(p.jours) <= joursDeForce(p, debutant)) return null;
+    return debutant
+      ? 'Pour débuter, 3 séances par semaine suffisent, avec au moins un jour de repos entre deux : ta semaine en compte 3.'
+      : 'Ta semaine compte 4 séances au plus, pour laisser du repos entre deux séances de la même barre.';
   }
   // 14/12/2026, décision d'Aurélien du 12/12 (15 h 11) : un débutant qui choisit 5 ou 6 jours garde TROIS séances complètes (les lifts en
   // 3 × 5, la semaine à 3 jours) ; les jours en plus sont des séances d'accessoires LÉGERS (2 séries), jamais plus de séries de lifts. Convention de
@@ -526,7 +546,7 @@
   // La phrase du coach (un fait, jamais une alerte) quand le débutant a demandé 5 ou 6 jours ; `null` sinon.
   function phraseDuDebutantAccessoires(catalogue, entree) {
     var p = entree || {};
-    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
+    if (p.plus65 === true || !racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
     return 'Pour débuter, 3 séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
   }
   function pourDebutant(gabarit) {
@@ -2345,6 +2365,7 @@
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
     phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
+    phraseDuPlus65: phraseDuPlus65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas,

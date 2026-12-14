@@ -1345,6 +1345,10 @@
       });
       pourquoi = capQ.texte;
       citesP = capQ.citations;
+      // 14/12/2026 — décharge d'une barre principale : la grosse série est allégée de 10 % (son max d'aujourd'hui est celui de la ligne allégée, pas le tien) ; le recul la suit.
+      if (pourquoi && allegeeR && allegeeR.decharge === true && allegeeR.avant && nombre(allegeeR.avant.charge) !== null && ligneGrosse !== null && grosse !== null && nombre(allegeeR.avant.charge) > grosse + 1e-9) {
+        pourquoi += ' En décharge, la barre est plus légère : les reculs suivent la grosse série allégée.';
+      }
     }
     var fait = [], k = 0;
     rec.forEach(function (l) {
@@ -1725,7 +1729,7 @@
     // l'exercice est la consigne allégée : même charge, 2 reps de moins, 60 %
     // des séries de la routine, rien ne monte (les chiffres : PR 3 « les mots disent vrai »). C'est elle que lisent les
     // lignes, l'en-tête, les paris, les chauffes et les invariants.
-    if (allegee && consigne && consigne.etat !== 'silence') consigne = M.consigneAllegee(consigne, seriesRoutine, allegee.decharge === true, allegee);
+    if (allegee && consigne && consigne.etat !== 'silence') consigne = M.consigneAllegee(consigne, seriesRoutine, allegee.decharge === true, allegee, M.plancherDeBarre(famille || null) !== null, materiel ? materiel.pas : undefined);   // 14/12/2026 : une barre principale baisse sa CHARGE de 10 % en décharge planifiée, les reps restent
     // MOTEUR §14.5 (49-U15) — LE REPLI (deuxième déclenchement isolé) : la
     // consigne de la séance devient celle du repli — la charge du dernier
     // palier tenu, sa visée bornée à la zone, sans ligne haute (I22). Les

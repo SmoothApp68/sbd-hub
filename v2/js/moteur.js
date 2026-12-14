@@ -13038,7 +13038,7 @@
       // La visée elle-même (la part suit sa bande, `Modele.bandeDeReps`) : « Tes séries visent 4 reps : … ».
       pourquoi += ' ' + (q.visee !== null && q.visee !== undefined ? 'Tes séries visent ' + nombreFr(q.visee, regle('constante')) + ' reps : l' : 'L') + 'a dernière chauffe est à ' +
         Modele().charge(q.derniere, undefined, regle('chauffe')) + ', ' + nombreFr(Math.round(100 * q.derniere / q.reference), regle('chauffe.part')) +
-        ' % de ' + enKg(q.reference, regle('reference')) + '.';
+        ' % de ' + enKg(q.reference, regle('reference')) + '. Ces pourcentages sont un repère de coach, pas une règle prouvée.';   // 14/12/2026 : Ribeiro 2020 soutient seulement « inclure environ 80 % » ; les pourcentages sont un choix de l'app
     }
     if (q.nature === 'corps') pourquoi += ' Le mouvement lui-même, avec de la marge.';
     if (q.nature === 'lest') pourquoi += ' Avec un lest, tu passes d’abord au poids du corps.';
@@ -13862,7 +13862,7 @@
     return z.libelle + ' : ' + String(Math.round(z.minutes)) + ' min aujourd’hui, ' + String(Math.round(z.apres)) +
       ' cette semaine sur ' + MOBILITE_CIBLE_MIN + '. Tenir longtemps ou très fort n’apporte rien de plus ; le total de la semaine compte.';
   }
-  var MOBILITE_POURQUOI_AVANT = 'Tenu longtemps juste avant de soulever, un étirement baisse ta force. Avant la séance, seulement du mouvement.';
+  var MOBILITE_POURQUOI_AVANT = 'Tenu une minute ou plus juste avant une série lourde, un étirement peut baisser un peu ta force. Avant la séance : du mouvement.';   // 14/12/2026 : Behm 2016 (−4,6 % à 60 s ou plus, −1,1 % en dessous), Warneke et Lohmann 2024 ; rien n'est dit d'un seuil net
 
   // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
   // 193-4 (MOTEUR §9.32) — LA SEMAINE DE TEST. Une seule fois, ici : la montée, les essais, la série au max, le max mesuré, l'arrêt,

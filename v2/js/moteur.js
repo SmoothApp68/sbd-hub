@@ -8316,6 +8316,10 @@
   var NOMS_MAX_CARTE = 4;             // au-delà, les 3 premiers puis « et N autres exercices »
   var PART_ALLEGEE = 0.6;             // 60 % des séries de la routine
   var REPS_EN_MOINS = 2;
+  // 14/12/2026 (décision d'Aurélien, PASSE5-DECHARGE-CHARGE) — LA DÉCHARGE PLANIFIÉE d'une barre principale baisse la CHARGE de 10 % (au cran du matériel en dessous, un cran au moins),
+  // les reps restent celles de la semaine normale ; un accessoire, une machine, un isolé gardent leur charge et perdent 2 reps. Jamais les deux à la fois. Une CONVENTION de coach
+  // (Barbell Logic), pas une preuve : aucun essai ne compare charge baissée et charge gardée.
+  var DECHARGE_BARRE_EN_MOINS = 0.10;
   var DUREE_ALLEGEE_JOURS = 7;        // du jour d'acceptation à J+6 compris
   var MODULE_ESCALIER = 'escalier';
   var MARCHE_SEMAINE_ALLEGEE = 'semaine_allegee';
@@ -8470,7 +8474,17 @@
     return { charge: src.charge, approchee: src.approchee === true };
   }
 
-  function consigneAllegee(consigne, seriesRoutine, decharge, rang) {
+  // `barre` (14/12/2026) : l'exercice est une barre principale (`plancherDeBarre(cleDePlancherDe(…)) !== null`) ; `pas` : le cran du matériel (kg), 2,5 sans lui.
+  function chargeDeLaDechargeDeBarre(charge, pas) {
+    var ch = nombre(charge);
+    if (ch === null || ch <= 0) return charge;
+    var cran = nombre(pas) !== null && nombre(pas) > 0 ? nombre(pas) : 2.5;
+    var cible = Math.floor(ch * (1 - DECHARGE_BARRE_EN_MOINS) / cran + 1e-9) * cran;
+    var v = Math.min(cible, ch - cran);
+    v = Math.max(0, Math.round(v * 1000) / 1000);
+    return v;
+  }
+  function consigneAllegee(consigne, seriesRoutine, decharge, rang, barre, pas) {
     var c = consigne || null;
     if (!c || c.etat === 'silence') return c;
     var src = c.ligne || c.haut;
@@ -8484,8 +8498,11 @@
     var series = seriesAllegees(base);
     var vise = nombre(src.vise);
     var retenue = chargeDeLaDecharge(c, src);
+    // Barre principale en décharge planifiée : −10 % de charge, reps de la semaine normale (jamais −10 % ET −2 reps). Une charge inconnue ne baisse pas.
+    var surBarre = barre === true && decharge === true && nombre(retenue.charge) !== null && nombre(retenue.charge) > 0;
+    if (surBarre) retenue = { charge: chargeDeLaDechargeDeBarre(retenue.charge, pas), approchee: retenue.approchee };
     return Object.assign({}, c, {
-      ligne: Object.assign({ charge: retenue.charge, vise: vise === null ? null : Math.max(1, vise - REPS_EN_MOINS) },
+      ligne: Object.assign({ charge: retenue.charge, vise: vise === null ? null : (surBarre ? vise : Math.max(1, vise - REPS_EN_MOINS)) },
         retenue.approchee ? { approchee: true } : {}),
       haut: null,
       fondement: fondementApproche(c, retenue.approchee),

@@ -1301,8 +1301,13 @@
       if (margeGrosse === null && consigne) {
         // Lot F, A1 (CONTRA-TT3-A1, G) — la grosse série affichée « garde-en 1 » sur une barre n'est pas supposée faite à 0 : la table relevée au plancher de la barre,
         // et à celui de la population protégée ou de la reprise longue (CONTRA-723 C4 : l'affichée, comme I235 ; un chiffre même sur une ligne de test).
+        var repliProtege = o.protegee === true || M.enRepriseLongue(consigne);
         margeGrosse = M.plancherDeReserve(M.reserveVisee({ zone: consigne.zone, role: roleDeLaVisee({ lignes: lignes }), reglage: o.reglage }),
-          o.protegee === true || M.enRepriseLongue(consigne), o.famille || null);
+          repliProtege, o.famille || null);
+        // 14/12/2026 (décision d'Aurélien, MOTEUR « Delta du 14/12/2026 — la réserve supposée des reculs ») : une grosse série FAITE dont l'effort n'est pas noté
+        // se suppose à 1 en réserve (pas à la réserve prescrite) pour les reculs SEULEMENT : le risque est asymétrique (trop lourd = recul manqué). La population
+        // protégée et la reprise longue gardent leur plancher (plus prudent) ; rien d'autre ne lit cette valeur (ni e1RM, ni record).
+        if (margeGrosse !== null && ligneGrosse.validee && !repliProtege && margeGrosse > M.RESERVE_SUPPOSEE_DES_RECULS) margeGrosse = M.RESERVE_SUPPOSEE_DES_RECULS;
         if (margeGrosse !== null) margeGrosse += repsPerdues;
       }
       if (margeGrosse === null) margeGrosse = 0;
@@ -3335,6 +3340,17 @@
       }) };
       racine.THReserve.questionsDeReserve(entree).forEach(function (q) { questions[q.slug] = q.motif; });
     }
+    // 14/12/2026 (décision d'Aurélien) — LA QUESTION APRÈS LA GROSSE SÉRIE : quand des reculs restent à faire, la grosse série est une mesure du jour ;
+    // sans réponse, ils partent de la réserve supposée. Le coach la pose donc (motif `recul`), quelle que soit la cadence des autres motifs, sans dépasser
+    // le plafond de la séance (I45).
+    var posees = Object.keys(questions).length;
+    xs.forEach(function (x, i) {
+      if (!jour || Object.prototype.hasOwnProperty.call(questions, String(i)) || posees >= racine.THReserve.MAX_SEANCE) return;
+      var sansCible = protegee === true && roleDeLaVisee(x) === 'test';
+      var restent = (x.lignes || []).some(function (l) { return l && l.type === 'recul' && !l.validee; });
+      var passe = (reserve.passes || {})[x.slug] || [];
+      if (restent && aUnPari(x) && !sansCible && derniereSerieDeTravail(exos[i]) !== null && !racine.THReserve.enSilence({ passe: passe }, reserve.lancement, jour)) { questions[String(i)] = 'recul'; posees++; }
+    });
     xs.forEach(function (x, i) {
       var motif = Object.prototype.hasOwnProperty.call(questions, String(i)) ? questions[String(i)] : null;
       x.questionReserve = motif;
@@ -7843,7 +7859,7 @@
   // I45 (MOTEUR §17.2 bis, 78) — LA QUESTION DE RÉSERVE : posée seulement sur la dernière série de travail d'un
   // exercice qui a un pari ; au plus quatre par plan ; un motif connu. « Même entrée, mêmes questions » est I12.
   // Le plafond de l'invariant est écrit ici, à part de la règle : une règle qui dériverait ne le déplace pas.
-  var MOTIFS_RESERVE = ['calage', 'ecart', 'rappel'];
+  var MOTIFS_RESERVE = ['calage', 'ecart', 'rappel', 'recul'];
   var I45_AU_PLUS = 4;
   function verifierReserve(plan, entrees, erreurs) {
     var xs = (plan && plan.exercices) || [];

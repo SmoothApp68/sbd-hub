@@ -13433,6 +13433,7 @@
   // Les 11e et 12e valeurs (70,7 et 68,0) ne sont pas des reps de plus : ce sont les cases 10 reps à RPE 9 et à RPE 8 de la même table.
   var PCT_MAX_PAR_REPS = [100, 95.5, 92.2, 89.2, 86.3, 83.7, 81.1, 78.6, 76.2, 73.9, 70.7, 68.0];
   var RECUL_MARGE_VISEE = 2;            // la marge d'un recul : on en garde 2
+  var RESERVE_SUPPOSEE_DES_RECULS = 1;  // 14/12/2026 — grosse série faite, effort non noté : les reculs la supposent à 1 en réserve (convention [K], risque asymétrique)
 
   // ══ « Au max » disparaît (20/11/2026, MOTEUR §9.30, I251) ══
   //
@@ -15283,6 +15284,7 @@
     // 193-5 — les reculs à plus de reps, calés sur le max du jour (§9.28)
     PCT_MAX_PAR_REPS: PCT_MAX_PAR_REPS,
     RECUL_MARGE_VISEE: RECUL_MARGE_VISEE,
+    RESERVE_SUPPOSEE_DES_RECULS: RESERVE_SUPPOSEE_DES_RECULS,
     pctDuMax: pctDuMax,
     repsDeLaTable: repsDeLaTable,
     maxDuJour: maxDuJour,

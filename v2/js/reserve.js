@@ -46,6 +46,18 @@
   // Des jours entre deux dates civiles `AAAA-MM-JJ` (lues à minuit UTC : aucun changement d'heure ne s'y glisse).
   function jours(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
 
+  // Le silence d'un exercice : SILENCE séances de suite, depuis le lancement, sans réponse. Lu par `decision` et par la question « après la grosse
+  // série » du plan (14/12/2026) : celle-là ne revient pas non plus à qui n'a jamais répondu.
+  function enSilence(ex, L, J) {
+    var passe = ((ex && ex.passe) || []).filter(function (p) { return p.jour >= L && p.jour < J; });
+    var sans = 0;
+    for (var i = passe.length - 1; i >= 0; i--) {
+      if (reserveDe(passe[i].effort) === null) sans++;
+      else break;
+    }
+    return sans >= SILENCE;
+  }
+
   function decision(ex, L, J) {
     if (!ex || !ex.pari) return null;
     var tout = ex.passe || [];
@@ -54,12 +66,7 @@
     var debut = n ? passe[0].jour : J;
     var rappel = n % RAPPEL === 0;
     // 1. Le silence : les dernières séances depuis le lancement, sans réponse, de suite.
-    var sans = 0;
-    for (var i = passe.length - 1; i >= 0; i--) {
-      if (reserveDe(passe[i].effort) === null) sans++;
-      else break;
-    }
-    if (sans >= SILENCE) return rappel ? 'rappel' : null;
+    if (enSilence(ex, L, J)) return rappel ? 'rappel' : null;
     // 2. L'écart : les 6 dernières réponses, de tout temps.
     var rep = tout.filter(function (p) { return p.jour < J; })
       .map(function (p) { return reserveDe(p.effort); })
@@ -123,6 +130,7 @@
     MAX_SEANCE: MAX_SEANCE,
     reserveDe: reserveDe,
     questionsDeReserve: questionsDeReserve,
+    enSilence: enSilence,
     passeDeReserve: passeDeReserve
   };
 

@@ -1832,6 +1832,52 @@
     return Object.keys(index || {}).map(function (s) { return index[s]; })
       .filter(function (x) { return echelleDe(x) === echelle; });
   }
+  // 14/12/2026 (« Parler au coach », intention `competence`) — LES LIENS ENTRE ÉCHELLES. Une figure en suppose d'autres : le muscle-up
+  // tire sur les tractions ET les dips. Chaque lien nomme l'échelle et la marche qu'il suppose (le slug, jamais un rang : une
+  // renumérotation du catalogue ne le casse pas), et porte sa SOURCE : un repère chiffré (`repere`) n'existe que s'il vient d'une page lue
+  // (niveau `C`) ; sans repère, le lien dit seulement « conseillé » (cité par la plupart des spécialistes lus, fourchettes de 5 à 15
+  // selon l'auteur, aucun seuil commun). Un conseil, jamais un blocage : rien ici ne retire une marche ni n'en interdit une.
+  // `note` : ce que disent les sources, mot pour mot de la recherche (recherche/echelles-liens/RESULTAT-1.md).
+  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
+  var LIENS_DE_FIGURES = Object.freeze({
+    muscle_up: { nom: 'Muscle-up', liens: [
+      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL },
+      { echelle: 'dips_torse', titre: 'Dips', marche: 'dips_torse', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL }
+    ] },
+    front_lever: { nom: 'Front lever', liens: [
+      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: { n: 8, unite: 'tractions strictes' }, niveau: 'C', note: 'FitnessVolt' }
+    ] },
+    back_lever: { nom: 'Back lever', liens: [
+      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: { n: 5, unite: 'tractions strictes' }, niveau: 'C', note: 'FitnessVolt' }
+    ] },
+    drapeau: { nom: 'Drapeau', liens: [
+      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: { n: 8, unite: 'tractions strictes' }, niveau: 'C', note: 'FitnessVolt' },
+      { echelle: 'pompes_pike', titre: 'Pompes pike', marche: 'pompes_pike', repere: { n: 10, unite: 'pompes pike' }, niveau: 'C', note: 'FitnessVolt' }
+    ] },
+    planche_street: { nom: 'Planche', liens: [
+      { echelle: 'pompes', titre: 'Pompes', marche: 'pompes', repere: { n: 20, unite: 'pompes' }, niveau: 'C', note: 'FitnessVolt' }
+    ] },
+    poirier: { nom: 'Poirier', liens: [] }
+  });
+  // Les figures que la personne peut viser : celles dont l'échelle est au catalogue (la liste que « Parler au coach » envoie au modèle).
+  function figuresVisables(index) {
+    return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return marchesDe(index, f).length > 0; });
+  }
+  // OÙ EN EST LA PERSONNE pour une figure : par lien, la marche la plus haute de l'échelle déjà FAITE dans ses séances (`derniere(slug)` :
+  // `{ date }` de sa séance la plus récente, ou `null` — l'appelant lit l'historique, ce module reste pur). Une échelle sans donnée rend
+  // `fait: null` : une absence se DEMANDE, elle ne se compte jamais comme une faiblesse. `null` : figure inconnue.
+  function ouEnEstPourFigure(index, figure, derniere) {
+    var def = LIENS_DE_FIGURES[figure];
+    if (!def || marchesDe(index, figure).length === 0) return null;
+    return { figure: figure, nom: def.nom, lignes: def.liens.map(function (l) {
+      var faite = marchesTriees(index, l.echelle).map(function (x) { var d = derniere(x.slug); return d ? { x: x, d: d } : null; })
+        .filter(Boolean)
+        .sort(function (a, b) { return (b.x.echelle_rang - a.x.echelle_rang) || (String(a.d.date) < String(b.d.date) ? 1 : String(a.d.date) > String(b.d.date) ? -1 : 0); })[0];
+      var cle = marchesTriees(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
+      return { echelle: l.echelle, titre: l.titre, marche: cle ? cle.nom : null, repere: l.repere, niveau: l.niveau, note: l.note,
+               fait: faite ? { slug: faite.x.slug, nom: faite.x.nom, date: faite.d.date } : null };
+    }) };
+  }
   // 245 (F3, MOTEUR §9.17 bis, I133) — LA MESURE D'UNE MARCHE : des secondes (`temps`), ou des reps (`reps`, `charge_reps`, tout le
   // reste). Une carte ne propose JAMAIS une marche d'une autre mesure que l'exercice en cours : une tenue (le soutien aux barres
   // parallèles, au rang 1 des dips) n'est pas « la marche d'en dessous » d'une série de reps. Elle reste visible dans « Ton échelle ».
@@ -4237,6 +4283,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
+    LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure,

@@ -13082,7 +13082,8 @@
     var n = ++parler.n;
     if (a.compris) poserDansLeChat({ genre: 'compris', n: n, titre: a.compris.titre, sous: a.compris.sous });
     var puces = a.puce ? [a.puce] : [];
-    if (a.carte) poserDansLeChat({ genre: 'pourquoi', n: n, texte: a.texte, nom: a.carte.nom, pourquoi: a.carte.pourquoi });
+    if (a.echelles) poserDansLeChat({ genre: 'echelles', n: n, echelles: a.echelles });
+    else if (a.carte) poserDansLeChat({ genre: 'pourquoi', n: n, texte: a.texte, nom: a.carte.nom, pourquoi: a.carte.pourquoi });
     else if (a.texte) poserDansLeChat({ genre: 'coach', n: n, texte: a.texte, puces: puces });
     else if (puces.length) {
       var carte = parler.bulles[parler.bulles.length - 1];
@@ -13131,7 +13132,14 @@
       else if (res.genre === 'local') action = Parler.trier(q) || Parler.repliSansIA();
       else if (res.genre === 'compris') {
         var v = Parler.valider(res.reponse, listes, q);
-        action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance });
+        action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance,
+          // 14/12/2026 — « je veux faire un muscle-up » : où en est la personne, lu dans ses séances (`Modele.ouEnEstPourFigure`) ; muet à
+          // 65 ans et plus et en « Me ménager » (aucun repère, aucun conseil : les faits seuls).
+          ouEnEst: function (figure) {
+            return Modele.ouEnEstPourFigure(index, figure, function (slug) { var d = derniereSeanceDe(slug); return d ? { date: d.date } : null; });
+          },
+          jourEnTexte: function (date) { return Modele.quand(date); },
+          muet: Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent' });
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);

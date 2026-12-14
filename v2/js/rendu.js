@@ -6274,7 +6274,7 @@
 
   // ── « PARLER AU COACH » (11/12/2026, maquette-parler-au-coach-v2) ─────────
   // ⚠️ L'écran n'écrit aucune phrase : les textes arrivent de `THParler` (`vue.textes`) ; il ne calcule rien.
-  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente'|'pourquoi' (texte, nom, pourquoi, surProfil), texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
+  //   vue : { textes, bulles: [{ genre: 'moi'|'coach'|'compris'|'attente'|'pourquoi'|'echelles' (echelles: { titre, sous, lignes, conseils, notes }, texte, nom, pourquoi, surProfil), texte, titre, sous, local, puces: [{ libelle, chemin, surClic }],
   //           surPasCa }], horsLigne, enCours, saisie, max, surSaisie(t), surEnvoyer(t), surRetour }
   function rendreParler(cible, vue) {
     vider(cible);
@@ -6314,6 +6314,21 @@
         c.appendChild(pc);
         ajouterPuces(c, b.puces);
         return fil.appendChild(c);
+      }
+      if (b.genre === 'echelles') {
+        // 14/12/2026 — « où tu en es » pour une figure visée : les lignes arrivent écrites par `THParler` ; le rendu ne calcule rien.
+        var ce = el('div', 'parler-carte parler-echelles');
+        ce.appendChild(el('h2', '', b.echelles.titre));
+        ce.appendChild(el('div', 'parler-sous', b.echelles.sous));
+        b.echelles.lignes.forEach(function (l) {
+          var ln = el('div', 'parler-echelle');
+          ln.appendChild(el('b', '', l.titre));
+          ln.appendChild(el('div', '', l.valeur));
+          ce.appendChild(ln);
+        });
+        b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });
+        b.echelles.notes.forEach(function (x) { ce.appendChild(el('p', 'parler-sous', x)); });
+        return fil.appendChild(ce);
       }
       if (b.genre === 'pourquoi') {
         // 11/12/2026 — le « Pourquoi » hors séance : l'en-tête fixe, puis les paragraphes de LA feuille « Pourquoi » (aucune phrase de plus ici).

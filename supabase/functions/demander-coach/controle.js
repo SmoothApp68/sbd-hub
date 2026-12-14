@@ -241,9 +241,9 @@
   // Les listes que chaque intention lit ; une intention absente de cette table n'a pas de clé.
   var LISTES_DE_L_INTENTION = {
     priorites: ['exercices_prioritaires', 'muscles_prioritaires'], duree: ['durees'], objectif: ['objectifs'], materiel: ['materiels'],
-    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits'], pourquoi: ['exercices_faits']
+    raides: ['zones_raides'], ecarter: ['exercices_faits'], objectif_charge: ['exercices_faits'], pourquoi: ['exercices_faits'], competence: ['figures']
   };
-  var NOMS_DES_LISTES = ['exercices_prioritaires', 'muscles_prioritaires', 'durees', 'objectifs', 'materiels', 'zones_raides', 'exercices_faits'];
+  var NOMS_DES_LISTES = ['exercices_prioritaires', 'muscles_prioritaires', 'durees', 'objectifs', 'materiels', 'zones_raides', 'exercices_faits', 'figures'];
   var MAX_LISTE = 80;
   var RE_CLE = /^[a-z0-9_]{1,80}$/;
   var JOURS_MIN = 2, JOURS_MAX = 6;

@@ -11340,11 +11340,11 @@ const SETS_IMPORTES = [
 
   console.log('\n══ 108. LA CHARGE SUIVANTE, SANS RIEN DÉCLARER : « ≈ », LA PHRASE, LA CASE PRÉREMPLIE, « AJOUTE TES ÉLASTIQUES » (163, MOTEUR §10.2 bis) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : une machine (leg curl) faite trois fois à 30 kg × 12, le haut de Volume, JAMAIS
+  // ⚠️ CONFIGURATION DISCRIMINANTE : une machine (leg curl) faite trois fois à 60 kg × 12, le haut de Volume, JAMAIS
   // au-dessus : le coach teste le cran suivant. Avant 163 (« sans chiffre ») ou avec « Ma salle » (la liste des barres),
-  // la ligne disait « le cran au-dessus » ; elle dit maintenant « ≈ 35 kg » (le pas d'une machine, 5 kg), la phrase « vise
-  // la charge la plus proche que ta machine permet… » sous la ligne, et la case est préremplie à 35 (modifiable). On
-  // note 32,5 : la séance suivante le propose SANS « ≈ » (l'historique suffit). « Ma salle » n'est dans le Profil que si
+  // la ligne disait « le cran au-dessus » ; elle dit maintenant « ≈ 65 kg » (le pas d’une machine, 5 kg), la phrase « vise
+  // la charge la plus proche que ta machine permet… » sous la ligne, et la case est préremplie à 65 (modifiable). On
+  // note 62,5 : la séance suivante le propose SANS « ≈ » (l'historique suffit). « Ma salle » n'est dans le Profil que si
   // un exercice à l'élastique existe (une routine, l'historique, la séance) ; au premier usage, la colonne « Élastique »
   // d'une ligne sans élastique déclaré dit « Ajoute tes élastiques » et la feuille se choisit par le nom ou par le poids.
   {
@@ -11365,9 +11365,9 @@ const SETS_IMPORTES = [
         type_serie: 'travail', rang: i + 1, groupe_superset: null, validee_a: debut, rpe: null,
         ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserS('s163-a', 15, [[30, 12], [30, 12], [30, 12]]);
-    poserS('s163-b', 8, [[30, 12], [30, 12], [30, 12]]);
-    poserS('s163-c', 1, [[30, 12], [30, 12], [30, 12]]);
+    poserS('s163-a', 15, [[60, 12], [60, 12], [60, 12]]);
+    poserS('s163-b', 8, [[60, 12], [60, 12], [60, 12]]);
+    poserS('s163-c', 1, [[60, 12], [60, 12], [60, 12]]);
     const lignes163 = (slug, n) => Array.from({ length: n }, (_, i) => ({
       id: 's163-l' + (++grainePr), rang: i + 1, type_serie: 'travail', reps_visees: 12, charge_cible_kg: null,
       duree_cible_s: null, distance_cible_m: null }));
@@ -11399,15 +11399,15 @@ const SETS_IMPORTES = [
     // 190 — « Ma salle » est toujours dans le Profil (le plus petit disque, la barre de traction) ; les élastiques, eux, restent conditionnels.
     ok('[190] DISCRIMINANT — sans exercice à l’élastique, « Ma salle » est quand même dans le Profil (disque, barre de traction)', !!(await ligneSalle()), '');
 
-    // 2. La machine jamais montée : « ≈ 35 kg », la phrase sous la ligne, la case préremplie à 35 (modifiable).
+    // 2. La machine jamais montée : « ≈ 65 kg », la phrase sous la ligne, la case préremplie à 65 (modifiable).
     await aller('/saisie');
     await demarrerRoutine('Charge 163');
     await attendre(900);
     const p1 = await plan163('leg-curl-163');
     const f1 = await fantomes163();
-    ok('[163] DISCRIMINANT — la machine à 30 kg × 12 trois fois : le test est ≈ 35 kg (le pas d’une machine), approché, jamais « le cran au-dessus »',
-      !!p1 && p1.etat === 'test_propose' && !!p1.haut && p1.haut.charge === 35 && p1.haut.approchee === true && p1.fondement === true &&
-      esp((p1.jaune || []).join(' ')).indexOf('≈ 35 kg') >= 0 && esp((p1.jaune || []).join(' ')).indexOf('cran') < 0, JSON.stringify(p1));
+    ok('[163] DISCRIMINANT — la machine à 60 kg × 12 trois fois : le test est ≈ 65 kg (le pas d’une machine), approché, jamais « le cran au-dessus »',
+      !!p1 && p1.etat === 'test_propose' && !!p1.haut && p1.haut.charge === 65 && p1.haut.approchee === true && p1.fondement === true &&
+      esp((p1.jaune || []).join(' ')).indexOf('≈ 65 kg') >= 0 && esp((p1.jaune || []).join(' ')).indexOf('cran') < 0, JSON.stringify(p1));
     // 21/11/2026 (3+1, décision 6) : la phrase du « ≈ » est à la feuille « Pourquoi ? », plus sous la ligne.
     await page.evaluate(() => { const c = document.querySelector('.legende-exo .lien-pourquoi'); if (c) c.click(); });
     await feuilleOuverte();
@@ -11415,27 +11415,27 @@ const SETS_IMPORTES = [
       .map((x) => x.textContent).join(' | ')));
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#feuille-seance button, .feuille button')).find((x) => /Fermer/.test(x.textContent)); if (b) b.click(); });
     await feuilleFermee();
-    ok('[163] la phrase du « ≈ » (feuille « Pourquoi ? ») : « ≈ 35 kg : vise la charge la plus proche que ta machine permet — la plaque au-dessus, ou un petit poids ajouté si elle en a. Note ce que tu as mis. »',
-      dits.indexOf('≈ 35 kg : vise la charge la plus proche que ta machine permet — la plaque au-dessus, ou un petit poids ajouté si elle en a. Note ce que tu as mis.') >= 0, dits);
-    ok('[163] DISCRIMINANT — la case de la dernière série est préremplie avec la charge approchée (35), les autres à 30',
-      JSON.stringify(f1.slice(0, 3)) === JSON.stringify(['30', '30', '35']), JSON.stringify(f1));
+    ok('[163] la phrase du « ≈ » (feuille « Pourquoi ? ») : « ≈ 65 kg : vise la charge la plus proche que ta machine permet — la plaque au-dessus, ou un petit poids ajouté si elle en a. Note ce que tu as mis. »',
+      dits.indexOf('≈ 65 kg : vise la charge la plus proche que ta machine permet — la plaque au-dessus, ou un petit poids ajouté si elle en a. Note ce que tu as mis.') >= 0, dits);
+    ok('[163] DISCRIMINANT — la case de la dernière série est préremplie avec la charge approchée (65), les autres à 60',
+      JSON.stringify(f1.slice(0, 3)) === JSON.stringify(["60", "60", "65"]), JSON.stringify(f1));
 
-    // 3. On met la demi-plaque : 32,5 noté (la case se modifie). L'app l'apprend, sans rien demander.
-    await saisirSerie(0, 30, 12);
-    await saisirSerie(1, 30, 12);
-    await saisirSerie(2, '32,5', 11);
+    // 3. On met la demi-plaque : 62,5 noté (la case se modifie). L'app l'apprend, sans rien demander.
+    await saisirSerie(0, 60, 12);
+    await saisirSerie(1, 60, 12);
+    await saisirSerie(2, '62,5', 11);
     await jusqua(() => neufs163().length === 3, 8000);
     const dernier = neufs163().filter((x) => x.rang === 3)[0] || {};
-    ok('[163] la charge notée part telle quelle : 32,5 kg × 11 (la case préremplie à 35 s’est modifiée)',
-      dernier.charge_kg === 32.5 && dernier.reps === 11, JSON.stringify(neufs163()));
+    ok('[163] la charge notée part telle quelle : 62,5 kg × 11 (la case préremplie à 65 s’est modifiée)',
+      dernier.charge_kg === 62.5 && dernier.reps === 11, JSON.stringify(neufs163()));
     await terminer();
     await aller('/saisie');
     await demarrerRoutine('Charge 163');
     await attendre(900);
     const p2 = await plan163('leg-curl-163');
     const j2 = esp(((p2 || {}).jaune || []).join(' '));
-    ok('[163] DISCRIMINANT — la séance suivante : 32,5 kg est une charge connue, proposée SANS « ≈ », sans phrase d’approchée',
-      !!p2 && j2.indexOf('32,5 kg') >= 0 && j2.indexOf('≈') < 0 && p2.approchee === null && p2.fondement === false, JSON.stringify(p2));
+    ok('[163] DISCRIMINANT — la séance suivante : 62,5 kg est une charge connue, proposée SANS « ≈ », sans phrase d’approchée',
+      !!p2 && j2.indexOf('62,5 kg') >= 0 && j2.indexOf('≈') < 0 && p2.approchee === null && p2.fondement === false, JSON.stringify(p2));
     await abandonner();
 
     // 4. Un exercice à l'élastique entre dans une routine : « Ma salle » apparaît ; sa colonne « Élastique » dit « Ajoute
@@ -28206,8 +28206,10 @@ const SETS_IMPORTES = [
     ['d', 'e'].forEach((k) => CATALOGUE.push({ slug: 'zr-' + k, nom: 'Exercice ZR ' + k.toUpperCase() + ' (Barre)', mesure: 'charge_reps', charge: 'externe',
       equipement: 'barre', muscles_primaires: ['pectoraux'], muscles_secondaires: [] }));
     const R3 = 'reste_3_plus';
-    tentePoser('zr-d', [[7, [[24, 10, 'travail', R3], [24, 10, 'travail', R3], [24, 10, 'travail', R3]]],
-      [3, [[24, 10, 'travail', R3], [24, 10, 'travail', R3], [24, 10, 'travail', R3], [26.5, 0, 'echec']]]]);
+    // 13/12/2026 (C6, I68 amendé) : l'historique de 24 kg passe de 10 à 12 reps : le test à 26,5 kg (+10 %, 4 reps d'écart) n'est tenable qu'à 12 − 4 = 8 ≥ 7 ;
+    // à 10 reps il n'était plus proposé et la fixture n'atteignait plus la tenue après zéro. Même chemin, mêmes attendus.
+    tentePoser('zr-d', [[7, [[24, 12, 'travail', R3], [24, 12, 'travail', R3], [24, 12, 'travail', R3]]],
+      [3, [[24, 12, 'travail', R3], [24, 12, 'travail', R3], [24, 12, 'travail', R3], [26.5, 0, 'echec']]]]);
     tentePoser('zr-e', [[11, [[100, 10], [100, 10], [100, 10]]], [7, [[100, 10], [100, 10], [100, 10]]], [3, [[100, 10], [100, 10], [100, 10]]]]);
     ['d', 'e'].forEach((k) => ROUTINES.push({ id: 'r-zr-' + k, nom: 'ZeroRep ' + k.toUpperCase() + ' ZR', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
@@ -28864,10 +28866,12 @@ const SETS_IMPORTES = [
       JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refus175b), erreurs.slice(erreurs175b)]));
   }
 
-  console.log('\n══ gros-cran. LE GROS CRAN : « DE 9 À 11,5 KG, C’EST +28 % », LE TEST SE VALIDE AU PLANCHER (175, MOTEUR §9.7 bis) ══');
+  console.log('\n══ gros-cran. LE GROS CRAN : « DE 9 À 10 KG, C’EST +11 % », LE TEST SE VALIDE AU PLANCHER ; 9 → 11,5 (+28 %) N’EST PAS TENABLE (C6) (175, MOTEUR §9.7 bis) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : une machine, 9 kg × 12 trois séances de suite (zone Volume 10-12, haut atteint), et un
-  // cran de 11,5 kg connu de l'historique (une séance plus ancienne, qui fixe le plus petit cran au-dessus de 9). Le banc lit
+  // cran de 10 kg connu de l'historique (une séance plus ancienne, qui fixe le plus petit cran au-dessus de 9 ; 13/12/2026, C6 : un
+  // test n'est proposé que tenable : 12 − 4 reps d'écart = 8 ≥ 8). Un second exercice, au cran de 11,5 kg (+28 %, 10 reps d’écart : 12 − 11 < 8),
+  // est le DISCRIMINANT inverse : aucun test, l'état 'progression', la phrase « les reps montent d'abord ». Le banc lit
   // le plan puis l'écran : le test est posé À 8 REPS (le plancher), pas à 10 (le bas de la zone), et le « Pourquoi » dit
   // l'écart. Aucun délai fixe : chaque attente est une condition.
   {
@@ -28883,12 +28887,15 @@ const SETS_IMPORTES = [
     base.sets = base.sets.slice();
     CATALOGUE.push({ slug, nom: 'Machine G175 (Machine)', mesure: 'charge_reps', charge: 'externe', equipement: 'machine',
       muscles_primaires: ['u175_gros'], muscles_secondaires: [] });
-    [[60, 11.5, 12], [21, 9, 12], [14, 9, 12], [7, 9, 12]].forEach(([jours, kg, reps]) => {
-      const id = 'g175-' + jours;
+    CATALOGUE.push({ slug: slug + '-i', nom: 'Machine G175 I (Machine)', mesure: 'charge_reps', charge: 'externe', equipement: 'machine',
+      muscles_primaires: ['u175_gros'], muscles_secondaires: [] });
+    [[slug, 60, 10, 12], [slug, 21, 9, 12], [slug, 14, 9, 12], [slug, 7, 9, 12],
+      [slug + '-i', 60, 11.5, 12], [slug + '-i', 21, 9, 12], [slug + '-i', 14, 9, 12], [slug + '-i', 7, 9, 12]].forEach(([sl, jours, kg, reps]) => {
+      const id = 'g175-' + sl.slice(5) + jours;
       const debut = ilYa(jours * 86400000, t175c).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'Gros cran — ' + id, debut, fin: finDe(debut, t175c).toISOString(),
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
-      [1, 2, 3].forEach((r) => base.sets.push({ id: id + '-s' + r, session_id: id, user_id: 'u-banc', exercise_slug: slug,
+      [1, 2, 3].forEach((r) => base.sets.push({ id: id + '-s' + r, session_id: id, user_id: 'u-banc', exercise_slug: sl,
         charge_kg: kg, reps, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
         type_serie: 'travail', rang: r, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
         note: null, source: 'app', created_at: debut, modifie_a: null }));
@@ -28896,25 +28903,31 @@ const SETS_IMPORTES = [
     ROUTINES.push({ id: 'r-g175', nom: 'Gros cran G175', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-g175-a', routine_id: 'r-g175', exercise_slug: slug, rang: 0,
-        routine_sets: progr(3, 12), repos_cible_s: 0, groupe_superset: null, note: null }] });
+        routine_sets: progr(3, 12), repos_cible_s: 0, groupe_superset: null, note: null },
+        { id: 'r-g175-b', routine_id: 'r-g175', exercise_slug: slug + '-i', rang: 1, routine_sets: progr(3, 12), repos_cible_s: 0, groupe_superset: null, note: null }] });
     await aller('/saisie');
     await demarrerRoutine('Gros cran G175');
-    const lire175c = () => page.evaluate((s) => {
+    const lire175c = (sl) => page.evaluate((s) => {
       const d = window.THPlan && window.THPlan.dernier;
       const x = d ? d.plan.exercices.filter((y) => y.slug === s)[0] : null;
       return x && x.consigne ? { etat: x.consigne.etat, haut: x.consigne.haut, gros: x.consigne.fondement && x.consigne.fondement.cranGros || null,
-        etatDit: x.pourquoi && x.pourquoi.etat || null, jaune: x.entete ? x.entete.jaune : null } : null;
-    }, slug);
+        etatDit: x.pourquoi && x.pourquoi.etat || null, vise: x.consigne.ligne && x.consigne.ligne.vise, jaune: x.entete ? x.entete.jaune : null } : null;
+    }, sl || slug);
     await jusqua(async () => { const p = await lire175c(); return !!p && p.etat === 'test_propose'; }, 8000);
     const p175c = await lire175c();
-    ok('[175] gros cran — DISCRIMINANT : le test du cran de +28 % est posé au PLANCHER (8 reps), pas au bas de la zone (10)',
-      !!p175c && p175c.haut && p175c.haut.charge === 11.5 && p175c.haut.vise === 8 && !!p175c.gros && p175c.gros.pct === 28 && p175c.gros.plancher === 8,
+    ok('[175] gros cran — DISCRIMINANT : le test du cran de +11 % est posé au PLANCHER (8 reps), pas au bas de la zone (10)',
+      !!p175c && p175c.haut && p175c.haut.charge === 10 && p175c.haut.vise === 8 && !!p175c.gros && p175c.gros.pct === 11 && p175c.gros.plancher === 8,
       JSON.stringify(p175c));
-    ok('[175] gros cran — le « Pourquoi » dit l’écart et ce qui suffit : « De 9 à 11,5 kg, c’est +28 % … 8 reps suffisent pour t’y installer. »',
-      !!p175c && /De 9 à 11,5 kg, c['’]est \+28 % : environ 11 reps d['’]écart\. À 11,5 kg, 8 reps suffisent pour t['’]y installer\./.test(sp(p175c.etatDit)),
+    ok('[175] gros cran — le « Pourquoi » dit l’écart et ce qui suffit : « De 9 à 10 kg, c’est +11 % … 8 reps suffisent pour t’y installer. »',
+      !!p175c && /De 9 à 10 kg, c['’]est \+11 % : environ 4 reps d['’]écart\. À 10 kg, 8 reps suffisent pour t['’]y installer\./.test(sp(p175c.etatDit)),
       JSON.stringify(p175c));
-    ok('[175] gros cran — l’en-tête : « Si ça passe, 11,5 kg × 8 »',
-      !!p175c && Array.isArray(p175c.jaune) && p175c.jaune.some((l) => /11,5 kg × 8/.test(sp(l))), JSON.stringify(p175c && p175c.jaune));
+    ok('[175] gros cran — l’en-tête : « Si ça passe, 10 kg × 8 »',
+      !!p175c && Array.isArray(p175c.jaune) && p175c.jaune.some((l) => /10 kg × 8/.test(sp(l))), JSON.stringify(p175c && p175c.jaune));
+    // C6 — DISCRIMINANT inverse : 9 → 11,5 kg (+28 %, 10 reps d’écart) n'est pas tenable à 12 reps : aucun test, les reps montent d'abord.
+    const pI175 = await lire175c(slug + '-i');
+    ok('[175] gros cran — DISCRIMINANT (C6) : 9 → 11,5 kg (+28 %) n’est pas tenable : aucun test (haut nul), état « progression », la phrase « les reps montent d’abord »',
+      !!pI175 && pI175.etat === 'progression' && !pI175.haut && /De 9 à 11,5 kg, c['’]est \+28 % : environ 10 reps d['’]écart\. Je ne propose pas de test à ce cran : les reps montent d['’]abord\./.test(sp(pI175.etatDit)),
+      JSON.stringify(pI175));
     await page.screenshot({ path: '/home/claude/nuit/captures-175/gros-cran-seance.png' }).catch(() => {});
     await abandonner();
     ok('[175] gros cran — la garde n’a rien signalé', gardeBanc.violations === violations175c, String(gardeBanc.violations - violations175c) + ' ' + JSON.stringify(gardeBanc.liste.slice(-2)));
@@ -30978,9 +30991,11 @@ const SETS_IMPORTES = [
                boutons: Array.from(n.querySelectorAll('button')).map((b) => ({ cle: b.getAttribute('data-cle'), h: Math.round(b.getBoundingClientRect().height) })),
                nb: document.querySelectorAll('.rate-reaction:not(.rate-porte)').length };
     });
-    ok('[RT236] DISCRIMINANT — 5 au lieu de 12, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
+    // 13/12/2026 (C6, « reps d'abord ») : 20 kg × 12 six fois, le cran au-dessus (haltère +2 kg, ≈ +10 %) n'est plus tenable à 12 reps : l'état est « progression », la visée
+    // monte à 13 reps (haut de zone + 1) ; la phrase de baisse dit donc « 5 au lieu de 13 ». Même chemin (cas D), même baisse au max du jour.
+    ok('[RT236] DISCRIMINANT — 5 au lieu de 13, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 12\. On passe à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 13\. On passe à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',

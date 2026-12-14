@@ -85,15 +85,22 @@ describe('51-3 — une séance marquée est neutre (les 4 cas d’Aurélien)', (
         ? Object.assign({}, ref, { etat: 'progression', haut: null }) : ref);
       // 13/12/2026 (zones 9-12) : N04, le test visait 8 reps au cran du dessus ; le bas de la zone suivante est 7 (la charge ne change pas).
       const reps13 = (ref) => (c.id === 'N04' && ref.haut ? Object.assign({}, ref, { haut: [ref.haut[0], ref.haut[1] - 1, ref.haut[2]] }) : ref);
-      expect(avec).toEqual(reps13(sansTest(c.attendu)));
+      // 13/12/2026 (C6, I68 amendé, ATTENDU INVERSÉ) : N04, 20 kg → 25 kg = +25 % (9 reps d'écart) : à 15 reps atteintes, 15 − 9 = 6 reps à 25 kg,
+      // sous le plancher du test (7). Le test n'est plus proposé : les reps montent d'abord (20 × 16), aucune ligne haute. La neutralité (la ligne
+      // avec la marque = la ligne sans la séance) et le recul sans la marque se lisent comme avant.
+      // Non marquée (15 kg, +33 % vers 20 kg, 12 reps d'écart) : même inversion, les reps montent à 18 (le haut + 6).
+      const tenable = (ref, vise) => (c.id === 'N04' && ref.etat === 'test_propose'
+        ? Object.assign({}, ref, { etat: 'progression', haut: null, ligne: [ref.ligne[0], vise] }) : ref);
+      expect(avec).toEqual(tenable(reps13(sansTest(c.attendu)), 16));
       expect(sans).toEqual(sansTest(c.sans_la_seance_douloureuse));
       // 20/11/2026 (« Capacité tenue », MOTEUR §9.26 delta, I252) — non marquées, N01 (95 × 8 à RPE 9, R = 1) et N02 (95 × 7 à RPE 10) tiennent leur
       // capacité (reps + R ≥ 5 + 2) : la garde de 154 n'a plus lieu, le test revient. N02 : celui du fichier (97,5 kg). N01 : 105 kg et non 100, le double
       // cran du dépassement (186 : 8 reps, 3 au-dessus du haut de la zone), écrit après le fichier ; l'écart est nommé à sa valeur exacte.
       const capacite = (ref) => (c.id === 'N01' ? Object.assign({}, ref, { haut: [100, 3, 1] }) : ref);
-      expect(nonMarquee).toEqual(reps13(capacite(c.si_elle_n_etait_pas_marquee)));
+      expect(nonMarquee).toEqual(tenable(reps13(capacite(c.si_elle_n_etait_pas_marquee)), 18));
       // LA PROPRIÉTÉ : la ligne avec la marque = la ligne sans la séance…
-      expect(avec.ligne).toEqual(sans.ligne);
+      // C6 : N04 « avec » est une progression (les reps montent, 16), « sans » une reprise courte (12) ; la CHARGE, elle, est la même (la neutralité porte sur la charge).
+      expect(c.id === 'N04' ? avec.ligne[0] : avec.ligne).toEqual(c.id === 'N04' ? sans.ligne[0] : sans.ligne);
       // …et sans la marque, elle aurait reculé.
       expect(nonMarquee.ligne[0]).toBeLessThan(avec.ligne[0]);
     });
@@ -101,7 +108,8 @@ describe('51-3 — une séance marquée est neutre (les 4 cas d’Aurélien)', (
 
   test('⚠️ DISCRIMINANT — N04 : la présence compte pour le rythme (avec elle, pas de reprise)', () => {
     const c = CAS.neutralite.find((x) => x.id === 'N04');
-    expect(consigneDe(contrat(c), c.avant).etat).toBe('test_propose');
+    // C6 : le cran de N04 (+25 %) est intenable, la consigne avec la présence est « progression » (les reps montent), plus « test_propose » ; le contraste avec la reprise reste.
+    expect(consigneDe(contrat(c), c.avant).etat).toBe('progression');
     expect(consigneDe(contrat(c).filter((s) => !s.douleur), c.avant).etat).toBe('reprise_courte');
   });
 
@@ -209,7 +217,8 @@ describe('51-3 — la zone suivante en reps et la condition de la carte', () => 
     expect(k.ligne.charge).toBe(20);
     const t = M.carteRepriseTextes('Développé Militaire (Barre)', k, r);
     // 255 : la charge baisse maintenant (le report compte la réserve visée) : le libellé le dit, « Plus léger » — il suit son chiffre.
-    expect(t.choix.map((q) => q.texte)).toEqual(['Comme avant : 20\u00a0kg\u00a0×\u00a012',
+    expect(t.choix.map((q) => q.texte)).toEqual(['Comme avant : 20\u00a0kg\u00a0×\u00a016',   // C6 : cran intenable, les reps montent d'abord (16, plus 12)
+      
       'Plus de reps : 20\u00a0kg\u00a0×\u00a013', 'Sans coach cette fois']);   // la charge ne baisse plus : « Plus léger » est tenu par le test suivant
     expect(t.choix.map((q) => q.cle)).toEqual(['avant', 'leger', 'sans']);
   });

@@ -23,6 +23,9 @@ const seance = (debut, palier, ...series) => ({ debut: debut, palier: palier, se
 const auPalier = (kg, reps, n) => Array.from({ length: n }, () => serie(kg, reps, 'palier'));
 const AVANT = '2026-10-21T10:00:00+00:00';
 const SALLE = { materiel: 'machine', charges: [7, 9, 11.5, 14, 16.5, 19] };
+// 13/12/2026 (C6, I68 amendé) : un test n'est proposé que s'il est TENABLE (niveau − écart du cran en reps ≥ plancher). 9 → 11,5 kg (+28 %, 10 reps à 2,7 %/rep) ne l'est
+// jamais à 12 reps (12 − 10 < 7) : la salle « tenable » met un cran de 10 kg entre les deux (+11 %, 4 reps d'écart : 12 − 4 = 8 ≥ 7, et ≥ 8 sur une isolation).
+const SALLE_T = { materiel: 'machine', charges: [7, 9, 10, 11.5, 14, 16.5, 19] };
 const D = ['2026-09-23', '2026-09-30', '2026-10-07', '2026-10-14'].map((d) => d + 'T18:00:00+00:00');
 const OPT = { reglage: 'franc', equipement: 'machine', correction: null, salle: SALLE, mesure: 'charge_reps' };
 const pour = (seances, o) => M.consignePour(seances, AVANT, Object.assign({}, OPT, o || {}));
@@ -62,14 +65,19 @@ describe('175 / 3 — grosCran : la définition', () => {
 
 describe('175 / 3 — le test d’un gros cran', () => {
   test('proposé au plancher, pas au bas de la zone', () => {
+    const r = pour(trois(), { salle: SALLE_T });
+    expect(r).toMatchObject({ etat: 'test_propose', ligne: { charge: 9 }, haut: { charge: 10, vise: 7, k: 1 } });
+    expect(r.fondement.cranGros).toEqual({ de: 9, vers: 10, pct: 11, reps: 4, plancher: 7, isolation: false });
+  });
+  test('DISCRIMINANT (C6) — le cran de 9 à 11,5 kg (+28 %, 12 reps atteintes) n’est pas tenable : aucun test, les reps montent d’abord', () => {
     const r = pour(trois());
-    expect(r).toMatchObject({ etat: 'test_propose', ligne: { charge: 9 }, haut: { charge: 11.5, vise: 7, k: 1 } });
-    expect(r.fondement.cranGros).toEqual({ de: 9, vers: 11.5, pct: 28, reps: 11, plancher: 7, isolation: false });
+    expect(r).toMatchObject({ etat: 'progression', ligne: { charge: 9, vise: 13 }, haut: null });
+    expect(r.fondement.cranGros).toMatchObject({ intenable: true, de: 9, vers: 11.5, pct: 28, reps: 10, plancher: 7 });
   });
   test('la phrase dit l’écart et ce qui suffit', () => {
-    const r = pour(trois());
+    const r = pour(trois(), { salle: SALLE_T });
     const p = M.pourquoiConsigne(r, 'franc');
-    expect(esp(JSON.stringify(p))).toMatch(/De 9 à 11,5 kg, c'est \+28 % : environ 11 reps d'écart\. À 11,5 kg, 7 reps suffisent pour t'y installer\./);
+    expect(esp(JSON.stringify(p))).toMatch(/De 9 à 10 kg, c'est \+11 % : environ 4 reps d'écart\. À 10 kg, 7 reps suffisent pour t'y installer\./);
   });
   test('validé au plancher : le test est GARDÉ à 11,5 kg, la double progression reprend', () => {
     const r = pour(trois().concat([essai(7, D[3])]));
@@ -102,8 +110,8 @@ describe('175 / 3 — le test d’un gros cran', () => {
   });
   test('une isolation : le test ne se valide jamais sous 8 reps ; ailleurs, bas − 2 (Hypertrophie 9-12)', () => {
     const s = trois();
-    expect(pour(s, { isolation: true }).haut.vise).toBe(8);
-    expect(pour(s, { isolation: false }).haut.vise).toBe(7);
+    expect(pour(s, { isolation: true, salle: SALLE_T }).haut.vise).toBe(8);
+    expect(pour(s, { isolation: false, salle: SALLE_T }).haut.vise).toBe(7);
   });
   test('DISCRIMINANT — un cran de 2,5 % raté : l’étirement d’avant (la cible compte les reps perdues), rien ne change', () => {
     const lourd = (reps, d) => seance(d, 200, ...auPalier(200, 12, 2), serie(205, reps, 'exploration'));
@@ -164,9 +172,10 @@ const DEUX_RATES = [[[9, 12], [9, 12], [11.5, 6]], [[9, 14], [9, 14], [9, 14]], 
 
 describe('175 / 3 — le plan : la carte des leviers du gros cran, I68, I69', () => {
   test('le test proposé : les invariants tiennent, le plan porte la phrase', () => {
-    const { p, x, c } = planDe([]);
+    const opt = { opt: { salle: SALLE_T } };
+    const { p, x, c } = planDe([], opt);
     expect(c.consigne.etat).toBe('test_propose');
-    expect(T.verifierPlan(p, planDe([]).e).erreurs).toEqual([]);
+    expect(T.verifierPlan(p, planDe([], opt).e).erreurs).toEqual([]);
     expect(x.escalier).toBeFalsy();
   });
   test('un seul essai raté : pas de carte (l’étirement suit, 2 reps de plus)', () => {

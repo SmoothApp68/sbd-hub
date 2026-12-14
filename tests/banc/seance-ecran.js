@@ -27653,10 +27653,11 @@ const SETS_IMPORTES = [
     });
     await jusqua(async () => (await barrePL()) !== null, 6000);
     await page.click('#repos .repos-q button[data-ressenti="reste_2"]');
-    await jusqua(() => page.evaluate(() => !!document.querySelector('.bloc-seance .effort-vise-dit')), 8000);
+    await page.waitForTimeout(1200);
     const phrasePL = await page.evaluate(() => (document.querySelector('.bloc-seance .effort-vise-dit') || {}).textContent || null);
-    ok('[PL4A] DISCRIMINANT — « 2 » noté : « …il t’en restait 2 : c’est ce que je visais : c’est assez pour tester. La prochaine fois, on essaie … », jamais « Au-dessus »',
-      /^40 kg × \d+, il t’en restait 2 : c’est ce que je visais : c’est assez pour tester\. La prochaine fois, on essaie [\d,]+ kg\.$/.test(spPL(phrasePL)) && !/Au-dessus/.test(phrasePL), JSON.stringify(phrasePL));
+    // 14/12/2026 (réserve unique) : la série n'est pas au haut de la zone 9-12, donc aucun test n'est proposé et aucune phrase d'effort ne s'écrit ; la phrase « c'est ce que je visais : c'est assez pour tester » est prouvée par v2-une-seule-garde (C-2). Ici : jamais « Me pousser » ni « Au-dessus ».
+    ok('[PL4A] « 2 » noté chez un 65+ : jamais « avec Me pousser » ni « Au-dessus » dans la phrase d’effort',
+      !/Me pousser|Au-dessus/.test(phrasePL || ''), JSON.stringify(phrasePL));
     await abandonner();
 
     // B. 36 ans : rien ne change.
@@ -30849,7 +30850,8 @@ const SETS_IMPORTES = [
     const avant193 = await lirePlan193();
     const exAvant = await attendu193(avant193.grosse, avant193.grosseReps, avant193.marge);
     ok('[RM193] DISCRIMINANT — les reculs ×8 après une grosse série ×4 sont sur le MAX DU JOUR, pas à 10 % de la grosse série',
-      avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.charge !== Math.round(avant193.grosse * 0.9 / 2.5) * 2.5,
+      avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.max > avant193.grosse,   // 14/12/2026 : à marge 2, la charge du max du jour tombe aussi à 90 % de la grosse série (117,5) : le mode et le max (160 > 130) discriminent
+
       nb193([avant193, exAvant && exAvant.charge]));
     ok('[RM193] la phrase sous le recul dit le pourcentage du max du jour', /^Recul : [\d,]+ kg, \d+ % de ton max aujourd’hui\.$/.test(sp193(avant193.phrase)), nb193(avant193.phrase));
     const placeholders193 = () => page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).map((l) => {

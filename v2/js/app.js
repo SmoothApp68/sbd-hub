@@ -1707,10 +1707,10 @@
         afficherSemaine(lundi);
       },
       libelle: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
-      sousTitre: (avecSeances ? sem.bilan.nbSeances + ' séance' +
-        (sem.bilan.nbSeances > 1 ? 's' : '') + ' · ' : '') +
-        sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') +
-        ' de travail',
+      // Séances : un FAIT, « 5 séances » (les séries sont dans la carte résumé juste dessous) ; Volume : les séries de travail.
+      sousTitre: avecSeances
+        ? sem.bilan.nbSeances + ' séance' + (sem.bilan.nbSeances > 1 ? 's' : '')
+        : sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') + ' de travail',
       surPrecedente: function () { naviguer(-1); },
       surSuivante: function () { naviguer(1); },
       surDate: ouvrirCalendrier
@@ -1734,15 +1734,22 @@
     demanderLesRoutinesDeLAccueil();
     Rendu.rendreBarreSemaine($('barre-seances'), barrePour(sem, true));
     rendreCoachDeLAccueil();
-    Rendu.rendreRappel($('rappel-zones'), sem.zones, function () {
-      // Un rappel DE VOLUME ouvre le volume, pas le sommaire : passer par une
-      // table des matières pour retrouver ce qu'on vient de toucher serait un
-      // pas de plus pour rien.
-      allerA(Routeur.VOLUME, {});
-      rendreVolume();
-    });
+    var resume = faits.resumeDeLaSemaine(corpus(), sem.seances);
+    Rendu.rendreResumeSemaine($('resume-semaine'), sem.seances.length ? {
+      series: sem.bilan.nbSeriesTravail, volume: resume.volume_texte, duree_min: resume.duree_min, records: resume.records,
+      zones: sem.zones, muscles: sem.muscles, libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette(),
+      // Un RÉSUMÉ DE VOLUME ouvre le volume, pas le sommaire : passer par une table des matières pour retrouver ce qu'on vient de
+      // toucher serait un pas de plus pour rien.
+      surChoix: function () {
+        allerA(Routeur.VOLUME, {});
+        rendreVolume();
+      }
+    } : null);
     Rendu.rendreJours($('liste-seances'), Semaine.joursAvecSeances(sem.jours), function (s) {
-      return Modele.resumerSeance(s, seriesDe(s.id), local.exercices, Palier, etatsExercices, meilleurNomme);
+      var r = Modele.resumerSeance(s, seriesDe(s.id), local.exercices, Palier, etatsExercices, meilleurNomme);
+      var p = resume.parSeance[s.id];
+      if (p) { r.duree_min = p.duree_min; r.records = p.records; }
+      return r;
     }, afficherDetail, ouvrirMenuSeance, phraseVideDeLaSemaine(sem));
     // 91 — mes invitations à un groupe, et le groupe qui finit.
     dessinerGroupeAccueil();
@@ -17218,7 +17225,7 @@
     var p = profil || {};
     return {
       jours: Generateur.bornerJours(p.seances_par_semaine),
-      objectif: Profil.objectifDe(p),
+      objectif: Profil.objectifPourConstruire(p),   // 13/12/2026 : sans objectif répondu = Muscle (décision d'Aurélien)
       phase: Profil.phaseDe(p),
       materiel: p.materiel,
       barre_traction: Profil.barreTractionDe(p),   // 190 — Ma salle : `true`, `false`, ou `null` (inconnue)
@@ -19095,7 +19102,7 @@
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: questionnaire.rep.objectif, refaire: true })
+      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true })
         .indexOf(Questionnaire.VOLUME) >= 0;
       return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
     }

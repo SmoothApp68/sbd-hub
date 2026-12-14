@@ -40,7 +40,7 @@ describe('188-1 — le rendu des équilibres', () => {
     const { c } = rendre(a);
     const t = texte(c);
     expect(t).toMatch(/Ta semaine et tes équilibres/);
-    expect(t).toMatch(/beaucoup de coachs/);
+    expect(t).toMatch(/Repère de l’app, non démontré|Repère de pratique/);
     expect(c.querySelectorAll('[data-pas-maintenant]').length).toBe(a.cartes.length);
   });
   test('un geste ne part que d’un toucher', () => {

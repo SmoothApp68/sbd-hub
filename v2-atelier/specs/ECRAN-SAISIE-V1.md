@@ -1173,6 +1173,16 @@ lieu de ~250. Quatre séances visibles au lieu d'une.
 
 Pas de ligne de rappel quand la semaine est vide : rien à rappeler.
 
+> **Delta du 13/12/2026 — « Ta semaine » (passe visuelle, maquette validée par Aurélien) : la ligne de rappel devient une carte résumé.**
+> `Rendu.rendreResumeSemaine` remplace `rendreRappel` : la silhouette des muscles de la semaine (de face, le dessin de `THSilhouettes`,
+> décoratif) et quatre chiffres — séries de travail, volume (`Modele.tonnesTexte`), durée, records (le violet des records, seulement s'il y en
+> a) —, puis « Le plus travaillé : » les trois premières zones de `faits.semaineDe(…).zones`. Un toucher ouvre le volume par muscle, comme le
+> rappel. La carte ne se dessine pas sur une semaine sans séance. Sous la date, la barre de Séances dit le nombre de séances comme un FAIT
+> (« 5 séances » : jamais une absence, un jour vide ni un bandeau de présence) ; la barre du volume garde ses séries de travail.
+> Chaque carte de séance ajoute sa durée et ses records à la ligne « N exercices · N séries de travail » (« · 62 min · 5 records », records en
+> violet). Le fait est `faits.resumeDeLaSemaine(c, seances)` : la SOMME des `detailDeLaSeance` (une séance en cours n'y est pas), jamais un
+> second calcul de volume, de durée ou de médaille. Test : `tests/unit/v2-ta-semaine.test.js`.
+
 **Dans Progression — le relevé complet**, avec toute la hauteur disponible.
 
 **La barre de semaine est identique dans les deux onglets**, calendrier compris. Passer de

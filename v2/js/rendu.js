@@ -1386,32 +1386,58 @@
     }
   }
 
-  // ── La ligne de rappel (Séances) ────────────────────────────────────────
+  // ── La carte résumé de la semaine (Séances) ─────────────────────────────
   //
-  // Les six zones en trois colonnes sur deux rangs, ~40 px. Le relevé complet
-  // occupait ~250 px avant la première séance : sur une semaine à six séances,
-  // une seule était visible. Séances répond à « qu'ai-je fait », Progression à
-  // « comment ça se répartit ».
-  function rendreRappel(cible, zones, surChoix) {
+  // Passe visuelle « Ta semaine » (13/12/2026, maquette validée par Aurélien) : elle remplace la ligne de rappel des six zones. La
+  // silhouette de la semaine (le dessin des muscles, de face) et quatre chiffres : les séries de travail, le volume, la durée, les
+  // records (le violet des records, seulement s'il y en a). Dessous, les trois zones les plus travaillées. Un toucher ouvre le volume
+  // par muscle. L'écran LIT (`faits.semaineDe` + `faits.resumeDeLaSemaine`), ne calcule rien ; aucune semaine vide, aucun jour vide.
+  function rendreResumeSemaine(cible, vue) {
     if (!cible) return;
     vider(cible);
-    // Pas de rappel quand la semaine est vide : rien à rappeler.
-    if (!zones || !zones.length) return;
-
-    var ligne = el('button', 'rappel');
-    ligne.type = 'button';
-    ligne.setAttribute('aria-label', 'Voir la répartition dans Progression');
-    var grille = el('span', 'rappel-zones');
-    zones.forEach(function (z) {
-      var item = el('span', 'rappel-zone');
-      item.appendChild(el('span', null, z.libelle + ' '));
-      item.appendChild(el('b', null, nombreFr(z.series)));
-      grille.appendChild(item);
-    });
-    ligne.appendChild(grille);
-    ligne.appendChild(el('span', 'rappel-fl', '\u203a'));
-    ligne.addEventListener('click', surChoix);
-    cible.appendChild(ligne);
+    if (!vue) return;   // semaine sans séance : rien à résumer
+    var S = racine.THSilhouettes;
+    var carte = el('button', 'resume-sem');
+    carte.type = 'button';
+    carte.setAttribute('aria-label', 'Voir la répartition par muscle');
+    var lecture = S && vue.muscles ? S.lire(vue.muscles, vue.libelles || {}) : null;
+    if (lecture) {
+      var sexe = S.sexeValide(vue.sexe), v = S.VUES[sexe + '_avant'];
+      var corps = el('span', 'resume-bh');
+      corps.setAttribute('aria-hidden', 'true');
+      var dessin = svg('svg', 'bh', { viewBox: v.vb, focusable: 'false' });
+      dessin.appendChild(svg('path', 'bh-o', { d: v.o }));
+      dessin.appendChild(svg('path', 'bh-n', { d: v.n }));
+      lecture.parties.forEach(function (p) {
+        if (v.r[p.cle]) dessin.appendChild(svg('path', 'bh-m', { d: v.r[p.cle], fill: p.teinte }));
+      });
+      corps.appendChild(dessin);
+      carte.appendChild(corps);
+    }
+    var grille = el('span', 'resume-chiffres');
+    function chiffre(valeur, libelle, record) {
+      var c = el('span', 'resume-c' + (record ? ' record' : ''));
+      c.appendChild(el('span', 'resume-v', valeur));
+      c.appendChild(el('span', 'resume-l', libelle));
+      grille.appendChild(c);
+    }
+    chiffre(nombreFr(vue.series), 'série' + (vue.series > 1 ? 's' : '') + ' de travail');
+    if (vue.volume) chiffre(vue.volume, 'volume');
+    if (typeof vue.duree_min === 'number') chiffre(M().dureeEnMinutes(vue.duree_min), 'durée');
+    if (vue.records) chiffre(nombreFr(vue.records), 'record' + (vue.records > 1 ? 's' : ''), true);
+    carte.appendChild(grille);
+    var tete = (vue.zones || []).filter(function (z) { return z.series > 0; }).slice(0, 3);
+    if (tete.length) {
+      var top = el('span', 'resume-top', 'Le plus travaillé : ');
+      tete.forEach(function (z, i) {
+        if (i) top.appendChild(doc.createTextNode(' \u00b7 '));
+        top.appendChild(el('b', null, z.libelle + ' ' + nombreFr(z.series)));
+      });
+      top.appendChild(el('span', 'rappel-fl', ' \u203a'));
+      carte.appendChild(top);
+    }
+    carte.addEventListener('click', vue.surChoix);
+    cible.appendChild(carte);
   }
 
   // ── Le relevé par zones (Progression) ───────────────────────────────────
@@ -1619,7 +1645,21 @@
         // porte encore et que celui-ci avait perdu (audit, C1) : une fonction
         // pour les deux depuis 133 (`metaDeSeance`).
         var meta = r.incomplet ? 'séries pas encore reçues' : metaDeSeance(r);
-        if (meta) carte.appendChild(el('div', 'seance-meta', meta));
+        // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`, dans
+        // UN élément à côté de la ligne « N exercices · N séries de travail » (qui garde son texte : la carte et la barre disent le même nombre).
+        var extra = [];
+        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') extra.push(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
+        if (!r.incomplet && r.records) extra.push(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
+        if (extra.length) {
+          var metas = el('div', 'seance-metas');
+          if (meta) metas.appendChild(el('div', 'seance-meta', meta));
+          var suite = el('div', 'seance-extra');
+          extra.forEach(function (n) { suite.appendChild(n); });
+          metas.appendChild(suite);
+          carte.appendChild(metas);
+        } else if (meta) {
+          carte.appendChild(el('div', 'seance-meta', meta));
+        }
         // Une sortie garde sa carte évidée : durée et distance, pas d'aperçu.
         if (!r.estSortie) rendreApercu(carte, r.apercu);
         carte.addEventListener('click', function () { surChoix(r.id); });
@@ -2633,7 +2673,7 @@
     // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
     phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
       ? vue.pesees.nombre + ' pesées en huit semaines.'
-      : 'Pas assez de pesées : ' + vue.pesees.nombre + ' en huit semaines. Une par semaine suffit.'));
+      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app.'));
     cible.appendChild(phase);
 
     // Tous tes exercices.
@@ -11985,7 +12025,7 @@
     rendreOnglets: rendreOnglets,
     rendreApercu: rendreApercu,
     rendreBarreSemaine: rendreBarreSemaine,
-    rendreRappel: rendreRappel,
+    rendreResumeSemaine: rendreResumeSemaine,
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
@@ -12130,7 +12170,7 @@
     rendreApercu: rendreApercu,
     libelleSemaine: libelleSemaine,
     rendreBarreSemaine: rendreBarreSemaine,
-    rendreRappel: rendreRappel,
+    rendreResumeSemaine: rendreResumeSemaine,
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,

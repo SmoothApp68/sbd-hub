@@ -583,7 +583,7 @@ describe('« J’ai mal » est retiré du produit', () => {
     expect(S.occurrenceDouloureuse({ douleur: true, series: [{ douleur: true }] })).toBe(false);
   });
   test('la réponse santé est la ligne d’urgence, dans l’assistant et dans la fonction', () => {
-    const ligne = 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.';
+    const ligne = 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.';
     expect(lire('v2/js/assistant.js')).toContain(ligne);
     expect(lire('supabase/functions/demander-coach/index.ts')).toContain(ligne);
   });

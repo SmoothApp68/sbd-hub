@@ -383,7 +383,7 @@ R.viserLumieres = function(L, cible, taille){
    → {a:[disques de a, intérieur → extérieur], b:[état final], keep:[…], off:[…, intérieur → extérieur], add:[…]} (par côté).
    Exemples (barre 20) : 140 → 145 : keep 25,25,10 + add 2,5 ; 47,5 → 57,5 : off 10,2,5,1,25 (extérieur d'abord), add 15,2,5,1,25 ; 47,5 → 80 : off tout, add 25,5 ; 140 → 160 : keep 25,25, off 10, add 20. */
 R.planCharge = function(a, b, barre, disques){
-  var D = (disques || [25,20,15,10,5,2.5,1.25,1,0.5,0.25]).map(function(x){return Math.round(x*100);}).sort(function(x,y){return y-x;});
+  var D = (disques || [25,20,15,10,5,2.5,1.25,1]).map(function(x){return Math.round(x*100);}).sort(function(x,y){return y-x;});
   barre = barre == null ? 20 : barre;
   var tA = Math.round((a-barre)/2*100), tB = Math.round((b-barre)/2*100);
   function minCount(t){var m=[0],i,j;for(i=1;i<=t;i++){m[i]=1e9;for(j=0;j<D.length;j++)if(D[j]<=i&&m[i-D[j]]+1<m[i])m[i]=m[i-D[j]]+1;}return m[t];}

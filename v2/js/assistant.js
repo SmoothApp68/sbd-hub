@@ -116,7 +116,7 @@
     parJour: MAX_PAR_JOUR + ' questions par jour',
     horsLigne: 'Demande le réseau',
     mention: 'Rédigé par une IA à partir de la consigne du coach.',
-    sante: 'Douleur à la poitrine, qui irradie, engourdissement, perte de force soudaine : arrête et consulte.',
+    sante: 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.',
     quota: 'Tu as posé tes ' + MAX_PAR_JOUR + ' questions d’aujourd’hui. Le compteur repart demain.',
     indisponible: 'Je ne peux pas répondre pour l’instant. Regarde la feuille Pourquoi, ou réessaie plus tard.',
     reseau: 'Pas de réseau : je ne peux pas répondre.',

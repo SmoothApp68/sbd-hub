@@ -256,13 +256,13 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
 
   test('avec des séances en base : 3a (« Ce que je sais »), jamais 3b', () => {
     expect(ids({ aDesSeances: true, historique: 'import' })).toEqual(
-      ['anciennete', 'sait', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+      ['anciennete', 'sait', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'coach', 'recap']);
     expect(ids({ aDesSeances: true, historique: null })).toContain('sait');
     expect(ids({ aDesSeances: true, historique: 'non_note' })).toContain('sait');
   });
   test('sans séance : jamais 3a (187 : la question des jours et de la durée a quitté l’écran 3b)', () => {
     expect(ids({ aDesSeances: false, historique: 'debutant' })).toEqual(
-      ['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+      ['anciennete', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'coach', 'recap']);
     expect(ids({ aDesSeances: false, historique: 'import' })).not.toContain('sait');
     expect(ids({ aDesSeances: false, historique: 'import' })).not.toContain('sans_historique');
   });
@@ -279,7 +279,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
       expect(ids({ aDesSeances: false, historique: 'non_note', depuis })).not.toContain('recente');
     });
     expect(ids({ aDesSeances: false, historique: 'non_note', depuis: '1_a_3_ans' })).toEqual(
-      ['anciennete', 'salle', 'raides', 'recente', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+      ['anciennete', 'toi', 'but', 'salle', 'raides', 'recente', 'priorites', 'temps', 'coach', 'recap']);
   });
   test('60-3 — l’écran 8 (« Ton programme ») seulement quand on SAIT qu’il n’y a aucune routine', () => {
     expect(Q.ECRANS.join(',')).toMatch(/temps,programme,construit,volume,coach/);
@@ -289,7 +289,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
     // ⚠️ DISCRIMINANT — une routine, et l'écran n'existe pas.
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: true })).not.toContain('programme');
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: false })).toEqual(
-      ['anciennete', 'sait', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+      ['anciennete', 'sait', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'coach', 'recap']);
     // La barre le compte quand il est là, et seulement alors.
     const v = ids({ aDesSeances: true, historique: 'import', aDesRoutines: false });
     expect(Q.progression(v, 'recap')).toEqual({ rang: 10, total: 11, pourcent: 100 });
@@ -310,7 +310,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
     expect(programme({ aDesSeances: true, historique: 'import', aDesRoutines: false })).toBe(true);
     expect(programme({ aDesSeances: true, historique: 'debutant', aDesRoutines: false })).toBe(true);
     const sans = ids({ aDesSeances: false, historique: 'import', aDesRoutines: false });
-    expect(sans).toEqual(['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+    expect(sans).toEqual(['anciennete', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'coach', 'recap']);
     expect(Q.progression(sans, 'recap')).toEqual({ rang: 9, total: 10, pourcent: 100 });
     expect(Q.ecranSuivant(sans, 'temps')).toBe('programme');
     // Les routines pas encore lues (hors ligne) : l'écran n'existe toujours pas.
@@ -322,7 +322,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
       expect(ids(Object.assign({ programme }, base))).not.toContain('construit');
     });
     const v = ids(Object.assign({ programme: 'construis' }, base));
-    expect(v).toEqual(['anciennete', 'sait', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'construit', 'coach', 'recap']);
+    expect(v).toEqual(['anciennete', 'sait', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'construit', 'coach', 'recap']);
     expect(Q.ecranSuivant(v, 'programme')).toBe('construit');
     expect(Q.ecranSuivant(v, 'construit')).toBe('coach');
     expect(Q.progression(v, 'recap')).toEqual({ rang: 11, total: 12, pourcent: 100 });
@@ -335,7 +335,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
     expect(Q.progression(v, 'anciennete')).toEqual({ rang: 0, total: 10, pourcent: 0 });
     expect(Q.progression(v, 'recap')).toEqual({ rang: 9, total: 10, pourcent: 100 });
     expect(Q.ecranSuivant(v, 'anciennete')).toBe('sait');
-    expect(Q.ecranPrecedent(v, 'salle')).toBe('sait');
+    expect(Q.ecranPrecedent(v, 'salle')).toBe('but');
     expect(Q.ecranSuivant(v, 'recap')).toBeNull();
     expect(Q.ecranPrecedent(v, 'anciennete')).toBeNull();
   });
@@ -1045,7 +1045,7 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
 
   test('sans historique : depuis quand · l’année · la salle · l’objectif · le programme (5 écrans)', () => {
     expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false }))
-      .toEqual(['anciennete', 'toi', 'salle', 'but', 'programme']);
+      .toEqual(['anciennete', 'toi', 'but', 'salle', 'programme']);
   });
   test('avec un historique : « Ce que je sais » à la place de la salle (jamais rétrogradé par le matériel)', () => {
     expect(court({ aDesSeances: true, historique: 'import', aDesRoutines: false }))
@@ -1060,7 +1060,7 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
   });
   test('le parcours complet est inchangé sans `court`', () => {
     expect(Q.ecransVisibles({ aDesSeances: false, historique: 'debutant', aDesRoutines: false }))
-      .toEqual(['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+      .toEqual(['anciennete', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'coach', 'recap']);
   });
   test('⚠️ l’année de naissance reste dans le parcours court (seule réponse différable dont l’absence retire une prudence)', () => {
     expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false })).toContain('toi');
@@ -1121,19 +1121,19 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
 });
 
 describe('lot 5 n° 3 — « Terminer mon questionnaire » reprend au premier écran sans réponse', () => {
-  const COMPLET = ['anciennete', 'salle', 'raides', 'toi', 'but', 'priorites', 'temps', 'programme', 'coach', 'recap'];
+  const COMPLET = ['anciennete', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'coach', 'recap'];
   // Ce que le parcours court a écrit pour un débutant : ancienneté, année, salle, objectif, programme.
   const apresCourt = { historique_declare: 'debutant', anciennete: 'moins_1_an', date_naissance: '1990-01-01', materiel: 'salle_complete',
-                       objectif: 'muscle', programme_choix: 'moi', seances_par_semaine: null };
+                       objectif: 'muscle', phase: 'prise_de_masse', sexe: 'homme', programme_choix: 'moi', seances_par_semaine: null };
   const rep = (p) => Q.reponsesInitiales(p, {});
 
-  test('après le parcours court : on reprend aux zones raides, qui n’ont pas d’état ; les 7 écrans qui restent, sans programme (déjà répondu), se déroulent dans l’ordre', () => {
+  test('après le parcours court : on reprend aux zones raides, qui n’ont pas d’état ; les 5 écrans qui restent, sans programme (déjà répondu), se déroulent dans l’ordre', () => {
     const r = Q.reprise(COMPLET, rep(apresCourt));
     expect(r.ecran).toBe('raides');
-    expect(r.repondus).toEqual(['anciennete', 'salle', 'programme']);
+    expect(r.repondus).toEqual(['anciennete', 'toi', 'but', 'salle', 'programme']);
     let id = r.ecran; const vus = [id];
     while (Q.ecranSuivant(COMPLET, id, r.repondus)) { id = Q.ecranSuivant(COMPLET, id, r.repondus); vus.push(id); }
-    expect(vus).toEqual(['raides', 'toi', 'but', 'priorites', 'temps', 'coach', 'recap']);
+    expect(vus).toEqual(['raides', 'priorites', 'temps', 'coach', 'recap']);
     // « Retour » rejoint les écrans répondus : la liste complète reste la sienne.
     expect(Q.ecranPrecedent(COMPLET, 'coach')).toBe('programme');
   });

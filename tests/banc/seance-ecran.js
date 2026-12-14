@@ -17043,19 +17043,6 @@ const SETS_IMPORTES = [
     ecritsAvant = ecritsProfil();
     await continuerQ();
     ok('[Q60] écran 3a — « Continuer » n’écrit rien (c’est une lecture)', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
-    // 187 — « Où tu t’entraînes ? » : sans réponse, rien n’est écrit (l'écran « zone » est retiré du produit).
-    e = await ecranQ();
-    ok('[Q60] écran 3b (187) — « Où tu t’entraînes ? »', e.ecran === 'salle' && e.titre === 'Où tu t’entraînes ?', JSON.stringify(e));
-    ecritsAvant = ecritsProfil();
-    await continuerQ();
-    ok('[Q60] écran 3b — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
-    // 194-1 — « Des zones raides ? » : facultative ; sans réponse, rien n'est écrit.
-    e = await ecranQ();
-    ok('[Q60] écran 3d (194-1) — « Des zones raides ? » pour tout le monde', e.ecran === 'raides' && e.titre === 'Des zones raides ?', JSON.stringify(e));
-    ecritsAvant = ecritsProfil();
-    await continuerQ();
-    ok('[Q60] écran 3d — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
-
     // ── L'écran 4 : « Toi ». Tout est pré-rempli ; l'année ne réécrit pas la date entière.
     e = await ecranQ();
     ok('[Q60] écran 4 — « Qui es-tu ? », facultatif : l’année déjà connue (1990) est pré-remplie',
@@ -17152,24 +17139,21 @@ const SETS_IMPORTES = [
       profilBase().anciennete === '1_a_3_ans' && profilBase().historique_declare === 'non_note', JSON.stringify([profilBase().anciennete, profilBase().historique_declare]));
     await continuerQ();                                               // « Voici ce que tes séances me disent. » (pas répondu à l'ouverture : il se remontre)
     e = await ecranQ();
-    ok('[Q60] C — puis la salle, la barre garde la liste complète (3 sur 10), « Retour » existe',
-      e.ecran === 'salle' && e.retour === true && JSON.stringify(e.progression) === '["3","10"]', JSON.stringify(e));
+    ok('[Q60] C — puis l’objectif (« Toi » est répondu : sauté en avançant), la barre garde la liste complète (4 sur 10), « Retour » existe',
+      e.ecran === 'but' && e.retour === true && JSON.stringify(e.progression) === '["4","10"]', JSON.stringify(e));
     await cliquerQ('.q-retour');
-    await cliquerQ('.q-retour');                                  // « Retour » rejoint les écrans répondus : « Ce que je sais », puis l'ancienneté
+    await cliquerQ('.q-retour');
+    await cliquerQ('.q-retour');                                  // « Retour » rejoint les écrans répondus : « Toi », « Ce que je sais », puis l'ancienneté
     e = await ecranQ();
     ok('[Q60] C — écran 1 (lot 5, n° 4) : la réponse déjà donnée (1 à 3 ans, non notées) est pré-remplie', e.ecran === 'anciennete' && e.choisis.indexOf('1_a_3_ans') >= 0 && e.choisis.indexOf('non') >= 0 && e.actif === true, JSON.stringify(e));
     await continuerQ();                                               // « Ce que je sais » n'était pas répondu à l'ouverture : il se remontre
-    await continuerQ();
+    await continuerQ();                                               // …puis « Toi » (répondu) est sauté : l'objectif
     // Le retour d'Android recule d'UN écran (il ne quitte pas l'app, il ne recharge rien).
     await page.goBack().catch(() => {});
     await attendre(900);
     e = await ecranQ();
-    ok('[Q60] C — le retour d’Android recule d’un écran (la salle → « Ce que je sais », n° 3 : en avançant, les écrans déjà répondus sont sautés), sans quitter le questionnaire',
-      e.ecran === 'sait' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
-    await continuerQ();
-    await continuerQ();                                               // 187 : « Où tu t’entraînes ? »
-    await continuerQ();                                               // 194-1 : « Des zones raides » ; « Qui es-tu ? » (sexe répondu) est sauté en avançant…
-    await cliquerQ('.q-retour');                                      // …et « Retour » le rejoint
+    ok('[Q60] C — le retour d’Android recule d’un écran (l’objectif → « Toi »), sans quitter le questionnaire',
+      e.ecran === 'toi' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
     e = await ecranQ();
     ok('[Q60] C — écran 4 : sexe, année, taille et POIDS pré-remplis (98,4 : la dernière pesée)',
       e.ecran === 'toi' && e.choisis.indexOf('homme') >= 0 &&
@@ -17195,6 +17179,19 @@ const SETS_IMPORTES = [
     ok('[Q60] écran 5 — écrit : objectif = muscle (et sa date), phase = maintien (et sa date de confirmation)',
       profilBase().objectif === 'muscle' && !!profilBase().objectif_depuis && profilBase().phase === 'maintien' && !!profilBase().phase_confirmee_le,
       JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, profilBase().phase, profilBase().phase_confirmee_le]));
+    // 187 — « Où tu t’entraînes ? » : sans réponse, rien n’est écrit (l'écran « zone » est retiré du produit).
+    e = await ecranQ();
+    ok('[Q60] écran 3b (187) — « Où tu t’entraînes ? »', e.ecran === 'salle' && e.titre === 'Où tu t’entraînes ?', JSON.stringify(e));
+    ecritsAvant = ecritsProfil();
+    await continuerQ();
+    ok('[Q60] écran 3b — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
+    // 194-1 — « Des zones raides ? » : facultative ; sans réponse, rien n'est écrit.
+    e = await ecranQ();
+    ok('[Q60] écran 3d (194-1) — « Des zones raides ? » pour tout le monde', e.ecran === 'raides' && e.titre === 'Des zones raides ?', JSON.stringify(e));
+    ecritsAvant = ecritsProfil();
+    await continuerQ();
+    ok('[Q60] écran 3d — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
+
     e = await ecranQ();
     ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 1 ou 2 marchent le mieux, 3 au plus. »',
       e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '1 ou 2 marchent le mieux, 3 au plus.', JSON.stringify(e));
@@ -17515,7 +17512,7 @@ const SETS_IMPORTES = [
     await versLeComplet();
     await cliquerQ('.q-puce[data-cle="1_a_3_ans"]'); await cliquerQ('.q-opt[data-cle="non"]');
     await continuerQ();
-    await continuerQ(); await continuerQ(); await continuerQ();      // 3a, « Où tu t’entraînes ? », « Des zones raides ? »
+    await continuerQ();                                              // 3a (14/12/2026 : « Toi » vient avant la salle)
     e = await ecranQ();
     ok('[Q60] K — hors ligne, on avance quand même : l’écran « Toi » est atteint', e.ecran === 'toi', JSON.stringify(e));
     await cliquerQ('.q-puce[data-cle="femme"]');
@@ -17903,7 +17900,7 @@ const SETS_IMPORTES = [
         await continuerR();
       }
       await cliquerR('.q-puce[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
-      for (let n = 0; n < 3 && (await ecranR()).ecran !== 'temps'; n++) await continuerR();
+      for (let n = 0; n < 5 && (await ecranR()).ecran !== 'temps'; n++) await continuerR();
       return ecranR();
     };
     const sp = (t) => (t || '').replace(/[  ]/g, ' ');

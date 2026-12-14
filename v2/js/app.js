@@ -17222,6 +17222,8 @@
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
       depart_calisthenie: p.depart_calisthenie || null,   // 195 : les quatre chiffres du questionnaire
+      figure_visee: Profil.figureViseeDe(p),   // 14/12/2026 : la figure que la personne vise (colonne facultative), ou `null`
+      menager_prudent: Profil.rythmeDe(p) === 'prudent',   // « Me ménager » : la figure visée se tait
       // 199 (MOTEUR §9.37) — les jours de cardio réguliers (lundi = 0), lus dans les séances : rien n'est demandé.
       cardioJours: cardioReguliers().jours,
       cardioSemaines: cardioReguliers().semaines

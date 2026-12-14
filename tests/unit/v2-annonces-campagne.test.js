@@ -129,8 +129,8 @@ describe('la campagne des annonces : l’annonce dit la fois suivante RÉELLE (P
         // 20/11/2026 (« Capacité tenue », I252, C1) — en Normal, trois candidates « Il te manque » sont désormais confirmées (la série simulée, à fond,
         // dépasse la consigne reçue de la marge visée : capacité tenue, le test vient) : trois annonces du verbe deviennent « Il te manque » (252 → 249).
         // 25/11/2026 (§9.2 ter, « Les chutes ») — en Franc, quinze fois de plus la consigne suivante garde sans test (une série à −2 reps ou plus sur des séries stables) : 132 → 147 verbes ;
-        // Normal ne change pas (aucun test à retirer : son déclencheur est le haut de la zone partout). Les phrases du verbe ne changent que de mots (« tu restes », « ta cible passe à »). // Décision du 25/11/2026 (visée sous la cible d'avant = « ta cible passe à ») : 249 → 311 verbes en Normal, 147 → 209 en Franc (des lignes nues deviennent la baisse dite). // 12/12/2026 (plafond de saut à 10 % pour tous) : en Franc, 209 → 208 verbes ; 26 → 27 « Il te manque » dites, 16 → 15 candidates non confirmées.
-        expect([C.verbe, C.prochaine]).toEqual(reglage === 'normal' ? [466, 273] : [396, 378]);
+        // Normal ne change pas (aucun test à retirer : son déclencheur est le haut de la zone partout). Les phrases du verbe ne changent que de mots (« tu restes », « ta cible passe à »). // Décision du 25/11/2026 (visée sous la cible d'avant = « ta cible passe à ») : 249 → 311 verbes en Normal, 147 → 209 en Franc (des lignes nues deviennent la baisse dite). // 12/12/2026 (plafond de saut à 10 % pour tous) : en Franc, 209 → 208 verbes ; 26 → 27 « Il te manque » dites, 16 → 15 candidates non confirmées. // 14/12/2026 (réserve unique) : Franc ne retire plus 1 de réserve à la série de travail, la visée est celle de la zone : 208 → 512 verbes, 27 → 95 « Il te manque » dites, 15 → 73 candidates non confirmées (aucune annonce démentie).
+        expect([C.verbe, C.prochaine]).toEqual(reglage === 'normal' ? [466, 273] : [512, 273]);
         // I167 : aucune suite n'est écrite sur la consigne d'AVANT la séance du jour.
         expect(C.suite_datee_avant).toBe(0);
       });
@@ -141,7 +141,7 @@ describe('la campagne des annonces : l’annonce dit la fois suivante RÉELLE (P
         // 20/11/2026 (I252, C1) : Normal 40 dites (37 + 3 confirmées par la capacité tenue, toujours tenues) et 18 candidates non confirmées.
         // 25/11/2026 (§9.2 ter) : en Franc, 41 → 26 « Il te manque » dites et 1 → 16 candidates non confirmées : la tenue sans test (une fois) retire le test que la phrase promettait ; chacune
         // des seize se tait ou retombe sur la ligne vraie (`manque_non_tenue` reste 0, `silence` reste 0).
-        expect([C.manque, C.manque_candidates]).toEqual(reglage === 'normal' ? [141, 27] : [106, 24]);
+        expect([C.manque, C.manque_candidates]).toEqual(reglage === 'normal' ? [141, 27] : [95, 73]);
         expect(C.silence).toBe(0);
       });
       test('le silence reste rare (C6 : alerte à 15 % des séances-exercices)', () => {

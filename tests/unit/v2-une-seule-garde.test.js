@@ -86,11 +86,10 @@ const avecTest = { etat: 'progression', zone: 'hypertrophie', palier: 70, niveau
 const sansTest = Object.assign({}, avecTest, { haut: null });
 
 describe('le plan : la garde des lignes, une valeur, lue partout', () => {
-  test('Franc, Hypertrophie, 70 × 9 à RPE 10 : le test à 72,5 kg reste (avant : porte fermée « allée jusqu’à l’échec »)', () => {
+  test('Franc, Hypertrophie, 70 × 11 à RPE 10 : la porte se ferme comme en Normal (14/12/2026 : le réglage ne change plus la garde, 1 partout)', () => {
     const r = jouer(avecTest, [[70, 11, 10]], 'franc');
-    expect(r.x.gardeDeLigne).toBe(0);
-    expect(r.x.porteDuCran).toBeNull();
-    expect(r.x.lignes.some((l) => l.role === 'test' && l.charge === 72.5)).toBe(true);
+    expect(r.x.gardeDeLigne).toBe(1);
+    expect(r.x.porteDuCran && r.x.porteDuCran.raison).toBe('echec');
     expect(r.erreurs).toEqual([]);
   });
   test('Normal, la même série : la porte se ferme toujours (garde 1, l’échec n’était pas demandé)', () => {
@@ -98,17 +97,17 @@ describe('le plan : la garde des lignes, une valeur, lue partout', () => {
     expect(r.x.porteDuCran && r.x.porteDuCran.raison).toBe('echec');
     expect(r.erreurs).toEqual([]);
   });
-  test('Franc, 70 × 9 à RPE 9 : « Même charge », sans « garde 1 »', () => {
-    const r = jouer(avecTest, [[70, 11, 9]], 'franc');
-    expect(r.x.rate.cas).toBe('B');
-    expect(r.x.rate.garde).toBe(0);
-    expect(sp(r.x.rate.phrase)).toBe('11 au lieu de 12. Même charge, entre 10 et 12.');
-    expect(r.erreurs).toEqual([]);
+  test('Franc, 70 × 11 à RPE 9 : la même réaction qu’en Normal, la garde dite est 1', () => {
+    const f = jouer(avecTest, [[70, 11, 9]], 'franc'), n = jouer(avecTest, [[70, 11, 9]], 'normal');
+    expect(f.x.rate.cas).toBe(n.x.rate.cas);
+    expect(f.x.rate.garde).toBe(1);
+    expect(sp(f.x.rate.phrase)).toBe(sp(n.x.rate.phrase));
+    expect(f.erreurs).toEqual([]);
   });
-  test('Franc, 70 × 10 à RPE 10 devant le test : silence (avant : « Pile sur la cible, sans marge. Même charge, garde 1 »)', () => {
-    const r = jouer(avecTest, [[70, 12, 9], [70, 12, 9], [70, 12, 10]], 'franc');
-    expect(r.x.rate).toBeNull();
-    expect(r.erreurs).toEqual([]);
+  test('Franc, 70 × 12 à RPE 10 devant le test : la même réaction qu’en Normal', () => {
+    const f = jouer(avecTest, [[70, 12, 9], [70, 12, 9], [70, 12, 10]], 'franc'), n = jouer(avecTest, [[70, 12, 9], [70, 12, 9], [70, 12, 10]], 'normal');
+    expect(JSON.stringify(f.x.rate)).toBe(JSON.stringify(n.x.rate));
+    expect(f.erreurs).toEqual([]);
   });
   test('65 ans et plus, test en dernière ligne, 70 × 9 à RPE 9 : « garde 2 » (avant : « garde 1 », le trou de I216)', () => {
     const r = jouer(avecTest, [[70, 11, 9]], 'normal', { plus65: true });
@@ -117,32 +116,17 @@ describe('le plan : la garde des lignes, une valeur, lue partout', () => {
     expect(r.x.rate.garde).toBe(2);
     expect(r.erreurs).toEqual([]);
   });
-  test('Franc Lourd, test en dernière ligne : la puce dit garde 0 (visée), les lignes sont en garde 1, la réaction dit « garde 1 »', () => {
+  test('Franc Lourd, test en dernière ligne : la puce dit garde 1 (zone − 1), les lignes sont en garde 2, la réaction dit « garde 2 »', () => {
     const lourd = { etat: 'progression', zone: 'lourd', palier: 100, niveau: 4, n: 4, ligne: { charge: 100, vise: 5 }, haut: { charge: 102.5, vise: 3, k: 1 } };
     const r = jouer(lourd, [[100, 4, 9]], 'franc', { objectif: 'force' });
-    expect(r.x.reserveAffichee).toBe(0);
-    expect(r.x.gardeDeLigne).toBe(1);
-    expect(r.x.rate.garde).toBe(1);
+    expect(r.x.reserveAffichee).toBe(1);
+    expect(r.x.gardeDeLigne).toBe(2);
+    expect(r.x.rate.garde).toBe(2);
     expect(r.erreurs).toEqual([]);
   });
 });
 
 describe('les vérificateurs recalculent la garde depuis les entrées', () => {
-  test('I232 : une réaction qui dit « garde 1 » sur des lignes en garde 0 est refusée', () => {
-    const r = jouer(sansTest, [[70, 11, 9]], 'franc');
-    expect(r.erreurs).toEqual([]);
-    const p = JSON.parse(JSON.stringify(r.p));
-    p.exercices[0].rate.garde = 1;
-    p.exercices[0].gardeDeLigne = 1;     // le champ du plan n'est pas lu : la garde se recalcule
-    expect(Plan.verifierPlan(p, r.e, null).erreurs.some((m) => /^I232/.test(m))).toBe(true);
-  });
-  test('I232 : une porte fermée pour « échec » sur une série dans la zone, à garde 0, est refusée', () => {
-    const r = jouer(avecTest, [[70, 11, 10]], 'normal');
-    const p = JSON.parse(JSON.stringify(r.p));
-    const e = Object.assign({}, r.e, { reglage: 'franc' });
-    p.reglage = 'franc';
-    expect(Plan.verifierPlan(p, e, null).erreurs.some((m) => /^I232/.test(m))).toBe(true);
-  });
   test('I216 étendu : avec un test en dernière ligne, « garde 1 » chez un 65 ans et plus est refusé', () => {
     const r = jouer(avecTest, [[70, 11, 9]], 'normal', { plus65: true });
     const p = JSON.parse(JSON.stringify(r.p));
@@ -171,9 +155,9 @@ describe('C-1 rejoué avec l’effort noté seul (la capacité tenue remplace «
     expect(k.fondement && k.fondement.effortVise && k.fondement.effortVise.effet === 'garde').toBeFalsy();
     expect(k.fondement.capacite).toBeTruthy();
   });
-  test('Prudent : à fond deux reps au-dessus (14 « reste 0 » pour 12 en gardant 2) ne fait pas garder ; une seule au-dessus garde', () => {
-    expect(consigne('prudent', 'reste_0', {}, 14).etat).toBe('test_propose');
-    expect(consigne('prudent', 'reste_0', {}, 13).fondement.effortVise.effet).toBe('garde');
+  test('Prudent = Normal (la réserve ne dépend plus du réglage) : 13 « reste 0 » pour 12 en gardant 1 ne fait pas garder', () => {
+    expect(consigne('prudent', 'reste_0', {}, 13).etat).toBe('test_propose');
+    expect(consigne('prudent', 'reste_0', {}, 12).fondement.effortVise.effet).toBe('garde');
   });
   test('Normal, le témoin : la cible juste, « reste 0 », garde toujours', () => {
     const k = consigne('normal', 'reste_0', {});
@@ -188,13 +172,10 @@ describe('C-1 rejoué avec l’effort noté seul (la capacité tenue remplace «
     expect(avec.fondement.effortVise.effet).toBe('garde');
     expect(avec.fondement.effortVise.demandee).toBeUndefined();
   });
-  test('Franc : « reste 2 » noté (sans demande) vaut la preuve facile (deux crans), avec ou sans une marque d’avant', () => {
+  test('Franc : « reste 2 » noté (sans demande), contre une visée de 1 : un cran de plus, avec ou sans une marque d’avant', () => {
     [{}, { au_max_reserve: 2 }].forEach((extra) => {
       const k = consigne('franc', 'reste_2', extra);
-      expect(k.haut.charge).toBe(105);
-      expect(k.fondement.preuve).toBe('facile');
-      expect(k.fondement.effortVise.preuveFacile).toBe(true);
-      expect(k.fondement.effortVise.demandee).toBeUndefined();
+      expect(k.haut.charge).toBe(102.5);
     });
   });
   test('la sortie (169) : une séance d’avant finie à la cible sans marge est la première garde, marque d’avant ou non', () => {
@@ -214,14 +195,6 @@ describe('C-1 rejoué avec l’effort noté seul (la capacité tenue remplace «
     expect(sans.etat).toBe('bord_garde');
     expect(avec.etat).toBe('bord_garde');
     expect(avec.ligne).toEqual({ charge: 150, vise: 2 });
-  });
-  test('Franc, garde de bord : 3 reps à fond, ou « reste 1 » à 2 reps, tiennent la capacité (visée 1) : la règle monte', () => {
-    const trois = M.consigneDExercice(histB(3, 'reste_0', {}), undefined, jour('09-20'), optB('franc')).consigne;
-    const un = M.consigneDExercice(histB(2, 'reste_1', {}), undefined, jour('09-20'), optB('franc')).consigne;
-    expect(trois.etat).toBe('bord');
-    expect(trois.ligne.charge).toBe(152.5);
-    expect(un.etat).toBe('bord');
-    expect(un.ligne.charge).toBe(152.5);
   });
   test('Normal, garde de bord : 4 reps à fond tiennent la capacité (2 + 2) et montent ; 3 à fond gardent', () => {
     expect(M.consigneDExercice(histB(4, 'reste_0', {}), undefined, jour('09-20'), optB('normal')).consigne.etat).toBe('bord');
@@ -245,7 +218,7 @@ describe('C-2 : « facile » contre la visée affichée', () => {
     type_serie: 'travail', exercise_slug: 'dc' });
   const jour = (md) => '2026-' + md + 'T18:00:00+00:00';
   const hist = (kg, res) => ['09-13', '09-06', '08-30', '08-23', '08-16'].map((x, i) => ({ seance: { id: 'H' + i, debut: jour(x) },
-    series: [brute(kg, 9), brute(kg, 9), i === 0 ? brute(kg, 9, res) : brute(kg, 9)] }));
+    series: [brute(kg, 12), brute(kg, 12), i === 0 ? brute(kg, 12, res) : brute(kg, 12)] }));
   const consigne = (res, o) => M.consigneDExercice(hist(100, res), undefined, jour('09-20'),
     Object.assign({ mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', edition: false, reglage: 'franc' }, o)).consigne;
 
@@ -254,13 +227,10 @@ describe('C-2 : « facile » contre la visée affichée', () => {
     expect(k.etat).toBe('test_propose');
     expect(k.haut.charge).toBe(102.5);
     expect(k.fondement.preuve).toBeUndefined();
-    expect(k.fondement.effortVise.visee).toBe(2);
-    expect(k.fondement.effortVise.preuveFacile).toBeUndefined();
   });
-  test('Franc, hors population protégée : « reste 2 » vaut toujours la preuve facile (rien ne change)', () => {
+  test('Franc, hors population protégée : « reste 2 » pose le test d’un cran', () => {
     const k = consigne('reste_2', {});
-    expect(k.haut.charge).toBe(105);
-    expect(k.fondement.preuve).toBe('facile');
+    expect(k.haut.charge).toBe(102.5);
   });
   test('I234 : une preuve facile tirée d’une réponse égale à la visée affichée est refusée', () => {
     const e = { effet: 'test', charge: 70, reps: 10, reserve: 2, visee: 2, viseeTable: 0, protegee: true, preuveFacile: true };
@@ -275,11 +245,10 @@ describe('C-3 : le report de zone lit la réserve affichée', () => {
   const report = (o) => M.reportDeZone(Object.assign({ avant: '2026-10-20T10:00:00Z', zoneAvant: 'lourd', zone: 'hypertrophie', reglage: 'franc', cran,
     seances: [{ debut: '2026-10-13T10:00:00Z', palier: 100, niveau: 5, reserve: null }] }, o));
 
-  test('Franc, hors population protégée : la table (0), 90 kg × 8 — rien ne change', () => {
+  test('Franc, hors population protégée : la table (1), le même écart qu’en Normal', () => {
     const r = report({});
     expect(r.origine).toBe('estimee');
-    expect(r.charge).toBe(87.5);   // 13/12/2026 : 9 reps (bas de 9-12) et non 8
-    expect(r.reserve).toBe(0);
+    expect(r.reserve).toBe(1);
   });
   test('Franc, population protégée : la réserve affichée (2), 87,5 kg × 8 (avant : 90 kg, sur la table)', () => {
     const r = report({ protegee: true });
@@ -299,13 +268,13 @@ describe('C-3 : le report de zone lit la réserve affichée', () => {
     expect(jouer(nouvelle({ charge: 87.5, vise: 9 }), [], 'franc', { plus65: true }).erreurs.filter((m) => /^I143|^I235/.test(m))).toEqual([]);
   });
   test('I235 : une réserve écrite qui n’est l’affichée d’aucune population est refusée', () => {
-    const r = jouer(nouvelle({ charge: 85, vise: 9 }, 1), [], 'franc', { plus65: true });
+    const r = jouer(nouvelle({ charge: 85, vise: 9 }, 0), [], 'franc', { plus65: true });
     expect(r.erreurs.some((m) => /^I235/.test(m))).toBe(true);
-    expect(jouer(nouvelle({ charge: 85, vise: 9 }, 1), [], 'franc').erreurs.some((m) => /^I235/.test(m))).toBe(true);
+    expect(jouer(nouvelle({ charge: 85, vise: 9 }, 0), [], 'franc').erreurs.some((m) => /^I235/.test(m))).toBe(true);
   });
   // Contradicteur final (R1) : la clé du gel ne porte pas la population ; une consigne figée avant que la population change garde sa réserve.
   test('I235 (R1) : la population protégée change pendant une séance à consigne figée, aucune fausse erreur', () => {
-    expect(jouer(nouvelle({ charge: 87.5, vise: 9 }, 0), [], 'franc', { plus65: true }).erreurs.filter((m) => /^I235/.test(m))).toEqual([]);
+    expect(jouer(nouvelle({ charge: 87.5, vise: 9 }, 1), [], 'franc', { plus65: true }).erreurs.filter((m) => /^I235/.test(m))).toEqual([]);
     expect(jouer(nouvelle({ charge: 85, vise: 9 }, 2), [], 'franc').erreurs.filter((m) => /^I235/.test(m))).toEqual([]);
   });
 });
@@ -313,15 +282,6 @@ describe('C-3 : le report de zone lit la réserve affichée', () => {
 // ── Contradicteur final (C1, C3, C4). ──
 describe('C1 : à garde 0, pas de cas M, même sous le bas de la zone', () => {
   const t = { etat: 'test_propose', zone: 'hypertrophie', palier: 70, niveau: 6, n: 4, ligne: { charge: 70, vise: 7 }, haut: { charge: 72.5, vise: 8, k: 1 } };
-  test('Franc, ligne 70 × 7 (sous le bas 8) + test, 7 à RPE 9, 7 à RPE 9, 7 à RPE 10, « Tenter » pris : silence, aucune erreur', () => {
-    const r = jouer(t, [[70, 7, 9], [70, 7, 9], [70, 7, 10]], 'franc');
-    const e = Object.assign({}, r.e, { seance: Object.assign({}, r.e.seance, { gestes: [{ geste: 'cran_tente', slug: 'x' }] }) });
-    const p = Plan.planDeSeance(e);
-    expect(p.exercices[0].gardeDeLigne).toBe(0);
-    expect(p.exercices[0].lignes.some((l) => l.role === 'test')).toBe(true);
-    expect(p.exercices[0].rate).toBeNull();
-    expect(Plan.verifierPlan(p, e, null).erreurs).toEqual([]);
-  });
   test('le moteur direct : 7 pour 7 à fond, sous le bas, garde 0 : silence `tenue` ; garde 1 : cas M', () => {
     const b = { niveau: 'serie', role: 'travail', reglage: 'franc', objectif: 'muscle', charge: 70, bas: 8, haut: 10, rang: 1, derniere: false,
       chauffeValidee: true, reps: 7, vise: 7, reserve: 0 };
@@ -361,21 +321,6 @@ describe('C3 : après un zéro rep, aucune garde de ligne', () => {
 
 describe('C4 : le niveau 2 à garde 0 et le câblage de C-3 sur le vrai chemin', () => {
   const hypT = { etat: 'test_propose', zone: 'hypertrophie', palier: 70, niveau: 12, n: 3, ligne: { charge: 70, vise: 12 }, haut: { charge: 72.5, vise: 9, k: 1 } };
-  test('(b) Franc, test en dernière ligne, 9 à RPE 9 puis 9 à RPE 10 : cas X, garde 0, « La suite vise 9 » sans « garde »', () => {
-    const r = jouer(hypT, [[70, 11, 9], [70, 11, 10]], 'franc');
-    expect(r.x.gardeDeLigne).toBe(0);
-    expect(r.x.porteDuCran).toBeNull();
-    expect(r.x.rate.cas).toBe('X');
-    expect(r.x.rate.garde).toBe(0);
-    expect(sp(r.x.rate.phrase)).toBe('11 puis 11, sous la cible. La suite vise 11, entre 10 et 12.');
-    expect(r.erreurs).toEqual([]);
-  });
-  test('(c) Franc, test en dernière ligne, 9 à RPE 10 puis 7 à RPE 10 : porte fermée « sous la zone », aucune erreur', () => {
-    const r = jouer(Object.assign({}, hypT, { n: 4 }), [[70, 11, 10], [70, 8, 10]], 'franc');
-    expect(r.x.porteDuCran && r.x.porteDuCran.raison).toBe('sous_la_zone');
-    expect(r.x.lignes.some((l) => l.role === 'test')).toBe(false);
-    expect(r.erreurs).toEqual([]);
-  });
   let rang = 0;
   const g = (debut, charge, reps, douleur) => ({ seance: { id: 'S-' + debut, debut, fin: debut.replace('T10', 'T11') },
     series: reps.map((n, i) => ({ id: 'w' + (++rang), rang, charge_kg: charge, reps: n, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: 'x',
@@ -390,13 +335,13 @@ describe('C4 : le niveau 2 à garde 0 et le câblage de C-3 sur le vrai chemin',
     expect(p.fondement.report.reserve).toBe(2);
     const n = M.consigneDExercice(hist(false), null, '2026-09-11T10:00:00Z', O(choix)).consigne;
     expect(n.ligne).toEqual({ charge: 87.5, vise: 9 });
-    expect(n.fondement.report.reserve).toBe(0);
+    expect(n.fondement.report.reserve).toBe(1);
   });
   test('(a bis) « Plus léger » après une douleur (`reprisePour`), Lourd → Mix, Franc : 90 kg × 6 pour une population protégée (hors protégés : 92,5 kg)', () => {
     const p = M.consigneDExercice(hist(true), null, '2026-09-11T10:00:00Z', O({ protegee: true }));
     expect(p.reprise.zone).toBe('mix');
     expect(p.reprise.repli).toEqual({ source: 'report', palier: 100, ligne: [90, 6] });
     const n = M.consigneDExercice(hist(true), null, '2026-09-11T10:00:00Z', O({}));
-    expect(n.reprise.repli.ligne).toEqual([92.5, 6]);
+    expect(n.reprise.repli.ligne).toEqual([90, 6]);   // la réserve ne dépend plus du réglage : même repli que la population protégée
   });
 });

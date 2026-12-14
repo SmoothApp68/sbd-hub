@@ -176,7 +176,8 @@ describe('182 — le départ dans le plan', () => {
     expect(prot.x.reculs.departPrudent).toBe(true);
     expect(prot.x.reculs.ecart).toBeGreaterThanOrEqual(0.10 - 1e-9);
     expect(M.ecartDeDepartDeRecul(prot.x.reculs.grosseReps, prot.x.reculs.margeGrosse, prot.x.reculs.vise, false)).toBeCloseTo(0.075, 9);   // la table seule : 7,5 %, la borne la relève
-    expect(base.x.reculs.ecart).toBeGreaterThan(0.10);
+    expect(base.x.reculs.ecart).toBeCloseTo(0.075, 9);   // 14/12/2026 : garde 2 sur la grosse série, la table seule donne 7,5 % ; la borne de la protégée la relève à 10 %
+    expect(prot.x.reculs.ecart).toBeGreaterThan(base.x.reculs.ecart);
     expect(esp(prot.x.reculs.pourquoi)).toContain('jamais moins de 10 %');
     expect(T.verifierPlan(prot.p, prot.e).erreurs).toEqual([]);
     const f = JSON.parse(JSON.stringify(prot.p));
@@ -220,7 +221,7 @@ describe('182 — le départ dans le plan', () => {
   test('193-5 inchangé : des reculs à PLUS de reps restent sur le max du jour', () => {
     const r = jouer({ repsRecul: 8 });
     expect(r.x.reculs.mode).toBe('max_du_jour');
-    expect(ecartsDe(r)[0][0]).toBe(115);
+    expect(ecartsDe(r)[0][0]).toBe(120);
   });
   test('l’écart APPRIS garde sa borne de 5 % (la fatigue ne concerne que le départ)', () => {
     expect(M.ecartDeRecul({ series: [g(150, 4), r(147.5, 4)] }, 4, 0.105)).toMatchObject({ ecart: 0.05, depart: false });

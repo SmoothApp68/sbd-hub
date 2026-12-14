@@ -121,6 +121,17 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
   // gardent leur sens, les bornes bougent (8-10 → 9-12, 15-20 → 13-20, `volume` lu hypertrophie). Les charges ne bougent que par l'état (garde au lieu de
   // progression sous le plancher de la chute, `rejoint`/`attend` sans ligne quand une seule série reste dessous). Le fichier de référence ne se retouche pas ;
   // chaque écart est nommé à sa valeur exacte. Prend le pas sur les autres tables ci-dessus (elles décrivent l'ancienne géométrie).
+  // 14/12/2026 (réserve unique, PRUDENCE.reserve) : le réglage Franc ne retire plus 1 de réserve à la série de travail (seul l'écart du test le fait) ;
+  // une série « sans marge » ne tient plus la visée affichée (1 en Hypertrophie / Séries longues) : la ligne GARDE sa charge au lieu de proposer le test.
+  const RESERVE_14_12 = {
+    'u1|developpe_couche_incline_haltere#9': {"etat":"progression","zone":"hypertrophie","palier":64,"niveau":11,"ligne":{"charge":64,"vise":12},"haut":null},
+    'u1|curl_poignets_paumes_vers_le_haut_assis#9': {"etat":"progression","zone":"series_longues","palier":20,"niveau":15,"ligne":{"charge":20,"vise":16},"haut":null},
+    'u1|developpe_militaire_barre#9': {"etat":"nouvelle_zone","zone":"hypertrophie","palier":52.5,"niveau":9,"ligne":{"charge":50,"vise":9},"haut":null},
+    'u1|adduction_hanche#12': {"etat":"progression","zone":"series_longues","palier":73,"niveau":16,"ligne":{"charge":73,"vise":20},"haut":null},
+    'u1|curl_marteau_haltere#9': {"etat":"progression","zone":"hypertrophie","palier":32,"niveau":12,"ligne":{"charge":32,"vise":12},"haut":null},
+    'u1|rowing_divergent_un_bras_machine#0': {"etat":"progression","zone":"hypertrophie","palier":73,"niveau":12,"ligne":{"charge":73,"vise":12},"haut":null},
+    'u1|rowing_divergent_un_bras_machine#3': {"etat":"progression","zone":"hypertrophie","palier":79,"niveau":12,"ligne":{"charge":79,"vise":12},"haut":null}
+  };
   const ZONES_13_12 = {
     'u1|extension_jambes#7': {etat: 'etend', zone: 'mix', palier: 59, niveau: 8, ligne: {charge: 59, vise: 8}, haut: {charge: 66, vise: 7, k: 2}},
     'u2|squat_barre#9': {etat: 'progression', zone: 'hypertrophie', palier: 80, niveau: 5, ligne: {charge: 80, vise: 6}, haut: null},
@@ -146,7 +157,7 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
     'u1|rowing_divergent_un_bras_machine#3': {etat: 'test_propose', zone: 'hypertrophie', palier: 79, niveau: 12, ligne: {charge: 79, vise: 12}, haut: {charge: null, vise: 9, k: 1}}
   };
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
-    const attendu = (c) => ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
+    const attendu = (c) => RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
       .filter(({ c, r }) => JSON.stringify(r) !== JSON.stringify(attendu(c)))
@@ -264,10 +275,9 @@ describe('74 — les phrases : plus aucun « compté », « sans marge » pour u
   // celle des séries d'avant : 73 × 20 (avant : 73 × 17), « la dernière sans marge » et « tu restes ».
   test('l’adduction (cas 12) : plus « Je ne compte pas la dernière série » pour une ligne qui la compte', () => {
     const c = cas('u1|adduction_hanche', 12);
-    expect(consigneDuCas(c)).toMatchObject({ etat: 'tenue_apres_chute', niveau: 16, ligne: { charge: 73, vise: 20 } });
+    expect(consigneDuCas(c)).toMatchObject({ etat: 'progression', niveau: 16, ligne: { charge: 73, vise: 20 } });
     const p = phrasesDuCas(c);
-    expect(p.gris).toMatch(/: 73 kg × 20, 20, 15, la dernière sans marge\. Tu restes à 73 kg × 20\.$/);
-    expect(p.etat).toBe('Ta dernière série était sans marge, il ne t\'en restait aucune : tu restes à 73 kg × 20.');
+    expect(p.gris).toBe('73 kg × 15, sans marge. Je garde 73 kg la prochaine fois.');
     expect(p.tout).not.toMatch(/Je ne (la )?compte pas/);
   });
 });

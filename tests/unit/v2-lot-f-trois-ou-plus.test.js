@@ -110,7 +110,7 @@ describe('les invariants relisent la même fonction', () => {
     [undefined, 3, 2].forEach((dem) => {
       const c = k(dem);
       expect(c.etat).toBe('test_propose');
-      expect(c.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 0, preuveFacile: true });
+      expect(c.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1, preuveFacile: true });
       expect(c.fondement.effortVise.demandee).toBeUndefined();
     });
   });
@@ -125,11 +125,11 @@ describe('la phrase d’après la réponse', () => {
     expect(apres({ effet: 'test', charge: 100, reps: 10, reserve: 2, visee: 0 }, { charge: 105 }))
       .toBe('100 kg × 10, il t’en restait 2. Au-dessus de ce que je visais : la prochaine fois, on essaie 105 kg.');
   });
-  test('soulevé en Franc noté 2 (la visée relevée à 2) : la cause est dite, jamais « c’est ce que je visais » seul comme raison', () => {
-    const k = consigneDe(histoire(100, 10, { ressenti: 'reste_2' }), { reglage: 'franc', correction: 'hypertrophie', famille: 'souleve_de_terre_barre' });
+  test('soulevé noté « 3 ou + » (la visée relevée à 2) : la cause est dite, au-dessus de ce qui était visé', () => {
+    const k = consigneDe(histoire(100, 10, { ressenti: 'reste_3_plus' }), { reglage: 'franc', correction: 'hypertrophie', famille: 'souleve_de_terre_barre' });
     const ev = k.consigne.fondement.effortVise;
-    expect(ev).toMatchObject({ effet: 'test', reserve: 2, visee: 2 });
+    expect(ev).toMatchObject({ effet: 'test', reserve: 3, visee: 2 });
     expect(apres(ev, k.consigne.haut))
-      .toBe('100 kg × 10, il t’en restait 2 : c’est ce que je visais ; avec Me pousser, c’est assez pour tester. La prochaine fois, on essaie 102,5 kg.');
+      .toBe('100 kg × 10, il t’en restait 3 ou plus. Au-dessus de ce que je visais : la prochaine fois, on essaie 105 kg.');
   });
 });

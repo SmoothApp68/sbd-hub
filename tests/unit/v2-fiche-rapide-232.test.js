@@ -36,6 +36,9 @@ const RAPIECES_255 = [
   ['if (r === null) return null;\n    var f = consigne.fondement || {};', 'if (r === null) return null; if (r.calage === true) return { etat: \'silence\', raison: \'premiere_fois\', fondement: {} };\n    var f = consigne.fondement || {};'],
   // « Une seule garde » (19/11/2026, C-3) — le fondement du report écrit la réserve visée qu'il a utilisée (relue par I143).
   ['ligne: origineDeLaLigne(o.ligneDeZone) };', 'ligne: origineDeLaLigne(o.ligneDeZone) }; if (r.reserve !== null && r.reserve !== undefined) fondement.report.reserve = r.reserve;'],
+  // 14/12/2026 (RÉSERVE UNIQUE, `PRUDENCE.reserve`) : le réglage ne change plus la réserve visée (Franc −1 et Prudent +1 retirés) et l'écart de la ligne de test
+  // ne vaut qu'en Lourd et en Mix : une règle VOULUE, hors du périmètre de 232 ; l'ancien moteur la reçoit à l'identique.
+  ["    if (x.reglage === 'prudent' && z !== 'lourd' && z !== 'mix') v += 1;\n    else if (x.reglage === 'franc') v -= 1;\n    if (role === 'test' || role === 'haut') v -= 1;", "    if ((role === 'test' || role === 'haut') && (z === 'lourd' || z === 'mix')) v -= 1;"],
   // 13/12/2026 (règle 3, QUATRE ZONES 3-5 · 6-8 · 9-12 · 13-20, `volume` lu hypertrophie) : une règle VOULUE, hors du périmètre de 232 ; l'ancien moteur la reçoit
   // à l'identique (remplacements exacts : la table, le rangement, la réserve de la table, l'alias et ses trois lecteurs).
   ["    { cle: 'hypertrophie',   libelle: 'Hypertrophie',   bas: 8,  haut: 10 },\n    { cle: 'volume',         libelle: 'Volume',         bas: 10, haut: 12 },\n    { cle: 'series_longues', libelle: 'Séries longues', bas: 15, haut: 20 }\n  ];",

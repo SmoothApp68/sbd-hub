@@ -49,10 +49,10 @@ describe('169 — la table : Prudent vise 2 en Lourd et en Mix', () => {
     expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', reglage: 'prudent' })).toBe(2);
     expect(M.reserveVisee({ zone: 'mix', role: 'ligne', reglage: 'prudent' })).toBe(2);
     expect(M.reserveVisee({ zone: 'lourd', role: 'test', reglage: 'prudent' })).toBe(1);
-    ['hypertrophie', 'series_longues'].forEach((z) => expect(M.reserveVisee({ zone: z, role: 'ligne', reglage: 'prudent' })).toBe(2));
+    ['hypertrophie', 'series_longues'].forEach((z) => expect(M.reserveVisee({ zone: z, role: 'ligne', reglage: 'prudent' })).toBe(1));   // 14/12/2026 : le réglage ne change plus la visée
     expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', reglage: 'normal' })).toBe(2);
-    expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', reglage: 'franc' })).toBe(1);
-    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc' })).toBe(0);
+    expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', reglage: 'franc' })).toBe(2);
+    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', reglage: 'franc' })).toBe(1);
   });
 });
 
@@ -136,9 +136,12 @@ describe('169 — Normal, Hypertrophie : 30 kg × 10 à l’échec', () => {
       expect(plat(M.annonceDe('effort', { ev: fond(k), haut: null, moment: 'apres' }))).toBe('30 kg × 11, sans marge. Je garde 30 kg la prochaine fois.');
     }
   });
-  test('Franc, Hypertrophie (V = 0) : rien ne bloque, la sortie ne joue jamais', () => {
-    const k = consigne(histoire(30, [{ reps: [12, 12, 12], ressenti: 'reste_0' }, { reps: [12, 12, 12], ressenti: 'reste_0' }].concat(sains(30, 11, 4))), { reglage: 'franc' });
-    expect(fond(k)).toBeUndefined();   // V = 0 : une réserve notée ne peut pas être sous la visée
+  test('Franc, Hypertrophie (V = 1 comme en Normal, 14/12/2026) : le réglage ne change rien, la sortie joue comme en Normal', () => {
+    const h = () => histoire(30, [{ reps: [12, 12, 12], ressenti: 'reste_0' }, { reps: [12, 12, 12], ressenti: 'reste_0' }].concat(sains(30, 11, 4)));
+    const franc = consigne(h(), { reglage: 'franc' });
+    const normal = consigne(h(), { reglage: 'normal' });
+    expect(fond(franc)).toEqual(fond(normal));
+    expect(franc.etat).toBe(normal.etat);
   });
   test('Franc, Lourd (V = 1) : R = 0 garde, puis la sortie pose UN cran (jamais un double cran)', () => {
     const k = consigne(histoire(100, [{ reps: [5, 5, 5], ressenti: 'reste_0' }, { reps: [5, 5, 5], ressenti: 'reste_0' }].concat(sains(100, 5, 4))), { reglage: 'franc' });
@@ -229,11 +232,11 @@ describe('169 — la visée affichée sur la série de test est V − 1', () => 
   test('sans test (sous le haut) : la visée est V (1 en hypertrophie)', () => {
     expect(planAvec([11, 11, 11]).x.reserveVisee).toBe(1);
   });
-  test('avec une ligne de test (au haut de la zone) : la visée de l’en-tête est V − 1 (0), et I56 le voit', () => {
+  test('avec une ligne de test (au haut de la zone) en hypertrophie : la visée reste V (1, trouver sa charge ne descend pas à 0), et I56 le voit', () => {
     const { e, x } = planAvec([12, 12, 12]);
     expect(x.lignes.some((l) => l.role === 'test')).toBe(true);
     expect(x.reserveVisee).toBe(M.reserveVisee({ zone: 'hypertrophie', role: 'test', reglage: 'normal' }));
-    expect(x.reserveVisee).toBe(0);
+    expect(x.reserveVisee).toBe(1);
     expect(T.verifierPlan(T.planDeSeance(e), e, null).erreurs).toEqual([]);
   });
 });

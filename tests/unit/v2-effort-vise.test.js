@@ -22,9 +22,10 @@ const ZONES = ['lourd', 'mix', 'hypertrophie', 'series_longues'];   // 13/12/202
 
 describe('154 A — la table de la réserve visée', () => {
   const attendu = {
-    prudent: { lourd: 2, mix: 2, hypertrophie: 2, series_longues: 2 },
+    // 14/12/2026 (décision d'Aurélien) : le réglage ne change plus la réserve visée.
+    prudent: { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 },
     normal: { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 },
-    franc: { lourd: 1, mix: 1, hypertrophie: 0, series_longues: 0 }
+    franc: { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 }
   };
   Object.keys(attendu).forEach((reglage) => {
     ZONES.forEach((zone) => {
@@ -34,11 +35,11 @@ describe('154 A — la table de la réserve visée', () => {
     });
   });
 
-  test('une ligne de test : celle de sa zone moins 1, jamais sous 0', () => {
-    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'test', reglage: 'normal' })).toBe(0);
+  test('une ligne de test : celle de sa zone moins 1 en Lourd et en Mix seulement (trouver sa charge ne descend pas à 0)', () => {
+    expect(M.reserveVisee({ zone: 'hypertrophie', role: 'test', reglage: 'normal' })).toBe(1);
     expect(M.reserveVisee({ zone: 'lourd', role: 'test', reglage: 'normal' })).toBe(1);
-    expect(M.reserveVisee({ zone: 'lourd', role: 'haut', reglage: 'prudent' })).toBe(1);   // 169 : Prudent Lourd = 2
-    expect(M.reserveVisee({ zone: 'series_longues', role: 'test', reglage: 'franc' })).toBe(0);
+    expect(M.reserveVisee({ zone: 'lourd', role: 'haut', reglage: 'prudent' })).toBe(1);
+    expect(M.reserveVisee({ zone: 'series_longues', role: 'test', reglage: 'franc' })).toBe(1);
   });
 
   test('bornée à [0, 3]', () => {
@@ -151,21 +152,15 @@ describe('154 C — la règle, dans la consigne', () => {
     expect(consigne(g).fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3 });
   });
 
-  test('Franc : la même réponse vaut la preuve « effort facile » — le double cran est permis', () => {
-    // Franc, hypertrophie : visée 0, 2 en réserve suffisent. 60 kg : deux crans de 2,5 = 8,3 % (≤ 10 %).
+  test('Franc : le réglage ne change plus la visée — « reste 2 » pour 1 visée ne dit rien, comme en Normal (14/12/2026)', () => {
     const g = histoire(60, 9, { reps: 9, ressenti: 'reste_2' });
-    const franc = consigne(g, { reglage: 'franc' });
-    expect(franc.etat).toBe('test_propose');
-    expect(franc.haut.charge).toBe(65);
-    expect(franc.fondement.preuve).toBe('facile');
-    expect(franc.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 2, visee: 0 });
-    // Normal, la même réponse (2 en réserve pour 1 visée) ne dit rien.
+    expect(consigne(g, { reglage: 'franc' }).etat).toBe('progression');
     expect(consigne(g).etat).toBe('progression');
   });
 
-  test('Prudent : visée + 1, donc il faut plus de réserve (jamais 2 en réserve en hypertrophie)', () => {
+  test('Prudent : la même visée qu’en Normal (1) ; 3 ou plus en réserve vaut le test', () => {
     const k = consigne(histoire(40, 9, { reps: 9, ressenti: 'reste_3_plus' }), { reglage: 'prudent' });
-    expect(k.fondement.effortVise).toBeUndefined();
+    expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1 });
   });
 
   test('la phrase du test cite la série et la réserve ; celle de la garde dit « sans marge »', () => {
@@ -285,9 +280,9 @@ describe('154 B — le plan', () => {
     expect(sim.exo().effortVise).toBeNull();
   });
 
-  test('Franc : la réserve visée est celle de la table (0 en hypertrophie)', () => {
-    expect(simulateur(base, null, { reglage: 'franc' }).exo().reserveVisee).toBe(0);
-    expect(simulateur(base, null, { reglage: 'prudent' }).exo().reserveVisee).toBe(2);
+  test('le réglage ne change pas la réserve visée : 1 en hypertrophie, Franc comme Prudent (14/12/2026)', () => {
+    expect(simulateur(base, null, { reglage: 'franc' }).exo().reserveVisee).toBe(1);
+    expect(simulateur(base, null, { reglage: 'prudent' }).exo().reserveVisee).toBe(1);
   });
 
   test('le plan d’une séance coachée passe I56 à I58', () => {

@@ -67,10 +67,9 @@ describe('I291 — le calage de la première séance plafonne à +10 %, en « Me
 
 // ── 3. LES GARDES « EXISTAIT DÉJÀ » : témoins, rien n'est ajouté ────────────
 describe('I291 — témoins : la réserve et le rythme de « Me ménager » ne changent pas', () => {
-  test('la réserve affichée n\'est jamais sous 2 sur une ligne ; la ligne de test est à 1 (déc. 124)', () => {
+  test('la réserve affichée de « Me ménager » est celle de Normal (14/12/2026, le réglage ne change plus la visée) ; la ligne de test : 1 en Mix, 1 en Séries longues', () => {
     ['lourd', 'mix', 'hypertrophie', 'series_longues'].forEach((z) => {
-      expect(M.reserveAffichee({ zone: z, role: 'ligne', reglage: 'prudent' })).toBeGreaterThanOrEqual(2);
-      expect(M.reserveAffichee({ zone: z, role: 'ligne', reglage: 'prudent' })).toBe(2);
+      expect(M.reserveAffichee({ zone: z, role: 'ligne', reglage: 'prudent' })).toBe(M.reserveAffichee({ zone: z, role: 'ligne', reglage: 'normal' }));
     });
     expect(M.reserveAffichee({ zone: 'mix', role: 'test', reglage: 'prudent' })).toBe(1);
     expect(M.reserveAffichee({ zone: 'series_longues', role: 'test', reglage: 'prudent' })).toBe(1);

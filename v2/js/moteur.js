@@ -13475,6 +13475,10 @@
   }
 
   var RECUL_CORRECTION_PAS = 0.025;
+  // 14/12/2026 (décision d'Aurélien, MOTEUR « Delta du 14/12/2026 — les reculs suivent la mesure ») — en séance, un recul dont l'effort est noté et qui reste
+  // sous ce que la table prévoyait mesure la capacité du moment : les reculs suivants partent de cette mesure, sans baisser de plus de 7,5 % d'un recul à l'autre
+  // (Helms 2018 : environ 2 % par demi-point d'effort, une rep manquée comptant un point ; RTS et Barbell Medicine : baisser la charge de la série suivante).
+  var RECUL_PAS_MAX_EN_SEANCE = 0.075;
   var RECUL_CORRECTION_MAX = 0.10;
   var RECUL_CORRECTION_SEANCES = 4;
   var RECUL_CORRECTION_ECART = 2;       // reps faites ≥ prévision + 2 : un vrai signal
@@ -13573,10 +13577,22 @@
     var pG = pctDuMax(gr, marge), pR = pctDuMax(rr, RECUL_MARGE_VISEE);
     if (pG === null || pR === null) return null;
     var max = g / (pG / 100);
+    // 14/12/2026 — la mesure d'un recul déjà fait (`maxMesure`, `chargePrecedente`) : jamais de hausse, jamais plus de 7,5 % de moins que ce recul.
+    var mesure = nombre(e.maxMesure), prec = nombre(e.chargePrecedente);
+    var surMesure = mesure !== null && mesure > 0 && mesure < max;
+    if (surMesure) max = mesure;
     var cible = auCentieme(max * (pR / 100) * (1 + corr));
+    var borne = false;
+    if (surMesure && prec !== null && prec > 0) {
+      var plancher = auCentieme(prec * (1 - RECUL_PAS_MAX_EN_SEANCE));
+      if (cible < plancher) { cible = plancher; borne = true; }
+      if (cible > prec) cible = prec;
+    }
     var charge = cranLePlusProche(voisineDuRecul(e.salle, g, e.cran), g, cible);
     if (charge === null || !(charge > 0) || charge >= g) return null;
-    return { charge: charge, max: max, pct: pR, marge: marge, correction: corr, ecart: Math.round((1 - charge / g) * 1e6) / 1e6, vise: rr };
+    var sortieR = { charge: charge, max: max, pct: pR, marge: marge, correction: corr, ecart: Math.round((1 - charge / g) * 1e6) / 1e6, vise: rr };
+    if (surMesure) { sortieR.surMesure = true; sortieR.borne = borne; }
+    return sortieR;
   }
 
   // Les PHRASES du recul (VOIX-DU-COACH : un fait, « tu », jamais un « bravo »). Chaque chiffre est cité (I26) : la charge, l'écart
@@ -13621,6 +13637,22 @@
   function phraseReculMaxDuJour(charge, pct) {
     return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.pct')) + INSECABLE +
       '% de ton max aujourd’hui.';
+  }
+  // 14/12/2026 — les phrases du recul qui suit la mesure d'un recul déjà fait. `f` : `{ chargeFaite, repsFaites, marge, max, reps, pct, charge, borne }`. Chaque chiffre est cité (I26).
+  function phraseReculMesure(charge) {
+    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après ton dernier recul.';
+  }
+  function pourquoiReculMesure(f) {
+    var t = 'Ton dernier recul, ' + enKg(f.chargeFaite, regle('recul.mesure')) + ' × ' + nombreFr(f.repsFaites, regle('recul.reps')) + ' ' + margeDite(f.marge) +
+      ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ' + nombreFr(f.reps, regle('recul.reps')) + ' reps avec ' +
+      nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' + nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%.';
+    if (f.borne === true) {
+      t += ' Je ne baisse pas de plus de ' + nombreFr(Math.round(RECUL_PAS_MAX_EN_SEANCE * 1000) / 10, regle('recul.pasmax')) + INSECABLE + '% d’un recul à l’autre' +
+        DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+    } else {
+      t += ' Ce sera ' + enKg(f.charge, regle('recul')) + '.';
+    }
+    return t;
   }
   // 21/11/2026 (VOIX : « N en réserve ») — la marge d'une série FAITE : « sans marge » (ce qui s'est passé) à 0, sinon « avec N en réserve ».
   function margeDite(m) {
@@ -15320,6 +15352,9 @@
     correctionDeRecul: correctionDeRecul,
     phraseReculMaxDuJour: phraseReculMaxDuJour,
     pourquoiReculMaxDuJour: pourquoiReculMaxDuJour,
+    phraseReculMesure: phraseReculMesure,
+    pourquoiReculMesure: pourquoiReculMesure,
+    RECUL_PAS_MAX_EN_SEANCE: RECUL_PAS_MAX_EN_SEANCE,
     ecartDeRecul: ecartDeRecul,
     ecartDeDepartDeRecul: ecartDeDepartDeRecul,
     cranLePlusProche: cranLePlusProche,

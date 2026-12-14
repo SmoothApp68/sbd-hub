@@ -50,8 +50,8 @@ describe('figure visée : placement', () => {
     r[1].exercices.unshift(Object.assign({}, r[0].exercices[0]));
     expect(G.verifierCalisthenie({ catalogue: CAT }, r).join()).toMatch(/I101 deux séances de suite/);
   });
-  test('muet : 65 ans et plus, « Me ménager », coude ou épaule à ménager', () => {
-    [{ plus65: true }, { menager_prudent: true }, { menager: ['coude'] }].forEach((o) => {
+  test('muet : 65 ans et plus, « Me ménager »', () => {
+    [{ plus65: true }, { menager_prudent: true }].forEach((o) => {
       const r = G.generer(CAT, entree(Object.assign({ figure_visee: 'muscle_up' }, o)));
       r.forEach((rt) => expect(slugs(rt).some((s) => /muscle_up|tractions_explosives/.test(s))).toBe(false));
     });

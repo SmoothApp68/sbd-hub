@@ -2249,10 +2249,9 @@
     var n = Math.max(2, Math.min(CAL_SEANCES_MAX, bornerJours(p.jours)));
     var figure = bras ? null : figureDeLaPersonne(catalogue, faits, ecartes, ok);
     // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`, décision d'Aurélien, MOTEUR « Delta du 14/12/2026 ») : la marche où la personne en est sur
-    // l'échelle visée REMPLACE la figure d'habitude (UNE figure à la fois), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
-    // plus 2 par semaine avec 4 séances) ; en tête de séance, 3 séries. Muette pour 65 ans et plus et « Me ménager » ; jamais avec un coude ou une
-    // épaule à ménager (`bras`). Aucune marche n'est inventée : `marcheDeLaPersonne` (la marche tenue, sinon la plus facile libre).
-    var visee = bras || p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
+    // l'échelle visée prend la place de la figure STATIQUE d'habitude (UNE figure à la fois ; les tractions, dips et le reste du programme ne changent pas : le bloc s'AJOUTE à eux), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
+    // plus 2 par semaine avec 4 séances) ; en tête de séance, 3 séries. Muette pour 65 ans et plus et « Me ménager ». Aucune marche n'est inventée : `marcheDeLaPersonne` (la marche tenue, sinon la plus facile libre).
+    var visee = p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
     if (visee) figure = visee;
     var marches = {}, menages = {}, complements = [];
     CAL_PAIRES.forEach(function (paire) {

@@ -17,7 +17,7 @@ const Mo = require('../../v2/js/moteur.js');
 require('../../v2/js/seance.js');
 const Faits = require('../../v2/js/faits.js').creer();
 
-const UN_BRAS = ['rowing_haltere', 'developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
+const UN_BRAS = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
   'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere'];
 const haltere = (slug, nom) => ({ slug, nom: nom || slug, equipement: 'haltere', mesure: 'charge_reps' });
 
@@ -36,7 +36,9 @@ describe('la notion : un exercice aux haltères fait à un bras', () => {
     expect(M.unSeulHaltere(haltere('curl_x', 'Curl Un Bras (Haltère)'))).toBe(false);
   });
   test('chargeEstLaPaire : faux à un bras, vrai pour une jambe et deux bras', () => {
-    expect(M.chargeEstLaPaire(haltere('rowing_haltere'))).toBe(false);
+    expect(M.chargeEstLaPaire(haltere('developpe_couche_un_bras_haltere'))).toBe(false);
+    // 14/12/2026 : le rowing haltère se note en PAIRE (décision d'Aurélien : son historique est en paire)
+    expect(M.chargeEstLaPaire(haltere('rowing_haltere'))).toBe(true);
     expect(M.chargeEstLaPaire(haltere('hip_thrust_une_jambe_haltere'))).toBe(true);
     expect(M.chargeEstLaPaire(haltere('curl_biceps_haltere'))).toBe(true);
     expect(M.chargeEstLaPaire({ equipement: 'barre' })).toBe(false);
@@ -58,7 +60,8 @@ describe('l’aide sous le champ de charge', () => {
 
 describe('le matériel effectif du moteur et le cran (la moitié de la paire)', () => {
   test('equipementEffectif : haltere_seul à un bras, haltere sinon', () => {
-    expect(Mo.equipementEffectif(haltere('rowing_haltere'))).toBe(Mo.EQUIPEMENT_HALTERE_SEUL);
+    expect(Mo.equipementEffectif(haltere('developpe_couche_un_bras_haltere'))).toBe(Mo.EQUIPEMENT_HALTERE_SEUL);
+    expect(Mo.equipementEffectif(haltere('rowing_haltere'))).toBe('haltere');
     expect(Mo.equipementEffectif(haltere('curl_biceps_haltere'))).toBe('haltere');
     expect(Mo.equipementEffectif(haltere('hip_thrust_une_jambe_haltere'))).toBe('haltere');
   });

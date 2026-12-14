@@ -72,7 +72,7 @@ describe('175 / 3 — le test d’un gros cran', () => {
   test('DISCRIMINANT (C6) — le cran de 9 à 11,5 kg (+28 %, 12 reps atteintes) n’est pas tenable : aucun test, les reps montent d’abord', () => {
     const r = pour(trois());
     expect(r).toMatchObject({ etat: 'progression', ligne: { charge: 9, vise: 13 }, haut: null });
-    expect(r.fondement.cranGros).toMatchObject({ intenable: true, de: 9, vers: 11.5, pct: 28, reps: 11, plancher: 7 });
+    expect(r.fondement.cranGros).toMatchObject({ intenable: true, de: 9, vers: 11.5, pct: 28, reps: 10, plancher: 7 });
   });
   test('la phrase dit l’écart et ce qui suffit', () => {
     const r = pour(trois(), { salle: SALLE_T });

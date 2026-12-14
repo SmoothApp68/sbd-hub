@@ -28863,7 +28863,7 @@ const SETS_IMPORTES = [
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : une machine, 9 kg × 12 trois séances de suite (zone Volume 10-12, haut atteint), et un
   // cran de 10 kg connu de l'historique (une séance plus ancienne, qui fixe le plus petit cran au-dessus de 9 ; 13/12/2026, C6 : un
-  // test n'est proposé que tenable : 12 − 4 reps d'écart = 8 ≥ 8). Un second exercice, au cran de 11,5 kg (+28 %, 11 reps d'écart : 12 − 11 < 8),
+  // test n'est proposé que tenable : 12 − 4 reps d'écart = 8 ≥ 8). Un second exercice, au cran de 11,5 kg (+28 %, 10 reps d’écart : 12 − 11 < 8),
   // est le DISCRIMINANT inverse : aucun test, l'état 'progression', la phrase « les reps montent d'abord ». Le banc lit
   // le plan puis l'écran : le test est posé À 8 REPS (le plancher), pas à 10 (le bas de la zone), et le « Pourquoi » dit
   // l'écart. Aucun délai fixe : chaque attente est une condition.
@@ -28916,10 +28916,10 @@ const SETS_IMPORTES = [
       JSON.stringify(p175c));
     ok('[175] gros cran — l’en-tête : « Si ça passe, 10 kg × 8 »',
       !!p175c && Array.isArray(p175c.jaune) && p175c.jaune.some((l) => /10 kg × 8/.test(sp(l))), JSON.stringify(p175c && p175c.jaune));
-    // C6 — DISCRIMINANT inverse : 9 → 11,5 kg (+28 %, 11 reps d'écart) n'est pas tenable à 12 reps : aucun test, les reps montent d'abord.
+    // C6 — DISCRIMINANT inverse : 9 → 11,5 kg (+28 %, 10 reps d’écart) n'est pas tenable à 12 reps : aucun test, les reps montent d'abord.
     const pI175 = await lire175c(slug + '-i');
     ok('[175] gros cran — DISCRIMINANT (C6) : 9 → 11,5 kg (+28 %) n’est pas tenable : aucun test (haut nul), état « progression », la phrase « les reps montent d’abord »',
-      !!pI175 && pI175.etat === 'progression' && !pI175.haut && /De 9 à 11,5 kg, c['’]est \+28 % : environ 11 reps d['’]écart\. Je ne propose pas de test à ce cran : les reps montent d['’]abord\./.test(sp(pI175.etatDit)),
+      !!pI175 && pI175.etat === 'progression' && !pI175.haut && /De 9 à 11,5 kg, c['’]est \+28 % : environ 10 reps d['’]écart\. Je ne propose pas de test à ce cran : les reps montent d['’]abord\./.test(sp(pI175.etatDit)),
       JSON.stringify(pI175));
     await page.screenshot({ path: '/home/claude/nuit/captures-175/gros-cran-seance.png' }).catch(() => {});
     await abandonner();

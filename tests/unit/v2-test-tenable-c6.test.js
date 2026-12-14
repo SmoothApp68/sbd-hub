@@ -4,7 +4,7 @@
 // La règle (`Moteur.grosCranTenable(g, zone, niveau)`) : depuis le niveau de reps atteint à la charge de travail, `niveau − round(écart % ÷ 2,7) ≥ plancher` ;
 // 2,7 % de charge par rep est la borne haute de la fourchette lue (Epley, Nuzzo / Stronger By Science) : un test n'est écarté que s'il est intenable MÊME avec la constante
 // la plus généreuse. Intenable : l'état est « progression » (les reps montent d'abord), aucune ligne haute, `cranGros.intenable`, et la phrase :
-// « De 14 à 19 kg, c'est +36 % : environ 14 reps d'écart. Je ne propose pas de test à ce cran : les reps montent d'abord. »
+// « De 14 à 19 kg, c'est +36 % : environ 13 reps d'écart. Je ne propose pas de test à ce cran : les reps montent d'abord. »
 // (Le N de la phrase est l'écart ÷ 2,5 % : 14 ; la règle compte avec 2,7 % : 13. Deux constantes, deux usages : l'une dit, l'autre écarte.)
 // Ce qui ne change pas : un cran gros mais tenable (9 → 10 kg, +11 %, 4 reps d'écart) se teste comme avant, au plancher.
 
@@ -71,7 +71,7 @@ describe('C6 — la consigne', () => {
     expect(r.etat).toBe('progression');
     expect(r.ligne).toMatchObject({ charge: 14, vise: 13 });
     expect(r.haut).toBeNull();
-    expect(r.fondement.cranGros).toMatchObject({ intenable: true, essais: 0, ratees: 0, carte: false, de: 14, vers: 19, pct: 36, reps: 14, plafond: 18 });
+    expect(r.fondement.cranGros).toMatchObject({ intenable: true, essais: 0, ratees: 0, carte: false, de: 14, vers: 19, pct: 36, reps: 13, plafond: 18 });
   });
   test('les reps montent d’une par séance ; tant que le cran reste intenable, aucun test ; il redevient tenable quand 14 − 13 atteint le plancher de la zone atteinte, et le test revient', () => {
     const h = trois(14);
@@ -103,7 +103,7 @@ describe('C6 — la consigne', () => {
   test('la phrase dit l’écart et ce que le coach fait à la place ; aucun jugement', () => {
     const r = pour(trois(14), CHARGES, true);
     const pq = esp(JSON.stringify(M.pourquoiConsigne(r, 'normal')));
-    expect(pq).toMatch(/De 14 à 19 kg, c'est \+36 % : environ 14 reps d'écart\. Je ne propose pas de test à ce cran : les reps montent d'abord\./);
+    expect(pq).toMatch(/De 14 à 19 kg, c'est \+36 % : environ 13 reps d'écart\. Je ne propose pas de test à ce cran : les reps montent d'abord\./);
     expect(pq).not.toMatch(/échec|bravo/i);
   });
   test('la personne reste maîtresse : si elle monte d’elle-même à 19 kg, le coach repart de 19 (aucun blocage)', () => {

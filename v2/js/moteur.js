@@ -1955,7 +1955,12 @@
   function phraseGrosCranIntenable(g) {
     return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) +
       ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' +
-      nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. Je ne propose pas de test à ce cran' + DEUX_POINTS + 'les reps montent d\'abord.';
+      nombreFr(repsDEcartTenable(g), regle('cran.reps')) + ' reps d\'écart. Je ne propose pas de test à ce cran' + DEUX_POINTS + 'les reps montent d\'abord.';
+  }
+  // Le N de la phrase est CELUI qui décide (la même constante que `grosCranTenable`), jamais le N du seuil du « gros » (2,5 %).
+  function repsDEcartTenable(g) {
+    var delta = (nombre(g.vers) - nombre(g.de)) / nombre(g.de) * 100;
+    return Math.round(delta / GROS_CRAN_PAR_REP_HAUT);
   }
   // Q4 (I293) — « De 4 à 6 kg, c'est +50 % : environ 20 reps d'écart. Je ne le reteste pas de moi-même. » — le cran d'une personne qui ne le teste qu'une fois : l'écart, puis ce que le coach ne fait plus.
   function phraseGrosCranUnEssai(g) {
@@ -3447,7 +3452,7 @@
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;
       return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,
-        { cranGros: Object.assign({ intenable: true, ratees: 0, essais: 0, plafond: capC6, carte: nvC6 >= capC6 }, grosPropose) });
+        { cranGros: Object.assign({ intenable: true, ratees: 0, essais: 0, plafond: capC6, carte: nvC6 >= capC6 }, grosPropose, { reps: repsDEcartTenable(grosPropose) }) });
     }
     if (grosPropose) {
       plusTest.cranGros = grosPropose;

@@ -267,3 +267,18 @@ describe('14/12/2026 — calisthénie à 5 et 6 séances : deux jours de figure,
     expect(neg).toEqual([1, 0, 0, 0, 0]);
   });
 });
+
+describe('v2_162 — une échelle de souplesse n\u2019est jamais la figure du programme', () => {
+  test('« Grand Écart Facial » fait plusieurs fois : la figure reste celle des figures', () => {
+    const catalogue = Object.assign({}, CAT, {
+      ecart_facial_appui_bas: f('ecart_facial_appui_bas', 'ecart_facial', 4, { mesure: 'temps', nature: 'mobilite' }),
+      grand_ecart_facial: f('grand_ecart_facial', 'ecart_facial', 7, { mesure: 'temps', nature: 'mobilite' })
+    });
+    const faits = { grand_ecart_facial: 12, ecart_facial_appui_bas: 9 };
+    const r = G.generer(catalogue, entree({ faits }));
+    const s = r.reduce((a, rt) => a.concat(slugs(rt)), []);
+    expect(s).not.toContain('grand_ecart_facial');
+    expect(s).not.toContain('ecart_facial_appui_bas');
+    expect(s).toContain('front_lever_groupe');
+  });
+});

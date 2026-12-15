@@ -301,6 +301,23 @@
     return null;
   }
 
+  // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — la zone d'un exercice remplacé ») — LA ZONE DU REMPLAÇANT. Un exercice
+  // mis à la place d'une ligne de routine pendant la séance (hack squat pour squat_barre) n'a ni la ligne ni sa zone : sans cette
+  // fonction, `zoneRetenue` retombe sur la déduction de son historique (3 séances à 10 reps : 9-12 dans un bloc Lourd). Ordre :
+  // 1) une zone déjà choisie pour le remplaçant (`correction`) : rien à poser, elle gagne ; 2) une isolation ou un mouvement au poids
+  // du corps : sa zone propre, rien à poser ; 3) un frère (même `mouvement` au catalogue) reprend la zone de la ligne remplacée,
+  // PLAFONNÉE à Mix quand il n'est pas à la barre (machine, haltères) : le 3-5 est le travail de la barre [K, aucune source ne
+  // donne le 3-5 sur machine ; NSCA : l'essentiel du travail de force se fait en 6-8, BarBend : accessoires composés 5-8] ;
+  // 4) sinon rien (la déduction, comme avant). `o` : { slug du remplaçant, zone: clé de la ligne remplacée, frere, isolation, barre,
+  // correction }. Rend la clé de la zone à poser, ou `null`. L'unilatéral n'est pas lu : le catalogue n'a pas de champ pour le dire.
+  function zoneDuRemplacant(o) {
+    if (!o || o.correction === true || o.isolation === true || estUnMouvementAuPoidsDuCorps(o.slug) || o.frere !== true) return null;
+    var z = zoneParCle(o.zone);
+    if (!z) return null;
+    if (z.cle === 'lourd' && o.barre !== true) return 'mix';
+    return z.cle;
+  }
+
   // Rend la ZONE (objet complet), jamais sa seule clé : l'appelant a besoin du
   // bas et du haut pour écrire une consigne, et aller les rechercher ailleurs
   // rouvrirait la porte à une seconde table.
@@ -15529,6 +15546,7 @@
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,
     RANGEMENT: RANGEMENT,
     zoneParCle: zoneParCle,
+    zoneDuRemplacant: zoneDuRemplacant,
     zoneDe: zoneDe,
     zoneRetenue: zoneRetenue,
     sousHistoireDeZone: sousHistoireDeZone,

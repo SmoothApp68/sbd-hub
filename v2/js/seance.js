@@ -2503,7 +2503,7 @@
   // nommée est hors de la montée, chargée au milieu du dernier saut (I247). `chauffes_auto` peut porter `programme: true` (un programme du
   // coach, I250 : le fait « la personne les ajoute » ne le compte pas).
   // 15/12/2026 — `chauffes_calage_refus` (`{ slug }`) : « Non, tout est du travail » à la fin du calage ; `plan.js` (`calageDuPlan`) le lit : la proposition ne revient pas pour l'exercice.
-  var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus', 'chauffes_calage_refus'];
+  var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus', 'chauffes_calage_refus', 'chauffes_calage_rangees'];
   // 250 (L9, « Lire mes notes ») — les RÉPONSES de la personne aux propositions du coach sur ses notes : `note_prise` (✓), `note_refusee` (✕),
   // `note_annulee` (« Annuler »), `{ geste, slug, genre }`, `genre` ∈ `effort` · `type_serie` · `reglage` · `douleur` (sinon le geste ne s'écrit
   // pas). AUCUN TEXTE DE NOTE dans un geste. Écrits par `Seance.noterGeste` depuis `app.js`, jamais ailleurs ; `equilibres.js` ne les lit pas
@@ -2531,6 +2531,11 @@
     if (g.geste === 'ajout_serie') o.n = g.n > 0 ? Math.floor(g.n) : 1;
     if (g.geste === 'chauffe_plus') { if (typeof g.serie !== 'string' || !g.serie) return null; o.serie = g.serie; }
     if (g.geste === 'chauffes_auto' && g.programme === true) o.programme = true;
+    if (g.geste === 'chauffes_calage_rangees') {
+      var ix = Array.isArray(g.indices) ? g.indices.filter(function (x) { return typeof x === 'number' && x >= 0 && isFinite(x); }).map(Math.floor) : [];
+      if (!ix.length) return null;
+      o.indices = ix;
+    }
     if (GESTES_NOTES.indexOf(g.geste) >= 0) {
       if (GENRES_NOTES.indexOf(g.genre) < 0) return null;
       o.genre = g.genre;

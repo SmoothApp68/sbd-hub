@@ -1092,6 +1092,12 @@
       }) });
       if (cc) r.chauffesProposees = { iRatee: faites[cc.iRatee].j, indices: cc.indices.map(function (i) { return faites[i].j; }), charge: cc.charge };
     }
+    // 15/12/2026 — après « Oui, en chauffe » : la ligne qui le dit, avec « Annuler » (le geste `chauffes_calage_rangees` garde les rangs rangés ; ne compte que ce qui est ENCORE une chauffe).
+    var gRangees = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return g && g.geste === 'chauffes_calage_rangees' && g.slug === slug; }).pop();
+    if (gRangees && porteuse === null) {
+      var encore = (gRangees.indices || []).filter(function (j) { return series[j] && series[j].type_serie === 'echauffement'; });
+      if (encore.length) r.chauffesRangees = { indices: encore };
+    }
     // La ligne qui porte la proposition : la première ligne (chauffe ou travail) non validée ; la série dont on demande la
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
     r.iSerie = r.suivante && porteuse !== null ? porteuse : null;
@@ -3984,7 +3990,7 @@
       test: carteDeTestAGestes(x.semaineDeTest),
       forme: !!x.carteForme,
       paris: !!(x.parisRates && x.parisRates.carte),
-      calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees)),
+      calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees || x.calage.chauffesRangees)),
       autre: !!(x.carteLest || x.carteMarche || (x.escalier && x.escalier.carte)),
       // La veille est la carte d'UNE barre (`veilleActivite.slug`) : elle ne compte que pour cet exercice, jamais pour les autres (les chauffes du couché ne l'attendent pas).
       veille: !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug),
@@ -8807,7 +8813,7 @@
       })();
       present.forme = !!x.carteForme;
       present.paris = !!(x.parisRates && x.parisRates.carte);
-      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees));
+      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees || x.calage.chauffesRangees));
       present.autre = !!x.carteLest || !!x.carteMarche || !!(x.escalier && x.escalier.carte);
       present.veille = !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug);
       present.chauffes = !!x.proposition;

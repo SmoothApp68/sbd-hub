@@ -4020,6 +4020,12 @@
           surOui: function () { vue.surCalageChauffes(s._iExo, 'oui'); },
           surNon: function () { vue.surCalageChauffes(s._iExo, 'non'); }
         }, s._iExo));
+        var pcr = typeof vue.chauffesRangees === 'function' ? vue.chauffesRangees(s._iExo) : null;
+        if (pcr) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-chauffes chauffes-rangees', texte: pcr.texte,
+          gestes: [{ texte: pcr.annuler, classe: 'pc-annuler-rangees', secondaire: true, surClic: function () { vue.surChauffesRangees(s._iExo, 'annuler'); } }]
+            .concat(pcr.travail ? [{ texte: pcr.travail, classe: 'pc-travail-rangees', secondaire: true, surClic: function () { vue.surChauffesRangees(s._iExo, 'travail'); } }] : [])
+        }, s._iExo));
         // MOTEUR §9.17 bis (127) — la carte « marche suivante » : la place et le composant de la carte du lest (le
         // plan ne pose jamais les deux sur un exercice).
         var pm = typeof vue.propositionMarche === 'function' ? vue.propositionMarche(s._iExo) : null;

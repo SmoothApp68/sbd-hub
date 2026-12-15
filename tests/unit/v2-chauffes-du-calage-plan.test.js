@@ -52,4 +52,24 @@ describe('les chauffes du calage dans le plan', () => {
     se = S.changerType(S.changerType(se, 0, 0, 'echauffement'), 0, 1, 'echauffement');
     expect(planDe(se).calage.chauffesProposees).toBeUndefined();
   });
+
+  test('DISCRIMINANT — après « Oui » : la ligne « rangées en chauffe » (famille calage) ; « Annuler » (retypage + refus) la fait disparaître sans nouvelle proposition', () => {
+    let se = fait([[40, 10], [50, 10], [60, 10], [70, 8], [75, 6]]);
+    [0, 1].forEach((j) => { se = S.changerType(se, 0, j, 'echauffement'); });
+    se = S.noterGeste(se, { geste: 'chauffes_calage_rangees', slug: 'rowing', indices: [0, 1] });
+    let x = planDe(se);
+    expect(x.calage.chauffesRangees.indices).toEqual([0, 1]);
+    expect(x.calage.chauffesProposees).toBeUndefined();
+    expect(x.file.carte).toBe('calage');
+    // « La série 2 était du travail » : seule la 1 reste rangée.
+    let se2 = S.noterGeste(S.changerType(se, 0, 1, 'travail'), { geste: 'chauffes_calage_refus', slug: 'rowing' });
+    x = planDe(se2);
+    expect(x.calage.chauffesRangees.indices).toEqual([0]);
+    expect(x.calage.chauffesProposees).toBeUndefined();
+    // « Annuler » : tout redevient du travail, rien n'est reproposé.
+    let se3 = S.noterGeste(S.changerType(se2, 0, 0, 'travail'), { geste: 'chauffes_calage_refus', slug: 'rowing' });
+    x = planDe(se3);
+    expect(x.calage.chauffesRangees).toBeUndefined();
+    expect(x.calage.chauffesProposees).toBeUndefined();
+  });
 });

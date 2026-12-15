@@ -7561,13 +7561,10 @@
       // §9.10 (53-1) — la fin de la séance, si elle en a une (la zone choisie
       // pendant la séance est la sienne). Absente, la clé n'existe pas.
       if (g && g.seance && g.seance.fin) se.fin = g.seance.fin;
-      // §9.20 (51-3) — LA MARQUE « DOULEUR » est une donnée des séries
-      // (`sets.douleur`) : une seule série marquée rend la séance-exercice
-      // douloureuse. `sansPalierRetenues` en fait une séance neutre.
-      if (seanceDouloureuse((g && g.series) || [])) se.douleur = true;
-      // PR 2 — « SANS COACH CETTE FOIS » : la même neutralité (`sansCoach`), SANS fait de douleur (`se.douleur` reste faux : ni carte de
-      // reprise, ni phrase du kiné, ni `douleurRecente`). Le prédicat du silence est `Seance.occurrenceSansCoach` ; ici sa lecture sur
-      // les lignes de la base (`sets.douleur` ou `sets.sans_coach`).
+      // 15/12/2026 — « J'AI MAL » EST RETIRÉ : une série qui porte encore `sets.douleur` (donnée d'avant, jamais effacée) ne devient
+      // plus un FAIT de douleur (`se.douleur` n'est plus posé : ni carte de reprise, ni phrase du kiné, ni `douleurRecente`). Elle reste
+      // une séance neutre, comme « Sans coach cette fois » : `sansCoach`, lue ici sur les lignes de la base (`sets.douleur` ou
+      // `sets.sans_coach`). Le prédicat du silence est `Seance.occurrenceSansCoach`.
       if (seanceSansCoach((g && g.series) || [])) se.sansCoach = true;
       return se;
     });
@@ -7679,11 +7676,6 @@
     return { charge: recent.charge, reste: recent.reste, n: recent.n };
   }
 
-  // §9.20 (51-3) — UNE SÉANCE-EXERCICE EST DOULOUREUSE quand une de ses séries
-  // porte la marque. La seule lecture de `douleur` du moteur.
-  function seanceDouloureuse(series) {
-    return (series || []).some(function (s) { return !!s && s.douleur === true; });
-  }
   // PR 2 — UNE SÉANCE-EXERCICE SANS COACH : une série porte la douleur OU la marque du geste. Le silence et la neutralité, jamais un fait.
   function seanceSansCoach(series) {
     return (series || []).some(function (s) { return !!s && (s.douleur === true || s.sans_coach === true); });
@@ -15355,7 +15347,6 @@
     versLourdInterdit: versLourdInterdit,
     phraseSeche: phraseSeche,
     repliEscalier: repliEscalier,
-    seanceDouloureuse: seanceDouloureuse,
     zonePlusDeReps: zonePlusDeReps,
     carteReprise: carteReprise,
     reprisePour: reprisePour, douleurRepetee: douleurRepetee, phraseDouleurRepetee: phraseDouleurRepetee,

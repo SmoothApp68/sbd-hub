@@ -893,11 +893,6 @@ const NOTIONS = [
     par: ['contratDe'],
     raison: 'une séance marquée ne vote pas pour la charge et reste une présence pour le rythme : ' +
       'le même chemin que la séance sans travail dans la zone, pas une seconde notion.' },
-  { notion: 'la séance-exercice douloureuse (une série marquée, dans le contrat)', pr: '51-U3',
-    module: 'moteur.js', fonction: 'seanceDouloureuse', lecteurs: [],
-    par: ['contratDe'],
-    raison: 'MOTEUR §9.20 : une seule série marquée rend la séance-exercice douloureuse ; le contrat ' +
-      'le lit une fois, et `sansPalierRetenues` en fait une séance neutre.' },
   { notion: 'l’occurrence marquée « douleur » en séance (sans coach, I33)', pr: '51-U3',
     module: 'seance.js', fonction: 'occurrenceDouloureuse', lecteurs: ['plan.js', 'notes-ia.js', 'app.js'],
     par: ['lignes'],
@@ -910,7 +905,7 @@ const NOTIONS = [
     parAilleurs: { 'plan.js': ['planDeSeance'] },
     motif: /Seance\s*(?:\(\s*\))?\s*\.\s*occurrenceSansCoach\s*\(/g,
     interditAilleurs: { motif: /\.\s*sans_coach\b/,
-      sauf: { 'moteur.js': 'la lecture des LIGNES de la base : `seanceSansCoach` lit `sets.sans_coach` (et `sets.douleur`) série par série pour rendre la séance-exercice neutre, comme `seanceDouloureuse` lit `sets.douleur` — le contrat ne reçoit pas d\'occurrence' },
+      sauf: { 'moteur.js': 'la lecture des LIGNES de la base : `seanceSansCoach` lit `sets.sans_coach` (et `sets.douleur`) série par série pour rendre la séance-exercice neutre, le contrat ne reçoit pas d\'occurrence' },
       raison: 'une lecture directe de la marque `.sans_coach` : passer par `Seance.occurrenceSansCoach` (le prédicat du silence) ou `Seance.occurrenceSansCoachChoisie` (la marque du seul geste)' },
     raison: 'PR 2 : « Sans coach cette fois » n’est plus la marque « douleur » (un fait de santé). Le silence du plan (consigne, lignes, paris, calage, cartes) et la ' +
       'neutralité de la séance-exercice lisent UN prédicat : `sans_coach || douleur`. Les lecteurs d’un FAIT de douleur (carte de reprise, phrase du kiné, ' +

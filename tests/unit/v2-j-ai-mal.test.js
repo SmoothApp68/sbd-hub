@@ -126,10 +126,10 @@ describe('51-3 — une séance marquée est neutre (les 4 cas d’Aurélien)', (
       { id: 'a', rang: 1, charge_kg: 100, reps: 5, type_serie: 'travail' },
       { id: 'b', rang: 2, charge_kg: 100, reps: 5, type_serie: 'travail', douleur: douleur }] });
     const s = M.contratDe([g('2026-09-01T10:00:00Z', false), g('2026-09-08T10:00:00Z', true)], null, 'charge_reps', {});
-    expect(s.map((x) => !!x.douleur)).toEqual([false, true]);
+    expect(s.map((x) => !!x.douleur)).toEqual([false, false]);   // plus de fait de douleur (15/12/2026)
+    expect(s[1].sansCoach).toBe(true);
     expect(s[1].neutre).toBe(true);
-    expect(M.seanceDouloureuse([{ douleur: false }, { douleur: true }])).toBe(true);
-    expect(M.seanceDouloureuse([{}, { douleur: false }])).toBe(false);
+    expect(M.seanceDouloureuse).toBeUndefined();
   });
 });
 

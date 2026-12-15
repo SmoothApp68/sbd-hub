@@ -4013,6 +4013,13 @@
         if (pr) hoteCartes.appendChild(propositionDeReprise(pr, s._iExo, vue));
         var pl = typeof vue.propositionLest === 'function' ? vue.propositionLest(s._iExo) : null;
         if (pl) hoteCartes.appendChild(propositionDeLest(pl, s._iExo, vue));
+        // 15/12/2026 — la fin du calage : les premières séries proposées en chauffe (même composant, deux gestes).
+        var pcc = typeof vue.propositionCalageChauffes === 'function' ? vue.propositionCalageChauffes(s._iExo) : null;
+        if (pcc) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-calage-chauffes', texte: pcc.titre, detail: pcc.detail, oui: pcc.oui, non: pcc.non,
+          surOui: function () { vue.surCalageChauffes(s._iExo, 'oui'); },
+          surNon: function () { vue.surCalageChauffes(s._iExo, 'non'); }
+        }, s._iExo));
         // MOTEUR §9.17 bis (127) — la carte « marche suivante » : la place et le composant de la carte du lest (le
         // plan ne pose jamais les deux sur un exercice).
         var pm = typeof vue.propositionMarche === 'function' ? vue.propositionMarche(s._iExo) : null;

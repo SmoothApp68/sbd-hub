@@ -12182,6 +12182,31 @@
         return x && x.carteLest ? x.carteLest : null;
       },
       surLest: function (i, reponse) { return repondreLest(i, reponse); },
+      // 15/12/2026 (MOTEUR « Delta du 15/12/2026 — les chauffes du calage ») — la proposition de FIN de calage, lue sur le plan (`x.calage.chauffesProposees`, la famille `calage` de la file).
+      // Le texte est écrit ici seulement avec les faits du plan (les rangs, la charge) ; « Oui » retype les séries par `Seance.changerType` (modifiable ensuite, menu « ⋯ »), « Non » note le refus.
+      propositionCalageChauffes: function (i) {
+        if (enEdition() || carteEnAttente(i, 'calage')) return null;
+        var x = planDeLExercice(i);
+        var p = x && x.calage && x.calage.chauffesProposees;
+        if (!p || !p.indices || !p.indices.length) return null;
+        var rangs = p.indices.map(function (j) { return j + 1; });
+        var liste = Modele.enumerer(rangs);
+        return {
+          titre: (rangs.length === 1 ? 'La série ' : 'Les séries ') + liste + (rangs.length === 1 ? ' était une chauffe\u00a0?' : ' étaient des chauffes\u00a0?'),
+          detail: 'Tu n\u2019as pas tenu ta cible à ' + Modele.kgTexte(p.charge) + '. Les séries plus légères sont proposées en chauffe\u00a0: elles ne comptent plus dans ton volume. Tu peux changer le type d\u2019une série quand tu veux (menu ⋯).',
+          oui: 'Oui, en chauffe', non: 'Non, tout du travail'
+        };
+      },
+      surCalageChauffes: async function (i, reponse) {
+        var x = planDeLExercice(i), p = x && x.calage && x.calage.chauffesProposees;
+        if (!p || !seance || !seance.exercices[i]) return;
+        if (reponse === 'oui') {
+          p.indices.forEach(function (j) { seance = Seance.changerType(seance, i, j, 'echauffement'); });
+        } else {
+          seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_refus', slug: seance.exercices[i].exercise_slug });
+        }
+        await apresGeste({ structure: false });
+      },
       // MOTEUR §9.17 bis (127) — la carte « marche suivante » : le composant de la carte du lest, à la même place.
       propositionMarche: function (i) {
         if (enEdition() || carteEnAttente(i, 'autre')) return null;

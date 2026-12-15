@@ -1084,7 +1084,8 @@
     r.libelles = M.libellesCalage(r);
     // 15/12/2026 — la FIN du calage (toutes les lignes validées) : les premières séries proposées en chauffe (`Moteur.chauffesDuCalage`, convention [K]). Les indices sont ceux de
     // `exo.series` ; la clé n'existe que s'il y a quelque chose à proposer. Le plan ne reclasse rien : l'écran applique `Seance.changerType` sur la réponse de la personne.
-    if (porteuse === null && reps !== null) {
+    var refuseesDuCalage = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'chauffes_calage_refus' && g.slug === slug; });
+    if (porteuse === null && reps !== null && !refuseesDuCalage) {
       var cc = M.chauffesDuCalage({ cible: reps, series: faites.map(function (f) {
         var sr = series[f.j]; return { charge: nombre(sr.charge_kg), reps: nombre(sr.reps), chauffe: f.chauffe };
       }) });
@@ -3982,7 +3983,7 @@
       test: carteDeTestAGestes(x.semaineDeTest),
       forme: !!x.carteForme,
       paris: !!(x.parisRates && x.parisRates.carte),
-      calage: !!(x.calage && x.calage.demandeHabituelle),
+      calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees)),
       autre: !!(x.carteLest || x.carteMarche || (x.escalier && x.escalier.carte)),
       // La veille est la carte d'UNE barre (`veilleActivite.slug`) : elle ne compte que pour cet exercice, jamais pour les autres (les chauffes du couché ne l'attendent pas).
       veille: !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug),
@@ -8805,7 +8806,7 @@
       })();
       present.forme = !!x.carteForme;
       present.paris = !!(x.parisRates && x.parisRates.carte);
-      present.calage = !!(x.calage && x.calage.demandeHabituelle);
+      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees));
       present.autre = !!x.carteLest || !!x.carteMarche || !!(x.escalier && x.escalier.carte);
       present.veille = !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug);
       present.chauffes = !!x.proposition;

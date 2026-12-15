@@ -1872,7 +1872,7 @@
     // 15/12/2026 — LE GRAND ÉCART : une figure, DEUX échelles propres (v2_162), aucun lien, aucun « Viser » (le programme ne la construit pas).
     // La note vient de recherche/mobilite/R-ECHELLES-DE-MOBILITE-2.md (K) : aucun délai, une marche se tient ou non.
     grand_ecart: { nom: 'Grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
-                   note: 'Aucun délai : une marche se tient ou non. Ta limite peut aussi venir de la forme de tes os : ne pas arriver à une marche n’est pas un échec.' }
+                   note: 'Aucun délai : une marche se tient ou non. Ta limite peut aussi venir de la forme de tes os : ne pas arriver à une marche ne te retire rien.' }
   });
   // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
   function propresDeLaFigure(index, figure) {

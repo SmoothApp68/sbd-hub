@@ -222,8 +222,8 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     expect(b.journal.profil.pop()).toEqual({ priorites: ['squat_barre', 'dos'] });
     expect(b.ecran()).toBe('temps');
 
-    choix('temps', 'moins'); cont();
-    expect(b.journal.profil.pop()).toEqual({ temps_reponse: 'moins' });
+    choix('seances', 3); choix('temps', 'moins'); cont();            // 15/12/2026 : les jours se posent sur l'écran du temps
+    expect(b.journal.profil.pop()).toEqual({ temps_reponse: 'moins', seances_par_semaine: 3 });
     expect(b.ecran()).toBe('coach');
 
     choix('coach', 'carnet'); cont();
@@ -261,9 +261,9 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     b.ctx.questionnaire.ecran = 'temps';
     b.appel('rendreQuestionnaire()');
     const choix = (c, v) => b.actions().surChoix(c, v);
-    choix('temps', 'moins'); choix('dureeMoins', 45);
+    choix('seances', 3); choix('temps', 'moins'); choix('dureeMoins', 45);
     b.actions().surContinuer();
-    expect(b.journal.profil.pop()).toEqual({ temps_reponse: 'moins', duree_seance_min: 45 });
+    expect(b.journal.profil.pop()).toEqual({ temps_reponse: 'moins', duree_seance_min: 45, seances_par_semaine: 3 });
     expect(b.ctx.questionnaire.rep.duree).toBe(45);                 // la durée écrite est celle du brouillon
     // On revient sur l'écran du temps (« Retour », ou « changer » au récapitulatif) et on change de réponse.
     b.ctx.questionnaire.ecran = 'temps';
@@ -445,17 +445,18 @@ describe('60-2a — la durée visée de l’écran « Temps et matériel »', ()
     feuille.surChoix(60);
     expect(b.journal.profil).toEqual([]);
     expect(b.ctx.questionnaire.rep.duree).toBe(60);
+    b.actions().surChoix('seances', 3);                              // 15/12 : les jours sont sur l'écran du temps
     b.actions().surContinuer();
-    expect(b.journal.profil.pop()).toEqual({ duree_seance_min: 60 });
+    expect(b.journal.profil.pop()).toEqual({ duree_seance_min: 60, seances_par_semaine: 3 });
   });
 
   test('DISCRIMINANT — la médiane montrée n’est pas une réponse : « Continuer » sans y toucher n’écrit pas la durée', () => {
     const b = bac({ faits: { seances: 5, depuis: new Date(2026, 9, 1), rythme: 3, dureeMin: 75, maximums: [], autres: [] } });
     b.appel('ouvrirQuestionnaire()');
     b.ctx.questionnaire.ecran = 'temps';
-    b.actions().surChoix('temps', 'max');
+    b.actions().surChoix('temps', 'max'); b.actions().surChoix('seances', 3);
     b.actions().surContinuer();
-    expect(b.journal.profil.pop()).toEqual({ temps_reponse: 'max' });
+    expect(b.journal.profil.pop()).toEqual({ temps_reponse: 'max', seances_par_semaine: 3 });
   });
 });
 
@@ -722,12 +723,12 @@ describe('60-2a — le routage d’entrée et la vue', () => {
 // ═══ 60-3 — L'ÉCRAN 8 ET LA FEUILLE « TES SÉANCES QUI REVIENNENT » ══════════
 describe('60-3 — l’écran 8, seulement sans routine, et la feuille après « Commencer »', () => {
   // Jusqu'à l'écran « Temps » : les réponses obligatoires, rien d'autre.
-  const jusquAuTemps = (b) => {
+  const jusquAuTemps = (b, tot = 'deduit') => {
     const cont = () => b.actions().surContinuer();
     const choix = (c, v) => b.actions().surChoix(c, v);
     choix('depuis', '1_a_3_ans'); choix('notees', 'non'); cont();
-    // 15/12 (voie tôt) : « Ton programme » peut venir tôt ; on y prend « Garder ce que je fais » (sauf option `programmeTot: false`).
-    const pas = () => { if (b.ecran() === 'programme') choix('programme', 'deduit'); cont(); };
+    // 15/12 (voie tôt) : « Ton programme » peut venir tôt ; on y prend « Garder ce que je fais » (ou `tot`).
+    const pas = () => { if (b.ecran() === 'programme') choix('programme', tot); cont(); };
     for (let n = 0; b.ecran() !== 'but' && n < 12; n++) pas();
     choix('objectif', 'force'); choix('phase', 'maintien'); cont();
     for (let n = 0; b.ecran() !== 'temps' && n < 12; n++) pas();
@@ -743,18 +744,25 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(lue.journal.chargements).toBeUndefined();
   });
 
-  test('aucune routine : « Temps » mène à « Ton programme » ; « Garder ce que je fais » s’écrit, puis la feuille s’ouvre APRÈS « Commencer »', async () => {
+  test('voie tôt : des séances et aucune routine, « Ton programme » vient juste après « Ce que je sais »', () => {
+    const b = bac({ routines: [] });
+    b.appel('ouvrirQuestionnaire()');
+    b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
+    expect(b.ecran()).toBe('sait');
+    b.actions().surContinuer();
+    expect(b.ecran()).toBe('programme');
+    expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['deduit', 'moi', 'construis']);
+    b.actions().surContinuer();                                      // « Continuer » éteint sans chemin
+    expect(b.ecran()).toBe('programme');
+  });
+
+  test('aucune routine : « Garder ce que je fais » s’écrit tôt, saute les jours et les priorités ; la feuille s’ouvre APRÈS « Commencer »', async () => {
     const b = bac({ routines: [] });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
-    expect(b.vueCourante().progression.total).toBe(11);
-    cont();
-    expect(b.ecran()).toBe('programme');
-    expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['deduit', 'moi', 'construis']);
-    cont();                                                          // « Continuer » éteint sans chemin
-    expect(b.ecran()).toBe('programme');
-    choix('programme', 'deduit'); cont();
-    expect(b.journal.profil.pop()).toEqual({ programme_choix: 'deduit' });
+    expect(b.journal.profil.some((c) => c.programme_choix === 'deduit')).toBe(true);
+    expect(b.vueCourante().progression.total).toBe(10);              // « Ton programme » compté, les priorités retirées
+    cont();                                                          // pas de jours à demander : « Garder » les saute
     expect(b.ecran()).toBe('coach');
     choix('coach', 'normal'); cont();
     expect(b.ecran()).toBe('recap');
@@ -769,10 +777,9 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
   test('« Je crée mes routines moi-même » : Saisie (la bibliothèque), pas de feuille', async () => {
     const b = bac({ routines: [] });
     b.appel('ouvrirQuestionnaire()');
-    const { cont, choix } = jusquAuTemps(b);
-    cont();
-    choix('programme', 'moi'); cont();
-    expect(b.journal.profil.pop()).toEqual({ programme_choix: 'moi' });
+    const { cont, choix } = jusquAuTemps(b, 'moi');
+    expect(b.journal.profil.some((c) => c.programme_choix === 'moi')).toBe(true);
+    choix('seances', 3); cont();
     choix('coach', 'normal'); cont();
     await b.actions().surContinuer();
     expect(b.journal.saisie).toBe(1);
@@ -798,7 +805,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
     expect(b.vueCourante().progression.total).toBe(11);
-    cont();
+    choix('seances', 4); cont();                                     // sans séance : le programme reste après le temps
     expect(b.ecran()).toBe('programme');
     expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['moi', 'construis']);
     choix('programme', 'moi'); cont();
@@ -814,7 +821,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const b = bac({ routines: [], seances: [] });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
-    cont();
+    choix('seances', 3); cont();
     choix('programme', 'moi'); cont();
     choix('coach', 'normal'); cont();
     b.ctx.questionnaire.rep.programme = 'deduit';
@@ -825,23 +832,18 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
   // ═══ 60-4 — « Construis-le-moi » : l'écran 8b dans le parcours ═══════════════
   const faitsAvecRythme = (rythme) => ({ seances: 30, depuis: new Date(2026, 4, 1), rythme, dureeMin: null, maximums: [], autres: [] });
 
-  test('⚠️ 60-4 — « Construis-le-moi » ouvre l’écran 8b : jours pré-cochés par le rythme, écriture, récapitulatif', async () => {
+  test('⚠️ 60-4 — « Construis-le-moi » : les jours sont sur l’écran du temps, pré-cochés par le rythme, écriture, récapitulatif', async () => {
     const b = bac({ routines: [], faits: faitsAvecRythme(3.4) });
     b.appel('ouvrirQuestionnaire()');
-    const { cont, choix } = jusquAuTemps(b);
-    cont();
-    expect(b.ecran()).toBe('programme');
-    expect(b.vueCourante().progression.total).toBe(11);
-    choix('programme', 'construis');
-    expect(b.vueCourante().progression.total).toBe(12);                    // la barre compte 8b dès le choix
-    cont();
-    expect(b.journal.profil.pop()).toEqual({ programme_choix: 'construis' });
-    expect(b.ecran()).toBe('construit');
+    const { cont, choix } = jusquAuTemps(b, 'construis');
+    expect(b.journal.profil.some((c) => c.programme_choix === 'construis')).toBe(true);
+    expect(b.vueCourante().progression.total).toBe(11);                    // plus d'écran 8b dans le parcours complet
+    expect(b.ecran()).toBe('temps');
     expect(b.ctx.questionnaire.rep.seances).toBe(3);                       // le rythme montré à l'écran 3a, arrondi
     expect(b.vueCourante().bouton.actif).toBe(true);
     choix('seances', 4);
     cont();
-    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 4 });       
+    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 4 });
     expect(b.ecran()).toBe('coach');
     choix('coach', 'normal'); cont();
     expect(b.ecran()).toBe('recap');
@@ -857,10 +859,9 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     for (const [choixProgramme, retrouver, apercu] of [['deduit', 1, undefined], ['construis', undefined, 1], ['moi', undefined, undefined]]) {
       const b = bac({ routines: [], faits: faitsAvecRythme(3), seances: [{ id: 's1' }] });
       b.appel('ouvrirQuestionnaire()');
-      const { cont, choix } = jusquAuTemps(b);
+      const { cont, choix } = jusquAuTemps(b, choixProgramme);
+      if (choixProgramme !== 'deduit') choix('seances', 3);
       cont();
-      choix('programme', choixProgramme); cont();
-      if (b.ecran() === 'construit') { choix('seances', 3); cont(); }
       choix('coach', 'normal'); cont();
       expect(b.ecran()).toBe('recap');
       await b.actions().surContinuer();
@@ -872,10 +873,8 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const b = bac({ routines: [], faits: faitsAvecRythme(2),
                     profil: { id: 'u1', questionnaire_fait_le: null, seances_par_semaine: 5 } });
     b.appel('ouvrirQuestionnaire()');
-    const { cont, choix } = jusquAuTemps(b);
-    cont();
-    choix('programme', 'construis'); cont();
-    expect(b.ecran()).toBe('construit');
+    const { cont } = jusquAuTemps(b, 'construis');
+    expect(b.ecran()).toBe('temps');
     expect(b.ctx.questionnaire.rep.seances).toBe(5);
     const avant = b.journal.profil.length;
     cont();
@@ -883,46 +882,41 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(b.journal.profil).toHaveLength(avant);                          // jours inchangés : rien à écrire
   });
 
-  test('sans jours déclarés ni rythme : rien n’est pré-coché, « Continuer » attend', () => {
+  test('sans jours déclarés ni rythme : rien n’est pré-coché, « Continuer » attend sur l’écran du temps', () => {
     const b = bac({ routines: [], seances: [], faits: faitsAvecRythme(null) });
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
-    cont();
-    choix('programme', 'construis'); cont();
-    expect(b.ecran()).toBe('construit');
+    expect(b.ecran()).toBe('temps');
     expect(b.ctx.questionnaire.rep.seances).toBeNull();
     expect(b.vueCourante().bouton.actif).toBe(false);
     cont();
-    expect(b.ecran()).toBe('construit');                                   // éteint : le geste ne passe pas
+    expect(b.ecran()).toBe('temps');                                       // éteint : le geste ne passe pas
     choix('seances', 6);
     expect(b.vueCourante().bouton.actif).toBe(true);
   });
 
-  test('« Retour » depuis l’écran 8b ramène à l’écran 8 sans rien écrire', () => {
+  test('« Retour » depuis l’écran du temps ramène à l’écran d’avant sans rien écrire', () => {
     const b = bac({ routines: [], faits: faitsAvecRythme(3) });
     b.appel('ouvrirQuestionnaire()');
-    const { cont, choix } = jusquAuTemps(b);
-    cont();
-    choix('programme', 'construis'); cont();
+    jusquAuTemps(b, 'construis');
     const avant = b.journal.profil.length;
     b.actions().surRetour();
-    expect(b.ecran()).toBe('programme');
+    expect(b.ecran()).toBe('priorites');
     expect(b.journal.profil).toHaveLength(avant);
   });
 
-  test('⚠️ 60-4 — changer « Programme » vers « Construis-le-moi » depuis le récapitulatif : l’écran 8b d’abord, PUIS le récapitulatif', () => {
-    const b = bac({ routines: [], faits: faitsAvecRythme(3) });
+  test('⚠️ 60-4 — changer « Programme » vers « Construis-le-moi » depuis le récapitulatif, sans jours : l’écran du temps d’abord, PUIS le récapitulatif', () => {
+    const b = bac({ routines: [], faits: faitsAvecRythme(null) });
     b.appel('ouvrirQuestionnaire()');
-    const { cont, choix } = jusquAuTemps(b);
+    const { cont, choix } = jusquAuTemps(b);                               // « Garder » : aucun jour demandé
     cont();
-    choix('programme', 'moi'); cont();
     choix('coach', 'normal'); cont();
     expect(b.ecran()).toBe('recap');
     b.actions().surChanger('programme');
     expect(b.ecran()).toBe('programme');
     choix('programme', 'construis'); cont();
-    expect(b.ecran()).toBe('construit');                                   // pas directement le récapitulatif
-    cont();
+    expect(b.ecran()).toBe('temps');                                       // pas directement le récapitulatif
+    choix('seances', 3); cont();
     expect(b.ecran()).toBe('recap');
     const ligne = b.vueCourante().blocs[0].lignes.filter((l) => l.libelle === 'Programme')[0];
     expect(ligne.valeur).toBe('Construis-le-moi · 3\u00a0jours');
@@ -935,8 +929,8 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
   test('les routines inconnues (hors ligne) : pas d’écran 8', () => {
     const b = bac();
     b.appel('ouvrirQuestionnaire()');
-    const { cont } = jusquAuTemps(b);
-    cont();
+    const { cont, choix } = jusquAuTemps(b);
+    choix('seances', 3); cont();
     expect(b.ecran()).toBe('coach');
   });
 });
@@ -1010,6 +1004,7 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
       const e = b.ecran();
       if (e === 'but') { b.actions().surChoix('objectif', 'muscle'); b.actions().surChoix('phase', 'maintien'); }
       if (e === 'coach') b.actions().surChoix('coach', 'normal');
+      if (e === 'temps') b.actions().surChoix('seances', 3);
       b.actions().surContinuer();
       if (b.ecran() !== e) vus.push(b.ecran());
     }

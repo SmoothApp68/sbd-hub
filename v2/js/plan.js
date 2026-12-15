@@ -4097,7 +4097,7 @@
   // 09/12/2026 (déc. 162, I283) — le seuil de chaque exercice : celui des compteurs figés des autres séances (`Moteur.pasDesCompteurs`), remplacé
   // par le compteur vivant des exercices de la séance qui s'ouvre. `{ exercice: pas }`.
   function pasDesExercices(e, esc, consignes) {
-    var pas = Moteur().pasDesCompteurs(esc.compteurs || [], !!e && e.debutant === true);
+    var pas = Moteur().pasDesCompteurs(esc.compteurs || [], !!e && e.debutant === true, e && typeof e.anciennete === 'string' ? e.anciennete : null);
     Object.keys(consignes || {}).forEach(function (slug) {
       var c = consignes[slug];
       if (c && c.compteur && typeof c.compteur.compteur === 'number') pas[slug] = Moteur().pasDuCompteur(c.compteur);

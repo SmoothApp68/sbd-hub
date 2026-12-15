@@ -64,6 +64,9 @@
   // sous-estime sa réserve (son « 0 » vaut souvent 3-4, Steele 2017) : sa réserve HAUTE reste un signal sûr (le test), sa
   // réserve BASSE n'arrête pas la montée.
   var debutantEnCours = false;
+  // 15/12/2026 — L'ANCIENNETÉ de la personne (`profiles.anciennete`), un drapeau du module comme `debutantEnCours`, pour la même raison : le seuil de stagnation se lit sur des chemins
+  // que le rejeu du compteur traverse en profondeur. `options.anciennete` (une clé de `ANCIENNETES`) ; `null` : inconnue (la fenêtre d'avant, 21 jours).
+  var ancienneteEnCours = null;
   // CHANTIER « PREMIÈRE SÉANCE SÛRE » PR 4a (MOTEUR §9.26 bis) — LA POPULATION PROTÉGÉE (65 ans et plus connus, débutants, objectif Forme),
   // un drapeau du module comme `debutantEnCours`, pour la même raison : la garde par réserve se lit sur des chemins que la consigne traverse
   // en profondeur (le rejeu du compteur, la consigne de chaque séance passée). L'app le donne une fois (`options.protegee`).
@@ -90,14 +93,17 @@
     var aProt = !!options && typeof options.protegee === 'boolean';
     var aFam = !!options && options.famille !== undefined;
     var aP65 = !!options && typeof options.plus65 === 'boolean';
-    if (!aDeb && !aPru && !aProt && !aFam && !aP65) return calcul();
+    var aAnc = !!options && options.anciennete !== undefined;
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc) return calcul();
+    var avantAnc = ancienneteEnCours;
     var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
     if (aP65) plus65EnCours = options.plus65;
+    if (aAnc) ancienneteEnCours = typeof options.anciennete === 'string' && options.anciennete ? options.anciennete : null;
     if (aDeb) debutantEnCours = options.debutant;
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; ancienneteEnCours = avantAnc; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -7534,7 +7540,7 @@
   function cleDuContrat(groupes, etat, mesure, options) {
     var o = options || {};
     try {
-      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, protegeeEnCours, o.protegee === true, plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), groupes],
+      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), groupes],
         function (k, v) { return v === undefined ? '\u0000u' : v; });
     } catch (e) { return null; }
   }
@@ -7864,11 +7870,19 @@
   // l'exercice sans rythme connu, une séance par semaine). Le réglage (Franc, Normal, Prudent ; Me pousser, Me ménager) ne le module pas (déc. 139).
   // 21 jours : une CONVENTION de l'app (aucune étude ne le fixe sur un exercice) ; la mesure M-2 (09/12/2026) a tenu la règle.
   var FENETRE_STAGNATION_JOURS = 21;
-  function seuilDeStagnation(ecart, debutant) {
+  // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — la fenêtre suit l'ancienneté ») — LA FENÊTRE DE STAGNATION SUIT L'ANCIENNETÉ : 21 jours jusqu'à 3 ans de pratique, 28 jours de
+  // 3 à 5 ans, 42 jours au-delà (le progrès ralentit avec l'ancienneté : une absence de progrès se juge sur plus longtemps). CONVENTION de l'app, aucune étude ne la fixe ; l'ancienneté inconnue garde 21.
+  // UNE table ; le plancher reste 4 séances (`SEUIL_COMPTEUR`) et le débutant garde 4.
+  var FENETRES_DE_STAGNATION = Object.freeze({ moins_1_an: 21, '1_a_3_ans': 21, '3_a_5_ans': 28, plus_5_ans: 42 });
+  function fenetreDeStagnation(anciennete) {
+    var a = typeof anciennete === 'string' ? anciennete : ancienneteEnCours;
+    return Object.prototype.hasOwnProperty.call(FENETRES_DE_STAGNATION, a) ? FENETRES_DE_STAGNATION[a] : FENETRE_STAGNATION_JOURS;
+  }
+  function seuilDeStagnation(ecart, debutant, anciennete) {
     if (debutant === true) return SEUIL_COMPTEUR;
     var e = nombre(ecart);
     if (e === null || !(e > 0)) return SEUIL_COMPTEUR;
-    return Math.max(SEUIL_COMPTEUR, Math.ceil(FENETRE_STAGNATION_JOURS / e - 1e-9));
+    return Math.max(SEUIL_COMPTEUR, Math.ceil(fenetreDeStagnation(anciennete) / e - 1e-9));
   }
   // Le seuil que PORTE un compteur (`compteurDe` le pose) ; un compteur sans seuil (un pari d'avant, une démonstration) garde 4.
   function pasDuCompteur(c) {
@@ -7877,7 +7891,7 @@
   }
   // Le seuil de chaque exercice lu dans les compteurs figés des paris (leurs dates de séance) : pour les AUTRES exercices que celui qui s'ouvre
   // (le blocage généralisé), dont le compteur vivant n'est pas rejoué. `{ exercice: pas }`.
-  function pasDesCompteurs(compteurs, debutant) {
+  function pasDesCompteurs(compteurs, debutant, anciennete) {
     var par = {}, sortie = {};
     (compteurs || []).forEach(function (x) {
       var t = x && x.exercice ? instant(x.debut) : null;
@@ -7885,7 +7899,7 @@
     });
     Object.keys(par).forEach(function (slug) {
       var e = ecartsDesJours(par[slug].sort(function (a, b) { return a - b; }));
-      sortie[slug] = seuilDeStagnation(e === null ? null : Modele().mediane(e), debutant === true);
+      sortie[slug] = seuilDeStagnation(e === null ? null : Modele().mediane(e), debutant === true, anciennete);
     });
     return sortie;
   }
@@ -15225,6 +15239,7 @@
     pasDuCompteur: pasDuCompteur,
     pasDesCompteurs: pasDesCompteurs,
     FENETRE_STAGNATION_JOURS: FENETRE_STAGNATION_JOURS,
+    FENETRES_DE_STAGNATION: FENETRES_DE_STAGNATION,
     compteurDe: compteurDe,
     consigneDeLaSeance: consigneDeLaSeance,
     finEffective: finEffective,

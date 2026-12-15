@@ -4731,6 +4731,14 @@ Sources : la médiane des chauffes d'UNE seule série des comptes (62 à 67 % de
 
 Test : `tests/unit/v2-chauffe-seule-65.test.js`.
 
+## Delta du 15/12/2026 — la fenêtre de stagnation suit l'ancienneté
+
+Décision d'Aurélien (15/12). Le seuil de l'escalier (I283) était N = max(4, ⌈21 jours ÷ écart habituel⌉). La fenêtre de 21 jours devient une table par ancienneté (`Moteur.FENETRES_DE_STAGNATION`) : **21 jours jusqu'à 3 ans de pratique** (moins d'un an, 1 à 3 ans), **28 jours de 3 à 5 ans**, **42 jours au-delà de 5 ans**. Le progrès ralentit avec l'ancienneté : une absence de progrès se juge sur plus longtemps. CONVENTION de l'app [K] (aucune étude ne fixe ces fenêtres).
+
+- Plancher inchangé (4 séances), le débutant reste à 4, une ancienneté inconnue garde 21 jours (le comportement d'avant). Le réglage ne module toujours pas le seuil.
+- L'ancienneté arrive par le même chemin que le débutant : `options.anciennete` (drapeau de module `ancienneteEnCours`), `entrees.anciennete` du plan (`pasDesCompteurs`). Elle ne se gèle pas avec la séance : la garde monotone (« jamais à la baisse au cours d'un épisode ») empêche un changement d'ancienneté de faire reculer un seuil déjà porté.
+- Exemple, une séance tous les 3,5 jours : 6 séances (sous 3 ans), 8 (3 à 5 ans), 12 (plus de 5 ans).
+- Test : `tests/unit/v2-escalier-21-jours.test.js`.
 ### Delta du 15/12/2026 — « Ton matériel » : la personne dit comment elle note la charge (§10.1, v2_164, PR C2a)
 
 Constat : la colonne `profiles.reglages_exercices` (C1) n'avait aucun écran. Règle (décision d'Aurélien, maquette « poulie / appoints » v5) : la fiche d'un exercice aux haltères ou à la poulie (charge × reps) porte une ligne « Charge notée : … » et un bouton « Changer » ; la feuille « Ton matériel » pose UNE question (haltères : les deux ensemble ou un seul ; poulie : une pile ou le total des deux câbles). Ce qui est dit l'emporte sur la liste du catalogue, « Revenir au réglage d'origine » l'efface ; les autres clés du réglage sont gardées.

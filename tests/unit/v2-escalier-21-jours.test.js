@@ -253,3 +253,30 @@ describe('I283 — le plan lit le seuil du compteur', () => {
     expect(erreurs(maigre, e).join(' ')).toMatch(/un entier d’au moins 4/);
   });
 });
+
+// 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — la fenêtre suit l'ancienneté ») — 21 jours jusqu'à 3 ans, 28 jours de 3 à 5 ans, 42 jours au-delà ; plancher 4 ; débutant 4.
+describe('la fenêtre de stagnation suit l’ancienneté', () => {
+  test('21 · 28 · 42 jours selon l’ancienneté, au rythme de 3,5 jours', () => {
+    expect(M.seuilDeStagnation(3.5, false, '1_a_3_ans')).toBe(6);
+    expect(M.seuilDeStagnation(3.5, false, '3_a_5_ans')).toBe(8);
+    expect(M.seuilDeStagnation(3.5, false, 'plus_5_ans')).toBe(12);
+  });
+  test('ancienneté inconnue : la fenêtre d’avant (21 jours) ; le débutant et le plancher gardent 4', () => {
+    expect(M.seuilDeStagnation(3.5, false, null)).toBe(6);
+    expect(M.seuilDeStagnation(3.5, false, 'inconnue')).toBe(6);
+    expect(M.seuilDeStagnation(3.5, true, 'plus_5_ans')).toBe(4);
+    expect(M.seuilDeStagnation(14, false, 'plus_5_ans')).toBe(4);   // 42 ÷ 14 = 3 → plancher
+    expect(M.seuilDeStagnation(7, false, 'plus_5_ans')).toBe(6);
+  });
+  test('le compteur le porte : une séance tous les 3,5 jours, 6 sous 3 ans, 12 au-delà de 5 ans', () => {
+    const jours = tous(3.5, 14);
+    expect(rejeu(jours, { anciennete: '1_a_3_ans' }).pas).toBe(6);
+    expect(rejeu(jours, { anciennete: 'plus_5_ans' }).pas).toBe(12);
+    expect(rejeu(jours, {}).pas).toBe(6);
+  });
+  test('les compteurs figés des autres séances lisent la même fenêtre (`pasDesCompteurs`)', () => {
+    const cs = [0, 3, 7, 10, 14, 17].map((n) => ({ exercice: 'squat', debut: jour(n) }));
+    const a = M.pasDesCompteurs(cs, false, null).squat, b = M.pasDesCompteurs(cs, false, 'plus_5_ans').squat;
+    expect(b).toBeGreaterThan(a);
+  });
+});

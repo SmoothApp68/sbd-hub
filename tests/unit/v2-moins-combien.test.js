@@ -21,6 +21,7 @@ require('../../v2/js/moteur.js');
 require('../../v2/js/rendu.js');
 const Profil = require('../../v2/js/profil.js');
 const Q = require('../../v2/js/questionnaire.js');
+require('../../v2/js/generateur.js');
 const R = () => window.THRendu;
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -123,16 +124,16 @@ describe('l’écran 7 : les puces s’ouvrent juste sous « Moins en ce moment 
   });
 
   test('187 (A6) — le titre est la question, jamais la durée dite comme un fait : une puce touchée ne le change pas', () => {
-    expect(sp(vue({ temps: 'moins', dureeMoins: 45 }).titre)).toBe('Combien de temps pour t’entraîner, en ce moment ?');
+    expect(sp(vue({ temps: 'moins', dureeMoins: 45 }).titre)).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
     // Sans historique, les puces de la durée viennent d'abord ; la matière (le matériel) se répond à « Où tu t’entraînes ? ».
     const sans = vue({ temps: 'moins', dureeMoins: 45 }, null);
-    expect(sans.titre).toBe('Combien de temps pour t’entraîner, en ce moment ?');
-    expect(puces(sans)).toEqual(['duree']);
+    expect(sans.titre).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
+    expect(puces(sans)).toEqual(['seances', 'duree']);   // 15/12/2026 : les jours d'abord
   });
 
   test('« Continuer » reste actif avec ou sans puce (la réponse n’a simplement pas de durée)', () => {
-    expect(vue({ temps: 'moins' }).bouton.actif).toBe(true);
-    expect(vue({ temps: 'moins', dureeMoins: 60 }).bouton.actif).toBe(true);
+    expect(vue({ temps: 'moins', seances: 3 }).bouton.actif).toBe(true);   // les jours (15/12/2026) sont pré-cochés en vrai
+    expect(vue({ temps: 'moins', dureeMoins: 60, seances: 3 }).bouton.actif).toBe(true);
   });
 
   test('le récapitulatif dit la puce (« 60 min · j’ai moins de temps… »), jamais l’habituelle quand rien ne l’écrit', () => {

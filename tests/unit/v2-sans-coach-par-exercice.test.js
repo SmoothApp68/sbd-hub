@@ -147,9 +147,8 @@ describe('le plan — le silence', () => {
 });
 
 describe('le moteur — la neutralité, sans fait de douleur', () => {
-  test('seanceSansCoach lit sets.sans_coach ET sets.douleur ; seanceDouloureuse ne lit que la douleur', () => {
-    expect(M.seanceDouloureuse([{ sans_coach: true }])).toBe(false);
-    expect(M.seanceDouloureuse([{ douleur: true }])).toBe(true);
+  test('seanceSansCoach lit sets.sans_coach ET sets.douleur (donnée d’avant) ; plus aucun fait de douleur', () => {
+    expect(M.seanceDouloureuse).toBeUndefined();
   });
 });
 
@@ -183,16 +182,15 @@ describe('la carte de reprise — « Sans coach cette fois » pose `sans_coach`,
     const contratDe = (derniere) => M.contratDe([sd('01'), sd('08', { douleur: true }), sd('15', derniere)], null, null, { equipement: 'barre' });
     const apres = contratDe({ sans_coach: true });
     const ancien = contratDe({ douleur: true });
-    expect(apres.map((s) => s.douleur === true)).toEqual([false, true, false]);
+    expect(apres.map((s) => s.douleur === true)).toEqual([false, false, false]);   // « J'ai mal » retiré (15/12/2026) : aucune série ne fait plus un fait de douleur
     expect(M.carteReprise(apres.map((s) => s.douleur === true))).toBe(false);
-    expect(M.carteReprise(ancien.map((s) => s.douleur === true))).toBe(true);
+    expect(ancien.every((s) => s.douleur !== true)).toBe(true);
     // la séance « sans coach » reste neutre pour la charge (aucun vote), sans être un fait de douleur
     expect(apres[2].sansCoach).toBe(true);
     expect(apres[2].douleur).not.toBe(true);
   });
 
   test('la douleur d’hier reste un fait : `douleurRecente` et la phrase du kiné ne lisent que `douleur`', () => {
-    expect(M.seanceDouloureuse([{ sans_coach: true }])).toBe(false);
-    expect(M.seanceDouloureuse([{ douleur: true }, { sans_coach: true }])).toBe(true);
+    expect(M.seanceDouloureuse).toBeUndefined();
   });
 });

@@ -733,3 +733,13 @@ Décision d'Aurélien (11/12/2026, maquette https://claude.ai/artifact/8jfKgJkHQ
 - **Ce qui ne change pas.** Les écrans, leurs écritures et leurs règles de visibilité ; « Plus tard » ne perd rien ; la reprise (`Questionnaire.reprise`) part du premier écran sans réponse dans le NOUVEL ordre (après le parcours court, « Toi » et « But » qui n'ont pas livré sexe et phase reviennent avant les zones raides).
 - **Pas dans ce delta** (second chantier) : le programme demandé tôt quand des séances existent, le regroupement des jours et de la durée.
 - **Tests.** `v2-questionnaire`, `v2-questionnaire-ecran` ; banc `questionnaire` (écrans 3b et 3d déplacés après l'objectif) et `R60`.
+
+### 8.zzz Delta du 15/12/2026 — la voie tôt et les jours avec la durée
+
+Décision d'Aurélien (15/12/2026, carte « Les deux, en gardant la salle »), second chantier de la maquette du 11/12.
+
+- **La voie tôt.** Avec des séances (historique autre que « débutant ») et AUCUNE routine, « Ton programme » vient juste après « Ce que je sais » (`Questionnaire.voieTot`). Sans séance, ou avec des routines, il reste après le temps.
+- **Les jours sur l'écran du temps.** Le parcours complet n'a plus d'écran « Construis-le-moi » (8b) : « Combien de jours par semaine, réalistement, et combien de temps ? » pose les jours (pré-cochés depuis le profil ou le rythme, jamais inventés) puis la durée ; « Continuer » attend les jours (`joursAuTemps`). Le parcours court et « Refaire mon programme » gardent leurs écrans. Si le chemin « Construis-le-moi » est choisi du récapitulatif sans jours, l'app ramène à l'écran du temps.
+- **« Garder ce que je fais ».** Il saute les jours et les priorités, mais GARDE la salle (le matériel filtre les exercices et fixe le pas de charge). Les priorités se règlent plus tard dans le Profil.
+- **Pas ajouté.** Les phrases du débutant et de Forme sous les jours : l'aperçu les porte déjà (aucun doublon).
+- **Tests.** `v2-questionnaire`, `v2-moins-combien`, `v2-volume-question` ; banc `questionnaire`, `R60`.

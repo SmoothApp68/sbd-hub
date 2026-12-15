@@ -288,13 +288,15 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: null })).not.toContain('programme');
     // ⚠️ DISCRIMINANT — une routine, et l'écran n'existe pas.
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: true })).not.toContain('programme');
+    // 15/12/2026 (voie tôt) : avec des séances et sans routine, le chemin du programme suit « Ce que je sais ».
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: false })).toEqual(
-      ['anciennete', 'sait', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'coach', 'recap']);
+      ['anciennete', 'sait', 'programme', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'coach', 'recap']);
     // La barre le compte quand il est là, et seulement alors.
     const v = ids({ aDesSeances: true, historique: 'import', aDesRoutines: false });
     expect(Q.progression(v, 'recap')).toEqual({ rang: 10, total: 11, pourcent: 100 });
-    expect(Q.ecranSuivant(v, 'temps')).toBe('programme');
-    expect(Q.ecranPrecedent(v, 'coach')).toBe('programme');
+    expect(Q.ecranSuivant(v, 'sait')).toBe('programme');
+    expect(Q.ecranSuivant(v, 'programme')).toBe('toi');
+    expect(Q.ecranPrecedent(v, 'coach')).toBe('temps');
   });
   test('⚠️ 60-4 — les TROIS cas de QUESTIONNAIRE §3 : une routine · aucune routine et aucune séance · aucune routine et des séances', () => {
     const programme = (ctx) => ids(ctx).indexOf('programme') >= 0;
@@ -316,19 +318,23 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
     // Les routines pas encore lues (hors ligne) : l'écran n'existe toujours pas.
     expect(programme({ aDesSeances: false, historique: 'import', aDesRoutines: null })).toBe(false);
   });
-  test('60-4 — l’écran 8b ne vient qu’avec « Construis-le-moi », juste après l’écran 8', () => {
+  test('15/12/2026 — l’écran 8b n’est plus du parcours complet (les jours sont sur l’écran du temps) ; « Garder ce que je fais » saute les priorités', () => {
     const base = { aDesSeances: true, historique: 'import', aDesRoutines: false };
-    ['deduit', 'moi', null, undefined].forEach((programme) => {
+    ['deduit', 'moi', 'construis', null, undefined].forEach((programme) => {
       expect(ids(Object.assign({ programme }, base))).not.toContain('construit');
     });
-    const v = ids(Object.assign({ programme: 'construis' }, base));
-    expect(v).toEqual(['anciennete', 'sait', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'construit', 'coach', 'recap']);
-    expect(Q.ecranSuivant(v, 'programme')).toBe('construit');
-    expect(Q.ecranSuivant(v, 'construit')).toBe('coach');
-    expect(Q.progression(v, 'recap')).toEqual({ rang: 11, total: 12, pourcent: 100 });
-    // Une routine : ni l'écran 8 ni le 8b, quel que soit le choix déjà en base.
-    expect(ids(Object.assign({}, base, { programme: 'construis', aDesRoutines: true }))).not.toContain('construit');
-    expect(ids(Object.assign({}, base, { programme: 'construis', aDesRoutines: null }))).not.toContain('construit');
+    // DISCRIMINANT — seule la voie « Garder » retire les priorités ; la salle reste (d'autres écrans la lisent).
+    expect(ids(Object.assign({ programme: 'deduit' }, base))).toEqual(['anciennete', 'sait', 'programme', 'toi', 'but', 'salle', 'raides', 'temps', 'coach', 'recap']);
+    ['moi', 'construis'].forEach((programme) => expect(ids(Object.assign({ programme }, base))).toContain('priorites'));
+    // Sans séance, ou avec une routine : « Garder » n'existe pas, les priorités restent et le programme garde sa place d'avant.
+    const sans = ids({ aDesSeances: false, historique: 'import', aDesRoutines: false, programme: 'deduit' });
+    expect(sans).toContain('priorites');
+    expect(sans.indexOf('programme')).toBeGreaterThan(sans.indexOf('temps'));
+    expect(ids(Object.assign({}, base, { programme: 'deduit', aDesRoutines: true }))).toContain('priorites');
+    // Le parcours court ne change pas.
+    expect(Q.voieTot({ aDesSeances: true, historique: 'import', aDesRoutines: false })).toBe(true);
+    expect(Q.voieTot({ aDesSeances: true, historique: 'debutant', aDesRoutines: false })).toBe(false);
+    expect(Q.voieTot({ aDesSeances: true, historique: 'import', aDesRoutines: null })).toBe(false);
   });
   test('la barre compte les écrans visibles : 0 % au premier, 100 % au dernier', () => {
     const v = ids({ aDesSeances: true, historique: 'import' });
@@ -355,9 +361,13 @@ describe('60-2a — « Continuer » : obligatoire aux écrans 2, 5 et 9, actif a
     expect(Q.ecranPret('coach', { coach: 'carnet' })).toBe(true);
   });
   test('tous les autres : actif sans réponse (priorités et temps comprises)', () => {
-    ['sait', 'salle', 'raides', 'recente', 'toi', 'priorites', 'temps', 'recap'].forEach((id) => {
+    ['sait', 'salle', 'raides', 'recente', 'toi', 'priorites', 'recap'].forEach((id) => {
       expect(Q.ecranPret(id, {})).toBe(true);
     });
+    // 15/12/2026 : l'écran du temps porte les jours (sauf « Garder ce que je fais ») : « Continuer » les attend.
+    expect(Q.ecranPret('temps', {})).toBe(false);
+    expect(Q.ecranPret('temps', { seances: 4 })).toBe(true);
+    expect(Q.ecranPret('temps', { programme: 'deduit' })).toBe(true);
   });
 });
 
@@ -672,7 +682,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
   test('temps : la durée habituelle est MONTRÉE ; les quatre réponses, sous-lignes au futur ; la durée visée ouvre le Profil', () => {
     const v = vue('temps', { faits: { dureeMin: 75 } });
     // 187 (A6) — la durée n'est plus rendue comme un fait : le titre est la question.
-    expect(v.titre).toBe('Combien de temps pour t’entraîner, en ce moment ?');
+    expect(v.titre).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
     expect(JSON.stringify(v)).not.toMatch(/durent environ/);
     const reponses = blocs(v, 'options')[0].options;
     expect(reponses.map((o) => [o.libelle, o.sous || null])).toEqual([
@@ -682,18 +692,18 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
       ['Ça varie beaucoup', 'Je te montrerai la durée des longues séances']]);
     expect(blocs(v, 'ligne')).toEqual([{ type: 'ligne', cle: 'duree', libelle: 'Durée visée', valeur: '75 min' }]);
     // 187 (A3) — le matériel a quitté cet écran (« Où tu t'entraînes ? »).
-    expect(blocs(v, 'puces')).toEqual([]);
+    expect(blocs(v, 'puces').map((b) => b.cle)).toEqual(['seances']);   // 15/12/2026 : les jours, et rien d'autre
   });
 
   test('temps : SANS durée connue, on la demande (les puces de 3b) ; la durée du profil sert quand il n’y a pas de médiane', () => {
     const sans = vue('temps', { faits: { dureeMin: null } });
-    expect(sans.titre).toBe('Combien de temps pour t’entraîner, en ce moment ?');
-    expect(blocs(sans, 'puces')[0].cle).toBe('duree');
-    expect(blocs(sans, 'puces')[0].titre).toBe('Une séance dure en général');
+    expect(sans.titre).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
+    expect(blocs(sans, 'puces').map((b) => b.cle)).toEqual(['seances', 'duree']);
+    expect(blocs(sans, 'puces')[1].titre).toBe('Une séance dure en général');
     expect(blocs(sans, 'ligne')).toEqual([]);
     const rep = Object.assign(Q.reponsesInitiales({}, {}), { duree: 60 });
     const profil = vue('temps', { faits: { dureeMin: null }, rep });
-    expect(profil.titre).toBe('Combien de temps pour t’entraîner, en ce moment ?');
+    expect(profil.titre).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
     expect(sp(blocs(profil, 'ligne')[0].valeur)).toBe('60 min');
     // La durée VISÉE (la ligne, la feuille, le récapitulatif) : la réponse de la personne
     // d'abord, sinon la médiane. (Inversé le 07/10 : la médiane masquait la réponse.)
@@ -711,12 +721,12 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     // Avec 75 min de médiane et 45 min déjà en base : la ligne dit 45, le titre 75.
     const rep45 = Object.assign(Q.reponsesInitiales({ duree_seance_min: 45 }, {}), {});
     const v = vue('temps', { faits: { dureeMin: 75 }, rep: rep45 });
-    expect(sp(v.titre)).toBe('Combien de temps pour t’entraîner, en ce moment ?');
+    expect(sp(v.titre)).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
     expect(sp(blocs(v, 'ligne')[0].valeur)).toBe('45 min');
     // La personne choisit 60 : la ligne et le récapitulatif disent 60, jamais 75.
     const rep60 = Q.appliquerChoix(rep45, 'duree', 60);
     const v2 = vue('temps', { faits: { dureeMin: 75 }, rep: rep60 });
-    expect(sp(v2.titre)).toBe('Combien de temps pour t’entraîner, en ce moment ?');
+    expect(sp(v2.titre)).toBe('Combien de jours par semaine, réalistement, et combien de temps ?');
     expect(sp(blocs(v2, 'ligne')[0].valeur)).toBe('60 min');
     const lignes = blocs(vue('recap', { faits: { dureeMin: 75 }, rep: Object.assign({}, rep60, { temps: 'max' }) }), 'resume')[0].lignes;
     expect(sp(lignes[3].valeur)).toBe('60 min · c’est mon maximum');
@@ -1018,7 +1028,7 @@ describe('137 — 03 #11 : « Plus » demande les minutes (QUESTIONNAIRE §2, é
     const rep = plus(Q.appliquerChoix(rep0(), 'duree', 60));
     expect(rep.duree).toBeNull();
     expect(Q.champsDeLEcran('temps', rep, {}, { maintenant: MAINTENANT }).champs.duree_seance_min).toBeUndefined();
-    expect(Q.ecranPret('temps', rep)).toBe(true);
+    expect(Q.ecranPret('temps', Object.assign({}, rep, { seances: 3 }))).toBe(true);   // les jours (15/12/2026) : pré-cochés en vrai
   });
   test('une durée déjà au-delà des puces (240 en base) : « Plus » est cochée et le champ la montre', () => {
     const rep = Object.assign(rep0(), { duree: 240 });

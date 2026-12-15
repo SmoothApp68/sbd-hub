@@ -19014,8 +19014,7 @@
     } catch (e) { /* stockage refusé : la carte reste en mémoire pour cette ouverture */ }
   }
   // MOTEUR : jamais pendant une décharge (la semaine allégée ou la décharge planifiée, `semaineAllegeeEnCours`), une semaine de mesure
-  // (`testDesCartes`) ou quand « J'ai mal » est actif (une série marquée dans les 42 jours, `faits.douleursParExercice`, ou dans la
-  // séance ouverte) : l'évaluation attend la prochaine ouverture.
+  // (`testDesCartes`) : l'évaluation attend la prochaine ouverture.
   // …et tant que l'écran du questionnaire est ouvert : la personne y répond sur son niveau. (`questionnaire_fait_le` vide ne bloque pas : les comptes d'avant le questionnaire l'ont vide.)
   function niveauBloque() {
     if (questionnaire) return true;
@@ -19023,9 +19022,7 @@
     if (semaineAllegeeEnCours()) return true;
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
-    var d = faits.douleursParExercice(corpus(), new Date().toISOString());
-    if (Object.keys(d).some(function (k) { return d[k] && d[k].length > 0; })) return true;
-    return !!seance && (seriesDe(seance.id) || []).some(function (x) { return x && x.douleur === true; });
+    return false;
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;
@@ -19349,19 +19346,21 @@
     // 60-4 — « Programme », changé depuis le récapitulatif vers « Construis-le-moi » : l'écran 8b d'abord
     // (les jours, la zone), PUIS le récapitulatif — sans lui, la ligne dirait « Construis-le-moi » sans
     // ses jours et l'aperçu n'aurait rien à construire.
-    var vers8b = q.retourRecap && q.ecran === Questionnaire.PROGRAMME &&
-      visibles.indexOf(Questionnaire.CONSTRUIT) >= 0;
+    // 15/12/2026 — les jours se répondent sur l'écran du temps : « Construis-le-moi » choisi depuis le récapitulatif, sans jours encore
+    // (la voie « Garder ce que je fais » ne les demande pas), renvoie à cet écran.
+    var vers8b = q.retourRecap && q.ecran === Questionnaire.PROGRAMME && q.rep.programme === 'construis' &&
+      !Questionnaire.joursValides(q.rep.seances) && visibles.indexOf(Questionnaire.TEMPS) >= 0;
     var apres = Questionnaire.ecranSuivant(visibles, q.ecran, q.dejaRepondus);
     // Lot 5, n° 1 : le parcours court finit sur « Commencer » au dernier écran, sans récapitulatif ; `questionnaire_fait_le` reste vide
     // (le bandeau et la ligne du Profil proposent la suite, QUESTIONNAIRE §8.y, Q1).
     if (q.court && !apres) return terminerQuestionnaire();
-    var suivant = vers8b ? Questionnaire.CONSTRUIT : q.retourRecap ? Questionnaire.RECAP
+    var suivant = vers8b ? Questionnaire.TEMPS : q.retourRecap ? Questionnaire.RECAP
       : (apres || Questionnaire.RECAP);
     q.retourRecap = vers8b;
     q.ecran = suivant;
     // Les jours de l'écran 8b sont pré-cochés : ceux déjà dits (bornés), sinon le rythme de l'écran 3a.
     // 116 — une valeur déclarée hors 2-6 est pré-cochée bornée, sans être réécrite (`Questionnaire.precocherJours`).
-    if (suivant === Questionnaire.CONSTRUIT) q.rep = Questionnaire.precocherJours(q.rep, q.faits);
+    if (suivant === Questionnaire.CONSTRUIT || suivant === Questionnaire.TEMPS) q.rep = Questionnaire.precocherJours(q.rep, q.faits);
     if (suivant === Questionnaire.SAIT || suivant === Questionnaire.TEMPS || suivant === Questionnaire.RECAP) {
       actualiserFaitsDuQuestionnaire();
     }

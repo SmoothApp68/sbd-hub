@@ -4753,6 +4753,11 @@ Pas encore : la question posée avant la première série, le pas de la pile et 
 
 Test : `tests/unit/v2-materiel-exercice.test.js`.
 
+## Delta du 15/12/2026 — « J'ai mal » : les dernières lectures de `sets.douleur` s'arrêtent
+
+« J'ai mal » est retiré du produit (11/12 et 12/12). Les lectures qui restaient sont coupées à la racine : `Moteur.seanceDouloureuse` n'existe plus et le contrat ne pose plus `se.douleur` ; une série qui porte encore `sets.douleur` (donnée d'avant, jamais effacée) ne fait donc plus ni carte de reprise, ni phrase du kiné, ni série de plus arrêtée « parce qu'il a eu mal ». Elle reste une séance NEUTRE, comme « Sans coach cette fois » (`sansCoach`) : elle ne vote pas pour la charge, et le « Pourquoi ? » la nomme « (sans coach) », plus « (J'ai mal) ». `Equilibres` ne lit plus la douleur (ni exclusion d'un candidat, ni cause « J'ai mal marqué sur N séances »), `niveauBloque` (app) non plus. La ligne fixe d'urgence et « Sans coach cette fois » ne changent pas. Le code mort qui reste (cartes, phrases, invariants I33 / I111 / I113 sur la douleur) est supprimé dans la PR suivante.
+
+Tests : `v2-j-ai-mal`, `v2-sans-coach-par-exercice`, `v2-coach-dit-pas-lu`, `v2-une-seule-garde`, `v2-equilibres`, `v2-fiche-rapide-232` (les clés `douleurs` et `reprise` ne se comparent plus à l'ancien moteur).
 ## Delta du 15/12/2026 — les chauffes du calage
 
 Décision d'Aurélien (maquette « Fin du calage : proposer les chauffes », validée le 15/12). **Convention [K]** : aucune source ne prouve ce seuil ; la perte de vitesse des études se mesure DANS une série à repos contrôlé, pas entre séries enchaînées, et la réserve déclarée se sous-estime loin de l'échec (Steele 2017).

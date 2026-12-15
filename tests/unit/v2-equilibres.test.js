@@ -218,13 +218,10 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const a = Eq.analyser(entree(construire(semaines((i) => [A(i < 6 ? 1 : 0, [])])), { routines: [R_A, R_B, R_C] }));
     expect(causes(a).join(' ')).not.toMatch(/J’ai peu de temps|Machine prise/);
   });
-  test('un exercice écarté par « J’ai mal » : une variante appuyée, jamais plus de séries', () => {
+  test('une série qui porte encore `douleur` (donnée d’avant) ne produit ni cause ni écart de candidat', () => {
     const s = semaines((i) => [{ routine: 'r-a', exos: Object.assign({ developpe_couche_barre: 8, tractions: 2, developpe_militaire_barre: 2, rowing_barre: { n: 1, douleur: i < 5 } }, COMPL) }]);
     const a = Eq.analyser(entree(construire(s), { routines: [R_A, R_B, R_C] }));
-    expect(causes(a)).toContain('Rowing Penché (Barre) : « J’ai mal » marqué sur 5 séances.');
-    const p = carte(a, 'tp-horizontal').propositions;
-    expect(p.filter((x) => x.type === 'remplacer').map((x) => x.libelle)).toContain('Une variante appuyée pour Rowing Penché (Barre)');
-    expect(p.some((x) => x.type === 'serie')).toBe(false);
+    expect(causes(a).join(' ')).not.toMatch(/J’ai mal/);
   });
   test('des séries ajoutées en séance d’un côté plus que de l’autre', () => {
     const g = [{ geste: 'ajout_serie', slug: 'developpe_couche_barre', n: 1 }, { geste: 'ajout_serie', slug: 'developpe_couche_barre', n: 1 }];

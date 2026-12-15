@@ -337,11 +337,8 @@ describe('C4 : le niveau 2 à garde 0 et le câblage de C-3 sur le vrai chemin',
     expect(n.ligne).toEqual({ charge: 87.5, vise: 9 });
     expect(n.fondement.report.reserve).toBe(1);
   });
-  test('(a bis) « Plus léger » après une douleur (`reprisePour`), Lourd → Mix, Franc : 90 kg × 6 pour une population protégée (hors protégés : 92,5 kg)', () => {
+  test('(a bis) une série marquée d’avant (`douleur`) ne pose plus de carte de reprise : aucun repli « Plus léger »', () => {
     const p = M.consigneDExercice(hist(true), null, '2026-09-11T10:00:00Z', O({ protegee: true }));
-    expect(p.reprise.zone).toBe('mix');
-    expect(p.reprise.repli).toEqual({ source: 'report', palier: 100, ligne: [90, 6] });
-    const n = M.consigneDExercice(hist(true), null, '2026-09-11T10:00:00Z', O({}));
-    expect(n.reprise.repli.ligne).toEqual([90, 6]);   // la réserve ne dépend plus du réglage : même repli que la population protégée
+    expect(p.reprise).toBeNull();
   });
 });

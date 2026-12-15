@@ -43,10 +43,10 @@ describe('l’écriture : une des trois clés, jamais autre chose', () => {
 
 describe('l’écran : quand il existe', () => {
   const ids = (c) => Q.ecransVisibles(c);
-  test('Muscle, « Construis-le-moi », sans historique : il suit les jours', () => {
+  test('Muscle, « Construis-le-moi », sans historique : il suit le choix du programme (les jours sont sur l’écran du temps)', () => {
     const v = ids(CONSTRUIS);
     expect(v).toContain('volume');
-    expect(v.indexOf('volume')).toBe(v.indexOf('construit') + 1);
+    expect(v.indexOf('volume')).toBe(v.indexOf('programme') + 1);
   });
   test('DISCRIMINANT — jamais hors Muscle, ni avec un historique, ni sans « Construis-le-moi », ni en parcours court', () => {
     expect(ids(Object.assign({}, CONSTRUIS, { objectif: 'force' }))).not.toContain('volume');

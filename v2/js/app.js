@@ -19331,19 +19331,21 @@
     // 60-4 — « Programme », changé depuis le récapitulatif vers « Construis-le-moi » : l'écran 8b d'abord
     // (les jours, la zone), PUIS le récapitulatif — sans lui, la ligne dirait « Construis-le-moi » sans
     // ses jours et l'aperçu n'aurait rien à construire.
-    var vers8b = q.retourRecap && q.ecran === Questionnaire.PROGRAMME &&
-      visibles.indexOf(Questionnaire.CONSTRUIT) >= 0;
+    // 15/12/2026 — les jours se répondent sur l'écran du temps : « Construis-le-moi » choisi depuis le récapitulatif, sans jours encore
+    // (la voie « Garder ce que je fais » ne les demande pas), renvoie à cet écran.
+    var vers8b = q.retourRecap && q.ecran === Questionnaire.PROGRAMME && q.rep.programme === 'construis' &&
+      !Questionnaire.joursValides(q.rep.seances) && visibles.indexOf(Questionnaire.TEMPS) >= 0;
     var apres = Questionnaire.ecranSuivant(visibles, q.ecran, q.dejaRepondus);
     // Lot 5, n° 1 : le parcours court finit sur « Commencer » au dernier écran, sans récapitulatif ; `questionnaire_fait_le` reste vide
     // (le bandeau et la ligne du Profil proposent la suite, QUESTIONNAIRE §8.y, Q1).
     if (q.court && !apres) return terminerQuestionnaire();
-    var suivant = vers8b ? Questionnaire.CONSTRUIT : q.retourRecap ? Questionnaire.RECAP
+    var suivant = vers8b ? Questionnaire.TEMPS : q.retourRecap ? Questionnaire.RECAP
       : (apres || Questionnaire.RECAP);
     q.retourRecap = vers8b;
     q.ecran = suivant;
     // Les jours de l'écran 8b sont pré-cochés : ceux déjà dits (bornés), sinon le rythme de l'écran 3a.
     // 116 — une valeur déclarée hors 2-6 est pré-cochée bornée, sans être réécrite (`Questionnaire.precocherJours`).
-    if (suivant === Questionnaire.CONSTRUIT) q.rep = Questionnaire.precocherJours(q.rep, q.faits);
+    if (suivant === Questionnaire.CONSTRUIT || suivant === Questionnaire.TEMPS) q.rep = Questionnaire.precocherJours(q.rep, q.faits);
     if (suivant === Questionnaire.SAIT || suivant === Questionnaire.TEMPS || suivant === Questionnaire.RECAP) {
       actualiserFaitsDuQuestionnaire();
     }

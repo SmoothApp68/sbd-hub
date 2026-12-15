@@ -4739,3 +4739,12 @@ Décision d'Aurélien (15/12). Le seuil de l'escalier (I283) était N = max(4, �
 - L'ancienneté arrive par le même chemin que le débutant : `options.anciennete` (drapeau de module `ancienneteEnCours`), `entrees.anciennete` du plan (`pasDesCompteurs`). Elle ne se gèle pas avec la séance : la garde monotone (« jamais à la baisse au cours d'un épisode ») empêche un changement d'ancienneté de faire reculer un seuil déjà porté.
 - Exemple, une séance tous les 3,5 jours : 6 séances (sous 3 ans), 8 (3 à 5 ans), 12 (plus de 5 ans).
 - Test : `tests/unit/v2-escalier-21-jours.test.js`.
+### Delta du 15/12/2026 — « Ton matériel » : la personne dit comment elle note la charge (§10.1, v2_164, PR C2a)
+
+Constat : la colonne `profiles.reglages_exercices` (C1) n'avait aucun écran. Règle (décision d'Aurélien, maquette « poulie / appoints » v5) : la fiche d'un exercice aux haltères ou à la poulie (charge × reps) porte une ligne « Charge notée : … » et un bouton « Changer » ; la feuille « Ton matériel » pose UNE question (haltères : les deux ensemble ou un seul ; poulie : une pile ou le total des deux câbles). Ce qui est dit l'emporte sur la liste du catalogue, « Revenir au réglage d'origine » l'efface ; les autres clés du réglage sont gardées.
+
+Câblage (une notion, aucune copie) : `Modele.materielDeLExercice` (ce qui se demande, ce qui est lu) ; `Moteur.equipementEffectif(exo, reglage)`, `Modele.grilleDe(exo, programme, reglage)` (par `vue.reglage`), `Faits.salleDeLaScene` (les crans du rack) lisent le réglage par `Profil.reglageDeLExercice`. L'écriture est `app.js` `poserReglageExercice` (par la file du profil) : la consigne de CET exercice se recalcule seule (dégel inscrit à la garde, comme la zone et le mode) ; aucune série n'est réécrite.
+
+Pas encore : la question posée avant la première série, le pas de la pile et les appoints (PR C2b), la relecture ×2 / ÷2 de l'historique.
+
+Test : `tests/unit/v2-materiel-exercice.test.js`.

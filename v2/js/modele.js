@@ -158,9 +158,9 @@
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
-      testParDefaut: f.testParDefaut });
+      testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max' };
+  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, menageLourd: 'mix', pause: true, cycles: true, ratios: true, entretienForce: false },
@@ -169,6 +169,8 @@
     muscle: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: true },
+      // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
+      dechargeFacultative: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, menageLourd: 'hypertrophie', pause: false, cycles: true, ratios: true, entretienForce: false },
@@ -1393,34 +1395,76 @@
   // Un exercice ajouté au catalogue à un bras s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
   var EXERCICES_A_UN_SEUL_HALTERE = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
     'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere'];   // le Kroc : un bras par définition
-  function unSeulHaltere(exo) {
+  // 15/12/2026 (v2_164) — `reglage` : ce que la personne a DIT de cet exercice (`Profil.reglageDeLExercice`) ; il l'emporte sur la liste du catalogue, jamais l'inverse.
+  function unSeulHaltere(exo, reglage) {
+    if (reglage && exo && exo.equipement === 'haltere' && (reglage.halteres === 'un' || reglage.halteres === 'paire')) return reglage.halteres === 'un';
     return !!exo && typeof exo.slug === 'string' && EXERCICES_A_UN_SEUL_HALTERE.indexOf(exo.slug) >= 0;
   }
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
   // sauf à un bras (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
-  function chargeEstLaPaire(exo) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo); }
+  function chargeEstLaPaire(exo, reglage) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo, reglage); }
+  // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice
+  // se fait à deux câbles (un écarté, une élévation latérale, un oiseau : 9 = 4,5 × 2), une seule pile sinon (un pushdown, un tirage). UNE liste NOMMÉE de slugs (aucune
+  // colonne du catalogue ne le porte ; les variantes « Un Bras » n'y sont jamais) ; un exercice ajouté à deux câbles s'inscrit ICI, une fois. L'appoint compte double sur deux
+  // câbles (1,25 par pile = 2,5 au total) : le pas se lit dans l'historique, qui est déjà noté ainsi. Le réglage par exercice (la question au bon moment) viendra de la fiche.
+  var AIDE_DES_DEUX_CABLES = 'kg, total des deux câbles';
+  var AIDE_D_UNE_PILE = 'kg, une pile';
+  var EXERCICES_A_DEUX_CABLES = ['ecarte_assis_poulie', 'ecarte_couche_poulie', 'ecarte_incline_poulie', 'ecarte_poulie_haute', 'ecartes_poulie',
+    'ecartes_poulie_basse', 'elevation_laterale_poulie', 'oiseau_poulie'];
+  function deuxCables(exo, reglage) {
+    if (!exo || exo.equipement !== 'poulie') return false;
+    if (reglage && (reglage.cables === 1 || reglage.cables === 2)) return reglage.cables === 2;   // 15/12/2026 : ce que la personne a dit l'emporte
+    return typeof exo.slug === 'string' && EXERCICES_A_DEUX_CABLES.indexOf(exo.slug) >= 0;
+  }
   // 268 (C) — la charge d'un portage ou d'une poussée dit ce qu'on tape, sous les en-têtes : aux haltères la paire (la marche du fermier) ;
   // sinon, sur une distance, ce qui est POSÉ sur le traîneau (jamais le traîneau) ; sur une durée, TOUT ce qu'on tient (le pincé de disques).
   var AIDE_DU_TRAINEAU = 'kg posés dessus';
   var AIDE_DE_CE_QU_ON_TIENT = 'kg, tout ce que tu tiens';
-  function avecAideDeLUnite(g, exo) {
+  function avecAideDeLUnite(g, exo, reglage) {
     var aide = null;
-    var halteres = chargeEstLaPaire(exo) ? AIDE_DES_HALTERES : (unSeulHaltere(exo) ? AIDE_DE_L_HALTERE : null);
-    if (g.mesure === 'charge_reps') aide = halteres;
+    var halteres = chargeEstLaPaire(exo, reglage) ? AIDE_DES_HALTERES : (unSeulHaltere(exo, reglage) ? AIDE_DE_L_HALTERE : null);
+    if (g.mesure === 'charge_reps') aide = halteres || (deuxCables(exo, reglage) ? AIDE_DES_DEUX_CABLES : (exo && exo.equipement === 'poulie' ? AIDE_D_UNE_PILE : null));
     else if (g.mesure === 'charge_distance') aide = halteres || AIDE_DU_TRAINEAU;
     else if (g.mesure === 'charge_temps') aide = halteres || AIDE_DE_CE_QU_ON_TIENT;
     return aide ? Object.assign({}, g, { aide: aide }) : g;
   }
-  function grilleDe(exo, programme) {
+  // 15/12/2026 (v2_164, maquette « poulie / appoints » v5) — CE QUE LA PERSONNE PEUT DIRE du matériel d'un exercice, et ce qui s'affiche : UNE fonction, lue par la fiche.
+  // Aux haltères : la paire ou un seul ; à la poulie (charge × reps) : une pile ou les deux câbles. Ailleurs `null` (rien à demander). `actuel` = ce qui est LU
+  // aujourd'hui (le réglage dit, sinon le catalogue), `choisi` = la clé DITE (ou `null`) : « Revenir au réglage d'origine » n'existe que si elle l'a été.
+  function materielDeLExercice(exo, reglage) {
+    if (!exo) return null;
+    if (exo.equipement === 'haltere' && exo.charge !== 'assistance' && exo.charge !== 'elastique') {
+      var dit = reglage && (reglage.halteres === 'paire' || reglage.halteres === 'un') ? reglage.halteres : null;
+      var a = unSeulHaltere(exo, reglage) ? 'un' : 'paire';
+      return { champ: 'halteres', choisi: dit, actuel: a,
+        question: 'Comment tu notes la charge ?',
+        options: [
+          { cle: 'paire', libelle: 'Les deux haltères ensemble', sous: 'Deux haltères de 16 kg, tu notes 32.' },
+          { cle: 'un', libelle: 'Un seul haltère', sous: 'Un haltère de 16 kg, tu notes 16.' }],
+        resume: a === 'un' ? 'un seul haltère' : 'les deux haltères ensemble' };
+    }
+    if (exo.equipement === 'poulie' && gabaritDe(exo).mesure === 'charge_reps') {
+      var ditC = reglage && (reglage.cables === 1 || reglage.cables === 2) ? reglage.cables : null;
+      var deux = deuxCables(exo, reglage);
+      return { champ: 'cables', choisi: ditC, actuel: deux ? 2 : 1,
+        question: 'Comment tu notes la charge ?',
+        options: [
+          { cle: 1, libelle: 'Une pile', sous: 'Un câble à la fois : tu notes la pile utilisée.' },
+          { cle: 2, libelle: 'Le total des deux câbles', sous: 'Deux piles en même temps : 4,5 sur chaque, tu notes 9.' }],
+        resume: deux ? 'total des deux câbles' : 'une pile' };
+    }
+    return null;
+  }
+  function grilleDe(exo, programme, reglage) {
     var g = gabaritDe(exo);
     var plus = programme ? [] : champsDeSerie(exo).slice(g.champs.length);
     var colonnes = g.champs.concat(plus.filter(function (n) { return CHAMPS_MESURE[n].place === 'colonne'; }));
     var dessous = plus.filter(function (n) { return CHAMPS_MESURE[n].place === 'dessous'; });
-    if (!plus.length) return avecAideDeLUnite(Object.assign({}, g, { colonnes: g.champs, dessous: [] }), exo);
+    if (!plus.length) return avecAideDeLUnite(Object.assign({}, g, { colonnes: g.champs, dessous: [] }), exo, reglage);
     return avecAideDeLUnite(Object.assign({}, g, {
       colonnes: colonnes, dessous: dessous,
       libelle: g.libelle ? [g.libelle].concat(plus.map(function (n) { return CHAMPS_MESURE[n].libelle; })).join(' \u00b7 ') : g.libelle
-    }), exo);
+    }), exo, reglage);
   }
 
   function champDeMesure(nom) {
@@ -1857,26 +1901,58 @@
     planche_street: { nom: 'Planche', liens: [
       { echelle: 'pompes', titre: 'Pompes', marche: 'pompes', repere: { n: 20, unite: 'pompes' }, niveau: 'C', note: 'FitnessVolt' }
     ] },
-    poirier: { nom: 'Poirier', liens: [] }
+    poirier: { nom: 'Poirier', liens: [] },
+    // 15/12/2026 — LE GRAND ÉCART : une figure, DEUX échelles propres (v2_162), aucun lien, aucun « Viser » (le programme ne la construit pas).
+    // La note vient de recherche/mobilite/R-ECHELLES-DE-MOBILITE-2.md (K) : aucun délai, une marche se tient ou non.
+    grand_ecart: { nom: 'Grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
+                   note: 'Aucun délai : une marche se tient ou non. Ta limite peut aussi venir de la forme de tes os : ne pas arriver à une marche ne te retire rien.' }
   });
+  // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
+  function propresDeLaFigure(index, figure) {
+    var def = LIENS_DE_FIGURES[figure];
+    if (!def) return [];
+    return (def.propres || [figure]).filter(function (E) { return marchesDe(index, E).length > 0; });
+  }
   // Les figures que la personne peut viser : celles dont l'échelle est au catalogue (la liste que « Parler au coach » envoie au modèle).
   function figuresVisables(index) {
-    return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return marchesDe(index, f).length > 0; });
+    return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
   }
   // OÙ EN EST LA PERSONNE pour une figure : par lien, la marche la plus haute de l'échelle déjà FAITE dans ses séances (`derniere(slug)` :
   // `{ date }` de sa séance la plus récente, ou `null` — l'appelant lit l'historique, ce module reste pur). Une échelle sans donnée rend
   // `fait: null` : une absence se DEMANDE, elle ne se compte jamais comme une faiblesse. `null` : figure inconnue.
   function ouEnEstPourFigure(index, figure, derniere) {
     var def = LIENS_DE_FIGURES[figure];
-    if (!def || marchesDe(index, figure).length === 0) return null;
-    return { figure: figure, nom: def.nom, lignes: def.liens.map(function (l) {
-      var faite = marchesTriees(index, l.echelle).map(function (x) { var d = derniere(x.slug); return d ? { x: x, d: d } : null; })
+    var propres = propresDeLaFigure(index, figure);
+    if (!def || !propres.length) return null;
+    // La marche la plus HAUTE déjà faite d'une échelle (à rang égal : la plus récente), ou `null`.
+    function laPlusHaute(echelle) {
+      return marchesTriees(index, echelle).map(function (x) { var d = derniere(x.slug); return d ? { x: x, d: d } : null; })
         .filter(Boolean)
-        .sort(function (a, b) { return (b.x.echelle_rang - a.x.echelle_rang) || (String(a.d.date) < String(b.d.date) ? 1 : String(a.d.date) > String(b.d.date) ? -1 : 0); })[0];
+        .sort(function (a, b) { return (b.x.echelle_rang - a.x.echelle_rang) || (String(a.d.date) < String(b.d.date) ? 1 : String(a.d.date) > String(b.d.date) ? -1 : 0); })[0] || null;
+    }
+    var lignes = def.liens.map(function (l) {
+      var faite = laPlusHaute(l.echelle);
       var cle = marchesTriees(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
       return { echelle: l.echelle, titre: l.titre, marche: cle ? cle.nom : null, repere: l.repere, niveau: l.niveau, note: l.note,
-               fait: faite ? { slug: faite.x.slug, nom: faite.x.nom, date: faite.d.date } : null };
-    }) };
+               fait: faite ? { slug: faite.x.slug, nom: faite.x.nom, date: faite.d.date } : null,
+               // la marche du lien est-elle atteinte ? (le SOCLE : seulement la partie de l'échelle voisine qui sert, jamais son sommet)
+               atteint: !!(faite && cle && faite.x.echelle_rang >= cle.echelle_rang) };
+    });
+    // 15/12/2026 (maquette « Où tu en es », validée) — UNE échelle par figure : la sienne ; les échelles qui la nourrissent n'y entrent que par la marche du lien
+    // (le socle, en tête de la première), jamais par leur sommet. Une marche est `fait` sous la plus haute faite, `derniere` sur elle, sinon rien.
+    var echelles = propres.map(function (E, i) {
+      var haute = laPlusHaute(E);
+      var marches = marchesTriees(index, E).map(function (x) {
+        return { slug: x.slug, nom: x.nom, socle: false,
+                 etat: haute ? (x.echelle_rang < haute.x.echelle_rang ? 'fait' : x.slug === haute.x.slug ? 'derniere' : null) : null };
+      });
+      var socle = i === 0 ? lignes.filter(function (l) { return l.marche; }).map(function (l) {
+        return { slug: l.echelle, nom: 'Socle : ' + l.marche.toLowerCase(), socle: true, etat: l.atteint ? 'fait' : null };
+      }) : [];
+      return { echelle: E, titre: (def.titres && def.titres[E]) || null,
+               marches: socle.concat(marches), fait: haute ? { slug: haute.x.slug, nom: haute.x.nom, date: haute.d.date } : null };
+    });
+    return { figure: figure, nom: def.nom, sansViser: def.sansViser === true, note: def.note || null, echelles: echelles, lignes: lignes };
   }
   // 245 (F3, MOTEUR §9.17 bis, I133) — LA MESURE D'UNE MARCHE : des secondes (`temps`), ou des reps (`reps`, `charge_reps`, tout le
   // reste). Une carte ne propose JAMAIS une marche d'une autre mesure que l'exercice en cours : une tenue (le soutien aux barres
@@ -4131,6 +4207,11 @@
     EXERCICES_A_UN_SEUL_HALTERE: EXERCICES_A_UN_SEUL_HALTERE,
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
+    deuxCables: deuxCables,
+    materielDeLExercice: materielDeLExercice,
+    AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
+    AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
+    EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge,
     chargeEffective: chargeEffective,
     phraseNonComptees: phraseNonComptees,

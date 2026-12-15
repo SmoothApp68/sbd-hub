@@ -1173,6 +1173,16 @@
     if (vue.sousTitre) tete.appendChild(el('div', 'exo-meta num', vue.sousTitre));
     // 193-3 (D3) — les zones que les routines fixent à cet exercice, une ligne chacune.
     (vue.lignesDeRoutine || []).forEach(function (t) { tete.appendChild(el('div', 'exo-meta', t)); });
+    // 15/12/2026 (v2_164) — « Ton matériel » : comment la charge se note ; un bouton ouvre la feuille qui la change.
+    if (vue.materiel) {
+      var lm = el('div', 'exo-meta exo-materiel');
+      lm.appendChild(el('span', null, 'Charge notée\u00a0: ' + vue.materiel.resume));
+      var bm = el('button', 'discret', 'Changer');
+      bm.type = 'button';
+      bm.addEventListener('click', vue.materiel.surChanger);
+      lm.appendChild(bm);
+      tete.appendChild(lm);
+    }
     cible.appendChild(tete);
 
     cible.appendChild(sousOngletsExo(vue));
@@ -3841,7 +3851,7 @@
   // 132 (ECRAN-SAISIE §3 ter.6) — un exercice noté par nom (`vue.elastique(slug)`, hors éditeur de routine) : la
   // colonne « ÉLASTIQUE » (`THModele.grilleElastique`).
   function gabaritDe(vue, slug) {
-    var g = M().grilleDe(vue.exercice(slug), !!vue.programme);
+    var g = M().grilleDe(vue.exercice(slug), !!vue.programme, typeof vue.reglage === 'function' ? vue.reglage(slug) : null);
     // 163 — et un exercice à l'élastique dont la liste est vide : la colonne « Élastique » aussi, « Ajoute tes élastiques ».
     var parNom = !vue.programme && ((typeof vue.elastique === 'function' && vue.elastique(slug)) ||
       (typeof vue.elastiqueAAjouter === 'function' && vue.elastiqueAAjouter(slug)));
@@ -4003,6 +4013,13 @@
         if (pr) hoteCartes.appendChild(propositionDeReprise(pr, s._iExo, vue));
         var pl = typeof vue.propositionLest === 'function' ? vue.propositionLest(s._iExo) : null;
         if (pl) hoteCartes.appendChild(propositionDeLest(pl, s._iExo, vue));
+        // 15/12/2026 — la fin du calage : les premières séries proposées en chauffe (même composant, deux gestes).
+        var pcc = typeof vue.propositionCalageChauffes === 'function' ? vue.propositionCalageChauffes(s._iExo) : null;
+        if (pcc) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-calage-chauffes', texte: pcc.titre, detail: pcc.detail, oui: pcc.oui, non: pcc.non,
+          surOui: function () { vue.surCalageChauffes(s._iExo, 'oui'); },
+          surNon: function () { vue.surCalageChauffes(s._iExo, 'non'); }
+        }, s._iExo));
         // MOTEUR §9.17 bis (127) — la carte « marche suivante » : la place et le composant de la carte du lest (le
         // plan ne pose jamais les deux sur un exercice).
         var pm = typeof vue.propositionMarche === 'function' ? vue.propositionMarche(s._iExo) : null;
@@ -4923,6 +4940,28 @@
     vider(cible);
     var v = vue || {};
     // 12/12/2026 : la phrase « baisse attendue en sèche » (198) est retirée, sans remplacement (aucune source ne porte « 2 à 5 % »).
+    // 15/12/2026 — la carte de la décharge prévue, au-dessus du bandeau de la décharge : deux gestes, la réponse se relit et s'annule.
+    if (v.invitation && !v.carte) {
+      var iv = v.invitation;
+      var ci = el('div', 'carte-escalier carte-decharge-prevue');
+      ci.appendChild(el('p', 'ce-titre', iv.titre));
+      ci.appendChild(el('p', 'ce-phrase', iv.phrase));
+      ci.appendChild(el('p', 'ce-detail', iv.detail));
+      var gi = el('div', 'ce-gestes');
+      var bD = el('button', iv.etat === 'a_choisir' && iv.defaut === 'continuer' ? 'ce-refuser' : 'ce-alleger', iv.decharge);
+      bD.type = 'button';
+      bD.addEventListener('click', function () { v.surDecharge('decharge'); });
+      gi.appendChild(bD);
+      if (iv.etat === 'a_choisir') {
+        var bC = el('button', iv.defaut === 'continuer' ? 'ce-alleger' : 'ce-refuser', iv.continuer);
+        bC.type = 'button';
+        bC.addEventListener('click', function () { v.surDecharge('continuer'); });
+        gi.appendChild(bC);
+      }
+      ci.appendChild(gi);
+      ci.appendChild(el('p', 'ce-detail', iv.pourquoi));
+      cible.appendChild(ci);
+    }
     if (v.carte) {
       var c = el('div', 'carte-escalier');
       // 189 (MOTEUR §14.11) — la carte de BAISSE a un titre ; le blocage généralisé n'en a pas.
@@ -6324,6 +6363,13 @@
           var ln = el('div', 'parler-echelle');
           ln.appendChild(el('b', '', l.titre));
           ln.appendChild(el('div', '', l.valeur));
+          // 15/12/2026 — les marches de l'échelle en pastilles (fait, dernière, rien) : le texte est écrit par THParler, le rendu ne calcule rien
+          if (l.marches && l.marches.length) {
+            var pm = el('div', 'parler-marches');
+            l.marches.forEach(function (m) { pm.appendChild(el('span', 'parler-marche' + (m.etat ? ' parler-marche-' + m.etat : ''), m.nom)); });
+            ln.appendChild(pm);
+          }
+          (l.faits || []).forEach(function (x) { ln.appendChild(el('div', 'parler-sous', x)); });
           ce.appendChild(ln);
         });
         b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });
@@ -6434,6 +6480,36 @@
     cible.appendChild(el('p', 'feuille-aide',
       'La consigne se recalcule dès que tu changes de zone.'));
     // 215 : le « Fermer » est celui de la feuille commune (#btn-fermer-feuille), jamais un second.
+    return cible;
+  }
+
+  // 15/12/2026 (v2_164) — LA FEUILLE « TON MATÉRIEL » d'un exercice : une question, deux réponses (`THModele.materielDeLExercice`), et « Revenir à celui du catalogue »
+  // seulement quand la personne l'a dit. `vue` : { nom, materiel, surChoix(cle | null), surFermer }. Elle ne calcule rien.
+  function rendreFeuilleMateriel(cible, vue) {
+    vider(cible);
+    var m = vue.materiel;
+    cible.appendChild(el('div', 'feuille-t', 'Ton matériel'));
+    cible.appendChild(el('div', 'feuille-sous', vue.nom));
+    cible.appendChild(el('p', 'feuille-aide', m.question));
+    m.options.forEach(function (o) {
+      var actif = m.actuel === o.cle;
+      var b = el('button', 'option-zone' + (actif ? ' active' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', actif ? 'true' : 'false');
+      b.dataset.cle = String(o.cle);
+      b.appendChild(el('span', 'oz-rond'));
+      b.appendChild(el('span', 'oz-nom', o.libelle));
+      b.appendChild(el('span', 'oz-sous', o.sous));
+      b.addEventListener('click', function () { vue.surChoix(o.cle); });
+      cible.appendChild(b);
+    });
+    if (m.choisi !== null) {
+      var retour = el('button', 'discret bloc-large', 'Revenir au réglage d\u2019origine');
+      retour.type = 'button';
+      retour.addEventListener('click', function () { vue.surChoix(null); });
+      cible.appendChild(retour);
+    }
+    cible.appendChild(el('p', 'feuille-aide', 'Tes séances passées ne sont pas modifiées.'));
     return cible;
   }
 
@@ -12092,6 +12168,7 @@
     rendreFeuilleAccord: rendreFeuilleAccord,
     rendreParler: rendreParler, rendreFeuilleAssistant: rendreFeuilleAssistant,
     rendreFeuilleZone: rendreFeuilleZone,
+    rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
     rendreFeuilleMenuSeance: rendreFeuilleMenuSeance,
     rendreFeuilleExercice: rendreFeuilleExercice,

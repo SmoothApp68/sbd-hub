@@ -885,7 +885,9 @@
                        'volume_programme',
                        // 14/12/2026 — la figure VISÉE (text NULL, un slug du catalogue, ex. `muscle_up`) : posée à un toucher dans « Parler au coach », retirée
                        // par `null`. FACULTATIVE (`COLONNES_FACULTATIVES`) : absente en base, le profil se lit et s'écrit sans elle. Rien ne la lit encore.
-                       'figure_visee'];
+                       'figure_visee',
+                       // 15/12/2026 — le matériel dit exercice par exercice (jsonb NULL, v2_164) : `{ slug: { cables, halteres, pas, appoints } }`. FACULTATIVE.
+                       'reglages_exercices'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -937,6 +939,41 @@
   // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`) : un slug du catalogue ou `null`. UNE validation, lue par l'écriture et l'accesseur.
   function figureViseeValide(s) { return typeof s === 'string' && /^[a-z0-9_]{1,60}$/.test(s) ? s : null; }
   function figureViseeDe(profil) { return figureViseeValide(profil && profil.figure_visee); }
+  // 15/12/2026 (v2_164, décision d'Aurélien) — LE MATÉRIEL DIT EXERCICE PAR EXERCICE (`profiles.reglages_exercices`) : `{ slug: { cables: 1|2, halteres: 'paire'|'un', pas, appoints: [] } }`.
+  // UNE validation, qui DOUBLE la contrainte `profiles_reglages_exercices_ok` (un 23514 bloquerait l'envoi de TOUT le profil) : une clé hors liste, une valeur hors bornes,
+  // un slug mal formé sont écartés, jamais corrigés ; `{}` n'est pas écrit (rien à dire). Lue par l'écriture et par `reglageDeLExercice`.
+  var REGLAGE_CLES = ['cables', 'halteres', 'pas', 'appoints'];
+  var REGLAGES_EXERCICES_MAX = 100;
+  function nombreEntre(v, bas, haut) { return typeof v === 'number' && isFinite(v) && v >= bas && v <= haut; }
+  function reglageValide(r) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+    var o = {};
+    if (r.cables === 1 || r.cables === 2) o.cables = r.cables;
+    if (r.halteres === 'paire' || r.halteres === 'un') o.halteres = r.halteres;
+    if (nombreEntre(r.pas, 0.1, 50)) o.pas = Math.round(r.pas * 100) / 100;
+    if (Array.isArray(r.appoints)) {
+      var ap = [];
+      r.appoints.forEach(function (a) { if (nombreEntre(a, 0.1, 10) && ap.length < 6) ap.push(Math.round(a * 100) / 100); });
+      o.appoints = ap;
+    }
+    return Object.keys(o).length ? o : null;
+  }
+  function reglagesExercicesValides(v) {
+    if (v === null || v === undefined) return null;
+    if (typeof v !== 'object' || Array.isArray(v)) return null;
+    var sortie = {}, n = 0;
+    Object.keys(v).forEach(function (slug) {
+      if (n >= REGLAGES_EXERCICES_MAX || !/^[a-z0-9_]{1,80}$/.test(slug)) return;
+      var r = reglageValide(v[slug]);
+      if (r !== null) { sortie[slug] = r; n++; }
+    });
+    return sortie;
+  }
+  // Le réglage d'un exercice, ou `null` : ce que la personne en a dit (rien ne se devine).
+  function reglageDeLExercice(profil, slug) {
+    var tous = reglagesExercicesValides(profil && profil.reglages_exercices);
+    return tous && typeof slug === 'string' && Object.prototype.hasOwnProperty.call(tous, slug) ? tous[slug] : null;
+  }
   function champsEcrits(champs) {
     var src = champs || {}, sortie = {};
     CHAMPS_ECRITS.forEach(function (c) {
@@ -963,6 +1000,12 @@
       // 14/12/2026 — la figure visée : un slug (lettres, chiffres, tiret bas) ou `null` (retirée) ; jamais autre chose.
       if (c === 'figure_visee') {
         if (src[c] === null || figureViseeValide(src[c]) !== null) sortie[c] = src[c];
+        return;
+      }
+      // 15/12/2026 — le matériel exercice par exercice : l'objet validé (`{}` part : « rien de déclaré » ne s'écrit pas, `null` efface) ; jamais autre chose.
+      if (c === 'reglages_exercices') {
+        if (src[c] === null) sortie[c] = null;
+        else { var rx = reglagesExercicesValides(src[c]); if (rx !== null) sortie[c] = Object.keys(rx).length ? rx : null; }
         return;
       }
       // 194-1 — les zones raides : une liste de clés connues (`{}` = aucune) ; jamais autre chose (le CHECK refuserait la ligne entière).
@@ -1088,7 +1131,7 @@
     phase_depuis: 'Ta phase', lest_reponse: 'Lest', materiel: 'Matériel', seances_par_semaine: 'Séances par semaine',
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
-    exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle',
+    exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
     marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', volume_programme: 'Ta façon de travailler', figure_visee: 'Ta figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
@@ -2670,7 +2713,7 @@
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
     doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
-    champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, winterArcValide: winterArcValide, winterArcDe: winterArcDe,
+    champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
     fusionnerEnAttente: fusionnerEnAttente, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,

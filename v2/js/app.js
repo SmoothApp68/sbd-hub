@@ -12202,9 +12202,32 @@
         if (!p || !seance || !seance.exercices[i]) return;
         if (reponse === 'oui') {
           p.indices.forEach(function (j) { seance = Seance.changerType(seance, i, j, 'echauffement'); });
+          seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_rangees', slug: seance.exercices[i].exercise_slug, indices: p.indices });
         } else {
           seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_refus', slug: seance.exercices[i].exercise_slug });
         }
+        await apresGeste({ structure: false });
+      },
+      // 15/12/2026 — après « Oui, en chauffe » : la ligne qui le dit, « Annuler » et « La série N était du travail » (la dernière rangée remonte d'un cran).
+      chauffesRangees: function (i) {
+        if (enEdition() || carteEnAttente(i, 'calage')) return null;
+        var x = planDeLExercice(i);
+        var p = x && x.calage && x.calage.chauffesRangees;
+        if (!p || !p.indices || !p.indices.length) return null;
+        var rangs = p.indices.map(function (j) { return j + 1; });
+        var dernier = p.indices[p.indices.length - 1];
+        return {
+          texte: (rangs.length === 1 ? 'La série ' : 'Les séries ') + Modele.enumerer(rangs) + (rangs.length === 1 ? ' est rangée en chauffe.' : ' sont rangées en chauffe.'),
+          annuler: 'Annuler', travail: rangs.length > 1 ? 'La série ' + rangs[rangs.length - 1] + ' était du travail' : null, dernier: dernier
+        };
+      },
+      surChauffesRangees: async function (i, cle) {
+        var x = planDeLExercice(i), p = x && x.calage && x.calage.chauffesRangees;
+        if (!p || !seance || !seance.exercices[i]) return;
+        var slug = seance.exercices[i].exercise_slug;
+        var cibles = cle === 'travail' ? [p.indices[p.indices.length - 1]] : p.indices;
+        cibles.forEach(function (j) { seance = Seance.changerType(seance, i, j, 'travail'); });
+        seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_refus', slug: slug });
         await apresGeste({ structure: false });
       },
       // MOTEUR §9.17 bis (127) — la carte « marche suivante » : le composant de la carte du lest, à la même place.

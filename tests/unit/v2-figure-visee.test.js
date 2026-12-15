@@ -23,7 +23,7 @@ describe('figure visée : profil', () => {
   });
   test('la colonne est facultative en lecture et en écriture', () => {
     const d = lire('donnees.js');
-    expect(d).toMatch(/'figure_visee';/);
+    expect(d).toMatch(/'figure_visee, ' +/);
     expect(d).toMatch(/COLONNES_FACULTATIVES = \[[^\]]*'figure_visee'/);
   });
 });

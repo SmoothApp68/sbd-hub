@@ -2783,11 +2783,12 @@ describe('architecture — un seul coach, un seul câblage', () => {
     poserZone: 1,           // la personne change sa zone : la consigne se recalcule dans la séance en cours
     poserLignesDeZone: 1,   // une correction de zone datée arrive à échéance
     poserMode: 1,           // la personne change le mode d'un exercice
+    poserReglageExercice: 1,   // 15/12/2026 (v2_164) : la personne dit son matériel (paire ou un haltère, une pile ou deux câbles) : la consigne de CET exercice se recalcule
     poserZoneDePlanDe: 1,   // 193-3 : la personne change la zone du jour (routine ou « juste pour aujourd'hui »)
     consigneDe: 3,          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), et « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute)
     calculerRejeu: 1        // le rejeu d'une séance reprise
   };
-  test('⚠️ B-M3 — les dégels de consigne d’app.js sont huit, tous inscrits : un neuvième échoue', () => {
+  test('⚠️ B-M3 — les dégels de consigne d’app.js sont neuf, tous inscrits : un dixième échoue', () => {
     const app = FICHIERS.filter((f) => f.nom === 'app.js')[0];
     const code = nettoyer(app.src, false);
     const re = /delete\s+[\w.]*parSlug\s*\[/g;
@@ -2797,7 +2798,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
     const vus = {};
     idx.forEach((i) => { const n = dans[i] || '(hors fonction)'; vus[n] = (vus[n] || 0) + 1; });
     expect(vus).toEqual(DEGELS);
-    expect(idx).toHaveLength(8);
+    expect(idx).toHaveLength(9);
     // aucun autre fichier servi ne dégèle une consigne
     FICHIERS.filter((f) => f.nom !== 'app.js').forEach((f) =>
       expect([f.nom, /delete\s+[\w.]*parSlug\s*\[/.test(nettoyer(f.src, false))]).toEqual([f.nom, false]));

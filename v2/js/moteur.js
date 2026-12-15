@@ -959,10 +959,11 @@
   // une charge ajoutée (`charge = ajoutee`), sinon son équipement. Le moteur ne
   // lit pas le catalogue (§9.13) : l'app résout cette valeur, UNE fois, dans les
   // options de la consigne — celle de l'exercice, de ses frères et de son parent.
-  function equipementEffectif(exo) {
+  // 15/12/2026 (v2_164) — `reglage` : ce que la personne a dit de cet exercice (`Profil.reglageDeLExercice`), il l'emporte sur la liste du catalogue.
+  function equipementEffectif(exo, reglage) {
     if (!exo) return null;
     if (exo.charge === 'ajoutee') return EQUIPEMENT_LEST;
-    if (exo.equipement === 'haltere' && Modele() && typeof Modele().unSeulHaltere === 'function' && Modele().unSeulHaltere(exo)) return EQUIPEMENT_HALTERE_SEUL;
+    if (exo.equipement === 'haltere' && Modele() && typeof Modele().unSeulHaltere === 'function' && Modele().unSeulHaltere(exo, reglage)) return EQUIPEMENT_HALTERE_SEUL;
     return exo.equipement === undefined ? null : exo.equipement;
   }
 
@@ -9234,6 +9235,68 @@
     return p;
   }
 
+  // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — la carte de la décharge prévue ») — LA DÉCHARGE PRÉVUE SE CHOISIT.
+  // Au début de la semaine de décharge d'un bloc, UNE carte : « Décharge » ou « Continuer ». Le choix s'écrit dans `cartes_semaine`
+  // (profil, clé `decharge_<id du bloc>`, `{ r: 'continuer' | 'decharge', le: jour }`) : aucune colonne de plus. SANS réponse, le défaut
+  // suit la personne : « Continuer » pour qui travaille le muscle et a moins de 3 ans de pratique (Bell 2025 : un niveau faible à
+  // modéré n'a pas besoin d'une décharge structurée), « Décharge » pour les autres. UNE lecture : `blocsLusPourLaDecharge` rend les
+  // blocs tels que le plan, le compteur et la bibliothèque les lisent (`decharge: false` quand la semaine reste normale).
+  var PREFIXE_DECHARGE = 'decharge_';
+  var ANCIENNETES_DU_DEFAUT_CONTINUER = ['moins_1_an', '1_a_3_ans'];
+  function cleDeDecharge(bloc) { return bloc && bloc.id !== undefined && bloc.id !== null ? PREFIXE_DECHARGE + bloc.id : null; }
+  function populationDeDecharge(profil) {
+    var p = profil || {};
+    return { objectif: p.objectif || null, anciennete: p.anciennete || null };
+  }
+  function dechargeParDefaut(pop) {
+    return pop && pop.objectif && Modele().specialiteDe(pop.objectif).dechargeFacultative === true &&
+      ANCIENNETES_DU_DEFAUT_CONTINUER.indexOf(pop.anciennete) >= 0 ? 'continuer' : 'decharge';
+  }
+  function choixDeDecharge(bloc, reponses, pop) {
+    var k = cleDeDecharge(bloc);
+    var r = k && reponses && reponses[k] && typeof reponses[k] === 'object' ? reponses[k] : null;
+    if (r && (r.r === 'continuer' || r.r === 'decharge')) return { choix: r.r, repondu: true };
+    return { choix: dechargeParDefaut(pop), repondu: false };
+  }
+  function blocsLusPourLaDecharge(blocs, profil) {
+    var pop = populationDeDecharge(profil);
+    var c = profil && profil.cartes_semaine;
+    var reponses = c && typeof c === 'object' && !Array.isArray(c) ? c : {};
+    return (blocs || []).map(function (b) {
+      if (!b || b.decharge !== true) return b;
+      return choixDeDecharge(b, reponses, pop).choix === 'continuer' ? Object.assign({}, b, { decharge: false }) : b;
+    });
+  }
+  var TITRE_DECHARGE_PREVUE = 'Ta décharge prévue commence';
+  var PHRASE_DECHARGE_PASSEE = 'Semaine normale, comme tu l’as choisi.';
+  // La carte du jour, ou `null` : `{ bloc, debut, fin, etat: 'a_choisir' | 'passee', defaut, titre, phrase, detail, pourquoi, decharge, continuer }`.
+  // Seulement dans la semaine de décharge d'un bloc en cours qui en prévoit une (sans cumul avec une semaine allégée) ; une décharge
+  // déjà choisie n'a plus de carte, une décharge passée garde « Annuler ».
+  function invitationDeDecharge(blocs, jour, reponses, pop, finsAllegees) {
+    var j = numeroDuJour(jourCivil(jour));
+    if (j === null) return null;
+    var sortie = null;
+    (blocs || []).forEach(function (b) {
+      if (sortie || !b || b.statut !== BLOC_EN_COURS || !dechargePlanifiee(b, finsAllegees)) return;
+      var d = numeroDuJour(debutDecharge(b));
+      if (d === null || j < d || j > d + 6) return;
+      var c = choixDeDecharge(b, reponses, pop);
+      if (c.repondu && c.choix === 'decharge') return;
+      var n = nombre(b.semaines);
+      var passee = c.choix === 'continuer';
+      sortie = {
+        bloc: b.id === undefined ? null : b.id, debut: debutDecharge(b), fin: ajouterJours(debutDecharge(b), 6),
+        etat: passee && c.repondu ? 'passee' : 'a_choisir', defaut: dechargeParDefaut(pop),
+        titre: TITRE_DECHARGE_PREVUE,
+        phrase: passee && c.repondu ? PHRASE_DECHARGE_PASSEE : 'Semaine ' + n + ' sur ' + n + ' : ton programme prévoit une décharge.',
+        detail: passee ? 'Sans décharge, la semaine reste normale.' : FIN_DECHARGE,
+        pourquoi: 'Prévue par ton programme : la dernière semaine du bloc.',
+        decharge: passee && c.repondu ? 'Annuler, faire la décharge' : 'Décharge', continuer: 'Continuer'
+      };
+    });
+    return sortie;
+  }
+
   // 21/11/2026 (MOTEUR §9.22, I267) — L'INSTANT DE L'ARRÊT d'un bloc : `blocs.arrete_a` (posée par `terminerBloc` au geste « Arrêter », et
   // par un déclencheur de la base pour les versions d'avant), sinon — une base sans la colonne (facultative, `donnees.js`) — `modifie_a`.
   // `null` pour un bloc qui n'est pas arrêté. ⚠️ `modifie_a` est l'HORLOGE DE FUSION (`fondreBlocs`) : un renommage du dossier la pousse
@@ -12796,6 +12859,8 @@
   // Sans place (pas au-dessus de la chauffe d'avant, ou pas sous R) : `null`, et la ligne dit TROP_PROCHE.
   var CHAUFFE_PLAFOND_AJOUTEE = 0.95;
   var CHAUFFE_AJOUTEE_REPS = [3, 5];
+  var CHAUFFE_SEULE_PART = 0.65;      // 15/12/2026 — la chauffe seule (« + Chauffe » sans chauffe d'avant) : 65 % de R
+  var CHAUFFE_SEULE_REPS = 6;         // 15/12/2026 — ses reps : celles de la visée, au plus 6
   function plafondDeLaChauffeAjoutee(e) {
     var v = nombre(e.reps);
     var lourde = v !== null && v >= CHAUFFE_AJOUTEE_REPS[0] && v <= CHAUFFE_AJOUTEE_REPS[1];
@@ -12807,13 +12872,19 @@
     var barre = estBarre(e.equipement);
     var lo = nombre(avant);
     if (lo === null) lo = barre ? barreDesChauffes() : 0;
-    var vise = Math.min((lo + R) / 2, plafondDeLaChauffeAjoutee(e) * R);
+    // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — la chauffe seule ») : SANS chauffe d'avant (`avant` rien : ni faite ni prévue), la
+    // ligne n'est pas « le milieu d'un saut » (la moitié de R, 47 % après l'arrondi) mais UNE chauffe seule, à `CHAUFFE_SEULE_PART` de R (65 % : la médiane de ce
+    // que les comptes font quand ils n'en font qu'une, 62 à 67 % ; convention [K]).
+    var seule = nombre(avant) === null;
+    var vise = seule ? Math.min(CHAUFFE_SEULE_PART * R, plafondDeLaChauffeAjoutee(e) * R) : Math.min((lo + R) / 2, plafondDeLaChauffeAjoutee(e) * R);
     var c;
     var salle = e.salle ? salleEnVigueur(e.salle, R) : null;
-    if (salle) c = grilleDeChauffe(e, R, 1).bas(vise);
+    if (salle) c = seule ? grilleDeChauffe(e, R, 1).proche(vise) : grilleDeChauffe(e, R, 1).bas(vise);
     else {
       var fin = barre ? Math.max(R >= SEUIL_DIZAINE ? 5 : 2.5, pasDeLaBarre(plusPetitDisqueConnu())) : pasDeChauffe(e);
-      c = auCentieme(Math.floor(vise / fin + 1e-9) * fin);
+      c = auCentieme((seule ? Math.round(vise / fin) : Math.floor(vise / fin + 1e-9)) * fin);
+      // Au plus proche, mais jamais au-dessus de la charge de travail moins un pas.
+      if (seule && c > R - fin + 1e-9) c = auCentieme(Math.floor((R - fin) / fin + 1e-9) * fin);
     }
     if (c === null || c <= lo + 1e-9 || c >= R - 1e-9) return null;
     return c;
@@ -12868,7 +12939,9 @@
       if (faites[idx]) { lignes[idx] = { reps: reps, charge: nombre(faites[idx].charge), ajoutee: true }; return; }
       var c = m.nature === 'charge' ? chargeDeLaChauffeAjoutee(e, avant) : null;
       if (c === null) { lignes[idx] = { reps: reps, charge: null, trop_proche: true, ajoutee: true }; tropProches++; return; }
-      var r = vide ? repsDeChauffe(c, ref, false) : reps;
+      var seuleL = avant === null && vide && m.nature === 'charge';
+      var viseeL = nombre(e.reps);
+      var r = seuleL ? (viseeL !== null && viseeL > 0 ? Math.min(CHAUFFE_SEULE_REPS, viseeL) : CHAUFFE_SEULE_REPS) : (vide ? repsDeChauffe(c, ref, false) : reps);
       // CONTRA-725 (note) — sans chauffe d'avant (aucune ligne chargée, faite ou prévue), la phrase dit « sous 135 kg » : elle ne cite pas une
       // barre vide qui n'est pas une ligne.
       lignes[idx] = { reps: r, charge: c, reps_coach: vide, ajoutee: true, entre: avant === null ? null : [avant, ref], sous: ref };
@@ -15506,6 +15579,10 @@
     carteAllegeeAutorisee: carteAllegeeAutorisee,
     dechargeDuJour: dechargeDuJour,
     periodesDecharge: periodesDecharge,
+    cleDeDecharge: cleDeDecharge,
+    populationDeDecharge: populationDeDecharge,
+    blocsLusPourLaDecharge: blocsLusPourLaDecharge,
+    invitationDeDecharge: invitationDeDecharge,
     arretDuBloc: arretDuBloc,
     zonesPosees: zonesPosees,
     zoneDuPremierBloc: zoneDuPremierBloc,

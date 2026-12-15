@@ -2447,8 +2447,8 @@
     // un exercice à un bras note l'haltère tenu) : les tranches déclarées dans `ma_salle.halteres` (par haltère : × 2 pour la paire), sinon le
     // repli du matériel (la paire : +2 jusqu'à 20 kg, +4 au-delà ; à un bras : +1 jusqu'à 10 kg, +2 au-delà), jusqu'à `max` ; les charges
     // notées (`notees`) s'y ajoutent toujours : le rack montre ce qui a été soulevé.
-    function cransDHalteres(profil, exo, max, notees) {
-      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo), facteur = paire ? 2 : 1;
+    function cransDHalteres(profil, exo, max, notees, reglage) {
+      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage), facteur = paire ? 2 : 1;
       var declarees = profil && profil.ma_salle && profil.ma_salle.halteres ? Profil.tranchesDe(profil.ma_salle.halteres).filter(function (t) {
         return t && isFinite(t.jusqua) && t.jusqua > 0 && isFinite(t.pas) && t.pas > 0;
       }) : [];
@@ -2495,7 +2495,7 @@
         out.pas = pasDeLaPile(chargesNoteesDe(c, slug, exo, aujourdhui), Moteur.REPLI_MATERIEL[exo.equipement].pas);
         out.nb = max > 0 ? Math.ceil(max / out.pas - 1e-9) : 0;
       }
-      if (kind === 'halteres') { out.paire = !Modele.unSeulHaltere(exo); out.crans = cransDHalteres(profil, exo, max, vues); }
+      if (kind === 'halteres') { var reglage = Profil.reglageDeLExercice(profil, slug); out.paire = !Modele.unSeulHaltere(exo, reglage); out.crans = cransDHalteres(profil, exo, max, vues, reglage); }
       return out;
     }
 

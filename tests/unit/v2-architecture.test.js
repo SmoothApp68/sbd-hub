@@ -1053,8 +1053,17 @@ const NOTIONS = [
       '(ses périodes) le décident par la même règle.' },
   { notion: 'la décharge planifiée du jour (la semaine allégée posée par le programme, sans carte)', pr: '53-U2',
     module: 'moteur.js', fonction: 'dechargeDuJour', lecteurs: ['plan.js', 'app.js'],
-    parAilleurs: { 'plan.js': ['escalierDuPlan'], 'app.js': ['semaineAllegeeEnCours'] },
+    parAilleurs: { 'plan.js': ['escalierDuPlanBrut'], 'app.js': ['semaineAllegeeEnCours'] },
     raison: 'le plan (la séance allégée, le bandeau) et la bibliothèque (la durée allégée) disent la même semaine.' },
+  { notion: 'la clé du choix de décharge d’un bloc (`cartes_semaine`)', pr: 'correctif 15/12/2026',
+    module: 'moteur.js', fonction: 'cleDeDecharge', lecteurs: ['app.js'],
+    raison: 'une seule clé : l’écriture du choix (app) la lit là où le moteur la relit.' },
+  { notion: 'la population qui décide du défaut de la décharge (objectif, ancienneté)', pr: 'correctif 15/12/2026',
+    module: 'moteur.js', fonction: 'populationDeDecharge', lecteurs: ['app.js'],
+    raison: 'une seule lecture du profil pour le défaut « Décharge » ou « Continuer ».' },
+  { notion: 'les blocs tels que la décharge les lit (le choix « Continuer » en fait une semaine normale)', pr: 'correctif 15/12/2026',
+    module: 'moteur.js', fonction: 'blocsLusPourLaDecharge', lecteurs: ['app.js'],
+    raison: 'le plan, le compteur et la bibliothèque lisent la même semaine : la décision se prend une fois, dans le moteur.' },
   { notion: 'la carte d’une semaine allégée se tait autour d’une décharge planifiée', pr: '53-U2',
     module: 'moteur.js', fonction: 'carteAllegeeAutorisee', lecteurs: [],
     par: ['carteAutorisee'],
@@ -2774,11 +2783,12 @@ describe('architecture — un seul coach, un seul câblage', () => {
     poserZone: 1,           // la personne change sa zone : la consigne se recalcule dans la séance en cours
     poserLignesDeZone: 1,   // une correction de zone datée arrive à échéance
     poserMode: 1,           // la personne change le mode d'un exercice
+    poserReglageExercice: 1,   // 15/12/2026 (v2_164) : la personne dit son matériel (paire ou un haltère, une pile ou deux câbles) : la consigne de CET exercice se recalcule
     poserZoneDePlanDe: 1,   // 193-3 : la personne change la zone du jour (routine ou « juste pour aujourd'hui »)
     consigneDe: 3,          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), et « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute)
     calculerRejeu: 1        // le rejeu d'une séance reprise
   };
-  test('⚠️ B-M3 — les dégels de consigne d’app.js sont huit, tous inscrits : un neuvième échoue', () => {
+  test('⚠️ B-M3 — les dégels de consigne d’app.js sont neuf, tous inscrits : un dixième échoue', () => {
     const app = FICHIERS.filter((f) => f.nom === 'app.js')[0];
     const code = nettoyer(app.src, false);
     const re = /delete\s+[\w.]*parSlug\s*\[/g;
@@ -2788,7 +2798,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
     const vus = {};
     idx.forEach((i) => { const n = dans[i] || '(hors fonction)'; vus[n] = (vus[n] || 0) + 1; });
     expect(vus).toEqual(DEGELS);
-    expect(idx).toHaveLength(8);
+    expect(idx).toHaveLength(9);
     // aucun autre fichier servi ne dégèle une consigne
     FICHIERS.filter((f) => f.nom !== 'app.js').forEach((f) =>
       expect([f.nom, /delete\s+[\w.]*parSlug\s*\[/.test(nettoyer(f.src, false))]).toEqual([f.nom, false]));

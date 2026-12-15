@@ -7321,7 +7321,7 @@
   function saisieDeLaSerie(iExo, iSerie) {
     var exo = seance.exercices[iExo], s = exo.series[iSerie];
     var def = catalogueIndexe()[exo.exercise_slug];
-    return { charge: s.charge_kg, reps: s.reps, type: s.type_serie || 'travail', equipement: def ? Moteur.equipementEffectif(def) || null : null };   // 16/11/2026 : `haltere_seul` à un bras
+    return { charge: s.charge_kg, reps: s.reps, type: s.type_serie || 'travail', equipement: def ? Moteur.equipementEffectif(def, reglageDe(exo.exercise_slug)) || null : null };   // 16/11/2026 : `haltere_seul` à un bras
   }
   // Avant l'écriture : `null`, ou la question (et rien n'est écrit). Un exercice noté par nom (élastique) n'a pas de charge à
   // comparer.
@@ -7968,7 +7968,7 @@
     }).map(function (c) { return { debut: c.debut, fin: c.fin }; })
       // §9.22 (53-2) — et les décharges planifiées : leurs séances, comme
       // celles d'une semaine allégée, ne sont ni comptées ni jugées.
-      .concat(Moteur.periodesDecharge(local.blocs, finsAllegeesConnues()))
+      .concat(Moteur.periodesDecharge(Moteur.blocsLusPourLaDecharge(local.blocs, profil), finsAllegeesConnues()))
       // 236 (MOTEUR §9.39) — une séance « ajustée à la forme du jour » (terminée) est neutre pour la suite, comme une séance allégée :
       // ni compteur d'escalier, ni référence de consigne, ni stagnation. La séance ouverte n'en fait pas partie (elle ne s'allège pas elle-même).
       .concat(seancesAjusteesALaForme().map(function (x) {
@@ -7979,7 +7979,7 @@
 
   var memoPeriodesRendu = null;
   function periodesAllegeesDuRendu() {
-    var cle = [local.blocs, local.seances, local.predictions, local.escalier, seance];
+    var cle = [local.blocs, local.seances, local.predictions, local.escalier, seance, profil && profil.cartes_semaine];
     if (memoPeriodesRendu && memoPeriodesRendu.cle.every(function (x, i) { return x === cle[i]; })) return memoPeriodesRendu.valeur;
     memoPeriodesRendu = { cle: cle, valeur: periodesAllegees() };
     return memoPeriodesRendu.valeur;
@@ -8325,7 +8325,7 @@
       // résistance (`reps` au catalogue).
       mesure: g.inconnue ? null : (estSalleElastique(salleX) ? 'charge_reps' : g.mesure),
       // §9.17 — le matériel EFFECTIF : une charge ajoutée est du lest (cran 2,5).
-      equipement: Moteur.equipementEffectif(exo),
+      equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
       charge: exo ? exo.charge || null : null,
       // §9.17 — l'intention de l'EXERCICE : celle du profil, puis son mode
@@ -8351,7 +8351,7 @@
       libre: libreDuLeste ? function () {
         var px = index[libreDuLeste], pg = Modele.gabaritDe(px);
         return { groupes: faits.seancesDeLExercice(corpus(), libreDuLeste), etat: etatsExercices[libreDuLeste],
-                 options: { mesure: pg.inconnue ? null : pg.mesure, equipement: Moteur.equipementEffectif(px), charge: px ? px.charge || null : null,
+                 options: { mesure: pg.inconnue ? null : pg.mesure, equipement: Moteur.equipementEffectif(px, reglageDe(libreDuLeste)), charge: px ? px.charge || null : null,
                             reglage: Profil.rythmeDe(profil), correction: zoneDe(libreDuLeste) } };
       } : null,
       reglage: Profil.rythmeDe(profil),
@@ -8885,6 +8885,33 @@
     liste.forEach(function (slug) { sortie[slug] = Generateur.familleDeBarre(slug, cat); });
     return sortie;
   }
+  // 15/12/2026 (v2_164) — ce que la personne a dit du matériel de CET exercice (`profiles.reglages_exercices`), `null` sinon : lu par `Modele`, jamais déduit ici.
+  function reglageDe(slug) { return Profil.reglageDeLExercice(profil, slug); }
+  // La personne DIT le matériel d'un exercice (`champ` : 'halteres' ou 'cables' ; `valeur` `null` = revenir à celui du catalogue). Rien d'autre ne s'écrit : les autres
+  // clés du réglage (pas, appoints) sont gardées telles quelles, et un réglage devenu vide s'efface. Comme la zone (49-U1), la consigne de CET exercice se recalcule
+  // seule ; aucune série n'est réécrite : la lecture suit le réglage, l'historique reste tel que tapé.
+  async function poserReglageExercice(slug, champ, valeur) {
+    var toutes = Object.assign({}, (profil && profil.reglages_exercices) || {});
+    var r = Object.assign({}, toutes[slug] || {});
+    if (valeur === null || valeur === undefined) delete r[champ]; else r[champ] = valeur;
+    if (Object.keys(r).length) toutes[slug] = r; else delete toutes[slug];
+    if (consignes && consignes.parSlug) { delete consignes.parSlug[slug]; versionConsignes++; sauverConsignes(); }
+    await poserProfil({ reglages_exercices: Object.keys(toutes).length ? toutes : null });
+  }
+  function ouvrirMaterielExercice(slug, apres) {
+    var index = Modele.indexerExercices(local.exercices);
+    var rendre = function () {
+      var m = Modele.materielDeLExercice(index[slug], reglageDe(slug));
+      if (!m) return fermerVoile();
+      Rendu.rendreFeuilleMateriel($('feuille-contenu'), {
+        nom: Modele.nommer(index, slug), materiel: m,
+        surChoix: async function (cle) { await poserReglageExercice(slug, m.champ, cle); fermerVoile(); },
+        surFermer: fermerVoile
+      });
+    };
+    rendre();
+    ouvrirVoile($('feuille-seance'), function () { feuille = null; if (typeof apres === 'function') apres(); if (seance && !vues.seance.hidden) rendreSeance(); });
+  }
   function catalogueIndexe() {
     if (!catalogueMemo || catalogueMemo.source !== local.exercices) {
       catalogueMemo = { source: local.exercices, index: Modele.indexerExercices(local.exercices || []) };
@@ -9103,7 +9130,7 @@
       var f = slug && index[slug];
       if (f && !catalogue[slug]) {
         var gc = Modele.gabaritDe(f);
-        catalogue[slug] = { equipement: Moteur.equipementEffectif(f) || null,
+        catalogue[slug] = { equipement: Moteur.equipementEffectif(f, reglageDe(slug)) || null,
                             // §9.20 — le nom, pour la carte de reprise.
                             nom: f.nom || slug,
                             muscles_primaires: (f.muscles_primaires || []).slice(),
@@ -9233,7 +9260,8 @@
       reserve: reserveDeLaSeance(),
       // MOTEUR §9.22 (53-2) — les blocs des programmes (la décharge planifiée,
       // « Changer de schéma ») et les lignes de zone (I36, I37).
-      programme: { blocs: local.blocs || [], lignes: local.zones || [], familles: famillesDeBlocs() },
+      programme: { blocs: Moteur.blocsLusPourLaDecharge(local.blocs, profil), lignes: local.zones || [], familles: famillesDeBlocs(),
+                   decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
       suites: suites,
@@ -10162,6 +10190,19 @@
     if (seance) rendreSeance();
     if (seance && reponse === 'acceptee') await appliquerAllegee();
     if (seance && reponse === Moteur.REPONSE_SERIE_DE_MOINS) await appliquerSerieDeMoins();
+  }
+
+  // 15/12/2026 — LA CARTE DE LA DÉCHARGE PRÉVUE : le choix s'écrit dans `cartes_semaine` (le profil, par la file), jamais ailleurs ;
+  // « Annuler » réécrit l'autre choix. Rien n'est effacé en silence : la réponse est visible sur la carte.
+  async function repondreDecharge(choix) {
+    if (!seance || enEdition() || (choix !== 'continuer' && choix !== 'decharge')) return;
+    var inv = (planActuel() || {}).invitationDecharge;
+    var cle = inv ? Moteur.cleDeDecharge({ id: inv.bloc }) : null;
+    if (!cle) return;
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[cle] = { r: choix, le: jourDuJour() };
+    await poserProfil({ cartes_semaine: toutes });
+    if (seance) rendreSeance();
   }
 
   // 189 — « REVENIR À MES SÉRIES » : la décision s'annule par un geste visible, jamais en silence. La séance en cours garde les
@@ -11797,6 +11838,8 @@
       // 189 — la 3ᵉ réponse (en sèche) et le bandeau de la décision en cours, avec son geste.
       surSerieDeMoins: function () { repondreCarte(Moteur.REPONSE_SERIE_DE_MOINS); },
       serieDeMoins: planEsc ? planEsc.serieDeMoins : null,
+      invitation: planEsc ? planEsc.invitationDecharge : null,
+      surDecharge: function (choix) { repondreDecharge(choix).catch(function (e) { console.warn('Décharge non écrite :', texteErreur(e)); }); },
       surRevenir: function () { revenirAuxSeries().catch(function (e) { console.warn('Séries non rétablies :', texteErreur(e)); }); }
     });
     var blocs = Modele.blocsDeSeance(seance, local.exercices);
@@ -11825,6 +11868,8 @@
       // ligne. `undefined` si le catalogue n'est pas encore là : `gabaritDe`
       // retombe alors sur `charge_reps` sans rien affirmer.
       exercice: function (slug) { return index[slug]; },
+      // 15/12/2026 (v2_164) — ce que la personne a dit du matériel de cet exercice : la grille en lit l'unité (paire, un haltère, deux câbles).
+      reglage: reglageDe,
       // 132 (ECRAN-SAISIE §3 ter.6) — un exercice noté par nom : la colonne « ÉLASTIQUE », et sa feuille de choix.
       elastique: elastiqueDeLaGrille,
       // 163 — un exercice à l'élastique sans liste déclarée : la colonne « Élastique » propose « Ajoute tes élastiques ».
@@ -12885,7 +12930,7 @@
   function disquesPossibles(iExo) {
     var x = seance && seance.exercices[iExo];
     var def = x ? catalogueIndexe()[x.exercise_slug] : null;
-    return !!def && Moteur.equipementEffectif(def) === 'barre';
+    return !!def && Moteur.equipementEffectif(def, reglageDe(x.exercise_slug)) === 'barre';
   }
   function chargesDuJourDe(iExo) {
     var x = seance.exercices[iExo], pl = planDeLExercice(iExo), sortie = [], vus = {};
@@ -14771,7 +14816,7 @@
     var jour = Moteur.jourCivil(new Date().toISOString());
     return !!Moteur.periodeAllegee(Moteur.cartesDesParis(parisEscalierConnus()), jour) ||
       // §9.22 (53-2) — la décharge planifiée est une semaine allégée.
-      !!Moteur.dechargeDuJour(local.blocs, jour, finsAllegeesConnues());
+      !!Moteur.dechargeDuJour(Moteur.blocsLusPourLaDecharge(local.blocs, profil), jour, finsAllegeesConnues());
   }
 
   // Les cibles plus courtes que la routine : sans elles, le geste n'a rien à
@@ -15102,6 +15147,8 @@
       // le filet quand le glissement rate. Même geste qu'en séance.
       surDeplacerBloc: function (i, d) { deplacerBlocRoutine(blocs, i, d); },
       exercice: function (slug) { return index[slug]; },
+      // 15/12/2026 (v2_164) — ce que la personne a dit du matériel de cet exercice : la grille en lit l'unité (paire, un haltère, deux câbles).
+      reglage: reglageDe,
       // §7 septendecies.2 — la charge RÉELLEMENT soulevée à la dernière séance
       // s'affiche en gris sur chaque ligne. Même fonction qu'en séance
       // (`Seance.precedent`), donc pas de seconde lecture d'historique ; c'est
@@ -16472,6 +16519,11 @@
         ouvrirZone(slug, function () { rendreExercice(slug, vueOnglet); });
       } : null,
       mesure: mesure,
+      // 15/12/2026 (v2_164) — « Ton matériel » : la ligne qui dit comment la charge se note (la paire, un haltère, une pile, deux câbles) et la porte pour la changer.
+      materiel: (function () {
+        var m = Modele.materielDeLExercice(exo, reglageDe(slug));
+        return m ? { resume: m.resume, surChanger: function () { ouvrirMaterielExercice(slug, function () { rendreExercice(slug, vueOnglet); }); } } : null;
+      })(),
       onglet: vueOnglet,
       comment: comment,
       // 271 — la place de la vue 3D, seulement pour un exercice du catalogue des animations (`THMouvement.existe`).

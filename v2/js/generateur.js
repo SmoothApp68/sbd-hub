@@ -2271,10 +2271,12 @@
     var mc = marcheDeLaPersonne(catalogue, echelle, faits, entree ? [entree.slug] : [], ecartes, ok, tenues);
     return mc && possede(catalogue, mc.slug) ? catalogue[mc.slug] : null;
   }
+  // 15/12/2026 — une échelle de SOUPLESSE (grand écart, `nature = 'mobilite'`, v2_162) a des marches en secondes comme une figure, mais ce n'est jamais la
+  // figure du programme : une personne qui a fait « Grand Écart Facial » ne le voit pas prendre la place du front lever. Lu sur la fiche, aucun slug.
   function figureDeLaPersonne(catalogue, faits, ecartes, ok) {
     var Mo = racine.THModele;
     var figs = Object.keys(catalogue || {}).map(function (s) { return catalogue[s]; })
-      .filter(function (f) { return f && f.mesure === 'temps' && Mo.echelleDe(f) !== null && ok(f.slug) && !contient(ecartes, f.slug); });
+      .filter(function (f) { return f && f.mesure === 'temps' && f.nature !== 'mobilite' && Mo.echelleDe(f) !== null && ok(f.slug) && !contient(ecartes, f.slug); });
     var faite = figs.filter(function (f) { return faitsDe(faits, f.slug) > 0; })
       .sort(function (a, b) { return faitsDe(faits, b.slug) - faitsDe(faits, a.slug) || Mo.rangDeLEchelle(b) - Mo.rangDeLEchelle(a); })[0];
     if (faite) return faite;

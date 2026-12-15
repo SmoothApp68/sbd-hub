@@ -4712,6 +4712,15 @@ Règle (décision d'Aurélien, 14/12, sur recherche et contradicteur) : le DERNI
 Sources : Helms et al. 2018 (Frontiers in Physiology, charge de la série suivante ≈ 2 % par demi-point d'effort hors fourchette, une rep manquée = 1 point ; en %1RM −4 % par rep manquée dans la séance) ; RTS (Tuchscherer, back-offs au « pourcentage de fatigue » jusqu'au retour du même RPE) et coachs de Barbell Medicine (forum : baisser la charge de la série suivante pour retomber au RPE prescrit) ; Zourdos et Steele 2017 (la prédiction du RIR est imparfaite, d'où une mesure seulement quand l'effort est noté). Aucune source lue ne dit ce que font les applis (rien n'indique un recalcul entre deux séries). Convention : le pas de 7,5 % est un choix (Helms donne ≈ 4 % par rep manquée, deux points d'effort ≈ 8 %). Contradicteur : la phrase dit « capacité du moment » (le max baisse avec la fatigue), la dernière mesure fait foi (pas le minimum de toutes). Non fait : supposer 1 plutôt que 2 de réserve quand la grosse série n'est pas notée (change tous les reculs : à décider à part).
 Test : `tests/unit/v2-recul-mesure-en-seance.test.js`.
 
+## Delta du 15/12/2026 — la carte de la décharge prévue
+
+Décision d'Aurélien (maquette validée le 15/12, https://claude.ai/artifact/R2D5cTSXkrGgjBceD5TuSf). Jusqu'ici la décharge planifiée démarrait sans rien demander (un bandeau). Au début de la semaine de décharge d'un bloc, une carte propose **Décharge** ou **Continuer**.
+
+- **Le défaut suit la personne** (`Moteur.dechargeParDefaut`) : « Continuer » pour l'objectif Muscle avec moins de 3 ans de pratique (Bell 2025 : un niveau faible à modéré n'a pas besoin d'une décharge structurée, Coleman 2024) ; « Décharge » pour tous les autres. Sans réponse, le défaut s'applique.
+- **Le choix s'écrit** dans `profiles.cartes_semaine` (clé `decharge_<id du bloc>`, `{ r, le }`), sans colonne de plus ; « Annuler, faire la décharge » réécrit l'autre choix, jusqu'à la fin de la semaine.
+- **UNE lecture** : `Moteur.blocsLusPourLaDecharge` rend les blocs avec `decharge: false` quand la semaine reste normale ; le plan, le compteur (`periodesAllegees`) et la bibliothèque la lisent. La carte est `plan.invitationDecharge` (`Moteur.invitationDeDecharge`) ; absente après un choix « Décharge », hors de la semaine, après une semaine allégée de moins de 14 jours.
+- **Pas de bouton « Encore une semaine »** (33g retiré) : « Continuer » rend le même service.
+- Contenu de la décharge inchangé (barres principales −10 %, moins de séries). Aucun invariant. Test : `tests/unit/v2-decharge-prevue-carte.test.js`.
 ### Delta du 15/12/2026 — la chauffe seule : « + Chauffe » sans chauffe d'avant (§9.15.5, I247)
 
 Constat (Aurélien, 15/12) : sur un tirage à 79 kg, « + Chauffe » sur un muscle déjà chaud posait 37,5 kg × 6, soit 47 % : personne ne fait ça. Cause : `chargeDeLaChauffeAjoutee` prenait le MILIEU du dernier saut depuis zéro (la moitié de R, arrondie vers le bas).

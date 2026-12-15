@@ -2738,6 +2738,8 @@
       reglage: reglagePlan,
       allegee: esc.allegee,
       carte: esc.carte,
+      // 15/12/2026 — la carte de la décharge prévue (Décharge / Continuer), ou `null`.
+      invitationDecharge: esc.invitation === undefined ? null : esc.invitation,
       // 189 — la série de moins en cours, ou `null` : de quoi dire le bandeau et son geste « Revenir à mes séries ».
       serieDeMoins: moinsActive ? serieDeMoinsDuPlan() : null,
       // §9.22 (53-2) — les exercices d'un bloc en cours ce jour-là (I39).
@@ -4856,7 +4858,17 @@
     a.bandeau = a.source === SOURCE_DECHARGE ? M.bandeauDecharge(a.semaine, a.semaines, false) : M.bandeauAllegee(a.fin, false);
   }
 
+  // 15/12/2026 — LA CARTE DE LA DÉCHARGE PRÉVUE : `invitation` (ou `null`), à côté de l'allégée ; le moteur la décide
+  // (`invitationDeDecharge`), l'app écrit le choix, l'écran la dessine. Les blocs de `programme.blocs` sont déjà « lus » (le choix
+  // passé : `decharge: false`) ; la carte relit les blocs BRUTS de `programme.decharges`.
   function escalierDuPlan(e, seance, consignes) {
+    var r = escalierDuPlanBrut(e, seance, consignes);
+    var d = e.programme && e.programme.decharges;
+    var jour = seance && !seance.edition ? Moteur().jourCivil(seance.debut) : null;
+    var inv = d && jour && e.escalier ? Moteur().invitationDeDecharge(d.blocs, jour, d.reponses, d.population, finsAllegees((e.escalier || {}).cartes)) : null;
+    return Object.assign({}, r, { invitation: inv });
+  }
+  function escalierDuPlanBrut(e, seance, consignes) {
     var vide = { allegee: null, carte: null };
     var esc = e.escalier;
     if (!esc || seance.edition) return vide;

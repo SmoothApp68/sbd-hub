@@ -1082,6 +1082,14 @@
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
     if (porteuse === null) { r.suivante = null; r.question = false; }
     r.libelles = M.libellesCalage(r);
+    // 15/12/2026 — la FIN du calage (toutes les lignes validées) : les premières séries proposées en chauffe (`Moteur.chauffesDuCalage`, convention [K]). Les indices sont ceux de
+    // `exo.series` ; la clé n'existe que s'il y a quelque chose à proposer. Le plan ne reclasse rien : l'écran applique `Seance.changerType` sur la réponse de la personne.
+    if (porteuse === null && reps !== null) {
+      var cc = M.chauffesDuCalage({ cible: reps, series: faites.map(function (f) {
+        var sr = series[f.j]; return { charge: nombre(sr.charge_kg), reps: nombre(sr.reps), chauffe: f.chauffe };
+      }) });
+      if (cc) r.chauffesProposees = { iRatee: faites[cc.iRatee].j, indices: cc.indices.map(function (i) { return faites[i].j; }), charge: cc.charge };
+    }
     // La ligne qui porte la proposition : la première ligne (chauffe ou travail) non validée ; la série dont on demande la
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
     r.iSerie = r.suivante && porteuse !== null ? porteuse : null;

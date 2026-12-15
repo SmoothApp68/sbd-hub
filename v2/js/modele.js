@@ -1401,6 +1401,17 @@
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
   // sauf à un bras (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
   function chargeEstLaPaire(exo) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo); }
+  // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice
+  // se fait à deux câbles (un écarté, une élévation latérale, un oiseau : 9 = 4,5 × 2), une seule pile sinon (un pushdown, un tirage). UNE liste NOMMÉE de slugs (aucune
+  // colonne du catalogue ne le porte ; les variantes « Un Bras » n'y sont jamais) ; un exercice ajouté à deux câbles s'inscrit ICI, une fois. L'appoint compte double sur deux
+  // câbles (1,25 par pile = 2,5 au total) : le pas se lit dans l'historique, qui est déjà noté ainsi. Le réglage par exercice (la question au bon moment) viendra de la fiche.
+  var AIDE_DES_DEUX_CABLES = 'kg, total des deux câbles';
+  var AIDE_D_UNE_PILE = 'kg, une pile';
+  var EXERCICES_A_DEUX_CABLES = ['ecarte_assis_poulie', 'ecarte_couche_poulie', 'ecarte_incline_poulie', 'ecarte_poulie_haute', 'ecartes_poulie',
+    'ecartes_poulie_basse', 'elevation_laterale_poulie', 'oiseau_poulie'];
+  function deuxCables(exo) {
+    return !!exo && exo.equipement === 'poulie' && typeof exo.slug === 'string' && EXERCICES_A_DEUX_CABLES.indexOf(exo.slug) >= 0;
+  }
   // 268 (C) — la charge d'un portage ou d'une poussée dit ce qu'on tape, sous les en-têtes : aux haltères la paire (la marche du fermier) ;
   // sinon, sur une distance, ce qui est POSÉ sur le traîneau (jamais le traîneau) ; sur une durée, TOUT ce qu'on tient (le pincé de disques).
   var AIDE_DU_TRAINEAU = 'kg posés dessus';
@@ -1408,7 +1419,7 @@
   function avecAideDeLUnite(g, exo) {
     var aide = null;
     var halteres = chargeEstLaPaire(exo) ? AIDE_DES_HALTERES : (unSeulHaltere(exo) ? AIDE_DE_L_HALTERE : null);
-    if (g.mesure === 'charge_reps') aide = halteres;
+    if (g.mesure === 'charge_reps') aide = halteres || (deuxCables(exo) ? AIDE_DES_DEUX_CABLES : (exo && exo.equipement === 'poulie' ? AIDE_D_UNE_PILE : null));
     else if (g.mesure === 'charge_distance') aide = halteres || AIDE_DU_TRAINEAU;
     else if (g.mesure === 'charge_temps') aide = halteres || AIDE_DE_CE_QU_ON_TIENT;
     return aide ? Object.assign({}, g, { aide: aide }) : g;
@@ -4133,6 +4144,10 @@
     EXERCICES_A_UN_SEUL_HALTERE: EXERCICES_A_UN_SEUL_HALTERE,
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
+    deuxCables: deuxCables,
+    AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
+    AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
+    EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge,
     chargeEffective: chargeEffective,
     phraseNonComptees: phraseNonComptees,

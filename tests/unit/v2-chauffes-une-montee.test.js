@@ -215,7 +215,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
   });
   test('DISCRIMINANT (CONTRA-725, note) — une chauffe ajoutée sans chauffe d’avant dit « sous 135 kg », jamais « entre 20 et 135 kg »', () => {
     const r = M.chauffesDe({ equipement: 'barre', reference: 135, routine: [null], plus: [true], reps: 4 });
-    expect(sp(r.phrase)).toBe('Chauffe ajoutée : 75 kg × 3, sous 135 kg.');
+    expect(sp(r.phrase)).toBe('Chauffe ajoutée : 90 kg × 4, sous 135 kg.');   // 15/12/2026 : 65 % de 135 au pas de 5 (avant : 75 kg × 3, le milieu entre la barre et 135)
     expect(r.lignes[0].entre).toBeNull();
   });
   test('le plafond : 90 % hors d’une visée de 3 à 5 reps, ou pour une population protégée', () => {

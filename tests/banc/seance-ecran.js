@@ -15373,9 +15373,11 @@ const SETS_IMPORTES = [
     await attendre(1500);
     const e0 = await planC('cyc-couche-u53');
     const bandeau = await texte('#escalier-seance');
-    ok('[C53] DISCRIMINANT — la semaine 4 : la décharge prévue par le programme, son bandeau, aucune carte',
+    // 15/12/2026 — la décharge prévue se CHOISIT : une carte « Décharge » / « Continuer » (`invitationDecharge`) précède le bandeau ; aucune carte de fatigue.
+    ok('[C53] DISCRIMINANT — la semaine 4 : la décharge prévue par le programme, sa carte « Décharge / Continuer », son bandeau, aucune carte de fatigue',
       e0 && e0.allegee && e0.allegee.source === 'decharge_planifiee' && e0.carte === null &&
-        sp(bandeau) === 'Décharge, semaine 4 sur 4 : prévue par ton programme. Moins de séries, avec de la marge.',
+        /^Ta décharge prévue commence/.test(sp(bandeau)) && /DéchargeContinuer/.test(sp(bandeau)) &&
+        /Décharge, semaine 4 sur 4 : prévue par ton programme\. Moins de séries, avec de la marge\.$/.test(sp(bandeau)),
       JSON.stringify([e0 && e0.allegee, bandeau]));
     ok('[C53] DISCRIMINANT — 60 % des séries : 2 lignes sur 3, mêmes charges', e0 && e0.x.couvertes === 2 && e0.x.travail === 2,
       JSON.stringify(e0 && e0.x));

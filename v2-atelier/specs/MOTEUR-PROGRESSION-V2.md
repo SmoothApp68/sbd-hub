@@ -4752,3 +4752,13 @@ Câblage (une notion, aucune copie) : `Modele.materielDeLExercice` (ce qui se de
 Pas encore : la question posée avant la première série, le pas de la pile et les appoints (PR C2b), la relecture ×2 / ÷2 de l'historique.
 
 Test : `tests/unit/v2-materiel-exercice.test.js`.
+
+## Delta du 15/12/2026 — les chauffes du calage
+
+Décision d'Aurélien (maquette « Fin du calage : proposer les chauffes », validée le 15/12). **Convention [K]** : aucune source ne prouve ce seuil ; la perte de vitesse des études se mesure DANS une série à repos contrôlé, pas entre séries enchaînées, et la réserve déclarée se sous-estime loin de l'échec (Steele 2017).
+
+- UNE fonction, `Moteur.chauffesDuCalage({ cible, series })`, lue par `calageDuPlan` (`plan.js`) à la FIN du calage (toutes les lignes validées) : la 1re série de travail dont les reps tombent de 2 ou plus sous la cible (`CHAUFFES_DU_CALAGE_ECART`) marque le début du travail réel et reste du travail ; les séries d'avant à moins de 85 % de sa charge (`CHAUFFES_DU_CALAGE_PART`) sont PROPOSÉES en chauffe, à partir de 2 séries d'avant (`CHAUFFES_DU_CALAGE_AVANT_MIN`).
+- Le plan pose `x.calage.chauffesProposees = { iRatee, indices, charge }` (indices dans `exo.series`) seulement s'il y a quelque chose à proposer : cible tenue partout, une seule série, moins de 2 séries avant, plateau d'une rep, zéro rep (sa réaction Z1/Z2 existe) → rien.
+- Le plan ne reclasse rien. La réponse (« Oui, chauffes » / « Non, tout du travail » / toucher « ma 1re série de travail ») passe par `Seance.changerType`, annulable ; le type d'une série reste modifiable après coup (menu « ⋯ »). Une série reclassée sort du volume et de la stagnation.
+- Tests : `tests/unit/v2-chauffes-du-calage.test.js` (le cas 40·50·60·70×8·75×6 sur cible 10 : 40 et 50 proposées, 60 reste du travail). L'écran (carte, gestes) est la PR suivante.
+- L'écran : la proposition est une carte de la famille `calage` de la file (`x.file`, I271 relue avec elle) : « La série 1 et 2 étaient des chauffes ? », « Oui, en chauffe » (retype par `Seance.changerType`, sans « Annuler » : le type reste modifiable par le menu « ⋯ ») et « Non, tout du travail » (geste `chauffes_calage_refus`, la proposition ne revient pas). Tests : `tests/unit/v2-chauffes-du-calage-plan.test.js`. Non fait, à la demande : le geste « toucher ma 1re série de travail » de la maquette.

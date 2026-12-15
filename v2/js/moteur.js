@@ -11479,6 +11479,33 @@
     return { charge: c, crans: pris };
   }
 
+  // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — les chauffes du calage ») — À LA FIN DU CALAGE, le coach PROPOSE (jamais ne reclasse) de ranger en chauffe
+  // les premières séries : la 1re série de travail dont les reps tombent de 2 ou plus sous la cible marque le début du travail réel (elle reste du travail) ; les séries
+  // d'avant à MOINS de 85 % de sa charge sont proposées, à partir de 2 séries d'avant. Convention [K] : aucune source ne la prouve (la perte de vitesse des études se mesure
+  // dans une série, pas entre séries enchaînées). `entree` : { cible, series: [{ charge, reps, chauffe }] } dans l'ordre (les séries validées de l'exercice).
+  // Rend `{ iRatee, indices, charge }` (positions dans `series`) ou `null` : cible tenue partout, une seule série, moins de 2 séries avant, aucune sous le seuil.
+  var CHAUFFES_DU_CALAGE_ECART = 2, CHAUFFES_DU_CALAGE_PART = 0.85, CHAUFFES_DU_CALAGE_AVANT_MIN = 2;
+  function chauffesDuCalage(entree) {
+    var o = entree || {}, cible = nombre(o.cible), series = Array.isArray(o.series) ? o.series : [];
+    if (cible === null || !(cible >= 1)) return null;
+    var travail = [];
+    series.forEach(function (sr, i) {
+      var ch = nombre(sr && sr.charge), r = nombre(sr && sr.reps);
+      if (!sr || sr.chauffe === true || ch === null || !(ch > 0) || r === null) return;
+      travail.push({ i: i, charge: ch, reps: r });
+    });
+    var iRatee = -1;
+    for (var k = 0; k < travail.length; k++) {
+      // Un zéro rep a SA réaction (Z1/Z2) : il ne marque pas le début du travail ici.
+      if (travail[k].reps >= 1 && travail[k].reps <= cible - CHAUFFES_DU_CALAGE_ECART) { iRatee = k; break; }
+    }
+    if (iRatee < CHAUFFES_DU_CALAGE_AVANT_MIN) return null;
+    var ref = travail[iRatee].charge;
+    var indices = travail.slice(0, iRatee).filter(function (t) { return t.charge < ref * CHAUFFES_DU_CALAGE_PART - 1e-9; }).map(function (t) { return t.i; });
+    if (!indices.length) return null;
+    return { iRatee: travail[iRatee].i, indices: indices, charge: ref };
+  }
+
   // `entree` : { equipement, salle, mesure, reps (celles de la routine), debutant, habituelle, prochain: 'travail' | 'chauffe',
   //   series: [{ charge, reps, ressenti, chauffe }] } — les séries DÉJÀ VALIDÉES de l'exercice, dans l'ordre. Le nombre de séries
   // vient de la séance vivante (routine, personne, coach) : le calage n'en crée, n'en ajoute ni n'en retire jamais ; il propose
@@ -15221,7 +15248,7 @@
     reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
-    ZONE_SANS_LOURD: ZONE_SANS_LOURD, calagePremiereFois: calagePremiereFois, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
+    ZONE_SANS_LOURD: ZONE_SANS_LOURD, calagePremiereFois: calagePremiereFois, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,

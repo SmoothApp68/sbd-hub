@@ -18974,8 +18974,7 @@
     } catch (e) { /* stockage refusé : la carte reste en mémoire pour cette ouverture */ }
   }
   // MOTEUR : jamais pendant une décharge (la semaine allégée ou la décharge planifiée, `semaineAllegeeEnCours`), une semaine de mesure
-  // (`testDesCartes`) ou quand « J'ai mal » est actif (une série marquée dans les 42 jours, `faits.douleursParExercice`, ou dans la
-  // séance ouverte) : l'évaluation attend la prochaine ouverture.
+  // (`testDesCartes`) : l'évaluation attend la prochaine ouverture.
   // …et tant que l'écran du questionnaire est ouvert : la personne y répond sur son niveau. (`questionnaire_fait_le` vide ne bloque pas : les comptes d'avant le questionnaire l'ont vide.)
   function niveauBloque() {
     if (questionnaire) return true;
@@ -18983,9 +18982,7 @@
     if (semaineAllegeeEnCours()) return true;
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
-    var d = faits.douleursParExercice(corpus(), new Date().toISOString());
-    if (Object.keys(d).some(function (k) { return d[k] && d[k].length > 0; })) return true;
-    return !!seance && (seriesDe(seance.id) || []).some(function (x) { return x && x.douleur === true; });
+    return false;
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;

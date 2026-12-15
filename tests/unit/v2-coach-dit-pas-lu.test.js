@@ -47,7 +47,7 @@ describe('seancesNonLues — la dernière séance neutre est nommée, avec sa ra
 
   const CAS = [
     ['sans coach', { kg: 95, extra: { sans_coach: true } }, undefined, 'sans_coach', 'Ta séance du 26 janv. (sans coach) n’est pas lue.'],
-    ['J’ai mal', { kg: 95, extra: { douleur: true } }, undefined, 'douleur', 'Ta séance du 26 janv. (J’ai mal) n’est pas lue.'],
+    ['J’ai mal (donnée d’avant : lue comme « sans coach »)', { kg: 95, extra: { douleur: true } }, undefined, 'sans_coach', 'Ta séance du 26 janv. (sans coach) n’est pas lue.'],
     ['décharge', { kg: 95 }, { periodesAllegees: [{ debut: '2026-01-26', fin: '2026-01-26' }] }, 'decharge', 'Ta séance du 26 janv. (décharge) n’est pas lue.'],
     ['série hors calcul', { kg: 95, extra: { hors_calcul: true } }, undefined, 'hors_calcul', 'Ta séance du 26 janv. (hors calcul) n’est pas lue.'],
     ['chauffe seule', { kg: 60, extra: { type_serie: 'echauffement' } }, undefined, 'sans_serie', 'Ta séance du 26 janv. (aucune série comptée) n’est pas lue.']
@@ -76,11 +76,11 @@ describe('seancesNonLues — la dernière séance neutre est nommée, avec sa ra
     const g = histoire(TROIS.concat([{ kg: 95, extra: { sans_coach: true } }, { kg: 95, extra: { sans_coach: true } }, { kg: 95, extra: { sans_coach: true } },
       { kg: 95, extra: { sans_coach: true } }, { kg: 95, extra: { douleur: true } }]), 3);
     const r = calcul(g);
-    expect(jours(r)[0]).toMatch(/douleur$/);
+    expect(jours(r)[0]).toMatch(/sans_coach$/);
     expect(r.nonLues).toHaveLength(5);
-    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Ta séance du 26 janv. (J’ai mal) n’est pas lue. Tes séances du 23 janv., du 20 janv., du 17 janv. et d’autres (sans coach) ne sont pas lues.');
+    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Tes séances du 26 janv., du 23 janv., du 20 janv. et d’autres (sans coach) ne sont pas lues.');
     const deux = calcul(histoire(TROIS.concat([{ kg: 95, extra: { sans_coach: true } }, { kg: 95, extra: { douleur: true } }]), 5));
-    expect(esp(M.pourquoiNonLues(deux.nonLues))).toBe('Ta séance du 25 janv. (J’ai mal) n’est pas lue. Ta séance du 20 janv. (sans coach) n’est pas lue.');
+    expect(esp(M.pourquoiNonLues(deux.nonLues))).toBe('Tes séances du 25 janv. et du 20 janv. (sans coach) ne sont pas lues.');
   });
 
   test('jour sans : le zéro et la séance légère sont nommés, la consigne est celle du retour', () => {

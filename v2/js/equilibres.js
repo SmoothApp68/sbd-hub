@@ -376,12 +376,11 @@
     return Math.round((Semaine().sommeDesSeries(lignes)[muscle] || 0) * 100) / 100;
   }
 
-  // ── L'exercice candidat d'un côté : le plus fait de l'historique, jamais un écarté ni un exercice qui fait mal ─────
+  // ── L'exercice candidat d'un côté : le plus fait de l'historique, jamais un écarté ─────
   function candidat(prep, predicat) {
-    var e = prep.e, compte = {}, dernier = {}, mal = {};
+    var e = prep.e, compte = {}, dernier = {};
     liste(e.series).forEach(function (s) {
       if (!s || !s.exercise_slug) return;
-      if (s.douleur === true) mal[s.exercise_slug] = true;
       if (!Modele().estTravail(s) || !predicat(s.exercise_slug)) return;
       compte[s.exercise_slug] = (compte[s.exercise_slug] || 0) + 1;
       var seance = liste(e.seances).filter(function (x) { return x && x.id === s.session_id; })[0];
@@ -389,7 +388,7 @@
       if (!dernier[s.exercise_slug] || d > dernier[s.exercise_slug]) dernier[s.exercise_slug] = d;
     });
     var ecartes = liste(e.ecartes);
-    var slugs = Object.keys(compte).filter(function (x) { return ecartes.indexOf(x) < 0 && !mal[x]; });
+    var slugs = Object.keys(compte).filter(function (x) { return ecartes.indexOf(x) < 0; });
     slugs.sort(function (a, b) { return compte[b] - compte[a] || (dernier[a] < dernier[b] ? 1 : dernier[a] > dernier[b] ? -1 : 0) || (a < b ? -1 : 1); });
     return slugs[0] || null;
   }
@@ -507,23 +506,6 @@
       }
       causes.push({ texte: '« ' + r.nom + ' » n’a pas été faite ' + nonFaites + ' ' + Modele().pluriel(nonFaites, 'semaine') + ' sur ' + semainesF.length +
         ' : c’est elle qui porte ' + Modele().enumerer(noms) + '.', proposition: propose[0] || null, autres: propose.slice(1) });
-    });
-
-    // (e) Un exercice écarté par « J'ai mal » : une variante appuyée, jamais plus de séries sur ce qui fait mal.
-    var mal = {};
-    seances.forEach(function (s) {
-      var vus = {};
-      s.series.forEach(function (x) {
-        if (x && x.douleur === true && exoManque(x.exercise_slug) && !vus[x.exercise_slug]) {
-          vus[x.exercise_slug] = true; mal[x.exercise_slug] = (mal[x.exercise_slug] || 0) + 1;
-        }
-      });
-    });
-    Object.keys(mal).forEach(function (slug) {
-      if (mal[slug] < FOIS_MIN) return;
-      var r = routines.filter(function (x) { return liste(x.exercices).some(function (y) { return y.exercise_slug === slug; }); })[0];
-      causes.push({ texte: nom(slug) + ' : « J’ai mal » marqué sur ' + mal[slug] + ' séances.',
-        proposition: r ? { type: 'remplacer', libelle: 'Une variante appuyée pour ' + nom(slug), routine_id: r.id, slug: slug } : null });
     });
 
     // (f) Des séries ajoutées en séance d'un côté plus que de l'autre.

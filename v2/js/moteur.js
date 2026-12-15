@@ -12796,6 +12796,8 @@
   // Sans place (pas au-dessus de la chauffe d'avant, ou pas sous R) : `null`, et la ligne dit TROP_PROCHE.
   var CHAUFFE_PLAFOND_AJOUTEE = 0.95;
   var CHAUFFE_AJOUTEE_REPS = [3, 5];
+  var CHAUFFE_SEULE_PART = 0.65;      // 15/12/2026 — la chauffe seule (« + Chauffe » sans chauffe d'avant) : 65 % de R
+  var CHAUFFE_SEULE_REPS = 6;         // 15/12/2026 — ses reps : celles de la visée, au plus 6
   function plafondDeLaChauffeAjoutee(e) {
     var v = nombre(e.reps);
     var lourde = v !== null && v >= CHAUFFE_AJOUTEE_REPS[0] && v <= CHAUFFE_AJOUTEE_REPS[1];
@@ -12807,13 +12809,19 @@
     var barre = estBarre(e.equipement);
     var lo = nombre(avant);
     if (lo === null) lo = barre ? barreDesChauffes() : 0;
-    var vise = Math.min((lo + R) / 2, plafondDeLaChauffeAjoutee(e) * R);
+    // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — la chauffe seule ») : SANS chauffe d'avant (`avant` rien : ni faite ni prévue), la
+    // ligne n'est pas « le milieu d'un saut » (la moitié de R, 47 % après l'arrondi) mais UNE chauffe seule, à `CHAUFFE_SEULE_PART` de R (65 % : la médiane de ce
+    // que les comptes font quand ils n'en font qu'une, 62 à 67 % ; convention [K]).
+    var seule = nombre(avant) === null;
+    var vise = seule ? Math.min(CHAUFFE_SEULE_PART * R, plafondDeLaChauffeAjoutee(e) * R) : Math.min((lo + R) / 2, plafondDeLaChauffeAjoutee(e) * R);
     var c;
     var salle = e.salle ? salleEnVigueur(e.salle, R) : null;
-    if (salle) c = grilleDeChauffe(e, R, 1).bas(vise);
+    if (salle) c = seule ? grilleDeChauffe(e, R, 1).proche(vise) : grilleDeChauffe(e, R, 1).bas(vise);
     else {
       var fin = barre ? Math.max(R >= SEUIL_DIZAINE ? 5 : 2.5, pasDeLaBarre(plusPetitDisqueConnu())) : pasDeChauffe(e);
-      c = auCentieme(Math.floor(vise / fin + 1e-9) * fin);
+      c = auCentieme((seule ? Math.round(vise / fin) : Math.floor(vise / fin + 1e-9)) * fin);
+      // Au plus proche, mais jamais au-dessus de la charge de travail moins un pas.
+      if (seule && c > R - fin + 1e-9) c = auCentieme(Math.floor((R - fin) / fin + 1e-9) * fin);
     }
     if (c === null || c <= lo + 1e-9 || c >= R - 1e-9) return null;
     return c;
@@ -12868,7 +12876,9 @@
       if (faites[idx]) { lignes[idx] = { reps: reps, charge: nombre(faites[idx].charge), ajoutee: true }; return; }
       var c = m.nature === 'charge' ? chargeDeLaChauffeAjoutee(e, avant) : null;
       if (c === null) { lignes[idx] = { reps: reps, charge: null, trop_proche: true, ajoutee: true }; tropProches++; return; }
-      var r = vide ? repsDeChauffe(c, ref, false) : reps;
+      var seuleL = avant === null && vide && m.nature === 'charge';
+      var viseeL = nombre(e.reps);
+      var r = seuleL ? (viseeL !== null && viseeL > 0 ? Math.min(CHAUFFE_SEULE_REPS, viseeL) : CHAUFFE_SEULE_REPS) : (vide ? repsDeChauffe(c, ref, false) : reps);
       // CONTRA-725 (note) — sans chauffe d'avant (aucune ligne chargée, faite ou prévue), la phrase dit « sous 135 kg » : elle ne cite pas une
       // barre vide qui n'est pas une ligne.
       lignes[idx] = { reps: r, charge: c, reps_coach: vide, ajoutee: true, entre: avant === null ? null : [avant, ref], sous: ref };

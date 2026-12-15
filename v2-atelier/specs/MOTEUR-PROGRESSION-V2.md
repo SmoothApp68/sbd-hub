@@ -4709,3 +4709,13 @@ Règle (décision d'Aurélien, 14/12, sur recherche et contradicteur) : le DERNI
 
 Sources : Helms et al. 2018 (Frontiers in Physiology, charge de la série suivante ≈ 2 % par demi-point d'effort hors fourchette, une rep manquée = 1 point ; en %1RM −4 % par rep manquée dans la séance) ; RTS (Tuchscherer, back-offs au « pourcentage de fatigue » jusqu'au retour du même RPE) et coachs de Barbell Medicine (forum : baisser la charge de la série suivante pour retomber au RPE prescrit) ; Zourdos et Steele 2017 (la prédiction du RIR est imparfaite, d'où une mesure seulement quand l'effort est noté). Aucune source lue ne dit ce que font les applis (rien n'indique un recalcul entre deux séries). Convention : le pas de 7,5 % est un choix (Helms donne ≈ 4 % par rep manquée, deux points d'effort ≈ 8 %). Contradicteur : la phrase dit « capacité du moment » (le max baisse avec la fatigue), la dernière mesure fait foi (pas le minimum de toutes). Non fait : supposer 1 plutôt que 2 de réserve quand la grosse série n'est pas notée (change tous les reculs : à décider à part).
 Test : `tests/unit/v2-recul-mesure-en-seance.test.js`.
+
+### Delta du 15/12/2026 — la chauffe seule : « + Chauffe » sans chauffe d'avant (§9.15.5, I247)
+
+Constat (Aurélien, 15/12) : sur un tirage à 79 kg, « + Chauffe » sur un muscle déjà chaud posait 37,5 kg × 6, soit 47 % : personne ne fait ça. Cause : `chargeDeLaChauffeAjoutee` prenait le MILIEU du dernier saut depuis zéro (la moitié de R, arrondie vers le bas).
+
+Règle (décision d'Aurélien, 15/12, sur recherche et contradicteur) : SANS chauffe d'avant (ni faite ni prévue), la ligne ajoutée est une chauffe SEULE : `CHAUFFE_SEULE_PART` = 65 % de R au pas le plus PROCHE, jamais au-dessus de R moins un pas, plafonnée comme avant (`plafondDeLaChauffeAjoutee`) ; ses reps sont celles de la visée, au plus `CHAUFFE_SEULE_REPS` = 6. Avec une chauffe d'avant, le milieu du dernier saut (I247) ne change pas ; le coach ne propose rien de lui-même sur un muscle déjà sollicité (inchangé). Aucun invariant de plus.
+
+Sources : la médiane des chauffes d'UNE seule série des comptes (62 à 67 % de la charge de travail ; descriptif, jamais une règle) ; Wolf/RP : aucune chauffe en plus sur les exercices suivants ; Henselmans : au moins une série avant chaque exercice, au ressenti ; préprint Ennis (sportifs entraînés, premier exercice) : 0, 1 série à 75 % du 10RM ou 2 séries donnent les mêmes reps. Aucune étude sur un exercice suivant : 65 % est une CONVENTION [K]. Le contradicteur a amendé : arrondi au plus proche, jamais au-dessus de R moins un pas, reps de la visée plafonnées à 6.
+
+Test : `tests/unit/v2-chauffe-seule-65.test.js`.

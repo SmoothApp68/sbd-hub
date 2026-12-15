@@ -726,9 +726,11 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const cont = () => b.actions().surContinuer();
     const choix = (c, v) => b.actions().surChoix(c, v);
     choix('depuis', '1_a_3_ans'); choix('notees', 'non'); cont();
-    for (let n = 0; b.ecran() !== 'but' && n < 12; n++) cont();
+    // 15/12 (voie tôt) : « Ton programme » peut venir tôt ; on y prend « Garder ce que je fais » (sauf option `programmeTot: false`).
+    const pas = () => { if (b.ecran() === 'programme') choix('programme', 'deduit'); cont(); };
+    for (let n = 0; b.ecran() !== 'but' && n < 12; n++) pas();
     choix('objectif', 'force'); choix('phase', 'maintien'); cont();
-    while (b.ecran() !== 'temps') cont();
+    for (let n = 0; b.ecran() !== 'temps' && n < 12; n++) pas();
     return { cont, choix };
   };
 

@@ -959,10 +959,11 @@
   // une charge ajoutée (`charge = ajoutee`), sinon son équipement. Le moteur ne
   // lit pas le catalogue (§9.13) : l'app résout cette valeur, UNE fois, dans les
   // options de la consigne — celle de l'exercice, de ses frères et de son parent.
-  function equipementEffectif(exo) {
+  // 15/12/2026 (v2_164) — `reglage` : ce que la personne a dit de cet exercice (`Profil.reglageDeLExercice`), il l'emporte sur la liste du catalogue.
+  function equipementEffectif(exo, reglage) {
     if (!exo) return null;
     if (exo.charge === 'ajoutee') return EQUIPEMENT_LEST;
-    if (exo.equipement === 'haltere' && Modele() && typeof Modele().unSeulHaltere === 'function' && Modele().unSeulHaltere(exo)) return EQUIPEMENT_HALTERE_SEUL;
+    if (exo.equipement === 'haltere' && Modele() && typeof Modele().unSeulHaltere === 'function' && Modele().unSeulHaltere(exo, reglage)) return EQUIPEMENT_HALTERE_SEUL;
     return exo.equipement === undefined ? null : exo.equipement;
   }
 

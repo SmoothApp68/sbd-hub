@@ -1426,6 +1426,33 @@
     else if (g.mesure === 'charge_temps') aide = halteres || AIDE_DE_CE_QU_ON_TIENT;
     return aide ? Object.assign({}, g, { aide: aide }) : g;
   }
+  // 15/12/2026 (v2_164, maquette « poulie / appoints » v5) — CE QUE LA PERSONNE PEUT DIRE du matériel d'un exercice, et ce qui s'affiche : UNE fonction, lue par la fiche.
+  // Aux haltères : la paire ou un seul ; à la poulie (charge × reps) : une pile ou les deux câbles. Ailleurs `null` (rien à demander). `actuel` = ce qui est LU
+  // aujourd'hui (le réglage dit, sinon le catalogue), `choisi` = la clé DITE (ou `null`) : « Revenir au réglage d'origine » n'existe que si elle l'a été.
+  function materielDeLExercice(exo, reglage) {
+    if (!exo) return null;
+    if (exo.equipement === 'haltere' && exo.charge !== 'assistance' && exo.charge !== 'elastique') {
+      var dit = reglage && (reglage.halteres === 'paire' || reglage.halteres === 'un') ? reglage.halteres : null;
+      var a = unSeulHaltere(exo, reglage) ? 'un' : 'paire';
+      return { champ: 'halteres', choisi: dit, actuel: a,
+        question: 'Comment tu notes la charge ?',
+        options: [
+          { cle: 'paire', libelle: 'Les deux haltères ensemble', sous: 'Deux haltères de 16 kg, tu notes 32.' },
+          { cle: 'un', libelle: 'Un seul haltère', sous: 'Un haltère de 16 kg, tu notes 16.' }],
+        resume: a === 'un' ? 'un seul haltère' : 'les deux haltères ensemble' };
+    }
+    if (exo.equipement === 'poulie' && gabaritDe(exo).mesure === 'charge_reps') {
+      var ditC = reglage && (reglage.cables === 1 || reglage.cables === 2) ? reglage.cables : null;
+      var deux = deuxCables(exo, reglage);
+      return { champ: 'cables', choisi: ditC, actuel: deux ? 2 : 1,
+        question: 'Comment tu notes la charge ?',
+        options: [
+          { cle: 1, libelle: 'Une pile', sous: 'Un câble à la fois : tu notes la pile utilisée.' },
+          { cle: 2, libelle: 'Le total des deux câbles', sous: 'Deux piles en même temps : 4,5 sur chaque, tu notes 9.' }],
+        resume: deux ? 'total des deux câbles' : 'une pile' };
+    }
+    return null;
+  }
   function grilleDe(exo, programme, reglage) {
     var g = gabaritDe(exo);
     var plus = programme ? [] : champsDeSerie(exo).slice(g.champs.length);
@@ -4147,6 +4174,7 @@
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
     deuxCables: deuxCables,
+    materielDeLExercice: materielDeLExercice,
     AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,

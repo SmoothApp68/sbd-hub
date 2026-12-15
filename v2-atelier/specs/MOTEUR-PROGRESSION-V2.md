@@ -4721,3 +4721,13 @@ Règle (décision d'Aurélien, 15/12, sur recherche et contradicteur) : SANS cha
 Sources : la médiane des chauffes d'UNE seule série des comptes (62 à 67 % de la charge de travail ; descriptif, jamais une règle) ; Wolf/RP : aucune chauffe en plus sur les exercices suivants ; Henselmans : au moins une série avant chaque exercice, au ressenti ; préprint Ennis (sportifs entraînés, premier exercice) : 0, 1 série à 75 % du 10RM ou 2 séries donnent les mêmes reps. Aucune étude sur un exercice suivant : 65 % est une CONVENTION [K]. Le contradicteur a amendé : arrondi au plus proche, jamais au-dessus de R moins un pas, reps de la visée plafonnées à 6.
 
 Test : `tests/unit/v2-chauffe-seule-65.test.js`.
+
+### Delta du 15/12/2026 — « Ton matériel » : la personne dit comment elle note la charge (§10.1, v2_164, PR C2a)
+
+Constat : la colonne `profiles.reglages_exercices` (C1) n'avait aucun écran. Règle (décision d'Aurélien, maquette « poulie / appoints » v5) : la fiche d'un exercice aux haltères ou à la poulie (charge × reps) porte une ligne « Charge notée : … » et un bouton « Changer » ; la feuille « Ton matériel » pose UNE question (haltères : les deux ensemble ou un seul ; poulie : une pile ou le total des deux câbles). Ce qui est dit l'emporte sur la liste du catalogue, « Revenir au réglage d'origine » l'efface ; les autres clés du réglage sont gardées.
+
+Câblage (une notion, aucune copie) : `Modele.materielDeLExercice` (ce qui se demande, ce qui est lu) ; `Moteur.equipementEffectif(exo, reglage)`, `Modele.grilleDe(exo, programme, reglage)` (par `vue.reglage`), `Faits.salleDeLaScene` (les crans du rack) lisent le réglage par `Profil.reglageDeLExercice`. L'écriture est `app.js` `poserReglageExercice` (par la file du profil) : la consigne de CET exercice se recalcule seule (dégel inscrit à la garde, comme la zone et le mode) ; aucune série n'est réécrite.
+
+Pas encore : la question posée avant la première série, le pas de la pile et les appoints (PR C2b), la relecture ×2 / ÷2 de l'historique.
+
+Test : `tests/unit/v2-materiel-exercice.test.js`.

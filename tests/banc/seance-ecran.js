@@ -17321,7 +17321,7 @@ const SETS_IMPORTES = [
       titre: (document.querySelector('#questionnaire-corps .q-titre') || {}).textContent,
       visee: (document.querySelector('#questionnaire-corps .q-lc-val') || {}).textContent }));
     ok('[Q60] écran 7 — DISCRIMINANT : la durée choisie dans la feuille SE VOIT (« Durée visée 90 min »), le titre garde le fait (la médiane)',
-      e.ecran === 'temps' && /^Combien de temps pour t’entraîner, en ce moment \?$/.test(titreMed) && titreMed === apresDuree.titre &&
+      e.ecran === 'temps' && /^Combien de jours par semaine, réalistement, et combien de temps \?$/.test(titreMed) && titreMed === apresDuree.titre &&
         /^90.min$/.test(apresDuree.visee), JSON.stringify([titreMed, apresDuree]));
     await continuerQ();
     await attendre(500);
@@ -17889,6 +17889,7 @@ const SETS_IMPORTES = [
       }
       return false;
     };
+    let programmeTot = null;
     // Jusqu'à l'écran « Temps » : les réponses obligatoires, rien d'autre.
     const jusquAuTemps = async () => {
       // Lot 5, n° 1 : l'ouverture de lui-même est le parcours court ; ces scénarios jouent le COMPLET (« Plus tard », puis « Le terminer »).
@@ -17896,11 +17897,17 @@ const SETS_IMPORTES = [
       await page.click('#bandeau-questionnaire .principal');
       await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
       await cliquerR('.q-puce[data-cle="1_a_3_ans"]'); await cliquerR('.q-opt[data-cle="non"]'); await continuerR();
-      for (let n = 0; n < 6 && (await ecranR()).ecran !== 'but'; n++) {
+      // 15/12 (voie tôt) : avec des séances et sans routine, « Ton programme » vient juste après « SAIT » ; on prend « Garder ce que je fais ».
+      const pas = async () => {
+        const c = await ecranR();
+        if (c.ecran === 'programme' && c.options.indexOf('deduit') >= 0) { programmeTot = c; await cliquerR('.q-opt[data-cle="deduit"]'); }
         await continuerR();
+      };
+      for (let n = 0; n < 6 && (await ecranR()).ecran !== 'but'; n++) {
+        await pas();
       }
       await cliquerR('.q-puce[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
-      for (let n = 0; n < 5 && (await ecranR()).ecran !== 'temps'; n++) await continuerR();
+      for (let n = 0; n < 5 && (await ecranR()).ecran !== 'temps'; n++) await pas();
       return ecranR();
     };
     const sp = (t) => (t || '').replace(/[  ]/g, ' ');
@@ -17932,15 +17939,14 @@ const SETS_IMPORTES = [
     let e = await jusquAuTemps();
     ok('[R60] prémisse : aucune routine en base, le questionnaire s’ouvre et arrive à « Temps et matériel »',
       ouvert && ROUTINES.length === 0 && e.ecran === 'temps', JSON.stringify([ouvert, ROUTINES.length, e.ecran]));
-    ok('[R60] A — sans routine, la barre compte l’écran 8 : 11 écrans', e.total === '11', JSON.stringify(e.total));
-    await continuerR();
-    e = await ecranR();
-    ok('[R60] A — « Temps » mène à « Ton programme » : « Comment veux-tu t’entraîner ? », trois chemins et leurs sous-lignes, « Continuer » éteint',
+    // « Garder ce que je fais » retire les priorités : 11 écrans moins « priorités » = 10, « Ton programme » compris.
+    ok('[R60] A — sans routine, la barre compte « Ton programme » (voie tôt, priorités retirées par « Garder ») : 10 écrans', e.total === '10', JSON.stringify(e.total));
+    e = programmeTot || {};
+    ok('[R60] A — voie tôt : « Ton programme » vient avant « Temps » : « Comment veux-tu t’entraîner ? », trois chemins et leurs sous-lignes, « Continuer » éteint',
       e.ecran === 'programme' && e.titre === 'Comment veux-tu t’entraîner ?' && JSON.stringify(e.options) === '["deduit","moi","construis"]' &&
         JSON.stringify(e.sous) === JSON.stringify(['Je retrouve tes séances qui reviennent et j’en fais tes routines', 'L’éditeur de routines, à ton rythme',
           'Quelques questions de plus, et je te propose un programme']) &&
         e.actif === false, JSON.stringify(e));
-    await cliquerR('.q-opt[data-cle="deduit"]');
     await continuerR();
     await attendre(500);
     e = await ecranR();
@@ -18037,43 +18043,27 @@ const SETS_IMPORTES = [
     e = await jusquAuTemps();
     ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : aucune routine et AUCUNE séance : la barre compte l’écran 8 (11 écrans)',
       e.ecran === 'temps' && e.total === '11', JSON.stringify(e));
+    // 15/12 : les jours se demandent SUR l'écran du temps (aucun pré-coché ici : aucune séance, aucun rythme) ; sans eux, « Continuer » reste éteint.
+    ok('[R60] E — les jours sont sur « Temps », aucun pré-coché, « Continuer » éteint tant qu’aucun n’est choisi',
+      e.ecran === 'temps' && !(await page.evaluate(() => !document.querySelector('#questionnaire-corps .q-continuer').disabled)), JSON.stringify(e));
+    await cliquerR('.q-puce[data-cle="4"]');
     await continuerR();
     e = await ecranR();
     ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : « Temps » mène à « Ton programme » avec DEUX choix, jamais « Garder ce que je fais »',
       e.ecran === 'programme' && JSON.stringify(e.options) === '["moi","construis"]' && e.actif === false, JSON.stringify(e));
 
-    // ── F. 60-4 : « CONSTRUIS-LE-MOI » → l'écran 8b : les jours, une zone à ménager.
+    // ── F. 60-4 (15/12 : les jours sont sur « Temps », il n'y a plus d'écran 8b dans le parcours complet) : « CONSTRUIS-LE-MOI ».
+    ok('[R60] F — les jours (4) ont été écrits en quittant « Temps » (`seances_par_semaine`)', profilBase().seances_par_semaine === 4,
+      JSON.stringify(profilBase().seances_par_semaine));
     await cliquerR('.q-opt[data-cle="construis"]');
     e = await ecranR();
-    ok('[R60] F — choisir « Construis-le-moi » : la barre compte l’écran 8b (12 écrans)', e.total === '12', JSON.stringify(e.total));
-    await continuerR();
-    await attendre(400);
-    const huitB = () => page.evaluate(() => ({
-      ecran: (document.querySelector('#questionnaire-corps .q-corps') || {}).dataset.ecran,
-      titre: (document.querySelector('#questionnaire-corps .q-titre') || {}).textContent,
-      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces')[0].querySelectorAll('.q-puce'))
-        .map((b) => [b.dataset.cle, b.getAttribute('aria-pressed') === 'true']),
-      nbPuces: document.querySelectorAll('#questionnaire-corps .q-puces').length,
-      voix: (document.querySelector('#questionnaire-corps .q-corps > .q-voix:last-of-type, #questionnaire-corps .q-corps .q-voix') || {}).textContent,
-      actif: !document.querySelector('#questionnaire-corps .q-continuer').disabled }));
-    let h = await huitB();
-    ok('[R60] F — l’écran 8b : « Combien de jours par semaine, réalistement ? », 2 à 6, aucun pré-coché (aucune séance, aucun rythme), « Continuer » éteint',
-      h.ecran === 'construit' && h.titre === 'Combien de jours par semaine, réalistement ?' &&
-        JSON.stringify(h.jours) === '[["2",false],["3",false],["4",false],["5",false],["6",false]]' && h.actif === false, JSON.stringify(h));
-    ok('[R60] F — l’écran 8b ne porte plus la zone (retirée du produit) : une seule rangée de puces, et plus aucune voix sur ce que tu ménages',
-      h.nbPuces === 1 && !h.voix,
-      JSON.stringify([h.nbPuces, h.voix]));
-    await cliquerR('.q-puce[data-cle="4"]');
-    h = await huitB();
-    ok('[R60] F — 4 jours choisis, « Continuer » allumé',
-      JSON.stringify(h.jours.filter((x) => x[1]).map((x) => x[0])) === '["4"]' && h.actif === true, JSON.stringify(h));
+    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b (11 écrans)', e.total === '11', JSON.stringify(e.total));
     await continuerR();
     await attendre(500);
     e = await ecranR();
-    ok('[R60] F — « Continuer » écrit `seances_par_semaine` ; aucune zone n’est écrite ; puis « Ton coach »',
-      profilBase().seances_par_semaine === 4 && !profilBase().zones_a_menager &&
-        profilBase().programme_choix === 'construis' && e.ecran === 'coach',
-      JSON.stringify([profilBase().seances_par_semaine, profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
+    ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Ton coach » (aucun écran 8b)',
+      !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'coach',
+      JSON.stringify([profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
     await cliquerR('.q-opt[data-cle="normal"]');
     await continuerR();
     e = await ecranR();

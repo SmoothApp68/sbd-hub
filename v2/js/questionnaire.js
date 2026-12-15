@@ -103,15 +103,29 @@
         return true;
       });
     }
-    return ECRANS.filter(function (id) {
+    // 15/12/2026 (décision d'Aurélien, maquette du 11/12 « voie tôt ») : avec des séances et sans routine, le CHEMIN du programme se
+    // demande juste après « Ce que je sais » ; « Garder ce que je fais » saute alors les priorités (et, sur l'écran du temps, les jours) :
+    // ce que la construction seule lit. La salle, l'objectif et la durée restent (d'autres écrans les lisent).
+    var tot = voieTot(contexte);
+    var liste = ECRANS.filter(function (id) {
       if (id === SAIT) return avec;
       if (id === DEPART) return !!contexte && Modele().specialiteDe(contexte.objectif).programme.gabarit === 'calisthenie';
       if (id === RECENTE) return aUneAnnee(contexte) && !(contexte && contexte.aDesSeances);
       if (id === PROGRAMME) return !!contexte && contexte.aDesRoutines === false;
-      if (id === CONSTRUIT) return !!contexte && contexte.aDesRoutines === false && contexte.programme === 'construis';
+      if (id === CONSTRUIT) return false;   // les jours se répondent sur l'écran du temps ; l'écran 8b ne sert plus qu'à « Refaire mon programme »
       if (id === VOLUME) return volumeVisible(contexte);
+      if (id === PRIORITES) return !(tot && contexte.programme === 'deduit');
       return true;
     });
+    if (tot) {
+      liste = liste.filter(function (id) { return id !== PROGRAMME; });
+      liste.splice(liste.indexOf(SAIT) + 1, 0, PROGRAMME);
+    }
+    return liste;
+  }
+  // La voie tôt : des séances lues, aucune routine, et l'écran « Ce que je sais » dans le parcours.
+  function voieTot(contexte) {
+    return !!contexte && contexte.aDesRoutines === false && aUnHistorique(contexte);
   }
 
   // La barre de progression compte les écrans VISIBLES : `rang` part de 0, et
@@ -237,6 +251,8 @@
     var P = Profil();
     return typeof n === 'number' && Math.floor(n) === n && n >= Modele().BORNES_DE_DUREE_DE_SEANCE.min && n <= Modele().BORNES_DE_DUREE_DE_SEANCE.max;
   }
+  // 15/12/2026 — l'écran du temps porte les jours AVEC la durée (maquette du 11/12), sauf pour qui garde ses séances : elles portent déjà son rythme.
+  function joursAuTemps(rep) { return !(rep && rep.programme === 'deduit'); }
   function joursValides(n) {
     var G = Generateur();
     return typeof n === 'number' && Math.floor(n) === n && n >= G.JOURS_MIN && n <= G.JOURS_MAX;
@@ -284,6 +300,7 @@
     // 01/12/2026 : en parcours court, « Construis-le-moi » attend les jours ET la durée (les jours sont pré-cochés, la durée jamais inventée).
     if (id === PROGRAMME) return !!r.programme && (!court || r.programme !== 'construis' || (joursValides(r.seances) && dureeValide(r.duree)));
     if (id === CONSTRUIT) return joursValides(r.seances);
+    if (id === TEMPS) return !joursAuTemps(r) || joursValides(r.seances);   // 15/12/2026 : les jours, sauf « Garder ce que je fais »
     if (id === COACH) return !!r.coach;
     return true;   // VOLUME comprise : facultatif, sans réponse « Un bon rythme » reste le défaut de la construction
   }
@@ -367,6 +384,7 @@
       // (même colonne, même écriture) ; sans puce, la durée reste ce qu'elle était.
       entrees = { temps_reponse: r.temps,
                   duree_seance_min: r.temps === 'moins' && r.dureeMoins ? r.dureeMoins : r.duree };
+      if (joursAuTemps(r) && joursValides(r.seances)) entrees.seances_par_semaine = seancesAEcrire(r);   // les jours, la même écriture que l'écran 8b
     } else if (id === PROGRAMME) {
       entrees = { programme_choix: r.programme };
       // Lot 5 : en parcours court, les jours se répondent SUR cet écran (sous « Construis-le-moi ») : la même écriture que l'écran 8b.
@@ -896,6 +914,14 @@
     // 187 (A6) — la durée n'est plus rendue comme un fait : le titre est la question. Sans durée connue (ni
     // séances ni réponse), les puces de la durée la demandent d'abord.
     var titre = 'Combien de temps pour t’entraîner, en ce moment ?';
+    // 15/12/2026 — les jours d'abord, la durée ensuite, sur le même écran (la même puce `seances` que l'écran 8b).
+    if (joursAuTemps(rep)) {
+      var G = Generateur(), jours = [];
+      for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
+      titre = 'Combien de jours par semaine, réalistement, et combien de temps ?';
+      blocs.push({ type: 'puces', cle: 'seances', valeur: rep.seances, options: jours });
+      if (etat.pre) blocs.push({ type: 'voix', texte: etat.pre });
+    }
     if (!habituelle && !visee) blocsDeLaDuree(etat, 'Une séance dure en général').forEach(function (b) { blocs.push(b); });
     // 60-2c : « Moins en ce moment », choisi, demande combien JUSTE DESSOUS — quatre puces, la
     // même fonction que la feuille du Profil. Les autres réponses gardent la ligne « Durée visée ».
@@ -1010,7 +1036,7 @@
                                                     programme: rep.programme, depuis: rep.depuis });
     var choixProgramme = (rep.programme && P.libelleDe(P.PROGRAMMES, rep.programme)) || tiret;
     // « Construis-le-moi · 4 jours » : les jours de l'écran 8b suivent le choix.
-    if (rep.programme === 'construis' && visibles.indexOf(CONSTRUIT) >= 0 && joursValides(rep.seances)) {
+    if (rep.programme === 'construis' && (visibles.indexOf(CONSTRUIT) >= 0 || visibles.indexOf(TEMPS) >= 0) && joursValides(rep.seances)) {
       choixProgramme += ' · ' + en(rep.seances, 'jours');
     }
     // 195 — « Où tu en es » : seulement si l'écran est du parcours (objectif Calisthénie) ; « — » pour ce qui n'est pas dit.
@@ -1145,7 +1171,7 @@
     if (id === BUT) return !!r.objectif && !!r.phase;
     if (id === DEPART) return ['dep_tractions', 'dep_pompes', 'dep_dips'].some(function (k) { return typeof r[k] === 'number'; }) || typeof r.dep_pistol === 'boolean';
     if (id === PRIORITES) return Array.isArray(r.priorites);
-    if (id === TEMPS) return !!r.temps;
+    if (id === TEMPS) return !!r.temps && (!joursAuTemps(r) || joursValides(r.seances));
     if (id === PROGRAMME) return !!r.programme;
     if (id === VOLUME) return !!r.volume;
     if (id === CONSTRUIT) return joursValides(r.seances);
@@ -1167,7 +1193,7 @@
     COACH: COACH, RECAP: RECAP,
     BARRES: BARRES, PUCES_SEANCES: PUCES_SEANCES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,
-    joursValides: joursValides, joursPrecoches: joursPrecoches, precocherJours: precocherJours,
+    joursValides: joursValides, joursAuTemps: joursAuTemps, voieTot: voieTot, joursPrecoches: joursPrecoches, precocherJours: precocherJours,
     ecransVisibles: ecransVisibles,
     progression: progression,
     ecranSuivant: ecranSuivant,

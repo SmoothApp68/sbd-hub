@@ -6324,6 +6324,13 @@
           var ln = el('div', 'parler-echelle');
           ln.appendChild(el('b', '', l.titre));
           ln.appendChild(el('div', '', l.valeur));
+          // 15/12/2026 — les marches de l'échelle en pastilles (fait, dernière, rien) : le texte est écrit par THParler, le rendu ne calcule rien
+          if (l.marches && l.marches.length) {
+            var pm = el('div', 'parler-marches');
+            l.marches.forEach(function (m) { pm.appendChild(el('span', 'parler-marche' + (m.etat ? ' parler-marche-' + m.etat : ''), m.nom)); });
+            ln.appendChild(pm);
+          }
+          (l.faits || []).forEach(function (x) { ln.appendChild(el('div', 'parler-sous', x)); });
           ce.appendChild(ln);
         });
         b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });

@@ -30,7 +30,7 @@ describe('figure visée : profil', () => {
 
 describe('figure visée : la carte du chat', () => {
   const Parler = require('../../v2/js/parler.js');
-  const ouEnEst = (cle) => ({ figure: cle, nom: 'Muscle-up', lignes: [] });
+  const ouEnEst = (cle) => ({ figure: cle, nom: 'Muscle-up', lignes: [], echelles: [{ echelle: 'muscle_up', titre: null, marches: [], fait: null }], sansViser: false, note: null });
   const ctx = (extra) => Object.assign({ ouEnEst, jourEnTexte: String }, extra);
   const rep = { intention: 'competence', cle: 'muscle_up' };
   test('la carte porte « viser », non visée au départ', () => {

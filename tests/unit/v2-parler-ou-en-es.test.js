@@ -16,8 +16,12 @@ const catalogue = [
   rang('tractions', 1, 'traction_assistee', 'Tractions Assistées'), rang('tractions', 3, 'tractions', 'Tractions'), rang('tractions', 4, 'tractions_leste', 'Tractions Lestées'),
   rang('dips_torse', 3, 'dips_torse', 'Dips Torse'), rang('dips_torse', 4, 'dips_torse_lestes', 'Dips Torse Lestés'),
   rang('pompes', 3, 'pompes', 'Pompes'), rang('pompes_pike', 1, 'pompes_pike', 'Pompes Pike'),
+  rang('muscle_up', 1, 'tractions_explosives', 'Tractions Explosives'), rang('muscle_up', 2, 'transition_muscle_up', 'Transition'),
   rang('muscle_up', 3, 'muscle_up', 'Muscle-Up (Barre Fixe)'), rang('front_lever', 5, 'front_lever', 'Front Lever'),
-  rang('poirier', 2, 'poirier', 'Poirier')
+  rang('poirier', 1, 'trepied', 'Trépied'), rang('poirier', 2, 'poirier_contre_mur', 'Poirier contre le Mur'), rang('poirier', 4, 'poirier', 'Poirier'),
+  rang('ecart_facial', 1, 'fente_basse_genou_coussin', 'Fente Basse'), rang('ecart_facial', 2, 'demi_grand_ecart', 'Demi-Grand Écart'),
+  rang('ecart_facial', 7, 'grand_ecart_facial', 'Grand Écart Facial'),
+  rang('ecart_lateral', 1, 'squat_repos', 'Squat de Repos'), rang('ecart_lateral', 7, 'grand_ecart_lateral', 'Grand Écart Latéral')
 ];
 const index = {}; catalogue.forEach((x) => { index[x.slug] = x; });
 const fait = (t) => (slug) => (t[slug] ? { date: t[slug] } : null);
@@ -41,14 +45,14 @@ describe('les liens entre échelles', () => {
     Object.keys(M.LIENS_DE_FIGURES).forEach((f) => M.LIENS_DE_FIGURES[f].liens.forEach((l) => expect(l.echelle).not.toBe(f)));
   });
   test('figuresVisables : seulement les figures dont l\'échelle est au catalogue', () => {
-    expect(M.figuresVisables(index).sort()).toEqual(['front_lever', 'muscle_up', 'poirier']);
+    expect(M.figuresVisables(index).sort()).toEqual(['front_lever', 'grand_ecart', 'muscle_up', 'poirier']);
     expect(M.figuresVisables({})).toEqual([]);
   });
   test('ouEnEstPourFigure : la marche la plus haute FAITE par échelle ; sans donnée, null (jamais une faiblesse)', () => {
     const r = M.ouEnEstPourFigure(index, 'muscle_up', fait({ traction_assistee: '2026-11-01', tractions: '2026-12-04' }));
     expect(r.nom).toBe('Muscle-up');
-    expect(r.lignes[0]).toMatchObject({ echelle: 'tractions', fait: { slug: 'tractions', date: '2026-12-04' } });
-    expect(r.lignes[1]).toMatchObject({ echelle: 'dips_torse', fait: null });
+    expect(r.lignes[0]).toMatchObject({ echelle: 'tractions', fait: { slug: 'tractions', date: '2026-12-04' }, atteint: true });
+    expect(r.lignes[1]).toMatchObject({ echelle: 'dips_torse', fait: null, atteint: false });
   });
   test('ouEnEstPourFigure : figure inconnue ou hors catalogue → null', () => {
     expect(M.ouEnEstPourFigure(index, 'planche_street', fait({}))).toBeNull();
@@ -60,30 +64,58 @@ describe('la carte « Où tu en es » du chat', () => {
   const L = P.listesPourLeModele({}, index);
   const ctx = (tabl, extra) => Object.assign({ index, ouEnEst: (f) => M.ouEnEstPourFigure(index, f, fait(tabl)), jourEnTexte: (d) => 'le 4 déc.' }, extra || {});
   test('la clé vient de la liste `figures` ; une figure absente est refusée', () => {
-    expect(L.figures.sort()).toEqual(['front_lever', 'muscle_up', 'poirier']);
+    expect(L.figures.sort()).toEqual(['front_lever', 'grand_ecart', 'muscle_up', 'poirier']);
     expect(P.valider({ intention: 'competence', cle: 'muscle_up' }, L, 'je veux faire un muscle-up')).toEqual({ intention: 'competence', cle: 'muscle_up' });
     expect(P.valider({ intention: 'competence', cle: 'planche_street' }, L, 'planche')).toEqual({ intention: 'hors_liste' });
   });
-  test('muscle-up : le fait lu avec sa date, « pas de donnée » pour les dips, « conseillé » sans chiffre, aucune écriture', () => {
-    const a = P.actionDe({ intention: 'competence', cle: 'muscle_up' }, ctx({ tractions: '2026-12-04' }));
+  test('muscle-up : UNE échelle, le socle en tête (tractions faites, dips non), « pas de donnée » pour les dips, « conseillé » sans chiffre, aucune écriture', () => {
+    const a = P.actionDe({ intention: 'competence', cle: 'muscle_up' }, ctx({ tractions: '2026-12-04', tractions_explosives: '2026-12-02' }));
     expect(a.puce).toBeNull(); expect(a.compris).toBeNull(); expect(a.texte).toBeNull();
     expect(a.echelles.titre).toBe('Muscle-up : où tu en es');
-    expect(a.echelles.lignes).toEqual([
-      { titre: 'Tractions', valeur: 'Tractions · dernière fois le 4 déc.' },
-      { titre: 'Dips', valeur: 'pas de donnée : je te demande' }
+    expect(a.echelles.lignes).toHaveLength(1);
+    const l = a.echelles.lignes[0];
+    expect(l.titre).toBe('Ton chemin : Muscle-up');
+    expect(l.valeur).toBe('Tractions Explosives · dernière fois le 4 déc.');
+    expect(l.marches.map((m) => [m.nom, m.etat])).toEqual([
+      ['Socle : tractions', 'fait'], ['Socle : dips torse', null],
+      ['Tractions Explosives', 'derniere'], ['Transition', null], ['Muscle-Up (Barre Fixe)', null]
     ]);
+    expect(l.faits).toEqual(['Tractions : Tractions · dernière fois le 4 déc.', 'Dips : pas de donnée : je te demande']);
     expect(a.echelles.conseils.join(' ')).toMatch(/Dips : conseillé/);
     expect(a.echelles.conseils.join(' ')).not.toMatch(/\d+ tractions/);
     expect(a.echelles.notes.join(' ')).toMatch(/pas des conditions/);
+    expect(a.echelles.viser).toEqual({ cle: 'muscle_up', vise: false });
+  });
+  test('le socle ne reprend jamais le sommet d\'une échelle voisine : « Tractions Lestées » n\'y entre pas', () => {
+    const a = P.actionDe({ intention: 'competence', cle: 'muscle_up' }, ctx({ tractions_leste: '2026-12-04' }));
+    const noms = a.echelles.lignes[0].marches.map((m) => m.nom).join('|');
+    expect(noms).not.toMatch(/Lest/);
+    expect(a.echelles.lignes[0].marches[0]).toMatchObject({ nom: 'Socle : tractions', etat: 'fait' });   // lestées = au-dessus de la marche du lien
   });
   test('front lever : un repère chiffré SOURCÉ, présenté comme un repère courant', () => {
     const a = P.actionDe({ intention: 'competence', cle: 'front_lever' }, ctx({}));
     expect(a.echelles.conseils[0]).toBe('Tractions : repère courant : 8 tractions strictes (FitnessVolt)');
   });
-  test('poirier : aucun prérequis lu, la phrase le dit', () => {
-    const a = P.actionDe({ intention: 'competence', cle: 'poirier' }, ctx({}));
-    expect(a.echelles.lignes).toEqual([]);
+  test('poirier : ses 3 marches en pastilles, aucun prérequis lu, la phrase le dit, « Viser » gardé', () => {
+    const a = P.actionDe({ intention: 'competence', cle: 'poirier' }, ctx({ poirier_contre_mur: '2026-12-04' }));
+    expect(a.echelles.lignes).toHaveLength(1);
+    expect(a.echelles.lignes[0].marches.map((m) => [m.nom, m.etat])).toEqual([['Trépied', 'fait'], ['Poirier contre le Mur', 'derniere'], ['Poirier', null]]);
     expect(a.echelles.notes.join(' ')).toMatch(/aucun prérequis/);
+    expect(a.echelles.viser).toEqual({ cle: 'poirier', vise: false });
+  });
+  test('grand écart : UNE figure, DEUX échelles (facial, latéral), aucun bouton « Viser », la note de la recherche, jamais un reproche', () => {
+    const a = P.actionDe({ intention: 'competence', cle: 'grand_ecart' }, ctx({ demi_grand_ecart: '2026-12-03' }));
+    expect(a.echelles.titre).toBe('Grand écart : où tu en es');
+    expect(a.echelles.lignes.map((l) => l.titre)).toEqual(['Facial', 'Latéral']);
+    expect(a.echelles.lignes[0].valeur).toBe('Demi-Grand Écart · dernière fois le 4 déc.');
+    expect(a.echelles.lignes[0].marches.map((m) => m.etat)).toEqual(['fait', 'derniere', null]);
+    expect(a.echelles.lignes[1].valeur).toBe('pas de donnée : je te demande');
+    expect(a.echelles.lignes[1].marches.every((m) => m.etat === null)).toBe(true);
+    expect(a.echelles.viser).toBeNull();
+    const notes = a.echelles.notes.join(' ');
+    expect(notes).toMatch(/Aucun délai/);
+    expect(notes).toMatch(/pas encore dans ton programme/);
+    expect(notes).not.toMatch(/prérequis/);
   });
   test('un lien muet (65 ans et plus, « Me ménager ») : les faits seuls, ni repère ni conseil', () => {
     const a = P.actionDe({ intention: 'competence', cle: 'front_lever' }, ctx({ tractions: '2026-12-04' }, { muet: true }));

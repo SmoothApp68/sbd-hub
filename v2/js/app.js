@@ -12844,7 +12844,9 @@
     if (!exoAncien || !fiche) return null;
     return Moteur.zoneDuRemplacant({
       slug: slug,
-      zone: exoAncien.zone_plan,
+      // La zone de la ligne : celle du plan du jour, sinon celle que la personne ou un BLOC a posée sur l'exercice remplacé
+      // (`zoneDe`, jamais la déduction de l'historique) : en bloc Lourd, la ligne n'écrit pas sa zone, le bloc la porte.
+      zone: exoAncien.zone_plan || zoneDe(ancienSlug),
       frere: Modele.freresDe(index, ancienSlug).indexOf(slug) >= 0,
       isolation: Moteur.estIsolation({ prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [],
                                        stab: fiche.muscles_stabilisateurs || [] }) === true,

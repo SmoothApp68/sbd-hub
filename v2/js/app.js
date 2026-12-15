@@ -12814,6 +12814,21 @@
     ouvrirCatalogue(null, iExo);
   }
 
+  // 15/12/2026 — la zone du remplaçant : le moteur décide (`Moteur.zoneDuRemplacant`), l'app lui donne les faits.
+  function zoneDuRemplacantDe(exoAncien, ancienSlug, slug) {
+    var index = catalogueIndexe();
+    var fiche = index[slug];
+    if (!exoAncien || !fiche) return null;
+    return Moteur.zoneDuRemplacant({
+      slug: slug,
+      zone: exoAncien.zone_plan,
+      frere: Modele.freresDe(index, ancienSlug).indexOf(slug) >= 0,
+      isolation: Moteur.estIsolation({ prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [],
+                                       stab: fiche.muscles_stabilisateurs || [] }) === true,
+      barre: fiche.equipement === 'barre',
+      correction: !!zoneDe(slug)
+    });
+  }
   // §5.2 — REMPLACER, c'est ajouter puis sauter en gardant la place. Le
   // remplaçant reçoit les lignes restantes, avec sa propre consigne, sans rien
   // hériter (§9.13 bis, §8.4) — sauf la routine de l'exercice remplacé
@@ -12826,7 +12841,7 @@
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     heriterRoutine(iExo, slug);
     seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug });
-    seance = Seance.remplacerExercice(seance, iExo, slug, uuid);
+    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zoneDuRemplacantDe(avant[iExo], ancien, slug));
     return apresStructure().then(function () { return ligneDePlusPourAjout(avant, slug); });
   }
 

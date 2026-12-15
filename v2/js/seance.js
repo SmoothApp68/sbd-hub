@@ -1084,7 +1084,7 @@
   // sur une presse), pas les reps visées (la routine les prescrivait pour
   // l'ancien mouvement), pas `routine_exercise_id` : ce n'est plus cette ligne
   // de routine.
-  function remplacerExercice(seance, iExo, slug, idSerie) {
+  function remplacerExercice(seance, iExo, slug, idSerie, zonePlan) {
     var ancien = (seance.exercices || [])[iExo];
     if (!ancien || !slug) return seance;
     var faites = (ancien.series || []).filter(function (s) { return partEnBase(s); });
@@ -1092,6 +1092,8 @@
     var neuf = {
       exercise_slug: slug,
       routine_exercise_id: null,
+      // 15/12/2026 — la zone que le MOTEUR pose au remplaçant (`Moteur.zoneDuRemplacant`) ; absente : Automatique, comme avant.
+      zone_plan: zoneDePlanValide(zonePlan),
       repos_cible_s: ancien.repos_cible_s === undefined ? null : ancien.repos_cible_s,
       note: null,
       groupe_superset: ancien.groupe_superset === undefined ? null : ancien.groupe_superset,

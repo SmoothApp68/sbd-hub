@@ -2000,6 +2000,10 @@ const NOTIONS = [
     raison: 'les bornes d’une zone sont écrites une fois (`ZONES`) ; le plan et la démonstration les lisent par la clé. 193-3 : ' +
       'la zone d’une ligne de routine (`routines.zoneValide`) et la zone de plan copiée dans la séance (`seance.zoneDePlanValide`) ' +
       'se valident par la même table, jamais par une seconde liste de clés.' },
+  { notion: 'la zone d\u2019un exercice remplac\u00e9 en s\u00e9ance (h\u00e9ritage de la ligne, plafond Mix hors barre)', pr: 'correctif 15/12/2026',
+    module: 'moteur.js', fonction: 'zoneDuRemplacant', lecteurs: ['app.js'],
+    raison: '15/12/2026 : un remplaçant sans zone retombait sur la déduction de son historique (hack squat en 9-12 dans un bloc Lourd) ; ' +
+      'UNE fonction décide, l’app lui donne les faits (frère, isolation, poids du corps, barre, correction) et pose le résultat dans `zone_plan`.' },
   { notion: 'la zone qu’une habitude de reps range (le rangement, §9.1.2)', pr: 'correctif 12/12/2026',
     module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js'],
     raison: '12/12/2026 : la zone écrite sur une ligne de routine par le programme construit (`deduiteDuProgramme`) est celle que le rangement ' +

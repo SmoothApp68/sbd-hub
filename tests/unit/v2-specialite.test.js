@@ -37,7 +37,9 @@ const VERITE = {
   'habiletes': [false, false, false, false, true, false],
   'semaineDeForme': [false, false, false, true, false, false],
   // 27/11/2026 : la façon proposée d'abord en semaine de mesure (Forme : la série de mesure ; les autres buts : « Viser mon max »)
-  'testParDefaut': ['max', 'max', 'max', 'serie', 'max', 'max']
+  'testParDefaut': ['max', 'max', 'max', 'serie', 'max', 'max'],
+  // 15/12/2026 — la décharge prévue propose « Continuer » d'abord au muscle (carte « Décharge » / « Continuer »)
+  'dechargeFacultative': [false, true, false, false, false, false]
 };
 const lire = (f, chemin) => chemin.split('.').reduce((o, k) => o[k], f);
 

@@ -4923,6 +4923,28 @@
     vider(cible);
     var v = vue || {};
     // 12/12/2026 : la phrase « baisse attendue en sèche » (198) est retirée, sans remplacement (aucune source ne porte « 2 à 5 % »).
+    // 15/12/2026 — la carte de la décharge prévue, au-dessus du bandeau de la décharge : deux gestes, la réponse se relit et s'annule.
+    if (v.invitation && !v.carte) {
+      var iv = v.invitation;
+      var ci = el('div', 'carte-escalier carte-decharge-prevue');
+      ci.appendChild(el('p', 'ce-titre', iv.titre));
+      ci.appendChild(el('p', 'ce-phrase', iv.phrase));
+      ci.appendChild(el('p', 'ce-detail', iv.detail));
+      var gi = el('div', 'ce-gestes');
+      var bD = el('button', iv.etat === 'a_choisir' && iv.defaut === 'continuer' ? 'ce-refuser' : 'ce-alleger', iv.decharge);
+      bD.type = 'button';
+      bD.addEventListener('click', function () { v.surDecharge('decharge'); });
+      gi.appendChild(bD);
+      if (iv.etat === 'a_choisir') {
+        var bC = el('button', iv.defaut === 'continuer' ? 'ce-alleger' : 'ce-refuser', iv.continuer);
+        bC.type = 'button';
+        bC.addEventListener('click', function () { v.surDecharge('continuer'); });
+        gi.appendChild(bC);
+      }
+      ci.appendChild(gi);
+      ci.appendChild(el('p', 'ce-detail', iv.pourquoi));
+      cible.appendChild(ci);
+    }
     if (v.carte) {
       var c = el('div', 'carte-escalier');
       // 189 (MOTEUR §14.11) — la carte de BAISSE a un titre ; le blocage généralisé n'en a pas.

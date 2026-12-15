@@ -8363,6 +8363,8 @@
       })(),
       // 180 (C-F5, D3) — le débutant (`anciennete = moins_1_an`) : sa réserve basse (R < V) n'arrête pas la montée (le moteur).
       debutant: Profil.estDebutant(profil),
+      // 15/12/2026 — l'ancienneté : la fenêtre de stagnation (21, 28 ou 42 jours) la lit (`Moteur.seuilDeStagnation`).
+      anciennete: (profil && profil.anciennete) || null,
       // PR 4a (MOTEUR §9.26 bis) — la population protégée (65 ans et plus CONNUS, débutant, objectif Forme) : la garde de la consigne lit la visée
       // relevée au plancher de 2. Le même prédicat que le plan (`Moteur.populationProtegee`), jamais deviné (`plus65` : `true` seulement).
       protegee: Moteur.populationProtegee({ plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil),
@@ -9194,6 +9196,8 @@
       priorites: prioritesDeLaSeance(),
       // MOTEUR §14 (111) — le débutant GELÉ, avec la phase.
       debutant: debutantDeLaSeance(),
+      // 15/12/2026 — l'ancienneté du profil (la fenêtre de stagnation) ; elle ne se gèle pas : elle ne baisse jamais un seuil déjà porté (garde monotone).
+      anciennete: (profil && profil.anciennete) || null,
       // 191 — la prudence de montée GELÉE, avec le débutant (I71, I73, le calage).
       prudence: prudenceDeLaSeance(),
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
@@ -9632,12 +9636,12 @@
         planMemo.marches === (profil && profil.marche_reponses) && planMemo.demoMarche === demoMarche &&
         planMemo.blocs === local.blocs && planMemo.disque === Profil.plusPetitDisqueDe(profil) &&
         planMemo.moins === serieDeMoinsActive() && planMemo.cartes === (profil && profil.cartes_semaine) &&
-        planMemo.raides === (profil && profil.zones_raides) &&
+        planMemo.raides === (profil && profil.zones_raides) && planMemo.anciennete === ((profil && profil.anciennete) || null) &&
         // F2 (MOTEUR §9.49) — LES ROUTINES ARRIVENT APRÈS LE PREMIER PLAN : leur génération et leur état « prêtes » font la clé.
         planMemo.routinesGen === generationRoutines && planMemo.routinesPretes === routinesPretes()) return planMemo.plan;
     var entrees = entreesDuPlan();
     var plan = Plan.planDeSeance(entrees);
-    planMemo = { seance: seance, paris: local.predictions, version: versionConsignes,
+    planMemo = { anciennete: (profil && profil.anciennete) || null, seance: seance, paris: local.predictions, version: versionConsignes,
                  edition: edition, constats: constats, catalogue: local.exercices,
                  refus: refusChauffes, escalier: local.escalier, legers: local.parisLegers,
                  seances: local.seances, demo: demoReponse, demoMarches: demoMarches,

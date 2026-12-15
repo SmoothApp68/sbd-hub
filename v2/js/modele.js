@@ -1901,26 +1901,58 @@
     planche_street: { nom: 'Planche', liens: [
       { echelle: 'pompes', titre: 'Pompes', marche: 'pompes', repere: { n: 20, unite: 'pompes' }, niveau: 'C', note: 'FitnessVolt' }
     ] },
-    poirier: { nom: 'Poirier', liens: [] }
+    poirier: { nom: 'Poirier', liens: [] },
+    // 15/12/2026 — LE GRAND ÉCART : une figure, DEUX échelles propres (v2_162), aucun lien, aucun « Viser » (le programme ne la construit pas).
+    // La note vient de recherche/mobilite/R-ECHELLES-DE-MOBILITE-2.md (K) : aucun délai, une marche se tient ou non.
+    grand_ecart: { nom: 'Grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
+                   note: 'Aucun délai : une marche se tient ou non. Ta limite peut aussi venir de la forme de tes os : ne pas arriver à une marche ne te retire rien.' }
   });
+  // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
+  function propresDeLaFigure(index, figure) {
+    var def = LIENS_DE_FIGURES[figure];
+    if (!def) return [];
+    return (def.propres || [figure]).filter(function (E) { return marchesDe(index, E).length > 0; });
+  }
   // Les figures que la personne peut viser : celles dont l'échelle est au catalogue (la liste que « Parler au coach » envoie au modèle).
   function figuresVisables(index) {
-    return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return marchesDe(index, f).length > 0; });
+    return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
   }
   // OÙ EN EST LA PERSONNE pour une figure : par lien, la marche la plus haute de l'échelle déjà FAITE dans ses séances (`derniere(slug)` :
   // `{ date }` de sa séance la plus récente, ou `null` — l'appelant lit l'historique, ce module reste pur). Une échelle sans donnée rend
   // `fait: null` : une absence se DEMANDE, elle ne se compte jamais comme une faiblesse. `null` : figure inconnue.
   function ouEnEstPourFigure(index, figure, derniere) {
     var def = LIENS_DE_FIGURES[figure];
-    if (!def || marchesDe(index, figure).length === 0) return null;
-    return { figure: figure, nom: def.nom, lignes: def.liens.map(function (l) {
-      var faite = marchesTriees(index, l.echelle).map(function (x) { var d = derniere(x.slug); return d ? { x: x, d: d } : null; })
+    var propres = propresDeLaFigure(index, figure);
+    if (!def || !propres.length) return null;
+    // La marche la plus HAUTE déjà faite d'une échelle (à rang égal : la plus récente), ou `null`.
+    function laPlusHaute(echelle) {
+      return marchesTriees(index, echelle).map(function (x) { var d = derniere(x.slug); return d ? { x: x, d: d } : null; })
         .filter(Boolean)
-        .sort(function (a, b) { return (b.x.echelle_rang - a.x.echelle_rang) || (String(a.d.date) < String(b.d.date) ? 1 : String(a.d.date) > String(b.d.date) ? -1 : 0); })[0];
+        .sort(function (a, b) { return (b.x.echelle_rang - a.x.echelle_rang) || (String(a.d.date) < String(b.d.date) ? 1 : String(a.d.date) > String(b.d.date) ? -1 : 0); })[0] || null;
+    }
+    var lignes = def.liens.map(function (l) {
+      var faite = laPlusHaute(l.echelle);
       var cle = marchesTriees(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
       return { echelle: l.echelle, titre: l.titre, marche: cle ? cle.nom : null, repere: l.repere, niveau: l.niveau, note: l.note,
-               fait: faite ? { slug: faite.x.slug, nom: faite.x.nom, date: faite.d.date } : null };
-    }) };
+               fait: faite ? { slug: faite.x.slug, nom: faite.x.nom, date: faite.d.date } : null,
+               // la marche du lien est-elle atteinte ? (le SOCLE : seulement la partie de l'échelle voisine qui sert, jamais son sommet)
+               atteint: !!(faite && cle && faite.x.echelle_rang >= cle.echelle_rang) };
+    });
+    // 15/12/2026 (maquette « Où tu en es », validée) — UNE échelle par figure : la sienne ; les échelles qui la nourrissent n'y entrent que par la marche du lien
+    // (le socle, en tête de la première), jamais par leur sommet. Une marche est `fait` sous la plus haute faite, `derniere` sur elle, sinon rien.
+    var echelles = propres.map(function (E, i) {
+      var haute = laPlusHaute(E);
+      var marches = marchesTriees(index, E).map(function (x) {
+        return { slug: x.slug, nom: x.nom, socle: false,
+                 etat: haute ? (x.echelle_rang < haute.x.echelle_rang ? 'fait' : x.slug === haute.x.slug ? 'derniere' : null) : null };
+      });
+      var socle = i === 0 ? lignes.filter(function (l) { return l.marche; }).map(function (l) {
+        return { slug: l.echelle, nom: 'Socle : ' + l.marche.toLowerCase(), socle: true, etat: l.atteint ? 'fait' : null };
+      }) : [];
+      return { echelle: E, titre: (def.titres && def.titres[E]) || null,
+               marches: socle.concat(marches), fait: haute ? { slug: haute.x.slug, nom: haute.x.nom, date: haute.d.date } : null };
+    });
+    return { figure: figure, nom: def.nom, sansViser: def.sansViser === true, note: def.note || null, echelles: echelles, lignes: lignes };
   }
   // 245 (F3, MOTEUR §9.17 bis, I133) — LA MESURE D'UNE MARCHE : des secondes (`temps`), ou des reps (`reps`, `charge_reps`, tout le
   // reste). Une carte ne propose JAMAIS une marche d'une autre mesure que l'exercice en cours : une tenue (le soutien aux barres

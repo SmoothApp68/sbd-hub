@@ -45,6 +45,7 @@
     corps: 'Tu veux le travailler davantage ?',
     competence: 'Pas encore : je sais le noter, pas encore le construire.',
     ouEnEst: 'Où tu en es',
+    cheminVers: 'Ton chemin : ',
     luDans: 'lu dans tes séances',
     pasDeDonnee: 'pas de donnée : je te demande',
     viser: 'Viser cette figure',
@@ -222,17 +223,27 @@
         var oe = typeof c.ouEnEst === 'function' && r.cle ? c.ouEnEst(r.cle) : null;
         if (!oe) return { compris: null, texte: TEXTES.competence, puce: null };
         var jour = typeof c.jourEnTexte === 'function' ? c.jourEnTexte : function (d) { return String(d); };
-        var lignes = oe.lignes.map(function (l) {
-          return { titre: l.titre, valeur: l.fait ? l.fait.nom + ' · ' + TEXTES.derniereFois + jour(l.fait.date) : TEXTES.pasDeDonnee };
+        // 15/12/2026 (maquette « Où tu en es », validée) — UNE échelle par figure : la sienne, ses marches en pastilles (`marches` : fait, dernière, rien), le SOCLE en tête
+        // (la marche utile des échelles voisines, jamais leur sommet). Les faits du socle et les conseils viennent des liens ; rien n'est écrit.
+        var faitsDuSocle = oe.lignes.map(function (l) {
+          return l.titre + ' : ' + (l.fait ? l.fait.nom + ' · ' + TEXTES.derniereFois + jour(l.fait.date) : TEXTES.pasDeDonnee);
+        });
+        var lignes = oe.echelles.map(function (e, i) {
+          return { titre: e.titre || TEXTES.cheminVers + oe.nom,
+                   valeur: e.fait ? e.fait.nom + ' · ' + TEXTES.derniereFois + jour(e.fait.date) : TEXTES.pasDeDonnee,
+                   marches: e.marches.map(function (m) { return { nom: m.nom, etat: m.etat, socle: m.socle }; }),
+                   faits: i === 0 ? faitsDuSocle : [] };
         });
         var conseils = c.muet ? [] : oe.lignes.map(function (l) {
           var q = l.repere ? TEXTES.repereCourant + ' : ' + l.repere.n + ' ' + l.repere.unite : TEXTES.conseille;
           return l.titre + ' : ' + q + ' (' + l.note + ')';
         });
         var notes = c.muet ? [] : (oe.lignes.length ? [TEXTES.sansBlocage] : [TEXTES.sansPrerequis]);
+        if (oe.note) notes = [oe.note].concat(notes.filter(function (n) { return n !== TEXTES.sansPrerequis; }));
+        if (oe.sansViser) notes = notes.concat([TEXTES.figureSeulement]);
         return { compris: null, texte: null, puce: null,
-                 echelles: { titre: oe.nom + ' : ' + TEXTES.ouEnEst.toLowerCase(), sous: TEXTES.luDans, lignes: lignes, conseils: conseils, notes: notes.concat([TEXTES.figureSeulement]),
-                            viser: { cle: r.cle, vise: c.figureVisee === r.cle } } };
+                 echelles: { titre: oe.nom + ' : ' + TEXTES.ouEnEst.toLowerCase(), sous: TEXTES.luDans, lignes: lignes, conseils: conseils, notes: notes,
+                            viser: oe.sansViser ? null : { cle: r.cle, vise: c.figureVisee === r.cle } } };
       }
       default:
         return { compris: null, texte: TEXTES.horsListe, puce: puce('profil') };

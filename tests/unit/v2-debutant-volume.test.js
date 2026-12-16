@@ -31,6 +31,15 @@ describe('le débutant : un volume qui ne double pas avec les séances', () => {
   [4, 5, 6].forEach((jours) => test(`${jours} séances : jamais plus de 3 séries sur une ligne`, () => {
     lignes(construire('moins_1_an', jours)).forEach((l) => expect(l.series).toBeLessThanOrEqual(3));
   }));
+  test('des séances de plus en plus courtes : 6 exercices jusqu\'à 3 séances, 5 à 4, 5-4-5-4-5 à 5, 4 à 6', () => {
+    const attendu = { 2: [6, 6], 3: [6, 6, 6], 4: [5, 5, 5, 5], 5: [5, 4, 5, 4, 5], 6: [4, 4, 4, 4, 4, 4] };
+    Object.keys(attendu).forEach((j) => expect(construire('moins_1_an', Number(j)).routines.map((rt) => rt.exercices.length)).toEqual(attendu[j]));
+  });
+  test('le total de la semaine ne baisse jamais quand les séances montent', () => {
+    const t = [2, 3, 4, 5, 6].map((j) => total(construire('moins_1_an', j)));
+    for (let i = 1; i < t.length; i++) expect(t[i]).toBeGreaterThanOrEqual(t[i - 1]);
+    expect(t[4]).toBeLessThan(2 * t[1]);
+  });
   test('6 séances : le total ne dépasse pas le double de 3 séances (il était à 96 contre 67)', () => {
     expect(total(construire('moins_1_an', 6))).toBeLessThan(2 * total(construire('moins_1_an', 3)) * 0.75);
   });

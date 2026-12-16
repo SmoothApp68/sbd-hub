@@ -122,6 +122,32 @@
 
   var JOURS_MIN = 2, JOURS_MAX = 6, JOURS_DEFAUT = 3;
 
+  // 16/12/2026 (décision d'Aurélien, tableau validé) — le débutant fait des séances plus COURTES quand il en choisit plus : 6 exercices jusqu'à 3 séances, 5 à 4, 5 à 5
+  // (4 pour la cinquième, à dominante tirage), 4 à 6 (convention [K] ; coachs : 5-6 exercices, 35-50 min, le même travail en séances plus courtes).
+  function placesMaxDuDebutant(jours, i) {
+    var n = bornerJours(jours);
+    return n <= 3 ? 6 : n === 4 ? 5 : n === 5 ? (i % 2 === 0 ? 5 : 4) : 4;
+  }
+  // Les séances du débutant à 4, 5 et 6 jours, écrites à la main (convention [K]) : chaque gros muscle y passe 2 fois par semaine ; 2 et 3 jours gardent GABARITS (6 places).
+  var GABARITS_DEBUTANT = {
+    4: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['quad_iso', 'I']]],
+        ['Haut B', [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
+        ['Bas B', [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]],
+    5: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        ['Haut B', [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
+        ['Bas B', [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        ['Haut du corps', [['rowing', 'S'], ['tirage_vertical', 'S'], ['incline', 'S'], ['arriere', 'I'], ['curl', 'I']]]],
+    6: [['Poussée A', [['couche', 'P'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        ['Tirage A', [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I']]],
+        ['Jambes A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        ['Poussée B', [['militaire', 'P'], ['couche', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        ['Tirage B', [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I']]],
+        ['Jambes B', [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
+  };
+  function gabaritDuDebutant(jours) { var n = bornerJours(jours); return GABARITS_DEBUTANT[n] || GABARITS[n]; }
+
   // ── 197 (MOTEUR §9.36) — « FORME ET SANTÉ » : 2 à 3 séances corps entier, six mouvements (squat ou fente, charnière, poussée,
   // tirage, porté, gainage), 2-3 séries « en gardant 2 à 3 reps » (OMS 2020, ANSES : du renforcement au moins 2 fois par semaine).
   // Pas de figure, pas d'échec. La durée de séance du profil raccourcit comme pour les autres objectifs.
@@ -727,6 +753,7 @@
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var debutant = racine.THProfil.estDebutant(p);
     var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
+    if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours);
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
     var echelle = echelleDuDebutant(catalogue, p);
     // 193-2 — les places liées (la même barre, deux zones) : `id` → clé de la place ; une liée prend l'exercice de sa principale.
@@ -2481,7 +2508,7 @@
     mentionsDeLigne: mentionsDeLigne,
     zonesQueChargeLExercice: zonesQueChargeLExercice,
     zonesQuiEcartentLaMarche: zonesQuiEcartentLaMarche,
-    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, echelleDuDebutant: echelleDuDebutant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
+    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, placesMaxDuDebutant: placesMaxDuDebutant, echelleDuDebutant: echelleDuDebutant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDuRaccourci: exemptsDuRaccourci,

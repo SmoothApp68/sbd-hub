@@ -83,7 +83,7 @@
     // 16/12/2026 (décision d'Aurélien) — le débutant ne choisit pas son volume : réglage « léger » et jamais plus de 12 séries par muscle et par semaine (convention [K]),
     // pour que le volume n'explose pas quand il choisit 6 séances.
     var debutant = racine.THProfil.estDebutant(e);
-    var reglage = debutant ? 'leger' : REGLAGES.indexOf(e.reglage) >= 0 ? e.reglage : 'standard';
+    var reglage = debutant ? (racine.THGenerateur.bornerJours(e.jours) >= 4 ? 'standard' : 'leger') : REGLAGES.indexOf(e.reglage) >= 0 ? e.reglage : 'standard';
     var prio = musclesPrioritaires(e.priorites);
     var groupes = {};
     Object.keys(PLAGES).forEach(function (g) {
@@ -203,6 +203,7 @@
     // plafond (en montée) ni sous son minimum (en descente).
     // 16/12/2026 — le débutant : 4 séries au plus à 2-3 séances, 3 à 4-6 (décision d'Aurélien) ; les autres, SERIES_MAX.
     var serieMax = racine.THProfil.estDebutant(e) ? (G.bornerJours(e.jours) >= 4 ? 3 : 4) : SERIES_MAX;
+    var debutantLong = racine.THProfil.estDebutant(e);
     var memoR = null;
     function rapportsSous() { return racine.THEquilibres.rapportsSousLaMarche(rts, cat).length; }
     function rapportsSousMemo() { if (memoR === null) memoR = rapportsSous(); return memoR; }
@@ -246,6 +247,7 @@
       var motifs = motifsDe || MOTIFS_DU_GROUPE[g] || [];
       for (var m = 0; m < motifs.length; m++) for (var k = 0; k < ordre.length; k++) {
         var r = ordre[k], session = {};
+        if (debutantLong && liste(rts[r].exercices).length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
         liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
         var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, [], e.faits || {}, e.materiel, false, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));
         if (!slug || session[slug] || !cat[slug]) continue;

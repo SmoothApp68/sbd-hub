@@ -1084,7 +1084,7 @@
   // sur une presse), pas les reps visées (la routine les prescrivait pour
   // l'ancien mouvement), pas `routine_exercise_id` : ce n'est plus cette ligne
   // de routine.
-  function remplacerExercice(seance, iExo, slug, idSerie, zonePlan) {
+  function remplacerExercice(seance, iExo, slug, idSerie, zonePlan, repsVisees) {
     var ancien = (seance.exercices || [])[iExo];
     if (!ancien || !slug) return seance;
     var faites = (ancien.series || []).filter(function (s) { return partEnBase(s); });
@@ -1102,6 +1102,8 @@
     restantes.forEach(function (s) {
       var ligne = serieVide(idSerie);
       ligne.type_serie = s.type_serie || 'travail';
+      // 16/12/2026 — la visée du remplaçant (le bas de sa zone, posée par l'app) : sans elle, la case reps d'un recul reste vide et le calage part à 10.
+      if (ligne.type_serie !== 'echauffement' && Number.isInteger(repsVisees) && repsVisees >= 1) ligne.reps_visees = repsVisees;
       neuf.series.push(ligne);
     });
     // Un exercice sans ligne ne se saisit pas : tout était fait, il en reçoit une.

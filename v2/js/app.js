@@ -12866,7 +12866,10 @@
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     heriterRoutine(iExo, slug);
     seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug });
-    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zoneDuRemplacantDe(avant[iExo], ancien, slug));
+    // 16/12/2026 — les reps visées des lignes du remplaçant : le bas de sa zone (posée par le moteur, sinon la correction de la personne), jamais celles de l'ancien exercice.
+    var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
+    var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
+    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, fZone ? fZone.bas : null);
     return apresStructure().then(function () { return ligneDePlusPourAjout(avant, slug); });
   }
 

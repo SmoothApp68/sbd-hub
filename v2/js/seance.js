@@ -263,8 +263,8 @@
       routine_exercise_id: e.id === undefined ? null : e.id,
       repos_cible_s: e.repos_cible_s === undefined ? null : e.repos_cible_s,
       note: texteOuNul(e.note),
-      // Le superset VIENT de la routine, il ne se crée pas en séance (§5 du
-      // chantier 27 : grouper appartient au chantier de la déviation).
+      // Le superset VIENT de la routine ; on peut aussi grouper EN séance (`grouperBlocs`, qui retire alors
+      // le repos des têtes : le repos ne vit qu'en fin de tour, #845).
       groupe_superset: e.groupe_superset === undefined ? null : e.groupe_superset,
       // 193-3 — LA ZONE QUE LA ROUTINE FIXE pour ce jour, copiée au démarrage : la séance en cours fait foi, une édition de la
       // routine pendant la séance ne la change pas. « Juste pour aujourd'hui » la réécrit ICI (brouillon de l'appareil, rien

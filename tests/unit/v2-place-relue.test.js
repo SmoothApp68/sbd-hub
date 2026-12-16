@@ -47,14 +47,15 @@ const erreurs281 = (p, e) => T.verifierPlan(p, e).erreurs.filter((y) => /^I281/.
 
 describe('G7 — la fonction du moteur', () => {
   test('la raison de l\'arrêt, jamais un seuil nouveau', () => {
-    expect(M.serieDePlusRelue({ place: true, menagee: false })).toBeNull();
+    expect(M.serieDePlusRelue({ place: true })).toBeNull();
     expect(M.serieDePlusRelue({ place: false })).toBe('volume');
-    expect(M.serieDePlusRelue({ place: true, menagee: true })).toBe('menagee');
+    // 16/12/2026 : les zones à ménager sont retirées, `menagee` n'est plus lue
+    expect(M.serieDePlusRelue({ place: true, menagee: true })).toBeNull();
     expect(M.serieDePlusRelue(null)).toBe('volume');
   });
   test('les trois phrases : un fait, « tu », la fin dite', () => {
     expect(M.phraseSerieDePlusArretee('volume')).toBe('Ton muscle n\'a plus de place cette semaine : la série de plus s\'arrête.');
-    expect(M.phraseSerieDePlusArretee('menagee')).toMatch(/^Cette zone est à ménager/);
+    expect(M.phraseSerieDePlusArretee('menagee')).toBeNull();
     expect(M.phraseSerieDePlusArretee('autre')).toBeNull();
   });
 });
@@ -91,13 +92,11 @@ describe('G7 — dans le plan', () => {
     expect(p.exercices[0].consigne.serieDePlus).toBeUndefined();
     expect(p.exercices[0].serieDePlusArretee.raison).toBe('volume');
   });
-  test('zone à ménager non choisie : la série s\'arrête ; zone choisie : elle continue', () => {
+  test('une ancienne zone à ménager n\'arrête plus la série de plus (zones retirées, 16/12/2026)', () => {
     const a = decor({ precedent: precedent(4), zonesMenagees: { pecs: { zones: ['epaule'], choisie: null } } });
-    expect(a.p.exercices[0].consigne.serieDePlus).toBeUndefined();
-    expect(a.p.exercices[0].serieDePlusArretee.raison).toBe('menagee');
+    expect(a.p.exercices[0].consigne.serieDePlus).toEqual({ routine: 3 });
+    expect(a.p.exercices[0].serieDePlusArretee).toBeNull();
     expect(erreurs281(a.p, a.e)).toEqual([]);
-    const b = decor({ precedent: precedent(4), zonesMenagees: { pecs: { zones: ['epaule'], choisie: 'epaule' } } });
-    expect(b.p.exercices[0].consigne.serieDePlus).toEqual({ routine: 3 });
   });
 });
 

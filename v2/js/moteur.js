@@ -10088,19 +10088,17 @@
   }
 
   // G7 (27/11/2026, MOTEUR §14.7 ter, I281) — LA PLACE RELUE À CHAQUE SÉANCE : tant qu'une série de plus vit (acceptée, pas de
-  // progrès depuis), le muscle doit encore avoir de la place, SANS douleur récente ni zone à ménager sur l'exercice. Une seule
-  // fonction, lue par le plan ; elle rend la RAISON de l'arrêt (`'douleur'`, `'menagee'`, `'volume'`) ou `null` (la série continue).
+  // progrès depuis), le muscle doit encore avoir de la place. Une seule fonction, lue par le plan ; elle rend la RAISON de l'arrêt
+  // (`'volume'`) ou `null` (la série continue). Depuis le 16/12/2026, plus de branche « zone à ménager » ni « douleur » : ces zones et « J'ai mal » sont retirés.
   // `place` : `placeDeLExercice` du plan (`true` = de la place sur chaque muscle primaire ; `null` ou `false` = non, comme à la proposition).
   // Aucun seuil nouveau : la place est celle de la règle de volume (§14.6), relue telle quelle.
   function serieDePlusRelue(o) {
     var f = o || {};
-    if (f.menagee === true) return 'menagee';
     return f.place === true ? null : 'volume';
   }
 
   // La fin d'une série de plus acceptée, dite une fois, en gris, avec sa raison (VOIX-DU-COACH : un fait, « tu »).
   function phraseSerieDePlusArretee(raison) {
-    if (raison === 'menagee') return 'Cette zone est à ménager : la série de plus s\'arrête.';
     if (raison === 'volume') return 'Ton muscle n\'a plus de place cette semaine : la série de plus s\'arrête.';
     return null;
   }

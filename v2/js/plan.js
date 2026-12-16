@@ -4672,7 +4672,7 @@
   // Rend `{ [slug]: n }`.
   //
   // G7 (27/11/2026, MOTEUR §14.7 ter, I281) — LA PLACE RELUE À CHAQUE SÉANCE : une série de plus acceptée ne vit que tant que le muscle
-  // a de la place (la règle de volume, §14.6, la même qu'à la proposition), sans douleur récente ni zone à ménager (`Moteur.serieDePlusRelue`).
+  // a de la place (la règle de volume, §14.6, la même qu'à la proposition), (`Moteur.serieDePlusRelue`).
   // Sinon elle s'arrête : elle n'est pas rendue, et `arretees` (facultatif) reçoit `{ [slug]: raison }` pour que le plan le dise.
   function seriesDePlusActives(e, seance, consignes, esc, phase, arretees) {
     var sortie = {};
@@ -4691,11 +4691,7 @@
       if (!M.serieDePlusActive(slug, jour, c.compteur.compteur, E.marches || [], E.compteurs || [])) return;
       var n = Object.prototype.hasOwnProperty.call(routine, slug) ? Number(routine[slug]) : NaN;
       if (!(isFinite(n) && n >= 1)) return;
-      var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) ? e.zonesMenagees[slug] : null;
-      var raison = M.serieDePlusRelue({
-        place: placeDeLExercice(e, slug, phase) === true,
-        menagee: !!(zm && !zm.choisie)
-      });
+      var raison = M.serieDePlusRelue({ place: placeDeLExercice(e, slug, phase) === true });
       if (raison) { if (arretees) arretees[slug] = raison; return; }
       sortie[slug] = n;
     });
@@ -8561,8 +8557,8 @@
       });
     });
   }
-  // I281 (G7, 27/11/2026, MOTEUR §14.7 ter) — LA PLACE RELUE À CHAQUE SÉANCE, RECALCULÉE depuis les ENTRÉES (le volume, les douleurs, les zones à ménager) :
-  //   · une série de plus EN COURS (`consigne.serieDePlus`) n'existe que si le muscle a de la place, sans douleur récente ni zone à ménager sur l'exercice ;
+  // I281 (G7, 27/11/2026, MOTEUR §14.7 ter) — LA PLACE RELUE À CHAQUE SÉANCE, RECALCULÉE depuis les ENTRÉES (le volume) :
+  //   · une série de plus EN COURS (`consigne.serieDePlus`) n'existe que si le muscle a de la place ;
   //   · une série de plus ARRÊTÉE (`x.serieDePlusArretee`) dit la raison recalculée, la dit une fois (en gris, `entete.plus`) et ne laisse aucune ligne en plus.
   function verifierPlaceRelue(plan, entrees, erreurs) {
     var e = entrees || {};
@@ -8574,11 +8570,7 @@
       var enCours = !!(x.consigne && x.consigne.serieDePlus);
       var arretee = x.serieDePlusArretee || null;
       if (!enCours && !arretee) return;
-      var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) ? e.zonesMenagees[x.slug] : null;
-      var raison = M.serieDePlusRelue({
-        place: placeDeLExercice(e, x.slug, plan.phase) === true,
-        menagee: !!(zm && !zm.choisie)
-      });
+      var raison = M.serieDePlusRelue({ place: placeDeLExercice(e, x.slug, plan.phase) === true });
       if (enCours && raison) erreurs.push(nom + 'une série de plus en cours alors que la place relue manque (' + raison + ')');
       if (arretee) {
         if (enCours) erreurs.push(nom + 'une série de plus arrêtée et en cours à la fois');

@@ -56,6 +56,8 @@ describe('Moteur.zoneDuRemplacant : l\'unilatéral plafonne à Mix, même à la 
   });
   test('une zone déjà sous Lourd est reprise telle quelle', () => {
     expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { zone: 'hypertrophie', unilateral: true }))).toBe('hypertrophie');
+  });
+});
 
 describe('Seance.remplacerExercice pose les reps visées du remplaçant', () => {
   const seance = { id: 's1', exercices: [{ exercise_slug: 'squat_barre', zone_plan: 'lourd', series: [

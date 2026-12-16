@@ -51,7 +51,7 @@
               'extension_triceps_haltere', 'pompes_diamant', 'pompes_prise_serree'],
     ecarte: ['ecarte_machine', 'ecartes_poulie', 'ecarte_haltere'],
     // 197 (MOTEUR §9.36) — LES MOTIFS DE « FORME ET SANTÉ » : le geste d'abord, le matériel léger d'abord (haltère, poids du corps).
-    forme_jambes: ['squat_goblet_haltere', 'squat_goblet_kettlebell', 'squat_poids_du_corps', 'fente_arriere_haltere', 'fente_arriere'],
+    forme_jambes: ['squat_goblet_haltere', 'squat_goblet_kettlebell', 'squat_poids_du_corps', 'fente_arriere_haltere', 'fente_arriere', 'presse_a_cuisses'],
     forme_charniere: ['souleve_de_terre_roumain_haltere', 'souleve_de_terre_haltere', 'hip_thrust_une_jambe_poids_corps'],
     forme_poussee: ['pompes_inclinees', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
     // Le tirage ALTERNE d'une séance à l'autre (décision du 31/10/2026) : vertical (A, C), horizontal (B). La règle du débutant

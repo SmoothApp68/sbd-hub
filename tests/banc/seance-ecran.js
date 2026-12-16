@@ -18554,8 +18554,10 @@ const SETS_IMPORTES = [
     const avecTronc = abdosDuBas(ap);
     // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
     // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte une série d’abdos de plus (2 sans la priorité, 3 avec)',
-      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '3 × 15', JSON.stringify([sansTronc, avecTronc]));
+    // 16/12/2026 (le muscle principal décide) : avec la priorité, la boucle du remplissage tournait en rond (dos, 400 tours) et s'arrêtait au hasard sur 3 séries ;
+    // elle s'arrête maintenant sur la cible de l'abdominal prioritaire (8, le haut de sa plage) : 4 séries sur la ligne du bas (plafond de ligne), comme le disait la ligne de 12/12.
+    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (2 sans la priorité, 4 avec)',
+      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.

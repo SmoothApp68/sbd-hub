@@ -487,6 +487,12 @@ describe('§10 bis (175) — à la plus lourde de la salle : la carte des levier
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 
+  test('la carte explique le tempo lent : la lenteur varie, elle ne fait pas gagner plus (16/12/2026, décision d’Aurélien)', () => {
+    const { x } = plan(auPlafond(2), { sansLeviers: true });
+    expect(esp(x.escalier.carte.detail)).toBe('Environ 3 s en descente. Une rep rapide ou lente donne le même gain de muscle : la lenteur sert à varier, pas à gagner plus.');
+    expect(M.detailDuTempo([{ cle: 'salle' }])).toBeNull();
+  });
+
   test('refus « Garder » : la phrase de maintien reste, la page de l’exercice garde les leviers ; la série de plus continue au déclenchement', () => {
     const garde = lev('refusee', 2);
     const a = plan(auPlafond(3), { marches: [garde], sansLeviers: true });

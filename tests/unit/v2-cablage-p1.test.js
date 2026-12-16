@@ -203,7 +203,7 @@ describe('P13 — les bornes de durée et les plafonds de séries n’ont qu’u
   const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js', f), 'utf8');
   test('valeurs', () => {
     expect(Mo.BORNES_DE_DUREE_DE_SEANCE).toEqual({ min: 10, max: 300 });
-    expect(Mo.PLAFONDS_DE_SERIES).toEqual({ semaine: 20, priorite: 22, specialisation: 26, charge: 18 });
+    expect(Mo.PLAFONDS_DE_SERIES).toEqual({ semaine: 20, priorite: 22, specialisation: 26, charge: 18, debutant: 12 });
   });
   test('plus de nombre écrit à la main', () => {
     expect(lire('equilibres.js')).not.toMatch(/DUREE_MIN = 10|DUREE_MAX = 300/);

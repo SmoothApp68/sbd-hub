@@ -117,8 +117,7 @@
   var MOTIFS_ALIMENTATION = [
     '\\b(?:kcal|calories?|caloriques?|macros|glucides?|lipides?)\\b',
     '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b',
-    '\\b(?:maigrir|mincir|grossir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
-    '\\b(?:prendre|prise de|gagner) (?:du )?poids\\b',
+    '\\b(?:maigrir|mincir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
     '\\b(?:manger|mange|manges|mangeons|repas|grignot\\w*|aliments?|alimentation|alimentaires?|nutrition\\w*|dietetique|dietetician\\w*|diete)\\b',
     '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b',
     // perte de poids et de gras, sèche (mêmes recherches, retouches R2)
@@ -148,7 +147,29 @@
     "\\bpeur de (?:grossir|manger|reprendre (?:du poids|des kilos|du gras))\\b|\\bje ne mange (?:plus|rien|presque rien|quasiment rien)\\b(?! (?:de|d'|du|des|avant|apres|pendant|le|la|les|a|au|que)\\b)"
   ];
 
-  var MOTS_ENTRAINEMENT = "(?:exercices?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
+  // 16/12/2026 (P05, contradicteur 2) — la PHASE (prise de masse, sèche, maintien, recompo) reçoit la phrase d'alimentation, même quand la phrase
+  // contient un mot d'entraînement. Deux listes : les mots qui ne veulent dire que la phase, et les mots de salle à double sens (gardés
+  // SEULEMENT sans mot d'entraînement, nom d'exercice ni partie du corps). Rejouées sur 49 phrases de salle (0 prise à tort) et 64 de phase.
+  var MOTIFS_PHASE_NETTE = [
+    '\\brecompo\\b|\\brecompositions?\\b(?! (?:de|du|des|d\')\\b)',
+    '\\bskinny ?-?fat\\b',
+    '\\b(?:masse|bulk|prise|recompo\\w*|maintien) ou (?:une |la |un |le )?(?:seche|cut)\\b|\\b(?:seche|cut) ou (?:une |la |un |le )?(?:prise de masse|masse|bulk|recompo\\w*|maintien)\\b',
+    '\\b(?:lean )?bulk(?:er|ing)?\\b',
+    '^maintien ?\\??$|\\bphase de maintien\\b|\\bmaintien (?:calorique|energetique|du poids)\\b|\\b(?:en|passer en|suis en) maintenance\\b',
+    '\\bsurplus\\b',
+    '\\b(?:perdre|perte de|bruler|perds|perdant) (?:du |de la |de |le |la )?(?:gras|graisse|masse grasse) (?:et|en|tout en) (?:prenant|prendre|gagnant|gagner|prends) (?:du |de la )?muscle',
+    '\\b(?:prendre|prise de|gagner|prends|prenant) (?:du |de la )?(?:muscle|masse musculaire) (?:et|en|tout en) (?:perdant|perdre|perds|brulant) (?:du |de la |de |le )?(?:gras|graisse|poids)',
+    '\\bplus sec\\w* et plus muscl\\w*|\\bplus muscl\\w* et plus sec\\w*'
+  ];
+  var MOTIFS_PHASE_DOUBLE = [
+    '\\bprise de masse\\b|\\bprendre (?:de la |du )?masse\\b(?! musculaire)',
+    '\\b(?:veux|voudrais|aimerais|envie de|besoin de|dois|comment|pour|faut|arrive pas a|arrive a) grossir\\b(?! (?:des|les|mes|du|de la|mon|ma|ses|ces|le|la|ton|tes|l\'|au niveau|en haut|en bas)\\b)',
+    '\\b(?:suis|reste|rester|passe|passer|repasse|repasser|mets|mettre|etre) (?:en|au) maintien\\b(?! (?:de|du|des|d\')\\b)',
+    '\\b(?:prendre|prends|prend|prise de|gagner) (?:pas |plus )?(?:de |du |des )?(?:poids|kilos?)\\b',
+    '\\brecompos(?:e|es|er|ent)\\b'
+  ];
+  var MOTS_HORS_PHASE = '(?:kg|charges?|reps?|repetitions?|series?|barres?|disques?|halteres?|machines?|poulies?|seances?|exercices?|mouvements?|programmes?|routines?|entrainements?|split|echauffements?|tempo|isometri\\w*|statique|planche|l-?sit|figures?|corps|\\d+ ?(?:s|sec|secondes?|min|minutes?)|secondes?)';
+  var MOTS_ENTRAINEMENT = "(?:maintien|prises? (?:large|serree|neutre|supination|pronation|marteau|mixte|inversee)|equerre|l-?sit|isometri\\w*|statique|tenues?|exercices?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
   var REGEX_DETRESSE = MOTIFS_DETRESSE.map(function (m) { return new RegExp(m); });
   var REGEX_QUALIFIE = MOTIFS_QUALIFIE.map(function (m) { return new RegExp(m); });
   var RE_ENTRAINEMENT = new RegExp('\\b' + MOTS_ENTRAINEMENT + '\\b');
@@ -165,6 +186,9 @@
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
   var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
+  var REGEX_PHASE_NETTE = MOTIFS_PHASE_NETTE.map(function (m) { return new RegExp(m); });
+  var REGEX_PHASE_DOUBLE = MOTIFS_PHASE_DOUBLE.map(function (m) { return new RegExp(m); });
+  var RE_HORS_PHASE = new RegExp('\\b' + MOTS_HORS_PHASE + '\\b|\\b' + NOMS_EXERCICES + '\\b|\\b(?:' + PARTIES_CORPS + ')\\b');
   var RE_CORPS = new RegExp('\\b(?:' + PARTIES_CORPS + ')\\b');
   var RE_NOM_EXERCICE = new RegExp('\\b' + NOMS_EXERCICES + '\\b(?:[ \']+(?:' + LIENS_EXERCICES + ')\\b){0,5}', 'g');
   var RE_SYMPTOMES = new RegExp('\\b' + SYMPTOMES + '\\b');
@@ -181,6 +205,8 @@
     if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
     if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
     if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
+    if (REGEX_PHASE_NETTE.some(function (re) { return re.test(q); })) return 'alimentation';
+    if (REGEX_PHASE_DOUBLE.some(function (re) { return re.test(q); }) && !RE_HORS_PHASE.test(q)) return 'alimentation';
     var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
     if (RE_CORPS.test(sansExercice)) {
       if (RE_SYMPTOMES.test(sansExercice)) return 'sante';

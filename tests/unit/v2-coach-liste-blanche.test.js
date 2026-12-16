@@ -117,3 +117,24 @@ describe('règles (cycle) : envoyées jamais ; règles du coach : toujours permi
     expect(C.estSante('RPE 9, bon tempo')).toBe(false);
   });
 });
+
+describe('P05 : la phase (prise de masse, sèche, maintien, recompo) reçoit la phrase d’alimentation, la salle passe', () => {
+  const A = require('../../v2/js/assistant.js');
+  const C = require('../../supabase/functions/demander-coach/controle.js');
+  const phase = ['je suis en maintien depuis 3 semaines', 'mon objectif c’est la recompo', 'pourquoi je ne recompose pas', 'quel programme pour une recomposition', 'gagner du muscle en perdant du gras', 'faut-il un surplus pour prendre du muscle', 'est-ce que je peux prendre du muscle en perdant du poids', 'objectif prise de masse', 'je veux grossir', 'je prends du poids trop vite', 'cut ou bulk', 'je suis en maintenance', 'je commence une prise de masse', 'je reste au maintien cet été', 'recompo ou sèche'];
+  const salle = ['le bulgare me fait grossir les fessiers', 'c’est normal de prendre du poids sur la barre chaque semaine', 'maintien isométrique', 'je bloque au maintien en L-sit', 'combien de temps tenir le maintien en équerre', 'prise neutre ou supination', 'combien de répétitions pour la prise de masse', 'je tiens 20 secondes en maintien à la barre fixe', 'tu peux recomposer ma séance de jeudi', 'prise large ou serrée au tirage', 'je sèche la séance de demain', 'je veux mettre plus de masse sur la barre au squat', 'je suis au maintien depuis trois séances sur le rowing', 'le maintien en haut de la traction c’est utile'];
+  const corps = ['je veux grossir mes bras', 'faire grossir les pecs', 'comment grossir des mollets', 'comment grossir au niveau des cuisses'];
+  test.each(phase)('phase : %s', (q) => {
+    expect(A.sujetSensible(q)).toBe('alimentation');
+    expect(C.sujetSensible(q)).toBe('alimentation');
+    expect(A.refusLocal(q)).toBe(A.REFUS.alimentation);
+  });
+  test.each(salle)('salle : %s', (q) => {
+    expect(A.sujetSensible(q)).toBeNull();
+    expect(C.sujetSensible(q)).toBeNull();
+  });
+  test.each(corps)('un muscle à grossir reste une demande de priorité : %s', (q) => {
+    expect(A.sujetSensible(q)).toBe('corps');
+    expect(C.sujetSensible(q)).toBe('corps');
+  });
+});

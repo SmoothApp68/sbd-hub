@@ -757,3 +757,7 @@ Test : `tests/unit/v2-depart-debutant-machines.test.js`.
 ## Delta du 16/12/2026 (suite) — le remplissage par cibles lit la même échelle
 
 `Generateur.echelleDuDebutant(catalogue, p)` est l'UNE lecture de l'échelle du matériel (gabarit, remplacement, et `construction-par-cibles.js` `ajouter`). Constat du fil « Apprendre le métier de coach » : le remplissage ajoutait une barre au débutant (rowing penché à 2 et 6 séances, curl EZ à 4). Test : `tests/unit/v2-depart-debutant-machines.test.js`.
+
+## Delta du 16/12/2026 (volume) — le volume du débutant ne double pas à 6 séances
+
+Décision d'Aurélien (tableau validé le 16/12 après recherche et un tour de contradicteur ; tout est convention [K], aucune étude ne fixe ces nombres ; Swinton 2024 : effet du volume faible et linéaire, Ralston 2018 et Schoenfeld 2016/2019 : à volume égal la fréquence change peu). Dans `ciblesPour`, un débutant (`THProfil.estDebutant`) lit le réglage « léger » et un plafond de 12 séries par muscle et par semaine (`Modele.PLAFONDS_DE_SERIES.debutant`) ; `remplir` limite une ligne à 4 séries à 2-3 séances et à 3 à 4-6. `construireAvecFaits` passe `anciennete`. Mesuré (catalogue réel extrait, salle complète) : total 43 / 64 / 68 / 74 / 67 à 2 / 3 / 4 / 5 / 6 séances (avant : 43 / 67 / 90 / 95 / 96). Non fait : la rotation Poussée · Tirage · Jambes à 5 séances (le gabarit de 6 séances est déjà P/T/J ×2). Test : `tests/unit/v2-debutant-volume.test.js`.

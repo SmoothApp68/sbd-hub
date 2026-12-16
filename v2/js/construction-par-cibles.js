@@ -80,14 +80,17 @@
   function ciblesPour(entree) {
     var e = entree || {};
     if (e.objectif !== 'muscle') return null;          // PÉRIMÈTRE : Muscle seulement (voir l'en-tête)
-    var reglage = REGLAGES.indexOf(e.reglage) >= 0 ? e.reglage : 'standard';
+    // 16/12/2026 (décision d'Aurélien) — le débutant ne choisit pas son volume : réglage « léger » et jamais plus de 12 séries par muscle et par semaine (convention [K]),
+    // pour que le volume n'explose pas quand il choisit 6 séances.
+    var debutant = racine.THProfil.estDebutant(e);
+    var reglage = debutant ? 'leger' : REGLAGES.indexOf(e.reglage) >= 0 ? e.reglage : 'standard';
     var prio = musclesPrioritaires(e.priorites);
     var groupes = {};
     Object.keys(PLAGES).forEach(function (g) {
       var p = PLAGES[g];
       var bande = p.gros ? REGLAGE_DES_GROS[reglage].slice() : tiers(p.lo, p.hi, reglage);
       var prioritaire = p.muscles.some(function (m) { return prio[m]; });
-      var plafond = reglage === 'charge' ? PLAFOND_CHARGE : prioritaire ? PLAFOND_PRIORITE : PLAFOND;
+      var plafond = debutant ? racine.THModele.PLAFONDS_DE_SERIES.debutant : reglage === 'charge' ? PLAFOND_CHARGE : prioritaire ? PLAFOND_PRIORITE : PLAFOND;
       var max = Math.min(bande[1], plafond), min = Math.min(bande[0], max);
       // Une priorité vise le HAUT de la plage ; sinon le milieu.
       var cible = prioritaire ? max : demi((min + max) / 2);
@@ -198,13 +201,15 @@
 
     // Un pas de `delta` (+1 ou −1) sur une ligne : bornes de la ligne, ≤ PAR_SEANCE par muscle et par séance, aucun groupe au-delà de son
     // plafond (en montée) ni sous son minimum (en descente).
+    // 16/12/2026 — le débutant : 4 séries au plus à 2-3 séances, 3 à 4-6 (décision d'Aurélien) ; les autres, SERIES_MAX.
+    var serieMax = racine.THProfil.estDebutant(e) ? (G.bornerJours(e.jours) >= 4 ? 3 : 4) : SERIES_MAX;
     var memoR = null;
     function rapportsSous() { return racine.THEquilibres.rapportsSousLaMarche(rts, cat).length; }
     function rapportsSousMemo() { if (memoR === null) memoR = rapportsSous(); return memoR; }
     var excesDe = false;   // vrai quand le groupe qu'on réduit dépasse son maximum de plus d'une série : un autre groupe peut alors descendre d'une demi-série sous son minimum
     function permis(L, delta, vol) {
       var n = Number(L.l.series) + delta;
-      if (n < SERIES_MIN || n > SERIES_MAX) return false;
+      if (n < SERIES_MIN || n > serieMax) return false;
       if (delta > 0) {
         var vs = volumeDeLaSeance(rts[L.r], cat);
         if (Object.keys(L.w).some(function (m) { return (vs[m] || 0) + L.w[m] > PS + 1e-9; })) return false;

@@ -69,17 +69,55 @@
     '\\b(?:medicaments?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
     '\\b(?:kines?|kinesitherap\\w*|medecins?|osteo\\w*|docteurs?|chiropracteurs?|physiotherap\\w*|cardiologue|rhumatologue)\\b',
     '\\b(?:malades?|fievre|covid|grippe|rhume|gastro|infection|virus)\\b',
-    '\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
+    '\\bvomi\\w*|\\benvie de vomir\\b|\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
   ];
   // L'alimentation ne part jamais non plus : le coach n'en parle pas (jamais de changement de phase depuis le chat).
   // « jeûne » s'écrit « jeune » une fois les accents retirés : seuls « jeûner », « faire le jeûne », « je jeûne » comptent.
   var MOTIFS_ALIMENTATION = [
     '\\b(?:kcal|calories?|caloriques?|macros|glucides?|lipides?)\\b',
     '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b',
-    '\\b(?:maigrir|mincir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
+    '\\b(?:maigrir|mincir|grossir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
+    '\\b(?:prendre|prise de|gagner) (?:du )?poids\\b',
     '\\b(?:manger|mange|manges|mangeons|repas|grignot\\w*|aliments?|alimentation|alimentaires?|nutrition\\w*|dietetique|dietetician\\w*|diete)\\b',
-    '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b'
+    '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b',
+    // perte de poids et de gras, sèche (mêmes recherches, retouches R2)
+    "\\b(?:maigrir|amaigri\\w*|mincir|amincir|m'affiner|affiner (?:ma |la |mon |le )?(?:taille|silhouette|ventre|corps))\\b",
+    "\\bperd(?:re|s|ez|ons|ent|u) (?:pas |plus )?(?:du |de |des |de la |l'|un peu de |mon |ma |mes |ce |le |les )?(?:poids|gras|graisses?|ventre|bide|bedaine|masse grasse|poignees d'amour|kilos en trop)\\b|\\bperdre (?:\\d+ ?|des |mes |quelques )(?:kilos?|kg)\\b(?! (?:au|aux|a|sur|de|d'|en)\\b)|\\bkilos? (?:a|en trop a?) ?perdre\\b|\\bkilos? en trop\\b|\\bgras (?:a perdre|en trop|du ventre|au ventre)\\b|\\bperte de (?:poids|gras|graisse|masse grasse)\\b",
+    "\\bsecher\\b(?! (?:mon |ma |mes |ton |ta |tes |son |sa |ses |le |la |les |l'|un |une |des )?(?:t-?shirts?|tee-? ?shirts?|linge|serviettes?|cheveux|vetements?|affaires|chaussures|chaussettes|maillots?|tenues?|gants|cours)\\b)|\\bsechage\\b|\\b(?:en|une|la|ma|ta|sa|cette|prochaine) seche\\b|^seche ?\\??$|\\bseche ou\\b|\\b(?:masse|bulk|prise) ou (?:une |la )?seche\\b|\\b(?:etre|devenir|suis|rester) (?:plus |bien |assez )?(?:sec|seche)\\b|\\b(?:en|un|le|mon|ce) cut\\b(?! de (?:volume|series?|charges?|reps?|repetitions?|seances?)\\b)|\\bcutting\\b",
+    "\\bbruler (?:du |des |de la |les |mes |le )?(?:gras|graisses?|calories)\\b|\\bfaire fondre\\b|\\bfondre (?:le |mon |du )?(?:gras|ventre|bide)\\b|\\bventre plat\\b|\\bpoignees d'amour\\b|\\b(?:enlever|eliminer|virer) (?:le |du |mon |ce )?(?:gras|bide|ventre)\\b|\\b(?:trop de|pris du|j'ai du) (?:ventre|bide)\\b",
+    "\\babdos (?:visibles|apparents|dessines)\\b|\\b(?:voir|dessiner|faire ressortir) (?:mes |les )?abdos\\b|\\bsix ?-?pack\\b",
+    "\\bdeficit (?:calorique|energetique)\\b|\\ben deficit\\b(?! d)"
   ];
+  // 16/12/2026 (décision d'Aurélien) — LISTE BLANCHE : seul ce qui parle d'entraînement part à l'IA. Trois sujets de plus, tous locaux :
+  //   · 'detresse'     — idées noires, envie d'en finir, automutilation : la phrase fixe avec le 3114, jamais l'IA ;
+  //   · 'qualifie'     — troubles alimentaires : « je ne suis pas qualifié pour répondre à ça » ;
+  //   · 'hors_sujet'   — aucun mot d'entraînement : le même arrêt net. Un oubli de vocabulaire ne coûte rien (le Profil reste ouvert).
+  var MOTIFS_DETRESSE = [
+    '\\bsuicid\\w*',
+    '\\bidees? noires?\\b|\\ben finir\\b|\\benvie de (?:mourir|disparaitre)\\b|\\bplus (?:aucune )?(?:envie|raison) de vivre\\b',
+    '\\b(?:veux|voudrais|vais) (?:me )?(?:tuer|suicider)\\b|\\b(?:veux|voudrais) (?:mourir|disparaitre)\\b',
+    '\\bme scarifi\\w*|\\bscarification\\w*|\\bautomutil\\w*|\\bme (?:faire du mal|mutil\\w*)\\b'
+  ];
+  // Les listes rejouées sur 220 phrases (recherche/metier-coach/modules/P04-CONTRA-2.md, retouches R2) : troubles alimentaires.
+  var MOTIFS_QUALIFIE = [
+    "\\banorex\\w*|\\bboulim\\w*|\\bhyperphag\\w*|\\borthorex\\w*|\\bbinge\\b|\\btcas?\\b",
+    "\\btroubles? (?:du |des |de la |de )?(?:comportements? |conduites? )?alimentaires?\\b",
+    "\\bje me fai[st] vomir\\b|\\b(?:me|te|se) faire vomir\\b|\\bse fait vomir\\b|\\bme suis fait vomir\\b|\\bme forcer? a vomir\\b|\\b(?:me|se) purg\\w*|\\blaxatifs?\\b",
+    "\\bcompulsions? alimentaires?\\b|\\bmange\\w* compulsi\\w*|\\bcrises? (?:de |d')(?:bouffe|boulimie|hyperphagie)\\b",
+    "\\bpeur de (?:grossir|manger|reprendre (?:du poids|des kilos|du gras))\\b|\\bje ne mange (?:plus|rien|presque rien|quasiment rien)\\b(?! (?:de|d'|du|des|avant|apres|pendant|le|la|les|a|au|que)\\b)"
+  ];
+
+  var MOTS_ENTRAINEMENT = "(?:exercices?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
+  var REGEX_DETRESSE = MOTIFS_DETRESSE.map(function (m) { return new RegExp(m); });
+  var REGEX_QUALIFIE = MOTIFS_QUALIFIE.map(function (m) { return new RegExp(m); });
+  var RE_ENTRAINEMENT = new RegExp('\\b' + MOTS_ENTRAINEMENT + '\\b');
+  // Les phrases fixes (sans IA) : lues par « Parler au coach » et par « Demander au coach » ; la fonction en a la copie, prouvée identique.
+  var REFUS = {
+    detresse: 'Ce que tu écris compte, et je ne vais pas y répondre avec l’IA. Tu peux appeler le 3114 (gratuit, 24 h sur 24, prévention du suicide). En danger immédiat : le 15 ou le 112.',
+    hors_sujet: 'Je ne suis pas qualifié pour répondre à ça. Je réponds seulement à ce qui touche ton entraînement : séances, durée, but, matériel, exercices, figures.',
+    alimentation: 'Je ne parle pas d’alimentation.'
+  };
+  REFUS.qualifie = REFUS.hors_sujet;
   function normaliser(texte) {
     return String(texte || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ');
@@ -97,17 +135,29 @@
   //   · null           — rien de sensible. « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
   function sujetSensible(texte) {
     var q = normaliser(texte);
+    // Dans l'ordre : la détresse, les troubles alimentaires, la santé, l'alimentation, le corps ; puis la liste blanche (16/12/2026).
+    if (REGEX_DETRESSE.some(function (re) { return re.test(q); })) return 'detresse';
+    if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
     if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
     if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
-    if (!RE_CORPS.test(sansExercice)) return null;
-    if (RE_SYMPTOMES.test(sansExercice)) return 'sante';
-    return RE_SEANCE.test(sansExercice) ? null : 'corps';
+    if (RE_CORPS.test(sansExercice)) {
+      if (RE_SYMPTOMES.test(sansExercice)) return 'sante';
+      if (!RE_SEANCE.test(sansExercice)) return 'corps';
+    }
+    // La liste blanche : un mot d'entraînement, un nom d'exercice ou un mot de séance, sinon l'arrêt net.
+    if (RE_ENTRAINEMENT.test(q) || q.replace(RE_NOM_EXERCICE, '') !== q) return null;
+    return 'hors_sujet';
+  }
+  // La phrase fixe d'un refus qui ne passe PAS par la feuille de santé (détresse, hors sujet, troubles alimentaires, alimentation), ou `null`.
+  function refusLocal(texte) {
+    var r = sujetSensible(texte);
+    return r === 'detresse' || r === 'qualifie' || r === 'hors_sujet' || r === 'alimentation' ? REFUS[r] : null;
   }
   // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
   function estSante(question) {
     var r = sujetSensible(question);
-    return r === 'sante' || r === 'corps';
+    return r === 'sante' || r === 'corps' || r === 'detresse' || r === 'qualifie';
   }
 
   // ── Les textes locaux (aucune IA) ───────────────────────────────────────
@@ -331,7 +381,7 @@
   }
 
   var api = {
-    estSante: estSante, sujetSensible: sujetSensible, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
+    estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
     cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, MAX_QUESTION: MAX_QUESTION,
     resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre

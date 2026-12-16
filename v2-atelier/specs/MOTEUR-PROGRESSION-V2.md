@@ -4785,3 +4785,10 @@ Suite du delta du 15/12 (PR 1). Le code mort de la carte de reprise après une d
 ### Complément du 16/12/2026 — l'unilatéral plafonne le remplaçant à Mix
 
 `exercises.unilateral` (boolean, défaut faux, 98 exercices vrais ; migration Claude.ai, liste relue à la main) est lue par `tousLesExercices` (faux si la colonne manque : cache d'avant, faux serveur) et passée par l'app à `Moteur.zoneDuRemplacant` (`o.unilateral`) : un frère unilatéral reprend la zone de la ligne remplacée plafonnée à Mix (6-8), même à la barre [K, comme la machine : aucune source ne donne le 3-5 sur un membre seul]. Test : `tests/unit/v2-zone-du-remplacant.test.js`.
+
+## Delta du 16/12/2026 — le coach IA ne reçoit que de l'entraînement (liste blanche)
+
+Décision d'Aurélien : seul ce qui parle d'entraînement part à l'IA ; tout le reste reçoit une phrase fixe, sur le téléphone et dans la fonction, sans IA.
+- `sujetSensible` (assistant.js, copie prouvée identique dans `controle.js`) range dans l'ordre : `detresse` (idées noires, envie d'en finir, automutilation : la phrase avec le 3114, le 15 et le 112, aucun autre numéro), `qualifie` (troubles alimentaires : « Je ne suis pas qualifié pour répondre à ça… »), `sante` (la ligne d'urgence), `alimentation` (« Je ne parle pas d'alimentation. », perte de poids et sèche comprises), `corps` (puce Priorités) ; puis la liste blanche (`MOTS_ENTRAINEMENT`, un nom d'exercice) : sans mot d'entraînement, `hors_sujet`, la même phrase que `qualifie`.
+- `refusLocal` / `REFUS` : lus par « Parler au coach » (`Parler.trier`, le hors sujet garde la puce « Ouvrir mon Profil »), par « Demander au coach » (app, avant tout envoi) et par la fonction `demander-coach` (avant le quota et le modèle). `estSante` couvre aussi `detresse` et `qualifie` (une note, une question de « Pourquoi » n'en part jamais).
+- Motifs repris du rejeu de 211 phrases (recherche P04-CONTRA-2) : `tests/unit/fixtures/coach-p04-phrases.json`. Aucun numéro de ligne d'écoute pour les troubles alimentaires (le site de la FFAB en affiche deux, contradictoires). Redéploiement de `demander-coach` : sur le go d'Aurélien. Test : `tests/unit/v2-coach-liste-blanche.test.js`.

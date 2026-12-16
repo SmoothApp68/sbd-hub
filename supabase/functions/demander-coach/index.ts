@@ -204,6 +204,9 @@ Deno.serve(async (req: Request) => {
 
   // 4. Une douleur ne part pas : réponse fixe, aucun appel au modèle, quota non compté, et AUCUNE écriture (166, D5 + D6) :
   // ni la question, ni le contexte, ni une ligne ne sont gardés.
+  // 16/12/2026 : détresse, troubles alimentaires, alimentation, hors sujet → la phrase fixe de `C.REFUS` (la même que le téléphone), aucun modèle.
+  const refus = C.refusLocal(question);
+  if (refus) return rendre({ bloquee: true, reponse: refus });
   if (C.estSante(question)) {
     return rendre({ bloquee: true, sante: true, reponse: REPONSE_SANTE });
   }

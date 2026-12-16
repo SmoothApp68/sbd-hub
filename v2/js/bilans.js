@@ -435,15 +435,15 @@
     sortie.seance = lourde;
 
     // Les barres : la charge la plus lourde (série de travail, au moins 1 rep) d'une fenêtre, la première à égalité.
+    // La FENÊTRE seulement ; le choix est `Modele.serieLaPlusLourde` (le même que `faits.meilleureSerieDeTravail`).
     var lourdeDe = function (slug, f) {
-      var best = null;
+      var liste = [];
       travail.forEach(function (t) {
         if (t.serie.exercise_slug !== slug || !f(t.jour)) return;
-        var c = nombre(t.serie.charge_kg), r = nombre(t.serie.reps);
-        if (c === null || c <= 0 || r === null || r < 1) return;
-        if (!best || c > best.charge || (c === best.charge && t.jour < best.jour)) best = { charge: c, jour: t.jour };
+        liste.push({ charge: nombre(t.serie.charge_kg), reps: nombre(t.serie.reps), jour: t.jour });
       });
-      return best;
+      var m = Mo().serieLaPlusLourde(liste);
+      return m ? { charge: m.charge, jour: m.jour } : null;
     };
     var avec = cmp.mode !== 'aucune';
     var lignes = [];

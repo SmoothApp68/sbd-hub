@@ -102,9 +102,9 @@
     // null) ; `slug` : l'exercice. La série de travail (`Modele.estTravail`, au moins 1 rep) la plus LOURDE ; à charge égale, celle qui a
     // le plus de reps ; à égalité, la première en date. Un exercice sans charge (poids du corps) : le plus de reps. Rend
     // `{ charge, reps, jour }` (`charge` nulle au poids du corps), ou `null` : une fenêtre sans série ne s'invente pas. Un fait : rien
-    // n'est formaté ni jugé ici. (Cousin dans `bilans.js` : `lourdeDe`, une fermeture du bilan sur SA période, qui ne lit pas le corpus.)
+    // n'est formaté ni jugé ici. (`bilans.js` : `lourdeDe` ne choisit plus que la fenêtre, le choix est `Modele.serieLaPlusLourde`, le même.)
     function meilleureSerieDeTravail(c, slug, de, a) {
-      var lourde = null, corps = null;
+      var avecCharge = [], corps = null;
       seancesAvecSeries(c).forEach(function (s) {
         var j = s.debut ? jourDeLaSeance(s.debut) : null;
         if (!j || (de && j < de) || (a && j > a)) return;
@@ -112,14 +112,11 @@
           if (!x || x.exercise_slug !== slug || !Modele.estTravail(x)) return;
           var ch = nombreOuNul(x.charge_kg), r = nombreOuNul(x.reps);
           if (r === null || r < 1) return;
-          if (ch !== null && ch > 0) {
-            if (!lourde || ch > lourde.charge || (ch === lourde.charge && (r > lourde.reps || (r === lourde.reps && j < lourde.jour)))) {
-              lourde = { charge: ch, reps: r, jour: j };
-            }
-          } else if (!corps || r > corps.reps || (r === corps.reps && j < corps.jour)) corps = { charge: null, reps: r, jour: j };
+          if (ch !== null && ch > 0) avecCharge.push({ charge: ch, reps: r, jour: j });
+          else if (!corps || r > corps.reps || (r === corps.reps && j < corps.jour)) corps = { charge: null, reps: r, jour: j };
         });
       });
-      return lourde || corps;
+      return Modele.serieLaPlusLourde(avecCharge) || corps;
     }
     // L'ÉTAT DE LA CARTE de Progression : `proposer` (du 1er au 31 décembre, sans contrat de l'année), `actif` (un contrat de l'année du jour, ou
     // posé l'année d'avant et vu en janvier : sa clôture est dans « Ton année »), sinon `null` (rien ne s'affiche). `jour` : `AAAA-MM-JJ`.

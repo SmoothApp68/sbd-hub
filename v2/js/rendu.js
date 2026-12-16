@@ -1031,8 +1031,10 @@
     // un tapis, « Record de reps » au poids du corps ; « Record » pour une mesure inconnue.
     var aff = M().affichageDeMesure(vue.mesure);
     // Prompt 131 (audit 130 n°5) — une meilleure série en distance seule porte son libellé.
+    var avantRecord = fiche.childNodes.length;
     ligneFiche(fiche, r && r.libelle ? r.libelle : (aff ? aff.meilleure : 'Record'),
       sousDouzeMois(r && r.date ? dateCourte(r.date) : null, vue.recordSurDouzeMois), r ? texteMeilleure(r) : '');
+    if (r && fiche.childNodes[avantRecord]) fiche.childNodes[avantRecord].classList.add('record');   // le violet des records
     var v = vue.volume || {};
     ligneFiche(fiche, 'Séries de travail',
       v.nbSeances ? 'sur ' + v.nbSeances + ' séance' + (v.nbSeances > 1 ? 's' : '') : null,
@@ -9111,6 +9113,9 @@
   function rangeeDeRoutine(r, v) {
     var carte = el('button', 'routine');
     carte.type = 'button';
+    // Maquette du 16/12 : un seul « Démarrer » ambre, sur la prochaine routine (`vue.idProchaine`, la même que la carte de l'accueil).
+    var estProchaine = !v.reorganiser && v.idProchaine && v.idProchaine === r.id;
+    if (estProchaine) carte.appendChild(el('div', 'routine-eti', 'PROCHAINE SÉANCE'));
     carte.appendChild(el('div', 'routine-nom', r.nom));
     // ⚠️ « 3 × 8 » A DISPARU AU CHANTIER 43, LES CHAUFFES AU 44
     // (§7 septendecies.1). Depuis `v2_042_routine_sets` les lignes d'un
@@ -9134,7 +9139,7 @@
     carte.disabled = !!v.reorganiser;
     carte.addEventListener('click', function () { if (!v.reorganiser && v.surChoix) v.surChoix(r.id); });
 
-    var rangee = el('div', 'routine-rangee' + (v.reorganiser ? ' reorg' : ''));
+    var rangee = el('div', 'routine-rangee' + (v.reorganiser ? ' reorg' : '') + (estProchaine ? ' prochaine-routine' : ''));
     // ⚠️ L'IDENTIFIANT ENTRE DANS LE DOM (ch. 46). Il ne vivait que dans la
     // fermeture du gestionnaire de clic ; un réordonnancement doit pouvoir
     // relire l'ordre AFFICHÉ, donc les rangées portent leur clé.

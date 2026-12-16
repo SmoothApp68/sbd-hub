@@ -417,7 +417,7 @@ button{font-family:inherit;cursor:pointer}
 .seance-metas{display:flex;flex-wrap:wrap;column-gap:var(--e2);align-items:baseline}
 .seance-extra{display:flex;gap:var(--e2);font-size:12px;color:var(--texte-2);margin-top:5px;font-variant-numeric:tabular-nums}
 .seance-extra span+span::before{content:'\00b7';margin-right:var(--e2);color:var(--texte-3);font-weight:400}
-.seance-metas .seance-extra::before{content:'\00b7';margin-right:var(--e2)}
+.seance-metas .seance-extra::before{content:'\00b7';margin-right:0;color:var(--texte-3)}
 .seance-records{color:var(--record);font-weight:600}
 
 /* ── Relevé par zones (Progression) ─────────────────────────────────────── */
@@ -661,7 +661,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .bloc-legende{font-size:13px;line-height:1.4;color:var(--texte-2);margin:-2px 0 4px}
 .bloc-exo-mini{flex:none;width:92px;height:36px;display:block;overflow:visible}
 .bloc-exo-mini .courbe-trait{stroke-width:2}
-.courbe-pt.record{fill:var(--accent)}
+.courbe-pt.record{fill:var(--record)}
 .bloc-retro{margin-bottom:var(--e3)}
 .bloc-retro > .retro-tete{margin-bottom:0}
 .bloc-retro .retro-tete[aria-expanded="true"]{border-radius:var(--r-grand) var(--r-grand) 0 0}
@@ -743,11 +743,11 @@ button.bloc-exo:active{background:var(--panneau-2)}
 
 .routine{
   display:block;width:100%;text-align:left;
-  background:var(--panneau);border:none;border-radius:var(--r-grand);
-  padding:12px;margin-bottom:10px;color:var(--texte);font-family:inherit;
+  background:transparent;border:none;border-radius:0;
+  padding:12px 0;margin-bottom:0;color:var(--texte);font-family:inherit;
 }
 .routine:active{box-shadow:0 0 0 1.5px var(--texte-3) inset}
-.routine-nom{font-size:15px;font-weight:700;line-height:1.3}
+.routine-nom{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
 .routine-meta{font-size:12px;color:var(--texte-2);margin-top:3px;
   font-variant-numeric:tabular-nums}
 
@@ -1608,6 +1608,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .serie.grille.en-tours.g-temps{grid-template-columns:28px minmax(0,1fr) 40px 80px 46px;gap:2px}
 .serie.grille.en-tours.g-distance_temps,.serie.grille.en-tours.g-charge_distance,.serie.grille.en-tours.g-charge_temps,.serie.grille.en-tours.g-temps.g-plus{grid-template-columns:28px minmax(0,1fr) 40px 56px 56px 46px;gap:2px}
 .cols-seance.en-tours.g-charge_reps{grid-template-columns:28px minmax(0,1fr) 40px 46px 38px 30px 46px;gap:2px}
+/* 16/12/2026 — une ligne ÉLASTIQUE dans un tour : la case du nom prend la place de la charge, la coche reste à droite (elle tombait sous les cases). */
+.serie.grille.en-tours.g-elastique,.cols-seance.en-tours.g-elastique{grid-template-columns:28px minmax(0,1fr) 40px 76px 30px 46px 46px;gap:2px}
 .cols-seance.en-tours.g-reps{grid-template-columns:28px minmax(0,1fr) 40px 52px 30px 46px;gap:2px}
 .cols-seance.en-tours.g-temps{grid-template-columns:28px minmax(0,1fr) 40px 80px 46px;gap:2px}
 .cols-seance.en-tours.g-distance_temps,.cols-seance.en-tours.g-charge_distance,.cols-seance.en-tours.g-charge_temps,.cols-seance.en-tours.g-temps.g-plus{grid-template-columns:28px minmax(0,1fr) 40px 56px 56px 46px;gap:2px}
@@ -1793,7 +1795,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .bascule span{flex:1;font-size:12px;color:var(--texte-3);line-height:1.4}
 
 /* ── La bibliothèque : démarrer est l'action principale ───────────────────── */
-.routine-rangee{display:flex;gap:var(--e2);align-items:stretch;margin-bottom:10px}
+.routine-rangee{display:flex;gap:var(--e2);align-items:center;margin-bottom:0;border-top:1px solid var(--trait)}
+.routine-rangee:first-child{border-top:0}
 .routine-rangee .routine{flex:1;margin-bottom:0}
 .demarrer{flex:0 0 auto;padding:0 var(--e3);border-radius:var(--r-bouton);
   border:1px solid var(--trait);background:var(--panneau);color:var(--texte);
@@ -1838,7 +1841,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
   font-size:13px;font-weight:400;line-height:normal;font-family:inherit;padding:0 4px;min-height:44px}
 
 .exo-tete{padding:var(--e1) 0 var(--e2)}
-.exo-tete h2{font-size:18px;font-weight:700;line-height:1.25;letter-spacing:-.01em;
+.exo-tete h2{font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.01em;
   overflow-wrap:anywhere}
 .exo-meta{font-size:12px;line-height:1.45;color:var(--texte-3);margin-top:5px}
 
@@ -1851,14 +1854,14 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .sous-onglet.actif{color:var(--texte);border-bottom-color:var(--texte)}
 
 /* ── Résumé : la fiche des records ───────────────────────────────────────── */
-.exo-fiche{background:var(--panneau);border-radius:var(--r-grand);padding:var(--e1) var(--e4)}
+.exo-fiche{background:transparent;border-top:1px solid var(--trait);border-bottom:1px solid var(--trait);padding:var(--e1) 0}
 .exo-li{display:flex;align-items:baseline;gap:var(--e2);padding:9px 0}
 .exo-li + .exo-li{border-top:1px solid var(--trait)}
 .exo-li-k{font-size:12px;line-height:1.4;color:var(--texte-3);min-width:0}
 .exo-li-k em{display:block;font-style:normal;font-size:12px;color:var(--texte-3);
   opacity:.8;margin-top:1px}
-.exo-li-v{margin-left:auto;font-size:15px;font-weight:700;line-height:1.2;
-  letter-spacing:-.01em;white-space:nowrap;font-family:var(--pile-c)}
+.exo-li-v{margin-left:auto;font-size:18px;font-weight:700;line-height:1.2;
+  letter-spacing:-.01em;white-space:nowrap;font-family:var(--pile-c);font-variant-numeric:tabular-nums}
 /* « Un seul max » (MOTEUR §9.51) : « au moins » devant une borne basse (1 ou 2 reps). */
 .exo-li-v .au{font:500 12px/1 var(--pile);color:var(--texte-2)}
 /* La phrase qui dit pourquoi il n'y a pas de palier, et celle qui explique les
@@ -1928,7 +1931,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 
 /* ── Historique : un jour, une carte ─────────────────────────────────────── */
 /* 206 — La courbe d'un exercice, en tête de son Résumé (maquette « Progression en courbes »). */
-.courbe-carte{background:var(--panneau);border-radius:var(--r-grand);padding:var(--e3);margin-bottom:var(--e3)}
+.courbe-carte{background:transparent;border-bottom:1px solid var(--trait);border-radius:0;padding:var(--e3) 0;margin-bottom:var(--e3)}
 .courbe-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--e2)}
 .courbe-val{font-size:28px;font-weight:700;line-height:1.1}
 .courbe-sous{font-size:14px;line-height:1.3;color:var(--texte-2)}
@@ -3738,3 +3741,10 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .ce-sommet-suite[hidden]{display:none}
 .te-decision{margin:10px 0 0;color:var(--texte-3);font-size:13px}
 .te-changer{display:block;min-height:44px;margin-top:6px;background:none;color:inherit;border:1px solid var(--trait);border-radius:var(--r-petit);padding:8px 12px;font:inherit}
+
+/* 16/12/2026 — passe visuelle (maquette validée) : le record en violet, un seul « Démarrer » ambre sur la prochaine routine,
+   les séances de l'historique d'un exercice en lignes à filet. */
+.exo-li.record .exo-li-v{color:var(--record)}
+.routine-rangee.prochaine-routine .demarrer{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
+.routine-eti{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--texte-2);margin-bottom:2px}
+.exo-jour{background:transparent;border-radius:0;border-top:1px solid var(--trait);box-shadow:none}

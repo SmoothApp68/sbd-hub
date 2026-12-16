@@ -3774,7 +3774,7 @@ chantier 49, et devenu franchement trompeur ici puisqu'il n'y a plus de grand no
 > *04/11/2026 (243) : ce qui est barré est fait (le numéro du chantier ou le nom de la fonction dit où) ; le reste n'a pas
 > été re-vérifié et garde son statut d'origine.*
 
-- ~~**Écran de fin de séance** : titre, note, photo, salle.~~ *Fait : §7 septies.4 et 4 bis (récap, chantier 71).*
+- ~~**Écran de fin de séance** : titre, note, photo, salle.~~ *Fait : §7 septies.4 et 4 bis (récap, chantier 71) — SAUF la photo : jamais faite, retirée du périmètre (16/12/2026, constaté dans `rendu.js`).*
 - ~~**Ajouter une quatrième série** en cours de séance — non prévu par la maquette.~~ *Fait : le bouton « + Série » par branche
   (`boutonsAjoutSerie`, `rendu.js`).*
 - **Réchauffement tardif** (au tour 3 après une longue pause) : aucune place

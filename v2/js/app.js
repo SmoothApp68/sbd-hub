@@ -13289,7 +13289,10 @@
       if (!q || conv.enCours) return;
       conv.garderFocus = true;
       conv.saisie = '';
-      // 1. Une douleur ne part pas : la bulle locale et le bouton « J'ai mal ».
+      // 0. Détresse, troubles alimentaires, alimentation, hors sujet : la phrase fixe de `Assistant.REFUS`, aucun envoi (16/12/2026).
+      var refus = Assistant.refusLocal(q);
+      if (refus) { local1(q, refus); return redessiner(); }
+      // 1. Une douleur ne part pas : la bulle locale (ligne fixe d'urgence).
       if (Assistant.estSante(q)) { local1(q, T.sante, true); return redessiner(); }
       // 2. Le quota du jour atteint : rien ne part.
       if (Assistant.resteDuJour() === 0) { local1(q, T.quota); return redessiner(); }

@@ -278,8 +278,9 @@ describe('250 · demander-coach ne bouge pas', () => {
     // (`sujetSensible`, le mode `comprendre`) : la référence n'est plus une branche, c'est cette somme. Un changement de
     // 11/12/2026, intention `pourquoi` (le « Pourquoi » hors séance) : sa liste (`exercices_faits`) et son enum entrent dans `controle.js`.
     // 14/12/2026, intention `competence` (« je veux faire un muscle-up ») : sa liste `figures` et son enum entrent dans `controle.js`.
+    // 16/12/2026, la liste blanche (`refusLocal`, `REFUS`, détresse, troubles alimentaires) entre dans `controle.js`.
     // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: '8e1e7ea96355a1f0' });
+    expect({ c: h('controle.js') }).toEqual({ c: '8995097c773eb854' });
   });
 });
 

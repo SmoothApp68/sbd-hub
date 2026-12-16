@@ -101,6 +101,9 @@
   // Rend `null` (rien de sensible : la phrase peut partir à la fonction) ou la réponse FIXE : `{ sujet, texte, puces }`.
   function trier(phrase) {
     var sujet = racine.THAssistant.sujetSensible(phrase);
+    // 16/12/2026 : la détresse, les troubles alimentaires et le hors sujet reçoivent la phrase fixe de `THAssistant.REFUS` (la même qu'à « Pourquoi »).
+    if (sujet === 'detresse') return { sujet: sujet, texte: racine.THAssistant.REFUS.detresse, puces: [] };
+    if (sujet === 'qualifie' || sujet === 'hors_sujet') return { sujet: sujet, texte: racine.THAssistant.REFUS[sujet], puces: [puce('profil')] };
     if (sujet === 'sante') return { sujet: sujet, texte: TEXTES.sante, puces: [] };
     if (sujet === 'alimentation') return { sujet: sujet, texte: TEXTES.alimentation, puces: [] };
     if (sujet === 'corps') return { sujet: sujet, texte: TEXTES.corps, puces: [puce('priorites')] };

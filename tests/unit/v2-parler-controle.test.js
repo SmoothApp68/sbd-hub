@@ -60,7 +60,7 @@ describe('sujetSensible : santé, alimentation, corps', () => {
     expect(C.sujetSensible('je veux un programme 4 jours')).toBeNull();
   });
   test('le « jeune » de « je suis jeune » n’est pas le « jeûne »', () => {
-    expect(C.sujetSensible('je suis jeune')).toBeNull();
+    expect(C.sujetSensible('je suis jeune')).not.toBe('alimentation');   // hors sujet depuis la liste blanche (16/12/2026)
     expect(C.sujetSensible('je jeûne le matin')).toBe('alimentation');
   });
   test('DISCRIMINANT — la liste du téléphone et celle de la fonction sont IDENTIQUES, et rendent la même classe', () => {

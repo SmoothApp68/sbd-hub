@@ -283,6 +283,20 @@
   // La série de travail DE LA ROUTINE : du travail qui n'est pas un recul (câblage P2, 12/12/2026 : l'expression `estTravail(s) && !estRecul(s)` s'écrivait
   // 17 fois). Les reculs se comptent à part (`reculsRoutine`) ; la décharge, la consigne et le volume de la ligne lisent celle-ci.
   function estTravailHorsRecul(serie) { return estTravail(serie) && !estRecul(serie); }
+  // 16/12/2026 — LA SÉRIE LA PLUS LOURDE D'UNE LISTE (UNE fonction, lue par `faits.meilleureSerieDeTravail` ET par `bilans.js`). `liste` : des
+  // `{ charge, reps, jour }` déjà choisis par l'appelant (série de travail, fenêtre) ; sont écartées une charge absente ou nulle et moins d'une
+  // rep. La plus lourde ; à charge égale, celle qui a le plus de reps ; à égalité, la première en date (`AAAA-MM-JJ`). Rend `{ charge, reps, jour }`
+  // ou `null`. Un fait : rien n'est formaté ni jugé ici.
+  function serieLaPlusLourde(liste) {
+    var best = null;
+    (liste || []).forEach(function (x) {
+      if (!x || typeof x.charge !== 'number' || !isFinite(x.charge) || x.charge <= 0 || typeof x.reps !== 'number' || !(x.reps >= 1)) return;
+      if (!best || x.charge > best.charge || (x.charge === best.charge && (x.reps > best.reps || (x.reps === best.reps && x.jour < best.jour)))) {
+        best = { charge: x.charge, reps: x.reps, jour: x.jour };
+      }
+    });
+    return best;
+  }
   // Le type TEL QU'ON LE LIT : `travail` pour une série à l'échec (1 rep et +), le type de la base sinon. Le plan
   // (`plan.js`) l'écrit sur chacune de ses lignes : aucun invariant ne compare `type_serie` à `'echec'`.
   // 193-1 : une série de recul se lit `recul` (elle est du travail, mais la consigne ne la couvre pas : ligne `hors`, comme une dégressive).
@@ -4239,6 +4253,7 @@
     phraseDeLaBande: phraseDeLaBande,
     estTravail: estTravail,
     estTravailHorsRecul: estTravailHorsRecul,
+    serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
     estEssaiRate: estEssaiRate,
     estTest: estTest,

@@ -2327,12 +2327,18 @@
     var Mo = racine.THModele;
     var f = possede(catalogue, slug) ? catalogue[slug] : null;
     var echelle = f ? Mo.echelleDe(f) : null;
+    // 16/12/2026 — `figure_visee` porte la CLÉ de `LIENS_DE_FIGURES`, qui est le nom de l'ÉCHELLE (`planche_street`, `drapeau`), pas toujours un exercice du catalogue
+    // (`muscle_up` et `front_lever` sont les deux) : à défaut d'exercice de ce nom, l'échelle de ce nom ; avant, la planche et le drapeau retombaient en silence sur le front lever.
+    if ((echelle === null || echelle === undefined) && marchesDeLEchelle(catalogue, slug).length) echelle = slug;
     if (echelle === null || echelle === undefined) return null;
     // Le DÉPART sans donnée (14/12/2026) : parmi les marches les plus faciles, celle qui se compte en reps, sans matériel (muscle-up : « Tractions
     // explosives », l'entrée des deux programmes lus), avant l'élastique, la machine ou une tenue ; sinon l'ordre du catalogue. Une marche tenue gagne toujours.
     var depart = marchesDeLEchelle(catalogue, echelle).filter(function (r) { return ok(r.slug) && !contient(ecartes, r.slug); });
     var plusBas = depart.length ? depart[0] : null;
     var entree = plusBas ? depart.filter(function (r) { return Mo.rangDeLEchelle(r) === Mo.rangDeLEchelle(plusBas) && r.mesure === 'reps' && (!r.equipement || r.equipement === 'aucun'); })[0] : null;
+    // Aucune marche en reps sans matériel (planche, drapeau : des tenues) : la plus basse qui a un SEUIL, sinon la carte « marche suivante » ne pourrait jamais apparaître
+    // (la grenouille d'équilibre n'en a pas ; la planche penchée, 20 s) ; sinon l'ordre du catalogue.
+    if (plusBas && !entree) entree = depart.filter(function (r) { return Mo.rangDeLEchelle(r) === Mo.rangDeLEchelle(plusBas) && typeof r.echelle_seuil_s === 'number' && r.echelle_seuil_s > 0; })[0] || null;
     var mc = marcheDeLaPersonne(catalogue, echelle, faits, entree ? [entree.slug] : [], ecartes, ok, tenues);
     return mc && possede(catalogue, mc.slug) ? catalogue[mc.slug] : null;
   }

@@ -14663,6 +14663,8 @@
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
       surRelire: ouvrirRelecture,
       relirable: function (d) { return routinesDuDossier(d).length > 0; },
+      // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre) ; rien en séance.
+      idProchaine: (function () { var p = !seance && routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),
       surDemarrer: demarrerRoutineParId,
       // §9.18 (51-1) — la durée estimée, et « J'ai peu de temps ».
       temps: tempsDeLaRoutine,

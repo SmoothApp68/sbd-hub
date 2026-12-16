@@ -12,4 +12,12 @@ describe('passe visuelle (16/12/2026)', () => {
   test('la liste des routines est à plat : un filet par ligne, pas de carte grise', () => {
     expect(CSS).toMatch(/\.routine-rangee\{[^}]*border-top:1px solid var\(--trait\)/);
   });
+  test('un seul « Démarrer » ambre, sur la prochaine routine, et le record en violet', () => {
+    const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
+    const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(CSS).toMatch(/\.routine-rangee\.prochaine-routine \.demarrer\{background:var\(--accent\)/);
+    expect(CSS).toMatch(/\.exo-li\.record \.exo-li-v\{color:var\(--record\)/);
+    expect(RENDU).toMatch(/v\.idProchaine === r\.id/);
+    expect(APP).toMatch(/idProchaine: \(function/);
+  });
 });

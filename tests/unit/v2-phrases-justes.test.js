@@ -11,6 +11,10 @@ describe('la puissance : la source parle de fonction physique, pas de chutes', (
     expect(M.FORME_PUISSANCE_POURQUOI).not.toMatch(/chute/i);
     expect(M.FORME_PUISSANCE_POURQUOI).toMatch(/fonction physique \(ACSM 2026\)/);
   });
+  test('la charge est celle que l\u2019ACSM 2026 écrit : modérée (30 à 70 % du max), jamais « légère »', () => {
+    expect(M.FORME_PUISSANCE_POURQUOI).toMatch(/charge modérée \(30 à 70 % de ton max\)/);
+    expect(M.FORME_PUISSANCE_POURQUOI).not.toMatch(/légère/);
+  });
   test('la spec ne le dit plus non plus', () => {
     expect(lire('v2-atelier/specs/MOTEUR-PROGRESSION-V2.md')).not.toMatch(/protège des chutes/);
   });

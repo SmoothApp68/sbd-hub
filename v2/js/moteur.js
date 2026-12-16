@@ -11440,13 +11440,13 @@
     var n = c.n;
     if (c.mode === 'habituelle' && c.faites === 0) {
       return { titre: 'Ta charge habituelle', consigne: 'Je pars de là, et je m’ajuste à ce que tu fais.',
-               question: 'Ta charge habituelle ?', pour: 'Pour ' + n + ' reps environ', passer: 'Je ne sais pas : on la trouve ensemble',
+               question: 'Ta charge habituelle ?', pour: 'Pour ' + n + ' reps environ', passer: 'Je ne sais pas',
                pourquoi: null };
     }
     // 26/11/2026 — « approches » ne se dit que s'il en reste une à faire (`approcheRestante`) ; sinon la phrase est celle de la charge déclarée.
     var consigne = c.mode === 'approches' && c.approcheRestante
-      ? 'Deux séries de chauffe de ' + CALAGE_REPS_APPROCHE + ', en montant ; puis, après chaque série, dis-moi ce qu’il te restait : je te propose la suivante.'
-      : 'Après chaque série, dis-moi ce qu’il te restait : je te propose la suivante.';
+      ? 'Deux séries de chauffe de ' + CALAGE_REPS_APPROCHE + ', en montant ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.'
+      : 'Après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';
     var s = c.suivante, pourquoi = null;
     if (s) {
       if (s.pourquoi === 'plancher') pourquoi = c.equipement === 'barre' ? 'Commence à la barre vide.' : 'Commence au plus petit cran.';

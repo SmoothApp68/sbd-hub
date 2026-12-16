@@ -753,3 +753,7 @@ Règle : UNE échelle de matériel, `ECHELLE_DU_MATERIEL` (machine et poulie 0 �
 Pas encore : la répartition Poussée · Tirage · Jambes à 5-6 séances, la phrase « 2 à 3 séances recommandées », le goblet en parallèle de la presse, les phrases de passage par mouvement après 8 semaines.
 
 Test : `tests/unit/v2-depart-debutant-machines.test.js`.
+
+## Delta du 16/12/2026 (suite) — le remplissage par cibles lit la même échelle
+
+`Generateur.echelleDuDebutant(catalogue, p)` est l'UNE lecture de l'échelle du matériel (gabarit, remplacement, et `construction-par-cibles.js` `ajouter`). Constat du fil « Apprendre le métier de coach » : le remplissage ajoutait une barre au débutant (rowing penché à 2 et 6 séances, curl EZ à 4). Test : `tests/unit/v2-depart-debutant-machines.test.js`.

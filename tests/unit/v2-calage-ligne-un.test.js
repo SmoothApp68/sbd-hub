@@ -47,7 +47,7 @@ describe('lot 5 n° 6 — la ✓ de la ligne 1 et « Partir de là » donnent le
     const x = planDe(valider(seanceDe(false), 0, 80, 8));
     expect(x.calage.mode).toBe('habituelle');
     expect(x.calage.habituelle).toBe(80);
-    expect(x.calage.libelles.consigne).toBe('Après chaque série, dis-moi ce qu’il te restait : je te propose la suivante.');
+    expect(x.calage.libelles.consigne).toBe('Après chaque série, dis-moi combien il t’en restait : je te propose la suivante.');
     expect(JSON.stringify(x.calage.libelles)).not.toMatch(/chauffe/);
   });
 
@@ -92,7 +92,7 @@ describe('lot 5 n° 6 — où se tape la réponse (écart 3) : la ligne 1 seulem
     expect(x.lignes.map((l) => !!l.reponseCalage)).toEqual([true, false, false]);
     expect(x.lignes.some((l) => l.calage)).toBe(false);
     expect(x.calage.libelles.question).toBe('Ta charge habituelle ?');
-    expect(x.calage.libelles.passer).toBe('Je ne sais pas : on la trouve ensemble');
+    expect(x.calage.libelles.passer).toBe('Je ne sais pas');
     expect(verif(se)).toEqual([]);
   });
   test('ligne 1 = chauffe : la carte garde son champ (pas de réponse en ligne), rien n’est marqué', () => {

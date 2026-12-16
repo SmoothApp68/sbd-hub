@@ -1896,7 +1896,7 @@
   // (niveau `C`) ; sans repère, le lien dit seulement « conseillé » (cité par la plupart des spécialistes lus, fourchettes de 5 à 15
   // selon l'auteur, aucun seuil commun). Un conseil, jamais un blocage : rien ici ne retire une marche ni n'en interdit une.
   // `note` : ce que disent les sources, mot pour mot de la recherche (recherche/echelles-liens/RESULTAT-1.md).
-  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
+  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun ; ces repères valent pour le muscle-up kipping';
   var LIENS_DE_FIGURES = Object.freeze({
     muscle_up: { nom: 'Muscle-up', liens: [
       { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL },

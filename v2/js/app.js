@@ -7033,6 +7033,22 @@
     rendreChrono();
   }
 
+  // « Tester l'alerte de repos » (Profil › AFFICHAGE, 16/12/2026) : sonne et fait vibrer UNE fois, sur un geste de la personne, et
+  // DIT ce que la plateforme a répondu (`vibrer` rend true · false · null). La vibration d'échéance ne part pas sur certains
+  // téléphones sans qu'on sache pourquoi : cette ligne est la mesure sur l'appareil. Rien n'est écrit, aucune règle du coach.
+  var resultatTestAlerte = null;
+  function phraseDuTestDeLAlerte(reponse, coupe) {
+    var v = reponse === true ? 'Vibration envoyée : le téléphone l’a acceptée. Si tu ne sens rien, vérifie son réglage de vibration.'
+      : reponse === false ? 'Le téléphone a refusé la vibration.'
+      : 'Ce navigateur ne sait pas faire vibrer.';
+    return v + (coupe ? ' Son coupé.' : ' Son joué.');
+  }
+  function testerLAlerte() {
+    if (!sourdine) sonnerCloche();
+    resultatTestAlerte = phraseDuTestDeLAlerte(vibrer(VIBRATION_ECHEANCE), sourdine);
+    rendreProfilEcran();
+  }
+
   function lireSourdine() {
     try { sourdine = racine.localStorage.getItem('th-v2-sourdine') === '1'; }
     catch (e) { sourdine = false; }
@@ -20749,7 +20765,10 @@
               interrupteur: { actif: modeSobre(), surBascule: basculerModeSobre } },
             { libelle: 'Garder l’écran allumé en séance', sansValeur: true,
               sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',
-              interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } }
+              interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } },
+            { libelle: 'Tester l’alerte de repos', sansValeur: true,
+              sous: resultatTestAlerte || 'Sonne et vibre une fois, comme à la fin d’un repos. Sur cet appareil.',
+              surChoix: testerLAlerte }
           ] },
           // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
           { titre: 'MES DONNÉES', lignes: [

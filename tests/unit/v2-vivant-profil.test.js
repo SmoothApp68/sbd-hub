@@ -19,6 +19,7 @@ const LIGNES_D_AVANT = [
   'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Séances par semaine', 'Durée d’une séance', 'Ton temps',
   'Jalons', 'Faits seulement',   // 273
   'Garder l’écran allumé en séance',   // 26/11/2026
+  'Tester l’alerte de repos',   // 16/12/2026
   'Pseudo', 'Bio', 'E-mail de connexion', 'Mot de passe', 'Activer le jeu',
   'À propos de ton coach',   // 29/11/2026 (« Les paris en coulisse »)
   'Les mots du coach',   // 201

@@ -85,6 +85,8 @@ function profilEcran(profil, options) {
     ouvrirJalons: () => {}, basculerModeSobre: () => {},
     // 26/11/2026 — « Garder l’écran allumé en séance » : la préférence de l’appareil (allumée ici) et sa bascule.
     lireEcranAllume: () => true, basculerEcranAllume: () => {},
+    // 16/12/2026 — « Tester l’alerte de repos » : la phrase du dernier test (aucune ici) et son geste.
+    resultatTestAlerte: null, testerLAlerte: () => {},
     // 212 — « À propos » : les trois pages de textes.
     Mentions: require('../../v2/js/mentions.js'), ouvrirMentions: () => {},
     // 163 — « Ma salle » n'apparaît que si un exercice à l'élastique est dans une routine, l'historique ou la séance

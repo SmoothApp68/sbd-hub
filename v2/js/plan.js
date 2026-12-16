@@ -1286,6 +1286,9 @@
     var aujourdhui = null;
     rec.forEach(function (l) { if (aujourdhui === null && !l.validee) aujourdhui = viseDe(l); });
     if (aujourdhui === null) rec.forEach(function (l) { if (aujourdhui === null) aujourdhui = viseDe(l); });
+    // 16/12/2026 — des reculs SANS visée (exercice remplacé en séance, zone déduite de l'historique : ses lignes n'ont aucune `reps_visees`) : les reps du jour sont celles de la
+    // grosse série affichée (la convention 193-1 : un recul aux reps de la grosse série), jamais une case vide.
+    if (aujourdhui === null && ligneGrosse !== null) { var vg = nombre(ligneGrosse.vise); if (vg !== null && vg >= 1) aujourdhui = vg; }
     // 193-5 — l'écart de la 193-1 ne se lit que sur une séance dont les reculs avaient les mêmes reps que la grosse série ; la
     // correction du max du jour, sur les séances dont les reculs en avaient plus (`prec.historique` : les séances à reculs, la plus
     // récente d'abord ; sans lui, `prec` seule).

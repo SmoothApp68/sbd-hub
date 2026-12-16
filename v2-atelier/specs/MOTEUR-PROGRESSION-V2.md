@@ -4775,3 +4775,5 @@ Un exercice mis à la place d'une ligne de routine en séance reçoit sa zone de
 ### Complément du 16/12/2026 — les reps visées du remplaçant
 
 `Seance.remplacerExercice(…, zonePlan, repsVisees)` pose `reps_visees` (le BAS de la zone du remplaçant : `zone_plan` posé par le moteur, sinon la correction de la personne) sur toutes ses lignes hors chauffe ; jamais celles de l'ancien exercice (3-5 reps sur un hack serait faux). Sans zone connue (déduction de l'historique), rien n'est posé : comme avant. Cause : les lignes recréées ne gardaient que `type_serie`, donc un recul sans reps visées (case vide) et un calage à 10 reps. Test : `tests/unit/v2-zone-du-remplacant.test.js`.
+
+Suite (même jour) : des reculs SANS visée (remplaçant dont la zone n'est pas connue, déduite de l'historique) lisent, dans `reculsDuPlan`, les reps de la grosse série affichée (`ligneGrosse.vise`, convention 193-1) : la case n'est plus vide. Une visée posée sur les lignes reste lue en premier. Test : `tests/unit/v2-recul-sans-visee-remplacant.test.js`.

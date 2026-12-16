@@ -13513,6 +13513,7 @@
     var index = Modele.indexerExercices(local.exercices);
     if (feuille.quoi === 'fin') return rendreFeuilleFin(cible, index);
     if (feuille.quoi === 'abandon') return rendreFeuilleAbandon(cible);
+    if (feuille.quoi === 'heure-fin') return rendreFeuilleHeureDeFin(cible, index);
     if (feuille.quoi === 'mot') {
       return Rendu.rendreFeuilleMot(cible, { mot: Moteur.motDuLexique(feuille.cle), surFermer: fermerVoile });
     }
@@ -13968,7 +13969,10 @@
       libelle: 'Abandonner et tout effacer',
       aide: Rendu.phraseEffacement(n.lignes, n.chauffes) + ' avec elle. Rien ne la remet en place.',
       surConfirmer: async function () { fermerVoile(); await abandonnerSeance(); },
-      surAnnuler: function () { if (feuille) { feuille.quoi = 'fin'; rendreFeuille(); } }
+      surAnnuler: function () {
+        if (feuille && feuille.depuis === 'accueil') return fermerVoile();   // ouverte depuis la carte de l'accueil : rien d'autre à montrer
+        if (feuille) { feuille.quoi = 'fin'; rendreFeuille(); }
+      }
     });
   }
 
@@ -14525,6 +14529,72 @@
     return Routines.routineSuivante(routines, local.seances);
   }
 
+  // 16/12/2026 — UNE SÉANCE RESTÉE OUVERTE (maquette « Fin d'une séance oubliée »). `Seance.finOubliee` décide (pure) ; ici on écrit les
+  // phrases (les formateurs de `Modele`) et on pose les gestes. Rien ne se ferme sans un toucher : « Terminer à <heure> » appelle le MÊME
+  // `terminerSeance` que la feuille de « Terminer » ; « Abandonner » la MÊME feuille de confirmation.
+  var heureDeFin = null;
+  function phraseDeLaFinOubliee(fo) {
+    if (!fo) return null;
+    var maintenant = new Date();
+    if (fo.vide) {
+      return { termineA: null, phrase: 'Aucune série validée, ouverte il y a ' + Modele.dureeEnMinutes(fo.depuis_ms / 60000) + '.' };
+    }
+    var d = new Date(fo.derniere);
+    var jour = Modele.jourDeLaBande(d, maintenant).toLowerCase();
+    // Terminer ici n'a pas la garde de « Terminer » : les lignes remplies et non validées ne seraient pas gardées. La carte le dit (115).
+    var remplies = Seance.rempliesNonValidees(seance).length;
+    return {
+      termineA: 'Terminer à ' + Modele.heureMinute(fo.derniere) + ' \u00b7 ' + Modele.dureeEnMinutes(fo.duree_ms / 60000),
+      phrase: 'Dernière série validée ' + jour + ' à ' + Modele.heureMinute(fo.derniere) + ', il y a ' + Modele.dureeEnMinutes(fo.depuis_ms / 60000) + '.' +
+        (remplies ? ' ' + phraseNonValidees(remplies) : '')
+    };
+  }
+  async function terminerALHeureOubliee(fin) {
+    if (!seance) return;
+    var fo = Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date());
+    var quand = fin || (fo && fo.derniere ? new Date(fo.derniere) : null);
+    if (!quand) return;
+    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand);
+  }
+  // La feuille s'ouvre DEPUIS l'accueil : à sa fermeture on redessine la carte, on ne saute pas dans la séance.
+  function ouvrirFeuilleDeLAccueil(quoi) {
+    if (!seance) return;
+    feuille = { quoi: quoi, depuis: 'accueil' };
+    rendreFeuille();
+    ouvrirVoile($('feuille-seance'), function () {
+      feuille = null;
+      if (seance) rendreProchaineSeance();
+    });
+  }
+  function rendreFeuilleHeureDeFin(cible, index) {
+    var maintenant = new Date();
+    var fo = Seance.finOubliee(seance, index, maintenant);
+    if (!fo || !fo.derniere) { fermerVoile(); return; }
+    var min = new Date(fo.derniere);
+    if (!heureDeFin) heureDeFin = min;
+    var debut = new Date(seance.debut);
+    function peut(min5) {
+      var t = heureDeFin.getTime() + min5 * 60000;
+      return t >= min.getTime() && t <= maintenant.getTime();
+    }
+    function pas(min5) {
+      return function () {
+        if (!peut(min5)) return;
+        heureDeFin = new Date(heureDeFin.getTime() + min5 * 60000);
+        rendreFeuille();
+      };
+    }
+    Rendu.rendreFeuilleHeureDeFin(cible, {
+      titre: seance.titre || 'la séance',
+      heure: Modele.heureMinute(heureDeFin.toISOString()),
+      duree: Modele.dureeEnMinutes((heureDeFin.getTime() - debut.getTime()) / 60000),
+      peutMoins: peut(-5), peutMoins30: peut(-30), peutPlus: peut(5), peutPlus30: peut(30),
+      surMoins: pas(-5), surMoins30: pas(-30), surPlus: pas(5), surPlus30: pas(30),
+      surTerminer: async function () { var t = heureDeFin; fermerVoile(); await terminerALHeureOubliee(t); },
+      surAnnuler: function () { fermerVoile(); }
+    });
+  }
+
   // 173 (refonte « Vivant ») — « Prochaine séance », en tête de l'accueil : la séance d'aujourd'hui (`laSeanceDAujourdhui`).
   function rendreProchaineSeance() {
     var cible = $('prochaine-seance');
@@ -14536,8 +14606,13 @@
       var ap = Routines.apercu(seance.exercices, local.exercices);
       enCours = { titre: seance.titre || 'Séance', nbExercices: ap.nbExercices, nbSeries: ap.nbSeries, faites: Seance.compter(seance, local.exercices).travail };
     }
+    var oubliee = seance ? phraseDeLaFinOubliee(Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date())) : null;
     Rendu.rendreProchaineSeance(cible, {
       seance: enCours,
+      oubliee: oubliee,
+      surTerminerA: function () { terminerALHeureOubliee(null); },
+      surAutreHeure: function () { heureDeFin = null; ouvrirFeuilleDeLAccueil('heure-fin'); },
+      surAbandonner: function () { ouvrirFeuilleDeLAccueil('abandon'); },
       routine: suivante ? suivante.routine : null,
       catalogue: local.exercices,
       temps: tempsDeLaRoutine,

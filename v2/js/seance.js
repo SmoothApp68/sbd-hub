@@ -1904,6 +1904,37 @@
   // « 6 h 12 » : la durée, en heures et minutes, comme l'heure de l'app.
   function dureeDite(ms) { return racine.THModele.dureeEnMinutes(ms / 60000); }
 
+  // Au moins un exercice FAIT qui n'est pas une sortie (randonnée, trail, vélo : leur durée est réelle, rien ne se demande).
+  function aUneSerieDeMuscu(seance, index) {
+    return toutesLesSeries(seance).some(function (p) {
+      return partEnBase(p.serie) && !racine.THModele.estExerciceSortie((index || {})[p.exo.exercise_slug]);
+    });
+  }
+
+  // 16/12/2026 (décision d'Aurélien, maquette « Fin d'une séance oubliée ») — UNE SÉANCE RESTÉE OUVERTE : la carte de l'accueil la propose
+  // à la fin, sans rien écrire. MÊME fonction que la feuille de « Terminer » pour le prédicat de musculation (`aUneSerieDeMuscu`) et pour
+  // l'heure proposée (la dernière série validée). PURE : « maintenant » est un paramètre. Rend `null` (rien à dire) ou
+  // `{ derniere: iso | null, depuis_ms, duree_ms | null, vide }` :
+  //   · une série de musculation validée dont la dernière date de plus de 6 h (strict) → `derniere` est l'heure de fin proposée ;
+  //   · aucune série validée et un début de plus de 6 h → `vide` : seulement « Reprendre » et « Abandonner » (rien à terminer à une heure).
+  // Une séance de sortie seule (rando, vélo) ne demande jamais rien. Seuil : décision du 16/12/2026, 6 h.
+  var SEUIL_FIN_OUBLIEE_MS = 6 * 3600000;
+  function finOubliee(seance, index, maintenant) {
+    if (!seance) return null;
+    var t1 = maintenant instanceof Date ? maintenant.getTime() : Date.parse(maintenant);
+    var t0 = Date.parse(seance.debut);
+    if (isNaN(t1) || isNaN(t0)) return null;
+    var derniere = derniereValidation(seance);
+    if (!derniere) {
+      if (toutesLesSeries(seance).some(function (p) { return partEnBase(p.serie); })) return null;
+      return t1 - t0 > SEUIL_FIN_OUBLIEE_MS ? { derniere: null, depuis_ms: t1 - t0, duree_ms: null, vide: true } : null;
+    }
+    if (!aUneSerieDeMuscu(seance, index)) return null;
+    var depuis = t1 - derniere.getTime();
+    if (depuis <= SEUIL_FIN_OUBLIEE_MS) return null;
+    return { derniere: derniere.toISOString(), depuis_ms: depuis, duree_ms: Math.max(0, derniere.getTime() - t0), vide: false };
+  }
+
   function alerteDeDuree(seance, index, fin, mode) {
     if (!seance) return null;
     var edition = mode === 'edition';
@@ -1912,10 +1943,7 @@
     if (isNaN(t0) || isNaN(t1)) return null;
     var derniere = derniereValidation(seance);
     if (!edition && !derniere) return null;
-    var muscu = toutesLesSeries(seance).some(function (p) {
-      return partEnBase(p.serie) && !racine.THModele.estExerciceSortie((index || {})[p.exo.exercise_slug]);
-    });
-    if (!muscu) return null;
+    if (!aUneSerieDeMuscu(seance, index)) return null;
     var duree = t1 - t0;
     var longue = duree > seuilSeanceLongue();
     var ancienne = !edition && !!derniere && t1 - derniere.getTime() > SEUIL_DERNIERE_SERIE_MS;
@@ -3685,6 +3713,8 @@
     dureeDite: dureeDite,
     get SEUIL_SEANCE_LONGUE_MS() { return seuilSeanceLongue(); },
     SEUIL_DERNIERE_SERIE_MS: SEUIL_DERNIERE_SERIE_MS,
+    SEUIL_FIN_OUBLIEE_MS: SEUIL_FIN_OUBLIEE_MS,
+    finOubliee: finOubliee,
     COLONNES_SET: COLONNES_SET,
     COLONNES_SET_EN_PLUS: COLONNES_SET_EN_PLUS,
     COLONNES_SESSION: COLONNES_SESSION,

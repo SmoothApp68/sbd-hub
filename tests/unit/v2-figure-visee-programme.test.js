@@ -71,3 +71,27 @@ describe('figure visée : placement', () => {
     expect(slugs(G.generer(CAT, entree({ figure_visee: 'inconnue' }))[0])[0]).toBe('front_lever_groupe');
   });
 });
+
+// 16/12/2026 — `figure_visee` porte le nom de l'ÉCHELLE (`planche_street`, `drapeau`) : avant, un nom sans exercice de ce nom retombait en silence sur le front lever.
+describe('figure visée : la planche et le drapeau (clés d\u2019échelle)', () => {
+  const T = (slug, echelle, rang, seuil) => f(slug, echelle, rang, { mesure: 'temps', echelle_seuil_s: seuil });
+  const CAT2 = Object.assign({}, CAT);
+  [T('grenouille_equilibre', 'planche_street', 1, undefined), T('planche_penchee_street', 'planche_street', 1, 20), T('planche_groupee_street', 'planche_street', 2, 15),
+   T('drapeau_groupe', 'drapeau', 1, 10), T('drapeau_human_flag', 'drapeau', 2, undefined)].forEach((x) => { CAT2[x.slug] = x; });
+  test('planche visée, sans donnée : la planche penchée (un seuil), jamais la grenouille ni le front lever', () => {
+    const r = G.generer(CAT2, entree({ figure_visee: 'planche_street' }));
+    expect(slugs(r[0])[0]).toBe('planche_penchee_street');
+    expect(slugs(r[0])).not.toContain('front_lever_groupe');
+  });
+  test('planche visée : la marche tenue gagne', () => {
+    const r = G.generer(CAT2, entree({ figure_visee: 'planche_street', faits: { planche_penchee_street: 3, planche_groupee_street: 1 } }));
+    expect(slugs(r[0])[0]).toBe('planche_groupee_street');
+  });
+  test('drapeau visé : la marche du drapeau, pas le front lever', () => {
+    const r = G.generer(CAT2, entree({ figure_visee: 'drapeau' }));
+    expect(slugs(r[0])[0]).toBe('drapeau_groupe');
+  });
+  test('une échelle absente du catalogue ne change rien (front lever d\u2019habitude)', () => {
+    expect(slugs(G.generer(CAT, entree({ figure_visee: 'planche_street' }))[0])[0]).toBe('front_lever_groupe');
+  });
+});

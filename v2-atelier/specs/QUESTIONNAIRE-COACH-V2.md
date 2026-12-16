@@ -743,3 +743,13 @@ Décision d'Aurélien (15/12/2026, carte « Les deux, en gardant la salle »), s
 - **« Garder ce que je fais ».** Il saute les jours et les priorités, mais GARDE la salle (le matériel filtre les exercices et fixe le pas de charge). Les priorités se règlent plus tard dans le Profil.
 - **Pas ajouté.** Les phrases du débutant et de Forme sous les jours : l'aperçu les porte déjà (aucun doublon).
 - **Tests.** `v2-questionnaire`, `v2-moins-combien`, `v2-volume-question` ; banc `questionnaire`, `R60`.
+
+### Delta du 16/12/2026 — le débutant part des machines (générateur, PR « départ du débutant »)
+
+Décision d'Aurélien (16/12, maquette « départ du débutant » v6) : un débutant (« Je commence », moins d'un an) en Muscle, Forme ou sans objectif reçoit un programme qui va des machines aux haltères, la barre après. Constat d'avant : le même profil recevait squat, développé couché, soulevé de terre et rowing à la barre (Haugen 2023 : à muscle égal, machines et poids libres ne diffèrent pas ; Aerenhouts 2020 : transfert dans les deux sens ; ACSM 2009 : machines plus faciles à apprendre ; le choix est une préférence, non une preuve).
+
+Règle : UNE échelle de matériel, `ECHELLE_DU_MATERIEL` (machine et poulie 0 · poids du corps, élastique, haltère, kettlebell 1 · Smith 2 · barre 3), lue par `choisir` : une première passe SANS barre, la barre seulement si rien d'autre ne convient ; un exercice déjà fait n'est jamais écarté (60-1) ; à historique égal, le rang le plus bas passe devant. La place « lourde » qui prenait d'abord une barre ne vaut plus pour ce débutant. Force et « Force et muscle » nomment la barre : leur gabarit ne change pas. `famille: false` rejoue l'avant (les cas de 60-6).
+
+Pas encore : la répartition Poussée · Tirage · Jambes à 5-6 séances, la phrase « 2 à 3 séances recommandées », le goblet en parallèle de la presse, les phrases de passage par mouvement après 8 semaines.
+
+Test : `tests/unit/v2-depart-debutant-machines.test.js`.

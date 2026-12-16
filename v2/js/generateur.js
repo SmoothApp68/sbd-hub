@@ -343,6 +343,12 @@
     };
   }
 
+  // 16/12/2026 — L'ÉCHELLE DU DÉBUTANT (machines, puis haltères, puis barre) : UN rang par matériel, lu par `choisir`. Les machines et les poulies d'abord, le poids du
+  // corps et les haltères ensuite, le Smith, puis la barre. Un exercice hors échelle (aucun matériel connu) vaut les haltères.
+  var ECHELLE_BARRE = 3;
+  var ECHELLE_DU_MATERIEL = { machine: 0, poulie: 0, poids_du_corps: 1, elastique: 1, haltere: 1, kettlebell: 1, smith: 2, barre: ECHELLE_BARRE };
+  function rangDeLEchelle(equipement) { return possede(ECHELLE_DU_MATERIEL, equipement) ? ECHELLE_DU_MATERIEL[equipement] : 1; }
+
   // ── Une place : l'exercice choisi, ou rien (la place saute) ──────────────────
   // Le motif ; sinon son voisin ; sinon un exercice déjà pris (plutôt qu'un muscle sans travail). Tri : la variante
   // plus tolérée d'une zone à ménager, puis l'HISTORIQUE (le plus fait d'abord), puis l'élastique d'abord au poids du
@@ -351,9 +357,15 @@
   // `session` : les exercices DÉJÀ DANS cette séance (60-6, S2/S6). Le repli « un exercice déjà pris » les exclut : le
   // même exercice deux fois dans une séance n'a pas de sens, la place saute plutôt. `debutant` (S3) : on cherche
   // d'abord SANS les trois exercices de poids du corps lourd qui ne sont pas dans l'historique, puis, si rien, avec.
-  function choisir(motif, ok, ecartes, pris, menager, faits, materiel, debutant, session, allonge, equipementDe, recents) {
+  function choisir(motif, ok, ecartes, pris, menager, faits, materiel, debutant, session, allonge, equipementDe, recents, echelle) {
+    // 16/12/2026 (décision d'Aurélien, maquette « départ du débutant » v6) — `echelle` : le départ d'un débutant va des machines aux haltères, la barre après ;
+    // une première passe SANS barre (un exercice déjà fait n'est jamais écarté, 60-1), la barre seulement si rien d'autre ne convient.
+    var sans = function (s) { return !(contient(PDC_LOURD, s) && !(possede(faits, s) ? Number(faits[s]) || 0 : 0)); };
+    if (typeof echelle === 'function') {
+      var sansBarre = choisirBrut(motif, function (s) { return ok(s) && sans(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents, echelle);
+      if (sansBarre) return sansBarre;
+    }
     if (debutant) {
-      var sans = function (s) { return !(contient(PDC_LOURD, s) && !(possede(faits, s) ? Number(faits[s]) || 0 : 0)); };
       var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents);
       if (r) return r;
     }
@@ -362,7 +374,7 @@
 
   function candidatsDe(motif) { return liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]); }
 
-  function choisirBrut(motif, ok, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents) {
+  function choisirBrut(motif, ok, ecartes, pris, menager, faits, materiel, session, allonge, equipementDe, recents, echelle) {
     function candidats(src, sansPris) {
       return src.filter(function (s) {
         return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !(!sansPris && possede(session, s));
@@ -399,7 +411,7 @@
     function cle(s) {
       // Q47 (02/12/2026) : l'ANCIENNETÉ classe, elle n'exclut pas (60-1 : un exercice déjà fait n'est jamais rétrogradé) — ce qui a été
       // fait ces 4 dernières semaines passe avant le reste de l'historique (`recents` : `faits.recentsDesExercices`) ; sans lui, rien ne change.
-      return [s !== doux ? 1 : 0, recents && !possede(recents, s) ? 1 : 0, -(possede(faits, s) ? Number(faits[s]) || 0 : 0), corps && contient(ELASTIQUES, s) ? 0 : 1, src.indexOf(s)];
+      return [s !== doux ? 1 : 0, recents && !possede(recents, s) ? 1 : 0, -(possede(faits, s) ? Number(faits[s]) || 0 : 0), typeof echelle === 'function' ? echelle(s) : 0, corps && contient(ELASTIQUES, s) ? 0 : 1, src.indexOf(s)];
     }
     function comparer(x, y) {
       var kx = cle(x), ky = cle(y);
@@ -412,7 +424,7 @@
       var kt = cle(tete);
       for (var j = 1; j < tries.length; j++) {
         var kj = cle(tries[j]);
-        if (kj[0] === kt[0] && kj[1] === kt[1] && kj[2] === kt[2] && kj[3] === kt[3] && allonge(tries[j])) return tries[j];
+        if (kj[0] === kt[0] && kj[1] === kt[1] && kj[2] === kt[2] && kj[3] === kt[3] && kj[4] === kt[4] && allonge(tries[j])) return tries[j];
       }
     }
     return tete;
@@ -710,6 +722,8 @@
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var debutant = racine.THProfil.estDebutant(p);
     var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
+    // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
+    var echelle = debutant && p.famille !== false && specialite(p.objectif).programme.gabarit !== 'familles' ? function (x) { return catalogue[x] ? rangDeLEchelle(catalogue[x].equipement) : 1; } : null;
     // 193-2 — les places liées (la même barre, deux zones) : `id` → clé de la place ; une liée prend l'exercice de sa principale.
     var ids = {};
     gabarit.forEach(function (rt, r) {
@@ -752,9 +766,9 @@
       // 28/11/2026 — une place LOURDE (la marque d'une barre) prend d'abord une barre, même devant l'historique ; une machine seulement
       // s'il n'en reste aucune (sinon le Hack squat de l'historique prenait la grosse place du jour A).
       var specLourde = gabarit[pl.r][1][pl.j][2];
-      var s = specLourde && specLourde.lourd && !estMenagee(pl.motif, p.menager)
+      var s = specLourde && specLourde.lourd && !echelle && !estMenagee(pl.motif, p.menager)
         ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents) : null;
-      if (!s) s = choisir(pl.motif, ok, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents);
+      if (!s) s = choisir(pl.motif, ok, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle);
       if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; }
     });
     // Les zones dont toutes les places du programme sont des principaux : la priorité de zone n'y aurait aucun effet.
@@ -900,7 +914,8 @@
     liees.forEach(function (c) { nouveau[c[0]].exercices.forEach(function (x) { pris[x.exercise_slug] = true; }); });
     // `pris` = les exercices de CETTE séance : le repli ne les reprend jamais (60-6, S6) ; le débutant reste débutant.
     var s = choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, p.menager, faits, p.materiel,
-                    racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents);
+                    racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents,
+                    racine.THProfil.estDebutant(p) && p.famille !== false && specialite(p.objectif).programme.gabarit !== 'familles' ? function (x) { return catalogue[x] ? rangDeLEchelle(catalogue[x].equipement) : 1; } : null);
     if (s === null) {
       // rien au catalogue : la place disparaît (ses places liées avec elle, de la dernière à la première pour garder les rangs)
       liees.slice().sort(function (a, b) { return b[1] - a[1]; }).forEach(function (c) { nouveau[c[0]].exercices.splice(c[1], 1); });

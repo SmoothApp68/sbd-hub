@@ -1246,9 +1246,9 @@
   // (`leger` · `standard` · `charge`, le CHECK de `profiles.volume_programme`). UNE liste : le questionnaire, le récapitulatif et la
   // construction la lisent ; les nombres de séries vivent dans `construction-par-cibles.js`, jamais ici.
   var VOLUMES = [
-    { cle: 'leger', libelle: 'Tranquille', sous: 'Des séances courtes, il te reste de l’énergie pour le reste.' },
-    { cle: 'standard', libelle: 'Un bon rythme', sous: 'Ce que font la plupart des pratiquants réguliers.' },
-    { cle: 'charge', libelle: 'À fond', sous: 'Des séances bien remplies pour pousser chaque muscle.' }
+    { cle: 'leger', libelle: 'Tranquille', sous: 'Moins de séries pour chaque muscle : des séances plus courtes.' },
+    { cle: 'standard', libelle: 'Un bon rythme', sous: 'Le réglage du milieu : ni le moins, ni le plus de séries.' },
+    { cle: 'charge', libelle: 'À fond', sous: 'Plus de séries pour chaque muscle : des séances plus longues.' }
   ];
   // Le volume d'un profil : sa clé, ou `null` (pas répondu, ou illisible) ; la construction lit alors « standard ».
   function volumeDe(profil) {

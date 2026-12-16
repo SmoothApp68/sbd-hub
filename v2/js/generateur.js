@@ -132,7 +132,7 @@
   // Les séances du débutant à 4, 5 et 6 jours, écrites à la main (convention [K]) : chaque gros muscle y passe 2 fois par semaine ; 2 et 3 jours gardent GABARITS (6 places).
   var GABARITS_DEBUTANT = {
     4: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
-        ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['goblet', 'S']]],
+        ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['quad_iso', 'I']]],
         ['Haut B', [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
         ['Bas B', [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]],
     5: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
@@ -148,8 +148,9 @@
         ['Jambes B', [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
   };
   // 16/12/2026 (décision d'Aurélien, maquette v6 : « goblet en parallèle de la presse dès le début ») : à 3 jours le goblet prend la place de
-  // l'extension de jambes (séance C, même nombre d'exercices) ; à 2 jours il n'a pas de place (squat et presse y sont déjà) ; à 4 jours il est écrit dans GABARITS_DEBUTANT ; à 5-6 jours (4 exercices par séance)
-  // il n'a pas de place. Rossi 2018, seule étude lue [K].
+  // l'extension de jambes (séance C, même nombre d'exercices). À 2 jours il n'a pas de place (squat et presse y sont déjà) ; à 4 jours il n'en a pas
+  // non plus (essayé : avec le hack squat il est le même mouvement, I311, et ailleurs il pousse les quadriceps ou les ischios au-delà de ce que 5 exercices
+  // portent) ; à 5-6 jours, 4 exercices. Rossi 2018, seule étude lue [K].
   function gabaritDuDebutant(jours) {
     var n = bornerJours(jours);
     if (GABARITS_DEBUTANT[n]) return GABARITS_DEBUTANT[n];

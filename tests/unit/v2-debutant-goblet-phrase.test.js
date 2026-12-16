@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// 16/12/2026 (décision d'Aurélien, maquette v6) — le débutant fait le squat goblet à côté de la presse (3 et 4 séances), jamais `squat_haltere`,
+// 16/12/2026 (décision d'Aurélien, maquette v6) — le débutant fait le squat goblet à côté de la presse (3 séances), jamais `squat_haltere`,
 // et entend « 2 à 3 séances recommandées » dès 4 séances. Le confirmé, Force, Forme et calisthénie ne changent pas.
 global.self = global;
 ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles'].forEach((f) => require(`../../v2/js/${f}.js`));
@@ -13,12 +13,12 @@ const construire = (anciennete, jours) => C.construireAvecFaits(reel, entree(anc
 const slugs = (r) => [].concat.apply([], r.routines.map((rt) => rt.exercices.map((l) => l.exercise_slug)));
 
 describe('le goblet du débutant', () => {
-  [3, 4].forEach((j) => test(`${j} séances : un goblet, et aucun squat_haltere`, () => {
+  [3].forEach((j) => test(`${j} séances : un goblet, et aucun squat_haltere`, () => {
     const s = slugs(construire('moins_1_an', j));
     expect(s.filter((x) => /^squat_goblet/.test(x)).length).toBe(1);
     expect(s).not.toContain('squat_haltere');
   }));
-  [2, 5, 6].forEach((j) => test(`${j} séances : pas de place pour le goblet`, () => {
+  [2, 4, 5, 6].forEach((j) => test(`${j} séances : pas de place pour le goblet`, () => {
     expect(slugs(construire('moins_1_an', j)).filter((x) => /goblet/.test(x)).length).toBe(0);
   }));
   test('le confirmé garde l\'extension de jambes, sans goblet', () => {

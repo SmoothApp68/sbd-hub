@@ -20,4 +20,8 @@ describe('passe visuelle (16/12/2026)', () => {
     expect(RENDU).toMatch(/v\.idProchaine === r\.id/);
     expect(APP).toMatch(/idProchaine: \(function/);
   });
+  test('les points de record de la courbe d\'un exercice sont violets', () => {
+    expect(CSS).toMatch(/\.courbe-rec\{fill:var\(--record\)\}/);
+    expect(CSS).toMatch(/\.courbe-note-rec\{color:var\(--record\)\}/);
+  });
 });

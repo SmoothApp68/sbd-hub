@@ -72,4 +72,16 @@ describe('les chauffes du calage dans le plan', () => {
     expect(x.calage.chauffesRangees).toBeUndefined();
     expect(x.calage.chauffesProposees).toBeUndefined();
   });
+
+  test('DISCRIMINANT — des chauffes déjà posées en tête : les rangs dits sont ceux du TRAVAIL (1 et 2), pas les positions de ligne (3 et 4)', () => {
+    let se = fait([[20, 5], [25, 5], [27.5, 10], [30, 10], [45, 6]]);
+    [0, 1].forEach((j) => { se = S.changerType(se, 0, j, 'echauffement'); });
+    let x = planDe(se);
+    expect(x.calage.chauffesProposees.indices).toEqual([2, 3]);
+    expect(x.calage.chauffesProposees.rangs).toEqual([1, 2]);
+    [2, 3].forEach((j) => { se = S.changerType(se, 0, j, 'echauffement'); });
+    se = S.noterGeste(se, { geste: 'chauffes_calage_rangees', slug: 'rowing', indices: [2, 3] });
+    x = planDe(se);
+    expect(x.calage.chauffesRangees.rangs).toEqual([1, 2]);
+  });
 });

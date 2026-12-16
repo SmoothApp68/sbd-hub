@@ -1090,13 +1090,20 @@
       var cc = M.chauffesDuCalage({ cible: reps !== null ? reps : r.n, series: faites.map(function (f) {
         var sr = series[f.j]; return { charge: nombre(sr.charge_kg), reps: nombre(sr.reps), chauffe: f.chauffe };
       }) });
-      if (cc) r.chauffesProposees = { iRatee: faites[cc.iRatee].j, indices: cc.indices.map(function (i) { return faites[i].j; }), charge: cc.charge };
+      if (cc) {
+        var idxP = cc.indices.map(function (i) { return faites[i].j; });
+        // Les rangs se disent comme la personne les lit : la numérotation du TRAVAIL (les chauffes déjà posées ne comptent pas).
+        r.chauffesProposees = { iRatee: faites[cc.iRatee].j, indices: idxP, charge: cc.charge,
+          rangs: idxP.map(function (j) { return series.slice(0, j).filter(function (sr) { return sr.type_serie !== 'echauffement'; }).length + 1; }) };
+      }
     }
     // 15/12/2026 — après « Oui, en chauffe » : la ligne qui le dit, avec « Annuler » (le geste `chauffes_calage_rangees` garde les rangs rangés ; ne compte que ce qui est ENCORE une chauffe).
     var gRangees = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return g && g.geste === 'chauffes_calage_rangees' && g.slug === slug; }).pop();
     if (gRangees && porteuse === null) {
       var encore = (gRangees.indices || []).filter(function (j) { return series[j] && series[j].type_serie === 'echauffement'; });
-      if (encore.length) r.chauffesRangees = { indices: encore };
+      // Rang de travail d'avant le rangement : les chauffes qui n'étaient pas dans ce rangement ne comptent pas.
+      var toutes = gRangees.indices || [];
+      if (encore.length) r.chauffesRangees = { indices: encore, rangs: encore.map(function (j) { return series.slice(0, j).filter(function (sr, k) { return sr.type_serie !== 'echauffement' || toutes.indexOf(k) >= 0; }).length + 1; }) };
     }
     // La ligne qui porte la proposition : la première ligne (chauffe ou travail) non validée ; la série dont on demande la
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.

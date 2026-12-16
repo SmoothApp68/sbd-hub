@@ -1,7 +1,7 @@
 /** @jest-environment node */
 // « Une seule garde » (19/11/2026, MOTEUR §9.39, I232 et I216 étendu) — la garde que le coach compare à ce que la personne a noté est la garde
 // des LIGNES de travail (`Plan.gardeDeLigne`, rôle `ligne`, exposée sur `x.gardeDeLigne`), jamais celle de la visée (`x.reserveAffichee`, parfois
-// un test). À garde 0, une série à fond à au moins le bas de la zone est SUR la cible (`Moteur.aFondSurLaCible`, un prédicat partagé avec #716) :
+// un test). La garde ne vaut jamais 0 (la réserve unique, 14/12/2026) : une série à fond est un échec franc.
 // ni échec (cas L, porte du cran fermée), ni cas M, ni « garde N » dans la phrase.
 process.env.TZ = 'Europe/Paris';
 global.window = global;
@@ -15,55 +15,25 @@ const Plan = require('../../v2/js/plan.js');
 
 const sp = (t) => String(t).replace(/[  ]/g, ' ');
 
-describe('le prédicat unique, à fond sur la cible', () => {
-  test('garde 0, réserve 0, reps ≥ bas : vrai ; sinon faux', () => {
-    expect(M.aFondSurLaCible({ gardeAffichee: 0, reserve: 0, reps: 9, bas: 8 })).toBe(true);
-    expect(M.aFondSurLaCible({ gardeAffichee: 0, reserve: 0, reps: 8, bas: 8 })).toBe(true);
-    expect(M.aFondSurLaCible({ gardeAffichee: 0, reserve: 0, reps: 7, bas: 8 })).toBe(false);
-    expect(M.aFondSurLaCible({ gardeAffichee: 1, reserve: 0, reps: 9, bas: 8 })).toBe(false);
-    expect(M.aFondSurLaCible({ gardeAffichee: null, reserve: 0, reps: 9, bas: 8 })).toBe(false);
-    expect(M.aFondSurLaCible({ gardeAffichee: 0, reserve: 1, reps: 9, bas: 8 })).toBe(false);
-  });
-  test('`rateSousLaZone` : à garde 0 dans la zone, pas d’échec ; sous la zone, l’échec reste', () => {
-    expect(M.rateSousLaZone({ reps: 9, bas: 8, reserve: 0, charge: 70, gardeAffichee: 0 }).echec).toBe(false);
-    expect(M.rateSousLaZone({ reps: 7, bas: 8, reserve: 0, charge: 70, gardeAffichee: 0 }).echec).toBe(true);
-    expect(M.rateSousLaZone({ reps: 9, bas: 8, reserve: 0, charge: 70 }).echec).toBe(true);
-  });
-});
-
-describe('la réaction au raté (niveau 1) à garde 0', () => {
+describe('la réaction au raté (niveau 1) : la garde de la ligne est 1 au moins, jamais 0', () => {
   const base = { niveau: 'serie', role: 'travail', reglage: 'franc', objectif: 'muscle', charge: 70, bas: 8, haut: 10, rang: 1, derniere: false,
     chauffeValidee: true };
-  test('9 au lieu de 10, à fond : cas B, même charge, « garde 0 » jamais écrit', () => {
-    const d = M.reactionAuRate(Object.assign({}, base, { reps: 9, vise: 10, reserve: 0, gardeAffichee: 0 }));
-    expect(d.cas).toBe('B');
-    expect(d.charge.action).toBe('garde');
-    expect(d.garde).toBe(0);
-    const t = sp(M.phraseDeRate(d));
-    expect(t).toBe('9 au lieu de 10. Même charge, entre 8 et 10.');
-  });
-  test('sans garde 0 (avant), la même série était un échec franc : cas L, baisse, « garde 1 »', () => {
+  test('9 au lieu de 10, à fond : un échec franc, cas L, baisse, « garde 1 »', () => {
     const d = M.reactionAuRate(Object.assign({}, base, { reps: 9, vise: 10, reserve: 0 }));
     expect(d.cas).toBe('L');
     expect(d.garde).toBe(1);
     expect(sp(M.phraseDeRate(d))).toMatch(/1 en réserve/);
   });
-  test('pile sur la cible, à fond : silence (pas de cas M)', () => {
-    const d = M.reactionAuRate(Object.assign({}, base, { reps: 10, vise: 10, reserve: 0, gardeAffichee: 0 }));
-    expect(d.silence).toBe(true);
-    expect(d.raison).toBe('tenue');
+  test('pile sur la cible, à fond : cas M (« sans marge »)', () => {
     expect(M.reactionAuRate(Object.assign({}, base, { reps: 10, vise: 10, reserve: 0 })).cas).toBe('M');
   });
-  test('sous le bas de la zone, à fond : l’échec garde son sens (cas L)', () => {
-    const d = M.reactionAuRate(Object.assign({}, base, { reps: 7, vise: 10, reserve: 0, gardeAffichee: 0 }));
-    expect(d.cas).toBe('L');
-    expect(d.garde).toBe(0);
-    expect(sp(M.phraseDeRate(d))).not.toMatch(/garde/);
+  test('`rateSousLaZone` : à fond est un échec, dans la zone comme dessous', () => {
+    expect(M.rateSousLaZone({ reps: 9, bas: 8, reserve: 0, charge: 70 }).echec).toBe(true);
+    expect(M.rateSousLaZone({ reps: 7, bas: 8, reserve: 0, charge: 70 }).echec).toBe(true);
   });
-  test('la porte du cran reste ouverte sur une série à fond dans la zone', () => {
+  test('la porte du cran se ferme sur une série à fond dans la zone', () => {
     const c = { zone: { bas: 8, haut: 10 }, cran: { charge: 72.5, vise: 8 }, travail: 70, series: [{ iSerie: 0, charge: 70, reps: 9, vise: 10, reserve: 0 }] };
     expect(M.decisionDeLaPorte(c).raison).toBe('echec');
-    expect(M.decisionDeLaPorte(Object.assign({}, c, { gardeAffichee: 0 })).fermee).toBe(false);
   });
 });
 
@@ -280,18 +250,6 @@ describe('C-3 : le report de zone lit la réserve affichée', () => {
 });
 
 // ── Contradicteur final (C1, C3, C4). ──
-describe('C1 : à garde 0, pas de cas M, même sous le bas de la zone', () => {
-  const t = { etat: 'test_propose', zone: 'hypertrophie', palier: 70, niveau: 6, n: 4, ligne: { charge: 70, vise: 7 }, haut: { charge: 72.5, vise: 8, k: 1 } };
-  test('le moteur direct : 7 pour 7 à fond, sous le bas, garde 0 : silence `tenue` ; garde 1 : cas M', () => {
-    const b = { niveau: 'serie', role: 'travail', reglage: 'franc', objectif: 'muscle', charge: 70, bas: 8, haut: 10, rang: 1, derniere: false,
-      chauffeValidee: true, reps: 7, vise: 7, reserve: 0 };
-    const d = M.reactionAuRate(Object.assign({ gardeAffichee: 0 }, b));
-    expect(d.silence).toBe(true);
-    expect(d.raison).toBe('tenue');
-    expect(M.reactionAuRate(Object.assign({ gardeAffichee: 1 }, b)).cas).toBe('M');
-  });
-});
-
 describe('C3 : après un zéro rep, aucune garde de ligne', () => {
   let nb = 0;
   const brute = (kg, reps) => ({ id: 'z' + (++nb), rang: nb, charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: 'x' });
@@ -319,7 +277,7 @@ describe('C3 : après un zéro rep, aucune garde de ligne', () => {
   });
 });
 
-describe('C4 : le niveau 2 à garde 0 et le câblage de C-3 sur le vrai chemin', () => {
+describe('C4 : le niveau 2 et le câblage de C-3 sur le vrai chemin', () => {
   const hypT = { etat: 'test_propose', zone: 'hypertrophie', palier: 70, niveau: 12, n: 3, ligne: { charge: 70, vise: 12 }, haut: { charge: 72.5, vise: 9, k: 1 } };
   let rang = 0;
   const g = (debut, charge, reps, douleur) => ({ seance: { id: 'S-' + debut, debut, fin: debut.replace('T10', 'T11') },

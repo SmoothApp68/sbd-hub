@@ -1788,7 +1788,7 @@
   // `c` : { reps (les reps SAISIES, `Palier.repsComptees`, jamais `repsPrudentes` : 68B rétablirait la garde), reserve (notée), vise (reps visées), visee
   // (réserve visée affichée), apresZero, protegee, repriseLongue }. Exclusions : après un zéro rep (`estApresZero`), population protégée (I160), reprise
   // longue (I206) ; les barres NE sont PAS exclues. « Facile » ne passe jamais par ici (`reserveAtteintLeSeuil`, I242). Le coach ne vise jamais l'échec : la
-  // visée affichée reste celle de `reserveAffichee`. `aFondSurLaCible` (I232, I243) en est le cas « garde 0 » : les reps visées y sont le bas de la zone.
+  // visée affichée reste celle de `reserveAffichee`.
   function capaciteTenue(c) {
     var x = c || {};
     if (x.apresZero === true || x.protegee === true || x.repriseLongue === true) return false;
@@ -3682,38 +3682,6 @@
   // `planInitial` (49-C) : le plan de la séance en cours (`planDeCouverture`).
   // Absent, c'est le plan de la consigne seule, sur ses `n` séries — la forme
   // que rejoue le fichier de cas de 49-R1, qui ne change pas.
-  // Lot F, étape 1 (I243) — une série à fond À LA CHARGE DE SA LIGNE (au moins une rep).
-  function aFondASaLigne(plan, liste, i) {
-    var s = (liste || [])[i] || {};
-    return Palier().cranDeSerie(s) === 'max' && !!plan[i] && nombre(s.charge_kg) !== null && memeCharge(nombre(plan[i].charge), nombre(s.charge_kg)) &&
-      nombre(s.reps) !== null && nombre(s.reps) >= 1;
-  }
-  // Lot F, étape 1 (I243, corrigé par CONTRA-723 B2) — LES BORNES « À FOND » À GARDE 0 : UNE borne par charge, la plus basse des séries à fond de la
-  // séance à leur ligne, `max(bas, r − 1)` (r − 1 dans la zone ; r = bas → bas, jamais r + 1 ; sous le bas → bas : jamais sous la zone, jamais un retour
-  // silencieux à la visée), appliquée à TOUTES les lignes non figées, ni coach ni élan, après `kFin`, à cette charge, qui visent plus. Lue par
-  // `reactionPour` après une série, et AVANT son retour sur un 0 rep (CONTRA-723 B1 : la parole reste à la réaction au zéro, les visées tiennent).
-  // `cg` : la charge dont on compte les lignes changées (le message).
-  function appliquerBornesAFond(plan, liste, z, kFin, cg) {
-    var bornes = [];
-    for (var i = 0; i <= kFin; i++) {
-      if (!aFondASaLigne(plan, liste, i)) continue;
-      var r = nombre(liste[i].reps), b = Math.max(z.bas, r - 1), c = nombre(liste[i].charge_kg);
-      var deja = bornes.filter(function (q) { return memeCharge(q.charge, c); })[0];
-      if (deja) deja.vise = Math.min(deja.vise, b); else bornes.push({ charge: c, vise: b });
-    }
-    var sortie = { nb: 0, vise: null, change: false };
-    bornes.forEach(function (bq) {
-      for (var j = kFin + 1; j < plan.length; j++) {
-        var x = plan[j];
-        if (!x || x.figee || x.source === 'coach' || x.source === 'elan' || !memeCharge(nombre(x.charge), bq.charge)) continue;
-        if (nombre(x.vise) === null || !(nombre(x.vise) > bq.vise)) continue;
-        plan[j] = Object.assign({}, x, { vise: bq.vise, source: 'a_fond', sourceAvant: x.source === 'a_fond' ? x.sourceAvant : x.source });
-        sortie.change = true;
-        if (cg !== null && cg !== undefined && memeCharge(bq.charge, cg)) { sortie.nb++; sortie.vise = bq.vise; }
-      }
-    });
-    return sortie;
-  }
   // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE est un ajustement : la machine n'a pas la charge proposée. `marche` = `{ haut, bas }`
   // (`fondement.marche`) ; sans marche connue, ou au-delà, ce n'est pas un ajustement. Un seul prédicat, lu par `reactionPour`.
   function dansLaMarche(charge, prevue, marche) {
@@ -3738,9 +3706,6 @@
     var derniereLue = faites && faites.length ? faites[faites.length - 1] : null;
     if ((contexte && contexte.apresUnZero === true) ||
         (derniereLue && nombre(derniereLue.reps) === 0 && nombre(derniereLue.charge_kg) !== null && nombre(derniereLue.charge_kg) > 0)) {
-      // Lot F (CONTRA-723 B1) — à garde 0, les bornes « à fond » déjà posées par les séries d'avant tiennent après le zéro (I243) ; aucun message.
-      var zZ = typeof c.zone === 'string' ? zoneParCle(c.zone) : null;
-      if (zZ !== null && contexte && contexte.gardeAffichee === 0 && appliquerBornesAFond(plan, faites, zZ, faites.length - 1, null).change) sortie.revision = 1;
       return sortie;
     }
     // `zone` : une clé chez `consignePour` ; la table des zones donne les bornes.
@@ -3820,11 +3785,6 @@
       // `cranDeSerie`) : tenue, mais sans marge. Ni élan, ni proposition, ni
       // « ton test arrive » ; une proposition prise à fond ne garde pas sa charge.
       var aFond = Palier().cranDeSerie(s) === 'max';
-      // « Garde 0 » (19/11/2026) — à garde AFFICHÉE 0, une série à fond DANS la zone est sur la cible : ni doute, ni retour (le plan passe la
-      // garde par `contexte.gardeAffichee`, jamais recalculée ici). Sous le bas de la zone, « à fond » garde son sens.
-      // « Une seule garde » (19/11/2026, I232) : le prédicat est UN (`aFondSurLaCible`), partagé avec `rateSousLaZone` (la réaction au raté et la porte).
-      var surLaCible = aFond && aFondSurLaCible({ gardeAffichee: contexte ? contexte.gardeAffichee : null, reserve: Palier().reserveDeSerie(s), reps: reps, bas: z.bas });
-      if (surLaCible) aFond = false;
       var derniere = i === n - 1;
       message = null;
 
@@ -3964,7 +3924,7 @@
                 (s.ressenti !== null && s.ressenti !== undefined);
               if (reps === z.bas && !effortNote && !effortDit) {
                 message = { type: 'effort_suggere', rang: i + 1, charge: charge, reps: reps,
-                            palier: P, retour: retour, garde0: !!(contexte && contexte.gardeAffichee === 0) };
+                            palier: P, retour: retour };
                 effortDit = true;
               } else {
                 var toutes = true;
@@ -4105,31 +4065,7 @@
     // d'avant gardent la leur par leurs lignes figées (relues dans les paris).
     // Le message seulement si aucun autre ne l'est.
     var k = liste.length - 1;
-    // Lot F, étape 1 (20/11/2026, MOTEUR §9.14 ter delta, CONTRA-AFOND-G0, I243) — À GARDE 0 DES LIGNES (`contexte.gardeAffichee === 0`, la garde que le
-    // plan a calculée), une série à fond À LA CHARGE DE SA LIGNE a fait ce que la ligne demandait dès le bas de la zone (`aFondSurLaCible`) : TOUTE la suite à
-    // cette charge (non figée, ni coach ni élan) suit, une voix. r − 1 ≥ bas : la suite vise r − 1 ; r = bas : la suite vise bas (jamais r + 1), et la parole
-    // est CÉDÉE à la réaction au raté (D, ses leviers) ; sous le bas : la suite vise bas (CONTRA-723 B2 : jamais sous la zone, jamais un retour silencieux
-    // à la visée), la parole est cédée (L) ; quand la réaction au raté est muette, le message cédé garde la parole (le plan tranche, `cede`). Garde ≥ 1, ou une série plus lourde que sa ligne (élan, B09) : la règle d'avant, k + 1 seule.
-    // UNE borne par charge, la plus basse des séries à fond de la séance (monotonie, I243) : une suite ne remonte jamais au-dessus d'une visée déjà baissée.
-    var g0 = k >= 0 && k + 1 < n && ctx.gardeAffichee === 0;
-    var g0Dernier = g0 && aFondASaLigne(plan, liste, k);
-    if (g0) {
-      var cg = g0Dernier ? nombre(liste[k].charge_kg) : null;
-      var appl = appliquerBornesAFond(plan, liste, z, k, cg);
-      var nb = appl.nb, viseDit = appl.vise, change = appl.change;
-      if (change) revision += 1;
-      // Le message : quand une ligne a suivi, ou cédé (au bas de la zone ou dessous). Rien qui ait suivi au-dessus du bas : rien à dire. `vise` : la borne
-      // dite quand une ligne à cette charge a suivi (« 70 kg × 7, sans marge : la suite vise 8. ») ; aucune : le fait seul.
-      var rgD = g0Dernier ? nombre(liste[k].reps) : null;
-      if (g0Dernier && message === null && (nb > 0 || rgD <= z.bas)) {
-        var rg = rgD;
-        message = { type: 'a_fond_suite', rang: k + 1, charge: cg, reps: rg, vise: nb > 0 ? viseDit : null, lignes: nb, garde0: true };
-        if (rg <= z.bas) message.cede = true;
-      }
-    }
-    if (g0Dernier) {
-      // (garde 0, la série à la charge de sa ligne : traitée plus haut)
-    } else if (k >= 0 && k + 1 < n && Palier().cranDeSerie(liste[k] || {}) === 'max') {
+    if (k >= 0 && k + 1 < n && Palier().cranDeSerie(liste[k] || {}) === 'max') {
       var sk = liste[k];
       var ck = nombre(sk.charge_kg), rk = nombre(sk.reps);
       var x = plan[k + 1];
@@ -4538,9 +4474,6 @@
         return a + nombreFr(m.series, regle('reaction.series')) + ' séries de plus à ' + enKg(m.charge, cE) + '.';
       }
       case 'effort_suggere':
-        // « Garde 0 » (19/11/2026) : à garde affichée 0, « à fond » est la cible, jamais un motif de reculer : la réponse attendue garde la charge.
-        if (m.garde0) return fait + ', pile au bas de ta fourchette' + DEUX_POINTS +
-          'je garde ' + enKg(m.charge, cite(CIBLE, { role: 'elan' })) + '. Note ce qu\'il t\'en restait, ça pèse sur la séance suivante.';
         return fait + ', pile au bas de ta fourchette. Si c\'était à fond, note-le' + DEUX_POINTS +
           (m.retour === null || m.retour === undefined
             ? 'je reviens au cran au-dessus' : 'je reviens à ' + enKg(m.retour, regle('reaction.retour'))) +
@@ -14599,13 +14532,6 @@
     var p = nombre(c && c.plancher);
     return p !== null && p > garde ? p : garde;
   }
-  // « Une seule garde » (19/11/2026, I232) — le « garde N » d'une réaction (cas général et G, X) : à garde 0 de la LIGNE (`c.gardeAffichee`, reçue du
-  // plan), la réaction ne demande pas une marge que la ligne ne demande pas (`garde: 0`, et la phrase n'écrit pas la clause) ; sinon la règle propre
-  // de la réaction, relevée au plancher (I216). Le plancher vaut 2 ou plus : il ne croise jamais la garde 0.
-  function rateGardeDeLaReaction(garde, c) {
-    if (c && c.gardeAffichee === 0) return 0;
-    return rateGardeAuPlancher(garde, c);
-  }
   // 14/12/2026 (réserve unique, MOTEUR §9.26 delta) — LA GARDE DE BASE d'une réaction n'est plus un chiffre à elle (1, 2 en Prudent) : c'est la garde de la LIGNE de travail que le plan
   // a calculée (`c.gardeLigne` = `x.gardeDeLigne`, la table `PRUDENCE.reserve`), ou, sans plan, celle de l'hypertrophie. Le réglage n'y change rien.
   function rateGardeDeBase(c, prudente) {
@@ -14624,8 +14550,6 @@
   //   · `sous`     : le classement du niveau 1 — `sousZone`, ou reps ≤ bas quand l'objectif protège le volume (`plusTot` : Muscle, ou Les deux hors barre) ;
   //   · `echec`    : réserve notée 0 (RPE 10 compris, `Palier.reserveDeSerie`) — l'appelant y ajoute « avant la cible » ;
   //   · `corps`    : au poids du corps (pas de charge).
-  //   · `gardeAffichee` (« Une seule garde », 19/11/2026, I232) : la garde de la LIGNE que le plan a calculée (`x.gardeDeLigne`), jamais recalculée ici.
-  //     À garde 0, une série à fond à au moins le bas de la zone est SUR la cible (`aFondSurLaCible`) : ce n'est pas un échec.
   function rateSousLaZone(c) {
     var x = c || {};
     var faites = nombre(x.reps), bas = nombre(x.bas), obj = x.objectif || null;
@@ -14633,18 +14557,8 @@
     var sousZone = faites !== null && bas !== null && faites < bas;
     var sous = sousZone || (faites !== null && bas !== null && plusTot && faites <= bas);
     var charge = nombre(x.charge);
-    var echec = nombre(x.reserve) === 0 && !aFondSurLaCible({ gardeAffichee: x.gardeAffichee, reserve: x.reserve, reps: faites, bas: bas });
+    var echec = nombre(x.reserve) === 0;
     return { sousZone: sousZone, sous: sous, echec: echec, corps: x.corps === true || charge === null || charge <= 0 };
-  }
-  // « Une seule garde » (19/11/2026, MOTEUR §9.14 ter et §9.39, I232) — « À FOND SUR LA CIBLE » : UN prédicat, lu par `reactionPour` (#716), par
-  // `rateSousLaZone` (la réaction au raté, la porte du cran, le niveau 2 et I137). Le cas M ne le lit plus (C1) : à garde 0, il se tait même sous le bas. À garde AFFICHÉE 0 de la ligne (réglage Franc en
-  // Hypertrophie, Volume, Séries longues), une série notée à fond (réserve 0) à au moins le bas de la zone a fait l'effort demandé. Sous le bas de la
-  // zone, « à fond » garde son sens. `gardeAffichee` est une valeur reçue du plan (`x.gardeDeLigne`), jamais recalculée ici.
-  function aFondSurLaCible(c) {
-    var x = c || {};
-    var reps = nombre(x.reps), bas = nombre(x.bas);
-    // I252 (20/11/2026, C2 bis) — le cas « garde 0 » de la capacité tenue : les reps visées sont le bas de la zone, la visée 0.
-    return x.gardeAffichee === 0 && nombre(x.reserve) === 0 && reps !== null && bas !== null && capaciteTenue({ reps: reps, reserve: 0, vise: bas, visee: 0 });
   }
   function rateRaisonDeSilence(c) {
     if (c.entretien) return 'entretien';
@@ -14693,11 +14607,7 @@
     if (ecart <= 0) {
       if (c.apres === true) return Object.assign(sortie, { cas: 'R', fait: true });
       if (-ecart >= SEUIL_REACTION) return silence('N', 'depasse');
-      // « Une seule garde » (I232) — à garde 0, « pile sur la cible, à fond » EST la cible : silence `tenue`, comme toute cible tenue. Sur et SOUS le
-      // bas de la zone (contradicteur final, C1, 19/11/2026) : la série a fait ce que la ligne demande, « sans marge » y serait un reproche, et I232
-      // refuse tout cas M à garde 0.
-      // I252 (20/11/2026) — la même lecture que la capacité tenue : pile sur la cible à réserve 0 ne l'a tenue qu'à garde 0 (`capaciteTenue`, visée de la LIGNE).
-      if (ecart === 0 && reserve === 0 && !capaciteTenue({ reps: faites, reserve: 0, vise: vise, visee: c.gardeAffichee })) {
+      if (ecart === 0 && reserve === 0) {
         // M — pile sur la cible, sans rien en réserve : la suite le sait.
         return Object.assign(sortie, { cas: 'M', charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeAuPlancher(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
           fourchette: rateFourchette(faites - 1, faites), leviers: [], recale: false });
@@ -14707,12 +14617,12 @@
     var charge = nombre(c.charge);
     var fiche = Modele().specialiteDe(obj).seance;
     var protege = fiche.proteger[c.barre === true ? 'barre' : 'autre'] === 'charge';   // la fiche : « la charge est protégée »
-    var zoneLue = rateSousLaZone({ reps: faites, bas: bas, objectif: obj, barre: c.barre, reserve: reserve, charge: charge, corps: c.corps, gardeAffichee: c.gardeAffichee });   // 251 : la notion partagée
+    var zoneLue = rateSousLaZone({ reps: faites, bas: bas, objectif: obj, barre: c.barre, reserve: reserve, charge: charge, corps: c.corps });   // 251 : la notion partagée
     var corps = zoneLue.corps;
     var echec = zoneLue.echec;                                   // L : l'échec franc, avant la cible
     var sous = zoneLue.sous;
     var sousAvant = nombre(c.sousZoneAvant) || 0;
-    var garde = rateGardeDeLaReaction(rateGardeDeBase(c, fiche.prudente), c);
+    var garde = rateGardeAuPlancher(rateGardeDeBase(c, fiche.prudente), c);
     // G — la grosse série d'un bloc : ses reculs se recalent sur le max du jour (193-5), la charge ne change pas.
     if (role === 'grosse') {
       var mg = nombre(c.maxDuJour);
@@ -14800,7 +14710,7 @@
     if (!(nombre(c.restantes) >= 1)) return silence('derniere');
     var dernier = nombre(b.reps);
     return { niveau: 'exercice', cas: 'X', silence: false, avant: nombre(a.reps), faites: dernier, vise: dernier,
-             charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeDeLaReaction(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
+             charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeAuPlancher(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
              fourchette: rateFourchette(dernier - 1, dernier + 1), leviers: [], recale: true };
   }
 
@@ -14938,7 +14848,6 @@
   // « Ajuster la fin à ma forme du jour » aussi. Elle ne se ferme JAMAIS sur la table du max du jour (107,5 × 3 en zone 3-5 la laisse ouverte) : la
   // force du jour et les reps au cran ne servent qu'à rédiger le « Pourquoi ». Une porte fermée n'est pas un test raté. Pure : `plan.js` la lit.
   //   c = { zone: { bas, haut }, cran: { charge, vise }, travail, series: [{ iSerie, charge, reps, vise, reserve }], formeAjustee, tente }
-  //     `gardeAffichee` (« Une seule garde », I232) : la garde de la ligne (`x.gardeDeLigne`) ; à garde 0, une série à fond dans la zone ne ferme rien.
   //   → { fermee, tente, serie, raison: 'sous_la_zone' | 'echec' | 'forme' | null, force, repsAuCran }
   function decisionDeLaPorte(c) {
     var x = c || {};
@@ -14949,7 +14858,7 @@
       var reps = nombre(s.reps), vise = nombre(s.vise);
       // PR 4b (R-A, O7) — la porte se tait sur une série à 0 rep (la réaction au zéro propose déjà `D` ; jamais « Tenter … quand même » en séance sur un 0).
       if (reps === 0) return;
-      var lu = rateSousLaZone({ reps: reps, bas: zone.bas, objectif: x.objectif, barre: x.barre, reserve: s.reserve, charge: s.charge, gardeAffichee: x.gardeAffichee });
+      var lu = rateSousLaZone({ reps: reps, bas: zone.bas, objectif: x.objectif, barre: x.barre, reserve: s.reserve, charge: s.charge });
       if (lu.sousZone) { fermante = s; raison = 'sous_la_zone'; }
       else if (lu.echec && reps !== null && vise !== null && reps < vise) { fermante = s; raison = 'echec'; }
     });
@@ -15298,7 +15207,7 @@
     phraseDeRate: phraseDeRate,
     boutonDeRate: boutonDeRate,
     // 251 — la porte du cran (une décision, ses mots) et la notion « sous la zone » partagée.
-    rateSousLaZone: rateSousLaZone, decisionDeLaPorte: decisionDeLaPorte, aFondSurLaCible: aFondSurLaCible, capaciteTenue: capaciteTenue,
+    rateSousLaZone: rateSousLaZone, decisionDeLaPorte: decisionDeLaPorte, capaciteTenue: capaciteTenue,
     phraseDeLaPorte: phraseDeLaPorte, boutonDeLaPorte: boutonDeLaPorte, pourquoiDeLaPorte: pourquoiDeLaPorte,
     RATE_BOUTONS_FORME: RATE_BOUTONS_FORME,
     RATE_BOUTONS_PARIS: RATE_BOUTONS_PARIS,

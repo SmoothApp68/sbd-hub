@@ -144,7 +144,7 @@
   // seance, reglage }`, ce que porte le pari. Pur : ne lit rien d'autre.
   // « Une seule garde » (19/11/2026, MOTEUR §9.39, I232, I216) — LA GARDE DES LIGNES DE TRAVAIL d'un exercice : la réserve AFFICHÉE au rôle `ligne`
   // (`Moteur.reserveAffichee`), pour un exercice à charge × reps et palier > 0 (`Moteur.effortViseEligible`), sinon `null`. UNE fonction, appelée une
-  // fois par exercice (avant la porte du cran), exposée sur `x.gardeDeLigne` et lue par la réaction au raté (`gardeAffichee` et le plancher), la
+  // fois par exercice (avant la porte du cran), exposée sur `x.gardeDeLigne` et lue par la réaction au raté (le plancher), la
   // porte et `reactionPour`. DISTINCTE de `x.reserveAffichee`, la garde de la VISÉE (la dernière ligne, parfois un test : la puce, le pari).
   //   o = { mesure, reglage, protegee, famille } (Lot F, A1, I241 : `famille`, la barre de l'exercice, `familleDeLExercice`, ou `null`)
   // Contradicteur final (C3, 19/11/2026) — après un zéro rep (`Moteur.estApresZero` : la descente, la tenue, le silence au plancher), aucune garde
@@ -193,15 +193,9 @@
       faites.push({ charge_kg: chargeLue(s, pdc), reps: s.reps, rpe: s.rpe, ressenti: s.ressenti });
     }
     var planInitial = M.planDeCouverture(consigne, couvertes);
-    // « Garde 0 » (19/11/2026) — la réserve AFFICHÉE de la ligne (`gardeDeLigne`, UNE fonction : le plancher des populations protégées et de la
-    // reprise longue la relève, donc 0 ne reste que pour qui a choisi d'aller à l'échec). À garde 0, « à fond » est la cible : la réaction ne le
-    // traite plus comme un doute (`Moteur.reactionPour`, `gardeAffichee`). Le plan d'exercice la calcule une fois et la passe (`o.gardeDeLigne`).
-    var gardeLigne = o.gardeDeLigne !== undefined ? o.gardeDeLigne : gardeDeLigne(consigne, o);
-    var contexteR = gardeLigne === 0 ? Object.assign({}, contexte || {}, { gardeAffichee: 0 }) : (contexte || null);
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
-    // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`). Lot F (CONTRA-723 B1) :
-    // les séries faites sont passées, avec `apresUnZero` : `reactionPour` n'en tire aucune voix, seulement les bornes « à fond » à garde 0 déjà posées (I243).
-    var reaction = M.reactionPour(consigne, faites, o.apresUnZero === true ? Object.assign({}, contexteR || {}, { apresUnZero: true }) : contexteR, planInitial);
+    // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
+    var reaction = M.reactionPour(consigne, faites, o.apresUnZero === true ? Object.assign({}, contexte || {}, { apresUnZero: true }) : (contexte || null), planInitial);
 
     var lignes = liste.map(function (sr, i) {
       var cov = couverture[i];
@@ -244,7 +238,7 @@
       var j = l.position;
       var n = Math.min(faites.length, j);
       if (!reactionsAvant[n]) {
-        reactionsAvant[n] = M.reactionPour(consigne, faites.slice(0, n), contexteR, planInitial);
+        reactionsAvant[n] = M.reactionPour(consigne, faites.slice(0, n), (contexte || null), planInitial);
       }
       var p = M.lignesDePari(consigne, reactionsAvant[n], faites.slice(0, n), j, {
         slug: o.slug, reglage: o.reglage, seance: o.seance,
@@ -293,8 +287,6 @@
       position: m.rang, iSerie: indices[m.rang] === undefined ? null : indices[m.rang],
       type: m.type, phrase: dite.texte
     } : null;
-    // Lot F, étape 1 (I243) — « à fond » à garde 0, au bas de la zone ou dessous : le message CÈDE la parole à la réaction au raté (D, L) quand elle parle.
-    if (message && m.cede === true) message.cede = true;
 
     return {
       consigne: consigne, indices: indices, rangs: rangs, roles: roles,
@@ -1663,8 +1655,7 @@
       lues.push({ iSerie: i, charge: ch, reps: nombre(s.reps), vise: vise, reserve: P.reserveDeSerie(s) });
     });
     var r = M.decisionDeLaPorte({ zone: { bas: zone.bas, haut: zone.haut }, cran: cran, travail: chargeDeTravail(consigne), series: lues,
-      formeAjustee: ctx.formeAjustee === true, tente: ctx.tente === true, prise: ctx.prise || null, objectif: ctx.objectif || null, barre: ctx.barre === true,
-      gardeAffichee: ctx.gardeAffichee === 0 ? 0 : null });
+      formeAjustee: ctx.formeAjustee === true, tente: ctx.tente === true, prise: ctx.prise || null, objectif: ctx.objectif || null, barre: ctx.barre === true });
     if (!r.fermee) return null;
     var f = lues.filter(function (q) { return q.iSerie === r.serie; })[0] || null;
     return Object.assign(r, { zone: { bas: zone.bas, haut: zone.haut }, cran: cran, travail: chargeDeTravail(consigne),
@@ -1824,11 +1815,9 @@
     // « Une seule garde » (I232) — la garde des lignes de travail, UNE fois, avant la porte : la porte, les lignes et la réaction au raté la lisent.
     var gardeX = gardeDeLigne(consigne, { mesure: materiel ? materiel.mesure || null : null, reglage: reglage === undefined ? null : reglage, protegee: protegee === true, famille: famille || null });
     var porte = porteCtx && consigne.haut && consigne.ligne && !consigne.allegee && !consigne.repli && consigne.etat !== 'silence'
-      ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre'),
-        gardeAffichee: gardeX === 0 ? 0 : null })) : null;
+      ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre') })) : null;
     var dZ = derniereValideDeLExercice({ series: series });
     var r = planDesLignes(series, consigne, c.contexte || null, figees, {
-      gardeDeLigne: gardeX,
       apresUnZero: !!porteCtx && dZ !== null && racine.THModele.estZeroDeTravail(series[dZ]) && !consigne.allegee && consigne.etat !== 'silence',
       sansTest: !!(porte && porte.fermee && !porte.tente),
       slug: base.slug, seance: seanceId === undefined ? null : seanceId,
@@ -3455,8 +3444,6 @@
       // `null` pour une protégée dont la dernière ligne est un test : le trou de I216).
       // Lot F, A1 (I241) — et là où le plancher de la BARRE relève la table des lignes (`plancherDeBarreRelevant`).
       plancher: plan.protegee === true || Moteur().enRepriseLongue(x.consigne) || plancherDeBarreRelevant(x.consigne, plan.reglage, x.familleDeBarre) ? nombre(x.gardeDeLigne) : null,
-      // I232 — à garde 0 de la ligne, une série à fond dans la zone est sur la cible (`Moteur.aFondSurLaCible`) ; la réaction ne dit pas « garde N ».
-      gardeAffichee: x.gardeDeLigne === 0 ? 0 : null,
       gardeLigne: nombre(x.gardeDeLigne),   // 14/12/2026 : la garde de base de la réaction est celle de la ligne (la table `PRUDENCE.reserve`), plus un chiffre propre
       entretien: plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien',
       decharge: !!plan.allegee || !!(x.consigne && x.consigne.allegee),
@@ -3632,7 +3619,7 @@
     // cran et que `reactionDeSerie`) ; sous la zone, le niveau 1 garde la parole et ses leviers, le niveau 2 reste pour « sous la cible, DANS la zone ».
     var classeDOuL = function (l) {
       var s = series[l.iSerie] || {}, reps = nombre(s.reps), vise = nombre(l.vise);
-      var lu = M.rateSousLaZone({ reps: reps, bas: zone.bas, objectif: cx.objectif, barre: cx.barre, reserve: P.reserveDeSerie(s), charge: nombre(s.charge_kg), gardeAffichee: cx.gardeAffichee });
+      var lu = M.rateSousLaZone({ reps: reps, bas: zone.bas, objectif: cx.objectif, barre: cx.barre, reserve: P.reserveDeSerie(s), charge: nombre(s.charge_kg) });
       // Au poids du corps, le niveau 1 classe E (jamais D ni L, `reactionDeSerie`) : le niveau 2 y garde la parole (les tractions 7, 7 de 236).
       return reps !== null && vise !== null && reps < vise && !lu.corps && (lu.sous || lu.echec);
     };
@@ -3727,12 +3714,6 @@
     }
     if (d.silence) return;
     // La réaction existante (§9.14, y compris « à fond, la suite vise une rep de moins », §9.14 ter) parle déjà sous cette série : elle garde la parole.
-    // Lot F, étape 1 (I243) — sauf un message « à fond » à garde 0 qui CÈDE (au bas de la zone ou dessous) : la réaction au raté parle seule, le message
-    // s'efface (une voix). Muette (débutant, entretien, décharge, test, première fois, douleur : `d.silence`, plus haut), le message cédé garde la parole.
-    if (x.message && x.message.cede === true) {
-      x.message = null;
-      x.phrases = (x.phrases || []).filter(function (ph) { return ph.ou !== 'message'; });
-    }
     if (x.message) return;
     var pris = prises(iSerie).map(function (g) { return g.bouton; });
     var cap = V.capturer(function () { return M.phraseDeRate(d); });
@@ -5722,9 +5703,7 @@
     }
 
     // Le message affiché est celui de la réaction, sur la bonne série.
-    // Lot F, étape 1 (I243) — un message « à fond » qui cède la parole à la réaction au raté s'efface quand elle parle (`x.rate`) : une voix.
-    var cedee = msg && msg.cede === true && !x.message && !!x.rate;
-    if (!cedee && (x.message ? 1 : 0) !== (msg ? 1 : 0) ||
+    if ((x.message ? 1 : 0) !== (msg ? 1 : 0) ||
         (x.message && msg && x.message.iSerie !== (couvertes[msg.rang] || {}).iSerie)) {
       err('I9', 'la phrase affichée ne correspond pas au message de la réaction');
     }
@@ -7263,7 +7242,6 @@
     verifierEffortVise(plan, entrees, erreurs);
     verifierCapacite(plan, entrees, erreurs);
     verifierPlancherDeBarre(plan, entrees, erreurs);
-    verifierMonotonieAFond(plan, entrees, erreurs);
     verifierBord(plan, erreurs);
     verifierZeroRep(plan, entrees, erreurs);
     verifierJourSans(plan, entrees, erreurs);
@@ -7523,19 +7501,6 @@
             !M.degressivePossible(conditionsDegressiveDuRate(plan, x, entrees || {}, entrees && entrees.seance))) {
           erreurs.push('I238' + nom + 'un levier « Dégressive » là où la dégressive n’est pas permise (zone ' + (x.consigne ? x.consigne.zone : '?') + ', phase ' + plan.phase + ')');
         }
-        // I232 (« Une seule garde », 19/11/2026, MOTEUR §9.39) — à garde 0 des lignes (recalculée depuis les entrées), la réaction ne demande pas une
-        // marge que la ligne ne demande pas : aucun « garde N » > 0, aucun cas M, et aucun échec (L) sur une série à fond à au moins
-        // le bas de la zone.
-        if (r.niveau !== 'zero' && x.consigne && gardeDeLigneDesEntrees(x, entrees) === 0) {
-          if (nombre(r.garde) !== null && nombre(r.garde) > 0) erreurs.push('I232' + nom + 'une réaction qui dit « garde ' + r.garde + ' » sur des lignes en garde 0');
-          if (r.cas === 'M') erreurs.push('I232' + nom + 'le cas M (« sans marge ») sur des lignes en garde 0');
-          var zone7 = M.zoneParCle(x.consigne.zone);
-          var sr7 = ((entrees && entrees.seance && entrees.seance.exercices && entrees.seance.exercices[i] && entrees.seance.exercices[i].series) || [])[r.iSerie] || null;
-          var rp7 = sr7 ? nombre(sr7.reps) : null;
-          if (zone7 && rp7 !== null && rp7 >= zone7.bas && (r.cas === 'L' || r.base === 'L')) {
-            erreurs.push('I232' + nom + 'un échec (cas ' + r.cas + ') sur ' + rp7 + ' reps, dans la zone, à garde 0');
-          }
-        }
       }
       // I116 — une charge changée a son geste.
       (x.lignes || []).forEach(function (l) {
@@ -7715,8 +7680,7 @@
         var ch = nombre(sr.charge_kg), rp = nombre(sr.reps), vi = nombre(dernierFait.vise);
         if (zone && rp !== null && vi !== null && ch !== null && ch > 0 && rp < vi) {
           var cat = catalogue[x.slug] || {};
-          var lu = M.rateSousLaZone({ reps: rp, bas: zone.bas, objectif: entrees.objectif || null, barre: cat.equipement === 'barre', reserve: P.reserveDeSerie(sr), charge: ch,
-            gardeAffichee: gardeDeLigneDesEntrees(x, entrees) === 0 ? 0 : null });
+          var lu = M.rateSousLaZone({ reps: rp, bas: zone.bas, objectif: entrees.objectif || null, barre: cat.equipement === 'barre', reserve: P.reserveDeSerie(sr), charge: ch });
           if (lu.sous || lu.echec) erreurs.push('I137' + nom + 'le niveau 2 parle après une série classée ' + (lu.echec ? 'L' : 'D') + ' (le niveau 1 garde la parole)');
         }
       }
@@ -7773,10 +7737,6 @@
           if (ch2 === null || cran2 === null || !(ch2 < cran2)) erreurs.push('I136' + nom + 'la série qui ferme n’est pas sous le cran');
           if (q.raison === 'sous_la_zone' && zone2 && !(rep2 !== null && rep2 < zone2.bas)) erreurs.push('I136' + nom + 'la porte se ferme sur ' + rep2 + ' reps, pas sous la zone');
           if (q.raison === 'echec' && P.reserveDeSerie(sr2) !== 0) erreurs.push('I136' + nom + 'la porte se ferme sur un échec que la série ne note pas');
-          // I232 (« Une seule garde ») — à garde 0 des lignes (recalculée depuis les entrées), une série à fond à au moins le bas de la zone a fait l'effort demandé.
-          if (q.raison === 'echec' && zone2 && rep2 !== null && rep2 >= zone2.bas && gardeDeLigneDesEntrees(x, entrees) === 0) {
-            erreurs.push('I232' + nom + 'la porte se ferme pour « échec » sur ' + rep2 + ' reps dans la zone, à garde 0');
-          }
         }
         // I138 — la phrase et le bouton, sous la PREMIÈRE série qui ferme.
         var attendu0 = /^Pas de test à .+ kg aujourd’hui : (ta série est (sous ta zone|allée jusqu’à l’échec)|tu as baissé la charge)\.$/;
@@ -7793,8 +7753,7 @@
           var cat4 = catalogue[x.slug] || {};
           var prise4 = gestes.filter(function (g) { return g && g.geste === 'rate_prise' && g.bouton === 'prendre' && g.slug === x.slug; })[0];
           var relue = porteDeLExercice((exos[i] && exos[i].series) || [], x.consigne, { tente: q.tente === true, formeAjustee: false,
-            prise: prise4 ? { iSerie: prise4.rang, kg: prise4.kg } : null, objectif: entrees.objectif || null, barre: cat4.equipement === 'barre',
-            gardeAffichee: gardeDeLigneDesEntrees(x, entrees) === 0 ? 0 : null });
+            prise: prise4 ? { iSerie: prise4.rang, kg: prise4.kg } : null, objectif: entrees.objectif || null, barre: cat4.equipement === 'barre' });
           if (!relue || relue.serie !== q.iSerie) erreurs.push('I138' + nom + 'la phrase est sous la série ' + q.iSerie + ', la première série qui ferme est la ' + (relue ? relue.serie : 'aucune'));
         }
         if (portePhrases.length !== 1) erreurs.push('I138' + nom + portePhrases.length + ' phrases de porte (une seule, sous la série qui ferme)');
@@ -7922,38 +7881,6 @@
   // plan et celle recalculée depuis les entrées) ne sont jamais sous `Moteur.plancherDeBarre` (`null` admis : ligne de test d'une protégée, après un zéro rep,
   // règle hors jeu). (La clause « Au max » est retirée avec l'objet, 20/11/2026.) Exemptée et nommée : la semaine de mesure (`x.semaineDeTest`, ses essais et
   // sa série au max, §9.32).
-  // I243 (Lot F, étape 1, 20/11/2026, MOTEUR §9.14 ter delta ; CONTRA-723 B1, B2) — « À FOND » À GARDE 0, LA MONOTONIE. À garde 0 des lignes (recalculée
-  // depuis les entrées), après une série à fond À LA CHARGE DE SA LIGNE, aucune ligne de travail non validée à cette charge (ni du coach ni d'élan) ne
-  // vise plus que la borne la plus basse posée par ces séries (max(bas, r − 1)), un 0 rep venu après compris : quelle que soit la voix, la suite ne remonte
-  // jamais. Et la voix : quand la réaction au raté parle sous la dernière série, aucun message de la règle (une voix, I115).
-  function verifierMonotonieAFond(plan, entrees, erreurs) {
-    var M = Moteur(), Pa = racine.THPalier;
-    ((plan && plan.exercices) || []).forEach(function (x, i) {
-      if (!x || !x.consigne || !Array.isArray(x.lignes) || gardeDeLigneDesEntrees(x, entrees) !== 0) return;
-      var z = M.zoneParCle(x.consigne.zone);
-      var series = (entrees && entrees.seance && entrees.seance.exercices && entrees.seance.exercices[i] && entrees.seance.exercices[i].series) || [];
-      if (!z) return;
-      var bornes = [];
-      x.lignes.forEach(function (l) {
-        if (!l.validee || l.type !== 'travail') return;
-        var s = series[l.iSerie] || {}, r = nombre(s.reps), c = nombre(s.charge_kg);
-        if (r === null || c === null || r < 1 || Pa.cranDeSerie(s) !== 'max' || !memeChargeOuVides(nombre(l.charge), c)) return;
-        var b = Math.max(z.bas, r - 1);   // CONTRA-723 B2 : sous le bas, le bas (jamais un retour silencieux à la visée)
-        var deja = bornes.filter(function (q) { return memeChargeOuVides(q.charge, c); })[0];
-        if (deja) deja.vise = Math.min(deja.vise, b); else bornes.push({ charge: c, vise: b });
-      });
-      if (!bornes.length) return;
-      x.lignes.forEach(function (l) {
-        if (l.validee || l.type !== 'travail' || l.source === 'coach' || l.source === 'elan' || l.role === 'elan') return;
-        bornes.forEach(function (q) {
-          if (memeChargeOuVides(nombre(l.charge), q.charge) && nombre(l.vise) !== null && nombre(l.vise) > q.vise) {
-            erreurs.push('I243 — exercice ' + i + ' (' + x.slug + ') : la ligne ' + l.iSerie + ' vise ' + l.vise + ' à ' + q.charge + ' kg, au-dessus de la borne « à fond » ' + q.vise);
-          }
-        });
-      });
-      if (x.rate && x.message && x.message.type === 'a_fond_suite') erreurs.push('I243 — exercice ' + i + ' (' + x.slug + ') : deux voix (« à fond » et la réaction au raté)');
-    });
-  }
   function verifierPlancherDeBarre(plan, entrees, erreurs) {
     var M = Moteur();
     ((plan && plan.exercices) || []).forEach(function (x, i) {

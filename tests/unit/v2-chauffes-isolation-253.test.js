@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 253-X1 (MOTEUR §9.41, règle 7) — PAS DE CHAUFFE PROPOSÉE SUR UNE ISOLATION DONT LES MUSCLES ONT DÉJÀ ÉTÉ TRAVAILLÉS par un exercice
-// précédent de la séance (sauf zone à ménager ; le premier exercice n'est jamais concerné). Invariant I141.
+// précédent de la séance (le premier exercice n'est jamais concerné). Invariant I141.
 process.env.TZ = 'Europe/Paris';
 global.self = global;
 require('../../v2/js/modele.js');
@@ -20,9 +20,6 @@ describe('la décision', () => {
   const base = { equipement: 'haltere', reference: 14, e1rm: null, premier: true, isolation: true, forme: true };
   test('isolation déjà travaillée, pas en tête : rien', () => {
     expect(M.propositionDeChauffes(Object.assign({}, base, { premierExercice: false, dejaTravaille: true })).mode).toBe('rien');
-  });
-  test('zone à ménager : la proposition est gardée', () => {
-    expect(M.propositionDeChauffes(Object.assign({}, base, { premierExercice: false, dejaTravaille: true, menagee: true })).mode).toBe('proposer');
   });
   test('premier exercice : inchangé', () => {
     expect(M.propositionDeChauffes(Object.assign({}, base, { premierExercice: true, dejaTravaille: false })).mode).toBe('proposer');
@@ -66,14 +63,6 @@ describe('le plan — une séance « Haut force »', () => {
   test('développé militaire puis élévations : aucune proposition sur les élévations (deltoïdes déjà travaillés)', () => {
     const r = plan(['developpe_militaire', 'elevations_laterales'], { catalogue: Object.assign({}, CAT, { developpe_militaire: F('DM', 'barre', ['epaules_avant', 'epaules_lateral'], ['triceps']) }) });
     expect(r.prop).toEqual([true, false]);
-  });
-  test('élévations avec épaule à ménager : la proposition est gardée', () => {
-    const r = plan(['developpe_militaire', 'elevations_laterales'], {
-      catalogue: Object.assign({}, CAT, { developpe_militaire: F('DM', 'barre', ['epaules_avant', 'epaules_lateral'], ['triceps']) }),
-      zonesMenagees: { elevations_laterales: { choisie: false } }
-    });
-    expect(r.prop[1]).toBe(true);
-    expect(r.erreurs.filter((x) => /I141/.test(x))).toEqual([]);
   });
   test('isolation en tête de séance : inchangé', () => {
     expect(plan(['curl_halteres', 'rowing_barre']).prop[0]).toBe(true);

@@ -87,7 +87,7 @@ describe('197 — la puissance, posée par le plan (I110 à I112)', () => {
   }
   const entrees = (se, extra) => Object.assign({
     seance: { id: 'S', debut: '2026-10-31T10:00:00Z', edition: false, exercices: se.exercices },
-    consignes: {}, reglage: 'normal', paris: [], objectif: 'forme', catalogue: CAT2, plus65: true, menagerProfil: []
+    consignes: {}, reglage: 'normal', paris: [], objectif: 'forme', catalogue: CAT2, plus65: true
   }, extra || {});
   const erreurs = (p, e) => T.verifierPlan(p, e).erreurs;
 
@@ -103,10 +103,6 @@ describe('197 — la puissance, posée par le plan (I110 à I112)', () => {
     [null, false, undefined].forEach((v) => expect(T.planDeSeance(entrees(se, { plus65: v })).puissance).toBeNull());
     const ed = entrees(se); ed.seance.edition = true;
     expect(T.planDeSeance(ed).puissance).toBeNull();
-  });
-  test('une zone à ménager ou une douleur récente écarte l’exercice', () => {
-    const se = seanceDe(['squat_goblet_haltere']);
-    expect(T.planDeSeance(entrees(se, { menagerProfil: ['genou'] })).puissance).toBeNull();
   });
   test('I110 : une puissance sans âge connu est refusée', () => {
     const se = seanceDe(['squat_goblet_haltere']);

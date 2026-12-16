@@ -3739,7 +3739,6 @@
       n.appendChild(liste);
       n.appendChild(el('div', 'cm-consigne', b.consigne));
     }
-    (b.kine || []).forEach(function (k) { n.appendChild(el('div', 'cm-kine', k)); });
     if (b.titre) {
       var p = propositionDExercice({
         classe: 'proposition-mobilite', texte: ou === 'avant' ? 'Ajouter la préparation\u00a0?' : 'Ajouter le bloc de mobilité\u00a0?', oui: 'Ajouter', non: 'Non merci',

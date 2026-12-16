@@ -791,7 +791,7 @@
         poserLesChauffes(sortie, deChauffe, capLe, lest, liste);
       } else if (rienDeFait) {
         var entreeL = { lest: true, reference: lest, reps: repsVisees, premier: !materiel.deja_sollicite, premierExercice: materiel.premierExercice,
-                        menagee: materiel.menagee, forme: materiel.forme, peuDeTemps: materiel.peuDeTemps, silence: !!materiel.refus,
+                        forme: materiel.forme, peuDeTemps: materiel.peuDeTemps, silence: !!materiel.refus,
                         ajoutees: materiel.ajoutees, muscle: materiel.muscle, pompes: materiel.pompes, duCoach: materiel.duCoach };
         if (consigne) proposerChauffes(sortie, Voix().capturer(function () { return M.propositionDeChauffes(entreeL); }), lest);
         poserSurDemande(sortie, Voix().capturer(function () { return M.propositionDeChauffes(Object.assign({}, entreeL, { demande: true })); }), lest);
@@ -834,7 +834,7 @@
         // §9.41 — aucune ligne de chauffe : une PROPOSITION (ou, après deux séances où la personne les a ajoutées, ou dans un programme du
         // coach, un ajout avec « Annuler »), jamais des séries insérées d'office par le plan. Tant qu'aucune série de l'exercice n'est faite.
         var entreeP = Object.assign({}, commun, {
-          e1rm: materiel.e1rm, premier: !materiel.deja_sollicite, dejaTravaille: materiel.deja_travaille === true, menagee: materiel.menagee,
+          e1rm: materiel.e1rm, premier: !materiel.deja_sollicite, dejaTravaille: materiel.deja_travaille === true,
           forme: materiel.forme, silence: !!materiel.refus, ajoutees: materiel.ajoutees, muscle: materiel.muscle, duCoach: materiel.duCoach === true,
           referenceSource: refObj.source, referencePlan: refObj.plan
         });
@@ -883,7 +883,7 @@
     if (charge !== null && charge <= 0) return sortie;
     // 02/12/2026 (I292, déc. 102 et 123) — ce que la ligne demande : vide (la barre, par défaut), « N en réserve » (la barre en « Me pousser », une personne protégée, « Me ménager », une zone à ménager) ou « jusqu'au bout ».
     var regleD = M.regleDeLaDegressive({ plancher: materiel.plancher === undefined ? null : materiel.plancher, protegee: materiel.protegee === true,
-                                         menager: materiel.menager === true, menagee: materiel.aMenager === true, reglage: materiel.reglage });
+                                         menager: materiel.menager === true, reglage: materiel.reglage });
     var capD = Voix().capturer(function () {
       return M.degressiveDe({ equipement: materiel.equipement, derniere_serie: charge,
                              reps_travail: reps, cran: materiel.pas, salle: materiel.salle || null,
@@ -1029,10 +1029,6 @@
   // gris sur la première ligne de travail non validée (`prerempli`, jamais une série écrite) ; une série validée est figée.
   // `x.calage` : le résultat, ses mots, la ligne qui porte la proposition (`iSerie`), la série dont on demande la réserve
   // (`question`), la charge habituelle déclarée. Aucune charge devinée par le poids du corps, le sexe ou la machine.
-  // Mix (6-8) : au-dessus de la zone Lourd (3-5), MOTEUR §9.1 — lu sur `Moteur.ZONES` (mix.bas), jamais recopié.
-  function repsSansLourd() {
-    return Moteur().ZONES.filter(function (q) { return q.cle === 'mix'; })[0].bas;
-  }
   function calageDuPlan(x, exo, c, e, slug, seance) {
     var M = Moteur(), S = Seance();
     var cs = c && c.consigne;
@@ -1058,9 +1054,6 @@
       var v = nombre(series[j].reps_visees);
       if (reps === null && v !== null && v >= 1) reps = v;
     });
-    // 187 (A4) — un exercice qui charge une zone à ménager ne reçoit pas de série lourde : jamais moins de 6 reps (Mix).
-    var zmCal = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug);
-    if (zmCal && (reps === null || reps < repsSansLourd())) reps = repsSansLourd();
     var habs = e.habituelles && typeof e.habituelles === 'object' ? e.habituelles : {};
     var habituelle = Object.prototype.hasOwnProperty.call(habs, slug) ? nombre(habs[slug]) : null;
     // PR 2 (MOTEUR §9.42) — une première séance toute à zéro rep : le calage recommence SOUS la charge échouée. Une charge habituelle déjà
@@ -2301,7 +2294,6 @@
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit en plus : l'exercice (isolation, poids du corps), la séance (objectif,
     // « peu de temps », zone à ménager) et l'historique (max estimé, séances où la personne a ajouté ses chauffes).
     var c = ctx || {};
-    var zm = c.zonesMenagees && Object.prototype.hasOwnProperty.call(c.zonesMenagees, slug) ? c.zonesMenagees[slug] : null;
     var M = Moteur();
     return {
       premierExercice: i === 0,
@@ -2321,7 +2313,6 @@
       }).map(function (g) { return g.serie; }),
       duCoach: !!(c.duCoach && Object.prototype.hasOwnProperty.call(c.duCoach, slug) && c.duCoach[slug] === true),
       protegee: c.protegee === true,
-      menagee: !!(zm && !zm.choisie),
       forme: Voix().specialiteDe(c.objectif).chauffes.douces,   // la fiche de spécialité (`Voix()` = `THModele`)
       peuDeTemps: c.peuDeTemps === true,
       e1rm: c.e1rms && Object.prototype.hasOwnProperty.call(c.e1rms, slug) ? nombre(c.e1rms[slug]) : null,
@@ -2343,8 +2334,7 @@
       // 02/12/2026 (I292) — « la barre » de la dégressive est LE PLANCHER (`cleDePlancherDe`, déc. 93 : le roumain y est), plus `estBarreLourde` ; `plancher` est celui de la barre, ou `null`.
       lourde: M.plancherDeBarre(cleDePlancherDe(catalogue, slug)) !== null,
       plancher: M.plancherDeBarre(cleDePlancherDe(catalogue, slug)),
-      // Ce qui ferme la dégressive du coach : le prédicat d'I282 (la zone à ménager du profil, CHOISIE ou non, ou l'exercice que le moteur tient hors de Lourd), « Me ménager », « Me pousser ».
-      aMenager: !!zm || !!(consigneDuSlug && consigneDuSlug.fondement && consigneDuSlug.fondement.menagee === true),
+      // Ce qui ferme la dégressive du coach : « Me ménager » et « Me pousser » (la population protégée est lue à part).
       menager: c.menager === true,
       reglage: c.reglage || null
     };
@@ -2471,15 +2461,12 @@
   function puissanceDuPlan(e, seance, exos, intentionProfil) {
     var M = Moteur();
     if (e.plus65 !== true || seance.edition || intentionProfil === 'entretien') return null;
-    var cat = e.catalogue || {}, G = racine.THGenerateur, jour = M.jourCivil(seance.debut);
-    var cles = ['genou', 'dos', 'epaule', 'coude', 'hanche'];
-    var menager = Array.isArray(e.menagerProfil) ? e.menagerProfil : [];
+    var cat = e.catalogue || {};
     var liste = exos.map(function (x) {
       var slug = x && x.exercise_slug, f = (slug && cat[slug]) || null;
       if (!f) return null;
-      var zones = G ? G.zonesQueChargeLExercice(slug, cles) : [];
       return { slug: slug, prim: f.muscles_primaires, sec: f.muscles_secondaires, stab: f.muscles_stabilisateurs, equipement: f.equipement,
-               mesure: f.mesure || 'charge_reps', aMenager: zones.some(function (z) { return menager.indexOf(z) >= 0; }) };
+               mesure: f.mesure || 'charge_reps' };
     });
     var slug = M.exerciceDePuissance(liste);
     return slug ? { slug: slug, texte: M.FORME_PUISSANCE_PHRASE, pourquoi: M.FORME_PUISSANCE_POURQUOI } : null;
@@ -2505,8 +2492,7 @@
     slugs.forEach(function (s) { ((cat[s] && cat[s].muscles_primaires) || []).forEach(function (m) { if (muscles.indexOf(m) < 0) muscles.push(m); }); });
     var G = racine.THGenerateur, jour = M.jourCivil(seance.debut);
     var debutee = exos.some(function (x) { return (x.series || []).some(function (sr) { return sr && sr.validee_a; }); });
-    var b = M.blocDeMobilite({ zones: zones, faites: e.mobiliteFaite || {}, muscles: muscles, slugs: slugs,
-      menager: Array.isArray(e.menagerProfil) ? e.menagerProfil : [], debutee: debutee });
+    var b = M.blocDeMobilite({ zones: zones, faites: e.mobiliteFaite || {}, muscles: muscles, slugs: slugs, debutee: debutee });
     var premier = slugs[0], dernier = slugs[slugs.length - 1];
     var fin = b.fin && !(dernier && M.exerciceDeMobilite(dernier) && slugs.length > 0) ? b.fin : null;
     var avant = b.avant && !(premier && M.exerciceDeMobilite(premier)) ? b.avant : null;
@@ -2661,7 +2647,7 @@
     var phase = phaseDuPlan(e.phase);
     var objectif = objectifDuPlan(e.objectif);
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
-    var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci, zonesMenagees: e.zonesMenagees || null,
+    var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci,
                         e1rms: e.e1rms || null, ajoutees: e.chauffesAjoutees || null, gestes: seance.gestes,
                         duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e) };
     var priorites = prioritesDuPlan(e.priorites);
@@ -2927,10 +2913,6 @@
           }
         }
         // 187 (MOTEUR §9.21 bis) — LE CALAGE DE LA PREMIÈRE SÉANCE : un exercice sans historique ni charge de départ.
-        // 187 (A4) — UNE ZONE À MÉNAGER : l'exercice qui la charge ne reçoit aucune série lourde (le moteur prend Mix quand la zone
-        // aurait été Lourd, sauf zone choisie par la personne). Le plan porte le fait pour I75.
-        var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) ? e.zonesMenagees[slug] : null;
-        x.menagee = zm && coachee && !sansCoachX ? { zones: (zm.zones || []).slice(), choisie: zm.choisie || null } : null;
         x.calage = coachee && !sansCoachX && !salleEl && intentionX !== 'entretien' && !seance.edition
           ? calageDuPlan(x, exo, c, e, slug, seance) : null;
         poserLeCalage(x);
@@ -3463,7 +3445,6 @@
       semaineDeTest: !!plan.semaineDeTest || !!x.semaineDeTest, debutant: plan.debutant === true, calage: !!x.calage,
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
-      zoneAMenager: !!x.menagee,
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
       seche: plan.phase === 'seche', autreSalle: e.autreSalle === true,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
@@ -4142,13 +4123,10 @@
     return !!(c && c.consigne && c.salle && Moteur().auPlafondDeLaSalle(c.consigne, c.salle));
   }
 
-  // 27/11/2026 (SÉCURITÉ, I282) — LA CARTE VERS LOURD (« Passer à 3-5 reps ») NE SE DIT JAMAIS à un exercice à ménager ni à une personne protégée. UNE
-  // fonction du moteur (`versLourdInterdit`) décide, sur ce que les ENTRÉES disent : la zone à ménager du profil (`zonesMenagees`, choisie ou non par la
-  // personne : elle ménage cette zone) ou l'exercice que le moteur a déjà tenu hors de Lourd (`fondement.menagee`), et la population protégée.
+  // 27/11/2026 (SÉCURITÉ, I282) — LA CARTE VERS LOURD (« Passer à 3-5 reps ») NE SE DIT JAMAIS à une personne protégée. UNE fonction du moteur
+  // (`versLourdInterdit`) décide, sur ce que les ENTRÉES disent. La « zone à ménager » n'existe plus (16/12/2026).
   function sansLourdDe(e, slug, consigne, horsReglage) {
-    var zm = e && e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) ? e.zonesMenagees[slug] : null;
-    var f = consigne && consigne.fondement;
-    return Moteur().versLourdInterdit({ menagee: !!zm || !!(f && f.menagee === true), protegee: protegeeDeEntrees(e), menager: horsReglage !== true && menagerDeEntrees(e) }) !== null;
+    return Moteur().versLourdInterdit({ protegee: protegeeDeEntrees(e), menager: horsReglage !== true && menagerDeEntrees(e) }) !== null;
   }
 
   function marchesIsolees(e, seance, consignes, esc, phase, intentionProfil) {
@@ -4550,9 +4528,8 @@
       entretien: Moteur().intentionDe(intentionProfil || 'progresser', modeX) === 'entretien',
       debutant: e.debutant === true,
       menager: menagerDeEntrees(e),   // I291 : aucune dégressive proposée en « Me ménager »
-      // I292 : ni pour une personne protégée, ni sur une zone à ménager du profil (le prédicat d'I282, `fondement.menagee` en moins : la consigne n'est pas là).
+      // I292 : ni pour une personne protégée.
       protegee: protegeeDeEntrees(e),
-      zoneMenagee: !!(e.zonesMenagees && slug && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) && e.zonesMenagees[slug]),
       aUneDegressive: degressiveDeLaRoutine(e, seance, slug)
     };
   }
@@ -6479,15 +6456,6 @@
       var zp = x && x.zonePlan;
       if (!zp || !x.consigne) return;
       var nom = 'exercice ' + x.iExo + ' (' + x.slug + ') : ';
-      // La zone à ménager prime : la zone de la routine (Lourd) est suspendue, dite, et la consigne ne porte pas Lourd
-      // (sauf une zone que la personne a choisie elle-même, I75).
-      if (zp.suspendue === true) {
-        if (x.consigne.zone === 'lourd' && !(x.menagee && x.menagee.choisie)) {
-          erreurs.push('I79 — ' + nom + 'la zone à ménager suspend la routine (Lourd), la consigne porte pourtant Lourd');
-        }
-        if (enBloc[x.slug]) erreurs.push('I81 — ' + nom + 'dans un bloc en cours alors que la routine fixe sa zone');
-        return;
-      }
       // 13/12/2026 : une zone `volume` déjà écrite dans la routine se LIT hypertrophie (`zoneParCle`) ; on compare les clés lues.
       var zRoutine = racine.THMoteur.zoneParCle(zp.zone), cleRoutine = zRoutine ? zRoutine.cle : zp.zone;
       var zConsigne = racine.THMoteur.zoneParCle(x.consigne.zone), cleConsigne = zConsigne ? zConsigne.cle : x.consigne.zone;
@@ -7251,7 +7219,6 @@
     verifierSansCoach(plan, entrees, erreurs);
     verifierReserve(plan, entrees, erreurs);
     verifierCalage(plan, entrees, erreurs);
-    verifierZoneMenagee(plan, entrees, erreurs);
     verifierBlocHypertrophie(plan, erreurs);
     verifierRate(plan, entrees, erreurs);
     verifierPorte(plan, entrees, erreurs);
@@ -7825,22 +7792,6 @@
       if (vises.some(function (l) { return typeof l.vise === 'number' && (l.vise < z.bas || l.vise > z.haut); })) {
         erreurs.push('I114' + nom + 'des reculs hors de ' + z.bas + '-' + z.haut + ' reps');
       }
-    });
-  }
-
-  function verifierZoneMenagee(plan, entrees, erreurs) {
-    ((plan && plan.exercices) || []).forEach(function (x, i) {
-      var m = x && x.menagee;
-      if (!m || m.choisie || !x.consigne) return;
-      var nom = ' — exercice ' + i + ' (' + x.slug + ') : ';
-      if (x.consigne.zone === 'lourd') erreurs.push('I75' + nom + 'la zone Lourd sur un exercice qui charge ' + (m.zones || []).join(', '));
-      (x.lignes || []).forEach(function (l) {
-        if (l.validee || l.role === 'hors') return;
-        var v = nombre(l.vise);
-        if (v !== null && racine.THModele.estSerieLourde(v)) erreurs.push('I75' + nom + 'une série lourde proposée (' + v + ' reps) sur un exercice qui charge ' + (m.zones || []).join(', '));
-      });
-      var k = x.calage && x.calage.suivante;
-      if (k && racine.THModele.estSerieLourde(k.reps)) erreurs.push('I75' + nom + 'un calage à ' + k.reps + ' reps sur un exercice qui charge ' + (m.zones || []).join(', '));
     });
   }
 
@@ -8484,7 +8435,7 @@
     });
   }
   // I282 (27/11/2026, MOTEUR §14.5 bis) — JAMAIS « PASSER À 3-5 REPS » À UN EXERCICE À MÉNAGER NI À UNE PERSONNE PROTÉGÉE, RECALCULÉ depuis les ENTRÉES
-  //   (`zonesMenagees`, `fondement.menagee`, `populationProtegee` : 65 ans et plus connus, débutant, Forme) par la même fonction que le plan (`versLourdInterdit`) :
+  //   (`populationProtegee` : 65 ans et plus connus, débutant, Forme) par la même fonction que le plan (`versLourdInterdit`) :
   //   aucune carte du schéma vers Lourd (Mix → Lourd) ne leur est posée ; la règle de bord (des simples ou doubles vers 3-5 : MOINS lourd) reste ouverte ; rien ou la marche suivante de l'escalier.
   function verifierSansLourd(plan, entrees, erreurs) {
     var M = Moteur();
@@ -8542,10 +8493,8 @@
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       if (!x || !x.degressive || !x.slug) return;
       var nom = 'I292 — exercice ' + i + ' (' + x.slug + ') : ';
-      var k = x.consigne || null, f = k && k.fondement;
-      var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) ? e.zonesMenagees[x.slug] : null;
       var r = M.regleDeLaDegressive({ plancher: M.plancherDeBarre(cleDePlancherDe(e.catalogue || {}, x.slug)), protegee: protegeeDeEntrees(e),
-                                      menager: menagerDeEntrees(e), menagee: !!zm || !!(f && f.menagee === true), reglage: reglageDe(e) });
+                                      menager: menagerDeEntrees(e), reglage: reglageDe(e) });
       [x.degressive].concat(x.degressivesPlus || []).forEach(function (d, rang) {
         if (r.vide) {
           if (d.charge !== null && d.charge !== undefined) erreurs.push(nom + 'une dégressive remplie (' + d.charge + ' kg) à la barre, ou pour une personne protégée ou à ménager');
@@ -9263,11 +9212,9 @@
       // I293 — Q4 : un seul essai pour la population nommée.
       var nomQ = 'I293 — exercice ' + i + ' (' + x.slug + ') : ';
       if (entrees) {
-        var zmQ = entrees.zonesMenagees && Object.prototype.hasOwnProperty.call(entrees.zonesMenagees, x.slug) ? entrees.zonesMenagees[x.slug] : null;
-        var essais = M.essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: entrees.plus65 === true, reglage: reglageDe(entrees),
-                                         menagee: !!zmQ || k.fondement.menagee === true });
+        var essais = M.essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: entrees.plus65 === true, reglage: reglageDe(entrees) });
         if ((g.unEssai === true) !== (essais === 1 && g.ratees !== undefined)) {
-          erreurs.push(nomQ + 'un gros cran ' + (g.unEssai === true ? 'à un seul essai pour une personne hors de la population de Q4' : 'à deux essais pour la population de Q4 (65 ans et plus, Me ménager, zone à ménager)'));
+          erreurs.push(nomQ + 'un gros cran ' + (g.unEssai === true ? 'à un seul essai pour une personne hors de la population de Q4' : 'à deux essais pour la population de Q4 (65 ans et plus, Me ménager)'));
         }
         if (essais === 1 && (k.etat === 'retest' || k.etat === 'etirement' || k.etat === 'retest_un_cran')) {
           erreurs.push(nomQ + 'un gros cran reproposé d’office (' + k.etat + ') à la population de Q4');
@@ -9315,11 +9262,7 @@
     if (!M.estPolyarticulaire({ prim: f.muscles_primaires || [], sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] })) {
       erreurs.push('I111 — la puissance sur une isolation : ' + pu.slug);
     }
-    var G = racine.THGenerateur, jour = M.jourCivil(e.seance && e.seance.debut);
-    var menager = Array.isArray(e.menagerProfil) ? e.menagerProfil : [];
-    if (G && G.zonesQueChargeLExercice(pu.slug, ['genou', 'dos', 'epaule', 'coude', 'hanche']).some(function (z) { return menager.indexOf(z) >= 0; })) {
-      erreurs.push('I111 — la puissance sur une zone à ménager : ' + pu.slug);
-    }
+    var jour = M.jourCivil(e.seance && e.seance.debut);
     if (/gu[ée]ri|soign|ost[ée]opor|diab[èe]t|thérap|therap|maladie|médic(?!in)/i.test(String(pu.texte) + ' ' + String(pu.pourquoi))) {
       erreurs.push('I112 — une promesse médicale dans la phrase de puissance');
     }
@@ -9330,9 +9273,6 @@
   //     qu'un exercice du jour sert, 2 minutes au plus ; et le bloc de fin ne porte que des étirements tenus du catalogue ;
   //   · I95 — le bloc de fin : deux zones au plus, des zones déclarées raides, aucune qui a déjà ses 10 minutes de la semaine ; des
   //     tenues de 30 à 60 s, 3 séries au plus par exercice ; le bloc ne dépasse pas ce qui manque à la zone (10 minutes) ;
-  //   · I96 — une zone raide qui est aussi à ménager (profil, ou « J'ai mal » récent sur un exercice qui la charge) ne reçoit aucun
-  //     exercice : le plan dit à la place « … à ménager : pour l'étirer (« les étirer » au pluriel), demande l'avis d'un kiné. » ; aucun exercice choisi ne charge une
-  //     articulation à ménager ;
   //   · I97 — « J'ai peu de temps » retire le bloc d'abord : aucun bloc, avant ni fin, dans une séance raccourcie ;
   //   · I98 — la consigne du bloc est « Sans douleur : une tension nette, pas plus. » ; jamais « récupération », « courbatures » ni
   //     « prévention » ; le plan se tait sans zones raides, en Édition, en « Juste un carnet » et après trois « Non merci » de suite.
@@ -9501,11 +9441,7 @@
       if (p) {
         var ref = nombre(p.reference);
         // I125
-        if (['muscle', 'zone', 'forme', 'programme'].indexOf(p.raison) < 0) erreurs.push('I125' + nom + ' : une proposition de chauffes sans raison');
-        if (p.raison === 'zone') {
-          var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) ? e.zonesMenagees[x.slug] : null;
-          if (!(zm && !zm.choisie)) erreurs.push('I125' + nom + ' : chauffes « zone à ménager » sans zone à ménager');
-        }
+        if (['muscle', 'forme', 'programme'].indexOf(p.raison) < 0) erreurs.push('I125' + nom + ' : une proposition de chauffes sans raison');
         if (p.raison === 'forme' && objectifDuPlan(e.objectif) !== 'forme') erreurs.push('I125' + nom + ' : chauffes « Forme » hors de l\u2019objectif Forme');
         if (p.raison === 'muscle') {
           var miens = (fiche && fiche.muscles_primaires) || [];
@@ -9537,7 +9473,7 @@
           erreurs.push('I127' + nom + ' : « J\u2019ai peu de temps » sur un polyarticulaire chargé avec ' + (p.lignes || []).length + ' chauffe(s)');
         }
         // I141 (253-X1)
-        if (fiche && !(e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) && e.zonesMenagees[x.slug] && !e.zonesMenagees[x.slug].choisie) && M.estIsolation({ prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [], stab: fiche.muscles_stabilisateurs || [] })) {
+        if (fiche && M.estIsolation({ prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [], stab: fiche.muscles_stabilisateurs || [] })) {
           var propres = fiche.muscles_primaires || [];
           for (var j = 0; j < i; j++) {
             var prec = cat[exos[j] && exos[j].exercise_slug];
@@ -9745,7 +9681,6 @@
     }
     if (e.raccourci) erreurs.push('I97 — un bloc de mobilité dans une séance raccourcie');
     var interdit = /récupération|recuperation|courbature|prévention|prevention/i;
-    var menager = (Array.isArray(e.menagerProfil) ? e.menagerProfil : []).slice();
     var G = racine.THGenerateur, jour = M.jourCivil(plan && e.seance && e.seance.debut);
     var exercicesDe = function (b) { var l = []; (b.zones || []).forEach(function (z) { (z.exercices || []).forEach(function (x) { l.push(x); }); }); return l; };
     var dit = function (t) { if (t && interdit.test(String(t))) erreurs.push('I98 — un mot que le coach ne dit pas : « ' + t + ' »'); };
@@ -9775,20 +9710,10 @@
           if (!tz || tz.tenus.indexOf(x.slug) < 0) erreurs.push('I95 — « ' + x.slug + ' » n\u2019est pas un étirement de la zone ' + z.zone);
           if (!(x.duree_s >= M.MOBILITE_TENUE_MIN_S && x.duree_s <= M.MOBILITE_TENUE_MAX_S)) erreurs.push('I95 — une tenue de ' + x.duree_s + ' s (30 à 60 s)');
           if (!(x.series >= 1 && x.series <= 3)) erreurs.push('I95 — ' + x.series + ' séries pour ' + x.slug + ' (1 à 3)');
-          var charge = M.MOBILITE_CHARGE[x.slug] || [];
-          if (charge.some(function (c) { return menager.indexOf(c) >= 0; })) erreurs.push('I96 — « ' + x.slug + ' » charge une articulation à ménager (' + charge.join(', ') + ')');
-          if (tz && tz.menagee && menager.indexOf(tz.menagee) >= 0) erreurs.push('I96 — un étirement pour une zone à ménager : ' + z.zone);
         });
       });
-      // I96 — la phrase du kiné pour chaque zone raide aussi à ménager, et seulement pour elles.
-      zonesRaides.forEach(function (zr) {
-        var tz = M.MOBILITE_ZONES[zr], aMenager = !!(tz && tz.menagee && menager.indexOf(tz.menagee) >= 0);
-        var phrase = (f.kine || []).some(function (k) { return k.indexOf(tz.accord) === 0 && /avis d\u2019un kiné/.test(k); });
-        if (aMenager && !phrase) erreurs.push('I96 — la zone ' + zr + ' est à ménager : la phrase du kiné manque');
-        if (!aMenager && phrase) erreurs.push('I96 — la phrase du kiné pour une zone qui n\u2019est pas à ménager : ' + zr);
-      });
       if (f.consigne !== M.MOBILITE_CONSIGNE) erreurs.push('I98 — la consigne du bloc n\u2019est pas « ' + M.MOBILITE_CONSIGNE + ' »');
-      dit(f.pourquoi); dit(f.sousTitre); dit(f.titre); (f.kine || []).forEach(dit);
+      dit(f.pourquoi); dit(f.sousTitre); dit(f.titre);
     }
   }
 

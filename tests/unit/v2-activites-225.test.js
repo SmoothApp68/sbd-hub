@@ -147,7 +147,7 @@ describe('225 — la veille dans planDeSeance (I123, I124)', () => {
   const entrees = (se, extra) => Object.assign({
     seance: { id: 'S', debut: '2026-11-04T10:00:00Z', edition: false, exercices: se.exercices },
     consignes: { squat_barre: consigne('lourd') }, reglage: 'normal', paris: [], objectif: 'force', catalogue: CAT,
-    activiteVeille: { seanceId: 'a', slug: 'football', nom: 'Football', jour: '2026-11-03' }, veilleChoix: null, menagerProfil: []
+    activiteVeille: { seanceId: 'a', slug: 'football', nom: 'Football', jour: '2026-11-03' }, veilleChoix: null
   }, extra || {});
   const erreurs = (p, e) => T.verifierPlan(p, e).erreurs.filter((x) => /I12[34]/.test(x));
   const se = seanceDe(['squat_barre', 'developpe_couche_barre']);

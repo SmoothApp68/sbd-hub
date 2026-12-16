@@ -2,7 +2,7 @@
 //
 // 02/12/2026 (I292, déc. 102 et 123, MOTEUR §9.15.3 delta, GRILLES-MODULABLES Q1 et CONTRADICTEUR-GRILLES) — LA DÉGRESSIVE À LA BARRE.
 //   Barre (`plancherDeBarre(cleDePlancherDe(…)) !== null`, le roumain compris) : le coach ne remplit pas la ligne, une seule phrase, deux gestes, aucune annonce.
-//   « Me pousser » : remplie, « 1 en réserve » (« 2 en réserve » au soulevé). Personne protégée, « Me ménager » ou zone à ménager : « 2 en réserve » (hors barre) et aucune dégressive proposée.
+//   « Me pousser » : remplie, « 1 en réserve » (« 2 en réserve » au soulevé). Personne protégée ou « Me ménager » : « 2 en réserve » (hors barre) et aucune dégressive proposée.
 //   Ailleurs : « jusqu'au bout ».
 
 process.env.TZ = 'Europe/Paris';
@@ -122,11 +122,8 @@ describe('I292 — hors barre', () => {
     expect(erreurs).toEqual([]);
   });
 
-  test('« Me ménager » et une zone à ménager : « 2 en réserve »', () => {
+  test('« Me ménager » : « 2 en réserve »', () => {
     expect(planDe('curl_halteres', 14, 10, { reglage: 'prudent' }).x.degressive.phrase).toContain('2 en réserve');
-    const z = planDe('curl_halteres', 14, 10, { zonesMenagees: { curl_halteres: { choisie: true } } });
-    expect(z.x.degressive.phrase).toContain('2 en réserve');
-    expect(z.erreurs).toEqual([]);
   });
 
   test('« Me pousser » ne rouvre rien : une personne protégée garde « 2 en réserve »', () => {
@@ -134,7 +131,7 @@ describe('I292 — hors barre', () => {
   });
 });
 
-describe('I292 — la dégressive PROPOSÉE ne vient plus pour une personne protégée ni une zone à ménager', () => {
+describe('I292 — la dégressive PROPOSÉE ne vient plus pour une personne protégée', () => {
   const base = { polyarticulaire: false, zone: 'volume', phase: 'prise' };
   test('degressivePossible', () => {
     expect(M.degressivePossible(base)).toBe(true);

@@ -119,16 +119,7 @@ describe('b2 (5) — chauffes : jamais de silence sans date', () => {
   });
 });
 
-describe('b2 (6) — les pluriels : « pour les étirer » et le pari de programme à 1 ou 0 exercice', () => {
-  const kine = (zones, muscles, menager) => M.blocDeMobilite({ zones: zones, faites: {}, muscles: muscles, slugs: [], menager: menager, douleurs: [] }).fin.kine[0];
-  test('un nom pluriel (Tes épaules, Tes quadriceps, Tes ischios) : « pour les étirer »', () => {
-    expect(kine(['epaules'], [], ['epaule'])).toBe('Tes épaules sont à ménager : pour les étirer, demande l’avis d’un kiné.');
-    expect(kine(['quadriceps'], ['quadriceps'], ['genou'])).toBe('Tes quadriceps sont à ménager : pour les étirer, demande l’avis d’un kiné.');
-  });
-  test('un nom singulier (Ta hanche, Ton haut du dos) : « pour l’étirer »', () => {
-    expect(kine(['hanches'], [], ['hanche'])).toBe('Ta hanche est à ménager : pour l’étirer, demande l’avis d’un kiné.');
-    expect(kine(['haut_du_dos'], [], ['dos'])).toBe('Ton haut du dos est à ménager : pour l’étirer, demande l’avis d’un kiné.');
-  });
+describe('b2 (6) — les pluriels : le pari de programme à 1 ou 0 exercice', () => {
   const pari = (predite, observee) => M.carteFinDeBloc({ zone: 'mix', exercices: [], semaines: 4 }, { exercices: {}, paris: 0, tenus: 0 }, {}, { predite: predite, observee: observee }).pari.replace(/[\u00a0\u202f]/g, ' ');
   test('un seul exercice parié : « ton exercice », jamais « tes 1 exercices »', () => {
     expect(pari(1, 1)).toBe('Le coach avait parié que ton exercice progresserait : il a progressé.');

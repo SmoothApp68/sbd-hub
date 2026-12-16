@@ -287,7 +287,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
   [{ equipement: 'barre', reference: 100, e1rm: 120, premier: true },
    { equipement: 'barre', reference: 180, premier: true, sol: true },
    { equipement: 'poulie', reference: 30, premier: true, premierExercice: true, isolation: true, cran: 2.5 },
-   { equipement: 'machine', reference: 80, menagee: true, cran: 5, peuDeTemps: false }].forEach((en, k) => {
+   { equipement: 'machine', reference: 80, premier: true, cran: 5, peuDeTemps: false }].forEach((en, k) => {
     const r = M.propositionDeChauffes(en);
     noter('chauffes', 'proposition 237 ' + k, [r.phrase, M.pourquoiDesChauffes(r)]);
   });

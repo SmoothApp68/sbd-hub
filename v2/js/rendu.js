@@ -7531,11 +7531,11 @@
       b.addEventListener('click', surClic);
       return b;
     }
-    rang.appendChild(pas('\u221230', '30 minutes plus tôt', vue.peutMoins30, vue.surMoins30));
-    rang.appendChild(pas('\u22125', '5 minutes plus tôt', vue.peutMoins, vue.surMoins));
+    rang.appendChild(pas('\u25c2 30', '30 minutes plus tôt', vue.peutMoins30, vue.surMoins30));
+    rang.appendChild(pas('\u25c2 5', '5 minutes plus tôt', vue.peutMoins, vue.surMoins));
     rang.appendChild(el('span', 'heure-fin-valeur', vue.heure));
-    rang.appendChild(pas('+5', '5 minutes plus tard', vue.peutPlus, vue.surPlus));
-    rang.appendChild(pas('+30', '30 minutes plus tard', vue.peutPlus30, vue.surPlus30));
+    rang.appendChild(pas('5 \u25b8', '5 minutes plus tard', vue.peutPlus, vue.surPlus));
+    rang.appendChild(pas('30 \u25b8', '30 minutes plus tard', vue.peutPlus30, vue.surPlus30));
     cible.appendChild(rang);
     cible.appendChild(el('p', 'feuille-aide', 'La séance aura duré ' + vue.duree + '.'));
     var b1 = el('button', 'principal', 'Terminer à ' + vue.heure);

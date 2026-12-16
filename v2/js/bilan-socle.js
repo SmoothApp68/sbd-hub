@@ -4,8 +4,8 @@
 // le `THREE` r128 de `mouvement.js`. Il ne calcule RIEN : il lit `donnees` (les mots et les nombres arrivent TOUT FAITS de l'hôte, qui les lit
 // du bilan : `faits.bilanDePeriode`, `faits.medaillesDeLAnnee`, `faits.salleDeLaScene`). Ce fichier : la porte du protocole `postMessage`.
 //
-//   hôte → écran : { bilan: 'donnees', ecran, donnees } · 'jouer' · 'arret' · 'pause' · 'reprendre' · 'photo'
-//   écran → hôte : { bilan: 'pret', sans3d? } · { bilan: 't', t, d } · { bilan: 'fin' } · { bilan: 'photo', ... }
+//   hôte → écran : { bilan: 'donnees', ecran, donnees } · 'jouer' · 'arret' · 'pause' · 'reprendre' · 'photo' · 'cadre'
+//   écran → hôte : { bilan: 'pret', sans3d? } · { bilan: 't', t, d } · { bilan: 'fin' } · { bilan: 'photo', ... } · { bilan: 'cadre', bmp, … }
 //
 // Aucun `await` sans issue : un écran qui ne répond pas est repris à l'horloge par l'hôte (`SECOURS`).
 (function (racine) {
@@ -41,5 +41,17 @@
     try { png = cv.width && cv.style.display !== 'none' ? cv.toDataURL('image/png') : null; } catch (e) { png = null; }
     dire('photo', { png: png, w: r.width, h: r.height, x: c.left - r.left, y: c.top - r.top, cw: c.width, ch: c.height });
   }
-  racine.THBilanEcran = { surDonnees: surDonnees, dire: dire, webgl: webgl, photo: photo };
+  // Le CADRE (la vidéo, 16/12/2026) : l'image courante du canevas 3D, copiée en `ImageBitmap` et TRANSFÉRÉE à l'hôte, avec sa place dans l'écran
+  // (comme la photo). Rien ne se met en pause : l'écran joue, l'hôte demande un cadre à chaque image qu'il compose. Sans canevas, `bmp: null`.
+  function cadre(tel, cv) {
+    var r = tel.getBoundingClientRect(), c = cv.getBoundingClientRect();
+    var o = { bilan: 'cadre', bmp: null, w: r.width, h: r.height, x: c.left - r.left, y: c.top - r.top, cw: c.width, ch: c.height };
+    var envoyer = function (b) {
+      o.bmp = b;
+      try { racine.top.postMessage(o, '*', b ? [b] : []); } catch (e) { if (b && b.close) b.close(); }
+    };
+    if (!cv.width || cv.style.display === 'none' || typeof racine.createImageBitmap !== 'function') { envoyer(null); return; }
+    racine.createImageBitmap(cv).then(envoyer, function () { envoyer(null); });
+  }
+  racine.THBilanEcran = { surDonnees: surDonnees, dire: dire, webgl: webgl, photo: photo, cadre: cadre };
 })(typeof self !== 'undefined' ? self : globalThis);

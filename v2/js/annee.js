@@ -792,11 +792,14 @@
   }
   function dessiner(ctx, e, an) {
     var X = 90, L = IMG_L - 2 * X, y = 300;
-    var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
-    fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
-    ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
+    // `e.sansFond` (la vidéo, 16/12/2026) : le CALQUE du texte seul, sur transparent — le fond (dégradé + image 3D) est posé image par image par l'hôte.
+    if (!e.sansFond) {
+      var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
+      fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
+      ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
+    }
     // BILANS-V2 §9 — la photo d'un écran 3D : son DERNIER plan (rendu par le document-écran) en fond, recadré « cover » ; le texte par-dessus.
-    if (e.fond3d) {
+    if (e.fond3d && !e.sansFond) {
       var f3 = e.fond3d, k3 = Math.max(IMG_L / f3.w, IMG_H / f3.h);
       ctx.drawImage(f3.img, (IMG_L - f3.w * k3) / 2 + f3.x * k3, (IMG_H - f3.h * k3) / 2 + f3.y * k3, f3.cw * k3, f3.ch * k3);
     }
@@ -902,6 +905,45 @@
       dessiner(ctx, r[1] ? Object.assign({}, e, { fond3d: r[1] }) : e, an);
       return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
     });
+  }
+  // LA VIDÉO (16/12/2026) — le calque du texte d'un écran (1080 × 1920, transparent) : le MÊME texte que la photo (`dessiner`), dessiné une fois ;
+  // l'hôte (`bilan3d.js`) pose chaque image 3D sous lui. Le fond dégradé et le cadrage « cover » se partagent avec la photo (`posterLeFond`).
+  function calqueDuTexte(e, an) {
+    var c = racine.document.createElement('canvas');
+    c.width = IMG_L; c.height = IMG_H;
+    var ctx = c.getContext('2d');
+    var pret = racine.document.fonts && racine.document.fonts.load ? racine.document.fonts.load(police(900, 100)).catch(function () {}) : Promise.resolve();
+    return pret.then(function () { dessiner(ctx, Object.assign({}, e, { sansFond: true }), an); return c; });
+  }
+  // Pose le fond d'une image de la vidéo : le dégradé de la photo, puis l'image 3D `cadre` (`{ bmp, w, h, x, y, cw, ch }`) recadrée « cover ».
+  function posterLeFond(ctx, largeur, hauteur, cadre) {
+    var k = largeur / IMG_L;
+    ctx.save(); ctx.scale(k, k);
+    var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
+    fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
+    ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
+    if (cadre && cadre.bmp) {
+      var k3 = Math.max(IMG_L / cadre.w, IMG_H / cadre.h);
+      ctx.drawImage(cadre.bmp, (IMG_L - cadre.w * k3) / 2 + cadre.x * k3, (IMG_H - cadre.h * k3) / 2 + cadre.y * k3, cadre.cw * k3, cadre.ch * k3);
+    }
+    ctx.restore();
+  }
+  // Partager une vidéo : la feuille de partage si elle prend ce fichier ; sinon un téléchargement (comme la photo).
+  function partagerVideo(blob, an, cle, e) {
+    if (!blob || !blob.size) return Promise.resolve('rien');
+    var mp4 = /mp4/.test(blob.type || '');
+    var nom = (e.fichier || 'trainhub-' + cle + '-' + e.cle + '.png').replace(/\.png$/, mp4 ? '.mp4' : '.webm');
+    var nav = racine.navigator || {};
+    var fichier = racine.File ? new racine.File([blob], nom, { type: blob.type }) : null;
+    if (fichier && nav.share && nav.canShare && nav.canShare({ files: [fichier] })) {
+      return nav.share({ files: [fichier], title: an }).then(function () { return 'partage'; }, function () { return 'annule'; });
+    }
+    var url = racine.URL.createObjectURL(blob);
+    var a = el('a');
+    a.href = url; a.download = nom;
+    doc.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { racine.URL.revokeObjectURL(url); }, 4000);
+    return Promise.resolve('telechargement');
   }
   // Partager : la feuille de partage de l'appareil si elle prend un fichier ; sinon, un téléchargement.
   // `an` : le titre de la période (« Ton année 2026 », « Fall Arc 2026 ») ; `cle` : la clé de la période (le nom
@@ -1097,6 +1139,11 @@
         sequence: sequence, an: an, annee: String(vue.bilan.periode.libelle),
         partager: function (e, fond) {
           return partager(e, an, cle, fond).then(function (r) { etat.partages.push({ cle: e.cle, issue: r }); hote.dataset.partages = String(etat.partages.length); return r; });
+        },
+        calque: function (e) { return calqueDuTexte(e, an); },
+        poserLeFond: posterLeFond,
+        partagerVideo: function (e, blob) {
+          return partagerVideo(blob, an, cle, e).then(function (r) { etat.partages.push({ cle: e.cle, issue: r, video: true }); hote.dataset.partages = String(etat.partages.length); return r; });
         },
         surFermer: function (ailleurs) { etat.ferme = true; if (!ailleurs && vue.surFermer) vue.surFermer(); }
       });

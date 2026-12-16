@@ -53,3 +53,24 @@ describe('Force et « Force et muscle » gardent la barre', () => {
     });
   });
 });
+
+// 16/12/2026 — le remplissage par cibles (`construireAvecFaits`) ajoutait une barre au débutant (rowing penché à 2 et 6 séances, curl EZ à 4) : il lit la même échelle.
+describe('la construction par cibles ne ramène pas la barre au débutant', () => {
+  require('../../v2/js/routines.js');
+  require('../../v2/js/equilibres.js');
+  require('../../v2/js/construction.js');
+  require('../../v2/js/construction-par-cibles.js');
+  const C = global.THConstruction, Mo = global.THMoteur, M = global.THModele;
+  const ROWS = require('./fixtures/catalogue-reel-extrait.json');
+  const reel = M.indexerExercices(ROWS);
+  const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, groupe_superset: null, repos_cible_s: null, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), reel);
+  const barres = (anciennete, jours) => {
+    const e = { jours, objectif: 'muscle', materiel: 'salle_complete', anciennete, plus65: null, faits: {}, priorites: [], menager: [], ecartes: [], reglage: null };
+    const r = C.construireAvecFaits(reel, e, { cible: null, priorites: [], catalogue: reel, refusPaires: [], structureDe, Generateur: G, Moteur: Mo });
+    return slugs(r.routines).filter((s) => reel[s].equipement === 'barre');
+  };
+  [2, 4, 6].forEach((jours) => test(`${jours} séances : aucune barre`, () => expect(barres('moins_1_an', jours)).toEqual([])));
+  test('⚠️ DISCRIMINANT — à 2 séances, qui a plus d\'un an garde le rowing à la barre', () => {
+    expect(barres('3_5_ans', 2).length).toBeGreaterThan(0);
+  });
+});

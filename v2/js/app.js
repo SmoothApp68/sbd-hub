@@ -4713,7 +4713,7 @@
       // Le disque local est la dernière ligne. S'il refuse, l'utilisateur doit
       // le savoir tout de suite — c'est le seul cas où la saisie doit crier.
       console.error('Séance non sauvegardée :', texteErreur(e));
-      direSauvegardeImpossible();
+      direSauvegardeImpossible(e);
     }
   }
 
@@ -4723,7 +4723,11 @@
   // Elle ne vient qu'APRÈS le nouvel essai de `Cache` (134, I-02 : une connexion perdue se rouvre une fois) — c'est le
   // second échec, et lui seul, qui remonte ici.
   var PHRASE_SAUVEGARDE_IMPOSSIBLE = 'Sauvegarde impossible sur cet appareil. Ne ferme pas l\u2019app.';
-  function direSauvegardeImpossible() {
+  // 16/12/2026 — UNE PAGE EN LECTURE SEULE N'A PAS DE DISQUE EN PANNE : le refus `LECTEUR` (un autre onglet écrit) ne dit pas
+  // « Sauvegarde impossible » ; la carte « Utiliser ici » (`rendreEtatSync`) dit déjà la bonne chose et vibre au geste.
+  // Le bandeau rouge reste pour les vraies pannes (disque, quota, base bloquée, lecture ratée).
+  function direSauvegardeImpossible(erreur) {
+    if (erreur && erreur.code === 'LECTEUR') return;
     var cible = $('erreur-seance');
     if (cible) Rendu.message(cible, PHRASE_SAUVEGARDE_IMPOSSIBLE, 'erreur');
   }
@@ -4787,7 +4791,7 @@
     noterGesteEnVol(operation);
     attente = Attente.poser(attente, operation);
     try { await ecrireLaFile(); }
-    catch (e) { console.warn('File non persistée :', texteErreur(e)); direSauvegardeImpossible(); }
+    catch (e) { console.warn('File non persistée :', texteErreur(e)); direSauvegardeImpossible(e); }
     rendreEtatSync();
     vidanger();   // volontairement PAS attendu : la saisie ne dépend pas du réseau
   }
@@ -5631,7 +5635,7 @@
     if (r.passerelleEnEchec) console.warn('Brouillon relu sans passerelle :', texteErreur(r.passerelleEnEchec));
     if (!r.seanceLue || !r.fileLue) {
       console.warn('Séance locale illisible, rien n\u2019est écrit par-dessus :', texteErreur(r.erreur));
-      direSauvegardeImpossible();
+      direSauvegardeImpossible(r.erreur);
     }
     // §9.13 bis (49-U3) — les consignes figées de CETTE séance, relues avec
     // elle. Une lecture qui échoue ne coûte qu'un recalcul : on n'invente rien.
@@ -12817,7 +12821,10 @@
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     heriterRoutine(iExo, slug);
     seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug });
-    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zoneDuRemplacantDe(avant[iExo], ancien, slug));
+    // 16/12/2026 — les reps visées des lignes du remplaçant : le bas de sa zone (posée par le moteur, sinon la correction de la personne), jamais celles de l'ancien exercice.
+    var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
+    var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
+    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, fZone ? fZone.bas : null);
     return apresStructure().then(function () { return ligneDePlusPourAjout(avant, slug); });
   }
 
@@ -21278,7 +21285,7 @@
   async function poserPaquet(ops) {
     ops.forEach(function (op) { attente = Attente.poser(attente, op); });
     try { await ecrireLaFile(); }
-    catch (e) { console.warn('File non persistée :', texteErreur(e)); direSauvegardeImpossible(); }
+    catch (e) { console.warn('File non persistée :', texteErreur(e)); direSauvegardeImpossible(e); }
     rendreEtatSync();
     vidanger();
   }

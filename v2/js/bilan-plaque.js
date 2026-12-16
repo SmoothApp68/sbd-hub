@@ -568,6 +568,7 @@ window.addEventListener('message', function(ev){ var d = ev.data || {}; if (!d.b
   else if (d.bilan === 'reprendre') enPause = false;
   else if (d.bilan === 'arret'){ attente = true; enPause = false; finDite = false; t = 0; poser(0); renderer.render(scene, camera); }
   else if (d.bilan === 'photo'){ attente = true; enPause = true; t = DUREE; poser(DUREE); renderer.render(scene, camera); THBilanEcran.photo(tel, renderer.domElement); }
+  else if (d.bilan === 'cadre'){ THBilanEcran.cadre(tel, renderer.domElement); }
 });
 
 function demarrer(){

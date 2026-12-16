@@ -11013,17 +11013,8 @@
     bg.appendChild(ligneJeu('En réserve', s.reserve + ' sur ' + vue.gels.max));
     bg.appendChild(ligneJeu('Prochain gel', s.prochainGel === null ? 'réserve pleine'
       : 'dans ' + s.prochainGel + ' ' + motJeu(s.prochainGel, 'semaine', 'semaines')));
-    if (s.gelsUtilises.length) {
-      s.gelsUtilises.forEach(function (j, i) {
-        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(j);
-        var d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
-        bg.appendChild(ligneJeu(i === 0 ? 'Utilisés' : '', 'semaine du ' + (d ? M().jourMois(d, -1) : j)));
-      });
-    } else {
-      bg.appendChild(ligneJeu('Utilisés', 'aucun'));
-    }
     bg.appendChild(el('p', 'j-note', 'Un premier gel à ' + vue.gels.premier + ' semaines d’affilée, puis tous les ' +
-      vue.gels.pas + ' semaines. Deux au plus. Il protège tout seul une semaine sans séance.'));
+      vue.gels.pas + ' semaines. Deux au plus.'));
     cible.appendChild(bg);
   }
 

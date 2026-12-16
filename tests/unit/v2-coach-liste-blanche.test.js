@@ -90,3 +90,13 @@ describe('rejeu des phrases de la recherche P04', () => {
       .forEach((q) => expect(A.sujetSensible(q.replace(/’/g, '\''))).toBeNull());
   });
 });
+
+describe('santé féminine et périnatale : jamais envoyée à l’IA, même avec un mot d’entraînement', () => {
+  const A = require('../../v2/js/assistant.js');
+  const C = require('../../supabase/functions/demander-coach/controle.js');
+  const phrases = ['je suis post partum, quelle séance ?', 'séance après post-partum', 'ménopausée, quel programme 3 jours ?', 'la pilule et mes séances', 'fuites urinaires au squat', 'diastasis, quels abdos en séance ?', 'périnée et squat lourd', 'après ma césarienne, quel programme ?', 'incontinence à l’effort en séance', 'je suis en périménopause, séance 4 jours'];
+  test.each(phrases)('%s', (q) => {
+    expect(A.sujetSensible(q)).toBe('sante');
+    expect(C.sujetSensible(q)).toBe('sante');
+  });
+});

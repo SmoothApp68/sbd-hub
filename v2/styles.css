@@ -747,7 +747,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
   padding:12px 0;margin-bottom:0;color:var(--texte);font-family:inherit;
 }
 .routine:active{box-shadow:0 0 0 1.5px var(--texte-3) inset}
-.routine-nom{font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.routine-nom{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
 .routine-meta{font-size:12px;color:var(--texte-2);margin-top:3px;
   font-variant-numeric:tabular-nums}
 
@@ -3746,5 +3746,5 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
    les séances de l'historique d'un exercice en lignes à filet. */
 .exo-li.record .exo-li-v{color:var(--record)}
 .routine-rangee.prochaine-routine .demarrer{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
-.routine-eti{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--texte-2);margin-bottom:2px}
+.routine-eti{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--texte-2);margin-bottom:2px}
 .exo-jour{background:transparent;border-radius:0;border-top:1px solid var(--trait);box-shadow:none}

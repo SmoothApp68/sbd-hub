@@ -508,6 +508,7 @@ window.addEventListener('message',function(ev){var d=ev.data||{};if(!d.bilan)ret
   else if(d.bilan==='reprendre'){paused=false;wake();}
   else if(d.bilan==='arret'){attente=true;paused=false;try{go(0,0);}catch(e){}}
   else if(d.bilan==='photo'){paused=true;attente=true;go(0,0);t=sc.dur;draw();THBilanEcran.photo(tel,cv);}
+  else if(d.bilan==='cadre'){THBilanEcran.cadre(tel,cv);}
 });
 window.addEventListener('resize',function(){size();textes();if(sc)draw();});
 cv.addEventListener('webglcontextrestored',function(){ENV=null;makeEnv();go(0,t);});

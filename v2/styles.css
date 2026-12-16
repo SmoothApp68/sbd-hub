@@ -2991,6 +2991,9 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .annee .repos[hidden]{display:none}
 .annee .tel .bar{pointer-events:none;transition:opacity .2s}
 .annee .tel.hold .bar{opacity:0}
+.annee .menu-partage{position:absolute;top:62px;right:14px;z-index:7;display:flex;flex-direction:column;gap:6px}
+.annee .menu-partage[hidden]{display:none}
+.annee .menu-partage button{font:600 14px "Archivo",system-ui,sans-serif;color:var(--craie);background:var(--annee-blanc-14);border:1px solid var(--annee-blanc-2e);border-radius:18px;padding:8px 18px;min-height:40px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .annee .partage:focus-visible,.annee .btn:focus-visible,.annee .fermer:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .annee .s{position:absolute;inset:0;padding:76px 26px 44px;display:none;flex-direction:column;justify-content:center;gap:10px}
 .annee .s.on{display:flex}

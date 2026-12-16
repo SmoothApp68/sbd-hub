@@ -18,6 +18,16 @@
   'use strict';
   var doc = racine.document;
   var DUREE_OUVERTURE = 3.2, SECOURS = 6, ATTENTE_MAX = 12, SILENCE_MAX = 5000, DELAI_PHOTO = 3000;
+  // LA VIDÉO (16/12/2026, décision d'Aurélien : un clip par écran, jamais tout le bilan) : DUREE_CLIP secondes, 720 × 1280 (la moitié des points de
+  // la photo : un téléphone moyen tient 30 images/s), le texte de la photo en fondu à 1 s.
+  var DUREE_CLIP = 6, FPS_CLIP = 30, LARGEUR_CLIP = 720, HAUTEUR_CLIP = 1280, DEBIT_CLIP = 4000000, FONDU_DEBUT = 1, FONDU_DUREE = 0.6;
+  var FORMATS_VIDEO = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  function formatVideo() {
+    var M = racine.MediaRecorder;
+    if (!M || typeof M.isTypeSupported !== 'function' || !racine.HTMLCanvasElement || !racine.HTMLCanvasElement.prototype.captureStream) return null;
+    for (var i = 0; i < FORMATS_VIDEO.length; i++) { try { if (M.isTypeSupported(FORMATS_VIDEO[i])) return FORMATS_VIDEO[i]; } catch (x) { /* suivant */ } }
+    return null;
+  }
   var BIBLIOTHEQUES = '/vendor/three-r160.min.js';
   // Les scripts de chaque document-écran, dans l'ordre : three r160, (le GLTFLoader pour les objets), `Modele` (les formateurs), le socle, le kit de rendu, l'écran.
   var SCRIPTS = {
@@ -70,9 +80,15 @@
     var bPartage = el('button', 'partage', 'Partager');
     bPartage.type = 'button'; bPartage.setAttribute('aria-label', 'Partager cet écran');
     tel.appendChild(fermer); tel.appendChild(bPartage);
+    // Le choix sous « Partager » : Image (la photo) · Vidéo (un clip de l'écran affiché).
+    var menu = el('div', 'menu-partage');
+    var bImage = el('button', null, 'Image'), bVideo = el('button', null, 'Vidéo');
+    bImage.type = 'button'; bVideo.type = 'button';
+    menu.appendChild(bImage); menu.appendChild(bVideo); menu.hidden = true;
+    tel.appendChild(menu);
     hote.appendChild(tel);
 
-    var frames = [], pret = [], sans3d = [], bs = [], photoAttendue = null;
+    var frames = [], pret = [], sans3d = [], bs = [], photoAttendue = null, cadreAttendu = null, arreterLeClip = null;
     sequence.forEach(function (e, k) {
       var i = el('i'), b = el('b');
       i.appendChild(b); bar.appendChild(i); bs.push(b);
@@ -103,7 +119,7 @@
       for (var j = 0; j < N; j++) liberer(j);
       var ou = sequence[n].cle === 'ouverture';
       ouv.classList.toggle('on', ou);
-      bPartage.hidden = false;
+      bPartage.hidden = false; menu.hidden = true;
       if (ou) { attend = false; horloge = true; repos.hidden = true; }
       else {
         frames[n].classList.add('on');
@@ -124,6 +140,7 @@
       if (!d.bilan) return;
       var n = indice(e.source);
       if (n < 0) return;
+      if (d.bilan === 'cadre') { if (cadreAttendu && cadreAttendu.n === n) cadreAttendu.recu(d); else if (d.bmp && d.bmp.close) d.bmp.close(); return; }
       if (d.bilan === 'photo') { if (photoAttendue && photoAttendue.n === n) photoAttendue.ok(d); return; }
       if (d.bilan === 'pret') {
         pret[n] = true; if (d.sans3d) sans3d[n] = true;
@@ -253,8 +270,8 @@
         dire(n, 'photo');
       });
     }
-    bPartage.addEventListener('pointerup', function (ev) {
-      ev.stopPropagation();
+    function photoPartagee() {
+      menu.hidden = true;
       if (partageEnCours) return;
       partageEnCours = true; paused = true;
       var n = cur, libelle = 'Partager';
@@ -266,7 +283,67 @@
         partageEnCours = false; paused = false;
         if (frames[n]) { aller(n); }   // l'écran repart de son image 0 (la photo l'a posé sur son dernier plan)
       });
+    }
+    // Le clip : l'écran rejoue depuis son image 0 ; à chaque image de l'hôte, UN cadre 3D est demandé à l'écran (`cadre`, transféré), posé sous le
+    // calque du texte (fondu), le tout enregistré (MediaRecorder sur un canevas `captureStream`). Rien ne s'écrit en base.
+    function peutFilmer(n) {
+      return !!(opts.calque && opts.poserLeFond && opts.partagerVideo && frames[n] && sequence[n].cle !== 'ouverture' && pret[n] && !sans3d[n] && !reduce && formatVideo());
+    }
+    function clipPartage() {
+      menu.hidden = true;
+      if (partageEnCours) return;
+      var n = cur, e = sequence[n], mime = formatVideo(), libelle = 'Partager';
+      partageEnCours = true;
+      bPartage.textContent = 'Vidéo…';
+      var fin = function (blob) {
+        arreterLeClip = null; cadreAttendu = null;
+        var suite = blob ? opts.partagerVideo(e.image, blob) : Promise.resolve('rien');
+        return suite.then(function (r) {
+          bPartage.textContent = r === 'annule' ? libelle : r === 'rien' ? 'Vidéo impossible' : 'Vidéo prête';
+          setTimeout(function () { bPartage.textContent = libelle; }, 1600);
+        }, function () { bPartage.textContent = libelle; }).then(function () {
+          partageEnCours = false; paused = false;
+          if (!ferme && frames[n]) aller(n);
+        });
+      };
+      opts.calque(e.image).then(function (calque) {
+        var c = doc.createElement('canvas'); c.width = LARGEUR_CLIP; c.height = HAUTEUR_CLIP;
+        var ctx = c.getContext('2d'), rec, morceaux = [], dernier = null, t0 = null, enAttente = false, fini = false, rafClip = null, garde = null;
+        try { rec = new racine.MediaRecorder(c.captureStream(FPS_CLIP), { mimeType: mime, videoBitsPerSecond: DEBIT_CLIP }); } catch (x) { return fin(null); }
+        var liberer = function () { if (dernier && dernier.bmp && dernier.bmp.close) { try { dernier.bmp.close(); } catch (x) { /* déjà libéré */ } } dernier = null; };
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) morceaux.push(ev.data); };
+        rec.onstop = function () { clearTimeout(garde); liberer(); fin(morceaux.length ? new Blob(morceaux, { type: mime.split(';')[0] }) : null); };
+        var arreter = function () { if (fini) return; fini = true; racine.cancelAnimationFrame(rafClip); try { rec.stop(); } catch (x) { liberer(); fin(null); } };
+        arreterLeClip = arreter;
+        cadreAttendu = { n: n, recu: function (d) { enAttente = false; liberer(); dernier = d; } };
+        aller(n); paused = true;   // l'écran repart de son image 0 et joue ; l'hôte ne passe pas au suivant pendant le clip
+        garde = setTimeout(arreter, (DUREE_CLIP + 6) * 1000);
+        var image = function (now) {
+          if (fini) return;
+          if (ferme) { arreter(); return; }
+          if (t0 === null) { t0 = now; try { rec.start(); } catch (x) { arreter(); return; } }
+          var t = (now - t0) / 1000;
+          if (!enAttente) { enAttente = true; dire(n, 'cadre'); }
+          opts.poserLeFond(ctx, LARGEUR_CLIP, HAUTEUR_CLIP, dernier);
+          ctx.globalAlpha = clamp01((t - FONDU_DEBUT) / FONDU_DUREE);
+          ctx.drawImage(calque, 0, 0, LARGEUR_CLIP, HAUTEUR_CLIP);
+          ctx.globalAlpha = 1;
+          if (t >= DUREE_CLIP) { arreter(); return; }
+          rafClip = racine.requestAnimationFrame(image);
+        };
+        rafClip = racine.requestAnimationFrame(image);
+      }, function () { fin(null); });
+    }
+    bPartage.addEventListener('pointerup', function (ev) {
+      ev.stopPropagation();
+      if (partageEnCours) return;
+      if (peutFilmer(cur)) { menu.hidden = !menu.hidden; return; }   // le choix Image / Vidéo ; sans vidéo possible, la photo d'avant, directement
+      photoPartagee();
     });
+    bImage.addEventListener('pointerup', function (ev) { ev.stopPropagation(); photoPartagee(); });
+    bVideo.addEventListener('pointerup', function (ev) { ev.stopPropagation(); clipPartage(); });
+    bImage.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    bVideo.addEventListener('click', function (ev) { ev.stopPropagation(); });
     fermer.addEventListener('pointerup', function (ev) { ev.stopPropagation(); sortir(); });
     fermer.addEventListener('click', function (ev) { ev.stopPropagation(); });
     bPartage.addEventListener('click', function (ev) { ev.stopPropagation(); });
@@ -274,6 +351,7 @@
     function sortir(ailleurs) {
       if (ferme) return;
       ferme = true;
+      if (arreterLeClip) arreterLeClip();
       if (raf) racine.cancelAnimationFrame(raf);
       racine.removeEventListener('message', surMessage);
       doc.removeEventListener('keydown', clavier);

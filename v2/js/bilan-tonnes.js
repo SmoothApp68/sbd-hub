@@ -491,6 +491,7 @@ window.addEventListener('message',function(ev){var d=ev.data||{};if(!d.bilan)ret
   else if(d.bilan==='reprendre'){paused=false;wake();}
   else if(d.bilan==='arret'){attente=true;paused=false;try{go(0,0);}catch(e){}}
   else if(d.bilan==='photo'){paused=true;attente=true;go(0,0);t=sc.dur;draw();THBilanEcran.photo(tel,cv);}
+  else if(d.bilan==='cadre'){THBilanEcran.cadre(tel,cv);}
 });
 cv.addEventListener('webglcontextrestored',function(){ENV=null;SKYENV={};SOLTEX={};blobTex=glowTex=null;makeEnv();go(0,t);});
 window.addEventListener('resize',function(){size();if(sc&&sc.onResize)sc.onResize();if(sc)draw();});

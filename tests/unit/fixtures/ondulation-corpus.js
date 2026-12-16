@@ -52,7 +52,6 @@ const VARIANTES = [
   { nom: 'mix', o: { correction: 'mix' } },
   { nom: 'lourd', o: { correction: 'lourd' } },
   { nom: 'zones-datees', o: { correction: 'mix', correctionsDeZone: [{ id: 'z1', exercise_slug: 'squat_barre', zone: 'mix', corrigee_a: '2026-09-20T08:00:00.000Z' }] } },
-  { nom: 'menagee', o: { menagee: true } },
   { nom: 'prudent', o: { reglage: 'prudent' } },
 ];
 

@@ -31,7 +31,7 @@ function entrees(se, extra) {
     seance: { id: 'S', debut: '2026-11-04T10:00:00Z', edition: false, exercices: se.exercices },
     consignes: { squat_barre: consigne('lourd') }, reglage: 'normal', paris: [], objectif: 'force', catalogue: CAT,
     activiteVeille: { seanceId: 'a', slug: 'football', nom: 'Football', jour: '2026-11-03' },
-    veilleChoix: 'leger', veilleReprise: { slug: 'squat_barre', heure: 8 }, menagerProfil: []
+    veilleChoix: 'leger', veilleReprise: { slug: 'squat_barre', heure: 8 }
   }, extra || {});
 }
 const i140 = (p, e) => T.verifierPlan(p, e).erreurs.filter((x) => /I140/.test(x));

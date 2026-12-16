@@ -36,7 +36,7 @@ function entrees(se, extra) {
   return Object.assign({
     seance: { id: 'S', debut: '2026-10-31T10:00:00Z', edition: false, exercices: se.exercices },
     consignes: {}, reglage: 'normal', paris: [], objectif: 'les_deux', catalogue: CAT,
-    zonesRaides: ['hanches', 'ischios'], mobiliteFaite: {}, menagerProfil: []
+    zonesRaides: ['hanches', 'ischios'], mobiliteFaite: {}
   }, extra || {});
 }
 const erreurs = (p, e) => T.verifierPlan(p, e).erreurs;
@@ -79,7 +79,7 @@ describe('194-1 — la saisie : `zones_raides` (NULL = pas répondu, [] = aucune
 });
 
 describe('194-1 — le bloc de fin (`blocDeMobilite`)', () => {
-  const base = { zones: ['hanches', 'ischios', 'quadriceps'], faites: {}, muscles: [], slugs: [SQ], menager: [], douleurs: [] };
+  const base = { zones: ['hanches', 'ischios', 'quadriceps'], faites: {}, muscles: [], slugs: [SQ] };
   test('sans zones raides (NULL ou aucune) : rien', () => {
     expect(M.blocDeMobilite(Object.assign({}, base, { zones: null }))).toEqual({ fin: null, avant: null });
     expect(M.blocDeMobilite(Object.assign({}, base, { zones: [] }))).toEqual({ fin: null, avant: null });
@@ -107,13 +107,13 @@ describe('194-1 — le bloc de fin (`blocDeMobilite`)', () => {
 
 describe('194-1 — avant la séance : du mouvement, jamais un étirement tenu (I94)', () => {
   test('chevilles et squat : une préparation en mouvement de 2 minutes au plus', () => {
-    const b = M.blocDeMobilite({ zones: ['chevilles'], faites: {}, muscles: [], slugs: [SQ], menager: [], douleurs: [] });
+    const b = M.blocDeMobilite({ zones: ['chevilles'], faites: {}, muscles: [], slugs: [SQ] });
     expect(b.avant.sert).toBe('squat');
     expect(b.avant.minutes).toBeLessThanOrEqual(2.05);
     b.avant.exercices.forEach((x) => { expect(M.MOBILITE_ZONES.chevilles.enMouvement).toContain(x.slug); expect(M.MOBILITE_ZONES.chevilles.tenus).not.toContain(x.slug); });
   });
   test('la table de service : hanches (squat, soulevé), épaules (militaire, tractions), haut du dos (squat, militaire)', () => {
-    const avant = (zone, slug) => M.blocDeMobilite({ zones: [zone], faites: {}, muscles: [], slugs: [slug], menager: [], douleurs: [] }).avant;
+    const avant = (zone, slug) => M.blocDeMobilite({ zones: [zone], faites: {}, muscles: [], slugs: [slug] }).avant;
     expect(avant('hanches', SDT)).not.toBeNull();
     expect(avant('epaules', DM)).not.toBeNull();
     expect(avant('epaules', 'tractions')).not.toBeNull();
@@ -123,44 +123,6 @@ describe('194-1 — avant la séance : du mouvement, jamais un étirement tenu (
   });
   test('une série déjà faite : plus de préparation', () => {
     expect(M.blocDeMobilite({ zones: ['chevilles'], slugs: [SQ], debutee: true }).avant).toBeNull();
-  });
-});
-
-describe('194-1 — une zone à ménager ne reçoit aucun étirement (I96)', () => {
-  test('hanches raides ET hanche à ménager : aucune ligne, la phrase du kiné', () => {
-    const b = M.blocDeMobilite({ zones: ['hanches'], faites: {}, muscles: [], slugs: [SQ], menager: ['hanche'], douleurs: [] });
-    expect(b.fin.zones).toEqual([]);
-    expect(b.fin.kine).toEqual(['Ta hanche est à ménager : pour l’étirer, demande l’avis d’un kiné.']);
-    expect(b.avant).toBeNull();
-  });
-  test('genou à ménager : 90/90 au lieu du pigeon', () => {
-    const sans = M.blocDeMobilite({ zones: ['hanches'], faites: {}, muscles: [], slugs: [], menager: [], douleurs: [] });
-    expect(sans.fin.zones[0].exercices[0].slug).toBe('pigeon');
-    const avec = M.blocDeMobilite({ zones: ['hanches'], faites: {}, muscles: [], slugs: [], menager: ['genou'], douleurs: [] });
-    avec.fin.zones[0].exercices.forEach((x) => { expect(M.MOBILITE_CHARGE[x.slug] || []).not.toContain('genou'); });
-    expect(avec.fin.zones[0].exercices[0].slug).toBe('hanches_90_90');
-  });
-  test('genou à ménager : les quadriceps ne reçoivent aucun étirement (flexion complète), phrase du kiné', () => {
-    const b = M.blocDeMobilite({ zones: ['quadriceps'], faites: {}, muscles: ['quadriceps'], slugs: [SQ], menager: ['genou'], douleurs: [] });
-    expect(b.fin.zones).toEqual([]);
-    expect(b.fin.kine).toEqual(['Tes quadriceps sont à ménager : pour les étirer, demande l’avis d’un kiné.']);
-    const e = entrees(seanceDe([SQ]), { zonesRaides: ['quadriceps'], menagerProfil: ['genou'] });
-    const p = T.planDeSeance(e);
-    expect(erreurs(p, e)).toEqual([]);
-    p.mobilite.fin.zones = [{ zone: 'quadriceps', libelle: 'Quadriceps', fait: 0, minutes: 1, apres: 1, exercices: [{ slug: 'etirement_quadriceps_debout', series: 2, duree_s: 45, minutes: 1 }] }];
-    expect(erreurs(p, e).some((x) => /^I96/.test(x))).toBe(true);
-  });
-  test('dos à ménager : les ischios seulement couché, dos neutre, jamais penché en avant', () => {
-    const b = M.blocDeMobilite({ zones: ['ischios'], faites: {}, muscles: [], slugs: [], menager: ['dos'], douleurs: [] });
-    const slugs = b.fin.zones[0].exercices.map((x) => x.slug);
-    expect(slugs).toEqual(['etirement_ischios_allonge_elastique']);
-    const sans = M.blocDeMobilite({ zones: ['ischios'], faites: {}, muscles: [], slugs: [], menager: [], douleurs: [] });
-    expect(sans.fin.zones[0].exercices[0].slug).toBe('etirement_ischios');
-    const e = entrees(seanceDe([SQ]), { zonesRaides: ['ischios'], menagerProfil: ['dos'] });
-    const p = T.planDeSeance(e);
-    expect(erreurs(p, e)).toEqual([]);
-    p.mobilite.fin.zones[0].exercices = [{ slug: 'etirement_ischios', series: 2, duree_s: 45, minutes: 1.5 }];
-    expect(erreurs(p, e).some((x) => /^I96.*dos/.test(x))).toBe(true);
   });
 });
 
@@ -276,16 +238,6 @@ describe('194-1 — le plan : proposé, jamais imposé (I94 à I98)', () => {
     expect(msg).toMatch(/déjà ses 10 minutes/);
     expect(msg).toMatch(/120 s/);
   });
-  test('l’invariant I96 refuse un étirement sur une zone à ménager et exige la phrase du kiné', () => {
-    const e = entrees(seanceDe([SQ]), { zonesRaides: ['hanches'], menagerProfil: [] });
-    const p = T.planDeSeance(e);
-    const e2 = Object.assign({}, e, { menagerProfil: ['hanche'] });
-    expect(erreurs(p, e2).filter((x) => /^I96/.test(x)).length).toBeGreaterThan(0);
-    const e3 = entrees(seanceDe([SQ]), { zonesRaides: ['hanches'], menagerProfil: ['hanche'] });
-    const p3 = T.planDeSeance(e3);
-    expect(p3.mobilite.fin.zones).toEqual([]);
-    expect(erreurs(p3, e3)).toEqual([]);
-  });
   test('l’invariant I98 refuse une autre consigne et un mot interdit', () => {
     const e = entrees(seanceDe([SQ]));
     const p = T.planDeSeance(e);
@@ -369,7 +321,7 @@ describe('200-1 — le nom d’un exercice de mobilité', () => {
     });
   });
   test('les lignes du bloc portent leur nom, même sans catalogue (épaules : bras croisé)', () => {
-    const b = M.blocDeMobilite({ zones: ['epaules'], faites: {}, muscles: [], slugs: [], menager: [], douleurs: [] });
+    const b = M.blocDeMobilite({ zones: ['epaules'], faites: {}, muscles: [], slugs: [] });
     const lignes = [].concat.apply([], b.fin.zones.map((z) => z.exercices));
     expect(lignes.length).toBeGreaterThan(0);
     lignes.forEach((x) => { expect(x.nom).toBe(M.MOBILITE_NOMS[x.slug]); expect(x.nom).not.toMatch(/_/); });

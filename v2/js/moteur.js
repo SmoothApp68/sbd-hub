@@ -2037,7 +2037,7 @@
     var x = o || {};
     var p = nombre(x.de), t = nombre(x.vers);
     if (p === null || t === null || !(p > 0)) return GROS_ESSAIS_AVANT_LEVIERS;
-    var population = x.plus65 === true || x.menagee === true || prudence({ reglage: x.reglage }).menager === true;
+    var population = x.plus65 === true || prudence({ reglage: x.reglage }).menager === true;
     return population && (t - p) / p > PRUDENCE.plafondDeSaut + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
   }
 
@@ -3224,7 +3224,7 @@
 
     // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
     var essaisDuGros = function (g) {
-      return essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: plus65DuCalcul(opt), reglage: reglage, menagee: opt.menagee === true || opt.zoneAMenager === true });
+      return essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: plus65DuCalcul(opt), reglage: reglage });
     };
     // Après l'essai unique raté : les reps montent d'une par séance jusqu'au haut + 6 (`cibleMaxDuGros`), puis la consigne TIENT (« Tu restes à 4 kg × 18 ») : aucun retest d'office, aucune ligne
     // haute (T1, pour cette population seulement). La carte des leviers vient (`carte`). « Retenter » (`opt.retenter`, un geste de cette séance) pose UNE série au cran, une seule fois par épisode
@@ -7309,7 +7309,6 @@
     var z = zoneParCle(consigne.zone);
     if (z === null) return null;
     // 193-3 — la zone vient de la routine : « Mix · ta routine » (la maquette de l'ondulation).
-    if (plan && plan.suspendue === true) return z.libelle + ' \u00b7 zone \u00e0 m\u00e9nager';
     if (plan && plan.zone === consigne.zone) return z.libelle + (plan.origine === 'aujourdhui' ? ' \u00b7 aujourd\u2019hui' : ' \u00b7 ta routine');
     var bloc = origineDeLaLigne(ligne) === LIGNE_BLOC && ligne.zone === consigne.zone;
     return z.libelle + ' ' + z.bas + '-' + z.haut + (bloc ? ' · bloc' : '');
@@ -9850,15 +9849,12 @@
   }
 
   // 27/11/2026 (SÉCURITÉ, I282, décision du fondateur) — QUI NE REÇOIT JAMAIS LA CARTE VERS LOURD (« Passer à 3-5 reps » en Mix, au schéma ; la règle de bord, des simples ou doubles vers 3-5, va vers MOINS lourd et reste ouverte). UNE fonction, lue par le plan (`marchesIsolees`) et par l'invariant (`verifierSansLourd`, qui la recalcule depuis les entrées) :
-  //   · `menagee` : l'exercice charge une zone à ménager (le profil, `zonesMenagees`), choisie ou non par la personne : proposer le lourd à une zone
-  //     que la personne ménage contredit 187 (A4) et I75 ;
   //   · `protegee` : la population protégée (`populationProtegee` : 65 ans et plus connus, débutant, objectif Forme).
   //   · `menager` (01/12/2026, déc. 103, I291) : le réglage « Me ménager » (`prudence(o).menager`). Il ferme AUSSI la carte de bord (« Passer à 3-5 reps » depuis des simples ou doubles,
   //     après six séances sans monter), que les deux autres raisons laissent ouverte : le plan l'interroge seul (`{ menager }`) pour cette carte-là.
-  // Rend la raison (`'menagee'` d'abord, `'protegee'`, `'menager'`), ou `null`. Un seul sens : elle n'ouvre rien, elle ne ferme que la carte vers 3-5 reps.
+  // Rend la raison (`'protegee'` d'abord, `'menager'`), ou `null`. Un seul sens : elle n'ouvre rien, elle ne ferme que la carte vers 3-5 reps.
   function versLourdInterdit(o) {
     var x = o || {};
-    if (x.menagee === true) return 'menagee';
     if (x.protegee === true) return 'protegee';
     if (x.menager === true) return 'menager';
     return null;
@@ -11950,42 +11946,12 @@
   // Les silences DU moteur (première fois, pas de palier) sont autre chose :
   // une consigne à l'état `silence`, avec sa seule phrase grise.
   function consigneDExercice(groupes, etat, avant, options) {
-    // 193-3 (MOTEUR §9.29) — UNE ZONE À MÉNAGER PRIME SUR LA ZONE DE LA ROUTINE, comme sur une correction ou une déduction : un
-    // exercice qui charge une zone à ménager dont la ligne de routine dit Lourd garde la règle de ménagement (aucune série lourde).
-    // La zone de plan est suspendue (rien n'est écrit : la ligne de routine reste Lourd) ; le plan le dit (`suspendue`).
-    var planSuspendu = null;
-    if (options && options.menagee === true && options.zonePlan === 'lourd') {
-      planSuspendu = { zone: 'lourd', mode: 'suspendue', n: 0, perimee: false, suspendue: true,
-        origine: options.zonePlanOrigine === 'aujourdhui' ? 'aujourdhui' : 'routine' };
-      options = Object.assign({}, options, { zonePlan: null });
-    }
-    var r = consigneDExerciceMenagee(groupes, etat, avant, options);
+    var r = avecDebutant(options, function () { return consigneDExerciceCalcul(groupes, etat, avant, options); });
     if (options && options.grosseSerie === true && r && r.consigne) {
       r = Object.assign({}, r, { consigne: Object.assign({}, r.consigne, { fondement: Object.assign({}, r.consigne.fondement, { grosseSerie: true }) }) });
     }
-    if (planSuspendu !== null && r && r.consigne) {
-      r = Object.assign({}, r, { plan: planSuspendu, etiquette: etiquetteZone(r.consigne, options.ligneDeZone, planSuspendu) });
-    }
     return r;
   }
-  function consigneDExerciceMenagee(groupes, etat, avant, options) {
-    var r = avecDebutant(options, function () { return consigneDExerciceCalcul(groupes, etat, avant, options); });
-    // 187 (A4) — UNE ZONE À MÉNAGER : l'exercice qui la charge (`options.menagee`, lue par l'app dans le profil et la table du
-    // générateur) ne reçoit AUCUNE série lourde. Quand la zone qu'il aurait est Lourd (3-5 reps) et que la personne n'en a
-    // pas choisi une autre (`options.correction`), il prend Mix (6-8) — par le chemin d'une zone choisie (le report de
-    // charge, §9.10), et le fondement le dit (`menagee`). Une zone choisie par la personne reste la sienne : le moteur
-    // propose, elle décide.
-    if (options && options.menagee === true && !options.correction && !options.zonePlan && r && r.consigne && r.consigne.zone === 'lourd') {
-      var o2 = Object.assign({}, options, { correction: ZONE_SANS_LOURD, menagee: false, zoneAMenager: true });   // Q4 : la zone à ménager reste dite à la règle du gros cran
-      var r2 = avecDebutant(o2, function () { return consigneDExerciceCalcul(groupes, etat, avant, o2); });
-      if (r2 && r2.consigne && r2.consigne.zone && r2.consigne.zone !== 'lourd') {
-        r2.consigne = Object.assign({}, r2.consigne, { fondement: Object.assign({}, r2.consigne.fondement, { menagee: true }) });
-        return r2;
-      }
-    }
-    return r;
-  }
-  var ZONE_SANS_LOURD = 'mix';
   // 228 — la grosse série d'un bloc Hypertrophie se suit sur UNE série : de chaque séance, le moteur ne garde que la plus lourde
   // série de travail (les reculs et les autres séries de travail sortent ; les chauffes restent). Pure, rend des copies.
   function groupesDeLaGrosseSerie(groupes) {
@@ -12073,8 +12039,8 @@
         lestReponse: o.lestReponse, lestPossible: o.lestPossible, salle: o.salle || null, rallonge: o.rallonge || null, echelle: o.echelle === true,
         // 02/12/2026 — l'exercice est une ISOLATION (l'app le lit sur le catalogue) : le plancher du gros cran est 8, pas 6 (MOTEUR §9.7).
         isolation: o.isolation === true,
-        // Q4 (I293) — la zone à ménager de l'exercice (`menagee`, ou `zoneAMenager` quand la règle de ménagement a déjà repris la main) et « Retenter » (le geste de la séance).
-        zoneAMenager: o.menagee === true || o.zoneAMenager === true, retenter: o.retenter === true,
+        // « Retenter » (le geste de la séance).
+        retenter: o.retenter === true,
         plancherDesChutes: true });   // §9.2 ter : le plancher de la dernière série ne vit que dans CETTE consigne (jamais le compteur, le bord, `consigneDeLaSeance`)
     // §9.10 (53-1) — LA ZONE A CHANGÉ depuis la dernière séance : la charge se
     // reporte (la plus basse de la charge déjà tenue et de l'estimation, au bas
@@ -12987,7 +12953,7 @@
   //   sans lest ni aide), lest (lesté), pompes (une pompe : pas de chauffe à part), reps (les reps visées de la 1re ligne de travail),
   //   duCoach (un exercice d'un programme du coach : il choisit ses chauffes), menagee, forme, peuDeTemps, silence, ajoutees (les séances
   //   d'affilée où la personne a ajouté ses chauffes), muscle (son libellé), cran, sol, salle, deja_sollicite }.
-  // Rend { mode: 'rien' | 'proposer' | 'auto' | 'demande', raison: 'muscle' | 'zone' | 'forme' | 'programme' | 'demande' | null, situation,
+  // Rend { mode: 'rien' | 'proposer' | 'auto' | 'demande', raison: 'muscle' | 'forme' | 'programme' | 'demande' | null, situation,
   //   reference, lignes: [[charge, reps]], phrase, pourquoi, annulable, programme }. `lignes` est vide quand il n'y a rien à proposer.
   // Les charges et les reps viennent TOUTES de `monteeDeChauffe` (I244), hors la série légère d'une isolation en tête de séance.
   function propositionDeChauffes(entree) {
@@ -13012,15 +12978,14 @@
     // accepter) ; sous 60 % du max estimé, rien (inchangé).
     else if (e.duCoach === true && !sousLeSeuil) raison = 'programme';
     else if (e.premier === true && !sousLeSeuil) raison = 'muscle';
-    else if (e.menagee === true) raison = 'zone';
     else if (e.forme === true) raison = 'forme';
     if (!raison) return rien;
-    // 7. (253-X1) UNE ISOLATION DONT LES MUSCLES ONT DÉJÀ ÉTÉ TRAVAILLÉS par un exercice précédent de la séance : rien, sauf zone à ménager.
-    if (!demande && e.isolation === true && e.premierExercice !== true && e.dejaTravaille === true && e.menagee !== true) return rien;
-    // 5. peu de temps (règle 7 de `monteeDeChauffe`) : rien sur une isolation (sauf zone à ménager) ni au poids du corps ; au lesté, la série
+    // 7. (253-X1) UNE ISOLATION DONT LES MUSCLES ONT DÉJÀ ÉTÉ TRAVAILLÉS par un exercice précédent de la séance : rien.
+    if (!demande && e.isolation === true && e.premierExercice !== true && e.dejaTravaille === true) return rien;
+    // 5. peu de temps (règle 7 de `monteeDeChauffe`) : rien sur une isolation ni au poids du corps ; au lesté, la série
     //    au poids du corps seule. La demande, elle, en garde.
     var seule = e.peuDeTemps === true;
-    if (!demande && seule && (nature === 'corps' || e.isolation === true) && e.menagee !== true) return rien;
+    if (!demande && seule && (nature === 'corps' || e.isolation === true)) return rien;
     var lignes = [], situation, m = null;
     if (nature !== 'charge') {
       situation = nature;
@@ -13032,8 +12997,8 @@
       if (ci !== null && ci > 0 && ci < ref - 1e-9) lignes = [[ci, CHAUFFE_ISOLATION.reps]];
     } else {
       situation = 'paliers';
-      // « Déjà sollicité » ne retire rien à une chauffe proposée pour une zone à ménager ou en Forme (raisons qui ne tiennent pas au muscle).
-      var dejaLu = raison === 'zone' || raison === 'forme' ? false : e.deja_sollicite === true;
+      // « Déjà sollicité » ne retire rien à une chauffe proposée en Forme (une raison qui ne tient pas au muscle).
+      var dejaLu = raison === 'forme' ? false : e.deja_sollicite === true;
       m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, isolation: false, deja_sollicite: dejaLu }));
       lignes = m.marches.filter(function (q) { return q.charge !== null; }).map(function (q) { return [q.charge, q.reps]; });
     }
@@ -13064,8 +13029,7 @@
     if (q.raison === 'muscle') {
       pourquoi = 'Premier exercice de la séance sur ce muscle' + (q.muscle ? ' (' + q.muscle + ')' : '') +
         (q.max ? ', et tu montes au-dessus de ' + nombreFr(CHAUFFE_SEUIL_MAX * 100, regle('constante')) + ' % de ta force estimée' : '') + '.';
-    } else if (q.raison === 'zone') pourquoi = 'Ce que tu ménages passe par cet exercice : tu montes doucement.';
-    else if (q.raison === 'demande') pourquoi = 'Tu as demandé une chauffe.';
+    } else if (q.raison === 'demande') pourquoi = 'Tu as demandé une chauffe.';
     else if (q.raison === 'programme') pourquoi = 'Dans le programme que je t’ai construit, je choisis tes chauffes.';
     else pourquoi = 'En objectif Forme, on monte doucement dans la charge.';
     // 15/11/2026 (§9.41 bis, règle 12) — d'où vient la charge, quand la saisie diffère du plan.
@@ -13111,11 +13075,11 @@
   // 02/12/2026 (I292, déc. 102 et 123) — CE QU'UNE LIGNE DÉGRESSIVE DEMANDE, UNE FONCTION : `{ vide: true }` (le coach ne la remplit pas), `{ reserve: N }` (remplie, « N en réserve ») ou
   // `{ reserve: null }` (remplie, « jusqu'au bout »). La case la plus prudente gagne : vide > N en réserve > jusqu'au bout.
   //   `plancher` : `plancherDeBarre(cleDePlancher(…))` de l'exercice (un nombre : une barre ; `null` : pas une barre) ;
-  //   `protegee` (65 ans et plus connus, débutant, Forme), `menager` (« Me ménager ») et `menagee` (une zone à ménager : le prédicat d'I282) ferment ; `reglage` : `'franc'` ouvre la barre seulement.
+  //   `protegee` (65 ans et plus connus, débutant, Forme), `menager` (« Me ménager ») ferment ; `reglage` : `'franc'` ouvre la barre seulement.
   // À la barre : vide, sauf « Me pousser » d'une personne ni protégée ni à ménager : remplie au plancher de la barre (1, et 2 au soulevé). Hors barre : N = 2 pour qui est protégé ou à ménager.
   function regleDeLaDegressive(o) {
     var x = o || {};
-    var ferme = x.protegee === true || x.menager === true || x.menagee === true;
+    var ferme = x.protegee === true || x.menager === true;
     var plancher = nombre(x.plancher);
     if (plancher !== null) return ferme || x.reglage !== 'franc' ? { vide: true } : { vide: false, reserve: plancher };
     return { vide: false, reserve: ferme ? RESERVE_PLANCHER : null };
@@ -13660,10 +13624,6 @@
   function pourquoiPlan(plan) {
     var z = plan ? zoneParCle(plan.zone) : null;
     if (z === null) return null;
-    if (plan.suspendue === true) {
-      return (plan.origine === 'aujourdhui' ? 'Tu as choisi ' + z.libelle + ' pour aujourd\u2019hui\u00a0; ' : 'Ta routine fixe cet exercice en ' + z.libelle + '\u00a0; ') +
-        'il charge une zone que tu m\u2019as demandé de ménager, alors je la mets en pause\u00a0: pas de série lourde. Rien n\u2019est changé dans ta routine.';
-    }
     var tete = plan.origine === 'aujourdhui'
       ? 'Tu as choisi ' + z.libelle + ' pour aujourd\u2019hui seulement\u00a0; ta routine ne change pas.'
       : 'Ta routine fixe cet exercice en ' + z.libelle + '.';
@@ -13768,30 +13728,22 @@
   var MOBILITE_CONSIGNE = 'Sans douleur : une tension nette, pas plus.';
   var MOBILITE_REFUS_CLE = '__mobilite';   // la clé de la mémoire des « Non merci » (celle des chauffes, `Plan.refuserChauffes`)
   var MOBILITE_ZONES = {
-    chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', menagee: null, muscles: ['mollets'],
+    chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', muscles: ['mollets'],
       tenus: ['etirement_mollet_mur', 'etirement_soleaire'], enMouvement: ['flexion_cheville_genou_mur', 'mobilite_cheville_elastique'],
       sert: [{ re: /^squat/, nom: 'squat' }] },
-    hanches: { libelle: 'Hanches', accord: 'Ta hanche', menagee: 'hanche', muscles: ['fessiers', 'adducteurs', 'abducteurs'],
+    hanches: { libelle: 'Hanches', accord: 'Ta hanche', muscles: ['fessiers', 'adducteurs', 'abducteurs'],
       tenus: ['pigeon', 'hanches_90_90', 'etirement_fessier_4', 'etirement_flechisseurs_hanche', 'papillon'],
       enMouvement: ['rotations_controlees_hanche', 'cercles_hanches', 'accroupi_profond'], sert: [{ re: /^squat/, nom: 'squat' }, { re: /^souleve_de_terre/, nom: 'soulevé' }] },
-    ischios: { libelle: 'Ischios', accord: 'Tes ischios', menagee: null, muscles: ['ischio_jambiers'],
+    ischios: { libelle: 'Ischios', accord: 'Tes ischios', muscles: ['ischio_jambiers'],
       tenus: ['etirement_ischios', 'etirement_ischios_allonge_elastique'], enMouvement: ['balances_jambe'], sert: [] },
-    quadriceps: { libelle: 'Quadriceps', accord: 'Tes quadriceps', menagee: 'genou', muscles: ['quadriceps'],
+    quadriceps: { libelle: 'Quadriceps', accord: 'Tes quadriceps', muscles: ['quadriceps'],
       tenus: ['etirement_quadriceps_debout', 'etirement_quadriceps_mur'], enMouvement: ['fente_rotation_worlds_greatest'], sert: [] },
-    epaules: { libelle: 'Épaules', accord: 'Tes épaules', menagee: 'epaule', muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur', 'pectoraux'],
+    epaules: { libelle: 'Épaules', accord: 'Tes épaules', muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur', 'pectoraux'],
       tenus: ['etirement_epaule_bras_croise', 'etirement_dormeur', 'etirement_pectoraux_porte', 'etirement_triceps'],
       enMouvement: ['rotations_controlees_epaule', 'passage_epaules_baton', 'passage_epaules_elastique'], sert: [{ re: /^developpe_militaire/, nom: 'militaire' }, { re: /^traction/, nom: 'tractions' }] },
-    haut_du_dos: { libelle: 'Haut du dos', accord: 'Ton haut du dos', menagee: 'dos', muscles: ['haut_du_dos', 'trapezes', 'grand_dorsal'],
+    haut_du_dos: { libelle: 'Haut du dos', accord: 'Ton haut du dos', muscles: ['haut_du_dos', 'trapezes', 'grand_dorsal'],
       tenus: ['etirement_grand_dorsal', 'etirement_grand_dorsal_banc', 'sphinx'],
       enMouvement: ['rotation_thoracique_livre_ouvert', 'rotation_thoracique_quatre_pattes', 'chat_vache'], sert: [{ re: /^squat/, nom: 'squat' }, { re: /^developpe_militaire/, nom: 'militaire' }] }
-  };
-  // Les articulations qu'un exercice charge (les clés des zones à ménager) : le choix passe au suivant de la liste de la zone.
-  var MOBILITE_CHARGE = {
-    pigeon: ['genou', 'hanche'], etirement_ischios: ['dos'], papillon: ['genou'], etirement_flechisseurs_hanche: ['genou'], etirement_quadriceps_mur: ['genou'],
-    etirement_quadriceps_debout: ['genou'], accroupi_profond: ['genou'], fente_rotation_worlds_greatest: ['genou'],
-    etirement_dormeur: ['epaule'], etirement_pectoraux_porte: ['epaule'], etirement_epaule_bras_croise: ['epaule'],
-    etirement_triceps: ['epaule', 'coude'], passage_epaules_baton: ['epaule'], passage_epaules_elastique: ['epaule'],
-    rotations_controlees_epaule: ['epaule'], sphinx: ['dos']
   };
   var MOBILITE_UNILATERAL = ['pigeon', 'etirement_flechisseurs_hanche', 'etirement_quadriceps_debout', 'etirement_quadriceps_mur',
     'etirement_mollet_mur', 'etirement_soleaire', 'etirement_ischios', 'etirement_fessier_4', 'etirement_dormeur',
@@ -13824,12 +13776,10 @@
   function minutesUneSerie(slug) { return dureeDeMobilite(slug) * coteDeMobilite(slug) / 60; }
   function arrondiMin(x) { return Math.round(x * 10) / 10; }
 
-  // Le choix d'un exercice pour une zone : le premier de la liste qui ne charge aucune articulation à ménager.
-  function exercicesDeLaZone(zone, liste, evite, deja) {
+  // Les exercices d'une zone, dans l'ordre de sa liste, sans ceux que la séance a déjà posés.
+  function exercicesDeLaZone(zone, liste, deja) {
     var t = MOBILITE_ZONES[zone];
-    return (liste === 'enMouvement' ? t.enMouvement : t.tenus).filter(function (s) {
-      return (deja || []).indexOf(s) < 0 && !(MOBILITE_CHARGE[s] || []).some(function (a) { return (evite || []).indexOf(a) >= 0; });
-    });
+    return (liste === 'enMouvement' ? t.enMouvement : t.tenus).filter(function (s) { return (deja || []).indexOf(s) < 0; });
   }
   // 200-1 — le nom français de chaque exercice de mobilité : le repli quand le catalogue local ne le porte pas (jamais un identifiant à l'écran).
   var MOBILITE_NOMS = {
@@ -13852,21 +13802,18 @@
 
   // Le bloc de mobilité d'une séance (§9.31). Pur ; appelé par `planDeSeance` seulement.
   //   entree : { zones (profiles.zones_raides : `null` = pas répondu, `[]` = aucune), faites ({ zone: minutes de la semaine }),
-  //              muscles (les primaires de la séance), slugs (ceux de la séance), menager (zones à ménager du profil),
-  //              douleurs (zones à ménager touchées par un « J'ai mal » récent), debutee (une série est déjà faite) }
-  //   sortie : { fin: { zones, minutes, consigne, kine } | null, avant: { zones, minutes, consigne } | null }
+  //              muscles (les primaires de la séance), slugs (ceux de la séance), debutee (une série est déjà faite) }
+  //   sortie : { fin: { zones, minutes, consigne } | null, avant: { zones, minutes, consigne } | null }
   function blocDeMobilite(entree) {
     var e = entree || {};
     var zones = zonesRaidesConnues(e.zones);
     var vide = { fin: null, avant: null };
     if (!zones || !zones.length) return vide;
-    var menager = (e.menager || []);
     var faites = e.faites || {};
     var muscles = e.muscles || [], slugs = e.slugs || [];
-    var kine = [], retenues = [];
+    var retenues = [];
     zones.forEach(function (z) {
       var t = MOBILITE_ZONES[z];
-      if (t.menagee && menager.indexOf(t.menagee) >= 0) { var pluriel = /^Tes /.test(t.accord); kine.push(t.accord + (pluriel ? ' sont' : ' est') + ' à ménager : pour ' + (pluriel ? 'les ' : 'l’') + 'étirer, demande l’avis d’un kiné.'); return; }   // b2 (6) : « Tes épaules … pour les étirer »
       var fait = Number(faites[z]) > 0 ? Number(faites[z]) : 0;
       if (fait >= MOBILITE_CIBLE_MIN) return;
       var servie = t.muscles.some(function (m) { return muscles.indexOf(m) >= 0; });
@@ -13879,7 +13826,7 @@
       var reste = MOBILITE_CIBLE_MIN - r.fait;
       var cible = Math.min(MOBILITE_ZONE_MIN, reste);
       var lignes = [], total = 0, pris = [];
-      var choix = exercicesDeLaZone(r.zone, 'tenus', menager, pris);
+      var choix = exercicesDeLaZone(r.zone, 'tenus', pris);
       for (var k = 0; k < choix.length && total < cible - 0.05 && lignes.length < 2; k++) {
         var un = minutesUneSerie(choix[k]);
         var n = Math.max(1, Math.min(MOBILITE_SERIES_MAX, Math.ceil((cible - total) / un - 1e-9)));
@@ -13892,18 +13839,17 @@
                  fait: r.fait, apres: arrondiMin(r.fait + total), cible: MOBILITE_CIBLE_MIN });
     });
     var sortie = { fin: null, avant: null };
-    if (fin.length || kine.length) {
-      sortie.fin = { zones: fin, minutes: arrondiMin(fin.reduce(function (a, z) { return a + z.minutes; }, 0)), consigne: MOBILITE_CONSIGNE, kine: kine };
+    if (fin.length) {
+      sortie.fin = { zones: fin, minutes: arrondiMin(fin.reduce(function (a, z) { return a + z.minutes; }, 0)), consigne: MOBILITE_CONSIGNE };
     }
-    // Avant la séance : du mouvement seulement, pour une zone raide qui sert un exercice du jour (jamais une zone à ménager).
+    // Avant la séance : du mouvement seulement, pour une zone raide qui sert un exercice du jour .
     if (!e.debutee) {
       for (var i = 0; i < zones.length && !sortie.avant; i++) {
         var t2 = MOBILITE_ZONES[zones[i]];
-        if (t2.menagee && menager.indexOf(t2.menagee) >= 0) continue;
         var sert = null;
         slugs.forEach(function (s) { t2.sert.forEach(function (x) { if (!sert && x.re.test(s)) sert = x.nom; }); });
         if (!sert) continue;
-        var ch = exercicesDeLaZone(zones[i], 'enMouvement', menager, [])[0];
+        var ch = exercicesDeLaZone(zones[i], 'enMouvement', [])[0];
         if (!ch) continue;
         var nSeries = Math.max(1, Math.round(MOBILITE_AVANT_MIN * 60 / (MOBILITE_AVANT_S * (MOBILITE_UNILATERAL.indexOf(ch) >= 0 ? 2 : 1))));
         var ligne = ligneDeMobilite(ch, Math.min(nSeries, 2));
@@ -14387,7 +14333,7 @@
     return a >= AGE_PLAFOND_BAS;
   }
   var FORME_PUISSANCE_PHRASE = 'Monte vite, descends en contrôlant.';
-  var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge légère, montée vite, descendue en contrôlant.';
+  var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge modérée (30 à 70 % de ton max), montée vite, descendue en contrôlant.';
   // SEC-18 (décision 84, 02/12/2026) — LA phrase d'alerte de la Forme : les signes, « à l'effort ou juste après », s'arrêter et consulter. Source :
   // les « 10 règles d'or » du Club des Cardiologues du Sport (Profil › À propos › Crédits). Aucun diagnostic, aucun âge. UNE phrase, lue par `vueDeLaSemaineForme`.
   var FORME_ALERTE_PHRASE = 'Douleur ou gêne dans la poitrine, essoufflement inhabituel, palpitations, malaise : si ça arrive à l’effort ou juste après, arrête-toi et consulte un médecin.';
@@ -14538,9 +14484,7 @@
     { cle: 'figure', mot: 'Figure',
       phrase: 'Un exercice qui se tient en secondes (planche, front lever) : on compte la durée, pas les reps.' },
     { cle: 'rest_pause', mot: 'Rest-pause',
-      phrase: 'Des mini-séries à la même charge que ta série de travail, juste après elle : une dégressive à la même charge se lit ainsi.' },
-    { cle: 'zone_a_menager', mot: 'À ménager',
-      phrase: 'Une articulation que tu m’as demandé de ménager : pas de série lourde sur les exercices qui la chargent.' }
+      phrase: 'Des mini-séries à la même charge que ta série de travail, juste après elle : une dégressive à la même charge se lit ainsi.' }
   ];
   // Le lexique, chaque mot avec ses sources résolues.
   function lexique() {
@@ -14753,7 +14697,6 @@
     else if (lettre === 'E') fourchette = rateFourchette(faites - 1, faites);
     else fourchette = rateFourchette(faites - 1, Math.min(vise, faites + 1));
     var leviers = [];
-    var menage = c.zoneAMenager === true;
     var tient = !baisse && !corps;
     if (tient && (lettre === 'A' || lettre === 'C' || lettre === 'D') && c.peuDeTemps !== true) leviers.push('repos');
     // Me pousser et la force : on protège la charge par le repos, puis par la dégressive ; jamais en Prudent,
@@ -14761,7 +14704,7 @@
     // Lot E, A5 (20/11/2026, MOTEUR §9.39, §14.8, I238) : la dégressive seulement sur une isolation où `degressivePossible` la permet
     // (`c.peutDegressive`, calculé par le plan) ; la 3e branche (la dégressive des haltères polyarticulaires, sans filtre de zone ni de
     // phase) est supprimée : sans dégressive permise, la réaction garde sa phrase, sans levier de poussée.
-    if (tient && !prudent && !menage && (reg === 'franc' || protege) && (sous || ecart >= 2 || echec)) {
+    if (tient && !prudent && (reg === 'franc' || protege) && (sous || ecart >= 2 || echec)) {
       if (c.isolation === true && c.peutDegressive === true) leviers.push('degressive');
     }
     if (baisse) leviers.push('prendre');
@@ -15019,7 +14962,7 @@
     FORME_REPERES_PHRASE: FORME_REPERES_PHRASE, plusDe65Ans: plusDe65Ans, exerciceDePuissance: exerciceDePuissance,
     // 194-1 (§9.31) — la mobilité en fin de séance : une table, un bloc, des phrases.
     ZONES_RAIDES: ZONES_RAIDES, MOBILITE_ZONES: MOBILITE_ZONES, MOBILITE_CIBLE_MIN: MOBILITE_CIBLE_MIN, MOBILITE_CONSIGNE: MOBILITE_CONSIGNE,
-    MOBILITE_REFUS_CLE: MOBILITE_REFUS_CLE, MOBILITE_POURQUOI_AVANT: MOBILITE_POURQUOI_AVANT, MOBILITE_CHARGE: MOBILITE_CHARGE, MOBILITE_NOMS: MOBILITE_NOMS,
+    MOBILITE_REFUS_CLE: MOBILITE_REFUS_CLE, MOBILITE_POURQUOI_AVANT: MOBILITE_POURQUOI_AVANT, MOBILITE_NOMS: MOBILITE_NOMS,
     MOBILITE_TENUE_MIN_S: MOBILITE_TENUE_MIN_S, MOBILITE_TENUE_MAX_S: MOBILITE_TENUE_MAX_S,
     zonesRaidesConnues: zonesRaidesConnues, exerciceDeMobilite: exerciceDeMobilite, zoneDeMobilite: zoneDeMobilite,
     dureeDeMobilite: dureeDeMobilite, coteDeMobilite: coteDeMobilite, blocDeMobilite: blocDeMobilite, mobiliteTitre: mobiliteTitre,
@@ -15072,7 +15015,7 @@
     reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
-    ZONE_SANS_LOURD: ZONE_SANS_LOURD, calagePremiereFois: calagePremiereFois, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
+    calagePremiereFois: calagePremiereFois, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,

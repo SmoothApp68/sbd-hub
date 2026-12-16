@@ -1896,7 +1896,7 @@
   // (niveau `C`) ; sans repère, le lien dit seulement « conseillé » (cité par la plupart des spécialistes lus, fourchettes de 5 à 15
   // selon l'auteur, aucun seuil commun). Un conseil, jamais un blocage : rien ici ne retire une marche ni n'en interdit une.
   // `note` : ce que disent les sources, mot pour mot de la recherche (recherche/echelles-liens/RESULTAT-1.md).
-  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
+  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun ; ces repères valent pour le muscle-up kipping';
   var LIENS_DE_FIGURES = Object.freeze({
     muscle_up: { nom: 'Muscle-up', liens: [
       { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL },
@@ -3888,17 +3888,28 @@
       var slug = se.series[indice].exercise_slug;
       var cle = function (liste, k) {
         var x = se.series[k], c = valeurNumerique(x, 'charge_kg'), r = valeurNumerique(x, 'reps');
-        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r), k];
+        // Sans charge ni reps (course, rameur, gainage) l'égalité se joue sur la durée, puis la distance (plus = mieux), puis l'allure
+        // (plus bas = mieux, lue sur le record `allure` de la série) : le meilleur intervalle porte la médaille, pas le premier fait.
+        var d = valeurNumerique(x, 'duree_s'), m = valeurNumerique(x, 'distance_m');
+        var al = null;
+        liste.forEach(function (rec) { if (rec.type === 'allure' && (al === null || rec.valeur < al)) al = rec.valeur; });
+        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r),
+                -(d === null ? 0 : d), -(m === null ? 0 : m), al === null ? Infinity : al, k];
       };
+      var sortes = function (liste) { return liste.map(function (x) { return x.type; }); };
+      // La durée, la distance et l'allure ne départagent que deux séries qui battent au moins UNE même sorte de record (deux durées, deux allures) :
+      // une allure et une durée sont deux exploits différents, la première série du jour garde alors la médaille comme avant.
+      var seul = function (a, comparables) { return comparables ? a : a.slice(0, 3).concat(a.slice(6)); };
       var moi = cle(res.records, indice), perdu = false;
       se.series.forEach(function (x, k) {
         if (perdu || k === indice || !x || x.exercise_slug !== slug) return;
         var autre = recordsBattus(historique, seance, k, options).records;
         if (!autre.length) return;
-        var a = cle(autre, k);
+        var propres = sortes(res.records), comparables = sortes(autre).some(function (t) { return propres.indexOf(t) >= 0; });
+        var a = seul(cle(autre, k), comparables), m = seul(moi, comparables);
         for (var i = 0; i < a.length; i++) {
-          if (a[i] < moi[i]) { perdu = true; return; }
-          if (a[i] > moi[i]) return;
+          if (a[i] < m[i]) { perdu = true; return; }
+          if (a[i] > m[i]) return;
         }
       });
       if (perdu) return { records: [] };

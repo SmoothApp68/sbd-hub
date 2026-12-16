@@ -792,17 +792,9 @@
   }
   function dessiner(ctx, e, an) {
     var X = 90, L = IMG_L - 2 * X, y = 300;
-    // `e.sansFond` (la vidéo, 16/12/2026) : le CALQUE du texte seul, sur transparent — le fond (dégradé + image 3D) est posé image par image par l'hôte.
-    if (!e.sansFond) {
-      var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
-      fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
-      ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
-    }
-    // BILANS-V2 §9 — la photo d'un écran 3D : son DERNIER plan (rendu par le document-écran) en fond, recadré « cover » ; le texte par-dessus.
-    if (e.fond3d && !e.sansFond) {
-      var f3 = e.fond3d, k3 = Math.max(IMG_L / f3.w, IMG_H / f3.h);
-      ctx.drawImage(f3.img, (IMG_L - f3.w * k3) / 2 + f3.x * k3, (IMG_H - f3.h * k3) / 2 + f3.y * k3, f3.cw * k3, f3.ch * k3);
-    }
+    var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
+    fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
+    ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
     ctx.textBaseline = 'alphabetic';
     var ecrire = function (t, poids, taille, couleur, interligne) {
       ctx.font = police(poids, taille); ctx.fillStyle = couleur;
@@ -887,13 +879,22 @@
   }
   // Rend une promesse du `Blob` PNG de l'écran.
   // `fond` (facultatif, la photo d'un écran 3D) : `{ png, w, h, x, y, cw, ch }` rendu par le document-écran ; sans image lisible, l'image 2D d'avant.
-  function fondDeLaPhoto(fond) {
-    if (!fond || !fond.png || typeof racine.Image !== 'function') return Promise.resolve(null);
+  function chargerImage(url) {
+    if (!url || typeof racine.Image !== 'function') return Promise.resolve(null);
     return new Promise(function (ok) {
       var im = new racine.Image();
-      im.onload = function () { ok(Object.assign({}, fond, { img: im })); };
+      im.onload = function () { ok(im); };
       im.onerror = function () { ok(null); };
-      im.src = fond.png;
+      im.src = url;
+    });
+  }
+  // 17/12/2026 (retour d'Aurélien : « la photo, c'est l'image finale de l'écran ») : `fond.png` est le canevas 3D (fondu comme dans l'écran) et
+  // `fond.texte` le texte de l'écran TEL QU'IL S'AFFICHE (rendu par l'écran lui-même, `THBilanEcran.texteEnImage`) ; les deux se posent sur le fond
+  // de la photo, l'écran entier visible (jamais recadré). Sans `texte` lisible : le 3D seul, jamais un texte refait.
+  function fondDeLaPhoto(fond) {
+    if (!fond || !fond.png) return Promise.resolve(null);
+    return Promise.all([chargerImage(fond.png), chargerImage(fond.texte)]).then(function (r) {
+      return r[0] ? Object.assign({}, fond, { img: r[0], texteImg: r[1] }) : null;
     });
   }
   function image(e, an, fond) {
@@ -902,29 +903,24 @@
     var ctx = c.getContext('2d');
     var pret = racine.document.fonts && racine.document.fonts.load ? racine.document.fonts.load(police(900, 100)).catch(function () {}) : Promise.resolve();
     return Promise.all([pret, fondDeLaPhoto(fond)]).then(function (r) {
-      dessiner(ctx, r[1] ? Object.assign({}, e, { fond3d: r[1] }) : e, an);
+      if (r[1]) posterLeFond(ctx, IMG_L, IMG_H, { bmp: r[1].img, w: r[1].w, h: r[1].h, x: r[1].x, y: r[1].y, cw: r[1].cw, ch: r[1].ch }, r[1].texteImg);
+      else dessiner(ctx, e, an);
       return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
     });
   }
-  // LA VIDÉO (16/12/2026) — le calque du texte d'un écran (1080 × 1920, transparent) : le MÊME texte que la photo (`dessiner`), dessiné une fois ;
-  // l'hôte (`bilan3d.js`) pose chaque image 3D sous lui. Le fond dégradé et le cadrage « cover » se partagent avec la photo (`posterLeFond`).
-  function calqueDuTexte(e, an) {
-    var c = racine.document.createElement('canvas');
-    c.width = IMG_L; c.height = IMG_H;
-    var ctx = c.getContext('2d');
-    var pret = racine.document.fonts && racine.document.fonts.load ? racine.document.fonts.load(police(900, 100)).catch(function () {}) : Promise.resolve();
-    return pret.then(function () { dessiner(ctx, Object.assign({}, e, { sansFond: true }), an); return c; });
-  }
-  // Pose le fond d'une image de la vidéo : le dégradé de la photo, puis l'image 3D `cadre` (`{ bmp, w, h, x, y, cw, ch }`) recadrée « cover ».
-  function posterLeFond(ctx, largeur, hauteur, cadre) {
+  // LA VIDÉO et LA PHOTO — le fond d'une image : le dégradé de la photo, puis l'écran ENTIER (jamais recadré : il tient dans la hauteur, les côtés
+  // gardent le dégradé), en deux couches du même cadre : l'image 3D `cadre` (`{ bmp, w, h, x, y, cw, ch }`, fondue comme dans l'écran) et le texte
+  // `texte` (une image ou un bitmap de la taille `cadre.w × cadre.h`, rendu par l'écran).
+  function posterLeFond(ctx, largeur, hauteur, cadre, texte) {
     var k = largeur / IMG_L;
     ctx.save(); ctx.scale(k, k);
     var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
     fond.addColorStop(0, '#1d232a'); fond.addColorStop(1, PALETTE.acier);
     ctx.fillStyle = fond; ctx.fillRect(0, 0, IMG_L, IMG_H);
-    if (cadre && cadre.bmp) {
-      var k3 = Math.max(IMG_L / cadre.w, IMG_H / cadre.h);
-      ctx.drawImage(cadre.bmp, (IMG_L - cadre.w * k3) / 2 + cadre.x * k3, (IMG_H - cadre.h * k3) / 2 + cadre.y * k3, cadre.cw * k3, cadre.ch * k3);
+    if (cadre && cadre.w && cadre.h) {
+      var k3 = Math.min(IMG_L / cadre.w, IMG_H / cadre.h), ox = (IMG_L - cadre.w * k3) / 2, oy = (IMG_H - cadre.h * k3) / 2;
+      if (cadre.bmp) ctx.drawImage(cadre.bmp, ox + cadre.x * k3, oy + cadre.y * k3, cadre.cw * k3, cadre.ch * k3);
+      if (texte) ctx.drawImage(texte, ox, oy, cadre.w * k3, cadre.h * k3);
     }
     ctx.restore();
   }
@@ -1140,7 +1136,6 @@
         partager: function (e, fond) {
           return partager(e, an, cle, fond).then(function (r) { etat.partages.push({ cle: e.cle, issue: r }); hote.dataset.partages = String(etat.partages.length); return r; });
         },
-        calque: function (e) { return calqueDuTexte(e, an); },
         poserLeFond: posterLeFond,
         partagerVideo: function (e, blob) {
           return partagerVideo(blob, an, cle, e).then(function (r) { etat.partages.push({ cle: e.cle, issue: r, video: true }); hote.dataset.partages = String(etat.partages.length); return r; });

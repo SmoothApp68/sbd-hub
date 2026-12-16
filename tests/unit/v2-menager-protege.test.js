@@ -172,7 +172,6 @@ describe('I291 — le schéma Mix → Lourd', () => {
   });
   test('la fonction du moteur : « menager » est la dernière raison, et seule elle ferme la carte de bord', () => {
     expect(M.versLourdInterdit({ menager: true })).toBe('menager');
-    expect(M.versLourdInterdit({ menagee: true, menager: true })).toBe('menagee');
     expect(M.versLourdInterdit({ protegee: true, menager: true })).toBe('protegee');
     expect(M.versLourdInterdit({ menager: false })).toBeNull();
   });

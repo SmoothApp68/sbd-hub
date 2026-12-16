@@ -80,7 +80,7 @@ describe('ajustement dans le plan de la séance', () => {
     });
     const e = { seance: { id: 'S', debut: '2026-11-04T10:00:00Z', edition: false, exercices: se.exercices, gestes: se.gestes },
       consignes: { presse_machine: { consigne: consigneReelle(), contexte: { cran: 65, haut: null }, pas: 5 } },
-      reglage: 'normal', paris: [], objectif: 'muscle', catalogue: CAT, menagerProfil: [] };
+      reglage: 'normal', paris: [], objectif: 'muscle', catalogue: CAT };
     return { e, p: T.planDeSeance(e) };
   };
   test('la consigne d\'une machine porte sa marche ; celle d\'une barre n\'en porte pas', () => {

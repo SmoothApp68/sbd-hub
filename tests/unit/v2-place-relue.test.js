@@ -40,7 +40,6 @@ function decor(o) {
                 seriesRoutine: { pecs: 3 }, marches: [acceptee] } };
   if (opt.precedent) e.precedents = { pecs: opt.precedent };
   if (opt.douleurs) e.douleurs = opt.douleurs;
-  if (opt.zonesMenagees) e.zonesMenagees = opt.zonesMenagees;
   return { e, p: T.planDeSeance(e) };
 }
 const erreurs281 = (p, e) => T.verifierPlan(p, e).erreurs.filter((y) => /^I281/.test(y));
@@ -91,12 +90,6 @@ describe('G7 — dans le plan', () => {
     const { p } = decor({ volume: null, precedent: precedent(4) });
     expect(p.exercices[0].consigne.serieDePlus).toBeUndefined();
     expect(p.exercices[0].serieDePlusArretee.raison).toBe('volume');
-  });
-  test('une ancienne zone à ménager n\'arrête plus la série de plus (zones retirées, 16/12/2026)', () => {
-    const a = decor({ precedent: precedent(4), zonesMenagees: { pecs: { zones: ['epaule'], choisie: null } } });
-    expect(a.p.exercices[0].consigne.serieDePlus).toEqual({ routine: 3 });
-    expect(a.p.exercices[0].serieDePlusArretee).toBeNull();
-    expect(erreurs281(a.p, a.e)).toEqual([]);
   });
 });
 

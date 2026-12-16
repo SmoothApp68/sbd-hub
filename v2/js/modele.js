@@ -3896,15 +3896,20 @@
         return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r),
                 -(d === null ? 0 : d), -(m === null ? 0 : m), al === null ? Infinity : al, k];
       };
+      var sortes = function (liste) { return liste.map(function (x) { return x.type; }); };
+      // La durée, la distance et l'allure ne départagent que deux séries qui battent au moins UNE même sorte de record (deux durées, deux allures) :
+      // une allure et une durée sont deux exploits différents, la première série du jour garde alors la médaille comme avant.
+      var seul = function (a, comparables) { return comparables ? a : a.slice(0, 3).concat(a.slice(6)); };
       var moi = cle(res.records, indice), perdu = false;
       se.series.forEach(function (x, k) {
         if (perdu || k === indice || !x || x.exercise_slug !== slug) return;
         var autre = recordsBattus(historique, seance, k, options).records;
         if (!autre.length) return;
-        var a = cle(autre, k);
+        var propres = sortes(res.records), comparables = sortes(autre).some(function (t) { return propres.indexOf(t) >= 0; });
+        var a = seul(cle(autre, k), comparables), m = seul(moi, comparables);
         for (var i = 0; i < a.length; i++) {
-          if (a[i] < moi[i]) { perdu = true; return; }
-          if (a[i] > moi[i]) return;
+          if (a[i] < m[i]) { perdu = true; return; }
+          if (a[i] > m[i]) return;
         }
       });
       if (perdu) return { records: [] };

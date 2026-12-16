@@ -297,6 +297,12 @@ describe('égalité de médaille sans charge ni reps : le meilleur intervalle la
     expect(types(Modele.recordsBattus(histo, se, 0, {}))).toEqual(['duree_s']);
     expect(Modele.recordsBattus(histo, se, 1, {}).records).toEqual([]);
   });
+  test('une allure et une durée sont deux exploits : la première série du jour garde la médaille', () => {
+    const h = [seanceDe('2026-11-02', [D('rameur', 600, 2000)])];
+    const se = seanceDe('2026-11-09', [D('rameur', 70, 500), D('rameur', 900, 3000)]);
+    expect(types(Modele.recordsBattus(h, se, 0, {}))).toEqual(['allure']);
+    expect(Modele.recordsBattus(h, se, 1, {}).records).toEqual([]);
+  });
   test('rameur : à durée égale, la plus longue distance gagne', () => {
     const h = [seanceDe('2026-11-02', [D('rameur', 300, 1000)])];
     const se = seanceDe('2026-11-09', [D('rameur', 400, 1200), D('rameur', 400, 1400)]);

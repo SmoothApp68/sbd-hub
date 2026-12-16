@@ -21,18 +21,24 @@ describe('la vidéo de partage : le protocole et l’hôte', () => {
   });
   test('le socle transfère l’image (ImageBitmap) à l’hôte', () => {
     const src = lire('js/bilan-socle.js');
-    expect(src).toMatch(/createImageBitmap\(cv\)/);
+    expect(src).toMatch(/createImageBitmap\(masque\(cv\)\)/);
     expect(src).toMatch(/postMessage\(o, '\*', b \? \[b\] : \[\]\)/);
   });
   test('l’hôte ne filme ni l’ouverture ni un écran sans 3D, ni en mouvement réduit', () => {
     const src = lire('js/bilan3d.js');
     expect(src).toMatch(/sequence\[n\]\.cle !== 'ouverture' && pret\[n\] && !sans3d\[n\] && !reduce && formatVideo\(\)/);
-    expect(src).toMatch(/DUREE_CLIP = 6/);
+    expect(src).toMatch(/DUREE_CLIP = 8, DUREE_CLIP_MAX = 12, ARRET_SUR_IMAGE = 1\.2/);
+    expect(src).toMatch(/duree\[n\] = d\.d/);   // la vidéo dure ce que dure l'écran, plus un arrêt sur l'image
   });
-  test('un seul texte : le calque de la vidéo est le dessin de la photo, sans fond', () => {
-    const src = lire('js/annee.js');
-    expect(src).toMatch(/sansFond: true/);
-    expect(src).toMatch(/if \(!e\.sansFond\)/);
+  test('le texte de la photo et de la vidéo est celui de l’écran : rendu par lui, jamais refait par l’hôte', () => {
+    const socle = lire('js/bilan-socle.js'), annee = lire('js/annee.js'), hote = lire('js/bilan3d.js');
+    expect(socle).toMatch(/function texteEnImage/);
+    expect(socle).toMatch(/foreignObject/);
+    expect(socle).toMatch(/'texteDebut'/);
+    expect(socle).not.toMatch(/setAttribute\('style'/);   // la CSP : jamais un attribut style
+    expect(annee).not.toMatch(/sansFond|fond3d|calqueDuTexte/);
+    expect(hote).not.toMatch(/opts\.calque/);
+    expect(hote).toMatch(/texteFin/);
   });
   test('la feuille de style porte le choix Image / Vidéo', () => {
     expect(lire('styles.css')).toMatch(/\.annee \.menu-partage\{/);

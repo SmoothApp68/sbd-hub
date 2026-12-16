@@ -282,3 +282,31 @@ describe('un NOMBRE de médailles se lit par la règle, jamais au journal (12/12
     expect(c.journal.length).toBe(4);
   });
 });
+
+describe('égalité de médaille sans charge ni reps : le meilleur intervalle la porte', () => {
+  const D = (slug, duree, dist) => ({ id: 'd' + (++n), exercise_slug: slug, type_serie: 'travail', duree_s: duree, distance_m: dist });
+  const histo = [seanceDe('2026-11-02', [D('gainage', 60)])];
+  test('gainage : deux tenues battent le record, la plus longue (la 2e) porte l\'or', () => {
+    const series = [D('gainage', 70), D('gainage', 90)];
+    const se = seanceDe('2026-11-09', series);
+    expect(Modele.recordsBattus(histo, se, 0, {}).records).toEqual([]);
+    expect(types(Modele.recordsBattus(histo, se, 1, {}))).toEqual(['duree_s']);
+  });
+  test('la 1re plus longue garde la médaille (témoin : l\'ordre ne décide pas)', () => {
+    const se = seanceDe('2026-11-09', [D('gainage', 90), D('gainage', 70)]);
+    expect(types(Modele.recordsBattus(histo, se, 0, {}))).toEqual(['duree_s']);
+    expect(Modele.recordsBattus(histo, se, 1, {}).records).toEqual([]);
+  });
+  test('une allure et une durée sont deux exploits : la première série du jour garde la médaille', () => {
+    const h = [seanceDe('2026-11-02', [D('rameur', 600, 2000)])];
+    const se = seanceDe('2026-11-09', [D('rameur', 70, 500), D('rameur', 900, 3000)]);
+    expect(types(Modele.recordsBattus(h, se, 0, {}))).toEqual(['allure']);
+    expect(Modele.recordsBattus(h, se, 1, {}).records).toEqual([]);
+  });
+  test('rameur : à durée égale, la plus longue distance gagne', () => {
+    const h = [seanceDe('2026-11-02', [D('rameur', 300, 1000)])];
+    const se = seanceDe('2026-11-09', [D('rameur', 400, 1200), D('rameur', 400, 1400)]);
+    expect(Modele.recordsBattus(h, se, 0, {}).records).toEqual([]);
+    expect(types(Modele.recordsBattus(h, se, 1, {})).length).toBeGreaterThan(0);
+  });
+});

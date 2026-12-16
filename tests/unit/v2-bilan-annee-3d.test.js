@@ -125,7 +125,7 @@ describe('la photo d’un écran (§9) : le nom, le fond 3D, le texte par-dessus
   test('le nom du fichier : trainhub-annee-2026-<ecran>.png, pour chaque écran', () => {
     Annee.sequence3D(vue()).forEach((e) => expect(e.image.fichier).toBe('trainhub-annee-2026-' + e.cle + '.png'));
   });
-  test('l’image 1080 × 1920 pose le DERNIER plan 3D (recadré « cover »), puis le texte ; sans image, l’image 2D d’avant', async () => {
+  test('l’image 1080 × 1920 pose le DERNIER plan 3D et le texte de l’écran (l’écran entier, jamais recadré) ; sans image, l’image 2D d’avant', async () => {
     const appels = [], textes = [];
     const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s) => ({ width: String(s).length * 20 })
       : k === 'createRadialGradient' ? () => ({ addColorStop() {} })
@@ -135,12 +135,16 @@ describe('la photo d’un écran (§9) : le nom, le fond 3D, le texte par-dessus
     global.document = { createElement: () => ({ getContext: () => ctx, toBlob: (f) => f('blob'), width: 0, height: 0 }), fonts: null };
     global.Image = class { set src(v) { this._s = v; setTimeout(() => this.onload()); } };
     const e = Annee.sequence3D(vue()).filter((x) => x.cle === 'muscle')[0].image;
-    const fond = { png: 'data:image/png;base64,AAAA', w: 380, h: 800, x: 0, y: 248, cw: 380, ch: 416 };
+    const fond = { png: 'data:image/png;base64,AAAA', texte: 'data:image/png;base64,BBBB', w: 380, h: 800, x: 0, y: 248, cw: 380, ch: 416 };
     expect(await Annee.image(e, 'Ton année 2026', fond)).toBe('blob');
-    expect(appels).toHaveLength(1);
-    const k = Math.max(1080 / 380, 1920 / 800);
-    expect(appels[0].slice(1).map((x) => Math.round(x))).toEqual([Math.round((1080 - 380 * k) / 2), Math.round((1920 - 800 * k) / 2 + 248 * k), Math.round(380 * k), Math.round(416 * k)]);
-    expect(textes).toEqual(expect.arrayContaining(['Ton muscle de l’année', 'Jambes', 'TrainHub', 'Ton année 2026']));
+    expect(appels).toHaveLength(2);   // le 3D, puis le texte de l'écran
+    const k = Math.min(1080 / 380, 1920 / 800), ox = (1080 - 380 * k) / 2, oy = (1920 - 800 * k) / 2;
+    expect(appels[0].slice(1).map((x) => Math.round(x))).toEqual([Math.round(ox), Math.round(oy + 248 * k), Math.round(380 * k), Math.round(416 * k)]);
+    expect(appels[1].slice(1).map((x) => Math.round(x))).toEqual([Math.round(ox), Math.round(oy), Math.round(380 * k), Math.round(800 * k)]);
+    expect(textes).toEqual([]);   // aucun texte refait : celui de l'écran
+    appels.length = 0;
+    expect(await Annee.image(e, 'Ton année 2026', { png: fond.png, w: 380, h: 800, x: 0, y: 248, cw: 380, ch: 416 })).toBe('blob');   // texte illisible : le 3D seul
+    expect(appels).toHaveLength(1); expect(textes).toEqual([]);
     appels.length = 0;
     expect(await Annee.image(e, 'Ton année 2026', null)).toBe('blob');   // un écran sans WebGL : aucun fond, la même image qu'avant
     expect(appels).toHaveLength(0);

@@ -12189,7 +12189,7 @@
         var x = planDeLExercice(i);
         var p = x && x.calage && x.calage.chauffesProposees;
         if (!p || !p.indices || !p.indices.length) return null;
-        var rangs = p.indices.map(function (j) { return j + 1; });
+        var rangs = p.rangs || p.indices.map(function (j) { return j + 1; });
         var liste = Modele.enumerer(rangs);
         return {
           titre: (rangs.length === 1 ? 'La série ' : 'Les séries ') + liste + (rangs.length === 1 ? ' était une chauffe\u00a0?' : ' étaient des chauffes\u00a0?'),
@@ -12214,7 +12214,7 @@
         var x = planDeLExercice(i);
         var p = x && x.calage && x.calage.chauffesRangees;
         if (!p || !p.indices || !p.indices.length) return null;
-        var rangs = p.indices.map(function (j) { return j + 1; });
+        var rangs = p.rangs || p.indices.map(function (j) { return j + 1; });
         var dernier = p.indices[p.indices.length - 1];
         return {
           texte: (rangs.length === 1 ? 'La série ' : 'Les séries ') + Modele.enumerer(rangs) + (rangs.length === 1 ? ' est rangée en chauffe.' : ' sont rangées en chauffe.'),

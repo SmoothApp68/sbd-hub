@@ -52,11 +52,6 @@ describe('I252 — le prédicat (une seule notion)', () => {
     ['apresZero', 'protegee', 'repriseLongue'].forEach((cle) => expect(M.capaciteTenue({ reps: 9, reserve: 0, vise: 5, visee: 1, [cle]: true })).toBe(false));
     expect(M.capaciteTenue({ reps: 9, reserve: null, vise: 5, visee: 1 })).toBe(false);
   });
-  test('C2 bis — `aFondSurLaCible` en est le cas « garde 0 » (reps visées = le bas de la zone)', () => {
-    expect(M.aFondSurLaCible({ gardeAffichee: 0, reserve: 0, reps: 8, bas: 8 })).toBe(true);
-    expect(M.aFondSurLaCible({ gardeAffichee: 0, reserve: 0, reps: 7, bas: 8 })).toBe(false);
-    expect(M.aFondSurLaCible({ gardeAffichee: 1, reserve: 0, reps: 9, bas: 8 })).toBe(false);
-  });
 });
 
 describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () => {

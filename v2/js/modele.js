@@ -3888,7 +3888,13 @@
       var slug = se.series[indice].exercise_slug;
       var cle = function (liste, k) {
         var x = se.series[k], c = valeurNumerique(x, 'charge_kg'), r = valeurNumerique(x, 'reps');
-        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r), k];
+        // Sans charge ni reps (course, rameur, gainage) l'égalité se joue sur la durée, puis la distance (plus = mieux), puis l'allure
+        // (plus bas = mieux, lue sur le record `allure` de la série) : le meilleur intervalle porte la médaille, pas le premier fait.
+        var d = valeurNumerique(x, 'duree_s'), m = valeurNumerique(x, 'distance_m');
+        var al = null;
+        liste.forEach(function (rec) { if (rec.type === 'allure' && (al === null || rec.valeur < al)) al = rec.valeur; });
+        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r),
+                -(d === null ? 0 : d), -(m === null ? 0 : m), al === null ? Infinity : al, k];
       };
       var moi = cle(res.records, indice), perdu = false;
       se.series.forEach(function (x, k) {

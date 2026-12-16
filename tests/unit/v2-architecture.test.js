@@ -3866,7 +3866,8 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
   // 271 — une seule exception, nommée : l'animation du mouvement lit SES fichiers statiques (le corps 3D et un JSON par
   // exercice, sous /mouvements/), jamais le serveur de données. Une lecture du site lui-même, aucune écriture.
   const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)',
-    'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)' };
+    'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)',
+    'bilan-socle.js': 'lit /fonts/archivo-variable.woff2, un fichier statique du site, en GET : la police embarquée dans le texte de la photo et de la vidéo (17/12/2026)' };
   test('271 — l’exception `fetch` de mouvement.js ne lit que des chemins du site, en GET', () => {
     const src = parNom['mouvement.js'].code;
     expect((src.match(/\bfetch\s*\(/g) || []).length).toBe(1);

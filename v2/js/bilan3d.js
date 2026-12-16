@@ -18,9 +18,10 @@
   'use strict';
   var doc = racine.document;
   var DUREE_OUVERTURE = 3.2, SECOURS = 6, ATTENTE_MAX = 12, SILENCE_MAX = 5000, DELAI_PHOTO = 3000;
-  // LA VIDÉO (16/12/2026, décision d'Aurélien : un clip par écran, jamais tout le bilan) : DUREE_CLIP secondes, 720 × 1280 (la moitié des points de
-  // la photo : un téléphone moyen tient 30 images/s), le texte de la photo en fondu à 1 s.
-  var DUREE_CLIP = 6, FPS_CLIP = 30, LARGEUR_CLIP = 720, HAUTEUR_CLIP = 1280, DEBIT_CLIP = 4000000, FONDU_DEBUT = 1, FONDU_DUREE = 0.6;
+  // LA VIDÉO (16/12/2026, décision d'Aurélien : un clip par écran, jamais tout le bilan) : la durée PROPRE de l'écran (`d` de ses messages `t`) + ARRET_SUR_IMAGE
+  // (17/12/2026 : l'écran va jusqu'au bout), au plus DUREE_CLIP_MAX ; 720 × 1280 (la moitié des points de la photo : un téléphone moyen tient 30
+  // images/s) ; le texte est celui de l'écran, rendu par lui (`texte`), jamais refait.
+  var DUREE_CLIP = 8, DUREE_CLIP_MAX = 12, ARRET_SUR_IMAGE = 1.2, FPS_CLIP = 30, LARGEUR_CLIP = 720, HAUTEUR_CLIP = 1280, DEBIT_CLIP = 4000000;
   var FORMATS_VIDEO = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   function formatVideo() {
     var M = racine.MediaRecorder;
@@ -88,7 +89,7 @@
     tel.appendChild(menu);
     hote.appendChild(tel);
 
-    var frames = [], pret = [], sans3d = [], bs = [], photoAttendue = null, cadreAttendu = null, arreterLeClip = null;
+    var frames = [], pret = [], sans3d = [], bs = [], duree = [], photoAttendue = null, cadreAttendu = null, texteAttendu = null, arreterLeClip = null;
     sequence.forEach(function (e, k) {
       var i = el('i'), b = el('b');
       i.appendChild(b); bar.appendChild(i); bs.push(b);
@@ -104,7 +105,7 @@
       }
     });
     var cur = -1, prog = 0, paused = false, attend = false, horloge = false, tEcran = 0, dernierT = 0, fini = false, ferme = false, raf = null, partageEnCours = false;
-    function dire(n, m) { var f = frames[n]; if (f && f.contentWindow) { try { f.contentWindow.postMessage({ bilan: m }, '*'); } catch (x) { /* l'écran est parti */ } } }
+    function dire(n, m, plus) { var f = frames[n]; if (f && f.contentWindow) { var o = { bilan: m }; if (plus) for (var k in plus) o[k] = plus[k]; try { f.contentWindow.postMessage(o, '*'); } catch (x) { /* l'écran est parti */ } } }
     function charger(n) { if (n >= 0 && n < N && frames[n] && !frames[n].getAttribute('srcdoc')) frames[n].setAttribute('srcdoc', documentDe(sequence[n].cle)); }
     function liberer(n) {   // un contexte WebGL libéré en quittant un écran lointain : on vide son document
       var f = frames[n];
@@ -141,6 +142,7 @@
       var n = indice(e.source);
       if (n < 0) return;
       if (d.bilan === 'cadre') { if (cadreAttendu && cadreAttendu.n === n) cadreAttendu.recu(d); else if (d.bmp && d.bmp.close) d.bmp.close(); return; }
+      if (d.bilan === 'texte') { if (texteAttendu && texteAttendu.n === n) texteAttendu.recu(d); else if (d.bmp && d.bmp.close) d.bmp.close(); return; }
       if (d.bilan === 'photo') { if (photoAttendue && photoAttendue.n === n) photoAttendue.ok(d); return; }
       if (d.bilan === 'pret') {
         pret[n] = true; if (d.sans3d) sans3d[n] = true;
@@ -149,7 +151,7 @@
           if (sans3d[n] || reduce) horloge = true; else { dire(n, 'jouer'); dernierT = racine.performance.now(); }
         }
       } else if (n === cur && !horloge) {
-        if (d.bilan === 't' && d.d > 0) { prog = d.t / d.d; dernierT = racine.performance.now(); }
+        if (d.bilan === 't' && d.d > 0) { duree[n] = d.d; prog = d.t / d.d; dernierT = racine.performance.now(); }
         else if (d.bilan === 'fin' && !paused) { prog = 1; fini = true; if (cur < N - 1) suivant(); }
       }
     }
@@ -285,18 +287,19 @@
       });
     }
     // Le clip : l'écran rejoue depuis son image 0 ; à chaque image de l'hôte, UN cadre 3D est demandé à l'écran (`cadre`, transféré), posé sous le
-    // calque du texte (fondu), le tout enregistré (MediaRecorder sur un canevas `captureStream`). Rien ne s'écrit en base.
+    // texte rendu par l’écran lui-même (`texte`), le tout enregistré (MediaRecorder sur un canevas `captureStream`). Rien ne s'écrit en base.
     function peutFilmer(n) {
-      return !!(opts.calque && opts.poserLeFond && opts.partagerVideo && frames[n] && sequence[n].cle !== 'ouverture' && pret[n] && !sans3d[n] && !reduce && formatVideo());
+      return !!(opts.poserLeFond && opts.partagerVideo && frames[n] && sequence[n].cle !== 'ouverture' && pret[n] && !sans3d[n] && !reduce && formatVideo());
     }
     function clipPartage() {
       menu.hidden = true;
       if (partageEnCours) return;
       var n = cur, e = sequence[n], mime = formatVideo(), libelle = 'Partager';
+      var dureeClip = Math.min(DUREE_CLIP_MAX, (duree[n] > 0 ? duree[n] : DUREE_CLIP) + ARRET_SUR_IMAGE);
       partageEnCours = true;
       bPartage.textContent = 'Vidéo…';
       var fin = function (blob) {
-        arreterLeClip = null; cadreAttendu = null;
+        arreterLeClip = null; cadreAttendu = null; texteAttendu = null;
         var suite = blob ? opts.partagerVideo(e.image, blob) : Promise.resolve('rien');
         return suite.then(function (r) {
           bPartage.textContent = r === 'annule' ? libelle : r === 'rien' ? 'Vidéo impossible' : 'Vidéo prête';
@@ -306,33 +309,33 @@
           if (!ferme && frames[n]) aller(n);
         });
       };
-      opts.calque(e.image).then(function (calque) {
-        var c = doc.createElement('canvas'); c.width = LARGEUR_CLIP; c.height = HAUTEUR_CLIP;
-        var ctx = c.getContext('2d'), rec, morceaux = [], dernier = null, t0 = null, enAttente = false, fini = false, rafClip = null, garde = null;
-        try { rec = new racine.MediaRecorder(c.captureStream(FPS_CLIP), { mimeType: mime, videoBitsPerSecond: DEBIT_CLIP }); } catch (x) { return fin(null); }
-        var liberer = function () { if (dernier && dernier.bmp && dernier.bmp.close) { try { dernier.bmp.close(); } catch (x) { /* déjà libéré */ } } dernier = null; };
-        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) morceaux.push(ev.data); };
-        rec.onstop = function () { clearTimeout(garde); liberer(); fin(morceaux.length ? new Blob(morceaux, { type: mime.split(';')[0] }) : null); };
-        var arreter = function () { if (fini) return; fini = true; racine.cancelAnimationFrame(rafClip); try { rec.stop(); } catch (x) { liberer(); fin(null); } };
-        arreterLeClip = arreter;
-        cadreAttendu = { n: n, recu: function (d) { enAttente = false; liberer(); dernier = d; } };
-        aller(n); paused = true;   // l'écran repart de son image 0 et joue ; l'hôte ne passe pas au suivant pendant le clip
-        garde = setTimeout(arreter, (DUREE_CLIP + 6) * 1000);
-        var image = function (now) {
-          if (fini) return;
-          if (ferme) { arreter(); return; }
-          if (t0 === null) { t0 = now; try { rec.start(); } catch (x) { arreter(); return; } }
-          var t = (now - t0) / 1000;
-          if (!enAttente) { enAttente = true; dire(n, 'cadre'); }
-          opts.poserLeFond(ctx, LARGEUR_CLIP, HAUTEUR_CLIP, dernier);
-          ctx.globalAlpha = clamp01((t - FONDU_DEBUT) / FONDU_DUREE);
-          ctx.drawImage(calque, 0, 0, LARGEUR_CLIP, HAUTEUR_CLIP);
-          ctx.globalAlpha = 1;
-          if (t >= DUREE_CLIP) { arreter(); return; }
-          rafClip = racine.requestAnimationFrame(image);
-        };
+      var c = doc.createElement('canvas'); c.width = LARGEUR_CLIP; c.height = HAUTEUR_CLIP;
+      var ctx = c.getContext('2d'), rec, morceaux = [], dernier = null, texte = null, t0 = null, enAttente = false, fini = false, rafClip = null, garde = null;
+      try { rec = new racine.MediaRecorder(c.captureStream(FPS_CLIP), { mimeType: mime, videoBitsPerSecond: DEBIT_CLIP }); } catch (x) { return fin(null); }
+      var fermerBmp = function (o) { if (o && o.bmp && o.bmp.close) { try { o.bmp.close(); } catch (x) { /* déjà libéré */ } } };
+      var liberer = function () { fermerBmp(dernier); dernier = null; fermerBmp(texte); texte = null; };
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) morceaux.push(ev.data); };
+      rec.onstop = function () { clearTimeout(garde); liberer(); fin(morceaux.length ? new Blob(morceaux, { type: mime.split(';')[0] }) : null); };
+      var arreter = function () { if (fini) return; fini = true; racine.cancelAnimationFrame(rafClip); dire(n, 'texteFin'); try { rec.stop(); } catch (x) { liberer(); fin(null); } };
+      arreterLeClip = arreter;
+      cadreAttendu = { n: n, recu: function (d) { enAttente = false; fermerBmp(dernier); dernier = d; } };
+      texteAttendu = { n: n, recu: function (d) { fermerBmp(texte); texte = d.bmp ? d : null; } };
+      aller(n); paused = true;   // l'écran repart de son image 0 et joue ; l'hôte ne passe pas au suivant pendant le clip
+      // l'échelle du texte : celle de l'image posée (l'écran entier tient dans la hauteur), pour qu'il reste net
+      var f = frames[n], lg = f ? f.getBoundingClientRect() : null;
+      dire(n, 'texteDebut', { echelle: lg && lg.width && lg.height ? Math.min(3, Math.min(LARGEUR_CLIP / lg.width, HAUTEUR_CLIP / lg.height)) : 1.5 });
+      garde = setTimeout(arreter, (dureeClip + 6) * 1000);
+      var image = function (now) {
+        if (fini) return;
+        if (ferme) { arreter(); return; }
+        if (t0 === null) { t0 = now; try { rec.start(); } catch (x) { arreter(); return; } }
+        var t = (now - t0) / 1000;
+        if (!enAttente) { enAttente = true; dire(n, 'cadre'); }
+        opts.poserLeFond(ctx, LARGEUR_CLIP, HAUTEUR_CLIP, dernier, texte ? texte.bmp : null);
+        if (t >= dureeClip) { arreter(); return; }
         rafClip = racine.requestAnimationFrame(image);
-      }, function () { fin(null); });
+      };
+      rafClip = racine.requestAnimationFrame(image);
     }
     bPartage.addEventListener('pointerup', function (ev) {
       ev.stopPropagation();

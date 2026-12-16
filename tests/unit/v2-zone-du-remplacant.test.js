@@ -44,3 +44,17 @@ describe('Seance.remplacerExercice porte la zone posée', () => {
     expect(sans.exercices[0].zone_plan).toBeNull();
   });
 });
+
+describe('Moteur.zoneDuRemplacant : l\'unilatéral plafonne à Mix, même à la barre', () => {
+  test('un frère unilatéral reprend Lourd plafonné à Mix (fente bulgare, squat une jambe)', () => {
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { unilateral: true }))).toBe('mix');
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { barre: true, unilateral: true }))).toBe('mix');
+  });
+  test('sans le champ ou à faux, rien ne change : la barre garde le Lourd', () => {
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { barre: true }))).toBe('lourd');
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { barre: true, unilateral: false }))).toBe('lourd');
+  });
+  test('une zone déjà sous Lourd est reprise telle quelle', () => {
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { zone: 'hypertrophie', unilateral: true }))).toBe('hypertrophie');
+  });
+});

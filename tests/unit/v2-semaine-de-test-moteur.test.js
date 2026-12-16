@@ -43,11 +43,6 @@ describe('193-4 — les essais', () => {
     const f = [{ charge: 142.5, reps: 1, reserve: 2 }, { charge: 150, reps: 1, reserve: 1 }, { charge: 155, reps: 1, reserve: 0 }];
     expect(M.testEssai(154, f, o).etat).toBe('fini');
   });
-  test('arrêts : « J’ai mal », 1ᵉʳ essai sans marge, technique', () => {
-    expect(M.testEssai(154, [{ charge: 142.5, reps: 1, reserve: 2, douleur: true }], o)).toMatchObject({ etat: 'arret', raison: 'mal' });
-    expect(M.testEssai(154, [{ charge: 142.5, reps: 1, reserve: 0 }], o)).toMatchObject({ etat: 'arret', raison: 'sans_marge' });
-    expect(M.testEssai(154, [], Object.assign({ arret: true }, o))).toMatchObject({ etat: 'arret', raison: 'technique' });
-  });
   test('le soulevé et le militaire ne demandent pas les sécurités', () => {
     expect(M.testEssai(200, [], { famille: SDT, cran: 2.5 }).surLesSecurites).toBe(false);
   });

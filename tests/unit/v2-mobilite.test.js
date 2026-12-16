@@ -133,11 +133,6 @@ describe('194-1 — une zone à ménager ne reçoit aucun étirement (I96)', () 
     expect(b.fin.kine).toEqual(['Ta hanche est à ménager : pour l’étirer, demande l’avis d’un kiné.']);
     expect(b.avant).toBeNull();
   });
-  test('un « J’ai mal » récent sur la zone vaut une zone à ménager', () => {
-    const b = M.blocDeMobilite({ zones: ['epaules'], faites: {}, muscles: [], slugs: [DM], menager: [], douleurs: ['epaule'] });
-    expect(b.fin.zones).toEqual([]);
-    expect(b.fin.kine[0]).toMatch(/^Tes épaules sont à ménager : pour les étirer, demande l’avis d’un kiné\.$/);
-  });
   test('genou à ménager : 90/90 au lieu du pigeon', () => {
     const sans = M.blocDeMobilite({ zones: ['hanches'], faites: {}, muscles: [], slugs: [], menager: [], douleurs: [] });
     expect(sans.fin.zones[0].exercices[0].slug).toBe('pigeon');

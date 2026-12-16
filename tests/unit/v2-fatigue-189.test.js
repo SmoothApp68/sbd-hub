@@ -135,18 +135,6 @@ describe('§14.11 — la baisse générale', () => {
     expect(b.lignes[0].avant).toBeCloseTo(M.unRMEpley(100, 5), 8);
   });
 
-  test('« J\'ai mal » dans les 6 semaines : l\'exercice n\'est pas compté, et la table le dit', () => {
-    const l = lot(4, 0);
-    l.push(exo('mal', 100, 80, { nom: 'Leg curl', champs: { douleurs: [jourN(10)] } }));
-    const b = M.baisseGenerale(donnees(l));
-    expect(b.suivis).toBe(4);
-    expect(b.nonComptes).toEqual([{ slug: 'mal', nom: 'Leg curl', raison: 'douleur' }]);
-    // Hors des 6 semaines, la douleur ne compte pas.
-    const l2 = lot(4, 0);
-    l2.push(exo('mal', 100, 100, { champs: { douleurs: [jourN(-30)] } }));
-    expect(M.baisseGenerale(donnees(l2)).nonComptes).toEqual([]);
-  });
-
   test('une zone changée, un bloc changé : l\'exercice n\'est pas compté', () => {
     const l = lot(4, 0);
     l.push(exo('curl', 100, 80, { nom: 'Curl', champs: { zones: [jourN(20)] } }));

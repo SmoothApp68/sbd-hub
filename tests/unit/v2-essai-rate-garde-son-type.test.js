@@ -101,12 +101,4 @@ describe('l’essai raté garde son type (Seance.marquerManquee)', () => {
     expect(x.zeros || []).toEqual([]);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
-  test('variante « J’ai eu mal » : arrêt « mal »', () => {
-    const e = entrees(essais(true));
-    const p = T.planDeSeance(e);
-    const t = p.exercices[0].semaineDeTest;
-    expect(t.arret).toBe('mal'); expect(t.prochain).toBeNull();
-    expect(p.exercices[0].zeros || []).toEqual([]);
-    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
-  });
 });

@@ -1214,7 +1214,7 @@
     // Là où le coach se tait pour l'exercice : Entretenir, « Sans coach cette fois » / « J'ai mal », une mesure en durée ou en distance (une planche, le cardio :
     // I13 — aucune phrase du coach), une figure (les secondes).
     var tait = function (q) {
-      return !q || q.intention === 'entretien' || !!q.sansCoach || !!q.douleur || !!q.figure ||
+      return !q || q.intention === 'entretien' || !!q.sansCoach || !!q.figure ||
         q.mesure === 'temps' || q.mesure === 'distance_temps' || q.mesure === 'charge_distance' || q.mesure === 'charge_temps';
     };
     var vus = {};
@@ -1535,7 +1535,7 @@
       var charge = nombre(s.charge_kg), reps = nombre(s.reps);
       if (charge === null) return;
       var reserve = P.reserveDeSerie(s);
-      if (S.typeDe(s) === 'test') essais.push({ charge: charge, reps: reps === null ? 0 : reps, reserve: reserve, douleur: s.douleur === true, id: s.id === undefined ? null : s.id });
+      if (S.typeDe(s) === 'test') essais.push({ charge: charge, reps: reps === null ? 0 : reps, reserve: reserve, id: s.id === undefined ? null : s.id });
       else if (racine.THModele.estSerieDeMesure(s)) {
         marquees.push({ charge: charge, reps: reps === null ? 0 : reps, reserve: reserve === null ? 0 : reserve, id: s.id === undefined ? null : s.id,
                         validee_a: s.validee_a || null, rang: l.iSerie });
@@ -1552,7 +1552,7 @@
     return { debutant: e.debutant === true, plus65: e.plus65 === true, objectif: objectifDuPlan(e.objectif), repsDuMax: s ? s.reps : null };
   }
 
-  function semaineDeTestDExercice(jt, e, seance, exos, i, x, materiel, intentionX, coachee, douloureuse) {
+  function semaineDeTestDExercice(jt, e, seance, exos, i, x, materiel, intentionX, coachee) {
     if (!jt || !x || !x.slug) return null;
     var M = Moteur(), T = e.semaineDeTest;
     var b = jt.barres.filter(function (q) { return q.slug === x.slug; })[0] || null;
@@ -1588,11 +1588,8 @@
     var f = faitsDeTest(x, series);
     out.essais = f.essais;
     out.montee = M.testMontee(maxEstime, o);
-    // « J'ai mal » : noté sur l'exercice dans cette séance, ou récent (42 jours) — le test ne se propose pas.
-    var dejaMal = douloureuse === true || M.douleurRecente((e.douleurs && e.douleurs[b.slug]) || [], M.jourCivil(seance.debut));
     if (mode === M.TEST_MODE_MAX) {
       var essai = M.testEssai(maxEstime, f.essais, Object.assign({}, o, { arret: (T.arrets || {})[b.slug] === jt.jour }));
-      if (dejaMal && !f.essais.length) essai = M.testEssai(maxEstime, [{ charge: 0, reps: 1, douleur: true }], o);
       out.prochain = essai.etat === 'propose' ? essai : null;
       out.arret = essai.etat === 'arret' ? essai.raison : null;
       out.etat = essai.etat === 'propose' ? (f.essais.length ? 'en_cours' : 'a_faire') : (essai.etat === 'fini' ? 'fini' : 'arret');
@@ -1600,8 +1597,7 @@
     } else {
       out.serie = M.testSerieAuMax(maxEstime, o);
       out.mesure = f.serie ? M.testMesure({ mode: mode, serie: f.serie }) : null;
-      out.etat = f.serie ? 'fini' : (dejaMal ? 'arret' : 'a_faire');
-      if (dejaMal && !f.serie) { out.arret = 'mal'; out.serie = null; }
+      out.etat = f.serie ? 'fini' : 'a_faire';
     }
     out.mesureSerieId = mode === M.TEST_MODE_SERIE ? (f.serie ? f.serie.id : null)
       : (out.mesure && out.mesure.rang ? (f.essais[out.mesure.rang - 1] || {}).id || null : null);
@@ -2472,9 +2468,8 @@
       var slug = x && x.exercise_slug, f = (slug && cat[slug]) || null;
       if (!f) return null;
       var zones = G ? G.zonesQueChargeLExercice(slug, cles) : [];
-      var mal = !!(G && jour && e.douleurs && e.douleurs[slug] && M.douleurRecente(e.douleurs[slug], jour));
       return { slug: slug, prim: f.muscles_primaires, sec: f.muscles_secondaires, stab: f.muscles_stabilisateurs, equipement: f.equipement,
-               mesure: f.mesure || 'charge_reps', aMenager: mal || zones.some(function (z) { return menager.indexOf(z) >= 0; }) };
+               mesure: f.mesure || 'charge_reps', aMenager: zones.some(function (z) { return menager.indexOf(z) >= 0; }) };
     });
     var slug = M.exerciceDePuissance(liste);
     return slug ? { slug: slug, texte: M.FORME_PUISSANCE_PHRASE, pourquoi: M.FORME_PUISSANCE_POURQUOI } : null;
@@ -2499,14 +2494,9 @@
     var muscles = [];
     slugs.forEach(function (s) { ((cat[s] && cat[s].muscles_primaires) || []).forEach(function (m) { if (muscles.indexOf(m) < 0) muscles.push(m); }); });
     var G = racine.THGenerateur, jour = M.jourCivil(seance.debut);
-    var cles = ['genou', 'dos', 'epaule', 'coude', 'hanche'], douleurs = [];
-    Object.keys(e.douleurs || {}).forEach(function (s) {
-      if (!G || !jour || !M.douleurRecente(e.douleurs[s], jour)) return;
-      G.zonesQueChargeLExercice(s, cles).forEach(function (z) { if (douleurs.indexOf(z) < 0) douleurs.push(z); });
-    });
     var debutee = exos.some(function (x) { return (x.series || []).some(function (sr) { return sr && sr.validee_a; }); });
     var b = M.blocDeMobilite({ zones: zones, faites: e.mobiliteFaite || {}, muscles: muscles, slugs: slugs,
-      menager: Array.isArray(e.menagerProfil) ? e.menagerProfil : [], douleurs: douleurs, debutee: debutee });
+      menager: Array.isArray(e.menagerProfil) ? e.menagerProfil : [], debutee: debutee });
     var premier = slugs[0], dernier = slugs[slugs.length - 1];
     var fin = b.fin && !(dernier && M.exerciceDeMobilite(dernier) && slugs.length > 0) ? b.fin : null;
     var avant = b.avant && !(premier && M.exerciceDeMobilite(premier)) ? b.avant : null;
@@ -2803,26 +2793,10 @@
         // coach, ni pari, ni message (elles comptent pour le volume et
         // l'historique, comme d'habitude). Et chacune ne lit que SES paris.
         var coachee = Seance().occurrenceCoachee(seance, slug, e.paris || []) === i;
-        // §9.20 (51-3) — « J'AI MAL » : une occurrence marquée est SANS COACH
-        // pour la séance, comme en Entretenir (I33) — ni ligne du coach, ni
-        // pari, ni message pour ses lignes restantes. Les paris déjà écrits
-        // restent en base ; le plan n'en écrit plus.
-        var douloureuse = Seance().occurrenceDouloureuse(exo);
-        // PR 2 « Sans coach par exercice » — LE SILENCE se lit sur `occurrenceSansCoach` (le geste « Sans coach cette fois » OU la douleur) ;
-        // `douloureuse` reste le FAIT de santé (`x.douleur`, la carte, la phrase du kiné, le test prudent). `sansCoachX` porte la porte.
+        // PR 2 « Sans coach par exercice » — LE SILENCE se lit sur `occurrenceSansCoach` (le geste « Sans coach cette fois » ; une ancienne
+        // marque `douleur` de la base le tient aussi, sans être un fait). `sansCoachX` porte la porte.
         var sansCoachX = Seance().occurrenceSansCoach(exo);
-        var sansCoachChoisi = sansCoachX && !douloureuse;
         var c = coachee && !sansCoachX && Object.prototype.hasOwnProperty.call(consignes, slug) ? consignes[slug] : null;
-        // §9.20 — LA REPRISE CHOISIE dans cette séance (`seance.reprises`, le
-        // brouillon) : « Plus léger, plus de reps » applique le REPLI figé au
-        // choix — celui de §14.5, sinon celui de la reprise longue (§9.9, 51-3
-        // bis) — sur la consigne de la zone corrigée (`consignePlusLegere`).
-        // Aucune autre charge.
-        var choixReprise = seance.reprises && Object.prototype.hasOwnProperty.call(seance.reprises, slug)
-          ? seance.reprises[slug] : null;
-        if (c && c.consigne && choixReprise && choixReprise.choix === 'leger' && choixReprise.repli) {
-          c = Object.assign({}, c, { consigne: Moteur().consignePlusLegere(c.consigne, choixReprise.repli) });
-        }
         // PR 4b (R-A) — « TENTER » : le plafond après un zéro mord (consigne `tenue_apres_zero`) ; le bouton se lit sur `sans`, et le geste, pris, rend à la séance la
         // consigne d'avant plafond (jamais une série passée).
         var tenueZ = c && c.consigne && coachee && !sansCoachX && !seance.edition ? Moteur().boutonsDeLaTenue(c.consigne) : null;
@@ -2885,7 +2859,7 @@
         x.blocHypertrophie = stBloc ? { zone: stBloc.zone, grosse: stBloc.grosse === true,
           reculs: stBloc.grosse ? (exo.series || []).filter(function (q) { return racine.THModele.typeDe(q) === 'recul'; }).length : 0 } : null;
         x.semaineDeTest = semaineDeTestDExercice(jourDeTest, e, seance, exos, i, x,
-          intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes), intentionX, coachee && !sansCoachChoisi, douloureuse);
+          intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes), intentionX, coachee && !sansCoachX);
         if (x.escalier && x.escalier.copie) x.escalier = null;
         x.chauffesPosees = chauffesPoseesDe(seance.gestes, slug, x);
         x.silenceChauffes = silenceChauffesDe(seance.gestes, slug, (e.catalogue && e.catalogue[slug] && e.catalogue[slug].nom) || null, x);
@@ -3002,32 +2976,7 @@
         // exercices au haut en même temps ne posent pas deux fois la même
         // question — le second tient sa ligne jusqu'à la réponse, qui est celle
         // du profil. Jamais pendant une semaine allégée (rien ne monte, I19).
-        // §9.20 — la marque, et la carte de reprise : UNE, en tête de
-        // l'exercice coaché, quand sa dernière séance porte la marque (la
-        // consigne le dit, `c.reprise`) et tant qu'aucun choix n'est fait dans
-        // cette séance. Jamais en Édition.
-        x.douleur = douloureuse;
-        x.sansCoach = sansCoachX;   // PR 2 — le silence (le geste ou la douleur) ; `x.douleur` reste le fait
-        x.carteReprise = null;
-        if (c && c.reprise && c.reprise.douleur === true && !choixReprise && !seance.edition && x.consigne) {
-          var M3 = Moteur(), V3 = Voix();
-          var nomR = cat && cat.nom ? cat.nom : slug;
-          // « Comme avant » cite la ligne du jour : elle se vérifie comme toute
-          // phrase du coach (I26). « Plus léger » est le libellé d'un CHOIX —
-          // sa ligne n'est pas celle du jour tant qu'on ne l'a pas choisie ;
-          // une fois choisie, I22 et I35 vérifient la charge du repli.
-          var capAv = V3.capturer(function () { return M3.texteRepriseAvant(x.consigne); });
-          // 202 — la douleur répétée : le compte des séances avec douleur (42 jours) et le premier frère proposé, lus sur les entrées.
-          var compteR = e.nbDouleurs && Object.prototype.hasOwnProperty.call(e.nbDouleurs, slug) ? e.nbDouleurs[slug] : null;
-          var frereR = e.freresDeReprise && e.freresDeReprise[slug] ? e.freresDeReprise[slug] : null;
-          // 20/11/2026 — le dernier jour noté (≤ aujourd'hui), pour dater le titre de la carte.
-          var jourR = M3.jourCivil(seance.debut);
-          var joursR = e.douleurs && e.douleurs[slug] ? e.douleurs[slug].map(function (j) { return M3.jourCivil(j); }).filter(function (j) { return j && (!jourR || j <= jourR); }).sort() : [];
-          var textesR = M3.carteRepriseTextes(nomR, x.consigne, c.reprise, { compte: compteR, frere: frereR, jour: joursR.length ? joursR[joursR.length - 1] : null });
-          x.carteReprise = { titre: textesR.titre, phrase: textesR.phrase, choix: textesR.choix,
-                             zone: c.reprise.zone, repli: c.reprise.repli || null, compte: compteR };
-          x.phrases.push({ ou: 'reprise.avant', texte: capAv.texte, citations: capAv.citations });
-        }
+        x.sansCoach = sansCoachX;   // PR 2 — le silence (le geste « Sans coach cette fois »)
         x.carteLest = null;
         var kl = x.consigne;
         var fl = kl && kl.fondement ? kl.fondement.carteLest : null;
@@ -3063,14 +3012,14 @@
           var M4 = Moteur(), V4 = Voix();
           var ds = kl.fondement && Array.isArray(kl.fondement.deuxSeances) ? kl.fondement.deuxSeances : [];
           var reponseM = Object.prototype.hasOwnProperty.call(marcheReponses, slug) ? marcheReponses[slug] : null;
-          // 16/11/2026 (« Essayer la marche ») — les faits des gardes : les séries de travail restantes du départ, la douleur
-          // (le jour, la reprise après une douleur, la douleur répétée), la marche déjà dans la séance ou dans la routine.
-          var faitsEssai = faitsDeLEssai(e, seance, exo, slug, ech, douloureuse, c);
+          // 16/11/2026 (« Essayer la marche ») — les faits des gardes : les séries de travail restantes du départ, la marche déjà dans la
+          // séance ou dans la routine.
+          var faitsEssai = faitsDeLEssai(e, seance, exo, slug, ech);
           var dM = M4.carteMarcheDecidee({ marche: ech.marche, nomCible: ech.nomCible, aide: ech.aide === true,
             haut: zm.haut, seances: ds, reponse: reponseM, cibleFaiteLe: ech.cibleFaiteLe || null,
             aujourdHui: seance.debut, coachActif: true, reglage: reglagePlan,
             nomDepart: cat && cat.nom ? cat.nom : slug, restantes: faitsEssai.restantes,
-            douleur: faitsEssai.douleur, dejaLa: faitsEssai.dejaLa });
+            dejaLa: faitsEssai.dejaLa });
           if (dM) {
             marchesPosees[slug] = true;
             var capMT = V4.capturer(function () { return M4.carteMarcheTitre(dM); });
@@ -3121,18 +3070,15 @@
 
   // ── 16/11/2026 — ESSAYER LA MARCHE (MOTEUR §9.17 bis, delta du 16/11/2026 ; I49, I220 à I223) ──────────────────────────
   //
-  // Les faits des gardes de la carte : les séries de TRAVAIL restantes (ni faites, ni chauffes) du départ, la douleur (« J'ai
-  // mal » aujourd'hui, la reprise après une séance douloureuse, deux séances avec douleur ou plus : I113), la marche déjà dans
+  // Les faits des gardes de la carte : les séries de TRAVAIL restantes (ni faites, ni chauffes) du départ, la marche déjà dans
   // la séance (n'importe quelle occurrence : deux exercices de la même échelle s'éteignent l'un l'autre) ou dans la routine
   // (`ech.dansLaRoutine`, un fait de l'app).
-  function faitsDeLEssai(e, seance, exo, slug, ech, douloureuse, c) {
+  function faitsDeLEssai(e, seance, exo, slug, ech) {
     var S = Seance(), Mo = racine.THModele;
     var restantes = ((exo && exo.series) || []).filter(function (q) { return !!q && !S.partEnBase(q) && Mo.estTravail(q); }).length;
-    var compte = e.nbDouleurs && Object.prototype.hasOwnProperty.call(e.nbDouleurs, slug) ? nombre(e.nbDouleurs[slug]) : null;
-    var douleur = !!douloureuse || !!(c && c.reprise && c.reprise.douleur === true) || (compte !== null && compte >= 2);
     var cibles = ech && ech.marche && Array.isArray(ech.marche.cible) ? ech.marche.cible : [];
     var dansLaSeance = ((seance && seance.exercices) || []).some(function (q) { return !!q && cibles.indexOf(q.exercise_slug) >= 0; });
-    return { restantes: restantes, douleur: douleur, dejaLa: dansLaSeance || (ech && ech.dansLaRoutine === true) };
+    return { restantes: restantes, dejaLa: dansLaSeance || (ech && ech.dansLaRoutine === true) };
   }
   // L'essai sur la marche : `{ depart, nomDepart, nom, n, faitesDepart, texte, annuler, repli, fin }`, ou `null` (pas un essai).
   //   · `texte` : « C'est fait : … », tant que la marche n'a pas de série faite ; `annuler` : « Annuler » à ce moment-là ;
@@ -3505,9 +3451,9 @@
       entretien: plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien',
       decharge: !!plan.allegee || !!(x.consigne && x.consigne.allegee),
       semaineDeTest: !!plan.semaineDeTest || !!x.semaineDeTest, debutant: plan.debutant === true, calage: !!x.calage,
-      douleur: !!x.douleur, figure: !!x.figure,
+      figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
-      zoneAMenager: !!x.menagee, douleurHier: !!x.carteReprise,
+      zoneAMenager: !!x.menagee,
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
       seche: plan.phase === 'seche', autreSalle: e.autreSalle === true,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
@@ -3552,7 +3498,7 @@
     var C = z !== null && nombre(z.charge) !== null ? Math.min(Ch, nombre(z.charge)) : Ch;
     var mesureOk = x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps';
     var muet = plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien' || !!plan.allegee || !!k.allegee || !!seance.edition ||
-      !!plan.semaineDeTest || !!x.semaineDeTest || !!x.calage || !!x.sansCoach || !!x.figure || !!x.veilleLegere || !!x.douleur || !mesureOk;
+      !!plan.semaineDeTest || !!x.semaineDeTest || !!x.calage || !!x.sansCoach || !!x.figure || !!x.veilleLegere || !mesureOk;
     var ligne = (x.lignes || []).filter(function (l) { return l.iSerie === i; })[0] || null;
     var role = T.estRecul(sr) ? 'recul'
       : ligne && ligne.role === 'test' ? 'test' : ligne && ligne.role === 'haut' ? 'haut'
@@ -3974,7 +3920,7 @@
   // 25/11/2026 (« La semaine de test entre dans la file », ECRAN-SAISIE §7 quinvicies quater, delta) : la famille `test` (la carte de la semaine de mesure, quand elle porte des GESTES)
   // prend sa place APRÈS la reprise et la veille : une barre qui revient d'une douleur ne se teste pas ; la personne qui allège aujourd'hui (veille d'une activité dure) répond à cela d'abord, la
   // question du test vient après. `veille` quitte donc sa place d'avant (entre `autre` et `chauffes`) pour passer devant `test`, `forme`, `paris`, `calage` et `autre`.
-  var ORDRE_DE_LA_FILE = ['reprise', 'veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes'];
+  var ORDRE_DE_LA_FILE = ['veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes'];
   // La carte de la semaine de test porte-t-elle un GESTE (« Ajouter l'essai suivant », « Plutôt viser mon max », « Arrêter le test », « Pas aujourd'hui », « Annuler les lignes ») ? Les variantes
   // `pasDEssai`, `pasDeTest`, `accessoire` et une barre finie ou arrêtée sont du texte ou un constat : jamais une décision en attente, jamais dans la file. Même lecture que `carteDeTest` (rendu.js).
   function carteDeTestAGestes(t) {
@@ -3986,7 +3932,6 @@
   // Les cartes EN ATTENTE d'une réponse sur un exercice, par famille : la lecture unique (le plan la pose, I271 la recalcule à part).
   function cartesPresentesDe(plan, x) {
     return {
-      reprise: !!x.carteReprise,
       test: carteDeTestAGestes(x.semaineDeTest),
       forme: !!x.carteForme,
       paris: !!(x.parisRates && x.parisRates.carte),
@@ -4742,7 +4687,6 @@
       var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, slug) ? e.zonesMenagees[slug] : null;
       var raison = M.serieDePlusRelue({
         place: placeDeLExercice(e, slug, phase) === true,
-        douleur: !!(e.douleurs && e.douleurs[slug] && M.douleurRecente(e.douleurs[slug], jour)),
         menagee: !!(zm && !zm.choisie)
       });
       if (raison) { if (arretees) arretees[slug] = raison; return; }
@@ -6054,7 +5998,6 @@
       if (x.escalier) raisons.push('une marche de l’escalier');
       if (x.carteLest) raisons.push('la carte du lest');
       if (x.carteMarche) raisons.push('la carte « marche suivante »');
-      if (x.carteReprise) raisons.push('la carte de reprise');
       if ((x.phrases || []).length) raisons.push('une phrase du coach');
     }
     return raisons;
@@ -6085,7 +6028,7 @@
     if (plan.intention === 'entretien') silence.push('Entretenir (profil)');
     if (plan.edition === true) silence.push('Édition');
     if (x.intention === 'entretien' || x.mode === 'entretien') silence.push('Entretenir (cet exercice)');
-    if (x.sansCoach) silence.push(x.douleur ? '« J’ai mal »' : '« Sans coach cette fois »');
+    if (x.sansCoach) silence.push('« Sans coach cette fois »');
     // I52
     if (!fg && tenues.length) err('I52', 'une ligne de tenue sans la règle des secondes');
     if (fg) {
@@ -6141,7 +6084,7 @@
     if ((x.paris || []).some(Boolean)) err('I55', 'un pari sur une figure');
     if (x.chauffes || x.proposition) err('I55', 'des chauffes sur une figure');
     if (x.degressive) err('I55', 'une dégressive sur une figure');
-    if (x.message || x.escalier || x.carteLest || x.carteReprise) err('I55', 'une voix de charge (message, escalier, lest, reprise) sur une figure');
+    if (x.message || x.escalier || x.carteLest) err('I55', 'une voix de charge (message, escalier, lest) sur une figure');
     if (maxs.length === 1) {
       var m1 = maxs[0];
       var dit = maxLu === null;
@@ -6162,63 +6105,21 @@
     }
   }
 
-  // I33 À I35 (MOTEUR §9.20, 51-3) — « J'AI MAL ».
-  //   I33  une occurrence marquée « douleur » : aucune ligne du coach, aucun
-  //        pari, aucun message pour ses lignes restantes ;
-  //   I34  une consigne ne lit jamais une séance-exercice marquée pour sa
-  //        charge : ni la séance qui fonde la ligne (`fondement.date`), ni
-  //        celle d'un repli ;
-  //   I35  la carte de reprise n'apparaît que si la dernière séance de
-  //        l'exercice porte la marque, et n'a pas de point d'interrogation ;
-  //        « Plus léger, plus de reps » ne pose que la charge du repli.
-  function verifierDouleur(plan, entrees, erreurs) {
+  // I202 (MOTEUR §9.41 ter) — « SANS COACH CETTE FOIS » : une occurrence sans coach n'a aucune ligne du coach, aucun pari, aucun message,
+  // aucune carte, aucun calage. I33 à I35 (« J'ai mal », 51-3) sont retirés avec lui (15/12/2026).
+  function verifierSansCoach(plan, entrees, erreurs) {
     if (!plan) return;
-    var consignes = (entrees && entrees.consignes) || {};
-    var reprises = (entrees && entrees.seance && entrees.seance.reprises) || {};
     (plan.exercices || []).forEach(function (x) {
       var nom = 'exercice ' + x.iExo + ' (' + x.slug + ')';
       var err = function (inv, texte) { erreurs.push(inv + ' — ' + nom + ' : ' + texte); };
-      if (x.douleur) sansCoach(x).forEach(function (r) { err('I33', 'occurrence marquée « douleur » : ' + r); });
       // I202 (PR 2) — I33 généralisé : une occurrence sans coach, douleur ou non (`x.sansCoach`, LE prédicat), n'a aucune ligne du coach, aucun pari,
-      // aucun message, aucune carte, aucun calage ; la demande « + Chauffe » (`x.surDemande`) reste possible. La douleur garde l'I33 ci-dessus.
+      // aucun message, aucune carte, aucun calage ; la demande « + Chauffe » (`x.surDemande`) reste possible.
       if (x.sansCoach) {
         sansCoach(x).forEach(function (r) { err('I202', 'occurrence « sans coach » : ' + r); });
-        [['carteReprise', 'la carte de reprise'], ['carteLest', 'la carte du lest'], ['carteMarche', 'la carte « marche suivante »'], ['escalier', 'une marche de l’escalier'],
+        [['carteLest', 'la carte du lest'], ['carteMarche', 'la carte « marche suivante »'], ['escalier', 'une marche de l’escalier'],
           ['proposition', 'une proposition de chauffes']].forEach(function (q) { if (x[q[0]]) err('I202', 'occurrence « sans coach » : ' + q[1]); });
       }
       if (x.sansCoach && x.calage) err('I202', 'occurrence « sans coach » avec un calage');
-      var c = x.slug && Object.prototype.hasOwnProperty.call(consignes, x.slug) ? consignes[x.slug] : null;
-      var marquees = (c && c.douleurs) || [];
-      var k = x.consigne;
-      if (k && marquees.length) {
-        var f = k.fondement || {};
-        if (f.date && marquees.indexOf(f.date) >= 0) err('I34', 'la charge se fonde sur une séance marquée (' + f.date + ')');
-        if (k.repli && marquees.indexOf(k.repli.debut) >= 0) err('I34', 'le repli lit une séance marquée (' + k.repli.debut + ')');
-      }
-      if (x.carteReprise) {
-        var rp = c && c.reprise;
-        if (!rp || rp.douleur !== true || marquees.indexOf(rp.derniere) < 0) {
-          err('I35', 'une carte de reprise sans dernière séance marquée');
-        }
-        // I113 (202) — la douleur répétée : à 2 séances avec douleur ou plus, le premier choix n'est jamais « Comme avant » et la phrase du
-        // kiné est là, une fois ; en dessous, la carte est celle d'avant et ne parle pas du kiné.
-        var compteC = entrees && entrees.nbDouleurs && Object.prototype.hasOwnProperty.call(entrees.nbDouleurs, x.slug) ? entrees.nbDouleurs[x.slug] : null;
-        var kine = [x.carteReprise.titre, x.carteReprise.phrase].concat((x.carteReprise.choix || []).map(function (q) { return q.texte; }))
-          .filter(function (t) { return /kiné/.test(String(t)); }).length;
-        if (Moteur().douleurRepetee(compteC)) {
-          if (!x.carteReprise.choix || !x.carteReprise.choix.length || x.carteReprise.choix[0].cle === 'avant') err('I113', 'la ' + compteC + 'ᵉ séance avec douleur et « Comme avant » en premier');
-          if (x.carteReprise.phrase !== Moteur().phraseDouleurRepetee(compteC)) err('I113', 'la phrase du kiné ne se refait pas de la règle');
-          if (kine !== 1) err('I113', 'la phrase du kiné doit être dite une seule fois (' + kine + ')');
-        } else if (kine) {
-          err('I113', 'la phrase du kiné avant la 2ᵉ séance avec douleur');
-        }
-        var textes = [x.carteReprise.titre, x.carteReprise.phrase].concat((x.carteReprise.choix || []).map(function (q) { return q.texte; }));
-        if (textes.some(function (t) { return /\?/.test(String(t)); })) err('I35', 'la carte de reprise pose une question');
-      }
-      var r = Object.prototype.hasOwnProperty.call(reprises, x.slug) ? reprises[x.slug] : null;
-      if (k && r && r.choix === 'leger' && r.repli && !memeChargeOuVides(k.ligne && k.ligne.charge, r.repli.ligne[0])) {
-        err('I35', '« Plus léger » pose ' + (k.ligne && k.ligne.charge) + ', le repli est à ' + r.repli.ligne[0]);
-      }
     });
   }
 
@@ -6462,8 +6363,6 @@
         var rest49 = exo49 ? (exo49.series || []).filter(function (q) { return !!q && !S49.partEnBase(q) && Mo49.estTravail(q); }).length : 0;
         if (rest49 < M.SERIES_ESSAI_MIN) e49('une carte avec ' + rest49 + ' série(s) de travail restante(s) : au moins ' + M.SERIES_ESSAI_MIN);
         if (exo49 && exo49.essai_marche) e49('une carte sur une marche déjà essayée');
-        var nbD49 = entrees && entrees.nbDouleurs && Object.prototype.hasOwnProperty.call(entrees.nbDouleurs, x.slug) ? nombre(entrees.nbDouleurs[x.slug]) : null;
-        if (x.douleur || x.carteReprise || (nbD49 !== null && nbD49 >= 2)) e49('une carte en séance douloureuse');
         var cib49 = Array.isArray(cm.cible) ? cm.cible : [cm.cible];
         if (entrees && entrees.seance && (entrees.seance.exercices || []).some(function (q) { return !!q && cib49.indexOf(q.exercise_slug) >= 0; })) {
           e49('une carte alors que la marche est déjà dans la séance');
@@ -7343,7 +7242,7 @@
     verifierMarches(plan, erreurs);
     verifierPoidsDuCorps(plan, erreurs, entrees);
     if (entrees && entrees.raccourci) verifierRaccourci(plan, entrees, erreurs);
-    verifierDouleur(plan, entrees, erreurs);
+    verifierSansCoach(plan, entrees, erreurs);
     verifierReserve(plan, entrees, erreurs);
     verifierCalage(plan, entrees, erreurs);
     verifierZoneMenagee(plan, entrees, erreurs);
@@ -8671,7 +8570,6 @@
       var zm = e.zonesMenagees && Object.prototype.hasOwnProperty.call(e.zonesMenagees, x.slug) ? e.zonesMenagees[x.slug] : null;
       var raison = M.serieDePlusRelue({
         place: placeDeLExercice(e, x.slug, plan.phase) === true,
-        douleur: !!(jour && e.douleurs && e.douleurs[x.slug] && M.douleurRecente(e.douleurs[x.slug], jour)),
         menagee: !!(zm && !zm.choisie)
       });
       if (enCours && raison) erreurs.push(nom + 'une série de plus en cours alors que la place relue manque (' + raison + ')');
@@ -8760,7 +8658,7 @@
   function verifierTete(plan, erreurs) {
     var norm = function (t) { return racine.THModele.espacesNormaux(t).replace(/\s+/g, ' ').trim(); };
     var nombres = function (t) { return (norm(t).match(/\d+(?:,\d+)?/g) || []); };
-    var NOMS = ['reprise', 'veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes'];
+    var NOMS = ['veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes'];
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       if (!x) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ') : ';
@@ -8805,7 +8703,6 @@
       var f = x.file;
       if (!f || !Array.isArray(f.enAttente)) { erreurs.push('I271' + nom + 'aucune file de décision'); return; }
       var present = {};
-      present.reprise = !!x.carteReprise;
       // La carte du test : à gestes seulement (un état « en cours » ou « à faire » avec son bouton, une ligne vide posée, un ajout) ; recalculée depuis les champs du plan, pas depuis `x.file`.
       (function () {
         var st = x.semaineDeTest, cours = !!st && (st.etat === 'a_faire' || st.etat === 'en_cours'), ess = !!(st && st.essais && st.essais.length);
@@ -9241,7 +9138,7 @@
       var series = exo.series || [];
       var catZ = e && e.catalogue && x.slug && Object.prototype.hasOwnProperty.call(e.catalogue, x.slug) ? e.catalogue[x.slug] : {};
       var muet = plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien' || !!plan.allegee || !!k.allegee || !!plan.semaineDeTest || !!x.semaineDeTest ||
-        !!x.calage || !!x.sansCoach || !!x.figure || !!x.veilleLegere || !!x.douleur || !(x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps') || plan.edition === true || !!(e && e.seance && e.seance.edition);
+        !!x.calage || !!x.sansCoach || !!x.figure || !!x.veilleLegere || !(x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps') || plan.edition === true || !!(e && e.seance && e.seance.edition);
       var lestOuAide = !!catZ && (catZ.charge === 'ajoutee' || catZ.charge === 'assistance');
       var entrees = x.zeros || [];
       var gestesZ = e && e.seance && Array.isArray(e.seance.gestes) ? e.seance.gestes : [];
@@ -9421,7 +9318,6 @@
     if (G && G.zonesQueChargeLExercice(pu.slug, ['genou', 'dos', 'epaule', 'coude', 'hanche']).some(function (z) { return menager.indexOf(z) >= 0; })) {
       erreurs.push('I111 — la puissance sur une zone à ménager : ' + pu.slug);
     }
-    if (G && jour && e.douleurs && e.douleurs[pu.slug] && M.douleurRecente(e.douleurs[pu.slug], jour)) erreurs.push('I111 — la puissance sur un exercice douloureux : ' + pu.slug);
     if (/gu[ée]ri|soign|ost[ée]opor|diab[èe]t|thérap|therap|maladie|médic(?!in)/i.test(String(pu.texte) + ' ' + String(pu.pourquoi))) {
       erreurs.push('I112 — une promesse médicale dans la phrase de puissance');
     }
@@ -9849,10 +9745,6 @@
     var interdit = /récupération|recuperation|courbature|prévention|prevention/i;
     var menager = (Array.isArray(e.menagerProfil) ? e.menagerProfil : []).slice();
     var G = racine.THGenerateur, jour = M.jourCivil(plan && e.seance && e.seance.debut);
-    Object.keys(e.douleurs || {}).forEach(function (s) {
-      if (!G || !jour || !M.douleurRecente(e.douleurs[s], jour)) return;
-      G.zonesQueChargeLExercice(s, ['genou', 'dos', 'epaule', 'coude', 'hanche']).forEach(function (z) { if (menager.indexOf(z) < 0) menager.push(z); });
-    });
     var exercicesDe = function (b) { var l = []; (b.zones || []).forEach(function (z) { (z.exercices || []).forEach(function (x) { l.push(x); }); }); return l; };
     var dit = function (t) { if (t && interdit.test(String(t))) erreurs.push('I98 — un mot que le coach ne dit pas : « ' + t + ' »'); };
     if (mob.avant) {
@@ -10031,7 +9923,6 @@
         if (k > 0 && !(m.charge >= t.montee[k - 1].charge)) erreurs.push('I90' + nom + 'la montée ne croît pas');
       });
       if (t.etat === 'arret' && (t.prochain || t.serie)) erreurs.push('I92' + nom + 'un arrêt (' + t.arret + ') qui propose encore une charge');
-      if ((t.essais || []).some(function (q) { return q.douleur === true; }) && t.prochain) erreurs.push('I92' + nom + '« J’ai mal » noté et un essai de plus proposé');
       if (t.essais && t.essais[0] && t.essais[0].reserve === 0 && t.prochain) erreurs.push('I92' + nom + 'un 1ᵉʳ essai sans marge et un 2ᵉ proposé');
       if (t.essais && t.essais.length && !(nombre(t.essais[t.essais.length - 1].reps) >= 1) && t.prochain) erreurs.push('I92' + nom + 'un essai raté et un essai de plus proposé');
       // I253 (21/11/2026, MOTEUR §9.32) — en mode « série », la série lue est la PREMIÈRE série validée de l'exercice qui porte la marque
@@ -10237,7 +10128,7 @@
         erreurs.push('I264 — exercice ' + i + ' : la ligne du repos long dit un chiffre de repos : ' + x.pourquoi.repos);
       }
       var r = x.reposConseille;
-      var coachTait = plan.intention === 'entretien' || !!plan.edition || x.intention === 'entretien' || !!x.sansCoach || !!x.douleur || !!x.figure ||
+      var coachTait = plan.intention === 'entretien' || !!plan.edition || x.intention === 'entretien' || !!x.sansCoach || !!x.figure ||
         x.mesure === 'temps' || x.mesure === 'distance_temps' || x.mesure === 'charge_distance' || x.mesure === 'charge_temps';
       if (!r) {
         // Un superset : seul le porteur du tour a une valeur ; les autres n'en ont pas, c'est normal.

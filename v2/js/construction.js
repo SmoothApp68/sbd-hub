@@ -100,7 +100,7 @@
   function construireAvecFaits(catalogue, entree, ctx) {
     var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles;
     var routines = Generateur.generer(catalogue, entree), faits = null;
-    var cibles = Cibles && Cibles.ciblesPour ? Cibles.ciblesPour({ objectif: entree && entree.objectif, priorites: entree && entree.priorites, reglage: entree && entree.reglage }) : null;
+    var cibles = Cibles && Cibles.ciblesPour ? Cibles.ciblesPour({ objectif: entree && entree.objectif, priorites: entree && entree.priorites, reglage: entree && entree.reglage, anciennete: entree && entree.anciennete, jours: entree && entree.jours }) : null;
     if (cibles) {
       var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: entree, dureeMin: typeof ctx.cible === 'number' ? ctx.cible : null, structureDe: ctx.structureDe });
       routines = r.routines;

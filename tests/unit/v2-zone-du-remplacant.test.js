@@ -45,6 +45,20 @@ describe('Seance.remplacerExercice porte la zone posée', () => {
   });
 });
 
+describe('Moteur.zoneDuRemplacant : l\'unilatéral plafonne à Mix, même à la barre', () => {
+  test('un frère unilatéral reprend Lourd plafonné à Mix (fente bulgare, squat une jambe)', () => {
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { unilateral: true }))).toBe('mix');
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { barre: true, unilateral: true }))).toBe('mix');
+  });
+  test('sans le champ ou à faux, rien ne change : la barre garde le Lourd', () => {
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { barre: true }))).toBe('lourd');
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { barre: true, unilateral: false }))).toBe('lourd');
+  });
+  test('une zone déjà sous Lourd est reprise telle quelle', () => {
+    expect(Moteur.zoneDuRemplacant(Object.assign({}, base, { zone: 'hypertrophie', unilateral: true }))).toBe('hypertrophie');
+  });
+});
+
 describe('Seance.remplacerExercice pose les reps visées du remplaçant', () => {
   const seance = { id: 's1', exercices: [{ exercise_slug: 'squat_barre', zone_plan: 'lourd', series: [
     { id: 'a', type_serie: 'echauffement' }, { id: 'b', type_serie: 'travail', reps_visees: 3 }, { id: 'c', type_serie: 'recul', reps_visees: 5 }] }] };

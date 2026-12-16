@@ -306,15 +306,15 @@
   // fonction, `zoneRetenue` retombe sur la déduction de son historique (3 séances à 10 reps : 9-12 dans un bloc Lourd). Ordre :
   // 1) une zone déjà choisie pour le remplaçant (`correction`) : rien à poser, elle gagne ; 2) une isolation ou un mouvement au poids
   // du corps : sa zone propre, rien à poser ; 3) un frère (même `mouvement` au catalogue) reprend la zone de la ligne remplacée,
-  // PLAFONNÉE à Mix quand il n'est pas à la barre (machine, haltères) : le 3-5 est le travail de la barre [K, aucune source ne
+  // PLAFONNÉE à Mix quand il n'est pas à la barre (machine, haltères) ou qu'il est unilatéral (`exercises.unilateral`, 16/12 : une jambe, un bras) : le 3-5 est le travail de la barre [K, aucune source ne
   // donne le 3-5 sur machine ; NSCA : l'essentiel du travail de force se fait en 6-8, BarBend : accessoires composés 5-8] ;
   // 4) sinon rien (la déduction, comme avant). `o` : { slug du remplaçant, zone: clé de la ligne remplacée, frere, isolation, barre,
-  // correction }. Rend la clé de la zone à poser, ou `null`. L'unilatéral n'est pas lu : le catalogue n'a pas de champ pour le dire.
+  // unilateral, correction }. Rend la clé de la zone à poser, ou `null`.
   function zoneDuRemplacant(o) {
     if (!o || o.correction === true || o.isolation === true || estUnMouvementAuPoidsDuCorps(o.slug) || o.frere !== true) return null;
     var z = zoneParCle(o.zone);
     if (!z) return null;
-    if (z.cle === 'lourd' && o.barre !== true) return 'mix';
+    if (z.cle === 'lourd' && (o.barre !== true || o.unilateral === true)) return 'mix';
     return z.cle;
   }
 

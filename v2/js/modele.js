@@ -2986,7 +2986,7 @@
   var BORNES_DE_DUREE_DE_SEANCE = { min: 10, max: 300 };
   // Les séries par muscle et par semaine (séries fractionnaires) : 20 en usage, 22 avec une priorité, 26 en spécialisation, 18 au réglage « chargé »
   // (décision d'Aurélien, 11/12) ; les deux constructions (`construction.js`, `construction-par-cibles.js`) lisent ces mêmes nombres.
-  var PLAFONDS_DE_SERIES = { semaine: 20, priorite: 22, specialisation: 26, charge: 18 };
+  var PLAFONDS_DE_SERIES = { semaine: 20, priorite: 22, specialisation: 26, charge: 18, debutant: 12 };   // débutant : 16/12/2026, convention [K] (aucune étude ne fixe un plafond ; Swinton 2024 : effet faible et linéaire)
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.

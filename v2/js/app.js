@@ -12790,6 +12790,7 @@
       isolation: Moteur.estIsolation({ prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [],
                                        stab: fiche.muscles_stabilisateurs || [] }) === true,
       barre: fiche.equipement === 'barre',
+      unilateral: fiche.unilateral === true,
       correction: !!zoneDe(slug)
     });
   }

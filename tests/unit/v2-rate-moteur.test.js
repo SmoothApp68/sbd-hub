@@ -167,7 +167,7 @@ describe('niveau 1 — réglage × objectif', () => {
 });
 
 describe('niveau 1 — les contextes', () => {
-  test.each([['entretien'], ['decharge'], ['semaineDeTest'], ['calage'], ['debutant'], ['douleur'], ['premiereFois'], ['figure']])(
+  test.each([['entretien'], ['decharge'], ['semaineDeTest'], ['calage'], ['debutant'], ['premiereFois'], ['figure']])(
     '%s : le coach se tait', (cle) => {
       const d = r({ reps: 6, [cle]: true });
       expect(d.silence).toBe(true);
@@ -179,7 +179,7 @@ describe('niveau 1 — les contextes', () => {
     expect(M.phraseDeRate(d)).toMatch(/En sèche, c’est attendu\./);
   });
   test('zone à ménager ou douleur la veille : le rappel, jamais pousser', () => {
-    ['zoneAMenager', 'douleurHier'].forEach((cle) => {
+    ['zoneAMenager'].forEach((cle) => {
       const d = r({ reglage: 'franc', reps: 6, vise: 10, bas: 8, sousZoneAvant: 0, [cle]: true });
       expect(d.rappelMal).toBeUndefined();
       expect(d.leviers).not.toContain('rest_pause');

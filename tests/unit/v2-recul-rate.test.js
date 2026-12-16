@@ -146,17 +146,10 @@ describe('R1 — ecartDeRecul lit le 0', () => {
     // un recul réussi seulement PLUS LÉGER ne couvre pas le 0
     expect(E([g(140, 3), r(125, 0), r(115, 6)]).sens).toBe('eloigne');
   });
-  test('(b) « J\'ai eu mal » noté : le 0 est ignoré', () => {
-    expect(E([g(140, 3), r(125, 0, { douleur: true }), r(125, 0)]).sens).toBeNull();
-  });
   test('(c) la grosse série ratée à 0 rep (sans recalage : cas G) : le 0 du recul est ignoré ; grosse sous la zone à 1 rep ou plus (recalage) : l\'exception ne joue pas', () => {
     const grosseZero = g(140, 0, { type_serie: 'echec' });
     expect(E([grosseZero, g(135, 3), r(125, 0), r(125, 0)], 6, { bas: 3 }).sens).toBeNull();
     // 140 × 2 sous la zone 3-5 : les reculs se sont recalés sur le max du jour (G) — un 0 après ce recalage dit bien « écart trop petit »
     expect(E([g(140, 2), r(125, 0), r(125, 0)], 6, { bas: 3 }).sens).toBe('eloigne');
-  });
-  test('un recul qui n\'a que des reps vraies garde « rapproche » ; les 0 ignorés ne font jamais un « rapproche »', () => {
-    expect(E([g(140, 3), r(125, 9), r(125, 9)]).sens).toBe('rapproche');
-    expect(E([g(140, 3), r(125, 0, { douleur: true })]).sens).toBeNull();
   });
 });

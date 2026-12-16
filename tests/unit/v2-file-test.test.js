@@ -26,18 +26,14 @@ const erreurs = (p, e, re) => T.verifierPlan(p, e).erreurs.filter((m) => re.test
 const TEST_A_FAIRE = () => ({ barre: true, testee: true, slug: 'couche', mode: 'max', etat: 'a_faire', essais: [], ajout: { lignes: [], suite: false }, videsPosees: 0 });
 
 describe('la famille « test » de la file', () => {
-  test('l’ordre arrêté : reprise, veille, test, puis le reste de l’ordre d’avant', () => {
-    expect(T.ORDRE_DE_LA_FILE).toEqual(['reprise', 'veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes']);
+  test('l’ordre arrêté : veille, test, puis le reste de l’ordre d’avant', () => {
+    expect(T.ORDRE_DE_LA_FILE).toEqual(['veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes']);
   });
-  test('la carte du test entre dans la file ; elle passe après la reprise et avant les chauffes', () => {
+  test('la carte du test entre dans la file ; elle passe après la veille et avant les chauffes', () => {
     const { e, p } = decor(); const x = p.exercices[0];
     x.semaineDeTest = TEST_A_FAIRE(); x.proposition = { phrase: 'Chauffe', pourquoi: null, lignes: [] };
     T.tetesDuPlan(p, e);
     expect(x.file.carte).toBe('test'); expect(x.file.enAttente).toEqual(['chauffes']);
-    expect(erreurs(p, e, /^I271/)).toEqual([]);
-    x.carteReprise = { titre: 't' };
-    T.tetesDuPlan(p, e);
-    expect(x.file.carte).toBe('reprise'); expect(x.file.enAttente).toEqual(['test', 'chauffes']);
     expect(erreurs(p, e, /^I271/)).toEqual([]);
   });
   test('la veille d’une activité dure passe AVANT le test sur la même barre (garde défensive : la veille se tait aujourd’hui en semaine de test)', () => {

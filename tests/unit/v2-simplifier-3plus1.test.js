@@ -106,14 +106,14 @@ describe('I270 — la tête : trois éléments, deux phrases qui partent à la f
 });
 
 describe('I271 — une seule carte de décision à la fois, dans l\'ordre', () => {
-  test('reprise avant forme, forme avant « un cran dessous », calage, autres, veille, chauffes', () => {
-    expect(T.ORDRE_DE_LA_FILE).toEqual(['reprise', 'veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes']);
+  test('veille avant test, test avant forme, forme avant « un cran dessous », calage, autres, chauffes', () => {
+    expect(T.ORDRE_DE_LA_FILE).toEqual(['veille', 'test', 'forme', 'paris', 'calage', 'autre', 'chauffes']);
     const { e, p } = decor({ bloc: false });
     const x = p.exercices[0];
     x.proposition = { phrase: 'Chauffe : 45 kg × 15.', pourquoi: 'raison', lignes: [] };
-    x.carteReprise = { titre: 't', phrase: 'p', choix: [] };
+    p.veilleActivite = { slug: 'couche' };
     T.tetesDuPlan(p, e);
-    expect(x.file.carte).toBe('reprise');
+    expect(x.file.carte).toBe('veille');
     expect(x.file.enAttente).toEqual(['chauffes']);
     expect(erreurs(p, e, /^I271/)).toEqual([]);
     x.file.carte = 'chauffes'; x.file.enAttente = [];
@@ -154,12 +154,12 @@ describe('contradicteur du 21/11/2026 : cinq défauts, chacun avec son test disc
   test('1. la veille ne compte que pour SA barre : les chauffes des autres exercices ne l\u2019attendent pas', () => {
     const p = { veilleActivite: { slug: 'squat' }, exercices: [
       { slug: 'couche', entete: {}, proposition: { pourquoi: null, lignes: [] } },
-      { slug: 'squat', entete: {}, carteReprise: { titre: 't' } }] };
+      { slug: 'squat', entete: {}, carteForme: { titre: 't' } }] };
     T.tetesDuPlan(p, {});
     expect(p.exercices[0].file.carte).toBe('chauffes');
     expect(p.exercices[0].file.enAttente).toEqual([]);
-    expect(p.exercices[1].file.carte).toBe('reprise');
-    expect(p.exercices[1].file.enAttente).toEqual(['veille']);
+    expect(p.exercices[1].file.carte).toBe('veille');
+    expect(p.exercices[1].file.enAttente).toEqual(['forme']);
     // l\u2019app lit la file de la barre de la veille avant d\u2019afficher la carte
     expect(fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8')).toMatch(/carteEnAttente\(iV, 'veille'\)/);
   });
@@ -195,7 +195,7 @@ describe('contradicteur du 21/11/2026 : cinq défauts, chacun avec son test disc
     se = S.ajouterExercice(se, 'couche', id, { series: 4 });
     const debut = '2026-11-03T10:00:00+00:00';
     const K0 = { etat: 'progression', zone: 'lourd', palier: 125, niveau: 5, n: 4, ligne: { charge: 125, vise: 5 }, haut: null, fondement: { date: '2026-10-26T17:00:00.000Z', reps: [5, 5, 5, 5] } };
-    const K = M.consignePlusLegere(K0, { palier: 120, niveau: 4, debut: '2026-10-01T17:00:00.000Z', reps: [4, 4, 4], ligne: [120, 4] });
+    const K = M.consigneRepli(K0, { palier: 120, niveau: 4, debut: '2026-10-01T17:00:00.000Z', reps: [4, 4, 4], ligne: [120, 4] });
     const e = { seance: { id: 'S1', debut, edition: false, exercices: se.exercices },
       consignes: { couche: { consigne: K, libelles: M.libellesConsigne(K, debut), compteur: { compteur: 0, meilleur: null, blocages: [] }, repli: null } },
       reglage: 'franc', paris: [], suites: {}, phase: 'maintien', catalogue: null,

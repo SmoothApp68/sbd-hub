@@ -47,15 +47,13 @@ const erreurs281 = (p, e) => T.verifierPlan(p, e).erreurs.filter((y) => /^I281/.
 
 describe('G7 — la fonction du moteur', () => {
   test('la raison de l\'arrêt, jamais un seuil nouveau', () => {
-    expect(M.serieDePlusRelue({ place: true, douleur: false, menagee: false })).toBeNull();
+    expect(M.serieDePlusRelue({ place: true, menagee: false })).toBeNull();
     expect(M.serieDePlusRelue({ place: false })).toBe('volume');
-    expect(M.serieDePlusRelue({ place: true, douleur: true })).toBe('douleur');
     expect(M.serieDePlusRelue({ place: true, menagee: true })).toBe('menagee');
     expect(M.serieDePlusRelue(null)).toBe('volume');
   });
   test('les trois phrases : un fait, « tu », la fin dite', () => {
     expect(M.phraseSerieDePlusArretee('volume')).toBe('Ton muscle n\'a plus de place cette semaine : la série de plus s\'arrête.');
-    expect(M.phraseSerieDePlusArretee('douleur')).toMatch(/^Tu as eu mal ici récemment/);
     expect(M.phraseSerieDePlusArretee('menagee')).toMatch(/^Cette zone est à ménager/);
     expect(M.phraseSerieDePlusArretee('autre')).toBeNull();
   });
@@ -92,13 +90,6 @@ describe('G7 — dans le plan', () => {
     const { p } = decor({ volume: null, precedent: precedent(4) });
     expect(p.exercices[0].consigne.serieDePlus).toBeUndefined();
     expect(p.exercices[0].serieDePlusArretee.raison).toBe('volume');
-  });
-  test('douleur récente sur l\'exercice : la série s\'arrête, même avec de la place', () => {
-    const { e, p } = decor({ precedent: precedent(4), douleurs: { pecs: ['2026-09-30'] } });
-    const x = p.exercices[0];
-    expect(x.serieDePlusArretee.raison).toBe('douleur');
-    expect(x.consigne.serieDePlus).toBeUndefined();
-    expect(erreurs281(p, e)).toEqual([]);
   });
   test('zone à ménager non choisie : la série s\'arrête ; zone choisie : elle continue', () => {
     const a = decor({ precedent: precedent(4), zonesMenagees: { pecs: { zones: ['epaule'], choisie: null } } });

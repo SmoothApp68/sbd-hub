@@ -152,18 +152,6 @@ describe('193-4 — le plan : la barre testée', () => {
     propre(p2, e2);
   });
 
-  test('« J’ai mal » noté sur un essai : arrêt, rien de plus', () => {
-    let se = seance([DC], 5);
-    se = S.modifierSerie(se, 0, 0, { charge_kg: 142.5, reps: 1 });
-    se = S.changerType(se, 0, 0, 'test');
-    se = S.valider(se, 0, 0, new Date('2026-11-03T10:10:00Z'));
-    se = S.marquerDouleur(se, 0);
-    const e = entrees(se);
-    const t = T.planDeSeance(e).exercices[0].semaineDeTest;
-    expect(t.etat).toBe('arret'); expect(t.arret).toBe('mal'); expect(t.prochain).toBeNull();
-    expect(T.verifierPlan(T.planDeSeance(e), e).erreurs).toEqual([]);
-  });
-
   test('un 1ᵉʳ essai sans marge : on ne monte pas', () => {
     let se = seance([DC], 5);
     se = S.modifierSerie(se, 0, 0, { charge_kg: 142.5, reps: 1 });

@@ -92,12 +92,10 @@ describe('le plan — le silence', () => {
     expect(avant.x.sansCoach).toBe(false);
     const apres = plan(sansCoach(seanceDe()));
     expect(apres.x.sansCoach).toBe(true);
-    expect(apres.x.douleur).toBe(false);
     expect(apres.x.consigne).toBeFalsy();
     expect(apres.x.lignes.filter((l) => l.role !== 'hors')).toEqual([]);
     expect((apres.x.paris || []).some(Boolean)).toBe(false);
     expect(apres.x.message).toBeFalsy();
-    expect(apres.x.carteReprise).toBeNull();
     expect(apres.x.calage).toBeNull();
     expect(apres.erreurs).toEqual([]);
   });
@@ -123,7 +121,7 @@ describe('le plan — le silence', () => {
 
   test('I202 — un message, un pari, une carte ou un calage sur une occurrence sans coach est refusé', () => {
     const r = plan(sansCoach(seanceDe()));
-    const cas = [['message', { texte: 'x' }], ['paris', [{ id: 'p' }]], ['carteLest', { x: 1 }], ['calage', { phrase: 'x' }], ['carteReprise', { titre: 't', phrase: 'p', choix: [] }]];
+    const cas = [['message', { texte: 'x' }], ['paris', [{ id: 'p' }]], ['carteLest', { x: 1 }], ['calage', { phrase: 'x' }]];
     cas.forEach((c) => {
       const p = JSON.parse(JSON.stringify(r.p));
       p.exercices[0][c[0]] = c[1];
@@ -152,45 +150,23 @@ describe('le moteur — la neutralité, sans fait de douleur', () => {
   });
 });
 
-// ══ « SANS COACH CETTE FOIS » DE LA CARTE DE REPRISE (MOTEUR §9.20) : la marque de silence, jamais une douleur ═════════════════════════════
+// ══ UNE ANCIENNE MARQUE `douleur` : neutre comme « sans coach », jamais un fait (15/12/2026) ═════════════════════════════════
 
-describe('la carte de reprise — « Sans coach cette fois » pose `sans_coach`, pas `douleur`', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-  const corps = APP.match(/^  async function repondreReprise\b[\s\S]*?^  }/m)[0];
-  const branche = corps.slice(corps.indexOf("cle === 'sans'"), corps.indexOf("cle === 'leger'"));
-
-  test('⚠️ DISCRIMINANT — la réponse « sans » appelle marquerSansCoach(…, { douleur: false }), jamais marquerDouleur', () => {
-    expect(branche).toMatch(/Seance\.marquerSansCoach\(seance, iExo, \{ douleur: false \}\)/);
-    expect(branche).not.toMatch(/marquerDouleur/);
-    expect(corps).not.toMatch(/marquerDouleur/);
-  });
-
-  test('le geste de la réponse : l’occurrence est sans coach, SANS douleur ; une douleur déjà là n’est pas réécrite', () => {
+describe('une ancienne série `douleur` — neutre comme « sans coach », sans fait de douleur', () => {
+  test('le geste : l’occurrence est sans coach, SANS douleur', () => {
     const se = sansCoach(seanceDe());
     expect(S.occurrenceSansCoach(se.exercices[0])).toBe(true);
-    expect(S.occurrenceDouloureuse(se.exercices[0])).toBe(false);
     expect(se.exercices[0].series.every((s) => s.douleur !== true)).toBe(true);
   });
 
-  test('⚠️ DISCRIMINANT — la séance où la personne répond « sans » ne porte aucune douleur : la carte ne revient pas la fois d’après', () => {
+  test('⚠️ DISCRIMINANT — le contrat : une série `douleur` d’avant ou `sans_coach` rend la séance neutre, aucune ne pose `douleur`', () => {
     const jour = (j) => ({ debut: '2026-10-' + j + 'T10:00:00+00:00' });
     const serie = (extra) => Object.assign({ charge_kg: 100, reps: 5, type_serie: 'travail', rang: 1 }, extra);
     const sd = (j, extra) => ({ seance: jour(j), series: [serie(extra)] });
-    // N-1 : douleur déclarée ; N : réponse « Sans coach cette fois » (sans_coach) ; l'ancien comportement écrivait douleur ici.
-    const contratDe = (derniere) => M.contratDe([sd('01'), sd('08', { douleur: true }), sd('15', derniere)], null, null, { equipement: 'barre' });
-    const apres = contratDe({ sans_coach: true });
-    const ancien = contratDe({ douleur: true });
-    expect(apres.map((s) => s.douleur === true)).toEqual([false, false, false]);   // « J'ai mal » retiré (15/12/2026) : aucune série ne fait plus un fait de douleur
-    expect(M.carteReprise(apres.map((s) => s.douleur === true))).toBe(false);
-    expect(ancien.every((s) => s.douleur !== true)).toBe(true);
-    // la séance « sans coach » reste neutre pour la charge (aucun vote), sans être un fait de douleur
-    expect(apres[2].sansCoach).toBe(true);
-    expect(apres[2].douleur).not.toBe(true);
-  });
-
-  test('la douleur d’hier reste un fait : `douleurRecente` et la phrase du kiné ne lisent que `douleur`', () => {
-    expect(M.seanceDouloureuse).toBeUndefined();
+    const contrat = M.contratDe([sd('01'), sd('08', { douleur: true }), sd('15', { sans_coach: true })], null, null, { equipement: 'barre' });
+    expect(contrat.map((s) => s.douleur === true)).toEqual([false, false, false]);
+    expect(contrat[1].neutre).toBe(true);
+    expect(contrat[1].sansCoach).toBe(true);
+    expect(contrat[2].sansCoach).toBe(true);
   });
 });

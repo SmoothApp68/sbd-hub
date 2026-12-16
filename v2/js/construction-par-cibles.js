@@ -242,7 +242,7 @@
       for (var m = 0; m < motifs.length; m++) for (var k = 0; k < ordre.length; k++) {
         var r = ordre[k], session = {};
         liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, [], e.faits || {}, e.materiel, false, session, allonge, equipementDe, e.recents);
+        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, [], e.faits || {}, e.materiel, false, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));
         if (!slug || session[slug] || !cat[slug]) continue;
         // I311 : jamais deux gestes du même mouvement dans une séance (la zone à ménager n'existe plus : décision du 11/12).
         if (racine.THModele.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;

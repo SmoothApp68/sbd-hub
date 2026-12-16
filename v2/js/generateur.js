@@ -348,6 +348,11 @@
   var ECHELLE_BARRE = 3;
   var ECHELLE_DU_MATERIEL = { machine: 0, poulie: 0, poids_du_corps: 1, elastique: 1, haltere: 1, kettlebell: 1, smith: 2, barre: ECHELLE_BARRE };
   function rangDeLEchelle(equipement) { return possede(ECHELLE_DU_MATERIEL, equipement) ? ECHELLE_DU_MATERIEL[equipement] : 1; }
+  // UNE lecture de l'échelle (le gabarit ET la construction par cibles) : null hors débutant, hors Muscle/Forme/sans objectif.
+  function echelleDuDebutant(catalogue, p) {
+    if (!racine.THProfil.estDebutant(p) || p.famille === false || specialite(p.objectif).programme.gabarit === 'familles') return null;
+    return function (x) { return catalogue[x] ? rangDeLEchelle(catalogue[x].equipement) : 1; };
+  }
 
   // ── Une place : l'exercice choisi, ou rien (la place saute) ──────────────────
   // Le motif ; sinon son voisin ; sinon un exercice déjà pris (plutôt qu'un muscle sans travail). Tri : la variante
@@ -723,7 +728,7 @@
     var debutant = racine.THProfil.estDebutant(p);
     var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
-    var echelle = debutant && p.famille !== false && specialite(p.objectif).programme.gabarit !== 'familles' ? function (x) { return catalogue[x] ? rangDeLEchelle(catalogue[x].equipement) : 1; } : null;
+    var echelle = echelleDuDebutant(catalogue, p);
     // 193-2 — les places liées (la même barre, deux zones) : `id` → clé de la place ; une liée prend l'exercice de sa principale.
     var ids = {};
     gabarit.forEach(function (rt, r) {
@@ -915,7 +920,7 @@
     // `pris` = les exercices de CETTE séance : le repli ne les reprend jamais (60-6, S6) ; le débutant reste débutant.
     var s = choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, p.menager, faits, p.materiel,
                     racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents,
-                    racine.THProfil.estDebutant(p) && p.famille !== false && specialite(p.objectif).programme.gabarit !== 'familles' ? function (x) { return catalogue[x] ? rangDeLEchelle(catalogue[x].equipement) : 1; } : null);
+                    echelleDuDebutant(catalogue, p));
     if (s === null) {
       // rien au catalogue : la place disparaît (ses places liées avec elle, de la dernière à la première pour garder les rangs)
       liees.slice().sort(function (a, b) { return b[1] - a[1]; }).forEach(function (c) { nouveau[c[0]].exercices.splice(c[1], 1); });
@@ -2476,7 +2481,7 @@
     mentionsDeLigne: mentionsDeLigne,
     zonesQueChargeLExercice: zonesQueChargeLExercice,
     zonesQuiEcartentLaMarche: zonesQuiEcartentLaMarche,
-    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
+    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, echelleDuDebutant: echelleDuDebutant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDuRaccourci: exemptsDuRaccourci,

@@ -4399,6 +4399,7 @@
     m.carte = cap.texte;
     if (!m.carte) return null;
     m.carte.leviers = leviers;
+    if (M.detailDuTempo(leviers)) m.carte.detail = M.detailDuTempo(leviers);
     retenirCitationsDeCarte(m.carte, cap.citations);
     return m;
   }
@@ -4483,7 +4484,10 @@
     if (!m.carte) return null;
     // 175 — les leviers de la carte : une donnée du moteur, rédigée HORS de la capture (la phrase seule se vérifie, §20 bis).
     // Le détail du remplacement (« … : ta salle va jusqu'à … ») aussi.
-    if (choix.marche === M.MARCHE_LEVIERS) m.carte.leviers = m.leviers;
+    if (choix.marche === M.MARCHE_LEVIERS) {
+      m.carte.leviers = m.leviers;
+      if (M.detailDuTempo(m.leviers)) m.carte.detail = M.detailDuTempo(m.leviers);
+    }
     retenirCitationsDeCarte(m.carte, capCarte.citations);
     return m;
   }

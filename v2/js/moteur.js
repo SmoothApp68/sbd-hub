@@ -10524,6 +10524,13 @@
         bout + '. Pour continuer à monter' + INSECABLE + ':'
     };
   }
+  // 16/12/2026 (décision d'Aurélien, PASSE5-TEXTES-SURS (c), Schoenfeld sur la durée des répétitions, certitude moyenne) — ce que dit la carte des leviers
+  // du tempo lent : la lenteur est un levier de variation, jamais un gain de muscle en plus. Rédigée hors capture, comme les leviers ; `null` sans levier tempo.
+  function detailDuTempo(leviers) {
+    var a = (leviers || []).some(function (lv) { return lv && lv.cle === LEVIER_TEMPO; });
+    return a ? 'Environ ' + Modele().secondes(TEMPO_DESCENTE_S) + ' en descente. Une rep rapide ou lente donne le même gain de muscle' + DEUX_POINTS +
+      'la lenteur sert à varier, pas à gagner plus.' : null;
+  }
   // Les LEVIERS d'une exercice au plafond, dans l'ordre, ceux qui ont un objet. `o` : `{ remplacant, detail, charge, reps,
   // tempoActif }` — le remplaçant (`remplacantAuPlafond`) et son détail (`detailRemplacement`), la plus lourde et le plafond
   // des reps (`plafondDeLaConsigne`), le tempo déjà en cours depuis le dernier progrès. Une donnée : l'écran la dessine, la
@@ -15063,7 +15070,7 @@
     carteDessousPremierEssai: carteDessousPremierEssai,
     detailDessous: detailDessous,
     LEVIER_REMPLACEMENT: LEVIER_REMPLACEMENT,
-    LEVIER_TEMPO: LEVIER_TEMPO,
+    LEVIER_TEMPO: LEVIER_TEMPO, detailDuTempo: detailDuTempo,
     LEVIER_REPS: LEVIER_REPS,
     LEVIER_SALLE: LEVIER_SALLE,
     LEVIER_RETENTER: LEVIER_RETENTER,

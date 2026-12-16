@@ -100,3 +100,20 @@ describe('santé féminine et périnatale : jamais envoyée à l’IA, même ave
     expect(C.sujetSensible(q)).toBe('sante');
   });
 });
+
+describe('règles (cycle) : envoyées jamais ; règles du coach : toujours permises', () => {
+  const A = require('../../v2/js/assistant.js');
+  const C = require('../../supabase/functions/demander-coach/controle.js');
+  test.each(['RPE 9, j’ai mes règles', 'j ai mes regles ce matin, séance légère ?', 'stérilet et squat', 'règles douloureuses, séance 3 jours'])('santé : %s', (q) => {
+    expect(A.sujetSensible(q)).toBe('sante');
+    expect(C.sujetSensible(q)).toBe('sante');
+  });
+  test.each(['fin de cycle de force', 'règles de progression du coach', 'mes règles de repos', 'avec mes règles de progression', 'le coach a ses règles de montée'])('entraînement : %s', (q) => {
+    expect(A.sujetSensible(q)).toBeNull();
+    expect(C.sujetSensible(q)).toBeNull();
+  });
+  test('« Lire mes notes » passe par le même estSante', () => {
+    expect(C.estSante('RPE 9, j’ai mes règles')).toBe(true);
+    expect(C.estSante('RPE 9, bon tempo')).toBe(false);
+  });
+});

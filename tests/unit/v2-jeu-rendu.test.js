@@ -126,7 +126,7 @@ describe('les vues Muscles, Succès, Déblocages', () => {
       'Athlètetous les muscles à 30 · Tronc à 22', 'Collectionneur50 succès · ✓']);
   });
 
-  test('Déblocages : les cadres et leur condition, les gels, « réserve pleine », les semaines protégées', () => {
+  test('Déblocages : les cadres et leur condition, les gels, « réserve pleine », aucune semaine « utilisée » listée', () => {
     const c = document.createElement('div');
     Rendu.rendreJeuDeblocages(c, { cadres: [{ cle: 'vitrine', obtenu: true, affiche: false }, { cle: 'or', obtenu: true, affiche: true },
       { cle: 'grave', obtenu: false, affiche: false }],
@@ -134,7 +134,7 @@ describe('les vues Muscles, Succès, Déblocages', () => {
     conditions: { vitrine: 10, grave: 'athlete' }, gels: { premier: 12, pas: 26, max: 2 } });
     const t = Array.from(c.querySelectorAll('.j-ligne')).map(texte);
     expect(t).toEqual(['Cadre de vitrine10 succès · ✓', 'Cadre d’or · affichéun succès exceptionnel · ✓',
-      'Cadre gravéle titre Athlète', 'En réserve2 sur 2', 'Prochain gelréserve pleine', 'Utiliséssemaine du 4\u00a0août\u00a02025']);
+      'Cadre gravéle titre Athlète', 'En réserve2 sur 2', 'Prochain gelréserve pleine']);
   });
 });
 

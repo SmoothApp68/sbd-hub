@@ -1949,13 +1949,13 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .courbe-gris{fill:var(--panneau);stroke:var(--texte-3);stroke-width:1.5}
 .courbe-mesure{fill:var(--texte);stroke:var(--panneau);stroke-width:1.5}
 .courbe-trait-page{stroke-width:2.5}
-.courbe-rec{fill:var(--accent)}
+.courbe-rec{fill:var(--record)}
 .courbe-choix{fill:none;stroke:var(--texte);stroke-width:1.5;visibility:hidden}
 .courbe-choix.on{visibility:visible}
 .courbe-cible{fill:transparent;cursor:pointer;outline:none}
 .courbe-cible:focus-visible{stroke:var(--texte);stroke-width:1.5}
 .courbe-note{font-size:13px;line-height:1.4;color:var(--texte-2);margin-top:6px}
-.courbe-note-rec{color:var(--accent)}
+.courbe-note-rec{color:var(--record)}
 .courbe-note .creux{display:inline-block;width:9px;height:9px;border:1.5px solid var(--texte-3);border-radius:50%;vertical-align:-1px;margin:0 1px}
 .courbe-note .mes{display:inline-block;width:8px;height:8px;background:var(--texte);transform:rotate(45deg);vertical-align:0;margin:0 3px 0 2px}
 .courbe-vide{font-size:13px;color:var(--texte-2);margin:var(--e2) 0}

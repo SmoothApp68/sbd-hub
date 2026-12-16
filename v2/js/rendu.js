@@ -4007,10 +4007,6 @@
         // MOTEUR §9.17 (50-1) — la carte du lest passe AVANT toute autre : elle est
         // la seule question du coach quand elle se pose (une seule, en tête de
         // l'exercice), et le plan ne la pose jamais avec une carte de schéma.
-        // §9.20 — la carte de reprise d'abord : elle ne se pose qu'après une
-        // séance douloureuse, et c'est elle qui décide comment l'exercice reprend.
-        var pr = typeof vue.propositionReprise === 'function' ? vue.propositionReprise(s._iExo) : null;
-        if (pr) hoteCartes.appendChild(propositionDeReprise(pr, s._iExo, vue));
         var pl = typeof vue.propositionLest === 'function' ? vue.propositionLest(s._iExo) : null;
         if (pl) hoteCartes.appendChild(propositionDeLest(pl, s._iExo, vue));
         // 15/12/2026 — la fin du calage : les premières séries proposées en chauffe (même composant, deux gestes).
@@ -5105,18 +5101,6 @@
     n.appendChild(gestes);
     if (raison) n.appendChild(raison);
     return n;
-  }
-
-  // MOTEUR §9.20 (51-3) — LA CARTE DE REPRISE après une séance douloureuse :
-  // le titre, la phrase et les choix viennent du plan (`x.carteReprise`), sans
-  // question. Le MÊME composant que les autres propositions d'exercice.
-  function propositionDeReprise(carte, iExo, vue) {
-    return propositionDExercice({
-      classe: 'proposition-reprise', texte: carte.titre, detail: carte.phrase,
-      gestes: (carte.choix || []).map(function (q) {
-        return { texte: q.texte, classe: 'pr-' + q.cle, surClic: function () { vue.surReprise(iExo, q.cle); } };
-      })
-    }, iExo);
   }
 
   // 193-4 (MOTEUR §9.32) — LA SEMAINE DE TEST dans la séance : la barre testée aujourd'hui (la montée, la consigne, le « Pourquoi », la
@@ -12180,7 +12164,6 @@
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
-    propositionDeReprise: propositionDeReprise,
     texteFaitFrere: texteFaitFrere,
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,
     phraseEffacement: phraseEffacement,

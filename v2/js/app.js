@@ -7033,6 +7033,22 @@
     rendreChrono();
   }
 
+  // « Tester l'alerte de repos » (Profil › AFFICHAGE, 16/12/2026) : sonne et fait vibrer UNE fois, sur un geste de la personne, et
+  // DIT ce que la plateforme a répondu (`vibrer` rend true · false · null). La vibration d'échéance ne part pas sur certains
+  // téléphones sans qu'on sache pourquoi : cette ligne est la mesure sur l'appareil. Rien n'est écrit, aucune règle du coach.
+  var resultatTestAlerte = null;
+  function phraseDuTestDeLAlerte(reponse, coupe) {
+    var v = reponse === true ? 'Vibration envoyée : le téléphone l’a acceptée. Si tu ne sens rien, vérifie son réglage de vibration.'
+      : reponse === false ? 'Le téléphone a refusé la vibration.'
+      : 'Ce navigateur ne sait pas faire vibrer.';
+    return v + (coupe ? ' Son coupé.' : ' Son joué.');
+  }
+  function testerLAlerte() {
+    if (!sourdine) sonnerCloche();
+    resultatTestAlerte = phraseDuTestDeLAlerte(vibrer(VIBRATION_ECHEANCE), sourdine);
+    rendreProfilEcran();
+  }
+
   function lireSourdine() {
     try { sourdine = racine.localStorage.getItem('th-v2-sourdine') === '1'; }
     catch (e) { sourdine = false; }
@@ -9207,8 +9223,6 @@
       seance: { id: seance.id, debut: seance.debut, edition: edition, exercices: exos,
                 // PR 3 (B5-01) — la routine d'où la séance est partie (F2, `routinesPretes`, les marches, la routine qui apprend).
                 routine_id: seance.routine_id || null,
-                // §9.20 — les choix de la carte de reprise, dans le brouillon.
-                reprises: seance.reprises || null,
                 // 236 — les gestes de la séance (réponses du coach en temps réel) : le plan les lit, jamais l'écran.
                 gestes: Array.isArray(seance.gestes) ? seance.gestes : [] },
       consignes: cs,
@@ -9272,12 +9286,6 @@
       precedents: precedents,
       // 193-1 — la dernière séance à reculs de chaque exercice qui en porte, et la cible de reps de sa routine.
       reculs: reculsDeLaSeance(exos),
-      // « J'ai mal » récent de chaque exercice (42 jours, un fait de `faits.js`) : le plan décide, il ne relit rien.
-      douleurs: faits.douleursParExercice(corpus(), seance.debut),
-      // 202 (MOTEUR §9.20) — la douleur répétée : le nombre de séances avec douleur de chaque exercice (42 jours, un fait de `faits.js`)
-      // et, pour ceux qui en ont 2 ou plus, le premier frère proposé : le plan décide de la carte de reprise, il ne relit rien.
-      nbDouleurs: nbDouleursDesEntrees(),
-      freresDeReprise: freresDeRepriseDesEntrees(),
       // 193-4 (MOTEUR §9.32) — la semaine de mesure (`profiles.cartes_semaine.test`) et le max estimé d'avant, par exercice : le plan décide.
       semaineDeTest: semaineDeTestDesEntrees(exos),
       // 188-2 (I76) — les chutes de reps de chaque exercice de la séance (les 3 dernières séances, un fait de `faits.js`) : le plan
@@ -9622,26 +9630,6 @@
                  salle: Profil.salleDeLExercice(profil, fr.slug, index), ecarte: !!fr.ecarte,
                  hors: typeof hors === 'function' ? !!hors(fr.slug) : false, deja: !!fr.deja_dans_la_seance };
       });
-    });
-    return sortie;
-  }
-
-  function nbDouleursDesEntrees() { return seance ? faits.seancesAvecDouleurParExercice(corpus(), seance.debut) : {}; }
-  // Le premier frère de la feuille « Un frère » (`freresDe` : le même ordre), ni écarté, ni hors du matériel, ni déjà dans la séance.
-  function freresDeRepriseDesEntrees() {
-    var sortie = {};
-    if (!seance) return sortie;
-    var nb = nbDouleursDesEntrees();
-    var presents = (seance.exercices || []).map(function (x) { return x && x.exercise_slug; });
-    var index = Modele.indexerExercices(local.exercices);
-    var hors = horsDuMateriel(index);
-    // Les exercices de la séance qui ont eu une douleur : le plan décide s'il en fait une carte (la règle des 2 séances est au moteur).
-    Object.keys(nb).forEach(function (slug) {
-      if (presents.indexOf(slug) < 0) return;
-      var f = freresDe(slug, presents).filter(function (q) {
-        return !q.deja_dans_la_seance && !q.ecarte && !(typeof hors === 'function' && hors(q.slug));
-      })[0];
-      if (f) sortie[slug] = Modele.nommer(index, f.slug);
     });
     return sortie;
   }
@@ -10989,36 +10977,6 @@
     ouvrirVoile($('feuille-seance'), function () {});
   }
 
-  async function repondreReprise(iExo, cle) {
-    if (!seance || enEdition() || reponseEnCours) return;
-    var x = planDeLExercice(iExo);
-    var carte = x && x.carteReprise;
-    if (!carte) return;
-    // 202 — « Un frère » (la douleur répétée) : la liste de §9.19, sans rien écrire ; la personne choisit.
-    if (cle === 'frere') {
-      var blocsF = Modele.blocsDeSeance(seance, local.exercices), iBlocF = -1;
-      blocsF.forEach(function (b, k) { if (iBlocF < 0 && indicesDe(b).indexOf(iExo) >= 0) iBlocF = k; });
-      if (iBlocF >= 0) ouvrirFeuilleBloc('freres', iBlocF, iExo);
-      return;
-    }
-    reponseEnCours = true;
-    try {
-      if (cle === 'sans') {
-        // « Sans coach cette fois » de la carte = la marque de silence `sans_coach`, JAMAIS `douleur` : la douleur d'hier reste un fait
-        // (elle ne se réécrit pas), et la carte ne revient pas la fois d'après sans une nouvelle douleur déclarée (MOTEUR §9.20).
-        seance = Seance.marquerSansCoach(seance, iExo, { douleur: false });
-      } else if (cle === 'leger' && carte.repli) {
-        seance = Seance.choisirReprise(seance, x.slug, { choix: 'leger', repli: carte.repli });
-        await poserZone(x.slug, carte.zone);
-      } else {
-        seance = Seance.choisirReprise(seance, x.slug, { choix: 'avant' });
-      }
-    } finally {
-      reponseEnCours = false;
-    }
-    await apresGeste();
-  }
-
   // §14.7 (delta 49-35) — LA LIGNE DE PLUS DE L'EXERCICE QU'ON VIENT D'AJOUTER,
   // et de lui SEUL : l'exercice nouveau (absent de `avantExos`, sans série
   // faite), s'il a une série de plus en cours. Le même geste qu'à l'ouverture
@@ -12189,7 +12147,7 @@
         var x = planDeLExercice(i);
         var p = x && x.calage && x.calage.chauffesProposees;
         if (!p || !p.indices || !p.indices.length) return null;
-        var rangs = p.indices.map(function (j) { return j + 1; });
+        var rangs = p.rangs || p.indices.map(function (j) { return j + 1; });
         var liste = Modele.enumerer(rangs);
         return {
           titre: (rangs.length === 1 ? 'La série ' : 'Les séries ') + liste + (rangs.length === 1 ? ' était une chauffe\u00a0?' : ' étaient des chauffes\u00a0?'),
@@ -12214,7 +12172,7 @@
         var x = planDeLExercice(i);
         var p = x && x.calage && x.calage.chauffesRangees;
         if (!p || !p.indices || !p.indices.length) return null;
-        var rangs = p.indices.map(function (j) { return j + 1; });
+        var rangs = p.rangs || p.indices.map(function (j) { return j + 1; });
         var dernier = p.indices[p.indices.length - 1];
         return {
           texte: (rangs.length === 1 ? 'La série ' : 'Les séries ') + Modele.enumerer(rangs) + (rangs.length === 1 ? ' est rangée en chauffe.' : ' sont rangées en chauffe.'),
@@ -12244,14 +12202,6 @@
         return x && x.essaiMarche && (x.essaiMarche.texte || x.essaiMarche.repli) ? x.essaiMarche : null;
       },
       surEssaiMarche: function (i, cle) { return repondreEssaiMarche(i, cle); },
-      // MOTEUR §9.20 (51-3) — la carte de reprise : lue sur le plan ; ses trois
-      // gestes passent par les mécanismes existants.
-      propositionReprise: function (i) {
-        if (enEdition() || carteEnAttente(i, 'reprise')) return null;
-        var x = planDeLExercice(i);
-        return x && x.carteReprise ? x.carteReprise : null;
-      },
-      surReprise: function (i, cle) { return repondreReprise(i, cle); },
       // 236 (MOTEUR §9.39) — le coach en temps réel : la réaction sous la dernière série validée, la forme du jour, « un cran dessous ». Tout est
       // lu sur le plan ; les gestes s'écrivent dans `sessions.gestes` (`Seance.noterGeste`), jamais dans une série.
       rate: function (i, j) {
@@ -20818,7 +20768,10 @@
               interrupteur: { actif: modeSobre(), surBascule: basculerModeSobre } },
             { libelle: 'Garder l’écran allumé en séance', sansValeur: true,
               sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',
-              interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } }
+              interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } },
+            { libelle: 'Tester l’alerte de repos', sansValeur: true,
+              sous: resultatTestAlerte || 'Sonne et vibre une fois, comme à la fin d’un repos. Sur cet appareil.',
+              surChoix: testerLAlerte }
           ] },
           // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
           { titre: 'MES DONNÉES', lignes: [

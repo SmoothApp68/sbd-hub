@@ -102,10 +102,6 @@ describe('la carte « Essayer » (I49 réécrit)', () => {
     const e = entrees(seanceDe(['tractions_elastique']), { echelles: { tractions_elastique: echelleDe('tractions_elastique', { dansLaRoutine: true }) } });
     expect(plan(e).exercices[0].carteMarche).toBeNull();
   });
-  test('douleur répétée (2 séances avec douleur) : pas de carte', () => {
-    expect(plan(entrees(seanceDe(['tractions_elastique']), { nbDouleurs: { tractions_elastique: 2 } })).exercices[0].carteMarche).toBeNull();
-    expect(plan(entrees(seanceDe(['tractions_elastique']), { nbDouleurs: { tractions_elastique: 1 } })).exercices[0].carteMarche).not.toBeNull();
-  });
   test('I49 relit les entrées : une carte forcée avec 1 série restante est signalée', () => {
     let se = seanceDe(['tractions_elastique']);
     const e = entrees(se);

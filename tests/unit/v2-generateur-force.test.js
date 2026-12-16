@@ -105,7 +105,8 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
     ['muscle', undefined, null].forEach((objectif) => {
       ['salle_complete', 'salle_basique', 'maison_equipee', 'maison_minimal', 'poids_du_corps', null].forEach((materiel) => {
         [1, 2, 3, 4, 5, 6, 7].forEach((jours) => {
-          ['moins_1_an', '3_a_5_ans'].forEach((anciennete) => {
+          // 16/12/2026 : le débutant part des machines (`echelle`, tests/unit/v2-depart-debutant-machines.test.js) ; l'interrupteur `famille: false` rejoue l'avant seulement hors débutant.
+          ['3_a_5_ans'].forEach((anciennete) => {
             const e = entree({ objectif, materiel, jours, anciennete, priorites: ['squat_barre'], menager: ['genou'] });
             expect(G.familleApplicable(cat, e)).toBe(false);
             expect(JSON.stringify(G.generer(cat, e))).toBe(JSON.stringify(G.generer(cat, Object.assign({}, e, { famille: false }))));
@@ -114,7 +115,7 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
         });
       });
     });
-    expect(n).toBeGreaterThan(200);
+    expect(n).toBeGreaterThan(100);
   });
 
   test('les 32 programmes de 60-6 qui ne sont ni Force ni Les deux (avec barre) sont ceux du fichier de 60-6', () => {

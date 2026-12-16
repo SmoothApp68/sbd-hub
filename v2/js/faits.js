@@ -102,9 +102,9 @@
     // null) ; `slug` : l'exercice. La série de travail (`Modele.estTravail`, au moins 1 rep) la plus LOURDE ; à charge égale, celle qui a
     // le plus de reps ; à égalité, la première en date. Un exercice sans charge (poids du corps) : le plus de reps. Rend
     // `{ charge, reps, jour }` (`charge` nulle au poids du corps), ou `null` : une fenêtre sans série ne s'invente pas. Un fait : rien
-    // n'est formaté ni jugé ici. (Cousin dans `bilans.js` : `lourdeDe`, une fermeture du bilan sur SA période, qui ne lit pas le corpus.)
+    // n'est formaté ni jugé ici. (`bilans.js` : `lourdeDe` ne choisit plus que la fenêtre, le choix est `Modele.serieLaPlusLourde`, le même.)
     function meilleureSerieDeTravail(c, slug, de, a) {
-      var lourde = null, corps = null;
+      var avecCharge = [], corps = null;
       seancesAvecSeries(c).forEach(function (s) {
         var j = s.debut ? jourDeLaSeance(s.debut) : null;
         if (!j || (de && j < de) || (a && j > a)) return;
@@ -112,14 +112,11 @@
           if (!x || x.exercise_slug !== slug || !Modele.estTravail(x)) return;
           var ch = nombreOuNul(x.charge_kg), r = nombreOuNul(x.reps);
           if (r === null || r < 1) return;
-          if (ch !== null && ch > 0) {
-            if (!lourde || ch > lourde.charge || (ch === lourde.charge && (r > lourde.reps || (r === lourde.reps && j < lourde.jour)))) {
-              lourde = { charge: ch, reps: r, jour: j };
-            }
-          } else if (!corps || r > corps.reps || (r === corps.reps && j < corps.jour)) corps = { charge: null, reps: r, jour: j };
+          if (ch !== null && ch > 0) avecCharge.push({ charge: ch, reps: r, jour: j });
+          else if (!corps || r > corps.reps || (r === corps.reps && j < corps.jour)) corps = { charge: null, reps: r, jour: j };
         });
       });
-      return lourde || corps;
+      return Modele.serieLaPlusLourde(avecCharge) || corps;
     }
     // L'ÉTAT DE LA CARTE de Progression : `proposer` (du 1er au 31 décembre, sans contrat de l'année), `actif` (un contrat de l'année du jour, ou
     // posé l'année d'avant et vu en janvier : sa clôture est dans « Ton année »), sinon `null` (rien ne s'affiche). `jour` : `AAAA-MM-JJ`.
@@ -2819,7 +2816,7 @@
         var vues = {};
         (c.seriesDe(s.id) || []).forEach(function (x) {
           if (!x || !x.exercise_slug) return;
-          var e = parSlug[x.exercise_slug] || (parSlug[x.exercise_slug] = { slug: x.exercise_slug, seances: [], douleurs: [] });
+          var e = parSlug[x.exercise_slug] || (parSlug[x.exercise_slug] = { slug: x.exercise_slug, seances: [] });
           var g = vues[x.exercise_slug];
           if (!g) { g = vues[x.exercise_slug] = { jour: jr, series: [] }; e.seances.push(g); }
           g.series.push({ charge_kg: x.charge_kg, reps: x.reps, rpe: x.rpe, ressenti: x.ressenti, type_serie: x.type_serie,
@@ -2846,47 +2843,6 @@
         e.zones = e.zones || [];
         e.blocs = e.blocs || [];
         sortie.exercices.push(e);
-      });
-      return sortie;
-    }
-
-    // 193-6 — « J'AI MAL » RÉCENT, par exercice : les jours des 42 dernières journées où une série de l'exercice porte `sets.douleur`
-    // (la même marque que la 189). Un fait ; la règle (`Moteur.douleurRecente`) est au moteur.
-    function douleursParExercice(c, jour) {
-      var J = Moteur.jourCivil(jour), sortie = {};
-      if (!J) return sortie;
-      var plancher = Moteur.jourCivil(new Date(Date.parse(J + 'T12:00:00') - 42 * 86400000));
-      (c.seances || []).forEach(function (s) {
-        var jr = s && s.debut ? jourDeLaSeance(s.debut) : null;
-        if (!jr || jr < plancher || jr > J) return;
-        (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (!x || !x.exercise_slug || true) return;   // « J'ai mal » n'existe plus (PR Z2, 12/12/2026) : `sets.douleur` n'est plus lu
-          var l = sortie[x.exercise_slug] || (sortie[x.exercise_slug] = []);
-          if (l.indexOf(jr) < 0) l.push(jr);
-        });
-      });
-      return sortie;
-    }
-
-    // 202 (MOTEUR §9.20) — LA DOULEUR RÉPÉTÉE : le nombre de SÉANCES AVEC DOULEUR de chaque exercice dans la même fenêtre de 42 jours que
-    // `douleursParExercice`, strictement avant l'instant `jour` (la séance en cours ne se compte pas). Un fait ; la règle (2 ou plus)
-    // est au moteur (`Moteur.douleurRepetee`).
-    function seancesAvecDouleurParExercice(c, jour) {
-      var t = Date.parse(jour), J = Moteur.jourCivil(jour), sortie = {};
-      if (!J || isNaN(t)) return sortie;
-      var plancher = Moteur.jourCivil(new Date(Date.parse(J + 'T12:00:00') - 42 * 86400000));
-      (c.seances || []).forEach(function (s) {
-        var d = s && s.debut ? Date.parse(s.debut) : NaN;
-        if (isNaN(d) || d >= t) return;
-        if (d < t - 44 * 86400000) return;   // 229 : bien avant la fenêtre, sans passer par le jour civil (coûteux, ×627 par geste)
-        var jr = jourDeLaSeance(s.debut);
-        if (!jr || jr < plancher) return;
-        var vus = {};
-        (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (!x || !x.exercise_slug || true || vus[x.exercise_slug]) return;   // « J'ai mal » n'existe plus (PR Z2) : `sets.douleur` n'est plus lu
-          vus[x.exercise_slug] = true;
-          sortie[x.exercise_slug] = (sortie[x.exercise_slug] || 0) + 1;
-        });
       });
       return sortie;
     }
@@ -3083,11 +3039,9 @@
       semaineDeForme: semaineDeForme,
       joursDeCardioReguliers: joursDeCardioReguliers,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,
-      douleursParExercice: douleursParExercice,
       maxEstimesAvantLeTest: maxEstimesAvantLeTest,
       reprisesAvantLeTest: reprisesAvantLeTest,
       seriesDesMaxEstimesAvantLeTest: seriesDesMaxEstimesAvantLeTest,
-      seancesAvecDouleurParExercice: seancesAvecDouleurParExercice,
       entreeFatigue: entreeFatigue,
       entreeDuBilan: entreeDuBilan,
       ordreDeLaPeriode: ordreDeLaPeriode,

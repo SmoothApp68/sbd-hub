@@ -5225,164 +5225,6 @@
   // repli existants (§14.5). Jamais de diagnostic, de localisation, ni de
   // conseil médical : une seule phrase de sécurité, factuelle.
 
-  // « Plus léger, plus de reps » : la zone suivante vers plus de reps, dans
-  // l'ordre de la table (lourd → mix → hypertrophie → volume → séries longues) ;
-  // séries longues reste. Une zone inconnue n'a pas de suivante.
-  function zonePlusDeReps(zone) {
-    for (var i = 0; i < ZONES.length; i++) {
-      if (ZONES[i].cle === zone) return ZONES[Math.min(ZONES.length - 1, i + 1)].cle;
-    }
-    return null;
-  }
-
-  // La carte de reprise se montre quand la DERNIÈRE séance de l'exercice porte
-  // la marque (`douleurs` : une valeur par séance antérieure, dans l'ordre du
-  // temps). Elle revient tant que c'est vrai ; une séance sans la marque la
-  // fait disparaître.
-  function carteReprise(douleurs) {
-    var d = douleurs || [];
-    return d.length > 0 && d[d.length - 1] === true;
-  }
-
-  // LA REPRISE, figée avec la consigne : `null` sans carte. Sinon la zone
-  // suivante, et (53-1) LE REPORT vers elle (§9.10) — à défaut, le repli de
-  // §14.5 calculé pour elle — `repliEscalier`, la
-  // même fonction que l'escalier, contre le MÊME meilleur (celui du compteur) :
-  // le dernier palier TENU dans cette zone, strictement sous le meilleur et à
-  // 10 % au plus sous lui. I22 le vérifie comme tout repli. Pas de repli (ou
-  // pas de meilleur) : pas de « Plus léger » chiffré (§14.5 : repli sauté).
-  // La consigne elle-même ne lit jamais la séance douloureuse : elle est neutre.
-  //
-  // 51-3 bis (D3) — « PLUS LÉGER » EST TOUJOURS PROPOSÉ : quand le repli de
-  // §14.5 n'existe pas (aucun palier tenu dans la zone suivante, ou pas de
-  // compteur), c'est LE REPLI DE LA REPRISE LONGUE (§9.9) — le cran en dessous
-  // (`chargeVoisine`), plafonné à 10 % (`repliDeReprise`) : la règle existante,
-  // appelée par ses fonctions, jamais recopiée (`repliDeLaRepriseLongue`).
-  function reprisePour(seances, avant, consigne, meilleur, options) {
-    var anterieuresSe = anterieures(seances || [], avant);
-    if (!carteReprise(anterieuresSe.map(function (se) { return se.douleur === true; }))) return null;
-    if (!consigne || consigne.etat === 'silence' || !consigne.ligne || nombre(consigne.palier) === null) return null;
-    var zone = zonePlusDeReps(consigne.zone);
-    if (zone === null) return null;
-    var equipement = (options || {}).equipement;
-    // §9.10 (53-1) — « PLUS LÉGER » EST UN CHANGEMENT DE ZONE : la charge se
-    // reporte, par la même fonction que la correction à l'étiquette. Sans
-    // report (un corps, une aide, un lest, ou séries longues qui restent), les
-    // replis d'avant : celui de §14.5, sinon celui de la reprise longue.
-    var report = reportSur(seances, avant, consigne.zone, zone, equipement, (options || {}).reglage, (options || {}).salle || null, true,
-      protegeeEnCours || (options || {}).protegee === true, familleDuCalcul(options));
-    var repli = report === null ? null
-      : { source: 'report', palier: nombre(consigne.palier), ligne: [report.charge, report.visee] };
-    var salle = (options || {}).salle || null;
-    if (!repli && meilleur) repli = repliDansLaSalle(repliEscalier(seances, avant, meilleur, zone, { actuel: consigne.palier }), salle);
-    if (!repli) repli = repliDeLaRepriseLongue(seances, avant, consigne, zone, equipement, salle);
-    // §10 bis (108) — le report est une estimation : il s'arrondit à la salle.
-    if (salle && repli && repli.ligne && nombre(repli.ligne[0]) !== null && !dansLaSalle(salle, repli.ligne[0])) {
-      repli = Object.assign({}, repli, { ligne: [arrondieALaSalle(salle, repli.ligne[0]), repli.ligne[1]] });
-    }
-    return { douleur: true, zone: zone, derniere: anterieuresSe[anterieuresSe.length - 1].debut, repli: repli };
-  }
-
-  // §9.9 réutilisé (51-3 bis) : la charge de la reprise longue depuis le palier
-  // de la consigne — le cran en dessous, 10 % au plus (au-delà, le palier ;
-  // sans cran connu, `null` : « le cran en dessous ») — et la visée bornée à la
-  // zone suivante, comme celle du repli de §14.5. Marquée `source`, pour que
-  // le plan l'applique comme telle (ce n'est pas un repli d'escalier : I22 ne
-  // le juge pas contre le meilleur du compteur, I35 contre lui-même).
-  function repliDeLaRepriseLongue(seances, avant, consigne, zone, equipement, salle) {
-    var z = zoneParCle(zone);
-    var P = nombre(consigne.palier);
-    var vues = (seances || []).map(vueDeSeance);
-    var dessous = voisineSalleComprise(vues, avant, P, equipement, -1, salle || null);
-    // §10 bis (108) — la salle n'a rien de plus léger : la charge de travail.
-    if (dessous === null && salle) dessous = P;
-    var charge = repliDeReprise(P, dessous);
-    var niv = nombre(consigne.niveau);
-    var vise = niv === null ? z.bas : Math.min(z.haut, Math.max(z.bas, niv));
-    return { source: 'reprise_longue', palier: P, ligne: [charge, vise] };
-  }
-
-  // « PLUS LÉGER, PLUS DE REPS », appliqué à la consigne de la séance : par le
-  // repli de §14.5 (`consigneRepli`, qu'I22 vérifie), ou par le report (§9.10,
-  // 53-1) ou le repli de la reprise longue — leur ligne, sans ligne haute. Le
-  // plan n'appelle qu'elle.
-  function consignePlusLegere(consigne, repli) {
-    if (!consigne || !repli) return consigne;
-    if (repli.source !== 'reprise_longue' && repli.source !== 'report') return consigneRepli(consigne, repli);
-    return Object.assign({}, consigne, { ligne: { charge: repli.ligne[0], vise: repli.ligne[1] }, haut: null,
-      plusLegere: { source: repli.source, palier: repli.palier } });
-  }
-
-  var TEXTES_DOULEUR = Object.freeze({
-    alleger: 'Alléger',
-    allegerSous: 'Moins lourd, plus de reps : tu choisis la charge.',
-    position: 'Changer de position',
-    positionSous: 'Amplitude, écart, tempo.',
-    frere: 'Un frère',
-    arreter: 'Arrêter cet exercice',
-    arreterSous: 'Passer au suivant : les lignes restantes ne sont pas faites.',
-    securite: 'Si la douleur est vive, est encore là le lendemain matin ou augmente d’une semaine à l’autre, ' +
-              'demande l’avis d’un kiné ou d’un médecin.',
-    reprisePhrase: 'On reprend comme tu veux. Tu peux toujours changer d’avis depuis l’étiquette de l’exercice.',
-    sansCoach: 'Sans coach cette fois'
-  });
-
-  // La carte de reprise : ses phrases, sans question (§20.2). « Comme avant »
-  // dit la consigne normale ; « Plus léger, plus de reps » la ligne du repli,
-  // seulement s'il existe.
-  function texteRepriseAvant(consigne) {
-    var l = consigne && consigne.ligne;
-    return l ? 'Comme avant : ' + ligneFois(l.charge, l.vise, false, false, cite(CIBLE, { quoi: 'reprise' })) : null;
-  }
-  // 51-3 ter (D5, §20 bis) — LE LIBELLÉ NE CONTREDIT JAMAIS SON CHIFFRE. Quand
-  // la charge proposée n'est pas plus basse que celle de « Comme avant » (le
-  // repli de la reprise longue garde le palier au-delà de 10 %), le choix
-  // s'appelle « Plus de reps » : le coach ne dit pas « plus léger » sans l'être.
-  // Une charge inconnue se dit « le cran en dessous » (§10.2, rang 4) : elle
-  // est plus basse par définition.
-  function texteRepriseLeger(repli, consigne) {
-    if (!repli) return null;
-    var charge = nombre(repli.ligne[0]);
-    var avant = consigne && consigne.ligne ? nombre(consigne.ligne.charge) : null;
-    var plusLeger = charge === null || avant === null || charge < avant;
-    return (plusLeger ? 'Plus léger, plus de reps : ' : 'Plus de reps : ') +
-      ligneFois(repli.ligne[0], repli.ligne[1], false, true, cite(CIBLE, { quoi: 'reprise_repli' }));
-  }
-  // 202 (MOTEUR §9.20) — LA DOULEUR RÉPÉTÉE : à 2 séances avec douleur ou plus sur le même exercice en 42 jours (la fenêtre de
-  // `douleurRecente`), la carte de reprise met « Plus léger, plus de reps » en premier, ajoute « Un frère » s'il en existe un et dit,
-  // une fois, qu'un kiné peut chercher pourquoi. Jamais un diagnostic, jamais une zone déduite ; « Comme avant » reste proposé.
-  var DOULEUR_REPETEE_DES = 2;
-  function douleurRepetee(compte) {
-    var n = nombre(compte);
-    return n !== null && n >= DOULEUR_REPETEE_DES;
-  }
-  // « 2ᵉ séance avec douleur sur cet exercice en 6 semaines. Si ça revient, un kiné peut chercher pourquoi. » (« 3ᵉ », etc. selon le compte)
-  function phraseDouleurRepetee(compte) {
-    var n = nombre(compte);
-    if (n === null) return null;
-    return n + 'ᵉ séance avec douleur sur cet exercice en ' + (JOURS_DE_DOULEUR_RECENTE / 7) + ' semaines. ' + PHRASE_KINE;
-  }
-  var PHRASE_KINE = 'Si ça revient, un kiné peut chercher pourquoi.';
-  // `o` : `{ compte, frere, jour }` — le nombre de séances avec douleur, le nom du premier frère proposé (ou rien) et le dernier jour noté (« AAAA-MM-JJ »).
-  function carteRepriseTextes(nom, consigne, reprise, o) {
-    var jourDit = o && o.jour ? Modele().jourCourt(o.jour) : '';   // « 12 nov. » (le point de l'abréviation finit la phrase)
-    var choix = [{ cle: 'avant', texte: texteRepriseAvant(consigne) }];
-    var leger = texteRepriseLeger(reprise && reprise.repli, consigne);
-    var repetee = douleurRepetee(o && o.compte);
-    if (leger) choix.push({ cle: 'leger', texte: leger });
-    if (repetee && o.frere) choix.push({ cle: 'frere', texte: TEXTES_DOULEUR.frere + ' : ' + o.frere });
-    // La 2ᵉ fois ou plus : la proposition prudente passe devant, « Comme avant » reste là.
-    if (repetee) choix.sort(function (a, b) { return RANG_REPETEE[a.cle] - RANG_REPETEE[b.cle]; });
-    choix.push({ cle: 'sans', texte: TEXTES_DOULEUR.sansCoach });
-    return {
-      // 20/11/2026 — daté, sans « on » ni « hier » (« hier » ment dès que la douleur date d'il y a dix jours) : « Squat : tu as noté une douleur
-      // le 12 nov. ». La date est celle du dernier jour noté (`o.jour`), dite par le formateur de jours ; sans elle, la phrase se tait sur le jour.
-      titre: (function () { var t = nom + DEUX_POINTS + 'tu as noté une douleur' + (jourDit ? ' le ' + jourDit : ''); return /\.$/.test(t) ? t : t + '.'; })(),
-      phrase: repetee ? phraseDouleurRepetee(o.compte) : TEXTES_DOULEUR.reprisePhrase,
-      choix: choix
-    };
-  }
-  var RANG_REPETEE = { leger: 0, frere: 1, avant: 2 };
 
   // Une phrase rédigée pour COMPARER, jamais pour être dite : ses chiffres ne
   // s'inscrivent pas (une capture jetée).
@@ -7698,7 +7540,7 @@
     return (series || []).some(function (s) { return !!s && (s.douleur === true || s.sans_coach === true); });
   }
   function neutreSansCoach(se) {
-    return !!se && (se.douleur === true || se.sansCoach === true);
+    return !!se && se.sansCoach === true;
   }
 
   // ── §7.6 (49-U8) — UNE SÉANCE SANS CHARGE RÉPÉTÉE ────────────────────────
@@ -7755,9 +7597,7 @@
       // date compte pour le rythme. Sans elle, une séance douloureuse plus
       // légère faisait reculer la ligne (squat 120 → 95 kg).
       if (neutreSansCoach(se)) {
-        se = se.douleur === true
-          ? { debut: se.debut, palier: null, neutre: true, douleur: true, series: se.series || [] }
-          : { debut: se.debut, palier: null, neutre: true, sansCoach: true, series: se.series || [] };
+        se = { debut: se.debut, palier: null, neutre: true, sansCoach: true, series: se.series || [] };
         sortie[i] = se;
         empiler(se, i);
         return;
@@ -8996,7 +8836,7 @@
       var avant = meilleuresDeFatigue(x, dans(f.ancien)), apres = meilleuresDeFatigue(x, dans(f.recent));
       if (avant.length < FATIGUE_SEANCES_MIN || apres.length < FATIGUE_SEANCES_MIN) return;
       var nom = x.nom || x.slug;
-      var raison = dedans(x.douleurs) ? 'douleur' : (dedans(x.zones) ? 'zone' : (dedans(x.blocs) ? 'bloc' : null));
+      var raison = dedans(x.zones) ? 'zone' : (dedans(x.blocs) ? 'bloc' : null);
       if (raison) { sortie.nonComptes.push({ slug: x.slug, nom: nom, raison: raison }); return; }
       var a = medianeDeFatigue(avant), b = medianeDeFatigue(apres);
       var baisse = a > 0 ? (a - b) / a * 100 : 0;
@@ -9144,7 +8984,7 @@
   }
   function libelleSerieDeMoins() { return 'Une série de moins jusqu’à la fin de ta sèche'; }
   // La table du « Pourquoi », au toucher : chaque chiffre a son origine.
-  var RAISONS_NON_COMPTE = { douleur: 'J’ai mal', zone: 'zone changée', bloc: 'bloc changé' };
+  var RAISONS_NON_COMPTE = { zone: 'zone changée', bloc: 'bloc changé' };
   function pourquoiBaisse(b) {
     var cles = RAISONS_NON_COMPTE;
     var lignes = (b.lignes || []).filter(function (l) { return b.baissent.indexOf(l.slug) >= 0; }).map(function (l) {
@@ -9152,7 +8992,7 @@
     });
     var stables = (b.stables || 0) > 0
       ? nombreFr(b.stables, regle('fatigue.stables')) + ' ' + (b.stables > 1 ? 'exercices' : 'exercice') + ' sur ' + nombreFr(b.suivis, regle('fatigue.suivis')) : null;
-    var pas = (b.nonComptes || []).map(function (x) { return x.nom + ' (' + (x.raison === 'douleur' ? '« J’ai mal »' : cles[x.raison]) + ')'; });
+    var pas = (b.nonComptes || []).map(function (x) { return x.nom + ' (' + cles[x.raison] + ')'; });
     var n = nombreFr(FATIGUE_SEMAINES, regle('constante'));
     var methode = 'Pour chaque exercice, je prends la meilleure série de chaque séance (de ' + nombreFr(1, regle('constante')) + ' à ' +
       nombreFr(FATIGUE_REPS_MAX, regle('constante')) + ' reps), puis la valeur du milieu sur ' + n + ' semaines : une séance de moins ne fait pas baisser le chiffre. ' +
@@ -10254,14 +10094,12 @@
   // Aucun seuil nouveau : la place est celle de la règle de volume (§14.6), relue telle quelle.
   function serieDePlusRelue(o) {
     var f = o || {};
-    if (f.douleur === true) return 'douleur';
     if (f.menagee === true) return 'menagee';
     return f.place === true ? null : 'volume';
   }
 
   // La fin d'une série de plus acceptée, dite une fois, en gris, avec sa raison (VOIX-DU-COACH : un fait, « tu »).
   function phraseSerieDePlusArretee(raison) {
-    if (raison === 'douleur') return 'Tu as eu mal ici récemment : la série de plus s\'arrête.';
     if (raison === 'menagee') return 'Cette zone est à ménager : la série de plus s\'arrête.';
     if (raison === 'volume') return 'Ton muscle n\'a plus de place cette semaine : la série de plus s\'arrête.';
     return null;
@@ -11142,7 +10980,7 @@
     // 16/11/2026 (« Essayer la marche ») — les gardes de l'essai : jamais en séance douloureuse (« J'ai mal », reprise après
     // une douleur, douleur répétée), jamais si la marche est déjà dans la séance ou dans la routine, jamais avec moins de
     // 2 séries de travail restantes sur le départ (« J'ai peu de temps » compris). Le plan donne ces faits.
-    if (x.douleur === true || x.dejaLa === true) return null;
+    if (x.dejaLa === true) return null;
     if (x.restantes !== undefined && !(nombre(x.restantes) >= SERIES_ESSAI_MIN)) return null;
     var sc = Array.isArray(x.seances) ? x.seances : [];
     // 149 — EN FRANC, UNE SÉANCE SUFFIT : la dernière. La garde « à la même aide » n'a plus d'objet (une seule séance).
@@ -12319,13 +12157,6 @@
                ? repliDansLaSalle(repliEscalier(marquees, avant, compteur.meilleur, consigne.zone,
                                                 { zoneAu: zoneAu, actuel: consigne.palier }), salle)
                : null,
-             // §9.20 (51-3) — LA REPRISE APRÈS UNE SÉANCE DOULOUREUSE, figée avec
-             // la consigne : le plan pose la carte, aucun écran ne la décide.
-             reprise: reprisePour(marquees, avant, consigne, compteur.meilleur, { equipement: o.equipement, salle: salle, reglage: o.reglage }),
-             // I34 — les séances marquées « douleur » (leurs débuts) : le plan
-             // vérifie qu'aucune ne fonde la charge de la consigne.
-             douleurs: anterieures(seances, avant).filter(function (se) { return se.douleur === true; })
-               .map(function (se) { return se.debut; }),
              // §13.6 (49-U20) — LE FRÈRE QUI PROGRESSE PENDANT LE BLOCAGE, figé
              // avec la consigne. Ses frères ne sont demandés (`o.freres`, une
              // fonction) et rejoués que si le compteur est à 4 ou plus.
@@ -13510,10 +13341,9 @@
   function ecartDeRecul(precedent, cible, depart, opt) {
     var serie = (precedent && precedent.series) || [];
     var M = Modele();
-    var grosse = null, reculs = [], lourde = null, douleur = false;
+    var grosse = null, reculs = [], lourde = null;
     serie.forEach(function (x) {
       var kg = nombre(x && x.charge_kg), r = nombre(x && x.reps);
-      if (x && x.douleur === true) douleur = true;
       if (kg === null || kg <= 0 || r === null) return;
       if (M.estRecul(x)) reculs.push({ charge: kg, reps: r });
       else if (M.estTravail(x) && (grosse === null || kg > grosse)) grosse = kg;
@@ -13531,7 +13361,7 @@
       rateSousLaZone({ reps: lourde.reps, bas: basZone === null ? 1 : basZone, objectif: opt ? opt.objectif : null, barre: opt ? opt.barre : false, reserve: null, charge: lourde.charge }).sousZone;
     var lus = reculs.filter(function (q) {
       if (q.reps !== 0) return true;
-      if (douleur || grosseRatee) return false;
+      if (grosseRatee) return false;
       return !reculs.some(function (u) { return u.reps >= 1 && u.charge >= q.charge - 1e-9; });   // (a)
     });
     var reps = lus.map(function (x) { return x.reps; });
@@ -13595,16 +13425,6 @@
   // `publicPrudentAuMax`, `motsDeLAuMax`, `consigneAuMax`, `pourquoiAuMax*`, `constatAuMax`, `niveauHorsAuMax`, l'échec par barre de la 193-6b sont
   // retirés). Le coach ne demande l'échec que par la visée affichée (`reserveAffichee`, I241) ; celui qui va au bout le note « sans marge », et la
   // capacité tenue (I252) le lit. Restent ici les notions qui n'étaient pas « Au max » : la douleur récente, la classe d'une barre, la première fois.
-  var JOURS_DE_DOULEUR_RECENTE = 42;    // « J'ai mal » récent : six semaines civiles (même durée que la 189, sans la toucher)
-  // Un exercice « J'ai mal » dans les 42 jours avant `jour`. `jours` : les jours (ou instants) des séries marquées.
-  function douleurRecente(jours, jour) {
-    var k = numeroDuJour(jourCivil(jour));
-    if (k === null) return false;
-    return (jours || []).some(function (j) {
-      var n = numeroDuJour(jourCivil(j));
-      return n !== null && n <= k && k - n < JOURS_DE_DOULEUR_RECENTE;
-    });
-  }
   // La classe d'une barre (`famille` : `Generateur.familleDeBarre`) : squat · couche · souleve · militaire · accessoire. Lue par le plancher de barre
   // (I241), `structureDeBloc` et la semaine de test (`testClasse`). Avant le 20/11/2026 : `classeAuMax`.
   function classeDeBarre(famille) {
@@ -13869,7 +13689,7 @@
   // `groupes` : les séances de l'exercice, TOUTES ; `contrat` : leur contrat (`contratDe` puis `sansLesAllegees`), dans le même ordre ;
   // `horsZone` : `{ rang: true }` des séances que la zone du plan écarte (ou `null`) ; `consigne` : celle qui sort du calcul ;
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.
-  var CAUSES_NON_LUES = { douleur: 'J\u2019ai mal', sans_coach: 'sans coach', decharge: 'décharge', jour_sans: 'jour sans', autre_routine: 'autre routine',
+  var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', jour_sans: 'jour sans', autre_routine: 'autre routine',
     autre_zone: 'autre zone', hors_calcul: 'hors calcul', sans_serie: 'aucune série comptée' };
   function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine) {
     var f = consigne && consigne.fondement ? consigne.fondement : null;
@@ -13882,8 +13702,7 @@
       if (t === null || t <= lue || t >= coupure) return;
       var g = (groupes || [])[i];
       var cause;
-      if (se.douleur === true) cause = 'douleur';
-      else if (se.sansCoach === true) cause = 'sans_coach';
+      if (se.sansCoach === true) cause = 'sans_coach';
       else if (se.decharge === true) cause = 'decharge';
       else if (horsZone && horsZone[i] === true) {
         var rid = g && g.seance ? g.seance.routine_id : null;
@@ -14043,7 +13862,7 @@
     var zones = zonesRaidesConnues(e.zones);
     var vide = { fin: null, avant: null };
     if (!zones || !zones.length) return vide;
-    var menager = (e.menager || []).concat(e.douleurs || []);
+    var menager = (e.menager || []);
     var faites = e.faites || {};
     var muscles = e.muscles || [], slugs = e.slugs || [];
     var kine = [], retenues = [];
@@ -14227,7 +14046,6 @@
     var arret = function (raison) { return { etat: 'arret', rang: fait.length + 1, charge: null, reps: null, pct: null, reserve: null, repos: null, surLesSecurites: surLesSecurites, raison: raison }; };
     if (m === null || m <= 0) return arret('sans_max');
     if (o2.arret === true) return arret('technique');
-    if (fait.some(function (e) { return e.douleur === true; })) return arret('mal');
     if (fait.length >= TEST_ESSAIS_MAX) return { etat: 'fini', rang: fait.length, charge: null, reps: null, pct: null, reserve: null, repos: null, surLesSecurites: surLesSecurites, raison: null };
     var dernier = fait.length ? fait[fait.length - 1] : null;
     if (dernier && !(nombre(dernier.reps) >= 1)) return arret('rate');
@@ -14835,7 +14653,6 @@
     if (c.decharge) return 'decharge';
     if (c.semaineDeTest) return 'test';
     if (c.calage || c.debutant) return 'calage';
-    if (c.douleur) return 'douleur';
     if (c.premiereFois) return 'premiere_fois';
     if (c.figure) return 'figure';
     return null;
@@ -14938,7 +14755,7 @@
     else if (lettre === 'E') fourchette = rateFourchette(faites - 1, faites);
     else fourchette = rateFourchette(faites - 1, Math.min(vise, faites + 1));
     var leviers = [];
-    var menage = c.zoneAMenager === true || c.douleurHier === true;
+    var menage = c.zoneAMenager === true;
     var tient = !baisse && !corps;
     if (tient && (lettre === 'A' || lettre === 'C' || lettre === 'D') && c.peuDeTemps !== true) leviers.push('repos');
     // Me pousser et la force : on protège la charge par le repos, puis par la dégressive ; jamais en Prudent,
@@ -15364,19 +15181,9 @@
     versLourdInterdit: versLourdInterdit,
     phraseSeche: phraseSeche,
     repliEscalier: repliEscalier,
-    zonePlusDeReps: zonePlusDeReps,
-    carteReprise: carteReprise,
-    reprisePour: reprisePour, douleurRepetee: douleurRepetee, phraseDouleurRepetee: phraseDouleurRepetee,
-    DOULEUR_REPETEE_DES: DOULEUR_REPETEE_DES, PHRASE_KINE: PHRASE_KINE,
-    repliDeLaRepriseLongue: repliDeLaRepriseLongue,
-    consignePlusLegere: consignePlusLegere,
     repliDeReprise: repliDeReprise,
     SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE,
     PART_EXERCICE_RETROUVE: PART_EXERCICE_RETROUVE,
-    carteRepriseTextes: carteRepriseTextes,
-    texteRepriseAvant: texteRepriseAvant,
-    texteRepriseLeger: texteRepriseLeger,
-    TEXTES_DOULEUR: TEXTES_DOULEUR,
     consigneRepli: consigneRepli,
     phraseRepli: phraseRepli,
     marchesDesParis: marchesDesParis,
@@ -15505,7 +15312,6 @@
     RATE_FORME_SUR: RATE_FORME_SUR,
     RATE_PARIS_A_LA_SUITE: RATE_PARIS_A_LA_SUITE,
     prevoirRepsDeLaTable: prevoirRepsDeLaTable,
-    douleurRecente: douleurRecente,
     reculDePlusDeReps: reculDePlusDeReps,
     correctionDeRecul: correctionDeRecul,
     phraseReculMaxDuJour: phraseReculMaxDuJour,

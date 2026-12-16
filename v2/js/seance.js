@@ -2322,17 +2322,6 @@
     return avecExercices(seance, exos);
   }
 
-  // La carte de reprise (§9.20) : le choix fait dans CETTE séance, par
-  // exercice — « avant », ou « leger » avec le repli figé au choix. Il vit dans
-  // le brouillon (la séance n'a pas de colonne pour lui) ; « Sans coach cette
-  // fois » n'est pas un choix rangé ici : c'est la marque de silence (`marquerSansCoach`, sans douleur).
-  function choisirReprise(seance, slug, choix) {
-    var r = {};
-    Object.keys(seance.reprises || {}).forEach(function (k) { r[k] = seance.reprises[k]; });
-    r[slug] = choix;
-    return Object.assign({}, seance, { reprises: r });
-  }
-
   // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de CETTE séance, par exercice — un nombre de kg, ou `0`
   // (« Je ne sais pas : on la trouve ensemble »). Elle vit dans le brouillon, comme le choix de la carte de reprise : ce
   // n'est pas une série, rien n'en est écrit en base ; le plan la lit pour PROPOSER (en gris) la première série.
@@ -3708,7 +3697,6 @@
     retirerSansCoach: retirerSansCoach,
     marquerDouleur: marquerDouleur,
     retirerDouleur: retirerDouleur,
-    choisirReprise: choisirReprise,
     poserHabituelle: poserHabituelle,
     uuidDOccurrence: uuidDOccurrence,
     freresProposes: freresProposes,

@@ -894,9 +894,8 @@ const NOTIONS = [
     raison: 'une séance marquée ne vote pas pour la charge et reste une présence pour le rythme : ' +
       'le même chemin que la séance sans travail dans la zone, pas une seconde notion.' },
   { notion: 'l’occurrence marquée « douleur » en séance (sans coach, I33)', pr: '51-U3',
-    module: 'seance.js', fonction: 'occurrenceDouloureuse', lecteurs: ['plan.js', 'notes-ia.js', 'app.js'],
+    module: 'seance.js', fonction: 'occurrenceDouloureuse', lecteurs: ['notes-ia.js', 'app.js'],
     par: ['lignes'],
-    parAilleurs: { 'plan.js': ['planDeSeance'] },
     raison: 'le plan (sans coach), l’envoi (`sets.douleur` sur chaque série) et l’écran lisent la même ' +
       'marque : posée sur l’occurrence, tenue de ses séries quand la séance est relue.' },
   { notion: 'l’occurrence SANS COACH en séance : le geste « Sans coach cette fois » OU la douleur (le silence et la neutralité, I202, I203)', pr: 'correctif 16/11/2026',
@@ -910,15 +909,9 @@ const NOTIONS = [
     raison: 'PR 2 : « Sans coach cette fois » n’est plus la marque « douleur » (un fait de santé). Le silence du plan (consigne, lignes, paris, calage, cartes) et la ' +
       'neutralité de la séance-exercice lisent UN prédicat : `sans_coach || douleur`. Les lecteurs d’un FAIT de douleur (carte de reprise, phrase du kiné, ' +
       '`douleurRecente`, niveau) restent sur `occurrenceDouloureuse` / `douleur`.' },
-  { notion: 'la reprise après une séance douloureuse (la carte, la zone suivante, le repli)', pr: '51-U3',
-    module: 'moteur.js', fonction: 'reprisePour', lecteurs: [],
-    par: ['consigneDExerciceCalcul'],
-    raison: 'MOTEUR §9.20 : la carte se décide sur la dernière séance, figée avec la consigne ; « Plus ' +
-      'léger » passe par la zone suivante et le report (§9.10, 53-1), sinon les replis existants, ' +
-      'jamais une charge à part.' },
   { notion: 'le repli de la reprise longue (§9.9 : le cran en dessous, 10 % au plus)', pr: '51-U3',
     module: 'moteur.js', fonction: 'repliDeReprise', lecteurs: [],
-    par: ['consigneFigee', 'repliDeLaRepriseLongue'],
+    par: ['consigneFigee'],
     raison: '51-3 bis : « Plus léger » le réutilise quand le repli de §14.5 n’existe pas — la règle de ' +
       '§9.9 appelée par sa fonction, jamais recopiée (une charge de repli calculée à part serait une seconde règle).' },
   { notion: 'la structure d’une séance en routine (« En faire une routine », ECRAN-SAISIE §7 quindecies.4)', pr: '52-U1',
@@ -1017,7 +1010,7 @@ const NOTIONS = [
       '« Plus léger », demain un bloc : l’estimation reste en coulisse, seule la charge arrondie en sort.' },
   { notion: 'le report sur le contrat d’un exercice (ses séances non neutres, le cran du moteur)', pr: '53-U1',
     module: 'moteur.js', fonction: 'reportSur', lecteurs: [],
-    par: ['consigneNouvelleZone', 'reprisePour'],
+    par: ['consigneNouvelleZone'],
     raison: 'la consigne d’une nouvelle zone et « Plus léger » lisent les mêmes séances et le même cran ' +
       '(`chargeVoisine`) : la charge proposée à la carte est celle que la consigne pose ensuite (I35).' },
   { notion: 'la consigne d’une nouvelle zone (l’état `nouvelle_zone`)', pr: '53-U1',
@@ -1111,16 +1104,6 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'bilanDuBloc', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['bilanDe'] },
     raison: 'la carte de fin de bloc et l’observation du pari de programme lisent le même bilan.' },
-  { notion: '« Plus léger, plus de reps » appliqué à la consigne (le report de §9.10, sinon le repli de §14.5 ou de §9.9)', pr: '51-U3',
-    module: 'moteur.js', fonction: 'consignePlusLegere', lecteurs: ['plan.js'],
-    parAilleurs: { 'plan.js': ['planDeSeance'] },
-    raison: 'le plan n’applique « Plus léger » que par elle : la ligne du repli choisi, sans ligne haute, ' +
-      'et le repli d’escalier par `consigneRepli` (qu’I22 vérifie).' },
-  { notion: 'la zone suivante en reps (« Plus léger, plus de reps »)', pr: '51-U3',
-    module: 'moteur.js', fonction: 'zonePlusDeReps', lecteurs: [],
-    par: ['reprisePour'],
-    raison: 'lourd → mix → hypertrophie → volume → séries longues, dans l’ordre de la table des ' +
-      'zones : une définition, que la carte et la correction de zone lisent.' },
   { notion: 'les séries par muscle (un principal la série entière, un secondaire pour moitié, un stabilisateur pour un quart)', pr: '55-U1',
     module: 'semaine.js', fonction: 'volumeParMuscle', lecteurs: ['bilan.js', 'faits.js', 'bilans.js', 'deraille.js', 'equilibres.js'],
     par: ['semainesDeVolume', 'volumeParZone'],
@@ -2149,10 +2132,6 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'seriesDesMaxEstimesAvantLeTest', lecteurs: ['app.js'],
     raison: '202 (MOTEUR §9.32) : les reps de `unRM` remontent au lieu d’être jetées ; le plan et la feuille « Semaine de mesure » du Profil les ' +
       'donnent à la MÊME règle (`Moteur.testModeParDefaut`). Un fait, jamais une règle dans l’écran.' },
-  { notion: 'le nombre de séances avec douleur de chaque exercice sur 42 jours (la douleur répétée)', pr: '202-U2',
-    module: 'faits.js', fonction: 'seancesAvecDouleurParExercice', lecteurs: ['app.js'],
-    raison: '202 (MOTEUR §9.20) : même fenêtre que `douleursParExercice`, la séance en cours exclue ; le plan lit le compte, `Moteur.douleurRepetee` ' +
-      'décide (2 ou plus), I113 le vérifie. L’écran passe le fait, il ne décide rien.' },
   { notion: 'le max mesuré par une semaine de mesure (prioritaire 90 jours sur l’estimation)', pr: '193-U4',
     module: 'moteur.js', fonction: 'testMesureValable', lecteurs: ['modele.js', 'faits.js'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
@@ -3127,7 +3106,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(67);   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(66);   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

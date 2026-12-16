@@ -42,7 +42,6 @@ describe('la marque : une fonction, un prédicat', () => {
     expect(se.exercices[0].sans_coach).toBe(true);
     expect(se.exercices[0].series.every((s) => s.sans_coach === true)).toBe(true);
     expect(se.exercices[0].douleur).not.toBe(true);
-    expect(S.occurrenceDouloureuse(se.exercices[0])).toBe(false);
     expect(S.occurrenceSansCoach(se.exercices[0])).toBe(true);
     expect(S.occurrenceSansCoachChoisie(se.exercices[0])).toBe(true);
   });

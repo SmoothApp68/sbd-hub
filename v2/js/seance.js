@@ -2240,7 +2240,7 @@
           // §9.20 — la marque de l'OCCURRENCE, sur chacune de ses séries (déjà
           // validées et à venir) : une donnée de la série, la charge et les reps
           // ne changent pas. Toujours envoyée : `false` efface une marque.
-          douleur: occurrenceDouloureuse(p.exo),
+          douleur: false,   // `sets.douleur` n'est plus lu (« J'ai mal » est retiré) ; la colonne reste écrite à false, comme avant
           // PR 2 — la marque « Sans coach cette fois » (colonne facultative, `donnees.js`) : toujours envoyée, `false` efface le geste.
           sans_coach: occurrenceSansCoachChoisie(p.exo),
           occurrence: uuidDOccurrence(p.exo.occurrence),
@@ -2254,71 +2254,40 @@
       });
   }
 
-  // §9.20 (51-3) — L'OCCURRENCE EST-ELLE MARQUÉE « DOULEUR » ? La marque est
-  // posée sur l'occurrence (`marquerDouleur`) ; une occurrence relue depuis la
-  // base la tient de ses séries. La seule lecture de la marque en séance : le
-  // plan (I33), l'envoi et l'écran passent par elle.
-  function occurrenceDouloureuse(exo) {
-    return false;   // « J'ai mal » n'existe plus (PR Z2, 12/12/2026) : ni la marque d'une occurrence ni `sets.douleur` ne sont lus
-  }
-
-  // PR 2 « SANS COACH PAR EXERCICE » — UNE marque de silence, deux origines. `occurrenceSansCoach` est LE prédicat du SILENCE et de la
-  // NEUTRALITÉ (plan : aucune ligne, pari, message, carte, calage ; moteur : la séance-exercice ne vote pas) : la marque posée par le
-  // geste « Sans coach cette fois » OU la douleur (`douleur`, un FAIT de santé, qui garde ses propres lecteurs : carte de reprise, phrase
-  // du kiné, `douleurRecente`, niveau). Une occurrence relue de la base la tient de ses séries. `occurrenceSansCoachChoisie` = la marque
-  // du seul geste (sans douleur) : c'est elle que « Remettre le coach » peut retirer, et que l'envoi écrit dans `sets.sans_coach`.
+  // PR 2 « SANS COACH PAR EXERCICE » — UNE marque de silence. `occurrenceSansCoach` est LE prédicat du SILENCE et de la NEUTRALITÉ (plan :
+  // aucune ligne, pari, message, carte, calage ; moteur : la séance-exercice ne vote pas) : la marque posée par le geste « Sans coach cette
+  // fois ». Une occurrence relue de la base la tient de ses séries (une ancienne `sets.douleur` n'est plus lue, 15/12/2026). `occurrenceSansCoachChoisie`
+  // en est le synonyme : c'est elle que « Remettre le coach » retire et que l'envoi écrit dans `sets.sans_coach`.
   function marqueSansCoachPosee(exo) {
     if (!exo) return false;
     if (exo.sans_coach === true) return true;
     return (exo.series || []).some(function (s) { return !!s && s.sans_coach === true; });
   }
   function occurrenceSansCoach(exo) {
-    return occurrenceDouloureuse(exo) || marqueSansCoachPosee(exo);
+    return marqueSansCoachPosee(exo);
   }
   function occurrenceSansCoachChoisie(exo) {
-    return occurrenceSansCoach(exo) && !occurrenceDouloureuse(exo);
+    return occurrenceSansCoach(exo);
   }
 
-  // UNE fonction pour les deux gestes : « Sans coach cette fois » (`{ douleur: false }`, la marque de silence seule) et « J'ai mal »
-  // (`{ douleur: true }`, la douleur, qui silencie aussi par le prédicat — `marquerDouleur` n'en est plus qu'un appel). L'occurrence `iExo`
-  // porte la marque pour la séance ; ses séries déjà validées la reçoivent aussi (elles repartent en base par la file, comme une série
-  // corrigée) ; leurs charges et leurs reps ne changent pas. La douleur ne pose PAS `sans_coach` : une marque, un sens.
-  function marquerSansCoach(seance, iExo, options) {
-    var cle = options && options.douleur ? 'douleur' : 'sans_coach';
+  // « Sans coach cette fois » : la marque de silence de l'occurrence `iExo`, pour la séance. Ses séries déjà validées la reçoivent aussi
+  // (elles repartent en base par la file, comme une série corrigée) ; leurs charges et leurs reps ne changent pas.
+  function marquerSansCoach(seance, iExo) {
     var exos = (seance.exercices || []).slice();
     var exo = exos[iExo];
-    if (!exo || exo[cle] === true) return seance;
-    var marque = {}; marque[cle] = true;
-    exos[iExo] = Object.assign({}, exo, marque, {
-      series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, marque); }) });
+    if (!exo || exo.sans_coach === true) return seance;
+    exos[iExo] = Object.assign({}, exo, { sans_coach: true,
+      series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { sans_coach: true }); }) });
     return avecExercices(seance, exos);
   }
 
-  // « J'ai mal » (§9.20) : la douleur de l'occurrence `iExo`, pour la séance.
-  function marquerDouleur(seance, iExo) {
-    return marquerSansCoach(seance, iExo, { douleur: true });
-  }
-
-  // « Remettre le coach » : l'EXACT INVERSE de `marquerSansCoach(…, { douleur: false })`. Il ne retire que la marque du geste : une
-  // occurrence qui porte une douleur (I203) ou qui n'a pas la marque revient INCHANGÉE.
+  // « Remettre le coach » : l'EXACT INVERSE de `marquerSansCoach`. Une occurrence qui n'a pas la marque revient INCHANGÉE.
   function retirerSansCoach(seance, iExo) {
     var exos = (seance.exercices || []).slice();
     var exo = exos[iExo];
     if (!exo || !occurrenceSansCoachChoisie(exo)) return seance;
     exos[iExo] = Object.assign({}, exo, { sans_coach: false,
       series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { sans_coach: false }); }) });
-    return avecExercices(seance, exos);
-  }
-
-  // 250 (L9) — l'EXACT INVERSE de `marquerDouleur`, sur une occurrence qui n'était PAS marquée : l'occurrence et ses séries reprennent
-  // `douleur: false`. Sans marque, la séance revient inchangée. « Annuler » de « Lire mes notes » est la seule à l'appeler : « J'ai mal »
-  // n'a pas d'inverse en séance, et L9 ne propose jamais une douleur déjà posée.
-  function retirerDouleur(seance, iExo) {
-    var exos = (seance.exercices || []).slice();
-    var exo = exos[iExo];
-    if (!exo || !occurrenceDouloureuse(exo)) return seance;
-    exos[iExo] = Object.assign({}, exo, { douleur: false,
-      series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { douleur: false }); }) });
     return avecExercices(seance, exos);
   }
 
@@ -2498,7 +2467,7 @@
   // 15/12/2026 — `chauffes_calage_refus` (`{ slug }`) : « Non, tout est du travail » à la fin du calage ; `plan.js` (`calageDuPlan`) le lit : la proposition ne revient pas pour l'exercice.
   var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus', 'chauffes_calage_refus', 'chauffes_calage_rangees'];
   // 250 (L9, « Lire mes notes ») — les RÉPONSES de la personne aux propositions du coach sur ses notes : `note_prise` (✓), `note_refusee` (✕),
-  // `note_annulee` (« Annuler »), `{ geste, slug, genre }`, `genre` ∈ `effort` · `type_serie` · `reglage` · `douleur` (sinon le geste ne s'écrit
+  // `note_annulee` (« Annuler »), `{ geste, slug, genre }`, `genre` ∈ `effort` · `type_serie` · `reglage` (sinon le geste ne s'écrit
   // pas). AUCUN TEXTE DE NOTE dans un geste. Écrits par `Seance.noterGeste` depuis `app.js`, jamais ailleurs ; `equilibres.js` ne les lit pas
   // (il ne lit que les cinq premiers gestes). Le carnet (A7) les compte par genre.
   var GESTES_NOTES = ['note_prise', 'note_refusee', 'note_annulee'];
@@ -3690,13 +3659,10 @@
     grouperBlocs: grouperBlocs,
     degrouperExercice: degrouperExercice,
     plusTard: plusTard,
-    occurrenceDouloureuse: occurrenceDouloureuse,
     occurrenceSansCoach: occurrenceSansCoach,
     occurrenceSansCoachChoisie: occurrenceSansCoachChoisie,
     marquerSansCoach: marquerSansCoach,
     retirerSansCoach: retirerSansCoach,
-    marquerDouleur: marquerDouleur,
-    retirerDouleur: retirerDouleur,
     poserHabituelle: poserHabituelle,
     uuidDOccurrence: uuidDOccurrence,
     freresProposes: freresProposes,

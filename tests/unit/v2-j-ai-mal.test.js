@@ -130,7 +130,7 @@ describe('51-3 — une séance relue sépare deux occurrences voisines', () => {
     const se = S.reprendre({ id: 'S', debut: '2026-10-01T09:00:00Z', statut: 'terminee' }, Modele.construireBlocs(plat, CAT));
     expect(se.exercices.map((e) => e.occurrence)).toEqual(['o-' + UUID(1), 'o-' + UUID(2)]);
     // « J'ai mal » est retiré : la colonne `douleur` n'est plus lue, la marque ne revient jamais.
-    expect(se.exercices.map((e) => S.occurrenceDouloureuse(e))).toEqual([false, false]);
+    expect(se.exercices.map((e) => e.douleur === true)).toEqual([false, false]);
     // Renvoyée : les mêmes uuid, aucune marque.
     expect(S.lignes(se).map((r) => [r.occurrence, r.douleur])).toEqual([[UUID(1), false], [UUID(2), false]]);
   });
@@ -159,8 +159,9 @@ describe('« J’ai mal » est retiré du produit', () => {
   test('aucun appelant ne passe plus le geste ', () => {
     ['v2/js/app.js', 'v2/js/assistant.js', 'v2/js/rendu.js'].forEach((f) => expect(lire(f)).not.toMatch(/surJaiMal|rendreFeuilleDouleur|feuilleDouleur/));
   });
-  test('aucune occurrence n’est jamais douloureuse, même sur une série portant `douleur: true`', () => {
-    expect(S.occurrenceDouloureuse({ douleur: true, series: [{ douleur: true }] })).toBe(false);
+  test('les fonctions de la douleur n\'existent plus dans la séance, et une série `douleur: true` reste neutre', () => {
+    ['occurrenceDouloureuse', 'marquerDouleur', 'retirerDouleur'].forEach((f) => expect(S[f]).toBeUndefined());
+    expect(S.occurrenceSansCoach({ douleur: true, series: [{ douleur: true }] })).toBe(false);
   });
   test('la réponse santé est la ligne d’urgence, dans l’assistant et dans la fonction', () => {
     const ligne = 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.';

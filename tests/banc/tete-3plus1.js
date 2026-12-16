@@ -388,7 +388,7 @@ async function jouer(code, sc, port) {
             return { texte: k ? k.innerText.replace(/\s+/g, ' ').trim() : null, champ: !!(k && k.querySelector('input')), unite: !!(k && k.querySelector('.habituelle-unite')), ok: !!(k && k.querySelector('.habituelle-ok')),
                      anneau: cases.length, anneauChamp: cases.length === 1 && !!cases[0].querySelector('input'), anneauAilleurs: b.querySelectorAll('.reponse-calage').length };
           }, sc.exo);
-          verifier(carte.texte === 'Ta charge habituelle, les deux haltères ensemble ? Pour 12 reps environ Je ne sais pas : on la trouve ensemble', 'la carte : la question et « Je ne sais pas : on la trouve ensemble » ne changent pas d’un mot', carte.texte);
+          verifier(carte.texte === 'Ta charge habituelle, les deux haltères ensemble ? Pour 12 reps environ Je ne sais pas', 'la carte : la question et « Je ne sais pas » ne changent pas d’un mot', carte.texte);
           verifier(!carte.champ && !carte.unite && !carte.ok, 'la carte n’a plus ni case, ni « kg », ni « Partir de là »', JSON.stringify(carte));
           verifier(carte.anneau === 1 && carte.anneauChamp && carte.anneauAilleurs === 1, 'la case de charge de la ligne 1 est cernée d’ambre, et elle seule', JSON.stringify(carte));
           const anneau = await page.evaluate((iBloc) => { const c = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc].querySelector('.reponse-calage'); const st = getComputedStyle(c); return { w: st.outlineWidth, s: st.outlineStyle }; }, sc.exo);
@@ -403,7 +403,7 @@ async function jouer(code, sc, port) {
           const m4 = await page.evaluate(MESURER);
           await capture('-valide', m4);
           verifier(m4[sc.exo].cartes.length === 0 || !/habituelle/.test(m4[sc.exo].cartes.join(' ')), 'après la ✓ de la ligne 1 : la carte « Ta charge habituelle ? » est partie', JSON.stringify(m4[sc.exo].cartes));
-          verifier(!/Deux séries de chauffe/.test(m4[sc.exo].tete) && /Après chaque série/.test(m4[sc.exo].tete), 'le coach ne parle pas d’approches : « Après chaque série, dis-moi ce qu’il te restait »', m4[sc.exo].tete);
+          verifier(!/Deux séries de chauffe/.test(m4[sc.exo].tete) && /Après chaque série/.test(m4[sc.exo].tete), 'le coach ne parle pas d’approches : « Après chaque série, dis-moi combien il t’en restait »', m4[sc.exo].tete);
           const apres = await page.evaluate((iBloc) => { const b = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc]; return { anneau: b.querySelectorAll('.reponse-calage').length, ph: Array.from(b.querySelectorAll('.ligne-serie')).map((l) => { const i = l.querySelector('input'); return i ? (i.value || i.placeholder) : null; }) }; }, sc.exo);
           verifier(apres.anneau === 0, 'plus d’anneau une fois la charge validée', JSON.stringify(apres));
           verifier(apres.ph[0] === '14' && apres.ph[1] === '14', 'la ligne 1 porte 14, la proposition suivante est 14 (réserve non répondue : la même charge)', JSON.stringify(apres.ph));

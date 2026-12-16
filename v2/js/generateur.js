@@ -34,6 +34,7 @@
     hip_thrust: ['hip_thrust_barre', 'hip_thrust_machine', 'hip_thrust_une_jambe_haltere'],
     leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere'],
     quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up'],
+    goblet: ['squat_goblet_haltere', 'squat_goblet_kettlebell'],   // 16/12/2026 : le squat goblet du débutant (jamais squat_haltere), à côté de la presse
     mollets: ['extension_mollets_debout_machine', 'extension_mollets_assis', 'extension_mollets_debout_poids_du_corps'],   // PR 4d : le candidat sans matériel manquait (jamais choisi, d'où des programmes sans mollets)
     abdos: ['releve_de_genoux_suspendu', 'crunch_poulie', 'crunch'],
     couche: ['developpe_couche_barre', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
@@ -146,7 +147,17 @@
         ['Tirage B', [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I']]],
         ['Jambes B', [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
   };
-  function gabaritDuDebutant(jours) { var n = bornerJours(jours); return GABARITS_DEBUTANT[n] || GABARITS[n]; }
+  // 16/12/2026 (décision d'Aurélien, maquette v6 : « goblet en parallèle de la presse dès le début ») : à 3 jours le goblet prend la place de
+  // l'extension de jambes (séance C, même nombre d'exercices). À 2 jours il n'a pas de place (squat et presse y sont déjà) ; à 4 jours il n'en a pas
+  // non plus (essayé : avec le hack squat il est le même mouvement, I311, et ailleurs il pousse les quadriceps ou les ischios au-delà de ce que 5 exercices
+  // portent) ; à 5-6 jours, 4 exercices. Rossi 2018, seule étude lue [K].
+  function gabaritDuDebutant(jours) {
+    var n = bornerJours(jours);
+    if (GABARITS_DEBUTANT[n]) return GABARITS_DEBUTANT[n];
+    return GABARITS[n].map(function (rt) {
+      return [rt[0], rt[1].map(function (pl) { return pl[0] === 'quad_iso' ? ['goblet', 'S'] : pl; })];
+    });
+  }
 
   // ── 197 (MOTEUR §9.36) — « FORME ET SANTÉ » : 2 à 3 séances corps entier, six mouvements (squat ou fente, charnière, poussée,
   // tirage, porté, gainage), 2-3 séries « en gardant 2 à 3 reps » (OMS 2020, ANSES : du renforcement au moins 2 fois par semaine).
@@ -621,6 +632,13 @@
     var p = entree || {};
     if (p.plus65 === true || !racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
     return 'Pour débuter, 3 séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
+  }
+  // 16/12/2026 (décision d'Aurélien) : un débutant qui choisit 4 séances ou plus entend le conseil, jamais un refus : « 2 à 3 séances » ;
+  // le travail est réparti sur des séances plus courtes. `null` pour Force, Forme, calisthénie (leurs phrases à eux) et sous 4 séances.
+  function phraseDuDebutantSeances(catalogue, entree) {
+    var p = entree || {};
+    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < 4 || !echelleDuDebutant(catalogue, p) || specialite(p.objectif).programme.gabarit !== 'standard') return null;
+    return 'Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi ' + bornerJours(p.jours) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
   }
   function pourDebutant(gabarit) {
     return gabarit.map(function (rt) {
@@ -2498,6 +2516,7 @@
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
     phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
+    phraseDuDebutantSeances: phraseDuDebutantSeances,
     phraseDuPlus65: phraseDuPlus65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,

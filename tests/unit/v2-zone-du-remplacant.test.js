@@ -44,3 +44,19 @@ describe('Seance.remplacerExercice porte la zone posée', () => {
     expect(sans.exercices[0].zone_plan).toBeNull();
   });
 });
+
+describe('Seance.remplacerExercice pose les reps visées du remplaçant', () => {
+  const seance = { id: 's1', exercices: [{ exercise_slug: 'squat_barre', zone_plan: 'lourd', series: [
+    { id: 'a', type_serie: 'echauffement' }, { id: 'b', type_serie: 'travail', reps_visees: 3 }, { id: 'c', type_serie: 'recul', reps_visees: 5 }] }] };
+  test('toutes les lignes hors chauffe portent la visée donnée, jamais celle de l\'ancien exercice', () => {
+    const r = Seance.remplacerExercice(seance, 0, 'hack_squat_machine', () => 'n', 'mix', 6).exercices[0].series;
+    expect(r.map((s) => s.reps_visees)).toEqual([null, 6, 6]);
+    expect(r.map((s) => s.type_serie)).toEqual(['echauffement', 'travail', 'recul']);
+  });
+  test('sans visée (ou non entière) : rien n\'est posé, comme avant', () => {
+    [undefined, null, 'x', 0].forEach((v) => {
+      const r = Seance.remplacerExercice(seance, 0, 'hack_squat_machine', () => 'n', 'mix', v).exercices[0].series;
+      expect(r.every((s) => s.reps_visees === null)).toBe(true);
+    });
+  });
+});

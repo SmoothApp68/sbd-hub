@@ -14387,7 +14387,7 @@
     return a >= AGE_PLAFOND_BAS;
   }
   var FORME_PUISSANCE_PHRASE = 'Monte vite, descends en contrôlant.';
-  var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge légère, montée vite, descendue en contrôlant.';
+  var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge modérée (30 à 70 % de ton max), montée vite, descendue en contrôlant.';
   // SEC-18 (décision 84, 02/12/2026) — LA phrase d'alerte de la Forme : les signes, « à l'effort ou juste après », s'arrêter et consulter. Source :
   // les « 10 règles d'or » du Club des Cardiologues du Sport (Profil › À propos › Crédits). Aucun diagnostic, aucun âge. UNE phrase, lue par `vueDeLaSemaineForme`.
   var FORME_ALERTE_PHRASE = 'Douleur ou gêne dans la poitrine, essoufflement inhabituel, palpitations, malaise : si ça arrive à l’effort ou juste après, arrête-toi et consulte un médecin.';

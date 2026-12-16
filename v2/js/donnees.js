@@ -579,14 +579,43 @@
   // permet de supprimer ce qui a été dévalidé. Mais on ne supprime que ce qu'on
   // connaît (`aRetirerDe`, 83) : deux appareils sur la même séance
   // s'effaçaient l'un l'autre (prouvé au banc, 82).
+  // Les lignes à envoyer, sans le rang d'une série que cet appareil ne possède pas (`restantes` : { id, rang } laissées
+  // en base). Une ligne dont le rang est libre ne bouge pas ; une ligne qui le heurte, ou qui suit un décalage,
+  // prend le plus petit rang libre au-dessus de la précédente : l'ordre local est gardé, aucune série étrangère n'est touchée.
+  function rangsSansHeurt(lignes, restantes) {
+    var pris = {}, mine = {};
+    (lignes || []).forEach(function (l) { mine[l.id] = true; });
+    (restantes || []).forEach(function (e) {
+      if (e && !mine[e.id] && typeof e.rang === 'number') pris[e.rang] = true;
+    });
+    if (!Object.keys(pris).length) return lignes;
+    var ordre = (lignes || []).map(function (l, i) { return { l: l, i: i }; })
+      .sort(function (a, b) { return (a.l.rang || 0) - (b.l.rang || 0) || a.i - b.i; });
+    var curseur = 0, rangs = {};
+    ordre.forEach(function (x) {
+      var r = Math.max(typeof x.l.rang === 'number' ? x.l.rang : 1, curseur + 1);
+      while (pris[r]) r++;
+      rangs[x.i] = r; curseur = r;
+    });
+    return (lignes || []).map(function (l, i) {
+      return rangs[i] === l.rang ? l : Object.assign({}, l, { rang: rangs[i] });
+    });
+  }
+
   async function remplacerSeries(sessionId, lignes, connues) {
     var liste = lignes || [];
 
-    var existantes = await client().from('sets').select('id').eq('session_id', sessionId);
+    var existantes = await client().from('sets').select('id,rang').eq('session_id', sessionId);
     if (existantes.error) throw existantes.error;
 
     var aRetirer = aRetirerDe((existantes.data || []).map(function (e) { return e.id; }),
       liste.map(function (l) { return l.id; }), connues);
+
+    // ⚠️ UNE SÉRIE D'UN AUTRE APPAREIL GARDE SON RANG (16/12/2026). `aRetirerDe` la laisse en base, mais le rang que cet
+    // appareil lui prend en renumérotant se heurtait au sien : `23505` sur `sets_rang_unique`, code définitif, la file
+    // bloquée à vie (« 1 envoi refusé ») et la séance jamais terminée en base. Nos lignes s'écartent de ses rangs.
+    var restantes = (existantes.data || []).filter(function (e) { return aRetirer.indexOf(e.id) < 0; });
+    liste = rangsSansHeurt(liste, restantes);
 
     // ⚠️ SUPPRIMER D'ABORD, UPSERTER ENSUITE. L'ordre inverse est cassé, et il
     // l'était : retirer une série du MILIEU décale les suivantes vers le bas,
@@ -1429,6 +1458,7 @@
     seancesEnCours: seancesEnCours,
     refermerSeance: refermerSeance,
     aRetirerDe: aRetirerDe,
+    rangsSansHeurt: rangsSansHeurt,
     seriesDeSeance: seriesDeSeance,
     compterSeances: compterSeances,
     compterSeries: compterSeries,

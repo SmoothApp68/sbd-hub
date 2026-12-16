@@ -215,6 +215,10 @@
         var vs = volumeDeLaSeance(rts[L.r], cat);
         if (Object.keys(L.w).some(function (m) { return (vs[m] || 0) + L.w[m] > PS + 1e-9; })) return false;
         if (noms.some(function (g) { var a = apport(L.w, g); return a > 0 && totalDuGroupe(vol, cibles.groupes[g]) + a > cibles.groupes[g].plafond + 1e-9; })) return false;
+        // 16/12/2026 (décision d'Aurélien : le muscle principal décide) : une montée qui ferait dépasser à un groupe, dont cette ligne est le muscle principal
+        // (poids 1), le seuil où la boucle le redescend (maximum + 0,5, le même test que la baisse) est refusée ; les secondaires (0,5) ne bloquent jamais.
+        // Sans elle, la montée (cible) et la baisse (maximum) se défaisaient l'une l'autre jusqu'aux 400 tours.
+        if (noms.some(function (g) { var a = apport(L.w, g); return a >= 1 && totalDuGroupe(vol, cibles.groupes[g]) + a > cibles.groupes[g].max + 0.5 - 1e-9; })) return false;
         L.l.series = n; var d = dureeDe(rts[L.r]); L.l.series = n - 1;
         if (d > budget) return false;
       } else if (noms.some(function (g) { var a = apport(L.w, g); return a > 0 && totalDuGroupe(vol, cibles.groupes[g]) - a < cibles.groupes[g].min - (excesDe ? TOLERANCE_EXCES : 0) - 1e-9; })) return false;
@@ -225,7 +229,7 @@
       excesDe = delta < 0 && totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 1;
       lignes.forEach(function (L) {
         var a = apport(L.w, g);
-        if (a <= 0 || !permis(L, delta, vol)) return;
+        if (a <= 0 || (delta > 0 && a < 1) || !permis(L, delta, vol)) return;   // monter un groupe : seulement par les lignes dont il est le muscle principal
         cands.push({ L: L, score: a * 100 - Number(L.l.series) * delta + (delta > 0 && L.l.prioritaire ? 10 : 0) });
       });
       cands.sort(function (x, y) { return y.score - x.score; });

@@ -43,8 +43,8 @@ describe('250 · le pré-filtre sur le jeu de cas (ce qui part, ce qui reste)', 
     test('cas ' + c.id + ' · ' + JSON.stringify(c.note).slice(0, 50), () => {
       const r = N.candidates(finieDe(c), contexteDe(c));
       expect([c.id, r.envoyer.length > 0]).toEqual([c.id, c.attendu.part]);
-      // « J'ai mal » est retiré : aucune note ne propose plus de marque douleur (la note de douleur ne part pas non plus)
-      expect(r.douleurs).toEqual([]);
+      // « J'ai mal » est retiré : `candidates` ne rend plus que ce qui part (une note de douleur ne part pas, rien n'en est tiré)
+      expect(Object.keys(r)).toEqual(['envoyer']);
     });
   });
 });
@@ -54,11 +54,9 @@ describe('250 · la liste retenue sur la sortie idéale du modèle', () => {
     test('cas ' + c.id, () => {
       const f = finieDe(c);
       const r = N.candidates(f, contexteDe(c));
-      const vues = N.retenir({ propositions: c.attendu.sortie }, f, r.envoyer, r.douleurs, etatDe(c));
-      const sansDouleur = vues.filter((v) => v.genre !== 'douleur');
-      expect(sansDouleur.map((v) => ({ genre: v.genre, exercice: v.iExo, rangs: v.rangs || [], valeur: v.valeur })))
+      const vues = N.retenir({ propositions: c.attendu.sortie }, f, r.envoyer, etatDe(c));
+      expect(vues.map((v) => ({ genre: v.genre, exercice: v.iExo, rangs: v.rangs || [], valeur: v.valeur })))
         .toEqual(c.attendu.vues.map((v) => ({ genre: v.genre, exercice: v.exercice, rangs: v.rangs, valeur: v.valeur })));
-      expect(vues.filter((v) => v.genre === 'douleur').length).toBe(0);
       // N7 — l'extrait affiché est une sous-chaîne de la note LOCALE (fautes comprises)
       vues.forEach((v) => expect(c.note.indexOf(v.extrait.replace(/…$/, ''))).toBeGreaterThanOrEqual(0));
     });
@@ -67,7 +65,7 @@ describe('250 · la liste retenue sur la sortie idéale du modèle', () => {
     const c = cas.filter((x) => x.id === 29)[0];
     const f = finieDe(c);
     const r = N.candidates(f, contexteDe(c));
-    const v = N.retenir({ propositions: [{ note: 'n1', genre: 'effort', extrait: 'DERNIERE seri  RPE 9', series: 'derniere', rpe: 9, reserve: null, type: null, exercice: null }] }, f, r.envoyer, r.douleurs, etatDe(c));
+    const v = N.retenir({ propositions: [{ note: 'n1', genre: 'effort', extrait: 'DERNIERE seri  RPE 9', series: 'derniere', rpe: 9, reserve: null, type: null, exercice: null }] }, f, r.envoyer, etatDe(c));
     expect(v[0].extrait).toBe('derniere seri rpe 9');
     expect(N.ligne(v[0], { faites: [0, 1, 2] }).cite).toBe('Ta note dit « derniere seri rpe 9 »');
   });
@@ -75,7 +73,7 @@ describe('250 · la liste retenue sur la sortie idéale du modèle', () => {
     const c = cas[0];
     const f = finieDe(c);
     const r = N.candidates(f, contexteDe(c));
-    const v = N.retenir({ propositions: [{ note: 'n1', genre: 'effort', extrait: 'RPE 9 et un bras', series: 'derniere', rpe: 9, reserve: null, type: null, exercice: null }] }, f, r.envoyer, r.douleurs, etatDe(c));
+    const v = N.retenir({ propositions: [{ note: 'n1', genre: 'effort', extrait: 'RPE 9 et un bras', series: 'derniere', rpe: 9, reserve: null, type: null, exercice: null }] }, f, r.envoyer, etatDe(c));
     expect(v).toEqual([]);
   });
 });
@@ -179,16 +177,16 @@ describe('250 · retenir : champ vide, ordre, plafond', () => {
   test('N8 · 3 de l’IA + une note de douleur → 3, aucune marque douleur (« J’ai mal » est retiré)', () => {
     const f = seance4();
     const r = N.candidates(f, ctx);
-    expect(r.douleurs).toEqual([]);
+    expect(Object.keys(r)).toEqual(['envoyer']);
     const rep = { propositions: [
       prop('n1', 'effort', { extrait: 'rpe 9 der', series: 'derniere', rpe: 9 }),
       prop('n2', 'type_serie', { extrait: 'drop set der', series: 'derniere', type: 'degressive' }),
       prop('n3', 'reglage', { extrait: 'cran 4 secu 12' })
     ] };
-    const v = N.retenir(rep, f, r.envoyer, r.douleurs, ctx);
+    const v = N.retenir(rep, f, r.envoyer, ctx);
     expect(v.map((x) => x.genre)).toEqual(['effort', 'type_serie', 'reglage']);
   });
-  test('l’ordre est fixe : effort, type, réglage, douleur, quel que soit celui du modèle', () => {
+  test('l’ordre est fixe : effort, type, réglage, quel que soit celui du modèle', () => {
     const f = seance4();
     f.exercices[3].note = null;
     const r = N.candidates(f, ctx);
@@ -197,21 +195,21 @@ describe('250 · retenir : champ vide, ordre, plafond', () => {
       prop('n2', 'type_serie', { extrait: 'drop set der', series: 'derniere', type: 'degressive' }),
       prop('n1', 'effort', { extrait: 'rpe 9 der', series: 'derniere', rpe: 9 })
     ] };
-    expect(N.retenir(rep, f, r.envoyer, r.douleurs, ctx).map((x) => x.genre)).toEqual(['effort', 'type_serie', 'reglage']);
+    expect(N.retenir(rep, f, r.envoyer, ctx).map((x) => x.genre)).toEqual(['effort', 'type_serie', 'reglage']);
   });
   test('N5 · un effort déjà répondu en séance n’est jamais écrasé (C5 bis)', () => {
     const f = seance4();
     f.exercices[0].series[2].ressenti = 'reste_2';
     const r = N.candidates(f, ctx);
     const rep = { propositions: [prop('n1', 'effort', { extrait: 'rpe 9 der', series: 'derniere', rpe: 9 })] };
-    expect(N.retenir(rep, f, r.envoyer, r.douleurs, ctx).filter((x) => x.genre === 'effort')).toEqual([]);
+    expect(N.retenir(rep, f, r.envoyer, ctx).filter((x) => x.genre === 'effort')).toEqual([]);
   });
   test('N5 · « toutes » ne remplit que les séries sans effort', () => {
     const f = seance4();
     f.exercices[0].series[0].rpe = 8;
     const r = N.candidates(f, ctx);
     const rep = { propositions: [prop('n1', 'effort', { extrait: 'rpe 9 der', series: 'toutes', rpe: 9 })] };
-    expect(N.retenir(rep, f, r.envoyer, r.douleurs, ctx)[0].rangs).toEqual([1, 2]);
+    expect(N.retenir(rep, f, r.envoyer, ctx)[0].rangs).toEqual([1, 2]);
   });
   test('une série déjà dégressive : pas reproposée ; une série qui n’existe pas : jetée', () => {
     const f = seance4();
@@ -220,21 +218,15 @@ describe('250 · retenir : champ vide, ordre, plafond', () => {
     const rep = { propositions: [
       prop('n2', 'type_serie', { extrait: 'drop set der', series: 'derniere', type: 'degressive' }),
       prop('n1', 'effort', { extrait: 'rpe 9 der', series: 's9', rpe: 9 })] };
-    expect(N.retenir(rep, f, r.envoyer, r.douleurs, ctx).filter((x) => x.genre !== 'douleur')).toEqual([]);
-  });
-  test('une douleur déjà posée n’est jamais reproposée', () => {
-    const f = seance4();
-    f.exercices[3].douleur = true;
-    const r = N.candidates(f, ctx);
-    expect(N.retenir({ propositions: [] }, f, r.envoyer, r.douleurs, ctx)).toEqual([]);
+    expect(N.retenir(rep, f, r.envoyer, ctx)).toEqual([]);
   });
   test('un réglage identique à la note de l’exercice n’est pas reproposé ; l’ancienne est montrée sinon', () => {
     const f = seance4();
     f.exercices[3].note = null;
     const r = N.candidates(f, ctx);
     const rep = { propositions: [prop('n3', 'reglage', { extrait: 'cran 4 secu 12' })] };
-    expect(N.retenir(rep, f, r.envoyer, r.douleurs, Object.assign({ noteExistante: () => 'Cran 4  secu 12' }, ctx))).toEqual([]);
-    const v = N.retenir(rep, f, r.envoyer, r.douleurs, Object.assign({ noteExistante: () => 'cran 3' }, ctx));
+    expect(N.retenir(rep, f, r.envoyer, Object.assign({ noteExistante: () => 'Cran 4  secu 12' }, ctx))).toEqual([]);
+    const v = N.retenir(rep, f, r.envoyer, Object.assign({ noteExistante: () => 'cran 3' }, ctx));
     expect(N.phrase(v[0], { faites: [] })).toBe('ta note du rowing, à la place de « cran 3 ».');
     expect(N.phrase({ genre: 'reglage', nom: 'Machine xyz' }, { faites: [] })).toBe('ta note pour machine xyz.');
   });
@@ -245,7 +237,7 @@ describe('250 · retenir : champ vide, ordre, plafond', () => {
     const rep = { propositions: [
       prop('n1', 'effort', { extrait: 'rpe 9 der', series: 'derniere', rpe: 9 }),
       prop('n1', 'effort', { extrait: 'rpe 9 der', series: 's1', rpe: 9 })] };
-    expect(N.retenir(rep, f, r.envoyer, r.douleurs, ctx).length).toBe(1);
+    expect(N.retenir(rep, f, r.envoyer, ctx).length).toBe(1);
   });
   test('la variante n’existe pas : un genre « variante » est jeté', () => {
     const f = seance4();
@@ -272,14 +264,9 @@ describe('250 · les phrases (fixes)', () => {
     expect(N.phrase(P({ genre: 'type_serie', valeur: 'echec' }), F)).toBe('Squat, dernière série en échec.');
     expect(N.apres(P({ genre: 'type_serie', valeur: 'echec' }))).toBe('Noté.');
   });
-  test('réglage et douleur', () => {
+  test('réglage', () => {
     expect(N.phrase(P({ genre: 'reglage', nom: 'Presse' }), F)).toBe('ta note de la presse.');
     expect(N.phrase(P({ genre: 'reglage', nom: 'Presse', ancienne: 'dossier cran 4' }), F)).toBe('ta note de la presse, à la place de « dossier cran 4 ».');
-    expect(N.phrase(P({ genre: 'douleur', nom: 'Curl marteau', partie: 'coude' }), F)).toBe('douleur au coude, sur Curl marteau.');
-    expect(N.phrase(P({ genre: 'douleur', nom: 'Squat', partie: 'épaule' }), F)).toBe("douleur à l'épaule, sur Squat.");
-    expect(N.apres(P({ genre: 'douleur', partie: 'coude' }))).toBe('Douleur notée : coude.');
-    expect(N.ligne(P({ cle: 'k', genre: 'douleur', nom: 'Curl marteau', partie: 'coude', extrait: 'mal au coude gauche' }), F).propose)
-      .toBe('→ je propose : douleur au coude, sur Curl marteau.');
   });
   test('250 · la voix : les phrases passent les motifs de fixtures/voix-regles-181.json (compliment, jargon, assiduité, ordre, « vous », point décimal, comparaison, science)', () => {
     const REGLES = require('./fixtures/voix-regles-181.json').interdits;
@@ -290,8 +277,7 @@ describe('250 · les phrases (fixes)', () => {
     const P2 = (o) => Object.assign({ cle: 'k', iExo: 0, nom: 'Squat', extrait: 'rpe 9', rangs: [2], valeur: 'reste_1' }, o);
     const props = [P2({ genre: 'effort' }), P2({ genre: 'effort', valeur: 'reste_0' }), P2({ genre: 'effort', rangs: [1, 2], valeur: 'reste_2' }),
       P2({ genre: 'effort', rangs: [0, 1, 2], valeur: 'reste_3_plus' }), P2({ genre: 'type_serie', valeur: 'degressive', rangs: [1, 2] }),
-      P2({ genre: 'type_serie', valeur: 'echec' }), P2({ genre: 'reglage', nom: 'Presse', ancienne: 'dossier cran 4' }),
-      P2({ genre: 'douleur', nom: 'Curl marteau', partie: 'coude' }), P2({ genre: 'douleur', partie: null })];
+      P2({ genre: 'type_serie', valeur: 'echec' }), P2({ genre: 'reglage', nom: 'Presse', ancienne: 'dossier cran 4' })];
     const phrases = [];
     props.forEach((p) => { const l = N.ligne(p, ctx); phrases.push(l.propose, l.accepter, l.refuser, l.fait, N.phrase(p, ctx)); });
     phrases.push(N.TEXTES.titre, N.TEXTES.accordTitre, N.TEXTES.oui, N.TEXTES.non, N.TEXTES.annuler, N.TEXTES.reglage, N.TEXTES.reglageAide, N.TEXTES.plusTexte);
@@ -339,14 +325,10 @@ describe('250 · lire (panne, délai, JSON invalide : rien, sans bruit)', () => 
   });
 });
 
-describe('250 · Seance.retirerDouleur et les gestes de note (N12)', () => {
+describe('250 · les gestes de note (N12)', () => {
   const base = () => ({ id: 'x', gestes: [], exercices: [
     { exercise_slug: 'curl', series: [{ id: 'a', douleur: false, validee_a: 'x' }, { id: 'b', douleur: false }] },
     { exercise_slug: 'squat', series: [{ id: 'c' }] }] });
-  test('sans marque : la séance revient inchangée', () => {
-    const s = base();
-    expect(Seance.retirerDouleur(s, 0)).toBe(s);
-  });
   test('trois gestes de note, { geste, slug, genre }, jamais un texte', () => {
     let s = base();
     ['note_prise', 'note_refusee', 'note_annulee'].forEach((g) => {

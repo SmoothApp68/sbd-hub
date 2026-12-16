@@ -893,12 +893,7 @@ const NOTIONS = [
     par: ['contratDe'],
     raison: 'une séance marquée ne vote pas pour la charge et reste une présence pour le rythme : ' +
       'le même chemin que la séance sans travail dans la zone, pas une seconde notion.' },
-  { notion: 'l’occurrence marquée « douleur » en séance (sans coach, I33)', pr: '51-U3',
-    module: 'seance.js', fonction: 'occurrenceDouloureuse', lecteurs: ['notes-ia.js', 'app.js'],
-    par: ['lignes'],
-    raison: 'le plan (sans coach), l’envoi (`sets.douleur` sur chaque série) et l’écran lisent la même ' +
-      'marque : posée sur l’occurrence, tenue de ses séries quand la séance est relue.' },
-  { notion: 'l’occurrence SANS COACH en séance : le geste « Sans coach cette fois » OU la douleur (le silence et la neutralité, I202, I203)', pr: 'correctif 16/11/2026',
+  { notion: 'l’occurrence SANS COACH en séance : le geste « Sans coach cette fois » (le silence et la neutralité, I202, I203)', pr: 'correctif 16/11/2026',
     module: 'seance.js', fonction: 'occurrenceSansCoach', lecteurs: ['plan.js'],
     par: ['occurrenceSansCoachChoisie'],
     parAilleurs: { 'plan.js': ['planDeSeance'] },
@@ -907,8 +902,7 @@ const NOTIONS = [
       sauf: { 'moteur.js': 'la lecture des LIGNES de la base : `seanceSansCoach` lit `sets.sans_coach` (et `sets.douleur`) série par série pour rendre la séance-exercice neutre, le contrat ne reçoit pas d\'occurrence' },
       raison: 'une lecture directe de la marque `.sans_coach` : passer par `Seance.occurrenceSansCoach` (le prédicat du silence) ou `Seance.occurrenceSansCoachChoisie` (la marque du seul geste)' },
     raison: 'PR 2 : « Sans coach cette fois » n’est plus la marque « douleur » (un fait de santé). Le silence du plan (consigne, lignes, paris, calage, cartes) et la ' +
-      'neutralité de la séance-exercice lisent UN prédicat : `sans_coach || douleur`. Les lecteurs d’un FAIT de douleur (carte de reprise, phrase du kiné, ' +
-      '`douleurRecente`, niveau) restent sur `occurrenceDouloureuse` / `douleur`.' },
+      'neutralité de la séance-exercice lisent UN prédicat : la marque `sans_coach` (« J\'ai mal » est retiré : une ancienne `sets.douleur` ne se lit plus qu\'en base, comme sans coach).' },
   { notion: 'le repli de la reprise longue (§9.9 : le cran en dessous, 10 % au plus)', pr: '51-U3',
     module: 'moteur.js', fonction: 'repliDeReprise', lecteurs: [],
     par: ['consigneFigee'],
@@ -4212,12 +4206,6 @@ describe('architecture — 250 : « Lire mes notes » ne décide rien et n’éc
       });
     });
     expect(fautes).toEqual([]);
-  });
-
-  test('`Seance.retirerDouleur` n’est lue que par app.js', () => {
-    const fichiers = fs.readdirSync(path.join(__dirname, '../../v2/js')).filter((f) => /\.js$/.test(f));
-    const lecteurs = fichiers.filter((f) => f !== 'seance.js' && /retirerDouleur\(/.test(sansCommentaires(lire(f))));
-    expect(lecteurs).toEqual(['app.js']);
   });
 
   test('l’interrupteur « Lire mes notes » est éteint (12/12/2026, aucune note libre ne part vers l’IA) ; les résultats des 60 cas restent dans le dépôt', () => {

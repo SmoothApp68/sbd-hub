@@ -6209,7 +6209,7 @@
     if (!accord && profil.notes_ia_question_a) return;
     if (horsLigne()) return;
     var c = NotesIA.candidates(finie, contexteNotesIA());
-    if (!c.envoyer.length && !c.douleurs.length) return;
+    if (!c.envoyer.length) return;
     recap.nia = { c: c, accord: !accord, plus: false, liste: [], etat: {}, faits: {} };
     if (!accord) return rendreRecap();
     lireNotesIA(finie, c);
@@ -6225,11 +6225,11 @@
     notesIA.lues[id] = true;
     var afficher = function (res) {
       if (!recap || recap.seance.id !== id || ecranCourant !== 'recap' || !recap.nia || !notesIAPossibles() || !profil.notes_ia_accord_a) return;
-      recap.nia.liste = NotesIA.retenir(res, finie, c.envoyer, c.douleurs, etatNotesIA());
+      recap.nia.liste = NotesIA.retenir(res, finie, c.envoyer, etatNotesIA());
       rendreRecap();
     };
     var corps = NotesIA.corps(finie, c.envoyer, contexteNotesIA());
-    if (!corps.notes.length) return afficher({ propositions: [] });   // seulement des douleurs, repérées ici : aucun appel
+    if (!corps.notes.length) return afficher({ propositions: [] });
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     abandonnerLectureNotes();
     notesIA.ctrl = ctrl;
@@ -6343,12 +6343,6 @@
     }
     return null;
   }
-  function placeDeLExercice(s, p) {
-    for (var i = 0; i < s.exercices.length; i++) {
-      if ((s.exercices[i].series || []).some(function (x) { return x && x.id === p.repere; })) return i;
-    }
-    return -1;
-  }
 
   function accepterNoteIA(cle) {
     return enFileNotesIA(async function () {
@@ -6387,11 +6381,6 @@
             s = Seance.changerType(s, pos[0], pos[1], p.valeur);
             fait.appliquees.push(sid);
           });
-        } else {
-          var i = placeDeLExercice(s, p);
-          if (i < 0 || Seance.occurrenceDouloureuse(s.exercices[i])) return null;
-          s = Seance.marquerDouleur(s, i);
-          fait.appliquees.push(p.repere);
         }
         if (!fait.appliquees.length) return null;
         return Seance.noterGeste(s, geste);
@@ -6441,9 +6430,6 @@
               var x = pos && s.exercices[pos[0]].series[pos[1]];
               if (x && x.type_serie === f.valeur) s = Seance.changerType(s, pos[0], pos[1], 'travail');
             });
-          } else {
-            var i = placeDeLExercice(s, p);
-            if (i >= 0) s = Seance.retirerDouleur(s, i);
           }
           return Seance.noterGeste(s, geste);
         });
@@ -12677,17 +12663,16 @@
       };
     };
     // PR 2 — « SANS COACH CETTE FOIS » / « REMETTRE LE COACH » : le geste explicite de la personne, sur TOUT exercice de la séance. Il pose la
-    // marque de silence (`Seance.marquerSansCoach`, sans douleur) ou la retire (`retirerSansCoach`, jamais une douleur) ; le geste s'écrit dans
-    // `sessions.gestes` (mesure). `null` quand l'occurrence porte déjà une douleur : elle est déjà sans coach, et n'a pas d'inverse.
+    // marque de silence (`Seance.marquerSansCoach`) ou la retire (`retirerSansCoach`) ; le geste s'écrit dans `sessions.gestes` (mesure).
     var sansCoachDe = function (iExo) {
       var exo = seance.exercices[iExo];
-      if (!exo || Seance.occurrenceDouloureuse(exo)) return null;
+      if (!exo) return null;
       var remis = Seance.occurrenceSansCoachChoisie(exo);
       return {
         remettre: remis,
         sur: function () {
           fermerVoile();
-          seance = remis ? Seance.retirerSansCoach(seance, iExo) : Seance.marquerSansCoach(seance, iExo, { douleur: false });
+          seance = remis ? Seance.retirerSansCoach(seance, iExo) : Seance.marquerSansCoach(seance, iExo);
           seance = Seance.noterGeste(seance, { geste: remis ? 'coach_remis' : 'sans_coach', slug: exo.exercise_slug });
           return apresGeste();
         }

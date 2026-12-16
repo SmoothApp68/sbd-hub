@@ -7517,6 +7517,40 @@
     return cible;
   }
 
+  // 16/12/2026 — « AUTRE HEURE » (maquette « Fin d'une séance oubliée », écran 2) : l'heure de fin se règle par pas de 5 minutes, entre la
+  // dernière série et maintenant ; la durée se met à jour avant d'écrire. Rien d'autre n'est calculé ici : `vue` porte les textes.
+  function rendreFeuilleHeureDeFin(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Terminer ' + vue.titre + ' à quelle heure ?'));
+    var rang = el('div', 'heure-fin-reglage');
+    function pas(texte, libelle, actif, surClic) {
+      var b = el('button', 'discret', texte);
+      b.type = 'button';
+      b.setAttribute('aria-label', libelle);
+      b.disabled = !actif;
+      b.addEventListener('click', surClic);
+      return b;
+    }
+    rang.appendChild(pas('\u25c2 30', '30 minutes plus tôt', vue.peutMoins30, vue.surMoins30));
+    rang.appendChild(pas('\u25c2 5', '5 minutes plus tôt', vue.peutMoins, vue.surMoins));
+    rang.appendChild(el('span', 'heure-fin-valeur', vue.heure));
+    rang.appendChild(pas('5 \u25b8', '5 minutes plus tard', vue.peutPlus, vue.surPlus));
+    rang.appendChild(pas('30 \u25b8', '30 minutes plus tard', vue.peutPlus30, vue.surPlus30));
+    cible.appendChild(rang);
+    cible.appendChild(el('p', 'feuille-aide', 'La séance aura duré ' + vue.duree + '.'));
+    var b1 = el('button', 'principal', 'Terminer à ' + vue.heure);
+    b1.type = 'button';
+    b1.setAttribute('data-choix', 'terminer-a');
+    b1.addEventListener('click', vue.surTerminer);
+    cible.appendChild(b1);
+    var b2 = el('button', 'discret bloc-large', 'Annuler');
+    b2.type = 'button';
+    b2.setAttribute('data-choix', 'annuler');
+    b2.addEventListener('click', vue.surAnnuler);
+    cible.appendChild(b2);
+    return cible;
+  }
+
   function rendreFeuilleFin(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Terminer la séance');
@@ -8955,6 +8989,30 @@
     // 21/11/2026 — pendant une séance en cours, la carte décrit CETTE séance (`vue.seance` : `{ titre, nbExercices, nbSeries, faites }`,
     // lus par l'app sur la séance) : elle ne nomme plus une routine que « Continuer la séance » ne reprend pas. Pas d'« Autre routine ».
     var enCours = !!(vue && vue.enCours && vue.seance);
+    // 16/12/2026 — UNE SÉANCE RESTÉE OUVERTE (`vue.oubliee`, lue par l'app sur `Seance.finOubliee`) : la même carte, la phrase et les gestes
+    // de la maquette « Fin d'une séance oubliée ». Rien ne se ferme sans un toucher ; « Terminer à <heure> » est ABSENT d'une séance vide.
+    if (enCours && vue.oubliee) {
+      var ou = vue.oubliee;
+      cible.hidden = false;
+      var c3 = el('div', 'prochaine prochaine-oubliee');
+      c3.appendChild(el('div', 'prochaine-nom', (vue.seance.titre || 'Séance') + ' est encore ouverte'));
+      c3.appendChild(el('div', 'prochaine-meta', ou.phrase));
+      var p3 = el('div', 'prochaine-pied prochaine-pied-oubliee');
+      function bouton3(classe, texte, choix, surClic) {
+        var b = el('button', classe, texte);
+        b.type = 'button';
+        b.setAttribute('data-choix', choix);
+        b.addEventListener('click', function () { if (surClic) surClic(); });
+        p3.appendChild(b);
+      }
+      if (ou.termineA) bouton3('principal prochaine-go', ou.termineA, 'terminer-a', vue.surTerminerA);
+      if (ou.termineA) bouton3('discret bloc-large', 'Autre heure', 'autre-heure', vue.surAutreHeure);
+      bouton3(ou.termineA ? 'discret bloc-large' : 'principal prochaine-go', 'Reprendre la séance', 'reprendre', vue.surReprendre);
+      bouton3('discret bloc-large danger', 'Abandonner', 'abandonner', vue.surAbandonner);
+      c3.appendChild(p3);
+      cible.appendChild(c3);
+      return cible;
+    }
     if (enCours) {
       var se = vue.seance;
       cible.hidden = false;
@@ -12174,6 +12232,7 @@
     phraseEffacement: phraseEffacement,
     rendreFeuilleFin: rendreFeuilleFin,
     rendreFeuilleDuree: rendreFeuilleDuree,
+    rendreFeuilleHeureDeFin: rendreFeuilleHeureDeFin,
     rendreRecap: rendreRecap,
     rendreAccordNotes: rendreAccordNotes,
     rendreNotesDuRecap: rendreNotesDuRecap,

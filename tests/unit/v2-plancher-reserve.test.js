@@ -269,7 +269,7 @@ describe('PR 4a — le plan : l’affichage, le pari, la phrase', () => {
       se.exercices[0].series.forEach((s) => { s.reps_visees = 5; });
       const e = { seance: { id: 'S', debut: '2026-11-04T10:00:00Z', edition: false, exercices: se.exercices, gestes: se.gestes },
         consignes: { squat_barre: { consigne: { etat: 'progression', zone: 'lourd', palier: 152.5, n: 3, ligne: { charge: 152.5, vise: 5 }, haut: null }, contexte: { cran: 155, haut: null }, pas: 2.5 } },
-        reglage: 'franc', paris: [], objectif: 'force', plus65, catalogue: CAT, menagerProfil: [],
+        reglage: 'franc', paris: [], objectif: 'force', plus65, catalogue: CAT,
         activiteVeille: { seanceId: 'a', slug: 'football', nom: 'Football', jour: '2026-11-03' }, veilleChoix: 'leger' };
       return { p: T.planDeSeance(e), e };
     };

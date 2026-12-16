@@ -1,7 +1,6 @@
 /** @jest-environment node */
 //
-// 02/12/2026 — Q4, décisions 105 et 125 (MOTEUR §9.7 delta, I293) : UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager »
-// ou sur une zone à ménager. Raté, le coach monte les reps jusqu'au haut + 6 (sans nouveau test), tient, et propose tout de suite la carte des leviers, dont
+// 02/12/2026 — Q4, décisions 105 et 125 (MOTEUR §9.7 delta, I293) : UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager ». Raté, le coach monte les reps jusqu'au haut + 6 (sans nouveau test), tient, et propose tout de suite la carte des leviers, dont
 // « Retenter » (une série au cran, une seule fois, avec « Annuler »). Hors de cette population, rien ne change (deux essais, l'étirement d'avant).
 
 process.env.TZ = 'Europe/Paris';
@@ -50,14 +49,13 @@ const testsAuCran = (vues) => vues.filter((r) => r.haut && r.haut.charge === 10)
 
 describe('Q4 — essaisDuGrosCran : la portée', () => {
   const base = { de: 4, vers: 6 };
-  test('65 ans et plus, « Me ménager » ou zone à ménager : un essai, au-delà de 10 %', () => {
+  test('65 ans et plus ou « Me ménager » : un essai, au-delà de 10 %', () => {
     expect(M.essaisDuGrosCran(Object.assign({ plus65: true }, base))).toBe(1);
     expect(M.essaisDuGrosCran(Object.assign({ reglage: 'prudent' }, base))).toBe(1);
-    expect(M.essaisDuGrosCran(Object.assign({ menagee: true }, base))).toBe(1);
   });
   test('DISCRIMINANT — hors population (normal, Franc, débutant, Forme) : deux essais', () => {
     expect(M.essaisDuGrosCran(Object.assign({ reglage: 'normal' }, base))).toBe(2);
-    expect(M.essaisDuGrosCran(Object.assign({ reglage: 'franc', plus65: false, menagee: false }, base))).toBe(2);
+    expect(M.essaisDuGrosCran(Object.assign({ reglage: 'franc', plus65: false }, base))).toBe(2);
     expect(M.essaisDuGrosCran(base)).toBe(2);
   });
   test('DISCRIMINANT — la borne de 10 % est écrite pour la liste nommée : 8 % reste à deux essais, 10 % exactement aussi, 10,5 % un seul', () => {
@@ -98,11 +96,9 @@ describe('Q4 — la consigne : un essai raté, puis les reps', () => {
     const vues = jouer(trois(), 21, { reglage: 'normal' }, 4);
     expect(testsAuCran(vues)).toBeGreaterThanOrEqual(3);   // le retest revient (T1, hors de la portée de Q4)
   });
-  test('« Me ménager » (moins de 65 ans) et une zone à ménager : un seul essai aussi', () => {
+  test('« Me ménager » (moins de 65 ans) : un seul essai aussi', () => {
     const h = trois().concat([essaiRate(3)]);
     expect(pour(h, { reglage: 'prudent' }).fondement.cranGros).toMatchObject({ unEssai: true });
-    expect(pour(h, { menagee: true }).fondement.cranGros).toMatchObject({ unEssai: true });
-    expect(pour(h, { zoneAMenager: true }).fondement.cranGros).toMatchObject({ unEssai: true });
   });
   test('la phrase du jour dit le test, puis la ligne ; le « Pourquoi » dit le cran et ce que le coach ne fait plus', () => {
     const r = pour(trois().concat([essaiRate(3)]), SENIOR);

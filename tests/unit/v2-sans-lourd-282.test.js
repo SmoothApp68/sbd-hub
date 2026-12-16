@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// 27/11/2026 (SÉCURITÉ, I282, MOTEUR §14.5 bis, décision du fondateur) — « PASSER À 3-5 REPS » NE SE DIT JAMAIS à un exercice à ménager ni à une
+// 27/11/2026 (SÉCURITÉ, I282, MOTEUR §14.5 bis, décision du fondateur) — « PASSER À 3-5 REPS » NE SE DIT JAMAIS à une
 // personne protégée (65 ans et plus connus, débutant, objectif Forme). Le schéma Mix → Lourd (au blocage d'une barre en Mix) est fermé ; la règle de bord (sous 3 reps, six séances sans monter) propose 3-5 reps depuis des simples ou doubles : MOINS lourd, elle reste ouverte.
 // Aucun autre profil ne change (les témoins en bas).
 
@@ -36,8 +36,7 @@ function decorMix(o) {
   return { e, p: T.planDeSeance(e) };
 }
 const erreurs282 = (p, e) => T.verifierPlan(p, e).erreurs.filter((y) => /^I282/.test(y));
-const MENAGEE = { zonesMenagees: { couche: { zones: ['epaule'], choisie: null } } };
-const PROFILS = { menagee: MENAGEE, plus65: { plus65: true }, debutant: { debutant: true }, forme: { objectif: 'forme' } };
+const PROFILS = { plus65: { plus65: true }, debutant: { debutant: true }, forme: { objectif: 'forme' } };
 
 describe('I282 — le schéma Mix → Lourd', () => {
   test('TÉMOIN — une personne ordinaire, en Mix, bloquée : la carte « Passer à 3-5 reps » est posée comme avant', () => {
@@ -61,17 +60,12 @@ describe('I282 — le schéma Mix → Lourd', () => {
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     });
   });
-  test('un exercice que le moteur a tenu hors de Lourd (fondement.menagee) ne reçoit pas non plus la carte', () => {
-    const { p } = decorMix({ consigne: { fondement: { menagee: true } }, entrees: { objectif: 'muscle' } });
-    expect(p.exercices[0].escalier && p.exercices[0].escalier.carte).toBeFalsy();
-  });
   test('TÉMOIN — Lourd → Mix (« Passer à 6-8 reps ») n\'est pas touché, même pour une personne protégée', () => {
     const { e, p } = decorMix({ consigne: { zone: 'lourd', palier: 125, niveau: 5, ligne: { charge: 125, vise: 5 } }, entrees: { plus65: true } });
     expect(p.exercices[0].escalier.carte.nouvelle_zone).toBe('mix');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('la fonction du moteur : la raison, ou rien', () => {
-    expect(M.versLourdInterdit({ menagee: true, protegee: true })).toBe('menagee');
     expect(M.versLourdInterdit({ protegee: true })).toBe('protegee');
     expect(M.versLourdInterdit({})).toBeNull();
     expect(M.versLourdInterdit(null)).toBeNull();
@@ -85,10 +79,10 @@ describe('I282 — le schéma Mix → Lourd', () => {
   test('I282 DISCRIMINANT — un plan qui poserait la carte à une personne protégée est refusé', () => {
     const { e, p } = decorMix({ entrees: { objectif: 'muscle' } });          // plan ordinaire : la carte est posée
     expect(erreurs282(p, e)).toEqual([]);
-    ['menagee', 'plus65', 'debutant', 'forme'].forEach((nom) => {
+    ['plus65', 'debutant', 'forme'].forEach((nom) => {
       const lu = erreurs282(p, Object.assign({}, e, PROFILS[nom]));
       expect(lu.length).toBe(1);
-      expect(lu[0]).toMatch(nom === 'menagee' ? /exercice à ménager/ : /personne protégée/);
+      expect(lu[0]).toMatch(/personne protégée/);
     });
   });
 });
@@ -127,7 +121,7 @@ describe('la règle de bord (sous 3 reps) MONTE vers 3-5 : moins lourd, elle res
   });
   Object.keys(PROFILS).forEach((nom) => {
     test('DISCRIMINANT — ' + nom + ' : la carte de bord est posée comme avant, I282 ne la refuse pas', () => {
-      const entrees = Object.assign({ objectif: 'muscle' }, nom === 'menagee' ? { zonesMenagees: { dc: { zones: ['epaule'], choisie: null } } } : PROFILS[nom]);
+      const entrees = Object.assign({ objectif: 'muscle' }, PROFILS[nom]);
       const { e, p } = decorBord(entrees);
       expect(p.exercices[0].escalier.marche).toBe('schema');
       expect(p.exercices[0].escalier.carte.nouvelle_zone).toBe('lourd');

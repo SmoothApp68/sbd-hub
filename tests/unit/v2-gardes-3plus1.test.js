@@ -19,7 +19,7 @@ function plan65(cpt, niveau, extra) {
   const K = { etat: 'progression', zone: 'mix', palier: 20, niveau, n: 3, ligne: { charge: 20, vise: 8 }, haut: null, fondement: { date: '2026-10-26T17:00:00.000Z', reps: [niveau, niveau, niveau] } };
   const e = Object.assign({ seance: { id: 'S1', debut, edition: false, exercices: se.exercices },
     consignes: { goblet: { consigne: K, libelles: M.libellesConsigne(K, debut), compteur: { compteur: cpt, meilleur: niveau, blocages: [] }, repli: null } },
-    reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: { goblet: POLY }, plus65: true, objectif: 'forme', menagerProfil: [],
+    reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: { goblet: POLY }, plus65: true, objectif: 'forme',
     escalier: { cartes: [], compteurs: [], noms: { goblet: 'Squat goblet' }, seriesRoutine: { goblet: 3 }, marches: [] }, programme: { blocs: [], lignes: [] } }, extra || {});
   return { e, p: T.planDeSeance(e) };
 }

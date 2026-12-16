@@ -35,11 +35,6 @@ describe('règle 1 — quand proposer', () => {
   test('un muscle déjà sollicité plus tôt : rien', () => {
     expect(P(Object.assign({}, base, { premier: false })).mode).toBe('rien');
   });
-  test('une zone à ménager propose même si le muscle est déjà sollicité ou la charge basse', () => {
-    const r = P(Object.assign({}, base, { premier: false, menagee: true, reference: 50, e1rm: 120 }));
-    expect(r.mode).toBe('proposer');
-    expect(r.raison).toBe('zone');
-  });
   test('l’objectif Forme propose, sans autre condition', () => {
     const r = P(Object.assign({}, base, { premier: false, forme: true, reference: 50, e1rm: 120 }));
     expect(r.raison).toBe('forme');
@@ -122,10 +117,9 @@ describe('règle 5 — « J’ai peu de temps »', () => {
     // sans « peu de temps », les paliers ne bougent pas
     expect(P({ equipement: 'machine_smith', reference: 100, e1rm: 125, premier: true, cran: 5, isolation: false }).lignes.length).toBeGreaterThan(1);
   });
-  test('237-bis — une isolation : zéro, sauf une zone à ménager (une) ; le poids du corps : zéro', () => {
+  test('237-bis — une isolation : zéro ; le poids du corps : zéro', () => {
     expect(P({ equipement: 'machine', reference: 40, e1rm: 50, premier: true, peuDeTemps: true, cran: 5, isolation: true }).mode).toBe('rien');
     expect(P({ equipement: 'barre', reference: 30, e1rm: 38, premier: true, peuDeTemps: true, isolation: true }).mode).toBe('rien');
-    expect(P({ equipement: 'machine', reference: 40, e1rm: 50, premier: true, peuDeTemps: true, menagee: true, cran: 5, isolation: true }).lignes.length).toBe(1);
     expect(P({ equipement: 'aucun', corps: true, premier: true, peuDeTemps: true }).mode).toBe('rien');
     expect(P({ equipement: 'aucun', corps: true, premier: true, reps: 8 }).lignes.length).toBe(1);
   });
@@ -309,9 +303,6 @@ describe('le plan — proposition, ajout automatique, « Annuler », silence', (
       mut(p.exercices[0]);
       return T.verifierPlan(p, r.e).erreurs.join('\n');
     };
-    test('I125 — une proposition « zone à ménager » sans zone', () => {
-      expect(bad((x) => { x.proposition.raison = 'zone'; })).toMatch(/I125.*sans zone à ménager/);
-    });
     test('I125 — une proposition sous 60 % du max', () => {
       expect(bad(() => {}, { e1rms: { squat_barre: 160 } })).toBe('');
       const r = plan(seanceDe());

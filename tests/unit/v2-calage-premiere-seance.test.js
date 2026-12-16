@@ -247,24 +247,4 @@ describe('187 — I72 à I75 : un plan faux est refusé', () => {
     expect(touche(verdict(plan({ slug: 'squat', consigne: silence, calage: calage({ iSerie: 0 }), lignes: [] })), 'I74')).toBe(true);
     expect(touche(verdict(plan({ slug: 'squat', consigne: silence, calage: null, lignes: [{ calage: true, iSerie: 0 }] })), 'I74')).toBe(false);
   });
-  test('I75 — une série lourde sur un exercice qui charge la zone ménagée', () => {
-    const x = { slug: 'squat', consigne: { etat: 'monte', zone: 'lourd' }, menagee: { zones: ['genou'], choisie: false },
-      lignes: [{ vise: 4, role: 'travail', validee: false }] };
-    expect(touche(verdict(plan(x)), 'I75')).toBe(true);
-    const ok = Object.assign({}, x, { consigne: { etat: 'monte', zone: 'mix' }, lignes: [{ vise: 8, role: 'travail', validee: false }] });
-    expect(touche(verdict(plan(ok)), 'I75')).toBe(false);
-    const choisie = Object.assign({}, x, { menagee: { zones: ['genou'], choisie: true } });
-    expect(touche(verdict(plan(choisie)), 'I75')).toBe(false);
-  });
-});
-
-describe('187 — la zone à ménager : quels exercices la chargent', () => {
-  test('rend les zones ménagées que l’exercice charge, et rien sans zone', () => {
-    expect(G.zonesQueChargeLExercice('squat_barre', [])).toEqual([]);
-    expect(G.zonesQueChargeLExercice('squat_barre', ['genou'])).toContain('genou');
-    expect(G.zonesQueChargeLExercice('squat_barre', ['coude'])).not.toContain('genou');
-  });
-  test('le moteur ménage : zone Lourd remplacée par Mix, jamais en dessous de 6 reps', () => {
-    expect(M.ZONE_SANS_LOURD).toBe('mix');
-  });
 });

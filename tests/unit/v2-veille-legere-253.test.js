@@ -46,7 +46,7 @@ function entrees(se, extra, o) {
   return Object.assign({
     seance: { id: 'S', debut: '2026-11-04T10:00:00Z', edition: false, exercices: se.exercices, gestes: se.gestes },
     consignes: { squat_barre: consigne(c.charge || 152.5, c.reps || 5, c.pas || 2.5), developpe_couche_barre: consigne(100, 5, 2.5, 'lourd') },
-    reglage: c.reglage || 'normal', paris: [], objectif: 'force', catalogue: CAT, menagerProfil: [],
+    reglage: c.reglage || 'normal', paris: [], objectif: 'force', catalogue: CAT,
     activiteVeille: { seanceId: 'a', slug: 'football', nom: 'Football', jour: '2026-11-03' }, veilleChoix: 'leger'
   }, extra || {});
 }

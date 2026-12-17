@@ -788,7 +788,7 @@
     places = trier(places, function (x, y) {
       return ROLES.indexOf(x.role) - ROLES.indexOf(y.role) || x.r - y.r || x.j - y.j;
     });
-    var pris = {}, choix = {};
+    var pris = {}, choix = {}, parMotif = {};
     places.forEach(function (pl) {
       var liee = gabarit[pl.r][1][pl.j][2];
       if (liee && liee.lie) {                      // 193-2 : la même barre, une autre zone — jamais un second choix
@@ -818,8 +818,11 @@
       var specLourde = gabarit[pl.r][1][pl.j][2];
       var s = specLourde && specLourde.lourd && !echelle && !estMenagee(pl.motif, p.menager)
         ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents) : null;
+      // 17/12/2026 (décision d'Aurélien, Q19 A) — LE DÉBUTANT REFAIT LES MÊMES EXERCICES : un motif qui revient dans la semaine reprend l'exercice déjà choisi pour lui
+      // (la même machine), jamais un autre (« peu d'exercices, revus souvent » : Helms, Nippard ; apprendre un geste, c'est le refaire). Les autres profils gardent la non-répétition.
+      if (!s && debutant && possede(parMotif, pl.motif) && !possede(session, parMotif[pl.motif])) s = parMotif[pl.motif];
       if (!s) s = choisir(pl.motif, ok, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle);
-      if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; }
+      if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; if (!possede(parMotif, pl.motif)) parMotif[pl.motif] = s; }
     });
     // Les zones dont toutes les places du programme sont des principaux : la priorité de zone n'y aurait aucun effet.
     var zonesP = {}, zonesAutres = {}, solo = {};

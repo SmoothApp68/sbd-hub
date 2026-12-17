@@ -1207,14 +1207,16 @@
   // ── La carte « Passer en cycles » ────────────────────────────────────────────────
   // MOTEUR §9.22 (décidée le 08/10/2026, question 4) : Force ou Les deux, 21 jours après la création du dossier et au
   // moins 6 séances faites depuis ses routines, UNE SEULE FOIS, ni en « Juste un carnet », ni si le dossier est déjà
-  // un programme. `e` : { objectif, joursDepuisCreation, seancesDuDossier, estProgramme, carnet, dejaVue }.
+  // un programme. `e` : { objectif, joursDepuisCreation, seancesDuDossier, estProgramme, carnet, dejaVue, debutant }.
+  // Un débutant ne la reçoit pas (17/12/2026, Q13 B) : son programme 3 × 5 sans zone n'a pas de blocs à enchaîner ; la
+  // carte arrive quand le niveau le quitte (`Profil.estDebutant` faux), les 21 jours et 6 séances étant alors acquis.
   var CARTE_JOURS = 21, CARTE_SEANCES = 6;
 
   function carteCycles(e) {
     var x = e || {};
     return specialite(x.objectif).programme.cycles &&
       Number(x.joursDepuisCreation) >= CARTE_JOURS && Number(x.seancesDuDossier) >= CARTE_SEANCES &&
-      !x.estProgramme && !x.carnet && !x.dejaVue;
+      !x.estProgramme && !x.carnet && !x.dejaVue && x.debutant !== true;
   }
 
   // ══ « LE COACH RELIT TA SEMAINE » (66A, QUESTIONNAIRE-COACH-V2 §5 ter) ══════════════

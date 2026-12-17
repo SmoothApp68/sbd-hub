@@ -46,7 +46,7 @@ describe('272 — l’annonce de l’accueil', () => {
 describe('272 — « Voir ce qui change » et « Ton niveau »', () => {
   test('le tableau Avant / Maintenant : une ligne par fait, « Tes records » sans « Avant »', () => {
     const c = boite();
-    Rendu.rendreFeuilleNiveau(c, { lignes: Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans'), surFermer() {} });
+    Rendu.rendreFeuilleNiveau(c, { lignes: Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans', 'force'), surFermer() {} });
     const lignes = c.querySelectorAll('.niveau-ligne:not(.niveau-tete)');
     expect(lignes.length).toBe(5);
     expect(lignes[0].textContent).toBe('Montée+10 % au plusSelon ta zone et ta réserve');

@@ -421,12 +421,18 @@
   var LIGNES_DEBUTANT = [
     { quoi: 'Montée', avant: '+10 % au plus', apres: 'Selon ta zone et ta réserve' },
     { quoi: 'Série ratée', avant: 'Aucune réaction', apres: 'Le coach propose une suite, tu choisis' },
-    { quoi: 'Programme', avant: '3 × 5 sans zone', apres: 'Zones, blocs, variantes' },
+    { quoi: 'Programme', avant: '3 × 5 sans zone', apres: 'Une carte te propose de passer en cycles', cycles: true },
     { quoi: 'Dégressive', avant: 'Jamais', apres: 'Proposée sur certains exercices' },
     { quoi: 'Tes records', avant: null, apres: 'Ne bougent pas' }
   ];
-  function lignesDeCeQuiChange(de, vers) {
-    if (de === ANCIENNETE_DEBUTANT) return LIGNES_DEBUTANT.slice();
+  // La ligne « Programme » dit ce qui est vrai pour l'objectif : seules les spécialités à cycles (`programme.cycles`)
+  // reçoivent la carte « Passer en cycles » ; pour les autres la ligne n'existe pas (17/12/2026, Q13 B).
+  function lignesDeCeQuiChange(de, vers, objectif) {
+    if (de === ANCIENNETE_DEBUTANT) {
+      var cycles = !!racine.THModele.specialiteDe(objectif).programme.cycles;
+      return LIGNES_DEBUTANT.filter(function (l) { return !l.cycles || cycles; })
+        .map(function (l) { return { quoi: l.quoi, avant: l.avant, apres: l.apres }; });
+    }
     if (de === '1_a_3_ans' && (vers === '3_a_5_ans' || vers === 'plus_5_ans')) {
       return [{ quoi: 'Objectifs', avant: '20 % par an', apres: '15 % par an' }];
     }

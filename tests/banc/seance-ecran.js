@@ -3096,9 +3096,9 @@ const SETS_IMPORTES = [
   // Le relevé par muscle : la séance en cours travaille le squat, le décor
   // aussi. S'il comptait les deux, les quadriceps doubleraient.
   const rappel = (await texte('#resume-semaine .resume-top')).replace(/\s+/g, ' ').trim();
-  // 13/12/2026 : l'ancienne lecture (`textContent` sans séparateur, « Jambes 4Bras 2 ») ne pouvait pas voir « 4 » ; le décor porte 4 séries de jambes,
+  // 17/12/2026 : le relevé nomme les huit groupes (« Quadriceps », plus « Jambes »). 13/12/2026 : l'ancienne lecture (`textContent` sans séparateur, « Jambes 4Bras 2 ») ne pouvait pas voir « 4 » ; le décor porte 4 séries de jambes,
   // la séance en cours 2 de plus : 6 si elle comptait.
-  ok('le relevé par zone ne double pas les jambes', /Jambes 4(\D|$)/.test(rappel) && !/Jambes 6/.test(rappel),
+  ok('le relevé par zone ne double pas les jambes', /Quadriceps 4(\D|$)/.test(rappel) && !/Quadriceps 6/.test(rappel),
     rappel.slice(0, 70));
 
   // Et le cache : la séance en cours n'y entre pas non plus. C'est la même
@@ -21404,7 +21404,7 @@ const SETS_IMPORTES = [
     ROUTINES.push(routine('r-rl66-x', 'Relecture archivée', 'Archive U66', '2026-09-20T10:00:00.000Z',
       [['developpe_couche_barre', progr(3, 5)]]));
     Object.assign(base.profiles[0], { sexe: 'homme', objectif: 'force', phase: 'seche',
-      phase_depuis: new Date(tR - 12 * JOUR).toISOString().slice(0, 10), priorites: ['dos', 'jambes'] });
+      phase_depuis: new Date(tR - 12 * JOUR).toISOString().slice(0, 10), priorites: ['dos', 'quadriceps'] });
 
     const chemin = () => page.evaluate(() => location.pathname);
     const ecran = () => page.evaluate(() => {
@@ -21474,7 +21474,7 @@ const SETS_IMPORTES = [
     ok('[relecture] « Non merci » sur la priorité : RIEN n’est écrit (patchs et journal inchangés) ; la carte dit « Rien ne change. », sans bouton',
       base.patchs.length === patchsB && base.journal.length === journalB && !eB.priorite &&
         JSON.stringify(eB.replies) === '["Rien ne change."]' &&
-        JSON.stringify(base.profiles[0].priorites) === '["dos","jambes"]', JSON.stringify([eB, base.patchs.slice(patchsB), base.journal.slice(journalB)]));
+        JSON.stringify(base.profiles[0].priorites) === '["dos","quadriceps"]', JSON.stringify([eB, base.patchs.slice(patchsB), base.journal.slice(journalB)]));
 
     // ── C. UNE ROUTINE QUI NE CORRESPOND PLUS : rien n'est écrit, le message, une relecture. (Une routine en mémoire ne
     // change pas sous un écran ouvert sans qu'il se relise : le cas se FORCE par la règle pure, qui rend `null`
@@ -21529,7 +21529,7 @@ const SETS_IMPORTES = [
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'relecture-apres.png'), fullPage: true });
     }
     ok('[relecture] « En faire ma priorité » écrit `priorites` avec le squat (trois au plus, aucun refus) et le place en tête de « Relecture A »',
-      ecritE && JSON.stringify(base.profiles[0].priorites) === '["dos","jambes","squat_barre"]' &&
+      ecritE && JSON.stringify(base.profiles[0].priorites) === '["dos","quadriceps","squat_barre"]' &&
         base.journal.filter((j) => j.op === 'refus').length === refusE &&
         routineServeur('r-rl66-a').routine_exercises.slice().sort((a, b) => a.rang - b.rang).map((e) => e.exercise_slug).join() ===
           'squat_barre,abduction-u66', JSON.stringify([base.profiles[0].priorites, routineServeur('r-rl66-a').routine_exercises]));
@@ -23135,8 +23135,8 @@ const SETS_IMPORTES = [
   //   · jambes ↑ (squat ×2 et presse, tous deux en hausse à reps égales) ; poitrine ↗ (couché ×2 en légère hausse,
   //     incliné stable) ; épaules sans verdict (l'élévation haltère moins pratiquée, la poulie nouvelle) ;
   //   · le relais : « Élévation latérale P75 (Haltère) — moins pratiqué → Élévation latérale P75 (Poulie) » ;
-  //   · squat / couché 1,11, en dessous de 1,21 : environ +8 kg au squat ; le levier : Poitrine (priorités poitrine,
-  //     jambes ; la plus petite moyenne).
+  //   · squat / couché 1,11, en dessous de 1,21 : environ +8 kg au squat ; le levier : Pectoraux (priorités pectoraux,
+  //     quadriceps, fessiers et ischios, mollets ; la plus petite moyenne).
   // Puis : un groupe s'ouvre au toucher, un exercice ouvre sa page, et deux affichages n'écrivent rien.
   {
     const sp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -23181,7 +23181,7 @@ const SETS_IMPORTES = [
     seances75('p75-incline', P, [[8, 30], [10, 28]]); seances75('p75-incline', R, [[8, 30], [10, 28]]);
     seances75('p75-lat-h', P, [[12, 12]]); seances75('p75-lat-h', [20], [[12, 12]]);
     seances75('p75-lat-p', [300], [[12, 9]]); seances75('p75-lat-p', [10, 40, 70, 100, 130, 160], [[12, 13.6]]);
-    const PHRASE = 'Tes 6 derniers mois : les deux groupes que tu suis progressent. Poitrine : ce qui avance le plus ' +
+    const PHRASE = 'Tes 6 derniers mois : les deux groupes que tu suis progressent. Pectoraux : ce qui avance le plus ' +
       'lentement. Ton couché tire devant ton squat.';
     const ecritures = () => base.journal.filter((j) => j.op !== 'refus').length;
     const file = () => page.evaluate(() => (window.THCache ? window.THCache.lireAttente() : Promise.resolve([])))
@@ -23238,13 +23238,13 @@ const SETS_IMPORTES = [
         JSON.stringify(pageP.sections) === JSON.stringify(['Ta semaine et tes équilibres', 'Tes grands mouvements', 'Par muscle · 6 derniers mois',
           'Tes équilibres', 'Ton levier', 'Ta phase', 'Tous tes exercices']) && pageP.courbes === 2,
       JSON.stringify(pageP));
-    ok('[P75] les six groupes, fermés ; jambes « ↑ progresse », poitrine « ↗ progresse légèrement · le plus lentement » (PR 6 des mots), épaules sans verdict',
-      pageP.groupes.length === 6 && pageP.groupes.every((g) => !g.ouvert) &&
-        sp(pageP.groupes[0].resume) === 'Jambes↑ progresse' && sp(pageP.groupes[4].resume) === 'Poitrine↗ progresse légèrement · le plus lentement' &&
-        sp(pageP.groupes[3].resume) === 'Épaulespas assez de séances comparables', JSON.stringify(pageP.groupes));
+    ok('[P75] les huit groupes, fermés ; quadriceps « ↑ progresse », poitrine « ↗ progresse légèrement · le plus lentement » (PR 6 des mots), épaules sans verdict',
+      pageP.groupes.length === 8 && pageP.groupes.every((g) => !g.ouvert) &&
+        sp(pageP.groupes[0].resume) === 'Quadriceps↑ progresse' && sp(pageP.groupes[4].resume) === 'Pectoraux↗ progresse légèrement · le plus lentement' &&
+        sp(pageP.groupes[5].resume) === 'Épaulespas assez de séances comparables', JSON.stringify(pageP.groupes));
     ok('[P75] les équilibres : le fait, « Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21 » (179, D1) ; le levier : Poitrine',
       /^Squat \/ couché1,11/.test(sp(pageP.rapport)) && /Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21\./.test(sp(pageP.rapport)) &&
-        !/en retard/.test(sp(pageP.rapport)) && /^Poitrine\. De tes priorités \(poitrine, jambes\)/.test(sp(pageP.levier)),
+        !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps, fessiers et ischios, mollets\)/.test(sp(pageP.levier)),
       JSON.stringify([pageP.rapport, pageP.levier]));
     ok('[P75] pas de défilement horizontal', !pageP.large, String(pageP.large));
 

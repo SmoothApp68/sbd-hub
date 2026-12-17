@@ -402,12 +402,12 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
     expect(b.journal.pesees).toEqual([]);
   });
 
-  test('un poids hors bornes : la phrase le dit, aucune pesée ne part ; la taille et l’année aussi', () => {
+  test('un poids hors bornes : la phrase le dit, aucune pesée ne part ; la taille et la date aussi', () => {
     const b = bac();
     versToi(b);
     expect(b.actions().surSaisie('poids', '12')).toBe('Un poids entre 20 et 400\u00a0kg.');
     expect(b.actions().surSaisie('taille', '99')).toBe('Une taille entre 100 et 250 cm.');
-    expect(b.actions().surSaisie('annee', '1850')).toBe('Une année de naissance plausible.');
+    expect(b.actions().surSaisie('naissance', '1850-01-01')).toBe('Une date de naissance plausible.');
     expect(b.actions().surSaisie('poids', 'abc')).toBe('Un poids entre 20 et 400\u00a0kg.');
     const avant = b.journal.profil.length;                           // l'écran « Tes données » a déjà écrit le sien
     b.actions().surContinuer();
@@ -415,12 +415,12 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
     expect(b.journal.profil.length).toBe(avant);                     // rien de la taille, de l'année ni du poids n'est parti
   });
 
-  test('l’année et la taille tapées s’écrivent ; l’année garde une date complète déjà saisie', () => {
+  test('la date et la taille tapées s’écrivent ; la même date que la base n’écrit rien', () => {
     const b = bac({ profil: { id: 'u1', questionnaire_fait_le: null, date_naissance: '1997-10-28' } });
     versToi(b);
-    b.actions().surSaisie('annee', '1997'); b.actions().surSaisie('taille', '182');
+    b.actions().surSaisie('naissance', '1997-10-28'); b.actions().surSaisie('taille', '182');
     b.actions().surContinuer();
-    expect(b.journal.profil.pop()).toEqual({ taille_cm: 182 });      // pas de date_naissance : l'année n'a pas changé
+    expect(b.journal.profil.pop()).toEqual({ taille_cm: 182 });      // pas de date_naissance : la date n'a pas changé
   });
 
   test('taper dans un champ ne redessine PAS l’écran (il perdrait le clavier)', () => {
@@ -940,7 +940,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
 describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
   const ecrits = (b) => b.journal.profil.map((c) => Object.keys(c).sort().join('+'));
 
-  test('l’ouverture de lui-même est le parcours court : 5 écrans, sans « Bienvenue » ; l’année, seule, est dedans', async () => {
+  test('l’ouverture de lui-même est le parcours court : 5 écrans, sans « Bienvenue » ; la date de naissance, seule, est dedans', async () => {
     const b = bac({ routines: [], seances: [] });
     b.appel('ouvrirQuestionnaireSiDu()');
     expect(b.ctx.questionnaire.court).toBe(true);
@@ -949,9 +949,9 @@ describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
     expect(b.vueCourante().progression).toEqual({ rang: 0, total: 5, pourcent: 0 });
     choix('depuis', 'commence'); cont();
     expect(b.ecran()).toBe('toi');
-    expect(b.vueCourante().blocs.filter((x) => x.type === 'champs')[0].champs.map((c) => c.cle)).toEqual(['annee']);
-    b.actions().surSaisie('annee', '1990'); cont();
-    expect(b.journal.profil.pop()).toEqual({ date_naissance: '1990-01-01' });   // ni sexe, ni taille ; aucune pesée
+    expect(b.vueCourante().blocs.filter((x) => x.type === 'champs')[0].champs.map((c) => c.cle)).toEqual(['naissance']);
+    b.actions().surSaisie('naissance', '1990-05-12'); cont();
+    expect(b.journal.profil.pop()).toEqual({ date_naissance: '1990-05-12' });   // ni sexe, ni taille ; aucune pesée
     expect(b.journal.pesees).toEqual([]);
     expect(b.ecran()).toBe('but');
     expect(b.vueCourante().bouton.actif).toBe(true);                             // l'objectif est facultatif

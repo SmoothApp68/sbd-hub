@@ -794,3 +794,9 @@ Quand des séances ou des changements restent à envoyer après l'envoi (jusqu'�
 - **un filet**, puis « Les effacer de ce téléphone : elle sera perdue. » (ou « elles seront perdues. »), puis **« Tout effacer »** en `--manque`. C'est l'ancien « Quitter quand même ».
 
 Reste à faire, noté : la ligne « Envoi de ce qui attend… » pendant l'envoi.
+
+
+## Delta du 17/12/2026 — carnet corporel, étape 1 (décision d'Aurélien : un carnet façon Hevy, sans nutrition)
+
+Maquette validée : https://claude.ai/artifact/QFk4vyxs3fzQ34ehrG8uV6 (recherche : `recherche/carnet-mesures/`). Remplace le retrait des mensurations, photos et taille envisagé le matin (rien n'avait été retiré du code). Plan : (1) masse grasse saisie + liste, (2) mensurations (migration, carte), (3) photos sur le téléphone seul, (4) une ligne de faits dans les bilans, (5) « Masquer le poids ».
+Étape 1 : la feuille de pesée porte un champ « Masse grasse (%), facultatif » (`Poids.peseeDuProfil(poids, jour, aujourdhui, graisse)`, bornes du CHECK de la base : 3 à 70, un refus dit les bornes, jamais ignorée en silence) ; elle s'écrit par `poserPesee` seulement quand elle est tapée (l'upsert fusionne : une pesée sans masse grasse ne l'efface pas) ; la liste « Dernières pesées » l'affiche au dixième. Le coach n'en dit rien (la base : bruit mesuré de 1 point d'un jour à l'autre). Test : `tests/unit/v2-carnet-masse-grasse.test.js`.

@@ -773,7 +773,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I200, F-10) : sept formateurs de durée (`dureeDite`, `texteTemps`, `dureeLongue`, des branches « sous l’heure » recopiées) disaient « 6 h 00 » ici, « 6 h » là. ' +
       'Un formateur ; le chronomètre (`mmss`) reste l’horloge d’un repos.' },
   { notion: 'un pourcentage : « 71 % » (l’espace insécable avant le signe)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'pourcentTexte', lecteurs: ['annee.js', 'objectif.js'],
+    module: 'modele.js', fonction: 'pourcentTexte', lecteurs: ['annee.js', 'objectif.js', 'rendu.js'],
     interditAilleurs: {
       motif: /(['"`])(?:[  ]|\\u00a0)%|(?:NBSP|INSECABLE)\s*\+\s*(['"`])%\2/,
       sauf: {

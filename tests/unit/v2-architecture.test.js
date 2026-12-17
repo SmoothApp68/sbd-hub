@@ -2401,7 +2401,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',
@@ -3749,6 +3749,13 @@ const REGISTRE_ECRITURES = [
       'app.js:publierScoresGuildeDeLaFile': RAISON_PUBLICATION + ' — à la fin d’une séance et au démarrage, PAR LA FILE ' +
         '(`executerGesteSocial`), seulement si je suis membre'
     } },
+  // ── 17/12/2026 — LE WIDGET D'ÉCRAN D'ACCUEIL (`widget_apercu`) : l'aperçu de la prochaine séance, recalculé sur l'appareil ; le lien est un geste de la personne.
+  { fn: 'ecrireApercuDuWidget', chemin: 'liste-blanche', appelants: ['app.js:publierLApercuDuWidget'],
+    raison: RAISON_PUBLICATION + ' — l’aperçu du widget d’accueil, réécrit à la fin d’une séance et à l’ouverture au-delà de 6 h, seulement si un lien existe' },
+  { fn: 'poserLienDuWidget', chemin: 'liste-blanche', appelants: ['app.js:creerLeLienDuWidget'],
+    raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
+  { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],
+    raison: 'retirer le lien est le geste de la personne et exige le serveur : un lien qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

@@ -1231,6 +1231,28 @@
     return cible;
   }
 
+  // 17/12/2026 — « Widget d'accueil » : la feuille du Profil. `vue` : { aide, existe, lien (le lien, UNE fois, après sa création),
+  // etat, libelleCreer, libelleChanger, libelleRetirer, libelleCopier, surCreer, surChanger, surRetirer, surCopier }. Aucune phrase
+  // n'est écrite ici : l'app les donne. Le lien n'apparaît que pendant que la feuille reste ouverte ; rien ne le garde.
+  function rendreFeuilleWidget(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Widget d\u2019accueil'));
+    cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    if (vue.lien) {
+      cible.appendChild(el('p', 'feuille-aide widget-lien', vue.lien));
+    }
+    var menu = el('div', 'feuille-menu');
+    if (vue.lien) entreeMenu(menu, vue.libelleCopier, { surClic: vue.surCopier });
+    if (!vue.existe) entreeMenu(menu, vue.libelleCreer, { surClic: vue.surCreer });
+    else {
+      entreeMenu(menu, vue.libelleChanger, { surClic: vue.surChanger });
+      entreeMenu(menu, vue.libelleRetirer, { surClic: vue.surRetirer });
+    }
+    cible.appendChild(menu);
+    if (vue.etat) cible.appendChild(el('p', 'feuille-aide', vue.etat));
+    return cible;
+  }
+
   // 59-2 / déc. 113 — LA FENÊTRE DE SORTIE : des séances pas encore envoyées. Trois boutons empilés, pleine largeur,
   // 48 px au moins, en minuscules ; elle n'écrit aucune phrase : tout vient de `THQuitter.fenetreDeSortie`.
   // Le choix qui ne perd rien d'abord, « Rester », puis la perte isolée derrière un filet, avec sa ligne.
@@ -12268,6 +12290,7 @@
     VALEURS_REPOS: VALEURS_REPOS,
     rendreFeuilleConfirmer: rendreFeuilleConfirmer,
     rendreFeuilleExport: rendreFeuilleExport,
+    rendreFeuilleWidget: rendreFeuilleWidget,
     rendreFeuilleSortie: rendreFeuilleSortie,
     rendreFeuilleTemps: rendreFeuilleTemps,
     rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,

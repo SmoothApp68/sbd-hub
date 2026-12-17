@@ -28,6 +28,7 @@
   var Questionnaire = racine.THQuestionnaire;
   var Import = racine.THImportHevy;
   var Export = racine.THExport;
+  var Widget = racine.THWidget;   // 17/12/2026 — le widget d'écran d'accueil
   var Mentions = racine.THMentions;   // 212
   var Silhouettes = racine.THSilhouettes;   // 218
   var Ecran = racine.THEcran;   // l'écran reste allumé en séance (26/11/2026)
@@ -2850,6 +2851,8 @@
     // 90 — mes nombres de guilde aussi. 121 (05 #5) : par la file, que l'écran Guilde ait été ouvert ou non (la vidange
     // ne les écrit que si je suis membre).
     poserScoresGuilde().catch(function (err) { console.warn('Les nombres de guilde ne se posent pas :', texteErreur(err)); });
+    // 17/12/2026 — l'aperçu du widget d'accueil suit la séance (la prochaine séance a changé) ; sans lien créé, rien ne part.
+    publierLApercuDuWidget(false).catch(function (err) { console.warn('L’aperçu du widget attend le réseau :', texteErreur(err)); });
   }
 
   // ══ LE NIVEAU PUBLIÉ (87, SOCIAL-V1) ═════════════════════════════════════
@@ -18648,6 +18651,10 @@
     Promise.resolve(profilLu).then(function () {
       if (sessionActive && idDeSession(sessionActive) === userId) return poserScoresGuilde();
     }).catch(function (err) { console.warn('Les nombres de guilde ne se posent pas :', texteErreur(err)); });
+    // 17/12/2026 — l'aperçu du widget d'accueil, s'il a plus de 6 h (et seulement si un lien existe), une fois le profil et les routines lus.
+    Promise.resolve(profilLu).then(function () {
+      if (sessionActive && idDeSession(sessionActive) === userId) return publierLApercuDuWidget(true);
+    }).catch(function (err) { console.warn('L’aperçu du widget attend le réseau :', texteErreur(err)); });
     // La séance `en_cours` restée en base est déjà résolue (ch. 36, D7) : la
     // vérification ci-dessus a précédé la synchronisation. Et si elle a échoué,
     // le conflit se résout à la vidange elle-même.
@@ -20974,7 +20981,9 @@
           // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
           { titre: 'MES DONNÉES', lignes: [
             { libelle: 'Importer depuis Hevy ou Strong', sansValeur: true,
-              surChoix: function () { allerA(Routeur.IMPORT, {}); ouvrirImport(); } }
+              surChoix: function () { allerA(Routeur.IMPORT, {}); ouvrirImport(); } },
+            // 17/12/2026 — le widget d'écran d'accueil : un lien secret qui relie le widget à l'aperçu de la prochaine séance.
+            { libelle: 'Widget d’accueil', sansValeur: true, surChoix: ouvrirLeWidget }
           ] }
         ]),
         dansLeGroupe('À propos', [
@@ -21194,6 +21203,127 @@
       });
     };
     ouvrirFeuilleProfil();
+  }
+
+  // ── Widget d'écran d'accueil (17/12/2026, ECRAN-PROFIL delta « widget d'accueil ») ───────────────────────────────────
+  // L'app ÉCRIT l'aperçu de la prochaine séance dans `widget_apercu` ; le widget le lit par un lien secret révocable (le pont
+  // `functions/api/widget.js`, qui appelle `widget_lire`). UN seul coach : l'aperçu est le plan de `planDeSeance` sur la séance
+  // d'aujourd'hui (`laSeanceDAujourdhui`, la MÊME que la carte « Prochaine séance »), jamais un second calcul. Le calcul passe par
+  // l'état isolé du rejeu (`avecEtatDeRejeu` : rien ne s'écrit, la séance vivante et ses consignes figées ne bougent pas).
+  // Sans lien créé, RIEN n'est écrit : la ligne n'existe pas. Le lien, lui, n'est jamais gardé : on ne l'affiche qu'une fois.
+  var etatWidget = { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false };
+
+  function semaineDuWidget() {
+    var maintenant = new Date();
+    var sem = faits.semaineDe(corpus(), maintenant);
+    var jours = {};
+    (sem.seances || []).forEach(function (x) {
+      if (x && x.statut !== Seance.EN_COURS) { var j = Moteur.jourCivil(x.debut); if (j) jours[j] = true; }
+    });
+    var prevus = {};
+    Routines.visibles(routines).forEach(function (r) {
+      if (!r || r.archivee_a) return;
+      var js = Deraille.joursValides(r.jours);
+      if (js) js.forEach(function (j) { prevus[j] = true; });
+    });
+    return { faits: Object.keys(jours).sort(), prevus: Object.keys(prevus).map(Number).sort() };
+  }
+
+  function calculerLApercuDuWidget() {
+    var cible = routines.length ? laSeanceDAujourdhui() : null;
+    var routine = cible && cible.routine;
+    var semaine = semaineDuWidget();
+    if (!routine) return Widget.apercu({ semaine: semaine });
+    var index = catalogueIndexe();
+    var virtuelle = Seance.creer({ id: 'apercu-du-widget', userId: userId(), routine: avecLesAjoutsDeLaSemaine(routine).routine, idSerie: uuid });
+    var maintenant = new Date().toISOString();
+    return avecEtatDeRejeu({ seance: virtuelle, local: local, etats: etatsExercices, instant: maintenant,
+      memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
+    function () {
+      var plan = Plan.planDeSeance(entreesDuPlan());
+      return Widget.apercu({
+        routine: routine, plan: plan, retirees: Plan.lignesARetirer(plan), semaine: semaine,
+        nomDe: function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; }
+      });
+    });
+  }
+
+  // Écrit l'aperçu (seulement s'il existe un lien). `seulementSiPerime` : à l'ouverture de l'app, au-delà de 6 h seulement ;
+  // sinon (fin de séance) toujours. Publication recalculée sur l'appareil : un envoi raté repart à l'ouverture suivante.
+  async function publierLApercuDuWidget(seulementSiPerime) {
+    var moi = userId();
+    if (!moi || !profil) return false;
+    var etat = await Donnees.etatDuWidget();
+    etatWidget.connu = true; etatWidget.existe = etat.existe; etatWidget.maj = etat.maj;
+    if (!etat.existe) return false;
+    if (seulementSiPerime && !Widget.estPerime(etat.maj, new Date())) return false;
+    await Donnees.ecrireApercuDuWidget(moi, calculerLApercuDuWidget());
+    etatWidget.maj = new Date().toISOString();
+    return true;
+  }
+
+  async function creerLeLienDuWidget() {
+    var moi = userId();
+    if (!moi || etatWidget.occupe) return;
+    etatWidget.occupe = true; etatWidget.etat = 'Création du lien…'; etatWidget.lien = null;
+    repeindreLeWidget();
+    try {
+      var jeton = Widget.jetonAleatoire(window.crypto);
+      var empreinte = await Widget.empreinte(jeton, window.crypto.subtle);
+      await Donnees.poserLienDuWidget(moi, empreinte, calculerLApercuDuWidget());
+      etatWidget.existe = true; etatWidget.connu = true; etatWidget.maj = new Date().toISOString();
+      etatWidget.lien = Widget.lien(window.location.origin, jeton);
+      etatWidget.etat = 'Voici ton lien. Il ne s’affiche qu’une fois : copie-le maintenant.';
+    } catch (e) {
+      etatWidget.etat = 'Le lien n’a pas pu être créé. Réessaie avec du réseau.';
+    }
+    etatWidget.occupe = false;
+    repeindreLeWidget();
+  }
+
+  async function retirerLeLienDuWidget() {
+    var moi = userId();
+    if (!moi || etatWidget.occupe) return;
+    etatWidget.occupe = true; etatWidget.lien = null; etatWidget.etat = 'Retrait…';
+    repeindreLeWidget();
+    try {
+      await Donnees.retirerLeWidget(moi);
+      etatWidget.existe = false; etatWidget.maj = null;
+      etatWidget.etat = 'Le widget n’est plus relié. Son ancien lien ne marche plus.';
+    } catch (e) {
+      etatWidget.etat = 'Le retrait n’a pas pu se faire. Réessaie avec du réseau.';
+    }
+    etatWidget.occupe = false;
+    repeindreLeWidget();
+  }
+
+  function copierLeLienDuWidget() {
+    var lien = etatWidget.lien;
+    if (!lien) return;
+    var dit = function (t) { etatWidget.etat = t; repeindreLeWidget(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lien).then(function () { dit('Lien copié.'); }, function () { dit('Copie impossible : tiens le lien appuyé pour le copier.'); });
+    } else dit('Copie impossible : tiens le lien appuyé pour le copier.');
+  }
+
+  function repeindreLeWidget() { if (feuilleProfil) feuilleProfil($('feuille-contenu')); }
+
+  function ouvrirLeWidget() {
+    etatWidget.lien = null; etatWidget.etat = '';
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleWidget(cible, {
+        aide: 'Un widget sur l’écran d’accueil de ton téléphone montre ta prochaine séance. Le lien qui le relie à l’app est secret : '
+          + 'qui l’a peut lire l’aperçu de ta prochaine séance, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
+        existe: etatWidget.existe, lien: etatWidget.lien, etat: etatWidget.etat,
+        libelleCreer: 'Créer mon lien', libelleChanger: 'Changer le lien', libelleRetirer: 'Retirer', libelleCopier: 'Copier le lien',
+        surCreer: creerLeLienDuWidget, surChanger: creerLeLienDuWidget, surRetirer: retirerLeLienDuWidget, surCopier: copierLeLienDuWidget
+      });
+    };
+    ouvrirFeuilleProfil(function () { etatWidget.lien = null; });
+    // L'état se relit à l'ouverture de la feuille (un autre appareil a pu créer ou retirer le lien).
+    Donnees.etatDuWidget().then(function (e) {
+      etatWidget.connu = true; etatWidget.existe = e.existe; etatWidget.maj = e.maj; repeindreLeWidget();
+    }).catch(function () { etatWidget.etat = 'L’état du widget n’a pas pu être lu. Réessaie avec du réseau.'; repeindreLeWidget(); });
   }
 
   // ⚠️ LA CONFIRMATION DIT CE QUI PART, en chiffres réels. « Es-tu sûr ? » ne

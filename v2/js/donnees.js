@@ -947,6 +947,35 @@
     if (r.error) throw r.error;
   }
 
+  // ══ WIDGET D'ÉCRAN D'ACCUEIL (17/12/2026, table `widget_apercu`, migration `widget-apercu`) ═══════════════════
+  // Une ligne par personne : `user_id` (clé), `jeton_hash` (le SHA-256 en hexadécimal du lien secret — le jeton lui-même n'est
+  // JAMAIS stocké), `payload` (l'aperçu de la prochaine séance, ≤ 8000 caractères, écrit par l'app depuis `planDeSeance`), `maj`.
+  // RLS propriétaire. Le widget ne lit que par `widget_lire(jeton)` (le pont `functions/api/widget.js`), jamais cette table.
+  //   · `etatDuWidget` : la ligne existe-t-elle, et depuis quand ? (une lecture) ;
+  //   · `poserLienDuWidget` : créer ou REMPLACER le lien (l'ancien ne marche plus) — un upsert sur `user_id` ;
+  //   · `ecrireApercuDuWidget` : réécrire l'aperçu SEUL ; sans ligne (aucun lien créé), rien n'est écrit ;
+  //   · `retirerLeWidget` : supprimer la ligne (le geste de la personne, « Retirer »).
+  async function etatDuWidget() {
+    var r = await client().from('widget_apercu').select('maj').limit(1);
+    if (r.error) throw r.error;
+    var l = (r.data || [])[0];
+    return l ? { existe: true, maj: l.maj || null } : { existe: false, maj: null };
+  }
+  async function poserLienDuWidget(userId, jetonHash, payload) {
+    var r = await client().from('widget_apercu')
+      .upsert({ user_id: userId, jeton_hash: jetonHash, payload: payload || {}, maj: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (r.error) throw r.error;
+  }
+  async function ecrireApercuDuWidget(userId, payload) {
+    var r = await client().from('widget_apercu')
+      .update({ payload: payload || {}, maj: new Date().toISOString() }).eq('user_id', userId);
+    if (r.error) throw r.error;
+  }
+  async function retirerLeWidget(userId) {
+    var r = await client().from('widget_apercu').delete().eq('user_id', userId);
+    if (r.error) throw r.error;
+  }
+
   // ══ 109 (MOTEUR §9.25, v2_089) — LES OBJECTIFS ════════════════════════════
   // Un par exercice : clé (`user_id`, `exercise_slug`). Lus en entier (peu de lignes) ; écrits par la file, un
   // `upsert` qui FUSIONNE sur la clé (le changer réécrit la ligne), ou une suppression (le retirer). Sans la
@@ -1445,6 +1474,7 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,

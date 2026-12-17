@@ -525,7 +525,7 @@
 
   var api = {
     choixAReposer: choixAReposer,
-    routineDuJour: routineDuJour,
+    routineDuJour: routineDuJour, joursValides: joursValides,
     ECART: ECART, ECART_DEBUTANT: ECART_DEBUTANT,
     jourDuNom: jourDuNom, nomCourt: nomCourt, lundiDe: lundiDe,
     semaineQuiDeraille: semaineQuiDeraille, decider: decider, ajoutsDuJour: ajoutsDuJour,

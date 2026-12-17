@@ -10522,7 +10522,7 @@
 
   // ── Le carnet corporel (étape 2) ───────────────────────────────────────
   // Les deux onglets (Poids · Mensurations). Le rendu ne décide rien : `surChoix` reçoit la clé.
-  function rendreOngletsCarnet(cible, onglet, surChoix) {
+  function rendreOngletsCarnet(cible, onglet, surChoix, surBilan) {
     if (!cible) return;
     vider(cible);
     var barre = el('div', 'periodes');
@@ -10534,6 +10534,45 @@
       barre.appendChild(b);
     });
     cible.appendChild(barre);
+    // 17/12/2026 — « Dans ton bilan » : ce que la personne passe dans « Ton année » (rien par défaut). Une entrée discrète, jamais une carte.
+    if (surBilan) {
+      var bb = el('button', 'carnet-bilan', 'Dans ton bilan');
+      bb.type = 'button';
+      bb.addEventListener('click', surBilan);
+      cible.appendChild(bb);
+    }
+  }
+
+  // La feuille « Dans ton bilan » : deux cases (Poids, Mensurations), rien de coché par défaut. `vue` : `{ poids, mensurations, surValider(choix),
+  // surAnnuler }`. Elle dit ce que chaque case ajoute ; elle ne juge rien.
+  function rendreFeuilleBilanCorps(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'Dans ton bilan', null, 'Choisis ce qui passe dans « Ton année ». Rien n’y passe tant que tu ne l’as pas choisi.');
+    var etat = { poids: !!vue.poids, mensurations: !!vue.mensurations };
+    var liste = el('div', 'bilan-cases');
+    [{ cle: 'poids', titre: 'Poids', sous: 'La courbe de tes moyennes, mois par mois.' },
+     { cle: 'mensurations', titre: 'Mensurations', sous: 'Les zones que tu as mesurées au moins deux fois.' }].forEach(function (o) {
+      var b = el('button', 'bilan-case');
+      b.type = 'button';
+      b.setAttribute('role', 'checkbox');
+      var marque = el('span', 'bilan-marque' + (etat[o.cle] ? ' on' : ''));
+      var g = el('span', 'bilan-g');
+      g.appendChild(el('span', 'bilan-t', o.titre));
+      g.appendChild(el('span', 'bilan-s', o.sous));
+      b.appendChild(marque); b.appendChild(g);
+      b.setAttribute('aria-checked', etat[o.cle] ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        etat[o.cle] = !etat[o.cle];
+        b.setAttribute('aria-checked', etat[o.cle] ? 'true' : 'false');
+        marque.className = 'bilan-marque' + (etat[o.cle] ? ' on' : '');
+      });
+      liste.appendChild(b);
+    });
+    cible.appendChild(liste);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'pri', texte: 'Enregistrer', surClic: function () { vue.surValider({ poids: etat.poids, mensurations: etat.mensurations }); } }
+    ]);
   }
 
   // Le choix de la mesure suivie (une puce par mesure déjà prise) et « + Mensurations ». `choix` : `THCorps.choixMesures`.
@@ -12406,6 +12445,7 @@
     rendreFeuillePhoto: rendreFeuillePhoto,
     rendreChoixMesure: rendreChoixMesure,
     rendreFeuilleMensurations: rendreFeuilleMensurations,
+    rendreFeuilleBilanCorps: rendreFeuilleBilanCorps,
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,
@@ -12561,6 +12601,7 @@
     rendreFeuillePhoto: rendreFeuillePhoto,
     rendreChoixMesure: rendreChoixMesure,
     rendreFeuilleMensurations: rendreFeuilleMensurations,
+    rendreFeuilleBilanCorps: rendreFeuilleBilanCorps,
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,

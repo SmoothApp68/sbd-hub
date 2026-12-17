@@ -34,7 +34,7 @@ const DOSSIERS = {
   // Winter Arc (12/12/2026) : un septième document-écran, `winter`, sans WebGL.
   // (`iframe.srcdoc` bâti par `bilan3d.js` ; aucun style en ligne, la CSP les refuse). Des noms EXACTS, chargés à la demande à l'ouverture
   // de la story de l'année, jamais dans la coquille du service worker.
-  bilan: /^((autocar|avion|cheval|elephant|hippo|loco|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque|winter)\.css)$/,
+  bilan: /^((autocar|avion|cheval|elephant|hippo|loco|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque|winter|poids|mensurations)\.css)$/,
   // 271 — les animations du mouvement : le corps (Z-Anatomy adapté, CC BY-SA 4.0) et un JSON par slug du catalogue
   // (`THMouvement.CATALOGUE`, garde dans v2-mouvement.test.js : ni fichier orphelin, ni slug sans fichier).
   mouvements: /^(corps-glb|[a-z0-9]+(_[a-z0-9]+)*(--[a-z0-9]+(_[a-z0-9]+)*)?)\.json$/,

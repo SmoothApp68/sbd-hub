@@ -1,0 +1,28 @@
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url("/fonts/archivo-variable.woff2") format("woff2")}
+
+:root{--acier:#161a1f;--craie:#ece8df;--cendre:#9aa3ad;--or:#d9b45a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0f1216;color:var(--craie);font-family:Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tel{position:relative;width:min(100vw,400px);height:min(calc(100dvh - 56px),780px);border-radius:18px;overflow:hidden;
+  background:radial-gradient(140% 70% at 50% 0%,#1d232a 0%,#161a1f 60%)}
+#c{position:absolute;left:0;top:30%;width:100%;height:50%;display:block;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 92%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 92%,transparent 100%)}
+.haut{position:absolute;left:0;right:0;top:0;padding:64px 26px 0;z-index:2;pointer-events:none}
+.lab{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cendre)}
+.nom{font-size:17px;font-weight:500;color:var(--craie);margin-top:6px}
+.big{font-size:88px;font-weight:800;line-height:1;font-variation-settings:"wdth" 90;font-variant-numeric:tabular-nums;color:var(--craie);margin-top:8px}
+.big small{font-size:34px;font-weight:700;color:var(--cendre)}
+.bas{position:absolute;left:0;right:0;bottom:0;padding:0 26px 34px;z-index:2;pointer-events:none}
+.faits{font-size:17px;font-weight:500;line-height:1.4;color:var(--craie)}
+.sous{font-size:14px;font-weight:400;color:var(--cendre);margin-top:4px}
+.repli{position:absolute;left:20px;right:20px;top:34%;height:40%;display:none;align-items:center}
+.sans3d .repli{display:flex}
+.plat{width:100%;height:auto}
+.trait{fill:none;stroke:var(--or);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.point{fill:var(--cendre)}.dernier{fill:var(--or)}
+.pied{position:absolute;left:0;right:0;bottom:22px;text-align:center;z-index:2;pointer-events:none;display:none;font-size:18px;font-weight:800;letter-spacing:.22em;color:var(--cendre)}
+.emb .tel{width:100vw;height:100vh;border-radius:0}
+.partage .tel{width:100vw;height:100vh;border-radius:0}
+.partage .pied{display:block}

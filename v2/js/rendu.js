@@ -1231,6 +1231,28 @@
     return cible;
   }
 
+  // 17/12/2026 — « Widget d'accueil » : la feuille du Profil. `vue` : { aide, existe, lien (le lien, UNE fois, après sa création),
+  // etat, libelleCreer, libelleChanger, libelleRetirer, libelleCopier, surCreer, surChanger, surRetirer, surCopier }. Aucune phrase
+  // n'est écrite ici : l'app les donne. Le lien n'apparaît que pendant que la feuille reste ouverte ; rien ne le garde.
+  function rendreFeuilleWidget(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Widget d\u2019accueil'));
+    cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    if (vue.lien) {
+      cible.appendChild(el('p', 'feuille-aide widget-lien', vue.lien));
+    }
+    var menu = el('div', 'feuille-menu');
+    if (vue.lien) entreeMenu(menu, vue.libelleCopier, { surClic: vue.surCopier });
+    if (!vue.existe) entreeMenu(menu, vue.libelleCreer, { surClic: vue.surCreer });
+    else {
+      entreeMenu(menu, vue.libelleChanger, { surClic: vue.surChanger });
+      entreeMenu(menu, vue.libelleRetirer, { surClic: vue.surRetirer });
+    }
+    cible.appendChild(menu);
+    if (vue.etat) cible.appendChild(el('p', 'feuille-aide', vue.etat));
+    return cible;
+  }
+
   // 59-2 / déc. 113 — LA FENÊTRE DE SORTIE : des séances pas encore envoyées. Trois boutons empilés, pleine largeur,
   // 48 px au moins, en minuscules ; elle n'écrit aucune phrase : tout vient de `THQuitter.fenetreDeSortie`.
   // Le choix qui ne perd rien d'abord, « Rester », puis la perte isolée derrière un filet, avec sa ligne.
@@ -1290,6 +1312,43 @@
     piedFeuille(cible, [
       { classe: 'sec cr-non', texte: c.non || 'Garder la séance', surClic: vue.surGarder },
       { classe: 'pri cr-oui', texte: c.oui || 'Raccourcir', surClic: vue.surRaccourcir }
+    ]);
+    return cible;
+  }
+
+  // 17/12/2026 (T02 Q8 A) — « DÉCHARGER CETTE SEMAINE » sur l'accueil. `vue` : `null` (rien), ou `{ etat: 'proposer', lien, surOuvrir }`, ou
+  // `{ etat: 'active', phrase, annuler, surAnnuler }`. Aucune phrase ici : le moteur les écrit. Un lien discret, jamais une carte.
+  function rendreDechargeAMain(cible, vue) {
+    if (!cible) return cible;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return cible;
+    if (vue.etat === 'active') {
+      var bande = el('div', 'decharge-main-bande');
+      bande.appendChild(el('span', 'decharge-main-phrase', vue.phrase));
+      var an = el('button', 'discret decharge-main-annuler', vue.annuler);
+      an.type = 'button';
+      an.setAttribute('data-choix', 'annuler-decharge');
+      an.addEventListener('click', function () { if (vue.surAnnuler) vue.surAnnuler(); });
+      bande.appendChild(an);
+      cible.appendChild(bande);
+      return cible;
+    }
+    var lien = el('button', 'decharge-main-lien', vue.lien);
+    lien.type = 'button';
+    lien.setAttribute('data-choix', 'decharger');
+    lien.addEventListener('click', function () { if (vue.surOuvrir) vue.surOuvrir(); });
+    cible.appendChild(lien);
+    return cible;
+  }
+  // La feuille de confirmation : le titre, ce que la semaine change, deux boutons. `vue` : `{ titre, phrase, garder, decharger, surGarder, surDecharger }`.
+  function rendreFeuilleDecharge(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'feuille-aide', vue.phrase));
+    piedFeuille(cible, [
+      { classe: 'sec', texte: vue.garder, surClic: vue.surGarder },
+      { classe: 'pri', texte: vue.decharger, surClic: vue.surDecharger }
     ]);
     return cible;
   }
@@ -12383,10 +12442,13 @@
     VALEURS_REPOS: VALEURS_REPOS,
     rendreFeuilleConfirmer: rendreFeuilleConfirmer,
     rendreFeuilleExport: rendreFeuilleExport,
+    rendreFeuilleWidget: rendreFeuilleWidget,
     rendreFeuilleSortie: rendreFeuilleSortie,
     rendreFeuilleTemps: rendreFeuilleTemps,
     rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,
     rendreCarteRaccourci: rendreCarteRaccourci,
+    rendreDechargeAMain: rendreDechargeAMain,
+    rendreFeuilleDecharge: rendreFeuilleDecharge,
     rendreFeuilleSeance: rendreFeuilleSeance,
     rendreFeuilleEnFaireUneRoutine: rendreFeuilleEnFaireUneRoutine,
     rendreApercuRoutine: rendreApercuRoutine,

@@ -1,0 +1,14 @@
+[
+  { "nom": "widget-m1-l-empreinte-n-est-plus-un-sha256", "fichier": "v2/js/widget.js",
+    "ancien": "subtle.digest('SHA-256', octets)", "nouveau": "subtle.digest('SHA-1', octets)",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-widget.test.js"] },
+  { "nom": "widget-m2-un-gainage-affiche-un-nombre-de-kg", "fichier": "v2/js/widget.js",
+    "ancien": "if (mesure === 'reps') return 'reps';\n    return null;", "nouveau": "if (mesure === 'reps') return 'reps';\n    return 'charge_reps';",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-widget.test.js"] },
+  { "nom": "widget-m3-le-pont-repond-sans-jeton-valide", "fichier": "functions/api/widget.js",
+    "ancien": "if (jeton.length < LONGUEUR_MIN || jeton.length > LONGUEUR_MAX) return reponse({ erreur: 'introuvable' }, 404);", "nouveau": "",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-widget.test.js"] },
+  { "nom": "widget-m4-la-semaine-allegee-n-est-plus-lue", "fichier": "v2/js/widget.js",
+    "ancien": "return !(retirees || []).some(function (r) { return r.iExo === x.iExo && r.iSerie === l.iSerie; });", "nouveau": "return true;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-widget.test.js"] }
+]

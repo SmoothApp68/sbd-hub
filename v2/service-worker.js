@@ -427,9 +427,11 @@ function repondre(event) {
     return;
   }
 
-  // Jamais de cache sur les données : Supabase, Edge Functions, non-GET.
+  // Jamais de cache sur les données : Supabase, Edge Functions, le pont du widget (`/api/`, 17/12/2026 : un lien retiré
+  // restait lisible dans l'app), non-GET.
   if (url.hostname.includes('supabase.co') ||
       url.pathname.startsWith('/functions/v1/') ||
+      url.pathname.startsWith('/api/') ||
       req.method !== 'GET') {
     return;
   }

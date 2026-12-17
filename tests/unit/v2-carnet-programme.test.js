@@ -125,7 +125,7 @@ describe('60-2a — `programmeDuDossier` : programme en cours, profil en carnet 
     const releve = { ecritures: 0, garde: [] };
     const interdit = () => { releve.ecritures += 1; throw new Error('écriture'); };
     const ctx = {
-      Moteur: M, Date, Object, JSON,
+      Moteur: M, Profil: global.THProfil, Date, Object, JSON,
       profil: o.profil,
       routines: [],
       local: { blocs: [BLOC], modes: o.modes || [] },

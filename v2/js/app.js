@@ -698,7 +698,13 @@
     if (Moteur.coachSeTait(profil && profil.intention)) return {};
     var jour = jourDuJour();
     var b = Moteur.blocEnCours(local.blocs, dossier);
-    if (!b) return { creer: exercicesDuDossier(dossier).length > 0 };
+    if (!b) {
+      // 17/12/2026 — le débutant n'a pas de bloc : la même carte « changer un accessoire » lui vient par fenêtre de 28 jours.
+      var vd = Profil.estDebutant(profil) ? variationsDuDossier(dossier, null, jour) : null;
+      var sansBloc = { creer: exercicesDuDossier(dossier).length > 0 };
+      if (vd && vd.variations.length) { sansBloc.variations = vd.variations; sansBloc.variationsEntree = vd.entree; }
+      return sansBloc;
+    }
     var phases = Moteur.blocAPhases(b, routines);       // 193-2 : « Phase », jamais « Bloc Lourd » pour un programme de force
     var badge = Moteur.badgeDuBloc(b, jour, phases);
     if (!Moteur.blocTermine(b, jour)) {
@@ -722,7 +728,7 @@
   // `Generateur.variationsDuBloc` ; ici on ne fait que les donner. Seulement la 1re semaine du bloc (le calcul coûte un balayage).
   function variationsDuDossier(dossier, bloc, jour) {
     var vide = { variations: [], entree: null };
-    if (Moteur.semaineDuBloc(bloc, jour) !== 1) return vide;
+    if (!Profil.estDebutant(profil) && Moteur.semaineDuBloc(bloc, jour) !== 1) return vide;
     var rts = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
       .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
     var c = corpus(), fs = {}, dates = faits.datesDesExercices(c);
@@ -746,6 +752,12 @@
     var v = reponsesDesCartes().variation;
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   }
+  // L'identifiant sous lequel la réponse se range : le bloc en cours ; pour le débutant, la fenêtre de 28 jours (`Generateur.fenetreDuDebutant`).
+  function fenetreDeVariation(dossier) {
+    if (Profil.estDebutant(profil)) return { id: Generateur.fenetreDuDebutant(jourDuJour()) };
+    var b = Moteur.blocEnCours(local.blocs, dossier);
+    return b ? { id: b.id } : null;
+  }
   var faitVariation = null;       // { dossier, bloc, texte, surAnnuler } : ce que « Changer » vient d'écrire, jusqu'à « Annuler »
 
   // « Changer » : chaque routine du dossier qui porte l'exercice le remplace par sa variante (le chemin des routines, la file),
@@ -757,7 +769,7 @@
     try { return await changerUnAccessoireUneFois(dossier, v); } finally { changementEnCours = false; }
   }
   async function changerUnAccessoireUneFois(dossier, v) {
-    var b = Moteur.blocEnCours(local.blocs, dossier);
+    var b = fenetreDeVariation(dossier);
     if (!b) return;
     var mesures = mesuresDuRemplacement(v.slug, v.vers);
     var avant = [], ecrites = [];
@@ -796,7 +808,7 @@
 
   // « Garder la poulie » : la carte se tait jusqu'au bloc suivant (autre identifiant de bloc). Rien d'autre ne change.
   async function garderUnAccessoire(dossier, v) {
-    var b = Moteur.blocEnCours(local.blocs, dossier);
+    var b = fenetreDeVariation(dossier);
     if (!b) return;
     await ecrireVariation(b, v.slug, 'garder');
     rendreSaisie();
@@ -2410,9 +2422,11 @@
   // routines chargées, l'annonce du niveau, les cartes de variation du bloc ouvertes). Après un geste, son fait et « Annuler ».
   function exercicesDesVariationsOuvertes() {
     var jour = jourDuJour(), slugs = [];
-    dossiersDeProgramme().forEach(function (d) {
+    var debutant = Profil.estDebutant(profil);
+    var dossiers = debutant ? routines.map(function (r) { return r.dossier; }).filter(function (d, i, t) { return d && t.indexOf(d) === i; }) : dossiersDeProgramme();
+    dossiers.forEach(function (d) {
       var b = Moteur.blocEnCours(local.blocs, d);
-      if (!b || Moteur.blocTermine(b, jour)) return;
+      if (!debutant && (!b || Moteur.blocTermine(b, jour))) return;
       variationsDuDossier(d, b, jour).variations.forEach(function (v) { if (v && v.slug && slugs.indexOf(v.slug) < 0) slugs.push(v.slug); });
     });
     return slugs;
@@ -14487,7 +14501,7 @@
         var pr = programmeDuDossier(d);
         if (pr && pr.fin) items.push({ dossier: d, fin: pr.fin });
         // 266 — « NOUVEAU BLOC » : les accessoires à changer, et le « Fait : … » qui reste jusqu'à « Annuler » (tant que le bloc est le même).
-        var bd = pr && pr.badge ? Moteur.blocEnCours(local.blocs, d) : null;
+        var bd = (pr && pr.badge) || Profil.estDebutant(profil) ? fenetreDeVariation(d) : null;
         var fait = faitVariation && bd && faitVariation.dossier === d && faitVariation.bloc === bd.id
           ? { texte: faitVariation.texte, surAnnuler: faitVariation.surAnnuler } : null;
         if ((pr && pr.variations && pr.variations.length) || fait) items.push({ dossier: d, variations: (pr && pr.variations) || [], fait: fait });

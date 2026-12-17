@@ -69,11 +69,7 @@
 
   // ── L'aperçu ─────────────────────────────────────────────────────────────
 
-  function nombreOuNul(v) {
-    if (v === null || v === undefined || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
+  function nombreOuNul(v) { return M().nombreFini(v); }   // la lecture stricte, UNE fois (`Modele.nombreFini`)
 
   // Les lignes d'un exercice du plan qui sont des séries de travail à faire (travail et reculs), SANS celles que la semaine
   // allégée retire à l'ouverture (`Plan.lignesARetirer`, passé en `retirees` : `[{ iExo, iSerie }]`).

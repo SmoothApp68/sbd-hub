@@ -21312,8 +21312,8 @@
     etatWidget.lien = null; etatWidget.etat = '';
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleWidget(cible, {
-        aide: 'Un widget sur l’écran d’accueil de ton téléphone montre ta prochaine séance. Le lien qui le relie à l’app est secret : '
-          + 'qui l’a peut lire l’aperçu de ta prochaine séance, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
+        aide: 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend. Le lien qui le relie à l’app est secret : '
+          + 'qui l’a peut lire cet aperçu, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
         existe: etatWidget.existe, lien: etatWidget.lien, etat: etatWidget.etat,
         libelleCreer: 'Créer mon lien', libelleChanger: 'Changer le lien', libelleRetirer: 'Retirer', libelleCopier: 'Copier le lien',
         surCreer: creerLeLienDuWidget, surChanger: creerLeLienDuWidget, surRetirer: retirerLeLienDuWidget, surCopier: copierLeLienDuWidget

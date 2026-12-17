@@ -2460,7 +2460,7 @@
   // BILANS-V2 §1.1 : ce que l'entrée du bilan reçoit en plus du corpus — les pesées, les priorités du profil (l'ordre des exercices de la
   // période les lit en premier ; elles sont dans la clé du mémo) et le compte (le tirage stable de l'objet des tonnes).
   function autresDuBilan() {
-    return { pesees: local.pesees || [], priorites: Profil.prioritesDe(profil), compte: idUtilisateur() || '', cardioAuProgramme: Modele.specialiteDe(Profil.objectifDe(profil)).cardioAuProgramme };
+    return { pesees: local.pesees || [], priorites: Profil.prioritesDe(profil), compte: idUtilisateur() || '', categoriesPrincipales: Modele.categoriesPrincipalesDe([Profil.objectifDe(profil)].concat(Profil.objectifsDe(profil))) };
   }
   function bilanDeLAnnee(an) {
     return faits.bilanDePeriode(corpus(), Bilans.periodeDeLAnnee(an), new Date(), autresDuBilan());

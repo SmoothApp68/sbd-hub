@@ -45,7 +45,7 @@ const VERITE = {
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul
   'serieDePlusEnMix': [false, true, false, false, false, false],
   // 17/12/2026 (Aurélien) — le cardio fait partie du programme de Forme : au bilan, il n'est pas une catégorie à part
-  'cardioAuProgramme': [false, false, false, true, false, false]
+  'categoriesPrincipales': [['force'], ['force'], ['force'], ['force', 'sorties', 'sports', 'mobilite'], ['force', 'figures'], ['force']]
 };
 const lire = (f, chemin) => chemin.split('.').reduce((o, k) => o[k], f);
 

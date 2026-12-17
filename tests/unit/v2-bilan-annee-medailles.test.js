@@ -136,16 +136,17 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
     expect(m.medailles[2]).toMatchObject({ charge: 40, reps: 11, ancien: 10 });
     expect(new Set(m.medailles.map((x) => x.slug)).size).toBe(m.medailles.length);
   });
-  test('le cardio est une catégorie à part : compté au total, jamais au premier plan', () => {
+  test('une catégorie hors objectif compte au total mais n’a pas de place au premier plan ; un objectif qui la porte la garde', () => {
     const f = Faits.creer(), c = corpusDe(annee());
     const avec = f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES);
-    const index = Modele.indexerExercices(CATALOGUE.map((x) => (x.slug === 'curl_halteres' ? Object.assign({}, x, { nature: 'cardio' }) : x)));
-    const sans = Faits.creer().medaillesDeLAnnee(Object.assign({}, c, { catalogue: () => index }), ANNEE, AUJ, AUTRES);
+    const index = Modele.indexerExercices(CATALOGUE.map((x) => (x.slug === 'curl_halteres' ? Object.assign({}, x, { nature: 'cardio', mesure: 'distance_temps' }) : x)));
+    const horsObjectif = Object.assign({}, c, { catalogue: () => index });
+    const sans = Faits.creer().medaillesDeLAnnee(horsObjectif, ANNEE, AUJ, AUTRES);
     expect(avec.medailles.map((x) => x.slug)).toContain('curl_halteres');
     expect(sans.medailles.map((x) => x.slug)).not.toContain('curl_halteres');
     expect(sans.total).toBe(avec.total);
-    // Objectif « Forme » : le cardio fait partie du programme, il n'est plus à part.
-    const forme = Faits.creer().medaillesDeLAnnee(Object.assign({}, c, { catalogue: () => index }), ANNEE, AUJ, Object.assign({}, AUTRES, { cardioAuProgramme: true }));
+    // Forme : les sorties sont le programme, elles restent aux médailles.
+    const forme = Faits.creer().medaillesDeLAnnee(horsObjectif, ANNEE, AUJ, Object.assign({}, AUTRES, { categoriesPrincipales: Modele.categoriesPrincipalesDe(['forme']) }));
     expect(forme.medailles.map((x) => x.slug)).toContain('curl_halteres');
   });
   test('la forme : niveau, exercice, charge, reps, jour, ancien ; le niveau est celui de la règle (`Modele.niveauDesRecords`)', () => {

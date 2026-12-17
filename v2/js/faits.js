@@ -2341,7 +2341,7 @@
       // BILANS-V2 §1.1 : les priorités du profil (celles du catalogue) et le compte entrent dans la clé : changer une priorité change l'ordre.
       var priorites = (o.priorites || []).filter(function (k) { return !!(catalogue && catalogue[k]); });
       var cle = cleDuCorpus(c) + '|' +
-        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '') + '|' + (o.cardioAuProgramme ? 'c' : '');
+        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '') + '|' + (o.categoriesPrincipales || []).join(',');
       var ici = periode.type + ':' + periode.cle, m = memoBilans[ici];
       if (!m || m.cle !== cle || m.catalogue !== catalogue) {
         m = memoBilans[ici] = { cle: cle, catalogue: catalogue,
@@ -2370,6 +2370,7 @@
       var exclus = {};
       if (bilan.charge) exclus[bilan.charge.slug] = true;
       if (bilan.avance && bilan.avance.choisi) exclus[bilan.avance.choisi.slug] = true;
+      var principales = (autres && autres.categoriesPrincipales) || Modele.categoriesPrincipalesDe(null);
       var entrees = [], serieDe = {}, encours = {};
       (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
       seancesAvecSeries(c).forEach(function (se) {
@@ -2384,16 +2385,17 @@
       entrees.forEach(function (x) {
         var r = x.entree, niv = r.niveau;
         if (!niv || exclus[r.slug]) return;
-        // Le cardio (randonnée, vélo, course…) est une catégorie à part : il compte au total, jamais au premier plan, SAUF pour qui a
-        // « Forme » pour but (`cardioAuProgramme` de la fiche de spécialité (le cardio fait alors partie du programme). Décision d'Aurélien, 17/12/2026.
-        if (index[r.slug] && index[r.slug].nature === 'cardio' && !(autres || {}).cardioAuProgramme) return;
+        // Une catégorie HORS OBJECTIF (sorties, sports, figures, mobilité quand elles ne sont pas le programme) compte au total mais n'a pas
+        // de place au premier plan : elle a sa page (`activitesHorsObjectif`). Décision d'Aurélien, 17/12/2026.
+        if (index[r.slug] && principales.indexOf(Modele.categorieDActivite(index[r.slug])) < 0) return;
         // Le record qui FAIT le niveau de la série (la même fonction que la médaille), à défaut le premier.
         var rec = r.records.filter(function (y) { return Modele.niveauDesRecords([y]) === niv; })[0] || r.records[0];
         // Le gain est RELATIF (valeur − ancien) ÷ ancien : kilos, reps et machines à pile se comparent (un brut donnait la presse une jambe).
         var ecart = rec && rec.ancien !== null && rec.ancien !== undefined && Number(rec.ancien) > 0 ? (Number(rec.valeur) - Number(rec.ancien)) / Number(rec.ancien) : 0;
         var s = serieDe[r.serieId], reps = s ? Number(s.reps) : NaN, charge = s ? Number(s.charge_kg) : NaN;
         var med = { niveau: niv, slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug,
-                    charge: isFinite(charge) ? charge : null, reps: isFinite(reps) ? reps : null, jour: x.jour,
+                    charge: isFinite(charge) ? charge : null, reps: isFinite(reps) ? reps : null, duree: s && Number(s.duree_s) > 0 ? Number(s.duree_s) : null,
+                    distance: s && Number(s.distance_m) > 0 ? Number(s.distance_m) : null, jour: x.jour,
                     ancien: rec && rec.ancien !== undefined ? rec.ancien : null, type: rec ? rec.type : null, ecart: ecart };
         var cur = choix[niv];
         if (cur && (cur.ecart > ecart || (cur.ecart === ecart && cur.jour >= x.jour))) return;
@@ -2408,6 +2410,47 @@
                   ors: orsDeLaPeriode(c, periode, aujourdhui), medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;
+    }
+
+    // ── 17/12/2026 — LES PAGES « HORS OBJECTIF » (décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ──────────
+    //
+    // Pour chaque catégorie d'activité (`Modele.categorieDActivite`) qui n'est PAS principale pour la personne (`autres.categoriesPrincipales`,
+    // `Modele.categoriesPrincipalesDe` : son objectif et ceux qu'elle entretient), la plus belle chose faite dans la période, avec sa vraie
+    // mesure : sorties = la plus longue durée (à défaut la plus longue distance), toutes activités confondues : une durée se compare, un kilomètre à vélo et à pied non ; sports et mobilité = la plus longue séance ; figures = la
+    // plus longue tenue (à défaut le plus de reps). Un FAIT : aucun mot « record », aucune médaille, aucune allure, aucune comparaison.
+    // Un plancher (20 min, ou 3 km pour une sortie sans durée) écarte les gestes d'échauffement : sous le plancher, pas de page. Une catégorie sans
+    // rien à montrer n'existe pas dans le résultat. Lecture seule. Rend `{ categories: [{ categorie, slug, exercice, jour, duree, distance, reps,
+    // denivele }] }` dans l'ordre de `Modele.CATEGORIES_D_ACTIVITE`.
+    var PLANCHER_DUREE_S = 20 * 60, PLANCHER_SORTIE_M = 3000;
+    function activitesHorsObjectif(c, periode, aujourdhui, autres) {
+      var principales = (autres && autres.categoriesPrincipales) || Modele.categoriesPrincipalesDe(null);
+      var auj = Moteur.jourCivil(aujourdhui), fin = auj && auj < periode.fin ? auj : periode.fin;
+      var index = c.catalogue() || {}, meilleur = {}, encours = {};
+      (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
+      seancesAvecSeries(c).forEach(function (se) {
+        if (!se || encours[se.id]) return;
+        var jour = se.debut ? Moteur.jourCivil(se.debut) : null;
+        if (!jour || jour < periode.debut || jour > fin) return;
+        se.series.forEach(function (x) {
+          var exo = x && index[x.exercise_slug];
+          if (!exo || !Modele.estTravail(x) || Modele.estHorsCalcul(x)) return;
+          var cat = Modele.categorieDActivite(exo);
+          if (cat === 'force' || principales.indexOf(cat) >= 0) return;
+          var d = Number(x.duree_s) > 0 ? Number(x.duree_s) : 0, m = Number(x.distance_m) > 0 ? Number(x.distance_m) : 0, r = Number(x.reps) > 0 ? Number(x.reps) : 0;
+          var rang; // [grandeur, valeur] : on compare d'abord la grandeur (distance avant durée, durée avant reps), puis la valeur
+          if (cat === 'sorties') { if (d >= PLANCHER_DUREE_S) rang = [2, d]; else if (m >= PLANCHER_SORTIE_M) rang = [1, m]; }
+          else if (cat === 'figures') { if (d > 0) rang = [2, d]; else if (r > 0) rang = [1, r]; }
+          else if (d >= PLANCHER_DUREE_S) rang = [1, d];   // sports, mobilité
+          if (!rang) return;
+          var cur = meilleur[cat];
+          if (cur && (cur.rang[0] > rang[0] || (cur.rang[0] === rang[0] && (cur.rang[1] > rang[1] || (cur.rang[1] === rang[1] && cur.jour >= jour))))) return;
+          meilleur[cat] = { rang: rang, categorie: cat, slug: x.exercise_slug, exercice: exo.nom, jour: jour, duree: d || null, distance: m || null,
+                            reps: r || null, denivele: Number(x.denivele_m) > 0 ? Number(x.denivele_m) : null };
+        });
+      });
+      return { categories: Modele.CATEGORIES_D_ACTIVITE.filter(function (k) { return !!meilleur[k]; }).map(function (k) {
+        var o = meilleur[k]; delete o.rang; return o;
+      }) };
     }
 
     // ── BILANS-V2 §8 — LA SALLE DES SCÈNES (écrans `avance` et `charge`) ────────────────────────────────────────────────────
@@ -3051,7 +3094,7 @@
       ordreDeLaPeriode: ordreDeLaPeriode,
       tempsALaSalle: tempsALaSalle,
       bilanDePeriode: bilanDePeriode,
-      medaillesDeLAnnee: medaillesDeLAnnee,
+      medaillesDeLAnnee: medaillesDeLAnnee, activitesHorsObjectif: activitesHorsObjectif,
       pasDeLaPile: pasDeLaPile,
       salleDeLaScene: salleDeLaScene,
       faitsDuJeuDeLaPeriode: faitsDuJeuDeLaPeriode,

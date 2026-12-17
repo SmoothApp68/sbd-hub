@@ -2042,9 +2042,10 @@
   // une poussée sur le pectoral aux haltères (les installer seul, couché, est le risque ; la machine protégeait l'échec).
   // Une marche de plus : le matériel d'un cran au-dessus, OU la première marche d'une échelle de figures quand l'exercice n'en est pas
   // une (le tirage à la poulie → la traction assistée, machine ou élastique : même geste, le poids du corps en plus, une aide qui se règle).
-  function marcheDePlus(f, g) {
-    var premiereMarche = !f.echelle && g.echelle && Number(g.echelle_rang) === 1 && !!f.mouvement && g.mouvement === f.mouvement;
-    if (g.echelle && !premiereMarche) return false;   // une marche plus haute d'une échelle de figures n'est jamais « le matériel d'un cran au-dessus »
+  function marcheDePlus(f, g, frere) {
+    var Modele = racine.THModele;
+    var premiereMarche = frere === true && Modele.rangDeLEchelle(f) === null && Modele.rangDeLEchelle(g) === 1;
+    if (Modele.rangDeLEchelle(g) !== null && !premiereMarche) return false;   // une marche plus haute d'une échelle de figures n'est jamais « le matériel d'un cran au-dessus »
     if (!premiereMarche && rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
     return !(g.equipement === 'haltere' && contient(liste(g.muscles_primaires), 'pectoraux'));
   }
@@ -2088,7 +2089,7 @@
       var zonesDeSlug = zonesQueChargeLExercice(slug, menager);
       var admis = function (v) {
         var g = ficheDu(cat, v) || {};
-        if (debutant && !marcheDePlus(f, g)) return false;
+        if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, slug), v))) return false;
         return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v) &&
           zonesQueChargeLExercice(v, menager).every(function (z) { return contient(zonesDeSlug, z); });
       };
@@ -2164,7 +2165,7 @@
       var f = ficheDu(cat, v.slug) || {}, g = ficheDu(cat, v.vers) || {};
       if (!contient(Modele.freresDe(cat, v.slug), v.vers) && !contient(Modele.cousinsDe(cat, v.slug), v.vers)) fautes.push('I145 ' + nom + ' : ni un frère ni un cousin');
       if (g.mesure !== f.mesure) fautes.push('I145 ' + nom + ' : une autre mesure');
-      if (debutant && !marcheDePlus(f, g)) fautes.push('I146 ' + nom + ' : pas une marche de plus pour un débutant');
+      if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, v.slug), v.vers))) fautes.push('I146 ' + nom + ' : pas une marche de plus pour un débutant');
       if (!permis(v.vers)) fautes.push('I145 ' + nom + ' : hors de Ma salle');
       if (possede(dossier, v.vers)) fautes.push('I145 ' + nom + ' : déjà dans le dossier');
       if (possede(reponses, v.slug)) fautes.push('I146 ' + nom + ' : déjà répondu dans ce bloc');

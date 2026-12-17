@@ -1866,6 +1866,11 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'cartesDesParis', lecteurs: ['app.js'],
     raison: 'une lecture des lignes `predictions` (module escalier) : la mémoire de la carte, les fins allégées, ' +
       'l’observation et la démonstration lisent les mêmes cartes.' },
+  // 17/12/2026 (T02 Q8 A) — « Décharger cette semaine » : l'état du geste, tout fait.
+  { notion: 'le geste « Décharger cette semaine » (l’état, la phrase de la feuille, le bandeau, les deux paris à écrire)', pr: 'correctif 17/12/2026',
+    module: 'moteur.js', fonction: 'dechargeAMain', lecteurs: ['app.js'],
+    raison: 'MOTEUR « Delta du 17/12/2026 — Décharger cette semaine » : une fonction rend l’état et ce que l’écran dit et écrit ' +
+      '(la phrase, le bandeau, le pari accepté, le pari d’annulation) ; l’app lit, ne calcule ni n’écrit aucune phrase.' },
   { notion: 'les marches isolées, lues dans les paris (schéma, repli, série de plus, dégressive, remplacement)', pr: '124-U1',
     module: 'moteur.js', fonction: 'marchesDesParis', lecteurs: ['app.js'],
     raison: 'une lecture des lignes `predictions` (module escalier) : les périodes de la série de plus, l’observation et ' +

@@ -1294,6 +1294,43 @@
     return cible;
   }
 
+  // 17/12/2026 (T02 Q8 A) — « DÉCHARGER CETTE SEMAINE » sur l'accueil. `vue` : `null` (rien), ou `{ etat: 'proposer', lien, surOuvrir }`, ou
+  // `{ etat: 'active', phrase, annuler, surAnnuler }`. Aucune phrase ici : le moteur les écrit. Un lien discret, jamais une carte.
+  function rendreDechargeAMain(cible, vue) {
+    if (!cible) return cible;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return cible;
+    if (vue.etat === 'active') {
+      var bande = el('div', 'decharge-main-bande');
+      bande.appendChild(el('span', 'decharge-main-phrase', vue.phrase));
+      var an = el('button', 'discret decharge-main-annuler', vue.annuler);
+      an.type = 'button';
+      an.setAttribute('data-choix', 'annuler-decharge');
+      an.addEventListener('click', function () { if (vue.surAnnuler) vue.surAnnuler(); });
+      bande.appendChild(an);
+      cible.appendChild(bande);
+      return cible;
+    }
+    var lien = el('button', 'decharge-main-lien', vue.lien);
+    lien.type = 'button';
+    lien.setAttribute('data-choix', 'decharger');
+    lien.addEventListener('click', function () { if (vue.surOuvrir) vue.surOuvrir(); });
+    cible.appendChild(lien);
+    return cible;
+  }
+  // La feuille de confirmation : le titre, ce que la semaine change, deux boutons. `vue` : `{ titre, phrase, garder, decharger, surGarder, surDecharger }`.
+  function rendreFeuilleDecharge(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'feuille-aide', vue.phrase));
+    piedFeuille(cible, [
+      { classe: 'sec', texte: vue.garder, surClic: vue.surGarder },
+      { classe: 'pri', texte: vue.decharger, surClic: vue.surDecharger }
+    ]);
+    return cible;
+  }
+
   // Indicateur discret : il dit d'où viennent les données, il n'alarme pas et
   // ne bloque rien. Une app qui refuse de s'ouvrir faute de synchronisation est
   // pire que le problème qu'elle résout.
@@ -12272,6 +12309,8 @@
     rendreFeuilleTemps: rendreFeuilleTemps,
     rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,
     rendreCarteRaccourci: rendreCarteRaccourci,
+    rendreDechargeAMain: rendreDechargeAMain,
+    rendreFeuilleDecharge: rendreFeuilleDecharge,
     rendreFeuilleSeance: rendreFeuilleSeance,
     rendreFeuilleEnFaireUneRoutine: rendreFeuilleEnFaireUneRoutine,
     rendreApercuRoutine: rendreApercuRoutine,

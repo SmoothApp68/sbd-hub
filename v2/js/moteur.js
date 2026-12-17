@@ -8259,6 +8259,10 @@
   var DUREE_ALLEGEE_JOURS = 7;        // du jour d'acceptation à J+6 compris
   var MODULE_ESCALIER = 'escalier';
   var MARCHE_SEMAINE_ALLEGEE = 'semaine_allegee';
+  // 17/12/2026 (décision d'Aurélien, T02 Q8 A) — « Décharger cette semaine » : la personne décide, sans raison demandée. C'est la MÊME
+  // semaine allégée (même pari accepté, mêmes 7 jours, mêmes règles : 60 % des séries, barres principales −10 %), d'origine `manuelle`.
+  var SOURCE_MANUELLE = 'manuelle';
+  var REPONSE_ANNULEE = 'annulee';
   // Les trois constantes de la semaine allégée, écrites PAR LE FORMATEUR et
   // déclarées comme règles : le texte ne les recopie pas.
   function detailCarte() {
@@ -8564,8 +8568,17 @@
   // Les cartes passées, lues dans les paris de l'escalier : `{ jour, seance,
   // declencheur, compteur, reponse, debut, fin }`.
   function cartesDesParis(paris) {
-    return (paris || []).filter(function (l) {
+    var lignes = (paris || []).filter(function (l) {
       return l && l.module === MODULE_ESCALIER && l.fondement && l.fondement.marche === MARCHE_SEMAINE_ALLEGEE;
+    });
+    // 17/12/2026 — « Annuler » une décharge décidée à la main : un pari d'annulation nomme le pari annulé (`fondement.annule`).
+    // La semaine annulée n'est plus une période allégée pour aucun lecteur : tous passent par CETTE lecture.
+    var annulees = {};
+    lignes.forEach(function (l) {
+      if (l.fondement.reponse === REPONSE_ANNULEE && l.fondement.annule) annulees[l.fondement.annule] = true;
+    });
+    return lignes.filter(function (l) {
+      return l.fondement.reponse !== REPONSE_ANNULEE && !(l.id && annulees[l.id]);
     }).map(function (l) {
       var f = l.fondement;
       var carte = { id: l.id || null, seance: f.seance || null, jour: f.jour || jourCivil(f.debut),
@@ -8576,7 +8589,7 @@
                cites: Array.isArray(f.cites) ? f.cites.slice() : [],
                // 189 — d'où vient la carte (`baisse` : la baisse générale) et, pour elle, la valeur d'avant la baisse
                // de chaque exercice cité, figée dans le pari (le pari se juge dessus).
-               source: f.source === SOURCE_BAISSE ? SOURCE_BAISSE : 'blocage',
+               source: f.source === SOURCE_BAISSE ? SOURCE_BAISSE : (f.source === SOURCE_MANUELLE ? SOURCE_MANUELLE : 'blocage'),
                avant: f.avant && typeof f.avant === 'object' && !Array.isArray(f.avant) ? Object.assign({}, f.avant) : null };
       // 09/12/2026 (déc. 162) — le seuil écrit avec la carte ; une carte d'avant n'en a pas (4).
       if (nombre(f.pas) !== null) carte.pas = pasDeLExercice({ x: f.pas }, 'x');
@@ -8596,6 +8609,50 @@
       if (a !== null && b !== null && a <= j && j <= b && (!p || c.debut > p.debut)) p = c;
     });
     return p;
+  }
+
+  // 17/12/2026 (décision d'Aurélien, T02 Q8 A, MOTEUR « Delta du 17/12/2026 — Décharger cette semaine ») — « DÉCHARGER CETTE SEMAINE ».
+  // Un geste de la personne, sans raison demandée, qui ouvre LA MÊME semaine allégée que la carte du coach : un pari accepté de la marche
+  // `semaine_allegee`, d'origine `manuelle`, sur 7 jours (`DUREE_ALLEGEE_JOURS`), lu par la même `periodeAllegee`, donc par le plan, le
+  // compteur, les bilans et le bandeau ; aucune règle de plus. « Annuler » écrit un pari d'annulation (`predictions` ne se réécrit pas) :
+  // `cartesDesParis` retire la période annulée pour tous ses lecteurs.
+  // `dechargeAMain` : l'état du geste au jour `jour`, TOUT FAIT pour l'écran (il ne calcule ni n'écrit aucune phrase), ou `null` : le coach
+  // se tait en « Juste un carnet » (`pop.intention`) ; une période allégée du coach ou une décharge planifiée est déjà là : rien à proposer.
+  //   proposer : `{ etat, debut, fin, phrase, fondement }`  (la feuille de confirmation, et le pari que « Décharger » écrit) ;
+  //   active   : `{ etat, id, debut, fin, bandeau, annulation }` (la ligne posée, et le pari que « Annuler » écrit).
+  function dechargeAMain(cartes, blocs, jour, finsAllegees, pop) {
+    var j = jourCivil(jour), o = pop || {};
+    if (!j || coachSeTait(o.intention)) return null;
+    var p = periodeAllegee(cartes, j);
+    if (p) {
+      return p.source === SOURCE_MANUELLE && p.id
+        ? { etat: 'active', id: p.id, debut: p.debut, fin: p.fin, bandeau: bandeauAllegee(p.fin), annulation: fondementDAnnulation(p.id, j) } : null;
+    }
+    if (dechargeDuJour(blocs, j, finsAllegees)) return null;
+    var fin = finAllegee(j);
+    return { etat: 'proposer', debut: j, fin: fin, phrase: phraseDechargeAMain(fin), fondement: fondementDeDechargeAMain(j, o.phase, o.objectif) };
+  }
+  // Le fondement du pari que le geste écrit : le même que celui d'une carte acceptée, sans séance ni exercice déclencheur.
+  function fondementDeDechargeAMain(jour, phase, objectif) {
+    var j = jourCivil(jour);
+    return { seance: null, jour: j, marche: MARCHE_SEMAINE_ALLEGEE, reponse: 'acceptee', declencheur: null, compteur: null, pas: null,
+             cites: [], debut: j, fin: finAllegee(j), source: SOURCE_MANUELLE, phase: phase === undefined ? null : phase,
+             objectif: objectif === undefined ? null : objectif };
+  }
+  function fondementDAnnulation(idAnnule, jour) {
+    return { seance: null, jour: jourCivil(jour), marche: MARCHE_SEMAINE_ALLEGEE, reponse: REPONSE_ANNULEE, annule: idAnnule,
+             source: SOURCE_MANUELLE, declencheur: null, compteur: null, cites: [], debut: null, fin: null };
+  }
+  var LIEN_DECHARGE_A_MAIN = 'Décharger cette semaine';
+  var TITRE_DECHARGE_A_MAIN = 'Décharger cette semaine ?';
+  var GARDER_MA_SEMAINE = 'Garder ma semaine';
+  var ANNULER_DECHARGE_A_MAIN = 'Annuler';
+  // La feuille de confirmation : ce que la semaine change, avec les chiffres de la règle (jamais recopiés).
+  function phraseDechargeAMain(fin) {
+    var c = regle('constante');
+    return 'Jusqu’au ' + Modele().jourCourt(String(fin), regle('allegee.fin')) + ', environ ' + nombreFr(Math.round(PART_ALLEGEE * 100), c) +
+      ' % des séries. Les barres principales baissent de ' + nombreFr(Math.round(DECHARGE_BARRE_EN_MOINS * 100), c) +
+      ' %, les autres exercices gardent leur charge et perdent ' + nombreFr(REPS_EN_MOINS, c) + ' reps. Aucune charge ne monte.';
   }
 
   // LA MÉMOIRE (§14.3) : une carte, acceptée ou refusée, ne revient pas tant
@@ -15022,6 +15079,14 @@
     grisAllegee: grisAllegee,
     finAllegee: finAllegee,
     bandeauAllegee: bandeauAllegee,
+    // 17/12/2026 — « Décharger cette semaine » (T02 Q8 A).
+    SOURCE_MANUELLE: SOURCE_MANUELLE,
+    REPONSE_ANNULEE: REPONSE_ANNULEE,
+    dechargeAMain: dechargeAMain,
+    LIEN_DECHARGE_A_MAIN: LIEN_DECHARGE_A_MAIN,
+    TITRE_DECHARGE_A_MAIN: TITRE_DECHARGE_A_MAIN,
+    GARDER_MA_SEMAINE: GARDER_MA_SEMAINE,
+    ANNULER_DECHARGE_A_MAIN: ANNULER_DECHARGE_A_MAIN,
     cartesDesParis: cartesDesParis,
     periodeAllegee: periodeAllegee,
     carteAutorisee: carteAutorisee,

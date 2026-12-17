@@ -14254,16 +14254,8 @@
     var generation = generationRoutines;
     try {
       var brutes = await Donnees.mesRoutines();
-      // Pendant la lecture, un éditeur a pu s'ouvrir : on ne touche à rien.
-      if (!relectureRoutinesPermise()) return false;
-      // 164 — …ou une écriture locale a pu être relue (`chargerRoutines`) : cette réponse est plus vieille qu'elle.
-      if (generation !== generationRoutines) return false;
-      var neuves = brutes.map(normaliserRoutine);
-      memoriserLesRoutines(brutes);
-      routinesDuTelephone = false;
-      if (signatureDesRoutines(neuves) === signatureDesRoutines(routines)) return false;
-      routines = neuves;
-      return true;
+      // Pendant la lecture, un éditeur a pu s'ouvrir, ou une écriture locale a été relue : `appliquerRoutinesLues` ne touche à rien.
+      return appliquerRoutinesLues(brutes, generation);
     } catch (e) {
       console.warn('Routines non relues :', texteErreur(e));
       return false;
@@ -14313,15 +14305,62 @@
     return Cache.lireTout('routines').catch(function () { return []; });
   }
 
+  // 17/12/2026 — LE RÉSEAU QUI PEND NE BLOQUE PAS « DÉMARRER ». Un wifi de salle qui s'associe sans donner d'accès ne fait pas
+  // ÉCHOUER la lecture, il la fait PENDRE : la copie du téléphone (plus bas) ne servait qu'après un échec, donc jamais, et l'écran
+  // restait sur « Chargement… » sans « Démarrer ». Passé ce délai (vérification « séance ouverte ailleurs » et lecture, lancées
+  // ENSEMBLE), la copie sert ; la lecture continue en fond et la remplace (`appliquerRoutinesLues`). Mesuré : DIAGNOSTIC du 17/12.
+  var DELAI_ROUTINES_MS = 3500;
+
+  // La lecture fraîche remplace ce que l'écran montre (la copie du téléphone, ou une lecture plus vieille) : jamais pendant un éditeur,
+  // une séance ouverte, ni si les routines ont été relues entre-temps (`generationRoutines`). Rend vrai si la liste a changé.
+  function appliquerRoutinesLues(brutes, generation) {
+    if (!relectureRoutinesPermise()) return false;
+    if (generation !== generationRoutines) return false;
+    var neuves = brutes.map(normaliserRoutine);
+    memoriserLesRoutines(brutes);
+    routinesDuTelephone = false;
+    derniereLectureRoutines = Date.now();
+    if (signatureDesRoutines(neuves) === signatureDesRoutines(routines)) return false;
+    routines = neuves;
+    return true;
+  }
+
   async function chargerRoutines() {
     var etaientPretes = routinesPretes();
     etatRoutines = { code: 'charge', message: '' };
     // Sans routines, pas de « Démarrer » : attendre ici la vérification de la
     // séance en cours en base garantit qu'une séance ouverte ailleurs est
     // reprise AVANT qu'on puisse en lancer une autre (voir `entrerVraiment`).
-    if (verificationSeance) await verificationSeance;
+    // …mais dans la limite de `DELAI_ROUTINES_MS` : au-delà, la vidange résout le conflit (comme hors ligne).
+    var generation = generationRoutines;
+    var lecture = Promise.resolve().then(function () { return Donnees.mesRoutines(); });
+    var reglee = false;
+    var lecturePrete = Promise.resolve(lecture).then(function () { reglee = true; }, function () { reglee = true; });
+    var attendues = Promise.all([lecturePrete, verificationSeance || null]);
+    var delai = null;
+    var depasse = new Promise(function (resoudre) { delai = racine.setTimeout(function () { resoudre(false); }, DELAI_ROUTINES_MS); });
+    var complet = await Promise.race([attendues.then(function () { return true; }), depasse]);
+    racine.clearTimeout(delai);
+    if (!complet && !reglee) {
+      // Ça pend. La copie du téléphone (ou ce qu'on a déjà en mémoire) sert tout de suite ; la lecture continue en fond.
+      var gardees = routines.length ? null : await routinesDeLAppareil();
+      if (routines.length || (gardees && gardees.length)) {
+        if (gardees) { routines = gardees.map(normaliserRoutine); generationRoutines++; }
+        routinesDuTelephone = true;
+        etatRoutines = { code: 'ok', message: '' };
+        derniereLectureRoutines = 0;
+        console.warn('Routines lues sur le téléphone (réseau lent) : la lecture continue en fond');
+        if (!etaientPretes) relireLaSeanceAvecLesRoutines();
+        var gen = generationRoutines;
+        Promise.resolve(lecture).then(function (brutes) {
+          if (appliquerRoutinesLues(brutes, gen) && ecranCourant === 'saisie') rendreSaisie();
+        }).catch(function (e) { console.warn('Routines non relues :', texteErreur(e)); });
+        return true;
+      }
+      // Rien à montrer : on attend la lecture, comme avant.
+    }
     try {
-      var brutes = await Donnees.mesRoutines();
+      var brutes = await lecture;
       routines = brutes.map(normaliserRoutine);
       generationRoutines++;
       routinesDuTelephone = false;
@@ -14334,9 +14373,9 @@
       // Le réseau manque : la copie du téléphone sert (dernière lecture réussie de CE compte, vidée au changement de compte), tant que
       // rien n'est déjà affiché. Elle n'est pas une preuve que la base n'a pas bougé : le retour du réseau la relit (`routinesDuTelephone`).
       if (!routines.length) {
-        var gardees = await routinesDeLAppareil();
-        if (gardees.length) {
-          routines = gardees.map(normaliserRoutine);
+        var gardees2 = await routinesDeLAppareil();
+        if (gardees2.length) {
+          routines = gardees2.map(normaliserRoutine);
           generationRoutines++;
           routinesDuTelephone = true;
           etatRoutines = { code: 'ok', message: '' };

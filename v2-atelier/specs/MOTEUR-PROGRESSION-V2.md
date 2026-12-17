@@ -4836,3 +4836,18 @@ La zone à ménager n'existe plus depuis le 11/12/2026 (décision d'Aurélien, P
 ## Delta du 17/12/2026 — le recul après deux échecs de suite (Q22, suite)
 
 Décision d'Aurélien (17/12/2026, carte « 5 %, au cran ») : un débutant en Force (`prudence.parSeance`) qui a manqué les reps du haut de la zone DEUX séances de suite à la MÊME charge recule d'environ 5 % (`RECUL_APRES_DEUX_ECHECS`, convention [K] ; Starting Strength : « training stall », 2e échec de suite ; aucune étude), arrondi au cran de sa salle le plus proche, d'au moins un cran ; la ligne repart aux reps du haut et la montée d'un cran par séance reprend. Un seul échec : la même charge. 20 kg : un cran ; 60 kg : un cran ; 120 kg : deux crans (115 kg). Le passage à un cran par semaine après ~3 mois n'est PAS codé (aucune source). Fait de la consigne : `fondement.reculApresDeuxEchecs { depuis, vers }` ; aucune phrase écrite. Test : `tests/unit/v2-debutant-force-recul.test.js`.
+## Delta du 17/12/2026 — chaque règle dit d'où elle vient (revue du 12/12, aucun comportement ne change)
+
+Étiquettes posées à la suite de la revue de `audit-sortie/tout-revoir/nuit/` (statuts : **lue** = source lue et tenue ; **non rouverte** = source connue, pas relue ; **convention maison** = aucune source, un choix du produit). Un texte public ne cite une étude que s'il l'a lue.
+
+| Décision | Étiquette | À retenir |
+|---|---|---|
+| 12 — pas de bilan de forme avant la séance | non rouverte | règle défendable ; la raison « à fond tout le temps » n'est pas appuyée (Refalo 2023 : pas d'avantage à l'échec) : elle ne s'écrit nulle part |
+| 47 — zone 6-8 en Muscle | convention maison | aucune source ne fixe le 6-8 (un essai de 2019, n = 49, ne voit pas de différence entre 9, 18 et 27 séries) ; une seule table de zones, `ZONES` |
+| 52 — « Passer à 3-5 » | non rouverte | c'est un défaut du coach, jamais une interdiction ; « jamais » veut dire « jamais proposé par défaut » (novice : 8-12 RM, ACSM 2009) |
+| 57 et 93 — roumain et jambes tendues (plancher de réserve 1, pas 2) | convention maison | UNE seule règle ; aucune source (Refalo 2023 non rouverte, direction cohérente) |
+| 68 et 69 — série de plus à toute ligne avec charge en Mix / 6-8 | convention maison | UNE seule règle ; proposée, jamais imposée ; aucune source ne la fonde |
+| 103 — « Me ménager » | non rouverte | le saut à 10 % vient de l'ACSM 2009 et vaut pour tous ; le reste est une convention de prudence |
+| 124 — « Me ménager » : réserve 2, ligne de test à 1 | convention maison | aucune source ; le texte public ne cite aucun chiffre |
+| 134 — décharge : 60 % des séries | lue | l'arrêt complet fait perdre de la force (PubMed 38274324) ; le 60 % n'a pas d'appui propre : c'est un défaut, et la décharge prévue est un choix de la personne (carte du 15/12) |
+| 141 — e1RM borné à 10 reps | non rouverte | Reynolds 2006 (meilleur à 5 reps ou moins) ; le « 4 % par rep » ne s'écrit dans aucun texte public |

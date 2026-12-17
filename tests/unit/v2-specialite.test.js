@@ -39,7 +39,9 @@ const VERITE = {
   // 27/11/2026 : la façon proposée d'abord en semaine de mesure (Forme : la série de mesure ; les autres buts : « Viser mon max »)
   'testParDefaut': ['max', 'max', 'max', 'serie', 'max', 'max'],
   // 15/12/2026 — la décharge prévue propose « Continuer » d'abord au muscle (carte « Décharge » / « Continuer »)
-  'dechargeFacultative': [false, true, false, false, false, false]
+  'dechargeFacultative': [false, true, false, false, false, false],
+  // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
+  'debutantParSeance': [true, false, false, false, false, false]
 };
 const lire = (f, chemin) => chemin.split('.').reduce((o, k) => o[k], f);
 

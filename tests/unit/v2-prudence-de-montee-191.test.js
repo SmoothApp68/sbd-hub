@@ -25,11 +25,11 @@ const ans = (n) => 2026 - n;                         // né le 1er janvier : l'�
 describe('191 — prudenceDeMontee : un seul prédicat', () => {
   test('⚠️ décision 142 (03/12/2026) : débutant à 30, 49, 50 et 55 ans, le même : plafond à 10 % et « un cran à la fois »', () => {
     [30, 49, 50, 55].forEach((a) => {
-      expect(P.prudenceDuProfil(profilNe(ans(a), 'moins_1_an'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant' });
+      expect(P.prudenceDuProfil(profilNe(ans(a), 'moins_1_an'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant', parSeance: false });
     });
   });
   test('⚠️ 64 et 65 ans, intermédiaire : le même plafond à 10 % que tout le monde, JAMAIS « un cran à la fois », aucune raison', () => {
-    [64, 65, 80].forEach((a) => expect(P.prudenceDuProfil(profilNe(ans(a), '1_a_3_ans'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: false, raison: null }));
+    [64, 65, 80].forEach((a) => expect(P.prudenceDuProfil(profilNe(ans(a), '1_a_3_ans'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false }));
   });
   test('l’âge ne change plus le plafond : 64 ans, 65 ans, 40 ans, le même 10 %', () => {
     expect(P.prudenceDuProfil({ anciennete: '1_a_3_ans', date_naissance: '1961-12-31' }, AUJOURDHUI).plafond).toBe(0.10);
@@ -37,8 +37,8 @@ describe('191 — prudenceDeMontee : un seul prédicat', () => {
     expect(P.prudenceDuProfil({ anciennete: '1_a_3_ans', date_naissance: '1986-01-01' }, AUJOURDHUI).plafond).toBe(0.10);
   });
   test('⚠️ année absente : aucune règle d’âge — jamais un âge deviné (le débutant garde son plafond, rien de plus)', () => {
-    expect(P.prudenceDuProfil(profilNe(null, 'moins_1_an'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant' });
-    expect(P.prudenceDuProfil(profilNe(null, 'plus_5_ans'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: false, raison: null });
+    expect(P.prudenceDuProfil(profilNe(null, 'moins_1_an'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant', parSeance: false });
+    expect(P.prudenceDuProfil(profilNe(null, 'plus_5_ans'), AUJOURDHUI)).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false });
     expect(P.prudenceDuProfil({}, AUJOURDHUI).raison).toBeNull();
     expect(P.prudenceDuProfil(null, AUJOURDHUI).raison).toBeNull();
     expect(P.prudenceDuProfil({ anciennete: 'moins_1_an', date_naissance: 'pas-une-date' }, AUJOURDHUI).unCran).toBe(true);   // le débutant, sans âge
@@ -47,9 +47,9 @@ describe('191 — prudenceDeMontee : un seul prédicat', () => {
     expect(P.prudenceDuProfil(profilNe(ans(70), '1_a_3_ans'), undefined).plafond).toBe(0.10);
   });
   test('prudenceEffective : une prudence donnée l’emporte ; sans elle, le seul débutant (sans âge)', () => {
-    expect(M.prudenceEffective(true, undefined)).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant' });
-    expect(M.prudenceEffective(false, undefined)).toEqual({ plafond: 0.10, unCran: false, raison: null });
-    expect(M.prudenceEffective(false, { plafond: 0.10, unCran: true, raison: 'debutant' })).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant' });
+    expect(M.prudenceEffective(true, undefined)).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant', parSeance: false });
+    expect(M.prudenceEffective(false, undefined)).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false });
+    expect(M.prudenceEffective(false, { plafond: 0.10, unCran: true, raison: 'debutant' })).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant', parSeance: false });
     expect(M.prudenceEffective(true, { plafond: 'x' }).plafond).toBe(0.10);
   });
 });
@@ -186,8 +186,8 @@ describe('191 — I71 et I73 lisent la prudence du plan', () => {
     return T.verifierPlan(g, d.e).erreurs.filter((x) => /^I71/.test(x)).join('|');
   };
   test('I71 — le plan porte la prudence qu’on lui donne ; sans elle, celle du seul débutant', () => {
-    expect(decor({ plafond: 0.10, unCran: true, raison: 'debutant' }).p.prudence).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant' });
-    expect(decor(undefined).p.prudence).toEqual({ plafond: 0.10, unCran: false, raison: null });
+    expect(decor({ plafond: 0.10, unCran: true, raison: 'debutant' }).p.prudence).toEqual({ plafond: 0.10, unCran: true, raison: 'debutant', parSeance: false });
+    expect(decor(undefined).p.prudence).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false });
   });
   test('I71 — ⚠️ DISCRIMINANT : un saut de plusieurs crans avec « un cran à la fois », ou un plafond de 15 %, est refusé', () => {
     expect(erreursI71(decor({ plafond: 0.10, unCran: false, raison: null }), { crans: 2, plafond: 0.10 })).toBe('');

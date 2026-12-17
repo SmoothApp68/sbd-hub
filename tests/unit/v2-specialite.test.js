@@ -41,7 +41,9 @@ const VERITE = {
   // 15/12/2026 — la décharge prévue propose « Continuer » d'abord au muscle (carte « Décharge » / « Continuer »)
   'dechargeFacultative': [false, true, false, false, false, false],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
-  'debutantParSeance': [true, false, false, false, false, false]
+  'debutantParSeance': [true, false, false, false, false, false],
+  // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul
+  'serieDePlusEnMix': [false, true, false, false, false, false]
 };
 const lire = (f, chemin) => chemin.split('.').reduce((o, k) => o[k], f);
 

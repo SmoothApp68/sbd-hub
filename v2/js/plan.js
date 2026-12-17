@@ -4174,7 +4174,7 @@
           return x && x.seance === seance.id && x.exercice === slug && x.marche === M.MARCHE_DEGRESSIVE;
         })
       };
-      var marche = M.marcheIsolee(n, zone, phase, place, proposee, c.consigne.palier, deg, sansLourdDe(e, slug, c.consigne));
+      var marche = M.marcheIsolee(n, zone, phase, place, proposee, c.consigne.palier, deg, sansLourdDe(e, slug, c.consigne), objectifDuPlan(e.objectif));
       if (!marche) return;
       // §9.22 (53-2, I39) — « CHANGER DE SCHÉMA » SE TAIT pour un exercice d'un
       // bloc en cours : le bloc fixe déjà son schéma. Le repli et la série de
@@ -4437,7 +4437,7 @@
     var charge = isFinite(palier) && palier > 0;
     var remplacant = M.remplacantAuPlafond(remplacantsDe(e, slug), plafond.charge);
     var objets = {};
-    objets[M.MARCHE_SERIE_DE_PLUS] = charge && !M.estZoneForce(zone) && !!zone && phase !== 'seche' &&
+    objets[M.MARCHE_SERIE_DE_PLUS] = charge && !M.sansSerieDePlus(zone, objectifDuPlan(e.objectif)) && !!zone && phase !== 'seche' &&
       placeDeLExercice(e, slug, phase) === true;
     objets[M.MARCHE_DEGRESSIVE] = charge &&
       M.degressivePossible(conditionsDegressive(e, seance, slug, zone, phase, esc, intentionProfil));
@@ -4650,7 +4650,7 @@
     Object.keys(consignes).forEach(function (slug) {
       var c = consignes[slug];
       if (!c || !c.consigne || !c.compteur || typeof c.compteur.compteur !== 'number') return;
-      if (M.estZoneForce(c.consigne.zone) || !c.consigne.zone) return;
+      if (M.sansSerieDePlus(c.consigne.zone, objectifDuPlan(e.objectif)) || !c.consigne.zone) return;
       // §10 bis (113, 16/10/2026) — au plafond de la salle, la série de plus est la première marche : acceptée, elle
       // revient comme ailleurs, jusqu'au prochain progrès.
       if (!M.serieDePlusActive(slug, jour, c.compteur.compteur, E.marches || [], E.compteurs || [])) return;
@@ -5846,7 +5846,7 @@
       if (sp || carteSp) {
         var zSp = x.consigne ? x.consigne.zone : null;
         if (plan.phase === 'seche') erreurs.push('I23 — ' + nom + ' : une série de plus en sèche');
-        if (Moteur().estZoneForce(zSp)) erreurs.push('I23 — ' + nom + ' : une série de plus en zone force (' + zSp + ')');
+        if (Moteur().sansSerieDePlus(zSp, plan.objectif)) erreurs.push('I23 — ' + nom + ' : une série de plus en zone force (' + zSp + ')');
         if (plan.allegee) erreurs.push('I23 — ' + nom + ' : une série de plus pendant une semaine allégée');
         // Audit du 16/10/2026, 01 #6 — sans zone, l'acceptation n'ajouterait rien : jamais proposée.
         if (!zSp) erreurs.push('I23 — ' + nom + ' : une série de plus sans zone');

@@ -40,7 +40,7 @@ const PROFILS = { plus65: { plus65: true }, debutant: { debutant: true }, forme:
 
 describe('I282 — le schéma Mix → Lourd', () => {
   test('TÉMOIN — une personne ordinaire, en Mix, bloquée : la carte « Passer à 3-5 reps » est posée comme avant', () => {
-    const { e, p } = decorMix({ entrees: { objectif: 'muscle' } });
+    const { e, p } = decorMix({ entrees: { objectif: 'les_deux' } });
     const x = p.exercices[0];
     expect(x.escalier.marche).toBe('schema');
     expect([x.escalier.carte.oui, x.escalier.carte.nouvelle_zone]).toEqual(['Passer à 3-5 reps', 'lourd']);
@@ -48,14 +48,14 @@ describe('I282 — le schéma Mix → Lourd', () => {
   });
   Object.keys(PROFILS).forEach((nom) => {
     test('DISCRIMINANT — ' + nom + ' : aucune carte vers Lourd au 1er déclenchement, aucune erreur', () => {
-      const { e, p } = decorMix({ entrees: Object.assign({ objectif: 'muscle' }, PROFILS[nom]) });
+      const { e, p } = decorMix({ entrees: Object.assign({ objectif: 'les_deux' }, PROFILS[nom]) });
       const x = p.exercices[0];
       expect(x.escalier).toBeNull();                              // ni carte, ni marche : la phrase du compteur reste un fait en tête
       expect(x.entete.compteur).toMatch(/depuis 4 séances/);
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     });
     test(nom + ' : la marche suivante de l\'escalier reste la sienne (2e déclenchement : le repli)', () => {
-      const { e, p } = decorMix({ compteur: 8, entrees: Object.assign({ objectif: 'muscle' }, PROFILS[nom]) });
+      const { e, p } = decorMix({ compteur: 8, entrees: Object.assign({ objectif: 'les_deux' }, PROFILS[nom]) });
       expect(p.exercices[0].escalier.marche).toBe('repli');
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     });
@@ -77,7 +77,7 @@ describe('I282 — le schéma Mix → Lourd', () => {
     expect(M.marcheIsolee(1, 'lourd', 'maintien', null, false, 125, null, true)).toBe(M.MARCHE_SCHEMA);
   });
   test('I282 DISCRIMINANT — un plan qui poserait la carte à une personne protégée est refusé', () => {
-    const { e, p } = decorMix({ entrees: { objectif: 'muscle' } });          // plan ordinaire : la carte est posée
+    const { e, p } = decorMix({ entrees: { objectif: 'les_deux' } });          // plan ordinaire : la carte est posée
     expect(erreurs282(p, e)).toEqual([]);
     ['plus65', 'debutant', 'forme'].forEach((nom) => {
       const lu = erreurs282(p, Object.assign({}, e, PROFILS[nom]));
@@ -115,13 +115,13 @@ function decorBord(entrees) {
 
 describe('la règle de bord (sous 3 reps) MONTE vers 3-5 : moins lourd, elle reste ouverte à tous', () => {
   test('TÉMOIN — une personne ordinaire : la carte est posée', () => {
-    const { e, p } = decorBord({ objectif: 'muscle' });
+    const { e, p } = decorBord({ objectif: 'les_deux' });
     expect(p.exercices[0].escalier.carte.nouvelle_zone).toBe('lourd');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   Object.keys(PROFILS).forEach((nom) => {
     test('DISCRIMINANT — ' + nom + ' : la carte de bord est posée comme avant, I282 ne la refuse pas', () => {
-      const entrees = Object.assign({ objectif: 'muscle' }, PROFILS[nom]);
+      const entrees = Object.assign({ objectif: 'les_deux' }, PROFILS[nom]);
       const { e, p } = decorBord(entrees);
       expect(p.exercices[0].escalier.marche).toBe('schema');
       expect(p.exercices[0].escalier.carte.nouvelle_zone).toBe('lourd');

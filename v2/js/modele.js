@@ -153,14 +153,16 @@
   //   seance      `proteger` { barre, autre } : `charge` (la 1re série ne baisse pas pour un écart de moins d'une rep) · `volume` (on baisse dès le bas
   //               de la zone) · `rien` ; `prudente` (garde 2, rappel « J'ai mal ») ; `protegee` (population protégée)
   //   chauffes    `douces` ; habiletes ; semaineDeForme
+  //   serieDePlusEnMix  vrai pour Muscle seul : la série de plus vaut aussi en Mix (6-8) ; Lourd (3-5) n'en reçoit jamais
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   var RIEN_PROTEGE = Object.freeze({ barre: 'rien', autre: 'rien' });
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
-      testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true });
+      testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true,
+      serieDePlusEnMix: f.serieDePlusEnMix === true });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false };
+  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, menageLourd: 'mix', pause: true, cycles: true, ratios: true, entretienForce: false },
@@ -173,6 +175,8 @@
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: true },
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
       dechargeFacultative: true,
+      // 17/12/2026 (décisions 47, 56, 68, 69) — « toute zone 6-8 en Muscle » : la série de plus vaut en Mix (6-8) pour ce but seulement.
+      serieDePlusEnMix: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, menageLourd: 'hypertrophie', pause: false, cycles: true, ratios: true, entretienForce: false },

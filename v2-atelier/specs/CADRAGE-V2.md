@@ -569,6 +569,8 @@ Question posée : peut-on tirer des 1 221 séances la logique d'entraînement id
 
 ### 3.1 bis Le moteur ne commente jamais l'assiduité — ajout du 10/09/2026
 
+> **AMENDÉ le 12/12/2026 (décision d'Aurélien, 15 h 38, appliquée le 16/12/2026).** Le système peut dire un FAIT d'assiduité (« 3 séances cette semaine »). Il ne commente toujours pas : jamais un reproche, jamais le compte des absences ni la durée d'une absence, jamais une comparaison entre personnes. Un fait n'est écrit que s'il y a quelque chose à dire (jamais « 0 séance » ni un vide), et une pause ne produit aucun texte. Une semaine « tenue » = au moins une séance faite (une seule définition, jamais « séances prévues »). Le texte d'origine ci-dessous reste l'historique de la règle ; là où il dit « rien du tout », lire « aucun commentaire ».
+
 Le §3.1 interdit d'affirmer une causalité sur l'entraînement. **L'assiduité est un cas plus strict encore : le système n'en dit rien du tout.**
 
 **Ce qui a produit cette règle.** En examinant les douze premières semaines des cinq profils, un motif frappant est apparu : un compte avait démarré à plus de 5 séances par semaine active, puis était retombé sous 3. Conclusion tirée trop vite — « un démarrage intense ne dure pas, il ne faut pas le récompenser ». **La vraie cause était extérieure à l'entraînement, dans la vie de la personne.** Elle n'est pas dans la base et n'y sera jamais.

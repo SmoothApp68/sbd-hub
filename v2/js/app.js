@@ -14680,8 +14680,58 @@
     });
   }
 
+  // 17/12/2026 (décision d'Aurélien, T02 Q8 A) — « DÉCHARGER CETTE SEMAINE » : la personne décide, rien n'est demandé sur la raison. Le geste
+  // écrit le MÊME pari de semaine allégée que la carte du coach (`Moteur.fondementDeDechargeAMain`) : le plan, le compteur et les bilans le
+  // lisent déjà. « Annuler » écrit un pari d'annulation ; rien ne s'efface en silence. Pas de geste pendant une séance ouverte.
+  function etatDechargeAMain() {
+    if (seance) return null;
+    return Moteur.dechargeAMain(Moteur.cartesDesParis(parisEscalierConnus()), Moteur.blocsLusPourLaDecharge(local.blocs, profil),
+      jourDuJour(), finsAllegeesConnues(), { intention: profil && profil.intention, phase: Profil.phaseDe(profil), objectif: profil && profil.objectif });
+  }
+  async function ecrireUnPariDeDecharge(fondement) {
+    var pari = {
+      id: uuid(), user_id: idUtilisateur(), module: Moteur.MODULE_ESCALIER, module_version: VERSION_ESCALIER,
+      emise_a: instantDuJour(), exercise_slug: null, grandeur: 'progres', horizon_jours: null,
+      valeur_predite: 1, borne_basse: null, borne_haute: null, fondement: fondement,
+      valeur_observee: null, observee_a: null, set_observe: null
+    };
+    local.predictions = (local.predictions || []).concat([pari]);
+    await Cache.ecrireLot('predictions', [pari]).catch(function () {});
+    await poser({ table: Attente.PREDICTIONS, op: Attente.UPSERT, id: pari.id, depend: pari.id, donnees: pari });
+  }
+  async function decharger() {
+    var e = etatDechargeAMain();
+    if (!e || e.etat !== 'proposer') return;
+    await ecrireUnPariDeDecharge(e.fondement);
+    fermerVoile();
+    rendreProchaineSeance();
+  }
+  async function annulerLaDecharge() {
+    var e = etatDechargeAMain();
+    if (!e || e.etat !== 'active') return;
+    await ecrireUnPariDeDecharge(e.annulation);
+    rendreProchaineSeance();
+  }
+  function ouvrirLaDecharge() {
+    var e = etatDechargeAMain();
+    if (!e || e.etat !== 'proposer') return;
+    Rendu.rendreFeuilleDecharge($('feuille-contenu'), {
+      titre: Moteur.TITRE_DECHARGE_A_MAIN, phrase: e.phrase,
+      garder: Moteur.GARDER_MA_SEMAINE, decharger: Moteur.LIEN_DECHARGE_A_MAIN,
+      surGarder: fermerVoile, surDecharger: decharger
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+  function rendreDechargeAMain() {
+    var e = etatDechargeAMain();
+    Rendu.rendreDechargeAMain($('decharge-a-main'), !e ? null : e.etat === 'active'
+      ? { etat: 'active', phrase: e.bandeau, annuler: Moteur.ANNULER_DECHARGE_A_MAIN, surAnnuler: annulerLaDecharge }
+      : { etat: 'proposer', lien: Moteur.LIEN_DECHARGE_A_MAIN, surOuvrir: ouvrirLaDecharge });
+  }
+
   // 173 (refonte « Vivant ») — « Prochaine séance », en tête de l'accueil : la séance d'aujourd'hui (`laSeanceDAujourdhui`).
   function rendreProchaineSeance() {
+    rendreDechargeAMain();
     var cible = $('prochaine-seance');
     if (!cible) return;
     // Séance en cours : la carte décrit CETTE séance (21/11/2026), jamais la routine qui suit.

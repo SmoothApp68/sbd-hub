@@ -2383,10 +2383,10 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js'],
     par: ['marcheSuivanteBrute'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
-      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'] },
+      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'], 'profil.js': ['lignesDeCeQuiChange'] },
     interditAilleurs: {
       motif: /\b(?:objectif|obj|objectifDe\([^()]*\))\s*[!=]==?\s*'(?:force|muscle|les_deux|forme|calisthenie)'|\[\s*'(?:force|muscle|les_deux|forme|calisthenie)'\s*,\s*'(?:force|muscle|les_deux|forme|calisthenie)'/,
       raison: 'un but comparé à la main : lire `Modele.specialiteDe(objectif)` (la fiche de spécialité)',

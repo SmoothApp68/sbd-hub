@@ -187,7 +187,10 @@ describe('272 — les phrases des écrans', () => {
     expect(c.voir).toBe(false);
   });
   test('« Voir ce qui change » : le tableau du débutant (5 lignes) et la ligne des objectifs', () => {
-    expect(Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans').map((l) => l.quoi)).toEqual(['Montée', 'Série ratée', 'Programme', 'Dégressive', 'Tes records']);
+    expect(Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans', 'force').map((l) => l.quoi)).toEqual(['Montée', 'Série ratée', 'Programme', 'Dégressive', 'Tes records']);
+    // Q13 : la ligne « Programme » n'existe que pour les spécialités à cycles
+    expect(Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans', 'force').find((l) => l.quoi === 'Programme').apres).toBe('Une carte te propose de passer en cycles');
+    expect(Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans', 'muscle').map((l) => l.quoi)).toEqual(['Montée', 'Série ratée', 'Dégressive', 'Tes records']);
     expect(Profil.lignesDeCeQuiChange('1_a_3_ans', '3_a_5_ans')).toEqual([{ quoi: 'Objectifs', avant: '20 % par an', apres: '15 % par an' }]);
     expect(Profil.lignesDeCeQuiChange('3_a_5_ans', 'plus_5_ans')).toEqual([]);
   });

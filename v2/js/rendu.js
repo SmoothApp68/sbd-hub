@@ -9829,9 +9829,9 @@
       var saisie = el('div', 'q-champ-saisie');
       var champ = el('input', 'q-champ-in');
       champ.id = id;
-      champ.type = 'text';
+      champ.type = c.mode === 'date' ? 'date' : 'text';
       champ.value = c.valeur === null || c.valeur === undefined ? '' : c.valeur;
-      champ.setAttribute('inputmode', c.mode === 'decimal' ? 'decimal' : 'numeric');
+      if (c.mode !== 'date') champ.setAttribute('inputmode', c.mode === 'decimal' ? 'decimal' : 'numeric');
       champ.setAttribute('autocomplete', 'off');
       champ.setAttribute('enterkeyhint', 'done');
       saisie.appendChild(champ);

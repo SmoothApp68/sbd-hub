@@ -19375,7 +19375,7 @@
     });
   }
   function ouvrirCeQuiChangeDuNiveau(a) {
-    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a.de, a.vers), surFermer: fermerVoile });
+    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a.de, a.vers, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
     ouvrirVoile($('feuille-seance'));
   }
   // « Annuler » : l'ancienne valeur revient, le choix est daté (il prime six mois), `debutant_fin` n'est pas touché ; un fait remplace la carte.
@@ -19813,6 +19813,7 @@
       seancesDuDossier: seances,
       estProgramme: (local.blocs || []).some(function (b) { return b && b.dossier === dossier; }),
       carnet: Moteur.coachSeTait(p.intention),
+      debutant: Profil.estDebutant(p),         // Q13 : pas de cycles tant que le niveau est débutant
       dejaVue: Profil.carteCyclesDejaVue(p)   // 137 : le refus vaut pour CE programme (MOTEUR §9.22)
     });
     return affichee ? { dossier: dossier, seances: seances } : null;

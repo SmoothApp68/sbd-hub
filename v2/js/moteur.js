@@ -13686,7 +13686,7 @@
 
   // ── 194-1 — LA MOBILITÉ EN FIN DE SÉANCE (MOTEUR §9.31) ───────────────────────────────────────────────────────────────
   // UNE table, ici : zone raide -> étirements tenus (fin de séance), mobilité en mouvement (avant), muscles que la séance
-  // doit avoir travaillés pour que la zone passe en premier, exercices du jour qu'elle sert, zone à ménager qui lui répond.
+  // doit avoir travaillés pour que la zone passe en premier, exercices du jour qu'elle sert.
   // Les clés sont celles du CHECK de `profiles.zones_raides` (v2_124). Aucun étirement tenu AVANT la charge (invariant I94).
   var ZONES_RAIDES = Object.freeze(['chevilles', 'hanches', 'ischios', 'quadriceps', 'epaules', 'haut_du_dos']);
   var MOBILITE_CIBLE_MIN = 10;          // les minutes de la semaine où le gain plafonne (Ingram et coll. 2025, par groupe musculaire : au-delà de 10 min par semaine, rien de plus)

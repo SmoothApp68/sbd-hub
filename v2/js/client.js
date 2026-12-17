@@ -13,6 +13,30 @@
   // l'endroit où vit la session.
   var CLE_AUTH = 'th-v2-auth';
 
+  // 17/12/2026 — UNE LECTURE QUI PEND NE BLOQUE PLUS L'APP POUR TOUJOURS. Un wifi qui s'associe sans donner d'accès ne fait pas
+  // échouer `fetch`, il le fait PENDRE ; or l'entrée attend ses premières lectures avant de synchroniser, et un retour du réseau ne
+  // rouvre rien (mesuré au banc : 0 requête de plus 8 s après le retour). Les LECTURES (GET, HEAD) sont donc coupées si la réponse
+  // n'arrive pas en `DELAI_LECTURE_MS` — le délai court jusqu'à l'ARRIVÉE de la réponse, pas jusqu'à la fin du corps : une grosse
+  // première synchronisation, lente mais vivante, n'est pas coupée. Les ÉCRITURES (la file d'envoi, les fonctions Edge, le jeton)
+  // ne sont pas touchées : une écriture coupée puis rejouée peut partir deux fois, c'est une autre décision.
+  var DELAI_LECTURE_MS = 20000;
+  function fetchBorne(entree, init) {
+    var methode = String((init && init.method) || (entree && entree.method) || 'GET').toUpperCase();
+    if ((methode !== 'GET' && methode !== 'HEAD') || typeof racine.AbortController === 'undefined') return racine.fetch(entree, init);
+    var controle = new racine.AbortController();
+    var amont = (init && init.signal) || (entree && entree.signal) || null;
+    if (amont) {
+      if (amont.aborted) controle.abort();
+      else amont.addEventListener('abort', function () { controle.abort(); });
+    }
+    var minuteur = racine.setTimeout(function () { controle.abort(); }, DELAI_LECTURE_MS);
+    var suite = Object.assign({}, init || {}, { signal: controle.signal });
+    return racine.fetch(entree, suite).then(
+      function (r) { racine.clearTimeout(minuteur); return r; },
+      function (e) { racine.clearTimeout(minuteur); throw e; }
+    );
+  }
+
   function obtenir() {
     if (instance) return instance;
     if (typeof racine.supabase === 'undefined' || !racine.supabase.createClient) {
@@ -20,6 +44,7 @@
     }
     var cfg = racine.THConfig;
     instance = racine.supabase.createClient(cfg.URL, cfg.CLE_PUBLISHABLE, {
+      global: { fetch: fetchBorne },
       auth: {
         // Session persistée : l'app doit rester connectée après fermeture.
         persistSession: true,
@@ -31,5 +56,5 @@
     return instance;
   }
 
-  racine.THClient = { obtenir: obtenir, CLE_AUTH: CLE_AUTH };
+  racine.THClient = { obtenir: obtenir, CLE_AUTH: CLE_AUTH, fetchBorne: fetchBorne, DELAI_LECTURE_MS: DELAI_LECTURE_MS };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -257,6 +257,21 @@ describe('le rendu : les puces s’ouvrent juste sous la réponse, dans la même
     expect(surChoix).toEqual([['dureeMoins', 45]]);
   });
 
+  test('questionnaire « Toi » : la date de naissance est un champ date (jour, mois, année), le poids reste un champ texte', () => {
+    const c = cible();
+    const saisies = [];
+    const v = Q.vueDe('toi', { rep: Object.assign(Q.reponsesInitiales({}, {}), { naissance: '1997-10-28', taille: 182 }), aDesSeances: true });
+    R().rendreQuestionnaire(c, v, { surChoix: () => {}, surContinuer: () => {}, surRetour: () => {}, surPlusTard: () => {}, surLigne: () => {},
+      surChanger: () => {}, surSaisie: (cle, t) => { saisies.push([cle, t]); return null; } });
+    const naissance = c.querySelector('#q-champ-naissance');
+    expect(naissance.type).toBe('date');
+    expect(naissance.value).toBe('1997-10-28');
+    expect(c.querySelector('#q-champ-taille').type).toBe('text');
+    naissance.value = '1990-05-12';
+    naissance.dispatchEvent(new window.Event('input'));
+    expect(saisies).toEqual([['naissance', '1990-05-12']]);
+  });
+
   test('questionnaire : sans « Moins », la colonne est celle d’avant (quatre réponses, aucune puce dedans)', () => {
     const c = cible();
     const v = Q.vueDe('temps', { rep: Object.assign(Q.reponsesInitiales({}, {}), { temps: 'marge' }), aDesSeances: true, faits: { dureeMin: 75 } });

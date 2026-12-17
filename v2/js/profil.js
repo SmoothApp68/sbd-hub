@@ -1453,12 +1453,11 @@
   //     « maintien », `phaseDe`). `phase_confirmee_le` : à CHAQUE réponse sur la
   //     phase, changée ou non — c'est la date que lira le rappel de phase
   //     (60-2b). « Je ne sais pas » écrit une phase VIDE (QUESTIONNAIRE §3, 60-2c).
-  //   · L'ANNÉE ne réécrit `date_naissance` que si elle change : le 1er
-  //     janvier de l'année tapée. Une date complète déjà saisie est gardée.
+  //   · `date_naissance` (la date COMPLÈTE, AAAA-MM-JJ, jamais un jour inventé) ne s'écrit que si elle change.
   //   · `fait: true` pose `questionnaire_fait_le`.
   //
   // `entrees` : `{ historique_declare, anciennete, seances_par_semaine,
-  // duree_seance_min, sexe, annee_naissance, taille_cm, objectif, phase,
+  // duree_seance_min, sexe, date_naissance, taille_cm, objectif, phase,
   // priorites, temps_reponse, materiel, rythme_progression, intention, fait }`,
   // tous facultatifs. `maintenant` : l'horloge, passée pour les tests.
   function preparerChamps(profil, entrees, maintenant) {
@@ -1487,11 +1486,9 @@
     var taille = present(e.taille_cm) ? tailleValide(e.taille_cm) : null;
     if (taille !== null && differe('taille_cm', taille)) sortie.taille_cm = taille;
 
-    if (present(e.annee_naissance)) {
-      var an = entierDans(e.annee_naissance, 1000, 9999);
-      var avant = p.date_naissance ? Number(String(p.date_naissance).slice(0, 4)) : null;
-      var jour = an !== null ? naissanceValide(an + '-01-01', maintenant instanceof Date ? maintenant : new Date()) : null;
-      if (jour !== null && avant !== an) sortie.date_naissance = jour;
+    if (present(e.date_naissance)) {
+      var jour = naissanceValide(String(e.date_naissance), maintenant instanceof Date ? maintenant : new Date());
+      if (jour !== null && differe('date_naissance', jour)) sortie.date_naissance = jour;
     }
 
     if (present(e.objectif) && dansLaListe(OBJECTIFS, e.objectif) && differe('objectif', e.objectif)) {

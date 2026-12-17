@@ -103,7 +103,7 @@ describe('60-2a — la préparation des champs (une fois, pour le questionnaire 
 
   test('une valeur hors liste ou hors bornes ne part pas (un 23514 retenterait le profil ENTIER sans fin)', () => {
     expect(prep({}, { objectif: 'gagner', temps_reponse: 'toujours', historique_declare: 'peut-etre',
-      materiel: 'garage', taille_cm: 99, seances_par_semaine: 15, duree_seance_min: 9, annee_naissance: 2026 })).toEqual({});
+      materiel: 'garage', taille_cm: 99, seances_par_semaine: 15, duree_seance_min: 9, date_naissance: '2099-01-01' })).toEqual({});
   });
 
   describe('l’objectif', () => {
@@ -151,17 +151,19 @@ describe('60-2a — la préparation des champs (une fois, pour le questionnaire 
     });
   });
 
-  describe('l’année de naissance', () => {
-    test('une année nouvelle écrit le 1er janvier de cette année', () => {
-      expect(prep({}, { annee_naissance: 1997 })).toEqual({ date_naissance: '1997-01-01' });
-      expect(prep({ date_naissance: '1990-05-12' }, { annee_naissance: 1997 })).toEqual({ date_naissance: '1997-01-01' });
+  describe('la date de naissance', () => {
+    test('une date nouvelle s’écrit COMPLÈTE, jamais un jour inventé', () => {
+      expect(prep({}, { date_naissance: '1997-10-28' })).toEqual({ date_naissance: '1997-10-28' });
+      expect(prep({ date_naissance: '1990-05-12' }, { date_naissance: '1997-10-28' })).toEqual({ date_naissance: '1997-10-28' });
     });
-    test('DISCRIMINANT : la même année GARDE la date complète déjà saisie (aurel_br : 1997-10-28)', () => {
-      expect(prep({ date_naissance: '1997-10-28' }, { annee_naissance: 1997 })).toEqual({});
+    test('DISCRIMINANT : la même date n’écrit rien (aurel_br : 1997-10-28)', () => {
+      expect(prep({ date_naissance: '1997-10-28' }, { date_naissance: '1997-10-28' })).toEqual({});
     });
-    test('une année absurde ne part pas', () => {
-      expect(prep({}, { annee_naissance: 1850 })).toEqual({});
-      expect(prep({}, { annee_naissance: 2026 })).toEqual({});
+    test('une date absurde ne part pas, une année seule non plus (plus de 1er janvier fabriqué)', () => {
+      expect(prep({}, { date_naissance: '1850-01-01' })).toEqual({});
+      expect(prep({}, { date_naissance: '2099-01-01' })).toEqual({});
+      expect(prep({}, { date_naissance: '1997' })).toEqual({});
+      expect(prep({}, { annee_naissance: 1997 })).toEqual({});
     });
   });
 
@@ -405,13 +407,13 @@ describe('60-2a — ce que chaque écran ÉCRIT', () => {
   test('187 (A5) — « Une série récente ? » n’écrit rien en base (la charge de départ part avec les routines)', () => {
     expect(ecrit('recente', { rec_sq_kg: 100, rec_sq_reps: 6 })).toEqual({ champs: {}, pesee: null });
   });
-  test('4 → sexe, année, taille ET la pesée, à part', () => {
-    const r = ecrit('toi', { sexe: 'homme', annee: 1997, taille: 182, poids: 98.4 }, {}, { pesees: [{ date: '2026-09-20', poids_kg: 98 }] });
-    expect(r.champs).toEqual({ sexe: 'homme', date_naissance: '1997-01-01', taille_cm: 182 });
+  test('4 → sexe, date de naissance, taille ET la pesée, à part', () => {
+    const r = ecrit('toi', { sexe: 'homme', naissance: '1997-10-28', taille: 182, poids: 98.4 }, {}, { pesees: [{ date: '2026-09-20', poids_kg: 98 }] });
+    expect(r.champs).toEqual({ sexe: 'homme', date_naissance: '1997-10-28', taille_cm: 182 });
     expect(r.pesee).toEqual({ date: '2026-10-07', poids_kg: 98.4 });
   });
-  test('4 : le poids inchangé n’écrit pas de pesée, l’année inchangée garde la date complète', () => {
-    const r = ecrit('toi', { annee: 1997, taille: 182, poids: 98 }, { date_naissance: '1997-10-28', taille_cm: 182 },
+  test('4 : le poids inchangé n’écrit pas de pesée, la date inchangée n’écrit rien', () => {
+    const r = ecrit('toi', { naissance: '1997-10-28', taille: 182, poids: 98 }, { date_naissance: '1997-10-28', taille_cm: 182 },
       { pesees: [{ date: '2026-09-20', poids_kg: 98 }] });
     expect(r).toEqual({ champs: {}, pesee: null });
   });
@@ -451,7 +453,7 @@ describe('60-2a — ce que chaque écran ÉCRIT', () => {
   test('toute colonne écrite passe la liste blanche du profil', () => {
     const tout = [
       ecrit('anciennete', choisi({}, 'depuis', 'commence')), ecrit('salle', { materiel: 'salle_basique', halteresMax: 40, halteresPas: 2 }),
-      ecrit('toi', { sexe: 'femme', annee: 1990, taille: 170 }), ecrit('but', { objectif: 'muscle', phase: 'seche' }),
+      ecrit('toi', { sexe: 'femme', naissance: '1990-05-12', taille: 170 }), ecrit('but', { objectif: 'muscle', phase: 'seche' }),
       ecrit('priorites', { priorites: ['dos'] }), ecrit('temps', { temps: 'max', materiel: 'maison_equipee', duree: 60 }),
       ecrit('coach', { coach: 'prudent' }), ecrit('recap', {})];
     tout.forEach((r) => expect(Profil.champsEcrits(r.champs)).toEqual(r.champs));
@@ -468,7 +470,7 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
     expect(rep.programme).toBeNull();
     delete rep.programme;
     expect(rep).toEqual({
-      entretien: [], historique: 'import', anciennete: '3_a_5_ans', depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', annee: 1997,
+      entretien: [], historique: 'import', anciennete: '3_a_5_ans', depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', naissance: '1997-10-28',
       taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max', volume: null,
       materiel: 'salle_complete', plusPetitDisque: null, disquesAbsents: null, barreKg: null, barreTraction: null,
       dep_tractions: null, dep_pompes: null, dep_dips: null, dep_pistol: null,
@@ -605,6 +607,11 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(lu('rec_sq_reps', '6')).toEqual({ valeur: 6, erreur: null });
     expect(lu('rec_sq_reps', '5,5').valeur).toBeNull();
     expect(lu('rec_sq_reps', '').valeur).toBeNull();
+    // La date de naissance se lit COMPLÈTE (AAAA-MM-JJ, le champ date) ; une année seule n'est pas une date.
+    expect(lu('naissance', '1997-10-28')).toEqual({ valeur: '1997-10-28', erreur: null });
+    expect(lu('naissance', '1997')).toEqual({ valeur: null, erreur: 'Une date de naissance plausible.' });
+    expect(lu('naissance', '2099-01-01').valeur).toBeNull();
+    expect(lu('naissance', '')).toEqual({ valeur: null, erreur: null });
     // DISCRIMINANT — une charge SANS ses reps n'est pas une série : rien n'est retenu.
     expect(Q.seriesRecentes({ rec_sq_kg: 100 })).toEqual([]);
     expect(Q.seriesRecentes({ rec_sq_kg: 100, rec_sq_reps: 6, rec_co_kg: 82.5, rec_co_reps: 8 })).toEqual([
@@ -621,12 +628,12 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(Q.DEPUIS.map((o) => o.cle).filter((c) => c !== 'commence')).toEqual(Profil.ANCIENNETES.map((a) => a.cle));
   });
 
-  test('toi : les libellés du profil, l’ANNÉE (pas l’âge), les phrases au futur', () => {
+  test('toi : les libellés du profil, la DATE de naissance (pas l’âge), les phrases au futur', () => {
     const v = vue('toi');
     expect(blocs(v, 'puces')[0].options.map((o) => o.libelle)).toEqual(['Homme', 'Femme', 'Non précisé']);
     const champs = blocs(v, 'champs')[0].champs;
-    expect(champs.map((c) => c.libelle)).toEqual(['Année de naissance', 'Taille', 'Poids']);
-    // 116 (audit du 16/10/2026, 03 #9) : la taille n'a aucun lecteur, la phrase ne le promet plus ; 191 : l'année en a un (la prudence de montée).
+    expect(champs.map((c) => c.libelle)).toEqual(['Date de naissance', 'Taille', 'Poids']);
+    // 116 (audit du 16/10/2026, 03 #9) : la taille n'a aucun lecteur, la phrase ne le promet plus ; 191 : la date en a un (la prudence de montée).
     expect(champs[0].aide).toBe('Elle règle la prudence de tes montées de charge, jamais ta charge de départ.');
     expect(champs[1].aide).toBe('Je ne m’en sers pas pour l’instant.');
     expect(champs[2].aide).toBe('Tractions, dips et pompes, et ta force rapportée à ton poids.');
@@ -634,11 +641,11 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
   });
 
   test('toi : les champs montrent ce qui est connu, le poids avec sa virgule, et ce qui est TAPÉ d’abord', () => {
-    const rep = Object.assign(Q.reponsesInitiales({}, {}), { annee: 1997, taille: 182, poids: 98.4 });
+    const rep = Object.assign(Q.reponsesInitiales({}, {}), { naissance: '1997-10-28', taille: 182, poids: 98.4 });
     const champs = blocs(vue('toi', { rep }), 'champs')[0].champs;
-    expect(champs.map((c) => c.valeur)).toEqual(['1997', '182', '98,4']);
+    expect(champs.map((c) => c.valeur)).toEqual(['1997-10-28', '182', '98,4']);
     const tape = blocs(vue('toi', { rep, textes: { poids: '98,', taille: '' } }), 'champs')[0].champs;
-    expect(tape.map((c) => c.valeur)).toEqual(['1997', '', '98,']);
+    expect(tape.map((c) => c.valeur)).toEqual(['1997-10-28', '', '98,']);
     const erreur = blocs(vue('toi', { rep, erreurs: { taille: 'Une taille entre 100 et 250 cm.' } }), 'champs')[0].champs;
     expect(erreur[1].erreur).toBe('Une taille entre 100 et 250 cm.');
   });
@@ -1077,14 +1084,15 @@ describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existan
     expect(court({ aDesSeances: true, historique: 'import', aDesRoutines: true })).toContain('toi');
     const v = Q.vueDe('toi', { rep: Q.reponsesInitiales({}, {}), court: true, aDesSeances: false });
     const champs = v.blocs.filter((b) => b.type === 'champs')[0].champs;
-    expect(champs.map((c) => c.cle)).toEqual(['annee']);
+    expect(champs.map((c) => c.cle)).toEqual(['naissance']);
+    expect(champs[0].mode).toBe('date');
     expect(champs[0].aide).toBe('Elle règle la prudence de tes montées de charge, jamais ta charge de départ.');
     expect(v.blocs.some((b) => b.type === 'puces')).toBe(false);   // ni sexe, ni taille, ni poids
   });
-  test('l’année seule écrit la date de naissance — et rien d’autre : ni sexe, ni taille, ni pesée', () => {
-    const rep = Object.assign(Q.reponsesInitiales({}, {}), { annee: 1990, sexe: 'homme', taille: 180, poids: 80 });
+  test('la date de naissance seule s’écrit — et rien d’autre : ni sexe, ni taille, ni pesée', () => {
+    const rep = Object.assign(Q.reponsesInitiales({}, {}), { naissance: '1990-05-12', sexe: 'homme', taille: 180, poids: 80 });
     const e = Q.champsDeLEcran('toi', rep, {}, { pesees: [], jour: '2026-11-26', maintenant: new Date('2026-11-26T08:00:00Z'), court: true });
-    expect(e.champs).toEqual({ date_naissance: '1990-01-01' });
+    expect(e.champs).toEqual({ date_naissance: '1990-05-12' });
     expect(e.pesee).toBeNull();
   });
   test('l’objectif est facultatif en court : « Continuer » allumé sans réponse, sans phase ni « garder » ; il n’écrit que l’objectif', () => {

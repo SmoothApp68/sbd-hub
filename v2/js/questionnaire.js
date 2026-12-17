@@ -164,11 +164,6 @@
     return p.intention === 'entretien' ? 'carnet' : Profil().rythmeDe(p);
   }
 
-  function anneeDe(dateNaissance) {
-    var m = /^(\d{4})-/.exec(String(dateNaissance || ''));
-    return m ? Number(m[1]) : null;
-  }
-
   // La phase telle qu'on la RELIT à l'écran. « Je ne sais pas » écrit le vide (60-2c) : une phase
   // vide AVEC une date de confirmation est une réponse, « Je ne sais pas » — sans elle, rouvrir le
   // questionnaire la ferait passer pour « jamais répondu » et « Continuer » resterait éteint.
@@ -216,7 +211,7 @@
       seances: nul(p.seances_par_semaine),
       duree: nul(p.duree_seance_min),
       sexe: nul(p.sexe),
-      annee: anneeDe(p.date_naissance),
+      naissance: nul(p.date_naissance),
       taille: nul(p.taille_cm),
       poids: nul(c.poids),
       objectif: nul(p.objectif),
@@ -365,10 +360,10 @@
     var entrees = null, pesee = null, extra = {};
     if (id === ANCIENNETE) entrees = { anciennete: r.anciennete, historique_declare: r.historique };
     else if (id === TOI && c.court) {
-      // Lot 5 : l'écran court ne montre que l'année — il n'écrit ni le sexe, ni la taille, ni une pesée qu'il n'a pas posés.
-      entrees = { annee_naissance: r.annee };
+      // Lot 5 : l'écran court ne montre que la date de naissance — il n'écrit ni le sexe, ni la taille, ni une pesée qu'il n'a pas posés.
+      entrees = { date_naissance: r.naissance };
     } else if (id === TOI) {
-      entrees = { sexe: r.sexe, annee_naissance: r.annee, taille_cm: r.taille };
+      entrees = { sexe: r.sexe, date_naissance: r.naissance, taille_cm: r.taille };
       pesee = Poids().peseeAEcrire(c.pesees, r.poids, c.jour);
     } else if (id === BUT && c.court) {
       entrees = { objectif: r.objectif };   // sans la phase (le coach la compte « maintien ») ni « Et tu veux aussi en garder ? »
@@ -490,9 +485,9 @@
     return r;
   }
 
-  // Un champ tapé (l'année, la taille, le poids) lu en nombre. `lireNombre` est
+  // Un champ tapé (la date de naissance, la taille, le poids) lu en nombre. `lireNombre` est
   // passée (le lecteur unique des nombres tapés, `modele.js`, vit chez l'écran) ;
-  // `aujourdhui` borne l'année. Rend `{ valeur, erreur }` : un champ vide n'est
+  // `aujourdhui` borne la date. Rend `{ valeur, erreur }` : un champ vide n'est
   // pas une erreur (tout est facultatif), un nombre hors bornes n'est pas une
   // réponse — la phrase le dit, et la valeur reste `null`. Les bornes sont celles
   // du Profil et de la base, jamais d'autres.
@@ -516,9 +511,10 @@
       var dv = n !== null && Math.floor(n) === n && n >= 0 && n <= bm ? n : null;
       return { valeur: dv, erreur: dv === null ? 'Un nombre entre 0 et ' + bm + '.' : null };
     }
-    if (cle === 'annee') {
-      var annee = n !== null && Math.floor(n) === n && P.naissanceValide(n + '-01-01', aujourdhui) !== null ? n : null;
-      return { valeur: annee, erreur: annee === null ? 'Une année de naissance plausible.' : null };
+    if (cle === 'naissance') {
+      // La date COMPLÈTE (le champ date rend AAAA-MM-JJ) : la même validation que la feuille du Profil, jamais un jour inventé.
+      var naissance = P.naissanceValide(t, aujourdhui);
+      return { valeur: naissance, erreur: naissance === null ? 'Une date de naissance plausible.' : null };
     }
     if (cle === 'taille') {
       var taille = n === null ? null : P.tailleValide(n);
@@ -790,18 +786,18 @@
     };
   }
 
-  var AIDE_ANNEE = 'Elle règle la prudence de tes montées de charge, jamais ta charge de départ.';
+  var AIDE_NAISSANCE = 'Elle règle la prudence de tes montées de charge, jamais ta charge de départ.';
   function ecranToi(etat) {
     var rep = etat.rep, erreurs = etat.erreurs || {};
-    // Lot 5, n° 1 : en parcours court, l'année seule (sa phrase d'aide dit à quoi elle sert). Le sexe, la taille et le poids attendent le questionnaire complet.
+    // Lot 5, n° 1 : en parcours court, la date de naissance seule (sa phrase d'aide dit à quoi elle sert). Le sexe, la taille et le poids attendent le questionnaire complet.
     if (etat.court) {
       return {
         id: TOI, etape: 'Toi · facultatif',
         titre: 'Qui es-tu ?',
         voix: null,
         blocs: [{ type: 'champs', champs: [
-          { cle: 'annee', libelle: 'Année de naissance', unite: null, mode: 'numeric',
-            valeur: texteDe(etat, 'annee', rep.annee), erreur: erreurs.annee || null, aide: AIDE_ANNEE }
+          { cle: 'naissance', libelle: 'Date de naissance', unite: null, mode: 'date',
+            valeur: texteDe(etat, 'naissance', rep.naissance), erreur: erreurs.naissance || null, aide: AIDE_NAISSANCE }
         ] }]
       };
     }
@@ -812,11 +808,11 @@
       blocs: [
         { type: 'puces', cle: 'sexe', valeur: rep.sexe, options: Profil().SEXES },
         { type: 'champs', champs: [
-          { cle: 'annee', libelle: 'Année de naissance', unite: null, mode: 'numeric',
-            valeur: texteDe(etat, 'annee', rep.annee), erreur: erreurs.annee || null,
-            // 116 (audit du 16/10/2026, 03 #9), puis 191 (30/10/2026) : l'année a un lecteur — la prudence de montée
+          { cle: 'naissance', libelle: 'Date de naissance', unite: null, mode: 'date',
+            valeur: texteDe(etat, 'naissance', rep.naissance), erreur: erreurs.naissance || null,
+            // 116 (audit du 16/10/2026, 03 #9), puis 191 (30/10/2026) : la date a un lecteur — la prudence de montée
             // (`THMoteur.prudenceDeMontee`, QUESTIONNAIRE §1.3). Elle ne change JAMAIS la charge de départ : la phrase le dit.
-            aide: AIDE_ANNEE },
+            aide: AIDE_NAISSANCE },
           { cle: 'taille', libelle: 'Taille', unite: 'cm', mode: 'numeric',
             valeur: texteDe(etat, 'taille', rep.taille), erreur: erreurs.taille || null,
             aide: 'Je ne m’en sers pas pour l’instant.' },

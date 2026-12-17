@@ -160,7 +160,7 @@
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, cardioAuProgramme: f.cardioAuProgramme === true });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
@@ -186,13 +186,15 @@
       programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: false },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
-      // 17/12/2026 (Aurélien) — le cardio fait partie du programme : au bilan, il n'est pas une catégorie à part.
-      cardioAuProgramme: true })),
+      // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.
+      categoriesPrincipales: ['force', 'sorties', 'sports', 'mobilite'] })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
       programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
-      seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true })),
+      seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true,
+      // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.
+      categoriesPrincipales: ['force', 'figures'] })),
     sans_reponse: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: true },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
@@ -204,6 +206,28 @@
     return typeof objectif === 'string' && objectif !== 'sans_reponse' && Object.prototype.hasOwnProperty.call(SPECIALITES, objectif) ? objectif : 'sans_reponse';
   }
   function specialiteDe(objectif) { return SPECIALITES[cleDeSpecialite(objectif)]; }
+  // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
+  // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
+  // de noms) ; ce qui est PRINCIPAL pour une personne se lit dans la fiche de spécialité (`categoriesPrincipales`), pour son objectif
+  // ET pour ses objectifs en entretien. Le bilan lit ces deux fonctions : une catégorie hors objectif a sa page (`faits.activitesHorsObjectif`)
+  // et ne prend pas de place au premier plan des médailles ; aucun cas à part pour le cardio.
+  //   force (nature force) · sorties (cardio, mesure distance_temps : course, vélo, randonnée, natation…) · sports (cardio, mesure temps :
+  //   escalade, tennis, boxe…) · figures (habileté : front lever, muscle-up…) · mobilité (yoga, étirements, pilates).
+  var CATEGORIES_D_ACTIVITE = Object.freeze(['force', 'sorties', 'sports', 'figures', 'mobilite']);
+  function categorieDActivite(exo) {
+    var n = exo && exo.nature;
+    if (n === 'cardio') return exo.mesure === 'distance_temps' ? 'sorties' : 'sports';
+    if (n === 'habilete') return 'figures';
+    if (n === 'mobilite') return 'mobilite';
+    return 'force';
+  }
+  function categoriesPrincipalesDe(objectifs) {
+    var sortie = [];
+    (Array.isArray(objectifs) && objectifs.length ? objectifs : [null]).forEach(function (o) {
+      specialiteDe(o).categoriesPrincipales.forEach(function (k) { if (sortie.indexOf(k) < 0) sortie.push(k); });
+    });
+    return sortie;
+  }
   // LA lecture que le plan applique aux séries validées de la séance en cours : la séance entière à zéro (charge connue > 0), sinon le zéro partiel.
   function zeroDeSeance(series, opt) {
     var z = seanceAZero(series);
@@ -4289,6 +4313,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
+    CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
     restPauseDe: restPauseDe,

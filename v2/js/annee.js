@@ -379,7 +379,7 @@
       var premier = (md.medailles || []).map(function (x) {
         var n = M().nomParle(x.exercice), libelle = LIBELLES_DE_NIVEAU[M().NIVEAUX_DES_MEDAILLES.indexOf(x.niveau)];
         return { niveau: x.niveau, niveauLibelle: libelle, code: codeDeLExercice(x.exercice), nom: M().majuscule(n.toLowerCase()),
-                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps }), jour: M().jourDit(x.jour) };
+                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }), jour: M().jourDit(x.jour) };
       });
       // Gauche, centre, droite : argent · or · bronze (l'or au centre) ; un niveau absent laisse la place aux autres.
       var rang = { argent: 0, or: 1, bronze: 2 };

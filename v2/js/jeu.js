@@ -1,4 +1,4 @@
-// v2/js/jeu.js — le jeu V1 (JEU-V1.md) : la série de semaines et ses gels,
+// v2/js/jeu.js — le jeu V1 (JEU-V1.md) : les semaines actives (le fil qui monte),
 // les sept muscles, l'XP et le niveau global, les succès, les titres, les
 // cadres, le plus proche.
 //
@@ -12,8 +12,7 @@
 // ont chacun leur définition (`modele.js`, `semaine.js`) : ce module les
 // APPELLE, il ne les recopie pas.
 //
-// Tout se recalcule depuis l'historique ; rien n'est stocké — les gels non
-// plus, leur règle est une fonction pure des semaines.
+// Tout se recalcule depuis l'historique ; rien n'est stocké.
 //
 // Pur : ni horloge (le jour arrive dans `entree.aujourdhui`), ni DOM, ni
 // réseau, ni stockage. La référence est `tests/unit/fixtures/jeu_ref.py` ; ses
@@ -45,9 +44,6 @@
   var PLAFOND = ORDRE_DES_MUSCLES.length * PLAFOND_MUSCLE + POIDS_XP * XP_DU_PLAFOND;  // 72 500
   var K_NIVEAU = PLAFOND / (NIVEAU_MAX * NIVEAU_MAX);                                     // 7,25
   var PAS_OMEGA = PLAFOND / 10;                                                           // 7 250
-
-  // §2 — les gels : à 12, puis tous les 26 semaines actives ; deux au plus.
-  var PREMIER_GEL = 12, PAS_GEL = 26, GELS_MAX = 2;
 
   // §5 — rareté → points, et son rang (pour les cadres).
   var RARETES = {
@@ -118,48 +114,23 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jourLocal(d) { return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
 
-  // ── §2 La série de semaines et les gels ──────────────────────────────────
+  // ── §2 Les semaines actives : le fil qui monte ───────────────────────────
   //
-  // Les semaines avancent de lundi en lundi par `decalerSemaine` (dates
-  // locales), jamais de 7 × 24 h : au changement d'heure, le lundi suivant
-  // tomberait à 01:00 ou le dimanche à 23:00.
+  // UNE seule notion : une semaine est active si une séance terminée y a son début (lundi 00:00 au dimanche 23:59,
+  // heure locale). Le fil les compte, il ne retombe JAMAIS : une semaine vide le met en pause, rien d'autre
+  // (décision 80, confirmée par Aurélien le 17/12/2026 ; plus de gels, plus de « meilleure série », plus de remise à 0).
+  // Le lundi d'une séance vient de `Semaine.bornesSemaine` (dates locales, jamais 7 × 24 h : au changement d'heure, le
+  // lundi suivant tomberait à 01:00 ou le dimanche à 23:00).
   function semaines(entree, Semaine) {
-    var actives = {}, lundis = [];
+    var actives = {}, n = 0;
     (entree.seances || []).forEach(function (s) {
       if (!s || !s.debut) return;                      // une séance sans début lisible est ignorée
       var b = Semaine.bornesSemaine(s.debut);
       if (!b) return;
       var cle = jourLocal(b.lundi);
-      if (!possede(actives, cle)) { actives[cle] = true; lundis.push(b.lundi); }
+      if (!possede(actives, cle)) { actives[cle] = true; n += 1; }
     });
-    if (!lundis.length) {
-      return { actives: 0, serie: 0, meilleure: 0, reserve: 0, gelsGagnes: 0, gelsUtilises: [], prochainGel: PREMIER_GEL };
-    }
-    lundis.sort(function (a, b) { return a.getTime() - b.getTime(); });
-    var semaineDuJour = Semaine.bornesSemaine(entree.aujourdhui).lundi;
-    var derniere = lundis[lundis.length - 1];
-    var fin = derniere.getTime() > semaineDuJour.getTime() ? derniere : semaineDuJour;
-
-    var serie = 0, meilleure = 0, reserve = 0, gagnes = 0, utilises = [];
-    for (var lundi = lundis[0]; lundi.getTime() <= fin.getTime(); lundi = Semaine.decalerSemaine(lundi, 1).lundi) {
-      var cle = jourLocal(lundi);
-      if (possede(actives, cle)) {
-        serie += 1;
-        var gagne = serie === PREMIER_GEL || (serie > PREMIER_GEL && (serie - PREMIER_GEL) % PAS_GEL === 0);
-        if (gagne && reserve < GELS_MAX) { reserve += 1; gagnes += 1; }
-      } else if (lundi.getTime() < semaineDuJour.getTime()) {
-        // Ni la semaine d'aujourd'hui ni les suivantes ne sont manquées.
-        if (reserve > 0 && serie > 0) { reserve -= 1; utilises.push(cle); }
-        else serie = 0;
-      }
-      meilleure = Math.max(meilleure, serie);
-    }
-    var prochain;
-    if (reserve >= GELS_MAX) prochain = null;
-    else if (serie < PREMIER_GEL) prochain = PREMIER_GEL - serie;
-    else prochain = PAS_GEL - (serie - PREMIER_GEL) % PAS_GEL;
-    return { actives: lundis.length, serie: serie, meilleure: meilleure, reserve: reserve, gelsGagnes: gagnes,
-             gelsUtilises: utilises, prochainGel: prochain };
+    return { actives: n };
   }
 
   // ── §3 Les muscles ───────────────────────────────────────────────────────
@@ -225,7 +196,7 @@
       xp += Modele.avantLaBasculeDuJeu(ls[0].battu_le) ? XP_RECORD : (XP_MEDAILLE[Modele.niveauDesRecords(ls)] || XP_MEDAILLE.bronze);
     });
     return {
-      valeurs: { seances: (entree.seances || []).length, serie: sem.meilleure, records: records,
+      valeurs: { seances: (entree.seances || []).length, serie: sem.actives, records: records,
                  rando: metres / METRES_PAR_KM, decouverte: entree.exercicesFaits || 0 },
       xpRecords: xp,
       sortie: sortie
@@ -304,10 +275,8 @@
         else { cible = cat.paliers[i][0]; break; }
       }
       if (cible === null) return;
-      // La série : le palier au-dessus de la MEILLEURE, compté sur la série EN COURS.
-      var courant = cat.cle === 'serie' ? sem.serie : valeur;
-      out.push({ type: 'categorie', cle: cat.cle, cible: cible, reste: arrondi6(cible - courant),
-                 fait: arrondi6(Math.max(0, (courant - precedent) / (cible - precedent))) });
+      out.push({ type: 'categorie', cle: cat.cle, cible: cible, reste: arrondi6(cible - valeur),
+                 fait: arrondi6(Math.max(0, (valeur - precedent) / (cible - precedent))) });
     });
     var meilleur = null;
     out.forEach(function (x) {
@@ -459,7 +428,6 @@
       cadres: CADRES.slice(),
       vitrine: { succes: SUCCES_VITRINE },
       grave: { titre: TITRE_GRAVE },
-      gels: { premier: PREMIER_GEL, pas: PAS_GEL, max: GELS_MAX },
       niveauMaxMuscle: NIVEAU_MAX_MUSCLE,
       niveauMax: NIVEAU_MAX
     };

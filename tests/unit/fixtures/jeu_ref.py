@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Référence du jeu V1 (JEU-V1.md) — UNE seule référence : série et gels, muscles, XP, niveau, succès, titres,
+"""Référence du jeu V1 (JEU-V1.md) — UNE seule référence : semaines actives, muscles, XP, niveau, succès, titres,
 cadres, le plus proche.
 
 Usage : python3 -I jeu_ref.py cas-jeu-v1.json            # rejoue les cas et compare aux attendus
@@ -26,7 +26,6 @@ XP_RECORD, XP_SEMAINE, POIDS_XP = 20, 165, 0.5
 PLAFOND = 7 * PLAFOND_MUSCLE + POIDS_XP * 40000          # 72 500
 K = PLAFOND / 10000                                       # 7,25
 OMEGA = PLAFOND / 10                                      # 7 250
-PREMIER_GEL, PAS_GEL, GELS_MAX = 12, 26, 2
 POINTS = {'c': 10, 'r': 25, 'e': 50, 'm': 100}
 RANG = {'c': 0, 'r': 1, 'e': 2, 'm': 3}
 RANDO, SORTIE_M = 'randonnee', 20000
@@ -57,40 +56,8 @@ def est_cardio(e):
 
 # ── §2 la série de semaines ──────────────────────────────────────────────────
 def semaines(entree):
-    act = sorted({lundi(s['debut']) for s in entree['seances'] if s.get('debut')})
-    vide = dict(actives=0, serie=0, meilleure=0, reserve=0, gelsGagnes=0, gelsUtilises=[], prochainGel=PREMIER_GEL)
-    if not act:
-        return vide
-    auj = dt.date.fromisoformat(entree['aujourdhui'])
-    semaine_auj = auj - dt.timedelta(days=auj.weekday())
-    fin = max(semaine_auj, act[-1])
-    s_act = set(act)
-    serie = best = reserve = gagnes = 0
-    utilises = []
-    d = act[0]
-    while d <= fin:
-        if d in s_act:
-            serie += 1
-            if serie == PREMIER_GEL or (serie > PREMIER_GEL and (serie - PREMIER_GEL) % PAS_GEL == 0):
-                if reserve < GELS_MAX:
-                    reserve += 1
-                    gagnes += 1
-        elif d < semaine_auj:
-            if reserve > 0 and serie > 0:
-                reserve -= 1
-                utilises.append(d.isoformat())
-            else:
-                serie = 0
-        best = max(best, serie)
-        d += dt.timedelta(days=7)
-    if reserve >= GELS_MAX:
-        prochain = None
-    elif serie < PREMIER_GEL:
-        prochain = PREMIER_GEL - serie
-    else:
-        prochain = PAS_GEL - (serie - PREMIER_GEL) % PAS_GEL
-    return dict(actives=len(act), serie=serie, meilleure=best, reserve=reserve, gelsGagnes=gagnes,
-                gelsUtilises=utilises, prochainGel=prochain)
+    """Le fil qui monte : le nombre de semaines actives (lundis distincts), jamais une remise à 0, plus de gels."""
+    return dict(actives=len({lundi(s['debut']) for s in entree['seances'] if s.get('debut')}))
 
 
 # ── §3 les muscles ───────────────────────────────────────────────────────────
@@ -140,7 +107,7 @@ def compteurs(entree, sem):
     sortie = any(est_travail(s) and s['exercise_slug'] == RANDO and (s.get('distance_m') or 0) > SORTIE_M
                  for s in entree['series'])
     records = len({l['set_id'] for l in entree.get('journal') or [] if l.get('set_id')})
-    return dict(seances=len(entree['seances']), serie=sem['meilleure'], records=records, rando=km,
+    return dict(seances=len(entree['seances']), serie=sem['actives'], records=records, rando=km,
                 decouverte=entree.get('exercicesFaits') or 0), sortie
 
 
@@ -218,7 +185,7 @@ def prochains(mus, c, sem):
                 break
         if cible is None:
             continue
-        courant = sem['serie'] if cat == 'serie' else val
+        courant = val
         out.append(dict(type='categorie', cle=cat, cible=cible, reste=round(cible - courant, 6),
                         fait=round(max(0.0, (courant - prec) / (cible - prec)), 6)))
     meilleur = None

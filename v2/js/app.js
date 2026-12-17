@@ -2803,7 +2803,6 @@
       etat: e,
       jauge: Jeu.jauges(e).niveau,
       proches: Jeu.lesPlusProches(e),
-      gelsMax: Jeu.tables().gels.max,
       surMuscles: function () { ouvrirVueDuJeu(Routeur.MUSCLES, rendreJeuMuscles); },
       surSucces: function () { ouvrirVueDuJeu(Routeur.SUCCES, rendreJeuSucces); },
       surDeblocages: function () { ouvrirVueDuJeu(Routeur.DEBLOCAGES, rendreJeuDeblocages); }
@@ -2832,9 +2831,7 @@
     var e = etatDuJeuCourant(), t = Jeu.tables();
     Rendu.rendreJeuDeblocages($('jeu-deblocages'), {
       cadres: Jeu.titresEtCadresDetailles(e).cadres,
-      semaines: e.semaines,
-      conditions: { vitrine: t.vitrine.succes, grave: t.grave.titre },
-      gels: t.gels
+      conditions: { vitrine: t.vitrine.succes, grave: t.grave.titre }
     });
   }
 

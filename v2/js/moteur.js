@@ -3514,7 +3514,11 @@
     // C6 (13/12/2026, I68 amendé) — UN TEST N'EST PROPOSÉ QUE S'IL EST TENABLE d'après la constante de l'app : un test qui ne se valide
     // qu'au plancher, à P × r, doit pouvoir y arriver avec au plus haut + 6 reps (`cibleMaxDuGros`). Sinon le coach ne propose AUCUN
     // test : les reps montent d'une par séance jusqu'au haut + 6, puis la consigne tient et la carte des leviers vient.
-    if (grosPropose && !grosCranTenable(grosPropose, zone, niv)) {
+    // 16/12/2026 (décision d'Aurélien, Q21, MOTEUR « Delta du 16/12/2026 — le calage continue ») — UN DÉBUTANT QUI ANNONCE « 3 ou plus » EN RÉSERVE (le signal `effortVise`, test) NE RESTE PAS À SA CHARGE
+    // pendant que les reps montent : le test d'un cran se propose même quand le cran « n'est pas tenable » à 2,7 % par rep (C6), puisque sa réserve dit que la charge est trop légère. Le test garde
+    // son plancher et son issue habituels (retest d'un cran, étirement, carte des leviers) ; hors débutant, rien ne change (reps d'abord).
+    var calageContinu = prudence.unCran === true && effortVise !== null && effortVise.effet === 'test' && effortVise.sortie !== true;
+    if (grosPropose && !calageContinu && !grosCranTenable(grosPropose, zone, niv)) {
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;
       return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,

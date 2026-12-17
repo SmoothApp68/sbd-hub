@@ -84,6 +84,7 @@ const SHELL = [
   './js/plan.js',
   './js/periode.js',
   './js/poids.js',
+  './js/corps.js',
   './js/courbe.js',
   './js/bilan.js',
   './js/parcours.js',

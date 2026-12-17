@@ -719,7 +719,7 @@ const NOTIONS = [
     raison: '`rendu.nombreFr`, `MOIS`, `mmss`, `dateCourte`, `nombreGroupe`, `poids.arrondi`, les mois du ' +
       'calendrier et l’horodatage du rejeu en étaient des copies, chacune avec sa règle.' },
   { notion: 'l’arrondi (symétrique) des nombres affichés', pr: 'PR 7',
-    module: 'modele.js', fonction: 'arrondi', lecteurs: ['poids.js', 'generateur.js'],
+    module: 'modele.js', fonction: 'arrondi', lecteurs: ['poids.js', 'generateur.js', 'corps.js'],
     motif: /\.\s*arrondi\s*\(/g,
     par: ['nombreTexte'],
     raison: 'le formateur arrondissait −11,5 vers −11 et +11,5 vers +12 ; le poids, symétriquement. Un seul arrondi. ' +
@@ -784,7 +784,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater : un pourcentage s’écrit avec l’espace insécable avant le signe ; un formateur, hors les phrases du coach (dette).' },
   // Après la consolidation, les notions d'un chantier portent son geste.
   { notion: 'la lecture d’un nombre tapé (l’inverse du formateur, tous les signes moins)', pr: 'correctif 03/10/2026',
-    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js', 'corps.js'],
     motif: /\.\s*lireNombre\s*\(/g,
     parAilleurs: { 'seance.js': ['nombreOuNul'], 'routines.js': ['decimalOuNul'] },
     interditAilleurs: { motif: /\.replace\(\s*(['"]),\1\s*,\s*(['"])\.\2\s*\)/,
@@ -3667,6 +3667,7 @@ const REGISTRE_ECRITURES = [
   { fn: 'ajouterPesees', chemin: 'file' },   // 246 — l'import des mesures de Hevy : un ajout seul, par la file (`executer`)
   { fn: 'enregistrerAlias', chemin: 'file' },
   { fn: 'enregistrerChoixDeSemaine', chemin: 'file' },
+  { fn: 'enregistrerMensuration', chemin: 'file' },   // carnet corporel (v2_131) — une mensuration : un upsert fusionnant, par la file (`executer`)
   // 107 (SOCIAL-V1 §8) — les gestes sociaux : `executer` → `executerGesteSocial`, dans l'ordre ; un geste qui annule le précédent le remplace (l'état final seul part).
   { fn: 'sAbonner', chemin: 'file' },
   { fn: 'retirerAbonnement', chemin: 'file' },

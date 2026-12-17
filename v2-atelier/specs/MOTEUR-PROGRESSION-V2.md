@@ -4854,3 +4854,7 @@ Décisions adoptées les 26-27/11 (« toute zone 6-8 en Muscle », « tout exerc
 | 124 — « Me ménager » : réserve 2, ligne de test à 1 | convention maison | aucune source ; le texte public ne cite aucun chiffre |
 | 134 — décharge : 60 % des séries | lue | l'arrêt complet fait perdre de la force (PubMed 38274324) ; le 60 % n'a pas d'appui propre : c'est un défaut, et la décharge prévue est un choix de la personne (carte du 15/12) |
 | 141 — e1RM borné à 10 reps | non rouverte | Reynolds 2006 (meilleur à 5 reps ou moins) ; le « 4 % par rep » ne s'écrit dans aucun texte public |
+
+## Delta du 17/12/2026 — le cran par séance du débutant Force n'a pas de plafond de 10 % (Q22, correction)
+
+Le cran par séance (#991) n'était accepté que sous le plafond de saut de 10 %. Sur une barre à vide (20 kg) le plus petit pas, 2,5 kg, est +12,5 % : le débutant Force restait sans montée et les reps grimpaient (C6). Un cran n'est pas un saut : la condition est retirée (le plafond de 10 % garde les sauts de plus d'un cran, et la décision 142 « un cran à la fois » reste). Débutant Muscle inchangé : reps d'abord. Test : `tests/unit/v2-debutant-force-par-seance.test.js`.

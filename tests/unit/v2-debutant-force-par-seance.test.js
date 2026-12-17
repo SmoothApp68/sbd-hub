@@ -36,6 +36,10 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
     expect(c.ligne.charge).toBe(62.5);
     expect(c.haut).toBeNull();
   });
+  test('⚠️ DISCRIMINANT — barre à vide : 3 × 5 à 20 kg, « 2 » en réserve → 22,5 kg (un cran, +12,5 %, n\'est pas un saut) ; sans réserve notée, les reps d\'abord', () => {
+    expect(consigne([S(20, 5, 'reste_2')], FORCE).ligne.charge).toBe(22.5);
+    expect(consigne([S(20, 5, null)], FORCE).ligne.charge).toBe(20);
+  });
   test('« 3 ou plus » : un seul cran, jamais deux', () => {
     const c = consigne([S(60, 5, 'reste_3_plus')], FORCE);
     expect(c.ligne.charge).toBe(62.5);

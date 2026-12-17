@@ -4854,3 +4854,7 @@ Décisions adoptées les 26-27/11 (« toute zone 6-8 en Muscle », « tout exerc
 | 124 — « Me ménager » : réserve 2, ligne de test à 1 | convention maison | aucune source ; le texte public ne cite aucun chiffre |
 | 134 — décharge : 60 % des séries | lue | l'arrêt complet fait perdre de la force (PubMed 38274324) ; le 60 % n'a pas d'appui propre : c'est un défaut, et la décharge prévue est un choix de la personne (carte du 15/12) |
 | 141 — e1RM borné à 10 reps | non rouverte | Reynolds 2006 (meilleur à 5 reps ou moins) ; le « 4 % par rep » ne s'écrit dans aucun texte public |
+
+## Delta du 17/12/2026 — le tronc commun du débutant à 3 séances (Q19)
+
+Décision d'Aurélien (17/12, carte « Oui, ce tronc commun ») : le débutant refait les mêmes mouvements d'une séance à l'autre. À 3 séances (`GABARITS_DEBUTANT[3]`, `generateur.js`), quatre gros mouvements reviennent sur la MÊME machine : presse (A et C), développé couché (A et C), rowing (A et B), tirage vertical (B et C) ; le goblet prend la 2ᵉ place de jambes de C. Mécanisme : un 4ᵉ élément de la place (clé de tronc) ; la première place choisie fixe l'exercice, les suivantes le reprennent s'il est faisable et pas déjà dans la séance, sinon un choix ordinaire (jamais une séance vide). Ce n'est PAS une barre liée (`id`/`lie`, 193-2). Ni règle ni invariant nouveaux. 2, 4, 5 et 6 séances : inchangés, tableaux à valider avant d'y écrire un tronc (une première tentative d'exécution à la volée a déséquilibré la construction par cibles : I301). Test : `tests/unit/v2-debutant-tronc-commun.test.js`.

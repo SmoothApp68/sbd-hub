@@ -131,6 +131,15 @@
   }
   // Les séances du débutant à 4, 5 et 6 jours, écrites à la main (convention [K]) : chaque gros muscle y passe 2 fois par semaine ; 2 et 3 jours gardent GABARITS (6 places).
   var GABARITS_DEBUTANT = {
+    // 17/12/2026 (décision d'Aurélien, Q19 : « mêmes exercices d'une séance à l'autre ») : à 3 séances, quatre gros mouvements reviennent deux fois par
+    // semaine sur la MÊME machine (presse A/C, développé couché A/C, rowing A/B, tirage vertical B/C), par la clé en 4e élément de la place (le même exercice, jamais une barre liée) ; le reste ne revient pas.
+    // Le goblet (maquette v6) prend la deuxième place de jambes de la séance C ; 6 exercices par séance. À 2, 4, 5 et 6 séances : tableaux à valider d'abord.
+    3: [['Corps entier A', [['presse', 'P', null, 'pr'], ['couche', 'P', null, 'co'], ['rowing', 'S', null, 'ro'], ['leg_curl', 'I'], ['elev_lat', 'I'],
+                            ['abdos', 'T']]],
+        ['Corps entier B', [['charniere', 'P'], ['militaire', 'P'], ['rowing', 'S', null, 'ro'], ['tirage_vertical', 'S', null, 'tv'], ['curl', 'I'],
+                            ['mollets', 'I']]],
+        ['Corps entier C', [['presse', 'S', null, 'pr'], ['goblet', 'S'], ['couche', 'S', null, 'co'], ['tirage_vertical', 'S', null, 'tv'],
+                            ['hip_thrust', 'S'], ['triceps', 'I']]]],
     4: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
         ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['quad_iso', 'I']]],
         ['Haut B', [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
@@ -788,7 +797,7 @@
     places = trier(places, function (x, y) {
       return ROLES.indexOf(x.role) - ROLES.indexOf(y.role) || x.r - y.r || x.j - y.j;
     });
-    var pris = {}, choix = {};
+    var pris = {}, choix = {}, tronc = {};
     places.forEach(function (pl) {
       var liee = gabarit[pl.r][1][pl.j][2];
       if (liee && liee.lie) {                      // 193-2 : la même barre, une autre zone — jamais un second choix
@@ -816,10 +825,13 @@
       // 28/11/2026 — une place LOURDE (la marque d'une barre) prend d'abord une barre, même devant l'historique ; une machine seulement
       // s'il n'en reste aucune (sinon le Hack squat de l'historique prenait la grosse place du jour A).
       var specLourde = gabarit[pl.r][1][pl.j][2];
-      var s = specLourde && specLourde.lourd && !echelle && !estMenagee(pl.motif, p.menager)
+      // 17/12/2026 (Q19) : une place du tronc commun du débutant reprend l'exercice déjà choisi pour sa clé, s'il est faisable et pas déjà dans la séance.
+      var cleTronc = gabarit[pl.r][1][pl.j][3] || null;   // 4e élément d'une place : la clé du tronc commun
+      var repris = cleTronc && tronc[cleTronc] && ok(tronc[cleTronc]) && !contient(ecartes, tronc[cleTronc]) && !session[tronc[cleTronc]] ? tronc[cleTronc] : null;
+      var s = repris ? repris : specLourde && specLourde.lourd && !echelle && !estMenagee(pl.motif, p.menager)
         ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents) : null;
       if (!s) s = choisir(pl.motif, ok, ecartes, pris, p.menager, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle);
-      if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; }
+      if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; if (cleTronc && !tronc[cleTronc]) tronc[cleTronc] = s; }
     });
     // Les zones dont toutes les places du programme sont des principaux : la priorité de zone n'y aurait aucun effet.
     var zonesP = {}, zonesAutres = {}, solo = {};

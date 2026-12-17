@@ -2143,6 +2143,13 @@
     return { charge: kgP, reps: nombre(plus.reps), record: record };
   }
   // La phrase du « Pourquoi » : le nom (single, double, sinon série de test), puis le fait, jamais un jugement.
+  // 17/12/2026 (I273) — « Le 16 déc., 152,5 kg × 3, sous ta visée, avec des séries plus légères. Une seule séance comme celle-là ne change pas ta charge de travail : je garde 152,5 kg. »
+  function phraseDuRateDePeu(r) {
+    var c = cite(FAIT, { quoi: 'rate_de_peu' });
+    return quand(r.date, null, true, c) + ', ' + chargeFois(r.charge, r.reps, c) + ', sous ta visée, avec des séries plus légères. ' +
+      'Une seule séance comme celle-là ne change pas ta charge de travail' + DEUX_POINTS + 'je garde ' + enKg(r.charge, cite(FAIT, { quoi: 'rate_de_peu', champ: 'charge' })) + '.';
+  }
+
   function phraseHorsPalier(h) {
     var nom = h.reps === 1 ? 'Ton single' : h.reps === 2 ? 'Ton double' : 'Ta série de test';
     return nom + ' à ' + enKg(h.charge, cite(FAIT, { quoi: 'hors_palier' })) +
@@ -2434,9 +2441,79 @@
   // s'applique de nouveau, EN DERNIER, dans `consigneDExerciceCalcul` (le pipeline continue après `consignePour` : report de zone, départs, salle).
   // Sur une `tenue_apres_zero`, il rend l'objet (idempotence) ; sinon il recalcule depuis la consigne reçue. Jamais dans la récursion `sansZero` de
   // la règle B (elle est la base de B : B décide seule sur sa séance de zéro entière).
+  // 17/12/2026 (décision d'Aurélien, MOTEUR « Delta du 17/12/2026 — le mauvais jour : le raté de peu », I273) — UNE SÉANCE RATÉE DE PEU NE DÉPLACE PAS LA CHARGE DE TRAVAIL.
+  // La séance a tenu la charge de la consigne qu'elle a REÇUE, dans la zone mais à moins d'`RATE_DE_PEU_REPS` rep(s) de la visée (152,5 × 3 pour 152,5 × 4), puis a fini plus
+  // léger (145 × 4, 4) : son palier lu seul (145) ferait redescendre de trois crans pour une rep. Elle compte alors pour ce qu'elle a TENU à la charge reçue : la consigne
+  // suivante reconduit cette charge (152,5 × 4, jamais × 5). Elle reste une séance entière de l'historique (volume, records, e1RM, rythme) : seul son palier se relit.
+  // Une deuxième séance pareille juste après CONFIRME la baisse (elle n'est plus relue). Hors règle : débutant, population protégée, « Me ménager », toute consigne reçue qui n'est
+  // pas une progression ou un test ordinaires (reprise, jour sans, décharge, nouvelle zone, bord), une série sous le bas de la zone (un vrai raté compte tout de suite), une
+  // charge au-dessus de la charge reçue. Le seuil (une rep) et la zone sont lus sur la consigne reçue, jamais sur un profil.
+  var RATE_DE_PEU_REPS = 1;
+  var ETATS_DU_RATE_DE_PEU = { progression: true, test_propose: true };
+  function ratesDePeuPermis(opt) {
+    var o = opt || {};
+    return !(debutantEnCours || o.debutant === true || protegeeEnCours || o.protegee === true || o.reglage === 'prudent');
+  }
+  // La consigne `recue` fait-elle d'une séance `se` un raté de peu ? Rend `{ charge, reps, visees, date, avant }` ou `null`.
+  function rateDePeuDe(se, recue) {
+    if (!recue || ETATS_DU_RATE_DE_PEU[recue.etat] !== true || !recue.ligne) return null;
+    var C = nombre(recue.ligne.charge), V = nombre(recue.ligne.vise), P = nombre(se.palier);
+    var z = recue.zone ? zoneParCle(recue.zone) : null;
+    if (C === null || !(C > 0) || V === null || P === null || z === null || !(P < C) || memeCharge(P, C)) return null;
+    // La série lourde ratée de peu est une EXPLORATION pour le contrat (au-dessus du palier lu seul) : on lit toutes les séries qui votent (palier, travail, exploration).
+    var retenues = parRole(se.series, ROLES_VOTANTS);
+    if (!retenues.length) return null;
+    var auChargeRecue = [], faits = true;
+    retenues.forEach(function (s) {
+      var kg = nombre(s && s.charge_kg), r = nombre(s && s.reps);
+      if (kg === null || r === null || r < z.bas || (kg > C && !memeCharge(kg, C))) faits = false;
+      else if (memeCharge(kg, C)) auChargeRecue.push(r);
+      // Une série plus légère AVANT la première à la charge reçue : une pyramide qui monte (66, 73, 73 puis 79), pas une fatigue qui descend. Ce n'est pas un mauvais jour.
+      else if (!auChargeRecue.length) faits = false;
+    });
+    if (!faits || !auChargeRecue.length) return null;
+    var reps = Math.max.apply(null, auChargeRecue);
+    if (!(reps < V) || V - reps > RATE_DE_PEU_REPS) return null;
+    return { charge: C, reps: reps, visees: V, date: se.debut, avant: P };
+  }
+  // L'histoire avant `avant`, relue d'un seul passage : chaque séance candidate (un palier sous sa plus lourde série retenue) est comparée à la consigne qu'elle a reçue
+  // (rejouée sur l'histoire déjà relue, `ratesFaits` : jamais de récursion). Les autres séances restent les mêmes objets.
+  function marquerLesRatesDePeu(seances, avant, opt) {
+    var triees = anterieures(seances, avant), sortie = [], precedent = null;
+    triees.forEach(function (se) {
+      var m = se, candidate = !!se && !se.zero && !se.neutre && !se.decharge && Modele().vote(se, 'palier') && nombre(se.palier) !== null && nombre(se.palier) > 0;
+      if (candidate) {
+        var cmax = parRole(se.series, ROLES_VOTANTS).reduce(function (a, s) { var kg = nombre(s && s.charge_kg); return kg !== null && kg > a ? kg : a; }, 0);
+        candidate = cmax > nombre(se.palier) + 1e-9;
+      }
+      if (candidate) {
+        var f = rateDePeuDe(se, consignePour(sortie, se.debut, opt));
+        // Une deuxième séance pareille, à la même charge, juste après : elle confirme la baisse, elle n'est pas relue.
+        if (f !== null && !(precedent && precedent.rateDePeu && memeCharge(precedent.rateDePeu.charge, f.charge))) {
+          // Les séries à la charge reçue deviennent celles du palier (la lourde était une exploration) : le niveau se lit sur elles, comme pour toute séance à son palier.
+          m = Object.assign({}, se, { palier: f.charge, rateDePeu: f, series: (se.series || []).map(function (x) {
+            var kg = nombre(x && x.charge_kg);
+            return x && ROLES_EXPLORE[x.role] === true && kg !== null && memeCharge(kg, f.charge) ? Object.assign({}, x, { role: 'palier' }) : x;
+          }) });
+        }
+      }
+      if (se && Modele().vote(se, 'palier') && !se.neutre) precedent = m;
+      sortie.push(m);
+    });
+    return sortie;
+  }
   function consignePour(seances, avant, options) {
-    var r = consigneSansPlafond(seances, avant, options);
-    return plafonner(r, seances, avant, options);
+    var opt = options || {};
+    var liste = seances;
+    if (opt.ratesFaits !== true && ratesDePeuPermis(opt)) liste = marquerLesRatesDePeu(seances, avant, Object.assign({}, opt, { ratesFaits: true }));
+    var r = consigneSansPlafond(liste, avant, opt);
+    // Le fait se dit : la consigne qui repart d'une séance relue porte `fondement.rateDePeu` (le « Pourquoi ? » le lit).
+    if (r && typeof r === 'object' && r.fondement && ETATS_DU_RATE_DE_PEU[r.etat] === true) {
+      var L = null;
+      (liste || []).forEach(function (se) { var t = instant(se && se.debut); if (t !== null && t < instant(avant) && Modele().vote(se, 'palier') && !se.neutre) L = se; });
+      if (L && L.rateDePeu) r = copieDeConsigne(r, { fondement: Object.assign({}, r.fondement, { rateDePeu: L.rateDePeu }) });
+    }
+    return plafonner(r, liste, avant, options);
   }
   // Les états que le plafond ne touche jamais (leur charge est déjà au palier ou n'est pas une proposition) : ils portent le drapeau (`mord: false`).
   var ETATS_SANS_PLAFOND = { zero_rep: true, reprise_courte: true, reprise_longue: true, silence: true, fini: true, arret: true,
@@ -6697,6 +6774,7 @@
     var etat = etatDuPourquoi(consigne, reglage || 'normal', reference);
     // 186 — la série hors palier ne compte pas dans la charge de travail, et le « Pourquoi » le dit.
     if (!muet && etat && consigne.fondement && consigne.fondement.horsPalier) etat += ' ' + phraseHorsPalier(consigne.fondement.horsPalier);
+    if (!muet && etat && consigne.fondement && consigne.fondement.rateDePeu) etat += ' ' + phraseDuRateDePeu(consigne.fondement.rateDePeu);
     return {
       seance: seanceDuPourquoi(consigne, reference),
       zone: muet ? null : zoneDuPourquoi(consigne, reference),
@@ -7817,6 +7895,7 @@
   function compteurDeCalcul(seances, avant, options) {
     var o = options || {};
     var liste = anterieures(seances || [], avant);
+    if (ratesDePeuPermis(o)) liste = marquerLesRatesDePeu(liste, avant, Object.assign({}, o, { ratesFaits: true }));
     var meilleur = null, meilleurTest = null, compteur = 0, derniere = null;
     // Une REPRISE vue sur une séance non comptée (sans pari, consigne muette)
     // vaut quand même remise à zéro : elle s'applique à la prochaine séance
@@ -7861,7 +7940,8 @@
       var sansZoneMaisCompte = !!k && k.etat === 'etirement_reps' && nombre(k.palier) === 0;
       // PR 4b (R-A, I2) — une séance dont la consigne reçue était la tenue après un zéro est traitée comme une décharge : ni comptée ni jugée (le coach
       // tenait la charge ; suivre sans progrès ne ferait pas monter la stagnation), une présence pour la reprise.
-      if (!Modele().vote(se, 'compteur') || !k || k.etat === 'silence' || k.etat === 'tenue_apres_zero' || k.etat === 'retour_jour_sans' ||
+      // 17/12/2026 (I273) — une séance ratée de peu n'est ni comptée ni jugée : un pari manqué d'une rep ne fait pas monter la stagnation (une présence pour la reprise).
+      if (!Modele().vote(se, 'compteur') || !k || k.etat === 'silence' || k.etat === 'tenue_apres_zero' || k.etat === 'retour_jour_sans' || !!se.rateDePeu ||
           ((k.zone === null || k.zone === undefined) && !sansZoneMaisCompte) || P === null) {
         if (!premiere && k && repriseDe(liste.slice(0, i), se.debut, o) !== AUCUNE_REPRISE) repriseEnAttente = true;
         return;

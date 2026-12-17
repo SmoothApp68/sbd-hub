@@ -154,6 +154,10 @@
   // (`user_id`, `semaine`, `routine_id`) : l'identifiant d'entrée est « semaine|routine », donc deux choix pour la
   // même séance manquée se compressent, le dernier gagne. Rien n'en dépend et il ne dépend de rien.
   var SEMAINE_CHOIX = 'semaine_choix';
+  // 17/12/2026 (carnet corporel, étape 2, `v2_131`) — UNE MENSURATION (`body_measurements`). Un `upsert` sur
+  // (user_id, date, zone, cote) qui FUSIONNE : l'identifiant d'entrée est la clé de la mesure (`THCorps.cleDe`), donc deux
+  // saisies du même jour pour la même zone se compressent, la dernière gagne. Rien n'en dépend et elle ne dépend de rien.
+  var MENSURATIONS = 'body_measurements';
   // 107 (SOCIAL-V1 §8, décision du 15/10/2026) — UN GESTE SOCIAL : s'abonner, accepter, refuser, se désabonner,
   // bloquer, débloquer, réagir, et les gestes de la guilde. Un geste fait hors ligne part au retour du réseau, comme
   // les séances. L'ordre de pose est l'ordre d'envoi. ⚠️ UN GESTE QUI ANNULE LE PRÉCÉDENT N'ENVOIE QUE L'ÉTAT FINAL :
@@ -1035,6 +1039,7 @@
     PESEES: PESEES,
     ALIAS: ALIAS,
     SEMAINE_CHOIX: SEMAINE_CHOIX,
+    MENSURATIONS: MENSURATIONS,
     SOCIAL: SOCIAL, GESTE: GESTE,
 
     OBJECTIFS: OBJECTIFS,

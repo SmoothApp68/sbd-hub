@@ -923,6 +923,30 @@
     if (r.error) throw r.error;
   }
 
+  // ══ CARNET CORPOREL, étape 2 (17/12/2026, v2_131) — LES MENSURATIONS ═══════════════════════════════════════
+  // Colonnes relevées au schéma : user_id · date · zone · cote · valeur_cm · cree_le. Lues en entier (quelques dizaines de
+  // lignes par an) ; écrites par la file, un `upsert` qui FUSIONNE sur (user_id, date, zone, cote) — le dernier relevé gagne.
+  // L'ÉCRIVAIN UNIQUE de `body_measurements` : `enregistrerMensuration`, appelée depuis `executer` (`app.js`) seulement.
+  // Pas de curseur par clé : la clé (date, zone, cote) n'est pas UNE colonne, et plusieurs lignes partagent une date — un
+  // curseur sur `date` sauterait des lignes à la frontière d'une page. On pagine par PLAGE, sur l'ordre complet de la clé.
+  async function mesMensurations() {
+    var tout = [];
+    for (var tours = 0; tours < MAX_TRANCHES; tours++) {
+      var r = await client().from('body_measurements').select('date, zone, cote, valeur_cm, cree_le')
+        .order('date', { ascending: true }).order('zone', { ascending: true }).order('cote', { ascending: true })
+        .range(tours * PAGE, (tours + 1) * PAGE - 1);
+      if (r.error) throw r.error;
+      var lot = r.data || [];
+      tout = tout.concat(lot);
+      if (lot.length < PAGE) return tout;
+    }
+    return tout;
+  }
+  async function enregistrerMensuration(ligne) {
+    var r = await client().from('body_measurements').upsert(ligne, { onConflict: 'user_id,date,zone,cote' });
+    if (r.error) throw r.error;
+  }
+
   // ══ 109 (MOTEUR §9.25, v2_089) — LES OBJECTIFS ════════════════════════════
   // Un par exercice : clé (`user_id`, `exercise_slug`). Lus en entier (peu de lignes) ; écrits par la file, un
   // `upsert` qui FUSIONNE sur la clé (le changer réécrit la ligne), ou une suppression (le retirer). Sans la
@@ -1419,6 +1443,8 @@
     enregistrerPesee: enregistrerPesee,
     ajouterPesees: ajouterPesees,
     mesChoixDeSemaine: mesChoixDeSemaine,
+    mesMensurations: mesMensurations,
+    enregistrerMensuration: enregistrerMensuration,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,

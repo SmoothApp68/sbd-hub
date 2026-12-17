@@ -2916,21 +2916,27 @@
   //
   // Une courbe descriptive : pas de ligne d'objectif, pas de zone colorée
   // « bien / insuffisant », pas de projection. Elle décrit, elle ne juge pas.
-  function rendreCourbePoids(cible, courbe) {
+  // `options` (carnet corporel, étape 2) : la MÊME courbe sert aux mensurations — `{ titre, unite, pluriel, vide }` ; sans options,
+  // c'est la courbe du poids de corps, mot pour mot.
+  function rendreCourbePoids(cible, courbe, options) {
     if (!cible) return;
     vider(cible);
+    var o = options || {};
+    var unite = o.unite || 'kg';
+    var pluriel = o.pluriel || 'pesées';
+    var texteMesure = function (v) { return unite === 'kg' ? M().kgTexte(v) : M().nombreTexte(v, 1) + '\u00a0' + unite; };
     if (!courbe || courbe.points.length < 2) {
       cible.appendChild(el('p', 'semaine-vide', courbe && courbe.points.length === 1
-        ? 'Une seule pesée sur cette période.'
-        : 'Aucune pesée sur cette période.'));
+        ? (o.un || 'Une seule pesée sur cette période.')
+        : (o.vide || 'Aucune pesée sur cette période.')));
       return;
     }
 
     var cadre = el('div', 'graphe');
     var tete = el('div', 'graphe-tete');
-    tete.appendChild(el('span', 'graphe-q', 'Poids de corps'));
+    tete.appendChild(el('span', 'graphe-q', o.titre || 'Poids de corps'));
     var v = el('span', 'graphe-v', M().nombreTexte(courbe.points[courbe.points.length - 1].poids, 1));
-    v.appendChild(el('small', null, 'kg'));
+    v.appendChild(el('small', null, unite));
     tete.appendChild(v);
     cadre.appendChild(tete);
 
@@ -2941,8 +2947,8 @@
     var dessin = svg('svg', null, {
       viewBox: '0 0 ' + courbe.largeur + ' ' + courbe.hauteur,
       preserveAspectRatio: 'none', role: 'img',
-      'aria-label': courbe.points.length + ' pesées, de ' + M().nombreTexte(courbe.min) +
-        ' à ' + M().kgTexte(courbe.max)
+      'aria-label': courbe.points.length + ' ' + pluriel + ', de ' + M().nombreTexte(courbe.min) +
+        ' à ' + texteMesure(courbe.max)
     });
     dessin.appendChild(svg('polyline', 'courbe-trait', { points: listePoints(courbe.points) }));
     var dernier = courbe.points[courbe.points.length - 1];
@@ -2952,7 +2958,7 @@
     var axe = el('div', 'graphe-axe');
     axe.appendChild(el('span', null, jour(courbe.debut, -1)));
     axe.appendChild(el('span', 'graphe-ampl',
-      M().nombreTexte(courbe.min) + ' \u2013 ' + M().kgTexte(courbe.max)));
+      M().nombreTexte(courbe.min) + ' \u2013 ' + texteMesure(courbe.max)));
     axe.appendChild(el('span', null, jour(courbe.fin, -1)));
     cadre.appendChild(axe);
     cible.appendChild(cadre);
@@ -2968,23 +2974,26 @@
     if (note) cible.appendChild(el('p', 'pesees-total', note));
   }
 
-  function rendreListePesees(cible, pesees, total) {
+  // `options` (carnet corporel) : `{ titre, unite, pluriel }` — la même liste pour les mensurations ; sans options, les pesées.
+  function rendreListePesees(cible, pesees, total, options) {
     if (!cible) return;
     vider(cible);
     if (!pesees || !pesees.length) return;
-    cible.appendChild(el('div', 'section-t', 'Dernières pesées'));
+    var o = options || {};
+    var unite = o.unite || 'kg';
+    cible.appendChild(el('div', 'section-t', o.titre || 'Dernières pesées'));
     var liste = el('div', 'pesees');
     pesees.forEach(function (p) {
       var ligne = el('div', 'pesee-l');
       ligne.appendChild(el('span', 'pesee-d', jour(p.date, -1)));
-      ligne.appendChild(el('span', 'pesee-p', M().kgTexte(p.poids)));
+      ligne.appendChild(el('span', 'pesee-p', unite === 'kg' ? M().kgTexte(p.poids) : M().nombreTexte(p.poids, 1) + '\u00a0' + unite));
       ligne.appendChild(el('span', 'pesee-g', p.graisse === null || p.graisse === undefined ? '' : M().pourcentTexte(p.graisse, 1)));
       ligne.appendChild(el('span', 'pesee-e', p.ecart === null ? '' : signe(p.ecart)));
       liste.appendChild(ligne);
     });
     cible.appendChild(liste);
     if (total > pesees.length) {
-      cible.appendChild(el('p', 'pesees-total', total + ' pesées en tout.'));
+      cible.appendChild(el('p', 'pesees-total', total + ' ' + (o.pluriel || 'pesées') + ' en tout.'));
     }
   }
 
@@ -10452,6 +10461,81 @@
     return cible;
   }
 
+  // ── Le carnet corporel (étape 2) ───────────────────────────────────────
+  // Les deux onglets (Poids · Mensurations). Le rendu ne décide rien : `surChoix` reçoit la clé.
+  function rendreOngletsCarnet(cible, onglet, surChoix) {
+    if (!cible) return;
+    vider(cible);
+    var barre = el('div', 'periodes');
+    [{ cle: 'poids', libelle: 'Poids' }, { cle: 'mensurations', libelle: 'Mensurations' }].forEach(function (o) {
+      var b = el('button', 'periode' + (o.cle === onglet ? ' actif' : ''), o.libelle);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', o.cle === onglet ? 'true' : 'false');
+      b.addEventListener('click', function () { surChoix(o.cle); });
+      barre.appendChild(b);
+    });
+    cible.appendChild(barre);
+  }
+
+  // Le choix de la mesure suivie (une puce par mesure déjà prise) et « + Mensurations ». `choix` : `THCorps.choixMesures`.
+  function rendreChoixMesure(cible, choix, courante, surChoix, surAjouter) {
+    if (!cible) return;
+    vider(cible);
+    var barre = el('div', 'periodes');
+    (choix || []).forEach(function (c) {
+      var b = el('button', 'periode' + (c.cle === courante ? ' actif' : ''), c.libelle);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', c.cle === courante ? 'true' : 'false');
+      b.addEventListener('click', function () { surChoix(c.cle); });
+      barre.appendChild(b);
+    });
+    var ajout = el('button', 'periode', '+ Mensurations');
+    ajout.type = 'button';
+    ajout.addEventListener('click', surAjouter);
+    barre.appendChild(ajout);
+    cible.appendChild(barre);
+  }
+
+  // La feuille « Mensurations » : le jour, puis un champ par mesure (la dernière valeur en indice). `surValider(valeurs, jour)`
+  // rend la phrase de refus, qui reste dans la feuille.
+  function rendreFeuilleMensurations(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'Mensurations', null, 'En centimètres. Laisse vide ce que tu n’as pas mesuré.');
+    var jourChamp = null;
+    var champs = {};
+    var ligne = function (etiquette, type, valeur, cle) {
+      var env = el('label', 'champ-texte');
+      env.appendChild(el('span', '', etiquette));
+      var n = doc.createElement('input');
+      n.type = type;
+      n.setAttribute('data-cle', cle);
+      if (type === 'text') n.inputMode = 'decimal';
+      if (type === 'date' && vue.max) n.max = vue.max;
+      n.value = valeur === null || valeur === undefined ? '' : String(valeur);
+      env.appendChild(n);
+      cible.appendChild(env);
+      return n;
+    };
+    jourChamp = ligne('Date', 'date', vue.jour, 'jour');
+    vue.champs.forEach(function (c) {
+      var n = ligne(c.libelle + ' (cm)', 'text', '', c.cle);
+      n.placeholder = (vue.indices && vue.indices[c.cle]) || 'cm';
+      champs[c.cle] = n;
+    });
+    var err = el('p', 'feuille-err', '');
+    cible.appendChild(err);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'pri', texte: 'Valider', surClic: function () {
+        var valeurs = {};
+        Object.keys(champs).forEach(function (k) { valeurs[k] = champs[k].value; });
+        var refus = vue.surValider(valeurs, jourChamp.value);
+        if (refus) err.textContent = refus;
+      } }
+    ]);
+    return cible;
+  }
+
   // 92 — LA PESÉE DEPUIS LE PROFIL : deux champs (le poids, le jour). Le rendu ne décide rien : `surValider`
   // rend la phrase de refus, qui reste dans la feuille (le CHECK de la base est doublé avant la file).
   function rendreFeuillePesee(cible, vue) {
@@ -12146,6 +12230,9 @@
     rendreCourbePoids: rendreCourbePoids,
     rendreTendancePoids: rendreTendancePoids,
     rendreListePesees: rendreListePesees,
+    rendreOngletsCarnet: rendreOngletsCarnet,
+    rendreChoixMesure: rendreChoixMesure,
+    rendreFeuilleMensurations: rendreFeuilleMensurations,
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,
@@ -12292,6 +12379,9 @@
     rendreCourbePoids: rendreCourbePoids,
     rendreTendancePoids: rendreTendancePoids,
     rendreListePesees: rendreListePesees,
+    rendreOngletsCarnet: rendreOngletsCarnet,
+    rendreChoixMesure: rendreChoixMesure,
+    rendreFeuilleMensurations: rendreFeuilleMensurations,
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,

@@ -58,7 +58,7 @@
   // P0 (28/11/2026) — LA MÉMOIRE D'UN COMPTE VIDE : une seule fabrique, au démarrage comme quand un compte part
   // (`oublierLaMemoireDuCompte`). « Quitter » en recopiait une à la main, sans `alias`, `blocs` ni `programme`.
   function localVide() {
-    return { semaineChoix: [], seances: [], series: [], exercices: [], alias: [], pesees: [], zones: [], modes: [],
+    return { semaineChoix: [], seances: [], series: [], exercices: [], alias: [], pesees: [], mensurations: [], zones: [], modes: [],
              predictions: [], sousConsigne: {}, parisLegers: [], escalier: [], parSeance: null,
              blocs: [], programme: [], records: [], connues: {},
              objectifs: [], objectifsDispo: null, parisObjectif: [] };
@@ -217,6 +217,11 @@
   var gardeOverlay = null;   // la garde qui rend le retour d'Android fermant
   var periodeRadar = Periode.PERIODE_DEFAUT;   // fenêtre comparée du radar
   var periodePoids = Poids.PERIODE_DEFAUT;     // fenêtre de la courbe de poids
+  // Carnet corporel : l'onglet ouvert (« poids » ou « mensurations ») et la mesure suivie (« bras:gauche »…). Un état d'écran :
+  // la fenêtre de temps de la courbe est `periodePoids`, la MÊME pour les deux.
+  var ongletCarnet = 'poids';
+  var mesureCarnet = null;
+  function Corps() { return racine.THCorps; }
   var etatsExercices = {};   // §5.2 : « monte » / « ne monte pas », par exercice
 
   // ── Routines ─────────────────────────────────────────────────────────────
@@ -1099,6 +1104,21 @@
                   donnees: donneesEnvoyees });
   }
 
+  // Carnet corporel (étape 2) — LES MENSURATIONS posées : sur l'appareil d'abord (la courbe les voit tout de suite), puis par la
+  // file, UNE entrée par mesure (identifiant = sa clé : la même mesure du même jour se compresse, la dernière gagne).
+  async function poserMensurations(lignes) {
+    var C = Corps();
+    var neuves = (lignes || []).map(function (l) { return { date: l.date, zone: l.zone, cote: l.cote, valeur_cm: l.valeur_cm, cree_le: new Date().toISOString() }; });
+    var cles = {};
+    neuves.forEach(function (l) { cles[C.cleDe(l)] = true; });
+    local.mensurations = (local.mensurations || []).filter(function (l) { return l && !cles[C.cleDe(l)]; }).concat(neuves);
+    await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
+    for (var i = 0; i < neuves.length; i++) {
+      await poser({ table: Attente.MENSURATIONS, op: Attente.UPSERT, id: C.cleDe(neuves[i]),
+                    donnees: { user_id: idUtilisateur(), date: neuves[i].date, zone: neuves[i].zone, cote: neuves[i].cote, valeur_cm: neuves[i].valeur_cm } });
+    }
+  }
+
   // 246 — LES PESÉES IMPORTÉES de Hevy : un AJOUT SEUL, pour les jours ABSENTS de l'appareil (`source: 'import_hevy'`).
   // Un jour déjà pesé garde sa valeur : ni dans le local, ni dans la ligne envoyée. Une seule écriture de la file.
   async function poserPeseesImportees(pesees) {
@@ -1160,6 +1180,8 @@
     local.modes = await Cache.lireTout('modes');
     // 99 (MOTEUR §9.24) — les choix de la semaine qui déraille, gardés sur l'appareil pour le hors-ligne.
     try { local.semaineChoix = (await Cache.lireBrouillon(CLE_SEMAINE)) || []; } catch (e) { local.semaineChoix = []; }
+    // Carnet corporel — les mensurations, gardées sur l'appareil (le magasin `brouillon`, aucune montée de version).
+    try { local.mensurations = (await Cache.lireBrouillon(CLE_MENSURATIONS)) || []; } catch (e) { local.mensurations = []; }
     // §9.11 (48c) — ce que le moteur a DÉJÀ noté. Lu au démarrage, parce que
     // c'est ce qui l'empêche de réécrire : fermer l'app au milieu d'une séance
     // et la rouvrir rejouerait sinon toutes les consignes de cette séance.
@@ -1373,6 +1395,9 @@
       // c'est le gros du travail et le cœur de l'app. `null` veut dire « on
       // n'a rien reçu », et le cache garde ce qu'il avait.
       var pesees = await essayer(Donnees.toutesLesPesees);
+      // Les mensurations sont ACCESSOIRES comme les pesées : une lecture qui échoue (ou une table que la base ne connaît pas
+      // encore) garde ce que l'appareil avait et n'emporte pas la synchronisation.
+      var mensurations = await essayer(Donnees.mesMensurations);
       // Les corrections de zone sont ACCESSOIRES au même titre que les pesées :
       // une lecture qui échoue ne doit pas emporter la synchronisation des
       // séries. `null` veut dire « on n'a rien reçu », et le cache garde ce
@@ -1496,6 +1521,11 @@
       if (modes) {
         local.modes = fondreModes(local.modes, modes);
         await Cache.ecrireLot('modes', local.modes);
+        if (!generationValide(g)) return;
+      }
+      if (mensurations) {
+        local.mensurations = Corps().fondreEnAttente(mensurations, local.mensurations, protegeesEtEnVol(Attente.MENSURATIONS));
+        await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
         if (!generationValide(g)) return;
       }
       if (choixSemaine) {
@@ -5101,6 +5131,9 @@
     // alias_norme) qui FUSIONNE. Sans cette branche, l'entrée serait vidée par
     // le dernier `return` sans rien écrire.
     if (op.table === Attente.ALIAS) return Donnees.enregistrerAlias(op.donnees);
+    // Carnet corporel — une mensuration : un `upsert` sur (user_id, date, zone, cote) qui FUSIONNE. Sans cette branche, l'entrée
+    // serait vidée par le dernier `return` sans rien écrire.
+    if (op.table === Attente.MENSURATIONS) return Donnees.enregistrerMensuration(op.donnees);
     // 99 (MOTEUR §9.24) — le choix fait pour une séance manquée : un `upsert` sur (user_id, semaine, routine_id).
     if (op.table === Attente.SEMAINE_CHOIX) return Donnees.enregistrerChoixDeSemaine(op.donnees);
     // 107 (SOCIAL-V1 §8) — un geste social, dans l'ordre de pose (l'état final seul, pour un geste qui en annule un autre).
@@ -16317,17 +16350,62 @@
   function rendrePoids() {
     montrer('poids', Routeur.POIDS);
     var p = Poids.periodeDe(periodePoids);
-    var fenetre = Poids.filtrerParMois(local.pesees, p.mois, new Date());
-
+    Rendu.rendreOngletsCarnet($('onglets-carnet'), ongletCarnet, function (cle) { ongletCarnet = cle; rendrePoids(); });
+    $('carnet-poids').hidden = ongletCarnet !== 'poids';
+    $('carnet-mensurations').hidden = ongletCarnet !== 'mensurations';
     Rendu.rendrePeriodes($('periodes-poids'), Poids.PERIODES, periodePoids, function (cle) {
       periodePoids = cle;
       rendrePoids();
     });
+    if (ongletCarnet === 'mensurations') return rendreMensurations(p);
+    var fenetre = Poids.filtrerParMois(local.pesees, p.mois, new Date());
     Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104));
     Rendu.rendreListePesees($('liste-pesees'), Poids.dernieres(fenetre, 12), fenetre.length);
     // 246 : la tendance se calcule sur TOUTES les pesées, pas sur la période choisie ; sans tendance, rien.
     var t = Poids.tendanceDuPoids(local.pesees, new Date());
     Rendu.rendreTendancePoids($('tendance-poids'), Poids.phraseDeTendance(t), Poids.noteDeTendance(t));
+  }
+
+  // Carnet corporel — l'onglet « Mensurations » : le choix de la mesure, SA courbe (celle du poids, `Poids.courbe`), ses dernières
+  // valeurs (`Poids.dernieres`) et « Ajouter ». La fenêtre de temps est celle de l'onglet Poids.
+  function rendreMensurations(periode) {
+    var C = Corps();
+    var choix = C.choixMesures(local.mensurations);
+    if (!mesureCarnet || !choix.some(function (c) { return c.cle === mesureCarnet; })) mesureCarnet = choix.length ? choix[0].cle : null;
+    var courant = choix.filter(function (c) { return c.cle === mesureCarnet; })[0] || null;
+    Rendu.rendreChoixMesure($('choix-mesure'), choix, mesureCarnet, function (cle) { mesureCarnet = cle; rendrePoids(); }, ouvrirMensurations);
+    var serie = courant ? C.serieEnPesees(local.mensurations, courant.zone, courant.cote) : [];
+    var fenetre = Poids.filtrerParMois(serie, periode.mois, new Date());
+    Rendu.rendreCourbePoids($('courbe-mesure'), Poids.courbe(fenetre, 300, 104),
+      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
+    Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures' });
+  }
+
+  // La feuille « Mensurations » : le jour (aujourd'hui par défaut) et un champ par mesure, la dernière valeur en indice. Écrite par
+  // `poserMensurations`, jamais autrement ; ses bornes sont celles de la base (`Corps.saisie`).
+  function ouvrirMensurations() {
+    var C = Corps();
+    var indices = {};
+    C.champs().forEach(function (c) {
+      var r = C.resumeDe(local.mensurations, c.zone, c.cote);
+      if (r) indices[c.cle] = Modele.nombreTexte(r.valeur, 1);
+    });
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleMensurations(cible, {
+        champs: C.champs(), indices: indices, jour: jourDuJour(), max: jourDuJour(),
+        surValider: function (valeurs, jour) {
+          var r = C.saisie(valeurs, jour, jourDuJour());
+          if (r.erreur) return r.erreur;
+          fermerVoile();
+          ongletCarnet = 'mensurations';
+          mesureCarnet = C.cleDeChamp(r.lignes[0]);
+          poserMensurations(r.lignes).catch(function () {}).then(function () { if (ecranCourant === 'poids') rendrePoids(); });
+          return null;
+        },
+        surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
   }
 
   // ── Fenêtre d'un muscle ──────────────────────────────────────────────────
@@ -19624,6 +19702,7 @@
   // Rien ne touche une routine ; un exercice réparti se lit dans la séance (« ajouté : vient de Jambes »).
   // En « Juste un carnet », le coach se tait.
   var CLE_SEMAINE = 'semaine-choix';
+  var CLE_MENSURATIONS = 'mensurations';
   var semaineDecalee = null;   // { jour, routine } : après « la suite se décale », la bande et « Démarrer »
 
   function lireLaSemaine() { return Deraille.etatDepuisLignes(local.semaineChoix || [], Moteur.jourCivil(new Date())); }

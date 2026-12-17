@@ -372,11 +372,19 @@
     <header class="entete">
       <button id="btn-retour-poids" type="button" class="discret retour">← Retour</button>
     </header>
-    <h2 class="titre-vue">Poids de corps</h2>
+    <h2 class="titre-vue">Carnet corporel</h2>
+    <div id="onglets-carnet"></div>
     <div id="periodes-poids"></div>
-    <div id="courbe-poids"></div>
-    <div id="tendance-poids"></div>
-    <div id="liste-pesees"></div>
+    <div id="carnet-poids">
+      <div id="courbe-poids"></div>
+      <div id="tendance-poids"></div>
+      <div id="liste-pesees"></div>
+    </div>
+    <div id="carnet-mensurations" hidden>
+      <div id="choix-mesure"></div>
+      <div id="courbe-mesure"></div>
+      <div id="liste-mesures"></div>
+    </div>
   </section>
 
   <!-- 64B — LE JEU (JEU-V1 §9.2, maquette `maquette-jeu-v6.html`). Un onglet et trois sous-vues, construits en JS
@@ -618,6 +626,7 @@
 <script src="/js/objectif.js"></script>
 <script src="/js/plan.js"></script>
 <script src="/js/poids.js"></script>
+<script src="/js/corps.js"></script>
 <script src="/js/courbe.js"></script>
 <script src="/js/bilan.js"></script>
 <script src="/js/parcours.js"></script>

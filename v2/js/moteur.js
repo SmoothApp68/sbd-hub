@@ -1724,6 +1724,8 @@
   var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas;
   // 17/12/2026 (Q22) — la réserve gardée (reps) à partir de laquelle le débutant en Force monte d'un cran sans test : « au moins 2 reps gardées » (décision d'Aurélien).
   var RESERVE_PAR_SEANCE = 2;
+  // 17/12/2026 (Q22) — le recul d'un débutant en Force après deux échecs de suite à la même charge : 5 % (convention [K] ; Starting Strength), au cran.
+  var RECUL_APRES_DEUX_ECHECS = 0.05;
   var RAISON_PRUDENCE = { debutant: 'debutant' };
   // 01/12/2026 (déc. 103, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, PAR UN CHAMP À PART : `o.reglage === 'prudent'` rend `menager: true`. Il ajoute des gardes de SÉCURITÉ seulement
   //   (le saut de plusieurs crans à +10 % au plus, calage compris ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée) et JAMAIS `protegee` : le rythme, le jour sans, la capacité tenue,
@@ -3253,6 +3255,20 @@
       if (faitTest) plus.test = faitTest;
       return rendre('progression', visee, null, plus);
     };
+
+    // 17/12/2026 (décision d'Aurélien, Q22, MOTEUR « Delta du 17/12/2026 — le recul après deux échecs ») — UN DÉBUTANT EN FORCE QUI A MANQUÉ SES REPS DEUX SÉANCES DE SUITE À LA MÊME CHARGE RECULE
+    // d'environ 5 % (Starting Strength : « training stall », 2e échec de suite), au cran de sa salle, d'au moins un cran ; la montée d'un cran par séance reprend de là. Un seul échec : la même charge est répétée.
+    if (prudence.parSeance === true && precedente !== null && nombre(precedente.seance.palier) === P && niv !== null && niv < hi && testDe(L) === null) {
+      var APrec = seriesAuPalier(precedente.seance);
+      var nivPrec = APrec.length ? niveauValide(APrec) : null;
+      var cDessous = voisine(P, -1);
+      if (nivPrec !== null && nivPrec < hi && cDessous !== null && cDessous < P) {
+        var cible5 = P * (1 - RECUL_APRES_DEUX_ECHECS);
+        var cRecul = cDessous, cSuivant = voisine(cRecul, -1);
+        while (cSuivant !== null && cSuivant < cRecul && Math.abs(cSuivant - cible5) < Math.abs(cRecul - cible5)) { cRecul = cSuivant; cSuivant = voisine(cRecul, -1); }
+        return rendre('progression', ligneDe(cRecul, cible(hi)), null, { reculApresDeuxEchecs: { depuis: P, vers: cRecul } });
+      }
+    }
 
     // 6. Un test dans `L` : l'échelle AVANT la bascule.
     var t = testDe(L);
@@ -13681,7 +13697,7 @@
 
   // ── 194-1 — LA MOBILITÉ EN FIN DE SÉANCE (MOTEUR §9.31) ───────────────────────────────────────────────────────────────
   // UNE table, ici : zone raide -> étirements tenus (fin de séance), mobilité en mouvement (avant), muscles que la séance
-  // doit avoir travaillés pour que la zone passe en premier, exercices du jour qu'elle sert, zone à ménager qui lui répond.
+  // doit avoir travaillés pour que la zone passe en premier, exercices du jour qu'elle sert.
   // Les clés sont celles du CHECK de `profiles.zones_raides` (v2_124). Aucun étirement tenu AVANT la charge (invariant I94).
   var ZONES_RAIDES = Object.freeze(['chevilles', 'hanches', 'ischios', 'quadriceps', 'epaules', 'haut_du_dos']);
   var MOBILITE_CIBLE_MIN = 10;          // les minutes de la semaine où le gain plafonne (Ingram et coll. 2025, par groupe musculaire : au-delà de 10 min par semaine, rien de plus)

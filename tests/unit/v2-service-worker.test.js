@@ -321,6 +321,69 @@ function installerBanc(cache, reseau) {
   global.fetch = reseau;
 }
 
+describe('installer — reprise et revalidation (17/12/2026)', () => {
+  const vraiFetch = global.fetch;
+  afterEach(() => { global.fetch = vraiFetch; delete global.caches; });
+  const propre = (url) => new Response('contenu de ' + url, { status: 200 });
+  function reseauQuiNote() {
+    const vus = [];
+    const faux = async (cible, init) => { vus.push({ url: clef(cible), init }); return propre(clef(cible)); };
+    faux.vus = vus;
+    return faux;
+  }
+
+  test('un nom de cache ESTAMPÉ peut reprendre, la valeur de repli du dépôt jamais', () => {
+    expect(SW.peutReprendre('trainhub-v2-0123456789')).toBe(true);
+    expect(SW.peutReprendre('trainhub-v2-a1b2c3d4e5')).toBe(true);
+    expect(SW.peutReprendre('trainhub-v2-310')).toBe(false);
+    expect(SW.peutReprendre(SW.CACHE_V2)).toBe(false);          // le littéral du dépôt n'est pas estampé
+    expect(SW.peutReprendre('trainhub-v2-0123456789x')).toBe(false);
+    expect(SW.peutReprendre('trainhub-v2-ABCDEF0123')).toBe(false);
+  });
+  test('les fichiers sont REVALIDÉS (no-cache), jamais rechargés en plein (reload)', async () => {
+    const cache = cacheDePapier();
+    const reseau = reseauQuiNote();
+    installerBanc(cache, reseau);
+    await SW.installer(false);
+    expect(reseau.vus.length).toBe(SW.SHELL.length);
+    reseau.vus.forEach((v) => expect([v.url, v.init && v.init.cache]).toEqual([v.url, 'no-cache']));
+  });
+  test('reprise : seul ce qui manque se télécharge', async () => {
+    const cache = cacheDePapier();
+    SW.SHELL.slice(0, SW.SHELL.length - 3).forEach((u) => cache.magasin.set(u, propre(u)));
+    const reseau = reseauQuiNote();
+    installerBanc(cache, reseau);
+    await SW.installer(true);
+    expect(reseau.vus.map((v) => v.url)).toEqual(SW.SHELL.slice(-3));
+    expect(cache.magasin.size).toBe(SW.SHELL.length);
+  });
+  test('reprise : une entrée présente mais INVALIDE (redirigée) est retéléchargée', async () => {
+    const cache = cacheDePapier();
+    SW.SHELL.forEach((u) => cache.magasin.set(u, propre(u)));
+    const mauvaise = './js/app.js';
+    cache.magasin.set(mauvaise, redirigee('empoisonnée', { status: 200, statusText: 'OK' }));
+    const reseau = reseauQuiNote();
+    installerBanc(cache, reseau);
+    await SW.installer(true);
+    expect(reseau.vus.map((v) => v.url)).toEqual([mauvaise]);
+    expect(cache.magasin.get(mauvaise).redirected).toBe(false);
+  });
+  test('sans reprise (cache non estampé), tout se télécharge même si le cache est plein', async () => {
+    const cache = cacheDePapier();
+    SW.SHELL.forEach((u) => cache.magasin.set(u, propre(u)));
+    const reseau = reseauQuiNote();
+    installerBanc(cache, reseau);
+    await SW.installer();            // CACHE_V2 du dépôt : non estampé
+    expect(reseau.vus.length).toBe(SW.SHELL.length);
+  });
+  test('l’installation reste échec fermé : un fichier qui manque ET n’est pas en cache fait échouer', async () => {
+    const cache = cacheDePapier();
+    SW.SHELL.filter((u) => u !== './js/app.js').forEach((u) => cache.magasin.set(u, propre(u)));
+    installerBanc(cache, reseauDePapier({ manquants: ['./js/app.js'] }));
+    await expect(SW.installer(true)).rejects.toThrow(/coquille incomplète/);
+  });
+});
+
 describe('installer — ce qui entre dans le cache', () => {
   const vraiFetch = global.fetch;
   afterEach(() => { global.fetch = vraiFetch; delete global.caches; });

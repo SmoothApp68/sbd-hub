@@ -3548,10 +3548,9 @@
     var calageContinu = prudence.unCran === true && effortVise !== null && effortVise.effet === 'test' && effortVise.sortie !== true;
     // 17/12/2026 (décision d'Aurélien, Q22, MOTEUR « Delta du 17/12/2026 — le débutant en Force monte à chaque séance ») — UN DÉBUTANT EN FORCE QUI A GARDÉ AU MOINS 2 REPS EN RÉSERVE
     // sur sa dernière série de travail, toutes les séries faites au haut de la zone, passe à la charge d'un cran : la ligne monte, sans le test d'une série (Rippetoe : un cran par séance ;
-    // Morgan / Helms : jamais à l'échec). Un seul cran (décision 142), sous le plafond de 10 % ; sans réserve notée, rien ne change (le test habituel).
+    // Morgan / Helms : jamais à l'échec). Un seul cran (décision 142), même au-dessus de 10 % (un cran sur une barre à vide est +12,5 % : le plus petit pas possible n'est pas un saut) ; sans réserve notée, rien ne change (le test habituel).
     var reserveGardee = derniereRetenue !== null && A.length && A[A.length - 1] === derniereRetenue ? Palier().reserveDeSerie(derniereRetenue) : null;
-    if (prudence.parSeance === true && reserveGardee !== null && reserveGardee >= RESERVE_PAR_SEANCE && niv !== null && niv >= hi && saut !== null && saut === c1 && preuveRetenue === null && !aide &&
-        auCentieme(c1 - P) <= auCentieme(P * plafondSaut)) {
+    if (prudence.parSeance === true && reserveGardee !== null && reserveGardee >= RESERVE_PAR_SEANCE && niv !== null && niv >= hi && saut !== null && saut === c1 && preuveRetenue === null && !aide) {
       plusTest.parSeance = { reserve: reserveGardee };
       return rendre('progression', ligneDe(c1, vise), null, plusTest);
     }

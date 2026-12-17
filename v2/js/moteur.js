@@ -8434,8 +8434,9 @@
     var series = seriesAllegees(base);
     var vise = nombre(src.vise);
     var retenue = chargeDeLaDecharge(c, src);
-    // Barre principale en décharge planifiée : −10 % de charge, reps de la semaine normale (jamais −10 % ET −2 reps). Une charge inconnue ne baisse pas.
-    var surBarre = barre === true && decharge === true && nombre(retenue.charge) !== null && nombre(retenue.charge) > 0;
+    // Barre principale en semaine allégée, planifiée OU proposée par l'app (T02 Q9 A, décision d'Aurélien du 16/12, UNE règle pour les barres) : −10 % de charge, reps de la semaine normale
+    // (jamais −10 % ET −2 reps). Une charge inconnue ne baisse pas.
+    var surBarre = barre === true && nombre(retenue.charge) !== null && nombre(retenue.charge) > 0;
     if (surBarre) retenue = { charge: chargeDeLaDechargeDeBarre(retenue.charge, pas), approchee: retenue.approchee };
     return Object.assign({}, c, {
       ligne: Object.assign({ charge: retenue.charge, vise: vise === null ? null : (surBarre ? vise : Math.max(1, vise - REPS_EN_MOINS)) },

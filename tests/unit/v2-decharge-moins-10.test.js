@@ -70,7 +70,7 @@ describe('décharge planifiée : barre principale −10 %, accessoire −2 reps'
     expect(r.x.consigne.allegee).toMatchObject({ decharge: true });
     expect(r.x.consigne.ligne).toMatchObject({ charge: 120, vise: 4 });
     expect(r.x.consigne.allegee.avant).toMatchObject({ charge: 135, vise: 4 });
-    expect(esp(r.x.reculs.pourquoi)).toContain('En décharge, la barre est plus légère');
+    expect(esp(r.x.reculs.pourquoi)).toContain('Cette semaine, la barre est plus légère');
     expect(T.verifierPlan(r.p, r.e).erreurs).toEqual([]);
   });
   test('l\'arrondi va vers le bas, d\'au moins un cran', () => {
@@ -78,10 +78,12 @@ describe('décharge planifiée : barre principale −10 %, accessoire −2 reps'
     expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 20, n: 3, ligne: { charge: 20, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne.charge).toBe(17.5);
     expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 22.5, n: 3, ligne: { charge: 22.5, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne.charge).toBe(20);
   });
-  test('un accessoire (barre = false) garde sa charge et perd 2 reps ; la semaine allégée réactive (decharge = false) aussi', () => {
+  test('un accessoire (barre = false) garde sa charge et perd 2 reps ; la semaine allégée proposée par l’app aussi, et sa barre baisse de 10 % comme en décharge planifiée', () => {
     const c = { etat: 'progression', zone: 'hypertrophie', palier: 60, n: 3, ligne: { charge: 60, vise: 10 }, fondement: {} };
     expect(M.consigneAllegee(c, 3, true, {}, false, 2.5).ligne).toMatchObject({ charge: 60, vise: 8 });
-    expect(M.consigneAllegee(c, 3, false, {}, true, 2.5).ligne).toMatchObject({ charge: 60, vise: 8 });
+    expect(M.consigneAllegee(c, 3, false, {}, false, 2.5).ligne).toMatchObject({ charge: 60, vise: 8 });
+    // 17/12/2026 (T02 Q9 A, UNE règle pour les barres) : la semaine allégée proposée par l'app baisse AUSSI la barre principale de 10 %, mêmes reps.
+    expect(M.consigneAllegee(c, 3, false, {}, true, 2.5).ligne).toMatchObject({ charge: 52.5, vise: 10 });
   });
   test('une charge inconnue ou le poids du corps ne baisse pas', () => {
     const c = { etat: 'progression', zone: 'hypertrophie', palier: 0, n: 3, ligne: { charge: 0, vise: 8 }, fondement: {} };

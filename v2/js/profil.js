@@ -445,7 +445,7 @@
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
   function prudenceDuProfil(profil, aujourdhui) {
     var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p) });
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p) });
   }
 
   // 197 — 65 ans et plus, lu sur `date_naissance` : `true`, `false`, ou `null` (pas de date : rien de deviné). La borne est celle du moteur.

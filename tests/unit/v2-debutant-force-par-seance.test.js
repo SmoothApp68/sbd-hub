@@ -1,0 +1,65 @@
+/** @jest-environment node */
+//
+// 17/12/2026 (décision d'Aurélien, Q22) — LE DÉBUTANT EN FORCE MONTE D'UN CRAN À CHAQUE SÉANCE RÉUSSIE : toutes les séries au haut de la zone, au moins 2 reps gardées sur la dernière
+// (Rippetoe, Helms). La ligne monte, sans le test d'une série. Sans réserve notée, hors Force ou hors débutant : le test habituel. Un échec : on répète la charge.
+
+process.env.TZ = 'Europe/Paris';
+require('../../v2/js/modele.js');
+require('../../v2/js/palier.js');
+require('../../v2/js/profil.js');
+require('../../v2/js/periode.js');
+const M = require('../../v2/js/moteur.js');
+
+let n = 0;
+const brute = (kg, reps, ressenti) => ({ id: 'r' + (++n), rang: n, charge_kg: kg, reps, rpe: null, ressenti: ressenti || null, type_serie: 'travail', exercise_slug: 'cp' });
+const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 3, 18)).toISOString();
+const FORCE = M.prudenceDeMontee({ debutant: true, objectif: 'force' });
+const MUSCLE = M.prudenceDeMontee({ debutant: true, objectif: 'muscle' });
+const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'franc', edition: false, debutant: true, zone: 'lourd' };
+const S = (kg, reps, ressenti) => [0, 1, 2].map(() => [kg, reps, ressenti]);
+const consigne = (seances, prudence) => {
+  const g = seances.map((s, i) => ({ seance: { id: 'H' + i, debut: jourN(i) }, series: s.map(([kg, r, res]) => brute(kg, r, res)) }));
+  const avant = new Date(Date.parse(jourN(seances.length - 1)) + 3 * 864e5).toISOString();
+  return M.consigneDExercice(g, undefined, avant, Object.assign({}, OPTIONS, { prudence, seancesSousConsigne: seances.map((_, i) => 'H' + i) })).consigne;
+};
+
+describe('le débutant en Force monte d\'un cran par séance réussie', () => {
+  test('la prudence porte `parSeance` pour le seul débutant en Force', () => {
+    expect(FORCE.parSeance).toBe(true);
+    expect(MUSCLE.parSeance).toBe(false);
+    expect(M.prudenceDeMontee({ debutant: false, objectif: 'force' }).parSeance).toBe(false);
+    expect(M.prudenceDeMontee({ debutant: true }).parSeance).toBe(false);
+  });
+  test('⚠️ DISCRIMINANT — 3 × 5 à 60 kg, « 2 » en réserve : la ligne monte à 62,5 kg, aucun test', () => {
+    const c = consigne([S(60, 5, 'reste_2')], FORCE);
+    expect(c.etat).toBe('progression');
+    expect(c.ligne.charge).toBe(62.5);
+    expect(c.haut).toBeNull();
+  });
+  test('« 3 ou plus » : un seul cran, jamais deux', () => {
+    const c = consigne([S(60, 5, 'reste_3_plus')], FORCE);
+    expect(c.ligne.charge).toBe(62.5);
+  });
+  test('et à la séance suivante, encore un cran', () => {
+    const c = consigne([S(60, 5, 'reste_2'), S(62.5, 5, 'reste_2')], FORCE);
+    expect(c.ligne.charge).toBe(65);
+  });
+  test('témoin — « 1 » en réserve : le test habituel, la ligne ne monte pas', () => {
+    const c = consigne([S(60, 5, 'reste_1')], FORCE);
+    expect(c.etat).toBe('test_propose');
+    expect(c.ligne.charge).toBe(60);
+  });
+  test('témoin — réserve non notée : le test habituel', () => {
+    const c = consigne([S(60, 5, null)], FORCE);
+    expect(c.etat).toBe('test_propose');
+  });
+  test('témoin — débutant en Muscle : le test habituel, même avec « 2 »', () => {
+    const c = consigne([S(60, 5, 'reste_2')], MUSCLE);
+    expect(c.ligne.charge).toBe(60);
+  });
+  test('un échec à la charge montée : on répète la même charge (pas de recul)', () => {
+    const rate = [[62.5, 4, 'reste_1'], [62.5, 3, 'reste_0'], [62.5, 3, 'reste_0']];
+    const c = consigne([S(60, 5, 'reste_2'), rate], FORCE);
+    expect(c.ligne.charge).toBe(62.5);
+  });
+});

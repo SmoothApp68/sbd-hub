@@ -1713,6 +1713,8 @@
   // Raison : les tendons s'adaptent plus lentement que les muscles, et plus encore avec l'âge (Magnusson et Kjaer, 2019, J Physiol) ; l'ACSM
   // recommande une progression prudente chez les plus âgés (position stand 2009).
   var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas;
+  // 17/12/2026 (Q22) — la réserve gardée (reps) à partir de laquelle le débutant en Force monte d'un cran sans test : « au moins 2 reps gardées » (décision d'Aurélien).
+  var RESERVE_PAR_SEANCE = 2;
   var RAISON_PRUDENCE = { debutant: 'debutant' };
   // 01/12/2026 (déc. 103, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, PAR UN CHAMP À PART : `o.reglage === 'prudent'` rend `menager: true`. Il ajoute des gardes de SÉCURITÉ seulement
   //   (le saut de plusieurs crans à +10 % au plus, calage compris ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée) et JAMAIS `protegee` : le rythme, le jour sans, la capacité tenue,
@@ -1734,12 +1736,13 @@
   // Une projection de `prudence` : la prudence de montée seule (`profil.js`, `prudenceEffective`).
   function prudenceDeMontee(o) {
     var p = prudence({ debutant: !!o && o.debutant === true, age: o ? o.age : null, reglage: o ? o.reglage : null });
-    return { plafond: p.plafond, unCran: p.unCran, raison: p.raison };
+    // 17/12/2026 (Q22) — `parSeance` : le débutant dont la fiche de spécialité le veut (Force) monte d'un cran à chaque séance réussie.
+    return { plafond: p.plafond, unCran: p.unCran, raison: p.raison, parSeance: p.unCran && !!o && !!o.objectif && Modele().specialiteDe(o.objectif).debutantParSeance === true };
   }
   // La prudence EN VIGUEUR : celle qu'on donne (une prudence valide), sinon celle du seul débutant (sans âge : rien de deviné).
   function prudenceEffective(debutant, prudence) {
     if (prudence && typeof prudence === 'object' && nombre(prudence.plafond) !== null) {
-      return { plafond: nombre(prudence.plafond), unCran: prudence.unCran === true, raison: prudence.raison || null };
+      return { plafond: nombre(prudence.plafond), unCran: prudence.unCran === true, raison: prudence.raison || null, parSeance: prudence.parSeance === true };
     }
     return prudenceDeMontee({ debutant: debutant === true, age: null });
   }
@@ -3518,6 +3521,15 @@
     // pendant que les reps montent : le test d'un cran se propose même quand le cran « n'est pas tenable » à 2,7 % par rep (C6), puisque sa réserve dit que la charge est trop légère. Le test garde
     // son plancher et son issue habituels (retest d'un cran, étirement, carte des leviers) ; hors débutant, rien ne change (reps d'abord).
     var calageContinu = prudence.unCran === true && effortVise !== null && effortVise.effet === 'test' && effortVise.sortie !== true;
+    // 17/12/2026 (décision d'Aurélien, Q22, MOTEUR « Delta du 17/12/2026 — le débutant en Force monte à chaque séance ») — UN DÉBUTANT EN FORCE QUI A GARDÉ AU MOINS 2 REPS EN RÉSERVE
+    // sur sa dernière série de travail, toutes les séries faites au haut de la zone, passe à la charge d'un cran : la ligne monte, sans le test d'une série (Rippetoe : un cran par séance ;
+    // Morgan / Helms : jamais à l'échec). Un seul cran (décision 142), sous le plafond de 10 % ; sans réserve notée, rien ne change (le test habituel).
+    var reserveGardee = derniereRetenue !== null && A.length && A[A.length - 1] === derniereRetenue ? Palier().reserveDeSerie(derniereRetenue) : null;
+    if (prudence.parSeance === true && reserveGardee !== null && reserveGardee >= RESERVE_PAR_SEANCE && niv !== null && niv >= hi && saut !== null && saut === c1 && preuveRetenue === null && !aide &&
+        auCentieme(c1 - P) <= auCentieme(P * plafondSaut)) {
+      plusTest.parSeance = { reserve: reserveGardee };
+      return rendre('progression', ligneDe(c1, vise), null, plusTest);
+    }
     if (grosPropose && !calageContinu && !grosCranTenable(grosPropose, zone, niv)) {
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;

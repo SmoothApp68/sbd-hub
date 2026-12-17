@@ -10467,7 +10467,7 @@
     if (!cible) return;
     vider(cible);
     var barre = el('div', 'periodes');
-    [{ cle: 'poids', libelle: 'Poids' }, { cle: 'mensurations', libelle: 'Mensurations' }].forEach(function (o) {
+    [{ cle: 'poids', libelle: 'Poids' }, { cle: 'mensurations', libelle: 'Mensurations' }, { cle: 'photos', libelle: 'Photos' }].forEach(function (o) {
       var b = el('button', 'periode' + (o.cle === onglet ? ' actif' : ''), o.libelle);
       b.type = 'button';
       b.setAttribute('aria-pressed', o.cle === onglet ? 'true' : 'false');
@@ -10531,6 +10531,129 @@
         Object.keys(champs).forEach(function (k) { valeurs[k] = champs[k].value; });
         var refus = vue.surValider(valeurs, jourChamp.value);
         if (refus) err.textContent = refus;
+      } }
+    ]);
+    return cible;
+  }
+
+  // ── Le carnet corporel, étape 3 : les photos (sur ce téléphone seulement) ──
+  // `vue` : { photos: [{ id, jour, pose, libellePose, url }], surAjouter(fichier), surOuvrir(photo), erreur }.
+  function rendrePhotos(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.appendChild(el('p', 'photos-note', 'Tes photos restent sur ce téléphone. Elles ne sont jamais envoyées.'));
+    var choisir = doc.createElement('input');
+    choisir.type = 'file';
+    choisir.accept = 'image/*';
+    choisir.hidden = true;
+    choisir.addEventListener('change', function () {
+      var f = choisir.files && choisir.files[0];
+      choisir.value = '';
+      if (f) vue.surAjouter(f);
+    });
+    var ajout = el('button', 'periode photos-ajout', '+ Photo');
+    ajout.type = 'button';
+    ajout.addEventListener('click', function () { choisir.click(); });
+    cible.appendChild(ajout);
+    cible.appendChild(choisir);
+    if (vue.erreur) cible.appendChild(el('p', 'feuille-err', vue.erreur));
+    if (!vue.photos.length) {
+      cible.appendChild(el('p', 'photos-vide', 'Pas encore de photo.'));
+      return;
+    }
+    var grille = el('div', 'photos-grille');
+    vue.photos.forEach(function (p) {
+      p.jourTexte = M().jourDit(p.jour);
+      var b = el('button', 'photos-case', '');
+      b.type = 'button';
+      b.setAttribute('aria-label', p.libellePose + ', ' + p.jourTexte);
+      var img = doc.createElement('img');
+      img.src = p.url;
+      img.alt = '';
+      b.appendChild(img);
+      b.appendChild(el('span', 'photos-legende', p.jourTexte + ' · ' + p.libellePose));
+      b.addEventListener('click', function () { vue.surOuvrir(p); });
+      grille.appendChild(b);
+    });
+    cible.appendChild(grille);
+  }
+
+  // La feuille d'ajout : l'aperçu, le jour, la pose. `surValider(jour, pose)` rend la phrase de refus, qui reste dans la feuille.
+  function rendreFeuillePhotoAjout(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'Nouvelle photo', null, 'Elle reste sur ce téléphone.');
+    var img = doc.createElement('img');
+    img.src = vue.apercu;
+    img.alt = '';
+    img.className = 'photos-apercu';
+    cible.appendChild(img);
+    var champJour = el('label', 'champ-texte');
+    champJour.appendChild(el('span', '', 'Date'));
+    var jour = doc.createElement('input');
+    jour.type = 'date';
+    if (vue.max) jour.max = vue.max;
+    jour.value = vue.jour;
+    champJour.appendChild(jour);
+    cible.appendChild(champJour);
+    var pose = vue.pose;
+    var barre = el('div', 'periodes');
+    var boutons = {};
+    vue.poses.forEach(function (o) {
+      var b = el('button', 'periode' + (o.cle === pose ? ' actif' : ''), o.libelle);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', o.cle === pose ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        pose = o.cle;
+        Object.keys(boutons).forEach(function (k) {
+          boutons[k].className = 'periode' + (k === pose ? ' actif' : '');
+          boutons[k].setAttribute('aria-pressed', k === pose ? 'true' : 'false');
+        });
+      });
+      boutons[o.cle] = b;
+      barre.appendChild(b);
+    });
+    cible.appendChild(barre);
+    var err = el('p', 'feuille-err', '');
+    cible.appendChild(err);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'pri', texte: 'Enregistrer', surClic: function () {
+        var refus = vue.surValider(jour.value, pose);
+        if (refus) err.textContent = refus;
+      } }
+    ]);
+    return cible;
+  }
+
+  // La feuille d'une photo : grande, et à côté la précédente de la même pose s'il y en a une ; « Supprimer » demande un second toucher.
+  function rendreFeuillePhoto(cible, vue) {
+    vider(cible);
+    vue.photo.jourTexte = M().jourDit(vue.photo.jour);
+    if (vue.precedente) vue.precedente.jourTexte = M().jourDit(vue.precedente.jour);
+    teteFeuille(cible, vue.photo.libellePose + ' · ' + vue.photo.jourTexte, null, null);
+    var cadre = el('div', 'photos-duo' + (vue.precedente ? '' : ' seule'));
+    var poser = function (p, legende) {
+      var f = el('figure', 'photos-fig');
+      var img = doc.createElement('img');
+      img.src = p.url;
+      img.alt = legende;
+      f.appendChild(img);
+      f.appendChild(el('figcaption', '', legende));
+      cadre.appendChild(f);
+    };
+    if (vue.precedente) poser(vue.precedente, vue.precedente.jourTexte);
+    poser(vue.photo, vue.photo.jourTexte);
+    cible.appendChild(cadre);
+    if (!vue.precedente) cible.appendChild(el('p', 'photos-note', 'Pas de photo plus ancienne dans cette pose.'));
+    var err = el('p', 'feuille-err', '');
+    cible.appendChild(err);
+    var armee = false;
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Fermer', surClic: vue.surFermer },
+      { classe: 'sec', texte: 'Supprimer', surClic: function () {
+        // Un second toucher : une photo supprimée ne se retrouve pas (elle n'est nulle part ailleurs).
+        if (!armee) { armee = true; err.textContent = 'Cette photo n’existe que sur ce téléphone. Touche encore « Supprimer » pour l’effacer.'; return; }
+        vue.surSupprimer();
       } }
     ]);
     return cible;
@@ -12231,6 +12354,9 @@
     rendreTendancePoids: rendreTendancePoids,
     rendreListePesees: rendreListePesees,
     rendreOngletsCarnet: rendreOngletsCarnet,
+    rendrePhotos: rendrePhotos,
+    rendreFeuillePhotoAjout: rendreFeuillePhotoAjout,
+    rendreFeuillePhoto: rendreFeuillePhoto,
     rendreChoixMesure: rendreChoixMesure,
     rendreFeuilleMensurations: rendreFeuilleMensurations,
     jour: jour,
@@ -12380,6 +12506,9 @@
     rendreTendancePoids: rendreTendancePoids,
     rendreListePesees: rendreListePesees,
     rendreOngletsCarnet: rendreOngletsCarnet,
+    rendrePhotos: rendrePhotos,
+    rendreFeuillePhotoAjout: rendreFeuillePhotoAjout,
+    rendreFeuillePhoto: rendreFeuillePhoto,
     rendreChoixMesure: rendreChoixMesure,
     rendreFeuilleMensurations: rendreFeuilleMensurations,
     jour: jour,

@@ -206,7 +206,7 @@
 
   // ── Le calcul ────────────────────────────────────────────────────────────
   function parcours(entree) {
-    var ZONES = Semaine().ZONES;
+    var ZONES = entree.zones || Semaine().ZONES;   // la table des groupes : `Semaine.ZONES` (huit groupes), sauf une table donnée (le banc de concordance avec la référence à six zones)
     var J = entree.aujourdhui;
     var debutR = moinsJours(J, jours6m() - 1), debutP = moinsJours(J, 2 * jours6m() - 1);
     var index = Modele().indexerExercices(entree.catalogue || []);
@@ -245,7 +245,7 @@
       var e = index[slug];
       if (!e || e.habilete) return;
       var mp = Array.isArray(e.muscles_primaires) ? e.muscles_primaires : [];
-      var zone = mp.length ? Semaine().zoneDuMuscle(mp[0]) : null;
+      var zone = mp.length ? ZONES.filter(function (z) { return z.muscles.indexOf(mp[0]) >= 0; })[0] || null : null;
       if (!zone || !Object.prototype.hasOwnProperty.call(cles, zone.cle)) return;
       if (!cell[slug]) return;                                  // jamais en charge : hors parcours
       var nP = nombreDe('P', slug), nR = nombreDe('R', slug);

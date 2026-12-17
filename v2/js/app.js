@@ -20580,7 +20580,7 @@
   // `[]` : « Pas de priorité », une réponse.
   // `pre` (Parler au coach) : `{ cle }` — cochée dans le BROUILLON (place permise, `Profil.basculerPriorite`), rien n'est écrit avant « Valider ».
   function ouvrirPrioritesProfil(pre) {
-    var liste = Array.isArray(profil && profil.priorites) ? profil.priorites.slice() : null;
+    var liste = Array.isArray(profil && profil.priorites) ? Profil.prioritesDe(profil) : null;
     if (pre && pre.cle && (liste || []).indexOf(pre.cle) < 0) liste = Profil.basculerPriorite(liste, pre.cle);
     var redessiner = function () { feuilleProfil($('feuille-contenu')); };
     feuilleProfil = function (cible) {

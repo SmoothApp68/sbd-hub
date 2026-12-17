@@ -1581,14 +1581,13 @@
   var TOURS = 200;                       // le garde-fou des boucles (jamais atteint sur les cas)
   // L'ÉTAGE d'un muscle (C) : un exercice ajouté va dans une séance du même étage ; le tronc va partout. Les zones sont
   // celles du radar (`Semaine.ZONES`) ; le bas du dos va avec le bas du corps (la chaîne postérieure), pas avec le dos.
-  var ETAGE_DES_ZONES = { poitrine: 'haut', dos: 'haut', epaules: 'haut', bras: 'haut', jambes: 'bas', tronc: null };
   var BAS_DU_DOS = 'bas_du_dos';
   var MESURES_COMBLABLES = ['charge_reps', 'reps'];
 
   function etageDe(muscle) {
     if (muscle === BAS_DU_DOS) return 'bas';
     var z = racine.THSemaine.zoneDuMuscle(muscle);
-    return z && possede(ETAGE_DES_ZONES, z.cle) ? ETAGE_DES_ZONES[z.cle] : undefined;
+    return z ? z.etage : undefined;   // l'étage est dans la table des zones (`Semaine.ZONES`), jamais recopié
   }
 
   // Un exercice qu'on peut ajouter ou charger d'une série : jamais une habileté (C), jamais une barre lourde (C),

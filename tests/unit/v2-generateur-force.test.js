@@ -7,7 +7,7 @@
 // Les deux avec barre) y sont rejoués, avec leur raison, dans `reprises_de_60_6`. Ce que le fichier ne dit pas, les règles ci-dessous
 // le vérifient sur CHAQUE famille, de 2 à 6 jours : fréquence, espacement, places liées, reculs, zones.
 const fs = require('fs');
-const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
+const { ecart163, ecartDuProgramme, entree8 } = require('./helpers-ecart-163');
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike` ; les fichiers de cas
@@ -44,6 +44,11 @@ const champs = (x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.zon
 const ECART_SEC08 = (c) => (c.id === 'neuf_4j_muscle_epaule_coude'
   ? c.attendu.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map((x) => (x[1] === 'tirage_vertical' ? x.slice(0, 6).concat([true], x.slice(7)) : x)) }))
   : c.attendu);
+// 17/12/2026 — les HUIT groupes : la ligne « pourquoi » du fichier de cas (six zones) se relit sur les exercices ATTENDUS, avec les noms et le partage des
+// huit groupes (`Semaine.ZONES`) ; le reste du fichier ne change pas.
+const huit = (cat, attendu) => attendu.map((rt) => Object.assign({}, rt, { pourquoi: G.pourquoi(cat, { exercices: rt.exercices.map((a) => ({
+  exercise_slug: a[0], motif: a[1], role: a[2], series: a[3], reps: a[4], zone: a[5], reculs: a[6], reps_recul: a[7], lourd: a[8], lien: a[9],
+  prioritaire: a[10], menage: a[11], barre_fixe: a[12], au_max: a[13] })) }) }));
 const vue = (cat, rs) => rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt), exercices: rt.exercices.map(champs) }));
 const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
 const entree = (o) => Object.assign(clone(BASE), o);
@@ -69,9 +74,9 @@ describe('193-2 — generer : les cas du fichier, à l’identique', () => {
   F.cas.forEach((c) => {
     test(c.id + ' — ' + c.raison, () => {
       const cat = catalogue();
-      const vu = vue(cat, G.generer(cat, clone(c.entree)));
-      if (!JOURS_EN_PLUS[c.id]) return expect(vu).toEqual(c.attendu);
-      expect(vu.slice(0, 4)).toEqual(c.attendu.slice(0, 4));
+      const vu = vue(cat, G.generer(cat, entree8(clone(c.entree))));
+      if (!JOURS_EN_PLUS[c.id]) return expect(vu).toEqual(huit(cat, c.attendu));
+      expect(vu.slice(0, 4)).toEqual(huit(cat, c.attendu.slice(0, 4)));
       expect(vu.slice(4).map((rt) => [rt.nom, rt.exercices.map((x) => x[0])])).toEqual(JOURS_EN_PLUS[c.id]);
     });
   });
@@ -92,7 +97,7 @@ describe('193-2 — generer : les cas du fichier, à l’identique', () => {
   F.reprises_de_60_6.forEach((c) => {
     test('cas de 60-6 « ' + c.id + ' » — nouvelle sortie des familles', () => {
       const cat = catalogue();
-      expect(vue(cat, G.generer(cat, clone(c.entree)))).toEqual(c.attendu);
+      expect(vue(cat, G.generer(cat, entree8(clone(c.entree))))).toEqual(huit(cat, c.attendu));
     });
   });
 });
@@ -123,7 +128,7 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
     const autres = CAS.generer.filter((c) => !G.familleApplicable(cat, c.entree));
     expect(autres.length).toBe(CAS.generer.length - F.reprises_de_60_6.length);
     autres.forEach((c) => {
-      const rs = G.generer(cat, Object.assign(clone(c.entree), { famille: false }));
+      const rs = G.generer(cat, Object.assign(entree8(clone(c.entree)), { famille: false }));
       expect(rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt),
         exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.menage, x.barre_fixe]) })))
         .toEqual(ecartDuProgramme(c, ECART_SEC08(c)));

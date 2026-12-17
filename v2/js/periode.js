@@ -159,7 +159,7 @@
   // Ordre GÉOMÉTRIQUE, dans le sens des aiguilles depuis le haut. Il est fixe
   // et ne dépend pas des volumes : si l'ordre suivait la taille des zones, les
   // deux polygones superposés ne voudraient plus rien dire.
-  var ORDRE = ['jambes', 'poitrine', 'epaules', 'tronc', 'bras', 'dos'];
+  var ORDRE = ['quadriceps', 'poitrine', 'epaules', 'bras', 'dos', 'tronc', 'fessiers_ischios', 'mollets'];
 
   // `hors-zone` n'entre pas dans le radar — un hexagone a six sommets, et un
   // septième axe en ferait autre chose. Le volume qui s'y trouve reste lisible
@@ -203,13 +203,13 @@
   }
 
   // Sommet k de l'hexagone régulier, k = 0 en haut, sens des aiguilles.
-  function sommet(k, rayon) {
-    var angle = (Math.PI / 3) * k - (Math.PI / 2);
+  function sommet(k, rayon, n) {
+    var angle = (2 * Math.PI / (n || ORDRE.length)) * k - (Math.PI / 2);
     return { x: arrondi(Math.cos(angle) * rayon), y: arrondi(Math.sin(angle) * rayon) };
   }
 
-  function hexagone(rayon) {
-    return [0, 1, 2, 3, 4, 5].map(function (k) { return sommet(k, rayon); });
+  function hexagone(rayon) {   // le contour du radar : un sommet par zone de `ORDRE` (huit depuis le 17/12/2026, le nom est resté)
+    return ORDRE.map(function (c, k) { return sommet(k, rayon); });
   }
 
   // Polygone d'une série de valeurs, à l'échelle COMMUNE aux deux périodes.

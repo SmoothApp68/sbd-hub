@@ -1396,7 +1396,15 @@
   // routine ni zone, donc n'a aucun effet — inoffensive sans qu'on la filtre.
   function prioritesDe(profil) {
     var l = profil && profil.priorites;
-    return Array.isArray(l) ? l.filter(function (x) { return typeof x === 'string'; }) : [];
+    if (!Array.isArray(l)) return [];
+    // Une priorité écrite avant les huit groupes (« jambes ») se LIT comme ses groupes d'aujourd'hui ; la base n'est jamais réécrite.
+    var out = [];
+    l.forEach(function (x) {
+      if (typeof x !== 'string') return;
+      var fils = ((racine.THSemaine && racine.THSemaine.ZONES) || []).filter(function (z) { return z.large === x && z.cle !== x; });
+      (fils.length ? fils.map(function (z) { return z.cle; }) : [x]).forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); });
+    });
+    return out;
   }
 
   // LE GEL des priorités, jumeau de `phaseGelee` : lues UNE fois, gelées pour la

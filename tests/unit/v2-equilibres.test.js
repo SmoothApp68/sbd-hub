@@ -415,10 +415,10 @@ describe('les priorités, faites ou non', () => {
   const sem = () => { const s = {}; for (let i = 0; i < 20; i++) s[i] = [{ routine: 'r-a', exos: Object.assign({ developpe_couche_barre: 8, tractions: 1, developpe_militaire_barre: 1 }, COMPL) }]; return s; };
   const volume = { grand_dorsal: { place: true, moyenne: 1, max: 5 }, biceps: { place: true, moyenne: 1, max: 5 } };
   test('séries par semaine de chaque priorité, et le couché pour comparer', () => {
-    const a = Eq.analyser(entree(construire(sem()), { priorites: ['tractions', 'developpe_militaire_barre', 'jambes'], volume }));
+    const a = Eq.analyser(entree(construire(sem()), { priorites: ['tractions', 'developpe_militaire_barre', 'quadriceps'], volume }));
     const c = constat(a, 'priorites');
     expect(c.titre).toBe('Tes priorités, faites ou non');
-    expect(c.lignes.map((l) => l.libelle)).toEqual(['Tractions', 'Développé Militaire (Barre)', 'Jambes (toutes)', 'Pour comparer\u00a0: couché']);
+    expect(c.lignes.map((l) => l.libelle)).toEqual(['Tractions', 'Développé Militaire (Barre)', 'Quadriceps (toutes)', 'Pour comparer\u00a0: couché']);
     expect(c.lignes[0].texte).toBe('1 série / sem.');
     expect(c.ecart).toBe(true);
   });

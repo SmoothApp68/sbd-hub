@@ -456,7 +456,7 @@ describe('188-2 — L’ordre dans tes séances', () => {
   test('cas 3 — une isolation sans lien (mollets) : « La mettre en premier »', () => {
     const A = { developpe_couche_barre: 4, rowing_barre: 4, tractions: 3 };
     const RA = routine('r-a', 'Haut A', A), RB = routine('r-b', 'Bas B', B);
-    const c = constat(Eq.analyser(entree(bati(sem(A, B)), { routines: [RA, RB], priorites: ['jambes'] })), 'ordre');
+    const c = constat(Eq.analyser(entree(bati(sem(A, B)), { routines: [RA, RB], priorites: ['quadriceps', 'fessiers_ischios', 'mollets'] })), 'ordre');
     const m = c.items.filter((x) => x.slug === 'releves_mollets')[0];
     expect(m.cas).toBe('sans_lien');
     const p = c.propositions.filter((x) => x.slug === 'releves_mollets')[0];
@@ -467,7 +467,7 @@ describe('188-2 — L’ordre dans tes séances', () => {
     const A = { developpe_couche_barre: 4, rowing_barre: 4, tractions: 3 };
     const Bas = { presse_machine: 4, leg_curl: 3, releves_mollets: 3, leg_extension: 3 };
     const RA = routine('r-a', 'Haut A', A), RB = routine('r-b', 'Bas B', Bas);
-    const c = constat(Eq.analyser(entree(bati(sem(A, Bas)), { routines: [RA, RB], priorites: ['jambes'] })), 'ordre');
+    const c = constat(Eq.analyser(entree(bati(sem(A, Bas)), { routines: [RA, RB], priorites: ['quadriceps', 'fessiers_ischios', 'mollets'] })), 'ordre');
     const ext = c.items.filter((x) => x.slug === 'leg_extension')[0];
     expect(ext.cas).toBe('synergiste');
     expect(c.propositions.filter((x) => x.slug === 'leg_extension')[0].libelle).toBe('La placer juste après les gros mouvements de « Bas B »');

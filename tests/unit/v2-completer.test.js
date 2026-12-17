@@ -125,7 +125,7 @@ describe('66C — completer est pure, et lit la colonne `habilete`', () => {
   test('les constantes, une fois, avec leur valeur ; `PAR_SEANCE` et `MUSCLES` sont ceux de la relecture', () => {
     expect([G.ECART, G.SERIES_MAX, G.MARGE_SEANCE, G.PAR_SEANCE]).toEqual([1, 5, 2, 11]);
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/generateur.js'), 'utf8');
-    ['ECART', 'SERIES_MAX', 'MARGE_SEANCE', 'PAR_SEANCE', 'MUSCLES', 'TIRAGE', 'ETAGE_DES_ZONES'].forEach((t) => {
+    ['ECART', 'SERIES_MAX', 'MARGE_SEANCE', 'PAR_SEANCE', 'MUSCLES', 'TIRAGE'].forEach((t) => {
       expect([t, (src.match(new RegExp('\\bvar ' + t + '\\b', 'g')) || []).length]).toEqual([t, 1]);
     });
     // Une seule définition du tirage, de la poussée et de la barre lourde, lue par la relecture et le complément.

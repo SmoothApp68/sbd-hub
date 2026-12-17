@@ -102,7 +102,7 @@ describe('PR 6 — Parcours : les fenêtres datées et le levier', () => {
   test('la phrase de tête : « 6 derniers mois » en chiffres, jamais « six »', () => {
     const p = Parcours.parcours(entree());
     expect(p.phrase.startsWith('Tes 6 derniers mois : ')).toBe(true);
-    expect(/six|douze/i.test(p.phrase)).toBe(false);
+    expect(/(six|douze) (derniers )?mois/i.test(p.phrase)).toBe(false);   // le NOMBRE DE GROUPES suivis s'écrit en toutes lettres (« les six groupes »), pas la fenêtre
   });
 
   // Un historique SYNTHÉTIQUE : les jambes montent (deux exercices à +20 %), le dos recule (deux exercices à −20 %). Cinq séances dans
@@ -112,7 +112,7 @@ describe('PR 6 — Parcours : les fenêtres datées et le levier', () => {
     let n = 0;
     const poser = (slug, jour, charge) => { [10, 12].forEach((reps) => series.push({ debut: jour, seance: slug + n++ + jour, slug, reps, charge })); };
     const jours = (a, m) => [1, 4, 8, 12, 16].map((d) => a + '-' + m + '-' + (d < 10 ? '0' + d : d));
-    [['abduction_hanche', 50, 60], ['adduction_hanche', 50, 60], ['rowing_assis_machine', 60, 48], ['rowing_divergent_machine', 60, 48]].forEach(([slug, avant, apres]) => {
+    [['abduction_hanche', 50, 60], ['leg_curl_assis', 50, 60], ['rowing_assis_machine', 60, 48], ['rowing_divergent_machine', 60, 48]].forEach(([slug, avant, apres]) => {
       jours('2025', '12').forEach((j) => poser(slug, j, avant));    // P : 11 oct. 2025 → 11 avr. 2026
       jours('2026', '07').forEach((j) => poser(slug, j, apres));    // R : 12 avr. → 11 oct. 2026
     });
@@ -121,7 +121,7 @@ describe('PR 6 — Parcours : les fenêtres datées et le levier', () => {
 
   test('un levier qui ne progresse pas se dit « le moins bien des groupes » ; jamais « avance le plus lentement » pour un groupe qui recule', () => {
     const p = Parcours.parcours(entree({ priorites: [], series: historiqueLevierQuiRecule() }));
-    const dos = p.zones.filter((z) => z.zone === 'dos')[0], jambes = p.zones.filter((z) => z.zone === 'jambes')[0];
+    const dos = p.zones.filter((z) => z.zone === 'dos')[0], jambes = p.zones.filter((z) => z.zone === 'fessiers_ischios')[0];   // l'abduction et le leg curl (fessiers et ischios) montent
     expect([jambes.verdict, dos.verdict]).toEqual(['↑', '↓']);
     expect(p.levier).toBe('dos');
     expect(p.phrase).toContain('Dos : le moins bien des groupes.');

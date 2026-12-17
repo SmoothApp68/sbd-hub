@@ -25,11 +25,13 @@ const Periode = require('../../v2/js/periode.js');
 
 const jour = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 const zone = (cle, series) => ({ zone: cle, libelle: cle, series });
+// 17/12/2026 — HUIT groupes (`Semaine.ZONES`) : le radar est un octogone ; les jambes se lisent en quadriceps, fessiers et ischios, mollets.
 const TABLE = [
-  { cle: 'jambes', libelle: 'Jambes' }, { cle: 'dos', libelle: 'Dos' },
-  { cle: 'bras', libelle: 'Bras' }, { cle: 'epaules', libelle: 'Épaules' },
+  { cle: 'quadriceps', libelle: 'Quadriceps' }, { cle: 'fessiers_ischios', libelle: 'Fessiers et ischios' }, { cle: 'mollets', libelle: 'Mollets' },
+  { cle: 'dos', libelle: 'Dos' }, { cle: 'bras', libelle: 'Bras' }, { cle: 'epaules', libelle: 'Épaules' },
   { cle: 'poitrine', libelle: 'Poitrine' }, { cle: 'tronc', libelle: 'Tronc' }
 ];
+const ORDRE_OCTOGONE = ['quadriceps', 'poitrine', 'epaules', 'bras', 'dos', 'tronc', 'fessiers_ischios', 'mollets'];
 
 // ── 5 ──────────────────────────────────────────────────────────────────────
 describe('fenetres — deux fenêtres glissantes, contiguës et de même longueur', () => {
@@ -119,33 +121,32 @@ describe('decouper — les séries suivent LEUR SÉANCE', () => {
 });
 
 // ── 6 ──────────────────────────────────────────────────────────────────────
-describe('comparerZones — six zones, ordre géométrique fixe, échelle commune', () => {
+describe('comparerZones — huit groupes, ordre géométrique fixe, échelle commune', () => {
   // Août contre juillet, les chiffres de la maquette. Les tailles DIFFÈRENT
   // (juillet est plus gros) et le classement aussi : en juillet Jambes > Bras
   // > Dos, en août Jambes > Bras > Dos également, mais Poitrine passe devant
   // Tronc dans les deux — on force donc un écart de classement ci-dessous.
-  const courante = [zone('jambes', 142.5), zone('bras', 127.5), zone('dos', 123.5),
+  const courante = [zone('quadriceps', 60), zone('fessiers_ischios', 60), zone('mollets', 22.5), zone('bras', 127.5), zone('dos', 123.5),
                     zone('epaules', 77), zone('poitrine', 51.5), zone('tronc', 7.5)];
-  const precedente = [zone('jambes', 192), zone('bras', 179), zone('dos', 160.5),
+  const precedente = [zone('quadriceps', 80), zone('fessiers_ischios', 80), zone('mollets', 32), zone('bras', 179), zone('dos', 160.5),
                       zone('epaules', 108), zone('poitrine', 55), zone('tronc', 18)];
 
-  test('les six zones sortent dans l’ordre de l’HEXAGONE, pas dans celui de la table ni par taille', () => {
+  test('les huit groupes sortent dans l’ordre de l’OCTOGONE, pas dans celui de la table ni par taille', () => {
     const c = Periode.comparerZones(courante, precedente, TABLE);
     expect(c.zones.map((z) => z.cle))
-      .toEqual(['jambes', 'poitrine', 'epaules', 'tronc', 'bras', 'dos']);
-    // L'ordre par taille serait jambes, bras, dos, epaules, poitrine, tronc.
+      .toEqual(ORDRE_OCTOGONE);
     expect(c.zones.map((z) => z.cle)).not.toEqual(courante.map((z) => z.zone));
   });
 
   test('l’ordre ne bouge pas quand les volumes bougent — sinon deux polygones superposés ne veulent rien dire', () => {
     const inverse = Periode.comparerZones(precedente, courante, TABLE);
     expect(inverse.zones.map((z) => z.cle))
-      .toEqual(['jambes', 'poitrine', 'epaules', 'tronc', 'bras', 'dos']);
+      .toEqual(ORDRE_OCTOGONE);
   });
 
   test('une zone absente d’une période vaut ZÉRO, elle ne manque pas', () => {
-    const c = Periode.comparerZones([zone('jambes', 40)], precedente, TABLE);
-    expect(c.zones).toHaveLength(6);
+    const c = Periode.comparerZones([zone('quadriceps', 40)], precedente, TABLE);
+    expect(c.zones).toHaveLength(8);
     expect(c.zones.find((z) => z.cle === 'tronc').courante).toBe(0);
     expect(c.zones.find((z) => z.cle === 'tronc').precedente).toBe(18);
   });
@@ -158,19 +159,19 @@ describe('comparerZones — six zones, ordre géométrique fixe, échelle commun
     // fabrique un pentagone au lieu d'un hexagone creusé.
     const sansTronc = (l) => l.filter((z) => z.zone !== 'tronc');
     const c = Periode.comparerZones(sansTronc(courante), sansTronc(precedente), TABLE);
-    expect(c.zones).toHaveLength(6);
+    expect(c.zones).toHaveLength(8);
     expect(c.zones.map((z) => z.cle))
-      .toEqual(['jambes', 'poitrine', 'epaules', 'tronc', 'bras', 'dos']);
+      .toEqual(ORDRE_OCTOGONE);
     const tronc = c.zones.find((z) => z.cle === 'tronc');
     expect(tronc.courante).toBe(0);
     expect(tronc.precedente).toBe(0);
-    // Et le polygone garde bien SIX sommets : un hexagone, pas un pentagone.
-    expect(Periode.polygone(c.zones.map((z) => z.courante), c.max, 92)).toHaveLength(6);
+    // Et le polygone garde bien HUIT sommets : un octogone, pas un heptagone.
+    expect(Periode.polygone(c.zones.map((z) => z.courante), c.max, 92)).toHaveLength(8);
   });
 
   test('le maximum est celui des DEUX périodes : l’échelle est commune', () => {
     const c = Periode.comparerZones(courante, precedente, TABLE);
-    expect(c.max).toBe(192);          // le maximum est en juillet, pas en août
+    expect(c.max).toBe(179);          // le maximum est en juillet (Bras), pas en août
     expect(c.vide).toBe(false);
   });
 
@@ -179,11 +180,12 @@ describe('comparerZones — six zones, ordre géométrique fixe, échelle commun
     const R = 92;
     const pc = Periode.polygone(c.zones.map((z) => z.courante), c.max, R);
     const pp = Periode.polygone(c.zones.map((z) => z.precedente), c.max, R);
-    // Sommet 0 = Jambes : 142,5 contre 192, sur la même échelle.
-    expect(Math.abs(pc[0].y)).toBeCloseTo((142.5 / 192) * R, 1);
-    expect(Math.abs(pp[0].y)).toBeCloseTo(R, 1);
+    // Sommet 3 = Bras : 127,5 contre 179, sur la même échelle.
+    const rayon = (p) => Math.hypot(p.x, p.y);
+    expect(rayon(pc[3])).toBeCloseTo((127.5 / 179) * R, 1);
+    expect(rayon(pp[3])).toBeCloseTo(R, 1);
     // Normalisé par période, le sommet courant toucherait le bord comme l'autre.
-    expect(Math.abs(pc[0].y)).toBeLessThan(R - 1);
+    expect(rayon(pc[3])).toBeLessThan(R - 1);
   });
 
   test('deux périodes vides -> `vide`, et aucune division par zéro', () => {
@@ -194,23 +196,23 @@ describe('comparerZones — six zones, ordre géométrique fixe, échelle commun
       .forEach((p) => { expect(isFinite(p.x)).toBe(true); expect(isFinite(p.y)).toBe(true); });
   });
 
-  test('`hors-zone` n’entre pas dans l’hexagone — six sommets, pas sept', () => {
+  test('`hors-zone` n’entre pas dans l’octogone — huit sommets, pas neuf', () => {
     const c = Periode.comparerZones(
       courante.concat([{ zone: 'hors-zone', libelle: 'Hors zone', series: 12 }]),
       precedente, TABLE);
-    expect(c.zones).toHaveLength(6);
+    expect(c.zones).toHaveLength(8);
     expect(c.zones.map((z) => z.cle)).not.toContain('hors-zone');
   });
 });
 
-describe('hexagone — la géométrie', () => {
-  test('six sommets réguliers, le premier EN HAUT, dans le sens des aiguilles', () => {
+describe('octogone — la géométrie (la fonction garde son nom : `hexagone`)', () => {
+  test('huit sommets réguliers, le premier EN HAUT, dans le sens des aiguilles', () => {
     const h = Periode.hexagone(92);
-    expect(h).toHaveLength(6);
+    expect(h).toHaveLength(8);
     expect(h[0]).toEqual({ x: 0, y: -92 });        // haut
     expect(h[1].x).toBeGreaterThan(0);             // puis vers la droite
-    expect(h[3]).toEqual({ x: 0, y: 92 });         // bas
-    expect(h[4].x).toBeLessThan(0);
+    expect(h[4]).toEqual({ x: 0, y: 92 });         // bas
+    expect(h[5].x).toBeLessThan(0);
     h.forEach((p) => expect(Math.hypot(p.x, p.y)).toBeCloseTo(92, 1));
   });
 
@@ -226,9 +228,9 @@ describe('cartes — séances, séries, et les deux zones principales de la pér
   // Classement RENVERSÉ entre les deux périodes : en courante Dos domine, en
   // précédente Jambes. Sans ce renversement, « principales de la courante » et
   // « principales de la précédente » rendraient la même paire.
-  const courante = [zone('dos', 90), zone('bras', 70), zone('jambes', 10),
+  const courante = [zone('dos', 90), zone('bras', 70), zone('quadriceps', 10),
                     zone('epaules', 5), zone('poitrine', 4), zone('tronc', 1)];
-  const precedente = [zone('jambes', 200), zone('epaules', 150), zone('dos', 12),
+  const precedente = [zone('quadriceps', 200), zone('epaules', 150), zone('dos', 12),
                       zone('bras', 8), zone('poitrine', 3), zone('tronc', 2)];
   const c = Periode.comparerZones(courante, precedente, TABLE);
   const cartes = Periode.cartes(c,
@@ -241,8 +243,8 @@ describe('cartes — séances, séries, et les deux zones principales de la pér
   });
 
   test('les zones retenues sont les plus grosses de la période COURANTE, pas de la précédente', () => {
-    // Les deux plus grosses de la précédente seraient Jambes et Épaules.
-    expect(cartes.slice(2).map((k) => k.cle)).not.toContain('jambes');
+    // Les deux plus grosses de la précédente seraient Quadriceps et Épaules.
+    expect(cartes.slice(2).map((k) => k.cle)).not.toContain('quadriceps');
     expect(cartes.slice(2).map((k) => k.cle)).not.toContain('epaules');
   });
 
@@ -321,12 +323,12 @@ describe('le radar ne perd pas de volume — somme des zones = somme des muscles
 
   const somme = (l, champ) => Math.round(l.reduce((t, z) => t + z[champ], 0) * 10) / 10;
 
-  test('sur la période COURANTE, les six sommets totalisent le volume des muscles', () => {
+  test('sur la période COURANTE, les huit sommets totalisent le volume des muscles', () => {
     const d = Periode.decouper(seances, series, f.courante);
     const muscles = Semaine.volumeParMuscle(d.series, EXOS);
     const c = Periode.comparerZones(
       Semaine.volumeParZone(d.series, EXOS), [], Semaine.ZONES);
-    expect(c.zones).toHaveLength(6);
+    expect(c.zones).toHaveLength(8);
     expect(somme(c.zones, 'courante')).toBe(somme(muscles, 'series'));
     expect(somme(muscles, 'series')).toBeGreaterThan(0);   // la fixture mord vraiment
   });
@@ -344,34 +346,34 @@ describe('le radar ne perd pas de volume — somme des zones = somme des muscles
     expect(somme(c.zones, 'courante')).not.toBe(somme(c.zones, 'precedente'));
   });
 
-  test('les libellés des six sommets viennent de THSemaine.ZONES, pas d’une copie', () => {
+  test('les libellés des huit sommets viennent de THSemaine.ZONES, pas d’une copie', () => {
     const c = Periode.comparerZones([], [], Semaine.ZONES);
     const attendus = {};
     Semaine.ZONES.forEach((z) => { attendus[z.cle] = z.libelle; });
     c.zones.forEach((z) => expect(z.libelle).toBe(attendus[z.cle]));
     expect(c.zones.map((z) => z.libelle))
-      .toEqual(['Jambes', 'Poitrine', 'Épaules', 'Tronc', 'Bras', 'Dos']);
+      .toEqual(['Quadriceps', 'Pectoraux', 'Épaules', 'Bras', 'Dos', 'Abdos', 'Fessiers et ischios', 'Mollets']);
   });
 });
 
 // ── §5.6 — période précédente vide ─────────────────────────────────────────
 describe('une période précédente vide laisse la courante seule, sans erreur', () => {
-  const courante = [zone('jambes', 45), zone('dos', 29.5), zone('bras', 24),
+  const courante = [zone('quadriceps', 45), zone('dos', 29.5), zone('bras', 24),
                     zone('poitrine', 16), zone('epaules', 15), zone('tronc', 1.5)];
 
-  test('les six sommets restent, la précédente est à zéro partout', () => {
+  test('les huit sommets restent, la précédente est à zéro partout', () => {
     const c = Periode.comparerZones(courante, [], TABLE);
     expect(c.vide).toBe(false);
-    expect(c.zones).toHaveLength(6);
+    expect(c.zones).toHaveLength(8);
     expect(c.zones.every((z) => z.precedente === 0)).toBe(true);
-    expect(c.zones.find((z) => z.cle === 'jambes').courante).toBe(45);
+    expect(c.zones.find((z) => z.cle === 'quadriceps').courante).toBe(45);
   });
 
   test('l’échelle est celle de la courante seule — elle touche le bord', () => {
     const c = Periode.comparerZones(courante, [], TABLE);
     expect(c.max).toBe(45);
     const pc = Periode.polygone(c.zones.map((z) => z.courante), c.max, 92);
-    expect(Math.abs(pc[0].y)).toBeCloseTo(92, 1);   // Jambes au bord
+    expect(Math.abs(pc[0].y)).toBeCloseTo(92, 1);   // Quadriceps au bord (sommet 0, en haut)
   });
 
   test('le polygone de la période vide s’effondre AU CENTRE, il ne disparaît pas', () => {
@@ -380,7 +382,7 @@ describe('une période précédente vide laisse la courante seule, sans erreur',
     // rien — le radar perdrait sa légende sans que rien ne l'explique.
     const c = Periode.comparerZones(courante, [], TABLE);
     const pp = Periode.polygone(c.zones.map((z) => z.precedente), c.max, 92);
-    expect(pp).toHaveLength(6);
+    expect(pp).toHaveLength(8);
     pp.forEach((p) => { expect(p.x).toBe(0); expect(p.y).toBe(0); });
   });
 
@@ -388,7 +390,7 @@ describe('une période précédente vide laisse la courante seule, sans erreur',
     const c = Periode.comparerZones(courante, [], TABLE);
     const k = Periode.cartes(c, { nbSeances: 5, nbSeriesTravail: 60 },
                                 { nbSeances: 0, nbSeriesTravail: 0 });
-    expect(k.map((x) => x.cle)).toEqual(['seances', 'series', 'jambes', 'dos']);
+    expect(k.map((x) => x.cle)).toEqual(['seances', 'series', 'quadriceps', 'dos']);
     expect(k[2].precedente).toBe(0);
     expect(k[0].precedente).toBe(0);
   });

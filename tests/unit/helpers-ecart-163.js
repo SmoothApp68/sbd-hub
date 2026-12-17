@@ -23,6 +23,22 @@ function ecart163(id, routine) {
   const pourquoi = routine.pourquoi.replace(new RegExp(e.zone + ' (\\d+)'), (m, n) => e.zone + ' ' + (Number(n) - retirees));
   return Object.assign({}, routine, { exercices, pourquoi });
 }
-const ecartDuProgramme = (c, attendu) => attendu.map((rt) => ecart163(c.id, rt));
+// 17/12/2026 (décision d'Aurélien : une seule table de HUIT groupes, `Semaine.ZONES`) — LE TROISIÈME ÉCART : la ligne « pourquoi » porte les noms des
+// huit groupes (« Quadriceps 3 · Fessiers et ischios 3 … »), et une priorité « jambes » écrite avant les groupes se lit comme ses trois groupes
+// (`Profil.prioritesDe`) : chacun a ses +2 par semaine (une série de plus à quelques places). Rejoué avec l'ancien code (main du 17/12) : tous les
+// autres champs des 32 programmes sont identiques. Le fichier de cas ne change pas ; l'écart est dans `fixtures/ecart-8-groupes-60-6.json`.
+const HUIT = require('./fixtures/ecart-8-groupes-60-6.json');
+function ecart8groupes(id, routines) {
+  const e = HUIT[id];
+  if (!e) return routines;
+  return routines.map((rt, i) => Object.assign({}, rt, { pourquoi: e[i].pourquoi,
+    exercices: rt.exercices.map((x, j) => x.slice(0, 3).concat([e[i].series[j]], x.slice(4))) }));
+}
+const ecartDuProgramme = (c, attendu) => ecart8groupes(c.id, attendu.map((rt) => ecart163(c.id, rt)));
 
-module.exports = { ecart163, ecartDuProgramme };
+// Une priorité « jambes » du fichier de cas (écrite avant les huit groupes) se lit comme ses groupes d'aujourd'hui, comme `Profil.prioritesDe` le fait en production.
+const LEGS = ['quadriceps', 'fessiers_ischios', 'mollets'];
+const entree8 = (e) => (e && Array.isArray(e.priorites)
+  ? Object.assign({}, e, { priorites: [].concat.apply([], e.priorites.map((x) => (x === 'jambes' ? LEGS : [x]))) }) : e);
+
+module.exports = { ecart163, ecartDuProgramme, ecart8groupes, entree8 };

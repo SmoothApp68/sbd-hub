@@ -30,6 +30,8 @@ const catalogue = () => {
 const entree = (id, surcharge) => Object.assign(JSON.parse(JSON.stringify(CAS.generer.filter((c) => c.id === id)[0].entree)), { famille: false }, surcharge || {});
 const total = (rs) => rs.reduce((n, rt) => n + rt.exercices.reduce((m, x) => m + x.series, 0), 0);
 // Les séries de plus, séance par séance : le programme prioritaire moins le même sans priorité (mêmes exercices : la priorité ne les change pas).
+// 17/12/2026 — « jambes » n'est plus une zone : trois groupes (`Semaine.ZONES`), chacun a ses +2 ; une priorité « jambes » écrite avant se lit comme eux (`Profil.prioritesDe`).
+const JAMBES = ['quadriceps', 'fessiers_ischios', 'mollets'];
 const deplus = (cat, e) => {
   const avec = G.generer(cat, e);
   const sans = G.generer(cat, Object.assign({}, e, { priorites: [] }));
@@ -40,15 +42,15 @@ describe('163 — +1 par séance, +2 par semaine au plus', () => {
   const cat = catalogue();
 
   // Les profils de ces trois cas : 3 ou 4 jours, objectif Muscle, salle complète, masse, une priorité de zone.
-  const profil = (jours, zone) => ({ jours, objectif: 'muscle', materiel: 'salle_complete', phase: 'masse', famille: false, priorites: [zone] });
+  const profil = (jours, zone) => ({ jours, objectif: 'muscle', materiel: 'salle_complete', phase: 'masse', famille: false, priorites: [].concat(zone === 'jambes' ? JAMBES : zone) });
   const somme = (d) => d.reduce((a, b) => a + b, 0);
 
   test('« dos » sur trois séances qui le travaillent (3 jours) : +2, les deux premières séances, la troisième rien (avant : +3)', () => {
     expect(deplus(cat, profil(3, 'dos'))).toEqual([1, 1, 0]);
   });
 
-  test('« jambes » à 4 jours : une série par séance du bas, deux par semaine (avant : +4 par séance du bas, +8)', () => {
-    expect(deplus(cat, profil(4, 'jambes'))).toEqual([0, 1, 0, 1]);
+  test('« jambes » à 4 jours (ses trois groupes) : une série par groupe et par séance du bas, deux par groupe et par semaine (avant les huit groupes : +1 en tout)', () => {
+    expect(deplus(cat, profil(4, 'jambes'))).toEqual([0, 3, 0, 3]);
   });
 
   test('une zone travaillée dans UNE seule séance : +1 (« épaules » à 3 jours)', () => {
@@ -60,7 +62,7 @@ describe('163 — +1 par séance, +2 par semaine au plus', () => {
   });
 
   test('jamais plus d’une série de plus par séance ni de deux par semaine, sur tous les programmes du fichier, pour chaque zone prioritaire', () => {
-    ['poitrine', 'dos', 'epaules', 'jambes', 'bras', 'tronc'].forEach((zone) => {
+    ['poitrine', 'dos', 'epaules', 'quadriceps', 'fessiers_ischios', 'mollets', 'bras', 'tronc'].forEach((zone) => {
       CAS.generer.forEach((c) => {
         if (c.entree.jours > 6 || c.entree.phase === 'seche') return;
         const d = deplus(cat, Object.assign(entree(c.id), { priorites: [zone], phase: 'masse' }));
@@ -71,7 +73,7 @@ describe('163 — +1 par séance, +2 par semaine au plus', () => {
   });
 
   test('le plafond se joue ZONE PAR ZONE : deux zones prioritaires prennent chacune leurs deux séries', () => {
-    const e = entree('lea_4j_muscle_prio_jambes', { priorites: ['jambes', 'poitrine'], menager: [] });
+    const e = entree('lea_4j_muscle_prio_jambes', { priorites: ['quadriceps', 'poitrine'], menager: [] });
     const d = deplus(cat, e);
     expect(d.reduce((a, b) => a + b, 0)).toBe(4);
   });
@@ -89,7 +91,7 @@ describe('163 — une zone à ménager ne reçoit aucune série de plus', () => 
   const ligneMenagee = (rs) => rs.reduce((a, rt) => a.concat(rt.exercices.filter((x) => x.menage)), []);
 
   test('« jambes » prioritaire et « genou » à ménager : les places qui chargent le genou gardent leurs séries de base', () => {
-    const e = entree('lea_4j_muscle_prio_jambes', { menager: ['genou'] });
+    const e = entree('lea_4j_muscle_prio_jambes', { priorites: JAMBES, menager: ['genou'] });
     const avec = G.generer(cat, e);
     const sans = G.generer(cat, Object.assign({}, e, { priorites: [] }));
     let vues = 0;
@@ -101,7 +103,7 @@ describe('163 — une zone à ménager ne reçoit aucune série de plus', () => 
   });
 
   test('la série d’une place à ménager ne consomme pas le plafond : la place suivante de la zone la prend', () => {
-    const e = entree('lea_4j_muscle_prio_jambes', { menager: ['genou'] });
+    const e = entree('lea_4j_muscle_prio_jambes', { priorites: JAMBES, menager: ['genou'] });
     const d = deplus(cat, e);
     expect(d.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   });

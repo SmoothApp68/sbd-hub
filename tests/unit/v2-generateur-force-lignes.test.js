@@ -201,8 +201,8 @@ describe('193-2 (commit 4) — l’aperçu dit le programme de famille', () => {
 
   test('pourquoi : les reculs comptent dans les séries d’une zone du radar', () => {
     const { rs } = dit('les_deux', 4);
-    // Bas A : squat 1 + 2 reculs, roumain 3, leg curl 3, mollets 3 → Jambes 12
-    expect(G.pourquoi(cat, rs[1])).toMatch(/^Jambes 12 séries$/);
+    // Bas A : squat 1 + 2 reculs (quadriceps 3), roumain 3 + leg curl 3 (fessiers et ischios 6), mollets 3 — les huit groupes (17/12/2026)
+    expect(G.pourquoi(cat, rs[1])).toBe('Fessiers et ischios 6 · Quadriceps 3 · Mollets 3 séries');
   });
 });
 

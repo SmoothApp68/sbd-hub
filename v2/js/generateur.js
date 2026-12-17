@@ -2017,6 +2017,10 @@
   // sert à capter le geste, décision d'Aurélien du 17/12 ; Schwanbeck 2020 : machines puis haltères à 5 semaines, mêmes gains) : les 6 sans record
   // ne valent que pour les autres.
   var VARIATION_DEBUTANT_JOURS = 28;
+  var VARIATION_REFUS_SILENCE = 3;   // trois « Plus tard » sur le même exercice : la carte se tait (le seuil de la mobilité, `Moteur.seuilDeSilence`)
+  function refusDeLaMarche(reponses, slug) {
+    return Object.keys(reponses || {}).filter(function (w) { return w.indexOf('debutant-') === 0 && reponses[w] && reponses[w][slug] === 'garder'; }).length;
+  }
   function fenetreDuDebutant(jour) {
     return 'debutant-' + Math.floor(Math.round((new Date(jour + 'T12:00:00Z') - new Date('1970-01-01T12:00:00Z')) / 86400000) / VARIATION_DEBUTANT_JOURS);
   }
@@ -2036,8 +2040,12 @@
   // faitDans12Mois } }, reponses (`cartes_semaine.variation`), carnet }`.
   // Pour le débutant : le matériel de la variante est le rang SUIVANT de l'échelle (jamais de côté, jamais deux marches), et ce n'est pas
   // une poussée sur le pectoral aux haltères (les installer seul, couché, est le risque ; la machine protégeait l'échec).
+  // Une marche de plus : le matériel d'un cran au-dessus, OU la première marche d'une échelle de figures quand l'exercice n'en est pas
+  // une (le tirage à la poulie → la traction assistée, machine ou élastique : même geste, le poids du corps en plus, une aide qui se règle).
   function marcheDePlus(f, g) {
-    if (rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
+    var premiereMarche = !f.echelle && g.echelle && Number(g.echelle_rang) === 1 && !!f.mouvement && g.mouvement === f.mouvement;
+    if (g.echelle && !premiereMarche) return false;   // une marche plus haute d'une échelle de figures n'est jamais « le matériel d'un cran au-dessus »
+    if (!premiereMarche && rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
     return !(g.equipement === 'haltere' && contient(liste(g.muscles_primaires), 'pectoraux'));
   }
 
@@ -2073,6 +2081,7 @@
       if (!fait || !(fait.semaines >= VARIATION_SEMAINES)) return;
       if (!debutant && fait.derniereHausse && !(joursEntre(fait.derniereHausse, x.jour) > VARIATION_SANS_RECORD_JOURS)) return;
       if (possede(reponses, slug)) return;
+      if (debutant && refusDeLaMarche(x.reponses, slug) >= VARIATION_REFUS_SILENCE) return;
       var muscle = liste(f.muscles_primaires)[0];
       if (!muscle) return;
       // La variante : un frère d'un AUTRE matériel, sinon un cousin ; même mesure, faisable, hors du dossier, sans charger de zone en plus.
@@ -2115,7 +2124,7 @@
       if (debutant) {
         sortie.push({ slug: c.slug, vers: c.vers, muscle: c.muscle, semaines: c.semaines, etiquette: 'UNE MARCHE DE PLUS',
           titre: 'Tu fais ' + Modele.nomParle(f.nom) + ' depuis ' + c.semaines + ' semaines.',
-          detail: 'Je te propose ' + Modele.nomParle(v.nom) + '. La charge sera à retrouver.',
+          detail: 'Je te propose ' + Modele.nomParle(v.nom) + (v.charge === 'assistance' ? '. Tu règles l’aide, puis tu la baisses peu à peu.' : '. La charge sera à retrouver.'),
           changer: 'Essayer', garder: 'Plus tard', pourquoi: POURQUOI_MARCHE, routines: dansLeDossier[c.slug].slice() });
         return;
       }
@@ -2603,7 +2612,7 @@
     verifierRelecture: verifierRelecture,
     verifierPauses: verifierPauses,
     faisable: faisable,
-    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant,
+    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant, VARIATION_REFUS_SILENCE: VARIATION_REFUS_SILENCE,
     VARIATION_SEMAINES: VARIATION_SEMAINES, VARIATION_SANS_RECORD_JOURS: VARIATION_SANS_RECORD_JOURS, VARIATION_PAR_BLOC: VARIATION_PAR_BLOC,
     phrasesDuSupersetHabituel: phrasesDuSupersetHabituel, PAUSE: PAUSE,
     // 66C — le programme déduit complété (QUESTIONNAIRE-COACH-V2 §5 quater.3)

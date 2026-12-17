@@ -312,9 +312,37 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
     expect(suivante).not.toBe(f);
     expect(avec({ jour: '2026-12-02', reponses: { [f]: { ep_machine: 'garder' } } }).length).toBe(1);
   });
+  test('DISCRIMINANT — après 3 « Plus tard » sur le même exercice la carte se tait ; 2 : elle revient', () => {
+    const f1 = G.fenetreDuDebutant('2026-08-12'), f2 = G.fenetreDuDebutant('2026-09-09'), f3 = G.fenetreDuDebutant('2026-10-07');
+    const f4 = G.fenetreDuDebutant('2026-11-04');
+    expect(new Set([f1, f2, f3, f4]).size).toBe(4);
+    const deux = { [f1]: { ep_machine: 'garder' }, [f2]: { ep_machine: 'garder' } };
+    expect(avec({ reponses: deux }).length).toBe(1);
+    expect(avec({ reponses: Object.assign({}, deux, { [f3]: { ep_machine: 'garder' } }) })).toEqual([]);
+    // un autre exercice reste proposé ; un « Essayer » n'est pas un refus
+    const trois = Object.assign({}, deux, { [f3]: { ep_machine: 'garder' } });
+    expect(avec({ routines: [routine(['ep_machine', 'row_machine'])], reponses: trois, faits: { ep_machine: fait(8), row_machine: fait(8) } })).toEqual([]);
+    expect(avec({ reponses: { [f1]: { ep_machine: 'garder' }, [f2]: { ep_machine: 'changer' }, [f3]: { ep_machine: 'garder' } } }).length).toBe(1);
+  });
   test('un carnet : rien ; le non-débutant garde sa règle (bloc, 1re semaine, 6 sans record)', () => {
     expect(avec({ carnet: true })).toEqual([]);
     expect(avec({ profil: { materiel: 'salle_complete', anciennete: '3_a_5_ans' } })).toEqual([]);
+  });
+  test('DISCRIMINANT — du tirage à la poulie à la traction assistée (1re marche de l\u2019échelle), machine d\u2019abord, sinon l\u2019élastique ; jamais les tractions', () => {
+    const cat = clone(CAT);
+    cat.tirage_poulie = fiche('Tirage Poitrine (Poulie)', 'poulie', 'tirage_vertical', ['grand_dorsal'], ['biceps', 'haut_du_dos']);
+    cat.traction_assistee = fiche('Tractions Assistées (Machine)', 'machine', 'tirage_vertical', ['grand_dorsal'], ['biceps', 'haut_du_dos'], { echelle: 'tractions', echelle_rang: 1, charge: 'assistance' });
+    cat.tractions_elastique = fiche('Tractions (Élastique)', 'elastique', 'tirage_vertical', ['grand_dorsal'], ['biceps', 'haut_du_dos'], { echelle: 'tractions', echelle_rang: 1, charge: 'assistance' });
+    cat.tractions_barre = fiche('Tractions', 'aucun', 'tirage_vertical', ['grand_dorsal'], ['biceps'], { echelle: 'tractions', echelle_rang: 3 });
+    const e = { catalogue: cat, routines: [routine(['tirage_poulie'])], faits: { tirage_poulie: fait(9) } };
+    const [v] = avec(e);
+    expect(v.vers).toBe('traction_assistee');
+    expect(v.detail).toMatch(/règles l’aide/);
+    delete cat.traction_assistee;
+    expect(avec(e)[0].vers).toBe('tractions_elastique');
+    delete cat.tractions_elastique;
+    expect(avec(e)).toEqual([]);
+    expect(G.verifierVariations(base(e), [{ slug: 'tirage_poulie', vers: 'tractions_barre', muscle: 'grand_dorsal' }]).join('|')).toMatch(/pas une marche de plus/);
   });
   test('I145/I146 : la carte du débutant passe la vérification ; une variante qui saute deux marches ne passe pas', () => {
     const e = base();

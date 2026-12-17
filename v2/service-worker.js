@@ -354,23 +354,41 @@ async function seDesinstaller() {
 // fichier manqué sur un réseau capricieux laissait l'app SANS AUCUN cache.
 // Et chaque entrée passe par `desempoisonner` — c'est là que la marque est
 // retirée, une fois, plutôt qu'à chaque service.
-async function mettreEnCache(cache, url) {
-  const reponse = await fetch(url, { cache: 'reload' });
+// 17/12/2026 — UNE INSTALLATION RATÉE SE REPREND, ET UN FICHIER INCHANGÉ NE SE RETÉLÉCHARGE PAS.
+//
+// Sur un mauvais réseau, la coquille (~970 Ko compressés, 67 fichiers) est le plus gros transfert de l'app, une fois par déploiement,
+// en concurrence avec les lectures Supabase. Deux gestes, aucun ne change ce qui est servi :
+//   · `cache: 'no-cache'` au lieu de `'reload'` : le navigateur REVALIDE (ETag, Cloudflare Pages répond 304 pour un fichier inchangé)
+//     au lieu de tout retélécharger. La réponse reste jugée par les mêmes gardes (`typeCoherent`, `utilisable` en fin d'installation).
+//   · un cache ESTAMPÉ (`trainhub-v2-<10 hexadécimaux>`, empreinte du contenu de la coquille) qui contient déjà une entrée utilisable
+//     pour ce chemin a, par construction, les mêmes octets : on la garde. Un cache non estampé (valeur de repli du dépôt : local,
+//     bancs, tests) peut venir d'une autre version du même nom : on ne reprend RIEN, comme avant.
+const CACHE_ESTAMPE = /^trainhub-v2-[0-9a-f]{10}$/;
+function peutReprendre(nom) { return CACHE_ESTAMPE.test(String(nom)); }
+
+async function mettreEnCache(cache, url, reprendre) {
+  if (reprendre) {
+    const deja = await cache.match(url);
+    if (utilisable(deja, url)) return;
+  }
+  const reponse = await fetch(url, { cache: 'no-cache' });
   if (!reponse || !reponse.ok) throw new Error('réponse ' + (reponse && reponse.status));
   if (!typeCoherent(url, reponse)) throw new Error('type inattendu pour ' + url);
   await cache.put(url, await desempoisonner(reponse));
 }
 
-async function installer() {
+async function installer(reprendre) {
   const cache = await caches.open(CACHE_V2);
-  await Promise.all(SHELL.map((url) => mettreEnCache(cache, url).catch(() => null)));
+  const reprise = reprendre === undefined ? peutReprendre(CACHE_V2) : !!reprendre;
+  await Promise.all(SHELL.map((url) => mettreEnCache(cache, url, reprise).catch(() => null)));
   // ÉCHEC FERMÉ : une coquille complète, ou rien. Chaque entrée de SHELL doit
   // être là ET utilisable (200, non redirigée, du bon type) : un cache qui en
   // manque une vaut un cache vide, en pire — il se croirait complet, et l'app
   // hors ligne plantait au premier script absent (page blanche). Une
   // installation qui lève est RETENTÉE, et l'ancien service worker, s'il y en a
   // un, reste en place avec son cache (scénario 9 du banc) : le seul coût d'un
-  // réseau capricieux est de réessayer au prochain lancement.
+  // réseau capricieux est de réessayer au prochain lancement — et, depuis le
+  // 17/12, de ne reprendre que ce qui manque.
   const presents = await Promise.all(SHELL.map((u) => cache.match(u)));
   const manquantes = SHELL.filter((u, i) => !utilisable(presents[i], u));
   if (manquantes.length) {
@@ -511,7 +529,7 @@ if (typeof module !== 'undefined' && module.exports) {
     CACHE_V2: CACHE_V2, CHEMIN_SORTIE: CHEMIN_SORTIE, SHELL: SHELL,
     INDISPENSABLES: INDISPENSABLES, typeCoherent: typeCoherent,
     utilisable: utilisable, desempoisonner: desempoisonner, PAGE_SORTIE: PAGE_SORTIE, estDeLaCoquille: estDeLaCoquille,
-    installer: installer, servirCoquille: servirCoquille, servirRessource: servirRessource,
+    installer: installer, peutReprendre: peutReprendre, servirCoquille: servirCoquille, servirRessource: servirRessource,
     // La trappe est testable en CI : elle ne lit que `caches`, `indexedDB` et
     // `self.registration` dans la portée globale — tous trois remplaçables par
     // du papier. C'est la seule façon de PROUVER qu'elle rend toujours la main,

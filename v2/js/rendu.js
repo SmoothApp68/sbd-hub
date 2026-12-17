@@ -2978,6 +2978,7 @@
       var ligne = el('div', 'pesee-l');
       ligne.appendChild(el('span', 'pesee-d', jour(p.date, -1)));
       ligne.appendChild(el('span', 'pesee-p', M().kgTexte(p.poids)));
+      ligne.appendChild(el('span', 'pesee-g', p.graisse === null || p.graisse === undefined ? '' : M().pourcentTexte(p.graisse, 1)));
       ligne.appendChild(el('span', 'pesee-e', p.ecart === null ? '' : signe(p.ecart)));
       liste.appendChild(ligne);
     });
@@ -10471,12 +10472,15 @@
     };
     var poids = champ('Poids (kg)', 'text', vue.poids, 'poids');
     var jour = champ('Date', 'date', vue.jour, 'jour');
+    // Carnet corporel : la masse grasse, facultative, saisie d'après la balance de la personne (le coach n'en dit rien).
+    var graisse = champ('Masse grasse (%), facultatif', 'text', vue.graisse, 'graisse');
+    graisse.placeholder = '%';
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
       { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
       { classe: 'pri', texte: 'Valider', surClic: function () {
-        var refus = vue.surValider(poids.value, jour.value);
+        var refus = vue.surValider(poids.value, jour.value, graisse.value);
         if (refus) { err.textContent = refus; poids.focus(); }
       } }
     ]);

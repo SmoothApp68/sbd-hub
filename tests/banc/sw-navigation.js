@@ -456,7 +456,7 @@ const SCENARIOS = [
     // L'échec se FORCE : l'hébergeur répond 200 à tout (le repli de `_redirects`), un fichier absent n'y suffirait
     // pas. La cause importe peu (un réseau qui lâche en pleine installation) : l'installation lève.
     const RATEE = ACTUEL.replace(/const CACHE_V2 = '([^']+)'/, "const CACHE_V2 = '$1-banc-ratee'")
-      .replace('async function installer() {', "async function installer() {\n  throw new Error('banc : installation ratée');");
+      .replace(/async function installer\([^)]*\) \{/, (m) => m + "\n  throw new Error('banc : installation ratée');");
     verifier('le service worker de la version ratée est bien construit (son installation lève)',
       RATEE !== ACTUEL && /installation ratée/.test(RATEE) && /-banc-ratee/.test(RATEE));
     const dossier = racineAvecSW(ACTUEL);

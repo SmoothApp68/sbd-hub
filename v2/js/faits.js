@@ -2341,7 +2341,7 @@
       // BILANS-V2 §1.1 : les priorités du profil (celles du catalogue) et le compte entrent dans la clé : changer une priorité change l'ordre.
       var priorites = (o.priorites || []).filter(function (k) { return !!(catalogue && catalogue[k]); });
       var cle = cleDuCorpus(c) + '|' +
-        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '');
+        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '') + '|' + (o.cardioAuProgramme ? 'c' : '');
       var ici = periode.type + ':' + periode.cle, m = memoBilans[ici];
       if (!m || m.cle !== cle || m.catalogue !== catalogue) {
         m = memoBilans[ici] = { cle: cle, catalogue: catalogue,
@@ -2356,7 +2356,7 @@
     // AUCUN SECOND CALCUL DE MÉDAILLE. La règle (or, argent, bronze ; une médaille par exercice et par séance ; aucune à la première séance) est
     // celle de PR #849 : `recordsDeLaSeance` porte le `niveau` (`Modele.niveauDesRecords`) ; `medaillesParNiveau` en fait le total et les trois
     // listes ; `orsDeLaPeriode` dit « N ors gagnés, M encore en titre ». Ici, UN SEUL CHOIX : les trois du premier plan — pour chaque niveau, la
-    // médaille au plus gros écart `valeur − ancien` (le premier record de la série qui a un ancien ; sans ancien, 0), à égalité la plus récente,
+    // médaille au plus gros écart RELATIF `(valeur − ancien) ÷ ancien`, hors cardio (le premier record de la série qui a un ancien ; sans ancien, 0), à égalité la plus récente,
     // puis l'ordre des exercices ; hors l'exercice de `charge` et celui d'`avance` du bilan (qu'un autre écran a déjà montrés), un par exercice.
     // Mémorisée AVEC le bilan (même clé, même moment). Rend
     //   `{ total, niveaux: { or, argent, bronze }, ors, medailles: [{ niveau, slug, exercice, charge, reps, jour, ancien, type, ecart }] }`.
@@ -2384,9 +2384,13 @@
       entrees.forEach(function (x) {
         var r = x.entree, niv = r.niveau;
         if (!niv || exclus[r.slug]) return;
+        // Le cardio (randonnée, vélo, course…) est une catégorie à part : il compte au total, jamais au premier plan, SAUF pour qui a
+        // « Forme » pour but (`cardioAuProgramme` de la fiche de spécialité (le cardio fait alors partie du programme). Décision d'Aurélien, 17/12/2026.
+        if (index[r.slug] && index[r.slug].nature === 'cardio' && !(autres || {}).cardioAuProgramme) return;
         // Le record qui FAIT le niveau de la série (la même fonction que la médaille), à défaut le premier.
         var rec = r.records.filter(function (y) { return Modele.niveauDesRecords([y]) === niv; })[0] || r.records[0];
-        var ecart = rec && rec.ancien !== null && rec.ancien !== undefined ? Number(rec.valeur) - Number(rec.ancien) : 0;
+        // Le gain est RELATIF (valeur − ancien) ÷ ancien : kilos, reps et machines à pile se comparent (un brut donnait la presse une jambe).
+        var ecart = rec && rec.ancien !== null && rec.ancien !== undefined && Number(rec.ancien) > 0 ? (Number(rec.valeur) - Number(rec.ancien)) / Number(rec.ancien) : 0;
         var s = serieDe[r.serieId], reps = s ? Number(s.reps) : NaN, charge = s ? Number(s.charge_kg) : NaN;
         var med = { niveau: niv, slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug,
                     charge: isFinite(charge) ? charge : null, reps: isFinite(reps) ? reps : null, jour: x.jour,

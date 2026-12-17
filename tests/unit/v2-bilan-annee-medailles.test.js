@@ -123,21 +123,35 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
     expect(m.ors).toEqual(f.orsDeLaPeriode(c, ANNEE, AUJ));
     expect(m.total).toBeGreaterThanOrEqual(7);
   });
-  test('les trois du premier plan : UNE par niveau (or, argent, bronze), la plus grosse en écart `valeur − ancien`, un exercice une seule fois', () => {
+  test('les trois du premier plan : UNE par niveau (or, argent, bronze), la plus grosse en gain RELATIF `(valeur − ancien) ÷ ancien`, un exercice une seule fois', () => {
     const f = Faits.creer();
     const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
     expect(m.medailles.map((x) => [x.niveau, x.slug])).toEqual([
-      ['or', 'presse'], ['argent', 'rowing_haltere'], ['bronze', 'tirage_poulie']]);
-    expect(m.medailles[0]).toMatchObject({ charge: 120, ancien: 100, ecart: 20 });
+      ['or', 'curl_halteres'], ['argent', 'rowing_haltere'], ['bronze', 'tirage_poulie']]);
+    // Relatif : le curl (20 → 26, +30 %) passe devant la presse (100 → 120, +20 %), que l'écart brut (20 kg contre 6) mettait devant.
+    expect(m.medailles[0]).toMatchObject({ charge: 26, ancien: 20 });
+    expect(m.medailles[0].ecart).toBeCloseTo(0.3, 5);
     // L'argent : 3 reps de plus (11 contre 8) au même poids ; le bronze : 1 rep de plus (11 contre 10).
-    expect(m.medailles[1]).toMatchObject({ charge: 30, reps: 11, ancien: 8, type: 'reps_a_charge', ecart: 3 });
-    expect(m.medailles[2]).toMatchObject({ charge: 40, reps: 11, ancien: 10, ecart: 1 });
+    expect(m.medailles[1]).toMatchObject({ charge: 30, reps: 11, ancien: 8, type: 'reps_a_charge' });
+    expect(m.medailles[2]).toMatchObject({ charge: 40, reps: 11, ancien: 10 });
     expect(new Set(m.medailles.map((x) => x.slug)).size).toBe(m.medailles.length);
+  });
+  test('le cardio est une catégorie à part : compté au total, jamais au premier plan', () => {
+    const f = Faits.creer(), c = corpusDe(annee());
+    const avec = f.medaillesDeLAnnee(c, ANNEE, AUJ, AUTRES);
+    const index = Modele.indexerExercices(CATALOGUE.map((x) => (x.slug === 'curl_halteres' ? Object.assign({}, x, { nature: 'cardio' }) : x)));
+    const sans = Faits.creer().medaillesDeLAnnee(Object.assign({}, c, { catalogue: () => index }), ANNEE, AUJ, AUTRES);
+    expect(avec.medailles.map((x) => x.slug)).toContain('curl_halteres');
+    expect(sans.medailles.map((x) => x.slug)).not.toContain('curl_halteres');
+    expect(sans.total).toBe(avec.total);
+    // Objectif « Forme » : le cardio fait partie du programme, il n'est plus à part.
+    const forme = Faits.creer().medaillesDeLAnnee(Object.assign({}, c, { catalogue: () => index }), ANNEE, AUJ, Object.assign({}, AUTRES, { cardioAuProgramme: true }));
+    expect(forme.medailles.map((x) => x.slug)).toContain('curl_halteres');
   });
   test('la forme : niveau, exercice, charge, reps, jour, ancien ; le niveau est celui de la règle (`Modele.niveauDesRecords`)', () => {
     const f = Faits.creer();
     const m = f.medaillesDeLAnnee(corpusDe(annee()), ANNEE, AUJ, AUTRES);
-    expect(m.medailles[0]).toMatchObject({ niveau: 'or', slug: 'presse', exercice: 'Presse (Machine)', charge: 120, reps: 10, ancien: 100, jour: '2026-02-12' });
+    expect(m.medailles[0]).toMatchObject({ niveau: 'or', slug: 'curl_halteres', exercice: 'Curl (Haltères)', charge: 26, reps: 10, ancien: 20, jour: '2026-03-26' });
     m.medailles.forEach((x) => expect(['or', 'argent', 'bronze']).toContain(x.niveau));
   });
   test('l’exclusion suit le bilan : d’autres priorités, d’autres exclus (le rowing devient `charge`, un des deux gros écarts revient)', () => {

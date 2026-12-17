@@ -4836,3 +4836,18 @@ La zone à ménager n'existe plus depuis le 11/12/2026 (décision d'Aurélien, P
 ## Delta du 17/12/2026 — la série de plus en Mix (décisions 47, 56, 68 et 69)
 
 Décisions adoptées les 26-27/11 (« toute zone 6-8 en Muscle », « tout exercice en Mix avec une charge »), restées sans code ; le code lisait encore « Mix = zone force, pas de série de plus ». **Désormais** : la série de plus (la carte, l'acceptation, la ligne en plus, I23) vaut aussi en Mix (6-8) pour l'objectif **Muscle seulement** (champ de fiche `serieDePlusEnMix`, UNE fonction `Moteur.sansSerieDePlus(zone, objectif)`). Lourd (3-5) n'en reçoit jamais ; Mix pour Force, Les deux, Forme, Calisthénie et un objectif inconnu reste comme avant (le « Passer à 3-5 reps » est leur marche, plus de séries aide peu la force). Mêmes gardes que partout : de la place sur le muscle (§14.6), jamais en sèche, en décharge ni pour un exercice sans charge, l'exercice en sourdine se tait. **Pour une personne en Muscle, la carte « Passer à 3-5 reps » n'est donc plus sa marche en Mix** : la série de plus vient à la place. La dégressive ne change pas (`estZoneForce`). Les bancs et tests de la carte vers Lourd (I282, I291) jouent désormais en objectif « Les deux » ; le lien « série de plus » reste couvert par `tests/unit/v2-serie-de-plus.test.js`. Aucun invariant nouveau ; I273 à I279 restent réservés au mauvais jour. Source : aucune ne fonde cette règle (convention maison, essai de 2019 sans différence entre 9, 18 et 27 séries).
+## Delta du 17/12/2026 — chaque règle dit d'où elle vient (revue du 12/12, aucun comportement ne change)
+
+Étiquettes posées à la suite de la revue de `audit-sortie/tout-revoir/nuit/` (statuts : **lue** = source lue et tenue ; **non rouverte** = source connue, pas relue ; **convention maison** = aucune source, un choix du produit). Un texte public ne cite une étude que s'il l'a lue.
+
+| Décision | Étiquette | À retenir |
+|---|---|---|
+| 12 — pas de bilan de forme avant la séance | non rouverte | règle défendable ; la raison « à fond tout le temps » n'est pas appuyée (Refalo 2023 : pas d'avantage à l'échec) : elle ne s'écrit nulle part |
+| 47 — zone 6-8 en Muscle | convention maison | aucune source ne fixe le 6-8 (un essai de 2019, n = 49, ne voit pas de différence entre 9, 18 et 27 séries) ; une seule table de zones, `ZONES` |
+| 52 — « Passer à 3-5 » | non rouverte | c'est un défaut du coach, jamais une interdiction ; « jamais » veut dire « jamais proposé par défaut » (novice : 8-12 RM, ACSM 2009) |
+| 57 et 93 — roumain et jambes tendues (plancher de réserve 1, pas 2) | convention maison | UNE seule règle ; aucune source (Refalo 2023 non rouverte, direction cohérente) |
+| 68 et 69 — série de plus à toute ligne avec charge en Mix / 6-8 | convention maison | UNE seule règle ; proposée, jamais imposée ; aucune source ne la fonde |
+| 103 — « Me ménager » | non rouverte | le saut à 10 % vient de l'ACSM 2009 et vaut pour tous ; le reste est une convention de prudence |
+| 124 — « Me ménager » : réserve 2, ligne de test à 1 | convention maison | aucune source ; le texte public ne cite aucun chiffre |
+| 134 — décharge : 60 % des séries | lue | l'arrêt complet fait perdre de la force (PubMed 38274324) ; le 60 % n'a pas d'appui propre : c'est un défaut, et la décharge prévue est un choix de la personne (carte du 15/12) |
+| 141 — e1RM borné à 10 reps | non rouverte | Reynolds 2006 (meilleur à 5 reps ou moins) ; le « 4 % par rep » ne s'écrit dans aucun texte public |

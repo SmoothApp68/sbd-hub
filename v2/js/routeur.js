@@ -22,7 +22,7 @@
 //   /jeu                    onglet Jeu (64B, JEU-V1 §9.2) — l'accueil du jeu
 //   /jeu/muscles            les sept muscles
 //   /jeu/succes             les succès, par catégorie, et les titres
-//   /jeu/deblocages         les cadres et les gels
+//   /jeu/deblocages         les cadres
 //   /jeu/fil                le fil des séances des personnes suivies (87, SOCIAL-V1)
 //   /jeu/amis               trouver des amis, le lien d'invitation, la confidentialité
 //   /a/<pseudo>             le profil social d'une personne (lien d'invitation)

@@ -1625,7 +1625,7 @@ const NOTIONS = [
   { notion: 'les jauges (la part faite du niveau en cours)', pr: '64-U2',
     module: 'jeu.js', fonction: 'jauges', lecteurs: ['app.js'], motif: /\.\s*jauges\s*\(/g,
     raison: 'JEU-V1 §9.2 : le coût d’un niveau reste dans le module ; l’écran ne le recalcule pas.' },
-  { notion: 'les tables du jeu, en lecture (paliers, raretés, titres, cadres, gels)', pr: '64-U2',
+  { notion: 'les tables du jeu, en lecture (paliers, raretés, titres, cadres)', pr: '64-U2',
     module: 'jeu.js', fonction: 'tables', lecteurs: ['app.js'], motif: /\bJeu\s*\.\s*tables\s*\(/g,
     raison: 'JEU-V1 §9.5 : une copie des tables du module — les vues disent les conditions sans les recopier.' },
   { notion: 'le jeu allumé (`profiles.jeu_actif`, absent = allumé)', pr: '64-U2',

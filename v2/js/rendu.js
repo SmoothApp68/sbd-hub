@@ -10818,7 +10818,7 @@
   var JEU_TITRES = { equilibre: 'Équilibré', polyvalent: 'Polyvalent', athlete: 'Athlète', accompli: 'Accompli',
                      complet: 'Complet', collectionneur: 'Collectionneur' };
   var JEU_CADRES = { vitrine: 'Cadre de vitrine', niveau: 'Cadre de niveau', or: 'Cadre d’or', grave: 'Cadre gravé' };
-  var JEU_CATEGORIES = { seances: 'Séances', serie: 'Série de semaines', records: 'Records', rando: 'Randonnée',
+  var JEU_CATEGORIES = { seances: 'Séances', serie: 'Semaines actives', records: 'Records', rando: 'Randonnée',
                          decouverte: 'Découverte', muscle: 'Muscles', tous: 'Tous les muscles', distance: 'Distances', cap: 'Caps ronds' };
   var JEU_RANG = { commun: 1, rare: 2, exceptionnel: 3, majeur: 4 };
   var NBSP = ' ', FINE = ' ';
@@ -10939,7 +10939,7 @@
     var c = x.cible;
     switch (x.cle) {
       case 'seances': return ['Séances : ' + groupe(c), 'dans ' + groupe(r) + ' ' + motJeu(r, 'séance', 'séances')];
-      case 'serie': return ['Série : ' + c + ' semaines', 'dans ' + r + ' ' + motJeu(r, 'semaine', 'semaines')];
+      case 'serie': return ['Semaines actives : ' + c, 'dans ' + r + ' ' + motJeu(r, 'semaine', 'semaines')];
       case 'records': return ['Records : ' + groupe(c), 'dans ' + groupe(r) + ' ' + motJeu(r, 'record', 'records')];
       case 'rando': return ['Randonnée : ' + groupe(c) + NBSP + 'km', 'dans ' + groupe(r) + NBSP + 'km'];
       case 'decouverte': return ['Découverte : ' + c + ' exercices', 'dans ' + r + ' ' + motJeu(r, 'exercice', 'exercices')];
@@ -10972,18 +10972,14 @@
     bn.appendChild(rang);
     cible.appendChild(bn);
 
-    // La série : absente sans semaine active ; à 0, seule la meilleure se dit (jamais « 0 semaine »).
+    // Le fil : absent sans semaine active ; il ne fait que monter, jamais un retour à 0, jamais un mot sur une absence.
     var s = e.semaines;
     if (s.actives > 0) {
       var bs = blocJeu(null, 'j-serie');
-      if (s.serie > 0) {
-        var gauche = el('span');
-        gauche.appendChild(el('b', 'j-num j-fort', String(s.serie)));
-        gauche.appendChild(doc.createTextNode(' ' + motJeu(s.serie, 'semaine d’affilée', 'semaines d’affilée')));
-        bs.appendChild(ligneJeu(gauche, 'gels : ' + s.reserve + ' sur ' + vue.gelsMax));
-      }
-      bs.appendChild(ligneJeu(el('span', 'j-gris', 'Meilleure série'),
-        s.meilleure + ' ' + motJeu(s.meilleure, 'semaine', 'semaines')));
+      var gauche = el('span');
+      gauche.appendChild(el('b', 'j-num j-fort', String(s.actives)));
+      gauche.appendChild(doc.createTextNode(' ' + motJeu(s.actives, 'semaine active', 'semaines actives')));
+      bs.appendChild(ligneJeu(gauche));
       cible.appendChild(bs);
     }
 
@@ -11000,7 +10996,7 @@
     portes.appendChild(porteJeu('Muscles', '7', vue.surMuscles, 'jeu-porte-muscles'));
     portes.appendChild(porteJeu('Succès', groupe(e.succes.nombre) + ' · ' + groupe(e.succes.points) + FINE +
       motJeu(e.succes.points, 'point', 'points'), vue.surSucces, 'jeu-porte-succes'));
-    portes.appendChild(porteJeu('Déblocages', 'cadres, gels', vue.surDeblocages, 'jeu-porte-deblocages'));
+    portes.appendChild(porteJeu('Déblocages', 'cadres', vue.surDeblocages, 'jeu-porte-deblocages'));
     cible.appendChild(portes);
   }
 
@@ -11075,7 +11071,7 @@
     cible.appendChild(bt);
   }
 
-  // Les cadres et les gels.   vue = { cadres, semaines, conditions: { vitrine, grave }, gels: { premier, pas, max } }
+  // Les cadres.   vue = { cadres, conditions: { vitrine, grave } }
   function rendreJeuDeblocages(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -11092,14 +11088,6 @@
     bc.appendChild(el('p', 'j-note', 'Chaque cadre se gagne par un succès et ne se perd pas. Le plus haut s’affiche.'));
     cible.appendChild(bc);
 
-    var s = vue.semaines;
-    var bg = blocJeu('Gels de série', 'j-gels');
-    bg.appendChild(ligneJeu('En réserve', s.reserve + ' sur ' + vue.gels.max));
-    bg.appendChild(ligneJeu('Prochain gel', s.prochainGel === null ? 'réserve pleine'
-      : 'dans ' + s.prochainGel + ' ' + motJeu(s.prochainGel, 'semaine', 'semaines')));
-    bg.appendChild(el('p', 'j-note', 'Un premier gel à ' + vue.gels.premier + ' semaines d’affilée, puis tous les ' +
-      vue.gels.pas + ' semaines. Deux au plus.'));
-    cible.appendChild(bg);
   }
 
   // ── Le Profil (§9.3) ─────────────────────────────────────────────────────

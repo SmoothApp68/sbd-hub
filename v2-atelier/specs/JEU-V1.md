@@ -13,29 +13,24 @@ Remplace, pour la construction, `GAMIFICATION-V3.md` et sa révision du 09/10 (p
    lundi d'une séance (`Semaine.bornesSemaine`, heure locale de l'appareil), les records du journal
    (`recordsDuJournal`, MOTEUR §9.23), les maximums des barres (`ceQueJeSais`), les exercices faits (`compterExercices`).
 3. **Tout se recalcule** depuis l'historique ; rien n'est stocké que l'interrupteur (`profiles.jeu_actif`, v2_068, `NOT NULL DEFAULT true`).
-   Les gels aussi : leur règle est une fonction pure des semaines.
 4. **Pur** : `etatDuJeu(entree)` ne lit ni l'horloge (le jour est passé : `aujourdhui`), ni le DOM, ni le réseau.
 5. **L'XP ne vient que de l'entraînement réel.** Supprimer une séance de test la retire du jeu : c'est une correction.
-6. **Pas de rouge, pas de « dernier », pas de phrase sur l'assiduité.** Une série de semaines qui s'arrête ne se dit pas ;
-   la meilleure reste.
+6. **Pas de rouge, pas de « dernier », pas de phrase sur l'assiduité.** Le fil de semaines ne retombe jamais, il se met en
+   pause : une semaine vide ne se dit pas.
 
-## 2. La série de semaines et les gels
+## 2. Les semaines actives : le fil qui monte
+
+> **Amendé le 17/12/2026** (décision d'Aurélien, carte « Le fil monte, sans gels » ; décision 80 : « le fil ne se casse
+> jamais »). Avant : une série d'affilée, des gels, une remise à 0 et une « meilleure série ». Tout cela est retiré : une
+> seule notion, les semaines actives. Une semaine vide met le fil **en pause** ; il ne descend jamais et ne se dit pas.
 
 - **Une semaine active** : au moins une séance terminée dont le début tombe dans la semaine (lundi 00:00 au dimanche 23:59,
-  heure locale de l'appareil). Une séance sans série de travail compte aussi.
-- On parcourt les semaines de la première semaine active à celle d'`aujourdhui` (ou à la dernière semaine active si elle
-  est plus tard), de lundi en lundi **en dates locales** (passage à l'heure d'été ou d'hiver compris). **Ni la semaine
-  d'`aujourdhui` ni les suivantes ne sont « manquées »** : active, une semaine compte ; vide, elle attend (une séance
-  datée dans le futur par l'horloge d'un appareil ne fait pas manquer les semaines d'avant elle). Une séance sans début
-  lisible est ignorée.
-- **La série** = le nombre de semaines actives d'affilée. Une semaine manquée **consomme un gel** s'il y en a un (la
-  série continue, la semaine gelée ne s'ajoute pas à sa longueur) ; sinon la série retombe à 0.
-- **Un gel se gagne** quand la série atteint **12**, puis **38, 64, 90…** semaines actives (12 + 26 k). **Deux au plus**
-  en réserve : un gel gagné quand la réserve est pleine est perdu. Les gels ne survivent pas à une série qui retombe
-  (la réserve est vide à ce moment-là, par construction).
-- Sorties : `actives` (nombre de semaines actives de toute la vie), `serie`, `meilleure` (la plus longue série, gels
-  compris), `reserve`, `gelsGagnes`, `gelsUtilises` (les lundis protégés, `AAAA-MM-JJ`), `prochainGel` (semaines actives
-  qu'il manque avant le prochain gel ; `null` si la réserve est pleine).
+  heure locale de l'appareil, `Semaine.bornesSemaine`, dates locales : passage à l'heure d'été ou d'hiver compris). Une
+  séance sans série de travail compte aussi ; une séance sans début lisible est ignorée.
+- **Le fil** = le nombre de semaines actives de toute la vie. Il ne compte pas les semaines vides, il ne les dit pas, il ne
+  les rattrape pas. Plus de gel, plus de remise à 0, plus de « meilleure série » : ce n'étaient que des copies de ce nombre.
+- Sortie : `actives`, rien d'autre. Les paliers `serie-N` (§5) se lisent sur ce même nombre ; un palier obtenu avant le
+  17/12/2026 reste obtenu (le nombre de semaines actives ne descend jamais sous l'ancienne meilleure série).
 
 ## 3. Les muscles
 
@@ -73,7 +68,7 @@ Rareté → points : **commun** 10 · **rare** 25 · **exceptionnel** 50 · **ma
 | Catégorie | Identifiant | Paliers (rareté) | Ce qui compte |
 |---|---|---|---|
 | Séances | `seances-N` | 10 c · 50 c · 100 r · 250 r · 500 e · 1 000 m | séances terminées |
-| Série de semaines | `serie-N` | 4 c · 12 c · 26 r · 52 e · 104 m | **meilleure** série |
+| Semaines actives | `serie-N` | 4 c · 12 c · 26 r · 52 e · 104 m | **semaines actives** (§2) |
 | Records | `records-N` | 10 c · 50 c · 100 r · 250 r · 500 e · 1 000 e · 2 500 m | séries médaillées (§4) |
 
 > **Delta du 11/12/2026 (médailles or, argent, bronze).** Paliers `records` recalibrés ×0,4 : **4 c · 20 c · 40 r · 100 r · 200 e · 400 e · 1 000 m** (la règle par ligne du tableau
@@ -115,8 +110,7 @@ Pour l'accueil du jeu, `prochains` liste, pour chaque muscle sous 50, son niveau
 part déjà faite **du palier en cours** (de 0 à 1 : pour un muscle, entre le coût du niveau atteint et celui du suivant ;
 pour une catégorie, entre le palier précédent — 0 au premier — et le suivant). `plusProche` = l'entrée dont `fait` est le
 plus grand ; à égalité, l'ordre de la liste (les muscles d'abord, dans l'ordre de §3, puis les catégories dans l'ordre
-ci-dessus). **Pour la série**, le palier suivant est celui au-dessus de la **meilleure** série, mais `reste` et `fait` se
-comptent sur la **série en cours** (seule elle peut l'atteindre ; `fait` ne descend pas sous 0). `reste` est toujours en
+ci-dessus). `reste` est toujours en
 unités de la catégorie (points, séances, semaines, séries médaillées, km, exercices).
 
 ## 8. Ce que le module reçoit et rend
@@ -164,27 +158,26 @@ dans le fichier de cas).
      le titre affiché s'il y en a un, une jauge (part faite du niveau en cours), « niveau N+1 dans R points » (R arrondi
      à l'entier supérieur). À 100 : « Niveau 100 », jauge pleine, sans « prochain » (l'Ω ne se montre qu'au Profil,
      §4). À 0 : hexagone « 0 », « niveau 1 dans R points » ;
-  2. **la série** : « S semaines d'affilée », « gels : r sur 2 », « Meilleure série : M semaines ». Série à 0 : seule la
-     meilleure se dit (jamais « 0 semaine », jamais « série perdue ») ; aucune semaine active : le bloc n'apparaît pas ;
+  2. **le fil** : « N semaines actives » (« 1 semaine active »), rien d'autre : ni gel, ni « d'affilée », ni « meilleure
+     série » ; aucune semaine active : le bloc n'apparaît pas ;
   3. **le plus proche** : les **trois** entrées de `prochains` dont `fait` est le plus grand (à égalité, l'ordre de la
      liste ; la première est `plusProche`). Muscle : « Tronc, niveau 23 · dans 7 points » (Cardio : « min ») ;
      catégorie : « Séances : 1 000 · dans 387 séances », « Série : 26 semaines · dans 3 semaines », « Records : 2 500 ·
      dans 412 records », « Randonnée : 250 km · dans 93 km », « Découverte : 25 exercices · dans 4 exercices ». Les
      restes s'arrondissent à l'entier supérieur ;
-  4. trois lignes qui ouvrent **Muscles** (« 7 »), **Succès** (« N · P points »), **Déblocages** (« cadres, gels »).
+  4. trois lignes qui ouvrent **Muscles** (« 7 »), **Succès** (« N · P points »), **Déblocages** (« cadres »).
 - **Muscles** : les sept dans l'ordre du jeu (§3, jamais trié) ; hexagone du niveau (gris < 10, bleu 10–29, violet
   30–49, or 50), jauge, « niveau n+1 dans R points » (« min » pour Cardio ; à 50 : « niveau maximal ») ; une phrase :
   « Une série de travail donne 1 point au muscle qu'elle travaille, ½ à celui qui aide, ¼ à celui qui stabilise. Cardio : 1 point par minute. » *(Précisé le 21/10/2026, audit 130 #11 : seulement les exercices de nature `cardio` du catalogue ; une minute d'étirement, de gainage ou de L-sit n'est pas du cardio.)*
 - **Libellés** : un succès se nomme par sa catégorie et son palier (« 1 000 séances », « 104 semaines », « Épaules
   niveau 40 », « Tous les muscles à 30 », « Grande sortie : 20 km ») ; un cap rond par le nom court de l'exercice, comme
   la médaille (« Cap rond : développé couché 140 kg »). **Singulier** quand le nombre vaut 1 (« dans 1 point »,
-  « 1 semaine d'affilée », « +1 point »).
+  « 1 semaine active », « +1 point »).
 - **Succès** : par catégorie de §5, « obtenus / total · prochain : palier » (les caps ronds : le nombre seul ; une
   catégorie complète : sans « prochain ») ; la légende des quatre raretés et leurs points ; les **titres**, obtenus
   (« ✓ ») ou non, avec, pour le premier titre de muscles non obtenu, le muscle le plus bas (« Tronc à 22 ») ; le titre
   affiché marqué « affiché ».
-- **Déblocages** : les quatre cadres, obtenus ou non, avec leur condition, et lequel est affiché ; les gels : réserve,
-  « prochain gel dans N semaines » ou « réserve pleine », et les semaines protégées (« semaine du 4 août 2025 »).
+- **Déblocages** : les quatre cadres, obtenus ou non, avec leur condition, et lequel est affiché. Plus de gels.
 
 ### 9.3 Le Profil
 

@@ -7,7 +7,7 @@
 // COLONNES RELEVÉES AU SCHÉMA, pas supposées (table `body_weight_log`) :
 //   id uuid · user_id uuid · date date · poids_kg numeric · source text
 //   · created_at timestamptz · masse_grasse_pct numeric (nullable)
-// `masse_grasse_pct` existe et n'est pas lue ici : elle n'a pas d'écran.
+// `masse_grasse_pct` : saisie facultative depuis le 17/12/2026 (carnet corporel), lue en `graisse` ; un fait, jamais commenté.
 //
 // ⚠️ `date` est une colonne DATE, pas un timestamp : elle arrive en
 // « AAAA-MM-JJ ». `new Date('2026-08-30')` la lit en UTC — sous un fuseau
@@ -57,7 +57,7 @@
       if (l.poids_kg === null || l.poids_kg === undefined || l.poids_kg === '') return;
       var p = Number(l.poids_kg);
       if (!d || !isFinite(p)) return;
-      out.push({ date: d, poids: p, source: l.source || null });
+      out.push({ date: d, poids: p, source: l.source || null, graisse: graisseValide(l.masse_grasse_pct) });
     });
     out.sort(function (a, b) { return a.date - b.date; });
     return out;
@@ -186,7 +186,7 @@
     var out = [];
     for (var i = liste.length - 1; i >= 0 && out.length < n; i--) {
       out.push({
-        date: liste[i].date, poids: arrondi(liste[i].poids), source: liste[i].source,
+        date: liste[i].date, poids: arrondi(liste[i].poids), source: liste[i].source, graisse: graisseValide(liste[i].graisse),
         ecart: i > 0 ? arrondi(liste[i].poids - liste[i - 1].poids) : null
       });
     }
@@ -335,6 +335,14 @@
   // classe DÉFINITIF : on refuse avant, ici, à la précision d'une pesée (le
   // dixième de kilo).
   var POIDS_MIN = 20, POIDS_MAX = 400;
+  // Carnet corporel (17/12/2026) — la masse grasse SAISIE par la personne (d'après sa balance), en pourcentage. Bornes du CHECK de
+  // la base (`masse_grasse_pct > 3 AND < 70`). Un fait lu, jamais jugé ni commenté ; absente = `null`.
+  var GRAISSE_MIN = 3, GRAISSE_MAX = 70;
+  function graisseValide(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) && n > GRAISSE_MIN && n < GRAISSE_MAX ? arrondi(n, 1) : null;
+  }
 
   // Le poids d'un nombre déjà lu (`Modele.lireNombre`, côté écran), ou `null`.
   function poidsValide(v) {
@@ -363,7 +371,7 @@
   // personne, jamais après lui. Contrairement au questionnaire, une valeur égale à la dernière pesée S'ÉCRIT :
   // ici la personne pèse, elle ne confirme pas. `poids` : le nombre déjà lu (`Modele.lireNombre`), ou `null`.
   // Rend `{ pesee }` (la forme de `poserPesee`) ou `{ erreur }`, la phrase à poser dans la feuille.
-  function peseeDuProfil(poids, jour, aujourdhui) {
+  function peseeDuProfil(poids, jour, aujourdhui, graisse) {
     var p = poidsValide(poids);
     if (p === null) return { erreur: 'Un poids entre ' + POIDS_MIN + ' et ' + racine.THModele.kgTexte(POIDS_MAX) + '.' };
     var j = String(jour || '').slice(0, 10);
@@ -373,7 +381,15 @@
     if (RE_JOUR.test(String(aujourdhui || '')) && j > String(aujourdhui).slice(0, 10)) {
       return { erreur: 'Une date passée ou aujourd’hui.' };
     }
-    return { pesee: { date: j, poids_kg: p } };
+    // La masse grasse est facultative : vide = pas de valeur ; tapée hors bornes = refus (jamais ignorée en silence).
+    var g = null;
+    if (graisse !== null && graisse !== undefined && String(graisse).trim() !== '') {
+      g = graisseValide(graisse);
+      if (g === null) return { erreur: 'Un pourcentage de masse grasse entre ' + GRAISSE_MIN + ' et ' + GRAISSE_MAX + ', ou laisse vide.' };
+    }
+    var pesee = { date: j, poids_kg: p };
+    if (g !== null) pesee.masse_grasse_pct = g;
+    return { pesee: pesee };
   }
 
   // Les pesées du serveur, PLUS celles que la file n'a pas encore envoyées.
@@ -403,7 +419,7 @@
     MARGE: MARGE,
     PERIODES: PERIODES,
     PERIODE_DEFAUT: PERIODE_DEFAUT,
-    POIDS_MIN: POIDS_MIN, POIDS_MAX: POIDS_MAX,
+    POIDS_MIN: POIDS_MIN, POIDS_MAX: POIDS_MAX, GRAISSE_MIN: GRAISSE_MIN, GRAISSE_MAX: GRAISSE_MAX, graisseValide: graisseValide,
     poidsValide: poidsValide,
     peseeAEcrire: peseeAEcrire,
     peseeDuProfil: peseeDuProfil,

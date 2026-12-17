@@ -202,7 +202,7 @@
   // pas côté client (c'est le travail du RLS).
   function toutesLesPesees() {
     return paginerParCle(trancheur(function () {
-      return client().from('body_weight_log').select('id, date, poids_kg, source');
+      return client().from('body_weight_log').select('id, date, poids_kg, source, masse_grasse_pct');
     }, 'id'), 'id');
   }
 

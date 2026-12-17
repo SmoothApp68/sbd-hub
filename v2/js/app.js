@@ -1077,6 +1077,16 @@
   async function poserPesee(pesee) {
     var id = 'pesee-' + pesee.date;
     var ligne = { id: id, date: pesee.date, poids_kg: pesee.poids_kg, source: 'app' };
+    // Carnet corporel : la masse grasse saisie ce jour-là (facultative). Absente de la saisie, elle n'est NI envoyée (l'upsert
+    // fusionne : la valeur déjà en base reste) NI effacée de la ligne locale.
+    var donneesEnvoyees = { user_id: idUtilisateur(), date: pesee.date, poids_kg: pesee.poids_kg, source: 'app' };
+    if (pesee.masse_grasse_pct !== undefined && pesee.masse_grasse_pct !== null) {
+      ligne.masse_grasse_pct = pesee.masse_grasse_pct;
+      donneesEnvoyees.masse_grasse_pct = pesee.masse_grasse_pct;
+    } else {
+      var duJour = (local.pesees || []).filter(function (l) { return l && l.date === pesee.date; })[0];
+      if (duJour && duJour.masse_grasse_pct !== undefined && duJour.masse_grasse_pct !== null) ligne.masse_grasse_pct = duJour.masse_grasse_pct;
+    }
     var remplacees = (local.pesees || []).filter(function (l) {
       return l && l.date === pesee.date && l.id !== id;
     }).map(function (l) { return l.id; });
@@ -1086,7 +1096,7 @@
     if (remplacees.length) await Cache.supprimer('pesees', remplacees).catch(function () {});
     await Cache.ecrireLot('pesees', [ligne]).catch(function () {});
     await poser({ table: Attente.PESEES, op: Attente.UPSERT, id: id,
-                  donnees: { user_id: idUtilisateur(), date: pesee.date, poids_kg: pesee.poids_kg, source: 'app' } });
+                  donnees: donneesEnvoyees });
   }
 
   // 246 — LES PESÉES IMPORTÉES de Hevy : un AJOUT SEUL, pour les jours ABSENTS de l'appareil (`source: 'import_hevy'`).
@@ -20641,8 +20651,9 @@
       Rendu.rendreFeuillePesee(cible, {
         poids: derniere ? Modele.nombreSigne(derniere.poids) : '',
         jour: jourDuJour(), max: jourDuJour(),
-        surValider: function (texte, jour) {
-          var r = Poids.peseeDuProfil(Modele.lireNombre(texte), jour, jourDuJour());
+        graisse: derniere && derniere.graisse !== null && derniere.graisse !== undefined ? Modele.nombreSigne(derniere.graisse) : '',
+        surValider: function (texte, jour, graisse) {
+          var r = Poids.peseeDuProfil(Modele.lireNombre(texte), jour, jourDuJour(), (function (g) { if (String(g).trim() === '') return null; var n = Modele.lireNombre(g); return n === null ? String(g) : n; })(graisse));
           if (r.erreur) return r.erreur;
           fermerVoile();
           poserPesee(r.pesee).catch(function () {}).then(function () {

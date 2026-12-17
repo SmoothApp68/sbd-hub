@@ -176,6 +176,40 @@
              total: phrase ? [phrase] : null, phrase: phrase };
   }
 
+
+  // ── 17/12/2026 — L'ÉCRAN « TON CORPS » (carnet corporel, étape 4 ; maquettes validées par Aurélien le 17/12) : facultatif, choisi par la personne
+  // dans son carnet (`profiles.bilan_corps`, rien par défaut). `vue.corps` (`faits.corpsDeLAnnee`) et `vue.bilanCorps` (`Profil.bilanCorpsDe`).
+  // Deux écrans possibles, jamais un jugement : le POIDS (la courbe des moyennes mensuelles, un point par mois) et les MENSURATIONS (la silhouette,
+  // un ruban par zone mesurée au moins deux fois). Pas de couleur de gain ou de perte, aucune cible, aucune photo. Rien ne se calcule dans un
+  // écran : les mots et les nombres arrivent tout faits d'ici. Les zones et leur côté viennent de `THCorps`, jamais recopiés.
+  function ecransDuCorps(vue) {
+    var out = [], c = vue.corps, choix = vue.bilanCorps;
+    if (!c || !choix) return out;
+    var an = String(vue.bilan.periode.libelle), lab = 'Ton corps en ' + an;
+    if (choix.poids && c.poids) {
+      var po = c.poids, d = po.depart, a = po.arrivee;
+      var bas = M().kgTexte(d.kg) + ' en ' + moisNom(d.mois) + ', ' + M().kgTexte(a.kg) + ' en ' + moisNom(a.mois) + '.';
+      out.push({ cle: 'poids', d: 7699, lab: lab, titre: 'Poids moyen · ' + moisNom(a.mois), chiffre: { v: a.kg, dec: a.kg % 1 === 0 ? 0 : 1, unite: 'kg' },
+        sous: 'Chaque point est la moyenne d’un mois.', txt: [bas],
+        donnees: { lab: lab, nom: 'Poids moyen · ' + moisNom(a.mois), valeur: M().nombreTexte(a.kg), unite: 'kg', bas: bas,
+          sous: 'Chaque point est la moyenne d’un mois.', points: po.mois.map(function (m) { return { i: Number(m.mois.slice(5, 7)) - 1, kg: m.kg }; }) } });
+    }
+    if (choix.mensurations && c.mensurations && c.mensurations.length) {
+      var Co = racine.THCorps, libelles = {};
+      (Co ? Co.champs() : []).forEach(function (ch) { libelles[ch.cle] = ch.libelle; });
+      var zones = c.mensurations.map(function (z) {
+        var e = z.ecart, signe = e > 0 ? '+' : (e < 0 ? '−' : '');
+        return { cle: z.cle, zone: z.zone, cote: z.cote, nom: libelles[z.cle] || z.zone, valeur: M().nombreTexte(z.arrivee.valeur), unite: 'cm',
+                 ecart: e === 0 ? 'Comme en ' + moisNom(z.depart.date) : signe + M().nombreTexte(Math.abs(e)) + ' cm depuis ' + moisNom(z.depart.date) };
+      });
+      out.push({ cle: 'mensurations', d: 7699, lab: lab, titre: 'Tes mesures',
+        sous: 'Seulement les zones que tu as mesurées au moins deux fois.',
+        lignes: zones.map(function (z) { return { n: M().majuscule(z.nom), v: z.valeur + ' cm · ' + z.ecart }; }),
+        donnees: { lab: lab, titre: 'Tes mesures', sous: 'Seulement les zones que tu as mesurées au moins deux fois.', zones: zones, sexe: vue.sexe || null } });
+    }
+    return out;
+  }
+
   function ecrans(vue) {
     if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
@@ -278,6 +312,8 @@
     // Winter Arc : un écran de plus, avant la plaque, seulement si un contrat existe et qu'un mouvement a monté (`vue.winterArc`).
     var wa = ecranWinter(vue);
     if (wa) out.push(wa);
+    // « Ton corps » : seulement si la personne l'a choisi dans son carnet (`vue.bilanCorps`) et qu'il y a de quoi dire.
+    ecransDuCorps(vue).forEach(function (x) { out.push(x); });
     // La plaque finale, sans le coach.
     var cases = [{ k: 'Soulevé', g: texteTonnes(b.tonnes.kg) }];
     if (b.barres) cases.push({ k: 'Barre la plus lourde', g: kg(b.barres.tete.charge), p: sansParentheses(b.barres.tete.nom) });
@@ -327,7 +363,7 @@
       image = Object.assign({ cle: cle, fichier: 'trainhub-annee-' + an + '-' + cle + '.png' }, image || {});
       return { cle: cle, donnees: Object.assign({}, commun, donnees), image: image };
     };
-    var out = { contenu: [], ouverture: null, winter: null, plaque: null, sousPlancher: false };
+    var out = { contenu: [], ouverture: null, corps: [], winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
     out.ouverture = de('ouverture', {}, { lab: 'TrainHub', chiffre: { v: an, craie: true }, titre: 'Ton année sous la barre.' });
 
@@ -414,6 +450,8 @@
       out.winter = de('winter', { lab: wa.lab, titre: wa.titre, sous: wa.sous, lignes: wa.lignes, phrase: wa.phrase },
         { lab: wa.lab, titre: wa.titre, lignes: wa.lignes, txt: wa.txt, total: wa.total });
     }
+    // « Ton corps » (17/12/2026) : un ou deux écrans choisis par la personne, après le contrat. Ils ne comptent PAS pour le plancher.
+    ecransDuCorps(vue).forEach(function (x) { out.corps.push(de(x.cle, x.donnees, { lab: x.lab, titre: x.titre, chiffre: x.chiffre, lignes: x.lignes, txt: x.txt })); });
     // Moins de 3 écrans de contenu : la plaque seule (un seul écran, toujours partageable).
     out.sousPlancher = out.contenu.length < 3;
     // plaque : trois faits (tonnes et leur objet ; la charge, l'enchaînement ou le muscle ; les médailles), le pseudo.
@@ -436,7 +474,7 @@
   function sequence3D(vue) {
     var s = ecrans3D(vue);
     if (!s.plaque) return [];
-    var winter = s.winter ? [s.winter] : [];
+    var winter = (s.winter ? [s.winter] : []).concat(s.corps);
     return s.sousPlancher ? winter.concat([s.plaque]) : [s.ouverture].concat(s.contenu, winter, [s.plaque]);
   }
 

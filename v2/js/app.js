@@ -411,7 +411,7 @@
   // argument plutôt que lu par fermeture.
   function corpus() {
     return { seances: local.seances, series: local.series, exercices: local.exercices,
-             seriesDe: seriesDe, catalogue: catalogueIndexe, journal: local.records, pesees: local.pesees };
+             seriesDe: seriesDe, catalogue: catalogueIndexe, journal: local.records, pesees: local.pesees, mensurations: local.mensurations };
   }
 
   // ── §9.1.1 — LES CORRECTIONS DE ZONE ─────────────────────────────────────
@@ -2559,6 +2559,9 @@
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
       // 12/12/2026 — l'écran « Winter Arc » : seulement si un contrat existe ET qu'un mouvement a monté (`faits.clotureDeWinterArc`, sinon `null`).
       vue.winterArc = faits.clotureDeWinterArc(corpus(), Profil.winterArcDe(profil), Number(periode.cle), Moteur.jourCivil(moment));
+      // 17/12/2026 — « Ton corps » : seulement ce que la personne a choisi dans son carnet (`profiles.bilan_corps`, rien par défaut).
+      vue.corps = faits.corpsDeLAnnee(corpus(), Number(periode.cle), Moteur.jourCivil(moment));
+      vue.bilanCorps = Profil.bilanCorpsDe(profil);
       if (ba && ba.choisi) vue.salleAvance = faits.salleDeLaScene(corpus(), profil, ba.choisi.slug, [ba.choisi.de, ba.choisi.a], moment);
       if (bc) vue.salleCharge = faits.salleDeLaScene(corpus(), profil, bc.slug, [bc.avant, bc.kg], moment);
     }
@@ -16418,7 +16421,7 @@
   function rendrePoids() {
     montrer('poids', Routeur.POIDS);
     var p = Poids.periodeDe(periodePoids);
-    Rendu.rendreOngletsCarnet($('onglets-carnet'), ongletCarnet, function (cle) { ongletCarnet = cle; rendrePoids(); });
+    Rendu.rendreOngletsCarnet($('onglets-carnet'), ongletCarnet, function (cle) { ongletCarnet = cle; rendrePoids(); }, ouvrirBilanCorps);
     $('carnet-poids').hidden = ongletCarnet !== 'poids';
     $('carnet-mensurations').hidden = ongletCarnet !== 'mensurations';
     $('carnet-photos').hidden = ongletCarnet !== 'photos';
@@ -16450,6 +16453,23 @@
     Rendu.rendreCourbePoids($('courbe-mesure'), Poids.courbe(fenetre, 300, 104),
       { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
     Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures' });
+  }
+
+  // 17/12/2026 — « Dans ton bilan » : ce que la personne passe dans « Ton année » (`profiles.bilan_corps`, rien par défaut). Écrit par `poserProfil`
+  // seulement ; l'écran « Ton corps » du bilan LIT ce réglage (`Profil.bilanCorpsDe`), jamais une copie.
+  function ouvrirBilanCorps() {
+    var actuel = Profil.bilanCorpsDe(profil);
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleBilanCorps(cible, {
+        poids: actuel.poids, mensurations: actuel.mensurations,
+        surValider: function (choix) {
+          fermerVoile();
+          poserProfil({ bilan_corps: choix.poids || choix.mensurations ? choix : null }).catch(function () {});
+        },
+        surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
   }
 
   // La feuille « Mensurations » : le jour (aujourd'hui par défaut) et un champ par mesure, la dernière valeur en indice. Écrite par

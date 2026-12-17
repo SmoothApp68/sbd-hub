@@ -886,6 +886,9 @@
                        // 12/12/2026 — le contrat Winter Arc (jsonb NULL, v2_159) : `{ debut, mouvements, phrase }` ; NULL = pas de défi.
                        // FACULTATIVE (`COLONNES_FACULTATIVES`). Écrite par la file du profil seulement (`poserProfil`).
                        'winter_arc',
+                       // 17/12/2026 — ce que la personne passe dans « Ton année » de son carnet corporel (jsonb NULL, v2_132) : `{ poids, mensurations }`
+                       // (booléens) ; NULL = rien (le défaut). FACULTATIVE (`COLONNES_FACULTATIVES`). Écrite par `poserProfil` seulement.
+                       'bilan_corps',
                        // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (text NULL, v2_profiles_volume_programme, CHECK leger · standard ·
                        // charge) : lue par la construction du programme en Muscle (`THCibles`, réglage de volume). FACULTATIVE (`COLONNES_FACULTATIVES`).
                        'volume_programme',
@@ -923,6 +926,14 @@
     if (x === null || y === null) return x === y;
     return ['tractions', 'pompes', 'dips', 'pistol'].every(function (k) { return x[k] === y[k]; });
   }
+  // 17/12/2026 — LE RÉGLAGE « DANS TON BILAN » (`profiles.bilan_corps`, v2_132) : `{ poids: bool, mensurations: bool }`, jamais autre chose ; `null` (rien,
+  // le défaut) quand aucune des deux n'est choisie. UNE fonction, lue par l'écriture, le carnet et le bilan.
+  function bilanCorpsValide(b) {
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+    var o = { poids: b.poids === true, mensurations: b.mensurations === true };
+    return o.poids || o.mensurations ? o : null;
+  }
+  function bilanCorpsDe(profil) { return bilanCorpsValide(profil && profil.bilan_corps) || { poids: false, mensurations: false }; }
   // 12/12/2026 — LE CONTRAT WINTER ARC (`profiles.winter_arc`, BILANS-V2 delta § « Winter Arc ») : `{ debut: 'AAAA-MM-JJ', mouvements: [slugs],
   // phrase }` ; 1 à 4 mouvements sans doublon, une phrase facultative de 140 caractères au plus (la personne l'écrit, rien n'est écrit à sa
   // place). `null` si l'objet n'en est pas un : rien ne part, et `null` (colonne vidée) reste la façon d'abandonner.
@@ -1057,6 +1068,11 @@
         if (s !== undefined) sortie[c] = s;
         return;
       }
+      // 17/12/2026 — le réglage « Dans ton bilan » : `null` = rien ; un objet part réduit à ses deux booléens (aucun choix = `null`).
+      if (c === 'bilan_corps') {
+        if (src[c] === null || (src[c] && typeof src[c] === 'object' && !Array.isArray(src[c]))) sortie[c] = bilanCorpsValide(src[c]);
+        return;
+      }
       // 12/12/2026 — le contrat Winter Arc : `null` l'abandonne (rien d'autre n'est gardé) ; un objet valide part tel que borné ; le reste ne part pas.
       if (c === 'winter_arc') {
         if (src[c] === null) sortie[c] = null;
@@ -1138,7 +1154,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', volume_programme: 'Ta façon de travailler', figure_visee: 'Ta figure visée'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', figure_visee: 'Ta figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -2716,7 +2732,7 @@
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
     doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
-    champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe,
+    champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
     fusionnerEnAttente: fusionnerEnAttente, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,

@@ -14,7 +14,7 @@ function etat(o) {
   const muscles = {};
   MUSCLES.forEach((m) => { muscles[m] = Object.assign({ points: 0, niveau: 0, prochain: 3 }, (o.muscles || {})[m]); });
   return {
-    semaines: Object.assign({ actives: 10, serie: 10, meilleure: 10, reserve: 0, gelsGagnes: 0, gelsUtilises: [], prochainGel: 2 }, o.semaines),
+    semaines: Object.assign({ actives: 10 }, o.semaines),
     muscles,
     niveau: Object.assign({ niveau: 12, omega: null, prochain: 7.2, reserve: 1000 }, o.niveau),
     succes: Object.assign({ nombre: 3, points: 30, ids: [] }, o.succes),
@@ -25,7 +25,7 @@ function etat(o) {
 const texte = (n) => n.textContent.replace(/[ \t\n]+/g, ' ').trim();
 function accueil(e, proches) {
   const c = document.createElement('div');
-  Rendu.rendreJeuAccueil(c, { etat: e, jauge: 0.4, proches: proches || [], gelsMax: 2,
+  Rendu.rendreJeuAccueil(c, { etat: e, jauge: 0.4, proches: proches || [],
     surMuscles() {}, surSucces() {}, surDeblocages() {} });
   return c;
 }
@@ -49,20 +49,16 @@ describe('l’accueil du jeu — les textes', () => {
     expect(t).not.toContain('Ω');
   });
 
-  test('la série : « S semaines d’affilée » et les gels ; à 0, seule la meilleure ; sans semaine active, pas de bloc', () => {
-    let t = texte(accueil(etat({ semaines: { serie: 1, meilleure: 14, reserve: 1 } })));
-    expect(t).toContain('1 semaine d’affilée');
-    expect(t).toContain('gels : 1 sur 2');
-    expect(t).toContain('Meilleure série14 semaines');
-    const zero = accueil(etat({ semaines: { serie: 0, meilleure: 14 } }));
-    t = texte(zero);
-    expect(t).not.toContain('d’affilée');
-    expect(texte(zero.querySelector('.j-serie'))).not.toContain('gels');
-    expect(t).not.toMatch(/\b0 semaine/);
-    expect(t).toContain('Meilleure série14 semaines');
-    const c = accueil(etat({ semaines: { actives: 0, serie: 0, meilleure: 0 } }));
+  test('le fil : « N semaines actives », rien d’autre (ni gels, ni meilleure série, ni « d’affilée ») ; sans semaine active, pas de bloc', () => {
+    let t = texte(accueil(etat({ semaines: { actives: 1 } })));
+    expect(t).toContain('1 semaine active');
+    t = texte(accueil(etat({ semaines: { actives: 14 } })).querySelector('.j-serie'));
+    expect(t).toBe('14 semaines actives');
+    expect(t).not.toMatch(/gel|affilée|Meilleure|\b0 semaine/);
+    const c = accueil(etat({ semaines: { actives: 0 } }));
     expect(c.querySelector('.j-serie')).toBeNull();
   });
+
 
   test('⚠️ le plus proche : les restes à l’entier supérieur, les unités, le singulier', () => {
     const c = accueil(etat({}), [
@@ -75,12 +71,12 @@ describe('l’accueil du jeu — les textes', () => {
       { type: 'categorie', cle: 'rando', cible: 250, reste: 92.3, fait: 0.5 },
       { type: 'categorie', cle: 'decouverte', cible: 25, reste: 1, fait: 0.4 }]);
     expect(Array.from(d.querySelectorAll('.j-proches .j-ligne')).map(texte))
-      .toEqual(['Série : 26 semainesdans 1 semaine', 'Randonnée : 250 kmdans 93 km', 'Découverte : 25 exercicesdans 1 exercice']);
+      .toEqual(['Semaines actives : 26dans 1 semaine', 'Randonnée : 250 kmdans 93 km', 'Découverte : 25 exercicesdans 1 exercice']);
   });
 
   test('les trois portes', () => {
     const t = Array.from(accueil(etat({ succes: { nombre: 69, points: 1365 } })).querySelectorAll('.j-porte')).map(texte);
-    expect(t).toEqual(['Muscles7›', 'Succès69 · 1 365 points›', 'Déblocagescadres, gels›']);
+    expect(t).toEqual(['Muscles7›', 'Succès69 · 1 365 points›', 'Déblocagescadres›']);
   });
 });
 
@@ -126,15 +122,14 @@ describe('les vues Muscles, Succès, Déblocages', () => {
       'Athlètetous les muscles à 30 · Tronc à 22', 'Collectionneur50 succès · ✓']);
   });
 
-  test('Déblocages : les cadres et leur condition, les gels, « réserve pleine », aucune semaine « utilisée » listée', () => {
+  test('Déblocages : les cadres et leur condition, rien sur des gels', () => {
     const c = document.createElement('div');
     Rendu.rendreJeuDeblocages(c, { cadres: [{ cle: 'vitrine', obtenu: true, affiche: false }, { cle: 'or', obtenu: true, affiche: true },
       { cle: 'grave', obtenu: false, affiche: false }],
-    semaines: { reserve: 2, prochainGel: null, gelsUtilises: ['2025-08-04'] },
-    conditions: { vitrine: 10, grave: 'athlete' }, gels: { premier: 12, pas: 26, max: 2 } });
+    conditions: { vitrine: 10, grave: 'athlete' } });
     const t = Array.from(c.querySelectorAll('.j-ligne')).map(texte);
     expect(t).toEqual(['Cadre de vitrine10 succès · ✓', 'Cadre d’or · affichéun succès exceptionnel · ✓',
-      'Cadre gravéle titre Athlète', 'En réserve2 sur 2', 'Prochain gelréserve pleine']);
+      'Cadre gravéle titre Athlète']);
   });
 });
 

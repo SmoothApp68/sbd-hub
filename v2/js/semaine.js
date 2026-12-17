@@ -258,17 +258,26 @@
   // a PAS de longue traîne — masquer la moitié basse cacherait 48 % du volume,
   // pas du bruit. On regroupe, on ne tronque pas : la somme des six zones vaut
   // exactement celle des dix-huit muscles, et un test le vérifie.
+  // 17/12/2026 (décision d'Aurélien : « tout doit être le même fil ») : HUIT groupes, UNE table, lue par le bilan (la répartition de tes
+  // séries), le radar de Volume, les priorités, les plafonds, le jeu et les équilibres. `etage` : le côté haut/bas du corps (le tronc
+  // va partout : `null`) ; `large` : la zone d'avant (six), gardée pour le JEU seulement (ses niveaux et succès `muscle-jambes` sont
+  // écrits : une décision de jeu à part), jamais pour une règle du coach. Adducteurs avec les quadriceps, abducteurs avec les fessiers.
   var ZONES = [
-    { cle: 'jambes', libelle: 'Jambes',
-      muscles: ['quadriceps', 'ischio_jambiers', 'fessiers', 'mollets', 'adducteurs', 'abducteurs'] },
-    { cle: 'dos', libelle: 'Dos',
-      muscles: ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos'] },
-    { cle: 'bras', libelle: 'Bras', muscles: ['biceps', 'triceps', 'avant_bras'] },
-    { cle: 'epaules', libelle: 'Épaules',
+    { cle: 'quadriceps', libelle: 'Quadriceps', etage: 'bas', large: 'jambes', muscles: ['quadriceps', 'adducteurs'] },
+    { cle: 'fessiers_ischios', libelle: 'Fessiers et ischios', etage: 'bas', large: 'jambes',
+      muscles: ['fessiers', 'ischio_jambiers', 'abducteurs'] },
+    { cle: 'mollets', libelle: 'Mollets', etage: 'bas', large: 'jambes', muscles: ['mollets'] },
+    { cle: 'dos', libelle: 'Dos', etage: 'haut', large: 'dos', muscles: ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos'] },
+    { cle: 'poitrine', libelle: 'Pectoraux', etage: 'haut', large: 'poitrine', muscles: ['pectoraux'] },
+    { cle: 'epaules', libelle: 'Épaules', etage: 'haut', large: 'epaules',
       muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'] },
-    { cle: 'poitrine', libelle: 'Poitrine', muscles: ['pectoraux'] },
-    { cle: 'tronc', libelle: 'Tronc', muscles: ['abdominaux'] }
+    { cle: 'bras', libelle: 'Bras', etage: 'haut', large: 'bras', muscles: ['biceps', 'triceps', 'avant_bras'] },
+    { cle: 'tronc', libelle: 'Abdos', etage: null, large: 'tronc', muscles: ['abdominaux'] }
   ];
+  // Les six zones d'avant, pour le jeu seulement : `[{ cle, libelle }]`, dérivées de la table (aucune seconde liste de muscles).
+  var LIBELLES_LARGES = { jambes: 'Jambes', dos: 'Dos', poitrine: 'Poitrine', epaules: 'Épaules', bras: 'Bras', tronc: 'Tronc' };
+  var ZONES_LARGES = [];
+  ZONES.forEach(function (z) { if (!ZONES_LARGES.some(function (x) { return x.cle === z.large; })) ZONES_LARGES.push({ cle: z.large, libelle: LIBELLES_LARGES[z.large] }); });
 
   // Un muscle hors table ne disparaît pas et n'est rattaché à aucune zone au
   // hasard : il tombe dans une zone À PART, visible. Le rattacher d'office
@@ -309,25 +318,10 @@
   }
 
   // ── La RÉPARTITION de tes séries par groupe (17/12/2026, décision d'Aurélien) ──────────────────────────────
-  // Une PART, jamais un volume : « sur 100 séries, N vont au groupe ». HUIT groupes (la zone « Jambes » est trop grande pour dire
-  // quoi que ce soit) ; adducteurs avec les quadriceps, abducteurs avec les fessiers. UNE règle, ici : seuls les muscles PRINCIPAUX
-  // d'un exercice comptent, une série se partage à parts égales entre les GROUPES de ses principaux (1 ÷ le nombre de groupes :
-  // un rowing ne pèse pas deux fois sur le dos), les abdominaux gardent leur ¼ de stabilisateur (l'affichage). Le volume PAR MUSCLE
-  // (`volumeParMuscle`, les secondaires à ½ que lisent le coach, la règle de volume et le comptage de la semaine) NE CHANGE PAS, pas
-  // plus que `ZONES` (priorités, plafonds, équilibres, radar) : « jambes » reste le niveau large du côté haut/bas.
-  var GROUPES = [
-    { cle: 'quadriceps', libelle: 'Quadriceps', muscles: ['quadriceps', 'adducteurs'] },
-    { cle: 'fessiers_ischios', libelle: 'Fessiers et ischios', muscles: ['fessiers', 'ischio_jambiers', 'abducteurs'] },
-    { cle: 'mollets', libelle: 'Mollets', muscles: ['mollets'] },
-    { cle: 'dos', libelle: 'Dos', muscles: ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos'] },
-    { cle: 'poitrine', libelle: 'Pectoraux', muscles: ['pectoraux'] },
-    { cle: 'epaules', libelle: 'Épaules', muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'] },
-    { cle: 'bras', libelle: 'Bras', muscles: ['biceps', 'triceps', 'avant_bras'] },
-    { cle: 'tronc', libelle: 'Abdos', muscles: ['abdominaux'] }
-  ];
-  var GROUPE_DE = {};
-  GROUPES.forEach(function (g) { g.muscles.forEach(function (m) { GROUPE_DE[m] = g; }); });
-
+  // Une PART, jamais un volume : « sur 100 séries, N vont au groupe ». Les groupes sont `ZONES` (une seule table). UNE règle, ici :
+  // seuls les muscles PRINCIPAUX d'un exercice comptent, une série se partage à parts égales entre les groupes de ses principaux
+  // (1 ÷ leur nombre : un rowing ne pèse pas deux fois sur le dos), les abdominaux gardent leur ¼ de stabilisateur. Le volume PAR MUSCLE
+  // (`volumeParMuscle`, secondaires à ½) et le comptage de la semaine ne changent pas.
   // `[{ groupe, libelle, series }]`, de la plus à la moins travaillée. Un muscle hors table n'entre pas (il ne se rattache pas au hasard).
   function repartitionParGroupe(series, exercices) {
     var cat = {}, total = {};
@@ -338,14 +332,14 @@
       if (!exo) return;
       var gs = [];
       musclesPonderes(exo).forEach(function (x) {
-        var g = GROUPE_DE[x.muscle];
+        var g = zoneDuMuscle(x.muscle);
         if (!g) return;
         if (x.role === 'stabilisateur' && x.muscle === 'abdominaux') total[g.cle] = (total[g.cle] || 0) + x.poids;
         else if (x.role === 'primaire' && gs.indexOf(g) < 0) gs.push(g);
       });
       gs.forEach(function (g) { total[g.cle] = (total[g.cle] || 0) + 1 / gs.length; });
     });
-    return GROUPES.filter(function (g) { return total[g.cle] > 0; })
+    return ZONES.filter(function (g) { return total[g.cle] > 0; })
       .map(function (g) { return { groupe: g.cle, libelle: g.libelle, series: auCentieme(total[g.cle]) }; })
       .sort(function (a, b) { return b.series - a.series || a.libelle.localeCompare(b.libelle); });
   }
@@ -523,7 +517,7 @@
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,
     volumeParZone: volumeParZone,
-    GROUPES: GROUPES,
+    ZONES_LARGES: ZONES_LARGES,
     repartitionParGroupe: repartitionParGroupe,
     apportsParMuscle: apportsParMuscle,
     joursAvecSeances: joursAvecSeances,

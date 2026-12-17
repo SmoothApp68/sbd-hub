@@ -2820,7 +2820,7 @@
 
   // ── Le radar de répartition (ECRAN-SAISIE §7 bis.17) ────────────────────
   //
-  // Six zones sur un hexagone, période courante contre période précédente.
+  // Huit zones sur un octogone, période courante contre période précédente.
   // AUCUNE FLÈCHE VERTE OU ROUGE, aucun pourcentage de variation coloré : deux
   // périodes se comparent, elles ne se jugent pas (CADRAGE-V2 §3.1 bis) — un
   // mois plus court n'est pas un échec, et l'app ne connaît pas la raison.
@@ -2831,11 +2831,13 @@
   // Les étiquettes, dans l'ordre géométrique de THPeriode.ORDRE.
   var ANCRES = [
     { x: 0, y: -100, ancre: 'middle' },      // haut
-    { x: 88, y: -48, ancre: 'start' },       // haut-droite
-    { x: 88, y: 52, ancre: 'start' },        // bas-droite
+    { x: 72, y: -66, ancre: 'start' },       // haut-droite
+    { x: 100, y: 4, ancre: 'start' },        // droite
+    { x: 72, y: 76, ancre: 'start' },        // bas-droite
     { x: 0, y: 108, ancre: 'middle' },       // bas
-    { x: -88, y: 52, ancre: 'end' },         // bas-gauche
-    { x: -88, y: -48, ancre: 'end' }         // haut-gauche
+    { x: -72, y: 76, ancre: 'end' },         // bas-gauche
+    { x: -100, y: 4, ancre: 'end' },         // gauche
+    { x: -72, y: -66, ancre: 'end' }         // haut-gauche
   ];
 
   function rendreRadar(cible, comparaison, periode, geometrie) {
@@ -10829,7 +10831,7 @@
   function plafondJeu(x) { return Math.max(0, Math.ceil(x - 1e-9)); }
   function libelleMuscleJeu(cle) {
     if (cle === 'cardio') return 'Cardio';
-    var z = (racine.THSemaine.ZONES || []).filter(function (x) { return x.cle === cle; })[0];
+    var z = (racine.THSemaine.ZONES_LARGES || []).filter(function (x) { return x.cle === cle; })[0];
     return z ? z.libelle : cle;
   }
   // La couleur d'un niveau : global gris < 25, bleu 25–49, violet 50–74, or ≥ 75 ; muscle gris < 10, bleu 10–29,

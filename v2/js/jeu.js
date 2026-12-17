@@ -186,10 +186,10 @@
       // lourd (le biceps ½ du rowing l'emporte sur l'avant-bras ¼).
       var parZone = {}, zones = [];
       Semaine.musclesPonderes(exo).forEach(function (x) {
-        var z = Semaine.zoneDuMuscle(x.muscle);
-        if (!z || possede(parZone, z.cle)) return;
-        parZone[z.cle] = x.poids;
-        zones.push(z.cle);
+        var z = Semaine.zoneDuMuscle(x.muscle);   // le JEU garde les six zones d'avant (`large`) : ses niveaux et succès sont écrits
+        if (!z || possede(parZone, z.large)) return;
+        parZone[z.large] = x.poids;
+        zones.push(z.large);
       });
       zones.forEach(function (z) { points[z] += parZone[z]; });
     });

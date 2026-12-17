@@ -599,3 +599,24 @@ describe('les pages publiques — jamais la coquille', () => {
     expect(navigation('/semaine/2026-09-07')).toBe(1);
   });
 });
+
+describe('les données ne se mettent jamais en cache (/api/, Supabase, Edge Functions)', () => {
+  const vraiSelf = global.self;
+  beforeAll(() => { global.self = { location: { origin: 'https://x.test' } }; });
+  afterAll(() => { global.self = vraiSelf; });
+  let neuf;
+  beforeAll(() => { jest.isolateModules(() => { neuf = require('../../v2/service-worker.js'); }); });
+  const reponses = (url, methode) => {
+    let n = 0;
+    neuf.repondre({ request: { url, method: methode || 'GET', mode: 'cors' }, respondWith: (p) => { n++; p.catch(() => null); } });
+    return n;
+  };
+  test('le pont du widget, une fonction Edge et Supabase vont au réseau : le service worker ne répond pas', () => {
+    expect(reponses('https://x.test/api/widget?j=abc')).toBe(0);
+    expect(reponses('https://x.test/functions/v1/demander-coach')).toBe(0);
+    expect(reponses('https://x.supabase.co/rest/v1/profiles')).toBe(0);
+  });
+  test('TÉMOIN : un fichier ordinaire du même domaine reçoit toujours sa réponse', () => {
+    expect(reponses('https://x.test/styles.css')).toBe(1);
+  });
+});

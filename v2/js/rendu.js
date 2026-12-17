@@ -8911,7 +8911,8 @@
   function sectionNouveauBloc(x, v) {
     var c = el('section', 'nouveau-bloc');
     c.setAttribute('data-dossier', x.dossier);
-    c.appendChild(el('p', 'nb-etiquette', 'NOUVEAU BLOC'));
+    // L'étiquette vient de la carte (le coach l'écrit : « NOUVEAU BLOC », ou « UNE MARCHE DE PLUS » pour un débutant) ; sans carte, le « Fait : … » seul.
+    c.appendChild(el('p', 'nb-etiquette', ((x.variations || [])[0] || {}).etiquette || 'NOUVEAU BLOC'));
     (x.variations || []).forEach(function (va) {
       var carte = el('div', 'nb-carte');
       carte.setAttribute('data-slug', va.slug);

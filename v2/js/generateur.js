@@ -2010,8 +2010,20 @@
   // UN ACCESSOIRE QUI CHANGE AU DÉBUT D'UN BLOC. Pur. Réglages de l'app (dits comme tels à la personne) : 8 semaines de suite, aucune
   // hausse du record depuis 6 semaines, 2 cartes par bloc.
   var VARIATION_SEMAINES = 8, VARIATION_SANS_RECORD_JOURS = 42, VARIATION_PAR_BLOC = 2;
+  // 17/12/2026 (Q-transition, décision d'Aurélien) — LE DÉBUTANT : la MÊME carte, sans bloc. Son unité n'est plus le bloc (il n'en a pas)
+  // mais une fenêtre de 28 jours : la réponse se range sous `debutant-N` comme sous l'identifiant d'un bloc, et « Plus tard » revient
+  // à la fenêtre suivante. Il la reçoit à n'importe quel jour, seulement pour une marche de plus (un poly-articulaire, au matériel du
+  // rang suivant de `ECHELLE_DU_MATERIEL`, jamais une poussée à plat aux haltères) ; 8 semaines de suite, stagnation ou non (la machine
+  // sert à capter le geste, décision d'Aurélien du 17/12 ; Schwanbeck 2020 : machines puis haltères à 5 semaines, mêmes gains) : les 6 sans record
+  // ne valent que pour les autres.
+  var VARIATION_DEBUTANT_JOURS = 28;
+  function fenetreDuDebutant(jour) {
+    return 'debutant-' + Math.floor(Math.round((new Date(jour + 'T12:00:00Z') - new Date('1970-01-01T12:00:00Z')) / 86400000) / VARIATION_DEBUTANT_JOURS);
+  }
   var POURQUOI_VARIATION = 'Varier de façon planifiée peut aider un muscle à grossir partout ; varier au hasard, non (Kassiano 2022, 8 études). ' +
     'Huit semaines et six sans record sont des réglages de l’app. Rien ne change sans toi, et « Annuler » défait le changement.';
+  var POURQUOI_MARCHE = 'Les deux travaillent les mêmes muscles : c’est la marche suivante, pas un meilleur exercice. ' +
+    'Les huit semaines sont un réglage de l’app, et rien ne change sans toi. « Plus tard » me fait te le redire dans quatre semaines.';
   var DETAIL_VARIATION = ' Changer un accessoire par bloc travaille le même muscle sous un autre angle ; les barres ne changent pas.';
 
   function joursEntre(a, b) {      // jours civils « AAAA-MM-JJ » : b − a
@@ -2022,14 +2034,25 @@
 
   // `e` : `{ bloc, jour, routines: [{ id, exercices: [{ exercise_slug }] }], catalogue, profil, faits: { slug: { semaines, derniereHausse,
   // faitDans12Mois } }, reponses (`cartes_semaine.variation`), carnet }`.
+  // Pour le débutant : le matériel de la variante est le rang SUIVANT de l'échelle (jamais de côté, jamais deux marches), et ce n'est pas
+  // une poussée sur le pectoral aux haltères (les installer seul, couché, est le risque ; la machine protégeait l'échec).
+  function marcheDePlus(f, g) {
+    if (rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
+    return !(g.equipement === 'haltere' && contient(liste(g.muscles_primaires), 'pectoraux'));
+  }
+
   function variationsDuBloc(e) {
     var Modele = racine.THModele, Profil = racine.THProfil, Moteur = racine.THMoteur;
     var x = e || {}, cat = x.catalogue || {}, profil = x.profil || {}, bloc = x.bloc, faits = x.faits || {};
     var rts = liste(x.routines);
-    if (x.carnet || !bloc || Profil.estDebutant(profil)) return [];
-    var k = Moteur.semaineDuBloc(bloc, x.jour);
-    if (k === null || k > 1) return [];
-    var reponses = x.reponses && x.reponses[bloc.id] ? x.reponses[bloc.id] : {};
+    var debutant = Profil.estDebutant(profil);
+    if (x.carnet || (!bloc && !debutant)) return [];
+    if (!debutant) {
+      var k = Moteur.semaineDuBloc(bloc, x.jour);
+      if (k === null || k > 1) return [];
+    }
+    var fenetre = debutant ? fenetreDuDebutant(x.jour) : bloc.id;
+    var reponses = x.reponses && x.reponses[fenetre] ? x.reponses[fenetre] : {};
     var priorites = Profil.prioritesDe(profil), menager = [];   // la zone à ménager n'existe plus (11/12/2026, PR Z) : le profil n'est plus lu
     var ecartes = Profil.ecartesDe(profil), permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil));
     var dansLeDossier = {}, uniques = [];
@@ -2043,11 +2066,12 @@
     uniques.forEach(function (slug) {
       var f = ficheDu(cat, slug) || {};
       if (estBarreLourde(slug, cat)) return;
-      if (contient(liste(bloc.exercices), slug) || contient(priorites, slug)) return;
+      if (contient(liste(bloc && bloc.exercices), slug) || contient(priorites, slug)) return;
       if (f.habilete || f.mesure !== 'charge_reps') return;
+      if (debutant && (f.echelle || !Moteur.estPolyarticulaire({ prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) }))) return;   // une marche de force : ni une figure, ni une isolation
       var fait = faits[slug];
       if (!fait || !(fait.semaines >= VARIATION_SEMAINES)) return;
-      if (fait.derniereHausse && !(joursEntre(fait.derniereHausse, x.jour) > VARIATION_SANS_RECORD_JOURS)) return;
+      if (!debutant && fait.derniereHausse && !(joursEntre(fait.derniereHausse, x.jour) > VARIATION_SANS_RECORD_JOURS)) return;
       if (possede(reponses, slug)) return;
       var muscle = liste(f.muscles_primaires)[0];
       if (!muscle) return;
@@ -2055,6 +2079,7 @@
       var zonesDeSlug = zonesQueChargeLExercice(slug, menager);
       var admis = function (v) {
         var g = ficheDu(cat, v) || {};
+        if (debutant && !marcheDePlus(f, g)) return false;
         return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v) &&
           zonesQueChargeLExercice(v, menager).every(function (z) { return contient(zonesDeSlug, z); });
       };
@@ -2087,7 +2112,14 @@
         garder = 'Garder ' + base;
         sur = base;
       }
-      sortie.push({ slug: c.slug, vers: c.vers, muscle: c.muscle, semaines: c.semaines, titre: titre,
+      if (debutant) {
+        sortie.push({ slug: c.slug, vers: c.vers, muscle: c.muscle, semaines: c.semaines, etiquette: 'UNE MARCHE DE PLUS',
+          titre: 'Tu fais ' + Modele.nomParle(f.nom) + ' depuis ' + c.semaines + ' semaines.',
+          detail: 'Je te propose ' + Modele.nomParle(v.nom) + '. La charge sera à retrouver.',
+          changer: 'Essayer', garder: 'Plus tard', pourquoi: POURQUOI_MARCHE, routines: dansLeDossier[c.slug].slice() });
+        return;
+      }
+      sortie.push({ slug: c.slug, vers: c.vers, muscle: c.muscle, semaines: c.semaines, etiquette: 'NOUVEAU BLOC', titre: titre,
         detail: c.semaines + ' semaines sur ' + sur + ', ' + record + '.' + DETAIL_VARIATION,
         changer: 'Changer', garder: garder, pourquoi: POURQUOI_VARIATION, routines: dansLeDossier[c.slug].slice() });
     });
@@ -2105,14 +2137,14 @@
     rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { dossier[l.exercise_slug] = true; }); });
     var permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil));
     var priorites = Profil.prioritesDe(profil), muscles = {};
-    var reponses = bloc && x.reponses && x.reponses[bloc.id] ? x.reponses[bloc.id] : {};
+    var debutant = Profil.estDebutant(profil), fenetre = debutant ? fenetreDuDebutant(x.jour) : (bloc && bloc.id);
+    var reponses = fenetre && x.reponses && x.reponses[fenetre] ? x.reponses[fenetre] : {};
     if (vs.length > VARIATION_PAR_BLOC) fautes.push('I145 plus de ' + VARIATION_PAR_BLOC + ' variations dans un bloc');
-    if (bloc) {
+    if (bloc && !debutant) {
       var k = Moteur.semaineDuBloc(bloc, x.jour);
       if (k === null || k > 1) fautes.push('I145 une variation hors de la 1re semaine du bloc');
     }
     if (x.carnet) fautes.push('I146 une variation en « Juste un carnet »');
-    if (Profil.estDebutant(profil)) fautes.push('I146 une variation pour un débutant');
     vs.forEach(function (v) {
       var nom = v.slug + ' → ' + v.vers;
       if (estBarreLourde(v.slug, cat)) fautes.push('I145 ' + nom + ' : une barre lourde');
@@ -2123,6 +2155,7 @@
       var f = ficheDu(cat, v.slug) || {}, g = ficheDu(cat, v.vers) || {};
       if (!contient(Modele.freresDe(cat, v.slug), v.vers) && !contient(Modele.cousinsDe(cat, v.slug), v.vers)) fautes.push('I145 ' + nom + ' : ni un frère ni un cousin');
       if (g.mesure !== f.mesure) fautes.push('I145 ' + nom + ' : une autre mesure');
+      if (debutant && !marcheDePlus(f, g)) fautes.push('I146 ' + nom + ' : pas une marche de plus pour un débutant');
       if (!permis(v.vers)) fautes.push('I145 ' + nom + ' : hors de Ma salle');
       if (possede(dossier, v.vers)) fautes.push('I145 ' + nom + ' : déjà dans le dossier');
       if (possede(reponses, v.slug)) fautes.push('I146 ' + nom + ' : déjà répondu dans ce bloc');
@@ -2570,7 +2603,7 @@
     verifierRelecture: verifierRelecture,
     verifierPauses: verifierPauses,
     faisable: faisable,
-    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations,
+    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant,
     VARIATION_SEMAINES: VARIATION_SEMAINES, VARIATION_SANS_RECORD_JOURS: VARIATION_SANS_RECORD_JOURS, VARIATION_PAR_BLOC: VARIATION_PAR_BLOC,
     phrasesDuSupersetHabituel: phrasesDuSupersetHabituel, PAUSE: PAUSE,
     // 66C — le programme déduit complété (QUESTIONNAIRE-COACH-V2 §5 quater.3)

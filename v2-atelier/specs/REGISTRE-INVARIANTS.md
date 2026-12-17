@@ -55,7 +55,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I142 | La veille d'une activité dure = variante « plus léger aujourd'hui » (charge × 0,95 au cran, séance neutre) ; clause « Au max » retirée | `verifierPlan` | §9.40 | 253 (X2) |
 | I143 | Pris par 255 (report de zone ; relu par I235) | `verifierPlan` | §9.26 bis | 255 |
 | I144 | Absent de CLAUDE.md ; voir MOTEUR. Amendé le 02/12/2026 (I292, T2) : une charge nulle n'annonce rien ; une réserve demandée s'annonce (« …, 2 en réserve. ») | voir MOTEUR | voir MOTEUR | voir MOTEUR |
-| I145-I146 | Un accessoire qui change au début d'un bloc : jamais une barre lourde, un par muscle, deux au plus, 1re semaine du bloc | `Generateur.verifierVariations` | §9.22 ter | 266 |
+| I145-I146 | Un accessoire qui change au début d'un bloc : jamais une barre lourde, un par muscle, deux au plus, 1re semaine du bloc ; pour le débutant (17/12/2026), sans bloc, une seule marche de plus de l'échelle du matériel | `Generateur.verifierVariations` | §9.22 ter | 266 |
 | I147 | Le départ de l'écart de recul tiré de la table (+ 7,5 % de fatigue, 10 % au moins pour qui est ménagé : amendé le 09/12/2026, décision 182) | `verifierPlan` | §9.28 | 266, 182 |
 | I148 | La variante à pause en Force | `Generateur.verifierPauses` | §9.29 | 266 |
 | I149 | Une chauffe laissée vide parce que trop proche garde sa phrase (renuméroté le 07/11/2026) | `verifierPlan` | §9.15.7 | 265 |

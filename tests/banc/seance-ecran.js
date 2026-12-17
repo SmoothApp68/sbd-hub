@@ -17045,16 +17045,16 @@ const SETS_IMPORTES = [
     ecritsAvant = ecritsProfil();
     await continuerQ();
     ok('[Q60] écran 3a — « Continuer » n’écrit rien (c’est une lecture)', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
-    // ── L'écran 4 : « Toi ». Tout est pré-rempli ; l'année ne réécrit pas la date entière.
+    // ── L'écran 4 : « Toi ». Tout est pré-rempli ; la date de naissance complète (17/12/2026) : inchangée, rien n'est réécrit.
     e = await ecranQ();
-    ok('[Q60] écran 4 — « Qui es-tu ? », facultatif : l’année déjà connue (1990) est pré-remplie',
-      e.ecran === 'toi' && e.titre === 'Qui es-tu ?' && e.etape === 'Toi · facultatif' && e.champs.indexOf('annee=1990') >= 0 && e.actif === true,
+    ok('[Q60] écran 4 — « Qui es-tu ? », facultatif : la date de naissance déjà connue (1990-06-15) est pré-remplie',
+      e.ecran === 'toi' && e.titre === 'Qui es-tu ?' && e.etape === 'Toi · facultatif' && e.champs.indexOf('naissance=1990-06-15') >= 0 && e.actif === true,
       JSON.stringify(e));
-    await page.fill(SEL + '#q-champ-annee', '1850');
+    await page.fill(SEL + '#q-champ-naissance', '1850-05-01');
     await attendre(250);
     const erreurAnnee = await page.evaluate(() => { const n = document.querySelector('#questionnaire-corps .q-err:not([hidden])'); return n ? n.textContent : null; });
-    ok('[Q60] écran 4 — une année absurde (1850) est dite, pas écrite', erreurAnnee === 'Une année de naissance plausible.', JSON.stringify(erreurAnnee));
-    await page.fill(SEL + '#q-champ-annee', '1990');
+    ok('[Q60] écran 4 — une date absurde (1850) est dite, pas écrite', erreurAnnee === 'Une date de naissance plausible.', JSON.stringify(erreurAnnee));
+    await page.fill(SEL + '#q-champ-naissance', '1990-06-15');
     await cliquerQ('.q-puce[data-cle="homme"]');
     await page.fill(SEL + '#q-champ-taille', '182');
     await page.fill(SEL + '#q-champ-poids', '98,4');
@@ -17063,7 +17063,7 @@ const SETS_IMPORTES = [
     await attendre(1500);
     const jour = await aujourdhuiLocal();
     const p1 = profilBase();
-    ok('[Q60] écran 4 — « Continuer » écrit le profil : sexe, taille ; DISCRIMINANT : l’année 1990 inchangée NE RÉÉCRIT PAS la date entière (1990-06-15 reste 1990-06-15)',
+    ok('[Q60] écran 4 — « Continuer » écrit le profil : sexe, taille ; DISCRIMINANT : la date 1990-06-15 inchangée NE RÉÉCRIT RIEN (1990-06-15 reste 1990-06-15)',
       p1.sexe === 'homme' && p1.taille_cm === 182 && p1.date_naissance === '1990-06-15', JSON.stringify([p1.sexe, p1.taille_cm, p1.date_naissance]));
     const unePesee = base.ecrituresPesees.slice(ecrituresAvant);
     ok('[Q60] écran 4 — la pesée part par la FILE, une ligne : (user_id, date du jour, 98,4 kg, source app), un upsert qui FUSIONNE sur (user_id, date)',
@@ -17157,16 +17157,16 @@ const SETS_IMPORTES = [
     ok('[Q60] C — le retour d’Android recule d’un écran (l’objectif → « Toi »), sans quitter le questionnaire',
       e.ecran === 'toi' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
     e = await ecranQ();
-    ok('[Q60] C — écran 4 : sexe, année, taille et POIDS pré-remplis (98,4 : la dernière pesée)',
+    ok('[Q60] C — écran 4 : sexe, date de naissance, taille et POIDS pré-remplis (98,4 : la dernière pesée)',
       e.ecran === 'toi' && e.choisis.indexOf('homme') >= 0 &&
-        ['annee=1990', 'taille=182', 'poids=98,4'].every((c) => e.champs.indexOf(c) >= 0), JSON.stringify(e));
+        ['naissance=1990-06-15', 'taille=182', 'poids=98,4'].every((c) => e.champs.indexOf(c) >= 0), JSON.stringify(e));
     const ecrituresPesee1 = base.ecrituresPesees.length;
-    await page.fill(SEL + '#q-champ-annee', '1985');
+    await page.fill(SEL + '#q-champ-naissance', '1985-03-20');
     await attendre(250);
     await continuerQ();
     await attendre(1500);
-    ok('[Q60] C — DISCRIMINANT : le poids inchangé (98,4) n’écrit AUCUNE pesée de plus ; l’année changée (1985) réécrit la date (1985-01-01)',
-      base.ecrituresPesees.length === ecrituresPesee1 && base.pesees.length === 1 && profilBase().date_naissance === '1985-01-01',
+    ok('[Q60] C — DISCRIMINANT : le poids inchangé (98,4) n’écrit AUCUNE pesée de plus ; la date changée réécrit la date (1985-03-20)',
+      base.ecrituresPesees.length === ecrituresPesee1 && base.pesees.length === 1 && profilBase().date_naissance === '1985-03-20',
       JSON.stringify([base.ecrituresPesees.length - ecrituresPesee1, base.pesees.length, profilBase().date_naissance]));
 
     // ── L'objectif, la phase, les priorités (trois au plus).

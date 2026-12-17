@@ -628,7 +628,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(champs.map((c) => c.libelle)).toEqual(['Année de naissance', 'Taille', 'Poids']);
     // 116 (audit du 16/10/2026, 03 #9) : la taille n'a aucun lecteur, la phrase ne le promet plus ; 191 : l'année en a un (la prudence de montée).
     expect(champs[0].aide).toBe('Elle règle la prudence de tes montées de charge, jamais ta charge de départ.');
-    expect(champs[1].aide).toBe('Je ne m’en sers pas encore. Avec ton poids, elle pourra aider à choisir tes charges de départ.');
+    expect(champs[1].aide).toBe('Je ne m’en sers pas pour l’instant.');
     expect(champs[2].aide).toBe('Tractions, dips et pompes, et ta force rapportée à ton poids.');
     expect(v.etape).toBe('Toi · facultatif');
   });
@@ -647,7 +647,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     const v = vue('but');
     expect(blocs(v, 'puces')[0].options.map((o) => o.libelle)).toEqual(['Force', 'Muscle', 'Force et muscle', 'Forme et santé', 'Calisthénie']);
     const phases = blocs(v, 'options')[0];
-    expect(phases.titre).toBe('Et en ce moment, côté alimentation ?');
+    expect(phases.titre).toBe('Ta phase en ce moment ?');
     expect(phases.options.map((o) => [o.libelle, o.sous || null])).toEqual([
       ['Prise de masse', null], ['Maintien ou recomposition', null], ['Sèche', null],
       ['Je ne sais pas', 'Je compte comme maintien']]);

@@ -819,7 +819,7 @@
             aide: AIDE_ANNEE },
           { cle: 'taille', libelle: 'Taille', unite: 'cm', mode: 'numeric',
             valeur: texteDe(etat, 'taille', rep.taille), erreur: erreurs.taille || null,
-            aide: 'Je ne m’en sers pas encore. Avec ton poids, elle pourra aider à choisir tes charges de départ.' },
+            aide: 'Je ne m’en sers pas pour l’instant.' },
           { cle: 'poids', libelle: 'Poids', unite: 'kg', mode: 'decimal',
             valeur: texteDe(etat, 'poids', rep.poids, true), erreur: erreurs.poids || null,
             aide: 'Tractions, dips et pompes, et ta force rapportée à ton poids.' }
@@ -848,7 +848,7 @@
         // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.
         { type: 'puces', cle: 'entretien', titre: 'Et tu veux aussi en garder ? Facultatif, trois au plus.', multiple: true,
           valeurs: Profil().entretienValide(rep.entretien, rep.objectif), options: Profil().optionsEntretien({ objectif: rep.objectif }) },
-        { type: 'options', cle: 'phase', titre: 'Et en ce moment, côté alimentation ?',
+        { type: 'options', cle: 'phase', titre: 'Ta phase en ce moment ?',
           valeur: rep.phase, options: avecSous(Profil().PHASES, SOUS_PHASE) }
       ]
     };

@@ -107,7 +107,7 @@ describe('jeu V1 — les 24 cas de la référence', () => {
   });
 
   test('le dépliage ne modifie pas le fichier de cas (deux passes, mêmes résultats)', () => {
-    const cas = DONNEES.cas.filter((c) => c.nom === 'gel-utilise')[0];
+    const cas = DONNEES.cas.filter((c) => c.nom === 'semaine-passee-vide')[0];
     const avant = JSON.stringify(cas.entree);
     Jeu.etatDuJeu(deplier(cas, DONNEES.catalogues));
     expect(JSON.stringify(cas.entree)).toBe(avant);
@@ -145,17 +145,16 @@ describe('jeu V1 — la forme du module', () => {
   test('il appelle les définitions existantes, il ne les recopie pas', () => {
     const code = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     ['Modele.estTravail', 'Modele.estExerciceSortie', 'Semaine.porteDuVolume', 'Semaine.zoneDuMuscle', 'Semaine.musclesPonderes',
-      'Semaine.bornesSemaine', 'Semaine.decalerSemaine'].forEach((f) => expect([f, code.indexOf(f + '(') >= 0]).toEqual([f, true]));
+      'Semaine.bornesSemaine'].forEach((f) => expect([f, code.indexOf(f + '(') >= 0]).toEqual([f, true]));
     // Ni la liste des zones, ni le type de série, ni les barres écrits en dur.
     ['quadriceps', 'pectoraux', '\'travail\'', 'squat_barre', 'developpe_couche_barre'].forEach((x) =>
       expect([x, code.indexOf(x) >= 0]).toEqual([x, false]));
   });
 
-  test('aucune séance : tout à zéro, prochain gel à 12', () => {
+  test('aucune séance : tout à zéro', () => {
     const e = Jeu.etatDuJeu({ aujourdhui: new Date(2026, 9, 9), seances: [], series: [], catalogue: {}, journal: [],
       maximums: [], exercicesFaits: 0 });
-    expect(e.semaines).toEqual({ actives: 0, serie: 0, meilleure: 0, reserve: 0, gelsGagnes: 0, gelsUtilises: [],
-      prochainGel: 12 });
+    expect(e.semaines).toEqual({ actives: 0 });
     expect(e.niveau.niveau).toBe(0);
     expect(e.succes.ids).toEqual([]);
   });
@@ -164,7 +163,19 @@ describe('jeu V1 — la forme du module', () => {
     const base = { aujourdhui: new Date(2026, 9, 9), series: [], catalogue: {}, journal: [], maximums: [], exercicesFaits: 0 };
     const e = Jeu.etatDuJeu(Object.assign({}, base, { seances: [{ id: 'a', debut: null }, { id: 'b', debut: 'pas une date' },
       { id: 'c', debut: '2026-10-06T16:00:00Z' }] }));
-    expect(e.semaines.actives).toBe(1);
-    expect(e.semaines.serie).toBe(1);
+    expect(e.semaines).toEqual({ actives: 1 });
+  });
+
+  test('⚠️ le fil ne retombe jamais : une pause ne le baisse pas, il n’y a ni gel ni remise à 0 (décision 80)', () => {
+    const base = { aujourdhui: new Date(2026, 9, 28), series: [], catalogue: {}, journal: [], maximums: [], exercicesFaits: 0 };
+    const seance = (id, debut) => ({ id, debut });
+    // Trois semaines actives, trois semaines vides, une semaine active : 4, jamais 1.
+    const e = Jeu.etatDuJeu(Object.assign({}, base, { seances: [seance('a', '2026-09-01T16:00:00Z'), seance('b', '2026-09-08T16:00:00Z'),
+      seance('c', '2026-09-15T16:00:00Z'), seance('d', '2026-10-06T16:00:00Z')] }));
+    expect(e.semaines).toEqual({ actives: 4 });
+    // Une seule notion : aucune clé de série, de meilleure série ni de gel nulle part dans l’état ni dans les tables.
+    expect(Object.keys(e.semaines)).toEqual(['actives']);
+    expect(JSON.stringify(Jeu.tables())).not.toMatch(/gel/);
+    expect(SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')).not.toMatch(/PREMIER_GEL|GELS_MAX|prochainGel|meilleure\b/);
   });
 });

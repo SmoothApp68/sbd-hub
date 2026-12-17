@@ -142,6 +142,8 @@
         await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
       } else {
         try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
+        // « Tout effacer » : les photos aussi (elles ne sont nulle part ailleurs : c'est la promesse de l'écran).
+        if (ancien) { try { await Photos().toutEffacer(racine.indexedDB, ancien); } catch (e) { /* la base se supprime au prochain essai */ } }
       }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
       try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
@@ -156,6 +158,7 @@
   // stockage de l'appareil. UNE liste. Une variable d'état ajoutée demain s'ajoute ICI, et nulle part ailleurs.
   function oublierLaMemoireDuCompte() {
     compteEnMemoire = null;
+    oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide();
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
     etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
@@ -223,6 +226,7 @@
   var ongletCarnet = 'poids';
   var mesureCarnet = null;
   function Corps() { return racine.THCorps; }
+  function Photos() { return racine.THPhotos; }
   var etatsExercices = {};   // §5.2 : « monte » / « ne monte pas », par exercice
 
   // ── Routines ─────────────────────────────────────────────────────────────
@@ -2804,7 +2808,6 @@
       etat: e,
       jauge: Jeu.jauges(e).niveau,
       proches: Jeu.lesPlusProches(e),
-      gelsMax: Jeu.tables().gels.max,
       surMuscles: function () { ouvrirVueDuJeu(Routeur.MUSCLES, rendreJeuMuscles); },
       surSucces: function () { ouvrirVueDuJeu(Routeur.SUCCES, rendreJeuSucces); },
       surDeblocages: function () { ouvrirVueDuJeu(Routeur.DEBLOCAGES, rendreJeuDeblocages); }
@@ -2833,9 +2836,7 @@
     var e = etatDuJeuCourant(), t = Jeu.tables();
     Rendu.rendreJeuDeblocages($('jeu-deblocages'), {
       cadres: Jeu.titresEtCadresDetailles(e).cadres,
-      semaines: e.semaines,
-      conditions: { vitrine: t.vitrine.succes, grave: t.grave.titre },
-      gels: t.gels
+      conditions: { vitrine: t.vitrine.succes, grave: t.grave.titre }
     });
   }
 
@@ -16356,10 +16357,13 @@
     Rendu.rendreOngletsCarnet($('onglets-carnet'), ongletCarnet, function (cle) { ongletCarnet = cle; rendrePoids(); });
     $('carnet-poids').hidden = ongletCarnet !== 'poids';
     $('carnet-mensurations').hidden = ongletCarnet !== 'mensurations';
+    $('carnet-photos').hidden = ongletCarnet !== 'photos';
+    $('periodes-poids').hidden = ongletCarnet === 'photos';
     Rendu.rendrePeriodes($('periodes-poids'), Poids.PERIODES, periodePoids, function (cle) {
       periodePoids = cle;
       rendrePoids();
     });
+    if (ongletCarnet === 'photos') return rendrePhotosCarnet();
     if (ongletCarnet === 'mensurations') return rendreMensurations(p);
     var fenetre = Poids.filtrerParMois(local.pesees, p.mois, new Date());
     Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104));
@@ -16380,7 +16384,7 @@
     var serie = courant ? C.serieEnPesees(local.mensurations, courant.zone, courant.cote) : [];
     var fenetre = Poids.filtrerParMois(serie, periode.mois, new Date());
     Rendu.rendreCourbePoids($('courbe-mesure'), Poids.courbe(fenetre, 300, 104),
-      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
+      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
     Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures' });
   }
 
@@ -16406,6 +16410,94 @@
           return null;
         },
         surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+
+  // ── Carnet corporel, étape 3 : les photos (sur CE téléphone seulement, `photos.js`) ──
+  // Une base IndexedDB par compte, à part de celle de l'app : rien ne part au serveur, rien n'est lu par la synchronisation.
+  // L'état ne garde que la liste lue et les adresses d'aperçu (libérées quand la liste change ou que le compte part).
+  var etatPhotos = { liste: null, urls: {}, erreur: '' };
+  function oublierLesPhotos() {
+    Object.keys(etatPhotos.urls).forEach(function (k) { try { racine.URL.revokeObjectURL(etatPhotos.urls[k]); } catch (e) { /* rien */ } });
+    etatPhotos = { liste: null, urls: {}, erreur: '' };
+  }
+  function urlDePhoto(p) {
+    if (!etatPhotos.urls[p.id]) etatPhotos.urls[p.id] = racine.URL.createObjectURL(p.blob);
+    return etatPhotos.urls[p.id];
+  }
+  function photoPourLEcran(p) {
+    return { id: p.id, jour: p.jour, pose: p.pose, libellePose: Photos().libelleDePose(p.pose), url: urlDePhoto(p) };
+  }
+  async function surLaBasePhotos(travail) {
+    var id = idUtilisateur();
+    if (!id) throw new Error('Pas de compte.');
+    var db = await Photos().ouvrir(racine.indexedDB, id);
+    try { return await travail(db); } finally { db.close(); }
+  }
+  function rendrePhotosCarnet() {
+    if (etatPhotos.liste === null) {
+      surLaBasePhotos(Photos().lister).then(function (l) { etatPhotos.liste = l; }, function () {
+        etatPhotos.liste = []; etatPhotos.erreur = 'Les photos ne sont pas lisibles sur cet appareil.';
+      }).then(function () { if (ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
+      return;
+    }
+    var liste = etatPhotos.liste;
+    Rendu.rendrePhotos($('carnet-photos'), {
+      photos: liste.map(photoPourLEcran), erreur: etatPhotos.erreur,
+      surAjouter: ajouterUnePhoto,
+      surOuvrir: function (p) { ouvrirUnePhoto(p.id); }
+    });
+  }
+  async function ajouterUnePhoto(fichier) {
+    var P = Photos();
+    etatPhotos.erreur = '';
+    var reduite;
+    try { reduite = await P.reduire(fichier); } catch (e) {
+      etatPhotos.erreur = 'Cette photo n’a pas pu être lue. Essaie une autre.'; rendrePhotosCarnet(); return;
+    }
+    var apercu = racine.URL.createObjectURL(reduite.blob);
+    var fin = function () { try { racine.URL.revokeObjectURL(apercu); } catch (e) { /* rien */ } };
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuillePhotoAjout(cible, {
+        apercu: apercu, jour: jourDuJour(), max: jourDuJour(), pose: 'face', poses: P.POSES,
+        surAnnuler: fermerVoile,
+        surValider: function (jour, pose) {
+          var r = P.saisie({ jour: jour, pose: pose }, jourDuJour());
+          if (r.erreur) return r.erreur;
+          var maintenant = new Date().toISOString();
+          var photo = { id: P.identifiant(r.jour, Date.now(), Math.floor(Math.random() * 1e6)), jour: r.jour, pose: r.pose,
+            blob: reduite.blob, largeur: reduite.largeur, hauteur: reduite.hauteur, ajoutee_a: maintenant };
+          fermerVoile();
+          surLaBasePhotos(function (db) { return P.ajouter(db, photo); }).then(function () {
+            etatPhotos.liste = P.trier((etatPhotos.liste || []).concat([photo]));
+          }, function () { etatPhotos.erreur = 'La photo n’a pas pu être gardée (place insuffisante sur le téléphone ?).'; })
+            .then(function () { if (ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
+          return null;
+        }
+      });
+    };
+    ouvrirFeuilleProfil(fin);
+  }
+  function ouvrirUnePhoto(id) {
+    var P = Photos();
+    var liste = etatPhotos.liste || [];
+    var photo = liste.filter(function (p) { return p.id === id; })[0];
+    if (!photo) return;
+    var avant = P.precedente(liste, photo);
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuillePhoto(cible, {
+        photo: photoPourLEcran(photo), precedente: avant ? photoPourLEcran(avant) : null,
+        surFermer: fermerVoile,
+        surSupprimer: function () {
+          fermerVoile();
+          surLaBasePhotos(function (db) { return P.supprimer(db, id); }).then(function () {
+            etatPhotos.liste = (etatPhotos.liste || []).filter(function (p) { return p.id !== id; });
+            if (etatPhotos.urls[id]) { try { racine.URL.revokeObjectURL(etatPhotos.urls[id]); } catch (e) { /* rien */ } delete etatPhotos.urls[id]; }
+          }, function () { etatPhotos.erreur = 'La photo n’a pas pu être supprimée.'; })
+            .then(function () { if (ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
+        }
       });
     };
     ouvrirFeuilleProfil();
@@ -19240,7 +19332,7 @@
     });
   }
   function ouvrirCeQuiChangeDuNiveau(a) {
-    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a.de, a.vers), surFermer: fermerVoile });
+    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a.de, a.vers, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
     ouvrirVoile($('feuille-seance'));
   }
   // « Annuler » : l'ancienne valeur revient, le choix est daté (il prime six mois), `debutant_fin` n'est pas touché ; un fait remplace la carte.
@@ -19678,6 +19770,7 @@
       seancesDuDossier: seances,
       estProgramme: (local.blocs || []).some(function (b) { return b && b.dossier === dossier; }),
       carnet: Moteur.coachSeTait(p.intention),
+      debutant: Profil.estDebutant(p),         // Q13 : pas de cycles tant que le niveau est débutant
       dejaVue: Profil.carteCyclesDejaVue(p)   // 137 : le refus vaut pour CE programme (MOTEUR §9.22)
     });
     return affichee ? { dossier: dossier, seances: seances } : null;

@@ -421,12 +421,18 @@
   var LIGNES_DEBUTANT = [
     { quoi: 'Montée', avant: '+10 % au plus', apres: 'Selon ta zone et ta réserve' },
     { quoi: 'Série ratée', avant: 'Aucune réaction', apres: 'Le coach propose une suite, tu choisis' },
-    { quoi: 'Programme', avant: '3 × 5 sans zone', apres: 'Zones, blocs, variantes' },
+    { quoi: 'Programme', avant: '3 × 5 sans zone', apres: 'Une carte te propose de passer en cycles', cycles: true },
     { quoi: 'Dégressive', avant: 'Jamais', apres: 'Proposée sur certains exercices' },
     { quoi: 'Tes records', avant: null, apres: 'Ne bougent pas' }
   ];
-  function lignesDeCeQuiChange(de, vers) {
-    if (de === ANCIENNETE_DEBUTANT) return LIGNES_DEBUTANT.slice();
+  // La ligne « Programme » dit ce qui est vrai pour l'objectif : seules les spécialités à cycles (`programme.cycles`)
+  // reçoivent la carte « Passer en cycles » ; pour les autres la ligne n'existe pas (17/12/2026, Q13 B).
+  function lignesDeCeQuiChange(de, vers, objectif) {
+    if (de === ANCIENNETE_DEBUTANT) {
+      var cycles = !!racine.THModele.specialiteDe(objectif).programme.cycles;
+      return LIGNES_DEBUTANT.filter(function (l) { return !l.cycles || cycles; })
+        .map(function (l) { return { quoi: l.quoi, avant: l.avant, apres: l.apres }; });
+    }
     if (de === '1_a_3_ans' && (vers === '3_a_5_ans' || vers === 'plus_5_ans')) {
       return [{ quoi: 'Objectifs', avant: '20 % par an', apres: '15 % par an' }];
     }
@@ -1447,12 +1453,11 @@
   //     « maintien », `phaseDe`). `phase_confirmee_le` : à CHAQUE réponse sur la
   //     phase, changée ou non — c'est la date que lira le rappel de phase
   //     (60-2b). « Je ne sais pas » écrit une phase VIDE (QUESTIONNAIRE §3, 60-2c).
-  //   · L'ANNÉE ne réécrit `date_naissance` que si elle change : le 1er
-  //     janvier de l'année tapée. Une date complète déjà saisie est gardée.
+  //   · `date_naissance` (la date COMPLÈTE, AAAA-MM-JJ, jamais un jour inventé) ne s'écrit que si elle change.
   //   · `fait: true` pose `questionnaire_fait_le`.
   //
   // `entrees` : `{ historique_declare, anciennete, seances_par_semaine,
-  // duree_seance_min, sexe, annee_naissance, taille_cm, objectif, phase,
+  // duree_seance_min, sexe, date_naissance, taille_cm, objectif, phase,
   // priorites, temps_reponse, materiel, rythme_progression, intention, fait }`,
   // tous facultatifs. `maintenant` : l'horloge, passée pour les tests.
   function preparerChamps(profil, entrees, maintenant) {
@@ -1481,11 +1486,9 @@
     var taille = present(e.taille_cm) ? tailleValide(e.taille_cm) : null;
     if (taille !== null && differe('taille_cm', taille)) sortie.taille_cm = taille;
 
-    if (present(e.annee_naissance)) {
-      var an = entierDans(e.annee_naissance, 1000, 9999);
-      var avant = p.date_naissance ? Number(String(p.date_naissance).slice(0, 4)) : null;
-      var jour = an !== null ? naissanceValide(an + '-01-01', maintenant instanceof Date ? maintenant : new Date()) : null;
-      if (jour !== null && avant !== an) sortie.date_naissance = jour;
+    if (present(e.date_naissance)) {
+      var jour = naissanceValide(String(e.date_naissance), maintenant instanceof Date ? maintenant : new Date());
+      if (jour !== null && differe('date_naissance', jour)) sortie.date_naissance = jour;
     }
 
     if (present(e.objectif) && dansLaListe(OBJECTIFS, e.objectif) && differe('objectif', e.objectif)) {

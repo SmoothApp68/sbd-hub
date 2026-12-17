@@ -130,6 +130,7 @@ function monde(o) {
   const profil = {
     id: 'u1', objectif: x.objectif, intention: x.carnet ? 'entretien' : 'progresser',
     programme_construit_dossier: DOSSIER, programme_construit_le: creation.toISOString(),
+    anciennete: x.anciennete || null,
     carte_cycles_le: x.dejaVue ? il_y_a(2).toISOString() : null
   };
   const seances = [], parSeance = {};
@@ -196,6 +197,12 @@ describe('les 30 cas du fichier de cas, rejoués par le câblage de l’app', ()
 });
 
 describe('ce que le câblage lit, hors du fichier de cas', () => {
+  test('Q13 : un débutant ne reçoit pas la carte ; elle arrive quand le niveau le quitte (mêmes 21 jours, 6 séances)', () => {
+    const debutant = monde({ anciennete: 'moins_1_an' });
+    expect(bac(debutant).appel('carteCyclesDuProfil()')).toBeNull();
+    const plus = monde({ anciennete: '1_a_3_ans' });
+    expect(bac(plus).appel('carteCyclesDuProfil()').dossier).toBe(DOSSIER);
+  });
   test('les séances d’une AUTRE routine (hors dossier) ne comptent pas : six séances ailleurs, pas de carte', () => {
     const m = monde({ seances: 6 });
     m.seances.forEach((s) => { s.routine_id = 'r3'; });                 // « Autre », sans dossier

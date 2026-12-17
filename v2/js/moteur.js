@@ -199,6 +199,15 @@
     return null;
   }
   function estZoneForce(zone) { return ZONES_FORCE.indexOf(zone) >= 0; }
+  // 17/12/2026 (décisions 47, 56, 68 et 69, adoptées les 26-27/11, MOTEUR « Delta du 17/12/2026 — la série de plus en Mix ») — LA SÉRIE DE PLUS
+  // vaut en Mix (6-8) pour l'objectif MUSCLE seulement (« toute zone 6-8 en Muscle », décision 47) : Lourd (3-5) en reste exclu, et Mix pour tout autre
+  // objectif (Force, Les deux, Forme, Calisthénie, objectif inconnu : là, plus de séries aide peu la force et « Passer à 3-5 reps » reste la marche).
+  // UNE fonction, lue par l'escalier (`marcheIsoleeBrute`), la carte, la série en cours et I23. La dégressive, le « Passer à 3-5 reps » et les zones
+  // d'un bloc gardent `estZoneForce`.
+  function sansSerieDePlus(zone, objectif) {
+    if (!estZoneForce(zone)) return false;
+    return !(zone === 'mix' && Modele().specialiteDe(objectif).serieDePlusEnMix === true);
+  }
 
   // ── LE RANGEMENT : UNE HABITUDE, UNE ZONE (§9.1.2) ───────────────────────
   //
@@ -9755,8 +9764,8 @@
   // le reste : la ligne qu'elle a ajoutée ne la retire pas en pleine séance.
   // Pas de dégressive au poids du corps ni sur une aide (§9.17, I30) : le
   // silence, comme le repli.
-  function marcheIsolee(n, zone, phase, place, proposee, palier, degressive, sansLourd) {
-    var m = marcheIsoleeBrute(n, zone, phase, place, proposee, degressive, sansLourd);
+  function marcheIsolee(n, zone, phase, place, proposee, palier, degressive, sansLourd, objectif) {
+    var m = marcheIsoleeBrute(n, zone, phase, place, proposee, degressive, sansLourd, objectif);
     var p = nombre(palier);
     if (p !== null && p <= 0 && m === MARCHE_DEGRESSIVE) return MARCHE_SILENCE;
     if (p === 0 && (m === MARCHE_SCHEMA || m === MARCHE_REPLI)) return MARCHE_SILENCE;
@@ -9764,13 +9773,14 @@
     return m;
   }
 
-  function marcheIsoleeBrute(n, zone, phase, place, proposee, degressive, sansLourd) {
+  function marcheIsoleeBrute(n, zone, phase, place, proposee, degressive, sansLourd, objectif) {
     var d = degressive || {};
     var k = nombre(n);
     if (k === null || k < 1) return null;
     if (k >= 4) return MARCHE_SILENCE;
     if (k === 3) return d.proposee === true ? MARCHE_REPLI : MARCHE_SILENCE;
-    var muscle = !estZoneForce(zone) && phase !== 'seche';
+    var sansPlus = estZoneForce(zone) && sansSerieDePlus(zone, objectif);   // la zone force, lue par sa source ; Mix pour le muscle en est sorti
+    var muscle = !sansPlus && phase !== 'seche';
     if (k === 2) {
       // Les conditions (zone, phase comprises) ne se lisent QUE dans
       // `degressivePossible` : une seule source.
@@ -9780,7 +9790,7 @@
     // 27/11/2026 (SÉCURITÉ, I282) — la carte « Passer à 3-5 reps » (Mix → Lourd) ne se fait JAMAIS à un exercice à ménager ni à une personne
     // protégée (`versLourdInterdit`) : l'escalier saute cette marche, sans carte ni pari (`null`, comme entre deux déclenchements : la phrase du compteur
     // reste un fait en tête) ; la suivante (le repli, au 2e déclenchement) reste la sienne.
-    if (estZoneForce(zone)) return sansLourd === true && SCHEMAS[zone] && SCHEMAS[zone].vers === 'lourd' ? null : MARCHE_SCHEMA;
+    if (sansPlus) return sansLourd === true && SCHEMAS[zone] && SCHEMAS[zone].vers === 'lourd' ? null : MARCHE_SCHEMA;
     if (phase === 'seche') return MARCHE_SECHE;
     // Audit du 16/10/2026, 01 #6 — LA SÉRIE DE PLUS DEMANDE UNE ZONE MUSCLE : une consigne sans zone (règle de
     // bord) recevait la carte, et son acceptation n'ajoutait rien (`seriesDePlusActives` exige une zone). Sans
@@ -15365,6 +15375,7 @@
     phraseBlocHypertrophie: phraseBlocHypertrophie,
     ajusterBlocEnCours: ajusterBlocEnCours,
     estZoneForce: estZoneForce,
+    sansSerieDePlus: sansSerieDePlus,
     memeCharge: memeCharge,
     estIsolation: estIsolation,
     numeroDuJour: numeroDuJour,

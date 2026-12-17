@@ -152,6 +152,7 @@ function decor(o) {
     catalogue: CAT, volume: opt.volume === undefined ? PLACE : opt.volume,
     escalier: { cartes: opt.cartes || [], compteurs: opt.compteurs || [], noms: {}, seriesRoutine: { pecs: 3 },
                 marches: opt.marches || [] } };
+  if (opt.objectif) e.objectif = opt.objectif;
   return { e, p: T.planDeSeance(e) };
 }
 const acceptee = (jour, compteur, seance) => ({ seance: seance || 'S0', jour, exercice: 'pecs', marche: 'serie_de_plus',
@@ -253,6 +254,32 @@ describe('audit du 16/10/2026, 01 #6 — une consigne sans zone (règle de bord)
     expect(x.escalier && x.escalier.marche).not.toBe('serie_de_plus');
     expect(x.escalier && x.escalier.carte).toBeFalsy();
     expect(T.verifierPlan(p, e).erreurs.filter((y) => /^I23/.test(y))).toEqual([]);
+  });
+});
+
+describe('17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut en Mix pour l\'objectif Muscle', () => {
+  test('la marche : Mix reçoit la série de plus en objectif Muscle ; tout autre objectif garde le changement de schéma ; Lourd jamais', () => {
+    expect(M.marcheIsolee(1, 'mix', 'maintien', true, false, 140, {}, false, 'muscle')).toBe('serie_de_plus');
+    expect(M.marcheIsolee(1, 'mix', 'maintien', true, false, 140, {}, false, null)).toBe('schema');
+    expect(M.marcheIsolee(1, 'mix', 'maintien', true, false, 140, {}, false, 'les_deux')).toBe('schema');
+    expect(M.marcheIsolee(1, 'mix', 'maintien', true, false, 140, {}, false, 'force')).toBe('schema');
+    expect(M.marcheIsolee(1, 'lourd', 'maintien', true, false, 140, {}, false, 'muscle')).toBe('schema');
+  });
+  test('le prédicat : Lourd, et Mix hors objectif Muscle, sont exclus', () => {
+    expect(['lourd', 'mix', 'hypertrophie', 'series_longues'].map((z) => M.sansSerieDePlus(z, 'muscle'))).toEqual([true, false, false, false]);
+    expect(M.sansSerieDePlus('mix', 'force')).toBe(true);
+    expect(M.sansSerieDePlus('mix', 'les_deux')).toBe(true);
+    expect(M.sansSerieDePlus('mix', null)).toBe(true);
+    expect(M.sansSerieDePlus('hypertrophie', 'force')).toBe(false);
+  });
+  test('⚠️ DISCRIMINANT — dans le plan : une ligne en Mix, objectif muscle, reçoit la série de plus acceptée et I23 se tait', () => {
+    const { e, p } = decor({ objectif: 'muscle', consigne: { zone: 'mix' }, marches: [acceptee('2026-10-01', 4, 'S1')], geste: (se, id) => S.ajouterSerie(se, 0, id()) });
+    expect(p.exercices[0].consigne.serieDePlus).toBeDefined();
+    expect(T.verifierPlan(p, e).erreurs.filter((y) => /^I23/.test(y))).toEqual([]);
+  });
+  test('le même plan en objectif Force : aucune série de plus en Mix', () => {
+    const { p } = decor({ objectif: 'force', consigne: { zone: 'mix' }, marches: [acceptee('2026-10-01', 4, 'S1')] });
+    expect(p.exercices[0].consigne.serieDePlus).toBeUndefined();
   });
 });
 

@@ -101,7 +101,7 @@ function decorBord(entrees) {
   se = S.ajouterExercice(se, 'squat', id, { series: 3 });
   const c = M.consigneDExercice(groupes(HISTOIRE), undefined, avantDe(HISTOIRE), Object.assign({}, OPTIONS, { reglage: (entrees && entrees.reglage) || 'normal' }));
   const e = Object.assign({ seance: { id: 'S1', debut: avantDe(HISTOIRE), edition: false, exercices: se.exercices },
-    consignes: { squat: c }, reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: null, objectif: 'muscle',
+    consignes: { squat: c }, reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: null, objectif: 'les_deux',
     escalier: { cartes: [], compteurs: [], noms: { squat: 'Squat (Barre)' }, seriesRoutine: { squat: 3 }, marches: [] } }, entrees || {});
   return { e, p: T.planDeSeance(e), c };
 }
@@ -153,7 +153,7 @@ describe('I291 — le schéma Mix → Lourd', () => {
     const k = Object.assign({}, CMIX, k0 || {});
     const c = { consigne: k, libelles: M.libellesConsigne(k), compteur: { compteur: compteur || 4, meilleur: MEILLEUR, blocages: [] }, repli: REPLI };
     const e = Object.assign({ seance: { id: 'S1', debut: '2026-10-01T10:00:00+00:00', edition: false, exercices: se.exercices }, consignes: { couche: c },
-      reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: null, objectif: 'muscle',
+      reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: null, objectif: 'les_deux',
       escalier: { cartes: [], compteurs: [], noms: { couche: 'Développé Couché (Barre)' }, seriesRoutine: { couche: 4 }, marches: [] } }, entrees || {});
     return { e, p: T.planDeSeance(e) };
   }

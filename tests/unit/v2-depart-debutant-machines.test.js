@@ -41,10 +41,9 @@ describe('le débutant en Muscle part des machines', () => {
     const barres = slugs(G.generer(cat, entree({ anciennete: 'plus_1_an' }))).filter((s) => cat[s].equipement === 'barre');
     expect(barres.length).toBeGreaterThan(0);
   });
-  test('un exercice déjà fait à la barre n\'est jamais écarté (60-1)', () => {
-    // À 3 séances (Q19) le tronc commun n'a plus de place « squat » : la règle se lit là où le squat a sa place (4 séances).
-    const tous = slugs(G.generer(cat, entree({ jours: 4, faits: { squat_barre: 5 } })));
-    expect(tous).toContain('squat_barre');
+  test('un exercice déjà fait à la barre n\'est jamais écarté (60-1), à 3 séances comme ailleurs', () => {
+    // Q19 : la presse ouvre la séance A, SAUF pour qui a déjà squatté : la place est un mouvement, l'historique la classe (motif `jambes_tronc`).
+    [3, 4].forEach((jours) => expect(slugs(G.generer(cat, entree({ jours, faits: { squat_barre: 5 } })))).toContain('squat_barre'));
   });
 });
 

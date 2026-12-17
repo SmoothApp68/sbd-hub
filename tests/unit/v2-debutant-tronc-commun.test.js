@@ -11,7 +11,18 @@ Object.keys(CAS.catalogue).forEach((s) => { const [e, p, q] = CAS.catalogue[s]; 
 const slugs = (r) => r.map((x) => x.exercices.map((e) => e.exercise_slug));
 const gen = (jours, materiel) => G.generer(cat, { objectif: 'muscle', jours, anciennete: 'moins_1_an', materiel });
 
+const M = global.THModele;
+const reel = M.indexerExercices(require('./fixtures/catalogue-reel-extrait.json'));
+const genReel = (faits) => G.generer(reel, { objectif: 'muscle', jours: 3, anciennete: 'moins_1_an', materiel: 'salle', faits });
+
 describe('le débutant à 3 séances : un tronc commun', () => {
+  test('⚠️ DISCRIMINANT — la place « jambes » suit l\'historique : presse, squat à la barre ou hack, en A et en C', () => {
+    [[{}, 'presse_a_cuisses'], [{ squat_barre: 12 }, 'squat_barre'], [{ hack_squat_machine: 9 }, 'hack_squat_machine']].forEach(([faits, attendu]) => {
+      const [a, , c] = slugs(genReel(faits));
+      expect(a).toContain(attendu);
+      expect(c).toContain(attendu);
+    });
+  });
   test('quatre mouvements reviennent sur la même machine', () => {
     const [a, b, c] = slugs(gen(3, 'salle'));
     const commun = (x, y) => x.filter((s) => y.includes(s));

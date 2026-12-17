@@ -28,6 +28,10 @@
   // ── Les motifs : des candidats, dans l'ordre par défaut ────────────────────
   var MOTIFS = {
     squat: ['squat_barre', 'hack_squat_machine', 'belt_squat_machine', 'split_squat_bulgare', 'squat_poids_du_corps'],
+    // 17/12/2026 (Aurélien : « pas de pansement, on résout à la racine ») — la place « jambes » du tronc commun du débutant à 3 séances est un MOUVEMENT,
+    // pas la presse : presse d'abord (sans historique), mais ce que la personne a déjà fait (squat, hack, belt, bulgare) est candidat et l'historique le classe
+    // en tête (60-1 : un exercice déjà fait n'est jamais écarté). Une table de motifs, comme les autres : aucun mécanisme de plus. Lue APRÈS `squat` et `presse` par `motifDe`.
+    jambes_tronc: ['presse_a_cuisses', 'hack_squat_machine', 'belt_squat_machine', 'squat_barre', 'split_squat_bulgare'],
     presse: ['presse_a_cuisses', 'split_squat_bulgare', 'step_up_haltere', 'step_up'],
     charniere: ['souleve_de_terre_barre', 'souleve_de_terre_barre_hex', 'souleve_de_terre_haltere'],
     jambes_tendues: ['souleve_de_terre_roumain_barre', 'souleve_de_terre_roumain_haltere'],
@@ -134,11 +138,11 @@
     // 17/12/2026 (décision d'Aurélien, Q19 : « mêmes exercices d'une séance à l'autre ») : à 3 séances, quatre gros mouvements reviennent deux fois par
     // semaine sur la MÊME machine (presse A/C, développé couché A/C, rowing A/B, tirage vertical B/C), par la clé en 4e élément de la place (le même exercice, jamais une barre liée) ; le reste ne revient pas.
     // Le goblet (maquette v6) prend la deuxième place de jambes de la séance C ; 6 exercices par séance. À 2, 4, 5 et 6 séances : tableaux à valider d'abord.
-    3: [['Corps entier A', [['presse', 'P', null, 'pr'], ['couche', 'P', null, 'co'], ['rowing', 'S', null, 'ro'], ['leg_curl', 'I'], ['elev_lat', 'I'],
+    3: [['Corps entier A', [['jambes_tronc', 'P', null, 'pr'], ['couche', 'P', null, 'co'], ['rowing', 'S', null, 'ro'], ['leg_curl', 'I'], ['elev_lat', 'I'],
                             ['abdos', 'T']]],
         ['Corps entier B', [['charniere', 'P'], ['militaire', 'P'], ['rowing', 'S', null, 'ro'], ['tirage_vertical', 'S', null, 'tv'], ['curl', 'I'],
                             ['mollets', 'I']]],
-        ['Corps entier C', [['presse', 'S', null, 'pr'], ['goblet', 'S'], ['couche', 'S', null, 'co'], ['tirage_vertical', 'S', null, 'tv'],
+        ['Corps entier C', [['jambes_tronc', 'S', null, 'pr'], ['goblet', 'S'], ['couche', 'S', null, 'co'], ['tirage_vertical', 'S', null, 'tv'],
                             ['hip_thrust', 'S'], ['triceps', 'I']]]],
     4: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
         ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['quad_iso', 'I']]],

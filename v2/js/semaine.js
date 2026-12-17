@@ -308,6 +308,48 @@
     });
   }
 
+  // ── La RÉPARTITION de tes séries par groupe (17/12/2026, décision d'Aurélien) ──────────────────────────────
+  // Une PART, jamais un volume : « sur 100 séries, N vont au groupe ». HUIT groupes (la zone « Jambes » est trop grande pour dire
+  // quoi que ce soit) ; adducteurs avec les quadriceps, abducteurs avec les fessiers. UNE règle, ici : seuls les muscles PRINCIPAUX
+  // d'un exercice comptent, une série se partage à parts égales entre les GROUPES de ses principaux (1 ÷ le nombre de groupes :
+  // un rowing ne pèse pas deux fois sur le dos), les abdominaux gardent leur ¼ de stabilisateur (l'affichage). Le volume PAR MUSCLE
+  // (`volumeParMuscle`, les secondaires à ½ que lisent le coach, la règle de volume et le comptage de la semaine) NE CHANGE PAS, pas
+  // plus que `ZONES` (priorités, plafonds, équilibres, radar) : « jambes » reste le niveau large du côté haut/bas.
+  var GROUPES = [
+    { cle: 'quadriceps', libelle: 'Quadriceps', muscles: ['quadriceps', 'adducteurs'] },
+    { cle: 'fessiers_ischios', libelle: 'Fessiers et ischios', muscles: ['fessiers', 'ischio_jambiers', 'abducteurs'] },
+    { cle: 'mollets', libelle: 'Mollets', muscles: ['mollets'] },
+    { cle: 'dos', libelle: 'Dos', muscles: ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos'] },
+    { cle: 'poitrine', libelle: 'Pectoraux', muscles: ['pectoraux'] },
+    { cle: 'epaules', libelle: 'Épaules', muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'] },
+    { cle: 'bras', libelle: 'Bras', muscles: ['biceps', 'triceps', 'avant_bras'] },
+    { cle: 'tronc', libelle: 'Abdos', muscles: ['abdominaux'] }
+  ];
+  var GROUPE_DE = {};
+  GROUPES.forEach(function (g) { g.muscles.forEach(function (m) { GROUPE_DE[m] = g; }); });
+
+  // `[{ groupe, libelle, series }]`, de la plus à la moins travaillée. Un muscle hors table n'entre pas (il ne se rattache pas au hasard).
+  function repartitionParGroupe(series, exercices) {
+    var cat = {}, total = {};
+    (exercices || []).forEach(function (e) { if (e && e.slug) cat[e.slug] = e; });
+    (series || []).forEach(function (s) {
+      if (!racine.THModele.estTravail(s)) return;
+      var exo = cat[s.exercise_slug];
+      if (!exo) return;
+      var gs = [];
+      musclesPonderes(exo).forEach(function (x) {
+        var g = GROUPE_DE[x.muscle];
+        if (!g) return;
+        if (x.role === 'stabilisateur' && x.muscle === 'abdominaux') total[g.cle] = (total[g.cle] || 0) + x.poids;
+        else if (x.role === 'primaire' && gs.indexOf(g) < 0) gs.push(g);
+      });
+      gs.forEach(function (g) { total[g.cle] = (total[g.cle] || 0) + 1 / gs.length; });
+    });
+    return GROUPES.filter(function (g) { return total[g.cle] > 0; })
+      .map(function (g) { return { groupe: g.cle, libelle: g.libelle, series: auCentieme(total[g.cle]) }; })
+      .sort(function (a, b) { return b.series - a.series || a.libelle.localeCompare(b.libelle); });
+  }
+
   // D'où vient ce 11,5 : une ligne par couple (exercice, séance), avec le
   // nombre de séries RÉELLES et l'apport. L'écart entre les deux est ce que la
   // fenêtre existe pour montrer — un muscle secondaire vaut un demi-point, un
@@ -481,6 +523,8 @@
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,
     volumeParZone: volumeParZone,
+    GROUPES: GROUPES,
+    repartitionParGroupe: repartitionParGroupe,
     apportsParMuscle: apportsParMuscle,
     joursAvecSeances: joursAvecSeances,
     bornesSemaine: bornesSemaine,

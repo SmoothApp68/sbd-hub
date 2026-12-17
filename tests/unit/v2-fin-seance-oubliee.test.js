@@ -103,7 +103,7 @@ describe('la feuille « Autre heure »', () => {
       titre: 'Bas R', heure: '14 h 14', duree: '2 h 14',
       peutMoins: false, peutMoins30: false, peutPlus: true, peutPlus30: true,
       surMoins: () => appels.push('-5'), surMoins30: () => appels.push('-30'), surPlus: () => appels.push('+5'), surPlus30: () => appels.push('+30'),
-      surTerminer: () => appels.push('terminer'), surAnnuler: () => appels.push('annuler')
+      surTerminer: () => appels.push('terminer')
     }, extra || {}));
     return { cible, appels };
   }
@@ -116,10 +116,10 @@ describe('la feuille « Autre heure »', () => {
     expect([...boutons].map((b) => b.disabled)).toEqual([true, true, false, false]);
   });
 
-  test('Terminer et Annuler appellent leur geste', () => {
+  test('Terminer appelle son geste, sans second bouton de fermeture', () => {
     const { cible, appels } = rendre();
     cible.querySelector('[data-choix="terminer-a"]').click();
-    cible.querySelector('[data-choix="annuler"]').click();
-    expect(appels).toEqual(['terminer', 'annuler']);
+    expect(cible.querySelector('[data-choix="annuler"]')).toBeNull();
+    expect(appels).toEqual(['terminer']);
   });
 });

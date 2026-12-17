@@ -7542,11 +7542,7 @@
     b1.setAttribute('data-choix', 'terminer-a');
     b1.addEventListener('click', vue.surTerminer);
     cible.appendChild(b1);
-    var b2 = el('button', 'discret bloc-large', 'Annuler');
-    b2.type = 'button';
-    b2.setAttribute('data-choix', 'annuler');
-    b2.addEventListener('click', vue.surAnnuler);
-    cible.appendChild(b2);
+    // Pas de « Annuler » ici : le « Fermer » de la feuille (index.html) ferme déjà, comme pour toutes les feuilles.
     return cible;
   }
 

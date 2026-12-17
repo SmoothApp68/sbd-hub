@@ -14590,8 +14590,7 @@
       duree: Modele.dureeEnMinutes((heureDeFin.getTime() - debut.getTime()) / 60000),
       peutMoins: peut(-5), peutMoins30: peut(-30), peutPlus: peut(5), peutPlus30: peut(30),
       surMoins: pas(-5), surMoins30: pas(-30), surPlus: pas(5), surPlus30: pas(30),
-      surTerminer: async function () { var t = heureDeFin; fermerVoile(); await terminerALHeureOubliee(t); },
-      surAnnuler: function () { fermerVoile(); }
+      surTerminer: async function () { var t = heureDeFin; fermerVoile(); await terminerALHeureOubliee(t); }
     });
   }
 

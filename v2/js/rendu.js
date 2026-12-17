@@ -2879,7 +2879,7 @@
 
   // ── Le radar de répartition (ECRAN-SAISIE §7 bis.17) ────────────────────
   //
-  // Six zones sur un hexagone, période courante contre période précédente.
+  // Huit zones sur un octogone, période courante contre période précédente.
   // AUCUNE FLÈCHE VERTE OU ROUGE, aucun pourcentage de variation coloré : deux
   // périodes se comparent, elles ne se jugent pas (CADRAGE-V2 §3.1 bis) — un
   // mois plus court n'est pas un échec, et l'app ne connaît pas la raison.
@@ -2890,11 +2890,13 @@
   // Les étiquettes, dans l'ordre géométrique de THPeriode.ORDRE.
   var ANCRES = [
     { x: 0, y: -100, ancre: 'middle' },      // haut
-    { x: 88, y: -48, ancre: 'start' },       // haut-droite
-    { x: 88, y: 52, ancre: 'start' },        // bas-droite
+    { x: 72, y: -66, ancre: 'start' },       // haut-droite
+    { x: 100, y: 4, ancre: 'start' },        // droite
+    { x: 72, y: 76, ancre: 'start' },        // bas-droite
     { x: 0, y: 108, ancre: 'middle' },       // bas
-    { x: -88, y: 52, ancre: 'end' },         // bas-gauche
-    { x: -88, y: -48, ancre: 'end' }         // haut-gauche
+    { x: -72, y: 76, ancre: 'end' },         // bas-gauche
+    { x: -100, y: 4, ancre: 'end' },         // gauche
+    { x: -72, y: -66, ancre: 'end' }         // haut-gauche
   ];
 
   function rendreRadar(cible, comparaison, periode, geometrie) {
@@ -10523,7 +10525,7 @@
 
   // ── Le carnet corporel (étape 2) ───────────────────────────────────────
   // Les deux onglets (Poids · Mensurations). Le rendu ne décide rien : `surChoix` reçoit la clé.
-  function rendreOngletsCarnet(cible, onglet, surChoix) {
+  function rendreOngletsCarnet(cible, onglet, surChoix, surBilan) {
     if (!cible) return;
     vider(cible);
     var barre = el('div', 'periodes');
@@ -10535,6 +10537,45 @@
       barre.appendChild(b);
     });
     cible.appendChild(barre);
+    // 17/12/2026 — « Dans ton bilan » : ce que la personne passe dans « Ton année » (rien par défaut). Une entrée discrète, jamais une carte.
+    if (surBilan) {
+      var bb = el('button', 'carnet-bilan', 'Dans ton bilan');
+      bb.type = 'button';
+      bb.addEventListener('click', surBilan);
+      cible.appendChild(bb);
+    }
+  }
+
+  // La feuille « Dans ton bilan » : deux cases (Poids, Mensurations), rien de coché par défaut. `vue` : `{ poids, mensurations, surValider(choix),
+  // surAnnuler }`. Elle dit ce que chaque case ajoute ; elle ne juge rien.
+  function rendreFeuilleBilanCorps(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'Dans ton bilan', null, 'Choisis ce qui passe dans « Ton année ». Rien n’y passe tant que tu ne l’as pas choisi.');
+    var etat = { poids: !!vue.poids, mensurations: !!vue.mensurations };
+    var liste = el('div', 'bilan-cases');
+    [{ cle: 'poids', titre: 'Poids', sous: 'La courbe de tes moyennes, mois par mois.' },
+     { cle: 'mensurations', titre: 'Mensurations', sous: 'Les zones que tu as mesurées au moins deux fois.' }].forEach(function (o) {
+      var b = el('button', 'bilan-case');
+      b.type = 'button';
+      b.setAttribute('role', 'checkbox');
+      var marque = el('span', 'bilan-marque' + (etat[o.cle] ? ' on' : ''));
+      var g = el('span', 'bilan-g');
+      g.appendChild(el('span', 'bilan-t', o.titre));
+      g.appendChild(el('span', 'bilan-s', o.sous));
+      b.appendChild(marque); b.appendChild(g);
+      b.setAttribute('aria-checked', etat[o.cle] ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        etat[o.cle] = !etat[o.cle];
+        b.setAttribute('aria-checked', etat[o.cle] ? 'true' : 'false');
+        marque.className = 'bilan-marque' + (etat[o.cle] ? ' on' : '');
+      });
+      liste.appendChild(b);
+    });
+    cible.appendChild(liste);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'pri', texte: 'Enregistrer', surClic: function () { vue.surValider({ poids: etat.poids, mensurations: etat.mensurations }); } }
+    ]);
   }
 
   // Le choix de la mesure suivie (une puce par mesure déjà prise) et « + Mensurations ». `choix` : `THCorps.choixMesures`.
@@ -11012,7 +11053,7 @@
   function plafondJeu(x) { return Math.max(0, Math.ceil(x - 1e-9)); }
   function libelleMuscleJeu(cle) {
     if (cle === 'cardio') return 'Cardio';
-    var z = (racine.THSemaine.ZONES || []).filter(function (x) { return x.cle === cle; })[0];
+    var z = (racine.THSemaine.ZONES_LARGES || []).filter(function (x) { return x.cle === cle; })[0];
     return z ? z.libelle : cle;
   }
   // La couleur d'un niveau : global gris < 25, bleu 25–49, violet 50–74, or ≥ 75 ; muscle gris < 10, bleu 10–29,
@@ -12407,6 +12448,7 @@
     rendreFeuillePhoto: rendreFeuillePhoto,
     rendreChoixMesure: rendreChoixMesure,
     rendreFeuilleMensurations: rendreFeuilleMensurations,
+    rendreFeuilleBilanCorps: rendreFeuilleBilanCorps,
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,
@@ -12562,6 +12604,7 @@
     rendreFeuillePhoto: rendreFeuillePhoto,
     rendreChoixMesure: rendreChoixMesure,
     rendreFeuilleMensurations: rendreFeuilleMensurations,
+    rendreFeuilleBilanCorps: rendreFeuilleBilanCorps,
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,

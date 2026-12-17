@@ -39,6 +39,9 @@
     charge: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-charge.js'],
     // Winter Arc (12/12/2026) : un écran de texte, sans three ni WebGL (il dit `pret` avec `sans3d`).
     winter: ['/js/bilan-socle.js', '/js/bilan-winter.js'],
+    // « Ton corps » (17/12/2026) : le poids = la courbe en 3D ; les mensurations = la silhouette de l'appli (`THSilhouettes`), sans WebGL.
+    poids: [BIBLIOTHEQUES, '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-poids.js'],
+    mensurations: ['/js/bilan-socle.js', '/js/silhouettes.js', '/js/bilan-mensurations.js'],
     plaque: [BIBLIOTHEQUES, '/js/bilan-socle.js', '/js/bilan-plaque.js']
   };
   // Le document d'un écran : `lang`, `emb` (le cadre plein écran), sa feuille de style, ses scripts. Le corps est bâti par le script de l'écran.

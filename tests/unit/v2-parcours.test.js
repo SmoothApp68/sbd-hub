@@ -28,6 +28,14 @@ const R = require('../../v2/js/routeur.js');
 const SYNTHETIQUES = require('./fixtures/cas-75-synthetiques.json');
 const REEL = require('./fixtures/cas-75-reel.json');
 
+// LA TABLE DE LA RÉFÉRENCE (`parcours75.py`, six zones) : l'algorithme du parcours est prouvé contre elle ; depuis le 17/12/2026 l'app lit les HUIT
+// groupes de `Semaine.ZONES` (même fil partout), la table est une donnée que le calcul reçoit (`entree.zones`).
+const SIX = [['jambes', 'Jambes', ['quadriceps', 'ischio_jambiers', 'fessiers', 'mollets', 'adducteurs', 'abducteurs']],
+  ['dos', 'Dos', ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos']], ['bras', 'Bras', ['biceps', 'triceps', 'avant_bras']],
+  ['epaules', 'Épaules', ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur']], ['poitrine', 'Poitrine', ['pectoraux']],
+  ['tronc', 'Tronc', ['abdominaux']]].map((z) => ({ cle: z[0], libelle: z[1], muscles: z[2] }));
+const surSix = (e) => Object.assign({}, e, { zones: SIX });
+
 // Le cas réel, développé comme le dit son champ `format`.
 function entreeReelle() {
   return { aujourdhui: REEL.aujourdhui, sexe: REEL.sexe, priorites: REEL.priorites, catalogue: REEL.catalogue,
@@ -93,11 +101,11 @@ describe('75 — la concordance avec `parcours75.py`', () => {
   });
 
   test.each(TOUS.map((c) => [c.nom, c]))('⚠️ %s : 0 écart, champ par champ', (nom, c) => {
-    expect(ecarts(sansAdditifs(Parcours.parcours(c.entree)), motsDeLaPhrase(c.attendu), nom, [])).toEqual([]);
+    expect(ecarts(sansAdditifs(Parcours.parcours(surSix(c.entree))), motsDeLaPhrase(c.attendu), nom, [])).toEqual([]);
   });
 
   test('⚠️ le cas réel : la phrase qu’affiche l’app pour aurel_br', () => {
-    expect(Parcours.parcours(entreeReelle()).phrase).toBe('Tes 6 derniers mois : les cinq groupes que tu suis ' +
+    expect(Parcours.parcours(surSix(entreeReelle())).phrase).toBe('Tes 6 derniers mois : les cinq groupes que tu suis ' +
       'progressent. Épaules : ce qui avance le plus lentement. Ton couché tire devant ton squat.');
   });
 

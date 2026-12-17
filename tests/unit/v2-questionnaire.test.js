@@ -169,8 +169,8 @@ describe('60-2a — la préparation des champs (une fois, pour le questionnaire 
 
   describe('les priorités', () => {
     test('trois au plus, connues, sans doublon, dans l’ordre choisi', () => {
-      expect(prep({}, { priorites: ['squat_barre', 'dos', 'squat_barre', 'jambes', 'bras', 'inconnu'] }))
-        .toEqual({ priorites: ['squat_barre', 'dos', 'jambes'] });
+      expect(prep({}, { priorites: ['squat_barre', 'dos', 'squat_barre', 'quadriceps', 'bras', 'inconnu'] }))
+        .toEqual({ priorites: ['squat_barre', 'dos', 'quadriceps'] });
     });
     test('« Pas de priorité » est `[]` — une RÉPONSE, qui s’écrit ; null n’est pas une réponse', () => {
       expect(prep({}, { priorites: [] })).toEqual({ priorites: [] });

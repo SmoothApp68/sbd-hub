@@ -541,7 +541,7 @@
     var prim = liste(fiche && fiche.muscles_primaires), S = Semaine();
     if (!prim.length) return null;
     var zones = prim.map(function (m) { var z = S.zoneDuMuscle(m); return z ? z.cle : null; });
-    if (zones.indexOf('jambes') >= 0) return 'bas';
+    if (prim.some(function (m) { var z = S.zoneDuMuscle(m); return z && z.etage === 'bas'; })) return 'bas';
     return zones.every(function (z) { return z === 'tronc'; }) ? null : 'haut';
   }
   // Les reps visées d'un nouvel exercice : la médiane des reps de ses séries de travail dans sa DERNIÈRE séance où il en a. Aucune

@@ -457,16 +457,23 @@ describe('les zones en pourcents (BILANS-V2 §8, `muscle`)', () => {
     ['developpe_couche_barre', 60, 5], ['developpe_couche_barre', 60, 5], ['developpe_militaire_barre', 40, 5]])];
   const zones = (autres) => bilan(SERIES, Object.assign({ exercices: CAT }, autres || {})).zones;
   test('la somme fait 100, du plus au moins travaillé, avec les libellés de la maquette', () => {
-    // Séries pondérées : squat 4 × (quadriceps 1 + fessiers ½) = 6 Jambes ; développé 2 × pectoraux 1 = 2 Poitrine ; triceps ½ × 2 = 1 Bras ;
-    // militaire : deltoïde antérieur 1 = 1 Épaules → 10 en tout.
+    // Répartition des séries (principaux seulement, 17/12/2026) : squat 4 × quadriceps = 4 ; développé 2 × pectoraux = 2 ; militaire :
+    // deltoïde antérieur = 1 (le triceps est secondaire, il ne compte pas) → 7 en tout.
     expect(zones().map((z) => [z.cle, z.libelle, z.pct])).toEqual([
-      ['jambes', 'Jambes', 60], ['poitrine', 'Pectoraux', 20], ['bras', 'Bras', 10], ['epaules', 'Épaules', 10]]);
+      ['quadriceps', 'Quadriceps', 57], ['poitrine', 'Pectoraux', 29], ['epaules', 'Épaules', 14]]);
     expect(zones().reduce((t, z) => t + z.pct, 0)).toBe(100);
+  });
+  test('une série à deux groupes principaux se partage : jamais deux fois le même groupe, jamais plus d’une série en tout', () => {
+    const CAT2 = [{ slug: 'f', nom: 'F', equipement: 'machine', mesure: 'charge_reps', muscles_primaires: ['quadriceps', 'fessiers'], muscles_secondaires: [] },
+      { slug: 'r', nom: 'R', equipement: 'machine', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal', 'haut_du_dos'], muscles_secondaires: ['biceps'] }];
+    const g = global.THSemaine.repartitionParGroupe(seance('2026-03-05', [['f', 50, 8], ['r', 50, 8]]).series, CAT2);
+    expect(g.reduce((t, x) => t + x.series, 0)).toBe(2);
+    expect(g.map((x) => [x.groupe, x.series]).sort()).toEqual([['dos', 1], ['fessiers_ischios', 0.5], ['quadriceps', 0.5]]);
   });
   test('une zone inconnue est ignorée : elle ne fausse ni la somme ni l’ordre', () => {
     const avec = SERIES.concat([seance('2026-03-06', [['etrange', 50, 8], ['etrange', 50, 8], ['etrange', 50, 8]])]);
     const z = bilan(avec, { exercices: CAT }).zones;
-    expect(z.map((x) => x.cle)).toEqual(['jambes', 'poitrine', 'bras', 'epaules']);
+    expect(z.map((x) => x.cle)).toEqual(['quadriceps', 'poitrine', 'epaules']);
     expect(z.reduce((t, x) => t + x.pct, 0)).toBe(100);
   });
   test('les pourcents sont entiers et font toujours 100 (plus grands restes)', () => {
@@ -475,15 +482,13 @@ describe('les zones en pourcents (BILANS-V2 §8, `muscle`)', () => {
     expect(z.every((x) => Number.isInteger(x.pct))).toBe(true);
     expect(z.reduce((t, x) => t + x.pct, 0)).toBe(100);
   });
-  test('MUTATION « tri décroissant retiré » : même si `volumeParZone` rend dans le désordre, le bilan trie', () => {
-    const vrai = global.THSemaine.volumeParZone;
-    global.THSemaine.volumeParZone = () => [
-      { zone: 'tronc', libelle: 'Tronc', series: 1, horsTable: false },
-      { zone: 'jambes', libelle: 'Jambes', series: 6, horsTable: false },
-      { zone: 'dos', libelle: 'Dos', series: 3, horsTable: false }];
+  test('MUTATION « tri décroissant retiré » : même si `repartitionParGroupe` rend dans le désordre, le bilan trie', () => {
+    const vrai = global.THSemaine.repartitionParGroupe;
+    global.THSemaine.repartitionParGroupe = () => [
+      { groupe: 'tronc', libelle: 'Abdos', series: 1 }, { groupe: 'quadriceps', libelle: 'Quadriceps', series: 6 }, { groupe: 'dos', libelle: 'Dos', series: 3 }];
     try {
-      expect(zones().map((z) => [z.cle, z.libelle, z.pct])).toEqual([['jambes', 'Jambes', 60], ['dos', 'Dos', 30], ['tronc', 'Abdos', 10]]);
-    } finally { global.THSemaine.volumeParZone = vrai; }
+      expect(zones().map((z) => [z.cle, z.libelle, z.pct])).toEqual([['quadriceps', 'Quadriceps', 60], ['dos', 'Dos', 30], ['tronc', 'Abdos', 10]]);
+    } finally { global.THSemaine.repartitionParGroupe = vrai; }
   });
   test('sans série : aucune zone', () => { expect(bilan([seance('2026-03-05', [])]).zones).toEqual([]); });
 });

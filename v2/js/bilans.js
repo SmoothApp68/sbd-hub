@@ -143,12 +143,13 @@
   }
 
   // ── Les zones en pourcents (BILANS-V2 delta §8) ──────────────────────────
-  var LIBELLE_DE_ZONE = { jambes: 'Jambes', dos: 'Dos', bras: 'Bras', epaules: 'Épaules', poitrine: 'Pectoraux', tronc: 'Abdos' };
-  function zonesEnPourcents(zones) {
-    var gardees = (zones || []).filter(function (z) { return z && !z.horsTable && LIBELLE_DE_ZONE[z.zone] && z.series > 0; })
-      .sort(function (a, b) { return b.series - a.series || (a.zone < b.zone ? -1 : 1); });
-    var parts = pourcents(gardees.map(function (z) { return z.series; }));
-    return gardees.map(function (z, i) { return { cle: z.zone, libelle: LIBELLE_DE_ZONE[z.zone], pct: parts[i] }; });
+  // Les HUIT groupes viennent de `Semaine.repartitionParGroupe` (la répartition des séries : principaux seulement, une série partagée
+  // entre ses groupes) : le bilan n'en fait pas un second calcul et ne porte aucun libellé de zone.
+  function zonesEnPourcents(groupes) {
+    var gardees = (groupes || []).filter(function (g) { return g && g.series > 0; })
+      .sort(function (a, b) { return b.series - a.series || (a.groupe < b.groupe ? -1 : 1); });
+    var parts = pourcents(gardees.map(function (g) { return g.series; }));
+    return gardees.map(function (g, i) { return { cle: g.groupe, libelle: g.libelle, pct: parts[i] }; });
   }
 
   // ── La variante de l'écran `charge` (BILANS-V2 §8) ────────────────────────
@@ -398,10 +399,9 @@
 
     // Le muscle de l'année et les deux suivants (en séries, la règle du volume).
     sortie.muscles = Se().volumeParMuscle(seriesIci, exercices).slice(0, 3);
-    // Les six zones en POURCENTS (somme 100), de la plus à la moins travaillée (BILANS-V2 delta §8, `muscle`) : la part des séries
-    // de travail pondérées (`Semaine.volumeParZone`, la règle du volume), jamais un ordre anatomique fixe. Un muscle hors table
-    // (zone « hors-zone ») n'entre pas ; un libellé d'affichage par zone (`LIBELLE_DE_ZONE`).
-    sortie.zones = zonesEnPourcents(Se().volumeParZone(seriesIci, exercices));
+    // Les huit groupes en POURCENTS (somme 100), de la plus à la moins travaillée (BILANS-V2 delta §8, `muscle`) : la part des séries
+    // de travail, principaux seulement (`Semaine.repartitionParGroupe`, huit groupes), jamais un ordre anatomique fixe.
+    sortie.zones = zonesEnPourcents(Se().repartitionParGroupe(seriesIci, exercices));
 
     // L'exercice de l'année et les deux suivants : ses séances, puis ses reps.
     // 119 (audit du 16/10/2026, F1/F3 ; Aurélien, 16/10 : « Pour l'exercice du mois, le tapis ne devrait pas

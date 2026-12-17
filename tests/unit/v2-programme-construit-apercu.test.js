@@ -16,6 +16,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { ecart8groupes } = require('./helpers-ecart-163');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/palier.js');
@@ -488,7 +489,7 @@ describe('les gestes : ouvrir l’aperçu', () => {
     expect(v.titre).toBe('Ton programme de départ : 4 séances par semaine.');
     expect(v.routines.map((r) => r.nom)).toEqual(NOMS_4J);
     const attendu = cas('neuf_4j_les_deux').attendu;
-    expect(v.routines.map((r) => r.pourquoi)).toEqual(attendu.map((r) => r.pourquoi));
+    expect(v.routines.map((r) => r.pourquoi)).toEqual(ecart8groupes('neuf_4j_les_deux', attendu).map((r) => r.pourquoi));   // les huit groupes (17/12/2026), l'écart de `helpers-ecart-163`
     expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e[0])));
     expect(v.routines[0].exercices[0].series).toBe('4' + NBSP + '×' + NBSP + '5');
     expect(v.routines.every((r) => /^≈ \d+ min$/.test(r.duree))).toBe(true);

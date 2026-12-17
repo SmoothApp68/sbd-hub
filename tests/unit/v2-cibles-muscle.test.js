@@ -83,7 +83,7 @@ describe('4a — les plafonds : 20 · 22 avec une priorité · « chargé » ≤
     expect(avec.quadriceps).toEqual(sans.quadriceps);
   });
   test('« chargé » reste plafonné à 18 MÊME avec une priorité', () => {
-    const c = muscle({ reglage: 'charge', priorites: ['poitrine', 'dos', 'jambes', 'bras'] }).groupes;
+    const c = muscle({ reglage: 'charge', priorites: ['poitrine', 'dos', 'quadriceps', 'bras'] }).groupes;
     Object.values(c).forEach((g) => { expect(g.max).toBeLessThanOrEqual(18); expect(g.plafond).toBe(18); });
   });
   test('une priorité qui n’est pas une zone (une barre) ne change aucune cible', () => {
@@ -96,7 +96,7 @@ describe('4a — les plafonds : 20 · 22 avec une priorité · « chargé » ≤
 });
 
 describe('4a — la zone prioritaire désigne les bons muscles', () => {
-  test.each([['dos', ['dos']], ['jambes', ['quadriceps', 'ischio_jambiers', 'fessiers', 'mollets']], ['bras', ['biceps', 'triceps']],
+  test.each([['dos', ['dos']], ['quadriceps', ['quadriceps']], ['fessiers_ischios', ['fessiers', 'ischio_jambiers']], ['mollets', ['mollets']], ['bras', ['biceps', 'triceps']],
     ['epaules', ['deltoide_lateral', 'deltoide_posterieur']], ['tronc', ['abdominaux']]])('%s', (zone, groupes) => {
     const c = muscle({ priorites: [zone] }).groupes;
     expect(Object.keys(c).filter((g) => c[g].prioritaire).sort()).toEqual(groupes.slice().sort());

@@ -1581,14 +1581,13 @@
   var TOURS = 200;                       // le garde-fou des boucles (jamais atteint sur les cas)
   // L'ÉTAGE d'un muscle (C) : un exercice ajouté va dans une séance du même étage ; le tronc va partout. Les zones sont
   // celles du radar (`Semaine.ZONES`) ; le bas du dos va avec le bas du corps (la chaîne postérieure), pas avec le dos.
-  var ETAGE_DES_ZONES = { poitrine: 'haut', dos: 'haut', epaules: 'haut', bras: 'haut', jambes: 'bas', tronc: null };
   var BAS_DU_DOS = 'bas_du_dos';
   var MESURES_COMBLABLES = ['charge_reps', 'reps'];
 
   function etageDe(muscle) {
     if (muscle === BAS_DU_DOS) return 'bas';
     var z = racine.THSemaine.zoneDuMuscle(muscle);
-    return z && possede(ETAGE_DES_ZONES, z.cle) ? ETAGE_DES_ZONES[z.cle] : undefined;
+    return z ? z.etage : undefined;   // l'étage est dans la table des zones (`Semaine.ZONES`), jamais recopié
   }
 
   // Un exercice qu'on peut ajouter ou charger d'une série : jamais une habileté (C), jamais une barre lourde (C),
@@ -2017,6 +2016,10 @@
   // sert à capter le geste, décision d'Aurélien du 17/12 ; Schwanbeck 2020 : machines puis haltères à 5 semaines, mêmes gains) : les 6 sans record
   // ne valent que pour les autres.
   var VARIATION_DEBUTANT_JOURS = 28;
+  var VARIATION_REFUS_SILENCE = 3;   // trois « Plus tard » sur le même exercice : la carte se tait (le seuil de la mobilité, `Moteur.seuilDeSilence`)
+  function refusDeLaMarche(reponses, slug) {
+    return Object.keys(reponses || {}).filter(function (w) { return w.indexOf('debutant-') === 0 && reponses[w] && reponses[w][slug] === 'garder'; }).length;
+  }
   function fenetreDuDebutant(jour) {
     return 'debutant-' + Math.floor(Math.round((new Date(jour + 'T12:00:00Z') - new Date('1970-01-01T12:00:00Z')) / 86400000) / VARIATION_DEBUTANT_JOURS);
   }
@@ -2036,8 +2039,13 @@
   // faitDans12Mois } }, reponses (`cartes_semaine.variation`), carnet }`.
   // Pour le débutant : le matériel de la variante est le rang SUIVANT de l'échelle (jamais de côté, jamais deux marches), et ce n'est pas
   // une poussée sur le pectoral aux haltères (les installer seul, couché, est le risque ; la machine protégeait l'échec).
-  function marcheDePlus(f, g) {
-    if (rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
+  // Une marche de plus : le matériel d'un cran au-dessus, OU la première marche d'une échelle de figures quand l'exercice n'en est pas
+  // une (le tirage à la poulie → la traction assistée, machine ou élastique : même geste, le poids du corps en plus, une aide qui se règle).
+  function marcheDePlus(f, g, frere) {
+    var Modele = racine.THModele;
+    var premiereMarche = frere === true && Modele.rangDeLEchelle(f) === null && Modele.rangDeLEchelle(g) === 1;
+    if (Modele.rangDeLEchelle(g) !== null && !premiereMarche) return false;   // une marche plus haute d'une échelle de figures n'est jamais « le matériel d'un cran au-dessus »
+    if (!premiereMarche && rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
     return !(g.equipement === 'haltere' && contient(liste(g.muscles_primaires), 'pectoraux'));
   }
 
@@ -2073,13 +2081,14 @@
       if (!fait || !(fait.semaines >= VARIATION_SEMAINES)) return;
       if (!debutant && fait.derniereHausse && !(joursEntre(fait.derniereHausse, x.jour) > VARIATION_SANS_RECORD_JOURS)) return;
       if (possede(reponses, slug)) return;
+      if (debutant && refusDeLaMarche(x.reponses, slug) >= VARIATION_REFUS_SILENCE) return;
       var muscle = liste(f.muscles_primaires)[0];
       if (!muscle) return;
       // La variante : un frère d'un AUTRE matériel, sinon un cousin ; même mesure, faisable, hors du dossier, sans charger de zone en plus.
       var zonesDeSlug = zonesQueChargeLExercice(slug, menager);
       var admis = function (v) {
         var g = ficheDu(cat, v) || {};
-        if (debutant && !marcheDePlus(f, g)) return false;
+        if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, slug), v))) return false;
         return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v) &&
           zonesQueChargeLExercice(v, menager).every(function (z) { return contient(zonesDeSlug, z); });
       };
@@ -2115,7 +2124,7 @@
       if (debutant) {
         sortie.push({ slug: c.slug, vers: c.vers, muscle: c.muscle, semaines: c.semaines, etiquette: 'UNE MARCHE DE PLUS',
           titre: 'Tu fais ' + Modele.nomParle(f.nom) + ' depuis ' + c.semaines + ' semaines.',
-          detail: 'Je te propose ' + Modele.nomParle(v.nom) + '. La charge sera à retrouver.',
+          detail: 'Je te propose ' + Modele.nomParle(v.nom) + (v.charge === 'assistance' ? '. Tu règles l’aide, puis tu la baisses peu à peu.' : '. La charge sera à retrouver.'),
           changer: 'Essayer', garder: 'Plus tard', pourquoi: POURQUOI_MARCHE, routines: dansLeDossier[c.slug].slice() });
         return;
       }
@@ -2155,7 +2164,7 @@
       var f = ficheDu(cat, v.slug) || {}, g = ficheDu(cat, v.vers) || {};
       if (!contient(Modele.freresDe(cat, v.slug), v.vers) && !contient(Modele.cousinsDe(cat, v.slug), v.vers)) fautes.push('I145 ' + nom + ' : ni un frère ni un cousin');
       if (g.mesure !== f.mesure) fautes.push('I145 ' + nom + ' : une autre mesure');
-      if (debutant && !marcheDePlus(f, g)) fautes.push('I146 ' + nom + ' : pas une marche de plus pour un débutant');
+      if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, v.slug), v.vers))) fautes.push('I146 ' + nom + ' : pas une marche de plus pour un débutant');
       if (!permis(v.vers)) fautes.push('I145 ' + nom + ' : hors de Ma salle');
       if (possede(dossier, v.vers)) fautes.push('I145 ' + nom + ' : déjà dans le dossier');
       if (possede(reponses, v.slug)) fautes.push('I146 ' + nom + ' : déjà répondu dans ce bloc');
@@ -2603,7 +2612,7 @@
     verifierRelecture: verifierRelecture,
     verifierPauses: verifierPauses,
     faisable: faisable,
-    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant,
+    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant, VARIATION_REFUS_SILENCE: VARIATION_REFUS_SILENCE,
     VARIATION_SEMAINES: VARIATION_SEMAINES, VARIATION_SANS_RECORD_JOURS: VARIATION_SANS_RECORD_JOURS, VARIATION_PAR_BLOC: VARIATION_PAR_BLOC,
     phrasesDuSupersetHabituel: phrasesDuSupersetHabituel, PAUSE: PAUSE,
     // 66C — le programme déduit complété (QUESTIONNAIRE-COACH-V2 §5 quater.3)

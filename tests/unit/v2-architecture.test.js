@@ -719,11 +719,12 @@ const NOTIONS = [
     raison: '`rendu.nombreFr`, `MOIS`, `mmss`, `dateCourte`, `nombreGroupe`, `poids.arrondi`, les mois du ' +
       'calendrier et l’horodatage du rejeu en étaient des copies, chacune avec sa règle.' },
   { notion: 'l’arrondi (symétrique) des nombres affichés', pr: 'PR 7',
-    module: 'modele.js', fonction: 'arrondi', lecteurs: ['poids.js', 'generateur.js', 'corps.js'],
+    module: 'modele.js', fonction: 'arrondi', lecteurs: ['poids.js', 'generateur.js', 'corps.js', 'faits.js'],
     motif: /\.\s*arrondi\s*\(/g,
     par: ['nombreTexte'],
     raison: 'le formateur arrondissait −11,5 vers −11 et +11,5 vers +12 ; le poids, symétriquement. Un seul arrondi. ' +
-      '66A : la jauge d’une barre de la relecture (§5 ter.3) est cet arrondi, à 2 décimales.' },
+      '66A : la jauge d’une barre de la relecture (§5 ter.3) est cet arrondi, à 2 décimales. ' +
+      '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
     module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],

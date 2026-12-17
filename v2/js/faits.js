@@ -179,6 +179,38 @@
       });
       return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, mouvements: lignes } : null;
     }
+    // 17/12/2026 — « TON CORPS » (carnet corporel, étape 4) : ce que le carnet sait de l'année, en FAITS, pour l'écran facultatif de « Ton année ».
+    // Le poids : la MOYENNE de chaque mois civil de l'année (au plus 12 points ; `jusqua` plafonne, rien de futur), dit seulement s'il y a au
+    // moins deux mois. Les mensurations : par zone et par côté mesurés AU MOINS DEUX FOIS dans l'année, la première et la dernière valeur.
+    // `{ poids: { mois: [{ mois, kg, nb }], depart, arrivee } | null, mensurations: [{ cle, zone, cote, depart, arrivee, ecart }] }`. Aucun jugement :
+    // pas de sens (« gain », « perte »), pas de cible. Une seule fonction, lue par `Annee` ; l'écran n'en calcule rien.
+    function corpsDeLAnnee(c, an, jusqua) {
+      var debut = String(an) + '-01-01', fin = String(an) + '-12-31';
+      if (jusqua && jusqua < fin) fin = jusqua;
+      var dans = function (j) { j = String(j || '').slice(0, 10); return j >= debut && j <= fin; };
+      var Pd = racine.THPoids, Co = racine.THCorps;
+      var parMois = {};
+      (Pd ? Pd.normaliser(c.pesees || []) : []).forEach(function (p) {
+        var j = Moteur.jourCivil(p.date);
+        if (!j || !dans(j)) return;
+        (parMois[j.slice(0, 7)] = parMois[j.slice(0, 7)] || []).push(p.poids);
+      });
+      var mois = Object.keys(parMois).sort().map(function (m) {
+        var v = parMois[m];
+        return { mois: m, kg: Modele.arrondi(v.reduce(function (a, b) { return a + b; }, 0) / v.length, 1), nb: v.length };
+      });
+      var poids = mois.length >= 2 ? { mois: mois, depart: mois[0], arrivee: mois[mois.length - 1] } : null;
+      var mens = [];
+      (Co ? Co.champs() : []).forEach(function (ch) {
+        var serie = Co.serieEnPesees(c.mensurations || [], ch.zone, ch.cote).filter(function (l) { return dans(l.date); })
+          .sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : String(a.date) > String(b.date) ? 1 : 0; });
+        if (serie.length < 2) return;
+        var d = serie[0], a = serie[serie.length - 1];
+        mens.push({ cle: ch.cle, zone: ch.zone, cote: ch.cote, depart: { valeur: d.poids_kg, date: String(d.date).slice(0, 10) },
+          arrivee: { valeur: a.poids_kg, date: String(a.date).slice(0, 10) }, ecart: Modele.arrondi(a.poids_kg - d.poids_kg, 1) });
+      });
+      return { poids: poids, mensurations: mens };
+    }
     // Le choix d'un contrat (Progression › Winter Arc › Activer) : les mouvements proposés, dans l'ordre — les priorités du profil qui sont
     // des exercices du catalogue d'abord, puis couché et soulevé quand ils y sont ; au plus 4 cochés d'office. Puis les exercices faits sur
     // 90 jours, les plus faits d'abord (au plus 12 en tout). Rend `{ propose: [{ slug, nom }], coches: [slug] }`. Aucune série n'est lue pour
@@ -3126,6 +3158,7 @@
       departDeWinterArc: departDeWinterArc,
       etatDeWinterArc: etatDeWinterArc,
       clotureDeWinterArc: clotureDeWinterArc,
+      corpsDeLAnnee: corpsDeLAnnee,
       choixDeWinterArc: choixDeWinterArc,
       recordsDeLaFenetre: recordsDeLaFenetre,
       dernierRecord: dernierRecord,

@@ -9,7 +9,7 @@
 // La forme du catalogue du cas — slug → [équipement, principaux, secondaires] — est celle de la base ; le module lit
 // celle de l'app — slug → { equipement, muscles_primaires, muscles_secondaires } — et le test convertit.
 const fs = require('fs');
-const { ecart163, ecartDuProgramme } = require('./helpers-ecart-163');
+const { ecart163, ecartDuProgramme, entree8 } = require('./helpers-ecart-163');
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » a été fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike`. Le fichier de cas
@@ -49,7 +49,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // Ce que le fichier de cas décrit par `entree` : les noms de l'app (menager, ecartes, priorites, faits).
 // 193-2 : les 32 programmes de 60-6 rejouent le gabarit d'AVANT (`famille: false`) ; ceux de Force et de Les deux, avec une barre, ont une
 // nouvelle sortie, dans `cas-193-2-programmes-force.json` (v2-generateur-force.test.js).
-const entreeDe = (c) => Object.assign(clone(c.entree), { famille: false });
+const entreeDe = (c) => Object.assign(entree8(clone(c.entree)), { famille: false });
 const entreeDeSans = (id) => entreeDe(CAS.generer.filter((x) => x.id === id)[0]);
 
 describe('60-4 — le format du fichier de cas', () => {
@@ -67,6 +67,27 @@ describe('60-6 — generer : les 32 programmes du fichier de cas, à l’identiq
     });
   });
 });
+
+
+// 17/12/2026 — l'écart des HUIT groupes pour un geste « Je n'en veux pas » : la ligne « pourquoi » se relit sur les exercices attendus (les noms des
+// huit groupes), et une place dont les séries changent dans le programme de base (une priorité « jambes » se lit comme ses trois groupes, chacun a
+// ses +2) change de même après le geste. Le reste de la routine attendue est celui du fichier de cas.
+const ecart8 = (cat, c, nouvellesRoutines, attendu) => {
+  const avant = (CAS.generer.filter((x) => x.id === c.programme)[0].attendu || []);
+  const changements = {}, vieux = {};
+  avant.forEach((rt) => ecart163(c.programme, rt).exercices.forEach((x) => { vieux[rt.nom + '|' + x[1]] = x[3]; }));
+  nouvellesRoutines.forEach((rt) => rt.exercices.forEach((x) => {
+    const k = rt.nom + '|' + x.motif;
+    if (vieux[k] !== undefined && vieux[k] !== x.series) changements[k] = x.series;
+  }));
+  const exercices = attendu.exercices.map((x) => {
+    const k = attendu.nom + '|' + x[1];
+    return changements[k] !== undefined ? x.slice(0, 3).concat([changements[k]], x.slice(4)) : x;
+  });
+  const pourquoi = G.pourquoi(cat, { exercices: exercices.map((a) => ({ exercise_slug: a[0], motif: a[1], role: a[2], series: a[3], reps: a[4],
+    prioritaire: a[5], menage: a[6], barre_fixe: a[7] })) });
+  return Object.assign({}, attendu, { exercices, pourquoi });
+};
 
 describe('60-6 — neVeuxPas : les 78 gestes du fichier de cas', () => {
   const programmes = {};
@@ -100,7 +121,7 @@ describe('60-6 — neVeuxPas : les 78 gestes du fichier de cas', () => {
         p = Object.assign({}, p, { ecartes: sortie.ecartes });
         touchee = c.routine;
       }
-      expect(vue(cat, rs[touchee])).toEqual(ecart163(c.programme, c.attendu_routine));
+      expect(vue(cat, rs[touchee])).toEqual(ecart8(cat, c, routines, ecart163(c.programme, c.attendu_routine)));
       rs.forEach((rt, i) => { if (i !== touchee) expect(rt).toEqual(routines[i]); });
       expect(p.ecartes.slice().sort()).toEqual(c.ecartes.slice().sort());
     });
@@ -384,7 +405,8 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     expect(ligne(avec, 'presse_a_cuisses').series).toBe(ligne(base, 'presse_a_cuisses').series + 1);
     // 163 : +1 par SÉANCE (la première place de la zone), +2 par semaine au plus — plus « +1 par place » : l'extension de jambes, 2e place
     // de sa séance après la presse, ne monte plus (voir `v2-priorites-plafond-163.test.js`).
-    expect(ligne(avec, 'extension_jambes').series).toBe(ligne(base, 'extension_jambes').series);
+    // 17/12/2026 : « jambes » se lit comme ses trois groupes, chacun a ses +2 : l'extension (quadriceps) est la première place de SON groupe, elle monte.
+    expect(ligne(avec, 'extension_jambes').series).toBe(ligne(base, 'extension_jambes').series + 1);
   });
 
   test('G4 — en sèche, une priorité de ZONE ne change rien ; celle d’un EXERCICE donne toujours sa série', () => {
@@ -439,7 +461,7 @@ describe('60-4 — generer ne lève jamais devant une entrée inattendue', () =>
     const c = { x: { equipement: 'aucun', muscles_primaires: ['cardio'], muscles_secondaires: [] },
                 y: { equipement: 'aucun', muscles_primaires: ['pectoraux'], muscles_secondaires: [] } };
     const rt = { nom: 'Z', exercices: [{ exercise_slug: 'x', series: 5 }, { exercise_slug: 'y', series: 3 }] };
-    expect(G.pourquoi(c, rt)).toBe('Hors zone 5 · Poitrine 3 séries');
+    expect(G.pourquoi(c, rt)).toBe('Hors zone 5 · Pectoraux 3 séries');
   });
 
   test('neVeuxPas sur une place qui n’existe pas rend les routines telles quelles', () => {

@@ -24,7 +24,8 @@ const LIGNES_D_AVANT = [
   'À propos de ton coach',   // 29/11/2026 (« Les paris en coulisse »)
   'Les mots du coach',   // 201
   'Mentions légales', 'Confidentialité', 'Santé',   // 212
-  'Crédits'   // 218 : le crédit et la licence des silhouettes
+  'Crédits',   // 218 : le crédit et la licence des silhouettes
+  'Écrire à l’équipe'   // 18/12/2026 : le canal des retours de la bêta (Profil › À propos)
 ];
 
 function rendu() {
@@ -33,6 +34,19 @@ function rendu() {
   window.THRendu.rendreProfil(cible, e.vue);
   return { e, cible };
 }
+
+describe('« Écrire à l’équipe » en tête du Profil, pendant la bêta', () => {
+  test('bêta : la ligne est en tête et ouvre la feuille ; hors bêta, seule la porte de À propos reste', () => {
+    const e = profilEcran(PROFIL, { beta: true });
+    expect(e.vue.ecrire.libelle).toBe('Écrire à l’équipe');
+    e.vue.ecrire.surChoix();
+    expect(e.retoursOuverts.length).toBe(1);
+    const cible = document.createElement('div');
+    window.THRendu.rendreProfil(cible, e.vue);
+    expect(cible.querySelector('.p-questionnaire .p-lib').firstChild.textContent).toBe('Écrire à l’équipe');
+    expect(profilEcran(PROFIL, { beta: false }).vue.ecrire).toBeNull();
+  });
+});
 
 describe('le Profil rangé par fréquence (173)', () => {
   test('cinq groupes, dans l\'ordre', () => {
@@ -45,7 +59,7 @@ describe('le Profil rangé par fréquence (173)', () => {
     expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS', 'MES EXERCICES']);
     expect(sections('Moi')).toEqual(['TON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
     expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'MES DONNÉES', 'LE JEU']);
-    expect(sections('À propos')).toEqual(['LES MOTS DU COACH', 'MENTIONS']);
+    expect(sections('À propos')).toEqual(['ÉCRIRE À L’ÉQUIPE', 'LES MOTS DU COACH', 'MENTIONS']);
     // 213 — tout est fermé à l'arrivée, et chaque groupe a son résumé.
     expect(cible.querySelectorAll('.p-gr-tete[aria-expanded="true"]').length).toBe(0);
     expect(Array.from(cible.querySelectorAll('.p-gr-corps')).every((c) => c.hidden)).toBe(true);

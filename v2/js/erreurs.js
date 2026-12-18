@@ -127,6 +127,8 @@
   racine.THErreurs = {
     CLE: CLE, PAR_JOUR: PAR_JOUR, nettoyer: nettoyer, fabriquer: fabriquer, noter: noter, enAttente: enAttente,
     vider: vider, installer: installer, lireLaVersion: lireLaVersion,
+    // la version de l'app (le suffixe du cache de la coquille) : lue aussi par « Écrire à l'équipe » (une seule lecture)
+    version: function () { return etat.version; },
     // aux tests : repartir de zéro avec un stockage et une horloge passés
     _regler: function (o) {
       etat.stockage = o.stockage || null;

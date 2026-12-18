@@ -61,6 +61,7 @@ const SHELL = [
   // L'écran de secours « L'app n'a pas pu démarrer » : chargé en premier, sans dépendance.
   './js/secours.js',
   './js/erreurs.js',
+  './js/retours.js',
   './vendor/supabase.js',
   './js/config.js',
   './js/client.js',

@@ -985,6 +985,13 @@
     if (r.error) throw r.error;
   }
 
+  // ══ 18/12/2026 — « ÉCRIRE À L'ÉQUIPE » (table `retours_testeurs`) : insertion seule, `user_id` posé par la base, plafond de 10 par jour
+  // côté serveur. Une écriture directe (elle demande le réseau et le dit) ; la ligne vient de `THRetours.ligne`.
+  async function ajouterRetourTesteur(ligne) {
+    var r = await client().from('retours_testeurs').insert(ligne);
+    if (r.error) throw r.error;
+  }
+
   // ══ 109 (MOTEUR §9.25, v2_089) — LES OBJECTIFS ════════════════════════════
   // Un par exercice : clé (`user_id`, `exercise_slug`). Lus en entier (peu de lignes) ; écrits par la file, un
   // `upsert` qui FUSIONNE sur la clé (le changer réécrit la ligne), ou une suppression (le retirer). Sans la
@@ -1485,7 +1492,7 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
-    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,

@@ -22,7 +22,10 @@
     // `lire-notes` redéployée depuis main après la PR 252.
     // 12/12/2026 — ÉTEINT sur décision d'Aurélien : plus aucune note libre ne part vers l'IA. L'effort et le type de série restent ceux que la
     // personne saisit, lus par le coach sur le téléphone. Rien n'est effacé (accord et colonne gardés) ; on rallume par une ligne.
-    NOTES_IA_OUVERTE: false
+    NOTES_IA_OUVERTE: false,
+    // 18/12/2026 — la BÊTA des testeurs : VRAI, « Écrire à l'équipe » est aussi la première ligne du Profil (mise en avant voulue par Aurélien).
+    // Il reste toujours dans Profil › À propos. On l'éteint par une ligne, à la sortie publique.
+    BETA_OUVERTE: true
   };
   racine.THConfig = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

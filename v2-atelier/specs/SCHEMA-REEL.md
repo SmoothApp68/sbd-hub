@@ -1454,3 +1454,13 @@ collision, plutôt que de les renuméroter en place.
 (**archive v1, en lecture seule depuis `v2_064`**).
 
 `body_weight_log` (246) : `UNIQUE (user_id, date)` (`body_weight_log_une_par_jour`), `CHECK 20 < poids_kg < 400`, `source` texte libre (`app`, `import_hevy`, …). **`masse_grasse_pct` est facultative** : depuis le 17/12/2026 (carnet corporel, étape 1) la feuille de pesée la saisit et la liste des pesées l'affiche, sans commentaire du coach ; l'import des mesures de Hevy ne lit toujours que le poids. Deux écrivains seulement : `enregistrerPesee` (la pesée saisie, un upsert qui fusionne) et `ajouterPesees` (l'import, un ajout seul, `ignoreDuplicates`).
+
+## Delta du 18/12/2026 — le ménage de la base (v2_166, décision d'Aurélien)
+
+Appliqué le 18/12/2026 sur accord d'Aurélien (carte, puis exécution dans l'éditeur SQL), après copie des données dans le schéma fermé `sauvegarde_20261218` (aucun accès API, RLS sans règle ; **purge prévue le 18/01/2027**, `DROP SCHEMA sauvegarde_20261218 CASCADE` sur une carte). Les lignes plus haut décrivent la base AVANT ce ménage.
+
+- **Tables supprimées (6)** : `public.workout_sessions` (891 séances v1), `public.sbd_profiles` (4), `archive.leaderboard_snapshots` (69), `archive.bug_reports` (1), `archive.muscle_badges` (0), `archive.waitlist` (0). Aucune ne servait à `v2/` ; leurs règles RLS, index et clés sont partis avec elles. `delete_user_complete_data` ne cite plus les deux tables v1 (le reste de la fonction est inchangé).
+- **Colonnes de `profiles` supprimées (7)** : `consent_health`, `consent_menstrual`, `is_menstrual_active` (0 vrai sur 14), `mode_entrainement`, `unites`, `niveau_declare`, `jours_vises` (leurs contraintes `profiles_mode_ok`, `profiles_unites_ok`, `profiles_niveau_ok` avec elles). Aucune donnée de santé ne reste en base.
+- **Gardées exprès** : `modes_exercice` (vide, mais lue et écrite par `donnees.js`, `attente.js`, le moteur et le plan : le plan du 12/12 la disait « jamais écrite », c'est faux), `profiles.friend_code` et `visibility_*` (lues par la vue `public_profiles`), `sessions.fc_moyenne/fc_max/calories`, `activites_habituelles`, `titre_actif`, `ornement_actif`, `last_login`, `entrainement_depuis`.
+- **Retour arrière** : `sauvegarde_20261218` (données), structure relevée dans `migrations/menage-base-v2_166/3-retour-arriere-ddl.md` du dossier du projet, texte de l'ancienne fonction dans `sauvegarde_20261218.fonction_delete_user`.
+- Les tests et bancs qui citent encore `mode_entrainement`, `niveau_declare`, `jours_vises` ou `unites` dans leurs DONNÉES de test ne lisent pas la base : ils ne cassent pas, et se nettoient avec la passe « code mort » d'avant la sortie.

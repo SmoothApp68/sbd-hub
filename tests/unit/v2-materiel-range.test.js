@@ -264,7 +264,7 @@ describe('60-1 — le branchement dans app.js', () => {
   function bacFreres(profil) {
     const vues = [];
     const ctx = {
-      Profil, Modele, Seance, profil,
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance, profil,
       local: { exercices: [
         { slug: 'base', nom: 'Presse à cuisses', mouvement: 'presse', equipement: 'machine' },
         { slug: 'hack', nom: 'Aaa machine', mouvement: 'presse', equipement: 'machine' },

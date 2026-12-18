@@ -173,6 +173,7 @@ function bac(options) {
   const profil = { id: 'u1', materiel: o.materiel || null, exercices_ecartes: o.ecartes || null };
   const noeuds = { 'voix-routine': { id: 'voix-routine', textContent: '', hidden: true } };
   const ctx = {
+    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}),
     Routines, Seance, Modele, Profil, profil,
     local: { exercices: CATALOGUE },
     derniereSeanceDe: (slug) => (slug === 'dc-machine' && !o.jamaisFait ? { charge_kg: 70, reps: 8, date: '2026-09-30T10:00:00Z' } : null),
@@ -314,7 +315,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
   // 126 (ES §7 quindecies.11) — le rangement (matériel, écartés) est un critère de `Routines.chercher` : l'app lui passe
   // ses options (`optionsDuCatalogue` : le matériel déclaré, les écartés), elle ne range plus après coup.
   function bacCatalogue(profil) {
-    const ctx = { Profil, profil, faitsDuCatalogue: null, faits: { seancesParExercice: () => ({}) }, corpus: () => ({}),
+    const ctx = { Profil, profil, faitsDuCatalogue: null, faits: { seancesParExercice: () => ({}), remplacementsDe: () => ({}) }, corpus: () => ({}),
                   local: { alias: [] } };
     vm.createContext(ctx);
     vm.runInContext(extraire('optionsDuCatalogue'), ctx);
@@ -344,7 +345,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
   test('« Machine prise » en séance : l’écarté est le dernier frère, avec sa mention', () => {
     const vues = [];
     const ctx = {
-      Profil, Modele, Seance, profil: { materiel: null, exercices_ecartes: ['dc-halteres'] },
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance, profil: { materiel: null, exercices_ecartes: ['dc-halteres'] },
       local: { exercices: CATALOGUE },
       seance: { exercices: [{ exercise_slug: 'dc-barre', series: [] }] },
       faitsDesFreres: () => ({}), fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, vues
@@ -417,7 +418,7 @@ describe('revue adverse — le catalogue : la mention, la limite de 30, la remis
     const ctx = {
       Profil, Routines, Modele, profil, local: { exercices: CAT, alias: [] }, seance: null, vues: { seance: { hidden: true } },
       brouillon: null, construit: null,
-      faits: { seancesParExercice: () => ({ frais: 1 }) }, corpus: () => ({}),
+      faits: { seancesParExercice: () => ({ frais: 1 }), remplacementsDe: () => ({}) }, corpus: () => ({}),
       $: () => ({ value: 'curl', focus: () => {} }),
       Rendu: { rendreResultatsExo: (c, liste, choisir, ecartes) => rendus.push({ slugs: liste.map((x) => x.slug), ecartes }), message: () => {},
                rendreFiltresExo: () => {}, rendreOngletsExo: () => {} },

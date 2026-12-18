@@ -1013,14 +1013,14 @@
   // absent de `faits` n'a jamais été fait (« Première fois ici »).
   // `presents` : les slugs déjà dans la séance.
   //
-  // L'ORDRE : d'abord ceux qui ne sont pas déjà dans la séance ; parmi eux,
-  // ceux qui ont un historique, le plus récent d'abord, puis les autres par
-  // nom — ceux que le matériel de la personne n'a pas (`horsMateriel(slug)`,
-  // facultatif, 60-1) passant APRÈS les autres, jamais retirés. Un frère déjà
+  // L'ORDRE (X08, 18/12/2026) : d'abord ceux qui ne sont pas déjà dans la séance ; parmi eux, ceux que la personne a DÉJÀ mis à la
+  // place de cet exercice au moins `CHOISI_AU_MOINS` fois (`choisis`, lu par l'appelant dans `sessions.gestes` : le plus de fois, puis le
+  // plus récent), puis ceux qui ont un historique, le plus récent d'abord, puis les autres : ceux que le matériel de la personne n'a pas
+  // (`horsMateriel(slug)`, facultatif, 60-1) passant APRÈS les autres, jamais retirés, le muscle étiré (196) puis le nom les départageant. Un frère déjà
   // dans la séance reste proposé, à la fin : il y serait une seconde
   // occurrence, libre (§9.13 bis).
-  function freresProposes(slug, catalogue, faits, presents, horsMateriel) {
-    return exercicesProposes(racine.THModele.freresDe(catalogue || {}, slug), catalogue, faits, presents, horsMateriel);
+  function freresProposes(slug, catalogue, faits, presents, horsMateriel, choisis) {
+    return exercicesProposes(racine.THModele.freresDe(catalogue || {}, slug), catalogue, faits, presents, horsMateriel, choisis);
   }
 
   // MOTEUR §13.6 bis (67A) — AU PLUS 5 EXERCICES DE LA MÊME FAMILLE sous les frères : assez pour trouver une machine
@@ -1030,9 +1030,13 @@
 
   // L'ORDRE DE PRÉSENTATION d'une liste d'exercices de remplacement — celui des frères (ci-dessus), et, depuis 67A,
   // celui de la même famille (MOTEUR §13.6 bis, `Modele.cousinsDe`) : une seule règle, jamais recopiée.
-  function exercicesProposes(slugs, catalogue, faits, presents, horsMateriel) {
+  // X08 — « déjà mis à la place » : une seule fois, le remplaçant est devenu un exercice FAIT et l'historique le place déjà ; une habitude
+  // commence à la deuxième.
+  var CHOISI_AU_MOINS = 2;
+  function exercicesProposes(slugs, catalogue, faits, presents, horsMateriel, choisis) {
     var index = catalogue || {};
     var connus = faits || {};
+    var habitudes = choisis || {};
     var ici = {};
     (presents || []).forEach(function (s) { ici[s] = true; });
     // 60-1 — LE MATÉRIEL RANGE : un frère que le matériel de la personne n'a
@@ -1047,15 +1051,22 @@
     });
     var nom = function (s) { return racine.THModele.nommer(index, s); };
     var quand = function (f) { var t = new Date(f.date).getTime(); return isNaN(t) ? -Infinity : t; };
+    var fois = function (s) { var h = habitudes[s]; return h && h.n >= CHOISI_AU_MOINS ? h.n : 0; };
+    var dernier = function (s) { var h = habitudes[s]; var t = h && h.dernier ? new Date(h.dernier).getTime() : NaN; return isNaN(t) ? -Infinity : t; };
     return liste.sort(function (a, b) {
       if (a.deja_dans_la_seance !== b.deja_dans_la_seance) return a.deja_dans_la_seance ? 1 : -1;
+      // X08 — ce que la personne met d'habitude à la place de cet exercice : le plus de fois, puis le plus récent.
+      if (fois(a.slug) !== fois(b.slug)) return fois(b.slug) - fois(a.slug);
+      if (fois(a.slug) && dernier(a.slug) !== dernier(b.slug)) return dernier(b.slug) - dernier(a.slug);
       if (!a.fait !== !b.fait) return a.fait ? -1 : 1;
-      if (hors[a.slug] !== hors[b.slug]) return hors[a.slug] ? 1 : -1;
-      // 196 — à égalité (même état « fait », même matériel), l'exercice qui charge le muscle ÉTIRÉ passe en premier ; l'historique
-      // reste plus fort (ci-dessus), et rien n'est retiré.
-      var ea = racine.THModele.estAccentAllonge(index[a.slug]), eb = racine.THModele.estAccentAllonge(index[b.slug]);
-      if (ea !== eb) return ea ? -1 : 1;
+      // Deux exercices déjà faits : le plus récent d'abord, c'est le plus probable ; le muscle étiré ne passe plus devant (X08, revient
+      // sur 196 pour les seuls exercices faits). Jamais faits : le matériel range, puis le muscle étiré (196), puis le nom.
       if (a.fait && b.fait && quand(a.fait) !== quand(b.fait)) return quand(b.fait) - quand(a.fait);
+      if (!a.fait) {
+        if (hors[a.slug] !== hors[b.slug]) return hors[a.slug] ? 1 : -1;
+        var ea = racine.THModele.estAccentAllonge(index[a.slug]), eb = racine.THModele.estAccentAllonge(index[b.slug]);
+        if (ea !== eb) return ea ? -1 : 1;
+      }
       return nom(a.slug).localeCompare(nom(b.slug), 'fr') || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
     });
   }
@@ -2519,6 +2530,10 @@
     if ((g.geste === 'remplacement' || GESTES_MARCHE.indexOf(g.geste) >= 0) && !slug(g.vers)) return null;
     if (slug(g.vers)) o.vers = g.vers;
     if (g.geste === 'ajout_serie') o.n = g.n > 0 ? Math.floor(g.n) : 1;
+    // X08 — « Machine prise » et « Remplacer » : le rang du choix dans la liste montrée et le nombre de lignes montrées (deux entiers, rien
+    // d'autre) ; absents quand le choix vient du catalogue.
+    if ((g.geste === 'remplacement' || g.geste === 'machine_prise') && typeof g.rang === 'number' && g.rang >= 0 && isFinite(g.rang) &&
+        typeof g.lignes === 'number' && g.lignes > g.rang && isFinite(g.lignes)) { o.rang = Math.floor(g.rang); o.lignes = Math.floor(g.lignes); }
     if (g.geste === 'chauffe_plus') { if (typeof g.serie !== 'string' || !g.serie) return null; o.serie = g.serie; }
     if (g.geste === 'chauffes_auto' && g.programme === true) o.programme = true;
     if (g.geste === 'chauffes_calage_rangees') {
@@ -3693,7 +3708,7 @@
     retirerSansCoach: retirerSansCoach,
     poserHabituelle: poserHabituelle,
     uuidDOccurrence: uuidDOccurrence,
-    freresProposes: freresProposes,
+    freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
     remplacerExercice: remplacerExercice,

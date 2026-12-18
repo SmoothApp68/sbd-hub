@@ -12867,11 +12867,13 @@
   // « Machine prise » (§9.19) : un frère n'est qu'un remplaçant choisi plus vite.
   // §14.7 (49-U17) — et sa ligne de plus, comme à l'ouverture.
   // 188-1 — `geste` : le geste noté avec la séance (`remplacement` par défaut ; « Machine prise » passe `machine_prise`).
-  function remplacerDansLaSeance(iExo, slug, geste) {
+  // X08 — `trace` : `{ rang, lignes }` quand le choix vient d'une liste montrée (rang du choix, nombre de lignes), rien depuis le catalogue.
+  function remplacerDansLaSeance(iExo, slug, geste, trace) {
     var avant = seance.exercices;
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     heriterRoutine(iExo, slug);
-    seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug });
+    seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug,
+      rang: trace ? trace.rang : undefined, lignes: trace ? trace.lignes : undefined });
     // 16/12/2026 — les reps visées des lignes du remplaçant : le bas de sa zone (posée par le moteur, sinon la correction de la personne), jamais celles de l'ancien exercice.
     var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
     var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
@@ -12926,7 +12928,7 @@
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = Profil.ecartesDe(profil);
     return Profil.ecartesALaFin(
-      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index)), ecartes)
+      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), faits.remplacementsDe(corpus(), slug)), ecartes)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0 }); });
   }
 
@@ -12939,7 +12941,7 @@
     var cousins = Modele.cousinsDe(index, slug);
     if (!cousins.length) return [];
     return Profil.ecartesALaFin(
-      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index)), ecartes)
+      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), faits.remplacementsDe(corpus(), slug)), ecartes)
       .slice(0, Seance.COUSINS_PROPOSES)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0 }); });
   }
@@ -12951,11 +12953,14 @@
     var suivant = blocs[iBloc + 1];
     var presents = seance.exercices.map(function (e) { return e.exercise_slug; });
     var freres = freresDe(slug, presents);
-    // Un frère ou un exercice de la même famille : le même choix.
-    var choix = function (f) {
+    var cousins = cousinsDe(slug, presents);
+    // Un frère ou un exercice de la même famille : le même choix. X08 : le rang dans la liste montrée (frères puis cousins) est écrit
+    // avec le geste, avec le nombre de lignes.
+    var lignes = freres.length + cousins.length;
+    var choix = function (f, rang) {
       return {
         nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte,
-        surChoisir: function () { fermerVoile(); remplacerDansLaSeance(iExo, f.slug, 'machine_prise'); }
+        surChoisir: function () { fermerVoile(); remplacerDansLaSeance(iExo, f.slug, 'machine_prise', { rang: rang, lignes: lignes }); }
       };
     };
     return {
@@ -12970,8 +12975,8 @@
           apresStructure();
         }
       } : null,
-      freres: freres.map(choix),
-      cousins: cousinsDe(slug, presents).map(choix),
+      freres: freres.map(function (f, k) { return choix(f, k); }),
+      cousins: cousins.map(function (f, k) { return choix(f, freres.length + k); }),
       surCatalogue: function () { demanderRemplacement(iExo); }
     };
   }

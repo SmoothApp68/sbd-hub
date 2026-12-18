@@ -1015,6 +1015,22 @@
       return { fiche: function (slug) { return index[slug] || null; }, poids: p ? p.poids : null };
     }
     var MUSCLES_DU_RECAP = 5;
+    // X08 (18/12/2026) — CE QUE LA PERSONNE A DÉJÀ MIS À LA PLACE DE `ancien` : pour chaque remplaçant, combien de fois (« Remplacer » et
+    // « Machine prise » : `sessions.gestes`, jamais une colonne de plus) et à quelle date la dernière fois. Un fait ; `Seance.exercicesProposes`
+    // le lit pour ordonner la liste.
+    function remplacementsDe(c, ancien) {
+      var sortie = {};
+      (c.seances || []).forEach(function (se) {
+        (Array.isArray(se && se.gestes) ? se.gestes : []).forEach(function (g) {
+          if (!g || (g.geste !== 'remplacement' && g.geste !== 'machine_prise') || g.slug !== ancien || !g.vers) return;
+          var e = sortie[g.vers] || (sortie[g.vers] = { n: 0, dernier: null });
+          e.n++;
+          if (se.debut && (!e.dernier || se.debut > e.dernier)) e.dernier = se.debut;
+        });
+      });
+      return sortie;
+    }
+
     function recapDeLaSeance(c, seance) {
       if (!seance) return null;
       var exercices = c.exercices || [];
@@ -3172,6 +3188,7 @@
       ancienOrDeLExercice: ancienOrDeLExercice,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,
+      remplacementsDe: remplacementsDe,
       estLaPremiereSeance: estLaPremiereSeance,
       derniereSalleDeclaree: derniereSalleDeclaree,
       premierPariDuCompte: premierPariDuCompte,

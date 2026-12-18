@@ -90,6 +90,18 @@
     return out;
   }
 
+  // 18/12/2026 — deux voies : dans l'app, ou par un message. Le délai est celui du RGPD (art. 12, un mois au plus).
+  function suppressionDuCompte() {
+    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, avec la phrase « Supprime mon compte TrainHub ». Nous le supprimons et nous te répondons, dans un mois au plus.';
+    if (contactAffichable()) voie2 += ' Adresse : ' + CONTACT + '.';
+    return [
+      { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
+      { titre: 'Sans l’app', texte: voie2 },
+      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
+      { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : Profil › Mon compte › Exporter mes données. Une fois le compte supprimé, rien ne peut être rendu.' }
+    ];
+  }
+
   // Une page : { cle, titre, blocs: [{ titre?, texte }] }
   function pages() {
     var mentions = [
@@ -121,6 +133,9 @@
           texte: 'Tu peux exporter tes données (Profil › Mon compte › Exporter mes données), supprimer ton compte (Profil, tout en bas) et rectifier ce qui est faux depuis ton profil. Tu peux aussi adresser une réclamation à la CNIL.' }
       ]) },
       { cle: 'sante', titre: 'Santé', blocs: [{ texte: SANTE }] },
+      // 18/12/2026 — la page publique de suppression du compte (exigée par le Play Store : une adresse web, sans réinstaller l'app).
+      // Le contact vient de la MÊME constante que les mentions légales (`CONTACT`), jamais recopié.
+      { cle: 'suppression', titre: 'Supprimer ton compte', blocs: suppressionDuCompte() },
       { cle: 'credits', titre: 'Crédits', blocs: [
         { titre: 'Silhouettes du bonhomme des muscles',
           texte: 'Les tracés du corps viennent de react-native-body-highlighter 3.2.0 (licence MIT, © 2022 ELABBASSI Hicham). Texte de la licence ci-dessous.' },

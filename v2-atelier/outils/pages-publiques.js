@@ -21,7 +21,8 @@ const RACINE = 'https://sbd-hub.pages.dev';
 const PAGES = [
   { cle: 'confidentialite', chemin: 'confidentialite', titre: 'Confidentialité' },
   { cle: 'mentions', chemin: 'mentions-legales', titre: 'Mentions légales' },
-  { cle: 'sante', chemin: 'sante', titre: 'Santé' }
+  { cle: 'sante', chemin: 'sante', titre: 'Santé' },
+  { cle: 'suppression', chemin: 'suppression-compte', titre: 'Supprimer ton compte' }
 ];
 
 function echapper(t) {

@@ -222,7 +222,9 @@
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
       // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.
-      categoriesPrincipales: ['force', 'sorties', 'sports', 'mobilite'] })),
+      categoriesPrincipales: ['force', 'sorties', 'sports', 'mobilite'],
+      // 18/12/2026 (T02 Q10 A, 16/12) : « Continuer » par défaut pour Forme aussi, sous 3 ans (Force et Les deux gardent « Décharge », Q11 A).
+      dechargeFacultative: true })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
@@ -230,13 +232,13 @@
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true,
       // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.
-      categoriesPrincipales: ['force', 'figures'] })),
+      categoriesPrincipales: ['force', 'figures'], dechargeFacultative: true })),
     sans_reponse: fiche(Object.assign({}, NEUTRE, {
       reco: { seances: SEANCES_CONSEILLEES.sans_reponse },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
       blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
-      seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false } }))
+      seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, dechargeFacultative: true }))
   });
   // La clé de fiche : l'une des cinq, sinon `sans_reponse`. `hasOwnProperty` : « toString » ou « constructor » ne sont pas des buts.
   function cleDeSpecialite(objectif) {

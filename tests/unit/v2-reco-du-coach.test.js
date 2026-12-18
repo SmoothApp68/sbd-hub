@@ -120,3 +120,13 @@ describe('le rendu : la note « Conseillé pour toi »', () => {
     expect(cible.querySelector('.reco-note')).toBeNull();
   });
 });
+
+describe('décharge : « Continuer » par défaut sous 3 ans (T02 Q10 A, Q11 A)', () => {
+  test.each([['muscle', 'continuer'], ['forme', 'continuer'], ['calisthenie', 'continuer'], [null, 'continuer'], ['force', 'decharge'], ['les_deux', 'decharge']])(
+    '%s · 1_a_3_ans → %s', (o, attendu) => {
+      expect(Moteur.dechargeParDefaut({ objectif: o, anciennete: '1_a_3_ans' })).toBe(attendu);
+    });
+  test('au-delà de 3 ans, Décharge pour tous', () => {
+    ['muscle', 'forme', 'calisthenie', null].forEach((o) => expect(Moteur.dechargeParDefaut({ objectif: o, anciennete: '3_a_5_ans' })).toBe('decharge'));
+  });
+});

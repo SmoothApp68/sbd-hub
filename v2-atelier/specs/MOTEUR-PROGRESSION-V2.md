@@ -4955,3 +4955,4 @@ Décision d'Aurélien (18/12/2026, « ça se fait rarement dans de vrais program
 - **Contradicteur** passé le 18/12 : les textes ne disent pas plus que leur source (ACSM 2009 ; Schoenfeld, Grgic et Krieger 2019 ; Ralston 2018 ; Magnusson et Kjaer 2019 ; Bell et coll. 2025 ; coachs).
 - **Reste** : blocs, volume, durée du bloc, priorités (PR 2) et choix en séance (PR 3), chacun seulement là où une source est lue.
 - **Tests** : `tests/unit/v2-reco-du-coach.test.js`.
+- **« Continuer » par défaut sous 3 ans, pour qui** (T02 Q10 A, 16/12, appliqué le 18/12) : le drapeau de fiche `dechargeFacultative` est posé sur Muscle, Forme, Calisthénie et « sans objectif » ; Force et Les deux gardent « Décharge » (Q11 A). `Moteur.dechargeParDefaut` lit la fiche (`specialiteDe`, « sans objectif » compris) ; la spec du 15/12 (« Décharge pour tous les autres ») est remplacée.

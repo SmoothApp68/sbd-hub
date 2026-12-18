@@ -9240,7 +9240,7 @@
     return { objectif: p.objectif || null, anciennete: p.anciennete || null };
   }
   function dechargeParDefaut(pop) {
-    return pop && pop.objectif && Modele().specialiteDe(pop.objectif).dechargeFacultative === true &&
+    return pop && Modele().specialiteDe(pop.objectif).dechargeFacultative === true &&
       ANCIENNETES_DU_DEFAUT_CONTINUER.indexOf(pop.anciennete) >= 0 ? 'continuer' : 'decharge';
   }
   function choixDeDecharge(bloc, reponses, pop) {

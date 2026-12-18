@@ -38,7 +38,7 @@ const VERITE = {
   // 27/11/2026 : la façon proposée d'abord en semaine de mesure (Forme : la série de mesure ; les autres buts : « Viser mon max »)
   'testParDefaut': ['max', 'max', 'max', 'serie', 'max', 'max'],
   // 15/12/2026 — la décharge prévue propose « Continuer » d'abord au muscle (carte « Décharge » / « Continuer »)
-  'dechargeFacultative': [false, true, false, false, false, false],
+  'dechargeFacultative': [false, true, false, true, true, true],
   // 18/12/2026 — la carte « séries plus légères » : Force et Les deux la conseillent (proposée, jamais préécrite), Muscle, Forme, Calisthénie et sans objectif jamais (séries égales)
   'reculs': ['conseille', null, 'conseille', null, null, null],
   // 18/12/2026 — la reco du coach (séances par semaine) : une donnée par niveau, lue par `THReco`.

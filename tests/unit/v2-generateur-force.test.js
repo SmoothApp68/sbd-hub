@@ -44,7 +44,11 @@ const champs = (x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.zon
 const sansMenage14 = sansColonne(11), sansMenage8 = sansColonne(6);
 // 17/12/2026 — les HUIT groupes : la ligne « pourquoi » du fichier de cas (six zones) se relit sur les exercices ATTENDUS, avec les noms et le partage des
 // huit groupes (`Semaine.ZONES`) ; le reste du fichier ne change pas.
-const huit = (cat, attendu) => sansMenage14(attendu).map((rt) => Object.assign({}, rt, { pourquoi: G.pourquoi(cat, { exercices: rt.exercices.map((a) => ({
+// 18/12/2026 — plus aucun recul écrit d'office : une grosse série suivie de reculs du fichier se lit en séries ÉGALES (1 + N séries de la zone lourd, mêmes barres) ;
+// les reculs se PROPOSENT (carte « séries plus légères »). Le fichier ne change pas (octets épinglés), l'écart s'écrit ici.
+const egales = (attendu) => attendu.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map((a) => (a[6] > 0
+  ? a.map((v, i) => (i === 3 ? a[3] + a[6] : i === 6 ? 0 : i === 7 ? null : v)) : a)) }));
+const huit = (cat, attendu) => egales(sansMenage14(attendu)).map((rt) => Object.assign({}, rt, { pourquoi: G.pourquoi(cat, { exercices: rt.exercices.map((a) => ({
   exercise_slug: a[0], motif: a[1], role: a[2], series: a[3], reps: a[4], zone: a[5], reculs: a[6], reps_recul: a[7], lourd: a[8], lien: a[9],
   prioritaire: a[10], barre_fixe: a[11], au_max: a[12] })) }) }));
 const vue = (cat, rs) => rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt), exercices: rt.exercices.map(champs) }));
@@ -187,14 +191,13 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
           expect(roumain).toBe(objectif === 'force' || jours >= 3 ? 1 : 0);
         });
 
-        test('chaque barre lourde porte sa zone : Force en séries égales, Les deux en grosse série + reculs', () => {
+        test('chaque barre lourde porte sa zone, en séries égales, sans recul (18/12/2026 : les reculs se proposent, jamais préécrits)', () => {
           lignes(rs).filter((x) => x.lourd).forEach((x) => {
             expect(x.zone).toBe('lourd');
-            if (objectif === 'force') { expect(x.reculs).toBeUndefined(); expect(x.series).toBeGreaterThanOrEqual(3); }
-            else { expect(x.series).toBe(1); expect(x.reculs).toBeGreaterThanOrEqual(2); expect(x.reps_recul).toBeGreaterThan(0); }
+            expect(x.reculs).toBeUndefined(); expect(x.reps_recul).toBeUndefined(); expect(x.series).toBeGreaterThanOrEqual(3);
           });
-          // Force : jamais un recul (l’écart de départ n’est pas réglable, MOTEUR §9.28)
-          if (objectif === 'force') lignes(rs).forEach((x) => expect(x.reculs).toBeUndefined());
+          // jamais un recul d'office, Force comme Les deux (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
+          lignes(rs).forEach((x) => expect(x.reculs).toBeUndefined());
         });
 
         test('l’espacement : squat lourd et soulevé lourd jamais dans la même séance ; dès 4 jours, jamais dans deux séances qui se suivent', () => {
@@ -266,15 +269,15 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
     });
   });
 
-  test('priorité : +1 série à une barre de Force ; à une grosse série, +1 RECUL, jamais une seconde grosse série', () => {
+  test('priorité : +1 série à une barre de Force comme de Les deux, jamais un recul', () => {
     const f = lignes(programme('force', 4, { priorites: [SQUAT] })).filter((x) => x.exercise_slug === SQUAT || x.exercise_slug === SQUAT_PAUSE);   // 266 : la 2e exposition est la pause
     expect(f.map((x) => x.series).sort()).toEqual([5, 5]);
     const d = lignes(programme('les_deux', 4, { priorites: [SQUAT] })).filter((x) => x.exercise_slug === SQUAT && x.zone === 'lourd')[0];
-    expect(d.series).toBe(1);
-    expect(d.reculs).toBe(3);                                  // 2 reculs de la table + 1
+    expect(d.series).toBe(4);                                  // 3 séries égales de la table + 1
+    expect(d.reculs).toBeUndefined();
   });
 
-  test('une zone dans l’entrée n’est plus lue (18/12/2026) : le squat garde sa grosse série et ses reculs, la barre, aucune variante douce', () => {
+  test('une zone dans l’entrée n’est plus lue (18/12/2026) : le squat garde ses séries lourdes, la barre, aucune variante douce', () => {
     const f = lignes(programme('force', 3, { menager: ['dos'] }));
     const sq = f.filter((x) => x.motif === 'squat');
     expect(sq.length).toBe(2);
@@ -282,7 +285,7 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
     expect(sq.some((x) => x.exercise_slug === 'belt_squat_machine')).toBe(false);
     expect(programme('force', 3, { menager: ['dos'] })).toEqual(programme('force', 3));
     const d = lignes(programme('les_deux', 4, { menager: ['genou'] })).filter((x) => x.motif === 'squat');
-    expect(d.some((x) => x.zone === 'lourd' && x.reculs > 0)).toBe(true);
+    expect(d.some((x) => x.zone === 'lourd' && x.series >= 3)).toBe(true);
     expect(programme('les_deux', 4, { menager: ['genou'] })).toEqual(programme('les_deux', 4));
   });
 

@@ -1275,7 +1275,7 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
 describe('193-2 — les familles jusqu’à la routine écrite', () => {
   const famille = (o) => bac(Object.assign({ generateur: Generateur }, o || {}));
 
-  test('Les deux 4 jours : chaque barre lourde porte sa zone, la grosse série est suivie de ses reculs, aucune charge', async () => {
+  test('Les deux 4 jours : chaque barre lourde porte sa zone, séries égales sans recul d’office (18/12/2026), aucune charge', async () => {
     const b = famille();
     await b.appel('ouvrirApercuProgramme()');
     await b.vue().surCreer();
@@ -1286,7 +1286,7 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     // option B : un accessoire à reps (hors tenue) porte la zone de ses reps, jamais Lourd ni Mix
     expect(lignes.filter((l) => !l.zone && l.exercise_slug && l.series).length).toBeLessThan(lignes.length);
     const series = [].concat.apply([], b.journal.series);
-    expect(series.some((s) => s.type_serie === 'recul')).toBe(true);
+    expect(series.some((s) => s.type_serie === 'recul')).toBe(false);
     expect(series.every((s) => s.charge_cible_kg === null)).toBe(true);
     // Un recul suit toujours une série de travail du même exercice (jamais en tête d'un exercice).
     Object.keys(b.journal.seriesDe).forEach((id) => {
@@ -1311,20 +1311,20 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
   });
 
-  test('le raccourci retire des reculs (jamais le dernier), jamais la grosse série ; la ligne écrite suit', async () => {
+  test('le raccourci retire des séries (jamais la dernière d\'une barre lourde) ; la ligne écrite suit', async () => {
     const plein = famille();
     await plein.appel('ouvrirApercuProgramme()');
     const court = famille({ profil: { temps_reponse: 'max', duree_seance_min: 40 } });
     await court.appel('ouvrirApercuProgramme()');
-    const reculs = (b) => [].concat.apply([], b.ctx.construit.routines.map((rt) => rt.exercices.map((x) => x.reculs || 0)));
-    const a = reculs(plein), c = reculs(court);
-    expect(c.reduce((x, y) => x + y, 0)).toBeLessThan(a.reduce((x, y) => x + y, 0));
+    const nb = (b) => [].concat.apply([], b.ctx.construit.routines.map((rt) => rt.exercices.map((x) => x.series || 0))).reduce((x, y) => x + y, 0);
+    expect(nb(court)).toBeLessThan(nb(plein));
     court.ctx.construit.routines.forEach((rt) => rt.exercices.forEach((x) => {
-      if (x.zone === 'lourd' && x.spec && x.spec.reculs) { expect(x.reculs).toBeGreaterThanOrEqual(1); expect(x.series).toBe(1); }
+      expect(x.reculs || 0).toBe(0);
+      if (x.zone === 'lourd') expect(x.series).toBeGreaterThanOrEqual(1);
     }));
     await court.vue().surCreer();
     const ecrites = [].concat.apply([], court.journal.series).filter((s) => s.type_serie === 'recul').length;
-    expect(ecrites).toBe(c.reduce((x, y) => x + y, 0));
+    expect(ecrites).toBe(0);
   });
 
   test('la PHASE : Les deux 4 jours créent UN bloc de 5 semaines, la dernière allégée, sur les barres lourdes, sans zone de bloc', async () => {
@@ -1372,18 +1372,19 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.ctx.construit).toBeNull();
   });
 
-  test('l’aperçu : « 1 × 4 · 2 reculs × 8 », la zone sous la ligne, les phrases de la famille dans la voix', async () => {
+  test('l’aperçu : « 3 × 4 », la zone sous la ligne, les phrases de la famille dans la voix', async () => {
     const b = famille();
     await b.appel('ouvrirApercuProgramme()');
     const v = b.vue();
     const haut = v.routines[0].exercices[0];
-    expect(haut.series).toBe('1\u00a0\u00d7\u00a04 \u00b7 2 reculs \u00d7 8');
+    expect(haut.series).toBe('3\u00a0\u00d7\u00a04');
     expect(haut.mentions).toEqual(['zone Lourd (3-5)']);
-    expect(v.routines[1].exercices[0].series).toBe('1\u00a0\u00d7\u00a04 \u00b7 2 reculs \u00d7 6');
+    expect(v.routines[1].exercices[0].series).toBe('3\u00a0\u00d7\u00a04');
     const bas = v.routines[3].exercices[0];
-    expect(bas.series).toBe('1\u00a0\u00d7\u00a04 \u00b7 2 reculs \u00d7 5');
+    expect(bas.series).toBe('3\u00a0\u00d7\u00a04');
     expect(v.voix.some((t) => /^Dans la semaine/.test(t))).toBe(true);
-    expect(v.voix.some((t) => /grosse série puis des reculs/.test(t))).toBe(true);
+    expect(v.voix.some((t) => /grosse série puis des reculs/.test(t))).toBe(false);
+    expect(v.voix.some((t) => /Chaque jour a sa zone/.test(t))).toBe(true);
     // le haut de l'aperçu d'avant (Muscle, Forme) ne change pas
     const m = famille({ profil: { objectif: 'muscle' } });
     await m.appel('ouvrirApercuProgramme()');

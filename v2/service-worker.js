@@ -409,7 +409,7 @@ async function activer() {
   await self.clients.claim();
 }
 
-const PAGES_PUBLIQUES = new Set(['/confidentialite', '/mentions-legales', '/sante', '/confidentialite.html', '/mentions-legales.html', '/sante.html']);
+const PAGES_PUBLIQUES = new Set(['/confidentialite', '/mentions-legales', '/sante', '/suppression-compte', '/confidentialite.html', '/mentions-legales.html', '/sante.html', '/suppression-compte.html']);
 
 // ── Le gestionnaire de requêtes ─────────────────────────────────────────────
 function repondre(event) {

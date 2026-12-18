@@ -90,6 +90,18 @@
     return out;
   }
 
+  // 18/12/2026 — deux voies : dans l'app, ou par un message. Le délai est celui du RGPD (art. 12, un mois au plus).
+  function suppressionDuCompte() {
+    // Le contact n'est JAMAIS recopié ici : il vit dans « Mentions légales » (`CONTACT`), une seule source.
+    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales (/mentions-legales), avec la phrase « Supprime mon compte TrainHub ». Nous le supprimons et nous te répondons, dans un mois au plus.';
+    return [
+      { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
+      { titre: 'Sans l’app', texte: voie2 },
+      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
+      { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : Profil › Mon compte › Exporter mes données. Une fois le compte supprimé, rien ne peut être rendu.' }
+    ];
+  }
+
   // Une page : { cle, titre, blocs: [{ titre?, texte }] }
   function pages() {
     var mentions = [
@@ -138,13 +150,20 @@
     ];
   }
 
+  // 18/12/2026 — les pages qui n'existent QUE sur le web : la suppression du compte (exigée par le Play Store : une adresse
+  // web, sans réinstaller l'app). Dans l'app, ce geste a déjà son bouton (Profil, tout en bas) : la page n'entre donc pas dans
+  // `pages()` (Profil › À propos). Le contact n'y est pas recopié : elle renvoie aux mentions légales, où vit `CONTACT`.
+  function pagesDuWebSeulement() {
+    return [{ cle: 'suppression', titre: 'Supprimer ton compte', blocs: suppressionDuCompte() }];
+  }
+
   function page(cle) {
-    var l = pages();
+    var l = pages().concat(pagesDuWebSeulement());
     for (var i = 0; i < l.length; i++) if (l[i].cle === cle) return l[i];
     return null;
   }
 
-  var api = { pages: pages, page: page, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
+  var api = { pages: pages, pagesDuWebSeulement: pagesDuWebSeulement, page: page, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
               CONTACT: CONTACT, GARMIN_OUVERT: GARMIN_OUVERT, AGE_MINIMUM: AGE_MINIMUM, SANTE: SANTE, LICENCE_SILHOUETTES: LICENCE_SILHOUETTES,
               LICENCE_THREE: LICENCE_THREE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -68,10 +68,12 @@ const PAGE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
         const f = document.querySelector('.fen.feuille').getBoundingClientRect();
         const rects = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, d: r.right, b: r.bottom }; };
         const disques = [...document.querySelectorAll('.dq-disque')].map((d) => {
-          const txt = d.textContent, r = rects(d);
+          const petit = d.classList.contains('dq-petit');
+          // 227 : le chiffre d'un petit disque est un <span> posé au-dessus ou en dessous ; les autres l'écrivent dedans.
+          const txt = petit ? '' : d.textContent, r = rects(d), gros = petit ? d.querySelector('.dq-petit-chiffre') : d;
           let chiffre = null;
-          if (txt) { const g = document.createRange(); g.selectNodeContents(d); const t = g.getBoundingClientRect(); chiffre = { x: t.left, d: t.right, y: t.top, b: t.bottom }; }
-          return { txt, titre: d.title, r, chiffre, sw: d.scrollWidth, cw: d.clientWidth };
+          if (gros && gros.textContent) { const g = document.createRange(); g.selectNodeContents(gros); const t = g.getBoundingClientRect(); chiffre = { x: t.left, d: t.right, y: t.top, b: t.bottom }; }
+          return { txt, petit, vu: gros ? gros.textContent : '', titre: d.title, r, chiffre, sw: d.scrollWidth, cw: d.clientWidth };
         });
         const barre = document.querySelector('.dq-barre'), bout = document.querySelector('.dq-bout');
         const puces = [...document.querySelectorAll('.dq-disques-puces .q-puce')].map((p) => [p.textContent, p.classList.contains('absent'), getComputedStyle(p).textDecorationLine]);
@@ -83,14 +85,17 @@ const PAGE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
       let disjoints = true;
       for (let i = 0; i < ch.length; i++) {
         if (ch[i].chiffre.x < mesure.feuille.x - 0.5 || ch[i].chiffre.d > mesure.feuille.d + 0.5) disjoints = false;
-        if (ch[i].chiffre.x < ch[i].r.x - 0.5 || ch[i].chiffre.d > ch[i].r.d + 0.5 || ch[i].sw > ch[i].cw) disjoints = false;   // dans SON disque
-        if (i && ch[i].chiffre.x < ch[i - 1].chiffre.d - 0.5) disjoints = false;
+        if (!ch[i].petit && (ch[i].chiffre.x < ch[i].r.x - 0.5 || ch[i].chiffre.d > ch[i].r.d + 0.5 || ch[i].sw > ch[i].cw)) disjoints = false;   // dans SON disque (un petit : au-dessus ou en dessous)
+        for (let j = 0; j < i; j++) {   // rectangles disjoints (les petits disques sont posés sur deux niveaux : x ET y comptent)
+          const a = ch[i].chiffre, b = ch[j].chiffre;
+          if (a.x < b.d - 0.5 && b.x < a.d - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5) disjoints = false;
+        }
       }
       ok(largeur + ' px — les chiffres sont dans leur disque, disjoints et dans la feuille', disjoints && ch.length >= 5, JSON.stringify(ch.map((d) => [d.txt, d.chiffre, d.r.w])));
       ok(largeur + ' px — la barre tient dans la feuille (bout ≤ bord)', mesure.boutD <= mesure.feuille.d + 0.5, mesure.boutD + ' / ' + mesure.feuille.d);
       ok(largeur + ' px — aucun défilement horizontal de la page', mesure.sw <= mesure.iw, mesure.sw + ' / ' + mesure.iw);
       ok(largeur + ' px — une puce de disque absente se lit « absent », barrée', mesure.puces.length === 2 && mesure.puces[0][0].includes('absent') && mesure.puces[0][2].includes('line-through') && !mesure.puces[1][0].includes('absent'), JSON.stringify(mesure.puces));
-      ok(largeur + ' px — un petit disque garde son chiffre (title), sans le dessiner dedans', mesure.disques.filter((d) => !d.txt).every((d) => d.titre));
+      ok(largeur + ' px — un petit disque garde son chiffre (title), sans le dessiner dedans', mesure.disques.filter((d) => d.petit).length >= 2 && mesure.disques.filter((d) => d.petit).every((d) => d.titre && !d.txt && d.vu));
       // 3. LE CÂBLAGE DE LA FEUILLE (comme `rendreFeuilleDisques` d'app.js) : griser le 25 depuis la feuille la RECALCULE.
       const cycle = await page.evaluate(() => {
         const R = window.THRendu, M = window.THMoteur, P = window.THProfil, c = document.getElementById('feuille-contenu');

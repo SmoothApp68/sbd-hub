@@ -105,3 +105,9 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
     expect(s).toMatch(/Horloge\.scriptNavigateur\(Horloge\.DECALAGE\)/);
   });
 });
+
+describe('un banc écrit est joué par tout.js', () => {
+  test.each(['feuilles-215.js', 'activites-225.js'])('%s', (f) => {
+    expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");
+  });
+});

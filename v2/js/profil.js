@@ -404,6 +404,11 @@
     var liste = noms.length === 1 ? 'ton ' + noms[0] : 'ton ' + noms.slice(0, -1).join(', ton ') + ' et ton ' + noms[noms.length - 1];
     return liste.charAt(0).toUpperCase() + liste.slice(1) + (noms.length === 1 ? ' n’a pas monté' : ' n’ont pas monté') + ' depuis 6 semaines.';
   }
+  // 18/12/2026 (décision d'Aurélien du 17/12, T02 Q1, M07 §6) — la phrase des premiers gains, dite UNE fois : au récap de la PREMIÈRE séance
+  // d'un débutant (« une fois » se lit dans les faits, jamais dans une colonne : la première séance ne se refait pas). Un fait et sa suite,
+  // aucune promesse (Škarabot 2021 : « thought to be primarily » nerveux ; rien sur le miroir ni sur la masse). Qui n'est pas débutant : rien.
+  var PHRASE_PREMIERS_GAINS = 'Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste.';
+  function phraseDesPremiersGains(profil) { return estDebutant(profil) ? PHRASE_PREMIERS_GAINS : null; }
   var PHRASE_DEBUTANT_FIN = 'Le coach monte maintenant selon ta zone et ta réserve.';
   // L'annonce de l'accueil (écran A). `a` : `{ de, vers, premiere, precoce, barres }`. Rien n'est calculé : des phrases.
   function annonceDeNiveau(a) {
@@ -2703,7 +2708,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

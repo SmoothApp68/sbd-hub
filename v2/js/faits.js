@@ -1038,6 +1038,8 @@
       };
       return {
         id: seance.id,
+        // La première séance du compte : aucune autre séance n'existe (un import compte). Un fait, lu par la phrase des premiers gains.
+        premiere: (c.seances || []).every(function (x) { return x.id === seance.id; }),
         titre: seance.titre || null,
         debut: seance.debut,
         fin: seance.fin || null,

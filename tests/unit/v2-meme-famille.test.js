@@ -78,7 +78,7 @@ function bac(exercices, opts) {
   const o = opts || {};
   const appels = [];
   const ctx = {
-    Profil, Modele, Seance,
+    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance,
     profil: Object.assign({ materiel: null, exercices_ecartes: null }, o.profil || {}),
     local: { exercices: exercices },
     seance: { exercices: (o.seance || ['base']).map((s) => ({ exercise_slug: s, series: [] })) },

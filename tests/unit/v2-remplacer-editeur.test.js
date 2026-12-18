@@ -196,7 +196,7 @@ function bac(options) {
     intentionCatalogue: { apres: null, remplace: null },
     faitsDuCatalogue: null, contexteDuCatalogue: null, construit: null,
     seance: null, vues: { seance: { hidden: true } },
-    faits: { seancesParExercice: () => ({}) }, corpus: () => ({})
+    faits: { seancesParExercice: () => ({}), remplacementsDe: () => ({}) }, corpus: () => ({})
   };
   vm.createContext(ctx);
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));

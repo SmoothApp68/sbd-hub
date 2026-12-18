@@ -8204,13 +8204,15 @@
     });
     var champ = el('textarea', 'retour-texte'); champ.id = 'retour-texte'; champ.maxLength = vue.longueurMax || 2000;
     champ.placeholder = P.placeholder; champ.value = vue.texte || '';
-    champ.addEventListener('input', function () { vue.surTexte(champ.value); });
+    var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
+    // « Envoyer » suit ce qui est tapé : la feuille n'est pas redessinée à chaque lettre (le clavier se fermerait).
+    function majEnvoyer() { env.disabled = !vue.choisie || !champ.value.trim() || vue.etat === 'envoi'; }
+    champ.addEventListener('input', function () { vue.surTexte(champ.value); majEnvoyer(); });
     cible.appendChild(champ);
     cible.appendChild(el('p', 'feuille-aide', P.signaler));
     cible.appendChild(el('p', 'feuille-aide', P.joint));
     if (vue.message) cible.appendChild(el('p', 'feuille-aide s-erreur', vue.message));
-    var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
-    env.disabled = !vue.choisie || !(vue.texte || '').trim() || vue.etat === 'envoi';
+    majEnvoyer();
     env.addEventListener('click', vue.surEnvoyer);
     cible.appendChild(env);
     return cible;
@@ -11069,7 +11071,7 @@
   function plafondJeu(x) { return Math.max(0, Math.ceil(x - 1e-9)); }
   function libelleMuscleJeu(cle) {
     if (cle === 'cardio') return 'Cardio';
-    var z = (racine.THSemaine.ZONES_LARGES || []).filter(function (x) { return x.cle === cle; })[0];
+    var z = (racine.THSemaine.ZONES || []).filter(function (x) { return x.cle === cle; })[0];
     return z ? z.libelle : cle;
   }
   // La couleur d'un niveau : global gris < 25, bleu 25–49, violet 50–74, or ≥ 75 ; muscle gris < 10, bleu 10–29,

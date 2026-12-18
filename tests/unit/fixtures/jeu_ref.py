@@ -13,19 +13,21 @@ import json, math, re, sys, datetime as dt
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo('Europe/Paris')
-ZONES = [('jambes', ['quadriceps', 'ischio_jambiers', 'fessiers', 'mollets', 'adducteurs', 'abducteurs']),
+ZONES = [('quadriceps', ['quadriceps', 'adducteurs']),                       # les HUIT groupes de `Semaine.ZONES` (17/12/2026), dans son ordre
+         ('fessiers_ischios', ['fessiers', 'ischio_jambiers', 'abducteurs']),
+         ('mollets', ['mollets']),
          ('dos', ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos']),
-         ('bras', ['biceps', 'triceps', 'avant_bras']),
-         ('epaules', ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur']),
          ('poitrine', ['pectoraux']),
+         ('epaules', ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur']),
+         ('bras', ['biceps', 'triceps', 'avant_bras']),
          ('tronc', ['abdominaux'])]
 ZONE_DE = {m: z for z, ms in ZONES for m in ms}
-MUSCLES = ['poitrine', 'dos', 'epaules', 'bras', 'jambes', 'tronc', 'cardio']
+MUSCLES = [z for z, _ in ZONES] + ['cardio']
 PLAFOND_MUSCLE, COUT, NIVEAU_MAX_MUSCLE = 7500, 3, 50
 XP_RECORD, XP_SEMAINE, POIDS_XP = 20, 165, 0.5
-PLAFOND = 7 * PLAFOND_MUSCLE + POIDS_XP * 40000          # 72 500
-K = PLAFOND / 10000                                       # 7,25
-OMEGA = PLAFOND / 10                                      # 7 250
+PLAFOND = 9 * PLAFOND_MUSCLE + POIDS_XP * 40000          # 87 500
+K = PLAFOND / 10000                                       # 8,75
+OMEGA = PLAFOND / 10                                      # 8 750
 POINTS = {'c': 10, 'r': 25, 'e': 50, 'm': 100}
 RANG = {'c': 0, 'r': 1, 'e': 2, 'm': 3}
 RANDO, SORTIE_M = 'randonnee', 20000

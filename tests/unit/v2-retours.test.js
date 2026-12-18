@@ -65,3 +65,32 @@ describe('la feuille et les portes', () => {
     expect(R.PHRASES.joint).toMatch(/santé/);
   });
 });
+
+describe('la feuille : « Envoyer » suit ce qui est tapé', () => {
+  require('../../v2/js/modele.js');
+  require('../../v2/js/rendu.js');
+  function feuille(choisie, texte) {
+    const cible = document.createElement('div');
+    window.THRendu.rendreFeuilleRetour(cible, {
+      phrases: R.PHRASES, categories: R.CATEGORIES, choisie, texte, etat: 'saisie', message: null,
+      surChoisir() {}, surTexte() {}, surEnvoyer() {}, surFermer() {}
+    });
+    return cible;
+  }
+  test('catégorie choisie PUIS texte tapé : le bouton s’allume sans redessiner', () => {
+    const c = feuille('bug', '');
+    const bouton = c.querySelector('#retour-envoyer'), champ = c.querySelector('#retour-texte');
+    expect(bouton.disabled).toBe(true);
+    champ.value = 'ça plante'; champ.dispatchEvent(new window.Event('input'));
+    expect(bouton.disabled).toBe(false);
+    champ.value = '   '; champ.dispatchEvent(new window.Event('input'));
+    expect(bouton.disabled).toBe(true);
+  });
+  test('sans catégorie, le bouton reste éteint même avec du texte', () => {
+    const c = feuille(null, 'bonjour');
+    expect(c.querySelector('#retour-envoyer').disabled).toBe(true);
+  });
+  test('brouillon repris : texte et catégorie présents, bouton allumé', () => {
+    expect(feuille('idee', 'une idée').querySelector('#retour-envoyer').disabled).toBe(false);
+  });
+});

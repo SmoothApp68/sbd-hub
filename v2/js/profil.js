@@ -1378,13 +1378,8 @@
   function prioritesDe(profil) {
     var l = profil && profil.priorites;
     if (!Array.isArray(l)) return [];
-    // Une priorité écrite avant les huit groupes (« jambes ») se LIT comme ses groupes d'aujourd'hui ; la base n'est jamais réécrite.
     var out = [];
-    l.forEach(function (x) {
-      if (typeof x !== 'string') return;
-      var fils = ((racine.THSemaine && racine.THSemaine.ZONES) || []).filter(function (z) { return z.large === x && z.cle !== x; });
-      (fils.length ? fils.map(function (z) { return z.cle; }) : [x]).forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); });
-    });
+    l.forEach(function (x) { if (typeof x === 'string' && out.indexOf(x) < 0) out.push(x); });
     return out;
   }
 

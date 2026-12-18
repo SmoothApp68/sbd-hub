@@ -9315,7 +9315,6 @@
       prudence: prudenceDeLaSeance(),
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
       habituelles: seance.habituelles || null,
-      // 187 (A4) — les zones à ménager que charge chaque exercice de la séance, et la zone que la personne a choisie.
       // MOTEUR §14.6 (49-U16) — la règle de volume, gelée pour la séance.
       volume: volumeDeDemo(volumeDeLaSeance(), catalogue),
       catalogue: catalogue,
@@ -9380,7 +9379,7 @@
       // raccourcie et les exercices retirés, pour I32.
       raccourci: seance.raccourcie || null,
       // 194-1 (MOTEUR §9.31) — la mobilité : les zones raides du profil (`null` : pas répondu, `[]` : aucune), les minutes de la semaine par
-      // zone (un fait de `faits.js`) et les zones à ménager du profil. Le plan décide du bloc ; il ne relit rien.
+      // zone (un fait de `faits.js`). Le plan décide du bloc ; il ne relit rien.
       zonesRaides: Array.isArray(profil && profil.zones_raides) ? profil.zones_raides : null,
       // 197 (MOTEUR §9.36) — 65 ans et plus (`true`), moins (`false`) ou inconnu (`null`) : le plan pose la consigne de puissance, il ne relit pas le profil.
       plus65: Profil.plus65DuProfil(profil, new Date(instantDuCalcul())),
@@ -21078,7 +21077,7 @@
           sectionParlerAuCoach()
         ]),
         dansLeGroupe('Mon programme', [
-          // 60-4 (ECRAN-PROFIL §4 bis) — le programme construit : la zone à ménager, les exercices écartés (la ligne
+          // 60-4 (ECRAN-PROFIL §4 bis) — le programme construit : les exercices écartés (la ligne
           // s'efface quand il n'y en a plus), « Refaire mon programme ».
           { titre: 'CE QUE JE FAIS', lignes: [
             ligneChoix('materiel', 'Matériel'),

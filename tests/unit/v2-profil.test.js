@@ -353,33 +353,6 @@ describe('les bornes doublées de la base', () => {
   });
 });
 
-// ── TEST 6 (sa moitié pure) — ce qui reste à renseigner ────────────────────
-describe('test 6 — un profil vide est un ÉTAT, pas une erreur', () => {
-  test('un profil neuf a six champs à renseigner', () => {
-    expect(Profil.manquants({})).toEqual(Profil.A_RENSEIGNER);
-  });
-
-  // ⚠️ LES NOT NULL N'Y FIGURENT PAS. `sexe` et `intention` ont un DÉFAUT en
-  // base : ils ne peuvent pas manquer. Les compter comme « à renseigner »
-  // afficherait un manque qui n'existe pas. Et ce qui n'est plus demandé
-  // (60-1) ne manque pas non plus.
-  test('ce qui a un défaut en base, ou n’est plus demandé, n’est jamais « manquant »', () => {
-    ['sexe', 'intention', 'mode_entrainement', 'unites', 'niveau_declare', 'jours_vises']
-      .forEach((c) => expect(Profil.A_RENSEIGNER).not.toContain(c));
-  });
-
-  test('un champ rempli sort de la liste', () => {
-    expect(Profil.manquants({ taille_cm: 182 })).not.toContain('taille_cm');
-  });
-
-  // Une chaîne vide et un tableau vide sont des champs vides, pas des valeurs.
-  test('« » et [] comptent comme vides', () => {
-    expect(Profil.manquants({ materiel: '' })).toContain('materiel');
-    expect(Profil.manquants({ anciennete: [] })).toContain('anciennete');
-  });
-});
-
-
 // ── MOTEUR §9.8 — LE RÉGLAGE DE RYTHME (48b-4) ─────────────────────────────
 describe('le réglage de rythme — une seule table, et la garde d’écriture', () => {
   test('la garde blanche laisse passer `rythme_progression`', () => {

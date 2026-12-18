@@ -79,25 +79,21 @@ describe('133 — le jeu : les minutes de cardio', () => {
 describe('133 — le résumé d’une séance (le journal)', () => {
   const resume = (slug, champs) => Modele.resumerSeance({ id: 'S', titre: 'Séance', debut: '2026-10-21T17:00:00Z' },
     [serie(slug, champs), serie(slug, champs)], CATALOGUE);
-  const carte = (rs) => {
-    const cible = document.createElement('div');
-    window.THRendu.rendreListeSeances(cible, [rs], () => {});
-    return { classe: cible.querySelector('.seance').className, meta: cible.querySelector('.seance-meta').textContent };
-  };
+  const carte = (rs) => ({ meta: window.THRendu.metaDeSeance(rs) });
   test('des étirements seuls : une séance ordinaire, résumée par ses exercices et sa durée, jamais « 0 série »', () => {
     const rs = resume('chien_tete_en_bas', DIX_MIN);
     expect(rs.estSortie).toBe(false);
     expect(rs.apercu.tete.map((e) => e.slug)).toEqual(['chien_tete_en_bas']);
-    expect(carte(rs)).toEqual({ classe: 'seance', meta: '1 exercice · 20 min' });
+    expect(carte(rs)).toEqual({ meta: '1 exercice · 20 min' });
   });
   test('du gainage seul, du L-sit seul : des séances ordinaires, avec leurs séries de travail', () => {
-    expect(carte(resume('gainage', DIX_MIN))).toEqual({ classe: 'seance', meta: '1 exercice · 2 séries de travail' });
-    expect(carte(resume('l_sit', DIX_MIN))).toEqual({ classe: 'seance', meta: '1 exercice · 2 séries de travail' });
+    expect(carte(resume('gainage', DIX_MIN))).toEqual({ meta: '1 exercice · 2 séries de travail' });
+    expect(carte(resume('l_sit', DIX_MIN))).toEqual({ meta: '1 exercice · 2 séries de travail' });
   });
   test('une randonnée : toujours une sortie, en distance et en durée', () => {
     const rs = resume('randonnee', RANDO_SERIE);
     expect(rs.estSortie).toBe(true);
-    expect(carte(rs).classe).toBe('seance sortie');
+    expect(carte(rs).meta).toBe(window.THRendu.resumeSortie(rs));
   });
 });
 

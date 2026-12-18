@@ -27,3 +27,15 @@ describe('les mutations de banc s’appliquent toutes', () => {
     });
   });
 });
+
+describe('les mutations du banc de rejeu du fil s’appliquent toutes', () => {
+  test('mutations.json (fichiers relatifs à v2/js)', () => {
+    const mutations = JSON.parse(fs.readFileSync(path.join(RACINE, 'v2-atelier', 'banc', 'rejeu-fil', 'mutations.json'), 'utf8'));
+    const perimees = mutations.filter((m) => {
+      const chemin = path.join(RACINE, 'v2', 'js', m.fichier);
+      const texte = fs.existsSync(chemin) ? fs.readFileSync(chemin, 'utf8') : '';
+      return texte.split(m.ancien).length - 1 !== 1;
+    }).map((m) => m.nom);
+    expect(perimees).toEqual([]);
+  });
+});

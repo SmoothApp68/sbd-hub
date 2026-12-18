@@ -764,23 +764,6 @@
     return n + ' an' + (n > 1 ? 's' : '');
   }
 
-  // ── Ce qui reste à renseigner ────────────────────────────────────────────
-  //
-  // ⚠️ CE N'EST PAS UNE VALIDATION. Aucun de ces champs n'est obligatoire, et
-  // aucun écran ne se bloque dessus : « un profil incomplet n'est pas une
-  // erreur, c'est un état » (§4). La liste sert à DIRE combien il en reste,
-  // une fois, sur l'écran d'accueil d'un compte neuf.
-  //
-  // `sexe` et `intention` sont NOT NULL avec un défaut en base : ils ne peuvent
-  // pas manquer, donc ils n'y figurent pas.
-  var A_RENSEIGNER = ['materiel', 'anciennete', 'taille_cm',
-                      'date_naissance', 'seances_par_semaine', 'duree_seance_min'];
-
-  function vide(v) {
-    if (v === null || v === undefined || v === '') return true;
-    return Array.isArray(v) && v.length === 0;
-  }
-
   // ── LE QUESTIONNAIRE EST UNE RÈGLE DE ROUTAGE (ECRAN-PROFIL §4 bis) ──────
   //
   // 60-2a — IL REMPLACE L'ANCIENNE RÈGLE (`doitOuvrirProfil`, retirée). Ce n'est plus `onboarding_completed`
@@ -814,11 +797,6 @@
   function questionnaireAFaire(profil) {
     return !!profil && Object.prototype.hasOwnProperty.call(profil, 'questionnaire_fait_le') &&
       profil.questionnaire_fait_le === null;
-  }
-
-  function manquants(profil) {
-    var p = profil || {};
-    return A_RENSEIGNER.filter(function (c) { return vide(p[c]); });
   }
 
   // ── Ce qu'on a le DROIT d'écrire ─────────────────────────────────────────
@@ -1282,14 +1260,13 @@
     return dansLaListe(VOLUMES, v) ? v : null;
   }
 
-  // ── LE PROGRAMME CONSTRUIT : zones à ménager, exercices écartés, dossier (60-4) ──
+  // ── LE PROGRAMME CONSTRUIT : exercices écartés, dossier (60-4) ──
   //
   // 11/12/2026 — LA ZONE À MÉNAGER N'EXISTE PLUS (décision d'Aurélien) : la colonne `profiles.zones_a_menager` et son CHECK restent en base, ignorés ; le code
   // ne la lit ni ne l'écrit.
 
   // ── 194-1 — LES ZONES RAIDES (`profiles.zones_raides`, v2_124) : celles où la personne manque d'amplitude ──────────────────────────
-  // Six clés, celles du CHECK de la base ET de la table du moteur (`Moteur.ZONES_RAIDES`, un test les rapproche). Contrairement aux
-  // zones à ménager, « aucune » EST une réponse : `{}` (la liste vide), distincte de `NULL` (pas répondu).
+  // Six clés, celles du CHECK de la base ET de la table du moteur (`Moteur.ZONES_RAIDES`, un test les rapproche). « aucune » EST une réponse : `{}` (la liste vide), distincte de `NULL` (pas répondu).
   var ZONES_RAIDES = [
     { cle: 'chevilles', libelle: 'Chevilles' },
     { cle: 'hanches', libelle: 'Hanches' },
@@ -1681,10 +1658,10 @@
 
   // ══ LE PROGRAMME CONSTRUIT, AU PROFIL (60-4, ECRAN-PROFIL §4 bis, G10) ════════
   //
-  // Trois lignes dans la section du matériel : « Zone à ménager » (une feuille à puces), « Exercices écartés » (la
+  // Trois lignes dans la section du matériel : « Exercices écartés » (la
   // liste, « Reprendre » sur chacun ; vide : la ligne ne s'affiche pas) et « Refaire mon programme » (les deux
   // questions de l'écran 8b, puis l'aperçu ; un NOUVEAU dossier, l'ancien reste). Chaque phrase dit ce qui est
-  // branché : le programme construit lit la zone et les écartés, rien d'autre.
+  // branché : le programme construit lit les écartés, rien d'autre.
   var PHRASE_ECARTES = 'Un exercice écarté n\u2019est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.';
   var PHRASE_REFAIRE = 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.';
 
@@ -2636,7 +2613,7 @@
     comptePrive: comptePrive,
     BILANS_ANNONCES_MAX: BILANS_ANNONCES_MAX, bilansAnnonces: bilansAnnonces, ajouterBilansAnnonces: ajouterBilansAnnonces,
     PSEUDO_MIN: PSEUDO_MIN, PSEUDO_MAX: PSEUDO_MAX, MDP_MIN: MDP_MIN,
-    CHAMPS_ECRITS: CHAMPS_ECRITS, A_RENSEIGNER: A_RENSEIGNER,
+    CHAMPS_ECRITS: CHAMPS_ECRITS,
     EQUIPEMENTS: EQUIPEMENTS, LIBELLES_EQUIPEMENT: LIBELLES_EQUIPEMENT, libelleEquipement: libelleEquipement, equipementDit: equipementDit,
     equipementsDe: equipementsDe, estHorsMateriel: estHorsMateriel,
     rangerParMateriel: rangerParMateriel,
@@ -2646,7 +2623,6 @@
     sousTitre: sousTitre,
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
-    manquants: manquants,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, AIDE_ENTRETIEN: AIDE_ENTRETIEN,
     departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe,

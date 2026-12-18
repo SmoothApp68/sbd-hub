@@ -13,6 +13,8 @@ require('../../v2/js/semaine.js');
 require('../../v2/js/moteur.js');
 const G = require('../../v2/js/generateur.js');
 const D = require('../../v2/js/deraille.js');
+// Le geste d'une personne, comme l'écrit l'app : les lignes de `semaine_choix` relues en état de la semaine (`lignesDuChoix` puis `etatDepuisLignes`).
+const decider = (carte, cle, jour) => D.etatDepuisLignes(D.lignesDuChoix(carte, cle, jour, 'u1', jour + 'T10:00:00.000Z'), jour);
 
 const CAT = {
   couche: { nom: 'Développé Couché (Barre)', muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps', 'deltoide_anterieur'], muscles_stabilisateurs: [] },
@@ -69,7 +71,7 @@ describe('un jour manqué en début de semaine (Jambes mardi, ouverture mercredi
     expect(r.ajouts[0].exercice.series.length).toBe(3);
   });
   test('décider « Jambes aujourd’hui » : la question n’est plus posée ; la bande montre la semaine décalée', () => {
-    const etat = D.decider(null, c, 'decaler', '2026-10-14');
+    const etat = decider(c, 'decaler', '2026-10-14');
     expect(D.semaineQuiDeraille(Object.assign({}, e, { etat }))).toBeNull();
     expect(D.bandeDeLaSemaine(e.routines, etat, '2026-10-14').map((j) => j.routine))
       .toEqual(['Push', null, 'Jambes', 'Pull', 'Push', 'Jambes', null]);
@@ -80,20 +82,20 @@ describe('un jour manqué en début de semaine (Jambes mardi, ouverture mercredi
     expect(D.semaineQuiDeraille(vendredi).titre).toBe('Il reste Pull à placer cette semaine.');
   });
   test('décider « Garder Pull » est respecté : plus de question pour mardi', () => {
-    const etat = D.decider(null, c, 'garder', '2026-10-14');
+    const etat = decider(c, 'garder', '2026-10-14');
     expect(D.semaineQuiDeraille(Object.assign({}, e, { etat }))).toBeNull();
     expect(etat.planning).toBeNull();
     expect(etat.ajouts).toEqual([]);
   });
   test('décider « Répartir » : le leg curl s’ajoute à Pull, aujourd’hui seulement, avec sa mention', () => {
-    const etat = D.decider(null, c, 'repartir', '2026-10-14');
+    const etat = decider(c, 'repartir', '2026-10-14');
     const a = D.ajoutsDuJour(etat, 'r-pull', '2026-10-14');
     expect(a.map((x) => [x.exercice.exercise_slug, x.mention])).toEqual([['legcurl', 'vient de Jambes']]);
     expect(D.ajoutsDuJour(etat, 'r-pull', '2026-10-21')).toEqual([]);   // la semaine suivante : rien
     expect(D.ajoutsDuJour(etat, 'r-push', '2026-10-14')).toEqual([]);
   });
   test('27/11 — aucune phrase de la carte, de la trace ni de la mention ne nomme un jour passé ni « manqué »', () => {
-    const etat = D.decider(null, c, 'repartir', '2026-10-14');
+    const etat = decider(c, 'repartir', '2026-10-14');
     const dites = [c.titre, c.pourquoi, c.choix.map((x) => x.libelle).join(' '),
       D.ajoutsDuJour(etat, 'r-pull', '2026-10-14').map((a) => a.mention).join(' ')].join(' ');
     expect(dites).not.toMatch(/manqu|pas eu lieu|mardi/i);
@@ -155,12 +157,12 @@ describe('un jour manqué en fin de semaine (Push vendredi, ouverture samedi)', 
     expect(c.phrase).not.toMatch(/habitude/);
   });
   test('« Non merci » : plus rien cette semaine ; « Ajouter » : l’exercice part dans Jambes aujourd’hui', () => {
-    expect(D.semaineQuiDeraille(Object.assign({}, e, { etat: D.decider(null, c, 'non', '2026-10-17') }))).toBeNull();
+    expect(D.semaineQuiDeraille(Object.assign({}, e, { etat: decider(c, 'non', '2026-10-17') }))).toBeNull();
     // Audit du 16/10/2026, 01 #10 — UNE carte de fin, que la vraie fin de semaine et le repli (ni décalage ni
     // répartition) lisent : la phrase aux deux chiffres n'est écrite qu'une fois.
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/deraille.js'), 'utf8');
     expect([src.split(' à la fin de ').length - 1, src.split('ton programme en prévoit').length - 1]).toEqual([1, 1]);
-    const etat = D.decider(null, c, 'ajouter', '2026-10-17');
+    const etat = decider(c, 'ajouter', '2026-10-17');
     expect(D.ajoutsDuJour(etat, 'r-jambes', '2026-10-17').map((a) => a.mention)).toEqual(['vient de Push']);
   });
 });
@@ -171,7 +173,7 @@ describe('deux jours manqués (Jambes mardi, Pull mercredi ; ouverture jeudi)', 
   test('une seule question, sur le muscle le plus en retard sur le programme (Jambes : fessiers 14 prévues, 0 faites)', () => {
     expect(c.titre).toBe('Il reste Jambes à placer cette semaine.');
     expect(c.cles.sort()).toEqual(['r-jambes@2', 'r-pull@3']);
-    expect(D.semaineQuiDeraille(Object.assign({}, e, { etat: D.decider(null, c, 'garder', '2026-10-15') }))).toBeNull();
+    expect(D.semaineQuiDeraille(Object.assign({}, e, { etat: decider(c, 'garder', '2026-10-15') }))).toBeNull();
   });
 });
 
@@ -208,7 +210,7 @@ describe('rien n’est reporté à la semaine suivante ; le bloc garde son calen
   test('un programme à cycles : le décalage ne touche qu’au jour des routines (aucun bloc, aucune date de bloc dans la sortie)', () => {
     const e = entree({ jour: '2026-10-14', seances: [fait('2026-10-12', 'r-push', ['couche'])], bloc: { debut: '2026-10-12', semaines: 4 } });
     const c = D.semaineQuiDeraille(e);
-    const etat = D.decider(null, c, 'decaler', '2026-10-14');
+    const etat = decider(c, 'decaler', '2026-10-14');
     expect(Object.keys(etat).sort()).toEqual(['ajouts', 'lundi', 'planning', 'questions']);
     expect(etat.planning.every((p) => p.jour >= 1 && p.jour <= 7)).toBe(true);
   });

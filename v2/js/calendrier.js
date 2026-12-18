@@ -33,11 +33,6 @@
     return jourLocal(d.getFullYear(), d.getMonth(), d.getDate() - racine.THModele.rangDansLaSemaine(d));
   }
 
-  function memeJour(a, b) {
-    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() &&
-           a.getDate() === b.getDate();
-  }
-
   // Compte des séances par jour, en heure LOCALE : `debut` est un timestamptz,
   // et le lire en UTC décalerait une séance du soir au lendemain.
   function compterParJour(seances) {
@@ -78,34 +73,16 @@
     return { annee: annee, mois: mois, libelle: MOIS()[mois] + ' ' + annee, lignes: lignes };
   }
 
-  // Le jour touché ne sert qu'à désigner sa ligne : on rend le lundi.
-  function semaineDuJour(date) {
-    var d = date instanceof Date ? date : new Date(date);
-    if (isNaN(d.getTime())) return null;
-    return lundiDe(d);
-  }
-
   function decalerMois(annee, mois, n) {
     var d = jourLocal(annee, mois + n, 1);
     return { annee: d.getFullYear(), mois: d.getMonth() };
-  }
-
-  // La ligne qui contient une semaine donnée, pour la marquer sélectionnée.
-  function ligneDeLaSemaine(grille, lundi) {
-    if (!grille || !(lundi instanceof Date)) return -1;
-    for (var i = 0; i < grille.lignes.length; i++) {
-      if (memeJour(grille.lignes[i].lundi, lundi)) return i;
-    }
-    return -1;
   }
 
   var api = {
     get MOIS() { return MOIS(); },
     LIGNES: LIGNES,
     grilleMois: grilleMois,
-    semaineDuJour: semaineDuJour,
-    decalerMois: decalerMois,
-    ligneDeLaSemaine: ligneDeLaSemaine
+    decalerMois: decalerMois
   };
 
   racine.THCalendrier = api;

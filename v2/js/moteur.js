@@ -9289,15 +9289,14 @@
   }
 
   // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS
-  // LÉGÈRES ? ». Le coach n'écrit plus aucun recul : il le PROPOSE, sur une barre d'une routine, à qui le fiche de spécialité le permet (`reculs`) et que rien ne
+  // LÉGÈRES ? ». Le coach n'écrit plus aucun recul : il le PROPOSE, sur une barre d'une routine, à qui la fiche de spécialité le permet (`reculs`) et que rien ne
   // protège (ni débutant, ni 65 ans et plus, ni Forme). UNE fonction pure : l'état de l'exercice (`propose`, `en_place`, ou `null` : aucune carte), les mots, la reco du
   // coach SELON LE PROFIL (la règle d'Aurélien : sur chaque choix de coaching, l'écran montre la reco du coach), et les reps des séries légères (le HAUT de la zone
   // au-dessus de celle de la grosse série : Lourd → Mix, Mix → Hypertrophie, jamais une table par barre). Rien n'est écrit ici ni par la carte avant « Oui ».
   // `o` : { famille (la clé de plancher de la barre), series [{ type_serie, reps }], objectif, objectifsEntretien, debutant, plus65 }.
   var PHRASE_RECULS_AUCUN_GAIN = 'Rien ne montre que ça fasse progresser plus vite que des séries égales : c’est un choix de séance, pas une obligation.';
   var RECO_RECULS = {
-    conseille: 'Pour ton objectif, c’est un choix courant : sur une ou deux barres par séance, le reste en séries égales.',
-    possible: 'Pour ton objectif, des séries égales restent la base : tu peux l’essayer si tu gardes la force en entretien.'
+    conseille: 'Pour ton objectif, c’est un choix courant : sur une ou deux barres par séance, le reste en séries égales.'
   };
   function zoneDesReps(reps) {
     var n = nombre(reps);
@@ -9309,7 +9308,6 @@
     var x = o || {};
     var niveau = Modele().specialiteDe(x.objectif).reculs;
     if (!niveau) return null;
-    if (niveau === 'possible' && !(Array.isArray(x.objectifsEntretien) && x.objectifsEntretien.indexOf('force') >= 0)) return null;
     if (populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif })) return null;
     if (plancherDeBarre(x.famille === undefined ? null : x.famille) === null) return null;
     var series = Array.isArray(x.series) ? x.series : [];

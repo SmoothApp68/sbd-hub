@@ -32,18 +32,15 @@ describe('la proposition : qui la reçoit, selon la fiche et la population', () 
     expect(M.propositionDeReculs(base({ series: [serie('travail', 4), serie('travail', 4)] }))).toBeNull();
     expect(M.propositionDeReculs(base({ famille: null }))).toBeNull();
   });
-  test('jamais pour Force, Forme, sans objectif, ni pour un débutant ou 65 ans et plus', () => {
-    ['force', 'forme', null, 'sans_reponse'].forEach((objectif) => expect(M.propositionDeReculs(base({ objectif }))).toBeNull());
+  test('Force : proposée aussi (le cas premier), 3 × 5 → 1 × 5 puis 2 × 8', () => {
+    expect(M.propositionDeReculs(base({ objectif: 'force', series: trois(5) }))).toMatchObject({ etat: 'propose', niveau: 'conseille', repsReculs: 8 });
+  });
+  test('jamais pour Muscle, Calisthénie, Forme, sans objectif (même avec Force gardée en entretien), ni pour un débutant ou 65 ans et plus', () => {
+    ['muscle', 'calisthenie', 'forme', null, 'sans_reponse'].forEach((objectif) => {
+      expect(M.propositionDeReculs(base({ objectif, objectifsEntretien: ['force'] }))).toBeNull();
+    });
     expect(M.propositionDeReculs(base({ debutant: true }))).toBeNull();
     expect(M.propositionDeReculs(base({ plus65: true }))).toBeNull();
-  });
-  test('Muscle et Calisthénie : seulement si Force est gardée en entretien, la reco dit que les séries égales restent la base', () => {
-    ['muscle', 'calisthenie'].forEach((objectif) => {
-      expect(M.propositionDeReculs(base({ objectif }))).toBeNull();
-      const p = M.propositionDeReculs(base({ objectif, objectifsEntretien: ['force'] }));
-      expect(p.niveau).toBe('possible');
-      expect(p.reco).toMatch(/séries égales restent la base/);
-    });
   });
   test('des reculs déjà là : l’état « en place » propose le retour, jamais un second « Oui »', () => {
     const p = M.propositionDeReculs(base({ series: [serie('travail', 4), serie('recul', 8), serie('recul', 8)] }));

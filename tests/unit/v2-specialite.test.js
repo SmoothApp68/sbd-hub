@@ -39,8 +39,8 @@ const VERITE = {
   'testParDefaut': ['max', 'max', 'max', 'serie', 'max', 'max'],
   // 15/12/2026 — la décharge prévue propose « Continuer » d'abord au muscle (carte « Décharge » / « Continuer »)
   'dechargeFacultative': [false, true, false, false, false, false],
-  // 18/12/2026 — la carte « séries plus légères » : Les deux la conseille, Muscle et Calisthénie la permettent (Force gardée en entretien), les autres jamais
-  'reculs': [null, 'possible', 'conseille', null, 'possible', null],
+  // 18/12/2026 — la carte « séries plus légères » : Force et Les deux la conseillent (proposée, jamais préécrite), Muscle, Forme, Calisthénie et sans objectif jamais (séries égales)
+  'reculs': ['conseille', null, 'conseille', null, null, null],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul

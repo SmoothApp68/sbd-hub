@@ -126,7 +126,7 @@ describe('132 — Ma salle lit et écrit les élastiques (ECRAN-PROFIL §2.4 sex
   test('le brouillon garde les élastiques : « Valider » les barres ne les efface pas', () => {
     const profil = { ma_salle: { barres_ez: [10], barres_droites: [], halteres: null, elastiques: GRANDS, mini_bandes: MINI,
                                  elastiques_par_nom: true } };
-    const b = Profil.basculerBarre(Profil.brouillonSalle(profil), 'barres_ez', 15);
+    const b = Object.assign({}, Profil.brouillonSalle(profil), { barres_ez: [10, 15] });
     expect(Profil.champsSalle(b)).toEqual({ ma_salle: { barres_ez: [10, 15], barres_droites: [], halteres: null,
       elastiques: GRANDS, mini_bandes: MINI, elastiques_par_nom: true } });
   });

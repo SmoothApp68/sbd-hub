@@ -81,11 +81,11 @@ describe('plan — le levier lit `degressivePossible`', () => {
     expect(cles(x)).not.toContain('degressive');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
-  test('⚠️ DISCRIMINANT — isolation en sèche : aucun levier « Dégressive », la phrase de la sèche reste', () => {
+  test('⚠️ DISCRIMINANT — isolation en sèche : aucun levier « Dégressive », la phrase ne suppose rien (19/12)', () => {
     const { e, p, x } = scene({ muscles: ISOLATION, phase: 'seche' });
     expect(x.rate).toBeTruthy();
     expect(cles(x)).not.toContain('degressive');
-    expect(x.rate.phrase).toMatch(/sèche/);
+    expect(x.rate.phrase).not.toMatch(/sèche|attendu/);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('I238 forgé — un levier « Dégressive » posé en sèche est refusé', () => {

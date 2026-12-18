@@ -586,7 +586,6 @@
   // `etat` : `{ rep, faits, profil, aDesSeances, textes, erreurs }`. `textes` :
   // ce qui est TAPÉ dans les champs (le brouillon des chiffres est un nombre, le
   // champ garde le texte). `erreurs` : `{ champ: phrase }`.
-  var PUCES_SEANCES = [2, 3, 4, 5, 6].map(function (n) { return { cle: n, libelle: n === 6 ? '6+' : String(n) }; });
   // 137 (audit du 16/10, 03 #11 ; décision du 22/10) — « PLUS » NE VAUT PLUS 120 : choisie, elle demande COMBIEN,
   // juste dessous (un champ de 95 à `Profil.DUREE_MAX`, la borne de la base). 120 min aurait été inventé. Sans
   // minutes tapées, « Plus » n'écrit rien pour la durée.
@@ -1187,7 +1186,7 @@
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
     TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME,
     COACH: COACH, RECAP: RECAP,
-    BARRES: BARRES, PUCES_SEANCES: PUCES_SEANCES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
+    BARRES: BARRES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,
     joursValides: joursValides, joursAuTemps: joursAuTemps, voieTot: voieTot, joursPrecoches: joursPrecoches, precocherJours: precocherJours,
     ecransVisibles: ecransVisibles,

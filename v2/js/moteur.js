@@ -5293,7 +5293,6 @@
   // Une phrase rédigée pour COMPARER, jamais pour être dite : ses chiffres ne
   // s'inscrivent pas (une capture jetée).
   function sansDeclarer(fn) { return Modele().capturer(fn).texte; }
-  var FOIS = INSECABLE + '×' + INSECABLE;
 
   // Une charge inconnue se dit, elle ne se tait pas : « le cran au-dessus ».
   // C'est le rang 4 du §10.2 rendu visible — le moteur sait qu'il faut monter,
@@ -11404,7 +11403,7 @@
   //     comptée en pourcentage : deux crans au plus. Le plafond ne vise que les sauts de PLUSIEURS crans : un seul cran (le plus petit pas du matériel) reste toujours permis, la montée à deux crans est ramenée à ce qui tient sous le plafond, jamais sous un cran.
   var CALAGE_REPS_DEFAUT = 10, CALAGE_REPS_APPROCHE = 5;
   var CALAGE_RESERVE = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3 };
-  var CALAGE_ROLE_CIBLE = 'cible', CALAGE_ROLE_APPROCHE = 'approche', CALAGE_ROLE_DEPART = 'depart',
+  var CALAGE_ROLE_APPROCHE = 'approche', CALAGE_ROLE_DEPART = 'depart',
       CALAGE_ROLE_MONTEE = 'montee', CALAGE_ROLE_HABITUELLE = 'habituelle';
 
   function cranDuCalage(equipement, salle, charge) {

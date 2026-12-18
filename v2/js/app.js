@@ -20676,31 +20676,6 @@
         // 190 — le plus petit disque et la barre de traction (les lignes du questionnaire) ; les élastiques seulement s'il y en a.
         avecElastiques: unExerciceALElastique(),
         surReglage: function (cle, valeur) { brouillon = Profil.poserReglageMateriel(brouillon, cle, valeur); erreur = null; redessiner(); },
-        surBasculer: function (type, kg) { brouillon = Profil.basculerBarre(brouillon, type, kg); erreur = null; redessiner(); },
-        surAjouter: function (type, texte) {
-          var v = Modele.lireNombre(texte);
-          if (!(v >= Profil.SALLE_BARRE_MIN && v <= Profil.SALLE_BARRE_MAX) || Math.round(v * 2) !== v * 2) {
-            erreur = 'Un poids de barre entre ' + Profil.SALLE_BARRE_MIN + ' et ' + Modele.kgTexte(Profil.SALLE_BARRE_MAX) + ', au demi-kilo.';
-            return redessiner();
-          }
-          if ((brouillon[type] || []).indexOf(v) < 0) brouillon = Profil.basculerBarre(brouillon, type, v);
-          erreur = null;
-          redessiner();
-        },
-        // Le « jusqu'à » de la ligne `i`, tapé : le brouillon suit, sans redessin (la feuille ne se refait pas sous le doigt).
-        surMaxHalteres: function (texte, i) {
-          brouillon = Profil.poserMaxHalteres(brouillon, Modele.lireNombre(texte), i);
-        },
-        surPasHalteres: function (kg, i) {
-          brouillon = Profil.poserPasHalteres(brouillon, kg, i);
-          erreur = null;
-          redessiner();
-        },
-        // 123 — les tranches : « + Une tranche » (au plus 3), « Retirer », et le geste explicite « Pas d'haltères ».
-        aucunHaltere: function () { return !brouillon.halteres; },
-        surAjouterTranche: function () { brouillon = Profil.ajouterTrancheHalteres(brouillon); erreur = null; redessiner(); },
-        surRetirerTranche: function (i) { brouillon = Profil.retirerTrancheHalteres(brouillon, i); erreur = null; redessiner(); },
-        surSansHalteres: function () { brouillon = Profil.sansHalteres(brouillon); erreur = null; redessiner(); },
         // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques et « en kg / par son nom » : les gestes de
         // `profil.js`, purs ; une saisie refusée laisse la feuille ouverte, sa phrase dit pourquoi.
         surAjouterElastique: function (liste, nom, kg) {
@@ -20717,7 +20692,6 @@
           erreur = null;
           redessiner();
         },
-        surBarreChargee: function (type, oui) { brouillon = Profil.poserBarreChargee(brouillon, type, oui); erreur = null; redessiner(); },
         surParNom: function (parNom) { brouillon = Profil.poserParNom(brouillon, parNom); erreur = null; redessiner(); },
         surValider: function () {
           // 116 (03 #8) — un « jusqu'à » vidé ou illisible n'efface pas les haltères déclarés : la feuille reste

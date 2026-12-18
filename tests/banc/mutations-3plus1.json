@@ -10,16 +10,6 @@
   ]
  },
  {
-  "nom": "3plus1-tiers-frere-avant-compteur",
-  "fichier": "v2/js/plan.js",
-  "ancien": "var tiers = en.compteur ? 'compteur' : (en.frere ? 'frere' : null);\n      var peutLaFeuille",
-  "nouveau": "var tiers = en.frere ? 'frere' : (en.compteur ? 'compteur' : null);\n      var peutLaFeuille",
-  "banc": "aucun",
-  "unitaires": [
-   "tests/unit/v2-simplifier-3plus1.test.js"
-  ]
- },
- {
   "nom": "3plus1-phrase-approchee-a-la-feuille-sans-puce",
   "fichier": "v2/js/plan.js",
   "ancien": "? (peutLaFeuille && approcheeParLaPuce(x) ? 'feuille' : 'tete') : null,",

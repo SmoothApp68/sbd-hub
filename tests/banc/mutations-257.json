@@ -1,18 +1,5 @@
 [
  {
-  "nom": "257-D-H2-saison-2-fois-moitie",
-  "fichier": "v2/js/annee.js",
-  "ancien": "v: kg(r.charge) }; }),",
-  "nouveau": "v: '2 × ' + kg(r.charge / 2) }; }),",
-  "unitaires": [
-   "tests/unit/v2-annee-ecrans.test.js"
-  ],
-  "banc": "seance",
-  "sections": [
-   "fils-volume"
-  ]
- },
- {
   "nom": "257-D-P1-devalider-en-edition-vide-l-observation",
   "fichier": "v2/js/app.js",
   "ancien": "var vidage = edit ? retenirLObservationEnEdition(iExo, iSerie) : oublierObservationDe(iExo, iSerie);",

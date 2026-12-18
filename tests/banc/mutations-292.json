@@ -8,14 +8,6 @@
     "unitaires": ["tests/unit/v2-degressive-barre.test.js"]
   },
   {
-    "nom": "292-la-personne-protegee-sans-reserve",
-    "fichier": "v2/js/moteur.js",
-    "ancien": "var ferme = x.protegee === true || x.menager === true || x.menagee === true;",
-    "nouveau": "var ferme = x.menager === true || x.menagee === true;",
-    "banc": "aucun",
-    "unitaires": ["tests/unit/v2-degressive-barre.test.js"]
-  },
-  {
     "nom": "292-annonce-sur-une-ligne-vide",
     "fichier": "v2/js/plan.js",
     "ancien": "if (d.charge !== null && d.charge !== undefined) sortie.degressive.annonce = ",

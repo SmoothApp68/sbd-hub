@@ -10159,9 +10159,7 @@
   // 108 (MOTEUR §10 bis, ECRAN-PROFIL §2.4 quinquies, maquette `maquette-salle-objectif-v1.html`, écran 1) — « MA
   // SALLE ». Les barres fixes, EZ et droite : des puces cochées, « ＋ » pour un autre poids ; les haltères : « Jusqu'à »
   // (le plus lourd, par haltère) et « De … en … ». La feuille ne décide rien : `vue` porte le brouillon et les gestes
-  // (`surBasculer(type, kg)`, `surAjouter(type, texte)`, `surMaxHalteres(texte, i)` sans redessin, `surPasHalteres(kg, i)`,
-  // 123 : `surAjouterTranche`, `surRetirerTranche(i)`, `surSansHalteres`, `aucunHaltere()` ; `surValider`, `surEffacer`,
-  // `surAnnuler`) ; les puces viennent de `THProfil.pucesDeBarres`.
+  // (`surReglage(cle, valeur)`, les gestes d'élastiques, `surValider`, `surEffacer`, `surAnnuler`).
   function rendreFeuilleSalle(cible, vue) {
     var P = racine.THProfil, M = racine.THModele;
     var b = vue.brouillon || { barres_ez: [], barres_droites: [], halteres: null };

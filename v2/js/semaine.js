@@ -260,25 +260,19 @@
   // exactement celle des dix-huit muscles, et un test le vérifie.
   // 17/12/2026 (décision d'Aurélien : « tout doit être le même fil ») : HUIT groupes, UNE table, lue par le bilan (la répartition de tes
   // séries), le radar de Volume, les priorités, les plafonds, le jeu et les équilibres. `etage` : le côté haut/bas du corps (le tronc
-  // va partout : `null`) ; `large` : la zone d'avant (six), gardée pour le JEU seulement (ses niveaux et succès `muscle-jambes` sont
-  // écrits : une décision de jeu à part), jamais pour une règle du coach. Adducteurs avec les quadriceps, abducteurs avec les fessiers.
+  // va partout : `null`). Adducteurs avec les quadriceps, abducteurs avec les fessiers.
   var ZONES = [
-    { cle: 'quadriceps', libelle: 'Quadriceps', etage: 'bas', large: 'jambes', muscles: ['quadriceps', 'adducteurs'] },
-    { cle: 'fessiers_ischios', libelle: 'Fessiers et ischios', etage: 'bas', large: 'jambes',
+    { cle: 'quadriceps', libelle: 'Quadriceps', etage: 'bas', muscles: ['quadriceps', 'adducteurs'] },
+    { cle: 'fessiers_ischios', libelle: 'Fessiers et ischios', etage: 'bas',
       muscles: ['fessiers', 'ischio_jambiers', 'abducteurs'] },
-    { cle: 'mollets', libelle: 'Mollets', etage: 'bas', large: 'jambes', muscles: ['mollets'] },
-    { cle: 'dos', libelle: 'Dos', etage: 'haut', large: 'dos', muscles: ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos'] },
-    { cle: 'poitrine', libelle: 'Pectoraux', etage: 'haut', large: 'poitrine', muscles: ['pectoraux'] },
-    { cle: 'epaules', libelle: 'Épaules', etage: 'haut', large: 'epaules',
+    { cle: 'mollets', libelle: 'Mollets', etage: 'bas', muscles: ['mollets'] },
+    { cle: 'dos', libelle: 'Dos', etage: 'haut', muscles: ['grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos'] },
+    { cle: 'poitrine', libelle: 'Pectoraux', etage: 'haut', muscles: ['pectoraux'] },
+    { cle: 'epaules', libelle: 'Épaules', etage: 'haut',
       muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'] },
-    { cle: 'bras', libelle: 'Bras', etage: 'haut', large: 'bras', muscles: ['biceps', 'triceps', 'avant_bras'] },
-    { cle: 'tronc', libelle: 'Abdos', etage: null, large: 'tronc', muscles: ['abdominaux'] }
+    { cle: 'bras', libelle: 'Bras', etage: 'haut', muscles: ['biceps', 'triceps', 'avant_bras'] },
+    { cle: 'tronc', libelle: 'Abdos', etage: null, muscles: ['abdominaux'] }
   ];
-  // Les six zones d'avant, pour le jeu seulement : `[{ cle, libelle }]`, dérivées de la table (aucune seconde liste de muscles).
-  var LIBELLES_LARGES = { jambes: 'Jambes', dos: 'Dos', poitrine: 'Poitrine', epaules: 'Épaules', bras: 'Bras', tronc: 'Tronc' };
-  var ZONES_LARGES = [];
-  ZONES.forEach(function (z) { if (!ZONES_LARGES.some(function (x) { return x.cle === z.large; })) ZONES_LARGES.push({ cle: z.large, libelle: LIBELLES_LARGES[z.large] }); });
-
   // Un muscle hors table ne disparaît pas et n'est rattaché à aucune zone au
   // hasard : il tombe dans une zone À PART, visible. Le rattacher d'office
   // fabriquerait un total faux qu'on croirait exact — c'est le même risque que
@@ -517,7 +511,6 @@
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,
     volumeParZone: volumeParZone,
-    ZONES_LARGES: ZONES_LARGES,
     repartitionParGroupe: repartitionParGroupe,
     apportsParMuscle: apportsParMuscle,
     joursAvecSeances: joursAvecSeances,

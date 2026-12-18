@@ -23147,7 +23147,7 @@ const SETS_IMPORTES = [
     const profilAvant = { sexe: base.profiles[0].sexe, priorites: base.profiles[0].priorites };
     base.sessions = []; base.sets = [];
     base.profiles[0].sexe = 'homme';
-    base.profiles[0].priorites = ['poitrine', 'jambes'];
+    base.profiles[0].priorites = ['poitrine', 'quadriceps'];
     const fiche = (slug, nom, equipement, mouvement, prim) => ({ slug, nom, mesure: 'charge_reps', charge: 'externe',
       equipement, mouvement, muscles_primaires: prim, muscles_secondaires: [], muscles_stabilisateurs: [] });
     if (!CATALOGUE.some((c) => c.slug === 'squat_barre')) CATALOGUE.push(fiche('squat_barre', 'Squat (Barre)', 'barre', 'squat', ['quadriceps']));

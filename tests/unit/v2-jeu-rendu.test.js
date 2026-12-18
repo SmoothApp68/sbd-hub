@@ -9,7 +9,7 @@ require('../../v2/js/semaine.js');
 require('../../v2/js/rendu.js');
 const Rendu = window.THRendu;
 
-const MUSCLES = ['poitrine', 'dos', 'epaules', 'bras', 'jambes', 'tronc', 'cardio'];
+const MUSCLES = ['quadriceps', 'fessiers_ischios', 'mollets', 'dos', 'poitrine', 'epaules', 'bras', 'tronc', 'cardio'];
 function etat(o) {
   const muscles = {};
   MUSCLES.forEach((m) => { muscles[m] = Object.assign({ points: 0, niveau: 0, prochain: 3 }, (o.muscles || {})[m]); });
@@ -66,7 +66,7 @@ describe('l’accueil du jeu — les textes', () => {
       { type: 'muscle', cle: 'cardio', cible: 9, reste: 29.916667, fait: 0.8 },
       { type: 'categorie', cle: 'seances', cible: 1000, reste: 387, fait: 0.7 }]);
     const lignes = Array.from(c.querySelectorAll('.j-proches .j-ligne')).map(texte);
-    expect(lignes).toEqual(['Tronc, niveau 23dans 7 points', 'Cardio, niveau 9dans 30 min', 'Séances : 1 000dans 387 séances']);
+    expect(lignes).toEqual(['Abdos, niveau 23dans 7 points', 'Cardio, niveau 9dans 30 min', 'Séances : 1 000dans 387 séances']);
     const d = accueil(etat({}), [{ type: 'categorie', cle: 'serie', cible: 26, reste: 1, fait: 0.9 },
       { type: 'categorie', cle: 'rando', cible: 250, reste: 92.3, fait: 0.5 },
       { type: 'categorie', cle: 'decouverte', cible: 25, reste: 1, fait: 0.4 }]);
@@ -119,7 +119,7 @@ describe('les vues Muscles, Succès, Déblocages', () => {
       'Découverte4 / 4', 'Randonnée2 / 5 · prochain : 250 km', 'Caps ronds21']);
     const t = Array.from(c.querySelectorAll('.j-titres .j-ligne')).map(texte);
     expect(t).toEqual(['Équilibrétous les muscles à 10 · ✓', 'Polyvalent · affichétous les muscles à 20 · ✓',
-      'Athlètetous les muscles à 30 · Tronc à 22', 'Collectionneur50 succès · ✓']);
+      'Athlètetous les muscles à 30 · Abdos à 22', 'Collectionneur50 succès · ✓']);
   });
 
   test('Déblocages : les cadres et leur condition, rien sur des gels', () => {

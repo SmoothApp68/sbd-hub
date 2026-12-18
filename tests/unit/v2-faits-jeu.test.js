@@ -147,7 +147,8 @@ describe('64A — faitsDuJeu, l’entrée du jeu (JEU-V1 §8)', () => {
     const Jeu = require('../../v2/js/jeu.js');
     const etat = Jeu.etatDuJeu(Faits.creer().faitsDuJeu(historique(), AUJ));
     expect(etat.semaines.actives).toBe(2);
-    expect(etat.muscles.jambes.points).toBe(2);              // le squat de 140 (1) et le soulevé (1) ; pas la chauffe
+    expect(etat.muscles.quadriceps.points).toBe(1);              // le squat de 140 (1) ; pas la chauffe
+    expect(etat.muscles.fessiers_ischios.points).toBe(1.5);      // le squat (½) et le soulevé (1)
     expect(etat.succes.ids).not.toContain('rando-sortie-20');  // les 25 km sont dans la séance en cours
     expect(etat.succes.ids).toContain('cap-squat_barre-140');
     expect(etat.succes.ids).not.toContain('cap-squat_barre-180');
@@ -204,8 +205,9 @@ describe('64B — faitsDuJeu avec la séance en cours (« comme si elle était t
     expect(c.series.filter((x) => x.session_id === 'cur').length).toBe(3);
     expect(e.series.filter((x) => x.session_id === 'cur').map((x) => x.id)).toEqual(['cur-squat_barre-0', 'cur-squat_barre-1']);
     const Jeu = require('../../v2/js/jeu.js');
-    // Jambes : le squat de 140 et le soulevé (2), plus les deux squats de la séance — pas cinq.
-    expect(Jeu.etatDuJeu(e).muscles.jambes.points).toBe(4);
+    // Quadriceps : le squat de 140 (1), plus les deux squats de la séance — pas cinq ; fessiers et ischios : ½ par squat, 1 le soulevé.
+    expect(Jeu.etatDuJeu(e).muscles.quadriceps.points).toBe(3);
+    expect(Jeu.etatDuJeu(e).muscles.fessiers_ischios.points).toBe(2.5);
     // Et la séance déjà dans le cache (une correction) ne compte pas deux fois.
     c.seances.unshift({ id: 'cur', debut: ec.seance.debut, fin: null });
     const e2 = Faits.creer().faitsDuJeu(c, SOIR, ec);

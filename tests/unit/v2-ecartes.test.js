@@ -151,7 +151,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
+const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
   'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
 
 const CATALOGUE = [
@@ -173,6 +173,8 @@ function bac(options) {
   const profil = { id: 'u1', materiel: o.materiel || null, exercices_ecartes: o.ecartes || null };
   const noeuds = { 'voix-routine': { id: 'voix-routine', textContent: '', hidden: true } };
   const ctx = {
+    // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
+    Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null },
     faits: { remplacementsDe: () => ({}) }, corpus: () => ({}),
     Routines, Seance, Modele, Profil, profil,
     local: { exercices: CATALOGUE },

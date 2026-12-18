@@ -154,13 +154,14 @@
   //               de la zone) · `rien` ; `prudente` (garde 2, rappel « J'ai mal ») ; `protegee` (population protégée)
   //   chauffes    `douces` ; habiletes ; semaineDeForme
   //   serieDePlusEnMix  vrai pour Muscle seul : la série de plus vaut aussi en Mix (6-8) ; Lourd (3-5) n'en reçoit jamais
+  //   reculs  `conseille` (le coach le propose volontiers : Les deux) · `possible` (seulement si Force est gardée en entretien : Muscle, Calisthénie) · null (jamais proposé : Force, Forme, sans objectif) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   var RIEN_PROTEGE = Object.freeze({ barre: 'rien', autre: 'rien' });
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
@@ -172,7 +173,8 @@
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
-      blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: true },
+      blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
+      reculs: 'possible',
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
       dechargeFacultative: true,
       // 17/12/2026 (décisions 47, 56, 68, 69) — « toute zone 6-8 en Muscle » : la série de plus vaut en Mix (6-8) pour ce but seulement.
@@ -181,6 +183,7 @@
     les_deux: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
+      reculs: 'conseille',
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
@@ -192,6 +195,7 @@
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
       programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
+      reculs: 'possible',
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true,
       // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.
       categoriesPrincipales: ['force', 'figures'] })),

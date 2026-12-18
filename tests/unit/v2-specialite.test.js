@@ -26,7 +26,7 @@ const VERITE = {
   'blocs.premier': [L, M, L, M, M, H],   // sans_reponse : Hypertrophie (décision du 12/12/2026)
   'blocs.suivant': ['intensifier', 'alterner', 'intensifier', 'mix', 'intensifier', 'intensifier'],
   'blocs.grosseParDefaut': [false, false, false, false, false, false],
-  'blocs.grosseSurHypProposee': [false, true, false, false, false, false],
+  'blocs.grosseSurHypProposee': [false, false, false, false, false, false],
   'mots.deForce': [true, false, true, false, false, false],
   'seance.proteger': [{ barre: 'charge', autre: 'charge' }, { barre: 'volume', autre: 'volume' }, { barre: 'charge', autre: 'volume' },
     { barre: 'rien', autre: 'rien' }, { barre: 'rien', autre: 'rien' }, { barre: 'rien', autre: 'rien' }],
@@ -39,6 +39,8 @@ const VERITE = {
   'testParDefaut': ['max', 'max', 'max', 'serie', 'max', 'max'],
   // 15/12/2026 — la décharge prévue propose « Continuer » d'abord au muscle (carte « Décharge » / « Continuer »)
   'dechargeFacultative': [false, true, false, false, false, false],
+  // 18/12/2026 — la carte « séries plus légères » : Les deux la conseille, Muscle et Calisthénie la permettent (Force gardée en entretien), les autres jamais
+  'reculs': [null, 'possible', 'conseille', null, 'possible', null],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul

@@ -15628,6 +15628,7 @@
     annoncerDansLEditeur('');          // la phrase d'un geste précédent ne reste pas affichée sur un état qui a changé
     Rendu.rendreFeuilleExoRoutine($('feuille-contenu'), {
       nom: nomExoBrouillon(i),
+      surReculs: propositionDeRecul(i) ? function () { ouvrirReculsDansLEditeur(i); } : null,
       surRemplacer: function () { ouvrirRemplacerDansLEditeur(i); },
       surNeVeuxPas: function () { fermerVoile(); neVeutPasDansLEditeur(i); },
       peutGrouper: Routines.peutGrouper(brouillon.exercices, i),
@@ -15656,6 +15657,31 @@
         renumeroterBrouillon();
       }
     });
+    ouvrirVoile($('feuille-seance'));
+  }
+
+  // 18/12/2026 — « SÉRIES PLUS LÉGÈRES » DANS L'ÉDITEUR (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») : la proposition (les mots, la reco du
+  // coach selon le profil, les reps) vient de `Moteur.propositionDeReculs` ; « Oui » réécrit l'exercice du BROUILLON (`Routines.passerEnReculs`), rien ne part avant
+  // « Enregistrer », comme tout geste de l'éditeur. « Garder … » ferme sans rien écrire ; le menu y revient à tout moment.
+  function propositionDeRecul(i) {
+    var e = brouillon && brouillon.exercices[i];
+    if (!e) return null;
+    var index = Modele.indexerExercices(local.exercices);
+    return Moteur.propositionDeReculs({
+      famille: Plan.cleDePlancherDe(index, e.exercise_slug), series: e.series, nom: Modele.nommer(index, e.exercise_slug),
+      objectif: profil && profil.objectif, objectifsEntretien: profil && profil.objectifs_entretien,
+      debutant: Profil.estDebutant(profil), plus65: Profil.plus65DuProfil(profil, new Date()) === true
+    });
+  }
+  function ouvrirReculsDansLEditeur(i) {
+    var prop = propositionDeRecul(i);
+    if (!prop) return;
+    var pose = function (exo) { if (!exo) return; brouillon.exercices[i] = exo; fermerVoile(); renumeroterBrouillon(); };
+    Rendu.rendreFeuilleReculs($('feuille-contenu'), Object.assign({}, prop, {
+      surOui: function () { pose(Routines.passerEnReculs(brouillon.exercices[i], prop.repsReculs)); },
+      surNon: function () { fermerVoile(); },
+      surRetour: function () { pose(Routines.revenirAuxSeriesEgales(brouillon.exercices[i])); }
+    }));
     ouvrirVoile($('feuille-seance'));
   }
 

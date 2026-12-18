@@ -21,7 +21,7 @@ const FICHIERS = ['index.html', 'service-worker.js', 'styles.css', 'manifest.web
   // 19/11/2026 — les pages PUBLIQUES de politique, lisibles sans compte à une adresse stable (Garmin, Google Play) :
   // générées depuis THMentions.pages par v2-atelier/outils/pages-publiques.js, gardées par v2-pages-publiques.test.js.
   // Des noms EXACTS, pas de joker ; hors coquille du service worker (jamais en cache).
-  'confidentialite.html', 'mentions-legales.html', 'sante.html'];
+  'confidentialite.html', 'mentions-legales.html', 'sante.html', 'suppression-compte.html'];
 const DOSSIERS = {
   js: /^[a-z0-9-]+\.js$/,                         // l'app
   fonts: /^([a-z0-9-]+\.woff2|OFL\.txt)$/,        // les polices servies et leur licence

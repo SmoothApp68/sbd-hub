@@ -92,8 +92,8 @@
 
   // 18/12/2026 — deux voies : dans l'app, ou par un message. Le délai est celui du RGPD (art. 12, un mois au plus).
   function suppressionDuCompte() {
-    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, avec la phrase « Supprime mon compte TrainHub ». Nous le supprimons et nous te répondons, dans un mois au plus.';
-    if (contactAffichable()) voie2 += ' Adresse : ' + CONTACT + '.';
+    // Le contact n'est JAMAIS recopié ici : il vit dans « Mentions légales » (`CONTACT`), une seule source.
+    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales (/mentions-legales), avec la phrase « Supprime mon compte TrainHub ». Nous le supprimons et nous te répondons, dans un mois au plus.';
     return [
       { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
       { titre: 'Sans l’app', texte: voie2 },
@@ -134,7 +134,7 @@
       ]) },
       { cle: 'sante', titre: 'Santé', blocs: [{ texte: SANTE }] },
       // 18/12/2026 — la page publique de suppression du compte (exigée par le Play Store : une adresse web, sans réinstaller l'app).
-      // Le contact vient de la MÊME constante que les mentions légales (`CONTACT`), jamais recopié.
+      // Le contact n'y est pas recopié : la page renvoie aux mentions légales, où vit `CONTACT`.
       { cle: 'suppression', titre: 'Supprimer ton compte', blocs: suppressionDuCompte() },
       { cle: 'credits', titre: 'Crédits', blocs: [
         { titre: 'Silhouettes du bonhomme des muscles',

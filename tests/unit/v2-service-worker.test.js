@@ -592,7 +592,7 @@ describe('les pages publiques — jamais la coquille', () => {
     return appels.length;
   };
   test('/confidentialite, /mentions-legales, /sante (et leur .html) : le service worker ne répond pas', () => {
-    ['/confidentialite', '/mentions-legales', '/sante', '/confidentialite.html', '/mentions-legales.html', '/sante.html']
+    ['/confidentialite', '/mentions-legales', '/sante', '/suppression-compte', '/confidentialite.html', '/mentions-legales.html', '/sante.html', '/suppression-compte.html']
       .forEach((c) => expect(navigation(c)).toBe(0));
   });
   test('TÉMOIN : une vue de l’app (/semaine/…) reçoit toujours la coquille', () => {

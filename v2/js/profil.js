@@ -964,7 +964,6 @@
   // 15/12/2026 (v2_164, décision d'Aurélien) — LE MATÉRIEL DIT EXERCICE PAR EXERCICE (`profiles.reglages_exercices`) : `{ slug: { cables: 1|2, halteres: 'paire'|'un', pas, appoints: [] } }`.
   // UNE validation, qui DOUBLE la contrainte `profiles_reglages_exercices_ok` (un 23514 bloquerait l'envoi de TOUT le profil) : une clé hors liste, une valeur hors bornes,
   // un slug mal formé sont écartés, jamais corrigés ; `{}` n'est pas écrit (rien à dire). Lue par l'écriture et par `reglageDeLExercice`.
-  var REGLAGE_CLES = ['cables', 'halteres', 'pas', 'appoints'];
   var REGLAGES_EXERCICES_MAX = 100;
   function nombreEntre(v, bas, haut) { return typeof v === 'number' && isFinite(v) && v >= bas && v <= haut; }
   function reglageValide(r) {
@@ -1720,9 +1719,7 @@
   var SALLE_HALTERES_MIN = 1, SALLE_HALTERES_MAX = 100, SALLE_PAS_MIN = 0.5, SALLE_PAS_MAX = 10;
   // Les puces de la maquette validée (15/10/2026) ; « ＋ » ajoute un autre poids.
   var SALLE_BARRES_PROPOSEES = { barres_ez: [10, 15, 20, 25, 30, 35, 40], barres_droites: [10, 15, 20, 25, 30] };
-  var SALLE_PAS_PROPOSES = [1, 2, 2.5, 5];
   var PHRASE_SALLE = 'Le matériel que ta salle a. Tes charges, elles, se lisent dans ton historique.';
-  var PHRASE_BARRES_FIXES = 'Les barres déjà chargées de ta salle. Seules ces charges-là seront proposées.';
 
   // Un nombre (jamais une chaîne : la contrainte refuse « "10" »), au demi-kilo.
   function auDemi(v) {
@@ -2241,8 +2238,6 @@
   function barreChargee(brouillon, type) {
     return !!brouillon && brouillon[CLE_CHARGEE[type]] === true;
   }
-  // Au-delà de la plus lourde barre fixe : des crans de 2,5 kg jusqu'à 100 kg (30 → 32,5, 35 …).
-  var SALLE_CRAN_CHARGEE = 2.5;
   function poserParNom(brouillon, parNom) {
     return Object.assign({}, brouillon || {}, { elastiques_par_nom: parNom === true });
   }
@@ -2760,11 +2755,11 @@
     mdpValide: mdpValide,
     inscriptionPrete: inscriptionPrete,
     // 108 — ma salle (MOTEUR §10 bis).
-    SALLE_BARRES_PROPOSEES: SALLE_BARRES_PROPOSEES, SALLE_PAS_PROPOSES: SALLE_PAS_PROPOSES,
+    SALLE_BARRES_PROPOSEES: SALLE_BARRES_PROPOSEES,
     SALLE_BARRE_MIN: SALLE_BARRE_MIN, SALLE_BARRE_MAX: SALLE_BARRE_MAX, SALLE_BARRES_MAX: SALLE_BARRES_MAX,
     SALLE_HALTERES_MIN: SALLE_HALTERES_MIN, SALLE_HALTERES_MAX: SALLE_HALTERES_MAX,
     SALLE_PAS_MIN: SALLE_PAS_MIN, SALLE_PAS_MAX: SALLE_PAS_MAX,
-    PHRASE_SALLE: PHRASE_SALLE, PHRASE_BARRES_FIXES: PHRASE_BARRES_FIXES,
+    PHRASE_SALLE: PHRASE_SALLE,
     salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, basculerBarre: basculerBarre,
     // 190 — le plus petit disque et la barre de traction.
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,

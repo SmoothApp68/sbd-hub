@@ -9941,7 +9941,6 @@
   //   I266 la durée de la phrase est `formatDuree(s)` (« 3 min 30 »), jamais `dureeEnMinutes` (« 4 min »).
   // Le tableau, le plancher et le plafond sont RÉÉCRITS ici (une relecture qui lirait la table du moteur ne prouverait rien).
   var I256_TABLE = { grand: [180, 150, 150], poly: [150, 120, 120], isolation: [120, 90, 90] };
-  var I256_RANG = { grand: 2, poly: 1, isolation: 0 };
   function i256Base(f, p) { return I256_TABLE[f][p <= 6 ? 0 : (p <= 12 ? 1 : 2)]; }
   function i256Borne(v, f) { return Math.min(240, Math.max(f === 'grand' ? 120 : 90, v)); }
   function i256Secondes(texte) {

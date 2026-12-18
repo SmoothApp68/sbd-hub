@@ -60,6 +60,7 @@ const SHELL = [
   './fonts/archivo-variable.woff2',
   // L'écran de secours « L'app n'a pas pu démarrer » : chargé en premier, sans dépendance.
   './js/secours.js',
+  './js/erreurs.js',
   './vendor/supabase.js',
   './js/config.js',
   './js/client.js',

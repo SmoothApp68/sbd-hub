@@ -976,6 +976,15 @@
     if (r.error) throw r.error;
   }
 
+  // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
+  // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
+  // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
+  async function ajouterErreursClient(lignes) {
+    if (!lignes || !lignes.length) return;
+    var r = await client().from('erreurs_client').insert(lignes);
+    if (r.error) throw r.error;
+  }
+
   // ══ 109 (MOTEUR §9.25, v2_089) — LES OBJECTIFS ════════════════════════════
   // Un par exercice : clé (`user_id`, `exercise_slug`). Lus en entier (peu de lignes) ; écrits par la file, un
   // `upsert` qui FUSIONNE sur la clé (le changer réécrit la ligne), ou une suppression (le retirer). Sans la
@@ -1476,7 +1485,7 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
-    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,

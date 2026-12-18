@@ -2,7 +2,7 @@
 // Les pages PUBLIQUES (19/11/2026) : /confidentialite, /mentions-legales, /sante — lisibles sans compte, sans JavaScript,
 // à une adresse stable (demandées par Garmin Connect Developer Program et le Google Play Store).
 //
-// UNE SEULE SOURCE DE TEXTE : `THMentions.pages` (v2/js/mentions.js), la même que Profil › À propos. Ce script ne rédige
+// UNE SEULE SOURCE DE TEXTE : `THMentions.page` (v2/js/mentions.js : `pages` de Profil › À propos, plus `pagesDuWebSeulement`). Ce script ne rédige
 // rien : il met ces blocs dans une page HTML. Les fichiers générés sont COMMITÉS (v2/confidentialite.html, …) et
 // `tests/unit/v2-pages-publiques.test.js` échoue s'ils ne sont plus ce que ce script produit : après tout changement de
 // mentions.js, relancer `node v2-atelier/outils/pages-publiques.js`.

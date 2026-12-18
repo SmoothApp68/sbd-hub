@@ -133,9 +133,6 @@
           texte: 'Tu peux exporter tes données (Profil › Mon compte › Exporter mes données), supprimer ton compte (Profil, tout en bas) et rectifier ce qui est faux depuis ton profil. Tu peux aussi adresser une réclamation à la CNIL.' }
       ]) },
       { cle: 'sante', titre: 'Santé', blocs: [{ texte: SANTE }] },
-      // 18/12/2026 — la page publique de suppression du compte (exigée par le Play Store : une adresse web, sans réinstaller l'app).
-      // Le contact n'y est pas recopié : la page renvoie aux mentions légales, où vit `CONTACT`.
-      { cle: 'suppression', titre: 'Supprimer ton compte', blocs: suppressionDuCompte() },
       { cle: 'credits', titre: 'Crédits', blocs: [
         { titre: 'Silhouettes du bonhomme des muscles',
           texte: 'Les tracés du corps viennent de react-native-body-highlighter 3.2.0 (licence MIT, © 2022 ELABBASSI Hicham). Texte de la licence ci-dessous.' },
@@ -153,13 +150,20 @@
     ];
   }
 
+  // 18/12/2026 — les pages qui n'existent QUE sur le web : la suppression du compte (exigée par le Play Store : une adresse
+  // web, sans réinstaller l'app). Dans l'app, ce geste a déjà son bouton (Profil, tout en bas) : la page n'entre donc pas dans
+  // `pages()` (Profil › À propos). Le contact n'y est pas recopié : elle renvoie aux mentions légales, où vit `CONTACT`.
+  function pagesDuWebSeulement() {
+    return [{ cle: 'suppression', titre: 'Supprimer ton compte', blocs: suppressionDuCompte() }];
+  }
+
   function page(cle) {
-    var l = pages();
+    var l = pages().concat(pagesDuWebSeulement());
     for (var i = 0; i < l.length; i++) if (l[i].cle === cle) return l[i];
     return null;
   }
 
-  var api = { pages: pages, page: page, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
+  var api = { pages: pages, pagesDuWebSeulement: pagesDuWebSeulement, page: page, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
               CONTACT: CONTACT, GARMIN_OUVERT: GARMIN_OUVERT, AGE_MINIMUM: AGE_MINIMUM, SANTE: SANTE, LICENCE_SILHOUETTES: LICENCE_SILHOUETTES,
               LICENCE_THREE: LICENCE_THREE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

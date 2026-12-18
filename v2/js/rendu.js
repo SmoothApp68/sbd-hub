@@ -2040,7 +2040,7 @@
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; TrainHub note ta plus lourde série du mois d’avant, et ton année se termine par un écran « départ → arrivée ».'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, et ton année se termine par un écran « départ → arrivée ».'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -8171,7 +8171,7 @@
     return cible;
   }
 
-  // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer TrainHub sur l'écran d'accueil de l'iPhone.
+  // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer Trainbase sur l'écran d'accueil de l'iPhone.
   // Le titre, les trois étapes et la phrase des 7 jours viennent de l'appelant (`Auth.PHRASES_IPHONE`, un seul
   // endroit) ; le « Fermer » est celui de la feuille de l'app (le voile). Le pictogramme Partager est dessiné en
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.

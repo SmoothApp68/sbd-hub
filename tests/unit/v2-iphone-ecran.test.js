@@ -84,14 +84,14 @@ describe('138 — la sonde du retour de lien dit si c’est une récupération, 
 describe('138 — les phrases de ECRAN-PROFIL §3.5, au mot près', () => {
   test('six écrans, un seul endroit', () => {
     const P = charger().PHRASES_IPHONE;
-    expect(P.connexion).toEqual({ quoi: 'Sur iPhone, installe TrainHub d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' });
-    expect(P.feuille.titre).toBe('Installer TrainHub sur ton iPhone');
+    expect(P.connexion).toEqual({ quoi: 'Sur iPhone, installe Trainbase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' });
+    expect(P.feuille.titre).toBe('Installer Trainbase sur ton iPhone');
     expect(P.feuille.etapes).toEqual(['Touche le bouton Partager, en bas de Safari.', 'Fais défiler et touche « Sur l’écran d’accueil ».',
-      'Touche « Ajouter », puis ouvre TrainHub depuis son icône et connecte-toi.']);
-    expect(P.feuille.sept).toBe('Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, TrainHub garde tes séances.');
-    expect(P.saisie).toEqual({ quoi: 'Tu utilises TrainHub dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' });
-    expect(P.lien).toEqual({ quoi: 'C’est fait : ton adresse est confirmée.', sujet: 'Ouvre TrainHub depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.' });
-    expect(P.motDePasse).toEqual({ quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre TrainHub depuis ton écran d’accueil et connecte-toi avec le nouveau.' });
+      'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']);
+    expect(P.feuille.sept).toBe('Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.');
+    expect(P.saisie).toEqual({ quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' });
+    expect(P.lien).toEqual({ quoi: 'C’est fait : ton adresse est confirmée.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.' });
+    expect(P.motDePasse).toEqual({ quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.' });
     expect(P.ligne).toBe('Installer sur l’écran d’accueil');
   });
 });

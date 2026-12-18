@@ -23,7 +23,7 @@ describe('le record', () => {
     expect(e.partage.sur).toBe('Record · 8\u00a0nov.\u00a02026');
     expect(e.partage.chiffre).toBe('100\u00a0kg × 3');
     expect(e.partage.ecart).toBe('5\u00a0kg de plus que ton record d’avant, posé le 21\u00a0sept.\u00a02026.');
-    expect(e.fichier).toBe('trainhub-record-developpe-couche-barre-2026-11-08.png');
+    expect(e.fichier).toBe('trainbase-record-developpe-couche-barre-2026-11-08.png');
   });
   test('sans record d\'avant : pas de phrase d\'écart', () => {
     expect(PI.ecranRecord(entree({ record: record({ ancien: null, ancien_le: null }) })).partage.ecart).toBeNull();
@@ -71,7 +71,7 @@ describe('la séance', () => {
     expect(e.partage.lignes).toEqual([{ n: 'Squat', v: '110 kg × 3' }, { n: 'Couché', v: '80 kg × 8' }, { n: 'Rowing', v: '60 kg × 10' }]);
     expect(e.partage.taille).toBe(50);
     expect(e.partage.colonnes).toBe(1);
-    expect(e.fichier).toBe('trainhub-seance-2026-11-08.png');
+    expect(e.fichier).toBe('trainbase-seance-2026-11-08.png');
   });
   test('9 exercices : tous là, la police rétrécit, une colonne', () => {
     const e = seance(n(9));
@@ -112,7 +112,7 @@ describe('la séance', () => {
   });
 });
 
-// Le dessin : l'image de l'année dessine les deux écrans sans exception, avec le pied « TrainHub » et la date (un faux canevas).
+// Le dessin : l'image de l'année dessine les deux écrans sans exception, avec le pied « Trainbase » et la date (un faux canevas).
 describe('le dessin sur le canevas de l\'année', () => {
   test('un record complet et une séance de 16 exercices se dessinent', async () => {
     const textes = [];
@@ -129,7 +129,7 @@ describe('le dessin sur le canevas de l\'année', () => {
       paris: [{ seance: 's1', exercice: 'developpe_couche_barre', predite: 3, observee: 3, charge: 100 }],
       courbe: [{ date: '2026-01-10T10:00:00Z', valeur: 60 }, { date: DEBUT, valeur: 100 }] }));
     expect(await Annee.image(rec, rec.date)).toBe('blob');
-    expect(textes).toEqual(expect.arrayContaining(['100\u00a0kg × 3', 'Développé couché', '1,23 × PDC', 'TrainHub', '8 nov. 2026']));
+    expect(textes).toEqual(expect.arrayContaining(['100\u00a0kg × 3', 'Développé couché', '1,23 × PDC', 'Trainbase', '8 nov. 2026']));
     textes.length = 0;
     const lignes = Array.from({ length: 16 }, (_, i) => ({ nom: 'Exo ' + i, series: [serie(20 + i, 10)] }));
     const s = PI2.ecranSeance({ debut: DEBUT, titre: 'Jambes', exercices: lignes, records: ['Squat'] });

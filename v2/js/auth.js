@@ -100,17 +100,17 @@
 
   // Les phrases de ECRAN-PROFIL §3.5, au mot près : UN SEUL ENDROIT (les six écrans les lisent ici).
   var PHRASES_IPHONE = {
-    connexion: { quoi: 'Sur iPhone, installe TrainHub d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' },
+    connexion: { quoi: 'Sur iPhone, installe Trainbase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' },
     feuille: {
-      titre: 'Installer TrainHub sur ton iPhone',
+      titre: 'Installer Trainbase sur ton iPhone',
       etapes: ['Touche le bouton Partager, en bas de Safari.', 'Fais défiler et touche « Sur l’écran d’accueil ».',
-        'Touche « Ajouter », puis ouvre TrainHub depuis son icône et connecte-toi.'],
-      sept: 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, TrainHub garde tes séances.'
+        'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.'],
+      sept: 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.'
     },
-    saisie: { quoi: 'Tu utilises TrainHub dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' },
+    saisie: { quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' },
     lien: { quoi: 'C’est fait : ton adresse est confirmée.',
-      sujet: 'Ouvre TrainHub depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.' },
-    motDePasse: { quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre TrainHub depuis ton écran d’accueil et connecte-toi avec le nouveau.' },
+      sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.' },
+    motDePasse: { quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.' },
     ligne: 'Installer sur l’écran d’accueil'
   };
 

@@ -122,7 +122,7 @@ describe('ce que chaque écran lit (`ecran.donnees`)', () => {
 });
 
 describe('la photo d’un écran (§9) : le nom, le fond 3D, le texte par-dessus', () => {
-  test('le nom du fichier : trainhub-annee-2026-<ecran>.png, pour chaque écran', () => {
+  test('le nom du fichier : trainbase-annee-2026-<ecran>.png, pour chaque écran', () => {
     Annee.sequence3D(vue()).forEach((e) => expect(e.image.fichier).toBe('trainbase-annee-2026-' + e.cle + '.png'));
   });
   test('l’image 1080 × 1920 pose le DERNIER plan 3D et le texte de l’écran (l’écran entier, jamais recadré) ; sans image, l’image 2D d’avant', async () => {

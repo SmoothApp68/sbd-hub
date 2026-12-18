@@ -23401,7 +23401,7 @@ const SETS_IMPORTES = [
     await page.waitForFunction(() => document.getElementById('annee').dataset.partages === '1', null, { timeout: 8000 }).catch(() => {});
     const partage = await page.evaluate(() => window.__partages95);
     ok('[A95] DISCRIMINANT — « Partager » : une image PNG de l’écran part vers la feuille de partage (aucun serveur)',
-      partage.length === 1 && partage[0].nom === 'trainhub-' + ANNEE + '-tonnes.png' && partage[0].type === 'image/png' &&
+      partage.length === 1 && partage[0].nom === 'trainbase-' + ANNEE + '-tonnes.png' && partage[0].type === 'image/png' &&
         partage[0].taille > 5000, JSON.stringify(partage));
 
     // ── D. `ajuste()` À 360 PX : sur chaque écran, aucun grand chiffre ne déborde de la largeur moins les marges.
@@ -23599,8 +23599,8 @@ const SETS_IMPORTES = [
     await page.click('#annee .partage');
     await page.waitForFunction(() => document.getElementById('annee').dataset.partages === '1', null, { timeout: 8000 }).catch(() => {});
     const part = await page.evaluate(() => window.__partages98);
-    ok('[B98] DISCRIMINANT — « Partager » : une image PNG du mois (trainhub-' + MOIS + '-charge.png)',
-      part.length === 1 && part[0].nom === 'trainhub-' + MOIS + '-charge.png' && part[0].type === 'image/png' &&
+    ok('[B98] DISCRIMINANT — « Partager » : une image PNG du mois (trainbase-' + MOIS + '-charge.png)',
+      part.length === 1 && part[0].nom === 'trainbase-' + MOIS + '-charge.png' && part[0].type === 'image/png' &&
         /^[A-ZÉ][a-zéû]+ \d{4}$/.test(part[0].titre), JSON.stringify(part));
 
     // ── C. 360 PX : aucun débordement, sur chaque écran du mois.

@@ -2731,6 +2731,8 @@
       carte: esc.carte,
       // 15/12/2026 — la carte de la décharge prévue (Décharge / Continuer), ou `null`.
       invitationDecharge: esc.invitation === undefined ? null : esc.invitation,
+      // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc, ou `null`.
+      invitationReculs: esc.invitationReculs === undefined ? null : esc.invitationReculs,
       // 189 — la série de moins en cours, ou `null` : de quoi dire le bandeau et son geste « Revenir à mes séries ».
       serieDeMoins: moinsActive ? serieDeMoinsDuPlan() : null,
       // §9.22 (53-2) — les exercices d'un bloc en cours ce jour-là (I39).
@@ -4794,7 +4796,9 @@
     var d = e.programme && e.programme.decharges;
     var jour = seance && !seance.edition ? Moteur().jourCivil(seance.debut) : null;
     var inv = d && jour && e.escalier ? Moteur().invitationDeDecharge(d.blocs, jour, d.reponses, d.population, finsAllegees((e.escalier || {}).cartes)) : null;
-    return Object.assign({}, r, { invitation: inv });
+    var rec = e.programme && e.programme.reculs;
+    var invR = rec && jour && e.escalier ? Moteur().invitationDeReculs(d && d.blocs, jour, rec.reponses, rec.candidats) : null;
+    return Object.assign({}, r, { invitation: inv, invitationReculs: invR });
   }
   function escalierDuPlanBrut(e, seance, consignes) {
     var vide = { allegee: null, carte: null };

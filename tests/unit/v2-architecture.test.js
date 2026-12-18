@@ -1876,6 +1876,12 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'propositionDeReculs', lecteurs: ['app.js'],
     raison: 'MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent » : une fonction décide qui reçoit la proposition (fiche de spécialité, population) et ' +
       'écrit ses mots et sa reco ; l’app la lit pour la feuille de l’éditeur de routine et ne calcule rien.' },
+  { notion: 'la clé de la réponse à la carte des séries plus légères de l’ouverture du bloc', pr: 'correctif 18/12/2026',
+    module: 'moteur.js', fonction: 'cleDeReculs', lecteurs: ['app.js'],
+    raison: 'la réponse « oui » ou « non » se range dans `cartes_semaine` sous une clé du bloc ; une seule fonction la nomme (comme `cleDeDecharge`), l’app l’écrit.' },
+  { notion: 'la carte des séries plus légères à l’ouverture du bloc (le bloc, les mots, les exercices, le silence jusqu’au bloc suivant)', pr: 'correctif 18/12/2026',
+    module: 'moteur.js', fonction: 'invitationDeReculs', lecteurs: ['plan.js'],
+    raison: 'le plan la lit (`escalierDuPlan`) et la pose sur `plan.invitationReculs` ; l’écran ne la calcule pas.' },
   { notion: 'les marches isolées, lues dans les paris (schéma, repli, série de plus, dégressive, remplacement)', pr: '124-U1',
     module: 'moteur.js', fonction: 'marchesDesParis', lecteurs: ['app.js'],
     raison: 'une lecture des lignes `predictions` (module escalier) : les périodes de la série de plus, l’observation et ' +

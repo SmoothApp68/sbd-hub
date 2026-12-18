@@ -9288,6 +9288,37 @@
     return sortie;
   }
 
+  // 18/12/2026 — LA CARTE DE L'OUVERTURE DU BLOC (PR 3 des reculs) : la même proposition que « Séries plus légères » du menu d'une barre, posée UNE fois dans la
+  // première semaine d'un bloc en cours, pour les barres des routines qui s'y prêtent (`candidats` : `{ slug, nom, routine_id, proposition }`, la proposition étant
+  // celle de `propositionDeReculs`, état `propose`). La réponse (« oui » avec les exercices choisis, ou « non ») se range dans `cartes_semaine` sous `reculs_<bloc>` :
+  // « non » se tait jusqu'au bloc suivant. Rien ne s'écrit avant « Oui ». UNE fonction pure ; l'écran dessine, l'app écrit.
+  var PREFIXE_RECULS = 'reculs_';
+  function cleDeReculs(bloc) { return bloc && bloc.id !== undefined && bloc.id !== null ? PREFIXE_RECULS + bloc.id : null; }
+  function invitationDeReculs(blocs, jour, reponses, candidats) {
+    var j = numeroDuJour(jourCivil(jour));
+    if (j === null) return null;
+    var liste = (candidats || []).filter(function (c) { return c && c.proposition && c.proposition.etat === 'propose'; });
+    if (!liste.length) return null;
+    var sortie = null;
+    (blocs || []).forEach(function (b) {
+      if (sortie || !b || b.statut !== BLOC_EN_COURS) return;
+      var d = numeroDuJour(jourCivil(b.debut));
+      var k = cleDeReculs(b);
+      if (d === null || !k || j < d || j > d + 6) return;
+      if (reponses && reponses[k]) return;
+      var p = liste[0].proposition;
+      sortie = {
+        bloc: b.id, titre: p.titre, phrase: p.phrase, detail: p.detail, aucunGain: p.aucunGain, reco: p.reco,
+        candidats: liste.map(function (c) { return { slug: c.slug, nom: c.nom, routine_id: c.routine_id, phrase: c.proposition.phrase, repsReculs: c.proposition.repsReculs }; }),
+        oui: liste.length === 1 ? 'Oui, sur ' + String(liste[0].nom || 'cet exercice').toLowerCase() : 'Oui, sur ces ' + liste.length + ' exercices',
+        choisir: liste.length > 1 ? 'Choisir les exercices' : null,
+        non: 'Garder ' + p.series + ' séries égales',
+        silence: 'Tu ne seras pas redemandé avant ton prochain bloc.'
+      };
+    });
+    return sortie;
+  }
+
   // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS
   // LÉGÈRES ? ». Le coach n'écrit plus aucun recul : il le PROPOSE, sur une barre d'une routine, à qui la fiche de spécialité le permet (`reculs`) et que rien ne
   // protège (ni débutant, ni 65 ans et plus, ni Forme). UNE fonction pure : l'état de l'exercice (`propose`, `en_place`, ou `null` : aucune carte), les mots, la reco du
@@ -15556,6 +15587,8 @@
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,
     invitationDeDecharge: invitationDeDecharge,
+    invitationDeReculs: invitationDeReculs,
+    cleDeReculs: cleDeReculs,
     propositionDeReculs: propositionDeReculs,
     arretDuBloc: arretDuBloc,
     zonesPosees: zonesPosees,

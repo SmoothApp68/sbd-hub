@@ -156,16 +156,45 @@
   //   serieDePlusEnMix  vrai pour Muscle seul : la série de plus vaut aussi en Mix (6-8) ; Lourd (3-5) n'en reçoit jamais
   //   reculs  `conseille` (le coach le propose, jamais préécrit : Force et Les deux, pratiquants confirmés sur les barres principales) · null (jamais proposé : Muscle, Calisthénie, Forme, sans objectif, même avec Force gardée en entretien : séries égales) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
+  // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
+  //   reco.seances  les séances par semaine conseillées, par NIVEAU (`debutant` = moins d'un an, `intermediaire` = 1 à 3 ans, `avance` = 3 ans et plus) :
+  //                 `{ cles: [nombres], raison, sources: [clés de Moteur.SOURCES] }`, ou `null` quand aucune source lue ne tranche (jamais devinée).
+  //                 Rien n'est écrit en dur dans `reco.js` : il lit cette fiche. Sources : ACSM 2009 (position stand : novice 2-3, intermédiaire 3-4,
+  //                 avancé 4-6), coachs lus (RECHERCHE-REPARTITION-SEANCES-14-12), Schoenfeld 2018 et Ralston 2018 (la fréquence change peu à volume égal).
+  var RAISON_DEBUTANT = 'Tu commences : 2 à 3 séances par semaine suffisent pour apprendre les mouvements et récupérer entre deux.';
+  var SEANCES_DEBUTANT = Object.freeze({ cles: Object.freeze([2, 3]), raison: RAISON_DEBUTANT, sources: Object.freeze(['reco.seances.acsm', 'reco.seances.debutant']) });
+  var SEANCES_FORCE = Object.freeze({ cles: Object.freeze([3, 4]),
+    raison: 'Pour la force, 3 à 4 séances par semaine : chaque mouvement de barre revient environ 2 fois. À volume égal, la fréquence change peu la force.',
+    sources: Object.freeze(['reco.seances.force', 'reco.seances.frequence']) });
+  var SEANCES_CONSEILLEES = Object.freeze({
+    force: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: SEANCES_FORCE, avance: SEANCES_FORCE }),
+    les_deux: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: SEANCES_FORCE, avance: SEANCES_FORCE }),
+    muscle: Object.freeze({
+      debutant: SEANCES_DEBUTANT,
+      intermediaire: Object.freeze({ cles: Object.freeze([3, 4]),
+        raison: 'Pour le muscle à ton niveau, 3 à 4 séances par semaine : chaque muscle passe au moins 2 fois. À volume égal, la différence entre 3 et 5 séances reste petite.',
+        sources: Object.freeze(['reco.seances.acsm', 'reco.seances.muscle', 'reco.seances.frequence']) }),
+      avance: Object.freeze({ cles: Object.freeze([4, 5, 6]),
+        raison: 'Pour le muscle à ton niveau, 4 à 6 séances par semaine : chaque muscle passe au moins 2 fois. À volume égal, la différence entre 4 et 6 séances reste petite.',
+        sources: Object.freeze(['reco.seances.acsm', 'reco.seances.muscle', 'reco.seances.frequence']) }) }),
+    forme: Object.freeze((function () {
+      var f = Object.freeze({ cles: Object.freeze([2, 3]), raison: 'Pour la forme, 2 à 3 séances par semaine en corps entier suffisent.', sources: Object.freeze(['reco.seances.acsm']) });
+      return { debutant: SEANCES_DEBUTANT, intermediaire: f, avance: f };
+    })()),
+    calisthenie: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: null, avance: null }),
+    sans_reponse: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: null, avance: null })
+  });
   var RIEN_PROTEGE = Object.freeze({ barre: 'rien', autre: 'rien' });
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
+      reco: { seances: SEANCES_CONSEILLEES.force },
       reculs: 'conseille',
       programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
@@ -173,6 +202,7 @@
       debutantParSeance: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
+      reco: { seances: SEANCES_CONSEILLEES.muscle },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
@@ -181,17 +211,20 @@
       serieDePlusEnMix: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
+      reco: { seances: SEANCES_CONSEILLEES.les_deux },
       programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       reculs: 'conseille',
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
+      reco: { seances: SEANCES_CONSEILLEES.forme },
       programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
       // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.
       categoriesPrincipales: ['force', 'sorties', 'sports', 'mobilite'] })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
+      reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
       programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
@@ -199,6 +232,7 @@
       // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.
       categoriesPrincipales: ['force', 'figures'] })),
     sans_reponse: fiche(Object.assign({}, NEUTRE, {
+      reco: { seances: SEANCES_CONSEILLEES.sans_reponse },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
       blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },

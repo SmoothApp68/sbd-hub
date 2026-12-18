@@ -14584,6 +14584,31 @@
       texte: 'Reynolds 2006 (70 adultes) : le max se calcule le mieux à partir d’une série de 5 reps ou moins.' },
     'test.defaut.age': { type: 'convention',
       texte: 'Le défaut « série de mesure » à partir de 65 ans : un choix de l’app, aucune étude ne fixe d’âge.' },
+    // 18/12/2026 — LES RECOS DU COACH SUR UN CHOIX (`reco.js`) : chaque reco cite ici ses sources, jamais ailleurs.
+    'reco.seances.acsm': { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
+      texte: 'ACSM 2009 (position stand, revue) : le débutant s’entraîne 2 à 3 jours par semaine, l’intermédiaire 3 à 4, l’avancé 4 à 6.' },
+    'reco.seances.debutant': { type: 'coachs', auteur: 'Israetel, Renaissance Periodization, Strengthlog',
+      texte: 'Israetel, Renaissance Periodization et Strengthlog : un débutant fait du corps entier, 2 à 3 séances par semaine.' },
+    'reco.seances.muscle': { type: 'coachs', auteur: 'Renaissance Periodization, Israetel',
+      texte: 'Renaissance Periodization et Israetel : 3 à 5 séances pour l’intermédiaire (l’app en conseille 3 à 4), 4 à 6 pour l’avancé.' },
+    'reco.seances.force': { type: 'coachs', auteur: 'Starting Strength, Strengthlog, Elitefts',
+      texte: 'Starting Strength et Strengthlog : 3 séances par semaine, chaque mouvement de barre 2 fois ; Elitefts : haut et bas à 4 séances.' },
+    'reco.seances.frequence': [
+      { type: 'etude', auteur: 'Schoenfeld, Grgic et Krieger', annee: 2019, effectif: 'méta-analyse',
+        texte: 'Schoenfeld, Grgic et Krieger 2019 (méta-analyse) : à volume égal, la fréquence n’a pas d’effet marqué sur la masse musculaire.' },
+      { type: 'etude', auteur: 'Ralston', annee: 2018, effectif: 'méta-analyse',
+        texte: 'Ralston 2018 (méta-analyse) : la fréquence change peu la force, surtout à volume égal.' }
+    ],
+    'reco.rythme.age': [
+      { type: 'etude', auteur: 'Magnusson et Kjaer', annee: 2019, effectif: 'revue',
+        texte: 'Magnusson et Kjaer 2019 (revue) : les tendons s’adaptent plus lentement que les muscles. Le seuil de 65 ans est un choix de l’app (convention).' },
+      { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
+        texte: 'ACSM 2009 (position stand, revue) : une progression prudente chez les plus âgés.' }
+    ],
+    'reco.rythme.mesure': { type: 'convention',
+      texte: 'Mesure de l’app (banc M11) : 79 à 81 montées tenues sur 100, quel que soit le réglage. Ce n’est pas une étude : dire qu’un réglage est meilleur serait un choix de l’app que rien ne soutient.' },
+    'reco.decharge.niveau': { type: 'etude', auteur: 'Bell et coll.', annee: 2025, effectif: 'recommandations pratiques d’experts',
+      texte: 'Bell et coll. 2025 (recommandations pratiques d’experts) : une décharge structurée est moins utile à un niveau faible à modéré.' },
     // La semaine allégée, la phase.
     allegee: { type: 'coachs', auteur: 'Calgary Barbell, Candito',
       texte: 'La décharge planifiée : la pratique de Calgary Barbell et de Candito.' },
@@ -15556,6 +15581,7 @@
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,
     invitationDeDecharge: invitationDeDecharge,
+    dechargeParDefaut: dechargeParDefaut,
     propositionDeReculs: propositionDeReculs,
     arretDuBloc: arretDuBloc,
     zonesPosees: zonesPosees,

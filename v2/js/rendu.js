@@ -6648,6 +6648,22 @@
     return d;
   }
 
+  // 18/12/2026 — LA RECO DU COACH SUR UN CHOIX (`reco.js`, décision d'Aurélien : chaque choix de coaching montre la reco du coach selon le profil).
+  // `vue` vient de `THReco.vue` : { cles, dit, raison, sources, divergence }. L'écran ne calcule rien : il marque les options conseillées (`reco`),
+  // pose UNE note (« Conseillé pour toi : … », la raison, « D'où ça vient » replié, la ligne de désaccord s'il y en a une). Aucun choix n'est bloqué.
+  function estConseillee(vue, cle) { return !!(vue && vue.cles && vue.cles.indexOf(cle) >= 0); }
+  function noteDeReco(vue) {
+    var n = el('div', 'reco-note');
+    var t = el('div', 'reco-t');
+    t.appendChild(el('b', '', 'Conseillé pour toi'));
+    t.appendChild(doc.createTextNode(' : ' + vue.dit));
+    n.appendChild(t);
+    n.appendChild(el('p', 'reco-raison', vue.raison));
+    if (vue.sources && vue.sources.length) n.appendChild(sourcesRepliees(vue.sources));
+    if (vue.divergence) n.appendChild(el('p', 'reco-diff', vue.divergence));
+    return n;
+  }
+
   // 201 — LA DÉFINITION D'UN MOT du coach : le mot, sa phrase, sa source repliée. `vue.mot` : { mot, phrase, sources }.
   function carteMot(mot) {
     var c = el('div', 'carte-mot');
@@ -9040,6 +9056,7 @@
     }), vue.semaines, vue.surSemaines);
     champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
       vue.decharge, vue.surDecharge);
+    if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
     champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
       vue.debut, vue.surDebut);
     cible.appendChild(el('p', 'feuille-aide cp-aide',
@@ -9633,7 +9650,7 @@
     // recomposition » ne tient pas dans un quart de 360 px.
     var barre = el('div', 'p-seg' + (seg.deuxColonnes ? ' deux' : ''));
     (seg.options || []).forEach(function (o) {
-      var b = el('button', o.cle === seg.valeur ? 'on' : '', o.libelle);
+      var b = el('button', (o.cle === seg.valeur ? 'on' : '') + (estConseillee(seg.reco, o.cle) ? ' reco' : ''), o.libelle);
       b.type = 'button';
       b.dataset.cle = o.cle;
       b.setAttribute('aria-pressed', o.cle === seg.valeur ? 'true' : 'false');
@@ -9811,6 +9828,7 @@
         // (« Depuis le 29 sept. ») — la phase (49-U11).
         if (sec.aide) g.appendChild(el('div', 'p-aide', sec.aide));
         if (sec.segment) g.appendChild(segmentProfil(sec.segment));
+        if (sec.segment && sec.segment.reco) g.appendChild(noteDeReco(sec.segment.reco));
         if (sec.pied) g.appendChild(el('div', 'p-pied', sec.pied));
         (sec.lignes || []).forEach(function (l) { if (l) g.appendChild(ligneProfil(l)); });
         if (sec.note) {
@@ -9858,7 +9876,7 @@
       var on = valeurs.indexOf(o.cle) >= 0;
       // 215 — une puce « présent / absent » : l'état se LIT (éteinte = barrée, avec le mot « absent »), pas seulement un contour.
       var absent = !!b.absence && b.multiple && !on;
-      var n = el('button', 'q-puce' + (on ? ' on' : '') + (absent ? ' absent' : ''), o.libelle);
+      var n = el('button', 'q-puce' + (on ? ' on' : '') + (absent ? ' absent' : '') + (estConseillee(b.reco, o.cle) ? ' reco' : ''), o.libelle);
       if (absent) n.appendChild(el('small', 'q-absent', 'absent'));
       n.type = 'button';
       n.dataset.cle = o.cle;
@@ -9866,6 +9884,7 @@
       n.addEventListener('click', function () { a.surChoix(b.cle, o.cle); });
       g.appendChild(n);
     });
+    if (b.reco) g.appendChild(noteDeReco(b.reco));
     return g;
   }
 
@@ -9873,11 +9892,13 @@
     var g = el('div', 'q-options');
     b.options.forEach(function (o) {
       var on = o.cle === b.valeur;
-      var n = el('button', 'q-opt' + (on ? ' on' : ''));
+      var conseillee = estConseillee(b.reco, o.cle);
+      var n = el('button', 'q-opt' + (on ? ' on' : '') + (conseillee ? ' reco' : ''));
       n.type = 'button';
       n.dataset.cle = o.cle;
       n.setAttribute('aria-pressed', on ? 'true' : 'false');
       n.appendChild(el('span', 'q-opt-t', o.libelle));
+      if (conseillee) n.appendChild(el('span', 'reco-tag', 'Conseillé'));
       if (o.sous) n.appendChild(el('span', 'q-sous', o.sous));
       n.addEventListener('click', function () { a.surChoix(b.cle, o.cle); });
       g.appendChild(n);
@@ -9890,6 +9911,7 @@
         (o.apres.suite || []).forEach(function (sb) { dessinerBlocDuQuestionnaire(g, sb, a); });
       }
     });
+    if (b.reco) g.appendChild(noteDeReco(b.reco));
     return g;
   }
 
@@ -10092,6 +10114,7 @@
       var t = el('span', 'choix-t', o.libelle);
       if (o.sous) t.appendChild(el('small', '', o.sous));
       b.appendChild(t);
+      if (estConseillee(vue.reco, o.cle)) { b.classList.add('reco'); b.appendChild(el('span', 'reco-tag', 'Conseillé')); }
       // La coche dit ce qui est en vigueur. Sans elle, une liste de huit durées
       // ne dit pas laquelle est la sienne.
       if (o.cle === vue.valeur) b.appendChild(el('span', 'choix-coche', '✓'));
@@ -10107,6 +10130,7 @@
       }
     });
     if (menu.childNodes.length) cible.appendChild(menu);
+    if (vue.reco) cible.appendChild(noteDeReco(vue.reco));
     piedFeuille(cible, [
       vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
       { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },

@@ -41,6 +41,11 @@ const VERITE = {
   'dechargeFacultative': [false, true, false, false, false, false],
   // 18/12/2026 — la carte « séries plus légères » : Force et Les deux la conseillent (proposée, jamais préécrite), Muscle, Forme, Calisthénie et sans objectif jamais (séries égales)
   'reculs': ['conseille', null, 'conseille', null, null, null],
+  // 18/12/2026 — la reco du coach (séances par semaine) : une donnée par niveau, lue par `THReco`.
+  // Les `raison` et `sources` sont des textes et des clés du registre `Moteur.SOURCES` : `v2-reco-du-coach` les vérifie ; ici, les nombres de séances.
+  'reco.seances.debutant.cles': [[2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [2, 3]],
+  'reco.seances.intermediaire.cles': [[3, 4], [3, 4], [3, 4], [2, 3], null, null],
+  'reco.seances.avance.cles': [[3, 4], [4, 5, 6], [3, 4], [2, 3], null, null],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul
@@ -48,7 +53,7 @@ const VERITE = {
   // 17/12/2026 (Aurélien) — le cardio fait partie du programme de Forme : au bilan, il n'est pas une catégorie à part
   'categoriesPrincipales': [['force'], ['force'], ['force'], ['force', 'sorties', 'sports', 'mobilite'], ['force', 'figures'], ['force']]
 };
-const lire = (f, chemin) => chemin.split('.').reduce((o, k) => o[k], f);
+const lire = (f, chemin) => chemin.split('.').reduce((o, k) => (o == null ? null : o[k]), f);
 
 describe('la fiche : la table', () => {
   test('gelée à chaque niveau', () => {
@@ -89,6 +94,7 @@ describe('la fiche : la table de vérité, champ par champ', () => {
     const chemins = [];
     const parcourir = (o, pre) => Object.keys(o).forEach((k) => {
       const v = o[k];
+      if (k === 'raison' || k === 'sources') return;
       if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'proteger') parcourir(v, pre + k + '.'); else chemins.push(pre + k);
     });
     parcourir(Modele.SPECIALITES.force, '');

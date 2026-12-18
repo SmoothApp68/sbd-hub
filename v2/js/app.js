@@ -30,6 +30,7 @@
   var Export = racine.THExport;
   var Widget = racine.THWidget;   // 17/12/2026 — le widget d'écran d'accueil
   var Mentions = racine.THMentions;   // 212
+  var Retours = racine.THRetours;     // 18/12/2026 — « Écrire à l'équipe »
   var Silhouettes = racine.THSilhouettes;   // 218
   var Ecran = racine.THEcran;   // l'écran reste allumé en séance (26/11/2026)
   var Mouvement = racine.THMouvement;   // 271 — l'animation 3D du mouvement (onglet « Comment faire »)
@@ -320,6 +321,7 @@
   function $(id) { return doc.getElementById(id); }
 
   var ecranCourant = null;
+  var ecranAvant = null;   // l'écran d'où l'on vient : « Écrire à l'équipe » le joint au retour (le Profil n'est jamais le lieu du souci)
   // 258-1 (b) — L'ONGLET DU BAS QUE LA FICHE D'EXERCICE ALLUME : celui d'où l'on vient (Progression, Profil, Séances…).
   // Posé par `afficherExercice` (la porte commune) à l'arrivée depuis un autre écran ; remis à zéro dès qu'un autre écran
   // s'affiche. Sans lui (rechargement direct sur /exercice/<slug>, retour par l'historique), la fiche allume Séances.
@@ -354,6 +356,7 @@
     if (onglet !== Routeur.PROFIL) groupeProfilOuvert = null;   // 213 — tout fermé à l'arrivée sur le Profil
     // 136 (audit du 16/10, 03 #18) — quitter le profil n'écrit plus rien (`onboarding_completed`, « vu », retiré : le
     // bandeau de bienvenue n'existe plus depuis 60-2a, et plus rien ne lisait la colonne).
+    if (ecranCourant !== nom) ecranAvant = ecranCourant;
     ecranCourant = nom;
     // Lot 3 — « Séance enregistrée · Voir le récap » ne vaut que sur la semaine : changer d'écran l'efface.
     if (nom !== 'liste' && toastRecap) cacherToastRecap();
@@ -4495,6 +4498,51 @@
         surBloquer: function () {
           fermerVoile();
           poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
+        },
+        surFermer: fermerVoile
+      });
+    }
+    dessiner();
+    ouvrirVoile($('feuille-seance'));
+  }
+
+  // ── « Écrire à l'équipe » (18/12/2026, maquette validée) ──
+  // Une écriture directe, comme « Signaler » : elle demande le réseau et le dit. Le texte reste sur l'appareil (`THRetours`) tant qu'il
+  // n'est pas parti ; le plafond du jour est dit AVANT l'envoi (la base ignore au-delà, sans erreur). L'écran d'où l'on vient et la
+  // version de l'app sont joints, jamais le contenu de la séance.
+  // La ligne de la TÊTE du Profil : seulement pendant la bêta (`THConfig.BETA_OUVERTE`) ; l'autre porte est dans À propos, toujours.
+  function ligneEcrireALEquipeEnTete() {
+    if (!(racine.THConfig && racine.THConfig.BETA_OUVERTE)) return null;
+    return { libelle: Retours.PHRASES.titre, sous: Retours.PHRASES.sous, surChoix: ouvrirEcrireALEquipe };
+  }
+
+  function ouvrirEcrireALEquipe() {
+    var R = Retours, stock = null;
+    try { stock = racine.localStorage; } catch (e) { stock = null; }
+    var b = R.lireBrouillon(stock);
+    var etat = { choisie: b.categorie, texte: b.texte, etat: 'saisie', message: null };
+    var ecran = ecranCourant === 'profil' ? ecranAvant : ecranCourant;
+    function dessiner() {
+      Rendu.rendreFeuilleRetour($('feuille-contenu'), {
+        phrases: R.PHRASES, categories: R.CATEGORIES, choisie: etat.choisie, texte: etat.texte, etat: etat.etat, message: etat.message,
+        longueurMax: R.LONGUEUR_MAX,
+        surChoisir: function (cle) { etat.choisie = cle; etat.message = null; R.ecrireBrouillon(stock, { categorie: etat.choisie, texte: etat.texte }); dessiner(); },
+        surTexte: function (t) { etat.texte = t; R.ecrireBrouillon(stock, { categorie: etat.choisie, texte: t }); },
+        surEnvoyer: async function () {
+          if (etat.etat === 'envoi') return;
+          var ligne = R.ligne(etat.choisie, etat.texte, ecran, racine.THErreurs ? racine.THErreurs.version() : null);
+          if (!ligne) return;
+          if (R.plafondAtteint(stock, Date.now())) { etat.etat = 'erreur'; etat.message = R.PHRASES.plafond; dessiner(); return; }
+          etat.etat = 'envoi'; dessiner();
+          try {
+            await Donnees.ajouterRetourTesteur(ligne);
+            R.noterEnvoi(stock, Date.now()); R.effacerBrouillon(stock);
+            etat.etat = 'envoye'; etat.message = null;
+          } catch (e) {
+            console.warn('Retour à l’équipe :', texteErreur(e));
+            etat.etat = 'erreur'; etat.message = R.PHRASES.echec;
+          }
+          dessiner();
         },
         surFermer: fermerVoile
       });
@@ -21042,6 +21090,8 @@
     Rendu.rendreProfil($('profil-corps'), {
       // 60-2a — « Terminer mon questionnaire › » en tête, tant qu'il n'est pas rempli.
       questionnaire: Questionnaire.questionnaireAAchever(p, aDesRoutinesConnu()) ? Profil.ligneQuestionnaire(p, function () { ouvrirQuestionnaire(); }) : null,
+      // 18/12/2026 — la bêta : « Écrire à l'équipe » en tête du Profil (`THConfig.BETA_OUVERTE`) ; la même feuille que Profil › À propos.
+      ecrire: ligneEcrireALEquipeEnTete(),
       kpis: [
         { valeur: nombreGroupe(stats.seances), libelle: 'séances' },
         { valeur: nombreGroupe(stats.series), libelle: 'séries' },
@@ -21161,6 +21211,10 @@
           ] }
         ]),
         dansLeGroupe('À propos', [
+          // 18/12/2026 — « Écrire à l'équipe » : le canal des retours (bêta), une seule feuille, `ouvrirEcrireALEquipe`.
+          { titre: 'ÉCRIRE À L’ÉQUIPE', lignes: [
+            { libelle: Retours.PHRASES.titre, sous: Retours.PHRASES.sous, sansValeur: true, surChoix: ouvrirEcrireALEquipe }
+          ] },
           // 201 — « Les mots du coach » : la liste fixe du moteur, une phrase chacun, la source repliée sous son mot.
           { titre: 'LES MOTS DU COACH', lignes: [
             ligneParisDuCoach(),

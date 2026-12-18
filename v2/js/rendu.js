@@ -8207,6 +8207,43 @@
     return cible;
   }
 
+  // « Écrire à l'équipe » (18/12/2026, maquette validée) : la catégorie, un texte libre, « Envoyer » ; puis « Merci, c'est bien reçu. ».
+  // vue = { phrases (THRetours.PHRASES), categories:[{cle,libelle}], choisie, texte, etat:'saisie'|'envoi'|'envoye'|'erreur', message,
+  //         surChoisir(cle), surTexte(t), surEnvoyer(), surFermer() }
+  function rendreFeuilleRetour(cible, vue) {
+    vider(cible);
+    var P = vue.phrases;
+    cible.appendChild(el('div', 'feuille-t', P.titre));
+    if (vue.etat === 'envoye') {
+      var m = el('div', 'retour-merci');
+      m.appendChild(el('b', '', P.merci));
+      m.appendChild(el('span', 'feuille-aide', P.merciSuite));
+      cible.appendChild(m);
+      var f = el('button', 's-btn s-b2', P.fermer); f.type = 'button'; f.id = 'retour-fermer';
+      f.addEventListener('click', vue.surFermer); cible.appendChild(f);
+      return cible;
+    }
+    cible.appendChild(el('p', 'feuille-aide', P.quoi));
+    (vue.categories || []).forEach(function (c) {
+      var b = el('button', 's-btn s-b2 signal-motif' + (vue.choisie === c.cle ? ' choisi' : ''), c.libelle);
+      b.type = 'button'; b.setAttribute('data-categorie', c.cle); b.setAttribute('aria-pressed', vue.choisie === c.cle ? 'true' : 'false');
+      b.addEventListener('click', function () { vue.surChoisir(c.cle); });
+      cible.appendChild(b);
+    });
+    var champ = el('textarea', 'retour-texte'); champ.id = 'retour-texte'; champ.maxLength = vue.longueurMax || 2000;
+    champ.placeholder = P.placeholder; champ.value = vue.texte || '';
+    champ.addEventListener('input', function () { vue.surTexte(champ.value); });
+    cible.appendChild(champ);
+    cible.appendChild(el('p', 'feuille-aide', P.signaler));
+    cible.appendChild(el('p', 'feuille-aide', P.joint));
+    if (vue.message) cible.appendChild(el('p', 'feuille-aide s-erreur', vue.message));
+    var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
+    env.disabled = !vue.choisie || !(vue.texte || '').trim() || vue.etat === 'envoi';
+    env.addEventListener('click', vue.surEnvoyer);
+    cible.appendChild(env);
+    return cible;
+  }
+
   function rendreFeuilleInstaller(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -9615,6 +9652,13 @@
       qu.appendChild(ligneProfil({ libelle: vue.questionnaire.libelle, sansValeur: true,
                                    surChoix: vue.questionnaire.surChoix }));
       cible.appendChild(qu);
+    }
+
+    // 18/12/2026 — la bêta : « Écrire à l'équipe » en première ligne, sous le questionnaire (`vue.ecrire`, absent hors bêta).
+    if (vue.ecrire) {
+      var ec = el('div', 'p-groupe p-ecrire');
+      ec.appendChild(ligneProfil({ libelle: vue.ecrire.libelle, sous: vue.ecrire.sous, sansValeur: true, surChoix: vue.ecrire.surChoix }));
+      cible.appendChild(ec);
     }
 
     // 64B (JEU-V1 §9.3) — la vitrine, jeu allumé et au moins un succès.
@@ -12553,7 +12597,7 @@
     texteEffort: texteEffort,
     rendreBandeauReprise: rendreBandeauReprise,
     rendreFeuilleInstaller: rendreFeuilleInstaller,
-    rendreFeuilleSignalement: rendreFeuilleSignalement,
+    rendreFeuilleSignalement: rendreFeuilleSignalement, rendreFeuilleRetour: rendreFeuilleRetour,
     rendreCarteSemaine: rendreCarteSemaine,
     rendreCoachDeLAccueil: rendreCoachDeLAccueil,
     rendreEquilibres: rendreEquilibres,

@@ -5008,6 +5008,30 @@
       ci.appendChild(el('p', 'ce-detail', iv.pourquoi));
       cible.appendChild(ci);
     }
+    // 18/12/2026 — la carte « Monter l'effort au fil du bloc » (`Moteur.invitationDEffort`, lue sur le plan) : deux gestes à choisir, ou « Revenir » une fois la montée acceptée.
+    // Le rendu n'écrit aucune phrase ni aucun chiffre : tout vient de la vue.
+    if (v.invitationEffort && !v.carte) {
+      var ie = v.invitationEffort;
+      var ce = el('div', 'carte-escalier carte-effort-bloc');
+      ce.appendChild(el('p', 'ce-titre', ie.titre));
+      ce.appendChild(el('p', 'ce-phrase', ie.phrase));
+      ce.appendChild(el('p', 'ce-detail', ie.detail));
+      if (ie.etat === 'a_choisir') ce.appendChild(el('p', 'ce-detail', ie.aucunGain));
+      var ge = el('div', 'ce-gestes');
+      if (ie.etat === 'a_choisir') {
+        var bM = el('button', 'ce-alleger', ie.monter);
+        bM.type = 'button';
+        bM.addEventListener('click', function () { v.surEffort('monter'); });
+        ge.appendChild(bM);
+      }
+      var bG = el('button', 'ce-refuser', ie.garder);
+      bG.type = 'button';
+      bG.addEventListener('click', function () { v.surEffort('garder'); });
+      ge.appendChild(bG);
+      ce.appendChild(ge);
+      ce.appendChild(el('p', 'ce-detail', ie.pourquoi));
+      cible.appendChild(ce);
+    }
     if (v.carte) {
       var c = el('div', 'carte-escalier');
       // 189 (MOTEUR §14.11) — la carte de BAISSE a un titre ; le blocage généralisé n'en a pas.

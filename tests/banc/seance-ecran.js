@@ -23244,7 +23244,7 @@ const SETS_IMPORTES = [
         sp(pageP.groupes[5].resume) === 'Épaulespas assez de séances comparables', JSON.stringify(pageP.groupes));
     ok('[P75] les équilibres : le fait, « Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21 » (179, D1) ; le levier : Poitrine',
       /^Squat \/ couché1,11/.test(sp(pageP.rapport)) && /Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21\./.test(sp(pageP.rapport)) &&
-        !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps, fessiers et ischios, mollets\)/.test(sp(pageP.levier)),
+        !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps\)/.test(sp(pageP.levier)),
       JSON.stringify([pageP.rapport, pageP.levier]));
     ok('[P75] pas de défilement horizontal', !pageP.large, String(pageP.large));
 

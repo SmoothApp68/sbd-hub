@@ -31,16 +31,6 @@
   "unitaires": [
    "tests/unit/v2-chauffes-depuis-la-charge.test.js"
   ]
- },
- {
-  "nom": "cdc-4-temoin-libelle",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "    else if (q.raison === 'demande') pourquoi = 'Tu as demandé une chauffe.';",
-  "nouveau": "    else if (q.raison === 'demande') pourquoi = 'Tu as demandé une chauffe, voilà.';",
-  "banc": "aucun",
-  "unitaires": [
-   "tests/unit/v2-chauffes-depuis-la-charge.test.js"
-  ],
-  "attendu": "survit"
  }
+
 ]

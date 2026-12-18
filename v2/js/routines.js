@@ -943,6 +943,16 @@
     });
     return copie;
   }
+  // Le même geste sur une ROUTINE enregistrée (la carte de l'ouverture du bloc) : les exercices voulus, ou `null` (exercice absent ou qui ne s'y prête pas).
+  function reculsDansLaRoutine(routine, slug, repsReculs) {
+    var exercices = ((routine && routine.exercices) || []).map(copieExercice);
+    var i = indexDuSlug(exercices, slug);
+    if (i < 0) return null;
+    var neuf = passerEnReculs(exercices[i], repsReculs);
+    if (!neuf) return null;
+    exercices[i] = neuf;
+    return renumeroter(exercices);
+  }
   // L'inverse (« Revenir à des séries égales ») : chaque recul redevient une série de travail aux reps de la grosse série. `null` : aucun recul.
   function revenirAuxSeriesEgales(exo) {
     var M = racine.THModele;
@@ -2436,6 +2446,7 @@
     placeDAjout: placeDAjout,
     ajoutDeSerie: ajoutDeSerie,
     passerEnReculs: passerEnReculs,
+    reculsDansLaRoutine: reculsDansLaRoutine,
     revenirAuxSeriesEgales: revenirAuxSeriesEgales,
     retraitDExercice: retraitDExercice,
     roleDansLaRoutine: roleDansLaRoutine,

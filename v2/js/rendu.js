@@ -5008,6 +5008,49 @@
       ci.appendChild(el('p', 'ce-detail', iv.pourquoi));
       cible.appendChild(ci);
     }
+    // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc : deux gestes (et, s'il y a plusieurs barres, « Choisir les exercices »), la reco du coach
+    // selon le profil, le silence jusqu'au prochain bloc. Rien ne s'écrit avant le geste ; la routine change, la séance en cours garde ses lignes.
+    if (v.invitationReculs && !v.carte) {
+      var ir = v.invitationReculs;
+      var cr = el('div', 'carte-escalier carte-reculs');
+      cr.appendChild(el('p', 'ce-titre', ir.titre));
+      cr.appendChild(el('p', 'ce-phrase', ir.phrase));
+      cr.appendChild(el('p', 'ce-detail', ir.detail));
+      cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
+      if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
+      var grR = el('div', 'ce-gestes');
+      var liste = el('div', 'ce-reculs-liste');
+      liste.hidden = true;
+      var cases = [];
+      (ir.candidats || []).forEach(function (cd) {
+        var ligne = el('label', 'ce-reculs-ligne');
+        var cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = cd.slug;
+        cases.push(cb);
+        ligne.appendChild(cb);
+        ligne.appendChild(el('span', null, ' ' + cd.nom));
+        liste.appendChild(ligne);
+      });
+      var bOui = el('button', 'ce-alleger', ir.oui);
+      bOui.type = 'button';
+      bOui.addEventListener('click', function () {
+        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }));
+      });
+      grR.appendChild(bOui);
+      if (ir.choisir) {
+        var bCh = el('button', 'ce-moins', ir.choisir);
+        bCh.type = 'button';
+        bCh.addEventListener('click', function () { liste.hidden = !liste.hidden; });
+        grR.appendChild(bCh);
+      }
+      var bNon = el('button', 'ce-refuser', ir.non);
+      bNon.type = 'button';
+      bNon.addEventListener('click', function () { v.surReculs('non', []); });
+      grR.appendChild(bNon);
+      cr.appendChild(liste);
+      cr.appendChild(grR);
+      cr.appendChild(el('p', 'ce-detail', ir.silence));
+      cible.appendChild(cr);
+    }
     if (v.carte) {
       var c = el('div', 'carte-escalier');
       // 189 (MOTEUR §14.11) — la carte de BAISSE a un titre ; le blocage généralisé n'en a pas.

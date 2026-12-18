@@ -4906,3 +4906,20 @@ Un débutant ne reçoit pas la carte « Passer en cycles » (§9.22) : son progr
 ## Delta du 18/12/2026 — l'ordre de « Remplacer » et de « Machine prise » (X08)
 
 Une seule fonction trie (`Seance.exercicesProposes`, frères et cousins). Nouvel ordre, sans règle d'objectif : (1) ce qui n'est pas déjà dans la séance ; (2) ce que la personne a DÉJÀ mis à la place de cet exercice au moins 2 fois (`faits.remplacementsDe`, lu dans `sessions.gestes`, le plus de fois puis le plus récent ; une seule fois, le remplaçant est déjà « fait » et (3) le place) ; (3) les exercices faits, le plus récent d'abord ; (4) les jamais faits : dans le matériel avant hors matériel, puis le muscle étiré (`accent_allonge`), puis le nom. Rien n'est retiré. **Revient sur le chantier 196 (§9.33) pour les seuls exercices déjà faits** : le muscle étiré ne passe plus devant un frère fait plus récemment ; il départage toujours les jamais faits. Le rang du choix et le nombre de lignes montrées s'écrivent avec le geste (`gestes[].rang`, `gestes[].lignes`, deux entiers, liste blanche de `gestePropre`) pour mesurer si le choix tombe en tête ; ils manquent quand le choix vient du catalogue. Les lignes « pourquoi » par exercice de la recherche X08 ne sont pas codées. Recherche : recherche/metier-coach/modules/X08-ordre-de-remplacer.md. Test : `tests/unit/v2-ordre-de-remplacer.test.js`.
+## Delta du 18/12/2026 — « C'est mon maximum » resserre les chauffes du programme du coach (Q40, M13 §7)
+
+*Décision d'Aurélien (T02 Q40, 16/12)* : « 45 minutes, c'est mon maximum » ; les échauffements que l'app pose d'office comptent dans ce temps. *Avant* : un programme du coach posait 1 à 4 chauffes sur presque chaque exercice ; la déclaration n'était lue que par le raccourci du programme (les séries), jamais par les chauffes, et une séance annoncée 45 min durait 55 à 80 min.
+
+*Règle* (UNE fonction, `Moteur.propositionDeChauffes`, branche `tempsMax` ; lecture unique de la déclaration : `Moteur.disaitSonMaximumDeTemps(profil.temps_reponse)`, passée par `entrees.tempsReponse`) : pour un exercice dont le coach choisit les chauffes (raison `programme`) seulement — la personne qui a posé ses lignes ne change pas — et déclarée « C'est mon maximum » :
+
+| Situation | Chauffes d'office |
+|---|---|
+| 1er exercice du muscle, ≤ 8 reps visées | la montée complète (barre vide comprise), comme avant |
+| 1er exercice du muscle, ≥ 9 reps visées | UNE marche (la 1re de la règle « peu de temps », sous 70 %) |
+| plus loin dans la séance, ≤ 8 reps | la règle « peu de temps » (2 marches dès 100 kg à la barre, une seule ailleurs, jamais la barre vide) |
+| plus loin, ≥ 9 reps | rien |
+| poids du corps ou lest hors du 1er exercice du muscle | rien |
+
+« + Chauffe » reste : la demande lit la même table que la proposition quand il y en a une (I185) et garde la montée complète là où la proposition se tait. Le « Pourquoi » dit « Ton temps est compté : une seule / deux chauffes. » (jamais « tu as peu de temps » : la personne a dit un maximum, pas un manque). Seuils : 8 / 9 reps = frontière de `COUPURES_DE_REPS` ; l'ensemble est une CONVENTION [K] (Iversen 2021 ne soutient pas le seuil 8, le plus large côté performance ; Enes 2025 : à ~10 reps en machine l'échauffement spécifique ne change pas la séance). Aucun invariant de plus. Test : `tests/unit/v2-chauffes-une-montee.test.js` (« Q40 »).
+
+*Pas encore fait* : la durée affichée de l'aperçu ne compte toujours pas les chauffes posées (les lignes du gabarit sont écrites à 0 chauffe), et la phrase « tu avais dit 45 » en cas de dépassement. PR à part.

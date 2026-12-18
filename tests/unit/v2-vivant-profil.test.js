@@ -43,7 +43,7 @@ describe('« Écrire à l’équipe » en tête du Profil, pendant la bêta', ()
     expect(e.retoursOuverts.length).toBe(1);
     const cible = document.createElement('div');
     window.THRendu.rendreProfil(cible, e.vue);
-    expect(cible.querySelector('.p-questionnaire .p-lib').firstChild.textContent).toBe('Écrire à l’équipe');
+    expect(cible.querySelector('.p-ecrire .p-lib').firstChild.textContent).toBe('Écrire à l’équipe');
     expect(profilEcran(PROFIL, { beta: false }).vue.ecrire).toBeNull();
   });
 });

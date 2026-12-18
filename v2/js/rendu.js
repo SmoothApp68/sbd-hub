@@ -9656,7 +9656,7 @@
 
     // 18/12/2026 — la bêta : « Écrire à l'équipe » en première ligne, sous le questionnaire (`vue.ecrire`, absent hors bêta).
     if (vue.ecrire) {
-      var ec = el('div', 'p-groupe p-questionnaire');
+      var ec = el('div', 'p-groupe p-ecrire');
       ec.appendChild(ligneProfil({ libelle: vue.ecrire.libelle, sous: vue.ecrire.sous, sansValeur: true, surChoix: vue.ecrire.surChoix }));
       cible.appendChild(ec);
     }

@@ -118,12 +118,12 @@ describe('apport — ce que la séance ajoute', () => {
     const a = Jeu.apport(e1, e2);
     expect(a.xp).toBe(e2.xp.total - e1.xp.total);
     expect(a.xp).toBeGreaterThan(0);
-    // Squat : jambes 1, dos ½, tronc ½ ; couché : poitrine 1, bras ½, épaules ½. Poitrine 4 (niveau 1), dos 15 (2),
-    // épaules 2 (0), bras 2 (0), jambes 30 (3), tronc 9 + 15 = 24 (de 1 à 2).
-    expect(a.muscles).toEqual([{ cle: 'poitrine', de: 0, a: 1 }, { cle: 'dos', de: 0, a: 2 },
-      { cle: 'jambes', de: 0, a: 3 }, { cle: 'tronc', de: 1, a: 2 }]);
+    // Squat : quadriceps 1, fessiers et ischios ½, dos ½, tronc ½ ; couché : poitrine 1, bras ½, épaules ½. Poitrine 4 (niveau 1),
+    // dos 15 (2), épaules 2 (0), bras 2 (0), quadriceps 30 (3), fessiers et ischios 15 (2), tronc 9 + 15 = 24 (de 1 à 2).
+    expect(a.muscles).toEqual([{ cle: 'quadriceps', de: 0, a: 3 }, { cle: 'fessiers_ischios', de: 0, a: 2 },
+      { cle: 'dos', de: 0, a: 2 }, { cle: 'poitrine', de: 0, a: 1 }, { cle: 'tronc', de: 1, a: 2 }]);
     expect(a.succes).toEqual(['seances-10']);
-    expect(a.points).toBe(4 + 15 + 2 + 2 + 30 + 15);
+    expect(a.points).toBe(4 + 15 + 2 + 2 + 30 + 15 + 15);
     expect(a.niveau).toEqual(e2.niveau.niveau > e1.niveau.niveau ? { de: e1.niveau.niveau, a: e2.niveau.niveau } : null);
   });
 
@@ -179,7 +179,7 @@ describe('tables et jauges — ce que les écrans lisent sans calculer', () => {
   });
 
   test('les jauges : la part faite du niveau en cours, pleine à 50 (muscle) et à 100 (global)', () => {
-    const j = Jeu.jauges(etat({ niveau: 1, reserve: 7.25 + (29 - 7.25) / 2,
+    const j = Jeu.jauges(etat({ niveau: 1, reserve: 8.75 + (35 - 8.75) / 2,
       muscles: { tronc: { niveau: 0, points: 1.5 }, dos: { niveau: 50, points: 9000 }, bras: { niveau: 2, points: 12 + 7.5 } } }));
     expect(j.muscles.tronc).toBe(0.5);
     expect(j.muscles.dos).toBe(1);
@@ -219,7 +219,7 @@ describe('les lectures des vues (64B, JEU-V1 §9.2) — décidées dans le modul
       { cle: 'records', obtenus: 0, total: 7, prochain: 4 },
       { cle: 'rando', obtenus: 2, total: 5, prochain: 100 },
       { cle: 'decouverte', obtenus: 0, total: 4, prochain: 10 },
-      { cle: 'muscle', obtenus: 3, total: 35, prochain: null },
+      { cle: 'muscle', obtenus: 3, total: 45, prochain: null },
       { cle: 'tous', obtenus: 1, total: 5, prochain: 20 },
       { cle: 'distance', obtenus: 2, total: 8, prochain: null },   // 153 : les caps de distance
       { cle: 'cap', obtenus: 2, total: null, prochain: null }]);
@@ -232,7 +232,7 @@ describe('les lectures des vues (64B, JEU-V1 §9.2) — décidées dans le modul
 
   test('titresEtCadresDetailles : le premier titre manquant dit le muscle le plus bas ; l’affiché est marqué', () => {
     const e = etat({ muscles: { poitrine: { niveau: 36 }, dos: { niveau: 41 }, epaules: { niveau: 42 }, bras: { niveau: 41 },
-      jambes: { niveau: 36 }, tronc: { niveau: 22 }, cardio: { niveau: 45 } } });
+      quadriceps: { niveau: 36 }, fessiers_ischios: { niveau: 36 }, mollets: { niveau: 36 }, tronc: { niveau: 22 }, cardio: { niveau: 45 } } });
     Object.assign(e, { titres: ['equilibre', 'polyvalent', 'collectionneur'], titre: 'polyvalent', cadres: ['vitrine', 'niveau', 'or'], cadre: 'or' });
     const d = Jeu.titresEtCadresDetailles(e);
     expect(d.titres.map((t) => [t.cle, t.obtenu, t.affiche, t.manque])).toEqual([

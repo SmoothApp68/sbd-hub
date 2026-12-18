@@ -11069,7 +11069,7 @@
   function plafondJeu(x) { return Math.max(0, Math.ceil(x - 1e-9)); }
   function libelleMuscleJeu(cle) {
     if (cle === 'cardio') return 'Cardio';
-    var z = (racine.THSemaine.ZONES_LARGES || []).filter(function (x) { return x.cle === cle; })[0];
+    var z = (racine.THSemaine.ZONES || []).filter(function (x) { return x.cle === cle; })[0];
     return z ? z.libelle : cle;
   }
   // La couleur d'un niveau : global gris < 25, bleu 25–49, violet 50–74, or ≥ 75 ; muscle gris < 10, bleu 10–29,

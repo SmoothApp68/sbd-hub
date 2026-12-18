@@ -34,12 +34,13 @@ Remplace, pour la construction, `GAMIFICATION-V3.md` et sa révision du 09/10 (p
 
 ## 3. Les muscles
 
-- **Sept muscles**, dans **l'ordre du jeu** : Poitrine, Dos, Épaules, Bras, Jambes, Tronc, Cardio (clés `poitrine`,
-  `dos`, `epaules`, `bras`, `jambes`, `tronc`, `cardio`). Les six premiers sont les six zones de `Semaine.ZONES` (mêmes
-  clés, même regroupement des muscles) ; leur **ordre** est celui du jeu, qui n'est ni celui de `ZONES` ni celui du radar.
+- **Neuf entrées**, dans **l'ordre de `Semaine.ZONES`**, puis le cardio : Quadriceps, Fessiers et ischios, Mollets, Dos, Pectoraux, Épaules,
+  Bras, Abdos, Cardio (clés `quadriceps`, `fessiers_ischios`, `mollets`, `dos`, `poitrine`, `epaules`, `bras`, `tronc`, `cardio`).
+  Les huit premiers SONT les huit groupes de `Semaine.ZONES` (17/12/2026, « tout doit être le même fil » : une seule table,
+  `Jeu.ORDRE_DES_MUSCLES` la lit) ; l'ancienne zone « Jambes » n'existe plus nulle part.
 - **Une série de travail** donne, à **chaque** zone qu'elle touche, **1 point** si un muscle principal de l'exercice est
   dans la zone, sinon **½ point** si un muscle secondaire y est, sinon **¼ point** si un muscle stabilisateur y est (v2_069) — **une fois par zone**, la plus forte contribution, jamais
-  additionnées (un squat donne 1 à Jambes, pas 3). Un muscle hors des six zones ne donne rien.
+  additionnées (un squat donne 1 à Quadriceps et ½ à Fessiers et ischios, jamais deux fois au même groupe). Un muscle hors des huit groupes ne donne rien.
 - **Cardio** : un exercice **de sortie** (`Modele.estExerciceSortie` : sans charge, mesuré en temps ou en distance-temps)
   **sans muscle principal** (`!Semaine.porteDuVolume`) donne **1 point par minute** de ses séries de travail
   (`duree_s ÷ 60`), et **rien aux zones**, même par ses muscles secondaires. Le pilates entre ici tant qu'il n'a pas de muscle au catalogue (8 séries en base au 09/10) : il en
@@ -53,9 +54,9 @@ Remplace, pour la construction, `GAMIFICATION-V3.md` et sa révision du 09/10 (p
 - **XP** = **20** par série médaillée (lignes du journal, **une par série** quel que soit le nombre de types battus :
   on compte les `set_id` distincts ; depuis le 16/10/2026, D1, jamais une ligne `un_rm_estime` — la force estimée
   n'est plus un record, `recordsDuJournal` l'ignore) + **165** par semaine active + les **points de succès** (§5).
-- **Réserve** = Σ min(points du muscle, 7 500) sur les sept muscles + **0,5 × XP**.
-- **Niveau** = ⌊√(réserve ÷ 7,25)⌋, plafonné à **100** (le plafond est 72 500 = 7 × 7 500 + 0,5 × 40 000).
-- **Après 100** : **Ω** = ⌊(réserve − 72 500) ÷ 7 250⌋ (Ω0 = juste 100 ; un Ω de plus tous les 7 250 points), sur le
+- **Réserve** = Σ min(points du muscle, 7 500) sur les neuf entrées + **0,5 × XP**.
+- **Niveau** = ⌊√(réserve ÷ 8,75)⌋, plafonné à **100** (le plafond est 87 500 = 9 × 7 500 + 0,5 × 40 000).
+- **Après 100** : **Ω** = ⌊(réserve − 87 500) ÷ 8 750⌋ (Ω0 = juste 100 ; un Ω de plus tous les 8 750 points), sur le
   profil seulement.
 - `prochain` = réserve qu'il manque pour le niveau suivant (ou l'Ω suivant après 100).
 - Le sens, à dire seulement quand le plafond joue : « 100 = l'investissement d'un pratiquant très assidu sur plusieurs

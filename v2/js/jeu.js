@@ -26,8 +26,10 @@
 
   // §3 — l'ordre du jeu. Ni celui de `Semaine.ZONES`, ni celui du radar : il
   // fait l'ordre des `muscle-*` dans les succès, celui de `prochains` et le
-  // départage du plus proche. Les six premiers sont les clés des zones.
-  var ORDRE_DES_MUSCLES = ['poitrine', 'dos', 'epaules', 'bras', 'jambes', 'tronc', 'cardio'];
+  // départage du plus proche. Les huit premiers SONT les groupes de `Semaine.ZONES` (une seule table, 18/12/2026) :
+  // jamais une liste recopiée ici.
+  // (semaine.js se charge AVANT jeu.js : index.html, service worker, tests.)
+  var ORDRE_DES_MUSCLES = racine.THSemaine.ZONES.map(function (z) { return z.cle; }).concat('cardio');
   var CARDIO = 'cardio';
   var SECONDES_PAR_MINUTE = 60;
   // Les points d'une série dans une zone : le POIDS de son muscle (65, REGLE-VOLUME §1 bis — principal 1, secondaire
@@ -41,9 +43,9 @@
   var XP_RECORD = 20, XP_MEDAILLE = { or: 30, argent: 20, bronze: 8 }, XP_SEMAINE = 165, POIDS_XP = 0.5;
   var XP_DU_PLAFOND = 40000;
   var NIVEAU_MAX = 100;
-  var PLAFOND = ORDRE_DES_MUSCLES.length * PLAFOND_MUSCLE + POIDS_XP * XP_DU_PLAFOND;  // 72 500
-  var K_NIVEAU = PLAFOND / (NIVEAU_MAX * NIVEAU_MAX);                                     // 7,25
-  var PAS_OMEGA = PLAFOND / 10;                                                           // 7 250
+  var PLAFOND = ORDRE_DES_MUSCLES.length * PLAFOND_MUSCLE + POIDS_XP * XP_DU_PLAFOND;  // 87 500
+  var K_NIVEAU = PLAFOND / (NIVEAU_MAX * NIVEAU_MAX);                                     // 8,75
+  var PAS_OMEGA = PLAFOND / 10;                                                           // 8 750
 
   // §5 — rareté → points, et son rang (pour les cadres).
   var RARETES = {
@@ -157,10 +159,10 @@
       // lourd (le biceps ½ du rowing l'emporte sur l'avant-bras ¼).
       var parZone = {}, zones = [];
       Semaine.musclesPonderes(exo).forEach(function (x) {
-        var z = Semaine.zoneDuMuscle(x.muscle);   // le JEU garde les six zones d'avant (`large`) : ses niveaux et succès sont écrits
-        if (!z || possede(parZone, z.large)) return;
-        parZone[z.large] = x.poids;
-        zones.push(z.large);
+        var z = Semaine.zoneDuMuscle(x.muscle);
+        if (!z || possede(parZone, z.cle)) return;
+        parZone[z.cle] = x.poids;
+        zones.push(z.cle);
       });
       zones.forEach(function (z) { points[z] += parZone[z]; });
     });

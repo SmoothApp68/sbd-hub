@@ -2478,13 +2478,30 @@
   }
   // L'histoire avant `avant`, relue d'un seul passage : chaque séance candidate (un palier sous sa plus lourde série retenue) est comparée à la consigne qu'elle a reçue
   // (rejouée sur l'histoire déjà relue, `ratesFaits` : jamais de récursion). Les autres séances restent les mêmes objets.
-  function marquerLesRatesDePeu(seances, avant, opt) {
+  // La relecture d'une séance ne change que la consigne de la SUIVANTE : elle ne remonte donc que de `RATES_DE_PEU_RELUS` séances qui votent (la dernière, d'où repart la
+  // consigne, et de quoi décider si la précédente la confirme), jamais sur tout l'historique : une relecture complète rejouerait la consigne à chaque séance (n² par exercice).
+  // Seul le compteur, qui juge chaque séance passée, relit tout (`tout`) : il rejoue déjà la consigne reçue de chacune.
+  var RATES_DE_PEU_RELUS = 3;
+  function marquerLesRatesDePeu(seances, avant, opt, tout) {
     var triees = anterieures(seances, avant), sortie = [], precedent = null;
-    triees.forEach(function (se) {
+    var debut = 0;
+    if (tout !== true) {
+      var votants = 0;
+      for (var q = triees.length - 1; q >= 0; q--) {
+        if (triees[q] && Modele().vote(triees[q], 'palier') && !triees[q].neutre && ++votants === RATES_DE_PEU_RELUS) { debut = q; break; }
+      }
+    }
+    triees.forEach(function (se, rang) {
+      if (rang < debut) { sortie.push(se); return; }
       var m = se, candidate = !!se && !se.zero && !se.neutre && !se.decharge && Modele().vote(se, 'palier') && nombre(se.palier) !== null && nombre(se.palier) > 0;
       if (candidate) {
         var cmax = parRole(se.series, ROLES_VOTANTS).reduce(function (a, s) { var kg = nombre(s && s.charge_kg); return kg !== null && kg > a ? kg : a; }, 0);
         candidate = cmax > nombre(se.palier) + 1e-9;
+        // Condition nécessaire, lue sans rejouer la consigne : la série la plus lourde ouvre la séance (une pyramide qui monte n'est pas un mauvais jour, `rateDePeuDe`).
+        if (candidate) {
+          var premiere = parRole(se.series, ROLES_VOTANTS)[0];
+          candidate = !!premiere && memeCharge(nombre(premiere.charge_kg), cmax);
+        }
       }
       if (candidate) {
         var f = rateDePeuDe(se, consignePour(sortie, se.debut, opt));
@@ -7867,7 +7884,7 @@
     return borne;
   }
 
-  function consigneDeLaSeance(liste, i, avant, o) {
+  function consigneDeLaSeance(liste, i, avant, o, relue) {
     var se = liste[i];
     var tL = instant(se.debut);
     var suivante = null;
@@ -7882,7 +7899,7 @@
     // la même que celle d'aujourd'hui (sinon le report verrait une « nouvelle zone » que le gel a empêchée).
     return consignePour(liste.slice(0, i), se.debut,
       { reglage: o.reglage, equipement: o.equipement, correction: correction, salle: o.salle || null,
-        bordProf: o.bordProf, plancherDesChutes: o.plancherDesChutes === true });
+        bordProf: o.bordProf, plancherDesChutes: o.plancherDesChutes === true, ratesFaits: relue === true });
   }
   function zoneDeLaSeance(liste, i, avant, o) {
     var k = consigneDeLaSeance(liste, i, avant, o);
@@ -7895,7 +7912,7 @@
   function compteurDeCalcul(seances, avant, options) {
     var o = options || {};
     var liste = anterieures(seances || [], avant);
-    if (ratesDePeuPermis(o)) liste = marquerLesRatesDePeu(liste, avant, Object.assign({}, o, { ratesFaits: true }));
+    if (ratesDePeuPermis(o)) liste = marquerLesRatesDePeu(liste, avant, Object.assign({}, o, { ratesFaits: true }), true);
     var meilleur = null, meilleurTest = null, compteur = 0, derniere = null;
     // Une REPRISE vue sur une séance non comptée (sans pari, consigne muette)
     // vaut quand même remise à zéro : elle s'applique à la prochaine séance
@@ -7922,7 +7939,8 @@
       }
       // La consigne que la séance a REÇUE, sa zone lue À SA FIN (§12.2 bis,
       // 54-1) : la même lecture que le report et le repli.
-      var k = consigneDeLaSeance(liste, i, avant, o);
+      // `liste` est déjà relue (les ratés de peu) : la rejouer sur chaque séance la relirait n fois.
+      var k = consigneDeLaSeance(liste, i, avant, o, true);
       var v = vueDeSeance(se);
       var P = nombre(v.palier);
       // Une séance NEUTRE (§7.6 : aucune série dans la zone), sans palier fait,

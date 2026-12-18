@@ -63,9 +63,9 @@ describe('D1 — la chaîne des blocs suit le but', () => {
   });
 });
 
-describe('D1 — la grosse série, cochée par défaut dans un bloc Hypertrophie proposé en Muscle', () => {
-  test('Muscle, après Mix : Hypertrophie avec grosse = true ; ailleurs, aucune coche', () => {
-    expect(M.blocSuivant(bloc('mix'), false, 'muscle').grosse).toBe(true);
+describe('D1 — la grosse série n’est cochée d’office dans aucun bloc Hypertrophie proposé (18/12/2026 : elle se propose, jamais préécrite)', () => {
+  test('Muscle, après Mix : Hypertrophie sans coche ; ailleurs, aucune coche non plus', () => {
+    expect(M.blocSuivant(bloc('mix'), false, 'muscle').grosse).toBeUndefined();
     expect(M.blocSuivant(bloc('hypertrophie'), false, 'muscle').grosse).toBeUndefined();   // le suivant est Mix
     ['forme', 'force', 'les_deux', null].forEach((o) => expect(M.blocSuivant(bloc('mix'), false, o).grosse).toBeUndefined());
   });

@@ -123,11 +123,9 @@ describe('jeu V1 — les 24 cas de la référence', () => {
 });
 
 describe('jeu V1 — la forme du module', () => {
-  test('l’ordre du jeu : sept muscles, les six premiers forment exactement les six zones larges du jeu (les huit groupes du radar se rangent par `large`)', () => {
-    expect(Jeu.ORDRE_DES_MUSCLES).toEqual(['poitrine', 'dos', 'epaules', 'bras', 'jambes', 'tronc', 'cardio']);
-    const zones = Semaine.ZONES_LARGES.map((z) => z.cle).sort();   // le jeu garde les six zones d'avant (ses niveaux et succès sont écrits) : `large`
-    expect(Jeu.ORDRE_DES_MUSCLES.slice(0, 6).slice().sort()).toEqual(zones);
-    expect(Jeu.ORDRE_DES_MUSCLES[6]).toBe('cardio');
+  test('l’ordre du jeu : les huit groupes de `Semaine.ZONES`, dans son ordre, puis le cardio (une seule table)', () => {
+    expect(Jeu.ORDRE_DES_MUSCLES).toEqual(Semaine.ZONES.map((z) => z.cle).concat('cardio'));
+    expect(Jeu.ORDRE_DES_MUSCLES).toHaveLength(9);
   });
 
   test('⚠️ pur : ni horloge, ni DOM, ni réseau, ni stockage, ni date en UTC', () => {

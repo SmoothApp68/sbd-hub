@@ -19379,7 +19379,7 @@ const SETS_IMPORTES = [
         JSON.stringify(a0.portes) === '["Muscles","Succès","Déblocages"]', JSON.stringify(a0));
     await mesurerLargeur('accueil');
     await mesurerOnglets('allumé');
-    const sousVues = [['#jeu-porte-muscles', 'vue-muscles', '/jeu/muscles', '#btn-retour-muscles', '#jeu-muscles .j-metier', 7],
+    const sousVues = [['#jeu-porte-muscles', 'vue-muscles', '/jeu/muscles', '#btn-retour-muscles', '#jeu-muscles .j-metier', 9],   // 18/12 : les huit groupes + le cardio
       // 153 : la catégorie « Distances » ajoute une ligne (8 -> 9).
       ['#jeu-porte-succes', 'vue-succes', '/jeu/succes', '#btn-retour-succes', '#jeu-succes .j-cat', 9],
       ['#jeu-porte-deblocages', 'vue-deblocages', '/jeu/deblocages', '#btn-retour-deblocages', '#jeu-deblocages .j-cadres .j-ligne', 4]];
@@ -23147,7 +23147,7 @@ const SETS_IMPORTES = [
     const profilAvant = { sexe: base.profiles[0].sexe, priorites: base.profiles[0].priorites };
     base.sessions = []; base.sets = [];
     base.profiles[0].sexe = 'homme';
-    base.profiles[0].priorites = ['poitrine', 'jambes'];
+    base.profiles[0].priorites = ['poitrine', 'quadriceps'];
     const fiche = (slug, nom, equipement, mouvement, prim) => ({ slug, nom, mesure: 'charge_reps', charge: 'externe',
       equipement, mouvement, muscles_primaires: prim, muscles_secondaires: [], muscles_stabilisateurs: [] });
     if (!CATALOGUE.some((c) => c.slug === 'squat_barre')) CATALOGUE.push(fiche('squat_barre', 'Squat (Barre)', 'barre', 'squat', ['quadriceps']));
@@ -23244,7 +23244,7 @@ const SETS_IMPORTES = [
         sp(pageP.groupes[5].resume) === 'Épaulespas assez de séances comparables', JSON.stringify(pageP.groupes));
     ok('[P75] les équilibres : le fait, « Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21 » (179, D1) ; le levier : Poitrine',
       /^Squat \/ couché1,11/.test(sp(pageP.rapport)) && /Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21\./.test(sp(pageP.rapport)) &&
-        !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps, fessiers et ischios, mollets\)/.test(sp(pageP.levier)),
+        !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps\)/.test(sp(pageP.levier)),
       JSON.stringify([pageP.rapport, pageP.levier]));
     ok('[P75] pas de défilement horizontal', !pageP.large, String(pageP.large));
 

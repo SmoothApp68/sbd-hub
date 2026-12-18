@@ -9288,6 +9288,50 @@
     return sortie;
   }
 
+  // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS
+  // LÉGÈRES ? ». Le coach n'écrit plus aucun recul : il le PROPOSE, sur une barre d'une routine, à qui la fiche de spécialité le permet (`reculs`) et que rien ne
+  // protège (ni débutant, ni 65 ans et plus, ni Forme). UNE fonction pure : l'état de l'exercice (`propose`, `en_place`, ou `null` : aucune carte), les mots, la reco du
+  // coach SELON LE PROFIL (la règle d'Aurélien : sur chaque choix de coaching, l'écran montre la reco du coach), et les reps des séries légères (le HAUT de la zone
+  // au-dessus de celle de la grosse série : Lourd → Mix, Mix → Hypertrophie, jamais une table par barre). Rien n'est écrit ici ni par la carte avant « Oui ».
+  // `o` : { famille (la clé de plancher de la barre), series [{ type_serie, reps }], objectif, objectifsEntretien, debutant, plus65 }.
+  var PHRASE_RECULS_AUCUN_GAIN = 'Rien ne montre que ça fasse progresser plus vite que des séries égales : c’est un choix de séance, pas une obligation.';
+  var RECO_RECULS = {
+    conseille: 'Pour ton objectif, c’est un choix courant : sur une ou deux barres par séance, le reste en séries égales.'
+  };
+  function zoneDesReps(reps) {
+    var n = nombre(reps);
+    if (n === null) return -1;
+    for (var i = 0; i < ZONES.length; i++) if (n >= ZONES[i].bas && n <= ZONES[i].haut) return i;
+    return -1;
+  }
+  function propositionDeReculs(o) {
+    var x = o || {};
+    var niveau = Modele().specialiteDe(x.objectif).reculs;
+    if (!niveau) return null;
+    if (populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif })) return null;
+    if (plancherDeBarre(x.famille === undefined ? null : x.famille) === null) return null;
+    var series = Array.isArray(x.series) ? x.series : [];
+    var reculs = series.filter(function (s) { return Modele().estRecul(s); });
+    var travail = series.filter(function (s) { return Modele().estTravailHorsRecul(s); });
+    var base = { niveau: niveau, reco: RECO_RECULS[niveau], aucunGain: PHRASE_RECULS_AUCUN_GAIN, titre: 'Une grosse série, puis des séries plus légères ?' };
+    if (reculs.length) {
+      return Object.assign(base, { etat: 'en_place', series: travail.length + reculs.length, reculs: reculs.length,
+        phrase: 'Ici : ' + travail.length + (travail.length > 1 ? ' séries' : ' série') + ' lourde' + (travail.length > 1 ? 's' : '') + ', puis ' + reculs.length + (reculs.length > 1 ? ' séries plus légères.' : ' série plus légère.'),
+        oui: null, retour: 'Revenir à ' + (travail.length + reculs.length) + ' séries égales' });
+    }
+    if (travail.length < 3) return null;
+    var i = zoneDesReps(travail[0].reps);
+    // la grosse série reste en Lourd ou en Mix (la zone force) : Hypertrophie et au-delà n'ont pas de « série plus légère » à proposer
+    if (i < 0 || i >= 2) return null;
+    var reserve = reserveVisee({ zone: ZONES[i].cle, role: 'ligne' });
+    var nbR = travail.length - 1, repsR = ZONES[i + 1].haut;
+    return Object.assign(base, { etat: 'propose', series: travail.length, reculs: nbR, reps: nombre(travail[0].reps),
+      repsReculs: repsR, reserve: reserve,
+      phrase: (x.nom ? 'Sur ' + x.nom + ' : ' : '') + '1 série lourde de ' + nombre(travail[0].reps) + ', puis ' + nbR + ' séries de ' + repsR + ' reps avec moins de charge.',
+      detail: 'Tu gardes le même nombre de séries et tu fais plus de répétitions au même effort.',
+      oui: 'Oui, passer en séries plus légères', non: 'Garder ' + travail.length + ' séries égales' });
+  }
+
   // 21/11/2026 (MOTEUR §9.22, I267) — L'INSTANT DE L'ARRÊT d'un bloc : `blocs.arrete_a` (posée par `terminerBloc` au geste « Arrêter », et
   // par un déclencheur de la base pour les versions d'avant), sinon — une base sans la colonne (facultative, `donnees.js`) — `modifie_a`.
   // `null` pour un bloc qui n'est pas arrêté. ⚠️ `modifie_a` est l'HORLOGE DE FUSION (`fondreBlocs`) : un renommage du dossier la pousse
@@ -15512,6 +15556,7 @@
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,
     invitationDeDecharge: invitationDeDecharge,
+    propositionDeReculs: propositionDeReculs,
     arretDuBloc: arretDuBloc,
     zonesPosees: zonesPosees,
     zoneDuPremierBloc: zoneDuPremierBloc,

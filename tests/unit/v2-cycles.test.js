@@ -427,8 +427,8 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
     expect(b.ctx.local.blocs.find((x) => x.id === 'b1').statut).toBe('termine');
   });
   // D1 (26/11/2026) — « Commencer le bloc » lit `profil.objectif` : Muscle, Hypertrophie avec la grosse série cochée ; Forme, Mix.
-  test('D1 — « Commencer le bloc » : Muscle → Hypertrophie, grosse série cochée ; Forme → Mix ; Force → Lourd', async () => {
-    const attendu = { muscle: ['hypertrophie', true], forme: ['mix', false], force: ['lourd', false], les_deux: ['lourd', false] };
+  test('D1 — « Commencer le bloc » : Muscle → Hypertrophie, grosse série décochée (18/12/2026) ; Forme → Mix ; Force → Lourd', async () => {
+    const attendu = { muscle: ['hypertrophie', false], forme: ['mix', false], force: ['lourd', false], les_deux: ['lourd', false] };
     for (const objectif of Object.keys(attendu)) {
       const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-11-10T18:00:00.000Z', profil: { objectif } });
       await b.run('commencerBlocSuivant("Force")');

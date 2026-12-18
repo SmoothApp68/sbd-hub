@@ -6227,6 +6227,7 @@
       recap: r,
       jeu: recap.jeu,
       sobre: modeSobre(),
+      premiersGains: r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null,
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
       surPartager: partagerLeRecap,

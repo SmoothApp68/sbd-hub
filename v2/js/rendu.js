@@ -5048,7 +5048,7 @@
       grR.appendChild(bNon);
       cr.appendChild(liste);
       cr.appendChild(grR);
-      cr.appendChild(el('p', 'ce-detail', ir.silence + ' Ça change ta routine : tu le vois dès ta prochaine séance, et « Revenir à des séries égales » se trouve dans le menu ⋯ de l’exercice.'));
+      cr.appendChild(el('p', 'ce-detail', ir.silence));
       cible.appendChild(cr);
     }
     if (v.carte) {

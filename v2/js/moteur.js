@@ -9313,7 +9313,7 @@
         oui: liste.length === 1 ? 'Oui, sur ' + String(liste[0].nom || 'cet exercice').toLowerCase() : 'Oui, sur ces ' + liste.length + ' exercices',
         choisir: liste.length > 1 ? 'Choisir les exercices' : null,
         non: 'Garder ' + p.series + ' séries égales',
-        silence: 'Tu ne seras pas redemandé avant ton prochain bloc.'
+        silence: 'Tu ne seras pas redemandé avant ton prochain bloc. Ça change ta routine : la séance suivante la reçoit, et « Revenir à des séries égales » se trouve dans le menu ⋯ de l’exercice.'
       };
     });
     return sortie;

@@ -11848,7 +11848,6 @@
     carte.appendChild(info);
     vue.lignes.forEach(function (x) {
       var r = el('div', 's-rang' + (x.moi ? ' s-moi' : ''));
-      r.appendChild(el('span', 's-n', String(x.rang)));
       r.appendChild(blasonSocial(x.couleur, 28));
       r.appendChild(el('span', 's-t', x.pseudo));
       r.appendChild(el('span', 's-sc', x.kg));

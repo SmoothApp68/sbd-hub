@@ -6510,7 +6510,7 @@
     // 174 — la marche « alléger » en cours : la feuille dit ce que la ligne fait, pas « une rep de plus ».
     if (c.alleger) {
       var ga = grisAlleger(c.alleger);
-      return ga.charAt(0).toUpperCase() + ga.slice(1) + '. La fatigue redescend, la charge remontera.';
+      return ga.charAt(0).toUpperCase() + ga.slice(1) + '.';
     }
     var e = etatBrutDuPourquoi(c, reglage);
     if (c.serieDePlus && e) {
@@ -10495,24 +10495,23 @@
     };
   }
   // « Une série de plus, puis la dégressive, n'ont rien changé. On allège : 2 séries au lieu de 3, sans dégressive, même
-  // charge. La fatigue redescend, la charge remontera. » `avant` : `{ serie, degressive }`, les marches déjà proposées.
+  // charge. » `avant` : `{ serie, degressive }`, les marches déjà proposées.
   function detailAlleger(prop, avant, palier) {
     if (!prop) return null;
     var a = avant || {};
     var debut = a.serie && a.degressive ? 'Une série de plus, puis la dégressive, n\'ont rien changé.'
       : a.serie ? 'Une série de plus n\'a rien changé.' : a.degressive ? 'La dégressive n\'a rien changé.'
       : 'Rien n\'a changé depuis le début de ce blocage.';
-    var fin = ' La fatigue redescend, la charge remontera.';
     if (prop.mode === 'serie') {
       return debut + ' On allège : ' + Modele().nombre(prop.series) + ' séries au lieu de ' + Modele().nombre(prop.routine) +
-        ', sans dégressive, même charge.' + fin;
+        ', sans dégressive, même charge.';
     }
     if (prop.mode === 'cran') {
       return debut + ' On allège : un cran plus bas, ' + Modele().chargeFois(prop.charge, prop.vise) +
-        ' (le bas de ta zone), sans dégressive.' + fin;
+        ' (le bas de ta zone), sans dégressive.';
     }
     return debut + ' On allège : ' + Modele().charge(prop.charge) + ' au lieu de ' + Modele().charge(palier) +
-      ', environ 5 % de moins, mêmes séries, sans dégressive.' + fin;
+      ', environ 5 % de moins, mêmes séries, sans dégressive.';
   }
   // ══ 174 (3/3, décidé le 26/10/2026) — SOUS 3 REPS, SIX SÉANCES SANS MONTER : LA ZONE 3-5 EST PROPOSÉE ══════════
   //
@@ -14890,7 +14889,6 @@
       charge: baisse ? { action: 'baisse', kg: kgBaisse } : { action: 'garde', kg: charge },
       garde: zeroCorps ? null : garde, fourchette: fourchette, leviers: leviers, recale: premiere && !zeroCorps, zero: zeroCorps ? true : undefined,
       approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0,
-      seche: c.seche === true,
       autreSalle: c.autreSalle === true
     });
   }
@@ -15027,14 +15025,12 @@
     // 19/11/2026 (I236) — une série à 0 rep (poids du corps, lest, aide) : « 0 au lieu de 8. », ni charge, ni « garde », ni fourchette.
     if (d.zero === true) {
       var z0 = rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
-      if (d.seche) z0 += ' En sèche, c’est attendu.';
       if (d.autreSalle) z0 += ' Autre salle que d’habitude.';
       return z0;
     }
     var s = d.cas === 'M' ? 'Pile sur la cible, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
     s += d.charge.action === 'baisse' ? ' On passe à ' + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
     s += rateClauseGarde(d.garde) + ', ' + rateEntre(d.fourchette) + '.';
-    if (d.seche) s += ' En sèche, c’est attendu.';
     if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;
   }

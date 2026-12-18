@@ -3433,7 +3433,7 @@
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
-      seche: plan.phase === 'seche', autreSalle: e.autreSalle === true,
+      autreSalle: e.autreSalle === true,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
       pas: cs ? nombre(cs.pas) : null
     };

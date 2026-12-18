@@ -3758,6 +3758,9 @@ const REGISTRE_ECRITURES = [
   // ── 17/12/2026 — LE WIDGET D'ÉCRAN D'ACCUEIL (`widget_apercu`) : l'aperçu de la prochaine séance, recalculé sur l'appareil ; le lien est un geste de la personne.
   { fn: 'ecrireApercuDuWidget', chemin: 'liste-blanche', appelants: ['app.js:publierLApercuDuWidget'],
     raison: RAISON_PUBLICATION + ' — l’aperçu du widget d’accueil, réécrit à la fin d’une séance et à l’ouverture au-delà de 6 h, seulement si un lien existe' },
+  // ── 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (`erreurs_client`) : insertion seule, lignes nettoyées sur l'appareil, plafond serveur.
+  { fn: 'ajouterErreursClient', chemin: 'liste-blanche', appelants: ['app.js:envoyerLesErreurs'],
+    raison: 'journal d’erreurs de la bêta : notées sur l’appareil (`THErreurs`), envoyées après la connexion hors de la file — une erreur de la file ne doit pas dépendre de la file ; un échec garde tout sur l’appareil' },
   { fn: 'poserLienDuWidget', chemin: 'liste-blanche', appelants: ['app.js:creerLeLienDuWidget'],
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],

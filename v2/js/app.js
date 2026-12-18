@@ -4849,6 +4849,8 @@
   }
 
   async function poser(operation) {
+    // 18/12/2026 — l'âge d'une entrée de la file (le feu rouge de la bêta : un refus non résolu après 2 jours) : toute entrée porte sa date de pose.
+    if (!operation.posee_a) operation = Object.assign({}, operation, { posee_a: new Date().toISOString() });
     noterGesteEnVol(operation);
     attente = Attente.poser(attente, operation);
     try { await ecrireLaFile(); }
@@ -4994,7 +4996,18 @@
     var t = sessionActive && sessionActive.expires_at;
     return typeof t === 'number' && t * 1000 < Date.now();
   }
+  // 18/12/2026 — le journal d'erreurs part APRÈS la connexion, au plus une fois toutes les 5 minutes, sans jamais gêner la vidange :
+  // un échec (table absente, réseau) garde tout sur l'appareil et se retente plus tard.
+  var erreursEnvoyeesA = 0;
+  function envoyerLesErreurs() {
+    var E = racine.THErreurs;
+    if (!E || !sessionActive || !E.enAttente() || Date.now() - erreursEnvoyeesA < 300000) return;
+    erreursEnvoyeesA = Date.now();
+    E.vider(function (lignes) { return Donnees.ajouterErreursClient(lignes); }).catch(function () {});
+  }
+
   async function vidanger() {
+    envoyerLesErreurs();
     if (vidangeEnCours) { vidangeARelancer = true; return; }
     if (!sessionActive) return;
     vidangeEnCours = true;
@@ -5056,6 +5069,10 @@
             continue;
           }
           if (issue.suite === 'attend') continue;
+          // 18/12/2026 — une entrée passée à « refusée » est NOTÉE (table et code seulement) : c'est le capteur du feu rouge « synchro bloquée ».
+          if (issue.suite === 'bloquee' && racine.THErreurs) {
+            racine.THErreurs.noter('file', { table: op.table, code: echec && echec.code, message: 'entrée refusée', quand: Date.now() });
+          }
           // 117 (audit du 16/10, 06 #4) — refusée : marquée, dépassée par `prochaine` avec ce qui dépend d'elle ; les
           // entrées suivantes (une autre séance) partent dans cette même vidange.
           if (issue.suite === 'bloquee') {
@@ -22531,6 +22548,8 @@
   // Le démarrage ne laisse JAMAIS une page vide : s'il lève (un script de la coquille manque — `THConfig`, le client…),
   // l'écran de secours « L'app n'a pas pu démarrer » prend la place, avec « Réessayer » (secours.js).
   async function demarrer() {
+    // 18/12/2026 — le journal d'erreurs de la bêta : les écouteurs d'abord, avant tout ce qui peut casser.
+    if (racine.THErreurs) racine.THErreurs.installer(racine);
     try {
       if (!racine.THConfig || !racine.THConfig.URL) throw new Error('THConfig absent : config.js n’est pas arrivé');
       await demarrerApp();

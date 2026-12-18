@@ -144,7 +144,7 @@
   // Et hors du préfixe : le sexe du dessin des muscles (`th-silhouette`) dit le corps de la personne, il est au compte ;
   // la version choisie d'une animation de mouvement (`th-mouvement-version-…`) est un affichage, elle reste.
   var CLES_DE_L_APPAREIL = ['th-v2-auth', 'th-v2-code-attente', 'th-v2-maj-auto', 'th-v2-installer-plus-tard',
-                            'th-v2-garde', 'th-v2-escalier-demo'];
+                            'th-v2-garde', 'th-v2-escalier-demo', 'th-v2-erreurs'];
   var PREFIXES_PAR_COMPTE = ['th-v2-decalage-poids-', 'th-v2-niveau-annonce-', 'th-v2-questionnaire-vu-',
                              'th-v2-peu-de-temps-vu-', 'th-v2-pseudo-pris-', 'th-v2-origine-routine-',
                              'th-v2-annonce-bilan:', 'th-v2-annonce-annee:'];

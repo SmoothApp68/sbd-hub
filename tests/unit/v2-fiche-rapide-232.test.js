@@ -177,8 +177,20 @@ describe('232 — la fiche d’un exercice : le même résultat, plus vite', () 
           expect(a && a.consigne && a.consigne.etat).toBe('reprise_longue');
           ['etat', 'zone', 'palier', 'niveau', 'n'].forEach((k) => expect(b.consigne[k]).toEqual(a.consigne[k]));
           expect(b.consigne.ligne.vise).toBe(NOUVEAU.THMoteur.zoneParCle(b.consigne.zone).bas);
+        } else if (b && b.consigne && b.consigne.fondement && b.consigne.fondement.rateDePeu) {
+          // 17/12/2026 (I273, le mauvais jour) — une séance ratée de peu est relue : règle VOULUE, hors du périmètre de 232 ; le moteur d'avant lisait son palier plus bas. Les
+          // invariants de la règle (jamais pour un débutant ni « Me ménager », la charge reçue gardée, une progression ou un test) sont vérifiés ici, le détail dans `v2-rate-de-peu`.
+          const r = b.consigne.fondement.rateDePeu;
+          expect(options.debutant).toBe(false);
+          expect(options.reglage).not.toBe('prudent');
+          expect(['progression', 'test_propose']).toContain(b.consigne.etat);
+          expect(b.consigne.palier).toBe(r.charge);
+          expect(r.reps).toBeLessThan(r.visees);
         } else {
-          expect(dire(b)).toBe(dire(a));
+          // 17/12/2026 (I273) — une séance ratée de peu, plus ANCIENNE que la dernière, est relue elle aussi : l'habitude de reps (la médiane des reps au palier) la compte pour ce
+          // qu'elle a tenu. Seule cette clé peut différer, et elle ne se lit que d'une consigne dont le reste est celui d'avant.
+          const sansHabitude = (x) => dire(x).replace(/"habitude":\{[^}]*\}/g, '"habitude":0');
+          expect(sansHabitude(b)).toBe(sansHabitude(a));
         }
         expect(dire(NOUVEAU.THMoteur.chargesDeTravailDe(copie(g), undefined, optsC)))
           .toBe(dire(ANCIEN.THMoteur.chargesDeTravailDe(copie(g), undefined, optsC)));

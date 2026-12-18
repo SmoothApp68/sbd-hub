@@ -6977,6 +6977,12 @@
     return valeur ? 'Dernière fois : ' + valeur + ', le ' + quand : 'Dernière fois le ' + quand;
   }
 
+  // La ligne grise d'une proposition : le fait d'habitude (« Tu l'as mis 3 fois à la place »), s'il y en a un, puis « Dernière fois… ».
+  function sousLigneProposee(f) {
+    var dit = (f.habitude ? f.habitude + ' \u00b7 ' : '') + texteFaitFrere(f.fait);
+    return f.ecarte ? 'écarté \u00b7 ' + dit : dit;
+  }
+
   function choixMachinePrise(menu, titre, sous, surClic) {
     var b = el('button', 'choix-mp');
     b.type = 'button';
@@ -7005,7 +7011,7 @@
     (vue.freres || []).forEach(function (f) {
       // 60-4 — un frère ÉCARTÉ reste proposé, tout à la fin, avec la mention « écarté » (MOTEUR §9.19).
       choixMachinePrise(freres, 'Un frère : ' + f.nom,
-        f.ecarte ? 'écarté \u00b7 ' + texteFaitFrere(f.fait) : texteFaitFrere(f.fait), f.surChoisir)
+        sousLigneProposee(f), f.surChoisir)
         .classList.add('frere');
     });
     var sansFrere = !(vue.freres || []).length;
@@ -7020,7 +7026,7 @@
       cible.appendChild(el('div', 'choix-groupe meme-famille-t', 'Même famille'));
       var famille = el('div', 'feuille-menu machine-prise meme-famille');
       cousins.forEach(function (f) {
-        choixMachinePrise(famille, f.nom, f.ecarte ? 'écarté \u00b7 ' + texteFaitFrere(f.fait) : texteFaitFrere(f.fait),
+        choixMachinePrise(famille, f.nom, sousLigneProposee(f),
           f.surChoisir).classList.add('cousin');
       });
       cible.appendChild(famille);

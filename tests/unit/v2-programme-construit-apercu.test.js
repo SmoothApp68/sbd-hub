@@ -399,7 +399,7 @@ function bac(options) {
     intention: 'progresser' }, o.profil || {});
   const ctx = {
     Routines, Modele, Moteur, Profil, Construction, Generateur: o.generateur || GENERATEUR_D_AVANT, Donnees, Deraille,
-    Seance: o.freres ? { freresProposes: () => o.freres.map((f) => Object.assign({ deja_dans_la_seance: false }, f)) } : { freresProposes: () => [] },
+    Seance: o.freres ? { freresProposes: () => o.freres.map((f) => Object.assign({ deja_dans_la_seance: false }, f)), foisChoisi: () => 0, phraseDeLHabitude: () => null } : { freresProposes: () => [], foisChoisi: () => 0, phraseDeLHabitude: () => null },
     Rendu: {
       rendreApercuProgramme: (c, v) => { journal.feuilles.push(v); ctx.__vue = v; },
       rendreFeuilleChoix: (c, v) => { journal.choix.push(v); ctx.__choix = v; },

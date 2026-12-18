@@ -140,3 +140,13 @@ describe('67A — la feuille : « Même famille » sous les frères', () => {
     });
   });
 });
+
+describe('X08 — la ligne « pourquoi » sous une proposition', () => {
+  test('le fait d’habitude passe devant « Dernière fois… », sans rien retirer', () => {
+    const c = feuille({ nom: 'Développé couché', tard: null, cousins: [],
+      freres: [{ nom: 'Haltères', ecarte: false, habitude: 'Tu l\u2019as mis 3 fois à la place', fait: { date: iso(ANNEE, 9, 12), charge: 80, reps: 10 }, surChoisir() {} },
+               { nom: 'Machine', ecarte: false, habitude: null, fait: null, surChoisir() {} }] });
+    expect(textes(c, '.choix-mp .mp-sous')).toEqual([
+      'Tu l\u2019as mis 3 fois à la place \u00b7 Dernière fois : 80\u00a0kg × 10, le 12\u00a0sept.', 'Première fois ici']);
+  });
+});

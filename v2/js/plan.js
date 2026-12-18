@@ -783,7 +783,7 @@
         poserLesChauffes(sortie, deChauffe, capLe, lest, liste);
       } else if (rienDeFait) {
         var entreeL = { lest: true, reference: lest, reps: repsVisees, premier: !materiel.deja_sollicite, premierExercice: materiel.premierExercice,
-                        forme: materiel.forme, peuDeTemps: materiel.peuDeTemps, silence: !!materiel.refus,
+                        forme: materiel.forme, peuDeTemps: materiel.peuDeTemps, tempsMax: materiel.tempsMax === true, silence: !!materiel.refus,
                         ajoutees: materiel.ajoutees, muscle: materiel.muscle, pompes: materiel.pompes, duCoach: materiel.duCoach };
         if (consigne) proposerChauffes(sortie, Voix().capturer(function () { return M.propositionDeChauffes(entreeL); }), lest);
         poserSurDemande(sortie, Voix().capturer(function () { return M.propositionDeChauffes(Object.assign({}, entreeL, { demande: true })); }), lest);
@@ -808,7 +808,7 @@
         salle: materiel.salle || null,
         isolation: materiel.isolation, premierExercice: materiel.premierExercice,
         // 20/11/2026 — la zone (les reps visées de la 1re ligne de travail), « peu de temps », et ce qui borne la chauffe ajoutée (I247).
-        reps: repsVisees, peuDeTemps: materiel.peuDeTemps === true, protegee: materiel.protegee === true, repriseLongue: M.enRepriseLongue(consigne)
+        reps: repsVisees, peuDeTemps: materiel.peuDeTemps === true, tempsMax: materiel.tempsMax === true, protegee: materiel.protegee === true, repriseLongue: M.enRepriseLongue(consigne)
       };
       if (deChauffe.length) {
         var entree = Object.assign({}, commun, {
@@ -2303,7 +2303,7 @@
       duCoach: !!(c.duCoach && Object.prototype.hasOwnProperty.call(c.duCoach, slug) && c.duCoach[slug] === true),
       protegee: c.protegee === true,
       forme: Voix().specialiteDe(c.objectif).chauffes.douces,   // la fiche de spécialité (`Voix()` = `THModele`)
-      peuDeTemps: c.peuDeTemps === true,
+      peuDeTemps: c.peuDeTemps === true, tempsMax: c.tempsMax === true,
       e1rm: c.e1rms && Object.prototype.hasOwnProperty.call(c.e1rms, slug) ? nombre(c.e1rms[slug]) : null,
       ajoutees: c.ajoutees && Object.prototype.hasOwnProperty.call(c.ajoutees, slug) ? nombre(c.ajoutees[slug]) : 0,
       muscle: miens.length && Semaine() ? String(Semaine().libelleMuscle(miens[0])).toLowerCase() : null,
@@ -2636,7 +2636,7 @@
     var phase = phaseDuPlan(e.phase);
     var objectif = objectifDuPlan(e.objectif);
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
-    var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci,
+    var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci, tempsMax: Moteur().disaitSonMaximumDeTemps(e.tempsReponse),
                         e1rms: e.e1rms || null, ajoutees: e.chauffesAjoutees || null, gestes: seance.gestes,
                         duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e) };
     var priorites = prioritesDuPlan(e.priorites);

@@ -26,7 +26,7 @@ const CAT = {};
 ].forEach((x) => { CAT[x.slug] = x; });
 
 const entree = (o) => Object.assign({ jours: 3, objectif: 'calisthenie', phase: 'maintien', materiel: 'poids_du_corps', barre_traction: true,
-  anciennete: '1_a_3_ans', priorites: [], menager: [], ecartes: [], faits: {}, depart_calisthenie: null }, o || {});
+  anciennete: '1_a_3_ans', priorites: [], ecartes: [], faits: {}, depart_calisthenie: null }, o || {});
 const slugs = (rt) => rt.exercices.map((l) => l.exercise_slug);
 
 describe('195-3 — corps entier, supersets, figure en premier', () => {
@@ -81,17 +81,9 @@ describe('195-3 — sans barre de traction, kiné', () => {
     expect(G.avertissementsCalisthenie(entree({ objectif: 'force', barre_traction: false }))).toEqual([]);
     expect(G.verifierCalisthenie({ catalogue, barre_traction: false }, r)).toEqual([]);
   });
-  test('zone coude ou épaule : aucune figure', () => {
-    ['coude', 'epaule'].forEach((z) => {
-      const r = G.generer(CAT, entree({ menager: [z] }));
-      r.forEach((rt) => expect(slugs(rt)).not.toContain('front_lever_groupe'));
-      expect(G.verifierCalisthenie({ catalogue: CAT, menager: [z] }, r)).toEqual([]);
-    });
-    expect(G.generer(CAT, entree({ menager: ['genou'] }))[0].exercices[0].exercise_slug).toBe('front_lever_groupe');
-  });
-  test('le contrôle voit une figure avec une zone à ménager, quatre figures, une barre absente', () => {
+  test('le contrôle voit quatre figures, une barre absente (I102, « une figure malgré une zone à ménager », est retiré le 18/12/2026 : le numéro n’est pas réutilisé)', () => {
     const r = G.generer(CAT, entree());
-    expect(G.verifierCalisthenie({ catalogue: CAT, menager: ['coude'] }, r).join()).toMatch(/I102/);
+    expect(G.verifierCalisthenie({ catalogue: CAT, menager: ['coude'] }, r).join()).not.toMatch(/I102/);
     const quatre = r.concat(G.generer(CAT, entree({ jours: 2 })));
     expect(G.verifierCalisthenie({ catalogue: CAT }, quatre).join()).toMatch(/I101/);
     expect(G.verifierCalisthenie({ catalogue: CAT, barre_traction: false }, r).join()).toMatch(/I103/);
@@ -157,67 +149,24 @@ describe('195-3 — I100 sur le plan (I104 est retiré avec « Au max », I251)'
   });
 });
 
-describe('28/11/2026 — la calisthénie respecte les zones à ménager (comme les autres buts)', () => {
+describe('18/12/2026 — la zone à ménager n’existe plus : la calisthénie ignore une zone dans l’entrée', () => {
   const depart = { tractions: 3, pompes: 18, dips: 0, pistol: true };
   const lignesDe = (rts, motif) => rts.reduce((a, rt) => a.concat(rt.exercices.filter((l) => l.motif === motif)), []);
-  test('genou ménagé, « pistol : oui » : ni pistol ni bulgare, la place est marquée ménagée, sans série lourde', () => {
-    const r = G.generer(CAT, entree({ menager: ['genou'], depart_calisthenie: depart }));
-    const jambes = lignesDe(r, 'cal_jambes');
-    expect(jambes.length).toBeGreaterThan(0);
-    jambes.forEach((l) => {
-      expect(['pistol_squat', 'split_squat_bulgare_poids_du_corps']).not.toContain(l.exercise_slug);
-      expect(l.menage).toBe(true);
-      expect(l.reps).toBeGreaterThanOrEqual(9);
+  test('une zone (genou, hanche, dos, coude, épaule) ne change ni les marches, ni la figure, ni les reps : le même programme', () => {
+    const sans = G.generer(CAT, entree({ depart_calisthenie: depart }));
+    ['genou', 'hanche', 'dos', 'coude', 'epaule'].forEach((z) => {
+      expect(G.generer(CAT, entree({ menager: [z], depart_calisthenie: depart }))).toEqual(sans);
     });
-    // même avec un pistol déjà fait
-    const fait = G.generer(CAT, entree({ menager: ['genou'], faits: { pistol_squat: 4 } }));
-    lignesDe(fait, 'cal_jambes').forEach((l) => expect(l.exercise_slug).toBe('squat_poids_du_corps'));
   });
-  test('sans zone ménagée, le pistol reste (rien ne change)', () => {
-    const r = G.generer(CAT, entree({ depart_calisthenie: depart }));
-    expect(lignesDe(r, 'cal_jambes').map((l) => l.exercise_slug)).toContain('pistol_squat');
-    r.forEach((rt) => rt.exercices.forEach((l) => expect(l.menage).toBe(false)));
-  });
-  test('genou : seules les jambes sont ménagées ; dos : charnière, tirage, rowing', () => {
-    const g = G.generer(CAT, entree({ menager: ['genou'], depart_calisthenie: depart }));
-    ['cal_tirage', 'cal_poussee', 'cal_rowing', 'cal_pompes', 'cal_charniere'].forEach((m) => lignesDe(g, m).forEach((l) => expect(l.menage).toBe(false)));
-    const d = G.generer(CAT, entree({ menager: ['dos'], depart_calisthenie: depart }));
-    ['cal_charniere', 'cal_tirage', 'cal_rowing'].forEach((m) => lignesDe(d, m).forEach((l) => expect(l.menage).toBe(true)));
-    lignesDe(d, 'cal_poussee').forEach((l) => expect(l.menage).toBe(false));
-  });
-  test('hanche : pas de pistol ni de bulgare non plus', () => {
-    const r = G.generer(CAT, entree({ menager: ['hanche'], depart_calisthenie: depart }));
-    lignesDe(r, 'cal_jambes').forEach((l) => expect(['pistol_squat', 'split_squat_bulgare_poids_du_corps']).not.toContain(l.exercise_slug));
-  });
-  test('l\'aperçu le dit, avec la phrase des autres buts', () => {
+  test('le pistol reste, la figure ouvre la première séance, aucune ligne ne porte `menage`, l’aperçu ne dit aucune phrase de zone', () => {
     const e = entree({ menager: ['genou'], depart_calisthenie: depart });
     const r = G.generer(CAT, e);
-    const z = G.phrasesDeLApercu(r, e, (x) => x, r.length).zones;
-    expect(z).toHaveLength(1);
-    expect(z[0]).toMatch(/^Tu ménages ton genou : squat_poids_du_corps, sans série lourde\. Toutes ses séries restent\.$/);
-  });
-  test('la liste des zones du profil est toujours celle du générateur', () => {
-    const e = entree({ menager: ['epaule'], depart_calisthenie: depart });
-    const r = G.generer(CAT, e);
-    expect(G.phrasesDeLApercu(r, e, (x) => x, r.length).zones.length).toBe(1);
+    expect(lignesDe(r, 'cal_jambes').map((l) => l.exercise_slug)).toContain('pistol_squat');
+    expect(r[0].exercices[0].exercise_slug).toBe('front_lever_groupe');
+    r.forEach((rt) => rt.exercices.forEach((l) => expect(l).not.toHaveProperty('menage')));
+    expect(G.phrasesDeLApercu(r, e, (x) => x, r.length)).not.toHaveProperty('zones');
   });
 });
-
-describe('28/11/2026 — la zone se lit aussi sur un exercice déjà dans la routine (zonesQueChargeLExercice)', () => {
-  test('un pistol squat avec un genou ménagé est vu ; sans la zone, non', () => {
-    expect(G.zonesQueChargeLExercice('pistol_squat', ['genou'])).toEqual(['genou']);
-    expect(G.zonesQueChargeLExercice('pistol_squat', ['coude'])).toEqual([]);
-    expect(G.zonesQueChargeLExercice('pistol_squat', [])).toEqual([]);
-  });
-  test('toutes les marches des échelles lisent la même table que le générateur', () => {
-    expect(G.zonesQueChargeLExercice('split_squat_bulgare_poids_du_corps', ['genou', 'hanche'])).toEqual(['genou', 'hanche']);
-    expect(G.zonesQueChargeLExercice('dips_torse', ['epaule', 'genou'])).toEqual(['epaule']);
-    expect(G.zonesQueChargeLExercice('pompes_pike', ['epaule'])).toEqual(['epaule']);
-    expect(G.zonesQueChargeLExercice('leg_curl_nordique', ['hanche', 'dos'])).toEqual(['hanche', 'dos']);
-    expect(G.zonesQueChargeLExercice('rowing_inverse', ['dos'])).toEqual(['dos']);
-  });
-});
-
 
 describe('14/12/2026 — calisthénie à 5 et 6 séances : deux jours de figure, une 6e facultative sans figure', () => {
   const rts = (jours, o) => G.generer(CAT, entree(Object.assign({ jours, depart_calisthenie: { tractions: 3, pompes: 18, dips: 0, pistol: false } }, o || {})));

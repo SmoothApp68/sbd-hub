@@ -27,7 +27,7 @@ const catalogue = () => {
   });
   return c;
 };
-const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {}, jours: 3 };
+const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {}, jours: 3 };
 const lignes = (rs) => [].concat.apply([], rs.map((rt) => rt.exercices));
 const SQUAT = 'squat_barre', COUCHE = 'developpe_couche_barre';
 
@@ -131,8 +131,8 @@ describe('225 — le générateur : calisthénie et forme en entretien', () => {
     expect(figs[0].duree_s).toBeGreaterThan(0);
     expect(figs[0].series).toBe(2);
   });
-  test('calisthénie : jamais avec une zone coude ou épaule à ménager', () => {
-    expect(lignes(avec({ objectif: 'muscle', menager: ['epaule'], objectifs_entretien: ['calisthenie'] })).some((l) => l.entretien)).toBe(false);
+  test('calisthénie : une zone dans l’entrée (un champ qui n’existe plus, 18/12/2026) ne retire plus la figure', () => {
+    expect(lignes(avec({ objectif: 'muscle', menager: ['epaule'], objectifs_entretien: ['calisthenie'] })).filter((l) => l.entretien === 'calisthenie')).toHaveLength(1);
   });
   test('forme : UN cardio facile, en fin de la dernière séance', () => {
     const rs = avec({ objectif: 'muscle', objectifs_entretien: ['forme'] });

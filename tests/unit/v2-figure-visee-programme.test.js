@@ -20,7 +20,7 @@ const CAT = {};
   f('muscle_up_transition', 'muscle_up', 2, { nature: 'habilete' }), f('muscle_up', 'muscle_up', 3, { nature: 'habilete' })
 ].forEach((x) => { CAT[x.slug] = x; });
 const entree = (o) => Object.assign({ jours: 4, objectif: 'calisthenie', phase: 'maintien', materiel: 'poids_du_corps', barre_traction: true,
-  anciennete: '1_a_3_ans', priorites: [], menager: [], ecartes: [], faits: {}, depart_calisthenie: null }, o || {});
+  anciennete: '1_a_3_ans', priorites: [], ecartes: [], faits: {}, depart_calisthenie: null }, o || {});
 const slugs = (rt) => rt.exercices.map((l) => l.exercise_slug);
 
 describe('figure visée : placement', () => {

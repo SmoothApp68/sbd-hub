@@ -276,7 +276,7 @@ describe('`Moteur.marcheTenue` : max(3, min(5, bas)), au moins 2 séries de trav
 describe('le générateur (`marcheDeLaPersonne`) lit les marches tenues', () => {
   const CAT = {};
   F.echelles.forEach((e) => { CAT[e.slug] = Object.assign({ muscles_primaires: ['dos'], equipement: null }, e, { echelle_rang: e.rang, actif: true }); });
-  const base = { jours: 3, objectif: 'calisthenie', materiel: ['barre_traction'], barre_traction: true, ecartes: [], menager: [] };
+  const base = { jours: 3, objectif: 'calisthenie', materiel: ['barre_traction'], barre_traction: true, ecartes: [] };
   const marche = (entree) => {
     const r = G.genererCalisthenie ? G.genererCalisthenie(CAT, entree) : null;
     return JSON.stringify(r);

@@ -66,7 +66,7 @@ describe('la construction par cibles ne ramène pas la barre au débutant', () =
   const reel = M.indexerExercices(ROWS);
   const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, groupe_superset: null, repos_cible_s: null, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), reel);
   const barres = (anciennete, jours) => {
-    const e = { jours, objectif: 'muscle', materiel: 'salle_complete', anciennete, plus65: null, faits: {}, priorites: [], menager: [], ecartes: [], reglage: null };
+    const e = { jours, objectif: 'muscle', materiel: 'salle_complete', anciennete, plus65: null, faits: {}, priorites: [], ecartes: [], reglage: null };
     const r = C.construireAvecFaits(reel, e, { cible: null, priorites: [], catalogue: reel, refusPaires: [], structureDe, Generateur: G, Moteur: Mo });
     return slugs(r.routines).filter((s) => reel[s].equipement === 'barre');
   };

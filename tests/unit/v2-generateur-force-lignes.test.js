@@ -29,7 +29,7 @@ const catalogue = () => {
   return c;
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
 const entree = (o) => Object.assign(clone(BASE), o);
 const SQUAT = 'squat_barre';
 
@@ -127,20 +127,17 @@ describe('les places liées se remplacent ensemble', () => {
     expect(JSON.stringify(rs)).toBe(avant);
   });
 
-  test('un remplaçant qui charge une zone à ménager perd sa série lourde sur ses DEUX places (Lourd devient Mix en Force)', () => {
-    const m = entree({ objectif: 'force', jours: 4, menager: ['dos'] });
-    const rs = G.generer(cat, clone(e));                 // le programme d'abord, sans rien à ménager
+  test('un remplaçant garde la zone de sa place sur ses DEUX places liées (18/12/2026 : plus de zone à ménager qui la change)', () => {
+    const rs = G.generer(cat, clone(e));
     const p = places(rs, SQUAT);
     expect(p.length).toBe(2);
-    const neuf = G.remplacePar(cat, rs, m, p[0][0], p[0][1], 'souleve_de_terre_roumain_barre');
+    const zonesAvant = p.map(([i, k]) => rs[i].exercices[k].zone);
+    expect(zonesAvant).toContain('lourd');
+    const neuf = G.remplacePar(cat, rs, e, p[0][0], p[0][1], 'souleve_de_terre_roumain_barre');
     const q = places(neuf, 'souleve_de_terre_roumain_barre').filter(([i, k]) => neuf[i].exercices[k].lien);
     expect(q.length).toBe(2);
-    q.forEach(([i, k]) => {
-      const x = neuf[i].exercices[k];
-      expect(x.menage).toBe(true);
-      expect(x.zone).not.toBe('lourd');
-      expect(x.reculs || 0).toBe(0);
-    });
+    expect(q.map(([i, k]) => neuf[i].exercices[k].zone)).toEqual(zonesAvant);
+    q.forEach(([i, k]) => expect(neuf[i].exercices[k]).not.toHaveProperty('menage'));
   });
 });
 

@@ -35,9 +35,9 @@
   // `raccourcirRoutine`, qui coupe les dernières séries (jamais un muscle). Une seule fois, à l'ouverture : les
   // séries restent ensuite celles de la place, que la personne change ou non l'exercice.
   //
-  // R4/R6 (60-5) : les exercices dont la place charge une zone à ménager sont EXEMPTÉS (`exemptsDuRaccourci`) — leurs
-  // séries ne sont jamais coupées, le temps se prend sur les autres ; s'il ne reste qu'eux, la cible n'est pas tenue
-  // et l'aperçu montre la durée réelle (`lectureDuProgramme` la lit sur la structure écrite, jamais sur la cible).
+  // 188-2 : les exercices d'une priorité sont EXEMPTÉS (`exemptsDesPriorites`) — leurs séries ne sont jamais coupées, le temps
+  // se prend sur les autres ; s'il ne reste qu'eux, la cible n'est pas tenue et l'aperçu montre la durée réelle
+  // (`lectureDuProgramme` la lit sur la structure écrite, jamais sur la cible).
   //
   // 66D : une ligne garde son `groupe_superset` ; une paire dont le raccourci retire un membre redevient une série
   // classique (§5 quater.5).
@@ -46,9 +46,9 @@
     if (cible === null) return routinesDuProgramme;
     var Generateur = ctx.Generateur || racine.THGenerateur, Moteur = ctx.Moteur || racine.THMoteur;
     return routinesDuProgramme.map(function (rt) {
-      // 188-2 — jamais une priorité (la personne l'a choisie) ni une zone à ménager : exemptées.
-      var exemptes = Generateur.exemptsDuRaccourci(rt).concat(Generateur.exemptsDesPriorites(
-        rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue));
+      // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
+      var exemptes = Generateur.exemptsDesPriorites(
+        rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes);
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
@@ -134,11 +134,11 @@
   //   statut   : 'bloquant' (la construction est à corriger) · 'affiche' (un fait à montrer, jamais une alerte) · 'test' (le test seul le lit)
   //   etiquette: 'S' sourcé (source lue) · 'C' consensus de coachs · 'K' convention de l'app — jamais « la science » pour C ou K.
   // `ctx` : { catalogue, entree, structureDe? } ; `entree` est celle de `Generateur.generer` (objectif, jours, materiel, priorites,
-  // menager, faits, barre_traction, joursSeances…). Les seuils se LISENT (Generateur.PAR_SEANCE, Equilibres.RAPPORTS) : aucune table recopiée.
+  // faits, barre_traction, joursSeances…). Les seuils se LISENT (Generateur.PAR_SEANCE, Equilibres.RAPPORTS) : aucune table recopiée.
   //
-  // Registre : I300 plancher · I301 plafond par séance · I302 plafond par semaine · I303 tirage/poussée · I304 zone ménagée ·
+  // Registre : I300 plancher · I301 plafond par séance · I302 plafond par semaine · I303 tirage/poussée ·
   // I306 durée · I308 fréquence · I309 variété · I310 matériel · I311 un exercice par mouvement · I312 ordre · I313 supersets ·
-  // I314 séances = jours · I317 espacement · I318 couverture · I320 reps du rôle. (I305, I307, I315, I316, I319 : supprimés ou méthode.)
+  // I314 séances = jours · I317 espacement · I318 couverture · I320 reps du rôle. (I305, I307, I315, I316, I319 : supprimés ou méthode ; I304 « zone ménagée » : RETIRÉ le 18/12/2026, la zone à ménager n'existe plus, numéro jamais réutilisé.)
   var PLANCHER_SEMAINE = 4;          // K : le « maintien » (1 à 6 séries selon RP, BM, NSCA) ; jamais une exigence Force sur un muscle non servi
   var PLAFOND_SEMAINE = racine.THModele.PLAFONDS_DE_SERIES.semaine;   // K : borne usuelle ; 22 avec une priorité, 26 en spécialisation (`Modele.PLAFONDS_DE_SERIES`, la même source que la construction par cibles)
   var PLAFOND_PRIORITE = racine.THModele.PLAFONDS_DE_SERIES.priorite, PLAFOND_SPECIALISATION = racine.THModele.PLAFONDS_DE_SERIES.specialisation;
@@ -207,12 +207,6 @@
       pousse('I303', objectif === 'muscle' || objectif === 'les_deux' ? 'bloquant' : 'affiche', 'K',
         r.a + ' séries de ' + r.nomA + ' pour ' + r.b + ' de ' + r.nomB + '.', { rapport: r.cle });
     });
-
-    // I304 — une zone à ménager n'est pas chargée : jamais d'exercice qui la charge, sauf une place déjà marquée `menage` (reps relevées, jamais raccourcie).
-    var menager = liste(e.menager);
-    if (menager.length) routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
-      if (!l.menage && G.zonesQueChargeLExercice(l.exercise_slug, menager).length) pousse('I304', 'bloquant', 'S', l.exercise_slug + ' charge une zone à ménager.', { routine: rt.nom });
-    }); });
 
     // I306 — durée d'une séance sous 30 min : un fait (« cette séance fait N min »), jamais une fusion de séances.
     if (typeof ctx.structureDe === 'function') routines.forEach(function (rt) {

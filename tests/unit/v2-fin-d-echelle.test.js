@@ -51,9 +51,10 @@ describe('finDeLEchelle — trois causes de « rien au-dessus », jamais confond
   test('une marche LESTÉE n\u2019a pas de fin : la charge continue', () => {
     expect(Modele.finDeLEchelle(INDEX, 'tractions_leste', {})).toBeNull();
   });
-  test('une marche ÉCARTÉE par une zone n’est jamais une fin', () => {
-    // tractions → archer au-dessus : écarter l'archer rend `marcheSuivante` nul, mais la fin ne se pose pas
-    expect(Modele.marcheSuivante(INDEX, 'tractions', { ecartee: () => true })).toBeNull();
+  test('une option `ecartee` (la zone à ménager, retirée le 18/12/2026) n’est plus lue : la marche suivante reste, la fin ne se pose pas', () => {
+    const m = Modele.marcheSuivante(INDEX, 'tractions', {});
+    expect(m).not.toBeNull();
+    expect(Modele.marcheSuivante(INDEX, 'tractions', { ecartee: () => true })).toEqual(m);
     expect(Modele.finDeLEchelle(INDEX, 'tractions', { ecartee: () => true })).toBeNull();
   });
 });

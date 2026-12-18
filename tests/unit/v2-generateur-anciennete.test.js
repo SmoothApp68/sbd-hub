@@ -34,7 +34,7 @@ const cat = (() => {
   });
   return c;
 })();
-const BASE = { objectif: 'muscle', jours: 3, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+const BASE = { objectif: 'muscle', jours: 3, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
 const entree = (o) => Object.assign({}, BASE, o);
 const slugs = (rts) => [].concat(...rts.map((rt) => rt.exercices.map((l) => l.exercise_slug)));
 const dePlace = (rts, motif) => [].concat(...rts.map((rt) => rt.exercices.filter((l) => l.motif === motif).map((l) => l.exercise_slug)));

@@ -29,7 +29,7 @@ des séances lues et du jeton, redondant avec `palier` nul. Ils ne sont pas dans
 Fiche de spécialité, PR 0 (26/11/2026) : le banc VOIT LE BUT (but.js, à la suite, tirage à part). Cas `but` : 192 histoires (6 buts : force, muscle,
 les_deux, forme, calisthenie, null × squat à la barre et curl aux haltères × 4 scripts de raté sousBas / sousUn / aBas / zero × 4 zones), la séance rejouée avant
 toute série puis après chaque série validée ; signature : x.rate, la proposition de chauffes, la réserve affichée, la garde, les cartes, les erreurs d'invariant.
-Table `programmes` : Generateur.generer sur 6 buts × 2 à 6 jours × débutant × matériel × plus65 × entretien × ménager (2 880 lignes) + carteCycles (192 lignes).
+Table `programmes` : Generateur.generer sur 6 buts × 2 à 6 jours × débutant × matériel × plus65 × entretien (1 440 lignes) + carteCycles (192 lignes).
 Table `blocs` : 8 buts (dont '' et 'inconnu') × Lourd, Mix, Hyp × phases (48 lignes : zonesDeBloc, zoneDuPremierBloc, grosseSerieParDefaut, blocSuivant,
 carteFinDeBloc, carteSchema). Une ligne de table qui diffère est un écart (code 1) ; en --muter, une mutation est tuée à 5 histoires OU 1 ligne de table.
 Fixture : champ facultatif `objectif` par histoire (absent : la règle d'avant, protegee ? forme : muscle ; null ou '' : sans réponse) et `sousConsigne` (true)

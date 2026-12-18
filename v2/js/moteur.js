@@ -2043,10 +2043,9 @@
   function cibleDuGros(zone, ratees) {
     return Math.min(cibleMaxDuGros(zone), nombre(zone.haut) + GROS_RECUL_REPS * Math.max(1, ratees));
   }
-  // 02/12/2026 (Q4, décisions 105 et 125, MOTEUR §9.7 delta, I293) — UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager » (`prudence({ reglage }).menager`) ou
-  // sur un exercice qui charge une zone à ménager (le prédicat d'I282 : le profil, choisie ou non). Gros = un saut de plus de 10 % (`PRUDENCE.plafondDeSautPrudent`), la borne écrite ICI pour la
-  // liste nommée : `prudence(o).plafond` vaut 10 % pour tous, et « à ménager » n'a pas de plafond à part. UNE fonction : 1 essai pour cette population, `GROS_ESSAIS_AVANT_LEVIERS`
-  // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, plus65, reglage, menagee }`.
+  // 02/12/2026 (Q4, décisions 105 et 125, MOTEUR §9.7 delta, I293) — UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager » (`prudence({ reglage }).menager`). Gros = un saut de plus de 10 % (`PRUDENCE.plafondDeSautPrudent`), la borne écrite ICI pour la
+  // liste nommée : `prudence(o).plafond` vaut 10 % pour tous, et « Me ménager » n'a pas de plafond à part. UNE fonction : 1 essai pour cette population, `GROS_ESSAIS_AVANT_LEVIERS`
+  // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, plus65, reglage }`.
   function essaisDuGrosCran(o) {
     var x = o || {};
     var p = nombre(x.de), t = nombre(x.vers);
@@ -10327,7 +10326,7 @@
   // Le signe moins (U+2212) est celui de la phrase décidée, écrit tel quel :
   // une phrase fixe, aucun nombre formaté ici.
   // 02/12/2026 (I292, déc. 102 et 123) — la source dit ce qu'elle a mesuré : des 19-27 ans, à l'échec, sur machine (Sødal et al. 2023). La dégressive
-  // proposée n'existe que là où « jusqu'au bout » se dit (ni barre, ni personne protégée, ni zone à ménager). Une ligne qui demande une réserve n'a pas de « Pourquoi ? » à elle (rien ne l'affiche).
+  // proposée n'existe que là où « jusqu'au bout » se dit (ni barre, ni personne protégée). Une ligne qui demande une réserve n'a pas de « Pourquoi ? » à elle (rien ne l'affiche).
   var DETAIL_DEGRESSIVE = '−20 à 25 %, sans repos, jusqu\'au bout. ' +
     'La même croissance en moins de temps (Sødal et al. 2023, des 19-27 ans, à l\'échec, sur machine).';
   var QUESTION_DEGRESSIVE = ' Une dégressive après ta dernière série ?';
@@ -10336,11 +10335,11 @@
   // `estPolyarticulaire`, la définition de la salle) ; la routine (ou la
   // saisie) n'a pas déjà de ligne dégressive sur l'exercice ; ni en sèche, ni
   // en zone force (Lourd, Mix), ni en décharge (semaine allégée ou décharge
-  // planifiée), ni en Entretenir (I13), ni pour un débutant, ni en « Me ménager » (`menager`, 01/12/2026, I291), ni pour une personne protégée ni sur une zone à ménager (`protegee`, `zoneMenagee`, 02/12/2026, I292).
+  // planifiée), ni en Entretenir (I13), ni pour un débutant, ni en « Me ménager » (`menager`, 01/12/2026, I291), ni pour une personne protégée (`protegee`, 02/12/2026, I292 ; la clause `zoneMenagee` est retirée le 18/12/2026 avec la zone à ménager).
   function degressivePossible(o) {
     var c = o || {};
     return c.polyarticulaire === false && !estZoneForce(c.zone) && c.phase !== 'seche' &&
-      !c.allegee && !c.entretien && !c.debutant && !c.menager && !c.protegee && !c.zoneMenagee && !c.aUneDegressive;
+      !c.allegee && !c.entretien && !c.debutant && !c.menager && !c.protegee && !c.aUneDegressive;
   }
 
   // Une dégressive a-t-elle été proposée (acceptée ou refusée) depuis le

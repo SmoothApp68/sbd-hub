@@ -4,8 +4,8 @@
 // ce que l'ancienne chaîne écrite trois fois dans app.js sortait. L'ancienne chaîne est COPIÉE ICI, figée (app.js à 55b8200) :
 // ne la « répare » pas, elle est la référence.
 //
-// Entrées : les 32 programmes du fichier de cas 60-6 (Muscle, Les deux, Force, Forme ; 2 à 6 jours ; priorités, zones à
-// ménager) × quatre durées (aucune, 30, 45, 60 min) ; en plus, des paires séparées (`refusPaires`).
+// Entrées : les 32 programmes du fichier de cas 60-6 (Muscle, Les deux, Force, Forme ; 2 à 6 jours ; priorités ; l'entrée du fichier
+// porte parfois une zone à ménager, ignorée depuis le 18/12/2026) × quatre durées (aucune, 30, 45, 60 min) ; en plus, des paires séparées (`refusPaires`).
 const fs = require('fs');
 const path = require('path');
 
@@ -57,8 +57,9 @@ function ancienne(cat, entree, cible, priorites, refusPaires) {
   function raccourcirLeProgramme(routinesDuProgramme) {
     if (cible === null) return routinesDuProgramme;
     return routinesDuProgramme.map(function (rt) {
-      var exemptes = G.exemptsDuRaccourci(rt).concat(G.exemptsDesPriorites(
-        rt.exercices.map(function (l) { return l.exercise_slug; }), priorites, cat));
+      // 18/12/2026 : `G.exemptsDuRaccourci(rt)` (les places d'une zone à ménager) est retiré de la référence, comme du code : la zone n'existe plus.
+      var exemptes = G.exemptsDesPriorites(
+        rt.exercices.map(function (l) { return l.exercise_slug; }), priorites, cat);
       var r = M.raccourcirRoutine(structureDe(cat)(rt), cible, exemptes);
       var lignes = [];
       rt.exercices.forEach(function (l, j) {

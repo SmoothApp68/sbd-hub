@@ -136,7 +136,7 @@ describe('I292 — la dégressive PROPOSÉE ne vient plus pour une personne prot
   test('degressivePossible', () => {
     expect(M.degressivePossible(base)).toBe(true);
     expect(M.degressivePossible(Object.assign({ protegee: true }, base))).toBe(false);
-    expect(M.degressivePossible(Object.assign({ zoneMenagee: true }, base))).toBe(false);
+    expect(M.degressivePossible(Object.assign({ zoneMenagee: true }, base))).toBe(true);   // la clause `zoneMenagee` est retirée (18/12/2026) : le champ n'est plus lu
   });
 });
 

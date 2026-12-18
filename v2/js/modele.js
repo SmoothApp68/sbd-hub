@@ -147,7 +147,7 @@
   // Les invariants (R4, I148, I125, I100, I40) gardent leur littéral ; `Profil.OBJECTIFS` (la liste de la base) aussi. La table de vérité du test
   // (`v2-specialite.test.js`) fixe chaque case une fois.
   //   programme   gabarit (`corps_entier` · `familles` · `standard` · `calisthenie`), reps [principal, secondaire, isolation], séries d'un principal,
-  //               la zone d'une place ménagée en Lourd, la pause, la carte des cycles, les ratios, la grosse série d'entretien « force »
+  //               la pause, la carte des cycles, les ratios, la grosse série d'entretien « force »
   //   blocs       le menu des zones (`force` : Lourd et Mix ; `complet` : avec Hypertrophie ; les listes sont celles du moteur), zone du premier bloc, règle du suivant (`intensifier` · `alterner` · `mix`), grosse série cochée, grosse série d'un Hyp proposé
   //   mots        « comme le font les programmes de force » ; « En force, une série de plus aide peu. »
   //   seance      `proteger` { barre, autre } : `charge` (la 1re série ne baisse pas pour un écart de moins d'une rep) · `volume` (on baisse dès le bas
@@ -165,13 +165,13 @@
   var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
-      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, menageLourd: 'mix', pause: true, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
-      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: true },
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
       dechargeFacultative: true,
@@ -179,24 +179,24 @@
       serieDePlusEnMix: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, menageLourd: 'hypertrophie', pause: false, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: true, grosseSurHypProposee: false },
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
-      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: false },
+      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
       // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.
       categoriesPrincipales: ['force', 'sorties', 'sports', 'mobilite'] })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
-      programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true,
       // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.
       categoriesPrincipales: ['force', 'figures'] })),
     sans_reponse: fiche(Object.assign({}, NEUTRE, {
-      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, menageLourd: 'mix', pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
       blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false } }))
@@ -2066,18 +2066,6 @@
   // porte `variante` (son slug) : la carte du lest propose les deux. Une fois le lest refusé (`o.lestRefuse`, la réponse
   // « Pas de lest »), la variante devient la marche suivante, proposable : la carte « marche suivante » la propose seule.
   function marcheSuivante(index, slug, o) {
-    var m = marcheSuivanteBrute(index, slug, o);
-    // 245 (F3, I133) — UNE ZONE À MÉNAGER ÉCARTE LA MARCHE : `o.ecartee(slug)` dit qu'un exercice charge une zone que la personne ménage
-    // (la notion du générateur, `zonesQuiEcartentLaMarche` : seul le coude, motif triceps — le diamant ; aucune autre zone n'écarte de marche). Le filtre est posé ici, une seule fois,
-    // sur toute sortie (la variante sans lest comprise) ; une marche écartée n'est pas remplacée par la suivante : on ne saute pas un rang.
-    if (m && o && typeof o.ecartee === 'function') {
-      var cible = m.cible.filter(function (x) { return !o.ecartee(x); });
-      if (!cible.length) return null;
-      if (cible.length < m.cible.length) m = Object.assign({}, m, { cible: cible });
-    }
-    return m;
-  }
-  function marcheSuivanteBrute(index, slug, o) {
     var e = index && slug ? index[slug] : null;
     var E = echelleDe(e);
     if (E === null) return null;
@@ -2115,12 +2103,11 @@
     return { type: type, cible: force.map(function (x) { return x.slug; }), proposable: type !== 'lest' };
   }
 
-  // I133 (245, F3, MOTEUR §9.17 bis) — AUCUNE CARTE NE PROPOSE UNE MARCHE D'UNE AUTRE MESURE QUE L'EXERCICE EN COURS, ni une marche qui
-  // charge une zone à ménager. Vérifié sur tout le catalogue : pour chaque exercice d'échelle, la marche suivante (et celle d'en
-  // dessous) a la même mesure, et `ecartee` n'en laisse passer aucune écartée. Rend la liste des erreurs (vide = tenu).
+  // I133 (245, F3, MOTEUR §9.17 bis) — AUCUNE CARTE NE PROPOSE UNE MARCHE D'UNE AUTRE MESURE QUE L'EXERCICE EN COURS. Vérifié sur tout
+  // le catalogue : pour chaque exercice d'échelle, la marche suivante (et celle d'en dessous) a la même mesure (la clause « ni une marche
+  // qui charge une zone à ménager » est retirée le 18/12/2026 avec la zone). Rend la liste des erreurs (vide = tenu).
   function verifierI133(index, o) {
     var erreurs = [];
-    var ecartee = o && typeof o.ecartee === 'function' ? o.ecartee : null;
     Object.keys(index || {}).forEach(function (slug) {
       var e = index[slug];
       if (echelleDe(e) === null) return;
@@ -2128,7 +2115,6 @@
       var m = marcheSuivante(index, slug, opt);
       (m && m.cible || []).forEach(function (c) {
         if (!memeMesure(index[c], e)) erreurs.push('I133 — ' + slug + ' (' + e.mesure + ') : la marche suivante ' + c + ' est mesurée en ' + index[c].mesure);
-        if (ecartee && ecartee(c)) erreurs.push('I133 — ' + slug + ' : la marche suivante ' + c + ' charge une zone à ménager');
       });
       var d = marcheDEnDessous(index, slug);
       if (d && !memeMesure(d, e)) erreurs.push('I133 — ' + slug + ' (' + e.mesure + ') : la marche d’en dessous ' + d.slug + ' est mesurée en ' + d.mesure);
@@ -2214,7 +2200,7 @@
   //     (l'échelle travaillée le plus récemment d'abord) ; `semaine` / `avant` : le meilleur de la semaine / de la semaine
   //     d'avant (texte, ou `null`), `reps` : les reps des séries de travail de la semaine, dans l'ordre ; `nouvelle` :
   //     `{ slug, ancienne: { nom, texte } }` quand la marche vient d'être franchie ;
-  //   · `o` : `{ faites, zonesHaut, coachActif, phraseDe, rondsDe, lestRefuse, objectif, ecartee }` — `faites` : comme `vueEchelle` (les exercices de
+  //   · `o` : `{ faites, zonesHaut, coachActif, phraseDe, rondsDe, lestRefuse, objectif }` — `faites` : comme `vueEchelle` (les exercices de
   //     l'échelle faits, avec `derniere`) ; `phraseDe(e)` la phrase COURTE du coach ; `rondsDe(slug, e)` les deux ronds.
   // Sans coach (« Juste un carnet »), ni phrase, ni ronds, ni reps de la condition. Rend, par échelle :
   // `{ echelle, nom, marche: { slug, nom }, fait: { slug, nom, meilleur, avant } | null, nouvelle: { avant } | null,
@@ -2226,7 +2212,7 @@
       if (!it || !index) return;
       var membres = Object.keys(it.exercices || {}).filter(function (s) { return index[s] && echelleDe(index[s]) === it.echelle; });
       if (!membres.length) return;
-      var v = vueEchelle(index, membres[0], opt.faites, opt.zonesHaut, opt.coachActif === true, opt.phraseDe, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif, ecartee: opt.ecartee });
+      var v = vueEchelle(index, membres[0], opt.faites, opt.zonesHaut, opt.coachActif === true, opt.phraseDe, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif });
       if (!v) return;
       var F = opt.faites || {};
       var faits = marchesDe(index, it.echelle).filter(function (x) {
@@ -2242,7 +2228,7 @@
       var ligne = it.nouvelle && ex[it.nouvelle.slug] && ex[it.nouvelle.slug].semaine ? it.nouvelle.slug
         : ex[depart.slug] && ex[depart.slug].semaine ? depart.slug
         : travailles.sort(function (a, b) { return index[b].echelle_rang - index[a].echelle_rang || parSlug(index[a], index[b]); })[0] || null;
-      var m = marcheSuivante(index, depart.slug, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif, ecartee: opt.ecartee });
+      var m = marcheSuivante(index, depart.slug, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif });
       var suite = null;
       if (opt.coachActif === true && m) {
         var haut = opt.zonesHaut && Object.prototype.hasOwnProperty.call(opt.zonesHaut, depart.slug) ? opt.zonesHaut[depart.slug] : null;
@@ -2273,11 +2259,10 @@
 
   // ── FIN D'UNE ÉCHELLE (12/12/2026, maquette validée par Aurélien ; MOTEUR §9.17 bis delta) ──────────────────────────────────
   // Que fait l'app à la DERNIÈRE marche d'une échelle ? Elle le DIT comme un fait, une carte, jamais un « bravo », et laisse la
-  // personne choisir. Rien ne change dans ses séances sans son oui. Trois causes de « rien au-dessus » ne se confondent plus :
+  // personne choisir. Rien ne change dans ses séances sans son oui. Deux causes de « rien au-dessus » ne se confondent plus :
   //   · `sommet`   : aucun rang au-dessus (la vraie dernière marche) ;
   //   · `objectif` : le rang au-dessus est une habileté que l'objectif de la personne ne propose pas (« la dernière marche que ton
   //                  objectif propose ») ;
-  //   · une marche ÉCARTÉE par une zone à ménager (`o.ecartee`) n'est PAS une fin : la carte ne se pose jamais (`null`).
   // Les réponses vivent dans `profiles.cartes_semaine['sommet:' + échelle]` (colonne existante, jamais de migration) :
   // `{ r: 'garder'|'plus_tard'|'silence'|'suite', le, rang, cause, slug, seances }`. « Ne plus m'en parler » vaut pour l'échelle ;
   // « Garder » et « Voir la suite » valent tant que le sommet est le MÊME (rang et cause) ; « Plus tard » revient après
@@ -2288,7 +2273,7 @@
     var E = echelleDe(e);
     if (E === null) return null;
     if (e.charge === 'ajoutee') return null;          // une marche LESTÉE monte par la charge, sans fin (la carte du lest)
-    var m = marcheSuivanteBrute(index, slug, o);     // SANS le filtre `ecartee` : une marche écartée n'est pas une fin
+    var m = marcheSuivante(index, slug, o);
     var cause = m === null ? 'sommet' : (m.type === 'habilete' && m.proposable === false ? 'objectif' : null);
     if (cause === null) return null;
     return { echelle: E, nom: (index[E] && index[E].nom) || E, slug: slug, rang: e.echelle_rang, cause: cause };

@@ -140,7 +140,7 @@ describe('le rendu : la feuille des écartés, et le questionnaire sans barre', 
 });
 
 describe('l’écran 8b rejoué seul (`vueDe` avec `refaire`)', () => {
-  const etat = (extra) => Object.assign({ rep: { seances: 4, menager: [] }, faits: null, aDesSeances: true,
+  const etat = (extra) => Object.assign({ rep: { seances: 4 }, faits: null, aDesSeances: true,
     textes: {}, erreurs: {}, visibles: [Questionnaire.CONSTRUIT] }, extra);
 
   test('⚠️ DISCRIMINANT — refaire : pas de progression, pas de « Plus tard », un retour, « Voir mon programme »', () => {
@@ -153,7 +153,7 @@ describe('l’écran 8b rejoué seul (`vueDe` avec `refaire`)', () => {
   });
 
   test('sans jours valides : « Voir mon programme » attend', () => {
-    expect(Questionnaire.vueDe(Questionnaire.CONSTRUIT, etat({ refaire: true, rep: { seances: null, menager: [] } })).bouton.actif).toBe(false);
+    expect(Questionnaire.vueDe(Questionnaire.CONSTRUIT, etat({ refaire: true, rep: { seances: null } })).bouton.actif).toBe(false);
   });
 
   test('non-régression : sans `refaire`, l’écran 8b du parcours est celui d’avant', () => {

@@ -19,7 +19,7 @@ const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({
   series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' }))
 })), cat);
 const entreeDe = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
-  faits: {}, priorites: [], menager: [], ecartes: [] }, o || {});
+  faits: {}, priorites: [], ecartes: [] }, o || {});
 const ctxDe = (e, cible) => ({ cible: cible === undefined ? null : cible, priorites: e.priorites || [], catalogue: cat, refusPaires: [], structureDe, Generateur: G, Moteur: Mo });
 const clone = (o) => JSON.parse(JSON.stringify(o));
 

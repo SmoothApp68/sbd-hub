@@ -1,13 +1,5 @@
 [
  {
-  "nom": "fin-1-marche-ecartee-vaut-fin",
-  "fichier": "v2/js/modele.js",
-  "ancien": "var m = marcheSuivanteBrute(index, slug, o);     // SANS le filtre `ecartee` : une marche écartée n'est pas une fin",
-  "nouveau": "var m = marcheSuivante(index, slug, o);",
-  "banc": "aucun",
-  "unitaires": ["tests/unit/v2-fin-d-echelle.test.js"]
- },
- {
   "nom": "fin-2-garder-ne-ferme-pas",
   "fichier": "v2/js/modele.js",
   "ancien": "if (meme && (rep.r === 'garder' || rep.r === 'suite')) return null;",

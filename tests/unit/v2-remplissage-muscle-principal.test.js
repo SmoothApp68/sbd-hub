@@ -8,7 +8,7 @@ global.self = global;
 const G = global.THGenerateur, C = global.THConstruction, Mo = global.THMoteur, M = global.THModele;
 const reel = M.indexerExercices(require('./fixtures/catalogue-reel-extrait.json'));
 const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, groupe_superset: null, repos_cible_s: null, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), reel);
-const construire = (anciennete, jours, priorites) => C.construireAvecFaits(reel, { jours, objectif: 'muscle', materiel: 'salle_complete', anciennete, plus65: null, faits: {}, priorites: priorites || [], menager: [], ecartes: [] },
+const construire = (anciennete, jours, priorites) => C.construireAvecFaits(reel, { jours, objectif: 'muscle', materiel: 'salle_complete', anciennete, plus65: null, faits: {}, priorites: priorites || [], ecartes: [] },
   { cible: null, priorites: priorites || [], catalogue: reel, refusPaires: [], structureDe, Generateur: G, Moteur: Mo });
 const va_et_vient = (r) => { const c = {}; r.faits.journal.forEach((x) => { const k = x.exercise_slug; c[k] = (c[k] || 0) + 1; }); return Math.max.apply(null, Object.keys(c).map((k) => c[k]).concat([0])); };
 

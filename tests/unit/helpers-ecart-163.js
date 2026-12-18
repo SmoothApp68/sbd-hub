@@ -41,4 +41,14 @@ const LEGS = ['quadriceps', 'fessiers_ischios', 'mollets'];
 const entree8 = (e) => (e && Array.isArray(e.priorites)
   ? Object.assign({}, e, { priorites: [].concat.apply([], e.priorites.map((x) => (x === 'jambes' ? LEGS : [x]))) }) : e);
 
-module.exports = { ecart163, ecartDuProgramme, ecart8groupes, entree8 };
+// 18/12/2026 — LA ZONE À MÉNAGER N'EXISTE PLUS (retirée du produit le 11/12, du générateur le 18/12) : les lignes n'ont plus de champ `menage`, et les cas des
+// fichiers épinglés dont l'entrée porte une zone (`menager` non vide : un champ que plus rien ne lit) ne sont plus rejoués — ils décrivaient un programme
+// qu'aucun profil ne peut plus demander. Les fichiers ne changent pas (octets épinglés) ; l'écart s'écrit ici. `sansColonne(i)` retire la colonne `menage`
+// (rang `i` du format du fichier : 6 pour les 8 champs de 60-6, 11 pour les 14 de 193-2) d'une ligne, d'une routine ou d'une liste de routines.
+const aUneZone = (c) => Array.isArray(c && c.entree && c.entree.menager) && c.entree.menager.length > 0;
+const sansColonne = (i) => {
+  const ligne = (x) => x.slice(0, i).concat(x.slice(i + 1));
+  return (routines) => routines.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map(ligne) }));
+};
+
+module.exports = { ecart163, ecartDuProgramme, ecart8groupes, entree8, aUneZone, sansColonne };

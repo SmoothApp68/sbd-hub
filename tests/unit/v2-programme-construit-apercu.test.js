@@ -84,7 +84,7 @@ describe('le moteur : la cible de durée du programme (G8) et le « ≈ N min »
 
 // ═══ LE GÉNÉRATEUR : ce que le coach dit de l'aperçu ════════════════════════
 describe('le générateur : « Remplacer », les mentions et les phrases', () => {
-  const entree = () => Object.assign({ faits: {}, priorites: [], menager: [], ecartes: [] }, clone(cas('neuf_4j_les_deux').entree));
+  const entree = () => Object.assign({ faits: {}, priorites: [], ecartes: [] }, clone(cas('neuf_4j_les_deux').entree));
 
   test('« Remplacer » : SEULE la place touchée change — les séries restent, les reps suivent le nouvel exercice, rien ne s’écarte', () => {
     const c = cat(), e = entree();
@@ -111,18 +111,16 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
     expect(Generateur.remplacePar(c, avant, e, 0, 99, 'developpe_couche_haltere')).toEqual(avant);
   });
 
-  test('les mentions sous un exercice : « sans série lourde · ton genou », « demande une barre fixe » (hors des salles)', () => {
+  test('les mentions sous un exercice : « demande une barre fixe » (hors des salles) ; plus de « sans série lourde · ton genou » (18/12/2026)', () => {
     const genou = { menager: ['genou'], materiel: 'salle_complete' };
-    expect(Generateur.mentionsDeLigne({ motif: 'squat', barre_fixe: false }, genou)).toEqual(['sans série lourde · ton genou']);
-    expect(Generateur.mentionsDeLigne({ motif: 'couche', barre_fixe: false }, genou)).toEqual([]);
-    expect(Generateur.mentionsDeLigne({ motif: 'squat' }, { menager: ['genou', 'dos'] }))
-      .toEqual(['sans série lourde · ton genou et ton dos']);
-    expect(Generateur.mentionsDeLigne({ motif: 'hip_thrust' }, { menager: ['hanche'] })).toEqual(['sans série lourde · ta hanche']);
+    expect(Generateur.mentionsDeLigne({ motif: 'squat', barre_fixe: false }, genou)).toEqual([]);
+    expect(Generateur.mentionsDeLigne({ motif: 'squat' }, { menager: ['genou', 'dos'] })).toEqual([]);
+    expect(Generateur.mentionsDeLigne({ motif: 'hip_thrust' }, { menager: ['hanche'] })).toEqual([]);
     expect(Generateur.mentionsDeLigne({ motif: 'tirage_vertical', barre_fixe: true }, { materiel: 'poids_du_corps' }))
       .toEqual(['demande une barre fixe']);
     expect(Generateur.mentionsDeLigne({ motif: 'tirage_vertical', barre_fixe: true }, { materiel: 'salle_complete' })).toEqual([]);
-    expect(Generateur.mentionsDeLigne({ motif: 'rowing', barre_fixe: true }, { menager: ['dos'], materiel: 'poids_du_corps' }))
-      .toEqual(['sans série lourde · ton dos', 'demande une barre fixe']);
+    expect(Generateur.mentionsDeLigne({ motif: 'rowing', barre_fixe: true }, { materiel: 'poids_du_corps' }))
+      .toEqual(['demande une barre fixe']);
     // R3 (60-5) : la condition est l'EXERCICE, jamais l'étiquette du matériel.
     expect(Generateur.mentionsDeLigne({ motif: 'tirage_vertical', barre_fixe: true }, { materiel: 'maison_equipee' })).toEqual(['demande une barre fixe']);
     expect(Generateur.mentionsDeLigne({ motif: 'tirage_vertical', barre_fixe: true }, { materiel: 'maison_minimal' })).toEqual(['demande une barre fixe']);
@@ -131,29 +129,22 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
     expect(Generateur.mentionsDeLigne({ motif: 'rowing', barre_fixe: false }, { materiel: 'poids_du_corps' })).toEqual([]);
   });
 
-  test('les phrases du haut : le nombre de séances, une phrase par zone, la barre fixe — au mot près', () => {
+  test('les phrases du haut : le nombre de séances, la barre fixe — au mot près ; aucune phrase de zone à ménager (18/12/2026)', () => {
     const c = cat();
     const e = Object.assign(entree(), { menager: ['genou'] });
     const rts = Generateur.generer(c, e);
     const p = Generateur.phrasesDeLApercu(rts, e, nom);
     expect(p.titre).toBe('4 séances par semaine.');
-    expect(p.zones.length).toBe(1);
-    expect(p.zones[0]).toMatch(/^Tu ménages ton genou : .+, sans série lourde\. Toutes leurs séries restent\.$/);
-    expect(p.zones[0]).toContain(nom('squat_barre'));
+    expect(p).not.toHaveProperty('zones');
+    expect(JSON.stringify(p)).not.toMatch(/ménages/);
     expect(p.barreFixe).toBe('');
-    // Le dos ajoute la limite du soulevé quand le programme en porte un.
-    const d = Object.assign(entree(), { menager: ['dos'] });
-    const pd = Generateur.phrasesDeLApercu(Generateur.generer(c, d), d, nom);
-    expect(pd.zones[0]).toMatch(/^Tu ménages ton dos : .+, sans série lourde\. Toutes leurs séries restent ; 8 répétitions au plus au soulevé\.$/);
-    // Aucune zone : aucune phrase.
-    expect(Generateur.phrasesDeLApercu(rts, entree(), nom).zones).toEqual([]);
     // Le total du programme, quand toutes les séances ne sont pas à créer.
     expect(Generateur.phrasesDeLApercu(rts.slice(2), e, nom, 4).titre).toBe('4 séances par semaine.');
   });
 
   test('la barre fixe : une phrase quand le programme contient une traction ou un rowing inversé, « demande » / « demandent »', () => {
     const c = cat();
-    const e = Object.assign(clone(cas('neuf_3j_poids_du_corps').entree), { faits: {}, priorites: [], menager: [], ecartes: [] });
+    const e = Object.assign(clone(cas('neuf_3j_poids_du_corps').entree), { faits: {}, priorites: [], ecartes: [] });
     const rts = Generateur.generer(c, e);
     const p = Generateur.phrasesDeLApercu(rts, e, nom);
     const fixes = [];
@@ -174,7 +165,7 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
   describe('la barre fixe : l’exercice présent décide, jamais l’étiquette du matériel (R3)', () => {
     const SANS_RELEVE = 'releve_de_genoux_suspendu';
     const avec = (materiel, extra) => {
-      const e = Object.assign(clone(cas('neuf_4j_les_deux').entree), { faits: {}, priorites: [], menager: [], ecartes: [SANS_RELEVE] }, extra || {}, { materiel });
+      const e = Object.assign(clone(cas('neuf_4j_les_deux').entree), { faits: {}, priorites: [], ecartes: [SANS_RELEVE] }, extra || {}, { materiel });
       return { e, rts: Generateur.generer(cat(), e) };
     };
     const fixes = (rts) => [].concat.apply([], rts.map((rt) => rt.exercices.filter((x) => x.barre_fixe).map((x) => x.exercise_slug)));
@@ -247,11 +238,11 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
 describe('le rendu de l’aperçu', () => {
   const vue = (extra) => Object.assign({
     titre: '4 séances par semaine.',
-    voix: ['Je te propose tes charges à chaque séance. Touche un exercice pour le changer.', 'Tu ménages ton genou : Squat, sans série lourde. Toutes leurs séries restent.'],
+    voix: ['Je te propose tes charges à chaque séance. Touche un exercice pour le changer.', 'Tractions demande une barre fixe. Sans barre : touche-le, puis Remplacer.'],
     routines: [
       { nom: 'Haut A', duree: '≈' + NBSP + '69' + NBSP + 'min', pourquoi: 'Poitrine 10 · Dos 6 séries',
         exercices: [{ nom: 'Développé couché', series: '4' + NBSP + '×' + NBSP + '5', mentions: [], neuf: false },
-                    { nom: 'Squat', series: '4' + NBSP + '×' + NBSP + '9', mentions: ['sans série lourde · ton genou'], neuf: true }] },
+                    { nom: 'Squat', series: '4' + NBSP + '×' + NBSP + '9', mentions: ['demande une barre fixe'], neuf: true }] },
       { nom: 'Bas A', duree: '≈' + NBSP + '50' + NBSP + 'min', pourquoi: '', exercices: [] }
     ],
     erreur: '', enCours: false, libelleCreer: 'Créer ces 2 routines',
@@ -264,7 +255,7 @@ describe('le rendu de l’aperçu', () => {
     expect(texte(cible.querySelector('.feuille-t'))).toBe('4 séances par semaine.');
     expect(Array.from(cible.querySelectorAll('.q-voix')).map(texte)).toEqual([
       'Je te propose tes charges à chaque séance. Touche un exercice pour le changer.',
-      'Tu ménages ton genou : Squat, sans série lourde. Toutes leurs séries restent.']);
+      'Tractions demande une barre fixe. Sans barre : touche-le, puis Remplacer.']);
     const cartes = cible.querySelectorAll('.ap-routine');
     expect(cartes.length).toBe(2);
     expect(texte(cartes[0].querySelector('.ap-nom'))).toBe('Haut A');
@@ -274,7 +265,7 @@ describe('le rendu de l’aperçu', () => {
     const ex = cartes[0].querySelectorAll('.ap-ex');
     expect(Array.from(ex).map((b) => [texte(b.querySelector('.ap-ex-nom')), texte(b.querySelector('.ap-ex-series'))]))
       .toEqual([['Développé couché', '4 × 5'], ['Squat', '4 × 9']]);
-    expect(texte(ex[1].querySelector('.ap-ex-mention'))).toBe('sans série lourde · ton genou');
+    expect(texte(ex[1].querySelector('.ap-ex-mention'))).toBe('demande une barre fixe');
     expect(ex[1].classList.contains('neuf')).toBe(true);
     expect(ex[0].classList.contains('neuf')).toBe(false);
   });
@@ -1060,51 +1051,20 @@ describe('revue adverse — l’aperçu : sorties, séances vidées, remplaçant
   });
 });
 
-describe('revue adverse — la phrase de zone ne ment pas, le motif suit l’exercice', () => {
-  const entree = () => Object.assign({ faits: {}, priorites: [], menager: [], ecartes: [] }, clone(cas('neuf_4j_les_deux').entree));
+describe('revue adverse — le motif suit l’exercice', () => {
+  const entree = () => Object.assign({ faits: {}, priorites: [], ecartes: [] }, clone(cas('neuf_4j_les_deux').entree));
 
-  test('⚠️ DISCRIMINANT — une ligne ménagée qui porte des séries coupées (posée par « Remplacer » sur une place raccourcie) : « Toutes leurs séries restent » n’est pas dite', () => {
-    const c = cat(), e = Object.assign(entree(), { menager: ['genou'] });
+  test('⚠️ DISCRIMINANT — « Remplacer » : le motif SUIT l’exercice (il se lit sur ce que l’exercice est, pas sur la place)', () => {
+    const c = cat(), e = entree();
     const rts = Generateur.generer(c, e);
-    const entier = Generateur.phrasesDeLApercu(rts, e, nom).zones[0];
-    expect(entier).toMatch(/Toutes leurs séries restent\.$/);
-    // Une des lignes ménagées perd des séries (le raccourci de la durée).
-    const coupe = clone(rts);
-    coupe.forEach((rt) => rt.exercices.forEach((x) => { if (x.motif === 'quad_iso') { x.raccourcie = true; x.series = 1; } }));
-    const phrase = Generateur.phrasesDeLApercu(coupe, e, nom).zones[0];
-    expect(phrase).toMatch(/^Tu ménages ton genou : .+, sans série lourde\.$/);
-    expect(phrase).not.toMatch(/Toutes/);
-  });
-
-  test('la limite du soulevé reste dite quand les séries sont coupées', () => {
-    const c = cat(), e = Object.assign(entree(), { menager: ['dos'] });
-    const rts = clone(Generateur.generer(c, e));
-    rts.forEach((rt) => rt.exercices.forEach((x) => { if (x.motif === 'rowing') x.raccourcie = true; }));
-    const phrase = Generateur.phrasesDeLApercu(rts, e, nom).zones[0];
-    expect(phrase).toMatch(/sans série lourde\. 8 répétitions au plus au soulevé\.$/);
-  });
-
-  test('un seul exercice ménagé : « Toutes ses séries restent » (l’accord)', () => {
-    const e = { menager: ['coude'] };
-    const rts = [{ nom: 'A', exercices: [{ exercise_slug: 'extension_triceps_poulie_haute', motif: 'triceps' }] }];
-    expect(Generateur.phrasesDeLApercu(rts, e, nom).zones[0]).toBe(
-      'Tu ménages ton coude : ' + nom('extension_triceps_poulie_haute') + ', sans série lourde. Toutes ses séries restent.');
-  });
-
-  test('⚠️ DISCRIMINANT — « Remplacer » : le motif SUIT l’exercice (la mention se lit sur ce qu’il charge, pas sur la place)', () => {
-    const c = cat(), e = Object.assign(entree(), { menager: ['genou'] });
-    const rts = Generateur.generer(c, e);
-    // Un développé couché posé sur la place du squat : plus de mention « genou ».
+    // Un développé couché posé sur la place du squat : le motif devient « couche ».
     const iSquat = rts[1].exercices.findIndex((x) => x.motif === 'squat');
     const sansGenou = Generateur.remplacePar(c, rts, e, 1, iSquat, 'developpe_couche_barre');
     expect(sansGenou[1].exercices[iSquat].motif).toBe('couche');
-    expect(sansGenou[1].exercices[iSquat].menage).toBe(false);
-    expect(Generateur.mentionsDeLigne(sansGenou[1].exercices[iSquat], e)).toEqual([]);
-    // Un squat posé sur la place du couché : la mention « genou » apparaît.
+    // Un squat posé sur la place du couché : le motif devient « squat ».
     const iCouche = rts[0].exercices.findIndex((x) => x.motif === 'couche');
     const avecGenou = Generateur.remplacePar(c, rts, e, 0, iCouche, 'squat_barre');
     expect(avecGenou[0].exercices[iCouche].motif).toBe('squat');
-    expect(Generateur.mentionsDeLigne(avecGenou[0].exercices[iCouche], e)).toEqual(['sans série lourde · ton genou']);
     // Un candidat de la place reste sur la place (le haltère reste « couche »).
     expect(Generateur.remplacePar(c, rts, e, 0, iCouche, 'developpe_couche_haltere')[0].exercices[iCouche].motif).toBe('couche');
   });

@@ -1,6 +1,6 @@
 /** @jest-environment node */
 // Revue des règles (19/11/2026), lot C — deux phrases fausses relevées par le tour de table et confirmées par le contradicteur.
-//  1. « Tes échelles cette semaine » lit la MÊME marche que la page de l'échelle (`objectif`, `ecartee` passés à `vueEchelle`).
+//  1. « Tes échelles cette semaine » lit la MÊME marche que la page de l'échelle (`objectif` passé à `vueEchelle` ; l'option `ecartee` est retirée le 18/12/2026 avec la zone à ménager).
 //  2. « Pendant ce temps, X progresse » : entre deux zones, le palier doit avoir monté (MOTEUR §13.6).
 global.self = global; process.env.TZ = 'Europe/Paris';
 const Mo = require('../../v2/js/modele.js');
@@ -20,15 +20,6 @@ describe('la carte de la semaine dit la même marche que la page de l\'échelle'
     const suite = Mo.vueEchellesDeLaSemaine(INDEX, items, opt)[0].suite;
     expect(suite).not.toBeNull();
     expect(suite.phrase).not.toMatch(/je ne te la propose pas/i);
-  });
-  test('zone à ménager : une marche écartée triée en tête n\'est jamais nommée', () => {
-    const ex = (slug, rang) => ({ slug, nom: slug, echelle: 'pompes', echelle_rang: rang, mesure: 'reps', charge: 'aucune', nature: 'force' });
-    const I2 = { pompes: ex('pompes', 3), pompes_a_prise_serree: ex('pompes_a_prise_serree', 4), pompes_declinees: ex('pompes_declinees', 4) };
-    const coude = (s) => /serree|diamant/.test(s);
-    const f2 = { pompes: { meilleur: '20', derniere: '2026-11-12' } };
-    const it2 = [{ echelle: 'pompes', exercices: { pompes: { semaine: '20 reps', avant: null, reps: [20] } }, nouvelle: null }];
-    const v = Mo.vueEchellesDeLaSemaine(I2, it2, { ecartee: coude, faites: f2, zonesHaut: { pompes: 12 }, coachActif: true, phraseDe, rondsDe: () => [false, false] })[0];
-    expect(JSON.stringify(v)).not.toMatch(/prise_serree/);
   });
 });
 

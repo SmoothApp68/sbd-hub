@@ -25,7 +25,7 @@ const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({
   series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' }))
 })), cat);
 const entreeDe = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
-  faits: {}, priorites: [], menager: [], ecartes: [] }, o || {});
+  faits: {}, priorites: [], ecartes: [] }, o || {});
 const BLOQUANTS = ['I301', 'I303', 'I310', 'I311'];   // I304 (zone à ménager) est retiré : la zone n'existe plus
 const cle = (f) => f.id + '|' + f.texte;
 const bloquants = (prog, e) => C.valider(prog, { catalogue: cat, entree: e, structureDe }, { avecTests: false })
@@ -51,17 +51,17 @@ describe('4b — squelettesPour', () => {
 describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2 priorités', () => {
   const lignes = [];
   beforeAll(() => {
-    const un = (materiel, jours, reglage, priorites, menager) => {
-      const e = entreeDe({ materiel, jours, priorites, menager });
+    const un = (materiel, jours, reglage, priorites) => {
+      const e = entreeDe({ materiel, jours, priorites });
       const brut = G.generer(cat, JSON.parse(JSON.stringify(e)));
       const cibles = T.ciblesPour({ objectif: 'muscle', reglage, priorites });
       const res = T.remplir(brut, cibles, { catalogue: cat, entree: e, dureeMin: 999 });
-      lignes.push({ id: [materiel, jours, reglage, priorites.join('+') || '-', menager.join('+') || '-'].join(' '),
+      lignes.push({ id: [materiel, jours, reglage, priorites.join('+') || '-'].join(' '),
         e, brut, cibles, res, avant: bloquants(brut, e), apres: bloquants(res.routines, e) });
     };
     ['salle_complete', 'salle_basique', 'maison_minimal'].forEach((materiel) => [2, 3, 4, 5, 6].forEach((jours) => {
-      // matériel × jours × réglages × priorités (sans zone à ménager) …
-      ['leger', 'standard', 'charge'].forEach((reglage) => [[], ['dos']].forEach((priorites) => un(materiel, jours, reglage, priorites, [])));
+      // matériel × jours × réglages × priorités …
+      ['leger', 'standard', 'charge'].forEach((reglage) => [[], ['dos']].forEach((priorites) => un(materiel, jours, reglage, priorites)));
     }));
   });
 
@@ -129,8 +129,8 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
     lignes.forEach((L) => { par[L.id] = L; });
     let relevés = 0, comparés = 0, tenus = 0;
     lignes.forEach((L) => {
-      if (L.e.priorites[0] !== 'dos' || L.e.menager.length) return;
-      const sans = par[L.id.replace(/ dos -$/, ' - -')];
+      if (L.e.priorites[0] !== 'dos') return;
+      const sans = par[L.id.replace(/ dos$/, ' -')];
       if (!sans) return;
       comparés++;
       const a = groupeVol(L.res.volume, L.cibles.groupes.dos), b = groupeVol(sans.res.volume, sans.cibles.groupes.dos);

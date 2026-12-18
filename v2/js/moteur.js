@@ -5249,6 +5249,8 @@
   // 27/11 (décision 77) — « J'ai moins de temps en ce moment » : la lecture UNIQUE de cette déclaration. La carte de
   // « J'ai peu de temps » (`reponseDeTemps`) et la semaine qui déraille (§9.24, qui n'ajoute alors rien) la lisent ici.
   function disaitMoinsDeTemps(tempsReponse) { return tempsReponse === 'moins'; }
+  // 18/12/2026 (Q40) — « C'est mon maximum » : la lecture UNIQUE de cette déclaration pour les chauffes d'un programme du coach.
+  function disaitSonMaximumDeTemps(tempsReponse) { return tempsReponse === 'max'; }
   function reponseDeTemps(tempsReponse, dureeS, declareeMin, intentionProfil) {
     var rien = { ouvrir: null, ambre: false };
     if (coachSeTait(intentionProfil)) return rien;
@@ -12970,6 +12972,7 @@
   // « 15 kg de lest » (CONTRA-TT5 : « 15 kg » seul se lirait comme la charge totale).
   function enKgDeLest(c) { return Modele().charge(c, undefined, regle('chauffe')) + ' de lest'; }
   var PHRASE_PEU_DE_TEMPS = { 1: 'Tu as peu de temps : une seule.', 2: 'Tu as peu de temps : deux chauffes.' };
+  var PHRASE_TEMPS_MAX = { 1: 'Ton temps est compté : une seule.', 2: 'Ton temps est compté : deux chauffes.' };
 
   // ══ 265 (§9.15.7, 07/11/2026) — UNE CHAUFFE AJOUTÉE APRÈS UNE CHAUFFE FAITE ════════════════════════════════════════
   //
@@ -13122,6 +13125,16 @@
     // 5. peu de temps (règle 7 de `monteeDeChauffe`) : rien sur une isolation ni au poids du corps ; au lesté, la série
     //    au poids du corps seule. La demande, elle, en garde.
     var seule = e.peuDeTemps === true;
+    // 18/12/2026 (Q40, M13 §7) — « C'est mon maximum » : les chauffes d'UN programme du coach se resserrent. Le 1er exercice du muscle garde sa
+    // montée complète (une seule marche à ≥ 9 reps) ; ensuite 2 marches (règle 7) à ≤ 8 reps, rien à ≥ 9 reps et rien au poids du corps ni au lest.
+    var tempsMax = false, unique = false;
+    if (e.tempsMax === true && e.duCoach === true && !sousLeSeuil) {
+      // La demande (« + Chauffe ») suit la MÊME table que la proposition quand il y en a une (I185) ; là où la proposition se tait, elle garde sa montée.
+      var reps9 = nombre(e.reps);
+      if (e.premier === true) { if (nature === 'charge' && reps9 !== null && reps9 >= 9) { seule = true; unique = true; tempsMax = true; } }
+      else if (nature !== 'charge') { if (!demande) return rien; }
+      else if (reps9 !== null) { if (reps9 >= 9) { if (!demande) return rien; } else { seule = true; tempsMax = true; } }
+    }
     if (!demande && seule && (nature === 'corps' || e.isolation === true)) return rien;
     var lignes = [], situation, m = null;
     if (nature !== 'charge') {
@@ -13138,6 +13151,7 @@
       var dejaLu = raison === 'forme' ? false : e.deja_sollicite === true;
       m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, isolation: false, deja_sollicite: dejaLu }));
       lignes = m.marches.filter(function (q) { return q.charge !== null; }).map(function (q) { return [q.charge, q.reps]; });
+      if (unique && lignes.length > 1) lignes = lignes.slice(0, 1);
     }
     if (!lignes.length) return rien;
     var texteLigne = function (x, i) {
@@ -13152,7 +13166,7 @@
     var derniere = situation === 'paliers' && lignes.length ? lignes[lignes.length - 1][0] : null;
     return { mode: demande ? 'demande' : (auto ? 'auto' : 'proposer'), raison: raison, situation: situation, reference: ref, lignes: lignes,
              phrase: phrase, annulable: auto || demande, peuDeTemps: seule, programme: raison === 'programme',
-             pourquoiSur: { raison: raison, situation: situation, peuDeTemps: seule, auto: auto && raison !== 'programme', corps: nature !== 'charge',
+             pourquoiSur: { raison: raison, situation: situation, peuDeTemps: seule, tempsMax: tempsMax, auto: auto && raison !== 'programme', corps: nature !== 'charge',
                             nature: nature, max: nature === 'charge' && !(e1 === null || e1 <= 0), muscle: e.muscle || null, calee: calee,
                             visee: nombre(e.reps), derniere: derniere, reference: ref, nombre: lignes.length } };
   }
@@ -13180,7 +13194,7 @@
     }
     if (q.nature === 'corps') pourquoi += ' Le mouvement lui-même, avec de la marge.';
     if (q.nature === 'lest') pourquoi += ' Avec un lest, tu passes d’abord au poids du corps.';
-    if (q.peuDeTemps) pourquoi += ' ' + PHRASE_PEU_DE_TEMPS[q.nombre === 1 ? 1 : 2];
+    if (q.peuDeTemps) pourquoi += ' ' + (q.tempsMax ? PHRASE_TEMPS_MAX : PHRASE_PEU_DE_TEMPS)[q.nombre === 1 ? 1 : 2];
     if (q.auto) pourquoi += ' Tu les ajoutes d’habitude : je les ai ajoutées.';
     return pourquoi;
   }
@@ -15135,7 +15149,7 @@
     structureAllegee: structureAllegee,
     appliquerRaccourci: appliquerRaccourci,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,
-    ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, cibleDuProgramme: cibleDuProgramme,
+    ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme,
     libelleCibleTemps: libelleCibleTemps,
     CIBLES_TEMPS_PAR_DEFAUT: CIBLES_TEMPS_PAR_DEFAUT,
     texteDureeAllegee: texteDureeAllegee,

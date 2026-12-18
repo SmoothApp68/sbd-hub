@@ -266,6 +266,15 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
     expect(chauffes(r.x)).toEqual([0, 15]);
     expect(r.erreurs).toEqual([]);
   });
+  // Q40 (18/12/2026) — au plan.
+  test('au plan : squat 135 × 10, tempsReponse « max » → une chauffe, sans erreur ; sans la déclaration → la montée complète', () => {
+    const avec = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'max' });
+    expect(avec.x.proposition.lignes.length).toBe(1);
+    expect(avec.erreurs).toEqual([]);
+    const sans = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'moins' });
+    expect(sans.x.proposition.lignes.length).toBeGreaterThan(1);
+    expect(sans.erreurs).toEqual([]);
+  });
   test('DISCRIMINANT — un programme du coach : ses chauffes posées d’office avec « Annuler », aucune carte (I250)', () => {
     const r = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 4), { chauffesDuCoach: { squat_barre: true } });
     expect(r.x.proposition.mode).toBe('auto');
@@ -471,5 +480,36 @@ describe('faits — des chauffes posées par un programme du coach ne disent pas
     se = S.noterGeste(se, { geste: 'chauffe_plus', slug: 'sq' });
     se = S.noterGeste(se, { geste: 'chauffes_auto', slug: 'sq', programme: true });
     expect(se.gestes).toEqual([{ geste: 'chauffe_plus', slug: 'sq', serie: 'id-1' }, { geste: 'chauffes_auto', slug: 'sq', programme: true }]);
+  });
+});
+
+// ══ 18/12/2026 (Q40, M13 §7) — « C'est mon maximum » resserre les chauffes d'un programme du coach ══════════════════════════════
+describe('Q40 — « C’est mon maximum » : les chauffes du programme du coach tiennent dans le temps déclaré', () => {
+  const base = (extra) => Object.assign({ equipement: 'barre', reference: 135, reps: 4, duCoach: true, premier: true, deja_sollicite: false, e1rm: 180, tempsMax: true }, extra || {});
+  const lg = (r) => r.lignes.map((l) => l[0]);
+  test('DISCRIMINANT — le 1er exercice du muscle à ≤ 8 reps garde sa montée complète (barre vide comprise)', () => {
+    expect(lg(P(base()))).toEqual([20, 70, 90, 120]);
+  });
+  test('DISCRIMINANT — le 1er exercice du muscle à ≥ 9 reps : UNE marche, sous 70 % (avant : la montée complète, 4 chauffes)', () => {
+    const r = P(base({ reps: 10 }));
+    expect(r.lignes.length).toBe(1);
+    expect(r.lignes[0][0]).toBeLessThanOrEqual(0.70 * 135);
+    expect(lg(P(base({ reps: 10, tempsMax: false }))).length).toBeGreaterThan(1);
+    expect(sp(r.pourquoiSur && r.phrase)).toMatch(/^Chauffe : /);
+  });
+  test('DISCRIMINANT — plus loin dans la séance, ≤ 8 reps : la règle « peu de temps » (2 marches, pas de barre vide) ; ≥ 9 reps : rien', () => {
+    const lourd = P(base({ premier: false, deja_sollicite: true, reps: 5 }));
+    expect(lourd.lignes.length).toBe(2);
+    expect(lourd.lignes.every((l) => l[0] > 20)).toBe(true);
+    expect(P(base({ premier: false, deja_sollicite: true, reps: 10 })).mode).toBe('rien');
+    expect(P(base({ premier: false, deja_sollicite: true, reps: 10, tempsMax: false })).mode).not.toBe('rien');   // sans la déclaration : comme avant
+  });
+  test('le poids du corps et le lest, hors du 1er exercice du muscle : rien', () => {
+    expect(P({ corps: true, reps: 8, duCoach: true, premier: false, tempsMax: true }).mode).toBe('rien');
+    expect(P({ corps: true, reps: 8, duCoach: true, premier: true, tempsMax: true }).mode).not.toBe('rien');
+  });
+  test('seul un programme du coach est resserré, et la demande (« + Chauffe ») garde sa montée', () => {
+    expect(P(base({ duCoach: false, premier: false, deja_sollicite: true, reps: 10 })).mode).toBe('rien');   // pas de raison de proposer : inchangé
+    expect(lg(P(base({ premier: false, deja_sollicite: true, reps: 10, demande: true }))).length).toBeGreaterThan(1);
   });
 });

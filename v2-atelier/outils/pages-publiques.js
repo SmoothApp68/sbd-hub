@@ -2,7 +2,7 @@
 // Les pages PUBLIQUES (19/11/2026) : /confidentialite, /mentions-legales, /sante — lisibles sans compte, sans JavaScript,
 // à une adresse stable (demandées par Garmin Connect Developer Program et le Google Play Store).
 //
-// UNE SEULE SOURCE DE TEXTE : `THMentions.pages` (v2/js/mentions.js), la même que Profil › À propos. Ce script ne rédige
+// UNE SEULE SOURCE DE TEXTE : `THMentions.page` (v2/js/mentions.js : `pages` de Profil › À propos, plus `pagesDuWebSeulement`). Ce script ne rédige
 // rien : il met ces blocs dans une page HTML. Les fichiers générés sont COMMITÉS (v2/confidentialite.html, …) et
 // `tests/unit/v2-pages-publiques.test.js` échoue s'ils ne sont plus ce que ce script produit : après tout changement de
 // mentions.js, relancer `node v2-atelier/outils/pages-publiques.js`.
@@ -21,7 +21,9 @@ const RACINE = 'https://sbd-hub.pages.dev';
 const PAGES = [
   { cle: 'confidentialite', chemin: 'confidentialite', titre: 'Confidentialité' },
   { cle: 'mentions', chemin: 'mentions-legales', titre: 'Mentions légales' },
-  { cle: 'sante', chemin: 'sante', titre: 'Santé' }
+  { cle: 'sante', chemin: 'sante', titre: 'Santé' },
+  // `horsPied` : une page de plus du Play Store (suppression du compte) : atteinte par son adresse, absente du pied des autres.
+  { cle: 'suppression', chemin: 'suppression-compte', titre: 'Supprimer ton compte', horsPied: true }
 ];
 
 function echapper(t) {
@@ -34,7 +36,7 @@ function fabriquer(chemin) {
   const page = Mentions.page(p.cle);
   const blocs = page.blocs.map((b) =>
     '    <div class="mentions-bloc">' + (b.titre ? '<b>' + echapper(b.titre) + '</b>' : '') + '<p>' + echapper(b.texte) + '</p></div>').join('\n');
-  const autres = PAGES.map((x) => x.chemin === chemin ? '<span>' + echapper(x.titre) + '</span>'
+  const autres = PAGES.filter((x) => !x.horsPied).map((x) => x.chemin === chemin ? '<span>' + echapper(x.titre) + '</span>'
     : '<a href="/' + x.chemin + '">' + echapper(x.titre) + '</a>').join(' · ');
   return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +

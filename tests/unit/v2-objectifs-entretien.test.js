@@ -88,12 +88,12 @@ describe('225 — l’écriture ne produit jamais une ligne que le CHECK refuser
 describe('225 — le générateur : force en entretien', () => {
   const cat = catalogue();
   const avec = (o) => G.generer(cat, Object.assign({}, BASE, o));
-  test('Muscle + force : UNE grosse série lourde par barre et par semaine, suivie de reculs à plus de reps', () => {
+  test('Muscle + force : UNE ligne lourde par barre et par semaine, en séries égales (18/12/2026 : jamais de recul d’office)', () => {
     const rs = avec({ objectif: 'muscle', objectifs_entretien: ['force'] });
     const zonees = lignes(rs).filter((l) => l.zone === 'lourd');
     expect(zonees.length).toBeGreaterThanOrEqual(1);
     const parBarre = {};
-    zonees.forEach((l) => { parBarre[l.motif] = (parBarre[l.motif] || 0) + 1; expect(l.series).toBe(1); expect(l.reps).toBe(4); expect(l.reculs).toBeGreaterThanOrEqual(1); expect(l.reps_recul).toBeGreaterThan(4); });
+    zonees.forEach((l) => { parBarre[l.motif] = (parBarre[l.motif] || 0) + 1; expect(l.series).toBeGreaterThanOrEqual(1); expect(l.series).toBeLessThanOrEqual(3); expect(l.reps).toBe(4); expect(l.reculs).toBeUndefined(); expect(l.reps_recul).toBeUndefined(); });
     Object.keys(parBarre).forEach((m) => expect(parBarre[m]).toBe(1));
     zonees.forEach((l) => expect(cat[l.exercise_slug].equipement).toBe('barre'));
   });

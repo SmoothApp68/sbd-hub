@@ -18,7 +18,6 @@ const VERITE = {
   'programme.gabarit': ['familles', 'standard', 'familles', 'corps_entier', 'calisthenie', 'standard'],
   'programme.reps': [[5, 7, 12], [8, 9, 12], [5, 9, 12], [9, 12, 15], [8, 9, 12], [8, 9, 12]],
   'programme.seriesPrincipal': [4, 3, 4, 3, 3, 3],
-  'programme.menageLourd': [M, M, H, M, M, M],
   'programme.pause': [true, false, false, false, false, false],
   'programme.cycles': [true, false, true, false, false, false],
   'programme.ratios': [true, false, true, false, false, false],
@@ -106,7 +105,7 @@ describe('la fiche : le générateur la lit', () => {
       Object.keys(C.catalogue).forEach((s) => { const [e, p, q] = C.catalogue[s]; c[s] = { equipement: e, muscles_primaires: p.slice(), muscles_secondaires: q.slice() }; });
       return c;
     })();
-    const entree = () => ({ jours: 3, objectif: 'calisthenie', materiel: 'poids_du_corps', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} });
+    const entree = () => ({ jours: 3, objectif: 'calisthenie', materiel: 'poids_du_corps', phase: 'maintien', priorites: [], ecartes: [], faits: {} });
     const avant = JSON.stringify(G.generer(cat, entree()));
     const origine = Modele.specialiteDe;
     try {

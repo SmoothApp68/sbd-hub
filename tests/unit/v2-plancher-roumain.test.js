@@ -145,18 +145,18 @@ describe('le plan et I241', () => {
   });
 });
 
-describe('« ménager le dos » : le roumain sortait à 9 reps « jusqu\'au bout »', () => {
-  const entree = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: ['dos'], ecartes: [], faits: {}, objectif: 'muscle', jours: 4 };
+describe('le roumain à la barre sort à 9 reps : le plancher de sa famille, pas « jusqu\'au bout »', () => {
+  const entree = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {}, objectif: 'muscle', jours: 4 };
   const cas = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-6-generateur.json'), 'utf8'));
   const cat = {};
   Object.keys(cas.catalogue).forEach((slug) => { const [equipement, p, s] = cas.catalogue[slug]; cat[slug] = { equipement, muscles_primaires: p.slice(), muscles_secondaires: s.slice() }; });
   cat[ROUMAIN] = Object.assign({}, cat[ROUMAIN], { mouvement: 'jambes_tendues' });   // le catalogue réel le porte (catalogue-reel-extrait.json)
 
-  test('le générateur ménage le dos : le roumain à la barre, 9 reps, ménagé — et sa ligne de test passe de « jusqu\'au bout » à 1 en réserve (Normal)', () => {
+  test('le générateur : le roumain à la barre, 9 reps — et sa ligne de test passe de « jusqu\'au bout » à 1 en réserve (Normal)', () => {
     const ligne = [];
     G.generer(cat, JSON.parse(JSON.stringify(entree))).forEach((rt) => rt.exercices.forEach((x) => { if (x.exercise_slug === ROUMAIN) ligne.push(x); }));
     expect(ligne.length).toBeGreaterThan(0);
-    expect(ligne[0]).toMatchObject({ menage: true, reps: 9 });
+    expect(ligne[0]).toMatchObject({ reps: 9 });
     const k = T.cleDePlancherDe(cat, ROUMAIN);
     expect(k).toBe('jambes_tendues');
     expect(M.reserveAffichee({ zone: 'hypertrophie', role: 'test', reglage: 'normal', famille: null })).toBe(1);

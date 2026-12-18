@@ -9006,7 +9006,7 @@
     if (!catalogueMemo || catalogueMemo.source !== local.exercices) {
       catalogueMemo = { source: local.exercices, index: Modele.indexerExercices(local.exercices || []) };
       // 245 (I133) — la garde de développement vérifie le VRAI catalogue, une fois par chargement : aucune marche d'une autre mesure,
-      // aucune marche écartée par le coude (le pire cas : la zone à ménager la plus restrictive). En production, `signaler` ne fait rien.
+      // (la clause « aucune marche écartée par une zone à ménager » est retirée le 18/12/2026). En production, `signaler` ne fait rien.
       if (typeof garde !== 'undefined' && garde && garde.active) {
         garde.signaler(Modele.verifierI133(catalogueMemo.index, {}), { invariant: 'I133' });
       }
@@ -17912,8 +17912,7 @@
     var voix = (h ? ['Ce sont tes séances' + (fenetreH ? ' ' + Modele.libelleDePeriode({ genre: 'fenetre', debut: fenetreH.debut, fin: fenetreH.fin }, new Date()) : ' des 12 dernières semaines').replace(/\.?$/, '.')] : [])
       // Lot 5, n° 5 : sans historique, la phrase du récapitulatif (une seule source) ; avec, la sienne. « Touche un exercice… » reste, en dessous.
       .concat(h ? ['Je te propose tes charges à chaque séance. Touche un exercice pour le changer.']
-                : [Questionnaire.phraseDeLaPremiereSeance(false), 'Touche un exercice pour le changer.']).concat(phrases.famille || [])
-      .concat(phrases.zones);
+                : [Questionnaire.phraseDeLaPremiereSeance(false), 'Touche un exercice pour le changer.']).concat(phrases.famille || []);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree).forEach(function (t) { voix.push(t); });

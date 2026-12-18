@@ -20,7 +20,7 @@ beforeAll(() => {
 });
 
 const entree = (objectif, jours, extra) => Object.assign({ jours, objectif, materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
-  faits: {}, priorites: [], menager: [], ecartes: [] }, extra || {});
+  faits: {}, priorites: [], ecartes: [] }, extra || {});
 const slugs = (rs) => [].concat.apply([], rs.map((rt) => rt.exercices.map((x) => x.exercise_slug)));
 
 describe('le catalogue réel porte bien la colonne qui piégeait', () => {

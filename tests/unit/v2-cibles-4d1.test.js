@@ -16,7 +16,7 @@ beforeAll(() => {
     slug: 'extension_mollets_debout_poids_du_corps', nom: 'extension_mollets_debout_poids_du_corps', mesure: 'reps', charge: 'aucune', equipement: 'aucun' })]));
 });
 const entree = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
-  faits: {}, priorites: [], menager: [], ecartes: [] }, o || {});
+  faits: {}, priorites: [], ecartes: [] }, o || {});
 const fait = (e, c) => {
   const brut = G.generer(c || cat, JSON.parse(JSON.stringify(e)));
   const cibles = T.ciblesPour({ objectif: 'muscle', reglage: e.reglage, priorites: e.priorites });

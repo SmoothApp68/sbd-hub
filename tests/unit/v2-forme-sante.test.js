@@ -29,7 +29,7 @@ const CAT = {
   squat_barre: fiche('barre', 'charge_reps', ['quadriceps', 'fessiers'], ['adducteurs']),
   developpe_couche_barre: fiche('barre', 'charge_reps', ['pectoraux'], ['triceps', 'deltoide_anterieur'])
 };
-const BASE = { objectif: 'forme', jours: 3, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+const BASE = { objectif: 'forme', jours: 3, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
 const lignes = (rs) => [].concat.apply([], rs.map((rt) => rt.exercices));
 
 describe('197 — le générateur « Forme et santé »', () => {

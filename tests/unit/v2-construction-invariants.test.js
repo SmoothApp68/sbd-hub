@@ -28,7 +28,7 @@ const structureDe = (rt, repos) => Mo.structureDeRoutine(rt.exercices.map((l) =>
   series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' }))
 })), cat);
 const entreeDe = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
-  faits: {}, priorites: [], menager: [], ecartes: [] }, o || {});
+  faits: {}, priorites: [], ecartes: [] }, o || {});
 const ctxDe = (e, cible) => ({ cible, priorites: e.priorites, catalogue: cat, refusPaires: [], structureDe: (rt) => structureDe(rt) });
 const fabrique = (e, cible) => C.construireLeProgramme(cat, clone(e), ctxDe(e, cible));
 const valide = (prog, e, tests) => C.valider(prog, { catalogue: cat, entree: e, structureDe: (rt) => structureDe(rt) }, tests ? { avecTests: true } : undefined);
@@ -82,7 +82,7 @@ describe('PR 2 — la grille : la sortie finale de la construction', () => {
   });
 
   test('les statuts et les étiquettes sont ceux de la liste finale', () => {
-    const attendu = { I300: ['K'], I301: ['C'], I302: ['K'], I303: ['K'], I304: ['S'], I306: ['K'], I308: ['S'], I309: ['C'],
+    const attendu = { I300: ['K'], I301: ['C'], I302: ['K'], I303: ['K'], I306: ['K'], I308: ['S'], I309: ['C'],
       I310: ['logique'], I311: ['C'], I312: ['C'], I313: ['S'], I314: ['logique'], I317: ['S'], I318: ['C'], I320: ['S'] };
     toutes.forEach(({ f }) => {
       expect(attendu[f.id]).toBeDefined();
@@ -147,13 +147,12 @@ describe('PR 2 — chaque contrôle détecte sa faute (mutations)', () => {
     expect(global.THEquilibres.rapportsSousLaMarche(prog, cat).map((r) => r.cle)).toContain('tp-horizontal');
   });
 
-  test('I304 : un exercice qui charge une zone ménagée, sur une place non marquée — bloquant ; marquée `menage` : accepté', () => {
-    const zone = Object.keys(G.CHARGE_ZONE)[0];
-    const motif = G.CHARGE_ZONE[zone][0];
-    const slug = Object.keys(cat).find((s) => G.zonesQueChargeLExercice(s, [zone]).length);
-    const prog = (extra) => [{ nom: 'A', exercices: [l(slug, motif, 'P', 3, 8, extra)] }];
-    expect(valide(prog(), entreeDe({ menager: [zone] })).filter((x) => x.id === 'I304')).toHaveLength(1);
-    expect(valide(prog({ menage: true }), entreeDe({ menager: [zone] })).filter((x) => x.id === 'I304')).toHaveLength(0);
+  test('I304 est RETIRÉ (18/12/2026, la zone à ménager n’existe plus) : aucun fait I304, même avec une zone dans l’entrée', () => {
+    const slug = Object.keys(cat).find((s) => cat[s].mouvement === 'squat') || Object.keys(cat)[0];
+    const prog = [{ nom: 'A', exercices: [l(slug, 'squat', 'P', 3, 8)] }];
+    ['genou', 'dos', 'coude', 'epaule', 'hanche'].forEach((zone) => {
+      expect(valide(prog, entreeDe({ menager: [zone] })).filter((x) => x.id === 'I304')).toHaveLength(0);
+    });
   });
 
   test('I306 : une séance de 3 séries tient moins de 30 min — affiché avec la durée réelle', () => {

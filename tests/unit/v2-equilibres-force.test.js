@@ -28,7 +28,7 @@ const catalogue = () => {
   });
   return c;
 };
-const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
 const JOURS = [0, 1, 3, 4];                                // lun mar jeu ven
 const iso = (w, dj) => new Date(2026, 9, 26 - 7 * w + dj, 18, 0, 0).toISOString();
 

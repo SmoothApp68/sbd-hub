@@ -852,7 +852,7 @@
                        // `construis` (CHECK `deduit` · `moi` · `construis`, relevé au schéma le 08/10).
                        'programme_choix',
                        // 60-4 (v2_066) — le programme construit (QUESTIONNAIRE-COACH-V2 §5 bis) : la
-                       // zone à ménager (lue par le générateur seulement), les exercices écartés, le
+                       // zone à ménager (colonne ignorée depuis le 11/12/2026), les exercices écartés, le
                        // dossier du programme construit et sa date, la date de la carte « Passer en
                        // cycles ». Leurs bornes sont celles des CHECK (`preparerChamps`) : un 23514
                        // bloquerait l'envoi de TOUT le profil.

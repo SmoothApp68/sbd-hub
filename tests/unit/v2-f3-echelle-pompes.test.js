@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 245 (F3) — L'ÉCHELLE DES POMPES ET LES TENUES DE STREET (MOTEUR §9.17 bis, §9.35, I133).
-//   (a) le diamant et la prise serrée entrent dans l'échelle, jamais proposés sur une zone coude à ménager ;
+//   (a) le diamant et la prise serrée entrent dans l'échelle (18/12/2026 : plus de filtre « coude à ménager », la zone n'existe plus) ;
 //   (b) depuis une aide, 0 rep stricte au premier essai : la marche d'en dessous tout de suite ;
 //   (c) une tenue (mesure `temps`) n'est jamais la marche suivante ni celle d'en dessous d'un exercice en reps.
 
@@ -11,7 +11,6 @@ global.self = global;
 const Mo = require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
-const G = require('../../v2/js/generateur.js');
 const M = require('../../v2/js/moteur.js');
 const T = require('../../v2/js/plan.js');
 const S = require('../../v2/js/seance.js');
@@ -34,42 +33,14 @@ const INDEX = {
   dips_assistes: ex('dips_assistes', 1, { echelle: 'dips_torse', charge: 'assistance' }),
   soutien_barres_paralleles: ex('soutien_barres_paralleles', 1, { echelle: 'dips_torse', mesure: 'temps' })
 };
-const coude = (s) => s === 'pompes_diamant' || s === 'pompes_prise_serree';
 
 describe('245 F3 (a) — prise serrée et diamant dans l’échelle des pompes', () => {
   test('la marche suivante des pompes : le rang 4 (déclinées et prise serrée), puis le diamant au rang 5', () => {
     expect(Mo.marcheSuivante(INDEX, 'pompes').cible.sort()).toEqual(['pompes_declinees', 'pompes_prise_serree']);
     expect(Mo.marcheSuivante(INDEX, 'pompes_declinees').cible).toEqual(['pompes_diamant']);
   });
-  test('DISCRIMINANT — un coude à ménager : ni le diamant, ni la prise serrée ne sont proposés', () => {
-    expect(Mo.marcheSuivante(INDEX, 'pompes_declinees', { ecartee: coude })).toBeNull();
-    expect(Mo.marcheSuivante(INDEX, 'pompes', { ecartee: coude }).cible).toEqual(['pompes_declinees']);
-  });
-  test('I133 : sur tout l’index, aucune marche écartée ni d’une autre mesure', () => {
-    expect(Mo.verifierI133(INDEX, { ecartee: coude })).toEqual([]);
-  });
-});
-
-describe('245 F3 (a) — seul le COUDE écarte une marche, et seulement le motif triceps (05/11/2026)', () => {
-  const ecartee = (zones) => (slug) => G.zonesQuiEcartentLaMarche(slug, zones).length > 0;
-  test('DISCRIMINANT — coude à ménager : le diamant et la prise serrée sont écartés', () => {
-    expect(ecartee(['coude'])('pompes_diamant')).toBe(true);
-    expect(ecartee(['coude'])('pompes_prise_serree')).toBe(true);
-    expect(Mo.marcheSuivante(INDEX, 'pompes_declinees', { ecartee: ecartee(['coude']) })).toBeNull();
-  });
-  test('DISCRIMINANT — dos à ménager : les tractions assistées restent proposées (aucune autre zone n’écarte de marche)', () => {
-    const idx = {
-      tractions_assistees: ex('tractions_assistees', 1, { echelle: 'tractions', charge: 'assistance' }),
-      tractions: ex('tractions', 2, { echelle: 'tractions' })
-    };
-    ['dos', 'epaule', 'genou', 'hanche'].forEach((z) => {
-      expect(ecartee([z])('tractions')).toBe(false);
-      expect(ecartee([z])('pompes_diamant')).toBe(false);
-      expect(Mo.marcheSuivante(idx, 'tractions_assistees', { ecartee: ecartee([z]) }).cible).toEqual(['tractions']);
-    });
-  });
-  test('coude à ménager : pompes (hors du motif triceps) : aucune marche n’est écartée', () => {
-    expect(ecartee(['coude'])('pompes')).toBe(false);
+  test('I133 : sur tout l’index, aucune marche d’une autre mesure', () => {
+    expect(Mo.verifierI133(INDEX)).toEqual([]);
   });
 });
 
@@ -89,7 +60,7 @@ describe('245 F3 (c) — une tenue n’est jamais proposée à un exercice en re
   });
   test('I133 — sur un index SANS marche assistée, le soutien (une tenue) n’est ni suivant ni « en dessous » des dips', () => {
     const sans = Object.assign({}, INDEX); delete sans.dips_assistes;
-    expect(Mo.verifierI133(sans, { ecartee: coude })).toEqual([]);
+    expect(Mo.verifierI133(sans)).toEqual([]);
     expect(Mo.marcheDEnDessous(sans, 'dips_torse')).toBeNull();
     // une tenue au-dessus d'une marche en reps : jamais la suivante
     const haut = { a: ex('a', 1, { echelle: 'e' }), t: ex('t', 2, { echelle: 'e', mesure: 'temps' }) };
@@ -107,7 +78,7 @@ describe('245 F3 (c) — une tenue n’est jamais proposée à un exercice en re
     const erreurs = Mo.verifierI133(forge);
     expect(erreurs.length).toBeGreaterThan(0);
     expect(erreurs[0]).toMatch(/^I133 — dips_torse \(reps\) : la marche suivante soutien_x est mesurée en temps/);
-    expect(Mo.verifierI133(INDEX, { ecartee: coude })).toEqual([]);
+    expect(Mo.verifierI133(INDEX)).toEqual([]);
     expect(Mo.memeMesure(INDEX.dips_torse, INDEX.soutien_barres_paralleles)).toBe(false);
   });
 });

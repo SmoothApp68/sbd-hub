@@ -873,7 +873,7 @@
     // 22,5 % d'une charge nulle ou négative n'a pas de sens (I30). Aucun objet,
     // pas seulement aucune charge.
     if (charge !== null && charge <= 0) return sortie;
-    // 02/12/2026 (I292, déc. 102 et 123) — ce que la ligne demande : vide (la barre, par défaut), « N en réserve » (la barre en « Me pousser », une personne protégée, « Me ménager », une zone à ménager) ou « jusqu'au bout ».
+    // 02/12/2026 (I292, déc. 102 et 123) — ce que la ligne demande : vide (la barre, par défaut), « N en réserve » (la barre en « Me pousser », une personne protégée, « Me ménager ») ou « jusqu'au bout ».
     var regleD = M.regleDeLaDegressive({ plancher: materiel.plancher === undefined ? null : materiel.plancher, protegee: materiel.protegee === true,
                                          menager: materiel.menager === true, reglage: materiel.reglage });
     var capD = Voix().capturer(function () {
@@ -8415,9 +8415,9 @@
       if (m.carte && m.carte.nouvelle_zone === 'lourd') erreurs.push('I291 — exercice ' + i + ' (' + x.slug + ') : « Passer à 3-5 reps » proposé en « Me ménager »');
     });
   }
-  // I292 (02/12/2026, déc. 102 et 123, MOTEUR §9.15.3 delta) — LA DÉGRESSIVE À LA BARRE ET LA RÉSERVE, RECALCULÉES depuis les ENTRÉES (catalogue, réglage, population protégée, zones à ménager) par la
+  // I292 (02/12/2026, déc. 102 et 123, MOTEUR §9.15.3 delta) — LA DÉGRESSIVE À LA BARRE ET LA RÉSERVE, RECALCULÉES depuis les ENTRÉES (catalogue, réglage, population protégée) par la
   //   même fonction que le plan (`Moteur.regleDeLaDegressive`) : à la barre (`plancherDeBarre(cleDePlancherDe(…))`, le roumain compris), le coach ne remplit AUCUNE ligne dégressive sauf en « Me pousser » d'une
-  //   personne ni protégée ni à ménager (alors « N en réserve », N = le plancher de la barre) ; la ligne vide dit la phrase de la barre, porte ses deux gestes et n'annonce rien (I144) ; une personne
+  //   personne non protégée (alors « N en réserve », N = le plancher de la barre) ; la ligne vide dit la phrase de la barre, porte ses deux gestes et n'annonce rien (I144) ; une personne
   //   protégée, « Me ménager » ou un exercice à ménager lit « 2 en réserve » ; ailleurs « jusqu'au bout ». Jamais « jusqu'à l'échec ».
   function verifierDegressiveDeLaBarre(plan, entrees, erreurs) {
     var M = Moteur(), e = entrees || {};
@@ -9102,7 +9102,7 @@
   // se valide au plancher max(bas − 2, 8 sur une isolation, 4 sinon), jamais au-dessus du bas ni sous 8 sur une isolation ;
   // la cible d'étirement va de haut + 2 à haut + 6, jamais au-delà de 30 ; la carte des leviers ne vient qu'après deux essais
   // ratés ou au plafond de la cible, et ne porte jamais de réserve ni d'échec.
-  // 02/12/2026 (Q4, I68 amendé, I293) — « deux essais ratés » vaut pour tous SAUF la population de Q4 (`Moteur.essaisDuGrosCran` : 65 ans et plus, « Me ménager », zone à ménager ; un saut de plus de 10 %) :
+  // 02/12/2026 (Q4, I68 amendé, I293) — « deux essais ratés » vaut pour tous SAUF la population de Q4 (`Moteur.essaisDuGrosCran` : 65 ans et plus, « Me ménager » ; un saut de plus de 10 %) :
   // elle n'a qu'UN essai ; ratée, la consigne tient (`progression`, aucune ligne haute, aucun retest d'office), monte les reps jusqu'au haut + 6 et la carte vient tout de suite. I293 le recalcule depuis les ENTRÉES.
   //   · I293 — `cranGros.unEssai` ssi la population de Q4 (recalculée) ; jamais un `retest`, un `etirement` ni un `retest_un_cran` pour elle ; une ligne haute seulement par « Retenter » (`cranGros.retente`,
   //     une série au cran `vise` = plancher, `k` = 1, une seule fois par épisode : `retenterPossible`), avec son « Annuler » (`x.retente`) ; « Retenter » est le dernier levier de la carte, et seulement s'il est permis.

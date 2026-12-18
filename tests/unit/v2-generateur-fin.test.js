@@ -146,7 +146,7 @@ describe('66D — ranger, associer, habiller et changementsDeLApercu sont pures'
       expect([c.nom, e]).toEqual([c.nom, avant]);
     });
     const l = { exercise_slug: 'souleve_de_terre_roumain_barre', series: 3, reps: 10, chauffes: 1 };
-    const p = { objectif: 'muscle', menager: ['dos'], priorites: [] };
+    const p = { objectif: 'muscle', priorites: [] };
     const [l0, p0] = [copie(l), copie(p)];
     G.habiller(DONNEES.catalogue, l, p);
     expect([l, p]).toEqual([l0, p0]);
@@ -159,27 +159,28 @@ describe('66D — ranger, associer, habiller et changementsDeLApercu sont pures'
 });
 
 describe('66D — habiller : une ligne déduite devient une place, par les règles du gabarit', () => {
-  const p = { objectif: 'les_deux', menager: [], priorites: [] };
+  const p = { objectif: 'les_deux', priorites: [] };
   test('le rôle d’après le rang : barre lourde P, polyarticulaire S, isolation I, tronc T ; ses séries et ses chauffes restent', () => {
     const h = (slug) => G.habiller(DONNEES.catalogue, { exercise_slug: slug, series: 4, reps: 6, chauffes: 2 }, p);
     expect(['squat_barre', 'presse_a_cuisses', 'leg_curl_assis', 'releve_de_jambes_allonge'].map((s) => h(s).role))
       .toEqual(['P', 'S', 'I', 'T']);
     expect(h('squat_barre')).toEqual({ exercise_slug: 'squat_barre', motif: 'squat', role: 'P', series: 4, reps: 6,
-      prioritaire: false, menage: false, barre_fixe: false, chauffes: 2 });
+      prioritaire: false, barre_fixe: false, chauffes: 2 });
     expect(h('tractions').barre_fixe).toBe(true);
     expect(G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 3, reps: 5 }, p).chauffes).toBe(0);
   });
 
-  test('ménagée : au moins les reps d’un secondaire (jamais moins que les siennes) ; la charnière bornée à 8', () => {
-    const menager = { objectif: 'les_deux', menager: ['genou'], priorites: [] };
-    const sq = G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 4, reps: 5, chauffes: 2 }, menager);
-    expect([sq.menage, sq.reps, sq.series]).toEqual([true, G.REPS.les_deux[1], 4]);
-    const haut = G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 4, reps: 15, chauffes: 0 }, menager);
+  test('les reps de la ligne déduite restent les siennes (une zone dans l’entrée, qui n’existe plus, ne les relève plus) ; la charnière bornée à 8', () => {
+    const avecZone = { objectif: 'les_deux', menager: ['genou'], priorites: [] };
+    const sq = G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 4, reps: 5, chauffes: 2 }, avecZone);
+    expect([sq.reps, sq.series]).toEqual([5, 4]);
+    expect(sq).not.toHaveProperty('menage');
+    const haut = G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 4, reps: 15, chauffes: 0 }, avecZone);
     expect(haut.reps).toBe(15);
     const sdt = G.habiller(DONNEES.catalogue, { exercise_slug: 'souleve_de_terre_barre', series: 3, reps: 12 }, p);
     expect([sdt.motif, sdt.reps]).toEqual(['charniere', G.CHARNIERE_MAX]);
     // Des reps inconnues (aucune habitude) restent inconnues.
-    expect(G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 3, reps: null }, menager).reps).toBe(null);
+    expect(G.habiller(DONNEES.catalogue, { exercise_slug: 'squat_barre', series: 3, reps: null }, avecZone).reps).toBe(null);
   });
 });
 

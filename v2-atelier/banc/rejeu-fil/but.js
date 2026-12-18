@@ -75,15 +75,15 @@ function catalogueDeLaFixture() {
 }
 const sur = (f) => { try { const v = f(); return JSON.stringify(v === undefined ? null : v); } catch (e) { return 'exception ' + String(e).slice(0, 60); } };
 
-// 6 × 5 × 2 × 2 × 3 × 4 × 2 = 2 880 programmes + les cartes des cycles. Une ligne : [clé, une fonction de X qui rend une chaîne].
+// 6 × 5 × 2 × 2 × 3 × 4 = 1 440 programmes + les cartes des cycles. Une ligne : [clé, une fonction de X qui rend une chaîne].
 function tableProgrammes() {
   const L = [], { catalogue, faits } = catalogueDeLaFixture();
-  const ENTRETIENS = [[], ['force'], ['calisthenie'], ['forme']], MENAGER = [[], ['dos']];
-  BUTS.forEach(o => [2, 3, 4, 5, 6].forEach(j => [false, true].forEach(d => ['salle_complete', 'poids_du_corps'].forEach(m => [true, false, null].forEach(p65 => ENTRETIENS.forEach((en, ie) => MENAGER.forEach((mg, im) => {
-    const entree = { jours: j, objectif: o, phase: 'maintien', materiel: m, priorites: [], menager: mg, ecartes: [], faits, plus65: p65, objectifs_entretien: en };
+  const ENTRETIENS = [[], ['force'], ['calisthenie'], ['forme']];
+  BUTS.forEach(o => [2, 3, 4, 5, 6].forEach(j => [false, true].forEach(d => ['salle_complete', 'poids_du_corps'].forEach(m => [true, false, null].forEach(p65 => ENTRETIENS.forEach((en, ie) => {
+    const entree = { jours: j, objectif: o, phase: 'maintien', materiel: m, priorites: [], ecartes: [], faits, plus65: p65, objectifs_entretien: en };
     if (d) entree.anciennete = 'moins_1_an';
-    L.push(['programmes|' + [o, j, d ? 'deb' : 'exp', m, p65, ie, im].join('|'), X => sur(() => X.G.generer(JSON.parse(JSON.stringify(catalogue)), JSON.parse(JSON.stringify(entree))))]);
-  })))))));
+    L.push(['programmes|' + [o, j, d ? 'deb' : 'exp', m, p65, ie].join('|'), X => sur(() => X.G.generer(JSON.parse(JSON.stringify(catalogue)), JSON.parse(JSON.stringify(entree))))]);
+  }))))));
   BUTS.forEach(o => [20, 21].forEach(jd => [5, 6].forEach(sc => [false, true].forEach(ep => [false, true].forEach(ca => [false, true].forEach(dv =>
     L.push(['cycles|' + [o, jd, sc, ep, ca, dv].join('|'), X => sur(() => X.G.carteCycles({ objectif: o, joursDepuisCreation: jd, seancesDuDossier: sc, estProgramme: ep, carnet: ca, dejaVue: dv }))])))))));
   return L;

@@ -422,10 +422,10 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     Object.keys(CAS60.catalogue).forEach((sl) => { const [e, p1, p2] = CAS60.catalogue[sl]; cat[sl] = { equipement: e, muscles_primaires: p1, muscles_secondaires: p2 }; });
     Object.keys(F193.catalogue_ajouts).forEach((sl) => { const [e, p1, p2, mv] = F193.catalogue_ajouts[sl]; cat[sl] = { equipement: e, muscles_primaires: p1, muscles_secondaires: p2, mouvement: mv }; });
     ['force', 'les_deux'].forEach((objectif) => [2, 3, 4, 5, 6].forEach((jours) => {
-      const e = { objectif, jours, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+      const e = { objectif, jours, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
       const rs = G.generer(cat, e);
       const ph = G.phrasesDeLApercu(rs, e, (sl) => sl, rs.length);
-      noter('aperçu', 'famille ' + objectif + ' ' + jours + ' jours', ph.famille.concat(ph.zones));
+      noter('aperçu', 'famille ' + objectif + ' ' + jours + ' jours', ph.famille);
       rs.forEach((rt) => rt.exercices.forEach((x) => noter('aperçu', 'mention ' + objectif + ' ' + jours, G.mentionsDeLigne(x, e))));
     }));
     const bloc = { id: 'b', dossier: 'Mon programme', zone: 'lourd', debut: '2026-11-02', semaines: 5, decharge: true, exercices: ['squat_barre'], statut: 'en_cours' };

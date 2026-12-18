@@ -7,7 +7,7 @@
 // Les deux avec barre) y sont rejoués, avec leur raison, dans `reprises_de_60_6`. Ce que le fichier ne dit pas, les règles ci-dessous
 // le vérifient sur CHAQUE famille, de 2 à 6 jours : fréquence, espacement, places liées, reculs, zones.
 const fs = require('fs');
-const { ecart163, ecartDuProgramme, entree8 } = require('./helpers-ecart-163');
+const { ecart163, ecartDuProgramme, entree8, aUneZone, sansColonne } = require('./helpers-ecart-163');
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike` ; les fichiers de cas
@@ -38,27 +38,28 @@ const catalogue = () => {
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const champs = (x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.zone || null, x.reculs || 0, x.reps_recul || null,
-  !!x.lourd, x.lien || null, x.prioritaire, x.menage, x.barre_fixe, !!x.au_max];
-// 03/12/2026 (SEC-08, décision 107) — LE SEUL ÉCART au fichier reçu de Claude.ai (octets épinglés, `v2-generateur-reference.test.js`) : un coude ménagé
-// lit désormais le tirage vertical, donc ses places sont `menage: true` (index 6 de la ligne). Le fichier ne change pas ; l'écart s'écrit ici, avec sa date.
-const ECART_SEC08 = (c) => (c.id === 'neuf_4j_muscle_epaule_coude'
-  ? c.attendu.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map((x) => (x[1] === 'tirage_vertical' ? x.slice(0, 6).concat([true], x.slice(7)) : x)) }))
-  : c.attendu);
+  !!x.lourd, x.lien || null, x.prioritaire, x.barre_fixe, !!x.au_max];
+// 18/12/2026 — la colonne `menage` des fichiers de cas (rang 11 de 193-2, rang 6 de 60-6) n'existe plus dans les lignes rendues, et les cas dont l'entrée porte
+// une zone à ménager ne sont plus rejoués (voir `helpers-ecart-163.js`). Les fichiers ne changent pas (octets épinglés).
+const sansMenage14 = sansColonne(11), sansMenage8 = sansColonne(6);
 // 17/12/2026 — les HUIT groupes : la ligne « pourquoi » du fichier de cas (six zones) se relit sur les exercices ATTENDUS, avec les noms et le partage des
 // huit groupes (`Semaine.ZONES`) ; le reste du fichier ne change pas.
-const huit = (cat, attendu) => attendu.map((rt) => Object.assign({}, rt, { pourquoi: G.pourquoi(cat, { exercices: rt.exercices.map((a) => ({
+const huit = (cat, attendu) => sansMenage14(attendu).map((rt) => Object.assign({}, rt, { pourquoi: G.pourquoi(cat, { exercices: rt.exercices.map((a) => ({
   exercise_slug: a[0], motif: a[1], role: a[2], series: a[3], reps: a[4], zone: a[5], reculs: a[6], reps_recul: a[7], lourd: a[8], lien: a[9],
-  prioritaire: a[10], menage: a[11], barre_fixe: a[12], au_max: a[13] })) }) }));
+  prioritaire: a[10], barre_fixe: a[11], au_max: a[12] })) }) }));
 const vue = (cat, rs) => rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt), exercices: rt.exercices.map(champs) }));
-const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
 const entree = (o) => Object.assign(clone(BASE), o);
 const lignes = (rs) => [].concat.apply([], rs.map((rt) => rt.exercices));
 const SQUAT = 'squat_barre', COUCHE = 'developpe_couche_barre', SOULEVE = 'souleve_de_terre_barre';
 
 describe('193-2 — le format du fichier de cas', () => {
   test('les 14 champs sont ceux que le module rend, dans cet ordre', () => {
+    // le fichier garde ses 14 colonnes (octets épinglés) ; le module n'en rend plus que 13, sans `menage` (18/12/2026)
     expect(F.format_exercice).toEqual(['exercise_slug', 'motif', 'role', 'series', 'reps', 'zone', 'reculs', 'reps_recul', 'lourd', 'lien',
       'prioritaire', 'menage', 'barre_fixe', 'au_max']);
+    const cat = catalogue();
+    G.generer(cat, entree({ objectif: 'force', jours: 3 })).forEach((rt) => rt.exercices.forEach((l) => expect(l).not.toHaveProperty('menage')));
   });
 });
 
@@ -71,7 +72,7 @@ describe('193-2 — generer : les cas du fichier, à l’identique', () => {
     force_6j: [['Haut du corps', ['rowing_haltere', 'tirage_poitrine_poulie', 'oiseau_haltere', 'elevation_laterale_haltere', 'curl_biceps_barre_ez',
       'extension_des_triceps_au_dessus_de_la_tete_cable']], ['Bas du corps', ['leg_curl_assis', 'leg_curl_allonge_machine', 'extension_mollets_debout_machine', 'crunch_poulie']]]
   };
-  F.cas.forEach((c) => {
+  F.cas.filter((c) => !aUneZone(c)).forEach((c) => {
     test(c.id + ' — ' + c.raison, () => {
       const cat = catalogue();
       const vu = vue(cat, G.generer(cat, entree8(clone(c.entree))));
@@ -94,7 +95,16 @@ describe('193-2 — generer : les cas du fichier, à l’identique', () => {
     // Les deux : ses jours ne changent pas (le muscle y est le but).
     expect(G.generer(cat, entree({ objectif: 'les_deux', jours: 6 })).slice(4).map((rt) => rt.nom)).toEqual(['Haut du corps', 'Bas du corps']);
   });
-  F.reprises_de_60_6.forEach((c) => {
+  test('les cas à zone des fichiers (force_3j_dos, les_deux_4j_genou ; neuf_4j_les_deux_dos, neuf_6j… de 60-6) ne sont plus rejoués : une zone dans l’entrée est ignorée', () => {
+    const cat = catalogue();
+    const avecZone = F.cas.concat(F.reprises_de_60_6).filter(aUneZone);
+    expect(avecZone.map((c) => c.id).sort()).toEqual(['force_3j_dos', 'les_deux_4j_genou', 'neuf_4j_les_deux_dos']);
+    avecZone.forEach((c) => {
+      const e = entree8(clone(c.entree));
+      expect(G.generer(cat, e)).toEqual(G.generer(cat, Object.assign({}, e, { menager: [] })));
+    });
+  });
+  F.reprises_de_60_6.filter((c) => !aUneZone(c)).forEach((c) => {
     test('cas de 60-6 « ' + c.id + ' » — nouvelle sortie des familles', () => {
       const cat = catalogue();
       expect(vue(cat, G.generer(cat, entree8(clone(c.entree))))).toEqual(huit(cat, c.attendu));
@@ -112,7 +122,7 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
         [1, 2, 3, 4, 5, 6, 7].forEach((jours) => {
           // 16/12/2026 : le débutant part des machines (`echelle`, tests/unit/v2-depart-debutant-machines.test.js) ; l'interrupteur `famille: false` rejoue l'avant seulement hors débutant.
           ['3_a_5_ans'].forEach((anciennete) => {
-            const e = entree({ objectif, materiel, jours, anciennete, priorites: ['squat_barre'], menager: ['genou'] });
+            const e = entree({ objectif, materiel, jours, anciennete, priorites: ['squat_barre'] });
             expect(G.familleApplicable(cat, e)).toBe(false);
             expect(JSON.stringify(G.generer(cat, e))).toBe(JSON.stringify(G.generer(cat, Object.assign({}, e, { famille: false }))));
             n++;
@@ -127,11 +137,11 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
     const cat = catalogue();
     const autres = CAS.generer.filter((c) => !G.familleApplicable(cat, c.entree));
     expect(autres.length).toBe(CAS.generer.length - F.reprises_de_60_6.length);
-    autres.forEach((c) => {
+    autres.filter((c) => !aUneZone(c)).forEach((c) => {
       const rs = G.generer(cat, Object.assign(entree8(clone(c.entree)), { famille: false }));
       expect(rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt),
-        exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.menage, x.barre_fixe]) })))
-        .toEqual(ecartDuProgramme(c, ECART_SEC08(c)));
+        exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.barre_fixe]) })))
+        .toEqual(sansMenage8(ecartDuProgramme(c, c.attendu)));
     });
   });
 
@@ -264,16 +274,16 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
     expect(d.reculs).toBe(3);                                  // 2 reculs de la table + 1
   });
 
-  test('la zone à ménager : plus de série lourde ; zone Mix (Force) ou Hypertrophie (Les deux), reculs → séries égales, reps au moins celles d’un secondaire', () => {
+  test('une zone dans l’entrée n’est plus lue (18/12/2026) : le squat garde sa grosse série et ses reculs, la barre, aucune variante douce', () => {
     const f = lignes(programme('force', 3, { menager: ['dos'] }));
     const sq = f.filter((x) => x.motif === 'squat');
     expect(sq.length).toBe(2);
-    sq.forEach((x) => { expect(x.menage).toBe(true); expect(x.zone).not.toBe('lourd'); expect(x.reps).toBeGreaterThanOrEqual(7); });
-    expect(new Set(sq.map((x) => x.exercise_slug)).size).toBe(1);                       // la même variante douce aux deux endroits
-    expect(sq[0].exercise_slug).toBe('belt_squat_machine');
+    expect(sq.some((x) => x.zone === 'lourd')).toBe(true);
+    expect(sq.some((x) => x.exercise_slug === 'belt_squat_machine')).toBe(false);
+    expect(programme('force', 3, { menager: ['dos'] })).toEqual(programme('force', 3));
     const d = lignes(programme('les_deux', 4, { menager: ['genou'] })).filter((x) => x.motif === 'squat');
-    d.forEach((x) => { expect(x.zone).toBe('hypertrophie'); expect(x.reculs).toBeUndefined(); expect(x.reps).toBeGreaterThanOrEqual(9); });
-    expect(d.map((x) => x.series)).toEqual([3, 3]);                                      // la grosse série + 2 reculs : 3 séries égales (la reprise en a 3)
+    expect(d.some((x) => x.zone === 'lourd' && x.reculs > 0)).toBe(true);
+    expect(programme('les_deux', 4, { menager: ['genou'] })).toEqual(programme('les_deux', 4));
   });
 
   test('un exercice écarté : le lourd ET sa reprise prennent le même remplaçant ; la prise serrée écartée → Larsen → la barre en Hypertrophie', () => {
@@ -321,9 +331,10 @@ describe('266 — la variante à pause (Force, deuxième exposition)', () => {
     expect(lignes(G.generer(c, entree({ objectif: 'force', jours: 3 }))).some((x) => [SQUAT_PAUSE_266, COUCHE_PAUSE_266].indexOf(x.exercise_slug) >= 0)).toBe(false);
   });
 
-  test('une zone à ménager qui charge le motif : la barre (genou → squat ; dos → squat)', () => {
+  test('une zone dans l’entrée ne retire plus la pause (18/12/2026) : le champ n’est plus lu', () => {
     const g = prog({ objectif: 'force', jours: 3, menager: ['genou'] });
-    expect(lignes(g).some((x) => x.exercise_slug === SQUAT_PAUSE_266)).toBe(false);
+    expect(lignes(g).some((x) => x.exercise_slug === SQUAT_PAUSE_266)).toBe(true);
+    expect(g).toEqual(prog({ objectif: 'force', jours: 3 }));
     expect(G.verifierPauses(entree({ objectif: 'force', jours: 3, menager: ['genou'] }), g)).toEqual([]);
   });
 
@@ -351,13 +362,12 @@ describe('266 — la variante à pause (Force, deuxième exposition)', () => {
     expect(G.phrasesDeLApercu(rc, ec, (x) => x, rc.length).famille.filter((p) => /pause/.test(p))[0]).toMatch(/^Ta deuxième séance de squat se fait avec une pause/);
   });
 
-  test('I148 : une pause en Les deux, pour un débutant, sur une place lourde, sans sa barre ou sur une zone ménagée est refusée', () => {
+  test('I148 : une pause en Les deux, pour un débutant, sur une place lourde, ou sans sa barre est refusée', () => {
     const e = entree({ objectif: 'force', jours: 3 });
     const bon = G.generer(cat, e);
     expect(G.verifierPauses(e, bon)).toEqual([]);
     expect(G.verifierPauses(Object.assign(clone(e), { objectif: 'les_deux' }), bon).join('|')).toMatch(/I148.*hors de l’objectif Force/);
     expect(G.verifierPauses(Object.assign(clone(e), { anciennete: 'moins_1_an' }), bon).join('|')).toMatch(/I148.*pour un débutant/);
-    expect(G.verifierPauses(Object.assign(clone(e), { menager: ['genou'] }), bon).join('|')).toMatch(/I148.*zone à ménager/);
     const lourd = clone(bon); lignes(lourd).filter((x) => x.exercise_slug === SQUAT_PAUSE_266).forEach((x) => { x.lourd = true; });
     expect(G.verifierPauses(e, lourd).join('|')).toMatch(/I148.*place lourde/);
     const seule = clone(bon); lignes(seule).filter((x) => x.exercise_slug === SQUAT_PAUSE_266).forEach((x) => { delete x.lien; });

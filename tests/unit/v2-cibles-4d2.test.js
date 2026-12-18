@@ -13,7 +13,7 @@ beforeAll(() => {
   cat = global.THModele.indexerExercices(ROWS);
 });
 const entree = (o) => Object.assign({ jours: 4, objectif: 'muscle', materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null,
-  faits: {}, priorites: [], menager: [], ecartes: [] }, o || {});
+  faits: {}, priorites: [], ecartes: [] }, o || {});
 const fait = (e, dureeMin, reglage) => {
   const brut = G.generer(cat, JSON.parse(JSON.stringify(e)));
   const cibles = T.ciblesPour({ objectif: 'muscle', reglage: reglage || 'standard', priorites: e.priorites });

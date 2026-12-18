@@ -33,7 +33,7 @@ const catalogue = () => {
   return c;
 };
 const cat = catalogue();
-const BASE = { objectif: 'force', jours: 3, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], menager: [], ecartes: [], faits: {} };
+const BASE = { objectif: 'force', jours: 3, materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
 const entree = (o) => Object.assign({}, BASE, o);
 const lourde = (rt) => rt.exercices.some((l) => (l.zone === 'lourd' || l.zone === 'mix') && (l.motif === 'squat' || l.motif === 'charniere'));
 const ecart = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 7 - d); };

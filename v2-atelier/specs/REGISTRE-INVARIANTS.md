@@ -34,7 +34,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I94-I98 | La mobilité en fin de séance (I98 amendé le 02/12/2026 : le silence de la mobilité est dit une fois, avec « Annuler », et prend fin au bout de 4 semaines) | `verifierPlan` | §9.31 | 194-1 |
 | **I99** | **RETIRÉ le 20/11/2026** (l'échec sur une barre, 193-6b ; avec « Au max », I251) | sans objet | §9.30 bis | retiré 20/11/2026 |
 | I100, I104 | La calisthénie : une marche d'habileté seulement en objectif calisthénie (clause « Au max » retirée) | `verifierPlan` | §9.35 | 195 |
-| I101-I103 | Figures, zone coude/épaule, barre de traction | `Generateur.verifierCalisthenie` | §9.35 | 195 |
+| I101, I103 | Figures, barre de traction (**I102 RETIRÉ le 18/12/2026** : « aucune figure avec une zone coude ou épaule à ménager », la zone n'existe plus ; le numéro n'est pas réutilisé) | `Generateur.verifierCalisthenie` | §9.35 | 195 |
 | I105-I106 | Le rest-pause, À LA LECTURE SEULEMENT depuis le 21/11/2026 | `verifierPlan`, `Modele.restPauseDe` | §9.33 | 196 |
 | I107 retiré · I108 | La baisse en sèche : I107 (phrase « baisse attendue », retirée le 12/12/2026) · I108 (une carte de baisse en sèche annonce plus de 5 %) | `verifierPlan` (`verifierBaisseEnSeche`) | §9.34 | 198 |
 | I109 | **TROU** : aucun invariant de ce numéro, ni dans CLAUDE.md, ni dans les specs, ni dans le code | — | — | — |
@@ -48,7 +48,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I130 | Le silence des chauffes annoncé avec sa phrase et « Annuler » | `Moteur.phraseDuSilenceDesChauffes` | §9.41 | 237-bis |
 | I131 | Une aide ne classe aucune chauffe probable | `palier.js`, `verifierI131` (pas `verifierPlan`) | §4.1 | 245 |
 | I132 | La dégressive hors barre = la charge disponible la plus proche de sa cible (−15 % à −30 %) | `Moteur.degressiveLaPlusProche`, `verifierPlan` | §9.15.3 | 245 |
-| I133 | L'échelle des pompes et les tenues de street : aucune marche d'une autre mesure, ni diamant ni prise serrée sur un coude à ménager (décrit deux fois dans l'original) | `Modele.verifierI133` | §9.17 bis | 245-6 |
+| I133 | L'échelle des pompes et les tenues de street : aucune marche d'une autre mesure (la clause « ni diamant ni prise serrée sur un coude à ménager » est retirée le 18/12/2026 avec la zone ; décrit deux fois dans l'original) | `Modele.verifierI133` | §9.17 bis | 245-6 |
 | I134-I139 | La recette du coach : porte du cran, niveau 2 sous la zone, baisse lue contre la charge de travail, grosse série ratée | `verifierPlan` | §9.39, §9.28 | 251 |
 | I140 | La réponse de la veille vaut pour la journée (reprise par une nouvelle séance du jour, avec « Changer ») | `verifierPlan` | §9.40 | 253 (X3) |
 | I141 | Non décrit dans le registre d'origine ; voir MOTEUR | voir MOTEUR | voir MOTEUR | voir MOTEUR |
@@ -126,6 +126,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 ### Numéros réservés, retirés, trous
 
 - **Retirés le 16/12/2026 (nettoyage de la « garde 0 », devenue inatteignable avec la réserve unique du 14/12/2026)** : I232 et I243.
+- **Retirés le 18/12/2026 avec la zone à ménager** : I102 (calisthénie : aucune figure avec un coude ou une épaule à ménager), I304 (construction : une zone ménagée n'est pas chargée) ; la clause zone de I133 et celle de I148 (« jamais si une zone à ménager charge son motif »). Numéros jamais réutilisés.
 - **Retirés le 20/11/2026 avec « Au max » (I251)** : I83 à I87, I99, I150, I151, I207, I233 (remplacé par la capacité tenue I252), I239 ; et les clauses « Au max » de I91, I104, I120, I142, I154, I220, I26, I241.
 - **Réservés** : I178 (réservé à la PR B des mois, devenu « Un seul mois » avec I194 à I196) ; l'original disait « I208 à I215 réservés ailleurs », mais I208 à I215 sont définis (routine qui apprend, accueil) ; I191 et I192 attendaient la PR 3 (« Sans coach cette fois », I202 et I203) ; I244 à I250 « pris par #725 » ; I253 pris par la série de mesure ; I143 pris par 255 (I149 renuméroté le 07/11/2026).
 - **Trous** (aucune définition trouvée dans CLAUDE.md, les specs ni `tests/unit/` / `plan.js`) : I109, I228, I229, I230.

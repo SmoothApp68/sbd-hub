@@ -10,3 +10,4 @@ playwright-report/
 audit/screenshots/
 __pycache__/
 *.pyc
+tests/banc/captures-225/

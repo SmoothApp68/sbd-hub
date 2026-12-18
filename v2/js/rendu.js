@@ -8204,13 +8204,15 @@
     });
     var champ = el('textarea', 'retour-texte'); champ.id = 'retour-texte'; champ.maxLength = vue.longueurMax || 2000;
     champ.placeholder = P.placeholder; champ.value = vue.texte || '';
-    champ.addEventListener('input', function () { vue.surTexte(champ.value); });
+    var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
+    // « Envoyer » suit ce qui est tapé : la feuille n'est pas redessinée à chaque lettre (le clavier se fermerait).
+    function majEnvoyer() { env.disabled = !vue.choisie || !champ.value.trim() || vue.etat === 'envoi'; }
+    champ.addEventListener('input', function () { vue.surTexte(champ.value); majEnvoyer(); });
     cible.appendChild(champ);
     cible.appendChild(el('p', 'feuille-aide', P.signaler));
     cible.appendChild(el('p', 'feuille-aide', P.joint));
     if (vue.message) cible.appendChild(el('p', 'feuille-aide s-erreur', vue.message));
-    var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
-    env.disabled = !vue.choisie || !(vue.texte || '').trim() || vue.etat === 'envoi';
+    majEnvoyer();
     env.addEventListener('click', vue.surEnvoyer);
     cible.appendChild(env);
     return cible;

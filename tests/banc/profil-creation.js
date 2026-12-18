@@ -1418,10 +1418,10 @@ function ok(nom, cond, detail) {
         'Object.defineProperty(navigator,"maxTouchPoints",{get:()=>' + n + '});';
       const installee = 'Object.defineProperty(navigator,"standalone",{get:()=>true});';
       const PH = {
-        connexion: ['Sur iPhone, installe TrainHub d’abord.', 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.'],
-        saisie: ['Tu utilises TrainHub dans Safari.', 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.'],
-        lien: ['C’est fait : ton adresse est confirmée.', 'Ouvre TrainHub depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.'],
-        mdp: ['Ton mot de passe est changé.', 'Ouvre TrainHub depuis ton écran d’accueil et connecte-toi avec le nouveau.']
+        connexion: ['Sur iPhone, installe Trainbase d’abord.', 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.'],
+        saisie: ['Tu utilises Trainbase dans Safari.', 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.'],
+        lien: ['C’est fait : ton adresse est confirmée.', 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.'],
+        mdp: ['Ton mot de passe est changé.', 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.']
       };
       const bandeau = (page, id) => page.evaluate((i) => {
         const n = document.querySelector('#' + i);
@@ -1487,10 +1487,10 @@ function ok(nom, cond, detail) {
             await feuilleOuverte(page);
             const f = await feuille(page);
             ok('DISCRIMINANT [138 2] — la feuille : titre, trois étapes numérotées, la phrase des 7 jours, « Fermer » — au mot près',
-              !!f && f.titre === 'Installer TrainHub sur ton iPhone' && JSON.stringify(f.etapes.map((e) => e.n)) === '["1","2","3"]' &&
+              !!f && f.titre === 'Installer Trainbase sur ton iPhone' && JSON.stringify(f.etapes.map((e) => e.n)) === '["1","2","3"]' &&
               JSON.stringify(f.etapes.map((e) => e.texte)) === JSON.stringify(['Touche le bouton Partager, en bas de Safari.',
-                'Fais défiler et touche « Sur l’écran d’accueil ».', 'Touche « Ajouter », puis ouvre TrainHub depuis son icône et connecte-toi.']) &&
-              f.sept === 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, TrainHub garde tes séances.' &&
+                'Fais défiler et touche « Sur l’écran d’accueil ».', 'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']) &&
+              f.sept === 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.' &&
               f.fermer === 'Fermer', JSON.stringify(f));
             ok('[138 2] — le pictogramme Partager est un SVG en ligne, pas une image', !!f && f.svg && !f.image, JSON.stringify(f));
             await page.click('#btn-fermer-feuille');
@@ -1507,7 +1507,7 @@ function ok(nom, cond, detail) {
         const { ctx, page, erreurs } = await dansLaPage(nav, bd, { agent: IPHONE, stockage: sessionDe(A) }, '/saisie', saisieVue);
         await attendreQue(page, async () => !!(await bandeau(page, 'bandeau-installer')), 8000);
         const b = await bandeau(page, 'bandeau-installer');
-        ok('DISCRIMINANT [138 4] — iPhone connectée : « Tu utilises TrainHub dans Safari. », Plus tard · Comment faire',
+        ok('DISCRIMINANT [138 4] — iPhone connectée : « Tu utilises Trainbase dans Safari. », Plus tard · Comment faire',
           !!b && b.quoi === PH.saisie[0] && b.sujet === PH.saisie[1] && JSON.stringify(b.boutons) === '["Plus tard","Comment faire"]', JSON.stringify(b));
         const ordre = await page.evaluate(() => {
           const ids = ['bandeau-questionnaire', 'bandeau-phase', 'bandeau-installer'].map((i) => document.getElementById(i));
@@ -1576,7 +1576,7 @@ function ok(nom, cond, detail) {
         await cliquerLigne(page, 'Installer sur');
         await feuilleOuverte(page);
         const f = await feuille(page);
-        ok('[138 7] — elle ouvre la feuille « Comment faire »', !!f && f.titre === 'Installer TrainHub sur ton iPhone', JSON.stringify(f && f.titre));
+        ok('[138 7] — elle ouvre la feuille « Comment faire »', !!f && f.titre === 'Installer Trainbase sur ton iPhone', JSON.stringify(f && f.titre));
         ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
         await ctx.close();
       }
@@ -1616,7 +1616,7 @@ function ok(nom, cond, detail) {
         await toucher(page, 'bandeau-lien', 'Comment installer');
         await feuilleOuverte(page);
         const f = await feuille(page);
-        ok('[138 5] — « Comment installer » ouvre la feuille, l’écran du lien reste là', !!f && f.titre === 'Installer TrainHub sur ton iPhone' && !!(await bandeau(page, 'bandeau-lien')));
+        ok('[138 5] — « Comment installer » ouvre la feuille, l’écran du lien reste là', !!f && f.titre === 'Installer Trainbase sur ton iPhone' && !!(await bandeau(page, 'bandeau-lien')));
         await page.click('#btn-fermer-feuille');
         await feuilleFermee(page);
         await toucher(page, 'bandeau-lien', 'Continuer ici');

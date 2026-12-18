@@ -219,7 +219,7 @@ const LIGNE = (t) => '<li>' + t + '</li>';
 const PAGE_SORTIE = (items, avertir) =>
   '<!doctype html><html lang="fr"><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>TrainHub — données effacées</title>' +
+  '<title>Trainbase — données effacées</title>' +
   '<style>body{background:#15171A;color:#E8EAED;font:16px/1.6 system-ui,sans-serif;' +
   'margin:0;padding:32px 20px}h1{font-size:19px;margin:0 0 12px}' +
   'p{color:#959BA5;margin:0 0 12px}code{color:#E8EAED}' +
@@ -234,7 +234,7 @@ const PAGE_SORTIE = (items, avertir) =>
       'Le reste redescendra à la prochaine connexion.</p>'
     : '') +
   '<p>Recharge l’application. Elle réinstallera une version propre.</p>' +
-  '<a href="/">Ouvrir TrainHub</a></html>';
+  '<a href="/">Ouvrir Trainbase</a></html>';
 
 // Une fois la trappe tirée, ce service worker N'INTERCEPTE PLUS RIEN.
 //
@@ -330,7 +330,7 @@ async function seDesinstaller() {
     // même mur en pensant avoir tout nettoyé.
     if (restantes.length) {
       items.push('données locales NON effacées (' + restantes.join(', ') +
-        ') : ferme les autres onglets de TrainHub et recharge cette page');
+        ') : ferme les autres onglets de Trainbase et recharge cette page');
     }
   } catch (e) {
     items.push('données locales : effacement partiel (' +

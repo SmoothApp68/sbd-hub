@@ -126,7 +126,7 @@
     return out;
   }
 
-  // ⚠️ LE COMPTAGE DES COMPOSÉS (11/12/2026, AMENDEMENT-COMPTAGE-DES-COMPOSES, convention TrainHub étiquetée K, inspirée de Pelland & Zourdos,
+  // ⚠️ LE COMPTAGE DES COMPOSÉS (11/12/2026, AMENDEMENT-COMPTAGE-DES-COMPOSES, convention Trainbase étiquetée K, inspirée de Pelland & Zourdos,
   // préprint) : un exercice ne met pas plus de DEUX muscles à 1 ; les autres muscles principaux du catalogue passent à ½ (squat : quadriceps et
   // fessiers 1, adducteurs ½ ; soulevé : ischios et fessiers 1, bas du dos ½). Les adducteurs et le bas du dos sont rangés en dernier : ils passent
   // à ½ avant tout autre. Les secondaires (½) et stabilisateurs (¼) ne changent pas ; une isolation (un seul muscle principal) ne change pas.

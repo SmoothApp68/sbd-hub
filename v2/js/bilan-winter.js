@@ -28,7 +28,7 @@ THBilanEcran.surDonnees(function (D) {
   txt.appendChild(liste);
   if (D.phrase) txt.appendChild(el('div', 'phrase', D.phrase));
   tel.appendChild(txt);
-  tel.appendChild(el('div', 'pied', 'TRAINHUB'));
+  tel.appendChild(el('div', 'pied', 'TRAINBASE'));
   doc.body.appendChild(tel);
   doc.body.classList.add('sans3d');
   window.__play = function () {};

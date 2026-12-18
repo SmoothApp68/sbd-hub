@@ -4641,7 +4641,7 @@
   function partagerLienInvitation() {
     var lien = Social.lienInvitation(racine.location.origin, profil && profil.username);
     var nav = racine.navigator;
-    if (nav && nav.share) { nav.share({ title: 'TrainHub', url: lien }).catch(function () {}); return; }
+    if (nav && nav.share) { nav.share({ title: 'Trainbase', url: lien }).catch(function () {}); return; }
     if (nav && nav.clipboard) nav.clipboard.writeText(lien).catch(function () {});
   }
 

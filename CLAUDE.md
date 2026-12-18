@@ -35,7 +35,7 @@ numéro dans l'archive.
 
 ## 1. IDENTITÉ
 
-**TrainHub** = nom **produit**. **SBD Hub** = nom du **repo** (`SmoothApp68/sbd-hub`, **public** — constaté le 16/11/2026 par `gh api` ; la visibilité est une décision d'Aurélien, jamais la tienne ; aucune clé secrète n'y est écrite, mais des identifiants d'utilisateurs y figurent encore : ne jamais y ajouter de donnée personnelle). Ne pas les opposer.
+**Trainbase** = nom **produit** (depuis le 18/12/2026 ; l'app s'appelait TrainHub : le nom ne subsiste que dans des identifiants internes gardés exprès — caches `trainhub-v2…`, base locale `trainhub-photos-…`, format `trainhub-mouvement/8` —, jamais dans un texte lu ; garde `tests/unit/v2-nom-de-l-app.test.js`). **SBD Hub** = nom du **repo** (`SmoothApp68/sbd-hub`, **public** — constaté le 16/11/2026 par `gh api` ; la visibilité est une décision d'Aurélien, jamais la tienne ; aucune clé secrète n'y est écrite, mais des identifiants d'utilisateurs y figurent encore : ne jamais y ajouter de donnée personnelle). Ne pas les opposer.
 
 PWA fitness de powerlifting/powerbuilding (français), pour Aurélien et un petit groupe d'utilisateurs réels.
 - Hébergement : **Cloudflare Pages**, à la racine du domaine, avec **`v2/` comme dossier publié**.

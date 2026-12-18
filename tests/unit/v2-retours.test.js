@@ -19,7 +19,7 @@ describe('THRetours — la ligne à écrire', () => {
     expect(R.ligne(null, 'a')).toBeNull();
   });
   test('les catégories sont celles que la base accepte (migration v2_161)', () => {
-    const sql = fs.readFileSync('/mnt/project-files/beta/erreurs-et-retours-v2_161.sql', 'utf8');
+    const sql = fs.readFileSync(path.join(__dirname, '../../v2-atelier/migrations-proposees/v2_161-erreurs-et-retours-testeurs.sql'), 'utf8');
     R.CATEGORIES.forEach((c) => expect(sql).toContain("'" + c.cle + "'"));
     expect(R.LONGUEUR_MAX).toBe(2000);
   });
@@ -47,7 +47,7 @@ describe('THRetours — le brouillon et le plafond du jour', () => {
     expect(R.plafondAtteint(s, t0 + 25 * 3600 * 1000)).toBe(false);
   });
   test('le plafond du module est celui de la base', () => {
-    const sql = fs.readFileSync('/mnt/project-files/beta/erreurs-et-retours-v2_161.sql', 'utf8');
+    const sql = fs.readFileSync(path.join(__dirname, '../../v2-atelier/migrations-proposees/v2_161-erreurs-et-retours-testeurs.sql'), 'utf8');
     expect(sql).toMatch(new RegExp('>= ' + R.PAR_JOUR + ' THEN'));
   });
 });

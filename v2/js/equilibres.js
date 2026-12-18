@@ -342,14 +342,6 @@
     if (r === 'non') refus = avant && avant.r === 'non' ? Math.max(1, Number(avant.refus) || 1) + 1 : 1;
     return { r: r === 'oui' ? 'oui' : 'non', le: jour, refus: refus };
   }
-  // Une carte acceptée qui refait le programme PÉRIME les autres : chacune repart de zéro à partir de ce jour (`r: 'oui'`,
-  // sa fenêtre d'habitude recommence). Rend `{ cle: réponse }` pour toutes les cartes données SAUF celle acceptée.
-  function perimer(cles, sauf, jour) {
-    var sortie = {};
-    liste(cles).forEach(function (c) { if (c !== sauf) sortie[c] = { r: 'oui', le: jour, refus: 0 }; });
-    return sortie;
-  }
-
   // ── Le programme : ce que les routines prévoient ──────────────────────────────────────────────────────────────
   function seriesDeTravailDe(exo) {
     return liste(exo && exo.series).filter(function (s) { return Modele().estTravail(s); }).length;
@@ -2028,7 +2020,6 @@
     ajoutPropose: ajoutPropose,
     analyser: analyser,
     reponse: reponse,
-    perimer: perimer,
     silenceDe: silenceDe
   };
 

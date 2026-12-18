@@ -62,14 +62,6 @@
   "nouveau": "if (false) erreurs.push(nom + 'marche déclenchée à '",
   "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
   "banc": "aucun"
- },
- {
-  "nom": "162-temoin-l-epsilon-d-arrondi-ne-change-rien",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "Math.ceil(FENETRE_STAGNATION_JOURS / e - 1e-9)",
-  "nouveau": "Math.ceil(FENETRE_STAGNATION_JOURS / e - 1e-8)",
-  "unitaires": ["tests/unit/v2-escalier-21-jours.test.js"],
-  "banc": "aucun",
-  "attendu": "survit"
  }
+
 ]

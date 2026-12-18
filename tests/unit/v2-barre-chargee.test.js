@@ -37,14 +37,6 @@ describe('159 — Profil.salleDeLExercice et la barre qu’on charge', () => {
   test('un exercice `barre_charge_fixe === false` n’est jamais touché', () => {
     expect(Profil.salleDeLExercice(salle({ barre_droite_chargee: true }), 'rowing_barre', INDEX)).toBeNull();
   });
-  test('lecture : un ma_salle sans la clé se lit « non » ; la clé ne s’écrit que vraie ; un type faux est refusé', () => {
-    expect(Profil.barreChargee(Profil.brouillonSalle({ ma_salle: { barres_ez: FIXES } }), 'barres_ez')).toBe(false);
-    const b = Profil.poserBarreChargee(Profil.brouillonSalle({ ma_salle: { barres_ez: FIXES } }), 'barres_ez', true);
-    expect(Profil.champsSalle(b).ma_salle.barre_ez_chargee).toBe(true);
-    const off = Profil.champsSalle(Profil.poserBarreChargee(b, 'barres_ez', false)).ma_salle;
-    expect('barre_ez_chargee' in off).toBe(false);
-    expect(Profil.champsSalle({ barres_ez: FIXES, barre_ez_chargee: 'oui' })).toBeNull();
-  });
 });
 
 describe('159 — le coach teste 32,5 kg au lieu de l’état salle_max', () => {

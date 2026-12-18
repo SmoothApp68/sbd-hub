@@ -160,10 +160,11 @@ describe('193-2 (commit 4) — l’aperçu dit le programme de famille', () => {
       'Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.']);
   });
 
-  test('Les deux 4 jours : la grosse série et ses reculs sont dits', () => {
+  test('Les deux 4 jours : la zone du jour est dite, aucun recul d’office (18/12/2026)', () => {
     const { p } = dit('les_deux', 4);
     expect(p.famille[0]).toBe('Dans la semaine : squat 2 fois, couché 2 fois, soulevé 1 fois lourd.');
-    expect(p.famille[1]).toMatch(/grosse série puis des reculs/);
+    expect(p.famille[1]).toMatch(/Chaque jour a sa zone/);
+    expect(p.famille.join(' ')).not.toMatch(/reculs/);
   });
 
   test('Les deux 2 jours : chaque barre une fois, et l’en-tête le dit', () => {

@@ -4879,7 +4879,7 @@
   // modifiée.
   //
   // `exemptes` (60-5, R6) : des slugs d'exercices que le raccourci ne touche JAMAIS — ni une série, ni la ligne
-  // (le programme construit y met les exercices d'une zone à ménager : « toutes leurs séries gardées », le temps
+  // (le programme construit y met les exercices des priorités : « toutes leurs séries gardées », le temps
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
@@ -4941,7 +4941,7 @@
     //   5. raccourcir les repos des isolations : à 90 s, puis à 60 s ;
     //   6. une série de moins aux exercices secondaires, JAMAIS sous 2 ;
     //   7. seulement ensuite, retirer une isolation redondante.
-    // Jamais un grand mouvement (squat, soulevé, poussée, tirage), jamais un exempté (une priorité, une zone à ménager).
+    // Jamais un grand mouvement (squat, soulevé, poussée, tirage), jamais un exempté (une priorité).
     var libre = function (e) { return !intouchable(e) && !estGrandMouvement(e); };
     var isolationLibre = function (e) { return libre(e) && estIsolation(e) && !enDuree(e) && e.tr > 0; };
 
@@ -13031,7 +13031,7 @@
   //
   // UNE SEULE fonction décide : `propositionDeChauffes`. Le plan la lit (`chauffesEtDegressive`), l'écran lit le plan.
   //   1. QUAND — le premier exercice de la séance qui sollicite ce muscle principal ET une charge de travail au-dessus de
-  //      ~60 % du max estimé connu ; OU un exercice sur une zone à ménager ; OU l'objectif Forme. Sinon : rien.
+  //      ~60 % du max estimé connu ; OU l'objectif Forme. Sinon : rien.
   //   2. LA MONTÉE — celle de `monteeDeChauffe` (20/11/2026, « le coach choisit » : la barre vide, une marche par tranche de 40 kg, la
   //      dernière selon la bande des reps visées). Une seule montée pour toutes les sources (I244).
   //   3. POIDS DU CORPS ET LESTÉ — la série du mouvement à ⌈visée / 3⌉ reps (2 à 5) ; au lesté, puis la moitié du lest × 2 dès 20 kg.
@@ -13039,8 +13039,8 @@
   //      d'office, avec « Annuler » (aucune carte) ; deux « Annuler » d'affilée : le silence de la règle 6.
   //   4. ISOLATION en tête de séance — une série légère de 15.
   //   5. « J'AI PEU DE TEMPS » — une chauffe, jamais zéro sur un exercice qui n'est ni une isolation ni au poids du corps (barre ou non :
-  //      smith, presse, hack squat, machine guidée lourde) ; zéro sur une isolation, sauf zone à ménager (237-bis).
-  //   7. (253-X1, 06/11/2026) PAS SUR UNE ISOLATION DÉJÀ ÉCHAUFFÉE PAR LA SÉANCE — jamais le premier exercice, jamais une zone à ménager.
+  //      smith, presse, hack squat, machine guidée lourde) ; zéro sur une isolation.
+  //   7. (253-X1, 06/11/2026) PAS SUR UNE ISOLATION DÉJÀ ÉCHAUFFÉE PAR LA SÉANCE — jamais le premier exercice.
   //   6. APPRENTISSAGE — après 2 séances où la personne a ajouté ses chauffes, elles s'ajoutent d'elles-mêmes (avec « Annuler ») ;
   //      2 « Non merci » : silence 4 semaines, DIT une fois au geste (`phraseDuSilenceDesChauffes`, avec « Annuler »).
   var CHAUFFE_SEUIL_MAX = 0.60;
@@ -14488,12 +14488,11 @@
   var FORME_ALERTE_PHRASE = 'Douleur ou gêne dans la poitrine, essoufflement inhabituel, palpitations, malaise : si ça arrive à l’effort ou juste après, arrête-toi et consulte un médecin.';
   var FORME_REPERES_PHRASE = 'Les repères de l’OMS et de l’ANSES pour l’adulte : du renforcement au moins 2 fois par semaine, 150 min de cardio modéré (ou 75 min intense). Ce sont des repères généraux, pas une prescription.';
   // UN exercice de puissance par séance : le premier, dans l'ordre de la séance, qui est polyarticulaire, léger (jamais une barre), mesuré en
-  // reps, et qui ne charge ni une zone à ménager ni une douleur récente. `exercices` : [{ slug, prim, sec, stab, equipement, mesure,
-  // aMenager }]. Rend le slug ou `null`.
+  // reps. `exercices` : [{ slug, prim, sec, stab, equipement, mesure }]. Rend le slug ou `null`.
   function exerciceDePuissance(exercices) {
     var r = null;
     (exercices || []).some(function (x) {
-      if (!x || !x.slug || x.aMenager === true || x.equipement === 'barre') return false;
+      if (!x || !x.slug || x.equipement === 'barre') return false;
       if (x.mesure !== 'charge_reps' && x.mesure !== 'reps') return false;
       if (!estPolyarticulaire({ prim: x.prim || [], sec: x.sec || [], stab: x.stab || [] })) return false;
       r = x.slug;
@@ -14825,8 +14824,7 @@
     var leviers = [];
     var tient = !baisse && !corps;
     if (tient && (lettre === 'A' || lettre === 'C' || lettre === 'D') && c.peuDeTemps !== true) leviers.push('repos');
-    // Me pousser et la force : on protège la charge par le repos, puis par la dégressive ; jamais en Prudent,
-    // jamais sur une zone à ménager.
+    // Me pousser et la force : on protège la charge par le repos, puis par la dégressive ; jamais en Prudent.
     // Lot E, A5 (20/11/2026, MOTEUR §9.39, §14.8, I238) : la dégressive seulement sur une isolation où `degressivePossible` la permet
     // (`c.peutDegressive`, calculé par le plan) ; la 3e branche (la dégressive des haltères polyarticulaires, sans filtre de zone ni de
     // phase) est supprimée : sans dégressive permise, la réaction garde sa phrase, sans levier de poussée.

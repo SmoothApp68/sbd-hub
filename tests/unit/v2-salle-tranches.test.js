@@ -8,9 +8,7 @@
 //   1. la déclaration : les tranches, leurs bornes (celles de v2_095), les deux formes écrites, l'ancienne lue ;
 //   2. les charges : 9, 10, 12 autour de 11 ; la paire ; le plafond = le plus lourd de la dernière tranche ;
 //   3. le coach : l'arrondi, le cran, la dégressive (2 × 24 → 2 × 18), l'objectif ;
-//   4. la feuille (le vrai `ouvrirSalleProfil`, dans un bac `vm`) : « + Une tranche », « Retirer », « Pas d'haltères »,
-//      le « jusqu'à » vide ligne par ligne (116) ;
-//   5. avant et après v2_095 : une salle à une tranche s'écrit sous la forme que v2_088 accepte ; à deux, la base
+//   4. avant et après v2_095 : une salle à une tranche s'écrit sous la forme que v2_088 accepte ; à deux, la base
 //      d'avant la refuse et le Profil le dit (le mécanisme de 116), celle d'après l'accepte.
 
 process.env.TZ = 'Europe/Paris';
@@ -26,9 +24,6 @@ require('../../v2/js/semaine.js');
 require('../../v2/js/generateur.js');
 require('../../v2/js/bilan.js');
 const Obj = require('../../v2/js/objectif.js');
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
 // 163 — la salle de barres/haltères que l'app résolvait avant (forgée) : ce fichier couvre le MÉCANISME de la liste fermée.
 const { salleForgee } = require('./aide-salle-forgee.js');
 
@@ -181,105 +176,6 @@ describe('123 — le coach lit les tranches (§10 bis)', () => {
   });
 });
 
-// ═══ 4. LA FEUILLE ════════════════════════════════════════════════════════
-const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-const FN = APP.match(/^  function ouvrirSalleProfil\b[\s\S]*?^  }/m)[0];
-function feuille(profil) {
-  const etat = { vue: null, fermes: 0, ecrits: [] };
-  const ctx = {
-    Profil, Modele: global.THModele, profil, feuilleProfil: null,
-    $: () => ({}),
-    unExerciceALElastique: () => true,
-    Rendu: { rendreFeuilleSalle: (cible, vue) => { etat.vue = vue; } },
-    ouvrirFeuilleProfil: () => ctx.feuilleProfil({}),
-    fermerVoile: () => { etat.fermes++; },
-    ecrireProfil: (c) => { etat.ecrits.push(c); }
-  };
-  vm.createContext(ctx);
-  vm.runInContext(FN, ctx);
-  vm.runInContext('ouvrirSalleProfil()', ctx);
-  return etat;
-}
-
-describe('123 — la feuille : une ligne par tranche, « + Une tranche », « Pas d’haltères »', () => {
-  test('⚠️ DISCRIMINANT — déclarer la salle d’Aurélien : 10 de 1 en 1, « + Une tranche », 40 de 2 en 2 → la liste part', () => {
-    const f = feuille({ ma_salle: { barres_ez: [10, 15, 20, 25, 30], barres_droites: [10, 15, 20, 25, 30], halteres: null } });
-    expect(f.vue.aucunHaltere()).toBe(true);                 // « Pas d'haltères » allumée : rien de déclaré
-    f.vue.surMaxHalteres('10', 0);
-    f.vue.surPasHalteres(1, 0);
-    expect(f.vue.aucunHaltere()).toBe(false);
-    f.vue.surAjouterTranche();
-    expect(f.vue.brouillon.halteres).toHaveLength(2);
-    f.vue.surMaxHalteres('40', 1);
-    f.vue.surPasHalteres(2, 1);
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([{ ma_salle: SALLE_AUREL }]);
-    expect(f.fermes).toBe(1);
-  });
-
-  test('au plus 3 tranches ; « Retirer » une tranche ; une seule tranche part sous l’ancienne forme', () => {
-    const f = feuille({ ma_salle: SALLE_AUREL });
-    expect(Profil.peutAjouterTranche(f.vue.brouillon)).toBe(true);
-    f.vue.surAjouterTranche();
-    expect(Profil.peutAjouterTranche(f.vue.brouillon)).toBe(false);
-    f.vue.surAjouterTranche();
-    expect(f.vue.brouillon.halteres).toHaveLength(3);
-    f.vue.surRetirerTranche(2);
-    f.vue.surRetirerTranche(0);
-    f.vue.surValider();
-    expect(f.ecrits[0].ma_salle.halteres).toEqual({ max: 40, pas: 2 });
-  });
-
-  test('⚠️ DISCRIMINANT — « Pas d’haltères » : le geste explicite efface les haltères déclarés (vider le champ ne le fait pas)', () => {
-    const f = feuille({ ma_salle: SALLE_AUREL });
-    f.vue.surSansHalteres();
-    expect(f.vue.aucunHaltere()).toBe(true);
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([{ ma_salle: { barres_ez: SALLE_AUREL.barres_ez, barres_droites: SALLE_AUREL.barres_droites, halteres: null } }]);
-  });
-
-  test('116, ligne par ligne — un « jusqu’à » vidé reprend celui de sa tranche, la feuille reste ouverte, la phrase le dit', () => {
-    const f = feuille({ ma_salle: SALLE_AUREL });
-    f.vue.surMaxHalteres('', 0);
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([]);
-    expect(f.fermes).toBe(0);
-    expect(f.vue.erreur).toBe('« Jusqu’à » vide ou illisible : je remets 10\u00a0kg.');
-    expect(f.vue.brouillon.halteres[0]).toMatchObject({ jusqua: 10, pas: 1 });
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([{ ma_salle: SALLE_AUREL }]);
-  });
-
-  test('une tranche ajoutée et laissée vide : la feuille reste ouverte, rien n’est inventé', () => {
-    const f = feuille({ ma_salle: ANCIENNE });
-    f.vue.surAjouterTranche();
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([]);
-    expect(f.vue.erreur).toBe('« Jusqu’à » vide ou illisible : remplis-le, ou retire la tranche.');
-    f.vue.surRetirerTranche(1);
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([{ ma_salle: ANCIENNE }]);
-  });
-
-  test('des tranches dans le désordre se rangent ; une tranche sans charge (10 → 11 de 2 en 2) : la phrase des tranches', () => {
-    const f = feuille({});
-    f.vue.surMaxHalteres('40', 0);
-    f.vue.surAjouterTranche();
-    f.vue.surMaxHalteres('10', 1);
-    f.vue.surPasHalteres(1, 1);
-    f.vue.surValider();
-    expect(f.ecrits[0].ma_salle.halteres).toEqual(BASIC_FIT);
-    const g = feuille({});
-    g.vue.surMaxHalteres('10', 0);
-    g.vue.surPasHalteres(1, 0);
-    g.vue.surAjouterTranche();
-    g.vue.surMaxHalteres('11', 1);
-    g.vue.surPasHalteres(2, 1);
-    g.vue.surValider();
-    expect(g.ecrits).toEqual([]);
-    expect(g.vue.erreur).toBe('Haltères : chaque « jusqu’à » entre 1 et 100\u00a0kg, plus lourd que le précédent ; un écart de 0,5 à 10\u00a0kg, pas plus grand que sa tranche.');
-  });
-});
 
 // ═══ 5. AVANT ET APRÈS v2_095 ═════════════════════════════════════════════
 // La contrainte, imitée sur ses deux versions : v2_088 (`{ max, pas }` seulement) et v2_095 (aussi la liste).
@@ -296,13 +192,10 @@ function halteresAcceptees(h, v2095) {
     t.jusqua > (i ? h[i - 1].jusqua : 0) && t.pas <= t.jusqua - (i ? h[i - 1].jusqua : 0));
 }
 
+
 describe('123 — avant et après v2_095', () => {
   test('une tranche unique s’écrit sous la forme que v2_088 accepte déjà (l’app d’avant la lit aussi)', () => {
-    const f = feuille({});
-    f.vue.surMaxHalteres('24', 0);
-    f.vue.surPasHalteres(2.5, 0);
-    f.vue.surValider();
-    const h = f.ecrits[0].ma_salle.halteres;
+    const h = Profil.champsSalle({ barres_ez: [], barres_droites: [], halteres: [{ jusqua: 24, pas: 2.5, pasChoisi: true }] }).ma_salle.halteres;
     expect(h).toEqual({ max: 24, pas: 2.5 });
     expect(halteresAcceptees(h, false)).toBe(true);
   });

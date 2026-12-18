@@ -37,8 +37,8 @@ describe('221 — la structure d’un bloc Hypertrophie', () => {
   test('sans la case : pas de grosse série', () => {
     expect(M.structureDeBloc(bloc(), SQUAT)).toEqual({ zone: 'hypertrophie', grosse: false, zoneGrosse: null, garde: null });
   });
-  test('défaut : activé en Les deux, désactivé en Muscle', () => {
-    expect(M.grosseSerieParDefaut('les_deux')).toBe(true);
+  test('défaut : désactivé partout (18/12/2026, la grosse série se propose, jamais cochée d’office)', () => {
+    expect(M.grosseSerieParDefaut('les_deux')).toBe(false);
     expect(M.grosseSerieParDefaut('muscle')).toBe(false);
   });
   test('le soulevé reste en Mix, jamais de grosse série', () => {

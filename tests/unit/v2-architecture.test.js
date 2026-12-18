@@ -3761,6 +3761,9 @@ const REGISTRE_ECRITURES = [
   // ── 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (`erreurs_client`) : insertion seule, lignes nettoyées sur l'appareil, plafond serveur.
   { fn: 'ajouterErreursClient', chemin: 'liste-blanche', appelants: ['app.js:envoyerLesErreurs'],
     raison: 'journal d’erreurs de la bêta : notées sur l’appareil (`THErreurs`), envoyées après la connexion hors de la file — une erreur de la file ne doit pas dépendre de la file ; un échec garde tout sur l’appareil' },
+  // ── 18/12/2026 — « ÉCRIRE À L'ÉQUIPE » (`retours_testeurs`) : insertion seule, le texte vient de la personne, plafond serveur.
+  { fn: 'ajouterRetourTesteur', chemin: 'liste-blanche', appelants: ['app.js:ouvrirEcrireALEquipe'],
+    raison: 'retours des testeurs de la bêta : un geste de la personne qui exige le réseau et le dit (« Pas parti : ton texte est gardé »), comme « Signaler » ; le brouillon reste sur l’appareil (`THRetours`) jusqu’à l’envoi réussi' },
   { fn: 'poserLienDuWidget', chemin: 'liste-blanche', appelants: ['app.js:creerLeLienDuWidget'],
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],

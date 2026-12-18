@@ -110,14 +110,6 @@
   var TOLERANCE = 0.5;                    // K : un groupe peut tomber d'une demi-série sous sa plage pour en rendre une autre
   var SERIES_MIN = 2, SERIES_MAX = 4;     // K : une ligne de travail tient entre 2 et 4 séries (3 de base). 12/12 : 5 → 4. Aucune source lue ne fixe un plafond par exercice (Schoenfeld 2016, Pelland 2024 et Henselmans, lus en résumé : rien par exercice) ; 5×10 de mollets a été toléré (Frontiers 2023, n=14) ; au-delà de 4 on AJOUTE une place (mesure : 102 lignes à 5 séries sur 688 → 0, 30 places de plus, 6 écarts de plage de plus sur 330 groupes)
 
-  function squelettesPour(jours) {
-    var G = racine.THGenerateur;
-    var t = G.GABARITS[G.bornerJours(jours)];
-    return t.map(function (rt) {
-      return { nom: rt[0], places: rt[1].map(function (p) { return [p[0], p[1]]; }) };
-    });
-  }
-
   // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` en comptage de composés (`{ compose: true }`, jamais un poids recopié).
   function volumeDeLaSeance(rt, cat) {
     return racine.THSemaine.sommeDesSeries(liste(rt.exercices).map(function (l) { return { exo: cat[l.exercise_slug], n: Number(l.series) || 0 }; }), { compose: true });
@@ -359,7 +351,6 @@
 
   var api = {
     ciblesPour: ciblesPour,
-    squelettesPour: squelettesPour,
     remplir: remplir,
     TOLERANCE: TOLERANCE,
     SERIES_MIN: SERIES_MIN,

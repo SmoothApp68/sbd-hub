@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// PR 4b « création de programme » — `THCibles.squelettesPour` et `THCibles.remplir` : la construction PAR CIBLES de volume, en lecture
+// PR 4b « création de programme » — `THCibles.remplir` : la construction PAR CIBLES de volume, en lecture
 // (Muscle seulement, NON branchée : `generer` et app.js ne l'appellent pas). Le squelette = les places de `GABARITS` sans compte de séries ;
 // `remplir` règle les séries de chaque ligne (et ajoute des places) pour que chaque groupe de muscles tombe dans sa plage.
 //
@@ -31,22 +31,6 @@ const cle = (f) => f.id + '|' + f.texte;
 const bloquants = (prog, e) => C.valider(prog, { catalogue: cat, entree: e, structureDe }, { avecTests: false })
   .filter((f) => f.statut === 'bloquant' && BLOQUANTS.indexOf(f.id) >= 0);
 const groupeVol = (vol, g) => Math.max(...g.muscles.map((m) => vol[m] || 0));
-
-describe('4b — squelettesPour', () => {
-  test('2 à 6 séances, des places (motif, rôle) sans compte de séries, copie indépendante', () => {
-    [2, 3, 4, 5, 6].forEach((j) => {
-      const s = T.squelettesPour(j);
-      expect(s).toHaveLength(j);
-      s.forEach((rt) => { expect(typeof rt.nom).toBe('string'); rt.places.forEach((p) => { expect(p).toHaveLength(2); expect(['P', 'S', 'I', 'T']).toContain(p[1]); }); });
-    });
-    const a = T.squelettesPour(4); a[0].places.pop();
-    expect(T.squelettesPour(4)[0].places.length).toBe(G.GABARITS[4][0][1].length);
-  });
-  test('un nombre de jours hors bornes est borné comme le générateur', () => {
-    expect(T.squelettesPour(9)).toHaveLength(6);
-    expect(T.squelettesPour(1)).toHaveLength(2);
-  });
-});
 
 describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2 priorités', () => {
   const lignes = [];

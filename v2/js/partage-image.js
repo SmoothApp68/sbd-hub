@@ -74,7 +74,7 @@
     var date = dateTexte(e.debut);
     return {
       cle: 'seance',
-      fichier: 'trainhub-seance-' + dateFichier(e.debut) + '.png',
+      fichier: 'trainbase-seance-' + dateFichier(e.debut) + '.png',
       date: date,
       partage: {
         type: 'seance',
@@ -155,7 +155,7 @@
     var date = dateTexte(e.debut);
     return {
       cle: 'record',
-      fichier: 'trainhub-record-' + pourFichier(e.slug || e.nom) + '-' + dateFichier(e.debut) + '.png',
+      fichier: 'trainbase-record-' + pourFichier(e.slug || e.nom) + '-' + dateFichier(e.debut) + '.png',
       date: date,
       partage: {
         type: 'record',

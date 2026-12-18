@@ -2738,6 +2738,8 @@
       // et rôle) et la carte (`Moteur.invitationDEffort`), ou `null`. UNE lecture, `monteeDesEntrees`, relue par les vérificateurs.
       montee: montee, decalage: decalageX,
       invitationEffort: esc.invitationEffort === undefined ? null : esc.invitationEffort,
+      // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc, ou `null`.
+      invitationReculs: esc.invitationReculs === undefined ? null : esc.invitationReculs,
       // 189 — la série de moins en cours, ou `null` : de quoi dire le bandeau et son geste « Revenir à mes séries ».
       serieDeMoins: moinsActive ? serieDeMoinsDuPlan() : null,
       // §9.22 (53-2) — les exercices d'un bloc en cours ce jour-là (I39).
@@ -4804,7 +4806,9 @@
     // 18/12/2026 — la carte « Monter l'effort au fil du bloc » : les blocs LUS de `programme.blocs` (la décharge passée en « Continuer » en est retirée).
     var ef = e.programme && e.programme.effort;
     var invEffort = ef && jour && e.escalier ? Moteur().invitationDEffort(e.programme.blocs, jour, ef.reponses, ef.population) : null;
-    return Object.assign({}, r, { invitation: inv, invitationEffort: invEffort });
+    var rec = e.programme && e.programme.reculs;
+    var invR = rec && jour && e.escalier ? Moteur().invitationDeReculs(d && d.blocs, jour, rec.reponses, rec.candidats) : null;
+    return Object.assign({}, r, { invitation: inv, invitationEffort: invEffort, invitationReculs: invR });
   }
   // 18/12/2026 — LA MONTÉE ACTIVE d'une séance (`Moteur.monteeDuProfil` : un bloc en cours dont la réponse est « monter », profil éligible), ou `null` ; jamais en Édition.
   // Lue sur les ENTRÉES, par le plan et par ses vérificateurs : une seule lecture.

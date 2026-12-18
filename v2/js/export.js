@@ -55,14 +55,14 @@
 
   function jsonComplet(tables, quand) {
     return JSON.stringify({
-      app: 'TrainHub', version: VERSION, exporte_le: new Date(quand || Date.now()).toISOString(), tables: tables || {}
+      app: 'Trainbase', version: VERSION, exporte_le: new Date(quand || Date.now()).toISOString(), tables: tables || {}
     }, null, 1);
   }
 
-  // « trainhub-donnees-2026-11-01.json »
+  // « trainbase-donnees-2026-11-01.json »
   function nomDeFichier(genre, quand) {
     var d = new Date(quand || Date.now()).toISOString().slice(0, 10);
-    return genre === 'csv' ? 'trainhub-seances-' + d + '.csv' : 'trainhub-donnees-' + d + '.json';
+    return genre === 'csv' ? 'trainbase-seances-' + d + '.csv' : 'trainbase-donnees-' + d + '.json';
   }
 
   var api = { csvSeances: csvSeances, jsonComplet: jsonComplet, nomDeFichier: nomDeFichier, champ: champ,

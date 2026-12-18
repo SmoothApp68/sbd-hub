@@ -65,3 +65,36 @@ describe('les gestes du brouillon', () => {
     expect(R.revenirAuxSeriesEgales(exo)).toBeNull();
   });
 });
+
+describe('la carte de l’ouverture du bloc', () => {
+  const prop = () => M.propositionDeReculs(base());
+  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', proposition: prop() });
+  const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
+  test('semaine 1 du bloc, aucune réponse : la carte porte les mots, la reco, le silence ; une barre → « Oui, sur le couché »', () => {
+    const c = M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché')]);
+    expect(c).toMatchObject({ bloc: 'b1', oui: 'Oui, sur le couché', choisir: null, non: 'Garder 3 séries égales' });
+    expect(c.reco).toMatch(/choix courant/);
+    expect(c.silence).toMatch(/prochain bloc/);
+  });
+  test('plusieurs barres : « Choisir les exercices » apparaît', () => {
+    const c = M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché'), cand('squat', 'Le squat')]);
+    expect(c).toMatchObject({ oui: 'Oui, sur ces 2 exercices', choisir: 'Choisir les exercices' });
+  });
+  test('rien après la 1re semaine, rien une fois répondu (oui ou non), rien hors bloc en cours, rien sans candidat', () => {
+    expect(M.invitationDeReculs([bloc], '2026-12-21', {}, [cand('couche', 'Le couché')])).toBeNull();
+    expect(M.invitationDeReculs([bloc], '2026-12-18', { reculs_b1: { r: 'non' } }, [cand('couche', 'Le couché')])).toBeNull();
+    expect(M.invitationDeReculs([Object.assign({}, bloc, { statut: 'termine' })], '2026-12-18', {}, [cand('couche', 'Le couché')])).toBeNull();
+    expect(M.invitationDeReculs([bloc], '2026-12-18', {}, [])).toBeNull();
+  });
+  test('le bloc suivant redemande (la clé est celle du bloc)', () => {
+    const b2 = { id: 'b2', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
+    expect(M.invitationDeReculs([b2], '2026-12-18', { reculs_b1: { r: 'non' } }, [cand('couche', 'Le couché')])).not.toBeNull();
+  });
+  test('la routine : reculsDansLaRoutine réécrit les séries 2 à n de l’exercice choisi, sans toucher les autres', () => {
+    const rt = { exercices: [{ exercise_slug: 'couche', rang: 0, series: trois(4) }, { exercise_slug: 'squat', rang: 1, series: trois(4) }] };
+    const v = R.reculsDansLaRoutine(rt, 'couche', 8);
+    expect(v[0].series.map((s) => s.type_serie)).toEqual(['travail', 'recul', 'recul']);
+    expect(v[1].series.map((s) => s.type_serie)).toEqual(['travail', 'travail', 'travail']);
+    expect(R.reculsDansLaRoutine(rt, 'absent', 8)).toBeNull();
+  });
+});

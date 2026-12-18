@@ -41,11 +41,11 @@ describe('THExport — JSON et nom de fichier', () => {
   test('enveloppe fidèle, tables intactes', () => {
     const t = { sessions: [{ id: 1, titre: 'é' }], sets: [] };
     const o = JSON.parse(E.jsonComplet(t, Date.UTC(2026, 10, 1)));
-    expect(o).toEqual({ app: 'TrainHub', version: 1, exporte_le: '2026-11-01T00:00:00.000Z', tables: t });
+    expect(o).toEqual({ app: 'Trainbase', version: 1, exporte_le: '2026-11-01T00:00:00.000Z', tables: t });
   });
   test('noms', () => {
     const d = Date.UTC(2026, 10, 1, 12);
-    expect(E.nomDeFichier('csv', d)).toBe('trainhub-seances-2026-11-01.csv');
-    expect(E.nomDeFichier('json', d)).toBe('trainhub-donnees-2026-11-01.json');
+    expect(E.nomDeFichier('csv', d)).toBe('trainbase-seances-2026-11-01.csv');
+    expect(E.nomDeFichier('json', d)).toBe('trainbase-donnees-2026-11-01.json');
   });
 });

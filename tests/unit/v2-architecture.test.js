@@ -1872,6 +1872,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'dechargeAMain', lecteurs: ['app.js'],
     raison: 'MOTEUR « Delta du 17/12/2026 — Décharger cette semaine » : une fonction rend l’état et ce que l’écran dit et écrit ' +
       '(la phrase, le bandeau, le pari accepté, le pari d’annulation) ; l’app lit, ne calcule ni n’écrit aucune phrase.' },
+  { notion: 'la carte « séries plus légères » (l’état, les mots, la reco du coach selon le profil, les reps des séries légères)', pr: 'correctif 18/12/2026',
+    module: 'moteur.js', fonction: 'propositionDeReculs', lecteurs: ['app.js'],
+    raison: 'MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent » : une fonction décide qui reçoit la proposition (fiche de spécialité, population) et ' +
+      'écrit ses mots et sa reco ; l’app la lit pour la feuille de l’éditeur de routine et ne calcule rien.' },
   { notion: 'les marches isolées, lues dans les paris (schéma, repli, série de plus, dégressive, remplacement)', pr: '124-U1',
     module: 'moteur.js', fonction: 'marchesDesParis', lecteurs: ['app.js'],
     raison: 'une lecture des lignes `predictions` (module escalier) : les périodes de la série de plus, l’observation et ' +

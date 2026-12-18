@@ -928,6 +928,34 @@
     return renumeroter(exercices);
   }
 
+  // 18/12/2026 (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») — « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS LÉGÈRES » sur UN exercice du
+  // brouillon : la première série de travail reste la grosse série, les suivantes deviennent des `recul` à `repsReculs` reps (la charge n'est jamais écrite ici :
+  // le coach la calcule le jour même, 193-1 et 193-5). `null` : moins de trois séries de travail, ou déjà des reculs. Une copie, toujours.
+  function passerEnReculs(exo, repsReculs) {
+    var M = racine.THModele;
+    if (!exo || !(repsReculs >= 1)) return null;
+    var copie = copieExercice(exo), vues = 0;
+    var travail = copie.series.filter(function (s) { return M.estTravailHorsRecul(s); });
+    if (travail.length < 3 || copie.series.some(function (s) { return M.estRecul(s); })) return null;
+    copie.series = copie.series.map(function (s) {
+      if (!M.estTravailHorsRecul(s)) return s;
+      return ++vues === 1 ? s : Object.assign({}, s, { type_serie: 'recul', reps: repsReculs });
+    });
+    return copie;
+  }
+  // L'inverse (« Revenir à des séries égales ») : chaque recul redevient une série de travail aux reps de la grosse série. `null` : aucun recul.
+  function revenirAuxSeriesEgales(exo) {
+    var M = racine.THModele;
+    if (!exo) return null;
+    var copie = copieExercice(exo);
+    var grosse = copie.series.filter(function (s) { return M.estTravailHorsRecul(s); })[0];
+    if (!grosse || !copie.series.some(function (s) { return M.estRecul(s); })) return null;
+    copie.series = copie.series.map(function (s) {
+      return M.estRecul(s) ? Object.assign({}, s, { type_serie: 'travail', reps: grosse.reps }) : s;
+    });
+    return copie;
+  }
+
   // 16/11/2026 (MOTEUR §9.27 quater) — LE RETRAIT D'UN EXERCICE ENTIER (« la routine apprend de tes gestes ») : l'exercice
   // au slug `slug` quitte la routine ; `report` (facultatif, `{ vers, ajout }`) ajoute `ajout` séries de plus à l'exercice
   // `vers`, chacune une copie de sa dernière série de travail (`ajoutDeSerie` : la même charge). Les supersets se relisent de la nouvelle adjacence (`renumeroter`) : un groupe tombé à un seul exercice se
@@ -2407,6 +2435,8 @@
     ajoutDExercice: ajoutDExercice,
     placeDAjout: placeDAjout,
     ajoutDeSerie: ajoutDeSerie,
+    passerEnReculs: passerEnReculs,
+    revenirAuxSeriesEgales: revenirAuxSeriesEgales,
     retraitDExercice: retraitDExercice,
     roleDansLaRoutine: roleDansLaRoutine,
     signatureDesExercices: signatureDesExercices,

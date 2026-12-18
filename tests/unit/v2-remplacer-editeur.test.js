@@ -139,7 +139,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
+const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
   'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'rendreCatalogue', 'ouvrirCatalogue', 'indiceOuNul',
   // 126 (ES §7 quindecies.11) — le contexte d'ouverture, les options de la recherche, les mentions.
   'contexteCatalogue', 'optionsDuCatalogue', 'slugsDesLignes', 'mentionsExo', 'mesuresDuRemplacement'];
@@ -157,11 +157,13 @@ function bac(options) {
   const o = options || {};
   const journal = { ecritures: 0, voile: 0, ferme: 0, rendus: 0, sauves: 0, catalogue: 0 };
   const ctx = {
+    // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
+    Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null },
     Routines, Seance, Modele,
     local: { exercices: o.catalogue || CATALOGUE, alias: [] },
     profil: { materiel: o.equipements ? 'banc' : null },
     // 60-1 — le matériel du profil RANGE les frères (`horsDuMateriel`) : `o.equipements` le pose.
-    Profil: { equipementsDe: () => o.equipements || null,
+    Profil: { estDebutant: () => false, plus65DuProfil: () => false, equipementsDe: () => o.equipements || null,
               estHorsMateriel: (eq, autorises) => autorises.indexOf(eq) < 0,
               // 190 — « hors de ma salle » : la vraie règle (le matériel, puis la barre de traction).
               sansBarreDeTraction: () => !!o.sansBarre, estHorsDeMaSalle: (slug, fiche, autorises, sans) => (!!autorises && !!fiche && autorises.indexOf(fiche.equipement) < 0) ||

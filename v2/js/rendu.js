@@ -6550,6 +6550,28 @@
   // 193-3 (maquette de l'ondulation, écrans 1 et 4) — LE CHOIX DE LA ZONE D'UNE LIGNE DE ROUTINE : « Automatique » (le coach la lit dans
   // tes séances, comme avant) et les cinq zones. `vue` : { titre, sous, aide, zones, choisie (clé ou null), surChoix(clé | null),
   // surFermer }. La même table de zones que la feuille de zone : aucune seconde liste.
+  // 18/12/2026 (maquette validée, écran 1) — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS LÉGÈRES ? ». `vue` : la proposition de `Moteur.propositionDeReculs`
+  // (titre, phrase, detail, reco du coach selon le profil, aucunGain, oui, non, retour) + `nom`, `surOui`, `surNon`, `surRetour`. Rien ne s'écrit avant « Oui ».
+  function rendreFeuilleReculs(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    if (vue.nom) cible.appendChild(el('div', 'feuille-sous', vue.nom));
+    cible.appendChild(el('p', 'reculs-phrase', vue.phrase));
+    if (vue.detail) cible.appendChild(el('p', 'feuille-aide', vue.detail));
+    var reco = el('p', 'reculs-reco');
+    reco.appendChild(el('b', '', 'Ce que je te conseille : '));
+    reco.appendChild(document.createTextNode(vue.reco));
+    cible.appendChild(reco);
+    cible.appendChild(el('p', 'feuille-aide', vue.aucunGain));
+    if (vue.etat === 'propose') {
+      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', vue.surOui); cible.appendChild(oui);
+      var non = el('button', 'btn-secondaire reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
+    } else {
+      var retour = el('button', 'btn-secondaire reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
+    }
+    return cible;
+  }
+
   function rendreFeuilleZoneRoutine(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre || 'Zone de cet exercice'));
@@ -9328,6 +9350,8 @@
     if (vue.surRemplacer) entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
     // 60-4 (ES §7 quindecies.9) — à côté de « Remplacer » : refuser l'exercice, c'est le dire une fois.
     if (vue.surNeVeuxPas) entreeMenu(menu, 'Je n\u2019en veux pas', { surClic: vue.surNeVeuxPas });
+    // 18/12/2026 — « Séries plus légères » : seulement sur une barre que la fiche de spécialité permet (`Moteur.propositionDeReculs`).
+    if (vue.surReculs) entreeMenu(menu, 'Séries plus légères', { classe: 'menu-reculs', surClic: vue.surReculs });
     entreeMenu(menu, 'Grouper avec le suivant',
       { surClic: vue.surGrouper, desactive: !vue.peutGrouper });
     entreeMenu(menu, 'Dégrouper',
@@ -12586,6 +12610,7 @@
     rendreProchaineSeance: rendreProchaineSeance,
     rendreRelecture: rendreRelecture,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
+    rendreFeuilleReculs: rendreFeuilleReculs,
     champChrono: champChrono,
     rendreResultatsExo: rendreResultatsExo,
     rendreSuggestionsExo: rendreSuggestionsExo,

@@ -2281,7 +2281,7 @@
     }
     var dejaTravaille = miens.some(function (m) { return travailles[m] === true; });
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit en plus : l'exercice (isolation, poids du corps), la séance (objectif,
-    // « peu de temps », zone à ménager) et l'historique (max estimé, séances où la personne a ajouté ses chauffes).
+    // « peu de temps ») et l'historique (max estimé, séances où la personne a ajouté ses chauffes).
     var c = ctx || {};
     var M = Moteur();
     return {
@@ -2445,7 +2445,7 @@
   // Pure : mêmes entrées, même plan ; les entrées ne sont jamais modifiées.
   // ── 197 (MOTEUR §9.36) — LA PUISSANCE DES 65 ANS ET PLUS, posée par le plan ──────────────────────────────────────────────────────────
   // « Monte vite, descends en contrôlant » sur UN polyarticulaire léger de la séance (le premier dans l'ordre : `Moteur.exerciceDePuissance`), jamais
-  // une barre, jamais un exercice qui charge une zone à ménager ou une douleur récente. `e.plus65` : `true` seulement (inconnu ou faux : rien).
+  // une barre. `e.plus65` : `true` seulement (inconnu ou faux : rien).
   // Le plan se tait en Édition et en « Juste un carnet ». L'écran lit `plan.puissance` ; il ne choisit rien.
   function puissanceDuPlan(e, seance, exos, intentionProfil) {
     var M = Moteur();
@@ -9176,7 +9176,7 @@
   // I110 à I112 (MOTEUR §9.36, 197) — LA PUISSANCE DES 65 ANS ET PLUS :
   //   · I110 — la puissance ne paraît que si l'âge est connu et de 65 ans ou plus (`entrees.plus65 === true`), jamais en Édition ni en « Juste un
   //     carnet » ; jamais deux exercices ; la phrase est celle du moteur ;
-  //   · I111 — l'exercice est dans la séance, polyarticulaire, léger (jamais une barre), mesuré en reps, hors zone à ménager et douleur récente ;
+  //   · I111 — l'exercice est dans la séance, polyarticulaire, léger (jamais une barre), mesuré en reps ;
   //   · I112 — aucune promesse médicale dans la phrase ni dans son « pourquoi » (guérir, soigner, prévenir une maladie, ostéoporose, diabète).
   function verifierForme(plan, entrees, erreurs) {
     var M = Moteur(), e = entrees || {}, pu = plan && plan.puissance;
@@ -9356,12 +9356,11 @@
   }
 
   // I125 à I128 (237, MOTEUR §9.41) — les chauffes proposées par le coach.
-  //   I125 : aucune proposition hors des trois conditions (le premier exercice du muscle au-dessus de 60 % du max estimé connu, une zone
-  //          à ménager, l'objectif Forme) ;
+  //   I125 : aucune proposition hors des trois conditions (le premier exercice du muscle au-dessus de 60 % du max estimé connu, l'objectif Forme) ;
   //   I126 : les charges montent, aucune n'atteint la charge de travail, la dernière ne dépasse pas 90 % de la charge de travail ;
   //   I127 : « J'ai peu de temps » sur un exercice qui n'est ni une isolation ni au poids du corps (barre ou non) : exactement une chauffe ;
   //   I128 : en silence (deux « Non merci » depuis moins de 4 semaines) aucune proposition ; un ajout automatique expose toujours « Annuler ».
-  //   I141 (253-X1) : aucune proposition sur une isolation dont un muscle primaire a déjà été travaillé par un exercice précédent (sauf zone à ménager).
+  //   I141 (253-X1) : aucune proposition sur une isolation dont un muscle primaire a déjà été travaillé par un exercice précédent.
   function verifierChauffesProposees(plan, entrees, erreurs) {
     var e = entrees || {}, M = Moteur();
     var exos = (e.seance && e.seance.exercices) || [], cat = e.catalogue || {};

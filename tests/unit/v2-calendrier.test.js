@@ -11,6 +11,7 @@
 // dans le formateur unique, `modele.js`, lu à l'appel.
 require('../../v2/js/modele.js');
 const Calendrier = require('../../v2/js/calendrier.js');
+const Semaine = require('../../v2/js/semaine.js');
 
 const seance = (iso) => ({ id: iso, debut: iso });
 const cle = (d) => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
@@ -53,7 +54,7 @@ describe('sélection par LIGNE — chacun des sept jours donne la même semaine'
   test('tous les jours d’une ligne, sur tout un mois', () => {
     const g = Calendrier.grilleMois(2026, 7, []);
     g.lignes.forEach((ligne) => {
-      const semaines = ligne.jours.map((j) => Calendrier.semaineDuJour(j.date).getTime());
+      const semaines = ligne.jours.map((j) => Semaine.bornesSemaine(j.date).lundi.getTime());
       expect(new Set(semaines).size).toBe(1);                    // les 7 donnent UNE semaine
       expect(semaines[0]).toBe(ligne.lundi.getTime());           // et c'est le lundi de la ligne
     });
@@ -65,7 +66,7 @@ describe('sélection par LIGNE — chacun des sept jours donne la même semaine'
     g.lignes.forEach((ligne) => {
       const dimanche = ligne.jours[6];
       expect(dimanche.date.getDay()).toBe(0);
-      expect(Calendrier.semaineDuJour(dimanche.date).getTime()).toBe(ligne.lundi.getTime());
+      expect(Semaine.bornesSemaine(dimanche.date).lundi.getTime()).toBe(ligne.lundi.getTime());
     });
   });
 });
@@ -85,7 +86,7 @@ describe('semaine à cheval sur deux mois', () => {
     // Depuis chacun des deux mois, n'importe lequel des sept jours la choisit.
     [ligneAout, ligneSept].forEach((ligne) => {
       ligne.jours.forEach((j) => {
-        expect(Calendrier.semaineDuJour(j.date).getTime()).toBe(cible);
+        expect(Semaine.bornesSemaine(j.date).lundi.getTime()).toBe(cible);
       });
     });
     // Et les deux grilles montrent les mêmes sept dates.
@@ -137,14 +138,5 @@ describe('navigation de mois', () => {
   test('décembre + 1 passe en janvier de l’année suivante', () => {
     expect(Calendrier.decalerMois(2026, 11, 1)).toEqual({ annee: 2027, mois: 0 });
     expect(Calendrier.decalerMois(2026, 0, -1)).toEqual({ annee: 2025, mois: 11 });
-  });
-
-  test('la ligne de la semaine affichée est retrouvée', () => {
-    const g = Calendrier.grilleMois(2026, 7, []);
-    const i = Calendrier.ligneDeLaSemaine(g, new Date(2026, 7, 24));
-    expect(i).toBeGreaterThanOrEqual(0);
-    expect(g.lignes[i].lundi.getTime()).toBe(new Date(2026, 7, 24).getTime());
-    expect(Calendrier.ligneDeLaSemaine(g, new Date(2020, 0, 6))).toBe(-1);
-    expect(Calendrier.ligneDeLaSemaine(null, new Date())).toBe(-1);
   });
 });

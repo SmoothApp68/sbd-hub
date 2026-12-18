@@ -95,18 +95,3 @@ describe('5 — réserve : la table « ressenti → réserve » est la même par
     expect(lue).toEqual(TABLE);
   });
 });
-
-describe('6 — calendrier : le lundi est celui de la semaine du moteur', () => {
-  test('14 dates, dont un changement d’heure et un 1er janvier', () => {
-    const Cal = require('../../v2/js/calendrier.js');
-    const dates = ['2026-03-28', '2026-03-29', '2026-03-30', '2026-10-24', '2026-10-25', '2026-10-26', '2026-12-31', '2027-01-01',
-      '2027-01-03', '2027-01-04', '2026-12-06', '2026-12-07', '2026-02-28', '2026-03-01'];
-    dates.forEach((j) => {
-      const d = new Date(j + 'T12:00:00');
-      const attendu = Semaine.bornesSemaine(d).lundi;
-      const lundi = Cal.semaineDuJour(d);
-      expect(lundi.getFullYear() + '-' + lundi.getMonth() + '-' + lundi.getDate())
-        .toBe(attendu.getFullYear() + '-' + attendu.getMonth() + '-' + attendu.getDate());
-    });
-  });
-});

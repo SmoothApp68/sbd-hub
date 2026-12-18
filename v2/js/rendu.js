@@ -92,32 +92,6 @@
     return exos + ' · ' + r.nbSeriesTravail + ' série' + (r.nbSeriesTravail > 1 ? 's' : '') + ' de travail';
   }
 
-  function rendreListeSeances(cible, resumes, surChoix) {
-    vider(cible);
-    if (!resumes.length) {
-      cible.appendChild(el('p', 'vide', 'Aucune séance sur ce compte.'));
-      return;
-    }
-    resumes.forEach(function (r) {
-      // Une sortie garde sa place dans la liste — elle fait partie de
-      // l'entraînement — mais sur une carte compacte d'une seule ligne.
-      var carte = el('button', r.estSortie ? 'seance sortie' : 'seance');
-      carte.type = 'button';
-
-      var haut = el('div', 'seance-haut');
-      haut.appendChild(el('span', 'seance-titre', r.titre));
-      haut.appendChild(el('span', 'seance-date', dateCourte(r.debut)));
-      carte.appendChild(haut);
-
-      var res = metaDeSeance(r);
-      if (res) carte.appendChild(el('div', 'seance-meta', res));
-      if (!r.estSortie && r.salle) carte.appendChild(el('div', 'seance-salle', r.salle));
-
-      carte.addEventListener('click', function () { surChoix(r.id); });
-      cible.appendChild(carte);
-    });
-  }
-
   // Le menu d'une séance de la liste. Les mêmes trois gestes que le détail, au
   // même endroit du même ordre — on ne réapprend pas un menu d'un écran à
   // l'autre. « Partager » n'y est pas : c'est du social, et il vient en dernier.
@@ -1712,9 +1686,7 @@
         var haut = el('div', 'seance-haut');
         haut.appendChild(el('span', 'seance-titre', r.titre));
         carte.appendChild(haut);
-        // `de travail` — le qualificatif que le jumeau `rendreListeSeances`
-        // porte encore et que celui-ci avait perdu (audit, C1) : une fonction
-        // pour les deux depuis 133 (`metaDeSeance`).
+        // `de travail` — le qualificatif de `metaDeSeance`, la fonction unique de la ligne d'une séance (133).
         var meta = r.incomplet ? 'séries pas encore reçues' : metaDeSeance(r);
         // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`, dans
         // UN élément à côté de la ligne « N exercices · N séries de travail » (qui garde son texte : la carte et la barre disent le même nombre).
@@ -12497,7 +12469,7 @@
     signe: signe,
     rendreJours: rendreJours,
     resumeSortie: resumeSortie,
-    rendreListeSeances: rendreListeSeances,
+    metaDeSeance: metaDeSeance,
     rendreBloc: rendreBloc,
     rendreDetail: rendreDetail,
     rendrePageExercice: rendrePageExercice,
@@ -12653,7 +12625,7 @@
     signe: signe,
     rendreJours: rendreJours,
     resumeSortie: resumeSortie,
-    rendreListeSeances: rendreListeSeances,
+    metaDeSeance: metaDeSeance,
     rendreBloc: rendreBloc,
     rendreDetail: rendreDetail,
     rendrePageExercice: rendrePageExercice,

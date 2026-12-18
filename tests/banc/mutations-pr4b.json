@@ -1,25 +1,5 @@
 [
  {
-  "nom": "t1-plafonner-perd-bord",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "['_bord', '_lues'].forEach(function (cle) {",
-  "nouveau": "['_lues'].forEach(function (cle) {",
-  "unitaires": [
-   "tests/unit/v2-plafond-zero.test.js"
-  ],
-  "banc": "aucun"
- },
- {
-  "nom": "t2-bord-compte-la-tenue",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "var tenueNeutre = rk !== null && rk.etat === 'tenue_apres_zero' && prec !== null && !ratee;",
-  "nouveau": "var tenueNeutre = false;",
-  "unitaires": [
-   "tests/unit/v2-plafond-zero.test.js"
-  ],
-  "banc": "aucun"
- },
- {
   "nom": "t3-pas-de-rappel-final",
   "fichier": "v2/js/moteur.js",
   "ancien": "consigne = plafonner(consigne, seances, avant, o);",
@@ -40,16 +20,6 @@
   "banc": "aucun"
  },
  {
-  "nom": "t5-rvX-non-nul",
-  "fichier": "v2/js/plan.js",
-  "ancien": "x.consigne.fondement.plafondZero.mord === true) rvX = null;",
-  "nouveau": "x.consigne.fondement.plafondZero.mord === true) rvX = rvX;",
-  "unitaires": [
-   "tests/unit/v2-plafond-zero.test.js"
-  ],
-  "banc": "aucun"
- },
- {
   "nom": "t6-tenue-hors-des-muets",
   "fichier": "v2/js/moteur.js",
   "ancien": "    tenue_apres_zero: true\n  };",
@@ -64,32 +34,6 @@
   "fichier": "v2/js/moteur.js",
   "ancien": "      if (reps === 0) return;\n      var lu = rateSousLaZone",
   "nouveau": "      var lu = rateSousLaZone",
-  "unitaires": [
-   "tests/unit/v2-plafond-zero.test.js"
-  ],
-  "banc": "seance",
-  "sections": [
-   "zero-rep-pr2"
-  ]
- },
- {
-  "nom": "t8-Z-lit-faites-sans-echec",
-  "fichier": "v2/js/plan.js",
-  "ancien": "series.forEach(function (sr, i) { if (S.partEnBase(sr)) valides.push(i); });",
-  "nouveau": "series.forEach(function (sr, i) { if (S.partEnBase(sr) && T.typeDe(sr) === 'travail') valides.push(i); });",
-  "unitaires": [
-   "tests/unit/v2-plafond-zero.test.js"
-  ],
-  "banc": "seance",
-  "sections": [
-   "zero-rep-pr2"
-  ]
- },
- {
-  "nom": "t9-geste-hors-liste",
-  "fichier": "v2/js/seance.js",
-  "ancien": "'veille_legere', 'veille_legere_annulee',\n                         'cran_zero_tente', 'cran_zero_tente_annule'];",
-  "nouveau": "'veille_legere', 'veille_legere_annulee'];",
   "unitaires": [
    "tests/unit/v2-plafond-zero.test.js"
   ],

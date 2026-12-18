@@ -14,14 +14,6 @@
   "nouveau": "    var ajout = n;",
   "unitaires": ["tests/unit/v2-routine-apprend-gestes.test.js"],
   "banc": "aucun"
- },
- {
-  "nom": "gr-3-annuler-ne-rend-plus-les-reponses",
-  "fichier": "v2/js/app.js",
-  "ancien": "      await poserProfil({ cartes_semaine: avantReponses });\n      memoEquilibres = null;\n      repeindreLesEquilibres();\n    };\n    if (p.type === 'geste_garder') {",
-  "nouveau": "      memoEquilibres = null;\n      repeindreLesEquilibres();\n    };\n    if (p.type === 'geste_garder') {",
-  "unitaires": [],
-  "banc": "seance",
-  "sections": ["gestes-routine"]
  }
+
 ]

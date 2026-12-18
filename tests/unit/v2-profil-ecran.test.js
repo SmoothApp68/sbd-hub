@@ -107,9 +107,9 @@ describe('test 6 — profil vide : tous les champs « à renseigner »', () => {
   // l'écran ne doit pas les montrer pour autant.
   const NEUF = {
     username: null, bio: '', sexe: 'non_precise', taille_cm: null,
-    date_naissance: null, mode_entrainement: 'musculation', unites: 'kg',
+    date_naissance: null,
     anciennete: null, intention: 'progresser', materiel: null,
-    niveau_declare: null, seances_par_semaine: null, jours_vises: null,
+    seances_par_semaine: null,
     duree_seance_min: null, onboarding_completed: false
   };
 
@@ -146,9 +146,8 @@ describe('test 6 — profil vide : tous les champs « à renseigner »', () => {
   test('un profil PLEIN n’affiche plus aucun « à renseigner »', () => {
     const plein = Object.assign({}, NEUF, {
       taille_cm: 182, date_naissance: '1998-03-12', materiel: 'salle_complete',
-      anciennete: '3_a_5_ans', niveau_declare: 'avance', sexe: 'homme',
-      mode_entrainement: 'powerbuilding', seances_par_semaine: 5,
-      jours_vises: ['lun', 'mar', 'jeu', 'ven', 'sam'], duree_seance_min: 90,
+      anciennete: '3_a_5_ans', sexe: 'homme',
+      seances_par_semaine: 5, duree_seance_min: 90,
       onboarding_completed: true
     });
     const c = cible();
@@ -398,8 +397,8 @@ describe('la feuille de choix', () => {
     expect(choisi).toBe('salle_complete');
   });
 
-  // ⚠️ « Effacer » N'EST OFFERT QUE SUR UNE COLONNE QUI ACCEPTE NULL. `sexe`,
-  // `mode_entrainement` et `unites` sont NOT NULL : le proposer promettrait une
+  // ⚠️ « Effacer » N'EST OFFERT QUE SUR UNE COLONNE QUI ACCEPTE NULL. `sexe`
+  // est NOT NULL : le proposer promettrait une
   // écriture que Postgres refuserait en 23502.
   test('« Effacer » n’apparaît que quand la colonne accepte NULL', () => {
     const avec = cible();
@@ -591,9 +590,9 @@ describe('l’écran d’entrée : un écran, deux modes', () => {
 describe('48b-4 — le réglage de rythme, dans Profil', () => {
   const BASE = {
     username: 'aurel_br', bio: '', sexe: 'homme', taille_cm: 182,
-    date_naissance: '1998-01-01', mode_entrainement: 'musculation', unites: 'kg',
+    date_naissance: '1998-01-01',
     anciennete: '5_ans_plus', intention: 'progresser', materiel: 'salle',
-    niveau_declare: 'avance', seances_par_semaine: 5, jours_vises: null,
+    seances_par_semaine: 5,
     duree_seance_min: 90, onboarding_completed: true
   };
   const avec = (o) => Object.assign({}, BASE, o);

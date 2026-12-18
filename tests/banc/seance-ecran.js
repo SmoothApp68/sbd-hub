@@ -551,9 +551,9 @@ const ROUTINE_TERRE_LIBRE = {
 // pour ses scénarios), et il vaut `null` à la création d'un profil neuf.
 const PROFIL_BANC = {
   id: 'u-banc', username: 'banc', bio: null, sexe: null, taille_cm: null,
-  date_naissance: null, mode_entrainement: null, unites: null, anciennete: null,
+  date_naissance: null, anciennete: null,
   intention: 'progresser', rythme_progression: 'normal', materiel: null,
-  niveau_declare: null, seances_par_semaine: null, jours_vises: null,
+  seances_par_semaine: null,
   duree_seance_min: null, onboarding_completed: true,
   // 64B (`v2_068`) — l'interrupteur du jeu : NOT NULL DEFAULT true.
   jeu_actif: true,
@@ -30682,7 +30682,7 @@ const SETS_IMPORTES = [
     // Le profil ENTIER est celui du banc (`PROFIL_BANC`), pas celui qu'une section d'avant a laissé (ancienneté « moins d'un an » : le
     // débutant ne stagne pas comme les autres ; zones à ménager, salle, objectif, phase…) ; on n'y pose que ce dont la section a besoin.
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { seances_par_semaine: 4, duree_seance_min: 90, rythme_progression: 'normal',
-      intention: 'progresser', phase: 'maintien', phase_depuis: null, cartes_semaine: null, priorites: null, jours_vises: null });
+      intention: 'progresser', phase: 'maintien', phase_depuis: null, cartes_semaine: null, priorites: null });
     const lire1882 = () => page.evaluate(() => {
       const sec = document.querySelector('#parcours [data-equilibres]');
       const cartes = Array.from(document.querySelectorAll('#parcours [data-equilibre]')).map((c) => ({
@@ -30821,7 +30821,7 @@ const SETS_IMPORTES = [
       muscles_primaires: ['quadriceps', 'fessiers'], muscles_secondaires: ['adducteurs', 'bas_du_dos'], schema_mouvement: 'accroupir' });
     const profilAvant193 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'franc', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     const ligne193 = (id, rang, kg, reps, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rm193-sq',
       charge_kg: kg, reps, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
@@ -30941,7 +30941,7 @@ const SETS_IMPORTES = [
       muscles_primaires: ['biceps'], muscles_secondaires: [], schema_mouvement: 'tirer' });
     const profilAvant236 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     const ligne236 = (id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rt236-curl',
       charge_kg: 20, reps: 12, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
@@ -31041,7 +31041,7 @@ const SETS_IMPORTES = [
       muscles_primaires: ['biceps'], muscles_secondaires: [], schema_mouvement: 'tirer' });
     const profilAvantP1 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     const lignePlus1 = (id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: 'rtp1-curl',
       charge_kg: 20, reps: 12, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
@@ -31149,7 +31149,7 @@ const SETS_IMPORTES = [
       equipement: 'barre', muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser' }));
     const profilAvant251 = Object.assign({}, base.profiles[0]);
     const profil251 = (reglage) => Object.assign({}, PROFIL_BANC, { rythme_progression: reglage, intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null, objectif: 'muscle', ma_salle: { plus_petit_disque: 1.25 } });
+      cartes_semaine: null, priorites: null, objectif: 'muscle', ma_salle: { plus_petit_disque: 1.25 } });
     base.profiles[0] = profil251('normal');
     const ligne251 = (slug, id, rang, debut) => ({ id, session_id: id.replace(/-\d-s\d+$/, ''), user_id: 'u-banc', exercise_slug: slug,
       charge_kg: 107.5, reps: 5, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
@@ -31286,7 +31286,7 @@ const SETS_IMPORTES = [
       muscles_stabilisateurs: ['bas_du_dos'], schema_mouvement: 'squat' }));
     const profilAvant237 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     const ligne237 = (slug, id, rang, debut) => ({ id, session_id: id.replace(/-s\d+$/, ''), user_id: 'u-banc', exercise_slug: slug,
       charge_kg: 100, reps: 5, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
@@ -31492,7 +31492,7 @@ const SETS_IMPORTES = [
       muscles_primaires: ['quadriceps', 'fessiers'], muscles_secondaires: ['adducteurs', 'bas_du_dos'], schema_mouvement: 'accroupir' });
     const profilAvant242 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null, notes_exercices: {} });
+      cartes_semaine: null, priorites: null, notes_exercices: {} });
     for (let w = 1; w <= 6; w++) {
       const id = 'nu242-' + w;
       const debut = ilYa((7 * w + 1) * 86400000, t242).toISOString();
@@ -31636,7 +31636,7 @@ const SETS_IMPORTES = [
     base.sessions = []; base.sets = []; base.predictions = []; base.objectifs = [];
     const profilAvant245 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null, notes_exercices: {} });
+      cartes_semaine: null, priorites: null, notes_exercices: {} });
     const rendreLesBlocs245 = await retirerBlocsDeLAppareil();
     const t245 = Date.now();
     const nb245 = (x) => JSON.stringify(x === undefined ? null : x);
@@ -32373,7 +32373,7 @@ const SETS_IMPORTES = [
       muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps', 'epaules_anterieures'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' });
     const profilAvant2 = Object.assign({}, base.profiles[0]);
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     const lire2 = () => page.evaluate(() => {
       const x = window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan && window.THPlan.dernier.plan.exercices.filter((q) => q.slug === 'sc2-dc')[0];
       return x ? { sansCoach: x.sansCoach === true, douleur: x.douleur === true, calage: !!x.calage, consigne: !!x.consigne, proposition: !!x.proposition,
@@ -32475,7 +32475,7 @@ const SETS_IMPORTES = [
     CATALOGUE.push({ slug: SDT, nom: NOM_SDT, mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
       muscles_primaires: ['ischio_jambiers'], muscles_secondaires: ['fessiers', 'lombaires'], muscles_stabilisateurs: [], schema_mouvement: 'charniere' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     // Une séance passée : `[jours, [[kg, reps]…]]`.
     const poserST = (slug, id, jours, series) => {
       const debut = ilYa(jours * 86400000, tST).toISOString();
@@ -32751,7 +32751,7 @@ const SETS_IMPORTES = [
     CATALOGUE.push({ slug: CU, nom: 'Curl RC (Haltères)', mesure: 'charge_reps', charge: 'externe', equipement: 'haltere',
       muscles_primaires: ['biceps'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'tirer' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     ROUTINES.push({ id: 'r-rc', nom: 'Repos RC', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
       routine_exercises: [[SQ, null, 5], [CU, 60, 12]].map(([slug, repos, reps], k) => ({ id: 're-rc-' + k, routine_id: 'r-rc', exercise_slug: slug, rang: k,
         zone: null, repos_cible_s: repos, groupe_superset: null, note: null,
@@ -32858,7 +32858,7 @@ const SETS_IMPORTES = [
     CATALOGUE.push({ slug: 'ae-squat', nom: 'Squat AE (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
       muscles_primaires: ['quadriceps'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'squat' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     const EXOS_AE = { 'r-ae-h': [['ae-dev', 3]], 'r-ae-b': [['ae-squat', 4], ['ae-dev', 2]] };
     [['r-ae-h', 'Haut AE', 1], ['r-ae-b', 'Bas AE', 2]].forEach(([rid, nom, rang0]) => {
       ROUTINES.push({ id: rid, nom, note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
@@ -32935,7 +32935,7 @@ const SETS_IMPORTES = [
     CATALOGUE.push({ slug: 'ok-dev', nom: 'Développé OK (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
       muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     ROUTINES.push({ id: 'r-ok', nom: 'Entrée OK', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
       routine_exercises: [{ id: 're-ok-0', routine_id: 'r-ok', exercise_slug: 'ok-dev', rang: 0, zone: null, repos_cible_s: 90, groupe_superset: null, note: null,
         routine_sets: progr(3, 8) }] });
@@ -33005,7 +33005,7 @@ const SETS_IMPORTES = [
       { slug: 'tc-dev', nom: 'Développé Compté (Haltères)', mesure: 'charge_reps', charge: 'externe', equipement: 'halteres',
         muscles_primaires: ['epaules'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'pousser_vertical' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
-      cartes_semaine: null, priorites: null, jours_vises: null });
+      cartes_semaine: null, priorites: null });
     // La tête a le repos le PLUS LONG (120 s contre 60 s) : une tête qui garderait le sien armerait le minuteur au milieu du tour.
     ROUTINES.push({ id: 'r-tc', nom: 'Touchers', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
       routine_exercises: [

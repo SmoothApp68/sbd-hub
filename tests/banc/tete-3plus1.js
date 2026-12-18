@@ -92,7 +92,7 @@ function historique(n, slugs, prog) {
 }
 const r3 = (kg, reps, res) => [[kg, reps, res], [kg, reps, res], [kg, reps, res]];
 const PROFIL = { id: U, username: 'tete', onboarding_completed: true, intention: 'progresser', rythme_progression: 'normal', objectif: 'les_deux',
-  questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans', niveau_declare: 'avance' };
+  questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans' };
 const HAUT_A = [
   { slug: 'developpe-couche', series: 3, reps: 10, repos: 180 },
   { slug: 'developpe-militaire', series: 3, reps: 10, repos: 150 },

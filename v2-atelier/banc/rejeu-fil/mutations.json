@@ -212,8 +212,8 @@
  {
   "nom": "f2a — fiche : les_deux.blocs.premier lourd → mix",
   "fichier": "modele.js",
-  "ancien": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: true",
-  "nouveau": "menu: 'complet', premier: 'mix', suivant: 'intensifier', grosseParDefaut: true"
+  "ancien": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false",
+  "nouveau": "menu: 'complet', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false"
  },
  {
   "nom": "f2b — fiche : muscle.blocs.suivant alterner → intensifier",
@@ -222,10 +222,10 @@
   "nouveau": "suivant: 'intensifier'"
  },
  {
-  "nom": "f2c — fiche : les_deux.blocs.grosseParDefaut → non",
+  "nom": "f2c — fiche : les_deux.blocs.grosseParDefaut → oui (18/12/2026 : jamais cochée d’office)",
   "fichier": "modele.js",
-  "ancien": "suivant: 'intensifier', grosseParDefaut: true",
-  "nouveau": "suivant: 'intensifier', grosseParDefaut: false"
+  "ancien": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false",
+  "nouveau": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: true"
  },
  {
   "nom": "f3a — fiche : les_deux.seance.proteger.barre charge → volume",

@@ -166,9 +166,9 @@ const ALIAS_COMMUNS = [
                  // quelle implémentation, y compris d'une qui ne le crée jamais.
                  profil: { id: 'u-banc', username: 'banc', bio: '',
                    sexe: 'non_precise', taille_cm: null, date_naissance: null,
-                   mode_entrainement: 'musculation', unites: 'kg', anciennete: null,
-                   intention: 'progresser', materiel: null, niveau_declare: null,
-                   seances_par_semaine: null, jours_vises: null,
+                   anciennete: null,
+                   intention: 'progresser', materiel: null,
+                   seances_par_semaine: null,
                    duree_seance_min: null, onboarding_completed: true,
                    questionnaire_fait_le: '2026-10-01T09:00:00.000Z', objectif: null,
                    objectif_depuis: null, priorites: null, temps_reponse: null,
@@ -178,12 +178,9 @@ const ALIAS_COMMUNS = [
   // lieu de « entretien » monterait vert ici pour rendre 23514 sur l'appareil.
   const CHECKS_PROFIL = {
     sexe: ['homme', 'femme', 'non_precise'],
-    mode_entrainement: ['bien_etre', 'musculation', 'powerbuilding', 'powerlifting', 'calisthenics'],
-    unites: ['kg', 'lb'],
     intention: ['progresser', 'entretien'],
     materiel: ['salle_complete', 'salle_basique', 'maison_equipee', 'maison_minimal', 'poids_du_corps'],
     anciennete: ['moins_1_an', '1_a_3_ans', '3_a_5_ans', 'plus_5_ans'],
-    niveau_declare: ['debutant', 'intermediaire', 'avance', 'expert'],
     // 60-2a (`v2_065`, valeurs relevées par Claude.ai le 07/10/2026).
     objectif: ['force', 'muscle', 'les_deux', 'forme', 'calisthenie'],   // v2_125 (195)
     temps_reponse: ['max', 'marge', 'moins', 'varie'],
@@ -194,8 +191,8 @@ const ALIAS_COMMUNS = [
       const v = l[col];
       if (v === undefined) continue;
       if (v === null) {
-        // Les quatre NOT NULL refusent le null ; les trois autres l'acceptent.
-        if (['sexe', 'mode_entrainement', 'unites', 'intention'].indexOf(col) >= 0) {
+        // Les deux NOT NULL refusent le null ; les autres l'acceptent.
+        if (['sexe', 'intention'].indexOf(col) >= 0) {
           return 'profiles.' + col + ' NOT NULL';
         }
         continue;
@@ -505,9 +502,9 @@ const ALIAS_COMMUNS = [
       if (mauvais) return refuserSi(l, mauvais);
       // `upsert` sur la clé primaire : on fusionne, comme Postgres.
       const defauts = { username: null, bio: '', sexe: 'non_precise', taille_cm: null,
-        date_naissance: null, mode_entrainement: 'musculation', unites: 'kg',
+        date_naissance: null,
         anciennete: null, intention: 'progresser', materiel: null,
-        niveau_declare: null, seances_par_semaine: null, jours_vises: null,
+        seances_par_semaine: null,
         duree_seance_min: null, onboarding_completed: false,
         // 60-2a — la base les crée à NULL : « jamais rempli » est un état de la ligne.
         questionnaire_fait_le: null, objectif: null, objectif_depuis: null, priorites: null,

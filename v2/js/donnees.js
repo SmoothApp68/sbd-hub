@@ -1111,8 +1111,8 @@
   // « maintien ».
   //
   // 60-1 — `mode_entrainement`, `unites`, `niveau_declare` et `jours_vises` ne
-  // sont plus lues : aucune règle ne les lit, l'écran ne les montre plus et
-  // `THProfil.CHAMPS_ECRITS` ne les écrit plus (leurs valeurs restent en base).
+  // sont plus lues ni écrites ; ces quatre colonnes ont été supprimées de la base
+  // le 18/12/2026 (SCHEMA-REEL, delta du 18/12/2026).
   var COLONNES_PROFIL =
     'id, username, bio, sexe, taille_cm, date_naissance, ' +
     'anciennete, debutant_fin, anciennete_choisie_le, intention, rythme_progression, phase, phase_depuis, materiel, ' +

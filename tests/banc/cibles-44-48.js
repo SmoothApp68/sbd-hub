@@ -66,7 +66,7 @@ function historique(n) {
   return { seances, series };
 }
 const PROFIL = { id: U, username: 'cibles', onboarding_completed: true, intention: 'progresser', rythme_progression: 'normal', objectif: 'les_deux',
-  questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans', niveau_declare: 'avance' };
+  questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans' };
 
 function fauxSupabase() {
   const h = historique(10);

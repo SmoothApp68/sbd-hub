@@ -13,20 +13,6 @@
   ]
  },
  {
-  "nom": "sc2-2-predicat-sans-douleur",
-  "fichier": "v2/js/seance.js",
-  "ancien": "    return occurrenceDouloureuse(exo) || marqueSansCoachPosee(exo);",
-  "nouveau": "    return marqueSansCoachPosee(exo);",
-  "banc": "seance",
-  "sections": [
-   "sans-coach-pr2"
-  ],
-  "unitaires": [
-   "tests/unit/v2-sans-coach-par-exercice.test.js",
-   "tests/unit/v2-j-ai-mal.test.js"
-  ]
- },
- {
   "nom": "sc2-3-remettre-efface-une-douleur",
   "fichier": "v2/js/seance.js",
   "ancien": "    if (!exo || !occurrenceSansCoachChoisie(exo)) return seance;\n    exos[iExo] = Object.assign({}, exo, { sans_coach: false,\n      series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { sans_coach: false }); }) });",

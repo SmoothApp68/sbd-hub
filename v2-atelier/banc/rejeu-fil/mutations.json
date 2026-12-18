@@ -108,22 +108,10 @@
   "nouveau": "var SEUIL_REPRISE_LONGUE = 98;"
  },
  {
-  "nom": "n7 plancher du soulevé 2 → 1",
-  "fichier": "moteur.js",
-  "ancien": "souleve: 2 }  // la réserve affichée à la barre",
-  "nouveau": "souleve: 1 }  // la réserve affichée à la barre"
- },
- {
   "nom": "n8 la tenue après une chute vaut à chaque fois (plus « une fois de suite »)",
   "fichier": "moteur.js",
   "ancien": "recue = servie && !recue;",
   "nouveau": "recue = false;"
- },
- {
-  "nom": "n9 PLAFOND_SAUT_DEBUTANT 0,10 → 0,15",
-  "fichier": "moteur.js",
-  "ancien": "plafondDeSautPrudent: 0.10,",
-  "nouveau": "plafondDeSautPrudent: 0.15,"
  },
  {
   "nom": "n10 capaciteTenue : la reprise longue n'est plus exclue",
@@ -174,18 +162,6 @@
   "nouveau": "if (!jour || jour < T.debut || jour >= T.fin) return null;"
  },
  {
-  "nom": "l4a — la population protégée ignore l'objectif Forme (prudence.protegee)",
-  "fichier": "moteur.js",
-  "ancien": "x.plus65 === true || debutant || x.objectif === 'forme'",
-  "nouveau": "x.plus65 === true || debutant"
- },
- {
-  "nom": "l4b — la population protégée ignore les 65 ans et plus (prudence.protegee)",
-  "fichier": "moteur.js",
-  "ancien": "x.plus65 === true || debutant || x.objectif === 'forme'",
-  "nouveau": "debutant || x.objectif === 'forme'"
- },
- {
   "nom": "l3a — QUI_VOTE.jetonDuJourSans : le filtre `neutre` tombe",
   "fichier": "modele.js",
   "ancien": "jetonDuJourSans: ['neutre', 'decharge'],",
@@ -216,24 +192,6 @@
   "nouveau": "plafondDuZero:   [],"
  },
  {
-  "nom": "s1 — plusTot sans Muscle (le volume n’est plus protégé en Muscle)",
-  "fichier": "moteur.js",
-  "ancien": "var plusTot = obj === 'muscle' || (obj === 'les_deux' && x.barre !== true);",
-  "nouveau": "var plusTot = (obj === 'les_deux' && x.barre !== true);"
- },
- {
-  "nom": "s2 — protege sans Les deux sur barre (la charge n’est plus protégée)",
-  "fichier": "moteur.js",
-  "ancien": "var protege = obj === 'force' || (obj === 'les_deux' && c.barre === true);",
-  "nouveau": "var protege = obj === 'force';"
- },
- {
-  "nom": "s3 — REPS_DEFAUT à 7·9·12 (tuée par la table programmes)",
-  "fichier": "generateur.js",
-  "ancien": "var REPS_DEFAUT = [8, 9, 12];",
-  "nouveau": "var REPS_DEFAUT = [7, 9, 12];"
- },
- {
   "nom": "f1a — fiche : muscle.programme.reps[0] 8 → 7",
   "fichier": "modele.js",
   "ancien": "reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },\n      blocs: { menu: 'complet'",
@@ -254,8 +212,8 @@
  {
   "nom": "f2a — fiche : les_deux.blocs.premier lourd → mix",
   "fichier": "modele.js",
-  "ancien": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: true",
-  "nouveau": "menu: 'complet', premier: 'mix', suivant: 'intensifier', grosseParDefaut: true"
+  "ancien": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false",
+  "nouveau": "menu: 'complet', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false"
  },
  {
   "nom": "f2b — fiche : muscle.blocs.suivant alterner → intensifier",
@@ -264,10 +222,10 @@
   "nouveau": "suivant: 'intensifier'"
  },
  {
-  "nom": "f2c — fiche : les_deux.blocs.grosseParDefaut → non",
+  "nom": "f2c — fiche : les_deux.blocs.grosseParDefaut → oui (18/12/2026 : jamais cochée d’office)",
   "fichier": "modele.js",
-  "ancien": "suivant: 'intensifier', grosseParDefaut: true",
-  "nouveau": "suivant: 'intensifier', grosseParDefaut: false"
+  "ancien": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false",
+  "nouveau": "menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: true"
  },
  {
   "nom": "f3a — fiche : les_deux.seance.proteger.barre charge → volume",

@@ -31,6 +31,7 @@ function profilEcran(profil, options) {
   const questionnairesOuverts = [];
   const programmesOuverts = [];
   const sallesOuvertes = [];
+  const retoursOuverts = [];
   let vue = null;
   let bandeau = null;
   // 116 — ce que l'écran pose EN TÊTE du Profil (`noteProfil`, `refusProfil`) : relevé dans `enTete`.
@@ -89,6 +90,9 @@ function profilEcran(profil, options) {
     resultatTestAlerte: null, testerLAlerte: () => {},
     // 212 — « À propos » : les trois pages de textes.
     Mentions: require('../../v2/js/mentions.js'), ouvrirMentions: () => {},
+    // 18/12/2026 — « Écrire à l'équipe » : la ligne de la tête (bêta : `options.beta`) et sa feuille (relevée dans `retoursOuverts`).
+    Retours: require('../../v2/js/retours.js'), ouvrirEcrireALEquipe: () => { retoursOuverts.push(true); },
+    racine: { THConfig: { BETA_OUVERTE: !!opt.beta } },   // la vraie `ligneEcrireALEquipeEnTete` (extraite) lit l'interrupteur
     // 163 — « Ma salle » n'apparaît que si un exercice à l'élastique est dans une routine, l'historique ou la séance
     // en cours : `options.elastique` le dit (absent : aucun, la ligne n'est pas là).
     unExerciceALElastique: () => !!opt.elastique,
@@ -114,9 +118,10 @@ function profilEcran(profil, options) {
   vm.runInContext(extraire('jeuVisible'), ctx);
   vm.runInContext(extraire('facultative'), ctx);
   vm.runInContext(extraire('ligneParisDuCoach'), ctx);
+  vm.runInContext(extraire('ligneEcrireALEquipeEnTete'), ctx);
   vm.runInContext(extraire('rendreProfilEcran'), ctx);
   vm.runInContext('rendreProfilEcran()', ctx);
-  return { vue, bandeau, ecrits, enTete, ctx, ouverts, questionnairesOuverts, programmesOuverts, sallesOuvertes, section: (titre) => (vue.sections || []).filter((s) => s && s.titre === titre)[0] || null };
+  return { vue, bandeau, ecrits, enTete, ctx, ouverts, questionnairesOuverts, programmesOuverts, sallesOuvertes, retoursOuverts, section: (titre) => (vue.sections || []).filter((s) => s && s.titre === titre)[0] || null };
 }
 
 module.exports = { profilEcran, extraire };

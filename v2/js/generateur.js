@@ -223,16 +223,15 @@
   // ── 193-2 — LES FAMILLES DE FORCE (Force = powerlifting, Les deux = powerbuilding), 2 à 6 jours ──────────────
   // Le même mouvement revient dans la semaine DANS UNE AUTRE ZONE (l'ondulation, MOTEUR §9.29) : la zone est écrite dans
   // `routine_exercises.zone` de la ligne (193-3). Une place est `[motif, rôle, surcharge]`. Surcharge : `id` / `lie` (deux places
-  // liées : la même barre, deux zones, toujours le MÊME exercice), `zone`, `n` (séries), `reps`, `reculs` + `repsRecul` (une
-  // grosse série puis des reculs, 193-1 : Les deux seulement ; à PLUS de reps que la grosse série (193-5, MOTEUR §9.28), leur charge
-  // se cale sur le max du jour — « 1 × 4 puis 2 × 8 »),
+  // liées : la même barre, deux zones, toujours le MÊME exercice), `zone`, `n` (séries), `reps`,
   // `lourd` (une barre lourde : jamais coupée par le raccourci, elle porte la phase). Pur table : aucun calcul.
   // Les buts qui reçoivent les familles : `Modele.specialiteDe(objectif).programme.gabarit === 'familles'` (fiche de spécialité, 26/11/2026).
   function pl(motif, role, o) { return [motif, role, o || {}]; }
+  // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») : Les deux écrit des séries ÉGALES en zone
+  // Lourd sur les barres, jamais une grosse série suivie de reculs ; les séries plus légères se PROPOSENT (une carte), la personne décide.
+  // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») : une barre s'écrit en séries ÉGALES
+  // en zone Lourd, jamais en grosse série suivie de reculs ; les séries plus légères se PROPOSENT (une carte), la personne décide.
   function lourde(motif, id, n, reps, lourd) { return pl(motif, 'P', { id: id, zone: 'lourd', n: n, reps: reps, lourd: lourd !== false }); }
-  function grosse(motif, id, reps, reculs, repsRecul, lourd) {
-    return pl(motif, 'P', { id: id, zone: 'lourd', n: 1, reps: reps, reculs: reculs, repsRecul: repsRecul, lourd: lourd !== false });
-  }
   function reprise(lie, zone, n, reps) { return pl(null, 'S', { lie: lie, zone: zone, n: n, reps: reps }); }
   function acc(motif, role, n, reps, zone) { return pl(motif, role, zone ? { n: n, reps: reps, zone: zone } : { n: n, reps: reps }); }
   var SERREE = pl('couche_serre', 'S', { zone: 'hypertrophie', n: 3, reps: 8, variante: true });
@@ -256,10 +255,10 @@
     ['Jour D', [reprise('s', 'mix', 4, 6), acc('militaire', 'S', 3, 6), acc('rowing', 'S', 3, 10), acc('abdos', 'T', 2, 10)]]
   ];
   var D_QUATRE = [
-    ['Haut A', [grosse('couche', 'c', 4, 2, 8), reprise('m', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
-    ['Bas A', [grosse('squat', 's', 4, 2, 6), ROUMAIN(3), acc('leg_curl', 'I', 3, 12), acc('mollets', 'I', 3, 15)]],
-    ['Haut B', [grosse('militaire', 'm', 4, 2, 8, false), reprise('c', 'hypertrophie', 3, 9), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]],
-    ['Bas B', [grosse('charniere', 'd', 4, 2, 5), reprise('s', 'hypertrophie', 3, 9), acc('presse', 'S', 3, 12), acc('abdos', 'T', 3, 15)]]
+    ['Haut A', [lourde('couche', 'c', 3, 4), reprise('m', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
+    ['Bas A', [lourde('squat', 's', 3, 4), ROUMAIN(3), acc('leg_curl', 'I', 3, 12), acc('mollets', 'I', 3, 15)]],
+    ['Haut B', [lourde('militaire', 'm', 3, 4, false), reprise('c', 'hypertrophie', 3, 9), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]],
+    ['Bas B', [lourde('charniere', 'd', 3, 4), reprise('s', 'hypertrophie', 3, 9), acc('presse', 'S', 3, 12), acc('abdos', 'T', 3, 15)]]
   ];
   var FAMILLES = {
     force: {
@@ -273,11 +272,11 @@
       6: F_QUATRE.concat([HAUT_DU_CORPS_FORCE, BAS_DU_CORPS_FORCE])
     },
     les_deux: {
-      2: [['Jour A', [grosse('squat', 's', 4, 2, 6), acc('tirage_vertical', 'S', 3, 9), acc('militaire', 'S', 3, 9), acc('leg_curl', 'I', 3, 12)]],
-          ['Jour B', [grosse('couche', 'c', 4, 2, 8), grosse('charniere', 'd', 4, 2, 5), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]]],
-      3: [['Jour A', [grosse('squat', 's', 4, 2, 6), reprise('c', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
-          ['Jour B', [grosse('couche', 'c', 4, 2, 8), reprise('s', 'hypertrophie', 3, 9), ROUMAIN(3), acc('rowing', 'S', 3, 10)]],
-          ['Jour C', [grosse('charniere', 'd', 4, 2, 5), acc('militaire', 'S', 3, 9), acc('curl', 'I', 3, 12), acc('abdos', 'T', 3, 15)]]],
+      2: [['Jour A', [lourde('squat', 's', 3, 4), acc('tirage_vertical', 'S', 3, 9), acc('militaire', 'S', 3, 9), acc('leg_curl', 'I', 3, 12)]],
+          ['Jour B', [lourde('couche', 'c', 3, 4), lourde('charniere', 'd', 3, 4), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]]],
+      3: [['Jour A', [lourde('squat', 's', 3, 4), reprise('c', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
+          ['Jour B', [lourde('couche', 'c', 3, 4), reprise('s', 'hypertrophie', 3, 9), ROUMAIN(3), acc('rowing', 'S', 3, 10)]],
+          ['Jour C', [lourde('charniere', 'd', 3, 4), acc('militaire', 'S', 3, 9), acc('curl', 'I', 3, 12), acc('abdos', 'T', 3, 15)]]],
       4: D_QUATRE,
       5: D_QUATRE.concat([HAUT_DU_CORPS]),
       6: D_QUATRE.concat([HAUT_DU_CORPS, BAS_DU_CORPS])
@@ -524,14 +523,13 @@
              prioritaire: prioEx, barre_fixe: demandeUneBarreFixe(slug, fiche) };
   }
 
-  // 193-2 — une place de FAMILLE : séries, reps, zone et reculs viennent de la table. La priorité (un exercice prioritaire) ajoute
-  // UNE série — ou UN recul à une grosse série : jamais une seconde grosse série. Un muscle prioritaire (`bonus`) n'ajoute rien à une
+  // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. La priorité (un exercice prioritaire) ajoute
+  // UNE série. Un muscle prioritaire (`bonus`) n'ajoute rien à une
   // barre de la famille (la table fixe sa part), mais joue pour un accessoire comme avant.
   function ligneDeFamille(fiche, slug, motif, role, spec, bonus, prioEx) {
     var barreDeLaFamille = !!spec.zone;
     var n = spec.n, reps = spec.reps, zone = spec.zone || null;
-    var reculs = spec.reculs || 0, repsRecul = reculs ? spec.repsRecul : null;
-    if (barreDeLaFamille) { if (prioEx) { if (reculs) reculs += 1; else n += 1; } }
+    if (barreDeLaFamille) { if (prioEx) n += 1; }
     else n += bonus;
     if (motif === 'charniere') reps = Math.min(reps, CHARNIERE_MAX);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx,
@@ -539,7 +537,6 @@
     if (zone) l.zone = zone;
     // 197 — une place TENUE (gainage, équilibre) : une durée, pas de reps.
     if (spec.duree && fiche.mesure === 'temps') { l.reps = null; l.duree_s = spec.duree; }
-    if (reculs) { l.reculs = reculs; l.reps_recul = repsRecul; }
     if (spec.lourd) l.lourd = true;
     if (spec.id || spec.lie) l.lien = spec.id || spec.lie;
     return l;
@@ -620,7 +617,7 @@
         if (sp.variante) return;                                   // pas de prise serrée
         var barre = !!(sp.id || sp.lie);                           // une barre de la famille (liée), pas le roumain
         var o = {}; Object.keys(sp).forEach(function (k) { o[k] = sp[k]; });
-        delete o.zone; delete o.reculs; delete o.repsRecul;
+        delete o.zone;
         if (barre) { o.n = 3; o.reps = 5; }
         places.push([pl[0], pl[1], o]);
       });
@@ -829,15 +826,15 @@
   // ── 225 (MOTEUR §9.38) — LES OBJECTIFS EN ENTRETIEN, au générateur ────────────────────────────────────────────────────────
   // Un objectif entretenu (`THProfil.objectifsDe`, jamais le principal) n'est ni un bloc ni une famille : 1 à 3 séries dures par semaine,
   // l'intensité gardée (Spiering 2021 : l'intensité est la variable clé, le volume peut chuter fortement). Trois effets, rien d'autre —
-  //   · FORCE : une grosse série lourde (zone Lourd, 1 × 4) PAR BARRE et par semaine (squat, couché, soulevé), puis ses reculs aux reps du
-  //     principal : la mécanique de la grosse série (193-1, 221), sur la PREMIÈRE place de chaque barre. Sans barre à disposition, rien ;
+  //   · FORCE : des séries lourdes ÉGALES (zone Lourd, n × 4, au plus 3) PAR BARRE et par semaine (squat, couché, soulevé), sur la PREMIÈRE place de
+  //     chaque barre (18/12/2026 : plus de grosse série ni de reculs posés d'office, ils se proposent). Sans barre à disposition, rien ;
   //     débutant (« moins d'un an ») : rien (le geste d'abord) ; Force et Les deux en principal ont déjà leur famille.
   //   · CALISTHÉNIE : UNE figure de son échelle (195), en tête de la première séance.
   //   · FORME : UNE séance de cardio facile en fin de la dernière séance de la semaine (l'OMS compte le cardio ; le bloc de mobilité
   //     de 194 se propose déjà de lui-même pour les zones raides déclarées).
   // `muscle` en entretien n'ajoute rien : le volume du principal le couvre. Pur : une table et des choix, aucun calcul de charge.
   var ENTRETIEN_BARRES = ['squat', 'couche', 'charniere'];
-  var ENTRETIEN_GROSSE_REPS = 4;
+  var ENTRETIEN_REPS = 4, ENTRETIEN_SERIES_MAX = 3;      // « 1 à 3 séries dures » (Spiering 2021)
   var ENTRETIEN_CARDIO = ['rameur', 'velo_machine', 'velo'];
   var ENTRETIEN_CARDIO_S = 15 * 60;
   function specEntretienForce(catalogue, slug, motif, role, p, gardees, debutant) {
@@ -845,11 +842,10 @@
     if (!contient(racine.THProfil.objectifsDe(p), 'force') || !contient(ENTRETIEN_BARRES, motif) || possede(gardees, motif)) return null;
     var fiche = catalogue[slug];
     if (!fiche || fiche.equipement !== 'barre' || familleDeBarre(slug, catalogue) === null) return null;
-    var r = repsDeObjectif(p.objectif);
-    var n = seriesDe(role, p.objectif), repsRecul = Math.max(r[0], r[1]);
-    if (n < 2 || repsRecul <= ENTRETIEN_GROSSE_REPS) return null;      // une grosse série sans recul à PLUS de reps n'a pas de sens (193-5)
+    var n = Math.min(seriesDe(role, p.objectif), ENTRETIEN_SERIES_MAX);
+    if (n < 1) return null;
     gardees[motif] = true;
-    return { zone: 'lourd', n: 1, reps: ENTRETIEN_GROSSE_REPS, reculs: n - 1, repsRecul: repsRecul, lourd: true, entretien: 'force' };
+    return { zone: 'lourd', n: n, reps: ENTRETIEN_REPS, lourd: true, entretien: 'force' };
   }
   function avecEntretien(catalogue, rt, k, total, p, ok, ecartes) {
     var objs = racine.THProfil.objectifsDe(p);
@@ -900,7 +896,7 @@
     return sortie;
   }
 
-  // La ligne neuve d'une place : celle de la FAMILLE (sa table : zone, reculs, reps) quand la place en a une, sinon l'ancienne façon.
+  // La ligne neuve d'une place : celle de la FAMILLE (sa table : zone, reps) quand la place en a une, sinon l'ancienne façon.
   // Les séries retouchées de la place restent.
   function ligneNeuve(catalogue, slug, motif, vieux, p) {
     var neuve = ligne(catalogue, slug, motif, vieux.role, p, {}, vieux.spec || undefined);
@@ -994,7 +990,7 @@
       var fiche = catalogue[x.exercise_slug];
       var z = fiche ? zoneDe(liste(fiche.muscles_primaires)[0]) : null;
       var cle = z ? z.cle : ZONE_INCONNUE.cle;
-      g[cle] = (g[cle] || 0) + x.series + (x.reculs > 0 ? x.reculs : 0);       // 193-2 : les reculs comptent dans le volume
+      g[cle] = (g[cle] || 0) + x.series;
     });
     var cles = trier(Object.keys(g), function (x, y) { return (g[y] - g[x]) || (ordre[x] - ordre[y]); });
     if (!cles.length) return '';
@@ -1051,9 +1047,7 @@
     if (so) parts.push('soulevé ' + fois(so) + ' lourd');
     var phrases = [];
     if (parts.length) phrases.push('Dans la semaine\u00a0: ' + parts.join(', ') + '.');
-    var reculs = zonees.some(function (l) { return l.reculs > 0; });
-    phrases.push(reculs ? 'Un jour lourd, une grosse série puis des reculs\u00a0; un jour en hypertrophie, des séries égales.'
-                        : 'Chaque jour a sa zone\u00a0: la même barre passe de Lourd à Mix ou à Hypertrophie.');
+    phrases.push('Chaque jour a sa zone\u00a0: la même barre passe de Lourd à Mix ou à Hypertrophie.');
     // 266 — la deuxième exposition du squat et du couché se fait avec une pause (retirable : « Je n'en veux pas » rend la barre).
     var pauseSq = zonees.some(function (l) { return l.exercise_slug === PAUSE.squat_barre; });
     var pauseCo = zonees.some(function (l) { return l.exercise_slug === PAUSE.developpe_couche_barre; });

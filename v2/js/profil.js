@@ -764,23 +764,6 @@
     return n + ' an' + (n > 1 ? 's' : '');
   }
 
-  // ── Ce qui reste à renseigner ────────────────────────────────────────────
-  //
-  // ⚠️ CE N'EST PAS UNE VALIDATION. Aucun de ces champs n'est obligatoire, et
-  // aucun écran ne se bloque dessus : « un profil incomplet n'est pas une
-  // erreur, c'est un état » (§4). La liste sert à DIRE combien il en reste,
-  // une fois, sur l'écran d'accueil d'un compte neuf.
-  //
-  // `sexe` et `intention` sont NOT NULL avec un défaut en base : ils ne peuvent
-  // pas manquer, donc ils n'y figurent pas.
-  var A_RENSEIGNER = ['materiel', 'anciennete', 'taille_cm',
-                      'date_naissance', 'seances_par_semaine', 'duree_seance_min'];
-
-  function vide(v) {
-    if (v === null || v === undefined || v === '') return true;
-    return Array.isArray(v) && v.length === 0;
-  }
-
   // ── LE QUESTIONNAIRE EST UNE RÈGLE DE ROUTAGE (ECRAN-PROFIL §4 bis) ──────
   //
   // 60-2a — IL REMPLACE L'ANCIENNE RÈGLE (`doitOuvrirProfil`, retirée). Ce n'est plus `onboarding_completed`
@@ -814,11 +797,6 @@
   function questionnaireAFaire(profil) {
     return !!profil && Object.prototype.hasOwnProperty.call(profil, 'questionnaire_fait_le') &&
       profil.questionnaire_fait_le === null;
-  }
-
-  function manquants(profil) {
-    var p = profil || {};
-    return A_RENSEIGNER.filter(function (c) { return vide(p[c]); });
   }
 
   // ── Ce qu'on a le DROIT d'écrire ─────────────────────────────────────────
@@ -1282,14 +1260,13 @@
     return dansLaListe(VOLUMES, v) ? v : null;
   }
 
-  // ── LE PROGRAMME CONSTRUIT : zones à ménager, exercices écartés, dossier (60-4) ──
+  // ── LE PROGRAMME CONSTRUIT : exercices écartés, dossier (60-4) ──
   //
   // 11/12/2026 — LA ZONE À MÉNAGER N'EXISTE PLUS (décision d'Aurélien) : la colonne `profiles.zones_a_menager` et son CHECK restent en base, ignorés ; le code
   // ne la lit ni ne l'écrit.
 
   // ── 194-1 — LES ZONES RAIDES (`profiles.zones_raides`, v2_124) : celles où la personne manque d'amplitude ──────────────────────────
-  // Six clés, celles du CHECK de la base ET de la table du moteur (`Moteur.ZONES_RAIDES`, un test les rapproche). Contrairement aux
-  // zones à ménager, « aucune » EST une réponse : `{}` (la liste vide), distincte de `NULL` (pas répondu).
+  // Six clés, celles du CHECK de la base ET de la table du moteur (`Moteur.ZONES_RAIDES`, un test les rapproche). « aucune » EST une réponse : `{}` (la liste vide), distincte de `NULL` (pas répondu).
   var ZONES_RAIDES = [
     { cle: 'chevilles', libelle: 'Chevilles' },
     { cle: 'hanches', libelle: 'Hanches' },
@@ -1681,10 +1658,10 @@
 
   // ══ LE PROGRAMME CONSTRUIT, AU PROFIL (60-4, ECRAN-PROFIL §4 bis, G10) ════════
   //
-  // Trois lignes dans la section du matériel : « Zone à ménager » (une feuille à puces), « Exercices écartés » (la
+  // Trois lignes dans la section du matériel : « Exercices écartés » (la
   // liste, « Reprendre » sur chacun ; vide : la ligne ne s'affiche pas) et « Refaire mon programme » (les deux
   // questions de l'écran 8b, puis l'aperçu ; un NOUVEAU dossier, l'ancien reste). Chaque phrase dit ce qui est
-  // branché : le programme construit lit la zone et les écartés, rien d'autre.
+  // branché : le programme construit lit les écartés, rien d'autre.
   var PHRASE_ECARTES = 'Un exercice écarté n\u2019est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.';
   var PHRASE_REFAIRE = 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.';
 
@@ -1717,8 +1694,6 @@
   // les notent pour la PAIRE (MOTEUR §10.1 : 92 kg = 2 × 46). La conversion est faite ici, une fois.
   var SALLE_BARRE_MIN = 1, SALLE_BARRE_MAX = 100, SALLE_BARRES_MAX = 20;
   var SALLE_HALTERES_MIN = 1, SALLE_HALTERES_MAX = 100, SALLE_PAS_MIN = 0.5, SALLE_PAS_MAX = 10;
-  // Les puces de la maquette validée (15/10/2026) ; « ＋ » ajoute un autre poids.
-  var SALLE_BARRES_PROPOSEES = { barres_ez: [10, 15, 20, 25, 30, 35, 40], barres_droites: [10, 15, 20, 25, 30] };
   var PHRASE_SALLE = 'Le matériel que ta salle a. Tes charges, elles, se lisent dans ton historique.';
 
   // Un nombre (jamais une chaîne : la contrainte refuse « "10" »), au demi-kilo.
@@ -2051,76 +2026,12 @@
     return (!!autorises && estHorsMateriel(fiche && fiche.equipement, autorises)) ||
       (sansBarre === true && demandeUneBarreDeTraction(slug, fiche));
   }
-  function basculerBarre(brouillon, type, kg) {
-    var b = Object.assign({}, brouillon);
-    var l = (b[type] || []).slice(), v = auDemi(kg);
-    if (v === null) return b;
-    var i = l.indexOf(v);
-    if (i >= 0) l.splice(i, 1);
-    else if (v >= SALLE_BARRE_MIN && v <= SALLE_BARRE_MAX && l.length < SALLE_BARRES_MAX) l.push(v);
-    l.sort(function (x, y) { return x - y; });
-    b[type] = l;
-    return b;
-  }
   // Les haltères du brouillon : le « jusqu'à » tapé de la ligne `i` (`null` : effacé) et l'écart choisi (2 kg par
   // défaut, la maquette). Une seule ligne, sans « jusqu'à » ni écart choisi : pas d'haltères ; un écart sans
   // « jusqu'à » attend sa saisie (« Valider » n'écrit alors pas d'haltères, `halteresGardees`).
-  var SALLE_PAS_DEFAUT = 2;
   function lignesHalteres(brouillon) {
     var h = brouillon && brouillon.halteres;
     return Array.isArray(h) ? h.map(function (l) { return Object.assign({}, l); }) : null;
-  }
-  function poserMaxHalteres(brouillon, max, i) {
-    var b = Object.assign({}, brouillon), l = lignesHalteres(b), n = i || 0;
-    var m = max === null || max === undefined || max === '' || !isFinite(Number(max)) ? null : Number(max);
-    if (!l) {
-      if (m !== null && n === 0) b.halteres = [{ jusqua: m, pas: SALLE_PAS_DEFAUT, pasChoisi: false }];
-      return b;
-    }
-    if (!l[n]) return b;
-    l[n] = { jusqua: m, pas: l[n].pas, pasChoisi: !!l[n].pasChoisi };
-    b.halteres = l.length === 1 && m === null && !l[0].pasChoisi ? null : l;
-    return b;
-  }
-  function poserPasHalteres(brouillon, pas, i) {
-    var b = Object.assign({}, brouillon), l = lignesHalteres(b), n = i || 0;
-    if (!l) { b.halteres = [{ jusqua: null, pas: Number(pas), pasChoisi: true }]; return b; }
-    if (!l[n]) return b;
-    l[n] = { jusqua: l[n].jusqua, pas: Number(pas), pasChoisi: true };
-    b.halteres = l;
-    return b;
-  }
-  // « + Une tranche » (au plus 3) : une ligne de plus, vide, à l'écart de la précédente.
-  function ajouterTrancheHalteres(brouillon) {
-    var b = Object.assign({}, brouillon), l = lignesHalteres(b);
-    if (!l || l.length >= SALLE_TRANCHES_MAX) return b;
-    l.push({ jusqua: null, pas: l[l.length - 1].pas, pasChoisi: false });
-    b.halteres = l;
-    return b;
-  }
-  function retirerTrancheHalteres(brouillon, i) {
-    var b = Object.assign({}, brouillon), l = lignesHalteres(b);
-    if (!l || !l[i]) return b;
-    l.splice(i, 1);
-    b.halteres = l.length ? l : null;
-    return b;
-  }
-  // « Pas d'haltères » : le geste explicite (point resté ouvert au 116 — vider le champ ne les efface plus).
-  function sansHalteres(brouillon) {
-    return Object.assign({}, brouillon, { halteres: null });
-  }
-  // « + Une tranche » se propose : des lignes, moins de 3.
-  function peutAjouterTranche(brouillon) {
-    var l = lignesHalteres(brouillon);
-    return !!l && l.length < SALLE_TRANCHES_MAX;
-  }
-  // Les puces d'un type : celles de la maquette, plus les poids ajoutés (« ＋ »), croissantes.
-  function pucesDeBarres(brouillon, type) {
-    var l = (SALLE_BARRES_PROPOSEES[type] || []).slice();
-    ((brouillon && brouillon[type]) || []).forEach(function (v) { if (l.indexOf(v) < 0) l.push(v); });
-    return l.sort(function (a, b) { return a - b; }).map(function (v) {
-      return { kg: v, coche: ((brouillon && brouillon[type]) || []).indexOf(v) >= 0 };
-    });
   }
   // Ce qui part en base : `{ ma_salle }` — l'objet, ou `NULL` quand rien n'est déclaré ; `null` (rien à écrire)
   // quand le brouillon est hors bornes. Les haltères : une tranche → `{ max, pas }`, deux ou trois → la liste (123).
@@ -2229,15 +2140,6 @@
     return avecListe(brouillon, liste, l);
   }
   // 159 — la bascule « J'ai aussi une barre EZ / droite qu'on charge » (`type` : 'barres_ez' | 'barres_droites').
-  var CLE_CHARGEE = { barres_ez: 'barre_ez_chargee', barres_droites: 'barre_droite_chargee' };
-  function poserBarreChargee(brouillon, type, oui) {
-    var o = {};
-    o[CLE_CHARGEE[type]] = oui === true;
-    return Object.assign({}, brouillon || {}, o);
-  }
-  function barreChargee(brouillon, type) {
-    return !!brouillon && brouillon[CLE_CHARGEE[type]] === true;
-  }
   function poserParNom(brouillon, parNom) {
     return Object.assign({}, brouillon || {}, { elastiques_par_nom: parNom === true });
   }
@@ -2711,7 +2613,7 @@
     comptePrive: comptePrive,
     BILANS_ANNONCES_MAX: BILANS_ANNONCES_MAX, bilansAnnonces: bilansAnnonces, ajouterBilansAnnonces: ajouterBilansAnnonces,
     PSEUDO_MIN: PSEUDO_MIN, PSEUDO_MAX: PSEUDO_MAX, MDP_MIN: MDP_MIN,
-    CHAMPS_ECRITS: CHAMPS_ECRITS, A_RENSEIGNER: A_RENSEIGNER,
+    CHAMPS_ECRITS: CHAMPS_ECRITS,
     EQUIPEMENTS: EQUIPEMENTS, LIBELLES_EQUIPEMENT: LIBELLES_EQUIPEMENT, libelleEquipement: libelleEquipement, equipementDit: equipementDit,
     equipementsDe: equipementsDe, estHorsMateriel: estHorsMateriel,
     rangerParMateriel: rangerParMateriel,
@@ -2721,7 +2623,6 @@
     sousTitre: sousTitre,
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
-    manquants: manquants,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, AIDE_ENTRETIEN: AIDE_ENTRETIEN,
     departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe,
@@ -2755,26 +2656,21 @@
     mdpValide: mdpValide,
     inscriptionPrete: inscriptionPrete,
     // 108 — ma salle (MOTEUR §10 bis).
-    SALLE_BARRES_PROPOSEES: SALLE_BARRES_PROPOSEES,
     SALLE_BARRE_MIN: SALLE_BARRE_MIN, SALLE_BARRE_MAX: SALLE_BARRE_MAX, SALLE_BARRES_MAX: SALLE_BARRES_MAX,
     SALLE_HALTERES_MIN: SALLE_HALTERES_MIN, SALLE_HALTERES_MAX: SALLE_HALTERES_MAX,
     SALLE_PAS_MIN: SALLE_PAS_MIN, SALLE_PAS_MAX: SALLE_PAS_MAX,
     PHRASE_SALLE: PHRASE_SALLE,
-    salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, basculerBarre: basculerBarre,
-    // 190 — le plus petit disque et la barre de traction.
+    salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, // 190 — le plus petit disque et la barre de traction.
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, plusPetitDisqueDe: plusPetitDisqueDe, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
-    retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, poserBarreChargee: poserBarreChargee, barreChargee: barreChargee,
-    PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,
-    pucesDeBarres: pucesDeBarres, champsSalle: champsSalle, poserMaxHalteres: poserMaxHalteres,
-    poserPasHalteres: poserPasHalteres, halteresGardees: halteresGardees,
+    retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,
+    champsSalle: champsSalle, halteresGardees: halteresGardees,
     // 123 — les haltères par tranches.
     SALLE_TRANCHES_MAX: SALLE_TRANCHES_MAX, tranchesDe: tranchesDe, chargesDesTranches: chargesDesTranches,
-    ajouterTrancheHalteres: ajouterTrancheHalteres, retirerTrancheHalteres: retirerTrancheHalteres, sansHalteres: sansHalteres,
-    peutAjouterTranche: peutAjouterTranche, phraseHalteresHorsBornes: phraseHalteresHorsBornes, SALLE_PAS_DEFAUT: SALLE_PAS_DEFAUT, resumeSalle: resumeSalle, ligneSalle: ligneSalle,
+    phraseHalteresHorsBornes: phraseHalteresHorsBornes, resumeSalle: resumeSalle, ligneSalle: ligneSalle,
     estBarreEZ: estBarreEZ, salleDeLExercice: salleDeLExercice,
     elastiqueAAjouter: elastiqueAAjouter, elastiquesAjoutes: elastiquesAjoutes, ELASTIQUES_CLASSIQUES: ELASTIQUES_CLASSIQUES,
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).

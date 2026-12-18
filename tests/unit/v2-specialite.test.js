@@ -25,7 +25,7 @@ const VERITE = {
   'blocs.menu': ['force', 'complet', 'complet', 'force', 'force', 'complet'],
   'blocs.premier': [L, M, L, M, M, H],   // sans_reponse : Hypertrophie (décision du 12/12/2026)
   'blocs.suivant': ['intensifier', 'alterner', 'intensifier', 'mix', 'intensifier', 'intensifier'],
-  'blocs.grosseParDefaut': [false, false, true, false, false, false],
+  'blocs.grosseParDefaut': [false, false, false, false, false, false],
   'blocs.grosseSurHypProposee': [false, true, false, false, false, false],
   'mots.deForce': [true, false, true, false, false, false],
   'seance.proteger': [{ barre: 'charge', autre: 'charge' }, { barre: 'volume', autre: 'volume' }, { barre: 'charge', autre: 'volume' },

@@ -9,6 +9,8 @@ require('../../v2/js/generateur.js');
 const fs = require('fs');
 const path = require('path');
 const D = require('../../v2/js/deraille.js');
+// Le geste d'une personne, comme l'écrit l'app : les lignes de `semaine_choix` relues en état de la semaine (`lignesDuChoix` puis `etatDepuisLignes`).
+const decider = (carte, cle, jour) => D.etatDepuisLignes(D.lignesDuChoix(carte, cle, jour, 'u1', jour + 'T10:00:00.000Z'), jour);
 const Routines = require('../../v2/js/routines.js');
 
 const CAT = {
@@ -28,7 +30,7 @@ const MERCREDI = '2026-10-14';
 const FAITES = [{ jour: '2026-10-12', routine_id: 'r-push', slugs: ['couche'] }];
 const SEANCES = [{ routine_id: 'r-push', debut: '2026-10-12T09:00:00' }];
 const carte = D.semaineQuiDeraille({ jour: MERCREDI, catalogue: CAT, debutant: false, dureeMax_s: null, volume: {}, etat: null, routines: ROUTINES, seances: FAITES });
-const decale = D.decider(null, carte, 'decaler', MERCREDI);
+const decale = decider(carte, 'decaler', MERCREDI);
 
 describe('la séance d\'aujourd\'hui lit le planning décalé', () => {
   test('sans choix, rien : l\'accueil garde la routine qui suit (Pull après Jambes… ici Jambes après Push)', () => {
@@ -65,7 +67,7 @@ describe('la séance d\'aujourd\'hui lit le planning décalé', () => {
   });
 
   test('« Garder » ou « Répartir » ne déplace rien : le planning reste nul', () => {
-    expect(D.routineDuJour(D.decider(null, carte, 'garder', MERCREDI), ROUTINES, SEANCES, MERCREDI)).toBeNull();
+    expect(D.routineDuJour(decider(carte, 'garder', MERCREDI), ROUTINES, SEANCES, MERCREDI)).toBeNull();
   });
 
   test('le geste de Saisie (carte.manquee) et l\'accueil nomment la même routine', () => {

@@ -89,27 +89,6 @@ describe('Profil — la déclaration « Ma salle » (profiles.ma_salle, v2_088)'
     expect(Profil.champsEcrits({ ma_salle: null })).toEqual({ ma_salle: null });
   });
 
-  test('les gestes de la feuille : cocher, décocher, « ＋ », le plus lourd et l’écart des haltères', () => {
-    let b = Profil.brouillonSalle({});
-    // 132 — le brouillon porte aussi les élastiques (vides : rien de déclaré).
-    expect(b).toEqual({ barres_ez: [], barres_droites: [], halteres: null, elastiques: [], mini_bandes: [],
-                        elastiques_par_nom: false, barre_ez_chargee: false, barre_droite_chargee: false,
-                        plus_petit_disque: null, disques_absents: null, barre_kg: null, barre_traction: null });   // 190 ; 205 : + disques_absents, barre_kg — inconnus : `null`
-    [10, 15, 20, 25, 30].forEach((kg) => { b = Profil.basculerBarre(b, 'barres_ez', kg); });
-    b = Profil.basculerBarre(b, 'barres_ez', 15);
-    b = Profil.basculerBarre(b, 'barres_ez', 12.5);   // « ＋ »
-    expect(b.barres_ez).toEqual([10, 12.5, 20, 25, 30]);
-    expect(Profil.pucesDeBarres(b, 'barres_ez').map((p) => p.kg + (p.coche ? '+' : ''))).toEqual(
-      ['10+', '12.5+', '15', '20+', '25+', '30+', '35', '40']);
-    b = Profil.poserMaxHalteres(b, 40);
-    expect(b.halteres).toMatchObject([{ jusqua: 40, pas: 2 }]);       // l'écart de la maquette, par défaut (123 : une ligne par tranche)
-    b = Profil.poserPasHalteres(b, 2.5);
-    expect(Profil.champsSalle(b)).toEqual({ ma_salle: { barres_ez: [10, 12.5, 20, 25, 30], barres_droites: [],
-      halteres: { max: 40, pas: 2.5 } } });
-    // Un écart choisi sans le plus lourd : pas d'haltères ; tout décoché : NULL.
-    expect(Profil.champsSalle(Profil.poserPasHalteres(Profil.brouillonSalle({}), 2))).toEqual({ ma_salle: null });
-    expect(Profil.champsSalle(Profil.poserMaxHalteres(Profil.brouillonSalle({}), 500))).toBeNull();
-  });
 
   // 163 (24/10/2026, décision d'Aurélien) — « Ma salle » ne garde que les élastiques ; le résumé ne nomme plus les barres ni les
   // haltères (ils restent permis en base, l'app ne les lit plus). 190 — la ligne est TOUJOURS dans le Profil : le plus petit
@@ -665,66 +644,33 @@ describe('Donnees — `ma_salle` est facultative : absente en base, le profil se
 });
 
 // ═══ 116 (audit du 16/10/2026, 03 #8) — un « jusqu'à » vidé ou illisible n'efface pas les haltères ═══
-// Le champ est numérique : « 4O » s'y lit vide. Avant 116, « Valider » fermait la feuille et écrivait la salle SANS
-// haltères, sans un mot. La feuille (le vrai `ouvrirSalleProfil`) se rejoue dans un bac `vm`.
+// Le champ était numérique : « 4O » s'y lisait vide. Avant 116, « Valider » écrivait la salle SANS haltères, sans un
+// mot. `Profil.halteresGardees` est la garde de « Valider » (`ouvrirSalleProfil`) : elle reprend le plus lourd déclaré.
 describe('116 — Ma salle : un « jusqu’à » vidé ou illisible garde les haltères déclarés', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const vm = require('vm');
-  const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-  const fn = APP.match(/^  function ouvrirSalleProfil\b[\s\S]*?^  }/m)[0];
-  function feuille(profil) {
-    const etat = { vue: null, fermes: 0, ecrits: [] };
-    const ctx = {
-      Profil, Modele: global.THModele, profil, feuilleProfil: null,
-      $: () => ({}), unExerciceALElastique: () => true,
-      Rendu: { rendreFeuilleSalle: (cible, vue) => { etat.vue = vue; } },
-      ouvrirFeuilleProfil: () => ctx.feuilleProfil({}),
-      fermerVoile: () => { etat.fermes++; },
-      ecrireProfil: (c) => { etat.ecrits.push(c); }
-    };
-    vm.createContext(ctx);
-    vm.runInContext(fn, ctx);
-    vm.runInContext('ouvrirSalleProfil()', ctx);
-    return etat;
-  }
+  const vide = (profil, pas) => {
+    const b = Profil.brouillonSalle(profil);
+    b.halteres = [{ jusqua: null, pas: pas === undefined ? b.halteres[0].pas : pas, pasChoisi: true }];
+    return b;
+  };
 
-  test('⚠️ DISCRIMINANT — vidé : la feuille reste ouverte, rien n’est écrit, le champ reprend 40, une phrase dit pourquoi', () => {
-    const f = feuille({ ma_salle: SALLE_AUREL });
-    expect(f.vue.brouillon.halteres[0].jusqua).toBe(SALLE_AUREL.halteres.max);   // 123 : une ligne par tranche
-    f.vue.surMaxHalteres('');                          // « 4O » dans un champ numérique : le navigateur rend ''
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([]);                      // avant 116 : { ma_salle: { …, halteres: null } }
-    expect(f.fermes).toBe(0);
-    expect(f.vue.erreur).toBe('« Jusqu’à » vide ou illisible : tes haltères restent à ' + SALLE_AUREL.halteres.max + '\u00a0kg.');
-    expect(f.vue.brouillon.halteres).toMatchObject([{ jusqua: SALLE_AUREL.halteres.max, pas: SALLE_AUREL.halteres.pas }]);
-    f.vue.surValider();                                // « Valider » à nouveau : la salle telle qu'elle était
-    expect(f.ecrits).toEqual([{ ma_salle: SALLE_AUREL }]);
-    expect(f.fermes).toBe(1);
+  test('⚠️ DISCRIMINANT — vidé : le plus lourd déclaré revient, une phrase dit pourquoi, rien ne part sans haltères', () => {
+    const profil = { ma_salle: SALLE_AUREL };
+    const g = Profil.halteresGardees(profil, vide(profil));
+    expect(g.phrase).toBe('« Jusqu’à » vide ou illisible : tes haltères restent à ' + SALLE_AUREL.halteres.max + '\u00a0kg.');
+    expect(g.brouillon.halteres).toMatchObject([{ jusqua: SALLE_AUREL.halteres.max, pas: SALLE_AUREL.halteres.pas }]);
+    expect(Profil.champsSalle(g.brouillon)).toEqual({ ma_salle: SALLE_AUREL });
   });
 
   test('illisible avec un autre écart choisi : le plus lourd revient, l’écart choisi reste', () => {
-    const f = feuille({ ma_salle: SALLE_AUREL });
-    f.vue.surPasHalteres(5);
-    f.vue.surMaxHalteres('4O');
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([]);
-    f.vue.surValider();
-    expect(f.ecrits[0].ma_salle.halteres).toEqual({ max: SALLE_AUREL.halteres.max, pas: 5 });
+    const profil = { ma_salle: SALLE_AUREL };
+    const g = Profil.halteresGardees(profil, vide(profil, 5));
+    expect(Profil.champsSalle(g.brouillon).ma_salle.halteres).toEqual({ max: SALLE_AUREL.halteres.max, pas: 5 });
   });
 
-  test('sans haltères déclarés : un écart sans le plus lourd n’écrit toujours pas d’haltères (inchangé)', () => {
-    expect(Profil.halteresGardees({}, Profil.poserPasHalteres(Profil.brouillonSalle({}), 2))).toBeNull();
-    const f = feuille({ ma_salle: { barres_ez: [10, 20], barres_droites: [], halteres: null } });
-    f.vue.surPasHalteres(2);
-    f.vue.surValider();
-    expect(f.ecrits).toEqual([{ ma_salle: { barres_ez: [10, 20], barres_droites: [], halteres: null } }]);
-  });
-
-  test('un plus lourd tapé et lisible : écrit tel quel (aucune garde)', () => {
-    const f = feuille({ ma_salle: SALLE_AUREL });
-    f.vue.surMaxHalteres('30');
-    f.vue.surValider();
-    expect(f.ecrits[0].ma_salle.halteres).toEqual({ max: 30, pas: SALLE_AUREL.halteres.pas });
+  test('un plus lourd lisible : aucune garde, la salle s’écrit telle quelle', () => {
+    const b = Profil.brouillonSalle({ ma_salle: SALLE_AUREL });
+    b.halteres = [{ jusqua: 30, pas: SALLE_AUREL.halteres.pas, pasChoisi: true }];
+    expect(Profil.halteresGardees({ ma_salle: SALLE_AUREL }, b)).toBeNull();
+    expect(Profil.champsSalle(b).ma_salle.halteres).toEqual({ max: 30, pas: SALLE_AUREL.halteres.pas });
   });
 });

@@ -9,15 +9,6 @@
   "unitaires": ["tests/unit/v2-reprise-routines-f2.test.js"]
  },
  {
-  "nom": "f2-rerendu-retire",
-  "fichier": "v2/js/app.js",
-  "ancien": "if (!etaientPretes) relireLaSeanceAvecLesRoutines();",
-  "nouveau": "",
-  "banc": "seance",
-  "sections": ["f2"],
-  "unitaires": ["tests/unit/v2-reprise-routines-f2.test.js"]
- },
- {
   "nom": "f2-rerendu-sous-la-frappe-focus-ignore",
   "fichier": "v2/js/app.js",
   "ancien": "if (champDuJournalActif() || (chrono && chrono.question)) { routinesATardivesEnAttente = true; return; }",

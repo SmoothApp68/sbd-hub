@@ -15248,9 +15248,9 @@ const SETS_IMPORTES = [
       JSON.stringify(zForce) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)']) &&
         JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         JSON.stringify(zMuscle) === JSON.stringify(zLesDeux), JSON.stringify([zForce, zLesDeux, zMuscle]));
-    ok('[221] la feuille en Hypertrophie : le Pourquoi, « Tes charges baissent pour faire plus de reps : c’est voulu. », la case grosse série cochée en Les deux, décochée en Muscle',
-      /Hypertrophie \(9-12\)\s*:\s*plus de volume pour le muscle\s*;\s*ta première série reste lourde pour garder ta force\./.test(hyp.phrase) &&
-        sp(hyp.charges) === 'Tes charges baissent pour faire plus de reps : c’est voulu.' && hyp.grosse === 'true' && grosseMuscle === 'false',
+    ok('[221] la feuille en Hypertrophie : le Pourquoi, « Tes charges baissent pour faire plus de reps : c’est voulu. », la case grosse série décochée en Les deux comme en Muscle (18/12/2026 : la grosse série se propose, jamais cochée d’office)',
+      /Hypertrophie \(9-12\)\s*:\s*plus de volume pour le muscle\./.test(hyp.phrase) && !/première série reste lourde/.test(hyp.phrase) &&
+        sp(hyp.charges) === 'Tes charges baissent pour faire plus de reps : c’est voulu.' && hyp.grosse === 'false' && grosseMuscle === 'false',
       JSON.stringify([hyp, grosseMuscle]));
     base.profiles[0].objectif = null;
 

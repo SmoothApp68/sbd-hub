@@ -386,7 +386,6 @@ describe('le réglage décide QUAND le coach parle, jamais ce qu’il constate',
     const a = Eq.analyser(e);
     expect(constat(a, 'tp-horizontal').habitude.tenu).toBeLessThan(4);
     expect(carte(a, 'tp-horizontal')).toBeNull();
-    expect(Eq.perimer(['a', 'b', 'c'], 'b', '2026-10-28')).toEqual({ a: { r: 'oui', le: '2026-10-28', refus: 0 }, c: { r: 'oui', le: '2026-10-28', refus: 0 } });
   });
   test('un programme REFAIT fait repartir toutes les cartes (les autres, périmées, ne reviennent qu’avec une habitude neuve)', () => {
     const avant = Eq.analyser(trois({ reglage: 'franc' }));

@@ -337,21 +337,6 @@
                .slice(0, k === undefined ? undefined : k).map(function (s) { return Object.assign({}, s); }) };
   }
 
-  // ── Le geste : ce que la personne décide, pour cette semaine seulement ──────
-  // Rend le nouvel état de la semaine. Toutes les séances manquées ouvertes sont marquées : la question n'est posée
-  // qu'une fois (décision 7).
-  function decider(etat, carte, cleChoix, jour) {
-    var lundi = lundiDe(jour);
-    var e = etat && etat.lundi === lundi ? etat : { lundi: lundi, questions: {}, planning: null, ajouts: [] };
-    var n = { lundi: lundi, questions: Object.assign({}, e.questions), planning: e.planning || null,
-              ajouts: (e.ajouts || []).slice() };
-    (carte.cles || []).forEach(function (c) { n.questions[c] = cleChoix; });
-    var c = (carte.choix || []).filter(function (x) { return x.cle === cleChoix; })[0];
-    if (cleChoix === 'decaler' && c) n.planning = c.planning;
-    if (cleChoix === 'repartir' && c) n.ajouts = n.ajouts.concat(c.ajouts.map(ajoutGarde));
-    if (cleChoix === 'ajouter' && carte.ajout) n.ajouts.push(ajoutGarde(carte.ajout));
-    return n;
-  }
   function ajoutGarde(a) {
     return { routine: a.routine, jour: a.jour, slug: a.slug, series: a.series, depuis: a.depuis, de: a.de, exercice: a.exercice };
   }
@@ -528,7 +513,7 @@
     routineDuJour: routineDuJour, joursValides: joursValides,
     ECART: ECART, ECART_DEBUTANT: ECART_DEBUTANT,
     jourDuNom: jourDuNom, nomCourt: nomCourt, lundiDe: lundiDe,
-    semaineQuiDeraille: semaineQuiDeraille, decider: decider, ajoutsDuJour: ajoutsDuJour,
+    semaineQuiDeraille: semaineQuiDeraille, ajoutsDuJour: ajoutsDuJour,
     lignesDuChoix: lignesDuChoix, etatDepuisLignes: etatDepuisLignes,
     bandeDeLaSemaine: bandeDeLaSemaine, choixDeLaSemaine: choixDeLaSemaine, lignesDAnnulation: lignesDAnnulation
   };

@@ -24,7 +24,7 @@
 // une séance en base — sans séance, il n'a rien à retrouver) ouvre, après « Commencer », la
 // feuille « Tes séances qui reviennent » (8a, ECRAN-SAISIE §7 quindecies.7) ; « Je crée mes
 // routines moi-même » mène à la bibliothèque ; « Construis-le-moi » (60-4) ouvre l'écran 8b
-// (les jours, la zone à ménager) puis, après « Commencer », l'aperçu du programme construit
+// (les jours) puis, après « Commencer », l'aperçu du programme construit
 // (QUESTIONNAIRE §5 bis). L'écran 8 a donc toujours deux choix au moins : il n'est plus
 // caché sans séance (60-3b le cachait).
 
@@ -76,7 +76,7 @@
   function aUneAnnee(contexte) { return !!contexte && DEPUIS_UN_AN.indexOf(contexte.depuis) >= 0; }
 
   // Lot 5, n° 1 (26/11/2026) — LE PARCOURS COURT : les écrans dont dépend le premier jour, rien d'autre. `contexte.court` le demande ;
-  // c'est ce que voit un compte neuf à l'ouverture automatique. Sans historique : depuis quand · l'année · la salle · la zone à ménager ·
+  // c'est ce que voit un compte neuf à l'ouverture automatique. Sans historique : depuis quand · l'année · la salle ·
   // l'objectif · le programme (les jours s'ouvrent SOUS « Construis-le-moi », sans écran de plus). Avec un historique : « Ce que je sais »
   // à la place de la salle (un exercice déjà fait n'est jamais rétrogradé par le matériel, §4). Tout le reste attend le questionnaire
   // complet (« Terminer mon questionnaire »), qui reprend au premier écran sans réponse. Une SÉLECTION d'écrans existants : mêmes écrans,
@@ -961,8 +961,8 @@
     };
   }
 
-  // L'écran 8b (60-4, QUESTIONNAIRE §3 et §5 bis) : « Construis-le-moi ». Deux questions : les jours (2 à 6,
-  // pré-cochés) et une zone à ménager (une ou plusieurs, ou aucune). La voix dit ce que le coach en fait.
+  // L'écran 8b (60-4, QUESTIONNAIRE §3 et §5 bis) : « Construis-le-moi ». Une question : les jours (2 à 6,
+  // pré-cochés). La voix dit ce que le coach en fait.
   function ecranConstruit(etat) {
     var rep = etat.rep, G = Generateur(), jours = [];
     for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
@@ -1075,7 +1075,7 @@
   }
 
   // 187 (A7) — « Ta première séance » : le récapitulatif DIT VRAI, exercice par exercice. Des charges proposées quand
-  // on en a (un historique, ou une série récente donnée), « on la trouve ensemble » pour le reste, et la zone à ménager.
+  // on en a (un historique, ou une série récente donnée), « on la trouve ensemble » pour le reste.
   function premiereSeance(rep, etat) {
     if (rep.coach === 'carnet') return [];
     var lignes = [];
@@ -1151,7 +1151,7 @@
   // répondus. La réouverture se fait désormais au premier écran de la liste COMPLÈTE dont la réponse manque ; « ← Retour », « Plus tard »
   // et la barre (la liste complète) ne changent pas. La lecture est celle de « pré-rempli » (`reponsesInitiales`) : rien de plus n'est lu.
   //
-  // ⚠️ Trois écrans n'ont AUCUN état « pas répondu » en base : la zone à ménager quand elle est vide (`[]` veut dire « aucune »), le coach
+  // ⚠️ Deux écrans n'ont AUCUN état « pas répondu » en base : le coach
   // (« Normal » est le défaut) et « Une série récente ? » (qui n'écrit rien). On n'en invente pas, ni en base ni sur l'appareil (option
   // « l'appareil retient les écrans passés » écartée, décision du 26/11/2026) : ils se REMONTRENT, déjà remplis. Et « Qui es-tu ? » n'est
   // répondu que si le sexe l'est : l'année seule ne le ferme pas.

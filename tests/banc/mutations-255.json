@@ -1,35 +1,5 @@
 [
  {
-  "nom": "255-1-cible-sans-reserve-visee",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "unRMEpley(1, z.bas + (rVisee === null ? 0 : rVisee))",
-  "nouveau": "unRMEpley(1, z.bas)",
-  "unitaires": [
-   "tests/unit/v2-report-de-zone.test.js"
-  ],
-  "banc": "aucun"
- },
- {
-  "nom": "255-2b-source-sans-reserve-notee",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "var estimee = unRMEpley(P, n + (rSource === null ? 0 : rSource))",
-  "nouveau": "var estimee = unRMEpley(P, n)",
-  "unitaires": [
-   "tests/unit/v2-report-de-zone.test.js"
-  ],
-  "banc": "aucun"
- },
- {
-  "nom": "255-3-reglage-perdu-dans-la-consigne",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "var r = reportSur(seances, avant, zoneAvant, consigne.zone, o.equipement, o.reglage, o.salle || null);",
-  "nouveau": "var r = reportSur(seances, avant, zoneAvant, consigne.zone, o.equipement, undefined, o.salle || null);",
-  "unitaires": [
-   "tests/unit/v2-report-de-zone.test.js"
-  ],
-  "banc": "aucun"
- },
- {
   "nom": "255-4-reps-du-bas-jamais-testees",
   "fichier": "v2/js/moteur.js",
   "ancien": "for (var r = haut; r >= bas; r--) {",
@@ -79,15 +49,6 @@
    "tests/unit/v2-report-de-zone.test.js"
   ],
   "banc": "aucun"
- },
- {
-  "nom": "255-9-montee-des-reps-aussi-au-plus-leger",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "(options || {}).reglage, (options || {}).salle || null, true);",
-  "nouveau": "(options || {}).reglage, (options || {}).salle || null, false);",
-  "unitaires": [
-   "tests/unit/v2-j-ai-mal.test.js"
-  ],
-  "banc": "aucun"
  }
+
 ]

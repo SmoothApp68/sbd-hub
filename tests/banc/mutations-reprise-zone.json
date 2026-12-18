@@ -14,13 +14,6 @@
   "nouveau": "var charge = Math.min(base, repliDeReprise(P, voisine(P, -1)) === null ? base : repliDeReprise(P, voisine(P, -1)));",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-reprise-vise-la-zone.test.js"]
- },
- {
-  "nom": "M-3-la-reprise-longue-retiree-du-plancher-de-reserve",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "if (t === null || (x.protegee !== true && x.repriseLongue !== true)) return t;",
-  "nouveau": "if (t === null || (x.protegee !== true)) return t;",
-  "banc": "aucun",
-  "unitaires": ["tests/unit/v2-reprise-vise-la-zone.test.js"]
  }
+
 ]

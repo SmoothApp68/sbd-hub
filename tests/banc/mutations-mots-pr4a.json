@@ -1,14 +1,5 @@
 [
  {
-  "nom": "mots-4a-verbe-lu-sur-la-serie-a-fond",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "r.plus = vise - niv;",
-  "nouveau": "r.plus = f.sansMarge ? 0 : vise - niv;",
-  "banc": "seance",
-  "sections": ["sans-marge", "7-G-nonies"],
-  "unitaires": ["tests/unit/v2-verbe-unique-4a.test.js", "tests/unit/v2-mots-campagne.test.js"]
- },
- {
   "nom": "mots-4a-verbe-sur-l-etat-brut",
   "fichier": "v2/js/moteur.js",
   "ancien": "vise = nombre(c.ligne.vise), P = nombre(c.palier)",

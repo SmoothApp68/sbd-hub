@@ -1,18 +1,5 @@
 [
  {
-  "nom": "lot5-l-annee-retiree-du-parcours-court",
-  "fichier": "v2/js/questionnaire.js",
-  "ancien": "var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, SALLE, ZONE, BUT, PROGRAMME];",
-  "nouveau": "var ECRANS_COURT = [ANCIENNETE, SAIT, SALLE, ZONE, BUT, PROGRAMME];",
-  "unitaires": [
-   "tests/unit/v2-questionnaire.test.js"
-  ],
-  "banc": "seance",
-  "sections": [
-   "questionnaire"
-  ]
- },
- {
   "nom": "lot5-la-reprise-au-mauvais-ecran",
   "fichier": "v2/js/questionnaire.js",
   "ancien": "var premier = visibles.filter(function (id) { return repondus.indexOf(id) < 0; })[0];",

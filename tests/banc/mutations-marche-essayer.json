@@ -18,15 +18,6 @@
   "unitaires": ["tests/unit/v2-marche-essayer.test.js"]
  },
  {
-  "nom": "M3-question-de-fin-parle-de-l-essai",
-  "fichier": "v2/js/seance.js",
-  "ancien": "    var voulues = exercicesPourLaRoutine(seance).map(function (exo, iVoulue) {",
-  "nouveau": "    var voulues = (seance.exercices || []).filter(function (exo) { return !(exo && exo.ajout); }).map(function (exo, iVoulue) {",
-  "banc": "seance",
-  "sections": ["echelle"],
-  "unitaires": ["tests/unit/v2-marche-essayer.test.js"]
- },
- {
   "nom": "M4-repli-a-zero-rep",
   "fichier": "v2/js/moteur.js",
   "ancien": "    if (r === null || r < 1 || r >= seuilDeTenueDeMarche(x.bas)) return null;",

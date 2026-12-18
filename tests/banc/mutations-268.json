@@ -22,13 +22,6 @@
   "nouveau": "if (false) return false;",
   "unitaires": ["tests/unit/v2-268-nouveaux.test.js"],
   "banc": "aucun"
- },
- {
-  "nom": "268-4-la-silhouette-du-mois-lit-un-autre-compte",
-  "fichier": "v2/js/annee.js",
-  "ancien": "corps.volume[m.muscle] = m.series;",
-  "nouveau": "corps.volume[m.muscle] = m.series + 1;",
-  "unitaires": ["tests/unit/v2-268-silhouette-mois.test.js"],
-  "banc": "aucun"
  }
+
 ]

@@ -1033,6 +1033,16 @@
   // X08 — « déjà mis à la place » : une seule fois, le remplaçant est devenu un exercice FAIT et l'historique le place déjà ; une habitude
   // commence à la deuxième.
   var CHOISI_AU_MOINS = 2;
+  // La même lecture dit la phrase : combien de fois la personne a mis `slug` à la place (0 sous le seuil d'une habitude). UNE fonction,
+  // lue par l'ordre ci-dessous et par la ligne grise de la feuille (`phraseDeLHabitude`).
+  function foisChoisi(choisis, slug) {
+    var h = choisis && choisis[slug];
+    return h && h.n >= CHOISI_AU_MOINS ? h.n : 0;
+  }
+  // X08 (pourquoi) — le fait qui a placé le remplaçant en tête, dit tel quel, jamais un conseil ; null sous le seuil.
+  function phraseDeLHabitude(n) {
+    return n >= CHOISI_AU_MOINS ? 'Tu l\u2019as mis ' + n + ' fois à la place' : null;
+  }
   function exercicesProposes(slugs, catalogue, faits, presents, horsMateriel, choisis) {
     var index = catalogue || {};
     var connus = faits || {};
@@ -1051,7 +1061,7 @@
     });
     var nom = function (s) { return racine.THModele.nommer(index, s); };
     var quand = function (f) { var t = new Date(f.date).getTime(); return isNaN(t) ? -Infinity : t; };
-    var fois = function (s) { var h = habitudes[s]; return h && h.n >= CHOISI_AU_MOINS ? h.n : 0; };
+    var fois = function (s) { return foisChoisi(habitudes, s); };
     var dernier = function (s) { var h = habitudes[s]; var t = h && h.dernier ? new Date(h.dernier).getTime() : NaN; return isNaN(t) ? -Infinity : t; };
     return liste.sort(function (a, b) {
       if (a.deja_dans_la_seance !== b.deja_dans_la_seance) return a.deja_dans_la_seance ? 1 : -1;
@@ -3708,7 +3718,7 @@
     retirerSansCoach: retirerSansCoach,
     poserHabituelle: poserHabituelle,
     uuidDOccurrence: uuidDOccurrence,
-    freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS,
+    freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
     remplacerExercice: remplacerExercice,

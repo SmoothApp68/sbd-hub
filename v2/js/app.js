@@ -12944,9 +12944,10 @@
   function freresDe(slug, presents) {
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = Profil.ecartesDe(profil);
+    var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), faits.remplacementsDe(corpus(), slug)), ecartes)
-      .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0 }); });
+      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes), ecartes)
+      .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
 
   // 67A (MOTEUR §13.6 bis) — LA MÊME FAMILLE, sous les frères, dans les trois feuilles « Remplacer » : `Modele.cousinsDe`
@@ -12957,10 +12958,11 @@
     var ecartes = Profil.ecartesDe(profil);
     var cousins = Modele.cousinsDe(index, slug);
     if (!cousins.length) return [];
+    var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), faits.remplacementsDe(corpus(), slug)), ecartes)
+      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes), ecartes)
       .slice(0, Seance.COUSINS_PROPOSES)
-      .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0 }); });
+      .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
 
   function vueMachinePrise(blocs, iBloc, iExo) {
@@ -12976,7 +12978,7 @@
     var lignes = freres.length + cousins.length;
     var choix = function (f, rang) {
       return {
-        nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte,
+        nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
         surChoisir: function () { fermerVoile(); remplacerDansLaSeance(iExo, f.slug, 'machine_prise', { rang: rang, lignes: lignes }); }
       };
     };
@@ -15626,7 +15628,7 @@
     var presents = brouillon.exercices.map(function (x) { return x.exercise_slug; });
     var freres = freresDe(e.exercise_slug, presents);
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
                surChoisir: function () { fermerVoile(); remplacerDansLEditeur(i, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -17411,7 +17413,7 @@
     var index = Modele.indexerExercices(local.exercices);
     var presents = enRoutine.structure.exercices.map(function (x) { return x.exercise_slug; });
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
                surChoisir: function () { e.exercise_slug = f.slug; rendreApercuEnRoutine(); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -18080,7 +18082,7 @@
     var presents = rt.exercices.map(function (x) { return x.exercise_slug; });
     var freres = freresDe(l.exercise_slug, presents);
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
                surChoisir: function () { poserDansLeProgramme(i, k, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {

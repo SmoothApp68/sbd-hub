@@ -77,3 +77,17 @@ describe('X08 — le rang et le nombre de lignes avec le geste', () => {
     expect(S.noterGeste({ gestes: [] }, { geste: 'retrait', slug: 'x', rang: 1, lignes: 3 }).gestes[0].rang).toBeUndefined();
   });
 });
+
+describe('X08 — la ligne « pourquoi » (le fait d’habitude)', () => {
+  test('la phrase ne naît qu’à partir du seuil, avec le vrai nombre', () => {
+    expect(S.phraseDeLHabitude(0)).toBeNull();
+    expect(S.phraseDeLHabitude(1)).toBeNull();
+    expect(S.phraseDeLHabitude(3)).toBe('Tu l\u2019as mis 3 fois à la place');
+  });
+
+  test('foisChoisi lit la même habitude que l’ordre (sous le seuil : 0)', () => {
+    expect(S.foisChoisi({ b: { n: 1 }, c: { n: 4 } }, 'b')).toBe(0);
+    expect(S.foisChoisi({ b: { n: 1 }, c: { n: 4 } }, 'c')).toBe(4);
+    expect(S.foisChoisi(undefined, 'c')).toBe(0);
+  });
+});

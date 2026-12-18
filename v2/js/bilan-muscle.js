@@ -162,11 +162,11 @@ function build(){
     d.style.opacity=(0.72*(reduce?1:clamp((t-0.6)/0.5))).toFixed(3);
     b.style.opacity=reduce?1:clamp((t-T_TXT)/0.45).toFixed(3);
     camAt(t);
-    /* noms des familles sous chaque tige */
+    /* noms des familles sous chaque tige ; au-delà de six, un nom sur deux descend d'une ligne (huit noms ne tiennent pas côte à côte) */
     var cw=cv.clientWidth,ch=cv.clientHeight,ct=cv.offsetTop,cl=cv.offsetLeft;
     labs.forEach(function(l,i){
       _v.set(X(i),0,0.3).project(camera);
-      l.style.left=(cl+(_v.x+1)/2*cw).toFixed(1)+'px';l.style.top=(ct+(1-_v.y)/2*ch+8).toFixed(1)+'px';
+      l.style.left=(cl+(_v.x+1)/2*cw).toFixed(1)+'px';l.style.top=(ct+(1-_v.y)/2*ch+8+(NZ>6&&i%2?15:0)).toFixed(1)+'px';
       l.style.opacity=(reduce?1:clamp((t-0.25)/0.4)).toFixed(3);
       l.classList.toggle('or',i===W&&(reduce||t>T_GOLD+0.2));
     });

@@ -1992,7 +1992,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 /* ══ L'ÉCRAN D'ENTRÉE (chantier 46 §2 ter) ══════════════════════════════════
    Connexion et inscription, un seul écran. Centré verticalement, sans en-tête
    ni barre d'onglets : il n'y a rien à naviguer avant d'avoir un compte.
-   RÈGLE DE L'ACCENT : le jaune est sur la seule syllabe « Hub » de la marque,
+   RÈGLE DE L'ACCENT : le jaune est sur la seule syllabe « base » de la marque,
    nulle part ailleurs — le bouton reste un `.principal` gris comme partout. */
 
 .entree{display:flex;flex-direction:column;min-height:calc(100vh - var(--e5));

@@ -23,7 +23,7 @@ describe('le nom de l\'app', () => {
     fichiers(racine, []).forEach((p) => {
       fs.readFileSync(p, 'utf8').split('\n').forEach((l, i) => {
         const sans = l.replace(INTERNES, '');
-        if (/trainhub/i.test(sans)) restes.push(path.relative(racine, p) + ':' + (i + 1) + ' ' + sans.trim().slice(0, 100));
+        if (/train(<b>)?hub/i.test(sans)) restes.push(path.relative(racine, p) + ':' + (i + 1) + ' ' + sans.trim().slice(0, 100));
       });
     });
     expect(restes).toEqual([]);

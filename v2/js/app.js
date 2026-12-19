@@ -13816,6 +13816,8 @@
     if (!feuille || !seance) return;
     var cible = $('feuille-contenu');
     var index = Modele.indexerExercices(local.exercices);
+    // « Terminer la séance » est une page (voile plein écran) ; les autres feuilles restent des fenêtres.
+    $('feuille-seance').classList.toggle('voile-page', feuille.quoi === 'fin');
     if (feuille.quoi === 'fin') return rendreFeuilleFin(cible, index);
     if (feuille.quoi === 'abandon') return rendreFeuilleAbandon(cible);
     if (feuille.quoi === 'heure-fin') return rendreFeuilleHeureDeFin(cible, index);
@@ -16923,7 +16925,7 @@
     var apres = apresVoile;
     apresVoile = null;
     if (gardeOverlay) { retirerGarde(gardeOverlay); gardeOverlay = null; }
-    if (voileOuvert) { voileOuvert.hidden = true; voileOuvert = null; }
+    if (voileOuvert) { voileOuvert.hidden = true; voileOuvert.classList.remove('voile-page'); voileOuvert = null; }
     if (apres) apres();
   }
 

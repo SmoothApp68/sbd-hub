@@ -3326,8 +3326,24 @@ const SETS_IMPORTES = [
   const rangsAvant = base.sets.filter((x) => x.session_id === sessions()[0].id)
     .map((x) => x.rang).sort((a, b) => a - b);
   await toucher(1, '.no-serie');
+  // ⚠️ LA FENÊTRE DU GESTE, MESURÉE (diagnostic du 19/12/2026, I4 « figée avant, plus maintenant » au hasard en CI) : « Supprimer la série »
+  // vide l'observation du pari sur l'appareil, ATTEND l'écriture du cache, puis retire la série. Pendant cette attente, la série est encore
+  // validée mais plus figée : tout plan calculé là (le repos qui se redessine, une synchronisation) viole I4. On rend l'écriture du cache
+  // LENTE et on force un plan dans l'attente : la garde de l'app doit ne rien voir (sans le correctif : I4, à chaque passage, pas une fois sur dix).
+  await page.evaluate(() => {
+    const C = window.THCache, orig = C.ecrireLot;
+    window.__ecrireLotOrig = orig;
+    // VOULU : ralentir l'écriture du cache est LA MESURE (elle ouvre la fenêtre du geste), pas une attente d'état.
+    C.ecrireLot = async function () {
+      await new Promise((r) => setTimeout(r, 900));
+      return orig.apply(C, arguments);
+    };
+  });
   await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
+  // Un plan calculé PENDANT l'attente de l'écriture (900 ms) : un nouveau geste de lecture de l'écran, tout de suite après le clic.
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('visibilitychange')); });
   await attendre(2000);
+  await page.evaluate(() => { if (window.__ecrireLotOrig) { window.THCache.ecrireLot = window.__ecrireLotOrig; window.__ecrireLotOrig = null; } });
   const apresRetrait = base.sets.filter((x) => x.session_id === sessions()[0].id)
     .sort((a, b) => a.rang - b.rang);
   ok('la série du milieu part, et les rangs suivants se décalent sans collision',

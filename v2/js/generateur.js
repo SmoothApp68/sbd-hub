@@ -605,7 +605,14 @@
   // le travail est réparti sur des séances plus courtes. `null` pour Force, Forme, calisthénie (leurs phrases à eux) et sous 4 séances.
   function phraseDuDebutantSeances(catalogue, entree) {
     var p = entree || {};
-    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < 4 || !echelleDuDebutant(catalogue, p) || specialite(p.objectif).programme.gabarit !== 'standard') return null;
+    if (!racine.THProfil.estDebutant(p) || bornerJours(p.jours) < 4) return null;
+    // 19/12/2026 (audit des branchements, Q3) : Force et Les deux à 4 jours gardent QUATRE séances complètes (le choix est gardé, pas d'accessoires
+    // avant 5 jours) ; le coach le DIT, la même recommandation, sans promettre des séances « plus courtes ». À 65 ans et plus la semaine est bornée
+    // (`phraseDuPlus65`) ; 5 et 6 jours ont leur phrase (`phraseDuDebutantAccessoires`).
+    if (specialite(p.objectif).programme.gabarit === 'familles')
+      return p.plus65 !== true && bornerJours(p.jours) === 4 && familleApplicable(catalogue, p)
+        ? 'Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi 4 : je garde 4 séances complètes. Ton choix est gardé.' : null;
+    if (!echelleDuDebutant(catalogue, p) || specialite(p.objectif).programme.gabarit !== 'standard') return null;
     return 'Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi ' + bornerJours(p.jours) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
   }
   function pourDebutant(gabarit) {

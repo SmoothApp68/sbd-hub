@@ -8900,7 +8900,10 @@ const SETS_IMPORTES = [
       const champs = [0, 1, 2, 3].map((k) => page.locator('.ligne-serie').nth(1).locator('input').nth(k));  // 158 — localisateurs
       await champs[1].fill(String(bas));
       await (await ligne(1)).$eval('.ok-serie', (b) => b.click());
-      await attendre(900);
+      // 19/12/2026 — on attend l'ÉTAT, pas 900 ms (la section [R] « UNE ligne de révision 1 » sortait vide, au hasard, sur une machine chargée) :
+      // la phrase est rendue ET le pari de révision 1 de CETTE série est arrivé en base (il part après la série, par la file).
+      await jusqua(async () => (await phrases()).length === 1 &&
+        revisions().some((l) => l.fondement.seance === idSeance() && l.fondement.revision === 1 && l.fondement.rang === 2 && !!l.set_observe), 8000, '[R] la phrase et le pari de révision 1, observé');
     }
     const ph2 = await phrases();
     ok('[R] REPS TAPÉES, MONTÉE TENUE : la phrase blanche, précédée de la coche verte',

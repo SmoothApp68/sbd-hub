@@ -176,31 +176,26 @@ describe('faits.medaillesDeLAnnee — une médaille = une série médaillée (§
 });
 
 // ═══ Le pas d'une pile ═══════════════════════════════════════════════════════
-describe('faits.pasDeLaPile — le mode des écarts entre charges distinctes consécutives (pur)', () => {
+// 19/12/2026 : la scène lit le MÊME cran que le coach (`Moteur.cranDeLExercice`), plus un `pasDeLaPile` à elle (le mode des écarts entre TOUTES les charges).
+describe('faits.salleDeLaScene — le pas d’une pile est celui du coach (la plus lourde charge de chaque séance)', () => {
   const f = Faits.creer();
-  const pas = (l, repli) => f.pasDeLaPile(l, repli === undefined ? 99 : repli);
-  test('5 / 2,5 / 7,5 : le pas de la personne', () => {
-    expect(pas([10, 15, 20, 25, 30])).toBe(5);
-    expect(pas([10, 12.5, 15, 17.5, 20])).toBe(2.5);
-    expect(pas([7.5, 15, 22.5, 30])).toBe(7.5);
+  const BASIC_FIT = { ma_salle: { barre_kg: 20, disques_absents: [] } };
+  const pasDe = (seances, slug) => f.salleDeLaScene(corpusDe(seances), BASIC_FIT, slug || 'presse', [100], AUJ).pas;
+  test('les crans de la plus lourde charge de chaque séance : le pas de la personne', () => {
+    const l = (cran) => [0, 1, 2, 3, 4, 5].map((i) => seance('2026-0' + (i + 1) + '-10', [['presse', 60 + i * cran, 10]]));
+    expect(pasDe(l(5))).toBe(5);
+    expect(pasDe(l(2.5))).toBe(2.5);
+    expect(pasDe(l(7.5))).toBe(7.5);
   });
-  test('le MODE, pas le plus petit écart : un demi-cran isolé ne change pas le pas', () => {
-    expect(pas([10, 15, 20, 25, 27.5, 32.5, 37.5])).toBe(5);
+  test('⚠️ DISCRIMINANT — des chauffes tapées à la main (60 % arrondi à 5) ne changent pas le cran d’une pile de 7,5', () => {
+    const l = [0, 1, 2, 3, 4, 5].map((i) => { const w = 60 + i * 7.5; return seance('2026-0' + (i + 1) + '-10', [['presse', Math.round(w * 0.5 / 5) * 5, 10], ['presse', Math.round(w * 0.75 / 5) * 5, 8], ['presse', w, 10]]); });
+    expect(pasDe(l)).toBe(7.5);
   });
-  test('l’ordre et les doublons n’y font rien ; les valeurs illisibles sont ignorées', () => {
-    expect(pas([30, 10, 20, 15, 25, 25, 10, null, 0, -5, '', 'x', undefined])).toBe(5);
-  });
-  test('à égalité, le plus petit écart', () => {
-    expect(pas([10, 15, 20, 22.5, 25])).toBe(2.5);
-  });
-  test('un historique pauvre dit le repli : moins de 3 écarts, ou aucun écart répété', () => {
-    expect(pas([], 5)).toBe(5);
-    expect(pas([10, 15], 5)).toBe(5);
-    expect(pas([10, 15, 20], 2.5)).toBe(2.5);       // deux écarts seulement
-    expect(pas([10, 15, 22.5, 32.5], 2.5)).toBe(2.5);   // trois écarts, tous différents : aucun pas
-  });
-  test('l’historique ne dit pas « 7,50000001 » : les flottants sont arrondis au centième', () => {
-    expect(pas([0.1 + 0.2, 7.8, 15.3, 22.8])).toBe(7.5);
+  test('un historique pauvre dit le repli du matériel : moins de 3 écarts répétés', () => {
+    const l = [60, 65, 70].map((v, i) => seance('2026-0' + (i + 1) + '-10', [['presse', v, 10]]));
+    expect(pasDe(l)).toBe(5);
+    expect(pasDe([])).toBe(5);
+    expect(pasDe([], 'tirage_poulie')).toBe(2.5);
   });
 });
 

@@ -84,6 +84,7 @@ const GARDEES = [
   { fn: 'niveauValide', module: 'moteur.js' },
   { fn: 'chargeVoisine', module: 'moteur.js' },
   { fn: 'pasDeSalle', module: 'moteur.js' },
+  { fn: 'cranDeLExercice', module: 'moteur.js' },
   { fn: 'repriseDe', module: 'moteur.js' },
   { fn: 'ecartHabituel', module: 'moteur.js' },
   // moteur.js — la réaction, la seconde charge, la couverture, les paris
@@ -315,6 +316,11 @@ const AUTORISATIONS = {
       pourquoiHorsSeance: 'Parler au coach : le Pourquoi hors séance. Hors séance il n\u2019y a pas de plan (`planDuSlug` exige une séance) ; la carte du chat lit la ' +
         'MÊME consigne que la page d\u2019exercice (`consigneDeLExercice`) et la rédige par la MÊME fonction que le plan (`sansDonc`). Rien n\u2019est écrit.'
     }
+  },
+  // 19/12/2026 (audit des branchements, le cran d'une pile) — UNE lecture du cran : la scène d'une machine ne déduit plus son propre pas.
+  cranDeLExercice: {
+    'faits.js': '19/12/2026 : `salleDeLaScene` (la pile dessinée dans les bilans) lit le MÊME cran que le coach — le pas exact de la charge la plus lourde de chaque séance, ' +
+      'sinon le repli du matériel — au lieu de son ancien `pasDeLaPile` (toutes les charges, chauffes comprises : un faux cran une fois sur quatre au banc). Rien n\u2019est écrit.'
   },
   // 20/11/2026 (MOTEUR §9.52, décision d'Aurélien, I262) — les repos par défaut d'une routine créée ou générée sont le repos conseillé de base : une fonction, deux lecteurs.
   reposConseilleDeBase: {
@@ -1686,10 +1692,6 @@ const NOTIONS = [
     raison: 'BILANS-V2 §8 : AUCUN second calcul de médaille. L’écran `medailles` lit UN objet, mémorisé avec le bilan : le total et les niveaux de `medaillesParNiveau` (sur ' +
       '`recordsDeLaSeance`, la règle finale de #849 : or, argent, bronze), les ors de `orsDeLaPeriode`, et le seul CHOIX des trois du premier plan (une par niveau, le plus gros écart) ; ' +
       'l’écran ne boucle pas sur les séances et ne choisit rien.' },
-  { notion: 'le pas d’une pile de plaques (le mode des écarts entre charges distinctes, sinon le repli du matériel)', pr: 'correctif 11/12/2026',
-    module: 'faits.js', fonction: 'pasDeLaPile', lecteurs: [],
-    par: ['salleDeLaScene'],
-    raison: 'BILANS-V2 §8 : aucune source dans le profil (`ma_salle` ne porte pas la pile) ; UNE fonction pure, lue par l’assemblage de la salle des scènes.' },
   { notion: 'la salle d’une scène de l’année (barre et disques présents, pas de la pile, crans d’haltères)', pr: 'correctif 11/12/2026',
     module: 'faits.js', fonction: 'salleDeLaScene', lecteurs: ['app.js'],
     raison: 'BILANS-V2 §8 : les scènes `avance` et `charge` lisent la salle assemblée ici, à partir de `Profil.disquesPresentsDuProfil`, `Profil.barreDe` et du repli du matériel ; ' +
@@ -3138,7 +3140,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(66);   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(65);   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

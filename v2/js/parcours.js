@@ -338,6 +338,16 @@
         meilleur[slug] = d;
       });
     });
+    // La force estimée d'une barre : la meilleure de sa table (reps → charge en centièmes), par LA règle de la fiche (`Modele.eligibilite1RM` :
+    // 1-2 reps la charge elle-même, 3 à 10 Epley). Arrondie au kilo ; `null` si aucune série n'est éligible.
+    var forceEstimeeDe = function (slug, table) {
+      var best = null;
+      Object.keys(table).forEach(function (r) {
+        var q = Modele().eligibilite1RM({ charge_kg: table[r] / 100, reps: Number(r), type: 'travail' }, index[slug]);
+        if (q && q.valeur !== null && (best === null || q.valeur > best)) best = q.valeur;
+      });
+      return best === null ? null : Math.round(best);
+    };
     var reperes = Object.prototype.hasOwnProperty.call(REPERES, entree.sexe) ? REPERES[entree.sexe] : null;
     var rapports = [];
     RAPPORTS.forEach(function (paire, i) {
@@ -354,6 +364,12 @@
       var cent = Number(arrondiReference(frac(BigInt(100) * med.n, med.d)));
       var o = { num: paire[0], den: paire[1], rapport: enNombre(med), repere: ref === null ? null : ref / 100,
                 lecture: lecture, reps: com, affiche: Modele().nombreFixe(cent / 100, 2), q: med, ref: ref };
+      // 19/12/2026 (revue de l'app) — le rapport DIT EN KILOS : ta force estimée sur chaque barre (jamais une charge soulevée) et ce que
+      // ferait, au même second chiffre, un pratiquant du repère (`ref` ÷ 100 × la force estimée du dénominateur). Un fait, rien à corriger.
+      var kgNum = forceEstimeeDe(paire[0], a), kgDen = forceEstimeeDe(paire[1], b);
+      if (kgNum !== null && kgDen !== null) {
+        o.kg = { num: kgNum, den: kgDen, repere: ref === null ? null : Math.round(ref * kgDen) / 100 };
+      }
       if (lecture === 'en dessous') {
         var maxA = Math.max.apply(null, Object.keys(a).map(function (k) { return a[k]; }));
         var maxB = Math.max.apply(null, Object.keys(b).map(function (k) { return b[k]; }));
@@ -418,6 +434,7 @@
         var sortie = { num: r.num, den: r.den, rapport: r.rapport, repere: r.repere, lecture: r.lecture, reps: r.reps,
                        affiche: r.affiche };
         if (r.ecart_kg !== undefined) sortie.ecart_kg = r.ecart_kg;
+        if (r.kg) sortie.kg = r.kg;
         return sortie;
       }),
       courbes: courbes,

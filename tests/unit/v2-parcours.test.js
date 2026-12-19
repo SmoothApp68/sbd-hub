@@ -84,6 +84,7 @@ function sansAdditifs(p) {
   const c = JSON.parse(JSON.stringify(p));
   delete c.aujourdhui; delete c.bornes;
   c.courbes.forEach((x) => { delete x.reperes; });
+  c.rapports.forEach((x) => { delete x.kg; });   // 19/12/2026 : les kilos des équilibres, additifs
   return c;
 }
 function motsDeLaPhrase(attendu) {
@@ -107,6 +108,18 @@ describe('75 — la concordance avec `parcours75.py`', () => {
   test('⚠️ le cas réel : la phrase qu’affiche l’app pour aurel_br', () => {
     expect(Parcours.parcours(surSix(entreeReelle())).phrase).toBe('Tes 6 derniers mois : les cinq groupes que tu suis ' +
       'progressent. Épaules : ce qui avance le plus lentement. Ton couché tire devant ton squat.');
+  });
+
+  test('19/12/2026 — chaque équilibre se dit aussi en kilos : forces estimées, et le repère appliqué au dénominateur', () => {
+    const e = entreeReelle(); e.sexe = 'homme';
+    const p = Parcours.parcours(surSix(e));
+    expect(p.rapports.length).toBeGreaterThan(0);
+    p.rapports.forEach((r) => {
+      expect(r.kg).toBeTruthy();
+      expect(r.kg.num).toBeGreaterThan(0);
+      expect(r.kg.den).toBeGreaterThan(0);
+      expect(r.kg.repere).toBeCloseTo(r.kg.den * r.repere, 1);
+    });
   });
 
   test('le même calcul deux fois rend le même parcours, et l’entrée ne bouge pas', () => {

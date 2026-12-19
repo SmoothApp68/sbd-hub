@@ -11804,14 +11804,19 @@
     if (s) {
       if (s.pourquoi === 'plancher') pourquoi = c.equipement === 'barre' ? 'Commence à la barre vide.' : 'Commence au plus petit cran.';
       else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
-      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
+      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.'
+        // 18/12/2026 — la réponse a une conséquence VISIBLE (la recherche du débutant) : la phrase dit ce qui l'a décidée.
+        + (c.recherche === 'large' ? ' Tu avais dit « 3 ou + ».' : '');
       else if (s.pourquoi === 'facile_un_cran') pourquoi = 'Facile : je monte d’un cran. ' + PHRASE_UN_CRAN;
       else if (s.pourquoi === 'un_cran') pourquoi = 'Il t’en restait 2 : je monte d’un cran.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
       else if (s.pourquoi === 'tenue') pourquoi = 'Il t’en restait peu : je garde cette charge.';
       else if (s.pourquoi === 'sans_reponse') pourquoi = 'Sans ta réponse, je garde cette charge.';
     }
-    return { titre: 'On trouve ta charge', consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi };
+    // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
+    return { titre: 'On trouve ta charge', consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
+      explication: 'Je règle la charge de la série suivante sur ta réponse. Plus il t’en restait, plus je monte.',
+      zero: '0 = tu n’aurais pas pu en faire une de plus, même en forçant.' };
   }
 
   // ══ §9.10 (53-1) — LE REPORT DE CHARGE AU CHANGEMENT DE ZONE ══════════════

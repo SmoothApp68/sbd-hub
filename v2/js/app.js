@@ -6844,9 +6844,12 @@
     var exo = seance.exercices[q.iExo];
     var s = exo && exo.series[q.iSerie];
     if (!s || s.id !== q.id || !Seance.partEnBase(s)) return null;
+    // 18/12/2026 — le plan dit si la question s'explique (`x.calage.explique`) ; les mots viennent du moteur.
+    var xq = planDeLExercice(q.iExo), kq = xq && xq.calage;
     return {
       cle: q.id,
       serie: Modele.serieFaite(s.charge_kg, s.reps),
+      explication: kq && kq.explique && kq.libelles ? { dit: kq.libelles.explication, zero: kq.libelles.zero } : null,
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
       // 259 — « Passer » : plus de question pour cette série (session), rien d'écrit.

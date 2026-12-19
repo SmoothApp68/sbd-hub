@@ -1675,6 +1675,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .repos-q{margin-top:var(--e3);padding-top:var(--e2);border-top:1px solid var(--trait)}
 .repos-q-t{margin:0 0 var(--e2);font-size:15px;color:var(--texte-2)}
 .repos-q-t b{color:var(--accent);font-weight:600}
+.repos-q-why{margin:0 0 var(--e2);font-size:14px;color:var(--texte-2);line-height:1.4}
+.repos-q-zero{margin:var(--e2) 0 0;font-size:13px}
 .repos-q-b{display:flex;gap:var(--e2)}
 /* ECR-08 (03/12/2026, Q79) : 40 → 44 px, la réponse de réserve se touche au pouce comme le reste de la séance. */
 .repos-q-b button{flex:1;height:44px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);

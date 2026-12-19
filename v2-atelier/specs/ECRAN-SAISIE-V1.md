@@ -4085,6 +4085,9 @@ Au récap de la PREMIÈRE séance d'un débutant (`faits.recapDeLaSeance(...).pr
 ## Delta du 19/12/2026 — « Séance vide » sur l'accueil quand rien n'est à suivre (revue de l'app, P1-4)
 
 Quand les routines sont LUES (`etatRoutines.code === 'ok'`), qu'aucune séance n'est en cours et qu'aucune routine ne suit (`laSeanceDAujourdhui` nul), la carte de l'accueil n'est plus cachée : « Démarrer une séance », « Séance vide » (le même démarrage que S'entraîner, `demarrerSeance(null)`) et « Choisir une routine › ». Pendant la lecture des routines, toujours pas de carte (pas de flash). Aucune règle du coach.
+## Delta du 19/12/2026 — « Abandonner la séance » dans le ⋯ de la séance (revue de l'app, P1-3)
+
+Le ⋯ de la séance porte « Abandonner la séance » (rouge, groupe à part), à côté de Modifier : même geste que « Abandonner et tout effacer » de la feuille de fin (`abandonnerSeance`, confirmation avec le compte de ce qui part dès qu'une série est faite, immédiat sinon). « Annuler » de la confirmation revient au menu (`feuille.depuis = 'menu-seance'`). Hevy le met en bas de séance ; ici le ⋯ est la porte des gestes rares (décision 204).
 ## Delta du 19/12/2026 — le bouton de la feuille de fin (revue de l'app, P1-2)
 
 Le bouton principal de la feuille « Terminer la séance » s'appelle « Enregistrer la séance » (`rendreFeuilleFin`, pied `fin-pied`) : « Terminer » ne se dit plus que deux fois (bandeau et bas de la séance). Le récap court avant le bouton et le récap complet après restent (lot 3, 25/11/2026) : le premier est l'aperçu avant d'écrire, le second l'écran de fin et de partage. Aucune règle du coach ne change.

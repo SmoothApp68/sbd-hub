@@ -115,6 +115,20 @@ describe('le « ⋯ » de la séance', () => {
     expect([...d.querySelectorAll('.feuille-menu button')].map((b) => b.textContent)).toEqual(['Modifier']);
   });
 
+  test('revue P1-3 : « Abandonner la séance » (rouge, groupe à part) seulement si le geste est donné', () => {
+    const c = document.createElement('div');
+    let appels = 0;
+    Rendu().rendreFeuilleMenuSeance(c, { titre: 'Push', surModifier: () => {}, surEnsemble: null, surAbandonner: () => { appels += 1; } });
+    const groupes = [...c.querySelectorAll('.feuille-menu')];
+    expect(groupes.map((g) => [...g.querySelectorAll('button')].map((b) => b.textContent))).toEqual([['Modifier'], ['Abandonner la séance']]);
+    const b = c.querySelector('.menu-abandonner');
+    expect(b.classList.contains('danger')).toBe(true);
+    b.click();
+    expect(appels).toBe(1);
+    expect(APP).toMatch(/feuille\.depuis = 'menu-seance'/);
+    expect(APP).toMatch(/feuille\.depuis === 'menu-seance'\) \{ feuille\.quoi = 'menu-seance'/);
+  });
+
   test('le groupe de séance ne porte plus de bouton « S’entraîner ensemble »', () => {
     const c = document.createElement('div');
     Rendu().rendreGroupeSeance(c, { invitations: [], message: null, surLancer: () => {} });

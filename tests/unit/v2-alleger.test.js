@@ -92,7 +92,7 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
     expect(x.escalier.marche).toBe('alleger');
     expect(x.escalier.carte.type).toBe('alleger');
     expect(plat(x.escalier.carte.phrase)).toBe('107 kg × 10 depuis 12 séances');
-    expect(plat(x.escalier.carte.detail)).toBe('Une série de plus, puis la dégressive, n\'ont rien changé. On allège : 2 séries au lieu de 3, sans dégressive, même charge. La fatigue redescend, la charge remontera.');
+    expect(plat(x.escalier.carte.detail)).toBe('Une série de plus, puis la dégressive, n\'ont rien changé. On allège : 2 séries au lieu de 3, sans dégressive, même charge.');
     expect([x.escalier.carte.oui, x.escalier.carte.non]).toEqual(['Alléger', 'Garder 3 séries']);
     expect(x.entete.compteur).toBeNull();
     sansErreur(d);

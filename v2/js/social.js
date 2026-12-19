@@ -281,7 +281,7 @@
     if (l.length < 2) return null;
     return l.sort(function (a, b) {
       return (b.score - a.score) || (b.charge_kg - a.charge_kg) || String(a.pseudo).localeCompare(String(b.pseudo));
-    }).map(function (x, i) { return { rang: i + 1, pseudo: x.pseudo, charge_kg: x.charge_kg, moi: x.moi }; });
+    }).map(function (x) { return { pseudo: x.pseudo, charge_kg: x.charge_kg, moi: x.moi }; });
   }
 
   // ── « 6 MOIS » : le mois en cours et les 5 d'avant (la même fenêtre que la base) ──

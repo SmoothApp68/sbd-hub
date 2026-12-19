@@ -57,6 +57,19 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
     const c = consigne([S(60, 5, null)], FORCE);
     expect(c.etat).toBe('test_propose');
   });
+  test('⚠️ DISCRIMINANT (19/12) — barre à vide sans réserve ou à « 1 » : la Force progresse par la charge (le test du cran), pas par les reps d\'abord (C6)', () => {
+    for (const res of [null, 'reste_1']) {
+      const c = consigne([S(20, 5, res)], FORCE);
+      expect(c.etat).toBe('test_propose');
+      expect(c.ligne).toEqual({ charge: 20, vise: 5 });
+      expect(c.haut.charge).toBe(22.5);
+    }
+  });
+  test('témoin (19/12) — le même débutant en Muscle : les reps d\'abord (C6), la règle se lit par la fiche', () => {
+    const c = consigne([S(20, 5, null)], MUSCLE);
+    expect(c.etat).toBe('progression');
+    expect(c.ligne).toEqual({ charge: 20, vise: 6 });
+  });
   test('témoin — débutant en Muscle : le test habituel, même avec « 2 »', () => {
     const c = consigne([S(60, 5, 'reste_2')], MUSCLE);
     expect(c.ligne.charge).toBe(60);

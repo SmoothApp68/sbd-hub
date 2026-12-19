@@ -3685,7 +3685,9 @@
       plusTest.parSeance = { reserve: reserveGardee };
       return rendre('progression', ligneDe(c1, vise), null, plusTest);
     }
-    if (grosPropose && !calageContinu && !grosCranTenable(grosPropose, zone, niv)) {
+    // 19/12/2026 (décision d'Aurélien : « on fait comme les coachs de force, le coach s'adapte au profil ») — le débutant dont la fiche de spécialité le veut (Force, `debutantParSeance`)
+    // progresse par la CHARGE, reps fixes : les reps d'abord (C6) ne le concernent pas (MOTEUR §9.7 bis, « non étendu à la force »). Lu par la même fiche que Q22, jamais par l'objectif.
+    if (grosPropose && !calageContinu && prudence.parSeance !== true && !grosCranTenable(grosPropose, zone, niv)) {
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;
       return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,

@@ -9422,7 +9422,9 @@
       texte: (k === 1 ? 'Cette charge est une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je la corrige avec ce que tu as fait.'
         : 'Ces ' + nb + ' charges sont une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je les corrige avec ce que tu as fait.'),
       doux: 'Pas de s\u00e9rie lourde \u00e0 faire\u00a0? ' + (k === 1 ? 'Cette ligne devient une s\u00e9rie \u00e9gale.' : 'Ces ' + nb + ' lignes deviennent des s\u00e9ries \u00e9gales.'),
-      bouton: 'Revenir \u00e0 des s\u00e9ries \u00e9gales'
+      bouton: 'Revenir \u00e0 des s\u00e9ries \u00e9gales',
+      // 19/12/2026 — le toast qui suit le geste : une d\u00e9cision ne s\u2019efface jamais en silence, \u00ab\u00a0Annuler\u00a0\u00bb remet les s\u00e9ries l\u00e9g\u00e8res (routine et s\u00e9ance)
+      retabli: 'S\u00e9ries \u00e9gales r\u00e9tablies.', annuler: 'Annuler'
     };
   }
   function zoneDesReps(reps) {

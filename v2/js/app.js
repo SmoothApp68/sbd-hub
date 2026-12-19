@@ -12051,6 +12051,7 @@
       surSerieDeMoins: function () { repondreCarte(Moteur.REPONSE_SERIE_DE_MOINS); },
       serieDeMoins: planEsc ? planEsc.serieDeMoins : null,
       invitationReculs: planEsc ? planEsc.invitationReculs : null,
+      surFeuille: function (peindre) { peindre($('feuille-contenu'), fermerVoile); ouvrirVoile($('feuille-seance')); },   // 19/12/2026 : « Choisir les exercices » ouvre la feuille commune ; l'écran la peint
       surReculs: function (choix, slugs, reserve) { repondreReculs(choix, slugs, reserve).catch(function (e) { console.warn('Séries plus légères non écrites :', texteErreur(e)); }); },
       invitation: planEsc ? planEsc.invitationDecharge : null,
       surDecharge: function (choix) { repondreDecharge(choix).catch(function (e) { console.warn('Décharge non écrite :', texteErreur(e)); }); },

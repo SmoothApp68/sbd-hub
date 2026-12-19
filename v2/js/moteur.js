@@ -9362,6 +9362,14 @@
   // « non » se tait jusqu'au bloc suivant. Rien ne s'écrit avant « Oui ». UNE fonction pure ; l'écran dessine, l'app écrit.
   var PREFIXE_RECULS = 'reculs_';
   function cleDeReculs(bloc) { return bloc && bloc.id !== undefined && bloc.id !== null ? PREFIXE_RECULS + bloc.id : null; }
+  var FEUILLE_RECULS = {
+    titre: 'Séries plus légères sur…',
+    phrase: 'Les barres que tu peux faire dans ta salle. Les machines et l’isolation n’ont pas cette option.',
+    oui: 'Oui', non: 'Non',
+    rappel: 'Tu peux changer ça à tout moment depuis ⋯ sur l’exercice.',
+    enregistrer: 'Enregistrer',
+    aucune: 'Aucune barre en « Oui » : pour garder des séries égales, c’est le bouton de la carte.'
+  };
   function invitationDeReculs(blocs, jour, reponses, candidats) {
     var j = numeroDuJour(jourCivil(jour));
     if (j === null) return null;
@@ -9381,6 +9389,10 @@
         oui: liste.length === 1 ? 'Oui, sur ' + String(liste[0].nom || 'cet exercice').toLowerCase() : 'Oui, sur ces ' + liste.length + ' exercices',
         choisir: liste.length > 1 ? 'Choisir les exercices' : null,
         non: 'Garder ' + p.series + ' séries égales',
+        // 19/12/2026 — LA FEUILLE « CHOISIR LES EXERCICES » (plusieurs barres seulement) : tous les mots viennent d'ici, l'écran pose une bascule Oui / Non par barre
+        // (au départ : ce que la carte propose, donc Oui) ; « Enregistrer » écrit par le MÊME geste que « Oui » (`reculs_<bloc>`), jamais une réponse de plus.
+        // Zéro « Oui » : « Enregistrer » est grisé (le refus reste un geste de la carte, « Garder N séries égales », qui se tait jusqu'au bloc suivant).
+        feuille: liste.length > 1 ? FEUILLE_RECULS : null,
         silence: 'Tu ne seras pas redemandé avant ton prochain bloc. Ça change ta routine : la séance suivante la reçoit, et « Revenir à des séries égales » se trouve dans le menu ⋯ de l’exercice.'
       };
     });

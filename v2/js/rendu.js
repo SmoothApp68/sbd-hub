@@ -5091,34 +5091,26 @@
       var reserveR = ir.pastilles ? ir.pastilles.choisie : 2;   // 2 = la visée d'ordinaire : aucun écart
       if (ir.pastilles) cr.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
       var grR = el('div', 'ce-gestes');
-      var liste = el('div', 'ce-reculs-liste');
-      liste.hidden = true;
-      var cases = [];
-      (ir.candidats || []).forEach(function (cd) {
-        var ligne = el('label', 'ce-reculs-ligne');
-        var cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = cd.slug;
-        cases.push(cb);
-        ligne.appendChild(cb);
-        ligne.appendChild(el('span', null, ' ' + cd.nom));
-        liste.appendChild(ligne);
-      });
+      var tous = (ir.candidats || []).map(function (cd) { return cd.slug; });
       var bOui = el('button', 'ce-alleger', ir.oui);
       bOui.type = 'button';
-      bOui.addEventListener('click', function () {
-        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }), reserveR);
-      });
+      bOui.addEventListener('click', function () { v.surReculs('oui', tous, reserveR); });
       grR.appendChild(bOui);
-      if (ir.choisir) {
+      if (ir.choisir && ir.feuille && v.surFeuille) {
         var bCh = el('button', 'ce-moins', ir.choisir);
         bCh.type = 'button';
-        bCh.addEventListener('click', function () { liste.hidden = !liste.hidden; });
+        bCh.addEventListener('click', function () {
+          v.surFeuille(function (feuille, fermer) {
+            rendreFeuilleChoixReculs(feuille, { feuille: ir.feuille, candidats: ir.candidats,
+              surEnregistrer: function (slugs) { v.surReculs('oui', slugs, reserveR); fermer(); } });
+          });
+        });
         grR.appendChild(bCh);
       }
       var bNon = el('button', 'ce-refuser', ir.non);
       bNon.type = 'button';
       bNon.addEventListener('click', function () { v.surReculs('non', []); });
       grR.appendChild(bNon);
-      cr.appendChild(liste);
       cr.appendChild(grR);
       cr.appendChild(el('p', 'ce-detail', ir.silence));
       cible.appendChild(cr);
@@ -6739,6 +6731,56 @@
     } else {
       var retour = el('button', 'btn-secondaire reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
     }
+    return cible;
+  }
+
+  // 19/12/2026 — LA FEUILLE « CHOISIR LES EXERCICES » : une bascule Oui / Non par barre candidate (au départ Oui, ce que la carte propose), les mots du moteur
+  // (`vue.feuille`). « Enregistrer » rend les barres en « Oui » ; sans aucune, il est grisé (aucune réponse de plus : le refus est le bouton de la carte).
+  function rendreFeuilleChoixReculs(cible, vue) {
+    vider(cible);
+    var f = vue.feuille;
+    cible.appendChild(el('div', 'feuille-t', f.titre));
+    cible.appendChild(el('p', 'feuille-aide', f.phrase));
+    var etat = {};
+    var liste = el('ul', 'reculs-choix-liste');
+    var bEnr = el('button', 'btn-primaire reculs-enregistrer', f.enregistrer);
+    bEnr.type = 'button';
+    var avert = el('p', 'feuille-aide reculs-aucune', f.aucune);
+    var majEnr = function () {
+      var n = vue.candidats.filter(function (c) { return etat[c.slug]; }).length;
+      bEnr.disabled = n === 0;
+      bEnr.setAttribute('aria-disabled', n === 0 ? 'true' : 'false');
+      avert.hidden = n !== 0;
+    };
+    vue.candidats.forEach(function (c) {
+      etat[c.slug] = true;
+      var li = el('li', 'reculs-choix-ligne');
+      li.appendChild(el('span', 'reculs-choix-nom', c.nom));
+      var b = el('button', 'reculs-choix-bascule active', f.oui);
+      b.type = 'button';
+      b.dataset.slug = c.slug;
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', 'true');
+      b.setAttribute('aria-label', c.nom);
+      b.addEventListener('click', function () {
+        etat[c.slug] = !etat[c.slug];
+        b.textContent = etat[c.slug] ? f.oui : f.non;
+        b.classList.toggle('active', etat[c.slug]);
+        b.setAttribute('aria-checked', etat[c.slug] ? 'true' : 'false');
+        majEnr();
+      });
+      li.appendChild(b);
+      liste.appendChild(li);
+    });
+    cible.appendChild(liste);
+    cible.appendChild(el('p', 'feuille-aide', f.rappel));
+    cible.appendChild(avert);
+    bEnr.addEventListener('click', function () {
+      if (bEnr.disabled) return;
+      vue.surEnregistrer(vue.candidats.filter(function (c) { return etat[c.slug]; }).map(function (c) { return c.slug; }));
+    });
+    cible.appendChild(bEnr);
+    majEnr();
     return cible;
   }
 
@@ -12816,6 +12858,7 @@
     rendreRelecture: rendreRelecture,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
+    rendreFeuilleChoixReculs: rendreFeuilleChoixReculs,
     champChrono: champChrono,
     rendreResultatsExo: rendreResultatsExo,
     rendreSuggestionsExo: rendreSuggestionsExo,

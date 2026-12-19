@@ -162,3 +162,69 @@ describe('les pastilles de réserve de la grosse série', () => {
     expect(app.slice(i, app.indexOf('\n  }\n', i))).toMatch(/Moteur\.cleDeReserveGrosse\(slug\)[\s\S]*poserProfil\(\{ cartes_semaine: toutes \}\)/);
   });
 });
+
+// 19/12/2026 — LA FEUILLE « CHOISIR LES EXERCICES » : plus de cases dans la carte ; une feuille avec une bascule Oui / Non par barre, les mots écrits par le moteur.
+describe('la feuille « Choisir les exercices »', () => {
+  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', proposition: M.propositionDeReculs(base()) });
+  const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
+  const deux = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché'), cand('squat', 'Le squat')]);
+  function ouvrir(appels) {
+    const cible = document.createElement('div'), feuille = document.createElement('div');
+    const fermes = [];
+    Rendu.rendreEscalier(cible, { invitationReculs: deux(), surReculs: (...a) => appels.push(a),
+      surFeuille: (peindre) => peindre(feuille, () => fermes.push(1)) });
+    return { cible, feuille, fermes };
+  }
+  test('la carte n’a plus de cases : trois boutons ; « Oui, sur ces 2 exercices » prend tous les candidats du moteur', () => {
+    const appels = [];
+    const { cible } = ouvrir(appels);
+    expect(cible.querySelector('input[type=checkbox]')).toBeNull();
+    expect([...cible.querySelectorAll('.carte-reculs button:not(.reculs-pastille)')].map((b) => b.textContent)).toEqual(['Oui, sur ces 2 exercices', 'Choisir les exercices', 'Garder 3 séries égales']);
+    cible.querySelector('.ce-alleger').click();
+    expect(appels).toEqual([['oui', ['couche', 'squat'], 2]]);
+  });
+  test('« Choisir les exercices » ouvre la feuille : titre, phrases du moteur, une bascule par barre, au départ Oui', () => {
+    const { cible, feuille } = ouvrir([]);
+    cible.querySelector('.ce-moins').click();
+    const f = deux().feuille;
+    expect(feuille.textContent).toContain(f.titre);
+    expect(feuille.textContent).toContain(f.phrase);
+    expect(feuille.textContent).toContain(f.rappel);
+    const b = [...feuille.querySelectorAll('.reculs-choix-bascule')];
+    expect(b.map((x) => x.textContent)).toEqual(['Oui', 'Oui']);
+    b[1].click();
+    expect(b[1].textContent).toBe('Non');
+    expect(b[1].getAttribute('aria-checked')).toBe('false');
+  });
+  test('« Enregistrer » écrit par le même chemin que « Oui » (réponse « oui » + exercices en Oui + pastille) et ferme', () => {
+    const appels = [];
+    const { cible, feuille, fermes } = ouvrir(appels);
+    expect(cible.querySelectorAll('.reculs-pastille').length).toBe(2);
+    cible.querySelectorAll('.reculs-pastille')[0].click();
+    cible.querySelector('.ce-moins').click();
+    feuille.querySelectorAll('.reculs-choix-bascule')[1].click();
+    feuille.querySelector('.reculs-enregistrer').click();
+    expect(appels).toEqual([['oui', ['couche'], 1]]);
+    expect(fermes.length).toBe(1);
+  });
+  test('zéro « Oui » : « Enregistrer » est grisé, dit pourquoi, n’écrit rien ; il se rouvre dès qu’une barre revient', () => {
+    const appels = [];
+    const { cible, feuille, fermes } = ouvrir(appels);
+    cible.querySelector('.ce-moins').click();
+    const b = [...feuille.querySelectorAll('.reculs-choix-bascule')];
+    const enr = feuille.querySelector('.reculs-enregistrer');
+    expect(enr.disabled).toBe(false);
+    expect(feuille.querySelector('.reculs-aucune').hidden).toBe(true);
+    b.forEach((x) => x.click());
+    expect(enr.disabled).toBe(true);
+    expect(feuille.querySelector('.reculs-aucune').hidden).toBe(false);
+    enr.click();
+    expect(appels).toEqual([]);
+    expect(fermes.length).toBe(0);
+    b[0].click();
+    expect(enr.disabled).toBe(false);
+  });
+  test('un seul candidat : ni « Choisir les exercices » ni feuille', () => {
+    expect(M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché')]).feuille).toBeNull();
+  });
+});

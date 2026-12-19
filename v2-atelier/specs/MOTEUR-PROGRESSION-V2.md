@@ -5037,6 +5037,11 @@ Décision d'Aurélien (19/12/2026), maquette validée, décidée avec le chef de
 - **Tests** : `tests/unit/v2-reco-du-coach.test.js`.
 - **« Continuer » par défaut sous 3 ans, pour qui** (T02 Q10 A, 16/12, appliqué le 18/12) : le drapeau de fiche `dechargeFacultative` est posé sur Muscle, Forme, Calisthénie et « sans objectif » ; Force et Les deux gardent « Décharge » (Q11 A). `Moteur.dechargeParDefaut` lit la fiche (`specialiteDe`, « sans objectif » compris) ; la spec du 15/12 (« Décharge pour tous les autres ») est remplacée.
 
+
+## Delta du 19/12/2026 — la feuille « Choisir les exercices »
+
+Maquette validée (écran 3). La carte de l'ouverture du bloc n'a plus de cases à cocher : trois boutons (« Oui, sur <l'exercice> » ou « Oui, sur ces N exercices », « Choisir les exercices » dès deux barres, « Garder N séries égales »). « Oui » prend tous les `candidats` du moteur, jamais plus. « Choisir les exercices » ouvre la feuille commune (`Rendu.rendreFeuilleChoixReculs`, ouverte par le crochet `surFeuille` d'`app.js`) : « Séries plus légères sur… », la phrase douce, une bascule Oui / Non par barre (au départ Oui : ce que la carte propose), « Tu peux changer ça à tout moment depuis ⋯ sur l'exercice. », « Enregistrer ». Tous les mots sont écrits par `Moteur.invitationDeReculs` (champ `feuille`, `null` avec une seule barre). « Enregistrer » écrit par le MÊME geste que « Oui » (`repondreReculs('oui', slugs, reserve)` : `reculs_<bloc>`, aucune clé, aucune colonne de plus) avec la pastille de réserve de la carte. **Zéro « Oui »** : « Enregistrer » est grisé et la feuille dit pourquoi ; le refus reste « Garder N séries égales » (qui se tait jusqu'au bloc suivant), pour qu'une décision de silence ne parte jamais d'une feuille de réglage. Tests : `tests/unit/v2-reculs-proposes.test.js`.
+
 ## Delta du 19/12/2026 — les charges estimées des reculs
 
 *Décision d'Aurélien sur maquette validée (PR 6 des reculs). Une information et son affichage : aucune charge, aucune décision du coach ne change, aucun invariant de plus.*

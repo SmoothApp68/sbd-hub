@@ -17075,6 +17075,7 @@
         lourde: record && record.charge !== null ? record : null,
         // L'or détrôné (« Ancien or : 165 kg, détrôné par 170 kg le 12 oct. ») : `faits.ancienOrDeLExercice`, la règle de la médaille ; la phrase est celle du formateur.
         ancienOr: Modele.phraseDeLAncienOr(faits.ancienOrDeLExercice(corpus(), slug), maintenant),
+        ordinaire: recordsExo.ordinaire,   // Q49 : ce que tu fais d'ordinaire (le milieu des 3 dernières séances), ou null
         force: recordsExo.force,   // « Un seul max » (MOTEUR §9.51) : la force AFFICHÉE (plancher, projection ou mesure), jamais `unRM`, que seul le coach lit
         tableau: Modele.tableauDesRecords(pourRecords, [maintenant, il6, il12], optionsRecords),
         travail: travail && travail.palier > 0 && !optionsRecords.corps ? travail : null,
@@ -17103,6 +17104,7 @@
         // « Un seul chiffre de force » (MOTEUR §9.51 bis, I179) : la TÊTE est la `force` de la fiche — le MÊME objet que `teteRecords.force`,
         // jamais recalculée depuis les points, quelle que soit la période ; le trajet et le pic ancien sont lus de THCourbe.
         force: pts.mesure === 'charge' ? recordsExo.force : null,
+        ordinaire: pts.mesure === 'charge' ? recordsExo.ordinaire : null,
         trajet: Courbe.trajet(fenetre, pts.mesure, maintenant),
         picAncien: pts.mesure === 'charge' ? Courbe.picAncien(fenetre, recordsExo.force, maintenant) : null,
         fenetre: pts.mesure === 'charge' ? Modele.phraseDeFenetre(exo ? exo.equipement : null, pts.plancher !== null) : null,

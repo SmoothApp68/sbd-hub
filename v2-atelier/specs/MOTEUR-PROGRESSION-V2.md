@@ -5027,3 +5027,7 @@ Maquette validée (écran 3). La carte de l'ouverture du bloc n'a plus de cases 
 - **Le geste** : « Revenir à des séries égales » écrit la routine (`Routines.seriesEgalesDansLaRoutine`, le même retour que `revenirAuxSeriesEgales` du menu ⋯, par `poserRoutineVoulue`) ET rend « travail » les séries de recul pas encore faites de la séance (`Seance.reculsEnSeriesEgales`, à la visée de la grosse série) ; une série faite ne bouge jamais. Pas d'« Annuler » : le menu ⋯ de la barre redonne les séries plus légères.
 - **Écart à la maquette** : le « ≈ » est dans la ligne d'étiquette (« ≈ estimé »), pas devant la charge : la rangée de saisie est une grille à colonnes fixes.
 - **Tests** : `tests/unit/v2-reculs-charges-estimees.test.js`.
+
+## Delta du 19/12/2026 — la force affichée est ce que tu fais d'ordinaire (Q49 C)
+
+`Modele.recordsDeLExercice` rend `ordinaire` en plus de `force` : le milieu de la meilleure projection (Epley, 3 à 10 reps) de chacune des 3 dernières séances du périmètre ; absent sous 3 séances, pour un plancher ou un max mesuré, ou quand il est à moins de 1 kg du meilleur jour. La fiche l'affiche en tête (« ce que tu fais d'ordinaire ») avec « Ton meilleur jour » dessous ; la tête de la courbe lit le même objet. Le coach lit toujours `unRM` (le meilleur point), les records et les médailles aussi. Raison : un max pris sur un seul bon jour gonfle la force (M09, M23). Reste à faire : « Ce qui a le plus avancé » sur la même base.

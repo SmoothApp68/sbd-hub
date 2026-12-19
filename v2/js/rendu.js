@@ -542,7 +542,12 @@
       // plancher), la série : `Modele.libelleDeForce`, le même que la tête de la courbe. 193-4 : un max MESURÉ par une semaine de mesure
       // se dit mesuré, sans « ≈ » (c'est une mesure, pas une estimation).
       var lf = M().libelleDeForce(t.force);
-      if (lf) ligneFiche(force, lf.mot, lf.sous, lf.valeur, lf.devant);
+      // Q49 — « ce que tu fais d'ordinaire » en tête, le meilleur jour en dessous (la ligne d'avant, mot pour mot, sous un autre nom).
+      var lo = t.ordinaire ? M().libelleDeForce(t.ordinaire) : null;
+      if (lf && lo) {
+        ligneFiche(force, lo.mot, M().MOTS_DE_FORCE.ordinaire, lo.valeur, lo.devant);
+        ligneFiche(force, M().MOTS_DE_FORCE.meilleur, lf.sous, lf.valeur, lf.devant);
+      } else if (lf) ligneFiche(force, lf.mot, lf.sous, lf.valeur, lf.devant);
       cible.appendChild(force);
     }
   }
@@ -839,7 +844,8 @@
       // « Un seul chiffre de force » (MOTEUR §9.51 bis, I179) — LA TÊTE EST LA FORCE DE LA FICHE : l'objet `c.force` (le même que la
       // ligne « Force estimée » de la page), jamais le dernier point ni un sommet recalculé, à toute période. Elle se masque quand la
       // vue n'a aucun point plein (`c.trajet` nul : « Aucune séance sur cette période. »). Ligne 2 : d'où elle vient et sa DATE absolue.
-      var lf = c.trajet && c.force ? M().libelleDeForce(c.force, c.aujourdhui) : null;
+      var lf = c.trajet && c.force ? M().libelleDeForce(c.ordinaire || c.force, c.aujourdhui) : null;
+      if (lf && c.ordinaire) { lf.sous = M().MOTS_DE_FORCE.ordinaire; lf.quand = ''; }   // Q49 : la même valeur que la fiche, dite « d'ordinaire »
       if (lf) {
         var valF = el('span', 'courbe-val num');
         if (lf.devant) { valF.appendChild(el('span', 'au', lf.devant)); valF.appendChild(doc.createTextNode(' ')); }

@@ -16103,8 +16103,10 @@ const SETS_IMPORTES = [
     };
     ok('[P55] DISCRIMINANT — en tête de la vue : la charge la plus lourde (125 kg × 5) ; la force estimée (≈ 146 kg, d’après 125 kg × 5) À PART, hors des records (120, D1)',
       exoP && exoP.fiche.length === 1 && /^Charge la plus lourde/.test(exoP.fiche[0]) && /125\s*kg\s*×\s*5/.test(sp(exoP.fiche[0])) &&
-        exoP.force.length === 1 && /^Force estimée/.test(exoP.force[0]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[0])) &&
-        /≈\s*146\s*kg/.test(sp(exoP.force[0])) && !exoP.forceDansRecords, JSON.stringify(exoP));
+        // Q49 : la fiche dit d'abord « ce que tu fais d'ordinaire » (≈ 142 kg, le milieu des 3 dernières séances), puis « Ton meilleur jour » (≈ 146 kg).
+        exoP.force.length === 2 && /^Force estimée/.test(exoP.force[0]) && /ordinaire/.test(exoP.force[0]) && /≈\s*142\s*kg/.test(sp(exoP.force[0])) &&
+        /^Ton meilleur jour/.test(exoP.force[1]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[1])) &&
+        /≈\s*146\s*kg/.test(sp(exoP.force[1])) && !exoP.forceDansRecords, JSON.stringify(exoP));
     ok('[P55] le tableau à reps égales : 1, 3, 5 reps à 125 kg (8 et 10 reps jamais faits) ; rien il y a 6 mois ni 1 an, aucun écart',
       exoP && exoP.tete.map((t) => t.replace(/^(Il y a (?:6 mois|1 an)).*$/, '$1')).join('|') === 'Au moins|Record|Le|Il y a 6 mois|Il y a 1 an' &&
         exoP.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && exoP.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // mots PR 6 : la date de chaque colonne dessous (calculée depuis l'horloge de la page, jamais écrite en dur)

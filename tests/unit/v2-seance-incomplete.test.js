@@ -162,14 +162,15 @@ describe('test 3 — une séance complète garde ses trois gestes', () => {
     R().rendreDetail(c, LIGNE, Modele.construireBlocs([serie(1), serie(2)], CAT), {
       incomplet: false,
       surSupprimer: () => vus.push('sup'),
+      surMenu: () => vus.push('menu'),   // 19/12 : « Supprimer » est dans le ⋯
       surModifier: () => vus.push('mod'),
       surRefaire: () => vus.push('ref')
     });
     const boutons = Array.from(c.querySelectorAll('.detail-gestes button'));
     expect(boutons.map((b) => b.textContent))
-      .toEqual(['Refaire cette séance', 'Modifier', 'Supprimer']);
+      .toEqual(['Refaire cette séance', 'Modifier', '\u22ef']);
     boutons.forEach((b) => b.click());
-    expect(vus).toEqual(['ref', 'mod', 'sup']);
+    expect(vus).toEqual(['ref', 'mod', 'menu']);
   });
 
   // Le troisième cas, qui n'est ni l'un ni l'autre : une séance INCONNUE. Elle

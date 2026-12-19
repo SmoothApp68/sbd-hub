@@ -4094,3 +4094,12 @@ Le ⋯ de la séance porte « Abandonner la séance » (rouge, groupe à part), 
 ## Delta du 19/12/2026 — le bouton de la feuille de fin (revue de l'app, P1-2)
 
 Le bouton principal de la feuille « Terminer la séance » s'appelle « Enregistrer la séance » (`rendreFeuilleFin`, pied `fin-pied`) : « Terminer » ne se dit plus que deux fois (bandeau et bas de la séance). Le récap court avant le bouton et le récap complet après restent (lot 3, 25/11/2026) : le premier est l'aperçu avant d'écrire, le second l'écran de fin et de partage. Aucune règle du coach ne change.
+
+## Delta du 19/12/2026 — revue de l'app : textes et ergonomie (paquet de 5, validé par Aurélien)
+
+- **Détail d'une séance** : « Supprimer » ne se tient plus à côté de « Refaire » et « Modifier » ; il est dans le ⋯ (`vue.surMenu`, la feuille de la liste : `ouvrirMenuSeance`, mêmes gestes, Supprimer à part et en rouge). « Modifier » et « En faire une routine » restent visibles (gestes fréquents).
+- **Éditeur de routine** : « Supprimer » quitte l'en-tête (collé à « Retour ») pour le bas de la page, après « Enregistrer ».
+- **Éditeur de routine, sous chaque exercice** : la phrase « je décide d'après tes séances » est dite une fois (la note sous l'éditeur) ; sous un exercice, seulement « Charge de départ : je pars d'ici la première fois. » (jamais fait) ou « Dernière fois : … » (déjà fait, rien si aucune valeur).
+- **Winter Arc** : « Abandonner » devient « Arrêter » (Voix : pas de reproche).
+- **Ton parcours** : le titre « Ton levier » devient « Ce qui avance le plus doucement » quand le groupe avance, « Le moins bien des groupes » sinon.
+- **Guilde** : le sous-onglet « Progression » garde son nom (décision d'Aurélien).

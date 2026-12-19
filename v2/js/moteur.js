@@ -1424,6 +1424,20 @@
     return { pas: auDixieme(m), nature: 'approche' };
   }
 
+  // 19/12/2026 (audit des branchements, cas du cran d'une pile ; MOTEUR « Delta du 19/12/2026 — le cran d'un exercice, une seule source ») — UNE SEULE
+  // lecture du cran d'un exercice, pour le coach ET pour les scènes des bilans : le pas EXACT de l'historique (`pasDeSalle`, la plus lourde charge de chaque
+  // séance), sinon le repli du matériel (`repliDe`, dans le sens demandé, `ref` la charge de référence). `{ pas, nature }` (`exact` | `repli`), ou `null`
+  // sans matériel connu. Le banc `recherche/cran-d-une-pile/banc-cran.js` a tranché QUELLES charges lire : la plus lourde de chaque séance se trompe
+  // dans 1 à 2 % des cas et se tait sinon ; lire toutes les charges, chauffes tapées à la main comprises, donne un faux cran une fois sur quatre.
+  // ⚠️ Ce que la personne dit (`reglages_exercices[slug].pas`) n'est PAS encore un rang : rien ne l'écrit aujourd'hui (aucun compte ne porte `pas`) ;
+  // il entrera ICI, rang 0, le jour où un écran l'écrira.
+  function cranDeLExercice(seances, avant, equipement, ref, sens) {
+    var exact = pasDeSalle(seances, avant);
+    if (exact && exact.nature === 'exact') return { pas: exact.pas, nature: 'exact' };
+    var repli = repliDe(equipement, nombre(ref) === null ? 0 : nombre(ref), nombre(sens) < 0 ? -1 : 1);
+    return repli === null ? null : { pas: repli, nature: 'repli' };
+  }
+
   // ── §10.2 — QUELLE CHARGE PROPOSER, DANS L'ORDRE ─────────────────────────
   //
   // « Le moteur ne propose que des charges que la salle fait. » Quatre rangs, et
@@ -12720,10 +12734,9 @@
   // et les dégressives hors barre : le pas EXACT déduit de l'historique
   // (§10.2, rang 1), sinon le repli du matériel en descendant, sinon `null`.
   function pasDesChauffes(seances, avant, equipement, consigne) {
-    var p = pasDeSalle(seances, avant);
-    if (p && p.nature === 'exact') return p.pas;
     var ref = consigne && consigne.ligne ? nombre(consigne.ligne.charge) : nombre(consigne && consigne.palier);
-    return repliDe(equipement, ref === null ? 0 : ref, -1);
+    var c = cranDeLExercice(seances, avant, equipement, ref === null ? 0 : ref, -1);
+    return c === null ? null : c.pas;
   }
 
   // ── §3.9 — LE CONSTAT D'UN EXERCICE ────────────────────────────────────
@@ -15808,6 +15821,7 @@
     habitudeDe: habitudeDe,
     anterieures: anterieures,
     pasDeSalle: pasDeSalle,
+    cranDeLExercice: cranDeLExercice,
     chargeVoisine: chargeVoisine,
     estApprochee: estApprochee,
     phraseApprochee: phraseApprochee,

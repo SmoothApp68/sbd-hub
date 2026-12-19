@@ -118,7 +118,7 @@ describe('75 — la concordance avec `parcours75.py`', () => {
       expect(r.kg).toBeTruthy();
       expect(r.kg.num).toBeGreaterThan(0);
       expect(r.kg.den).toBeGreaterThan(0);
-      expect(r.kg.repere).toBeCloseTo(r.kg.den * r.repere, 1);
+      expect(Math.abs(r.kg.repere - r.kg.den * r.repere)).toBeLessThanOrEqual(0.5);
     });
   });
 

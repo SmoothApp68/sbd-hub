@@ -368,7 +368,7 @@
       // ferait, au même second chiffre, un pratiquant du repère (`ref` ÷ 100 × la force estimée du dénominateur). Un fait, rien à corriger.
       var kgNum = forceEstimeeDe(paire[0], a), kgDen = forceEstimeeDe(paire[1], b);
       if (kgNum !== null && kgDen !== null) {
-        o.kg = { num: kgNum, den: kgDen, repere: ref === null ? null : Math.round(ref * kgDen) / 100 };
+        o.kg = { num: kgNum, den: kgDen, repere: ref === null ? null : Math.round(ref * kgDen / 100) };
       }
       if (lecture === 'en dessous') {
         var maxA = Math.max.apply(null, Object.keys(a).map(function (k) { return a[k]; }));

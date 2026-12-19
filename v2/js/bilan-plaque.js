@@ -1,7 +1,7 @@
 
 THBilanEcran.surDonnees(function(D){
 'use strict';
-(function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <div class=\"prog\"><i id=\"barre\"><\/i><\/div>\n  <div class=\"pastille\" id=\"pastille\"><\/div>\n  <div class=\"txt\"><div class=\"titre\">Ton année<\/div><\/div>\n  <div class=\"pied\">TRAINHUB<\/div>\n  <div class=\"repli\" id=\"repli\"><span class=\"an or\" id=\"ran\"><\/span><span class=\"ra\" id=\"ra\"><\/span><span class=\"rb\" id=\"rb\"><\/span><span class=\"trou\"><\/span><span class=\"rc\" id=\"rc\"><\/span><span class=\"rd\" id=\"rd\"><\/span><span class=\"re or\" id=\"re\"><\/span><\/div>\n<\/div>");
+(function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <div class=\"prog\"><i id=\"barre\"><\/i><\/div>\n  <div class=\"pastille\" id=\"pastille\"><\/div>\n  <div class=\"txt\"><div class=\"titre\">Ton année<\/div><\/div>\n  <div class=\"pied\">TRAINBASE<\/div>\n  <div class=\"repli\" id=\"repli\"><span class=\"an or\" id=\"ran\"><\/span><span class=\"ra\" id=\"ra\"><\/span><span class=\"rb\" id=\"rb\"><\/span><span class=\"trou\"><\/span><span class=\"rc\" id=\"rc\"><\/span><span class=\"rd\" id=\"rd\"><\/span><span class=\"re or\" id=\"re\"><\/span><\/div>\n<\/div>");
 // Les faits, TOUS FAITS par l'hôte (`D.faits` : a = tonnes, b = leur objet, c/d = l'exercice et sa charge ou le muscle, e = médailles ; un fait absent : vide).
 var TIRAGES = [{nom:'Ton année', pseudo:D.pseudo || '', f:D.faits}];
 var PARTAGE = false, Q = new URLSearchParams('');   // aucun réglage de test dans l'app
@@ -358,7 +358,7 @@ function graverFaits(f){
   if (f.d) ligne(L, f.d, G.d.y, G.d.taille, G.d.poids, G.rmax, 0.01);
   if (f.e) ligne(O, f.e, G.e.y, G.e.taille, G.e.poids, G.rmax, 0.02);
   // inscriptions du fabricant, en relief sur le rebord
-  arc(L, 'TRAINHUB', 0.9, Math.PI/2, 0.1, 800, 0.22, false);
+  arc(L, 'TRAINBASE', 0.9, Math.PI/2, 0.1, 800, 0.22, false);
   // en bas du rebord : le pseudo de l'utilisateur, lisible de gauche à droite
   arc(L, TIRAGES[idx].pseudo || '', 0.9, Math.PI*1.5, 0.1, 800, 0.22, true, 1.25);
 

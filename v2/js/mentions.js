@@ -9,7 +9,7 @@
   var CONTACT = 'aurelien.cofypro@gmail.com';   // provisoire (13/12/2026) : Aurélien le remplacera par une adresse dédiée
   var AGE_MINIMUM = 18;
 
-  var SANTE = 'TrainHub t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
+  var SANTE = 'Trainbase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
 
   // 218 — le crédit des silhouettes du bonhomme des muscles et le texte de leur licence (MIT), à conserver avec elles.
   var LICENCE_SILHOUETTES = [
@@ -38,7 +38,7 @@
     return [
       { titre: avenir ? 'Montre Garmin (si tu la connectes) : fonction à venir' : 'Montre Garmin (si tu la connectes)',
         texte: (avenir ? 'Cette fonction n’existe pas encore. Voilà ce qui s’appliquera le jour où elle sera ouverte, et rien ne part chez Garmin ni n’en vient avant. ' : '') +
-               'Elle est facultative : sans elle, TrainHub fonctionne pareil.' },
+               'Elle est facultative : sans elle, Trainbase fonctionne pareil.' },
       { titre: 'Garmin : ce qui ' + (avenir ? 'serait reçu' : 'est reçu'),
         texte: 'Tes activités enregistrées par ta montre : le type, la date, la durée, la distance, le dénivelé, la fréquence cardiaque moyenne et maximale, les calories. Rien d’autre.' },
       { titre: 'Garmin : pourquoi',
@@ -46,7 +46,7 @@
       { titre: 'Garmin : sur quelle base',
         texte: 'Ton consentement explicite. Ce sont des données de santé (RGPD, article 9) : tu les autorises d’un toucher, et rien n’est reçu sans cet accord.' },
       { titre: 'Garmin : jamais revendu, jamais pour entraîner une IA',
-        texte: 'Aucune revente de ces données. Aucun entraînement d’IA avec elles : ni chez TrainHub, ni chez un prestataire.' },
+        texte: 'Aucune revente de ces données. Aucun entraînement d’IA avec elles : ni chez Trainbase, ni chez un prestataire.' },
       { titre: 'Garmin : te déconnecter',
         texte: 'À tout moment, depuis le Profil. Tu peux aussi supprimer les données reçues de Garmin ; elles sont alors effacées de ton compte.' },
       { titre: 'Garmin : où',
@@ -72,7 +72,7 @@
         texte: 'Demander au coach : ta question et la consigne dont tu parles. Lire mes notes : le texte des notes qui contiennent un mot d’entraînement, coupé à 500 signes, sans lien, sans @pseudo ni date, avec le nom de l’exercice et les chiffres de ses séries. Une douleur n’est jamais envoyée à l’IA : elle est enregistrée avec ta séance.' },
       { titre: 'L’IA : à qui', texte: 'À Anthropic (Claude), aux États-Unis, qui agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne.' },
       { titre: 'L’IA : combien de temps',
-        texte: 'Demander au coach : tes questions sont gardées 30 jours chez TrainHub, sans ton nom. Lire mes notes : rien n’est gardé chez TrainHub. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
+        texte: 'Demander au coach : tes questions sont gardées 30 jours chez Trainbase, sans ton nom. Lire mes notes : rien n’est gardé chez Trainbase. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
       { titre: 'L’IA : jamais pour entraîner', texte: 'Anthropic ne s’en sert pas pour entraîner ses modèles.' },
       { titre: 'L’IA : sur quelle base', texte: 'Ton accord, que tu donnes d’un toucher et que tu retires dans Profil › Mon coach › Lire mes notes.' }
     ];
@@ -93,7 +93,7 @@
   // 18/12/2026 — deux voies : dans l'app, ou par un message. Le délai est celui du RGPD (art. 12, un mois au plus).
   function suppressionDuCompte() {
     // Le contact n'est JAMAIS recopié ici : il vit dans « Mentions légales » (`CONTACT`), une seule source.
-    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales (/mentions-legales), avec la phrase « Supprime mon compte TrainHub ». Nous le supprimons et nous te répondons, dans un mois au plus.';
+    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales (/mentions-legales), avec la phrase « Supprime mon compte Trainbase ». Nous le supprimons et nous te répondons, dans un mois au plus.';
     return [
       { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
       { titre: 'Sans l’app', texte: voie2 },
@@ -140,7 +140,7 @@
         // 271 — l'animation du mouvement (onglet « Comment faire ») : le corps est une ADAPTATION d'une œuvre CC BY-SA 4.0
         // (attribution, lien vers la licence, modifications indiquées, partage à l'identique de l'adaptation) ; three.js est MIT.
         { titre: 'Corps des animations du mouvement',
-          texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour TrainHub : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0.' },
+          texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour Trainbase : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0.' },
         { titre: 'three.js',
           texte: 'L’affichage 3D utilise three.js (r128 et r160) et son GLTFLoader (licence MIT, © 2010-2023 three.js authors, https://threejs.org). Texte de la licence ci-dessous.' },
         { titre: 'Les 10 règles d’or du cœur et du sport',

@@ -216,7 +216,7 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
     const w = s.winter;
     expect(w.donnees.lignes).toHaveLength(2);
     expect(w.donnees.phrase).toBe('« Une barre à la fois. »');
-    expect(w.image).toMatchObject({ cle: 'winter', fichier: 'trainhub-annee-2026-winter.png' });
+    expect(w.image).toMatchObject({ cle: 'winter', fichier: 'trainbase-annee-2026-winter.png' });
   });
   test('le document-écran : sans three, sans WebGL, sans script ni style en ligne, fichiers servis, aucune donnée de maquette', () => {
     const h = Hote.documentDe('winter');

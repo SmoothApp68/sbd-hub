@@ -1666,6 +1666,22 @@
     var e = index && index[slug];
     return e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null;
   }
+  // 19/12/2026 (X07, Q57 B puis carte du 16/12 : « A ») — LA CONSIGNE DE GESTE d'un exercice, ou `null`. Une ligne tournée vers la barre ou le
+  // sol, jamais vers une partie du corps, et seulement là où une étude l'a testée pour CE mouvement : le squat et le soulevé de terre à la barre
+  // (Taylor 2017, Nadzalan 2019 et 2020 ; Grgic 2021). Une table de DONNÉES lue par `mouvement` et `equipement` (jamais par slug) : un
+  // mouvement sans source n'y entre pas, et chaque entrée porte sa SOURCE dite en clair (« source faible », jamais « prouvé »).
+  var SOURCE_FAIBLE_DU_GESTE = 'Source faible : trois petites études sur la force soulevée.';
+  var CONSIGNES_DE_GESTE = {
+    squat: { equipement: 'barre', texte: 'Envoie la barre vers le plafond.', source: SOURCE_FAIBLE_DU_GESTE },
+    souleve_de_terre: { equipement: 'barre', texte: 'Pousse le sol pour décoller la barre.', source: SOURCE_FAIBLE_DU_GESTE }
+  };
+  function consigneDeGeste(index, slug) {
+    var m = mouvementDe(index, slug);
+    var c = m === null ? null : CONSIGNES_DE_GESTE[m];
+    var e = index && index[slug];
+    if (!c || !e || e.equipement !== c.equipement) return null;
+    return { texte: c.texte, source: c.source };
+  }
   function freresDe(index, slug) {
     var e = index && index[slug];
     var m = e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null;
@@ -4391,6 +4407,7 @@
     nommer: nommer,
     freresDe: freresDe,
     mouvementDe: mouvementDe,
+    consigneDeGeste: consigneDeGeste,
     cousinsDe: cousinsDe,
     sensDuMouvement: sensDuMouvement,
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.

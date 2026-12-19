@@ -17344,7 +17344,8 @@
       description: String(exo.description),
       materiel: exo.equipement ? Profil.libelleEquipement(exo.equipement) : '',
       travaille: muscles(exo.muscles_primaires),
-      aussi: muscles(exo.muscles_secondaires)
+      aussi: muscles(exo.muscles_secondaires),
+      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug)
     };
   }
 

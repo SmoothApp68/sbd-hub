@@ -1870,6 +1870,9 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .etape + .etape{border-top:1px solid var(--trait)}
 .etape-n{font:700 15px/1 var(--pile-c);color:var(--texte-3);font-variant-numeric:tabular-nums}
 .etape-t{font-size:14px;line-height:1.5;color:var(--texte);min-width:0}
+.etape-geste{margin:var(--e3) 0 0;padding:var(--e3) var(--e4);border-radius:var(--r-grand);border:1px solid var(--trait)}
+.etape-geste-t{font-size:14px;line-height:1.5;color:var(--texte)}
+.etape-geste-s{margin-top:4px;font-size:12px;line-height:1.4;color:var(--texte-3)}
 
 /* ── 271 — le mouvement en 3D, au-dessus de la fiche « Comment faire » (THMouvement, maquette lot 2 v4) ─────────
    Aucun style en ligne : le module pose des classes. La place est gardée pendant le chargement (pas de saut) ; un

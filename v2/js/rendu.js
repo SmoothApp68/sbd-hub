@@ -1115,6 +1115,13 @@
       etapes.appendChild(li);
     });
     if (n) cible.appendChild(etapes);
+    // X07 — UNE consigne de geste (la barre, le sol), sous les étapes, avec sa source dite en clair. Les mots arrivent faits.
+    if (n && c.geste && c.geste.texte) {
+      var g = el('div', 'etape-geste');
+      g.appendChild(el('div', 'etape-geste-t', c.geste.texte));
+      if (c.geste.source) g.appendChild(el('div', 'etape-geste-s', c.geste.source));
+      cible.appendChild(g);
+    }
   }
 
   // 144-6 — la feuille « Comment faire » d'un exercice vu chez un ami : LE MÊME rendu que l'onglet (`rendreCommentExo`),

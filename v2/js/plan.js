@@ -7344,10 +7344,18 @@
       // 191 — la prudence de montée du plan (âge et ancienneté, gelés avec la séance) : le plafond du calage n'est jamais plus haut
       // que le sien, et « un cran à la fois » ne laisse passer ni deux crans ni trois (sauf les approches, qui ne sont pas une montée).
       var pru = plan.prudence || null;
-      if (pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
+      // 18/12/2026 — la RECHERCHE du débutant (`k.recherche === 'large'`) n'est bornée ni par le plafond de +10 % ni par « un cran à la fois » (ils règlent la PROGRESSION d'une séance à l'autre) :
+      // son saut s'arrête dès +25 % de la série d'avant (`Moteur.CALAGE_SAUT_RECHERCHE`) ; plusieurs crans seulement sur une réserve « 3 ou plus » ou une approche.
+      var large = k.recherche === 'large';
+      if (large) {
+        if (Math.abs(nombre(k.saut) - Moteur().CALAGE_SAUT_RECHERCHE) > 1e-9) erreurs.push('I73' + nom + 'un saut de recherche de ' + Math.round(nombre(k.saut) * 100) + ' %, la règle dit ' + Math.round(Moteur().CALAGE_SAUT_RECHERCHE * 100) + ' %');
+        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans sans réserve de « 3 ou plus »');
+        if (s && s.bornee !== true && s.crans > 1 && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= s.depuis * (1 + k.saut) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint +' + Math.round(k.saut * 100) + ' %');
+      }
+      if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
         erreurs.push('I73' + nom + 'un plafond de ' + Math.round(k.plafond * 100) + ' %, la prudence de montée dit ' + Math.round(pru.plafond * 100) + ' %');
       }
-      if (pru && pru.unCran && s && s.crans > 1 && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans, un seul à la fois');
+      if (!large && pru && pru.unCran && s && s.crans > 1 && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans, un seul à la fois');
       if (s) {
         if (s.role !== 'approche' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
         if (s.depuis !== undefined && s.depuis !== null) {
@@ -7355,10 +7363,10 @@
           if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true) erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
           if (s.bornee === true && !(nombre(s.borne) !== null && s.charge < s.borne - 1e-9)) erreurs.push('I73' + nom + 'une proposition bornée qui n’est pas sous sa borne');
           var surLePlancher = s.depuis <= k.plancher + 1e-9;
-          if (!surLePlancher && s.crans > 1 && s.charge > s.depuis * (1 + k.plafond) + 1e-9) {
+          if (!large && !surLePlancher && s.crans > 1 && s.charge > s.depuis * (1 + k.plafond) + 1e-9) {
             erreurs.push('I73' + nom + s.charge + ' kg dépasse le plafond de ' + Math.round(k.plafond * 100) + ' % sur ' + s.depuis + ' kg');
           }
-          if (surLePlancher && s.crans > I73_CRANS_DEPUIS_LE_PLANCHER) erreurs.push('I73' + nom + 'plus de deux crans depuis le plus petit');
+          if (!large && surLePlancher && s.crans > I73_CRANS_DEPUIS_LE_PLANCHER) erreurs.push('I73' + nom + 'plus de deux crans depuis le plus petit');
         } else if (s.pourquoi === 'plancher' && Math.abs(s.charge - k.plancher) > 1e-9) {
           erreurs.push('I73' + nom + 'la première série n’est pas au plus petit cran');
         }

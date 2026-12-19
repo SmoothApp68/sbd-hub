@@ -5580,7 +5580,7 @@ const SETS_IMPORTES = [
   const autresAvant = base.sets.filter((s) => s.session_id !== idGestes).length;
   // 19/12 : « Supprimer » vit dans le ⋯ du détail (la feuille de la séance), plus à côté de « Refaire ».
   await page.evaluate(() => document.querySelector('#vue-detail .detail-plus').click());
-  await attendre(500);
+  await feuilleOuverte('#feuille-contenu .feuille-menu button');
   await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
     .filter((b) => /^Supprimer$/.test(b.textContent.trim()))[0].click());
   await attendre(700);

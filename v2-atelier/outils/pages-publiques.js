@@ -46,7 +46,7 @@ function fabriquer(chemin) {
     '<link rel="canonical" href="' + RACINE + '/' + p.chemin + '">\n' +
     '<link rel="icon" href="/icons/icon-192.png">\n<link rel="stylesheet" href="/styles.css">\n</head>\n' +
     '<body class="page-publique">\n<main class="page-publique-corps">\n' +
-    '  <div class="entree-marque">Train<b>Hub</b></div>\n' +
+    '  <div class="entree-marque">Train<b>base</b></div>\n' +
     '  <h1>' + echapper(page.titre) + '</h1>\n  <div class="mentions-page">\n' + blocs + '\n  </div>\n' +
     '  <p class="page-publique-pied">' + autres + '</p>\n' +
     '  <p class="page-publique-pied"><a href="/">Ouvrir Trainbase</a></p>\n</main>\n</body>\n</html>\n';

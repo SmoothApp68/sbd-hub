@@ -87,15 +87,23 @@
   function familleDuCalcul(opt) {
     return opt && typeof opt.famille === 'string' && opt.famille ? opt.famille : familleEnCours;
   }
+  // 18/12/2026 — LA MONTÉE D'EFFORT ACTIVE (`options.montee`, `monteeDuProfil`), un drapeau du module comme `familleEnCours`, pour la même raison : la visée de la séance lue
+  // se compare sur des chemins que la consigne traverse en profondeur (le rejeu du compteur, la consigne de chaque séance passée). `null` : aucune montée (rien ne change).
+  var monteeEnCours = null;
+  function monteeDuCalcul(opt) {
+    return opt && opt.montee !== undefined ? opt.montee : monteeEnCours;
+  }
   function avecDebutant(options, calcul) {
+    var aMon = !!options && options.montee !== undefined;
     var aDeb = !!options && typeof options.debutant === 'boolean';
     var aPru = !!options && !!options.prudence && typeof options.prudence === 'object';
     var aProt = !!options && typeof options.protegee === 'boolean';
     var aFam = !!options && options.famille !== undefined;
     var aP65 = !!options && typeof options.plus65 === 'boolean';
     var aAnc = !!options && options.anciennete !== undefined;
-    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc) return calcul();
-    var avantAnc = ancienneteEnCours;
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon) return calcul();
+    var avantAnc = ancienneteEnCours, avantMon = monteeEnCours;
+    if (aMon) monteeEnCours = options.montee && typeof options.montee === 'object' ? options.montee : null;
     var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
     if (aP65) plus65EnCours = options.plus65;
     if (aAnc) ancienneteEnCours = typeof options.anciennete === 'string' && options.anciennete ? options.anciennete : null;
@@ -103,7 +111,7 @@
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; ancienneteEnCours = avantAnc; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; ancienneteEnCours = avantAnc; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -1697,6 +1705,7 @@
     // LA RÉSERVE VISÉE, UN SEUL BLOC (14/12/2026, décision d'Aurélien, MOTEUR §9.26 delta) : Lourd et Mix 2 ; Hypertrophie, Séries longues (et la clé
     // `volume` d'avant) 1 ; le RÉGLAGE n'y change plus rien (ni Me ménager, ni Me pousser) ; pas de rampe par semaine. Aucun chiffre de réserve ne s'écrit
     // hors de ce bloc (`v2-architecture.test.js`). Les planchers (`reservePlancher`, `plancherDeBarre`) restent à côté, inchangés.
+    // 18/12/2026 : la rampe n'existe QUE sur option (`monteeAuFilDuBloc`, carte « Monter l'effort au fil du bloc », `decalageDEffort`) ; sans elle, la cible reste constante.
     reserve: {
       zones: { lourd: 2, mix: 2, hypertrophie: 1, series_longues: 1 },
       ecartTest: 1,          // une ligne de test ou haute vise 1 de moins que sa zone, en Lourd et en Mix seulement (trouver sa charge ne descend pas à 0)
@@ -1704,7 +1713,8 @@
       sansSecurites: 1,      // la série de mesure sans sécurités : 1 en réserve
       veilleSurplus: 2,      // la veille « plus légère » : la réserve affichée + 2…
       veilleMax: 3,          // … plafonnée à 3
-      grilleMax: 3           // le haut de la grille de saisie (« 3 ou + »)
+      grilleMax: 3,          // le haut de la grille de saisie (« 3 ou + »)
+      monteeAuFilDuBloc: 2   // « Monter l'effort au fil du bloc » (18/12/2026, option acceptée) : la 1re semaine de travail démarre 2 crans de réserve au-dessus de la table, la dernière à 0
     }
   };
   var PLAFOND_SAUT = PRUDENCE.plafondDeSaut;
@@ -1820,8 +1830,13 @@
     var v = RESERVE_NORMALE[z];
     // 14/12/2026 : le réglage ne change plus la réserve visée (Me ménager et Me pousser gardent la même cible) ; sa prudence reste dans son déclencheur.
     if ((role === 'test' || role === 'haut') && (z === 'lourd' || z === 'mix')) v -= PRUDENCE.reserve.ecartTest;
+    // 18/12/2026 (option « Monter l'effort au fil du bloc », MOTEUR « Delta du 18/12/2026 ») : `decalage` (entier ≥ 0, `decalageDEffort`, 0 sans option) s'ajoute à la table
+    // des lignes de travail en Mix et en Hypertrophie SEULEMENT (jamais Lourd, Séries longues, ligne de test ou haute), AVANT le haut de la grille.
+    var decalage = nombre(x.decalage);
+    if (decalage !== null && decalage > 0 && role === 'ligne' && ZONES_DE_LA_MONTEE[z] === true) v += Math.floor(decalage);
     return Math.min(PRUDENCE.reserve.grilleMax, Math.max(0, v));
   }
+  var ZONES_DE_LA_MONTEE = { mix: true, hypertrophie: true };
 
   // PR 4a (MOTEUR §9.26 bis, décision d'Aurélien du 12/11/2026) — LE PLANCHER DE RÉSERVE. Pour les 65 ans et plus connus, les débutants et
   // l'objectif Forme, la réserve visée AFFICHÉE ne descend jamais sous 2. « 2 » est un choix de prudence, non prouvé pour ces populations
@@ -1875,7 +1890,8 @@
   // plancher de la barre (`plancherDeBarre`), à tous les rôles à réserve (ligne de test et ligne haute comprises), sauf la ligne de test d'une protégée (`null`).
   function reserveAffichee(o) {
     var x = o || {};
-    var t = reserveVisee(x);
+    // 18/12/2026 — la reprise longue reste au plancher, sans rampe : son estimation (`repriseAuBasDeZone`, I205) ne lit aucun décalage.
+    var t = reserveVisee(x.repriseLongue === true && x.decalage ? Object.assign({}, x, { decalage: 0 }) : x);
     if (t === null) return t;
     if (x.protegee === true && (x.role === 'test' || x.role === 'haut')) return null;
     return plancherDeReserve(t, x.protegee === true || x.repriseLongue === true, x.famille);
@@ -3491,7 +3507,10 @@
     var derniereRetenue = L.retenues && L.retenues.length ? L.retenues[L.retenues.length - 1] : null;
     if (derniereRetenue !== null && A.length && A[A.length - 1] === derniereRetenue && effortViseEligible(P)) {
       var Rn = Palier().reserveDeSerie(derniereRetenue);
-      var VnT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage });
+      // 18/12/2026 — LA VISÉE DE LA SÉANCE LUE, pas celle d'aujourd'hui : sous la rampe (`opt.montee`), la réserve notée de la dernière séance se compare à la
+      // réserve qu'ELLE visait (son décalage, à sa date), sinon une réserve « sur la cible » d'une semaine haute passerait pour « facile » une semaine plus bas.
+      var decN = decalageDEffort(monteeDuCalcul(opt), L.debut, zone.cle);
+      var VnT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage, decalage: decN });
       // PR 4a — `Vn` : la visée AFFICHÉE (la table relevée au plancher pour la population protégée) ; `VnT` : la table, qui seule déclenche le test.
       // Lot F, A1 (I241) — et au plancher de la barre (`famille`). `viseeTable` s'écrit dès que l'affichée diffère de la table (I57, I64).
       var Vn = plancherDeReserve(VnT, protegee, famille);
@@ -3499,6 +3518,7 @@
       if (Rn !== null && Vn !== null && repsN !== null && repsN >= lo) {
         if (reserveAtteintLeSeuil(Rn, VnT, { reglage: reglage })) {
           effortVise = { effet: 'test', charge: P, reps: nombre(derniereRetenue.reps), reserve: Rn, visee: Vn };
+          if (decN > 0) effortVise.decalage = decN;
           if (Vn !== VnT) effortVise.viseeTable = VnT;
           if (protegee) { effortVise.viseeTable = VnT; effortVise.protegee = true; }
         } else if (Rn < Vn && !debutant &&
@@ -3509,6 +3529,7 @@
           // CONTRA-726 B2 — « Sur cette barre, je vise N » seulement quand le plancher de la barre RELÈVE la table (comme `phraseDeLaBarre`) : `barre` en est la marque.
           var pbC = plancherDeBarre(famille);
           if (pbC !== null && VnT !== null && pbC > VnT) capacite.barre = pbC;
+          if (decN > 0) capacite.decalage = decN;
         } else if (Rn < Vn && !debutant) {
           // 169 — LA SORTIE : la garde ne dure qu'une séance au haut de la zone. Si la séance d'avant, à la même charge,
           // finissait déjà au haut avec R < V, la garde a déjà eu lieu : le coach pose le test, quelle que soit la réserve.
@@ -3516,6 +3537,7 @@
           effortVise = { effet: deja ? 'test' : 'garde', charge: P, reps: nombre(derniereRetenue.reps), reserve: Rn, visee: Vn,
                          auHaut: repsN >= hi, deja: deja };
           if (deja) effortVise.sortie = true;
+          if (decN > 0) effortVise.decalage = decN;
           if (Vn !== VnT) effortVise.viseeTable = VnT;
           if (protegee) { effortVise.viseeTable = VnT; effortVise.protegee = true; }
           // I252 — une garde que seule une exclusion maintient (après un zéro, reprise longue) le dit : I252 relit l'exclusion, pas le verdict.
@@ -9288,6 +9310,37 @@
     return sortie;
   }
 
+  // 18/12/2026 — LA CARTE DE L'OUVERTURE DU BLOC (PR 3 des reculs) : la même proposition que « Séries plus légères » du menu d'une barre, posée UNE fois dans la
+  // première semaine d'un bloc en cours, pour les barres des routines qui s'y prêtent (`candidats` : `{ slug, nom, routine_id, proposition }`, la proposition étant
+  // celle de `propositionDeReculs`, état `propose`). La réponse (« oui » avec les exercices choisis, ou « non ») se range dans `cartes_semaine` sous `reculs_<bloc>` :
+  // « non » se tait jusqu'au bloc suivant. Rien ne s'écrit avant « Oui ». UNE fonction pure ; l'écran dessine, l'app écrit.
+  var PREFIXE_RECULS = 'reculs_';
+  function cleDeReculs(bloc) { return bloc && bloc.id !== undefined && bloc.id !== null ? PREFIXE_RECULS + bloc.id : null; }
+  function invitationDeReculs(blocs, jour, reponses, candidats) {
+    var j = numeroDuJour(jourCivil(jour));
+    if (j === null) return null;
+    var liste = (candidats || []).filter(function (c) { return c && c.proposition && c.proposition.etat === 'propose'; });
+    if (!liste.length) return null;
+    var sortie = null;
+    (blocs || []).forEach(function (b) {
+      if (sortie || !b || b.statut !== BLOC_EN_COURS) return;
+      var d = numeroDuJour(jourCivil(b.debut));
+      var k = cleDeReculs(b);
+      if (d === null || !k || j < d || j > d + 6) return;
+      if (reponses && reponses[k]) return;
+      var p = liste[0].proposition;
+      sortie = {
+        bloc: b.id, titre: p.titre, phrase: p.phrase, detail: p.detail, aucunGain: p.aucunGain, reco: p.reco,
+        candidats: liste.map(function (c) { return { slug: c.slug, nom: c.nom, routine_id: c.routine_id, phrase: c.proposition.phrase, repsReculs: c.proposition.repsReculs }; }),
+        oui: liste.length === 1 ? 'Oui, sur ' + String(liste[0].nom || 'cet exercice').toLowerCase() : 'Oui, sur ces ' + liste.length + ' exercices',
+        choisir: liste.length > 1 ? 'Choisir les exercices' : null,
+        non: 'Garder ' + p.series + ' séries égales',
+        silence: 'Tu ne seras pas redemandé avant ton prochain bloc. Ça change ta routine : la séance suivante la reçoit, et « Revenir à des séries égales » se trouve dans le menu ⋯ de l’exercice.'
+      };
+    });
+    return sortie;
+  }
+
   // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS
   // LÉGÈRES ? ». Le coach n'écrit plus aucun recul : il le PROPOSE, sur une barre d'une routine, à qui la fiche de spécialité le permet (`reculs`) et que rien ne
   // protège (ni débutant, ni 65 ans et plus, ni Forme). UNE fonction pure : l'état de l'exercice (`propose`, `en_place`, ou `null` : aucune carte), les mots, la reco du
@@ -9330,6 +9383,92 @@
       phrase: (x.nom ? 'Sur ' + x.nom + ' : ' : '') + '1 série lourde de ' + nombre(travail[0].reps) + ', puis ' + nbR + ' séries de ' + repsR + ' reps avec moins de charge.',
       detail: 'Tu gardes le même nombre de séries et tu fais plus de répétitions au même effort.',
       oui: 'Oui, passer en séries plus légères', non: 'Garder ' + travail.length + ' séries égales' });
+  }
+
+  // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc », recherche/reculs/EFFORT-PAR-SEMAINE-18-12.md) — L'OPTION « MONTER
+  // L'EFFORT AU FIL DU BLOC ». Par défaut la réserve visée est CONSTANTE (`PRUDENCE.reserve.zones`) : rien ne prouve qu'une rampe fasse gagner plus (Martikainen 2025 :
+  // mêmes gains, effort ressenti plus bas). L'option, proposée au début d'un bloc en cours, fait démarrer plus loin de l'échec et descendre vers la cible du profil à la
+  // dernière semaine de travail ; elle se dit pour ce qu'elle est : « même progression que d'ordinaire, moins de fatigue au début ». Quatre fonctions, aucune écriture :
+  //   `effortAuFilDuBlocPossible(pop)`  le profil est-il éligible (fiche de spécialité `effortAuFilDuBloc`, population protégée exclue : débutant, 65 ans et plus, Forme) ;
+  //   `decalageDEffort(montee, jour, zone)`  le décalage (entier ≥ 0) de CE jour, que `reserveVisee` ajoute (`o.decalage`) ;
+  //   `monteeDuProfil(blocs, reponses, jour, pop)`  la montée ACTIVE (un bloc en cours dont la réponse est « monter »), ou `null` : UNE lecture, lue par le plan ;
+  //   `invitationDEffort(blocs, jour, reponses, pop)`  la carte (« à choisir » en 1re semaine du bloc, « choisi » ensuite, avec « Revenir »).
+  // La réponse s'écrit dans `cartes_semaine` (`effort_<id du bloc>` = { r: 'monter' | 'garder', le }) par le profil, jamais ailleurs.
+  var PREFIXE_EFFORT = 'effort_';
+  var TITRE_EFFORT = 'Commencer le bloc plus loin de l’échec ?';
+  var RECO_EFFORT = 'Pour ton objectif et ton niveau, c’est un choix courant : même progression que d’ordinaire, moins de fatigue au début.';
+  var PHRASE_EFFORT_AUCUN_GAIN = 'Dans la seule étude qui a comparé les deux, chez des personnes entraînées, les gains sont les mêmes : ce que tu gagnes, c’est moins de fatigue au début du bloc.';
+  function cleDEffort(bloc) { return bloc && bloc.id !== undefined && bloc.id !== null ? PREFIXE_EFFORT + bloc.id : null; }
+  function zoneDeLaMontee(z) {
+    var c = typeof z === 'string' ? z : (z && z.cle) || null;
+    if (c !== null && Object.prototype.hasOwnProperty.call(ALIAS_DE_ZONE, c)) c = ALIAS_DE_ZONE[c];
+    return c !== null && ZONES_DE_LA_MONTEE[c] === true ? c : null;
+  }
+  // `pop` : { objectif, plus65, debutant } (`plus65` vrai SEULEMENT si l'âge est connu).
+  function effortAuFilDuBlocPossible(pop) {
+    var x = pop || {};
+    return Modele().specialiteDe(x.objectif).effortAuFilDuBloc === true &&
+      !populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif });
+  }
+  // Les semaines DE TRAVAIL d'un bloc : ses semaines moins la décharge (`bloc.decharge === true`, le bloc lu par `blocsLusPourLaDecharge` : « Continuer » la retire).
+  function semainesDeTravail(bloc) {
+    var n = bloc ? nombre(bloc.semaines) : null;
+    if (n === null || n < 1) return null;
+    return n - (bloc.decharge === true ? 1 : 0);
+  }
+  // `montee` : { debut, semaines, decharge } du bloc dont l'option est active, ou `null`. Semaine de travail k sur N : round(2 × (N − k) ÷ (N − 1)), donc 4 semaines
+  // de travail → +2, +1, +1, 0. La décharge (k > N) et tout jour hors du bloc : 0 (la règle de la décharge ne change pas). `zoneCle` : une zone hors Mix et Hypertrophie → 0 ;
+  // `null` : le décalage du jour, sans zone (que `reserveVisee` filtre).
+  function decalageDEffort(montee, jour, zoneCle) {
+    if (!montee || typeof montee !== 'object') return 0;
+    if (zoneCle !== null && zoneCle !== undefined && zoneDeLaMontee(zoneCle) === null) return 0;
+    var n = semainesDeTravail(montee), k = semaineDuBloc(montee, jour);
+    if (n === null || n < 2 || k === null || k > n) return 0;
+    return Math.round(PRUDENCE.reserve.monteeAuFilDuBloc * (n - k) / (n - 1));
+  }
+  function reponseDEffort(bloc, reponses) {
+    var k = cleDEffort(bloc);
+    var r = k && reponses && typeof reponses === 'object' && reponses[k] && typeof reponses[k] === 'object' ? reponses[k] : null;
+    return r && (r.r === 'monter' || r.r === 'garder') ? r.r : null;
+  }
+  function blocDeLEffort(b, jour, pop) {
+    return !!b && b.statut === BLOC_EN_COURS && zoneDeLaMontee(b.zone) !== null && semaineDuBloc(b, jour) !== null && effortAuFilDuBlocPossible(pop);
+  }
+  function monteeDuProfil(blocs, reponses, jour, pop) {
+    var sortie = null;
+    (blocs || []).forEach(function (b) {
+      if (sortie || !blocDeLEffort(b, jour, pop) || reponseDEffort(b, reponses) !== 'monter') return;
+      sortie = { bloc: b.id === undefined ? null : b.id, debut: b.debut, semaines: nombre(b.semaines), decharge: b.decharge === true };
+    });
+    return sortie;
+  }
+  // La carte du jour, ou `null` : `{ bloc, etat: 'a_choisir' | 'choisi', titre, phrase, detail, aucunGain, semaines: [{ semaine, reserve, courante }], resume, monter, garder,
+  // pourquoi }`. « À choisir » seulement la 1re semaine d'un bloc en cours en Mix ou en Hypertrophie, jamais si déjà répondu ; « choisi » (la montée acceptée) tant que le bloc
+  // dure, pour qu'elle se lise et s'annule (« Revenir à N en réserve partout »). Une réponse « garder » n'a plus de carte.
+  function invitationDEffort(blocs, jour, reponses, pop) {
+    var sortie = null;
+    (blocs || []).forEach(function (b) {
+      if (sortie || !blocDeLEffort(b, jour, pop)) return;
+      var r = reponseDEffort(b, reponses), k = semaineDuBloc(b, jour), n = semainesDeTravail(b);
+      if (r === 'garder' || n === null || n < 2 || (r === null && k !== 1) || (r === 'monter' && k > n)) return;
+      var zone = zoneDeLaMontee(b.zone), table = reserveVisee({ zone: zone, role: 'ligne' });
+      var semaines = [];
+      for (var i = 1; i <= n; i++) {
+        semaines.push({ semaine: i, reserve: reserveVisee({ zone: zone, role: 'ligne', decalage: decalageDEffort(b, ajouterJours(jourCivil(b.debut), 7 * (i - 1)), zone) }),
+          courante: i === k });
+      }
+      var resume = semaines.map(function (w) { return 'Semaine ' + w.semaine + ' : ' + w.reserve + ' en réserve'; }).join(' · ');
+      var garde = 'Garder ' + table + ' en réserve partout';
+      sortie = {
+        bloc: b.id === undefined ? null : b.id, etat: r === 'monter' ? 'choisi' : 'a_choisir', titre: TITRE_EFFORT,
+        phrase: r === 'monter' ? 'Cette semaine : ' + semaines[k - 1].reserve + ' en réserve, jusqu’à ' + table + ' à la dernière semaine de travail.' : RECO_EFFORT,
+        detail: resume + (b.decharge === true ? ' · Décharge : comme prévu' : '') + '.',
+        aucunGain: PHRASE_EFFORT_AUCUN_GAIN, semaines: semaines, resume: resume, table: table,
+        monter: 'Oui, monter l’effort au fil du bloc', garder: r === 'monter' ? 'Revenir à ' + table + ' en réserve partout' : garde,
+        pourquoi: 'Ta charge ne change pas : elle monte comme d’habitude quand tu réussis tes reps. Tu peux revenir en arrière à tout moment.'
+      };
+    });
+    return sortie;
   }
 
   // 21/11/2026 (MOTEUR §9.22, I267) — L'INSTANT DE L'ARRÊT d'un bloc : `blocs.arrete_a` (posée par `terminerBloc` au geste « Arrêter », et
@@ -15593,7 +15732,15 @@
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,
     invitationDeDecharge: invitationDeDecharge,
+    invitationDeReculs: invitationDeReculs,
+    cleDeReculs: cleDeReculs,
     propositionDeReculs: propositionDeReculs,
+    decalageDEffort: decalageDEffort,
+    AMPLEUR_DE_LA_MONTEE: PRUDENCE.reserve.monteeAuFilDuBloc,
+    monteeDuProfil: monteeDuProfil,
+    invitationDEffort: invitationDEffort,
+    effortAuFilDuBlocPossible: effortAuFilDuBlocPossible,
+    cleDEffort: cleDEffort,
     arretDuBloc: arretDuBloc,
     zonesPosees: zonesPosees,
     zoneDuPremierBloc: zoneDuPremierBloc,

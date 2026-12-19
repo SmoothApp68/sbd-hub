@@ -78,7 +78,7 @@ describe('271 — les crédits du mouvement en 3D (Profil › À propos › Cré
   const t = JSON.stringify(M.page('credits'));
   test('Z-Anatomy : attribution, lien, licence CC BY-SA 4.0 et son lien, modifications, partage à l’identique', () => {
     ['Z-Anatomy', 'Gauthier Kervyn', 'https://www.z-anatomy.com', 'BodyParts3D', 'CC BY-SA 4.0',
-      'https://creativecommons.org/licenses/by-sa/4.0/', 'Modifications faites pour TrainHub', 'sous la même licence'].forEach((m) => expect([m, t.indexOf(m) >= 0]).toEqual([m, true]));
+      'https://creativecommons.org/licenses/by-sa/4.0/', 'Modifications faites pour Trainbase', 'sous la même licence'].forEach((m) => expect([m, t.indexOf(m) >= 0]).toEqual([m, true]));
   });
   test('three.js : MIT, son avis de copyright et le texte de la licence (le même que vendor/LICENSE-three.txt)', () => {
     expect(t).toMatch(/three\.js \(r128 et r160\)/);

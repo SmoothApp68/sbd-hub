@@ -873,7 +873,7 @@
     return sortie;
   }
 
-  // L'aperçu des mesures : les jours DÉJÀ PESÉS dans TrainHub (`dejaPesees`, toutes sources) sont retirés AVANT
+  // L'aperçu des mesures : les jours DÉJÀ PESÉS dans Trainbase (`dejaPesees`, toutes sources) sont retirés AVANT
   // l'écriture — ils gardent leur valeur. `{ aImporter, dejaLa, ecartees, du, au, trouvees }`.
   function apercuDesMesures(lecture, dejaPesees) {
     var jours = {};
@@ -895,7 +895,7 @@
     out.push(a.trouvees + (a.trouvees > 1 ? ' pesées trouvées' : ' pesée trouvée') +
       (a.du ? ' \u00b7 du ' + jourCourt(a.du) + ' au ' + jourCourt(a.au) : ''));
     if (a.dejaLa) {
-      out.push(a.dejaLa + (a.dejaLa > 1 ? ' jours déjà pesés' : ' jour déjà pesé') + ' dans TrainHub : ' +
+      out.push(a.dejaLa + (a.dejaLa > 1 ? ' jours déjà pesés' : ' jour déjà pesé') + ' dans Trainbase : ' +
         (a.dejaLa > 1 ? 'tes pesées sont gardées telles quelles.' : 'ta pesée est gardée telle quelle.'));
     }
     if (a.ecartees) {

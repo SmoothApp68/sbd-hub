@@ -29,7 +29,7 @@ THBilanEcran.surDonnees(function (D) {
   var big = el('div', 'big'); big.appendChild(doc.createTextNode(D.valeur)); big.appendChild(el('small', null, ' ' + D.unite)); haut.appendChild(big);
   var bas = el('div', 'bas'); bas.appendChild(el('div', 'faits', D.bas)); bas.appendChild(el('div', 'sous', D.sous));
   var repli = el('div', 'repli');
-  tel.appendChild(cv); tel.appendChild(repli); tel.appendChild(haut); tel.appendChild(bas); tel.appendChild(el('div', 'pied', 'TRAINHUB'));
+  tel.appendChild(cv); tel.appendChild(repli); tel.appendChild(haut); tel.appendChild(bas); tel.appendChild(el('div', 'pied', 'TRAINBASE'));
   doc.body.appendChild(tel);
 
   // ── sans WebGL : la courbe à plat ──

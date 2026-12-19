@@ -34,7 +34,7 @@ THBilanEcran.surDonnees(function (D) {
   scene.appendChild(svg); scene.appendChild(liens);
   tel.appendChild(scene);
   tel.appendChild(el('div', 'sous-titre', D.sous));
-  tel.appendChild(el('div', 'pied', 'TRAINHUB'));
+  tel.appendChild(el('div', 'pied', 'TRAINBASE'));
   doc.body.appendChild(tel);
 
   // ── le dessin : le tracé de la silhouette (homme ou femme, de face) ──

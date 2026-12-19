@@ -953,6 +953,16 @@
     exercices[i] = neuf;
     return renumeroter(exercices);
   }
+  // Le même retour sur une ROUTINE enregistrée (le bouton de la carte « Pourquoi ces charges ? » en séance) : les exercices voulus, ou `null` (exercice absent, ou sans recul).
+  function seriesEgalesDansLaRoutine(routine, slug) {
+    var exercices = ((routine && routine.exercices) || []).map(copieExercice);
+    var i = indexDuSlug(exercices, slug);
+    if (i < 0) return null;
+    var neuf = revenirAuxSeriesEgales(exercices[i]);
+    if (!neuf) return null;
+    exercices[i] = neuf;
+    return renumeroter(exercices);
+  }
   // L'inverse (« Revenir à des séries égales ») : chaque recul redevient une série de travail aux reps de la grosse série. `null` : aucun recul.
   function revenirAuxSeriesEgales(exo) {
     var M = racine.THModele;
@@ -2448,6 +2458,7 @@
     passerEnReculs: passerEnReculs,
     reculsDansLaRoutine: reculsDansLaRoutine,
     revenirAuxSeriesEgales: revenirAuxSeriesEgales,
+    seriesEgalesDansLaRoutine: seriesEgalesDansLaRoutine,
     retraitDExercice: retraitDExercice,
     roleDansLaRoutine: roleDansLaRoutine,
     signatureDesExercices: signatureDesExercices,

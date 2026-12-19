@@ -5007,3 +5007,14 @@ Décision d'Aurélien (19/12/2026), maquette validée, décidée avec le chef de
 - **Reste** : blocs, volume, durée du bloc, priorités (PR 2) et choix en séance (PR 3), chacun seulement là où une source est lue.
 - **Tests** : `tests/unit/v2-reco-du-coach.test.js`.
 - **« Continuer » par défaut sous 3 ans, pour qui** (T02 Q10 A, 16/12, appliqué le 18/12) : le drapeau de fiche `dechargeFacultative` est posé sur Muscle, Forme, Calisthénie et « sans objectif » ; Force et Les deux gardent « Décharge » (Q11 A). `Moteur.dechargeParDefaut` lit la fiche (`specialiteDe`, « sans objectif » compris) ; la spec du 15/12 (« Décharge pour tous les autres ») est remplacée.
+
+## Delta du 19/12/2026 — les charges estimées des reculs
+
+*Décision d'Aurélien sur maquette validée (PR 6 des reculs). Une information et son affichage : aucune charge, aucune décision du coach ne change, aucun invariant de plus.*
+
+- **Un fait du plan** : dans `reculsDuPlan` (`plan.js`), une ligne de recul NON faite dont la charge est calculée (`d.charge !== null`) et qu'aucun recul fait d'effort noté n'a mesurée (`surMesure === null`, la règle du 14/12 « les reculs suivent la mesure ») porte `estimee: true` ; sinon `false`. Le plan expose `x.reculs.estimees` (`{ lignes, signe, mot, titre, texte, doux, bouton }`) ou `null` quand plus aucune ligne n'est estimée ou sans reculs. `rendu.js` et `app.js` LISENT (`vue.reculEstime`, `vue.carteDesChargesEstimees`), ne calculent rien.
+- **Les mots sont ceux du moteur** : `Moteur.chargesEstimeesDesReculs(n)` (n = lignes estimées) écrit le signe « ≈ », le mot « estimé », le titre « Pourquoi ces charges ? », la phrase (« Ces deux charges sont une estimation, faite avec ta grosse série du jour. Après ta première série légère, je les corrige avec ce que tu as fait. »), la ligne douce et le bouton « Revenir à des séries égales ». Aucun chiffre de charge dans ces mots (les kg restent ceux de la ligne, `Modele.kgTexte`).
+- **L'affichage** : sur chaque ligne de recul à faire et estimée, « ≈ estimé » à droite de la ligne d'étiquette ; la grosse série et les lignes faites ne portent rien ; la carte vient sous les séries de l'exercice.
+- **Le geste** : « Revenir à des séries égales » écrit la routine (`Routines.seriesEgalesDansLaRoutine`, le même retour que `revenirAuxSeriesEgales` du menu ⋯, par `poserRoutineVoulue`) ET rend « travail » les séries de recul pas encore faites de la séance (`Seance.reculsEnSeriesEgales`, à la visée de la grosse série) ; une série faite ne bouge jamais. Pas d'« Annuler » : le menu ⋯ de la barre redonne les séries plus légères.
+- **Écart à la maquette** : le « ≈ » est dans la ligne d'étiquette (« ≈ estimé »), pas devant la charge : la rangée de saisie est une grille à colonnes fixes.
+- **Tests** : `tests/unit/v2-reculs-charges-estimees.test.js`.

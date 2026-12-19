@@ -24,6 +24,7 @@
   // 160 — « Demander au coach » : le contexte d'une ligne, les garde-fous locaux, l'appel (la conversation vit en mémoire).
   var Assistant = racine.THAssistant;
   var Parler = racine.THParler;
+  var Reco = racine.THReco;
   var NotesIA = racine.THNotesIA;   // 250 — « Lire mes notes » (L9)
   var Questionnaire = racine.THQuestionnaire;
   var Import = racine.THImportHevy;
@@ -867,13 +868,15 @@
     // suivant garde sa règle fixe. Toujours modifiable dans la feuille.
     programmeEnCours = { dossier: dossier, precedent: depuis || null,
       zone: suivant ? suivant.zone : Moteur.zoneDuPremierBloc(profil && profil.objectif),
-      semaines: suivant ? suivant.semaines : Moteur.SEMAINES_BLOC_DEFAUT, decharge: suivant ? suivant.decharge : true,
+      semaines: suivant ? suivant.semaines : Moteur.SEMAINES_BLOC_DEFAUT, decharge: suivant ? suivant.decharge : (!profil || Moteur.dechargeParDefaut(profil) !== 'continuer'),
       debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, erreur: '',
       grosse: suivant && suivant.grosse === true ? true : Moteur.grosseSerieParDefaut(profil && profil.objectif) };
     rendreFeuilleProgramme();
     ouvrirVoile($('feuille-seance'));
   }
 
+  // 18/12/2026 — la décharge d'un nouveau bloc part de la reco du coach (`Moteur.dechargeParDefaut`, la même que la carte de la décharge
+  // prévue et que `THReco`) ; sans profil lu, l'ancien défaut (Oui). La personne le change dans la feuille.
   function rendreFeuilleProgramme() {
     var p = programmeEnCours;
     if (!p) return;
@@ -882,6 +885,7 @@
     var maj = function (champ) { return function (v) { p[champ] = v; p.erreur = ''; rendreFeuilleProgramme(); }; };
     Rendu.rendreFeuilleProgramme($('feuille-contenu'), {
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
+      reco: Reco && profil ? Reco.vue('decharge', profil, p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
       zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
       hypertrophie: p.zone === 'hypertrophie',
@@ -17411,7 +17415,8 @@
       description: String(exo.description),
       materiel: exo.equipement ? Profil.libelleEquipement(exo.equipement) : '',
       travaille: muscles(exo.muscles_primaires),
-      aussi: muscles(exo.muscles_secondaires)
+      aussi: muscles(exo.muscles_secondaires),
+      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug)
     };
   }
 
@@ -20690,6 +20695,8 @@
         pre: pre ? Parler.PHRASE_PRE : null,
         options: optionsNombre(valeurs, seances ? '' : ' min'),
         valeur: pre ? brouillon : valeurProfil(cle),
+        // 18/12/2026 — la reco du coach selon ton profil (`THReco`) : seulement pour les séances par semaine (la durée n'a pas de source lue).
+        reco: seances ? Reco.vue('seances', profil, pre ? brouillon : valeurProfil(cle)) : null,
         surChoix: pre ? function (v) { brouillon = v; redessiner(); } : function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },
         surValider: pre ? function () { fermerVoile(); ecrireProfil(defObjet(cle, brouillon)); } : null,
         surEffacer: function () { fermerVoile(); ecrireProfil(defObjet(cle, null)); },

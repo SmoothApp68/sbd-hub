@@ -1890,6 +1890,16 @@ const NOTIONS = [
   { notion: 'la carte des séries plus légères à l’ouverture du bloc (le bloc, les mots, les exercices, le silence jusqu’au bloc suivant)', pr: 'correctif 18/12/2026',
     module: 'moteur.js', fonction: 'invitationDeReculs', lecteurs: ['plan.js'],
     raison: 'le plan la lit (`escalierDuPlan`) et la pose sur `plan.invitationReculs` ; l’écran ne la calcule pas.' },
+  // 19/12/2026 — les pastilles de réserve de la grosse série : le choix d'un exercice, sa clé, et le « de plus » que le plan et la consigne lisent.
+  { notion: 'la pastille de réserve de la grosse série d’un exercice (1 = une de moins, 2 = la visée d’ordinaire) : la clé de l’exercice (menu ⋯), sinon la réponse du bloc (carte)', pr: 'correctif 19/12/2026',
+    module: 'moteur.js', fonction: 'reserveChoisieDeLExercice', lecteurs: ['app.js'],
+    raison: 'MOTEUR « Delta du 19/12/2026 — les pastilles de réserve de la grosse série » : UNE lecture du choix ; l’app la passe aux entrées du plan et aux options de consigne, aucune autre lecture des réponses.' },
+  { notion: 'la clé de la pastille de réserve d’un exercice (`cartes_semaine`, menu ⋯ d’une barre)', pr: 'correctif 19/12/2026',
+    module: 'moteur.js', fonction: 'cleDeReserveGrosse', lecteurs: ['app.js'],
+    raison: 'une seule clé : l’écriture du choix (app, par la file) la lit là où le moteur la relit.' },
+  { notion: 'la réserve de moins de la grosse série (0 ou -1) : « 1 », avec des reculs, jamais la population protégée', pr: 'correctif 19/12/2026',
+    module: 'moteur.js', fonction: 'reserveDeLaGrosse', lecteurs: ['app.js', 'plan.js'],
+    raison: 'le plan (la visée du jour, ses vérificateurs) et la consigne (la visée de la séance lue, par l’app) tirent le MÊME « de moins » ; `reserveVisee` l’ajoute (`o.grosse`, ligne de travail seulement), jamais sous 0 ; le plancher de la barre vient après.' },
   { notion: 'les marches isolées, lues dans les paris (schéma, repli, série de plus, dégressive, remplacement)', pr: '124-U1',
     module: 'moteur.js', fonction: 'marchesDesParis', lecteurs: ['app.js'],
     raison: 'une lecture des lignes `predictions` (module escalier) : les périodes de la série de plus, l’observation et ' +

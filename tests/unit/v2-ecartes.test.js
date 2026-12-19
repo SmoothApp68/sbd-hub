@@ -174,7 +174,7 @@ function bac(options) {
   const noeuds = { 'voix-routine': { id: 'voix-routine', textContent: '', hidden: true } };
   const ctx = {
     // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
-    Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null },
+    Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 2 }), poserReserveGrosse: async () => {},
     faits: { remplacementsDe: () => ({}) }, corpus: () => ({}),
     Routines, Seance, Modele, Profil, profil,
     local: { exercices: CATALOGUE },

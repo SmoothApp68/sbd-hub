@@ -5049,6 +5049,9 @@
       cr.appendChild(el('p', 'ce-detail', ir.detail));
       cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
       if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
+      // 19/12/2026 — les pastilles de réserve de la grosse série (le moteur écrit les mots) ; « Oui » emporte la valeur cochée, « Non » n'en écrit aucune.
+      var reserveR = ir.pastilles ? ir.pastilles.choisie : 2;   // 2 = la visée d'ordinaire : aucun écart
+      if (ir.pastilles) cr.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
       var grR = el('div', 'ce-gestes');
       var liste = el('div', 'ce-reculs-liste');
       liste.hidden = true;
@@ -5064,7 +5067,7 @@
       var bOui = el('button', 'ce-alleger', ir.oui);
       bOui.type = 'button';
       bOui.addEventListener('click', function () {
-        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }));
+        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }), reserveR);
       });
       grR.appendChild(bOui);
       if (ir.choisir) {
@@ -6629,6 +6632,33 @@
   // surFermer }. La même table de zones que la feuille de zone : aucune seconde liste.
   // 18/12/2026 (maquette validée, écran 1) — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS LÉGÈRES ? ». `vue` : la proposition de `Moteur.propositionDeReculs`
   // (titre, phrase, detail, reco du coach selon le profil, aucunGain, oui, non, retour) + `nom`, `surOui`, `surNon`, `surRetour`. Rien ne s'écrit avant « Oui ».
+  // 19/12/2026 — LES PASTILLES « TA GROSSE SÉRIE, AVEC COMBIEN EN RÉSERVE ? » (`Moteur.pastillesDeReserve` : la question, les deux valeurs AFFICHÉES, la reco du coach selon le
+  // profil, le détail). Une pastille se coche ; `surChoix(choix)` reçoit 1 ou 2. L'écran ne calcule rien et n'écrit aucune phrase.
+  function pastillesDeLaGrosse(past, surChoix) {
+    var bloc = el('div', 'reculs-pastilles');
+    bloc.setAttribute('role', 'group');
+    bloc.setAttribute('aria-label', past.question);
+    bloc.appendChild(el('p', 'ce-detail reculs-question', past.question));
+    var rangee = el('div', 'reculs-pastilles-rangee');
+    var boutons = [];
+    past.valeurs.forEach(function (v) {
+      var b = el('button', 'reculs-pastille' + (v.choisie ? ' active' : ''), v.libelle);
+      b.type = 'button';
+      b.dataset.choix = String(v.choix);
+      b.setAttribute('aria-pressed', v.choisie ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        boutons.forEach(function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        surChoix(v.choix);
+      });
+      boutons.push(b);
+      rangee.appendChild(b);
+    });
+    bloc.appendChild(rangee);
+    bloc.appendChild(el('p', 'ce-detail reculs-reco-reserve', past.reco));
+    bloc.appendChild(el('p', 'ce-detail', past.detail));
+    return bloc;
+  }
+
   function rendreFeuilleReculs(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -6640,8 +6670,11 @@
     reco.appendChild(document.createTextNode(vue.reco));
     cible.appendChild(reco);
     cible.appendChild(el('p', 'feuille-aide', vue.aucunGain));
+    // 19/12/2026 — la pastille se choisit sur la feuille (« Oui » l'emporte avec lui) ; sur des reculs déjà en place, elle s'écrit au geste (`surReserve`).
+    var choisieR = vue.pastilles ? vue.pastilles.choisie : 2;
+    if (vue.pastilles) cible.appendChild(pastillesDeLaGrosse(vue.pastilles, function (c) { choisieR = c; if (vue.etat !== 'propose' && vue.surReserve) vue.surReserve(c); }));
     if (vue.etat === 'propose') {
-      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', vue.surOui); cible.appendChild(oui);
+      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);
       var non = el('button', 'btn-secondaire reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
     } else {
       var retour = el('button', 'btn-secondaire reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);

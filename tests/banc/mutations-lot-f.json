@@ -2,8 +2,8 @@
  {
   "nom": "a1-vb-sans-famille",
   "fichier": "v2/js/moteur.js",
-  "ancien": "reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage }), protegee, famille);",
-  "nouveau": "reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage }), protegee);",
+  "ancien": "reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee, famille);",
+  "nouveau": "reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee);",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-lot-f-plancher-barre.test.js"

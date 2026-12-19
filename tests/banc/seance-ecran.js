@@ -13060,7 +13060,7 @@ const SETS_IMPORTES = [
     // ── A. SANS SÉANCE : la page, Progression, la carte de la séance.
     await aller('/exercice/ecrans-u5');
     const derniereA = await ligneFicheE(/Dernière séance/);
-    const recordA = await ligneFicheE(/Record/);
+    const recordA = await ligneFicheE(/Charge la plus lourde|Record/);   // 19/12 : « Record » ne se redit pas quand « Charge la plus lourde » dit la même série
     const tA = await tableE();
     const plusLourde = tA.filter((l) => !l.deduit).reduce((a, l) => {
       const c = parseFloat(String(l.charge).replace(',', '.'));
@@ -13655,7 +13655,7 @@ const SETS_IMPORTES = [
     const tableAide = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .tr-charge'))
       .map((e) => e.textContent));
     ok('[P50] page d’exercice (aide) : « Dernière séance » et « Record » se lisent « Aide 25 kg × 10 »',
-      sp(val(ficheAide, /Dernière séance/)) === 'Aide 25 kg × 10' && sp(val(ficheAide, /^Record/)) === 'Aide 25 kg × 10',
+      sp(val(ficheAide, /Dernière séance/)) === 'Aide 25 kg × 10' && sp(val(ficheAide, /^(Record|Charge la plus lourde)/)) === 'Aide 25 kg × 10',
       JSON.stringify(ficheAide));
     ok('[P50] la table par reps d’une aide dit « Aide … kg », jamais un signe moins',
       tableAide.length > 0 && tableAide.every((t) => /^Aide /.test(sp(t)) && !/[−-]/.test(t)), JSON.stringify(tableAide));
@@ -16107,7 +16107,7 @@ const SETS_IMPORTES = [
           Array.from(f.querySelectorAll('.exo-li')).map((l) => l.textContent)),
         note: (c.querySelector('.exo-note') || {}).textContent || null,
         record: Array.from(document.querySelectorAll('#page-exercice .exo-fiche .exo-li'))
-          .filter((l) => /^Record de charge/.test(l.textContent)).map((l) => l.textContent),
+          .filter((l) => /^(Record de charge|Charge la plus lourde)/.test(l.textContent)).map((l) => l.textContent),
         // 120 (D1) — la force estimée, HORS de « TES RECORDS ».
         force: Array.from(document.querySelectorAll('#page-exercice .exo-force .exo-li')).map((l) => l.textContent),
         forceDansRecords: !!c.querySelector('.exo-force') || /estim/i.test(c.textContent) };
@@ -16173,7 +16173,7 @@ const SETS_IMPORTES = [
     const mach = await page.evaluate(() => {
       const li = Array.from(document.querySelectorAll('#page-exercice .exo-li'));
       const de = (re) => li.filter((l) => re.test(l.textContent)).map((l) => l.textContent)[0] || null;
-      return { record: de(/^Record de charge/), lourde: de(/^Charge la plus lourde/),
+      return { record: de(/^Record de charge/) || de(/^Charge la plus lourde/), lourde: de(/^Charge la plus lourde/),
         tete: Array.from(document.querySelectorAll('#page-exercice .tableau-records th')).map((x) => x.textContent),
         lignes: Array.from(document.querySelectorAll('#page-exercice .tableau-records tr')).slice(1).map((tr) =>
           Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)),
@@ -23271,8 +23271,8 @@ const SETS_IMPORTES = [
       pageP.groupes.length === 8 && pageP.groupes.every((g) => !g.ouvert) &&
         sp(pageP.groupes[0].resume) === 'Quadriceps↑ progresse' && sp(pageP.groupes[4].resume) === 'Pectoraux↗ progresse légèrement · le plus lentement' &&
         sp(pageP.groupes[5].resume) === 'Épaulespas assez de séances comparables', JSON.stringify(pageP.groupes));
-    ok('[P75] les équilibres : le fait, « Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21 » (179, D1) ; le levier : Poitrine',
-      /^Squat \/ couché1,11/.test(sp(pageP.rapport)) && /Ton squat vaut 1,11 × ton couché ; repère de pratiquants 1,21\./.test(sp(pageP.rapport)) &&
+    ok('[P75] les équilibres : le fait, en kilos de force estimée (revue du 19/12, 179 D1) ; le levier : Poitrine',
+      /^Squat \/ couché1,11/.test(sp(pageP.rapport)) && /Force estimée : ton couché à \d+ kg, ton squat à \d+ kg\. Avec un couché à \d+ kg, les pratiquants font environ \d+ kg au squat \(repère de pratiquants/.test(sp(pageP.rapport)) &&
         !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps\)/.test(sp(pageP.levier)),
       JSON.stringify([pageP.rapport, pageP.levier]));
     ok('[P75] pas de défilement horizontal', !pageP.large, String(pageP.large));

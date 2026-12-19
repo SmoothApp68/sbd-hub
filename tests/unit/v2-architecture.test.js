@@ -1152,7 +1152,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.23 et ECRAN §7 quater.3 (H3, #371) : le tableau des records, le record de charge et la ' +
       'table par reps d’une page lisent le même périmètre — une page n’en montre jamais deux.' },
   { notion: 'l’éligibilité d’une série au max estimé (l’exercice, la série, les reps : plancher à 1 ou 2 reps, projection de 3 à 10)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js'],
+    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js'],
     par: ['recordsDeLExercice'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
     interditAilleurs: {

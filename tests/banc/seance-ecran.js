@@ -3342,7 +3342,10 @@ const SETS_IMPORTES = [
   await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
   // Un plan calculé PENDANT l'attente de l'écriture (900 ms) : un nouveau geste de lecture de l'écran, tout de suite après le clic.
   await page.evaluate(() => { window.dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('visibilitychange')); });
-  await attendre(2000);
+  // On attend l'ÉTAT, pas une durée : la série est partie de la base ET la file est vide (l'écriture du cache est ralentie de 900 ms
+  // exprès, plus l'envoi en lot : sur une machine chargée, 2 s ne suffisaient plus — « 2 à envoyer », rangs encore [1,2,3]).
+  await jusqua(async () => base.sets.filter((x) => x.session_id === sessions()[0].id).length === rangsAvant.length - 1 &&
+    !/à envoyer|refusé/.test(await texte('#etat-sync')), 15000, '5 bis : la série du milieu est partie de la base et la file est vide');
   await page.evaluate(() => { if (window.__ecrireLotOrig) { window.THCache.ecrireLot = window.__ecrireLotOrig; window.__ecrireLotOrig = null; } });
   const apresRetrait = base.sets.filter((x) => x.session_id === sessions()[0].id)
     .sort((a, b) => a.rang - b.rang);

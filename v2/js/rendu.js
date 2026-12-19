@@ -5920,7 +5920,7 @@
   var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3 ou +']];
   function questionDuRepos(cible, vue) {
     var ancien = cible.querySelector('.repos-q');
-    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') : null;
+    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') : null;
     if (ancien && ancien.getAttribute('data-cle') === cle) return ancien;
     if (!vue) return null;
     var q = el('div', 'repos-q');
@@ -5930,6 +5930,8 @@
     t.appendChild(el('b', '', vue.serie));
     t.appendChild(doc.createTextNode('. Il t’en restait combien ?'));
     q.appendChild(t);
+    // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : pourquoi on demande, et ce que veut dire « 0 » (le plan le dit, les mots viennent du moteur).
+    if (vue.explication) q.appendChild(el('p', 'repos-q-why', vue.explication.dit));
     var rang = el('div', 'repos-q-b');
     BOUTONS_RESERVE.forEach(function (r) {
       var b = el('button', vue.choisi === r[0] ? 'sel' : '', r[1]);
@@ -5946,6 +5948,7 @@
     passer.addEventListener('click', function () { if (typeof vue.surPasser === 'function') vue.surPasser(); });
     rang.appendChild(passer);
     q.appendChild(rang);
+    if (vue.explication) q.appendChild(el('p', 'repos-q-why repos-q-zero', vue.explication.zero));
     return q;
   }
 

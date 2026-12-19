@@ -1094,6 +1094,9 @@
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
     r.iSerie = r.suivante && porteuse !== null ? porteuse : null;
     r.question = r.question && faites.length ? faites[faites.length - 1].j : null;
+    // 18/12/2026 — l'explication de la question d'effort ne se dit qu'à qui cherche sa charge par sauts (le débutant), sur les 3 premières séries, et plus dès qu'un exercice de la séance a eu sa réponse.
+    var dejaRepondu = ((seance && seance.exercices) || []).some(function (ex) { return ex !== exo && (ex.series || []).some(function (sr) { return S.partEnBase(sr) && sr.ressenti; }); });
+    r.explique = r.recherche === 'large' && r.question !== null && faites.length <= 3 && !dejaRepondu;
     // « Ta charge habituelle ? » : posée d'abord à qui n'est pas débutant, tant qu'il n'a ni répondu ni dit « je ne sais pas »
     // (`habituelles[slug] = 0`). En attendant, rien n'est proposé : on ne devine pas.
     var declinee = habEcartee || (Object.prototype.hasOwnProperty.call(habs, slug) && habs[slug] === 0);

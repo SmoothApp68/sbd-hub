@@ -14137,6 +14137,35 @@
     return tete + ' Pas encore de séance en ' + z.libelle + ' : je pars de ta dernière séance, avec le report de zone que tu connais, une seule fois. ' +
       'Ensuite, ton historique ' + z.libelle + '.';
   }
+  // 19/12/2026 (décision d'Aurélien, « Pourquoi » dit d'où vient le nombre de séries) — LA LIGNE « SÉRIES » du « Pourquoi » : le nombre de
+  // séries de travail d'un exercice vient de la routine, jamais du coach ; la ligne le dit, et dit ce qui l'écarte de la routine (une série
+  // de plus acceptée, une série de moins en sèche, la semaine allégée, ou les séries que la personne a ajoutées ou retirées). Des FAITS,
+  // aucun chiffre calculé ici : `f` = `{ deRoutine, routine, seance, plus, moins, allegee }` (lus par le plan, jamais devinés).
+  //   deRoutine  la ligne d'exercice vient de la routine (`routine_exercise_id`) ; faux : ajouté ou remplacé dans la séance
+  //   routine    les séries de travail de la routine, figées avec la consigne (`seriesRoutine`, reculs exclus)
+  //   seance     les séries de travail de la séance (reculs exclus)
+  function pourquoiSeries(f) {
+    var o = f || {};
+    var n = nombre(o.seance);
+    if (n === null || n < 1) return null;
+    var s = function (k, c) { return nombreFr(k, regle(c || 'series')) + (k > 1 ? ' séries' : ' série'); };
+    if (o.deRoutine !== true) {
+      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + ' de travail.';
+    }
+    var r = nombre(o.routine);
+    if (r === null || r < 1) return null;
+    var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice';
+    if (o.allegee === true && n < r) return tete + '\u00a0; la semaine allégée en garde ' + nombreFr(n, regle('series')) + '.';
+    if (o.moins === true && n < r) return tete + '\u00a0; tu as choisi une série de moins jusqu\u2019à la fin de ta sèche\u00a0: ' + nombreFr(n, regle('series')) + '.';
+    if (n === r) return tete + '.';
+    if (n > r) {
+      if (o.plus === true) return tete + '\u00a0; la série de plus que tu as acceptée en fait ' + nombreFr(n, regle('series')) + '.';
+      var k = n - r;
+      return tete + '\u00a0; tu en as ajouté ' + (k === 1 ? 'une' : nombreFr(k, regle('series'))) + ' dans la séance.';
+    }
+    var m = r - n;
+    return tete + '\u00a0; tu en as retiré ' + (m === 1 ? 'une' : nombreFr(m, regle('series'))) + ' dans la séance.';
+  }
   // ── MOTEUR §9.54 — CE QUE LE COACH N'A PAS LU (27/11/2026, décision n° 49 du fondateur) ───────────────────────────────────
   // « Quand le coach ne lit pas la dernière séance d'un exercice, il le dit dans « Pourquoi ? ». » UNE SEULE FONCTION (`seancesNonLues`)
   // rend les séances plus récentes que celle que la consigne lit (`fondement.date`) et avant `avant`, avec LA raison de chacune ; UNE SEULE
@@ -15802,6 +15831,7 @@
     zoneRetenue: zoneRetenue,
     sousHistoireDeZone: sousHistoireDeZone,
     pourquoiPlan: pourquoiPlan,
+    pourquoiSeries: pourquoiSeries,
     pourquoiNonLues: pourquoiNonLues,
     zonesDeLaSeanceDePlan: zonesDeLaSeanceDePlan,
     ZONE_PERIMEE_JOURS: ZONE_PERIMEE_JOURS,

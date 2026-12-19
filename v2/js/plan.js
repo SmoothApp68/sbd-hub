@@ -2972,6 +2972,21 @@
           x.plancher = { visee: rvX, table: rvTable, phrase: capPl.texte };
           x.phrases.push({ ou: 'pourquoi.plancher', texte: capPl.texte, citations: capPl.citations });
         }
+        // 19/12/2026 — D'OÙ VIENT LE NOMBRE DE SÉRIES : une ligne du « Pourquoi », rédigée sous capture (I26). Un fait : la routine le fixe (ou la
+        // séance, hors routine) ; la ligne dit aussi la série de plus, la série de moins, la semaine allégée ou les séries ajoutées / retirées.
+        x.series = null;
+        if (x.pourquoi && x.consigne) {
+          var tSeries = (x.lignes || []).filter(function (l) { return l.type === 'travail'; }).length;
+          var fSeries = { deRoutine: !!exo.routine_exercise_id, seance: tSeries,
+            routine: Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null,
+            plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee };
+          var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });
+          if (capSe.texte) {
+            x.pourquoi.series = capSe.texte;
+            x.series = { fait: fSeries, phrase: capSe.texte };
+            x.phrases.push({ ou: 'pourquoi.series', texte: capSe.texte, citations: capSe.citations });
+          }
+        }
         poserLesSources(x);
         // §9.17 — LA CARTE DU LEST : UNE SEULE, en tête de l'exercice (le composant
         // des propositions d'exercice). Quand le moteur la dit (`carte_lest`) et
@@ -6874,6 +6889,12 @@
     if (suite) structure(suite.n, suite.k);
     if (k.alleger) { nbSeries.push(k.alleger.series); nbSeries.push(k.alleger.routine); }
     if (k.serieDeMoins) { nbSeries.push(k.serieDeMoins.series); nbSeries.push(k.serieDeMoins.routine); }
+    // 19/12/2026 — la ligne « Séries » du « Pourquoi » : les séries de la séance, de la routine, et l'écart (séries ajoutées ou retirées).
+    if (x.series && x.series.fait) {
+      var fs0 = x.series.fait;
+      nbSeries.push(fs0.seance);
+      if (typeof fs0.routine === 'number' && isFinite(fs0.routine)) { nbSeries.push(fs0.routine); nbSeries.push(Math.abs(fs0.seance - fs0.routine)); }
+    }
     ((x.entete && x.entete.segments) || []).forEach(function (sg) { nbSeries.push(sg.nombre); });
     // Et les séries faites aujourd'hui à une même charge (« ta nouvelle charge
     // tient sur 2 séries »).

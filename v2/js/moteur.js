@@ -1774,8 +1774,11 @@
              chargeAvantLesReps: !!o && !!o.objectif ? Modele().specialiteDe(o.objectif).chargeAvantLesReps : { barre: false, autre: false } };
   }
   // Vrai quand la fiche de spécialité veut la charge avant les reps pour cet exercice (barre principale ou autre). Une seule lecture, jamais l'objectif.
-  function chargeAvantLesRepsDe(prudence, famille) {
+  // 19/12/2026 (question d'Aurélien : « en bloc hypertrophie, la règle change ») — et seulement dans la ZONE FORCE de la ligne (`estZoneForce` : Lourd, Mix) : la zone suit le bloc, donc un profil Force en bloc
+  // Hypertrophie (9-12) ou Séries longues (13-20) retrouve les reps d'abord, comme les coachs (double progression hors des basses reps). Convention [K], voir MOTEUR « Suite du 19/12/2026 ».
+  function chargeAvantLesRepsDe(prudence, famille, zone) {
     var c = prudence && prudence.chargeAvantLesReps;
+    if (!zone || !estZoneForce(zone.cle)) return false;
     return !!c && (plancherDeBarre(famille === undefined ? null : famille) !== null ? c.barre === true : c.autre === true);
   }
   // La prudence EN VIGUEUR : celle qu'on donne (une prudence valide), sinon celle du seul débutant (sans âge : rien de deviné).
@@ -3693,7 +3696,7 @@
     }
     // 19/12/2026 (décision d'Aurélien : « on fait comme les coachs de force, le coach s'adapte au profil ») — la spécialité dont la fiche le veut (Force, `chargeAvantLesReps`, tout niveau)
     // progresse par la CHARGE, reps fixes : les reps d'abord (C6) ne le concernent pas (MOTEUR §9.7 bis, « non étendu à la force »). Lu par la même fiche que Q22, jamais par l'objectif.
-    if (grosPropose && !calageContinu && !chargeAvantLesRepsDe(prudence, famille) && !grosCranTenable(grosPropose, zone, niv)) {
+    if (grosPropose && !calageContinu && !chargeAvantLesRepsDe(prudence, famille, zone) && !grosCranTenable(grosPropose, zone, niv)) {
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;
       return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,

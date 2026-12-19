@@ -106,6 +106,6 @@ describe('lot 3 — la ligne « Titre, salle, note »', () => {
   test('« Terminer » et « Abandonner et tout effacer » restent là, dans l’ordre', () => {
     const f = rendre({});
     expect(Array.from(f.cible.querySelectorAll('button')).map((b) => b.textContent))
-      .toEqual(['Modifier', 'Terminer', 'Abandonner et tout effacer']);
+      .toEqual(['Modifier', 'Enregistrer la séance', 'Abandonner et tout effacer']);
   });
 });

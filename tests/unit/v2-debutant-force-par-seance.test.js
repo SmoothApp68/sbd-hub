@@ -84,6 +84,14 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
     expect(base('muscle', COUCHE).ligne.vise).toBe(6);
     expect(base('force', null).ligne.vise).toBe(6);
   });
+  test('⚠️ DISCRIMINANT (19/12) — la règle suit le BLOC : un profil Force en zone Hypertrophie (9-12) sur la barre retrouve les reps d\'abord ; en zone Lourd ou Mix, la charge', () => {
+    const run = (zone, reps) => { const g = [{ seance: { id: 'H0', debut: jourN(0) }, series: S(20, reps, null).map(([kg, r]) => brute(kg, r, null)) }];
+      return M.consigneDExercice(g, undefined, new Date(Date.parse(jourN(0)) + 3 * 864e5).toISOString(), Object.assign({}, OPTIONS, { zone, debutant: false, prudence: M.prudenceDeMontee({ debutant: false, objectif: 'force' }), seancesSousConsigne: ['H0'] })).consigne; };
+    expect(run('hypertrophie', 9).etat).toBe('progression');
+    expect(run('hypertrophie', 9).ligne.vise).toBe(10);
+    expect(run('lourd', 5).etat).toBe('test_propose');
+    expect(run('mix', 8).etat).toBe('test_propose');
+  });
   test('témoin (19/12) — le même débutant en Muscle : les reps d\'abord (C6), la règle se lit par la fiche', () => {
     const c = consigne([S(20, 5, null)], MUSCLE);
     expect(c.etat).toBe('progression');

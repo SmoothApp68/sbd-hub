@@ -3525,7 +3525,8 @@
   //     (« au moins 152,5 kg » : bulle, aria, « Pic ancien », Progression) ;
   //   · `sous` (« d'après 73,5 kg × 8 »), `quand` (« le 1er oct. » : date absolue, l'année hors de celle de `aujourdhui`), `dit`.
   // Les mots ne s'écrivent QU'ICI (`MOTS_DE_FORCE`) : la garde (NOTIONS) refuse un « Force estimée » ou un « au moins » recopiés ailleurs.
-  var MOTS_DE_FORCE = Object.freeze({ force: 'Force estimée', mesure: 'Max mesuré', parSeance: 'Force estimée par séance', devant: 'au moins' });
+  var MOTS_DE_FORCE = Object.freeze({ force: 'Force estimée', mesure: 'Max mesuré', parSeance: 'Force estimée par séance', devant: 'au moins',
+                                  ordinaire: 'ce que tu fais d\u2019ordinaire', meilleur: 'Ton meilleur jour' });
   function libelleDeForce(f, aujourdhui) {
     if (!f || f.valeur === null || f.valeur === undefined || f.valeur === '' || !isFinite(Number(f.valeur))) return null;
     var mode = f.mesure === true || f.mode === 'mesure' ? 'mesure' : f.mode === 'plancher' ? 'plancher' : 'projection';
@@ -3566,6 +3567,34 @@
   // un record (120, D1) ; `douzeMois` : vrai pour un matériel de
   // salle — l'affichage le DIT (« sur 12 mois », §9.23 H1) : un vieux record
   // sorti de la fenêtre n'est jamais présenté comme un recul.
+  // 19/12/2026 (Q49 C, décision d'Aurélien du 16/12, maquette validée) — « CE QUE TU FAIS D'ORDINAIRE » : la force estimée du milieu de tes
+  // `SEANCES_DE_L_ORDINAIRE` dernières séances (la meilleure projection de chacune, la valeur du milieu). Un max pris sur un seul bon jour
+  // gonfle la force (le bruit d'une mesure s'ajoute au maximum, M09) ; le meilleur jour reste `force`, dit en petit dessous. Seulement une
+  // PROJECTION (3 à 10 reps) : un plancher (1 ou 2 reps) et un max mesuré se disent tels quels ; moins de 3 séances, ou un écart sous
+  // `ECART_DE_L_ORDINAIRE_KG`, rien : le chiffre d'avant. L'AFFICHAGE seul le lit : le coach lit `unRM` (le meilleur point), les records et
+  // les médailles aussi. UNE fonction.
+  var SEANCES_DE_L_ORDINAIRE = 3;
+  var ECART_DE_L_ORDINAIRE_KG = 1;
+  function forceOrdinaire(series, force, o) {
+    if (!force || force.mode !== 'projection' || (o && o.corps)) return null;
+    var parSeance = {};
+    (series || []).forEach(function (x) {
+      var q = eligibilite1RM(x, o && o.exo);
+      if (q.mode !== 'projection') return;
+      var cle = String(x._debut);
+      if (!parSeance[cle] || q.valeur > parSeance[cle].valeur) parSeance[cle] = { valeur: q.valeur, charge: q.charge, reps: q.reps, date: x._debut };
+    });
+    var liste = Object.keys(parSeance).map(function (k) { return parSeance[k]; });
+    liste.sort(function (a, b) { return plusTot(a.date, b.date) ? -1 : (plusTot(b.date, a.date) ? 1 : 0); });
+    var dernieres = liste.slice(-SEANCES_DE_L_ORDINAIRE);
+    if (dernieres.length < SEANCES_DE_L_ORDINAIRE) return null;
+    var rangees = dernieres.slice().sort(function (a, b) { return a.valeur - b.valeur; });
+    var milieu = rangees[Math.floor(rangees.length / 2)];
+    if (!(force.valeur - milieu.valeur >= ECART_DE_L_ORDINAIRE_KG)) return null;
+    return { valeur: milieu.valeur, charge: milieu.charge, reps: milieu.reps, date: milieu.date, mode: 'projection', ordinaire: true,
+             seances: dernieres.length };
+  }
+
   function recordsDeLExercice(seances, aDate, options, ancre) {
     var o = options || {};
     var series = [];
@@ -3608,7 +3637,7 @@
         force = { valeur: unRM.valeur, charge: unRM.charge, reps: unRM.reps, date: unRM.date, mode: 'mesure' };
       }
     }
-    return { table: table, lourde: recordDeLaTable(table), unRM: unRM, force: force,
+    return { table: table, lourde: recordDeLaTable(table), unRM: unRM, force: force, ordinaire: forceOrdinaire(series, force, o),
              douzeMois: racine.THMoteur.plancherDuMateriel(o.equipement, aDate) !== null };
   }
 

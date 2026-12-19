@@ -10427,14 +10427,36 @@
 
   // 19/12/2026 — « REVENIR À DES SÉRIES ÉGALES » depuis la carte « Pourquoi ces charges ? » : le même retour que le menu ⋯ de l'éditeur, sur la ROUTINE (le chemin des
   // routines, la file) ET sur les séries de recul pas encore faites de la séance ; une série faite ne bouge jamais.
+  var egalesRetablies = null;   // { iExo, slug, routine, avant, series, minuteur } — « Séries égales rétablies. · Annuler »
   async function revenirAuxSeriesEgalesEnSeance(iExo) {
     var exo = seance && seance.exercices ? seance.exercices[iExo] : null;
     if (!exo || enEdition()) return;
     var rt = routineDeLaSeance();
     var voulues = rt ? Routines.seriesEgalesDansLaRoutine(rt, exo.exercise_slug) : null;
+    var carte = ((planDeLExercice(iExo) || {}).reculs || {}).estimees;   // les mots du toast viennent du moteur, par la carte même qu'on vient de toucher
+    if (!carte) return;
+    var p = { iExo: iExo, slug: exo.exercise_slug, routine: rt, mots: { retabli: carte.retabli, annuler: carte.annuler }, avant: rt ? Modele.copieProfonde(rt.exercices) : null, minuteur: null,
+      series: exo.series.filter(function (q) { return q && !Seance.partEnBase(q) && !q.validee_a && Modele.typeDe(q) === 'recul'; })
+        .map(function (q) { return { id: q.id, reps_visees: q.reps_visees }; }) };
+    if (egalesRetablies) clearTimeout(egalesRetablies.minuteur);
+    egalesRetablies = p;
+    p.minuteur = setTimeout(function () { if (egalesRetablies === p) { egalesRetablies = null; rendreToastAnnuler(); } }, DELAI_ANNULER_MS);
     if (voulues) await poserRoutineVoulue(rt, voulues);
     seance = Seance.reculsEnSeriesEgales(seance, iExo);
     await apresGeste();
+    rendreToastAnnuler();
+  }
+  // « Annuler » : la routine et les séries pas faites reprennent leurs reculs d'avant ; une série faite entre-temps ne bouge jamais.
+  async function annulerLeRetourAuxEgales() {
+    var p = egalesRetablies;
+    if (!p) return;
+    egalesRetablies = null;
+    clearTimeout(p.minuteur);
+    if (p.routine && p.avant) await poserRoutineVoulue(p.routine, p.avant);
+    var i = seance && seance.exercices ? seance.exercices.findIndex(function (e) { return e && e.exercise_slug === p.slug; }) : -1;
+    if (i >= 0) seance = Seance.seriesEnReculsDeNouveau(seance, i, p.series);
+    await apresGeste();
+    rendreToastAnnuler();
   }
 
   // 189 — « REVENIR À MES SÉRIES » : la décision s'annule par un geste visible, jamais en silence. La séance en cours garde les
@@ -11642,6 +11664,8 @@
     suppressionDifferee = null;
     if (noteRetiree) clearTimeout(noteRetiree.minuteur);
     noteRetiree = null;
+    if (egalesRetablies) clearTimeout(egalesRetablies.minuteur);
+    egalesRetablies = null;
     cacherToastRecap();
     rendreToastAnnuler();
   }
@@ -11651,7 +11675,8 @@
     if (!noeud) return;
     Rendu.rendreToastAnnuler(noeud, suppressionDifferee
       ? { texte: 'Série supprimée', libelle: 'Annuler', surAnnuler: annulerSuppression }
-      : (noteRetiree ? { texte: 'Note retirée de cet exercice.', libelle: 'Annuler', surAnnuler: annulerNoteRetiree } : null));
+      : (noteRetiree ? { texte: 'Note retirée de cet exercice.', libelle: 'Annuler', surAnnuler: annulerNoteRetiree }
+        : (egalesRetablies ? { texte: egalesRetablies.mots.retabli, libelle: egalesRetablies.mots.annuler, surAnnuler: annulerLeRetourAuxEgales } : null)));
     mesurerBarres();
   }
 

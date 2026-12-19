@@ -1502,6 +1502,23 @@
     return avecExercices(seance, exos);
   }
 
+  // L'ANNULATION du retour aux séries égales (« Annuler » du toast) : les séries listées (`{ id, reps_visees }`, lues AVANT le retour) redeviennent des reculs, à leurs reps
+  // d'avant, tant qu'elles ne sont pas faites et sont toujours du travail ; une série faite entre-temps ne bouge jamais.
+  function seriesEnReculsDeNouveau(seance, iExo, anciennes) {
+    var exo = seance && seance.exercices ? seance.exercices[iExo] : null;
+    if (!exo || !exo.series || !Array.isArray(anciennes) || !anciennes.length) return seance;
+    var M = racine.THModele, change = false, series = exo.series.map(function (q) {
+      var a = q && anciennes.filter(function (x) { return x.id === q.id; })[0];
+      if (!a || partEnBase(q) || q.validee_a || !M.estTravailHorsRecul(q)) return q;
+      change = true;
+      return Object.assign({}, q, { type_serie: 'recul', reps_visees: a.reps_visees });
+    });
+    if (!change) return seance;
+    var exos = seance.exercices.slice();
+    exos[iExo] = Object.assign({}, copie(exo), { series: series });
+    return avecExercices(seance, exos);
+  }
+
   // ⚠️ RPE et ressenti sont EXCLUSIFS, et c'est un choix.
   //
   // Les deux mesurent la même chose — la proximité de l'échec — dans deux
@@ -3709,6 +3726,7 @@
     marquerManquee: marquerManquee,
     typerSelonLePlan: typerSelonLePlan,
     reculsEnSeriesEgales: reculsEnSeriesEgales,
+    seriesEnReculsDeNouveau: seriesEnReculsDeNouveau,
     marquerHorsCalcul: marquerHorsCalcul,
     definirEffort: definirEffort,
     definirNoteExercice: definirNoteExercice,

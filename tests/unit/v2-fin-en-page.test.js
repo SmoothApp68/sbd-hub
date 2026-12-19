@@ -8,7 +8,7 @@ const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 describe('fin de séance en page', () => {
   test('la phrase de volume n a plus de marge négative de base ; elle ne se rapproche que sous les quatre chiffres', () => {
     expect(css).toMatch(/\.recap-comp\{[^}]*margin:0 0 14px\}/);
-    expect(css).toMatch(/\.recap-tuiles \+ \.recap-comp\{margin-top:-8px\}/);
+    expect(css).toMatch(/\.recap-tuiles \+ \.recap-comp:not\(\.detail-comp\)\{margin-top:-8px\}/);
     expect(css).not.toMatch(/\.recap-comp\{[^}]*margin:-8px/);
   });
   test('le voile de fin est plein écran, opaque, et défile', () => {

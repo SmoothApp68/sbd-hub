@@ -4195,6 +4195,12 @@
       });
       noeud.appendChild(zoneTours);
     }
+    if (!vue.programme && typeof vue.carteDesChargesEstimees === 'function') {
+      bloc.exercices.forEach(function (x) {
+        var ce = vue.carteDesChargesEstimees(x._iExo);
+        if (ce) noeud.appendChild(carteChargesEstimees(ce, x._iExo, vue));
+      });
+    }
     noeud.appendChild(boutonsAjoutSerie(bloc, vue));
     return noeud;
   }
@@ -5754,7 +5760,14 @@
     if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^recul/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {
       motLigne = motLigne ? 'recul \u00b7 ' + motLigne : 'recul';
     }
-    if (motLigne) ligne.appendChild(el('div', 'etq-ligne etq' + (s.estTravail ? ' fond' : ''), motLigne));
+    // 19/12/2026 — une ligne de recul dont la charge est ESTIMÉE (le plan : `lignes[i].estimee`) le dit à droite ; le signe et le mot sont ceux du moteur.
+    var estime = !vue.programme && !s.faite && typeof vue.reculEstime === 'function' ? vue.reculEstime(iExo, iSerie) : null;
+    if (estime) {
+      var motEst = el('span', 'est-mot', estime.signe + '\u00a0' + estime.mot);
+      ligne.classList.add('recul-estime');
+      if (motLigne) { var etqEst = el('div', 'etq-ligne etq' + (s.estTravail ? ' fond' : ''), motLigne); etqEst.appendChild(motEst); ligne.appendChild(etqEst); }
+      else { var etqSeul = el('div', 'etq-ligne etq'); etqSeul.appendChild(motEst); ligne.appendChild(etqSeul); }
+    } else if (motLigne) ligne.appendChild(el('div', 'etq-ligne etq' + (s.estTravail ? ' fond' : ''), motLigne));
     ligne.appendChild(fond);
     brancherGlissement(ligne, function () { vue.surSupprimerSerie(iExo, iSerie); });
     return ligne;
@@ -5768,6 +5781,21 @@
     if (!bloc.superset) return etiquetteSerie(s.estTravail ? 'travail' : typeAffiche(s), s.tour);
     var e = s.estTravail ? null : ETIQUETTE_TYPE[typeAffiche(s)];
     return { texte: s.etiquette, classe: e ? e.classe : '' };
+  }
+
+  // 19/12/2026 — LA CARTE « POURQUOI CES CHARGES ? » sous les séries d'un exercice en reculs : les mots sont ceux du moteur (`c`), le bouton agit sur la routine
+  // et les séries pas encore faites (`vue.surSeriesEgales`), jamais sur une série faite.
+  function carteChargesEstimees(c, iExo, vue) {
+    var carte = el('div', 'carte-estimees');
+    carte.setAttribute('data-iexo', String(iExo));
+    carte.appendChild(el('div', 'carte-estimees-t', c.titre));
+    carte.appendChild(el('div', 'carte-estimees-p', c.texte));
+    carte.appendChild(el('div', 'carte-estimees-d', c.doux));
+    var b = el('button', 'carte-estimees-b', c.bouton);
+    b.type = 'button';
+    b.addEventListener('click', function () { vue.surSeriesEgales(iExo); });
+    carte.appendChild(b);
+    return carte;
   }
 
   // Un « + Série » PAR BRANCHE dans un superset : ajouter une série à A n'a rien

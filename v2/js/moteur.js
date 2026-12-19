@@ -9372,6 +9372,22 @@
   var RECO_RECULS = {
     conseille: 'Pour ton objectif, c’est un choix courant : sur une ou deux barres par séance, le reste en séries égales.'
   };
+  // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les charges estimées des reculs ») — LES MOTS DE LA CARTE « POURQUOI CES CHARGES ? » : les charges des
+  // séries plus légères qui restent à faire sont une ESTIMATION tant qu'aucun recul fait n'a mesuré ; le plan décide quelles lignes (`estimee`) et passe
+  // leur nombre `n`, le moteur écrit TOUS les mots (signe, mot de la ligne, titre, phrases, geste). Aucun chiffre de charge ici (ils viennent du plan).
+  function chargesEstimeesDesReculs(n) {
+    var k = Math.floor(Number(n));
+    if (!(k >= 1)) return null;
+    var mots = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
+    var nb = k <= 6 ? mots[k] : String(k);
+    return {
+      signe: '\u2248', mot: 'estim\u00e9', titre: 'Pourquoi ces charges\u00a0?',
+      texte: (k === 1 ? 'Cette charge est une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je la corrige avec ce que tu as fait.'
+        : 'Ces ' + nb + ' charges sont une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je les corrige avec ce que tu as fait.'),
+      doux: 'Pas de s\u00e9rie lourde \u00e0 faire\u00a0? ' + (k === 1 ? 'Cette ligne devient une s\u00e9rie \u00e9gale.' : 'Ces ' + nb + ' lignes deviennent des s\u00e9ries \u00e9gales.'),
+      bouton: 'Revenir \u00e0 des s\u00e9ries \u00e9gales'
+    };
+  }
   function zoneDesReps(reps) {
     var n = nombre(reps);
     if (n === null) return -1;
@@ -15839,6 +15855,7 @@
     invitationDeReculs: invitationDeReculs,
     cleDeReculs: cleDeReculs,
     propositionDeReculs: propositionDeReculs,
+    chargesEstimeesDesReculs: chargesEstimeesDesReculs,
     cleDeReserveGrosse: cleDeReserveGrosse,
     reserveChoisieDeLExercice: reserveChoisieDeLExercice,
     reserveDeLaGrosse: reserveDeLaGrosse,

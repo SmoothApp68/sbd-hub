@@ -456,6 +456,11 @@ button{font-family:inherit;cursor:pointer}
      feuille ne se posent plus dans sa zone, où un toucher se lit comme le geste « retour à l'accueil ». */
   padding-bottom:max(var(--e4), env(safe-area-inset-bottom, 0px))}
 .voile[hidden]{display:none}
+/* 19/12 (Aurélien) — « TERMINER LA SÉANCE » EST UNE PAGE, pas une fenêtre : plus de séance derrière, comme Hevy. Même voile (le retour
+   d'Android le ferme, la garde est la même), mais plein écran, opaque, qui défile ; la colonne garde la largeur de l'app. */
+.voile.voile-page{display:block;overflow-y:auto;padding:0;background:var(--fond)}
+.voile-page .fen{max-width:var(--largeur-app);min-height:100%;max-height:none;margin:0 auto;border:0;border-radius:0;
+  padding:var(--e4) var(--e4) max(var(--e4), env(safe-area-inset-bottom, 0px));background:var(--fond)}
 .fen,.cal{width:100%;max-width:360px;max-height:100%;overflow-y:auto;
   background:var(--panneau);border:1px solid var(--trait);border-radius:14px;
   padding:var(--e4)}
@@ -2698,7 +2703,10 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .recap-tuile{background:var(--panneau);border:1px solid var(--trait);border-radius:12px;padding:9px 6px;text-align:center;min-width:0}
 .recap-tuile b{display:block;font:700 22px/1 var(--pile-c);white-space:nowrap}
 .recap-tuile span{font-size:12px;color:var(--texte-3)}
-.recap-comp{color:var(--texte-2);font-size:14px;margin:-8px 0 14px}
+.recap-comp{color:var(--texte-2);font-size:14px;margin:0 0 14px}
+/* La phrase se rapproche des quatre chiffres QUE si elle les suit : dans « Détail » elle ouvre le bloc, une marge négative
+   la faisait passer sous la bordure du bouton (19/12, signalé par Aurélien). */
+.recap-tuiles + .recap-comp{margin-top:-8px}
 .recap-groupe{font:600 12px var(--pile-c);text-transform:uppercase;letter-spacing:1.2px;color:var(--texte-3);
   margin:16px 0 6px;display:flex;gap:6px;align-items:center}
 .recap-point{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}

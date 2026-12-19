@@ -158,7 +158,7 @@ function bac(options) {
   const journal = { ecritures: 0, voile: 0, ferme: 0, rendus: 0, sauves: 0, catalogue: 0 };
   const ctx = {
     // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
-    Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 1 }), poserReserveGrosse: async () => {},
+    Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 2 }), poserReserveGrosse: async () => {},
     Routines, Seance, Modele,
     local: { exercices: o.catalogue || CATALOGUE, alias: [] },
     profil: { materiel: o.equipements ? 'banc' : null },

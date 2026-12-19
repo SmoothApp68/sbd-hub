@@ -5043,7 +5043,7 @@
       cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
       if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
       // 19/12/2026 — les pastilles de réserve de la grosse série (le moteur écrit les mots) ; « Oui » emporte la valeur cochée, « Non » n'en écrit aucune.
-      var reserveR = ir.pastilles ? ir.pastilles.choisie : 1;
+      var reserveR = ir.pastilles ? ir.pastilles.choisie : 2;   // 2 = la visée d'ordinaire : aucun écart
       if (ir.pastilles) cr.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
       var grR = el('div', 'ce-gestes');
       var liste = el('div', 'ce-reculs-liste');
@@ -6661,7 +6661,7 @@
     cible.appendChild(reco);
     cible.appendChild(el('p', 'feuille-aide', vue.aucunGain));
     // 19/12/2026 — la pastille se choisit sur la feuille (« Oui » l'emporte avec lui) ; sur des reculs déjà en place, elle s'écrit au geste (`surReserve`).
-    var choisieR = vue.pastilles ? vue.pastilles.choisie : 1;
+    var choisieR = vue.pastilles ? vue.pastilles.choisie : 2;
     if (vue.pastilles) cible.appendChild(pastillesDeLaGrosse(vue.pastilles, function (c) { choisieR = c; if (vue.etat !== 'propose' && vue.surReserve) vue.surReserve(c); }));
     if (vue.etat === 'propose') {
       var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);

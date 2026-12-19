@@ -110,26 +110,26 @@ describe('les pastilles de réserve de la grosse série', () => {
   const prop = M.propositionDeReculs(base());
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
   const inv = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r1', proposition: prop }]);
-  test('la carte porte deux pastilles, « 1 » cochée d’office, la question et la reco venues du moteur', () => {
+  test('la carte porte deux pastilles, « 2 » (la visée d’ordinaire) cochée d’office, la question et la reco venues du moteur', () => {
     const cible = document.createElement('div');
     Rendu.rendreEscalier(cible, { invitationReculs: inv(), surReculs: () => {} });
     const p = cible.querySelectorAll('.carte-reculs .reculs-pastille');
     expect([...p].map((b) => b.textContent)).toEqual(['1', '2']);
-    expect([...p].map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect([...p].map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     expect(cible.textContent).toContain(prop.pastilles.question);
     expect(cible.textContent).toContain(prop.pastilles.reco);
   });
-  test('« Oui » emporte la pastille cochée (2) ; sans toucher aux pastilles, 1 ; « Non » n’en porte aucune', () => {
+  test('« Oui » emporte la pastille cochée (1) ; sans toucher aux pastilles, 2 ; « Non » n’en porte aucune', () => {
     const appels = [];
     const cible = document.createElement('div');
     Rendu.rendreEscalier(cible, { invitationReculs: inv(), surReculs: (...a) => appels.push(a) });
     cible.querySelector('.ce-alleger').click();
-    cible.querySelectorAll('.reculs-pastille')[1].click();
-    expect(cible.querySelectorAll('.reculs-pastille')[1].getAttribute('aria-pressed')).toBe('true');
-    expect(cible.querySelectorAll('.reculs-pastille')[0].getAttribute('aria-pressed')).toBe('false');
+    cible.querySelectorAll('.reculs-pastille')[0].click();
+    expect(cible.querySelectorAll('.reculs-pastille')[0].getAttribute('aria-pressed')).toBe('true');
+    expect(cible.querySelectorAll('.reculs-pastille')[1].getAttribute('aria-pressed')).toBe('false');
     cible.querySelector('.ce-alleger').click();
     cible.querySelector('.ce-refuser').click();
-    expect(appels).toEqual([['oui', ['couche'], 1], ['oui', ['couche'], 2], ['non', []]]);
+    expect(appels).toEqual([['oui', ['couche'], 2], ['oui', ['couche'], 1], ['non', []]]);
   });
   test('sans pastilles dans la vue (aucune zone connue), la carte est celle d’avant', () => {
     const cible = document.createElement('div');
@@ -141,23 +141,23 @@ describe('les pastilles de réserve de la grosse série', () => {
     const cible = document.createElement('div');
     const oui = [], res = [];
     Rendu.rendreFeuilleReculs(cible, Object.assign({}, prop, { surOui: (c) => oui.push(c), surNon: () => {}, surRetour: () => {}, surReserve: (c) => res.push(c) }));
-    cible.querySelectorAll('.reculs-pastille')[1].click();
+    cible.querySelectorAll('.reculs-pastille')[0].click();
     cible.querySelector('.reculs-oui').click();
-    expect(oui).toEqual([2]);
+    expect(oui).toEqual([1]);
     expect(res).toEqual([]);
     const serie = (t, r) => ({ type_serie: t, reps: r });
-    const place = M.propositionDeReculs(base({ series: [serie('travail', 4), serie('recul', 8), serie('recul', 8)], choisie: 2 }));
+    const place = M.propositionDeReculs(base({ series: [serie('travail', 4), serie('recul', 8), serie('recul', 8)], choisie: 1 }));
     const c2 = document.createElement('div');
     Rendu.rendreFeuilleReculs(c2, Object.assign({}, place, { surOui: () => {}, surNon: () => {}, surRetour: () => {}, surReserve: (c) => res.push(c) }));
-    expect(c2.querySelectorAll('.reculs-pastille')[1].getAttribute('aria-pressed')).toBe('true');
-    c2.querySelectorAll('.reculs-pastille')[0].click();
-    expect(res).toEqual([1]);
+    expect(c2.querySelectorAll('.reculs-pastille')[0].getAttribute('aria-pressed')).toBe('true');
+    c2.querySelectorAll('.reculs-pastille')[1].click();
+    expect(res).toEqual([2]);
   });
   test('aucun littéral de phrase de pastille dans rendu.js ; la réponse du bloc range `reserve` (1 ou 2) seulement pour « Oui » ; le menu ⋯ écrit sous `reserve_grosse_<slug>` par la file', () => {
     const rendu = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
     expect(rendu).not.toMatch(/avec combien en réserve|Pour ton profil, je vise/);
     const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-    expect(app).toMatch(/if \(choix === 'oui'\) toutes\[cle\]\.reserve = reserve === 2 \? 2 : 1;/);
+    expect(app).toMatch(/if \(choix === 'oui'\) toutes\[cle\]\.reserve = reserve === 1 \? 1 : 2;/);
     const i = app.indexOf('async function poserReserveGrosse');
     expect(app.slice(i, app.indexOf('\n  }\n', i))).toMatch(/Moteur\.cleDeReserveGrosse\(slug\)[\s\S]*poserProfil\(\{ cartes_semaine: toutes \}\)/);
   });

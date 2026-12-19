@@ -2942,7 +2942,7 @@
         if (x.consigne && x.consigne.fondement && x.consigne.fondement.plafondZero && x.consigne.fondement.plafondZero.mord === true) { rvElig = false; rvTable = null; }
         var rvX = rvElig ? Moteur().reserveAffichee(Object.assign({ protegee: protegee, repriseLongue: Moteur().enRepriseLongue(x.consigne) }, rvOptions)) : null;
         x.reserveVisee = rvTable;
-        if (rvOptions.grosse > 0) x.grosse = rvOptions.grosse;   // 19/12/2026 : écrit seulement sous la pastille « 2 » (rien ne change sinon)
+        if (rvOptions.grosse < 0) x.grosse = rvOptions.grosse;   // 19/12/2026 : écrit seulement sous la pastille « 1 » (rien ne change sinon)
         x.reserveAffichee = rvX;
         // 175 — « un cran de moins » : le recul de la règle de bord (174) se dit à côté du chiffre du jour, d'un badge. Le plan le dit, l'écran le dessine.
         x.cranDeMoins = x.consigne && (x.consigne.etat === 'bord_recul' || x.consigne.etat === 'bord_vague') ? 'un cran de moins'
@@ -4819,12 +4819,12 @@
     var jour = Moteur().jourCivil(seance.debut);
     return jour ? Moteur().monteeDuProfil(e.programme.blocs, ef.reponses, jour, ef.population) : null;
   }
-  // 19/12/2026 — LA RÉSERVE DE PLUS DE LA GROSSE SÉRIE (pastille « 2 », `Moteur.reserveDeLaGrosse`) d'un exercice de la séance : 0 sans choix, sans reculs dans la routine
+  // 19/12/2026 — LA RÉSERVE DE MOINS DE LA GROSSE SÉRIE (pastille « 1 », `Moteur.reserveDeLaGrosse`, 0 ou -1) d'un exercice de la séance : 0 sans choix, sans reculs dans la routine
   // (`reculsRoutine`, figé avec la consigne), en Édition et pour la population protégée. UNE lecture, relue par les vérificateurs ; le plan l'expose (`x.grosse`).
   function grosseDesEntrees(e, slug) {
     var rec = e && e.programme && e.programme.reculs, esc = e && e.escalier;
     if (!rec || !rec.choix || !slug || (e.seance && e.seance.edition)) return 0;
-    var choix = Object.prototype.hasOwnProperty.call(rec.choix, slug) ? rec.choix[slug] : 1;
+    var choix = Object.prototype.hasOwnProperty.call(rec.choix, slug) ? rec.choix[slug] : Moteur().PASTILLE_PAR_DEFAUT_DE_LA_GROSSE;
     var n = esc && esc.reculsRoutine && Object.prototype.hasOwnProperty.call(esc.reculsRoutine, slug) ? esc.reculsRoutine[slug] : 0;
     return Moteur().reserveDeLaGrosse(choix, { aDesReculs: n > 0, protegee: protegeeDeEntrees(e) });
   }
@@ -8035,7 +8035,7 @@
         var decEv = nombre(ev.decalage) === null ? 0 : nombre(ev.decalage);
         if (decEv < 0 || decEv > Moteur().AMPLEUR_DE_LA_MONTEE) erreurs.push('I64' + nom + 'le fondement porte un décalage d’effort de ' + decEv);
         var grEv = nombre(ev.grosse) === null ? 0 : nombre(ev.grosse);
-        if (grEv < 0 || grEv > Moteur().RESERVE_DE_LA_GROSSE) erreurs.push('I64' + nom + 'le fondement porte une réserve de plus de ' + grEv + ' sur la grosse série');
+        if (grEv > 0 || grEv < Moteur().RESERVE_DE_LA_GROSSE) erreurs.push('I64' + nom + 'le fondement porte un écart de réserve de ' + grEv + ' sur la grosse série');
         var tableLigne = Moteur().reserveVisee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, decalage: decEv, grosse: grEv });
         // PR 4a — une consigne figée avant le plancher n'a ni `protegee` ni `viseeTable` (sa visée est la table) : seule une consigne qui les porte se compare.
         var protegeeEv = ev.protegee === true;
@@ -8074,7 +8074,7 @@
       var evx = x.effortVise;
       if (evx && evx.effet === 'test' && nombre(evx.reponse) !== null && nombre(evx.visee) !== null) {
         var phrE = evx.phrase ? String(evx.phrase) : '';
-        var rvTEv = ev && (nombre(ev.decalage) > 0 || nombre(ev.grosse) > 0) ? Moteur().reserveVisee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, decalage: ev.decalage, grosse: ev.grosse }) : rvT;
+        var rvTEv = ev && (nombre(ev.decalage) > 0 || nombre(ev.grosse) < 0) ? Moteur().reserveVisee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, decalage: ev.decalage, grosse: ev.grosse }) : rvT;
         if (rvTEv !== null && !Moteur().reserveAtteintLeSeuil(evx.reponse, rvTEv, { reglage: plan.reglage }) && !/Deux fois|au haut de ta zone/.test(phrE)) {
           erreurs.push('I161' + nom + 'un test avec ' + evx.reponse + ' en réserve pour une table de ' + rvTEv);
         }

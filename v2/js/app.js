@@ -8460,8 +8460,8 @@
   function monteeDuJour(instant) {
     return Moteur.monteeDuProfil(Moteur.blocsLusPourLaDecharge(local.blocs, profil), reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant));
   }
-  // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les pastilles de réserve de la grosse série ») — la pastille de chaque exercice des routines qui porte des reculs (1 ou 2) :
-  // le plan et la consigne en tirent le MÊME « de plus » (`Moteur.reserveDeLaGrosse`, 0 pour la population protégée et sans reculs).
+  // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les pastilles de réserve de la grosse série ») — la pastille de chaque exercice des routines qui porte des reculs (1 = une réserve de moins, 2 = la visée d'ordinaire) :
+  // le plan et la consigne en tirent le MÊME « de moins » (`Moteur.reserveDeLaGrosse`, 0 pour la population protégée et sans reculs).
   function reservesChoisiesDesGrosses() {
     var sortie = {}, rep = reponsesDesCartes(), blocs = Moteur.blocsLusPourLaDecharge(local.blocs, profil), jour = Moteur.jourCivil(instantDuCalcul());
     (routines || []).forEach(function (r) {
@@ -8532,7 +8532,7 @@
       reglage: Profil.rythmeDe(profil),
       // 18/12/2026 — la montée d'effort active, ou `null` (rien ne change) : voir `monteeDuJour`.
       montee: monteeDuJour(instant),
-      // 19/12/2026 — la pastille « 2 » de la grosse série d'un exercice en reculs (0 ou 1) : la même visée de plus que le plan.
+      // 19/12/2026 — la pastille « 1 » de la grosse série d'un exercice en reculs (0 ou -1) : la même visée de moins que le plan.
       reserveGrosse: reserveDeLaGrosseDe(slug, instant),
       // 228 (MOTEUR §19.2) — la GROSSE SÉRIE d'un bloc Hypertrophie : la consigne est celle d'UNE série lourde (le moteur ne relit
       // que la plus lourde série de travail de chaque séance), jamais l'escalier de plusieurs séries ; le Pourquoi dit le bloc.
@@ -10385,8 +10385,8 @@
       }
       var toutes = Object.assign({}, reponsesDesCartes());
       toutes[cle] = { r: choix, le: jourDuJour(), exos: voulus.map(function (c) { return c.slug; }) };
-      // 19/12/2026 — la pastille de réserve de la grosse série (1 ou 2) ; « Non » n'en écrit aucune. Le moteur la lit (`Moteur.reserveChoisieDeLExercice`).
-      if (choix === 'oui') toutes[cle].reserve = reserve === 2 ? 2 : 1;
+      // 19/12/2026 — la pastille de réserve de la grosse série (1 = une de moins, 2 = la visée d'ordinaire) ; « Non » n'en écrit aucune. Le moteur la lit (`Moteur.reserveChoisieDeLExercice`).
+      if (choix === 'oui') toutes[cle].reserve = reserve === 1 ? 1 : 2;
       await poserProfil({ cartes_semaine: toutes });
     } finally { reculsEnCours = false; }
     if (seance) rendreSeance();
@@ -15790,7 +15790,7 @@
     var ecrire = function (c) { poserReserveGrosse(slug, c).catch(function (e) { console.warn('Réserve de la grosse série non écrite :', texteErreur(e)); }); };
     Rendu.rendreFeuilleReculs($('feuille-contenu'), Object.assign({}, prop, {
       surReserve: ecrire,
-      surOui: function (c) { ecrire(c === 2 ? 2 : 1); pose(Routines.passerEnReculs(brouillon.exercices[i], prop.repsReculs)); },
+      surOui: function (c) { ecrire(c === 1 ? 1 : 2); pose(Routines.passerEnReculs(brouillon.exercices[i], prop.repsReculs)); },
       surNon: function () { fermerVoile(); },
       surRetour: function () { pose(Routines.revenirAuxSeriesEgales(brouillon.exercices[i])); }
     }));

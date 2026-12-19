@@ -29,9 +29,9 @@ describe('221 — les zones proposées suivent l’objectif', () => {
 });
 
 describe('221 — la structure d’un bloc Hypertrophie', () => {
-  test('une barre en Les deux : grosse série Lourd (garde 1), puis la zone du bloc', () => {
+  test('une barre en Les deux : grosse série Lourd (garde = la réserve affichée de Lourd, 2), puis la zone du bloc', () => {
     const s = M.structureDeBloc(bloc({ grosse_serie: true }), SQUAT);
-    expect(s).toEqual({ zone: 'lourd', grosse: true, zoneGrosse: 'lourd', garde: 1, zoneReculs: 'hypertrophie' });
+    expect(s).toEqual({ zone: 'lourd', grosse: true, zoneGrosse: 'lourd', garde: 2, zoneReculs: 'hypertrophie' });
     expect(M.structureDeBloc(bloc({ grosse_serie: true }), COUCHE).grosse).toBe(true);
   });
   test('sans la case : pas de grosse série', () => {

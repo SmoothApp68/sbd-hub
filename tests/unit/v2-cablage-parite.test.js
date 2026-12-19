@@ -6,7 +6,7 @@
 //   2. Filtre de santé : la liste de liaison `LIENS_EXERCICES` du téléphone et de la fonction.
 //   3. Plafonds de questions : téléphone, fonction, chat « Parler au coach » (500 et 20).
 //   4. Muscles : `MUSCLES_PRINCIPAUX` (équilibres) et `MOBILITE_ZONES[*].muscles` (moteur) ⊆ muscles des zones de la semaine.
-//   5. Réserve : la table « ressenti → réserve » de reserve.js, palier.js et moteur.js (CALAGE_RESERVE).
+//   5. Réserve : la table « ressenti → réserve » de reserve.js, palier.js (la seule), lue par reserve.js et le calage du moteur.
 //   6. Calendrier : `lundiDe` du calendrier (réécrit pour rester sans dépendance) rend le lundi de `Semaine.bornesSemaine`.
 
 process.env.TZ = 'Europe/Paris';
@@ -87,11 +87,8 @@ describe('5 — réserve : la table « ressenti → réserve » est la même par
     expect(Reserve.reserveDe({ ressenti: 'inconnu' })).toBeNull();
     expect(Palier.reserveDeSerie({ ressenti: 'inconnu' })).toBeNull();
   });
-  test('CALAGE_RESERVE du moteur porte les mêmes quatre valeurs (lu dans son source, non exporté)', () => {
-    const m = lire('v2/js/moteur.js').match(/var CALAGE_RESERVE = \{([^}]*)\};/);
-    expect(m).toBeTruthy();
-    const lue = {};
-    m[1].split(',').forEach((p) => { const [k, v] = p.split(':').map((s) => s.trim()); lue[k] = Number(v); });
-    expect(lue).toEqual(TABLE);
+  test('le moteur n\'a plus sa table de calage : il lit Palier.reserveDeSerie (19/12/2026, cas 15)', () => {
+    expect(lire('v2/js/moteur.js')).not.toMatch(/CALAGE_RESERVE/);
+    expect(lire('v2/js/reserve.js')).not.toMatch(/RESERVE_DU_RESSENTI/);
   });
 });

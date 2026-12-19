@@ -173,10 +173,11 @@ describe('niveau 1 — les contextes', () => {
       expect(d.silence).toBe(true);
       expect(d.raison).toBeTruthy();
     });
-  test('sèche : « en sèche, c’est attendu »', () => {
+  test('sèche : la phrase ne suppose rien (13/12), même texte que hors sèche', () => {
     const d = r({ reps: 9, seche: true });
-    expect(d.seche).toBe(true);
-    expect(M.phraseDeRate(d)).toMatch(/En sèche, c’est attendu\./);
+    expect(d.seche).toBeUndefined();
+    expect(M.phraseDeRate(d)).toBe(M.phraseDeRate(r({ reps: 9 })));
+    expect(M.phraseDeRate(d)).not.toMatch(/attendu/);
   });
   test('zone à ménager ou douleur la veille : le rappel, jamais pousser', () => {
     ['zoneAMenager'].forEach((cle) => {

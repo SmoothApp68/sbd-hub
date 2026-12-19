@@ -19,10 +19,10 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
     expect(c.suivante).toMatchObject({ charge: 20, reps: 8, pourquoi: 'plancher' });
     expect(c.question).toBe(false);
   });
-  test('réserve 3 et plus : +2 crans (un cran à la fois pour le débutant, décision 142) ; 2 : +1 cran ; 1 ou 0 : la même charge', () => {
+  test('réserve 3 et plus : +2 crans (le débutant cherche par un saut franc, 18/12/2026) ; 2 : +1 cran ; 1 ou 0 : la même charge', () => {
     const apres = (r) => barre({ debutant: false, series: [faite(20, 8, r)] });
     expect(apres('reste_3_plus').suivante).toMatchObject({ charge: 25, pourquoi: 'facile', crans: 2 });
-    expect(barre({ series: [faite(20, 8, 'reste_3_plus')] }).suivante).toMatchObject({ charge: 22.5, crans: 1 });   // le débutant, à tout âge : un cran
+    expect(barre({ series: [faite(20, 8, 'reste_3_plus')] }).suivante).toMatchObject({ charge: 25, crans: 2, pourquoi: 'facile' });   // le débutant : +25 % de la série d'avant, au cran
     expect(apres('reste_2').suivante).toMatchObject({ charge: 22.5, pourquoi: 'un_cran', crans: 1 });
     expect(apres('reste_1').suivante).toMatchObject({ charge: 20, pourquoi: 'tenue' });
     expect(apres('reste_0').suivante).toMatchObject({ charge: 20, pourquoi: 'tenue' });
@@ -32,14 +32,33 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
     expect(c.suivante).toMatchObject({ charge: 20, pourquoi: 'sans_reponse' });
     expect(c.question).toBe(true);
   });
-  test('⚠️ le saut est plafonné à +10 % (pour tous) de la série d’avant — hors première montée depuis le plus petit cran', () => {
+  test('⚠️ le saut est plafonné à +10 % (hors débutant) de la série d’avant ; la RECHERCHE du débutant monte d’au moins +25 %, au cran, et s’arrête dès qu’elle les atteint', () => {
     const c = barre({ series: [faite(60, 8, 'reste_3_plus')] });
-    expect(c.suivante.charge).toBeLessThanOrEqual(60 * 1.10 + 1e-9);
-    expect(c.suivante.charge).toBeGreaterThanOrEqual(60);
+    expect(c.recherche).toBe('large');
+    expect(c.suivante.charge).toBe(75);                               // +25 % = 75 : six crans de 2,5, jamais un de plus
+    expect(c.suivante.precedente).toBe(72.5);
+    expect(c.suivante.precedente).toBeLessThan(60 * 1.25);
+    expect(barre({ series: [faite(20, 8, 'reste_3_plus')] }).suivante.charge).toBe(25);
+    expect(barre({ series: [faite(100, 8, 'reste_3_plus')] }).suivante.charge).toBe(125);
     const i = M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, habituelle: null, series: [faite(60, 5, 'reste_3_plus')] });
     expect(i.suivante.charge).toBeLessThanOrEqual(60 * 1.10 + 1e-9);
     expect(M.plafondDuCalage(true)).toBe(0.10);
     expect(M.plafondDuCalage(false)).toBe(0.10);
+    // Une réserve « 3 ou plus » sur une série qui n'a pas tenu ses reps se contredit : la rep fait foi, la charge ne monte pas.
+    expect(barre({ series: [faite(60, 6, 'reste_3_plus')] }).suivante).toMatchObject({ charge: 60, pourquoi: 'tenue' });
+    // « 2 » : un cran ; « 1 » ou « 0 » : la même charge.
+    expect(barre({ series: [faite(60, 8, 'reste_2')] }).suivante).toMatchObject({ charge: 62.5, crans: 1 });
+    expect(barre({ series: [faite(60, 8, 'reste_1')] }).suivante).toMatchObject({ charge: 60, crans: 0 });
+  });
+  test('⚠️ la RECHERCHE du débutant trouve sa charge en quelques séries : 10 reps à 40 kg, sans fatigue qui s’accumule (18/12/2026)', () => {
+    let series = [];
+    const suite = [];
+    for (let i = 0; i < 4; i++) {
+      const c = barre({ reps: 10, series });
+      suite.push(c.suivante.charge);
+      series = series.concat([faite(c.suivante.charge, 10, 'reste_3_plus')]);
+    }
+    expect(suite).toEqual([20, 25, 32.5, 42.5]);                       // avant : 20, 22,5, 25, 27,5 (un cran par série)
   });
   test('⚠️ (Q2) un seul cran reste toujours permis : machine à 10 kg, cran de 5 (+50 %) — la charge monte quand même d’un cran', () => {
     const m = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_2')] });
@@ -166,7 +185,7 @@ describe('187 — le nombre de séries vient de la séance : routines à 1, 2, 4
     se = S.retirerSerie(se, 0, 2);
     const x = planDe(se).exercices[0];
     expect(x.lignes).toHaveLength(2);
-    expect(propositions(x)).toEqual([null, 22.5]);                   // le débutant : un cran à la fois (décision 142)
+    expect(propositions(x)).toEqual([null, 25]);                     // le débutant : « 3 ou plus » = +25 % au cran (18/12/2026)
     expect(verifier(planDe(se), se)).toEqual([]);
   });
 

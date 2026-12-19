@@ -20635,8 +20635,8 @@ const SETS_IMPORTES = [
     const fige = await page.evaluate(() => { const p = document.querySelector('#social-guilde .s-defi-fige'); return p ? p.textContent : null; });
     ok('[guilde] 92 — défi figé : l’écran dit pourquoi (« Défi figé : la semaine a commencé. Tu en choisiras un lundi. »)',
       fige === 'Défi figé : la semaine a commencé. Tu en choisiras un lundi.' && cAvant.choixDefi.length > 0, String(fige));
-    ok('[guilde] DISCRIMINANT — le défi : quatre choix sûrs à l’écran (séries, séances, records, variété) ; « 3 records » choisi ; la base refuse le tonnage',
-      cAvant.choixDefi.every((x) => /^(series|seances|records|variete)/.test(x)) && cAvant.choixDefi.indexOf('seances') >= 0 &&
+    ok('[guilde] DISCRIMINANT — le défi : trois choix sûrs à l’écran (séries, records, variété ; « séances prévues » n’est plus offert, revue P1-6) ; « 3 records » choisi ; la base refuse le tonnage',
+      cAvant.choixDefi.every((x) => /^(series|records|variete)/.test(x)) && cAvant.choixDefi.indexOf('seances') < 0 &&
         cAvant.choixDefi.indexOf('series') >= 0 &&
         S.defis.length === 1 && S.defis[0].type === 'records' && S.defis[0].n === 3 &&
         /guilde_defis_type/.test(refusTonnage && refusTonnage.message), JSON.stringify([c0.choixDefi, S.defis, refusTonnage]));

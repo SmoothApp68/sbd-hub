@@ -399,7 +399,9 @@
   // v2_093). Avant v2_093, la base rend encore « seances » par défaut : l'écran affiche ce qu'elle dit.
   var DEFIS = [
     { cle: 'series', libelle: 'Vos séries de travail, autant que vos 4 dernières semaines', choix: null },
-    { cle: 'seances', libelle: 'Chacun fait ses séances prévues', choix: null },
+    // Revue de l'app (P1-6, 19/12/2026) — RETIRÉ DU CHOIX : « séances prévues » compte ce qui manque au plan, donc l'assiduité
+    // (CADRAGE §3.1 bis : « jamais séances prévues »). Il se LIT encore là où une semaine le porte déjà ; la base garde le type.
+    { cle: 'seances', libelle: 'Chacun fait ses séances prévues', choix: null, retire: true },
     { cle: 'records', libelle: 'Des records sans dépasser la charge proposée', choix: [2, 3, 5, 8, 10] },
     { cle: 'variete', libelle: 'Des exercices différents, à tous', choix: [5, 8, 10, 12, 15] }
   ];

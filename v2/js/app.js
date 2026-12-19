@@ -3747,7 +3747,7 @@
       v.progression = progression;
       // Le défi est FIGÉ une fois la semaine lancée (un membre y a terminé une séance) : la base le refuserait.
       if (moi.admin && Social.defiModifiable(s)) {
-        v.choixDefi = Social.DEFIS.map(function (d) {
+        v.choixDefi = Social.DEFIS.filter(function (d) { return !d.retire || (s && s.defi === d.cle); }).map(function (d) {
           return { cle: d.cle, libelle: d.libelle, actif: s && s.defi === d.cle, choix: (d.choix || []).map(function (n) {
             return { n: n, actif: s && s.defi === d.cle && Number(s.n) === n,
               sur: function () { if (Social.defiValide(d.cle, n)) poserGuilde('guilde_choisir_defi', { p_type: d.cle, p_n: n }); } };

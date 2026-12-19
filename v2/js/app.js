@@ -16940,6 +16940,7 @@
       incomplet: incomplet,
       surExercice: function (slug) { afficherExercice(slug); },
       surSupprimer: ligne ? function () { demanderSuppressionSeance(ligne); } : null,
+      surMenu: ligne ? function () { ouvrirMenuSeance(ligne.id); } : null,
       surModifier: ligne ? function () { modifierSeance(ligne, blocs); } : null,
       surRefaire: ligne ? function () { refaireSeance(ligne, blocs); } : null,
       surEnFaireUneRoutine: ligne ? function () { enFaireUneRoutine(ligne); } : null,

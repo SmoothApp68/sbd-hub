@@ -5578,10 +5578,11 @@ const SETS_IMPORTES = [
   // ── §7 octies.1 — SUPPRIMER ─────────────────────────────────────────────
   const nSeriesAvant = lignesGestes().length;
   const autresAvant = base.sets.filter((s) => s.session_id !== idGestes).length;
-  await page.evaluate(() => {
-    Array.from(document.querySelectorAll('#vue-detail .detail-gestes button'))
-      .filter((b) => /Supprimer/.test(b.textContent))[0].click();
-  });
+  // 19/12 : « Supprimer » vit dans le ⋯ du détail (la feuille de la séance), plus à côté de « Refaire ».
+  await page.evaluate(() => document.querySelector('#vue-detail .detail-plus').click());
+  await attendre(500);
+  await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
+    .filter((b) => /^Supprimer$/.test(b.textContent.trim()))[0].click());
   await attendre(700);
   ok('supprimer une séance DEMANDE d’abord, en comptant ce qui part',
     /Supprimer cette séance/.test(await texte('#feuille-contenu')) &&
@@ -13124,7 +13125,7 @@ const SETS_IMPORTES = [
       .filter((r) => r.querySelector('.routine-nom').textContent === 'Écrans U5')[0].querySelector('.routine').click());
     await attendre(900);
     const editeurE = await texte('#exos-routine .charge-programme');
-    const dansEditeur = (/dernière fois : (.*)\)/.exec(sp(editeurE)) || [])[1];
+    const dansEditeur = (/Dernière fois : (.*)\.$/.exec(sp(editeurE)) || [])[1];
     ok('[E] 52-1 — l’éditeur de routine dit la même dernière fois que la page', ck(dansEditeur) !== null &&
       ck(dansEditeur) === ck(derniereA), JSON.stringify([editeurE, derniereA]));
     // Le menu des zones, ouvert depuis la page SANS séance : la zone déduite
@@ -14928,11 +14929,11 @@ const SETS_IMPORTES = [
       champs: b.querySelector('.ligne-serie') ? b.querySelector('.ligne-serie').querySelectorAll('input').length : 0 })));
     ok('[O52] DISCRIMINANT — l’éditeur : « DÉPART (KG) » et sa phrase sur l’exercice jamais fait',
       ed[0] && JSON.stringify(ed[0].entetes) === JSON.stringify(['DÉPART (KG)', 'REPS']) && ed[0].champs === 2 &&
-        sp(ed[0].gris) === 'Charge de départ : je pars d’ici la première fois, puis je décide d’après tes séances.',
+        sp(ed[0].gris) === 'Charge de départ : je pars d’ici la première fois.',
       JSON.stringify(ed[0]));
     ok('[O52] DISCRIMINANT — l’exercice déjà fait : plus de champ de charge, « le coach décide », et la dernière fois',
       ed[1] && JSON.stringify(ed[1].entetes) === JSON.stringify(['REPS']) && ed[1].champs === 1 &&
-        sp(ed[1].gris) === 'Charge : je décide d’après tes séances (dernière fois : 77,5 kg × 5).',
+        sp(ed[1].gris) === 'Dernière fois : 77,5 kg × 5.',
       JSON.stringify(ed[1]));
     await aller('/saisie');
     await demarrerRoutine('Rangée Trois U52');
@@ -23265,7 +23266,7 @@ const SETS_IMPORTES = [
     ok('[P75] la page : /progression/parcours, la phrase en tête, puis les sections dans l’ordre de M1 (188-1 : « Ta semaine et tes équilibres » en tête, sous la phrase)',
       pageP.chemin === '/progression/parcours' && pageP.visible && sp(pageP.phrase) === PHRASE &&
         JSON.stringify(pageP.sections) === JSON.stringify(['Ta semaine et tes équilibres', 'Tes grands mouvements', 'Par muscle · 6 derniers mois',
-          'Tes équilibres', 'Ton levier', 'Ta phase', 'Tous tes exercices']) && pageP.courbes === 2,
+          'Tes équilibres', 'Ce qui avance le plus doucement', 'Ta phase', 'Tous tes exercices']) && pageP.courbes === 2,
       JSON.stringify(pageP));
     ok('[P75] les huit groupes, fermés ; quadriceps « ↑ progresse », poitrine « ↗ progresse légèrement · le plus lentement » (PR 6 des mots), épaules sans verdict',
       pageP.groupes.length === 8 && pageP.groupes.every((g) => !g.ouvert) &&
@@ -31993,10 +31994,11 @@ const SETS_IMPORTES = [
     };
     const supprimerSeance249 = async (id) => {
       await aller('/seance/' + id);
-      await jusqua(() => page.evaluate(() => Array.from(document.querySelectorAll('#vue-detail .detail-gestes button'))
-        .some((b) => /Supprimer/.test(b.textContent))).catch(() => false), 10000, 'detailSupprimer249');
-      await page.evaluate(() => Array.from(document.querySelectorAll('#vue-detail .detail-gestes button'))
-        .filter((b) => /Supprimer/.test(b.textContent))[0].click());
+      await jusqua(() => page.evaluate(() => !!document.querySelector('#vue-detail .detail-plus')).catch(() => false), 10000, 'detailSupprimer249');
+      await page.evaluate(() => document.querySelector('#vue-detail .detail-plus').click());   // 19/12 : « Supprimer » est dans le ⋯
+      await feuilleOuverte('#feuille-contenu .feuille-menu button');
+      await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
+        .filter((b) => /^Supprimer$/.test(b.textContent.trim()))[0].click());
       await feuilleOuverte('.feuille-menu .danger');
       await page.click('#feuille-contenu .feuille-menu .danger');
       await feuilleFermee();

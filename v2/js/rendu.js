@@ -255,7 +255,7 @@
     // une séance vide, et « Enregistrer » effaçait en base les séries qu'on
     // n'avait pas encore reçues. Une incohérence de surface était le symptôme ;
     // la perte de données était la maladie.
-    if (vue && vue.surSupprimer && !vue.incomplet) {
+    if (vue && vue.surSupprimer && vue.surMenu && !vue.incomplet) {
       var gestes = el('div', 'detail-gestes');
       var refaire = el('button', 'discret', 'Refaire cette séance');
       refaire.type = 'button';
@@ -278,10 +278,13 @@
       modifier.addEventListener('click', vue.surModifier);
       gestes.appendChild(modifier);
 
-      var sup = el('button', 'discret danger', 'Supprimer');
-      sup.type = 'button';
-      sup.addEventListener('click', vue.surSupprimer);
-      gestes.appendChild(sup);
+      // 19/12/2026 (revue de l'app, A9) — « Supprimer » ne se tient plus à côté des gestes fréquents : il vit dans le ⋯ (la feuille de la liste,
+      // les mêmes gestes, Supprimer à part et en rouge).
+      var plus = el('button', 'discret detail-plus', '\u22ef');
+      plus.type = 'button';
+      plus.setAttribute('aria-label', 'Plus de gestes sur cette séance');
+      plus.addEventListener('click', vue.surMenu);
+      gestes.appendChild(plus);
       cible.appendChild(gestes);
     }
   }
@@ -2071,7 +2074,7 @@
       });
     } else bloc.appendChild(el('div', 'bloc-ligne bloc-gris', v.vide));
     if (v.phrase) bloc.appendChild(el('div', 'bloc-ligne winter-phrase', '« ' + v.phrase + ' »'));
-    var ab = el('button', 'discret bloc-large bloc-winter-abandonner', 'Abandonner');
+    var ab = el('button', 'discret bloc-large bloc-winter-abandonner', 'Arrêter');   // 19/12/2026 : « Abandonner » est un reproche (Voix)
     ab.type = 'button';
     ab.addEventListener('click', v.surAbandonner);
     bloc.appendChild(ab);
@@ -2703,13 +2706,15 @@
     }
 
     // Ton levier.
-    cible.appendChild(el('div', 'section-t', 'Ton levier'));
-    var lev = el('div', 'pc-levier');
+    // 19/12/2026 — le titre dit ce que le bloc dit : « Ce qui avance le plus doucement » quand le groupe avance, « Le moins bien des groupes »
+    // sinon (la phrase dessous le disait déjà, jamais « avance » pour un groupe qui stagne ou recule).
     var zLevier = p.zones.filter(function (z) { return z.zone === p.levier; })[0];
+    var levierAvance = !!zLevier && (zLevier.verdict === '↑' || zLevier.verdict === '↗');
+    cible.appendChild(el('div', 'section-t', levierAvance ? 'Ce qui avance le plus doucement' : 'Le moins bien des groupes'));
+    var lev = el('div', 'pc-levier');
     if (zLevier) {
       lev.appendChild(el('b', null, zLevier.libelle + '.'));
-      var leviersAvance = zLevier.verdict === '↑' || zLevier.verdict === '↗';
-      lev.appendChild(doc.createTextNode(' ' + (leviersAvance
+      lev.appendChild(doc.createTextNode(' ' + (levierAvance
         ? (vue.priorites.length
           ? 'De tes priorités (' + vue.priorites.join(', ') + '), c’est celle qui avance le plus lentement.'
           : 'De tes groupes, c’est celui qui avance le plus lentement.')
@@ -4424,7 +4429,8 @@
       // §7 quindecies.3 (52-1) — DANS L'ÉDITEUR, CE QUE DEVIENT LA CHARGE, en
       // gris : un point de départ la première fois, le coach seul ensuite.
       var cpx = vue.programme && vue.chargeProgramme ? vue.chargeProgramme(x.slug) : null;
-      if (cpx) entree.appendChild(el('div', 'consigne-dit charge-programme', texteChargeProgramme(cpx)));
+      var ditCharge = cpx ? texteChargeProgramme(cpx) : null;
+      if (ditCharge) entree.appendChild(el('div', 'consigne-dit charge-programme', ditCharge));
       // 197 (MOTEUR §9.36) — la consigne de puissance des 65 ans et plus, posée par le plan (un fait du plan, pas un calcul d'écran).
       var pu = !vue.programme && vue.puissance ? vue.puissance(x.slug) : null;
       if (pu) {
@@ -7129,10 +7135,12 @@
   // phrases, avec le formateur de la page d'exercice (`texteMeilleure`).
   // §7 quindecies.3 (52-1) — « Charge de départ » sur un exercice jamais fait ;
   // sinon « le coach décide », avec la dernière fois (« Dernière séance »).
+  // 19/12/2026 (revue de l'app, A17/A18) — LA PHRASE COMMUNE EST DITE UNE FOIS (la note sous l'éditeur : « ensuite, le coach décide d'après
+  // tes séances ») ; sous chaque exercice, seulement ce qui lui est propre : le départ à saisir, ou la dernière fois. `null` : rien à dire.
   function texteChargeProgramme(cp) {
-    if (cp.depart) return 'Charge de départ : je pars d\u2019ici la première fois, puis je décide d\u2019après tes séances.';
+    if (cp.depart) return 'Charge de départ : je pars d\u2019ici la première fois.';
     var valeur = texteMeilleure(cp.fait);
-    return 'Charge : je décide d\u2019après tes séances' + (valeur ? ' (dernière fois : ' + valeur + ')' : '') + '.';
+    return valeur ? 'Dernière fois : ' + valeur + '.' : null;
   }
 
   function texteFaitFrere(fait) {

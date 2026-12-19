@@ -15,7 +15,7 @@ const brute = (kg, reps, ressenti) => ({ id: 'r' + (++n), rang: n, charge_kg: kg
 const jourN = (i) => new Date(Date.UTC(2026, 8, 1 + i * 3, 18)).toISOString();
 const FORCE = M.prudenceDeMontee({ debutant: true, objectif: 'force' });
 const MUSCLE = M.prudenceDeMontee({ debutant: true, objectif: 'muscle' });
-const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'franc', edition: false, debutant: true, zone: 'lourd' };
+const OPTIONS = { famille: global.THModele.BARRES[1], mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'franc', edition: false, debutant: true, zone: 'lourd' };
 const S = (kg, reps, ressenti) => [0, 1, 2].map(() => [kg, reps, ressenti]);
 const consigne = (seances, prudence) => {
   const g = seances.map((s, i) => ({ seance: { id: 'H' + i, debut: jourN(i) }, series: s.map(([kg, r, res]) => brute(kg, r, res)) }));
@@ -68,12 +68,21 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
   test('⚠️ DISCRIMINANT (19/12) — le confirmé en Force, barre à vide sans réserve : le test du cran aussi, jamais les reps d\'abord ; le confirmé en Muscle garde C6', () => {
     const CF = M.prudenceDeMontee({ debutant: false, objectif: 'force' });
     const CM = M.prudenceDeMontee({ debutant: false, objectif: 'muscle' });
-    expect(CF.chargeAvantLesReps).toBe(true);
-    expect(CM.chargeAvantLesReps).toBe(false);
+    expect(CF.chargeAvantLesReps).toEqual({ barre: true, autre: false });
+    expect(CM.chargeAvantLesReps).toEqual({ barre: false, autre: false });
     const sans = (p) => { const g = [{ seance: { id: 'H0', debut: jourN(0) }, series: S(20, 5, null).map(([kg, r]) => brute(kg, r, null)) }];
       return M.consigneDExercice(g, undefined, new Date(Date.parse(jourN(0)) + 3 * 864e5).toISOString(), Object.assign({}, OPTIONS, { debutant: false, prudence: p, seancesSousConsigne: ['H0'] })).consigne; };
     expect(sans(CF).etat).toBe('test_propose');
     expect(sans(CM).ligne.vise).toBe(6);
+  });
+  test('⚠️ DISCRIMINANT (19/12) — la fiche dit QUELS exercices : Force et Les deux = la barre principale ; un accessoire garde C6 ; Muscle jamais', () => {
+    const base = (obj, famille) => { const g = [{ seance: { id: 'H0', debut: jourN(0) }, series: S(20, 5, null).map(([kg, r]) => brute(kg, r, null)) }];
+      return M.consigneDExercice(g, undefined, new Date(Date.parse(jourN(0)) + 3 * 864e5).toISOString(), Object.assign({}, OPTIONS, { famille, debutant: false, prudence: M.prudenceDeMontee({ debutant: false, objectif: obj }), seancesSousConsigne: ['H0'] })).consigne; };
+    const COUCHE = global.THModele.BARRES[1];
+    expect(base('les_deux', COUCHE).etat).toBe('test_propose');
+    expect(base('force', COUCHE).etat).toBe('test_propose');
+    expect(base('muscle', COUCHE).ligne.vise).toBe(6);
+    expect(base('force', null).ligne.vise).toBe(6);
   });
   test('témoin (19/12) — le même débutant en Muscle : les reps d\'abord (C6), la règle se lit par la fiche', () => {
     const c = consigne([S(20, 5, null)], MUSCLE);

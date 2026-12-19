@@ -13803,7 +13803,14 @@
         titre: seance.titre || 'Séance',
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
-        surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null
+        surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
+        // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
+        // dès qu'une série est faite, immédiat sinon ; « Annuler » revient à ce menu.
+        surAbandonner: async function () {
+          if (aEffacerALAbandon().lignes) { feuille.quoi = 'abandon'; feuille.depuis = 'menu-seance'; rendreFeuille(); return; }
+          fermerVoile();
+          await abandonnerSeance();
+        }
       });
     }
     if (feuille.quoi === 'non-validees') return rendreFeuilleNonValidees(cible);
@@ -14250,6 +14257,7 @@
       surConfirmer: async function () { fermerVoile(); await abandonnerSeance(); },
       surAnnuler: function () {
         if (feuille && feuille.depuis === 'accueil') return fermerVoile();   // ouverte depuis la carte de l'accueil : rien d'autre à montrer
+        if (feuille && feuille.depuis === 'menu-seance') { feuille.quoi = 'menu-seance'; feuille.depuis = null; rendreFeuille(); return; }
         if (feuille) { feuille.quoi = 'fin'; rendreFeuille(); }
       }
     });

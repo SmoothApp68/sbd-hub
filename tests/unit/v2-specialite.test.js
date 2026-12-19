@@ -50,6 +50,7 @@ const VERITE = {
   'effortAuFilDuBloc': [false, true, true, false, false, false],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
+  'chargeAvantLesReps': [{ barre: true, autre: false }, { barre: false, autre: false }, { barre: true, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }],
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul
   'serieDePlusEnMix': [false, true, false, false, false, false],
   // 17/12/2026 (Aurélien) — le cardio fait partie du programme de Forme : au bilan, il n'est pas une catégorie à part
@@ -97,7 +98,7 @@ describe('la fiche : la table de vérité, champ par champ', () => {
     const parcourir = (o, pre) => Object.keys(o).forEach((k) => {
       const v = o[k];
       if (k === 'raison' || k === 'sources') return;
-      if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'proteger') parcourir(v, pre + k + '.'); else chemins.push(pre + k);
+      if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'proteger' && k !== 'chargeAvantLesReps') parcourir(v, pre + k + '.'); else chemins.push(pre + k);
     });
     parcourir(Modele.SPECIALITES.force, '');
     expect(chemins.sort()).toEqual(Object.keys(VERITE).sort());

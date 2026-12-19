@@ -14,7 +14,7 @@
   base-uri 'none';
   form-action 'none';
   object-src 'none'">
-<title>TrainHub</title>
+<title>Trainbase</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <!-- 134 (I-15, I-16, I-19, audit iPhone) — l'écran d'accueil de l'iPhone : une icône OPAQUE sur le fond de l'app
@@ -24,11 +24,11 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="TrainHub">
+<meta name="apple-mobile-web-app-title" content="Trainbase">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<noscript><p>TrainHub a besoin de JavaScript pour fonctionner. Active-le dans les réglages de ton navigateur, puis recharge la page.</p></noscript>
+<noscript><p>Trainbase a besoin de JavaScript pour fonctionner. Active-le dans les réglages de ton navigateur, puis recharge la page.</p></noscript>
 
 <main class="tel">
 
@@ -39,7 +39,7 @@
   <section id="vue-connexion" hidden>
     <div class="entree">
       <div class="entree-logo">
-        <div class="entree-marque">Train<b>Hub</b></div>
+        <div class="entree-marque">Train<b>base</b></div>
         <div id="entree-phrase" class="entree-phrase"></div>
       </div>
       <form id="form-connexion" class="entree-form" autocomplete="on">
@@ -99,7 +99,7 @@
         <div id="captcha-conteneur" role="group" aria-label="Vérification anti-robot"></div>
         <button id="btn-captcha-reessayer" type="button" class="entree-captcha-reessayer" hidden>Réessayer</button>
       </div>
-      <!-- 138 (ECRAN-PROFIL §3.5) — sur iPhone, hors de l'app installée : « installe TrainHub d'abord ». Le composant du
+      <!-- 138 (ECRAN-PROFIL §3.5) — sur iPhone, hors de l'app installée : « installe Trainbase d'abord ». Le composant du
            bandeau de reprise, rempli par l'app ; vide et caché partout ailleurs (Android compris). -->
       <div id="encart-installer" hidden></div>
       <!-- Le bandeau RASSURE, il ne bloque pas : la connexion demande le réseau,
@@ -117,7 +117,7 @@
   <section id="vue-lien" hidden>
     <div class="entree">
       <div class="entree-logo">
-        <div class="entree-marque">Train<b>Hub</b></div>
+        <div class="entree-marque">Train<b>base</b></div>
         <div class="entree-phrase" role="status" aria-live="polite">Ouverture du lien…</div>
       </div>
       <!-- 138 — iPhone, hors de l'app : un lien de confirmation s'arrête ici (« Continuer ici » / « Comment installer »). -->
@@ -227,7 +227,7 @@
     <div id="parler-coach" hidden></div>
     <div id="liste-routines"></div>
     <!-- C · en bas, discret. 60-2a : « Ton questionnaire n'est pas terminé » (il ne se ferme qu'en le remplissant) ;
-         138 (ECRAN-PROFIL §3.5) : « Tu utilises TrainHub dans Safari » (« Plus tard » le cache 7 jours). -->
+         138 (ECRAN-PROFIL §3.5) : « Tu utilises Trainbase dans Safari » (« Plus tard » le cache 7 jours). -->
     <div id="bandeau-questionnaire" hidden></div>
     <div id="bandeau-installer" hidden></div>
   </section>

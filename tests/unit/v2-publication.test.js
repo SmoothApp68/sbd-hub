@@ -39,7 +39,7 @@ const DOSSIERS = {
   // (`THMouvement.CATALOGUE`, garde dans v2-mouvement.test.js : ni fichier orphelin, ni slug sans fichier).
   mouvements: /^(corps-glb|[a-z0-9]+(_[a-z0-9]+)*(--[a-z0-9]+(_[a-z0-9]+)*)?)\.json$/,
   // les icônes du manifeste ; et celle de l'écran d'accueil de l'iPhone (134, I-15 : opaque, 180 × 180)
-  icons: /^(icon-\d+|apple-touch-icon)\.png$/
+  icons: /^(icon-(\d+|maskable-\d+)|apple-touch-icon)\.png$/
 };
 
 function publiables(chemin) {

@@ -2040,7 +2040,7 @@
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; TrainHub note ta plus lourde série du mois d’avant, et ton année se termine par un écran « départ → arrivée ».'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, et ton année se termine par un écran « départ → arrivée ».'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -5007,6 +5007,73 @@
       ci.appendChild(gi);
       ci.appendChild(el('p', 'ce-detail', iv.pourquoi));
       cible.appendChild(ci);
+    }
+    // 18/12/2026 — la carte « Monter l'effort au fil du bloc » (`Moteur.invitationDEffort`, lue sur le plan) : deux gestes à choisir, ou « Revenir » une fois la montée acceptée.
+    // Le rendu n'écrit aucune phrase ni aucun chiffre : tout vient de la vue.
+    if (v.invitationEffort && !v.carte) {
+      var ie = v.invitationEffort;
+      var ce = el('div', 'carte-escalier carte-effort-bloc');
+      ce.appendChild(el('p', 'ce-titre', ie.titre));
+      ce.appendChild(el('p', 'ce-phrase', ie.phrase));
+      ce.appendChild(el('p', 'ce-detail', ie.detail));
+      if (ie.etat === 'a_choisir') ce.appendChild(el('p', 'ce-detail', ie.aucunGain));
+      var ge = el('div', 'ce-gestes');
+      if (ie.etat === 'a_choisir') {
+        var bM = el('button', 'ce-alleger', ie.monter);
+        bM.type = 'button';
+        bM.addEventListener('click', function () { v.surEffort('monter'); });
+        ge.appendChild(bM);
+      }
+      var bG = el('button', 'ce-refuser', ie.garder);
+      bG.type = 'button';
+      bG.addEventListener('click', function () { v.surEffort('garder'); });
+      ge.appendChild(bG);
+      ce.appendChild(ge);
+      ce.appendChild(el('p', 'ce-detail', ie.pourquoi));
+      cible.appendChild(ce);
+    }
+    // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc : deux gestes (et, s'il y a plusieurs barres, « Choisir les exercices »), la reco du coach
+    // selon le profil, le silence jusqu'au prochain bloc. Rien ne s'écrit avant le geste ; la routine change, la séance en cours garde ses lignes.
+    if (v.invitationReculs && !v.carte) {
+      var ir = v.invitationReculs;
+      var cr = el('div', 'carte-escalier carte-reculs');
+      cr.appendChild(el('p', 'ce-titre', ir.titre));
+      cr.appendChild(el('p', 'ce-phrase', ir.phrase));
+      cr.appendChild(el('p', 'ce-detail', ir.detail));
+      cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
+      if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
+      var grR = el('div', 'ce-gestes');
+      var liste = el('div', 'ce-reculs-liste');
+      liste.hidden = true;
+      var cases = [];
+      (ir.candidats || []).forEach(function (cd) {
+        var ligne = el('label', 'ce-reculs-ligne');
+        var cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = cd.slug;
+        cases.push(cb);
+        ligne.appendChild(cb);
+        ligne.appendChild(el('span', null, ' ' + cd.nom));
+        liste.appendChild(ligne);
+      });
+      var bOui = el('button', 'ce-alleger', ir.oui);
+      bOui.type = 'button';
+      bOui.addEventListener('click', function () {
+        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }));
+      });
+      grR.appendChild(bOui);
+      if (ir.choisir) {
+        var bCh = el('button', 'ce-moins', ir.choisir);
+        bCh.type = 'button';
+        bCh.addEventListener('click', function () { liste.hidden = !liste.hidden; });
+        grR.appendChild(bCh);
+      }
+      var bNon = el('button', 'ce-refuser', ir.non);
+      bNon.type = 'button';
+      bNon.addEventListener('click', function () { v.surReculs('non', []); });
+      grR.appendChild(bNon);
+      cr.appendChild(liste);
+      cr.appendChild(grR);
+      cr.appendChild(el('p', 'ce-detail', ir.silence));
+      cible.appendChild(cr);
     }
     if (v.carte) {
       var c = el('div', 'carte-escalier');
@@ -8187,7 +8254,7 @@
     return cible;
   }
 
-  // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer TrainHub sur l'écran d'accueil de l'iPhone.
+  // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer Trainbase sur l'écran d'accueil de l'iPhone.
   // Le titre, les trois étapes et la phrase des 7 jours viennent de l'appelant (`Auth.PHRASES_IPHONE`, un seul
   // endroit) ; le « Fermer » est celui de la feuille de l'app (le voile). Le pictogramme Partager est dessiné en
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.

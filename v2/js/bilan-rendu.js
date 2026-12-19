@@ -246,8 +246,8 @@ function texLettrage(kg, coul, clair){
   x.font = '800 64px Archivo, "Arial Narrow", Arial, sans-serif'; x.fillText(lab + ' KG', S/2, 92);
   x.save(); x.translate(S/2, S-92); x.rotate(Math.PI); x.fillText(lab + ' KG', 0, 0); x.restore();
   x.font = '700 26px Archivo, Arial, sans-serif';
-  x.save(); x.translate(92, S/2); x.rotate(-Math.PI/2); x.fillText('TRAINHUB', 0, 0); x.restore();
-  x.save(); x.translate(S-92, S/2); x.rotate(Math.PI/2); x.fillText('TRAINHUB', 0, 0); x.restore();
+  x.save(); x.translate(92, S/2); x.rotate(-Math.PI/2); x.fillText('TRAINBASE', 0, 0); x.restore();
+  x.save(); x.translate(S-92, S/2); x.rotate(Math.PI/2); x.fillText('TRAINBASE', 0, 0); x.restore();
   x.lineWidth = 3; x.strokeStyle = '#fff'; x.beginPath(); x.arc(S/2, S/2, S*0.43, 0, 7); x.stroke();
   /* couleur : fond = couleur du disque, lettres un peu plus claires (caoutchouc moulé) */
   var col = canvas(S), y = col.getContext('2d'); y.fillStyle = coul; y.fillRect(0,0,S,S);

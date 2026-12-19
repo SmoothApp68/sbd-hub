@@ -23406,7 +23406,7 @@ const SETS_IMPORTES = [
     await page.waitForFunction(() => document.getElementById('annee').dataset.partages === '1', null, { timeout: 8000 }).catch(() => {});
     const partage = await page.evaluate(() => window.__partages95);
     ok('[A95] DISCRIMINANT — « Partager » : une image PNG de l’écran part vers la feuille de partage (aucun serveur)',
-      partage.length === 1 && partage[0].nom === 'trainhub-' + ANNEE + '-tonnes.png' && partage[0].type === 'image/png' &&
+      partage.length === 1 && partage[0].nom === 'trainbase-' + ANNEE + '-tonnes.png' && partage[0].type === 'image/png' &&
         partage[0].taille > 5000, JSON.stringify(partage));
 
     // ── D. `ajuste()` À 360 PX : sur chaque écran, aucun grand chiffre ne déborde de la largeur moins les marges.
@@ -23604,8 +23604,8 @@ const SETS_IMPORTES = [
     await page.click('#annee .partage');
     await page.waitForFunction(() => document.getElementById('annee').dataset.partages === '1', null, { timeout: 8000 }).catch(() => {});
     const part = await page.evaluate(() => window.__partages98);
-    ok('[B98] DISCRIMINANT — « Partager » : une image PNG du mois (trainhub-' + MOIS + '-charge.png)',
-      part.length === 1 && part[0].nom === 'trainhub-' + MOIS + '-charge.png' && part[0].type === 'image/png' &&
+    ok('[B98] DISCRIMINANT — « Partager » : une image PNG du mois (trainbase-' + MOIS + '-charge.png)',
+      part.length === 1 && part[0].nom === 'trainbase-' + MOIS + '-charge.png' && part[0].type === 'image/png' &&
         /^[A-ZÉ][a-zéû]+ \d{4}$/.test(part[0].titre), JSON.stringify(part));
 
     // ── C. 360 PX : aucun débordement, sur chaque écran du mois.
@@ -31872,7 +31872,7 @@ const SETS_IMPORTES = [
       boutons: Array.from(document.querySelectorAll('#import-hevy button')).map((n) => [n.textContent, Math.round(n.getBoundingClientRect().height)]) }));
     ok('[P246] (c) l’aperçu dit les chiffres : trouvées, période, jour déjà pesé gardé tel quel, valeur écartée, « Seul le poids est importé. »',
       sp246(c246.titre) === '3 pesées trouvées · du 1er oct. 2025 au 3 oct. 2025' && nb246(c246.phrases.map(sp246)) === nb246([
-        '1 jour déjà pesé dans TrainHub : ta pesée est gardée telle quelle.', '1 ligne écartée : valeur hors des bornes, ou date illisible ou hors période.', 'Seul le poids est importé.']), nb246(c246));
+        '1 jour déjà pesé dans Trainbase : ta pesée est gardée telle quelle.', '1 ligne écartée : valeur hors des bornes, ou date illisible ou hors période.', 'Seul le poids est importé.']), nb246(c246));
     ok('[P246] (c) deux boutons « Importer 2 pesées » / « Annuler », de 44 px au moins',
       c246.boutons.some((b) => sp246(b[0]) === 'Importer 2 pesées' && b[1] >= 44) && c246.boutons.some((b) => sp246(b[0]) === 'Annuler' && b[1] >= 44), nb246(c246.boutons));
     ok('[P246] (c) rien n’est écrit avant le clic', base.ecrituresPesees.length === ecr246, nb246(base.ecrituresPesees.slice(ecr246)));

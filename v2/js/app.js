@@ -4645,7 +4645,7 @@
   function partagerLienInvitation() {
     var lien = Social.lienInvitation(racine.location.origin, profil && profil.username);
     var nav = racine.navigator;
-    if (nav && nav.share) { nav.share({ title: 'TrainHub', url: lien }).catch(function () {}); return; }
+    if (nav && nav.share) { nav.share({ title: 'Trainbase', url: lien }).catch(function () {}); return; }
     if (nav && nav.clipboard) nav.clipboard.writeText(lien).catch(function () {});
   }
 
@@ -8455,6 +8455,15 @@
     });
     return sortie;
   }
+  // 18/12/2026 — la population de « Monter l'effort au fil du bloc » (`Moteur.effortAuFilDuBlocPossible`) : l'objectif, l'âge CONNU (`true` seulement), le débutant.
+  function populationDEffort(instant) {
+    return { objectif: Profil.objectifDe(profil), plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil) };
+  }
+  // La montée active au jour de `instant` (un bloc en cours dont la réponse est « monter »), ou `null` : la consigne compare la réserve notée de la dernière séance à la
+  // visée de CETTE séance (`Moteur.decalageDEffort`), jamais à celle d'aujourd'hui.
+  function monteeDuJour(instant) {
+    return Moteur.monteeDuProfil(Moteur.blocsLusPourLaDecharge(local.blocs, profil), reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant));
+  }
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
@@ -8495,6 +8504,8 @@
                             reglage: Profil.rythmeDe(profil), correction: zoneDe(libreDuLeste) } };
       } : null,
       reglage: Profil.rythmeDe(profil),
+      // 18/12/2026 — la montée d'effort active, ou `null` (rien ne change) : voir `monteeDuJour`.
+      montee: monteeDuJour(instant),
       // 228 (MOTEUR §19.2) — la GROSSE SÉRIE d'un bloc Hypertrophie : la consigne est celle d'UNE série lourde (le moteur ne relit
       // que la plus lourde série de travail de chaque séance), jamais l'escalier de plusieurs séries ; le Pourquoi dit le bloc.
       grosseSerie: (function () {
@@ -9403,7 +9414,10 @@
       // MOTEUR §9.22 (53-2) — les blocs des programmes (la décharge planifiée,
       // « Changer de schéma ») et les lignes de zone (I36, I37).
       programme: { blocs: Moteur.blocsLusPourLaDecharge(local.blocs, profil), lignes: local.zones || [], familles: famillesDeBlocs(),
-                   decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) } },
+                   decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) },
+                   // 18/12/2026 — « Monter l'effort au fil du bloc » : les réponses (`cartes_semaine`, `effort_<bloc>`) et la population ; le plan lit la montée, il ne relit rien.
+                   effort: { reponses: reponsesDesCartes(), population: populationDEffort(instantDuCalcul()) },
+                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs() } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
       suites: suites,
@@ -10308,12 +10322,65 @@
     if (seance && reponse === Moteur.REPONSE_SERIE_DE_MOINS) await appliquerSerieDeMoins();
   }
 
+  // 18/12/2026 — LA CARTE DES SÉRIES PLUS LÉGÈRES À L'OUVERTURE DU BLOC. Les candidats : les barres des routines du programme que `propositionDeReculs` propose
+  // (`etat: 'propose'`) ; le plan décide de la carte (`invitationDeReculs`), l'app écrit : « Oui » réécrit les séries 2 à n des exercices choisis en reculs (le chemin des
+  // routines), « Non » se range dans `cartes_semaine.reculs_<bloc>` et se tait jusqu'au bloc suivant. Rien n'est écrit avant le geste.
+  function candidatsDeReculs() {
+    if (!profil) return [];
+    var index = Modele.indexerExercices(local.exercices), sortie = [], vus = {};
+    var debutant = Profil.estDebutant(profil), plus65 = Profil.plus65DuProfil(profil, new Date()) === true;
+    routinesDuProgramme().routines.forEach(function (r) {
+      (r.exercices || []).forEach(function (x) {
+        if (!x || vus[x.exercise_slug]) return;
+        var prop = Moteur.propositionDeReculs({ famille: Plan.cleDePlancherDe(index, x.exercise_slug), series: x.series, nom: Modele.nommer(index, x.exercise_slug),
+          objectif: profil.objectif, objectifsEntretien: profil.objectifs_entretien, debutant: debutant, plus65: plus65 });
+        if (!prop || prop.etat !== 'propose') return;
+        vus[x.exercise_slug] = true;
+        sortie.push({ slug: x.exercise_slug, nom: Modele.nommer(index, x.exercise_slug), routine_id: r.id, proposition: prop });
+      });
+    });
+    return sortie;
+  }
+  var reculsEnCours = false;
+  async function repondreReculs(choix, slugs) {
+    if (!seance || enEdition() || reculsEnCours || (choix !== 'oui' && choix !== 'non')) return;
+    var inv = (planActuel() || {}).invitationReculs;
+    var cle = inv ? Moteur.cleDeReculs({ id: inv.bloc }) : null;
+    if (!cle) return;
+    reculsEnCours = true;
+    try {
+      var voulus = choix === 'oui' ? (inv.candidats || []).filter(function (c) { return !slugs || slugs.indexOf(c.slug) >= 0; }) : [];
+      for (var i = 0; i < voulus.length; i++) {
+        var rt = routines.filter(function (r) { return r.id === voulus[i].routine_id; })[0];
+        var v = rt ? Routines.reculsDansLaRoutine(rt, voulus[i].slug, voulus[i].repsReculs) : null;
+        if (v) await poserRoutineVoulue(rt, v);
+      }
+      var toutes = Object.assign({}, reponsesDesCartes());
+      toutes[cle] = { r: choix, le: jourDuJour(), exos: voulus.map(function (c) { return c.slug; }) };
+      await poserProfil({ cartes_semaine: toutes });
+    } finally { reculsEnCours = false; }
+    if (seance) rendreSeance();
+  }
+
   // 15/12/2026 — LA CARTE DE LA DÉCHARGE PRÉVUE : le choix s'écrit dans `cartes_semaine` (le profil, par la file), jamais ailleurs ;
   // « Annuler » réécrit l'autre choix. Rien n'est effacé en silence : la réponse est visible sur la carte.
   async function repondreDecharge(choix) {
     if (!seance || enEdition() || (choix !== 'continuer' && choix !== 'decharge')) return;
     var inv = (planActuel() || {}).invitationDecharge;
     var cle = inv ? Moteur.cleDeDecharge({ id: inv.bloc }) : null;
+    if (!cle) return;
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[cle] = { r: choix, le: jourDuJour() };
+    await poserProfil({ cartes_semaine: toutes });
+    if (seance) rendreSeance();
+  }
+
+  // 18/12/2026 — « MONTER L'EFFORT AU FIL DU BLOC » : le choix s'écrit dans `cartes_semaine` (`effort_<bloc>`, par la file), jamais ailleurs ; « Revenir » réécrit
+  // « garder ». Rien n'est écrit avant le geste ; la séance en cours garde ses consignes figées, la suivante lit le choix.
+  async function repondreEffort(choix) {
+    if (!seance || enEdition() || (choix !== 'monter' && choix !== 'garder')) return;
+    var inv = (planActuel() || {}).invitationEffort;
+    var cle = inv ? Moteur.cleDEffort({ id: inv.bloc }) : null;
     if (!cle) return;
     var toutes = Object.assign({}, reponsesDesCartes());
     toutes[cle] = { r: choix, le: jourDuJour() };
@@ -11924,8 +11991,12 @@
       // 189 — la 3ᵉ réponse (en sèche) et le bandeau de la décision en cours, avec son geste.
       surSerieDeMoins: function () { repondreCarte(Moteur.REPONSE_SERIE_DE_MOINS); },
       serieDeMoins: planEsc ? planEsc.serieDeMoins : null,
+      invitationReculs: planEsc ? planEsc.invitationReculs : null,
+      surReculs: function (choix, slugs) { repondreReculs(choix, slugs).catch(function (e) { console.warn('Séries plus légères non écrites :', texteErreur(e)); }); },
       invitation: planEsc ? planEsc.invitationDecharge : null,
       surDecharge: function (choix) { repondreDecharge(choix).catch(function (e) { console.warn('Décharge non écrite :', texteErreur(e)); }); },
+      invitationEffort: planEsc ? planEsc.invitationEffort : null,
+      surEffort: function (choix) { repondreEffort(choix).catch(function (e) { console.warn('Effort non écrit :', texteErreur(e)); }); },
       surRevenir: function () { revenirAuxSeries().catch(function (e) { console.warn('Séries non rétablies :', texteErreur(e)); }); }
     });
     var blocs = Modele.blocsDeSeance(seance, local.exercices);

@@ -8,7 +8,7 @@
 // CIBLE, et les places viennent la remplir (PR 4b).
 //
 // ÉTIQUETAGE (aucune étiquette de source pour une règle C ou K) :
-//   · K — TOUTES les plages ci-dessous sont des CONVENTIONS de TrainHub. Les chiffres viennent de blogs d'entraîneurs
+//   · K — TOUTES les plages ci-dessous sont des CONVENTIONS de Trainbase. Les chiffres viennent de blogs d'entraîneurs
 //         (Renaissance Periodization, 2020 : MEV, début et fin de la zone « MAV »), qui varient selon la source : aucune étude
 //         ne les fixe. Les trois réglages « léger · standard · chargé » (un nombre de séries par muscle, léger, standard ou chargé) sont
 //         une décision d'Aurélien (11/12), à mesurer.

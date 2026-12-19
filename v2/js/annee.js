@@ -214,7 +214,7 @@
     if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
     var cmp = b.versus;
-    out.push({ cle: 'ouverture', d: 4480, lab: 'TrainHub', chiffre: { v: p.libelle, craie: true },
+    out.push({ cle: 'ouverture', d: 4480, lab: 'Trainbase', chiffre: { v: p.libelle, craie: true },
                titre: 'Ton année sous la barre.', note: 'Ça défile seul. Garde le doigt posé pour lire.' });
     if (b.vide) {
       out.push({ cle: 'vide', d: 0, lab: 'Ton année ' + p.libelle, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
@@ -360,12 +360,12 @@
     var b = vue.bilan, p = b.periode, an = String(p.libelle), pastille = pastilleDuJour(vue), qui = vue.qui ? '@' + vue.qui : '';
     var commun = { an: an, pastille: pastille, pseudo: qui, sans3d: '3D indisponible sur cet appareil' };
     var de = function (cle, donnees, image) {
-      image = Object.assign({ cle: cle, fichier: 'trainhub-annee-' + an + '-' + cle + '.png' }, image || {});
+      image = Object.assign({ cle: cle, fichier: 'trainbase-annee-' + an + '-' + cle + '.png' }, image || {});
       return { cle: cle, donnees: Object.assign({}, commun, donnees), image: image };
     };
     var out = { contenu: [], ouverture: null, corps: [], winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
-    out.ouverture = de('ouverture', {}, { lab: 'TrainHub', chiffre: { v: an, craie: true }, titre: 'Ton année sous la barre.' });
+    out.ouverture = de('ouverture', {}, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: 'Ton année sous la barre.' });
 
     // tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran.
     var ob = b.tonnes && b.tonnes.objet;
@@ -586,7 +586,7 @@
         pl.appendChild(lg);
       }
       var pied = el('div', 'pied');
-      pied.appendChild(el('span', null, 'TrainHub'));
+      pied.appendChild(el('span', null, 'Trainbase'));
       pied.appendChild(el('span', null, e.plaque.pied || 'Ton année ' + e.plaque.an));
       pl.appendChild(pied);
       s.appendChild(pl);
@@ -909,9 +909,9 @@
         ecrire(e.pdc.map(function (x) { return x.n + ' ' + x.v; }).join(' · '), 800, 50, PALETTE.craie, 1.4);
       }
     }
-    // 226 — la marque se lit : TrainHub en clair, la période en gris.
+    // 226 — la marque se lit : Trainbase en clair, la période en gris.
     ctx.font = police(800, 46); ctx.fillStyle = PALETTE.craie;
-    ctx.fillText('TrainHub', X, IMG_H - 110);
+    ctx.fillText('Trainbase', X, IMG_H - 110);
     ctx.font = police(600, 36); ctx.fillStyle = PALETTE.cendre;
     ctx.textAlign = 'right'; ctx.fillText(an, X + L, IMG_H - 110); ctx.textAlign = 'left';
   }
@@ -966,7 +966,7 @@
   function partagerVideo(blob, an, cle, e) {
     if (!blob || !blob.size) return Promise.resolve('rien');
     var mp4 = /mp4/.test(blob.type || '');
-    var nom = (e.fichier || 'trainhub-' + cle + '-' + e.cle + '.png').replace(/\.png$/, mp4 ? '.mp4' : '.webm');
+    var nom = (e.fichier || 'trainbase-' + cle + '-' + e.cle + '.png').replace(/\.png$/, mp4 ? '.mp4' : '.webm');
     var nav = racine.navigator || {};
     var fichier = racine.File ? new racine.File([blob], nom, { type: blob.type }) : null;
     if (fichier && nav.share && nav.canShare && nav.canShare({ files: [fichier] })) {
@@ -985,7 +985,7 @@
   function partager(e, an, cle, fond) {
     return image(e, an, fond).then(function (blob) {
       if (!blob) return 'rien';
-      var nom = e.fichier || 'trainhub-' + cle + '-' + e.cle + '.png';   // social 2 — un record, une séance : leur nom est dans l'écran
+      var nom = e.fichier || 'trainbase-' + cle + '-' + e.cle + '.png';   // social 2 — un record, une séance : leur nom est dans l'écran
       var nav = racine.navigator || {};
       var File_ = racine.File;
       var fichier = File_ ? new File_([blob], nom, { type: 'image/png' }) : null;

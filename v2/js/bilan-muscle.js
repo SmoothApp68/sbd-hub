@@ -102,8 +102,8 @@ function build(){
   (function(){var S=512,c=document.createElement('canvas');c.width=c.height=S;var x=c.getContext('2d');
     x.fillStyle='#000';x.fillRect(0,0,S,S);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='800 78px Archivo, Arial, sans-serif';
     x.fillText('1 %',S/2,92);x.save();x.translate(S/2,S-92);x.rotate(Math.PI);x.fillText('1 %',0,0);x.restore();
-    x.font='700 26px Archivo, Arial, sans-serif';x.save();x.translate(92,S/2);x.rotate(-Math.PI/2);x.fillText('TRAINHUB',0,0);x.restore();
-    x.save();x.translate(S-92,S/2);x.rotate(Math.PI/2);x.fillText('TRAINHUB',0,0);x.restore();
+    x.font='700 26px Archivo, Arial, sans-serif';x.save();x.translate(92,S/2);x.rotate(-Math.PI/2);x.fillText('TRAINBASE',0,0);x.restore();
+    x.save();x.translate(S-92,S/2);x.rotate(Math.PI/2);x.fillText('TRAINBASE',0,0);x.restore();
     x.lineWidth=3;x.strokeStyle='#fff';x.beginPath();x.arc(S/2,S/2,S*0.43,0,7);x.stroke();
     var col=document.createElement('canvas');col.width=col.height=S;var y=col.getContext('2d');y.fillStyle='#3f6d9e';y.fillRect(0,0,S,S);y.globalAlpha=0.34;y.drawImage(c,0,0);
     var tb=new THREE.CanvasTexture(c),tc=new THREE.CanvasTexture(col);tc.colorSpace=THREE.SRGBColorSpace;tc.anisotropy=tb.anisotropy=4;

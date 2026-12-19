@@ -46,6 +46,8 @@ const VERITE = {
   'reco.seances.debutant.cles': [[2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [2, 3]],
   'reco.seances.intermediaire.cles': [[3, 4], [3, 4], [3, 4], [2, 3], null, null],
   'reco.seances.avance.cles': [[3, 4], [4, 5, 6], [3, 4], [2, 3], null, null],
+  // 18/12/2026 — la carte « Monter l'effort au fil du bloc » : Muscle et Les deux seulement (jamais Force, Forme, Calisthénie, sans objectif)
+  'effortAuFilDuBloc': [false, true, true, false, false, false],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul

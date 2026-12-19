@@ -153,7 +153,7 @@
     var M = Moteur(), x = o || {};
     if (M.estApresZero(consigne)) return null;
     return consigne && M.effortViseEligible(consigne.palier, x.mesure) ? M.reserveAffichee({ zone: consigne.zone, role: 'ligne', reglage: x.reglage,
-      protegee: x.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: x.famille || null, decalage: x.decalage }) : null;
+      protegee: x.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: x.famille || null, decalage: x.decalage, grosse: x.grosse }) : null;
   }
   // Lot F, A1 (MOTEUR §9.26 ter, I241) — LA BARRE D'UN EXERCICE du plan : `Generateur.familleDeBarre` sur le catalogue des entrées (la barre, ou un frère à
   // la barre), `null` sinon (et sans générateur chargé). UNE fonction, lue par le plan et ses vérificateurs (jamais un champ du plan relu).
@@ -264,7 +264,7 @@
       // 154 (MOTEUR §9.26) — la RÉSERVE VISÉE de la ligne, dans le fondement de chaque pari qu'elle couvre.
       if (p.length && o.reglage !== undefined) {
         // PR 4a (§9.26 bis) — le pari écrit la visée AFFICHÉE (le plancher pour la population protégée) ; une ligne de test protégée n'en écrit aucune.
-        var rvLigne = M.reserveAffichee({ zone: consigne ? consigne.zone : null, role: roles[j], reglage: o.reglage, protegee: o.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: o.famille || null, decalage: o.decalage });
+        var rvLigne = M.reserveAffichee({ zone: consigne ? consigne.zone : null, role: roles[j], reglage: o.reglage, protegee: o.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: o.famille || null, decalage: o.decalage, grosse: o.grosse });
         if (rvLigne !== null) p[0].fondement.reserve_visee = rvLigne;
       }
       paris[l.iSerie] = p.length ? p[0] : null;
@@ -1094,6 +1094,9 @@
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
     r.iSerie = r.suivante && porteuse !== null ? porteuse : null;
     r.question = r.question && faites.length ? faites[faites.length - 1].j : null;
+    // 18/12/2026 — l'explication de la question d'effort ne se dit qu'à qui cherche sa charge par sauts (le débutant), sur les 3 premières séries, et plus dès qu'un exercice de la séance a eu sa réponse.
+    var dejaRepondu = ((seance && seance.exercices) || []).some(function (ex) { return ex !== exo && (ex.series || []).some(function (sr) { return S.partEnBase(sr) && sr.ressenti; }); });
+    r.explique = r.recherche === 'large' && r.question !== null && faites.length <= 3 && !dejaRepondu;
     // « Ta charge habituelle ? » : posée d'abord à qui n'est pas débutant, tant qu'il n'a ni répondu ni dit « je ne sais pas »
     // (`habituelles[slug] = 0`). En attendant, rien n'est proposé : on ne devine pas.
     var declinee = habEcartee || (Object.prototype.hasOwnProperty.call(habs, slug) && habs[slug] === 0);
@@ -1313,7 +1316,7 @@
         // Lot F, A1 (CONTRA-TT3-A1, G) — la grosse série affichée « garde-en 1 » sur une barre n'est pas supposée faite à 0 : la table relevée au plancher de la barre,
         // et à celui de la population protégée ou de la reprise longue (CONTRA-723 C4 : l'affichée, comme I235 ; un chiffre même sur une ligne de test).
         var repliProtege = o.protegee === true || M.enRepriseLongue(consigne);
-        margeGrosse = M.plancherDeReserve(M.reserveVisee({ zone: consigne.zone, role: roleDeLaVisee({ lignes: lignes }), reglage: o.reglage, decalage: o.decalage }),
+        margeGrosse = M.plancherDeReserve(M.reserveVisee({ zone: consigne.zone, role: roleDeLaVisee({ lignes: lignes }), reglage: o.reglage, decalage: o.decalage, grosse: o.grosse }),
           repliProtege, o.famille || null);
         // 14/12/2026 (décision d'Aurélien, MOTEUR « Delta du 14/12/2026 — la réserve supposée des reculs ») : une grosse série FAITE dont l'effort n'est pas noté
         // se suppose à 1 en réserve (pas à la réserve prescrite) pour les reculs SEULEMENT : le risque est asymétrique (trop lourd = recul manqué). La population
@@ -1428,6 +1431,14 @@
                                    valeur_predite: vise, borne_basse: null, borne_haute: null, fondement: fondement };
       }
     });
+    // 19/12/2026 — LES CHARGES ESTIMÉES : une ligne de recul à faire dont la charge vient de la grosse série du jour, sans qu'un recul fait ne l'ait mesurée
+    // (`surMesure`), est ESTIMÉE (`l.estimee`) ; ses mots (carte « Pourquoi ces charges ? ») sont ceux du moteur. Une information, jamais une décision.
+    var estimees = 0;
+    rec.forEach(function (l) {
+      l.estimee = d.charge !== null && !l.validee && surMesure === null;
+      if (l.estimee) estimees += 1;
+    });
+    var carteEstimee = estimees > 0 ? M.chargesEstimeesDesReculs(estimees) : null;
     var constat = null, citesC = [];
     if (fait.length && d.charge !== null) {
       var capC = V.capturer(function () { return M.phraseConstatReculs(fait, cible); });
@@ -1439,7 +1450,8 @@
       ecart: surMesure !== null ? surMesure.ecart : d.ecart,
       depart: lu.depart, deduit: lu.deduit === true, grosseReps: grosseReps, margeGrosse: margeGrosse, departPrudent: departPrudent,
       sens: lu.sens, reel: lu.reel, reps: lu.reps, cible: lu.cible === null ? cible : lu.cible,
-      vise: aujourdhui, phrase: phrase, pourquoi: pourquoi, constat: constat, faites: fait
+      vise: aujourdhui, phrase: phrase, pourquoi: pourquoi, constat: constat, faites: fait,
+      estimees: carteEstimee === null ? null : Object.assign({ lignes: rec.filter(function (l) { return l.estimee; }).map(function (l) { return l.iSerie; }) }, carteEstimee)
     };
     // 193-5 — le recul calé sur le max du jour (`null` : la 193-1). `max_du_jour` arrondi à l'entier, `marge` celle de la grosse série.
     if (surMax !== null && d.charge !== null) {
@@ -1730,7 +1742,7 @@
     return n === null ? null : n + (r !== null && r > 0 ? r : 0);
   }
 
-  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage) {
+  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse) {
     var S = Seance(), M = Moteur();
     var series = (exo && exo.series) || [];
     var c = consigneDuSlug && consigneDuSlug.consigne ? consigneDuSlug : null;
@@ -1806,7 +1818,7 @@
     // 251 (D2) — LA PORTE DU CRAN : lue AVANT les lignes (elle décide si la couverture pose un test). `porteCtx` est `null` dans les contextes
     // où le coach se tait (Édition, Entretenir, « J'ai mal », semaine allégée, semaine de mesure, repli) ; sans `ligne` ET `haut`, elle se tait aussi.
     // « Une seule garde » (I232) — la garde des lignes de travail, UNE fois, avant la porte : la porte, les lignes et la réaction au raté la lisent.
-    var gardeX = gardeDeLigne(consigne, { mesure: materiel ? materiel.mesure || null : null, reglage: reglage === undefined ? null : reglage, protegee: protegee === true, famille: famille || null, decalage: decalage });
+    var gardeX = gardeDeLigne(consigne, { mesure: materiel ? materiel.mesure || null : null, reglage: reglage === undefined ? null : reglage, protegee: protegee === true, famille: famille || null, decalage: decalage, grosse: grosse });
     var porte = porteCtx && consigne.haut && consigne.ligne && !consigne.allegee && !consigne.repli && consigne.etat !== 'silence'
       ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre') })) : null;
     var dZ = derniereValideDeLExercice({ series: series });
@@ -1814,7 +1826,7 @@
       apresUnZero: !!porteCtx && dZ !== null && racine.THModele.estZeroDeTravail(series[dZ]) && !consigne.allegee && consigne.etat !== 'silence',
       sansTest: !!(porte && porte.fermee && !porte.tente),
       slug: base.slug, seance: seanceId === undefined ? null : seanceId,
-      reglage: reglage === undefined ? null : reglage, phase: phase, objectif: objectif, protegee: protegee === true, famille: famille || null, decalage: decalage,
+      reglage: reglage === undefined ? null : reglage, phase: phase, objectif: objectif, protegee: protegee === true, famille: famille || null, decalage: decalage, grosse: grosse,
       compteur: compteurOuverture, allegee: !!consigne.allegee,
       mesure: materiel ? materiel.mesure || null : null,
       occurrence: base.occurrence || undefined,
@@ -1928,7 +1940,7 @@
     // se cale sur la dernière série de travail OU de recul.
     var rec = reculsDuPlan(r.lignes, series, consigne, materiel || null, reculPrec || null, {
       slug: base.slug, seance: seanceId === undefined ? null : seanceId, reglage: reglage === undefined ? null : reglage,
-      phase: phase, objectif: objectif, occurrence: base.occurrence || undefined, famille: famille || null, protegee: protegee === true, decalage: decalage
+      phase: phase, objectif: objectif, occurrence: base.occurrence || undefined, famille: famille || null, protegee: protegee === true, decalage: decalage, grosse: grosse
     });
     Object.keys(rec.paris).forEach(function (i) { r.paris[Number(i)] = rec.paris[i]; });
     var autour = chauffesEtDegressive(r.lignes, series, consigne, materiel || null);
@@ -2530,10 +2542,10 @@
   // (le profil gelé de la séance) ; `plus65` n'est vrai que si l'âge est connu.
   // Lot F, A1 (I241, I216) — le plancher de la barre relève-t-il la table au rôle `ligne` ? Là seulement, la garde des lignes est un PLANCHER pour la
   // réaction au raté (ailleurs la table, Lourd ou Mix à 2, laisse la réaction à sa règle propre). `famille` : `familleDeLExercice`.
-  function plancherDeBarreRelevant(consigne, reglage, famille, decalage) {
+  function plancherDeBarreRelevant(consigne, reglage, famille, decalage, grosse) {
     var M = Moteur(), pb = M.plancherDeBarre(famille || null);
     if (pb === null || !consigne) return false;
-    var t = M.reserveVisee({ zone: consigne.zone, role: 'ligne', reglage: reglage, decalage: decalage });
+    var t = M.reserveVisee({ zone: consigne.zone, role: 'ligne', reglage: reglage, decalage: decalage, grosse: grosse });
     return t !== null && pb > t;
   }
   function protegeeDeEntrees(e) {
@@ -2549,7 +2561,7 @@
     var e = entrees || {};
     var cat = x && x.slug && e.catalogue && Object.prototype.hasOwnProperty.call(e.catalogue, x.slug) ? e.catalogue[x.slug] || {} : {};
     return gardeDeLigne(x ? x.consigne : null, { mesure: cat.mesure === undefined ? null : cat.mesure, reglage: e.reglage, protegee: protegeeDeEntrees(e),
-      famille: familleDeLExercice(e, x ? x.slug : null), decalage: decalageDesEntrees(e) });
+      famille: familleDeLExercice(e, x ? x.slug : null), decalage: decalageDesEntrees(e), grosse: grosseDesEntrees(e, x ? x.slug : null) });
   }
   function nomParleDe(cat, slug) {
     var n = racine.THModele.nomCourt(cat && cat.nom ? cat.nom : slug);
@@ -2827,7 +2839,7 @@
           // 251 (D2) — la porte du cran (ses gestes), sauf là où le coach se tait. (Un 21e argument : aucun objet d'options existant ne porte ces faits.)
           coachee && c && !sansCoachX && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !legereX
             ? { tente: cranTenteDe(seance.gestes, slug), formeAjustee: formeAjusteeAvant(seance, i), prise: priseDe(seance.gestes, slug) } : null,
-          protegee, familleDeLExercice(e, slug), decalageX);
+          protegee, familleDeLExercice(e, slug), decalageX, grosseDesEntrees(e, slug));
         // 253 (X2) — ce jour-là, sur cette barre : pas d'échec, pas de pari (donc ni pari perdu, ni compteur, ni escalier), pas de
         // réserve visée ni d'effort visé (la réserve affichée est celle de la variante), pas de réaction au raté (voir `reactionDExercice`).
         x.tenueZero = null;
@@ -2933,7 +2945,7 @@
         var rvElig = aUnPari(x) && !seance.edition && !legereX && Moteur().effortViseEligible(x.consigne.palier, x.mesure);
         // Lot F, A1 (I241) — `famille` : le plancher de la barre (l'affichée seulement ; `reserveVisee` l'ignore).
         x.familleDeBarre = familleDeLExercice(e, slug);
-        var rvOptions = { zone: x.consigne ? x.consigne.zone : null, role: rvElig ? roleDeLaVisee(x) : 'ligne', reglage: reglagePlan, famille: x.familleDeBarre, decalage: decalageX };
+        var rvOptions = { zone: x.consigne ? x.consigne.zone : null, role: rvElig ? roleDeLaVisee(x) : 'ligne', reglage: reglagePlan, famille: x.familleDeBarre, decalage: decalageX, grosse: grosseDesEntrees(e, slug) };
         // PR 4a (§9.26 bis) — DEUX valeurs : `reserveVisee`, la table (le déclencheur du test) ; `reserveAffichee`, le plancher pour la population
         // protégée (ce que l'écran affiche, ce que le pari écrit). Sur une ligne de test protégée : aucune réserve affichée, donc aucun effort
         // visé ni question de réserve.
@@ -2942,6 +2954,7 @@
         if (x.consigne && x.consigne.fondement && x.consigne.fondement.plafondZero && x.consigne.fondement.plafondZero.mord === true) { rvElig = false; rvTable = null; }
         var rvX = rvElig ? Moteur().reserveAffichee(Object.assign({ protegee: protegee, repriseLongue: Moteur().enRepriseLongue(x.consigne) }, rvOptions)) : null;
         x.reserveVisee = rvTable;
+        if (rvOptions.grosse < 0) x.grosse = rvOptions.grosse;   // 19/12/2026 : écrit seulement sous la pastille « 1 » (rien ne change sinon)
         x.reserveAffichee = rvX;
         // 175 — « un cran de moins » : le recul de la règle de bord (174) se dit à côté du chiffre du jour, d'un badge. Le plan le dit, l'écran le dessine.
         x.cranDeMoins = x.consigne && (x.consigne.etat === 'bord_recul' || x.consigne.etat === 'bord_vague') ? 'un cran de moins'
@@ -3434,7 +3447,7 @@
       // « Une seule garde » (19/11/2026) : lu sur la garde des LIGNES (`x.gardeDeLigne`, rôle `ligne`), jamais sur celle de la visée (`x.reserveAffichee`,
       // `null` pour une protégée dont la dernière ligne est un test : le trou de I216).
       // Lot F, A1 (I241) — et là où le plancher de la BARRE relève la table des lignes (`plancherDeBarreRelevant`).
-      plancher: plan.protegee === true || Moteur().enRepriseLongue(x.consigne) || plancherDeBarreRelevant(x.consigne, plan.reglage, x.familleDeBarre, plan.decalage) ? nombre(x.gardeDeLigne) : null,
+      plancher: plan.protegee === true || Moteur().enRepriseLongue(x.consigne) || plancherDeBarreRelevant(x.consigne, plan.reglage, x.familleDeBarre, plan.decalage, x.grosse) ? nombre(x.gardeDeLigne) : null,
       gardeLigne: nombre(x.gardeDeLigne),   // 14/12/2026 : la garde de base de la réaction est celle de la ligne (la table `PRUDENCE.reserve`), plus un chiffre propre
       entretien: plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien',
       decharge: !!plan.allegee || !!(x.consigne && x.consigne.allegee),
@@ -3442,7 +3455,7 @@
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
-      seche: plan.phase === 'seche', autreSalle: e.autreSalle === true,
+      autreSalle: e.autreSalle === true,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
       pas: cs ? nombre(cs.pas) : null
     };
@@ -4817,6 +4830,15 @@
     if (!ef || !seance || seance.edition) return null;
     var jour = Moteur().jourCivil(seance.debut);
     return jour ? Moteur().monteeDuProfil(e.programme.blocs, ef.reponses, jour, ef.population) : null;
+  }
+  // 19/12/2026 — LA RÉSERVE DE MOINS DE LA GROSSE SÉRIE (pastille « 1 », `Moteur.reserveDeLaGrosse`, 0 ou -1) d'un exercice de la séance : 0 sans choix, sans reculs dans la routine
+  // (`reculsRoutine`, figé avec la consigne), en Édition et pour la population protégée. UNE lecture, relue par les vérificateurs ; le plan l'expose (`x.grosse`).
+  function grosseDesEntrees(e, slug) {
+    var rec = e && e.programme && e.programme.reculs, esc = e && e.escalier;
+    if (!rec || !rec.choix || !slug || (e.seance && e.seance.edition)) return 0;
+    var choix = Object.prototype.hasOwnProperty.call(rec.choix, slug) ? rec.choix[slug] : Moteur().PASTILLE_PAR_DEFAUT_DE_LA_GROSSE;
+    var n = esc && esc.reculsRoutine && Object.prototype.hasOwnProperty.call(esc.reculsRoutine, slug) ? esc.reculsRoutine[slug] : 0;
+    return Moteur().reserveDeLaGrosse(choix, { aDesReculs: n > 0, protegee: protegeeDeEntrees(e) });
   }
   function decalageDesEntrees(e) {
     var m = monteeDesEntrees(e);
@@ -7490,7 +7512,7 @@
         // I216 (16/11/2026, MOTEUR §9.39 delta) — là où la réserve affichée est un plancher (population protégée I160, reprise longue I206), le « garde N » d'une réaction affichée n'est jamais dessous : la même carte
         // ne dit pas « garde 2 » puis « garde 1 ». Le pari des lignes qu'elle recale porte `fondement.reserve_visee` (la réserve affichée) : jamais au-dessus du garde dit.
         // « Une seule garde » (19/11/2026) — le plancher au rôle `ligne`, recalculé depuis les entrées : il vaut aussi quand la dernière ligne est un test.
-        var plancherR = plan.protegee === true || M.enRepriseLongue(x.consigne) || plancherDeBarreRelevant(x.consigne, plan.reglage, familleDeLExercice(entrees, x.slug), plan.decalage)
+        var plancherR = plan.protegee === true || M.enRepriseLongue(x.consigne) || plancherDeBarreRelevant(x.consigne, plan.reglage, familleDeLExercice(entrees, x.slug), plan.decalage, grosseDesEntrees(entrees, x.slug))
           ? nombre(gardeDeLigneDesEntrees(x, entrees)) : null;
         if (r.garde !== null && r.garde !== undefined && plancherR !== null && r.garde < plancherR) erreurs.push('I216' + nom + 'une réaction qui dit « garde ' + r.garde + ' » sous la réserve affichée de ' + plancherR);
         if (r.garde !== null && r.garde !== undefined && plancherR !== null) {
@@ -7948,7 +7970,7 @@
         if (evS && evS.effet === 'garde') erreurs.push('I254' + nom + '« de plus que prévu » avec une garde');
         if (/je garde/i.test(phrase)) erreurs.push('I254' + nom + '« de plus que prévu » avec « je garde » : ' + phrase);
         var pb = M.plancherDeBarre(familleDeLExercice(entrees, x.slug));
-        var table = kS ? M.reserveVisee({ zone: kS.zone, role: 'ligne', reglage: plan.reglage, decalage: cap ? cap.decalage : 0 }) : null;
+        var table = kS ? M.reserveVisee({ zone: kS.zone, role: 'ligne', reglage: plan.reglage, decalage: cap ? cap.decalage : 0, grosse: cap ? cap.grosse : 0 }) : null;
         var barreDue = !!cap && pb !== null && table !== null && pb > table && cap.reserve < cap.visee;
         var mb = /Sur cette barre, je vise (\d+) en réserve/.exec(phrase);
         if (!!mb !== barreDue) erreurs.push('I254' + nom + '« Sur cette barre » ' + (mb ? 'dit' : 'tu') + ' (plancher ' + pb + ', table ' + table + ')');
@@ -7973,8 +7995,8 @@
         if (plan.edition) erreurs.push('I56' + nom + 'une réserve visée en Édition');
         // Lot F, A1 (I241) — la barre recalculée depuis le catalogue des entrées (`familleDeLExercice`), jamais lue sur le plan.
         var attendu = x.consigne ? Moteur().reserveAffichee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, protegee: plan.protegee === true, repriseLongue: Moteur().enRepriseLongue(x.consigne),
-          famille: familleDeLExercice(entrees, x.slug), decalage: plan.decalage }) : null;
-        var attenduT = x.consigne ? Moteur().reserveVisee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, decalage: plan.decalage }) : null;
+          famille: familleDeLExercice(entrees, x.slug), decalage: plan.decalage, grosse: grosseDesEntrees(entrees, x.slug) }) : null;
+        var attenduT = x.consigne ? Moteur().reserveVisee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, decalage: plan.decalage, grosse: grosseDesEntrees(entrees, x.slug) }) : null;
         if (rv !== attendu) erreurs.push('I56' + nom + 'la réserve visée affichée est ' + rv + ', la règle donne ' + attendu);
         if (rvT !== attenduT) erreurs.push('I56' + nom + 'la table de la réserve visée est ' + rvT + ', la table donne ' + attenduT);
         var exos = entrees && entrees.seance && entrees.seance.exercices ? entrees.seance.exercices : null;
@@ -8032,13 +8054,15 @@
         // même fonction, même table, un autre jour. (Une consigne figée à l'ouverture garde son décalage même si « Revenir » est pris ensuite : pas de lien avec `plan.montee`.)
         var decEv = nombre(ev.decalage) === null ? 0 : nombre(ev.decalage);
         if (decEv < 0 || decEv > Moteur().AMPLEUR_DE_LA_MONTEE) erreurs.push('I64' + nom + 'le fondement porte un décalage d’effort de ' + decEv);
-        var tableLigne = Moteur().reserveVisee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, decalage: decEv });
+        var grEv = nombre(ev.grosse) === null ? 0 : nombre(ev.grosse);
+        if (grEv > 0 || grEv < Moteur().RESERVE_DE_LA_GROSSE) erreurs.push('I64' + nom + 'le fondement porte un écart de réserve de ' + grEv + ' sur la grosse série');
+        var tableLigne = Moteur().reserveVisee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, decalage: decEv, grosse: grEv });
         // PR 4a — une consigne figée avant le plancher n'a ni `protegee` ni `viseeTable` (sa visée est la table) : seule une consigne qui les porte se compare.
         var protegeeEv = ev.protegee === true;
         var familleEv = familleDeLExercice(entrees, x.slug);
-        var afficheeLigne = Moteur().reserveAffichee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, protegee: protegeeEv, repriseLongue: Moteur().enRepriseLongue(x.consigne), famille: familleEv, decalage: decEv });
+        var afficheeLigne = Moteur().reserveAffichee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, protegee: protegeeEv, repriseLongue: Moteur().enRepriseLongue(x.consigne), famille: familleEv, decalage: decEv, grosse: grEv });
         // Lot F, A1 (I241) — une consigne figée avant le plancher de barre porte l'affichée SANS la barre : admise (le patron de la tolérance d'I235 R1).
-        var afficheeSansBarre = Moteur().reserveAffichee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, protegee: protegeeEv, repriseLongue: Moteur().enRepriseLongue(x.consigne), decalage: decEv });
+        var afficheeSansBarre = Moteur().reserveAffichee({ zone: x.consigne.zone, role: 'ligne', reglage: plan.reglage, protegee: protegeeEv, repriseLongue: Moteur().enRepriseLongue(x.consigne), decalage: decEv, grosse: grEv });
         if (ev.visee !== afficheeLigne && ev.visee !== afficheeSansBarre && !(plan.protegee === true && !protegeeEv && ev.visee === tableLigne)) {
           erreurs.push('I64' + nom + 'la visée du fondement est ' + ev.visee + ', la règle donne ' + afficheeLigne);
         }
@@ -8070,7 +8094,7 @@
       var evx = x.effortVise;
       if (evx && evx.effet === 'test' && nombre(evx.reponse) !== null && nombre(evx.visee) !== null) {
         var phrE = evx.phrase ? String(evx.phrase) : '';
-        var rvTEv = ev && nombre(ev.decalage) > 0 ? Moteur().reserveVisee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, decalage: ev.decalage }) : rvT;
+        var rvTEv = ev && (nombre(ev.decalage) > 0 || nombre(ev.grosse) < 0) ? Moteur().reserveVisee({ zone: x.consigne.zone, role: roleDeLaVisee(x), reglage: plan.reglage, decalage: ev.decalage, grosse: ev.grosse }) : rvT;
         if (rvTEv !== null && !Moteur().reserveAtteintLeSeuil(evx.reponse, rvTEv, { reglage: plan.reglage }) && !/Deux fois|au haut de ta zone/.test(phrE)) {
           erreurs.push('I161' + nom + 'un test avec ' + evx.reponse + ' en réserve pour une table de ' + rvTEv);
         }

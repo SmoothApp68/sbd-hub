@@ -30,17 +30,11 @@
   var TROP_OPTIMISTE = 3;     // au moins 3 réponses « 0 » sur les 6
   var MAX_SEANCE = 4;
 
-  var RESERVE_DU_RESSENTI = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3 };
-
   // La réserve d'une réponse : `reste_N` → N (`reste_3_plus` → 3) ; un RPE → 10 − RPE, borné de 0 à 3. `null` : pas
-  // de réponse.
+  // de réponse. UNE lecture, celle de partout (`Palier.reserveDeSerie`) : ni table ni haut de grille recopiés ici.
   function reserveDe(effort) {
     if (!effort) return null;
-    if (effort.rpe !== null && effort.rpe !== undefined) {
-      return Math.min(3, Math.max(0, 10 - Number(effort.rpe)));
-    }
-    return Object.prototype.hasOwnProperty.call(RESERVE_DU_RESSENTI, effort.ressenti)
-      ? RESERVE_DU_RESSENTI[effort.ressenti] : null;
+    return racine.THPalier.reserveDeSerie({ rpe: effort.rpe, ressenti: effort.ressenti });
   }
 
   // Des jours entre deux dates civiles `AAAA-MM-JJ` (lues à minuit UTC : aucun changement d'heure ne s'y glisse).

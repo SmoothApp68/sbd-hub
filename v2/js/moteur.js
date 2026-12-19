@@ -93,7 +93,14 @@
   function monteeDuCalcul(opt) {
     return opt && opt.montee !== undefined ? opt.montee : monteeEnCours;
   }
+  // 19/12/2026 — LA RÉSERVE DE MOINS DE LA GROSSE SÉRIE (pastille « 1 », `reserveGrosse` : 0 ou -1), le même genre de drapeau que `monteeEnCours` et pour la même raison.
+  var grosseEnCours = 0;
+  function grosseDuCalcul(opt) {
+    var g = opt && opt.reserveGrosse !== undefined ? opt.reserveGrosse : grosseEnCours;
+    return g === -1 ? -1 : 0;
+  }
   function avecDebutant(options, calcul) {
+    var aGro = !!options && options.reserveGrosse !== undefined;
     var aMon = !!options && options.montee !== undefined;
     var aDeb = !!options && typeof options.debutant === 'boolean';
     var aPru = !!options && !!options.prudence && typeof options.prudence === 'object';
@@ -101,8 +108,9 @@
     var aFam = !!options && options.famille !== undefined;
     var aP65 = !!options && typeof options.plus65 === 'boolean';
     var aAnc = !!options && options.anciennete !== undefined;
-    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon) return calcul();
-    var avantAnc = ancienneteEnCours, avantMon = monteeEnCours;
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon && !aGro) return calcul();
+    var avantAnc = ancienneteEnCours, avantMon = monteeEnCours, avantGro = grosseEnCours;
+    if (aGro) grosseEnCours = options.reserveGrosse === -1 ? -1 : 0;
     if (aMon) monteeEnCours = options.montee && typeof options.montee === 'object' ? options.montee : null;
     var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
     if (aP65) plus65EnCours = options.plus65;
@@ -111,7 +119,7 @@
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; ancienneteEnCours = avantAnc; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -132,7 +140,9 @@
   // repartir plus bas, et de combien (× 0,95, arrondi au cran).
   var BORD_PROFONDEUR = 10;
   var BORD_SEANCES_SANS_MONTER = 3;
-  var BORD_VAGUE = 0.95;
+  // UNE SEULE part pour « le recul de 5 % au cran » (19/12/2026, cas 16) : la vague de bord, le zéro rep (règle B), la marche « alléger » en force et le recul
+  // d'un débutant en Force après deux échecs sont la MÊME mesure, « le cran le plus proche de P × 0,95 » (`cranSousProcheDe`), jamais une constante par règle.
+  var RECUL_PART = 0.95;
   // 174 — le cran sous P le plus proche de `cible` (x 0,95 : une vague de bord, une marche « alléger » en force), au plus bas
   // le cran en dessous. `voisineFn(charge, sens)` : le cran de l'exercice, salle comprise. `null` : rien de plus léger.
   function cranSousProcheDe(voisineFn, P, cible) {
@@ -1714,6 +1724,11 @@
       veilleSurplus: 2,      // la veille « plus légère » : la réserve affichée + 2…
       veilleMax: 3,          // … plafonnée à 3
       grilleMax: 3,          // le haut de la grille de saisie (« 3 ou + »)
+      ecartSignal: 2,        // la réserve notée ≥ visée + 2 : un vrai signal (l'erreur moyenne d'estimation est d'environ 1 rep) ; seuil de `reserveAtteintLeSeuil`
+      parSeance: 2,          // 17/12/2026 (Q22) : la réserve gardée à partir de laquelle le débutant en Force monte d'un cran sans test (« au moins 2 reps gardées »)
+      deRoutine: 2,          // la garde « Normal » d'une routine (CONVENTION) : celle des repos par défaut d'une routine créée et de l'estimation de durée ; n'est PAS une visée (la table `zones` fait foi pour la séance)
+      calageUnCran: 2,       // calage de la 1re séance : la réserve notée qui fait monter d'UN cran ; le haut de la grille (`grilleMax`) en fait monter deux, en dessous la charge reste
+      grosseDeMoins: 1,      // pastille « 1 » de la grosse série d'un exercice en reculs (19/12/2026) : UNE réserve de moins que la table de la ligne de travail, jamais plus (le plancher de la barre et de la population protégée vient APRÈS, dans `reserveAffichee`)
       monteeAuFilDuBloc: 2   // « Monter l'effort au fil du bloc » (18/12/2026, option acceptée) : la 1re semaine de travail démarre 2 crans de réserve au-dessus de la table, la dernière à 0
     }
   };
@@ -1732,10 +1747,7 @@
   // Raison : les tendons s'adaptent plus lentement que les muscles, et plus encore avec l'âge (Magnusson et Kjaer, 2019, J Physiol) ; l'ACSM
   // recommande une progression prudente chez les plus âgés (position stand 2009).
   var AGE_PLAFOND_BAS = PRUDENCE.agePlafondBas;
-  // 17/12/2026 (Q22) — la réserve gardée (reps) à partir de laquelle le débutant en Force monte d'un cran sans test : « au moins 2 reps gardées » (décision d'Aurélien).
-  var RESERVE_PAR_SEANCE = 2;
-  // 17/12/2026 (Q22) — le recul d'un débutant en Force après deux échecs de suite à la même charge : 5 % (convention [K] ; Starting Strength), au cran.
-  var RECUL_APRES_DEUX_ECHECS = 0.05;
+  // 17/12/2026 (Q22) — la réserve gardée (reps) à partir de laquelle le débutant en Force monte d'un cran sans test : `PRUDENCE.reserve.parSeance` (décision d'Aurélien).
   var RAISON_PRUDENCE = { debutant: 'debutant' };
   // 01/12/2026 (déc. 103, I291, MOTEUR §9.8 delta) — « ME MÉNAGER » PROTÈGE, PAR UN CHAMP À PART : `o.reglage === 'prudent'` rend `menager: true`. Il ajoute des gardes de SÉCURITÉ seulement
   //   (le saut de plusieurs crans à +10 % au plus, calage compris ; jamais « Passer à 3-5 reps » ; aucune dégressive proposée) et JAMAIS `protegee` : le rythme, le jour sans, la capacité tenue,
@@ -1791,7 +1803,7 @@
   }
   // « Au max » disparaît (20/11/2026, MOTEUR §9.30, I251) — C-1 (I233, `reserveDemandeeAuMax`, `auMaxCommeDemande`) est RETIRÉ : il n'y a plus de
   // réserve DEMANDÉE. Celui qui va au bout le note (« sans marge ») ; la capacité tenue (`capaciteTenue`, I252) dit seule si la série a fait ce qui était prévu.
-  var RESERVE_ECART = 2;   // la réserve notée ≥ visée + 2 : un vrai signal (l'erreur moyenne d'estimation est d'environ 1 rep)
+  var RESERVE_ECART = PRUDENCE.reserve.ecartSignal;   // la réserve notée ≥ visée + 2 : un vrai signal (l'erreur moyenne d'estimation est d'environ 1 rep)
   // Lot F, « 3 ou + vaut le seuil » (20/11/2026, MOTEUR §9.26 quater, décision d'Aurélien, I242) — LE HAUT DE LA GRILLE : la saisie plafonne à « 3 ou + »
   // (`reste_3_plus`) et le RPE à `min(3, 10 − RPE)` (`Palier.reserveDeSerie`) ; un test relie les trois. La case du haut est censurée à droite : quand le
   // seuil (visée + 2) dépasse la grille, la case du haut vaut le seuil.
@@ -1834,6 +1846,11 @@
     // des lignes de travail en Mix et en Hypertrophie SEULEMENT (jamais Lourd, Séries longues, ligne de test ou haute), AVANT le haut de la grille.
     var decalage = nombre(x.decalage);
     if (decalage !== null && decalage > 0 && role === 'ligne' && ZONES_DE_LA_MONTEE[z] === true) v += Math.floor(decalage);
+    // 19/12/2026 (pastille « 1 » de la grosse série, MOTEUR « Delta du 19/12/2026 ») : `grosse` (0 ou -1, `reserveDeLaGrosse`) s'ajoute, APRÈS la rampe, à la LIGNE DE TRAVAIL
+    // (`ligne`) d'un exercice passé en reculs : la grosse série un jour ordinaire. Jamais la ligne haute ni de test (trouver sa charge ne descend pas plus bas), ni une
+    // chauffe ou un recul (sans réserve). Un seul total, entre 0 et le haut de la grille ; le plancher de la barre et des populations protégées vient APRÈS (`reserveAffichee`).
+    var grosse = nombre(x.grosse);
+    if (grosse !== null && grosse < 0 && role === 'ligne') v -= Math.min(Math.floor(-grosse), PRUDENCE.reserve.grosseDeMoins);
     return Math.min(PRUDENCE.reserve.grilleMax, Math.max(0, v));
   }
   var ZONES_DE_LA_MONTEE = { mix: true, hypertrophie: true };
@@ -1891,7 +1908,7 @@
   function reserveAffichee(o) {
     var x = o || {};
     // 18/12/2026 — la reprise longue reste au plancher, sans rampe : son estimation (`repriseAuBasDeZone`, I205) ne lit aucun décalage.
-    var t = reserveVisee(x.repriseLongue === true && x.decalage ? Object.assign({}, x, { decalage: 0 }) : x);
+    var t = reserveVisee(x.repriseLongue === true && (x.decalage || x.grosse) ? Object.assign({}, x, { decalage: 0, grosse: 0 }) : x);
     if (t === null) return t;
     if (x.protegee === true && (x.role === 'test' || x.role === 'haut')) return null;
     return plancherDeReserve(t, x.protegee === true || x.repriseLongue === true, x.famille);
@@ -2210,20 +2227,20 @@
   // Zéro rep à une charge = le maximum du jour est sous cette charge. Une séance dont TOUTES les séries lues sont à 0 rep (`zero`,
   // posé par `contratDe`) ne vote plus pour rien : elle devient une présence neutre (le rythme, §7.6), et `base` est la consigne que
   // le coach aurait donnée sans elle. Quand la séance de zéro est la plus récente (et n'est pas allégée), la consigne devient
-  // `zero_rep` : la ligne de `base`, mais plus légère — au plus bas de trois bornes : le cran le plus proche de 95 % (`BORD_VAGUE`, la
+  // `zero_rep` : la ligne de `base`, mais plus légère — au plus bas de trois bornes : le cran le plus proche de 95 % (`RECUL_PART`, la
   // constante de la vague de bord) de la plus légère charge échouée, la charge que `base` aurait demandée, et le palier tenu ; jamais
   // sous le plus petit cran du matériel (sinon `silence/zero_plancher`). Pas de ligne haute, pas de test, aucune zone (le zéro n'en
   // déduit pas). Jamais pour le poids du corps, une aide ni un élastique (le drapeau n'y est pas posé / `base` est rendue).
   // La première séance de l'exercice, toute à zéro : le calage recommence (`silence/premiere_fois`, avec `fondement.zeroRep` : ni la
   // charge de départ de la routine, ni la charge habituelle déjà déclarée ne la redonnent).
-  // PR 4b (R-A, MOTEUR §9.42 bis) — UNE SEULE DESCENTE `D` après un zéro : le cran sous `Ch` le plus proche de 95 % (`BORD_VAGUE`) de `Ch`, au moins
+  // PR 4b (R-A, MOTEUR §9.42 bis) — UNE SEULE DESCENTE `D` après un zéro : le cran sous `Ch` le plus proche de 95 % (`RECUL_PART`) de `Ch`, au moins
   // un cran sous elle, jamais sous `plancher` (`null` : rien de plus léger). `voisineFn(charge, sens)` est la grille de l'appelant : la règle B
   // (`consigneApresUnZero`, historique de l'exercice), le calage (`bornerLeCalage`, grille de la salle) et, plus loin, la réaction en séance.
   function descenteApresUnZero(Ch, voisineFn, plancher) {
     return cranSousProcheDe(function (depuis, sens) {
       var r = voisineFn(depuis, sens);
       return sens < 0 && r !== null && plancher !== null && plancher !== undefined && r < plancher - 1e-9 ? null : r;
-    }, Ch, Ch * BORD_VAGUE);
+    }, Ch, Ch * RECUL_PART);
   }
   // La MÊME descente pour B, pour la réaction en séance (`contexteReaction.descenteDe`) : la grille de l'exercice (crans connus, salle en vigueur sur `P`, le
   // palier ; sinon sur la charge elle-même), jamais sous le plus petit cran du matériel (`plancherDuCalage`).
@@ -3221,7 +3238,7 @@
       // Trois séances de suite sans monter au-dessus du meilleur : on repart du cran le plus proche de P × 0,95, au plus
       // bas le cran en dessous.
       if (sans >= BORD_SEANCES_SANS_MONTER) {
-        var cur = cranSousProcheDe(voisine, P, P * BORD_VAGUE);
+        var cur = cranSousProcheDe(voisine, P, P * RECUL_PART);
         if (cur === null) cur = P;
         return fin('bord_vague', ligneDe(cur, vise), { bord: { charge: P, reps: niv, depuis: sans, vers: cur } });
       }
@@ -3240,13 +3257,15 @@
       var derniere = L.retenues && L.retenues.length ? L.retenues[L.retenues.length - 1] : null;
       if (derniere !== null && A.length && A[A.length - 1] === derniere && effortViseEligible(P)) {
         var Rb = Palier().reserveDeSerie(derniere);
-        var Vb = plancherDeReserve(reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage }), protegee, famille);
+        var gB = grosseDuCalcul(opt);   // 19/12/2026 — la pastille « 1 » : la même visée de moins qu'à la consigne de la zone
+        var Vb = plancherDeReserve(reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee, famille);
         // I252 (20/11/2026) — la capacité tenue : les reps SAISIES + la réserve atteignent les reps que visait la consigne reçue (`visees`, sinon le niveau) + la
         // visée affichée : aucune garde, la règle monte.
         if (Rb !== null && Vb !== null && Rb < Vb && !debutant && !precedenteAuHautSansMarge(precedente, P, vise, Vb) &&
             !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {
           // I252 (C3) — ce que la garde a lu, pour que `verifierCapacite` la relise : les reps visées, la visée, l'exclusion qui la maintient.
           var capB = { vise: visees !== null ? visees : vise, visee: Vb };
+          if (gB < 0) capB.grosse = gB;
           var excluB = horsCapacite(rk, L);
           if (excluB !== null && excluB !== 'protegee' && capaciteTenue({ reps: Palier().repsComptees(derniere), reserve: Rb, vise: capB.vise, visee: Vb })) capB.horsCapacite = excluB;
           return fin('bord_garde', ligneDe(P, vise), { bord: { charge: P, reps: nombre(derniere.reps), reserve: Rb, capacite: capB } });
@@ -3367,9 +3386,7 @@
       var nivPrec = APrec.length ? niveauValide(APrec) : null;
       var cDessous = voisine(P, -1);
       if (nivPrec !== null && nivPrec < hi && cDessous !== null && cDessous < P) {
-        var cible5 = P * (1 - RECUL_APRES_DEUX_ECHECS);
-        var cRecul = cDessous, cSuivant = voisine(cRecul, -1);
-        while (cSuivant !== null && cSuivant < cRecul && Math.abs(cSuivant - cible5) < Math.abs(cRecul - cible5)) { cRecul = cSuivant; cSuivant = voisine(cRecul, -1); }
+        var cRecul = cranSousProcheDe(voisine, P, P * RECUL_PART);   // 5 % (convention [K] ; Starting Strength), au cran : la même mesure que la vague de bord
         return rendre('progression', ligneDe(cRecul, cible(hi)), null, { reculApresDeuxEchecs: { depuis: P, vers: cRecul } });
       }
     }
@@ -3510,7 +3527,8 @@
       // 18/12/2026 — LA VISÉE DE LA SÉANCE LUE, pas celle d'aujourd'hui : sous la rampe (`opt.montee`), la réserve notée de la dernière séance se compare à la
       // réserve qu'ELLE visait (son décalage, à sa date), sinon une réserve « sur la cible » d'une semaine haute passerait pour « facile » une semaine plus bas.
       var decN = decalageDEffort(monteeDuCalcul(opt), L.debut, zone.cle);
-      var VnT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage, decalage: decN });
+      var gN = grosseDuCalcul(opt);   // 19/12/2026 — la pastille « 1 » de l'exercice : la même visée de moins, pour toutes les séances lues
+      var VnT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage, decalage: decN, grosse: gN });
       // PR 4a — `Vn` : la visée AFFICHÉE (la table relevée au plancher pour la population protégée) ; `VnT` : la table, qui seule déclenche le test.
       // Lot F, A1 (I241) — et au plancher de la barre (`famille`). `viseeTable` s'écrit dès que l'affichée diffère de la table (I57, I64).
       var Vn = plancherDeReserve(VnT, protegee, famille);
@@ -3519,6 +3537,7 @@
         if (reserveAtteintLeSeuil(Rn, VnT, { reglage: reglage })) {
           effortVise = { effet: 'test', charge: P, reps: nombre(derniereRetenue.reps), reserve: Rn, visee: Vn };
           if (decN > 0) effortVise.decalage = decN;
+          if (gN < 0) effortVise.grosse = gN;
           if (Vn !== VnT) effortVise.viseeTable = VnT;
           if (protegee) { effortVise.viseeTable = VnT; effortVise.protegee = true; }
         } else if (Rn < Vn && !debutant &&
@@ -3530,6 +3549,7 @@
           var pbC = plancherDeBarre(famille);
           if (pbC !== null && VnT !== null && pbC > VnT) capacite.barre = pbC;
           if (decN > 0) capacite.decalage = decN;
+          if (gN < 0) capacite.grosse = gN;
         } else if (Rn < Vn && !debutant) {
           // 169 — LA SORTIE : la garde ne dure qu'une séance au haut de la zone. Si la séance d'avant, à la même charge,
           // finissait déjà au haut avec R < V, la garde a déjà eu lieu : le coach pose le test, quelle que soit la réserve.
@@ -3538,6 +3558,7 @@
                          auHaut: repsN >= hi, deja: deja };
           if (deja) effortVise.sortie = true;
           if (decN > 0) effortVise.decalage = decN;
+          if (gN < 0) effortVise.grosse = gN;
           if (Vn !== VnT) effortVise.viseeTable = VnT;
           if (protegee) { effortVise.viseeTable = VnT; effortVise.protegee = true; }
           // I252 — une garde que seule une exclusion maintient (après un zéro, reprise longue) le dit : I252 relit l'exclusion, pas le verdict.
@@ -3660,7 +3681,7 @@
     // sur sa dernière série de travail, toutes les séries faites au haut de la zone, passe à la charge d'un cran : la ligne monte, sans le test d'une série (Rippetoe : un cran par séance ;
     // Morgan / Helms : jamais à l'échec). Un seul cran (décision 142), même au-dessus de 10 % (un cran sur une barre à vide est +12,5 % : le plus petit pas possible n'est pas un saut) ; sans réserve notée, rien ne change (le test habituel).
     var reserveGardee = derniereRetenue !== null && A.length && A[A.length - 1] === derniereRetenue ? Palier().reserveDeSerie(derniereRetenue) : null;
-    if (prudence.parSeance === true && reserveGardee !== null && reserveGardee >= RESERVE_PAR_SEANCE && niv !== null && niv >= hi && saut !== null && saut === c1 && preuveRetenue === null && !aide) {
+    if (prudence.parSeance === true && reserveGardee !== null && reserveGardee >= PRUDENCE.reserve.parSeance && niv !== null && niv >= hi && saut !== null && saut === c1 && preuveRetenue === null && !aide) {
       plusTest.parSeance = { reserve: reserveGardee };
       return rendre('progression', ligneDe(c1, vise), null, plusTest);
     }
@@ -5581,7 +5602,7 @@
     if (z.bornee === true) {
       d = 'Je reviens à ' + depart + (memeCharge(nombre(z.vers), nombre(palier)) ? ', ta charge de travail' : ', ce que je te demandais avant') + '. ';
     } else {
-      d = 'Je repars du cran le plus proche de ' + nombreFr(Math.round(BORD_VAGUE * 100), regle('constante')) + INSECABLE + '% de cette charge' + DEUX_POINTS + depart + '. ';
+      d = 'Je repars du cran le plus proche de ' + nombreFr(Math.round(RECUL_PART * 100), regle('constante')) + INSECABLE + '% de cette charge' + DEUX_POINTS + depart + '. ';
     }
     return debut + d + 'Je remonte dès que les reps passent.';
   }
@@ -6534,7 +6555,7 @@
     // 174 — la marche « alléger » en cours : la feuille dit ce que la ligne fait, pas « une rep de plus ».
     if (c.alleger) {
       var ga = grisAlleger(c.alleger);
-      return ga.charAt(0).toUpperCase() + ga.slice(1) + '. La fatigue redescend, la charge remontera.';
+      return ga.charAt(0).toUpperCase() + ga.slice(1) + '.';
     }
     var e = etatBrutDuPourquoi(c, reglage);
     if (c.serieDePlus && e) {
@@ -6791,7 +6812,7 @@
         return f.plafondZero ? pourquoiDeLaTenueApresZero(f.plafondZero, c) : '';
       case 'bord_vague':
         return !f.bord ? '' : phraseDeBord(c.etat, f.bord) + ' ' + motsDeSeances(BORD_SEANCES_SANS_MONTER) + ' sans passer au-dessus de ton meilleur : je baisse d\'environ ' +
-          nombreFr(Math.round((1 - BORD_VAGUE) * 100), regle('constante')) + INSECABLE + '%.';
+          nombreFr(Math.round((1 - RECUL_PART) * 100), regle('constante')) + INSECABLE + '%.';
     }
     return '';
   }
@@ -8163,7 +8184,7 @@
   // polyarticulaire à la barre (la liste des équipements des grands, une seule) ; « poly » = les autres polyarticulaires (le poids du corps, les machines
   // lourdes) ; « isolation ». Un exercice sans muscle au catalogue n'a aucune famille : aucun conseil.
   // La garde « Normal » d'une routine (convention) : celle des repos par défaut d'une routine créée (`Routines.reposParDefaut`) ET de l'estimation de durée.
-  var GARDE_DE_ROUTINE = 2;
+  var GARDE_DE_ROUTINE = PRUDENCE.reserve.deRoutine;
   var REPOS_FAMILLES = ['grand', 'poly', 'isolation'];
   var REPOS_P_COURT = 6, REPOS_P_LONG = 12;                      // P ≤ 6 · 7 à 12 · ≥ 13 (convention)
   var TABLE_DE_REPOS = Object.freeze({ grand: [180, 150, 150], poly: [150, 120, 120], isolation: [120, 90, 90] });
@@ -9332,7 +9353,7 @@
       if (reponses && reponses[k]) return;
       var p = liste[0].proposition;
       sortie = {
-        bloc: b.id, titre: p.titre, phrase: p.phrase, detail: p.detail, aucunGain: p.aucunGain, reco: p.reco,
+        bloc: b.id, titre: p.titre, phrase: p.phrase, detail: p.detail, aucunGain: p.aucunGain, reco: p.reco, pastilles: (liste.filter(function (c) { return c.proposition.pastilles; })[0] || { proposition: {} }).proposition.pastilles || null,   // une seule paire pour la carte : celle du 1er exercice où le choix change quelque chose (le soulevé à plancher 2 n'en offre pas), les autres suivent la même pastille
         candidats: liste.map(function (c) { return { slug: c.slug, nom: c.nom, routine_id: c.routine_id, phrase: c.proposition.phrase, repsReculs: c.proposition.repsReculs }; }),
         oui: liste.length === 1 ? 'Oui, sur ' + String(liste[0].nom || 'cet exercice').toLowerCase() : 'Oui, sur ces ' + liste.length + ' exercices',
         choisir: liste.length > 1 ? 'Choisir les exercices' : null,
@@ -9353,6 +9374,22 @@
   var RECO_RECULS = {
     conseille: 'Pour ton objectif, c’est un choix courant : sur une ou deux barres par séance, le reste en séries égales.'
   };
+  // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les charges estimées des reculs ») — LES MOTS DE LA CARTE « POURQUOI CES CHARGES ? » : les charges des
+  // séries plus légères qui restent à faire sont une ESTIMATION tant qu'aucun recul fait n'a mesuré ; le plan décide quelles lignes (`estimee`) et passe
+  // leur nombre `n`, le moteur écrit TOUS les mots (signe, mot de la ligne, titre, phrases, geste). Aucun chiffre de charge ici (ils viennent du plan).
+  function chargesEstimeesDesReculs(n) {
+    var k = Math.floor(Number(n));
+    if (!(k >= 1)) return null;
+    var mots = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
+    var nb = k <= 6 ? mots[k] : String(k);
+    return {
+      signe: '\u2248', mot: 'estim\u00e9', titre: 'Pourquoi ces charges\u00a0?',
+      texte: (k === 1 ? 'Cette charge est une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je la corrige avec ce que tu as fait.'
+        : 'Ces ' + nb + ' charges sont une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je les corrige avec ce que tu as fait.'),
+      doux: 'Pas de s\u00e9rie lourde \u00e0 faire\u00a0? ' + (k === 1 ? 'Cette ligne devient une s\u00e9rie \u00e9gale.' : 'Ces ' + nb + ' lignes deviennent des s\u00e9ries \u00e9gales.'),
+      bouton: 'Revenir \u00e0 des s\u00e9ries \u00e9gales'
+    };
+  }
   function zoneDesReps(reps) {
     var n = nombre(reps);
     if (n === null) return -1;
@@ -9372,7 +9409,8 @@
     if (reculs.length) {
       return Object.assign(base, { etat: 'en_place', series: travail.length + reculs.length, reculs: reculs.length,
         phrase: 'Ici : ' + travail.length + (travail.length > 1 ? ' séries' : ' série') + ' lourde' + (travail.length > 1 ? 's' : '') + ', puis ' + reculs.length + (reculs.length > 1 ? ' séries plus légères.' : ' série plus légère.'),
-        oui: null, retour: 'Revenir à ' + (travail.length + reculs.length) + ' séries égales' });
+        oui: null, retour: 'Revenir à ' + (travail.length + reculs.length) + ' séries égales',
+        pastilles: (function () { var ze = zoneDesReps(travail.length ? travail[0].reps : null); return ze < 0 ? null : pastillesDeReserve({ zone: ZONES[ze].cle, famille: x.famille, menager: x.menager === true, choisie: x.choisie }); })() });
     }
     if (travail.length < 3) return null;
     var i = zoneDesReps(travail[0].reps);
@@ -9384,7 +9422,69 @@
       repsReculs: repsR, reserve: reserve,
       phrase: (x.nom ? 'Sur ' + x.nom + ' : ' : '') + '1 série lourde de ' + nombre(travail[0].reps) + ', puis ' + nbR + ' séries de ' + repsR + ' reps avec moins de charge.',
       detail: 'Tu gardes le même nombre de séries et tu fais plus de répétitions au même effort.',
-      oui: 'Oui, passer en séries plus légères', non: 'Garder ' + travail.length + ' séries égales' });
+      oui: 'Oui, passer en séries plus légères', non: 'Garder ' + travail.length + ' séries égales',
+      pastilles: pastillesDeReserve({ zone: ZONES[i].cle, famille: x.famille, menager: x.menager === true, choisie: x.choisie }) });
+  }
+
+  // 19/12/2026 (décision d'Aurélien, MOTEUR « Delta du 19/12/2026 — les pastilles de réserve de la grosse série ») — « TA GROSSE SÉRIE, AVEC COMBIEN EN RÉSERVE ? ».
+  // DEUX pastilles, « 2 » (le défaut : la visée d'ordinaire de la ligne de travail, rien ne change) et « 1 » (UNE réserve de moins sur la grosse série d'un exercice passé
+  // en reculs : plus près de l'échec). Le nombre est celui que la personne LIT à l'écran : la réserve visée AFFICHÉE de la grosse série (`reserveAffichee`, rôle `ligne`).
+  // Quatre fonctions pures, aucune écriture :
+  //   `reserveChoisieDeLExercice(slug, reponses, blocs, jour)`  la pastille d'un exercice (1 ou 2) : sa clé propre (menu ⋯), sinon la réponse du bloc (carte), sinon 2 ;
+  //   `reserveDeLaGrosse(choix, o)`  le « de moins » (0 ou -1) que `reserveVisee` ajoute (`o.grosse`) : 0 sans reculs, 0 pour la population protégée (déjà au plancher 2) ;
+  //   `pastillesDeReserve(o)`  la vue des pastilles (les mots, la reco du coach selon le profil, les valeurs AFFICHÉES) ; `null` si les deux choix donneraient la même valeur ;
+  //   `cleDeReserveGrosse(slug)`  la clé de l'exercice dans `cartes_semaine`.
+  // Le choix s'écrit dans la réponse de la carte (`reculs_<bloc>.reserve`) ou, depuis le menu ⋯ d'une barre (une routine n'a pas de bloc), sous `reserve_grosse_<slug>`
+  // = { r: 1 | 2, le } : jamais une colonne de plus (`cartes_semaine` est déjà le magasin des réponses aux cartes).
+  var PREFIXE_RESERVE_GROSSE = 'reserve_grosse_';
+  var PASTILLES_DE_RESERVE = [1, 2];
+  var PASTILLE_PAR_DEFAUT = 2;   // la visée d'ordinaire : aucun écart
+  var QUESTION_DE_LA_GROSSE = 'Ta grosse série, avec combien en réserve ?';
+  function cleDeReserveGrosse(slug) { return typeof slug === 'string' && slug ? PREFIXE_RESERVE_GROSSE + slug : null; }
+  function pastilleValide(v) { return PASTILLES_DE_RESERVE.indexOf(v) >= 0 ? v : null; }
+  function reserveChoisieDeLExercice(slug, reponses, blocs, jour) {
+    var k = cleDeReserveGrosse(slug);
+    var r = reponses && typeof reponses === 'object' ? reponses : {};
+    if (k && r[k] && typeof r[k] === 'object' && pastilleValide(r[k].r) !== null) return r[k].r;
+    var sortie = PASTILLE_PAR_DEFAUT;
+    var j = jour ? numeroDuJour(jourCivil(jour)) : null;
+    (blocs || []).forEach(function (b) {
+      var kb = b && b.statut === BLOC_EN_COURS ? cleDeReculs(b) : null;
+      var rep = kb && r[kb] && typeof r[kb] === 'object' ? r[kb] : null;
+      var d = b ? numeroDuJour(jourCivil(b.debut)) : null;
+      if (!rep || rep.r !== 'oui' || pastilleValide(rep.reserve) === null || !Array.isArray(rep.exos) || rep.exos.indexOf(slug) < 0) return;
+      if (j !== null && d !== null && j < d) return;
+      sortie = rep.reserve;
+    });
+    return sortie;
+  }
+  // `o` : { aDesReculs (l'exercice a des reculs dans sa routine), protegee }. 0 sans reculs, 0 pour la population protégée, sinon -1 seulement pour la pastille « 1 ».
+  function reserveDeLaGrosse(choix, o) {
+    var x = o || {};
+    if (choix !== 1 || x.aDesReculs !== true || x.protegee === true) return 0;
+    return -PRUDENCE.reserve.grosseDeMoins;
+  }
+  // `o` : { zone (celle de la grosse série), famille (la clé de plancher de la barre), menager (« Me ménager »), choisie (1 ou 2) }. Les valeurs sont celles que le plan AFFICHE sur
+  // la grosse série un jour ordinaire (`reserveAffichee`, rôle `ligne`, avec et sans le « de moins » : le plancher de la barre est compris), jamais une table recopiée.
+  // `null` sans zone connue, ET quand les deux choix donnent la même valeur (soulevé à plancher 2 : une pastille morte n'est pas offerte).
+  function pastillesDeReserve(o) {
+    var x = o || {};
+    var z = typeof x.zone === 'string' ? x.zone : null;
+    var jour = z === null ? null : reserveAffichee({ zone: z, role: 'ligne', famille: x.famille || null });
+    if (jour === null) return null;
+    var moins = reserveAffichee({ zone: z, role: 'ligne', famille: x.famille || null, grosse: reserveDeLaGrosse(1, { aDesReculs: true, protegee: false }) });
+    if (moins === null || moins === jour) return null;
+    var choisie = pastilleValide(x.choisie) !== null ? x.choisie : PASTILLE_PAR_DEFAUT;
+    var valeurs = PASTILLES_DE_RESERVE.map(function (p) {
+      var v = p === 1 ? moins : jour;
+      return { choix: p, valeur: v, libelle: String(v), choisie: p === choisie };
+    });
+    var conseillee = PASTILLE_PAR_DEFAUT;   // défaut ET « Me ménager » : la plus haute (la visée d’ordinaire)
+    return { question: QUESTION_DE_LA_GROSSE, valeurs: valeurs, choisie: choisie, defaut: PASTILLE_PAR_DEFAUT, conseillee: conseillee,
+      reco: x.menager === true
+        ? 'Tu as choisi de te ménager : je te conseille ' + jour + ' en réserve sur la grosse série.'
+        : 'Pour ton profil, je vise ' + jour + ' en réserve sur la grosse série : c’est la visée d’ordinaire.',
+      detail: 'Avec « ' + moins + ' », tu t’arrêtes plus près de l’échec sur ta grosse série, et le coach vise une marge de moins sur ta charge.' };
   }
 
   // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc », recherche/reculs/EFFORT-PAR-SEMAINE-18-12.md) — L'OPTION « MONTER
@@ -9541,7 +9641,6 @@
   // mécanisme de la 193-1/193-5 (grosse série + reculs au max du jour). Par défaut : activé en Les deux, désactivé en Muscle. Le
   // SOULEVÉ DE TERRE reste en Mix (6-8) : des séries longues dégradent la technique et chargent le bas du dos (convention de kinés et de
   // coachs, dite comme telle). Les accessoires gardent leur zone. Pur : une fonction, lue par `zonesPosees`, l'écran et I114.
-  var GROSSE_SERIE_GARDE = 1;
   function grosseSerieParDefaut(objectif) { return Modele().specialiteDe(objectif).blocs.grosseParDefaut; }
   // La structure qu'un bloc donne à UN exercice de famille `famille` (`null` : pas une barre). `{ zone, grosse, zoneGrosse, garde }` ;
   // `zone: null` : le bloc ne pose rien (l'exercice garde la sienne).
@@ -9554,7 +9653,7 @@
     if (classe === 'souleve') return { zone: 'mix', grosse: false, zoneGrosse: null, garde: null };
     var grosse = bloc.grosse_serie === true && (classe === 'squat' || classe === 'couche');
     // La grosse série gardée : la consigne de l'exercice est celle du LOURD (3-5, garde 1) ; ses reculs (193-1/193-5) font les reps du bloc.
-    if (grosse) return { zone: 'lourd', grosse: true, zoneGrosse: 'lourd', garde: GROSSE_SERIE_GARDE, zoneReculs: ZONE_HYPERTROPHIE };
+    if (grosse) return { zone: 'lourd', grosse: true, zoneGrosse: 'lourd', garde: reserveAffichee({ zone: 'lourd', role: 'ligne' }), zoneReculs: ZONE_HYPERTROPHIE };
     return { zone: ZONE_HYPERTROPHIE, grosse: false, zoneGrosse: null, garde: null };
   }
   // La structure du bloc EN COURS qui porte `slug` au jour `jour` (`famille` : sa barre, ou `null`), ou `null`. Un bloc qui n'a pas commencé,
@@ -10567,12 +10666,11 @@
   //
   // Les crans (`cran`, `cinq`) se lisent sur l'historique : `consigneDExercice` les fige avec la consigne, comme le repli.
   // Le 3e déclenchement : 3 × N (compteur 12 au seuil de 4) ; `compteur.pas`, le seuil de l'exercice (09/12/2026, déc. 162).
-  var ALLEGER_PART = 0.95;
   function crans(seances, avant, palier, equipement, salle) {
     var P = nombre(palier);
     if (P === null || P <= 0) return null;
     var voisineFn = function (charge, sens) { return voisineSalleComprise(seances, avant, charge, equipement, sens, salle || null); };
-    return { cran: voisineFn(P, -1), cinq: cranSousProcheDe(voisineFn, P, P * ALLEGER_PART) };
+    return { cran: voisineFn(P, -1), cinq: cranSousProcheDe(voisineFn, P, P * RECUL_PART) };
   }
   function allegerForce(zone) { var z = zoneParCle(zone); return z !== null && z.haut <= 5; }
   // La proposition : `{ mode, routine, series, charge, vise }` ou `null` (le silence). `env` : `{ cran, cinq }` figés avec
@@ -10636,24 +10734,23 @@
     };
   }
   // « Une série de plus, puis la dégressive, n'ont rien changé. On allège : 2 séries au lieu de 3, sans dégressive, même
-  // charge. La fatigue redescend, la charge remontera. » `avant` : `{ serie, degressive }`, les marches déjà proposées.
+  // charge. » `avant` : `{ serie, degressive }`, les marches déjà proposées.
   function detailAlleger(prop, avant, palier) {
     if (!prop) return null;
     var a = avant || {};
     var debut = a.serie && a.degressive ? 'Une série de plus, puis la dégressive, n\'ont rien changé.'
       : a.serie ? 'Une série de plus n\'a rien changé.' : a.degressive ? 'La dégressive n\'a rien changé.'
       : 'Rien n\'a changé depuis le début de ce blocage.';
-    var fin = ' La fatigue redescend, la charge remontera.';
     if (prop.mode === 'serie') {
       return debut + ' On allège : ' + Modele().nombre(prop.series) + ' séries au lieu de ' + Modele().nombre(prop.routine) +
-        ', sans dégressive, même charge.' + fin;
+        ', sans dégressive, même charge.';
     }
     if (prop.mode === 'cran') {
       return debut + ' On allège : un cran plus bas, ' + Modele().chargeFois(prop.charge, prop.vise) +
-        ' (le bas de ta zone), sans dégressive.' + fin;
+        ' (le bas de ta zone), sans dégressive.';
     }
     return debut + ' On allège : ' + Modele().charge(prop.charge) + ' au lieu de ' + Modele().charge(palier) +
-      ', environ 5 % de moins, mêmes séries, sans dégressive.' + fin;
+      ', environ 5 % de moins, mêmes séries, sans dégressive.';
   }
   // ══ 174 (3/3, décidé le 26/10/2026) — SOUS 3 REPS, SIX SÉANCES SANS MONTER : LA ZONE 3-5 EST PROPOSÉE ══════════
   //
@@ -11591,27 +11688,18 @@
   //     faire. SEULE la première montée depuis le plus petit cran (la barre vide n'est pas une charge de travail) n'est pas
   //     comptée en pourcentage : deux crans au plus. Le plafond ne vise que les sauts de PLUSIEURS crans : un seul cran (le plus petit pas du matériel) reste toujours permis, la montée à deux crans est ramenée à ce qui tient sous le plafond, jamais sous un cran.
   var CALAGE_REPS_DEFAUT = 10, CALAGE_REPS_APPROCHE = 5;
-  var CALAGE_RESERVE = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3 };
   var CALAGE_ROLE_APPROCHE = 'approche', CALAGE_ROLE_DEPART = 'depart',
       CALAGE_ROLE_MONTEE = 'montee', CALAGE_ROLE_HABITUELLE = 'habituelle';
 
   function cranDuCalage(equipement, salle, charge) {
-    var l = chargesDeLaSalle(salle);
-    if (l.length) {
-      for (var i = 0; i < l.length; i++) if (l[i] > charge + 1e-9) return l[i];
-      return null;                                           // la salle n'a rien de plus lourd
-    }
+    if (chargesDeLaSalle(salle).length) return voisineDeLaSalle(salle, charge, 1);   // la salle n'a rien de plus lourd : `null` (UNE lecture du cran de la salle)
     var pas = repliDe(equipement, charge, 1);
     return pas === null || pas === undefined ? null : Math.round((charge + pas) * 100) / 100;
   }
   // PR 3 (B5-03, MOTEUR §9.42.4) — le cran du calage STRICTEMENT SOUS une charge : le symétrique de `cranDuCalage`. `null` quand la salle (ou le
   // repli du matériel) n'a rien de plus léger. Même source de crans que la montée : jamais un pas recopié.
   function cranDuCalageEnDessous(equipement, salle, charge) {
-    var l = chargesDeLaSalle(salle);
-    if (l.length) {
-      for (var i = l.length - 1; i >= 0; i--) if (l[i] < charge - 1e-9) return l[i];
-      return null;
-    }
+    if (chargesDeLaSalle(salle).length) return voisineDeLaSalle(salle, charge, -1);
     var pas = repliDe(equipement, charge, -1);
     if (pas === null || pas === undefined) return null;
     var c = Math.round((charge - pas) * 100) / 100;
@@ -11745,17 +11833,17 @@
     }
     var derniere = faites[k - 1];
     var charge = nombre(derniere.charge);
-    var reserve = derniere.ressenti && Object.prototype.hasOwnProperty.call(CALAGE_RESERVE, derniere.ressenti)
-      ? CALAGE_RESERVE[derniere.ressenti] : null;
+    // la réserve d'une réponse « il m'en restait N » : la lecture de partout (`Palier.reserveDeSerie`), jamais une table de plus.
+    var reserve = derniere.ressenti ? Palier().reserveDeSerie({ ressenti: derniere.ressenti }) : null;
     r.question = !derniere.chauffe && reserve === null;
     if (debutant) {
       // La recherche du débutant : un saut franc tant que la réserve est grande ; la progression d'une séance à l'autre garde « un cran à la fois ».
       var repsFaites = nombre(derniere.reps), m;
       if (derniere.chauffe) { m = sautDeRecherche(o, charge); r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: 'en_montant', crans: m.crans, depuis: charge, precedente: m.precedente }; return bornerLeCalage(o, r, borne); }
       var pq;
-      if (reserve !== null && reserve >= 3 && repsFaites !== null && repsFaites < n) { m = { charge: charge, crans: 0, precedente: charge }; pq = 'tenue'; }
-      else if (reserve !== null && reserve >= 3) { m = sautDeRecherche(o, charge); pq = 'facile'; }
-      else if (reserve === 2) { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
+      if (reserve !== null && reserve >= PRUDENCE.reserve.grilleMax && repsFaites !== null && repsFaites < n) { m = { charge: charge, crans: 0, precedente: charge }; pq = 'tenue'; }
+      else if (reserve !== null && reserve >= PRUDENCE.reserve.grilleMax) { m = sautDeRecherche(o, charge); pq = 'facile'; }
+      else if (reserve === PRUDENCE.reserve.calageUnCran) { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
       else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null ? 'sans_reponse' : 'tenue'; }
       r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente };
       return bornerLeCalage(o, r, borne);
@@ -11763,7 +11851,7 @@
     var crans, pourquoi;
     if (derniere.chauffe) { crans = 2; pourquoi = 'en_montant'; }          // les approches montent ; leur réserve n'est pas demandée
     else {
-      crans = reserve === null ? 0 : reserve >= 3 ? 2 : reserve === 2 ? 1 : 0;
+      crans = reserve === null ? 0 : reserve >= PRUDENCE.reserve.grilleMax ? 2 : reserve === PRUDENCE.reserve.calageUnCran ? 1 : 0;
       // 191 — UN CRAN À LA FOIS (tout débutant, décision 142) : « 3 ou plus » monte d'un cran, pas de deux.
       var cranVoulu = crans;
       if (prudence.unCran && crans > 1) crans = 1;
@@ -11806,14 +11894,19 @@
     if (s) {
       if (s.pourquoi === 'plancher') pourquoi = c.equipement === 'barre' ? 'Commence à la barre vide.' : 'Commence au plus petit cran.';
       else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
-      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
+      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.'
+        // 18/12/2026 — la réponse a une conséquence VISIBLE (la recherche du débutant) : la phrase dit ce qui l'a décidée.
+        + (c.recherche === 'large' ? ' Tu avais dit « 3 ou + ».' : '');
       else if (s.pourquoi === 'facile_un_cran') pourquoi = 'Facile : je monte d’un cran. ' + PHRASE_UN_CRAN;
       else if (s.pourquoi === 'un_cran') pourquoi = 'Il t’en restait 2 : je monte d’un cran.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
       else if (s.pourquoi === 'tenue') pourquoi = 'Il t’en restait peu : je garde cette charge.';
       else if (s.pourquoi === 'sans_reponse') pourquoi = 'Sans ta réponse, je garde cette charge.';
     }
-    return { titre: 'On trouve ta charge', consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi };
+    // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
+    return { titre: 'On trouve ta charge', consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
+      explication: 'Je règle la charge de la série suivante sur ta réponse. Plus il t’en restait, plus je monte.',
+      zero: '0 = tu n’aurais pas pu en faire une de plus, même en forçant.' };
   }
 
   // ══ §9.10 (53-1) — LE REPORT DE CHARGE AU CHANGEMENT DE ZONE ══════════════
@@ -15093,7 +15186,6 @@
       charge: baisse ? { action: 'baisse', kg: kgBaisse } : { action: 'garde', kg: charge },
       garde: zeroCorps ? null : garde, fourchette: fourchette, leviers: leviers, recale: premiere && !zeroCorps, zero: zeroCorps ? true : undefined,
       approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0,
-      seche: c.seche === true,
       autreSalle: c.autreSalle === true
     });
   }
@@ -15230,14 +15322,12 @@
     // 19/11/2026 (I236) — une série à 0 rep (poids du corps, lest, aide) : « 0 au lieu de 8. », ni charge, ni « garde », ni fourchette.
     if (d.zero === true) {
       var z0 = rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
-      if (d.seche) z0 += ' En sèche, c’est attendu.';
       if (d.autreSalle) z0 += ' Autre salle que d’habitude.';
       return z0;
     }
     var s = d.cas === 'M' ? 'Pile sur la cible, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
     s += d.charge.action === 'baisse' ? ' On passe à ' + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
     s += rateClauseGarde(d.garde) + ', ' + rateEntre(d.fourchette) + '.';
-    if (d.seche) s += ' En sèche, c’est attendu.';
     if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;
   }
@@ -15763,8 +15853,15 @@
     invitationDeReculs: invitationDeReculs,
     cleDeReculs: cleDeReculs,
     propositionDeReculs: propositionDeReculs,
+    chargesEstimeesDesReculs: chargesEstimeesDesReculs,
+    cleDeReserveGrosse: cleDeReserveGrosse,
+    reserveChoisieDeLExercice: reserveChoisieDeLExercice,
+    reserveDeLaGrosse: reserveDeLaGrosse,
+    pastillesDeReserve: pastillesDeReserve,
     decalageDEffort: decalageDEffort,
     AMPLEUR_DE_LA_MONTEE: PRUDENCE.reserve.monteeAuFilDuBloc,
+    RESERVE_DE_LA_GROSSE: -PRUDENCE.reserve.grosseDeMoins,
+    PASTILLE_PAR_DEFAUT_DE_LA_GROSSE: PASTILLE_PAR_DEFAUT,
     monteeDuProfil: monteeDuProfil,
     invitationDEffort: invitationDEffort,
     effortAuFilDuBlocPossible: effortAuFilDuBlocPossible,

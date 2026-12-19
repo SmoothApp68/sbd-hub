@@ -50,7 +50,7 @@
  {
   "nom": "mu9 — le seuil « facile » de la réserve (V + 2 → V + 3)",
   "fichier": "moteur.js",
-  "ancien": "var RESERVE_ECART = 2;",
+  "ancien": "var RESERVE_ECART = PRUDENCE.reserve.ecartSignal;",
   "nouveau": "var RESERVE_ECART = 3;"
  },
  {

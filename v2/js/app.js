@@ -6844,9 +6844,12 @@
     var exo = seance.exercices[q.iExo];
     var s = exo && exo.series[q.iSerie];
     if (!s || s.id !== q.id || !Seance.partEnBase(s)) return null;
+    // 18/12/2026 — le plan dit si la question s'explique (`x.calage.explique`) ; les mots viennent du moteur.
+    var xq = planDeLExercice(q.iExo), kq = xq && xq.calage;
     return {
       cle: q.id,
       serie: Modele.serieFaite(s.charge_kg, s.reps),
+      explication: kq && kq.explique && kq.libelles ? { dit: kq.libelles.explication, zero: kq.libelles.zero } : null,
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
       // 259 — « Passer » : plus de question pour cette série (session), rien d'écrit.
@@ -8464,6 +8467,36 @@
   function monteeDuJour(instant) {
     return Moteur.monteeDuProfil(Moteur.blocsLusPourLaDecharge(local.blocs, profil), reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant));
   }
+  // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les pastilles de réserve de la grosse série ») — la pastille de chaque exercice des routines qui porte des reculs (1 = une réserve de moins, 2 = la visée d'ordinaire) :
+  // le plan et la consigne en tirent le MÊME « de moins » (`Moteur.reserveDeLaGrosse`, 0 pour la population protégée et sans reculs).
+  function reservesChoisiesDesGrosses() {
+    var sortie = {}, rep = reponsesDesCartes(), blocs = Moteur.blocsLusPourLaDecharge(local.blocs, profil), jour = Moteur.jourCivil(instantDuCalcul());
+    (routines || []).forEach(function (r) {
+      ((r && r.exercices) || []).forEach(function (x) {
+        if (!x || !x.exercise_slug || sortie[x.exercise_slug] !== undefined) return;
+        if (!(x.series || []).some(function (se) { return Modele.estRecul(se); })) return;
+        sortie[x.exercise_slug] = Moteur.reserveChoisieDeLExercice(x.exercise_slug, rep, blocs, jour);
+      });
+    });
+    return sortie;
+  }
+  function reserveDeLaGrosseDe(slug, instant) {
+    if (nombreDeReculs(slug) < 1) return 0;
+    var choix = Moteur.reserveChoisieDeLExercice(slug, reponsesDesCartes(), Moteur.blocsLusPourLaDecharge(local.blocs, profil), Moteur.jourCivil(instant));
+    var pop = populationDEffort(instant);
+    return Moteur.reserveDeLaGrosse(choix, { aDesReculs: true, protegee: Moteur.populationProtegee({ plus65: pop.plus65, debutant: pop.debutant, objectif: pop.objectif }) });
+  }
+  function pastillesDe(slug) {
+    return { menager: Profil.rythmeDe(profil) === 'prudent',
+             choisie: Moteur.reserveChoisieDeLExercice(slug, reponsesDesCartes(), Moteur.blocsLusPourLaDecharge(local.blocs, profil), Moteur.jourCivil(new Date())) };
+  }
+  async function poserReserveGrosse(slug, valeur) {
+    var cle = Moteur.cleDeReserveGrosse(slug);
+    if (!cle || (valeur !== 1 && valeur !== 2)) return;
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[cle] = { r: valeur, le: jourDuJour() };
+    await poserProfil({ cartes_semaine: toutes });
+  }
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
@@ -8506,6 +8539,8 @@
       reglage: Profil.rythmeDe(profil),
       // 18/12/2026 — la montée d'effort active, ou `null` (rien ne change) : voir `monteeDuJour`.
       montee: monteeDuJour(instant),
+      // 19/12/2026 — la pastille « 1 » de la grosse série d'un exercice en reculs (0 ou -1) : la même visée de moins que le plan.
+      reserveGrosse: reserveDeLaGrosseDe(slug, instant),
       // 228 (MOTEUR §19.2) — la GROSSE SÉRIE d'un bloc Hypertrophie : la consigne est celle d'UNE série lourde (le moteur ne relit
       // que la plus lourde série de travail de chaque séance), jamais l'escalier de plusieurs séries ; le Pourquoi dit le bloc.
       grosseSerie: (function () {
@@ -9417,7 +9452,7 @@
                    decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) },
                    // 18/12/2026 — « Monter l'effort au fil du bloc » : les réponses (`cartes_semaine`, `effort_<bloc>`) et la population ; le plan lit la montée, il ne relit rien.
                    effort: { reponses: reponsesDesCartes(), population: populationDEffort(instantDuCalcul()) },
-                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs() } },
+                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs(), choix: reservesChoisiesDesGrosses() } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
       suites: suites,
@@ -10333,7 +10368,7 @@
       (r.exercices || []).forEach(function (x) {
         if (!x || vus[x.exercise_slug]) return;
         var prop = Moteur.propositionDeReculs({ famille: Plan.cleDePlancherDe(index, x.exercise_slug), series: x.series, nom: Modele.nommer(index, x.exercise_slug),
-          objectif: profil.objectif, objectifsEntretien: profil.objectifs_entretien, debutant: debutant, plus65: plus65 });
+          objectif: profil.objectif, objectifsEntretien: profil.objectifs_entretien, debutant: debutant, plus65: plus65, menager: Profil.rythmeDe(profil) === 'prudent' });
         if (!prop || prop.etat !== 'propose') return;
         vus[x.exercise_slug] = true;
         sortie.push({ slug: x.exercise_slug, nom: Modele.nommer(index, x.exercise_slug), routine_id: r.id, proposition: prop });
@@ -10342,7 +10377,7 @@
     return sortie;
   }
   var reculsEnCours = false;
-  async function repondreReculs(choix, slugs) {
+  async function repondreReculs(choix, slugs, reserve) {
     if (!seance || enEdition() || reculsEnCours || (choix !== 'oui' && choix !== 'non')) return;
     var inv = (planActuel() || {}).invitationReculs;
     var cle = inv ? Moteur.cleDeReculs({ id: inv.bloc }) : null;
@@ -10357,6 +10392,8 @@
       }
       var toutes = Object.assign({}, reponsesDesCartes());
       toutes[cle] = { r: choix, le: jourDuJour(), exos: voulus.map(function (c) { return c.slug; }) };
+      // 19/12/2026 — la pastille de réserve de la grosse série (1 = une de moins, 2 = la visée d'ordinaire) ; « Non » n'en écrit aucune. Le moteur la lit (`Moteur.reserveChoisieDeLExercice`).
+      if (choix === 'oui') toutes[cle].reserve = reserve === 1 ? 1 : 2;
       await poserProfil({ cartes_semaine: toutes });
     } finally { reculsEnCours = false; }
     if (seance) rendreSeance();
@@ -10386,6 +10423,18 @@
     toutes[cle] = { r: choix, le: jourDuJour() };
     await poserProfil({ cartes_semaine: toutes });
     if (seance) rendreSeance();
+  }
+
+  // 19/12/2026 — « REVENIR À DES SÉRIES ÉGALES » depuis la carte « Pourquoi ces charges ? » : le même retour que le menu ⋯ de l'éditeur, sur la ROUTINE (le chemin des
+  // routines, la file) ET sur les séries de recul pas encore faites de la séance ; une série faite ne bouge jamais.
+  async function revenirAuxSeriesEgalesEnSeance(iExo) {
+    var exo = seance && seance.exercices ? seance.exercices[iExo] : null;
+    if (!exo || enEdition()) return;
+    var rt = routineDeLaSeance();
+    var voulues = rt ? Routines.seriesEgalesDansLaRoutine(rt, exo.exercise_slug) : null;
+    if (voulues) await poserRoutineVoulue(rt, voulues);
+    seance = Seance.reculsEnSeriesEgales(seance, iExo);
+    await apresGeste();
   }
 
   // 189 — « REVENIR À MES SÉRIES » : la décision s'annule par un geste visible, jamais en silence. La séance en cours garde les
@@ -11992,7 +12041,7 @@
       surSerieDeMoins: function () { repondreCarte(Moteur.REPONSE_SERIE_DE_MOINS); },
       serieDeMoins: planEsc ? planEsc.serieDeMoins : null,
       invitationReculs: planEsc ? planEsc.invitationReculs : null,
-      surReculs: function (choix, slugs) { repondreReculs(choix, slugs).catch(function (e) { console.warn('Séries plus légères non écrites :', texteErreur(e)); }); },
+      surReculs: function (choix, slugs, reserve) { repondreReculs(choix, slugs, reserve).catch(function (e) { console.warn('Séries plus légères non écrites :', texteErreur(e)); }); },
       invitation: planEsc ? planEsc.invitationDecharge : null,
       surDecharge: function (choix) { repondreDecharge(choix).catch(function (e) { console.warn('Décharge non écrite :', texteErreur(e)); }); },
       invitationEffort: planEsc ? planEsc.invitationEffort : null,
@@ -12132,6 +12181,16 @@
         var x = planDeLExercice(iExo), l = x && x.lignes ? x.lignes[iSerie] : null;
         return !!(l && l.type === 'recul');
       },
+      // 19/12/2026 — les charges ESTIMÉES des reculs : la ligne et la carte « Pourquoi ces charges ? » se lisent sur le plan (`lignes[i].estimee`, `reculs.estimees`).
+      reculEstime: function (iExo, iSerie) {
+        var x = planDeLExercice(iExo), l = x && x.lignes ? x.lignes[iSerie] : null;
+        return l && l.estimee === true && x.reculs && x.reculs.estimees ? { signe: x.reculs.estimees.signe, mot: x.reculs.estimees.mot } : null;
+      },
+      carteDesChargesEstimees: function (iExo) {
+        var x = planDeLExercice(iExo);
+        return x && x.reculs && x.reculs.estimees ? x.reculs.estimees : null;
+      },
+      surSeriesEgales: function (iExo) { revenirAuxSeriesEgalesEnSeance(iExo).catch(function (e) { console.warn('Séries égales non rétablies :', texteErreur(e)); }); },
       // 205 — la grande charge d'un exercice à la barre ouvre la feuille « Disques ».
       disquesPossibles: disquesPossibles,
       surDisques: function (iExo, charge) { ouvrirDisques(iExo, charge); },
@@ -15747,15 +15806,20 @@
     return Moteur.propositionDeReculs({
       famille: Plan.cleDePlancherDe(index, e.exercise_slug), series: e.series, nom: Modele.nommer(index, e.exercise_slug),
       objectif: profil && profil.objectif, objectifsEntretien: profil && profil.objectifs_entretien,
-      debutant: Profil.estDebutant(profil), plus65: Profil.plus65DuProfil(profil, new Date()) === true
+      debutant: Profil.estDebutant(profil), plus65: Profil.plus65DuProfil(profil, new Date()) === true,
+      // 19/12/2026 — les pastilles : « Me ménager » (la reco) et la pastille déjà choisie pour cet exercice.
+      menager: pastillesDe(e.exercise_slug).menager, choisie: pastillesDe(e.exercise_slug).choisie
     });
   }
   function ouvrirReculsDansLEditeur(i) {
     var prop = propositionDeRecul(i);
     if (!prop) return;
+    var slug = brouillon.exercices[i].exercise_slug;
     var pose = function (exo) { if (!exo) return; brouillon.exercices[i] = exo; fermerVoile(); renumeroterBrouillon(); };
+    var ecrire = function (c) { poserReserveGrosse(slug, c).catch(function (e) { console.warn('Réserve de la grosse série non écrite :', texteErreur(e)); }); };
     Rendu.rendreFeuilleReculs($('feuille-contenu'), Object.assign({}, prop, {
-      surOui: function () { pose(Routines.passerEnReculs(brouillon.exercices[i], prop.repsReculs)); },
+      surReserve: ecrire,
+      surOui: function (c) { ecrire(c === 1 ? 1 : 2); pose(Routines.passerEnReculs(brouillon.exercices[i], prop.repsReculs)); },
       surNon: function () { fermerVoile(); },
       surRetour: function () { pose(Routines.revenirAuxSeriesEgales(brouillon.exercices[i])); }
     }));

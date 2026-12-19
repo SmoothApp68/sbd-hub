@@ -4195,6 +4195,12 @@
       });
       noeud.appendChild(zoneTours);
     }
+    if (!vue.programme && typeof vue.carteDesChargesEstimees === 'function') {
+      bloc.exercices.forEach(function (x) {
+        var ce = vue.carteDesChargesEstimees(x._iExo);
+        if (ce) noeud.appendChild(carteChargesEstimees(ce, x._iExo, vue));
+      });
+    }
     noeud.appendChild(boutonsAjoutSerie(bloc, vue));
     return noeud;
   }
@@ -5049,6 +5055,9 @@
       cr.appendChild(el('p', 'ce-detail', ir.detail));
       cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
       if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
+      // 19/12/2026 — les pastilles de réserve de la grosse série (le moteur écrit les mots) ; « Oui » emporte la valeur cochée, « Non » n'en écrit aucune.
+      var reserveR = ir.pastilles ? ir.pastilles.choisie : 2;   // 2 = la visée d'ordinaire : aucun écart
+      if (ir.pastilles) cr.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
       var grR = el('div', 'ce-gestes');
       var liste = el('div', 'ce-reculs-liste');
       liste.hidden = true;
@@ -5064,7 +5073,7 @@
       var bOui = el('button', 'ce-alleger', ir.oui);
       bOui.type = 'button';
       bOui.addEventListener('click', function () {
-        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }));
+        v.surReculs('oui', cases.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }), reserveR);
       });
       grR.appendChild(bOui);
       if (ir.choisir) {
@@ -5751,7 +5760,14 @@
     if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^recul/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {
       motLigne = motLigne ? 'recul \u00b7 ' + motLigne : 'recul';
     }
-    if (motLigne) ligne.appendChild(el('div', 'etq-ligne etq' + (s.estTravail ? ' fond' : ''), motLigne));
+    // 19/12/2026 — une ligne de recul dont la charge est ESTIMÉE (le plan : `lignes[i].estimee`) le dit à droite ; le signe et le mot sont ceux du moteur.
+    var estime = !vue.programme && !s.faite && typeof vue.reculEstime === 'function' ? vue.reculEstime(iExo, iSerie) : null;
+    if (estime) {
+      var motEst = el('span', 'est-mot', estime.signe + '\u00a0' + estime.mot);
+      ligne.classList.add('recul-estime');
+      if (motLigne) { var etqEst = el('div', 'etq-ligne etq' + (s.estTravail ? ' fond' : ''), motLigne); etqEst.appendChild(motEst); ligne.appendChild(etqEst); }
+      else { var etqSeul = el('div', 'etq-ligne etq'); etqSeul.appendChild(motEst); ligne.appendChild(etqSeul); }
+    } else if (motLigne) ligne.appendChild(el('div', 'etq-ligne etq' + (s.estTravail ? ' fond' : ''), motLigne));
     ligne.appendChild(fond);
     brancherGlissement(ligne, function () { vue.surSupprimerSerie(iExo, iSerie); });
     return ligne;
@@ -5765,6 +5781,21 @@
     if (!bloc.superset) return etiquetteSerie(s.estTravail ? 'travail' : typeAffiche(s), s.tour);
     var e = s.estTravail ? null : ETIQUETTE_TYPE[typeAffiche(s)];
     return { texte: s.etiquette, classe: e ? e.classe : '' };
+  }
+
+  // 19/12/2026 — LA CARTE « POURQUOI CES CHARGES ? » sous les séries d'un exercice en reculs : les mots sont ceux du moteur (`c`), le bouton agit sur la routine
+  // et les séries pas encore faites (`vue.surSeriesEgales`), jamais sur une série faite.
+  function carteChargesEstimees(c, iExo, vue) {
+    var carte = el('div', 'carte-estimees');
+    carte.setAttribute('data-iexo', String(iExo));
+    carte.appendChild(el('div', 'carte-estimees-t', c.titre));
+    carte.appendChild(el('div', 'carte-estimees-p', c.texte));
+    carte.appendChild(el('div', 'carte-estimees-d', c.doux));
+    var b = el('button', 'carte-estimees-b', c.bouton);
+    b.type = 'button';
+    b.addEventListener('click', function () { vue.surSeriesEgales(iExo); });
+    carte.appendChild(b);
+    return carte;
   }
 
   // Un « + Série » PAR BRANCHE dans un superset : ajouter une série à A n'a rien
@@ -5927,7 +5958,7 @@
   var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3 ou +']];
   function questionDuRepos(cible, vue) {
     var ancien = cible.querySelector('.repos-q');
-    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') : null;
+    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') : null;
     if (ancien && ancien.getAttribute('data-cle') === cle) return ancien;
     if (!vue) return null;
     var q = el('div', 'repos-q');
@@ -5937,6 +5968,8 @@
     t.appendChild(el('b', '', vue.serie));
     t.appendChild(doc.createTextNode('. Il t’en restait combien ?'));
     q.appendChild(t);
+    // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : pourquoi on demande, et ce que veut dire « 0 » (le plan le dit, les mots viennent du moteur).
+    if (vue.explication) q.appendChild(el('p', 'repos-q-why', vue.explication.dit));
     var rang = el('div', 'repos-q-b');
     BOUTONS_RESERVE.forEach(function (r) {
       var b = el('button', vue.choisi === r[0] ? 'sel' : '', r[1]);
@@ -5953,6 +5986,7 @@
     passer.addEventListener('click', function () { if (typeof vue.surPasser === 'function') vue.surPasser(); });
     rang.appendChild(passer);
     q.appendChild(rang);
+    if (vue.explication) q.appendChild(el('p', 'repos-q-why repos-q-zero', vue.explication.zero));
     return q;
   }
 
@@ -6626,6 +6660,33 @@
   // surFermer }. La même table de zones que la feuille de zone : aucune seconde liste.
   // 18/12/2026 (maquette validée, écran 1) — LA CARTE « UNE GROSSE SÉRIE, PUIS DES SÉRIES PLUS LÉGÈRES ? ». `vue` : la proposition de `Moteur.propositionDeReculs`
   // (titre, phrase, detail, reco du coach selon le profil, aucunGain, oui, non, retour) + `nom`, `surOui`, `surNon`, `surRetour`. Rien ne s'écrit avant « Oui ».
+  // 19/12/2026 — LES PASTILLES « TA GROSSE SÉRIE, AVEC COMBIEN EN RÉSERVE ? » (`Moteur.pastillesDeReserve` : la question, les deux valeurs AFFICHÉES, la reco du coach selon le
+  // profil, le détail). Une pastille se coche ; `surChoix(choix)` reçoit 1 ou 2. L'écran ne calcule rien et n'écrit aucune phrase.
+  function pastillesDeLaGrosse(past, surChoix) {
+    var bloc = el('div', 'reculs-pastilles');
+    bloc.setAttribute('role', 'group');
+    bloc.setAttribute('aria-label', past.question);
+    bloc.appendChild(el('p', 'ce-detail reculs-question', past.question));
+    var rangee = el('div', 'reculs-pastilles-rangee');
+    var boutons = [];
+    past.valeurs.forEach(function (v) {
+      var b = el('button', 'reculs-pastille' + (v.choisie ? ' active' : ''), v.libelle);
+      b.type = 'button';
+      b.dataset.choix = String(v.choix);
+      b.setAttribute('aria-pressed', v.choisie ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        boutons.forEach(function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        surChoix(v.choix);
+      });
+      boutons.push(b);
+      rangee.appendChild(b);
+    });
+    bloc.appendChild(rangee);
+    bloc.appendChild(el('p', 'ce-detail reculs-reco-reserve', past.reco));
+    bloc.appendChild(el('p', 'ce-detail', past.detail));
+    return bloc;
+  }
+
   function rendreFeuilleReculs(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -6637,8 +6698,11 @@
     reco.appendChild(document.createTextNode(vue.reco));
     cible.appendChild(reco);
     cible.appendChild(el('p', 'feuille-aide', vue.aucunGain));
+    // 19/12/2026 — la pastille se choisit sur la feuille (« Oui » l'emporte avec lui) ; sur des reculs déjà en place, elle s'écrit au geste (`surReserve`).
+    var choisieR = vue.pastilles ? vue.pastilles.choisie : 2;
+    if (vue.pastilles) cible.appendChild(pastillesDeLaGrosse(vue.pastilles, function (c) { choisieR = c; if (vue.etat !== 'propose' && vue.surReserve) vue.surReserve(c); }));
     if (vue.etat === 'propose') {
-      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', vue.surOui); cible.appendChild(oui);
+      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);
       var non = el('button', 'btn-secondaire reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
     } else {
       var retour = el('button', 'btn-secondaire reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
@@ -11946,7 +12010,6 @@
     carte.appendChild(info);
     vue.lignes.forEach(function (x) {
       var r = el('div', 's-rang' + (x.moi ? ' s-moi' : ''));
-      r.appendChild(el('span', 's-n', String(x.rang)));
       r.appendChild(blasonSocial(x.couleur, 28));
       r.appendChild(el('span', 's-t', x.pseudo));
       r.appendChild(el('span', 's-sc', x.kg));

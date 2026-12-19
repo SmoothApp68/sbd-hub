@@ -1392,6 +1392,11 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .carte-escalier .ce-gestes{flex-wrap:wrap}
 .carte-escalier .ce-moins{background:var(--panneau-2,transparent);color:var(--texte);border:1px solid var(--trait);text-align:left}
 .carte-escalier .ce-titre{margin:0 0 6px;font-weight:700;font-size:16px}
+/* 19/12/2026 — les pastilles de réserve de la grosse série (carte de l'ouverture du bloc et feuille « Séries plus légères ») */
+.reculs-pastilles{margin-top:10px}
+.reculs-pastilles-rangee{display:flex;gap:8px;margin-top:8px}
+.reculs-pastille,.carte-escalier .reculs-pastille{min-width:56px;min-height:44px;padding:0 16px;border-radius:var(--r-bouton);font:inherit;font-size:16px;font-weight:620;background:transparent;color:var(--texte);border:1px solid var(--trait)}
+.reculs-pastille.active,.carte-escalier .reculs-pastille.active{background:var(--accent-fond);border-color:var(--accent);color:var(--texte)}
 .carte-escalier .ce-pourquoi{margin-top:10px;font-size:14px}
 .carte-escalier .ce-pourquoi summary{min-height:44px;display:flex;align-items:center;color:var(--texte-2);cursor:pointer}
 .carte-escalier .ce-pq-titre{margin:8px 0 4px;font-size:15px}
@@ -1675,6 +1680,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .repos-q{margin-top:var(--e3);padding-top:var(--e2);border-top:1px solid var(--trait)}
 .repos-q-t{margin:0 0 var(--e2);font-size:15px;color:var(--texte-2)}
 .repos-q-t b{color:var(--accent);font-weight:600}
+.repos-q-why{margin:0 0 var(--e2);font-size:14px;color:var(--texte-2);line-height:1.4}
+.repos-q-zero{margin:var(--e2) 0 0;font-size:13px}
 .repos-q-b{display:flex;gap:var(--e2)}
 /* ECR-08 (03/12/2026, Q79) : 40 → 44 px, la réponse de réserve se touche au pouce comme le reste de la séance. */
 .repos-q-b button{flex:1;height:44px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);
@@ -3177,6 +3184,12 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .etq{font-size:var(--t-petit,12px);color:var(--texte-3);margin-left:8px;font-weight:500}
 .etq.fond{color:var(--accent)}
 .etq-ligne{margin:-2px 0 4px 44px}
+/* 19/12/2026 — charge ESTIMÉE d'un recul : le mot « estimé » à droite de la ligne d'étiquette ; la carte « Pourquoi ces charges ? » sous les séries. */
+.etq-ligne .est-mot{float:right;margin-right:var(--e3);font-style:italic;color:var(--texte-3)}
+.carte-estimees{margin:var(--e2) var(--e3) 0;padding:var(--e3);border:1px solid var(--bord,rgba(128,128,128,.25));border-radius:var(--r-bouton);font-size:13px;color:var(--texte-2)}
+.carte-estimees-t{font-weight:600;color:var(--texte);margin-bottom:4px}
+.carte-estimees-d{margin-top:6px;color:var(--texte-3)}
+.carte-estimees-b{margin-top:var(--e2);min-height:44px;width:100%;border:1px solid var(--bord,rgba(128,128,128,.35));border-radius:var(--r-bouton);background:transparent;color:var(--texte-2);font:inherit}
 /* 200b — dans une rangée, la ligne d'étiquette est OPAQUE (marge → remplissage) : le fond rouge « Supprimer »
    (.glisse-fond, inset:0 sur toute la ligne) ne se voit que sous la rangée balayée, jamais sous l'étiquette. */
 .ligne-serie > .etq-ligne{position:relative;z-index:1;background:var(--panneau);margin:-2px 0 0;padding:0 0 4px 44px}

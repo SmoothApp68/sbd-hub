@@ -258,6 +258,8 @@
       segment: {
         options: RYTHMES,
         valeur: cle,
+        // 18/12/2026 — la reco du coach selon ton profil (`THReco`) ; `null` quand aucune source lue ne tranche.
+        reco: racine.THReco ? racine.THReco.vue('rythme', profil, cle) : null,
         surChoix: function (v) { ecrire({ rythme_progression: v }); }
       },
       note: { fort: phraseRythme(cle),

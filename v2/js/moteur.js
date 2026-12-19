@@ -9264,7 +9264,7 @@
     return { objectif: p.objectif || null, anciennete: p.anciennete || null };
   }
   function dechargeParDefaut(pop) {
-    return pop && pop.objectif && Modele().specialiteDe(pop.objectif).dechargeFacultative === true &&
+    return pop && Modele().specialiteDe(pop.objectif).dechargeFacultative === true &&
       ANCIENNETES_DU_DEFAUT_CONTINUER.indexOf(pop.anciennete) >= 0 ? 'continuer' : 'decharge';
   }
   function choixDeDecharge(bloc, reponses, pop) {
@@ -11582,6 +11582,11 @@
   //     série de travail prise), puis la première série de travail.
   //   · LES SÉRIES SUIVANTES SONT PROPOSÉES (en gris), jamais écrites. La séance d'après repart de la série de travail la plus
   //     lourde réussie (`plusLourdeReussie`), lue par le coach ordinaire dès que l'historique existe.
+  //   · LE DÉBUTANT CHERCHE PAR SAUTS FRANCS (18/12/2026, MOTEUR « Delta du 18/12/2026 — la recherche de charge ») : « un cran à la fois » (déc. 142) et le plafond de +10 %
+  //     règlent la montée D'UNE SÉANCE À L'AUTRE, pas la recherche d'une charge dans la séance. Un novice juge mal sa réserve (il sous-estime de 4 à 5 reps, Steele 2017 ;
+  //     un expérimenté de 1 à 2) : tant qu'il note « 3 ou plus », la charge monte d'au moins +25 % de la série d'avant (au cran du matériel, un cran au moins) ; « 2 » = un cran ;
+  //     « 1 », « 0 » ou sans réponse = la même charge ; une réserve « 3 ou plus » sur une série qui n'a pas tenu ses reps ne fait pas monter (la rep fait foi). Le 25 % est une
+  //     CONVENTION [K] (coachs : RP Hypertrophy, Rippetoe ; aucune étude ne mesure la recherche de charge d'un débutant). `CALAGE_SAUT_RECHERCHE`, `sautDeRecherche`.
   //   · LE SAUT est plafonné comme au §9.1.2 (186) : +10 % (pour tous) de la charge de la série qu'on vient de
   //     faire. SEULE la première montée depuis le plus petit cran (la barre vide n'est pas une charge de travail) n'est pas
   //     comptée en pourcentage : deux crans au plus. Le plafond ne vise que les sauts de PLUSIEURS crans : un seul cran (le plus petit pas du matériel) reste toujours permis, la montée à deux crans est ramenée à ce qui tient sous le plafond, jamais sous un cran.
@@ -11625,6 +11630,25 @@
   // (`debutant` booléen accepté : le plafond du seul débutant, comme avant 191.)
   function plafondDuCalage(prudence) {
     return prudenceEffective(prudence === true, prudence && typeof prudence === 'object' ? prudence : undefined).plafond;
+  }
+
+  // 18/12/2026 — LE SAUT D'UNE RECHERCHE (débutant) : la première charge du matériel qui atteint `charge` × (1 + CALAGE_SAUT_RECHERCHE), un cran au moins. Rend
+  // `{ charge, crans, precedente }` (`precedente` : la charge un cran avant la dernière, relue par I73). Aucun âge, aucun réglage ne le module.
+  var CALAGE_SAUT_RECHERCHE = 0.25, CALAGE_GARDE_DE_CRANS = 60;
+  function sautDeRecherche(o, charge) {
+    var cible = charge * (1 + CALAGE_SAUT_RECHERCHE) - 1e-9;
+    var c = charge, precedente = charge, pris = 0;
+    while (pris < CALAGE_GARDE_DE_CRANS) {
+      var n = cranDuCalage(o.equipement, o.salle, c);
+      if (n === null) break;
+      precedente = c; c = n; pris++;
+      if (c >= cible) break;
+    }
+    return { charge: c, crans: pris, precedente: precedente };
+  }
+  function unCranDuCalage(o, charge) {
+    var n = cranDuCalage(o.equipement, o.salle, charge);
+    return n === null ? { charge: charge, crans: 0, precedente: charge } : { charge: n, crans: 1, precedente: charge };
   }
 
   // La charge d'après : `crans` crans au-dessus de `charge`, sans dépasser le plafond (sauf la première montée depuis le
@@ -11705,6 +11729,7 @@
       if (!s.chauffe && nombre(s.reps) === 0 && c0 !== null && c0 > 0) borne = borne === null ? c0 : Math.min(borne, c0);
     });
     var r = { mode: mode, n: n, faites: k, plancher: o.plancher, equipement: o.equipement || null, plafond: plafondDuCalage(prudence), unCran: prudence.unCran, prudence: null,
+              recherche: debutant ? 'large' : 'prudente', saut: debutant ? CALAGE_SAUT_RECHERCHE : null,
               habituelle: hab, suivante: null, question: false, plusLourdeReussie: null, approcheRestante: chauffeProchaine };
     var travaillees = faites.filter(function (s) { return !s.chauffe; });
     var reussies = travaillees.filter(function (s) { return nombre(s.reps) !== null && nombre(s.reps) >= n; });
@@ -11723,6 +11748,18 @@
     var reserve = derniere.ressenti && Object.prototype.hasOwnProperty.call(CALAGE_RESERVE, derniere.ressenti)
       ? CALAGE_RESERVE[derniere.ressenti] : null;
     r.question = !derniere.chauffe && reserve === null;
+    if (debutant) {
+      // La recherche du débutant : un saut franc tant que la réserve est grande ; la progression d'une séance à l'autre garde « un cran à la fois ».
+      var repsFaites = nombre(derniere.reps), m;
+      if (derniere.chauffe) { m = sautDeRecherche(o, charge); r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: 'en_montant', crans: m.crans, depuis: charge, precedente: m.precedente }; return bornerLeCalage(o, r, borne); }
+      var pq;
+      if (reserve !== null && reserve >= 3 && repsFaites !== null && repsFaites < n) { m = { charge: charge, crans: 0, precedente: charge }; pq = 'tenue'; }
+      else if (reserve !== null && reserve >= 3) { m = sautDeRecherche(o, charge); pq = 'facile'; }
+      else if (reserve === 2) { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
+      else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null ? 'sans_reponse' : 'tenue'; }
+      r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente };
+      return bornerLeCalage(o, r, borne);
+    }
     var crans, pourquoi;
     if (derniere.chauffe) { crans = 2; pourquoi = 'en_montant'; }          // les approches montent ; leur réserve n'est pas demandée
     else {
@@ -11768,8 +11805,8 @@
     var s = c.suivante, pourquoi = null;
     if (s) {
       if (s.pourquoi === 'plancher') pourquoi = c.equipement === 'barre' ? 'Commence à la barre vide.' : 'Commence au plus petit cran.';
-      else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte de deux crans.';
-      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte de deux crans.';
+      else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
+      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
       else if (s.pourquoi === 'facile_un_cran') pourquoi = 'Facile : je monte d’un cran. ' + PHRASE_UN_CRAN;
       else if (s.pourquoi === 'un_cran') pourquoi = 'Il t’en restait 2 : je monte d’un cran.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
@@ -14725,6 +14762,31 @@
       texte: 'Reynolds 2006 (70 adultes) : le max se calcule le mieux à partir d’une série de 5 reps ou moins.' },
     'test.defaut.age': { type: 'convention',
       texte: 'Le défaut « série de mesure » à partir de 65 ans : un choix de l’app, aucune étude ne fixe d’âge.' },
+    // 18/12/2026 — LES RECOS DU COACH SUR UN CHOIX (`reco.js`) : chaque reco cite ici ses sources, jamais ailleurs.
+    'reco.seances.acsm': { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
+      texte: 'ACSM 2009 (position stand, revue) : le débutant s’entraîne 2 à 3 jours par semaine, l’intermédiaire 3 à 4, l’avancé 4 à 6.' },
+    'reco.seances.debutant': { type: 'coachs', auteur: 'Israetel, Renaissance Periodization, Strengthlog',
+      texte: 'Israetel, Renaissance Periodization et Strengthlog : un débutant fait du corps entier, 2 à 3 séances par semaine.' },
+    'reco.seances.muscle': { type: 'coachs', auteur: 'Renaissance Periodization, Israetel',
+      texte: 'Renaissance Periodization et Israetel : 3 à 5 séances pour l’intermédiaire (l’app en conseille 3 à 4), 4 à 6 pour l’avancé.' },
+    'reco.seances.force': { type: 'coachs', auteur: 'Starting Strength, Strengthlog, Elitefts',
+      texte: 'Starting Strength et Strengthlog : 3 séances par semaine, chaque mouvement de barre 2 fois ; Elitefts : haut et bas à 4 séances.' },
+    'reco.seances.frequence': [
+      { type: 'etude', auteur: 'Schoenfeld, Grgic et Krieger', annee: 2019, effectif: 'méta-analyse',
+        texte: 'Schoenfeld, Grgic et Krieger 2019 (méta-analyse) : à volume égal, la fréquence n’a pas d’effet marqué sur la masse musculaire.' },
+      { type: 'etude', auteur: 'Ralston', annee: 2018, effectif: 'méta-analyse',
+        texte: 'Ralston 2018 (méta-analyse) : la fréquence change peu la force, surtout à volume égal.' }
+    ],
+    'reco.rythme.age': [
+      { type: 'etude', auteur: 'Magnusson et Kjaer', annee: 2019, effectif: 'revue',
+        texte: 'Magnusson et Kjaer 2019 (revue) : les tendons s’adaptent plus lentement que les muscles. Le seuil de 65 ans est un choix de l’app (convention).' },
+      { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
+        texte: 'ACSM 2009 (position stand, revue) : une progression prudente chez les plus âgés.' }
+    ],
+    'reco.rythme.mesure': { type: 'convention',
+      texte: 'Mesure de l’app (banc M11) : 79 à 81 montées tenues sur 100, quel que soit le réglage. Ce n’est pas une étude : dire qu’un réglage est meilleur serait un choix de l’app que rien ne soutient.' },
+    'reco.decharge.niveau': { type: 'etude', auteur: 'Bell et coll.', annee: 2025, effectif: 'recommandations pratiques d’experts',
+      texte: 'Bell et coll. 2025 (recommandations pratiques d’experts) : une décharge structurée est moins utile à un niveau faible à modéré.' },
     // La semaine allégée, la phase.
     allegee: { type: 'coachs', auteur: 'Calgary Barbell, Candito',
       texte: 'La décharge planifiée : la pratique de Calgary Barbell et de Candito.' },
@@ -15324,7 +15386,7 @@
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
     calagePremiereFois: calagePremiereFois, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
-    plafondDuCalage: plafondDuCalage, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
+    plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,
     structureAllegee: structureAllegee,
@@ -15697,6 +15759,7 @@
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,
     invitationDeDecharge: invitationDeDecharge,
+    dechargeParDefaut: dechargeParDefaut,
     invitationDeReculs: invitationDeReculs,
     cleDeReculs: cleDeReculs,
     propositionDeReculs: propositionDeReculs,

@@ -2275,8 +2275,12 @@ const NOTIONS = [
     raison: 'le profil lit `date_naissance` et donne l’âge ; la borne (`AGE_PLAFOND_BAS`) est celle de `prudenceDeMontee` : jamais deux 65 écrits côte à côte.' },
   // 201 (MOTEUR §9.38) — D'où ça vient, et les mots du coach : un registre, lu partout.
   { notion: 'les sources d’une règle (le registre `SOURCES`, la ligne « D’où ça vient » du Pourquoi)', pr: '201-U1',
-    module: 'moteur.js', fonction: 'sourcesDeRegles', lecteurs: ['plan.js'],
+    module: 'moteur.js', fonction: 'sourcesDeRegles', lecteurs: ['plan.js', 'reco.js'],
     raison: 'le plan choisit les clés des règles qu’un « Pourquoi » applique, le moteur dit leurs sources : aucun écran n’écrit ni ne devine une source.' },
+  // 18/12/2026 — la reco du coach sur un choix : la règle de la décharge prévue est LUE par `reco.js`, jamais recopiée.
+  { notion: 'le défaut de la décharge prévue (Continuer ou Décharge selon l’objectif et l’ancienneté)', pr: 'correctif 18/12/2026',
+    module: 'moteur.js', fonction: 'dechargeParDefaut', lecteurs: ['reco.js', 'app.js'],
+    raison: 'la reco « Conseillé pour toi » de la décharge prévue lit le même défaut que la carte du plan : deux lectures divergentes afficheraient « Continuer » sous une reco « Décharge ».' },
   { notion: 'les mots du coach (le lexique fixe, une phrase chacun, sa source)', pr: '201-U1',
     module: 'moteur.js', fonction: 'lexique', lecteurs: ['app.js'],
     raison: 'l’écran Profil › Les mots du coach lit la liste ; il ne compose aucune définition.' },
@@ -2407,7 +2411,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'], 'profil.js': ['lignesDeCeQuiChange'] },

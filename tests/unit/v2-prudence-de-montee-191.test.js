@@ -126,13 +126,15 @@ describe('191 — le dépassement : 60 kg × 15 en Franc (deux crans : 65 kg, so
 describe('191 — le calage : réserve 3 ou plus → +2 crans, +1 cran pour tout débutant', () => {
   const calage = (p, debutant, serie) => M.calagePremiereFois({ debutant, prudence: p, equipement: 'machine', salle: null, mesure: 'charge_reps', reps: 10,
     prochain: 'travail', series: [serie || { charge: 100, reps: 10, ressenti: 'reste_3_plus', chauffe: false }] });
-  test('⚠️ DISCRIMINANT (décision 142) — tout débutant : « 3 ou plus » → UN cran, à 30, 49 ou 55 ans ; un non-débutant : deux crans', () => {
-    [30, 49, 55].forEach((a) => expect(calage(prudence(a, 'moins_1_an'), true).suivante.crans).toBe(1));
+  test('⚠️ DISCRIMINANT (18/12/2026) — tout débutant cherche par un saut franc : « 3 ou plus » → +25 % au cran (une machine à 100 kg : 125, pas un cran) ; un non-débutant : deux crans sous +10 %', () => {
+    [30, 49, 55].forEach((a) => expect(calage(prudence(a, 'moins_1_an'), true).suivante.charge).toBeGreaterThanOrEqual(125 - 1e-9));
     const jeune = calage(prudence(30, '1_a_3_ans'), false), vieux = calage(prudence(30, 'moins_1_an'), true);
     expect(jeune.suivante.crans).toBe(2);
-    expect(vieux.unCran).toBe(true);
-    expect(vieux.suivante.pourquoi).toBe('facile_un_cran');
-    expect(M.libellesCalage(vieux).pourquoi).toBe('Facile : je monte d’un cran. Un cran à la fois : les tendons s’adaptent plus lentement que les muscles.');
+    expect(vieux.recherche).toBe('large');
+    expect(vieux.suivante.pourquoi).toBe('facile');
+    expect(vieux.suivante.precedente).toBeLessThan(125);
+    expect(M.libellesCalage(vieux).pourquoi).toMatch(/^Facile : je monte de .+ crans\.$/);
+    expect(jeune.recherche).toBe('prudente');
     expect(jeune.suivante.pourquoi).toBe('facile');
   });
   test('un cran seul reste permis : « il en restait 2 » → un cran, avec ou sans prudence', () => {
@@ -140,10 +142,11 @@ describe('191 — le calage : réserve 3 ou plus → +2 crans, +1 cran pour tout
     expect(calage(prudence(60, 'moins_1_an'), true, s).suivante.crans).toBe(1);
     expect(calage(prudence(60, 'moins_1_an'), true, s).prudence).toBeNull();
   });
-  test('année absente : le débutant monte d\'un cran à la fois au calage (décision 142 : aucun âge requis)', () => {
+  test('année absente : le débutant cherche par un saut franc au calage, sans âge requis (« un cran à la fois » reste entre les séances)', () => {
     const c = calage(prudence(null, 'moins_1_an'), true);
-    expect(c.suivante.crans).toBe(1);
-    expect(c.unCran).toBe(true);
+    expect(c.suivante.crans).toBeGreaterThan(1);
+    expect(c.unCran).toBe(true);                                   // la prudence de PROGRESSION reste celle du débutant
+    expect(c.recherche).toBe('large');
   });
   test('65 ans ou non, intermédiaire : le plafond du calage est 10 % pour tous (la proposition est ramenée sous le plafond), les approches restent', () => {
     const p = prudence(65, '1_a_3_ans');

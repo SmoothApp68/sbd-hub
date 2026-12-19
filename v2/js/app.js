@@ -10425,6 +10425,18 @@
     if (seance) rendreSeance();
   }
 
+  // 19/12/2026 — « REVENIR À DES SÉRIES ÉGALES » depuis la carte « Pourquoi ces charges ? » : le même retour que le menu ⋯ de l'éditeur, sur la ROUTINE (le chemin des
+  // routines, la file) ET sur les séries de recul pas encore faites de la séance ; une série faite ne bouge jamais.
+  async function revenirAuxSeriesEgalesEnSeance(iExo) {
+    var exo = seance && seance.exercices ? seance.exercices[iExo] : null;
+    if (!exo || enEdition()) return;
+    var rt = routineDeLaSeance();
+    var voulues = rt ? Routines.seriesEgalesDansLaRoutine(rt, exo.exercise_slug) : null;
+    if (voulues) await poserRoutineVoulue(rt, voulues);
+    seance = Seance.reculsEnSeriesEgales(seance, iExo);
+    await apresGeste();
+  }
+
   // 189 — « REVENIR À MES SÉRIES » : la décision s'annule par un geste visible, jamais en silence. La séance en cours garde les
   // lignes qu'elle a ; les prochaines repartent de la routine. Le pari de la carte reste tel quel (il a été posé, et se juge).
   async function revenirAuxSeries() {
@@ -12170,6 +12182,16 @@
         var x = planDeLExercice(iExo), l = x && x.lignes ? x.lignes[iSerie] : null;
         return !!(l && l.type === 'recul');
       },
+      // 19/12/2026 — les charges ESTIMÉES des reculs : la ligne et la carte « Pourquoi ces charges ? » se lisent sur le plan (`lignes[i].estimee`, `reculs.estimees`).
+      reculEstime: function (iExo, iSerie) {
+        var x = planDeLExercice(iExo), l = x && x.lignes ? x.lignes[iSerie] : null;
+        return l && l.estimee === true && x.reculs && x.reculs.estimees ? { signe: x.reculs.estimees.signe, mot: x.reculs.estimees.mot } : null;
+      },
+      carteDesChargesEstimees: function (iExo) {
+        var x = planDeLExercice(iExo);
+        return x && x.reculs && x.reculs.estimees ? x.reculs.estimees : null;
+      },
+      surSeriesEgales: function (iExo) { revenirAuxSeriesEgalesEnSeance(iExo).catch(function (e) { console.warn('Séries égales non rétablies :', texteErreur(e)); }); },
       // 205 — la grande charge d'un exercice à la barre ouvre la feuille « Disques ».
       disquesPossibles: disquesPossibles,
       surDisques: function (iExo, charge) { ouvrirDisques(iExo, charge); },

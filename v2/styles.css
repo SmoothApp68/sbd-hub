@@ -3190,6 +3190,12 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .etq{font-size:var(--t-petit,12px);color:var(--texte-3);margin-left:8px;font-weight:500}
 .etq.fond{color:var(--accent)}
 .etq-ligne{margin:-2px 0 4px 44px}
+/* 19/12/2026 — charge ESTIMÉE d'un recul : le mot « estimé » à droite de la ligne d'étiquette ; la carte « Pourquoi ces charges ? » sous les séries. */
+.etq-ligne .est-mot{float:right;margin-right:var(--e3);font-style:italic;color:var(--texte-3)}
+.carte-estimees{margin:var(--e2) var(--e3) 0;padding:var(--e3);border:1px solid var(--bord,rgba(128,128,128,.25));border-radius:var(--r-bouton);font-size:13px;color:var(--texte-2)}
+.carte-estimees-t{font-weight:600;color:var(--texte);margin-bottom:4px}
+.carte-estimees-d{margin-top:6px;color:var(--texte-3)}
+.carte-estimees-b{margin-top:var(--e2);min-height:44px;width:100%;border:1px solid var(--bord,rgba(128,128,128,.35));border-radius:var(--r-bouton);background:transparent;color:var(--texte-2);font:inherit}
 /* 200b — dans une rangée, la ligne d'étiquette est OPAQUE (marge → remplissage) : le fond rouge « Supprimer »
    (.glisse-fond, inset:0 sur toute la ligne) ne se voit que sous la rangée balayée, jamais sous l'étiquette. */
 .ligne-serie > .etq-ligne{position:relative;z-index:1;background:var(--panneau);margin:-2px 0 0;padding:0 0 4px 44px}

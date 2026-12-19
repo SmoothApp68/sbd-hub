@@ -1483,6 +1483,25 @@
     return avecSerie(seance, iExo, iSerie, patch);
   }
 
+  // 19/12/2026 — « REVENIR À DES SÉRIES ÉGALES » EN SÉANCE : les séries de recul NON VALIDÉES de l'exercice redeviennent des séries de travail, à la visée de la
+  // grosse série ; une série validée, une chauffe, une dégressive ne bougent jamais. Aucune décision : le geste est celui de la personne (`Routines.revenirAuxSeriesEgales`
+  // fait le même retour sur la routine). Sans recul à rendre, la séance revient telle quelle.
+  function reculsEnSeriesEgales(seance, iExo) {
+    var exo = seance && seance.exercices ? seance.exercices[iExo] : null;
+    if (!exo || !exo.series) return seance;
+    var M = racine.THModele, grosse = exo.series.filter(function (q) { return M.estTravailHorsRecul(q); })[0];
+    var visee = grosse && Number.isInteger(Number(grosse.reps_visees)) && Number(grosse.reps_visees) >= 1 ? Number(grosse.reps_visees) : null;
+    var change = false, series = exo.series.map(function (q) {
+      if (!q || partEnBase(q) || q.validee_a || M.typeDe(q) !== 'recul') return q;
+      change = true;
+      return Object.assign({}, q, visee !== null ? { type_serie: 'travail', reps_visees: visee } : { type_serie: 'travail' });
+    });
+    if (!change) return seance;
+    var exos = seance.exercices.slice();
+    exos[iExo] = Object.assign({}, copie(exo), { series: series });
+    return avecExercices(seance, exos);
+  }
+
   // ⚠️ RPE et ressenti sont EXCLUSIFS, et c'est un choix.
   //
   // Les deux mesurent la même chose — la proximité de l'échec — dans deux
@@ -3689,6 +3708,7 @@
     changerType: changerType,
     marquerManquee: marquerManquee,
     typerSelonLePlan: typerSelonLePlan,
+    reculsEnSeriesEgales: reculsEnSeriesEgales,
     marquerHorsCalcul: marquerHorsCalcul,
     definirEffort: definirEffort,
     definirNoteExercice: definirNoteExercice,

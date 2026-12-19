@@ -1431,6 +1431,14 @@
                                    valeur_predite: vise, borne_basse: null, borne_haute: null, fondement: fondement };
       }
     });
+    // 19/12/2026 — LES CHARGES ESTIMÉES : une ligne de recul à faire dont la charge vient de la grosse série du jour, sans qu'un recul fait ne l'ait mesurée
+    // (`surMesure`), est ESTIMÉE (`l.estimee`) ; ses mots (carte « Pourquoi ces charges ? ») sont ceux du moteur. Une information, jamais une décision.
+    var estimees = 0;
+    rec.forEach(function (l) {
+      l.estimee = d.charge !== null && !l.validee && surMesure === null;
+      if (l.estimee) estimees += 1;
+    });
+    var carteEstimee = estimees > 0 ? M.chargesEstimeesDesReculs(estimees) : null;
     var constat = null, citesC = [];
     if (fait.length && d.charge !== null) {
       var capC = V.capturer(function () { return M.phraseConstatReculs(fait, cible); });
@@ -1442,7 +1450,8 @@
       ecart: surMesure !== null ? surMesure.ecart : d.ecart,
       depart: lu.depart, deduit: lu.deduit === true, grosseReps: grosseReps, margeGrosse: margeGrosse, departPrudent: departPrudent,
       sens: lu.sens, reel: lu.reel, reps: lu.reps, cible: lu.cible === null ? cible : lu.cible,
-      vise: aujourdhui, phrase: phrase, pourquoi: pourquoi, constat: constat, faites: fait
+      vise: aujourdhui, phrase: phrase, pourquoi: pourquoi, constat: constat, faites: fait,
+      estimees: carteEstimee === null ? null : Object.assign({ lignes: rec.filter(function (l) { return l.estimee; }).map(function (l) { return l.iSerie; }) }, carteEstimee)
     };
     // 193-5 — le recul calé sur le max du jour (`null` : la 193-1). `max_du_jour` arrondi à l'entier, `marge` celle de la grosse série.
     if (surMax !== null && d.charge !== null) {

@@ -5580,7 +5580,7 @@ const SETS_IMPORTES = [
   const autresAvant = base.sets.filter((s) => s.session_id !== idGestes).length;
   // 19/12 : « Supprimer » vit dans le ⋯ du détail (la feuille de la séance), plus à côté de « Refaire ».
   await page.evaluate(() => document.querySelector('#vue-detail .detail-plus').click());
-  await feuilleOuverte('#feuille-contenu .feuille-menu button');
+  await feuilleOuverte('.feuille-menu button');
   await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
     .filter((b) => /^Supprimer$/.test(b.textContent.trim()))[0].click());
   await attendre(700);
@@ -31996,7 +31996,7 @@ const SETS_IMPORTES = [
       await aller('/seance/' + id);
       await jusqua(() => page.evaluate(() => !!document.querySelector('#vue-detail .detail-plus')).catch(() => false), 10000, 'detailSupprimer249');
       await page.evaluate(() => document.querySelector('#vue-detail .detail-plus').click());   // 19/12 : « Supprimer » est dans le ⋯
-      await feuilleOuverte('#feuille-contenu .feuille-menu button');
+      await feuilleOuverte('.feuille-menu button');
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
         .filter((b) => /^Supprimer$/.test(b.textContent.trim()))[0].click());
       await feuilleOuverte('.feuille-menu .danger');

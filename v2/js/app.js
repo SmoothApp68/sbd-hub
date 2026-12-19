@@ -11465,6 +11465,17 @@
     return oublierObservationsDesSeries(ids);
   }
 
+  // UN SEUL CHEMIN POUR RETIRER UNE SÉRIE NON DIFFÉRÉE (19/12/2026, diagnostic « I4 figée avant, plus maintenant » au hasard en CI) :
+  // l'observation du pari se vide SUR L'APPAREIL (la partie synchrone d'`oublierObservationDe`) et la série quitte la séance DANS LE MÊME TOUR
+  // SYNCHRONE ; seule l'ÉCRITURE (le cache, la file) s'attend ensuite. Avant, le geste attendait l'écriture AVANT de retirer la série : pendant
+  // l'attente, une série encore validée n'était plus figée (son pari ne la lisait plus), et tout plan calculé là (le repos qui se redessine,
+  // une synchronisation) violait I4. `rangQuitte` : le rang du plan lu AVANT le geste (`rangDuPlanQuitte`), ou `null`.
+  async function retirerLaSerie(iExo, iSerie, rangQuitte) {
+    var vidage = oublierObservationDe(iExo, iSerie);
+    seance = Seance.quitterRang(Seance.retirerSerie(seance, iExo, iSerie), iExo, rangQuitte);
+    await vidage;
+  }
+
   // Prérequis d'« adapter » (04/10/2026) — SUPPRIMER UN EXERCICE EMPORTE LES
   // OBSERVATIONS DE SES SÉRIES, comme une série supprimée emporte la sienne.
   // Avant, seule la suppression d'une SÉRIE vidait l'observation sur
@@ -12511,8 +12522,7 @@
         if (!dgv || !dgv.gestes) return;
         if (geste === 'serie_normale') seance = Seance.changerType(seance, i, j, 'travail');
         else if (geste === 'retirer') {
-          await oublierObservationDe(i, j);
-          seance = Seance.retirerSerie(seance, i, j);
+          await retirerLaSerie(i, j, null);
         } else return;
         await apresGeste();
       },
@@ -12540,8 +12550,7 @@
         // 115 (E2) — une série FAITE ne part qu'à la fin du délai d'« Annuler ».
         var s = seance && seance.exercices[i] && seance.exercices[i].series[j];
         if (Seance.partEnBase(s)) return differerSuppression(i, j);
-        await oublierObservationDe(i, j);
-        seance = Seance.retirerSerie(seance, i, j);
+        await retirerLaSerie(i, j, null);
         await apresGeste();
       }
     });
@@ -13971,8 +13980,7 @@
         var i = feuille.iExo, j = feuille.iSerie;
         fermerVoile();
         var rangQuitte = rangDuPlanQuitte(i, j);
-        await oublierObservationDe(i, j);
-        seance = Seance.quitterRang(Seance.retirerSerie(seance, i, j), i, rangQuitte);
+        await retirerLaSerie(i, j, rangQuitte);
         await apresGeste();
       },
       surEffort: function (effort) {

@@ -8451,6 +8451,15 @@
     });
     return sortie;
   }
+  // 18/12/2026 — la population de « Monter l'effort au fil du bloc » (`Moteur.effortAuFilDuBlocPossible`) : l'objectif, l'âge CONNU (`true` seulement), le débutant.
+  function populationDEffort(instant) {
+    return { objectif: Profil.objectifDe(profil), plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil) };
+  }
+  // La montée active au jour de `instant` (un bloc en cours dont la réponse est « monter »), ou `null` : la consigne compare la réserve notée de la dernière séance à la
+  // visée de CETTE séance (`Moteur.decalageDEffort`), jamais à celle d'aujourd'hui.
+  function monteeDuJour(instant) {
+    return Moteur.monteeDuProfil(Moteur.blocsLusPourLaDecharge(local.blocs, profil), reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant));
+  }
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
@@ -8491,6 +8500,8 @@
                             reglage: Profil.rythmeDe(profil), correction: zoneDe(libreDuLeste) } };
       } : null,
       reglage: Profil.rythmeDe(profil),
+      // 18/12/2026 — la montée d'effort active, ou `null` (rien ne change) : voir `monteeDuJour`.
+      montee: monteeDuJour(instant),
       // 228 (MOTEUR §19.2) — la GROSSE SÉRIE d'un bloc Hypertrophie : la consigne est celle d'UNE série lourde (le moteur ne relit
       // que la plus lourde série de travail de chaque séance), jamais l'escalier de plusieurs séries ; le Pourquoi dit le bloc.
       grosseSerie: (function () {
@@ -9400,6 +9411,8 @@
       // « Changer de schéma ») et les lignes de zone (I36, I37).
       programme: { blocs: Moteur.blocsLusPourLaDecharge(local.blocs, profil), lignes: local.zones || [], familles: famillesDeBlocs(),
                    decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) },
+                   // 18/12/2026 — « Monter l'effort au fil du bloc » : les réponses (`cartes_semaine`, `effort_<bloc>`) et la population ; le plan lit la montée, il ne relit rien.
+                   effort: { reponses: reponsesDesCartes(), population: populationDEffort(instantDuCalcul()) },
                    reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs() } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
@@ -10351,6 +10364,19 @@
     if (!seance || enEdition() || (choix !== 'continuer' && choix !== 'decharge')) return;
     var inv = (planActuel() || {}).invitationDecharge;
     var cle = inv ? Moteur.cleDeDecharge({ id: inv.bloc }) : null;
+    if (!cle) return;
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[cle] = { r: choix, le: jourDuJour() };
+    await poserProfil({ cartes_semaine: toutes });
+    if (seance) rendreSeance();
+  }
+
+  // 18/12/2026 — « MONTER L'EFFORT AU FIL DU BLOC » : le choix s'écrit dans `cartes_semaine` (`effort_<bloc>`, par la file), jamais ailleurs ; « Revenir » réécrit
+  // « garder ». Rien n'est écrit avant le geste ; la séance en cours garde ses consignes figées, la suivante lit le choix.
+  async function repondreEffort(choix) {
+    if (!seance || enEdition() || (choix !== 'monter' && choix !== 'garder')) return;
+    var inv = (planActuel() || {}).invitationEffort;
+    var cle = inv ? Moteur.cleDEffort({ id: inv.bloc }) : null;
     if (!cle) return;
     var toutes = Object.assign({}, reponsesDesCartes());
     toutes[cle] = { r: choix, le: jourDuJour() };
@@ -11965,6 +11991,8 @@
       surReculs: function (choix, slugs) { repondreReculs(choix, slugs).catch(function (e) { console.warn('Séries plus légères non écrites :', texteErreur(e)); }); },
       invitation: planEsc ? planEsc.invitationDecharge : null,
       surDecharge: function (choix) { repondreDecharge(choix).catch(function (e) { console.warn('Décharge non écrite :', texteErreur(e)); }); },
+      invitationEffort: planEsc ? planEsc.invitationEffort : null,
+      surEffort: function (choix) { repondreEffort(choix).catch(function (e) { console.warn('Effort non écrit :', texteErreur(e)); }); },
       surRevenir: function () { revenirAuxSeries().catch(function (e) { console.warn('Séries non rétablies :', texteErreur(e)); }); }
     });
     var blocs = Modele.blocsDeSeance(seance, local.exercices);

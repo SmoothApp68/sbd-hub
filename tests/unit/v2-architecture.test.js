@@ -1876,6 +1876,14 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'propositionDeReculs', lecteurs: ['app.js'],
     raison: 'MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent » : une fonction décide qui reçoit la proposition (fiche de spécialité, population) et ' +
       'écrit ses mots et sa reco ; l’app la lit pour la feuille de l’éditeur de routine et ne calcule rien.' },
+  // 18/12/2026 — « Monter l'effort au fil du bloc » : la montée active et sa clé de réponse.
+  { notion: 'la montée d’effort active d’un profil (un bloc en cours dont la réponse est « monter », profil éligible) : une lecture', pr: 'correctif 18/12/2026',
+    module: 'moteur.js', fonction: 'monteeDuProfil', lecteurs: ['app.js', 'plan.js'],
+    raison: 'MOTEUR « Delta du 18/12/2026 — monter l’effort au fil du bloc » : le plan (la visée du jour) et la consigne (la visée de la séance lue) lisent la même montée ; ' +
+      'l’app la passe aux options de consigne, le plan l’expose, aucune autre lecture des réponses.' },
+  { notion: 'la clé de la réponse « monter l’effort » d’un bloc (`cartes_semaine`)', pr: 'correctif 18/12/2026',
+    module: 'moteur.js', fonction: 'cleDEffort', lecteurs: ['app.js'],
+    raison: 'une seule clé : l’écriture du choix (app) la lit là où le moteur la relit.' },
   { notion: 'la clé de la réponse à la carte des séries plus légères de l’ouverture du bloc', pr: 'correctif 18/12/2026',
     module: 'moteur.js', fonction: 'cleDeReculs', lecteurs: ['app.js'],
     raison: 'la réponse « oui » ou « non » se range dans `cartes_semaine` sous une clé du bloc ; une seule fonction la nomme (comme `cleDeDecharge`), l’app l’écrit.' },

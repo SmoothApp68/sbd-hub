@@ -11741,9 +11741,9 @@
       var repsFaites = nombre(derniere.reps), m;
       if (derniere.chauffe) { m = sautDeRecherche(o, charge); r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: 'en_montant', crans: m.crans, depuis: charge, precedente: m.precedente }; return bornerLeCalage(o, r, borne); }
       var pq;
-      if (reserve !== null && reserve >= 3 && repsFaites !== null && repsFaites < n) { m = { charge: charge, crans: 0, precedente: charge }; pq = 'tenue'; }
-      else if (reserve !== null && reserve >= 3) { m = sautDeRecherche(o, charge); pq = 'facile'; }
-      else if (reserve === 2) { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
+      if (reserve !== null && reserve >= PRUDENCE.reserve.grilleMax && repsFaites !== null && repsFaites < n) { m = { charge: charge, crans: 0, precedente: charge }; pq = 'tenue'; }
+      else if (reserve !== null && reserve >= PRUDENCE.reserve.grilleMax) { m = sautDeRecherche(o, charge); pq = 'facile'; }
+      else if (reserve === PRUDENCE.reserve.calageUnCran) { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
       else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null ? 'sans_reponse' : 'tenue'; }
       r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente };
       return bornerLeCalage(o, r, borne);

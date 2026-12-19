@@ -1748,12 +1748,13 @@
   function prudenceDeMontee(o) {
     var p = prudence({ debutant: !!o && o.debutant === true, age: o ? o.age : null, reglage: o ? o.reglage : null });
     // 17/12/2026 (Q22) — `parSeance` : le débutant dont la fiche de spécialité le veut (Force) monte d'un cran à chaque séance réussie.
-    return { plafond: p.plafond, unCran: p.unCran, raison: p.raison, parSeance: p.unCran && !!o && !!o.objectif && Modele().specialiteDe(o.objectif).debutantParSeance === true };
+    return { plafond: p.plafond, unCran: p.unCran, raison: p.raison, parSeance: p.unCran && !!o && !!o.objectif && Modele().specialiteDe(o.objectif).debutantParSeance === true,
+             chargeAvantLesReps: !!o && !!o.objectif && Modele().specialiteDe(o.objectif).chargeAvantLesReps === true };
   }
   // La prudence EN VIGUEUR : celle qu'on donne (une prudence valide), sinon celle du seul débutant (sans âge : rien de deviné).
   function prudenceEffective(debutant, prudence) {
     if (prudence && typeof prudence === 'object' && nombre(prudence.plafond) !== null) {
-      return { plafond: nombre(prudence.plafond), unCran: prudence.unCran === true, raison: prudence.raison || null, parSeance: prudence.parSeance === true };
+      return { plafond: nombre(prudence.plafond), unCran: prudence.unCran === true, raison: prudence.raison || null, parSeance: prudence.parSeance === true, chargeAvantLesReps: prudence.chargeAvantLesReps === true };
     }
     return prudenceDeMontee({ debutant: debutant === true, age: null });
   }
@@ -3642,9 +3643,9 @@
       plusTest.parSeance = { reserve: reserveGardee };
       return rendre('progression', ligneDe(c1, vise), null, plusTest);
     }
-    // 19/12/2026 (décision d'Aurélien : « on fait comme les coachs de force, le coach s'adapte au profil ») — le débutant dont la fiche de spécialité le veut (Force, `debutantParSeance`)
+    // 19/12/2026 (décision d'Aurélien : « on fait comme les coachs de force, le coach s'adapte au profil ») — la spécialité dont la fiche le veut (Force, `chargeAvantLesReps`, tout niveau)
     // progresse par la CHARGE, reps fixes : les reps d'abord (C6) ne le concernent pas (MOTEUR §9.7 bis, « non étendu à la force »). Lu par la même fiche que Q22, jamais par l'objectif.
-    if (grosPropose && !calageContinu && prudence.parSeance !== true && !grosCranTenable(grosPropose, zone, niv)) {
+    if (grosPropose && !calageContinu && prudence.chargeAvantLesReps !== true && !grosCranTenable(grosPropose, zone, niv)) {
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;
       return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,

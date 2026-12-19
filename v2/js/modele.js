@@ -160,10 +160,10 @@
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
-      testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true,
+      testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps === true,
       serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
+  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, chargeAvantLesReps: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       reculs: 'conseille',
@@ -171,6 +171,8 @@
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
+      // 19/12/2026 — la Force progresse par la CHARGE, reps fixes, à tout niveau (5/3/1, Texas, GZCLP, RTS) : les reps d'abord (C6) ne la concernent pas.
+      chargeAvantLesReps: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },

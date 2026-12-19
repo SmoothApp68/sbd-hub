@@ -65,6 +65,16 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
       expect(c.haut.charge).toBe(22.5);
     }
   });
+  test('⚠️ DISCRIMINANT (19/12) — le confirmé en Force, barre à vide sans réserve : le test du cran aussi, jamais les reps d\'abord ; le confirmé en Muscle garde C6', () => {
+    const CF = M.prudenceDeMontee({ debutant: false, objectif: 'force' });
+    const CM = M.prudenceDeMontee({ debutant: false, objectif: 'muscle' });
+    expect(CF.chargeAvantLesReps).toBe(true);
+    expect(CM.chargeAvantLesReps).toBe(false);
+    const sans = (p) => { const g = [{ seance: { id: 'H0', debut: jourN(0) }, series: S(20, 5, null).map(([kg, r]) => brute(kg, r, null)) }];
+      return M.consigneDExercice(g, undefined, new Date(Date.parse(jourN(0)) + 3 * 864e5).toISOString(), Object.assign({}, OPTIONS, { debutant: false, prudence: p, seancesSousConsigne: ['H0'] })).consigne; };
+    expect(sans(CF).etat).toBe('test_propose');
+    expect(sans(CM).ligne.vise).toBe(6);
+  });
   test('témoin (19/12) — le même débutant en Muscle : les reps d\'abord (C6), la règle se lit par la fiche', () => {
     const c = consigne([S(20, 5, null)], MUSCLE);
     expect(c.etat).toBe('progression');

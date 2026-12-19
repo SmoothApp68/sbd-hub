@@ -41,8 +41,8 @@ describe('I291 — `prudence(o).menager` : un champ à part', () => {
   });
   test('le profil donne le réglage (`rythme_progression`) à la prudence de montée', () => {
     const p = (r) => P.prudenceDuProfil({ rythme_progression: r, anciennete: '3_a_5_ans', date_naissance: '1986-03-04' }, new Date('2026-12-01T10:00:00Z'));
-    expect(p('prudent')).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false });
-    expect(p('normal')).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false });
+    expect(p('prudent')).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false, chargeAvantLesReps: false });
+    expect(p('normal')).toEqual({ plafond: 0.10, unCran: false, raison: null, parSeance: false, chargeAvantLesReps: false });
     expect(p('franc').plafond).toBe(0.10);
     expect(p(undefined).plafond).toBe(0.10);
   });

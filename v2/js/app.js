@@ -14989,6 +14989,9 @@
       surAutreHeure: function () { heureDeFin = null; ouvrirFeuilleDeLAccueil('heure-fin'); },
       surAbandonner: function () { ouvrirFeuilleDeLAccueil('abandon'); },
       routine: suivante ? suivante.routine : null,
+      // Revue de l'app (P1-4) — les routines sont LUES (« ok ») et aucune n'est à suivre : « Séance vide » sur l'accueil.
+      sansRoutine: !seance && etatRoutines.code === 'ok' && !suivante,
+      surSeanceVide: function () { demarrerSeance(null); },
       catalogue: local.exercices,
       temps: tempsDeLaRoutine,
       enCours: !!seance,

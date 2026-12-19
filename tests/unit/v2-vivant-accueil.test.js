@@ -77,6 +77,32 @@ describe('la carte « Prochaine séance » (173)', () => {
   });
 });
 
+describe('revue de l\u2019app, P1-4 — sans routine à suivre, l\u2019accueil offre « Séance vide »', () => {
+  const montrer = (extra) => {
+    const cible = document.createElement('div');
+    const appels = { vide: 0, autre: 0 };
+    window.THRendu.rendreProchaineSeance(cible, Object.assign({ routine: null, surSeanceVide: () => { appels.vide += 1; }, surAutre: () => { appels.autre += 1; } }, extra));
+    return { cible, appels };
+  };
+  test('routines lues, aucune à suivre : « Séance vide » et « Choisir une routine »', () => {
+    const { cible, appels } = montrer({ sansRoutine: true });
+    expect(cible.hidden).toBe(false);
+    expect(cible.querySelector('.prochaine-go').textContent).toBe('Séance vide');
+    cible.querySelector('.prochaine-go').click();
+    cible.querySelector('.prochaine-autre').click();
+    expect(appels).toEqual({ vide: 1, autre: 1 });
+  });
+  test('routines pas encore lues (sansRoutine faux) : toujours pas de carte', () => {
+    const { cible } = montrer({ sansRoutine: false });
+    expect(cible.hidden).toBe(true);
+    expect(cible.children.length).toBe(0);
+  });
+  test('app.js : sansRoutine ne vaut vrai que routines « ok », sans séance en cours ni suivante', () => {
+    const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(APP).toMatch(/sansRoutine: !seance && etatRoutines\.code === 'ok' && !suivante/);
+  });
+});
+
 describe('« J\u2019ai peu de temps » sur « Prochaine séance » (27/11/2026, MOTEUR §9.18)', () => {
   function rendre(extra) {
     const cible = document.createElement('div');

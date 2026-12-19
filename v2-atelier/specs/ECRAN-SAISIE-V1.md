@@ -4082,6 +4082,9 @@ Sous l'exercice, une ligne repliée « Chauffe · N séries › » ; ouverte, el
 
 Au récap de la PREMIÈRE séance d'un débutant (`faits.recapDeLaSeance(...).premiere`, aucune autre séance dans le compte ; `Profil.estDebutant`), une phrase, une seule fois : « Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste. » (`Profil.phraseDesPremiersGains`). Un fait et sa suite, aucune promesse ni mot sur le miroir ou la masse (Škarabot 2021 [probable] ; recherche/metier-coach/modules/M07-premier-contact.md §6). « Une fois » se lit dans les faits : aucune colonne. Jamais sur un partage. Test : `tests/unit/v2-premiers-gains.test.js`.
 
+## Delta du 19/12/2026 — « Séance vide » sur l'accueil quand rien n'est à suivre (revue de l'app, P1-4)
+
+Quand les routines sont LUES (`etatRoutines.code === 'ok'`), qu'aucune séance n'est en cours et qu'aucune routine ne suit (`laSeanceDAujourdhui` nul), la carte de l'accueil n'est plus cachée : « Démarrer une séance », « Séance vide » (le même démarrage que S'entraîner, `demarrerSeance(null)`) et « Choisir une routine › ». Pendant la lecture des routines, toujours pas de carte (pas de flash). Aucune règle du coach.
 ## Delta du 19/12/2026 — revue de l'app : les records de la fiche d'exercice et les équilibres en kilos
 
 Décisions d'Aurélien (19/12, maquettes validées : fiche des records, « Tes équilibres en kilos »).

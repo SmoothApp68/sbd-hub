@@ -1,6 +1,6 @@
 [
   { "nom": "M-A-tete-relit-resume-fin", "fichier": "v2/js/rendu.js",
-    "ancien": "var lf = c.trajet && c.force ? M().libelleDeForce(c.force, c.aujourdhui) : null;",
+    "ancien": "var lf = c.trajet && c.force ? M().libelleDeForce(c.ordinaire || c.force, c.aujourdhui) : null;",
     "nouveau": "var lf = c.trajet && c.force ? M().libelleDeForce({ valeur: c.resume.fin, mode: c.resume.mode || 'projection', charge: null, reps: null, date: c.resume.au }, c.aujourdhui) : null;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-un-seul-chiffre-de-force.test.js"] },
   { "nom": "M-B-ecart-sans-test-du-mode", "fichier": "v2/js/courbe.js",

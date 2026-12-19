@@ -103,7 +103,7 @@ describe('I180 — Modele.libelleDeForce : le seul formateur du chiffre de force
     expect(Modele.libelleDeForce({ valeur: NaN, mode: 'projection' }, MAINT)).toBeNull();
   });
   test('les mots ne s’écrivent qu’ici (`MOTS_DE_FORCE`)', () => {
-    expect(Modele.MOTS_DE_FORCE).toEqual({ force: 'Force estimée', mesure: 'Max mesuré', parSeance: 'Force estimée par séance', devant: 'au moins' });
+    expect(Modele.MOTS_DE_FORCE).toEqual({ force: 'Force estimée', mesure: 'Max mesuré', parSeance: 'Force estimée par séance', devant: 'au moins', ordinaire: 'ce que tu fais d\u2019ordinaire', meilleur: 'Ton meilleur jour' });
     expect(Object.isFrozen(Modele.MOTS_DE_FORCE)).toBe(true);
   });
 });

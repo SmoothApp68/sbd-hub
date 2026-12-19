@@ -1705,8 +1705,6 @@
 
   // §9.1.2 — jamais au-delà de 30 reps, quelle que soit la route qui y mène.
   var PLAFOND_CIBLE = 30;
-  // §9.8 — le double saut de Franc ne dépasse pas 10 % de la charge (marge de la seconde charge et du repli d'une phrase ; le plafond d'un saut de plusieurs crans est `PRUDENCE.plafondDeSaut`).
-  var MARGE_DOUBLE_SAUT = 0.10;
   // §9.8 — « le haut dépassé de 3 reps » : l'une des deux preuves.
   var PREUVE_DEPASSEMENT = 3;
   // 186 — les crans d'un dépassement : Normal, deux crans dès 6 reps ou 50 % au-dessus du haut ; le plafond d'un saut de plusieurs crans.
@@ -4325,7 +4323,7 @@
       }
       if (retenue === null) {
         var suivant = nombre(e.cranSuivant);
-        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier * (1 + MARGE_DOUBLE_SAUT))) {
+        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier * (1 + PLAFOND_SAUT))) {
           retenue = { charge: suivant, source: 'preconisation' };
         }
       }
@@ -6662,7 +6660,7 @@
               : 'Tu avais de la marge') +
             DEUX_POINTS + motCrans(f.crans) + ' sur ' + motDuMateriel(f.materiel) + ', ' + enKg(ecart, regle('ecart')) + ', soit ' +
             nombreFr(pourcent, regle('ecart.pourcent')) + INSECABLE + '% de plus, ' +
-            'dans la limite de ' + nombreFr(Math.round((f.plafond || MARGE_DOUBLE_SAUT) * 100), regle('constante')) + INSECABLE + '%.';
+            'dans la limite de ' + nombreFr(Math.round((f.plafond || PLAFOND_SAUT) * 100), regle('constante')) + INSECABLE + '%.';
         }
         // 191 — la prudence de montée a ralenti ce saut : une phrase, un fait.
         if (f.prudence && phrasePrudence(f.prudence.quoi, f.prudence.raison)) dit += ' ' + phrasePrudence(f.prudence.quoi, f.prudence.raison);

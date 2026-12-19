@@ -5059,6 +5059,12 @@ Maquette validée (écran 3). La carte de l'ouverture du bloc n'a plus de cases 
 
 ## Delta du 19/12/2026 — la force affichée est ce que tu fais d'ordinaire (Q49 C)
 
+`Modele.recordsDeLExercice` rend `ordinaire` en plus de `force` : le milieu de la meilleure projection (Epley, 3 à 10 reps) de chacune des 3 dernières séances du périmètre ; absent sous 3 séances, pour un plancher ou un max mesuré, ou quand il est à moins de 1 kg du meilleur jour. La fiche l'affiche en tête (« ce que tu fais d'ordinaire ») avec « Ton meilleur jour » dessous ; la tête de la courbe lit le même objet. Le coach lit toujours `unRM` (le meilleur point), les records et les médailles aussi. Raison : un max pris sur un seul bon jour gonfle la force (M09, M23). « Ce qui a le plus avancé » ne change pas : il compare la meilleure série d'une période à celle d'une autre, à reps égales ; le biais « bon jour » touche les deux côtés (19/12/2026).
+
+
+## Delta du 19/12/2026 — câblage : une seule marge de saut
+
+`MARGE_DOUBLE_SAUT` (0,10) doublait `PRUDENCE.plafondDeSaut` (0,10) : le double saut de Franc et la phrase du saut lisent maintenant `PLAFOND_SAUT`, la même constante. Aucune charge ne change.
 `Modele.recordsDeLExercice` rend `ordinaire` en plus de `force` : le milieu de la meilleure projection (Epley, 3 à 10 reps) de chacune des 3 dernières séances du périmètre ; absent sous 3 séances, pour un plancher ou un max mesuré, ou quand il est à moins de 1 kg du meilleur jour. La fiche l'affiche en tête (« ce que tu fais d'ordinaire ») avec « Ton meilleur jour » dessous ; la tête de la courbe lit le même objet. Le coach lit toujours `unRM` (le meilleur point), les records et les médailles aussi. Raison : un max pris sur un seul bon jour gonfle la force (M09, M23). Reste à faire : « Ce qui a le plus avancé » sur la même base.
 
 ## Delta du 19/12/2026 — « Annuler » après « Revenir à des séries égales »

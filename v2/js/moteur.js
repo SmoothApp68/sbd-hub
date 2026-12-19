@@ -9167,7 +9167,7 @@
     var t = liste + ' sont plus bas que les ' + nombreFr(FATIGUE_SEMAINES, regle('constante')) + ' semaines d’avant' + DEUX_POINTS +
       MOINS + nombreFr(moyenne, regle('fatigue.moyenne')) + ' % en moyenne' + (reserve ? ', à réserve égale' : '') + '.';
     if (poids) {
-      t += ' Pendant ce temps, ton poids est passé de ' + nombreFr(poids.avant, regle('fatigue.poids')) + ' à ' +
+      t += ' Sur les mêmes semaines, ton poids est passé de ' + nombreFr(poids.avant, regle('fatigue.poids')) + ' à ' +
         nombreFr(poids.apres, regle('fatigue.poids')) + ' kg.';
     }
     return t;

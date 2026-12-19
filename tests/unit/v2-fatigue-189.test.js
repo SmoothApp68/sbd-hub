@@ -261,7 +261,7 @@ describe('§14.11 — la carte, dans le plan', () => {
     const horsSeche = decor().p.carte;
     expect(horsSeche.phrase).not.toMatch(/poids/);
     const seche = decor({ phase: 'seche' });
-    expect(seche.p.carte.phrase).toMatch(/Pendant ce temps, ton poids est passé de 84,2 à 82,6 kg\.$/);
+    expect(seche.p.carte.phrase).toMatch(/Sur les mêmes semaines, ton poids est passé de 84,2 à 82,6 kg\.$/);
     expect(seche.p.carte.serieDeMoins).toBe('Une série de moins jusqu’à la fin de ta sèche');
     expect(seche.p.carte.detail).toBe('Plusieurs exercices baissent ensemble. Deux façons d’y répondre :');
     expect(T.verifierPlan(seche.p, seche.e).erreurs).toEqual([]);

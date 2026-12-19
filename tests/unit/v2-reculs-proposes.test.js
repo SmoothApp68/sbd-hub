@@ -1,4 +1,4 @@
-/** @jest-environment node */
+/** @jest-environment jsdom */
 //
 // 18/12/2026 (décision d'Aurélien, MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent ») — le coach n'écrit plus aucun recul : il le PROPOSE
 // (`Moteur.propositionDeReculs`), sur une barre, selon la fiche de spécialité et la population ; « Oui » réécrit l'exercice du brouillon (`Routines.passerEnReculs`),
@@ -10,6 +10,11 @@ require('../../v2/js/palier.js');
 require('../../v2/js/profil.js');
 const M = require('../../v2/js/moteur.js');
 const R = require('../../v2/js/routines.js');
+require('../../v2/js/semaine.js');
+require('../../v2/js/rendu.js');
+const Rendu = global.THRendu;
+const fs = require('fs');
+const path = require('path');
 const COUCHE = global.THModele.BARRES[1];
 
 const serie = (type, reps) => ({ id: null, type_serie: type, reps, note: null, rpe: null, ressenti: null, validee_a: null });
@@ -96,5 +101,64 @@ describe('la carte de l’ouverture du bloc', () => {
     expect(v[0].series.map((s) => s.type_serie)).toEqual(['travail', 'recul', 'recul']);
     expect(v[1].series.map((s) => s.type_serie)).toEqual(['travail', 'travail', 'travail']);
     expect(R.reculsDansLaRoutine(rt, 'absent', 8)).toBeNull();
+  });
+});
+
+// 19/12/2026 — LES PASTILLES « TA GROSSE SÉRIE, AVEC COMBIEN EN RÉSERVE ? » sur la carte de l'ouverture du bloc et sur la feuille du menu ⋯ (MOTEUR « Delta du 19/12/2026 »).
+// Le moteur écrit les mots et les valeurs ; l'écran les pose ; la valeur cochée part avec « Oui », « Non » n'en écrit aucune. L'effet sur la visée : v2-reculs-reserve-grosse-serie.test.js.
+describe('les pastilles de réserve de la grosse série', () => {
+  const prop = M.propositionDeReculs(base());
+  const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
+  const inv = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r1', proposition: prop }]);
+  test('la carte porte deux pastilles, « 1 » cochée d’office, la question et la reco venues du moteur', () => {
+    const cible = document.createElement('div');
+    Rendu.rendreEscalier(cible, { invitationReculs: inv(), surReculs: () => {} });
+    const p = cible.querySelectorAll('.carte-reculs .reculs-pastille');
+    expect([...p].map((b) => b.textContent)).toEqual(['1', '2']);
+    expect([...p].map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(cible.textContent).toContain(prop.pastilles.question);
+    expect(cible.textContent).toContain(prop.pastilles.reco);
+  });
+  test('« Oui » emporte la pastille cochée (2) ; sans toucher aux pastilles, 1 ; « Non » n’en porte aucune', () => {
+    const appels = [];
+    const cible = document.createElement('div');
+    Rendu.rendreEscalier(cible, { invitationReculs: inv(), surReculs: (...a) => appels.push(a) });
+    cible.querySelector('.ce-alleger').click();
+    cible.querySelectorAll('.reculs-pastille')[1].click();
+    expect(cible.querySelectorAll('.reculs-pastille')[1].getAttribute('aria-pressed')).toBe('true');
+    expect(cible.querySelectorAll('.reculs-pastille')[0].getAttribute('aria-pressed')).toBe('false');
+    cible.querySelector('.ce-alleger').click();
+    cible.querySelector('.ce-refuser').click();
+    expect(appels).toEqual([['oui', ['couche'], 1], ['oui', ['couche'], 2], ['non', []]]);
+  });
+  test('sans pastilles dans la vue (aucune zone connue), la carte est celle d’avant', () => {
+    const cible = document.createElement('div');
+    const sans = Object.assign({}, inv(), { pastilles: null });
+    Rendu.rendreEscalier(cible, { invitationReculs: sans, surReculs: () => {} });
+    expect(cible.querySelector('.reculs-pastille')).toBeNull();
+  });
+  test('la feuille du menu ⋯ : « Oui » emporte la pastille ; sur des reculs en place, le choix s’écrit au geste (`surReserve`)', () => {
+    const cible = document.createElement('div');
+    const oui = [], res = [];
+    Rendu.rendreFeuilleReculs(cible, Object.assign({}, prop, { surOui: (c) => oui.push(c), surNon: () => {}, surRetour: () => {}, surReserve: (c) => res.push(c) }));
+    cible.querySelectorAll('.reculs-pastille')[1].click();
+    cible.querySelector('.reculs-oui').click();
+    expect(oui).toEqual([2]);
+    expect(res).toEqual([]);
+    const serie = (t, r) => ({ type_serie: t, reps: r });
+    const place = M.propositionDeReculs(base({ series: [serie('travail', 4), serie('recul', 8), serie('recul', 8)], choisie: 2 }));
+    const c2 = document.createElement('div');
+    Rendu.rendreFeuilleReculs(c2, Object.assign({}, place, { surOui: () => {}, surNon: () => {}, surRetour: () => {}, surReserve: (c) => res.push(c) }));
+    expect(c2.querySelectorAll('.reculs-pastille')[1].getAttribute('aria-pressed')).toBe('true');
+    c2.querySelectorAll('.reculs-pastille')[0].click();
+    expect(res).toEqual([1]);
+  });
+  test('aucun littéral de phrase de pastille dans rendu.js ; la réponse du bloc range `reserve` (1 ou 2) seulement pour « Oui » ; le menu ⋯ écrit sous `reserve_grosse_<slug>` par la file', () => {
+    const rendu = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
+    expect(rendu).not.toMatch(/avec combien en réserve|Pour ton profil, je vise/);
+    const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(app).toMatch(/if \(choix === 'oui'\) toutes\[cle\]\.reserve = reserve === 2 \? 2 : 1;/);
+    const i = app.indexOf('async function poserReserveGrosse');
+    expect(app.slice(i, app.indexOf('\n  }\n', i))).toMatch(/Moteur\.cleDeReserveGrosse\(slug\)[\s\S]*poserProfil\(\{ cartes_semaine: toutes \}\)/);
   });
 });

@@ -1392,6 +1392,11 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .carte-escalier .ce-gestes{flex-wrap:wrap}
 .carte-escalier .ce-moins{background:var(--panneau-2,transparent);color:var(--texte);border:1px solid var(--trait);text-align:left}
 .carte-escalier .ce-titre{margin:0 0 6px;font-weight:700;font-size:16px}
+/* 19/12/2026 — les pastilles de réserve de la grosse série (carte de l'ouverture du bloc et feuille « Séries plus légères ») */
+.reculs-pastilles{margin-top:10px}
+.reculs-pastilles-rangee{display:flex;gap:8px;margin-top:8px}
+.reculs-pastille,.carte-escalier .reculs-pastille{min-width:56px;min-height:44px;padding:0 16px;border-radius:var(--r-bouton);font:inherit;font-size:16px;font-weight:620;background:transparent;color:var(--texte);border:1px solid var(--trait)}
+.reculs-pastille.active,.carte-escalier .reculs-pastille.active{background:var(--accent-fond);border-color:var(--accent);color:var(--texte)}
 .carte-escalier .ce-pourquoi{margin-top:10px;font-size:14px}
 .carte-escalier .ce-pourquoi summary{min-height:44px;display:flex;align-items:center;color:var(--texte-2);cursor:pointer}
 .carte-escalier .ce-pq-titre{margin:8px 0 4px;font-size:15px}

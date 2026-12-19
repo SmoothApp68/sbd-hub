@@ -19428,7 +19428,7 @@ const SETS_IMPORTES = [
       return { bloc: !!j && !(j.closest('.recap-detail') || {}).hidden, boutons: Array.from(c.querySelectorAll('button')).map((b) => b.textContent) };
     });
     ok('[jeu] « Terminer » et « Abandonner » sont là ; le bloc « Le jeu » n’est jamais déplié sur l’écran de fin (lot 3 : sous « Détail », replié)',
-      !feuille.bloc && feuille.boutons.indexOf('Terminer') >= 0 &&
+      !feuille.bloc && feuille.boutons.indexOf('Enregistrer la séance') >= 0 &&
       feuille.boutons.indexOf('Abandonner et tout effacer') >= 0, JSON.stringify(feuille));
     const enCoursU64 = (sessions().filter((x) => x.statut === 'en_cours')[0] || {}).id;
     await garderRecap(true);

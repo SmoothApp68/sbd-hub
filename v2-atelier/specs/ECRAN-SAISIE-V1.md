@@ -4081,3 +4081,7 @@ Sous l'exercice, une ligne repliée « Chauffe · N séries › » ; ouverte, el
 ## Delta du 18/12/2026 — la phrase des premiers gains (T02 Q1, décision d'Aurélien du 17/12)
 
 Au récap de la PREMIÈRE séance d'un débutant (`faits.recapDeLaSeance(...).premiere`, aucune autre séance dans le compte ; `Profil.estDebutant`), une phrase, une seule fois : « Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste. » (`Profil.phraseDesPremiersGains`). Un fait et sa suite, aucune promesse ni mot sur le miroir ou la masse (Škarabot 2021 [probable] ; recherche/metier-coach/modules/M07-premier-contact.md §6). « Une fois » se lit dans les faits : aucune colonne. Jamais sur un partage. Test : `tests/unit/v2-premiers-gains.test.js`.
+
+## Delta du 19/12/2026 — « Abandonner la séance » dans le ⋯ de la séance (revue de l'app, P1-3)
+
+Le ⋯ de la séance porte « Abandonner la séance » (rouge, groupe à part), à côté de Modifier : même geste que « Abandonner et tout effacer » de la feuille de fin (`abandonnerSeance`, confirmation avec le compte de ce qui part dès qu'une série est faite, immédiat sinon). « Annuler » de la confirmation revient au menu (`feuille.depuis = 'menu-seance'`). Hevy le met en bas de séance ; ici le ⋯ est la porte des gestes rares (décision 204).

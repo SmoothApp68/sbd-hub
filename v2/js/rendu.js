@@ -488,7 +488,7 @@
       // PR 6 des mots : « Il y a 6 mois » / « Il y a 1 an » sont des DATES (`THPeriode.moisAvant`) — la date sous chaque en-tête (« 11 avr. », « 11 oct. 2025 »).
       var colonnes = t.colonnes || {};
       ['Au moins', t.douzeMois ? 'Record ' + SUR_DOUZE_MOIS : 'Record', 'Le', 'Il y a 6 mois', 'Il y a 1 an'].forEach(function (x) {
-        var th = el('th', null, x);
+        var th = el('th', x.indexOf('Il y a') === 0 ? 'col-compare' : null, x);
         var sous = x === 'Il y a 6 mois' ? colonnes.il6 : (x === 'Il y a 1 an' ? colonnes.il12 : null);
         if (sous) th.appendChild(el('span', 'th-date', sous));
         tete.appendChild(th);
@@ -503,7 +503,7 @@
         tr.appendChild(rec);
         tr.appendChild(el('td', 'tr-date', v[0].date ? jour(new Date(v[0].date)) : ''));
         [v[1], v[2]].forEach(function (avant) {
-          var td = el('td', null, avant ? nombreFr(avant.charge) : '\u2014');
+          var td = el('td', 'col-compare', avant ? nombreFr(avant.charge) : '\u2014');
           var e = ecartRecord(v[0], avant);
           if (e !== null) td.appendChild(el('span', 'plus-record', ' +' + nombreFr(e)));
           tr.appendChild(td);
@@ -513,6 +513,16 @@
       var defile = el('div', 'defile-records');
       defile.appendChild(tab);
       carte.appendChild(defile);
+      // 19/12/2026 — le recul à 6 mois et 1 an se déplie à la demande (deux colonnes en moins par défaut : plus de défilement sur le côté).
+      var voir = el('button', 'discret bouton-compare', 'Comparer à il y a 6 mois et 1 an');
+      voir.type = 'button';
+      voir.setAttribute('aria-expanded', 'false');
+      voir.addEventListener('click', function () {
+        var ouvert = tab.classList.toggle('compare-ouvert');
+        voir.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+        voir.textContent = ouvert ? 'Masquer la comparaison' : 'Comparer à il y a 6 mois et 1 an';
+      });
+      carte.appendChild(voir);
     }
 
     if (t.travail) {
@@ -994,8 +1004,12 @@
     if (vue.tonEchelle) rendreTonEchelle(cible, vue.tonEchelle, vue.surMarche);
     if (vue.leviers) rendreLeviersGardes(cible, vue.leviers);
     if (vue.objectif) rendreCarteObjectif(cible, vue.objectif);
-    if (vue.teteRecords) rendreTeteRecords(cible, vue.teteRecords);
-    cible.appendChild(el('div', 'section-t', 'RECORDS'));
+    // 19/12/2026 (revue de l'app, maquette validée) — « Dernière fois » d'abord, puis « Tes records » : un record ne se dit qu'une fois.
+    // La ligne « Record » de la fiche disparaît quand « Charge la plus lourde » (la tête) dit déjà la MÊME série (charge et reps) ; elle reste pour une
+    // mesure sans tête (durée, reps au poids du corps).
+    var recordDitEnTete = !!(vue.teteRecords && vue.teteRecords.lourde && vue.record &&
+      vue.record.charge === vue.teteRecords.lourde.charge && vue.record.reps === vue.teteRecords.lourde.reps);
+    cible.appendChild(el('div', 'section-t', vue.teteRecords ? 'DERNIÈRE FOIS' : 'RECORDS'));
     var fiche = el('div', 'exo-fiche');
 
     // La dernière séance porte la MEILLEURE SÉRIE du jour, comme Progression
@@ -1012,14 +1026,17 @@
     var aff = M().affichageDeMesure(vue.mesure);
     // Prompt 131 (audit 130 n°5) — une meilleure série en distance seule porte son libellé.
     var avantRecord = fiche.childNodes.length;
-    ligneFiche(fiche, r && r.libelle ? r.libelle : (aff ? aff.meilleure : 'Record'),
-      sousDouzeMois(r && r.date ? dateCourte(r.date) : null, vue.recordSurDouzeMois), r ? texteMeilleure(r) : '');
-    if (r && fiche.childNodes[avantRecord]) fiche.childNodes[avantRecord].classList.add('record');   // le violet des records
+    if (!recordDitEnTete) {
+      ligneFiche(fiche, r && r.libelle ? r.libelle : (aff ? aff.meilleure : 'Record'),
+        sousDouzeMois(r && r.date ? dateCourte(r.date) : null, vue.recordSurDouzeMois), r ? texteMeilleure(r) : '');
+      if (r && fiche.childNodes[avantRecord]) fiche.childNodes[avantRecord].classList.add('record');   // le violet des records
+    }
     var v = vue.volume || {};
     ligneFiche(fiche, 'Séries de travail',
       v.nbSeances ? 'sur ' + v.nbSeances + ' séance' + (v.nbSeances > 1 ? 's' : '') : null,
       v.nbSeries ? String(v.nbSeries) : '');
     cible.appendChild(fiche);
+    if (vue.teteRecords) rendreTeteRecords(cible, vue.teteRecords);
 
     // ⚠️ L'AFFICHAGE LIT LA MESURE, PAS LE CODE D'ERREUR DU MOTEUR.
     var sansPalier = phraseSansPalier(vue.mesure);
@@ -2689,8 +2706,17 @@
           el('span', r.lecture === 'en dessous' ? 'pc-neutre' : 'pc-gris', r.affiche)));
         if (r.repere !== null) {
           // 179 (D1) — un fait : le rapport et le repère de pratiquants, sans « pour t’y aligner » (descriptif, jamais prescriptif).
-          var t = 'Ton ' + vue.nomsCourts[r.num] + ' vaut ' + r.affiche + ' × ton ' + vue.nomsCourts[r.den] +
-            ' ; repère de pratiquants ' + M().nombreFixe(r.repere, 2) + '.';
+          // 19/12/2026 (revue de l'app, maquette validée) — en kilos : TES forces estimées (jamais des charges soulevées) et ce que font,
+          // à la même force sur l'autre barre, les pratiquants du repère. Sans kilos connus, la phrase d'avant.
+          var t;
+          if (r.kg && r.kg.repere !== null) {
+            t = M().MOTS_DE_FORCE.force + ' : ton ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', ton ' + vue.nomsCourts[r.num] + ' à ' +
+              M().kgTexte(r.kg.num) + '. Avec un ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', les pratiquants font environ ' +
+              M().kgTexte(r.kg.repere) + ' au ' + vue.nomsCourts[r.num] + ' (repère de pratiquants, une moyenne, pas une cible).';
+          } else {
+            t = 'Ton ' + vue.nomsCourts[r.num] + ' vaut ' + r.affiche + ' × ton ' + vue.nomsCourts[r.den] +
+              ' ; repère de pratiquants ' + M().nombreFixe(r.repere, 2) + '.';
+          }
           carte.appendChild(el('p', 'pc-note', t));
         }
         cible.appendChild(carte);

@@ -38,6 +38,10 @@ describe('90 — social.js : les règles de la guilde', () => {
   test('MUTATION (b) — les défis sûrs : exactement « séries », « séances », « records », « variété » ; jamais la charge ni le tonnage', () => {
     // 120 (D3) — « séries » d'abord : le défaut sans choix.
     expect(Social.DEFIS.map((d) => d.cle)).toEqual(['series', 'seances', 'records', 'variete']);
+    // Revue de l'app (P1-6) — « séances prévues » n'est plus offert au choix (assiduité) ; une semaine qui le porte le lit encore.
+    expect(Social.DEFIS.filter((d) => d.retire).map((d) => d.cle)).toEqual(['seances']);
+    const APP_G = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(APP_G).toMatch(/Social\.DEFIS\.filter\(function \(d\) \{ return !d\.retire \|\| \(s && s\.defi === d\.cle\); \}\)/);
     expect(Social.defiValide('series', null)).toBe(true);
     expect(Social.defiValide('series', 3)).toBe(false);
     expect(Social.defiValide('tonnage', 5)).toBe(false);

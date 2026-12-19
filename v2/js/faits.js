@@ -2505,28 +2505,8 @@
 
     // ── BILANS-V2 §8 — LA SALLE DES SCÈNES (écrans `avance` et `charge`) ────────────────────────────────────────────────────
     //
-    // `pasDeLaPile(charges, repli)` : PUR. Le pas d'une pile de plaques (machine, poulie), déduit de l'historique : le MODE des écarts entre
-    // charges DISTINCTES consécutives (5 si la personne monte de 5 en 5, 2,5, 7,5…) ; à égalité, le plus petit. Un historique pauvre
-    // (moins de 3 écarts, ou aucun écart répété) ne dit rien : le repli du matériel (`Moteur.REPLI_MATERIEL`, 5 kg une machine, 2,5 une poulie).
-    var PILE_ECARTS_MIN = 3, PILE_REPETITION_MIN = 2;
-    function pasDeLaPile(charges, repli) {
-      var vues = {}, liste = [];
-      (charges || []).forEach(function (x) {
-        var n = Number(x);
-        if (x === null || x === '' || !isFinite(n) || n <= 0) return;
-        var k = Math.round(n * 100);
-        if (!vues[k]) { vues[k] = true; liste.push(k); }
-      });
-      liste.sort(function (a, b) { return a - b; });
-      var ecarts = {}, nb = 0;
-      for (var i = 1; i < liste.length; i++) { var e = liste[i] - liste[i - 1]; ecarts[e] = (ecarts[e] || 0) + 1; nb++; }
-      if (nb < PILE_ECARTS_MIN) return repli;
-      var best = null;
-      Object.keys(ecarts).map(Number).sort(function (a, b) { return a - b; }).forEach(function (e) {
-        if (best === null || ecarts[e] > ecarts[best]) best = e;
-      });
-      return ecarts[best] >= PILE_REPETITION_MIN ? best / 100 : repli;
-    }
+    // Le pas d'une pile de plaques est celui du coach, UNE seule lecture (`Moteur.cranDeLExercice` : le pas exact de la charge la plus lourde de chaque séance,
+    // sinon le repli du matériel) : la scène ne déduit plus son propre pas des chauffes (banc `recherche/cran-d-une-pile/banc-cran.js`).
     // Le type de scène d'un exercice : le lest (charge ajoutée : des disques à la ceinture), les haltères (un rack de paires), la barre (la
     // barre chargée de disques), la machine ou la poulie (une pile de plaques) ; `null` : aucune scène (aide, Smith, kettlebell, élastique…).
     function sceneDe(exo) {
@@ -2560,21 +2540,10 @@
       (notees || []).forEach(function (v) { if (liste.indexOf(v) < 0) liste.push(v); });
       return liste.sort(function (a, b) { return a - b; });
     }
-    // Les charges notées d'un exercice sur la fenêtre de son matériel (12 mois pour une machine, une poulie, des haltères : `plancherDuMateriel`,
-    // la même que la médaille), toutes séries confondues (une chauffe dit aussi un cran de la pile).
-    function chargesNoteesDe(c, slug, exo, aujourdhui) {
-      var plancher = Moteur.plancherDuMateriel(exo.equipement, aujourdhui), out = [];
-      seancesDuSlug(c, slug).forEach(function (g) {
-        var t = new Date(g.debut).getTime();
-        if (plancher !== null && !(t >= plancher)) return;
-        g.series.forEach(function (x) { var v = Number(x.charge_kg); if (x.charge_kg !== null && x.charge_kg !== '' && isFinite(v) && v > 0) out.push(v); });
-      });
-      return out;
-    }
     // LA SALLE D'UNE SCÈNE, assemblée une fois, d'après le profil et l'historique : `charges` (les charges que la scène montre, par ex. `[a, b]`).
     //   { kind, barre, disques, pas, nb, crans, paire }  — seuls les champs du `kind` sont posés :
     //   barre : `barre` (`Profil.barreDe`) et `disques` PRÉSENTS de la salle (`Profil.disquesPresentsDuProfil`, du plus lourd au plus léger) ;
-    //   lest  : `disques` ; machine : `pas` (`pasDeLaPile`) et `nb` de plaques pour atteindre la plus grande charge ;
+    //   lest  : `disques` ; machine : `pas` (`Moteur.cranDeLExercice`) et `nb` de plaques pour atteindre la plus grande charge ;
     //   halteres : `crans` (en charge notée) et `paire`.
     // `null` sans exercice au catalogue ; `kind: null` quand l'exercice n'a pas de scène.
     function salleDeLaScene(c, profil, slug, charges, aujourdhui) {
@@ -2586,7 +2555,8 @@
       if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesPresentsDuProfil(profil); }
       if (kind === 'lest') out.disques = Profil.disquesPresentsDuProfil(profil);
       if (kind === 'machine') {
-        out.pas = pasDeLaPile(chargesNoteesDe(c, slug, exo, aujourdhui), Moteur.REPLI_MATERIEL[exo.equipement].pas);
+        var cran = Moteur.cranDeLExercice(seancesDuSlug(c, slug).map(function (g) { return { debut: g.debut, votantes: g.series }; }), aujourdhui, exo.equipement);
+        out.pas = cran !== null ? cran.pas : Moteur.REPLI_MATERIEL[exo.equipement].pas;
         out.nb = max > 0 ? Math.ceil(max / out.pas - 1e-9) : 0;
       }
       if (kind === 'halteres') { var reglage = Profil.reglageDeLExercice(profil, slug); out.paire = !Modele.unSeulHaltere(exo, reglage); out.crans = cransDHalteres(profil, exo, max, vues, reglage); }
@@ -3145,7 +3115,6 @@
       tempsALaSalle: tempsALaSalle,
       bilanDePeriode: bilanDePeriode,
       medaillesDeLAnnee: medaillesDeLAnnee, activitesHorsObjectif: activitesHorsObjectif,
-      pasDeLaPile: pasDeLaPile,
       salleDeLaScene: salleDeLaScene,
       faitsDuJeuDeLaPeriode: faitsDuJeuDeLaPeriode,
       entreeDuParcours: entreeDuParcours,

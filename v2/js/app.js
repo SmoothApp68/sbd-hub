@@ -3747,7 +3747,7 @@
       v.progression = progression;
       // Le défi est FIGÉ une fois la semaine lancée (un membre y a terminé une séance) : la base le refuserait.
       if (moi.admin && Social.defiModifiable(s)) {
-        v.choixDefi = Social.DEFIS.map(function (d) {
+        v.choixDefi = Social.DEFIS.filter(function (d) { return !d.retire || (s && s.defi === d.cle); }).map(function (d) {
           return { cle: d.cle, libelle: d.libelle, actif: s && s.defi === d.cle, choix: (d.choix || []).map(function (n) {
             return { n: n, actif: s && s.defi === d.cle && Number(s.n) === n,
               sur: function () { if (Social.defiValide(d.cle, n)) poserGuilde('guilde_choisir_defi', { p_type: d.cle, p_n: n }); } };
@@ -11017,14 +11017,13 @@
   async function poserLesParisDeTest(test) {
     var maxs = faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, test.debut);
     var testables = barresTestablesLe(test.debut);
-    var index = catalogueIndexe();
     for (var i = 0; i < Modele.BARRES.length; i++) {
       var slug = Modele.BARRES[i];
       if (!testables[slug].testable) continue;                  // 19/11/2026 : « pas d'essai cette semaine » = aucun pari (I227)
       var deja = (local.predictions || []).some(function (l) {
         return l && l.module === Moteur.MODULE_TEST && l.exercise_slug === slug && l.fondement && l.fondement.debut === test.debut;
       });
-      var valeur = Moteur.testPari(maxs[slug], { cran: index[slug] && index[slug].pas ? index[slug].pas : undefined });
+      var valeur = Moteur.testPari(maxs[slug]);
       if (deja || valeur === null) continue;
       var pari = {
         id: uuid(), user_id: idUtilisateur(), module: Moteur.MODULE_TEST, module_version: '1', emise_a: instantDuJour(), exercise_slug: slug,

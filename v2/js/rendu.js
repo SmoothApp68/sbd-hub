@@ -9300,6 +9300,28 @@
       return cible;
     }
     var r = vue && vue.routine;
+    // Revue de l'app (P1-4) — routines LUES mais aucune à suivre : l'accueil offre quand même de commencer (la séance vide,
+    // ou le choix d'une routine), au lieu de se taire (le nom ne dit pas « aucune routine » : il peut y en avoir sans suite déduite). Jamais pendant la lecture des routines (`vue.sansRoutine` est faux).
+    if (!r && vue && vue.sansRoutine && vue.surSeanceVide) {
+      cible.hidden = false;
+      var cv = el('div', 'prochaine prochaine-vide');
+      cv.appendChild(el('div', 'prochaine-eti', 'SÉANCE'));
+      cv.appendChild(el('div', 'prochaine-nom', 'Démarrer une séance'));
+      var pv = el('div', 'prochaine-pied');
+      var gv = el('button', 'principal prochaine-go', 'Séance vide');
+      gv.type = 'button';
+      gv.addEventListener('click', function () { vue.surSeanceVide(); });
+      pv.appendChild(gv);
+      var lv = el('div', 'prochaine-liens');
+      var av = el('button', 'discret prochaine-autre', 'Choisir une routine \u203a');
+      av.type = 'button';
+      av.addEventListener('click', function () { if (vue.surAutre) vue.surAutre(); });
+      lv.appendChild(av);
+      pv.appendChild(lv);
+      cv.appendChild(pv);
+      cible.appendChild(cv);
+      return cible;
+    }
     if (!r) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var carte = el('div', 'prochaine');

@@ -176,6 +176,6 @@ describe('64B — le rendu du bloc (jsdom), dans le récap (71)', () => {
     expect(c.querySelector('.records-fin')).toBeNull();
     expect(c.textContent).not.toContain('Squat');
     expect(Array.from(c.querySelectorAll('button')).map((b) => b.textContent))
-      .toEqual(expect.arrayContaining(['Terminer', 'Abandonner et tout effacer']));
+      .toEqual(expect.arrayContaining(['Enregistrer la séance', 'Abandonner et tout effacer']));
   });
 });

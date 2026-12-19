@@ -7973,7 +7973,7 @@
 
     // « Terminer » est COLLÉ AU BAS de l'écran de fin (l'écran défile, le geste reste sous le pouce).
     var pied = el('div', 'fin-pied');
-    var b = el('button', 'principal', 'Terminer');
+    var b = el('button', 'principal', 'Enregistrer la séance');
     b.type = 'button';
     b.addEventListener('click', vue.surTerminer);
     pied.appendChild(b);

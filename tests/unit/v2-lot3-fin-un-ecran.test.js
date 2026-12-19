@@ -51,17 +51,17 @@ describe('lot 3 — l\'écran de fin porte le récap court avant « Terminer »'
     const { cible, appels } = rendre({});
     expect(cible.querySelectorAll('.principal')).toHaveLength(1);
     const b = cible.querySelector('.fin-pied .principal');
-    expect(b.textContent).toBe('Terminer');
+    expect(b.textContent).toBe('Enregistrer la séance');
     b.click();
     Array.from(cible.querySelectorAll('button')).filter((x) => x.textContent === 'Abandonner et tout effacer')[0].click();
     expect(appels).toEqual(['terminer', 'abandonner']);
-    expect(cible.querySelector('.fin-pied').textContent).toBe('Terminer');
+    expect(cible.querySelector('.fin-pied').textContent).toBe('Enregistrer la séance');
   });
   test('rien de l\'après : ni « Fermer », ni « Voir la séance », ni « Partager » avant d\'avoir terminé', () => {
     const { cible } = rendre({});
     expect(cible.querySelectorAll('.recap-fermer, .recap-voir, .recap-partager')).toHaveLength(0);
     expect(Array.from(cible.querySelectorAll('button')).map((b) => b.textContent))
-      .toEqual(['Détail muscles ›'.replace('Détail ', 'Détail'), 'Modifier', 'Terminer', 'Abandonner et tout effacer'].map((x, i) => i === 0 ? cible.querySelector('.recap-plus').textContent : x));
+      .toEqual(['Détail muscles ›'.replace('Détail ', 'Détail'), 'Modifier', 'Enregistrer la séance', 'Abandonner et tout effacer'].map((x, i) => i === 0 ? cible.querySelector('.recap-plus').textContent : x));
   });
   test('la question de routine : seulement avec un écart, entre la ligne et « Terminer »', () => {
     expect(rendre({}).cible.querySelector('.question-routine')).toBeNull();

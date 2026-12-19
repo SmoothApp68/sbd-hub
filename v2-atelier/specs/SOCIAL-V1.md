@@ -531,3 +531,7 @@ Seulement les jetons, aucune structure : les chiffres en Condensed, `--donnees` 
 - **Hors périmètre** : les notifications sur le téléphone (il n'y en a pas) — l'invitation se voit à l'ouverture et au relevé de 20 s.
 
 > **Delta du 02/12/2026 — déc. 129 : le rang par défaut s'affiche « Membre ».** À l'affichage seulement (`Social.motDuRang`, table valeur en base → mot affiché) : la base garde `'Novice'` (contrainte `guilde_membres_rang`, v2_080, et son déclencheur), aucune migration. Les huit autres rangs gardent leur argot.
+
+## Delta du 19/12/2026 — le défi « séances prévues » n'est plus offert (revue de l'app, P1-6)
+
+« Chacun fait ses séances prévues » compte ce qui manque au plan : c'est l'assiduité, que le CADRAGE §3.1 bis écarte (« une seule définition, jamais “séances prévues” »). `Social.DEFIS` le marque `retire` : l'admin ne le trouve plus parmi les choix (il reste affiché s'il est celui de la semaine en cours, la base garde le type `seances` dans `guilde_defis_type`). Les trois autres défis ne changent pas ; `scoresPourLeDefi` ne publie plus l'assiduité que pour une semaine qui porte déjà ce défi. Retirer aussi le type en base serait une migration (à décider, Claude.ai).

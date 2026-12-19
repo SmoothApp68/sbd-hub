@@ -34,10 +34,18 @@ describe('la phrase « 2 à 3 séances recommandées »', () => {
     [4, 5, 6].forEach((j) => expect(G.phraseDuDebutantSeances(reel, e('moins_1_an', j))).toBe(
       `Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi ${j} : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.`));
   });
+  test('Force et Les deux à 4 séances : la phrase dit « 4 séances complètes », jamais « plus courtes »', () => {
+    ['force', 'les_deux'].forEach((o) => {
+      const t = G.phraseDuDebutantSeances(reel, e('moins_1_an', 4, o));
+      expect(t).toBe('Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi 4 : je garde 4 séances complètes. Ton choix est gardé.');
+      expect(G.phraseDuDebutantSeances(reel, e('3_5_ans', 4, o))).toBeNull();
+    });
+  });
   test('rien à 2 ou 3 séances, rien pour le confirmé, rien en Force ni en Forme', () => {
     expect(G.phraseDuDebutantSeances(reel, e('moins_1_an', 3))).toBeNull();
     expect(G.phraseDuDebutantSeances(reel, e('3_5_ans', 5))).toBeNull();
     expect(G.phraseDuDebutantSeances(reel, e('moins_1_an', 5, 'force'))).toBeNull();
+    expect(G.phraseDuDebutantSeances(reel, e('moins_1_an', 3, 'force'))).toBeNull();
     expect(G.phraseDuDebutantSeances(reel, e('moins_1_an', 5, 'forme'))).toBeNull();
   });
 });

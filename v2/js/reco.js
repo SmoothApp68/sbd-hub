@@ -1,0 +1,155 @@
+// v2/js/reco.js — LA RECO DU COACH SUR UN CHOIX (18/12/2026, décision d'Aurélien : « chaque fois que l'utilisateur choisit quelque chose
+// qui concerne le coaching, on montre la reco du coach selon le profil » ; vaut aussi pour les choix déjà en place).
+//
+// UNE SEULE SOURCE, PURE : `pour(choix, profil, ctx)` rend la ou les valeurs que le coach conseille à CE profil, UNE phrase de raison
+// dite en fait (« tu », jamais un « bravo » ni un reproche), et sa source. Aucun écran ne décide une reco : il lit celle-ci
+// (`rendu.js` pose le repère « Conseillé pour toi », la raison, « D'où ça vient » et la ligne de désaccord).
+//
+// RÈGLES DE LA CASE (elles sont testées) :
+//   · pas de source lue → pas de reco (`null`). Un défaut écrit en dur n'est pas une reco ;
+//   · une reco ne bloque jamais : choisir autre chose est permis, la ligne de désaccord le dit sans reproche (`divergence`) ;
+//   · rien n'est écrit en base, rien n'est calculé ici qui existe ailleurs : une règle déjà décidée par le moteur
+//     (`Moteur.dechargeParDefaut`) est LUE, jamais recopiée ;
+//   · un FAIT (matériel, taille, sexe, zones raides) n'a pas de reco.
+//
+// `profil` : `{ objectif, anciennete, date_naissance }` (le profil, ou les réponses du questionnaire mises au même format : `profilDesReponses`).
+// `ctx`    : `{ aujourdhui: Date }` (l'âge se lit sur la date, jamais devinée).
+// Rend `{ choix, cles: [valeurs conseillées], raison, sources: [{ texte, type, etiquette }] }` : les lignes de « D'où ça vient » (Étude · Pratique
+// de coachs · Convention), lues au registre `Moteur.SOURCES` : la MÊME ligne que le « Pourquoi » du coach. Aucune source n'est écrite ici.
+
+(function (racine) {
+  'use strict';
+
+  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge' };
+
+  function Moteur() { return racine.THMoteur; }
+  function Profil() { return racine.THProfil; }
+  function Modele() { return racine.THModele; }
+
+  // Les faits du profil qu'une reco lit. `plus65` : `true`, `false` ou `null` (pas de date : rien de deviné).
+  function faitsDe(profil, ctx) {
+    var p = profil || {};
+    var anc = p.anciennete || null;
+    return {
+      objectif: p.objectif || null,
+      anciennete: anc,
+      debutant: anc === Profil().ANCIENNETE_DEBUTANT,
+      plus65: Profil().plus65DuProfil(p, ctx && ctx.aujourdhui ? ctx.aujourdhui : new Date())
+    };
+  }
+
+  // Les réponses du questionnaire, au format du profil : une seule lecture des faits, au questionnaire comme au Profil.
+  function profilDesReponses(rep) {
+    var r = rep || {};
+    var anc = r.anciennete || (r.depuis === 'commence' ? Profil().ANCIENNETE_DEBUTANT : r.depuis) || null;
+    return { objectif: r.objectif || null, anciennete: anc, date_naissance: r.naissance || null };
+  }
+
+  function nombre(n) { return n + ''; }
+
+  // ── SÉANCES PAR SEMAINE ─────────────────────────────────────────────────────────────────────────────────────────────
+  // La reco est une DONNÉE de la fiche de spécialité (`Modele.specialiteDe(objectif).reco.seances`, par niveau), jamais un `if objectif` écrit ici
+  // (règle d'Aurélien : rien en dur, tout se lit selon le profil). Sources : ACSM 2009 (novice 2-3, intermédiaire 3-4, avancé 4-6) et les coachs lus
+  // (`recherche/RECHERCHE-REPARTITION-SEANCES-14-12.md`) ; l'effet de la fréquence est petit à volume égal (Schoenfeld 2019, Ralston 2018) : la raison le dit.
+  // Niveau : moins d'un an = débutant, 1 à 3 ans = intermédiaire, 3 ans et plus = avancé ; ancienneté inconnue : rien de deviné.
+  var NIVEAU_DE = { moins_1_an: 'debutant', '1_a_3_ans': 'intermediaire', '3_a_5_ans': 'avance', plus_5_ans: 'avance' };
+  function seances(f) {
+    var niveau = NIVEAU_DE[f.anciennete];
+    if (!niveau) return null;
+    var r = Modele().specialiteDe(f.objectif).reco.seances;
+    var e = r && r[niveau];
+    return e ? { cles: e.cles.slice(), raison: e.raison, sources: e.sources.slice() } : null;
+  }
+
+  // ── RYTHME DE PROGRESSION (« Me ménager » · « Normal » · « Me pousser ») ────────────────────────────────────────────
+  // JAMAIS « meilleur » : mesuré au banc M11, les montées tiennent 79 à 81 fois sur 100 quel que soit le réglage ; le réglage change la
+  // VITESSE, pas la qualité (CADRAGE §2 terdecies). La reco est donc un fait sur ce que le réglage fait pour CE profil.
+  //   · 65 ans et plus CONNUS : « Me ménager » (les tendons s'adaptent plus lentement, Magnusson et Kjaer 2019 ; ACSM 2009 : progression prudente) ;
+  //   · sinon « Normal », le réglage du milieu.
+  function rythme(f) {
+    if (f.plus65 === true) {
+      return { cles: ['prudent'],
+        raison: 'À 65 ans et plus, tes tendons s’adaptent plus lentement que tes muscles : Me ménager monte plus lentement : c’est un choix de prudence, et l’ACSM conseille une progression prudente.',
+        sources: ['reco.rythme.age'] };
+    }
+    return { cles: ['normal'],
+      raison: 'Normal est le réglage du milieu. Tes montées tiennent à peu près aussi souvent avec les autres : seule la vitesse change.',
+      sources: ['reco.rythme.mesure'] };
+  }
+
+  // ── DÉCHARGE PRÉVUE ─────────────────────────────────────────────────────────────────────────────────────────────────
+  // La règle est celle du moteur (`Moteur.dechargeParDefaut`, MOTEUR « Delta du 15/12/2026 ») : elle est LUE, jamais recopiée.
+  function decharge(f) {
+    var d = Moteur().dechargeParDefaut({ objectif: f.objectif, anciennete: f.anciennete });
+    if (d === 'continuer') {
+      return { cles: ['continuer'],
+        raison: 'À ton niveau et pour ton but, une décharge structurée est moins utile : tu peux garder ta semaine normale, et en faire une si tu te sens fatigué.',
+        sources: ['reco.decharge.niveau'] };
+    }
+    return { cles: ['decharge'],
+      raison: 'Beaucoup de coachs prévoient une semaine plus légère en fin de bloc pour laisser la fatigue retomber.',
+      sources: ['allegee'] };
+  }
+
+  var REGLES = {};
+  REGLES[CHOIX.SEANCES] = seances;
+  REGLES[CHOIX.RYTHME] = rythme;
+  REGLES[CHOIX.DECHARGE] = decharge;
+
+  // La reco d'un choix pour un profil, ou `null` (choix inconnu, ou aucune source lue pour ce profil).
+  function pour(choix, profil, ctx) {
+    if (!Object.prototype.hasOwnProperty.call(REGLES, choix)) return null;
+    var r = REGLES[choix](faitsDe(profil, ctx));
+    if (!r) return null;
+    // Les sources sont lues au registre du moteur (« D'où ça vient » du Pourquoi) : une clé sans entrée n'ajoute rien, jamais devinée.
+    return Object.assign({ choix: choix }, r, { sources: Moteur().sourcesDeRegles(r.sources) });
+  }
+
+  // La ligne de désaccord : rien ne bloque, aucun reproche. `null` quand le choix suit la reco (ou qu'il n'y a pas de reco).
+  var DIVERGENCES = {};
+  DIVERGENCES[CHOIX.SEANCES] = function (c, reco) {
+    var n = Number(c), min = reco.cles[0], max = reco.cles[reco.cles.length - 1];
+    return n > max
+      ? 'Tu en choisis ' + nombre(n) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.'
+      : 'Tu en choisis ' + nombre(n) + ' : chaque mouvement passe moins souvent dans ta semaine. Ton choix est gardé.';
+  };
+  DIVERGENCES[CHOIX.RYTHME] = function (c) {
+    // « Juste un carnet » n'est pas un réglage de vitesse : aucune ligne.
+    if (!Profil().RYTHMES.some(function (r) { return r.cle === c; })) return null;
+    return 'Tu choisis un autre réglage : il change la vitesse des montées, pas la qualité de ton travail.';
+  };
+  DIVERGENCES[CHOIX.DECHARGE] = function (c) {
+    return c === 'continuer'
+      ? 'Tu continues : je garde ta semaine normale et je lis tes séries comme d’habitude.'
+      : 'Tu décharges cette semaine : je baisse le volume, tu reprends la suivante.';
+  };
+  function divergence(choix, choisi, reco) {
+    if (!reco || choisi === null || choisi === undefined || reco.cles.indexOf(choisi) >= 0) return null;
+    var f = DIVERGENCES[choix];
+    return f ? f(choisi, reco) : null;
+  }
+
+  // Ce que la reco CONSEILLE, dit en mots (l'en-tête de la note : « Conseillé pour toi : 3 à 4 séances »).
+  function dit(choix, reco) {
+    var c = reco.cles;
+    if (choix === CHOIX.SEANCES) return (c.length === 1 ? c[0] : c[0] + ' à ' + c[c.length - 1]) + ' séances';
+    if (choix === CHOIX.RYTHME) {
+      var l = Profil().RYTHMES.filter(function (r) { return r.cle === c[0]; })[0];
+      return l ? l.libelle : c[0];
+    }
+    if (choix === CHOIX.DECHARGE) return c[0] === 'continuer' ? 'Continuer' : 'Décharge';
+    return c.join(', ');
+  }
+
+  // CE QUE L'ÉCRAN LIT : la reco, ce qu'elle conseille en mots, et — si la personne a choisi autre chose — la ligne de désaccord. `null` : rien à montrer.
+  // `choisi` : la valeur en vigueur (ou `null`). Aucun écran ne calcule la reco : il passe ici.
+  function vue(choix, profil, choisi, ctx) {
+    var r = pour(choix, profil, ctx);
+    if (!r) return null;
+    return { choix: choix, cles: r.cles, dit: dit(choix, r), raison: r.raison, sources: r.sources, divergence: divergence(choix, choisi, r) };
+  }
+
+  var api = { CHOIX: CHOIX, pour: pour, vue: vue, divergence: divergence, faitsDe: faitsDe, profilDesReponses: profilDesReponses };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  racine.THReco = api;
+})(typeof self !== 'undefined' ? self : this);

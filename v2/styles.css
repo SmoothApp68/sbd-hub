@@ -3754,3 +3754,17 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .photos-fig{margin:0}
 .photos-fig img{width:100%;max-height:50vh;object-fit:contain;border-radius:8px}
 .photos-fig figcaption{font-size:12px;color:var(--texte-3);margin-top:4px;text-align:center}
+
+/* 18/12/2026 — la reco du coach sur un choix (reco.js) : une option conseillée a un contour ambre en tirets, un repère « Conseillé », et UNE note dessous. */
+.reco-tag{display:inline-block;margin-left:var(--e2);padding:1px 7px;border-radius:6px;font-size:12px;font-weight:600;
+  background:var(--accent-fond);color:var(--texte);vertical-align:1px}
+.q-opt.reco:not(.on),.q-puce.reco:not(.on){border-style:dashed;border-color:var(--texte-3)}
+.p-seg button.reco:not(.on){border-style:dashed;border-color:var(--texte-3)}
+.feuille-menu button.reco .reco-tag{margin-left:var(--e2)}
+.reco-note{margin:var(--e2) 0;padding:var(--e2) var(--e3);border-left:3px solid var(--accent);background:var(--accent-06);
+  border-radius:var(--r-petit);font-size:13px;line-height:1.45;flex:1 0 100%}
+.reco-t{color:var(--texte)}
+.reco-raison{margin:2px 0 0;color:var(--texte-2)}
+.reco-diff{margin:var(--e2) 0 0;color:var(--texte-2)}
+.reco-note .src-replie{margin-top:var(--e2)}
+.p-groupe>.reco-note{margin:0 var(--e3) var(--e3)}

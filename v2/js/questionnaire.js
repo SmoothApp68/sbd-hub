@@ -36,6 +36,7 @@
   function Modele() { return racine.THModele; }
   function Generateur() { return racine.THGenerateur; }
   function Moteur() { return racine.THMoteur; }
+  function Reco() { return racine.THReco; }
 
   var INSECABLE = ' ';
 
@@ -639,6 +640,13 @@
     construis: 'Quelques questions de plus, et je te propose un programme'
   };
 
+  // 18/12/2026 — LA RECO DU COACH SUR UN CHOIX (règle d'Aurélien) : la vue de `THReco` pour les réponses en cours, ou `null` (aucune source lue pour ce profil).
+  // Elle se relit à chaque dessin : changer l'objectif ou l'ancienneté change la reco des écrans suivants. L'écran ne calcule rien.
+  function recoDe(choix, rep, choisi) {
+    if (!Reco()) return null;
+    return Reco().vue(choix, Reco().profilDesReponses(rep), choisi === undefined ? null : choisi, { aujourdhui: new Date() });
+  }
+
   function avecSous(liste, sous) {
     return liste.map(function (o) {
       var x = { cle: o.cle, libelle: o.libelle };
@@ -914,7 +922,7 @@
       var G = Generateur(), jours = [];
       for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
       titre = 'Combien de jours par semaine, réalistement, et combien de temps ?';
-      blocs.push({ type: 'puces', cle: 'seances', valeur: rep.seances, options: jours });
+      blocs.push({ type: 'puces', cle: 'seances', valeur: rep.seances, options: jours, reco: recoDe('seances', rep, rep.seances) });
       if (etat.pre) blocs.push({ type: 'voix', texte: etat.pre });
     }
     if (!habituelle && !visee) blocsDeLaDuree(etat, 'Une séance dure en général').forEach(function (b) { blocs.push(b); });
@@ -948,6 +956,7 @@
       options.forEach(function (o) {
         if (o.cle === 'construis' && etat.rep.programme === 'construis') {
           o.apres = { type: 'puces', cle: 'seances', titre: 'Combien de jours par semaine, réalistement ?', valeur: etat.rep.seances, options: jours,
+                      reco: recoDe('seances', etat.rep, etat.rep.seances),
                       // 01/12/2026 : la durée, juste sous les jours (les puces de l'écran « Ton temps », `blocsDeLaDuree`), jamais pré-cochée.
                       suite: blocsDeLaDuree(etat, 'Combien de temps par séance ?') };
         }
@@ -971,7 +980,7 @@
       titre: 'Combien de jours par semaine, réalistement ?',
       voix: null,
       blocs: [
-        { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours }
+        { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours, reco: recoDe('seances', rep, rep.seances) }
       ].concat(etat.pre ? [{ type: 'voix', texte: etat.pre }] : [])   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     };
   }
@@ -996,7 +1005,7 @@
       id: COACH, etape: 'Ton coach',
       titre: 'Comment veux-tu être coaché ?',
       voix: null,
-      blocs: [{ type: 'options', cle: 'coach', valeur: etat.rep.coach, options: options }]
+      blocs: [{ type: 'options', cle: 'coach', valeur: etat.rep.coach, options: options, reco: recoDe('rythme', etat.rep, etat.rep.coach) }]
     };
   }
 

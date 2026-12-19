@@ -3333,14 +3333,14 @@ const SETS_IMPORTES = [
   await page.evaluate(() => {
     const C = window.THCache, orig = C.ecrireLot;
     window.__ecrireLotOrig = orig;
+    // VOULU : ralentir l'écriture du cache est LA MESURE (elle ouvre la fenêtre du geste), pas une attente d'état.
     C.ecrireLot = async function () {
       await new Promise((r) => setTimeout(r, 900));
       return orig.apply(C, arguments);
     };
   });
   await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
-  // Un plan calculé PENDANT l'attente de l'écriture : un nouveau geste de lecture de l'écran (le crochet de la garde le vérifie).
-  await attendre(300);
+  // Un plan calculé PENDANT l'attente de l'écriture (900 ms) : un nouveau geste de lecture de l'écran, tout de suite après le clic.
   await page.evaluate(() => { window.dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('visibilitychange')); });
   await attendre(2000);
   await page.evaluate(() => { if (window.__ecrireLotOrig) { window.THCache.ecrireLot = window.__ecrireLotOrig; window.__ecrireLotOrig = null; } });

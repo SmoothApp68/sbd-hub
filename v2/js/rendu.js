@@ -7010,6 +7010,12 @@
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
     cible.appendChild(menu);
+    // Revue de l'app (P1-3) : l'abandon se trouve aussi ici, sans passer par « Terminer » ; même geste que la feuille de fin.
+    if (vue.surAbandonner) {
+      var ab = el('div', 'feuille-menu');
+      entreeMenu(ab, 'Abandonner la séance', { classe: 'danger menu-abandonner', surClic: vue.surAbandonner });
+      cible.appendChild(ab);
+    }
     return cible;
   }
 
@@ -7989,7 +7995,7 @@
 
     // « Terminer » est COLLÉ AU BAS de l'écran de fin (l'écran défile, le geste reste sous le pouce).
     var pied = el('div', 'fin-pied');
-    var b = el('button', 'principal', 'Terminer');
+    var b = el('button', 'principal', 'Enregistrer la séance');
     b.type = 'button';
     b.addEventListener('click', vue.surTerminer);
     pied.appendChild(b);

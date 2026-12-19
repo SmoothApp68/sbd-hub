@@ -3342,7 +3342,10 @@ const SETS_IMPORTES = [
   await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
   // Un plan calculé PENDANT l'attente de l'écriture (900 ms) : un nouveau geste de lecture de l'écran, tout de suite après le clic.
   await page.evaluate(() => { window.dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('visibilitychange')); });
-  await attendre(2000);
+  // On attend l'ÉTAT, pas une durée : la série est partie de la base ET la file est vide (l'écriture du cache est ralentie de 900 ms
+  // exprès, plus l'envoi en lot : sur une machine chargée, 2 s ne suffisaient plus — « 2 à envoyer », rangs encore [1,2,3]).
+  await jusqua(async () => base.sets.filter((x) => x.session_id === sessions()[0].id).length === rangsAvant.length - 1 &&
+    !/à envoyer|refusé/.test(await texte('#etat-sync')), 15000, '5 bis : la série du milieu est partie de la base et la file est vide');
   await page.evaluate(() => { if (window.__ecrireLotOrig) { window.THCache.ecrireLot = window.__ecrireLotOrig; window.__ecrireLotOrig = null; } });
   const apresRetrait = base.sets.filter((x) => x.session_id === sessions()[0].id)
     .sort((a, b) => a.rang - b.rang);
@@ -18969,7 +18972,7 @@ const SETS_IMPORTES = [
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier et S’entraîner ensemble', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble et Abandonner la séance (revue P1-3)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
     await page.click('#btn-fermer-feuille');
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
@@ -19447,7 +19450,7 @@ const SETS_IMPORTES = [
       return { bloc: !!j && !(j.closest('.recap-detail') || {}).hidden, boutons: Array.from(c.querySelectorAll('button')).map((b) => b.textContent) };
     });
     ok('[jeu] « Terminer » et « Abandonner » sont là ; le bloc « Le jeu » n’est jamais déplié sur l’écran de fin (lot 3 : sous « Détail », replié)',
-      !feuille.bloc && feuille.boutons.indexOf('Terminer') >= 0 &&
+      !feuille.bloc && feuille.boutons.indexOf('Enregistrer la séance') >= 0 &&
       feuille.boutons.indexOf('Abandonner et tout effacer') >= 0, JSON.stringify(feuille));
     const enCoursU64 = (sessions().filter((x) => x.statut === 'en_cours')[0] || {}).id;
     await garderRecap(true);

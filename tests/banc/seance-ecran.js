@@ -18950,7 +18950,7 @@ const SETS_IMPORTES = [
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier et S’entraîner ensemble', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble et Abandonner la séance (revue P1-3)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
     await page.click('#btn-fermer-feuille');
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });

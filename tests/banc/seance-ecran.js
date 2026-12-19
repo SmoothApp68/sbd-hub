@@ -15257,6 +15257,10 @@ const SETS_IMPORTES = [
 
 
     base.profiles[0].objectif = null;
+    // 18/12/2026 — la décharge d'un nouveau bloc suit la reco du coach (`Moteur.dechargeParDefaut`) : sous 3 ans, « Continuer » ; ici on teste la
+    // décharge du programme, donc l'ancienneté est fixée au-delà de 3 ans (Décharge par défaut) et rendue à la fin de la section.
+    const ancienneteAvantC53 = base.profiles[0].anciennete;
+    base.profiles[0].anciennete = '3_a_5_ans';
     await aller('/saisie');
     await cliquerDossier('Alpha U53', '.programme-creer');
     await attendre(800);
@@ -15698,6 +15702,7 @@ const SETS_IMPORTES = [
       await window.THCache.remplacerTout('zones', (zones || []).filter((z) => z.bloc_id !== ID));
     }).catch(() => {});
     await aller('/saisie');
+    base.profiles[0].anciennete = ancienneteAvantC53;
     ok('[C53] aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs.slice(0, 2)));
   }
 
@@ -27688,6 +27693,9 @@ const SETS_IMPORTES = [
   // la séance du jour repart de 80 kg sur 4 séries, avec « garde-en », sans test. Aucun délai fixe.
   {
     const erreursAvant = erreurs.length;
+    // 18/12/2026 — ici la décharge est PRÉVUE par le programme ; la reco du coach (Continuer sous 3 ans) n'est pas l'objet : ancienneté au-delà de 3 ans.
+    const ancienneteAvantAD165 = base.profiles[0].anciennete;
+    base.profiles[0].anciennete = '3_a_5_ans';
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
     const violationsAvant = gardeBanc.violations;
     const sessionsAvant = base.sessions, setsAvant = base.sets, catalogueAvant = CATALOGUE.length;
@@ -27782,6 +27790,7 @@ const SETS_IMPORTES = [
     base.sessions = sessionsAvant;
     base.sets = setsAvant;
     await aller('/saisie');
+    base.profiles[0].anciennete = ancienneteAvantAD165;
     ok('[AD165] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
       JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), erreurs.slice(erreursAvant)]));

@@ -81,4 +81,28 @@ describe('les charges estimées des reculs', () => {
     const sans = S.reculsEnSeriesEgales({ id: 'S', exercices: apres.exercices }, 0);
     expect(sans.exercices[0].series.map((s) => s.type_serie)).toEqual(types.map((t, i) => (i === 1 ? 'recul' : 'travail')));
   });
+
+  test('« Annuler » après le retour aux séries égales : les reculs pas faits reviennent à leurs reps d\'avant, une série faite ne bouge jamais', () => {
+    const { e } = plan([[135, 4], [130, 4, { rpe: 10 }]], 3);
+    const avantSe = { id: 'S', exercices: e.seance.exercices };
+    const anciennes = avantSe.exercices[0].series.filter((q) => q.type_serie === 'recul' && !q.validee_a).map((q) => ({ id: q.id, reps_visees: q.reps_visees }));
+    expect(anciennes.length).toBe(2);
+    const egales = S.reculsEnSeriesEgales(avantSe, 0);
+    const retour = S.seriesEnReculsDeNouveau(egales, 0, anciennes);
+    expect(retour.exercices[0].series.map((q) => q.type_serie)).toEqual(avantSe.exercices[0].series.map((q) => q.type_serie));
+    expect(retour.exercices[0].series.map((q) => q.reps_visees)).toEqual(avantSe.exercices[0].series.map((q) => q.reps_visees));
+    // une série validée entre-temps (type travail, faite) n'est jamais rendue à un recul
+    const faite = JSON.parse(JSON.stringify(egales));
+    faite.exercices[0].series[2].validee_a = '2026-12-14T11:00:00.000Z';
+    const garde = S.seriesEnReculsDeNouveau(faite, 0, anciennes);
+    expect(garde.exercices[0].series[2].type_serie).toBe('travail');
+    expect(garde.exercices[0].series[3].type_serie).toBe('recul');
+    expect(S.seriesEnReculsDeNouveau(egales, 0, [])).toBe(egales);
+  });
+
+  test('le toast du retour a ses mots dans le moteur', () => {
+    const c = M.chargesEstimeesDesReculs(1);
+    expect(c.retabli).toBe('Séries égales rétablies.');
+    expect(c.annuler).toBe('Annuler');
+  });
 });

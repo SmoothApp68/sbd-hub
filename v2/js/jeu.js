@@ -1,5 +1,5 @@
 // v2/js/jeu.js — le jeu V1 (JEU-V1.md) : les semaines actives (le fil qui monte),
-// les sept muscles, l'XP et le niveau global, les succès, les titres, les
+// les muscles (les huit groupes de `Semaine.ZONES` + le cardio), l'XP et le niveau global, les succès, les titres, les
 // cadres, le plus proche.
 //
 // ⚠️ UN SEUL FIL, SANS BOUCLE (JEU-V1 §1). Les faits (`faits.js`,
@@ -98,7 +98,7 @@
     return out;
   }
 
-  // §6 — les titres (le plus petit des sept niveaux) et les cadres.
+  // §6 — les titres (le plus petit des niveaux de muscle, un par jauge) et les cadres.
   var TITRES = [[10, 'equilibre'], [20, 'polyvalent'], [30, 'athlete'], [40, 'accompli'], [50, 'complet']];
   var COLLECTIONNEUR = 'collectionneur', SUCCES_COLLECTIONNEUR = 50;
   var CADRES = ['vitrine', 'niveau', 'or', 'grave'];          // du plus bas au plus haut

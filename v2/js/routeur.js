@@ -20,7 +20,7 @@
 //   /profil                 onglet Profil
 //   /profil/exercices       tous mes exercices, et leur dernière séance
 //   /jeu                    l'accueil du jeu, sous l'onglet Profil (« Niveau »)
-//   /jeu/muscles            les sept muscles
+//   /jeu/muscles            les muscles du jeu (les huit groupes + le cardio)
 //   /jeu/succes             les succès, par catégorie, et les titres
 //   /jeu/deblocages         les cadres
 //   /jeu/fil                le fil des séances des personnes suivies (87, SOCIAL-V1) — l'onglet Social

@@ -3055,7 +3055,7 @@
   // certaines afficheraient un chiffre que le moteur contredira ensuite. Deux
   // voix pour le même chiffre : la famille de défauts que l'audit v1 a
   // cataloguée. La colonne de droite attend le moteur.
-  var APERCU_MAX = 3;
+  var APERCU_MAX = 2;
 
   // 251-U1 — L'ÉNUMÉRATION « A », « A et B », « A, B et C » : UNE fonction, lue partout où une liste de noms se joint par « et »
   // (une notion, une fonction ; la garde d'architecture refuse tout autre `join(' et ')` dans `v2/js/`). Une liste vide rend ''.
@@ -4243,7 +4243,8 @@
       : { charge: null, reps: null, date: null };
   }
 
-  function apercuExercices(series, exercices, palier, etats, nomme) {
+  function apercuExercices(series, exercices, palier, etats, nomme, max) {
+    var plafond = Number(max) > 0 ? Number(max) : APERCU_MAX;   // `max` : les bancs de la grandeur de chaque mesure lisent plus que la carte
     var index = indexerExercices(exercices || []);
     var vus = {}, ordre = [];
     trierParRang(series || []).forEach(function (s) {
@@ -4252,7 +4253,7 @@
       ordre.push({ slug: s.exercise_slug, nom: nommer(index, s.exercise_slug) });
     });
 
-    var tete = ordre.slice(0, APERCU_MAX);
+    var tete = ordre.slice(0, plafond);
     // Un seul calcul, partagé avec la page d'exercice : voir `meilleureSerieDe`.
     tete.forEach(function (e) {
       var m = meilleureSerieDe(e.slug, series, exercices, palier, etats, nomme);
@@ -4263,7 +4264,7 @@
       tete: tete,
       // Jamais « et 0 autres exercices » : une séance de trois exercices ou
       // moins est montrée en entier, il n'y a rien à annoncer.
-      autres: Math.max(0, ordre.length - APERCU_MAX)
+      autres: Math.max(0, ordre.length - plafond)
     };
   }
 
@@ -4566,6 +4567,7 @@
     toursFaitsParGroupe: toursFaitsParGroupe,
     resumerSeance: resumerSeance,
     apercuExercices: apercuExercices,
+    APERCU_MAX: APERCU_MAX,
     meilleureSerieDe: meilleureSerieDe,
     meilleureSerieDeTout: meilleureSerieDeTout,
     tableParReps: tableParReps,

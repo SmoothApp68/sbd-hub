@@ -136,6 +136,9 @@ describe('le Profil : « Mes chiffres · privé »', () => {
     expect(bloc).toContain('Routeur.POIDS');
     expect(bloc).toContain('Routeur.EXERCICES');
     expect(bloc).toContain('Routeur.JEU');
+    // PR 3 : « Bilans » ouvre le sommaire des statistiques (posé sur le bloc du mois), « Calendrier » le calendrier de la barre de semaine.
+    expect(bloc).toMatch(/cle: 'bilans'[\s\S]*?Routeur\.PROGRESSION[\s\S]*?data-bloc="mois"/);
+    expect(bloc).toMatch(/cle: 'calendrier'[^\n]*surChoix: ouvrirCalendrier/);
   });
 
   test('le bloc vient APRÈS « À compléter » et AVANT les groupes de réglages', () => {

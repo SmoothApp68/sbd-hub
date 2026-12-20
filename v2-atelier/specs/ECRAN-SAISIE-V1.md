@@ -4106,3 +4106,10 @@ Le bouton principal de la feuille « Terminer la séance » s'appelle « Enregis
 - **Winter Arc** : « Abandonner » devient « Arrêter » (Voix : pas de reproche).
 - **Ton parcours** : le titre « Ton levier » devient « Ce qui avance le plus doucement » quand le groupe avance, « Le moins bien des groupes » sinon.
 - **Guilde** : le sous-onglet « Progression » garde son nom (décision d'Aurélien).
+
+### Delta du 20/12/2026 (fin) — une seule carte « À faire », la semaine sur une ligne (navigation PR 3)
+
+Aucune décision du coach ne change, aucun invariant.
+
+- **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
+- **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.

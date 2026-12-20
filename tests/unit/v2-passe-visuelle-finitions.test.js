@@ -6,8 +6,9 @@ describe('passe visuelle (16/12/2026)', () => {
   test('une ligne élastique dans un tour a sa grille à 7 colonnes (la coche ne passe plus dessous)', () => {
     expect(CSS).toMatch(/\.serie\.grille\.en-tours\.g-elastique,\.cols-seance\.en-tours\.g-elastique\{grid-template-columns:28px minmax\(0,1fr\) 40px 76px 30px 46px 46px/);
   });
-  test('le point de tête de la ligne durée et records ne double pas son espace', () => {
-    expect(CSS).toMatch(/\.seance-metas \.seance-extra::before\{content:'\\00b7';margin-right:0/);
+  test('la ligne d\'une séance : le titre se coupe, la date, la durée et la pastille de records ne bougent pas (PR 3)', () => {
+    expect(CSS).toMatch(/\.seance-haut \.seance-titre\{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/);
+    expect(CSS).toMatch(/\.seance-records\{flex:none;[^}]*border-radius:999px/);
   });
   test('la liste des routines est à plat : un filet par ligne, pas de carte grise', () => {
     expect(CSS).toMatch(/\.routine-rangee\{[^}]*border-top:1px solid var\(--trait\)/);

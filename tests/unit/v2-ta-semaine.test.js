@@ -73,12 +73,29 @@ describe('l’écran : la carte résumé', () => {
 });
 
 describe('l’écran : la carte de séance', () => {
-  test('la durée et les records s’ajoutent À CÔTÉ de la ligne « N exercices · N séries de travail », qui garde son texte', () => {
+  test('PR 3 : UNE ligne par séance (nom · date courte · durée · records en pastille), puis « N exercices · N séries de travail » en sous-texte', () => {
     const c = document.createElement('div');
     const resume = { id: 'S1', titre: 'Haut R', nbExercices: 5, nbSeriesTravail: 15, estSortie: false, incomplet: false, apercu: null, duree_min: 62, records: 5 };
     window.THRendu.rendreJours(c, [{ nom: 'Lundi', date: new Date(2026, 11, 7), seances: [{ id: 'S1' }] }], () => resume, () => {}, null, '');
+    const haut = c.querySelector('.seance-haut');
+    expect([...haut.children].map((n) => n.className)).toEqual(['seance-titre', 'seance-date', 'seance-duree', 'seance-records']);
+    expect(haut.querySelector('.seance-date').textContent).toBe('7\u00a0déc.');
+    expect(haut.querySelector('.seance-duree').textContent).toBe('62 min');
+    expect(haut.querySelector('.seance-records').textContent).toBe('5 records');
     expect(c.querySelector('.seance-meta').textContent).toBe('5 exercices · 15 séries de travail');
-    expect(c.querySelector('.seance-extra').textContent.replace(/\s+/g, ' ')).toBe('62 min5 records');
-    expect(c.querySelector('.seance-extra .seance-records').textContent).toBe('5 records');
+    expect(c.querySelector('.jour-tete')).toBeNull();
+  });
+  test('PR 3 : sans record ni durée, la ligne est le nom et la date ; un aperçu montre DEUX exercices au plus', () => {
+    const c = document.createElement('div');
+    const resume = { id: 'S2', titre: 'Jambes', nbExercices: 4, nbSeriesTravail: 9, estSortie: false, incomplet: false, duree_min: null, records: 0,
+      apercu: { tete: [{ nom: 'Squat', charge: 100, reps: 5 }, { nom: 'Presse', charge: 180, reps: 8 }], autres: 2 } };
+    window.THRendu.rendreJours(c, [{ nom: 'Mardi', date: new Date(2026, 11, 8), seances: [{ id: 'S2' }] }], () => resume, () => {}, null, '');
+    expect([...c.querySelector('.seance-haut').children].map((n) => n.className)).toEqual(['seance-titre', 'seance-date']);
+    expect(c.querySelectorAll('.apercu-exo')).toHaveLength(2);
+    expect(c.querySelector('.apercu-autres').textContent).toBe('et 2 autres exercices');
+  });
+  test('PR 3 : l\'aperçu du modèle est de deux exercices (une seule source)', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/modele.js'), 'utf8');
+    expect(src).toContain('var APERCU_MAX = 2;');
   });
 });

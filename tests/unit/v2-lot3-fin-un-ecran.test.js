@@ -3,7 +3,7 @@
  *
  * Ce que ce fichier prouve :
  *   · l'écran de fin porte le récap COURT (quatre chiffres, records, ce que le coach avait visé) AVANT « Terminer », puis la
- *     ligne titre/salle/note, la question de routine seulement s'il y a un écart, « Terminer » (collé au bas), « Abandonner » ;
+ *     champs titre/légende/photos/salle/note, la question de routine seulement s'il y a un écart, « Terminer » (collé au bas), « Abandonner » ;
  *   · une séance vide garde sa feuille (137) : aucun récap ; sans `recap`, la feuille est celle d'avant ;
  *   · « Terminer » ouvre le toast « Séance enregistrée · Voir le récap », et le récap complet s'ouvre depuis lui, pas avant ;
  *   · le récap de l'écran de fin ne s'écrit nulle part (aucune pose dans la file, aucun cache), et le journal des records n'est
@@ -31,18 +31,19 @@ const rendre = (vue) => {
   const cible = document.createElement('div');
   const appels = [];
   Rendu().rendreFeuilleFin(cible, Object.assign({ compte: { travail: 24 }, titre: 'Haut du corps A', salle: 'Basic-Fit Colmar', note: '',
-    salleMax: 60, recap: RECAP, jeu: null, surTitre() {}, surSalle() {}, surNoteSeance() {}, surModifier() {},
+    salleMax: 60, legende: '', legendeMax: 280, photos: [], photosMax: 4, recap: RECAP, jeu: null, surTitre() {}, surSalle() {}, surNoteSeance() {},
+    surLegende() {}, surPhoto() {}, surRetirerPhoto() {},
     surTerminer: () => appels.push('terminer'), surAbandonner: () => appels.push('abandonner') }, vue));
   return { cible, appels };
 };
 const classes = (c) => Array.from(c.children).map((n) => n.className.split(' ')[0]);
 
 describe('lot 3 — l\'écran de fin porte le récap court avant « Terminer »', () => {
-  test('l\'ordre : titre, chiffres, records, « Détail », ligne, « Terminer », « Abandonner »', () => {
+  test('l\'ordre : titre, chiffres, records, « Détail », champs, « Terminer », « Abandonner »', () => {
     const { cible } = rendre({});
     const c = classes(cible);
     const ordre = ['feuille-t', 'recap-tuiles', 'recap-groupe', 'recap-rec', 'recap-plus', 'recap-detail',
-      'resume-fin', 'fin-pied', 'discret'];
+      'champs-fin', 'fin-pied', 'discret'];
     expect(c).toEqual(ordre);
     expect(cible.querySelectorAll('.recap-tuile')).toHaveLength(4);
     expect(cible.querySelector('.recap-pari')).toBeNull();
@@ -60,20 +61,22 @@ describe('lot 3 — l\'écran de fin porte le récap court avant « Terminer »'
   test('rien de l\'après : ni « Fermer », ni « Voir la séance », ni « Partager » avant d\'avoir terminé', () => {
     const { cible } = rendre({});
     expect(cible.querySelectorAll('.recap-fermer, .recap-voir, .recap-partager')).toHaveLength(0);
-    expect(Array.from(cible.querySelectorAll('button')).map((b) => b.textContent))
-      .toEqual(['Détail muscles ›'.replace('Détail ', 'Détail'), 'Modifier', 'Enregistrer la séance', 'Abandonner et tout effacer'].map((x, i) => i === 0 ? cible.querySelector('.recap-plus').textContent : x));
+    const boutons = Array.from(cible.querySelectorAll('button')).map((b) => b.textContent);
+    expect(boutons[0]).toBe(cible.querySelector('.recap-plus').textContent);
+    expect(boutons.slice(-2)).toEqual(['Enregistrer la séance', 'Abandonner et tout effacer']);
+    expect(boutons).not.toContain('Modifier');
   });
-  test('la question de routine : seulement avec un écart, entre la ligne et « Terminer »', () => {
+  test('la question de routine : seulement avec un écart, entre les champs et « Terminer »', () => {
     expect(rendre({}).cible.querySelector('.question-routine')).toBeNull();
     const { cible } = rendre({ routine: 'Haut du corps A', ecarts: [{ type: 'note' }], majRoutine: false, surMajRoutine() {} });
     const c = classes(cible);
-    expect(c.indexOf('resume-fin')).toBeLessThan(c.indexOf('question-routine'));
+    expect(c.indexOf('champs-fin')).toBeLessThan(c.indexOf('question-routine'));
     expect(c.indexOf('question-routine')).toBeLessThan(c.indexOf('fin-pied'));
   });
   test('sans `recap` : la feuille d\'avant ; vide (137) : aucun récap, aucun pied', () => {
     expect(rendre({ recap: null }).cible.querySelector('.recap-tuiles')).toBeNull();
     const v = rendre({ vide: true, remplies: 0 });
-    expect(v.cible.querySelector('.recap-tuiles, .fin-pied, .resume-fin')).toBeNull();
+    expect(v.cible.querySelector('.recap-tuiles, .fin-pied, .champs-fin')).toBeNull();
     expect(Array.from(v.cible.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Abandonner', 'Continuer la séance']);
   });
 });

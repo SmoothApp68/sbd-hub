@@ -7860,6 +7860,45 @@
     return cible;
   }
 
+  // 19/12/2026 — LES PHOTOS DE LA PAGE DE FIN : de petites vignettes sur UNE ligne (la page reste lisible une fois la photo prise)
+  // et deux boutons. « Selfie » ouvre la caméra de devant ; « Photo » laisse le choix caméra ou galerie. Facultatives, jamais
+  // demandées. `vue.photos` : [{ url, selfie }] (déjà réduites, sans métadonnées) ; `surPhoto(fichier, selfie)`, `surRetirerPhoto(i)`.
+  function rendrePhotosFin(vue) {
+    var ligne = el('div', 'photos-fin');
+    ligne.setAttribute('aria-label', 'Photos de la séance');
+    (vue.photos || []).forEach(function (p, i) {
+      var v = el('div', 'photo-fin');
+      var img = el('img');
+      img.src = p.url;
+      img.alt = p.selfie ? 'Selfie de séance' : 'Photo de séance';
+      v.appendChild(img);
+      var x = el('button', 'photo-fin-x', '\u00d7');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Retirer cette photo');
+      x.addEventListener('click', function () { vue.surRetirerPhoto(i); });
+      v.appendChild(x);
+      ligne.appendChild(v);
+    });
+    if ((vue.photos || []).length < (vue.photosMax || 4)) {
+      [['Selfie', true], ['Photo', false]].forEach(function (b) {
+        var lab = el('label', 'photo-fin-ajout', '\uff0b ' + b[0]);
+        var inp = el('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        if (b[1]) inp.setAttribute('capture', 'user');   // le selfie est PRIS, pas choisi dans la galerie
+        inp.hidden = true;
+        inp.addEventListener('change', function () {
+          var f = inp.files && inp.files[0];
+          inp.value = '';
+          if (f) vue.surPhoto(f, b[1]);
+        });
+        lab.appendChild(inp);
+        ligne.appendChild(lab);
+      });
+    }
+    return ligne;
+  }
+
   function rendreFeuilleFin(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Terminer la séance');
@@ -7960,30 +7999,20 @@
     // « Modifier ». Rien n'est retiré : les trois champs existent toujours, ouverts par « Modifier ». ⚠️ LA SALLE EST
     // ÉCRITE EN CLAIR sur la ligne, jamais cachée derrière « Modifier » : la salle proposée (celle d'avant) ne part que
     // si la personne termine, et elle se voit avant.
-    if (vue.modifier || typeof vue.surModifier !== 'function') {
-      var champs = el('div', 'champs-fin');
-      champs.appendChild(champTexte('Titre', vue.titre,
-        { placeholder: 'Séance' }, vue.surTitre));
-      champs.appendChild(champTexte('Salle', vue.salle,
-        { max: vue.salleMax, placeholder: 'Où t’es-tu entraîné ?' }, vue.surSalle));
-      champs.appendChild(champTexte('Note de séance', vue.note,
-        { lignes: 3, placeholder: 'Comment ça s’est passé ?' }, vue.surNoteSeance));
-      cible.appendChild(champs);
-    } else {
-      var ligneR = el('div', 'resume-fin');
-      var texteR = el('div', 'resume-fin-t');
-      texteR.appendChild(el('span', 'resume-fin-l', 'Titre, salle, note'));
-      var dit = [vue.titre ? vue.titre : 'Séance'];
-      if (vue.salle) dit.push(vue.salle);
-      if (vue.note) dit.push('note ajoutée');
-      texteR.appendChild(el('span', 'resume-fin-v', dit.join(' \u00b7 ')));
-      ligneR.appendChild(texteR);
-      var bMod = el('button', 'resume-fin-m', 'Modifier');
-      bMod.type = 'button';
-      bMod.addEventListener('click', vue.surModifier);
-      ligneR.appendChild(bMod);
-      cible.appendChild(ligneR);
-    }
+    // 19/12/2026 (Aurélien) — « TERMINER LA SÉANCE » EST UNE PAGE : tout se voit d'un coup, sans « Modifier ». Dans l'ordre qu'il
+    // a dit : titre, légende (juste dessous, visible de tes abonnés), photos, salle, note (privée pour toujours). La salle reste
+    // écrite en clair ; la note ne sort jamais : la légende est un champ à part pour qu'aucune note ne puisse fuiter.
+    var champs = el('div', 'champs-fin');
+    champs.appendChild(champTexte('Titre', vue.titre,
+      { placeholder: 'Séance' }, vue.surTitre));
+    champs.appendChild(champTexte('Légende \u00b7 visible de tes abonnés', vue.legende,
+      { lignes: 2, max: vue.legendeMax, placeholder: 'Un mot sur la séance' }, vue.surLegende));
+    champs.appendChild(rendrePhotosFin(vue));
+    champs.appendChild(champTexte('Salle', vue.salle,
+      { max: vue.salleMax, placeholder: 'Où t’es-tu entraîné ?' }, vue.surSalle));
+    champs.appendChild(champTexte('Note \u00b7 privée, toi seul', vue.note,
+      { lignes: 3, placeholder: 'Comment ça s’est passé ?' }, vue.surNoteSeance));
+    cible.appendChild(champs);
 
     // ⚠️ UNE SEULE QUESTION, ET SEULEMENT S'IL Y A UN ÉCART (§6.2).
     //
@@ -11853,6 +11882,19 @@
       id.appendChild(el('small', null, c.quand + (c.titre ? ' · ' + c.titre : '')));
       tete.appendChild(id);
       carte.appendChild(tete);
+      // v2_162 — la légende de la séance (texte visible, 280 signes) puis ses photos : sans eux la carte est celle d'avant.
+      if (c.legende) carte.appendChild(el('p', 's-legende', c.legende));
+      if (c.photos && c.photos.length) {
+        var bande = el('div', 's-photos' + (c.photos.length > 1 ? ' s-photos-n' : ''));
+        c.photos.forEach(function (ph) {
+          var im = el('img', 's-photo');
+          im.src = ph.url;
+          im.loading = 'lazy';
+          im.alt = ph.selfie ? 'Selfie de séance' : 'Photo de séance';
+          bande.appendChild(im);
+        });
+        carte.appendChild(bande);
+      }
       var chiffres = el('div', 's-chiffres');
       var a = el('div'); a.appendChild(el('strong', 's-tonnes', c.tonnes)); a.appendChild(el('span', null, 'soulevées'));
       chiffres.appendChild(a);
@@ -11873,15 +11915,91 @@
         carte.appendChild(meds);
       }
       var pied = el('div', 's-pied');
-      pied.appendChild(boutonSocial(c.jaiReagi ? '🔥 Tu as réagi' : '🔥 Réagir', 's-reag' + (c.jaiReagi ? ' s-fait' : ''), c.surReagir));
+      // « Force à toi » : la réaction. Pas de compteur (des noms, jamais un nombre), et pas sur sa propre séance.
+      if (!c.mienne) pied.appendChild(boutonSocial(c.jaiReagi ? '💪 Force à toi ✓' : '💪 Force à toi', 's-reag' + (c.jaiReagi ? ' s-fait' : ''), c.surReagir));
+      if (c.surCommentaires) pied.appendChild(boutonSocial(c.nbCommentaires ? '💬 ' + c.nbCommentaires : '💬 Commenter', 's-b3 s-comm', c.surCommentaires));
       // 121 (D5, 05 #11) — sans `surVoir` (une séance que je ne peux pas ouvrir), pas de bouton.
       if (c.surVoir) pied.appendChild(boutonSocial('Voir la séance', 's-b3 s-voir', c.surVoir));
       carte.appendChild(pied);
+      if (c.reactionsNoms && c.reactionsNoms.length) carte.appendChild(el('p', 's-reagi-noms', c.reactionsNoms.join(', ') + ' : force à toi'));
       cible.appendChild(carte);
     });
     // 90 — le fil de la guilde dit sa propre fin (`vue.fin`).
     cible.appendChild(el('div', 's-fin', vue.fin || (cartes.length ? 'Tu es à jour · les 30 derniers jours'
       : 'Aucune séance des personnes que tu suis ces 30 derniers jours.')));
+  }
+
+  // v2_162 (19/12/2026) — LES COMMENTAIRES D'UNE SÉANCE, en page. Style Instagram : le commentaire, puis ses réponses en retrait, chacune avec
+  // « @pseudo » en ambre quand elle vise quelqu'un d'autre que l'auteur de tête. Texte brut (aucun lien, 280 signes), jamais de HTML.
+  //   vue = { titre, etat, message, commentaires: [{ id, pseudo, texte, quand, supprime, mien, surRepondre, surSupprimer,
+  //           reponses: [{ id, pseudo, repondA, texte, quand, supprime, mien, surRepondre, surSupprimer }] }],
+  //           reponseA (pseudo ou null), surAnnulerReponse, texteMax, surEnvoyer(texte), surFermer, erreur }
+  function rendreCommentaires(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    var haut = el('div', 's-comm-haut');
+    var retour = el('button', 's-comm-retour', '\u2190');
+    retour.type = 'button';
+    retour.setAttribute('aria-label', 'Retour');
+    retour.addEventListener('click', vue.surFermer);
+    haut.appendChild(retour);
+    haut.appendChild(el('b', null, 'Commentaires'));
+    cible.appendChild(haut);
+    if (vue.titre) cible.appendChild(el('p', 's-gris s-note', vue.titre));
+    if (etatSocial(cible, vue)) return;
+    var liste = el('div', 's-comm-liste');
+    var ligne = function (c, reponse) {
+      var l = el('div', 's-comm' + (reponse ? ' s-comm-rep' : ''));
+      l.setAttribute('data-commentaire', c.id);
+      l.appendChild(blasonSocial(c.couleur, reponse ? 22 : 30));
+      var corps = el('div', 's-comm-corps');
+      var nom = el('b', null, c.pseudo);
+      corps.appendChild(nom);
+      if (c.supprime) {
+        corps.appendChild(el('span', 's-gris', ' commentaire supprimé'));
+      } else {
+        var t = el('span', 's-comm-texte');
+        if (reponse && c.repondA) t.appendChild(el('span', 's-comm-at', '@' + c.repondA + ' '));
+        t.appendChild(doc.createTextNode(c.texte));
+        corps.appendChild(doc.createTextNode(' '));
+        corps.appendChild(t);
+        var pied = el('div', 's-comm-pied');
+        pied.appendChild(el('small', 's-gris', c.quand));
+        pied.appendChild(boutonSocial('Répondre', 's-comm-lien', c.surRepondre));
+        if (c.surSupprimer) pied.appendChild(boutonSocial('Supprimer', 's-comm-lien', c.surSupprimer));
+        corps.appendChild(pied);
+      }
+      l.appendChild(corps);
+      return l;
+    };
+    (vue.commentaires || []).forEach(function (c) {
+      liste.appendChild(ligne(c, false));
+      (c.reponses || []).forEach(function (rp) { liste.appendChild(ligne(rp, true)); });
+    });
+    if (!(vue.commentaires || []).length) liste.appendChild(el('p', 's-gris s-note', 'Aucun commentaire pour l’instant.'));
+    cible.appendChild(liste);
+    var barre = el('div', 's-comm-barre');
+    if (vue.erreur) barre.appendChild(el('p', 's-gris s-note s-erreur', vue.erreur));
+    if (vue.reponseA) {
+      var r = el('div', 's-comm-reponseA');
+      r.appendChild(el('span', null, 'En réponse à ' + vue.reponseA));
+      r.appendChild(boutonSocial('\u00d7', 's-comm-lien', vue.surAnnulerReponse));
+      barre.appendChild(r);
+    }
+    var champ = el('textarea', 's-comm-champ');
+    champ.rows = 2;
+    champ.maxLength = vue.texteMax || 280;
+    champ.placeholder = vue.reponseA ? 'Ta réponse' : 'Un mot sur cette séance';
+    champ.setAttribute('aria-label', 'Écrire un commentaire');
+    barre.appendChild(champ);
+    var envoi = boutonSocial('Envoyer', 's-b1 s-comm-envoyer', function () {
+      var v = champ.value.trim();
+      if (!v) return;
+      envoi.disabled = true;
+      Promise.resolve(vue.surEnvoyer(v)).then(function () { envoi.disabled = false; }, function () { envoi.disabled = false; });
+    });
+    barre.appendChild(envoi);
+    cible.appendChild(barre);
   }
 
   // Le profil d'une personne.   vue = { etat, profil: {...}, calendrier, resume, cache }
@@ -12878,7 +12996,7 @@
     // 64B — le jeu (JEU-V1 §9).
     rendreJeuAccueil: rendreJeuAccueil,
     // 87 — le social, étage 1.
-    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreAmi: rendreAmi, rendreAmis: rendreAmis,
+    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
     rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,

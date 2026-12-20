@@ -1,6 +1,5 @@
 /**
- * Lot 3 (25/11/2026), changement 3 — « Titre, salle, note » tiennent sur UNE ligne, avec « Modifier », et la salle
- * proposée est celle de la dernière séance TERMINÉE qui en a déclaré une.
+ * Lot 3 (25/11/2026), changement 3 — la salle proposée est celle de la dernière séance TERMINÉE qui en a déclaré une.
  *
  * Ce que ce fichier prouve :
  *   · `faits.derniereSalleDeclaree` : la plus récente terminée avec une salle ; ni la séance en cours, ni une salle vide,
@@ -74,38 +73,45 @@ describe('lot 3 — la salle que « Terminer » écrira', () => {
   });
 });
 
-describe('lot 3 — la ligne « Titre, salle, note »', () => {
+describe('19/12 — les champs de la page de fin : tout se voit, sans « Modifier »', () => {
   const rendre = (vue) => {
     const cible = document.createElement('div');
     const appels = [];
     Rendu().rendreFeuilleFin(cible, Object.assign({ compte: { travail: 24 }, titre: 'Haut du corps A', salle: 'Basic-Fit Colmar', note: '',
-      salleMax: 60, surTitre() {}, surSalle() {}, surNoteSeance() {}, surTerminer: () => appels.push('terminer'),
-      surAbandonner() {}, surModifier: () => appels.push('modifier') }, vue));
-    return { cible, appels, texte: cible.textContent };
+      legende: '', legendeMax: 280, photos: [], photosMax: 4, salleMax: 60, surTitre() {}, surSalle() {}, surNoteSeance() {}, surLegende() {},
+      surPhoto() {}, surRetirerPhoto() {}, surTerminer: () => appels.push('terminer'), surAbandonner() {} }, vue));
+    return { cible, appels };
   };
-  test('une ligne : le titre ET la salle en clair, « Modifier » ; aucun champ ouvert', () => {
+  test('titre, légende, salle et note sont des champs ouverts, dans cet ordre ; la salle est en clair', () => {
     const f = rendre({});
-    expect(f.cible.querySelector('.resume-fin-v').textContent).toBe('Haut du corps A · Basic-Fit Colmar');
-    expect(f.cible.querySelectorAll('.champs-fin, input, textarea')).toHaveLength(0);
-    const m = f.cible.querySelector('.resume-fin-m');
-    expect(m.textContent).toBe('Modifier');
-    m.click();
-    expect(f.appels).toEqual(['modifier']);
-  });
-  test('« Modifier » ouvre les trois champs, la salle dedans', () => {
-    const f = rendre({ modifier: true });
-    expect(f.cible.querySelectorAll('.champs-fin input, .champs-fin textarea')).toHaveLength(3);
     expect(f.cible.querySelector('.resume-fin')).toBeNull();
+    const etiquettes = Array.from(f.cible.querySelectorAll('.champs-fin label, .champs-fin .champ-l')).map((e) => e.textContent);
+    expect(f.cible.querySelectorAll('.champs-fin input[type="text"], .champs-fin input:not([type]), .champs-fin textarea')).toHaveLength(4);
     expect(f.cible.querySelector('.champs-fin input[maxlength="60"]').value).toBe('Basic-Fit Colmar');
+    expect(f.cible.querySelector('.champs-fin textarea[maxlength="280"]')).not.toBeNull();
+    expect(etiquettes.length).toBeGreaterThan(0);
   });
-  test('sans titre : « Séance » ; sans salle : pas de point médian ; une note : « note ajoutée »', () => {
-    expect(rendre({ titre: '', salle: '' }).cible.querySelector('.resume-fin-v').textContent).toBe('Séance');
-    expect(rendre({ note: 'Dos fatigué' }).cible.querySelector('.resume-fin-v').textContent)
-      .toBe('Haut du corps A · Basic-Fit Colmar · note ajoutée');
+  test('la note est dite privée, la légende dite visible', () => {
+    const t = rendre({}).cible.textContent;
+    expect(t).toContain('visible de tes abonnés');
+    expect(t).toContain('privée, toi seul');
+  });
+  test('deux boutons photo : le selfie est PRIS (caméra de devant), la photo laisse le choix', () => {
+    const f = rendre({});
+    const entrees = f.cible.querySelectorAll('.photos-fin input[type="file"]');
+    expect(entrees).toHaveLength(2);
+    expect(entrees[0].getAttribute('capture')).toBe('user');
+    expect(entrees[1].hasAttribute('capture')).toBe(false);
+  });
+  test('au plus 4 photos : plus de bouton au-delà', () => {
+    const quatre = [1, 2, 3, 4].map((i) => ({ url: 'blob:' + i, selfie: false }));
+    const f = rendre({ photos: quatre });
+    expect(f.cible.querySelectorAll('.photo-fin')).toHaveLength(4);
+    expect(f.cible.querySelectorAll('.photos-fin input[type="file"]')).toHaveLength(0);
   });
   test('« Terminer » et « Abandonner et tout effacer » restent là, dans l’ordre', () => {
     const f = rendre({});
-    expect(Array.from(f.cible.querySelectorAll('button')).map((b) => b.textContent))
-      .toEqual(['Modifier', 'Enregistrer la séance', 'Abandonner et tout effacer']);
+    const noms = Array.from(f.cible.querySelectorAll('button')).map((b) => b.textContent).filter((t) => /Enregistrer|Abandonner/.test(t));
+    expect(noms).toEqual(['Enregistrer la séance', 'Abandonner et tout effacer']);
   });
 });

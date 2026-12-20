@@ -3141,13 +3141,69 @@
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesSociales(l.tonnage_kg),
           medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
-          surProfil: function () { allerAmi(l.pseudo); },
-          surVoir: function () { social.voirSeance = { pseudo: l.pseudo, session_id: l.session_id, debut: l.debut }; allerAmi(l.pseudo); },
+          mienne: !!l.mienne, legende: l.legende || null,
+          photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
+            .map(function (ph) { return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie }; }),
+          reactionsNoms: l.reactions || [], nbCommentaires: l.nb_commentaires || 0,
+          surCommentaires: function () { ouvrirCommentaires(l); },
+          surProfil: function () { if (!l.mienne) allerAmi(l.pseudo); },
+          surVoir: l.mienne ? null : function () { social.voirSeance = { pseudo: l.pseudo, session_id: l.session_id, debut: l.debut }; allerAmi(l.pseudo); },
           surReagir: function () {
             poserGesteSocial({ geste: l.j_ai_reagi ? G.RETIRER_REACTION : G.REAGIR, session: l.session_id, pseudo: l.pseudo });
           } };
       }) };
   }
+  // ── v2_162 — Les commentaires d'une séance du fil, en page ──
+  var comm = null;   // { l, liste, reponseA: { id, pseudo } | null, erreur }
+  function vueCommentaires() {
+    var c = comm, moi = userId(), maintenant = new Date();
+    var base = { titre: c.l.pseudo + (c.l.titre ? ' · ' + c.l.titre : ''), texteMax: 280, surFermer: fermerVoile };
+    if (!c.liste) return Object.assign(base, { etat: c.erreur ? 'erreur' : 'charge', message: c.erreur });
+    var tete = c.liste.filter(function (x) { return !x.parent_id; }), reps = {};
+    c.liste.filter(function (x) { return x.parent_id; }).forEach(function (x) { (reps[x.parent_id] = reps[x.parent_id] || []).push(x); });
+    var ligne = function (x) {
+      return { id: x.id, pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), repondA: x.repond_a_pseudo || null,
+        texte: x.texte, supprime: !!x.supprime, quand: Modele.quand(x.cree_le, maintenant),
+        surRepondre: function () { comm.reponseA = { id: x.id, pseudo: x.pseudo }; dessinerCommentaires(); },
+        surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null };
+    };
+    return Object.assign(base, { etat: 'ok', erreur: c.erreur || null,
+      commentaires: tete.map(function (x) { return Object.assign(ligne(x), { reponses: (reps[x.id] || []).map(ligne) }); }),
+      reponseA: c.reponseA ? c.reponseA.pseudo : null,
+      surAnnulerReponse: function () { comm.reponseA = null; dessinerCommentaires(); },
+      surEnvoyer: envoyerCommentaire });
+  }
+  function dessinerCommentaires() {
+    if (comm) Rendu.rendreCommentaires($('commentaires-contenu'), vueCommentaires());
+  }
+  async function chargerCommentaires() {
+    var c = comm;
+    try { c.liste = await Donnees.commentairesDe(c.l.session_id); c.erreur = null; }
+    catch (e) { c.erreur = erreurSociale(e, 'les commentaires'); }
+    if (comm === c) dessinerCommentaires();
+  }
+  function ouvrirCommentaires(l) {
+    comm = { l: l, liste: null, reponseA: null, erreur: null };
+    var noeud = $('voile-commentaires');
+    noeud.classList.add('voile-page');
+    ouvrirVoile(noeud, function () { comm = null; rendreFil(true); });
+    dessinerCommentaires();
+    chargerCommentaires();
+  }
+  async function envoyerCommentaire(texte) {
+    var c = comm;
+    try {
+      await Donnees.commenter(c.l.session_id, texte, c.reponseA ? c.reponseA.id : null);
+      c.reponseA = null; c.erreur = null;
+    } catch (e) { c.erreur = erreurSociale(e, 'le commentaire'); dessinerCommentaires(); return; }
+    await chargerCommentaires();
+  }
+  async function supprimerCommentaire(id) {
+    var c = comm;
+    try { await Donnees.supprimerCommentaire(id); } catch (e) { c.erreur = erreurSociale(e, 'la suppression'); }
+    await chargerCommentaires();
+  }
+
   function dessinerFil() {
     if (ecranCourant !== 'fil') return;
     Rendu.rendreFil($('social-fil'), vueDuFil());
@@ -3166,7 +3222,13 @@
       // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre.
       publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
       var n0 = social.horloge;
-      var fil = Social.filRange(await Donnees.socialFil());
+      // v2_162 — le fil complet (légende, photos, noms, commentaires, mes séances) ; la lecture d'avant tant que la base ne l'a pas.
+      var brut = await Donnees.socialFilComplet();
+      var fil = Social.filRange(brut !== null ? brut : await Donnees.socialFil());
+      var chemins = [];
+      fil.forEach(function (l) { (l.photos || []).forEach(function (ph) { chemins.push(ph.chemin); }); });
+      social.urlsPhotos = {};
+      if (chemins.length) { try { social.urlsPhotos = await Donnees.urlsPhotos(chemins); } catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); } }
       await Promise.all(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); }));
       if (jeton !== social.jeton) return;
       social.fil = fil; social.filN = n0;
@@ -6059,6 +6121,7 @@
     await sauverSeance();
     await poserSeries();
     await poserSeance(false);
+    envoyerPhotosFin(seance.id);   // volontairement PAS attendu : la fin de séance ne dépend ni du réseau ni des photos
     // 58-2 — les records de la séance, ceux que la feuille vient d'afficher :
     // dans la file, derrière la séance et ses séries.
     await ecrireJournalDeSeance(seance, null);
@@ -14094,10 +14157,40 @@
   // proposition ne revient pas. La salle se déclare toujours (§7 septies.4) : rien n'est deviné du réseau ni d'une position.
   var salleFin = { proposee: null, effacee: false };
 
+  // v2_162 (19/12/2026) — LES PHOTOS DE LA PAGE DE FIN : réduites sur l'appareil dès qu'elles sont prises, gardées EN MÉMOIRE (blob +
+  // vignette) jusqu'à « Enregistrer la séance » ; elles partent alors, la séance étant d'abord posée par la file. Facultatives.
+  // ⚠️ Limite connue : fermer l'app avant l'envoi les perd (pas de file de photos dans cette version).
+  var PHOTOS_MAX = 4;
+  var photosFin = [];   // [{ blob, url, selfie }]
+  function viderPhotosFin() {
+    photosFin.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
+    photosFin = [];
+  }
+  async function ajouterPhotoFin(fichier, selfie) {
+    if (photosFin.length >= PHOTOS_MAX) return;
+    try {
+      var blob = await Donnees.reduirePhoto(fichier);
+      photosFin.push({ blob: blob, url: URL.createObjectURL(blob), selfie: !!selfie });
+    } catch (e) { console.warn('Photo non lue :', texteErreur(e)); }
+    if (feuille && feuille.quoi === 'fin') rendreFeuille();
+  }
+  // Après « Enregistrer » : on attend que la séance soit en base, puis on envoie. Un échec est dit en console ; la séance, elle, est saine.
+  async function envoyerPhotosFin(sessionId) {
+    var aEnvoyer = photosFin.slice();
+    photosFin = [];
+    if (!aEnvoyer.length || !userId()) return;
+    try {
+      if (!(await Donnees.seanceEnLigne(sessionId))) throw new Error('séance pas encore en ligne');
+      await Donnees.envoyerPhotosSeance(sessionId, userId(), aEnvoyer);
+    } catch (e) { console.warn('Photos non envoyées :', texteErreur(e)); }
+    aEnvoyer.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
+  }
+
   function confirmerFin() {
     majRoutineVoulue = false;
     manqueFin = seance ? Seance.donneeFacultativeVide(seance, local.exercices) : null;
     salleFin = { proposee: seance ? faits.derniereSalleDeclaree(corpus(), seance.id) : null, effacee: false };
+    viderPhotosFin();
     ouvrirFeuille('fin', null, null);
   }
 
@@ -14177,8 +14270,17 @@
       note: seance.note,
       // 25/11/2026 (lot 3, changement 3) — la salle que l'écran dit, et que « Terminer » écrira : la sienne, sinon celle d'avant.
       salle: Seance.salleDeFin(seance, salleFin.proposee, salleFin.effacee),
-      modifier: !!(feuille && feuille.modifier),
-      surModifier: function () { if (feuille) feuille.modifier = true; rendreFeuille(); },
+      legende: seance.legende,
+      legendeMax: Seance.LEGENDE_MAX,
+      surLegende: function (v) { seance = Seance.decrire(seance, { legende: v }); sauverSeance(); },
+      photos: photosFin,
+      photosMax: PHOTOS_MAX,
+      surPhoto: ajouterPhotoFin,
+      surRetirerPhoto: function (i) {
+        var p = photosFin.splice(i, 1)[0];
+        if (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } }
+        rendreFeuille();
+      },
       salleMax: Seance.SALLE_MAX,
       routine: routine ? routine.nom : '',
       ecarts: verdict.ecarts.map(function (e) {

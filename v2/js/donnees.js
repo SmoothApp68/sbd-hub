@@ -1312,6 +1312,79 @@
     return true;
   }
   async function socialFil() { return (await rpc('social_fil')) || []; }
+  // v2_162 (19/12/2026) — LE FIL COMPLET : mes séances et celles que je suis, avec légende, photos (chemins), noms de ceux qui ont réagi
+  // (vus de moi : jamais un inconnu) et nombre de commentaires. `null` tant que la fonction n'existe pas : le fil retombe sur `social_fil`.
+  async function socialFilComplet() {
+    try { return (await rpc('social_fil_complet')) || []; }
+    catch (e) { if (e && (e.code === 'PGRST202' || e.code === '42883')) return null; throw e; }
+  }
+  // Les commentaires d'une séance, avec les pseudos (`commentaires_seance`, v2_163) : la base ne rend que ce que je peux voir
+  // (séance visible, auteur non bloqué). Une réponse porte `parent_id` (le commentaire de tête) et `repond_a_pseudo` (à qui).
+  async function commentairesDe(sessionId) { return (await rpc('commentaires_seance', { p_session: sessionId })) || []; }
+  // Écrire passe par `commenter` (la base borne : 280 signes, aucun lien, cadence, accès) ; on ne fait jamais d'INSERT direct.
+  async function commenter(sessionId, texte, parentId) {
+    var r = await client().rpc('commenter', { p_session: sessionId, p_texte: texte, p_parent: parentId || null });
+    if (r.error) throw r.error;
+    return r.data;
+  }
+  async function supprimerCommentaire(id) {
+    var r = await client().rpc('commentaire_supprimer', { p_id: id });
+    if (r.error) throw r.error;
+    return true;
+  }
+  // ── Photos de séance (bucket privé « seances », dossier = id de l'auteur) ──────────────────────────────────────────────
+  // Réduite SUR L'APPAREIL : 1280 px au plus, WebP (JPEG à défaut), sans aucune métadonnée (le canvas redessine : EXIF, GPS et date
+  // disparaissent). Supabase gratuit = 1 Go : ~200 Ko par photo.
+  async function reduirePhoto(fichier, maxPx) {
+    var max = maxPx || 1280;
+    var bmp = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
+    var k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * k));
+    c.height = Math.max(1, Math.round(bmp.height * k));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    var blob = await new Promise(function (ok) { c.toBlob(ok, 'image/webp', 0.8); });
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.82); });
+    if (!blob) throw new Error('Photo illisible');
+    return blob;
+  }
+  // La séance doit exister en base avant ses photos (la file d'attente l'y pose) : on l'attend un moment, sinon on rend `false`.
+  async function seanceEnLigne(sessionId, tentatives) {
+    for (var i = 0; i < (tentatives || 20); i++) {
+      var r = await client().from('sessions').select('id').eq('id', sessionId).limit(1);
+      if (!r.error && r.data && r.data.length) return true;
+      await new Promise(function (ok) { setTimeout(ok, 2000); });
+    }
+    return false;
+  }
+  async function envoyerPhotosSeance(sessionId, moi, photos) {
+    var faites = 0;
+    for (var i = 0; i < photos.length; i++) {
+      var p = photos[i];
+      var ext = p.blob.type === 'image/webp' ? 'webp' : 'jpg';
+      var chemin = moi + '/' + sessionId + '/' + i + '-' + Date.now() + '.' + ext;
+      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type, upsert: false });
+      if (up.error) throw up.error;
+      var ins = await client().from('seance_photos')
+        .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: i, selfie: !!p.selfie });
+      if (ins.error) {
+        await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
+        throw ins.error;
+      }
+      faites++;
+    }
+    return faites;
+  }
+  // Des adresses signées (1 h) pour des chemins du bucket privé : { chemin: url }.
+  async function urlsPhotos(chemins) {
+    var out = {};
+    if (!chemins || !chemins.length) return out;
+    var r = await client().storage.from('seances').createSignedUrls(chemins, 3600);
+    if (r.error) throw r.error;
+    (r.data || []).forEach(function (l) { if (l.signedUrl) out[l.path] = l.signedUrl; });
+    return out;
+  }
   async function socialLiens() { return (await rpc('social_liens')) || []; }
   async function socialRecordsSeance(id) { return (await rpc('social_records_seance', { p_session: id })) || []; }
   async function socialCalendrier(userIdCible, de, a) {
@@ -1540,7 +1613,9 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, commentairesDe: commentairesDe, commenter: commenter,
+    supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
+    envoyerPhotosSeance: envoyerPhotosSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

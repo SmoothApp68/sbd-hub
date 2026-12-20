@@ -3725,6 +3725,12 @@ const REGISTRE_ECRITURES = [
     raison: 'la suppression de compte exige le serveur ; rien n’est effacé localement avant sa réponse' },
   { fn: 'socialSignaler', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
     raison: 'un signalement exige le serveur et sa réponse (plafond du jour) ; rien n’est gardé localement, le signalé n’est jamais prévenu (v2_160)' },
+  { fn: 'commenter', chemin: 'liste-blanche', appelants: ['app.js:envoyerCommentaire'],
+    raison: 'un commentaire exige le serveur et sa réponse (280 caractères, sans lien, plafonds par minute, jour et séance, blocage) ; rien n’est gardé localement (v2_162)' },
+  { fn: 'supprimerCommentaire', chemin: 'liste-blanche', appelants: ['app.js:supprimerCommentaire'],
+    raison: 'la suppression d’un commentaire (le sien, ou sous sa séance) exige le serveur ; la ligne reste en base, marquée supprimée (v2_162)' },
+  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerPhotosFin'],
+    raison: 'les photos de séance partent après « Enregistrer », quand la séance existe en base : téléversement privé puis ligne `seance_photos`, retirés ensemble si l’un échoue (v2_162)' },
   { fn: 'enregistrerProfil', chemin: 'liste-blanche', appelants: ['app.js:chargerProfil', 'app.js:envoyerProfilMaintenant'],
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.

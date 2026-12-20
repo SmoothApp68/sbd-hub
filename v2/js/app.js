@@ -352,6 +352,8 @@
     // 116 (03 #6) — « Pas enregistré : … » se dit une fois, sur le Profil : vue, elle s'efface en le quittant.
     if (nom !== 'profil' && nom !== 'reglages' && refusProfil && refusProfil.vu) refusProfil = null;
     if (nom !== 'exercice') ongletDeLaFiche = null;
+    // PR 3 — « N autres à faire › » ne vaut que sous les yeux : quitter Programme le referme.
+    if (nom !== 'saisie') aFaireTout = false;
     var onglet = nom === 'exercice' && ongletDeLaFiche ? ongletDeLaFiche : Routeur.ongletDe(vue || nom);
     ongletAffiche = onglet;
     if (onglet !== Routeur.PROFIL) groupeProfilOuvert = null;   // 213 — tout fermé à l'arrivée sur le Profil
@@ -15060,7 +15062,13 @@
   function rendreFinsDeCycleSaisie() {
     var noeud = $('carte-fin-saisie');
     if (!noeud) return;
-    var items = itemsDeFinDeCycle();
+    // PR 3 — UNE carte « À faire » à la fois : ne se dessinent que les cartes de fin de cycle que `cartesAFaireVisibles` retient ; une ligne
+    // « Fait : … » (annulation) n'est pas une chose à faire, elle reste.
+    var visibles = cartesAFaireVisibles();
+    var items = itemsDeFinDeCycle().filter(function (x) {
+      var k = cleDeCarteDeCycle(x);
+      return !k || visibles.some(function (v) { return v.cle === k; });
+    });
     Rendu.rendreFinsDeCycleSaisie(noeud, items, Object.assign({}, gestesFinDeCycle, {
       surChangerAccessoire: function (d, v) { changerUnAccessoire(d, v).catch(function (e) { console.warn('Accessoire non changé :', texteErreur(e)); }); },
       surGarderAccessoire: function (d, v) { garderUnAccessoire(d, v).catch(function (e) { console.warn('Réponse non écrite :', texteErreur(e)); }); },
@@ -15074,15 +15082,42 @@
   // une fin de bloc ou ses accessoires, le bilan de la semaine de mesure, la semaine qui déraille, la routine pas finie d'enregistrer). Il LIT les
   // mêmes sources que les cartes (`itemsDeFinDeCycle`, `Deraille.semaineQuiDeraille`, `Routines.brouillonASignaler`) ; il ne décide rien. Zéro
   // pendant une séance (Programme est alors la séance) et en « Juste un carnet ».
-  function aFaireDeProgramme() {
-    if (seance || etatRoutines.code !== 'ok') return 0;
-    var n = itemsDeFinDeCycle().filter(function (x) { return x.fin || x.bilanTest || (x.variations && x.variations.length); }).length;
+  // PR 3 (20/12/2026) — UNE SEULE LISTE de ce qui est « à faire » : `cartesAFaire`, dans l'ordre où Programme les posait déjà en tête (le bilan de la
+  // semaine de mesure, les fins de bloc et accessoires par dossier, la semaine qui déraille, la routine pas finie d'enregistrer) : aucun second
+  // classement. Programme n'en montre qu'UNE (la première) ; « N autres à faire › » ouvre le reste ; le point de l'onglet et la ligne de S'entraîner
+  // en lisent le NOMBRE. Chaque carte garde sa règle et son texte.
+  var aFaireTout = false;   // « N autres à faire › ouvert (cette visite de Programme seulement)
+  function cleDeCarteDeCycle(x) {
+    if (x.bilanTest) return 'bilan';
+    if (x.fin) return 'fin:' + x.dossier;
+    return x.variations && x.variations.length ? 'var:' + x.dossier : null;
+  }
+  function cartesAFaire() {
+    var l = [];
+    if (seance || etatRoutines.code !== 'ok') return l;
+    itemsDeFinDeCycle().forEach(function (x) { var k = cleDeCarteDeCycle(x); if (k) l.push({ cle: k }); });
     if (!Moteur.coachSeTait(profil && profil.intention)) {
       var jour = Moteur.jourCivil(new Date());
-      if (Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour))) n++;
+      if (Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour))) l.push({ cle: 'semaine' });
     }
-    if (Routines.brouillonASignaler(brouillonLocal)) n++;
-    return n;
+    if (Routines.brouillonASignaler(brouillonLocal)) l.push({ cle: 'brouillon' });
+    return l;
+  }
+  function cartesAFaireVisibles() { var l = cartesAFaire(); return aFaireTout ? l : l.slice(0, 1); }
+  function carteAFaireVisible(cle) { return cartesAFaireVisibles().some(function (c) { return c.cle === cle; }); }
+  function aFaireDeProgramme() { return cartesAFaire().length; }
+
+  // « N autres à faire › » sous les cartes de Programme : ouvre la liste (toutes les cartes), puis « Replier ».
+  function rendreAutresAFaire() {
+    var noeud = $('a-faire-autres');
+    if (!noeud) return;
+    var n = 0;
+    try { n = cartesAFaire().length; } catch (e) { n = 0; }
+    if (n < 2) aFaireTout = false;
+    Rendu.rendreAFaireDeProgramme(noeud, n > 1 ? {
+      libelle: aFaireTout ? 'Replier' : (n - 1) + (n - 1 > 1 ? ' autres à faire' : ' autre à faire'),
+      surChoix: function () { aFaireTout = !aFaireTout; rendreSaisie(); }
+    } : null);
   }
 
   // Le point sur l'onglet Programme et la ligne de S'entraîner : UNE seule lecture, `aFaireDeProgramme`.
@@ -15095,7 +15130,7 @@
     if (!noeud) return;
     Rendu.rendreAFaireDeProgramme(noeud, n > 0 ? {
       libelle: n + (n > 1 ? ' choses à faire' : ' chose à faire') + ' dans Programme',
-      surChoix: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); }
+      surChoix: function () { aFaireTout = false; allerA(Routeur.SAISIE, {}); rendreSaisie(); }
     } : null);
   }
 
@@ -15428,6 +15463,7 @@
       return;
     }
     rendreBandeauBrouillon();
+    rendreAutresAFaire();
     var ranger = $('btn-ranger-routines');
     // Une seule routine ne se range pas : le bouton n'a rien à proposer.
     if (ranger) ranger.hidden = Routines.reordonnables(routines).length < 2;
@@ -15604,7 +15640,7 @@
     var noeud = $('bandeau-reprise');
     if (!noeud) return;
     var b = Routines.brouillonASignaler(brouillonLocal);
-    if (!b) { Rendu.rendreBandeauReprise(noeud, null); return; }
+    if (!b || !carteAFaireVisible('brouillon')) { Rendu.rendreBandeauReprise(noeud, null); return; }
     Rendu.rendreBandeauReprise(noeud, {
       quoi: 'Routine en cours d\u2019édition',
       sujet: b.nom || 'Sans nom',
@@ -20910,6 +20946,7 @@
       }
     }
     var carte = Deraille.semaineQuiDeraille(e);
+    if (carte && !carteAFaireVisible('semaine')) carte = null;   // PR 3 — la question attend son tour (« N autres à faire › ) ; les choix déjà faits restent lisibles
     if (!carte && !faitsDeLaSemaine.length) { Rendu.rendreCarteSemaine(noeud, null); return; }
     if (carte) {
       vue.titre = carte.titre;
@@ -21707,6 +21744,17 @@
       mesChiffres: [
         { cle: 'statistiques', libelle: 'Statistiques', sous: 'Ton mois, ton parcours, ton année',
           surChoix: function () { allerA(Routeur.PROGRESSION, {}); rendreProgression(); } },
+        // 20/12/2026 (PR 3) — « Bilans » n'a pas d'écran à lui : le mois, « Ton parcours », « Ton année », les blocs terminés et Winter Arc
+        // vivent dans le sommaire des statistiques. La tuile ouvre CE sommaire, posé sur le bloc du mois (le « ← Retour » ramène au Profil).
+        { cle: 'bilans', libelle: 'Bilans', sous: 'Mois, année, blocs',
+          surChoix: function () {
+            allerA(Routeur.PROGRESSION, {}); rendreProgression();
+            var b = $('sommaire') && $('sommaire').querySelector('[data-bloc="mois"]');
+            if (b && b.scrollIntoView) b.scrollIntoView();
+          } },
+        // « Calendrier » : le calendrier de la barre de semaine (le même geste que toucher la semaine dans S'entraîner) ; choisir une
+        // semaine ramène dans S'entraîner sur elle.
+        { cle: 'calendrier', libelle: 'Calendrier', sous: 'Semaines et séances', surChoix: ouvrirCalendrier },
         { cle: 'records', libelle: 'Records', sous: 'Tes meilleures séries',
           // Le mois du dernier record, comme le bloc « Records » du sommaire (jamais un mois vide quand il y a un record).
           surChoix: function () {

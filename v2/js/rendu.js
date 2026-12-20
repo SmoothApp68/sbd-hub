@@ -1995,6 +1995,7 @@
   function blocMois(v) {
     var bloc = coquilleBloc(v.titre, '', false);
     bloc.classList.add('neuf');
+    bloc.setAttribute('data-bloc', 'mois');
     var bouts = [];
     // 98 (BILANS-V1) — jamais le nombre de séances : le mois dit ses tonnes ; il s'ouvre sur la story du mois.
     // 119 (F8), révisé le 12/12/2026 (BILANS-V2 delta §3) — UN MOIS SANS TONNES N'EST PAS UN MOIS SANS SÉRIE : au poids du corps (tractions,

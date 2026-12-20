@@ -39,8 +39,9 @@ describe('la ligne « N chose(s) à faire dans Programme »', () => {
       Routines: { brouillonASignaler: () => o.brouillon }, brouillonLocal: null, Date
     };
     vm.createContext(ctx);
-    vm.runInContext(extraire('aFaireDeProgramme'), ctx);
-    return ctx.aFaireDeProgramme();
+    ['cleDeCarteDeCycle', 'cartesAFaire', 'cartesAFaireVisibles', 'aFaireDeProgramme'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    vm.runInContext('var aFaireTout = ' + (o.tout ? 'true' : 'false') + ';', ctx);
+    return o.retour === 'liste' ? ctx : ctx.aFaireDeProgramme();
   }
 
   test('il compte les cartes « À faire » : une fin de bloc, une semaine qui déraille, un brouillon', () => {
@@ -56,11 +57,29 @@ describe('la ligne « N chose(s) à faire dans Programme »', () => {
     expect(compter({ code: 'charge', items: [{ fin: {} }] })).toBe(0);
     expect(compter({ carnet: true, deraille: { titre: 't' } })).toBe(0);
   });
+  test('PR 3 : UNE carte à la fois (la première de la liste), « N autres » ouvre le reste ; le nombre reste celui de la liste entière', () => {
+    const o = { items: [{ dossier: 'A', fin: { x: 1 } }, { dossier: 'A', variations: [{ v: 1 }] }, { dossier: 'B', variations: [], fait: { texte: 'ok' } }], deraille: { titre: 't' }, brouillon: { id: 'b' }, retour: 'liste' };
+    const replie = compter(o);
+    expect(replie.aFaireDeProgramme()).toBe(4);
+    expect(replie.cartesAFaireVisibles().map((c) => c.cle)).toEqual(['fin:A']);
+    const ouvert = compter(Object.assign({}, o, { tout: true }));
+    expect(ouvert.cartesAFaireVisibles().map((c) => c.cle)).toEqual(['fin:A', 'var:A', 'semaine', 'brouillon']);
+    // l'ordre est celui d'avant (le bilan, les fins de bloc, la semaine, le brouillon) : aucun second classement
+    expect(compter(Object.assign({}, o, { items: [{ dossier: null, bilanTest: { x: 1 } }, o.items[0]], retour: 'liste' })).cartesAFaire().map((c) => c.cle))
+      .toEqual(['bilan', 'fin:A', 'semaine', 'brouillon']);
+  });
+  test('PR 3 : app.js — les trois cartes et le point lisent la même liste ; le conteneur « autres » existe', () => {
+    expect(HTML).toContain('<div id="a-faire-autres" hidden></div>');
+    expect(APP).toContain("carteAFaireVisible('semaine')");
+    expect(APP).toContain("carteAFaireVisible('brouillon')");
+    expect(APP).toContain('var visibles = cartesAFaireVisibles();');
+    expect(APP).toContain('function aFaireDeProgramme() { return cartesAFaire().length; }');
+  });
   test('index.html : le conteneur sous « Décharger » ; app.js : UNE lecture pour le point et la ligne ; CSS : le point ambre sur l\'onglet', () => {
     expect(HTML).toContain('<div id="a-faire-programme" hidden></div>');
     expect(APP).toContain("tab.classList.toggle('a-faire', n > 0)");
     expect(APP).toContain('Rendu.rendreAFaireDeProgramme(noeud');
-    expect(APP).toContain('var items = itemsDeFinDeCycle();');   // la même lecture que la carte dessinée
+    expect(APP).toContain('itemsDeFinDeCycle().filter(function (x) {');   // la même lecture que la liste
     expect(CSS).toContain('.onglet.a-faire::before');
   });
 });

@@ -5094,3 +5094,12 @@ Décision d'Aurélien : une seule règle d'échauffement ; le coach propose les 
 - `prevues` vient du plan d'une séance d'aperçu de la routine (`planDeSeance`, `x.proposition.programme`) : la même `propositionDeChauffes`, avec le max estimé, les « Non merci » et le programme du coach lus (`rejeuEnCours.apercu`) ; jamais une règle recopiée. Mémoïsé sur la routine et les séances.
 - Lu par la durée de l'accueil, la carte « peu de temps » et le raccourci. Pas encore : le brouillon de l'éditeur, `equilibres.js`, `generateur.js`.
 - « Peu de temps » : au démarrage de la séance raccourcie le plan applique déjà la règle (une marche de moins) ; le chiffre de la carte avant le choix reste celui de la routine complète.
+
+## Delta du 20/12/2026 — les isolations directes (triceps, mollets) et la construction
+
+- **Un plancher de séries directes, en donnée** : `PLAGES[g].direct` (`construction-par-cibles.js`, copié dans `cibles.groupes[g].direct`) ; triceps 4. Une série est « directe » quand le groupe est le muscle principal de la ligne (apport ≥ 1). Le remplissage ne baisse ni ne retire une ligne si le groupe passe sous son plancher (`sousPlancher`) et ajoute d'abord une ligne directe à un groupe qui n'en a aucune. Aucun nom de muscle dans la logique ; les autres groupes se rangent par la même donnée (par profil : à venir, voir la recherche `recherche/isolation-directe-20-12/`).
+- **Mollets : le debout d'abord** : motif `mollets` = debout (machine, presse, Smith, haltère, barre, poids du corps) puis assis ; `mollets_repli` (assis seulement) n'est pris que si rien d'autre n'est possible. Convention [K] (mollets gastrocnémiens, genou tendu).
+- **Débutant à 2 séances** : la place « abdos » de la séance A devient « triceps » (extension au-dessus de la tête), sauf si les abdominaux sont une priorité.
+- **Racine corrigée** : `ajouter()` passait un `[]` orphelin (reste de la zone à ménager, retirée le 18/12) à `choisir` : tous les arguments suivants étaient décalés (historique, étiré, échelle non lus). Rétabli.
+- **La baisse d'un groupe ne passe que par ses lignes principales** (apport ≥ 1), comme la montée : fin d'un va-et-vient dos réduit / deltoïde postérieur monté (380 tours).
+- Test : `tests/unit/v2-triceps-mollets-m01b.test.js`.

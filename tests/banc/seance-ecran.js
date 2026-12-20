@@ -4361,15 +4361,10 @@ const SETS_IMPORTES = [
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
   if (process.env.BANC_CAPTURES_LOT3) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_LOT3, 'lot3-fin-avant-terminer.png') });
-  // Lot 3 (25/11/2026, changement 3) — titre, salle et note tiennent sur UNE ligne ; « Modifier » ouvre les trois champs déclarés.
-  ok('[lot 3] l’écran de fin porte UNE ligne « Titre, salle, note » et « Modifier » — aucun champ ouvert d’emblée',
-    (await compter('#feuille-contenu .resume-fin')) === 1 && (await compter('#feuille-contenu .champs-fin')) === 0 &&
-    (await texte('#feuille-contenu .resume-fin-m')) === 'Modifier',
-    (await texte('#feuille-contenu .resume-fin')).replace(/\s+/g, ' '));
-  await page.click('#feuille-contenu .resume-fin-m');
-  await jusqua(() => compter('#feuille-contenu .champs-fin .champ-texte').then((n) => n === 3), 5000, 'lot 3 : « Modifier » ouvre les trois champs');
-  ok('l’écran de fin porte les trois champs déclarés',
-    (await compter('#feuille-contenu .champs-fin .champ-texte')) === 3,
+  // 20/12/2026 (social A2) — « Terminer la séance » est une page : titre, légende, photos, salle et note sont là d'emblée, plus de ligne repliée.
+  ok('[social A2] la page de fin porte d’emblée ses champs : titre, légende, salle, note — aucune ligne « Modifier »',
+    (await compter('#feuille-contenu .resume-fin')) === 0 && (await compter('#feuille-contenu .champs-fin')) === 1 &&
+    (await compter('#feuille-contenu .champs-fin .champ-texte')) === 4 && (await compter('#feuille-contenu .champs-fin .photos-fin')) === 1,
     (await compter('#feuille-contenu .champs-fin .champ-texte')) + ' champ(s)');
   ok('et la question sur la routine, puisque la séance a dévié (§6.2)',
     (await compter('#feuille-contenu .question-routine')) === 1 &&
@@ -4380,10 +4375,10 @@ const SETS_IMPORTES = [
   await attendre(300);
   await page.evaluate(() => {
     const c = document.querySelectorAll('#feuille-contenu .champs-fin .champ-texte');
-    const salle = c[1].querySelector('input');
+    const salle = c[2].querySelector('input');
     salle.value = 'Basic-Fit Mulhouse';
     salle.dispatchEvent(new Event('input', { bubbles: true }));
-    const note = c[2].querySelector('textarea');
+    const note = c[3].querySelector('textarea');
     note.value = 'Dos fatigué, charges tenues';
     note.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -22920,7 +22915,7 @@ const SETS_IMPORTES = [
         tuiles: document.querySelectorAll('#feuille-contenu .recap-tuile').length,
         recapFinComplet: document.querySelectorAll('#feuille-contenu .recap-fermer, #feuille-contenu .recap-voir').length,
         jeuReplie: !!document.querySelector('#feuille-contenu .recap-detail #jeu-fin') || document.querySelectorAll('#feuille-contenu #jeu-fin').length === 0,
-        resume: (document.querySelector('#feuille-contenu .resume-fin-v') || {}).textContent || '',
+        resume: ((document.querySelectorAll('#feuille-contenu .champs-fin .champ-texte')[2] || { querySelector: () => null }).querySelector('input') || {}).value || '',
         entete: (document.querySelector('#feuille-contenu .feuille-t em') || {}).textContent || '' }));
       if (garderToast) await page.evaluate(() => sessionStorage.setItem('banc-garder-toast', '1'));
       await page.click('#feuille-contenu .principal');
@@ -22969,7 +22964,7 @@ const SETS_IMPORTES = [
     ok('[R71] (a) lot 3 — l’écran de fin montre les quatre chiffres et les records AVANT « Terminer », le jeu replié ; ni « Fermer » ni « Voir la séance » ; il garde son compte',
       feuilleA.records === 1 && feuilleA.tuiles === 4 && feuilleA.recapFinComplet === 0 && feuilleA.jeuReplie &&
       /^4 séries de travail enregistrées$/.test(feuilleA.entete.replace(/[\u00a0\u202f]/g, ' ')), nbR(feuilleA));
-    ok('[R71] (a) lot 3 — la salle d’avant (« Garage R71 ») est ÉCRITE EN CLAIR sur la ligne de l’écran de fin',
+    ok('[R71] (a) lot 3 — la salle d’avant (« Garage R71 ») est ÉCRITE EN CLAIR dans le champ Salle de la page de fin',
       /Garage R71/.test(feuilleA.resume), nbR(feuilleA.resume));
     await jusqua(async () => (base.sessions.filter((x) => x.id === idA)[0] || {}).statut === 'terminee', 8000);
     ok('[R71] (a) lot 3 — « Terminer » a écrit cette salle sur la séance (et seulement à « Terminer »)',

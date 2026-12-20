@@ -19823,10 +19823,10 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await fil()).cartes.length > 0);
     await page.click('#social-fil .s-carte .s-reag');
     await attendreQue(async () => S.reactions.length === 1);
-    await attendreQue(async () => (await fil()).cartes.length > 0 && (await fil()).cartes[0].reag === '🔥 Tu as réagi');   // 192 — l'écran dit « Tu as réagi », plus 400 ms fixes
+    await attendreQue(async () => (await fil()).cartes.length > 0 && (await fil()).cartes[0].reag === '💪 Force à toi ✓');   // 192 — l'écran dit « Force à toi ✓ », plus 400 ms fixes
     const d0 = await fil();
-    ok('[social] « Réagir » : une réaction en base, « Tu as réagi » — et AUCUN nombre de réactions sur la séance d’une autre',
-      S.reactions.length === 1 && S.reactions[0].user_id === 'u-banc' && d0.cartes[0].reag === '🔥 Tu as réagi' &&
+    ok('[social] « Réagir » : une réaction en base, « Force à toi ✓ » — et AUCUN nombre de réactions sur la séance d’une autre',
+      S.reactions.length === 1 && S.reactions[0].user_id === 'u-banc' && d0.cartes[0].reag === '💪 Force à toi ✓' &&
         !/\d+\s*réaction/.test(d0.cartes[0].texte), JSON.stringify([S.reactions, d0.cartes[0]]));
     // Une séance à MOI (un identifiant de séance valide pour la route `/seance/<uuid>`), retirée à la remise en état.
     const MIENNE = 'a0000000-0000-4000-8870-0000000000aa';
@@ -19976,12 +19976,12 @@ const SETS_IMPORTES = [
     await page.click('#social-fil .s-demande[data-pseudo="lea"] .s-accepter');
     await attendreQue(async () => (await compter('#social-fil .s-demande')) === 0);
     await page.click('#social-fil .s-carte[data-session="' + LEA + '"] .s-reag');
-    await attendreQue(async () => /Tu as réagi/.test(await texte('#social-fil .s-carte .s-reag')));
+    await attendreQue(async () => /Force à toi ✓/.test(await texte('#social-fil .s-carte .s-reag')));
     const h1a = { demandes: await compter('#social-fil .s-demande'), reag: await texte('#social-fil .s-carte .s-reag'),
       attente: await sAttente('#social-fil'), file: await fileSociale() };
     ok('[social 107] H1 — HORS RÉSEAU, « Accepter » et « Réagir » se montrent aussitôt faits, avec « En attente du réseau » ; ' +
       'rien n’est arrivé en base, les deux gestes attendent dans la file, dans l’ordre',
-      h1a.demandes === 0 && h1a.reag === '🔥 Tu as réagi' && h1a.attente === 'En attente du réseau' &&
+      h1a.demandes === 0 && h1a.reag === '💪 Force à toi ✓' && h1a.attente === 'En attente du réseau' &&
         JSON.stringify(h1a.file) === JSON.stringify(['accepter:lea', 'reagir:lea']) && lien('u-lea', 'u-banc').statut === 'demande' &&
         S.reactions.length === 0 && opsDepuis(journal0).length === 0, JSON.stringify([h1a, S.journal.slice(journal0)]));
     await aller('/a/jordan');
@@ -20033,8 +20033,8 @@ const SETS_IMPORTES = [
     const h1d = { demandes: await compter('#social-fil .s-demande'), reag: await texte('#social-fil .s-carte .s-reag'),
       attente: await sAttente('#social-fil'), file: await fileSociale() };
     ok('[social 107] H1 — DISCRIMINANT — RECHARGÉE (écritures toujours coupées) : les six gestes sont toujours là, et l’écran les montre ' +
-      'faits (la demande de lea acceptée, « Tu as réagi », « En attente du réseau »)',
-      h1d.file.length === 6 && h1d.demandes === 0 && h1d.reag === '🔥 Tu as réagi' && h1d.attente === 'En attente du réseau' &&
+      'faits (la demande de lea acceptée, « Force à toi ✓ », « En attente du réseau »)',
+      h1d.file.length === 6 && h1d.demandes === 0 && h1d.reag === '💪 Force à toi ✓' && h1d.attente === 'En attente du réseau' &&
         opsDepuis(journal0).length === 0, JSON.stringify(h1d));
     // Pendant ce temps, melodie passe son compte en privé : mon abonnement (l'écran a dit « tu le suis ») arrivera en demande.
     S.profils.filter((x) => x.id === 'u-melodie')[0].compte_prive = true;
@@ -20058,8 +20058,8 @@ const SETS_IMPORTES = [
     const h1f = await page.evaluate(() => { const f = document.querySelector('#social-fil');
       const q = (x) => (f.querySelector(x) || {}).textContent || '';
       return { attente: q('.s-attente'), reag: q('.s-carte .s-reag'), demandes: f.querySelectorAll('.s-demande').length, fil: f.textContent }; });
-    ok('[social 107] H1 — après le retour : l’écran ne dit plus « en attente », et montre l’état réel (« Tu as réagi », aucune demande)',
-      !h1f.attente && h1f.reag === '🔥 Tu as réagi' && h1f.demandes === 0, h1f.fil);
+    ok('[social 107] H1 — après le retour : l’écran ne dit plus « en attente », et montre l’état réel (« Force à toi ✓ », aucune demande)',
+      !h1f.attente && h1f.reag === '💪 Force à toi ✓' && h1f.demandes === 0, h1f.fil);
 
     // ── H2. DEUX GESTES CONTRAIRES, UN RECHARGEMENT ENTRE LES DEUX.
     base.ecrituresSocialesCoupees = true;

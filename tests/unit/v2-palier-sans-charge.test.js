@@ -228,7 +228,8 @@ describe('les consommateurs traitent l’absence sans rien inventer', () => {
   ].map((x) => Object.assign(x, { validee_a: '2026-09-10T10:00:00Z' }));
 
   test('l’aperçu rend la charge sur `charge_reps`, la grandeur propre ailleurs', () => {
-    const a = Modele.apercuExercices(SERIES, CATALOGUE, P, {});
+    // La carte ne montre que 2 exercices (PR 3) ; la grandeur propre de CHAQUE mesure se lit ici sur les trois premiers.
+    const a = Modele.apercuExercices(SERIES, CATALOGUE, P, {}, undefined, 3);
     const parNom = {};
     a.tete.forEach((e) => { parNom[e.nom] = e; });
 
@@ -250,7 +251,10 @@ describe('les consommateurs traitent l’absence sans rien inventer', () => {
       SERIES, CATALOGUE, P, {});
     const charges = r.apercu.tete.map((e) => e.charge);
     expect(charges.filter((c) => c === 0)).toHaveLength(0);
-    expect(charges).toEqual([80, null, null]);
+    expect(charges).toEqual([80, null]);   // la carte : deux exercices (PR 3)
+    const trois = Modele.apercuExercices(SERIES, CATALOGUE, P, {}, undefined, 3).tete.map((e) => e.charge);
+    expect(trois.filter((c) => c === 0)).toHaveLength(0);
+    expect(trois).toEqual([80, null, null]);
   });
 
   test('une séance SANS aucune charge ne plante pas et n’invente rien', () => {

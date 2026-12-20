@@ -59,7 +59,7 @@ function profilEcran(profil, options) {
     faits: { compterExercices: () => ({ total: 0, faits: 0 }), parisDuCoach: () => opt.parisDuCoach || null }, corpus: () => ({}),
     // Navigation PR 2 — le Profil ne montre que deux groupes, le reste est derrière ⚙ : l'aide relève la vue ENTIÈRE (`construireVueDuProfil`).
     GROUPES_DU_PROFIL: ['Mon coach', 'Mon programme'], modeDuGraphique: 'duree', ecranCourant: 'profil',
-    rendreReglagesEcran: () => {}, ouvrirVoirComme: () => {},
+    rendreReglagesEcran: () => {}, ouvrirVoirComme: () => {}, ouvrirCalendrier: () => {},
     ecrireProfil: (champs) => { ecrits.push(champs); },
     nombreGroupe: (n) => String(n),
     ligneChoix: (cle, libelle) => ({ cle, libelle }),

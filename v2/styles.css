@@ -199,8 +199,7 @@
 
 /* Les chiffres s'alignent d'une ligne à l'autre, partout. */
 .num,
-.seance-meta,
-.jour-date{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.seance-meta{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 
 *{box-sizing:border-box;margin:0;padding:0}
 /* 134 (I-07) — un champ sans règle propre prendrait la taille du navigateur (13,3 px) : jamais sous 16 px. */
@@ -411,11 +410,15 @@ button{font-family:inherit;cursor:pointer}
 .resume-top{grid-column:2;font-size:12px;color:var(--texte-3);min-width:0}
 .resume-top b{color:var(--texte-2);font-weight:600;font-variant-numeric:tabular-nums}
 .rappel-fl{color:var(--texte-3);font-size:13px;flex:none}
-.seance-metas{display:flex;flex-wrap:wrap;column-gap:var(--e2);align-items:baseline}
-.seance-extra{display:flex;gap:var(--e2);font-size:12px;color:var(--texte-2);margin-top:5px;font-variant-numeric:tabular-nums}
-.seance-extra span+span::before{content:'\00b7';margin-right:var(--e2);color:var(--texte-3);font-weight:400}
-.seance-metas .seance-extra::before{content:'\00b7';margin-right:0;color:var(--texte-3)}
-.seance-records{color:var(--record);font-weight:600}
+.seance-duree{font-size:12px;color:var(--texte-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* PR 3 — les records en pastille, à la fin de la ligne de la séance. */
+.seance-records{flex:none;font-size:12px;font-weight:600;color:var(--record);white-space:nowrap;padding:1px 7px;border-radius:999px;border:1px solid var(--record)}
+/* PR 3 — UNE ligne par séance : le titre prend la place qui reste et se coupe, la date, la durée et la pastille ne bougent pas. */
+.seance-haut{justify-content:flex-start}
+.seance-haut .seance-titre{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seance-haut .seance-date{flex:none}
+.seance-haut .seance-duree::before{content:'\00b7';margin-right:var(--e2);color:var(--texte-3)}
+.seance-apercu{font-size:12px}
 
 /* ── Relevé par zones (Progression) ─────────────────────────────────────── */
 .releve{background:var(--panneau);border-radius:var(--r-grand);
@@ -516,12 +519,6 @@ button{font-family:inherit;cursor:pointer}
 /* Un jour sans séance n'est plus rendu : sur une semaine à quatre séances,
    trois lignes vides allongeaient le défilement sans rien apprendre. */
 .jour{margin-bottom:10px}
-.jour-tete{
-  display:flex;align-items:baseline;gap:6px;padding:0 2px 5px;
-  border-bottom:1px solid var(--trait);margin-bottom:6px;
-}
-.jour-nom{font-size:12px;font-weight:600;color:var(--texte)}
-.jour-date{font-size:12px;color:var(--texte-2);font-variant-numeric:tabular-nums}
 
 
 /* Une séance dont les séries ne sont pas encore en cache le dit, sans alarme :
@@ -2456,7 +2453,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .titre-vue,.entete h1,.detail-tete h2,.exo-tete h2,.bandeau-nom,.fen-quoi,.cal-mois-nom,.p-nom,
 .exo-seance,.nom,.nom.lien,.nom-exo,.nom-exo.lien,.exo-nom,.bloc-exo-nom,.fen-nom,.replie-nom,.apercu-nom,
 .pesee-gros,.carte-v,.graphe-v,.fen-combien,.fen-valeur,.p-kpi b,.zone-valeur,.bloc-exo-val,
-.pesee-p,.mesure,.muscle-valeur,.apercu-val,.molette .opt,.tableau-records,.seance-date,.seance-meta,.jour-date{font-family:var(--pile-c)}
+.pesee-p,.mesure,.muscle-valeur,.apercu-val,.molette .opt,.tableau-records,.seance-date,.seance-meta{font-family:var(--pile-c)}
 .principal,.feuille-pied .pri,.demarrer,.proposition-exercice .pc-ajouter,
 .carte-escalier .ce-alleger,.carte-fin-bloc .cfb-commencer{font-family:var(--pile-c);
   text-transform:uppercase;letter-spacing:.05em}

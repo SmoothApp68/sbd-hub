@@ -355,7 +355,8 @@ describe('8 — le résumé de séance affiche la grandeur de chaque mesure', ()
   ];
 
   test('charge pour `charge_reps`, reps pour `reps`, durée pour `temps`', () => {
-    const a = Modele.apercuExercices(MELEE, CATALOGUE, Palier, {});
+        // La carte ne montre que 2 exercices (PR 3) : la grandeur de chaque mesure se lit sur les trois premiers.
+    const a = Modele.apercuExercices(MELEE, CATALOGUE, Palier, {}, undefined, 3);
     expect(a.tete.map((e) => [e.nom, e.charge, e.valeur || null])).toEqual([
       ['Développé Couché (Barre)', 100, null],
       ['Tractions', null, '12'],

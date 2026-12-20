@@ -1703,12 +1703,12 @@
       return;
     }
 
+    // PR 3 (20/12/2026, maquette J) — UNE LIGNE par séance : « nom · date courte · durée · records en pastille », puis, en sous-texte, la ligne
+    // « N exercices · N séries de travail » (le nombre que dit aussi la carte résumé) et DEUX exercices au plus. L'en-tête de jour n'existe plus :
+    // la date est sur la ligne. Une sortie garde sa carte évidée (durée et distance), une séance incomplète dit qu'elle l'est.
     jours.forEach(function (j) {
       var bloc = el('div', 'jour');
-      var tete = el('div', 'jour-tete');
-      tete.appendChild(el('span', 'jour-nom', j.nom));
-      tete.appendChild(el('span', 'jour-date', M().jourMois(j.date)));
-      bloc.appendChild(tete);
+      var dateCourte = M().jourMois(j.date);
 
       j.seances.forEach(function (s) {
         var r = resumeDe(s);
@@ -1717,24 +1717,14 @@
         carte.type = 'button';
         var haut = el('div', 'seance-haut');
         haut.appendChild(el('span', 'seance-titre', r.titre));
+        if (dateCourte) haut.appendChild(el('span', 'seance-date', dateCourte));
+        // La durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`.
+        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') haut.appendChild(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
+        if (!r.incomplet && r.records) haut.appendChild(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
         carte.appendChild(haut);
         // `de travail` — le qualificatif de `metaDeSeance`, la fonction unique de la ligne d'une séance (133).
         var meta = r.incomplet ? 'séries pas encore reçues' : metaDeSeance(r);
-        // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`, dans
-        // UN élément à côté de la ligne « N exercices · N séries de travail » (qui garde son texte : la carte et la barre disent le même nombre).
-        var extra = [];
-        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') extra.push(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
-        if (!r.incomplet && r.records) extra.push(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
-        if (extra.length) {
-          var metas = el('div', 'seance-metas');
-          if (meta) metas.appendChild(el('div', 'seance-meta', meta));
-          var suite = el('div', 'seance-extra');
-          extra.forEach(function (n) { suite.appendChild(n); });
-          metas.appendChild(suite);
-          carte.appendChild(metas);
-        } else if (meta) {
-          carte.appendChild(el('div', 'seance-meta', meta));
-        }
+        if (meta) carte.appendChild(el('div', 'seance-meta', meta));
         // Une sortie garde sa carte évidée : durée et distance, pas d'aperçu.
         if (!r.estSortie) rendreApercu(carte, r.apercu);
         carte.addEventListener('click', function () { surChoix(r.id); });

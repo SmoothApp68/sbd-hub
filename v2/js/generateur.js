@@ -39,7 +39,11 @@
     leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere'],
     quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up'],
     goblet: ['squat_goblet_haltere', 'squat_goblet_kettlebell'],   // 16/12/2026 : le squat goblet du débutant (jamais squat_haltere), à côté de la presse
-    mollets: ['extension_mollets_debout_machine', 'extension_mollets_assis', 'extension_mollets_debout_poids_du_corps'],   // PR 4d : le candidat sans matériel manquait (jamais choisi, d'où des programmes sans mollets)
+    // M01b (20/12/2026) : les mollets DEBOUT d'abord (genou tendu : les gastrocnémiens, la partie haute et bombée, ne grossissent presque pas assis, Kinoshita 2023), l'assis en dernier ;
+    // il n'a plus qu'un rôle de repli (`mollets_repli`, voir `MOTIFS_DU_GROUPE`).
+    mollets: ['extension_mollets_debout_machine', 'presse_mollets_machine', 'extension_mollets_debout_machine_smith', 'extension_mollets_debout_haltere', 'extension_mollets_debout_barre',
+              'extension_mollets_debout_poids_du_corps', 'extension_mollets_assis'],   // PR 4d : le candidat sans matériel manquait (jamais choisi, d'où des programmes sans mollets)
+    mollets_repli: ['extension_mollets_assis'],
     abdos: ['releve_de_genoux_suspendu', 'crunch_poulie', 'crunch'],
     couche: ['developpe_couche_barre', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
     incline: ['developpe_couche_incline_haltere', 'developpe_couche_incline_barre', 'chest_press_incline_machine',
@@ -91,38 +95,47 @@
   // +3 reps en isolation : les petits muscles se travaillent long.
   var PETITS = ['elev_lat', 'arriere', 'mollets', 'abdos'];
 
+  // ── Les noms de séance par défaut : UNE table (« Brancher tout ce qui est écrit en dur », 20/12/2026) ─────────
+  // Un nom n'est qu'une ÉTIQUETTE posée sur la routine à sa création : la personne la renomme, et tout écran lit le nom ENREGISTRÉ,
+  // jamais celui d'ici ; aucune règle ne lit un nom (les jambes lourdes se reconnaissent à leurs exercices, `aDesJambesLourdes`).
+  var NOMS_DE_SEANCE = {
+    haut: 'Haut', bas: 'Bas', jambes: 'Jambes', corps: 'Corps entier', seance: 'Séance',
+    hautDuCorps: 'Haut du corps', basDuCorps: 'Bas du corps', volumeHaut: 'Volume haut', basLeger: 'Bas léger (facultatif)'
+  };
+  function nomDeSeance(base, lettre) { return NOMS_DE_SEANCE[base] + ' ' + lettre; }
+
   // ── Les gabarits, par nombre de jours : [nom, [[motif, rôle]]] ───────────────
   // P principal · S secondaire · I isolation · T tronc.
-  var H_A = ['Haut A', [['couche', 'P'], ['tirage_vertical', 'S'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'],
+  var H_A = [nomDeSeance('haut', 'A'), [['couche', 'P'], ['tirage_vertical', 'S'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'],
                         ['triceps', 'I'], ['ecarte', 'I']]];
-  var B_A = ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I'],
+  var B_A = [nomDeSeance('bas', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I'],
                        ['abdos', 'T']]];
-  var H_B = ['Haut B', [['militaire', 'P'], ['rowing', 'S'], ['couche', 'S'], ['tirage_vertical', 'S'], ['arriere', 'I'],
+  var H_B = [nomDeSeance('haut', 'B'), [['militaire', 'P'], ['rowing', 'S'], ['couche', 'S'], ['tirage_vertical', 'S'], ['arriere', 'I'],
                         ['elev_lat', 'I'], ['curl', 'I']]];
-  var B_B = ['Bas B', [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I'],
+  var B_B = [nomDeSeance('bas', 'B'), [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I'],
                        ['abdos', 'T']]];
   var GABARITS = {
     // 2 jours (60-6, S1) : le couché dans les DEUX séances (deux principaux « poussée » et un secondaire), les mollets
     // à la place des élévations latérales, plus de triceps en direct.
-    2: [['Corps entier A', [['squat', 'P'], ['couche', 'P'], ['rowing', 'S'], ['jambes_tendues', 'S'], ['mollets', 'I'],
+    2: [[nomDeSeance('corps', 'A'), [['squat', 'P'], ['couche', 'P'], ['rowing', 'S'], ['jambes_tendues', 'S'], ['mollets', 'I'],
                             ['abdos', 'T']]],
-        ['Corps entier B', [['charniere', 'P'], ['militaire', 'P'], ['tirage_vertical', 'S'], ['presse', 'S'],
+        [nomDeSeance('corps', 'B'), [['charniere', 'P'], ['militaire', 'P'], ['tirage_vertical', 'S'], ['presse', 'S'],
                             ['couche', 'S'], ['curl', 'I']]]],
-    3: [['Corps entier A', [['squat', 'P'], ['couche', 'P'], ['rowing', 'S'], ['leg_curl', 'I'], ['elev_lat', 'I'],
+    3: [[nomDeSeance('corps', 'A'), [['squat', 'P'], ['couche', 'P'], ['rowing', 'S'], ['leg_curl', 'I'], ['elev_lat', 'I'],
                             ['abdos', 'T']]],
-        ['Corps entier B', [['charniere', 'P'], ['militaire', 'P'], ['tirage_vertical', 'S'], ['presse', 'S'],
+        [nomDeSeance('corps', 'B'), [['charniere', 'P'], ['militaire', 'P'], ['tirage_vertical', 'S'], ['presse', 'S'],
                             ['curl', 'I'], ['mollets', 'I']]],
-        ['Corps entier C', [['hip_thrust', 'S'], ['incline', 'S'], ['rowing', 'S'], ['quad_iso', 'I'], ['triceps', 'I'],
+        [nomDeSeance('corps', 'C'), [['hip_thrust', 'S'], ['incline', 'S'], ['rowing', 'S'], ['quad_iso', 'I'], ['triceps', 'I'],
                             ['ecarte', 'I']]]],
     4: [H_A, B_A, H_B, B_B],
-    5: [H_A, B_A, H_B, B_B, ['Haut du corps', [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'],
+    5: [H_A, B_A, H_B, B_B, [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'],
                                                ['curl', 'I'], ['triceps', 'I']]]],
     6: [['Poussée A', [['couche', 'P'], ['militaire', 'S'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
         ['Tirage A', [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']]],
-        ['Jambes A', [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        [nomDeSeance('jambes', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I']]],
         ['Poussée B', [['militaire', 'P'], ['incline', 'S'], ['couche', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
         ['Tirage B', [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']]],
-        ['Jambes B', [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
+        [nomDeSeance('jambes', 'B'), [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
   };
 
   var JOURS_MIN = 2, JOURS_MAX = 6, JOURS_DEFAUT = 3;
@@ -138,37 +151,46 @@
     // 17/12/2026 (décision d'Aurélien, Q19 : « mêmes exercices d'une séance à l'autre ») : à 3 séances, quatre gros mouvements reviennent deux fois par
     // semaine sur la MÊME machine (presse A/C, développé couché A/C, rowing A/B, tirage vertical B/C), par la clé en 4e élément de la place (le même exercice, jamais une barre liée) ; le reste ne revient pas.
     // Le goblet (maquette v6) prend la deuxième place de jambes de la séance C ; 6 exercices par séance. À 2, 4, 5 et 6 séances : tableaux à valider d'abord.
-    3: [['Corps entier A', [['jambes_tronc', 'P', null, 'pr'], ['couche', 'P', null, 'co'], ['rowing', 'S', null, 'ro'], ['leg_curl', 'I'], ['elev_lat', 'I'],
+    3: [[nomDeSeance('corps', 'A'), [['jambes_tronc', 'P', null, 'pr'], ['couche', 'P', null, 'co'], ['rowing', 'S', null, 'ro'], ['leg_curl', 'I'], ['elev_lat', 'I'],
                             ['abdos', 'T']]],
-        ['Corps entier B', [['charniere', 'P'], ['militaire', 'P'], ['rowing', 'S', null, 'ro'], ['tirage_vertical', 'S', null, 'tv'], ['curl', 'I'],
+        [nomDeSeance('corps', 'B'), [['charniere', 'P'], ['militaire', 'P'], ['rowing', 'S', null, 'ro'], ['tirage_vertical', 'S', null, 'tv'], ['curl', 'I'],
                             ['mollets', 'I']]],
-        ['Corps entier C', [['jambes_tronc', 'S', null, 'pr'], ['goblet', 'S'], ['couche', 'S', null, 'co'], ['tirage_vertical', 'S', null, 'tv'],
+        [nomDeSeance('corps', 'C'), [['jambes_tronc', 'S', null, 'pr'], ['goblet', 'S'], ['couche', 'S', null, 'co'], ['tirage_vertical', 'S', null, 'tv'],
                             ['hip_thrust', 'S'], ['triceps', 'I']]]],
-    4: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
-        ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['quad_iso', 'I']]],
-        ['Haut B', [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
-        ['Bas B', [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]],
-    5: [['Haut A', [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
-        ['Bas A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
-        ['Haut B', [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
-        ['Bas B', [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
-        ['Haut du corps', [['rowing', 'S'], ['tirage_vertical', 'S'], ['incline', 'S'], ['arriere', 'I'], ['curl', 'I']]]],
+    4: [[nomDeSeance('haut', 'A'), [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        [nomDeSeance('bas', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['quad_iso', 'I']]],
+        [nomDeSeance('haut', 'B'), [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
+        [nomDeSeance('bas', 'B'), [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]],
+    5: [[nomDeSeance('haut', 'A'), [['couche', 'P'], ['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        [nomDeSeance('bas', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        [nomDeSeance('haut', 'B'), [['militaire', 'P'], ['tirage_vertical', 'S'], ['couche', 'S'], ['arriere', 'I'], ['curl', 'I']]],
+        [nomDeSeance('bas', 'B'), [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        [NOMS_DE_SEANCE.hautDuCorps, [['rowing', 'S'], ['tirage_vertical', 'S'], ['incline', 'S'], ['arriere', 'I'], ['curl', 'I']]]],
     6: [['Poussée A', [['couche', 'P'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
         ['Tirage A', [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I']]],
-        ['Jambes A', [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
+        [nomDeSeance('jambes', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]],
         ['Poussée B', [['militaire', 'P'], ['couche', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
         ['Tirage B', [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I']]],
-        ['Jambes B', [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
+        [nomDeSeance('jambes', 'B'), [['charniere', 'P'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
   };
   // 16/12/2026 (décision d'Aurélien, maquette v6 : « goblet en parallèle de la presse dès le début ») : à 3 jours le goblet prend la place de
   // l'extension de jambes (séance C, même nombre d'exercices). À 2 jours il n'a pas de place (squat et presse y sont déjà) ; à 4 jours il n'en a pas
   // non plus (essayé : avec le hack squat il est le même mouvement, I311, et ailleurs il pousse les quadriceps ou les ischios au-delà de ce que 5 exercices
   // portent) ; à 5-6 jours, 4 exercices. Rossi 2018, seule étude lue [K].
-  function gabaritDuDebutant(jours) {
+  // M01b (20/12/2026, Q1 : OUI d'Aurélien) : à 2 séances le débutant n'a AUCUN exercice direct pour l'arrière du bras (le plafond de 6 exercices bloque
+  // tout ajout) ; la place « abdos » de la séance A devient « triceps » (l'extension au-dessus de la tête, Maeo 2023), sauf si la zone des abdominaux est
+  // en priorité (lue sur `Semaine.zoneDuMuscle`, jamais un nom recopié). Les autres nombres de séances ne changent pas.
+  function gabaritDuDebutant(jours, priorites) {
     var n = bornerJours(jours);
     if (GABARITS_DEBUTANT[n]) return GABARITS_DEBUTANT[n];
-    return GABARITS[n].map(function (rt) {
-      return [rt[0], rt[1].map(function (pl) { return pl[0] === 'quad_iso' ? ['goblet', 'S'] : pl; })];
+    var zoneAbdos = racine.THSemaine.zoneDuMuscle('abdominaux');
+    var abdosPrioritaires = !!zoneAbdos && contient(liste(priorites), zoneAbdos.cle);
+    var echange = n === 2 && !abdosPrioritaires;
+    return GABARITS[n].map(function (rt, i) {
+      return [rt[0], rt[1].map(function (pl) {
+        if (pl[0] === 'quad_iso') return ['goblet', 'S'];
+        return echange && i === 0 && pl[0] === 'abdos' ? ['triceps', 'I'] : pl;
+      })];
     });
   }
 
@@ -199,7 +221,7 @@
     motifs.forEach(function (m) {
       trois.forEach(function (rt) { rt[1].forEach(function (pl) { if (pl[0] === m) seances[k++ % n].push(pl); }); });
     });
-    var noms = ['Séance A', 'Séance B', 'Séance C', 'Séance D', 'Séance E', 'Séance F'];
+    var noms = 'ABCDEF'.split('').map(function (l) { return nomDeSeance('seance', l); });
     return seances.map(function (places, i) { return [noms[i], places]; });
   }
   function phraseDeLaSemaineDeForme(entree) {
@@ -211,7 +233,7 @@
   function gabaritDeForme(p) {
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false) return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     var n = bornerJours(p.jours);
-    var noms = ['Corps entier A', 'Corps entier B', 'Corps entier C'].slice(0, Math.min(n, FORME_SEANCES_PLEINES));
+    var noms = [nomDeSeance('corps', 'A'), nomDeSeance('corps', 'B'), nomDeSeance('corps', 'C')].slice(0, Math.min(n, FORME_SEANCES_PLEINES));
     var trois = noms.map(function (nom, i) { return forme(nom, i); });
     var rts = n > FORME_SEANCES_PLEINES ? repartirLaForme(trois, n) : trois;
     rts.forEach(function (rt, i) {
@@ -237,16 +259,16 @@
   var SERREE = pl('couche_serre', 'S', { zone: 'hypertrophie', n: 3, reps: 8, variante: true });
   var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'mix'); };
 
-  var HAUT_DU_CORPS = ['Haut du corps', [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
-  var BAS_DU_CORPS = ['Bas du corps', [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];
+  var HAUT_DU_CORPS = [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
+  var BAS_DU_CORPS = [NOMS_DE_SEANCE.basDuCorps, [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];
 
   // 14/12/2026 — FORCE à 5 et 6 jours, entraîné (recherche + contradicteur : recherche/FORCE-5-6-JOURS-*). Aucune source ne demande une exposition de lift de
   // plus [S : à volume égal, la fréquence ne change presque rien à la force, Ralston 2018] et le minimum de 3 à 6 séries lourdes par lift est déjà tenu à 4 jours ;
   // les jours en plus restent donc des jours d'ACCESSOIRES, mais ils se règlent sur la semaine : le couché y revient déjà 3 fois (B, A en reprise, C prise serrée) et
   // le squat lourd ouvre la semaine suivante. Le jour 5 est donc à dominante TIRAGE (pas d'incliné ni d'écarté) ; le jour 6 charge les ischios, les mollets et le tronc,
   // sans presse ni hip thrust (le geste du squat, la veille du squat lourd). Convention [K], dite comme telle ; Les deux garde ses jours (le muscle y est le but).
-  var HAUT_DU_CORPS_FORCE = ['Haut du corps', [['rowing', 'S'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['elev_lat', 'I'], ['curl', 'I'], ['triceps', 'I']]];
-  var BAS_DU_CORPS_FORCE = ['Bas du corps', [['leg_curl', 'I'], ['leg_curl', 'I'], ['mollets', 'I'], ['abdos', 'T']]];
+  var HAUT_DU_CORPS_FORCE = [NOMS_DE_SEANCE.hautDuCorps, [['rowing', 'S'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['elev_lat', 'I'], ['curl', 'I'], ['triceps', 'I']]];
+  var BAS_DU_CORPS_FORCE = [NOMS_DE_SEANCE.basDuCorps, [['leg_curl', 'I'], ['leg_curl', 'I'], ['mollets', 'I'], ['abdos', 'T']]];
 
   var F_QUATRE = [
     ['Jour A', [lourde('squat', 's', 4, 4), reprise('c', 'mix', 4, 6), acc('rowing', 'S', 3, 8), acc('elev_lat', 'I', 2, 15)]],
@@ -255,10 +277,10 @@
     ['Jour D', [reprise('s', 'mix', 4, 6), acc('militaire', 'S', 3, 6), acc('rowing', 'S', 3, 10), acc('abdos', 'T', 2, 10)]]
   ];
   var D_QUATRE = [
-    ['Haut A', [lourde('couche', 'c', 3, 4), reprise('m', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
-    ['Bas A', [lourde('squat', 's', 3, 4), ROUMAIN(3), acc('leg_curl', 'I', 3, 12), acc('mollets', 'I', 3, 15)]],
-    ['Haut B', [lourde('militaire', 'm', 3, 4, false), reprise('c', 'hypertrophie', 3, 9), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]],
-    ['Bas B', [lourde('charniere', 'd', 3, 4), reprise('s', 'hypertrophie', 3, 9), acc('presse', 'S', 3, 12), acc('abdos', 'T', 3, 15)]]
+    [nomDeSeance('haut', 'A'), [lourde('couche', 'c', 3, 4), reprise('m', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
+    [nomDeSeance('bas', 'A'), [lourde('squat', 's', 3, 4), ROUMAIN(3), acc('leg_curl', 'I', 3, 12), acc('mollets', 'I', 3, 15)]],
+    [nomDeSeance('haut', 'B'), [lourde('militaire', 'm', 3, 4, false), reprise('c', 'hypertrophie', 3, 9), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]],
+    [nomDeSeance('bas', 'B'), [lourde('charniere', 'd', 3, 4), reprise('s', 'hypertrophie', 3, 9), acc('presse', 'S', 3, 12), acc('abdos', 'T', 3, 15)]]
   ];
   var FAMILLES = {
     force: {
@@ -749,7 +771,7 @@
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var debutant = racine.THProfil.estDebutant(p);
     var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
-    if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours);
+    if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours, p.priorites);
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
     var echelle = echelleDuDebutant(catalogue, p);
     // 193-2 — les places liées (la même barre, deux zones) : `id` → clé de la place ; une liée prend l'exercice de sa principale.
@@ -2321,12 +2343,12 @@
   // moins d'un an de pratique, 65 ans et plus et « Me ménager » restent à 4 séances au plus (le coach le DIT) ; la personne qui a plus d'un an et choisit 5 ou 6 les reçoit.
   // Volumes indicatifs [K] : environ 8 à 12 séries par semaine et par groupe (tirage 12, poussée 12, jambes 9).
   var CAL_SEMAINE_LONGUE = [
-    { nom: 'Haut A', figure: true, paires: [[['cal_tirage', CAL_SERIES], ['cal_poussee', CAL_SERIES]]] },
-    { nom: 'Bas A', figure: false, paires: [[['cal_jambes', CAL_SERIES], ['cal_charniere', CAL_SERIES]]] },
-    { nom: 'Haut B', figure: true, paires: [[['cal_rowing', CAL_SERIES], ['cal_pompes', CAL_SERIES]]] },
-    { nom: 'Bas B', figure: false, paires: [[['cal_jambes', CAL_SERIES], ['cal_tirage', 2]]] },
-    { nom: 'Volume haut', figure: false, paires: [[['cal_tirage', 2], ['cal_pompes', CAL_SERIES]], [['cal_poussee', CAL_SERIES]]] },
-    { nom: 'Bas léger (facultatif)', figure: false, paires: [[['cal_jambes', 2], ['cal_charniere', 2]]] }
+    { nom: nomDeSeance('haut', 'A'), figure: true, paires: [[['cal_tirage', CAL_SERIES], ['cal_poussee', CAL_SERIES]]] },
+    { nom: nomDeSeance('bas', 'A'), figure: false, paires: [[['cal_jambes', CAL_SERIES], ['cal_charniere', CAL_SERIES]]] },
+    { nom: nomDeSeance('haut', 'B'), figure: true, paires: [[['cal_rowing', CAL_SERIES], ['cal_pompes', CAL_SERIES]]] },
+    { nom: nomDeSeance('bas', 'B'), figure: false, paires: [[['cal_jambes', CAL_SERIES], ['cal_tirage', 2]]] },
+    { nom: NOMS_DE_SEANCE.volumeHaut, figure: false, paires: [[['cal_tirage', 2], ['cal_pompes', CAL_SERIES]], [['cal_poussee', CAL_SERIES]]] },
+    { nom: NOMS_DE_SEANCE.basLeger, figure: false, paires: [[['cal_jambes', 2], ['cal_charniere', 2]]] }
   ];
   // Combien de séances la calisthénie construit : ce que la personne demande, borné ; 4 au plus sans accès (débutant, 65 ans et plus, « Me ménager »).
   function seancesDeCalisthenie(p) {
@@ -2396,7 +2418,7 @@
         complementsPoses.push(c.slug);
         ex.push(ligneCalisthenie(catalogue, c.slug, c.motif, 'T', 2, 3));
       });
-      var rt = { nom: longue ? longue.nom : 'Corps entier ' + 'ABCD'.charAt(k), exercices: liste(ex) };
+      var rt = { nom: longue ? longue.nom : nomDeSeance('corps', 'ABCD'.charAt(k)), exercices: liste(ex) };
       routines.push(rt);
     }
     return routines;
@@ -2467,7 +2489,7 @@
     pourquoi: pourquoi,
     mentionsDeLigne: mentionsDeLigne,
     FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, placesMaxDuDebutant: placesMaxDuDebutant, echelleDuDebutant: echelleDuDebutant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
-    placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS,
+    placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
     carteCycles: carteCycles,

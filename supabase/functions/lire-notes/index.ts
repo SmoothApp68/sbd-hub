@@ -127,6 +127,11 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return rendre({ erreur: 'methode' }, 405);
   if (origine && !C.origineAutorisee(origine)) return rendre({ erreur: 'origine' }, 403);
 
+  // 0. L'interrupteur de MISE EN SERVICE, côté SERVEUR (20/12/2026) : l'app a le sien (`THConfig.NOTES_IA_OUVERTE`) mais un appel direct
+  // l'ignore ; sans ce secret (`NOTES_IA_OUVERTE` = « oui », posé par Claude.ai dans les secrets de la fonction), AUCUNE note n'est lue ni
+  // envoyée au modèle, accord ou pas. Fermé par défaut, comme l'app. Le banc des 60 cas le pose avant de jouer.
+  if (Deno.env.get('NOTES_IA_OUVERTE') !== 'oui') return rendre({ erreur: 'fermee' }, 403);
+
   // 1. Le compte.
   const jeton = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!jeton) return rendre({ erreur: 'jeton' }, 401);

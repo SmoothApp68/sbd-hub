@@ -347,6 +347,11 @@ function creer(base, options) {
           debut: s.debut, fin: s.fin || null, tonnage_kg: tonnage(s.id),
           j_ai_reagi: etat.reactions.some((r) => r.session_id === s.id && r.user_id === moi) }));
     },
+    // v2_162 — le fil complet : les mêmes séances que `social_fil`, avec la légende, les photos, les noms des « Force à toi » et le
+    // nombre de commentaires. Le faux n'a ni légendes ni photos ni commentaires : il les rend vides, la forme y est.
+    social_fil_complet() {
+      return this.social_fil().map((x) => Object.assign({}, x, { legende: null, photos: [], reactions: [], nb_commentaires: 0, mienne: false }));
+    },
     social_records_seance(a) {
       const s = session(a.p_session);
       if (!visible(s) || !suit(etat.moi, s.user_id)) return [];

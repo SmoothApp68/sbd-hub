@@ -4361,15 +4361,10 @@ const SETS_IMPORTES = [
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
   if (process.env.BANC_CAPTURES_LOT3) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_LOT3, 'lot3-fin-avant-terminer.png') });
-  // Lot 3 (25/11/2026, changement 3) — titre, salle et note tiennent sur UNE ligne ; « Modifier » ouvre les trois champs déclarés.
-  ok('[lot 3] l’écran de fin porte UNE ligne « Titre, salle, note » et « Modifier » — aucun champ ouvert d’emblée',
-    (await compter('#feuille-contenu .resume-fin')) === 1 && (await compter('#feuille-contenu .champs-fin')) === 0 &&
-    (await texte('#feuille-contenu .resume-fin-m')) === 'Modifier',
-    (await texte('#feuille-contenu .resume-fin')).replace(/\s+/g, ' '));
-  await page.click('#feuille-contenu .resume-fin-m');
-  await jusqua(() => compter('#feuille-contenu .champs-fin .champ-texte').then((n) => n === 3), 5000, 'lot 3 : « Modifier » ouvre les trois champs');
-  ok('l’écran de fin porte les trois champs déclarés',
-    (await compter('#feuille-contenu .champs-fin .champ-texte')) === 3,
+  // 20/12/2026 (social A2) — « Terminer la séance » est une page : titre, légende, photos, salle et note sont là d'emblée, plus de ligne repliée.
+  ok('[social A2] la page de fin porte d’emblée ses champs : titre, légende, salle, note — aucune ligne « Modifier »',
+    (await compter('#feuille-contenu .resume-fin')) === 0 && (await compter('#feuille-contenu .champs-fin')) === 1 &&
+    (await compter('#feuille-contenu .champs-fin .champ-texte')) === 4 && (await compter('#feuille-contenu .champs-fin .photos-fin')) === 1,
     (await compter('#feuille-contenu .champs-fin .champ-texte')) + ' champ(s)');
   ok('et la question sur la routine, puisque la séance a dévié (§6.2)',
     (await compter('#feuille-contenu .question-routine')) === 1 &&
@@ -4380,10 +4375,10 @@ const SETS_IMPORTES = [
   await attendre(300);
   await page.evaluate(() => {
     const c = document.querySelectorAll('#feuille-contenu .champs-fin .champ-texte');
-    const salle = c[1].querySelector('input');
+    const salle = c[2].querySelector('input');
     salle.value = 'Basic-Fit Mulhouse';
     salle.dispatchEvent(new Event('input', { bubbles: true }));
-    const note = c[2].querySelector('textarea');
+    const note = c[3].querySelector('textarea');
     note.value = 'Dos fatigué, charges tenues';
     note.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -18569,9 +18564,10 @@ const SETS_IMPORTES = [
         ap.cartes.every((k) => k.exos.some((x) => /^Developpe couche /.test(x.nom) && !/incline/i.test(x.nom))),
       JSON.stringify(ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)])));
     // 13/12/2026 (conventions) : le haut de la plage du deltoïde latéral passe de 12 à 20 (RP) : le constructeur peut y poser une élévation latérale ;
-    // les triceps restent sans ligne directe (le pressing les couvre).
-    ok('[R60] J — 2 jours : des mollets, aucun triceps en direct (l’élévation latérale est permise depuis la plage 8-20)',
-      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && !tousLesNoms(ap).some((n) => /triceps/i.test(n)),
+    // 20/12/2026 (M01b, décision d'Aurélien : « dans tous les cas, il faut des isolations ») : le triceps a un plancher de séries DIRECTES (`PLAGES.triceps.direct`) :
+    // il garde une ligne directe, l'extension au-dessus de la tête (le chef long), même à 2 jours.
+    ok('[R60] J — 2 jours : des mollets et une ligne de triceps directe (le plancher de séries directes, M01b ; l’élévation latérale reste permise)',
+      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && tousLesNoms(ap).some((n) => /triceps/i.test(n)),
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
@@ -18586,8 +18582,10 @@ const SETS_IMPORTES = [
     // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
     // 16/12/2026 (le muscle principal décide) : avec la priorité, la boucle du remplissage tournait en rond (dos, 400 tours) et s'arrêtait au hasard sur 3 séries ;
     // elle s'arrête maintenant sur la cible de l'abdominal prioritaire (8, le haut de sa plage) : 4 séries sur la ligne du bas (plafond de ligne), comme le disait la ligne de 12/12.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (2 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    // 20/12/2026 (M01b) : les lignes directes de triceps ajoutées changent QUELLE ligne d'abdos le remplissage rogne à 45 min (la même cible, un autre
+    // relevé : 3 sans la priorité) ; la règle est inchangée : la priorité ajoute au moins UNE série, plafond de ligne 4.
+    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (3 sans la priorité, 4 avec)',
+      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.
@@ -19829,10 +19827,10 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await fil()).cartes.length > 0);
     await page.click('#social-fil .s-carte .s-reag');
     await attendreQue(async () => S.reactions.length === 1);
-    await attendreQue(async () => (await fil()).cartes.length > 0 && (await fil()).cartes[0].reag === '🔥 Tu as réagi');   // 192 — l'écran dit « Tu as réagi », plus 400 ms fixes
+    await attendreQue(async () => (await fil()).cartes.length > 0 && (await fil()).cartes[0].reag === '💪 Force à toi ✓');   // 192 — l'écran dit « Force à toi ✓ », plus 400 ms fixes
     const d0 = await fil();
-    ok('[social] « Réagir » : une réaction en base, « Tu as réagi » — et AUCUN nombre de réactions sur la séance d’une autre',
-      S.reactions.length === 1 && S.reactions[0].user_id === 'u-banc' && d0.cartes[0].reag === '🔥 Tu as réagi' &&
+    ok('[social] « Réagir » : une réaction en base, « Force à toi ✓ » — et AUCUN nombre de réactions sur la séance d’une autre',
+      S.reactions.length === 1 && S.reactions[0].user_id === 'u-banc' && d0.cartes[0].reag === '💪 Force à toi ✓' &&
         !/\d+\s*réaction/.test(d0.cartes[0].texte), JSON.stringify([S.reactions, d0.cartes[0]]));
     // Une séance à MOI (un identifiant de séance valide pour la route `/seance/<uuid>`), retirée à la remise en état.
     const MIENNE = 'a0000000-0000-4000-8870-0000000000aa';
@@ -19982,12 +19980,12 @@ const SETS_IMPORTES = [
     await page.click('#social-fil .s-demande[data-pseudo="lea"] .s-accepter');
     await attendreQue(async () => (await compter('#social-fil .s-demande')) === 0);
     await page.click('#social-fil .s-carte[data-session="' + LEA + '"] .s-reag');
-    await attendreQue(async () => /Tu as réagi/.test(await texte('#social-fil .s-carte .s-reag')));
+    await attendreQue(async () => /Force à toi ✓/.test(await texte('#social-fil .s-carte .s-reag')));
     const h1a = { demandes: await compter('#social-fil .s-demande'), reag: await texte('#social-fil .s-carte .s-reag'),
       attente: await sAttente('#social-fil'), file: await fileSociale() };
     ok('[social 107] H1 — HORS RÉSEAU, « Accepter » et « Réagir » se montrent aussitôt faits, avec « En attente du réseau » ; ' +
       'rien n’est arrivé en base, les deux gestes attendent dans la file, dans l’ordre',
-      h1a.demandes === 0 && h1a.reag === '🔥 Tu as réagi' && h1a.attente === 'En attente du réseau' &&
+      h1a.demandes === 0 && h1a.reag === '💪 Force à toi ✓' && h1a.attente === 'En attente du réseau' &&
         JSON.stringify(h1a.file) === JSON.stringify(['accepter:lea', 'reagir:lea']) && lien('u-lea', 'u-banc').statut === 'demande' &&
         S.reactions.length === 0 && opsDepuis(journal0).length === 0, JSON.stringify([h1a, S.journal.slice(journal0)]));
     await aller('/a/jordan');
@@ -20039,8 +20037,8 @@ const SETS_IMPORTES = [
     const h1d = { demandes: await compter('#social-fil .s-demande'), reag: await texte('#social-fil .s-carte .s-reag'),
       attente: await sAttente('#social-fil'), file: await fileSociale() };
     ok('[social 107] H1 — DISCRIMINANT — RECHARGÉE (écritures toujours coupées) : les six gestes sont toujours là, et l’écran les montre ' +
-      'faits (la demande de lea acceptée, « Tu as réagi », « En attente du réseau »)',
-      h1d.file.length === 6 && h1d.demandes === 0 && h1d.reag === '🔥 Tu as réagi' && h1d.attente === 'En attente du réseau' &&
+      'faits (la demande de lea acceptée, « Force à toi ✓ », « En attente du réseau »)',
+      h1d.file.length === 6 && h1d.demandes === 0 && h1d.reag === '💪 Force à toi ✓' && h1d.attente === 'En attente du réseau' &&
         opsDepuis(journal0).length === 0, JSON.stringify(h1d));
     // Pendant ce temps, melodie passe son compte en privé : mon abonnement (l'écran a dit « tu le suis ») arrivera en demande.
     S.profils.filter((x) => x.id === 'u-melodie')[0].compte_prive = true;
@@ -20064,8 +20062,8 @@ const SETS_IMPORTES = [
     const h1f = await page.evaluate(() => { const f = document.querySelector('#social-fil');
       const q = (x) => (f.querySelector(x) || {}).textContent || '';
       return { attente: q('.s-attente'), reag: q('.s-carte .s-reag'), demandes: f.querySelectorAll('.s-demande').length, fil: f.textContent }; });
-    ok('[social 107] H1 — après le retour : l’écran ne dit plus « en attente », et montre l’état réel (« Tu as réagi », aucune demande)',
-      !h1f.attente && h1f.reag === '🔥 Tu as réagi' && h1f.demandes === 0, h1f.fil);
+    ok('[social 107] H1 — après le retour : l’écran ne dit plus « en attente », et montre l’état réel (« Force à toi ✓ », aucune demande)',
+      !h1f.attente && h1f.reag === '💪 Force à toi ✓' && h1f.demandes === 0, h1f.fil);
 
     // ── H2. DEUX GESTES CONTRAIRES, UN RECHARGEMENT ENTRE LES DEUX.
     base.ecrituresSocialesCoupees = true;
@@ -22921,7 +22919,7 @@ const SETS_IMPORTES = [
         tuiles: document.querySelectorAll('#feuille-contenu .recap-tuile').length,
         recapFinComplet: document.querySelectorAll('#feuille-contenu .recap-fermer, #feuille-contenu .recap-voir').length,
         jeuReplie: !!document.querySelector('#feuille-contenu .recap-detail #jeu-fin') || document.querySelectorAll('#feuille-contenu #jeu-fin').length === 0,
-        resume: (document.querySelector('#feuille-contenu .resume-fin-v') || {}).textContent || '',
+        resume: ((document.querySelectorAll('#feuille-contenu .champs-fin .champ-texte')[2] || { querySelector: () => null }).querySelector('input') || {}).value || '',
         entete: (document.querySelector('#feuille-contenu .feuille-t em') || {}).textContent || '' }));
       if (garderToast) await page.evaluate(() => sessionStorage.setItem('banc-garder-toast', '1'));
       await page.click('#feuille-contenu .principal');
@@ -22970,7 +22968,7 @@ const SETS_IMPORTES = [
     ok('[R71] (a) lot 3 — l’écran de fin montre les quatre chiffres et les records AVANT « Terminer », le jeu replié ; ni « Fermer » ni « Voir la séance » ; il garde son compte',
       feuilleA.records === 1 && feuilleA.tuiles === 4 && feuilleA.recapFinComplet === 0 && feuilleA.jeuReplie &&
       /^4 séries de travail enregistrées$/.test(feuilleA.entete.replace(/[\u00a0\u202f]/g, ' ')), nbR(feuilleA));
-    ok('[R71] (a) lot 3 — la salle d’avant (« Garage R71 ») est ÉCRITE EN CLAIR sur la ligne de l’écran de fin',
+    ok('[R71] (a) lot 3 — la salle d’avant (« Garage R71 ») est ÉCRITE EN CLAIR dans le champ Salle de la page de fin',
       /Garage R71/.test(feuilleA.resume), nbR(feuilleA.resume));
     await jusqua(async () => (base.sessions.filter((x) => x.id === idA)[0] || {}).statut === 'terminee', 8000);
     ok('[R71] (a) lot 3 — « Terminer » a écrit cette salle sur la séance (et seulement à « Terminer »)',

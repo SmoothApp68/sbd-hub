@@ -1761,13 +1761,6 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .champ-texte input::placeholder,.champ-texte textarea::placeholder{color:var(--texte-3);opacity:1}
 
 .champs-fin{padding-bottom:var(--e2)}
-/* 25/11/2026 (lot 3, changement 3) — titre, salle et note sur UNE ligne : la salle écrite en clair, « Modifier » à droite (44 px). */
-.resume-fin{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);min-height:48px;margin:0 0 var(--e2);
-  padding:6px var(--e3);background:var(--panneau);border-radius:var(--r-petit);font-size:14px}
-.resume-fin-t{display:block;min-width:0}
-.resume-fin-l{display:block;font-size:12px;color:var(--texte-3)}
-.resume-fin-v{display:block;color:var(--texte);overflow-wrap:anywhere}
-.resume-fin-m{flex:none;min-height:44px;padding:0 var(--e2);background:none;border:0;color:var(--accent);font-size:13px;font-weight:600}
 
 /* ── LA QUESTION DE FIN SUR LA ROUTINE (§6) ────────────────────────────────
    Elle n'apparaît QUE s'il y a un écart réel. Le défaut est « garder » : c'est
@@ -2715,7 +2708,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .recap-comp{color:var(--texte-2);font-size:14px;margin:0 0 14px}
 /* La phrase se rapproche des quatre chiffres QUE si elle les suit : dans « Détail » elle ouvre le bloc, une marge négative
    la faisait passer sous la bordure du bouton (19/12, signalé par Aurélien). */
-.recap-tuiles + .recap-comp{margin-top:-8px}
+.recap-tuiles + .recap-comp:not(.detail-comp){margin-top:-8px}
 .recap-groupe{font:600 12px var(--pile-c);text-transform:uppercase;letter-spacing:1.2px;color:var(--texte-3);
   margin:16px 0 6px;display:flex;gap:6px;align-items:center}
 .recap-point{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -3808,3 +3801,31 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .reco-diff{margin:var(--e2) 0 0;color:var(--texte-2)}
 .reco-note .src-replie{margin-top:var(--e2)}
 .p-groupe>.reco-note{margin:0 var(--e3) var(--e3)}
+
+/* v2_162 (19/12/2026) — les photos de la page de fin : vignettes sur UNE ligne, deux boutons à la suite. */
+.photos-fin{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;margin:var(--e2) 0}
+.photo-fin{position:relative;width:48px;height:48px;border-radius:10px;overflow:hidden;border:1px solid var(--trait);flex:none}
+.photo-fin img{display:block;width:100%;height:100%;object-fit:cover}
+.photo-fin-x{position:absolute;top:0;right:0;width:22px;height:22px;border:0;border-radius:0 0 0 8px;background:var(--fond);color:var(--texte);font-size:15px;line-height:1;padding:0}
+.photo-fin-ajout{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 var(--e3);border:1px dashed var(--contour, var(--trait));
+  border-radius:var(--r-petit);color:var(--texte-2);font-size:14px;cursor:pointer}
+
+/* v2_162 — le fil : légende, photos, noms de ceux qui ont réagi ; les commentaires en page (style Instagram : réponses en retrait). */
+.s-legende{margin:10px 0 0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.s-photos{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}
+.s-photos-n{grid-template-columns:1fr 1fr}
+.s-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--panneau-2)}
+.s-reagi-noms{margin:8px 0 0;font-size:13px;color:var(--texte-2)}
+.s-comm-haut{display:flex;align-items:center;gap:var(--e3);padding-bottom:var(--e2)}
+.s-comm-retour{min-width:44px;min-height:44px;border:0;background:none;color:var(--texte);font-size:22px}
+.s-comm-liste{padding-bottom:var(--e4)}
+.s-comm{display:flex;gap:10px;margin-top:14px}
+.s-comm-rep{margin-left:40px}
+.s-comm-corps{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.s-comm-at{color:var(--accent)}
+.s-comm-pied{display:flex;gap:var(--e3);align-items:center;margin-top:2px}
+.s-comm-lien{background:none;border:0;padding:6px 0;color:var(--texte-3);font-size:12px;min-height:32px}
+.s-comm-barre{position:sticky;bottom:0;background:var(--fond);padding:var(--e2) 0 max(var(--e2), env(safe-area-inset-bottom, 0px));border-top:1px solid var(--trait)}
+.s-comm-champ{width:100%;box-sizing:border-box;resize:none;background:var(--panneau-2);color:var(--texte);border:1px solid var(--trait);border-radius:12px;padding:10px;font-size:var(--police-champ);font-family:inherit}
+.s-comm-reponseA{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--texte-2);margin-bottom:6px}
+.s-comm-envoyer{margin-top:var(--e2);width:100%}

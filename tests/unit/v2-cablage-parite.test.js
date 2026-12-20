@@ -92,3 +92,28 @@ describe('5 — réserve : la table « ressenti → réserve » est la même par
     expect(lire('v2/js/reserve.js')).not.toMatch(/RESERVE_DU_RESSENTI/);
   });
 });
+
+describe('7 — « Lire mes notes » : les bornes du téléphone sont celles de la fonction', () => {
+  test('notes-ia.js et controle-notes.js ont les mêmes plafonds', () => {
+    const N = require('../../v2/js/notes-ia.js');
+    const K = require('../../supabase/functions/lire-notes/controle-notes.js');
+    expect(N.MAX_NOTES).toBe(K.MAX_NOTES);
+    expect(N.MAX_EXERCICES).toBe(K.MAX_EXERCICES);
+    expect(N.MAX_SIGNES).toBe(K.MAX_SIGNES);
+    expect(lire('supabase/functions/lire-notes/index.ts')).toBeTruthy();
+  });
+});
+
+describe('8 — « Lire mes notes » : un interrupteur d\'un côté, le même de l\'autre', () => {
+  test('la fonction est FERMÉE par défaut (secret `NOTES_IA_OUVERTE` = « oui »), avant tout compte, accord ou quota', () => {
+    const index = lire('supabase/functions/lire-notes/index.ts');
+    const garde = index.indexOf("Deno.env.get('NOTES_IA_OUVERTE') !== 'oui'");
+    expect(garde).toBeGreaterThan(0);
+    expect(index.indexOf("erreur: 'fermee'")).toBeGreaterThan(garde);
+    expect(garde).toBeLessThan(index.indexOf('service.auth.getUser('));
+    expect(garde).toBeLessThan(index.indexOf("select('notes_ia_accord_a')"));
+  });
+  test('le téléphone est fermé aussi : un seul état voulu des deux côtés', () => {
+    expect(require('../../v2/js/config.js').NOTES_IA_OUVERTE).toBe(false);
+  });
+});

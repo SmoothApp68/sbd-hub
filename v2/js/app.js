@@ -1939,7 +1939,8 @@
   // libellés des priorités, la phase du profil et le nombre de pesées des huit dernières semaines. Rien n'est écrit.
   // 246 : PESEES_SUFFISANTES n'est pas une seconde tendance — il décide seulement entre deux phrases d'invitation
   // (quand `Poids.tendance` n'existe pas).
-  var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = 4;
+  // Le seuil se LIT sur la règle de la tendance (`Poids.TENDANCE_MIN` semaines × `Poids.PESEES_PAR_SEMAINE` pesées), jamais un 4 posé à côté.
+  var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = Poids.TENDANCE_MIN * Poids.PESEES_PAR_SEMAINE;
   // ⚠️ LE PROFIL ARRIVE APRÈS L'ÉCRAN (trouvé par le banc [P75]). « Ton parcours » lit le sexe (les repères) et les
   // priorités (le levier) : affiché avec le profil du cache (ou sans), la phrase perdait son rapport. On retient ce
   // que l'écran a lu ; quand la ligne arrive et qu'il diffère, le sommaire ou la page se repeint — et seulement
@@ -2500,7 +2501,7 @@
       nomsCourts: Parcours.NOM_COURT,
       priorites: Profil.prioritesDe(profil).filter(function (c) { return libelles[c]; }).map(function (c) { return libelles[c]; }),
       phase: Profil.phraseRappelDePhase(profil) || Profil.LIBELLE_PHASE_VIDE,
-      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE,
+      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE, semainesMin: Poids.TENDANCE_MIN,
                 phraseTendance: Poids.phraseDeTendance(Poids.tendanceDuPoids(local.pesees, new Date())) },
       // 188-1 — « Ta semaine et tes équilibres », en tête.
       equilibres: vueDesEquilibres(),
@@ -3140,13 +3141,69 @@
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesSociales(l.tonnage_kg),
           medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
-          surProfil: function () { allerAmi(l.pseudo); },
-          surVoir: function () { social.voirSeance = { pseudo: l.pseudo, session_id: l.session_id, debut: l.debut }; allerAmi(l.pseudo); },
+          mienne: !!l.mienne, legende: l.legende || null,
+          photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
+            .map(function (ph) { return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie }; }),
+          reactionsNoms: l.reactions || [], nbCommentaires: l.nb_commentaires || 0,
+          surCommentaires: function () { ouvrirCommentaires(l); },
+          surProfil: function () { if (!l.mienne) allerAmi(l.pseudo); },
+          surVoir: l.mienne ? null : function () { social.voirSeance = { pseudo: l.pseudo, session_id: l.session_id, debut: l.debut }; allerAmi(l.pseudo); },
           surReagir: function () {
             poserGesteSocial({ geste: l.j_ai_reagi ? G.RETIRER_REACTION : G.REAGIR, session: l.session_id, pseudo: l.pseudo });
           } };
       }) };
   }
+  // ── v2_162 — Les commentaires d'une séance du fil, en page ──
+  var comm = null;   // { l, liste, reponseA: { id, pseudo } | null, erreur }
+  function vueCommentaires() {
+    var c = comm, moi = userId(), maintenant = new Date();
+    var base = { titre: c.l.pseudo + (c.l.titre ? ' · ' + c.l.titre : ''), texteMax: 280, surFermer: fermerVoile };
+    if (!c.liste) return Object.assign(base, { etat: c.erreur ? 'erreur' : 'charge', message: c.erreur });
+    var tete = c.liste.filter(function (x) { return !x.parent_id; }), reps = {};
+    c.liste.filter(function (x) { return x.parent_id; }).forEach(function (x) { (reps[x.parent_id] = reps[x.parent_id] || []).push(x); });
+    var ligne = function (x) {
+      return { id: x.id, pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), repondA: x.repond_a_pseudo || null,
+        texte: x.texte, supprime: !!x.supprime, quand: Modele.quand(x.cree_le, maintenant),
+        surRepondre: function () { comm.reponseA = { id: x.id, pseudo: x.pseudo }; dessinerCommentaires(); },
+        surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null };
+    };
+    return Object.assign(base, { etat: 'ok', erreur: c.erreur || null,
+      commentaires: tete.map(function (x) { return Object.assign(ligne(x), { reponses: (reps[x.id] || []).map(ligne) }); }),
+      reponseA: c.reponseA ? c.reponseA.pseudo : null,
+      surAnnulerReponse: function () { comm.reponseA = null; dessinerCommentaires(); },
+      surEnvoyer: envoyerCommentaire });
+  }
+  function dessinerCommentaires() {
+    if (comm) Rendu.rendreCommentaires($('commentaires-contenu'), vueCommentaires());
+  }
+  async function chargerCommentaires() {
+    var c = comm;
+    try { c.liste = await Donnees.commentairesDe(c.l.session_id); c.erreur = null; }
+    catch (e) { c.erreur = erreurSociale(e, 'les commentaires'); }
+    if (comm === c) dessinerCommentaires();
+  }
+  function ouvrirCommentaires(l) {
+    comm = { l: l, liste: null, reponseA: null, erreur: null };
+    var noeud = $('voile-commentaires');
+    noeud.classList.add('voile-page');
+    ouvrirVoile(noeud, function () { comm = null; rendreFil(true); });
+    dessinerCommentaires();
+    chargerCommentaires();
+  }
+  async function envoyerCommentaire(texte) {
+    var c = comm;
+    try {
+      await Donnees.commenter(c.l.session_id, texte, c.reponseA ? c.reponseA.id : null);
+      c.reponseA = null; c.erreur = null;
+    } catch (e) { c.erreur = erreurSociale(e, 'le commentaire'); dessinerCommentaires(); return; }
+    await chargerCommentaires();
+  }
+  async function supprimerCommentaire(id) {
+    var c = comm;
+    try { await Donnees.supprimerCommentaire(id); } catch (e) { c.erreur = erreurSociale(e, 'la suppression'); }
+    await chargerCommentaires();
+  }
+
   function dessinerFil() {
     if (ecranCourant !== 'fil') return;
     Rendu.rendreFil($('social-fil'), vueDuFil());
@@ -3165,7 +3222,13 @@
       // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre.
       publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
       var n0 = social.horloge;
-      var fil = Social.filRange(await Donnees.socialFil());
+      // v2_162 — le fil complet (légende, photos, noms, commentaires, mes séances) ; la lecture d'avant tant que la base ne l'a pas.
+      var brut = await Donnees.socialFilComplet();
+      var fil = Social.filRange(brut !== null ? brut : await Donnees.socialFil());
+      var chemins = [];
+      fil.forEach(function (l) { (l.photos || []).forEach(function (ph) { chemins.push(ph.chemin); }); });
+      social.urlsPhotos = {};
+      if (chemins.length) { try { social.urlsPhotos = await Donnees.urlsPhotos(chemins); } catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); } }
       await Promise.all(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); }));
       if (jeton !== social.jeton) return;
       social.fil = fil; social.filN = n0;
@@ -6058,6 +6121,7 @@
     await sauverSeance();
     await poserSeries();
     await poserSeance(false);
+    envoyerPhotosFin(seance.id);   // volontairement PAS attendu : la fin de séance ne dépend ni du réseau ni des photos
     // 58-2 — les records de la séance, ceux que la feuille vient d'afficher :
     // dans la file, derrière la séance et ses séries.
     await ecrireJournalDeSeance(seance, null);
@@ -8723,7 +8787,7 @@
     phaseGelee = e.memo.phaseGelee; objectifGele = e.memo.objectifGele;
     prioritesGelees = e.memo.prioritesGelees; volumeGele = e.memo.volumeGele; reserveGelee = e.memo.reserveGelee || null; constats = null;
     planMemo = null; etatsExercices = e.etats;
-    rejeuEnCours = { instant: e.instant, apercu: e.apercu === true };
+    rejeuEnCours = { instant: e.instant, apercu: e.apercu === true, routine: e.routine || null };
     try {
       return fn();
     } finally {
@@ -14075,6 +14139,8 @@
   var majRoutineVoulue = false;
 
   function routineDeLaSeance() {
+    // L'aperçu d'une routine pas encore créée (le programme du coach, avant « Créer ») : sa routine est celle qu'on aperçoit.
+    if (rejeuEnCours && rejeuEnCours.routine) return rejeuEnCours.routine;
     if (!seance || !seance.routine_id) return null;
     return routines.filter(function (r) { return r.id === seance.routine_id; })[0] || null;
   }
@@ -14091,10 +14157,40 @@
   // proposition ne revient pas. La salle se déclare toujours (§7 septies.4) : rien n'est deviné du réseau ni d'une position.
   var salleFin = { proposee: null, effacee: false };
 
+  // v2_162 (19/12/2026) — LES PHOTOS DE LA PAGE DE FIN : réduites sur l'appareil dès qu'elles sont prises, gardées EN MÉMOIRE (blob +
+  // vignette) jusqu'à « Enregistrer la séance » ; elles partent alors, la séance étant d'abord posée par la file. Facultatives.
+  // ⚠️ Limite connue : fermer l'app avant l'envoi les perd (pas de file de photos dans cette version).
+  var PHOTOS_MAX = 4;
+  var photosFin = [];   // [{ blob, url, selfie }]
+  function viderPhotosFin() {
+    photosFin.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
+    photosFin = [];
+  }
+  async function ajouterPhotoFin(fichier, selfie) {
+    if (photosFin.length >= PHOTOS_MAX) return;
+    try {
+      var blob = await Donnees.reduirePhoto(fichier);
+      photosFin.push({ blob: blob, url: URL.createObjectURL(blob), selfie: !!selfie });
+    } catch (e) { console.warn('Photo non lue :', texteErreur(e)); }
+    if (feuille && feuille.quoi === 'fin') rendreFeuille();
+  }
+  // Après « Enregistrer » : on attend que la séance soit en base, puis on envoie. Un échec est dit en console ; la séance, elle, est saine.
+  async function envoyerPhotosFin(sessionId) {
+    var aEnvoyer = photosFin.slice();
+    photosFin = [];
+    if (!aEnvoyer.length || !userId()) return;
+    try {
+      if (!(await Donnees.seanceEnLigne(sessionId))) throw new Error('séance pas encore en ligne');
+      await Donnees.envoyerPhotosSeance(sessionId, userId(), aEnvoyer);
+    } catch (e) { console.warn('Photos non envoyées :', texteErreur(e)); }
+    aEnvoyer.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
+  }
+
   function confirmerFin() {
     majRoutineVoulue = false;
     manqueFin = seance ? Seance.donneeFacultativeVide(seance, local.exercices) : null;
     salleFin = { proposee: seance ? faits.derniereSalleDeclaree(corpus(), seance.id) : null, effacee: false };
+    viderPhotosFin();
     ouvrirFeuille('fin', null, null);
   }
 
@@ -14174,8 +14270,17 @@
       note: seance.note,
       // 25/11/2026 (lot 3, changement 3) — la salle que l'écran dit, et que « Terminer » écrira : la sienne, sinon celle d'avant.
       salle: Seance.salleDeFin(seance, salleFin.proposee, salleFin.effacee),
-      modifier: !!(feuille && feuille.modifier),
-      surModifier: function () { if (feuille) feuille.modifier = true; rendreFeuille(); },
+      legende: seance.legende,
+      legendeMax: Seance.LEGENDE_MAX,
+      surLegende: function (v) { seance = Seance.decrire(seance, { legende: v }); sauverSeance(); },
+      photos: photosFin,
+      photosMax: PHOTOS_MAX,
+      surPhoto: ajouterPhotoFin,
+      surRetirerPhoto: function (i) {
+        var p = photosFin.splice(i, 1)[0];
+        if (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } }
+        rendreFeuille();
+      },
       salleMax: Seance.SALLE_MAX,
       routine: routine ? routine.nom : '',
       ecarts: verdict.ecarts.map(function (e) {
@@ -15354,12 +15459,17 @@
   var chauffesPrevuesMemo = { cle: '', val: [] };
   function chauffesPrevuesDeLaRoutine(routine) {
     var exos = (routine && routine.exercices) || [];
-    if (!routine || !routine.id || !exos.some(function (e) { return e && e.chauffes_du_coach === true; })) return [];
+    if (!routine || !exos.some(function (e) { return e && e.chauffes_du_coach === true; })) return [];
+    // Une routine pas encore créée (aperçu du programme) n'a ni identifiant ni lignes numérotées : des identifiants d'aperçu, jamais écrits.
+    if (!routine.id || exos.some(function (e) { return e && !e.id; })) {
+      routine = Object.assign({}, routine, { id: routine.id || 'apercu-du-programme', exercices: exos.map(function (e, i) { return Object.assign({}, e, { id: e.id || 'apercu-' + i }); }) });
+      exos = routine.exercices;
+    }
     var cle = [routine.id, JSON.stringify(exos.map(function (e) { return [e.id, e.exercise_slug, (e.series || []).length, e.chauffes_du_coach === true]; })),
       (local.seances || []).length, (local.predictions || []).length, (profil && profil.temps_reponse) || ''].join('|');
     if (chauffesPrevuesMemo.cle === cle) return chauffesPrevuesMemo.val;
     var virtuelle = Seance.creer({ id: 'apercu-de-la-duree', userId: userId(), routine: routine, idSerie: uuid });
-    var val = avecEtatDeRejeu({ apercu: true, seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
+    var val = avecEtatDeRejeu({ apercu: true, routine: routine, seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
       memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
     function () {
       var plan = Plan.planDeSeance(entreesDuPlan());
@@ -18049,7 +18159,16 @@
   function structureDuProgramme(rt) {
     var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines,
                                                                existants: nomsReserves() });
+    // Sans les chauffes du coach : cette structure sert à CONSTRUIRE (le raccourci coupe des séries pour tenir la durée visée) ; les chauffes se
+    // posent à la séance et baissent d'elles-mêmes en « peu de temps », elles ne font pas couper une série de travail (`lectureDuProgramme` les dit).
     return Moteur.structureDeRoutine(brouillonDeStructure(st, st.nom, null).exercices, catalogueIndexe());
+  }
+  // La structure d'une séance du programme AVEC les chauffes que le coach y posera : les lignes d'une place qu'il a posée (`chauffes_du_coach`,
+  // portée par `routineDeduite`) sont lues par le plan d'un aperçu, comme pour une routine créée (une seule règle d'échauffement).
+  function structureDuBrouillon(st, index) {
+    var b = brouillonDeStructure(st, st.nom, null);
+    b.exercices.forEach(function (e, i) { var d = st.exercices[i]; if (d && d.chauffes_du_coach === true) e.chauffes_du_coach = true; });
+    return Moteur.structureDeRoutine(b.exercices, index, chauffesPrevuesDeLaRoutine(b));
   }
 
   // 66D — L'ASSEMBLAGE (§5 quater.5), la seule fonction qui calcule le programme d'un historique : `completer` (le
@@ -18202,7 +18321,7 @@
       if (c.faites[i]) return null;
       var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines, existants: noms });
       noms.push(st.nom);
-      var S = Moteur.structureDeRoutine(brouillonDeStructure(st, st.nom, null).exercices, index);
+      var S = structureDuBrouillon(st, index);
       return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S)), pourquoi: Generateur.pourquoi(index, rt) };
     });
   }

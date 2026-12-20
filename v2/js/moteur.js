@@ -5662,9 +5662,8 @@
     garde: 'echelle', etend: 'echelle', rejoint: 'echelle', attend: 'echelle', tout_passe: 'echelle',
     nouvelle_zone: 'depart', depart_leste: 'depart', depart_routine: 'depart', carte_lest: 'depart', salle_max: 'salle',
     silence: 'silence' });
-  var MOTS_DE_PLUS = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
   // « Trois séances » : le nombre de séances du bord se lit sur `BORD_SEANCES_SANS_MONTER`, jamais recopié dans la phrase (27/11/2026, revue des chiffres).
-  function motsDeSeances(n) { var m = MOTS_DE_PLUS[n]; return m ? m.charAt(0).toUpperCase() + m.slice(1) + ' séances' : n + ' séances'; }
+  function motsDeSeances(n) { var m = Modele().enLettres(n, 'f'); return m.charAt(0).toUpperCase() + m.slice(1) + ' séances'; }
 
   // `{ verbe, famille, plus, de: { charge, reps }, vers: { charge, reps }, sansMarge, cause }`. `plus` : les reps de plus de la ligne (même charge) ;
   // `sansMarge` : `{ derniere, protegee }` quand une série faite à la charge de la ligne était à fond ; `cause` : la phrase le DIT (le verbe garde ou
@@ -5743,8 +5742,7 @@
 
   // « Une rep de plus », « Deux reps de plus » : le nombre en mots (la formule `plus`, jamais « une » écrit à la main).
   function dePlus(n, majuscule) {
-    var m = MOTS_DE_PLUS[n];
-    var t = m !== undefined && m !== '' ? m : nombreFr(n, regle('constante'));
+    var t = n >= 1 && n <= Modele().NOMBRE_EN_LETTRES_MAX ? Modele().enLettres(n, 'f') : nombreFr(n, regle('constante'));
     t = t + (n === 1 ? ' rep de plus' : ' reps de plus');
     return majuscule ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
@@ -9413,8 +9411,7 @@
   function chargesEstimeesDesReculs(n) {
     var k = Math.floor(Number(n));
     if (!(k >= 1)) return null;
-    var mots = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
-    var nb = k <= 6 ? mots[k] : String(k);
+    var nb = Modele().enLettres(k, 'f');   // le lexique des nombres en lettres est celui de `Modele` (jusqu'à dix, puis les chiffres)
     return {
       signe: '\u2248', mot: 'estim\u00e9', titre: 'Pourquoi ces charges\u00a0?',
       texte: (k === 1 ? 'Cette charge est une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je la corrige avec ce que tu as fait.'
@@ -15484,7 +15481,7 @@
     FORME_PUISSANCE_PHRASE: FORME_PUISSANCE_PHRASE, FORME_PUISSANCE_POURQUOI: FORME_PUISSANCE_POURQUOI, FORME_ALERTE_PHRASE: FORME_ALERTE_PHRASE,
     FORME_REPERES_PHRASE: FORME_REPERES_PHRASE, plusDe65Ans: plusDe65Ans, exerciceDePuissance: exerciceDePuissance,
     // 194-1 (§9.31) — la mobilité en fin de séance : une table, un bloc, des phrases.
-    ZONES_RAIDES: ZONES_RAIDES, MOBILITE_ZONES: MOBILITE_ZONES, MOBILITE_CIBLE_MIN: MOBILITE_CIBLE_MIN, MOBILITE_CONSIGNE: MOBILITE_CONSIGNE,
+    ZONES_RAIDES: ZONES_RAIDES, MOBILITE_ZONES_MAX: MOBILITE_ZONES_MAX, MOBILITE_ZONES: MOBILITE_ZONES, MOBILITE_CIBLE_MIN: MOBILITE_CIBLE_MIN, MOBILITE_CONSIGNE: MOBILITE_CONSIGNE,
     MOBILITE_REFUS_CLE: MOBILITE_REFUS_CLE, MOBILITE_POURQUOI_AVANT: MOBILITE_POURQUOI_AVANT, MOBILITE_NOMS: MOBILITE_NOMS,
     MOBILITE_TENUE_MIN_S: MOBILITE_TENUE_MIN_S, MOBILITE_TENUE_MAX_S: MOBILITE_TENUE_MAX_S,
     zonesRaidesConnues: zonesRaidesConnues, exerciceDeMobilite: exerciceDeMobilite, zoneDeMobilite: zoneDeMobilite,

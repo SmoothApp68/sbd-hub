@@ -8802,15 +8802,13 @@
         var borneeA = typeof sl.niveauAvant === 'number' && vi !== null && vi < sl.niveauAvant;
         var egaleA = borneeA && typeof sl.cibleAvant === 'number' && vi === sl.cibleAvant;
         var baisseA = vi !== null && (typeof sl.cibleAvant === 'number' ? vi < sl.cibleAvant : borneeA);   // la cible d’avant baisse : « ta cible passe à », jamais « tu restes »
-        var mDe = /^(une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d+) reps? de plus, (.*)$/.exec(corps);
+        var mDe = new RegExp('^(' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) reps? de plus, (.*)$').exec(corps);
         var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mGarde = /^je garde (\d+(?:,\d+)?) kg$/.exec(corps);
         if (mDe) {
-          var mots = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
-          var n = mots.indexOf(mDe[1]);
-          n = n > 0 ? n : Number(mDe[1]);
+          var n = racine.THModele.depuisLettres(mDe[1]);
           if (plus === null || plus <= 0) erreurs.push('I164' + nom + '« de plus » alors que la ligne ne monte pas (vise ' + vi + ', niveau ' + (sl.niveau === undefined ? '?' : sl.niveau) + ') : ' + t);
           else if (n !== plus) erreurs.push('I164' + nom + 'l’annonce dit ' + n + ' rep(s) de plus, la ligne en demande ' + plus + ' : ' + t);
           if (ligne !== null && mDe[2].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mDe[2] + ' », la ligne suivante est ' + ligne + ' : ' + t);
@@ -8836,9 +8834,8 @@
         // Sens 4 — le moteur a rejoué la condition ; le nombre et le cran sont recalculés ici.
         if (c.testConfirme !== true) erreurs.push('I164' + nom + '« il te manque » sans que le moteur ait confirmé le test : ' + t);
         var zh = sl ? sl.zoneHaut : null;
-        var MOTS = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
         var mot = manque[1] === 'une rep' ? 'une' : manque[1].replace(/ reps$/, '');
-        var mN = MOTS.indexOf(mot) > 0 ? MOTS.indexOf(mot) : Number(mot);
+        var mN = racine.THModele.depuisLettres(mot);
         // Le niveau du jour : celui de la consigne suivante (Normal), ou la meilleure série (Franc, son déclencheur est UNE série).
         var niveaux = [];
         if (sl && typeof sl.niveau === 'number') niveaux.push(sl.niveau);

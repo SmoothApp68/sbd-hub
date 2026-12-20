@@ -741,7 +741,7 @@
     return {
       id: RAIDES, etape: 'Ton corps \u00b7 facultatif',
       titre: 'Des zones raides ?',
-      voix: 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles\u00a0; deux zones au plus.',
+      voix: 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles\u00a0; ' + racine.THModele.enLettres(Moteur().MOBILITE_ZONES_MAX, 'f') + ' zones au plus.',
       blocs: [{ type: 'puces', cle: 'raide', multiple: true, valeurs: choisies, options: zones }]
     };
   }

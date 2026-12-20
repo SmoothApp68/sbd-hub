@@ -411,7 +411,7 @@
     rapportAuPoids: rapportAuPoids,
     poidsALaDate: poidsALaDate,
     poidsAutourDe: poidsAutourDe,
-    tendanceDuPoids: tendanceDuPoids,
+    tendanceDuPoids: tendanceDuPoids, PESEES_PAR_SEMAINE: PESEES_PAR_SEMAINE,
     phraseDeTendance: phraseDeTendance,
     noteDeTendance: noteDeTendance,
     JOURS_ENCADRE: JOURS_ENCADRE,

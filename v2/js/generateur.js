@@ -841,7 +841,7 @@
   //     de 194 se propose déjà de lui-même pour les zones raides déclarées).
   // `muscle` en entretien n'ajoute rien : le volume du principal le couvre. Pur : une table et des choix, aucun calcul de charge.
   var ENTRETIEN_BARRES = ['squat', 'couche', 'charniere'];
-  var ENTRETIEN_REPS = 4, ENTRETIEN_SERIES_MAX = 3;      // « 1 à 3 séries dures » (Spiering 2021)
+  var ENTRETIEN_REPS = 4;      // « 1 à 3 séries dures » (Spiering 2021) : le plafond de séries est `Profil.ENTRETIEN_SERIES_MAX`
   var ENTRETIEN_CARDIO = ['rameur', 'velo_machine', 'velo'];
   var ENTRETIEN_CARDIO_S = 15 * 60;
   function specEntretienForce(catalogue, slug, motif, role, p, gardees, debutant) {
@@ -849,7 +849,7 @@
     if (!contient(racine.THProfil.objectifsDe(p), 'force') || !contient(ENTRETIEN_BARRES, motif) || possede(gardees, motif)) return null;
     var fiche = catalogue[slug];
     if (!fiche || fiche.equipement !== 'barre' || familleDeBarre(slug, catalogue) === null) return null;
-    var n = Math.min(seriesDe(role, p.objectif), ENTRETIEN_SERIES_MAX);
+    var n = Math.min(seriesDe(role, p.objectif), racine.THProfil.ENTRETIEN_SERIES_MAX);
     if (n < 1) return null;
     gardees[motif] = true;
     return { zone: 'lourd', n: n, reps: ENTRETIEN_REPS, lourd: true, entretien: 'force' };

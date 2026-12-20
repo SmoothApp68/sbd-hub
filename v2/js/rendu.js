@@ -9949,6 +9949,46 @@
     return barre;
   }
 
+  // Navigation PR 2 — le graphique de « Mes chiffres · privé » : des barres par semaine (`v.barres[i].part`, 0 à 1), le chiffre de la semaine en
+  // cours au-dessus, la bascule Durée | Volume dessous. `v` vient de `Profil.vueDesChiffres` ; rien ne se calcule ici. Sans semaine non vide,
+  // une phrase à la place des barres. Chaque barre porte son chiffre en `title` / `aria-label` (lisible sans la voir).
+  function graphiqueDesChiffres(v) {
+    var bloc = el('div', 'p-graphique');
+    bloc.setAttribute('data-mode', v.mode);
+    var tete = el('div', 'p-gr-valeur');
+    tete.appendChild(el('b', '', v.valeur));
+    tete.appendChild(doc.createTextNode(' ' + v.legende));
+    bloc.appendChild(tete);
+    if (v.vide) {
+      bloc.appendChild(el('p', 'p-gr-vide', 'Rien à montrer pour l’instant : le graphique se remplit avec tes séances.'));
+    } else {
+      var barres = el('div', 'p-gr-barres');
+      barres.setAttribute('role', 'img');
+      barres.setAttribute('aria-label', v.legende);
+      var etiquettes = el('div', 'p-gr-etiquettes');
+      v.barres.forEach(function (b) {
+        var i = el('i', 'p-gr-barre' + (b.part > 0 ? '' : ' nulle'));
+        i.style.height = Math.max(b.part > 0 ? 4 : 1, Math.round(b.part * 100)) + '%';
+        i.title = b.texte;
+        barres.appendChild(i);
+        etiquettes.appendChild(el('span', '', b.etiquette));
+      });
+      bloc.appendChild(barres);
+      bloc.appendChild(etiquettes);
+    }
+    var seg = el('div', 'p-seg deux');
+    v.boutons.forEach(function (x) {
+      var b = el('button', x.cle === v.mode ? 'on' : '', x.libelle);
+      b.type = 'button';
+      b.dataset.cle = x.cle;
+      b.setAttribute('aria-pressed', x.cle === v.mode ? 'true' : 'false');
+      b.addEventListener('click', function () { if (v.surMode) v.surMode(x.cle); });
+      seg.appendChild(b);
+    });
+    bloc.appendChild(seg);
+    return bloc;
+  }
+
   // Navigation PR 2 — la feuille « Ce que voient les autres » (lecture seule) : un bloc par cercle, étiqueté « Visible par … », puis ce qui reste
   // PRIVÉ. `vue` : `Profil.apercuDeMonProfil`.
   function rendreFeuilleVoirComme(cible, vue) {
@@ -10104,6 +10144,8 @@
       tm.appendChild(doc.createTextNode('MES CHIFFRES'));
       tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
       mc.appendChild(tm);
+      // Navigation PR 2 — le graphique Durée / Volume, en tête du bloc (`vue.graphique`, mots de `Profil.vueDesChiffres`).
+      if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique));
       var grille = el('div', 'p-mc-grille');
       vue.mesChiffres.forEach(function (t) {
         var b = el('button', 'p-mc-tuile');

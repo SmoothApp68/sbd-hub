@@ -21703,6 +21703,8 @@
   // ENTIÈRE (les cinq groupes, comme avant) ; le Profil en montre « Mon coach » et « Mon programme » (`GROUPES_DU_PROFIL`), l'écran
   // « Réglages » (la roue ⚙, `/profil/reglages`) montre les autres. Une ligne n'existe qu'une fois : les deux écrans lisent la même liste.
   var GROUPES_DU_PROFIL = ['Mon coach', 'Mon programme'];
+  // Le graphique Durée | Volume de « Mes chiffres · privé » : un réglage de la vue, jamais écrit (comme `filtreMesExos`).
+  var modeDuGraphique = 'duree';
 
   // Les notes posées EN TÊTE de l'écran de réglages affiché (mot de passe changé, colonne refusée) : sur le Profil comme sur Réglages.
   function corpsDuProfil() { return $(ecranCourant === 'reglages' ? 'reglages-corps' : 'profil-corps'); }
@@ -21926,7 +21928,7 @@
   }
 
   // Le Profil : le bandeau, « À compléter » (les réglages vides des DEUX écrans), « Voir comme les autres me voient », « Mes chiffres · privé »
-  // (les tuiles), puis « Mon coach » et « Mon programme ».
+  // (le graphique Durée | Volume puis les tuiles), puis « Mon coach » et « Mon programme ».
   // `retour` : vrai quand on revient de Réglages (l'écran courant est encore `reglages` : sans lui, le rafraîchissement le redessinerait).
   function rendreProfilEcran(retour) {
     if (ecranCourant === 'reglages' && !retour) return rendreReglagesEcran();
@@ -21953,6 +21955,8 @@
       // Les réglages vides des groupes de Réglages comptent aussi dans « À compléter » : la ligne ouvre Réglages sur son groupe, puis sa feuille.
       complement: vue.sections.filter(function (sec) { return !duProfil(sec); }),
       surAilleurs: function (groupe, ligne) { groupeProfilOuvert = groupe; allerA(Routeur.REGLAGES, {}); rendreReglagesEcran(); ligne.surChoix(); },
+      graphique: Object.assign(Profil.vueDesChiffres(faits.chiffresParSemaine(corpus(), new Date(), Profil.SEMAINES_DU_GRAPHIQUE), modeDuGraphique),
+        { surMode: function (cle) { modeDuGraphique = cle; rendreProfilEcran(); } }),
       voirComme: { libelle: 'Voir comme les autres me voient', surChoix: ouvrirVoirComme },
       pied: false
     }));

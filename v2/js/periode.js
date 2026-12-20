@@ -172,7 +172,7 @@
     return out;
   }
 
-  // Les six zones dans l'ordre de l'hexagone, avec leurs deux valeurs. Une zone
+  // Les huit groupes dans l'ordre de l'octogone, avec leurs deux valeurs. Une zone
   // absente d'une période vaut ZÉRO, elle ne manque pas : un sommet qui
   // sauterait déformerait le polygone au lieu de le creuser.
   function comparerZones(zonesCourantes, zonesPrecedentes, table) {

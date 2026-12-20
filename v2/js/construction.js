@@ -113,14 +113,13 @@
   // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les groupes restés SOUS leur plage faute de séances, les trois plus
   // éloignés nommés avec leur compte et leur plage, et l'alternative d'une séance de plus. `null` : rien à dire. Aucun autre texte ne se compose ici :
   // les noms et les nombres viennent des écarts de `THCibles.remplir`.
-  var NOMS = { pectoraux: 'pectoraux', dos: 'dos', quadriceps: 'quadriceps', ischio_jambiers: 'ischio-jambiers', fessiers: 'fessiers', biceps: 'biceps',
-    triceps: 'triceps', deltoide_lateral: 'deltoïdes latéraux', deltoide_posterieur: 'deltoïdes postérieurs', mollets: 'mollets', abdominaux: 'abdominaux' };
+  // Le nom d'un groupe de cible : `THCibles.nomDuGroupe` (UNE table, dans `construction-par-cibles.js`), jamais recopié ici.
   function phraseDesEcarts(faits, seances) {
     var sous = faits && Array.isArray(faits.ecarts) ? faits.ecarts.filter(function (x) { return x.texte; }) : [];
     if (!sous.length) return null;
     var n = racine.THModele.nombre;
     var pires = sous.slice().sort(function (a, b) { return (b.min - b.valeur) - (a.min - a.valeur); }).slice(0, 3).map(function (x) {
-      return (NOMS[x.groupe] || x.groupe) + ' ' + n(x.valeur, 1) + ' sur ' + n(x.min, 1) + ' à ' + n(x.max, 1);
+      return racine.THCibles.nomDuGroupe(x.groupe) + ' ' + n(x.valeur, 1) + ' sur ' + n(x.min, 1) + ' à ' + n(x.max, 1);
     });
     var alt = sous[0].alternative;
     return 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste sous sa plage (' : sous.length + ' muscles restent sous leur plage (') + pires.join(', ') +

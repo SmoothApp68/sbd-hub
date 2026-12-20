@@ -2932,7 +2932,8 @@
   function oublierSocial() {
     social = { liens: null, liensBruts: null, liensN: 0, fil: null, filN: 0, medailles: {}, ami: null, recherche: '',
                resultats: null, jeton: social.jeton + 1, confirmes: [], horloge: social.horloge, refus: null, aRafraichir: null };
-    scoresPublies = null; baseExigeLaCharge = false; scoresGuildePublies = null; scoresGuildeConnus = null;
+    activite = null; invitation = null; messageInvitation = null; dernierJetonCree = null; majPointActivite(0);
+    scoresPublies = null; poidsRondPublie = undefined; baseExigeLaCharge = false; scoresGuildePublies = null; scoresGuildeConnus = null;
     jetonEntreAmis++;
     majBadgeSocial();
   }
@@ -3069,6 +3070,7 @@
     recalculerLiens();
     if (ecranCourant === 'fil') return t.relire ? rendreFil(true) : dessinerFil();
     if (ecranCourant === 'amis') return t.relire ? rendreAmisApresGeste() : dessinerAmis();
+    if (ecranCourant === 'activite') return dessinerActivite();
     if (ecranCourant === 'ami') {
       var a = social.ami;
       return t.relire && a && a.pseudo && !a.sous ? rendreAmi(a.pseudo, { relecture: true }) : dessinerAmi();
@@ -3079,6 +3081,7 @@
     recalculerLiens();
     if (ecranCourant === 'fil') dessinerFil();
     else if (ecranCourant === 'amis') dessinerAmis();
+    else if (ecranCourant === 'activite') dessinerActivite();
     else if (ecranCourant === 'ami') dessinerAmi();
     else if (ecranCourant === 'guilde') dessinerGuilde();
   }
@@ -3204,6 +3207,152 @@
     await chargerCommentaires();
   }
 
+  // ══ L'ACTIVITÉ ET LES INVITATIONS (v2_165, social B) ══════════════════════════════════════════════════════════
+  // L'Activité dit ce qui s'est passé (la base rend les lignes, `Social.lignesDActivite` les mots) ; aucune ligne d'assiduité.
+  // Une invitation est un lien à jeton (7 jours, un seul usage, révocable) : l'ouvrir sans session le garde jusqu'à la connexion.
+  var CLE_INVITATION_EN_ATTENTE = 'th-v2-invitation-en-attente';
+  var activite = null, invitation = null, messageInvitation = null, dernierJetonCree = null;
+  function invitationEnAttente() {
+    try {
+      var j = racine.localStorage.getItem(CLE_INVITATION_EN_ATTENTE);
+      return j && /^[0-9a-f]{32}$/.test(j) ? j : null;
+    } catch (e) { return null; }
+  }
+  function oublierInvitationEnAttente() { try { racine.localStorage.removeItem(CLE_INVITATION_EN_ATTENTE); } catch (e) { /* rien */ } }
+
+  function majPointActivite(nonLues) {
+    ['btn-activite-fil', 'btn-activite-guilde'].forEach(function (id) {
+      var p = $(id) && $(id).querySelector('.s-point');
+      if (p) p.hidden = !(nonLues > 0);
+    });
+  }
+  // Le point de la cloche se lit en fond, sans bloquer le fil ; hors ligne, rien ne se dit.
+  async function lireLePointDActivite() {
+    try { majPointActivite(Social.lignesDActivite(await Donnees.socialActivite()).nonLues); }
+    catch (e) { /* hors ligne ou base d'avant v2_165 : le point reste éteint */ }
+  }
+  function vueActivite() {
+    if (!activite || activite.etat !== 'ok') return { etat: activite ? activite.etat : 'charge', message: activite && activite.message };
+    var G = Social.GESTES, maintenant = new Date(), repondu = activite.repondu;
+    var lignes = [];
+    activite.lignes.forEach(function (x) {
+      if (x.demande && repondu[x.user_id] === 'refuse') return;
+      var accepte = x.demande && repondu[x.user_id] === 'accepte';
+      var l = Object.assign({}, x, { couleur: Social.couleurDuBlason(x.pseudo), quand: Modele.quand(x.quand, maintenant) });
+      if (accepte) { l.demande = false; l.phrase = Social.phraseDActivite({ genre: 'abonne' }); }
+      l.surProfil = function () { allerAmi(x.pseudo); };
+      if (x.demande && !accepte) {
+        l.surAccepter = function () {
+          activite.repondu[x.user_id] = 'accepte';
+          poserGesteSocial({ geste: G.ACCEPTER, autre: x.user_id, pseudo: x.pseudo }); dessinerActivite();
+        };
+        l.surRefuser = function () {
+          activite.repondu[x.user_id] = 'refuse';
+          poserGesteSocial({ geste: G.RETIRER_ABONNE, autre: x.user_id, pseudo: x.pseudo, refuser: true }); dessinerActivite();
+        };
+      } else if (x.session_id && (x.genre === 'reaction' || x.genre === 'commentaire' || x.genre === 'reponse')) {
+        l.surOuvrir = function () { ouvrirCommentaires({ session_id: x.session_id, mienne: x.genre !== 'reponse' }); };
+      }
+      lignes.push(l);
+    });
+    return { etat: 'ok', lignes: lignes, nonLues: activite.nonLues,
+      surToutLu: function () {
+        Donnees.socialActiviteVue().then(function () {
+          activite.lignes.forEach(function (x) { x.nonLu = false; }); activite.nonLues = 0;
+          majPointActivite(0); dessinerActivite();
+        }).catch(function (e) { activite.message = erreurSociale(e, 'l’activité'); });
+      } };
+  }
+  function dessinerActivite() {
+    if (ecranCourant !== 'activite') return;
+    Rendu.rendreActivite($('social-activite'), vueActivite());
+  }
+  async function rendreActivite() {
+    montrer('activite', Routeur.ACTIVITE);
+    ouvrirEcranSocial(false);
+    activite = { etat: 'charge', lignes: [], nonLues: 0, repondu: {} };
+    dessinerActivite();
+    try {
+      var r = Social.lignesDActivite(await Donnees.socialActivite());
+      activite = { etat: 'ok', lignes: r.lignes, nonLues: r.nonLues, repondu: {} };
+      majPointActivite(r.nonLues);
+    } catch (e) {
+      activite = { etat: 'erreur', lignes: [], nonLues: 0, repondu: {}, message: erreurSociale(e, 'l’activité') };
+    }
+    dessinerActivite();
+  }
+
+  // « Inviter un ami » : un lien neuf, partagé tout de suite (feuille de partage du téléphone, sinon copié).
+  async function inviterUnAmi() {
+    messageInvitation = null; dernierJetonCree = null;
+    try {
+      var jeton = await Donnees.invitationCreer();
+      dernierJetonCree = jeton;
+      var lien = Social.lienDeLInvitation(racine.location.origin, jeton);
+      var nav = racine.navigator;
+      if (nav && nav.share) { nav.share({ title: 'Trainbase', url: lien }).catch(function () {}); messageInvitation = { texte: 'Lien prêt : il sert une fois, pendant 7 jours.', erreur: false }; }
+      else if (nav && nav.clipboard) { await nav.clipboard.writeText(lien).catch(function () {}); messageInvitation = { texte: 'Lien copié : il sert une fois, pendant 7 jours.', erreur: false }; }
+      else messageInvitation = { texte: lien, erreur: false };
+    } catch (e) {
+      var m = String((e && (e.message || e.code)) || '');
+      messageInvitation = { texte: /trop_de_liens/.test(m) ? 'Tu as déjà 5 liens en attente : ils sont valables 7 jours.'
+        : /limite_du_jour/.test(m) ? 'Assez de liens pour aujourd’hui : réessaie demain.' : erreurSociale(e, 'le lien'), erreur: true };
+    }
+    if (ecranCourant === 'amis') dessinerAmis();
+  }
+
+  // « Annuler ce lien » : le dernier lien créé ne sert plus à personne, tout de suite.
+  async function annulerLeDernierLien() {
+    var jeton = dernierJetonCree;
+    if (!jeton) return;
+    try {
+      await Donnees.invitationRevoquer(jeton);
+      dernierJetonCree = null;
+      messageInvitation = { texte: 'Lien annulé : il ne sert plus.', erreur: false };
+    } catch (e) { messageInvitation = { texte: erreurSociale(e, 'le lien'), erreur: true }; }
+    if (ecranCourant === 'amis') dessinerAmis();
+  }
+
+  function vueInvitation() {
+    if (!invitation || invitation.etat === 'charge' || invitation.etat === 'erreur') {
+      return { etat: invitation ? invitation.etat : 'charge', message: invitation && invitation.message };
+    }
+    var ouvrir = function () { oublierInvitationEnAttente(); allerA(Routeur.FIL, {}); rendreFil(); };
+    return { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, fait: invitation.fait || null, erreur: invitation.erreur || null,
+      surOuvrirLeFil: ouvrir, surPlusTard: ouvrir,
+      surSuivre: async function () {
+        try {
+          var st = await Donnees.invitationUtiliser(invitation.jeton);
+          oublierInvitationEnAttente();
+          invitation.fait = st === 'accepte'
+            ? { titre: 'Tu suis ' + invitation.pseudo, texte: 'Ses séances apparaissent dans ton fil.' }
+            : st === 'demande'
+              ? { titre: 'Demande envoyée', texte: invitation.pseudo + ' confirme d’un tap : tu le verras dans ton fil.' }
+              : { titre: 'Ce lien ne marche plus', texte: 'Il a déjà servi ou il a expiré. Demande-en un autre.' };
+        } catch (e) { invitation.erreur = erreurSociale(e, 'l’invitation'); }
+        dessinerInvitation();
+      } };
+  }
+  function dessinerInvitation() {
+    if (ecranCourant !== 'invitation') return;
+    Rendu.rendreInvitation($('social-invitation'), vueInvitation());
+  }
+  async function rendreInvitation(jeton) {
+    montrer('invitation', Routeur.INVITATION);
+    ouvrirEcranSocial(false);
+    invitation = { etat: 'charge', jeton: jeton };
+    dessinerInvitation();
+    try {
+      var l = await Donnees.invitationLire(jeton);
+      invitation = { etat: 'ok', jeton: jeton, pseudo: l ? l.pseudo : '', valide: !!(l && l.valide) };
+      // Un lien qui ne marche plus n'a plus à attendre : il ne reviendra pas à la prochaine connexion.
+      if (!invitation.valide) oublierInvitationEnAttente();
+    } catch (e) {
+      invitation = { etat: 'erreur', jeton: jeton, message: erreurSociale(e, 'l’invitation') };
+    }
+    dessinerInvitation();
+  }
+
   function dessinerFil() {
     if (ecranCourant !== 'fil') return;
     Rendu.rendreFil($('social-fil'), vueDuFil());
@@ -3221,6 +3370,7 @@
       await chargerLiens();
       // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre.
       publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
+      lireLePointDActivite();
       var n0 = social.horloge;
       // v2_162 — le fil complet (légende, photos, noms, commentaires, mes séances) ; la lecture d'avant tant que la base ne l'a pas.
       var brut = await Donnees.socialFilComplet();
@@ -3560,7 +3710,7 @@
   //
   // AVANT v2_091 la base exige encore la charge (NOT NULL, code 23502) : on ne la lui donne pas — mes scores sont
   // retirés, et on n'insiste plus jusqu'à la prochaine ouverture de l'app. Après v2_091, le score seul passe.
-  var scoresPublies = null, baseExigeLaCharge = false;
+  var scoresPublies = null, baseExigeLaCharge = false, poidsRondPublie;
   async function publierScoresForce(lignesConnues) {
     var moi = userId();
     if (!moi || !profil) return false;
@@ -3568,6 +3718,12 @@
     // 246 : la pesée d'au plus 90 jours (`Poids.poidsALaDate`) ; plus ancienne, aucun score n'est publié.
     var pesee = Poids.poidsALaDate(local.pesees || [], new Date(), { jours: 90 });
     var douze = Social.bornesDouzeMois(new Date());
+    // Mon poids rond, pour le tonnage à poids de corps vu par mes amis (v2_165) : seulement s'il a changé.
+    var rond = Social.poidsFloute(pesee ? pesee.poids : null, decalageDuPoids(moi));
+    if (poidsRondPublie !== rond) {
+      try { await Donnees.publierPoidsFlou(moi, rond); poidsRondPublie = rond; }
+      catch (ePoids) { console.warn('Poids rond en attente du réseau :', texteErreur(ePoids)); }
+    }
     var scores = baseExigeLaCharge ? null :
       Social.scoresAPublier(Social.meilleuresCharges(faits.seriesComptees(corpus(), douze.de, douze.a, null)),
         pesee ? pesee.poids : null, profil.sexe, function (slug) { return Social.aLaBarre(index[slug]); },
@@ -4674,6 +4830,9 @@
       }),
       lien: profil && profil.username ? Social.lienInvitation(racine.location.origin, profil.username) : null,
       surPartager: partagerLienInvitation,
+      surInviter: inviterUnAmi,
+      surAnnulerLeLien: dernierJetonCree ? annulerLeDernierLien : null,
+      messageInvitation: messageInvitation ? messageInvitation.texte : null, erreurInvitation: !!(messageInvitation && messageInvitation.erreur),
       prive: Profil.comptePrive(profil),
       surPrive: function () { poserProfil({ compte_prive: !Profil.comptePrive(profil) }).catch(function () {}); dessinerAmis(); },
       bloques: (liens ? liens.bloques : []).map(function (l) {
@@ -22964,7 +23123,15 @@
     var cible = Routeur.routeAffichable(route, { session: sessionActive });
     // Sans session, l'URL est corrigée en même temps que l'écran : laisser
     // /semaine/… dans la barre d'adresse rejouerait le défaut au rechargement.
+    // Un lien d'invitation ouvert sans session ne se perd pas : le jeton attend la connexion (clé d'appareil), puis la page s'ouvre.
+    if (cible.redirigeDepuis === Routeur.INVITATION && route.params && route.params.jeton) {
+      try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
+    }
     if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
+    if (sessionActive && cible.vue !== Routeur.INVITATION && cible.vue !== Routeur.CONNEXION && cible.vue !== Routeur.INSCRIPTION) {
+      var attente = invitationEnAttente();
+      if (attente) { allerA(Routeur.INVITATION, { jeton: attente }, true); return rendreInvitation(attente); }
+    }
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
     if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(); }
@@ -22980,6 +23147,8 @@
     }
     if (cible.vue === Routeur.FIL) return rendreFil();
     if (cible.vue === Routeur.AMIS) return rendreAmis();
+    if (cible.vue === Routeur.ACTIVITE) return rendreActivite();
+    if (cible.vue === Routeur.INVITATION) return rendreInvitation(cible.params.jeton);
     if (cible.vue === Routeur.GUILDE) return rendreGuilde();
     if (cible.vue === Routeur.AMI) return rendreAmi(cible.params.pseudo, cible.params);
     if (cible.vue === Routeur.JEU) return rendreJeu();
@@ -23044,7 +23213,7 @@
       // 64B — le jeu : l'onglet et ses trois sous-vues.
       jeu: $('vue-jeu'), muscles: $('vue-muscles'), succes: $('vue-succes'), deblocages: $('vue-deblocages'),
       // 87 — le social : le fil, trouver des amis, le profil d'une personne.
-      fil: $('vue-fil'), amis: $('vue-amis'), ami: $('vue-ami'),
+      fil: $('vue-fil'), amis: $('vue-amis'), ami: $('vue-ami'), activite: $('vue-activite'), invitation: $('vue-invitation'),
       // 90 — la guilde.
       guilde: $('vue-guilde'),
       // 91 — le groupe de séance, plein écran, sans route.
@@ -23177,6 +23346,12 @@
     });
     ['btn-amis-fil', 'btn-amis-guilde'].forEach(function (id) {
       $(id).addEventListener('click', function () { allerA(Routeur.AMIS, {}); rendreAmis(); });
+    });
+    ['btn-activite-fil', 'btn-activite-guilde'].forEach(function (id) {
+      $(id).addEventListener('click', function () { allerA(Routeur.ACTIVITE, {}); rendreActivite(); });
+    });
+    ['btn-retour-activite', 'btn-retour-invitation'].forEach(function (id) {
+      $(id).addEventListener('click', function () { allerA(Routeur.FIL, {}); rendreFil(); });
     });
     ['btn-retour-amis', 'btn-retour-ami'].forEach(function (id) {
       $(id).addEventListener('click', function () {

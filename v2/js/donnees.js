@@ -1318,6 +1318,34 @@
     try { return (await rpc('social_fil_complet')) || []; }
     catch (e) { if (e && (e.code === 'PGRST202' || e.code === '42883')) return null; throw e; }
   }
+  // v2_165 — l'Activité : ce qui s'est passé autour de moi (demandes, nouveaux abonnés, réactions, commentaires, réponses), 30 jours.
+  async function socialActivite() { return (await rpc('social_activite')) || []; }
+  // « Tout lu » : la base ne garde que « lu jusqu'à » (`activite_vue_le`), rien d'autre.
+  async function socialActiviteVue() {
+    var r = await client().rpc('social_activite_vue');
+    if (r.error) throw r.error;
+  }
+  // v2_165 — les invitations à jeton : un lien à usage unique, 7 jours, révocable. La base borne (5 en attente, 20 par jour).
+  async function invitationCreer() {
+    var r = await client().rpc('invitation_creer');
+    if (r.error) throw r.error;
+    return r.data;
+  }
+  async function invitationRevoquer(jeton) {
+    var r = await client().rpc('invitation_revoquer', { p_code: jeton });
+    if (r.error) throw r.error;
+  }
+  // Ce que l'invité voit avant de répondre : le pseudo de l'invitant et si le lien est encore bon (`null` : lien inconnu).
+  async function invitationLire(jeton) {
+    var l = (await rpc('invitation_lire', { p_code: jeton })) || [];
+    return l.length ? { pseudo: l[0].pseudo, valide: !!l[0].valide } : null;
+  }
+  // Utiliser le lien = demander à suivre l'invitant ; rend le statut (`accepte` | `demande`), `null` si le lien n'est plus bon.
+  async function invitationUtiliser(jeton) {
+    var r = await client().rpc('invitation_utiliser', { p_code: jeton });
+    if (r.error) throw r.error;
+    return r.data || null;
+  }
   // Les commentaires d'une séance, avec les pseudos (`commentaires_seance`, v2_163) : la base ne rend que ce que je peux voir
   // (séance visible, auteur non bloqué). Une réponse porte `parent_id` (le commentaire de tête) et `repond_a_pseudo` (à qui).
   async function commentairesDe(sessionId) { return (await rpc('commentaires_seance', { p_session: sessionId })) || []; }
@@ -1540,6 +1568,13 @@
       return true;
     }
   }
+  // Mon poids ROND (10 kg près, décalage secret) pour que la base compte le tonnage à poids de corps de mes séances
+  // visibles (v2_165 : `tonnage_seance`). Jamais le vrai poids. La colonne absente (migration pas lancée) : on ne dit rien.
+  async function publierPoidsFlou(moi, kg) {
+    var r = await client().from('profiles').update({ poids_flou_kg: kg }).eq('id', moi);
+    if (r.error && CODES_COLONNE_ABSENTE.indexOf(r.error.code) < 0) throw r.error;
+    return !r.error;
+  }
   function bloquer(moi, autre) { return ecrire(client().from('blocages').insert({ bloqueur: moi, bloque: autre })); }
   function debloquer(moi, autre) {
     return ecrire(client().from('blocages').delete().eq('bloqueur', moi).eq('bloque', autre));
@@ -1613,7 +1648,8 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, commentairesDe: commentairesDe, commenter: commenter,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialActiviteVue: socialActiviteVue,
+    invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
@@ -1626,6 +1662,7 @@
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,
     guildeRecordsSeance: guildeRecordsSeance, gesteDeGuilde: gesteDeGuilde, GESTES_GUILDE: GESTES_GUILDE,
     publierScoresGuilde: publierScoresGuilde,
+    publierPoidsFlou: publierPoidsFlou,
     groupeMoi: groupeMoi, groupeEtat: groupeEtat, groupeDirect: groupeDirect, groupeMessages: groupeMessages,
     groupeInvitationsRecues: groupeInvitationsRecues, groupeInvitationsEnvoyees: groupeInvitationsEnvoyees,
     groupeRecap: groupeRecap, groupeRecapSeance: groupeRecapSeance, groupeCreer: groupeCreer, groupeInviter: groupeInviter,

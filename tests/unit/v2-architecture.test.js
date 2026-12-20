@@ -1458,10 +1458,12 @@ const NOTIONS = [
     raison: 'SOCIAL-V1 « Étage 2 » : « Entre amis » et « Se comparer » classent à poids de corps égal ; le score se ' +
       'calcule sur l’appareil (le poids n’en sort jamais), par une seule fonction.' },
   { notion: 'le poids flouté (la pesée + un décalage secret, arrondie à la dizaine : le seul poids d’un score publié)', pr: 'correctif 16/10/2026',
-    module: 'social.js', fonction: 'poidsFloute', lecteurs: [],
+    module: 'social.js', fonction: 'poidsFloute', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['publierScoresForce'] },
     par: ['scoresAPublier'],
     raison: 'audit du 16/10/2026 (P0) : « aucun mutuel ne peut déduire le poids de corps à mieux que ±5 kg » — un ' +
-      'score sur la pesée, à côté d’une charge vue dans les séances, la redonnait au centième.' },
+      'score sur la pesée, à côté d’une charge vue dans les séances, la redonnait au centième. Le même poids rond, ' +
+      'publié par `publierScoresForce`, sert à la base pour le tonnage à poids de corps (v2_165) : une seule source.' },
   // ── 60-2a — LE QUESTIONNAIRE DU COACH MONTRE, IL NE DEMANDE PAS ───────────
   { notion: 'ce que les séances savent de la personne (historique, rythme, durée habituelle, maximums, autres activités)', pr: '60-U1',
     module: 'faits.js', fonction: 'ceQueJeSais', lecteurs: ['app.js'],
@@ -3729,6 +3731,15 @@ const REGISTRE_ECRITURES = [
     raison: 'un commentaire exige le serveur et sa réponse (280 caractères, sans lien, plafonds par minute, jour et séance, blocage) ; rien n’est gardé localement (v2_162)' },
   { fn: 'supprimerCommentaire', chemin: 'liste-blanche', appelants: ['app.js:supprimerCommentaire'],
     raison: 'la suppression d’un commentaire (le sien, ou sous sa séance) exige le serveur ; la ligne reste en base, marquée supprimée (v2_162)' },
+  { fn: 'publierPoidsFlou', chemin: 'liste-blanche', appelants: ['app.js:publierScoresForce'], raison: RAISON_PUBLICATION + ' (mon poids rond, 10 kg près, jamais le vrai ; v2_165)' },
+  { fn: 'socialActiviteVue', chemin: 'liste-blanche', appelants: ['app.js:vueActivite'],
+    raison: '« Tout lu » pose la date de lecture de l’Activité côté serveur (le point non lu se lit sur tous mes appareils) ; sans réseau, rien n’est marqué (v2_165)' },
+  { fn: 'invitationCreer', chemin: 'liste-blanche', appelants: ['app.js:inviterUnAmi'],
+    raison: 'un lien d’invitation exige le serveur (jeton unique, 7 jours, plafonds en attente et par jour) ; rien n’est gardé localement (v2_165)' },
+  { fn: 'invitationRevoquer', chemin: 'liste-blanche', appelants: ['app.js:annulerLeDernierLien'],
+    raison: 'annuler un lien exige le serveur : il doit cesser de servir tout de suite (v2_165)' },
+  { fn: 'invitationUtiliser', chemin: 'liste-blanche', appelants: ['app.js:vueInvitation'],
+    raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
   { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerPhotosFin'],
     raison: 'les photos de séance partent après « Enregistrer », quand la séance existe en base : téléversement privé puis ligne `seance_photos`, retirés ensemble si l’un échoue (v2_162)' },
   { fn: 'enregistrerProfil', chemin: 'liste-blanche', appelants: ['app.js:chargerProfil', 'app.js:envoyerProfilMaintenant'],

@@ -151,6 +151,38 @@
     return String(origine || '').replace(/\/+$/, '') + '/a/' + encodeURIComponent(String(pseudo || ''));
   }
 
+  // ── L'ACTIVITÉ (v2_165, maquette du 19/12/2026) ──
+  // Ce qui s'est passé autour de moi, dit en une ligne : jamais un compte, jamais « tu n'as pas fait de séance » (aucune ligne
+  // d'assiduité). La base rend les lignes (`social_activite`) ; ici seulement les mots. Une demande se répond (Accepter / Refuser),
+  // le reste s'ouvre sur la séance concernée quand il y en a une.
+  var GENRES_D_ACTIVITE = ['demande', 'demande_lien', 'abonne', 'reaction', 'commentaire', 'reponse'];
+  function phraseDActivite(l) {
+    var seance = l.titre ? ' ' + l.titre : '';
+    switch (l.genre) {
+      case 'demande_lien': return 's\u2019est inscrit avec ton lien et veut te suivre';
+      case 'demande': return 'veut te suivre';
+      case 'abonne': return 'te suit maintenant';
+      case 'reaction': return 'a dit \u00ab\u00a0Force à toi\u00a0\u00bb sur ta séance' + seance;
+      case 'commentaire': return 'a commenté ta séance' + seance + (l.texte ? '\u00a0: \u00ab\u00a0' + l.texte + '\u00a0\u00bb' : '');
+      case 'reponse': return 'a répondu à ton commentaire' + (l.texte ? '\u00a0: \u00ab\u00a0' + l.texte + '\u00a0\u00bb' : '');
+      default: return null;
+    }
+  }
+  // Les lignes à dessiner : un genre inconnu est écarté (la base peut en savoir plus que cette version de l'app) ; le nombre de non lues
+  // se lit sur le même tableau, pour le point de la cloche.
+  function lignesDActivite(brut) {
+    var lignes = (brut || []).filter(function (l) { return l && GENRES_D_ACTIVITE.indexOf(l.genre) >= 0 && l.pseudo; })
+      .map(function (l) {
+        return { genre: l.genre, user_id: l.user_id, pseudo: l.pseudo, session_id: l.session_id || null, quand: l.quand,
+          nonLu: !!l.non_lu, phrase: phraseDActivite(l), demande: l.genre === 'demande' || l.genre === 'demande_lien' };
+      });
+    return { lignes: lignes, nonLues: lignes.filter(function (l) { return l.nonLu; }).length };
+  }
+  // L'invitation à jeton : « https://…/i/<jeton> ».
+  function lienDeLInvitation(origine, jeton) {
+    return String(origine || '').replace(/\/+$/, '') + '/i/' + encodeURIComponent(String(jeton || ''));
+  }
+
   // La garde « aucune donnée interdite » : une réponse qui en porte une (à n'importe quelle profondeur).
   function champsInterditsDans(x) {
     var trouves = [];
@@ -1181,6 +1213,7 @@
     decalageValide: decalageValide,
     decalageDepuis: decalageDepuis,
     poidsFloute: poidsFloute,
+    GENRES_D_ACTIVITE: GENRES_D_ACTIVITE, phraseDActivite: phraseDActivite, lignesDActivite: lignesDActivite, lienDeLInvitation: lienDeLInvitation,
     aLaBarre: aLaBarre,
     meilleuresCharges: meilleuresCharges,
     scoresAPublier: scoresAPublier,

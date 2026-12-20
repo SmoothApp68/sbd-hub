@@ -808,7 +808,7 @@ describe('121 — `oublierSocial` : « Quitter » et un autre compte qui entre r
       jetonEntreAmis: 5
     };
     vm.createContext(ctx);
-    ['majBadgeSocial', 'oublierSocial'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['majBadgeSocial', 'majPointActivite', 'oublierSocial'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, onglet };
   }
   test('⚠️ DISCRIMINANT — le badge de A quitte l’onglet ; sa guilde, ses liens, son fil, ce qu’il a publié : oubliés', () => {

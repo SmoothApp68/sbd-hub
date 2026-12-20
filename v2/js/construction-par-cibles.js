@@ -362,6 +362,7 @@
   var api = {
     ciblesPour: ciblesPour,
     remplir: remplir,
+    nomDuGroupe: nomDuGroupe,
     TOLERANCE: TOLERANCE,
     SERIES_MIN: SERIES_MIN,
     SERIES_MAX: SERIES_MAX,

@@ -3598,6 +3598,16 @@
     });
   }
 
+  // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
+  function echecAvantCetteSerie(faites, n, series, l, ch, P) {
+    if (!(n > 0) || !faites[n - 1]) return 0;
+    var q = faites[n - 1], sq = series[q.iSerie] || {};
+    var c2 = nombre(sq.charge_kg), r = nombre(sq.reps), v = nombre(q.vise);
+    if (c2 === null || ch === null || Math.abs(c2 - ch) > 1e-9 || (q.type === 'recul') !== (l.type === 'recul')) return 0;
+    var rs = P.reserveDeSerie(sq);
+    return (rs === 0 || rs === null) && r !== null && v !== null && r < v ? 1 : 0;
+  }
+
   function reactionDExercice(plan, x, exo, e, seance, gs, resumes) {
     var M = Moteur(), V = Voix(), P = Palier();
     var k = x.consigne;
@@ -3665,6 +3675,8 @@
         // 251 (D2 bis) : la grosse série n'est jamais la dernière — ses reculs (hors couverture) suivent ; sans cela le cas J la taisait avant le G.
         rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse', reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
         sousZoneAvant: sousAvant, ignorees: ignorees, apres: apres, chauffeValidee: chauffeValidee,
+        // 20/12/2026 — le raté d'AVANT : la série validée juste avant, à la même charge, au même rôle, à 0 en réserve et sous sa visée ; `superset` : le repos y est « le tour », jamais fiable.
+        echecsAvant: echecAvantCetteSerie(faites, n, series, l, ch, P), superset: superset,
         // 19/11/2026 — un 0 rep au lest ou à l'aide passe par le cas E du poids du corps ; `aide` : « Plus d'aide » à la place de l'élastique.
         corps: ch === null || ch <= 0 || (reps === 0 && cx.lest === true), aide: cx.aide === true || (ch !== null && ch < 0) });
       // Une série à 0 rep (charge > 0) : SA réaction, la même que sous la dernière série (`zeroDeLaSerie`), jamais `reactionDeSerie` ; muette, elle reste muette.

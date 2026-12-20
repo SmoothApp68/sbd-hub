@@ -15211,11 +15211,20 @@
     var pas = nombre(c.pas);
     if (pas === null || pas <= 0) pas = pasDeRepliDe(c.materiel);
     var kgBaisse = null, fourchette;
+    // 20/12/2026 (décision d'Aurélien, MOTEUR « Delta du 20/12/2026 — l'échec lit le repos et le cran ») — UN ÉCHEC N'EST PAS « LA CHARGE EST TROP LOURDE » : les reps
+    // s'effondrent d'une série à l'autre quand le repos est court (Willardson et Burkett, repris par de Salles 2009). Un premier raté (L ou D) APRÈS UN REPOS COURT garde la
+    // charge et propose du repos (le levier « +1 min », existant) ; un raté après un repos déjà long, ou le 2e raté de suite à cette charge, baisse. Le repos inconnu (superset :
+    // `reposReel` est le tour ; première série) ne se devine pas : il baisse. La baisse tombe toujours sur un CRAN du matériel (`rateSousLeCran`, la source `pas` du plan = `cranDeLExercice`) ; à l'échec elle ne rend que la réserve qui manquait
+    // (« je loupe à 140, tu ne me fais pas 120 »), sous la zone elle ramène dans la zone.
+    var echecsAvant = nombre(c.echecsAvant) || 0;
+    if (baisse && !corps && (lettre === 'L' || lettre === 'D') && echecsAvant === 0 && c.superset !== true && reposCourtDe(c)) baisse = false;
     if (baisse && !corps) {
       var marge = reserve === null ? 0 : reserve;
       var max = maxDuJour(charge, faites, marge);
-      var pct = max === null ? null : pctDuMax(bas + 2, garde);
-      var brut = max !== null && pct !== null ? max * pct / 100 : charge * 0.925;
+      // L (l'échec, DANS la zone, `zoneLue.sousZone` faux) : on rend la réserve qui manquait aux reps déjà faites — le cran du matériel juste sous la charge qui laisse `garde` en réserve à `faites` reps
+      // (130 × 4 à 0 en réserve → 125, pas 120). Sous la zone (D, ou L sous le bas) : on revient dans la zone — la charge qui donne `bas + 2` reps en gardant `garde`, comme avant.
+      var pct = max === null ? null : pctDuMax(lettre === 'L' && !zoneLue.sousZone ? faites : bas + 2, garde);
+      var brut = max !== null && pct !== null ? max * pct / 100 : charge;
       kgBaisse = rateSousLeCran(Math.min(brut, charge), pas);
       if (kgBaisse === null) baisse = false;                     // rien de plus léger au pas du matériel : on garde
     }
@@ -15226,7 +15235,7 @@
     else fourchette = rateFourchette(faites - 1, Math.min(vise, faites + 1));
     var leviers = [];
     var tient = !baisse && !corps;
-    if (tient && (lettre === 'A' || lettre === 'C' || lettre === 'D') && c.peuDeTemps !== true) leviers.push('repos');
+    if (tient && (lettre === 'A' || lettre === 'C' || lettre === 'D' || lettre === 'L') && c.peuDeTemps !== true) leviers.push('repos');
     // Me pousser et la force : on protège la charge par le repos, puis par la dégressive ; jamais en Prudent.
     // Lot E, A5 (20/11/2026, MOTEUR §9.39, §14.8, I238) : la dégressive seulement sur une isolation où `degressivePossible` la permet
     // (`c.peutDegressive`, calculé par le plan) ; la 3e branche (la dégressive des haltères polyarticulaires, sans filtre de zone ni de

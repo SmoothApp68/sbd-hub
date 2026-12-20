@@ -4937,6 +4937,10 @@ Tests : `tests/unit/v2-bilan-annee-medailles.test.js` (la scène lit le cran du 
 
 Audit des branchements (cas 8, Q3) : un débutant en Force ou Les deux qui choisit 4 séances en garde 4 complètes (les accessoires légers ne commencent qu'à 5 jours, décision du 12/12) et n'entendait aucune phrase. `Generateur.phraseDuDebutantSeances` la dit : « 2 à 3 séances par semaine sont recommandées. Tu en as choisi 4 : je garde 4 séances complètes. Ton choix est gardé. » Seulement la fiche à gabarit `familles`, 4 jours, débutant, jamais à 65 ans et plus (leur semaine est bornée, `phraseDuPlus65`). Aucune séance ne change. Test : `tests/unit/v2-debutant-goblet-phrase.test.js`.
 
+## Delta du 19/12/2026 — la carte de baisse en sèche dit le poids sans suggérer de cause
+
+Décision d'Aurélien (19/12) : la phrase du poids de la carte de baisse (`phraseBaisse`) se lit « Sur les mêmes semaines, ton poids est passé de X à Y kg. » (avant : « Pendant ce temps »). Le même fait, aucun lien de cause suggéré : un déficit modéré ne fait pas forcément baisser la force. Aucune règle ne change. Test : `tests/unit/v2-fatigue-189.test.js`.
+
 ## Delta du 18/12/2026 — l'ordre de « Remplacer » et de « Machine prise » (X08)
 
 Une seule fonction trie (`Seance.exercicesProposes`, frères et cousins). Nouvel ordre, sans règle d'objectif : (1) ce qui n'est pas déjà dans la séance ; (2) ce que la personne a DÉJÀ mis à la place de cet exercice au moins 2 fois (`faits.remplacementsDe`, lu dans `sessions.gestes`, le plus de fois puis le plus récent ; une seule fois, le remplaçant est déjà « fait » et (3) le place) ; (3) les exercices faits, le plus récent d'abord ; (4) les jamais faits : dans le matériel avant hors matériel, puis le muscle étiré (`accent_allonge`), puis le nom. Rien n'est retiré. **Revient sur le chantier 196 (§9.33) pour les seuls exercices déjà faits** : le muscle étiré ne passe plus devant un frère fait plus récemment ; il départage toujours les jamais faits. Le rang du choix et le nombre de lignes montrées s'écrivent avec le geste (`gestes[].rang`, `gestes[].lignes`, deux entiers, liste blanche de `gestePropre`) pour mesurer si le choix tombe en tête ; ils manquent quand le choix vient du catalogue. Les lignes « pourquoi » par exercice de la recherche X08 ne sont pas codées. Recherche : recherche/metier-coach/modules/X08-ordre-de-remplacer.md. Test : `tests/unit/v2-ordre-de-remplacer.test.js`.
@@ -5059,8 +5063,25 @@ Maquette validée (écran 3). La carte de l'ouverture du bloc n'a plus de cases 
 
 ## Delta du 19/12/2026 — la force affichée est ce que tu fais d'ordinaire (Q49 C)
 
+`Modele.recordsDeLExercice` rend `ordinaire` en plus de `force` : le milieu de la meilleure projection (Epley, 3 à 10 reps) de chacune des 3 dernières séances du périmètre ; absent sous 3 séances, pour un plancher ou un max mesuré, ou quand il est à moins de 1 kg du meilleur jour. La fiche l'affiche en tête (« ce que tu fais d'ordinaire ») avec « Ton meilleur jour » dessous ; la tête de la courbe lit le même objet. Le coach lit toujours `unRM` (le meilleur point), les records et les médailles aussi. Raison : un max pris sur un seul bon jour gonfle la force (M09, M23). « Ce qui a le plus avancé » ne change pas : il compare la meilleure série d'une période à celle d'une autre, à reps égales ; le biais « bon jour » touche les deux côtés (19/12/2026).
+
+
+## Delta du 19/12/2026 — câblage : une seule marge de saut
+
+`MARGE_DOUBLE_SAUT` (0,10) doublait `PRUDENCE.plafondDeSaut` (0,10) : le double saut de Franc et la phrase du saut lisent maintenant `PLAFOND_SAUT`, la même constante. Aucune charge ne change.
 `Modele.recordsDeLExercice` rend `ordinaire` en plus de `force` : le milieu de la meilleure projection (Epley, 3 à 10 reps) de chacune des 3 dernières séances du périmètre ; absent sous 3 séances, pour un plancher ou un max mesuré, ou quand il est à moins de 1 kg du meilleur jour. La fiche l'affiche en tête (« ce que tu fais d'ordinaire ») avec « Ton meilleur jour » dessous ; la tête de la courbe lit le même objet. Le coach lit toujours `unRM` (le meilleur point), les records et les médailles aussi. Raison : un max pris sur un seul bon jour gonfle la force (M09, M23). Reste à faire : « Ce qui a le plus avancé » sur la même base.
 
 ## Delta du 19/12/2026 — « Annuler » après « Revenir à des séries égales »
 
 Une décision ne s'efface jamais en silence (doctrine) : après « Revenir à des séries égales » (carte « Pourquoi ces charges ? »), un toast « Séries égales rétablies. · Annuler » reste 5 secondes (`DELAI_ANNULER_MS`, le même que « Série supprimée »). « Annuler » réécrit la routine telle qu'elle était (`poserRoutineVoulue` avec ses exercices d'avant, copiés avant le geste) et rend leurs reculs aux séries pas faites de la séance (`Seance.seriesEnReculsDeNouveau`, reps d'avant lues AVANT le geste) ; une série faite ou validée entre-temps ne bouge jamais. Les mots (`retabli`, `annuler`) viennent de `Moteur.chargesEstimeesDesReculs`. Aucune règle, aucun invariant. Une seule barre : la carte garde « Oui » / « Garder N séries égales » (le choix tout entier) et le menu ⋯ de l'exercice reste le geste par barre ; la feuille « Choisir les exercices » n'a de sens qu'à partir de 2 barres. Test : `tests/unit/v2-reculs-charges-estimees.test.js`.
+
+## Delta du 19/12/2026 — d'où vient le nombre de séries (« Pourquoi »)
+
+Décision d'Aurélien (19/12, « tant que c'est expliqué dans Pourquoi, c'est bon ») : le nombre de séries de travail d'un exercice vient de la routine, jamais du coach, et le « Pourquoi » le dit, comme il dit la zone (193-3). UNE fonction, `Moteur.pourquoiSeries({ deRoutine, routine, seance, plus, moins, allegee })`, lue par `planDeSeance` (`x.pourquoi.series`, `x.series`, rédigée sous capture, I26) et posée par la feuille après la ligne de la zone. Des FAITS, aucun calcul de plus : la routine = `seriesRoutine` figé avec la consigne (reculs exclus), la séance = les lignes de travail du plan, `deRoutine` = `routine_exercise_id` de la ligne d'exercice (un remplaçant ou un exercice ajouté n'en a pas).
+
+- `Ta routine compte N séries pour cet exercice.` quand la séance suit la routine.
+- Plus de lignes que la routine : « la série de plus que tu as acceptée en fait N » si une série de plus est en cours, sinon « tu en as ajouté une / K dans la séance ».
+- Moins de lignes : « la semaine allégée en garde N », « tu as choisi une série de moins jusqu'à la fin de ta sèche : N », sinon « tu en as retiré … dans la séance ».
+- Hors routine : « Cet exercice n'est pas dans ta routine : ta séance compte N séries de travail. »
+
+Aucun invariant de plus (I26 relit les chiffres : la règle `series` de `sourcesDeLExercice` porte la séance, la routine et l'écart). Aucune consigne, aucune charge ne change. Test : `tests/unit/v2-pourquoi-series.test.js`.

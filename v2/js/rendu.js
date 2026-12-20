@@ -6317,6 +6317,8 @@
     if (p.nonLues) cible.appendChild(el('p', 'pq-p pq-non-lues', p.nonLues));
     // 193-3 — la zone vient de la routine : la première ligne, avant le détail de la zone.
     if (p.plan) cible.appendChild(el('p', 'pq-p', p.plan));
+    // 19/12/2026 — d'où vient le nombre de séries (la routine, une série de plus ou de moins, des séries ajoutées) : du plan, aucun texte composé ici.
+    if (p.series) cible.appendChild(el('p', 'pq-p pq-series', p.series));
     // 253 (X2) — la veille d'une activité dure : « Plan : 152,5 kg × 5. Aujourd'hui : 145 kg × 5, 2 en réserve : tu as noté football hier. »
     if (p.veille) cible.appendChild(el('p', 'pq-p pq-veille', p.veille));
     ['zone', 'palier', 'etat'].forEach(function (k) {

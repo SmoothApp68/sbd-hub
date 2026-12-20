@@ -1705,8 +1705,6 @@
 
   // §9.1.2 — jamais au-delà de 30 reps, quelle que soit la route qui y mène.
   var PLAFOND_CIBLE = 30;
-  // §9.8 — le double saut de Franc ne dépasse pas 10 % de la charge (marge de la seconde charge et du repli d'une phrase ; le plafond d'un saut de plusieurs crans est `PRUDENCE.plafondDeSaut`).
-  var MARGE_DOUBLE_SAUT = 0.10;
   // §9.8 — « le haut dépassé de 3 reps » : l'une des deux preuves.
   var PREUVE_DEPASSEMENT = 3;
   // 186 — les crans d'un dépassement : Normal, deux crans dès 6 reps ou 50 % au-dessus du haut ; le plafond d'un saut de plusieurs crans.
@@ -4325,7 +4323,7 @@
       }
       if (retenue === null) {
         var suivant = nombre(e.cranSuivant);
-        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier * (1 + MARGE_DOUBLE_SAUT))) {
+        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier * (1 + PLAFOND_SAUT))) {
           retenue = { charge: suivant, source: 'preconisation' };
         }
       }
@@ -6662,7 +6660,7 @@
               : 'Tu avais de la marge') +
             DEUX_POINTS + motCrans(f.crans) + ' sur ' + motDuMateriel(f.materiel) + ', ' + enKg(ecart, regle('ecart')) + ', soit ' +
             nombreFr(pourcent, regle('ecart.pourcent')) + INSECABLE + '% de plus, ' +
-            'dans la limite de ' + nombreFr(Math.round((f.plafond || MARGE_DOUBLE_SAUT) * 100), regle('constante')) + INSECABLE + '%.';
+            'dans la limite de ' + nombreFr(Math.round((f.plafond || PLAFOND_SAUT) * 100), regle('constante')) + INSECABLE + '%.';
         }
         // 191 — la prudence de montée a ralenti ce saut : une phrase, un fait.
         if (f.prudence && phrasePrudence(f.prudence.quoi, f.prudence.raison)) dit += ' ' + phrasePrudence(f.prudence.quoi, f.prudence.raison);
@@ -9167,7 +9165,7 @@
     var t = liste + ' sont plus bas que les ' + nombreFr(FATIGUE_SEMAINES, regle('constante')) + ' semaines d’avant' + DEUX_POINTS +
       MOINS + nombreFr(moyenne, regle('fatigue.moyenne')) + ' % en moyenne' + (reserve ? ', à réserve égale' : '') + '.';
     if (poids) {
-      t += ' Pendant ce temps, ton poids est passé de ' + nombreFr(poids.avant, regle('fatigue.poids')) + ' à ' +
+      t += ' Sur les mêmes semaines, ton poids est passé de ' + nombreFr(poids.avant, regle('fatigue.poids')) + ' à ' +
         nombreFr(poids.apres, regle('fatigue.poids')) + ' kg.';
     }
     return t;
@@ -14137,6 +14135,35 @@
     return tete + ' Pas encore de séance en ' + z.libelle + ' : je pars de ta dernière séance, avec le report de zone que tu connais, une seule fois. ' +
       'Ensuite, ton historique ' + z.libelle + '.';
   }
+  // 19/12/2026 (décision d'Aurélien, « Pourquoi » dit d'où vient le nombre de séries) — LA LIGNE « SÉRIES » du « Pourquoi » : le nombre de
+  // séries de travail d'un exercice vient de la routine, jamais du coach ; la ligne le dit, et dit ce qui l'écarte de la routine (une série
+  // de plus acceptée, une série de moins en sèche, la semaine allégée, ou les séries que la personne a ajoutées ou retirées). Des FAITS,
+  // aucun chiffre calculé ici : `f` = `{ deRoutine, routine, seance, plus, moins, allegee }` (lus par le plan, jamais devinés).
+  //   deRoutine  la ligne d'exercice vient de la routine (`routine_exercise_id`) ; faux : ajouté ou remplacé dans la séance
+  //   routine    les séries de travail de la routine, figées avec la consigne (`seriesRoutine`, reculs exclus)
+  //   seance     les séries de travail de la séance (reculs exclus)
+  function pourquoiSeries(f) {
+    var o = f || {};
+    var n = nombre(o.seance);
+    if (n === null || n < 1) return null;
+    var s = function (k, c) { return nombreFr(k, regle(c || 'series')) + (k > 1 ? ' séries' : ' série'); };
+    if (o.deRoutine !== true) {
+      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + ' de travail.';
+    }
+    var r = nombre(o.routine);
+    if (r === null || r < 1) return null;
+    var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice';
+    if (o.allegee === true && n < r) return tete + '\u00a0; la semaine allégée en garde ' + nombreFr(n, regle('series')) + '.';
+    if (o.moins === true && n < r) return tete + '\u00a0; tu as choisi une série de moins jusqu\u2019à la fin de ta sèche\u00a0: ' + nombreFr(n, regle('series')) + '.';
+    if (n === r) return tete + '.';
+    if (n > r) {
+      if (o.plus === true) return tete + '\u00a0; la série de plus que tu as acceptée en fait ' + nombreFr(n, regle('series')) + '.';
+      var k = n - r;
+      return tete + '\u00a0; tu en as ajouté ' + (k === 1 ? 'une' : nombreFr(k, regle('series'))) + ' dans la séance.';
+    }
+    var m = r - n;
+    return tete + '\u00a0; tu en as retiré ' + (m === 1 ? 'une' : nombreFr(m, regle('series'))) + ' dans la séance.';
+  }
   // ── MOTEUR §9.54 — CE QUE LE COACH N'A PAS LU (27/11/2026, décision n° 49 du fondateur) ───────────────────────────────────
   // « Quand le coach ne lit pas la dernière séance d'un exercice, il le dit dans « Pourquoi ? ». » UNE SEULE FONCTION (`seancesNonLues`)
   // rend les séances plus récentes que celle que la consigne lit (`fondement.date`) et avant `avant`, avec LA raison de chacune ; UNE SEULE
@@ -15802,6 +15829,7 @@
     zoneRetenue: zoneRetenue,
     sousHistoireDeZone: sousHistoireDeZone,
     pourquoiPlan: pourquoiPlan,
+    pourquoiSeries: pourquoiSeries,
     pourquoiNonLues: pourquoiNonLues,
     zonesDeLaSeanceDePlan: zonesDeLaSeanceDePlan,
     ZONE_PERIMEE_JOURS: ZONE_PERIMEE_JOURS,

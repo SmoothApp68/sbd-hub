@@ -442,7 +442,8 @@ describe('51-1 ter — « J’ai peu de temps » se tait pendant une semaine all
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] })
     };
     vm.createContext(ctx);
-    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => [];
+    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
     return ctx;
   }
   const sp = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
@@ -504,6 +505,7 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       avantDeCommencer: (commencer) => commencer()
     };
     vm.createContext(ctx);
+    ctx.chauffesPrevuesDeLaRoutine = () => [];
     ['demarrerSeance', 'creerSeance', 'nombreDeSeriesDeTravail', 'routineAFiger'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
     vm.runInContext('var Modele = THModele;', Object.assign(ctx, { THModele: Modele }));
     const complet = M.structureDeRoutine(ROUTINE.exercices, CATALOGUE);
@@ -538,7 +540,8 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
     };
     ctx.demarrerSeance = (r, rac) => { ctx.demarre = { r, rac }; };
     vm.createContext(ctx);
-    ['montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => [];
+    ['structureDeLaRoutine', 'montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
     return ctx;
   }
 
@@ -589,7 +592,8 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] })
     };
     vm.createContext(ctx);
-    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => [];
+    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
     ctx.r = ROUTINE;
     const t = vm.runInContext('tempsDeLaRoutine(r)', ctx);
     const attendu = M.texteDureeEstimee(M.dureeEstimee(M.structureDeRoutine(servie().routine.exercices, CATALOGUE)));

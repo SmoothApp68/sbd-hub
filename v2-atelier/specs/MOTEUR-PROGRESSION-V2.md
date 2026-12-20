@@ -5085,3 +5085,12 @@ Décision d'Aurélien (19/12, « tant que c'est expliqué dans Pourquoi, c'est b
 - Hors routine : « Cet exercice n'est pas dans ta routine : ta séance compte N séries de travail. »
 
 Aucun invariant de plus (I26 relit les chiffres : la règle `series` de `sourcesDeLExercice` porte la séance, la routine et l'écart). Aucune consigne, aucune charge ne change. Test : `tests/unit/v2-pourquoi-series.test.js`.
+
+## Delta du 20/12/2026 — la durée avec les chauffes
+
+Décision d'Aurélien : une seule règle d'échauffement ; le coach propose les temps de chauffe, s'adapte en séance, et une séance plus courte (45 min) baisse les chauffes. Cause du chiffre trop bas : la structure d'une routine ne portait que les chauffes ÉCRITES ; un programme du coach écrit ses lignes sans chauffe et il les pose à la séance (3 à 7 min de plus par exercice, T03).
+
+- `structureDeRoutine(exercices, index, prevues)` : `prevues[i]` (rang de la ligne) est le nombre de marches que le plan posera ; il ne vaut que pour une ligne sans chauffe écrite. `dureeExercice` n'a pas changé.
+- `prevues` vient du plan d'une séance d'aperçu de la routine (`planDeSeance`, `x.proposition.programme`) : la même `propositionDeChauffes`, avec le max estimé, les « Non merci » et le programme du coach lus (`rejeuEnCours.apercu`) ; jamais une règle recopiée. Mémoïsé sur la routine et les séances.
+- Lu par la durée de l'accueil, la carte « peu de temps » et le raccourci. Pas encore : le brouillon de l'éditeur, `equilibres.js`, `generateur.js`.
+- « Peu de temps » : au démarrage de la séance raccourcie le plan applique déjà la règle (une marche de moins) ; le chiffre de la carte avant le choix reste celui de la routine complète.

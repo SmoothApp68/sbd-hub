@@ -138,7 +138,8 @@ describe('§9.18 — app.js, rejoué', () => {
       journal
     };
     vm.createContext(ctx);
-    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'tempsDeLaRoutine', 'peuDeTempsVus', 'peuDeTempsDejaVu',
+    ctx.chauffesPrevuesDeLaRoutine = () => [];
+    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine', 'peuDeTempsVus', 'peuDeTempsDejaVu',
       'marquerPeuDeTempsVu', 'ouvrirPeuDeTempsDOffice'].forEach((n) => vm.runInContext(extraire(n), ctx));
     vm.runInContext("var CLE_PEU_DE_TEMPS_VU = 'th-v2-peu-de-temps-vu-';", ctx);
     ctx.appel = (code) => vm.runInContext(code, ctx);

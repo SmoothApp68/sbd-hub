@@ -148,7 +148,8 @@ describe('51-1 — la durée estimée : la routine, la feuille et la carte disen
     // 99 — la semaine qui déraille n'ajoute rien ici.
     avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] }) };
   vm.createContext(ctx);
-  ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => [];
+  ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(n), ctx));
 
   test('la carte de la routine (et l’aide de la feuille) disent l’estimation du moteur sur la même structure', () => {
     const attendu = M.texteDureeEstimee(M.dureeEstimee(M.structureDeRoutine(ROUTINE.exercices, CAT)));

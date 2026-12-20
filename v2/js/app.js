@@ -3314,11 +3314,20 @@
     if (ecranCourant === 'amis') dessinerAmis();
   }
 
+  // Quitter la page d'invitation : le questionnaire s'il est dû (un compte neuf), sinon le fil.
+  function sortirDeLInvitation() {
+    oublierInvitationEnAttente();
+    invitation = null;
+    if (ouvrirQuestionnaireSiDu()) return;
+    allerA(Routeur.FIL, {}, true);
+    rendreFil();
+  }
+
   function vueInvitation() {
     if (!invitation || invitation.etat === 'charge' || invitation.etat === 'erreur') {
       return { etat: invitation ? invitation.etat : 'charge', message: invitation && invitation.message };
     }
-    var ouvrir = function () { oublierInvitationEnAttente(); allerA(Routeur.FIL, {}); rendreFil(); };
+    var ouvrir = sortirDeLInvitation;
     return { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, fait: invitation.fait || null, erreur: invitation.erreur || null,
       surOuvrirLeFil: ouvrir, surPlusTard: ouvrir,
       surSuivre: async function () {
@@ -19467,7 +19476,11 @@
     // quand même face à une autre ouverte, la vidange résout le conflit.
     verificationSeance = resoudreSeanceEnCoursDistante().catch(function () {});
 
-    if (ouvrirQuestionnaireSiDu()) { /* l'écran est posé : rien d'autre à rendre */ }
+    // Un lien d'invitation ouvert avant l'inscription : c'est la raison de la venue, elle passe AVANT le questionnaire (une
+    // seule entrée pour tous les chemins : inscription, connexion, code reçu). Elle rend la main par `sortirDeLInvitation`.
+    var attenteInvitation = invitationEnAttente();
+    if (attenteInvitation && !seance) { allerA(Routeur.INVITATION, { jeton: attenteInvitation }, true); rendreInvitation(attenteInvitation); }
+    else if (ouvrirQuestionnaireSiDu()) { /* l'écran est posé : rien d'autre à rendre */ }
     else if (seance || local.seances.length) rendreRoute(routeInitiale);
     else { montrer('liste', Routeur.RACINE); Rendu.message($('liste-seances'), 'Première synchronisation…'); }
 
@@ -20162,6 +20175,8 @@
   // jamais été rempli, il ne s'est pas encore ouvert ici — et rien n'est en cours.
   function ouvrirQuestionnaireSiDu() {
     if (questionnaire || !userId()) return false;
+    // La page d'invitation tient l'écran jusqu'à ce que la personne l'ait quittée (`sortirDeLInvitation`).
+    if (ecranCourant === 'invitation' && invitation) return false;
     if (seance || voileOuvert) return false;
     // 70 — la feuille du mot de passe d'un lien de récupération passe d'abord.
     if (recuperation) return false;
@@ -23233,10 +23248,6 @@
       try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
     }
     if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
-    if (sessionActive && cible.vue !== Routeur.INVITATION && cible.vue !== Routeur.CONNEXION && cible.vue !== Routeur.INSCRIPTION) {
-      var attente = invitationEnAttente();
-      if (attente) { allerA(Routeur.INVITATION, { jeton: attente }, true); return rendreInvitation(attente); }
-    }
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
     if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }

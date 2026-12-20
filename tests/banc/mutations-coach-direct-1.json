@@ -1,0 +1,5 @@
+[
+  {"nom": "cd1-echecs-avant-ignore", "fichier": "v2/js/moteur.js", "ancien": "&& echecsAvant === 0 && c.superset", "nouveau": "&& c.superset", "banc": "aucun", "unitaires": ["tests/unit/v2-echec-repos-cran.test.js"]},
+  {"nom": "cd1-superset-devine-le-repos", "fichier": "v2/js/moteur.js", "ancien": "echecsAvant === 0 && c.superset !== true && reposCourtDe(c)", "nouveau": "echecsAvant === 0 && reposCourtDe(c)", "banc": "aucun", "unitaires": ["tests/unit/v2-echec-repos-cran.test.js"]},
+  {"nom": "cd1-levier-repos-sans-L", "fichier": "v2/js/moteur.js", "ancien": "lettre === 'D' || lettre === 'L') && c.peuDeTemps", "nouveau": "lettre === 'D') && c.peuDeTemps", "banc": "aucun", "unitaires": ["tests/unit/v2-echec-repos-cran.test.js"]}
+]

@@ -960,6 +960,18 @@
   var BARRES_DE_CE_QUE_JE_SAIS = Object.freeze([BARRES[1], BARRES[0], BARRES[2], BARRES[3]]);
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
+  // La forme LONGUE du nom (« soulevé de terre ») : les écrans qui ont la place (le parcours, les courbes) ; la courte reste `NOM_DE_BARRE`.
+  // Les deux tables se lisent par `nomDeBarre(slug, 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
+  var NOM_LONG_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
+                                          souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'militaire' });
+  function nomDeBarre(slug, forme, majuscule) {
+    var t = (forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
+    if (!t) return null;
+    return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+  // Les TROIS grandes barres du niveau d'entraînement (le militaire n'en est pas) : la clé courte que lisent `faits.faitsDuNiveau` et le plateau
+  // du profil, et la barre qu'elle désigne. UNE table (20/12/2026) : le profil ne recopie plus ni les clés ni les noms.
+  var BARRES_DU_NIVEAU = Object.freeze({ squat: BARRES[0], couche: BARRES[1], souleve: BARRES[2] });
   var JOURS_NOMMES = 6;
 
   function jourLocal(iso) {
@@ -4470,7 +4482,7 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE,
+    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, BARRES_DU_NIVEAU: BARRES_DU_NIVEAU, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,

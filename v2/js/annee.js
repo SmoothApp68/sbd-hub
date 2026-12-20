@@ -41,8 +41,7 @@
     var t = M().libelleDeBande(cle);
     return cle === 'lourdes' ? t : cle === 'longues' ? t.replace(' et plus', ' reps et plus') : t + ' reps';
   }
-  var COURT = { squat_barre: 'Squat', developpe_couche_barre: 'Couché', souleve_de_terre_barre: 'Soulevé',
-                developpe_militaire_barre: 'Militaire' };
+  // Le nom court d'une barre : `Modele.nomDeBarre` (une seule table), jamais recopié ici.
   // Un texte : des morceaux, `[texte, gras]`.
   function g(t) { return [t, true]; }
 
@@ -292,7 +291,7 @@
                  txt: ['au ' + tete.nom + '.' + (tete.vie ? ' La plus lourde de ta vie.' : '')],
                  lignes: autres.map(ligneBarre), total: total,
                  pdc: pdc.length ? pdc.map(function (l) {
-                   return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: COURT[l.slug] || l.nom };
+                   return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: M().nomDeBarre(l.slug, 'court', true) || l.nom };
                  }) : null });
     }
     // Les ors : gagnés dans l'année, et ceux qui sont encore en titre à la fin (`faits.orsDeLaPeriode`).

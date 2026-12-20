@@ -66,3 +66,35 @@ describe('des chiffres lus sur leurs constantes', () => {
     });
   });
 });
+
+// ── PR 2 : les mots et les tables suivent leur source ──────────────────────────────────────────────────────────────
+describe('PR 2 — un seul nom par barre, une seule liste de tranches', () => {
+  test('Modele.nomDeBarre : court, long, majuscule', () => {
+    expect(Modele.nomDeBarre('souleve_de_terre_barre', 'court')).toBe('soulevé');
+    expect(Modele.nomDeBarre('souleve_de_terre_barre', 'long', true)).toBe('Soulevé de terre');
+    expect(Modele.nomDeBarre('developpe_couche_barre', 'court', true)).toBe('Couché');
+    expect(Modele.nomDeBarre('inconnu', 'court')).toBeNull();
+  });
+  test('les grandes barres du niveau sont des barres connues, et aucun écran ne recopie leurs noms', () => {
+    Object.keys(Modele.BARRES_DU_NIVEAU).forEach((k) => expect(Modele.BARRES).toContain(Modele.BARRES_DU_NIVEAU[k]));
+    expect(lire('annee.js')).not.toMatch(/Soulevé',\s*\n?\s*developpe_militaire_barre/);
+    expect(lire('rendu.js')).not.toMatch(/NOMS_DES_GRANDS\s*=/);
+    expect(lire('profil.js')).not.toMatch(/NOM_BARRE_PLATEAU\s*=/);
+  });
+  test('les tables par ancienneté n’ont que des clés de la liste du profil', () => {
+    const Profil = require('../../v2/js/profil.js');
+    const Moteur = require('../../v2/js/moteur.js');
+    const Objectif = require('../../v2/js/objectif.js');
+    const cles = Profil.ANCIENNETES.map((a) => a.cle);
+    Object.keys(Moteur.FENETRES_DE_STAGNATION).forEach((k) => expect(cles).toContain(k));
+    Object.keys(Objectif.PLAFONDS).forEach((k) => expect(cles).toContain(k));
+    expect(Object.keys(Moteur.FENETRES_DE_STAGNATION).sort()).toEqual(cles.slice().sort());
+    expect(Object.keys(Objectif.PLAFONDS).sort()).toEqual(cles.slice().sort());
+  });
+  test('l’âge de la prudence se lit sur PRUDENCE.agePlafondBas dans les textes', () => {
+    const Moteur = require('../../v2/js/moteur.js');
+    expect(Moteur.PRUDENCE.agePlafondBas).toBe(65);
+    expect(lire('reco.js')).not.toMatch(/'À 65 ans/);
+    expect(lire('generateur.js')).not.toMatch(/avant 65 ans\.'/);
+  });
+});

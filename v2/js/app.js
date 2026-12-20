@@ -20867,7 +20867,7 @@
         titre: objectif ? 'But d’entraînement' : 'Ton temps',
         // 60-2b : ce que le coach fait de la réponse — une phrase pour l'objectif, une
         // sous-ligne par réponse de temps qu'il lit (`Profil.optionsTemps`).
-        aide: objectif ? Profil.AIDE_OBJECTIF : null,
+        aide: objectif ? Profil.aideObjectif() : null,
         pre: brouillonObjectif ? Parler.PHRASE_PRE : null,
         options: options,
         valeur: moinsOuvert ? 'moins' : brouillonObjectif ? brouillonObjectif : valeurProfil(cle),

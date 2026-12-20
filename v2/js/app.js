@@ -23125,7 +23125,7 @@
     // /semaine/… dans la barre d'adresse rejouerait le défaut au rechargement.
     // Un lien d'invitation ouvert sans session ne se perd pas : le jeton attend la connexion (clé d'appareil), puis la page s'ouvre.
     if (cible.redirigeDepuis === Routeur.INVITATION && route.params && route.params.jeton) {
-      try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : le lien se rouvre */ }
+      try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
     }
     if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
     if (sessionActive && cible.vue !== Routeur.INVITATION && cible.vue !== Routeur.CONNEXION && cible.vue !== Routeur.INSCRIPTION) {

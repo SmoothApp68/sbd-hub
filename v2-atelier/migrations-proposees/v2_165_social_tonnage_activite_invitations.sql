@@ -175,36 +175,36 @@ END $f$;
 REVOKE ALL ON FUNCTION public.invitation_creer() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.invitation_creer() TO authenticated;
 
-CREATE FUNCTION public.invitation_revoquer(p_jeton text) RETURNS void
+CREATE FUNCTION public.invitation_revoquer(p_code text) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $f$
-  UPDATE invitations SET revoque = true WHERE jeton = p_jeton AND auteur = auth.uid() AND utilise_par IS NULL $f$;
+  UPDATE invitations SET revoque = true WHERE jeton = p_code AND auteur = auth.uid() AND utilise_par IS NULL $f$;
 REVOKE ALL ON FUNCTION public.invitation_revoquer(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.invitation_revoquer(text) TO authenticated;
 
 -- Ce que l'invité voit avant de répondre : le pseudo de l'invitant, et si le lien est encore bon. Rien d'autre.
-CREATE FUNCTION public.invitation_lire(p_jeton text) RETURNS TABLE(pseudo text, valide boolean)
+CREATE FUNCTION public.invitation_lire(p_code text) RETURNS TABLE(pseudo text, valide boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $f$
   SELECT p.username,
     (NOT i.revoque AND i.utilise_par IS NULL AND i.expire_le > now() AND p.deleted_at IS NULL
        AND i.auteur <> auth.uid() AND NOT social_bloque(auth.uid(), i.auteur))
-  FROM invitations i JOIN profiles p ON p.id = i.auteur WHERE i.jeton = p_jeton $f$;
+  FROM invitations i JOIN profiles p ON p.id = i.auteur WHERE i.jeton = p_code $f$;
 REVOKE ALL ON FUNCTION public.invitation_lire(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.invitation_lire(text) TO authenticated;
 
 -- Utiliser le lien = demander à suivre l'invitant (le déclencheur `abonnements_avant_ajout` décide : accepté si le compte est
 -- public, sinon une demande). Le lien est brûlé. Rend le statut (`accepte` | `demande`), NULL si le lien n'est plus bon.
-CREATE FUNCTION public.invitation_utiliser(p_jeton text) RETURNS text
+CREATE FUNCTION public.invitation_utiliser(p_code text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
 DECLARE moi uuid := auth.uid(); inv invitations%ROWTYPE; st text;
 BEGIN
   IF moi IS NULL THEN RAISE EXCEPTION 'non_connecte'; END IF;
-  SELECT * INTO inv FROM invitations WHERE jeton = p_jeton FOR UPDATE;
+  SELECT * INTO inv FROM invitations WHERE jeton = p_code FOR UPDATE;
   IF NOT FOUND OR inv.revoque OR inv.utilise_par IS NOT NULL OR inv.expire_le <= now() OR inv.auteur = moi
      OR social_bloque(moi, inv.auteur) THEN RETURN NULL; END IF;
   IF NOT EXISTS (SELECT 1 FROM abonnements WHERE suiveur = moi AND suivi = inv.auteur) THEN
     INSERT INTO abonnements (suiveur, suivi, statut) VALUES (moi, inv.auteur, 'demande');
   END IF;
-  UPDATE invitations SET utilise_par = moi, utilise_le = now() WHERE jeton = p_jeton;
+  UPDATE invitations SET utilise_par = moi, utilise_le = now() WHERE jeton = p_code;
   SELECT statut INTO st FROM abonnements WHERE suiveur = moi AND suivi = inv.auteur;
   RETURN st;
 END $f$;

@@ -1332,17 +1332,17 @@
     return r.data;
   }
   async function invitationRevoquer(jeton) {
-    var r = await client().rpc('invitation_revoquer', { p_jeton: jeton });
+    var r = await client().rpc('invitation_revoquer', { p_code: jeton });
     if (r.error) throw r.error;
   }
   // Ce que l'invité voit avant de répondre : le pseudo de l'invitant et si le lien est encore bon (`null` : lien inconnu).
   async function invitationLire(jeton) {
-    var l = (await rpc('invitation_lire', { p_jeton: jeton })) || [];
+    var l = (await rpc('invitation_lire', { p_code: jeton })) || [];
     return l.length ? { pseudo: l[0].pseudo, valide: !!l[0].valide } : null;
   }
   // Utiliser le lien = demander à suivre l'invitant ; rend le statut (`accepte` | `demande`), `null` si le lien n'est plus bon.
   async function invitationUtiliser(jeton) {
-    var r = await client().rpc('invitation_utiliser', { p_jeton: jeton });
+    var r = await client().rpc('invitation_utiliser', { p_code: jeton });
     if (r.error) throw r.error;
     return r.data || null;
   }
@@ -1572,7 +1572,7 @@
   // visibles (v2_165 : `tonnage_seance`). Jamais le vrai poids. La colonne absente (migration pas lancée) : on ne dit rien.
   async function publierPoidsFlou(moi, kg) {
     var r = await client().from('profiles').update({ poids_flou_kg: kg }).eq('id', moi);
-    if (r.error && r.error.code !== 'PGRST204' && r.error.code !== '42703') throw r.error;
+    if (r.error && CODES_COLONNE_ABSENTE.indexOf(r.error.code) < 0) throw r.error;
     return !r.error;
   }
   function bloquer(moi, autre) { return ecrire(client().from('blocages').insert({ bloqueur: moi, bloque: autre })); }

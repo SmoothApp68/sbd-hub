@@ -1878,7 +1878,7 @@
       winter: carteWinterArc(),
       exercices: sommaireExercices(function (slug) { afficherExercice(slug); },
         // 173 — « Tous mes exercices » : la même destination que la porte du Profil.
-        function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); })
+        function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); })
     });
   }
 
@@ -21392,7 +21392,7 @@
           { titre: 'MES EXERCICES', lignes: [
             { libelle: 'Tous mes exercices', sansValeur: true,
               sous: exos.total + ' au catalogue · ' + exos.faits + ' déjà faits',
-              surChoix: function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); } }
+              surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } }
           ] }
         ]),
         dansLeGroupe('Moi', [
@@ -22326,6 +22326,8 @@
   // `faits.compterExercices`) : le module des faits, avec leur balayage gardé
   // et leur oubli explicite (`faits.oublierDates`).
 
+  var filtreMesExos = 'faits';   // « Faits » ou « Tous » : un réglage de la vue, jamais écrit
+
   function rendreMesExercices() {
     montrer('exercices', Routeur.EXERCICES);
     var dates = faits.datesDesExercices(corpus());
@@ -22359,13 +22361,37 @@
 
     var nbFaits = 0;
     lignes.forEach(function (l) { if (l.quandISO) nbFaits++; });
-    $('compte-mes-exos').textContent = lignes.length + ' exercice' +
-      (lignes.length > 1 ? 's' : '') + ' · ' + nbFaits + ' déjà fait' +
-      (nbFaits > 1 ? 's' : '');
+
+    // 20/12/2026 (revue de l'app, A34) — le titre dit « mes exercices » mais la liste était le catalogue entier (870) :
+    // « Faits » d'abord, « Tous » en un geste. Une recherche tapée cherche TOUJOURS dans le catalogue (on cherche
+    // souvent ce qu'on n'a jamais fait) ; sans exercice fait, la liste ne peut montrer que « Tous ».
+    var filtre = (filtreMesExos === 'tous' || !nbFaits) ? 'tous' : 'faits';
+    var affichees = (recherche || filtre === 'tous')
+      ? lignes
+      : lignes.filter(function (l) { return !!l.quandISO; });
+
+    var barre = $('filtre-mes-exos');
+    barre.hidden = !nbFaits;
+    barre.textContent = '';
+    [['faits', 'Faits'], ['tous', 'Tous']].forEach(function (o) {
+      var b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'sous-onglet' + (!recherche && filtre === o[0] ? ' actif' : '');
+      b.textContent = o[1];
+      b.addEventListener('click', function () {
+        filtreMesExos = o[0];
+        rendreMesExercices();
+      });
+      barre.appendChild(b);
+    });
+
+    $('compte-mes-exos').textContent = affichees.length + ' exercice' +
+      (affichees.length > 1 ? 's' : '') + (filtre === 'tous' || recherche
+        ? ' · ' + nbFaits + ' déjà fait' + (nbFaits > 1 ? 's' : '') : '');
 
     Rendu.rendreMesExercices($('liste-mes-exos'), {
       recherche: recherche,
-      exercices: lignes.map(function (l) {
+      exercices: affichees.map(function (l) {
         return { slug: l.slug, nom: l.nom, jamais: !l.quandISO,
           quand: l.quandISO ? Rendu.jour(new Date(l.quandISO)) : 'jamais fait' };
       }),

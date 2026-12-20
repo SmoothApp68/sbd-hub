@@ -2540,6 +2540,9 @@ const NOTIONS = [
   { notion: 'l’ancien or d’un exercice (« détrôné par 170 kg le 12 oct. »)', pr: 'correctif 11/12/2026',
     module: 'faits.js', fonction: 'ancienOrDeLExercice', lecteurs: ['app.js'],
     raison: 'la fiche dit la dernière fois que la charge la plus lourde a été battue, lue sur `recordsCalcules` (la règle de la médaille) ; aucun second calcul.' },
+  { notion: 'le seuil de stagnation d’un exercice (le pas du compteur)', pr: 'correctif 20/12/2026',
+    module: 'moteur.js', fonction: 'pasDuCompteur', lecteurs: ['plan.js', 'app.js'],
+    raison: 'le plan le lit pour chaque déclencheur ; la piste du blocage (accueil) pose sa question au MÊME seuil, jamais à un autre (app.js, `pisteDuJour`).' },
 ];
 
 // ── 58-1 — UN FAIT NE SE DÉCLARE QUE DANS `faits.js` ─────────────────────────

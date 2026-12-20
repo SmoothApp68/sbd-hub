@@ -39,7 +39,11 @@
     leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere'],
     quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up'],
     goblet: ['squat_goblet_haltere', 'squat_goblet_kettlebell'],   // 16/12/2026 : le squat goblet du débutant (jamais squat_haltere), à côté de la presse
-    mollets: ['extension_mollets_debout_machine', 'extension_mollets_assis', 'extension_mollets_debout_poids_du_corps'],   // PR 4d : le candidat sans matériel manquait (jamais choisi, d'où des programmes sans mollets)
+    // M01b (20/12/2026) : les mollets DEBOUT d'abord (genou tendu : les gastrocnémiens, la partie haute et bombée, ne grossissent presque pas assis, Kinoshita 2023), l'assis en dernier ;
+    // il n'a plus qu'un rôle de repli (`mollets_repli`, voir `MOTIFS_DU_GROUPE`).
+    mollets: ['extension_mollets_debout_machine', 'presse_mollets_machine', 'extension_mollets_debout_machine_smith', 'extension_mollets_debout_haltere', 'extension_mollets_debout_barre',
+              'extension_mollets_debout_poids_du_corps', 'extension_mollets_assis'],   // PR 4d : le candidat sans matériel manquait (jamais choisi, d'où des programmes sans mollets)
+    mollets_repli: ['extension_mollets_assis'],
     abdos: ['releve_de_genoux_suspendu', 'crunch_poulie', 'crunch'],
     couche: ['developpe_couche_barre', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
     incline: ['developpe_couche_incline_haltere', 'developpe_couche_incline_barre', 'chest_press_incline_machine',
@@ -164,11 +168,20 @@
   // l'extension de jambes (séance C, même nombre d'exercices). À 2 jours il n'a pas de place (squat et presse y sont déjà) ; à 4 jours il n'en a pas
   // non plus (essayé : avec le hack squat il est le même mouvement, I311, et ailleurs il pousse les quadriceps ou les ischios au-delà de ce que 5 exercices
   // portent) ; à 5-6 jours, 4 exercices. Rossi 2018, seule étude lue [K].
-  function gabaritDuDebutant(jours) {
+  // M01b (20/12/2026, Q1 : OUI d'Aurélien) : à 2 séances le débutant n'a AUCUN exercice direct pour l'arrière du bras (le plafond de 6 exercices bloque
+  // tout ajout) ; la place « abdos » de la séance A devient « triceps » (l'extension au-dessus de la tête, Maeo 2023), sauf si la zone des abdominaux est
+  // en priorité (lue sur `Semaine.zoneDuMuscle`, jamais un nom recopié). Les autres nombres de séances ne changent pas.
+  function gabaritDuDebutant(jours, priorites) {
     var n = bornerJours(jours);
     if (GABARITS_DEBUTANT[n]) return GABARITS_DEBUTANT[n];
-    return GABARITS[n].map(function (rt) {
-      return [rt[0], rt[1].map(function (pl) { return pl[0] === 'quad_iso' ? ['goblet', 'S'] : pl; })];
+    var zoneAbdos = racine.THSemaine.zoneDuMuscle('abdominaux');
+    var abdosPrioritaires = !!zoneAbdos && contient(liste(priorites), zoneAbdos.cle);
+    var echange = n === 2 && !abdosPrioritaires;
+    return GABARITS[n].map(function (rt, i) {
+      return [rt[0], rt[1].map(function (pl) {
+        if (pl[0] === 'quad_iso') return ['goblet', 'S'];
+        return echange && i === 0 && pl[0] === 'abdos' ? ['triceps', 'I'] : pl;
+      })];
     });
   }
 
@@ -749,7 +762,7 @@
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var debutant = racine.THProfil.estDebutant(p);
     var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
-    if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours);
+    if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours, p.priorites);
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
     var echelle = echelleDuDebutant(catalogue, p);
     // 193-2 — les places liées (la même barre, deux zones) : `id` → clé de la place ; une liée prend l'exercice de sa principale.

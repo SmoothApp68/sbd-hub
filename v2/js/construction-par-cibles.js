@@ -36,7 +36,8 @@
     ischio_jambiers:   { muscles: ['ischio_jambiers'],                lo: 6,  hi: 14 },      // 13/12/2026 : haut 16 → 14 (RP, séries directes)
     fessiers:          { muscles: ['fessiers'],                       lo: 6,  hi: 14 },      // 13/12/2026 : plancher 4 → 6 (RP, séries directes) ; le haut reste une HYPOTHÈSE (voir l'en-tête)
     biceps:            { muscles: ['biceps'],                         lo: 8,  hi: 20 },
-    triceps:           { muscles: ['triceps'],                        lo: 6,  hi: 14 },
+    // `direct` : un plancher de séries DIRECTES (le muscle est le principal de la ligne) : la partie biarticulaire oubliée par les développés (le chef long du triceps, Brandão 2020, Maeo 2023) ne grossit que par une isolation ; 4 = deux isolations de 2 séries [K, M01b].
+    triceps:           { muscles: ['triceps'],                        lo: 6,  hi: 14, direct: 4 },
     deltoide_lateral:  { muscles: ['deltoide_lateral'],               lo: 8,  hi: 20 },      // 13/12/2026 : haut 12 → 20 (RP : 16 à 20 en haut de plage, séries directes) ; 2 à 3 fois par semaine
     deltoide_posterieur: { muscles: ['deltoide_posterieur'],          lo: 4,  hi: 12 },      // 0 possible si le dos est travaillé en prises serrées
     mollets:           { muscles: ['mollets'],                        lo: 8,  hi: 16 },
@@ -94,7 +95,7 @@
       var max = Math.min(bande[1], plafond), min = Math.min(bande[0], max);
       // Une priorité vise le HAUT de la plage ; sinon le milieu.
       var cible = prioritaire ? max : demi((min + max) / 2);
-      groupes[g] = { muscles: p.muscles.slice(), min: min, max: max, cible: cible, plafond: plafond, prioritaire: prioritaire };
+      groupes[g] = { muscles: p.muscles.slice(), min: min, max: max, cible: cible, plafond: plafond, prioritaire: prioritaire, direct: p.direct || 0 };
     });
     return { reglage: reglage, plafond: PLAFOND, parSeance: racine.THGenerateur.PAR_SEANCE, groupes: groupes, sansCible: SANS_CIBLE.slice() };
   }
@@ -141,7 +142,7 @@
   var MOTIFS_DU_GROUPE = {
     pectoraux: ['incline', 'ecarte'], dos: ['rowing', 'tirage_vertical'], quadriceps: ['quad_iso', 'presse'],
     ischio_jambiers: ['leg_curl'], fessiers: ['hip_thrust'], biceps: ['curl'], triceps: ['triceps'],
-    deltoide_lateral: ['elev_lat'], deltoide_posterieur: ['arriere'], mollets: ['mollets'], abdominaux: ['abdos']
+    deltoide_lateral: ['elev_lat'], deltoide_posterieur: ['arriere'], mollets: ['mollets', 'mollets_repli'], abdominaux: ['abdos']
   };
 
   var NOMS_DES_GROUPES = { pectoraux: 'pectoraux', dos: 'dos', quadriceps: 'quadriceps', ischio_jambiers: 'ischio-jambiers', fessiers: 'fessiers', biceps: 'biceps',
@@ -169,6 +170,11 @@
       rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l, i) { if (reglable(l)) out.push({ r: r, i: i, l: l, w: poidsDe(l, cat) }); }); });
       return out;
     };
+    // M01b : les séries DIRECTES d'un groupe (ses lignes où il est le muscle principal, poids 1) ; un groupe qui porte un plancher `direct` ne le perd jamais
+    // (`reduit` et `retire` s'arrêtent dessus), ne compte pas « en excès » à ce plancher (son surplus vient des demi-séries des développés), et passe en tête
+    // quand il n'a AUCUNE série directe.
+    var directs = function (g) { var t = 0; rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { if (apport(poidsDe(l, cat), g) >= 1) t += Number(l.series) || 0; }); }); return t; };
+    var sousPlancher = function (w, n) { return noms.some(function (g) { return cibles.groupes[g].direct > 0 && apport(w, g) >= 1 && directs(g) - n < cibles.groupes[g].direct; }); };
     var ajouts = 0, journal = [];   // « pourquoi ce programme » : chaque ajout, retrait et réglage de séries, avec son groupe
     // 4d-2 — LE TEMPS EST UNE CONTRAINTE : budget = `ctx.dureeMin` (60 par défaut) + 10 % ; le repos de chaque ligne est le repos CONSEILLÉ de
     // base (la même source que les routines créées : `Moteur.reposConseilleDeBase`), jamais les 75 s par défaut de `dureeExercice`.
@@ -203,6 +209,7 @@
     function permis(L, delta, vol) {
       var n = Number(L.l.series) + delta;
       if (n < SERIES_MIN || n > serieMax) return false;
+      if (delta < 0 && sousPlancher(L.w, 1)) return false;
       if (delta > 0) {
         var vs = volumeDeLaSeance(rts[L.r], cat);
         if (Object.keys(L.w).some(function (m) { return (vs[m] || 0) + L.w[m] > PS + 1e-9; })) return false;
@@ -245,7 +252,7 @@
         var r = ordre[k], session = {};
         if (debutantLong && liste(rts[r].exercices).length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
         liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, [], e.faits || {}, e.materiel, false, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));
+        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutantLong, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));   // 20/12/2026 : un `[]` resté de l'ancien paramètre « zone à ménager » (retiré le 18/12) décalait tout le reste : l'historique, le muscle étiré et l'échelle n'étaient pas lus
         if (!slug || session[slug] || !cat[slug]) continue;
         // I311 : jamais deux gestes du même mouvement dans une séance (la zone à ménager n'existe plus : décision du 11/12).
         if (racine.THModele.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;
@@ -269,6 +276,7 @@
         if (!reglable(l) || l.prioritaire || Number(l.series) > SERIES_MIN) return;
         var w = poidsDe(l, cat), a = apport(w, g);
         if (a <= 0) return;
+        if (sousPlancher(w, Number(l.series))) return;
         if (noms.some(function (h) { var b = apport(w, h) * Number(l.series); return h !== g && b > 0 && totalDuGroupe(vol, cibles.groupes[h]) - b < cibles.groupes[h].min - (totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 1 ? TOLERANCE_EXCES : 0) - 1e-9; })) return;
         if (!best || a > best.a) best = { r: r, i: i, a: a };
       }); });
@@ -282,7 +290,7 @@
     for (var tour = 0; tour < 400; tour++) {
       memoR = null;
       var vol = volumeDeLaSemaine(rts, cat), lignes = lignesDe(), agi = false;
-      var hauts = noms.filter(function (g) { return totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 0.5 - 1e-9; });
+      var hauts = noms.filter(function (g) { return !(cibles.groupes[g].direct > 0 && directs(g) <= cibles.groupes[g].direct) && totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 0.5 - 1e-9; });
       for (var a = 0; a < hauts.length && !agi; a++) {
         var Lb = meilleure(lignes, hauts[a], -1, vol);
         if (Lb) { note('reduit', Lb.l.exercise_slug, hauts[a], Lb.l.series, Number(Lb.l.series) - 1); Lb.l.series = Number(Lb.l.series) - 1; agi = true; } else if (retirer(hauts[a], vol)) agi = true;
@@ -298,9 +306,11 @@
         else if (ajouter(null, vol, MOTIFS_DU_RAPPORT[sous[q].cle], function (w, slug) { return racine.THEquilibres.classesDe(slug, cat)[cl]; })) agi = true;
       }
       if (agi) continue;
+      var sansDirect = function (g) { return cibles.groupes[g].direct > 0 && directs(g) === 0; };
       var bas = noms.map(function (g) { return { g: g, manque: cibles.groupes[g].cible - totalDuGroupe(vol, cibles.groupes[g]) }; })
-        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return y.manque - x.manque; });
+        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || y.manque - x.manque; });
       for (var b = 0; b < bas.length && !agi; b++) {
+        if (sansDirect(bas[b].g) && totalDuGroupe(vol, cibles.groupes[bas[b].g]) < cibles.groupes[bas[b].g].min - 0.5 && ajouter(bas[b].g, vol)) { agi = true; break; }
         var Lh = meilleure(lignes, bas[b].g, 1, vol);
         if (Lh) { note('monte', Lh.l.exercise_slug, bas[b].g, Lh.l.series, Number(Lh.l.series) + 1); Lh.l.series = Number(Lh.l.series) + 1; agi = true; }
         else if (totalDuGroupe(vol, cibles.groupes[bas[b].g]) < cibles.groupes[bas[b].g].min - 0.5 && ajouter(bas[b].g, vol)) agi = true;

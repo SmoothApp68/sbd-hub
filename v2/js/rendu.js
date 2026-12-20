@@ -2759,7 +2759,7 @@
     // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
     phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
       ? vue.pesees.nombre + ' pesées en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines.'
-      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines. Il en faut ' + racine.THModele.enLettres(vue.pesees.parSemaine, 'f') + ' par semaine : c’est le minimum choisi par l’app.'));
+      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines. Il en faut ' + racine.THModele.enLettres(vue.pesees.parSemaine, 'f') + ' par semaine, ' + racine.THModele.enLettres(vue.pesees.semainesMin) + ' semaines de suite : c’est le minimum choisi par l’app.'));
     cible.appendChild(phase);
 
     // Tous tes exercices.

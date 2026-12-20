@@ -509,7 +509,10 @@ describe('60-4 — le module lit la table du matériel et les zones du radar, il
   test('les zones et leurs libellés sont ceux du radar (`THSemaine.ZONES`), pas une liste à part', () => {
     expect(src).toMatch(/THSemaine\.ZONES/);
     expect(src).toMatch(/THSemaine\.zoneDuMuscle\(/);
-    ['Poitrine', 'Épaules', 'Jambes', 'Tronc'].forEach((l) => expect(src).not.toContain("'" + l + "'"));
+    // La table des NOMS DE SÉANCE par défaut (`NOMS_DE_SEANCE`, « Jambes A ») n'est pas une table de zones : on la retire avant de chercher.
+    const sansNoms = src.replace(/var NOMS_DE_SEANCE = \{[\s\S]*?\n  \};/, '');
+    expect(sansNoms.length).toBeLessThan(src.length);
+    ['Poitrine', 'Épaules', 'Jambes', 'Tronc'].forEach((l) => expect(sansNoms).not.toContain("'" + l + "'"));
     // 66A : les tables de la relecture (QUESTIONNAIRE §5 ter) nomment des muscles — `MUSCLES` (l'ordre de la sèche),
     // `MUSCLES_SUIVIS`, `TIRAGE`. Hors d'elles, aucun nom de muscle : la table des zones reste celle du radar.
     const debut = src.indexOf('var BARRES = '), fin = src.indexOf('var EPS_RELECTURE');

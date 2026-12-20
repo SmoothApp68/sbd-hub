@@ -1939,7 +1939,8 @@
   // libellés des priorités, la phase du profil et le nombre de pesées des huit dernières semaines. Rien n'est écrit.
   // 246 : PESEES_SUFFISANTES n'est pas une seconde tendance — il décide seulement entre deux phrases d'invitation
   // (quand `Poids.tendance` n'existe pas).
-  var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = 4;
+  // Le seuil se LIT sur la règle de la tendance (`Poids.TENDANCE_MIN` semaines × `Poids.PESEES_PAR_SEMAINE` pesées), jamais un 4 posé à côté.
+  var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = Poids.TENDANCE_MIN * Poids.PESEES_PAR_SEMAINE;
   // ⚠️ LE PROFIL ARRIVE APRÈS L'ÉCRAN (trouvé par le banc [P75]). « Ton parcours » lit le sexe (les repères) et les
   // priorités (le levier) : affiché avec le profil du cache (ou sans), la phrase perdait son rapport. On retient ce
   // que l'écran a lu ; quand la ligne arrive et qu'il diffère, le sommaire ou la page se repeint — et seulement
@@ -2500,7 +2501,7 @@
       nomsCourts: Parcours.NOM_COURT,
       priorites: Profil.prioritesDe(profil).filter(function (c) { return libelles[c]; }).map(function (c) { return libelles[c]; }),
       phase: Profil.phraseRappelDePhase(profil) || Profil.LIBELLE_PHASE_VIDE,
-      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE,
+      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE, semainesMin: Poids.TENDANCE_MIN,
                 phraseTendance: Poids.phraseDeTendance(Poids.tendanceDuPoids(local.pesees, new Date())) },
       // 188-1 — « Ta semaine et tes équilibres », en tête.
       equilibres: vueDesEquilibres(),

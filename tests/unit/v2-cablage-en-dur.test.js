@@ -98,3 +98,16 @@ describe('PR 2 — un seul nom par barre, une seule liste de tranches', () => {
     expect(lire('generateur.js')).not.toMatch(/avant 65 ans\.'/);
   });
 });
+
+describe('PR 4 — les noms de séance par défaut vivent dans UNE table', () => {
+  const G = require('../../v2/js/generateur.js');
+  test('la table donne les noms d\'avant, et le générateur n\'écrit plus un nom à la main', () => {
+    expect(G.nomDeSeance('haut', 'A')).toBe('Haut A');
+    expect(G.nomDeSeance('jambes', 'B')).toBe('Jambes B');
+    expect(G.nomDeSeance('corps', 'C')).toBe('Corps entier C');
+    expect(G.NOMS_DE_SEANCE.basLeger).toBe('Bas léger (facultatif)');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/generateur.js'), 'utf8')
+      .replace(/var NOMS_DE_SEANCE = \{[\s\S]*?\n  \};/, '');
+    expect(src).not.toMatch(/'(Haut|Bas|Jambes|Corps entier|Séance) [A-F]'/);
+  });
+});

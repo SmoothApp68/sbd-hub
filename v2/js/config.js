@@ -21,7 +21,7 @@
     // 254 (06/11/2026) — ALLUMÉ : les 60 cas sont passés (22 montrées, 0 fausse ; v2-atelier/banc/notes-ia/RESULTATS-2026-11-06.md),
     // `lire-notes` redéployée depuis main après la PR 252.
     // 12/12/2026 — ÉTEINT sur décision d'Aurélien : plus aucune note libre ne part vers l'IA. L'effort et le type de série restent ceux que la
-    // personne saisit, lus par le coach sur le téléphone. Rien n'est effacé (accord et colonne gardés) ; on rallume par une ligne.
+    // personne saisit, lus par le coach sur le téléphone. Rien n'est effacé (accord et colonne gardés) ; on rallume par une ligne. Le SERVEUR a le même interrupteur (secret `NOTES_IA_OUVERTE` = « oui » de la fonction `lire-notes`, fermé par défaut) : on allume les DEUX.
     NOTES_IA_OUVERTE: false,
     // 18/12/2026 — la BÊTA des testeurs : VRAI, « Écrire à l'équipe » est aussi la première ligne du Profil (mise en avant voulue par Aurélien).
     // Il reste toujours dans Profil › À propos. On l'éteint par une ligne, à la sortie publique.

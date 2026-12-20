@@ -3829,3 +3829,15 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-comm-champ{width:100%;box-sizing:border-box;resize:none;background:var(--panneau-2);color:var(--texte);border:1px solid var(--trait);border-radius:12px;padding:10px;font-size:var(--police-champ);font-family:inherit}
 .s-comm-reponseA{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--texte-2);margin-bottom:6px}
 .s-comm-envoyer{margin-top:var(--e2);width:100%}
+
+/* Social B (20/12/2026) — la cloche de l'Activité, ses lignes et la page d'une invitation. Aucun ambre de plus : le point non lu est en blanc. */
+.s-entete .s-cloche{margin-left:auto;margin-right:8px}
+.s-cloche .s-point{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--texte)}
+.s-cloche .s-point[hidden]{display:none}
+.s-activite-haut{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+.s-activite{align-items:flex-start}
+.s-activite .s-phrase{color:var(--texte-2)}
+.s-activite.s-non-lu .s-phrase{color:var(--texte)}
+.s-gestes{display:flex;gap:6px;flex:none}
+.s-invitation{display:grid;gap:10px;padding:16px 0}
+.s-lien-invit{display:grid;gap:8px}

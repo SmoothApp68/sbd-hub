@@ -12558,10 +12558,18 @@
     if (vue.message) cible.appendChild(el('p', 's-gris s-note s-erreur', vue.message));
     ligneEnAttente(cible, vue.attente);
     (vue.aSuivre || []).forEach(function (x) { cible.appendChild(lignePersonne(x)); });
+    // 20/12/2026 (social B) — deux gestes : « Inviter un ami » (un lien à usage unique, 7 jours, révocable) et « Partager mon profil »
+    // (le lien permanent, pour une bio ou une conversation). La base borne les liens ; l'app dit seulement ce qui s'est passé.
     var lien = el('div', 's-lien-invit');
-    lien.appendChild(el('b', null, 'Ton lien d’invitation'));
-    lien.appendChild(el('code', null, vue.lien || '—'));
-    if (vue.lien) lien.appendChild(boutonSocial('Partager le lien', 's-b2', vue.surPartager, 'social-partager'));
+    lien.appendChild(el('b', null, 'Inviter'));
+    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Il te demande ensuite d’un tap si tu acceptes.'));
+    lien.appendChild(boutonSocial('Inviter un ami', 's-b1', vue.surInviter, 'social-lien-ami'));
+    if (vue.messageInvitation) lien.appendChild(el('small', 's-gris s-note' + (vue.erreurInvitation ? ' s-erreur' : ''), vue.messageInvitation));
+    if (vue.surAnnulerLeLien) lien.appendChild(boutonSocial('Annuler ce lien', 's-b2', vue.surAnnulerLeLien, 'social-annuler-lien'));
+    if (vue.lien) {
+      lien.appendChild(el('small', 's-gris', 'Ton profil, en lien permanent : ' + vue.lien));
+      lien.appendChild(boutonSocial('Partager mon profil', 's-b2', vue.surPartager, 'social-partager'));
+    }
     cible.appendChild(lien);
     cible.appendChild(el('p', 's-titre-s', 'Confidentialité'));
     var reg = el('div', 's-reglage');
@@ -12591,6 +12599,63 @@
       vue.bloques.forEach(function (x) { bl.appendChild(lignePersonne(x)); });
     }
     cible.appendChild(bl);
+  }
+
+  // L'ACTIVITÉ (v2_165) : une ligne par chose arrivée. Une demande porte Accepter / Refuser ; le reste s'ouvre sur sa séance.
+  // Aucune ligne d'assiduité, jamais.
+  function rendreActivite(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    if (vue.etat === 'charge' || vue.etat === 'erreur') { etatSocial(cible, vue); return; }
+    var haut = el('div', 's-activite-haut');
+    haut.appendChild(el('b', null, 'Activité'));
+    if (vue.nonLues > 0 && vue.surToutLu) haut.appendChild(boutonSocial('Tout lu', 's-b2', vue.surToutLu, 'social-tout-lu'));
+    cible.appendChild(haut);
+    if (!(vue.lignes || []).length) { cible.appendChild(el('p', 's-gris s-note', 'Rien de nouveau ces 30 derniers jours.')); return; }
+    vue.lignes.forEach(function (x) {
+      var l = el('div', 's-ligne s-activite' + (x.nonLu ? ' s-non-lu' : ''));
+      l.setAttribute('data-genre', x.genre);
+      l.appendChild(blasonSocial(x.couleur, 30));
+      var t = el('div', 's-t');
+      var nom = el('b', 's-lien', x.pseudo);
+      if (x.surProfil) nom.addEventListener('click', x.surProfil);
+      t.appendChild(nom);
+      var phrase = el('span', 's-phrase', ' ' + x.phrase);
+      if (x.surOuvrir) { phrase.classList.add('s-lien'); phrase.addEventListener('click', x.surOuvrir); }
+      t.appendChild(phrase);
+      t.appendChild(el('small', 's-gris', x.quand));
+      l.appendChild(t);
+      if (x.demande) {
+        var gestes = el('div', 's-gestes');
+        gestes.appendChild(boutonSocial('Accepter', 's-b1', x.surAccepter));
+        gestes.appendChild(boutonSocial('Refuser', 's-b2', x.surRefuser));
+        l.appendChild(gestes);
+      }
+      cible.appendChild(l);
+    });
+  }
+  // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et deux gestes. Rien n'est écrit avant « Le suivre ».
+  function rendreInvitation(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    if (vue.etat === 'charge' || vue.etat === 'erreur') { etatSocial(cible, vue); return; }
+    var carte = el('div', 's-invitation');
+    if (vue.fait) {
+      carte.appendChild(el('b', null, vue.fait.titre));
+      carte.appendChild(el('p', 's-gris s-note', vue.fait.texte));
+      carte.appendChild(boutonSocial('Ouvrir le fil', 's-b1', vue.surOuvrirLeFil, 'social-invitation-fil'));
+    } else if (!vue.valide) {
+      carte.appendChild(el('b', null, 'Ce lien ne marche plus'));
+      carte.appendChild(el('p', 's-gris s-note', 'Il a déjà servi, il a expiré ou il a été retiré. Demande-en un autre à ton ami.'));
+      carte.appendChild(boutonSocial('Ouvrir le fil', 's-b2', vue.surOuvrirLeFil, 'social-invitation-fil'));
+    } else {
+      carte.appendChild(el('b', null, vue.pseudo + ' t’invite sur Trainbase'));
+      carte.appendChild(el('p', 's-gris s-note', 'En le suivant, tu verras ses séances dans ton fil. Il confirme d’un tap si son compte est privé.'));
+      carte.appendChild(boutonSocial('Le suivre', 's-b1', vue.surSuivre, 'social-invitation-suivre'));
+      carte.appendChild(boutonSocial('Plus tard', 's-b2', vue.surPlusTard, 'social-invitation-plus-tard'));
+    }
+    if (vue.erreur) carte.appendChild(el('p', 's-gris s-note s-erreur', vue.erreur));
+    cible.appendChild(carte);
   }
 
   // La séance d'Aurélien (la sienne) : le nombre de réactions, vu par l'auteur seulement.
@@ -12996,7 +13061,7 @@
     // 64B — le jeu (JEU-V1 §9).
     rendreJeuAccueil: rendreJeuAccueil,
     // 87 — le social, étage 1.
-    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis,
+    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreInvitation: rendreInvitation,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
     rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,

@@ -57,6 +57,9 @@
   // 87 (SOCIAL-V1) — le social vit DANS l'onglet Jeu (« Jeu & amis »), mais il ne dépend pas de
   // l'interrupteur du jeu : `estVueDuJeu` ne le compte pas. `/a/<pseudo>` est le lien d'invitation.
   var FIL = 'fil', AMIS = 'amis', AMI = 'ami', COMPARER = 'comparer';
+  // 20/12/2026 (social B) — l'Activité (« /jeu/activite », sous le social) et le lien d'une invitation à jeton (« /i/<jeton> »).
+  var ACTIVITE = 'activite', INVITATION = 'invitation';
+  var RE_JETON = /^[0-9a-f]{32}$/;
   // 90 — la guilde : « /jeu/guilde », un sous-onglet social de plus (ouvert jeu allumé ou éteint).
   var GUILDE = 'guilde';
   var RE_PSEUDO = /^[A-Za-z0-9_.-]{1,40}$/;
@@ -120,7 +123,7 @@
   SOUS_JEU[MUSCLES] = true; SOUS_JEU[SUCCES] = true; SOUS_JEU[DEBLOCAGES] = true;
   // 87 — les deux vues sociales sous « /jeu/ » (même onglet, hors interrupteur).
   var SOUS_SOCIAL = {};
-  SOUS_SOCIAL[FIL] = true; SOUS_SOCIAL[AMIS] = true; SOUS_SOCIAL[GUILDE] = true;
+  SOUS_SOCIAL[FIL] = true; SOUS_SOCIAL[AMIS] = true; SOUS_SOCIAL[GUILDE] = true; SOUS_SOCIAL[ACTIVITE] = true;
 
   // Vues à segment unique, sans paramètre. La racine n'y figure pas : elle est
   // le chemin « / », et c'est l'onglet Séances.
@@ -184,6 +187,12 @@
     }
 
     if (bouts[0] === JEU && bouts.length === 2 && SOUS_SOCIAL[bouts[1]]) return { vue: bouts[1], params: {} };
+
+    // « /i/<jeton> » : le lien d'une invitation. Un jeton illisible retombe sur le fil, jamais sur une page vide.
+    if (bouts[0] === 'i' && bouts.length === 2) {
+      if (!RE_JETON.test(bouts[1])) return { vue: FIL, params: {}, repli: 'jeton-invalide' };
+      return { vue: INVITATION, params: { jeton: bouts[1] } };
+    }
 
     // 87 — le profil d'une personne : « /a/<pseudo> ». Un pseudo illisible retombe sur le fil.
     // 89 — l'étage 2 : « /a/<pseudo>/comparer » (se comparer sur la période) et « /a/<pseudo>/exercice/<slug> »
@@ -285,6 +294,7 @@
     if (SOUS_PROFIL[vue]) return '/' + PROFIL + '/' + vue;
     if (SOUS_JEU[vue]) return '/' + JEU + '/' + vue;
     if (SOUS_SOCIAL[vue]) return '/' + JEU + '/' + vue;
+    if (vue === INVITATION) return p.jeton && RE_JETON.test(p.jeton) ? '/i/' + p.jeton : '/' + JEU + '/' + FIL;
     if (vue === AMI) {
       if (!p.pseudo || !RE_PSEUDO.test(p.pseudo)) return '/' + JEU + '/' + FIL;
       var base = '/a/' + encodeURIComponent(p.pseudo);
@@ -312,7 +322,7 @@
     if (vue === PROGRESSION || SOUS_PROGRESSION[vue]) return PROFIL;
     if (SOUS_PROFIL[vue]) return PROFIL;
     if (vue === JEU || SOUS_JEU[vue]) return PROFIL;
-    if (SOUS_SOCIAL[vue] || vue === AMI) return JEU;
+    if (SOUS_SOCIAL[vue] || vue === AMI || vue === INVITATION) return JEU;
     for (var i = 0; i < ONGLETS.length; i++) if (ONGLETS[i] === vue) return vue;
     return null;
   }
@@ -380,7 +390,7 @@
     // 64B — une vue du jeu (l'onglet ou une sous-vue) : `app.js` la refuse quand le jeu est éteint.
     estVueDuJeu: function (vue) { return vue === JEU || !!SOUS_JEU[vue]; },
     // 87 — les vues sociales : ouvertes jeu allumé ou éteint.
-    FIL: FIL, AMIS: AMIS, AMI: AMI, GUILDE: GUILDE, SOUS_SOCIAL: SOUS_SOCIAL,
+    FIL: FIL, AMIS: AMIS, AMI: AMI, GUILDE: GUILDE, ACTIVITE: ACTIVITE, INVITATION: INVITATION, SOUS_SOCIAL: SOUS_SOCIAL,
     versDate: versDate,
     depuisDate: depuisDate,
     analyser: analyser,

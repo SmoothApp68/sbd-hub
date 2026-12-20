@@ -2165,8 +2165,7 @@
   var PHRASE_COURBE = 'Reps différentes d’avant : lu sur ta courbe charge-reps.';
   function classeDuVerdict(etat) { return etat === '↑' || etat === '↗' ? 'pc-monte' : 'pc-neutre'; }
   function kg(n) { return M().kgTexte(n); }
-  var NOMS_DES_GRANDS = { squat_barre: 'Squat', developpe_couche_barre: 'Couché',
-                          souleve_de_terre_barre: 'Soulevé de terre', developpe_militaire_barre: 'Militaire' };
+  function nomDuGrand(slug) { return M().nomDeBarre(slug, 'long', true); }   // « Soulevé de terre » : la table de `Modele`, jamais recopiée
 
   // La courbe d'un grand mouvement : un point par mois (placé à sa date), la ligne dorée du meilleur atteint
   // jusque-là, le dernier mois en blanc.
@@ -2179,7 +2178,7 @@
     var x = function (m) { return r1 === r0 ? L / 2 : marge + (rang(m) - r0) / (r1 - r0) * (L - 2 * marge); };
     var y = function (v) { return haut === bas ? H / 2 : H - marge - (v - bas) / (haut - bas) * (H - 2 * marge); };
     var dessin = svg('svg', 'pc-courbe', { viewBox: '0 0 ' + L + ' ' + H, preserveAspectRatio: 'none', role: 'img',
-      'aria-label': NOMS_DES_GRANDS[c.slug] + ', de ' + M().libelleDePeriode({ genre: 'mois', cle: c.mois[0][0], forme: 'long' }, J) +
+      'aria-label': nomDuGrand(c.slug) + ', de ' + M().libelleDePeriode({ genre: 'mois', cle: c.mois[0][0], forme: 'long' }, J) +
         ' à ' + M().libelleDePeriode({ genre: 'mois', cle: c.mois[c.mois.length - 1][0], forme: 'long' }, J) });
     var meilleur = -Infinity, ligne = [];
     c.mois.forEach(function (m) {
@@ -2650,7 +2649,7 @@
       p.courbes.forEach(function (c) {
         var carte = el('div', 'carte-mois pc-lift');
         var tete = el('div', 'pc-lift-tete');
-        tete.appendChild(el('span', 'pc-lift-nom', NOMS_DES_GRANDS[c.slug]));
+        tete.appendChild(el('span', 'pc-lift-nom', nomDuGrand(c.slug)));
         if (c.etat) tete.appendChild(el('span', classeDuVerdict(c.etat), MOTS_DU_VERDICT[c.etat] || ''));
         carte.appendChild(tete);
         carte.appendChild(courbeDuParcours(c, J));

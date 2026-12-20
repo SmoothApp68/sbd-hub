@@ -310,8 +310,9 @@
   var SORTIE_PRECOCE_JOURS = 182, SORTIE_PRECOCE_SEANCES = 24, PLATEAU_JOURS = 42;
   // RÈGLE 5 — un choix explicite de moins de 6 mois (182 j) prime.
   var CHOIX_PRIME_JOURS = 182;
-  var BARRES_DU_PLATEAU = ['squat', 'couche', 'souleve'];
-  var NOM_BARRE_PLATEAU = { squat: 'squat', couche: 'couché', souleve: 'soulevé' };
+  // Les trois grandes barres du niveau et leurs noms : `Modele.BARRES_DU_NIVEAU` / `nomDeBarre`, lus à l'appel (jamais recopiés).
+  function clesDesBarresDuNiveau() { return Object.keys(racine.THModele.BARRES_DU_NIVEAU); }
+  function nomDeBarrePlateau(cle) { return racine.THModele.nomDeBarre(racine.THModele.BARRES_DU_NIVEAU[cle], 'court'); }
 
   function rangDeLAnciennete(cle) {
     for (var i = 0; i < ANCIENNETES.length; i++) if (ANCIENNETES[i].cle === cle) return i;
@@ -323,13 +324,13 @@
   // `records` : `[{ barre: 'squat' | 'couche' | 'souleve', fait: bool (faite dans les 6 semaines), jourDuRecord: 'AAAA-MM-JJ' | null }]`
   // (`faits.barresDuPlateau`). Le plateau : au moins une barre faite, et aucune des barres faites n'a un record des 6 dernières semaines.
   function barresDuPlateau(records, aujourdhui) {
-    var faites = (records || []).filter(function (r) { return r && r.fait === true && BARRES_DU_PLATEAU.indexOf(r.barre) >= 0; });
+    var faites = (records || []).filter(function (r) { return r && r.fait === true && clesDesBarresDuNiveau().indexOf(r.barre) >= 0; });
     if (!faites.length) return null;
     var ok = faites.every(function (r) {
       var j = r.jourDuRecord ? joursDepuis(r.jourDuRecord, aujourdhui) : null;
       return j === null || j >= PLATEAU_JOURS;
     });
-    return ok ? BARRES_DU_PLATEAU.filter(function (b) { return faites.some(function (r) { return r.barre === b; }); }) : null;
+    return ok ? clesDesBarresDuNiveau().filter(function (b) { return faites.some(function (r) { return r.barre === b; }); }) : null;
   }
   // `e` : { seances: [`debut` (ISO) ou `{ debut }`] — TOUTES les séances terminées, imports compris, records: [...], debutantFin:
   // 'AAAA-MM-JJ' | null, aujourdhui }. Rend `{ cle, sortiePrecoce, premiere, barres }` : `cle` est un niveau de `ANCIENNETES` (`null`
@@ -401,7 +402,7 @@
     return isNaN(d.getTime()) ? '' : racine.THModele.jourMois(d, 0);
   }
   function phraseDesBarres(barres) {
-    var noms = (barres || []).map(function (b) { return NOM_BARRE_PLATEAU[b]; }).filter(Boolean);
+    var noms = (barres || []).map(function (b) { return nomDeBarrePlateau(b); }).filter(Boolean);
     if (!noms.length) return '';
     var liste = noms.length === 1 ? 'ton ' + noms[0] : 'ton ' + noms.slice(0, -1).join(', ton ') + ' et ton ' + noms[noms.length - 1];
     return liste.charAt(0).toUpperCase() + liste.slice(1) + (noms.length === 1 ? ' n’a pas monté' : ' n’ont pas monté') + ' depuis ' + Math.round(PLATEAU_JOURS / 7) + ' semaines.';
@@ -1599,7 +1600,16 @@
   //   · Objectif et Priorités : une phrase sous le titre de la feuille ;
   //   · Ton temps : une sous-ligne par réponse, et seulement pour celles que quelque chose
   //     lit en séance — « C'est mon maximum » et « J'ai de la marge » n'ont pas de phrase.
-  var AIDE_OBJECTIF = 'Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.';
+  // La zone du premier bloc de chaque but se LIT sur sa fiche (`blocs.premier`) et son nom sur `Moteur.ZONES` : changer la fiche change la phrase.
+  function aideObjectif() {
+    var M = racine.THModele, Mo = racine.THMoteur;
+    var nom = function (but) {
+      var cle = M.specialiteDe(but).blocs.premier;
+      var z = Mo.ZONES.filter(function (x) { return x.cle === cle; })[0];
+      return z ? z.libelle : cle;
+    };
+    return 'Il choisit la zone de ton premier bloc de programme : ' + nom('force') + ' pour la force, ' + nom('muscle') + ' pour le muscle.';
+  }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
   // Les nombres de la phrase se LISENT (`ENTRETIEN_MAX`, `ENTRETIEN_SERIES_MAX`), jamais écrits : changer la borne change la phrase.
   function aideEntretien() {
@@ -2641,7 +2651,7 @@
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    AIDE_OBJECTIF: AIDE_OBJECTIF, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
+    aideObjectif: aideObjectif, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,

@@ -430,7 +430,7 @@
       var seances = (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; })
         .map(function (s) { return s.debut; });
       var G = racine.THGenerateur, cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
-      var barres = Modele.BARRES, cles = { squat: barres[0], couche: barres[1], souleve: barres[2] };
+      var cles = Modele.BARRES_DU_NIVEAU;
       var sortie = Object.keys(cles).map(function (k) { return { barre: k, fait: false, jourDuRecord: null }; });
       if (!J || !G || !cat) return { seances: seances, records: sortie };
       var tJ = Date.parse(J + 'T12:00:00');

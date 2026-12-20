@@ -14860,7 +14860,7 @@
     return a >= AGE_PLAFOND_BAS;
   }
   var FORME_PUISSANCE_PHRASE = 'Monte vite, descends en contrôlant.';
-  var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge modérée (30 à 70 % de ton max), montée vite, descendue en contrôlant.';
+  var FORME_PUISSANCE_POURQUOI = 'À partir de ' + PRUDENCE.agePlafondBas + ' ans, la puissance aide la fonction physique (ACSM 2026) : une charge modérée (30 à 70 % de ton max), montée vite, descendue en contrôlant.';
   // SEC-18 (décision 84, 02/12/2026) — LA phrase d'alerte de la Forme : les signes, « à l'effort ou juste après », s'arrêter et consulter. Source :
   // les « 10 règles d'or » du Club des Cardiologues du Sport (Profil › À propos › Crédits). Aucun diagnostic, aucun âge. UNE phrase, lue par `vueDeLaSemaineForme`.
   var FORME_ALERTE_PHRASE = 'Douleur ou gêne dans la poitrine, essoufflement inhabituel, palpitations, malaise : si ça arrive à l’effort ou juste après, arrête-toi et consulte un médecin.';
@@ -14917,7 +14917,7 @@
     'test.defaut.reps': { type: 'etude', auteur: 'Reynolds', annee: 2006, effectif: '70 adultes',
       texte: 'Reynolds 2006 (70 adultes) : le max se calcule le mieux à partir d’une série de 5 reps ou moins.' },
     'test.defaut.age': { type: 'convention',
-      texte: 'Le défaut « série de mesure » à partir de 65 ans : un choix de l’app, aucune étude ne fixe d’âge.' },
+      texte: 'Le défaut « série de mesure » à partir de ' + PRUDENCE.agePlafondBas + ' ans : un choix de l’app, aucune étude ne fixe d’âge.' },
     // 18/12/2026 — LES RECOS DU COACH SUR UN CHOIX (`reco.js`) : chaque reco cite ici ses sources, jamais ailleurs.
     'reco.seances.acsm': { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
       texte: 'ACSM 2009 (position stand, revue) : le débutant s’entraîne 2 à 3 jours par semaine, l’intermédiaire 3 à 4, l’avancé 4 à 6.' },
@@ -14935,7 +14935,7 @@
     ],
     'reco.rythme.age': [
       { type: 'etude', auteur: 'Magnusson et Kjaer', annee: 2019, effectif: 'revue',
-        texte: 'Magnusson et Kjaer 2019 (revue) : les tendons s’adaptent plus lentement que les muscles. Le seuil de 65 ans est un choix de l’app (convention).' },
+        texte: 'Magnusson et Kjaer 2019 (revue) : les tendons s’adaptent plus lentement que les muscles. Le seuil de ' + PRUDENCE.agePlafondBas + ' ans est un choix de l’app (convention).' },
       { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
         texte: 'ACSM 2009 (position stand, revue) : une progression prudente chez les plus âgés.' }
     ],

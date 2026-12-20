@@ -30184,7 +30184,7 @@ const SETS_IMPORTES = [
       const cartes = n ? Array.from(n.querySelectorAll('.coach-accueil')) : [];
       const c = cartes[0] || null;
       const pose = n ? n.querySelector('[data-coach-pose]') : null;
-      const ordre = ['prochaine-seance', 'coach-accueil', 'barre-seances'].map((id) => document.getElementById(id));
+      const ordre = ['barre-seances', 'prochaine-seance', 'coach-accueil'].map((id) => document.getElementById(id));
       const enOrdre = ordre.every(Boolean) && !!(ordre[0].compareDocumentPosition(ordre[1]) & Node.DOCUMENT_POSITION_FOLLOWING) &&
         !!(ordre[1].compareDocumentPosition(ordre[2]) & Node.DOCUMENT_POSITION_FOLLOWING);
       return { visible: !!n && !n.hidden, n: cartes.length, enOrdre, ligne: !!document.getElementById('ligne-equilibre'),
@@ -30201,7 +30201,7 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !!(await lireCA()).carte, 15000, 'carteCA').catch(() => {});
     const c1 = await lireCA();
     if (process.env.BANC_CAPTURES) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'coach-accueil-360.png'), fullPage: false });
-    ok('[CA] une seule carte « Le coach te dit », sous « Prochaine séance » et au-dessus de la semaine ; plus de ligne « Voir mes équilibres »',
+    ok('[CA] une seule carte « Le coach te dit », sous « Prochaine séance » (la semaine passe au-dessus, navigation PR 1) ; plus de ligne « Voir mes équilibres »',
       c1.visible && c1.n === 1 && c1.enOrdre && !c1.ligne && !!c1.carte && c1.carte.tete === 'Le coach te dit', nbCA(c1));
     ok('[CA] le « oui » est secondaire, à liseré ambre (`.oui`) ; aucun ambre plein dans la carte ; chaque bouton fait 44 px',
       !!c1.carte && c1.carte.boutons[0].cls === 'oui' && c1.carte.principal === 0 && c1.carte.boutons.every((b) => b.h >= 44), nbCA(c1.carte));

@@ -156,6 +156,7 @@
   //   serieDePlusEnMix  vrai pour Muscle seul : la série de plus vaut aussi en Mix (6-8) ; Lourd (3-5) n'en reçoit jamais
   //   reculs  `conseille` (le coach le propose, jamais préécrit : Force et Les deux, pratiquants confirmés sur les barres principales) · null (jamais proposé : Muscle, Calisthénie, Forme, sans objectif, même avec Force gardée en entretien : séries égales) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
   //   effortAuFilDuBloc  vrai pour Muscle et Les deux : la carte « Monter l'effort au fil du bloc » peut leur être proposée (18/12/2026, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc ») ; jamais Force, Forme, Calisthénie, sans objectif
+  //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
   //   reco.seances  les séances par semaine conseillées, par NIVEAU (`debutant` = moins d'un an, `intermediaire` = 1 à 3 ans, `avance` = 3 ans et plus) :
@@ -195,13 +196,15 @@
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       reco: { seances: SEANCES_CONSEILLEES.force },
       reculs: 'conseille',
+      // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
+      remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
       programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
@@ -257,6 +260,17 @@
     return typeof objectif === 'string' && objectif !== 'sans_reponse' && Object.prototype.hasOwnProperty.call(SPECIALITES, objectif) ? objectif : 'sans_reponse';
   }
   function specialiteDe(objectif) { return SPECIALITES[cleDeSpecialite(objectif)]; }
+  // Le RANG de matériel d'un remplaçant (20/12/2026) : `null` quand la fiche du but ne range pas par matériel OU que l'exercice remplacé n'est pas l'un de ses
+  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Seance.exercicesProposes` ; jamais un nom de but ici.
+  function rangDuMaterielDeRemplacement(index, slugRemplace, objectif) {
+    var r = specialiteDe(objectif).remplacerParLeMateriel;
+    if (!r || r.mouvements.indexOf(mouvementDe(index, slugRemplace)) < 0) return null;
+    return function (slug) {
+      var e = index && index[slug] ? index[slug].equipement : null;
+      var i = r.ordre.indexOf(e);
+      return i < 0 ? r.ordre.length : i;
+    };
+  }
   // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
   // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
   // de noms) ; ce qui est PRINCIPAL pour une personne se lit dans la fiche de spécialité (`categoriesPrincipales`), pour son objectif
@@ -4428,6 +4442,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
+    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

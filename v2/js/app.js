@@ -13400,7 +13400,7 @@
     var ecartes = Profil.ecartesDe(profil);
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes), ecartes)
+      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif)), ecartes)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
 
@@ -13414,7 +13414,7 @@
     if (!cousins.length) return [];
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes), ecartes)
+      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes, Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif)), ecartes)
       .slice(0, Seance.COUSINS_PROPOSES)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }

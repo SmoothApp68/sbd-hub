@@ -8711,7 +8711,7 @@
     phaseGelee = e.memo.phaseGelee; objectifGele = e.memo.objectifGele;
     prioritesGelees = e.memo.prioritesGelees; volumeGele = e.memo.volumeGele; reserveGelee = e.memo.reserveGelee || null; constats = null;
     planMemo = null; etatsExercices = e.etats;
-    rejeuEnCours = { instant: e.instant, apercu: e.apercu === true };
+    rejeuEnCours = { instant: e.instant, apercu: e.apercu === true, routine: e.routine || null };
     try {
       return fn();
     } finally {
@@ -14055,6 +14055,8 @@
   var majRoutineVoulue = false;
 
   function routineDeLaSeance() {
+    // L'aperçu d'une routine pas encore créée (le programme du coach, avant « Créer ») : sa routine est celle qu'on aperçoit.
+    if (rejeuEnCours && rejeuEnCours.routine) return rejeuEnCours.routine;
     if (!seance || !seance.routine_id) return null;
     return routines.filter(function (r) { return r.id === seance.routine_id; })[0] || null;
   }
@@ -15334,12 +15336,17 @@
   var chauffesPrevuesMemo = { cle: '', val: [] };
   function chauffesPrevuesDeLaRoutine(routine) {
     var exos = (routine && routine.exercices) || [];
-    if (!routine || !routine.id || !exos.some(function (e) { return e && e.chauffes_du_coach === true; })) return [];
+    if (!routine || !exos.some(function (e) { return e && e.chauffes_du_coach === true; })) return [];
+    // Une routine pas encore créée (aperçu du programme) n'a ni identifiant ni lignes numérotées : des identifiants d'aperçu, jamais écrits.
+    if (!routine.id || exos.some(function (e) { return e && !e.id; })) {
+      routine = Object.assign({}, routine, { id: routine.id || 'apercu-du-programme', exercices: exos.map(function (e, i) { return Object.assign({}, e, { id: e.id || 'apercu-' + i }); }) });
+      exos = routine.exercices;
+    }
     var cle = [routine.id, JSON.stringify(exos.map(function (e) { return [e.id, e.exercise_slug, (e.series || []).length, e.chauffes_du_coach === true]; })),
       (local.seances || []).length, (local.predictions || []).length, (profil && profil.temps_reponse) || ''].join('|');
     if (chauffesPrevuesMemo.cle === cle) return chauffesPrevuesMemo.val;
     var virtuelle = Seance.creer({ id: 'apercu-de-la-duree', userId: userId(), routine: routine, idSerie: uuid });
-    var val = avecEtatDeRejeu({ apercu: true, seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
+    var val = avecEtatDeRejeu({ apercu: true, routine: routine, seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
       memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
     function () {
       var plan = Plan.planDeSeance(entreesDuPlan());
@@ -18029,7 +18036,14 @@
   function structureDuProgramme(rt) {
     var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines,
                                                                existants: nomsReserves() });
-    return Moteur.structureDeRoutine(brouillonDeStructure(st, st.nom, null).exercices, catalogueIndexe());
+    return structureDuBrouillon(st, catalogueIndexe());
+  }
+  // La structure d'une séance du programme AVEC les chauffes que le coach y posera : les lignes d'une place qu'il a posée (`chauffes_du_coach`,
+  // portée par `routineDeduite`) sont lues par le plan d'un aperçu, comme pour une routine créée (une seule règle d'échauffement).
+  function structureDuBrouillon(st, index) {
+    var b = brouillonDeStructure(st, st.nom, null);
+    b.exercices.forEach(function (e, i) { var d = st.exercices[i]; if (d && d.chauffes_du_coach === true) e.chauffes_du_coach = true; });
+    return Moteur.structureDeRoutine(b.exercices, index, chauffesPrevuesDeLaRoutine(b));
   }
 
   // 66D — L'ASSEMBLAGE (§5 quater.5), la seule fonction qui calcule le programme d'un historique : `completer` (le
@@ -18182,7 +18196,7 @@
       if (c.faites[i]) return null;
       var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines, existants: noms });
       noms.push(st.nom);
-      var S = Moteur.structureDeRoutine(brouillonDeStructure(st, st.nom, null).exercices, index);
+      var S = structureDuBrouillon(st, index);
       return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S)), pourquoi: Generateur.pourquoi(index, rt) };
     });
   }

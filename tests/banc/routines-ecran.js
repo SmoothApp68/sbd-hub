@@ -31,6 +31,10 @@
 
 // 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
 const ouvrirGroupeDe = async (page, sel) => {
+  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
+  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
+  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
+  if (ailleurs) await page.click('#btn-reglages');
   const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
     return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
   if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
@@ -2621,8 +2625,7 @@ const ALIAS_COMMUNS = [
 
   // ── §2.4 bis — TOUS MES EXERCICES ────────────────────────────────────────
   await page3.evaluate(() =>
-    Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
-      .find((l) => /^Tous mes exercices/.test(l.textContent)).click());
+    document.querySelector('#profil-corps [data-tuile="exercices"]').click());
   await jusqua('« Tous mes exercices »', async () => (await vueVisible(page3, 'vue-exercices')) &&
     (await page3.evaluate(() => document.querySelectorAll('#liste-mes-exos .exo-ligne').length)) > 0);
   await rendu(page3);

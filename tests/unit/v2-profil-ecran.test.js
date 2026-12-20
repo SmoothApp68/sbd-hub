@@ -179,7 +179,7 @@ describe('60-1 — le profil réel (app.js)', () => {
     if (!m) throw new Error('introuvable : ' + nom);
     return m[0];
   };
-  const ECRAN = bloc('rendreProfilEcran') + '\n' + bloc('ligneChoix');
+  const ECRAN = bloc('construireVueDuProfil') + bloc('rendreProfilEcran') + '\n' + bloc('ligneChoix');
   const SHEETS = APP.slice(APP.indexOf('  var CHOIX = {'), APP.indexOf('  function ouvrirChoixProfil'));
 
   test('⚠️ Discipline, Niveau déclaré, Jours et Unités ont quitté l’écran', () => {

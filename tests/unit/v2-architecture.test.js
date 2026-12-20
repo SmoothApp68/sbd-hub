@@ -750,13 +750,13 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
       '« 127,3 » dans la story et l’image de partage). Un formateur ; les arrondis de CALCUL ne sont pas touchés.' },
   { notion: 'un volume soulevé en tonnes : « 12,3 t » (toujours au dixième, les milliers séparés)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'bilans.js', 'faits.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
     interditAilleurs: { motif: /(['"`])(?:[  ]|\\u00a0)t\1|\btonnesDuRecap\b/,
       raison: 'une unité « t » écrite à la main : les tonnes passent par `Modele.tonnesTexte` (I198)' },
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
       'et deux règles d’arrondi : le bloc du mois de Progression et sa story disaient deux chiffres pour le même mois.' },
   { notion: 'un jour : « 1er nov. », « 2 nov. », avec ou sans année, nom du jour, mois long (« 1er » seulement le premier du mois)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js'],
     par: ['jourMois', 'jourCourt', 'jourNomme', 'plageDeSeance', 'quandTexte', 'jourEtMois', 'dateDeLaMedaille', 'dateCourte'],
     interditAilleurs: {
       // Le quantième d'un jour collé à un mois (`getDate() + ' '`), le « 1er » écrit à la main, un mois indexé pour écrire une date.
@@ -1412,7 +1412,7 @@ const NOTIONS = [
     raison: 'ECRAN-SAISIE §7 quindecies.11 : le champ vide d’une séance libre.' },
   { notion: 'le compte des exercices faits (le profil)', pr: '58-U1',
     module: 'faits.js', fonction: 'compterExercices', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProfilEcran'] },
+    parAilleurs: { 'app.js': ['construireVueDuProfil'] },   // Navigation PR 2 : la vue entière du Profil se construit là, les deux écrans la lisent
     raison: 'PR 6 : le profil dit « N déjà faits » par le même balayage que Mes exercices.' },
   // ── 58-2 — LE JOURNAL DES RECORDS (MOTEUR §9.23, `v2_061`, `v2_062`) ──────
   // Le journal ne calcule rien : ses lignes sortent des deux fonctions des
@@ -1552,7 +1552,7 @@ const NOTIONS = [
       'par son propriétaire, un pseudo qui n’en est pas un est ignoré.' },
   { notion: 'la ligne « Pseudo » du Profil (et sa phrase « pris entre-temps »)', pr: '60-U11',
     module: 'profil.js', fonction: 'lignePseudo', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProfilEcran'] },
+    parAilleurs: { 'app.js': ['construireVueDuProfil'] },
     raison: 'ECRAN-PROFIL §3.1 (60-3b) : la phrase « Ce pseudo vient d’être pris » se dit tant qu’aucun pseudo n’est ' +
       'posé ; elle vit avec la ligne, l’écran ne la compose pas.' },
   // ── 60-4 — LE PROGRAMME CONSTRUIT (QUESTIONNAIRE-COACH-V2 §5 bis) ─────────

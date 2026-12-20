@@ -2083,6 +2083,24 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 /* Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : des tuiles, deux par rangée, sous le bandeau et « À compléter ». */
 .p-mes-chiffres{margin-top:var(--e3)}
 .p-mc-prive{font-weight:400}
+/* Navigation PR 2 — la roue ⚙ du bandeau, le graphique Durée / Volume, « Voir comme les autres me voient » et sa feuille. */
+.p-roue{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--texte-3);cursor:pointer}
+.p-roue svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.p-roue:active{color:var(--texte)}
+.p-voir-comme{margin-top:var(--e3)}
+.p-graphique{background:var(--panneau);border-radius:var(--r-grand);padding:var(--e3);margin-bottom:var(--e2)}
+.p-gr-valeur{font-size:12px;color:var(--texte-3)}
+.p-gr-valeur b{font-size:18px;color:var(--texte);font-variant-numeric:tabular-nums}
+.p-gr-barres{display:flex;align-items:flex-end;gap:4px;height:84px;margin-top:var(--e2)}
+.p-gr-barre{flex:1;min-width:0;background:var(--donnees);border-radius:3px 3px 0 0;display:block}
+.p-gr-barre.nulle{background:var(--trait)}
+.p-gr-etiquettes{display:flex;gap:4px;margin-top:4px}
+.p-gr-etiquettes span{flex:1;min-width:0;font-size:12px;color:var(--texte-3);white-space:nowrap;overflow:visible}
+.p-gr-vide{font-size:13px;color:var(--texte-3);margin:var(--e2) 0}
+.p-graphique .p-seg{margin-top:var(--e2)}
+.vc-bloc{padding:var(--e3);margin-top:var(--e2)}
+.vc-eti{font-size:12px;font-weight:600;color:var(--texte-3);margin-bottom:var(--e2)}
+.vc-ligne{font-size:14px;line-height:1.4;padding:3px 0}
 .p-mc-grille{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2)}
 .p-mc-tuile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:56px;min-width:0;
   background:var(--panneau);border:0;border-radius:var(--r-grand);padding:var(--e3);text-align:left;color:var(--texte)}
@@ -2791,6 +2809,12 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .s-onglet{border:0;padding:6px 14px;border-radius:99px;background:var(--panneau);color:var(--texte-2);font:600 13px/1.2 var(--pile)}
 .s-onglet.actif{background:var(--texte);color:var(--fond)}
 .s-onglet[hidden]{display:none}
+.onglet.a-faire{position:relative}
+.onglet.a-faire::before{content:"";position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.a-faire-ligne{display:block;width:100%;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px;font-weight:600;text-align:center}
+#a-faire-programme{margin-bottom:var(--e3)}
+/* La ligne d'état de synchro ne se montre que s'il y a quelque chose à dire : « À jour » n'est pas un problème (le texte reste dans le DOM). */
+.etat-sync.a-jour{display:none}
 .onglet[data-demandes]{position:relative}
 .onglet[data-demandes]::before{content:"";position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--texte)}
 .s-blason{flex:none;display:block}
@@ -3282,6 +3306,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .prochaine-nom{font-family:var(--pile-c);font-size:30px;font-weight:700;line-height:1.1;margin-top:var(--e1);overflow-wrap:anywhere}
 .prochaine-meta{font-family:var(--pile-c);font-size:15px;font-weight:600;color:var(--texte-2);margin-top:var(--e1);font-variant-numeric:tabular-nums}
 .prochaine-pied{display:flex;align-items:center;gap:var(--e3);margin-top:var(--e3)}
+.prochaine-tete{display:flex;align-items:center;justify-content:space-between}
+.prochaine-menu{flex:none;min-width:44px;min-height:44px;margin:-10px -12px -10px 0;border:none;background:none;color:var(--texte-2);font-size:22px;line-height:1}
 .prochaine-go{flex:1;min-height:44px}
 .prochaine-liens{flex:none;display:flex;flex-direction:column;align-items:flex-end}
 .prochaine-autre,.prochaine-peu-de-temps{flex:none;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px}

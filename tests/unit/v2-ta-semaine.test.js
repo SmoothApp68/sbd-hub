@@ -51,16 +51,16 @@ describe('l’écran : la carte résumé', () => {
     zones: [{ libelle: 'Jambes', series: 20 }, { libelle: 'Bras', series: 18.25 }, { libelle: 'Dos', series: 9.5 }, { libelle: 'Tronc', series: 0 }],
     muscles: { pectoraux: 7.5, quadriceps: 20 }, libelles: { pectoraux: 'Pectoraux', quadriceps: 'Quadriceps' }, sexe: 'homme', surChoix: jest.fn() }, plus || {});
   const rendre = (v) => { const c = document.createElement('div'); window.THRendu.rendreResumeSemaine(c, v); return c; };
-  test('DISCRIMINANT — la silhouette, quatre chiffres (le record en violet), les trois zones les plus travaillées', () => {
+  test('DISCRIMINANT — la silhouette, TROIS chiffres (le record en violet ; la durée a quitté la carte, Navigation PR 2), les trois zones les plus travaillées', () => {
     const c = rendre(vue());
     expect(c.querySelector('.resume-bh svg')).not.toBeNull();
-    expect([...c.querySelectorAll('.resume-l')].map((n) => n.textContent)).toEqual(['séries de travail', 'volume', 'durée', 'records']);
-    expect([...c.querySelectorAll('.resume-v')].map((n) => n.textContent)).toEqual(['34', '12,4 t', '3 h 40', '7']);
+    expect([...c.querySelectorAll('.resume-l')].map((n) => n.textContent)).toEqual(['séries de travail', 'volume', 'records']);
+    expect([...c.querySelectorAll('.resume-v')].map((n) => n.textContent)).toEqual(['34', '12,4 t', '7']);
     expect(c.querySelectorAll('.resume-c.record').length).toBe(1);
     expect(c.querySelector('.resume-top').textContent).toMatch(/Jambes 20 · Bras 18,25 · Dos 9,5/);
     expect(c.querySelector('.resume-top').textContent).not.toMatch(/Tronc/);
   });
-  test('sans record, pas de chiffre de record ; sans durée connue, pas de durée', () => {
+  test('sans record, pas de chiffre de record ; la durée n\'est plus sur la carte', () => {
     const c = rendre(vue({ records: 0, duree_min: null }));
     expect([...c.querySelectorAll('.resume-l')].map((n) => n.textContent)).toEqual(['séries de travail', 'volume']);
   });

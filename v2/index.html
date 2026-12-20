@@ -162,6 +162,8 @@
     <div id="coach-accueil" hidden></div>
     <!-- 17/12/2026 — « Décharger cette semaine » : un lien discret (ou, une fois posée, la phrase de la semaine allégée et « Annuler »). Vide et caché en séance, en « Juste un carnet », pendant une période allégée du coach. -->
     <div id="decharge-a-main" hidden></div>
+    <!-- Navigation PR 2 (maquette J) — « 1 chose à faire dans Programme › » : une ligne, seulement quand Programme a une carte « À faire ». -->
+    <div id="a-faire-programme" hidden></div>
     <div id="liste-seances"></div>
   </section>
 
@@ -466,8 +468,22 @@
         <div id="profil-jeu" class="p-sous" hidden></div>
         <div id="profil-sous" class="p-sous"></div>
       </div>
+      <!-- Navigation PR 2 : la roue ⚙ ouvre « Réglages » (/profil/reglages) ; l'identifiant et le libellé ne bougent plus. -->
+      <button id="btn-reglages" type="button" class="p-roue" aria-label="Réglages">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+      </button>
     </div>
     <div id="profil-corps" class="p-corps"></div>
+  </section>
+
+  <!-- Navigation PR 2 (20/12/2026) — « Réglages », derrière la roue ⚙ du Profil : les groupes Moi, Mon compte et À propos, le jeu, Quitter,
+       Supprimer. Construite en JS par `rendreProfil` (le même rendu que le Profil). « ← Retour » ramène au Profil. -->
+  <section id="vue-reglages" hidden>
+    <header class="entete">
+      <button id="btn-retour-reglages" type="button" class="discret retour">← Retour</button>
+    </header>
+    <h2 class="titre-vue">Réglages</h2>
+    <div id="reglages-corps" class="p-corps"></div>
   </section>
 
   <!-- §2.4 bis — tous mes exercices, triés par dernière utilisation. La page

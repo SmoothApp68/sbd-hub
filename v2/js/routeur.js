@@ -19,6 +19,7 @@
 //   /progression/records[/AAAA-MM]  les records d'un mois
 //   /profil                 onglet Profil
 //   /profil/exercices       tous mes exercices, et leur dernière séance
+//   /profil/reglages        les réglages (derrière la roue ⚙ du Profil)
 //   /jeu                    l'accueil du jeu, sous l'onglet Profil (« Niveau »)
 //   /jeu/muscles            les muscles du jeu (les huit groupes + le cardio)
 //   /jeu/succes             les succès, par catégorie, et les titres
@@ -81,6 +82,8 @@
   // « /profil/import ». L'aperçu vit en mémoire : un rechargement rouvre les
   // deux choix, rien n'ayant été écrit avant « Importer ».
   var IMPORT = 'import';
+  // Navigation PR 2 (20/12/2026) — « Réglages », derrière la roue ⚙ du Profil : « /profil/reglages ».
+  var REGLAGES = 'reglages';
   // L'éditeur de routine est une VUE, avec son URL, sur le modèle de
   // `/seance/<uuid>` : un rechargement direct la rouvre, et le retour d'Android
   // remonte à la bibliothèque sans qu'on ait à l'écrire. `nouvelle` est le
@@ -112,7 +115,7 @@
   // Et celles qui vivent SOUS Profil. Le chemin est « /profil/<clé> » et
   // l'onglet allumé reste Profil.
   var SOUS_PROFIL = {};
-  SOUS_PROFIL[EXERCICES] = true; SOUS_PROFIL[IMPORT] = true;
+  SOUS_PROFIL[EXERCICES] = true; SOUS_PROFIL[IMPORT] = true; SOUS_PROFIL[REGLAGES] = true;
 
   // Et celles qui vivent SOUS Jeu (64B), sur le même patron : « /jeu/<clé> »,
   // l'onglet Jeu reste allumé, le retour d'Android remonte à « /jeu ».
@@ -368,7 +371,7 @@
   var api = {
     RACINE: RACINE, SEMAINE: SEMAINE, SEANCE: SEANCE, CONNEXION: CONNEXION,
     SAISIE: SAISIE, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
-    INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT,
+    INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES,
     ROUTINE: ROUTINE,
     RELECTURE: RELECTURE,
     EXERCICE: EXERCICE,

@@ -108,6 +108,10 @@ let dernierControle = '(aucun contrôle encore)';
 // ne change à la sortie du banc.
 // 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
 const ouvrirGroupeDe = async (page, sel) => {
+  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
+  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
+  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
+  if (ailleurs) await page.click('#btn-reglages');
   const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
     return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
   if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
@@ -22526,15 +22530,15 @@ const SETS_IMPORTES = [
     // du 19/09 le bat (88 × 10) — elle aurait donc des records, s'ils s'écrivaient pour une séance du passé.
     poserE('e69-ancienne', { source: 'app', source_ref: null, debut: '2026-09-01T16:00:00Z', fin: '2026-09-01T17:00:00Z',
       slugs: ['developpe_couche_haltere'] }, { charge_kg: 20, reps: 5 });
-    await aller('/profil');
-    const ligneImport = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    await aller('/profil/reglages');
+    const ligneImport = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .filter((l) => /Importer depuis Hevy/.test(l.textContent)).length);
-    const sections = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-sect'))
+    const sections = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-sect'))
       .map((x) => x.textContent.trim()));
-    ok('[E69] Profil : la ligne « Importer depuis Hevy », dans « MES DONNÉES », juste après « MES EXERCICES »',
-      ligneImport === 1 && sections.indexOf('MES DONNÉES') > sections.indexOf('MES EXERCICES'),   // 213 : dans « Mon compte », après « Mes exercices »
+    ok('[E69] Profil : la ligne « Importer depuis Hevy », dans « MES DONNÉES », (Réglages, depuis le 20/12 : « Mes exercices » n’y est plus)',
+      ligneImport === 1 && sections.indexOf('MES DONNÉES') >= 0,
       nbE({ ligneImport, sections }));
-    await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .filter((l) => /Importer depuis Hevy/.test(l.textContent))[0].click());
     await attendre(800);
     ok('[E69] l’écran à deux choix, sous « /profil/import »',
@@ -32908,15 +32912,15 @@ const SETS_IMPORTES = [
       const c = document.getElementById('prochaine-seance');
       return { cache: !c || c.hidden, eti: (c.querySelector('.prochaine-eti') || {}).textContent || '', nom: (c.querySelector('.prochaine-nom') || {}).textContent || '',
                meta: (c.querySelector('.prochaine-meta') || {}).textContent || '', go: (c.querySelector('.prochaine-go') || {}).textContent || '',
-               autre: !!c.querySelector('.prochaine-autre') };
+               autre: !!c.querySelector('.prochaine-menu') };   // Navigation PR 2 : « Autre routine » est dans le « ⋯ » d'« Aujourd'hui »
     });
     try {
       // Hors séance : « Bas AE » est la routine qui suit, avec son « Démarrer » et « Autre routine » (rien ne change).
       await aller('/');
       await attendreQue(async () => (await lireCarte()).nom === 'Bas AE', 15000, 'carteHorsSeanceAE');
       const hors = await lireCarte();
-      ok('[AE] hors séance : « PROCHAINE SÉANCE », « Bas AE », « Démarrer » et « Autre routine › » (non-régression)',
-        hors.eti === 'PROCHAINE SÉANCE' && hors.nom === 'Bas AE' && hors.go === 'Démarrer' && hors.autre === true, nb(hors));
+      ok('[AE] hors séance : « AUJOURD’HUI », « Bas AE », « Démarrer » et le « ⋯ » (Navigation PR 2)',
+        hors.eti === 'AUJOURD’HUI' && hors.nom === 'Bas AE' && hors.go === 'Démarrer' && hors.autre === true, nb(hors));
       await aller('/saisie');
       await demarrerRoutine('Haut AE');
       await aller('/');
@@ -32924,7 +32928,7 @@ const SETS_IMPORTES = [
       const c = await lireCarte();
       ok('[AE] séance « Haut AE » en cours : la carte dit « SÉANCE EN COURS » et nomme « Haut AE », pas la routine qui suit',
         c.eti === 'SÉANCE EN COURS' && c.nom === 'Haut AE' && !/Bas AE/.test(c.nom + c.meta), nb(c));
-      ok('[AE] …« 1 exercice · 0/3 séries », « Continuer la séance », et plus d’« Autre routine › »',
+      ok('[AE] …« 1 exercice · 0/3 séries », « Continuer la séance », et plus de « ⋯ »',
         sp(c.meta) === '1 exercice · 0/3 séries' && c.go === 'Continuer la séance' && c.autre === false, nb(c));
       await page.click('#prochaine-seance .prochaine-go');
       await attendreQue(() => page.evaluate(() => { const v = document.getElementById('vue-seance'); return !!v && !v.hidden && document.querySelectorAll('#vue-seance .ligne-serie').length > 0; }), 10000, 'reprendreAE');

@@ -700,6 +700,78 @@
     return bouts.join(' · ');
   }
 
+  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres · privé » ─────────────────────────────────────────────────────────
+  //
+  // Barres par semaine, comme Hevy : la DURÉE ou le VOLUME des dernières semaines, une bascule. Les chiffres viennent de
+  // `faits.chiffresParSemaine` (rien ne se calcule dans l'écran) ; ici on ne fait que les mettre en mots, par les formateurs uniques
+  // de `modele.js`. `mode` : une clé de `MODES_DU_GRAPHIQUE`. Reps n'y est pas : aucune source unique des reps par semaine n'existe.
+  var SEMAINES_DU_GRAPHIQUE = 10;
+  var MODES_DU_GRAPHIQUE = [
+    { cle: 'duree', libelle: 'Durée', champ: 'duree_min' },
+    { cle: 'volume', libelle: 'Volume', champ: 'volume_kg' }
+  ];
+  function vueDesChiffres(semaines, mode) {
+    var M = racine.THModele;
+    var m = MODES_DU_GRAPHIQUE.filter(function (x) { return x.cle === mode; })[0] || MODES_DU_GRAPHIQUE[0];
+    var liste = semaines || [];
+    function texte(v) { return m.cle === 'duree' ? M.dureeEnMinutes(v) : M.tonnesTexte(v); }
+    var max = 0;
+    liste.forEach(function (w) { if ((Number(w[m.champ]) || 0) > max) max = Number(w[m.champ]); });
+    var derniere = liste.length ? liste[liste.length - 1] : null;
+    var avec = liste.filter(function (w) { return (Number(w[m.champ]) || 0) > 0; }).length;
+    return {
+      mode: m.cle,
+      boutons: MODES_DU_GRAPHIQUE.map(function (x) { return { cle: x.cle, libelle: x.libelle }; }),
+      // Rien à dessiner sans une seule semaine non vide : la carte le dit au lieu d'un graphique plat.
+      vide: avec === 0,
+      valeur: derniere ? texte(Number(derniere[m.champ]) || 0) : '',
+      legende: 'cette semaine \u00b7 ' + liste.length + ' dernières semaines',
+      barres: liste.map(function (w, i) {
+        var v = Number(w[m.champ]) || 0;
+        return { part: max > 0 ? v / max : 0, texte: texte(v), etiquette: i % 3 === 0 ? M.jourDit(w.lundi) : '' };
+      })
+    };
+  }
+
+  // ── Navigation PR 2 — « Voir comme les autres me voient » ──────────────────────────────────────────────────────────────────────────────
+  //
+  // Ce que chaque cercle voit de MON profil, LU sur les règles du social (`Social.voitLeCalendrier`, `Social.voitLeDetail` : la même
+  // source que le profil d'un ami ; SOCIAL-V1 §1) et jamais recopié ; plus la liste de ce qui ne part JAMAIS. Lecture seule, rien n'est écrit.
+  // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
+  var FACETTES_DU_PROFIL = [
+    { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
+    { texte: 'Ton niveau du jeu', jeu: true, voit: function () { return true; } },
+    { texte: 'Le fil de tes séances : titre, date, records, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Le détail de tes séances : exercices, séries, charges', voit: function (S, c) { return S.voitLeDetail(c); } }
+  ];
+  var JAMAIS_VISIBLE = [
+    'Ton poids, tes mensurations et tes photos',
+    'Tes statistiques, tes records et tes bilans',
+    'Tes notes, ton ressenti, ta douleur',
+    'Les réglages du coach'
+  ];
+  function apercuDeMonProfil(ctx, S) {
+    var c = ctx || {};
+    var cercles = [
+      { cle: 'inconnu', titre: 'Quelqu’un qui ne te suit pas', cercle: S.INCONNU },
+      { cle: 'suivi', titre: 'Un abonné accepté', cercle: S.SUIVI },
+      { cle: 'mutuel', titre: 'Un abonné que tu suis aussi', cercle: S.MUTUEL }
+    ].map(function (x) {
+      return { cle: x.cle, titre: x.titre, voit: FACETTES_DU_PROFIL.filter(function (f) {
+        return (!f.jeu || c.jeu) && f.voit(S, x.cercle);
+      }).map(function (f) { return f.texte; }) };
+    });
+    return {
+      titre: 'Ce que voient les autres',
+      phraseCompte: c.comptePrive
+        ? 'Compte privé : on ne te suit qu’avec ton accord.'
+        : 'Compte ouvert : un abonnement est accepté tout de suite.',
+      cercles: cercles,
+      jamais: JAMAIS_VISIBLE.slice()
+    };
+  }
+
   // ── Le résumé d'une ligne de chaque groupe du Profil (213) ───────────────
   //
   // Un fait d'affichage, rien d'une décision du coach : les libellés des réglages tels que le Profil les montre.
@@ -2637,6 +2709,7 @@
     initiale: initiale,
     age: age,
     sousTitre: sousTitre,
+    apercuDeMonProfil: apercuDeMonProfil, vueDesChiffres: vueDesChiffres, SEMAINES_DU_GRAPHIQUE: SEMAINES_DU_GRAPHIQUE, MODES_DU_GRAPHIQUE: MODES_DU_GRAPHIQUE,
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,

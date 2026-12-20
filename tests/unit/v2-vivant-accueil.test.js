@@ -51,15 +51,20 @@ describe('la carte « Prochaine séance » (173)', () => {
     return { cible, appels };
   }
 
-  test('le nom, le résumé, Démarrer lance la routine montrée, « Autre routine » mène à Saisie', () => {
-    const { cible, appels } = rendre();
+  test('« AUJOURD’HUI », le nom, le résumé ; Démarrer lance la routine montrée, le « ⋯ » ouvre le menu (Navigation PR 2)', () => {
+    const menus = [];
+    const { cible, appels } = rendre({ surMenu: () => menus.push(1) });
     expect(cible.hidden).toBe(false);
-    expect(cible.querySelector('.prochaine-eti').textContent).toBe('PROCHAINE SÉANCE');
+    expect(cible.querySelector('.prochaine-eti').textContent).toBe('AUJOURD’HUI');
     expect(cible.querySelector('.prochaine-nom').textContent).toBe('Bas');
     expect(cible.querySelector('.prochaine-meta').textContent).toMatch(/^0 exercice · ≈ 55 min/)  // D11 (11/12) : une routine sans série de travail ne dit pas « 0 série »;
     cible.querySelector('.prochaine-go').click();
-    cible.querySelector('.prochaine-autre').click();
-    expect(appels).toEqual({ demarrer: ['b'], reprendre: 0, autre: 1 });
+    cible.querySelector('.prochaine-menu').click();
+    expect(appels).toEqual({ demarrer: ['b'], reprendre: 0, autre: 0 });
+    expect(menus).toEqual([1]);
+    // Plus de lien « Autre routine » ni « J'ai peu de temps » sur la carte : ils sont dans le menu.
+    expect(cible.querySelector('.prochaine-autre')).toBeNull();
+    expect(cible.querySelector('.prochaine-peu-de-temps')).toBeNull();
   });
 
   test('pendant une séance en cours, le bouton devient « Continuer la séance »', () => {
@@ -115,29 +120,40 @@ describe('« J\u2019ai peu de temps » sur « Prochaine séance » (27/11/2026, 
     return { cible, appels };
   }
 
-  test('le lien appelle le même geste, pour la routine montrée, à côté de « Autre routine »', () => {
-    const { cible, appels } = rendre();
-    const lien = cible.querySelector('.prochaine-peu-de-temps');
-    expect(lien.textContent).toBe('J\u2019ai peu de temps');
-    expect(lien.parentNode).toBe(cible.querySelector('.prochaine-autre').parentNode);
-    lien.click();
-    expect(appels).toEqual({ peu: ['b'], demarrer: [], autre: 0 });
+  test('le menu « ⋯ » : « J’ai peu de temps » (même geste, pour la routine montrée), « Autre routine », « Démarrer une séance vide »', () => {
+    const cible = document.createElement('div');
+    const faits = [];
+    window.THRendu.rendreFeuilleAujourdhui(cible, { entrees: [
+      { cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: () => faits.push('peu') },
+      { cle: 'autre', libelle: 'Autre routine', surClic: () => faits.push('autre') },
+      { cle: 'vide', libelle: 'Démarrer une séance vide', surClic: () => faits.push('vide') }
+    ] });
+    expect(Array.from(cible.querySelectorAll('.feuille-menu button')).map((b) => b.textContent))
+      .toEqual(['J’ai peu de temps', 'Autre routine', 'Démarrer une séance vide']);
+    cible.querySelector('.aujourdhui-peu-de-temps').click();
+    cible.querySelector('.aujourdhui-autre').click();
+    cible.querySelector('.aujourdhui-vide').click();
+    expect(faits).toEqual(['peu', 'autre', 'vide']);
   });
 
-  test('absent pendant une décharge, ou quand la routine est déjà courte (mêmes conditions que Saisie)', () => {
-    expect(rendre({ temps: () => ({ texte: '≈ 40 min', peuDeTemps: false }) }).cible.querySelector('.prochaine-peu-de-temps')).toBeNull();
-    expect(rendre({ temps: () => null }).cible.querySelector('.prochaine-peu-de-temps')).toBeNull();
+  test('app.js : « J’ai peu de temps » n’entre dans le menu que sous les mêmes conditions (`temps.peuDeTemps`)', () => {
+    const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    const m = APP.match(/^  function ouvrirMenuAujourdhui\(routine\)[\s\S]*?^  }/m);
+    expect(m).not.toBeNull();
+    expect(m[0]).toMatch(/if \(t && t\.peuDeTemps\) entrees\.push\(\{ cle: 'peu-de-temps'/);
+    expect(m[0]).toContain('ouvrirPeuDeTemps(routine)');
   });
 
-  test('3 + 1 : le nom, le résumé et « Démarrer » ; deux liens discrets, aucune carte de plus', () => {
+  test('3 + 1 : le nom, le résumé et « Démarrer » ; un seul « ⋯ » discret, aucune carte de plus', () => {
     const { cible } = rendre();
     expect(cible.querySelectorAll('.prochaine-pied button.principal').length).toBe(1);
-    expect(cible.querySelectorAll('.prochaine-pied button.discret').length).toBe(2);
+    expect(cible.querySelectorAll('.prochaine-pied button.discret').length).toBe(0);
+    expect(cible.querySelectorAll('button.prochaine-menu').length).toBe(1);
   });
 
-  test('pendant une séance en cours, ni ce lien ni « Autre routine »', () => {
+  test('pendant une séance en cours, ni menu ni « Autre routine »', () => {
     const { cible } = rendre({ enCours: true, seance: { titre: 'Haut B', nbExercices: 5, nbSeries: 16, faites: 3 } });
-    expect(cible.querySelector('.prochaine-peu-de-temps')).toBeNull();
+    expect(cible.querySelector('.prochaine-menu')).toBeNull();
   });
 });
 

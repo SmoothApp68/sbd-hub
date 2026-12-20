@@ -2759,8 +2759,8 @@
     if (vue.noteDePhase) phase.appendChild(el('p', 'pc-note', vue.noteDePhase));   // 189 : « Tes séries reviennent à ta routine. »
     // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
     phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
-      ? vue.pesees.nombre + ' pesées en huit semaines.'
-      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app.'));
+      ? vue.pesees.nombre + ' pesées en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines.'
+      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines. Il en faut ' + racine.THModele.enLettres(vue.pesees.parSemaine, 'f') + ' par semaine : c’est le minimum choisi par l’app.'));
     cible.appendChild(phase);
 
     // Tous tes exercices.
@@ -11494,7 +11494,7 @@
   }
 
   // L'accueil : le niveau, la série, le plus proche, puis trois portes (§9.2).
-  //   vue = { etat, jauge, proches, surMuscles, surSucces, surDeblocages }
+  //   vue = { etat, jauge, proches, nombreDeMuscles, surMuscles, surSucces, surDeblocages }
   function rendreJeuAccueil(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -11539,7 +11539,7 @@
     }
 
     var portes = blocJeu(null, 'j-portes');
-    portes.appendChild(porteJeu('Muscles', '7', vue.surMuscles, 'jeu-porte-muscles'));
+    portes.appendChild(porteJeu('Muscles', String(vue.nombreDeMuscles), vue.surMuscles, 'jeu-porte-muscles'));
     portes.appendChild(porteJeu('Succès', groupe(e.succes.nombre) + ' · ' + groupe(e.succes.points) + FINE +
       motJeu(e.succes.points, 'point', 'points'), vue.surSucces, 'jeu-porte-succes'));
     portes.appendChild(porteJeu('Déblocages', 'cadres', vue.surDeblocages, 'jeu-porte-deblocages'));

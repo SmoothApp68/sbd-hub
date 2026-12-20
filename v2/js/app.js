@@ -2487,7 +2487,7 @@
       nomsCourts: Parcours.NOM_COURT,
       priorites: Profil.prioritesDe(profil).filter(function (c) { return libelles[c]; }).map(function (c) { return libelles[c]; }),
       phase: Profil.phraseRappelDePhase(profil) || Profil.LIBELLE_PHASE_VIDE,
-      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES,
+      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE,
                 phraseTendance: Poids.phraseDeTendance(Poids.tendanceDuPoids(local.pesees, new Date())) },
       // 188-1 — « Ta semaine et tes équilibres », en tête.
       equilibres: vueDesEquilibres(),
@@ -2832,6 +2832,7 @@
       etat: e,
       jauge: Jeu.jauges(e).niveau,
       proches: Jeu.lesPlusProches(e),
+      nombreDeMuscles: Jeu.ORDRE_DES_MUSCLES.length,   // la porte « Muscles » compte les jauges du jeu (les groupes de `Semaine.ZONES` + le cardio), jamais un chiffre écrit
       surMuscles: function () { ouvrirVueDuJeu(Routeur.MUSCLES, rendreJeuMuscles); },
       surSucces: function () { ouvrirVueDuJeu(Routeur.SUCCES, rendreJeuSucces); },
       surDeblocages: function () { ouvrirVueDuJeu(Routeur.DEBLOCAGES, rendreJeuDeblocages); }
@@ -3854,7 +3855,7 @@
     // 142 — « pas membre » : je ne suis plus dans ce groupe (parti, ou parti en silence après un blocage, SOCIAL-V1 §7.1).
     // Aucune phrase : le réseau est là, et rien n'est à dire. L'opération sort de la file (`refusDuGroupe`).
     if (/groupe_pas_membre/.test(m)) return null;
-    if (/groupe_plein/.test(m)) return 'Le groupe est complet : 6 personnes.';
+    if (/groupe_plein/.test(m)) return 'Le groupe est complet : ' + Social.GROUPE_MAX + ' personnes.';
     if (/groupe_invite_non_mutuel/.test(m)) return 'On n’invite qu’un abonné mutuel.';
     if (/groupe_bloque/.test(m)) return 'Ce groupe n’est pas possible.';
     // 177 — les refus de « Rejoindre » se disent en une phrase, jamais en silence.
@@ -20883,7 +20884,7 @@
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoixMultiple(cible, {
         titre: 'Objectifs en entretien',
-        aide: Profil.AIDE_ENTRETIEN,
+        aide: Profil.aideEntretien(),
         groupes: [{ titre: 'Je garde aussi', options: Profil.optionsEntretien(profil) }],
         valeurs: liste,
         max: Profil.ENTRETIEN_MAX,
@@ -20943,7 +20944,7 @@
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoixMultiple(cible, {
         titre: 'Zones raides',
-        aide: Profil.PHRASE_RAIDES,
+        aide: Profil.phraseRaides(),
         pre: pre ? Parler.PHRASE_PRE : null,
         groupes: [{ options: Profil.ZONES_RAIDES }],
         valeurs: liste,

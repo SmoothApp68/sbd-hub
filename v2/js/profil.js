@@ -404,7 +404,7 @@
     var noms = (barres || []).map(function (b) { return NOM_BARRE_PLATEAU[b]; }).filter(Boolean);
     if (!noms.length) return '';
     var liste = noms.length === 1 ? 'ton ' + noms[0] : 'ton ' + noms.slice(0, -1).join(', ton ') + ' et ton ' + noms[noms.length - 1];
-    return liste.charAt(0).toUpperCase() + liste.slice(1) + (noms.length === 1 ? ' n’a pas monté' : ' n’ont pas monté') + ' depuis 6 semaines.';
+    return liste.charAt(0).toUpperCase() + liste.slice(1) + (noms.length === 1 ? ' n’a pas monté' : ' n’ont pas monté') + ' depuis ' + Math.round(PLATEAU_JOURS / 7) + ' semaines.';
   }
   // 18/12/2026 (décision d'Aurélien du 17/12, T02 Q1, M07 §6) — la phrase des premiers gains, dite UNE fois : au récap de la PREMIÈRE séance
   // d'un débutant (« une fois » se lit dans les faits, jamais dans une colonne : la première séance ne se refait pas). Un fait et sa suite,
@@ -573,6 +573,7 @@
   // contient déjà force ET muscle. Colonne absente ou illisible : `[]`, rien ne change.
   var ENTRETIEN_CLES = ['force', 'muscle', 'calisthenie', 'forme'];
   var ENTRETIEN_MAX = 3;
+  var ENTRETIEN_SERIES_MAX = 3;      // « 1 à 3 séries dures » par objectif en entretien (Spiering 2021) : lu par le générateur ET par la phrase de l'écran
   function entretienValide(liste, principal) {
     var sortie = [];
     (Array.isArray(liste) ? liste : []).forEach(function (c) {
@@ -1277,7 +1278,11 @@
     { cle: 'epaules', libelle: 'Épaules' },
     { cle: 'haut_du_dos', libelle: 'Haut du dos' }
   ];
-  var PHRASE_RAIDES = 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles, deux zones au plus par séance. Après trois « Non merci » de suite, je ne le propose plus\u00a0: tu le retrouves ici.';
+  // « deux zones au plus » = `Moteur.MOBILITE_ZONES_MAX` ; « trois Non merci » = `Moteur.MOBILITE_REFUS_SILENCE` : lus, jamais recopiés.
+  function phraseRaides() {
+    var M = racine.THModele, Mo = racine.THMoteur;
+    return 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles, ' + M.enLettres(Mo.MOBILITE_ZONES_MAX, 'f') + ' zones au plus par séance. Après ' + M.enLettres(Mo.MOBILITE_REFUS_SILENCE) + ' « Non merci » de suite, je ne le propose plus\u00a0: tu le retrouves ici.';
+  }
   function zonesRaidesValides(liste) {
     if (!Array.isArray(liste)) return null;
     return ZONES_RAIDES.filter(function (z) { return liste.indexOf(z.cle) >= 0; }).map(function (z) { return z.cle; });
@@ -1596,7 +1601,11 @@
   //     lit en séance — « C'est mon maximum » et « J'ai de la marge » n'ont pas de phrase.
   var AIDE_OBJECTIF = 'Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.';
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
-  var AIDE_ENTRETIEN = 'Jusqu’à trois objectifs en plus du principal : une à trois séries dures par semaine pour les garder, à la même intensité. Jamais un bloc de programme pour eux.';
+  // Les nombres de la phrase se LISENT (`ENTRETIEN_MAX`, `ENTRETIEN_SERIES_MAX`), jamais écrits : changer la borne change la phrase.
+  function aideEntretien() {
+    var M = racine.THModele;
+    return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal : ' + M.enLettres(1, 'f') + ' à ' + M.enLettres(ENTRETIEN_SERIES_MAX, 'f') + ' séries dures par semaine pour les garder, à la même intensité. Jamais un bloc de programme pour eux.';
+  }
   var AIDE_PRIORITES = 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
     'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.';
   var AIDE_TEMPS = {
@@ -1673,7 +1682,7 @@
     lignes.push({ libelle: 'Refaire mon programme', sous: PHRASE_REFAIRE, sansValeur: true,
                   surChoix: function () { ouvrir('refaire'); } });
     // 194-1 — le bloc de mobilité se retrouve ici (zones raides ; après trois « Non merci », valider les zones le remet).
-    lignes.push({ libelle: 'Zones raides', sous: PHRASE_RAIDES, valeur: libelleDesZonesRaides(profil), surChoix: function () { ouvrir('raides'); } });
+    lignes.push({ libelle: 'Zones raides', sous: phraseRaides(), valeur: libelleDesZonesRaides(profil), surChoix: function () { ouvrir('raides'); } });
     return lignes;
   }
 
@@ -2621,10 +2630,10 @@
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
-    resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, AIDE_ENTRETIEN: AIDE_ENTRETIEN,
+    resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
     departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
-    libelleDesZonesRaides: libelleDesZonesRaides, PHRASE_RAIDES: PHRASE_RAIDES,
+    libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,
     DOSSIER_PROGRAMME_MAX: DOSSIER_PROGRAMME_MAX, dossierDuProgrammeValide: dossierDuProgrammeValide,
     PHRASE_PSEUDO_PRIS: PHRASE_PSEUDO_PRIS, pseudoDeLInscription: pseudoDeLInscription, lignePseudo: lignePseudo, resumesDesGroupes: resumesDesGroupes,

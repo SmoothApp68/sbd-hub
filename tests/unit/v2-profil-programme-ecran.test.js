@@ -17,6 +17,7 @@ const path = require('path');
 const vm = require('vm');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
+require('../../v2/js/moteur.js');   // `Profil.phraseRaides` lit `Moteur.MOBILITE_ZONES_MAX` (les nombres de la phrase ne sont plus écrits)
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
@@ -94,7 +95,7 @@ describe('l’écran Profil : la section du matériel porte le programme constru
     expect(l.map((n) => [n.querySelector('.p-lib').firstChild.textContent, texte(n.querySelector('.p-lib small'))])).toEqual([
       ['Exercices écartés', 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.'],
       ['Refaire mon programme', 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.'],
-      ['Zones raides', Profil.PHRASE_RAIDES.replace(/\u00a0/g, ' ')]]);
+      ['Zones raides', Profil.phraseRaides().replace(/\u00a0/g, ' ')]]);
     expect(texte(l[0].querySelector('.p-val'))).toBe('2');
     expect(l[1].querySelector('.p-val')).toBeNull();
   });

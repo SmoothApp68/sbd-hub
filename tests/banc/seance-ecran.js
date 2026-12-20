@@ -18569,9 +18569,10 @@ const SETS_IMPORTES = [
         ap.cartes.every((k) => k.exos.some((x) => /^Developpe couche /.test(x.nom) && !/incline/i.test(x.nom))),
       JSON.stringify(ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)])));
     // 13/12/2026 (conventions) : le haut de la plage du deltoïde latéral passe de 12 à 20 (RP) : le constructeur peut y poser une élévation latérale ;
-    // les triceps restent sans ligne directe (le pressing les couvre).
-    ok('[R60] J — 2 jours : des mollets, aucun triceps en direct (l’élévation latérale est permise depuis la plage 8-20)',
-      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && !tousLesNoms(ap).some((n) => /triceps/i.test(n)),
+    // 20/12/2026 (M01b, décision d'Aurélien : « dans tous les cas, il faut des isolations ») : le triceps a un plancher de séries DIRECTES (`PLAGES.triceps.direct`) :
+    // il garde une ligne directe, l'extension au-dessus de la tête (le chef long), même à 2 jours.
+    ok('[R60] J — 2 jours : des mollets et une ligne de triceps directe (le plancher de séries directes, M01b ; l’élévation latérale reste permise)',
+      tousLesNoms(ap).some((n) => /mollets/i.test(n)) && tousLesNoms(ap).some((n) => /triceps/i.test(n)),
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
@@ -18586,8 +18587,10 @@ const SETS_IMPORTES = [
     // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
     // 16/12/2026 (le muscle principal décide) : avec la priorité, la boucle du remplissage tournait en rond (dos, 400 tours) et s'arrêtait au hasard sur 3 séries ;
     // elle s'arrête maintenant sur la cible de l'abdominal prioritaire (8, le haut de sa plage) : 4 séries sur la ligne du bas (plafond de ligne), comme le disait la ligne de 12/12.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (2 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '2 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    // 20/12/2026 (M01b) : les lignes directes de triceps ajoutées changent QUELLE ligne d'abdos le remplissage rogne à 45 min (la même cible, un autre
+    // relevé : 3 sans la priorité) ; la règle est inchangée : la priorité ajoute au moins UNE série, plafond de ligne 4.
+    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (3 sans la priorité, 4 avec)',
+      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.

@@ -15,7 +15,7 @@ const PROFIL = {
 // Les lignes du Profil AVANT 173 (liste relevée sur l'écran de main, dans l'ordre de l'écran), « Objectif » devenu « But d’entraînement » ; 190 : + « Ma salle ».
 const LIGNES_D_AVANT = [
   'Matériel', 'Ma salle', 'Exercices écartés', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
-  'But d’entraînement', 'Objectifs en entretien', 'Priorités', 'Entraînement régulier', 'Tous mes exercices', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
+  'But d’entraînement', 'Objectifs en entretien', 'Priorités', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
   'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Séances par semaine', 'Durée d’une séance', 'Ton temps',
   'Jalons', 'Faits seulement',   // 273
   'Garder l’écran allumé en séance',   // 26/11/2026
@@ -56,7 +56,8 @@ describe('le Profil rangé par fréquence (173)', () => {
     expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
     const sections = (g) => Array.from(cible.querySelectorAll('.p-gr[data-groupe="' + g + '"] .p-sect')).map((n) => n.textContent);
     expect(sections('Mon coach')).toEqual(['POURQUOI', 'TON RYTHME', 'TA PHASE', 'TON BUT', 'TA SEMAINE']);
-    expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS', 'MES EXERCICES']);
+    // Navigation PR 2 : « Tous mes exercices » n'est plus une ligne d'ici (la tuile « Exercices » ouvre le même écran).
+    expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS']);
     expect(sections('Moi')).toEqual(['TON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
     expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'MES DONNÉES', 'LE JEU']);
     expect(sections('À propos')).toEqual(['ÉCRIRE À L’ÉQUIPE', 'LES MOTS DU COACH', 'MENTIONS']);

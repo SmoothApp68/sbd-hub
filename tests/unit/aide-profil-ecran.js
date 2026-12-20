@@ -33,6 +33,7 @@ function profilEcran(profil, options) {
   const sallesOuvertes = [];
   const retoursOuverts = [];
   let vue = null;
+  let partielle = null;   // ce que reçoit le Profil lui-même (deux groupes), à côté de la vue entière
   let bandeau = null;
   // 116 — ce que l'écran pose EN TÊTE du Profil (`noteProfil`, `refusProfil`) : relevé dans `enTete`.
   const enTete = [];
@@ -45,7 +46,7 @@ function profilEcran(profil, options) {
     Routeur: { PROFIL: 'profil', EXERCICES: 'exercices', POIDS: 'poids' },
     Poids: { resume: () => null },
     Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d) },
-    Rendu: { rendreProfil: (cible, v) => { vue = v; }, dateCourte: (d) => String(d),
+    Rendu: { rendreProfil: (cible, v) => { partielle = v; }, dateCourte: (d) => String(d),
              el: (balise, classe, texte) => ({ balise, classe, texte }),
              // 64B — le bandeau du jeu : ce que l'écran lui passe (l'état, ou `null` jeu éteint).
              rendreBandeauJeu: (rond, ligne, etat, initiale) => { bandeau = { etat, initiale }; } },
@@ -56,6 +57,9 @@ function profilEcran(profil, options) {
     montrer: () => {}, $: element,
     // 58-1 : le compte des exercices faits vient du module des faits.
     faits: { compterExercices: () => ({ total: 0, faits: 0 }), parisDuCoach: () => opt.parisDuCoach || null }, corpus: () => ({}),
+    // Navigation PR 2 — le Profil ne montre que deux groupes, le reste est derrière ⚙ : l'aide relève la vue ENTIÈRE (`construireVueDuProfil`).
+    GROUPES_DU_PROFIL: ['Mon coach', 'Mon programme'], modeDuGraphique: 'duree', ecranCourant: 'profil',
+    rendreReglagesEcran: () => {}, ouvrirVoirComme: () => {},
     ecrireProfil: (champs) => { ecrits.push(champs); },
     nombreGroupe: (n) => String(n),
     ligneChoix: (cle, libelle) => ({ cle, libelle }),
@@ -119,9 +123,14 @@ function profilEcran(profil, options) {
   vm.runInContext(extraire('facultative'), ctx);
   vm.runInContext(extraire('ligneParisDuCoach'), ctx);
   vm.runInContext(extraire('ligneEcrireALEquipeEnTete'), ctx);
+  vm.runInContext(extraire('corpsDuProfil'), ctx);
+  vm.runInContext(extraire('surLeProfil'), ctx);
+  vm.runInContext(extraire('poserLesNotesDuProfil'), ctx);
+  vm.runInContext(extraire('construireVueDuProfil'), ctx);
   vm.runInContext(extraire('rendreProfilEcran'), ctx);
   vm.runInContext('rendreProfilEcran()', ctx);
-  return { vue, bandeau, ecrits, enTete, ctx, ouverts, questionnairesOuverts, programmesOuverts, sallesOuvertes, retoursOuverts, section: (titre) => (vue.sections || []).filter((s) => s && s.titre === titre)[0] || null };
+  vue = ctx.construireVueDuProfil();
+  return { vue, partielle, bandeau, ecrits, enTete, ctx, ouverts, questionnairesOuverts, programmesOuverts, sallesOuvertes, retoursOuverts, section: (titre) => (vue.sections || []).filter((s) => s && s.titre === titre)[0] || null };
 }
 
 module.exports = { profilEcran, extraire };

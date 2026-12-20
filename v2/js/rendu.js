@@ -1501,7 +1501,6 @@
     }
     chiffre(nombreFr(vue.series), 'série' + (vue.series > 1 ? 's' : '') + ' de travail');
     if (vue.volume) chiffre(vue.volume, 'volume');
-    if (typeof vue.duree_min === 'number') chiffre(M().dureeEnMinutes(vue.duree_min), 'durée');
     if (vue.records) chiffre(nombreFr(vue.records), 'record' + (vue.records > 1 ? 's' : ''), true);
     carte.appendChild(grille);
     var tete = (vue.zones || []).filter(function (z) { return z.series > 0; }).slice(0, 3);
@@ -9437,7 +9436,16 @@
     if (!r) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var carte = el('div', 'prochaine');
-    carte.appendChild(el('div', 'prochaine-eti', 'PROCHAINE SÉANCE'));
+    // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance vide
+    // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleAujourdhui`.
+    var tete = el('div', 'prochaine-tete');
+    tete.appendChild(el('div', 'prochaine-eti', 'AUJOURD’HUI'));
+    var plus = el('button', 'discret prochaine-menu', '\u22ef');
+    plus.type = 'button';
+    plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
+    plus.addEventListener('click', function () { if (vue.surMenu) vue.surMenu(); });
+    tete.appendChild(plus);
+    carte.appendChild(tete);
     carte.appendChild(el('div', 'prochaine-nom', r.nom));
     var a = R().apercu(r.exercices, vue.catalogue);
     var temps = vue.temps ? vue.temps(r) : null;
@@ -9449,23 +9457,35 @@
     go.type = 'button';
     go.addEventListener('click', function () { if (vue.enCours) { if (vue.surReprendre) vue.surReprendre(); } else if (vue.surDemarrer) vue.surDemarrer(r.id); });
     pied.appendChild(go);
-    // §9.18 (27/11/2026) — « J'ai peu de temps », une porte de plus pour le même geste (jamais une copie) : sous les MÊMES conditions que
-    // sur la rangée de Saisie (`temps.peuDeTemps` : absent pendant une décharge, ou quand la routine tient déjà dans la plus courte des
-    // durées). Les deux liens discrets partagent une colonne : « Démarrer » garde sa largeur à 360 px.
-    var liens = el('div', 'prochaine-liens');
-    if (temps && temps.peuDeTemps && vue.surPeuDeTemps) {
-      var pt = el('button', 'discret prochaine-peu-de-temps', 'J\u2019ai peu de temps');
-      pt.type = 'button';
-      pt.addEventListener('click', function () { vue.surPeuDeTemps(r.id); });
-      liens.appendChild(pt);
-    }
-    var autre = el('button', 'discret prochaine-autre', 'Autre routine \u203a');
-    autre.type = 'button';
-    autre.addEventListener('click', function () { if (vue.surAutre) vue.surAutre(); });
-    liens.appendChild(autre);
-    pied.appendChild(liens);
     carte.appendChild(pied);
     cible.appendChild(carte);
+    return cible;
+  }
+
+  // Navigation PR 2 — « 1 chose à faire dans Programme › » : une ligne discrète sous les cartes de S'entraîner (`vue` : `{ libelle, surChoix }`, ou
+  // `null` : rien). Elle ne décide rien : l'app compte, le rendu dessine.
+  function rendreAFaireDeProgramme(cible, vue) {
+    if (!cible) return cible;
+    vider(cible);
+    if (!vue) { cible.hidden = true; return cible; }
+    cible.hidden = false;
+    var b = el('button', 'a-faire-ligne', vue.libelle + ' \u203a');
+    b.type = 'button';
+    b.addEventListener('click', vue.surChoix);
+    cible.appendChild(b);
+    return cible;
+  }
+
+  // Navigation PR 2 — le menu « ⋯ » d'« Aujourd'hui » : une feuille de gestes, chacun appelle le geste d'avant (`vue.entrees[i].surClic`).
+  // « J'ai peu de temps » n'y est que sous les MÊMES conditions qu'avant (`temps.peuDeTemps`, décidé par l'app : une entrée absente n'est pas là).
+  function rendreFeuilleAujourdhui(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Aujourd’hui'));
+    var menu = el('div', 'feuille-menu');
+    (vue.entrees || []).forEach(function (x) {
+      entreeMenu(menu, x.libelle, { classe: 'aujourdhui-' + x.cle, surClic: x.surClic });
+    });
+    cible.appendChild(menu);
     return cible;
   }
 
@@ -9938,6 +9958,26 @@
     return barre;
   }
 
+  // Navigation PR 2 — la feuille « Ce que voient les autres » (lecture seule) : un bloc par cercle, étiqueté « Visible par … », puis ce qui reste
+  // PRIVÉ. `vue` : `Profil.apercuDeMonProfil`.
+  function rendreFeuilleVoirComme(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'p-aide', vue.phraseCompte));
+    vue.cercles.forEach(function (c) {
+      var b = el('div', 'p-groupe vc-bloc vc-visible');
+      b.dataset.cercle = c.cle;
+      b.appendChild(el('div', 'vc-eti', 'Visible par \u00b7 ' + c.titre));
+      c.voit.forEach(function (t) { b.appendChild(el('div', 'vc-ligne', t)); });
+      cible.appendChild(b);
+    });
+    var p = el('div', 'p-groupe vc-bloc vc-prive');
+    p.appendChild(el('div', 'vc-eti', 'Privé \u00b7 jamais visible'));
+    vue.jamais.forEach(function (t) { p.appendChild(el('div', 'vc-ligne', t)); });
+    cible.appendChild(p);
+    return cible;
+  }
+
   function rendreProfil(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -9966,14 +10006,16 @@
       cible.appendChild(blocVitrine(vue.vitrine));
     }
 
-    var chiffres = el('div', 'p-chiffres');
-    (vue.kpis || []).forEach(function (k) {
-      var c = el('div', 'p-kpi');
-      c.appendChild(el('b', '', k.valeur));
-      c.appendChild(el('span', '', k.libelle));
-      chiffres.appendChild(c);
-    });
-    cible.appendChild(chiffres);
+    if (vue.kpis && vue.kpis.length) {
+      var chiffres = el('div', 'p-chiffres');
+      vue.kpis.forEach(function (k) {
+        var c = el('div', 'p-kpi');
+        c.appendChild(el('b', '', k.valeur));
+        c.appendChild(el('span', '', k.libelle));
+        chiffres.appendChild(c);
+      });
+      cible.appendChild(chiffres);
+    }
 
     // 213 — CINQ GROUPES REPLIÉS, UN SEUL OUVERT À LA FOIS. Chaque groupe porte un résumé d'une ligne (`vue.resumes[nom]`,
     // écrit par `profil.js`) ; rien n'est mémorisé ici : `vue.ouvert` dit lequel est ouvert (aucun à l'arrivée), `vue.surGroupe`
@@ -10013,7 +10055,16 @@
         });
       });
     });
-    if (acompleter.length) {
+    // Navigation PR 2 — les groupes derrière ⚙ comptent aussi : `vue.complement` (les mêmes sections) et `vue.surAilleurs(groupe, ligne)`,
+    // qui ouvre l'écran Réglages sur ce groupe avant la feuille de la ligne. Une seule liste « À compléter », jamais une par écran.
+    (vue.complement || []).forEach(function (sec) {
+      if (!sec) return;
+      (sec.lignes || []).forEach(function (l) {
+        if (!l || l.sansValeur || l.facultatif || typeof l.surChoix !== 'function') return;
+        if (l.valeur === null || l.valeur === undefined || l.valeur === '') acompleter.push({ groupe: sec.groupe, ligne: l, ailleurs: true });
+      });
+    });
+    if (acompleter.length && !vue.sansAComplete) {
       var carte = el('div', 'p-groupe p-acompleter');
       carte.appendChild(el('div', 'p-ac-titre', 'À compléter (' + acompleter.length + ')'));
       var REPLI = 3;
@@ -10024,6 +10075,7 @@
         b.appendChild(el('span', 'p-lib', x.ligne.libelle));
         b.appendChild(el('span', 'p-fl', '\u203A'));
         b.addEventListener('click', function () {
+          if (x.ailleurs && typeof vue.surAilleurs === 'function') { vue.surAilleurs(x.groupe, x.ligne); return; }
           if (x.groupe) ouvrirGroupe(x.groupe);
           x.ligne.surChoix();
         });
@@ -10048,6 +10100,13 @@
     // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, juste sous le
     // bandeau et « À compléter », AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; une tuile absente
     // (Niveau, jeu éteint) n'est tout simplement pas dans la liste : rien n'est calculé ici.
+    // Navigation PR 2 — « Voir comme les autres me voient » : un bouton, une feuille en lecture seule (`vue.voirComme`).
+    if (vue.voirComme) {
+      var vc = el('button', 'discret bloc-large p-voir-comme', vue.voirComme.libelle);
+      vc.type = 'button';
+      vc.addEventListener('click', vue.voirComme.surChoix);
+      cible.appendChild(vc);
+    }
     if (vue.mesChiffres && vue.mesChiffres.length) {
       var mc = el('div', 'p-mes-chiffres');
       var tm = el('div', 'p-sect');
@@ -10151,7 +10210,7 @@
       racine.appendChild(corps);
       cible.appendChild(racine);
     });
-    if (!piedPose) pied(cible);   // aucun groupe « Mon compte » (vue sans groupes) : le jeu, Quitter et Supprimer en bas, comme avant
+    if (!piedPose && vue.pied !== false) pied(cible);   // aucun groupe « Mon compte » (vue sans groupes) : le jeu, Quitter et Supprimer en bas, comme avant
     return cible;
   }
 
@@ -13144,6 +13203,9 @@
     rendrePageExercice: rendrePageExercice,
     rendreToastAnnuler: rendreToastAnnuler,
     rendreProfil: rendreProfil,
+    rendreFeuilleVoirComme: rendreFeuilleVoirComme,
+    rendreFeuilleAujourdhui: rendreFeuilleAujourdhui,
+    rendreAFaireDeProgramme: rendreAFaireDeProgramme,
     rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,
     rendreFeuilleCommentFaire: rendreFeuilleCommentFaire,

@@ -31,6 +31,10 @@
 
 // 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
 const ouvrirGroupeDe = async (page, sel) => {
+  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
+  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
+  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
+  if (ailleurs) await page.click('#btn-reglages');
   const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
     return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
   if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
@@ -2475,13 +2479,23 @@ const ALIAS_COMMUNS = [
   await allerProfil3();
 
   // ── TEST 6 — tous les champs « à renseigner » ────────────────────────────
+  // Navigation PR 2 : « Moi » (taille, sexe…) est derrière la roue ⚙ : on lit les champs vides du Profil PUIS ceux de Réglages, comme l'utilisateur.
   const videsProfil = await page3.evaluate(() =>
     Array.from(document.querySelectorAll('#profil-corps .p-val.vide')).map((n) => n.textContent));
+  await page3.click('#btn-reglages');
+  await jusqua('Réglages ouvert', () => vueVisible(page3, 'vue-reglages'));
+  const videsReglages = await page3.evaluate(() =>
+    Array.from(document.querySelectorAll('#reglages-corps .p-val.vide')).map((n) => n.textContent));
+  videsProfil.push(...videsReglages);
+  const alarmeReglages = await page3.evaluate(() => document.querySelectorAll('#reglages-corps .erreur, #reglages-corps .manque').length === 0 &&
+    !Array.from(document.querySelectorAll('#reglages-corps button')).some((b) => b.disabled));
+  await page3.click('#btn-retour-reglages');
+  await jusqua('retour au Profil', () => vueVisible(page3, 'vue-profil'));
   ok('[46 §2 · test 6] un profil vide le dit champ par champ, en toutes lettres',
     videsProfil.length >= 7 && videsProfil.every((t) => t === 'à renseigner'),
     videsProfil.length + ' champ(s) · ' + JSON.stringify(Array.from(new Set(videsProfil))));
   ok('[46 §2 · test 6] …et rien n’est une alarme : aucune erreur, aucun blocage',
-    await page3.evaluate(() => document.querySelectorAll('#profil-corps .erreur, #profil-corps .manque').length === 0 &&
+    alarmeReglages && await page3.evaluate(() => document.querySelectorAll('#profil-corps .erreur, #profil-corps .manque').length === 0 &&
       !Array.from(document.querySelectorAll('#profil-corps button')).some((b) => b.disabled)),
     'aucune alarme');
   // Les trois chiffres viennent du corpus, pas du profil : ils sont justes même
@@ -2524,8 +2538,10 @@ const ALIAS_COMMUNS = [
     'base.intention = ' + (base.profil && base.profil.intention));
   ok('[46 §2 · test 9] …et l’écran le marque tout de suite',
     await page3.evaluate(() => {
-      const b = Array.from(document.querySelectorAll('#profil-corps .p-seg button'));
-      return b[1].className === 'on' && b[0].className === '';
+      const barre = Array.from(document.querySelectorAll('#profil-corps .p-seg'))
+        .find((s) => Array.from(s.children).some((x) => x.textContent === 'Juste un carnet'));
+      const b = barre ? Array.from(barre.children) : [];
+      return b.length === 2 && b[1].className === 'on' && b[0].className === '';
     }), '« Juste un carnet » marqué');
 
   // ── 60-1 — QUATRE LIGNES EN MOINS, ET RIEN QUI PROMETTE CE QUI N'EST PAS BRANCHÉ ──
@@ -2583,8 +2599,10 @@ const ALIAS_COMMUNS = [
   // ⚠️ UNE BORNE REFUSÉE RESTE DANS LA FEUILLE. Le CHECK `profiles_taille_ok`
   // refuse hors 100–250 en 23514 — code DÉFINITIF. On refuse AVANT, avec une
   // phrase, plutôt qu'après, avec une file morte.
+  await page3.click('#btn-reglages');   // Navigation PR 2 : « Taille » est dans « Moi », derrière la roue ⚙
+  await jusqua('Réglages ouvert (taille)', () => vueVisible(page3, 'vue-reglages'));
   await page3.evaluate(() =>
-    Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .find((l) => /^Taille/.test(l.textContent)).click());
   await jusqua('feuille de la taille', () => page3.evaluate(() => !!document.querySelector('#feuille-contenu .champ-texte input')));
   await page3.fill('#feuille-contenu .champ-texte input', '3');
@@ -2603,6 +2621,8 @@ const ALIAS_COMMUNS = [
   await jusqua('feuille de la taille refermée', () => feuilleFermee(page3));
   await calme('après la taille');
   await rendu(page3);
+  await page3.click('#btn-retour-reglages');
+  await jusqua('retour au Profil (taille)', () => vueVisible(page3, 'vue-profil'));
   ok('[46 §2] …et une taille valide ferme la feuille et remonte au bandeau',
     base.profil && base.profil.taille_cm === 182 &&
     /182 cm/.test(await txt3('#profil-sous')),
@@ -2621,8 +2641,7 @@ const ALIAS_COMMUNS = [
 
   // ── §2.4 bis — TOUS MES EXERCICES ────────────────────────────────────────
   await page3.evaluate(() =>
-    Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
-      .find((l) => /^Tous mes exercices/.test(l.textContent)).click());
+    document.querySelector('#profil-corps [data-tuile="exercices"]').click());
   await jusqua('« Tous mes exercices »', async () => (await vueVisible(page3, 'vue-exercices')) &&
     (await page3.evaluate(() => document.querySelectorAll('#liste-mes-exos .exo-ligne').length)) > 0);
   await rendu(page3);
@@ -2684,6 +2703,8 @@ const ALIAS_COMMUNS = [
 
   // ── TEST 11 — supprimer son compte ───────────────────────────────────────
   await allerProfil3();
+  await page3.click('#btn-reglages');   // Navigation PR 2 : « Quitter » et « Supprimer » sont dans « Mon compte », derrière la roue ⚙
+  await jusqua('Réglages ouvert (compte)', () => vueVisible(page3, 'vue-reglages'));
   ok('[46 §2] « Quitter » et « Supprimer » sont là, dans cet ordre',
     await page3.evaluate(() => {
       const q = document.querySelector('#btn-deconnexion'), s = document.querySelector('#btn-supprimer-compte');
@@ -2736,11 +2757,11 @@ const ALIAS_COMMUNS = [
     .find((b) => b.textContent === 'Supprimer définitivement').click());
   // 135 — la base a refusé quand le message d'échec est à l'écran (ce que lit le contrôle) ; puis le calme.
   await jusqua('refus de suppression affiché', () => page3.evaluate(() =>
-    !!((document.querySelector('#profil-corps .feuille-err') || {}).textContent || '')));
+    !!((document.querySelector('#reglages-corps .feuille-err') || {}).textContent || '')));
   await calme('après le refus de suppression');
   const apresEchec = await etatAppareil();
   const messageEchec = await page3.evaluate(() =>
-    ((document.querySelector('#profil-corps .feuille-err') || {}).textContent || ''));
+    ((document.querySelector('#reglages-corps .feuille-err') || {}).textContent || ''));
   ok('[59-4] la base refuse : « Suppression impossible : … » s’affiche',
     /^Suppression impossible : refus du banc$/.test(messageEchec), '« ' + messageEchec + ' »');
   ok('[59-4] la base refuse : RIEN n’est effacé — magasins, clés, jeton, écran',

@@ -108,6 +108,10 @@ let dernierControle = '(aucun contrôle encore)';
 // ne change à la sortie du banc.
 // 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
 const ouvrirGroupeDe = async (page, sel) => {
+  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
+  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
+  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
+  if (ailleurs) await page.click('#btn-reglages');
   const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
     return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
   if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
@@ -2341,6 +2345,23 @@ const SETS_IMPORTES = [
     const c = document.getElementById('avis-corps'), l = document.getElementById('avis-ligne'), a = document.getElementById('avis-coach');
     if (c && l && a && !a.hidden && c.hidden) l.click();
   });
+  // Navigation PR 2 : « Moi » (Poids, Sexe, Taille…) est derrière la roue ⚙ du Profil. On y entre comme l'utilisateur (un toucher sur la roue),
+  // une seule fois : si Réglages est déjà ouvert, rien ne bouge.
+  const entrerDansReglages = async () => {
+    if (await page.evaluate(() => !document.getElementById('vue-reglages').hidden)) return;
+    // Le toucher de l'onglet, SANS `onglet()` : il attendrait un réseau calme, et une lecture retenue exprès (148) le tient en vol.
+    if (await page.evaluate(() => !document.querySelector('#vue-profil:not([hidden]) #btn-reglages'))) {
+      await page.click('.onglet[data-vue="profil"]');
+      await jusqua(() => page.evaluate(() => !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages')), 6000, 'onglet profil');
+    }
+    await page.click('#btn-reglages');
+    await jusqua(() => page.evaluate(() => !document.getElementById('vue-reglages').hidden), 5000);
+  };
+  const sortirDeReglages = async () => {
+    if (await page.evaluate(() => document.getElementById('vue-reglages').hidden)) return;
+    await page.click('#btn-retour-reglages');
+    await jusqua(() => page.evaluate(() => !document.getElementById('vue-profil').hidden), 5000);
+  };
   const aller = async (chemin) => {
     const retenue = retenueEnCours();
     await page.goto(BASE + (chemin || '/'), { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -11396,8 +11417,15 @@ const SETS_IMPORTES = [
     ROUTINES.push(ROUTINE_LC);
     const esp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     const violationsAvant = gardeBanc.violations;
-    const ligneSalle = () => page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    // Navigation PR 2 : « Ma salle » est dans « Moi », derrière la roue ⚙ : on y entre comme l'utilisateur (un toucher sur la roue) avant de lire la ligne.
+    const ligneSalle = async () => {
+      if (await page.evaluate(() => !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'))) {
+        await page.click('#btn-reglages');
+        await jusqua(() => page.evaluate(() => !document.getElementById('vue-reglages').hidden), 5000);
+      }
+      return page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .some((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ma salle') === 0));
+    };
     const bouton = (t) => page.evaluate((x) => Array.from(document.querySelectorAll('#feuille-contenu button'))
       .filter((b) => b.textContent === x)[0].click(), t);
     const plan163 = (slug) => page.evaluate((sl) => {
@@ -16475,9 +16503,9 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .sortie-rester');
     await attendre(800);
     const apresRester = await fileQ();
-    ok('[Q59] DISCRIMINANT — « Rester » : rien n’est perdu (la file intacte, toujours connecté, sur le profil)',
+    ok('[Q59] DISCRIMINANT — « Rester » : rien n’est perdu (la file intacte, toujours connecté, sur l’écran d’où l’on a touché « Quitter » : Réglages, derrière la roue ⚙)',
       JSON.stringify(apresRester.slice().sort()) === JSON.stringify(enFile.slice().sort()) &&
-        JSON.stringify(await visible()) === '["vue-profil"]' && !(await feuilleQ()).ouverte,
+        JSON.stringify(await visible()) === '["vue-reglages"]' && !(await feuilleQ()).ouverte,
       JSON.stringify([apresRester, await visible()]));
 
     // ── C. LE RÉSEAU REVIENT : la séance part.
@@ -16515,8 +16543,8 @@ const SETS_IMPORTES = [
         fenF1.boutons.length === 3 && fenF1.boutons[1][1] === 'Rester' && fenF1.boutons[2][1] === 'Tout effacer', JSON.stringify(fenF1));
     await page.click('#feuille-contenu .sortie-rester');
     await attendre(800);
-    ok('[Q60c] DISCRIMINANT — « Rester » ne perd rien : toujours connecté sur le profil, la fenêtre fermée, la réponse toujours là',
-      JSON.stringify(await visible()) === '["vue-profil"]' && !(await feuilleQ()).ouverte && tempsQ() === profilQAvant.temps_reponse,
+    ok('[Q60c] DISCRIMINANT — « Rester » ne perd rien : toujours connecté sur Réglages (d’où l’on a touché « Quitter »), la fenêtre fermée, la réponse toujours là',
+      JSON.stringify(await visible()) === '["vue-reglages"]' && !(await feuilleQ()).ouverte && tempsQ() === profilQAvant.temps_reponse,
       JSON.stringify([await visible(), await feuilleQ(), tempsQ()]));
     base.reseau = true;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -17594,7 +17622,8 @@ const SETS_IMPORTES = [
     // 93 — la réponse d'un geste du Profil reprend aussi la décision (`envoyerProfilMaintenant`) : la séance reste
     // ouverte, l'écran de séance est CACHÉ (on est sur le Profil) — seule la garde `seance` l'empêche de s'ouvrir.
     await onglet('profil');
-    await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    await entrerDansReglages();
+    await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Sexe') === 0)[0].click());
     await attendre(500);
     await page.click('#feuille-contenu .feuille-menu button[data-cle="femme"]');
@@ -19388,10 +19417,12 @@ const SETS_IMPORTES = [
       .map((s) => { const n = document.querySelector(s); return n && !n.hidden ? n.innerText.replace(/\s+/g, ' ').trim() : ''; }).join(' ¦ '));
     const basculer = async () => {
       const n = base.journal.length;
+      await entrerDansReglages();   // Navigation PR 2 : « Activer le jeu » est dans Réglages (« LE JEU »), derrière la roue ⚙
       await cliquerDansGroupe(page, '#interrupteur-jeu');
       await attendreQue(async () => ecrituresDepuis(n).length > 0 && (await page.evaluate(() =>
         THCache.lireMeta('profilAEnvoyer').catch(() => false))) !== true, 6000);
       await attendre(600);
+      await sortirDeReglages();
       return ecrituresDepuis(n);
     };
 
@@ -19485,10 +19516,16 @@ const SETS_IMPORTES = [
     const nbSucces = Number(((/^([\d\u202f]+) ·/.exec(a1.succes) || [])[1] || '0').replace(/\u202f/g, ''));
     const vitrineAttendue = Math.min(3, nbSucces);
     await aller('/profil');
+    const interJeu = async () => {   // l'interrupteur est dans Réglages : on y entre, on lit, on revient au Profil
+      await entrerDansReglages();
+      const v = await page.evaluate(() => document.getElementById('interrupteur-jeu').getAttribute('aria-checked'));
+      await sortirDeReglages();
+      return v;
+    };
     const p0 = await page.evaluate(() => ({ rond: document.getElementById('profil-rond').className,
       ligne: document.getElementById('profil-jeu').hidden ? null : document.getElementById('profil-jeu').textContent,
-      vitrine: document.querySelectorAll('#profil-corps .j-case').length,
-      inter: document.getElementById('interrupteur-jeu').getAttribute('aria-checked') }));
+      vitrine: document.querySelectorAll('#profil-corps .j-case').length }));
+    p0.inter = await interJeu();
     ok('[jeu] le Profil, jeu allumé : l’hexagone du niveau, « … niveau N » sous le nom, la vitrine, l’interrupteur allumé',
       /^p-rond-jeu/.test(p0.rond) && /niveau \d+/.test(p0.ligne || '') && p0.vitrine === vitrineAttendue && p0.inter === 'true',
       JSON.stringify([p0, a1.succes]));
@@ -19496,8 +19533,8 @@ const SETS_IMPORTES = [
     const ecritsOff = await basculer();
     const p1 = await page.evaluate(() => ({ rond: document.getElementById('profil-rond').className,
       texte: document.getElementById('profil-rond').textContent, ligne: document.getElementById('profil-jeu').hidden,
-      vitrine: document.querySelectorAll('#profil-corps .j-case').length,
-      inter: document.getElementById('interrupteur-jeu').getAttribute('aria-checked') }));
+      vitrine: document.querySelectorAll('#profil-corps .j-case').length }));
+    p1.inter = await interJeu();
     const o1 = await ongletJeu();
     ok('[jeu] éteint : l’initiale revient, rien du jeu au Profil, l’interrupteur reste (éteint)',
       p1.rond === 'p-rond' && /^[A-Z?]$/.test(p1.texte) && p1.ligne === true && p1.vitrine === 0 && p1.inter === 'false',
@@ -22529,15 +22566,15 @@ const SETS_IMPORTES = [
     // du 19/09 le bat (88 × 10) — elle aurait donc des records, s'ils s'écrivaient pour une séance du passé.
     poserE('e69-ancienne', { source: 'app', source_ref: null, debut: '2026-09-01T16:00:00Z', fin: '2026-09-01T17:00:00Z',
       slugs: ['developpe_couche_haltere'] }, { charge_kg: 20, reps: 5 });
-    await aller('/profil');
-    const ligneImport = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    await aller('/profil/reglages');
+    const ligneImport = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .filter((l) => /Importer depuis Hevy/.test(l.textContent)).length);
-    const sections = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-sect'))
+    const sections = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-sect'))
       .map((x) => x.textContent.trim()));
-    ok('[E69] Profil : la ligne « Importer depuis Hevy », dans « MES DONNÉES », juste après « MES EXERCICES »',
-      ligneImport === 1 && sections.indexOf('MES DONNÉES') > sections.indexOf('MES EXERCICES'),   // 213 : dans « Mon compte », après « Mes exercices »
+    ok('[E69] Profil : la ligne « Importer depuis Hevy », dans « MES DONNÉES », (Réglages, depuis le 20/12 : « Mes exercices » n’y est plus)',
+      ligneImport === 1 && sections.indexOf('MES DONNÉES') >= 0,
       nbE({ ligneImport, sections }));
-    await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .filter((l) => /Importer depuis Hevy/.test(l.textContent))[0].click());
     await attendre(800);
     ok('[E69] l’écran à deux choix, sous « /profil/import »',
@@ -27135,14 +27172,15 @@ const SETS_IMPORTES = [
       .then((l) => (l || []).map((x) => x.date + '=' + x.poids_kg).sort())).catch(() => null);
     const filePesees = () => page.evaluate(() => window.THCache.lireAttente()
       .then((f) => (f || []).filter((x) => x.table === 'body_weight_log').length)).catch(() => -1);
-    const ligneP148 = () => page.evaluate(() => {
-      const n = Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    const ligneP148 = async () => { await entrerDansReglages().catch(() => {}); return page.evaluate(() => {
+      const n = Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Poids') === 0)[0];
       return n ? ((n.querySelector('.p-val') || {}).textContent || null) : null;
-    }).catch(() => null);
+    }).catch(() => null); };
     // La pesée du profil, par la feuille « Poids » (le geste de l'utilisateur).
     const peser148 = async (texte) => {
-      await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+      await entrerDansReglages();
+      await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Poids') === 0)[0].click());
       await jusqua(async () => !!(await page.$('#feuille-contenu input[data-cle="poids"]')), 6000);
       await page.fill('#feuille-contenu input[data-cle="poids"]', texte);
@@ -32911,15 +32949,15 @@ const SETS_IMPORTES = [
       const c = document.getElementById('prochaine-seance');
       return { cache: !c || c.hidden, eti: (c.querySelector('.prochaine-eti') || {}).textContent || '', nom: (c.querySelector('.prochaine-nom') || {}).textContent || '',
                meta: (c.querySelector('.prochaine-meta') || {}).textContent || '', go: (c.querySelector('.prochaine-go') || {}).textContent || '',
-               autre: !!c.querySelector('.prochaine-autre') };
+               autre: !!c.querySelector('.prochaine-menu') };   // Navigation PR 2 : « Autre routine » est dans le « ⋯ » d'« Aujourd'hui »
     });
     try {
       // Hors séance : « Bas AE » est la routine qui suit, avec son « Démarrer » et « Autre routine » (rien ne change).
       await aller('/');
       await attendreQue(async () => (await lireCarte()).nom === 'Bas AE', 15000, 'carteHorsSeanceAE');
       const hors = await lireCarte();
-      ok('[AE] hors séance : « PROCHAINE SÉANCE », « Bas AE », « Démarrer » et « Autre routine › » (non-régression)',
-        hors.eti === 'PROCHAINE SÉANCE' && hors.nom === 'Bas AE' && hors.go === 'Démarrer' && hors.autre === true, nb(hors));
+      ok('[AE] hors séance : « AUJOURD’HUI », « Bas AE », « Démarrer » et le « ⋯ » (Navigation PR 2)',
+        hors.eti === 'AUJOURD’HUI' && hors.nom === 'Bas AE' && hors.go === 'Démarrer' && hors.autre === true, nb(hors));
       await aller('/saisie');
       await demarrerRoutine('Haut AE');
       await aller('/');
@@ -32927,7 +32965,7 @@ const SETS_IMPORTES = [
       const c = await lireCarte();
       ok('[AE] séance « Haut AE » en cours : la carte dit « SÉANCE EN COURS » et nomme « Haut AE », pas la routine qui suit',
         c.eti === 'SÉANCE EN COURS' && c.nom === 'Haut AE' && !/Bas AE/.test(c.nom + c.meta), nb(c));
-      ok('[AE] …« 1 exercice · 0/3 séries », « Continuer la séance », et plus d’« Autre routine › »',
+      ok('[AE] …« 1 exercice · 0/3 séries », « Continuer la séance », et plus de « ⋯ »',
         sp(c.meta) === '1 exercice · 0/3 séries' && c.go === 'Continuer la séance' && c.autre === false, nb(c));
       await page.click('#prochaine-seance .prochaine-go');
       await attendreQue(() => page.evaluate(() => { const v = document.getElementById('vue-seance'); return !!v && !v.hidden && document.querySelectorAll('#vue-seance .ligne-serie').length > 0; }), 10000, 'reprendreAE');

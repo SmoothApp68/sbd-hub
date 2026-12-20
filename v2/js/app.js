@@ -348,9 +348,9 @@
     // 66B — LA RELECTURE NE SURVIT PAS À SA VUE : les cartes repliées valent pour CETTE ouverture.
     if (nom !== 'relecture') relecture = null;
     // 70 — « Mot de passe changé. » ne vaut que sous les yeux : quitter le profil l'efface.
-    if (nom !== 'profil') { noteProfil = null; bandeauMotDePasse = false; }
+    if (nom !== 'profil' && nom !== 'reglages') { noteProfil = null; bandeauMotDePasse = false; }
     // 116 (03 #6) — « Pas enregistré : … » se dit une fois, sur le Profil : vue, elle s'efface en le quittant.
-    if (nom !== 'profil' && refusProfil && refusProfil.vu) refusProfil = null;
+    if (nom !== 'profil' && nom !== 'reglages' && refusProfil && refusProfil.vu) refusProfil = null;
     if (nom !== 'exercice') ongletDeLaFiche = null;
     var onglet = nom === 'exercice' && ongletDeLaFiche ? ongletDeLaFiche : Routeur.ongletDe(vue || nom);
     ongletAffiche = onglet;
@@ -1799,6 +1799,7 @@
     demanderLesRoutinesDeLAccueil();
     Rendu.rendreBarreSemaine($('barre-seances'), barrePour(sem, true));
     rendreCoachDeLAccueil();
+    majAFaireDeProgramme();
     var resume = faits.resumeDeLaSemaine(corpus(), sem.seances);
     Rendu.rendreResumeSemaine($('resume-semaine'), sem.seances.length ? {
       series: sem.bilan.nbSeriesTravail, volume: resume.volume_texte, duree_min: resume.duree_min, records: resume.records,
@@ -4756,7 +4757,7 @@
     try { stock = racine.localStorage; } catch (e) { stock = null; }
     var b = R.lireBrouillon(stock);
     var etat = { choisie: b.categorie, texte: b.texte, etat: 'saisie', message: null };
-    var ecran = ecranCourant === 'profil' ? ecranAvant : ecranCourant;
+    var ecran = surLeProfil() ? ecranAvant : ecranCourant;
     function dessiner() {
       Rendu.rendreFeuilleRetour($('feuille-contenu'), {
         phrases: R.PHRASES, categories: R.CATEGORIES, choisie: etat.choisie, texte: etat.texte, etat: etat.etat, message: etat.message,
@@ -15031,9 +15032,9 @@
 
   // 171 (famille A) — la fin de cycle en tête de Saisie. Mêmes dossiers, même règle (`programmeDuDossier`) que la
   // bibliothèque : on lit la vue, on ne la recalcule pas. Rien n'est écrit.
-  function rendreFinsDeCycleSaisie() {
-    var noeud = $('carte-fin-saisie');
-    if (!noeud) return;
+  // Navigation PR 2 — les cartes de fin de cycle, LUES (fin de bloc, accessoires à changer, bilan de la semaine de mesure) : la liste que
+  // dessine `rendreFinsDeCycleSaisie` ET que compte `aFaireDeProgramme` (« 1 chose à faire dans Programme »). Une seule lecture.
+  function itemsDeFinDeCycle() {
     var items = [];
     if (!seance && etatRoutines.code === 'ok') {
       var vus = {};
@@ -15053,6 +15054,13 @@
     // 193-4 — le bilan de la semaine de mesure, une fois la semaine finie : « avant → mesuré », l'objectif « Pas encore ».
     var bilanTest = !seance && etatRoutines.code === 'ok' ? bilanDeLaSemaineDeTest() : null;
     if (bilanTest) items.unshift({ dossier: null, bilanTest: bilanTest });
+    return items;
+  }
+
+  function rendreFinsDeCycleSaisie() {
+    var noeud = $('carte-fin-saisie');
+    if (!noeud) return;
+    var items = itemsDeFinDeCycle();
     Rendu.rendreFinsDeCycleSaisie(noeud, items, Object.assign({}, gestesFinDeCycle, {
       surChangerAccessoire: function (d, v) { changerUnAccessoire(d, v).catch(function (e) { console.warn('Accessoire non changé :', texteErreur(e)); }); },
       surGarderAccessoire: function (d, v) { garderUnAccessoire(d, v).catch(function (e) { console.warn('Réponse non écrite :', texteErreur(e)); }); },
@@ -15060,6 +15068,35 @@
       var T = testDesCartes();
       if (T) ecrireTest(Object.assign({}, T, { vu: true })).then(rendreSaisie);
     } }));
+  }
+
+  // Navigation PR 2 (maquette J) — « 1 chose à faire dans Programme » : le NOMBRE de cartes de décision que Programme montre en tête (« À faire » :
+  // une fin de bloc ou ses accessoires, le bilan de la semaine de mesure, la semaine qui déraille, la routine pas finie d'enregistrer). Il LIT les
+  // mêmes sources que les cartes (`itemsDeFinDeCycle`, `Deraille.semaineQuiDeraille`, `Routines.brouillonASignaler`) ; il ne décide rien. Zéro
+  // pendant une séance (Programme est alors la séance) et en « Juste un carnet ».
+  function aFaireDeProgramme() {
+    if (seance || etatRoutines.code !== 'ok') return 0;
+    var n = itemsDeFinDeCycle().filter(function (x) { return x.fin || x.bilanTest || (x.variations && x.variations.length); }).length;
+    if (!Moteur.coachSeTait(profil && profil.intention)) {
+      var jour = Moteur.jourCivil(new Date());
+      if (Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour))) n++;
+    }
+    if (Routines.brouillonASignaler(brouillonLocal)) n++;
+    return n;
+  }
+
+  // Le point sur l'onglet Programme et la ligne de S'entraîner : UNE seule lecture, `aFaireDeProgramme`.
+  function majAFaireDeProgramme() {
+    var n = 0;
+    try { n = aFaireDeProgramme(); } catch (e) { n = 0; }
+    var tab = doc.querySelector('.onglet[data-vue="' + Routeur.SAISIE + '"]');
+    if (tab) tab.classList.toggle('a-faire', n > 0);
+    var noeud = $('a-faire-programme');
+    if (!noeud) return;
+    Rendu.rendreAFaireDeProgramme(noeud, n > 0 ? {
+      libelle: n + (n > 1 ? ' choses à faire' : ' chose à faire') + ' dans Programme',
+      surChoix: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); }
+    } : null);
   }
 
   // ══ 171 — « LE COACH TE DIT (n) » : les avis de Saisie sur une ligne ═══════════════════════════════════
@@ -15310,18 +15347,30 @@
       temps: tempsDeLaRoutine,
       enCours: !!seance,
       surDemarrer: demarrerRoutineParId,
-      // §9.18 — la même feuille que sur la rangée de Saisie, pour la routine montrée.
-      surPeuDeTemps: function () { if (suivante) ouvrirPeuDeTemps(suivante.routine); },
+      // §9.18 — « J'ai peu de temps » est dans le menu « ⋯ » (`ouvrirMenuAujourdhui`) : la même feuille que sur la rangée de Saisie.
       surReprendre: function () { allerA(Routeur.SAISIE, {}); rendreSeance(); amenerALaReprise(); },
-      surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); }
+      surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); },
+      surMenu: function () { if (suivante) ouvrirMenuAujourdhui(suivante.routine); }
     });
+  }
+
+  // Navigation PR 2 — le « ⋯ » d'« Aujourd'hui » : les mêmes gestes qu'avant, rangés dans une feuille. « J'ai peu de temps » sous les MÊMES
+  // conditions (`tempsDeLaRoutine(r).peuDeTemps`) ; « Autre routine » ouvre Programme ; « Séance vide » démarre sans routine.
+  function ouvrirMenuAujourdhui(routine) {
+    var t = tempsDeLaRoutine(routine);
+    var entrees = [];
+    if (t && t.peuDeTemps) entrees.push({ cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
+    entrees.push({ cle: 'autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
+    entrees.push({ cle: 'vide', libelle: 'Démarrer une séance vide', surClic: function () { fermerVoile(); demarrerSeance(null); } });
+    Rendu.rendreFeuilleAujourdhui($('feuille-contenu'), { entrees: entrees });
+    ouvrirVoile($('feuille-seance'));
   }
   var routinesDeLAccueilDemandees = false;
   function demanderLesRoutinesDeLAccueil() {
     if (etatRoutines.code === 'ok' || routinesDeLAccueilDemandees) return;
     routinesDeLAccueilDemandees = true;
     chargerRoutines().then(function () {
-      if (etatRoutines.code === 'ok' && ecranCourant === 'liste') { rendreProchaineSeance(); rendreCoachDeLAccueil(); }
+      if (etatRoutines.code === 'ok' && ecranCourant === 'liste') { rendreProchaineSeance(); rendreCoachDeLAccueil(); majAFaireDeProgramme(); }
       // « Ton parcours » ouvert d'emblée : les causes lisent les routines, elles arrivent après le premier rendu.
       else if (etatRoutines.code === 'ok' && !vues.parcours.hidden) rendreParcours();
     }).catch(function () { /* hors ligne : pas de carte */ }).then(function () { routinesDeLAccueilDemandees = false; });
@@ -15436,6 +15485,7 @@
     brancherReorg('liste-routines');
     brancherAppuiLong('liste-routines');
     rendrePiedReorg();
+    majAFaireDeProgramme();
   }
 
   // ══ 155 — RENOMMER UN DOSSIER (décision d'Aurélien du 24/10/2026) ═════════
@@ -19261,8 +19311,8 @@
   function ouvrirRecuperationSiDue() {
     if (recuperation !== 'due' || !userId() || renduPour !== userId()) return;
     recuperation = 'ouverte';
-    allerA(Routeur.PROFIL, {}, true);
-    rendreProfilEcran();
+    allerA(Routeur.PROFIL, {}, true);   // la feuille « Choisis ton nouveau mot de passe » s'ouvre sur le Profil ; la ligne « Mot de passe » vit dans Réglages
+    rendreProfilEcran(true);
     ouvrirMotDePasseProfil(true);
   }
 
@@ -19744,7 +19794,7 @@
     if (profilAEnvoyer) { await envoyerProfil(); return; }
     profil = distant;
     await sauverProfilLocal();
-    if (ecranCourant === 'profil') rendreProfilEcran();
+    if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
     // Le bandeau de Saisie suit la ligne qui vient d'arriver (il ne s'ouvre pas toujours :
     // séance, feuille ou « Ranger » en cours).
     rendreBandeauQuestionnaire();
@@ -19889,7 +19939,7 @@
       ligneACreer = false;
       pseudoAInscrire = null;   // 93 — la ligne existe : le pseudo de l'inscription a fait son office
       await sauverProfilLocal();
-      if (ecranCourant === 'profil') rendreProfilEcran();
+      if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
       // 107 — « Compte privé » : « en attente du réseau » s'efface quand la ligne est partie.
       if (ecranCourant === 'amis') dessinerAmis();
       // 93 — la ligne a pu naître de CE geste (création ratée au chargement) : la décision d'ouvrir le
@@ -21514,7 +21564,7 @@
           if (r.erreur) return r.erreur;
           fermerVoile();
           poserPesee(r.pesee).catch(function () {}).then(function () {
-            if (ecranCourant === 'profil') rendreProfilEcran();
+            if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
             else if (ecranCourant === 'progression') rendreProgression();
           });
           return null;
@@ -21612,23 +21662,37 @@
   // 213 — le groupe du Profil ouvert (`null` : tous fermés) ; remis à zéro en quittant l'onglet Profil (`montrer`).
   var groupeProfilOuvert = null;
 
-  function rendreProfilEcran() {
-    montrer('profil', Routeur.PROFIL);
+  // Navigation PR 2 (20/12/2026) — LES GROUPES DE RÉGLAGES DU PROFIL, deux écrans, une seule construction. `construireVueDuProfil` donne la vue
+  // ENTIÈRE (les cinq groupes, comme avant) ; le Profil en montre « Mon coach » et « Mon programme » (`GROUPES_DU_PROFIL`), l'écran
+  // « Réglages » (la roue ⚙, `/profil/reglages`) montre les autres. Une ligne n'existe qu'une fois : les deux écrans lisent la même liste.
+  var GROUPES_DU_PROFIL = ['Mon coach', 'Mon programme'];
+
+  // Les notes posées EN TÊTE de l'écran de réglages affiché (mot de passe changé, colonne refusée) : sur le Profil comme sur Réglages.
+  function corpsDuProfil() { return $(ecranCourant === 'reglages' ? 'reglages-corps' : 'profil-corps'); }
+  function surLeProfil() { return ecranCourant === 'profil' || ecranCourant === 'reglages'; }
+  function poserLesNotesDuProfil(corps) {
+    if (noteProfil) corps.insertBefore(Rendu.el('p', noteProfil.classe, noteProfil.texte), corps.firstChild);
+    if (bandeauMotDePasse) {
+      var pm = Auth.PHRASES_IPHONE.motDePasse;
+      corps.insertBefore(Rendu.rendreBandeauReprise(Rendu.el('div', 'bandeau-profil'), {
+        quoi: pm.quoi, sujet: pm.sujet, libelleReprendre: 'Compris',
+        surReprendre: function () { bandeauMotDePasse = false; rendreProfilEcran(); }
+      }), corps.firstChild);
+    }
+    if (refusProfil && refusProfil.texte) {
+      corps.insertBefore(Rendu.el('p', 'vide', refusProfil.texte), corps.firstChild);
+      refusProfil.vu = true;
+    }
+  }
+
+  function construireVueDuProfil() {
     var p = profil || {};
     var resumePoids = Poids.resume(local.pesees);
     var stats = Profil.statsDe(local.seances, local.series, new Date(), local.exercices);
-
-    // 64B (JEU-V1 §9.3) — jeu allumé : l'hexagone du niveau et son cadre à la place de l'initiale, le titre et le
-    // niveau sous le nom, la vitrine ; éteint, l'initiale revient et rien du jeu ne se montre.
     var jeu = null;
     if (jeuVisible()) {
       try { jeu = etatDuJeuCourant(); } catch (e) { jeu = null; }
     }
-    Rendu.rendreBandeauJeu($('profil-rond'), $('profil-jeu'), jeu, Profil.initiale(p.username));
-    $('profil-nom').textContent = p.username || 'Ton profil';
-    $('profil-sous').textContent =
-      Profil.sousTitre(p, resumePoids ? resumePoids.poids : null, new Date());
-
     var exos = faits.compterExercices(corpus());
 
     // 173 — une section « du groupe » : la même section, avec le nom de son groupe (les sections absentes — `null` — restent absentes).
@@ -21636,7 +21700,7 @@
       return sections.map(function (sec) { return sec ? Object.assign({}, sec, { groupe: nom }) : sec; });
     }
 
-    Rendu.rendreProfil($('profil-corps'), {
+    return {
       // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes de l'ancien onglet Progression et de l'accueil du jeu. Les écrans ne
       // changent pas ; chacun s'ouvre d'ici et son « ← Retour » revient au Profil. « Niveau » n'existe que jeu visible (allumé, hors
       // mode sobre) : jeu éteint, pas de tuile — et `/jeu…` redirige comme avant.
@@ -21653,7 +21717,7 @@
         { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
           surChoix: function () { ouvrirStatsDepuis('profil', Routeur.POIDS, rendrePoids); } },
         { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' déjà faits',
-          surChoix: function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); } },
+          surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } },
         jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: 'Ton niveau, tes succès',
           surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
       ].filter(Boolean),
@@ -21706,12 +21770,8 @@
             // 193-4 (MOTEUR §9.32) — « Semaine de mesure » : son état, la proposition hors programme, l'annulation.
             facultative(ligneSemaineDeTest())
           ].filter(Boolean).concat(Profil.lignesProgramme(p, ouvrirProgrammeProfil), ligneRetenusDuCoach()) },
-          // 213 — « Mes exercices » rejoint le programme.
-          { titre: 'MES EXERCICES', lignes: [
-            { libelle: 'Tous mes exercices', sansValeur: true,
-              sous: exos.total + ' au catalogue · ' + exos.faits + ' déjà faits',
-              surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } }
-          ] }
+          // Navigation PR 2 — « Tous mes exercices » n'est plus une ligne d'ici : la tuile « Exercices » de « Mes chiffres · privé » ouvre le
+          // MÊME écran, du même geste (une porte par notion).
         ]),
         dansLeGroupe('Moi', [
           // Le poids n'est pas un champ du profil : c'est la DERNIÈRE PESÉE, datée (« 96,8 kg · mardi »). 92 (14/10/2026) — la ligne
@@ -21781,7 +21841,8 @@
         ]),
         dansLeGroupe('À propos', [
           // 18/12/2026 — « Écrire à l'équipe » : le canal des retours (bêta), une seule feuille, `ouvrirEcrireALEquipe`.
-          { titre: 'ÉCRIRE À L’ÉQUIPE', lignes: [
+          // Navigation PR 2 — UNE porte : pendant la bêta, la ligne de la tête du Profil (`ecrire`) ; sinon, celle-ci.
+          ligneEcrireALEquipeEnTete() ? null : { titre: 'ÉCRIRE À L’ÉQUIPE', lignes: [
             { libelle: Retours.PHRASES.titre, sous: Retours.PHRASES.sous, sansValeur: true, surChoix: ouvrirEcrireALEquipe }
           ] },
           // 201 — « Les mots du coach » : la liste fixe du moteur, une phrase chacun, la source repliée sous son mot.
@@ -21813,19 +21874,63 @@
       jeu: { actif: jeuAllume(), surBascule: function () { ecrireProfil({ jeu_actif: !jeuAllume() }); } },
       surQuitter: demanderDeconnexion,
       surSupprimer: demanderSuppressionCompte
+    };
+  }
+
+  // Le Profil : le bandeau, « À compléter » (les réglages vides des DEUX écrans), « Voir comme les autres me voient », « Mes chiffres · privé »
+  // (les tuiles), puis « Mon coach » et « Mon programme ».
+  // `retour` : vrai quand on revient de Réglages (l'écran courant est encore `reglages` : sans lui, le rafraîchissement le redessinerait).
+  function rendreProfilEcran(retour) {
+    if (ecranCourant === 'reglages' && !retour) return rendreReglagesEcran();
+    montrer('profil', Routeur.PROFIL);
+    var p = profil || {};
+    var resumePoids = Poids.resume(local.pesees);
+    var stats = Profil.statsDe(local.seances, local.series, new Date(), local.exercices);
+
+    // 64B (JEU-V1 §9.3) — jeu allumé : l'hexagone du niveau et son cadre à la place de l'initiale, le titre et le
+    // niveau sous le nom, la vitrine ; éteint, l'initiale revient et rien du jeu ne se montre.
+    var jeu = null;
+    if (jeuVisible()) {
+      try { jeu = etatDuJeuCourant(); } catch (e) { jeu = null; }
+    }
+    Rendu.rendreBandeauJeu($('profil-rond'), $('profil-jeu'), jeu, Profil.initiale(p.username));
+    $('profil-nom').textContent = p.username || 'Ton profil';
+    $('profil-sous').textContent =
+      Profil.sousTitre(p, resumePoids ? resumePoids.poids : null, new Date());
+
+    var vue = construireVueDuProfil();
+    var duProfil = function (sec) { return !sec || GROUPES_DU_PROFIL.indexOf(sec.groupe) >= 0; };
+    Rendu.rendreProfil($('profil-corps'), Object.assign({}, vue, {
+      sections: vue.sections.filter(duProfil),
+      // Les réglages vides des groupes de Réglages comptent aussi dans « À compléter » : la ligne ouvre Réglages sur son groupe, puis sa feuille.
+      complement: vue.sections.filter(function (sec) { return !duProfil(sec); }),
+      surAilleurs: function (groupe, ligne) { groupeProfilOuvert = groupe; allerA(Routeur.REGLAGES, {}); rendreReglagesEcran(); ligne.surChoix(); },
+      voirComme: { libelle: 'Voir comme les autres me voient', surChoix: ouvrirVoirComme },
+      pied: false
+    }));
+    poserLesNotesDuProfil($('profil-corps'));
+  }
+
+  // « Réglages » (la roue ⚙ du Profil, /profil/reglages) : « Moi », « Mon compte » et « À propos », le jeu, Quitter, Supprimer.
+  function rendreReglagesEcran() {
+    montrer('reglages', Routeur.REGLAGES);
+    var vue = construireVueDuProfil();
+    Rendu.rendreProfil($('reglages-corps'), {
+      sections: vue.sections.filter(function (sec) { return sec && GROUPES_DU_PROFIL.indexOf(sec.groupe) < 0; }),
+      sansAComplete: true,   // la carte « À compléter » est celle du Profil, une seule
+      ouvert: vue.ouvert, surGroupe: vue.surGroupe, groupeCompte: vue.groupeCompte, resumes: vue.resumes,
+      jeu: vue.jeu, surQuitter: vue.surQuitter, surSupprimer: vue.surSupprimer
     });
-    if (noteProfil) $('profil-corps').insertBefore(Rendu.el('p', noteProfil.classe, noteProfil.texte), $('profil-corps').firstChild);
-    if (bandeauMotDePasse) {
-      var pm = Auth.PHRASES_IPHONE.motDePasse;
-      $('profil-corps').insertBefore(Rendu.rendreBandeauReprise(Rendu.el('div', 'bandeau-profil'), {
-        quoi: pm.quoi, sujet: pm.sujet, libelleReprendre: 'Compris',
-        surReprendre: function () { bandeauMotDePasse = false; rendreProfilEcran(); }
-      }), $('profil-corps').firstChild);
-    }
-    if (refusProfil && refusProfil.texte) {
-      $('profil-corps').insertBefore(Rendu.el('p', 'vide', refusProfil.texte), $('profil-corps').firstChild);
-      refusProfil.vu = true;
-    }
+    poserLesNotesDuProfil($('reglages-corps'));
+  }
+
+  // « Voir comme les autres me voient » : ce que chaque cercle voit de MON profil, lu sur les règles du social (`Profil.apercuDeMonProfil`).
+  // Lecture seule : rien n'est écrit.
+  function ouvrirVoirComme() {
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleVoirComme(cible, Profil.apercuDeMonProfil({ comptePrive: Profil.comptePrive(profil), jeu: jeuVisible() }, Social));
+    };
+    ouvrirFeuilleProfil();
   }
 
   // 29/11/2026 (« Les paris en coulisse ») — la ligne de Profil › À propos : le compte « le coach en a tenu N sur M » ne vit qu'ici (et dans la page
@@ -22147,16 +22252,16 @@
   async function supprimerCompte() {
     var id = userId();
     if (!id) return;
-    Rendu.message($('profil-corps'), 'Suppression en cours…', 'rien');
+    Rendu.message(corpsDuProfil(), 'Suppression en cours…', 'rien');
     try {
       // La fonction de base sait ce qui part — on ne réécrit pas une suppression
       // en plusieurs DELETE côté client : c'est ainsi qu'on en oublie un.
       await Donnees.supprimerCompte(id);
     } catch (e) {
       rendreProfilEcran();
-      $('profil-corps').insertBefore(
+      corpsDuProfil().insertBefore(
         Rendu.el('p', 'feuille-err', 'Suppression impossible : ' + texteErreur(e)),
-        $('profil-corps').firstChild);
+        corpsDuProfil().firstChild);
       return;
     }
     // Le local part avec le distant. `deconnecter` vide déjà tout le cache,
@@ -23115,7 +23220,7 @@
     if (etatRoutines.code === 'ok' || routinesDuProfilDemandees) return;
     routinesDuProfilDemandees = true;
     chargerRoutines().then(function () {
-      if (etatRoutines.code === 'ok' && ecranCourant === 'profil') rendreProfilEcran();
+      if (etatRoutines.code === 'ok' && surLeProfil()) rendreProfilEcran();
     }).catch(function () { /* hors ligne : la ligne attend les routines */ }).then(function () { routinesDuProfilDemandees = false; });
   }
 
@@ -23134,7 +23239,8 @@
     }
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
-    if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(); }
+    if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
+    if (cible.vue === Routeur.REGLAGES) { demanderLesRoutinesDuProfil(); return rendreReglagesEcran(); }
     if (cible.vue === Routeur.EXERCICES) return rendreMesExercices();
     if (cible.vue === Routeur.IMPORT) return rendreImportEcran();
     // 64B — LA GARDE DU JEU VIT ICI, PAS DANS LE ROUTEUR (qui reste pur et ne connaît pas l'interrupteur). Jeu
@@ -23208,6 +23314,8 @@
       exercices: $('vue-exercices'), questionnaire: $('vue-questionnaire'),
       // 69 — « Importer depuis Hevy », sous le profil.
       import: $('vue-import'),
+      // Navigation PR 2 — « Réglages », derrière la roue ⚙ du Profil.
+      reglages: $('vue-reglages'),
       // 71 — le récap de fin de séance, plein écran, sans route.
       recap: $('vue-recap'),
       // 64B — le jeu : l'onglet et ses trois sous-vues.
@@ -23285,6 +23393,9 @@
     });
     $('champ-recherche-mes-exos').addEventListener('input', rendreMesExercices);
     // 69 — l'import : le retour nomme le profil ; le fichier choisi se lit ; « Ne pas importer cet exercice ».
+    // Navigation PR 2 — la roue ⚙ ouvre Réglages ; son « ← Retour » ramène au Profil.
+    $('btn-reglages').addEventListener('click', function () { allerA(Routeur.REGLAGES, {}); rendreReglagesEcran(); });
+    $('btn-retour-reglages').addEventListener('click', function () { allerA(Routeur.PROFIL, {}); rendreProfilEcran(true); });
     $('btn-retour-import').addEventListener('click', function () {
       allerA(Routeur.PROFIL, {});
       rendreProfilEcran();

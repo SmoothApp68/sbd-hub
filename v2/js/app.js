@@ -2460,11 +2460,87 @@
     return { enSeance: !!seance, routinesPretes: etatRoutines.code === 'ok', niveauParle: !!annonceDeNiveauPosee(),
              variations: etatRoutines.code === 'ok' && !seance ? exercicesDesVariationsOuvertes() : [] };
   }
+  // 20/12/2026 — LA PISTE DU BLOCAGE (décision d'Aurélien : « les coachs regardent où la barre bloque », MOTEUR « Delta du 20/12/2026 — la piste
+  // du blocage ») : quand la barre principale d'une routine stagne (le SEUIL du compteur, `Moteur.pasDuCompteur`, jamais un autre), UNE question
+  // facultative « où ça lâche d'habitude ? » sur l'accueil, avec « Je ne sais pas » ; la réponse se range dans `cartes_semaine.pistes[slug]`
+  // (`{ ou, le }`, jamais une colonne) et se dit avec « Annuler ». La table, la fiche du but et la règle d'exclusion sont dans `Modele.pisteDeBlocage` ;
+  // ici on ne fait que donner les faits. Jamais en séance, jamais sous un coach muet (jour sans, zéro rep), une fois par exercice.
+  var ETATS_SANS_PISTE = ['silence', 'zero_rep', 'retour_jour_sans', 'tenue_apres_zero', 'test_non_fait'];
+  function pistesRepondues() {
+    var p = reponsesDesCartes().pistes;
+    return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+  }
+  function pisteDuJour() {
+    if (seance || !profil || etatRoutines.code !== 'ok') return null;
+    var protege = Profil.estDebutant(profil) || Profil.plus65DuProfil(profil) === true || Profil.rythmeDe(profil) === 'prudent';
+    var index = catalogueIndexe(), rep = pistesRepondues(), vus = {}, trouve = null;
+    Routines.visibles(routines).forEach(function (r) {
+      (r.exercices || []).forEach(function (l) {
+        var slug = l && l.exercise_slug;
+        if (trouve || !slug || vus[slug]) return;
+        vus[slug] = true;
+        var table = Modele.pisteDeBlocage(index, slug, profil.objectif, protege);
+        if (!table || rep[slug]) return;
+        var k = consigneDeLExercice(slug);
+        if (!k || !k.compteur || !k.consigne || ETATS_SANS_PISTE.indexOf(k.consigne.etat) >= 0) return;
+        if (!(k.compteur.compteur >= Moteur.pasDuCompteur(k.compteur))) return;
+        trouve = { slug: slug, table: table, exo: index[slug], seances: k.compteur.compteur };
+      });
+    });
+    return trouve;
+  }
+  function musclesDeLaPiste(choix) {
+    return Modele.enumerer(choix.muscles.map(function (m) { return Semaine.libelleMuscle(m).toLowerCase(); }));
+  }
+  function accueilDeLaPiste(piste) {
+    var nom = Modele.nomParle(piste.exo.nom);
+    return {
+      tete: 'Le coach te dit',
+      fait: nom.charAt(0).toUpperCase() + nom.slice(1) + ' n’a pas bougé depuis ' + piste.seances + ' séances. ' + piste.table.question,
+      detail: ['Facultatif : je ne te pose la question qu’une fois. Tu peux dire « Je ne sais pas ».', piste.table.source],
+      autres: 0,
+      carte: { cle: 'piste:' + piste.slug, libelleRefus: 'Je ne sais pas',
+               propositions: piste.table.choix.map(function (c) { return { type: 'piste:' + c.cle, libelle: c.libelle }; }) }
+    };
+  }
+  async function repondreALaPiste(piste, cle) {
+    var avant = Modele.copieProfonde(reponsesDesCartes());
+    var choix = piste.table.choix.filter(function (c) { return c.cle === cle; })[0] || null;
+    var toutes = Object.assign({}, avant), pistes = Object.assign({}, pistesRepondues());
+    pistes[piste.slug] = { ou: choix ? choix.cle : null, le: jourDuJour() };
+    toutes.pistes = pistes;
+    faitEquilibre = {
+      calme: !choix,
+      texte: choix ? 'Noté : ça lâche ' + choix.libelle.charAt(0).toLowerCase() + choix.libelle.slice(1) + '. Piste à tester 4 à 6 semaines : un peu de travail direct pour ' +
+                     musclesDeLaPiste(choix) + '. Ce n’est pas un diagnostic.'
+                   : 'Noté. Je ne te repose pas la question sur cet exercice.',
+      surAnnuler: async function () {
+        faitEquilibre = null;
+        await poserProfil({ cartes_semaine: avant });
+        repeindreLesEquilibres();
+      }
+    };
+    repeindreLesEquilibres();
+    try { await poserProfil({ cartes_semaine: toutes }); }
+    catch (e) {
+      faitEquilibre = null;
+      console.warn('Piste non notée :', texteErreur(e));
+      repeindreLesEquilibres();
+    }
+  }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
     if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
     if (faitEquilibre && faitEquilibre.texte) return Rendu.rendreCoachDeLAccueil(noeud, { fait: faitEquilibre });
+    var piste = pisteDuJour();
+    if (piste) {
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        accueil: accueilDeLaPiste(piste),
+        surProposition: function (carte, p) { repondreALaPiste(piste, String(p.type).slice('piste:'.length)); },
+        surPlusTard: function () { repondreALaPiste(piste, null); }
+      });
+    }
     var a = equilibres(), jour = Moteur.jourCivil(new Date()), ctx = contexteDeLAccueil();
     var choix = a ? Equilibres.carteDeLAccueil(a, reponsesDesCartes(), jour, ctx) : null;
     if (garde.active) {

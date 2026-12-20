@@ -157,6 +157,7 @@
   //   reculs  `conseille` (le coach le propose, jamais préécrit : Force et Les deux, pratiquants confirmés sur les barres principales) · null (jamais proposé : Muscle, Calisthénie, Forme, sans objectif, même avec Force gardée en entretien : séries égales) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
   //   effortAuFilDuBloc  vrai pour Muscle et Les deux : la carte « Monter l'effort au fil du bloc » peut leur être proposée (18/12/2026, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc ») ; jamais Force, Forme, Calisthénie, sans objectif
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
+  //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis une PISTE à tester (20/12/2026, décision d'Aurélien ; table `PISTES_DE_BLOCAGE`, `pisteDeBlocage`) ; jamais pour le débutant, Forme, Calisthénie
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
   //   reco.seances  les séances par semaine conseillées, par NIVEAU (`debutant` = moins d'un an, `intermediaire` = 1 à 3 ans, `avance` = 3 ans et plus) :
@@ -196,11 +197,12 @@
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false };
+  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
+      pistesDeBlocage: true,
       reco: { seances: SEANCES_CONSEILLEES.force },
       reculs: 'conseille',
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
@@ -213,6 +215,7 @@
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
+      pistesDeBlocage: true,
       reco: { seances: SEANCES_CONSEILLEES.muscle },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
@@ -224,6 +227,7 @@
       effortAuFilDuBloc: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
+      pistesDeBlocage: true,
       reco: { seances: SEANCES_CONSEILLEES.les_deux },
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
@@ -270,6 +274,47 @@
       var i = r.ordre.indexOf(e);
       return i < 0 ? r.ordre.length : i;
     };
+  }
+  // ══ LES PISTES DE BLOCAGE (20/12/2026, décision d'Aurélien : « les coachs regardent où la barre bloque ») ═══════════════════════════
+  // Quand un barre principale stagne, UNE question facultative (« où ça lâche d'habitude ? », avec « Je ne sais pas ») puis une PISTE à
+  // tester 4 à 6 semaines : jamais un diagnostic. SEULS les liens qu'une source nomme figurent ici ; un mouvement sans lien sourcé n'a
+  // aucune question. Les sources sont des avis de coachs (Layne Norton, Greg Nuckols/SBS) : l'app le dit. Les muscles sont ceux du catalogue.
+  var PISTES_DE_BLOCAGE = Object.freeze({
+    souleve_de_terre: Object.freeze({
+      question: 'Où ça lâche d’habitude ?',
+      source: 'Avis de coachs (Layne Norton ; Stronger By Science pour la prise). Aucune étude ne l’établit.',
+      choix: Object.freeze([
+        Object.freeze({ cle: 'sol', libelle: 'Au décollage', muscles: Object.freeze(['quadriceps', 'ischio_jambiers']) }),
+        Object.freeze({ cle: 'genoux', libelle: 'Aux genoux', muscles: Object.freeze(['haut_du_dos']) }),
+        Object.freeze({ cle: 'verrouillage', libelle: 'Au verrouillage', muscles: Object.freeze(['fessiers']) }),
+        Object.freeze({ cle: 'prise', libelle: 'C’est la prise', muscles: Object.freeze(['avant_bras']) })
+      ])
+    }),
+    squat: Object.freeze({
+      question: 'Où ça lâche d’habitude ?',
+      source: 'Avis de coachs (Stronger By Science). Aucune étude ne l’établit.',
+      choix: Object.freeze([
+        Object.freeze({ cle: 'hanches', libelle: 'Les hanches montent avant les épaules', muscles: Object.freeze(['quadriceps']) })
+      ])
+    }),
+    developpe_couche: Object.freeze({
+      question: 'Où ça lâche d’habitude ?',
+      source: 'Avis de coachs (Greg Nuckols, Stronger By Science). Une étude de 2020, lue de seconde main, n’a pas vu le développé monter en ajoutant des triceps.',
+      choix: Object.freeze([
+        Object.freeze({ cle: 'bas', libelle: 'En bas, près de la poitrine', muscles: Object.freeze(['pectoraux', 'deltoide_anterieur']) }),
+        Object.freeze({ cle: 'milieu', libelle: 'Au milieu', muscles: Object.freeze(['pectoraux', 'triceps']) }),
+        Object.freeze({ cle: 'haut', libelle: 'En haut, au verrouillage', muscles: Object.freeze(['triceps', 'pectoraux']) })
+      ])
+    })
+  });
+  // La question et ses choix pour un exercice, ou `null` : la fiche du but ne les ouvre pas, `protege` (débutant, 65 ans et plus, « Me ménager » : décidé par l'appelant, jamais ici),
+  // l'exercice n'est pas la barre d'un mouvement de la table. UNE fonction ; l'app lit, rien ne se décide ailleurs.
+  function pisteDeBlocage(index, slug, objectif, protege) {
+    if (!specialiteDe(objectif).pistesDeBlocage || protege === true) return null;
+    var f = index && index[slug];
+    if (!f || f.equipement !== 'barre') return null;
+    var t = PISTES_DE_BLOCAGE[mouvementDe(index, slug)];
+    return t || null;
   }
   // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
   // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
@@ -4443,7 +4488,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
-    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement,
+    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

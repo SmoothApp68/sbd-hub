@@ -105,6 +105,20 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   WHERE m.groupe_id = p_groupe AND p.deleted_at IS NULL
   ORDER BY m.entre_le, m.user_id $f$;
 
+-- La table des invitations d'abord : `social_activite` (SQL) la lit à sa création.
+CREATE TABLE public.invitations (
+  jeton       text PRIMARY KEY,
+  auteur      uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  cree_le     timestamptz NOT NULL DEFAULT now(),
+  expire_le   timestamptz NOT NULL DEFAULT now() + interval '7 days',
+  revoque     boolean NOT NULL DEFAULT false,
+  utilise_par uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  utilise_le  timestamptz
+);
+ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY invitations_lecture ON public.invitations FOR SELECT USING (auteur = (SELECT auth.uid()));
+CREATE INDEX invitations_auteur ON public.invitations (auteur, cree_le DESC);
+
 -- ── 2. L'activité ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 CREATE FUNCTION public.social_activite() RETURNS TABLE(genre text, user_id uuid, pseudo text, session_id uuid, titre text, texte text, quand timestamptz, non_lu boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $f$
@@ -145,19 +159,6 @@ REVOKE ALL ON FUNCTION public.social_activite_vue() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.social_activite_vue() TO authenticated;
 
 -- ── 3. Les invitations à jeton ────────────────────────────────────────────────────────────────────────────────────────────
-CREATE TABLE public.invitations (
-  jeton       text PRIMARY KEY,
-  auteur      uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  cree_le     timestamptz NOT NULL DEFAULT now(),
-  expire_le   timestamptz NOT NULL DEFAULT now() + interval '7 days',
-  revoque     boolean NOT NULL DEFAULT false,
-  utilise_par uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
-  utilise_le  timestamptz
-);
-ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY invitations_lecture ON public.invitations FOR SELECT USING (auteur = (SELECT auth.uid()));
-CREATE INDEX invitations_auteur ON public.invitations (auteur, cree_le DESC);
-
 -- Un lien neuf : au plus 5 en attente et 20 par jour (jamais une fabrique à liens).
 CREATE FUNCTION public.invitation_creer() RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$

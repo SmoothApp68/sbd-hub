@@ -3598,13 +3598,14 @@
     });
   }
 
-  // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve, sous sa visée), sinon 0.
+  // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
   function echecAvantCetteSerie(faites, n, series, l, ch, P) {
     if (!(n > 0) || !faites[n - 1]) return 0;
     var q = faites[n - 1], sq = series[q.iSerie] || {};
     var c2 = nombre(sq.charge_kg), r = nombre(sq.reps), v = nombre(q.vise);
     if (c2 === null || ch === null || Math.abs(c2 - ch) > 1e-9 || (q.type === 'recul') !== (l.type === 'recul')) return 0;
-    return P.reserveDeSerie(sq) === 0 && r !== null && v !== null && r < v ? 1 : 0;
+    var rs = P.reserveDeSerie(sq);
+    return (rs === 0 || rs === null) && r !== null && v !== null && r < v ? 1 : 0;
   }
 
   function reactionDExercice(plan, x, exo, e, seance, gs, resumes) {

@@ -12567,7 +12567,8 @@
     if (vue.messageInvitation) lien.appendChild(el('small', 's-gris s-note' + (vue.erreurInvitation ? ' s-erreur' : ''), vue.messageInvitation));
     if (vue.surAnnulerLeLien) lien.appendChild(boutonSocial('Annuler ce lien', 's-b2', vue.surAnnulerLeLien, 'social-annuler-lien'));
     if (vue.lien) {
-      lien.appendChild(el('small', 's-gris', 'Ton profil, en lien permanent : ' + vue.lien));
+      lien.appendChild(el('small', 's-gris', 'Ton profil, en lien permanent :'));
+      lien.appendChild(el('code', null, vue.lien));
       lien.appendChild(boutonSocial('Partager mon profil', 's-b2', vue.surPartager, 'social-partager'));
     }
     cible.appendChild(lien);

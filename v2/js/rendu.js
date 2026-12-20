@@ -2165,8 +2165,7 @@
   var PHRASE_COURBE = 'Reps différentes d’avant : lu sur ta courbe charge-reps.';
   function classeDuVerdict(etat) { return etat === '↑' || etat === '↗' ? 'pc-monte' : 'pc-neutre'; }
   function kg(n) { return M().kgTexte(n); }
-  var NOMS_DES_GRANDS = { squat_barre: 'Squat', developpe_couche_barre: 'Couché',
-                          souleve_de_terre_barre: 'Soulevé de terre', developpe_militaire_barre: 'Militaire' };
+  function nomDuGrand(slug) { return M().nomDeBarre(slug, 'long', true); }   // « Soulevé de terre » : la table de `Modele`, jamais recopiée
 
   // La courbe d'un grand mouvement : un point par mois (placé à sa date), la ligne dorée du meilleur atteint
   // jusque-là, le dernier mois en blanc.
@@ -2179,7 +2178,7 @@
     var x = function (m) { return r1 === r0 ? L / 2 : marge + (rang(m) - r0) / (r1 - r0) * (L - 2 * marge); };
     var y = function (v) { return haut === bas ? H / 2 : H - marge - (v - bas) / (haut - bas) * (H - 2 * marge); };
     var dessin = svg('svg', 'pc-courbe', { viewBox: '0 0 ' + L + ' ' + H, preserveAspectRatio: 'none', role: 'img',
-      'aria-label': NOMS_DES_GRANDS[c.slug] + ', de ' + M().libelleDePeriode({ genre: 'mois', cle: c.mois[0][0], forme: 'long' }, J) +
+      'aria-label': nomDuGrand(c.slug) + ', de ' + M().libelleDePeriode({ genre: 'mois', cle: c.mois[0][0], forme: 'long' }, J) +
         ' à ' + M().libelleDePeriode({ genre: 'mois', cle: c.mois[c.mois.length - 1][0], forme: 'long' }, J) });
     var meilleur = -Infinity, ligne = [];
     c.mois.forEach(function (m) {
@@ -2650,7 +2649,7 @@
       p.courbes.forEach(function (c) {
         var carte = el('div', 'carte-mois pc-lift');
         var tete = el('div', 'pc-lift-tete');
-        tete.appendChild(el('span', 'pc-lift-nom', NOMS_DES_GRANDS[c.slug]));
+        tete.appendChild(el('span', 'pc-lift-nom', nomDuGrand(c.slug)));
         if (c.etat) tete.appendChild(el('span', classeDuVerdict(c.etat), MOTS_DU_VERDICT[c.etat] || ''));
         carte.appendChild(tete);
         carte.appendChild(courbeDuParcours(c, J));
@@ -2759,8 +2758,8 @@
     if (vue.noteDePhase) phase.appendChild(el('p', 'pc-note', vue.noteDePhase));   // 189 : « Tes séries reviennent à ta routine. »
     // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
     phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
-      ? vue.pesees.nombre + ' pesées en huit semaines.'
-      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en huit semaines. Il en faut deux par semaine : c’est le minimum choisi par l’app.'));
+      ? vue.pesees.nombre + ' pesées en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines.'
+      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines. Il en faut ' + racine.THModele.enLettres(vue.pesees.parSemaine, 'f') + ' par semaine : c’est le minimum choisi par l’app.'));
     cible.appendChild(phase);
 
     // Tous tes exercices.
@@ -10017,6 +10016,29 @@
       cible.appendChild(carte);
     }
 
+    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, juste sous le
+    // bandeau et « À compléter », AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; une tuile absente
+    // (Niveau, jeu éteint) n'est tout simplement pas dans la liste : rien n'est calculé ici.
+    if (vue.mesChiffres && vue.mesChiffres.length) {
+      var mc = el('div', 'p-mes-chiffres');
+      var tm = el('div', 'p-sect');
+      tm.appendChild(doc.createTextNode('MES CHIFFRES'));
+      tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
+      mc.appendChild(tm);
+      var grille = el('div', 'p-mc-grille');
+      vue.mesChiffres.forEach(function (t) {
+        var b = el('button', 'p-mc-tuile');
+        b.type = 'button';
+        b.setAttribute('data-tuile', t.cle);
+        b.appendChild(el('span', 'p-mc-nom', t.libelle));
+        if (t.sous) b.appendChild(el('span', 'p-mc-sous', t.sous));
+        b.addEventListener('click', t.surChoix);
+        grille.appendChild(b);
+      });
+      mc.appendChild(grille);
+      cible.appendChild(mc);
+    }
+
     var nomCompte = vue.groupeCompte || 'Mon compte';
     var piedPose = false;
     function pied(corps) {
@@ -11494,7 +11516,7 @@
   }
 
   // L'accueil : le niveau, la série, le plus proche, puis trois portes (§9.2).
-  //   vue = { etat, jauge, proches, surMuscles, surSucces, surDeblocages }
+  //   vue = { etat, jauge, proches, nombreDeMuscles, surMuscles, surSucces, surDeblocages }
   function rendreJeuAccueil(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -11539,7 +11561,7 @@
     }
 
     var portes = blocJeu(null, 'j-portes');
-    portes.appendChild(porteJeu('Muscles', '7', vue.surMuscles, 'jeu-porte-muscles'));
+    portes.appendChild(porteJeu('Muscles', String(vue.nombreDeMuscles), vue.surMuscles, 'jeu-porte-muscles'));
     portes.appendChild(porteJeu('Succès', groupe(e.succes.nombre) + ' · ' + groupe(e.succes.points) + FINE +
       motJeu(e.succes.points, 'point', 'points'), vue.surSucces, 'jeu-porte-succes'));
     portes.appendChild(porteJeu('Déblocages', 'cadres', vue.surDeblocages, 'jeu-porte-deblocages'));
@@ -11783,14 +11805,14 @@
     return false;
   }
 
-  // Les sous-onglets « Jeu » · « Fil » et le titre de l'onglet : « Jeu & amis », ou « Amis » jeu éteint
-  // (le sous-onglet Jeu disparaît alors).
-  function rendreEnteteSocial(racineVue, jeuAllume) {
+  // L'en-tête de l'onglet Social : le titre « Social » (jamais un autre : ni « Jeu & amis », ni « Amis », jeu allumé ou éteint),
+  // la loupe (« Trouver des amis ») et les deux sous-onglets Fil | Guilde. Le jeu n'est plus un sous-onglet : il vit sous le Profil.
+  // Le titre est écrit ICI, une seule fois, pour les trois vues qui le portent ; le libellé de l'onglet du bas est dans index.html.
+  var TITRE_SOCIAL = 'Social';
+  function rendreEnteteSocial(racineVue) {
     if (!racineVue) return;
     var t = racineVue.querySelector('.s-titre');
-    if (t) t.textContent = jeuAllume ? 'Jeu & amis' : 'Amis';
-    var j = racineVue.querySelector('.s-onglet[data-social="jeu"]');
-    if (j) j.hidden = !jeuAllume;
+    if (t) t.textContent = TITRE_SOCIAL;
   }
 
   // 107 — un geste qui attend le réseau : une ligne discrète.

@@ -5665,9 +5665,8 @@
     garde: 'echelle', etend: 'echelle', rejoint: 'echelle', attend: 'echelle', tout_passe: 'echelle',
     nouvelle_zone: 'depart', depart_leste: 'depart', depart_routine: 'depart', carte_lest: 'depart', salle_max: 'salle',
     silence: 'silence' });
-  var MOTS_DE_PLUS = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
   // « Trois séances » : le nombre de séances du bord se lit sur `BORD_SEANCES_SANS_MONTER`, jamais recopié dans la phrase (27/11/2026, revue des chiffres).
-  function motsDeSeances(n) { var m = MOTS_DE_PLUS[n]; return m ? m.charAt(0).toUpperCase() + m.slice(1) + ' séances' : n + ' séances'; }
+  function motsDeSeances(n) { var m = Modele().enLettres(n, 'f'); return m.charAt(0).toUpperCase() + m.slice(1) + ' séances'; }
 
   // `{ verbe, famille, plus, de: { charge, reps }, vers: { charge, reps }, sansMarge, cause }`. `plus` : les reps de plus de la ligne (même charge) ;
   // `sansMarge` : `{ derniere, protegee }` quand une série faite à la charge de la ligne était à fond ; `cause` : la phrase le DIT (le verbe garde ou
@@ -5746,8 +5745,7 @@
 
   // « Une rep de plus », « Deux reps de plus » : le nombre en mots (la formule `plus`, jamais « une » écrit à la main).
   function dePlus(n, majuscule) {
-    var m = MOTS_DE_PLUS[n];
-    var t = m !== undefined && m !== '' ? m : nombreFr(n, regle('constante'));
+    var t = n >= 1 && n <= Modele().NOMBRE_EN_LETTRES_MAX ? Modele().enLettres(n, 'f') : nombreFr(n, regle('constante'));
     t = t + (n === 1 ? ' rep de plus' : ' reps de plus');
     return majuscule ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
@@ -9416,8 +9414,7 @@
   function chargesEstimeesDesReculs(n) {
     var k = Math.floor(Number(n));
     if (!(k >= 1)) return null;
-    var mots = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
-    var nb = k <= 6 ? mots[k] : String(k);
+    var nb = Modele().enLettres(k, 'f');   // le lexique des nombres en lettres est celui de `Modele` (jusqu'à dix, puis les chiffres)
     return {
       signe: '\u2248', mot: 'estim\u00e9', titre: 'Pourquoi ces charges\u00a0?',
       texte: (k === 1 ? 'Cette charge est une estimation, faite avec ta grosse s\u00e9rie du jour. Apr\u00e8s ta premi\u00e8re s\u00e9rie l\u00e9g\u00e8re, je la corrige avec ce que tu as fait.'
@@ -14863,7 +14860,7 @@
     return a >= AGE_PLAFOND_BAS;
   }
   var FORME_PUISSANCE_PHRASE = 'Monte vite, descends en contrôlant.';
-  var FORME_PUISSANCE_POURQUOI = 'À partir de 65 ans, la puissance aide la fonction physique (ACSM 2026) : une charge modérée (30 à 70 % de ton max), montée vite, descendue en contrôlant.';
+  var FORME_PUISSANCE_POURQUOI = 'À partir de ' + PRUDENCE.agePlafondBas + ' ans, la puissance aide la fonction physique (ACSM 2026) : une charge modérée (30 à 70 % de ton max), montée vite, descendue en contrôlant.';
   // SEC-18 (décision 84, 02/12/2026) — LA phrase d'alerte de la Forme : les signes, « à l'effort ou juste après », s'arrêter et consulter. Source :
   // les « 10 règles d'or » du Club des Cardiologues du Sport (Profil › À propos › Crédits). Aucun diagnostic, aucun âge. UNE phrase, lue par `vueDeLaSemaineForme`.
   var FORME_ALERTE_PHRASE = 'Douleur ou gêne dans la poitrine, essoufflement inhabituel, palpitations, malaise : si ça arrive à l’effort ou juste après, arrête-toi et consulte un médecin.';
@@ -14920,7 +14917,7 @@
     'test.defaut.reps': { type: 'etude', auteur: 'Reynolds', annee: 2006, effectif: '70 adultes',
       texte: 'Reynolds 2006 (70 adultes) : le max se calcule le mieux à partir d’une série de 5 reps ou moins.' },
     'test.defaut.age': { type: 'convention',
-      texte: 'Le défaut « série de mesure » à partir de 65 ans : un choix de l’app, aucune étude ne fixe d’âge.' },
+      texte: 'Le défaut « série de mesure » à partir de ' + PRUDENCE.agePlafondBas + ' ans : un choix de l’app, aucune étude ne fixe d’âge.' },
     // 18/12/2026 — LES RECOS DU COACH SUR UN CHOIX (`reco.js`) : chaque reco cite ici ses sources, jamais ailleurs.
     'reco.seances.acsm': { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
       texte: 'ACSM 2009 (position stand, revue) : le débutant s’entraîne 2 à 3 jours par semaine, l’intermédiaire 3 à 4, l’avancé 4 à 6.' },
@@ -14938,7 +14935,7 @@
     ],
     'reco.rythme.age': [
       { type: 'etude', auteur: 'Magnusson et Kjaer', annee: 2019, effectif: 'revue',
-        texte: 'Magnusson et Kjaer 2019 (revue) : les tendons s’adaptent plus lentement que les muscles. Le seuil de 65 ans est un choix de l’app (convention).' },
+        texte: 'Magnusson et Kjaer 2019 (revue) : les tendons s’adaptent plus lentement que les muscles. Le seuil de ' + PRUDENCE.agePlafondBas + ' ans est un choix de l’app (convention).' },
       { type: 'etude', auteur: 'ACSM', annee: 2009, effectif: 'position stand (revue)',
         texte: 'ACSM 2009 (position stand, revue) : une progression prudente chez les plus âgés.' }
     ],
@@ -15487,7 +15484,7 @@
     FORME_PUISSANCE_PHRASE: FORME_PUISSANCE_PHRASE, FORME_PUISSANCE_POURQUOI: FORME_PUISSANCE_POURQUOI, FORME_ALERTE_PHRASE: FORME_ALERTE_PHRASE,
     FORME_REPERES_PHRASE: FORME_REPERES_PHRASE, plusDe65Ans: plusDe65Ans, exerciceDePuissance: exerciceDePuissance,
     // 194-1 (§9.31) — la mobilité en fin de séance : une table, un bloc, des phrases.
-    ZONES_RAIDES: ZONES_RAIDES, MOBILITE_ZONES: MOBILITE_ZONES, MOBILITE_CIBLE_MIN: MOBILITE_CIBLE_MIN, MOBILITE_CONSIGNE: MOBILITE_CONSIGNE,
+    ZONES_RAIDES: ZONES_RAIDES, MOBILITE_ZONES_MAX: MOBILITE_ZONES_MAX, MOBILITE_ZONES: MOBILITE_ZONES, MOBILITE_CIBLE_MIN: MOBILITE_CIBLE_MIN, MOBILITE_CONSIGNE: MOBILITE_CONSIGNE,
     MOBILITE_REFUS_CLE: MOBILITE_REFUS_CLE, MOBILITE_POURQUOI_AVANT: MOBILITE_POURQUOI_AVANT, MOBILITE_NOMS: MOBILITE_NOMS,
     MOBILITE_TENUE_MIN_S: MOBILITE_TENUE_MIN_S, MOBILITE_TENUE_MAX_S: MOBILITE_TENUE_MAX_S,
     zonesRaidesConnues: zonesRaidesConnues, exerciceDeMobilite: exerciceDeMobilite, zoneDeMobilite: zoneDeMobilite,

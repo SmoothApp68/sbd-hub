@@ -2640,6 +2640,14 @@ const ALIAS_COMMUNS = [
   ok('[46 §2.4 bis] les exercices FAITS passent devant, du plus récent au plus ancien',
     ordreExos[0] === 'Développé Couché (Barre)' && ordreExos[1] === 'Squat (Barre)',
     JSON.stringify(ordreExos));
+  ok('[46 §2.4 bis] la liste s’ouvre sur « Faits » : rien de jamais fait, et « Tous » le rend',
+    await page3.evaluate(() => document.querySelectorAll('#liste-mes-exos .exo-ligne.jamais').length === 0 &&
+      document.querySelectorAll('#liste-mes-exos .exo-ligne').length > 0 &&
+      Array.from(document.querySelectorAll('#filtre-mes-exos button')).map((b) => b.textContent).join() === 'Faits,Tous'),
+    await txt3('#compte-mes-exos'));
+  await page3.evaluate(() => Array.from(document.querySelectorAll('#filtre-mes-exos button'))
+    .find((b) => b.textContent === 'Tous').click());
+  await jusqua('« Tous »', () => page3.evaluate(() => document.querySelectorAll('#liste-mes-exos .exo-ligne.jamais').length > 0));
   ok('[46 §2.4 bis] …et ceux jamais faits le disent, sans disparaître',
     await page3.evaluate(() => {
       const j = document.querySelectorAll('#liste-mes-exos .exo-ligne.jamais');

@@ -25,7 +25,7 @@ function etat(o) {
 const texte = (n) => n.textContent.replace(/[ \t\n]+/g, ' ').trim();
 function accueil(e, proches) {
   const c = document.createElement('div');
-  Rendu.rendreJeuAccueil(c, { etat: e, jauge: 0.4, proches: proches || [],
+  Rendu.rendreJeuAccueil(c, { etat: e, jauge: 0.4, proches: proches || [], nombreDeMuscles: 9,
     surMuscles() {}, surSucces() {}, surDeblocages() {} });
   return c;
 }
@@ -76,7 +76,7 @@ describe('l’accueil du jeu — les textes', () => {
 
   test('les trois portes', () => {
     const t = Array.from(accueil(etat({ succes: { nombre: 69, points: 1365 } })).querySelectorAll('.j-porte')).map(texte);
-    expect(t).toEqual(['Muscles7›', 'Succès69 · 1 365 points›', 'Déblocagescadres›']);
+    expect(t).toEqual(['Muscles9›', 'Succès69 · 1 365 points›', 'Déblocagescadres›']);
   });
 });
 

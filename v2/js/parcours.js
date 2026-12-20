@@ -48,7 +48,7 @@
   // La courbe personnelle : k de 0,005 à 0,080 par pas de 0,001 ; un k au bord ne s'apprend pas (1/30).
   var K_MIN = 5, K_MAX = 80, K_BORD = 1 / 30;
   var SCORE = { '↑': 2, '↗': 1, '▬': 0, '↘': -1, '↓': -2 };
-  var MOTS = { 1: 'un', 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six' };
+  function MOTS(n) { return racine.THModele.enLettres(n); }   // `Modele.enLettres` : un seul lexique (jusqu'à dix, puis les chiffres)
 
   function Modele() { return racine.THModele; }
   function Semaine() { return racine.THSemaine; }
@@ -403,11 +403,11 @@
     var phrases = [];
     if (avec.length) {
       var k = avec.filter(function (z) { return z.verdict === '↑' || z.verdict === '↗'; }).length, m = avec.length;
-      if (k === m) phrases.push(m > 1 ? 'Tes 6 derniers mois : les ' + MOTS[m] + ' groupes que tu suis progressent.'
+      if (k === m) phrases.push(m > 1 ? 'Tes 6 derniers mois : les ' + MOTS(m) + ' groupes que tu suis progressent.'
                                       : 'Tes 6 derniers mois : le groupe que tu suis progresse.');
       else if (k === 0) phrases.push('Tes 6 derniers mois : aucun groupe en hausse.');
-      else phrases.push(k > 1 ? 'Tes 6 derniers mois : ' + MOTS[k] + ' groupes sur ' + MOTS[m] + ' progressent.'
-                              : 'Tes 6 derniers mois : un groupe sur ' + MOTS[m] + ' progresse.');
+      else phrases.push(k > 1 ? 'Tes 6 derniers mois : ' + MOTS(k) + ' groupes sur ' + MOTS(m) + ' progressent.'
+                              : 'Tes 6 derniers mois : un groupe sur ' + MOTS(m) + ' progresse.');
     }
     // Le levier est « ce qui avance le plus lentement » seulement s'il avance ; sinon c'est « le moins bien des groupes » (jamais
     // « avance le plus lentement » pour un groupe qui stagne ou recule). `levier` = la plus petite moyenne, TOUT verdict.

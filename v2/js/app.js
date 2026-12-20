@@ -1794,6 +1794,7 @@
 
     var sem = semaineCourante();
     rendreNiveauAccueil();
+    rendreBoutonParler();
     rendreProchaineSeance();
     demanderLesRoutinesDeLAccueil();
     Rendu.rendreBarreSemaine($('barre-seances'), barrePour(sem, true));
@@ -1804,10 +1805,8 @@
       zones: sem.zones, muscles: sem.muscles, libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette(),
       // Un RÉSUMÉ DE VOLUME ouvre le volume, pas le sommaire : passer par une table des matières pour retrouver ce qu'on vient de
       // toucher serait un pas de plus pour rien.
-      surChoix: function () {
-        allerA(Routeur.VOLUME, {});
-        rendreVolume();
-      }
+      // Navigation PR 1 : le retour du volume ramène ICI (S'entraîner), pas au sommaire des statistiques.
+      surChoix: function () { ouvrirStatsDepuis('racine', Routeur.VOLUME, rendreVolume); }
     } : null);
     Rendu.rendreJours($('liste-seances'), Semaine.joursAvecSeances(sem.jours), function (s) {
       var r = Modele.resumerSeance(s, seriesDe(s.id), local.exercices, Palier, etatsExercices, meilleurNomme);
@@ -1824,7 +1823,21 @@
   //
   // Trois blocs empilés, chacun répondant en deux lignes. L'écran est utile
   // SANS RIEN TOUCHER : ouvrir un bloc approfondit, ça ne révèle pas la réponse.
+  // Navigation PR 1 — D'OÙ L'ON VIENT dans les statistiques : « ← Retour » d'une vue (volume, poids, records, parcours) revient là
+  // d'où l'on est parti : S'entraîner (la silhouette de la semaine), le Profil (les tuiles « Mes chiffres »), sinon le sommaire
+  // des statistiques. UNE variable, posée par la porte qui ouvre, remise à zéro quand le sommaire s'affiche (on y est « chez soi »).
+  var retourDesStats = null;   // null (le sommaire) | 'racine' | 'profil'
+  function ouvrirStatsDepuis(origine, vue, rendre) { retourDesStats = origine; allerA(vue, {}); rendre(); }
+  function retourDeLaVueDesStats() {
+    var o = retourDesStats;
+    if (o === 'racine') return afficherSemaine(null);
+    if (o === 'profil') { allerA(Routeur.PROFIL, {}); return rendreProfilEcran(); }
+    allerA(Routeur.PROGRESSION, {});
+    rendreProgression();
+  }
+
   function rendreProgression() {
+    retourDesStats = null;
     montrer('progression', Routeur.PROGRESSION);
     var sem = semaineCourante();
     // MOTEUR §9.23 (55-1) — deux blocs en tête : le mois écoulé, et le
@@ -1878,7 +1891,7 @@
       winter: carteWinterArc(),
       exercices: sommaireExercices(function (slug) { afficherExercice(slug); },
         // 173 — « Tous mes exercices » : la même destination que la porte du Profil.
-        function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); })
+        function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); })
     });
   }
 
@@ -2487,7 +2500,7 @@
       nomsCourts: Parcours.NOM_COURT,
       priorites: Profil.prioritesDe(profil).filter(function (c) { return libelles[c]; }).map(function (c) { return libelles[c]; }),
       phase: Profil.phraseRappelDePhase(profil) || Profil.LIBELLE_PHASE_VIDE,
-      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES,
+      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE,
                 phraseTendance: Poids.phraseDeTendance(Poids.tendanceDuPoids(local.pesees, new Date())) },
       // 188-1 — « Ta semaine et tes équilibres », en tête.
       equilibres: vueDesEquilibres(),
@@ -2705,20 +2718,18 @@
     rendreProfilEcran();
   }
 
-  // La barre suit l'interrupteur : l'onglet Jeu caché quand il est éteint, et autant de colonnes que d'onglets
-  // VISIBLES (pas de trou). Appelée par `montrer`, à chaque écran : l'écran suit tout de suite, hors ligne compris.
-  // 87 (SOCIAL-V1) — L'ONGLET RESTE, jeu éteint : le social est volontaire et indépendant du jeu. Il se réduit
-  // au fil et aux amis, et s'appelle « Amis » (« Jeu & amis » sinon).
+  // La barre : QUATRE onglets, toujours (S'entraîner, Programme, Social, Profil). L'interrupteur du jeu ne touche plus à la barre :
+  // « Social » ne change JAMAIS de nom (fini « Jeu & amis » / « Amis ») et le jeu vit sous le Profil. Appelée par `montrer`, à chaque
+  // écran ; elle pose seulement le nombre de colonnes (de l'onglet VISIBLE : pas de trou) et le titre des en-têtes sociaux.
   function appliquerJeu() {
-    var bouton = $('onglet-jeu'), barre = $('onglets'), nom = $('onglet-jeu-nom');
+    var bouton = $('onglet-jeu'), barre = $('onglets');
     if (bouton) bouton.hidden = false;
-    if (nom) nom.textContent = jeuVisible() ? 'Jeu & amis' : 'Amis';
-    ['vue-jeu', 'vue-fil', 'vue-guilde'].forEach(function (id) { Rendu.rendreEnteteSocial($(id), jeuVisible()); });
+    ['vue-fil', 'vue-guilde'].forEach(function (id) { Rendu.rendreEnteteSocial($(id)); });
     if (barre) barre.style.setProperty('--n-onglets', String(barre.querySelectorAll('.onglet:not([hidden])').length));
   }
 
-  // Le profil vient de changer (lu du serveur, ou l'interrupteur) : la barre suit, et un écran du jeu ouvert se
-  // ferme si le jeu vient de s'éteindre — comme une route inconnue.
+  // Le profil vient de changer (lu du serveur, ou l'interrupteur) : un écran du jeu ouvert se ferme si le jeu vient de
+  // s'éteindre — comme une route inconnue (la racine, comme avant).
   function jeuSuitLeProfil() {
     appliquerJeu();
     if (!jeuVisible() && Routeur.estVueDuJeu(ecranCourant)) {
@@ -2832,6 +2843,7 @@
       etat: e,
       jauge: Jeu.jauges(e).niveau,
       proches: Jeu.lesPlusProches(e),
+      nombreDeMuscles: Jeu.ORDRE_DES_MUSCLES.length,   // la porte « Muscles » compte les jauges du jeu (les groupes de `Semaine.ZONES` + le cardio), jamais un chiffre écrit
       surMuscles: function () { ouvrirVueDuJeu(Routeur.MUSCLES, rendreJeuMuscles); },
       surSucces: function () { ouvrirVueDuJeu(Routeur.SUCCES, rendreJeuSucces); },
       surDeblocages: function () { ouvrirVueDuJeu(Routeur.DEBLOCAGES, rendreJeuDeblocages); }
@@ -3854,7 +3866,7 @@
     // 142 — « pas membre » : je ne suis plus dans ce groupe (parti, ou parti en silence après un blocage, SOCIAL-V1 §7.1).
     // Aucune phrase : le réseau est là, et rien n'est à dire. L'opération sort de la file (`refusDuGroupe`).
     if (/groupe_pas_membre/.test(m)) return null;
-    if (/groupe_plein/.test(m)) return 'Le groupe est complet : 6 personnes.';
+    if (/groupe_plein/.test(m)) return 'Le groupe est complet : ' + Social.GROUPE_MAX + ' personnes.';
     if (/groupe_invite_non_mutuel/.test(m)) return 'On n’invite qu’un abonné mutuel.';
     if (/groupe_bloque/.test(m)) return 'Ce groupe n’est pas possible.';
     // 177 — les refus de « Rejoindre » se disent en une phrase, jamais en silence.
@@ -13354,16 +13366,20 @@
   var parler = null;          // { bulles: [], saisie, enCours, n } — null : aucune conversation
   var gardeParler = null;
 
+  // Navigation PR 1 — deux emplacements, UNE fonction : l'en-tête de S'entraîner (`parler-coach-accueil`, un bouton discret) et Programme
+  // (`parler-coach`, sous les cartes « À faire », un vrai bouton large). Le même geste, `ouvrirParler`.
   function rendreBoutonParler() {
-    var cible = $('parler-coach');
-    if (!cible) return;
-    cible.textContent = '';
-    cible.hidden = !userId() || !!seance;   // jamais pendant une séance : en séance, « Pourquoi » (un seul coach, pas de doublon)
-    if (cible.hidden) return;
-    var b = Rendu.el('button', 'discret bloc-large', Parler.TEXTES.bouton);
-    b.type = 'button';
-    b.addEventListener('click', ouvrirParler);
-    cible.appendChild(b);
+    [['parler-coach-accueil', 'discret'], ['parler-coach', 'btn-sec bloc-large']].forEach(function (x) {
+      var cible = $(x[0]);
+      if (!cible) return;
+      cible.textContent = '';
+      cible.hidden = !userId() || !!seance;   // jamais pendant une séance : en séance, « Pourquoi » (un seul coach, pas de doublon)
+      if (cible.hidden) return;
+      var b = Rendu.el('button', x[1], Parler.TEXTES.bouton);
+      b.type = 'button';
+      b.addEventListener('click', ouvrirParler);
+      cible.appendChild(b);
+    });
   }
 
   // 11/12/2026 — la deuxième porte de « Parler au coach » : Profil › Mon coach (jamais en séance, connecté seulement).
@@ -13372,8 +13388,11 @@
     return { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] };
   }
 
+  // L'écran d'où l'on a ouvert « Parler au coach » : fermer le chat y ramène (S'entraîner), sinon Programme comme avant.
+  var parlerDepuis = null;
   function ouvrirParler() {
     if (!userId() || seance) return;
+    if (ecranCourant !== 'parler') parlerDepuis = ecranCourant;
     if (!(profil && profil.coach_parler_accord_a)) return ouvrirAccordParler();
     if (!parler) parler = { bulles: [], saisie: '', enCours: false, n: 0 };
     if (!gardeParler) {
@@ -13400,6 +13419,7 @@
 
   function fermerParler() {
     if (gardeParler) { retirerGarde(gardeParler); gardeParler = null; }
+    if (parlerDepuis === 'liste') return afficherSemaine(null);
     afficherSaisie();
   }
 
@@ -20863,7 +20883,7 @@
         titre: objectif ? 'But d’entraînement' : 'Ton temps',
         // 60-2b : ce que le coach fait de la réponse — une phrase pour l'objectif, une
         // sous-ligne par réponse de temps qu'il lit (`Profil.optionsTemps`).
-        aide: objectif ? Profil.AIDE_OBJECTIF : null,
+        aide: objectif ? Profil.aideObjectif() : null,
         pre: brouillonObjectif ? Parler.PHRASE_PRE : null,
         options: options,
         valeur: moinsOuvert ? 'moins' : brouillonObjectif ? brouillonObjectif : valeurProfil(cle),
@@ -20899,7 +20919,7 @@
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoixMultiple(cible, {
         titre: 'Objectifs en entretien',
-        aide: Profil.AIDE_ENTRETIEN,
+        aide: Profil.aideEntretien(),
         groupes: [{ titre: 'Je garde aussi', options: Profil.optionsEntretien(profil) }],
         valeurs: liste,
         max: Profil.ENTRETIEN_MAX,
@@ -20959,7 +20979,7 @@
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleChoixMultiple(cible, {
         titre: 'Zones raides',
-        aide: Profil.PHRASE_RAIDES,
+        aide: Profil.phraseRaides(),
         pre: pre ? Parler.PHRASE_PRE : null,
         groupes: [{ options: Profil.ZONES_RAIDES }],
         valeurs: liste,
@@ -21355,6 +21375,26 @@
     }
 
     Rendu.rendreProfil($('profil-corps'), {
+      // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes de l'ancien onglet Progression et de l'accueil du jeu. Les écrans ne
+      // changent pas ; chacun s'ouvre d'ici et son « ← Retour » revient au Profil. « Niveau » n'existe que jeu visible (allumé, hors
+      // mode sobre) : jeu éteint, pas de tuile — et `/jeu…` redirige comme avant.
+      mesChiffres: [
+        { cle: 'statistiques', libelle: 'Statistiques', sous: 'Ton mois, ton parcours, ton année',
+          surChoix: function () { allerA(Routeur.PROGRESSION, {}); rendreProgression(); } },
+        { cle: 'records', libelle: 'Records', sous: 'Tes meilleures séries',
+          // Le mois du dernier record, comme le bloc « Records » du sommaire (jamais un mois vide quand il y a un record).
+          surChoix: function () {
+            var dernierRecord = faits.dernierRecord(corpus());
+            retourDesStats = 'profil';
+            afficherRecordsDuMois(dernierRecord ? Bilan.cleMois(dernierRecord.debut) : Bilan.moisEcoule(new Date()));
+          } },
+        { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
+          surChoix: function () { ouvrirStatsDepuis('profil', Routeur.POIDS, rendrePoids); } },
+        { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' déjà faits',
+          surChoix: function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); } },
+        jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: 'Ton niveau, tes succès',
+          surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
+      ].filter(Boolean),
       // 60-2a — « Terminer mon questionnaire › » en tête, tant qu'il n'est pas rempli.
       questionnaire: Questionnaire.questionnaireAAchever(p, aDesRoutinesConnu()) ? Profil.ligneQuestionnaire(p, function () { ouvrirQuestionnaire(); }) : null,
       // 18/12/2026 — la bêta : « Écrire à l'équipe » en tête du Profil (`THConfig.BETA_OUVERTE`) ; la même feuille que Profil › À propos.
@@ -21408,7 +21448,7 @@
           { titre: 'MES EXERCICES', lignes: [
             { libelle: 'Tous mes exercices', sansValeur: true,
               sous: exos.total + ' au catalogue · ' + exos.faits + ' déjà faits',
-              surChoix: function () { allerA(Routeur.EXERCICES, {}); rendreMesExercices(); } }
+              surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } }
           ] }
         ]),
         dansLeGroupe('Moi', [
@@ -22342,6 +22382,8 @@
   // `faits.compterExercices`) : le module des faits, avec leur balayage gardé
   // et leur oubli explicite (`faits.oublierDates`).
 
+  var filtreMesExos = 'faits';   // « Faits » ou « Tous » : un réglage de la vue, jamais écrit
+
   function rendreMesExercices() {
     montrer('exercices', Routeur.EXERCICES);
     var dates = faits.datesDesExercices(corpus());
@@ -22375,13 +22417,37 @@
 
     var nbFaits = 0;
     lignes.forEach(function (l) { if (l.quandISO) nbFaits++; });
-    $('compte-mes-exos').textContent = lignes.length + ' exercice' +
-      (lignes.length > 1 ? 's' : '') + ' · ' + nbFaits + ' déjà fait' +
-      (nbFaits > 1 ? 's' : '');
+
+    // 20/12/2026 (revue de l'app, A34) — le titre dit « mes exercices » mais la liste était le catalogue entier (870) :
+    // « Faits » d'abord, « Tous » en un geste. Une recherche tapée cherche TOUJOURS dans le catalogue (on cherche
+    // souvent ce qu'on n'a jamais fait) ; sans exercice fait, la liste ne peut montrer que « Tous ».
+    var filtre = (filtreMesExos === 'tous' || !nbFaits) ? 'tous' : 'faits';
+    var affichees = (recherche || filtre === 'tous')
+      ? lignes
+      : lignes.filter(function (l) { return !!l.quandISO; });
+
+    var barre = $('filtre-mes-exos');
+    barre.hidden = !nbFaits;
+    barre.textContent = '';
+    [['faits', 'Faits'], ['tous', 'Tous']].forEach(function (o) {
+      var b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'sous-onglet' + (!recherche && filtre === o[0] ? ' actif' : '');
+      b.textContent = o[1];
+      b.addEventListener('click', function () {
+        filtreMesExos = o[0];
+        rendreMesExercices();
+      });
+      barre.appendChild(b);
+    });
+
+    $('compte-mes-exos').textContent = affichees.length + ' exercice' +
+      (affichees.length > 1 ? 's' : '') + (filtre === 'tous' || recherche
+        ? ' · ' + nbFaits + ' déjà fait' + (nbFaits > 1 ? 's' : '') : '');
 
     Rendu.rendreMesExercices($('liste-mes-exos'), {
       recherche: recherche,
-      exercices: lignes.map(function (l) {
+      exercices: affichees.map(function (l) {
         return { slug: l.slug, nom: l.nom, jamais: !l.quandISO,
           quand: l.quandISO ? Rendu.jour(new Date(l.quandISO)) : 'jamais fait' };
       }),
@@ -22986,11 +23052,12 @@
       rendreSaisie();
     });
     ['btn-retour-volume', 'btn-retour-poids', 'btn-retour-records', 'btn-retour-parcours'].forEach(function (id) {
-      $(id).addEventListener('click', function () {
-        allerA(Routeur.PROGRESSION, {});
-        rendreProgression();
-      });
+      $(id).addEventListener('click', retourDeLaVueDesStats);
     });
+    // Navigation PR 1 — Progression n'est plus un onglet : « ← Retour » du sommaire des statistiques ramène au Profil (il n'en avait
+    // pas, c'était une racine) ; « ← Retour » de l'accueil du jeu aussi (la tuile « Niveau »).
+    $('btn-retour-progression').addEventListener('click', function () { allerA(Routeur.PROFIL, {}); rendreProfilEcran(); });
+    $('btn-retour-jeu').addEventListener('click', function () { allerA(Routeur.PROFIL, {}); rendreProfilEcran(); });
     // 64B — « ← Jeu » NOMME l'accueil du jeu : il y va (même règle que « ← Progression »).
     ['btn-retour-muscles', 'btn-retour-succes', 'btn-retour-deblocages'].forEach(function (id) {
       $(id).addEventListener('click', function () {
@@ -22998,15 +23065,14 @@
         rendreJeu();
       });
     });
-    // 87 — les sous-onglets « Jeu » · « Fil », « ＋ » (Trouver des amis) et « ← Fil ».
+    // 87 — les sous-onglets « Fil » · « Guilde » (le jeu n'en est plus un : il vit sous le Profil), la loupe (Trouver des amis) et « ← Fil ».
     Array.prototype.forEach.call(doc.querySelectorAll('.s-onglet'), function (b) {
       b.addEventListener('click', function () {
-        if (b.getAttribute('data-social') === 'fil') { allerA(Routeur.FIL, {}); return rendreFil(); }
         if (b.getAttribute('data-social') === 'guilde') { allerA(Routeur.GUILDE, {}); return rendreGuilde(); }
-        allerA(Routeur.JEU, {}); rendreRoute({ vue: Routeur.JEU, params: {} });
+        allerA(Routeur.FIL, {}); rendreFil();
       });
     });
-    ['btn-amis-jeu', 'btn-amis-fil', 'btn-amis-guilde'].forEach(function (id) {
+    ['btn-amis-fil', 'btn-amis-guilde'].forEach(function (id) {
       $(id).addEventListener('click', function () { allerA(Routeur.AMIS, {}); rendreAmis(); });
     });
     ['btn-retour-amis', 'btn-retour-ami'].forEach(function (id) {
@@ -23108,10 +23174,11 @@
       if (!bouton) return;
       bouton.addEventListener('click', function () {
         fermerVoile();
-        // Séances revient sur la semaine courante ; Progression garde celle
-        // qu'on regardait, pour que l'aller-retour soit sans surprise.
+        // S'entraîner revient sur la semaine courante.
         if (vue === Routeur.RACINE) return afficherSemaine(Semaine.bornesSemaine(new Date()).lundi);
         if (vue === Routeur.SAISIE) return afficherSaisie();
+        // Social (l'identifiant de l'onglet reste « jeu ») ouvre TOUJOURS le fil, jeu allumé ou éteint, mode sobre compris.
+        if (vue === Routeur.JEU) { allerA(Routeur.FIL, {}); return rendreFil(); }
         allerA(vue, {});
         rendreRoute({ vue: vue, params: {} });
       });

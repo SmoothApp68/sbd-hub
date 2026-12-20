@@ -21,6 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 require('../../v2/js/modele.js');
+require('../../v2/js/moteur.js');   // `Profil.aideObjectif` lit `Moteur.ZONES`
 require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');
 const Profil = require('../../v2/js/profil.js');
@@ -287,7 +288,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
 
 describe('60-2b — les phrases d\'aide, écrites une fois dans profil.js', () => {
   test('⚠️ DISCRIMINANT — les trois phrases sont celles d’ECRAN-PROFIL §4 bis, au mot près', () => {
-    expect(Profil.AIDE_OBJECTIF).toBe('Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.');
+    expect(Profil.aideObjectif()).toBe('Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.');
     expect(Profil.AIDE_PRIORITES).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
       'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.');
     const o = {};

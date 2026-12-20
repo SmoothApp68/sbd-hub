@@ -153,10 +153,10 @@ describe('le rendu de l’accueil (rien d’écrit au rendu, le « oui » second
 describe('le câblage (index.html, app.js)', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-  test('#coach-accueil sous « Prochaine séance », au-dessus de la semaine ; #ligne-equilibre supprimé', () => {
+  test('#coach-accueil sous « Prochaine séance » ; la semaine (barre) passe AU-DESSUS de la séance du jour (navigation PR 1) ; #ligne-equilibre supprimé', () => {
     expect(html.indexOf('id="ligne-equilibre"')).toBe(-1);
     const p = html.indexOf('id="prochaine-seance"'), c = html.indexOf('id="coach-accueil"'), b = html.indexOf('id="barre-seances"');
-    expect(p > 0 && c > p && b > c).toBe(true);
+    expect(b > 0 && p > b && c > p).toBe(true);
     expect(app.indexOf('rendreLigneDesEquilibres')).toBe(-1);
   });
   test('l’app ne choisit pas la carte : elle passe par `Equilibres.carteDeLAccueil`', () => {

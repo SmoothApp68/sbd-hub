@@ -5,25 +5,25 @@
 // teste sans navigateur, et c'est là que vivent les règles.
 //
 // SCHÉMA D'URL
-//   /                       la semaine courante — la racine, onglet Séances
+//   /                       la semaine courante — la racine, onglet S’entraîner
 //   /semaine/AAAA-MM-JJ     une semaine, désignée par son lundi
 //   /seance/<uuid>          le détail d'une séance
-//   /saisie                 onglet S’entraîner — la bibliothèque de routines
+//   /saisie                 onglet Programme — la bibliothèque de routines
 //   /routine/nouvelle       créer une routine
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
-//   /progression            onglet Progression — le SOMMAIRE
+//   /progression            le SOMMAIRE des statistiques (sous l'onglet Profil)
 //   /progression/volume     le volume par muscle d'une semaine, et le radar
 //   /progression/poids      le poids de corps
 //   /progression/mois[/AAAA-MM]     le bilan d'un mois (le mois écoulé par défaut)
 //   /progression/records[/AAAA-MM]  les records d'un mois
 //   /profil                 onglet Profil
 //   /profil/exercices       tous mes exercices, et leur dernière séance
-//   /jeu                    onglet Jeu (64B, JEU-V1 §9.2) — l'accueil du jeu
+//   /jeu                    l'accueil du jeu, sous l'onglet Profil (« Niveau »)
 //   /jeu/muscles            les sept muscles
 //   /jeu/succes             les succès, par catégorie, et les titres
 //   /jeu/deblocages         les cadres
-//   /jeu/fil                le fil des séances des personnes suivies (87, SOCIAL-V1)
+//   /jeu/fil                le fil des séances des personnes suivies (87, SOCIAL-V1) — l'onglet Social
 //   /jeu/amis               trouver des amis, le lien d'invitation, la confidentialité
 //   /a/<pseudo>             le profil social d'une personne (lien d'invitation)
 //   /connexion              l'écran de connexion
@@ -300,15 +300,18 @@
   // Une semaine et le détail d'une séance sont des vues DE l'onglet Séances :
   // elles l'allument, elles n'en ouvrent pas un autre. La connexion n'allume
   // rien — la barre n'y est pas affichée.
-  // 64B — Jeu entre Progression et Profil (JEU-V1 §9.2).
-  var ONGLETS = [RACINE, SAISIE, PROGRESSION, JEU, PROFIL];
+  // QUATRE onglets (navigation PR 1) : S'entraîner (racine), Programme (saisie), Social (le fil, l'identifiant de
+  // l'onglet reste `jeu`), Profil. Les identifiants ne changent pas (les tests et les `data-vue` les citent) ; seuls
+  // les libellés ont changé. Progression n'est plus un onglet : ses écrans vivent sous Profil. Le jeu (accueil,
+  // muscles, succès, déblocages) vit lui aussi sous Profil ; le social (fil, guilde, amis, profil d'un ami) est l'onglet `jeu`.
+  var ONGLETS = [RACINE, SAISIE, JEU, PROFIL];
 
   function ongletDe(vue) {
     if (vue === SEMAINE || vue === SEANCE || vue === EXERCICE) return RACINE;
     if (vue === ROUTINE || vue === RELECTURE) return SAISIE;
-    if (SOUS_PROGRESSION[vue]) return PROGRESSION;
+    if (vue === PROGRESSION || SOUS_PROGRESSION[vue]) return PROFIL;
     if (SOUS_PROFIL[vue]) return PROFIL;
-    if (SOUS_JEU[vue]) return JEU;
+    if (vue === JEU || SOUS_JEU[vue]) return PROFIL;
     if (SOUS_SOCIAL[vue] || vue === AMI) return JEU;
     for (var i = 0; i < ONGLETS.length; i++) if (ONGLETS[i] === vue) return vue;
     return null;

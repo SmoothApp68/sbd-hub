@@ -575,21 +575,24 @@
     var debutant = racine.THProfil.estDebutant(p);
     if (bornerJours(p.jours) <= joursDeForce(p, debutant)) return null;
     return debutant
-      ? 'Pour débuter, 3 séances par semaine suffisent, avec au moins un jour de repos entre deux : ta semaine en compte 3.'
-      : 'Ta semaine compte 4 séances au plus, pour laisser du repos entre deux séances de la même barre.';
+      ? 'Pour débuter, ' + PLUS65_JOURS_DEBUTANT + ' séances par semaine suffisent, avec au moins un jour de repos entre deux : ta semaine en compte ' + PLUS65_JOURS_DEBUTANT + '.'
+      : 'Ta semaine compte ' + PLUS65_JOURS_ENTRAINE + ' séances au plus, pour laisser du repos entre deux séances de la même barre.';
   }
   // 14/12/2026, décision d'Aurélien du 12/12 (15 h 11) : un débutant qui choisit 5 ou 6 jours garde TROIS séances complètes (les lifts en
   // 3 × 5, la semaine à 3 jours) ; les jours en plus sont des séances d'accessoires LÉGERS (2 séries), jamais plus de séries de lifts. Convention de
   // coachs [C] : le novice standard fait 3 jours de corps entier, ≥ 1 jour entier entre deux (Rippetoe, SbS) ; aucune source ne donne 5-6 jours à un novice.
   // Les séances lourdes se glissent entre les légères (jours TYPES : lundi, mercredi, vendredi quand la semaine le permet).
   var DEBUTANT_JOURS_ACCESSOIRES = 5;
+  var DEBUTANT_SEANCES_COMPLETES = 3;   // les séances lourdes du débutant qui choisit 5 ou 6 jours : les jours en plus sont des accessoires légers
+  // « 2 à 3 séances » : la plage CONSEILLÉE au débutant, lue sur la fiche de reco (`Modele.SEANCES_DEBUTANT`), jamais recopiée dans une phrase.
+  function plageDuDebutant() { return racine.THModele.plageDeSeances(racine.THModele.SEANCES_DEBUTANT.cles); }
   var LEGERES = [
     ['Accessoires haut', [acc('incline', 'S', 2, 10), acc('rowing', 'S', 2, 10), acc('elev_lat', 'I', 2, 15), acc('curl', 'I', 2, 12)]],
     ['Accessoires bas', [acc('presse', 'S', 2, 10), acc('leg_curl', 'I', 2, 12), acc('mollets', 'I', 2, 15)]],
     ['Accessoires tronc', [acc('abdos', 'T', 2, 10), acc('arriere', 'I', 2, 15), acc('triceps', 'I', 2, 12)]]
   ];
   function debutantEnAccessoires(objectif, jours) {
-    var lourdes = pourDebutant(FAMILLES[objectif][3]), legeres = LEGERES.slice(0, jours - 3);
+    var lourdes = pourDebutant(FAMILLES[objectif][3]), legeres = LEGERES.slice(0, jours - DEBUTANT_SEANCES_COMPLETES);
     // 5 jours : lourde, légère, lourde, lourde, légère · 6 jours : lourde, légère, lourde, légère, lourde, légère.
     var ordre = jours === 5 ? [lourdes[0], legeres[0], lourdes[1], lourdes[2], legeres[1]]
                             : [lourdes[0], legeres[0], lourdes[1], legeres[1], lourdes[2], legeres[2]];
@@ -599,7 +602,7 @@
   function phraseDuDebutantAccessoires(catalogue, entree) {
     var p = entree || {};
     if (p.plus65 === true || !racine.THProfil.estDebutant(p) || bornerJours(p.jours) < DEBUTANT_JOURS_ACCESSOIRES || !familleApplicable(catalogue, p)) return null;
-    return 'Pour débuter, 3 séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
+    return 'Pour débuter, ' + DEBUTANT_SEANCES_COMPLETES + ' séances complètes suffisent : ce sont elles qui te font progresser. Les autres jours sont des accessoires légers, 2 séries par exercice.';
   }
   // 16/12/2026 (décision d'Aurélien) : un débutant qui choisit 4 séances ou plus entend le conseil, jamais un refus : « 2 à 3 séances » ;
   // le travail est réparti sur des séances plus courtes. `null` pour Force, Forme, calisthénie (leurs phrases à eux) et sous 4 séances.
@@ -611,9 +614,9 @@
     // (`phraseDuPlus65`) ; 5 et 6 jours ont leur phrase (`phraseDuDebutantAccessoires`).
     if (specialite(p.objectif).programme.gabarit === 'familles')
       return p.plus65 !== true && bornerJours(p.jours) === 4 && familleApplicable(catalogue, p)
-        ? 'Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi 4 : je garde 4 séances complètes. Ton choix est gardé.' : null;
+        ? 'Pour débuter, ' + plageDuDebutant() + ' séances par semaine sont recommandées. Tu en as choisi ' + bornerJours(p.jours) + ' : je garde ' + bornerJours(p.jours) + ' séances complètes. Ton choix est gardé.' : null;
     if (!echelleDuDebutant(catalogue, p) || specialite(p.objectif).programme.gabarit !== 'standard') return null;
-    return 'Pour débuter, 2 à 3 séances par semaine sont recommandées. Tu en as choisi ' + bornerJours(p.jours) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
+    return 'Pour débuter, ' + plageDuDebutant() + ' séances par semaine sont recommandées. Tu en as choisi ' + bornerJours(p.jours) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
   }
   function pourDebutant(gabarit) {
     return gabarit.map(function (rt) {
@@ -841,7 +844,7 @@
   //     de 194 se propose déjà de lui-même pour les zones raides déclarées).
   // `muscle` en entretien n'ajoute rien : le volume du principal le couvre. Pur : une table et des choix, aucun calcul de charge.
   var ENTRETIEN_BARRES = ['squat', 'couche', 'charniere'];
-  var ENTRETIEN_REPS = 4, ENTRETIEN_SERIES_MAX = 3;      // « 1 à 3 séries dures » (Spiering 2021)
+  var ENTRETIEN_REPS = 4;      // « 1 à 3 séries dures » (Spiering 2021) : le plafond de séries est `Profil.ENTRETIEN_SERIES_MAX`
   var ENTRETIEN_CARDIO = ['rameur', 'velo_machine', 'velo'];
   var ENTRETIEN_CARDIO_S = 15 * 60;
   function specEntretienForce(catalogue, slug, motif, role, p, gardees, debutant) {
@@ -849,7 +852,7 @@
     if (!contient(racine.THProfil.objectifsDe(p), 'force') || !contient(ENTRETIEN_BARRES, motif) || possede(gardees, motif)) return null;
     var fiche = catalogue[slug];
     if (!fiche || fiche.equipement !== 'barre' || familleDeBarre(slug, catalogue) === null) return null;
-    var n = Math.min(seriesDe(role, p.objectif), ENTRETIEN_SERIES_MAX);
+    var n = Math.min(seriesDe(role, p.objectif), racine.THProfil.ENTRETIEN_SERIES_MAX);
     if (n < 1) return null;
     gardees[motif] = true;
     return { zone: 'lourd', n: n, reps: ENTRETIEN_REPS, lourd: true, entretien: 'force' };
@@ -2335,7 +2338,7 @@
   function phraseDeLaSemaineDeCalisthenie(entree) {
     var p = entree || {};
     if (specialite(p.objectif).programme.gabarit !== 'calisthenie' || bornerJours(p.jours) <= seancesDeCalisthenie(p)) return null;
-    return 'Ta semaine compte ' + seancesDeCalisthenie(p) + ' séances : 5 ou 6 viennent avec plus d’un an de pratique, sans « Me ménager » et avant 65 ans.';
+    return 'Ta semaine compte ' + seancesDeCalisthenie(p) + ' séances : ' + (CAL_SEANCES_SANS_ACCES + 1) + ' ou ' + CAL_SEANCES_MAX + ' viennent avec plus d’un an de pratique, sans « Me ménager » et avant ' + racine.THMoteur.PRUDENCE.agePlafondBas + ' ans.';
   }
   function genererCalisthenie(catalogue, entree) {
     var p = entree || {};

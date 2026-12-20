@@ -162,24 +162,27 @@
   //                 `{ cles: [nombres], raison, sources: [clés de Moteur.SOURCES] }`, ou `null` quand aucune source lue ne tranche (jamais devinée).
   //                 Rien n'est écrit en dur dans `reco.js` : il lit cette fiche. Sources : ACSM 2009 (position stand : novice 2-3, intermédiaire 3-4,
   //                 avancé 4-6), coachs lus (RECHERCHE-REPARTITION-SEANCES-14-12), Schoenfeld 2018 et Ralston 2018 (la fréquence change peu à volume égal).
-  var RAISON_DEBUTANT = 'Tu commences : 2 à 3 séances par semaine suffisent pour apprendre les mouvements et récupérer entre deux.';
-  var SEANCES_DEBUTANT = Object.freeze({ cles: Object.freeze([2, 3]), raison: RAISON_DEBUTANT, sources: Object.freeze(['reco.seances.acsm', 'reco.seances.debutant']) });
-  var SEANCES_FORCE = Object.freeze({ cles: Object.freeze([3, 4]),
-    raison: 'Pour la force, 3 à 4 séances par semaine : chaque mouvement de barre revient environ 2 fois. À volume égal, la fréquence change peu la force.',
+  var CLES_DEBUTANT = Object.freeze([2, 3]), CLES_FORCE = Object.freeze([3, 4]), CLES_MUSCLE_INTERMEDIAIRE = Object.freeze([3, 4]), CLES_MUSCLE_AVANCE = Object.freeze([4, 5, 6]), CLES_FORME = Object.freeze([2, 3]);
+  var RAISON_DEBUTANT = 'Tu commences : ' + plageDeSeances(CLES_DEBUTANT) + ' séances par semaine suffisent pour apprendre les mouvements et récupérer entre deux.';
+  // « 3 à 4 » : la plage écrite d'une liste de séances conseillées, LUE sur `cles` (la phrase ne recopie jamais la borne).
+  function plageDeSeances(cles) { return cles[0] + ' à ' + cles[cles.length - 1]; }
+  var SEANCES_DEBUTANT = Object.freeze({ cles: CLES_DEBUTANT, raison: RAISON_DEBUTANT, sources: Object.freeze(['reco.seances.acsm', 'reco.seances.debutant']) });
+  var SEANCES_FORCE = Object.freeze({ cles: CLES_FORCE,
+    raison: 'Pour la force, ' + plageDeSeances(CLES_FORCE) + ' séances par semaine : chaque mouvement de barre revient environ 2 fois. À volume égal, la fréquence change peu la force.',
     sources: Object.freeze(['reco.seances.force', 'reco.seances.frequence']) });
   var SEANCES_CONSEILLEES = Object.freeze({
     force: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: SEANCES_FORCE, avance: SEANCES_FORCE }),
     les_deux: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: SEANCES_FORCE, avance: SEANCES_FORCE }),
     muscle: Object.freeze({
       debutant: SEANCES_DEBUTANT,
-      intermediaire: Object.freeze({ cles: Object.freeze([3, 4]),
-        raison: 'Pour le muscle à ton niveau, 3 à 4 séances par semaine : chaque muscle passe au moins 2 fois. À volume égal, la différence entre 3 et 5 séances reste petite.',
+      intermediaire: Object.freeze({ cles: CLES_MUSCLE_INTERMEDIAIRE,
+        raison: 'Pour le muscle à ton niveau, ' + plageDeSeances(CLES_MUSCLE_INTERMEDIAIRE) + ' séances par semaine : chaque muscle passe au moins 2 fois. À volume égal, la différence entre 3 et 5 séances reste petite.',
         sources: Object.freeze(['reco.seances.acsm', 'reco.seances.muscle', 'reco.seances.frequence']) }),
-      avance: Object.freeze({ cles: Object.freeze([4, 5, 6]),
-        raison: 'Pour le muscle à ton niveau, 4 à 6 séances par semaine : chaque muscle passe au moins 2 fois. À volume égal, la différence entre 4 et 6 séances reste petite.',
+      avance: Object.freeze({ cles: CLES_MUSCLE_AVANCE,
+        raison: 'Pour le muscle à ton niveau, ' + plageDeSeances(CLES_MUSCLE_AVANCE) + ' séances par semaine : chaque muscle passe au moins 2 fois. À volume égal, la différence entre ' + CLES_MUSCLE_AVANCE[0] + ' et ' + CLES_MUSCLE_AVANCE[CLES_MUSCLE_AVANCE.length - 1] + ' séances reste petite.',
         sources: Object.freeze(['reco.seances.acsm', 'reco.seances.muscle', 'reco.seances.frequence']) }) }),
     forme: Object.freeze((function () {
-      var f = Object.freeze({ cles: Object.freeze([2, 3]), raison: 'Pour la forme, 2 à 3 séances par semaine en corps entier suffisent.', sources: Object.freeze(['reco.seances.acsm']) });
+      var f = Object.freeze({ cles: CLES_FORME, raison: 'Pour la forme, ' + plageDeSeances(CLES_FORME) + ' séances par semaine en corps entier suffisent.', sources: Object.freeze(['reco.seances.acsm']) });
       return { debutant: SEANCES_DEBUTANT, intermediaire: f, avance: f };
     })()),
     calisthenie: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: null, avance: null }),
@@ -426,6 +429,28 @@
     if (!isFinite(n)) return '';
     return String(arrondi(n, decimales === undefined ? 2 : decimales)).replace('.', ',');
   }
+
+  // 20/12/2026 (« Brancher tout ce qui est écrit en dur ») — UN SEUL LEXIQUE DES NOMBRES EN LETTRES, de un à dix. Il existait
+  // quatre copies (moteur, plan, social, parcours), dont une s'arrêtait à six : « les undefined groupes » dès que sept
+  // groupes avaient un verdict. Au-delà de dix, le nombre s'écrit en chiffres (`enLettres` rend `String(n)`), comme avant.
+  // `genre` : 'f' pour « une rep, une séance », sinon le masculin « un groupe ». `depuisLettres` est l'inverse (« trois » → 3,
+  // « une » → 1, « 4 » → 4) pour les gardes qui relisent une phrase ; `null` quand ce n'est pas un nombre.
+  var NOMBRES_EN_LETTRES = Object.freeze(['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix']);
+  var NOMBRE_EN_LETTRES_MAX = NOMBRES_EN_LETTRES.length - 1;
+  function enLettres(n, genre) {
+    var k = Number(n);
+    if (!isFinite(k) || k !== Math.floor(k) || k < 1 || k > NOMBRE_EN_LETTRES_MAX) return String(n);
+    return k === 1 && genre === 'f' ? 'une' : NOMBRES_EN_LETTRES[k];
+  }
+  function depuisLettres(mot) {
+    var t = String(mot === undefined || mot === null ? '' : mot).trim();
+    if (t === 'une') return 1;
+    var i = NOMBRES_EN_LETTRES.indexOf(t);
+    if (i > 0) return i;
+    return /^\d+$/.test(t) ? Number(t) : null;
+  }
+  // Les mots d'un nombre (« une|deux|… »), pour une expression régulière qui relit une phrase écrite par `enLettres`.
+  function motsDeNombresPourRegex() { return ['une'].concat(NOMBRES_EN_LETTRES.slice(1)).join('|'); }
 
   // 75 — Un nombre à DÉCIMALES FIXES : « 0,50 », « 1,04 » (un rapport de force s'écrit au centième, zéros compris).
   // Le même arrondi que `nombreTexte`, puis les zéros qui manquent.
@@ -935,6 +960,18 @@
   var BARRES_DE_CE_QUE_JE_SAIS = Object.freeze([BARRES[1], BARRES[0], BARRES[2], BARRES[3]]);
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
+  // La forme LONGUE du nom (« soulevé de terre ») : les écrans qui ont la place (le parcours, les courbes) ; la courte reste `NOM_DE_BARRE`.
+  // Les deux tables se lisent par `nomDeBarre(slug, 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
+  var NOM_LONG_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
+                                          souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'militaire' });
+  function nomDeBarre(slug, forme, majuscule) {
+    var t = (forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
+    if (!t) return null;
+    return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+  // Les TROIS grandes barres du niveau d'entraînement (le militaire n'en est pas) : la clé courte que lisent `faits.faitsDuNiveau` et le plateau
+  // du profil, et la barre qu'elle désigne. UNE table (20/12/2026) : le profil ne recopie plus ni les clés ni les noms.
+  var BARRES_DU_NIVEAU = Object.freeze({ squat: BARRES[0], couche: BARRES[1], souleve: BARRES[2] });
   var JOURS_NOMMES = 6;
 
   function jourLocal(iso) {
@@ -4414,6 +4451,7 @@
     MOIS_LONGS: MOIS_LONGS,
     arrondi: arrondi,
     nombreFixe: nombreFixe,
+    enLettres: enLettres, depuisLettres: depuisLettres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
     nombreTexte: nombreTexte,
     nombreSigne: nombreSigne,
     pastilleElastique: pastilleElastique,
@@ -4444,7 +4482,7 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE,
+    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, BARRES_DU_NIVEAU: BARRES_DU_NIVEAU, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,

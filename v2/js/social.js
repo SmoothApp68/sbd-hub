@@ -458,8 +458,7 @@
     return !!(liens && userId && (liens.abonnements || []).some(function (l) { return l && l.user_id === userId; }));
   }
 
-  var NOMBRES = ['', '', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
-  function aVous(n) { return n <= 1 ? '' : ', à vous ' + (NOMBRES[n] || String(n)); }
+  function aVous(n) { return n <= 1 ? '' : ', à vous ' + racine.THModele.enLettres(n); }
 
   // 137 (audit du 16/10, 05 #15 ; SOCIAL §6.2, D10) — UN SEUL NOMBRE DE RECORDS POUR LA SEMAINE DE LA GUILDE : la
   // colonne `records_semaine` de `guilde_semaine` (les séries médaillées sans dépasser la charge proposée), celle de la
@@ -1085,7 +1084,7 @@
     var m = String((e && (e.message || e.details)) || '');
     if (/guildes_nom_cle_uniq/.test(m)) return 'Ce nom est déjà pris.';
     if (/guildes_nom_longueur/.test(m)) return PHRASE_NOM_GUILDE;
-    if (/guilde_pleine/.test(m)) return 'La guilde est complète : 30 membres.';
+    if (/guilde_pleine/.test(m)) return 'La guilde est complète : ' + MEMBRES_MAX + ' membres.';
     if (/guilde_invite_non_mutuel/.test(m)) return 'On n’invite qu’un abonné mutuel.';
     if (/guilde_deja_dans_une|guilde_membres_pkey/.test(m)) return 'Tu es déjà dans une guilde.';
     if (/guilde_defi_fige/.test(m)) return PHRASE_DEFI_FIGE;

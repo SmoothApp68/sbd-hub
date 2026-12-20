@@ -83,7 +83,7 @@ const PAGE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
         const P = window.THProfil, profil = { objectif: 'les_deux', objectifs_entretien: ['forme'] };
         let liste = P.objectifsDe(profil);
         const dessiner = () => window.THRendu.rendreFeuilleChoixMultiple(document.getElementById('feuille-contenu'), {
-          titre: 'Objectifs en entretien', aide: P.AIDE_ENTRETIEN, groupes: [{ titre: 'Je garde aussi', options: P.optionsEntretien(profil) }], valeurs: liste, max: P.ENTRETIEN_MAX,
+          titre: 'Objectifs en entretien', aide: P.aideEntretien(), groupes: [{ titre: 'Je garde aussi', options: P.optionsEntretien(profil) }], valeurs: liste, max: P.ENTRETIEN_MAX,
           aucune: { libelle: 'Aucun', actif: liste.length === 0 }, surBasculer(c) { liste = P.basculerEntretien(liste, c, profil.objectif); dessiner(); },
           surAucune() { liste = []; dessiner(); }, surValider() {}, surAnnuler() {} });
         dessiner();

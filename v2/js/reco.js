@@ -69,7 +69,7 @@
   function rythme(f) {
     if (f.plus65 === true) {
       return { cles: ['prudent'],
-        raison: 'À 65 ans et plus, tes tendons s’adaptent plus lentement que tes muscles : Me ménager monte plus lentement : c’est un choix de prudence, et l’ACSM conseille une progression prudente.',
+        raison: 'À ' + Moteur().PRUDENCE.agePlafondBas + ' ans et plus, tes tendons s’adaptent plus lentement que tes muscles : Me ménager monte plus lentement : c’est un choix de prudence, et l’ACSM conseille une progression prudente.',
         sources: ['reco.rythme.age'] };
     }
     return { cles: ['normal'],

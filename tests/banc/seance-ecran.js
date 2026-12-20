@@ -7516,8 +7516,8 @@ const SETS_IMPORTES = [
   await aller('/progression');
   const ouvertDepuisProgression = await page.evaluate(() => { const b = document.querySelector('.bloc-exo'); if (b) b.click(); return !!b; });
   await attendreQue(async () => (await visible())[0] === 'vue-exercice').catch(() => {});
-  ok('[258] la fiche ouverte depuis Progression garde l’onglet Progression',
-    ouvertDepuisProgression && (await visible())[0] === 'vue-exercice' && (await ongletActif()) === 'progression',
+  ok('[258] la fiche ouverte depuis Statistiques (sous le Profil) garde l’onglet Profil',
+    ouvertDepuisProgression && (await visible())[0] === 'vue-exercice' && (await ongletActif()) === 'profil',
     ouvertDepuisProgression + ' · ' + JSON.stringify(await visible()) + ' · ' + (await ongletActif()));
   await aller(await url());
   ok('[258] rechargée directement, la fiche allume Séances (aucune origine)',
@@ -15977,7 +15977,7 @@ const SETS_IMPORTES = [
 
     // ── E. PROGRESSION : DEUX BLOCS EN TÊTE, LES AUTRES NE BOUGENT PAS. 75 (ECRAN-SAISIE §7 bis.14 ter) : « Ton
     //    parcours » se pose juste après le mois écoulé ; les records passent en troisième.
-    await onglet('progression');
+    await aller('/progression');   // navigation PR 1 : Progression n'est plus un onglet (sous le Profil)
     await attendre(800);
     // 95 — le bloc « Ton année » (l'année écoulée, toute l'année suivante ; hors production, l'année en cours) a sa
     // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. Le bloc de la saison est retiré (12/12/2026, [B98]).
@@ -19231,7 +19231,7 @@ const SETS_IMPORTES = [
       apresSelection.texte);
 
     // ── M. QUITTER L'ÉCRAN COUPE LE RÉVEIL, Y REVENIR LE REPOSE.
-    await page.click('.onglet[data-vue="progression"]');
+    await page.click('.onglet[data-vue="profil"]');
     await attendre(900);
     m = await minuteurs();
     const horsSeance = m.durees;
@@ -19401,9 +19401,10 @@ const SETS_IMPORTES = [
     await aller('/jeu');
     const o0 = await ongletJeu();
     const a0 = await accueil();
-    ok('[jeu] /jeu ouvre l’accueil du jeu : sa vue seule, l’onglet Jeu visible et ALLUMÉ, cinq colonnes',
-      JSON.stringify(await visible()) === '["vue-jeu"]' && !o0.cache && o0.actif && o0.colonnes === 5 &&
-        JSON.stringify(o0.visibles) === '["racine","saisie","progression","jeu","profil"]', JSON.stringify([await visible(), o0]));
+    const profilActif = () => page.evaluate(() => document.getElementById('onglet-profil').classList.contains('actif'));
+    ok('[jeu] /jeu ouvre l’accueil du jeu (« Niveau », sous le Profil) : sa vue seule, l’onglet PROFIL allumé, Social visible, quatre colonnes',
+      JSON.stringify(await visible()) === '["vue-jeu"]' && !o0.cache && !o0.actif && (await profilActif()) && o0.colonnes === 4 &&
+        JSON.stringify(o0.visibles) === '["racine","saisie","jeu","profil"]', JSON.stringify([await visible(), o0]));
     ok('[jeu] l’accueil : le niveau, la série, le plus proche (trois), puis les trois portes',
       a0.blocs.length === 4 && a0.proches === 3 && /^Niveau \d+$/.test(a0.niveau) && a0.prochain > 0 &&
         JSON.stringify(a0.portes) === '["Muscles","Succès","Déblocages"]', JSON.stringify(a0));
@@ -19418,9 +19419,9 @@ const SETS_IMPORTES = [
       await attendre(500);
       const o = await ongletJeu();
       const nb = await compter(lignes);
-      ok('[jeu] « ' + vue + ' » : sa vue, son chemin (' + url + '), l’onglet Jeu reste allumé, ses ' + n + ' lignes',
-        JSON.stringify(await visible()) === JSON.stringify([vue]) && (await chemin()) === url && o.actif && nb === n,
-        JSON.stringify([await visible(), await chemin(), o.actif, nb]));
+      ok('[jeu] « ' + vue + ' » : sa vue, son chemin (' + url + '), l’onglet Profil reste allumé, ses ' + n + ' lignes',
+        JSON.stringify(await visible()) === JSON.stringify([vue]) && (await chemin()) === url && (await profilActif()) && nb === n,
+        JSON.stringify([await visible(), await chemin(), await profilActif(), nb]));
       await mesurerLargeur(vue);
       await page.click(retour);
       await attendre(500);
@@ -19506,9 +19507,9 @@ const SETS_IMPORTES = [
     // 87 (SOCIAL-V1, décision du 13/10/2026) — L'ONGLET RESTE, jeu éteint : réduit au fil et aux amis, il s'appelle
     // « Amis ». Le social est volontaire et indépendant du jeu ; il ne se cache pas derrière une adresse.
     const nomOnglet = () => page.evaluate(() => document.getElementById('onglet-jeu-nom').textContent);
-    ok('[jeu] éteint : l’onglet reste, réduit au social — « Amis », cinq colonnes (87)',
-      !o1.cache && o1.colonnes === 5 && JSON.stringify(o1.visibles) === '["racine","saisie","progression","jeu","profil"]' &&
-        (await nomOnglet()) === 'Amis', JSON.stringify([o1, await nomOnglet()]));
+    ok('[jeu] éteint : l’onglet reste et s’appelle TOUJOURS « Social », quatre colonnes (navigation PR 1)',
+      !o1.cache && o1.colonnes === 4 && JSON.stringify(o1.visibles) === '["racine","saisie","jeu","profil"]' &&
+        (await nomOnglet()) === 'Social', JSON.stringify([o1, await nomOnglet()]));
     ok('[jeu] DISCRIMINANT — une seule écriture, celle du profil : `jeu_actif: false`, jamais `null`',
       ecritsOff.length === 1 && ecritsOff[0].op === 'profil' && ecritsOff[0].champs.jeu_actif === false &&
         base.profiles[0].jeu_actif === false, JSON.stringify(ecritsOff));
@@ -19519,8 +19520,8 @@ const SETS_IMPORTES = [
     await aller('/jeu');
     const filEteint = await page.evaluate(() => ({ jeu: !document.querySelector('#vue-fil .s-onglet[data-social="jeu"]') ||
       document.querySelector('#vue-fil .s-onglet[data-social="jeu"]').hidden, titre: document.querySelector('#vue-fil .s-titre').textContent }));
-    ok('[jeu] éteint : /jeu ouvre le fil (/jeu/fil), « Amis », sans sous-onglet « Jeu » (87)',
-      (await chemin()) === '/jeu/fil' && JSON.stringify(await visible()) === '["vue-fil"]' && filEteint.jeu && filEteint.titre === 'Amis',
+    ok('[jeu] éteint : /jeu ouvre le fil (/jeu/fil), « Social », sans sous-onglet « Jeu » (87)',
+      (await chemin()) === '/jeu/fil' && JSON.stringify(await visible()) === '["vue-fil"]' && filEteint.jeu && filEteint.titre === 'Social',
       JSON.stringify([await chemin(), await visible(), filEteint]));
     await page.click('#onglet-jeu');
     await attendre(800);
@@ -19563,10 +19564,10 @@ const SETS_IMPORTES = [
     const o2 = await ongletJeu();
     const p2 = await page.evaluate(() => ({ rond: document.getElementById('profil-rond').className,
       vitrine: document.querySelectorAll('#profil-corps .j-case').length }));
-    ok('[jeu] rallumé : l’onglet reprend son nom (« Jeu & amis »), cinq colonnes (87)', (await nomOnglet()) === 'Jeu & amis',
+    ok('[jeu] rallumé : l’onglet s’appelle toujours « Social » (navigation PR 1)', (await nomOnglet()) === 'Social',
       await nomOnglet());
     ok('[jeu] rallumé : l’onglet revient (cinq colonnes), l’hexagone et la vitrine aussi — une seule écriture, `jeu_actif: true`',
-      !o2.cache && o2.colonnes === 5 && /^p-rond-jeu/.test(p2.rond) && p2.vitrine === vitrineAttendue &&
+      !o2.cache && o2.colonnes === 4 && /^p-rond-jeu/.test(p2.rond) && p2.vitrine === vitrineAttendue &&
         ecritsOn.length === 1 && ecritsOn[0].op === 'profil' && ecritsOn[0].champs.jeu_actif === true &&
         base.profiles[0].jeu_actif === true, JSON.stringify([o2, p2, ecritsOn]));
     await aller('/saisie');
@@ -19588,9 +19589,9 @@ const SETS_IMPORTES = [
     console.log('  libellés des onglets : ' + JSON.stringify(libellesOnglets.map((x) => x.etat + '@' + x.l + ' ' +
       x.m.map((y) => y.t + ' ' + y.texte + '/' + y.part).join(', '))));
     const noms = (e) => (libellesOnglets.filter((x) => x.etat === e)[0] || { m: [] }).m.map((y) => y.t);
-    ok('[jeu] prémisse : les cinq libellés mesurés, police réelle chargée — « Jeu & amis » allumé, « Amis » éteint (103)',
-      libellesOnglets.length === 4 && libellesOnglets.every((x) => x.m.length === 5 && x.m.every((y) => y.police && y.cw > 0)) &&
-        noms('allumé')[3] === 'Jeu & amis' && noms('éteint')[3] === 'Amis', JSON.stringify(libellesOnglets));
+    ok('[jeu] prémisse : les quatre libellés mesurés, police réelle chargée — « Social » allumé comme éteint (103)',
+      libellesOnglets.length === 4 && libellesOnglets.every((x) => x.m.length === 4 && x.m.every((y) => y.police && y.cw > 0)) &&
+        noms('allumé')[2] === 'Social' && noms('éteint')[2] === 'Social', JSON.stringify(libellesOnglets));
     ok('[jeu] à 360 et 380 px, aucun libellé d’onglet tronqué : scrollWidth ≤ clientWidth, scrollHeight ≤ clientHeight (103)',
       libellesOnglets.length === 4 && libellesOnglets.every((x) => x.m.every((y) => y.sw <= y.cw && y.sh <= y.ch)),
       JSON.stringify(libellesOnglets.map((x) => [x.etat, x.l, x.m.filter((y) => y.sw > y.cw || y.sh > y.ch)])));
@@ -19686,7 +19687,7 @@ const SETS_IMPORTES = [
       a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'S’abonner' && a0.jours === 0 &&
         a0.cache === 'Abonne-toi pour voir ses séances.' && (await compter('#social-ami .s-blason')) === 1 &&
         (await chemin()) === '/a/lea' && JSON.stringify(await visible()) === '["vue-ami"]', JSON.stringify(a0));
-    ok('[social] le profil d’une personne allume l’onglet « Jeu & amis »',
+    ok('[social] le profil d’une personne allume l’onglet « Social »',
       await page.evaluate(() => document.getElementById('onglet-jeu').classList.contains('actif')), '');
     await mesurer('profil inconnu');
     await page.click('#social-principal');
@@ -19708,9 +19709,9 @@ const SETS_IMPORTES = [
     ok('[social] la carte : le tonnage (séries de travail seulement), UNE médaille pour une série à deux records, aucune pour la série que seule l’estimation médaillait (120, D1), « Tu es à jour »',
       f1.cartes[0].tonnes === '3 t' && f1.cartes[0].records === '1' && f1.cartes[0].meds.length === 1 &&
         /100\skg × 10/.test(f1.cartes[0].meds[0]) && f1.fin === 'Tu es à jour · les 30 derniers jours', JSON.stringify(f1.cartes[0]));
-    ok('[social] le sous-onglet Fil, à côté du jeu, dans « Jeu & amis »', await page.evaluate(() =>
-      document.querySelector('#vue-fil .s-titre').textContent === 'Jeu & amis' &&
-      !document.querySelector('#vue-fil .s-onglet[data-social="jeu"]').hidden &&
+    ok('[social] le sous-onglet Fil, à côté de Guilde, dans « Social » (plus de sous-onglet Jeu)', await page.evaluate(() =>
+      document.querySelector('#vue-fil .s-titre').textContent === 'Social' &&
+      !document.querySelector('#vue-fil .s-onglet[data-social="jeu"]') &&
       document.querySelector('#vue-fil .s-onglet[data-social="fil"]').classList.contains('actif')), '');
     await mesurer('fil');
 
@@ -29633,7 +29634,7 @@ const SETS_IMPORTES = [
     const ob = await ordre171();
     ok('[SA171] b — deux avis : une ligne « Le coach te dit », ses titres « Échelles · Phase », le nombre 2, un point ambre, FERMÉE ; les deux cartes ne sont pas affichées',
       !!b0 && b0.n === '2 ›' && b0.titres === 'Échelles · Phase' && b0.point === true && b0.ouvert === false && b0.aria === 'false' &&
-        JSON.stringify(ob) === JSON.stringify(['avis-coach', 'parler-coach', 'liste-routines']) &&
+        JSON.stringify(ob) === JSON.stringify(['parler-coach', 'avis-coach', 'liste-routines']) &&
         await page.evaluate(() => !document.getElementById('avis-corps').offsetParent), JSON.stringify([b0, ob]));
     await page.click('#avis-ligne');
     const b1 = await ligne171();

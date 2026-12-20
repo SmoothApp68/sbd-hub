@@ -10017,6 +10017,29 @@
       cible.appendChild(carte);
     }
 
+    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, juste sous le
+    // bandeau et « À compléter », AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; une tuile absente
+    // (Niveau, jeu éteint) n'est tout simplement pas dans la liste : rien n'est calculé ici.
+    if (vue.mesChiffres && vue.mesChiffres.length) {
+      var mc = el('div', 'p-mes-chiffres');
+      var tm = el('div', 'p-sect');
+      tm.appendChild(doc.createTextNode('MES CHIFFRES'));
+      tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
+      mc.appendChild(tm);
+      var grille = el('div', 'p-mc-grille');
+      vue.mesChiffres.forEach(function (t) {
+        var b = el('button', 'p-mc-tuile');
+        b.type = 'button';
+        b.setAttribute('data-tuile', t.cle);
+        b.appendChild(el('span', 'p-mc-nom', t.libelle));
+        if (t.sous) b.appendChild(el('span', 'p-mc-sous', t.sous));
+        b.addEventListener('click', t.surChoix);
+        grille.appendChild(b);
+      });
+      mc.appendChild(grille);
+      cible.appendChild(mc);
+    }
+
     var nomCompte = vue.groupeCompte || 'Mon compte';
     var piedPose = false;
     function pied(corps) {
@@ -11783,14 +11806,14 @@
     return false;
   }
 
-  // Les sous-onglets « Jeu » · « Fil » et le titre de l'onglet : « Jeu & amis », ou « Amis » jeu éteint
-  // (le sous-onglet Jeu disparaît alors).
-  function rendreEnteteSocial(racineVue, jeuAllume) {
+  // L'en-tête de l'onglet Social : le titre « Social » (jamais un autre : ni « Jeu & amis », ni « Amis », jeu allumé ou éteint),
+  // la loupe (« Trouver des amis ») et les deux sous-onglets Fil | Guilde. Le jeu n'est plus un sous-onglet : il vit sous le Profil.
+  // Le titre est écrit ICI, une seule fois, pour les trois vues qui le portent ; le libellé de l'onglet du bas est dans index.html.
+  var TITRE_SOCIAL = 'Social';
+  function rendreEnteteSocial(racineVue) {
     if (!racineVue) return;
     var t = racineVue.querySelector('.s-titre');
-    if (t) t.textContent = jeuAllume ? 'Jeu & amis' : 'Amis';
-    var j = racineVue.querySelector('.s-onglet[data-social="jeu"]');
-    if (j) j.hidden = !jeuAllume;
+    if (t) t.textContent = TITRE_SOCIAL;
   }
 
   // 107 — un geste qui attend le réseau : une ligne discrète.

@@ -48,6 +48,8 @@ const VERITE = {
   'reco.seances.avance.cles': [[3, 4], [4, 5, 6], [3, 4], [2, 3], null, null],
   // 18/12/2026 — la carte « Monter l'effort au fil du bloc » : Muscle et Les deux seulement (jamais Force, Forme, Calisthénie, sans objectif)
   'effortAuFilDuBloc': [false, true, true, false, false, false],
+  // 20/12/2026 — « Remplacer » : en Force seulement, squat, couché et soulevé se rangent barre, haltère, le reste (jamais faits)
+  'remplacerParLeMateriel': [{ mouvements: ['squat', 'developpe_couche', 'souleve_de_terre'], ordre: ['barre', 'haltere'] }, null, null, null, null, null],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
   'chargeAvantLesReps': [{ barre: true, autre: false }, { barre: false, autre: false }, { barre: true, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }],
@@ -98,7 +100,7 @@ describe('la fiche : la table de vérité, champ par champ', () => {
     const parcourir = (o, pre) => Object.keys(o).forEach((k) => {
       const v = o[k];
       if (k === 'raison' || k === 'sources') return;
-      if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'proteger' && k !== 'chargeAvantLesReps') parcourir(v, pre + k + '.'); else chemins.push(pre + k);
+      if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'proteger' && k !== 'chargeAvantLesReps' && k !== 'remplacerParLeMateriel') parcourir(v, pre + k + '.'); else chemins.push(pre + k);
     });
     parcourir(Modele.SPECIALITES.force, '');
     expect(chemins.sort()).toEqual(Object.keys(VERITE).sort());

@@ -38,6 +38,8 @@
   //   routine_exos_repos_borne   repos_cible_s NULL ou 5 à 1800
   //   sessions_salle_non_vide    salle NULL ou 1 à 60 caractères
   var SALLE_MAX = 60;
+  // v2_162 — la légende d'une séance, visible dans le fil : 280 signes (la base le vérifie aussi).
+  var LEGENDE_MAX = 280;
 
   // ⚠️ LISTE BLANCHE des colonnes de `sets` que cet écran écrit. Ce qui n'y
   // figure pas ne part pas : tempo, élastique et superset appartiennent à
@@ -116,6 +118,8 @@
   var COLONNES_SESSION = [
     'id', 'user_id', 'debut', 'fin', 'titre', 'note', 'salle', 'routine_id',
     'source', 'source_ref', 'statut',
+    // v2_162 (19/12/2026) — LA LÉGENDE : le texte VISIBLE de la séance dans le fil (280 signes au plus), à part de la note, privée pour toujours.
+    'legende',
     // 188-1 (v2_118) — les gestes de la séance (« J'ai peu de temps », « Machine prise », remplacement à la main, série
     // ajoutée, exercice retiré) : `[{ geste, slug, vers?, n?, retires? }]`, NOT NULL DEFAULT '[]'. Lue ET écrite, toujours envoyée.
     'gestes'
@@ -1601,6 +1605,7 @@
     if ('titre' in c) maj.titre = texteOuNul(c.titre);
     if ('note' in c) maj.note = texteOuNul(c.note);
     if ('salle' in c) maj.salle = texteOuNul(c.salle, SALLE_MAX);
+    if ('legende' in c) maj.legende = texteOuNul(c.legende, LEGENDE_MAX);
     return Object.assign({}, seance, maj);
   }
 
@@ -2425,7 +2430,7 @@
   function verifierColonnes() {
     var sonde = {
       id: 's', user_id: 'u', debut: 'd', fin: null, titre: null, note: null,
-      salle: null, routine_id: null, statut: EN_COURS, source: 'hevy', source_ref: 'hevy:sonde', gestes: [],
+      salle: null, legende: null, routine_id: null, statut: EN_COURS, source: 'hevy', source_ref: 'hevy:sonde', gestes: [],
       exercices: [{
         exercise_slug: 'x', groupe_superset: null, note: null,
         series: [Object.assign(serieVide('sonde'), {
@@ -2459,6 +2464,7 @@
       // n'apparaît PAS ici : l'envoyer ferait échouer la requête.
       note: texteOuNul(seance.note),
       salle: texteOuNul(seance.salle, SALLE_MAX),
+      legende: texteOuNul(seance.legende, LEGENDE_MAX),
       routine_id: seance.routine_id,
       // ⚠️ 69 — LA PROVENANCE D'UNE SÉANCE NE SE RÉÉCRIT PAS, comme celle de ses
       // séries (`lignes`). Elle était écrite `'app'` en dur : une séance Hevy
@@ -3711,6 +3717,7 @@
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,
+    LEGENDE_MAX: LEGENDE_MAX,
     creer: creer,
     serieVide: serieVide,
     ajouterExercice: ajouterExercice,

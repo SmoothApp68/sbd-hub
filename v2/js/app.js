@@ -18036,7 +18036,9 @@
   function structureDuProgramme(rt) {
     var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines,
                                                                existants: nomsReserves() });
-    return structureDuBrouillon(st, catalogueIndexe());
+    // Sans les chauffes du coach : cette structure sert à CONSTRUIRE (le raccourci coupe des séries pour tenir la durée visée) ; les chauffes se
+    // posent à la séance et baissent d'elles-mêmes en « peu de temps », elles ne font pas couper une série de travail (`lectureDuProgramme` les dit).
+    return Moteur.structureDeRoutine(brouillonDeStructure(st, st.nom, null).exercices, catalogueIndexe());
   }
   // La structure d'une séance du programme AVEC les chauffes que le coach y posera : les lignes d'une place qu'il a posée (`chauffes_du_coach`,
   // portée par `routineDeduite`) sont lues par le plan d'un aperçu, comme pour une routine créée (une seule règle d'échauffement).

@@ -11400,8 +11400,15 @@ const SETS_IMPORTES = [
     ROUTINES.push(ROUTINE_LC);
     const esp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     const violationsAvant = gardeBanc.violations;
-    const ligneSalle = () => page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    // Navigation PR 2 : « Ma salle » est dans « Moi », derrière la roue ⚙ : on y entre comme l'utilisateur (un toucher sur la roue) avant de lire la ligne.
+    const ligneSalle = async () => {
+      if (await page.evaluate(() => !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'))) {
+        await page.click('#btn-reglages');
+        await jusqua(() => page.evaluate(() => !document.getElementById('vue-reglages').hidden), 5000);
+      }
+      return page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .some((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ma salle') === 0));
+    };
     const bouton = (t) => page.evaluate((x) => Array.from(document.querySelectorAll('#feuille-contenu button'))
       .filter((b) => b.textContent === x)[0].click(), t);
     const plan163 = (slug) => page.evaluate((sl) => {
@@ -16479,9 +16486,9 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .sortie-rester');
     await attendre(800);
     const apresRester = await fileQ();
-    ok('[Q59] DISCRIMINANT — « Rester » : rien n’est perdu (la file intacte, toujours connecté, sur le profil)',
+    ok('[Q59] DISCRIMINANT — « Rester » : rien n’est perdu (la file intacte, toujours connecté, sur l’écran d’où l’on a touché « Quitter » : Réglages, derrière la roue ⚙)',
       JSON.stringify(apresRester.slice().sort()) === JSON.stringify(enFile.slice().sort()) &&
-        JSON.stringify(await visible()) === '["vue-profil"]' && !(await feuilleQ()).ouverte,
+        JSON.stringify(await visible()) === '["vue-reglages"]' && !(await feuilleQ()).ouverte,
       JSON.stringify([apresRester, await visible()]));
 
     // ── C. LE RÉSEAU REVIENT : la séance part.
@@ -16519,8 +16526,8 @@ const SETS_IMPORTES = [
         fenF1.boutons.length === 3 && fenF1.boutons[1][1] === 'Rester' && fenF1.boutons[2][1] === 'Tout effacer', JSON.stringify(fenF1));
     await page.click('#feuille-contenu .sortie-rester');
     await attendre(800);
-    ok('[Q60c] DISCRIMINANT — « Rester » ne perd rien : toujours connecté sur le profil, la fenêtre fermée, la réponse toujours là',
-      JSON.stringify(await visible()) === '["vue-profil"]' && !(await feuilleQ()).ouverte && tempsQ() === profilQAvant.temps_reponse,
+    ok('[Q60c] DISCRIMINANT — « Rester » ne perd rien : toujours connecté sur Réglages (d’où l’on a touché « Quitter »), la fenêtre fermée, la réponse toujours là',
+      JSON.stringify(await visible()) === '["vue-reglages"]' && !(await feuilleQ()).ouverte && tempsQ() === profilQAvant.temps_reponse,
       JSON.stringify([await visible(), await feuilleQ(), tempsQ()]));
     base.reseau = true;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));

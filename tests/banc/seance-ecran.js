@@ -2345,6 +2345,23 @@ const SETS_IMPORTES = [
     const c = document.getElementById('avis-corps'), l = document.getElementById('avis-ligne'), a = document.getElementById('avis-coach');
     if (c && l && a && !a.hidden && c.hidden) l.click();
   });
+  // Navigation PR 2 : « Moi » (Poids, Sexe, Taille…) est derrière la roue ⚙ du Profil. On y entre comme l'utilisateur (un toucher sur la roue),
+  // une seule fois : si Réglages est déjà ouvert, rien ne bouge.
+  const entrerDansReglages = async () => {
+    if (await page.evaluate(() => !document.getElementById('vue-reglages').hidden)) return;
+    // Le toucher de l'onglet, SANS `onglet()` : il attendrait un réseau calme, et une lecture retenue exprès (148) le tient en vol.
+    if (await page.evaluate(() => !document.querySelector('#vue-profil:not([hidden]) #btn-reglages'))) {
+      await page.click('.onglet[data-vue="profil"]');
+      await jusqua(() => page.evaluate(() => !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages')), 6000, 'onglet profil');
+    }
+    await page.click('#btn-reglages');
+    await jusqua(() => page.evaluate(() => !document.getElementById('vue-reglages').hidden), 5000);
+  };
+  const sortirDeReglages = async () => {
+    if (await page.evaluate(() => document.getElementById('vue-reglages').hidden)) return;
+    await page.click('#btn-retour-reglages');
+    await jusqua(() => page.evaluate(() => !document.getElementById('vue-profil').hidden), 5000);
+  };
   const aller = async (chemin) => {
     const retenue = retenueEnCours();
     await page.goto(BASE + (chemin || '/'), { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -17605,7 +17622,8 @@ const SETS_IMPORTES = [
     // 93 — la réponse d'un geste du Profil reprend aussi la décision (`envoyerProfilMaintenant`) : la séance reste
     // ouverte, l'écran de séance est CACHÉ (on est sur le Profil) — seule la garde `seance` l'empêche de s'ouvrir.
     await onglet('profil');
-    await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    await entrerDansReglages();
+    await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
       .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Sexe') === 0)[0].click());
     await attendre(500);
     await page.click('#feuille-contenu .feuille-menu button[data-cle="femme"]');
@@ -19396,10 +19414,12 @@ const SETS_IMPORTES = [
       .map((s) => { const n = document.querySelector(s); return n && !n.hidden ? n.innerText.replace(/\s+/g, ' ').trim() : ''; }).join(' ¦ '));
     const basculer = async () => {
       const n = base.journal.length;
+      await entrerDansReglages();   // Navigation PR 2 : « Activer le jeu » est dans Réglages (« LE JEU »), derrière la roue ⚙
       await cliquerDansGroupe(page, '#interrupteur-jeu');
       await attendreQue(async () => ecrituresDepuis(n).length > 0 && (await page.evaluate(() =>
         THCache.lireMeta('profilAEnvoyer').catch(() => false))) !== true, 6000);
       await attendre(600);
+      await sortirDeReglages();
       return ecrituresDepuis(n);
     };
 
@@ -19493,10 +19513,16 @@ const SETS_IMPORTES = [
     const nbSucces = Number(((/^([\d\u202f]+) ·/.exec(a1.succes) || [])[1] || '0').replace(/\u202f/g, ''));
     const vitrineAttendue = Math.min(3, nbSucces);
     await aller('/profil');
+    const interJeu = async () => {   // l'interrupteur est dans Réglages : on y entre, on lit, on revient au Profil
+      await entrerDansReglages();
+      const v = await page.evaluate(() => document.getElementById('interrupteur-jeu').getAttribute('aria-checked'));
+      await sortirDeReglages();
+      return v;
+    };
     const p0 = await page.evaluate(() => ({ rond: document.getElementById('profil-rond').className,
       ligne: document.getElementById('profil-jeu').hidden ? null : document.getElementById('profil-jeu').textContent,
-      vitrine: document.querySelectorAll('#profil-corps .j-case').length,
-      inter: document.getElementById('interrupteur-jeu').getAttribute('aria-checked') }));
+      vitrine: document.querySelectorAll('#profil-corps .j-case').length }));
+    p0.inter = await interJeu();
     ok('[jeu] le Profil, jeu allumé : l’hexagone du niveau, « … niveau N » sous le nom, la vitrine, l’interrupteur allumé',
       /^p-rond-jeu/.test(p0.rond) && /niveau \d+/.test(p0.ligne || '') && p0.vitrine === vitrineAttendue && p0.inter === 'true',
       JSON.stringify([p0, a1.succes]));
@@ -19504,8 +19530,8 @@ const SETS_IMPORTES = [
     const ecritsOff = await basculer();
     const p1 = await page.evaluate(() => ({ rond: document.getElementById('profil-rond').className,
       texte: document.getElementById('profil-rond').textContent, ligne: document.getElementById('profil-jeu').hidden,
-      vitrine: document.querySelectorAll('#profil-corps .j-case').length,
-      inter: document.getElementById('interrupteur-jeu').getAttribute('aria-checked') }));
+      vitrine: document.querySelectorAll('#profil-corps .j-case').length }));
+    p1.inter = await interJeu();
     const o1 = await ongletJeu();
     ok('[jeu] éteint : l’initiale revient, rien du jeu au Profil, l’interrupteur reste (éteint)',
       p1.rond === 'p-rond' && /^[A-Z?]$/.test(p1.texte) && p1.ligne === true && p1.vitrine === 0 && p1.inter === 'false',
@@ -27143,14 +27169,15 @@ const SETS_IMPORTES = [
       .then((l) => (l || []).map((x) => x.date + '=' + x.poids_kg).sort())).catch(() => null);
     const filePesees = () => page.evaluate(() => window.THCache.lireAttente()
       .then((f) => (f || []).filter((x) => x.table === 'body_weight_log').length)).catch(() => -1);
-    const ligneP148 = () => page.evaluate(() => {
-      const n = Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+    const ligneP148 = async () => { await entrerDansReglages().catch(() => {}); return page.evaluate(() => {
+      const n = Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Poids') === 0)[0];
       return n ? ((n.querySelector('.p-val') || {}).textContent || null) : null;
-    }).catch(() => null);
+    }).catch(() => null); };
     // La pesée du profil, par la feuille « Poids » (le geste de l'utilisateur).
     const peser148 = async (texte) => {
-      await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
+      await entrerDansReglages();
+      await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Poids') === 0)[0].click());
       await jusqua(async () => !!(await page.$('#feuille-contenu input[data-cle="poids"]')), 6000);
       await page.fill('#feuille-contenu input[data-cle="poids"]', texte);

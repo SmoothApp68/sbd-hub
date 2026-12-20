@@ -228,7 +228,7 @@
       excesDe = delta < 0 && totalDuGroupe(vol, cibles.groupes[g]) > cibles.groupes[g].max + 1;
       lignes.forEach(function (L) {
         var a = apport(L.w, g);
-        if (a <= 0 || (delta > 0 && a < 1) || !permis(L, delta, vol)) return;   // monter un groupe : seulement par les lignes dont il est le muscle principal
+        if (a < 1 || !permis(L, delta, vol)) return;   // monter OU baisser un groupe : seulement par les lignes dont il est le muscle principal (20/12/2026 : la baisse par une ligne secondaire défaisait la montée du groupe dont elle est le principal : 380 va-et-vient, 6 séances, priorité épaules)
         cands.push({ L: L, score: a * 100 - Number(L.l.series) * delta + (delta > 0 && L.l.prioritaire ? 10 : 0) });
       });
       cands.sort(function (x, y) { return y.score - x.score; });

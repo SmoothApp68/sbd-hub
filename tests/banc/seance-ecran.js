@@ -4109,7 +4109,7 @@ const SETS_IMPORTES = [
   await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-detail') && !document.querySelector('#vue-detail').hidden), 8000);
   const detailMesures = (await texte('#vue-detail')).replace(/\s+/g, ' ');
   ok('la troisième mesure (la durée) donne sa grandeur sur le détail de la séance',
-    /50\s*s/.test(detailMesures), detailMesures.slice(0, 200));
+    /Planche[\s\S]*?Durée\s*1\s*50\s*s/.test(detailMesures)   /* rang 1, puis « 50 s » */, detailMesures.slice(0, 700));
   await aller('/');
 
   console.log('\n══ 7 septies. NOTES, REPOS EN SÉANCE, FIN DE SÉANCE ══');

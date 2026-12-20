@@ -2538,7 +2538,6 @@ const ALIAS_COMMUNS = [
     'base.intention = ' + (base.profil && base.profil.intention));
   ok('[46 §2 · test 9] …et l’écran le marque tout de suite',
     await page3.evaluate(() => {
-      // Le Profil porte aussi la bascule Durée | Volume (Navigation PR 2) : on lit la barre de l'intention, celle qui a « Juste un carnet ».
       const barre = Array.from(document.querySelectorAll('#profil-corps .p-seg'))
         .find((s) => Array.from(s.children).some((x) => x.textContent === 'Juste un carnet'));
       const b = barre ? Array.from(barre.children) : [];

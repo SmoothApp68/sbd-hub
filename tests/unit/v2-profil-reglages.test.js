@@ -44,16 +44,17 @@ describe('deux écrans, une seule construction', () => {
     expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
   });
 
-  test('rendu du Profil : ni Quitter, ni Supprimer, ni interrupteur du jeu ; « Voir comme », le graphique et les tuiles y sont', () => {
+  test('rendu du Profil : ni Quitter, ni Supprimer, ni interrupteur du jeu ; « Voir comme » et les tuiles y sont, sans graphique', () => {
     const e = profilEcran(PROFIL);
     const cible = document.createElement('div');
-    window.THRendu.rendreProfil(cible, Object.assign({}, e.partielle, { graphique: Profil.vueDesChiffres([], 'duree'), mesChiffres: [{ cle: 'records', libelle: 'Records', surChoix: () => {} }] }));
+    window.THRendu.rendreProfil(cible, Object.assign({}, e.partielle, { mesChiffres: [{ cle: 'records', libelle: 'Records', surChoix: () => {} }] }));
     expect(cible.querySelector('#btn-deconnexion')).toBeNull();
     expect(cible.querySelector('#btn-supprimer-compte')).toBeNull();
     expect(cible.querySelector('.p-gr[data-groupe="Moi"]')).toBeNull();
     expect(cible.querySelector('.p-gr[data-groupe="Mon coach"]')).not.toBeNull();
     expect(cible.querySelector('.p-voir-comme').textContent).toBe('Voir comme les autres me voient');
-    expect(cible.querySelector('.p-mes-chiffres .p-graphique')).not.toBeNull();
+    expect(cible.querySelector('.p-mes-chiffres .p-graphique')).toBeNull();
+    expect(cible.querySelector('.p-mes-chiffres .p-mc-tuile')).not.toBeNull();
   });
 
   test('rendu de Réglages : Moi, Mon compte, À propos, l\'interrupteur du jeu, Quitter et Supprimer', () => {
@@ -88,57 +89,6 @@ describe('deux écrans, une seule construction', () => {
     expect(APP).toContain('if (cible.vue === Routeur.REGLAGES)');
     expect(APP).toContain("if (ecranCourant === 'reglages' && !retour) return rendreReglagesEcran();");
     expect(APP).toContain("reglages: $('vue-reglages')");
-  });
-});
-
-describe('le graphique Durée / Volume', () => {
-  const SEMAINES = [
-    { lundi: new Date(2026, 11, 7), duree_min: 120, volume_kg: 20000, seances: 2 },
-    { lundi: new Date(2026, 11, 14), duree_min: 60, volume_kg: 10000, seances: 1 }
-  ];
-  test('durée : la semaine en cours dite par le formateur unique, des barres proportionnelles au plus grand', () => {
-    const v = Profil.vueDesChiffres(SEMAINES, 'duree');
-    expect(v.mode).toBe('duree');
-    expect(v.valeur).toBe(window.THModele.dureeEnMinutes(60));
-    expect(v.barres.map((b) => b.part)).toEqual([1, 0.5]);
-    expect(v.vide).toBe(false);
-    expect(v.boutons.map((b) => b.libelle)).toEqual(['Durée', 'Volume']);
-  });
-  test('volume : en tonnes, par `tonnesTexte`', () => {
-    const v = Profil.vueDesChiffres(SEMAINES, 'volume');
-    expect(v.valeur).toBe(window.THModele.tonnesTexte(10000));
-    expect(v.barres[0].texte).toBe(window.THModele.tonnesTexte(20000));
-  });
-  test('sans aucune séance, le graphique le dit au lieu de dessiner du plat ; un mode inconnu retombe sur la durée', () => {
-    expect(Profil.vueDesChiffres([{ lundi: new Date(2026, 11, 14), duree_min: 0, volume_kg: 0 }], 'volume').vide).toBe(true);
-    expect(Profil.vueDesChiffres(SEMAINES, 'reps').mode).toBe('duree');
-  });
-  test('rendu : une barre par semaine, la bascule pose le mode', () => {
-    const v = Object.assign(Profil.vueDesChiffres(SEMAINES, 'duree'), { surMode: jest.fn() });
-    const cible = document.createElement('div');
-    window.THRendu.rendreProfil(cible, { sections: [], mesChiffres: [{ cle: 'x', libelle: 'X', surChoix: () => {} }], graphique: v });
-    expect(cible.querySelectorAll('.p-gr-barre')).toHaveLength(2);
-    cible.querySelector('.p-graphique .p-seg button[data-cle="volume"]').click();
-    expect(v.surMode).toHaveBeenCalledWith('volume');
-    expect(cible.querySelector('.p-seg button.on').dataset.cle).toBe('duree');
-  });
-});
-
-describe('faits.chiffresParSemaine : la durée et le volume de chaque semaine, par les mêmes fonctions que le détail', () => {
-  test('les dix dernières semaines, la plus ancienne d\'abord ; une semaine sans séance vaut 0', () => {
-    const faits = (() => { require('../../v2/js/bilan.js'); require('../../v2/js/periode.js'); require('../../v2/js/moteur.js'); return require('../../v2/js/faits.js'); })();
-    const aujourdhui = new Date(2026, 11, 17, 12);   // jeudi 17 déc. : la semaine du 14
-    const seance = { id: 's1', debut: new Date(2026, 11, 15, 18).toISOString(), fin: new Date(2026, 11, 15, 19, 30).toISOString(), statut: 'terminee' };
-    const c = { seances: [seance], series: [], exercices: [], seriesDe: () => [], catalogue: () => ({}), alias: [], pesees: [] };
-    const fn = faits.chiffresParSemaine || (faits.creer && faits.creer(c) && faits.creer(c).chiffresParSemaine);
-    expect(typeof fn).toBe('function');
-    const r = fn(c, aujourdhui, 10);
-    expect(r).toHaveLength(10);
-    expect(r[9].lundi.getDate()).toBe(14);
-    expect(r[9].duree_min).toBe(90);
-    expect(r[9].seances).toBe(1);
-    expect(r[8].duree_min).toBe(0);
-    expect(r[0].lundi.getTime()).toBeLessThan(r[1].lundi.getTime());
   });
 });
 

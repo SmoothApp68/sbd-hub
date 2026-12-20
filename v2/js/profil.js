@@ -700,39 +700,6 @@
     return bouts.join(' · ');
   }
 
-  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres · privé » ─────────────────────────────────────────────────────────
-  //
-  // Barres par semaine, comme Hevy : la DURÉE ou le VOLUME des dernières semaines, une bascule. Les chiffres viennent de
-  // `faits.chiffresParSemaine` (rien ne se calcule dans l'écran) ; ici on ne fait que les mettre en mots, par les formateurs uniques
-  // de `modele.js`. `mode` : une clé de `MODES_DU_GRAPHIQUE`. Reps n'y est pas : aucune source unique des reps par semaine n'existe.
-  var SEMAINES_DU_GRAPHIQUE = 10;
-  var MODES_DU_GRAPHIQUE = [
-    { cle: 'duree', libelle: 'Durée', champ: 'duree_min' },
-    { cle: 'volume', libelle: 'Volume', champ: 'volume_kg' }
-  ];
-  function vueDesChiffres(semaines, mode) {
-    var M = racine.THModele;
-    var m = MODES_DU_GRAPHIQUE.filter(function (x) { return x.cle === mode; })[0] || MODES_DU_GRAPHIQUE[0];
-    var liste = semaines || [];
-    function texte(v) { return m.cle === 'duree' ? M.dureeEnMinutes(v) : M.tonnesTexte(v); }
-    var max = 0;
-    liste.forEach(function (w) { if ((Number(w[m.champ]) || 0) > max) max = Number(w[m.champ]); });
-    var derniere = liste.length ? liste[liste.length - 1] : null;
-    var avec = liste.filter(function (w) { return (Number(w[m.champ]) || 0) > 0; }).length;
-    return {
-      mode: m.cle,
-      boutons: MODES_DU_GRAPHIQUE.map(function (x) { return { cle: x.cle, libelle: x.libelle }; }),
-      // Rien à dessiner sans une seule semaine non vide : la carte le dit au lieu d'un graphique plat.
-      vide: avec === 0,
-      valeur: derniere ? texte(Number(derniere[m.champ]) || 0) : '',
-      legende: 'cette semaine \u00b7 ' + liste.length + ' dernières semaines',
-      barres: liste.map(function (w, i) {
-        var v = Number(w[m.champ]) || 0;
-        return { part: max > 0 ? v / max : 0, texte: texte(v), etiquette: i % 3 === 0 ? M.jourDit(w.lundi) : '' };
-      })
-    };
-  }
-
   // ── Navigation PR 2 — « Voir comme les autres me voient » ──────────────────────────────────────────────────────────────────────────────
   //
   // Ce que chaque cercle voit de MON profil, LU sur les règles du social (`Social.voitLeCalendrier`, `Social.voitLeDetail` : la même
@@ -2709,7 +2676,7 @@
     initiale: initiale,
     age: age,
     sousTitre: sousTitre,
-    apercuDeMonProfil: apercuDeMonProfil, vueDesChiffres: vueDesChiffres, SEMAINES_DU_GRAPHIQUE: SEMAINES_DU_GRAPHIQUE, MODES_DU_GRAPHIQUE: MODES_DU_GRAPHIQUE,
+    apercuDeMonProfil: apercuDeMonProfil,
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,

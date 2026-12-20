@@ -2083,21 +2083,11 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 /* Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : des tuiles, deux par rangée, sous le bandeau et « À compléter ». */
 .p-mes-chiffres{margin-top:var(--e3)}
 .p-mc-prive{font-weight:400}
-/* Navigation PR 2 — la roue ⚙ du bandeau, le graphique Durée / Volume, « Voir comme les autres me voient » et sa feuille. */
+/* Navigation PR 2 — la roue ⚙ du bandeau, « Voir comme les autres me voient » et sa feuille. */
 .p-roue{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--texte-3);cursor:pointer}
 .p-roue svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .p-roue:active{color:var(--texte)}
 .p-voir-comme{margin-top:var(--e3)}
-.p-graphique{background:var(--panneau);border-radius:var(--r-grand);padding:var(--e3);margin-bottom:var(--e2)}
-.p-gr-valeur{font-size:12px;color:var(--texte-3)}
-.p-gr-valeur b{font-size:18px;color:var(--texte);font-variant-numeric:tabular-nums}
-.p-gr-barres{display:flex;align-items:flex-end;gap:4px;height:84px;margin-top:var(--e2)}
-.p-gr-barre{flex:1;min-width:0;background:var(--donnees);border-radius:3px 3px 0 0;display:block}
-.p-gr-barre.nulle{background:var(--trait)}
-.p-gr-etiquettes{display:flex;gap:4px;margin-top:4px}
-.p-gr-etiquettes span{flex:1;min-width:0;font-size:12px;color:var(--texte-3);white-space:nowrap;overflow:visible}
-.p-gr-vide{font-size:13px;color:var(--texte-3);margin:var(--e2) 0}
-.p-graphique .p-seg{margin-top:var(--e2)}
 .vc-bloc{padding:var(--e3);margin-top:var(--e2)}
 .vc-eti{font-size:12px;font-weight:600;color:var(--texte-3);margin-bottom:var(--e2)}
 .vc-ligne{font-size:14px;line-height:1.4;padding:3px 0}

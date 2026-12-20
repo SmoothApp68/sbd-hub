@@ -1498,33 +1498,6 @@
       out.volume_texte = Modele.tonnesTexte(out.volume_kg);
       return out;
     }
-    // Navigation PR 2 (20/12/2026) — « Mes chiffres · privé » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
-    // `aujourdhui` comprise, la plus ancienne d'abord), pour le graphique du Profil. Aucun calcul propre : la durée d'une séance est
-    // `Modele.dureeDeSeanceMin`, son volume `Bilan.volumeDetail` (la charge effective, une seule), les mêmes que `detailDeLaSeance` ; les
-    // records, eux, ne sont pas lus (le graphique ne les montre pas). Une séance en cours n'y est pas ; une semaine sans séance vaut 0.
-    // `[{ lundi: Date, duree_min, volume_kg, seances }]`.
-    function chiffresParSemaine(c, aujourdhui, n) {
-      var lundi = Semaine.bornesSemaine(aujourdhui || new Date());
-      if (!lundi) return [];
-      var out = [], courant = lundi.lundi;
-      for (var k = 0; k < n; k++) {
-        var b = Semaine.bornesSemaine(courant);
-        var jours = Semaine.repartirParJour(c.seances, b.lundi);
-        var duree = 0, volume = 0, nb = 0;
-        jours.forEach(function (j) {
-          j.seances.forEach(function (s) {
-            if (!s || !s.id || s.statut === 'en_cours') return;
-            nb++;
-            var d = Modele.dureeDeSeanceMin(Date.parse(s.debut), Date.parse(s.fin));
-            if (typeof d === 'number') duree += d;
-            volume += Number(Bilan.volumeDetail(c.seriesDe(s.id) || [], contexteDeCharge(c, s.debut)).kg) || 0;
-          });
-        });
-        out.unshift({ lundi: b.lundi, duree_min: duree, volume_kg: Math.round(volume * 100) / 100, seances: nb });
-        courant = Semaine.decalerSemaine(b.lundi, -1).lundi;
-      }
-      return out;
-    }
     // 222 — le volume d'une FENÊTRE de jours (le radar de Volume : 7/30/90 jours contre les précédents) : `{ seances, series,
     // bilan, zones }`, par le même calcul que la semaine.
     function fenetreDe(c, fenetre) {
@@ -3206,7 +3179,6 @@
       medaillesDuSocial: medaillesDuSocial,
       semaineDe: semaineDe,
       resumeDeLaSemaine: resumeDeLaSemaine,
-      chiffresParSemaine: chiffresParSemaine,
       fenetreDe: fenetreDe,
       echellesDeLaSemaine: echellesDeLaSemaine,
       datesDesExercices: datesDesExercices,

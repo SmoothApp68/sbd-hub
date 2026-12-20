@@ -11568,7 +11568,7 @@
     cible.appendChild(portes);
   }
 
-  // Les sept muscles, dans l'ordre du jeu (jamais trié).   vue = { etat, ordre, jauges }
+  // Les muscles du jeu (les huit groupes + le cardio), dans l'ordre du jeu (jamais trié).   vue = { etat, ordre, jauges }
   function rendreJeuMuscles(cible, vue) {
     if (!cible) return;
     vider(cible);

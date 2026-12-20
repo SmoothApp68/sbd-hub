@@ -20,20 +20,20 @@
 
   // Les parties dessinées et les muscles v2 qu'elles portent (la clé des muscles : `Semaine.LIBELLES_MUSCLE`).
   var PARTIES = [
-    { cle: 'pectoraux', libelle: 'Pectoraux', muscles: ['pectoraux'] },
-    { cle: 'abdominaux', libelle: 'Abdominaux', muscles: ['abdominaux'] },
-    { cle: 'biceps', libelle: 'Biceps', muscles: ['biceps'] },
-    { cle: 'triceps', libelle: 'Triceps', muscles: ['triceps'] },
-    { cle: 'avant_bras', libelle: 'Avant-bras', muscles: ['avant_bras'] },
-    { cle: 'trapezes', libelle: 'Trapèzes', muscles: ['trapezes'] },
+    { cle: 'pectoraux', muscles: ['pectoraux'] },
+    { cle: 'abdominaux', muscles: ['abdominaux'] },
+    { cle: 'biceps', muscles: ['biceps'] },
+    { cle: 'triceps', muscles: ['triceps'] },
+    { cle: 'avant_bras', muscles: ['avant_bras'] },
+    { cle: 'trapezes', muscles: ['trapezes'] },
     { cle: 'epaules', libelle: 'Épaules', muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'] },
     { cle: 'dos', libelle: 'Dos', muscles: ['haut_du_dos', 'grand_dorsal'] },
-    { cle: 'bas_du_dos', libelle: 'Bas du dos', muscles: ['bas_du_dos'] },
-    { cle: 'fessiers', libelle: 'Fessiers', muscles: ['fessiers'] },
-    { cle: 'adducteurs', libelle: 'Adducteurs', muscles: ['adducteurs'] },
-    { cle: 'quadriceps', libelle: 'Quadriceps', muscles: ['quadriceps'] },
-    { cle: 'ischio_jambiers', libelle: 'Ischio-jambiers', muscles: ['ischio_jambiers'] },
-    { cle: 'mollets', libelle: 'Mollets', muscles: ['mollets'] }
+    { cle: 'bas_du_dos', muscles: ['bas_du_dos'] },
+    { cle: 'fessiers', muscles: ['fessiers'] },
+    { cle: 'adducteurs', muscles: ['adducteurs'] },
+    { cle: 'quadriceps', muscles: ['quadriceps'] },
+    { cle: 'ischio_jambiers', muscles: ['ischio_jambiers'] },
+    { cle: 'mollets', muscles: ['mollets'] }
   ];
   // Les muscles v2 sans tracé : la liste les dit, le dessin non.
   var SANS_TRACE = ['abducteurs'];
@@ -85,12 +85,16 @@
     }).sort(function (a, b) { return b.series - a.series || a.libelle.localeCompare(b.libelle, 'fr'); });
   }
 
+  // Une partie à UN muscle prend son nom dans `libelles` (aucune copie) ; les deux parties groupées portent le leur.
+  function libelleDeLaPartie(p, libelles) {
+    return p.libelle || (libelles && libelles[p.muscles[0]]) || p.muscles[0];
+  }
   // `libelles` : `Semaine.LIBELLES_MUSCLE`, passé par l'appelant (ce module n'en lit aucun autre).
   function lire(volume, libelles) {
     var valeurs = valeursDesParties(volume), max = maximum(valeurs);
     return {
       valeurs: valeurs, max: max,
-      parties: PARTIES.map(function (p) { return { cle: p.cle, libelle: p.libelle, series: valeurs[p.cle], teinte: teinte(valeurs[p.cle], max) }; }),
+      parties: PARTIES.map(function (p) { return { cle: p.cle, libelle: libelleDeLaPartie(p, libelles), series: valeurs[p.cle], teinte: teinte(valeurs[p.cle], max) }; }),
       lignes: lignesDesMuscles(volume, libelles, max)
     };
   }

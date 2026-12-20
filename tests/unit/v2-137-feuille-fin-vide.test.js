@@ -47,7 +47,7 @@ describe('137 — E12 : la feuille de fin d’une séance sans série validée',
   test('une séance avec une série validée ne change pas : titre, salle, note, [Terminer], [Abandonner et tout effacer]', () => {
     const f = feuille({ vide: false, compte: { travail: 3 } });
     expect(f.cible.querySelector('.feuille-t em').textContent).toBe('3 séries de travail enregistrées');
-    expect(f.cible.querySelectorAll('.champs-fin input, .champs-fin textarea').length).toBe(3);
+    expect(f.cible.querySelectorAll('.champs-fin input[type=text], .champs-fin textarea').length).toBe(4);
     expect(f.boutons.map((b) => b[0])).toEqual(['Enregistrer la séance', 'Abandonner et tout effacer']);
     expect(f.phrases).toEqual([]);
   });

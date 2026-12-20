@@ -123,13 +123,13 @@ describe('onglets — chaque onglet est une vue avec son URL', () => {
     expect(R.construire(vue, {})).toBe(chemin);
   });
 
-  test('l’aller-retour URL ↔ vue est idempotent pour les cinq onglets', () => {
+  test('l’aller-retour URL ↔ vue est idempotent pour les quatre onglets', () => {
     R.ONGLETS.forEach((vue) => {
       expect(R.analyser(R.construire(vue, {})).vue).toBe(vue);
     });
   });
 
-  test('la racine est l’onglet Séances, et son chemin reste « / »', () => {
+  test('la racine est l’onglet S’entraîner, et son chemin reste « / »', () => {
     expect(R.construire('racine', {})).toBe('/');
     expect(R.analyser('/').vue).toBe('racine');
     expect(R.ONGLETS[0]).toBe('racine');
@@ -153,8 +153,13 @@ describe('ongletDe — l’onglet actif reflète la vue courante', () => {
     ['semaine', 'racine'],
     ['seance', 'racine'],
     ['saisie', 'saisie'],
-    ['progression', 'progression'],
-    ['profil', 'profil']
+    ['progression', 'profil'],
+    ['profil', 'profil'],
+    ['jeu', 'profil'],
+    ['fil', 'jeu'],
+    ['guilde', 'jeu'],
+    ['amis', 'jeu'],
+    ['ami', 'jeu']
   ])('la vue %s allume l’onglet %s', (vue, onglet) => {
     expect(R.ongletDe(vue)).toBe(onglet);
   });
@@ -278,11 +283,11 @@ describe('Progression est un sommaire, et ses blocs ont leur propre chemin', () 
     });
   });
 
-  test('les deux vues allument l’onglet PROGRESSION, pas un onglet à elles', () => {
-    expect(R.ongletDe(R.VOLUME)).toBe(R.PROGRESSION);
-    expect(R.ongletDe(R.POIDS)).toBe(R.PROGRESSION);
-    // Et elles ne s'ajoutent pas à la barre : cinq onglets depuis le jeu (64B), pas sept.
-    expect(R.ONGLETS).toHaveLength(5);
+  test('les deux vues allument l’onglet PROFIL (Progression n’est plus un onglet), pas un onglet à elles', () => {
+    expect(R.ongletDe(R.VOLUME)).toBe(R.PROFIL);
+    expect(R.ongletDe(R.POIDS)).toBe(R.PROFIL);
+    // Et elles ne s'ajoutent pas à la barre : quatre onglets, pas six.
+    expect(R.ONGLETS).toHaveLength(4);
     expect(R.ONGLETS).not.toContain(R.VOLUME);
   });
 
@@ -329,7 +334,7 @@ describe('l’éditeur de routine a son propre chemin', () => {
 
   test('elle allume l’onglet SAISIE, et n’ajoute pas un onglet à elle', () => {
     expect(R.ongletDe(R.ROUTINE)).toBe(R.SAISIE);
-    expect(R.ONGLETS).toHaveLength(5);
+    expect(R.ONGLETS).toHaveLength(4);
     expect(R.ONGLETS).not.toContain(R.ROUTINE);
   });
 
@@ -411,22 +416,22 @@ describe('« Tous mes exercices » vit SOUS le profil', () => {
 });
 
 // ── 64B — L'ONGLET JEU (JEU-V1 §9.2) ────────────────────────────────────────
-// Un cinquième onglet, entre Progression et Profil, et trois sous-vues sur le patron du profil. Le routeur reste
+// Le jeu (accueil et trois sous-vues) vit SOUS le Profil depuis la navigation à 4 onglets. Le routeur reste
 // PUR : il ne connaît pas l'interrupteur — la garde d'un jeu éteint vit dans `app.js`.
 describe('64B — l’onglet Jeu et ses trois sous-vues', () => {
-  test('cinq onglets, Jeu entre Progression et Profil', () => {
-    expect(R.ONGLETS).toEqual(['racine', 'saisie', 'progression', 'jeu', 'profil']);
+  test('quatre onglets : S’entraîner, Programme, Social (id « jeu »), Profil ; le jeu allume le Profil', () => {
+    expect(R.ONGLETS).toEqual(['racine', 'saisie', 'jeu', 'profil']);
     expect(R.analyser('/jeu')).toEqual({ vue: R.JEU, params: {} });
     expect(R.construire(R.JEU, {})).toBe('/jeu');
-    expect(R.ongletDe(R.JEU)).toBe(R.JEU);
+    expect(R.ongletDe(R.JEU)).toBe(R.PROFIL);
   });
 
-  test('/jeu/muscles, /jeu/succes, /jeu/deblocages : leur chemin, l’onglet Jeu allumé', () => {
+  test('/jeu/muscles, /jeu/succes, /jeu/deblocages : leur chemin, l’onglet Profil allumé', () => {
     [R.MUSCLES, R.SUCCES, R.DEBLOCAGES].forEach((v) => {
       const chemin = '/jeu/' + v;
       expect(R.analyser(chemin)).toEqual({ vue: v, params: {} });
       expect(R.construire(v, {})).toBe(chemin);
-      expect(R.ongletDe(v)).toBe(R.JEU);
+      expect(R.ongletDe(v)).toBe(R.PROFIL);
       expect(R.ONGLETS).not.toContain(v);
       expect(R.estVueDuJeu(v)).toBe(true);
     });
@@ -469,5 +474,37 @@ describe('66B — la route de la relecture', () => {
     expect(R.analyser('/saisie/relecture/%E0%A4%A')).toEqual({ vue: R.SAISIE, params: {}, repli: 'dossier-invalide' });
     expect(R.analyser('/saisie/relecture/a/b').vue).toBe(R.RACINE);
     expect(R.ongletDe(R.RELECTURE)).toBe(R.SAISIE);
+  });
+});
+
+// ── Navigation PR 1 — les quatre onglets : l'onglet allumé par CHAQUE vue ───────────────────────────────────
+describe('navigation à 4 onglets — ongletDe de chaque vue', () => {
+  test('ONGLETS : quatre, dans l’ordre S’entraîner · Programme · Social · Profil', () => {
+    expect(R.ONGLETS).toEqual([R.RACINE, R.SAISIE, R.JEU, R.PROFIL]);
+    expect(R.ONGLETS).not.toContain(R.PROGRESSION);
+  });
+
+  test.each([
+    // S'entraîner
+    [R.RACINE, R.RACINE], [R.SEMAINE, R.RACINE], [R.SEANCE, R.RACINE], [R.EXERCICE, R.RACINE],
+    // Programme
+    [R.SAISIE, R.SAISIE], [R.ROUTINE, R.SAISIE], [R.RELECTURE, R.SAISIE],
+    // Social (l'identifiant de l'onglet reste « jeu »)
+    [R.FIL, R.JEU], [R.AMIS, R.JEU], [R.GUILDE, R.JEU], [R.AMI, R.JEU],
+    // Profil : le profil, ses sous-vues, Progression et ses sous-vues, le jeu et ses sous-vues
+    [R.PROFIL, R.PROFIL], [R.EXERCICES, R.PROFIL], [R.IMPORT, R.PROFIL],
+    [R.PROGRESSION, R.PROFIL], [R.VOLUME, R.PROFIL], [R.POIDS, R.PROFIL], [R.MOIS, R.PROFIL],
+    [R.RECORDS, R.PROFIL], [R.PARCOURS, R.PROFIL],
+    [R.JEU, R.PROFIL], [R.MUSCLES, R.PROFIL], [R.SUCCES, R.PROFIL], [R.DEBLOCAGES, R.PROFIL]
+  ])('la vue %s allume l’onglet %s', (vue, onglet) => {
+    expect(R.ongletDe(vue)).toBe(onglet);
+  });
+
+  test('chaque onglet de la barre est une vue qui existe, et aucune URL n’a changé', () => {
+    expect(R.construire(R.JEU, {})).toBe('/jeu');
+    expect(R.construire(R.PROGRESSION, {})).toBe('/progression');
+    expect(R.construire(R.FIL, {})).toBe('/jeu/fil');
+    expect(R.analyser('/progression/records').vue).toBe(R.RECORDS);
+    expect(R.analyser('/jeu/guilde').vue).toBe(R.GUILDE);
   });
 });

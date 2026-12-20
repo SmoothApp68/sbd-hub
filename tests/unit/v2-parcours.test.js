@@ -238,6 +238,6 @@ describe('75 — le formateur et la route', () => {
   test('/progression/parcours ouvre « Ton parcours », sous l’onglet Progression ; l’aller-retour est idempotent', () => {
     expect(R.analyser('/progression/parcours')).toEqual({ vue: R.PARCOURS, params: {} });
     expect(R.construire(R.PARCOURS, {})).toBe('/progression/parcours');
-    expect(R.ongletDe(R.PARCOURS)).toBe(R.PROGRESSION);
+    expect(R.ongletDe(R.PARCOURS)).toBe(R.PROFIL);
   });
 });

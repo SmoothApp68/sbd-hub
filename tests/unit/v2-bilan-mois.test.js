@@ -96,6 +96,6 @@ describe('§9.23 — le mois écoulé, et ses routes', () => {
     expect(R.analyser('/progression/mois/2026-13').repli).toBe('mois-invalide');
     expect(R.construire('mois', { mois: '2026-09' })).toBe('/progression/mois/2026-09');
     expect(R.construire('records', {})).toBe('/progression/records');
-    expect(R.ongletDe('mois')).toBe('progression');
+    expect(R.ongletDe('mois')).toBe('profil');
   });
 });

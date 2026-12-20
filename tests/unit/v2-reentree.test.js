@@ -62,7 +62,7 @@ function bac() {
                RACINE: 'liste', PROFIL: 'profil' },
     // 60-2a — le questionnaire : rien à ouvrir ici (sa règle a ses tests), mais la
     // ré-entrée ne doit jamais reprendre la main sur lui.
-    ouvrirQuestionnaireSiDu: () => false, fermerQuestionnaire: () => {}, envoiProfil: null,
+    ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
     Sync: { deciderEtat: () => ({}) },
     Rendu: { message: () => {} },
     sortie: { apresNavigation: () => {} },

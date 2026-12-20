@@ -51,3 +51,24 @@ describe('Lien d’invitation et routes', () => {
     expect(R.analyser('/jeu/activite').vue).toBe(R.ACTIVITE);
   });
 });
+
+// 20/12/2026 — le lien d'invitation d'un compte NEUF : l'entrée posait le questionnaire (ou « Première synchronisation… ») sans passer
+// par `rendreRoute`, où la page d'invitation était servie : le jeton restait en attente, jamais présenté (constaté sur une vraie personne).
+describe('Invitation à l’entrée — une seule porte, avant le questionnaire', () => {
+  const fs = require('fs'), path = require('path');
+  const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const corps = (nom) => { const i = app.indexOf('function ' + nom + '('); return app.slice(i, app.indexOf('\n  }\n', i)); };
+  test('l’entrée sert l’invitation en attente AVANT le questionnaire', () => {
+    const e = corps('entrerVraiment');
+    expect(e.indexOf('invitationEnAttente()')).toBeGreaterThan(-1);
+    expect(e.indexOf('invitationEnAttente()')).toBeLessThan(e.indexOf('ouvrirQuestionnaireSiDu()'));
+  });
+  test('plus de seconde porte dans rendreRoute (pas de doublon)', () => {
+    expect(corps('rendreRoute')).not.toMatch(/invitationEnAttente\(\)/);
+  });
+  test('le questionnaire ne prend pas l’écran tant que la page d’invitation est ouverte, et la sortie le rend', () => {
+    expect(corps('ouvrirQuestionnaireSiDu')).toMatch(/ecranCourant === 'invitation' && invitation/);
+    const s = corps('sortirDeLInvitation');
+    expect(s.indexOf('invitation = null')).toBeLessThan(s.indexOf('ouvrirQuestionnaireSiDu()'));
+  });
+});

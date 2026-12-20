@@ -11,10 +11,18 @@ const Poids = require('../../v2/js/poids.js');
 const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8');
 
 describe('les champs', () => {
-  test('sept zones, dix champs : bras, cuisse et mollet des deux côtés', () => {
-    expect(Corps.ZONES.map((z) => z.cle)).toEqual(['taille', 'poitrine', 'epaules', 'hanches', 'bras', 'cuisse', 'mollet']);
-    expect(Corps.champs().map((c) => c.cle)).toEqual(['taille', 'poitrine', 'epaules', 'hanches',
-      'bras:gauche', 'bras:droit', 'cuisse:gauche', 'cuisse:droit', 'mollet:gauche', 'mollet:droit']);
+  test('dix zones, quatorze champs : bras, avant-bras, cuisse et mollet des deux côtés (comme Hevy)', () => {
+    expect(Corps.ZONES.map((z) => z.cle)).toEqual(['taille', 'abdomen', 'poitrine', 'epaules', 'cou', 'hanches', 'bras', 'avant_bras', 'cuisse', 'mollet']);
+    expect(Corps.champs().map((c) => c.cle)).toEqual(['taille', 'abdomen', 'poitrine', 'epaules', 'cou', 'hanches',
+      'bras:gauche', 'bras:droit', 'avant_bras:gauche', 'avant_bras:droit', 'cuisse:gauche', 'cuisse:droit', 'mollet:gauche', 'mollet:droit']);
+  });
+  test('la base (v2_166) énumère les MÊMES zones et les mêmes zones à deux côtés que corps.js', () => {
+    const sql = fs.readFileSync(path.join(__dirname, '../../v2-atelier/migrations-proposees/v2_166_mensurations_cou_avant_bras_abdomen.sql'), 'utf8');
+    const liste = (m) => m[1].match(/'([a-z_]+)'/g).map((x) => x.replace(/'/g, ''));
+    const zones = liste(sql.match(/zone_check CHECK \(zone IN\s*\(([^)]*)\)/));
+    expect(zones.slice().sort()).toEqual(Corps.ZONES.map((z) => z.cle).sort());
+    const deux = liste(sql.match(/\(zone IN \(([^)]*)\) AND cote IN/));
+    expect(deux.slice().sort()).toEqual(Corps.ZONES.filter((z) => z.deuxCotes).map((z) => z.cle).sort());
   });
   test('la clé d’un champ se relit sur la ligne : une seule écriture', () => {
     expect(Corps.cleDeChamp({ zone: 'bras', cote: 'droit' })).toBe('bras:droit');

@@ -82,19 +82,24 @@ THBilanEcran.surDonnees(function (D) {
     } catch (e) { return null; }
   }
   // La place d'un ruban pour une zone et un côté : `{ x0, x1, y }` (unités du dessin), lue sur le tracé de la partie qu'elle entoure.
-  var PARTIE = { poitrine: 'pectoraux', epaules: 'epaules', bras: 'biceps', cuisse: 'quadriceps', mollet: 'mollets' };
+  var PARTIE = { poitrine: 'pectoraux', epaules: 'epaules', bras: 'biceps', avant_bras: 'avant_bras', cuisse: 'quadriceps', mollet: 'mollets' };
   function place(z) {
     if (!vue || !vue.r) return null;
     var cote = z.cote === 'gauche' ? 1 : (z.cote === 'droit' ? -1 : 0);   // le côté GAUCHE de la personne est à DROITE du dessin
     if (PARTIE[z.zone] && vue.r[PARTIE[z.zone]]) {
       var b = bornes(vue.r[PARTIE[z.zone]], cote);
       if (!b) return null;
-      var f = { poitrine: 0.55, epaules: 0.3, bras: 0.45, cuisse: 0.4, mollet: 0.3 }[z.zone];
+      var f = { poitrine: 0.55, epaules: 0.3, bras: 0.45, avant_bras: 0.5, cuisse: 0.4, mollet: 0.3 }[z.zone];
       return { x0: b.x0, x1: b.x1, y: b.y0 + (b.y1 - b.y0) * f };
     }
-    var ref = z.zone === 'taille' ? bornes(vue.r.abdominaux || '', 0) : bornes(vue.r.quadriceps || '', 0);
+    // Le cou n'a pas de partie dessinée : pas de ruban (la liste du carnet le montre). Le tronc : la taille au milieu des abdominaux,
+    // l'abdomen un peu plus bas (autour du nombril) ; les hanches juste au-dessus des cuisses.
+    if (z.zone === 'cou') return null;
+    var TRONC = { taille: 0.5, abdomen: 0.7 };
+    var surTronc = Object.prototype.hasOwnProperty.call(TRONC, z.zone);
+    var ref = surTronc ? bornes(vue.r.abdominaux || '', 0) : bornes(vue.r.quadriceps || '', 0);
     if (!ref) return null;
-    var y = z.zone === 'taille' ? (ref.y0 + ref.y1) / 2 : ref.y0 - (ref.y1 - ref.y0) * 0.06;   // les hanches : juste au-dessus des cuisses
+    var y = surTronc ? ref.y0 + (ref.y1 - ref.y0) * TRONC[z.zone] : ref.y0 - (ref.y1 - ref.y0) * 0.06;
     var t = tronc(y);
     return t ? { x0: t.x0, x1: t.x1, y: y } : null;
   }
@@ -106,7 +111,7 @@ THBilanEcran.surDonnees(function (D) {
     if (!p) return;
     var cote = z.cote === 'gauche' ? 1 : (z.cote === 'droit' ? -1 : 0);
     // sans côté : la gauche du dessin pour poitrine et taille, la droite pour épaules et hanches (alternance, aucune règle de sens)
-    var droite = cote !== 0 ? cote > 0 : (z.zone === 'epaules' || z.zone === 'hanches');
+    var droite = cote !== 0 ? cote > 0 : (z.zone === 'epaules' || z.zone === 'hanches' || z.zone === 'abdomen');
     var r = elS('rect', { x: p.x0, y: p.y - 13, width: p.x1 - p.x0, height: 26, rx: 4, fill: 'url(#or)', 'class': 'ruban' });
     svg.appendChild(r);
     var bloc = el('div', 'zone ' + (droite ? 'd' : 'g'));

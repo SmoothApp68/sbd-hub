@@ -5086,7 +5086,10 @@
   // normalisée (au vocabulaire de la saisie, `THRoutines.enSaisie`) ; `index` :
   // le catalogue indexé par slug. Le repos est celui programmé ; sans lui, porté
   // par le suivant du même superset (`null`), sinon le repos le plus courant.
-  function structureDeRoutine(exercices, index) {
+  // 20/12/2026 (décision d'Aurélien : UNE règle d'échauffement, lue partout) — `prevues` : les chauffes que le coach POSERA en séance sur les lignes
+  // d'un programme qu'il a construit (écrites sans chauffe, `chauffes_du_coach`), un nombre par rang de ligne, lu sur le plan de la séance
+  // (`x.proposition`, la même `propositionDeChauffes`) ; une chauffe écrite dans la routine garde son nombre. Sans `prevues`, rien ne change.
+  function structureDeRoutine(exercices, index, prevues) {
     var exos = exercices || [];
     var idx = index || {};
     var lignes = exos.map(function (e, i) {
@@ -5099,7 +5102,7 @@
       series.forEach(function (s) { if (d === null && s && s.duree_s !== null && s.duree_s !== undefined) d = Number(s.duree_s); });
       return { slug: e.exercise_slug, mesure: cat.mesure || null,
                repos: e.repos_cible_s !== null && e.repos_cible_s !== undefined ? Number(e.repos_cible_s) : undefined,
-               ch: nb('echauffement'), tr: nb('travail') + nb('echec'), deg: nb('degressive'), rec: nb('recul'),
+               ch: nb('echauffement') || compteDe(prevues && prevues[i]), tr: nb('travail') + nb('echec'), deg: nb('degressive'), rec: nb('recul'),
                duree: d, prim: cat.muscles_primaires || [], sec: cat.muscles_secondaires || [],
                stab: cat.muscles_stabilisateurs || [], equipement: cat.equipement || null,
                groupe: g === undefined ? null : g };

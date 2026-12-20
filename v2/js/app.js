@@ -8433,7 +8433,7 @@
   // `chauffes_du_coach` (colonne facultative : absente, rien, la carte d'avant). `{ slug: true }`.
   function chauffesDuCoachDeLaSeance(exos) {
     var rt = routineDeLaSeance(), sortie = {};
-    if (!rt || rejeuEnCours) return sortie;
+    if (!rt || rejeuDeLHistoire()) return sortie;
     (exos || []).forEach(function (exo) {
       var l = exo && exo.routine_exercise_id ? (rt.exercices || []).filter(function (e) { return e && e.id === exo.routine_exercise_id; })[0] : null;
       if (l && l.chauffes_du_coach === true) sortie[exo.exercise_slug] = true;
@@ -8656,7 +8656,10 @@
   // (`rejeuEnCours`), rien ne s'écrit : ni consigne figée sur le disque
   // (`sauverConsignes`), ni la garde, ni `Plan.dernier`. La séance en cours,
   // s'il y en a une, n'est ni lue ni touchée.
-  var rejeuEnCours = null;    // { instant } pendant un calcul de rejeu
+  var rejeuEnCours = null;    // { instant, apercu } pendant un calcul de rejeu
+  // Un rejeu de l'HISTOIRE (`?rejouer=`) ne lit rien de l'appareil ; l'aperçu d'une routine d'AUJOURD'HUI (`apercu`) lit, lui, ce que la séance
+  // lirait (le max estimé, les « Non merci », le programme du coach) : sinon le plan d'une séance qu'on n'a pas commencée ne dirait pas ses chauffes.
+  function rejeuDeLHistoire() { return !!rejeuEnCours && rejeuEnCours.apercu !== true; }
   var rejeuDemande = null;    // l'identifiant lu au démarrage
   var rejeuSortie = null;     // le dernier texte rendu
   try { rejeuDemande = Rejeu ? Rejeu.demande(racine.location, garde.active) : null; } catch (e) { rejeuDemande = null; }
@@ -8708,7 +8711,7 @@
     phaseGelee = e.memo.phaseGelee; objectifGele = e.memo.objectifGele;
     prioritesGelees = e.memo.prioritesGelees; volumeGele = e.memo.volumeGele; reserveGelee = e.memo.reserveGelee || null; constats = null;
     planMemo = null; etatsExercices = e.etats;
-    rejeuEnCours = { instant: e.instant };
+    rejeuEnCours = { instant: e.instant, apercu: e.apercu === true };
     try {
       return fn();
     } finally {
@@ -9418,11 +9421,11 @@
       catalogue: catalogue,
       // Le rejeu (développement) : les « Non merci » vivent sur l'appareil de
       // la séance, pas en base — supposés aucun, et la sortie le dit.
-      refusChauffes: rejeuEnCours ? {} : refusChauffesDe(seance.id, seance.debut),
+      refusChauffes: rejeuDeLHistoire() ? {} : refusChauffesDe(seance.id, seance.debut),
       // 237 (MOTEUR §9.41) — le max estimé de chaque exercice de la séance et les séances d'affilée où la personne a ajouté ses chauffes :
       // deux faits de `faits.js`, le plan décide.
-      e1rms: rejeuEnCours ? {} : e1rmsDesExercices(exos),
-      chauffesAjoutees: rejeuEnCours ? {} : faits.chauffesAjoutees(corpus(), slugsDesExercices(exos), seance.debut),
+      e1rms: rejeuDeLHistoire() ? {} : e1rmsDesExercices(exos),
+      chauffesAjoutees: rejeuDeLHistoire() ? {} : faits.chauffesAjoutees(corpus(), slugsDesExercices(exos), seance.debut),
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices dont le coach choisit les chauffes (un programme qu'il a construit).
       chauffesDuCoach: chauffesDuCoachDeLaSeance(exos),
       tempsReponse: (profil && profil.temps_reponse) || null,   // Q40 : « C'est mon maximum » resserre les chauffes du programme du coach
@@ -15325,10 +15328,40 @@
     return Moteur.ciblesDeTemps(dureeS, profil ? profil.duree_seance_min : null);
   }
 
+  // 20/12/2026 — LES CHAUFFES QUE LE COACH POSERA, pour la durée d'une routine : le plan d'une séance d'aperçu (la même `planDeSeance`, donc la même
+  // `propositionDeChauffes`) dit combien de marches il posera sur chaque ligne d'un programme qu'il a construit ; un nombre par rang de ligne.
+  // Aucune règle de plus : la durée lit ce que la séance fera. Mémoïsé sur la routine et sur ce que le plan lit (les séances, les paris).
+  var chauffesPrevuesMemo = { cle: '', val: [] };
+  function chauffesPrevuesDeLaRoutine(routine) {
+    var exos = (routine && routine.exercices) || [];
+    if (!routine || !routine.id || !exos.some(function (e) { return e && e.chauffes_du_coach === true; })) return [];
+    var cle = [routine.id, JSON.stringify(exos.map(function (e) { return [e.id, e.exercise_slug, (e.series || []).length, e.chauffes_du_coach === true]; })),
+      (local.seances || []).length, (local.predictions || []).length, (profil && profil.temps_reponse) || ''].join('|');
+    if (chauffesPrevuesMemo.cle === cle) return chauffesPrevuesMemo.val;
+    var virtuelle = Seance.creer({ id: 'apercu-de-la-duree', userId: userId(), routine: routine, idSerie: uuid });
+    var val = avecEtatDeRejeu({ apercu: true, seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
+      memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
+    function () {
+      var plan = Plan.planDeSeance(entreesDuPlan());
+      var xs = (plan && plan.exercices) || [];
+      return xs.length === exos.length ? xs.map(function (x) {
+        return x && x.proposition && x.proposition.programme === true ? x.proposition.lignes.length : 0;
+      }) : [];
+    });
+    chauffesPrevuesMemo = { cle: cle, val: val };
+    return val;
+  }
+  // La structure d'une routine ENREGISTRÉE, avec les chauffes que le coach posera : UNE lecture pour la durée dite (accueil, « peu de temps »,
+  // raccourci). Un brouillon qui n'est pas encore une routine garde la structure écrite.
+  function structureDeLaRoutine(routine, index) {
+    var r = avecLesAjoutsDeLaSemaine(routine).routine;
+    return Moteur.structureDeRoutine(r.exercices, index || catalogueIndexe(), chauffesPrevuesDeLaRoutine(routine));
+  }
+
   function tempsDeLaRoutine(routine) {
     if (!routine || !(routine.exercices || []).length) return null;
     // La durée dite est celle de la séance servie : la routine et les exercices que la semaine y ajoute aujourd'hui.
-    var structure = Moteur.structureDeRoutine(avecLesAjoutsDeLaSemaine(routine).routine.exercices, catalogueIndexe());
+    var structure = structureDeLaRoutine(routine);
     if (semaineAllegeeEnCours()) {
       return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(Moteur.structureAllegee(structure))),
                peuDeTemps: false };
@@ -15395,7 +15428,7 @@
   function ouvrirPeuDeTemps(routine) {
     var t = tempsDeLaRoutine(routine);
     if (!t || !t.peuDeTemps) return;
-    var d = Moteur.dureeEstimee(Moteur.structureDeRoutine(avecLesAjoutsDeLaSemaine(routine).routine.exercices, catalogueIndexe()));
+    var d = Moteur.dureeEstimee(structureDeLaRoutine(routine));
     Rendu.rendreFeuilleTemps($('feuille-contenu'), {
       sujet: routine.nom || 'Sans nom',
       aide: t.texte,
@@ -15412,7 +15445,7 @@
   function montrerCarteRaccourci(routine, cible) {
     var index = catalogueIndexe();
     var servie = avecLesAjoutsDeLaSemaine(routine).routine;   // la séance servie : routine + ajouts de la semaine
-    var complet = Moteur.structureDeRoutine(servie.exercices, index);
+    var complet = structureDeLaRoutine(routine, index);
     // 188-2 — jamais une priorité : exemptée du raccourci.
     var exemptes = Generateur.exemptsDesPriorites((servie.exercices || []).map(function (l) { return l.exercise_slug; }),
       Profil.prioritesDe(profil), index);

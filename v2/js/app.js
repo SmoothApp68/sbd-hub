@@ -14246,20 +14246,26 @@
 
     // 132 (ECRAN-SAISIE §3 ter.6, écran 3) — LA FEUILLE DE CHOIX DE L'ÉLASTIQUE : la liste qui va avec l'exercice ; le
     // choix s'écrit dans la série (`poserElastique`), validée ou non.
-    if (feuille.quoi === 'elastique' && !elastiqueDeLaGrille(exo.exercise_slug) && elastiqueAAjouter(exo.exercise_slug)) {
-      // 163 — « Ajoute tes élastiques » : par son nom ou par son poids ; la série reprend ensuite (la feuille se ferme,
-      // la colonne « Élastique » propose alors la liste).
+    if (feuille.quoi === 'elastique' &&
+        (feuille.ajout || (!elastiqueDeLaGrille(exo.exercise_slug) && elastiqueAAjouter(exo.exercise_slug)))) {
+      // 163 — « Ajoute tes élastiques » : par son nom ou par son poids. Au premier usage la feuille se ferme ensuite ;
+      // ouverte depuis la liste (`feuille.ajout`), elle y revient, pour choisir.
       var ficheA = catalogueIndexe()[exo.exercise_slug];
+      var ajout = Profil.ajoutDElastique(profil, ficheA);
+      var depuisLaListe = !!feuille.ajout;
+      var revenir = function () { feuille.ajout = false; feuille.erreur = ''; rendreFeuille(); };
       return Rendu.rendreFeuilleAjoutElastiques(cible, {
         exercice: nom, mini: ficheA.type_elastique === 'mini', noms: Profil.ELASTIQUES_CLASSIQUES,
         erreur: feuille.erreur || '',
+        parKg: !!ajout && ajout.parKg,
         surValider: function (choix) {
           var r = Profil.elastiquesAjoutes(profil, ficheA, choix);
           if (r.erreur) { feuille.erreur = r.erreur; return rendreFeuille(); }
           ecrireProfil(r.champs);
+          if (depuisLaListe) return revenir();
           fermerVoile();
         },
-        surAnnuler: fermerVoile
+        surAnnuler: depuisLaListe ? revenir : fermerVoile
       });
     }
     if (feuille.quoi === 'elastique') {
@@ -14275,6 +14281,8 @@
           fermerVoile();
           poserElastique(i, j, n);
         },
+        surAjouter: Profil.ajoutDElastique(profil, elg.fiche)
+          ? function () { feuille.ajout = true; rendreFeuille(); } : null,
         surAnnuler: fermerVoile
       });
     }

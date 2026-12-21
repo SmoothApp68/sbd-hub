@@ -10769,7 +10769,7 @@
   // 132 (ECRAN-SAISIE §3 ter.6, maquette `maquette-elastiques-v2.html`, écran 3) — LA FEUILLE DE CHOIX DE L'ÉLASTIQUE :
   // la liste qui va avec l'exercice, dans son ordre (du plus fort au plus léger), avec la pastille, « le plus fort » sur
   // le premier, la coche sur le choisi. `vue` : `{ exercice, numero, liste: [noms], mini, choisi, surChoix(nom),
-  // surAnnuler }`. Elle ne décide rien.
+  // surAnnuler, surAjouter }`. `surAjouter` absent : la liste est pleine. Elle ne décide rien.
   function rendreFeuilleElastique(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.exercice, 'Série ' + vue.numero, null);
@@ -10787,6 +10787,12 @@
       b.addEventListener('click', function () { vue.surChoix(nom); });
       l.appendChild(b);
     });
+    if (vue.surAjouter) {
+      var plus = el('button', 'el-ajouter', '+ Ajouter un élastique');
+      plus.type = 'button';
+      plus.addEventListener('click', vue.surAjouter);
+      l.appendChild(plus);
+    }
     cible.appendChild(l);
     piedFeuille(cible, [{ classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler }]);
     return cible;
@@ -10803,7 +10809,7 @@
       ? 'Tes mini-bandes, par leur nom, rangées du plus fort au plus léger.'
       : 'Choisis tes élastiques par leur nom, ou par leur poids. Tu pourras les ranger dans le Profil, Ma salle.'));
     var choisis = {};
-    var mode = 'nom';
+    var mode = vue.parKg && !vue.mini ? 'kg' : 'nom';
     var corps = el('div', 'el-ajout-corps');
     var segment = el('div', 'el-choix');
     var champKg = null;

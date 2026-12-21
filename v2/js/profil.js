@@ -2210,7 +2210,13 @@
       }
       e.kg = v;
     }
-    l.push(e);
+    // L'ordre est la donnée (du plus fort au plus léger) : quand TOUS les kg sont connus, le nouveau prend son rang ;
+    // sinon rien ne se devine, il va en fin de liste et se range à la main (Ma salle).
+    var rang = l.length;
+    if (e.kg !== undefined && l.every(function (x) { return typeof x.kg === 'number'; })) {
+      rang = l.filter(function (x) { return x.kg >= e.kg; }).length;
+    }
+    l.splice(rang, 0, e);
     return { brouillon: avecListe(brouillon, liste, l), erreur: null };
   }
   function retirerElastique(brouillon, liste, i) {
@@ -2449,6 +2455,17 @@
     return listeDe(fiche, salleDe(profil)).length === 0;
   }
   // `choix` : `{ noms: [...], kgs: [nombre, ...] }`. Rend `{ champs }` (à écrire par le profil) ou `{ erreur }`.
+  // La feuille de choix offre « Ajouter un élastique » tant que la liste de l'exercice n'est pas pleine ; `parKg` :
+  // tout y est déclaré avec son kg, la feuille d'ajout s'ouvre alors « par son poids ».
+  function ajoutDElastique(profil, fiche) {
+    var t = fiche && fiche.type_elastique;
+    if (t !== 'grand' && t !== 'mini') return null;
+    var liste = t === 'mini' ? 'mini_bandes' : 'elastiques';
+    var b = brouillonSalle(profil);
+    if (!peutAjouterElastique(b, liste)) return null;
+    var l = listeDuBrouillon(b, liste);
+    return { parKg: l.length > 0 && l.every(function (e) { return typeof e.kg === 'number'; }) };
+  }
   function elastiquesAjoutes(profil, fiche, choix) {
     var t = fiche && fiche.type_elastique;
     if (t !== 'grand' && t !== 'mini') return { erreur: 'Cet exercice ne se note pas à l’élastique.' };
@@ -2761,7 +2778,7 @@
     SALLE_TRANCHES_MAX: SALLE_TRANCHES_MAX, tranchesDe: tranchesDe, chargesDesTranches: chargesDesTranches,
     phraseHalteresHorsBornes: phraseHalteresHorsBornes, resumeSalle: resumeSalle, ligneSalle: ligneSalle,
     estBarreEZ: estBarreEZ, salleDeLExercice: salleDeLExercice,
-    elastiqueAAjouter: elastiqueAAjouter, elastiquesAjoutes: elastiquesAjoutes, ELASTIQUES_CLASSIQUES: ELASTIQUES_CLASSIQUES,
+    elastiqueAAjouter: elastiqueAAjouter, elastiquesAjoutes: elastiquesAjoutes, ajoutDElastique: ajoutDElastique, ELASTIQUES_CLASSIQUES: ELASTIQUES_CLASSIQUES,
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).
     listeDe: listeDe, parNom: parNom, chargesVirtuelles: chargesVirtuelles, rattacherElastique: rattacherElastique,
     elastiqueDeSerie: elastiqueDeSerie, chargePourLeMoteur: chargePourLeMoteur, salleElastique: salleElastique,

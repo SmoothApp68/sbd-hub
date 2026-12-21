@@ -20168,7 +20168,9 @@
       rendreParlerEcran();
       return promesse;
     }
-    rendreProfilEcran();
+    // Écrire n'est pas naviguer : le Profil (ou les Réglages) ne se redessine que s'il est à l'écran. Ailleurs (la
+    // séance, le parcours), `rendreProfilEcran` AFFICHAIT le Profil par-dessus, URL inchangée.
+    if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
     return promesse;
   }
 

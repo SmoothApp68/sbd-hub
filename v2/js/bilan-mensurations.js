@@ -126,6 +126,7 @@ THBilanEcran.surDonnees(function (D) {
   function mettreEnPage() {
     var rs = svg.getBoundingClientRect(), sc = scene.getBoundingClientRect();
     if (!rs.width) return;
+    var serre = scene.classList.contains('serre'), ecartMin = serre ? 4 : 8, trop = false;
     var k = rs.width / (VW + 2 * MARGE), ox = rs.left - sc.left, oy = rs.top - sc.top;
     while (liens.firstChild) liens.removeChild(liens.firstChild);
     liens.setAttribute('width', sc.width); liens.setAttribute('height', sc.height);
@@ -134,9 +135,10 @@ THBilanEcran.surDonnees(function (D) {
       var bas = -1e9, ys = [];
       cote.forEach(function (it, i) {
         var h = it.bloc.offsetHeight, y = oy + (it.p.y - Y0) * k - h / 2;
-        y = Math.max(y, bas + 8); ys.push(y); bas = y + h;
+        y = Math.max(y, bas + ecartMin); ys.push(y); bas = y + h;
       });
       var tropBas = bas - sc.height; if (tropBas > 0) ys = ys.map(function (y) { return y - tropBas; });
+      if (ys.length && ys[0] < 0) trop = true;   // la colonne ne tient pas à cette taille : la première étiquette passerait sur le bord
       cote.forEach(function (it, i) {
         var y = Math.max(0, ys[i]), h = it.bloc.offsetHeight;
         it.bloc.style.top = y + 'px';
@@ -145,6 +147,8 @@ THBilanEcran.surDonnees(function (D) {
         liens.appendChild(elS('polyline', { points: xb + ',' + (y + h / 2) + ' ' + xr + ',' + yr, 'class': 'fil' }));
       });
     });
+    // trop d'étiquettes pour la hauteur (petit téléphone, 14 mesures) : on serre UNE fois (chiffres plus petits), jamais deux étiquettes l'une sur l'autre
+    if (trop && !serre) { scene.classList.add('serre'); mettreEnPage(); }
   }
 
   // ── la lecture : les rubans se posent un à un (jamais de mouvement si la personne l'a réduit) ──

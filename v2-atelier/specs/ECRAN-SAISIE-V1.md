@@ -425,6 +425,13 @@ reps ; sur une aide, elle remplace « AIDE (KG) ».
 - **L'éditeur de routine** n'a pas de colonne d'élastique (comme il n'a pas de charge de départ).
 - **L'import Hevy** ne change pas : il écrit l'aide en kg ; elle se rattache par le kg exact.
 
+**Delta du 21/12/2026 — ajouter un élastique depuis la séance.** La feuille de choix finit par « **+ Ajouter un
+élastique** » (tant que la liste a moins de dix noms). Elle ouvre la feuille d'ajout du §7 septies ter, « par son
+poids » quand toute la liste est déclarée avec son kg, puis **revient à la liste** pour choisir (au premier usage,
+liste vide, elle se ferme comme avant). **Le rang** : un nouvel élastique dont le kg est connu, dans une liste où tous
+le sont, prend sa place du plus fort au plus léger (ici comme dans Ma salle) ; sinon il va en fin de liste et se range
+à la main dans Ma salle.
+
 ### 3 bis — La grille de saisie, arrêtée le 11/09/2026
 
 > ⚠️ **Ce qui suit décrit le gabarit `charge_reps`.** Les trois autres mesures ont leur propre

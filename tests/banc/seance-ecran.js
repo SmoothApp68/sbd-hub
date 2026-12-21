@@ -11537,6 +11537,16 @@ const SETS_IMPORTES = [
     const choix = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .el-choisir'))
       .map((b) => b.getAttribute('data-nom')));
     ok('[163] la feuille de choix d’une série offre maintenant Noir, Rouge', JSON.stringify(choix) === '["Noir","Rouge"]', JSON.stringify(choix));
+    // 21/12 — la liste n’est plus un cul-de-sac : « + Ajouter un élastique » ouvre la feuille d’ajout, puis y revient.
+    await page.click('#feuille-contenu .el-ajouter');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .el-noms')), 6000);
+    await page.click('#feuille-contenu .el-noms button[data-nom="Vert"]');
+    await bouton('Valider');
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('#feuille-contenu .el-choisir').length === 3), 8000);
+    const choixApres = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .el-choisir'))
+      .map((b) => b.getAttribute('data-nom')));
+    ok('[163] DISCRIMINANT — depuis la liste, « + Ajouter un élastique » ajoute Vert et revient à la liste',
+      JSON.stringify(choixApres) === '["Noir","Rouge","Vert"]', JSON.stringify(choixApres));
     await bouton('Annuler');
     await abandonner();
 

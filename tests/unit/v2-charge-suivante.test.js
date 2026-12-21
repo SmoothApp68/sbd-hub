@@ -174,6 +174,21 @@ describe('163 — « Ajoute tes élastiques » : par le nom ou par le poids, rie
     const deja = Profil.elastiquesAjoutes(p, TRACTIONS, { noms: ['Noir', 'Rouge'], kgs: [] });
     expect(deja.champs.ma_salle.elastiques.map((e) => e.nom)).toEqual(['Noir', 'Rouge']);
   });
+  test('⚠️ DISCRIMINANT — 21/12 : avec « 40 kg » déjà là, on en ajoute d’autres et chacun prend son rang', () => {
+    const p = { ma_salle: { elastiques: [{ nom: '40', kg: 40 }], elastiques_par_nom: true } };
+    expect(Profil.ajoutDElastique(p, TRACTIONS)).toEqual({ parKg: true });
+    const r = Profil.elastiquesAjoutes(p, TRACTIONS, { noms: [], kgs: [25, 60] });
+    expect(r.champs.ma_salle.elastiques.map((e) => e.kg)).toEqual([60, 40, 25]);
+  });
+  test('un kg inconnu dans la liste : rien ne se devine, le nouveau va à la fin ; dix noms : plus d’ajout', () => {
+    const p = { ma_salle: { elastiques: [{ nom: 'Noir' }] } };
+    expect(Profil.ajoutDElastique(p, TRACTIONS)).toEqual({ parKg: false });
+    const r = Profil.elastiquesAjoutes(p, TRACTIONS, { noms: [], kgs: [60] });
+    expect(r.champs.ma_salle.elastiques.map((e) => e.nom)).toEqual(['Noir', '60' + NB + 'kg']);
+    const plein = { ma_salle: { elastiques: Array.from({ length: 10 }, (_, i) => ({ nom: 'E' + i })) } };
+    expect(Profil.ajoutDElastique(plein, TRACTIONS)).toBeNull();
+    expect(Profil.ajoutDElastique({}, { slug: 'x', equipement: 'machine' })).toBeNull();
+  });
   test('rien de choisi, un kg illisible : une phrase, rien ne s’écrit', () => {
     expect(Profil.elastiquesAjoutes({}, TRACTIONS, { noms: [], kgs: [] }).erreur).toBeTruthy();
     expect(Profil.elastiquesAjoutes({}, TRACTIONS, { noms: [], kgs: [NaN] }).erreur).toBeTruthy();

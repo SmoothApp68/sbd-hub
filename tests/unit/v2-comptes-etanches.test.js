@@ -105,7 +105,7 @@ function bac(options) {
     grp: { file: [] },
     $: (id) => (elements[id] = elements[id] || element()),
     texteErreur: (e) => String(e && e.message),
-    ouvrirQuestionnaireSiDu: () => false,
+    ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null,
     ecranTenu: () => true,
     jeuVisible: () => true,
     idDeSession: (s) => (s && s.user && s.user.id) || null,

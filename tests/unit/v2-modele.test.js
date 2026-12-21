@@ -398,7 +398,7 @@ describe('cas limites', () => {
 // exercices. Sur une séance à six, « prend les trois premiers » et « annonce le
 // reste » sont vrais quoi qu'il arrive — il reste toujours un reste à annoncer.
 // C'est en dessous de trois que « et 0 autres » et la ligne vide apparaissent.
-describe('apercuExercices — les trois premiers, dans l’ordre de la séance', () => {
+describe('apercuExercices — les deux premiers, dans l’ordre de la séance', () => {
   const CATALOGUE = [
     { slug: 'dc', nom: 'Développé Couché (Barre)' },
     { slug: 'row', nom: 'Rowing Assis (Machine)' },
@@ -411,28 +411,28 @@ describe('apercuExercices — les trois premiers, dans l’ordre de la séance',
     exercise_slug: s, rang: i + 1, type_serie: 'travail'
   })).reverse();
 
-  test('six exercices : trois nommés, « et 3 autres »', () => {
+  test('six exercices : deux nommés, « et 3 autres »', () => {
     const a = Modele.apercuExercices(seance(['dc', 'row', 'ec', 'sq', 'curl', 'dc']), CATALOGUE);
     expect(a.tete.map((e) => e.nom)).toEqual([
-      'Développé Couché (Barre)', 'Rowing Assis (Machine)', 'Écarté (Machine)'
+      'Développé Couché (Barre)', 'Rowing Assis (Machine)'
     ]);
-    expect(a.autres).toBe(2);   // 5 exercices distincts - 3
+    expect(a.autres).toBe(3);   // 5 exercices distincts - 2
   });
 
   test('l’ordre vient de `rang`, pas de l’ordre d’arrivée des séries', () => {
     const a = Modele.apercuExercices(seance(['sq', 'dc', 'row']), CATALOGUE);
-    expect(a.tete.map((e) => e.slug)).toEqual(['sq', 'dc', 'row']);
+    expect(a.tete.map((e) => e.slug)).toEqual(['sq', 'dc']);
   });
 
   test('un exercice répété ne compte qu’une fois, à sa première position', () => {
     const a = Modele.apercuExercices(seance(['dc', 'dc', 'row', 'dc', 'ec']), CATALOGUE);
-    expect(a.tete.map((e) => e.slug)).toEqual(['dc', 'row', 'ec']);
-    expect(a.autres).toBe(0);
+    expect(a.tete.map((e) => e.slug)).toEqual(['dc', 'row']);
+    expect(a.autres).toBe(1);
   });
 
   // ↓ la configuration discriminante
-  test.each([[1], [2], [3]])('séance à %i exercice(s) : autres vaut 0, jamais négatif', (n) => {
-    const a = Modele.apercuExercices(seance(['dc', 'row', 'ec'].slice(0, n)), CATALOGUE);
+  test.each([[1], [2]])('séance à %i exercice(s) : autres vaut 0, jamais négatif', (n) => {
+    const a = Modele.apercuExercices(seance(['dc', 'row'].slice(0, n)), CATALOGUE);
     expect(a.tete).toHaveLength(n);
     expect(a.autres).toBe(0);
   });
@@ -498,10 +498,10 @@ describe('libelleAutres — le compte et le pluriel', () => {
     const seance = (n) => CAT.slice(0, n).map((e, i) => ({
       exercise_slug: e.slug, rang: i + 1, type_serie: 'travail'
     }));
-    [[1, ''], [2, ''], [3, ''], [4, 'et 1 autre exercice'], [5, 'et 2 autres exercices']]
+    [[1, ''], [2, ''], [3, 'et 1 autre exercice'], [4, 'et 2 autres exercices'], [5, 'et 3 autres exercices']]
       .forEach(([n, attendu]) => {
         const a = Modele.apercuExercices(seance(n), CAT);
-        expect(a.tete.length).toBe(Math.min(n, 3));
+        expect(a.tete.length).toBe(Math.min(n, 2));
         expect(Modele.libelleAutres(a.autres)).toBe(attendu);
       });
   });

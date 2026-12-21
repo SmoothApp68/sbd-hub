@@ -75,7 +75,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       vues: { detail: {}, routine: {}, seance: {}, questionnaire: {} },
       Seance: { verifierColonnes: () => {} },
       Routeur: { analyser: () => ({ vue: 'liste', params: {} }), interditAvecSession: () => false, estVueDuJeu: () => false, RACINE: 'liste', PROFIL: 'profil' },
-      ouvrirQuestionnaireSiDu: () => false, fermerQuestionnaire: () => {}, envoiProfil: null,
+      ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
       Sync: { deciderEtat: () => ({}) }, Rendu: { message: () => {} }, sortie: { apresNavigation: () => {} },
       $: () => ({}), texteErreur: String,
       garantirProprietaire: () => Promise.resolve(),

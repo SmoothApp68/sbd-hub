@@ -4098,8 +4098,19 @@ const SETS_IMPORTES = [
     return Array.from(c.querySelectorAll('.apercu-exo')).map((l) => l.textContent);
   });
   ok('la carte donne la grandeur de chaque mesure, pas un blanc',
-    carte.length === 3 && /80/.test(carte[0]) && /12/.test(carte[1]) && /50\s*s/.test(carte[2]),
+    carte.length === 2 && /80/.test(carte[0]) && /12/.test(carte[1]),
     JSON.stringify(carte));
+  // PR 3 (20/12/2026) : la carte ne montre plus que DEUX exercices (« et 1 autre exercice » dit le reste) ; la troisième grandeur, « 50 s »,
+  // se lit sur le détail de la même séance : le contrôle de la grandeur de chaque mesure reste entier.
+  await page.evaluate(() => {
+    const cartes = Array.from(document.querySelectorAll('.jour .seance'));
+    (cartes.filter((x) => /quatre mesures/i.test(x.textContent))[0] || cartes[cartes.length - 1]).click();
+  });
+  await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-detail') && !document.querySelector('#vue-detail').hidden), 8000);
+  const detailMesures = (await texte('#vue-detail')).replace(/\s+/g, ' ');
+  ok('la troisième mesure (la durée) donne sa grandeur sur le détail de la séance',
+    /Planche[\s\S]*?Durée\s*1\s*50\s*s/.test(detailMesures)   /* rang 1, puis « 50 s » */, detailMesures.slice(0, 700));
+  await aller('/');
 
   console.log('\n══ 7 septies. NOTES, REPOS EN SÉANCE, FIN DE SÉANCE ══');
   //

@@ -1021,10 +1021,10 @@
   // place de cet exercice au moins `CHOISI_AU_MOINS` fois (`choisis`, lu par l'appelant dans `sessions.gestes` : le plus de fois, puis le
   // plus récent), puis ceux qui ont un historique, le plus récent d'abord, puis les autres : ceux que le matériel de la personne n'a pas
   // (`horsMateriel(slug)`, facultatif, 60-1) passant APRÈS les autres, jamais retirés, le muscle étiré (196) puis le nom les départageant. Un frère déjà
-  // dans la séance reste proposé, à la fin : il y serait une seconde
+  // dans la séance reste proposé, à la fin (`rang`, facultatif : parmi les jamais faits, le matériel que la fiche du but préfère passe d'abord) : il y serait une seconde
   // occurrence, libre (§9.13 bis).
-  function freresProposes(slug, catalogue, faits, presents, horsMateriel, choisis) {
-    return exercicesProposes(racine.THModele.freresDe(catalogue || {}, slug), catalogue, faits, presents, horsMateriel, choisis);
+  function freresProposes(slug, catalogue, faits, presents, horsMateriel, choisis, rang) {
+    return exercicesProposes(racine.THModele.freresDe(catalogue || {}, slug), catalogue, faits, presents, horsMateriel, choisis, rang);
   }
 
   // MOTEUR §13.6 bis (67A) — AU PLUS 5 EXERCICES DE LA MÊME FAMILLE sous les frères : assez pour trouver une machine
@@ -1047,7 +1047,7 @@
   function phraseDeLHabitude(n) {
     return n >= CHOISI_AU_MOINS ? 'Tu l\u2019as mis ' + n + ' fois à la place' : null;
   }
-  function exercicesProposes(slugs, catalogue, faits, presents, horsMateriel, choisis) {
+  function exercicesProposes(slugs, catalogue, faits, presents, horsMateriel, choisis, rang) {
     var index = catalogue || {};
     var connus = faits || {};
     var habitudes = choisis || {};
@@ -1078,6 +1078,8 @@
       if (a.fait && b.fait && quand(a.fait) !== quand(b.fait)) return quand(b.fait) - quand(a.fait);
       if (!a.fait) {
         if (hors[a.slug] !== hors[b.slug]) return hors[a.slug] ? 1 : -1;
+        // 20/12/2026 — le matériel que la spécialité préfère pour CE mouvement (Force : la barre d'abord), jamais devant ce que la personne a fait.
+        if (typeof rang === 'function' && rang(a.slug) !== rang(b.slug)) return rang(a.slug) - rang(b.slug);
         var ea = racine.THModele.estAccentAllonge(index[a.slug]), eb = racine.THModele.estAccentAllonge(index[b.slug]);
         if (ea !== eb) return ea ? -1 : 1;
       }

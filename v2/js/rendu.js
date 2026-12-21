@@ -1703,12 +1703,12 @@
       return;
     }
 
+    // PR 3 (20/12/2026, maquette J) — UNE LIGNE par séance : « nom · date courte · durée · records en pastille », puis, en sous-texte, la ligne
+    // « N exercices · N séries de travail » (le nombre que dit aussi la carte résumé) et DEUX exercices au plus. L'en-tête de jour n'existe plus :
+    // la date est sur la ligne. Une sortie garde sa carte évidée (durée et distance), une séance incomplète dit qu'elle l'est.
     jours.forEach(function (j) {
       var bloc = el('div', 'jour');
-      var tete = el('div', 'jour-tete');
-      tete.appendChild(el('span', 'jour-nom', j.nom));
-      tete.appendChild(el('span', 'jour-date', M().jourMois(j.date)));
-      bloc.appendChild(tete);
+      var dateCourte = M().jourMois(j.date);
 
       j.seances.forEach(function (s) {
         var r = resumeDe(s);
@@ -1717,24 +1717,14 @@
         carte.type = 'button';
         var haut = el('div', 'seance-haut');
         haut.appendChild(el('span', 'seance-titre', r.titre));
+        if (dateCourte) haut.appendChild(el('span', 'seance-date', dateCourte));
+        // La durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`.
+        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') haut.appendChild(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
+        if (!r.incomplet && r.records) haut.appendChild(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
         carte.appendChild(haut);
         // `de travail` — le qualificatif de `metaDeSeance`, la fonction unique de la ligne d'une séance (133).
         var meta = r.incomplet ? 'séries pas encore reçues' : metaDeSeance(r);
-        // « Ta semaine » (13/12/2026) : la durée de la séance et ses records (le violet des records), lus de `faits.resumeDeLaSemaine`, dans
-        // UN élément à côté de la ligne « N exercices · N séries de travail » (qui garde son texte : la carte et la barre disent le même nombre).
-        var extra = [];
-        if (!r.incomplet && !r.estSortie && typeof r.duree_min === 'number') extra.push(el('span', 'seance-duree', M().dureeEnMinutes(r.duree_min)));
-        if (!r.incomplet && r.records) extra.push(el('span', 'seance-records', nombreFr(r.records) + ' record' + (r.records > 1 ? 's' : '')));
-        if (extra.length) {
-          var metas = el('div', 'seance-metas');
-          if (meta) metas.appendChild(el('div', 'seance-meta', meta));
-          var suite = el('div', 'seance-extra');
-          extra.forEach(function (n) { suite.appendChild(n); });
-          metas.appendChild(suite);
-          carte.appendChild(metas);
-        } else if (meta) {
-          carte.appendChild(el('div', 'seance-meta', meta));
-        }
+        if (meta) carte.appendChild(el('div', 'seance-meta', meta));
         // Une sortie garde sa carte évidée : durée et distance, pas d'aperçu.
         if (!r.estSortie) rendreApercu(carte, r.apercu);
         carte.addEventListener('click', function () { surChoix(r.id); });
@@ -1995,6 +1985,7 @@
   function blocMois(v) {
     var bloc = coquilleBloc(v.titre, '', false);
     bloc.classList.add('neuf');
+    bloc.setAttribute('data-bloc', 'mois');
     var bouts = [];
     // 98 (BILANS-V1) — jamais le nombre de séances : le mois dit ses tonnes ; il s'ouvre sur la story du mois.
     // 119 (F8), révisé le 12/12/2026 (BILANS-V2 delta §3) — UN MOIS SANS TONNES N'EST PAS UN MOIS SANS SÉRIE : au poids du corps (tractions,
@@ -9958,6 +9949,46 @@
     return barre;
   }
 
+  // Navigation PR 2 — le graphique de « Mes chiffres · privé » : des barres par semaine (`v.barres[i].part`, 0 à 1), le chiffre de la semaine en
+  // cours au-dessus, la bascule Durée | Volume dessous. `v` vient de `Profil.vueDesChiffres` ; rien ne se calcule ici. Sans semaine non vide,
+  // une phrase à la place des barres. Chaque barre porte son chiffre en `title` / `aria-label` (lisible sans la voir).
+  function graphiqueDesChiffres(v) {
+    var bloc = el('div', 'p-graphique');
+    bloc.setAttribute('data-mode', v.mode);
+    var tete = el('div', 'p-gr-valeur');
+    tete.appendChild(el('b', '', v.valeur));
+    tete.appendChild(doc.createTextNode(' ' + v.legende));
+    bloc.appendChild(tete);
+    if (v.vide) {
+      bloc.appendChild(el('p', 'p-gr-vide', 'Rien à montrer pour l’instant : le graphique se remplit avec tes séances.'));
+    } else {
+      var barres = el('div', 'p-gr-barres');
+      barres.setAttribute('role', 'img');
+      barres.setAttribute('aria-label', v.legende);
+      var etiquettes = el('div', 'p-gr-etiquettes');
+      v.barres.forEach(function (b) {
+        var i = el('i', 'p-gr-barre' + (b.part > 0 ? '' : ' nulle'));
+        i.style.height = Math.max(b.part > 0 ? 4 : 1, Math.round(b.part * 100)) + '%';
+        i.title = b.texte;
+        barres.appendChild(i);
+        etiquettes.appendChild(el('span', '', b.etiquette));
+      });
+      bloc.appendChild(barres);
+      bloc.appendChild(etiquettes);
+    }
+    var seg = el('div', 'p-seg deux');
+    v.boutons.forEach(function (x) {
+      var b = el('button', x.cle === v.mode ? 'on' : '', x.libelle);
+      b.type = 'button';
+      b.dataset.cle = x.cle;
+      b.setAttribute('aria-pressed', x.cle === v.mode ? 'true' : 'false');
+      b.addEventListener('click', function () { if (v.surMode) v.surMode(x.cle); });
+      seg.appendChild(b);
+    });
+    bloc.appendChild(seg);
+    return bloc;
+  }
+
   // Navigation PR 2 — la feuille « Ce que voient les autres » (lecture seule) : un bloc par cercle, étiqueté « Visible par … », puis ce qui reste
   // PRIVÉ. `vue` : `Profil.apercuDeMonProfil`.
   function rendreFeuilleVoirComme(cible, vue) {
@@ -10113,6 +10144,8 @@
       tm.appendChild(doc.createTextNode('MES CHIFFRES'));
       tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
       mc.appendChild(tm);
+      // Navigation PR 2 — le graphique Durée / Volume, en tête du bloc (`vue.graphique`, mots de `Profil.vueDesChiffres`).
+      if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique));
       var grille = el('div', 'p-mc-grille');
       vue.mesChiffres.forEach(function (t) {
         var b = el('button', 'p-mc-tuile');

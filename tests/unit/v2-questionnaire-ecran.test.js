@@ -55,7 +55,7 @@ function bac(options) {
     seance: o.seance || null,
     voileOuvert: o.voile || null,
     // 70 — la feuille d'un lien de récupération tient le questionnaire derrière elle (`o.recuperation`).
-    recuperation: o.recuperation || null, noteProfil: null, refusProfil: null,
+    recuperation: o.recuperation || null, ecranCourant: null, invitation: null, noteProfil: null, refusProfil: null,
     modeModifier: !!o.ranger,
     vues: { detail: Object.assign({}, vue, o.detailVisible ? { hidden: false } : {}), routine: vue, seance: vue, questionnaire: vue,
             saisie: { hidden: false } },

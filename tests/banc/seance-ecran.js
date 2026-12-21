@@ -11547,6 +11547,9 @@ const SETS_IMPORTES = [
       .map((b) => b.getAttribute('data-nom')));
     ok('[163] DISCRIMINANT — depuis la liste, « + Ajouter un élastique » ajoute Vert et revient à la liste',
       JSON.stringify(choixApres) === '["Noir","Rouge","Vert"]', JSON.stringify(choixApres));
+    // Écrire le profil ne change pas d’écran : la séance reste derrière la feuille (avant : le Profil s’affichait).
+    ok('[163] DISCRIMINANT — pendant l’ajout, la séance reste à l’écran derrière la feuille',
+      await page.evaluate(() => { const c = document.querySelector('.ligne-serie .el-case'); return !!c && c.offsetParent !== null; }), '');
     await bouton('Annuler');
     await abandonner();
 

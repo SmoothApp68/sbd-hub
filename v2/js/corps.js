@@ -17,15 +17,20 @@
 
   var VALEUR_MIN = 5, VALEUR_MAX = 250;
 
-  // Les sept zones (décision 72 : « 7 valeurs »). Bras, cuisse et mollet se mesurent des DEUX côtés (décision 62).
+  // Les dix zones, comme Hevy (décision 72 : 7 valeurs ; 20/12/2026 : + cou, avant-bras, abdomen). Bras, avant-bras, cuisse et mollet se
+  // mesurent des DEUX côtés (décision 62). L'abdomen (autour du nombril) n'est pas le tour de taille. UNE seule table : le champ de la
+  // feuille, la courbe, le bilan et la silhouette la lisent ; la base (v2_166) en reprend les clés dans ses CHECK.
   var ZONES = [
-    { cle: 'taille',   libelle: 'Tour de taille', deuxCotes: false },
-    { cle: 'poitrine', libelle: 'Poitrine',       deuxCotes: false },
-    { cle: 'epaules',  libelle: 'Épaules',        deuxCotes: false },
-    { cle: 'hanches',  libelle: 'Hanches',        deuxCotes: false },
-    { cle: 'bras',     libelle: 'Bras',           deuxCotes: true },
-    { cle: 'cuisse',   libelle: 'Cuisse',         deuxCotes: true },
-    { cle: 'mollet',   libelle: 'Mollet',         deuxCotes: true }
+    { cle: 'taille',     libelle: 'Tour de taille', deuxCotes: false },
+    { cle: 'abdomen',    libelle: 'Abdomen',        deuxCotes: false },
+    { cle: 'poitrine',   libelle: 'Poitrine',       deuxCotes: false },
+    { cle: 'epaules',    libelle: 'Épaules',        deuxCotes: false },
+    { cle: 'cou',        libelle: 'Cou',            deuxCotes: false },
+    { cle: 'hanches',    libelle: 'Hanches',        deuxCotes: false },
+    { cle: 'bras',       libelle: 'Bras',           deuxCotes: true },
+    { cle: 'avant_bras', libelle: 'Avant-bras',     deuxCotes: true },
+    { cle: 'cuisse',     libelle: 'Cuisse',         deuxCotes: true },
+    { cle: 'mollet',     libelle: 'Mollet',         deuxCotes: true }
   ];
   var COTES = ['gauche', 'droit'];
 

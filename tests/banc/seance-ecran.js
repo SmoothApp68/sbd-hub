@@ -30450,7 +30450,11 @@ const SETS_IMPORTES = [
     // 218/220 — LE BONHOMME DES MUSCLES, en haut de « Volume par muscle » : une séance d'hier (4 séries de développé, 2 de latérales, 3 de squat) ; le dessin lit
     // la somme des sept jours ; à 380 et à 360 px rien ne déborde et la bulle reste dans l'écran ; le sexe est gardé sur l'appareil.
     {
-      const hier = ilYa(86400000, t188).toISOString(), idH = 'eq188-bonhomme';
+      // « Hier » est lu dans la semaine que la carte affiche (lundi → dimanche) : un lundi (ou la frontière dimanche → lundi de
+      // la nuit, qui passe minuit pendant le banc), hier tombe dans la semaine d'avant et la carte, juste, ne le porte pas. La
+      // séance est donc datée « hier » sauf avant le lundi de la semaine en cours : alors, une heure après son début.
+      const lundi188 = new Date(t188); lundi188.setHours(0, 0, 0, 0); lundi188.setDate(lundi188.getDate() - ((lundi188.getDay() + 6) % 7));
+      const hier = new Date(Math.min(Math.max(ilYa(86400000, t188).getTime(), lundi188.getTime() + 3600000), t188 - 60000)).toISOString(), idH = 'eq188-bonhomme';
       base.sessions.push({ id: idH, user_id: 'u-banc', titre: 'EQ188 — bonhomme', debut: hier, fin: finDe(hier, t188).toISOString(),
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq188', source: 'app', created_at: hier, gestes: [] });
       let rangH = 0;

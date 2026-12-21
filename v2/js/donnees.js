@@ -1325,6 +1325,8 @@
     var r = await client().rpc('social_activite_vue');
     if (r.error) throw r.error;
   }
+  // v2_166 — Découvrir : les séances récentes des profils publics que je ne suis pas encore (la base borne tout : 30 jours, 50 lignes).
+  async function socialDecouvrir() { return (await rpc('social_decouvrir')) || []; }
   // v2_165 — les invitations à jeton : un lien à usage unique, 7 jours, révocable. La base borne (5 en attente, 20 par jour).
   async function invitationCreer() {
     var r = await client().rpc('invitation_creer');
@@ -1341,8 +1343,9 @@
     return l.length ? { pseudo: l[0].pseudo, valide: !!l[0].valide } : null;
   }
   // Utiliser le lien = demander à suivre l'invitant ; rend le statut (`accepte` | `demande`), `null` si le lien n'est plus bon.
-  async function invitationUtiliser(jeton) {
-    var r = await client().rpc('invitation_utiliser', { p_code: jeton });
+  // `choix` : « mutuel » (l'invitant te suit aussi, une fois qu'il a confirmé) ou « suivre » (seulement toi).
+  async function invitationUtiliser(jeton, choix) {
+    var r = await client().rpc('invitation_utiliser', { p_code: jeton, p_choix: choix === 'mutuel' ? 'mutuel' : 'suivre' });
     if (r.error) throw r.error;
     return r.data || null;
   }
@@ -1648,7 +1651,7 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialActiviteVue: socialActiviteVue,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, urlsPhotos: urlsPhotos,

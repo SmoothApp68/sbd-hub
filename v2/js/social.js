@@ -155,10 +155,11 @@
   // Ce qui s'est passé autour de moi, dit en une ligne : jamais un compte, jamais « tu n'as pas fait de séance » (aucune ligne
   // d'assiduité). La base rend les lignes (`social_activite`) ; ici seulement les mots. Une demande se répond (Accepter / Refuser),
   // le reste s'ouvre sur la séance concernée quand il y en a une.
-  var GENRES_D_ACTIVITE = ['demande', 'demande_lien', 'abonne', 'reaction', 'commentaire', 'reponse'];
+  var GENRES_D_ACTIVITE = ['demande', 'demande_lien', 'demande_lien_mutuel', 'abonne', 'reaction', 'commentaire', 'reponse'];
   function phraseDActivite(l) {
     var seance = l.titre ? ' ' + l.titre : '';
     switch (l.genre) {
+      case 'demande_lien_mutuel': return 's\u2019est inscrit avec ton lien, veut te suivre et que tu le suives';
       case 'demande_lien': return 's\u2019est inscrit avec ton lien et veut te suivre';
       case 'demande': return 'veut te suivre';
       case 'abonne': return 'te suit maintenant';
@@ -174,7 +175,7 @@
     var lignes = (brut || []).filter(function (l) { return l && GENRES_D_ACTIVITE.indexOf(l.genre) >= 0 && l.pseudo; })
       .map(function (l) {
         return { genre: l.genre, user_id: l.user_id, pseudo: l.pseudo, session_id: l.session_id || null, quand: l.quand,
-          nonLu: !!l.non_lu, phrase: phraseDActivite(l), demande: l.genre === 'demande' || l.genre === 'demande_lien' };
+          nonLu: !!l.non_lu, phrase: phraseDActivite(l), demande: l.genre === 'demande' || l.genre === 'demande_lien' || l.genre === 'demande_lien_mutuel' };
       });
     return { lignes: lignes, nonLues: lignes.filter(function (l) { return l.nonLu; }).length };
   }

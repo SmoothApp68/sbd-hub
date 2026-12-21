@@ -12727,7 +12727,33 @@
       cible.appendChild(l);
     });
   }
-  // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et deux gestes. Rien n'est écrit avant « Le suivre ».
+  // DÉCOUVRIR (v2_166) : les séances récentes des profils publics. Un résumé seulement : pseudo, titre, légende, « N exercices · X min ».
+  // Jamais de tonnage, de record, de niveau, de série ni d'abonnés : c'est la base qui ne les rend pas.
+  function rendreDecouvrir(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    if (vue.etat === 'charge' || vue.etat === 'erreur') { etatSocial(cible, vue); return; }
+    if (!(vue.cartes || []).length) { cible.appendChild(el('p', 's-gris s-note', 'Pas encore de séance publique à découvrir.')); return; }
+    vue.cartes.forEach(function (c) {
+      var carte = el('div', 's-carte s-decouvrir');
+      var tete = el('div', 's-ligne');
+      tete.appendChild(blasonSocial(c.couleur, 30));
+      var t = el('div', 's-t');
+      var nom = el('b', 's-lien', c.pseudo);
+      if (c.surProfil) nom.addEventListener('click', c.surProfil);
+      t.appendChild(nom);
+      t.appendChild(el('small', 's-gris', c.quand));
+      tete.appendChild(t);
+      if (c.suivi) tete.appendChild(el('span', 's-gris s-note', c.suivi));
+      else tete.appendChild(boutonSocial('Suivre', 's-b1', c.surSuivre));
+      carte.appendChild(tete);
+      carte.appendChild(el('b', 's-titre-seance', c.titre));
+      if (c.legende) carte.appendChild(el('p', 's-legende', c.legende));
+      if (c.resume) carte.appendChild(el('small', 's-gris', c.resume));
+      cible.appendChild(carte);
+    });
+  }
+  // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et trois gestes. Rien n'est écrit avant d'avoir choisi.
   function rendreInvitation(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -12743,8 +12769,9 @@
       carte.appendChild(boutonSocial('Ouvrir le fil', 's-b2', vue.surOuvrirLeFil, 'social-invitation-fil'));
     } else {
       carte.appendChild(el('b', null, vue.pseudo + ' t’invite sur Trainbase'));
-      carte.appendChild(el('p', 's-gris s-note', 'En le suivant, tu verras ses séances dans ton fil. Il confirme d’un tap si son compte est privé.'));
-      carte.appendChild(boutonSocial('Le suivre', 's-b1', vue.surSuivre, 'social-invitation-suivre'));
+      carte.appendChild(el('p', 's-gris s-note', 'Tu choisis : vous vous suivez tous les deux (il confirme d’un tap), ou tu le suis seulement.'));
+      carte.appendChild(boutonSocial('Mutuel', 's-b1', vue.surMutuel, 'social-invitation-mutuel'));
+      carte.appendChild(boutonSocial('Seulement suivre', 's-b2', vue.surSuivre, 'social-invitation-suivre'));
       carte.appendChild(boutonSocial('Plus tard', 's-b2', vue.surPlusTard, 'social-invitation-plus-tard'));
     }
     if (vue.erreur) carte.appendChild(el('p', 's-gris s-note s-erreur', vue.erreur));
@@ -13154,7 +13181,7 @@
     // 64B — le jeu (JEU-V1 §9).
     rendreJeuAccueil: rendreJeuAccueil,
     // 87 — le social, étage 1.
-    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreInvitation: rendreInvitation,
+    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
     rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,

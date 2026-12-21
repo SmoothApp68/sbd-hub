@@ -3011,7 +3011,7 @@
   function oublierSocial() {
     social = { liens: null, liensBruts: null, liensN: 0, fil: null, filN: 0, medailles: {}, ami: null, recherche: '',
                resultats: null, jeton: social.jeton + 1, confirmes: [], horloge: social.horloge, refus: null, aRafraichir: null };
-    activite = null; invitation = null; messageInvitation = null; dernierJetonCree = null; majPointActivite(0);
+    activite = null; decouvrir = null; invitation = null; messageInvitation = null; dernierJetonCree = null; majPointActivite(0);
     scoresPublies = null; poidsRondPublie = undefined; baseExigeLaCharge = false; scoresGuildePublies = null; scoresGuildeConnus = null;
     jetonEntreAmis++;
     majBadgeSocial();
@@ -3161,6 +3161,7 @@
     if (ecranCourant === 'fil') dessinerFil();
     else if (ecranCourant === 'amis') dessinerAmis();
     else if (ecranCourant === 'activite') dessinerActivite();
+    else if (ecranCourant === 'decouvrir') dessinerDecouvrir();
     else if (ecranCourant === 'ami') dessinerAmi();
     else if (ecranCourant === 'guilde') dessinerGuilde();
   }
@@ -3392,6 +3393,39 @@
     if (ecranCourant === 'amis') dessinerAmis();
   }
 
+  // Découvrir : un résumé par séance publique, rien d'autre ; « Suivre » passe par le même geste que la recherche.
+  var decouvrir = null;
+  function vueDecouvrir() {
+    if (!decouvrir || decouvrir.etat !== 'ok') return { etat: decouvrir ? decouvrir.etat : 'charge', message: decouvrir && decouvrir.message };
+    var maintenant = new Date();
+    return { etat: 'ok', cartes: decouvrir.lignes.map(function (x) {
+      var n = x.nb_exercices, d = x.duree_min;
+      var resume = [n ? n + (n > 1 ? ' exercices' : ' exercice') : null, typeof d === 'number' ? Modele.dureeEnMinutes(d) : null].filter(Boolean).join(' · ');
+      return { pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), quand: Modele.quand(x.debut, maintenant),
+        titre: x.titre || 'Séance', legende: x.legende || '', resume: resume,
+        suivi: decouvrir.suivis[x.user_id] || null,
+        surProfil: function () { allerAmi(x.pseudo); },
+        surSuivre: function () {
+          decouvrir.suivis[x.user_id] = 'Tu le suis';
+          poserGesteSocial({ geste: Social.GESTES.SABONNER, autre: x.user_id, pseudo: x.pseudo, prive: false, niveau: null });
+          dessinerDecouvrir();
+        } };
+    }) };
+  }
+  function dessinerDecouvrir() {
+    if (ecranCourant !== 'decouvrir') return;
+    Rendu.rendreDecouvrir($('social-decouvrir'), vueDecouvrir());
+  }
+  async function rendreDecouvrir() {
+    montrer('decouvrir', Routeur.DECOUVRIR);
+    ouvrirEcranSocial(false);
+    decouvrir = { etat: 'charge', lignes: [], suivis: {} };
+    dessinerDecouvrir();
+    try { decouvrir = { etat: 'ok', lignes: await Donnees.socialDecouvrir(), suivis: {} }; }
+    catch (e) { decouvrir = { etat: 'erreur', lignes: [], suivis: {}, message: erreurSociale(e, 'Découvrir') }; }
+    dessinerDecouvrir();
+  }
+
   // Quitter la page d'invitation : le questionnaire s'il est dû (un compte neuf), sinon le fil.
   function sortirDeLInvitation() {
     oublierInvitationEnAttente();
@@ -3406,20 +3440,23 @@
       return { etat: invitation ? invitation.etat : 'charge', message: invitation && invitation.message };
     }
     var ouvrir = sortirDeLInvitation;
-    return { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, fait: invitation.fait || null, erreur: invitation.erreur || null,
+    var base = { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, fait: invitation.fait || null, erreur: invitation.erreur || null,
       surOuvrirLeFil: ouvrir, surPlusTard: ouvrir,
-      surSuivre: async function () {
+      surMutuel: function () { return utiliserLInvitation('mutuel'); },
+      surSuivre: function () { return utiliserLInvitation('suivre'); } };
+    async function utiliserLInvitation(choix) {
         try {
-          var st = await Donnees.invitationUtiliser(invitation.jeton);
+          var st = await Donnees.invitationUtiliser(invitation.jeton, choix);
           oublierInvitationEnAttente();
           invitation.fait = st === 'accepte'
             ? { titre: 'Tu suis ' + invitation.pseudo, texte: 'Ses séances apparaissent dans ton fil.' }
             : st === 'demande'
-              ? { titre: 'Demande envoyée', texte: invitation.pseudo + ' confirme d’un tap : tu le verras dans ton fil.' }
+              ? { titre: 'Demande envoyée', texte: invitation.pseudo + ' confirme d’un tap' + (choix === 'mutuel' ? ' ; vous vous suivrez alors tous les deux.' : ' : tu le verras dans ton fil.') }
               : { titre: 'Ce lien ne marche plus', texte: 'Il a déjà servi ou il a expiré. Demande-en un autre.' };
         } catch (e) { invitation.erreur = erreurSociale(e, 'l’invitation'); }
         dessinerInvitation();
-      } };
+    }
+    return base;
   }
   function dessinerInvitation() {
     if (ecranCourant !== 'invitation') return;
@@ -23389,6 +23426,7 @@
     if (cible.vue === Routeur.FIL) return rendreFil();
     if (cible.vue === Routeur.AMIS) return rendreAmis();
     if (cible.vue === Routeur.ACTIVITE) return rendreActivite();
+    if (cible.vue === Routeur.DECOUVRIR) return rendreDecouvrir();
     if (cible.vue === Routeur.INVITATION) return rendreInvitation(cible.params.jeton);
     if (cible.vue === Routeur.GUILDE) return rendreGuilde();
     if (cible.vue === Routeur.AMI) return rendreAmi(cible.params.pseudo, cible.params);
@@ -23456,7 +23494,7 @@
       // 64B — le jeu : l'onglet et ses trois sous-vues.
       jeu: $('vue-jeu'), muscles: $('vue-muscles'), succes: $('vue-succes'), deblocages: $('vue-deblocages'),
       // 87 — le social : le fil, trouver des amis, le profil d'une personne.
-      fil: $('vue-fil'), amis: $('vue-amis'), ami: $('vue-ami'), activite: $('vue-activite'), invitation: $('vue-invitation'),
+      fil: $('vue-fil'), amis: $('vue-amis'), ami: $('vue-ami'), activite: $('vue-activite'), decouvrir: $('vue-decouvrir'), invitation: $('vue-invitation'),
       // 90 — la guilde.
       guilde: $('vue-guilde'),
       // 91 — le groupe de séance, plein écran, sans route.
@@ -23587,6 +23625,7 @@
     Array.prototype.forEach.call(doc.querySelectorAll('.s-onglet'), function (b) {
       b.addEventListener('click', function () {
         if (b.getAttribute('data-social') === 'guilde') { allerA(Routeur.GUILDE, {}); return rendreGuilde(); }
+        if (b.getAttribute('data-social') === 'decouvrir') { allerA(Routeur.DECOUVRIR, {}); return rendreDecouvrir(); }
         allerA(Routeur.FIL, {}); rendreFil();
       });
     });

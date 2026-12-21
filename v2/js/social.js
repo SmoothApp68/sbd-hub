@@ -530,17 +530,19 @@
     return j === 0 ? 'dernier jour' : 'encore ' + j + ' jour' + (j > 1 ? 's' : '');
   }
 
-  // La progression du mois (`guilde_progression`) : la part des exercices avec au moins un record sans dépasser la
-  // charge proposée. Un score, sans vainqueur ni rouge ; sans exercice compté, en bas, sans score.
-  function progressionRangee(lignes) {
-    var part = function (x) { return x.exercices > 0 ? x.exercices_record / x.exercices : -1; };
-    return (lignes || []).filter(Boolean).map(function (x) {
-      return { pseudo: x.pseudo, moi: !!x.moi, exercices: Number(x.exercices) || 0, exercices_record: Number(x.exercices_record) || 0 };
-    }).sort(function (a, b) {
-      return (part(b) - part(a)) || (b.exercices - a.exercices) || String(a.pseudo).localeCompare(String(b.pseudo));
-    }).map(function (x, i) {
-      return { rang: i + 1, pseudo: x.pseudo, moi: x.moi, texte: x.exercices > 0 ? x.exercices_record + ' sur ' + x.exercices : '—' };
+  // « Ensemble ce mois-ci » (`guilde_progression`, la même lecture qu'avant) : le bilan COLLECTIF du mois, sans ordre, sans
+  // rang ni vainqueur. Les exercices du mois avec au moins un record (sans dépasser la charge proposée par le coach) sur ceux
+  // qui comptent, additionnés sur la guilde ; ma part dite à côté, jamais comparée à celle d'un autre. Sans exercice compté
+  // (personne n'a encore 2 séances d'un exercice ce mois-ci) : null, l'écran dit qu'il n'y a rien à compter.
+  function ensembleDuMois(lignes) {
+    var l = (lignes || []).filter(Boolean).map(function (x) {
+      return { moi: !!x.moi, exercices: Number(x.exercices) || 0, record: Number(x.exercices_record) || 0 };
     });
+    var sur = l.reduce(function (n, x) { return n + x.exercices; }, 0);
+    if (sur <= 0) return null;
+    var moi = l.filter(function (x) { return x.moi; })[0];
+    return { record: l.reduce(function (n, x) { return n + x.record; }, 0), sur: sur,
+      maPart: moi && moi.exercices > 0 ? { record: moi.record, sur: moi.exercices } : null };
   }
 
   // Ce que je publie (`guilde_scores`) — seulement ce qui a changé depuis la dernière publication.
@@ -1249,7 +1251,7 @@
     suisAbonne: suisAbonne,
     jaugeDuDefi: jaugeDuDefi, recordsDeLaSemaine: recordsDeLaSemaine,
     joursRestants: joursRestants,
-    progressionRangee: progressionRangee,
+    ensembleDuMois: ensembleDuMois,
     scoresGuildeChanges: scoresGuildeChanges,
     // 91 — le groupe de séance
     GROUPE_MAX: GROUPE_MAX,

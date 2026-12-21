@@ -12385,16 +12385,6 @@
     });
     return p;
   }
-  function rangsProgression(parent, lignes) {
-    lignes.forEach(function (x) {
-      var r = el('div', 's-rang' + (x.moi ? ' s-moi' : ''));
-      r.setAttribute('data-pseudo', x.pseudo);
-      r.appendChild(el('span', 's-n', String(x.rang)));
-      r.appendChild(el('span', 's-t', x.pseudo));
-      r.appendChild(el('span', 's-sc', x.texte));
-      parent.appendChild(r);
-    });
-  }
   // ⚠️ 121 (audit du 16/10/2026, 05 #19) — UN NOM EN COURS DE SAISIE SURVIT À UN NOUVEAU RENDU. L'écran se redessine quand
   // une lecture revient (après un refus, « Ce nom est déjà pris. », il se relit) : le champ était recréé vide, et ce
   // qu'on venait de taper partait — au banc `guilde`, sous charge, « Créer » partait sans nom (« Le nom fait de 3 à 24
@@ -12513,13 +12503,23 @@
         cible.appendChild(s);
       }
     }
-    if (vue.progression) {
-      var pr = el('div', 's-progression-guilde');
-      pr.appendChild(el('p', 's-titre-s', vue.titreProgression));
-      if (vue.explicationProgression) pr.appendChild(el('p', 's-gris s-cache', vue.explicationProgression));
-      rangsProgression(pr, vue.progression);
-      if (!vue.progression.length) pr.appendChild(el('p', 's-gris s-cache', 'Rien de publié ce mois-ci pour l’instant.'));
-      cible.appendChild(pr);
+    if (vue.ensemble) {
+      var en = el('div', 's-ensemble-guilde');
+      en.appendChild(el('p', 's-titre-s', vue.titreEnsemble));
+      if (vue.ensemble.vide) {
+        en.appendChild(el('p', 's-gris s-cache', 'Rien à compter ce mois-ci pour l’instant.'));
+      } else {
+        var gros = el('div', 's-ensemble-chiffre');
+        gros.appendChild(el('b', null, String(vue.ensemble.record)));
+        gros.appendChild(el('span', null, ' exercice' + (vue.ensemble.record > 1 ? 's' : '') + ' avec record, sur ' + vue.ensemble.sur));
+        en.appendChild(gros);
+        if (vue.ensemble.maPart) {
+          en.appendChild(el('p', 's-ensemble-part', 'Ta part : ' + vue.ensemble.maPart.record + ' exercice' +
+            (vue.ensemble.maPart.record > 1 ? 's' : '') + ' sur ' + vue.ensemble.maPart.sur + '.'));
+        }
+        en.appendChild(el('p', 's-gris s-cache', vue.ensemble.explication));
+      }
+      cible.appendChild(en);
     }
     if (vue.chargementFil) cible.appendChild(el('p', 's-gris s-note', 'Chargement…'));
     if (vue.fil) {

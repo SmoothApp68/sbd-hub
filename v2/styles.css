@@ -3864,3 +3864,5 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-gestes{display:flex;gap:6px;flex:none}
 .s-invitation{display:grid;gap:10px;padding:16px 0}
 .s-lien-invit{display:grid;gap:8px}
+
+.s-ensemble-chiffre{display:flex;align-items:baseline;gap:6px;margin:6px 0}.s-ensemble-chiffre b{font-size:28px}.s-ensemble-part{margin:4px 0;font-weight:600}

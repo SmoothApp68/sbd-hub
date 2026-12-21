@@ -3897,7 +3897,7 @@
   // seuls les nombres partent. Pas de messagerie : des réactions. Le coach et les bilans ne lisent rien d'ici.
   var ONGLETS_GUILDE = [
     { cle: 'semaine', libelle: 'Semaine' }, { cle: 'fil', libelle: 'Fil' },
-    { cle: 'progression', libelle: 'Progression' }, { cle: 'membres', libelle: 'Membres' }
+    { cle: 'ensemble', libelle: 'Ce mois-ci' }, { cle: 'membres', libelle: 'Membres' }
   ];
   // MES NOMBRES DE GUILDE, publiés seulement s'ils ont changé depuis l'ouverture de l'app (et seulement membre).
   var scoresGuildePublies = null;
@@ -4053,17 +4053,12 @@
       } };
     });
     var maintenant = new Date();
-    var progression = Social.progressionRangee(o.progression).map(function (x) {
-      return { rang: x.rang, pseudo: x.moi ? 'toi' : x.pseudo, moi: x.moi, texte: x.texte };
-    });
-    v.titreProgression = 'Progression ' + (/^[aeiouéè]/i.test(Modele.MOIS_LONGS[maintenant.getMonth()]) ? 'd’' : 'de ') +
-      Modele.MOIS_LONGS[maintenant.getMonth()];
+    var ensemble = Social.ensembleDuMois(o.progression);
     if (g.onglet === 'semaine') {
       var s = o.semaine;
       var j = Social.jaugeDuDefi(s, moi.membres);
       v.defi = j ? { titre: j.titre, quand: Social.joursRestants(maintenant), part: j.part, phrase: j.phrase } : null;
       v.cetteSemaine = s ? { seances: String(s.seances), records: String(Social.recordsDeLaSemaine(s)), tonnes: tonnesSociales(s.tonnage_kg) } : null;
-      v.progression = progression;
       // Le défi est FIGÉ une fois la semaine lancée (un membre y a terminé une séance) : la base le refuserait.
       if (moi.admin && Social.defiModifiable(s)) {
         v.choixDefi = Social.DEFIS.filter(function (d) { return !d.retire || (s && s.defi === d.cle); }).map(function (d) {
@@ -4092,10 +4087,11 @@
               poserGesteSocial({ geste: l.j_ai_reagi ? G.RETIRER_REACTION : G.REAGIR, session: l.session_id, pseudo: l.pseudo });
             } };
         }) };
-    } else if (g.onglet === 'progression') {
-      v.progression = progression;
-      v.explicationProgression = 'La part de tes exercices du mois avec au moins un record, sans dépasser la charge ' +
-        'proposée par le coach. Un exercice compte à partir de 2 séances dans le mois. Remise à zéro le 1er.';
+    } else if (g.onglet === 'ensemble') {
+      v.ensemble = ensemble ? { record: ensemble.record, sur: ensemble.sur, maPart: ensemble.maPart,
+        explication: 'Les exercices du mois avec au moins un record, sans dépasser la charge proposée par le coach. ' +
+          'Un exercice compte à partir de 2 séances dans le mois. Remise à zéro le 1er. Pas d’ordre entre vous.' } : { vide: true };
+      v.titreEnsemble = 'Ensemble en ' + Modele.MOIS_LONGS[maintenant.getMonth()];
     } else {
       var titres = Rendu.JEU_TITRES;
       var monRang = (membres.filter(function (m) { return m.moi; })[0] || {}).rang || Social.RANG_PAR_DEFAUT;

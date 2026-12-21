@@ -79,7 +79,7 @@ describe('« Social » : un libellé constant', () => {
     expect(bloc).toContain('aria-label="Trouver des amis"');
     expect(bloc).toContain('<circle');                       // la loupe, plus le « ＋ »
     expect(bloc).not.toContain('＋');
-    expect(Array.from(bloc.matchAll(/data-social="(\w+)"/g)).map((x) => x[1])).toEqual(['fil', 'decouvrir', 'guilde']);
+    expect(Array.from(bloc.matchAll(/data-social="(\w+)"/g)).map((x) => x[1])).toEqual(id === 'vue-fil' ? ['fil', 'decouvrir', 'guilde'] : ['fil', 'guilde']);
     expect(bloc).not.toContain('Jeu &amp; amis');
   });
 

@@ -535,3 +535,7 @@ Seulement les jetons, aucune structure : les chiffres en Condensed, `--donnees` 
 ## Delta du 19/12/2026 — le défi « séances prévues » n'est plus offert (revue de l'app, P1-6)
 
 « Chacun fait ses séances prévues » compte ce qui manque au plan : c'est l'assiduité, que le CADRAGE §3.1 bis écarte (« une seule définition, jamais “séances prévues” »). `Social.DEFIS` le marque `retire` : l'admin ne le trouve plus parmi les choix (il reste affiché s'il est celui de la semaine en cours, la base garde le type `seances` dans `guilde_defis_type`). Les trois autres défis ne changent pas ; `scoresPourLeDefi` ne publie plus l'assiduité que pour une semaine qui porte déjà ce défi. Retirer aussi le type en base serait une migration (à décider, Claude.ai).
+
+## Delta du 21/12/2026 — « Ensemble ce mois-ci » remplace le classement mensuel de la guilde
+
+Le sous-onglet « Progression » de la guilde (le mois, un rang par membre) devient « Ce mois-ci » : UN bilan collectif, `Social.ensembleDuMois` (les exercices du mois avec au moins un record, sans dépasser la charge proposée, additionnés sur la guilde, « N exercices avec record, sur M »), et ma part dite à côté (« Ta part : 7 exercices sur 10. »), jamais comparée à celle d'un autre. Aucun rang, aucun ordre, aucun nom de membre. Même lecture qu'avant (`guilde_progression`), aucune migration ; la carte « Semaine » ne porte plus la liste des rangs. Décision du 20/12/2026 (maquette v19 validée) ; les « notes du crew » restent à décider (table en base).

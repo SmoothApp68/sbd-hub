@@ -137,13 +137,16 @@ describe('90 — social.js : les règles de la guilde', () => {
     expect(Social.joursRestants(new Date(2026, 9, 18))).toBe('dernier jour');
   });
 
-  test('la progression : la part, sans vainqueur ; à part égale, le plus d’exercices ; sans exercice, en bas, « — »', () => {
-    const p = Social.progressionRangee([
+  test('Ensemble ce mois-ci : un bilan collectif, sans ordre ni rang ; ma part à côté ; rien à compter = null', () => {
+    const e = Social.ensembleDuMois([
       { pseudo: 'aurel', moi: true, exercices: 10, exercices_record: 7 },
       { pseudo: 'lea', moi: false, exercices: 6, exercices_record: 5 },
-      { pseudo: 'jordan', moi: false, exercices: 0, exercices_record: 0 },
-      { pseudo: 'alexis', moi: false, exercices: 4, exercices_record: 1 }]);
-    expect(p.map((x) => [x.pseudo, x.texte])).toEqual([['lea', '5 sur 6'], ['aurel', '7 sur 10'], ['alexis', '1 sur 4'], ['jordan', '—']]);
+      { pseudo: 'jordan', moi: false, exercices: 0, exercices_record: 0 }]);
+    expect(e).toEqual({ record: 12, sur: 16, maPart: { record: 7, sur: 10 } });
+    expect(Social.ensembleDuMois([{ pseudo: 'jordan', moi: false, exercices: 0, exercices_record: 0 }])).toBeNull();
+    expect(Social.ensembleDuMois([])).toBeNull();
+    expect(Social.ensembleDuMois([{ pseudo: 'x', moi: false, exercices: 4, exercices_record: 1 }]).maPart).toBeNull();
+    expect(Social.progressionRangee).toBeUndefined();
   });
 
   test('la route « /jeu/guilde » : un sous-onglet social, ouvert jeu éteint', () => {

@@ -20551,8 +20551,7 @@ const SETS_IMPORTES = [
         defi: t('.s-defi-titre'), phrase: t('.s-defi-phrase'), choixDefi: Array.from(r.querySelectorAll('.s-choix-defi button'))
           .map((b) => b.getAttribute('data-defi') + (b.getAttribute('data-n') ? ':' + b.getAttribute('data-n') : '')),
         semaine: [t('.s-g-seances'), t('.s-g-records'), t('.s-g-tonnes')],
-        progression: Array.from(r.querySelectorAll('.s-progression-guilde .s-rang')).map((x) => x.querySelector('.s-t').textContent + ' ' +
-          x.querySelector('.s-sc').textContent),
+        ensemble: { chiffre: t('.s-ensemble-chiffre'), part: t('.s-ensemble-part'), rangs: r.querySelectorAll('.s-ensemble-guilde .s-rang').length },
         cartes: Array.from(r.querySelectorAll('.s-fil-guilde .s-carte')).map((x) => x.getAttribute('data-session')),
         // 121 (D5, 05 #11) — les cartes qui offrent « Voir la séance ».
         voir: Array.from(r.querySelectorAll('.s-fil-guilde .s-carte')).filter((x) => !!x.querySelector('.s-voir'))
@@ -20591,7 +20590,7 @@ const SETS_IMPORTES = [
     const G = fauxSocial.guildeDe('u-banc');
     ok('[guilde] créée : le nom tel que tapé, la couleur choisie, « 1 membre », moi administrateur ; les quatre onglets',
       a2.nom === 'LES FERS DU MARDÍ' && a2.membres === '1 membre' && !!G && S.guildes[0].couleur === '#8fb08a' &&
-        S.guildes[0].admin === 'u-banc' && JSON.stringify(a2.onglets) === JSON.stringify(['Semaine', 'Fil', 'Progression', 'Membres']),
+        S.guildes[0].admin === 'u-banc' && JSON.stringify(a2.onglets) === JSON.stringify(['Semaine', 'Fil', 'Ce mois-ci', 'Membres']),
       JSON.stringify([a2, S.guildes]));
 
     // ── B. MEMBRES : inviter un MUTUEL seulement.
@@ -20697,11 +20696,15 @@ const SETS_IMPORTES = [
     await mesurer('semaine');
 
     // ── D. PROGRESSION : la part, sans vainqueur ni rouge.
-    await onglet('progression', async () => (await lire()).progression.length === 2);
+    await onglet('ensemble', async () => !!(await lire()).ensemble.chiffre);
     const d0 = await lire();
-    ok('[guilde] Progression : jordan « 5 sur 6 » et moi, mes nombres publiés ; aucun vainqueur, aucune couronne',
-      d0.progression.indexOf('jordan 5 sur 6') >= 0 && d0.progression.some((x) => /^toi /.test(x)) && !/👑|vainqueur|gagnant/i.test(d0.texte),
-      JSON.stringify(d0.progression));
+    const sMoi = S.gscores.filter((x) => x.user_id === 'u-banc')[0];
+    ok('[guilde] Ensemble ce mois-ci : le bilan collectif (jordan « 5 sur 6 » + mes nombres publiés), ma part dite à côté, ' +
+      'aucun rang, aucun ordre, aucun vainqueur, aucune couronne',
+      d0.ensemble.chiffre === (5 + sMoi.exercices_record) + ' exercice' + (5 + sMoi.exercices_record > 1 ? 's' : '') + ' avec record, sur ' +
+        (6 + sMoi.exercices) && d0.ensemble.part === (sMoi.exercices > 0 ? 'Ta part : ' + sMoi.exercices_record + ' exercice' +
+        (sMoi.exercices_record > 1 ? 's' : '') + ' sur ' + sMoi.exercices + '.' : null) && d0.ensemble.rangs === 0 && !/👑|vainqueur|gagnant/i.test(d0.texte),
+      JSON.stringify([d0.ensemble, sMoi]));
 
     // ── E. FIL : les séances des membres, les règles du fil (87) ; réagir par la règle de la guilde.
     // 121 (D5, décision d'Aurélien du 16/10/2026 : « on ne voit pas si privé (privé compte que pour les inconnus, pas
@@ -20748,16 +20751,16 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('membres', async () => (await lire()).lignes.length === 3);
     const t0 = await lire();
-    await onglet('progression', async () => (await lire()).progression.length > 0);
+    await onglet('ensemble', async () => !!(await lire()).ensemble.chiffre);
     const t1 = await lire();
     await onglet('fil', async () => (await lire()).cartes.length > 0);
     const t2 = await lire();
     ok('[guilde] 121 (05 #6) — DISCRIMINANT — melodie bloquée : « un membre » dans Membres (ni pseudo, ni rang, ni lien), absente de la ' +
-      'Progression et du fil ; jordan ne peut pas inviter lea, qui m’a bloqué (guilde_bloque)',
+      'Ce mois-ci et du fil ; jordan ne peut pas inviter lea, qui m’a bloqué (guilde_bloque)',
       /^toi · Terreur( · Collectionneur)?$/.test(t0.lignes[0]) && JSON.stringify(t0.lignes.slice(1)) === JSON.stringify(['jordan · Squatteur · Athlète', 'un membre']) &&
-        !/melodie/.test(t0.texte + t1.texte + t2.texte) && t1.progression.length === 2 && t2.cartes.indexOf(SM) < 0 &&
+        !/melodie/.test(t0.texte + t1.texte + t2.texte) && !!t1.ensemble.chiffre && t2.cartes.indexOf(SM) < 0 &&
         t2.cartes.indexOf(SJ) >= 0 && /guilde_bloque/.test(refusLea && refusLea.message) &&
-        !S.invitations.some((i) => i.invite === 'u-lea'), JSON.stringify([t0.lignes, t1.progression, t2.cartes, refusLea]));
+        !S.invitations.some((i) => i.invite === 'u-lea'), JSON.stringify([t0.lignes, t1.ensemble, t2.cartes, refusLea]));
 
     // ── E bis (121, audit du 16/10, 05 #5). SANS OUVRIR LA GUILDE : mes nombres changent (mon profil déclare désormais
     // 4 séances par semaine) ; l'app relancée sur la saisie — l'écran Guilde jamais ouvert — les publie, par la file.

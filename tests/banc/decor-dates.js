@@ -180,8 +180,18 @@ function joursJusquA(semaines, jourDeSemaine, maintenant) {
   return 7 * semaines + rang - jourDeSemaine;
 }
 
+// « Hier », lu dans la SEMAINE AFFICHÉE (lundi → dimanche) : un lundi (ou la frontière dimanche → lundi de la nuit, qui passe
+// minuit pendant le banc), hier est dans la semaine d'avant et la carte, juste, ne le porte pas ([BH218] échouait ainsi les
+// lundis). Ce jour-là, la séance est datée une heure après le début du lundi, jamais dans l'avenir.
+function hierDansLaSemaine(maintenant) {
+  var t = maintenant === undefined ? Date.now() : Number(maintenant);
+  if ((new Date(t).getDay() + 6) % 7 > 0) return ilYa(JOUR, t);
+  return new Date(Math.min(debutDeJournee(t) + HEURE, t - 60000));
+}
+
 module.exports = {
   horsDeVie: horsDeVie,
+  hierDansLaSemaine: hierDansLaSemaine,
   JOUR: JOUR,
   RANGS: RANGS,
   debutDeJournee: debutDeJournee,

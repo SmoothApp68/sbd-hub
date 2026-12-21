@@ -60,6 +60,8 @@
   var FIL = 'fil', AMIS = 'amis', AMI = 'ami', COMPARER = 'comparer';
   // 20/12/2026 (social B) — l'Activité (« /jeu/activite », sous le social) et le lien d'une invitation à jeton (« /i/<jeton> »).
   var ACTIVITE = 'activite', INVITATION = 'invitation';
+  // 21/12/2026 (social C) — Découvrir : les séances des profils publics, à côté du fil (« /jeu/decouvrir »).
+  var DECOUVRIR = 'decouvrir';
   var RE_JETON = /^[0-9a-f]{32}$/;
   // 90 — la guilde : « /jeu/guilde », un sous-onglet social de plus (ouvert jeu allumé ou éteint).
   var GUILDE = 'guilde';
@@ -126,7 +128,7 @@
   SOUS_JEU[MUSCLES] = true; SOUS_JEU[SUCCES] = true; SOUS_JEU[DEBLOCAGES] = true;
   // 87 — les deux vues sociales sous « /jeu/ » (même onglet, hors interrupteur).
   var SOUS_SOCIAL = {};
-  SOUS_SOCIAL[FIL] = true; SOUS_SOCIAL[AMIS] = true; SOUS_SOCIAL[GUILDE] = true; SOUS_SOCIAL[ACTIVITE] = true;
+  SOUS_SOCIAL[FIL] = true; SOUS_SOCIAL[AMIS] = true; SOUS_SOCIAL[GUILDE] = true; SOUS_SOCIAL[ACTIVITE] = true; SOUS_SOCIAL[DECOUVRIR] = true;
 
   // Vues à segment unique, sans paramètre. La racine n'y figure pas : elle est
   // le chemin « / », et c'est l'onglet Séances.
@@ -393,7 +395,7 @@
     // 64B — une vue du jeu (l'onglet ou une sous-vue) : `app.js` la refuse quand le jeu est éteint.
     estVueDuJeu: function (vue) { return vue === JEU || !!SOUS_JEU[vue]; },
     // 87 — les vues sociales : ouvertes jeu allumé ou éteint.
-    FIL: FIL, AMIS: AMIS, AMI: AMI, GUILDE: GUILDE, ACTIVITE: ACTIVITE, INVITATION: INVITATION, SOUS_SOCIAL: SOUS_SOCIAL,
+    FIL: FIL, AMIS: AMIS, AMI: AMI, GUILDE: GUILDE, ACTIVITE: ACTIVITE, DECOUVRIR: DECOUVRIR, INVITATION: INVITATION, SOUS_SOCIAL: SOUS_SOCIAL,
     versDate: versDate,
     depuisDate: depuisDate,
     analyser: analyser,

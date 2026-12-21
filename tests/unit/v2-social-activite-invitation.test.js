@@ -72,3 +72,36 @@ describe('Invitation à l’entrée — une seule porte, avant le questionnaire'
     expect(s.indexOf('invitation = null')).toBeLessThan(s.indexOf('ouvrirQuestionnaireSiDu()'));
   });
 });
+
+// 21/12/2026 — social C : Découvrir et le choix de l'invité (Mutuel / Seulement suivre / Plus tard).
+describe('Découvrir et choix de l’invité', () => {
+  const fs = require('fs'), path = require('path');
+  const lire = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+  test('la demande « mutuelle » se lit et porte Accepter/Refuser', () => {
+    const r = Social.lignesDActivite([{ genre: 'demande_lien_mutuel', user_id: 'b', pseudo: 'lea', non_lu: true }]);
+    expect(r.lignes).toHaveLength(1);
+    expect(r.lignes[0].demande).toBe(true);
+    expect(r.lignes[0].phrase).toBe('s\u2019est inscrit avec ton lien, veut te suivre et que tu le suives');
+  });
+  test('Découvrir a sa route, sous le social', () => {
+    expect(R.analyser('/jeu/decouvrir').vue).toBe(R.DECOUVRIR);
+    expect(R.SOUS_SOCIAL[R.DECOUVRIR]).toBe(true);
+  });
+  test('la page d’invitation offre Mutuel, Seulement suivre, Plus tard', () => {
+    const rendu = lire('v2/js/rendu.js');
+    ['social-invitation-mutuel', 'social-invitation-suivre', 'social-invitation-plus-tard'].forEach(id => expect(rendu).toContain(id));
+  });
+  test('le choix part à la base ; seuls « mutuel » et « suivre » existent', () => {
+    const d = lire('v2/js/donnees.js');
+    expect(d).toMatch(/p_choix: choix === 'mutuel' \? 'mutuel' : 'suivre'/);
+  });
+  test('la migration v2_166 existe et couvre les cinq objets', () => {
+    const sql = lire('v2-atelier/migrations-proposees/v2_166_social_decouvrir_et_choix_invitation.sql');
+    ['suivre_en_retour', 'abonnements_apres_accord', 'invitation_utiliser', 'social_activite', 'social_decouvrir'].forEach(n => expect(sql).toContain(n));
+  });
+  test('Découvrir ne lit aucun champ de performance', () => {
+    const sql = lire('v2-atelier/migrations-proposees/v2_166_social_decouvrir_et_choix_invitation.sql');
+    const i = sql.indexOf('FUNCTION social_decouvrir');
+    expect(sql.slice(i)).not.toMatch(/tonnage|volume|record|niveau|serie_jeu|poids/i);
+  });
+});

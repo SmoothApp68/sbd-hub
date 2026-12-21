@@ -72,14 +72,14 @@ describe('« Social » : un libellé constant', () => {
     expect(m[0]).toContain('bouton.hidden = false');
   });
 
-  test.each([['vue-fil'], ['vue-guilde']])('l’en-tête de %s : « Social », la loupe, Fil | Guilde (pas de sous-onglet Jeu)', (id) => {
+  test.each([['vue-fil'], ['vue-guilde']])('l’en-tête de %s : « Social », la loupe, Fil | Découvrir | Guilde (pas de sous-onglet Jeu)', (id) => {
     const i = HTML.indexOf('<section id="' + id + '"');
     const bloc = HTML.slice(i, HTML.indexOf('</section>', i));
     expect(bloc).toContain('class="s-titre">Social<');
     expect(bloc).toContain('aria-label="Trouver des amis"');
     expect(bloc).toContain('<circle');                       // la loupe, plus le « ＋ »
     expect(bloc).not.toContain('＋');
-    expect(Array.from(bloc.matchAll(/data-social="(\w+)"/g)).map((x) => x[1])).toEqual(['fil', 'guilde']);
+    expect(Array.from(bloc.matchAll(/data-social="(\w+)"/g)).map((x) => x[1])).toEqual(['fil', 'decouvrir', 'guilde']);
     expect(bloc).not.toContain('Jeu &amp; amis');
   });
 

@@ -584,7 +584,7 @@ const PROFIL_BANC = {
 // SEMAINE. Le pourquoi, en entier, est dans `decor-dates.js` — avec la seule
 // milliseconde de bord qui subsiste. `JOURS[n]` remplace l'ancien
 // `LUNDI + n jours` : même ORDRE, mêmes rangs, et toujours dans le passé.
-const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule } =
+const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine } =
   require(path.join(__dirname, 'decor-dates.js'));
 const JOURS = datesDuDecor();
 // 87 — le faux serveur du social (cercles, blocage, compte privé, colonnes autorisées).
@@ -12387,7 +12387,7 @@ const SETS_IMPORTES = [
       JSON.stringify(b));
     ok('[U15] B — l\'en-tête : « 120 kg × 5 », et en gris « On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le … » ; pas de phrase du compteur',
       b.jaune.length === 1 && b.jaune[0] === '120 kg × 5' &&
-      /^On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le \d+ [a-zéû]+\.?$/.test(esp(b.gris)) &&
+      /^On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le \d+ [a-zéû]+\.?(?: \d{4}\.?)?$/.test(esp(b.gris)) &&
       b.phraseCompteur === null, JSON.stringify([b.jaune, b.gris, b.phraseCompteur]));
     await attendre(800);
     const pariR = parisEscalier().filter((l) => l.fondement && l.fondement.marche === 'repli')[0];
@@ -15332,7 +15332,7 @@ const SETS_IMPORTES = [
         JSON.stringify(fc.zone.options) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         fc.semaines.libelle === 'Durée du bloc' && fc.semaines.choisi === '4 semaines (3 à 6)' && fc.semaines.options.length === 4 &&
         fc.decharge.libelle === 'Décharge à la fin' && fc.decharge.choisi === 'Oui, la dernière semaine' &&
-        fc.debut.libelle === 'Début' && /^lundi \d+ \S+$/.test(sp(fc.debut.choisi)) && sp(fc.debut.options[1]) === 'aujourd’hui',
+        fc.debut.libelle === 'Début' && /^lundi \d+(?:er)? \S+$/.test(sp(fc.debut.choisi)) && sp(fc.debut.options[1]) === 'aujourd’hui',
       JSON.stringify(fp));
     ok('[C53] la feuille (maquette) : les barres polyarticulaires cochées en « Mix », l’autre « sa zone », « Lancer le programme »',
       sp(fp.aide) === 'Exercices du bloc — tes mouvements à la barre. Les autres gardent leur zone.' &&
@@ -15633,7 +15633,7 @@ const SETS_IMPORTES = [
     const avantN = base.blocs.filter((b) => b.dossier === 'Delta U53' && b.statut === 'en_cours')[0];
     const n0 = await dossier('Delta U53');
     ok('[C53] DISCRIMINANT (D3) — le début différé : « Bloc Mix · dès le lundi … », le bloc daté du lundi qui suit',
-      !!avantN && /^Bloc Mix · dès le lundi \d+ \S+$/.test(sp(n0 && n0.badge)) && avantN.debut > jourLocal(apresT0(31)),
+      !!avantN && /^Bloc Mix · dès le lundi \d+(?:er)? \S+$/.test(sp(n0 && n0.badge)) && avantN.debut > jourLocal(apresT0(31)),
       JSON.stringify([n0, avantN]));
     await demarrerRoutine('Delta U53');
     await attendre(1500);
@@ -17713,7 +17713,7 @@ const SETS_IMPORTES = [
     await rouvrir();
     let b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — une phase déclarée dont la confirmation date de 50 jours : le bandeau « Sèche depuis le … », sa ligne grise, « Changer » puis « C’est toujours ça »',
-      b.visible && /^Sèche depuis le \d+ \S+$/.test(esp(b.quoi)) &&
+      b.visible && /^Sèche depuis le \d+(?:er)? \S+$/.test(esp(b.quoi)) &&
         esp(b.gris) === 'Ta phase règle la série de plus et entre dans chaque pari du coach.' &&
         JSON.stringify(b.boutons) === '["Changer","C’est toujours ça"]' && !b.questionnaireVisible &&
         JSON.stringify(await visible()) === saisieSeule, JSON.stringify(b));
@@ -22598,7 +22598,7 @@ const SETS_IMPORTES = [
     await coller(CAS.texte.source);
     const a1 = await etat();
     ok('[E69] (a) l’aperçu : « 5 séances trouvées », la période, 2 « déjà là » grisées, 3 cochées, « Importer 3 séances »',
-      a1.titre === '5 séances trouvées' && a1.periode === 'Du samedi 19 au vendredi 25 septembre' &&
+      a1.titre === '5 séances trouvées' && a1.periode === 'Du samedi 19 au vendredi 25 septembre' + (new Date().getFullYear() === 2026 ? '' : ' 2026') &&
       a1.lignes.filter((l) => l.grise && l.sous === 'Déjà dans l’app — laissée telle quelle').length === 2 &&
       a1.lignes.filter((l) => l.coche && !l.grise).length === 3 &&
       nbE(a1.bouton) === nbE({ libelle: 'Importer 3 séances', actif: true }) && !a1.noms.length,
@@ -23420,7 +23420,11 @@ const SETS_IMPORTES = [
         ['developpe_couche_barre', 85, 8], ['souleve_de_terre_barre', 160, 3]]);
     }
     let seancesAn95 = 0;
-    for (let d = new Date(ANNEE, 0, 2); d.getFullYear() === ANNEE && d <= hier; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 10)) {
+    // Une séance tous les 10 jours donne ~35 séances en fin d'année ; en début d'année (la frontière du changement d'heure de mars, ou
+    // dès le 20 janvier) elle n'en donne qu'une poignée, sans « Ce qui a le plus avancé » ni les 5 chiffres des reps que le contrôle
+    // D lit. Le pas se resserre donc pour garder ~35 séances, de 1 à 10 jours.
+    const pas95 = Math.max(1, Math.min(10, Math.floor((hier - new Date(ANNEE, 0, 2)) / 86400000 / 35)));
+    for (let d = new Date(ANNEE, 0, 2); d.getFullYear() === ANNEE && d <= hier; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + pas95)) {
       seancesAn95++;
       seance95(d, [['squat_barre', 130, 5], ['squat_barre', 105, 8], ['developpe_couche_barre', 100, 5],
         ['developpe_couche_barre', 87.5, 8], ['souleve_de_terre_barre', 170, 3], ['squat_barre', 20, 900]]);
@@ -30453,7 +30457,8 @@ const SETS_IMPORTES = [
     // 218/220 — LE BONHOMME DES MUSCLES, en haut de « Volume par muscle » : une séance d'hier (4 séries de développé, 2 de latérales, 3 de squat) ; le dessin lit
     // la somme des sept jours ; à 380 et à 360 px rien ne déborde et la bulle reste dans l'écran ; le sexe est gardé sur l'appareil.
     {
-      const hier = ilYa(86400000, t188).toISOString(), idH = 'eq188-bonhomme';
+      // « Hier » dans la semaine que la carte affiche (un lundi, hier est dans celle d'avant) : le décor (`hierDansLaSemaine`).
+      const hier = hierDansLaSemaine(t188).toISOString(), idH = 'eq188-bonhomme';
       base.sessions.push({ id: idH, user_id: 'u-banc', titre: 'EQ188 — bonhomme', debut: hier, fin: finDe(hier, t188).toISOString(),
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq188', source: 'app', created_at: hier, gestes: [] });
       let rangH = 0;

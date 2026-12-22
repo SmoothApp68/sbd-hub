@@ -11757,7 +11757,15 @@
 
   // 18/12/2026 — LE SAUT D'UNE RECHERCHE (débutant) : la première charge du matériel qui atteint `charge` × (1 + CALAGE_SAUT_RECHERCHE), un cran au moins. Rend
   // `{ charge, crans, precedente }` (`precedente` : la charge un cran avant la dernière, relue par I73). Aucun âge, aucun réglage ne le module.
-  var CALAGE_SAUT_RECHERCHE = 0.25, CALAGE_GARDE_DE_CRANS = 60, CALAGE_SAUT_CRANS_MIN = 2, CALAGE_SAUT_TRES_FACILE = 0.5, CALAGE_ECART_TRES_FACILE = 8;   // 22/12/2026, convention [K] : 8 reps ou plus au-dessus du haut = la charge est loin (une série de 20 reps n'a pas de max lisible) : la recherche monte de +50 %
+  var CALAGE_SAUT_RECHERCHE = 0.25, CALAGE_GARDE_DE_CRANS = 60, CALAGE_SAUT_CRANS_MIN = 2, CALAGE_EPLEY_REPS_MAX = 30;   // 22/12/2026 : au-delà de 30 reps la formule d'Epley (déjà celle du §9.10) n'est plus lue
+  // 22/12/2026 — LA PART DU SAUT SUIT L'ÉCART : la charge qui ferait `haut` reps d'après les reps faites (Epley, `(1 + reps/30) / (1 + haut/30)`, reps lues jusqu'à 30), jamais moins que le +25 % de base.
+  // Le plafond est celui du calcul (17 reps pour 12 : +12 % donc 25 % ; 25 reps pour 12 : +31 % ; 30 reps : +43 %), pas un chiffre en dur.
+  function partDuSaut(reps, haut) {
+    var r = nombre(reps);
+    if (r === null || !(haut >= 1)) return CALAGE_SAUT_RECHERCHE;
+    var epley = (1 + Math.min(r, CALAGE_EPLEY_REPS_MAX) / 30) / (1 + haut / 30) - 1;
+    return Math.max(CALAGE_SAUT_RECHERCHE, epley);
+  }
   function sautDeRecherche(o, charge, part) {
     var cible = charge * (1 + (part || CALAGE_SAUT_RECHERCHE)) - 1e-9;
     var c = charge, precedente = charge, pris = 0;
@@ -11926,7 +11934,7 @@
     var lecture = lectureDesRepsDuCalage(repsFaites, n, reserve);
     var m, pq = lecture.quoi;
     // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
-    if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, repsFaites !== null && repsFaites - lecture.bande.haut >= CALAGE_ECART_TRES_FACILE ? CALAGE_SAUT_TRES_FACILE : CALAGE_SAUT_RECHERCHE); pq = 'facile'; }
+    if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, partDuSaut(repsFaites, lecture.bande.haut)); pq = 'facile'; }
     else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
     else if (pq === 'trop_lourd') { m = descenteDuCalage(o, charge, lecture.crans); if (m.crans === 0) pq = 'tenue'; }
     else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }

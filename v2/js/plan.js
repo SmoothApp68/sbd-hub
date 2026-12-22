@@ -1096,7 +1096,7 @@
     r.question = r.question && faites.length ? faites[faites.length - 1].j : null;
     // 18/12/2026 — l'explication de la question d'effort ne se dit qu'à qui cherche sa charge par sauts (le débutant), sur les 3 premières séries, et plus dès qu'un exercice de la séance a eu sa réponse.
     var dejaRepondu = ((seance && seance.exercices) || []).some(function (ex) { return ex !== exo && (ex.series || []).some(function (sr) { return S.partEnBase(sr) && sr.ressenti; }); });
-    r.explique = r.recherche === 'large' && r.question !== null && faites.length <= 3 && !dejaRepondu;
+    r.explique = r.recherche === 'large' && e.debutant === true && r.question !== null && faites.length <= 3 && !dejaRepondu;
     // « Ta charge habituelle ? » : posée d'abord à qui n'est pas débutant, tant qu'il n'a ni répondu ni dit « je ne sais pas »
     // (`habituelles[slug] = 0`). En attendant, rien n'est proposé : on ne devine pas.
     var declinee = habEcartee || (Object.prototype.hasOwnProperty.call(habs, slug) && habs[slug] === 0);
@@ -7404,7 +7404,7 @@
       var large = k.recherche === 'large';
       if (large) {
         if (Math.abs(nombre(k.saut) - Moteur().CALAGE_SAUT_RECHERCHE) > 1e-9) erreurs.push('I73' + nom + 'un saut de recherche de ' + Math.round(nombre(k.saut) * 100) + ' %, la règle dit ' + Math.round(Moteur().CALAGE_SAUT_RECHERCHE * 100) + ' %');
-        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans sans réserve de « 3 ou plus »');
+        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
         if (s && s.bornee !== true && s.crans > 1 && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= s.depuis * (1 + k.saut) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint +' + Math.round(k.saut * 100) + ' %');
       }
       if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
@@ -7415,7 +7415,7 @@
         if (s.role !== 'approche' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
         if (s.depuis !== undefined && s.depuis !== null) {
           // PR 3 (B5-03) — sauf la proposition BORNÉE : une charge restée à 0 rep ne se reprend pas, la suivante peut être plus légère que la série d'avant (I153 prime).
-          if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true) erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
+          if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true && s.pourquoi !== 'trop_lourd') erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
           if (s.bornee === true && !(nombre(s.borne) !== null && s.charge < s.borne - 1e-9)) erreurs.push('I73' + nom + 'une proposition bornée qui n’est pas sous sa borne');
           var surLePlancher = s.depuis <= k.plancher + 1e-9;
           if (!large && !surLePlancher && s.crans > 1 && s.charge > s.depuis * (1 + k.plafond) + 1e-9) {

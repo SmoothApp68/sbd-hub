@@ -41,7 +41,7 @@ describe('calagePremiereFois — la borne (module pur)', () => {
   });
   test('une approche (chauffe) sous la borne n\'est pas touchée', () => {
     const r = cal({ series: [ch(20)], prochain: 'chauffe', borne: 27.5 });
-    expect(r.suivante).toMatchObject({ charge: 25, role: 'approche', pourquoi: 'en_montant' });
+    expect(r.suivante).toMatchObject({ charge: 22.5, role: 'approche', pourquoi: 'en_montant' });
     expect(r.suivante.bornee).toBeUndefined();
   });
   test('SANS borne, la sortie est identique octet pour octet', () => {

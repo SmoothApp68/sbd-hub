@@ -72,7 +72,7 @@ const PROFILS = [
     expect(c.mode).toBe('approches');
     const h = calage(j.profil, { habituelle: 140 });
     expect(h.mode).toBe('habituelle');
-    expect(h.suivante.charge).toBe(140);
+    expect(h.suivante.charge).toBe(137.5);   // 22/12/2026 : un cran sous la charge déclarée
   }],
   ['P7 plus de 5 ans, séances en base (import) : le coach ordinaire lit l’historique', [['depuis', 'plus_5_ans'], ['notees', 'non']], { aDesSeances: true }, (j) => {
     expect(j.ecrans).toContain('sait');

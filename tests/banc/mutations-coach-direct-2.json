@@ -1,0 +1,33 @@
+[
+ {
+  "nom": "cd2-saut-pour-le-seul-debutant",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, ",
+  "nouveau": "if (pq === 'tres_haut') { m = !debutant ? monteeDuCalage(o, charge, 2) : sautDeRecherche(o, charge, ",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reps-d-abord.test.js",
+   "tests/unit/v2-calage-premiere-seance.test.js"
+  ]
+ },
+ {
+  "nom": "cd2-reps-sous-le-bas-ignorees",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return { quoi: 'trop_lourd', crans: ecart >= 4 ? 2 : 1, bande: bande };",
+  "nouveau": "return { quoi: 'dans', crans: 0, bande: bande };",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reps-d-abord.test.js"
+  ]
+ },
+ {
+  "nom": "cd2-depart-sans-cran-de-moins",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "o.equipement === 'barre' ? descenteDuCalage(o, hab, 1) : null;",
+  "nouveau": "o.equipement === 'barre' ? { charge: hab, crans: 0 } : null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reps-d-abord.test.js"
+  ]
+ }
+]

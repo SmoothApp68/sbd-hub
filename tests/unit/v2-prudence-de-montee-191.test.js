@@ -129,16 +129,16 @@ describe('191 — le calage : réserve 3 ou plus → +2 crans, +1 cran pour tout
   test('⚠️ DISCRIMINANT (18/12/2026) — tout débutant cherche par un saut franc : « 3 ou plus » → +25 % au cran (une machine à 100 kg : 125, pas un cran) ; un non-débutant : deux crans sous +10 %', () => {
     [30, 49, 55].forEach((a) => expect(calage(prudence(a, 'moins_1_an'), true).suivante.charge).toBeGreaterThanOrEqual(125 - 1e-9));
     const jeune = calage(prudence(30, '1_a_3_ans'), false), vieux = calage(prudence(30, 'moins_1_an'), true);
-    expect(jeune.suivante.crans).toBe(2);
+    expect(jeune.suivante.crans).toBeGreaterThan(1);   // 22/12/2026 : le saut de recherche vaut pour tous
     expect(vieux.recherche).toBe('large');
     expect(vieux.suivante.pourquoi).toBe('facile');
     expect(vieux.suivante.precedente).toBeLessThan(125);
-    expect(M.libellesCalage(vieux).pourquoi).toMatch(/^Facile : je monte de .+ crans\. Tu avais dit « 3 ou \+ »\.$/);
-    expect(jeune.recherche).toBe('prudente');
+    expect(M.libellesCalage(vieux).pourquoi).toMatch(/^Tu en as fait 10 pour 9 à 12 visées : je monte de .+ crans\.$/);
+    expect(jeune.recherche).toBe('large');
     expect(jeune.suivante.pourquoi).toBe('facile');
   });
   test('un cran seul reste permis : « il en restait 2 » → un cran, avec ou sans prudence', () => {
-    const s = { charge: 100, reps: 10, ressenti: 'reste_2', chauffe: false };
+    const s = { charge: 100, reps: 12, ressenti: 'reste_2', chauffe: false };
     expect(calage(prudence(60, 'moins_1_an'), true, s).suivante.crans).toBe(1);
     expect(calage(prudence(60, 'moins_1_an'), true, s).prudence).toBeNull();
   });

@@ -57,11 +57,11 @@ describe('I291 — le calage de la première séance plafonne à +10 %, en « Me
   const salle = { materiel: 'machine', charges: [90, 100, 107.5, 115], isolation: false };
   const calage = (reglage) => M.calagePremiereFois({ debutant: false, prudence: P.prudenceDuProfil({ rythme_progression: reglage, anciennete: '3_a_5_ans', date_naissance: '1986-03-04' }, new Date('2026-12-01T10:00:00Z')),
     equipement: 'machine', salle, mesure: 'charge_reps', reps: 10, prochain: 'travail', series: [{ charge: 100, reps: 10, ressenti: 'reste_3_plus', chauffe: false }] });
-  test('DISCRIMINANT — « 3 ou plus » à 100 kg : 115 kg (+15 %) dépasse 10 %, donc 107,5 kg (+7,5 %) pour tous les réglages', () => {
+  test('DISCRIMINANT (22/12/2026) — « 3 ou plus » à 100 kg : le saut de recherche (+25 %) vaut pour tous les réglages ; la salle n’a rien au-dessus de 115 kg', () => {
     expect(calage('normal').plafond).toBe(0.10);
-    expect(calage('normal').suivante.charge).toBe(107.5);
+    expect(calage('normal').suivante.charge).toBe(115);
     expect(calage('prudent').plafond).toBe(0.10);
-    expect(calage('prudent').suivante.charge).toBe(107.5);
+    expect(calage('prudent').suivante.charge).toBe(115);
   });
 });
 

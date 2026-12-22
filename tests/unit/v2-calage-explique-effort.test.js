@@ -33,7 +33,7 @@ describe('l’explication de la question d’effort', () => {
     const xd = plan(se, true)[0];
     expect(xd.calage.recherche).toBe('large');
     expect(xd.calage.explique).toBe(true);
-    expect(xd.calage.libelles.explication).toMatch(/Plus il t’en restait, plus je monte/);
+    expect(xd.calage.libelles.explication).toMatch(/Plus tu en fais au-dessus de la visée, plus je monte/);
     expect(xd.calage.libelles.zero).toMatch(/^0 = /);
     const xn = plan(se, false)[0];
     expect(xn.calage.explique).toBe(false);

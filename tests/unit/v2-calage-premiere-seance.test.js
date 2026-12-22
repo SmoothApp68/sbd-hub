@@ -28,8 +28,8 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
     expect(apres('reste_0').suivante).toMatchObject({ charge: 20, pourquoi: 'tenue' });
   });
   test('⚠️ une réserve NON répondue : la charge reste, et la question est posée', () => {
-    const c = barre({ series: [faite(20, 8, null)] });
-    expect(c.suivante).toMatchObject({ charge: 20, pourquoi: 'sans_reponse' });
+    const c = barre({ series: [faite(20, 7, null)] });   // 22/12/2026 : 7 reps dans 6-8, sans réserve : la charge tient
+    expect(c.suivante).toMatchObject({ charge: 20, pourquoi: 'tenue' });
     expect(c.question).toBe(true);
   });
   test('⚠️ le saut est plafonné à +10 % (hors débutant) de la série d’avant ; la RECHERCHE du débutant monte d’au moins +25 %, au cran, et s’arrête dès qu’elle les atteint', () => {
@@ -45,7 +45,8 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
     expect(M.plafondDuCalage(true)).toBe(0.10);
     expect(M.plafondDuCalage(false)).toBe(0.10);
     // Une réserve « 3 ou plus » sur une série qui n'a pas tenu ses reps se contredit : la rep fait foi, la charge ne monte pas.
-    expect(barre({ series: [faite(60, 6, 'reste_3_plus')] }).suivante).toMatchObject({ charge: 60, pourquoi: 'tenue' });
+    // 22/12/2026 : sous le bas de la fourchette, la rep fait foi (descente) ; dans la fourchette, « 3 ou + » est très facile.
+    expect(barre({ series: [faite(60, 4, 'reste_3_plus')] }).suivante).toMatchObject({ charge: 57.5, pourquoi: 'trop_lourd', crans: 1 });
     // « 2 » : un cran ; « 1 » ou « 0 » : la même charge.
     expect(barre({ series: [faite(60, 8, 'reste_2')] }).suivante).toMatchObject({ charge: 62.5, crans: 1 });
     expect(barre({ series: [faite(60, 8, 'reste_1')] }).suivante).toMatchObject({ charge: 60, crans: 0 });
@@ -62,16 +63,18 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
   });
   test('⚠️ (Q2) un seul cran reste toujours permis : machine à 10 kg, cran de 5 (+50 %) — la charge monte quand même d’un cran', () => {
     const m = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_2')] });
-    expect(m.suivante.charge).toBe(15);
-    expect(m.suivante.crans).toBe(1);
+    expect(m.suivante.charge).toBe(10);   // 22/12/2026 : 10 reps dans 9-12, il en restait 2 : la charge tient
+    const m2 = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 12, 'reste_2')] });
+    expect(m2.suivante.charge).toBe(15);
+    expect(m2.suivante.crans).toBe(1);
     const f = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_3_plus')] });
-    expect(f.suivante.charge).toBe(15);
-    expect(f.suivante.crans).toBe(1);
+    expect(f.suivante.charge).toBe(20);   // le saut de recherche : au moins deux crans (+25 % = 12,5 → 15 ne suffit pas)
+    expect(f.suivante.crans).toBe(2);
   });
   test('⚠️ (Q2) côté barre : 100 kg, +10 % = 110 : deux crans de 2,5 passent (105) ; depuis la barre vide, 2 crans hors pourcentage', () => {
     const b = barre({ debutant: false, series: [faite(100, 8, 'reste_3_plus')] });
-    expect(b.suivante.charge).toBe(105);
-    expect(b.suivante.crans).toBe(2);
+    expect(b.suivante.charge).toBe(125);   // 22/12/2026 : le saut de recherche (+25 %) vaut pour tous les profils
+    expect(b.suivante.pourquoi).toBe('facile');
     expect(barre({ debutant: false, series: [faite(20, 8, 'reste_3_plus')] }).suivante.crans).toBe(2);
   });
   test('la règle converge d’elle-même : la fatigue fait baisser la réserve, la charge s’arrête de monter (aucune borne de séries)', () => {
@@ -97,7 +100,7 @@ describe('187 — le calage : intermédiaire et plus', () => {
   test('avec « Ta charge habituelle ? » : elle est la première série de travail, puis la règle de la réserve ajuste', () => {
     const c = inter({ habituelle: 80 });
     expect(c.mode).toBe('habituelle');
-    expect(c.suivante).toMatchObject({ charge: 80, reps: 8 });
+    expect(c.suivante).toMatchObject({ charge: 77.5, reps: 8 });   // 22/12/2026 : la charge déclarée est reprise un cran plus bas à la barre
     expect(inter({ habituelle: 80, series: [faite(80, 8, 'reste_2')] }).suivante).toMatchObject({ charge: 82.5, pourquoi: 'un_cran' });
   });
   test('⚠️ sans charge habituelle : 2 approches de 5 en montant — des CHAUFFES, qui ne comptent pas comme du travail — puis la première série de travail', () => {
@@ -105,7 +108,7 @@ describe('187 — le calage : intermédiaire et plus', () => {
     expect(c0.mode).toBe('approches');
     expect(c0.suivante).toMatchObject({ charge: 20, reps: 5, role: 'approche' });
     const c1 = inter({ prochain: 'chauffe', series: [faite(20, 5, null)].map((x) => Object.assign(x, { chauffe: true })) });
-    expect(c1.suivante).toMatchObject({ reps: 5, role: 'approche', pourquoi: 'en_montant', charge: 25 });
+    expect(c1.suivante).toMatchObject({ reps: 5, role: 'approche', pourquoi: 'en_montant', charge: 22.5 });   // 22/12/2026 : à la barre, la 1re série de travail part un cran sous la montée
     const ch = [Object.assign(faite(20, 5, null), { chauffe: true }), Object.assign(faite(25, 5, null), { chauffe: true })];
     const t = inter({ prochain: 'travail', series: ch });
     expect(t.suivante).toMatchObject({ reps: 8, role: 'montee', charge: 27.5 });
@@ -191,7 +194,7 @@ describe('187 — le nombre de séries vient de la séance : routines à 1, 2, 4
 
   test('⚠️ une réserve non répondue : même charge, la question est posée sur la série faite', () => {
     let se = seanceDe(3);
-    se = fait(se, 0, 20, 8, null);
+    se = fait(se, 0, 20, 7, null);
     const x = planDe(se).exercices[0];
     expect(propositions(x)).toEqual([null, 20, null].map((v, i) => (i === 1 ? 20 : v)));
     expect(x.calage.question).toBe(0);

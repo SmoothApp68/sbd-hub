@@ -11757,15 +11757,15 @@
 
   // 18/12/2026 — LE SAUT D'UNE RECHERCHE (débutant) : la première charge du matériel qui atteint `charge` × (1 + CALAGE_SAUT_RECHERCHE), un cran au moins. Rend
   // `{ charge, crans, precedente }` (`precedente` : la charge un cran avant la dernière, relue par I73). Aucun âge, aucun réglage ne le module.
-  var CALAGE_SAUT_RECHERCHE = 0.25, CALAGE_GARDE_DE_CRANS = 60;
-  function sautDeRecherche(o, charge) {
-    var cible = charge * (1 + CALAGE_SAUT_RECHERCHE) - 1e-9;
+  var CALAGE_SAUT_RECHERCHE = 0.25, CALAGE_GARDE_DE_CRANS = 60, CALAGE_SAUT_CRANS_MIN = 2, CALAGE_SAUT_TRES_FACILE = 0.5, CALAGE_ECART_TRES_FACILE = 8;   // 22/12/2026, convention [K] : 8 reps ou plus au-dessus du haut = la charge est loin (une série de 20 reps n'a pas de max lisible) : la recherche monte de +50 %
+  function sautDeRecherche(o, charge, part) {
+    var cible = charge * (1 + (part || CALAGE_SAUT_RECHERCHE)) - 1e-9;
     var c = charge, precedente = charge, pris = 0;
     while (pris < CALAGE_GARDE_DE_CRANS) {
       var n = cranDuCalage(o.equipement, o.salle, c);
       if (n === null) break;
       precedente = c; c = n; pris++;
-      if (c >= cible) break;
+      if (c >= cible && pris >= CALAGE_SAUT_CRANS_MIN) break;
     }
     return { charge: c, crans: pris, precedente: precedente };
   }
@@ -11820,6 +11820,44 @@
   //   series: [{ charge, reps, ressenti, chauffe }] } — les séries DÉJÀ VALIDÉES de l'exercice, dans l'ordre. Le nombre de séries
   // vient de la séance vivante (routine, personne, coach) : le calage n'en crée, n'en ajoute ni n'en retire jamais ; il propose
   // la charge de la SUIVANTE. Autorégulation série par série (Helms 2016 ; Zourdos 2016) : la réserve de la série faite décide.
+  // 22/12/2026 — LA LECTURE DES REPS DU CALAGE : UNE fonction, lue par le débutant comme par les autres. La fourchette est celle de la ligne (la zone de sa visée `n`, `zoneDe`), jamais un
+  // nombre recopié. `quoi` : 'tres_haut' (« 3 ou + » avec des reps dans la fourchette ou au-dessus, ou une capacité reps + réserve qui passe le haut de 3 : saut de recherche), 'haut' (elle le passe de 2 ; sans réserve notée : au haut ou au-dessus : un cran), 'trop_lourd' (sous le bas : 1 cran en dessous, 2 si 4 reps ou plus sous le bas), 'dans' (la charge tient). Une réserve « 3 ou + » à 1 rep
+  // sous le bas garde la charge. Sans reps lues ou à 0 rep : 'dans' (un zéro a SA réaction et la borne du calage).
+  function lectureDesRepsDuCalage(reps, n, reserve) {
+    var z = zoneDe(n);
+    var bas = z ? Math.min(n, z.bas) : n, haut = z ? Math.max(n, z.haut) : n;
+    var bande = { bas: bas, haut: haut };
+    var grille = PRUDENCE.reserve.grilleMax;
+    if (reps === null || reps <= 0) return { quoi: 'dans', crans: 0, bande: bande };
+    if (reps < bas) {
+      var ecart = bas - reps;
+      if (ecart === 1 && reserve !== null && reserve >= grille) return { quoi: 'dans', crans: 0, bande: bande };
+      return { quoi: 'trop_lourd', crans: ecart >= 4 ? 2 : 1, bande: bande };
+    }
+    // Les REPS décident ; la réserve notée n'ajoute que ce qu'elle dit (« 3 ou + » est une borne basse). Capacité vue = reps + réserve ; `depasse` = de combien elle passe le HAUT de la fourchette.
+    // Sans réserve notée : au-dessus du haut (1 à 2 reps : un cran, 3 ou plus : saut) ou pile au haut (un cran, double progression).
+    if (reserve === null) {
+      if (reps - haut >= 3) return { quoi: 'tres_haut', crans: 0, bande: bande };
+      return { quoi: reps >= haut ? 'haut' : 'dans', crans: 0, bande: bande };
+    }
+    // « 3 ou + » avec des reps dans la fourchette ou au-dessus : très facile (la case est censurée à droite) ; la simulation du 22/12 (variante E') cherche ainsi par le saut.
+    if (reserve >= grille) return { quoi: 'tres_haut', crans: 0, bande: bande };
+    var depasse = reps + reserve - haut;
+    if (depasse >= 3) return { quoi: 'tres_haut', crans: 0, bande: bande };
+    if (depasse >= 2) return { quoi: 'haut', crans: 0, bande: bande };
+    return { quoi: 'dans', crans: 0, bande: bande };
+  }
+  // Descendre de `crans` crans du matériel (jamais sous le plus petit), la même primitive que la borne.
+  function descenteDuCalage(o, charge, crans) {
+    var c = charge, pris = 0;
+    for (var i = 0; i < crans; i++) {
+      var n = cranDuCalageEnDessous(o.equipement, o.salle, c);
+      if (n === null || (o.plancher !== null && n < o.plancher - 1e-9)) break;
+      c = n; pris++;
+    }
+    return { charge: c, crans: pris, precedente: charge };
+  }
+
   function calagePremiereFois(entree) {
     var o = Object.assign({}, entree || {});
     var mesure = o.mesure === undefined || o.mesure === null ? 'charge_reps' : o.mesure;
@@ -11852,7 +11890,7 @@
       if (!s.chauffe && nombre(s.reps) === 0 && c0 !== null && c0 > 0) borne = borne === null ? c0 : Math.min(borne, c0);
     });
     var r = { mode: mode, n: n, faites: k, plancher: o.plancher, equipement: o.equipement || null, plafond: plafondDuCalage(prudence), unCran: prudence.unCran, prudence: null,
-              recherche: debutant ? 'large' : 'prudente', saut: debutant ? CALAGE_SAUT_RECHERCHE : null,
+              recherche: 'large', saut: CALAGE_SAUT_RECHERCHE,
               habituelle: hab, suivante: null, question: false, plusLourdeReussie: null, approcheRestante: chauffeProchaine };
     var travaillees = faites.filter(function (s) { return !s.chauffe; });
     var reussies = travaillees.filter(function (s) { return nombre(s.reps) !== null && nombre(s.reps) >= n; });
@@ -11862,7 +11900,11 @@
     var reps = chauffeProchaine ? CALAGE_REPS_APPROCHE : n;
     if (k === 0) {
       // La première série : la charge habituelle donnée (série de travail), sinon le plus petit cran du matériel.
-      if (hab !== null && !chauffeProchaine) r.suivante = { charge: hab, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle' };
+      // 22/12/2026 — une charge déclarée au jugé est reprise UN cran plus bas à la barre (non-débutant : la charge annoncée est trop haute 30 à 40 % du temps, simulation du 22/12) ; la 2e série corrige par les reps.
+      var habPose = hab !== null && !chauffeProchaine && o.equipement === 'barre' ? descenteDuCalage(o, hab, 1) : null;
+      if (hab !== null && !chauffeProchaine) r.suivante = habPose && habPose.crans === 1
+        ? { charge: habPose.charge, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle_bas', declaree: hab }
+        : { charge: hab, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle' };
       else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: 'plancher' };
       return bornerLeCalage(o, r, borne);
     }
@@ -11871,30 +11913,36 @@
     // la réserve d'une réponse « il m'en restait N » : la lecture de partout (`Palier.reserveDeSerie`), jamais une table de plus.
     var reserve = derniere.ressenti ? Palier().reserveDeSerie({ ressenti: derniere.ressenti }) : null;
     r.question = !derniere.chauffe && reserve === null;
-    if (debutant) {
-      // La recherche du débutant : un saut franc tant que la réserve est grande ; la progression d'une séance à l'autre garde « un cran à la fois ».
-      var repsFaites = nombre(derniere.reps), m;
-      if (derniere.chauffe) { m = sautDeRecherche(o, charge); r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: 'en_montant', crans: m.crans, depuis: charge, precedente: m.precedente }; return bornerLeCalage(o, r, borne); }
-      var pq;
-      if (reserve !== null && reserve >= PRUDENCE.reserve.grilleMax && repsFaites !== null && repsFaites < n) { m = { charge: charge, crans: 0, precedente: charge }; pq = 'tenue'; }
-      else if (reserve !== null && reserve >= PRUDENCE.reserve.grilleMax) { m = sautDeRecherche(o, charge); pq = 'facile'; }
-      else if (reserve === PRUDENCE.reserve.calageUnCran) { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
-      else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null ? 'sans_reponse' : 'tenue'; }
-      r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente };
+    // 22/12/2026 (décision d'Aurélien, MOTEUR « Delta du 22/12/2026 — le calage lit les reps d'abord ») : ni le débutant ni personne ne cherche sa charge par la seule réserve notée (rarement donnée,
+    // et juste à 1-2 reps près chez l'entraîné, de 4 à 5 reps chez le novice). Les REPS FAITES contre la fourchette de la ligne décident, la réserve ne fait qu'affiner.
+    var repsFaites = nombre(derniere.reps);
+    if (derniere.chauffe) {
+      // Les approches montent ; leur réserve n'est pas demandée. La 1re série de travail d'un exercice à la barre part UN cran sous la montée (simulation du 22/12 : départs trop hauts 41 % → 31 %).
+      var cransApproche = !debutant && o.equipement === 'barre' ? 1 : 2;
+      var ma = debutant ? sautDeRecherche(o, charge) : monteeDuCalage(o, charge, cransApproche);
+      r.suivante = { charge: ma.charge, reps: reps, role: role, pourquoi: 'en_montant', crans: ma.crans, depuis: charge, precedente: ma.precedente !== undefined ? ma.precedente : charge };
       return bornerLeCalage(o, r, borne);
     }
-    var crans, pourquoi;
-    if (derniere.chauffe) { crans = 2; pourquoi = 'en_montant'; }          // les approches montent ; leur réserve n'est pas demandée
-    else {
-      crans = reserve === null ? 0 : reserve >= PRUDENCE.reserve.grilleMax ? 2 : reserve === PRUDENCE.reserve.calageUnCran ? 1 : 0;
-      // 191 — UN CRAN À LA FOIS (tout débutant, décision 142) : « 3 ou plus » monte d'un cran, pas de deux.
-      var cranVoulu = crans;
-      if (prudence.unCran && crans > 1) crans = 1;
-      pourquoi = reserve === null ? 'sans_reponse' : crans === 2 ? 'facile' : crans === 1 ? 'un_cran' : 'tenue';
-      if (cranVoulu > crans) { pourquoi = 'facile_un_cran'; r.prudence = { quoi: 'un_cran', raison: prudence.raison }; }
+    var lecture = lectureDesRepsDuCalage(repsFaites, n, reserve);
+    var m, pq = lecture.quoi;
+    // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
+    if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, repsFaites !== null && repsFaites - lecture.bande.haut >= CALAGE_ECART_TRES_FACILE ? CALAGE_SAUT_TRES_FACILE : CALAGE_SAUT_RECHERCHE); pq = 'facile'; }
+    else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
+    else if (pq === 'trop_lourd') { m = descenteDuCalage(o, charge, lecture.crans); if (m.crans === 0) pq = 'tenue'; }
+    else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }
+    // La charge a deux bords déjà mesurés : `lo` (la plus lourde qui a tenu le bas de la fourchette) et `hi` (la plus légère qui ne l'a pas tenu). Entre deux crans voisins il n'y a plus rien à chercher : on garde `lo`, sans osciller.
+    var bas = lecture.bande.bas, lo = null, hi = null;
+    travaillees.forEach(function (s) {
+      var c1 = nombre(s.charge), r1 = nombre(s.reps);
+      if (c1 === null || r1 === null) return;
+      if (r1 >= bas) lo = lo === null ? c1 : Math.max(lo, c1);
+      else if (r1 >= 1) hi = hi === null ? c1 : Math.min(hi, c1);
+    });
+    if (lo !== null && hi !== null && hi > lo) {
+      var apresLo = cranDuCalage(o.equipement, o.salle, lo);
+      if (m.charge >= hi - 1e-9 || m.charge < lo - 1e-9 || (apresLo !== null && apresLo >= hi - 1e-9)) { m = { charge: lo, crans: 0, precedente: charge }; pq = 'tenue'; }
     }
-    var mont = monteeDuCalage(o, charge, crans);
-    r.suivante = { charge: mont.charge, reps: reps, role: role, pourquoi: pourquoi, crans: mont.crans, depuis: charge };
+    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente, repsFaites: repsFaites, bande: lecture.bande };
     return bornerLeCalage(o, r, borne);
   }
 
@@ -11929,18 +11977,22 @@
     if (s) {
       if (s.pourquoi === 'plancher') pourquoi = c.equipement === 'barre' ? 'Commence à la barre vide.' : 'Commence au plus petit cran.';
       else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
-      else if (s.pourquoi === 'facile') pourquoi = 'Facile : je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.'
-        // 18/12/2026 — la réponse a une conséquence VISIBLE (la recherche du débutant) : la phrase dit ce qui l'a décidée.
-        + (c.recherche === 'large' ? ' Tu avais dit « 3 ou + ».' : '');
-      else if (s.pourquoi === 'facile_un_cran') pourquoi = 'Facile : je monte d’un cran. ' + PHRASE_UN_CRAN;
-      else if (s.pourquoi === 'un_cran') pourquoi = 'Il t’en restait 2 : je monte d’un cran.';
+      // 22/12/2026 — les mots disent les REPS FAITES contre la fourchette de la ligne (le fait qui décide), jamais une réserve qui n'a pas été donnée.
+      else if (s.pourquoi === 'facile' || s.pourquoi === 'un_cran') {
+        var cr = s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran';
+        pourquoi = s.repsFaites !== undefined && s.repsFaites !== null && s.bande
+          ? 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je monte ' + cr + '.'
+          : 'Il t’en restait beaucoup : je monte ' + cr + '.';
+      }
+      else if (s.pourquoi === 'trop_lourd') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je descends ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
+      else if (s.pourquoi === 'habituelle_bas') pourquoi = 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
-      else if (s.pourquoi === 'tenue') pourquoi = 'Il t’en restait peu : je garde cette charge.';
+      else if (s.pourquoi === 'tenue') pourquoi = s.repsFaites !== undefined && s.repsFaites !== null && s.bande ? 'Tu en as fait ' + s.repsFaites + ', dans ta fourchette (' + s.bande.bas + ' à ' + s.bande.haut + ') : je garde cette charge.' : 'Il t’en restait peu : je garde cette charge.';
       else if (s.pourquoi === 'sans_reponse') pourquoi = 'Sans ta réponse, je garde cette charge.';
     }
     // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
     return { titre: 'On trouve ta charge', consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
-      explication: 'Je règle la charge de la série suivante sur ta réponse. Plus il t’en restait, plus je monte.',
+      explication: 'Je règle la charge de la série suivante sur tes reps, et sur ta réponse quand tu me la donnes. Plus tu en fais au-dessus de la visée, plus je monte.',
       zero: '0 = tu n’aurais pas pu en faire une de plus, même en forçant.' };
   }
 

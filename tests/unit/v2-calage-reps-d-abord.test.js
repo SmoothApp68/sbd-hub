@@ -40,7 +40,8 @@ describe('la lecture des reps', () => {
     });
   });
   test('la fourchette est celle de la ligne : 6 à 8 en Mix, 3 à 5 en Lourd', () => {
-    expect(cal({ reps: 8, series: [faite(100, 8)] }).suivante.pourquoi).toBe('un_cran');
+    expect(cal({ reps: 8, series: [faite(100, 8)] }).suivante.pourquoi).toBe('tenue');   // la visée elle-même, sans réserve notée : la charge tient
+    expect(cal({ reps: 8, series: [faite(100, 9)] }).suivante.pourquoi).toBe('un_cran');
     expect(cal({ reps: 4, series: [faite(100, 5)] }).suivante.pourquoi).toBe('un_cran');
     expect(cal({ reps: 4, series: [faite(100, 2)] }).suivante.pourquoi).toBe('trop_lourd');
   });

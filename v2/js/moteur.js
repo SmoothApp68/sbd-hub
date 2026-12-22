@@ -11829,7 +11829,7 @@
   // vient de la séance vivante (routine, personne, coach) : le calage n'en crée, n'en ajoute ni n'en retire jamais ; il propose
   // la charge de la SUIVANTE. Autorégulation série par série (Helms 2016 ; Zourdos 2016) : la réserve de la série faite décide.
   // 22/12/2026 — LA LECTURE DES REPS DU CALAGE : UNE fonction, lue par le débutant comme par les autres. La fourchette est celle de la ligne (la zone de sa visée `n`, `zoneDe`), jamais un
-  // nombre recopié. `quoi` : 'tres_haut' (« 3 ou + » avec des reps dans la fourchette ou au-dessus, ou une capacité reps + réserve qui passe le haut de 3 : saut de recherche), 'haut' (elle le passe de 2 ; sans réserve notée : au haut ou au-dessus : un cran), 'trop_lourd' (sous le bas : 1 cran en dessous, 2 si 4 reps ou plus sous le bas), 'dans' (la charge tient). Une réserve « 3 ou + » à 1 rep
+  // nombre recopié. `quoi` : 'tres_haut' (« 3 ou + » avec des reps dans la fourchette ou au-dessus, ou une capacité reps + réserve qui passe le haut de 3 : saut de recherche), 'haut' (au haut de la fourchette ET au-dessus de la visée : un cran ; la visée elle-même tapée tient la charge), 'trop_lourd' (sous le bas : 1 cran en dessous, 2 si 4 reps ou plus sous le bas), 'dans' (la charge tient). Une réserve « 3 ou + » à 1 rep
   // sous le bas garde la charge. Sans reps lues ou à 0 rep : 'dans' (un zéro a SA réaction et la borne du calage).
   function lectureDesRepsDuCalage(reps, n, reserve) {
     var z = zoneDe(n);
@@ -11842,17 +11842,11 @@
       if (ecart === 1 && reserve !== null && reserve >= grille) return { quoi: 'dans', crans: 0, bande: bande };
       return { quoi: 'trop_lourd', crans: ecart >= 4 ? 2 : 1, bande: bande };
     }
-    // Les REPS décident ; la réserve notée n'ajoute que ce qu'elle dit (« 3 ou + » est une borne basse). Capacité vue = reps + réserve ; `depasse` = de combien elle passe le HAUT de la fourchette.
-    // Sans réserve notée : au-dessus du haut (1 à 2 reps : un cran, 3 ou plus : saut) ou pile au haut (un cran, double progression).
-    if (reserve === null) {
-      if (reps - haut >= 3) return { quoi: 'tres_haut', crans: 0, bande: bande };
-      return { quoi: reps >= haut ? 'haut' : 'dans', crans: 0, bande: bande };
-    }
-    // « 3 ou + » avec des reps dans la fourchette ou au-dessus : très facile (la case est censurée à droite) ; la simulation du 22/12 (variante E') cherche ainsi par le saut.
-    if (reserve >= grille) return { quoi: 'tres_haut', crans: 0, bande: bande };
-    var depasse = reps + reserve - haut;
-    if (depasse >= 3) return { quoi: 'tres_haut', crans: 0, bande: bande };
-    if (depasse >= 2) return { quoi: 'haut', crans: 0, bande: bande };
+    // Les REPS décident. « 3 ou + » avec des reps dans la fourchette ou au-dessus : très facile (la case est censurée à droite ; la simulation du 22/12, variante E', cherche ainsi par le saut). « 2 » en réserve : un cran, comme avant. Sans réserve notée : 3 reps ou plus au-dessus du haut = saut ; au haut de la fourchette ET au-dessus de la visée (la visée elle-même tapée tient la charge) = un cran.
+    if (reserve !== null && reserve >= grille) return { quoi: 'tres_haut', crans: 0, bande: bande };
+    if (reps - haut >= 3) return { quoi: 'tres_haut', crans: 0, bande: bande };
+    if (reserve !== null && reserve >= PRUDENCE.reserve.calageUnCran) return { quoi: 'haut', crans: 0, bande: bande };   // « 2 » : un cran (la règle d'avant, gardée)
+    if (reps > n && reps >= haut) return { quoi: 'haut', crans: 0, bande: bande };
     return { quoi: 'dans', crans: 0, bande: bande };
   }
   // Descendre de `crans` crans du matériel (jamais sous le plus petit), la même primitive que la borne.

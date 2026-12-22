@@ -63,7 +63,7 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
   });
   test('⚠️ (Q2) un seul cran reste toujours permis : machine à 10 kg, cran de 5 (+50 %) — la charge monte quand même d’un cran', () => {
     const m = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_2')] });
-    expect(m.suivante.charge).toBe(10);   // 22/12/2026 : 10 reps dans 9-12, il en restait 2 : la charge tient
+    expect(m.suivante.charge).toBe(15);   // « il en restait 2 » : un cran (la règle d'avant, gardée)
     const m2 = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 12, 'reste_2')] });
     expect(m2.suivante.charge).toBe(15);
     expect(m2.suivante.crans).toBe(1);

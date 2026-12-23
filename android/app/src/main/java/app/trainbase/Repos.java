@@ -17,7 +17,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
 
 /**
  * Le repos en cours, tenu par Android : un compte à rebours sur l'écran verrouillé, puis une alerte à la fin.
@@ -294,8 +297,32 @@ final class Repos {
         Bundle enHaut = new Bundle();
         enHaut.putBoolean(EN_HAUT_DE_L_ECRAN, true);
         b.addExtras(enHaut);
+        if (!enHautPermis()) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
+    }
+
+    /** Une carte tenue en haut de l'écran s'ouvre dépliée, boutons visibles, et Android y refuse un dessin de l'app. */
+    private boolean enHautPermis() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && notifications.canPostPromotedNotifications();
+    }
+
+    /** Ailleurs, l'écran verrouillé la montre repliée, sans aucun bouton : « Passer » y est donc dessiné. */
+    private RemoteViews replie() {
+        RemoteViews v = new RemoteViews(contexte.getPackageName(), R.layout.repos_replie);
+        v.setChronometer(R.id.repos_decompte, SystemClock.elapsedRealtime() + fin - System.currentTimeMillis(),
+                contexte.getString(R.string.repos_en_cours) + "  %s", true);
+        v.setChronometerCountDown(R.id.repos_decompte, true);
+        v.setTextViewText(R.id.repos_suite, texte);
+        v.setOnClickPendingIntent(R.id.repos_passer, versNous(PASSER));
+        return v;
+    }
+
+    /** Dépliée, les trois boutons sont ceux d'Android : le nôtre s'efface. */
+    private RemoteViews deplie() {
+        RemoteViews v = replie();
+        v.setViewVisibility(R.id.repos_passer, View.GONE);
+        return v;
     }
 
     @SuppressWarnings("deprecation")

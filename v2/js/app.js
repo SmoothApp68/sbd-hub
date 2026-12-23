@@ -6906,7 +6906,7 @@
 
   function notesIAOuvertes() { return !!(racine.THConfig && racine.THConfig.NOTES_IA_OUVERTE === true && NotesIA); }
   // La colonne existe en base (une colonne absente : la fonction est simplement inactive).
-  function notesIAPossibles() { return notesIAOuvertes() && !!profil && profil.notes_ia_accord_a !== undefined; }
+  function notesIAPossibles() { return notesIAOuvertes() && Profil.accesALIA(profil) && !!profil && profil.notes_ia_accord_a !== undefined; }
 
   function contexteNotesIA() {
     var index = catalogueIndexe();
@@ -14127,21 +14127,22 @@
     var p = parler;
     var q = String(brut || '').trim().slice(0, Parler.MAX_PHRASE);
     if (!p || !q || p.enCours) return;
-    p.saisie = '';
-    p.bulles.push({ genre: 'moi', texte: q });
     // 1. Le tri local : une phrase sensible ne part JAMAIS. Ce qui part est RECOMPOSÉ avec les seuls mots d'entraînement connus (`Parler.epurer`) :
     //    un mot inconnu, une remarque sur soi restent sur le téléphone.
     var index = catalogueIndexe();
     var tri = Parler.trier(q);
-    var epuree = Parler.epurer(q, index);
+    var epuree = Parler.epurer(q, index, local.alias);
+    // Sans réseau, une phrase qui doit partir reste dans le champ : elle repart d'un toucher au retour du réseau. Une réponse locale, elle, se donne.
+    if (epuree && !enLigneAssistant()) { p.saisie = q; return rendreParlerEcran(); }
+    p.saisie = '';
+    p.bulles.push({ genre: 'moi', texte: q });
     if (!epuree) {
       if (!tri) tri = Parler.repliLocal();
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
     q = epuree.phrase;
-    if (!enLigneAssistant()) return rendreParlerEcran();
-    var listes = Parler.listesPourLeModele(faits.seancesParExercice(corpus()), index);
+    var listes = Parler.listesPourLeModele(q, faits.seancesParExercice(corpus()), index, local.alias);
     var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
     p.bulles.push(attente);
     p.enCours = true;
@@ -14151,7 +14152,8 @@
       p.bulles = p.bulles.filter(function (b) { return b !== attente; });
       p.enCours = false;
       var action;
-      if (res.genre === 'quota') action = { compris: null, texte: Parler.TEXTES.quota, puce: null };
+      if (typeof res.reste === 'number') Assistant.noterReste(res.reste);   // le même compteur que « Demander au coach »
+      if (res.genre === 'quota') { Assistant.noterReste(0); action = { compris: null, texte: Assistant.TEXTES.quota, puce: null }; }
       else if (res.genre === 'accord') {
         action = { compris: null, texte: profil && profil.coach_parler_accord_a ? Parler.TEXTES.accordEnAttente : Parler.TEXTES.horsListe, puce: null };
       }
@@ -14171,7 +14173,8 @@
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
       if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
-      rendreParlerEcran();
+      // La réponse rejoint le fil dans tous les cas ; l'écran ne se dessine que si le chat est ENCORE affiché (il revenait par-dessus la séance).
+      if (ecranCourant === 'parler') rendreParlerEcran();
     };
     var cfg = racine.THConfig;
     Promise.resolve(racine.THClient.obtenir().auth.getSession()).then(function (r) {
@@ -24389,6 +24392,8 @@
       if (horsLigne()) return;
       renvoyerCeQuiAttend();
     });
+    // « Parler au coach » : le champ s'éteint et se rallume avec le réseau, sans ressortir de l'écran.
+    ['online', 'offline'].forEach(function (e) { racine.addEventListener(e, function () { if (ecranCourant === 'parler') rendreParlerEcran(); }); });
     // 106 — les messages du groupe gardés hors ligne partent au retour du réseau.
     racine.addEventListener('online', function () { if (grp.file.length) chargerGroupe(); });
     // Rotation, clavier logiciel, changement de taille : les barres changent de

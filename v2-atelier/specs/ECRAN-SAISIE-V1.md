@@ -730,7 +730,7 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
   Après l'écriture, on reste dans le chat (« C’est noté dans ton Profil. »).
 - **Interdit.** L'IA n'écrit rien, ne calcule rien, ne choisit jamais hors liste, ne lit jamais la santé ni l'alimentation, ne change jamais la phase.
   Rien n'est gardé en base dans ce mode (ni phrase, ni intention ; le compte des `hors_liste` est noté pour plus tard). La conversation vit en mémoire
-  et part avec le compte (`oublierLaMemoireDuCompte`). Sans réseau : le champ est éteint, « Demande le réseau ». Quota : « Tu as posé tes 20 questions du jour. »
+  et part avec le compte (`oublierLaMemoireDuCompte`). Sans réseau : le champ est éteint, « Demande le réseau ». Quota : le même compteur et le même texte que « Demander au coach » (delta du 23/12/2026, les défauts de la relecture).
 - **L'accord**, la première fois : « Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, sans ton nom ni ton compte. Rien n’est gardé.
   Je ne lis jamais ce qui touche à ta santé. » ; « J’ai compris, continuer » écrit `coach_parler_accord_a` par `poserProfil` (colonne FACULTATIVE tant que la
   migration n'est pas passée) ; « Pas maintenant » ne fait rien.
@@ -4124,6 +4124,23 @@ Aucune décision du coach ne change, aucun invariant.
 **Delta du 23/12/2026 — « Parler au coach » : le poids, le corps et l'image de soi ne partent jamais (décision du chef de projet, sur le constat d'Aurélien).**
 
 Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. Limite connue : un nombre seul (« 95 kilos ») ne se distingue pas d'une charge ; « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
+
+### Delta du 23/12/2026 — « Parler au coach » : les défauts de la relecture
+
+Aucune décision du coach ne change, aucun invariant.
+
+- **La réponse ne ramène plus l'écran du chat** (APP3-3) : elle rejoint toujours le fil, l'écran ne se dessine que si le chat est encore affiché.
+- **Ce qui part** (IA-2) : la phrase épurée et, des exercices faits, SEULEMENT ceux qu'elle cite (`exercicesCites` : la recherche du catalogue, noms alternatifs communs
+  compris ; un mot de matériel ne cite rien). L'historique entier ne part plus. L'accord devient : « Tes phrases partent chez un service d’IA (Anthropic) pour être comprises,
+  avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans Trainbase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé. »
+  La page Confidentialité nomme les deux fonctions, ce qui part et la durée.
+- **Le réseau** (REN1-8, IA-6) : le champ s'éteint et se rallume avec le réseau ; sans réseau, la phrase reste dans le champ. Un réseau qui se tait est abandonné après 30 s
+  (`Assistant.DELAI_MS`, plus que les 20 s du modèle), pour « Demander » comme pour « Parler ».
+- **Un compteur, un plafond, un texte** (IA-7) : la base n'a qu'un compteur par jour ; `MAX_PAR_JOUR` = 20 pour les trois usages (`controle.js`, copie du téléphone testée).
+  « 20 messages au coach par jour », « Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain. » Le total possible en un jour ne change pas (20).
+- **Une garde d'accès** (IA-3) : `accesOuvert` (`tier` premium) est lue par `demander-coach` et `lire-notes`, et par l'écran (`notesIAPossibles`).
+
+Tests : `v2-parler`, `v2-assistant-controle`, `v2-acces-ia`, `v2-cablage-parite`, banc `[PAC]` et `[DC160]`.
 
 ## Delta du 23/12/2026 — ne jamais perdre une séance
 

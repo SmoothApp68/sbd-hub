@@ -18,7 +18,6 @@
   'use strict';
 
   var MAX_PHRASE = 500;
-  var MAX_PAR_JOUR = 20;
   var MAX_LISTE = 80;
   var RE_CLE = /^[a-z0-9_]{1,80}$/;
   var JOURS_MIN = 2, JOURS_MAX = 6;
@@ -37,7 +36,6 @@
     pasCa: 'Ce n’est pas ça',
     attente: 'Je cherche…',
     horsLigne: 'Demande le réseau',
-    quota: 'Tu as posé tes ' + MAX_PAR_JOUR + ' questions du jour.',
     fait: 'C’est noté dans ton Profil.',
     local: 'Répondu sur ton téléphone, sans IA',
     sante: 'Je ne parle pas de santé avec l’IA : ça reste sur ton téléphone. Douleur forte, gonflement, engourdissement : vois un médecin ou un kiné.',
@@ -66,7 +64,7 @@
     programme: 'Je te construis ça avec le questionnaire, déjà rempli avec ce que tu m’as dit.',
     accordTitre: 'Avant de parler au coach',
     // Le même gabarit que l'accord de « Demander au coach » (`Rendu.rendreFeuilleAccord`) : un morceau sur deux en gras.
-    accord: [['', 'Tes phrases partent chez un service d’IA (Anthropic)', ' pour être comprises, sans ton nom ni ton compte. ', 'Rien n’est gardé', '. Je ne lis jamais ce qui touche à ta santé.']],
+    accord: [['', 'Tes phrases partent chez un service d’IA (Anthropic)', ' pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. ', 'Rien n’est gardé dans Trainbase', ', Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.']],
     accordOk: 'J’ai compris, continuer',
     accordNon: 'Pas maintenant',
     accordEnAttente: 'Ton accord part dès que le réseau revient.'
@@ -127,7 +125,7 @@
     'combien pourquoi comment quand fois mettre mets met ajoute ajouter enleve enlever supprime supprimer retire change remplace ecarte vire virer aime deteste ' +
     'construis construire construit cree creer fabrique donne propose prevois mieux davantage developper trop long longue longs court courte courts raide raides raideur souple ' +
     'assouplir maison chez dispo soulever tirer pousser descendre monter nouveau nouvelle premier premiere deux trois quatre cinq six demi quart debutant ' +
-    'lundi mardi mercredi jeudi vendredi samedi dimanche haut bas muscle up grand travailler renforcer priorite focus full body split bench deadlift reprendre progresser garder').split(' ');
+    'lundi mardi mercredi jeudi vendredi samedi dimanche haut bas grand travailler renforcer priorite focus full body split reprendre progresser garder').split(' ');
   var JAMAIS = /^(?:poids|corps|corporel\w*|gros\w*|gras\w*|maigre\w*|mince\w*|lourde?s?|legere?s?|obes\w*|ventre|tete)$/;
   var RE_NOMBRE = /^\d{1,3}(?:[.,]\d{1,2})?(?:kg|min|h|x|reps?|j)?$|^\d{1,2}(?:h|x)\d{1,2}$/;
   // Un mot suffit s'il est, seul, un mot d'entraînement ; la liste tapée de `assistant.js` fait foi, rien n'est recopié.
@@ -138,7 +136,7 @@
     return reEntrainement.test(m);
   }
   function motsDe(texte) { return racine.THAssistant.normaliser(texte).match(/[a-z0-9]+(?:[.,]\d+)?/g) || []; }
-  function vocabulaire(index) {
+  function vocabulaire(index, alias) {
     var v = {}, P = Profil(), M = racine.THModele;
     var poser = function (t) { motsDe(t).forEach(function (m) { if (/^[a-z]+$/.test(m) && !JAMAIS.test(m)) v[m] = true; }); };
     MOTS_DE_DEMANDE.forEach(poser);
@@ -149,6 +147,8 @@
     }
     if (M && M.LIENS_DE_FIGURES) Object.keys(M.LIENS_DE_FIGURES).forEach(function (f) { poser(M.LIENS_DE_FIGURES[f].nom); });
     Object.keys(index || {}).forEach(function (s) { poser(String((index[s] && index[s].nom) || '')); });
+    // Les noms alternatifs COMMUNS du catalogue (« DC », « SDT », « bench »), la même liste que la recherche ; jamais ceux que la personne a tapés.
+    (alias || []).forEach(function (a) { poser(String((a && a.alias) || '')); });
     return v;
   }
   // Une lettre de trop, de moins, changée, ou deux voisines inversées.
@@ -171,9 +171,9 @@
   // Une virgule ou un point ENTRE deux chiffres (« 82,5 kg ») ne coupe pas.
   var COUPURES = /\s*(?:[;!?:\n]|[,.](?!\d)|\b(?:mais|parce que|parce qu['’]|car|puisque|puisqu['’]|donc|sauf que|sachant que|et que|alors que|sinon|et (?=je |j['’]))\b)\s*/i;
   var RE_AU_POIDS_DU_CORPS = /\bau poids (?:du|de) corps\b/g;
-  // `epurer(phrase, index)` → `{ phrase, ecarte }` (ce qui part, et si la personne a parlé de son gabarit), ou `null` : RIEN ne part. Échec fermé :
+  // `epurer(phrase, index, alias)` → `{ phrase, ecarte }` (ce qui part, et si la personne a parlé de son gabarit), ou `null` : RIEN ne part. Échec fermé :
   // toute autre phrase sensible, ou une demande où il ne reste aucun mot d'entraînement.
-  function epurer(phrase, index) {
+  function epurer(phrase, index, alias) {
     var A = racine.THAssistant, sujet = A.sujetSensible(phrase);
     // `hors_sujet` se retente : une faute de frappe (« trations ») cachait le mot d'entraînement ; le reste recomposé repasse le même tri.
     if (sujet !== null && sujet !== 'gabarit' && sujet !== 'hors_sujet') return null;
@@ -183,7 +183,7 @@
       if (gardes.length) texte = gardes.join(' , ');
       sansNombres = !gardes.length;
     }
-    var v = vocabulaire(index), sortie = [];
+    var v = vocabulaire(index, alias), sortie = [];
     var q = A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps').replace(/\d+(?:[.,]\d+)? ?(?:cm|m)\b|\b1 ?m ?\d{2}\b/g, ' ');
     motsDe(q).forEach(function (m) {
       if (m === 'aupoidsducorps') { sortie.push('au poids du corps'); return; }
@@ -201,12 +201,25 @@
   }
   // `parExercice` : `faits.seancesParExercice(corpus)` — `{ slug: nombre de séances }` ; `index` : `Modele.indexerExercices(catalogue)`
   // (un exercice hors catalogue n'est pas proposé). Les plus faits d'abord, 80 au plus.
-  function exercicesFaits(parExercice, index) {
-    var compte = parExercice || {};
-    return Object.keys(compte).filter(function (s) { return RE_CLE.test(s) && (!index || index[s]); })
+  // 23/12/2026 (IA-2) — SEULEMENT ceux que la phrase CITE : l'historique entier partait avec chaque phrase, sans que l'accord le dise. Un exercice
+  // est cité quand un mot de la phrase ouvre un mot de son nom ou d'un de ses noms alternatifs (la recherche du catalogue, `THRoutines`) ; un mot
+  // de liaison ou de matériel (« barre », « machine ») ne cite rien.
+  function exercicesCites(phrase, parExercice, index, alias) {
+    var compte = parExercice || {}, R = racine.THRoutines;
+    var fiches = Object.keys(compte).filter(function (s) { return RE_CLE.test(s) && index && index[s]; }).map(function (s) { return index[s]; });
+    var materiels = {};
+    Object.keys(index || {}).forEach(function (s) { if (index[s].equipement) materiels[index[s].equipement] = true; });
+    var estMateriel = function (m) { return materiels[m] === true || materiels[m.replace(/s$/, '')] === true; };
+    var mots = motsDe(phrase).filter(function (m) { return /^[a-z]{2,}$/.test(m) && MOTS_DE_DEMANDE.indexOf(m) < 0 && !estMateriel(m); });
+    if (!mots.length || !fiches.length) return [];
+    // « tractions » cite aussi « Traction Négative » : le pluriel tapé s'essaie au singulier.
+    var formes = mots.map(function (m) { return m.length > 4 ? m.replace(/s$/, '') : m; });
+    var ix = R.indexDeRecherche(fiches, alias || []);
+    return ix.ordre.filter(function (s) { return ix.mots[s].some(function (l) { return formes.some(function (m) { return R.motTrouve(m, l); }); }); })
       .sort(function (a, b) { return (compte[b] - compte[a]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, MAX_LISTE);
   }
-  function listesPourLeModele(parExercice, index) {
+  // `phrase` : ce qui part (déjà épuré) ; `alias` : les noms alternatifs communs (`exercise_alias`).
+  function listesPourLeModele(phrase, parExercice, index, alias) {
     var P = Profil();
     return {
       exercices_prioritaires: cles(P.EXERCICES_PRIORITAIRES),
@@ -215,7 +228,7 @@
       objectifs: cles(P.OBJECTIFS),
       materiels: cles(P.MATERIELS),
       zones_raides: cles(P.ZONES_RAIDES),
-      exercices_faits: exercicesFaits(parExercice, index),
+      exercices_faits: exercicesCites(phrase, parExercice, index, alias),
       // 14/12/2026 — les figures que la personne peut viser (les échelles de `Modele.LIENS_DE_FIGURES` présentes au catalogue)
       figures: index ? cles(racine.THModele.figuresVisables(index)) : []
     };
@@ -346,7 +359,7 @@
 
   var api = {
     trier: trier, repliLocal: repliLocal, epurer: epurer, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA,
-    TEXTES: TEXTES, PHRASE_PRE: PHRASE_PRE, FEUILLES: FEUILLES, MAX_PHRASE: MAX_PHRASE, MAX_PAR_JOUR: MAX_PAR_JOUR,
+    TEXTES: TEXTES, PHRASE_PRE: PHRASE_PRE, FEUILLES: FEUILLES, MAX_PHRASE: MAX_PHRASE,
     LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, INTENTIONS: INTENTIONS, puce: puce
   };
   racine.THParler = api;

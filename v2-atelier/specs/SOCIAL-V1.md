@@ -274,6 +274,10 @@ invitations, défis : des fonctions SECURITY DEFINER (`guilde_choisir_defi` refu
   d'avant, 0. La guilde ne part pas de sa propre création : elle additionne l'historique de ses membres (une guilde
   créée hier a un objectif dès lundi). Sans historique chez personne, pas d'objectif inventé : l'écran dit le compte
   seul (« 12 séries de travail, à vous deux »), la jauge vide.
+- **Une semaine allégée sort du défi** (23/12/2026, « logique d'ensemble » n° 4) : décharge planifiée, « Décharger cette
+  semaine », semaine allégée acceptée (`periodesAllegees`, la lecture du moteur, aucune seconde définition). Semaine en cours :
+  0 série et 0 d'objectif publiés ; semaine d'avant : hors de la moyenne. Allégée = au moins 4 jours sur 7 couverts. Sinon la
+  guilde pousse un membre à sauter sa décharge.
 - **L'écran** : « 42 séries de travail, votre moyenne » ; « 37 séries de travail sur 42, à vous quatre ». Jamais un
   nombre de séances.
 - **Les défis en cours ne changent pas** (figés, décision du 14/10/2026) : à la migration, une guilde dont la semaine

@@ -1303,8 +1303,9 @@
   // ce qui part — pas ce fichier. On ne réécrit pas une suppression en
   // plusieurs DELETE côté client : c'est exactement ainsi qu'on en oublie un.
   async function supprimerCompte(id) {
-    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Un échec (réseau compris) arrête tout, le compte
-    // reste entier et la personne recommence.
+    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Dans l'autre ordre,
+    // une coupure laisserait des photos que plus personne ne peut effacer. Un échec arrête tout : le compte et les séances
+    // restent, seules des photos ont pu partir, et la personne recommence.
     await retirerFichiersDuCompte(id);
     var r = await client().rpc('delete_user_complete_data', { target_user_id: id });
     if (r.error) throw r.error;

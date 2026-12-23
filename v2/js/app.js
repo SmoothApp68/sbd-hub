@@ -2851,11 +2851,10 @@
 
   // La barre : QUATRE onglets, toujours (S'entraîner, Programme, Social, Profil). L'interrupteur du jeu ne touche plus à la barre :
   // « Social » ne change JAMAIS de nom (fini « Jeu & amis » / « Amis ») et le jeu vit sous le Profil. Appelée par `montrer`, à chaque
-  // écran ; elle pose seulement le nombre de colonnes (de l'onglet VISIBLE : pas de trou) et le titre des en-têtes sociaux.
+  // écran ; elle pose seulement le nombre de colonnes (de l'onglet VISIBLE : pas de trou).
   function appliquerJeu() {
     var bouton = $('onglet-jeu'), barre = $('onglets');
     if (bouton) bouton.hidden = false;
-    ['vue-fil', 'vue-guilde'].forEach(function (id) { Rendu.rendreEnteteSocial($(id)); });
     if (barre) barre.style.setProperty('--n-onglets', String(barre.querySelectorAll('.onglet:not([hidden])').length));
   }
 
@@ -3339,14 +3338,15 @@
   var comm = null;   // { l, liste, reponseA: { id, pseudo } | null, erreur }
   function vueCommentaires() {
     var c = comm, moi = userId(), maintenant = new Date();
-    var base = { titre: c.l.pseudo + (c.l.titre ? ' · ' + c.l.titre : ''), texteMax: 280, surFermer: fermerVoile };
+    // Ouvert depuis l'Activité, on ne connaît que la séance : la mienne se dit « Ta séance ».
+    var base = { titre: [c.l.pseudo || (c.l.mienne ? 'Ta séance' : 'Séance'), c.l.titre].filter(Boolean).join(' · '), texteMax: 280, surFermer: fermerVoile };
     if (!c.liste) return Object.assign(base, { etat: c.erreur ? 'erreur' : 'charge', message: c.erreur });
     var tete = c.liste.filter(function (x) { return !x.parent_id; }), reps = {};
     c.liste.filter(function (x) { return x.parent_id; }).forEach(function (x) { (reps[x.parent_id] = reps[x.parent_id] || []).push(x); });
     var ligne = function (x) {
       return { id: x.id, pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), repondA: x.repond_a_pseudo || null,
         texte: x.texte, supprime: !!x.supprime, quand: Modele.quand(x.cree_le, maintenant),
-        surRepondre: function () { comm.reponseA = { id: x.id, pseudo: x.pseudo }; dessinerCommentaires(); },
+        surRepondre: function () { comm.reponseA = { id: x.id, pseudo: x.pseudo }; dessinerCommentaires(); $('commentaire-texte').focus(); },
         surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null,
         // Signaler le commentaire d'un autre : la même feuille que « Signaler » un compte, avec le commentaire en contexte (v2 social E).
         surSignaler: x.mien ? null : function () {
@@ -3373,7 +3373,16 @@
     comm = { l: l, liste: null, reponseA: null, erreur: null };
     var noeud = $('voile-commentaires');
     noeud.classList.add('voile-page');
-    ouvrirVoile(noeud, function () { comm = null; rendreFil(true); });
+    // Fermer rend l'écran d'où l'on vient (le fil ou l'Activité), là où l'on était : il est resté dessous. Seul le nombre de commentaires
+    // de la carte change, et il vient d'être lu : rien n'est redemandé au serveur.
+    ouvrirVoile(noeud, function () {
+      var c = comm;
+      comm = null;
+      if (!c.liste || !social.fil) return;
+      var n = c.liste.filter(function (x) { return !x.supprime; }).length;
+      social.fil.forEach(function (x) { if (x.session_id === l.session_id) x.nb_commentaires = n; });
+      dessinerFil();
+    });
     dessinerCommentaires();
     chargerCommentaires();
   }
@@ -3394,7 +3403,13 @@
   }
   async function supprimerCommentaire(id) {
     var c = comm;
-    try { await Donnees.supprimerCommentaire(id); } catch (e) { c.erreur = erreurSociale(e, 'la suppression'); }
+    try { await Donnees.supprimerCommentaire(id); }
+    catch (e) {   // rien n'a changé : la raison reste à l'écran, une relecture l'effacerait
+      c.erreur = phraseDuReseau('supprimer ce commentaire');
+      console.warn('Commentaire :', texteErreur(e));
+      if (comm === c) dessinerCommentaires();
+      return;
+    }
     await chargerCommentaires();
   }
 
@@ -3418,10 +3433,7 @@
   function oublierInvitationEnAttente() { try { racine.localStorage.removeItem(CLE_INVITATION_EN_ATTENTE); } catch (e) { /* rien */ } }
 
   function majPointActivite(nonLues) {
-    ['btn-activite-fil', 'btn-activite-guilde'].forEach(function (id) {
-      var p = $(id) && $(id).querySelector('.s-point');
-      if (p) p.hidden = !(nonLues > 0);
-    });
+    Array.prototype.forEach.call(doc.querySelectorAll('.s-cloche .s-point'), function (p) { p.hidden = !(nonLues > 0); });
   }
   // Le point de la cloche se lit en fond, sans bloquer le fil ; hors ligne, rien ne se dit.
   async function lireLePointDActivite() {
@@ -3448,16 +3460,19 @@
           poserGesteSocial({ geste: G.RETIRER_ABONNE, autre: x.user_id, pseudo: x.pseudo, refuser: true }); dessinerActivite();
         };
       } else if (x.session_id && (x.genre === 'reaction' || x.genre === 'commentaire' || x.genre === 'reponse')) {
-        l.surOuvrir = function () { ouvrirCommentaires({ session_id: x.session_id, mienne: x.genre !== 'reponse' }); };
+        l.surOuvrir = function () { ouvrirCommentaires({ session_id: x.session_id, titre: x.titre, mienne: x.genre !== 'reponse' }); };
       }
       lignes.push(l);
     });
-    return { etat: 'ok', lignes: lignes, nonLues: activite.nonLues,
+    return { etat: 'ok', lignes: lignes, nonLues: activite.nonLues, message: activite.message,
       surToutLu: function () {
         Donnees.socialActiviteVue().then(function () {
-          activite.lignes.forEach(function (x) { x.nonLu = false; }); activite.nonLues = 0;
+          activite.lignes.forEach(function (x) { x.nonLu = false; }); activite.nonLues = 0; activite.message = null;
           majPointActivite(0); dessinerActivite();
-        }).catch(function (e) { activite.message = erreurSociale(e, 'l’activité'); });
+        }).catch(function (e) {
+          console.warn('Activité :', texteErreur(e));
+          activite.message = phraseDuReseau('tout marquer comme lu'); dessinerActivite();
+        });
       } };
   }
   function dessinerActivite() {
@@ -3485,11 +3500,8 @@
     try {
       var jeton = await Donnees.invitationCreer();
       dernierJetonCree = jeton;
-      var lien = Social.lienDeLInvitation(racine.location.origin, jeton);
-      var nav = racine.navigator;
-      if (nav && nav.share) { nav.share({ title: 'Trainbase', url: lien }).catch(function () {}); messageInvitation = { texte: 'Lien prêt : il sert une fois, pendant 7 jours.', erreur: false }; }
-      else if (nav && nav.clipboard) { await nav.clipboard.writeText(lien).catch(function () {}); messageInvitation = { texte: 'Lien copié : il sert une fois, pendant 7 jours.', erreur: false }; }
-      else messageInvitation = { texte: lien, erreur: false };
+      messageInvitation = { texte: 'Lien prêt : il sert une fois, pendant 7 jours.', erreur: false };
+      partagerUnLien(Social.lienDeLInvitation(racine.location.origin, jeton));
     } catch (e) {
       var m = String((e && (e.message || e.code)) || '');
       messageInvitation = { texte: /trop_de_liens/.test(m) ? 'Tu as déjà 5 liens en attente : ils sont valables 7 jours.'
@@ -3694,8 +3706,9 @@
     vue.resume = a.resume || null;
     // 89 — ÉTAGE 2, mutuels seulement : son mois en deux chiffres, « Ses exercices », « Se comparer sur la période ».
     if (Social.voitLeDetail(cercle)) {
+      // Pas encore lu (ou lecture échouée) : pas de chiffres, plutôt que « 0 séance ».
       var tonnage = (a.seances || []).reduce(function (x, s) { return x + (Number(s.tonnage_kg) || 0); }, 0);
-      vue.mois = { seances: (a.seances || []).length, tonnes: tonnesSociales(tonnage),
+      if (a.seances) vue.mois = { seances: a.seances.length, tonnes: tonnesSociales(tonnage),
         libelle: Modele.MOIS_LONGS[a.mois] };
       vue.exercices = (a.exercices || []).map(function (x) {
         return { slug: x.exercise_slug, nom: nomSocial(x.exercise_slug),
@@ -3751,7 +3764,7 @@
         return;
       }
       var d = voir ? new Date(voir.debut) : new Date();
-      social.ami = { etat: 'ok', pseudo: pseudo, profil: p, n: n0, annee: d.getFullYear(), mois: d.getMonth(), seances: [] };
+      social.ami = { etat: 'ok', pseudo: pseudo, profil: p, n: n0, annee: d.getFullYear(), mois: d.getMonth(), seances: null };
       dessinerAmi();
       if (p && Social.voitLeCalendrier(Social.cercleDe(p, userId()))) {
         await chargerMoisAmi(social.ami.annee, social.ami.mois, voir ? voir.session_id : null);
@@ -3786,7 +3799,7 @@
     if (!a || !a.profil) return;
     var b = Social.bornesDuMois(annee, mois);
     try {
-      var seances = await Donnees.socialCalendrier(a.profil.id, b.de, b.a);
+      var seances = Social.seancesDuMois(annee, mois, await Donnees.socialCalendrier(a.profil.id, b.de, b.a));
       if (social.ami !== a) return;
       a.annee = annee; a.mois = mois; a.seances = seances; a.choisi = null; a.resume = null; a.message = null;
       dessinerAmi();
@@ -3894,10 +3907,12 @@
   }
 
   async function chargerComparaison(a) {
-    var b = Social.bornesDePeriode(a.periode, new Date());
+    var periode = a.periode, b = Social.bornesDePeriode(periode, new Date());
+    // Une autre période choisie pendant la lecture : cette réponse n'est plus celle qu'on attend.
+    var perimee = function () { return social.ami !== a || a.periode !== periode; };
     try {
       var lui = Social.periodeDeLaBase(await Donnees.socialPeriode(a.profil.id, b.de, b.a));
-      if (social.ami !== a) return;
+      if (perimee()) return;
       var moi = Social.periodeDesLignes(faits.seriesComptees(corpus(), b.de, b.a, null));
       // « À poids de corps égal », pour les exercices à la barre en commun : les scores publiés (le mien d'abord à jour).
       var barres = Object.keys(moi.exercices).filter(function (k) { return lui.exercices[k] && aLaBarreSocial(k); });
@@ -3910,9 +3925,10 @@
           lui: (lignes.filter(function (l) { return l.user_id === a.profil.id; })[0] || {}).score
         };
       }
-      if (social.ami !== a) return;
+      if (perimee()) return;
       a.comparatif = Social.comparaisonPeriode(moi, lui, { estALaBarre: aLaBarreSocial, scores: scores, nomDe: nomSocial });
     } catch (e) {
+      if (perimee()) return;
       a.message = erreurSociale(e, 'la comparaison');
     }
     dessinerAmi();
@@ -3939,10 +3955,10 @@
     if (!c) { v.chargement = true; return v; }
     var t = c.totaux;
     v.totaux = [
-      { libelle: 'Séances', moi: String(t.moi.seances), lui: String(t.lui.seances) },
+      { libelle: 'Séances', moi: nombreGroupe(t.moi.seances), lui: nombreGroupe(t.lui.seances) },
       { libelle: 'Tonnage', moi: tonnesSociales(t.moi.tonnage_kg), lui: tonnesSociales(t.lui.tonnage_kg) },
-      { libelle: 'Séries', moi: String(t.moi.series), lui: String(t.lui.series) },
-      { libelle: 'Reps', moi: String(t.moi.reps), lui: String(t.lui.reps) }
+      { libelle: 'Séries', moi: nombreGroupe(t.moi.series), lui: nombreGroupe(t.lui.series) },
+      { libelle: 'Reps', moi: nombreGroupe(t.moi.reps), lui: nombreGroupe(t.lui.reps) }
     ];
     v.communs = c.communs.map(function (x) {
       return { slug: x.slug, nom: nomSocial(x.slug), barre: x.barre, personnes: x.ordre.map(function (qui) {
@@ -4068,7 +4084,7 @@
   // MES NOMBRES DE GUILDE, publiés seulement s'ils ont changé depuis l'ouverture de l'app (et seulement membre).
   var scoresGuildePublies = null;
   function mesScoresDeGuilde() {
-    return faits.scoresDeGuilde(corpus(), local.predictions || [], profil.seances_par_semaine, new Date());
+    return faits.scoresDeGuilde(corpus(), local.predictions || [], profil.seances_par_semaine, new Date(), periodesAllegeesDuRendu());
   }
   // À l'ouverture de la guilde (en direct : la jauge lue juste après doit les contenir).
   async function publierScoresGuilde() {
@@ -5045,7 +5061,8 @@
 
   // ── Trouver des amis (＋) ──
   function personneDeRecherche(x, liens) {
-    var suivis = {}, demandes = {}, abonnes = {};
+    // Sans prototype : « constructor » est un pseudo permis.
+    var suivis = Object.create(null), demandes = Object.create(null), abonnes = Object.create(null);
     if (liens) {
       liens.abonnements.forEach(function (l) { suivis[l.pseudo] = true; });
       liens.demandesEnvoyees.forEach(function (l) { demandes[l.pseudo] = true; });
@@ -5058,7 +5075,7 @@
     else {
       var lien = abonnes[x.pseudo];
       // 107 — la recherche ne rend que le pseudo : sans lien connu, l'identifiant se lira au départ du geste.
-      bouton = { texte: lien ? 'Suivre en retour' : 'S’abonner', sur: function () {
+      bouton = { texte: lien ? 'Suivre en retour' : 'Suivre', sur: function () {
         poserGesteSocial({ geste: Social.GESTES.SABONNER, autre: lien ? lien.user_id : null, pseudo: x.pseudo,
           prive: x.compte_prive !== false, niveau: x.niveau === undefined ? null : x.niveau });
       } };
@@ -5089,6 +5106,9 @@
       surPartager: partagerLienInvitation,
       surInviter: inviterUnAmi,
       surAnnulerLeLien: dernierJetonCree ? annulerLeDernierLien : null,
+      // Le lien reste écrit : la feuille de partage fermée sans choisir, il se partage encore.
+      lienAmi: dernierJetonCree ? Social.lienDeLInvitation(racine.location.origin, dernierJetonCree) : null,
+      surPartagerLeLien: function () { partagerUnLien(Social.lienDeLInvitation(racine.location.origin, dernierJetonCree)); },
       messageInvitation: messageInvitation ? messageInvitation.texte : null, erreurInvitation: !!(messageInvitation && messageInvitation.erreur),
       prive: Profil.comptePrive(profil),
       surPrive: function () { poserProfil({ compte_prive: !Profil.comptePrive(profil) }).catch(function () {}); dessinerAmis(); },
@@ -5135,8 +5155,9 @@
     }, 250);
   }
 
-  function partagerLienInvitation() {
-    var lien = Social.lienInvitation(racine.location.origin, profil && profil.username);
+  function partagerLienInvitation() { partagerUnLien(Social.lienInvitation(racine.location.origin, profil && profil.username)); }
+  // La feuille de partage du téléphone, sinon une copie. Un partage abandonné n'est pas une erreur : le lien reste écrit à l'écran.
+  function partagerUnLien(lien) {
     var nav = racine.navigator;
     if (nav && nav.share) { nav.share({ title: 'Trainbase', url: lien }).catch(function () {}); return; }
     if (nav && nav.clipboard) nav.clipboard.writeText(lien).catch(function () {});
@@ -15012,6 +15033,7 @@
         rendreFeuille();
       },
       salleMax: Seance.SALLE_MAX,
+      titreMax: Seance.TITRE_MAX,
       routine: routine ? routine.nom : '',
       ecarts: verdict.ecarts.map(function (e) {
         return Object.assign({}, e, {
@@ -20089,8 +20111,13 @@
   // synchronisation vient d'écrire ; le re-rendre le recréait — « Se comparer » ouvert se refermait, la phrase d'un
   // refus déjà vue s'oubliait. Pas encore lu (en chargement, en erreur) : la fin de l'entrée le relit, comme avant.
   // 23/12/2026 — la page d'invitation, une fois lue : relire un lien qu'on vient d'utiliser disait « Ce lien ne marche plus ».
+  // 23/12/2026 — et un champ où l'on est en train d'écrire (le nom d'une guilde à créer) : rejouer l'écran effacerait le texte.
+  function onEcrit() {
+    var a = doc.activeElement;
+    return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|button|file)$/.test(a.type))) && !!a.value;
+  }
   function ecranTenu() {
-    return !vues.detail.hidden || !vues.routine.hidden || !vues.seance.hidden || !vues.questionnaire.hidden ||
+    return onEcrit() || !vues.detail.hidden || !vues.routine.hidden || !vues.seance.hidden || !vues.questionnaire.hidden ||
       !vues.recap.hidden || !vues.groupe.hidden || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok') ||
       (!vues.invitation.hidden && !!invitation && invitation.etat === 'ok');
   }
@@ -24334,23 +24361,17 @@
         rendreJeu();
       });
     });
-    // 87 — les sous-onglets « Fil » · « Guilde » (le jeu n'en est plus un : il vit sous le Profil), la loupe (Trouver des amis) et « ← Fil ».
-    Array.prototype.forEach.call(doc.querySelectorAll('.s-onglet'), function (b) {
-      b.addEventListener('click', function () {
-        if (b.getAttribute('data-social') === 'guilde') { allerA(Routeur.GUILDE, {}); return rendreGuilde(); }
-        if (b.getAttribute('data-social') === 'decouvrir') { allerA(Routeur.DECOUVRIR, {}); return rendreDecouvrir(); }
-        allerA(Routeur.FIL, {}); rendreFil();
-      });
-    });
-    ['btn-amis-fil', 'btn-amis-guilde'].forEach(function (id) {
-      $(id).addEventListener('click', function () { allerA(Routeur.AMIS, {}); rendreAmis(); });
-    });
-    ['btn-activite-fil', 'btn-activite-guilde'].forEach(function (id) {
-      $(id).addEventListener('click', function () { allerA(Routeur.ACTIVITE, {}); rendreActivite(); });
-    });
-    ['btn-retour-activite', 'btn-retour-invitation'].forEach(function (id) {
-      $(id).addEventListener('click', function () { allerA(Routeur.FIL, {}); rendreFil(); });
-    });
+    // 87 — l'en-tête de l'onglet Social, le même sur ses trois écrans : Fil · Découvrir · Guilde, la cloche (Activité), la loupe (Trouver des amis).
+    var gestesSociaux = {
+      fil: function () { allerA(Routeur.FIL, {}); rendreFil(); },
+      decouvrir: function () { allerA(Routeur.DECOUVRIR, {}); rendreDecouvrir(); },
+      guilde: function () { allerA(Routeur.GUILDE, {}); rendreGuilde(); },
+      activite: function () { allerA(Routeur.ACTIVITE, {}); rendreActivite(); },
+      amis: function () { allerA(Routeur.AMIS, {}); rendreAmis(); }
+    };
+    ['fil', 'decouvrir', 'guilde'].forEach(function (cle) { Rendu.rendreEnteteSocial($('vue-' + cle).querySelector('.s-tete-social'), cle, gestesSociaux); });
+    $('btn-retour-activite').addEventListener('click', function () { allerA(Routeur.FIL, {}); rendreFil(); });
+    $('btn-retour-invitation').addEventListener('click', sortirDeLInvitation);
     ['btn-retour-amis', 'btn-retour-ami'].forEach(function (id) {
       $(id).addEventListener('click', function () {
         // 89 — d'une sous-page (son exercice, la comparaison), le retour ramène à son profil.

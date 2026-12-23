@@ -16769,6 +16769,9 @@
   }
 
   function rendreSaisie() {
+    // L'ÉCRAN SUIT L'ADRESSE : à celle de la séance, un rendu de Programme (une lecture qui revient, une écriture finie) la redessine. Y aller
+    // est un geste (l'onglet, le retour du téléphone, un lien), qui change d'abord l'adresse.
+    if (seance && Routeur.analyser(racine.location.pathname).vue === Routeur.EN_COURS) return rendreSeance();
     montrer('saisie', Routeur.SAISIE);
     // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — PENDANT UNE SÉANCE, PROGRAMME SE CONSULTE : les routines et une ligne qui
     // ramène à la séance ; ni « Démarrer », ni carte du coach, ni geste qui écrit. La séance a son adresse (`Routeur.EN_COURS`).
@@ -19024,7 +19027,7 @@
       // ramène : on consulte sans avoir l'impression d'avoir quitté.
       seanceEnCours: seance ? {
         titre: seance.titre || 'Séance',
-        surReprendre: function () { afficherSaisie(); amenerALaReprise(); }
+        surReprendre: function () { ouvrirLaSeance(); amenerALaReprise(); }
       } : null,
       derniere: derniere,
       record: record,

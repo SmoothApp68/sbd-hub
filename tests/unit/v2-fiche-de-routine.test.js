@@ -85,10 +85,10 @@ describe('la fiche', () => {
 });
 
 describe('Programme pendant une séance se consulte', () => {
-  function saisie(seance) {
+  function saisie(seance, adresse) {
     document.body.innerHTML = '<section id="vue-saisie"><div id="liste-routines"></div></section>';
     const appels = [];
-    bac({ Object, seance, routines: [ROUTINE()], Routeur, etatRoutines: { code: 'ok' }, Rendu, doc: document, Routines: require('../../v2/js/routines.js'),
+    bac({ Object, racine: { location: { pathname: adresse || '/saisie' } }, rendreSeance: () => appels.push('seance'), seance, routines: [ROUTINE()], Routeur, etatRoutines: { code: 'ok' }, Rendu, doc: document, Routines: require('../../v2/js/routines.js'),
       $: (id) => document.getElementById(id), modeModifier: false, ecranCourant: 'saisie', local: { exercices: [], seances: [] }, dossiersReplies: {},
       tempsDeLaRoutine: () => null, nomsDeLaRoutine: () => 'Squat · Presse', rendreSeanceAReprendre: () => appels.push('reprendre'),
       rendreCartesDeProgramme: () => appels.push('cartes'), ouvrirFicheRoutine: (id) => appels.push('fiche ' + id), dossiersDeProgramme: () => [],
@@ -110,6 +110,10 @@ describe('Programme pendant une séance se consulte', () => {
     expect(cible.querySelector('.demarrer')).not.toBe(null);
     cible.querySelector('.routine').click();
     expect(appels).toEqual(['reprendre', 'cartes', 'fiche r1']);
+  });
+  test('à l’adresse de la séance, un rendu de Programme venu d’une lecture ou d’une écriture la redessine, il n’en fait pas sortir', () => {
+    expect(saisie({ id: 's', exercices: [] }, '/en-cours').appels).toEqual(['seance']);
+    expect(saisie(null, '/en-cours').appels).toEqual(['reprendre', 'cartes']);
   });
   test('la séance a son adresse, sous l’onglet Programme', () => {
     expect(Routeur.EN_COURS).toBe('en-cours');

@@ -73,7 +73,6 @@ function lireLAnnee(c, profil, pesees) {
   const autres = { pesees: pesees || [], priorites: [], compte: 'compte-test' };
   const bilan = f.bilanDePeriode(c, ANNEE, LE_1ER, autres);
   const vue = { bilan, aujourdhui: "2027-01-01", qui: 'x', trois_d: true };
-  vue.ors = f.orsDeLaPeriode(c, ANNEE, LE_1ER);
   vue.medaillesAnnee = f.medaillesDeLAnnee(c, ANNEE, LE_1ER, autres);
   vue.winterArc = f.clotureDeWinterArc(c, profil.winter_arc || null, 2026, '2027-01-01');
   const ba = bilan.avance, bc = bilan.charge;

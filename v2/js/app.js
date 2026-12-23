@@ -203,6 +203,7 @@
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
+    jourDesAnnonces = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
@@ -758,7 +759,7 @@
 
   // 13/12/2026 (« Blocs terminés ») — LES BLOCS TERMINÉS, lus après coup dans Progression : la MÊME carte que la fin de bloc (`Moteur.carteDeBlocTermine`
   // → `bilanDuBloc`, aucun second calcul), sans geste, plus les records de la fenêtre du bloc hors décharge (`faits.recordsDeLaFenetre`,
-  // `faits.medaillesParNiveau`). Rien n'est écrit. Vide : la ligne ne s'affiche pas.
+  // `faits.medaillesDeLaListe`). Rien n'est écrit. Vide : la ligne ne s'affiche pas.
   function blocsTerminesDuSommaire() {
     var c = corpus(), index = catalogueIndexe(), instantBilan = instantDuCalcul(), noms = nomsDuCatalogue();
     return Moteur.blocsTermines(local.blocs).map(function (b) {
@@ -771,10 +772,10 @@
         Moteur.blocAPhases(b, routines), profil && profil.objectif);
       if (!carte) return null;
       var records = faits.recordsDeLaFenetre(c, carte.fenetre.debut, carte.fenetre.fin);
-      var par = faits.medaillesParNiveau(records);
-      carte.medailles = { total: par.total, or: par.or.length, argent: par.argent.length, bronze: par.bronze.length,
-        liste: par.or.concat(par.argent, par.bronze).map(function (r) {
-          return { texte: (noms[r.slug] || r.nom) + ' ' + r.mesure, niveau: r.niveau, date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
+      var par = faits.medaillesDeLaListe(records);
+      carte.medailles = { total: par.total,
+        liste: par.liste.map(function (r) {
+          return { texte: (noms[r.slug] || r.nom) + ' ' + r.mesure, types: Modele.nomsDesTypes(r.types), date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
         }) };
       return carte;
     }).filter(Boolean);
@@ -2075,6 +2076,8 @@
         kg: bm.tonnes.kg,
         // BILANS-V2 delta §3 (F8 révisé) — un mois sans tonnes dit ses REPS (jamais un nombre de séries) : `bilan.reps.reps`.
         reps: bm.reps.reps,
+        // Un mois de gainage ou de cardio n'a ni tonnes ni reps : le bloc dit alors le muscle le plus travaillé, ou la durée de cardio.
+        muscle: bm.muscles.length ? bm.muscles[0].libelle : null, cardio: bm.cardio,
         records: faits.recordsDuMois(corpus(), mois).length,
         surChoix: function () { afficherMois(mois); }
       },
@@ -2091,7 +2094,7 @@
         return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); } } : null;
       })(),
       records: {
-        dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure,
+        dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure, types: Modele.nomsDesTypes(dernier.types),
                              date: Modele.jourMois(new Date(dernier.debut), new Date().getFullYear()) } : null,
         surChoix: dernier ? function () { afficherRecordsDuMois(Bilan.cleMois(dernier.debut)); } : null
       },
@@ -2870,9 +2873,7 @@
       surFermer: o.surFermer || null,
       surExercice: function (slug) { afficherExercice(slug); }
     };
-    // « N ors gagnés, M encore en titre au 31/12 » : une seule fonction (`faits.orsDeLaPeriode`), jamais recomptée par l'écran.
-    if (periode.type === 'annee') vue.ors = faits.orsDeLaPeriode(corpus(), periode, new Date());
-    // BILANS-V2 §8 — la séquence 3D de l'année : les médailles (la règle de #849, le choix des trois du premier plan) et la salle des scènes
+    // BILANS-V2 §8 — la séquence 3D de l'année : les médailles (la règle de la séance, le choix des trois du premier plan) et la salle des scènes
     // d'`avance` et de `charge` (barre et disques présents, pas de la pile). Lecture seule : rien ne se calcule dans un écran.
     if (periode.type === 'annee') {
       // `?lecteur=2d` : le lecteur 2D (le repli) sur demande, pour le banc et pour les appareils sans 3D ; rien d'autre ne change.
@@ -2890,7 +2891,7 @@
     if (periode.type === 'mois') {
       var mois = periode.cle;
       vue.records = faits.recordsDuMois(corpus(), mois);
-      vue.medailles = faits.medaillesParNiveau(vue.records);
+      vue.medailles = faits.medaillesDeLaListe(vue.records);
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
     // Le retour d'Android ferme le bilan, comme « × » (une garde, comme une feuille) ; elle part avec lui, par quelque chemin qu'il se ferme.
@@ -3012,6 +3013,13 @@
     if (an) { ouvrirAnnee(an); return; }
     var p = periodeDemandee();
     if (p) { ouvrirBilan(p); return; }
+    return annoncerLesBilans(uid, profilLu);
+  }
+  // Le jour civil où l'app a cherché quoi annoncer : après la synchronisation, puis au retour au premier plan un autre jour (`suivreLeJour`),
+  // sinon l'app restée ouverte la nuit du 31 décembre n'annonçait l'année qu'à un vrai rechargement.
+  var jourDesAnnonces = null;
+  function annoncerLesBilans(uid, profilLu) {
+    jourDesAnnonces = Moteur.jourCivil(Date.now());
     var g = generation;
     var borne = new Promise(function (r) { racine.setTimeout(r, ATTENTE_PROFIL_ANNONCE_MS); });
     return Promise.race([Promise.resolve(profilLu).catch(function () {}), borne]).then(function () {
@@ -5615,7 +5623,7 @@
       // PR 6 des mots : « Aucun record ce mois-ci. » seulement pour le mois qui contient aujourd'hui, sinon « en septembre ».
       vide: 'Aucun record ' + Modele.libelleDePeriode({ genre: 'mois', cle: mois }, new Date()) + '.',
       records: faits.recordsDuMois(corpus(), mois).map(function (r) {
-        return { seanceId: r.seanceId, texte: r.nom + ' ' + r.mesure, niveau: r.niveau,
+        return { seanceId: r.seanceId, texte: r.nom + ' ' + r.mesure, types: Modele.nomsDesTypes(r.types),
                  date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
       }),
       surPrecedent: function () { afficherRecordsDuMois(Bilan.moisPrecedent(mois)); },
@@ -13353,26 +13361,14 @@
 
 
 
-  // `[gras, gris]` sous la rangée d'une série, ou rien.
-  function medailleSurLigne(iExo, iSerie) {
-    if (!seance) return null;
-    var r = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie).records;
-    if (!r.length) return null;
-    var exo = catalogueIndexe()[seance.exercices[iExo].exercise_slug];
-    var index = catalogueIndexe();
-    return Modele.phraseDeRecord(r, Modele.nomCourt(exo ? exo.nom : ''), seance.debut,
-      function (slug) { return index[slug] ? index[slug].nom : slug; });
-  }
-
   // 268 (D) — « MIEUX UN JOUR » : la phrase du coach sous la série dont la durée ou la distance bat la meilleure d'avant (un FAIT :
   // « Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct. »), ou rien. Lue sur les records (`faits.recordsDeLaSerie`, la fonction de la
   // médaille et du journal) et dite par le formateur (`Modele.phraseDuMeilleur`) : l'écran ne calcule rien.
   function mieuxSurLigne(iExo, iSerie) {
     if (!seance) return null;
     var rm = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie);
-    if (!rm.records.length) return null;
     var exo = catalogueIndexe()[seance.exercices[iExo].exercise_slug];
-    return Modele.phraseDuMeilleur(rm.records, exo ? exo.nom : '', seance.debut);
+    return Modele.phraseDuMeilleur(rm.records.concat(rm.mieux), exo ? exo.nom : '', seance.debut);
   }
 
 
@@ -13616,8 +13612,6 @@
         return x && x.cranDeMoins ? x.cranDeMoins : null;
       },
       effortVise: effortViseSurLigne,
-      // MOTEUR §9.23 (55-1) — la médaille, sous la rangée d'une série validée.
-      medaille: medailleSurLigne,
       // 268 (D) — « mieux un jour » : une durée ou une distance qui bat la meilleure, dite comme un fait sur la ligne du coach.
       mieux: mieuxSurLigne,
       // ⚠️ CORRIGER AU CLAVIER UNE SÉRIE VALIDÉE REDESSINE LE BLOC (P10), mais
@@ -19336,8 +19330,8 @@
         colonnes: { il6: Modele.jourMois(il6, maintenant.getFullYear()), il12: Modele.jourMois(il12, maintenant.getFullYear()) },
         douzeMois: recordsExo.douzeMois,
         lourde: record && record.charge !== null ? record : null,
-        // L'or détrôné (« Ancien or : 165 kg, détrôné par 170 kg le 12 oct. ») : `faits.ancienOrDeLExercice`, la règle de la médaille ; la phrase est celle du formateur.
-        ancienOr: Modele.phraseDeLAncienOr(faits.ancienOrDeLExercice(corpus(), slug), maintenant),
+        // L'ancien record (« Ancien record : 165 kg, battu par 170 kg le 12 oct. ») : `faits.ancienRecordDeLExercice`, la règle de la médaille ; la phrase est celle du formateur.
+        ancienRecord: Modele.phraseDeLAncienRecord(faits.ancienRecordDeLExercice(corpus(), slug), maintenant),
         ordinaire: recordsExo.ordinaire,   // Q49 : ce que tu fais d'ordinaire (le milieu des 3 dernières séances), ou null
         force: recordsExo.force,   // « Un seul max » (MOTEUR §9.51) : la force AFFICHÉE (plancher, projection ou mesure), jamais `unRM`, que seul le coach lit
         tableau: Modele.tableauDesRecords(pourRecords, [maintenant, il6, il12], optionsRecords),
@@ -25653,11 +25647,13 @@
   var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'parcours', 'exercice', 'profil',
     'jeu', 'muscles', 'succes', 'deblocages', 'fil', 'activite', 'guilde', 'ami'];
   function suivreLeJour() {
-    if (!sessionActive || !jourDessine || jourDessine === Moteur.jourCivil(Date.now())) return;
+    var jour = Moteur.jourCivil(Date.now()), dessiner = !!jourDessine && jourDessine !== jour, annoncer = !!jourDesAnnonces && jourDesAnnonces !== jour;
+    if (!sessionActive || !(dessiner || annoncer)) return;
     if (ECRANS_A_REDESSINER.indexOf(ecranCourant) < 0 || feuille || voileOuvert) return;
     var a = doc.activeElement;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
-    rendreRoute(Routeur.analyser(racine.location.pathname));
+    if (dessiner) rendreRoute(Routeur.analyser(racine.location.pathname));
+    if (annoncer) annoncerLesBilans(userId(), null);
   }
 
   // Une seule requête par session, sauf échec : revenir sur l'onglet ne

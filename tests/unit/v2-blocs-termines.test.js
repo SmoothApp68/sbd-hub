@@ -4,7 +4,7 @@
 //   1. `Moteur.blocsTermines` : seulement le statut `termine`, du plus récent au plus ancien ;
 //   2. `Moteur.fenetreDuBloc` : la fenêtre hors décharge, lue aussi par `bilanDuBloc` (aucune seconde fenêtre) ;
 //   3. `Moteur.carteDeBlocTermine` : titre daté, lignes de `bilanDuBloc`, seuil de 2 séances, paris tels que la carte les dit, aucun geste ;
-//   4. `faits.recordsDeLaFenetre` : les records d'une fenêtre ; `recordsDuMois` et `orsDeLaPeriode` s'y appuient (mêmes sorties).
+//   4. `faits.recordsDeLaFenetre` : les records d'une fenêtre ; `recordsDuMois` et `repartitionDesMedailles` s'y appuient (mêmes sorties).
 
 process.env.TZ = 'Europe/Paris';
 global.self = global;
@@ -166,13 +166,9 @@ describe('faits.recordsDeLaFenetre', () => {
     expect(f.recordsDuMois(c, '2026-12').map((x) => x.debut.slice(0, 10))).toEqual(['2026-12-03']);
     expect(f.recordsDuMois(c, 'n’importe quoi')).toEqual([]);
   });
-  test('les médailles se lisent par `medaillesParNiveau`, jamais recomptées', () => {
-    const par = f.medaillesParNiveau(f.recordsDeLaFenetre(c, '2026-11-01', '2026-11-29'));
-    expect(par.total).toBe(2);
-    expect(par.or.length + par.argent.length + par.bronze.length).toBe(2);
-  });
-  test('`orsDeLaPeriode` lit la même fenêtre', () => {
-    const ors = f.orsDeLaPeriode(c, { debut: '2026-11-01', fin: '2026-11-29' }, new Date(2026, 11, 31));
-    expect(ors.gagnes).toBe(f.medaillesParNiveau(f.recordsDeLaFenetre(c, '2026-11-01', '2026-11-29')).or.length);
+  test('les médailles se lisent par `medaillesDeLaListe`, et la répartition lit la même fenêtre', () => {
+    const m = f.medaillesDeLaListe(f.recordsDeLaFenetre(c, '2026-11-01', '2026-11-29'));
+    expect([m.total, m.liste.length]).toEqual([2, 2]);
+    expect(f.repartitionDesMedailles(c, '2026-11-01', '2026-11-29').total).toBe(2);
   });
 });

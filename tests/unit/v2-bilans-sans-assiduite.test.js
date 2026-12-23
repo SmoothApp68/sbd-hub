@@ -79,7 +79,7 @@ describe('les écrans du mois : cas du §6', () => {
     const e = ecrans(bilan(moisDe(lourd), { ordre: BARRE, nRecords: 5 }), { records: recs, medailles: MEDAILLES });
     const ecranRecords = e.find((x) => x.cle === 'records').lignes;
     const plaque = { l: e.find((x) => x.cle === 'plaque').plaque.lignes };
-    const voir = (l) => l.map((x) => x.n + '|' + x.v);
+    const voir = (l) => l.map((x) => x.n.split(' · ')[0] + '|' + x.v);   // l'écran nomme aussi le type
     expect(voir(plaque.l)).toEqual(voir(ecranRecords).map((t) => t.replace(/\s*\(.*?\)/, '')));
     expect(voir(plaque.l).join()).not.toMatch(/Développé/);
   });
@@ -195,7 +195,7 @@ describe('câblage : l’annonce du mois lit `faits.recordsDuMois` ; le bloc dit
   });
   test('le bloc du mois de Progression : « N reps » à la place de « N séries de travail »', () => {
     const rendu = lire('rendu.js'), app = lire('app.js');
-    expect(rendu).toMatch(/v\.reps \? grand\(v\.reps\) \+ ' ' \+ M\(\)\.uniteReps\(v\.reps\) : 'Aucune série de travail'/);
+    expect(rendu).toMatch(/v\.reps \? grand\(v\.reps\) \+ ' ' \+ M\(\)\.uniteReps\(v\.reps\)\s+: v\.muscle \?/);
     expect(rendu).not.toMatch(/' de travail' : 'Aucune série de travail'/);
     expect(app).toMatch(/reps: bm\.reps\.reps,/);
     expect(app).not.toMatch(/series: bm\.reps\.series/);

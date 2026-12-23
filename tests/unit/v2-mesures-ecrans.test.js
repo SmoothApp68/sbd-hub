@@ -27,6 +27,11 @@ describe('119 — F8 : le bloc du mois écoulé, sans tonnes', () => {
     expect(sommaire({ kg: 0, reps: 0 })).toBe('Aucune série de travail');
     expect(sommaire({ kg: 0 })).toBe('Aucune série de travail');
   });
+  test('du gainage ou une marche du fermier (ni tonnes ni reps) : le muscle le plus travaillé ; du cardio seul : sa durée', () => {
+    expect(sommaire({ kg: 0, reps: 0, muscle: 'Abdominaux', cardio: 40, records: 6 })).toBe('Le plus travaillé : Abdominaux · 6 records');
+    expect(sommaire({ kg: 0, reps: 0, muscle: null, cardio: 40 })).toMatch(/^40.min de cardio$/);
+    expect(sommaire({ kg: 0, reps: 12, muscle: 'Dos', cardio: 40 })).toBe('12 reps');
+  });
   test('avec des tonnes : les tonnes, comme avant', () => {
     expect(sommaire({ kg: 52000, series: 80 })).toMatch(/soulevées$/);
   });

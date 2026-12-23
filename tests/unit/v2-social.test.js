@@ -119,7 +119,7 @@ describe('faits.medaillesDuSocial — une médaille par série médaillée', () 
       { set_id: 's1', battu_le: '2026-10-11T10:00:00Z', exercise_slug: 'squat-barre', type: 'charge_a_reps', valeur: 80, reps: 5 },
       { set_id: 's2', battu_le: '2026-10-11T10:00:00Z', exercise_slug: 'hip-thrust', type: 'reps_a_charge', valeur: 8, charge: 100 }]);
     expect(m.map((x) => [x.serieId, x.mesure])).toEqual([['s1', '80\u00a0kg × 5'], ['s2', '100\u00a0kg × 8']]);
-    expect(m[0].types).toEqual(['charge_a_reps', 'charge_max']);
+    expect(m[0].types).toBe('Charge la plus lourde');
     expect(m[0].nom).toMatch(/^Squat/);
   });
   // 120 (D1, audit 05 #2) — « La force estimée […] sort des records, des médailles, du fil et de l'XP. » Les lignes
@@ -130,7 +130,7 @@ describe('faits.medaillesDuSocial — une médaille par série médaillée', () 
       { set_id: 's1', battu_le: '2026-10-11T10:00:00Z', exercise_slug: 'squat-barre', type: 'un_rm_estime', valeur: 133.3 },
       { set_id: 's2', battu_le: '2026-10-11T10:00:00Z', exercise_slug: 'squat-barre', type: 'un_rm_estime', valeur: 93 },
       { set_id: 's2', battu_le: '2026-10-11T10:00:00Z', exercise_slug: 'squat-barre', type: 'charge_a_reps', valeur: 80, reps: 5 }]);
-    expect(m.map((x) => [x.serieId, x.types])).toEqual([['s2', ['charge_a_reps']]]);
+    expect(m.map((x) => [x.serieId, x.types])).toEqual([['s2', 'Nouveau poids']]);
   });
   test('rien sans ligne', () => expect(faits.medaillesDuSocial(c, [])).toEqual([]));
 });

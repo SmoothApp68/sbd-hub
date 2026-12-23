@@ -200,7 +200,7 @@ function appareil(base, o) {
     console, Promise, Object, Array, Math, String, Number, Error,
     Date: horlogeA(opt.maintenant || '2026-11-03T09:00:00'),
     Profil, Bilans, Bilan,
-    Moteur: { jourCivil: (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') },
+    Moteur: { jourCivil: (v) => { const d = new Date(v); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } },
     Annee: { annonce: (h, vue) => etat.annonces.push(vue.texte || ('Ton année ' + vue.an + ' est prête.')) },
     $: () => ({}),
     racine: {
@@ -214,6 +214,7 @@ function appareil(base, o) {
     // BILANS-V2 delta §3 : l'annonce du mois lit `faits.recordsDuMois` (un record au moins) ; par défaut, le mois en a un.
     corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
+    jourDesAnnonces: null,
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
@@ -240,7 +241,7 @@ function appareil(base, o) {
   };
   vm.createContext(ctx);
   vm.runInContext(VARS, ctx);
-  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee',
+  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee', 'annoncerLesBilans',
     'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   // Le démarrage tel que la synchronisation le fait : la lecture du profil, PAS attendue, puis l'annonce.
   etat.demarrer = async () => {

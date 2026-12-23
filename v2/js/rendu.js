@@ -6807,7 +6807,7 @@
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
         b.appendChild(el('span', 'oz-sous', 'D\'après ' + M().tesDernieresSeances(d.seances) +
-          '\u00a0: ' + d.habitude + ' reps d\'habitude.'));
+          '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
       cible.appendChild(b);

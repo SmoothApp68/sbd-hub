@@ -3466,7 +3466,7 @@
       prudent = false;
       try {
         // D1 (26/11/2026) — la consigne reçue est CELLE QUE L'ÉCRAN A MONTRÉE : l'écran l'a montrée avec le plancher des chutes (`consigneDExercice`), la relecture aussi.
-        var oR = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, bordProf: profR + 1, plancherDesChutes: opt.plancherDesChutes === true };
+        var oR = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, isolation: isolation, bordProf: profR + 1, plancherDesChutes: opt.plancherDesChutes === true };
         recueMemo = consigneDeLaSeance(bruteR, iR, avant, oR, true);
         var brute = recueMemo;
         afficheeMemo = function () {
@@ -6548,10 +6548,13 @@
     }
     var dit = pourquoiDuVerbe(c, verbeDeLaConsigne(c));
     var v = verbeDeLaConsigne(c);
-    if (dit === null) return 'Ta charge de travail n\'est pas encore au haut de ta zone' + DEUX_POINTS + ligneDeLaConsigne(c) + '.';
+    // 23/12/2026 — au haut de la zone (le cran suivant est trop grand, les reps montent encore), « pas encore » était faux.
+    var z = zoneParCle(c.zone);
+    var fait = 'Ta charge de travail ' + (z !== null && nombre(c.niveau) !== null && nombre(c.niveau) >= z.haut ? 'est au haut' : 'n\'est pas encore au haut') + ' de ta zone' + DEUX_POINTS;
+    if (dit === null) return fait + ligneDeLaConsigne(c) + '.';
     // Le fait de la zone ne se dit que devant une montée de reps ou une cible gardée sans cause : une cause (« sans marge ») s'explique seule.
     if (v.verbe === VERBES.GARDE_CIBLE && v.cause) return dit.charAt(0).toUpperCase() + dit.slice(1);
-    return 'Ta charge de travail n\'est pas encore au haut de ta zone' + DEUX_POINTS + dit;
+    return fait + dit;
   }
   // §9.2 ter — le Pourquoi d'une tenue après une dernière série tombée : le fait (sa série, celles d'avant), puis ce que fait le coach (sa cible), sans cause devinée.
   // « Avant de tester plus lourd » ne se dit que si le test a bien sauté (l'état est la tenue ; il revient la fois suivante).
@@ -8734,7 +8737,9 @@
     // la même que celle d'aujourd'hui (sinon le report verrait une « nouvelle zone » que le gel a empêchée).
     return consignePour(liste.slice(0, i), se.debut,
       { reglage: o.reglage, equipement: o.equipement, correction: correction, salle: o.salle || null,
-        bordProf: o.bordProf, plancherDesChutes: o.plancherDesChutes === true, ratesFaits: relue === true });
+        bordProf: o.bordProf, plancherDesChutes: o.plancherDesChutes === true, ratesFaits: relue === true, isolation: o.isolation === true,
+        // 23/12/2026 — la séance d'après une décharge a reçu une cible reconfirmée, pas une rep de plus : la relecture aussi, sinon « tu restes à » annonçait une rep jamais demandée.
+        reconfirme: premiereApresDecharge(liste.slice(0, i), se.debut) });
   }
   function zoneDeLaSeance(liste, i, avant, o) {
     var k = consigneDeLaSeance(liste, i, avant, o);
@@ -17493,7 +17498,7 @@
     disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,
     RANGEMENT: RANGEMENT,
-    zoneParCle: zoneParCle,
+    horsDeLaZoneSuivie: horsDeLaZoneSuivie, zoneParCle: zoneParCle,
     zoneDuRemplacant: zoneDuRemplacant,
     zoneDe: zoneDe,
     zoneRetenue: zoneRetenue,

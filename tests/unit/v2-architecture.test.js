@@ -2687,6 +2687,9 @@ const NOTIONS = [
   { notion: 'le contexte d’une consigne relue du disque, rendu sans la recalculer', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'ranimerContexte', lecteurs: ['app.js'],
     raison: 'la consigne reste figée (I14) : seul le moteur sait quelles fonctions lui rendre.' },
+  { notion: 'pourquoi la zone ne suit pas les reps faites (« au-dessus, c’est la charge qui monte, pas la zone »)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'horsDeLaZoneSuivie', lecteurs: ['app.js'],
+    raison: 'le menu des zones et la feuille « Pourquoi » disent la même habitude avec la même suite de phrase.' },
 ];
 
 // ── 58-1 — UN FAIT NE SE DÉCLARE QUE DANS `faits.js` ─────────────────────────

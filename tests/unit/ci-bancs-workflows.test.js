@@ -94,11 +94,12 @@ describe('bancs-nuit.yml : ce que l\'horloge fixe retire des PR, la nuit le rejo
   test('minuit UTC : 00 h 50 à Paris, en hiver (23 h 50 UTC)', () => {
     const [e] = cherche(/minuit UTC/); expect(heure(e)).toMatch(/-(11|12|01|02)-\d\dT00:5\d:00$/);
   });
-  test('le 1er du mois : la veille, 23 h 50 ; dimanche → lundi : un dimanche, 23 h 50', () => {
-    const [a] = cherche(/1er du mois/); const da = new Date(heure(a) + 'Z');
-    expect(da.getUTCDate()).toBe(new Date(Date.UTC(da.getUTCFullYear(), da.getUTCMonth() + 1, 0)).getUTCDate());
-    expect(heure(a)).toMatch(/T23:5\d:00$/);
-    const [b] = cherche(/dimanche/); expect(new Date(heure(b) + 'Z').getUTCDay()).toBe(0); expect(heure(b)).toMatch(/T23:5\d:00$/);
+  test('le 1er du mois et dimanche → lundi : cinq minutes APRÈS, un 1er et un lundi tout neufs', () => {
+    const [a] = cherche(/1er du mois/); expect(heure(a)).toMatch(/-01T00:0\d:00$/);
+    const [b] = cherche(/dimanche/); expect(new Date(heure(b) + 'Z').getUTCDay()).toBe(1); expect(heure(b)).toMatch(/T00:0\d:00$/);
+  });
+  test('le passage lui-même est joué exprès : la section « minuit » du banc de séance', () => {
+    expect(lire('tests/banc/seance-ecran.js')).toMatch(/══ minuit\. /);
   });
   test('les deux changements d\'heure : le dernier dimanche de mars (01 h 50) et d\'octobre (02 h 50)', () => {
     const [mars] = cherche(/mars/); const [oct] = cherche(/octobre/);

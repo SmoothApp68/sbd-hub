@@ -586,7 +586,7 @@ const PROFIL_BANC = {
 // SEMAINE. Le pourquoi, en entier, est dans `decor-dates.js` — avec la seule
 // milliseconde de bord qui subsiste. `JOURS[n]` remplace l'ancien
 // `LUNDI + n jours` : même ORDRE, mêmes rangs, et toujours dans le passé.
-const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine } =
+const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, ilYaAujourdhui, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine, hierDansLeMois } =
   require(path.join(__dirname, 'decor-dates.js'));
 const JOURS = datesDuDecor();
 // 87 — le faux serveur du social (cercles, blocage, compte privé, colonnes autorisées).
@@ -12418,7 +12418,7 @@ const SETS_IMPORTES = [
       JSON.stringify(b));
     ok('[U15] B — l\'en-tête : « 120 kg × 5 », et en gris « On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le … » ; pas de phrase du compteur',
       b.jaune.length === 1 && b.jaune[0] === '120 kg × 5' &&
-      /^On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le \d+ [a-zéû]+\.?(?: \d{4}\.?)?$/.test(esp(b.gris)) &&
+      /^On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le (?:1er|\d+) [a-zéû]+\.?(?: \d{4}\.?)?$/.test(esp(b.gris)) &&
       b.phraseCompteur === null, JSON.stringify([b.jaune, b.gris, b.phraseCompteur]));
     await attendre(800);
     const pariR = parisEscalier().filter((l) => l.fondement && l.fondement.marche === 'repli')[0];
@@ -13144,7 +13144,7 @@ const SETS_IMPORTES = [
     await page.evaluate(() => { const c = document.querySelectorAll('#page-exercice .courbe-cible'); if (c.length) c[c.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     const bulleE = await page.evaluate(() => ((document.querySelector('#page-exercice .courbe-bulle') || {}).textContent || '').replace(/\s+/g, ' ').trim());
     ok('[E] 206 — toucher un point de la courbe dit la date, la meilleure série et la force estimée (I183 : jamais « max estimé »)',
-      /^Le \d+ .+ \u00b7 .+ kg \u00d7 \d+ \u00b7 (?:force estimée|au moins) \d+/.test(bulleE) && !/max estimé/i.test(bulleE), JSON.stringify(bulleE));
+      /^Le (?:1er|\d+) .+ \u00b7 .+ kg \u00d7 \d+ \u00b7 (?:force estimée|au moins) \d+/.test(bulleE) && !/max estimé/i.test(bulleE), JSON.stringify(bulleE));
     // « Un seul chiffre de force » (MOTEUR §9.51 bis, I179) — la TÊTE de la courbe est la force de la fiche, à CHAQUE période : le même texte
     // que la ligne « Force estimée » (ou « Max mesuré ») de la page, jamais le dernier point ; masquée sans point plein dans la vue.
     const teteEtFiche = () => page.evaluate(() => ({
@@ -14403,7 +14403,7 @@ const SETS_IMPORTES = [
         fa.sous[0] === 'Il passe après Voisin Prise U52. Ta consigne ne change pas.', JSON.stringify(fa));
     ok('[M52] DISCRIMINANT — les frères : celui qui a un historique d’abord (le nom seul mettrait « Neuf » devant), puis « Première fois ici »',
       JSON.stringify(fa.choix.slice(1)) === JSON.stringify(['Un frère : Frère Récent U52 (Barre)', 'Un frère : Frère Neuf U52 (Haltères)']) &&
-        /^Dernière fois : 80 kg × 10, le \d{1,2} \S+$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
+        /^Dernière fois : 80 kg × 10, le (?:1er|\d{1,2}) \S+(?: \d{4})?$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
       JSON.stringify(fa));
     const faitFrere = sp(fa.sous[1]);
     await entree('^Plus tard');
@@ -14499,9 +14499,9 @@ const SETS_IMPORTES = [
         .filter((l) => /Dernière séance/.test(l.querySelector('.exo-li-k').textContent))[0];
       return { quand: (li.querySelector('.exo-li-k em') || {}).textContent || '', valeur: li.querySelector('.exo-li-v').textContent };
     });
-    const [jour, mois] = sp(page1.quand).split(' ');
+    // La page dit toujours l'année ; la phrase, seulement quand ce n'est pas celle en cours (« le 20 déc. 2026 », lu en janvier).
     ok('[M52] DISCRIMINANT — le fait sous le frère est « Dernière séance » de sa page : même valeur, même jour',
-      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + String(Number(jour)) + ' ' + mois,
+      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, '').replace(' ' + new Date().getFullYear(), ''),
       JSON.stringify([faitFrere, page1]));
 
     ok('[M52] la routine n’a pas changé : aucune écriture', JSON.stringify(ROUTINES.filter((r) => r.id === 'r-u52')) === routineAvant &&
@@ -16065,7 +16065,7 @@ const SETS_IMPORTES = [
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé u55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
+      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
 
@@ -17746,7 +17746,7 @@ const SETS_IMPORTES = [
     await rouvrir();
     let b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — une phase déclarée dont la confirmation date de 50 jours : le bandeau « Sèche depuis le … », sa ligne grise, « Changer » puis « C’est toujours ça »',
-      b.visible && /^Sèche depuis le \d+(?:er)? \S+$/.test(esp(b.quoi)) &&
+      b.visible && /^Sèche depuis le (?:1er|\d+) \S+$/.test(esp(b.quoi)) &&
         esp(b.gris) === 'Ta phase règle la série de plus et entre dans chaque pari du coach.' &&
         JSON.stringify(b.boutons) === '["Changer","C’est toujours ça"]' && !b.questionnaireVisible &&
         JSON.stringify(await visible()) === saisieSeule, JSON.stringify(b));
@@ -19723,7 +19723,7 @@ const SETS_IMPORTES = [
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
     const S = fauxSocial.etat;
     const tS = Date.now();
-    const hier = ilYa(86400000, tS);
+    const hier = hierDansLeMois(tS);
     const iso = (d) => d.toISOString();
     S.profils.push(
       { id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete', deleted_at: null },
@@ -20273,7 +20273,7 @@ const SETS_IMPORTES = [
     base.pesees.push({ id: '00000000-0000-4000-8890-000000000001', user_id: 'u-banc', date: jourDe(ilYa(2 * 86400000, tS)),
       poids_kg: 96.75, source: 'manuel' });
     const MA_SEANCE = 'a0000000-0000-4000-8890-0000000000aa';
-    const debutMoi = iso(ilYa(3600000, tS));
+    const debutMoi = iso(ilYaAujourdhui(3600000, tS));
     base.sessions.push({ id: MA_SEANCE, user_id: 'u-banc', titre: 'Social U89', debut: debutMoi, fin: iso(finDe(debutMoi, tS)),
       statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debutMoi });
     const maSerie = (n, slug, kg, reps) => ({ id: 'a0000000-0000-4000-8891-00000000000' + n, session_id: MA_SEANCE, user_id: 'u-banc',
@@ -20298,12 +20298,13 @@ const SETS_IMPORTES = [
     S.profils.push({ id: 'u-jordan', username: 'jordan', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
       { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
     const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
-    const seanceJ = (id, il, titre) => {
-      const d = iso(ilYa(il, tS));
+    const seanceJ = (id, quand, titre) => {
+      const d = iso(quand);
       return { id, user_id: 'u-jordan', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
-    S.sessions.push(seanceJ(J1, 10 * 60000, 'Jambes'), seanceJ(J2, 20 * 60000, 'Pecs'), seanceJ(J3, 62 * 86400000, 'Jambes'));
+    S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
+      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'));
     const serieJ = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg, reps,
       duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou', poids_corps_kg: 89.5 });
     S.sets.push(serieJ('sj-1', J1, 'squat-barre', 1, 60, 5, 'echauffement'), serieJ('sj-2', J1, 'squat-barre', 2, 210, 1),
@@ -20694,8 +20695,13 @@ const SETS_IMPORTES = [
         // 120 (D3, v2_093) — et mes séries de musculation de la semaine, avec leur moyenne des 4 semaines d'avant.
         Number.isInteger(mien.series_semaine) && typeof mien.series_moyenne === 'number' && mien.series_moyenne >= 0,
       JSON.stringify([mien, S.fuites]));
-    S.gscores.push({ user_id: 'u-jordan', semaine: fauxSocial.lundiCourant(), seances: 4, prevues: 3, records_semaine: 2,
-      mois: fauxSocial.moisCourant(), exercices: 6, exercices_record: 5, series_semaine: 20, series_moyenne: 18.4 });
+    // Les nombres des autres sont ceux de la semaine et du mois EN COURS au moment où l'écran les lit : leurs téléphones
+    // republient après minuit, comme le mien. Une date figée ici les laissait dans le mois d'avant quand le mois tournait.
+    const publie = (l) => Object.defineProperties(l, {
+      semaine: { enumerable: true, get: () => fauxSocial.lundiCourant() },
+      mois: { enumerable: true, get: () => fauxSocial.moisCourant() } });
+    S.gscores.push(publie({ user_id: 'u-jordan', seances: 4, prevues: 3, records_semaine: 2,
+      exercices: 6, exercices_record: 5, series_semaine: 20, series_moyenne: 18.4 }));
     await onglet('semaine', async () => (await lire()).choixDefi.length > 0);
     // 120 (D3) — SANS CHOIX, LE DÉFI DES SÉRIES DE TRAVAIL : la somme publiée sur la somme des moyennes (arrondie).
     await aller('/jeu/guilde');
@@ -20782,8 +20788,8 @@ const SETS_IMPORTES = [
 
     // ── E ter (121, audit du 16/10, 05 #6). LE BLOCAGE DANS LA GUILDE : je bloque melodie — « un membre » dans Membres,
     // absente du fil et de la Progression ; lea (mutuelle de jordan) m'a bloqué : jordan ne peut pas l'inviter.
-    S.gscores.push({ user_id: 'u-melodie', semaine: fauxSocial.lundiCourant(), seances: 1, prevues: 2, records_semaine: 1,
-      mois: fauxSocial.moisCourant(), exercices: 3, exercices_record: 1, series_semaine: 6, series_moyenne: 5 });
+    S.gscores.push(publie({ user_id: 'u-melodie', seances: 1, prevues: 2, records_semaine: 1,
+      exercices: 3, exercices_record: 1, series_semaine: 6, series_moyenne: 5 }));
     S.blocages.push({ bloqueur: 'u-banc', bloque: 'u-melodie' });
     ab('u-jordan', 'u-lea'); ab('u-lea', 'u-jordan');
     S.blocages.push({ bloqueur: 'u-lea', bloque: 'u-banc' });
@@ -23081,7 +23087,7 @@ const SETS_IMPORTES = [
     ok('[R71] (a) DISCRIMINANT — « Voir le récap » ouvre le récap, plein écran, sans barre d’onglets',
       a.visible && a.onglets && JSON.stringify(await visible()) === '["vue-recap"]', nbR([a.visible, a.onglets, await visible()]));
     ok('[R71] (a) l’en-tête : le titre, le jour et les heures « … · H h MM → H h MM »',
-      a.titre.length > 0 && /^\S+ \d{1,2} \S+ · \d{1,2} h \d{2} → \d{1,2} h \d{2}$/.test(a.quand.replace(/[\u00a0\u202f]/g, ' ')), nbR([a.titre, a.quand]));
+      a.titre.length > 0 && /^\S+ (?:1er|\d{1,2}) \S+ · \d{1,2} h \d{2} → \d{1,2} h \d{2}$/.test(a.quand.replace(/[\u00a0\u202f]/g, ' ')), nbR([a.titre, a.quand]));
     ok('[R71] (a) quatre chiffres : durée (en minutes), 4 séries, 3,8 t, 1 exercice',
       nbR(a.tuiles.map((t) => t[1])) === nbR(['durée', 'séries', 'volume', 'exercices']) &&
       /^\d+ min$/.test(a.tuiles[0][0]) && a.tuiles[1][0] === '4' && nbR(a.tuiles[2][0]) === nbR('3,8 t') && a.tuiles[3][0] === '1',
@@ -27220,6 +27226,98 @@ const SETS_IMPORTES = [
       JSON.stringify([gardeBanc.liste.slice(-2), base.journal.filter((j) => j.op === 'refus').slice(refus147), erreurs.slice(erreurs147)]));
   }
 
+  console.log('\n══ minuit. MINUIT PASSE, L’APP OUVERTE : UNE SÉANCE À CHEVAL SUR DIMANCHE ET LUNDI, FIN DE MOIS, ET LA SEMAINE QUI SUIT ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un appareil neuf, dimanche 28 février 2027 à 23 h 50 ; l'horloge de la page avance de 20 min
+  // (`Horloge.scriptNavigateur`, sans délai fixe) : le jour, la semaine ET le mois changent sous une app qui n'a pas été rechargée.
+  // C'est le seul endroit où le banc franchit minuit EXPRÈS. Les passages « 1er du mois » et « dimanche → lundi » de la nuit
+  // partent juste APRÈS la frontière : le décor d'une section est daté d'un jour, il ne peut pas en changer pendant qu'on le lit.
+  {
+    const erreursMi = erreurs.length;
+    const refusMi = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsMi = gardeBanc.violations;
+    const sessionsMi = base.sessions, setsMi = base.sets, catalogueMi = CATALOGUE.length, routinesMi = ROUTINES.length;
+    const pageMi = page;
+    base.sessions = []; base.sets = [];
+    CATALOGUE.push({ slug: 'squat-mi', nom: 'Squat MI (Barre)', mesure: 'charge_reps', charge: 'externe',
+      equipement: 'barre', muscles_primaires: ['quadriceps'], muscles_secondaires: [], actif: true });
+    ROUTINES.push({ id: 'r-mi', nom: 'Squat MI ×2', note: null, archivee_a: null,
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: 'r-mi-e', routine_id: 'r-mi', exercise_slug: 'squat-mi', rang: 0,
+        routine_sets: progr(2, 10), repos_cible_s: 90, groupe_superset: null, note: null }] });
+    const nbMi = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
+    const vraiMi = Date.now() - (Horloge.DECALAGE || 0);
+    const soir = new Date(2027, 1, 28, 23, 50, 0).getTime(), minuitMi = new Date(2027, 2, 1, 0, 0, 0).getTime();
+    const cMi = await nav.newContext({ viewport: { width: 360, height: 760 } });
+    await cMi.addInitScript(SCRIPT_JETON);
+    await cMi.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
+    await cMi.route(/supabase\.co/, gestionnaireSuivi);
+    page = await cMi.newPage();
+    page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
+    const semaineVue = () => page.evaluate(() => {
+      const q = document.querySelector('#vue-volume .bonhomme .bh-liste li[data-muscle="quadriceps"] b'), s = document.querySelector('#vue-volume .bh-sous');
+      const d = document.querySelector('#barre-progression .barre-date');
+      return { quadriceps: q && q.textContent, sous: s && s.textContent, barre: d && d.firstChild.textContent };
+    });
+    const passerMinuit = async () => {
+      await page.evaluate(Horloge.scriptNavigateur(20 * 60000));
+      // Le téléphone rouvre l'app restée en mémoire : le même événement que le navigateur envoie.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    };
+
+    await aller('/saisie');
+    await demarrerRoutine('Squat MI ×2');
+    await saisirSerie(0, 100, 10);
+    await jusqua(() => base.sets.length >= 1, 8000);
+    await passerMinuit();
+    await saisirSerie(1, 100, 10);
+    await jusqua(() => base.sets.filter((x) => x.validee_a).length >= 2, 8000);
+    const validees = base.sets.map((x) => Date.parse(x.validee_a)).sort((a, b) => a - b);
+    ok('[MI] prémisse — une série est validée avant minuit, l’autre après, dans la même séance',
+      base.sessions.length === 1 && validees.length === 2 && validees[0] < minuitMi && validees[1] >= minuitMi,
+      nbMi([base.sessions.map((x) => [x.debut, x.statut]), base.sets.map((x) => x.validee_a)]));
+    await page.click('#bandeau-seance .bandeau-fin');
+    await feuilleOuverte('.principal');
+    await page.click('#feuille-contenu .principal');
+    await jusqua(() => base.sessions.some((x) => x.statut === 'terminee'), 10000);
+    const finie = base.sessions[0] || {};
+    ok('[MI] la séance se termine une seule fois : commencée le dimanche, finie le lundi, ses deux séries avec elle',
+      base.sessions.length === 1 && finie.statut === 'terminee' && Date.parse(finie.debut) < minuitMi && Date.parse(finie.fin) >= minuitMi &&
+        base.sets.length === 2 && base.sets.every((x) => x.session_id === finie.id), nbMi([finie.debut, finie.fin, finie.statut, base.sets.length]));
+    await cMi.close();
+
+    // L'écran de la semaine, resté ouvert pendant que minuit passe.
+    const cSem = await nav.newContext({ viewport: { width: 360, height: 760 } });
+    await cSem.addInitScript(SCRIPT_JETON);
+    await cSem.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
+    await cSem.route(/supabase\.co/, gestionnaireSuivi);
+    page = await cSem.newPage();
+    page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
+    // Vue du dimanche à 23 h 50, la séance est celle du matin même.
+    finie.debut = new Date(2027, 1, 28, 10, 0, 0).toISOString(); finie.fin = new Date(2027, 1, 28, 11, 0, 0).toISOString();
+    base.sets.forEach((x) => { x.validee_a = finie.debut; });
+    await aller('/progression/volume');
+    await jusqua(async () => (await semaineVue()).quadriceps === '2', 10000);
+    const dimanche = await semaineVue();
+    ok('[MI] prémisse — dimanche soir, « Volume par muscle » montre la semaine et ses deux séries', dimanche.quadriceps === '2', nbMi(dimanche));
+    await passerMinuit();
+    await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
+    const lundi = await semaineVue();
+    ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
+      lundi.barre !== dimanche.barre && lundi.quadriceps === '0', nbMi([dimanche, lundi]));
+    await cSem.close();
+
+    // LA REMISE EN ÉTAT, pour les sections suivantes.
+    page = pageMi;
+    ROUTINES.splice(routinesMi, ROUTINES.length - routinesMi);
+    CATALOGUE.splice(catalogueMi, CATALOGUE.length - catalogueMi);
+    base.sessions = sessionsMi; base.sets = setsMi;
+    await aller('/saisie');
+    ok('[MI] la garde (C6) n’a rien signalé, aucun refus du faux serveur, aucune erreur de page',
+      gardeBanc.violations === violationsMi && base.journal.filter((j) => j.op === 'refus').length === refusMi && erreurs.length === erreursMi,
+      nbMi([gardeBanc.liste.slice(-2), base.journal.filter((j) => j.op === 'refus').slice(refusMi), erreurs.slice(erreursMi)]));
+  }
+
   console.log('\n══ pesee-gardee. UNE PESÉE POSÉE PENDANT UNE SYNCHRONISATION NE REVIENT PAS EN ARRIÈRE (148, diagnostic 146) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : la lecture GET de `body_weight_log` est retenue (réponse construite à l'arrivée, donc
@@ -30376,7 +30474,7 @@ const SETS_IMPORTES = [
       const rep = (base.profiles[0].cartes_semaine || {})[cleCA];
       ok('[CA] « Pas maintenant » : la réponse datée (r = non), puis « Noté. Je ne t’en reparle pas avant le <date absolue>. » + « Annuler »',
         !!rep && rep.r === 'non' && /^\d{4}-\d{2}-\d{2}/.test(rep.le) && !!c2.pose && c2.pose.genre === 'calme' &&
-        /^Noté\. Je ne t’en reparle pas avant le \d{1,2}(er)? [a-zéû]+\.( \d{4}\.)?Annuler$/.test(spCA(c2.pose.texte)) && c2.n === 0, nbCA([rep, c2]));
+        /^Noté\. Je ne t’en reparle pas avant le (?:1er|\d{1,2}) [a-zéû]+\.( \d{4}\.)?Annuler$/.test(spCA(c2.pose.texte)) && c2.n === 0, nbCA([rep, c2]));
       // « Annuler » rend les réponses d'avant : la carte revient.
       await page.evaluate(() => document.querySelector('#coach-accueil [data-annuler-equilibre]').click());
       await attendreQue(() => !(base.profiles[0].cartes_semaine || {})[cleCA], 8000, 'annuleCA').catch(() => {});
@@ -30551,8 +30649,10 @@ const SETS_IMPORTES = [
     // la somme des sept jours ; à 380 et à 360 px rien ne déborde et la bulle reste dans l'écran ; le sexe est gardé sur l'appareil.
     {
       // « Hier » dans la semaine que la carte affiche (un lundi, hier est dans celle d'avant) : le décor (`hierDansLaSemaine`).
-      const hier = hierDansLaSemaine(t188).toISOString(), idH = 'eq188-bonhomme';
-      base.sessions.push({ id: idH, user_id: 'u-banc', titre: 'EQ188 — bonhomme', debut: hier, fin: finDe(hier, t188).toISOString(),
+      // L'heure se lit ICI, pas au début de la section (`t188`) : si minuit est passé entre les deux, un dimanche, la carte montre
+      // déjà la semaine neuve et une séance datée d'avant minuit n'y est pas (rouge chaque nuit, frontière dimanche → lundi).
+      const t218 = Date.now(), hier = hierDansLaSemaine(t218).toISOString(), idH = 'eq188-bonhomme';
+      base.sessions.push({ id: idH, user_id: 'u-banc', titre: 'EQ188 — bonhomme', debut: hier, fin: finDe(hier, t218).toISOString(),
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq188', source: 'app', created_at: hier, gestes: [] });
       let rangH = 0;
       [['eq188-dev', 4], ['eq188-lat', 2], ['eq188-squat', 3]].forEach(([slug, nb]) => {

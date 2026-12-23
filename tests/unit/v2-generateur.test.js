@@ -274,13 +274,11 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     expect(ailleurs.routines[0].exercices.map((x) => x.exercise_slug)).toEqual(['pompes']);
   });
 
-  test('G3 — débutant : ni tractions ni relevé de genoux suspendu d’emblée ; le même profil à « 1 à 3 ans » a le relevé, et les tractions s’il a dit en faire (23/12/2026)', () => {
+  test('G3 — débutant : ni tractions ni relevé de genoux suspendu d’emblée ; le même profil à « 1 à 3 ans » les a', () => {
     const debutant = slugs(programme('debutant_3j_forme_salle_complete'));
     const un_an = slugs(programme('un_an_3j_forme_salle_complete'));
     G.PDC_LOURD.forEach((s) => expect(debutant).not.toContain(s));
-    expect(un_an).toContain('releve_de_genoux_suspendu');
-    expect(un_an).not.toContain('tractions');
-    expect(slugs(programme('un_an_3j_forme_salle_complete', { depart_calisthenie: { tractions: 10 } }))).toContain('tractions');
+    expect(un_an).toEqual(expect.arrayContaining(['tractions', 'releve_de_genoux_suspendu']));
     // Le reste est le même profil : la seule différence est l'ancienneté.
     expect(entreeDe(cas('debutant_3j_forme_salle_complete'))).toEqual(Object.assign(entreeDe(cas('un_an_3j_forme_salle_complete')), { anciennete: 'moins_1_an' }));
   });
@@ -320,9 +318,9 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     const sortie = G.neVeuxPas(cat, rs, p, 1, 2);
     expect(sortie.routines[1].exercices[2].exercise_slug).not.toBe('tractions');
     expect(sortie.routines[1].exercices).toHaveLength(rs[1].exercices.length);
-    // 23/12/2026 : pas plus pour un assidu. Des tractions strictes ne se posent que par l'historique ou par le nombre donné (`poserLesTractions`).
+    // Le niveau de l'ENTRÉE décide : le même geste, avec une autre ancienneté, tombe sur les tractions (premier choix du motif).
     const assidu = G.neVeuxPas(cat, rs, Object.assign({}, p, { anciennete: '1_a_3_ans' }), 1, 2);
-    expect(assidu.routines[1].exercices[2].exercise_slug).not.toBe('tractions');
+    expect(assidu.routines[1].exercices[2].exercise_slug).toBe('tractions');
   });
 
   test('G4 — une priorité de ZONE ne se sert pas ici (`THCibles.servirLesPriorites`, v2-priorites-plafond-163) ; celle d’un EXERCICE donne sa série, même en sèche', () => {

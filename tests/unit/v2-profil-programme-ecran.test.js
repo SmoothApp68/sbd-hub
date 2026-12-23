@@ -174,7 +174,7 @@ function extraire(nom) {
 }
 const FONCTIONS = ['ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
-  'continuerQuestionnaire', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'contexteDuTirage', 'actualiserFaitsDuQuestionnaire'];
+  'continuerQuestionnaire', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
 
 const CATALOGUE = [
   { slug: 'squat_barre', nom: 'Squat (Barre)', mesure: 'charge_reps' },

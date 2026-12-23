@@ -50,9 +50,7 @@
     incline: ['developpe_couche_incline_haltere', 'developpe_couche_incline_barre', 'chest_press_incline_machine',
               'pompes_declinees'],
     militaire: ['developpe_militaire_barre', 'developpe_militaire_haltere', 'presse_epaules_assis_machine', 'pompes_pike'],
-    // 23/12/2026 — les tractions viennent APRÈS tout ce qui se règle (poulie, machine, élastique) : on ne sait pas si la personne en fait une ; déjà faites, le tri
-    // par historique les remet devant. La même règle qu'en Forme (02/12/2026, Q5).
-    tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique', 'tractions', 'traction_assistee', 'tractions_elastique'],
+    tirage_vertical: ['tractions', 'tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique'],
     rowing: ['rowing_poulie_assis', 'rowing_penche_barre', 'rowing_haltere', 'rowing_assis_machine',
              'rowing_incline_poitrine_haltere', 'rowing_elastique', 'rowing_inverse'],
     // 23/12/2026 — le rowing qui se fait sur le même banc que l'incliné ou l'écarté aux haltères : un seul poste, donc un superset possible en salle. Après `rowing` :
@@ -74,7 +72,7 @@
     // Le tirage ALTERNE d'une séance à l'autre (décision du 31/10/2026) : vertical (A, C), horizontal (B). La règle du débutant
     // s'applique au vertical, à toute ancienneté (02/12/2026, Q5) : la poulie d'abord ; les tractions seulement si elles sont déjà
     // dans l'historique (le tri par historique de `choisirBrut` les remet devant), jamais d'office (Flanagan et al. 2003).
-    forme_tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique', 'tractions'],
+    forme_tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tractions', 'tirage_vertical_elastique'],
     forme_tirage: ['rowing_haltere', 'rowing_poulie_assis', 'rowing_elastique', 'rowing_inverse'],
     // Le porté : AUCUN exercice du catalogue (relevé du 31/10/2026) — la place saute tant qu'il n'y en a pas (rapport du 197).
     forme_porte: [],
@@ -447,11 +445,10 @@
       var sansBarre = choisirBrut(motif, function (s) { return ok(s) && sans(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle);
       if (sansBarre) return sansBarre;
     }
-    // 23/12/2026 — les tractions strictes ne se donnent JAMAIS d'office, à personne (la décision du 02/12 pour Forme, étendue) : on ne sait pas si la personne en fait
-    // une. Mieux vaut le même tirage deux fois dans la semaine ; elles ne reviennent que faites avant, ou si rien d'autre n'est faisable.
-    var sur = debutant ? sans : function (s) { return s !== 'tractions' || sans(s); };
-    var r = choisirBrut(motif, function (s) { return ok(s) && sur(s); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
-    if (r) return r;
+    if (debutant) {
+      var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
+      if (r) return r;
+    }
     return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
   }
 
@@ -781,62 +778,6 @@
     return copie;
   }
 
-  // ── 23/12/2026 — LES TRACTIONS SELON CE QUE LA PERSONNE EN FAIT (décision d'Aurélien, MOTEUR « Delta du 23/12/2026 — les tractions ») ──────────
-  // `profiles.depart_calisthenie.tractions` (LA source, la même qu'en calisthénie) : le maximum d'affilée. L'historique répond avant elle ; sans réponse, la
-  // semaine garde la poulie. La première visée est tenable (les deux tiers du maximum) ; ensuite le coach suit l'historique, une rep à la fois.
-  //   · les deux tiers valent une vraie série du but (`programme.serieCourteMin`) : tractions strictes, séries plus courtes, jamais au-dessus de la visée de la place ;
-  //   · moins, mais 2 reps au moins : 2 séries strictes courtes puis 2 assistées, dans la même séance ;
-  //   · aucune ou presque : la poulie ET les assistées. Deux tirages verticaux dans la semaine : un chacun. Un seul : les deux dans la même séance, 2 séries chacun.
-  // Les deux tiers et le mélange sont des CONVENTIONS [K] ; le minimum de 4 reps hors Force vient des séries de 3 reps ou moins (Stronger by Science).
-  var TRACTIONS_PART = 2 / 3, TRACTIONS_REPS_MIN = 2, TRACTIONS_SERIES_PARTAGEES = 2;
-  var TRACTIONS_ASSISTEES = ['traction_assistee', 'tractions_elastique'];
-  // 'strictes' | 'melange' | 'assistees' avec les reps d'une série stricte ; `null` : rien à en dire (pas de réponse, ou l'historique répond).
-  function departAuxTractions(catalogue, p) {
-    var d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie), max = d ? d.tractions : null;
-    if (max === null || tractionsDejaFaites(catalogue, p.faits)) return null;
-    var reps = Math.floor(max * TRACTIONS_PART);
-    return { mode: reps >= specialite(p.objectif).programme.serieCourteMin ? 'strictes' : reps >= TRACTIONS_REPS_MIN ? 'melange' : 'assistees', reps: reps };
-  }
-  function tractionsDejaFaites(catalogue, faits) {
-    return marchesDeLEchelle(catalogue, 'tractions').some(function (m) { return possede(faits || {}, m.slug); });
-  }
-  function poserLesTractions(catalogue, routines, p, ok, ecartes) {
-    var depart = departAuxTractions(catalogue, p);
-    if (!depart) return routines;
-    var libre = function (s) { return ok(s) && !contient(ecartes, s); };
-    var stricte = libre('tractions') ? 'tractions' : null, assistee = TRACTIONS_ASSISTEES.filter(libre)[0] || null;
-    var places = [];
-    routines.forEach(function (rt, r) {
-      liste(rt.exercices).forEach(function (l, k) { if (contient(['tirage_vertical', 'forme_tirage_vertical'], l.motif)) places.push({ r: r, k: k, l: l }); });
-    });
-    if (!places.length) return routines;
-    var avec = function (l, slug, series, reps, duo) {
-      var n = Object.assign({}, l, { exercise_slug: slug, reps: reps, barre_fixe: demandeUneBarreFixe(slug, catalogue[slug]),
-        prioritaire: l.prioritaire || contient(liste(p.priorites), 'tractions') });
-      n.series = series === null ? l.series : series;
-      if (duo) n.duo = true;                     // le même geste sous deux formes, voulu : I311 le lit
-      return n;
-    };
-    var poser = function (place, lignes) {
-      return routines.map(function (rt, r) {
-        if (r !== place.r) return rt;
-        var ex = rt.exercices.slice();
-        ex.splice.apply(ex, [place.k, 1].concat(lignes));
-        return Object.assign({}, rt, { exercices: ex });
-      });
-    };
-    var premiere = places[0], deuxieme = places.filter(function (x) { return x.r !== premiere.r; })[0] || null;
-    if (depart.mode === 'strictes') return stricte ? poser(premiere, [avec(premiere.l, stricte, null, Math.min(depart.reps, premiere.l.reps))]) : routines;
-    var n = TRACTIONS_SERIES_PARTAGEES;
-    if (depart.mode === 'melange' && stricte) {
-      var appui = assistee || premiere.l.exercise_slug;
-      return poser(premiere, [avec(premiere.l, stricte, n, depart.reps, true), avec(premiere.l, appui, n, premiere.l.reps, true)]);
-    }
-    if (!assistee) return routines;
-    if (deuxieme) return poser(deuxieme, [avec(deuxieme.l, assistee, null, deuxieme.l.reps)]);
-    return poser(premiere, [Object.assign({}, premiere.l, { series: n, duo: true }), avec(premiere.l, assistee, n, premiere.l.reps, true)]);
-  }
-
   function generer(catalogue, entree) {
     var p = entree || {};
     if (specialite(p.objectif).programme.gabarit === 'calisthenie') return genererCalisthenie(catalogue, p);   // 195-3 : son propre gabarit, sans barre chargée
@@ -919,7 +860,7 @@
       });
       return { nom: rt[0], exercices: liste(ex) };
     }), p);
-    return poserLesTractions(catalogue, routines, p, ok, ecartes).map(function (rt, k, tout) { return avecEntretien(catalogue, rt, k, tout.length, p, ok, ecartes); });
+    return routines.map(function (rt, k, tout) { return avecEntretien(catalogue, rt, k, tout.length, p, ok, ecartes); });
   }
 
   // ── 225 (MOTEUR §9.38) — LES OBJECTIFS EN ENTRETIEN, au générateur ────────────────────────────────────────────────────────
@@ -2610,7 +2551,7 @@
     PHRASE_SANS_BARRE: PHRASE_SANS_BARRE,
     avertissementsCalisthenie: avertissementsCalisthenie,
     departDeCalisthenie: departDeCalisthenie,
-    departAuxTractions: departAuxTractions, tractionsDejaFaites: tractionsDejaFaites, barreDeTractionAbsente: barreDeTractionAbsente,
+    barreDeTractionAbsente: barreDeTractionAbsente,
     // 188-1 — tirage et poussée : UNE définition, lue par les cartes d'équilibre de la semaine (`equilibres.js`).
     estTirage: estTirage,
     estPoussee: estPoussee,

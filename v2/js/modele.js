@@ -211,7 +211,7 @@
       reculs: 'conseille',
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
-      programme: { gabarit: 'familles', reps: [5, 7, 12], serieCourteMin: 3, seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
@@ -222,7 +222,7 @@
       pistesDeBlocage: true,
       isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.muscle },
-      programme: { gabarit: 'standard', reps: [8, 9, 12], serieCourteMin: 4, seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, volume: 'cibles', equilibre: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, volume: 'cibles', equilibre: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
       dechargeFacultative: true,
@@ -237,13 +237,13 @@
       reco: { seances: SEANCES_CONSEILLEES.les_deux },
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], serieCourteMin: 4, seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       reculs: 'conseille', effortAuFilDuBloc: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
       reco: { seances: SEANCES_CONSEILLEES.forme },
-      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], serieCourteMin: 4, seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
+      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
       // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.
@@ -260,7 +260,7 @@
       categoriesPrincipales: ['force', 'figures'], dechargeFacultative: true })),
     sans_reponse: fiche(Object.assign({}, NEUTRE, {
       reco: { seances: SEANCES_CONSEILLEES.sans_reponse },
-      programme: { gabarit: 'standard', reps: [8, 9, 12], serieCourteMin: 4, seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
       blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, dechargeFacultative: true }))

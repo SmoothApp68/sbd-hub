@@ -20421,23 +20421,17 @@
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var visibles = Questionnaire.ecransVisibles(Object.assign(contexteDuTirage(questionnaire.rep), { aDesSeances: !!aUnHistorique(),
-        objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true }));
-      return [Questionnaire.CONSTRUIT].concat([Questionnaire.DEPART, Questionnaire.VOLUME].filter(function (id) { return visibles.indexOf(id) >= 0; }));
+      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true })
+        .indexOf(Questionnaire.VOLUME) >= 0;
+      return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
     }
-    return Questionnaire.ecransVisibles(Object.assign(contexteDuTirage(questionnaire.rep), {
-                                          aDesSeances: questionnaire.aDesSeances,
+    return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
                                           programme: questionnaire.rep.programme,
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
                                           court: !!questionnaire.court,
-                                          aDesRoutines: aDesRoutinesConnu() }));
-  }
-  // Ce que lit l'écran « Combien de tractions fais-tu ? » : la salle répondue et si l'historique répond déjà.
-  function contexteDuTirage(rep) {
-    return { materiel: rep.materiel, barreTraction: rep.barreTraction,
-             tractionsFaites: Generateur.tractionsDejaFaites(catalogueIndexe(), faits.historiqueDesExercices(corpus())) };
+                                          aDesRoutines: aDesRoutinesConnu() });
   }
 
   function ouvrirQuestionnaire(options) {

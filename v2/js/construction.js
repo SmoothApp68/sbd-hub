@@ -305,11 +305,10 @@
 
     // I311 — un exercice par mouvement et par séance : jamais deux frères (`Modele.freresDe`) dans la même séance.
     routines.forEach(function (rt) {
-      // Le duo voulu (tractions et leur forme aidée, `Generateur.poserLesTractions`) compte pour un seul.
-      var ex = liste(rt.exercices), slugs = ex.map(function (l) { return l.exercise_slug; });
+      var slugs = liste(rt.exercices).map(function (l) { return l.exercise_slug; });
       slugs.forEach(function (sl, i) {
         var freres = Mo.freresDe(cat, sl);
-        slugs.forEach(function (autre, j) { if (j > i && !(ex[i].duo && ex[j].duo) && autre !== sl && contient(freres, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
+        slugs.forEach(function (autre, j) { if (j > i && autre !== sl && contient(freres, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
       });
     });
 

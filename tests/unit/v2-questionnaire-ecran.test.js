@@ -33,7 +33,7 @@ function extraire(nom) {
 }
 
 const FONCTIONS = ['questionnaireDejaVuIci', 'marquerQuestionnaireVuIci', 'ouvrirQuestionnaireSiDu',
-  'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'contexteDuTirage', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
+  'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'rendreQuestionnaire', 'choisirDansQuestionnaire', 'saisirDansQuestionnaire', 'ouvrirDureeDuQuestionnaire',
   'changerDepuisLeRecap', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
   'terminerQuestionnaire', 'rendreBandeauQuestionnaire'];

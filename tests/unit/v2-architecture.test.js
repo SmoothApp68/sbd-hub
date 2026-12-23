@@ -1268,6 +1268,10 @@ const NOTIONS = [
     parAilleurs: { 'modele.js': ['recordsBattus', 'seancesDuPerimetre'], 'faits.js': ['pointsDeLExercice'] },
     raison: 'MOTEUR §10.2 et §9.23 : la charge voisine du coach et les records comparent sur la même ' +
       'liste de matériels et la même fenêtre — un seul câblage.' },
+  { notion: 'la plus petite charge du matériel ou de la salle (rien de plus léger n’existe)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'rienDePlusLeger', lecteurs: ['plan.js'],
+    parAilleurs: { 'plan.js': ['auPlusLegerDuMateriel'] },
+    raison: 'I143 et I205 : l’estimation peut demander moins que la barre vide ; les vérificateurs lisent la borne du moteur, ils ne décident rien.' },
   { notion: 'l’occurrence coachée d’un exercice (la première, ou celle qui porte ses paris)', pr: 'correctif 04/10/2026',
     module: 'seance.js', fonction: 'occurrenceCoachee', lecteurs: ['plan.js', 'app.js'],
     parAilleurs: { 'plan.js': ['planDeSeance'], 'app.js': ['occurrenceLibre'] },

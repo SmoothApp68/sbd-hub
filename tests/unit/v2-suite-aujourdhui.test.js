@@ -35,9 +35,10 @@ describe('la suite d\'un exercice, en séance (live)', () => {
     const c = M.consigneDExercice(H().concat([mk('T', DEBUT, JOUR, 'R')]), undefined, '2026-11-18T18:00:00+01:00', opts).consigne;
     expect([c.etat, c.ligne.charge, c.ligne.vise, c.niveau]).toEqual(['progression', 90, 6, 5]);
   });
-  test('la fabrique de l\'app porte le routine_id de la séance (sinon null) et rien d\'autre que la séance et les séries', () => {
+  // 23/12/2026 : l'identifiant et les gestes aussi (la séance du jour est « sous consigne » pour la suite, comme elle le sera pour la consigne d'après).
+  test('la fabrique de l\'app porte l\'identifiant, le routine_id (sinon null) et les gestes de la séance', () => {
     const g = Faits.groupeDuJour({ id: 'T', debut: DEBUT, routine_id: 'R', fin: null }, ser(JOUR));
-    expect(g.seance).toEqual({ debut: DEBUT, routine_id: 'R' });
+    expect(g.seance).toEqual({ id: 'T', debut: DEBUT, routine_id: 'R' });
     expect(Faits.groupeDuJour({ debut: DEBUT }, []).seance).toEqual({ debut: DEBUT, routine_id: null });
   });
   test('AVEC la fabrique de l\'app : 90 × 6, niveau 5, daté du jour ; SANS routine_id (le défaut, gardé exprès) : la fois d\'AVANT, 90 × 5, niveau 4', () => {

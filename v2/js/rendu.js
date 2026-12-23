@@ -6035,6 +6035,12 @@
   var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3 ou +']];
   // 23/12/2026 (v2_168) — PENDANT la recherche de charge (`vue.fine`, tout profil), six réponses : les reps de plus que la personne aurait faites, pour que le saut suive.
   var BOUTONS_RESERVE_RECHERCHE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_5', '3-5'], ['reste_6_9', '6-9'], ['reste_10_plus', '10 ou +']];
+  // LA liste des réponses d'effort, dans cet ordre (0 → le plus), pour la barre de repos ET la feuille de la case EFFORT : une seule source. Une réponse fine déjà donnée garde ses six boutons.
+  function reponsesDEffort(fine, choisi) {
+    var connue = function (l) { return l.some(function (r) { return r[0] === choisi; }); };
+    var six = choisi && connue(BOUTONS_RESERVE) !== connue(BOUTONS_RESERVE_RECHERCHE) ? connue(BOUTONS_RESERVE_RECHERCHE) : !!fine;
+    return six ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE;
+  }
   function questionDuRepos(cible, vue) {
     var ancien = cible.querySelector('.repos-q');
     var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') + (vue.fine ? 'f' : '') : null;
@@ -6050,7 +6056,7 @@
     // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : pourquoi on demande, et ce que veut dire « 0 » (le plan le dit, les mots viennent du moteur).
     if (vue.explication) q.appendChild(el('p', 'repos-q-why', vue.explication.dit));
     var rang = el('div', 'repos-q-b');
-    (vue.fine ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE).forEach(function (r) {
+    reponsesDEffort(vue.fine, vue.choisi).forEach(function (r) {
       var b = el('button', vue.choisi === r[0] ? 'sel' : '', r[1]);
       b.type = 'button';
       b.setAttribute('data-ressenti', r[0]);
@@ -6215,19 +6221,15 @@
     ['recul', 'Série de recul', 'Plus légère que ta grosse série, avec un repos normal. Ta charge se décide sur la grosse série.']
   ];
 
-  var LIBELLE_RESSENTI = [
-    ['reste_3_plus', '3+', 'facile'],
-    ['reste_2', '2', ''],
-    ['reste_1', '1', ''],
-    ['reste_0', '0', 'à l’échec']
-  ];
+  // Les mots sous les deux bouts de l'échelle (les réponses elles-mêmes : `reponsesDEffort`).
+  var AIDE_RESSENTI = { reste_0: 'à l’échec', reste_3_plus: 'facile' };
 
   var VALEURS_RPE = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
   function rendreFeuilleSerie(cible, vue) {
     vider(cible);
     var titre = el('div', 'feuille-t',
-      vue.quoi === 'type' ? 'Série ' + vue.numero : 'Série ' + vue.numero + ' — combien te restait-il ?');
+      vue.quoi === 'type' ? 'Série ' + vue.numero : 'Série ' + vue.numero + (vue.modeRPE ? ' — quel RPE ?' : ' — combien te restait-il ?'));
     titre.appendChild(el('em', '', vue.exercice));
     cible.appendChild(titre);
 
@@ -6291,11 +6293,13 @@
       cible.appendChild(grille);
     } else {
       var q = el('div', 'grille-rir');
-      LIBELLE_RESSENTI.forEach(function (r) {
+      if (reponsesDEffort(vue.fine, vue.serie.ressenti).length > 4) q.classList.add('six');
+      reponsesDEffort(vue.fine, vue.serie.ressenti).forEach(function (r) {
         var b = el('button', vue.serie.ressenti === r[0] ? 'sel' : '');
         b.type = 'button';
         b.appendChild(el('span', 'rir-n', r[1]));
-        if (r[2]) b.appendChild(el('em', '', r[2]));
+        b.setAttribute('data-ressenti', r[0]);
+        if (AIDE_RESSENTI[r[0]]) b.appendChild(el('em', '', AIDE_RESSENTI[r[0]]));
         b.addEventListener('click', function () { vue.surEffort({ ressenti: r[0] }); });
         q.appendChild(b);
       });
@@ -6309,7 +6313,7 @@
 
     var bascule = el('div', 'bascule');
     bascule.appendChild(el('span', '', vue.modeRPE
-      ? 'Revenir aux quatre choix ?' : 'Tu préfères le RPE chiffré ?'));
+      ? 'Revenir aux reps qu’il te restait ?' : 'Tu préfères le RPE chiffré ?'));
     var bb = el('button', 'discret', vue.modeRPE ? 'Ressenti' : 'RPE');
     bb.type = 'button';
     bb.addEventListener('click', vue.surBascule);

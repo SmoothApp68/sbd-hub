@@ -5012,7 +5012,7 @@
     }), P);
     if (!avants.length) return null;
     var sansGain = seancesSansGain(avants.concat([o.series]), zone.bas, o.reserveCible), faitAvant = capableDe(avants[avants.length - 1], o.reserveCible);
-    if (fait < seuil && faitAvant !== null && faitAvant < seuil && sansGain >= 1) return { cause: 'hors_zone', seances: 2, attendu: seuil, retour: zone.bas };
+    if (fait < seuil && faitAvant !== null && faitAvant < seuil && sansGain >= 1) return { cause: 'hors_zone', seances: sansGain + 1, attendu: seuil, retour: zone.bas };
     // Qui vient de tenir les reps demandées n'a rien raté : le coach en demande une de plus, et c'est la suite qui dit si la charge avance. Sauf si c'était sa limite
     // (une réserve notée sous la visée) : la même demande reviendrait à chaque séance (28 kg × 7 sans marge, sans fin).
     if (!enInstallation || sansGain < INSTALLATION_SANS_GAIN) return null;

@@ -30,7 +30,7 @@
     "ancien": "(surBarre || reprise ? vise : Math.max(1, vise - REPS_EN_MOINS))", "nouveau": "(surBarre ? vise : Math.max(1, vise - REPS_EN_MOINS))",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] },
   { "nom": "retour-en-decharge-referme-la-reprise", "fichier": "v2/js/moteur.js",
-    "ancien": "return { premiere: premiereQuiVote(liste, i), dose: dose };", "nouveau": "return { premiere: i < liste.length ? liste[i] : null, dose: dose };",
+    "ancien": "return { premiere: premiereQuiVote(liste, i), dose: dose, ouvre", "nouveau": "return { premiere: i < liste.length ? liste[i] : null, dose: dose, ouvre",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] },
   { "nom": "absence-refermee-par-un-retour-neutre", "fichier": "v2/js/moteur.js",
     "ancien": "return avantLesNeutres !== null && avantLesNeutres > directe ? avantLesNeutres : directe;", "nouveau": "return directe;",

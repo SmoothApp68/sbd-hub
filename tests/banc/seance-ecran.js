@@ -20156,19 +20156,19 @@ const SETS_IMPORTES = [
     // Joseph (89,5 kg, homme) et alizee — leurs scores publiés depuis LEUR téléphone (le poids n'en sort pas).
     S.profils.push({ id: 'u-joseph', username: 'joseph', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
       { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
-    const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
+    const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003', J4 = 'a0000000-0000-4000-8892-000000000004';
     const seanceJ = (id, quand, titre) => {
       const d = iso(quand);
       return { id, user_id: 'u-joseph', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
     S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
-      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'));
+      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'), seanceJ(J4, ilYa(300 * 86400000, tS), 'Jambes'));   // J4 : avant mon niveau, pour « Sur ses traces »
     const serieJ = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg, reps,
       duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou', poids_corps_kg: 89.5 });
     S.sets.push(serieJ('sj-1', J1, 'squat-barre', 1, 60, 5, 'echauffement'), serieJ('sj-2', J1, 'squat-barre', 2, 210, 1),
       serieJ('sj-3', J1, 'squat-barre', 3, 180, 5), serieJ('sj-4', J2, 'dc-barre', 1, monCouche, 3), serieJ('sj-5', J2, 'curl', 2, 20, 10),
-      serieJ('sj-6', J3, 'squat-barre', 1, 170, 5));
+      serieJ('sj-6', J3, 'squat-barre', 1, 170, 5), serieJ('sj-7', J4, 'squat-barre', 1, 60, 3));
     // Leurs scores, publiés par l'app de 114 : sur le poids flouté (décalage 0 : 89,5 → 90, 70 → 70), sans la charge.
     S.scores.push({ user_id: 'u-joseph', exercise_slug: 'squat-barre', score: SocialJs.scoreDots(210, 90, 'homme'), charge_kg: null },
       { user_id: 'u-joseph', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(monCouche, 90, 'homme'), charge_kg: null },
@@ -20194,8 +20194,7 @@ const SETS_IMPORTES = [
         cache: t('.s-cache'), sous: t('.s-sous-exo'), charge: t('.s-exo-charge'), serie: t('.s-exo-serie'),
         lui: document.querySelectorAll('#social-ami .s-courbe-lui').length, moiCourbe: document.querySelectorAll('#social-ami .s-courbe-moi').length,
         duoMoi: tous('.s-duo-moi'), duoLui: tous('.s-duo-lui'), btnExo: !!document.querySelector('#social-comparer-exo'),
-        communs: Array.from(document.querySelectorAll('#social-ami .s-commun')).map((c) => ({ slug: c.getAttribute('data-slug'),
-          qui: Array.from(c.querySelectorAll('.s-commun-qui')).map((x) => x.textContent), barre: /poids de corps égal/.test(c.textContent) })),
+        trace: t('.s-trace-titre'), pistes: tous('[data-piste]'), bulle: t('.s-trace-bulle'), semaines: (document.querySelector('#traces-semaine') || {}).max || null,
         retour: document.getElementById('btn-retour-ami').textContent, texte: document.getElementById('social-ami').textContent };
     }); };
     const entre = () => page.evaluate(() => ({
@@ -20205,7 +20204,7 @@ const SETS_IMPORTES = [
       infoCache: !!document.querySelector('#exercice-entre-amis .s-entre-info') && document.querySelector('#exercice-entre-amis .s-entre-info').hidden,
       texte: (document.getElementById('exercice-entre-amis') || {}).textContent || '' }));
     const appelsDepuis = (n) => S.appels.slice(n);
-    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_periode'];
+    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_series_communes'];
 
     // ── A. À SENS UNIQUE (je suis joseph, il ne me suit pas) : rien de l'étage 2, ni à l'écran, ni demandé.
     S.abonnements.push({ suiveur: 'u-banc', suivi: 'u-joseph', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
@@ -20232,7 +20231,7 @@ const SETS_IMPORTES = [
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const b0 = await lire();
     const sq = b0.exos.filter((x) => x.slug === 'squat-barre')[0];
-    ok('[social-2] mutuel : son mois en deux chiffres (2 séances, ses tonnes), « Ses exercices » (squat 210 kg · 2 séances, en tête), « Se comparer sur la période »',
+    ok('[social-2] mutuel : son mois en deux chiffres (2 séances, ses tonnes), « Ses exercices » (squat 210 kg · 2 séances, en tête), « Sur ses traces »',
       b0.mois === '2' && /^\d/.test(b0.tonnes || '') && b0.exos[0].slug === 'squat-barre' && !!sq && /210\skg · 2 séances/.test(sq.texte) &&
         b0.exos.some((x) => x.slug === 'dc-barre') && b0.comparer, JSON.stringify(b0));
     await mesurer('profil mutuel');
@@ -20284,21 +20283,22 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await lire()).exos.length > 0);
     await reseauCalme();
 
-    // ── D. SE COMPARER SUR LA PÉRIODE.
+    // ── D. « SUR SES TRACES » (delta 2026-12-23-sur-ses-traces) : son carnet et le mien calés sur le même niveau.
     await page.click('#social-comparer');
-    await attendreQue(async () => (await lire()).communs.length > 0);
+    await attendreQue(async () => !!(await lire()).trace);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const d0 = await lire();
-    const dc = d0.communs.filter((x) => x.slug === 'dc-barre')[0];
-    ok('[social-2] DISCRIMINANT — « Se comparer » (ce mois) : séances, tonnage, séries, reps côte à côte ; au couché (à la barre, en tête), à kilos égaux, joseph devant — sans chiffre DOTS',
-      (await chemin()) === '/a/joseph/comparer' && d0.duoLui.length === 4 && d0.duoLui[0] === '2' && d0.duoMoi.length === 4 &&
-        d0.communs[0].barre && !!dc && dc.barre && /^joseph · /.test(dc.qui[0]) && /^toi · /.test(dc.qui[1]) &&
-        dc.qui[0].replace('joseph', '') === dc.qui[1].replace('toi', '') && !/dots|score/i.test(d0.texte), JSON.stringify(d0));
-    await mesurer('se comparer');
-    await page.click('#social-ami .s-periode[data-periode="3mois"]');
-    await attendreQue(async () => (await lire()).duoLui[0] === '3');
-    await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
-    ok('[social-2] « 3 mois » : sa séance d’il y a deux mois entre dans la période', (await lire()).duoLui[0] === '3', JSON.stringify(await lire()));
+    ok('[social-2] DISCRIMINANT — « Sur ses traces » : mon niveau au squat, le mois où joseph y était, sa suite ; ni score, ni tonnage, ni poids, ni qui est devant',
+      (await chemin()) === '/a/joseph/comparer' && /^Tu es à .+ kg × \d+\. joseph y était /.test(SPB(d0.trace)) && d0.pistes.some((x) => /^Squat/.test(x)) &&
+        !/dots|score|tonnage|devant|89[.,]5|genou|dur\b/i.test(d0.texte), JSON.stringify(d0));
+    await page.evaluate(() => { const r = document.getElementById('traces-semaine'); r.value = r.max; r.dispatchEvent(new Event('input')); });
+    ok('[social-2] glisser jusqu’au bout : 9 semaines après, 210 kg × 1 au squat', /^9 semaines après210 kg × 1/.test(SPB((await lire()).bulle)), JSON.stringify(await lire()));
+    await mesurer('sur ses traces');
+    await page.click('#traces-voir');
+    await attendreQue(async () => (await chemin()) === '/a/joseph');
+    await attendreQue(async () => /210/.test(await page.evaluate(() => (document.querySelector('#social-ami .s-detail') || {}).textContent || '')));
+    ok('[social-2] « Voir sa séance de ce jour-là » ouvre CETTE séance dans son calendrier', (await chemin()) === '/a/joseph', await chemin());
+    await reseauCalme();
 
     // ── E. « ENTRE AMIS », en bas de MA page d'exercice — après v2_091 (le faux serveur par défaut).
     const refusAvantE = S.journal.filter((j) => j.op === 'refus').length;

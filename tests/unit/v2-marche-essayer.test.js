@@ -332,7 +332,7 @@ describe('inchangés : les figures en secondes, la variante du lest', () => {
       planDeLExercice: (i) => (i === 1 ? { slug: 'pompes', carteMarche: null, carteLest: { variante: { slug: 'pompes_declinees' } } } : null),
       poserProfil: async function (c) { ctx.ecrits.push(c); },
       apresStructure: async function () { ctx.gestes.push('apresStructure'); },
-      allegeePourAjout: async function () {}, ligneDePlusPourAjout: async function () {},
+      allegeePourAjout: async function () {}, apresLEntreeDUnExercice: async function () {},
       rendreSeance: function () {}, heriterRoutine: function () {},
       essayerLaMarche: async function () { ctx.gestes.push('essai'); }
     };

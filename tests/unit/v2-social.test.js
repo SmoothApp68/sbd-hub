@@ -80,7 +80,9 @@ describe('social.js — les cercles et ce qu’ils montrent', () => {
     g.lignes.forEach((l) => l.jours.forEach((j) => { if (!j.horsMois) jours[j.jour] = j; }));
     expect([jours[3].teinte, jours[7].teinte, jours[9].teinte, jours[4].teinte]).toEqual([3, 1, 1, 0]);
     expect(jours[3].seances.map((s) => s.session_id)).toEqual(['s1']);
-    expect(Social.bornesDuMois(2026, 9)).toEqual({ de: '2026-10-01', a: '2026-10-31' });
+    expect(Social.bornesDuMois(2026, 9)).toEqual({ de: '2026-09-30', a: '2026-11-01' });
+    const s = [new Date(2026, 8, 30, 23), new Date(2026, 9, 31, 23, 30), new Date(2026, 10, 1, 0, 30)].map((d, i) => ({ session_id: i, debut: d.toISOString() }));
+    expect(Social.seancesDuMois(2026, 9, s).map((x) => x.session_id)).toEqual([1]);
   });
   test('le détail regroupé par exercice, dans l’ordre des séries', () => {
     const d = Social.detailParExercice([{ exercise_slug: 'b', rang: 3 }, { exercise_slug: 'a', rang: 1 }, { exercise_slug: 'b', rang: 2 }]);

@@ -100,9 +100,13 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jourIso(d) { return racine.THMoteur.jourCivil(d); }
 
-  // Les bornes d'un mois pour `social_calendrier` (au plus 62 jours : un mois en a 31).
+  // Les bornes d'un mois pour `social_calendrier` (au plus 62 jours). La base compte ses jours à Paris : un jour de plus de chaque côté,
+  // puis `seancesDuMois` garde ceux du mois à l'heure du téléphone (la Guadeloupe, le 31 au soir).
   function bornesDuMois(annee, mois) {
-    return { de: jourIso(new Date(annee, mois, 1)), a: jourIso(new Date(annee, mois + 1, 0)) };
+    return { de: jourIso(new Date(annee, mois, 0)), a: jourIso(new Date(annee, mois + 1, 1)) };
+  }
+  function seancesDuMois(annee, mois, seances) {
+    return (seances || []).filter(function (s) { var d = new Date(s.debut); return d.getFullYear() === annee && d.getMonth() === mois; });
   }
 
   // Le calendrier d'un profil : la grille du mois (`calendrier.js`), chaque jour avec ses séances et sa
@@ -137,7 +141,7 @@
 
   // Le détail d'une séance (`social_detail_seance`), regroupé par exercice dans l'ordre des séries.
   function detailParExercice(series) {
-    var ordre = [], par = {};
+    var ordre = [], par = Object.create(null);
     (series || []).slice().sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); }).forEach(function (s) {
       if (!s || !s.exercise_slug) return;
       if (!par[s.exercise_slug]) { par[s.exercise_slug] = []; ordre.push(s.exercise_slug); }
@@ -1222,7 +1226,7 @@
     couleurDuBlason: couleurDuBlason,
     liensRanges: liensRanges,
     filRange: filRange,
-    bornesDuMois: bornesDuMois,
+    bornesDuMois: bornesDuMois, seancesDuMois: seancesDuMois,
     calendrierSocial: calendrierSocial,
     detailParExercice: detailParExercice,
     lienInvitation: lienInvitation,

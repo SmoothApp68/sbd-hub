@@ -3386,7 +3386,13 @@
   }
   async function supprimerCommentaire(id) {
     var c = comm;
-    try { await Donnees.supprimerCommentaire(id); } catch (e) { c.erreur = erreurSociale(e, 'la suppression'); }
+    try { await Donnees.supprimerCommentaire(id); }
+    catch (e) {   // rien n'a changé : la raison reste à l'écran, une relecture l'effacerait
+      c.erreur = phraseDuReseau('supprimer ce commentaire');
+      console.warn('Commentaire :', texteErreur(e));
+      if (comm === c) dessinerCommentaires();
+      return;
+    }
     await chargerCommentaires();
   }
 
@@ -3683,8 +3689,9 @@
     vue.resume = a.resume || null;
     // 89 — ÉTAGE 2, mutuels seulement : son mois en deux chiffres, « Ses exercices », « Se comparer sur la période ».
     if (Social.voitLeDetail(cercle)) {
+      // Pas encore lu (ou lecture échouée) : pas de chiffres, plutôt que « 0 séance ».
       var tonnage = (a.seances || []).reduce(function (x, s) { return x + (Number(s.tonnage_kg) || 0); }, 0);
-      vue.mois = { seances: (a.seances || []).length, tonnes: tonnesSociales(tonnage),
+      if (a.seances) vue.mois = { seances: a.seances.length, tonnes: tonnesSociales(tonnage),
         libelle: Modele.MOIS_LONGS[a.mois] };
       vue.exercices = (a.exercices || []).map(function (x) {
         return { slug: x.exercise_slug, nom: nomSocial(x.exercise_slug),
@@ -3740,7 +3747,7 @@
         return;
       }
       var d = voir ? new Date(voir.debut) : new Date();
-      social.ami = { etat: 'ok', pseudo: pseudo, profil: p, n: n0, annee: d.getFullYear(), mois: d.getMonth(), seances: [] };
+      social.ami = { etat: 'ok', pseudo: pseudo, profil: p, n: n0, annee: d.getFullYear(), mois: d.getMonth(), seances: null };
       dessinerAmi();
       if (p && Social.voitLeCalendrier(Social.cercleDe(p, userId()))) {
         await chargerMoisAmi(social.ami.annee, social.ami.mois, voir ? voir.session_id : null);
@@ -3775,7 +3782,7 @@
     if (!a || !a.profil) return;
     var b = Social.bornesDuMois(annee, mois);
     try {
-      var seances = await Donnees.socialCalendrier(a.profil.id, b.de, b.a);
+      var seances = Social.seancesDuMois(annee, mois, await Donnees.socialCalendrier(a.profil.id, b.de, b.a));
       if (social.ami !== a) return;
       a.annee = annee; a.mois = mois; a.seances = seances; a.choisi = null; a.resume = null; a.message = null;
       dessinerAmi();
@@ -3883,10 +3890,12 @@
   }
 
   async function chargerComparaison(a) {
-    var b = Social.bornesDePeriode(a.periode, new Date());
+    var periode = a.periode, b = Social.bornesDePeriode(periode, new Date());
+    // Une autre période choisie pendant la lecture : cette réponse n'est plus celle qu'on attend.
+    var perimee = function () { return social.ami !== a || a.periode !== periode; };
     try {
       var lui = Social.periodeDeLaBase(await Donnees.socialPeriode(a.profil.id, b.de, b.a));
-      if (social.ami !== a) return;
+      if (perimee()) return;
       var moi = Social.periodeDesLignes(faits.seriesComptees(corpus(), b.de, b.a, null));
       // « À poids de corps égal », pour les exercices à la barre en commun : les scores publiés (le mien d'abord à jour).
       var barres = Object.keys(moi.exercices).filter(function (k) { return lui.exercices[k] && aLaBarreSocial(k); });
@@ -3899,9 +3908,10 @@
           lui: (lignes.filter(function (l) { return l.user_id === a.profil.id; })[0] || {}).score
         };
       }
-      if (social.ami !== a) return;
+      if (perimee()) return;
       a.comparatif = Social.comparaisonPeriode(moi, lui, { estALaBarre: aLaBarreSocial, scores: scores, nomDe: nomSocial });
     } catch (e) {
+      if (perimee()) return;
       a.message = erreurSociale(e, 'la comparaison');
     }
     dessinerAmi();
@@ -5034,7 +5044,8 @@
 
   // ── Trouver des amis (＋) ──
   function personneDeRecherche(x, liens) {
-    var suivis = {}, demandes = {}, abonnes = {};
+    // Sans prototype : « constructor » est un pseudo permis.
+    var suivis = Object.create(null), demandes = Object.create(null), abonnes = Object.create(null);
     if (liens) {
       liens.abonnements.forEach(function (l) { suivis[l.pseudo] = true; });
       liens.demandesEnvoyees.forEach(function (l) { demandes[l.pseudo] = true; });
@@ -24126,9 +24137,8 @@
       amis: function () { allerA(Routeur.AMIS, {}); rendreAmis(); }
     };
     ['fil', 'decouvrir', 'guilde'].forEach(function (cle) { Rendu.rendreEnteteSocial($('vue-' + cle).querySelector('.s-tete-social'), cle, gestesSociaux); });
-    ['btn-retour-activite', 'btn-retour-invitation'].forEach(function (id) {
-      $(id).addEventListener('click', function () { allerA(Routeur.FIL, {}); rendreFil(); });
-    });
+    $('btn-retour-activite').addEventListener('click', function () { allerA(Routeur.FIL, {}); rendreFil(); });
+    $('btn-retour-invitation').addEventListener('click', sortirDeLInvitation);
     ['btn-retour-amis', 'btn-retour-ami'].forEach(function (id) {
       $(id).addEventListener('click', function () {
         // 89 — d'une sous-page (son exercice, la comparaison), le retour ramène à son profil.

@@ -1907,15 +1907,43 @@
   //   · Objectif et Priorités : une phrase sous le titre de la feuille ;
   //   · Ton temps : une sous-ligne par réponse, et seulement pour celles que quelque chose
   //     lit en séance — « C'est mon maximum » et « J'ai de la marge » n'ont pas de phrase.
-  // La zone du premier bloc de chaque but se LIT sur sa fiche (`blocs.premier`) et son nom sur `Moteur.ZONES` : changer la fiche change la phrase.
-  function aideObjectif() {
-    var M = racine.THModele, Mo = racine.THMoteur;
-    var nom = function (but) {
-      var cle = M.specialiteDe(but).blocs.premier;
-      var z = Mo.ZONES.filter(function (x) { return x.cle === cle; })[0];
-      return z ? z.libelle : cle;
-    };
-    return 'Il choisit la zone de ton premier bloc de programme : ' + nom('force') + ' pour la force, ' + nom('muscle') + ' pour le muscle.';
+  // 23/12/2026 (logique d'ensemble, constat 3) — le but est la RACINE, pas un réglage parmi d'autres : la phrase dit les trois choses qu'il règle
+  // (les reps : `programme.reps` et `blocs` ; la montée : `chargeAvantLesReps` ; la construction : `programme.gabarit`).
+  var AIDE_OBJECTIF = 'Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.';
+  function aideObjectif() { return AIDE_OBJECTIF; }
+  // 23/12/2026 — CHANGER DE BUT NE PASSE PLUS EN SILENCE (décision d'Aurélien du 23/12 sur maquette ; « une décision ne s'efface jamais en silence »).
+  // `de`, `vers` : les clés du but (`null` = sans réponse). `o` : { duCoach (le programme en cours vient du coach), blocOuvert (un bloc est en cours), sansCoach (« Juste un carnet ») }.
+  // Rend `null` quand rien de ce que la personne voit ne change (même fiche, ou aucune ligne) : l'app écrit alors comme avant. Sinon la feuille :
+  // `{ titre, lignes, options: [{ cle: 'refaire' | 'garder', libelle, sous }] }`. Chaque ligne se LIT sur l'écart des deux fiches de spécialité
+  // (`Modele.specialiteDe`) : aucun nom de but n'est comparé ici, une fiche qui change change la feuille. Aucune reco : aucune source lue ne dit
+  // s'il faut refaire un programme à un changement de but (`reco.js` : pas de source, pas de reco) ; l'ordre des deux choix suit le FAIT
+  // (un programme du coach a été construit pour l'ancien but : « Refaire » d'abord ; des séances à soi : « Garder » d'abord).
+  var CHANGER_DE_BUT = {
+    bloc: 'Ton bloc en cours va à son terme. Le suivant suit ton nouveau but.',
+    charge: 'Sur tes barres principales, je monte la charge et je garde les reps.',
+    reps: 'Je fais monter tes reps avant ta charge.',
+    construit: 'Ton programme a été construit pour ton ancien but.',
+    refaire: { cle: 'refaire', libelle: 'Refaire mon programme', sous: 'Je le construis pour ton nouveau but. Tu le vois avant de valider.' },
+    garder: { cle: 'garder', libelle: 'Garder mes séances', sous: 'Tes séances restent. Seules mes propositions suivent ton nouveau but.' },
+    garderCarnet: { cle: 'garder', libelle: 'Garder mes séances', sous: 'Tes séances restent telles quelles.' }
+  };
+  function changementDeBut(de, vers, o) {
+    var M = racine.THModele, x = o || {};
+    var a = M.specialiteDe(de), b = M.specialiteDe(vers);
+    if (a === b) return null;
+    var lignes = [], T = CHANGER_DE_BUT;
+    var blocs = a.blocs.premier !== b.blocs.premier || a.blocs.suivant !== b.blocs.suivant || a.blocs.menu !== b.blocs.menu;
+    if (!x.sansCoach && x.blocOuvert && blocs) lignes.push(T.bloc);
+    if (!x.sansCoach && a.chargeAvantLesReps.barre !== b.chargeAvantLesReps.barre) lignes.push(b.chargeAvantLesReps.barre ? T.charge : T.reps);
+    var bati = a.programme.gabarit !== b.programme.gabarit || a.programme.seriesPrincipal !== b.programme.seriesPrincipal ||
+      a.programme.reps.join() !== b.programme.reps.join();
+    if (x.duCoach && bati) lignes.push(T.construit);
+    if (!lignes.length) return null;
+    var nomDe = libelleDe(OBJECTIFS, de), nomVers = libelleDe(OBJECTIFS, vers);
+    if (!nomVers) return null;
+    var garder = x.sansCoach ? T.garderCarnet : T.garder;
+    return { titre: nomDe ? 'Tu passes de ' + nomDe + ' à ' + nomVers + '.' : 'Ton but devient ' + nomVers + '.',
+             lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [T.refaire, garder] : [garder, T.refaire] };
   }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
   // Les nombres de la phrase se LISENT (`ENTRETIEN_MAX`, `ENTRETIEN_SERIES_MAX`), jamais écrits : changer la borne change la phrase.
@@ -3060,7 +3088,7 @@
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    aideObjectif: aideObjectif, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
+    aideObjectif: aideObjectif, changementDeBut: changementDeBut, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,

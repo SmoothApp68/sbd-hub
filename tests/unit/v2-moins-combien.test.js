@@ -328,6 +328,8 @@ describe('la feuille « Ton temps » du Profil : « Moins » ne ferme pas, deman
       fermerVoile: () => { ctx.ferme = (ctx.ferme || 0) + 1; },
       ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); },
       dureeHabituelleDesSeances: () => (habituelle === undefined ? 75 : habituelle),
+      // 23/12/2026 — bouchons de la feuille « changer de but » (`choisirLeBut`) : ni programme du coach, ni bloc, coach actif.
+      Moteur: { coachSeTait: () => false, blocEnCours: () => null }, local: { blocs: [] }, routinesDuProgramme: () => ({ routines: [], coach: false }), refaireMonProgramme: () => {}, seance: null,
       Rendu: { rendreFeuilleChoix: (c, v) => { vues.push(v); }, rendreFeuilleChoixMultiple: () => {} }
     };
     vm.createContext(ctx);

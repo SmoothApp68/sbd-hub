@@ -2,7 +2,7 @@
 //
 // PR « branchement » (12/12/2026) — `THConstruction.construireLeProgramme` règle les séries par cibles de volume (`THCibles.remplir`)
 // pour le but MUSCLE seulement ; tout autre but passe par la chaîne d'avant, octet pour octet. `construireAvecFaits` rend en plus les
-// faits (`reduites`, `ecarts`, `journal`) pour Muscle, `null` ailleurs.
+// faits (`ecarts`, `journal`, `repere`) pour Muscle, `null` ailleurs.
 const fs = require('fs');
 const path = require('path');
 const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue-reel-extrait.json'), 'utf8'));
@@ -35,7 +35,7 @@ describe('branchement — Muscle passe par les cibles', () => {
     const e = entreeDe({ jours: 2 });
     const r = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
     expect(r.faits).not.toBeNull();
-    expect(Array.isArray(r.faits.reduites)).toBe(true);
+    expect(Array.isArray(r.faits.repere.sous)).toBe(true);
     expect(Array.isArray(r.faits.ecarts)).toBe(true);
     expect(r.routines.length).toBe(2);
   });
@@ -49,34 +49,15 @@ describe('branchement — Muscle passe par les cibles', () => {
 });
 
 describe('branchement — les autres buts ne changent pas', () => {
-  test.each(['force', 'les_deux', 'forme', 'calisthenie'])('%s : octet pour octet la chaîne d\'avant, aucun fait', (objectif) => {
+  test.each(['force', 'les_deux', 'forme', 'calisthenie'])('%s : octet pour octet la chaîne d\'avant (Les deux dit seulement ses muscles sous le repère)', (objectif) => {
     [3, 4, 5].forEach((jours) => {
       const e = entreeDe({ objectif, jours });
       const ctx = ctxDe(e, null);
       const vieux = C.raccourcirEtFondre(C.raccourcirEtFondre(G.generer(cat, clone(e)), ctx), ctx);
       const r = C.construireAvecFaits(cat, clone(e), ctx);
       expect(JSON.stringify(r.routines)).toBe(JSON.stringify(vieux));
-      expect(r.faits).toBeNull();
+      if (objectif === 'les_deux') expect(Object.keys(r.faits)).toEqual(['repere']); else expect(r.faits).toBeNull();
     });
-  });
-});
-
-describe('5a — un écart sous la plage est un fait dit, avec son alternative', () => {
-  test('2 séances : chaque groupe sous sa plage porte un texte et propose 3 séances', () => {
-    const e = entreeDe({ jours: 2 });
-    const { faits } = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
-    const sous = faits.ecarts.filter((x) => x.valeur < x.min - 0.5);
-    expect(sous.length).toBeGreaterThan(0);
-    sous.forEach((x) => {
-      expect(x.texte).toMatch(/séries \(visé/);
-      expect(x.texte).not.toMatch(/bravo|attention/i);
-      expect(x.alternative).toBe('3 séances');
-    });
-  });
-  test('un écart au-dessus de la plage reste un fait sans phrase', () => {
-    const e = entreeDe({ jours: 5 });
-    const { faits } = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
-    faits.ecarts.filter((x) => x.valeur > x.max).forEach((x) => { expect(x.texte).toBeNull(); expect(x.alternative).toBeNull(); });
   });
 });
 
@@ -97,19 +78,6 @@ describe('5b — le budget de temps lit l\'estimation de l\'aperçu quand l\'app
 });
 
 describe('5c — la phrase de l\'aperçu pour les écarts', () => {
-  test('2 séances : une phrase, trois groupes au plus, l\'alternative « 3 séances » ; aucun mot d\'alerte', () => {
-    const e = entreeDe({ jours: 2 });
-    const r = C.construireAvecFaits(cat, clone(e), ctxDe(e, null));
-    const t = C.phraseDesEcarts(r.faits, r.routines.length);
-    expect(t).toMatch(/^Avec 2 séances, \d+ muscles restent sous leur plage \(/);
-    expect(t.split(' sur ').length - 1).toBeLessThanOrEqual(3);
-    expect(t).toMatch(/Avec 3 séances, l’écart se resserre\./);
-    expect(t).not.toMatch(/attention|bravo|erreur/i);
-  });
-  test('un seul muscle sous sa plage : « sous sa plage », jamais « leur »', () => {
-    const f = { ecarts: [{ groupe: 'pectoraux', valeur: 10, min: 11, max: 13, texte: 'x', alternative: '4 séances' }] };
-    expect(C.phraseDesEcarts(f, 3)).toBe('Avec 3 séances, un muscle reste sous sa plage (pectoraux 10 sur 11 à 13 séries par semaine). Avec 4 séances, l’écart se resserre.');
-  });
   test('le réglage de l’entrée arrive aux cibles (chargé > standard > léger), un réglage inconnu = standard', () => {
     const vol = (reglage) => {
       const e = entreeDe({ jours: 5, reglage });
@@ -120,9 +88,9 @@ describe('5c — la phrase de l\'aperçu pour les écarts', () => {
     expect(vol('inconnu')).toBe(vol('standard'));
     expect(vol(undefined)).toBe(vol('standard'));
   });
-  test('rien à dire : null (autre but, ou aucun écart sous la plage)', () => {
+  test('rien à dire : null (autre but, ou aucun muscle sous le repère)', () => {
     expect(C.phraseDesEcarts(null, 3)).toBeNull();
-    expect(C.phraseDesEcarts({ ecarts: [{ groupe: 'fessiers', valeur: 13, min: 7.5, max: 10.5, texte: null, alternative: null }] }, 5)).toBeNull();
+    expect(C.phraseDesEcarts({ ecarts: [{ groupe: 'pectoraux', valeur: 10, min: 11, max: 13 }], repere: { minutes: 60, sous: [], sansExercice: [], remede: null } }, 5)).toBeNull();
     const e = entreeDe({ objectif: 'force', jours: 3 });
     expect(C.phraseDesEcarts(C.construireAvecFaits(cat, clone(e), ctxDe(e, null)).faits, 3)).toBeNull();
   });

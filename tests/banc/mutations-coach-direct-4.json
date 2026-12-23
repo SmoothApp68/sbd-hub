@@ -18,8 +18,16 @@
  {
   "nom": "cd4-trop-lourde-sur-un-seul-mauvais-jour",
   "fichier": "v2/js/moteur.js",
-  "ancien": "verdict: avant && avant.quoi === 'trop_lourd' ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.inconnue",
+  "ancien": "verdict: avant && avant.quoi === 'trop_lourd' ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.a_confirmer",
   "nouveau": "verdict: VERDICTS_DE_CHARGE.trop_lourde",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-charge-trouvee.test.js"]
+ },
+ {
+  "nom": "cd4-sans-fin-quand-la-personne-ne-repond-jamais",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "deux[0].reserve === null && deux[1].reserve === null) return null;",
+  "nouveau": "false) return null;",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-charge-trouvee.test.js"]
  }

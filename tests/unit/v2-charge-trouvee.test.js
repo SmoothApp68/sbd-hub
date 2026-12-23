@@ -48,10 +48,10 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.fondement.rouvert.verdict).toBe('trop_legere');
     expect(c.fondement.rouvert.charge).toBe(60);
   });
-  test('oiseau : 40 × 16 sans effort noté → le moteur suit déjà la personne (test à 40 kg), rien ne se rouvre', () => {
+  test('oiseau : 40 × 16 sans effort noté (le moteur proposerait seulement un test d’un cran) → la recherche se rouvre, trop léger', () => {
     const c = consigne(oiseau, { equipement: 'machine' });
-    expect(c.etat).toBe('test_propose');
-    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
+    expect(c.raison).toBe('premiere_fois');
+    expect(c.fondement.rouvert.verdict).toBe('trop_legere');
   });
   test('la phrase dit ce qui s’est passé, pas « première fois »', () => {
     const r = M.consigneDExercice(groupes(presse), {}, '2026-12-30T09:00:00+00:00', OPT());
@@ -66,10 +66,28 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.fondement.rouvert).toBeUndefined();
   });
   test('« inconnue » : reps dans la zone sans effort noté → la recherche se rouvre à la MÊME charge, la question est reposée', () => {
-    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
+    const c = consigne([['2026-12-04', ['40x10:reste_1', '40x10:reste_1']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
     expect(c.raison).toBe('premiere_fois');
     expect(c.fondement.rouvert).toMatchObject({ verdict: 'inconnue', charge: 40 });
     expect(JSON.stringify(M.consigneDExercice(groupes([['2026-12-10', ['40x10', '40x10']]]), {}, '2026-12-13T09:00:00+00:00', OPT()).libelles)).toMatch(/je ne sais pas encore/);
+  });
+  test('DISCRIMINANT — deux séances de suite sans réponse : la recherche s’arrête, la progression ordinaire reprend', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.raison).not.toBe('premiere_fois');
+    expect(c.etat).toBe('progression');
+  });
+  test('elle se rouvre dès qu’une réponse dit « 3 ou + », même après une séance sans réponse', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10:reste_3_plus', '40x10:reste_3_plus']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.fondement && c.fondement.rouvert && c.fondement.rouvert.verdict).toBe('trop_legere');
+  });
+  test('DISCRIMINANT — une charge NOUVELLE sous la zone (jamais tenue) n’est pas un mauvais jour : une séance suffit, et la zone ne se déplace pas', () => {
+    const c = consigne([['2026-12-06', ['15x12', '25x12']], ['2026-12-10', ['25x12', '30x8']]], { equipement: 'machine' }, '2026-12-13T09:00:00+00:00');
+    expect(c.raison).toBe('premiere_fois');
+    expect(c.fondement.rouvert).toMatchObject({ verdict: 'trop_lourde', charge: 30, tenue: 25 });
+  });
+  test('DISCRIMINANT — une charge déjà tenue avant : un seul raté ne rouvre rien', () => {
+    const c = consigne([['2026-12-01', ['30x12']], ['2026-12-06', ['30x12']], ['2026-12-10', ['30x8']]], { equipement: 'machine' }, '2026-12-13T09:00:00+00:00');
+    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
   });
   test('DISCRIMINANT — un effort noté dans la zone : la charge est trouvée, rien ne se rouvre', () => {
     const c = consigne([['2026-12-10', ['40x10:reste_1', '40x10:reste_1']]], {}, '2026-12-13T09:00:00+00:00');
@@ -79,11 +97,7 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x5:reste_0', '40x5:reste_0']]], {}, '2026-12-13T09:00:00+00:00');
     expect(c.raison).not.toBe('premiere_fois');
   });
-  test('deux séances sous la zone : la zone SUIT les reps (§9.1.1, « nouvelle_zone »), la recherche ne se rouvre pas par-dessus', () => {
-    const c = consigne([['2026-12-04', ['60x5:reste_0']], ['2026-12-10', ['60x6:reste_0']]], {}, '2026-12-13T09:00:00+00:00');
-    expect(c.etat).toBe('nouvelle_zone');
-    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
-  });
+
   test('la zone vient de la consigne, jamais d’un nombre écrit ici (séries longues : 20 reps avec 1 en réserve ≠ très léger)', () => {
     const c = consigne([['2026-12-01', ['8x15:reste_1', '8x20:reste_1', '8x20:reste_1']]], { equipement: 'haltere', pas: 2 }, '2026-12-05T09:00:00+00:00');
     expect(c.raison).not.toBe('premiere_fois');
@@ -96,7 +110,7 @@ describe('le plan lit la recherche rouverte', () => {
   const T = require('../../v2/js/plan.js');
   const DEBUT = '2026-12-23T10:00:00+01:00';
   const CAT = { presse: { equipement: 'machine', muscles_primaires: ['quadriceps'] } };
-  const rouvert = (verdict, charge, reps, reserve, fine) => ({ etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict, charge, reps, reserve, fine } } });
+  const rouvert = (verdict, charge, reps, reserve, fine, tenue) => ({ etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict, charge, reps, reserve, fine, tenue: tenue === undefined ? null : tenue } } });
   let n = 0; const id = () => 'q' + (++n);
   const seance = () => S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), 'presse', id, { series: 3, reps_visees: 10 });
   const entree = (se, c) => ({ seance: { id: 'S', debut: DEBUT, edition: false, exercices: se.exercices }, consignes: { presse: { consigne: c, pas: 5 } }, catalogue: CAT, paris: [], suites: {}, debutant: true });
@@ -131,6 +145,12 @@ describe('le plan lit la recherche rouverte', () => {
     const x = T.planDeSeance(entree(se, c)).exercices[0];
     expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBe(60);
     expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
+  });
+  test('trop lourd sur une charge nouvelle : la première proposition redescend, jamais sous la charge qui tenait', () => {
+    const x = plan(rouvert('trop_lourde', 30, 8, null, null, 25));
+    const ch = x.lignes.find((q) => q.calage).prerempli.charge_kg;
+    expect(ch).toBeGreaterThanOrEqual(25);
+    expect(ch).toBeLessThan(30);
   });
   test('DISCRIMINANT — la direction est celle du verdict : « trop lourd » ne monte jamais, même si la visée de la routine rendrait les reps « dans »', () => {
     const se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), 'presse', id, { series: 3, reps_visees: 4 });

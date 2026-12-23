@@ -122,7 +122,10 @@
     'legende',
     // 188-1 (v2_118) — les gestes de la séance (« J'ai peu de temps », « Machine prise », remplacement à la main, série
     // ajoutée, exercice retiré) : `[{ geste, slug, vers?, n?, retires? }]`, NOT NULL DEFAULT '[]'. Lue ET écrite, toujours envoyée.
-    'gestes'
+    'gestes',
+    // 23/12/2026 (FAI-3) — ce que la routine prévoyait au démarrage, `[{ slug, n }]` (`THEquilibres.prevuDeLaRoutine`), ou `null` (séance vide,
+    // importée, ou d'avant cette colonne). Écrit une fois : une routine changée ensuite ne rejuge pas une séance passée.
+    'prevu'
   ];
   // `salle_norme` est GÉNÉRÉE : lue pour l'affichage, jamais envoyée.
   var COLONNES_SESSION_EN_PLUS = ['created_at', 'salle_norme'];
@@ -206,6 +209,7 @@
       routine_id: (o.routine && o.routine.id) || null,
       statut: EN_COURS,
       gestes: [],
+      prevu: Array.isArray(o.prevu) && o.prevu.length ? o.prevu : null,
       // La structure vient de la routine, JAMAIS les charges (ECRAN-SAISIE §1.1).
       exercices: ((o.routine && o.routine.exercices) || []).map(function (e) {
         return exerciceDepuisRoutine(e, o.idSerie);
@@ -382,6 +386,7 @@
       note: session.note || null,
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
+      prevu: Array.isArray(session.prevu) ? session.prevu : null,
       exercices: exercicesDepuisBlocs(blocs)
     }), session);
   }
@@ -2503,7 +2508,8 @@
       // Toujours explicite : le défaut de la colonne est 'terminee'.
       statut: seance.statut || EN_COURS,
       // 188-1 — les gestes, toujours envoyés (NOT NULL) : une séance sans geste part avec `[]`.
-      gestes: gestesPropres(seance.gestes)
+      gestes: gestesPropres(seance.gestes),
+      prevu: Array.isArray(seance.prevu) ? seance.prevu : null
     };
   }
 

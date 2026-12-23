@@ -270,6 +270,7 @@ Clés étrangères : `slug` → `exercises(slug)`.
 | `salle` | text | oui |  | salle IS NULL OR length(salle) >= 1 AND length(salle) <= 60 |  |
 | `salle_norme` | text | oui | **GÉNÉRÉE** : `NULLIF(translate(lower(btrim(regexp_replace(translate(salle, '-''’', '   '), '\s+', ' ', 'g'))), 'àâäéèêëîïôöùûüç', 'aaaeeeeiioouuuc'), '')` — jamais écrite |  |  |
 | `gestes` | jsonb | NOT NULL | '[]' | jsonb_typeof(gestes) = 'array' | v2_118 (188) : gestes de la séance qui expliquent un écart, [{geste: raccourci\|machine_prise\|remplacement\|ajout_serie\|retrait, slug, vers?, n?}]. Faits seulement, jamais un compteur d'assiduité. |
+| `prevu` | jsonb | oui |  | prevu IS NULL OR jsonb_typeof(prevu) = 'array' | v2_180 : ce que la routine prévoyait au démarrage, [{slug, n}] séries de musculation. NULL : séance vide, importée ou d'avant le 23/12/2026. |
 
 Clé primaire : `id`.
 Clés étrangères : `user_id` → `auth.users(id)` · `routine_id` → `routines(id)`.

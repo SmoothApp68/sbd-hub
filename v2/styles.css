@@ -4054,7 +4054,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .pouls-fin button{margin:var(--e2) 0 var(--e4)}
 
 /* ── La première lecture du compte (23/12/2026) : à la place du contenu, le titre de l'écran reste. ────────────────────────────── */
-main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-lecture] :is(.p-sous,.p-rond,#etat-sync,#aide-tirage){display:none}
+main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-lecture] :is(.p-sous,#profil-rond,#etat-sync,#aide-tirage){display:none}
 .premiere-lecture[hidden]{display:none}
 .pl-titre{margin:var(--e5) 0 6px;font-size:22px;font-weight:700;line-height:1.25}
 .pl-phrase{margin:0 0 var(--e4);font-size:15px;line-height:1.45;color:var(--texte-2)}

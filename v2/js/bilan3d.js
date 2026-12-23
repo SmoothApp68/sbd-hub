@@ -24,7 +24,7 @@
   var DUREE_CLIP = 8, DUREE_CLIP_MAX = 12, ARRET_SUR_IMAGE = 1.2, FPS_CLIP = 30, LARGEUR_CLIP = 720, HAUTEUR_CLIP = 1280, DEBIT_CLIP = 4000000;
   // Une vidéo figée ne se partage pas (23/12/2026, mesures dans specs/deltas/2026-12-23-video-qui-se-fige.md) : ATTENTE_CLIP, la première image de l'écran 3D
   // n'arrive pas ; GEL_CLIP, plus aucune ne vient ; IMAGES_PAR_SECONDE_MIN, il en est venu trop peu (figée : 0 à 5 par clip ; lente mais regardable : 6 et plus).
-  var ATTENTE_CLIP = 15000, GEL_CLIP = 4000, IMAGES_PAR_SECONDE_MIN = 0.75;
+  var ATTENTE_CLIP = 20000, GEL_CLIP = 4000, IMAGES_PAR_SECONDE_MIN = 0.75;
   var FORMATS_VIDEO = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   function formatVideo() {
     var M = racine.MediaRecorder;
@@ -129,7 +129,7 @@
       if (arreterLeClip) arreterLeClip(true);   // on quitte l'écran qu'on filme : le clip s'abandonne, il ne se partage pas
       n = Math.max(0, Math.min(N - 1, n));
       if (n !== cur) porteur.oublier();   // un fichier en attente, un mot du bouton : ceux de l'écran QUITTÉ. Le même écran qui repart après un partage les garde.
-      if (cur >= 0 && frames[cur]) { dire(cur, 'arret'); frames[cur].classList.remove('on'); }
+      if (cur >= 0 && frames[cur]) { if (n !== cur) dire(cur, 'arret'); frames[cur].classList.remove('on'); }   // le même écran qui repart : « jouer » suffit, « arret » construirait la scène pour rien
       cur = n; prog = 0; tEcran = 0; paused = false; fini = false;
       tel.classList.remove('hold');
       charger(n); charger(n + 1); charger(n + 2);

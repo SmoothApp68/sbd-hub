@@ -6,6 +6,7 @@
 -- (seule `sets_ressenti_ok` ; le texte de `predictions_refuse_modification` ne contient `reste_` que dans un commentaire).
 -- À lancer par Claude.ai AVANT la fusion du code qui écrit ces valeurs. Une transaction : un contrôle qui échoue annule tout.
 BEGIN;
+SET LOCAL lock_timeout = '5s';   -- une requête longue en cours fait échouer la migration proprement au lieu de bloquer les écritures de séries derrière le verrou
 DO $$
 DECLARE n_avant bigint; n_hors bigint;
 BEGIN
@@ -15,7 +16,7 @@ BEGIN
   PERFORM set_config('th.v2_168_n', n_avant::text, true);
 END $$;
 
-ALTER TABLE public.sets DROP CONSTRAINT sets_ressenti_ok;
+ALTER TABLE public.sets DROP CONSTRAINT IF EXISTS sets_ressenti_ok;
 ALTER TABLE public.sets ADD CONSTRAINT sets_ressenti_ok CHECK (
   ressenti IS NULL OR ressenti = ANY (ARRAY['reste_3_plus', 'reste_2', 'reste_1', 'reste_0', 'reste_3_5', 'reste_6_9', 'reste_10_plus'])
 );

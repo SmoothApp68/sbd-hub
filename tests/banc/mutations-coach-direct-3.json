@@ -1,0 +1,43 @@
+[
+ {
+  "nom": "cd3-reserve-fine-ignoree-par-le-saut",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "partDuSaut(repsFaites + (resteFin !== null ? resteFin : 0), cibleDuSaut(lecture.bande))",
+  "nouveau": "partDuSaut(repsFaites, cibleDuSaut(lecture.bande))",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reserve-fine.test.js"
+  ]
+ },
+ {
+  "nom": "cd3-cible-au-haut-de-la-zone",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "function cibleDuSaut(bande) { return (bande.bas + bande.haut) / 2; }",
+  "nouveau": "function cibleDuSaut(bande) { return bande.haut; }",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reserve-fine.test.js"
+  ]
+ },
+ {
+  "nom": "cd3-fine-valait-une-grille-de-plus",
+  "fichier": "v2/js/palier.js",
+  "ancien": "reste_3_5: 3, reste_6_9: 3, reste_10_plus: 3 };",
+  "nouveau": "reste_3_5: 3, reste_6_9: 3, reste_10_plus: 12 };",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reserve-fine.test.js"
+  ]
+ },
+ {
+  "nom": "cd3-six-boutons-pour-tous",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "(vue.fine ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE)",
+  "nouveau": "BOUTONS_RESERVE_RECHERCHE",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-calage-reserve-fine.test.js",
+   "tests/unit/v2-259-une-question-d-effort.test.js"
+  ]
+ }
+]

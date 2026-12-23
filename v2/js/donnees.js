@@ -1315,6 +1315,12 @@
     if (r.error) throw r.error;
     return true;
   }
+  // Signaler UN commentaire (v2_169) : le serveur retrouve l'auteur et copie le texte ; je n'envoie que l'identifiant. Même plafond du jour.
+  async function socialSignalerCommentaire(id, motif, mot) {
+    var r = await client().rpc('social_signaler_commentaire', { p_commentaire: id, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
   async function socialFil() { return (await rpc('social_fil')) || []; }
   // v2_162 (19/12/2026) — LE FIL COMPLET : mes séances et celles que je suis, avec légende, photos (chemins), noms de ceux qui ont réagi
   // (vus de moi : jamais un inconnu) et nombre de commentaires. `null` tant que la fonction n'existe pas : le fil retombe sur `social_fil`.
@@ -1655,7 +1661,7 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, urlsPhotos: urlsPhotos,

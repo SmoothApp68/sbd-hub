@@ -128,6 +128,57 @@ describe('le lanceur parallèle, sur le banc factice', () => {
   });
 });
 
+// 23/12/2026 — le banc complet réparti sur plusieurs machines (bancs.yml) : chaque partie joue ses groupes, l'assemblage rend le verdict.
+describe('les parties et leur assemblage', () => {
+  const O = { banc: FACTICE, groupes: 1, chaines: [['C', 'D']], prealables: { C: ['A'] }, durees: { A: 3, B: 2, C: 1, D: 1 } };
+  // Le rapport voyage en JSON d'une machine à l'autre : le test le fait voyager aussi.
+  const jouer = async (n, env) => JSON.parse(JSON.stringify(await Promise.all(Array.from({ length: n }, (_, i) =>
+    R.partie(i + 1, n, Object.assign({}, O, { env: env || {} })).then(R.rapportDePartie)))));
+
+  test('⚠️ DISCRIMINANT — assemblées, elles rendent exactement les contrôles du séquentiel', async () => {
+    const parties = await jouer(3);
+    const r = R.assembler(parties, O);
+    expect(r.couverture).toEqual([]);
+    const seq = await R.sequentiel({ banc: FACTICE });
+    expect(R.comparer(seq, r).differences).toEqual([]);
+    expect(R.resumer(r).vert).toBe(true);
+    // Une partie seule ne se fait jamais passer pour le banc complet.
+    expect(R.resumer(await R.partie(1, 3, O)).texte).toMatch(/PARTIE 1 SUR 3/);
+  });
+
+  test('⚠️ une partie absente, en double ou découpée autrement : le banc n’est pas vert', async () => {
+    const parties = await jouer(3);
+    const absente = R.assembler(parties.slice(0, 2), O);
+    expect(absente.couverture.join(' ')).toMatch(/partie 3 sur 3 : aucun rapport/);
+    expect(R.resumer(absente).vert).toBe(false);
+    expect(R.assembler(parties.concat([parties[0]]), O).couverture.join(' ')).toMatch(/joué deux fois/);
+    const autre = JSON.parse(JSON.stringify(parties));
+    autre[0].groupes[0].membres = [];
+    expect(R.assembler(autre, O).couverture.join(' ')).toMatch(/n’est pas celui que le banc prévoit/);
+    expect(() => R.assembler([], O)).toThrow(/aucun rapport de partie/);
+  });
+
+  test('⚠️ un groupe qui n’a pas ouvert une section prévue : l’assemblage le voit', async () => {
+    const parties = await jouer(3);
+    const p = parties.filter((x) => x.groupes[0].membres.indexOf('B') >= 0)[0].groupes[0].resultat.rapport;
+    p.sections = p.sections.filter((s) => s.nom.charAt(0) !== 'B');
+    expect(R.assembler(parties, O).couverture.join(' ')).toMatch(/manquent : B/);
+  });
+
+  test('un échec et une exception traversent l’assemblage, avec leur ligne', async () => {
+    const r = R.resumer(R.assembler(await jouer(3, { BANC_FACTICE_ECHEC: 'B', BANC_FACTICE_PLANTE: 'C' }), O));
+    expect(r.vert).toBe(false);
+    expect(r.texte).toMatch(/❌ B — un/);
+    expect(r.texte).toMatch(/❌ \[exception\] C\./);
+  });
+
+  test('chaque section du vrai banc est dans une partie, exactement', () => {
+    const b = S.lireBanc();
+    const vues = [].concat.apply([], R.groupesDesParties(b, 3, {}).groupes.map((g) => g.membres));
+    expect(vues.slice().sort()).toEqual(b.sections.map((s) => s.id).filter((id) => id !== R.SECTION_FUSIONNEE).sort());
+  });
+});
+
 describe('un banc réduit', () => {
   test('⚠️ il le dit en toutes lettres, et ajoute ce qui précède dans une chaîne', async () => {
     const r = await R.reduit(['C'], { banc: FACTICE, chaines: [['A', 'C']] });

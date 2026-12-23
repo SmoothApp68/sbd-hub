@@ -59,7 +59,7 @@ function bacChrono(cible) {
     arreterMinuteur: () => { journal.arrets++; },
     assurerMinuteur: () => {},
     // 23/12/2026 — hors de l'app Android : le vrai module, sans enveloppe (rien ne part).
-    reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', passerLeRepos: () => {},
+    reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', poulsDuRepos: () => null, passerLeRepos: () => {},
     signalerEcheance: () => {},
     mesurerBarres: () => {},
     // 78 — la question de réserve de la carte de repos : hors de ce test.
@@ -225,11 +225,7 @@ describe('§2 — la liste des séances se rejoint en remplaçant', () => {
     expect(b.journal[1].remplacer).toBe(false);
   });
 
-  // ⚠️ ET LE BRANCHEMENT LUI-MÊME, EXÉCUTÉ. Le mécanisme ci-dessus ne dit pas
-  // QUEL bouton l'emprunte, et c'est précisément là que le chantier 47 s'est
-  // trompé : il a donné à un bouton à destination nommée le comportement d'un
-  // bouton qui n'en nomme aucune. On extrait donc les DEUX lignes de
-  // `brancher()` et on les EXÉCUTE : `$` rend un faux nœud qui retient le
+  // ⚠️ ET LE BRANCHEMENT LUI-MÊME, EXÉCUTÉ. On extrait les lignes de `brancher()` et on les EXÉCUTE : `$` rend un faux nœud qui retient le
   // gestionnaire, et on le déclenche.
   //
   // Ce n'est pas un grep : on ne cherche pas un motif dans du texte, on APPELLE
@@ -248,7 +244,7 @@ describe('§2 — la liste des séances se rejoint en remplaçant', () => {
     const ctx = {
       $: (id) => ({ addEventListener: (ev, fn) => { poses[id] = { ev, fn }; } }),
       afficherSemaine: (lundi, remplacer) => appels.push({ quoi: 'afficherSemaine', lundi, remplacer }),
-      remonter: (repli) => appels.push({ quoi: 'remonter', repli: typeof repli })
+      remonter: (repli) => appels.push({ quoi: 'remonter', repli })
     };
     vm.createContext(ctx);
     vm.runInContext(ligne('btn-retour'), ctx);
@@ -256,28 +252,18 @@ describe('§2 — la liste des séances se rejoint en remplaçant', () => {
     return { appels, poses };
   }
 
-  test('« ← Séances » NAVIGUE vers la liste, en remplaçant', () => {
+  // M10 (23/12/2026) — les deux boutons s'appellent « ← Retour » : ils font le geste du retour du téléphone. Le repli (rien d'empilé, page
+  // rechargée) met la liste À LA PLACE de l'écran quitté : le retour d'après ne le rouvre pas.
+  test.each(['btn-retour', 'btn-retour-exercice'])('« ← Retour » (%s) REMONTE l’historique ; son repli remplace', (id) => {
     const b = bacBranchement();
-    expect(b.poses['btn-retour'].ev).toBe('click');
-    b.poses['btn-retour'].fn();
-    expect(b.appels).toHaveLength(1);
-    expect(b.appels[0].quoi).toBe('afficherSemaine');
-    expect(b.appels[0].remplacer).toBe(true);
+    expect(b.poses[id].ev).toBe('click');
+    b.poses[id].fn();
+    expect(b.appels.map((x) => x.quoi)).toEqual(['remonter']);
+    b.appels[0].repli();
+    expect(b.appels[1]).toMatchObject({ quoi: 'afficherSemaine', remplacer: true });
   });
 
-  test('« ← Retour », lui, REMONTE l’historique — il ne choisit pas', () => {
-    const b = bacBranchement();
-    b.poses['btn-retour-exercice'].fn();
-    expect(b.appels).toHaveLength(1);
-    expect(b.appels[0].quoi).toBe('remonter');
-    expect(b.appels[0].repli).toBe('function');
-  });
-
-  // ⚠️ `remonter` PASSE `afficherSemaine` COMME REPLI, sans argument. Si le
-  // drapeau était le PREMIER paramètre, ou s'il était vrai par défaut, le repli
-  // de « ← Retour » se mettrait à remplacer en silence. Le défaut serait
-  // invisible : même écran, historique différent.
-  test('appelée sans argument — le repli de « ← Retour » — elle empile', () => {
+  test('appelée sans argument, elle empile', () => {
     const b = bacSemaine();
     vm.runInContext('afficherSemaine()', b.ctx);
     expect(b.journal[0].remplacer).toBe(false);

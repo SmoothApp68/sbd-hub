@@ -35,11 +35,11 @@ const extraire = (nom) => {
 };
 
 describe('60-2a — les règles pures du Profil : priorités, sections, ligne du questionnaire', () => {
-  test('`basculerPriorite` : on ajoute, on retire, trois au plus (la quatrième est sans effet)', () => {
+  test('`basculerPriorite` : on ajoute, on retire, deux au plus (la troisième est sans effet)', () => {
     expect(Profil.basculerPriorite(null, 'squat_barre')).toEqual(['squat_barre']);
     expect(Profil.basculerPriorite(['squat_barre'], 'tractions')).toEqual(['squat_barre', 'tractions']);
     expect(Profil.basculerPriorite(['squat_barre', 'tractions'], 'squat_barre')).toEqual(['tractions']);
-    const trois = ['squat_barre', 'tractions', 'developpe_couche_barre'];
+    const trois = ['squat_barre', 'tractions', 'developpe_couche_barre'];     // gardées : on ne peut que retirer
     expect(Profil.basculerPriorite(trois, 'souleve_de_terre_barre')).toEqual(trois);
     expect(Profil.basculerPriorite(trois, 'tractions')).toEqual(['squat_barre', 'developpe_couche_barre']);
   });
@@ -223,14 +223,14 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(b.ecrits).toEqual([{ temps_reponse: 'varie' }]);
   });
 
-  test('« Priorités » : la feuille à cocher (exercices, muscles, « Pas de priorité »), trois au plus, sa phrase d’aide', () => {
+  test('« Priorités » : la feuille à cocher (exercices, muscles, « Pas de priorité »), deux au plus, sa phrase d’aide', () => {
     const b = bac({ id: 'u1', priorites: null });
     b.ouvrir('priorites');
     let v = b.vues.multiple;
     expect(v.titre).toBe('Priorités');
     expect(v.aide).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir ' +
       'une série de plus jusqu’à ton plus haut volume, hors sèche.');
-    expect(v.max).toBe(3);
+    expect(v.max).toBe(2);
     expect(v.groupes.map((g) => g.titre)).toEqual(['Des exercices', 'Ou des muscles']);
     expect(v.groupes[0].options.map((o) => o.cle)).toContain('squat_barre');
     expect(v.aucune).toEqual({ libelle: 'Pas de priorité', actif: false });
@@ -238,15 +238,14 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
 
     v.surBasculer('squat_barre'); v = b.vues.multiple;
     v.surBasculer('tractions'); v = b.vues.multiple;
-    v.surBasculer('developpe_couche_barre'); v = b.vues.multiple;
-    v.surBasculer('souleve_de_terre_barre'); v = b.vues.multiple;     // la quatrième : sans effet
-    expect(v.valeurs).toEqual(['squat_barre', 'tractions', 'developpe_couche_barre']);
+    v.surBasculer('developpe_couche_barre'); v = b.vues.multiple;     // la troisième : sans effet
+    expect(v.valeurs).toEqual(['squat_barre', 'tractions']);
     v.surBasculer('tractions'); v = b.vues.multiple;                   // on en retire une
-    expect(v.valeurs).toEqual(['squat_barre', 'developpe_couche_barre']);
+    expect(v.valeurs).toEqual(['squat_barre']);
     expect(b.ecrits).toEqual([]);                                      // rien n'est écrit avant « Valider »
 
     v.surValider();
-    expect(b.ecrits).toEqual([{ priorites: ['squat_barre', 'developpe_couche_barre'] }]);
+    expect(b.ecrits).toEqual([{ priorites: ['squat_barre'] }]);
   });
 
   test('⚠️ DISCRIMINANT — « Pas de priorité » est une RÉPONSE : `[]` s’écrit, et vide la liste', () => {

@@ -54,7 +54,7 @@ describe('D3 — la note de l’exercice', () => {
     expect(RENDU).toMatch(/if \(x\.note\) exos\.appendChild\(el\('div', 'note-bloc'/);
   });
   test('app.js : « personnelle » se lit par la règle unique `faits.estUneNote` contre les consignes de la routine', () => {
-    expect(APP).toMatch(/notePersonnelle: function \(slug, texte\) \{ return faits\.estUneNote\(texte, consignesDeLExercice\(slug\)\); \}/);
+    expect(APP).toMatch(/notePersonnelle: function \(slug, texte\) \{\s+if \(!routinesPretes\(\)\)[\s\S]{0,160}?return faits\.estUneNote\(texte, consignesDeLExercice\(slug\)\);\s+\}/);
   });
 });
 

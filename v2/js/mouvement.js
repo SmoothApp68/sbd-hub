@@ -1128,6 +1128,8 @@
         if (io) io.disconnect();
         cartes.slice().forEach(function (c) { if (c.materiel) liberer(c.materiel); }); cartes = [];
         if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement);
+        // MOD-5 (23/12/2026) — le corps partagé rend sa géométrie et la texture de ses os : le rendu suivant les recrée, l'ancien les gardait.
+        peaux.forEach(function (o) { o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); });
         scene.remove(corps.scene); mm.dispose(); Object.keys(partages).forEach(function (k) { partages[k].dispose(); });
         ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss();
       },

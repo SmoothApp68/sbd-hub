@@ -644,9 +644,9 @@ describe('132 — le formateur unique : « Noir × 12 »', () => {
       .toBe('Vert × 20, 20 · Rouge × 15');
   });
   test('le direct du groupe : la mesure par le formateur', () => {
-    const l = Soc.lignesDuDirect([{ pseudo: 'lea', exercise_slug: 'f', validee_a: AVANT, elastique: 'Noir', charge_kg: -35, reps: 12 }],
+    const l = Soc.lignesDuDirect([{ pseudo: 'leo', exercise_slug: 'f', validee_a: AVANT, elastique: 'Noir', charge_kg: -35, reps: 12 }],
       AVANT, (s) => 'Tractions', Mo.formatMesure);
-    expect(l[0].texte).toBe('lea · Tractions Noir × 12');
+    expect(l[0].texte).toBe('leo · Tractions Noir × 12');
   });
   test('la meilleure série d’une séance notée par nom : par l’ordre de Ma salle (`nomme`), sinon la série telle quelle', () => {
     const series = [serie('tractions_elastique', 'Noir', -35, 12), serie('tractions_elastique', 'Rouge', -25, 8)];

@@ -12,7 +12,7 @@ const Rendu = () => window.THRendu;
 
 const apercu = (extra) => {
   const cible = document.createElement('div');
-  Rendu().rendreApercuRoutine(cible, Object.assign({ nom: 'Haut du corps (Léa)', dossier: null, erreur: '', titre: 'En faire une routine',
+  Rendu().rendreApercuRoutine(cible, Object.assign({ nom: 'Haut du corps (Léo)', dossier: null, erreur: '', titre: 'En faire une routine',
     aide: 'Tu pourras tout modifier ensuite, comme toute routine.', libelleCreer: 'Enregistrer la routine',
     lignes: [{ nom: 'Squat', series: [{ type_serie: 'travail', reps_visees: 5 }], repos: 180, origine: 'par défaut' },
       { nom: 'Curl', series: [{ type_serie: 'travail', reps_visees: 10 }], repos: 90, origine: 'par défaut', manque: 'haltères', surChanger: () => {} }],

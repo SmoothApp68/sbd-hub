@@ -18,8 +18,8 @@
 // ⚠️ DEUX FRONTIÈRES QUE LE DÉCOR DU BANC NE FRANCHIT PAS (01/11/2026 : social-2, social, groupe et leurs suiveuses
 // échouaient sans qu'une ligne de l'app n'ait changé) :
 //   1. LE MOIS. Les sections datent leurs séances « hier », « il y a deux jours » ; l'écran ouvre « ce mois » ou
-//      la grille du mois en cours. Du 1er au 7, ces séances tombent dans le mois d'avant : le calendrier de lea est
-//      vide, « son mois » de jordan est à 0. L'écran est juste, le décor non.
+//      la grille du mois en cours. Du 1er au 7, ces séances tombent dans le mois d'avant : le calendrier de leo est
+//      vide, « son mois » de joseph est à 0. L'écran est juste, le décor non.
 //   2. LE JOUR LOCAL ≠ LE JOUR UTC. La base compare des dates à des instants en UTC (`s.debut >= p_de`, v2_079) et
 //      le faux serveur social en fait autant (`jour(iso)` = les 10 premiers caractères de l'ISO), alors que l'app
 //      envoie ses bornes en jour LOCAL. Entre minuit local et minuit UTC (1 à 2 h par nuit à Paris), une séance

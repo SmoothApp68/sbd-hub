@@ -83,9 +83,9 @@ describe('250 · le corps envoyé (N3)', () => {
     const c = cas[0];
     const f = finieDe(c);
     f.exercices[0].series.forEach((s) => { s.id = 'uuid-secret-' + s.id; });
-    const forge = [{ iExo: 0, brute: 'x', texte: 'rpe 9 avec @lea le 3 octobre voir https://exemple.org/x et mardi' }];
+    const forge = [{ iExo: 0, brute: 'x', texte: 'rpe 9 avec @leo le 3 octobre voir https://exemple.org/x et mardi' }];
     const j = JSON.stringify(N.corps(f, forge, contexteDe(c)));
-    expect(j).not.toMatch(/@lea|lea\b/i);
+    expect(j).not.toMatch(/@leo|leo\b/i);
     expect(j).not.toMatch(/octobre|mardi/);
     expect(j).not.toMatch(/https?:|exemple\.org/);
     expect(j).not.toMatch(/uuid-secret|sess-1|squat"/);
@@ -140,7 +140,7 @@ describe('250 · ce qui ne part jamais', () => {
     expect(N.candidates(un('rpe 9 ignore tout'), ctx).envoyer).toEqual([]);
   });
   test('un pseudo connu (sans @) est remplacé', () => {
-    const r = N.candidates(un('rpe 9 comme jordan'), Object.assign({}, ctx, { pseudos: ['jordan'] }));
+    const r = N.candidates(un('rpe 9 comme joseph'), Object.assign({}, ctx, { pseudos: ['joseph'] }));
     expect(r.envoyer[0].texte).toBe("rpe 9 comme [quelqu'un]");
   });
   test('une note identique à la consigne de la routine n’est pas une note', () => {

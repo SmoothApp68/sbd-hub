@@ -3800,7 +3800,7 @@
   function dessinerAmi() {
     if (ecranCourant !== 'ami') return;
     var a = social.ami;
-    // 89 — le retour d'une sous-page ramène au profil (« ← jordan »), celui du profil au fil.
+    // 89 — le retour d'une sous-page ramène au profil (« ← joseph »), celui du profil au fil.
     var retour = $('btn-retour-ami');
     if (retour) retour.textContent = '← Retour';
     if (a && a.sous === 'exercice') return Rendu.rendreExerciceAmi($('social-ami'), vueExerciceAmi());
@@ -4642,7 +4642,7 @@
     dessinerGroupeSeance();
   }
 
-  // « 💬 jordan : « Dernière série ! » · 🔥 lea » — les deux derniers messages.
+  // « 💬 joseph : « Dernière série ! » · 🔥 leo » — les deux derniers messages.
   function texteDesMessages() {
     var emoji = function (t) { return Social.EMOJIS_GROUPE.indexOf(t) >= 0; };
     var l = (grp.messages || []).slice(-2).map(function (m) {
@@ -5005,7 +5005,7 @@
     poserGesteDuGroupe({ geste: 'quitter' });
   }
 
-  // Le détail d'une séance faite en groupe : « Faite en groupe avec jordan, lea », et le récap figé.
+  // Le détail d'une séance faite en groupe : « Faite en groupe avec joseph, leo », et le récap figé.
   //
   // ⚠️ 121 (audit du 16/10/2026, 05 #12) — LA TRACE EST GARDÉE SUR L'APPAREIL (`grp.traces`, le brouillon
   // `CLE_TRACES_GROUPE`) : « La séance garde la trace « Faite en groupe avec … » » (SOCIAL §7) — hors ligne aussi. Elle
@@ -18963,7 +18963,7 @@
       surAnnuler: rendreApercuEnRoutine
     });
   }
-  // Le fait de la première séance : « Routine créée depuis la séance de Léa du 3 nov. » — UNE fois, un drapeau local (aucune colonne).
+  // Le fait de la première séance : « Routine créée depuis la séance de Léo du 3 nov. » — UNE fois, un drapeau local (aucune colonne).
   var CLE_ORIGINE_ROUTINE = 'th-v2-origine-routine-';
   var origineMontree = null;   // { seance, texte } — la séance qui le montre, tant qu'elle dure
   function poserOrigineDeRoutine(routineId, texte) {

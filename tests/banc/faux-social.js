@@ -985,7 +985,7 @@ function creer(base, options) {
     etat.moi = id;
     try { return f(); } finally { etat.moi = avant; }
   }
-  // Un appel direct (sans navigateur), au nom de `id` : `appeler('u-lea', 'POST', 'abonnements', {...})`.
+  // Un appel direct (sans navigateur), au nom de `id` : `appeler('u-leo', 'POST', 'abonnements', {...})`.
   function appeler(id, methode, nom, corps, recherche) {
     const url = new URL('https://banc.supabase.co/rest/v1/' + nom + (recherche ? '?' + recherche : ''));
     return comme(id, () => gerer(methode, url, corps));

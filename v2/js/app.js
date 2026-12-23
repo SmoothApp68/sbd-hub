@@ -14482,7 +14482,7 @@
 
   // v2_162 (19/12/2026) — LES PHOTOS DE LA PAGE DE FIN : réduites sur l'appareil dès qu'elles sont prises, gardées EN MÉMOIRE (blob +
   // vignette) jusqu'à « Enregistrer la séance » ; elles partent alors, la séance étant d'abord posée par la file. Facultatives.
-  // Les photos prises sont GARDÉES dans le magasin `medias` du cache jusqu'à leur envoi (`mettreLesMediasEnAttente`, `envoyerLesMedias`) :
+  // Les photos prises sont GARDÉES dans le magasin `medias` du cache jusqu'à leur envoi (`envoyerPhotosFin`, `envoyerLesMedias`) :
   // fermer l'app ou perdre le réseau ne les perd plus ; elles repartent à la vidange suivante.
   var PHOTOS_MAX = 4;
   var photosFin = [];   // [{ blob, url, selfie }]

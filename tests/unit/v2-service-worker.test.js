@@ -253,18 +253,30 @@ describe('la trappe /__sw-off', () => {
     expect(page).toContain('NON effacées');
   }, 15000);
 
-  test('sans `indexedDB.databases()`, elle efface quand même la base connue', async () => {
+  // CPT-6 (23/12/2026) — les photos et le pouls ne sont que sur le téléphone, et ne peuvent pas empêcher l'app de s'ouvrir.
+  test('elle laisse les photos de progression et le pouls, et le dit', async () => {
     global.caches = papierCaches([]);
-    global.indexedDB = papierIDB(null, 'ok');
-    await SW.seDesinstaller();
-    expect(efface.bases).toEqual(SW.BASES_CONNUES);
+    global.indexedDB = papierIDB(['trainhub-v2', 'trainhub-photos-u1', 'trainhub-pouls-u1'], 'ok');
+    const page = await (await SW.seDesinstaller()).text();
+    expect(efface.bases).toEqual(['trainhub-v2']);
+    expect(page).toContain('photos de progression');
   });
 
-  test('une liste de bases VIDE retombe sur la base connue, jamais sur rien', async () => {
-    global.caches = papierCaches([]);
-    global.indexedDB = papierIDB([], 'ok');
-    await SW.seDesinstaller();
-    expect(efface.bases).toEqual(SW.BASES_CONNUES);
+  test('ouvrir le lien n’efface rien : la page demande, avec un vrai bouton', () => {
+    const page = SW.PAGE_CONFIRMATION();
+    expect(page).toContain('<form method="post" action="/__sw-off">');
+    expect(page).toContain('Ne rien effacer');
+    expect(page).toContain('Ce qui n’est pas encore envoyé sera perdu');
+  });
+
+  test('seul le bouton de cette page efface', () => {
+    global.self = { location: { origin: 'https://app.test' } };
+    const ok = { method: 'POST', referrer: 'https://app.test/__sw-off' };
+    expect(SW.sortieConfirmee(ok)).toBe(true);
+    expect(SW.sortieConfirmee(Object.assign({}, ok, { method: 'GET' }))).toBe(false);
+    ['', 'https://ailleurs.test/__sw-off', 'https://app.test/profil', 'about:client'].forEach((referrer) => {
+      expect(SW.sortieConfirmee({ method: 'POST', referrer })).toBe(false);
+    });
   });
 
   test('caches en échec : elle répond quand même, et efface le reste', async () => {

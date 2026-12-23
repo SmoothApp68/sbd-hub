@@ -8581,11 +8581,11 @@ const SETS_IMPORTES = [
     await abandonner();
 
     // ── 117 (audit du 16/10, 06 #2) — UNE SÉANCE ABANDONNÉE HORS LIGNE N'Y LAISSE PAS SON PARI ──────────
-    // La configuration discriminante : la séance COMMENCE hors ligne (sa création ne voyage jamais), une série
+    // La configuration discriminante : la séance COMMENCE hors ligne (sa création est tentée, sans réponse), une série
     // validée pose son pari, puis l'abandon. Avant le correctif, le pari restait seul dans la file ; au retour du
     // réseau, la base le refusait (23503, `predictions_session_fk`) et « 1 envoi refusé » ne partait plus jamais.
     const fileEntiere = () => page.evaluate(() =>
-      (window.THCache ? window.THCache.lireAttente() : Promise.resolve([])).then((f) => f.map((e) => e.cle)));
+      (window.THCache ? window.THCache.lireAttente() : Promise.resolve([])).then((f) => f.map((e) => e.cle + ' ' + e.op)));
     const refusAvant117 = base.journal.filter((j) => j.op === 'refus').length;
     // La bibliothèque se lit au réseau (elle n'est pas dans le cache) : on l'ouvre en ligne, PUIS on coupe.
     await aller('/saisie');
@@ -8602,7 +8602,8 @@ const SETS_IMPORTES = [
     const fileAuRetour = await fileEntiere();
     const etatAuRetour = await texte('#etat-sync');
     ok('[P] 117 — hors ligne, la série validée pose son pari ; « Abandonner » l’emporte avec la séance',
-      parisHorsLigne > 0 && fileApresAbandon.length === 0, JSON.stringify({ paris: parisHorsLigne, file: fileApresAbandon }));
+      // RJA-1 (23/12/2026) — l'envoi tenté sans réponse est peut-être en base : la SUPPRESSION de la séance voyage, elle seule.
+      parisHorsLigne > 0 && fileApresAbandon.every((e) => /^sessions:\S+ supprimer$/.test(e)), JSON.stringify({ paris: parisHorsLigne, file: fileApresAbandon }));
     ok('[P] 117 — au retour du réseau : file vide, aucun refus, aucun « envoi refusé »',
       fileAuRetour.length === 0 && !/refusé/.test(etatAuRetour) &&
       base.journal.filter((j) => j.op === 'refus').length === refusAvant117,

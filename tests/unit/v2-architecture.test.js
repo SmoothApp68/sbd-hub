@@ -2490,7 +2490,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -3892,7 +3892,7 @@ const REGISTRE_ECRITURES = [
     raison: 'annuler un lien exige le serveur : il doit cesser de servir tout de suite (v2_165)' },
   { fn: 'invitationUtiliser', chemin: 'liste-blanche', appelants: ['app.js:vueInvitation'],
     raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
-  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerLesMedias'],
+  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerLaFileDesMedias'],
     raison: 'les photos et la vidéo de séance sont gardées dans le magasin `medias` puis partent quand la séance existe en base : téléversement privé puis ligne `seance_photos`, rejouables (le nom vient de l’identifiant du média), retirés ensemble si l’un échoue (v2_162, file des médias du 23/12)' },
   { fn: 'socialSignalerMedia', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
     raison: 'signaler une photo ou une vidéo exige le serveur, qui retrouve l’auteur et le fichier (10 par jour, v2_177) ; un échec se dit sur la feuille' },

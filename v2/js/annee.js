@@ -127,9 +127,9 @@
       return out;
     }
     var recs = vue.records || [], nRec = recs.length, tete = b.tete;
-    // Les records : le total par niveau (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici) ; l'or d'abord.
-    // UNE liste, lue par l'écran et par la plaque : les médailles, l'or d'abord (sans médailles, les records tels quels).
-    var md = vue.medailles || null, rangees = md ? md.or.concat(md.argent, md.bronze) : recs;
+    // Les records : le total par niveau (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici).
+    // UNE liste, lue par l'écran et par la plaque : une ligne par exercice, l'or d'abord (sans médailles, les records tels quels).
+    var md = vue.medailles || null, rangees = md ? md.parExercice : recs;
     if (nRec) {
       var reste = nRec - 3;
       out.push({ cle: 'records', d: 8400, lab: 'Tes records ' + (/^[aeiouéè]/i.test(p.nom) ? 'd’' : 'de ') + p.nom,

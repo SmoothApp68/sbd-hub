@@ -28,6 +28,8 @@
   var TEXTES = {
     titre: 'Parler au coach',
     bouton: 'Parler au coach',
+    reglage: 'Accord pour « Parler au coach »',
+    reglageAide: 'Les mots d’entraînement de ta phrase partent à une IA. Coupé, rien ne part.',
     mention: 'Tu parles à une IA : elle comprend ta demande, le coach calcule. Rien ne change sans ton accord.',
     placeholder: 'Dis-moi ce que tu veux…',
     envoyer: 'Envoyer',
@@ -130,7 +132,12 @@
     'combien pourquoi comment quand fois mettre mets met ajoute ajouter enleve enlever supprime supprimer retire change remplace ecarte vire virer aime deteste ' +
     'construis construire construit cree creer fabrique donne propose prevois mieux davantage developper trop long longue longs court courte courts raide raides raideur souple ' +
     'assouplir maison chez dispo soulever tirer pousser descendre monter nouveau nouvelle premier premiere deux trois quatre cinq six demi quart debutant ' +
-    'lundi mardi mercredi jeudi vendredi samedi dimanche haut bas grand travailler renforcer priorite focus full body split reprendre progresser garder').split(' ');
+    'lundi mardi mercredi jeudi vendredi samedi dimanche haut bas grand travailler renforcer priorite focus full body split reprendre progresser garder ' +
+    'jveux jpeux jaimerais ' +
+    // 23/12/2026 (IAP-1) — LE REFUS part avec la demande : sans son mot, « arrête de me mettre des tractions » arrivait comme la demande contraire.
+    'jamais aucun aucune ni non no rien sauf hormis excepte stop stoppe stopper arrete arreter arretes evite eviter evites refuse refuser interdit interdis ' +
+    'inutile marre assez ras hais horreur laisse laisser tomber oublie oublier degage degager saute sauter diminue diminuer reduis reduire raccourcis ' +
+    'raccourcir allege alleger baisse baisser moitie fini finis finir').split(' ');
   var JAMAIS = /^(?:poids|corps|corporel\w*|gros\w*|gras\w*|maigre\w*|mince\w*|lourde?s?|legere?s?|obes\w*|ventre|tete)$/;
   var ENTIER_MAX = 7;                                      // un nombre de séances ou de jours ; ni un poids, ni une taille, ni un âge d'adulte
   var DUREE_MIN = 20, DUREE_MAX = 300, DUREE_PAS = 5;      // une durée de séance plausible, en minutes
@@ -138,11 +145,14 @@
   var UNITE_REFUSEE = /^(?:kgs?|kilos?|kilogrammes?|ans?|mois|semaines?|%|cm|m|metres?|s|sec|secondes?|reps?|repetitions?|series?|h|heures?|min|mn|minutes?|crans?)$/;
   var UNITE_RETIREE = /^(?:kgs?|kilos?|kilogrammes?|ans?|mois|semaines?|%|cm|m|metres?|s|sec|secondes?|h|heures?|min|mn|minutes?)$/;
   var UNITE_DE_CHARGE = /^(?:kgs?|kilos?|kilogrammes?)$/;
+  // Un nombre écrit en emoji (« 6️⃣5️⃣ ») est un nombre : ses signes invisibles s'en vont, ses chiffres se rejoignent.
+  var RE_SIGNES_EMOJI = /[\uFE0E\uFE0F\u20E3]/g;
   // `texte` normalisé → le même, sans aucun nombre qui puisse dire un poids, une taille ou un âge. `cite` : la phrase nomme un exercice ; un
   // nombre retiré y laisse le mot « charge », sinon « passer de 80 à 100 au squat » ne voudrait plus rien dire.
   function nombresQuiPartent(texte, cite) {
     var enMinutes = function (n) { return n >= DUREE_MIN && n <= DUREE_MAX && n % DUREE_PAS === 0 ? ' ' + n + ' min ' : ' '; };
-    var t = racine.THModele.nombresEnChiffres(texte)
+    var t = racine.THModele.nombresEnChiffres(texte.replace(/\bzero\b/g, 'aucun'))
+      .replace(/([a-z])(?=\d)/g, '$1 ')   // « jveux4séances »
       .replace(/\b(\d{1,3}) (?=\d{3}\b)/g, '$1')
       .replace(/\b\d+ ?m ?\d{2}\b|\b\d+(?:[.,]\d+)? ?(?:cm|m|metres?)\b/g, ' ')
       // Les durées, toutes en minutes : « 1h15 », « une heure et demie », « trois quarts d'heure », « entre 45 et 60 min ».
@@ -153,9 +163,18 @@
         return enMinutes(Number(h) * 60 + (part ? (part === 'quart' ? 15 : 30) : Number(m || 0)));
       })
       .replace(/\b(\d+) ?(?:min|mn|minutes?)\b/g, function (tout, m) { return enMinutes(Number(m)); })
-      .replace(/\b\d+ ?x ?\d+\b/g, ' ').replace(/\b(\d+) ?x\b/g, '$1 fois').replace(/\b(\d+) ?j\b/g, '$1 jours');
+      .replace(/\b\d+ ?x ?\d+\b/g, ' ').replace(/\b(\d+) ?x\b/g, '$1 fois').replace(/\b(\d+) ?j\b/g, '$1 jours')
+      // Des chiffres qui se suivent (« 6 5 kg », un numéro de téléphone) ne font qu'un nombre ; « 3 4 séances » reste une hésitation.
+      .replace(/\b\d+(?: \d+)+\b(?! (?:min|seances?|jours?|fois)\b)/g, function (tout) { return tout.replace(/ /g, ''); });
+    // « des séances de 45 » : une durée sans son unité, seulement si elle est plausible et que la phrase ne nomme aucun exercice (« de 80 au squat »).
+    if (!cite) {
+      t = t.replace(/\b(seances? d(?:e |')(?:environ )?)(\d+)\b(?! ?([a-z]+|%))|\b(seances? d(?:e |')(?:environ )?)(\d+) (?=([a-z]+))/g, function (tout, a, n, x, b, m, suite) {
+        var minutes = Number(n || m);
+        return UNITE_REFUSEE.test(suite || '') || enMinutes(minutes) === ' ' ? tout : (a || b) + minutes + ' min ';
+      });
+    }
     return t.replace(/(\d+(?:[.,]\d+)?)( ?)([a-z]+|%)?/g, function (tout, n, espace, unite) {
-      var u = unite || '', v = /^\d+$/.test(n) ? Number(n) : 0;   // un nombre à virgule ne part jamais
+      var u = unite || '', v = /^[1-9]\d*$/.test(n) ? Number(n) : 0;   // ni un nombre à virgule, ni un nombre qui commence par 0
       if (u === 'min') return tout;   // une durée déjà vérifiée
       if (v >= 1 && v <= ENTIER_MAX && !UNITE_REFUSEE.test(u)) return n + ' ' + u;
       var charge = cite && (!u || UNITE_DE_CHARGE.test(u) || !UNITE_REFUSEE.test(u) && !/^(?:seances?|fois|jours?)$/.test(u));
@@ -170,7 +189,40 @@
     return reEntrainement.test(m);
   }
   function motsDe(texte) { return racine.THAssistant.normaliser(texte).match(/[a-z0-9]+(?:[.,]\d+)?/g) || []; }
-  function vocabulaire(index, alias) {
+  function auSingulier(m) { return m.length > 3 ? m.replace(/[sx]$/, '') : m; }
+  function estDeLiaison(m) { return MOTS_DE_DEMANDE.indexOf(m) >= 0; }
+  // LA BIBLIOTHÈQUE EN MOTS, une seule lecture pour ce qui part et pour ce qui est cité : `textes[slug]` = les mots (au singulier, sans mot de
+  // liaison) de son nom et de chacun de ses noms alternatifs COMMUNS (« DC », « SDT » ; jamais ceux que la personne a tapés) ; `compte[mot]` =
+  // dans combien d'exercices il paraît. Un mot courant de la salle paraît dans `MOT_COURANT` exercices ou plus (« couché », « nordique ») ; un
+  // mot plus rare (« vache » de « Chat-vache ») ne veut parler d'un exercice qu'avec un autre mot du même nom.
+  var MOT_COURANT = 3;
+  var memoBibliotheque = { index: null, alias: null, biblio: null };
+  function bibliotheque(index, alias) {
+    if (memoBibliotheque.biblio && memoBibliotheque.index === index && memoBibliotheque.alias === alias) return memoBibliotheque.biblio;
+    var b = { textes: {}, compte: {}, mots: {}, materiels: {} };
+    var lire = function (slug, texte) {
+      var mots = motsDe(texte).filter(function (m) { return /^[a-z]+$/.test(m) && !JAMAIS.test(m); });
+      mots.forEach(function (m) { b.mots[m] = true; });
+      var nom = mots.filter(function (m) { return !estDeLiaison(m); }).map(auSingulier);
+      nom.entier = motsDe(texte).length === 1;   // « Drapeau » se dit d'un mot ; « Chien Tête en Bas », jamais « chien »
+      b.textes[slug].push(nom);
+    };
+    Object.keys(index || {}).forEach(function (s) {
+      b.textes[s] = [];
+      if (index[s] && index[s].equipement) b.materiels[index[s].equipement] = true;
+      lire(s, String((index[s] && index[s].nom) || ''));
+    });
+    (alias || []).forEach(function (a) { if (a && b.textes[a.slug]) lire(a.slug, String(a.alias || '')); });
+    Object.keys(b.textes).forEach(function (s) {
+      var vus = {};
+      b.textes[s].forEach(function (mots) { mots.forEach(function (m) { vus[m] = true; }); });
+      Object.keys(vus).forEach(function (m) { b.compte[m] = (Object.prototype.hasOwnProperty.call(b.compte, m) ? b.compte[m] : 0) + 1; });
+    });
+    memoBibliotheque = { index: index, alias: alias, biblio: b };
+    return b;
+  }
+  // Ce que le vocabulaire sait SANS la bibliothèque : les mots de liaison, les libellés du Profil, les figures.
+  function vocabulaireDeBase() {
     var v = {}, P = Profil(), M = racine.THModele;
     var poser = function (t) { motsDe(t).forEach(function (m) { if (/^[a-z]+$/.test(m) && !JAMAIS.test(m)) v[m] = true; }); };
     MOTS_DE_DEMANDE.forEach(poser);
@@ -180,9 +232,6 @@
       });
     }
     if (M && M.LIENS_DE_FIGURES) Object.keys(M.LIENS_DE_FIGURES).forEach(function (f) { poser(M.LIENS_DE_FIGURES[f].nom); });
-    Object.keys(index || {}).forEach(function (s) { poser(String((index[s] && index[s].nom) || '')); });
-    // Les noms alternatifs COMMUNS du catalogue (« DC », « SDT », « bench »), la même liste que la recherche ; jamais ceux que la personne a tapés.
-    (alias || []).forEach(function (a) { poser(String((a && a.alias) || '')); });
     return v;
   }
   // Une lettre de trop, de moins, changée, ou deux voisines inversées.
@@ -195,12 +244,29 @@
       (ra.length > 1 && rb.length > 1 && ra[0] === rb[1] && ra[1] === rb[0] && ra.slice(2) === rb.slice(2));
   }
   var LONGUEUR_CORRIGEE = 5;
-  function motConnu(m, v) {
+  // Le mot connu que `m` écrit, ou `null`. `base` d'abord : une faute se corrige vers un mot de tous les jours avant un mot rare de la bibliothèque.
+  function motConnu(m, base, biblio) {
     if (JAMAIS.test(m)) return null;
-    if (v[m] === true || estMotDEntrainement(m)) return m;
+    var a = function (v, x) { return Object.prototype.hasOwnProperty.call(v, x); };
+    if (a(base, m) || estMotDEntrainement(m) || a(biblio.mots, m)) return m;
+    var seul = auSingulier(m);
+    if (a(base, seul) || a(biblio.mots, seul)) return seul;
     if (m.length < LONGUEUR_CORRIGEE) return null;
-    var proches = Object.keys(v).filter(function (k) { return k.length >= LONGUEUR_CORRIGEE && k[0] === m[0] && aUneLettrePres(m, k); }).sort();
-    return proches[0] || null;
+    var proche = function (v) {
+      return Object.keys(v).filter(function (k) { return k.length >= LONGUEUR_CORRIGEE && k[0] === m[0] && aUneLettrePres(m, k); }).sort()[0] || null;
+    };
+    return proche(base) || proche(biblio.mots);
+  }
+  // Un mot que SEULE la bibliothèque connaît, et rare, ne reste que si la phrase porte un autre mot du même nom, ou s'il est le nom entier (« Drapeau »).
+  function sansMotRareIsole(mots, base, biblio) {
+    var dits = {};
+    mots.forEach(function (m) { dits[auSingulier(m)] = true; });
+    var noms = Object.keys(biblio.textes).reduce(function (l, s) { return l.concat(biblio.textes[s]); }, []);
+    return mots.filter(function (m) {
+      var seul = auSingulier(m);
+      if (!/^[a-z]+$/.test(m) || base[m] === true || estMotDEntrainement(m) || !(biblio.compte[seul] < MOT_COURANT)) return true;
+      return noms.some(function (n) { return n.indexOf(seul) >= 0 && (n.entier || n.some(function (x) { return x !== seul && dits[x] === true; })); });
+    });
   }
   // Une virgule ou un point ENTRE deux chiffres (« 82,5 kg ») ne coupe pas.
   var COUPURES = /\s*(?:[;!?:\n]|[,.](?!\d)|\b(?:mais|parce que|parce qu['’]|car|puisque|puisqu['’]|donc|sauf que|sachant que|et que|alors que|sinon|et (?=je |j['’]))\b)\s*/i;
@@ -210,23 +276,34 @@
   function epurer(phrase, index, alias) {
     var A = racine.THAssistant, sujet = A.sujetSensible(phrase);
     // `hors_sujet` se retente : une faute de frappe (« trations ») cachait le mot d'entraînement ; le reste recomposé repasse le même tri.
-    if (sujet !== null && sujet !== 'gabarit' && sujet !== 'hors_sujet') return null;
-    var texte = String(phrase || ''), sansNombres = false;
+    // `corps` aussi, SANS symptôme (« élévation latérale un bras ») : il ne passe que si la phrase cite un exercice, voir plus bas.
+    if (sujet !== null && sujet !== 'gabarit' && sujet !== 'hors_sujet' && sujet !== 'corps') return null;
+    var texte = String(phrase || '').replace(RE_SIGNES_EMOJI, ''), sansNombres = false;
     if (sujet === 'gabarit') {
       var gardes = texte.split(COUPURES).filter(function (m) { return m && m.trim() && A.sujetSensible(m) !== 'gabarit'; });
       if (gardes.length) texte = gardes.join(' , ');
       sansNombres = !gardes.length;
     }
-    var v = vocabulaire(index, alias), sortie = [];
-    var q = nombresQuiPartent(A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps'), citeUnExercice(texte, index, alias));
-    motsDe(q).forEach(function (m) {
-      if (m === 'aupoidsducorps') { sortie.push('au poids du corps'); return; }
-      if (/^\d/.test(m)) { if (!sansNombres) sortie.push(m); return; }
-      var c = motConnu(m, v);
-      if (c) sortie.push(c);
-    });
-    var reste = sortie.join(' ');
-    return reste && A.sujetSensible(reste) === null ? { phrase: reste, ecarte: sujet === 'gabarit' } : null;
+    var base = vocabulaireDeBase(), biblio = bibliotheque(index, alias);
+    var connus = function (t) {
+      var l = [];
+      motsDe(t).forEach(function (m) {
+        var c = m === 'aupoidsducorps' || /^\d/.test(m) ? m : motConnu(m, base, biblio);
+        if (c) l.push(c);
+      });
+      return sansMotRareIsole(l, base, biblio);
+    };
+    var q = A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps');
+    var reste = connus(nombresQuiPartent(q, citeUnExercice(connus(q).join(' '), index, alias)))
+      .filter(function (m) { return !sansNombres || !/^\d/.test(m); }).join(' ').replace('aupoidsducorps', 'au poids du corps');
+    if (!reste) return null;
+    // 23/12/2026 (IAP-3) — un exercice de la bibliothèque ou une figure EST de l'entraînement, même quand la liste écrite à la main ne le nomme pas
+    // (« back lever », « drapeau ») : le mot « exercice » le dit au filtre de la fonction, qui n'a pas la bibliothèque. Une partie
+    // du corps ne passe qu'avec un autre mot du même exercice. Les filtres de santé et d'alimentation ont déjà parlé, et relisent la phrase finale.
+    var fin = A.sujetSensible(reste);
+    if (sujet === 'corps' && (motsDe(q.replace(/\bdessus de la tete\b/g, ' ')).some(function (m) { return JAMAIS.test(m); }) || !citeUnExercice(reste, index, alias, true))) return null;
+    if ((fin === 'hors_sujet' || fin === 'corps') && citeUnExercice(reste, index, alias, fin === 'corps')) reste = 'exercice ' + reste;
+    return A.sujetSensible(reste) === null ? { phrase: reste, ecarte: sujet === 'gabarit' } : null;
   }
 
   // ── 2. Les listes envoyées au modèle ────────────────────────────────────
@@ -236,27 +313,39 @@
   // `parExercice` : `faits.seancesParExercice(corpus)` — `{ slug: nombre de séances }` ; `index` : `Modele.indexerExercices(catalogue)`
   // (un exercice hors catalogue n'est pas proposé). Les plus faits d'abord, 80 au plus.
   // 23/12/2026 (IA-2) — SEULEMENT ceux que la phrase CITE : l'historique entier partait avec chaque phrase, sans que l'accord le dise. Un exercice
-  // est cité quand un mot de la phrase ouvre un mot de son nom ou d'un de ses noms alternatifs (la recherche du catalogue, `THRoutines`) ; un mot
-  // de liaison ou de matériel (« barre », « machine ») ne cite rien.
-  function exercicesCites(phrase, parExercice, index, alias) {
-    var compte = parExercice || {}, R = racine.THRoutines;
-    var fiches = Object.keys(compte).filter(function (s) { return RE_CLE.test(s) && index && index[s]; }).map(function (s) { return index[s]; });
-    var materiels = {};
-    Object.keys(index || {}).forEach(function (s) { if (index[s].equipement) materiels[index[s].equipement] = true; });
-    var estMateriel = function (m) { return materiels[m] === true || materiels[m.replace(/s$/, '')] === true; };
-    var mots = motsDe(phrase).filter(function (m) { return /^[a-z]{2,}$/.test(m) && MOTS_DE_DEMANDE.indexOf(m) < 0 && !estMateriel(m); });
-    if (!mots.length || !fiches.length) return [];
-    // « tractions » cite aussi « Traction Négative » : le pluriel tapé s'essaie au singulier.
-    var formes = mots.map(function (m) { return m.length > 4 ? m.replace(/s$/, '') : m; });
-    var ix = R.indexDeRecherche(fiches, alias || []);
-    return ix.ordre.filter(function (s) { return ix.mots[s].some(function (l) { return formes.some(function (m) { return R.motTrouve(m, l); }); }); })
-      .sort(function (a, b) { return (compte[b] - compte[a]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, MAX_LISTE);
+  // est cité au MOT EXACT (singulier ou pluriel ; `epurer` a déjà corrigé les fautes) : la recherche du catalogue, à une lettre près, lisait « couché »
+  // dans « coach » (IAP-2). Un mot qui nomme un exercice (`NOMS_EXERCICES`, ou courant dans la bibliothèque) suffit ; un mot d'entraînement courant
+  // (« muscle », « charge »), une partie du corps ou un mot rare ne citent qu'à deux du même nom, ou s'ils sont le nom entier. Un mot de liaison
+  // ou de matériel (« barre », « machine ») ne cite rien.
+  var reNomExercice = null, rePartie = null;
+  function estPartie(m) {
+    if (!rePartie) rePartie = new RegExp('^(?:' + racine.THAssistant.PARTIES_CORPS + ')$');
+    return rePartie.test(m) || rePartie.test(m + 's');
   }
-  // La phrase nomme-t-elle un exercice du catalogue ? La même recherche, sur tout le catalogue.
-  function citeUnExercice(phrase, index, alias) {
+  function nommeSeul(m, biblio) {
+    if (!reNomExercice) reNomExercice = new RegExp('^' + racine.THAssistant.NOMS_EXERCICES + '$');
+    if (reNomExercice.test(m)) return true;
+    return !estMotDEntrainement(m) && !estMotDEntrainement(m + 's') && !estPartie(m) && biblio.compte[m] >= MOT_COURANT;
+  }
+  // `horsDuCorps` : deux mots du même nom, dont un qui n'est pas une partie du corps (« élévation un bras », jamais « genoux, poitrine »).
+  function exercicesCites(phrase, parExercice, index, alias, horsDuCorps) {
+    var compte = parExercice || {}, biblio = bibliotheque(index, alias), dits = {};
+    var estMateriel = function (m) { return biblio.materiels[m] === true || biblio.materiels[m.replace(/s$/, '')] === true; };
+    motsDe(phrase).forEach(function (m) { if (/^[a-z]{2,}$/.test(m) && !estDeLiaison(m) && !estMateriel(m)) dits[auSingulier(m)] = true; });
+    if (!Object.keys(dits).length) return [];
+    return Object.keys(compte).filter(function (s) {
+      return RE_CLE.test(s) && !!biblio.textes[s] && biblio.textes[s].some(function (nom) {
+        var vus = nom.filter(function (m, i) { return dits[m] === true && nom.indexOf(m) === i; });
+        if (horsDuCorps && (vus.length < 2 || vus.every(estPartie))) return false;
+        return vus.length >= 2 || (vus.length === 1 && (nom.entier || nommeSeul(vus[0], biblio)));
+      });
+    }).sort(function (a, b) { return (compte[b] - compte[a]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, MAX_LISTE);
+  }
+  // La phrase nomme-t-elle un exercice de la bibliothèque ? La même lecture, sur toute la bibliothèque.
+  function citeUnExercice(phrase, index, alias, horsDuCorps) {
     var tous = {};
     Object.keys(index || {}).forEach(function (s) { tous[s] = 1; });
-    return exercicesCites(phrase, tous, index, alias).length > 0;
+    return exercicesCites(phrase, tous, index, alias, horsDuCorps).length > 0;
   }
   // `phrase` : ce qui part (déjà épuré) ; `alias` : les noms alternatifs communs (`exercise_alias`).
   function listesPourLeModele(phrase, parExercice, index, alias) {

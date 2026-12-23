@@ -14607,9 +14607,31 @@
   }
 
   // 11/12/2026 — la deuxième porte de « Parler au coach » : Profil › Mon coach (jamais en séance, connecté seulement).
+  // 23/12/2026 (IAP-6) — LES DEUX ACCORDS SE RETIRENT ICI, un interrupteur chacun, le même geste que « Lire mes notes » : couper = un toucher, `null` ;
+  // allumer = la feuille d'accord, seul « J'ai compris, continuer » l'écrit. Un accord donné garde son interrupteur même sans accès à l'IA.
   function sectionParlerAuCoach() {
-    if (!userId() || seance || !Profil.accesALIA(profil)) return null;
-    return { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] };
+    if (!userId()) return null;
+    var acces = Profil.accesALIA(profil);
+    var lignes = acces && !seance ? [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] : [];
+    [['coach_parler_accord_a', Parler.TEXTES], ['assistant_accord_a', Assistant.TEXTES]].forEach(function (x) {
+      var donne = !!(profil && profil[x[0]]);
+      if (acces || donne) lignes.push({ libelle: x[1].reglage, sous: x[1].reglageAide, sansValeur: true, interrupteur: { actif: donne, surBascule: function () { basculerAccordIA(x[0], x[1]); } } });
+    });
+    return lignes.length ? { titre: 'PARLER AU COACH', lignes: lignes } : null;
+  }
+  function basculerAccordIA(colonne, textes) {
+    var champs = {};
+    if (profil && profil[colonne]) {
+      champs[colonne] = null;
+      if (colonne === 'coach_parler_accord_a') oublierParler();   // une réponse en vol ne rouvre rien
+      return ecrireProfil(champs);
+    }
+    Rendu.rendreFeuilleAccord($('feuille-contenu'), {
+      textes: textes,
+      surAccord: function () { champs[colonne] = new Date().toISOString(); fermerVoile(); ecrireProfil(champs); },
+      surRefus: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'), null);
   }
 
   // L'écran d'où l'on a ouvert « Parler au coach » : fermer le chat y ramène (S'entraîner), sinon Programme comme avant.
@@ -14761,6 +14783,7 @@
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
+    var tapee = q;
     q = epuree.phrase;
     var listes = Parler.listesPourLeModele(q, faits.seancesParExercice(corpus()), index, local.alias);
     var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
@@ -14788,6 +14811,8 @@
       else action = Parler.panne();   // `indisponible`, `reseau` : une panne se dit, elle ne passe pas pour une demande hors liste
       poserActionDansLeChat(action);
       if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
+      // 23/12/2026 (IAP-11) — pas de réponse (panne, réseau, quota, accord qui voyage) : la phrase revient dans le champ, jamais par-dessus une autre.
+      if (res.genre !== 'compris' && res.genre !== 'local' && !p.saisie) p.saisie = tapee;
       // La réponse rejoint le fil dans tous les cas ; l'écran ne se dessine que si le chat est ENCORE affiché (il revenait par-dessus la séance).
       if (ecranCourant === 'parler') rendreParlerEcran();
     };

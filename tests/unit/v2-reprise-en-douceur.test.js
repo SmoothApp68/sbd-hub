@@ -30,23 +30,23 @@ describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre 
   const c = (debuts, jour) => M.coupureDuRetour(debuts.map(midi), midi(jour));
   test('avant le retour : 29 jours oui, 28 non ; le seuil est la première ligne « sur Oui » de la table des doses', () => {
     expect(M.SEUIL_DE_LA_COUPURE).toBe(M.DOSES_DE_REPRISE.filter((d) => d.surOui)[0].apres);
-    expect(c(['2026-11-02', '2026-11-03'], '2026-12-02')).toEqual({ avant: '2026-11-03', retour: null, remontee: 'marche' });
+    expect(c(['2026-11-02', '2026-11-03'], '2026-12-02')).toEqual({ avant: '2026-11-03', retour: null, remontee: 'marche', figure: 'choix' });
     expect(c(['2026-11-03'], '2026-12-01')).toBeNull();
-    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran', moinsDeSeries: true });
+    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
     // La remontée que la carte dira : celle de la table pour CETTE coupure (un an tout juste : encore des marches).
     expect(c(['2025-12-02'], '2026-12-02').remontee).toBe('marche');
   });
   test('après le retour : encore 28 jours, plus au 29e ; les séances du retour ne la referment pas', () => {
     const h = ['2025-09-01', '2026-12-01', '2026-12-04', '2026-12-08'];
-    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', moinsDeSeries: true });
-    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', moinsDeSeries: true });
+    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
+    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
     expect(c(h, '2026-12-30')).toBeNull();
   });
   test('sans séance, ou sans trou : rien ; une séance à venir ne compte pas', () => {
     expect(c([], '2026-12-01')).toBeNull();
     expect(c(['2026-11-05', '2026-11-20'], '2026-12-01')).toBeNull();
-    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche', moinsDeSeries: true });
-    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran', moinsDeSeries: true });
+    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche', figure: 'dessous', moinsDeSeries: true });
+    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
   });
 });
 
@@ -370,7 +370,7 @@ describe('l’écran', () => {
     const ctx = { Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, faitEquilibre: o.fait || null, garde: { active: false },
       faits: { debutsDesSeances: () => o.debuts, aUneChargeAReprendre: () => o.sansCharge !== true }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();

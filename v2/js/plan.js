@@ -3272,9 +3272,14 @@
         x.figure = null;
         var fig = slug && Object.prototype.hasOwnProperty.call(figures, slug) ? figures[slug] : null;
         if (fig && coachee && !c && !sansCoachX && x.mesure === 'temps' && intentionX !== 'entretien' && !seance.edition) {
-          poserLaFigure(x, exo, fig, reglagePlan);
+          poserLaFigure(x, exo, fig, reglagePlan, Seance().repriseDeFigure(seance, slug));
+          // 23/12/2026 — LA REPRISE À POSER (à la création de la séance, `Plan.figuresAReprendre`) : l'état que les faits donnent (`fig.reprise`), tant que la séance ne
+          // porte pas encore le geste et que rien n'est fait sur l'exercice. Le plan décide ; l'app pose le geste.
+          x.figureAReprendre = x.figure && !x.figure.reprise && fig.reprise && !(exo.series || []).some(function (q) { return Seance().partEnBase(q); })
+            ? Moteur().repriseDeLaFigure(Object.assign({}, fig.reprise, { dernier: x.figure.dernier })) : null;
           var echF = Object.prototype.hasOwnProperty.call(echelles, slug) ? echelles[slug] : null;
-          if (x.figure && echF && !marchesPosees[slug]) {
+          // Une séance de reprise ne sert pas à la carte de la marche suivante (elle n'a pas cherché un max).
+          if (x.figure && !x.figure.reprise && echF && !marchesPosees[slug]) {
             var M5 = Moteur(), V5 = Voix();
             var tenuesF = x.figure.tenues.slice();
             if (x.figure.max !== null) tenuesF.push(x.figure.max);
@@ -3374,7 +3379,16 @@
   // `x.figure` : `{ dernier, tenues, max, vise, part, reglage, battu, sous, premiere, dessous }` — de quoi I52 à I55
   // se vérifient. Les phrases se rédigent sous capture (§20 bis) et se posent sur la ligne max (`phraseAvant` au-dessus
   // tant que la tenue max n'est pas validée, `phraseApres` dessous ensuite).
-  function poserLaFigure(x, exo, fig, reglage) {
+  //
+  // 23/12/2026 (reprise d'une figure, specs/deltas/2026-12-23-reprise-des-figures.md) — LA SÉANCE DE REPRISE, lue sur le geste que la séance porte
+  // (`reprise`, `Seance.repriseDeFigure` : la seule source ; l'état qui le fait poser est `Moteur.repriseDeLaFigure`) :
+  //   · LA FIGURE GARDÉE (`{ de: null }`) : AUCUNE tenue max ce jour-là ; chaque série de travail est une tenue qui vise la part habituelle du max de la
+  //     DERNIÈRE fois ; une seule phrase, au-dessus de la première (« Reprise : pas de max aujourd'hui… ») ;
+  //   · LA MARCHE D'EN DESSOUS À SA PLACE (`{ de }`, `fig.aLaPlaceDe` : le nom de la figure, `encore`) : la première tenue reste la mesure du jour, sans « fais
+  //     mieux » ni comparaison : « Jusqu'à 12 s, pas plus. » (le seuil de la marche, son fantôme) ; les suivantes visent la part de cette tenue ; la phrase porte
+  //     « Reprendre ma figure » (`x.figure.reprise.reprendre`).
+  // `x.figure.reprise` : `null` un jour ordinaire, `{ mode: 'garder' }` ou `{ mode: 'place', de, nom, seuil, encore, reprendre }` (`reprendre` nul quand la figure est déjà revenue dans la séance).
+  function poserLaFigure(x, exo, fig, reglage, reprise) {
     var S = Seance(), M = Moteur(), V = Voix();
     var series = (exo && exo.series) || [];
     var lignes = x.lignes || [];
@@ -3383,41 +3397,63 @@
     var tenues = (Array.isArray(fig.tenues) ? fig.tenues : []).map(nombre).filter(function (v) { return v !== null && v > 0; });
     var dernier = tenues.length ? tenues[tenues.length - 1] : null;
     var premiere = travail[0];
+    var dessous = typeof fig.dessous === 'string' && fig.dessous ? fig.dessous : null;
+    var avecDuree = function (l, d) { l.prerempli = Object.assign({}, l.prerempli || {}, { duree_s: d }); };
+    var base = { dernier: dernier, tenues: tenues, part: M.partDeLaTenue(reglage), reglage: reglage, dessous: dessous };
+    premiere.phraseAvant = null;
+    premiere.phraseApres = null;
+    // La figure gardée : sans max de la dernière fois, il n'y a rien à garder (un jour ordinaire).
+    if (reprise && !reprise.de && dernier !== null) {
+      var viseG = M.dureeVisee(dernier, reglage);
+      travail.forEach(function (l) { l.tenue = 'tenue'; l.vise = viseG; l.etiquette = null; avecDuree(l, viseG); });
+      var capG = V.capturer(function () { return M.phraseDeLaFigureGardee({ vise: viseG, dernier: dernier }); });
+      premiere.phraseAvant = capG.texte;
+      x.phrases.push({ ou: 'figure.avant', texte: capG.texte, citations: capG.citations });
+      x.figure = Object.assign(base, { max: null, vise: viseG, premiere: false, battu: null, sous: false, reprise: { mode: 'garder' } });
+      return;
+    }
+    var place = reprise && reprise.de && fig.aLaPlaceDe && fig.aLaPlaceDe.slug === reprise.de
+      ? { mode: 'place', de: reprise.de, nom: fig.aLaPlaceDe.nom || reprise.de, seuil: nombre(fig.seuil), encore: fig.aLaPlaceDe.encore === true, reprendre: reprise.revenue ? null : M.REPRENDRE_MA_FIGURE } : null;
     var sPremiere = series[premiere.iSerie];
     var dMax = sPremiere && S.partEnBase(sPremiere) ? nombre(sPremiere.duree_s) : null;
     var max = dMax !== null && dMax > 0 ? dMax : null;
     var vise = max !== null ? M.dureeVisee(max, reglage) : null;
-    var dessous = typeof fig.dessous === 'string' && fig.dessous ? fig.dessous : null;
-    var avecDuree = function (l, d) { l.prerempli = Object.assign({}, l.prerempli || {}, { duree_s: d }); };
     travail.forEach(function (l, k) {
       if (k === 0) {
         l.tenue = 'max';
         l.vise = null;
-        l.etiquette = 'max';
-        avecDuree(l, dernier);
+        l.etiquette = place ? null : 'max';
+        avecDuree(l, place && place.seuil !== null ? place.seuil : dernier);
       } else {
         l.tenue = 'tenue';
         l.vise = vise;
-        l.etiquette = k === 1 && max === null ? 'après ton max' : null;
+        l.etiquette = k === 1 && max === null ? (place ? 'après ta première tenue' : 'après ton max') : null;
         avecDuree(l, vise);
       }
     });
-    premiere.phraseAvant = null;
-    premiere.phraseApres = null;
     if (max === null) {
-      var capA = V.capturer(function () { return M.phraseDeLaTenueMax({ dernier: dernier }); });
+      var capA = V.capturer(function () {
+        return place ? M.phraseDeLaMarcheALaPlace({ de: place.nom, seuil: place.seuil, encore: place.encore }) : M.phraseDeLaTenueMax({ dernier: dernier });
+      });
       premiere.phraseAvant = capA.texte;
       x.phrases.push({ ou: 'figure.avant', texte: capA.texte, citations: capA.citations });
     } else {
-      var capP = V.capturer(function () { return M.phraseDesTenues({ max: max, dernier: dernier, vise: vise, dessous: dessous }); });
+      // À la place d'une figure : la tenue du jour ne se compare pas à « la dernière fois » (elle était plafonnée).
+      var capP = V.capturer(function () { return M.phraseDesTenues({ max: max, dernier: place ? null : dernier, vise: vise, dessous: dessous }); });
       premiere.phraseApres = capP.texte;
       x.phrases.push({ ou: 'figure.apres', texte: capP.texte, citations: capP.citations });
     }
-    x.figure = {
-      dernier: dernier, tenues: tenues, max: max, vise: vise, part: M.partDeLaTenue(reglage), reglage: reglage,
-      premiere: dernier === null, battu: dernier !== null && max !== null ? max > dernier : null,
-      sous: max !== null && max < M.TENUE_SOUS_S, dessous: dessous
-    };
+    x.figure = Object.assign(base, {
+      max: max, vise: vise, premiere: dernier === null, battu: !place && dernier !== null && max !== null ? max > dernier : null,
+      sous: max !== null && max < M.TENUE_SOUS_S, reprise: place
+    });
+  }
+  // LES FIGURES DONT LA REPRISE EST À POSER sur la séance (à sa création) : `[{ iExo, par }]`, du dernier exercice au premier (un remplacement ne décale pas les
+  // suivants) ; `par` : la marche d'en dessous qui prend la place (`null` : la figure est gardée, le geste seul). `Seance.poserLaRepriseDeFigure` l'applique.
+  function figuresAReprendre(plan) {
+    return ((plan && plan.exercices) || []).filter(function (x) { return x && x.figureAReprendre; }).map(function (x) {
+      return { iExo: x.iExo, par: x.figureAReprendre.mode === 'dessous' ? x.figureAReprendre.slug : null };
+    }).sort(function (a, b) { return b.iExo - a.iExo; });
   }
 
   // ── 132 (MOTEUR §10 ter) — LES ÉLASTIQUES PAR LEUR NOM, DANS LE PLAN ──────────────────────────────────────────────
@@ -6436,9 +6472,58 @@
       }
     }
     if (!fg) return;
+    // 23/12/2026 — LA SÉANCE DE REPRISE (I53 à I55 amendés, aucun numéro de plus) : elle se lit sur le geste de la séance (`Seance.repriseDeFigure`), jamais ailleurs.
+    // Gardée (sans `de`, avec un max de la dernière fois) : aucune tenue max ; à la place d'une figure (`de`, nommée par `aLaPlaceDe`) : la première tenue reste la
+    // mesure du jour, plafonnée au seuil, sans comparaison ; jamais de carte de la marche suivante ; la reprise à poser se recalcule des faits.
+    var dernierDonne = donnee && Array.isArray(donnee.tenues) && donnee.tenues.length ? nombre(donnee.tenues[donnee.tenues.length - 1]) : (donnee ? null : fg.dernier);
+    var geste = entrees && entrees.seance ? S.repriseDeFigure(entrees.seance, x.slug) : (fg.reprise ? { de: fg.reprise.mode === 'place' ? fg.reprise.de : null } : null);
+    var gardee = !!geste && !geste.de && dernierDonne !== null;
+    var aLaPlace = !!geste && !!geste.de && !!donnee && !!donnee.aLaPlaceDe && donnee.aLaPlaceDe.slug === geste.de ? donnee.aLaPlaceDe : null;
+    if (!donnee && geste && geste.de) aLaPlace = fg.reprise;
+    var modeAttendu = gardee ? 'garder' : aLaPlace ? 'place' : null;
+    if ((fg.reprise ? fg.reprise.mode : null) !== modeAttendu) {
+      err('I53', 'la reprise du plan (' + (fg.reprise ? fg.reprise.mode : 'aucune') + ') n’est pas celle du geste de la séance (' + (modeAttendu || 'aucune') + ')');
+    }
+    if (fg.reprise && x.carteMarche && x.carteMarche.secondes) err('I55', 'la carte de la marche suivante sur une séance de reprise');
+    if (x.figureAReprendre && (geste || (entrees && entrees.seance && ((entrees.seance.exercices[x.iExo] || {}).series || []).some(function (q) { return S.partEnBase(q); })))) {
+      err('I53', 'une reprise à poser sur une séance qui la porte déjà, ou sur un exercice commencé');
+    }
+    if (donnee && !geste) {
+      var etatAttendu = donnee.reprise && !((entrees.seance && (entrees.seance.exercices[x.iExo] || {}).series) || []).some(function (q) { return S.partEnBase(q); })
+        ? M.repriseDeLaFigure(Object.assign({}, donnee.reprise, { dernier: dernierDonne })) : null;
+      if (JSON.stringify(x.figureAReprendre || null) !== JSON.stringify(etatAttendu)) {
+        err('I53', 'la reprise à poser (' + JSON.stringify(x.figureAReprendre || null) + ') n’est pas celle des faits (' + JSON.stringify(etatAttendu) + ')');
+      }
+    }
     // I53
     var travail = lignes.filter(function (l) { return l && l.type === 'travail'; });
     var maxs = lignes.filter(function (l) { return l && l.tenue === 'max'; });
+    if (fg.reprise && fg.reprise.mode === 'garder') {
+      // I53 à I55, la figure gardée : aucune tenue max, chaque tenue vise la part du max de la dernière fois, une seule phrase.
+      if (maxs.length) err('I53', 'une tenue max sur une figure gardée pour sa reprise');
+      travail.forEach(function (l) { if (l.tenue !== 'tenue') err('I53', 'la ligne de travail ' + l.iSerie + ' n’est pas une tenue'); });
+      lignes.forEach(function (l) { if (l && l.type !== 'travail' && l.tenue) err('I53', 'la ligne ' + l.iSerie + ' (' + l.type + ') est une tenue'); });
+      var viseG = M.dureeVisee(dernierDonne, plan.reglage);
+      if (fg.max !== null) err('I54', 'un max du jour (' + fg.max + ' s) sur une figure gardée');
+      if (nombre(fg.dernier) !== dernierDonne) err('I54', 'le max de la dernière fois est ' + dernierDonne + ' s, le plan dit ' + fg.dernier + ' s');
+      if (fg.part !== M.partDeLaTenue(plan.reglage)) err('I54', 'la part ' + fg.part + ' % n’est pas celle du réglage « ' + plan.reglage + ' »');
+      if (nombre(fg.vise) !== viseG) err('I54', 'la durée visée est ' + fg.vise + ' s, le calcul sur le max de la dernière fois donne ' + viseG + ' s');
+      travail.forEach(function (l) {
+        var fG = l.prerempli ? nombre(l.prerempli.duree_s) : null;
+        if (nombre(l.vise) !== viseG || fG !== viseG) err('I54', 'la tenue ' + l.iSerie + ' vise ' + l.vise + ' s (fantôme ' + fG + ' s), la cible est ' + viseG + ' s');
+      });
+      if (x.consigne) err('I55', 'une consigne de charge sur une figure');
+      if ((x.paris || []).some(Boolean)) err('I55', 'un pari sur une figure');
+      if (x.chauffes || x.proposition) err('I55', 'des chauffes sur une figure');
+      if (x.degressive) err('I55', 'une dégressive sur une figure');
+      if (x.message || x.escalier || x.carteLest) err('I55', 'une voix de charge (message, escalier, lest) sur une figure');
+      var refaiteG = Voix().capturer(function () { return M.phraseDeLaFigureGardee({ vise: viseG, dernier: dernierDonne }); }).texte;
+      travail.forEach(function (l, k) {
+        if (l.phraseApres || (k > 0 && l.phraseAvant)) err('I55', 'une phrase de trop sur une figure gardée (ligne ' + l.iSerie + ')');
+      });
+      if (travail.length && travail[0].phraseAvant !== refaiteG) err('I55', 'la phrase « ' + travail[0].phraseAvant + ' » n’est pas celle des faits (« ' + refaiteG + ' »)');
+      return;
+    }
     if (maxs.length !== 1) err('I53', maxs.length + ' tenues max (une seule, la première)');
     else if (!travail.length || travail[0] !== maxs[0]) err('I53', 'la tenue max n’est pas la première ligne de travail');
     travail.slice(1).forEach(function (l) {
@@ -6464,12 +6549,18 @@
       var f = l.prerempli ? nombre(l.prerempli.duree_s) : null;
       if (f !== attendu) err('I54', 'le fantôme de la tenue ' + l.iSerie + ' est ' + f + ' s, la cible est ' + attendu + ' s');
     });
-    var dernierLu = donnee && Array.isArray(donnee.tenues) && donnee.tenues.length
-      ? nombre(donnee.tenues[donnee.tenues.length - 1]) : (donnee ? null : fg.dernier);
+    var dernierLu = dernierDonne;
+    var place = fg.reprise && fg.reprise.mode === 'place' ? fg.reprise : null;
     if (nombre(fg.dernier) !== dernierLu) err('I54', 'le max de la dernière fois est ' + dernierLu + ' s, le plan dit ' + fg.dernier + ' s');
+    if (place && donnee && (place.de !== geste.de || place.nom !== (aLaPlace.nom || geste.de) || nombre(place.seuil) !== nombre(donnee.seuil) || place.encore !== (aLaPlace.encore === true) ||
+        place.reprendre !== (geste.revenue ? null : M.REPRENDRE_MA_FIGURE))) {
+      err('I54', 'la reprise à la place d’une figure (' + JSON.stringify(place) + ') ne dit pas les faits');
+    }
     if (maxs.length === 1) {
+      // À la place d'une figure, le fantôme de la première tenue est le plafond (le seuil de la marche), pas « la dernière fois ».
+      var fantomeAttendu = place && nombre(place.seuil) !== null ? nombre(place.seuil) : dernierLu;
       var fm = maxs[0].prerempli ? nombre(maxs[0].prerempli.duree_s) : null;
-      if (fm !== dernierLu) err('I54', 'le fantôme de la tenue max est ' + fm + ' s, le max de la dernière fois est ' + dernierLu + ' s');
+      if (fm !== fantomeAttendu) err('I54', 'le fantôme de la tenue max est ' + fm + ' s, ' + (place ? 'le seuil de la marche' : 'le max de la dernière fois') + ' est ' + fantomeAttendu + ' s');
     }
     // I55
     if (x.consigne) err('I55', 'une consigne de charge sur une figure');
@@ -6483,6 +6574,10 @@
       if (dit && (!m1.phraseAvant || m1.phraseApres)) err('I55', 'avant la tenue max, une seule phrase : « Ton max la dernière fois… »');
       if (!dit && (!m1.phraseApres || m1.phraseAvant)) err('I55', 'après la tenue max, une seule phrase : la tenue du jour et la cible');
       var refaite = Voix().capturer(function () {
+        if (place) {
+          return dit ? M.phraseDeLaMarcheALaPlace({ de: place.nom, seuil: place.seuil, encore: place.encore })
+            : M.phraseDesTenues({ max: maxLu, dernier: null, vise: attendu, dessous: fg.dessous });
+        }
         return dit ? M.phraseDeLaTenueMax({ dernier: dernierLu })
           : M.phraseDesTenues({ max: maxLu, dernier: dernierLu, vise: attendu, dessous: fg.dessous });
       }).texte;
@@ -11267,7 +11362,7 @@
     tetesDuPlan: tetesDuPlan,
     carteDeTestAGestes: carteDeTestAGestes,
     ORDRE_DE_LA_FILE: ORDRE_DE_LA_FILE,
-    lignesARetirer: lignesARetirer,
+    lignesARetirer: lignesARetirer, figuresAReprendre: figuresAReprendre,
     // 236 (MOTEUR §9.39) — « Ajuster la fin à ma forme du jour » : les lignes à retirer, lues sur le plan
     lignesAAjuster: lignesAAjuster,
     lignesAEnlever: lignesAEnlever,

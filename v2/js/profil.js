@@ -522,6 +522,29 @@
     var r = reponseDeLaReprise(profil);
     return r && r.r === 'oui' ? r.le : null;
   }
+  // 23/12/2026 (second lot) — LA CARTE DES FIGURES : la réponse de la personne, datée, dans `cartes_semaine` (`{ r, le, figures }` ; `r` : une des `Moteur.REPONSES_DE_FIGURE`,
+  // `figures` : les figures que la carte nommait, la réponse ne vaut que pour elles). Même durée de vie que la carte des charges : elle vaut pour la coupure qu'elle suit.
+  // Elle vient APRÈS la carte des charges (`aUneCharge` : la personne a une charge à reprendre) : seulement une fois celle-ci répondue « Oui » ; un « Non, comme
+  // d'habitude » vaut pour tout le retour, la carte des figures ne se pose pas. Sans charge au programme, elle vient directement.
+  var CLE_REPRISE_FIGURES = 'reprise_figures';
+  function reponseDesFigures(profil) {
+    var c = profil && profil.cartes_semaine, r = c && typeof c === 'object' ? c[CLE_REPRISE_FIGURES] : null;
+    if (!r || racine.THMoteur.REPONSES_DE_FIGURE.indexOf(r.r) < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(r.le)) return null;
+    return { r: r.r, le: r.le, figures: (Array.isArray(r.figures) ? r.figures : []).filter(function (s) { return typeof s === 'string' && !!s; }) };
+  }
+  function figuresAProposer(profil, coupure, aUneCharge) {
+    if (!profil || !coupure || racine.THMoteur.coachSeTait(profil.intention)) return false;
+    var f = reponseDesFigures(profil);
+    if (f && f.le > coupure.avant) return false;
+    if (!aUneCharge) return true;
+    var r = reponseDeLaReprise(profil);
+    return !!r && r.le > coupure.avant && r.r === 'oui';
+  }
+  // La réponse qui vaut pour CETTE figure (`{ r, le }`), ou `null` : pas de réponse, ou la carte ne la nommait pas.
+  function reponsePourLaFigure(profil, slug) {
+    var f = reponseDesFigures(profil);
+    return f && f.figures.indexOf(slug) >= 0 ? { r: f.r, le: f.le } : null;
+  }
 
   // 197 — 65 ans et plus, lu sur `date_naissance` : `true`, `false`, ou `null` (pas de date : rien de deviné). La borne est celle du moteur.
   function plus65DuProfil(profil, aujourdhui) {
@@ -3062,7 +3085,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, douceDepuis: douceDepuis, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, douceDepuis: douceDepuis, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

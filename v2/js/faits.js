@@ -749,18 +749,60 @@
     // matière de la carte « marche suivante » en secondes. Rend `[{ seance, debut, max }]`, de la plus ancienne à la plus
     // récente ; une séance sans tenue de travail chiffrée n'y est pas. La séance en cours n'y est pas (le cache ne la
     // porte qu'une fois terminée). Un fait : rien n'est formaté ni jugé ici.
+    // 23/12/2026 (reprise d'une figure) — une séance de REPRISE (`Seance.repriseDeFigure` : la figure gardée sans max, ou la marche d'en dessous à sa place, plafonnée à
+    // son seuil) n'est pas « la dernière fois » et ne compte pas pour la carte de la marche suivante : elle n'a pas cherché un max. Ses tenues restent des faits ailleurs.
+    function tenueLaPlusLongue(g) {
+      var max = null;
+      g.series.forEach(function (x) {
+        if (!x || !Modele.estTravail(x)) return;
+        var d = Number(x.duree_s);
+        if (x.duree_s !== null && x.duree_s !== undefined && isFinite(d) && d > 0 && (max === null || d > max)) max = d;
+      });
+      return max;
+    }
     function tenuesDeLExercice(c, slug) {
       var out = [];
       seancesDeLExercice(c, slug).forEach(function (g) {
-        var max = null;
-        g.series.forEach(function (x) {
-          if (!x || !Modele.estTravail(x)) return;
-          var d = Number(x.duree_s);
-          if (x.duree_s !== null && x.duree_s !== undefined && isFinite(d) && d > 0 && (max === null || d > max)) max = d;
-        });
+        if (Seance.repriseDeFigure(g.seance, slug)) return;
+        var max = tenueLaPlusLongue(g);
         if (max !== null) out.push({ seance: g.seance.id, debut: g.seance.debut, max: max });
       });
       return out.reverse();
+    }
+    // LES FAITS DE LA REPRISE D'UNE FIGURE, depuis le jour de la réponse à la carte (`depuis`, jour civil ; `Moteur.repriseDeLaFigure` les lit) :
+    //   · `revenue` : la figure a été tenue depuis (sa séance de retour, ou la personne l'a reprise d'elle-même) ;
+    //   · `places` : la tenue la plus longue de chaque séance où la marche d'en dessous a tenu sa place (`reprise_figure`, `de`), la plus récente en dernier.
+    // `sauf` : l'identifiant de la séance à l'écran (une séance rouverte en Modification est déjà dans le corpus : elle ne se lit pas elle-même).
+    function repriseDeLaFigure(c, slug, depuis, sauf) {
+      var de = typeof depuis === 'string' ? depuis : null, revenue = false, places = [];
+      if (de === null) return { revenue: false, places: [] };
+      var depuisLe = function (g) { var j = Moteur.jourCivil(g.seance.debut); return g.seance.id !== sauf && !!j && j >= de; };
+      seancesDeLExercice(c, slug).forEach(function (g) { if (depuisLe(g) && tenueLaPlusLongue(g) !== null) revenue = true; });
+      c.seances.forEach(function (s) {
+        Seance.figuresRemplaceesPourLaReprise(s).forEach(function (f) {
+          if (f.de !== slug) return;
+          var g = { seance: s, series: c.seriesDe(s.id).filter(function (q) { return q && q.exercise_slug === f.slug; }) };
+          var max = depuisLe(g) ? tenueLaPlusLongue(g) : null;
+          if (max !== null) places.push({ debut: s.debut, max: max });
+        });
+      });
+      places.sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); });
+      return { revenue: revenue, places: places.map(function (p) { return p.max; }) };
+    }
+    // LES FIGURES QUE LA PERSONNE A À REPRENDRE : parmi `slugs` (les exercices de son programme), celles d'une échelle de figures qui se reprend (`Modele.figureQuiSeReprend` :
+    // jamais la souplesse) et qu'elle a déjà tenues. `[{ slug, nom, dernier, dessous: { slug, nom, seuil } | null }]`, dans l'ordre de `slugs`. La carte de l'accueil les nomme.
+    function figuresAReprendre(c, slugs) {
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {}, vus = {}, out = [];
+      (slugs || []).forEach(function (slug) {
+        if (!slug || vus[slug] || !cat[slug] || !Modele.figureQuiSeReprend(cat, slug)) return;
+        vus[slug] = true;
+        var tenues = tenuesDeLExercice(c, slug);
+        if (!tenues.length) return;
+        var d = Modele.marcheDEnDessous(cat, slug);
+        out.push({ slug: slug, nom: Modele.nomParle(cat[slug].nom || slug), dernier: tenues[tenues.length - 1].max,
+                   dessous: d ? { slug: d.slug, nom: Modele.nomParle(d.nom || d.slug), seuil: Modele.seuilDeLaMarche(d) } : null });
+      });
+      return out;
     }
 
     // ── 242 — LA NOTE DE LA DERNIÈRE FOIS (ECRAN-SAISIE, maquette-note-derniere-fois-v1) ──────────────────────────────────────────────
@@ -3327,7 +3369,7 @@
       seancesDuSlug: seancesDuSlug,
       seancesDeLExercice: seancesDeLExercice,
       groupeDuJour: groupeDuJour,
-      tenuesDeLExercice: tenuesDeLExercice,
+      tenuesDeLExercice: tenuesDeLExercice, repriseDeLaFigure: repriseDeLaFigure, figuresAReprendre: figuresAReprendre,
       noteDeLaDerniereFois: noteDeLaDerniereFois,
       estUneNote: estUneNote,
       noteDeLExercice: noteDeLExercice,

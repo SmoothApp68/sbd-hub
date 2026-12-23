@@ -19832,8 +19832,9 @@
     var z = Moteur.zoneDe(l.reps);
     return z && !Moteur.estZoneForce(z.cle) ? z.cle : undefined;
   }
-  function deduiteDuProgramme(rt) {
-    return { nom: rt.nom, exercices: rt.exercices.map(function (l) {
+  // `programme` : ses routines, toutes, donné quand le nom s'ÉCRIT (l'aperçu, la création) : il y prend son accent (`Generateur.nomAvecAccent`).
+  function deduiteDuProgramme(rt, programme) {
+    return { nom: programme ? Generateur.nomAvecAccent(catalogueIndexe(), programme, rt) : rt.nom, exercices: rt.exercices.map(function (l) {
       var depart = departRecentDe(l.exercise_slug, l.reps);
       var x = { exercise_slug: l.exercise_slug, series: l.series, reps: l.reps, chauffes: l.chauffes || 0,
                 groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset };
@@ -19868,7 +19869,7 @@
     var index = catalogueIndexe(), noms = nomsReserves();
     return c.routines.map(function (rt, i) {
       if (c.faites[i]) return null;
-      var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines, existants: noms });
+      var st = Routines.routineDeduite(deduiteDuProgramme(rt, c.routines), { exercices: local.exercices, routines: routines, existants: noms });
       noms.push(st.nom);
       var S = structureDuBrouillon(st, index);
       return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S)), pourquoi: Generateur.pourquoi(index, rt) };
@@ -20179,7 +20180,7 @@
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
       var x = c.aCreer[i] = c.aCreer[i] || {};
-      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt), faite: false, surFaite: function () {
+      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt, c.routines), faite: false, surFaite: function () {
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;

@@ -111,6 +111,35 @@
     hautDuCorps: 'Haut du corps', basDuCorps: 'Bas du corps', volumeHaut: 'Volume haut', basLeger: 'Bas léger (facultatif)'
   };
   function nomDeSeance(base, lettre) { return NOMS_DE_SEANCE[base] + ' ' + lettre; }
+  // 23/12/2026 (T02 Q32 A, delta 2026-12-23-accent-des-seances) — L'ACCENT D'UNE SÉANCE : « Haut A, surtout pectoraux ». Seulement là où c'est vrai :
+  // la séance OUVRE par ce groupe, l'autre séance du même nom ouvre par un autre, et ce groupe a ici plus de séries que là-bas. Lu sur le programme
+  // construit, jamais écrit dans un gabarit. Le nom sans accent reste la clé de la séance pendant la construction ; l'accent se pose à l'écriture.
+  var SEANCES_A_ACCENT = ['haut', 'bas', 'poussee', 'tirage', 'jambes'];
+  function baseAAccent(nom) {
+    return SEANCES_A_ACCENT.filter(function (b) { return ['A', 'B'].some(function (l) { return nomDeSeance(b, l) === nom; }); })[0] || null;
+  }
+  function groupeOuvert(index, rt) {
+    var l = liste(rt.exercices)[0], f = l && index[l.exercise_slug];
+    return f ? racine.THSemaine.zoneDuMuscle(liste(f.muscles_primaires)[0]) : null;
+  }
+  function seriesDuGroupe(index, rt, cle) {
+    var series = [];
+    liste(rt.exercices).forEach(function (l) {
+      for (var i = 0; i < (l.series || 0) + (l.reculs || 0); i++) series.push({ exercise_slug: l.exercise_slug });
+    });
+    var g = racine.THSemaine.repartitionParGroupe(series, liste(rt.exercices).map(function (l) { return Object.assign({}, index[l.exercise_slug], { slug: l.exercise_slug }); }))
+      .filter(function (x) { return x.groupe === cle; })[0];
+    return g ? g.series : 0;
+  }
+  function nomAvecAccent(index, routines, rt) {
+    var base = baseAAccent(rt.nom);
+    var autres = base ? liste(routines).filter(function (x) { return x !== rt && baseAAccent(x.nom) === base; }) : [];
+    var g = autres.length ? groupeOuvert(index, rt) : null;
+    if (!g) return rt.nom;
+    var ici = seriesDuGroupe(index, rt, g.cle);
+    var vrai = autres.every(function (x) { return groupeOuvert(index, x) !== g && seriesDuGroupe(index, x, g.cle) < ici; });
+    return vrai ? rt.nom + ', surtout ' + g.libelle.toLowerCase() : rt.nom;
+  }
 
   // ── Les gabarits, par nombre de jours : [nom, [[motif, rôle]]] ───────────────
   // P principal · S secondaire · I isolation · T tronc.
@@ -2841,7 +2870,7 @@
     pourquoi: pourquoi,
     mentionsDeLigne: mentionsDeLigne,
     FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, placesMaxDuDebutant: placesMaxDuDebutant, echelleDuDebutant: echelleDuDebutant, rangDuRemplacant: rangDuRemplacant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
-    placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance,
+    placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance, nomAvecAccent: nomAvecAccent,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
     sansPaireInterdite: sansPaireInterdite,

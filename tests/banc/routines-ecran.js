@@ -46,6 +46,7 @@ const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 // 59-4 — tout navigateur de test passe par la garde réseau (aucune requête vers la vraie base).
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
+const FauxRoutines = require(path.join(__dirname, 'faux-routines.js'));
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 // 168 : pas de port fixe — le système en donne un libre à l'écoute (PORT/BASE sont posés là).
@@ -223,34 +224,23 @@ const ALIAS_COMMUNS = [
     return null;
   };
   const replie = (n) => String(n || '').trim().toLowerCase();
-  const collisionRang = () => {
-    const vus = new Set();
-    for (const e of base.exos) { const c = e.routine_id + '#' + e.rang; if (vus.has(c)) return true; vus.add(c); }
-    return false;
-  };
-  // ⚠️ `routines_user_rang_uniq` (v2_043) — UNIQUE (user_id, rang) WHERE
-  // archivee_a IS NULL, et NON DIFFÉRABLE. Sans ce refus, le banc serait plus
-  // permissif que Postgres et le plan d'écritures du §7 vicies.3 ne prouverait
-  // rien : une boucle naïve passerait. C'est la même leçon que `collisionRang`
-  // au chantier 28.
-  const collisionRangRoutines = () => {
-    const vus = new Set();
-    for (const r of base.routines) {
-      if (r.archivee_a) continue;
-      if (r.rang === null || r.rang === undefined) continue;
-      const c = r.user_id + '#' + r.rang;
-      if (vus.has(c)) return true;
-      vus.add(c);
-    }
-    return false;
-  };
-  const collisionNom = () => {
-    const vus = new Set();
-    for (const r of base.routines) {
-      if (r.archivee_a) continue;
-      const c = r.user_id + '#' + replie(r.nom); if (vus.has(c)) return true; vus.add(c);
-    }
-    return false;
+  // Les routines du banc sont À PLAT (`base.routines`, `base.exos`, `base.series`) ; le faux des routines les lit et les rend imbriquées.
+  const imbriquees = () => base.routines.map((r) => Object.assign({}, r, {
+    routine_exercises: base.exos.filter((e) => e.routine_id === r.id).map((e) => Object.assign({}, e, {
+      routine_sets: base.series.filter((x) => x.routine_exercise_id === e.id) })) }));
+  const aplatir = (liste) => {
+    base.exos = []; base.series = [];
+    base.routines = liste.map((r) => {
+      const seule = Object.assign({}, r);
+      delete seule.routine_exercises;
+      r.routine_exercises.forEach((e) => {
+        const exo = Object.assign({}, e);
+        delete exo.routine_sets;
+        base.exos.push(exo);
+        e.routine_sets.forEach((x) => base.series.push(x));
+      });
+      return seule;
+    });
   };
 
   const serveur = creer({ racine: path.join(R, 'v2') });
@@ -391,20 +381,11 @@ const ALIAS_COMMUNS = [
         attente = new Promise((fin) => { reseau.liberer = fin; });
       }
       if (table === 'routines') {
-        const corpsRoutines = projeter(base.routines.map((r) =>
-        Object.assign({}, r, {
-          routine_exercises: base.exos.filter((e) => e.routine_id === r.id).map((e) =>
-            Object.assign({}, e, {
-              // ⚠️ DANS LE DÉSORDRE, EXPRÈS. PostgREST ne garantit AUCUN ordre
-              // sur une ressource imbriquée sans `order=` — et la requête n'en
-              // pose pas. Un banc qui les rendrait triées testerait un serveur
-              // qui n'existe pas, et « l'app trie » passerait pour vrai de
-              // toute implémentation, y compris d'une qui ne trie rien.
-              routine_sets: base.series
-                .filter((x) => x.routine_exercise_id === e.id)
-                .slice().reverse()
-            }))
-        })), url);
+        // ⚠️ DANS LE DÉSORDRE, EXPRÈS : PostgREST ne garantit AUCUN ordre sur une ressource imbriquée sans `order=`, et la requête n'en pose pas.
+        const corpsRoutines = projeter(imbriquees().map((r) => {
+          r.routine_exercises.forEach((e) => e.routine_sets.reverse());
+          return r;
+        }), url);
         if (attente) {
           reseau.enVol--;
           await attente;
@@ -414,67 +395,6 @@ const ALIAS_COMMUNS = [
       }
       return json([]);
     }
-    // ⚠️ LES SIX CHECK DE `routine_exercises`, ET LE NOM DE ROUTINE (ch. 34).
-    //
-    // Aucun des deux bancs ne les appliquait. Conséquence mesurée à l'audit :
-    // supprimer `reposValide` de `routines.js` ne faisait tomber AUCUNE
-    // assertion — un repos à 3 s montait vert ici et rendait 23514, code
-    // DÉFINITIF, sur l'appareil. Les bornes sont relevées sur les CHECK réels,
-    // pas supposées (`routines.js:35-40`).
-    const bornes = (l) => {
-      if (l.series !== undefined && !(l.series >= 1 && l.series <= 20)) return 'routine_exos_series_bornees';
-      if (l.reps_visees !== undefined && l.reps_visees !== null &&
-          !(l.reps_visees >= 1 && l.reps_visees <= 100)) return 'routine_exos_reps_bornees';
-      if (l.repos_cible_s !== undefined && l.repos_cible_s !== null &&
-          !(l.repos_cible_s >= 5 && l.repos_cible_s <= 1800)) return 'routine_exos_repos_borne';
-      if (l.groupe_superset !== undefined && l.groupe_superset !== null &&
-          !(l.groupe_superset >= 0)) return 'routine_exos_superset_positif';
-      if (l.rang !== undefined && !(l.rang >= 0)) return 'routine_exos_rang_positif';
-      if (l.exercise_slug !== undefined && !l.exercise_slug) return 'routine_exercises.exercise_slug NOT NULL';
-      if (l.exercise_slug !== undefined && !CATALOGUE.some((e) => e.slug === l.exercise_slug)) {
-        return 'routine_exercises_exercise_slug_fkey';
-      }
-      return null;
-    };
-    // ⚠️ LES BORNES DE `routine_sets` NE SONT PAS CELLES DE LA TABLE PARENTE.
-    // Le rang y commence à **1**, là où celui d'un exercice accepte 0 — les
-    // confondre donne un 23514 à chaque première série, et c'est exactement le
-    // genre de refus DÉFINITIF qui bloque une file pour toujours (chantier 36).
-    const bornesSerie = (l) => {
-      if (!(l.rang >= 1)) return 'routine_sets_rang_positif';
-      if (['travail', 'echauffement', 'degressive', 'echec'].indexOf(l.type_serie) < 0) {
-        return 'routine_sets_type_serie';
-      }
-      if (l.reps_visees !== null && l.reps_visees !== undefined &&
-          !(l.reps_visees >= 1 && l.reps_visees <= 100)) return 'routine_sets_reps_bornees';
-      if (l.duree_cible_s !== null && l.duree_cible_s !== undefined &&
-          !(l.duree_cible_s >= 1 && l.duree_cible_s <= 35999)) return 'routine_sets_duree_bornee';
-      if (l.distance_cible_m !== null && l.distance_cible_m !== undefined &&
-          !(l.distance_cible_m >= 0 && l.distance_cible_m <= 100000)) return 'routine_sets_distance_bornee';
-      if (!l.routine_exercise_id) return 'routine_sets.routine_exercise_id NOT NULL';
-      if (!l.user_id) return 'routine_sets.user_id NOT NULL';
-      if (!base.exos.some((e) => e.id === l.routine_exercise_id)) {
-        return 'routine_sets_routine_exercise_id_fkey';
-      }
-      return null;
-    };
-    const nomBorne = (l) => {
-      // 52-1 — `routines_dossier_ok` (v2_057) : NULL, ou 1 à 40 caractères
-      // sans espace au bord. L'éditeur écrit le dossier par le même chemin.
-      if (l.dossier !== undefined && l.dossier !== null) {
-        const d = String(l.dossier);
-        if (d !== d.trim() || d.length < 1 || d.length > 40) return 'routines_dossier_ok';
-      }
-      // 99 — `routines.jours` (v2_084) : NULL, ou 1 à 7 jours parmi 1..7 (le CHECK de la base).
-      if (l.jours !== undefined && l.jours !== null) {
-        const j = l.jours;
-        if (!Array.isArray(j) || j.length < 1 || j.length > 7 || !j.every((x) => Number.isInteger(x) && x >= 1 && x <= 7)) return 'routines_jours_check';
-      }
-      if (l.nom === undefined) return null;
-      const t = String(l.nom === null ? '' : l.nom).trim();
-      if (!t.length || t.length > 60) return 'routines_nom_court';
-      return null;
-    };
     const refuserSi = (l, quoi) => quoi
       ? json({ code: quoi.indexOf('fkey') >= 0 ? '23503' : (quoi.indexOf('NOT NULL') >= 0 ? '23502' : '23514'),
                message: quoi }, 400)
@@ -523,69 +443,14 @@ const ALIAS_COMMUNS = [
       if (i >= 0) base.blocs[i] = ligne; else base.blocs.push(ligne);
       return json([ligne], 201);
     }
-    if (req.method() === 'POST' && table === 'routines') {
-      const mauvais = nomBorne(Array.isArray(corps) ? corps[0] : corps);
-      if (mauvais) return refuserSi(corps, mauvais);
-      const l = Object.assign({ id: 'r' + (++base.graine), archivee_a: null, note: null, rang: null, jours: null }, corps);
-      base.routines.push(l);
-      if (collisionNom()) { base.routines.pop(); return json({ code: '23505', message: 'duplicate key value violates unique constraint "routines_user_nom_actif_uniq"' }, 409); }
-      if (collisionRangRoutines()) { base.routines.pop(); return json({ code: '23505', message: 'duplicate key value violates unique constraint "routines_user_rang_uniq"' }, 409); }
-      return json([l], 201);
+    // Une routine s'écrit en un appel (v2_182), et rien ne l'écrit par morceaux : un appel d'avant est refusé, jamais « réussi » dans le vide.
+    const rendre = (r) => { if (r.statut === 200) aplatir(r.liste); return json(r.corps, r.statut); };
+    if (FauxRoutines.FONCTIONS.indexOf(table) >= 0) {
+      return rendre(FauxRoutines.appeler(table, corps, imbriquees(), { moi: 'u-banc', slugs: CATALOGUE.map((e) => e.slug) }));
     }
-    if (req.method() === 'POST' && table === 'routine_exercises') {
-      for (const c of (Array.isArray(corps) ? corps : [corps])) {
-        const mauvais = bornes(c);
-        if (mauvais) return refuserSi(c, mauvais);
-      }
-      const ajout = (Array.isArray(corps) ? corps : [corps]).map((c) => Object.assign({ id: 'e' + (++base.graine) }, c));
-      base.exos = base.exos.concat(ajout);
-      if (collisionRang()) { base.exos = base.exos.slice(0, -ajout.length);
-        return json({ code: '23505', message: 'duplicate key value violates unique constraint "routine_exos_rang_uniq"' }, 409); }
-      return json(ajout, 201);
-    }
-    if (req.method() === 'POST' && table === 'routine_sets') {
-      for (const c of (Array.isArray(corps) ? corps : [corps])) {
-        const mauvais = bornesSerie(c);
-        if (mauvais) return refuserSi(c, mauvais);
-      }
-      const ajout = (Array.isArray(corps) ? corps : [corps])
-        .map((c) => Object.assign({ id: 'rs' + (++base.graine) }, c));
-      base.series = base.series.concat(ajout);
-      // `routine_sets_rang_unique` est DIFFÉRABLE : l'état intermédiaire d'un
-      // remplacement est légal, seule la fin de transaction compte. Comme le
-      // client supprime puis insère en deux requêtes, on vérifie APRÈS.
-      const vus = new Set();
-      for (const x of base.series) {
-        const c = x.routine_exercise_id + '#' + x.rang;
-        if (vus.has(c)) {
-          base.series = base.series.slice(0, -ajout.length);
-          return json({ code: '23505', message: 'duplicate key value violates unique constraint "routine_sets_rang_unique"' }, 409);
-        }
-        vus.add(c);
-      }
-      return json(ajout, 201);
-    }
-    if (req.method() === 'PATCH') {
-      const mauvais = table === 'routines' ? nomBorne(corps) : bornes(corps);
-      if (mauvais) return refuserSi(corps, mauvais);
-      const id = (url.searchParams.get('id') || '').replace('eq.', '');
-      // Une table qu'on ne connaît pas, ou une ligne absente : PostgREST rend un
-      // tableau vide, il ne plante pas. Le banc non plus.
-      const tab = table === 'routines' ? base.routines
-        : (table === 'routine_exercises' ? base.exos : null);
-      const l = tab && tab.find((x) => x.id === id);
-      if (!l) return json([]);
-      const avant = Object.assign({}, l);
-      Object.assign(l, corps);
-      var index = null;
-      if (table === 'routines') {
-        if (collisionNom()) index = 'routines_user_nom_actif_uniq';
-        else if (collisionRangRoutines()) index = 'routines_user_rang_uniq';
-      } else if (collisionRang()) index = 'routine_exos_rang_uniq';
-      if (index) { Object.assign(l, avant);
-        return json({ code: '23505', message:
-          'duplicate key value violates unique constraint "' + index + '"' }, 409); }
-      return json([l]);
+    if (req.method() === 'PATCH' && table === 'routines') return rendre(FauxRoutines.corriger(imbriquees(), url.searchParams, corps));
+    if ((table === 'routines' && req.method() !== 'DELETE') || table === 'routine_exercises' || table === 'routine_sets') {
+      return json({ code: '0A000', message: 'écriture par morceaux : ' + req.method() + ' ' + table }, 405);
     }
     // ⚠️ LES DEUX CLÉS ÉTRANGÈRES DE `routines`, ET ELLES NE FONT PAS LA MÊME
     // CHOSE (§7 duodecies.1) :
@@ -611,14 +476,6 @@ const ALIAS_COMMUNS = [
         base.sessions.forEach((x) => { if (ids.indexOf(x.routine_id) >= 0) x.routine_id = null; });
         return json([]);
       }
-      if (table === 'routine_sets') {
-        // Le remplacement en bloc filtre par `routine_exercise_id`, pas par id.
-        const parent = (url.searchParams.get('routine_exercise_id') || '').replace('eq.', '');
-        base.series = base.series.filter((x) => x.routine_exercise_id !== parent);
-        return json([]);
-      }
-      base.exos = base.exos.filter((e) => ids.indexOf(e.id) < 0);
-      base.series = base.series.filter((x) => ids.indexOf(x.routine_exercise_id) < 0);
       return json([]);
     }
     return json([]);
@@ -884,8 +741,8 @@ const ALIAS_COMMUNS = [
     JSON.stringify(base.exos.map((e) => e.exercise_slug + '@' + e.rang)));
   ok('la carte montre l’aperçu', /Push/.test(await texte('#liste-routines')) && /3 exercices/.test(await texte('#liste-routines')),
     (await texte('#liste-routines')).replace(/\n+/g, ' | '));
-  const envoyees = base.envois.flatMap((e) => Array.isArray(e.corps) ? e.corps : [e.corps])
-    .flatMap((c) => Object.keys(c || {}));
+  const clesDe = (o) => (o && typeof o === 'object' ? (Array.isArray(o) ? [] : Object.keys(o)).concat(Object.values(o).flatMap(clesDe)) : []);
+  const envoyees = base.envois.flatMap((e) => clesDe(e.corps));
   // ⚠️ `charge_cible_kg` EST LA SEULE EXCEPTION, ET ELLE EST NOMMÉE. Tout autre
   // nom qui ressemble à une charge est une charge observée, et n'a rien à faire
   // dans une routine (§7 quindecies.3).
@@ -1919,14 +1776,12 @@ const ALIAS_COMMUNS = [
   ok('[46] enregistré : la base porte l’ordre de l’écran, rangs sans collision',
     JSON.stringify(rangsEnBase()) === JSON.stringify(voulu),
     'base : ' + JSON.stringify(rangsEnBase()) + ' · voulu : ' + JSON.stringify(voulu));
-  const refuses = base.envois.slice(envoisAvantRang)
-    .filter((e) => e.methode === 'PATCH').length;
   ok('[46] …et le mode s’est refermé tout seul',
     (await modeOuvert()) === false, 'pied : ' + (await modeOuvert()));
-  // ⚠️ LE PLAN PASSE PAR UN TAMPON : plus d'écritures que de rangées déplacées.
-  // Un plan naïf en ferait moins — et se ferait refuser par l'index.
-  ok('[46] le plan a fait un détour par un rang tampon',
-    refuses >= 3, refuses + ' PATCH pour deux déplacements');
+  // Une coupure au milieu de plusieurs écritures laissait la bibliothèque à moitié rangée : il n'y en a plus qu'une.
+  const rangements = base.envois.slice(envoisAvantRang);
+  ok('[46] le rangement part en UNE écriture', rangements.length === 1 && rangements[0].table === 'routines_ranger',
+    JSON.stringify(rangements.map((e) => e.methode + ' ' + e.table)));
 
   // ⑧ APRÈS RECHARGEMENT, L'ORDRE TIENT.
   await aller('/saisie');

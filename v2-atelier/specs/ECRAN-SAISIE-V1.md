@@ -1,5 +1,7 @@
 # ÉCRAN DE SAISIE — V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-SAISIE-V1.md v2-atelier/specs/deltas/*.md`.
+
 Spec de l'écran de séance de TrainHub v2. Consigne les décisions des sessions
 des 7 et 8 septembre 2026. En cas de contradiction, `CADRAGE-V2.md` prime.
 
@@ -3022,6 +3024,14 @@ Hevy fait descendre l'écran sur l'exercice suivant du superset après chaque va
 
 ---
 
+## Delta du 23/12/2026 — une routine ne se perd pas en route (relecture complète, PR 2)
+
+- **Tout ou rien** (GEN-1, DON-7) : un enregistrement coupé ne laisse jamais un exercice sans ses séries. L'éditeur, le report de fin de séance, les cartes du coach, « Annuler » et la file d'attente passent par UNE fonction, `Routines.ecrire`.
+- **Deux appareils** (GEN-2, APP3-2) : ce qui a changé ailleurs depuis l'ouverture est fondu avec le geste, exercice par exercice puis champ par champ (`Routines.fusionner`). Le même champ changé des deux côtés : le dernier geste l'emporte. Un exercice retiré ailleurs ne revient que si ce geste-ci l'a changé.
+- **Une création rejouée ne fait pas deux routines** (GEN-3) : l'identifiant est donné par l'app avant le premier essai et gardé d'un essai à l'autre, pour l'éditeur, une routine posée dans un dossier et un programme entier.
+- **« Annuler »** (APP1-4) ne remet l'ancienne version que si la routine est encore celle que le geste a laissée : `Routines.signatureDesExercices` compare tout ce qui s'écrit (reps, charge, repos, note, zone, superset). Sinon l'app le dit et ne touche à rien.
+- **La file d'attente** garde le point de départ du premier geste : plusieurs gestes hors ligne sur la même routine partent en une écriture.
+
 ## 7 duodecies. Bibliothèque de routines — suppression, menu, dossiers
 
 Arrêté le 13/09/2026. **Livré au chantier 41 (16/09/2026), sauf .3.**
@@ -4120,6 +4130,11 @@ Aucune décision du coach ne change, aucun invariant.
 
 - **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
 - **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.
+
+## Delta du 23/12/2026 — « Un imprévu » dans le « ⋯ » de la séance
+
+- Le « ⋯ » de la séance gagne « Un imprévu » (sous « S'entraîner ensemble », avant « Abandonner la séance »), seulement s'il reste des séries à faire. La feuille propose « La machine est prise » (la feuille « Machine prise » de l'exercice qui attend) et « Je manque de temps » (« Il te reste combien de temps ? » : un champ en minutes, puis la carte de « J'ai peu de temps » sur ce qui reste à faire).
+- Une feuille « Squat à la barre : avant ta première série » s'ouvre une fois à la création de la séance quand la personne n'a jamais fait ce geste à la barre ; un seul bouton, « Compris ». Détail et sources : MOTEUR, delta du 23/12/2026.
 
 **Delta du 23/12/2026 — « Parler au coach » : le poids, le corps et l'image de soi ne partent jamais (décision du chef de projet, sur le constat d'Aurélien).**
 

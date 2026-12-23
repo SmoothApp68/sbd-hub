@@ -296,9 +296,13 @@
     //     locale), au centième. « CE QUI EXISTE » : seulement les semaines depuis celle de ma première série de
     //     musculation — une semaine sans séance après elle compte 0, une semaine d'avant mon premier pas ne compte pas
     //     (elle n'est pas un 0, je n'étais pas là) ; sans aucune semaine d'avant, 0 (je n'ajoute rien à l'objectif).
-    //     La guilde additionne (`guilde_semaine`, v2_093) : sa cible est la somme de nos moyennes.
+    //     La guilde additionne (`guilde_semaine`, v2_093) : sa cible est la somme de nos moyennes ;
+    //   · 23/12/2026 — UNE SEMAINE ALLÉGÉE SORT DU DÉFI, d'un côté comme de l'autre (sinon la guilde pousse à sauter sa décharge) :
+    //     celle en cours publie 0 série et 0 d'objectif, une d'avant n'entre pas dans la moyenne. `allegees` = les périodes que le
+    //     moteur tient déjà (`periodesAllegees`, app.js) ; la semaine l'est quand elles en couvrent la plus grande part (4 jours sur
+    //     7 : une décharge de 7 jours commencée un jeudi ne compte que pour une seule semaine).
     var SEMAINES_DU_DEFI = 4;
-    function scoresDeGuilde(c, paris, declarees, maintenant) {
+    function scoresDeGuilde(c, paris, declarees, maintenant, allegees) {
       var m = maintenant || new Date();
       var b = Semaine.bornesSemaine(m);
       var lundi = Moteur.jourCivil(b.lundi), dimanche = Moteur.jourCivil(b.dimanche);
@@ -310,6 +314,7 @@
       for (var k = 1; k <= SEMAINES_DU_DEFI; k++) {
         avant.push(Moteur.jourCivil(new Date(b.lundi.getFullYear(), b.lundi.getMonth(), b.lundi.getDate() - 7 * k)));
       }
+      var allegee = function (l) { return Moteur.semaineCouverte(allegees, l); };
       var seances = 0, parExo = {}, seriesParSemaine = {}, premierLundi = null;
       seancesAvecSeries(c).forEach(function (s) {
         var j = s.debut ? jourDeLaSeance(s.debut) : null;
@@ -336,13 +341,14 @@
       var avecRecord = {};
       duMois.forEach(function (r) { avecRecord[r.exercise_slug] = true; });
       var exercices = Object.keys(parExo).filter(function (k) { return Object.keys(parExo[k]).length >= 2; });
-      var comptees = avant.filter(function (l) { return premierLundi !== null && l >= premierLundi; });
-      var moyenne = comptees.length
+      var comptees = avant.filter(function (l) { return premierLundi !== null && l >= premierLundi && !allegee(l); });
+      var enAllegee = allegee(lundi);
+      var moyenne = comptees.length && !enAllegee
         ? Math.round(comptees.reduce(function (t, l) { return t + (seriesParSemaine[l] || 0); }, 0) / comptees.length * 100) / 100
         : 0;
       return {
         semaine: lundi, seances: seances, prevues: prevues,
-        series_semaine: seriesParSemaine[lundi] || 0, series_moyenne: moyenne,
+        series_semaine: enAllegee ? 0 : (seriesParSemaine[lundi] || 0), series_moyenne: moyenne,
         records_semaine: duMois.filter(function (r) { return r.jour >= lundi && r.jour <= dimanche; }).length +
           (lundi < premier ? recordsSansDepasser(c, paris, lundi, Moteur.jourCivil(new Date(m.getFullYear(), m.getMonth(), 0))).length : 0),
         mois: premier, exercices: exercices.length,
@@ -428,57 +434,77 @@
     }
 
     // 272 (MOTEUR §2, « le niveau d'entraînement monte seul ») — LES FAITS DU NIVEAU : les débuts de TOUTES les séances terminées
-    // (imports compris ; seule la séance `en_cours` ne compte pas) et, pour chacune des trois grandes barres (squat, couché, soulevé :
-    // `Generateur.familleDeBarre`, une variante à la barre compte) FAITE dans les 42 derniers jours, le jour de son dernier record
-    // (`derniereHausseDuRecord` sur ses exercices faits dans la fenêtre : la table des records, câblée, jamais recopiée). Des faits ;
-    // la décision (`THProfil.niveauCalcule`) est au profil. Aucun nombre n'en sort pour l'écran.
+    // (imports compris ; seule la séance `en_cours` ne compte pas) et LES GROS MOUVEMENTS DE LA PERSONNE. 23/12/2026 (Q62) :
+    // plus les trois barres seules, mais tout polyarticulaire (`Moteur.estPolyarticulaire`, la définition du moteur), à la
+    // barre, à la machine ou au poids du corps, fait dans la fenêtre du plateau (`THProfil.PLATEAU_JOURS`). Pour chacun : le nombre de
+    // SÉANCES de la fenêtre où il a été travaillé et le jour de sa dernière hausse (`derniereHausseDuRecord` : la table des records,
+    // câblée, jamais recopiée). Un exercice à l'élastique, sans aucun record (le cardio) ou qui n'en fait jamais (la mobilité) n'y est
+    // pas : rien n'y dit s'il monte. Des faits ; la décision (`THProfil.niveauCalcule`) est au profil. Rien n'en sort pour l'écran.
+    // `remonte` : la dernière séance de la fenêtre fait mieux que la première (plus de charge, ou plus de reps à la même). Après une pause, on retrouve ses
+    // charges séance après séance sans battre un record d'avant : ce n'est pas un plateau.
+    function seancesTerminees(c) { return (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; }); }
+    // Les débuts des séances DE MUSCULATION : au moins une série de travail d'un exercice de force ou d'une figure (`Modele.categorieDActivite`). Un an de vélo
+    // ne referme pas une coupure (`Moteur.coupureDuRetour`, `Moteur.sansHistorique`).
+    function debutsDesSeances(c) {
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
+      return seancesTerminees(c).filter(function (s) {
+        return (c.seriesDe(s.id) || []).some(function (x) {
+          return x && Modele.estTravail(x) && ['force', 'figures'].indexOf(Modele.categorieDActivite(cat[x.exercise_slug])) >= 0;
+        });
+      }).map(function (s) { return s.debut; });
+    }
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
-      var seances = (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; })
-        .map(function (s) { return s.debut; });
-      var G = racine.THGenerateur, cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
-      var cles = Modele.BARRES_DU_NIVEAU;
-      var sortie = Object.keys(cles).map(function (k) { return { barre: k, fait: false, jourDuRecord: null }; });
-      if (!J || !G || !cat) return { seances: seances, records: sortie };
+      var seances = seancesTerminees(c).map(function (s) { return s.debut; });
+      var cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
+      if (!J || !cat) return { seances: seances, mouvements: [] };
+      var faitMieux = function (a, b) { return a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps); };
+      var fenetre = racine.THProfil.PLATEAU_JOURS;
       var tJ = Date.parse(J + 'T12:00:00');
-      var plancher = Moteur.jourCivil(new Date(tJ - 42 * 86400000));
-      var slugs = {};
+      var plancher = Moteur.jourCivil(new Date(tJ - fenetre * 86400000));
+      var fois = {};
       (c.seances || []).forEach(function (s) {
         if (!s || !s.debut || s.statut === 'en_cours') return;
         var d = Date.parse(s.debut);
-        if (isNaN(d) || d < tJ - 44 * 86400000 || d > tJ + 2 * 86400000) return;
+        // Un premier tri à l'instant, large de 2 jours (le jour civil se lit ensuite) : `jourDeLaSeance` coûte plus cher.
+        if (isNaN(d) || d < tJ - (fenetre + 2) * 86400000 || d > tJ + 2 * 86400000) return;
         var jr = jourDeLaSeance(s.debut);
         if (!jr || jr < plancher || jr > J) return;
+        var ici = {};   // la meilleure série de travail de la séance, par exercice : la charge, puis les reps à cette charge
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (x && x.exercise_slug && Modele.estTravail(x)) slugs[x.exercise_slug] = true;
+          if (!x || !x.exercise_slug || !Modele.estTravail(x)) return;
+          var e = { t: d, kg: Number(x.charge_kg) || 0, reps: Number(x.reps) || 0 };
+          if (!ici[x.exercise_slug] || faitMieux(e, ici[x.exercise_slug])) ici[x.exercise_slug] = e;
+        });
+        Object.keys(ici).forEach(function (slug) {
+          var m = fois[slug] || (fois[slug] = { seances: 0, premiere: ici[slug], derniere: ici[slug] });
+          m.seances++;
+          if (ici[slug].t < m.premiere.t) m.premiere = ici[slug];
+          if (ici[slug].t > m.derniere.t) m.derniere = ici[slug];
         });
       });
-      Object.keys(slugs).forEach(function (slug) {
-        var fam = G.familleDeBarre(slug, cat);
-        var ligne = sortie.filter(function (l) { return cles[l.barre] === fam; })[0];
-        if (!ligne) return;
-        ligne.fait = true;
+      var mouvements = [];
+      Object.keys(fois).forEach(function (slug) {
+        var f = cat[slug];
+        if (!f || Modele.estALElastique(f) || Modele.optionsDeRecord(f).sansRecord || !Moteur.estPolyarticulaire({ prim: f.muscles_primaires || [],
+          sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] })) return;
         var h = derniereHausseDuRecord(c, slug, J);
-        if (h && (ligne.jourDuRecord === null || h > ligne.jourDuRecord)) ligne.jourDuRecord = h;
+        if (h) mouvements.push({ slug: slug, seances: fois[slug].seances, jourDuRecord: h, remonte: faitMieux(fois[slug].derniere, fois[slug].premiere) });
       });
-      return { seances: seances, records: sortie };
+      return { seances: seances, mouvements: mouvements };
     }
 
-    // 245 (F3, MOTEUR §9.35) — LE PREMIER ESSAI RATÉ À ZÉRO, DEPUIS UNE AIDE : l'exercice est une marche sans aide d'une échelle
-    // (`index[slug].echelle`), la personne y est venue d'une marche ASSISTÉE de la même échelle déjà faite, il n'a été fait qu'UNE
-    // fois et toutes ses séries (hors chauffes) sont à 0 rep. Un fait : la décision (la marche d'en dessous) est celle du plan.
-    // La séance en cours n'y est pas (le cache). Sans `index` du catalogue, la notion d'aide est inconnue : faux.
-    function premierEssaiRate(c, slug, index) {
+    // 23/12/2026 (MOTEUR §9.35) — 0 REP AU POIDS DU CORPS : la dernière séance de l'exercice (mesure en reps, sans aide) a toutes ses séries
+    // (hors chauffes) à 0 rep. Rend `{ zeros: [jours] }` (les séances à 0), sinon `null`. Un fait : la décision (la marche d'en dessous) est
+    // celle du plan. La séance en cours n'y est pas (le cache). Peu importe d'où la personne vient : un 0 rep suffit.
+    function essaiAZero(c, slug, index) {
       var x = index && slug ? index[slug] : null;
-      var depuisUneAide = !!x && x.charge !== 'assistance' && typeof x.echelle === 'string' && x.echelle &&
-        Object.keys(index).some(function (t) {
-          return index[t].echelle === x.echelle && index[t].charge === 'assistance' && seancesDeLExercice(c, t).length > 0;
-        });
-      if (!depuisUneAide) return false;
-      var g = seancesDeLExercice(c, slug);
-      if (g.length !== 1) return false;
-      // PR 2 (MOTEUR §9.42) — « toutes ses séries à 0 rep » est UNE notion, `THModele.seanceAZero` (une rep vide n'est plus un zéro).
-      return Modele.seanceAZero(g[0].series) !== null;
+      if (!x || x.mesure !== 'reps' || x.charge === 'assistance') return null;
+      var g = seancesDeLExercice(c, slug).slice().sort(function (a, b) { return String(a.seance.debut).localeCompare(String(b.seance.debut)); });
+      // « toutes ses séries à 0 rep » est UNE notion, `THModele.seanceAZero` (une rep vide n'est pas un zéro).
+      var zero = function (s) { return Modele.seanceAZero(s.series) !== null; };
+      if (!g.length || !zero(g[g.length - 1])) return null;
+      return { zeros: g.filter(zero).map(function (s) { return Moteur.jourCivil(s.seance.debut); }) };
     }
 
     // 206 — LES POINTS D'UN EXERCICE, pour sa courbe : un point par séance, du plus ancien au plus récent.
@@ -2884,17 +2910,24 @@
 
     // ── 189 (MOTEUR §14.11) — LA MATIÈRE DE « TES SÉRIES BAISSENT » ──────────────────────────────────────────────────
     //
-    // L'entrée de `Moteur.baisseGenerale` : les séances (leur début), et, par exercice chargé, ses séances du dernier an avec
-    // leurs séries, les jours « J'ai mal » (`sets.douleur`), les jours où sa zone a changé et ceux où un bloc a posé la sienne
-    // (les lignes de zone en vigueur, `o.zones`), et les pesées. Un fait : rien n'est jugé ici, la règle est au moteur.
-    // `o` : `{ jour, nom(slug), zones: lignes de zones_exercice, periodesAllegees, pesees }`.
+    // L'entrée de `Moteur.baisseGenerale` : les séances (leur début), et, par exercice, sa fiche et ses séances du dernier an avec
+    // leurs séries, les jours où sa zone a changé et ceux où un bloc a posé la sienne (les lignes de zone en vigueur, `o.zones`).
+    // `poidsLe(jour)` : le poids de corps de ce jour (`contexteDeCharge` : une pesée d'au plus 14 jours, `null` sinon), lu seulement pour les
+    // séances de la fenêtre où le corps compte. Un fait : rien n'est jugé ici, la règle est au moteur.
+    // `o` : `{ jour, nom(slug), zones: lignes de zones_exercice, periodesAllegees }`.
     var JOURS_DE_LA_FATIGUE = 366;
     function entreeFatigue(c, o) {
       var opt = o || {};
       var J = Moteur.jourCivil(opt.jour);
       var debuts = (c.seances || []).filter(function (s) { return s && s.debut; }).map(function (s) { return s.debut; });
-      var sortie = { jour: J, seances: debuts, periodesAllegees: opt.periodesAllegees || [], exercices: [], pesees: opt.pesees || [] };
+      var sortie = { jour: J, seances: debuts, periodesAllegees: opt.periodesAllegees || [], exercices: [] };
       if (!J) return sortie;
+      var pesesLe = {};
+      sortie.poidsLe = function (jour) {
+        if (!Object.prototype.hasOwnProperty.call(pesesLe, jour)) pesesLe[jour] = contexteDeCharge(c, jour).poids;
+        return pesesLe[jour];
+      };
+      var fiche = contexteDeCharge(c, null).fiche;
       var plancher = Moteur.jourCivil(new Date(Date.parse(J + 'T12:00:00') - JOURS_DE_LA_FATIGUE * 86400000));
       var parSlug = {};
       (c.seances || []).forEach(function (s) {
@@ -2926,6 +2959,7 @@
       // « Au max » disparaît (20/11/2026, I251) : I87 (l'arrivée ou le retrait de la marque comptait comme un changement de bloc) est retiré avec l'objet.
       Object.keys(parSlug).forEach(function (slug) {
         var e = parSlug[slug];
+        e.fiche = fiche(slug);
         e.nom = typeof opt.nom === 'function' ? opt.nom(slug) : slug;
         e.zones = e.zones || [];
         e.blocs = e.blocs || [];
@@ -3154,14 +3188,15 @@
       estUneNote: estUneNote,
       noteDeLExercice: noteDeLExercice,
       pointsDeLExercice: pointsDeLExercice,
-      premierEssaiRate: premierEssaiRate,
+      essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,
       detailDeLaSeance: detailDeLaSeance,
+      contexteDeCharge: contexteDeCharge,
       recordsDuMois: recordsDuMois,
       meilleureSerieDeTravail: meilleureSerieDeTravail,
       departDeWinterArc: departDeWinterArc,

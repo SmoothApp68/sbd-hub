@@ -102,7 +102,7 @@ describe('lireFichierHevy — la limite de 2 Mo ne vaut que pour les mesures', (
   }
   async function jouer(f) {
     const j = { mesures: 0, seances: 0 };
-    const ctx = { importHevy: {}, $: () => ({ files: [f] }), Import: I, rendreImportEcran: () => {},
+    const ctx = { importHevy: {}, $: () => ({ files: [f] }), Import: I, rafraichirImport: () => {},
       lireMesuresHevy: () => { j.mesures++; }, lireImport: () => { j.seances++; } };
     vm.createContext(ctx);
     vm.runInContext(corps + '\nthis.lireFichierHevy = lireFichierHevy;', ctx);

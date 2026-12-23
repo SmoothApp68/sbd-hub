@@ -1,5 +1,7 @@
 # SOCIAL-V1 — le social, étage 1 : abonnements, fil, profil avec calendrier
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l SOCIAL-V1.md v2-atelier/specs/deltas/*.md`.
+
 > Décisions d'Aurélien du 12/10/2026 (prompt 87), complétées le 13/10/2026 (visibilité des séances, niveau publié,
 > jeu éteint). Texte de Claude.ai, repris tel quel. Maquette : `v2-atelier/maquettes/maquette-social-etage1-v2.html`.
 > Base : migration `v2_078_social_abonnements` (écrite par Claude.ai, lancée par Aurélien).
@@ -274,6 +276,10 @@ invitations, défis : des fonctions SECURITY DEFINER (`guilde_choisir_defi` refu
   d'avant, 0. La guilde ne part pas de sa propre création : elle additionne l'historique de ses membres (une guilde
   créée hier a un objectif dès lundi). Sans historique chez personne, pas d'objectif inventé : l'écran dit le compte
   seul (« 12 séries de travail, à vous deux »), la jauge vide.
+- **Une semaine allégée sort du défi** (23/12/2026, « logique d'ensemble » n° 4) : décharge planifiée, « Décharger cette
+  semaine », semaine allégée acceptée (`periodesAllegees`, la lecture du moteur, aucune seconde définition). Semaine en cours :
+  0 série et 0 d'objectif publiés ; semaine d'avant : hors de la moyenne. Allégée = au moins 4 jours sur 7 couverts. Sinon la
+  guilde pousse un membre à sauter sa décharge.
 - **L'écran** : « 42 séries de travail, votre moyenne » ; « 37 séries de travail sur 42, à vous quatre ». Jamais un
   nombre de séances.
 - **Les défis en cours ne changent pas** (figés, décision du 14/10/2026) : à la migration, une guilde dont la semaine

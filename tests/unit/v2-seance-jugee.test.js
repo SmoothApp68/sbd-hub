@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// 23/12/2026 — UNE SÉANCE SE JUGE SUR CE QUI A ÉTÉ DEMANDÉ (MOTEUR « Delta du 23/12/2026 — une séance se juge sur ce qui a été demandé »).
+// 23/12/2026 — UNE SÉANCE SE JUGE SUR CE QUI A ÉTÉ DEMANDÉ (specs/deltas/2026-12-23-seance-jugee-sur-la-demande.md).
 // Peu de reps manquantes : la même charge, puis un cran de moins si ça se répète. Beaucoup (`zone.loin` : 2 en Lourd, 3 en Mix et en Hypertrophie, 4 en Séries longues) : la charge baisse dès la séance suivante. Séances SYNTHÉTIQUES.
 process.env.TZ = 'Europe/Paris';
 ['modele', 'palier', 'profil', 'periode', 'generateur'].forEach((f) => require('../../v2/js/' + f + '.js'));
@@ -370,5 +370,35 @@ describe('vies rejouées — ce que « Simuler des mois de séances » a trouvé
     const lire = (x) => JSON.stringify(x);
     expect(lire(suite(2.5, 5, 19, 'reste_3_plus'))).not.toMatch(/"propose"/);
     expect(lire(suite(50, 52.5, 19, 'reste_3_plus'))).toMatch(/"propose"/);
+  });
+  test('⚠️ un lest se juge sur la charge réelle : 5 → 10 kg à 80 kg de corps est tenable, le même écart sur un haltère non', () => {
+    const suite = (corps) => JSON.stringify(M.reactionPour({ etat: 'progression', n: 3, zone: 'hypertrophie', palier: 5, ligne: { charge: 5, vise: 9 }, haut: null, fondement: {} },
+      [{ charge_kg: 5, reps: 16, ressenti: 'reste_3_plus' }], { cran: 10, haut: null, corps }));
+    expect(suite(80)).toMatch(/"propose"/);
+    expect(suite(0)).not.toMatch(/"propose"/);
+  });
+});
+
+describe('les verdicts gardés (`memoJugements`) — la vitesse ne change aucun verdict', () => {
+  const Palier = require('../../v2/js/palier.js');
+  // Des séances sans palier (trois charges différentes) : chacune demande la consigne d'avant.
+  const vie = Array.from({ length: 14 }, (_, i) => (i % 3 === 1 ? ['60x9:1', '62.5x8:1', '65x6:0'] : i % 5 === 4 ? ['70x3:0', '60x12:1'] : fois((60 + 2.5 * (i % 4)) + 'x' + (8 + (i % 3)) + ':1', 3)));
+  const contrat = (seances) => groupes(seances);
+  const OPT = { reglage: 'normal', equipement: 'barre' };
+  const neuf = () => { let m; jest.isolateModules(() => { ['modele', 'palier', 'profil', 'periode', 'generateur'].forEach((f) => require('../../v2/js/' + f + '.js')); m = require('../../v2/js/moteur.js'); }); return m; };
+  const lire = (Mx, seances) => JSON.stringify(Mx.contratDe(contrat(seances), {}, 'charge_reps', OPT));
+  test('⚠️ une histoire qui s’allonge, une séance du jour qui change : le même contrat qu’un calcul neuf', () => {
+    expect(Palier).toBeTruthy();
+    for (let k = 1; k <= vie.length; k++) {
+      expect(lire(M, vie.slice(0, k))).toBe(lire(neuf(), vie.slice(0, k)));
+      const change = vie.slice(0, k - 1).concat([['60x9:1', '55x12:1', '50x15:1']]);
+      expect(lire(M, change)).toBe(lire(neuf(), change));
+    }
+  });
+  test('⚠️ DISCRIMINANT — une séance ANCIENNE corrigée fait rejuger la suite', () => {
+    lire(M, vie);
+    const corrigee = vie.map((x, i) => (i < 4 ? fois('100x4:1', 3) : x));
+    expect(lire(M, corrigee)).toBe(lire(neuf(), corrigee));
+    expect(lire(M, corrigee)).not.toBe(lire(M, vie));
   });
 });

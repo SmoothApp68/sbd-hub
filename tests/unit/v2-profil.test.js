@@ -427,6 +427,15 @@ describe('le réglage de rythme — une seule table, et la garde d’écriture',
     expect(neuf.note.fort).toBe(Profil.phraseRythme('normal'));
   });
 
+  test('T02 Q2 — « À quoi t’attendre » : le rythme de progrès est dit dans « Ton rythme », quel que soit le réglage', () => {
+    const textes = ['prudent', 'normal', 'franc'].map((r) => Profil.sectionRythme({ rythme_progression: r }, () => {}).pourquoi);
+    textes.forEach((p) => {
+      expect(p.resume).toBe('À quoi t’attendre');
+      expect(p.texte).toBe('Au début, ça progresse vite. Ensuite, ça ralentit, et c’est normal : après quelques années, une rep de plus en un mois, ' +
+        'c’est déjà un progrès. Quelques séances sans progrès ne veulent rien dire ; je juge sur plusieurs semaines.');
+    });
+  });
+
   test('`rythmeDe` lit le profil, et retombe sur le défaut', () => {
     expect(Profil.rythmeDe({ rythme_progression: 'franc' })).toBe('franc');
     expect(Profil.rythmeDe({ rythme_progression: 'prudent' })).toBe('prudent');

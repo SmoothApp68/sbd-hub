@@ -274,8 +274,12 @@
     return typeof objectif === 'string' && objectif !== 'sans_reponse' && Object.prototype.hasOwnProperty.call(SPECIALITES, objectif) ? objectif : 'sans_reponse';
   }
   function specialiteDe(objectif) { return SPECIALITES[cleDeSpecialite(objectif)]; }
+  // 23/12/2026 — deux faits du matériel, lus par `Generateur.rangDuRemplacant` : ce qui se charge (dans l'ordre où l'app le range, faute de mieux ;
+  // le reste, anneaux, sangles, élastiques, poids du corps, ne se charge pas), et les postes que plusieurs exercices partagent.
+  var MATERIEL_QUI_CHARGE = Object.freeze(['machine', 'poulie', 'haltere', 'machine_smith', 'barre', 'kettlebell', 'disque']);
+  var POSTES_PARTAGES = Object.freeze(['barre', 'machine_smith', 'poulie']);
   // Le RANG de matériel d'un remplaçant (20/12/2026) : `null` quand la fiche du but ne range pas par matériel OU que l'exercice remplacé n'est pas l'un de ses
-  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Seance.exercicesProposes` ; jamais un nom de but ici.
+  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Generateur.rangDuRemplacant` ; jamais un nom de but ici.
   function rangDuMaterielDeRemplacement(index, slugRemplace, objectif) {
     var r = specialiteDe(objectif).remplacerParLeMateriel;
     if (!r || r.mouvements.indexOf(mouvementDe(index, slugRemplace)) < 0) return null;
@@ -4788,7 +4792,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
-    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

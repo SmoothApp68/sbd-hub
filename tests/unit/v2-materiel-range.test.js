@@ -24,6 +24,8 @@ const Profil = require('../../v2/js/profil.js');
 const Routines = require('../../v2/js/routines.js');
 const Seance = require('../../v2/js/seance.js');
 const Modele = require('../../v2/js/modele.js');
+['modele', 'semaine', 'periode', 'moteur', 'profil', 'seance', 'generateur'].forEach((m) => require('../../v2/js/' + m + '.js'));
+const Generateur = globalThis.THGenerateur;
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 const extraire = (nom) => {
@@ -264,7 +266,7 @@ describe('60-1 — le branchement dans app.js', () => {
   function bacFreres(profil) {
     const vues = [];
     const ctx = {
-      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance, profil,
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance, profil,
       local: { exercices: [
         { slug: 'base', nom: 'Presse à cuisses', mouvement: 'presse', equipement: 'machine' },
         { slug: 'hack', nom: 'Aaa machine', mouvement: 'presse', equipement: 'machine' },

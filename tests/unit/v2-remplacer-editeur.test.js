@@ -27,6 +27,8 @@ const Routines = require('../../v2/js/routines.js');
 const Seance = require('../../v2/js/seance.js');
 const ProfilReel = require('../../v2/js/profil.js');
 require('../../v2/js/rendu.js');
+['modele', 'semaine', 'periode', 'moteur', 'profil', 'seance', 'generateur'].forEach((m) => require('../../v2/js/' + m + '.js'));
+const Generateur = globalThis.THGenerateur;
 const Rendu = () => window.THRendu;
 
 const texte = (n) => n.textContent.replace(/\s+/g, ' ').trim();
@@ -100,7 +102,7 @@ describe('la feuille : celle de « Machine prise », sans « Plus tard »', () =
     expect(cible.querySelector('.plus-tard')).toBeNull();
     const boutons = Array.from(cible.querySelectorAll('.feuille-menu button')).map((b) => b.querySelector('.mp-titre')
       ? texte(b.querySelector('.mp-titre')) : texte(b));
-    expect(boutons).toEqual(['Un frère : Développé couché haltères', 'Un frère : Développé couché machine', 'Chercher dans le catalogue']);
+    expect(boutons).toEqual(['Développé couché haltères', 'Développé couché machine', 'Chercher dans le catalogue']);
     expect(texte(cible.querySelectorAll('.choix-mp .mp-sous')[1])).toBe('Première fois ici');
     cible.querySelector('.chercher-catalogue').click();
     expect(appels).toEqual(['catalogue']);
@@ -108,7 +110,7 @@ describe('la feuille : celle de « Machine prise », sans « Plus tard »', () =
 
   test('l’éditeur, sans frère : la phrase, puis « Chercher dans le catalogue » (pas « Remplacer l’exercice »)', () => {
     const { cible } = rendre({ titre: 'Remplacer', nom: 'Planche', tard: null, freres: [], chercher: 'Chercher dans le catalogue' });
-    expect(texte(cible.querySelector('.sans-frere'))).toBe('Pas de frère au catalogue pour cet exercice.');
+    expect(texte(cible.querySelector('.sans-frere'))).toBe('Aucun autre exercice du catalogue ne fait ce mouvement.');
     expect(Array.from(cible.querySelectorAll('.feuille-menu button')).map(texte)).toEqual(['Chercher dans le catalogue']);
   });
 
@@ -146,11 +148,11 @@ const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirRecul
 
 const CATALOGUE = [
   { slug: 'dc-barre', nom: 'Développé couché (barre)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'barre' },
-  { slug: 'dc-halteres', nom: 'Développé couché (haltères)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'halteres' },
+  { slug: 'dc-halteres', nom: 'Développé couché (haltères)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'haltere' },
   { slug: 'dc-machine', nom: 'Développé couché (machine)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'machine' },
   { slug: 'rowing-barre', nom: 'Rowing (barre)', mesure: 'charge_reps', mouvement: 'rowing', equipement: 'barre' },
   { slug: 'squat-barre', nom: 'Squat (barre)', mesure: 'charge_reps', mouvement: 'squat', equipement: 'barre' },
-  { slug: 'curl', nom: 'Curl', mesure: 'charge_reps', mouvement: null, equipement: 'halteres' }
+  { slug: 'curl', nom: 'Curl', mesure: 'charge_reps', mouvement: null, equipement: 'haltere' }
 ];
 
 function bac(options) {
@@ -159,7 +161,7 @@ function bac(options) {
   const ctx = {
     // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
     Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 2 }), poserReserveGrosse: async () => {},
-    Routines, Seance, Modele,
+    Routines, Seance, Modele, Generateur,
     local: { exercices: o.catalogue || CATALOGUE, alias: [] },
     profil: { materiel: o.equipements ? 'banc' : null },
     // 60-1 — le matériel du profil RANGE les frères (`horsDuMateriel`) : `o.equipements` le pose.
@@ -274,10 +276,10 @@ describe('les gestes : « Remplacer » dans l’éditeur', () => {
   test('le matériel du profil RANGE les frères, comme « Machine prise » : celui qu’on n’a pas passe après', () => {
     const sans = bac({ jamaisFait: true });
     sans.appel('ouvrirRemplacerDansLEditeur(1)');
-    expect(sans.ctx.__feuille.freres.map((f) => f.nom)).toEqual(['Développé couché (haltères)', 'Développé couché (machine)']);
-    const avec = bac({ jamaisFait: true, equipements: ['barre', 'machine'] });
+    expect(sans.ctx.__feuille.freres.map((f) => f.nom)).toEqual(['Développé couché (machine)', 'Développé couché (haltères)']);
+    const avec = bac({ jamaisFait: true, equipements: ['barre', 'haltere'] });
     avec.appel('ouvrirRemplacerDansLEditeur(1)');
-    expect(avec.ctx.__feuille.freres.map((f) => f.nom)).toEqual(['Développé couché (machine)', 'Développé couché (haltères)']);
+    expect(avec.ctx.__feuille.freres.map((f) => f.nom)).toEqual(['Développé couché (haltères)', 'Développé couché (machine)']);
   });
 });
 

@@ -13724,11 +13724,6 @@
       return Rendu.rendreFeuilleMachinePrise(cible, vueMachinePrise(blocs, iBloc, cibleExo));
     }
 
-    if (quoiFeuille === 'freres') {
-      return Rendu.rendreFeuilleMachinePrise(cible,
-        Object.assign(vueMachinePrise(blocs, iBloc, cibleExo), { tard: null, titre: 'Un frère' }));
-    }
-
     // §9.19 — « Machine prise » vise un EXERCICE : la branche tapée dans un
     // superset, l'exercice unique sinon. La feuille change dans le même voile.
     var machinePrise = function (iExo) {
@@ -13933,26 +13928,28 @@
   // l'ordre (le déjà fait d'abord, le hors matériel après, ceux déjà là à la fin), PUIS les exercices ÉCARTÉS tout à
   // la fin — rangés, jamais cachés — avec `ecarte` pour la mention. `presents` : les slugs déjà dans la séance,
   // la routine ou la séance du programme.
-  function freresDe(slug, presents) {
+  // `postePris` : vrai pour « Machine prise », où le poste de `slug` est occupé (un autre matériel passe devant).
+  function freresDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = Profil.ecartesDe(profil);
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif)), ecartes)
+      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Generateur.rangDuRemplacant(index, slug, profil, postePris)), ecartes)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
 
   // 67A (MOTEUR §13.6 bis) — LA MÊME FAMILLE, sous les frères, dans les trois feuilles « Remplacer » : `Modele.cousinsDe`
   // (la seule lecture de `schema_mouvement`), rangés comme les frères (`Seance.exercicesProposes`, la même règle), les
   // écartés à la fin, puis les `Seance.COUSINS_PROPOSES` premiers. « Plus tard » et « Je n'en veux pas » ne la lisent pas.
-  function cousinsDe(slug, presents) {
+  function cousinsDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = Profil.ecartesDe(profil);
     var cousins = Modele.cousinsDe(index, slug);
     if (!cousins.length) return [];
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes, Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif)), ecartes)
+      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes, Generateur.rangDuRemplacant(index, slug, profil, postePris)), ecartes)
+      .filter(function (f) { return !f.deja_dans_la_seance; })   // une famille n'en montre que 5 : jamais un exercice déjà prévu
       .slice(0, Seance.COUSINS_PROPOSES)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
@@ -13963,14 +13960,14 @@
     var plus = Seance.plusTard(blocsPourPlusTard(blocs), iBloc);
     var suivant = blocs[iBloc + 1];
     var presents = seance.exercices.map(function (e) { return e.exercise_slug; });
-    var freres = freresDe(slug, presents);
-    var cousins = cousinsDe(slug, presents);
+    var freres = freresDe(slug, presents, true);
+    var cousins = cousinsDe(slug, presents, true);
     // Un frère ou un exercice de la même famille : le même choix. X08 : le rang dans la liste montrée (frères puis cousins) est écrit
     // avec le geste, avec le nombre de lignes.
     var lignes = freres.length + cousins.length;
     var choix = function (f, rang) {
       return {
-        nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+        nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
         surChoisir: function () { fermerVoile(); remplacerDansLaSeance(iExo, f.slug, 'machine_prise', { rang: rang, lignes: lignes }); }
       };
     };
@@ -14686,8 +14683,7 @@
       });
     }
     if (feuille.quoi === 'bloc' || feuille.quoi === 'exercice' ||
-        feuille.quoi === 'supprimer' || feuille.quoi === 'machine' ||
-        feuille.quoi === 'freres') return rendreFeuilleDeviation(cible, index);
+        feuille.quoi === 'supprimer' || feuille.quoi === 'machine') return rendreFeuilleDeviation(cible, index);
 
     var exo = seance.exercices[feuille.iExo];
     if (!exo) return;
@@ -17154,7 +17150,7 @@
     var presents = brouillon.exercices.map(function (x) { return x.exercise_slug; });
     var freres = freresDe(e.exercise_slug, presents);
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
                surChoisir: function () { fermerVoile(); remplacerDansLEditeur(i, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -18953,7 +18949,7 @@
     var index = Modele.indexerExercices(local.exercices);
     var presents = enRoutine.structure.exercices.map(function (x) { return x.exercise_slug; });
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
                surChoisir: function () { e.exercise_slug = f.slug; rendreApercuEnRoutine(); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -19695,7 +19691,7 @@
     var presents = rt.exercices.map(function (x) { return x.exercise_slug; });
     var freres = freresDe(l.exercise_slug, presents);
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
                surChoisir: function () { poserDansLeProgramme(i, k, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -19865,7 +19861,7 @@
         Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
           titre: 'Routine mise à jour',
           sujet: routine.nom,
-          aide: 'Les changements partent avec la file d\u2019envoi, comme après une séance.',
+          aide: 'C\u2019est enregistré.',
           libelle: 'Compris', surConfirmer: fermerVoile, surAnnuler: fermerVoile
         });
       },

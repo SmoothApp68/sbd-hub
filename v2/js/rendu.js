@@ -7357,7 +7357,7 @@
   // La ligne grise d'une proposition : le fait d'habitude (« Tu l'as mis 3 fois à la place »), s'il y en a un, puis « Dernière fois… ».
   function sousLigneProposee(f) {
     var dit = (f.habitude ? f.habitude + ' \u00b7 ' : '') + texteFaitFrere(f.fait);
-    return f.ecarte ? 'écarté \u00b7 ' + dit : dit;
+    return (f.ecarte ? 'écarté \u00b7 ' : f.deja ? 'déjà prévu \u00b7 ' : '') + dit;
   }
 
   function choixMachinePrise(menu, titre, sous, surClic) {
@@ -7421,6 +7421,7 @@
     return cible;
   }
 
+  var REMPLACANTS_VISIBLES = 5;
   function rendreFeuilleMachinePrise(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', vue.titre || 'Machine prise');
@@ -7436,21 +7437,35 @@
     }
 
     var freres = el('div', 'feuille-menu machine-prise');
-    (vue.freres || []).forEach(function (f) {
+    var tous = vue.freres || [];
+    var poserFrere = function (f) {
       // 60-4 — un frère ÉCARTÉ reste proposé, tout à la fin, avec la mention « écarté » (MOTEUR §9.19).
-      choixMachinePrise(freres, 'Un frère : ' + f.nom,
-        sousLigneProposee(f), f.surChoisir)
-        .classList.add('frere');
-    });
-    var sansFrere = !(vue.freres || []).length;
-    if (sansFrere) cible.appendChild(el('p', 'feuille-aide sans-frere', 'Pas de frère au catalogue pour cet exercice.'));
+      var b = choixMachinePrise(freres, f.nom, sousLigneProposee(f), f.surChoisir);
+      b.classList.add('frere');
+      return b;
+    };
+    // 23/12/2026 — les premiers suffisent le plus souvent ; le reste est à un toucher, jamais retiré. Un exercice déjà prévu n'est pas parmi
+    // les premiers : on le ferait deux fois.
+    var visibles = tous.filter(function (f) { return !f.deja; }).slice(0, REMPLACANTS_VISIBLES);
+    var reste = tous.filter(function (f) { return visibles.indexOf(f) < 0; });
+    visibles.forEach(poserFrere);
+    if (reste.length) {
+      var plus = entreeMenu(freres, 'Voir tout (' + tous.length + ')', { classe: 'voir-tout', surClic: function () {
+        plus.remove();
+        var suite = reste.map(poserFrere);
+        suite[0].focus();
+      } });
+    }
+    var sansFrere = !tous.length;
+    cible.appendChild(sansFrere ? el('p', 'feuille-aide sans-frere', 'Aucun autre exercice du catalogue ne fait ce mouvement.')
+      : el('div', 'choix-groupe meme-mouvement-t', 'Le même mouvement'));
     // 67A (MOTEUR §13.6 bis) — la même famille, SOUS les frères : un intitulé, puis chaque exercice avec son nom seul et
     // la même sous-ligne que les frères. Les actions (le catalogue, « Annuler ») passent alors après elle, dans leur
-    // propre menu. Sans famille, la feuille est exactement celle d'avant.
+    // propre menu.
     var cousins = vue.cousins || [];
-    var actions = freres;
+    var actions = el('div', 'feuille-menu machine-prise');
+    if (!sansFrere) cible.appendChild(freres);
     if (cousins.length) {
-      if (!sansFrere) cible.appendChild(freres);
       cible.appendChild(el('div', 'choix-groupe meme-famille-t', 'Même famille'));
       var famille = el('div', 'feuille-menu machine-prise meme-famille');
       cousins.forEach(function (f) {
@@ -7458,7 +7473,6 @@
           f.surChoisir).classList.add('cousin');
       });
       cible.appendChild(famille);
-      actions = el('div', 'feuille-menu machine-prise');
     }
     // 60-3 — l'éditeur (« Remplacer ») dit « Chercher dans le catalogue », frères ou pas.
     if (sansFrere && !vue.chercher && vue.surCatalogue) entreeMenu(actions, 'Changer d’exercice', { surClic: vue.surCatalogue });
@@ -7467,7 +7481,7 @@
     // 60-4 — depuis l'aperçu du programme construit, « Annuler » revient à l'aperçu (sans lui, la seule sortie était de
     // tout fermer, et l'aperçu avec).
     if (vue.surAnnuler) entreeMenu(actions, 'Annuler', { classe: 'annuler-remplacer', surClic: vue.surAnnuler });
-    cible.appendChild(actions);
+    if (actions.children.length) cible.appendChild(actions);
     return cible;
   }
 

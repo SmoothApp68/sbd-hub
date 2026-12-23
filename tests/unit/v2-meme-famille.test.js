@@ -24,6 +24,8 @@ const Seance = require('../../v2/js/seance.js');
 require('../../v2/js/routines.js');
 const Faits = require('../../v2/js/faits.js');
 const G = require('../../v2/js/generateur.js');
+['modele', 'semaine', 'periode', 'moteur', 'profil', 'seance', 'generateur'].forEach((m) => require('../../v2/js/' + m + '.js'));
+const Generateur = globalThis.THGenerateur;
 
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const fiche = (slug, mouvement, schema, extra) => Object.assign({ slug, nom: slug, mesure: 'charge_reps',
@@ -78,7 +80,7 @@ function bac(exercices, opts) {
   const o = opts || {};
   const appels = [];
   const ctx = {
-    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance,
+    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance,
     profil: Object.assign({ materiel: null, exercices_ecartes: null }, o.profil || {}),
     local: { exercices: exercices },
     seance: { exercices: (o.seance || ['base']).map((s) => ({ exercise_slug: s, series: [] })) },
@@ -104,13 +106,13 @@ describe('67A — la liste « Même famille » de la feuille', () => {
   const famille = (n, extra) => Array.from({ length: n }, (_, i) => fiche('f' + String(i).padStart(2, '0'), 'm' + i, 'abdos', extra));
   const BASE = fiche('base', 'base', 'abdos');
 
-  test('rangée comme les frères : le déjà fait d’abord (le plus récent d’abord), le hors matériel après, déjà dans la séance à la fin', () => {
+  test('rangée comme les frères : le déjà fait d’abord (le plus récent d’abord), le hors matériel après, déjà dans la séance absent', () => {
     const ex = [BASE,
       fiche('a_jamais', 'a', 'abdos'), fiche('b_ancien', 'b', 'abdos'), fiche('c_recent', 'c', 'abdos'),
       fiche('d_kettlebell', 'd', 'abdos', { equipement: 'kettlebell' }), fiche('e_present', 'e', 'abdos')];
     const c = bac(ex, { seance: ['base', 'e_present'], profil: { materiel: 'maison_minimal' },
       faits: { b_ancien: fait('2026-09-01T10:00:00Z'), c_recent: fait('2026-10-01T10:00:00Z') } });
-    expect(vue(c).cousins.map((x) => x.nom)).toEqual(['c_recent', 'b_ancien', 'd_kettlebell', 'a_jamais', 'e_present']);
+    expect(vue(c).cousins.map((x) => x.nom)).toEqual(['c_recent', 'b_ancien', 'd_kettlebell', 'a_jamais']);
     // Le fait sous un cousin arrive tout fait, par le même chemin que les frères (la liste en 3e paramètre).
     expect(vue(c).cousins[0].fait).toEqual(fait('2026-10-01T10:00:00Z'));
     expect(c.appels.some((a) => a && a.indexOf('c_recent') >= 0)).toBe(true);

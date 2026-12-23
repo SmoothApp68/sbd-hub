@@ -1,7 +1,6 @@
 -- v2_186 — Un lien d'invitation ouvert sans être connecté dit qui invite. ADDITIVE : une fonction de lecture, aucune donnée touchée.
 -- Le jeton fait 128 bits (il ne se devine pas). Sans session, la base ne rend que le pseudo, et seulement si le lien est encore bon :
 -- un lien servi, retiré ou expiré ne dit plus rien à un inconnu. Avec une session, rien ne change.
-BEGIN;
 SET LOCAL lock_timeout = '3s';
 DO $$ BEGIN
   IF (SELECT md5(regexp_replace(prosrc, '\s+', ' ', 'g')) FROM pg_proc WHERE oid = 'public.invitation_lire(text)'::regprocedure) <> '99a8e13c101bc7469290fcd71d6968ac' THEN
@@ -24,4 +23,3 @@ DO $$ BEGIN
   IF NOT has_function_privilege('anon', 'public.invitation_lire(text)', 'EXECUTE') OR has_function_privilege('anon', 'public.invitation_utiliser(text,text)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.invitation_creer()', 'EXECUTE') THEN RAISE EXCEPTION 'après : droits inattendus'; END IF;
 END $$;
-COMMIT;

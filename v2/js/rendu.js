@@ -13119,7 +13119,7 @@
     // (le lien permanent, pour une bio ou une conversation). La base borne les liens ; l'app dit seulement ce qui s'est passé.
     var lien = el('div', 's-lien-invit');
     lien.appendChild(el('b', null, 'Inviter'));
-    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Il te demande ensuite d’un tap si tu acceptes.'));
+    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Qui l’ouvre voit ton pseudo. Tu acceptes ensuite sa demande d’un tap.'));
     lien.appendChild(boutonSocial('Inviter un ami', 's-b1', vue.surInviter, 'social-lien-ami'));
     if (vue.messageInvitation) lien.appendChild(el('small', 's-gris s-note' + (vue.erreurInvitation ? ' s-erreur' : ''), vue.messageInvitation));
     if (vue.lienAmi) {

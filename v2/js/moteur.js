@@ -4956,17 +4956,21 @@
     var nv = niveauDesPremieres(seriesAuPalier(se));
     return nv !== null && nv >= reps && !(joursCivilsEntre(instant(se.debut), t0) > REPORT_FENETRE_JOURS);
   }
+  // SOUS COMBIEN DE REPS UNE CHARGE EST-ELLE RATÉE ? Une seule réponse, lue par le jugement d'une charge (`jugerLaCharge`) et par la recherche du débutant (`mesuresDeLExercice`) : le bas de la zone, ou le
+  // plancher d'un gros cran (2 → 4 kg : le coach demande 4 kg × 8 sous une zone 9-12). Ce plancher est une tolérance d'INSTALLATION : une fois le bas de la zone tenu à cette charge, elle se juge comme
+  // les autres (40 kg × 8, puis × 3 : la charge baisse). `dessous` : le cran d'en dessous ; `tenues` : les séances d'avant, `{ debut, palier, retenues }`.
+  function repsAttendues(P, dessous, zone, isolation, corps, tenues, t0) {
+    var gros = grosCran(dessous, P, zone, isolation, corps);
+    var installee = gros !== null && (tenues || []).some(function (se) { return memeCharge(nombre(se.palier), P) && tenueRecente(se, zone.bas, t0); });
+    return gros && !installee ? gros.plancher : zone.bas;
+  }
   // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
   function jugerLaCharge(o) {
     var P = o.charge, zone = o.zone;
     if (!zone || !(P > 0)) return null;
     var dessous = o.voisine(P, -1);
     if (dessous === null || !(dessous > 0) || !(dessous < P)) return null;
-    var gros = grosCran(dessous, P, zone, o.isolation, o.corps);
-    // Le plancher d'un gros cran est une tolérance d'INSTALLATION : une fois le bas de la zone tenu à cette charge, elle se juge comme les autres (40 kg × 8, puis × 3 : la charge baisse).
-    var t0 = instant(o.avant);
-    var installee = gros !== null && (o.tenues || []).some(function (se) { return memeCharge(nombre(se.palier), P) && tenueRecente(se, zone.bas, t0); });
-    var seuil = gros && !installee ? gros.plancher : zone.bas;
+    var seuil = repsAttendues(P, dessous, zone, o.isolation, o.corps, o.tenues, instant(o.avant));
     var tenu = niveauDesPremieres(o.series), fait = capableDe(o.series, o.reserveCible);
     if (tenu === null || fait === null) return null;
     // Dans la zone, la charge est la bonne : la demande y monte d'une rep par séance (double progression), la manquer n'en fait pas une charge trop lourde.
@@ -13104,7 +13108,11 @@
   function chargeTrouvee(seances, n) {
     var liste = (Array.isArray(seances) ? seances : []).filter(function (x) { return x && nombre(x.reps) !== null && nombre(x.reps) > 0; });
     if (!liste.length || nombre(n) === null) return { verdict: VERDICTS_DE_CHARGE.inconnue, lecture: null };
-    var lectures = liste.map(function (x) { return lectureDesRepsDuCalage(nombre(x.reps), n, x.reserve === undefined ? null : x.reserve); });
+    // `tenue` : les reps demandées à cette charge ont été faites, même sous la zone (le plancher d'un gros cran) : elle n'est pas trop lourde.
+    var lectures = liste.map(function (x) {
+      var l = lectureDesRepsDuCalage(nombre(x.reps), n, x.reserve === undefined ? null : x.reserve);
+      return x.tenue === true && l.quoi === 'trop_lourd' ? { quoi: 'dans', crans: 0, bande: l.bande } : l;
+    });
     var der = lectures[lectures.length - 1], dx = liste[liste.length - 1];
     if (der.quoi === 'tres_haut') return { verdict: VERDICTS_DE_CHARGE.trop_legere, lecture: der };
     if (der.quoi === 'trop_lourd') {
@@ -13125,19 +13133,20 @@
   // `seances` : le contrat (pour la zone d'avant quand la consigne est « nouvelle zone »). Rend la consigne rouverte, ou null.
   function clePourIndice(liste, i, avant, opts) { var zq = zoneDeLaSeance(liste, i, avant, opts); return zq && typeof zq === 'object' ? zq.cle || zq.zone || zq : zq; }
   // LA SÉRIE QUI COMPTE D'UNE SÉANCE, une seule lecture (`chargeARechercher`, `chargeConnueDepuis`) : la série de travail la plus lourde QUI A TENU (reps au bas de la
-  // zone au moins) et, à part, la plus lourde et TOUTES les charges ratées (30 kg × 12 sous une zone 13-20 ne cache pas 37,5 kg × 0, la même séance). Une série « test » ne décide jamais de la charge de travail.
-  function mesureDeLaSeance(series, bas) {
+  // zone au moins, ou au plancher de son gros cran : `attendues(kg)`, sinon `bas`) et, à part, la plus lourde et TOUTES les charges ratées (30 kg × 12 sous une zone 13-20 ne cache pas 37,5 kg × 0, la même séance). Une série « test » ne décide jamais de la charge de travail.
+  function mesureDeLaSeance(series, bas, attendues) {
     var T = Modele(), tenue = null, lourde = null, echecs = [], travail = [];
     (series || []).forEach(function (x) {
       if (!x || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || !x.validee_a) return;
       var kg = nombre(x.charge_kg), r = nombre(x.reps);
       if (kg === null || kg <= 0 || r === null || r < 0 || x.sans_coach === true) return;
-      if (r < bas) echecs.push(kg);   // un 0 rep compte ici : c'est la mesure la plus nette
+      var seuil = attendues ? attendues(kg) : bas;
+      if (r < seuil) echecs.push(kg);   // un 0 rep compte ici : c'est la mesure la plus nette
       if (r === 0) return;
       travail.push(x);
       var v = { kg: kg, reps: r, reserve: Palier().reserveDeSerie(x), fine: Palier().resteFinDeSerie(x) };
       if (lourde === null || kg > lourde.kg + 1e-9) lourde = v;
-      if (r >= bas && (tenue === null || kg > tenue.kg + 1e-9)) tenue = v;
+      if (r >= seuil && (tenue === null || kg > tenue.kg + 1e-9)) tenue = v;
     });
     return { tenue: tenue, lourde: lourde, echecs: echecs, travail: travail };
   }
@@ -13156,12 +13165,22 @@
       return t !== null && joursCivilsEntre(e.d, t) <= FENETRE_STAGNATION_JOURS ? l.concat(e.echecs) : l;
     }, []), kg, Infinity);
   }
-  // Les séances mesurées avant `t` (hors décharge), de la plus ancienne à la plus récente ; `contrat` : les séances du contrat par instant, seules à porter la marque de la décharge.
-  function mesuresDeLExercice(groupes, t, contrat, bas) {
+  // Les séances mesurées avant `t` (hors décharge), de la plus ancienne à la plus récente ; `seances` : celles du contrat, seules à porter la marque de la décharge.
+  // Une charge s'y juge comme partout (`repsAttendues`) : 4 kg × 8 demandés au gros cran et faits ne sont pas un échec. Seulement pour une séance qui a REÇU une consigne
+  // (`sousConsigne`, comme `chargeManquee`) : pendant la recherche, rien n'a été demandé à cette charge, c'est le bas de la zone qui décide.
+  function mesuresDeLExercice(groupes, t, seances, z, o) {
+    var contrat = contratParInstant(seances), tenues = [];
     return (groupes || []).map(function (g) {
       var d = instant(g && g.seance ? g.seance.debut : null), marque = contrat[d] || (g && g.seance);
-      return d === null || (t !== null && d >= t) || (marque && marque.decharge === true) ? null : { d: d, g: g, lue: mesureDeLaSeance(g.series, bas) };
-    }).filter(Boolean).sort(function (a, b) { return a.d - b.d; });
+      return d === null || (t !== null && d >= t) || (marque && marque.decharge === true) ? null : { d: d, g: g, demandee: !!(marque && marque.sousConsigne === true) };
+    }).filter(Boolean).sort(function (a, b) { return a.d - b.d; }).map(function (m) {
+      m.lue = mesureDeLaSeance(m.g.series, z.bas, function (kg) {
+        var dessous = voisineSalleComprise(seances || [], t === null ? null : new Date(t).toISOString(), kg, o.equipement, -1, o.salle || null);
+        return dessous === null || m.demandee !== true ? z.bas : repsAttendues(kg, dessous, z, o.isolation === true, 0, tenues, m.d);
+      });
+      tenues = tenues.concat(chargesDeLaSeance(m.g.series, m.g.seance.debut));
+      return m;
+    });
   }
   function contratParInstant(seances) {
     var contrat = {};
@@ -13217,13 +13236,13 @@
     var z = zoneParCle(cleZone);
     if (!z || plancherDuCalage(o.equipement, o.salle || null) === null) return null;   // sans plus petit cran (élastique, poids du corps…), le calage ne propose rien : la consigne ordinaire reste
     var t = instant(avant), mesures = [];
-    mesuresDeLExercice(groupes, t, contrat, z.bas).forEach(function (m) {
+    mesuresDeLExercice(groupes, t, seances, z, o).forEach(function (m) {
       var g = m.g, d = m.d, tenue = m.lue.tenue, lourde = m.lue.lourde, echecs = m.lue.echecs;
       // La question de la recherche a-t-elle été POSÉE dans cette séance (geste `calage_question`), et a-t-elle eu une réponse (un effort noté sur une série de l'exercice) ?
       var posee = !!(g.seance && Array.isArray(g.seance.gestes) && g.seance.gestes.some(function (q) { return q && q.geste === 'calage_question' && q.slug === o.slug; }));
       var repondue = ((g && g.series) || []).some(function (x) { return x && Palier().reserveDeSerie(x) !== null; });
       // Une séance toute à 0 rep n'a pas de charge à lire (`v` nul), mais sa charge ratée est une mesure : elle borne la recherche.
-      if (tenue !== null || lourde !== null || echecs.length) mesures.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, echecs: echecs, travail: m.lue.travail, posee: posee, repondue: repondue });
+      if (tenue !== null || lourde !== null || echecs.length) mesures.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, echecs: echecs, travail: m.lue.travail, demandee: m.demandee, posee: posee, repondue: repondue });
     });
     var vues = mesures.filter(function (e) { return e.v !== null; });
     if (!vues.length) return null;
@@ -13243,6 +13262,8 @@
     }
     var deux = vues.slice(-2).map(function (e) { return e.v; });
     var der = deux[deux.length - 1], derTenue = vues[vues.length - 1].tenu;
+    // Une charge qui s'installe au gros cran (faite comme demandé, pas encore dans la zone) n'est ni trop lourde ni à chercher : la consigne ordinaire la mène au bas de la zone.
+    if (derTenue && der.reps < z.bas) return null;
     // Une charge NOUVELLE, jamais tenue avant (aucune série plus lourde ou égale n'a atteint le bas de la zone dans une séance d'avant) et sous la zone : ce n'est pas un mauvais jour.
     var tenueAvant = null;
     vues.slice(0, -1).forEach(function (e) { if (e.tenu && (tenueAvant === null || e.v.kg > tenueAvant)) tenueAvant = e.v.kg; });
@@ -13255,9 +13276,9 @@
     var cranAuDessus = cranDuCalage(o.equipement, o.salle || null, der.kg);
     if (derTenue && echecRecent !== null && (cranAuDessus === null || cranAuDessus >= echecRecent - 1e-9)) return null;
     var dejaTrouvee = vues.some(function (e, i) {
-      return e.tenu && chargeTrouvee(vues.slice(0, i + 1).map(function (q) { return { reps: q.v.reps, reserve: q.v.reserve }; }), n).verdict === VERDICTS_DE_CHARGE.trouvee;
+      return e.tenu && e.v.reps >= z.bas && chargeTrouvee(vues.slice(0, i + 1).map(function (q) { return { reps: q.v.reps, reserve: q.v.reserve, tenue: q.tenu }; }), n).verdict === VERDICTS_DE_CHARGE.trouvee;
     });
-    var entrees = deux.map(function (e) { return { reps: e.reps, reserve: e.reserve }; });
+    var entrees = vues.slice(-2).map(function (e) { return { reps: e.v.reps, reserve: e.v.reserve, tenue: e.tenu }; });
     if (nouvelle) entrees[entrees.length - 1].nouvelle = true;
     var r = chargeTrouvee(entrees, n);
     if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde && r.verdict !== VERDICTS_DE_CHARGE.inconnue) return null;
@@ -13278,6 +13299,9 @@
     // Un « test d'un cran » (le coach propose déjà de monter) ne cède la place à la recherche que si la charge est trop légère : un cran de plus ne suffit pas, et l'ancien « 3 ou + » ne dit pas combien il en restait.
     if (consigne.etat === 'test_propose' && r.verdict !== VERDICTS_DE_CHARGE.trop_legere) return null;
     var tropLourde = r.verdict === VERDICTS_DE_CHARGE.trop_lourde;
+    // Deux séances sous la zone, mais des reps GAGNÉES sur celles d'avant (10 kg × 6, puis × 7 demandés et faits) : la charge s'installe, elle n'est pas trop lourde. La même lecture que `jugerLaCharge`.
+    var precedente = vues.length > 1 ? vues[vues.length - 2] : null;
+    if (tropLourde && !nouvelle && vues[vues.length - 1].demandee && precedente.demandee && precedente.v.kg >= der.kg - 1e-9 && der.reps > precedente.v.reps) return null;
     return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps, reserve: der.reserve, fine: der.fine, tenue: tenueAvant,
       echec: tropLourde ? bordDeLaRecherche(mesures, t, der.kg, true, tenueAvant) : echecRecent, retour: tropLourde ? retourDeLaRecherche(vues, der.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(r.verdict, der.reps, z) } } };
   }
@@ -13775,7 +13799,7 @@
     if (r.calage === true) {
       var zV = zoneParCle(consigne.zone), dn = nombre(r.depuis.niveau);
       var vZ = dn < zV.bas ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.inconnue, kZ = nombre(r.depuis.palier), tZ = instant(avant);
-      var mZ = mesuresDeLExercice(groupes, tZ, contratParInstant(seances), zV.bas).map(function (m) { return { d: m.d, echecs: m.lue.echecs }; });
+      var mZ = mesuresDeLExercice(groupes, tZ, seances, zV, o).map(function (m) { return { d: m.d, echecs: m.lue.echecs }; });
       return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: vZ, charge: kZ, reps: dn, reserve: nombre(r.depuis.reserve), fine: null, tenue: null,
         echec: bordDeLaRecherche(mZ, tZ, kZ, false, null), zone: zV.cle, vise: viseeDeLaRecherche(vZ, dn, zV) } } };
     }

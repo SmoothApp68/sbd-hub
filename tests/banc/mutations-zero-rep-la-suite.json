@@ -16,5 +16,14 @@
     "banc": "aucun", "unitaires": ["tests/unit/v2-zero-rep-la-suite.test.js"] },
   { "nom": "bas-de-zone-hors-d-atteinte", "fichier": "v2/js/moteur.js",
     "ancien": "charge > estimee && unRMEpley(charge, z.bas) > maxSource + 1e-6) return null;", "nouveau": "false) return null;",
-    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] }
+    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] },
+  { "nom": "demande-du-gros-cran-comptee-ratee", "fichier": "v2/js/moteur.js",
+    "ancien": "return dessous === null || m.demandee !== true ? z.bas", "nouveau": "return true ? z.bas",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-charge-trouvee.test.js"] },
+  { "nom": "plancher-sans-demande", "fichier": "v2/js/moteur.js",
+    "ancien": "return dessous === null || m.demandee !== true ? z.bas", "nouveau": "return dessous === null ? z.bas",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-charge-trouvee.test.js"] },
+  { "nom": "rep-gagnee-oubliee", "fichier": "v2/js/moteur.js",
+    "ancien": "precedente.v.kg >= der.kg - 1e-9 && der.reps > precedente.v.reps) return null;", "nouveau": "false) return null;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-charge-trouvee.test.js"] }
 ]

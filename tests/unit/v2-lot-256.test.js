@@ -104,9 +104,9 @@ describe('256 (a) — le calage aux haltères demande la charge des DEUX haltèr
   const silenceC = { etat: 'silence', raison: 'premiere_fois', fondement: {} };
   let n = 0;
   const id = () => 'h' + (++n);
-  const planPour = (slug, equipement) => {
+  const planPour = (slug, equipement, charge) => {
     const se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), slug, id, { series: 3, reps_visees: 10 });
-    const CAT = {}; CAT[slug] = { equipement, muscles_primaires: ['biceps'] };
+    const CAT = {}; CAT[slug] = { equipement, charge, muscles_primaires: ['biceps'] };
     const consignes = {}; consignes[slug] = { consigne: silenceC, pas: 2 };
     return T.planDeSeance({ seance: { id: 'S', debut: DEBUT, edition: false, exercices: se.exercices }, consignes, catalogue: CAT, paris: [], suites: {}, debutant: false }).exercices[0];
   };
@@ -118,6 +118,9 @@ describe('256 (a) — le calage aux haltères demande la charge des DEUX haltèr
   });
   test('barre : la question reste « Ta charge habituelle ? »', () => {
     expect(planPour('rowing', 'barre').calage.libelles.question).toBe('Ta charge habituelle ?');
+  });
+  test('23/12/2026 — une machine d’aide : la question parle d’une aide, pas d’une charge', () => {
+    expect(planPour('traction_assistee', 'machine', 'assistance').calage.libelles.question).toBe('Ton aide habituelle ?');
   });
   test('le calcul ne change pas : la charge habituelle donnée est la première série, telle quelle', () => {
     const c = M.calagePremiereFois({ equipement: 'haltere', reps: 10, debutant: false, habituelle: 24, series: [] });

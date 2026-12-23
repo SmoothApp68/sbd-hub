@@ -19,4 +19,14 @@ fatigue ordinaire (10, puis 7) ; ici rien n'est encore passé. **Règle** : tant
 
 Sur une machine d'aide, la question du départ dit « Ton aide habituelle ? ».
 
-Tests : `tests/unit/v2-seance-jugee.test.js`, `tests/unit/v2-zero-rep-la-suite.test.js` ; mutations : `tests/banc/mutations-zero-rep-la-suite.json`.
+## « Trop lourd » dit à qui a fait ce que le coach demandait
+
+**Défaut** (simulation, 24 fois dans 5 vies de débutant sur 120) : de 2 à 4 kg, le coach demande 4 kg × 8 sous une zone 9-12 (le plancher d'un gros cran, §9.7). La personne les fait, sans noter
+l'effort, et lit « 4 kg × 8 la dernière fois : trop lourd. Je cherche ta charge. », puis retourne à 2 kg, jusqu'à neuf fois de suite. Le jugement d'une séance (`jugerLaCharge`) connaissait ce
+plancher ; la recherche rouverte (`chargeARechercher`) comptait tout ce qui est sous la zone comme raté.
+
+**Règle.** UNE lecture de « sous combien de reps une charge est-elle ratée », `Moteur.repsAttendues` (le bas de la zone, ou le plancher du gros cran tant que la charge n'y a pas tenu), lue par les
+deux. La recherche ne l'applique qu'aux séances qui ont reçu une consigne (`sousConsigne`) : pendant la recherche, rien n'a été demandé à cette charge. Et deux séances sous la zone où une rep a
+été gagnée (10 kg × 6, puis × 7) ne disent pas « trop lourd », comme `jugerLaCharge`. La consigne ordinaire suit : « Une rep de plus : 4 kg × 9. »
+
+Tests : `tests/unit/v2-charge-trouvee.test.js`, `tests/unit/v2-lot-256.test.js`, `tests/unit/v2-seance-jugee.test.js`, `tests/unit/v2-zero-rep-la-suite.test.js` ; mutations : `tests/banc/mutations-zero-rep-la-suite.json`.

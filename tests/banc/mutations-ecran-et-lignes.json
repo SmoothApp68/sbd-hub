@@ -1,0 +1,4 @@
+[
+  { "nom": "el-cran-choisi-oublie", "fichier": "v2/js/plan.js", "ancien": "if (reponseAuxParisRates(gestesDuCoach(seance), slug) !== 'cran') return null;", "nouveau": "return null;", "banc": "aucun", "unitaires": ["tests/unit/v2-rate-plan.test.js"] },
+  { "nom": "el-cible-d-avant-brute", "fichier": "v2/js/moteur.js", "ancien": "var rk = consigneAffichee();   // 23/12/2026", "nouveau": "var rk = consigneRecue();   // 23/12/2026", "banc": "aucun", "unitaires": ["tests/unit/v2-vies-simulees-alertes.test.js"] }
+]

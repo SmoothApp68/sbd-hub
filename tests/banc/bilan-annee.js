@@ -176,13 +176,27 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
     });
     await aller(b.page, vue(CAS[0][2]), 'muscle');
     const clic = async (l) => { const z = await l.boundingBox(); await b.page.mouse.click(z.x + z.width / 2, z.y + z.height / 2); };
+    // Le menu ouvert retient l'écran : une personne qui hésite plus longtemps que l'écran ne dure garde ses deux boutons. (C'était aussi un échec au
+    // hasard de ce banc : sur une machine lente, l'écran avançait entre les deux touchers et le second tombait dans le vide.)
+    await clic(b.page.locator('#annee .partage'));
+    const etat = () => b.page.evaluate(() => ({ cur: window.ET.interne.etat().cur, prog: window.ET.interne.etat().prog, menu: !document.querySelector('#annee .menu-partage').hidden }));
+    await new Promise((ok) => setTimeout(ok, 300));   // VOULU : l'ordre « pause » arrive à l'écran, son dernier message aussi
+    const m0 = await etat();
+    await new Promise((ok) => setTimeout(ok, 12000));   // VOULU : plus que la durée d'un écran ; l'absence d'avance se mesure par le temps laissé
+    const m1 = await etat();
+    verifier(m0.menu && m1.menu && m1.cur === m0.cur && Math.abs(m1.prog - m0.prog) < 0.02, 'le menu « Image / Vidéo » ouvert, l’écran attend : 12 s après, rien n’a bougé', JSON.stringify([m0, m1]));
+    await clic(b.page.locator('#annee .partage'));
+    const m2 = await b.page.waitForFunction((p) => { const e = window.ET.interne.etat(); return !e.paused && (e.prog > p[1] + 0.03 || e.cur !== p[0]); }, [m1.cur, m1.prog], { timeout: 15000 }).then(() => true, () => false);
+    verifier(m2, 'le menu refermé, l’écran repart d’où il était', JSON.stringify(await etat()));
+    await aller(b.page, vue(CAS[0][2]), 'muscle');
     await clic(b.page.locator('#annee .partage'));
     await clic(b.page.locator('#annee .menu-partage button').nth(1));
     // AUCUN `evaluate` pendant l'enregistrement : Playwright y pose une activation, et le banc ne prouverait plus rien.
     const libelle = b.page.locator('#annee .partage');
     let dit = '';
-    for (let i = 0; i < 60 && !/envoyer/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 500)); dit = await libelle.textContent(); }
-    verifier(/prête : envoyer/.test(dit), 'l’enregistrement fini, le bouton propose d’envoyer', dit);
+    const suite = [];   // tout ce que le bouton a dit, dans l'ordre : « Vidéo impossible » ne reste que 1,6 s
+    for (let i = 0; i < 300 && !/envoyer/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); if (dit !== suite[suite.length - 1]) suite.push(dit); }
+    verifier(/prête : envoyer/.test(dit), 'l’enregistrement fini, le bouton propose d’envoyer', suite.join(' → '));
     await clic(libelle);
     await new Promise((ok) => setTimeout(ok, 400));
     const log = await b.page.evaluate(() => window.LOG);

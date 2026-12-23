@@ -70,8 +70,8 @@ def carte_marche(index, slug, zone_haut, seances, reponse, cible_faite_le, aujou
         if not (b['charge'] > reponse['aide'] + 1e-9): return None          # reposée seulement à une aide plus légère (21/10)
     if cible_faite_le is not None and _jours(cible_faite_le, aujourd_hui) <= JOURS_DEJA_FAIT: return None
     cible = index[m['cible'][0]]
-    tenue = f"{fr_aide(b['charge'])} × {b['niveau']}" if aide else f"{b['niveau']} reps"
-    return {'titre': f"{tenue} sur toutes tes séries, deux séances de suite.",
+    tenue = f"{fr_aide(b['charge'])} × {b['niveau']}" if aide else f"Tu tiens {b['niveau']} reps"
+    return {'titre': f"{tenue}, deux séances de suite.",
             'detail': f"La marche au-dessus : {cible['nom']}. Je te propose d'en faire {SERIES_AJOUT} séries avant, autant de reps que tu peux.",
             'oui': f"Ajouter {cible['nom']}", 'non': "Pas maintenant", 'cible': cible['slug']}
 

@@ -95,9 +95,7 @@ arrondi au centième. Les médailles affichées se choisissent par la règle de 
 - **Page d'exercice d'un ami** : meilleure charge, meilleure série (charge × reps), courbe de la meilleure charge par
   mois sur 6 mois. « Se comparer » superpose ta courbe (pointillés or) et montre côte à côte la meilleure charge, la
   meilleure série et les séances sur 6 mois.
-- **« Se comparer sur la période »** (ce mois / 3 mois / l'année) : séances, tonnage, séries, reps, puis les
-  exercices en commun avec la meilleure charge de chacun. Pour les exercices à la barre, tri et ordre « à poids de
-  corps égal », sans afficher le chiffre DOTS.
+- **« Sur ses traces »** (23/12/2026, remplace « Se comparer sur la période ») : `deltas/2026-12-23-sur-ses-traces.md`.
 - **« Entre amis »**, en bas de TA page d'exercice, pour les exercices à la barre seulement : tes mutuels et toi,
   triés à poids de corps égal (DOTS par sexe), avec les vrais kilos de la meilleure charge **sur 12 mois** (audit du
   16/10/2026). Un « i » donne (validé le 16/10/2026, mot pour mot) : « On compare la force rapportée au poids de corps
@@ -129,15 +127,9 @@ arrondi au centième. Les médailles affichées se choisissent par la règle de 
 
 - **Une série comptée** : `travail`, charge > 0, reps > 0 — la règle de `Bilan.volumeKg`. Mes séries viennent de
   `faits.seriesComptees`, celles d'un ami des fonctions de la base ; les deux passent par les mêmes fonctions de
-  `social.js` (`resumeExercice`, `periodeDesLignes` / `periodeDeLaBase`, `comparaisonPeriode`).
+  `social.js` (`resumeExercice`).
 - **« 6 mois »** : le mois en cours et les 5 d'avant (la courbe a 6 points, un par mois).
 - **Meilleure série** : le plus gros produit charge × reps ; à égalité, la plus lourde.
-- **Séances d'une période** : les séances qui ont au moins une série comptée. Périodes : du 1er du mois, d'il y a
-  3 mois (jour suivant), du 1er janvier — à aujourd'hui.
-- **« Tri et ordre à poids de corps égal » dans « Se comparer »** (interprétation, à valider) : les exercices à la
-  barre en commun viennent d'abord ; dans chacun, les deux personnes sont rangées par leur score publié (12 mois
-  depuis le 16/10/2026, `scores_force`), celui qui est devant à poids de corps égal en premier ; sans les deux scores, toi d'abord. Le
-  score n'est jamais affiché.
 - **« À la barre »** : `exercises.equipement = 'barre'` (mesure charge × reps).
 - **DOTS** : coefficients IPF par sexe, poids borné 40–210 kg (homme), 40–150 kg (femme), au centième.
 - **Publication des scores** (`scores_force`, écrite par son propriétaire seul) : à l'ouverture du fil, de « Entre

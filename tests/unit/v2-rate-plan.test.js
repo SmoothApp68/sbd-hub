@@ -127,6 +127,15 @@ describe('niveau 3 — la forme du jour : la carte au rowing', () => {
     expect(row.auMax).toBeUndefined();
     propre(p, e);
   });
+  // 23/12/2026 (PLA1-2) — l'ajustement s'annulait dès la première série validée de l'exercice nommé par la carte.
+  test('« Ajuster la fin », puis une série faite : les séries qui restent gardent leur visée ajustée, sur cet exercice et les suivants', () => {
+    const gestes = [{ geste: 'forme_ajustee', slug: 'rowing' }];
+    const { e, p } = plan(Object.assign({}, fait, { rowing: [[93, 9]] }), { gestes });
+    p.exercices[2].lignes.filter((l) => !l.validee).forEach((l) => expect(l.vise).toBeLessThanOrEqual(9));
+    expect(p.exercices[2].forme.retirer).toBeNull();          // une série faite : plus rien ne se retire tout seul
+    expect(p.exercices[3].forme).toBeTruthy();
+    propre(p, e);
+  });
   test('un seul exercice qui flanche : pas de carte', () => {
     const { p } = plan({ tractions: [[0, 7], [0, 7], [0, 6], [0, 6]], incline: [[40, 11], [40, 11], [40, 11]] });
     expect(p.formeDuJour.carte).toBeNull();
@@ -159,7 +168,7 @@ describe('les contextes qui se taisent', () => {
 
 // 16/11/2026 — « le coach se tait à tort » (MOTEUR §9.39) : une PROPOSITION = une réaction à au moins un bouton (`Moteur.estUneProposition`).
 // Seules les propositions ignorées comptent pour `RATE_IGNOREES_MAX` ; une phrase seule (un constat) ne fait jamais taire le coach.
-// Le rowing, cible 10 (ou 12), n séries, 93 kg ; la zone basse est 9 (cible 10) : 7 est « sous la zone » (cas D, « Prendre 87,5 kg »).
+// Le rowing, cible 10 (ou 12), n séries, 93 kg ; la zone basse est 9 (cible 10) : 7 est « sous la zone » (cas D, « Prendre 88 kg »).
 describe('une phrase seule ne fait jamais taire le coach (propositions ignorées = réactions à bouton)', () => {
   const rowing = (reps, o) => {
     o = o || {};
@@ -172,20 +181,20 @@ describe('une phrase seule ne fait jamais taire le coach (propositions ignorées
   };
   const cles = (x) => x.rate.boutons.map((b) => b.cle);
 
-  test('(a) le rejeu 12, 11, 11, 8 : la 4e série parle (cas D « Prendre 87,5 kg »), une seule phrase par exercice (I115)', () => {
+  test('(a) le rejeu 12, 11, 11, 8 : la 4e série parle (cas D « Prendre 88 kg »), une seule phrase par exercice (I115)', () => {
     const { e, p, x } = rowing([12, 11, 11, 8], { vise: 12 });   // 13/12/2026 : zone 9-12, cible 12 (à 10 reps, 9 est le BAS de la zone : sous pour qui protège le volume)
     expect(x.rate).toBeTruthy();
     expect(x.rate.iSerie).toBe(3);
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 87,5 kg, vise 1 en réserve, entre 9 et 11.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 88 kg, vise 1 en réserve, entre 9 et 11.');
     propre(p, e);   // I115 (une seule phrase, sous la dernière série validée) est vérifié par `verifierPlan`
   });
-  test('(b) le témoin 12, 8 : cas D, « Prendre 87,5 kg »', () => {
+  test('(b) le témoin 12, 8 : cas D, « Prendre 88 kg »', () => {
     const { e, p, x } = rowing([12, 8], { vise: 12 });
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 87,5 kg, vise 1 en réserve, entre 9 et 11.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 88 kg, vise 1 en réserve, entre 9 et 11.');
     propre(p, e);
   });
   test('(c) deux réactions À BOUTONS ignorées (7, 7) : la 3e série est muette PAR `ignorees` (5 séries : ce n’est pas la dernière, cas J)', () => {
@@ -234,13 +243,24 @@ describe('paris ratés à la suite', () => {
     const e = entrees(se, { parisRates: { rowing: { n: 2, charge: 93, reps: 10 } } });
     const p = T.planDeSeance(e);
     const c = p.exercices[2].parisRates.carte;
-    expect(sp(c.phrase)).toBe('Ton pari n’a pas tenu 2 séances de suite. Un cran dessous : 92,5 kg × 10, ou tu retentes ?');
+    expect(sp(c.phrase)).toBe('Ton pari n’a pas tenu 2 séances de suite. Un cran dessous : 90,5 kg × 10, ou tu retentes ?');
     expect(c.boutons.map((b) => b.cle)).toEqual(['cran', 'retente']);
     p.exercices[2].lignes.forEach((l) => expect(l.charge).toBe(93));
     propre(p, e);
     const q = T.planDeSeance(entrees(monter({}, { gestes: [{ geste: 'paris_cran', slug: 'rowing' }] }), { parisRates: { rowing: { n: 2, charge: 93, reps: 10 } } }));
     expect(q.exercices[2].parisRates.reponse).toBe('cran');
-    q.exercices[2].lignes.forEach((l) => expect(l.charge).toBe(92.5));
+    q.exercices[2].lignes.forEach((l) => expect(l.charge).toBe(90.5));
+    // 23/12/2026 — l'en-tête, le « Pourquoi » et le pari disent la charge des lignes, jamais celle d'avant le choix.
+    const x = q.exercices[2];
+    expect(sp(x.entete.jaune.join(' '))).toBe('90,5 kg × 10');
+    expect(x.entete.gris).toBe('Un cran dessous, ton choix du jour.');
+    expect(sp(JSON.stringify([x.entete, x.donc, x.pourquoi]))).not.toMatch(/93 kg × 10/);
+    x.paris.filter(Boolean).forEach((l) => expect(l.fondement.charge).toBe(90.5));
+    propre(q, entrees(monter({}, { gestes: [{ geste: 'paris_cran', slug: 'rowing' }] }), { parisRates: { rowing: { n: 2, charge: 93, reps: 10 } } }));
+  });
+  test('la consigne du jour est déjà aussi légère que « un cran dessous » : aucune carte', () => {
+    const p = T.planDeSeance(entrees(monter({}), { parisRates: { rowing: { n: 2, charge: 95.5, reps: 10 } } }));
+    expect(p.exercices[2].parisRates).toBeNull();
   });
 });
 

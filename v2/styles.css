@@ -1430,6 +1430,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .reculs-non,.reculs-retour{display:block;width:100%;margin-top:var(--e2)}
 .carte-escalier .ce-pourquoi{margin-top:10px;font-size:14px}
 .carte-escalier .ce-pourquoi summary{min-height:44px;display:flex;align-items:center;color:var(--texte-2);cursor:pointer}
+.carte-reculs .ce-pourquoi .ce-moins{margin:10px 0 4px}
 .carte-escalier .ce-pq-titre{margin:8px 0 4px;font-size:15px}
 .carte-escalier .ce-pq-table{width:100%;border-collapse:collapse;font-size:14px}
 .carte-escalier .ce-pq-table td{padding:6px 0;border-bottom:1px solid var(--trait)}
@@ -2935,10 +2936,41 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .s-choix{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .s-periode{background:var(--panneau);color:var(--texte-2);border-radius:99px;font-size:12px}
 .s-periode.s-on{background:var(--medaille);color:var(--fond)}
-.s-commun{padding:10px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
-.s-commun-p{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:2px;font-size:14px}
-.s-commun-qui.s-moi{color:var(--medaille)}
-.s-commun small{display:block;font-size:12px}
+/* 23/12/2026 — « Sur ses traces » : toi en or, l'ami en bleu ; dans l'autre sens les deux couleurs s'échangent (--suit, --mene). */
+.s-traces-titre{font-size:18px;margin:0 0 12px;overflow-wrap:anywhere}
+.s-sens{display:grid;grid-template-columns:1fr 1fr;background:var(--panneau);border-radius:14px;padding:4px;margin-bottom:12px}
+.s-sens-b{min-height:44px;background:none;color:var(--texte-2);font-size:14px}.s-sens-b.s-on{background:var(--panneau-2);color:var(--texte)}
+.s-sens-b:disabled{opacity:.45}
+.s-trace{--suit:var(--medaille);--mene:var(--donnees)}.s-trace.s-les-tiennes{--suit:var(--donnees);--mene:var(--medaille)}
+.s-trace p{margin:0}.s-trace .s-trace-titre{font-size:22px;line-height:1.15;font-weight:700;margin-bottom:2px;text-wrap:balance;overflow-wrap:anywhere}
+.s-trace-moi{color:var(--medaille)}.s-trace-lui{color:var(--donnees)}.s-trace-mene{color:var(--mene)}
+.s-trace-svg{display:block;width:100%;height:auto;margin-top:10px}.s-trace-svg text{font:500 13px var(--pile);fill:var(--texte-2)}
+.s-trace-svg path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.s-trace-repere{stroke:var(--texte-3);stroke-dasharray:3 5}
+.s-trace-svg .s-trace-avant{stroke:var(--mene);stroke-width:3;opacity:.4}
+.s-trace-apres{stroke:var(--mene)}.s-trace-suit{stroke:var(--suit)}
+.s-trace-jalon{fill:var(--panneau);stroke:var(--mene);stroke-width:2.5}
+.s-trace-ici{fill:var(--suit)}.s-trace-point{fill:var(--mene);stroke:var(--panneau);stroke-width:3}
+@media (prefers-reduced-motion: no-preference){
+  .s-trace-anime{stroke-dasharray:1;animation:s-trace-dessin .9s ease-out}
+  @keyframes s-trace-dessin{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+.s-trace-curseur{display:block;width:100%;height:44px;margin:0;accent-color:var(--mene)}
+.s-trace-bulle{background:var(--panneau-2);border-radius:14px;padding:10px 12px;min-height:104px;margin-bottom:10px}
+.s-trace-bulle b{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.s-trace-bulle small{display:block;font-size:14px;color:var(--texte-2)}
+#traces-voir{min-height:44px}
+.s-lignes{padding-block:4px}
+.s-ligne-trace{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--trait);font-size:14px}
+.s-ligne-trace:first-child{border-top:0}.s-ligne-trace .s-t{min-width:96px;overflow-wrap:anywhere}.s-ligne-trace small{display:block;font-size:12px}
+.s-ligne-trace b{text-align:right}
+.s-pas{display:flex;gap:3px;width:112px;flex:none}
+.s-pas i{flex:1;height:22px;border-radius:5px;background:var(--panneau-2);display:flex;align-items:center;justify-content:center;gap:1px}
+.s-pas u,.s-pt{width:8px;height:8px;border-radius:50%;background:var(--medaille);flex:none}
+.s-pas u.s-ami,.s-pt.s-ami{background:none;border:2px solid var(--donnees)}
+.s-legende-pas{display:flex;align-items:center;gap:6px;font-size:12px;margin:6px 0 0}.s-legende-pas .s-ami{margin-left:10px}
+.s-plus-faits{display:grid;grid-template-columns:1fr 1fr;gap:10px}.s-plus-faits>*{min-width:0;overflow-wrap:anywhere}
+.s-plus-fait{margin-top:10px;font-size:14px}.s-plus-fait small{display:block;font-size:12px}
+.s-traces-pied{font-size:12px;margin:14px 0 0}
 .s-entre-amis{margin-top:var(--e3)}
 .s-entre-sous{margin:4px 0 8px;display:flex;align-items:center;gap:6px}
 .s-info{min-height:24px;padding:0 9px;border-radius:99px;font-size:12px}

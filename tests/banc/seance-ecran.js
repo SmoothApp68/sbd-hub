@@ -586,7 +586,7 @@ const PROFIL_BANC = {
 // SEMAINE. Le pourquoi, en entier, est dans `decor-dates.js` — avec la seule
 // milliseconde de bord qui subsiste. `JOURS[n]` remplace l'ancien
 // `LUNDI + n jours` : même ORDRE, mêmes rangs, et toujours dans le passé.
-const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine } =
+const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, ilYaAujourdhui, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine, hierDansLeMois } =
   require(path.join(__dirname, 'decor-dates.js'));
 const JOURS = datesDuDecor();
 // 87 — le faux serveur du social (cercles, blocage, compte privé, colonnes autorisées).
@@ -14400,7 +14400,7 @@ const SETS_IMPORTES = [
         fa.sous[0] === 'Il passe après Voisin Prise U52. Ta consigne ne change pas.', JSON.stringify(fa));
     ok('[M52] DISCRIMINANT — les frères : celui qui a un historique d’abord (le nom seul mettrait « Neuf » devant), puis « Première fois ici »',
       JSON.stringify(fa.choix.slice(1)) === JSON.stringify(['Un frère : Frère Récent U52 (Barre)', 'Un frère : Frère Neuf U52 (Haltères)']) &&
-        /^Dernière fois : 80 kg × 10, le (?:1er|\d{1,2}) \S+$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
+        /^Dernière fois : 80 kg × 10, le (?:1er|\d{1,2}) \S+(?: \d{4})?$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
       JSON.stringify(fa));
     const faitFrere = sp(fa.sous[1]);
     await entree('^Plus tard');
@@ -14496,9 +14496,9 @@ const SETS_IMPORTES = [
         .filter((l) => /Dernière séance/.test(l.querySelector('.exo-li-k').textContent))[0];
       return { quand: (li.querySelector('.exo-li-k em') || {}).textContent || '', valeur: li.querySelector('.exo-li-v').textContent };
     });
-    const [jour, mois] = sp(page1.quand).split(' ');
+    // La date entière, l'année comprise : en janvier, une séance de décembre dit « 20 déc. 2026 » aux deux endroits.
     ok('[M52] DISCRIMINANT — le fait sous le frère est « Dernière séance » de sa page : même valeur, même jour',
-      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + String(Number(jour)) + ' ' + mois,
+      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, ''),
       JSON.stringify([faitFrere, page1]));
 
     ok('[M52] la routine n’a pas changé : aucune écriture', JSON.stringify(ROUTINES.filter((r) => r.id === 'r-u52')) === routineAvant &&
@@ -16062,7 +16062,7 @@ const SETS_IMPORTES = [
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé u55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
+      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
 
@@ -19709,7 +19709,7 @@ const SETS_IMPORTES = [
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
     const S = fauxSocial.etat;
     const tS = Date.now();
-    const hier = ilYa(86400000, tS);
+    const hier = hierDansLeMois(tS);
     const iso = (d) => d.toISOString();
     S.profils.push(
       { id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete', deleted_at: null },
@@ -20259,7 +20259,7 @@ const SETS_IMPORTES = [
     base.pesees.push({ id: '00000000-0000-4000-8890-000000000001', user_id: 'u-banc', date: jourDe(ilYa(2 * 86400000, tS)),
       poids_kg: 96.75, source: 'manuel' });
     const MA_SEANCE = 'a0000000-0000-4000-8890-0000000000aa';
-    const debutMoi = iso(ilYa(3600000, tS));
+    const debutMoi = iso(ilYaAujourdhui(3600000, tS));
     base.sessions.push({ id: MA_SEANCE, user_id: 'u-banc', titre: 'Social U89', debut: debutMoi, fin: iso(finDe(debutMoi, tS)),
       statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debutMoi });
     const maSerie = (n, slug, kg, reps) => ({ id: 'a0000000-0000-4000-8891-00000000000' + n, session_id: MA_SEANCE, user_id: 'u-banc',
@@ -20284,12 +20284,13 @@ const SETS_IMPORTES = [
     S.profils.push({ id: 'u-jordan', username: 'jordan', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
       { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
     const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
-    const seanceJ = (id, il, titre) => {
-      const d = iso(ilYa(il, tS));
+    const seanceJ = (id, quand, titre) => {
+      const d = iso(quand);
       return { id, user_id: 'u-jordan', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
-    S.sessions.push(seanceJ(J1, 10 * 60000, 'Jambes'), seanceJ(J2, 20 * 60000, 'Pecs'), seanceJ(J3, 62 * 86400000, 'Jambes'));
+    S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
+      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'));
     const serieJ = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg, reps,
       duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou', poids_corps_kg: 89.5 });
     S.sets.push(serieJ('sj-1', J1, 'squat-barre', 1, 60, 5, 'echauffement'), serieJ('sj-2', J1, 'squat-barre', 2, 210, 1),

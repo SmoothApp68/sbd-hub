@@ -236,7 +236,7 @@ describe('le décor du banc ne dépend plus du jour de la semaine', () => {
     expect(oubli.test('/^du (?:1er|\\d{1,2})\\s\\S+/')).toBe(false);
     const fautes = [];
     fs.readdirSync(dossier).filter((n) => /\.js$/.test(n)).forEach((n) =>
-      fs.readFileSync(require('path').join(dossier, n), 'utf8').split('\n').forEach((l, i) => { if (oubli.test(l)) fautes.push(n + ':' + (i + 1)); }));
+      fs.readFileSync(require('path').join(dossier, n), 'utf8').split('\n').forEach((l, i) => { if (oubli.test(l) || /[^)] ?\+ \w+\.getDate\(\) \+ ' '/.test(l)) fautes.push(n + ':' + (i + 1)); }));
     expect(fautes).toEqual([]);
   });
 
@@ -264,5 +264,20 @@ describe('le décor du banc ne dépend plus du jour de la semaine', () => {
     const apresMidi = new Date(2026, 8, 23, 15, 0).getTime();
     const r4 = Decor.datesDuDecor(apresMidi)[4];
     expect(Decor.horsDeVie(r4, apresMidi).getTime()).toBe(r4.getTime());
+  });
+
+  test('DISCRIMINANT — « il y a dix minutes » posé AUJOURD’HUI : même jour à 0 h 05, l’ordre gardé, jamais dans l’avenir', () => {
+    INSTANTS.forEach(({ nom, t }) => {
+      const dix = Decor.ilYaAujourdhui(600000, t).getTime(), vingt = Decor.ilYaAujourdhui(1200000, t).getTime();
+      const minuit = Decor.debutDeJournee(t);
+      expect([nom, vingt >= minuit, dix >= vingt, dix <= t]).toEqual([nom, true, true, true]);
+    });
+    const t = new Date(2027, 0, 1, 0, 5).getTime();
+    expect(Decor.ilYa(600000, t).getMonth()).toBe(11);              // la durée brute, elle, tombe en décembre
+    expect(Decor.ilYaAujourdhui(600000, t).getMonth()).toBe(0);
+    const midi = new Date(2027, 0, 1, 12, 0).getTime();
+    expect(Decor.ilYaAujourdhui(600000, midi).getTime()).toBe(midi - 600000);
+    expect(Decor.hierDansLeMois(t).getMonth()).toBe(0);
+    expect(Decor.hierDansLeMois(new Date(2027, 0, 9, 0, 5).getTime()).getDate()).toBe(8);
   });
 });

@@ -144,6 +144,16 @@ function ilYa(duree, maintenant) {
   return new Date(t - duree);
 }
 
+// « Tout à l'heure », mais AUJOURD'HUI (23/12/2026) : à 0 h 05 un 1er du mois, « il y a dix minutes » est hier, donc le mois
+// dernier, et l'app a raison de compter zéro séance ce mois-ci. Tant que la durée tient dans la journée, c'est `ilYa` ; sinon le
+// jour écoulé se partage : l'ordre des séances du décor est gardé (la plus ancienne reste la plus ancienne), jamais dans l'avenir.
+function ilYaAujourdhui(duree, maintenant) {
+  var t = maintenant === undefined ? Date.now() : Number(maintenant);
+  var debut = debutDeJournee(t);
+  if (t - duree >= debut) return new Date(t - duree);
+  return new Date(debut + Math.floor((t - debut) * HEURE / (HEURE + duree)));
+}
+
 // La FIN d'une séance terminée du décor : une heure après son début, mais
 // jamais dans l'avenir. « Début + 1 h » tombait à venir à minuit passé
 // (rangs du décor) et TOUJOURS pour une séance posée une seconde avant
@@ -189,7 +199,15 @@ function hierDansLaSemaine(maintenant) {
   return new Date(Math.min(debutDeJournee(t) + HEURE, t - 60000));
 }
 
+// Le même besoin pour un écran qui montre le MOIS (le calendrier d'un profil, « ce mois ») : un 1er, hier est le mois dernier.
+function hierDansLeMois(maintenant) {
+  var t = maintenant === undefined ? Date.now() : Number(maintenant);
+  return new Date(t).getDate() > 1 ? ilYa(JOUR, t) : ilYaAujourdhui(HEURE, t);
+}
+
 module.exports = {
+  hierDansLeMois: hierDansLeMois,
+  ilYaAujourdhui: ilYaAujourdhui,
   horsDeVie: horsDeVie,
   hierDansLaSemaine: hierDansLaSemaine,
   JOUR: JOUR,

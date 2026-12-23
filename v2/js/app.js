@@ -15787,9 +15787,12 @@
   // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la routine qui suit la dernière faite
   // (`Routines.routineSuivante`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
-  function laSeanceDAujourdhui() {
+  // Le widget la lit aussi pour les jours qui viennent : `laSeanceDuJour(date)` est la même règle, `laSeanceDAujourdhui` l'applique à maintenant.
+  function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
+  function laSeanceDuJour(date) {
     if (!Moteur.coachSeTait(profil && profil.intention)) {
-      var id = Deraille.routineDuJour(lireLaSemaine(), Routines.visibles(routines), local.seances, Moteur.jourCivil(new Date()));
+      var jour = Moteur.jourCivil(date);
+      var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.visibles(routines), local.seances, jour);
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
@@ -23003,7 +23006,7 @@
   // d'aujourd'hui (`laSeanceDAujourdhui`, la MÊME que la carte « Prochaine séance »), jamais un second calcul. Le calcul passe par
   // l'état isolé du rejeu (`avecEtatDeRejeu` : rien ne s'écrit, la séance vivante et ses consignes figées ne bougent pas).
   // Sans lien créé, RIEN n'est écrit : la ligne n'existe pas. Le lien, lui, n'est jamais gardé : on ne l'affiche qu'une fois.
-  function widgetInconnu() { return { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false }; }
+  function widgetInconnu() { return { connu: false, existe: false, maj: null, lien: null, versAndroid: null, etat: '', occupe: false }; }
   var etatWidget = widgetInconnu();
 
   function semaineDuWidget() {
@@ -23022,23 +23025,47 @@
     return { faits: Object.keys(jours).sort(), prevus: Object.keys(prevus).map(Number).sort() };
   }
 
+  // La séance d'aujourd'hui, puis `suite` : les jours, jusqu'au lundi qui vient, où la séance CHANGE (une semaine décalée place ses
+  // routines par jour). Le widget n'a pas l'app pour recalculer à minuit : il lit le jour, il ne décide rien.
   function calculerLApercuDuWidget() {
-    var cible = routines.length ? laSeanceDAujourdhui() : null;
-    var routine = cible && cible.routine;
-    var semaine = semaineDuWidget();
-    if (!routine) return Widget.apercu({ semaine: semaine });
+    var maintenant = new Date();
+    var cible = laSeanceDAujourdhui();
+    var premiere = cible && cible.routine;
+    var sortie = Object.assign(apercuDeLaRoutine(premiere), Widget.apercu({ semaine: semaineDuWidget() }));
+    var avant = premiere ? premiere.id : null;
+    var suite = [];
+    for (var n = 1; n <= 7; n++) {
+      var jour = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + n, 12);
+      var c = laSeanceDuJour(jour), rt = c && c.routine;
+      if ((rt ? rt.id : null) !== avant) {
+        suite.push(Object.assign({ le: Moteur.jourCivil(jour) }, apercuDeLaRoutine(rt)));
+        avant = rt ? rt.id : null;
+      }
+      if (jour.getDay() === 1) break;
+    }
+    return Widget.ajuster(sortie, suite);
+  }
+
+  function apercuDeLaRoutine(routine) {
+    if (!routine) return {};
     var index = catalogueIndexe();
     var virtuelle = Seance.creer({ id: 'apercu-du-widget', userId: userId(), routine: avecLesAjoutsDeLaSemaine(routine).routine, idSerie: uuid });
-    var maintenant = new Date().toISOString();
-    return avecEtatDeRejeu({ seance: virtuelle, local: local, etats: etatsExercices, instant: maintenant,
+    return avecEtatDeRejeu({ seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
       memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
     function () {
       var plan = Plan.planDeSeance(entreesDuPlan());
-      return Widget.apercu({
-        routine: routine, plan: plan, retirees: Plan.lignesARetirer(plan), semaine: semaine,
-        nomDe: function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; }
+      return Widget.seance({
+        routine: routine, plan: plan, retirees: Plan.lignesARetirer(plan),
+        nomDe: function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; },
+        equipementDe: function (slug) { return index[slug] && index[slug].equipement || null; }
       });
     });
+  }
+
+  // Les routines pas encore lues ne sont pas « aucune routine » (APP4-5) : on les lit, et si elles restent inconnues, on n'écrit rien.
+  async function routinesDuWidgetLues() {
+    if (etatRoutines.code !== 'ok') await chargerRoutines();
+    return etatRoutines.code === 'ok';
   }
 
   // Écrit l'aperçu (seulement s'il existe un lien). `seulementSiPerime` : à l'ouverture de l'app, au-delà de 6 h seulement ;
@@ -23050,6 +23077,7 @@
     etatWidget.connu = true; etatWidget.existe = etat.existe; etatWidget.maj = etat.maj;
     if (!etat.existe) return false;
     if (seulementSiPerime && !Widget.estPerime(etat.maj, new Date())) return false;
+    if (!(await routinesDuWidgetLues()) || userId() !== moi) return false;
     await Donnees.ecrireApercuDuWidget(moi, calculerLApercuDuWidget());
     etatWidget.maj = new Date().toISOString();
     return true;
@@ -23058,15 +23086,18 @@
   async function creerLeLienDuWidget() {
     var moi = userId();
     if (!moi || etatWidget.occupe) return;
-    etatWidget.occupe = true; etatWidget.etat = 'Création du lien…'; etatWidget.lien = null;
+    etatWidget.occupe = true; etatWidget.etat = 'Création du lien…'; etatWidget.lien = null; etatWidget.versAndroid = null;
     repeindreLeWidget();
     try {
+      if (!(await routinesDuWidgetLues())) throw new Error('les routines ne sont pas lues');
       var jeton = Widget.jetonAleatoire(window.crypto);
       var empreinte = await Widget.empreinte(jeton, window.crypto.subtle);
       await Donnees.poserLienDuWidget(moi, empreinte, calculerLApercuDuWidget());
       etatWidget.existe = true; etatWidget.connu = true; etatWidget.maj = new Date().toISOString();
       etatWidget.lien = Widget.lien(window.location.origin, jeton);
-      etatWidget.etat = 'Voici ton lien. Il ne s’affiche qu’une fois : copie-le maintenant.';
+      etatWidget.versAndroid = widgetDansLApp() ? Widget.versAndroid(jeton) : null;
+      etatWidget.etat = etatWidget.versAndroid ? 'Il reste un geste : pose-le sur ton écran d’accueil.'
+        : 'Voici ton lien. Il ne s’affiche qu’une fois : copie-le maintenant.';
     } catch (e) {
       etatWidget.etat = 'Le lien n’a pas pu être créé. Réessaie avec du réseau.';
     }
@@ -23077,7 +23108,7 @@
   async function retirerLeLienDuWidget() {
     var moi = userId();
     if (!moi || etatWidget.occupe) return;
-    etatWidget.occupe = true; etatWidget.lien = null; etatWidget.etat = 'Retrait…';
+    etatWidget.occupe = true; etatWidget.lien = null; etatWidget.versAndroid = null; etatWidget.etat = 'Retrait…';
     repeindreLeWidget();
     try {
       await Donnees.retirerLeWidget(moi);
@@ -23101,18 +23132,26 @@
 
   function repeindreLeWidget() { if (feuilleProfil) feuilleProfil($('feuille-contenu')); }
 
+  // L'app Android (à partir de l'enveloppe 3) porte le widget : elle reçoit le lien elle-même, personne ne le copie.
+  function widgetDansLApp() { return ReposNatif.enveloppe(window.location.search, window.sessionStorage) >= Widget.ENVELOPPE; }
+
   function ouvrirLeWidget() {
-    etatWidget.lien = null; etatWidget.etat = '';
+    etatWidget.lien = null; etatWidget.versAndroid = null; etatWidget.etat = '';
     feuilleProfil = function (cible) {
+      var dansLApp = widgetDansLApp();
       Rendu.rendreFeuilleWidget(cible, {
-        aide: 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend. Le lien qui le relie à l’app est secret : '
-          + 'qui l’a peut lire cet aperçu, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
-        existe: etatWidget.existe, lien: etatWidget.lien, etat: etatWidget.etat,
-        libelleCreer: 'Créer mon lien', libelleChanger: 'Changer le lien', libelleRetirer: 'Retirer', libelleCopier: 'Copier le lien',
+        aide: dansLApp
+          ? 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend, sans ouvrir l’app. Il est relié à un seul téléphone à la fois.'
+          : 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend. Le lien qui le relie à l’app est secret : '
+            + 'qui l’a peut lire cet aperçu, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
+        existe: etatWidget.existe, lien: etatWidget.versAndroid ? null : etatWidget.lien, etat: etatWidget.etat,
+        versAndroid: etatWidget.versAndroid, libelleAndroid: 'Mettre sur l’écran d’accueil',
+        libelleCreer: dansLApp ? 'Relier le widget' : 'Créer mon lien', libelleChanger: dansLApp ? 'Relier à nouveau' : 'Changer le lien',
+        libelleRetirer: 'Retirer', libelleCopier: 'Copier le lien',
         surCreer: creerLeLienDuWidget, surChanger: creerLeLienDuWidget, surRetirer: retirerLeLienDuWidget, surCopier: copierLeLienDuWidget
       });
     };
-    ouvrirFeuilleProfil(function () { etatWidget.lien = null; });
+    ouvrirFeuilleProfil(function () { etatWidget.lien = null; etatWidget.versAndroid = null; });
     // L'état se relit à l'ouverture de la feuille (un autre appareil a pu créer ou retirer le lien).
     Donnees.etatDuWidget().then(function (e) {
       etatWidget.connu = true; etatWidget.existe = e.existe; etatWidget.maj = e.maj; repeindreLeWidget();

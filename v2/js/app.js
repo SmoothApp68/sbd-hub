@@ -748,7 +748,7 @@
       .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
     var c = corpus(), fs = {}, dates = faits.datesDesExercices(c);
     var plancher = Periode.debutDeJournee(Periode.moisAvant(jour, 12)).toISOString();   // MOTEUR §9.51 ter : 12 mois civils, pas 365 jours
-    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true }; });
+    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true, derniere: dates[slug] }; });
     rts.forEach(function (rt) {
       rt.exercices.forEach(function (l) {
         var slug = l && l.exercise_slug;
@@ -6778,6 +6778,11 @@
       jeu: recap.jeu,
       sobre: modeSobre(),
       premiersGains: r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null,
+      // T03 Q54 A (16/12/2026) — au tout premier récap, le jeu se présente : « Garder » ferme la ligne, « L'éteindre » écrit l'interrupteur du Profil.
+      jeuAllume: r && r.premiere && recap.jeu && jeuVisible() && !recap.jeuGarde ? {
+        surGarder: function () { recap.jeuGarde = true; rendreRecap(); },
+        surEteindre: function () { recap.jeu = null; ecrireProfil({ jeu_actif: false }); rendreRecap(); }
+      } : null,
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
       surPartager: partagerLeRecap,
@@ -18781,7 +18786,8 @@
       menager_prudent: Profil.rythmeDe(p) === 'prudent',   // « Me ménager » : la figure visée se tait
       // 199 (MOTEUR §9.37) — les jours de cardio réguliers (lundi = 0), lus dans les séances : rien n'est demandé.
       cardioJours: cardioReguliers().jours,
-      cardioSemaines: cardioReguliers().semaines
+      cardioSemaines: cardioReguliers().semaines,
+      dureeMin: p.duree_seance_min || null   // T02 Q35 : lue par la phrase des 65 ans et plus, jamais par la construction
     };
   }
   function cardioReguliers() { return faits.joursDeCardioReguliers(corpus(), new Date()); }
@@ -19067,7 +19073,8 @@
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree);
+      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
+        Generateur.phraseDesLonguesSeances65(entree);
     }
     if (!rts.length) {
       construit = null;

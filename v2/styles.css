@@ -3597,7 +3597,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .proposition-exercice.chauffes-auto button{min-height:44px}
 
 /* 250 (L9) — « Lire mes notes » : l'accord et le bloc « Dans tes notes » du récap. Même liseré (ambre) pour toutes les lignes, la douleur comprise. */
-.recap-accord,.recap-notes{margin:0 0 14px}
+.recap-accord,.recap-notes,.recap-jeu-allume{margin:0 0 14px}
 .nia-accord{background:var(--panneau-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .nia-titre{font-size:18px;font-weight:600;margin:0}
 .nia-liste{margin:0;padding-left:18px;color:var(--texte-2);font-size:14px}

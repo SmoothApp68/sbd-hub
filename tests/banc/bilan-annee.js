@@ -28,13 +28,6 @@ if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
 let ko = 0;
 const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
 
-// UNE MACHINE FIGÉE NE PROUVE RIEN (23/12/2026, specs/deltas/2026-12-23-video-qui-se-fige.md). Quand la vidéo échoue, la page dit si ELLE dessinait :
-// un compteur à elle, qui ne lit rien de l'app. Page normale : l'app a tort, échec. Page figée : on rejoue une fois ; figée encore, « non vérifié » sur
-// une PR, échec la nuit (`BANC_NUIT`), pour que le contrôle ne disparaisse jamais sans que personne le voie.
-const FIGEE = { parSeconde: 3, trou: 4000 };   // relevé : 6 à 9 dessins par seconde, trou de 2,2 s au plus quand l'app a tort ; 0,7 à 1,3 et 8 s au moins, machine figée
-const estFigee = (r) => r.parSeconde < FIGEE.parSeconde || r.trou > FIGEE.trou;
-const nonVerifie = (m, d) => { if (process.env.BANC_NUIT) return verifier(false, m + ' : non vérifié, machine figée, deux fois', d); console.log('   ⚠️ ' + m + ' : non vérifié, machine figée, deux fois  → ' + d); };
-
 const DISQUES = [20, 10, 5, 2.5, 1.25];
 const OBJET = { cle: 'locomotive', n: 4, masse: 70, singulier: 'locomotive', pluriel: 'locomotives', legende: 'une locomotive diesel ≈ 70 t', phrase: '≈ 4 locomotives' };
 function vue(o) {
@@ -238,27 +231,19 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       await clic(b.page.locator('#annee .menu-partage button').nth(1));
       // AUCUN `evaluate` pendant l'enregistrement : Playwright y pose une activation, et le banc ne prouverait plus rien.
       let dit = '';
-      for (let i = 0; i < 300 && !/envoyer|impossible/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); }
+      for (let i = 0; i < 450 && !/envoyer|impossible/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); }
       return { dit, lire: () => b.page.evaluate(() => { const d = window.DESSINS, s = (d[d.length - 1] - d[0]) / 1000;
         return { carnet: window.CARNET, images: window.IMAGES, parSeconde: Math.round(d.length / s * 10) / 10, trou: Math.round(d.reduce((m, t, i) => Math.max(m, i ? t - d[i - 1] : 0), 0)) }; }) };
     };
     const mesure = (r) => dits(r.carnet) + ' · ' + r.images + ' images, ' + r.parSeconde + ' dessins par seconde, trou ' + r.trou + ' ms';
-    const DIRE = 'l’enregistrement fini, le bouton propose d’envoyer';
-    let clip = await filmer(), releve = null;
-    if (!/prête/.test(clip.dit)) {
-      releve = await clip.lire();
-      if (estFigee(releve)) { console.log('   … machine figée, on rejoue : ' + mesure(releve)); clip = await filmer(); releve = /prête/.test(clip.dit) ? null : await clip.lire(); }
-    }
-    if (releve && estFigee(releve)) nonVerifie(DIRE, mesure(releve));
-    else {
-      verifier(!releve, DIRE, releve && mesure(releve));
-      if (!releve) {
-        await clic(libelle);
-        await new Promise((ok) => setTimeout(ok, 400));
-        const log = await b.page.evaluate(() => window.LOG);
-        verifier(log.length === 1 && log[0].actif && /\.(mp4|webm)$/.test(log[0].fichier), 'la feuille de partage s’ouvre UNE fois, dans le toucher, avec la vidéo', JSON.stringify(log));
-      }
-    }
+    // Un échec ici est un défaut de l'app, même quand la page semble figée : l'enregistrement parti avant la première image dessinée donnait 0 octet sur
+    // presque toutes les machines de GitHub, et passait pour une machine en panne (specs/deltas/2026-12-23-video-qui-se-fige.md).
+    const clip = await filmer(), prete = /prête/.test(clip.dit);
+    verifier(prete, 'l’enregistrement fini, le bouton propose d’envoyer', prete || mesure(await clip.lire()));
+    await clic(libelle);
+    await new Promise((ok) => setTimeout(ok, 400));
+    const log = await b.page.evaluate(() => window.LOG);
+    verifier(log.length === 1 && log[0].actif && /\.(mp4|webm)$/.test(log[0].fichier), 'la feuille de partage s’ouvre UNE fois, dans le toucher, avec la vidéo', JSON.stringify(log));
 
     // L'écran 3D cesse de donner ses images : la vidéo serait une photo. Elle n'est jamais annoncée « prête », et la personne n'attend pas sans fin.
     for (const [apres, nom] of [[3, 'les images s’arrêtent en route'], [0, 'aucune image n’arrive']]) {

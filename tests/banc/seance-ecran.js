@@ -18411,11 +18411,11 @@ const SETS_IMPORTES = [
       retour: !!document.querySelector('#questionnaire-corps .q-retour:not(.vide)'),
       bouton: ((document.querySelector('#questionnaire-corps .q-continuer') || {}).textContent || null),
       actif: !!document.querySelector('#questionnaire-corps .q-continuer') && !document.querySelector('#questionnaire-corps .q-continuer').disabled,
-      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces')[0].querySelectorAll('.q-puce'))
+      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces:first-of-type .q-puce'))
         .filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.cle) }));
     let hb = await huit();
-    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b SEUL : pas de barre, pas de « Plus tard », un retour, « Voir mon programme », les 4 jours déjà dits cochés',
-      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Voir mon programme' && hb.actif &&
+    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b : pas de barre, pas de « Plus tard », un retour, « Continuer » (la question des supersets suit), les 4 jours déjà dits cochés',
+      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && hb.actif &&
         hb.jours.join('|') === '4', JSON.stringify(hb));
     await page.click('#questionnaire-corps .q-retour');
     await attendre(700);
@@ -18429,6 +18429,10 @@ const SETS_IMPORTES = [
     await cliquerR('.q-puce[data-cle="3"]');
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
       profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
+    await continuerR();
+    hb = await huit();
+    ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
+      hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();

@@ -1753,6 +1753,11 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
   background:var(--panneau-2);color:var(--texte);
   font-size:var(--police-champ);font-weight:400;line-height:normal;font-family:inherit;padding:9px 10px;resize:none}
 .champ-texte input{height:40px;padding-top:0;padding-bottom:0}
+/* 23/12/2026 — « Il te reste combien de temps ? » : un champ en minutes, au pouce (48 px). */
+.ligne-temps-restant{display:flex;align-items:center;gap:var(--e2);margin:var(--e2) 0}
+.champ-temps-restant{width:96px;height:48px;box-sizing:border-box;border-radius:var(--r-petit);border:1px solid var(--trait);
+  background:var(--panneau-2);color:var(--texte);font-size:var(--police-champ);font-family:inherit;padding:0 10px;text-align:center}
+.unite-temps-restant{color:var(--texte-2);font-size:14px}
 /* La forge (56-1) : l'indication d'un champ libre était au gris du navigateur
    (3,3:1) ; elle prend le troisième niveau de texte (4,6:1). */
 .champ-texte input::placeholder,.champ-texte textarea::placeholder{color:var(--texte-3);opacity:1}

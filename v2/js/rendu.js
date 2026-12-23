@@ -5342,6 +5342,7 @@
       }
     });
     if (vue.peutLancer) entreeMenu(menu, vue.libelleLancer || 'Faire une semaine de mesure', { surClic: vue.surLancer });
+    if (vue.peutLancer && vue.surPlusTard) entreeMenu(menu, vue.libellePlusTard, { surClic: vue.surPlusTard });
     if (vue.actif) entreeMenu(menu, 'Annuler la semaine de mesure', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;

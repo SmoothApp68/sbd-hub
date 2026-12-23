@@ -5201,3 +5201,10 @@ Aucune charge, aucun invariant ne change ; I98 change de texte.
 ## Delta du 23/12/2026 — « Décharger cette semaine » : seulement s'il y a une séance récente (revue des écrans, M29)
 
 Le geste se proposait à un compte sans aucune séance, et la décharge se posait vraiment. `Moteur.dechargeAMain` lit maintenant `pop.derniereFaiteLe` (`faits.derniereSeance`) : absente, ou de plus de `DECHARGE_SEANCE_RECENTE_JOURS` = 28 jours [CONVENTION, les quatre semaines que l'app appelle déjà « récent »], il n'y a rien à alléger et le geste ne s'affiche pas. Une décharge déjà posée reste active et s'annule. Rien d'autre ne change : 7 jours à partir du geste, mêmes règles. Test : `v2-decharge-a-main`.
+
+## Delta du 23/12/2026 — la semaine de mesure, aujourd'hui ou lundi prochain (§9.32)
+
+La feuille « Semaine de mesure » propose de commencer aujourd'hui ou « lundi » (le lundi qui suit). La carte de fin de phase ouvre la même feuille.
+Une semaine prévue : sept jours à partir du lundi, le bloc suivant le lendemain de sa fin ; la feuille dit « Ta semaine de mesure commence le … » et la
+ligne du Profil « Le … ». Les paris se posent à sa première séance (avant toute série, sur ce qui précède le début), jamais avant. « Annuler la semaine
+de mesure » reste le moyen de la repousser. Aucun invariant.

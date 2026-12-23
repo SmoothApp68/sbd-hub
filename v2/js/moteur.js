@@ -5749,6 +5749,7 @@
   function lignesJaunes(c, nature) {
     if (c.etat === 'silence') return [];
     if (corpsDe(c)) return [nature === SUIVANTE ? sansMajuscule(bornesDuCorps(c, 'suite.corps.vise')) : bornesDuCorps(c, 'corps.vise')];
+    if (sansNombreDeReps(c)) return [nature === SUIVANTE ? sansMajuscule(PLUS_FACILE) : PLUS_FACILE];
     var nat = nature || CIBLE;
     var dessous = c.etat === 'reprise_longue' || c.etat === 'nouvelle_zone';
     var ligne = c.ligne, haut = c.haut;
@@ -5804,6 +5805,7 @@
     });
     if (!segments.length) return { jaune: [], segments: [] };
     if (corpsDe(c)) return { jaune: [bornesDuCorps(c, 'corps.vise')], segments: segments };
+    if (sansNombreDeReps(c)) return { jaune: [PLUS_FACILE], segments: segments };
     // Et quand TOUS les segments disent les mêmes chiffres (la ligne à la
     // charge du haut), la ligne jaune les dit une fois : « 92 kg × 11 ». Les
     // segments, eux, gardent leurs rôles (I6).
@@ -9069,6 +9071,7 @@
   // « kg ». Et, en gris, « 2 séries au lieu de 4, cette semaine ».
   function phraseAllegee(c) {
     var l = c && c.ligne;
+    if (sansNombreDeReps(c)) return PLUS_FACILE;
     return l ? Modele().chargeFois(nombre(l.charge), nombre(l.vise), undefined, cite(CIBLE, { role: 'ligne' })) : null;
   }
   // La clause des séries : « 2 séries au lieu de 3 » — seulement si la routine est CONNUE et que les deux nombres diffèrent (I165) ; hors
@@ -12355,6 +12358,11 @@
   // Le fondement du poids du corps d'une consigne, ou `null` : une décharge ou un repli ont leurs propres phrases.
   function corpsDe(c) {
     return c && c.fondement && c.fondement.auCorps && !c.allegee && !c.repli && !c.alleger ? c.fondement.auCorps : null;
+  }
+  // 23/12/2026 — AUCUN NOMBRE N'EST DEMANDÉ : la ligne au poids du corps d'une personne protégée qui tient 1 ou 2 reps (`vises` nul, une rep de moins romprait sa réserve).
+  // La décharge et le repli gardent cette ligne : l'écran la dit comme les autres jours, jamais « Poids du corps × » sans nombre.
+  function sansNombreDeReps(c) {
+    return !!(c && c.fondement && c.fondement.auCorps && c.ligne && !c.haut && nombre(c.ligne.vise) === null);
   }
   // Le haut qui ouvre une version plus dure : celui du poids du corps, sinon le haut de la zone. Lu par les cartes, la page de l'exercice et les invariants.
   function hautDeLaMarche(consigne) {

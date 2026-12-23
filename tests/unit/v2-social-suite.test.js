@@ -50,3 +50,19 @@ test('un titre coupé au milieu d’un emoji reste un texte valable (sinon la ba
   const seance = fs.readFileSync(path.join(__dirname, '../../v2/js/seance.js'), 'utf8');
   expect(seance).toMatch(/couperTexte\(t, max\)/);
 });
+
+test('le fil déjà à l’écran y reste pendant sa relecture ; une lecture ratée le dit', async () => {
+  const jouer = async (ecran, lecture) => {
+    const social = { fil: [{ session_id: 'ancien' }], urlsPhotos: {}, jeton: 0, horloge: 1 }, vus = [];
+    const f = new Function('social', 'ecranCourant', 'montrer', 'Routeur', 'ouvrirEcranSocial', 'dessinerFil', 'chargerLiens', 'publierScoresForce', 'lireLePointDActivite', 'Donnees', 'Social', 'medaillesDe', 'erreurSociale', 'texteErreur',
+      extraire('rendreFil') + 'return rendreFil;')(
+      social, ecran, () => {}, {}, () => {}, () => vus.push(social.fil && social.fil.map((l) => l.session_id)), async () => {}, async () => {}, () => {},
+      { socialFilComplet: lecture }, { filRange: (x) => x }, async () => [], () => 'raté', String);
+    await f();
+    return { vus, erreur: social.erreurFil };
+  };
+  const neuf = async () => [{ session_id: 'neuf' }], rate = async () => { throw new Error('réseau'); };
+  expect((await jouer('fil', neuf)).vus).toEqual([['ancien'], ['neuf']]);
+  expect((await jouer('guilde', neuf)).vus).toEqual([null, ['neuf']]);
+  expect(await jouer('fil', rate)).toEqual({ vus: [['ancien'], null], erreur: 'raté' });
+});

@@ -6,8 +6,6 @@ import android.os.Bundle;
 
 import androidx.browser.customtabs.CustomTabsCallback;
 
-import com.google.androidbrowserhelper.trusted.SessionStore;
-import com.google.androidbrowserhelper.trusted.SharedPreferencesTokenStore;
 import com.google.androidbrowserhelper.trusted.TwaLauncher;
 
 /**
@@ -26,11 +24,10 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
         WidgetSeance.reveiller(this);
     }
 
-    // La conversation avec la page (la montre) : la session appartient à l'app, pas à cet écran (Canal.java).
+    // La conversation avec la page (la montre) : `Lanceur` donne la session à `Canal`, qui la garde après cet écran.
     @Override
     protected TwaLauncher createTwaLauncher() {
-        return new TwaLauncher(this, getMetadata().launchingBrowser, SessionStore.makeSessionId(getTaskId()),
-                new SharedPreferencesTokenStore(this), getMetadata().launchingBrowserToken, Canal.de(this));
+        return new Lanceur(this, getMetadata());
     }
 
     @Override

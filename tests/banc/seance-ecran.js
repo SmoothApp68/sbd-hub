@@ -1945,6 +1945,11 @@ const SETS_IMPORTES = [
   const erreurs = [];
   const brancher = (p) => {
     p.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
+    // Un fichier de l'app qui n'arrive pas se NOMME : la page plante alors plus loin, sur un module absent (« reading 'PERIODE_DEFAUT' »), et
+    // rien ne disait lequel ni pourquoi. Dit dans le journal, jamais compté : une page qu'on quitte pendant son chargement annule les siens.
+    const local = (u) => /^https?:\/\/(localhost|127\.0\.0\.1)/.test(u) && /\.(js|css)(\?|$)/.test(u);
+    p.on('requestfailed', (q) => { if (local(q.url())) logBanc('   · fichier non reçu : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + ((q.failure() || {}).errorText || '?') + ' · ' + sectionCourante); });
+    p.on('response', (q) => { if (q.status() >= 400 && local(q.url())) logBanc('   · fichier refusé : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + q.status() + ' · ' + sectionCourante); });
   };
   brancher(page);
   // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Terminé » reprend la place du « ⋯ ». Le geste de
@@ -2056,7 +2061,12 @@ const SETS_IMPORTES = [
 
   // Lot 3 (changement 6) — « Rafraîchir » n'est plus un bouton : le banc TIRE la liste vers le bas, comme le pouce (touchstart, touchmove, touchend
   // sur Séances, en haut de page). C'est le même appel `rafraichir` que l'ancien bouton ; le geste est ainsi couvert par tout ce qui rafraîchit.
-  const tirerPourRafraichir = () => page.evaluate(() => {
+  // L'app ne prend pas un second tirage pendant le premier (`lectureManuelle`, « Mise à jour… » à l'écran). « À jour » s'affiche avant la fin de cette
+  // lecture (le profil se relit après) : tirer sur cette seule foi perdait le geste, une fois de temps en temps. On attend, comme une personne, que
+  // « Mise à jour… » ait disparu.
+  const tirerPourRafraichir = async () => {
+    await jusqua(() => page.evaluate(() => document.getElementById('tirage').hidden).catch(() => false), 60000, 'tirage: la lecture d’avant');
+    return page.evaluate(() => {
     const vue = document.getElementById('vue-liste');
     window.scrollTo(0, 0);
     // L'ancien bouton se cliquait même caché (la page sur un autre onglet) : le geste, lui, ne se pose que sur la liste visible.
@@ -2070,7 +2080,8 @@ const SETS_IMPORTES = [
     ev('touchmove', 240, true);
     ev('touchend', 240, false);
     vue.hidden = etaitCachee;
-  });
+    });
+  };
   // 71 — garder le récap ouvert (les sections qui le testent), ou le laisser se refermer (les autres).
   const garderRecap = (oui) => page.evaluate((o) => {
     if (o) sessionStorage.setItem('banc-garder-recap', '1'); else sessionStorage.removeItem('banc-garder-recap');

@@ -91,6 +91,13 @@ describe('221 — Mix → Hypertrophie en cours de bloc', () => {
   test('refusé en objectif force', () => {
     expect(M.ajusterBlocEnCours(bloc({ zone: 'mix' }), 'hypertrophie', false, 'force', 't')).toBeNull();
   });
+  test('le but a changé depuis : le bloc garde sa zone et ses exercices se changent (relecture du 23/12, REN2-3)', () => {
+    const b = bloc({ zone: 'hypertrophie' });
+    expect(M.zonesDuBlocEnCours(b, 'force')).toEqual(['hypertrophie', 'lourd', 'mix']);
+    expect(M.zonesDuBlocEnCours(b, 'muscle')).toEqual(['lourd', 'mix', 'hypertrophie']);
+    expect(M.zonesDuBlocEnCours(null, 'force')).toEqual(['lourd', 'mix']);
+    expect(M.ajusterBlocEnCours(b, 'hypertrophie', false, 'force', 't').zone).toBe('hypertrophie');
+  });
   test('la grosse série ne reste pas hors Hypertrophie', () => {
     expect(M.ajusterBlocEnCours(bloc({ zone: 'hypertrophie', grosse_serie: true }), 'mix', true, 'les_deux', 't').grosse_serie).toBe(false);
   });

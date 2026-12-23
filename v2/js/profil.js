@@ -1703,6 +1703,11 @@
     return l;
   }
 
+  // « En faire ma priorité » : un « oui » AJOUTE, il ne retire jamais (la bascule est pour une liste à cocher).
+  function avecPriorite(liste, cle) {
+    return Array.isArray(liste) && liste.indexOf(cle) >= 0 ? liste.slice() : basculerPriorite(liste, cle);
+  }
+
   function libelleDePriorite(cle) {
     return libelleDe(exercicesPrioritaires(), cle) || libelleDe(musclesPrioritaires(), cle) || cle;
   }
@@ -3042,7 +3047,7 @@
     get EXERCICES_PRIORITAIRES() { return exercicesPrioritaires(); }, PRIORITES_MAX: PRIORITES_MAX,
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
-    basculerPriorite: basculerPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
+    basculerPriorite: basculerPriorite, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
     aideObjectif: aideObjectif, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,

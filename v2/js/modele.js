@@ -1944,8 +1944,11 @@
   // 23/12/2026 (décision d'Aurélien, carte « Je code repos, imprévu et temps restant ») — LA FICHE DE SÉCURITÉ d'un mouvement à la barre sur
   // le corps, ou `null`. Même forme que `consigneDeGeste` : une table de DONNÉES lue par `mouvement` et `equipement` (jamais par slug), chaque
   // entrée avec sa SOURCE dite en clair. Seulement ce que deux pages de coachs LUES disent mot pour mot (REP Fitness, Aimee Heckel, 2024 ; CrossFit,
-  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le développé couché (aucune
-  // source lue), le soulevé de terre ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le soulevé de terre, le
+  // militaire ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  // 23/12/2026 (T02 Q42 C) — LE COUCHÉ (plat, incliné, décliné : une seule entrée) : deux pages de coachs lues (StrongLifts, Mehdi, 2024 ; Barbell Logic,
+  // Nick Soleyn, 2020) disent les sécurités sous le point bas et les pouces autour de la barre ; Ban 2022 (un cas mortel, seul, sécurités trop basses) dit
+  // pourquoi. Son `rappel` est la phrase du plan les jours où la charge prévue dépasse la plus lourde déjà faite (`Plan.securiteDeLExercice`).
   var SOURCE_DE_LA_SECURITE = 'Conseil de coachs (REP Fitness 2024, CrossFit 2026), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.';
   var CONSIGNES_DE_SECURITE = {
     squat: { equipement: 'barre', titre: 'Squat à la barre : avant ta première série',
@@ -1953,12 +1956,18 @@
                       'Entraîne-toi à lâcher la barre avec une charge légère, pendant l’échauffement.'],
              source: SOURCE_DE_LA_SECURITE }
   };
+  var SECURITE_DU_COUCHE = { cle: 'couche|barre', equipement: 'barre', titre: 'Développé couché à la barre : avant ta première série',
+    lignes: ['Dans une cage, règle les sécurités juste sous ton point le plus bas, avant de t’allonger.',
+             'Garde les pouces autour de la barre.'],
+    rappel: 'Ta charge la plus lourde sur ce mouvement : règle les sécurités juste sous ton point le plus bas.',
+    source: 'Conseil de coachs (StrongLifts 2024, Barbell Logic 2020), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.' };
+  ['developpe_couche', 'developpe_incline', 'developpe_decline'].forEach(function (m) { CONSIGNES_DE_SECURITE[m] = SECURITE_DU_COUCHE; });
   function consigneDeSecurite(index, slug) {
     var m = mouvementDe(index, slug);
     var c = m === null ? null : CONSIGNES_DE_SECURITE[m];
     var e = index && index[slug];
     if (!c || !e || e.equipement !== c.equipement) return null;
-    return { cle: m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), source: c.source };
+    return { cle: c.cle || m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), rappel: c.rappel || null, source: c.source };
   }
   // Les exercices du MÊME geste que `slug` : lui-même, ses frères (`freresDe`, la seule lecture de `mouvement`) et le même matériel. Lue par la fiche
   // de sécurité (« jamais fait » = aucun d'eux dans l'historique).

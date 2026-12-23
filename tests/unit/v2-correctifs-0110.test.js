@@ -189,8 +189,10 @@ describe('49-U18 — la charge déjà utilisée plus lourde, 12 mois hors barre 
   });
 
   test('vers le bas, sans limite de date (le repli a sa propre limite de 10 %)', () => {
-    const vieux = [une(20, 600), une(30, 10)];
-    expect(M.chargeVoisine(vieux, COUPURE, 30, 'poulie', -1)).toBe(20);
+    const vieux = [une(25, 600), une(30, 10)];
+    expect(M.chargeVoisine(vieux, COUPURE, 30, 'poulie', -1)).toBe(25);
+    // 23/12/2026 : une charge trop loin (10 kg à la poulie) n'est pas « le cran d'en dessous » : le repli du matériel.
+    expect(M.chargeVoisine([une(20, 600), une(30, 10)], COUPURE, 30, 'poulie', -1)).toBe(27.5);
   });
 
   test('le pas de salle (rang 1, 24 mois) ne change pas', () => {
@@ -469,10 +471,10 @@ describe('49-U18 bis — la machine Smith suit les machines (12 mois)', () => {
   const COUPURE = '2026-10-01T18:00:00+00:00';
   const une = (kg, jours) => ({ debut: new Date(Date.parse(COUPURE) - jours * 86400000).toISOString(), palier: kg,
     retenues: [{ charge_kg: kg, reps: 10 }], votantes: [{ charge_kg: kg, reps: 10 }] });
-  const h = [une(62.5, 500), une(50, 60), une(70, 40), une(60, 20), une(60, 10)];
+  const h = [une(62.5, 500), une(50, 60), une(67, 40), une(60, 20), une(60, 10)];
 
-  test('la charge de plus d’un an ne compte plus : 70, pas 62,5', () => {
-    expect(M.chargeVoisine(h, COUPURE, 60, 'machine_smith', 1)).toBe(70);
+  test('la charge de plus d’un an ne compte plus : 67, pas 62,5', () => {
+    expect(M.chargeVoisine(h, COUPURE, 60, 'machine_smith', 1)).toBe(67);
     expect(M.chargeVoisine(h, COUPURE, 60, 'barre', 1)).toBe(62.5);
   });
 });

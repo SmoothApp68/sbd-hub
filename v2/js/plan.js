@@ -175,6 +175,50 @@
   }
   function familleDeLExercice(e, slug) { return cleDePlancherDe((e && e.catalogue) || {}, slug); }
 
+  // 23/12/2026 (PLA1-1) — les « Prendre X kg » d'un exercice, dans l'ordre des gestes : `[{ iSerie, kg, zero }]`. UNE lecture (`rate_prise`), pour les lignes couvertes, les reculs et la porte du cran.
+  function prisesDe(gestes, slug) {
+    return (Array.isArray(gestes) ? gestes : []).filter(function (g) {
+      return g && g.geste === 'rate_prise' && g.bouton === 'prendre' && g.slug === slug;
+    }).map(function (g) { return { iSerie: g.rang, kg: g.kg, zero: g.cas === 'Z1' }; });
+  }
+  // Une ligne non figée plus lourde que la charge acceptée passe à celle-ci ; une plus légère garde la sienne ; un test garde la sienne, sauf après un zéro (251 D2, règle 7 du 19/11/2026).
+  function lignesAvecLesPrises(plan, indices, prises) {
+    (prises || []).forEach(function (p) {
+      var kg = nombre(p.kg);
+      if (kg === null) return;
+      plan.forEach(function (l, j) {
+        if (!l || l.figee || !(indices[j] > p.iSerie) || (l.role === 'haut' && !p.zero)) return;
+        if (nombre(l.charge) === null || nombre(l.charge) <= kg + 1e-9) return;
+        plan[j] = Object.assign({}, l, { charge: kg, prise: kg, prises: (l.prises || []).concat([{ iSerie: p.iSerie, avant: l.charge }]) });
+      });
+    });
+    return plan;
+  }
+  // Un geste d'avant le 23/12/2026 ne dit pas sa série : il a toujours été posé sous une série de travail VALIDÉE. La première à partir de son rang ; à défaut la dernière d'avant ; à défaut son rang.
+  function rangDUnGesteSansSerie(series, rang) {
+    var S = Seance(), faite = function (s) { return !!s && S.partEnBase(s) && S.typeDe(s) !== 'echauffement'; };
+    for (var i = rang; i < series.length; i++) if (faite(series[i])) return i;
+    for (var j = Math.min(rang, series.length) - 1; j >= 0; j--) if (faite(series[j])) return j;
+    return rang;
+  }
+  // Un geste posé sous une série la suit (`serie`, son identifiant) : une chauffe ajoutée ou retirée au-dessus déplace son rang. Rend la séance, ses `rate_prise` aux rangs d'aujourd'hui.
+  function seanceAuxRangsDuJour(seance) {
+    var gestes = seance && Array.isArray(seance.gestes) ? seance.gestes : null;
+    if (!gestes) return seance;
+    var change = false;
+    var lus = gestes.map(function (g) {
+      if (!g || g.geste !== 'rate_prise') return g;
+      var rang = -1;
+      (seance.exercices || []).forEach(function (x) {
+        if (x && x.exercise_slug === g.slug && rang < 0) rang = g.serie ? (x.series || []).map(function (s) { return s && s.id; }).indexOf(g.serie) : rangDUnGesteSansSerie(x.series || [], g.rang);
+      });
+      if (rang === g.rang) return g;
+      change = true;
+      return rang < 0 ? null : Object.assign({}, g, { rang: rang });   // sa série n'existe plus : ce qu'il acceptait non plus
+    }).filter(function (g) { return g !== null; });
+    return change ? Object.assign({}, seance, { gestes: lus }) : seance;
+  }
+
   function planDesLignes(series, consigneDonnee, contexte, figees, options) {
     var o = options || {};
     var S = Seance(), M = Moteur();
@@ -200,7 +244,10 @@
       if (!S.partEnBase(s)) break;
       faites.push({ charge_kg: chargeLue(s, pdc), reps: s.reps, rpe: s.rpe, ressenti: s.ressenti });
     }
-    var planInitial = M.planDeCouverture(consigne, couvertes);
+    // 23/12/2026 (PLA1-1) — « PRENDRE X KG » EST UNE ENTRÉE DU PLAN : la charge acceptée est celle des lignes qui suivent, AVANT toute réaction. Lignes, phrase et paris sortent du même état.
+    // `planDeLaConsigne` reste ce que la consigne demandait (l'en-tête le dit) ; `planInitial` est ce que la réaction lit.
+    var planDeLaConsigne = M.planDeCouverture(consigne, couvertes);
+    var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises);
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
     // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
     var reaction = M.reactionPour(consigne, faites, o.apresUnZero === true ? Object.assign({}, contexte || {}, { apresUnZero: true }) : (contexte || null), planInitial);
@@ -216,6 +263,7 @@
       ligne.charge = p.charge === undefined ? null : p.charge;
       ligne.vise = p.vise === undefined ? null : p.vise;
       ligne.source = p.source || null;
+      if (p.prises) { ligne.prises = p.prises; if (!ligne.validee) ligne.rate = { charge: p.charge }; }   // la marque d'une charge changée par un geste (I26, I116)
       ligne.figee = !!(planInitial[cov.position] && planInitial[cov.position].figee);
       ligne.proposee = p.source === 'coach' && !ligne.validee;
       // §14.7 — la ligne de la série de plus (après les séries de la routine).
@@ -298,7 +346,7 @@
 
     return {
       consigne: consigne, indices: indices, rangs: rangs, roles: roles,
-      planInitial: planInitial, faites: faites, reaction: reaction,
+      planInitial: planDeLaConsigne, faites: faites, reaction: reaction,
       lignes: lignes, message: message, paris: paris,
       citationsMessage: dite ? dite.citations : []
     };
@@ -783,7 +831,8 @@
       if (c === null) c = nombre((liste[j] || {}).charge_kg);
       if (c !== null && c > 0) l.fantome = { charge: c, reps: null, source: 'rest_pause' };
     });
-    var refPlan = consigne && consigne.etat !== 'silence' ? chargeDeTravail(consigne) : null;
+    // 23/12/2026 — consigne muette, départ connu (recherche de charge) : la montée va vers la charge de la première série de travail (`departDuCalage`).
+    var refPlan = consigne && consigne.etat !== 'silence' ? chargeDeTravail(consigne) : (nombre(materiel.depart) > 0 ? nombre(materiel.depart) : null);
     // §9.17 — LE LEST N'A PAS DE DÉGRESSIVE : 2,5 kg de lest, 22,5 % de moins, c'est « 0 kg ». 20/11/2026 (§9.17 delta, décision d'Aurélien) :
     // il a des CHAUFFES — l'ancienne raison (« la montée se fait sur l'exercice libre, qui est une chauffe en soi ») ne tient plus depuis que
     // le lesté REMPLACE l'exercice libre (« J'ai du lest ») : une traction à +20 kg démarrait à froid. La série du mouvement au poids du corps
@@ -1038,7 +1087,9 @@
   // gris sur la première ligne de travail non validée (`prerempli`, jamais une série écrite) ; une série validée est figée.
   // `x.calage` : le résultat, ses mots, la ligne qui porte la proposition (`iSerie`), la série dont on demande la réserve
   // (`question`), la charge habituelle déclarée. Aucune charge devinée par le poids du corps, le sexe ou la machine.
-  function calageDuPlan(x, exo, c, e, slug, seance) {
+  // 23/12/2026 — CE QUE LE CALAGE LIT (la consigne « première fois », le matériel, les lignes de la séance, la charge de départ connue) : une seule lecture, pour la recherche
+  // (`calageDuPlan`) et pour la montée de chauffe (`departDuCalage`). `null` : pas de calage.
+  function lectureDuCalage(exo, c, e, slug) {
     var M = Moteur(), S = Seance();
     var cs = c && c.consigne;
     if (!cs || cs.etat !== 'silence' || cs.raison !== 'premiere_fois') return null;
@@ -1063,6 +1114,9 @@
       var v = nombre(series[j].reps_visees);
       if (reps === null && v !== null && v >= 1) reps = v;
     });
+    // 23/12/2026 — UNE RECHERCHE ROUVERTE CHERCHE DANS LA ZONE QUI L'A ROUVERTE : la routine peut écrire 5 reps quand la zone est passée à 6-8 (« trop lourd » à 5 reps, sans fin). Les reps de la routine restent si elles y sont.
+    var rouvertZ = cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null, zR = rouvertZ && rouvertZ.zone ? M.zoneParCle(rouvertZ.zone) : null;
+    if (zR && (reps === null || reps < zR.bas || reps > zR.haut)) reps = rouvertZ.vise;
     var habs = e.habituelles && typeof e.habituelles === 'object' ? e.habituelles : {};
     var habituelle = Object.prototype.hasOwnProperty.call(habs, slug) ? nombre(habs[slug]) : null;
     // PR 2 (MOTEUR §9.42) — une première séance toute à zéro rep : le calage recommence SOUS la charge échouée. Une charge habituelle déjà
@@ -1070,19 +1124,44 @@
     var zeroPremiere = cs.fondement && cs.fondement.zeroRep ? nombre(cs.fondement.zeroRep.charge) : null;
     var habEcartee = zeroPremiere !== null && habituelle !== null && habituelle >= zeroPremiere - 1e-9;
     if (habEcartee) habituelle = null;
-    var r = M.calagePremiereFois({
+    // La charge TAPÉE sur la première ligne de travail, pas encore validée, est une charge déclarée : la dernière dite fait foi.
+    var l1 = series[travail[0]], tapee = !S.partEnBase(l1) ? nombre(l1.charge_kg) : null;
+    if (!(tapee > 0)) tapee = null;
+    var entree = {
       debutant: e.debutant === true, prudence: prudenceDuPlan(e), equipement: cat.equipement, salle: c.salle || null, mesure: cat.mesure || 'charge_reps',
-      reps: reps, habituelle: habituelle, prochain: prochain,
+      reps: reps, habituelle: tapee !== null ? tapee : habituelle, prochain: prochain,
+      // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
+      depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
       borne: zeroPremiere,
       series: faites.map(function (f) {
         var sr = series[f.j];
         return { charge: nombre(sr.charge_kg), reps: nombre(sr.reps), ressenti: sr.ressenti || null, chauffe: f.chauffe };
       })
-    });
+    };
+    return { entree: entree, series: series, faites: faites, porteuse: porteuse, prochain: prochain, reps: reps, cat: cat, habs: habs, habEcartee: habEcartee, tapee: tapee,
+             surLaTapee: tapee !== null && porteuse === travail[0] };
+  }
+
+  // La charge vers laquelle les chauffes montent quand la consigne se tait mais que le départ est connu : celle de la première série de travail du calage. `null` sinon.
+  function departDuCalage(exo, c, e, slug) {
+    var lu = lectureDuCalage(exo, c, e, slug);
+    if (!lu || lu.tapee !== null) return null;   // la charge tapée est déjà la référence (`premiereChargeSaisie`)
+    var r = Moteur().calagePremiereFois(Object.assign({}, lu.entree, { series: [], prochain: 'travail' }));
+    return r && r.departConnu && r.suivante ? r.suivante.charge : null;
+  }
+
+  function calageDuPlan(x, exo, c, e, slug, seance) {
+    var M = Moteur(), S = Seance(), lu = lectureDuCalage(exo, c, e, slug);
+    if (!lu) return null;
+    var series = lu.series, faites = lu.faites, porteuse = lu.porteuse, prochain = lu.prochain, reps = lu.reps, cat = lu.cat, habs = lu.habs, habEcartee = lu.habEcartee;
+    var r = M.calagePremiereFois(lu.entree);
     if (!r) return null;
+    // La ligne porte déjà la charge que la personne a tapée : rien à proposer dessus.
+    if (lu.surLaTapee) r.suivante = null;
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
-    if (porteuse === null) { r.suivante = null; r.question = false; }
+    // 23/12/2026 — la QUESTION d'effort reste posée après la DERNIÈRE ligne (sans proposition de série en plus) : c'est la réponse à cette série qui dit si la charge est la bonne, et la séance suivante la lit.
+    if (porteuse === null) { r.suivante = null; if (r.recherche !== 'large') r.question = false; }
     r.libelles = M.libellesCalage(r);
     // 15/12/2026 — la FIN du calage (toutes les lignes validées) : les premières séries proposées en chauffe (`Moteur.chauffesDuCalage`, convention [K]). Les indices sont ceux de
     // `exo.series` ; la clé n'existe que s'il y a quelque chose à proposer. Le plan ne reclasse rien : l'écran applique `Seance.changerType` sur la réponse de la personne.
@@ -1110,12 +1189,13 @@
     // La ligne qui porte la proposition : la première ligne (chauffe ou travail) non validée ; la série dont on demande la
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
     r.iSerie = r.suivante && porteuse !== null ? porteuse : null;
-    r.question = r.question && faites.length ? faites[faites.length - 1].j : null;
+    r.question = r.question && r.rangLue !== null ? faites[r.rangLue].j : null;
     // 18/12/2026 — l'explication de la question d'effort ne se dit qu'à qui cherche sa charge par sauts (le débutant), sur les 3 premières séries, et plus dès qu'un exercice de la séance a eu sa réponse.
     var dejaRepondu = ((seance && seance.exercices) || []).some(function (ex) { return ex !== exo && (ex.series || []).some(function (sr) { return S.partEnBase(sr) && sr.ressenti; }); });
     r.explique = r.recherche === 'large' && e.debutant === true && r.question !== null && faites.length <= 3 && !dejaRepondu;
     // 23/12/2026 — PENDANT la recherche (tout profil), la question a six réponses : le saut suit les reps de plus que la personne aurait faites (`Palier.resteFinDeSerie`).
-    r.fine = r.recherche === 'large' && r.question !== null;
+    // Une fois répondue, la rangée garde ses six réponses (la bonne allumée) : `fine` dit la recherche, jamais si la question attend encore.
+    r.fine = r.recherche === 'large';
     // « Ta charge habituelle ? » : posée d'abord à qui n'est pas débutant, tant qu'il n'a ni répondu ni dit « je ne sais pas »
     // (`habituelles[slug] = 0`). En attendant, rien n'est proposé : on ne devine pas.
     var declinee = habEcartee || (Object.prototype.hasOwnProperty.call(habs, slug) && habs[slug] === 0);
@@ -1707,8 +1787,7 @@
   // `chauffesPoseesDe`.
   // 251 — un « Prendre X kg » accepté (`rate_prise`, bouton `prendre`) sur CET exercice : { iSerie, kg } du premier, ou `null`. Il ferme la porte.
   function priseDe(gestes, slug) {
-    var g = (Array.isArray(gestes) ? gestes : []).filter(function (q) { return q && q.geste === 'rate_prise' && q.bouton === 'prendre' && q.slug === slug; })[0];
-    return g ? { iSerie: g.rang, kg: g.kg } : null;
+    return prisesDe(gestes, slug)[0] || null;
   }
   function cranTenteDe(gestes, slug) {
     var tente = false;
@@ -1761,7 +1840,7 @@
     return n === null ? null : n + (r !== null && r > 0 ? r : 0);
   }
 
-  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse) {
+  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse, prises) {
     var S = Seance(), M = Moteur();
     var series = (exo && exo.series) || [];
     var c = consigneDuSlug && consigneDuSlug.consigne ? consigneDuSlug : null;
@@ -1842,6 +1921,7 @@
       ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre') })) : null;
     var dZ = derniereValideDeLExercice({ series: series });
     var r = planDesLignes(series, consigne, c.contexte || null, figees, {
+      prises: prises || null,
       apresUnZero: !!porteCtx && dZ !== null && racine.THModele.estZeroDeTravail(series[dZ]) && !consigne.allegee && consigne.etat !== 'silence',
       sansTest: !!(porte && porte.fermee && !porte.tente),
       slug: base.slug, seance: seanceId === undefined ? null : seanceId,
@@ -2111,7 +2191,7 @@
     // ni retour, ni révision d'une série déjà faite), aux chiffres de la ligne (I26). Le plan la porte ; l'écran décide de la montrer, UNE fois, quand le compte n'a
     // encore aucun pari (`app.js`, `faits.premierPariDuCompte`). Aucune charge future n'est calculée : c'est celle d'aujourd'hui.
     var premierPari = null;
-    if (consigne && consigne.etat !== 'silence' && !approcheeSansLigne && !Object.keys(figees || {}).length) {
+    if (!(prises && prises.length) && consigne && consigne.etat !== 'silence' && !approcheeSansLigne && !Object.keys(figees || {}).length) {
       for (var ip = 0; ip < r.paris.length && !premierPari; ip++) {
         var pq = r.paris[ip];
         if (pq && pq.fondement && (pq.fondement.role === 'ligne' || pq.fondement.role === 'haut') && pq.fondement.charge !== undefined &&
@@ -2661,7 +2741,8 @@
 
   function planDeSeance(entrees) {
     var e = entrees || {};
-    var seance = e.seance || {};
+    var seance = seanceAuxRangsDuJour(e.seance || {});
+    if (seance !== e.seance) e = Object.assign({}, e, { seance: seance });
     var consignes = e.consignes || {};
     var exos = seance.exercices || [];
     var phase = phaseDuPlan(e.phase);
@@ -2846,8 +2927,10 @@
         // matériel, `chauffesEtDegressive` se tait : une seule porte, ici.
         var modeX = Object.prototype.hasOwnProperty.call(modes, slug) && modes[slug] ? modes[slug] : null;
         var intentionX = Moteur().intentionDe(intentionProfil, modeX);
+        var matX = intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes);
+        if (matX && coachee && !sansCoachX && !seance.edition) matX = Object.assign({}, matX, { depart: departDuCalage(exo, c, e, slug) });
         var x = planDExercice(exo, i, c, Seance().parisDeLOccurrence(e.paris || [], seance, i), seance.id, e.reglage, suite, seance.debut,
-          intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes), phase,
+          matX, phase,
           esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]) : null, m,
           Object.prototype.hasOwnProperty.call(plus, slug) ? plus[slug] : null,
           Seance().exerciceFini(seance, slug),
@@ -2858,7 +2941,8 @@
           // 251 (D2) — la porte du cran (ses gestes), sauf là où le coach se tait. (Un 21e argument : aucun objet d'options existant ne porte ces faits.)
           coachee && c && !sansCoachX && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !legereX
             ? { tente: cranTenteDe(seance.gestes, slug), formeAjustee: formeAjusteeAvant(seance, i), prise: priseDe(seance.gestes, slug) } : null,
-          protegee, familleDeLExercice(e, slug), decalageX, grosseDesEntrees(e, slug));
+          protegee, familleDeLExercice(e, slug), decalageX, grosseDesEntrees(e, slug),
+          coachee && !sansCoachX ? prisesDe(seance.gestes, slug) : null);
         // 253 (X2) — ce jour-là, sur cette barre : pas d'échec, pas de pari (donc ni pari perdu, ni compteur, ni escalier), pas de
         // réserve visée ni d'effort visé (la réserve affichée est celle de la variante), pas de réaction au raté (voir `reactionDExercice`).
         x.tenueZero = null;
@@ -3545,7 +3629,11 @@
     var role = T.estRecul(sr) ? 'recul'
       : ligne && ligne.role === 'test' ? 'test' : ligne && ligne.role === 'haut' ? 'haut'
       : (x.reculs && travail[0] && travail[0].iSerie === i) ? 'grosse' : 'travail';
-    var restantes = (x.lignes || []).filter(function (l) { return laLigneAUnSens(l) && l.iSerie !== i && (!l.validee || l.iSerie > i); });
+    // La proposition ne se déplace pas sous la main de la personne qui vient de la prendre : une ligne abaissée sous CETTE série, ou sous une série d'après, se lit à la charge d'avant le geste.
+    var restantes = (x.lignes || []).filter(function (l) { return laLigneAUnSens(l) && l.iSerie !== i && (!l.validee || l.iSerie > i); }).map(function (l) {
+      var q = (l.prises || []).filter(function (p) { return p.iSerie >= i; }).sort(function (a, b) { return a.iSerie - b.iSerie; })[0];
+      return q ? Object.assign({}, l, { charge: q.avant }) : l;
+    });
     // La visée de la ligne la plus lourde qui reste (une ligne sans chiffre compte la plus lourde, O20).
     var lourde = null;
     restantes.forEach(function (l) {
@@ -3740,10 +3828,20 @@
     // I236 : sous une série à 0 rep (poids du corps, lest, aide), le niveau 2 ne parle pas (aucune fourchette ni « garde » sous un 0).
     var dernierAZero = nombre((series[dernier.l.iSerie] || {}).reps) === 0;
     if (!d2.silence && dernier.l.type === 'travail' && !autreCharge && !classeDOuL(dernier.l) && !dernierAZero) d = d2;
-    if (!x.message) {
+    {
       etapes.slice(0, -1).forEach(function (st) {
         var dd = st.d;
-        if (dd.silence || !dd.fourchette || dd.fait) return;
+        // 23/12/2026 (PLA1-1) — un « Prendre X kg » tient jusqu'au bout de l'exercice, quoi qu'on dise sous la série d'après : ses lignes restantes gardent X, sa fourchette et sa visée.
+        var accepte = prisesDe(gs, x.slug).filter(function (p) { return p.iSerie === st.l.iSerie && !p.zero; })[0] || null;
+        if (accepte) {
+          travail.forEach(function (t, i) {
+            if (i <= st.rang || t.validee || t.role === 'test' || t.type !== (st.l.type === 'recul' ? 'recul' : 'travail')) return;
+            var plusLourde = nombre(t.charge) !== null && nombre(accepte.kg) !== null && nombre(t.charge) > accepte.kg + 1e-9;
+            poserSurLaLigne(x, t, { vise: dd.silence || !dd.fourchette ? undefined : dd.niveau === 'exercice' ? dd.vise : dd.fourchette[1],
+              fourchette: dd.silence ? undefined : dd.fourchette || undefined, charge: plusLourde ? accepte.kg : undefined });
+          });
+        }
+        if ((x.message && !accepte) || dd.silence || !dd.fourchette || dd.fait) return;
         var apresLui = travail.filter(function (q, i) { return i > st.rang && q.type === (st.l.type === 'recul' ? 'recul' : 'travail'); });
         var prend = prises(st.l.iSerie).some(function (g) { return g.bouton === 'prendre'; }) && dd.charge && dd.charge.action === 'baisse';
         var cib = dd.recale === true || prend ? apresLui : apresLui.slice(0, 1);
@@ -3995,6 +4093,17 @@
     var c = x && x.consigne, en = (x && x.entete) || {};
     return !!(c && c.etat === 'test_propose' && (en.jaune || []).some(function (l) { return /^Si ça passe/.test(String(l)); }));
   }
+  // 23/12/2026 (T02 Q42 C, décision d'Aurélien) — LE RAPPEL DES SÉCURITÉS, au-dessus de la première série de travail d'un mouvement qui en a un
+  // (`entrees.securites[slug]` : `{ rappel, source, meilleure }`, la table de `Modele.consigneDeSecurite`) : seulement le jour où une charge
+  // prévue dépasse la plus lourde déjà faite. Jamais faite : la fiche d'ouverture le dit déjà. Semaine de mesure : sa consigne le dit déjà.
+  function securiteDeLExercice(x, e) {
+    var s = ((e && e.securites) || {})[x.slug], exo = (((e && e.seance) || {}).exercices || [])[x.iExo];
+    if (!s || nombre(s.meilleure) === null || !exo || e.seance.edition || (x.semaineDeTest && x.semaineDeTest.testee)) return null;
+    if ((exo.series || []).some(function (sr) { return sr && sr.validee_a && sr.type_serie !== 'echauffement'; })) return null;
+    var plusLourd = (x.lignes || []).some(function (l) { return l && nombre(l.charge) !== null && nombre(l.charge) > nombre(s.meilleure) + 1e-9; });
+    return plusLourd ? { texte: s.rappel, source: s.source } : null;
+  }
+
   function tetesDuPlan(plan, e) {
     if (!plan || !Array.isArray(plan.exercices)) return plan;
     plan.exercices.forEach(function (x) {
@@ -4010,7 +4119,9 @@
       // 25/11/2026 — la ligne de puissance des 65 ans et plus (`plan.puissance`, MOTEUR §9.36) est la consigne d'exécution de la personne : quand elle est sur cet exercice elle PREND la place du
       // troisième élément ; le compteur (ou le « Pendant ce temps ») n'est pas caché, il est dit au « Pourquoi ? » avec ses mots (`pourquoi.compteur`, `pourquoi.frere`). I270 la compte.
       var puiss = !!(plan.puissance && plan.puissance.slug === x.slug);
-      var tiers = puiss ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
+      // 23/12/2026 — le rappel des sécurités prend cette place de la même façon (la puissance n'est jamais sur une barre : jamais les deux).
+      x.securite = securiteDeLExercice(x, e);
+      var tiers = puiss || x.securite ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
       var peutLaFeuille = !!x.pourquoi;
       x.tete = {
         puissance: puiss,
@@ -7312,6 +7423,8 @@
   // le calcul. `avant` (facultatif) : le plan précédent, pour I4.
   function verifierPlan(plan, entrees, avant) {
     var erreurs = [];
+    var seanceLue = entrees && entrees.seance ? seanceAuxRangsDuJour(entrees.seance) : null;
+    if (seanceLue && seanceLue !== entrees.seance) entrees = Object.assign({}, entrees, { seance: seanceLue });
     var parisSeance = entrees && entrees.paris ? entrees.paris.filter(function (q) {
       return q && q.fondement && (!plan || plan.seance === null || q.fondement.seance === plan.seance);
     }) : null;
@@ -7339,6 +7452,7 @@
     verifierCapacite(plan, entrees, erreurs);
     verifierPlancherDeBarre(plan, entrees, erreurs);
     verifierBord(plan, erreurs);
+    verifierChargeQuiRedescend(plan, erreurs);
     verifierZeroRep(plan, entrees, erreurs);
     verifierJourSans(plan, entrees, erreurs);
     verifierDecharge(plan, erreurs);
@@ -7448,7 +7562,7 @@
       var large = k.recherche === 'large';
       if (large) {
         if (Math.abs(nombre(k.saut) - Moteur().CALAGE_SAUT_RECHERCHE) > 1e-9) erreurs.push('I73' + nom + 'un saut de recherche de ' + Math.round(nombre(k.saut) * 100) + ' %, la règle dit ' + Math.round(Moteur().CALAGE_SAUT_RECHERCHE * 100) + ' %');
-        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
+        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
         if (s && s.bornee !== true && s.crans > 1 && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= s.depuis * (1 + k.saut) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint +' + Math.round(k.saut * 100) + ' %');
       }
       if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
@@ -7459,7 +7573,7 @@
         if (s.role !== 'approche' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
         if (s.depuis !== undefined && s.depuis !== null) {
           // PR 3 (B5-03) — sauf la proposition BORNÉE : une charge restée à 0 rep ne se reprend pas, la suivante peut être plus légère que la série d'avant (I153 prime).
-          if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true && s.pourquoi !== 'trop_lourd') erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
+          if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true && s.pourquoi !== 'trop_lourd' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
           if (s.bornee === true && !(nombre(s.borne) !== null && s.charge < s.borne - 1e-9)) erreurs.push('I73' + nom + 'une proposition bornée qui n’est pas sous sa borne');
           var surLePlancher = s.depuis <= k.plancher + 1e-9;
           if (!large && !surLePlancher && s.crans > 1 && s.charge > s.depuis * (1 + k.plafond) + 1e-9) {
@@ -7659,6 +7773,11 @@
   // `fondement.report.reserve`, quand il est écrit, est `Moteur.reserveAffichee` au rôle `ligne` recalculée depuis les entrées (zone, réglage, population
   // protégée). I143 relit la réserve écrite ; une consigne d'avant (sans `report.reserve`) garde la table. (La borne de domaine 3-10 reps de la source,
   // proposée avec C-3, n'est PAS appliquée : elle supprimait le report depuis Volume ou Séries longues et alourdissait « Plus léger ».)
+  // 23/12/2026 — la charge est la plus petite que le matériel (ou la salle déclarée) permet : l'estimation peut demander moins, rien de moins n'existe (I143, I205).
+  function auPlusLegerDuMateriel(entrees, slug, charge) {
+    var cat = (entrees && entrees.catalogue && entrees.catalogue[slug]) || null;
+    return !!cat && Moteur().rienDePlusLeger(charge, cat.equipement, cat.salle || null);
+  }
   function verifierReportDeZone(plan, erreurs, entrees) {
     var M = Moteur();
     ((plan && plan.exercices) || []).forEach(function (x, i) {
@@ -7685,7 +7804,7 @@
       // C-3 — la réserve que le report a utilisée (écrite) ; une consigne d'avant : la table.
       var rv = rEcrite !== null ? rEcrite : M.reserveVisee({ zone: c.zone, role: 'ligne', reglage: plan.reglage });
       var tenable = M.unRMEpley(charge, vise + (rv === null ? 0 : rv)), rs = nombre(d.reserve), source = M.unRMEpley(P, n + (rs === null ? 0 : rs));
-      if (tenable > source + 1e-6) {
+      if (tenable > source + 1e-6 && !auPlusLegerDuMateriel(entrees, x.slug, charge)) {
         erreurs.push('I143 — exercice ' + i + ' (' + x.slug + ') : le report en ' + c.zone + ' propose ' + charge + ' kg × ' + vise +
           ' (réserve visée ' + (rv === null ? 0 : rv) + ') : un max estimé de ' + (Math.round(tenable * 10) / 10) + ' kg, sous ' + P + ' kg × ' + n + ' il n’est que de ' + (Math.round(source * 10) / 10));
       }
@@ -7720,12 +7839,13 @@
       var rv = M.reserveAffichee({ zone: c.zone, role: 'ligne', reglage: plan.reglage, protegee: plan.protegee === true, repriseLongue: true });
       if (rv !== marque.reserve || rv === null || rv < M.RESERVE_PLANCHER) erreurs.push('I205' + nom + 'la réserve de la marque (' + marque.reserve + ') n’est pas la réserve affichée de la reprise (' + rv + ')');
       var source = M.unRMEpley(Ps, n + (rs === null ? 0 : rs)), estimee = source / M.unRMEpley(1, z.bas + (rv === null ? 0 : rv)), base = nombre(marque.base);
-      if (base === null || base > estimee + 1e-6 || base > P + 1e-9) erreurs.push('I205' + nom + 'la base ' + base + ' kg dépasse l’estimation au bas de la zone (' + (Math.round(estimee * 100) / 100) + ' kg) ou le palier ' + P);
+      var auPlusLeger = auPlusLegerDuMateriel(entrees, x.slug, base);
+      if (base === null || (base > estimee + 1e-6 && !auPlusLeger) || base > P + 1e-9) erreurs.push('I205' + nom + 'la base ' + base + ' kg dépasse l’estimation au bas de la zone (' + (Math.round(estimee * 100) / 100) + ' kg) ou le palier ' + P);
       else {
         if (ch > base + 1e-9) erreurs.push('I205' + nom + 'la ligne (' + ch + ' kg) dépasse sa base (' + base + ' kg)');
         if (ch < base * (1 - M.REPLI_MAX_REPRISE) - 1e-9) erreurs.push('I205' + nom + 'la ligne (' + ch + ' kg) est à plus de 10 % sous sa base (' + base + ' kg)');
       }
-      if (M.unRMEpley(ch, vise + (rv === null ? 0 : rv)) > source + 1e-6) erreurs.push('I205' + nom + 'la ligne ' + ch + ' kg × ' + vise + ' donne un max estimé au-dessus de celui de la source');
+      if (!auPlusLeger && M.unRMEpley(ch, vise + (rv === null ? 0 : rv)) > source + 1e-6) erreurs.push('I205' + nom + 'la ligne ' + ch + ' kg × ' + vise + ' donne un max estimé au-dessus de celui de la source');
     });
   }
   function verifierPorte(plan, entrees, erreurs) {
@@ -8096,7 +8216,8 @@
             // PR 4a — le test se déclenche sur la TABLE, jamais sur le plancher.
             erreurs.push('I57' + nom + 'un test par la réserve avec ' + ev.reserve + ' en réserve pour ' + (ev.viseeTable !== undefined ? ev.viseeTable : ev.visee) + ' visées (table)');
           }
-          if (x.consigne.etat !== 'test_propose') erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
+          // 17/12/2026 (Q22) — un débutant en Force qui a gardé 2 reps passe toute sa ligne au cran : la montée remplace le test (`parSeance`).
+          if (x.consigne.etat !== 'test_propose' && !(x.consigne.fondement || {}).parSeance) erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
         } else if (ev.effet === 'garde') {
           if (!(ev.reserve < ev.visee)) erreurs.push('I58' + nom + 'une montée retenue avec ' + ev.reserve + ' en réserve pour ' + ev.visee + ' visées');
           if (x.consigne.haut || ETATS_TEST_PLAN[x.consigne.etat] === true) erreurs.push('I58' + nom + 'une montée ouverte malgré une réserve sous la visée');
@@ -8223,6 +8344,18 @@
         }
         (x.planInitial || []).forEach(function (q, j) { if (q && q.role === 'haut') e('la ligne ' + j + ' est un test'); });
       }
+    });
+  }
+
+  // I321 (MOTEUR « Delta du 23/12/2026 — une séance se juge sur ce qui a été demandé ») — LA CHARGE QUI REDESCEND dit vrai : plus légère que celle d'où elle part, positive, celle de la ligne, jamais avec une recherche rouverte.
+  function verifierChargeQuiRedescend(plan, erreurs) {
+    ((plan && plan.exercices) || []).forEach(function (x, i) {
+      var k = x.consigne, f = k && k.fondement ? k.fondement : null, r = f ? f.recul : null;
+      if (!r || !k.ligne || k.allegee) return;
+      var nom = 'I321 — exercice ' + i + ' (' + x.slug + ') : ', de = nombre(r.depuis), vers = nombre(r.vers);
+      if (!(vers > 0) || !(vers < de)) erreurs.push(nom + 'un recul de ' + de + ' à ' + vers + ' kg ne redescend pas');
+      if (nombre(k.ligne.charge) !== vers) erreurs.push(nom + 'la ligne dit ' + k.ligne.charge + ' kg, le recul ' + vers + ' kg');
+      if (f.rouvert) erreurs.push(nom + 'un recul sur une recherche de charge rouverte');
     });
   }
 
@@ -8646,7 +8779,9 @@
       // D2 (26/11/2026) — le haut de la zone a borné le plancher (la visée est sous le niveau des séries d’avant) : la ligne montrée égale, la phrase GARDE (« Dernière série à N : tu restes à ») ;
       // sans ligne montrée, elle dit la baisse et nomme la dernière série (« Dernière série à N : ta cible passe à »).
       var nivAvantC = f.chuteDeFin ? nombre(f.chuteDeFin.niveauAvant) : null;
-      if (nivAvantC !== null && vise < nivAvantC && (cibleAv === null || cibleAv === vise)) {
+      // Un test manqué parle à la place du verbe (`phraseGrise`, « 24 kg × 5, pas encore dans ta zone ») : la chute n'est pas le sujet de la ligne grise.
+      var testParle = !!f.test && !(f.cranGros && f.cranGros.unEssai === true);
+      if (!testParle && nivAvantC !== null && vise < nivAvantC && (cibleAv === null || cibleAv === vise)) {
         var voulu = cibleAv === null ? /ta cible passe à /i : /tu restes à /i;
         var pt = norm(x.entete && x.entete.gris);
         if (pt && v && (v.verbe === 'garde_cible' || v.verbe === 'borne') && !voulu.test(pt)) erreurs.push(nom + 'la visée (' + vise + ') est bornée par le haut de la zone (niveau des séries d’avant ' + nivAvantC + ', cible d’avant ' + cibleAv + ') : la phrase devrait dire « ' + (cibleAv === null ? 'ta cible passe à' : 'tu restes à') + ' » : ' + pt);
@@ -8708,14 +8843,15 @@
       var t = x.tete;
       if (!t || typeof t !== 'object') { erreurs.push('I270' + nom + 'aucune tête calculée par le plan'); return; }
       var puissance = !!(plan.puissance && plan.puissance.slug === x.slug);
-      var tiers = puissance ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
+      var secu = !!x.securite, prise = puissance || secu;
+      var tiers = prise ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
       if (t.tiers !== tiers) erreurs.push('I270' + nom + 'le troisième élément de la tête est « ' + t.tiers + ' », il devrait être « ' + tiers + ' »');
       // 25/11/2026 — la ligne de puissance (65 ans et plus, `plan.puissance`) est dans la tête de son exercice : elle se compte, relue sur le plan et non sur `t.puissance`.
       if (t.puissance !== puissance) erreurs.push('I270' + nom + 'la ligne de puissance est ' + (t.puissance ? 'comptée' : 'non comptée') + ' dans la tête alors qu’elle ' + (puissance ? 'y est' : 'n’y est pas'));
-      var compte = ((en.jaune || []).length ? 1 : 0) + ((en.court || en.gris) ? 1 : 0) + (t.tiers ? 1 : 0) + (puissance ? 1 : 0);
+      var compte = ((en.jaune || []).length ? 1 : 0) + ((en.court || en.gris) ? 1 : 0) + (t.tiers ? 1 : 0) + (puissance ? 1 : 0) + (secu ? 1 : 0);
       if (compte > 3) erreurs.push('I270' + nom + 'la tête compte ' + compte + ' éléments');
-      if (puissance && en.compteur && !(x.pourquoi && x.pourquoi.compteur === en.compteur)) erreurs.push('I270' + nom + 'le compteur quitte la tête pour la ligne de puissance sans être au « Pourquoi ? » mot pour mot');
-      if (puissance && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête pour la ligne de puissance sans être au « Pourquoi ? »');
+      if (prise && en.compteur && !(x.pourquoi && x.pourquoi.compteur === en.compteur)) erreurs.push('I270' + nom + 'le compteur quitte la tête pour la ligne de puissance ou de sécurité sans être au « Pourquoi ? » mot pour mot');
+      if (prise && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête pour la ligne de puissance sans être au « Pourquoi ? »');
       if (en.compteur && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête sans être au « Pourquoi »');
       var phr = x.approchee && x.approchee.phrase ? x.approchee.phrase : null;
       if (phr) {
@@ -10801,6 +10937,7 @@
     rejouer: rejouer,
     verifierPlan: verifierPlan,
     verifierSeuilDeStagnation: verifierSeuilDeStagnation,
+    verifierChargeQuiRedescend: verifierChargeQuiRedescend, verifierReportDeZone: verifierReportDeZone,
     verifierCapacite: verifierCapacite,
     verifierNonLues: verifierNonLues,
     verifierCalisthenie: verifierCalisthenie,

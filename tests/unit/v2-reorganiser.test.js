@@ -268,6 +268,21 @@ describe('⚠️ le glissement ne part que de la poignée', () => {
     expect(vus).toEqual([['b', 'a', 'c']]);
   });
 
+  // Le navigateur retire la capture d'une rangée qu'on change de place : le relâcher arrive à l'élément SOUS le doigt, hors de la liste.
+  test('relâché au-dessus d’une barre hors de la liste, l’ordre de l’écran est rendu, une seule fois', () => {
+    const c = liste(['a', 'b', 'c']);
+    const barre = document.body.appendChild(document.createElement('div'));
+    const vus = [];
+    Rendu().brancherReorganisation(c, { surOrdre: (o) => vus.push(o) });
+    ev('pointerdown', c.children[0].querySelector('.poignee'), 0);
+    ev('pointermove', barre, HAUTEUR + 5);
+    ev('pointerup', barre, HAUTEUR + 5);
+    ev('pointerup', barre, HAUTEUR + 5);
+    expect(c.querySelector('.pris')).toBeNull();
+    expect(vus).toEqual([['b', 'a', 'c']]);
+    expect(vus[0]).toEqual(ordre(c));
+  });
+
   test('la rangée relâchée ne garde ni sa classe ni sa translation', () => {
     const c = liste(['a', 'b']);
     Rendu().brancherReorganisation(c, { surOrdre: () => {} });

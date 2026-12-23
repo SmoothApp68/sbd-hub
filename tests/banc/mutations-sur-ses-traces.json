@@ -2,8 +2,8 @@
  {
   "nom": "M-A-une-date-inventee-a-la-premiere-seance",
   "fichier": "v2/js/traces.js",
-  "ancien": "if (k < 1) return null;",
-  "nouveau": "if (k < 0) return null;",
+  "ancien": "if (k < 1 || seances[0]",
+  "nouveau": "if (k < 0 || seances[0]",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-sur-ses-traces.test.js"
@@ -24,6 +24,16 @@
   "fichier": "v2/js/traces.js",
   "ancien": "s.c = s.c === null ? null : Math.abs(s.c);",
   "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-sur-ses-traces.test.js"
+  ]
+ },
+ {
+  "nom": "M-le-jour-d-une-serie-legere-apres-des-lourdes",
+  "fichier": "v2/js/traces.js",
+  "ancien": "if (k < 1 || seances[0].series.some(function (s) { return auDessus(index, s, n); }))",
+  "nouveau": "if (k < 1)",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-sur-ses-traces.test.js"

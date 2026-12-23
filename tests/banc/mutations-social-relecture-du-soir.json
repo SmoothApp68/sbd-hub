@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "M-bloquer-dit-fait-sans-rien-poser",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!pose) throw new Error('blocage incomplet');",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-relecture-du-soir.test.js"
+  ]
+ },
+ {
+  "nom": "M-un-message-confirme-disparait",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (parti) grp.partis =",
+  "nouveau": "if (false) grp.partis =",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-relecture-du-soir.test.js"
+  ]
+ },
+ {
+  "nom": "M-une-lecture-en-retard-ecrase-la-derniere",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!generationValide(g) || rang < grp.derniere) return;",
+  "nouveau": "if (!generationValide(g)) return;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-relecture-du-soir.test.js"
+  ]
+ }
+]

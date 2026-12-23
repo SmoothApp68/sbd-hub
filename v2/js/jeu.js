@@ -39,8 +39,8 @@
   var COUT_NIVEAU = 3, NIVEAU_MAX_MUSCLE = 50, PLAFOND_MUSCLE = 7500;
 
   // §4 — l'XP et le niveau global.
-  // XP d'une médaille : or > argent > bronze. Avant la bascule du jeu (`DATE_BASCULE_DU_JEU`), toute médaille valait 20 : l'acquis reste.
-  var XP_RECORD = 20, XP_MEDAILLE = { or: 30, argent: 20, bronze: 8 }, XP_SEMAINE = 165, POIDS_XP = 0.5;
+  // XP d'une médaille : 30, toutes pareilles (23/12/2026). Avant la bascule du jeu (`DATE_BASCULE_DU_JEU`), elle valait 20 : l'acquis reste.
+  var XP_RECORD = 20, XP_MEDAILLE = 30, XP_SEMAINE = 165, POIDS_XP = 0.5;
   var XP_DU_PLAFOND = 40000;
   var NIVEAU_MAX = 100;
   var PLAFOND = ORDRE_DES_MUSCLES.length * PLAFOND_MUSCLE + POIDS_XP * XP_DU_PLAFOND;  // 87 500
@@ -187,7 +187,7 @@
     // Une médaille compte une fois, quel que soit le nombre de types battus (`Modele.medaillesDuJournal`, la lecture unique).
     Modele.medaillesDuJournal(entree.journal).forEach(function (m) {
       records += 1;
-      xp += Modele.avantLaBasculeDuJeu(m.battu_le) ? XP_RECORD : (XP_MEDAILLE[m.niveau] || XP_MEDAILLE.bronze);
+      xp += Modele.avantLaBasculeDuJeu(m.battu_le) ? XP_RECORD : XP_MEDAILLE;
     });
     return {
       valeurs: { seances: (entree.seances || []).length, serie: sem.actives, records: records,

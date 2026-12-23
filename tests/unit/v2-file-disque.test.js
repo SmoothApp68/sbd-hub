@@ -39,7 +39,7 @@ function bac(ecrireAttente) {
     texteErreur: (e) => String(e && e.message),
     rendreEtatSync: () => { journal.etats++; },
     vidanger: () => { journal.vidanges++; },
-    suppressionDifferee: null, solderSuppression: () => Promise.resolve(),
+    reposNatif: { relire: () => {} }, suppressionDifferee: null, solderSuppression: () => Promise.resolve(),
     semerSeance: () => {}, demanderPersistance: () => {}, seance: { id: 's1' }
   };
   vm.createContext(ctx);

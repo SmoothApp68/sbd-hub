@@ -45,12 +45,10 @@
   // Un texte : des morceaux, `[texte, gras]`.
   function g(t) { return [t, true]; }
 
-  // « 12 ors gagnés, 7 encore en titre au 31 décembre. » : le fait, jamais un bravo. `ors` : `faits.orsDeLaPeriode`, lu tel quel.
-  function phraseDesOrs(ors) {
-    if (!ors || !ors.gagnes) return null;
-    var gagnes = g(ors.gagnes + (ors.gagnes > 1 ? ' ors gagnés' : ' or gagné'));
-    if (!ors.enTitre) return [gagnes, '.'];   // jamais un fait à zéro
-    return [gagnes, ', ', g(ors.enTitre + ' encore en titre'), ' au ' + jourTexte(ors.jusqua) + '.'];
+  // « 116 médailles, sur 41 exercices. » : le fait, jamais un bravo. `md` : `faits.medaillesDeLAnnee`, lu tel quel.
+  function phraseDesMedailles(md) {
+    if (!md || !md.total) return null;
+    return [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')), ', sur ', g(md.exercices + (md.exercices > 1 ? ' exercices' : ' exercice')), '.'];
   }
 
   // ── Les écrans (pur) ─────────────────────────────────────────────────────
@@ -129,15 +127,14 @@
       return out;
     }
     var recs = vue.records || [], nRec = recs.length, tete = b.tete;
-    // Les records : le total par niveau (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici).
-    // UNE liste, lue par l'écran et par la plaque : une ligne par exercice, l'or d'abord (sans médailles, les records tels quels).
+    // Les records (`vue.medailles`, `faits.medaillesDeLaListe` — rien n'est recompté ici).
+    // UNE liste, lue par l'écran et par la plaque : une ligne par exercice (sans médailles, les records tels quels).
     var md = vue.medailles || null, rangees = md ? md.parExercice : recs;
     if (nRec) {
       var reste = nRec - 3;
       out.push({ cle: 'records', d: 8400, lab: 'Tes records ' + (/^[aeiouéè]/i.test(p.nom) ? 'd’' : 'de ') + p.nom,
-                 lignes: rangees.slice(0, 3).map(function (r) { return { n: r.nom, v: r.mesure }; }),
-                 txt: md ? [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')),
-                            ' : ' + md.or.length + ' or, ' + md.argent.length + ' argent, ' + md.bronze.length + ' bronze.']
+                 lignes: rangees.slice(0, 3).map(function (r) { return { n: r.nom + ' · ' + M().nomsDesTypes(r.types), v: r.mesure }; }),
+                 txt: md ? [g(md.total + (md.total > 1 ? ' médailles' : ' médaille')), '.']
                          : reste > 0 ? ['Et ', g(reste + (reste > 1 ? ' autres' : ' autre')), '.'] : null,
                  bouton: { action: 'records', texte: 'Tous les records du mois' } });
     }
@@ -322,9 +319,9 @@
                    return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: M().nomDeBarre(l.slug, 'court', true) || l.nom };
                  }) : null });
     }
-    // Les ors : gagnés dans l'année, et ceux qui sont encore en titre à la fin (`faits.orsDeLaPeriode`).
-    var orsA = phraseDesOrs(vue.ors);
-    if (orsA) out.push({ cle: 'ors', d: 7000, lab: 'Tes ors', txt: orsA });
+    // Les médailles de l'année (`faits.medaillesDeLAnnee`).
+    var medA = phraseDesMedailles(vue.medaillesAnnee);
+    if (medA) out.push({ cle: 'medailles', d: 7000, lab: 'Tes médailles', txt: medA });
     // Ce qui a le plus avancé.
     var ava = ecranAvance(b);
     if (ava) out.push(ava);
@@ -368,20 +365,9 @@
   // plaque — chacun `{ cle, donnees, image }` : `donnees` (`ecran.donnees`) est ce que le document-écran lit, TOUT FAIT (aucun chiffre ni mot
   // n'est calculé dans un écran 3D) ; `image` est l'écran de la photo (`dessiner`, 1080 × 1920). Un écran sans donnée suffisante n'apparaît pas ;
   // moins de 3 écrans de contenu : la plaque seule. Les sources : `vue.bilan` (`faits.bilanDePeriode`), `vue.medaillesAnnee`
-  // (`faits.medaillesDeLAnnee`, la règle des médailles de #849), `vue.salleAvance` et `vue.salleCharge` (`faits.salleDeLaScene`), `vue.ors`.
-  var LIBELLES_DE_NIVEAU = ['Or', 'Argent', 'Bronze'];
-  // La légende ne dit que les niveaux gagnés, et l'or avec les mots de ce qui l'a donné (`md.orsDe` : une charge, un résultat sans charge, ou les deux).
-  var MOTS_DE_L_OR = { charge: 'la charge la plus lourde que tu aies faite sur l’exercice', sansCharge: 'ton meilleur résultat sur l’exercice',
-    deux: 'ta charge la plus lourde, ou ton meilleur résultat sans charge, sur l’exercice' };
-  function legendeDesMedailles(md) {
-    var de = md.orsDe || {}, or = de.sansCharge ? (de.charge ? 'deux' : 'sansCharge') : 'charge';
-    return LEGENDE_DES_MEDAILLES.filter(function (l) { return md.niveaux[l[2]] > 0; })
-      .map(function (l) { return l[2] === 'or' ? [l[0], MOTS_DE_L_OR[or], l[2]] : l; });
-  }
-  var LEGENDE_DES_MEDAILLES = [
-    ['Or', null, 'or'],
-    ['Argent', 'un poids jamais soulevé, ou 3 reps de plus d’un coup', 'argent'],
-    ['Bronze', '1 ou 2 reps de plus à un poids déjà fait', 'bronze']];
+  // (`faits.medaillesDeLAnnee`, la règle de la séance), `vue.salleAvance` et `vue.salleCharge` (`faits.salleDeLaScene`).
+  // La légende dit la règle, la même pour tous.
+  var LEGENDE_DES_MEDAILLES = 'Une médaille : tu n’avais jamais fait ça sur l’exercice.';
   // « Développé couché (barre) » → « DC », « Soulevé de terre » → « SDT » : l'écusson d'une médaille (les initiales, trois au plus).
   function codeDeLExercice(nom) {
     var mots = sansParentheses(nom).split(/[\s’'-]+/).filter(function (m) { return !!m; });
@@ -449,23 +435,22 @@
         { lab: 'Ce qui a le plus avancé', titre: sansParentheses(ch.nom),
           txt: ['À ' + M().repsTexte(ch.reps) + ', tu es passé de ', g(M().nombreTexte(ch.de) + ' à ' + kg(ch.a)), '.'] }));
     }
-    // médailles : le total, les niveaux, les trois du premier plan, la légende de la règle ; les ors gagnés (`faits.orsDeLaPeriode`).
+    // médailles : le total, les trois du premier plan, la légende de la règle, le nombre d'exercices.
     var md = vue.medaillesAnnee || null;
     if (md && md.total > 0) {
-      var phr = phraseDesOrs(vue.ors || md.ors);
+      var phr = phraseDesMedailles(md);
       var premier = (md.medailles || []).map(function (x) {
-        var n = M().nomParle(x.exercice), libelle = LIBELLES_DE_NIVEAU[M().NIVEAUX_DES_MEDAILLES.indexOf(x.niveau)];
-        return { niveau: x.niveau, niveauLibelle: libelle, code: codeDeLExercice(x.exercice), nom: M().majuscule(n.toLowerCase()),
+        var n = M().nomParle(x.exercice);
+        return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes(x.types.slice(0, 1)), nom: M().majuscule(n.toLowerCase()),
                  mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }), jour: M().jourDit(x.jour) };
       });
-      // Gauche, centre, droite : argent · or · bronze (l'or au centre) ; un niveau absent laisse la place aux autres.
-      var rang = { argent: 0, or: 1, bronze: 2 };
-      premier.sort(function (a, c) { return rang[a.niveau] - rang[c.niveau]; });
-      out.contenu.push(de('medailles', { total: md.total, niveaux: md.niveaux, premier: premier, legende: legendeDesMedailles(md),
-        libellesNiveaux: LIBELLES_DE_NIVEAU, ors: phr ? texteDe(phr) : '', lab: 'Tes médailles de ' + an },
+      // Le plus gros gain au centre, les deux autres de chaque côté.
+      if (premier.length === 3) premier = [premier[1], premier[0], premier[2]];
+      out.contenu.push(de('medailles', { total: md.total, premier: premier, legende: LEGENDE_DES_MEDAILLES,
+        fait: texteDe(phr), lab: 'Tes médailles de ' + an },
         { lab: 'Tes médailles de ' + an, chiffre: { v: md.total },
-          lignes: premier.map(function (x) { return { n: x.nom + ' · ' + x.niveauLibelle, v: x.mesure + ', ' + x.jour }; }),
-          txt: phr || null }));
+          lignes: premier.map(function (x) { return { n: x.nom + ' · ' + x.type, v: x.mesure + ', ' + x.jour }; }),
+          txt: phr }));
     }
     // charge : le premier exercice de l'ordre de la période qui a progressé (barre, machine, poids du corps).
     var cg = b.charge;

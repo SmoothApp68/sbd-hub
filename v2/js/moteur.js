@@ -1809,7 +1809,9 @@
   // séance après plus d'un an (`repriseDouceEnCours`, Q64). Ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis), aucun pourcentage. `null` sans coupure.
   var MOTS_DE_LA_REPRISE = { tete: 'On repart en douceur ?', oui: 'Oui', non: 'Non, comme d’habitude',
     depart: 'Aux exercices avec une charge, je pars plus léger qu’avant.',
-    marche: 'Quand tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant.',
+    // Jusqu'où : la carte ne le promet pas (sous la zone, le but est la charge du bas de la zone, pas « ta charge d'avant ») ; le « Pourquoi » de
+    // chaque exercice le dit, là où il se calcule (`pourquoiDuRetour`, `fondement.retrouve.depuis`).
+    marche: 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.',
     niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.' };
   function invitationDeReprise(coupure) {
     if (!coupure) return null;
@@ -5480,6 +5482,7 @@
   // raccourcit aucun repos (étapes 4 et 5) ; on ne retire que des séries, puis une isolation redondante. Même fonction, aucune seconde règle.
   // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
   // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
+  // `options.separation(a, b)` (facultatif, `Generateur.separationsDesPaires`) : vraie pour une paire que la personne a séparée ; l'étape 4 ne la groupe jamais.
   // `options.parSerie` (23/12/2026) : la MÊME durée que celle que l'écran vient de dire (`tempsParSerie`) ; sans elle, « tenir en 60 min » durait 72 vraies minutes.
   function raccourcirRoutine(structure, cibleMin, exemptes, options) {
     var sansRepos = !!(options && options.sansRepos), parSerie = (options && options.parSerie) || null;
@@ -5554,6 +5557,7 @@
         if (!isolationLibre(x) || !isolationLibre(y)) continue;
         if (x.groupe !== null || y.groupe !== null || x.repos === null || x.repos === undefined) continue;
         if (x.prim.some(function (m) { return y.prim.indexOf(m) >= 0; })) continue;
+        if (options && typeof options.separation === 'function' && options.separation(x.slug, y.slug)) continue;   // séparée par la personne
         var g = x.tr * (x.repos - DUREE_PAR_DEFAUT.reposSuperset);
         if (g > gain) { paire = a; gain = g; }
       }
@@ -5816,6 +5820,13 @@
     });
     var tient = !!(resultat && resultat.tient);
     var court = resultat ? resultat.duree_s : 0;
+    // 23/12/2026 (SEQ-4) — RIEN NE PART (tout ce qui reste est protégé : une priorité, la semaine d'un muscle, une série de test) : la carte le
+    // dit, sans liste vide ni bouton « Raccourcir ». `rien` est lu par les deux portes (« J'ai peu de temps », le temps restant en séance).
+    if (!lignes.length) {
+      return { tient: tient, rien: true, titre: 'Je n’ai rien à retirer', lignes: [],
+               phrase: 'Au plus court : ' + minutesFr(court) + ' (estimation).',
+               semaine: semaine || null, oui: null, non: 'Garder la séance' };
+    }
     return {
       tient: tient,
       titre: tient ? 'Pour tenir en ' + Modele().dureeEnMinutes(cibleMin, regle('cible')) + ' (estimation)'
@@ -13042,7 +13053,9 @@
     });
     var r = { mode: mode, n: n, faites: k, plancher: o.plancher, equipement: o.equipement || null, plafond: plafondDuCalage(prudence), unCran: prudence.unCran, prudence: null,
               recherche: 'large', saut: CALAGE_SAUT_RECHERCHE,
-              habituelle: hab, suivante: null, rangLue: null, question: false, plusLourdeReussie: null, approcheRestante: chauffeProchaine };
+              habituelle: hab, suivante: null, rangLue: null, question: false, plusLourdeReussie: null, approcheRestante: chauffeProchaine,
+              // Les lignes de chauffe de l'exercice ; non données : celles déjà faites, et celle qui vient.
+              chauffes: nombre(o.chauffes) !== null ? nombre(o.chauffes) : faites.length - travaillees.length + (chauffeProchaine ? 1 : 0) };
     var reussies = travaillees.filter(function (s) { return nombre(s.reps) !== null && nombre(s.reps) >= n; });
     var lourde = reussies.reduce(function (m, s) { return Math.max(m, nombre(s.charge)); }, 0);
     r.plusLourdeReussie = lourde > 0 ? lourde : null;
@@ -13144,6 +13157,12 @@
     return r;
   }
 
+  // « Une série de chauffe de 5 », « Trois séries de chauffe de 5, en montant » : le nombre est celui des lignes à l'écran, jamais un nombre écrit d'avance.
+  function phraseDesApproches(n) {
+    var mot = Modele().enLettres(Math.max(1, nombre(n) || 1), 'f');
+    return mot.charAt(0).toUpperCase() + mot.slice(1) + (n > 1 ? ' séries' : ' série') + ' de chauffe de ' + CALAGE_REPS_APPROCHE + (n > 1 ? ', en montant' : '');
+  }
+
   // Les mots du calage (VOIX-DU-COACH : un fait, « tu », jamais un bravo). Aucun nombre de séries : la proposition suit ta réserve.
   function libellesCalage(c) {
     if (!c) return null;
@@ -13157,7 +13176,7 @@
     var fin = c.fini && c.fini.charge !== null && c.fini.reps !== null ? c.fini : null;
     // 26/11/2026 — « approches » ne se dit que s'il en reste une à faire (`approcheRestante`) ; sinon la phrase est celle de la charge déclarée.
     var consigne = c.mode === 'approches' && c.approcheRestante
-      ? 'Deux séries de chauffe de ' + CALAGE_REPS_APPROCHE + ', en montant ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.'
+      ? phraseDesApproches(c.chauffes) + ' ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.'
       : 'Après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';
     var s = c.suivante, pourquoi = null;
     if (s) {

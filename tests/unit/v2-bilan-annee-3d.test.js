@@ -18,18 +18,17 @@ const ZONES = [['jambes', 'Jambes', 36], ['poitrine', 'Pectoraux', 19], ['dos', 
   .map(([cle, libelle, pct]) => ({ cle, libelle, pct }));
 const OBJET = { cle: 'avion', n: 14, masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', legende: 'un Boeing 747 à vide ≈ 180 t', phrase: '≈ 14 Boeing 747' };
 const SALLE = { kind: 'barre', barre: 20, disques: [20, 10, 5, 2.5, 1.25] };
-const MEDAILLES = { total: 412, niveaux: { or: 57, argent: 60, bronze: 125 }, ors: { gagnes: 57, enTitre: 40, jusqua: '2026-12-11' }, medailles: [
-  { niveau: 'bronze', exercice: 'Soulevé de Terre (Barre)', charge: 165, reps: 6, jour: '2026-11-13' },
-  { niveau: 'or', exercice: 'Squat Pause (Barre)', charge: 102.5, reps: 6, jour: '2026-11-27' },
-  { niveau: 'argent', exercice: 'Développé Couché (Barre)', charge: 115, reps: 8, jour: '2026-11-17' }] };
+const MEDAILLES = { total: 412, exercices: 41, medailles: [
+  { types: [{ cle: 'lourde' }, { cle: 'force' }], exercice: 'Squat Pause (Barre)', charge: 102.5, reps: 6, jour: '2026-11-27' },
+  { types: [{ cle: 'serie' }], exercice: 'Développé Couché (Barre)', charge: 115, reps: 8, jour: '2026-11-17' },
+  { types: [{ cle: 'reps' }], exercice: 'Soulevé de Terre (Barre)', charge: 165, reps: 6, jour: '2026-11-13' }] };
 function vue(sur) {
   const bilan = { vide: false, periode: { type: 'annee', cle: '2026', libelle: '2026', debut: '2026-01-01', fin: '2026-12-31' },
     tonnes: { kg: 2595000, objet: OBJET }, tete: { mode: 'tonnes', kg: 2595000, objet: OBJET, nonComptees: 0 }, zones: ZONES,
     reps: { reps: 0, series: 0 }, barres: { charge: {} },
     avance: { choisi: { slug: 'developpe_militaire_barre', nom: 'Développé Militaire (Barre)', de: 47.5, a: 57.5, reps: 8, jourDe: '2025-09-07', jourA: '2026-10-15' } },
     charge: { slug: 'squat_barre', nom: 'Squat (Barre)', variante: 'barre', kg: 145, reps: null, avant: 140, vie: true } };
-  return Object.assign({ trois_d: true, aujourdhui: '2026-12-11', qui: 'aurel_br', bilan, medaillesAnnee: MEDAILLES, salleAvance: SALLE, salleCharge: SALLE,
-    ors: { gagnes: 57, enTitre: 40, jusqua: '2026-12-11' } }, sur || {});
+  return Object.assign({ trois_d: true, aujourdhui: '2026-12-11', qui: 'aurel_br', bilan, medaillesAnnee: MEDAILLES, salleAvance: SALLE, salleCharge: SALLE }, sur || {});
 }
 const cles = (l) => l.map((x) => x.cle);
 
@@ -88,15 +87,13 @@ describe('ce que chaque écran lit (`ecran.donnees`)', () => {
     expect(par(vue({ salleAvance: { kind: null } })).avance.donnees.kind).toBeNull();
     expect(par(vue({ salleAvance: null })).avance.donnees.kind).toBeNull();
   });
-  test('médailles : le total, les niveaux, les ors, les trois du premier plan (argent · or · bronze), la légende de la règle', () => {
+  test('médailles : le total, les trois du premier plan (la plus grosse au centre) avec leur type, UNE légende', () => {
     const d = par(vue()).medailles.donnees;
-    expect(d.total).toBe(412);
-    expect(d.niveaux).toEqual({ or: 57, argent: 60, bronze: 125 });
-    expect(d.premier.map((x) => [x.niveau, x.code, x.mesure, x.niveauLibelle])).toEqual([
-      ['argent', 'DC', '115 kg × 8', 'Argent'], ['or', 'SP', '102,5 kg × 6', 'Or'], ['bronze', 'SDT', '165 kg × 6', 'Bronze']]);
-    expect(d.ors.replace(/\s/g, ' ')).toBe('57 ors gagnés, 40 encore en titre au 11 décembre.');
-    expect(d.legende.map((l) => l[1])).toEqual([
-      'la charge la plus lourde que tu aies faite sur l’exercice', 'un poids jamais soulevé, ou 3 reps de plus d’un coup', '1 ou 2 reps de plus à un poids déjà fait']);
+    expect([d.total, d.fait.replace(/\s/g, ' ')]).toEqual([412, '412 médailles, sur 41 exercices.']);
+    expect(d.premier.map((x) => [x.type, x.code, x.mesure.replace(/\s/g, ' ')])).toEqual([
+      ['Meilleure série', 'DC', '115 kg × 8'], ['Charge la plus lourde', 'SP', '102,5 kg × 6'], ['Plus de reps', 'SDT', '165 kg × 6']]);
+    expect(d.legende).toBe('Une médaille : tu n’avais jamais fait ça sur l’exercice.');
+    expect([d.niveaux, d.ors]).toEqual([undefined, undefined]);
   });
   test('charge : barre (140 → 145, « La plus lourde de ta vie. » seulement si c’est vrai), poids du corps (enchaînement)', () => {
     const d = par(vue()).charge.donnees;

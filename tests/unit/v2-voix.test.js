@@ -528,9 +528,9 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     const seanceDe = (se) => ({ debut: se.debut, series: se.series.map(serieDe) });
     const medaille = (historique, se, i, source) => {
       const x = se.series[i];
-      const r = Modele.recordsBattus(historique, se, i, { equipement: x._equip, corps: x._equip === 'aucun' }).records;
-      const p = Modele.phraseDeRecord(r, 'squat', se.debut);
-      if (p) noter('record', source, p, r.map((q) => q.ancien_le).filter(Boolean), se.debut);
+      const r = Modele.recordsBattus(historique, se, i, { equipement: x._equip, corps: x._equip === 'aucun' });
+      const p = Modele.phraseDeRecord(r.records, 'squat', se.debut, null, r.types);
+      if (p) noter('record', source, p, r.records.concat(r.types).map((q) => q.ancien_le).filter(Boolean), se.debut);
     };
     const toutes = RC.rejeu.seances.map(seanceDe);
     const parDebut = {};
@@ -676,7 +676,8 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // un record à 10 reps sans précédent) + celle d'avant-hier.
     // 12/12/2026 — plus de médaille de volume de séance (la règle validée se lit sur tout l'historique) :
     // le fichier de cas est régénéré, 7 → 5 et 13 → 11.
-    expect(parFamille.record).toBe((5 * 2) + (11 * 2 - 1) + 2);
+    // 23/12/2026 — une seule médaille : 3 au rejeu, 10 dans les cas (une machine se compare à toute la vie), chacune en deux lignes.
+    expect(parFamille.record).toBe((3 * 2) + (10 * 2) + 2);
     expect(vues.filter((v) => v.famille === 'record' && /^Avant : 5 reps, mardi\.$/.test(v.phrase)).length).toBe(1);
     // 120 (D1) — plus aucune médaille ne dit le 1RM estimé.
     expect(vues.filter((v) => v.famille === 'record' && /1RM/.test(v.phrase)).length).toBe(0);

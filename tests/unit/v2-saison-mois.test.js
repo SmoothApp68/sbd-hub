@@ -207,9 +207,9 @@ describe('124 — les paris du mois : plus de fil de période (app.js)', () => {
 });
 
 // 136 (audit du 16/10/2026, F5) — UN SEUL PÉRIMÈTRE DE RECORD. La presse du bilan : 200 × 8 en 2024, 180 × 8 en 11/2025,
-// 190 × 8 le 10/09/2026. Une machine : la médaille compare aux 12 mois avant la série (180) et salue 190 ; la saison
-// lisait toute la vie (200) et taisait le record. Elles lisent maintenant la même fenêtre, par la même fonction.
-describe('136 — F5 : le bilan et la médaille, un seul périmètre de record', () => {
+// 190 × 8 le 10/09/2026. Depuis le 23/12/2026 (une seule médaille), une médaille se compare à TOUTE LA VIE : 190 sous 200 n'en est pas une.
+// Le bilan garde les 12 mois d'une machine pour « ce qui a avancé » : 190, au-dessus de 180. Deux questions, deux périmètres dits.
+describe('136 — F5 : une machine, la médaille sur toute la vie, le bilan sur ses 12 mois', () => {
   const Modele = require('../../v2/js/modele.js');
   const PRESSE = { slug: 'presse_a_cuisses', nom: 'Presse à cuisses', equipement: 'machine', mesure: 'charge_reps',
     muscles_primaires: ['quadriceps'], muscles_secondaires: [] };
@@ -221,14 +221,14 @@ describe('136 — F5 : le bilan et la médaille, un seul périmètre de record',
   const b = Bilans.bilanDeLaPeriode({ periode: automne, aujourdhui: '2026-09-30', seances: toutes, exercices: CAT.concat([PRESSE]),
     pesees: [], paris: [], salle: { jours: 0, minutes: 0 } });
   const medaille = Modele.recordsBattus(toutes.slice(0, 2).map((s) => ({ debut: s.jour, series: s.series })),
-    { debut: s26.jour, series: s26.series }, 0, Modele.optionsDeRecord(PRESSE)).records.filter((r) => r.type === 'charge_max')[0];
+    { debut: s26.jour, series: s26.series }, 0, Modele.optionsDeRecord(PRESSE)).records;
 
-  test('DISCRIMINANT — la médaille du 10/09/2026 salue 190, contre 180 (11/2025) : 2024 est hors de sa fenêtre', () => {
-    expect(medaille).toMatchObject({ valeur: 190, ancien: 180 });
+  test('DISCRIMINANT — 190 le 10/09/2026 : pas de médaille, 200 a été fait en 2024', () => {
+    expect(medaille).toEqual([]);
   });
-  test('DISCRIMINANT — le bilan dit le MÊME record : 190 kg, au-dessus de 180 (pas de 200, hors de la fenêtre)', () => {
+  test('DISCRIMINANT — le bilan dit 190 kg, au-dessus de 180 (200 est hors de ses 12 mois)', () => {
     expect(b.records.filter((r) => r.slug === 'presse_a_cuisses').map((r) => [r.charge, r.avant, r.jour]))
-      .toEqual([[medaille.valeur, medaille.ancien, '2026-09-10']]);
+      .toEqual([[190, 180, '2026-09-10']]);
   });
   test('une barre garde toute la vie : un squat à 200 en 2024 tait un 190 de septembre', () => {
     const sq = [seance('2024-03-14', [['squat_barre', 200, 3]]), seance('2025-11-13', [['squat_barre', 180, 3]]),

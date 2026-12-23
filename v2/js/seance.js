@@ -1097,6 +1097,30 @@
     });
   }
 
+  // QUI A POSÉ LES CHAUFFES D'UN EXERCICE : le dernier geste fait foi. Rend le geste du coach (`chauffes_auto` : d'office ; `chauffes_ajoutees` : sur
+  // « Ajouter » ou « + Chauffe »), ou `null` (la personne, sa routine, ou « Annuler »). UNE lecture, pour le plan et pour « Remplacer ».
+  function gesteDesChauffes(gestes, slug) {
+    var pose = null;
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (!g || g.slug !== slug) return;
+      if (g.geste === 'chauffes_auto' || g.geste === 'chauffes_ajoutees') pose = g;
+      else if (g.geste === 'chauffes_annulees') pose = null;
+    });
+    return pose;
+  }
+  // 23/12/2026 — les chauffes du coach qui restent à faire sur cet exercice, et dont le nombre est toujours le sien : `{ geste, programme }`, ou `null`. Une ligne ajoutée par « + Chauffe » rend le nombre à la personne : rien n'est recalculé.
+  function chauffesPoseesParLeCoach(seance, iExo) {
+    var exo = ((seance && seance.exercices) || [])[iExo];
+    var pose = exo && seance.statut !== TERMINEE ? gesteDesChauffes(seance.gestes, exo.exercise_slug) : null;
+    if (!pose) return null;
+    var restantes = (exo.series || []).filter(function (s) { return s && typeDe(s) === 'echauffement' && s.test_pose !== true && !partEnBase(s); });
+    var enPlus = (seance.gestes || []).some(function (g) {
+      return g && g.geste === 'chauffe_plus' && g.slug === exo.exercise_slug && restantes.some(function (s) { return s.id === g.serie; });
+    });
+    if (!restantes.length || enPlus) return null;
+    return { geste: pose.geste, programme: pose.programme === true };
+  }
+
   // ── Remplacer (§5.2) ────────────────────────────────────────────────────
   //
   // « Remplacer est un ajouter suivi d'un sauter, en gardant la position. »
@@ -1121,14 +1145,21 @@
   // sur une presse), pas les reps visées (la routine les prescrivait pour
   // l'ancien mouvement), pas `routine_exercise_id` : ce n'est plus cette ligne
   // de routine.
+  // 23/12/2026 — et pas les chauffes que le COACH a posées (`chauffesPoseesParLeCoach`) : elles étaient calculées pour l'ancien mouvement (trois
+  // à la barre, une à la machine). L'app pose celles du remplaçant (`chauffesDuRemplacant`). Celles de la personne ou de sa routine passent.
   function remplacerExercice(seance, iExo, slug, idSerie, zonePlan, repsVisees) {
     var ancien = (seance.exercices || [])[iExo];
     if (!ancien || !slug) return seance;
     var faites = (ancien.series || []).filter(function (s) { return partEnBase(s); });
-    var restantes = (ancien.series || []).filter(function (s) { return !partEnBase(s); });
+    var duCoach = chauffesPoseesParLeCoach(seance, iExo) !== null;
+    var restantes = (ancien.series || []).filter(function (s) { return !partEnBase(s) && !(duCoach && typeDe(s) === 'echauffement'); });
     var neuf = {
       exercise_slug: slug,
       routine_exercise_id: null,
+      // 23/12/2026 (SEQ-5) — LA LIGNE DE ROUTINE DONT IL TIENT LA PLACE, quand l'ancien disparaît (rien de fait) : ce n'est plus cette ligne
+      // (note, reps visées : `routine_exercise_id` reste vide), mais c'est SA place. Un remplaçant remplacé la transmet (A, puis B, puis C).
+      // Lu par la coupe seulement (`appliquerLeRaccourci`) : un remplaçant retiré par « Je manque de temps » ne fait pas retirer la ligne.
+      place_de: faites.length ? null : ligneTenue(ancien),
       // 15/12/2026 — la zone que le MOTEUR pose au remplaçant (`Moteur.zoneDuRemplacant`) ; absente : Automatique, comme avant.
       zone_plan: zoneDePlanValide(zonePlan),
       repos_cible_s: ancien.repos_cible_s === undefined ? null : ancien.repos_cible_s,
@@ -1154,6 +1185,12 @@
       exos[iExo] = neuf;
     }
     return normaliserGroupes(avecExercices(seance, exos));
+  }
+  // La ligne de routine qu'un exercice de la séance occupe : la sienne, sinon celle dont il tient la place (`place_de`) ; `null` : hors routine.
+  function ligneTenue(exo) {
+    var id = exo ? exo.routine_exercise_id : null;
+    if (id !== null && id !== undefined) return id;
+    return exo && exo.place_de !== null && exo.place_de !== undefined ? exo.place_de : null;
   }
 
   // ── 16/11/2026 — ESSAYER LA MARCHE (MOTEUR §9.17 bis, delta du 16/11/2026 ; I220 à I223) ─────────────────────────
@@ -1231,7 +1268,10 @@
     if (!m || !m.essai_marche || (m.series || []).some(function (q) { return partEnBase(q); })) return seance;
     var origine = racine.THModele.copieProfonde(m.essai_marche.origine);
     if (!origine) return seance;
+    // SEQ-8 — le superset est celui d'AUJOURD'HUI (la marche ou le départ resté) : dégroupé ou renuméroté depuis l'essai, l'ancien
+    // numéro recollait le départ à un autre superset.
     var iD = departResteDe(seance, iM);
+    origine.groupe_superset = exos[iD >= 0 ? iD : iM].groupe_superset;
     var vides = (origine.series || []).filter(function (q) { return !partEnBase(q); });
     if (iD >= 0) {
       // Le départ reprend ses lignes vides à SA place ; la marche s'en va, où qu'elle soit.
@@ -2311,42 +2351,68 @@
     if (!serie || partEnBase(serie)) return false;
     return !tapes.some(function (c) { var v = serie[c]; return v !== null && v !== undefined && v !== ''; });
   }
-  function resteAFaire(seance) {
+  // 23/12/2026 (SEQ-2) — UNE CHAUFFE PAS COCHÉE D'UN EXERCICE ENTAMÉ N'EST PLUS À FAIRE : on ne s'échauffe pas après le travail. « Entamé » se lit
+  // dans l'exercice : une série placée après elle est déjà faite. La ligne reste à l'écran, la coupe ne la touche pas ; elle ne compte plus.
+  function chauffePassee(series, j) {
+    if (racine.THModele.typeDe(series[j]) !== 'echauffement') return false;
+    for (var k = j + 1; k < series.length; k++) if (partEnBase(series[k])) return true;
+    return false;
+  }
+  // Les séries à faire de chaque exercice, telles que la séance les porte, à leur place.
+  function lignesAFaire(seance) {
     var tapes = colonnesDeMesure();
-    return {
-      exercices: ((seance && seance.exercices) || []).map(function (e, i) {
-        return { id: i, exercise_slug: e.exercise_slug, repos_cible_s: e.repos_cible_s === undefined ? null : e.repos_cible_s,
-                 groupe_superset: e.groupe_superset === undefined ? null : e.groupe_superset,
-                 series: (e.series || []).filter(function (q) { return estAFaire(q, tapes); }) };
-      })
-    };
+    return ((seance && seance.exercices) || []).map(function (e) {
+      var series = e.series || [];
+      return series.filter(function (q, j) { return estAFaire(q, tapes) && !chauffePassee(series, j); });
+    });
+  }
+  // 23/12/2026 (SEQ-1, SEQ-3) — `series` est au VOCABULAIRE DES ROUTINES, par la table des routines (`THRoutines.enSaisie`, jamais une seconde) :
+  // une ligne de séance porte sa durée visée sous le nom de la base (`duree_cible_s`), que la structure ne lit pas (un tapis de 20 min valait 0),
+  // et une série de test, qui n'est pas un type de routine, y compte comme une série de travail (son temps est dû). `lignes` : les mêmes séries,
+  // telles que la séance les porte, au même rang (ce que `appliquerLeRaccourci` retire ou garde). `exemptes` : les exercices dont une série de
+  // test reste à faire ; la coupe ne les touche pas (`Moteur.raccourcirRoutine`, son troisième argument), une mesure ne part jamais sans un mot.
+  function resteAFaire(seance) {
+    var M = racine.THModele, enSaisie = racine.THRoutines.enSaisie, exemptes = [];
+    var exercices = lignesAFaire(seance).map(function (lignes, i) {
+      var e = seance.exercices[i];
+      if (lignes.some(function (q) { return M.estTest(q); }) && exemptes.indexOf(e.exercise_slug) < 0) exemptes.push(e.exercise_slug);
+      return { id: i, exercise_slug: e.exercise_slug, repos_cible_s: e.repos_cible_s === undefined ? null : e.repos_cible_s,
+               groupe_superset: e.groupe_superset === undefined ? null : e.groupe_superset,
+               series: lignes.map(enSaisie), lignes: lignes };
+    });
+    return { exercices: exercices, exemptes: exemptes };
   }
   // Applique le résultat d'un raccourci (`applique` = `Moteur.appliquerRaccourci(resteAFaire(seance), resultat)`) à la SÉANCE : seules des séries « à
   // faire » partent (jamais une série faite, validée ou remplie), un exercice sans plus aucune série s'en va, un superset ou un repos raccourci
   // s'écrit sur la ligne. La séance reçue n'est jamais modifiée.
+  // 23/12/2026 (SEQ-4) — RIEN NE PART, RIEN NE S'ÉCRIT : la séance est rendue telle quelle, sans geste `raccourci`.
   function appliquerLeRaccourci(seance, reste, applique) {
-    var gardes = {};
+    var gardes = {}, touche = false;
     ((applique && applique.routine && applique.routine.exercices) || []).forEach(function (x) { gardes[x.id] = x; });
     var exos = (seance.exercices || []).map(function (e, i) {
       var r = reste.exercices[i];
       if (!r || !r.series.length) return e;                       // rien à faire ici : l'exercice reste tel quel
       var x = gardes[i];
-      var reste_ = x ? x.series : [];                              // retiré : aucune série à faire ne reste
+      // Ce que la coupe garde, redit en séries de la séance (même rang que dans `r.series`). Retiré : aucune série à faire ne reste.
+      var gardees = (x ? x.series : []).map(function (q) { return r.lignes[r.series.indexOf(q)]; });
       var exo = copie(e);
-      exo.series = (e.series || []).filter(function (q) { return r.series.indexOf(q) < 0 || reste_.indexOf(q) >= 0; });
+      exo.series = (e.series || []).filter(function (q) { return r.lignes.indexOf(q) < 0 || gardees.indexOf(q) >= 0; });
+      if (exo.series.length !== (e.series || []).length) touche = true;
       if (x) {
-        if (x.groupe_superset !== undefined) exo.groupe_superset = x.groupe_superset;
-        if (x.repos_cible_s !== undefined) exo.repos_cible_s = x.repos_cible_s;
+        if (x.groupe_superset !== undefined && x.groupe_superset !== r.groupe_superset) { exo.groupe_superset = x.groupe_superset; touche = true; }
+        if (x.repos_cible_s !== undefined && x.repos_cible_s !== r.repos_cible_s) { exo.repos_cible_s = x.repos_cible_s; touche = true; }
       }
       return exo;
     });
+    if (!touche) return seance;
     // Un exercice qui n'a plus aucune série s'en va. Comme au démarrage (`creerSeance`), sa ligne de routine est notée dans `raccourcie.retires` :
     // la question de fin ne propose jamais de la retirer de la routine, et le geste `raccourci` s'écrit avec la séance (le coach de la semaine
     // le lit comme « J'ai peu de temps »). Une séance déjà raccourcie au départ garde son souvenir ; on y ajoute seulement les lignes retirées.
+    // 23/12/2026 (SEQ-5) — la ligne d'un REMPLAÇANT est celle dont il tient la place (`ligneTenue`) : « Machine prise », puis la coupe.
     var partis = exos.filter(function (e) { return (e.series || []).length === 0; });
     var suivants = exos.filter(function (e) { return (e.series || []).length > 0; });
     var sortie = normaliserGroupes(avecExercices(seance, suivants));
-    var ids = partis.map(function (e) { return e.routine_exercise_id; }).filter(function (x) { return x !== null && x !== undefined; });
+    var ids = partis.map(ligneTenue).filter(function (x) { return x !== null; });
     if (ids.length) {
       var avant = seance.raccourcie || {};
       sortie = Object.assign({}, sortie, { raccourcie: Object.assign({}, avant, { retires: (avant.retires || []).concat(ids) }) });
@@ -2355,7 +2421,7 @@
   }
   // Ce que le raccourci retire, dit en séries : le nombre de séries à faire avant et après (pour la phrase de l'écran).
   function nombreDeSeriesAFaire(seance) {
-    return resteAFaire(seance).exercices.reduce(function (n, e) { return n + e.series.length; }, 0);
+    return lignesAFaire(seance).reduce(function (n, lignes) { return n + lignes.length; }, 0);
   }
 
   // ══ LA DURÉE DE LA BARRE DE SÉANCE (62, ECRAN-SAISIE §7 octies bis) ══════
@@ -4002,7 +4068,7 @@
     freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
-    remplacerExercice: remplacerExercice,
+    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
     insererExercice: insererExercice,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,

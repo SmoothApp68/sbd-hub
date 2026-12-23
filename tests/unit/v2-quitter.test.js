@@ -110,7 +110,7 @@ describe('59-2 — l’enchaînement de « Quitter »', () => {
       enLigne: () => o.enLigne,
       envoyer: async () => { etat.envois++; if (o.envoiPasse) etat.file = []; },
       fenetre: async (vue) => { etat.fenetres.push(vue); return o.choix; },
-      deconnecter: async (opt) => { etat.deconnexions++; etat.options.push(opt); if (!(opt && opt.garder)) etat.file = []; }
+      deconnecter: async (opt) => { etat.deconnexions++; etat.options.push(opt); if (opt && opt.effacer) etat.file = []; }
     };
     return { etat, d };
   }
@@ -151,10 +151,10 @@ describe('59-2 — l’enchaînement de « Quitter »', () => {
     expect(etat.options).toEqual([{ effacer: 'telephone' }]);   // la demande est dite, jamais déduite (photos comprises)
   });
 
-  test('« Garder sur ce téléphone et quitter » : on quitte en demandant de GARDER (la file n’est pas vidée par le quitter)', async () => {
+  test('« Garder sur ce téléphone et quitter » : on quitte sans rien demander d’effacer (ce qui attend reste toujours, sous le compte)', async () => {
     const { etat, d } = scenario({ file: file(seance('A')), enLigne: false, choix: 'garder' });
     expect(await Quitter.quitter(d)).toBe('quitte');
-    expect(etat.options).toEqual([{ garder: true }]);
+    expect(etat.options).toEqual([undefined]);
     expect(etat.file.length).toBe(3);
   });
 

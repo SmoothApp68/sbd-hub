@@ -978,6 +978,13 @@
     if (r.error) throw r.error;
   }
 
+  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`.
+  async function quitterMesAutresAppareilsPush(userId, endpoint) {
+    var q = client().from('push_abonnements').delete().eq('user_id', userId);
+    var r = await (endpoint ? q.neq('endpoint', endpoint) : q);
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1460,11 +1467,17 @@
     }
     return faites;
   }
-  // Mes vidéos en ligne, la plus ancienne d'abord : pour savoir s'il reste de la place, et choisir laquelle retirer.
-  async function mesVideos(moi) {
-    var r = await client().from('seance_photos').select('chemin, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi).eq('genre', 'video').order('cree_le');
+  // Mes photos et vidéos en ligne (`genre` : un seul des deux), les vidéos d'abord, puis la plus ancienne : pour choisir quoi retirer.
+  async function mesMedias(moi, genre) {
+    var q = client().from('seance_photos').select('chemin, genre, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi);
+    var r = await (genre ? q.eq('genre', genre) : q).order('genre', { ascending: false }).order('cree_le');
     if (r.error) throw r.error;
     return r.data || [];
+  }
+  function mesVideos(moi) { return mesMedias(moi, 'video'); }
+  // v2_192 — la place prise par mes fichiers : { octets, max, tout_plein }. Illisible, `null` : on tente l'envoi, la base tranche.
+  async function maPlaceMedias() {
+    try { return await rpc('ma_place_medias'); } catch (e) { return null; }
   }
   // La base refuse la 21e vidéo (`media_controle`, v2_177).
   function plafondDeVideos(erreur) { return !!erreur && String(erreur.message || '').indexOf('video_plafond') >= 0; }
@@ -1535,9 +1548,6 @@
   }
   // 89 (SOCIAL-V1 « Étage 2 », v2_079) — réservé aux mutuels, gardé par la base (`social_mutuel`).
   async function socialExercicesAmi(userIdCible) { return (await rpc('social_exercices_ami', { p_user: userIdCible })) || []; }
-  async function socialSeriesExercice(userIdCible, slug) {
-    return (await rpc('social_series_exercice', { p_user: userIdCible, p_slug: slug })) || [];
-  }
   // 23/12/2026 (v2_190) — les séries datées d'un ami sur ces exercices : un seul objet, la forme de `faits.carnetPartage`.
   async function socialSeriesCommunes(userIdCible, slugs) {
     return (await rpc('social_series_communes', { p_user: userIdCible, p_slugs: slugs })) || { seances: [], exercices: {} };
@@ -1702,7 +1712,7 @@
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
     etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
-    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
     ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
@@ -1753,12 +1763,12 @@
     socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialSignalerMessage: socialSignalerMessage, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
-    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
+    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, mesMedias: mesMedias, maPlaceMedias: maPlaceMedias, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,
     bloquer: bloquer, debloquer: debloquer, reagir: reagir, retirerReaction: retirerReaction,
-    socialExercicesAmi: socialExercicesAmi, socialSeriesExercice: socialSeriesExercice, socialSeriesCommunes: socialSeriesCommunes,
+    socialExercicesAmi: socialExercicesAmi, socialSeriesCommunes: socialSeriesCommunes,
     socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores,
     guildeMoi: guildeMoi, guildeMembres: guildeMembres, guildeInvitationsRecues: guildeInvitationsRecues,
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,

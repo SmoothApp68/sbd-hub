@@ -50,6 +50,9 @@ function bac(o) {
     racine: { navigator: { get onLine() { return etat.reseau; } } },
     attente: opt.attente || [],
     vidangeEnCours: false,
+    // 23/12/2026 — la main est à cette fenêtre, la file est lue, aucune photo n'attend.
+    demanderLaMain: () => false, reprendreLaLectureLocale: async () => true, correctionsRetenues: {}, videoEnRoute: null,
+    mediasEnAttente: async () => ({ photos: 0, videos: 0, ailleurs: 0 }), envoyerLesMedias: async () => {}, modificationPasEnregistree: () => false,
     // 118 — les messages du groupe écrits hors ligne (leur propre file) : vide ici.
     grp: { file: [] }, envoyerFileGroupe: async () => {},
     profil: { id: 'u1', temps_reponse: 'marge' }, profilAEnvoyer: false, envoiProfil: null, versionProfil: 0, ligneACreer: false,
@@ -228,7 +231,7 @@ describe('GARDES — le branchement', () => {
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (`viderEtatDuCompte('quitter')`).
   test('« Tout effacer » remet toujours le profil à zéro (`deconnecter`, inchangée)', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee, effacer\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, portee, effacer\)/);
     const f = extraire('oublierLaMemoireDuCompte');
     expect(f).toMatch(/profilAEnvoyer = false/);
     expect(f).toMatch(/fermerQuestionnaire\(\); envoiProfil = null/);

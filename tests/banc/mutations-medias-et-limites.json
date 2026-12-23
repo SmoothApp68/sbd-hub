@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "M-la-video-en-plan-ne-reprend-pas",
+    "fichier": "v2/js/app.js",
+    "ancien": "if (aReduire.length) reprendreLesVideos(aReduire)",
+    "nouveau": "if (false) reprendreLesVideos(aReduire)",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-medias-qui-attendent.test.js"
+    ]
+  },
+  {
+    "nom": "M-la-place-pleine-ne-se-dit-pas",
+    "fichier": "v2/js/app.js",
+    "ancien": "if (tous.length < avant) plein(",
+    "nouveau": "if (false) plein(",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-medias-qui-attendent.test.js"
+    ]
+  },
+  {
+    "nom": "M-des-kilos-face-a-des-reps",
+    "fichier": "v2/js/social.js",
+    "ancien": "return pleines.every(function (l)",
+    "nouveau": "return pleines.some(function (l)",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-social.test.js"
+    ]
+  }
+]

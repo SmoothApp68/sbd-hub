@@ -49,3 +49,13 @@ en haut de l'écran (`POST_PROMOTED_NOTIFICATIONS`). `share_target` (strings.xml
 « Partager » pour un export de Hevy ou de Strong. Détail : `v2-atelier/specs/deltas/2026-12-23-ecran-verrouille-et-partage.md`.
 **À vérifier sur le téléphone** : l'export de Hevy propose bien Trainbase ; la carte de la série écran verrouillé ; le décompte en haut de l'écran
 (Android 16, et selon la marque) ; la montre Bluetooth.
+
+## La montre (23/12/2026, enveloppe 5)
+
+Pendant une séance, `Montre.java` tient la montre qui diffuse son pouls (Android 12 et plus), même écran éteint (`MontreService`), et le donne à la
+page par `Canal.java` (conversation postMessage de la Trusted Web Activity : elle demande `use_as_origin` dans `assetlinks.json` ET dans
+`asset_statements`, et un Chrome qui la connaît, sinon la page garde son propre Bluetooth). Le pouls ne sort jamais du téléphone.
+Détail : `v2-atelier/specs/deltas/2026-12-23-montre-retrouvee-seule.md`.
+**Play Console** : le service `connectedDevice` peut demander une déclaration ; l'usage est « lire le pouls d'une montre choisie par la personne ».
+**À vérifier sur le téléphone** : montre déjà reliée à Garmin Connect, retrouvée au début de la séance ; diffusion coupée puis relancée ; montre
+éloignée puis revenue ; une séance écran éteint ; la montre utilisable ailleurs après « Terminer ».

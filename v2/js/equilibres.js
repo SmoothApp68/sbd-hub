@@ -684,7 +684,8 @@
   }
   function rapportSousLaMarche(routines, cat, r) {
     var s = sommesDuRapport(routines, cat, r);
-    return s.b > 0 && (s.a - MARGE_DU_COACH) / s.b < r.seuil;
+    // 23/12/2026 — autant de séries de chaque côté (2 et 2, une semaine courte) n'est jamais un manque : la marge ne sert qu'au côté qui en a moins.
+    return s.b > 0 && s.a < s.b && (s.a - MARGE_DU_COACH) / s.b < r.seuil;
   }
   // Les rapports sous la marge d'un programme : `[{ cle, a, b, seuil, nomA, nomB }]` (a, b : les séries comptées).
   function rapportsSousLaMarche(routines, cat) {
@@ -2005,6 +2006,7 @@
     SEUIL_TIRAGE: SEUIL_TIRAGE,
     SEUIL_CHAINE: SEUIL_CHAINE,
     MARGE_DU_COACH: MARGE_DU_COACH,
+    RAPPORTS: RAPPORTS,
     correctionCorrige: correctionCorrige,
     rapportsSousLaMarche: rapportsSousLaMarche,
     SEMAINES_FENETRE: SEMAINES_FENETRE,

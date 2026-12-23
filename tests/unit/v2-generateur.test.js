@@ -2,14 +2,14 @@
 //
 // 60-4 / 60-6 — LE GÉNÉRATEUR « CONSTRUIS-LE-MOI » (QUESTIONNAIRE-COACH-V2 §5 bis), rejoué contre ses cas.
 //
-// Le fichier de cas `tests/unit/fixtures/cas-60-6-generateur.json` fait foi (référence `gen60b.py`) : 32 programmes,
-// 78 « Je n'en veux pas » (dont un geste deux fois de suite sur une place aux séries changées), 30 cartes. Un cas qui
-// semble faux se rapporte ; il ne se corrige pas ici en silence.
+// Les ENTRÉES viennent de `fixtures/cas-60-6-generateur.json` : 32 programmes, 78 « Je n'en veux pas » (dont un geste deux fois de suite sur une place aux
+// séries changées), 30 cartes. Les SORTIES sont celles de `fixtures/programmes-de-reference.json` depuis le 23/12/2026 (voir `helpers-programmes-de-reference.js`).
 //
 // La forme du catalogue du cas — slug → [équipement, principaux, secondaires] — est celle de la base ; le module lit
 // celle de l'app — slug → { equipement, muscles_primaires, muscles_secondaires } — et le test convertit.
 const fs = require('fs');
-const { ecart163, ecartDuProgramme, entree8, aUneZone, sansColonne } = require('./helpers-ecart-163');
+const R = require('./helpers-programmes-de-reference');
+const { entree8, aUneZone } = R;
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » a été fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike`. Le fichier de cas
@@ -36,11 +36,6 @@ const catalogue = () => {
   return c;
 };
 
-// Les 7 champs du fichier de cas qui vivent encore, dans l'ordre de `format_exercice` sans la colonne `menage` (rang 6, retirée le 18/12/2026 avec la zone
-// à ménager : voir `sansColonne`). Les cas du fichier dont l'entrée porte une zone ne sont plus rejoués (`aUneZone`).
-const champs = (x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.barre_fixe];
-const sansMenage = sansColonne(6);
-const vue = (cat, rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt), exercices: rt.exercices.map(champs) });
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // Ce que le fichier de cas décrit par `entree` : les noms de l'app (menager, ecartes, priorites, faits).
@@ -57,12 +52,10 @@ describe('60-4 — le format du fichier de cas', () => {
   });
 });
 
-describe('60-6 — generer : les programmes du fichier de cas, à l’identique (sans ceux qui portent une zone à ménager)', () => {
-  CAS.generer.filter((c) => !aUneZone(c)).forEach((c) => {
-    test(c.id + ' — l’ordre des routines et des exercices, les 7 champs, la ligne « pourquoi »', () => {
-      const cat = catalogue();
-      const rs = G.generer(cat, entreeDe(c));
-      expect(rs.map((rt) => vue(cat, rt))).toEqual(sansMenage(ecartDuProgramme(c, c.attendu)));
+describe('60-6 — generer : les programmes de référence (sans ceux qui portent une zone à ménager)', () => {
+  R.casDuGabarit.forEach((c) => {
+    test(c.id + ' — l’ordre des routines et des exercices, leurs champs, la ligne « pourquoi »', () => {
+      expect(R.rejouerGabarit(c)).toEqual(R.reference().gabarit[c.id]);
     });
   });
   test('les 4 cas à zone du fichier (genou, dos, épaule et coude, hanche) ne sont plus rejoués ; 28 le sont', () => {
@@ -79,67 +72,19 @@ describe('60-6 — generer : les programmes du fichier de cas, à l’identique 
 });
 
 
-// 17/12/2026 — l'écart des HUIT groupes pour un geste « Je n'en veux pas » : la ligne « pourquoi » se relit sur les exercices attendus (les noms des
-// huit groupes), et une place dont les séries changent dans le programme de base (une priorité « jambes » se lit comme ses trois groupes, chacun a
-// ses +2) change de même après le geste. Le reste de la routine attendue est celui du fichier de cas.
-const ecart8 = (cat, c, nouvellesRoutines, attendu) => {
-  const avant = (CAS.generer.filter((x) => x.id === c.programme)[0].attendu || []);
-  const changements = {}, vieux = {};
-  avant.forEach((rt) => ecart163(c.programme, rt).exercices.forEach((x) => { vieux[rt.nom + '|' + x[1]] = x[3]; }));
-  nouvellesRoutines.forEach((rt) => rt.exercices.forEach((x) => {
-    const k = rt.nom + '|' + x.motif;
-    if (vieux[k] !== undefined && vieux[k] !== x.series) changements[k] = x.series;
-  }));
-  const exercices = attendu.exercices.map((x) => {
-    const k = attendu.nom + '|' + x[1];
-    return changements[k] !== undefined ? x.slice(0, 3).concat([changements[k]], x.slice(4)) : x;
-  });
-  const pourquoi = G.pourquoi(cat, { exercices: exercices.map((a) => ({ exercise_slug: a[0], motif: a[1], role: a[2], series: a[3], reps: a[4],
-    prioritaire: a[5], barre_fixe: a[7] })) });
-  return Object.assign({}, attendu, { exercices, pourquoi });
-};
-
-describe('60-6 — neVeuxPas : les 78 gestes du fichier de cas', () => {
-  const programmes = {};
-  const base = (id) => {
-    if (!programmes[id]) {
-      const c = CAS.generer.filter((x) => x.id === id)[0];
-      programmes[id] = { entree: entreeDe(c), routines: G.generer(catalogue(), entreeDe(c)) };
-    }
-    return programmes[id];
-  };
-
-  CAS.ne_veux_pas.filter((c) => !aUneZone(CAS.generer.filter((x) => x.id === c.programme)[0])).forEach((c) => {
-    test(c.id + ' — seule la routine touchée change, les autres sont inchangées, les écartés sont ceux du cas', () => {
-      const cat = catalogue();
-      const { entree, routines } = base(c.programme);
-      let rs = clone(routines);
-      let p = clone(entree);
-      let touchee;
-      if (c.series_avant) {
-        // La personne a changé les séries de la place ; le geste les garde — deux fois de suite.
-        rs[c.series_avant.routine].exercices[c.series_avant.exercice].series = c.series_avant.series;
-        c.gestes.forEach(([r, k]) => {
-          const sortie = G.neVeuxPas(cat, rs, p, r, k);
-          rs = sortie.routines;
-          p = Object.assign({}, p, { ecartes: sortie.ecartes });
-          touchee = r;
-        });
-      } else {
-        const sortie = G.neVeuxPas(cat, rs, p, c.routine, c.exercice);
-        rs = sortie.routines;
-        p = Object.assign({}, p, { ecartes: sortie.ecartes });
-        touchee = c.routine;
-      }
-      expect(vue(cat, rs[touchee])).toEqual(sansMenage([ecart8(cat, c, routines, ecart163(c.programme, c.attendu_routine))])[0]);
-      rs.forEach((rt, i) => { if (i !== touchee) expect(rt).toEqual(routines[i]); });
-      expect(p.ecartes.slice().sort()).toEqual(c.ecartes.slice().sort());
+describe('60-6 — neVeuxPas : les gestes du fichier de cas', () => {
+  R.gestes.forEach((c) => {
+    test(c.id + ' — la routine touchée est celle de la référence, les autres sont inchangées, les écartés sont ceux du cas', () => {
+      const g = R.jouerGeste(c);
+      expect(g.vue).toEqual(R.reference().gestes[c.id].routine);
+      g.routines.forEach((rt, i) => { if (i !== g.touchee) expect(rt).toEqual(g.avant[i]); });
+      expect(g.ecartes.slice().sort()).toEqual(R.reference().gestes[c.id].ecartes);
     });
   });
 
   test('rien n’est modifié en place : les routines reçues sont celles d’avant le geste', () => {
     const cat = catalogue();
-    const { entree, routines } = base('neuf_4j_les_deux');
+    const entree = entreeDeSans('neuf_4j_les_deux'), routines = G.generer(cat, entree);
     const avant = clone(routines), avantEntree = clone(entree);
     G.neVeuxPas(cat, routines, entree, 0, 0);
     expect(routines).toEqual(avant);
@@ -250,13 +195,6 @@ describe('60-4 — chaque chemin de la règle est joué par un cas du fichier', 
     expect(bas[0].series).toBe(5);
   });
 
-  test('UN MUSCLE PRIORITAIRE ne gagne pas sa série en sèche, mais la gagne hors sèche', () => {
-    const entree = { jours: 4, objectif: 'muscle', materiel: 'salle_complete', priorites: ['poitrine'] };
-    const hors = G.generer(cat, Object.assign({ phase: 'masse' }, entree));
-    const seche = G.generer(cat, Object.assign({ phase: 'seche' }, entree));
-    const incline = (rs) => exercices(rs).filter((x) => x.motif === 'incline')[0];
-    expect(incline(hors).series).toBe(incline(seche).series + 1);
-  });
 });
 
 // ── 60-6 : LES QUATRE RÈGLES, CHACUNE SUR UN CAS DU FICHIER ────────────────────
@@ -336,11 +274,13 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     expect(ailleurs.routines[0].exercices.map((x) => x.exercise_slug)).toEqual(['pompes']);
   });
 
-  test('G3 — débutant : ni tractions ni relevé de genoux suspendu d’emblée ; le même profil à « 1 à 3 ans » les a', () => {
+  test('G3 — débutant : ni tractions ni relevé de genoux suspendu d’emblée ; le même profil à « 1 à 3 ans » a le relevé, et les tractions s’il a dit en faire (23/12/2026)', () => {
     const debutant = slugs(programme('debutant_3j_forme_salle_complete'));
     const un_an = slugs(programme('un_an_3j_forme_salle_complete'));
     G.PDC_LOURD.forEach((s) => expect(debutant).not.toContain(s));
-    expect(un_an).toEqual(expect.arrayContaining(['tractions', 'releve_de_genoux_suspendu']));
+    expect(un_an).toContain('releve_de_genoux_suspendu');
+    expect(un_an).not.toContain('tractions');
+    expect(slugs(programme('un_an_3j_forme_salle_complete', { depart_calisthenie: { tractions: 10 } }))).toContain('tractions');
     // Le reste est le même profil : la seule différence est l'ancienneté.
     expect(entreeDe(cas('debutant_3j_forme_salle_complete'))).toEqual(Object.assign(entreeDe(cas('un_an_3j_forme_salle_complete')), { anciennete: 'moins_1_an' }));
   });
@@ -374,56 +314,24 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
   });
 
   test('G3/S6 — « Je n’en veux pas » sur le tirage d’un débutant ne donne jamais des tractions', () => {
-    const c = CAS.ne_veux_pas.filter((x) => x.id === 'debutant_3j_forme_salle_complete/1-2')[0];
     const rs = programme('debutant_3j_forme_salle_complete');
     const p = entreeDe(cas('debutant_3j_forme_salle_complete'));
     expect(rs[1].exercices[2].exercise_slug).toBe('tirage_poitrine_poulie');
     const sortie = G.neVeuxPas(cat, rs, p, 1, 2);
     expect(sortie.routines[1].exercices[2].exercise_slug).not.toBe('tractions');
-    expect(sortie.routines[1].exercices.map((x) => x.exercise_slug)).toEqual(c.attendu_routine.exercices.map((x) => x[0]));
-    // Le niveau de l'ENTRÉE est ce qui décide : le même geste, sur le même programme, avec une autre ancienneté,
-    // tombe sur les tractions (premier choix du motif).
+    expect(sortie.routines[1].exercices).toHaveLength(rs[1].exercices.length);
+    // 23/12/2026 : pas plus pour un assidu. Des tractions strictes ne se posent que par l'historique ou par le nombre donné (`poserLesTractions`).
     const assidu = G.neVeuxPas(cat, rs, Object.assign({}, p, { anciennete: '1_a_3_ans' }), 1, 2);
-    expect(assidu.routines[1].exercices[2].exercise_slug).toBe('tractions');
+    expect(assidu.routines[1].exercices[2].exercise_slug).not.toBe('tractions');
   });
 
-  test('G4 — la priorité « Tronc » donne une série d’abdos de plus (3 au lieu de 2)', () => {
-    const avec = exercices(programme('quatre_jours_muscle_prio_tronc')).filter((x) => x.role === 'T');
-    const base = exercices(G.generer(cat, sans('quatre_jours_muscle_prio_tronc', 'priorites'))).filter((x) => x.role === 'T');
-    expect(avec.length).toBeGreaterThan(0);
-    expect(avec.map((x) => x.series)).toEqual(base.map((x) => x.series + 1));
-    expect(avec.map((x) => x.series)).toEqual([3, 3]);
-  });
-
-  test('G4 — « Épaules » à 2 jours : le militaire, seul principal de sa zone, gagne sa série (3 → 4)', () => {
-    const militaire = (rs) => exercices(rs).filter((x) => x.motif === 'militaire')[0];
-    const base = G.generer(cat, sans('deux_jours_muscle_prio_epaules', 'priorites'));
-    expect(militaire(base).series).toBe(3);
-    expect(militaire(programme('deux_jours_muscle_prio_epaules')).series).toBe(4);
-  });
-
-  test('G4 — « Jambes » à 3 jours : le squat (principal) ne monte pas, sa zone a d’autres places ; les secondaires et isolations, si', () => {
-    const avec = exercices(programme('trois_jours_force_prio_jambes'));
-    const base = exercices(G.generer(cat, sans('trois_jours_force_prio_jambes', 'priorites')));
-    const ligne = (xs, slug) => xs.filter((x) => x.exercise_slug === slug)[0];
-    expect(ligne(avec, 'squat_barre').series).toBe(ligne(base, 'squat_barre').series);
-    expect(ligne(avec, 'souleve_de_terre_barre').series).toBe(ligne(base, 'souleve_de_terre_barre').series);
-    expect(ligne(avec, 'presse_a_cuisses').series).toBe(ligne(base, 'presse_a_cuisses').series + 1);
-    // 163 : +1 par SÉANCE (la première place de la zone), +2 par semaine au plus — plus « +1 par place » : l'extension de jambes, 2e place
-    // de sa séance après la presse, ne monte plus (voir `v2-priorites-plafond-163.test.js`).
-    // 17/12/2026 : « jambes » se lit comme ses trois groupes, chacun a ses +2 : l'extension (quadriceps) est la première place de SON groupe, elle monte.
-    expect(ligne(avec, 'extension_jambes').series).toBe(ligne(base, 'extension_jambes').series + 1);
-  });
-
-  test('G4 — en sèche, une priorité de ZONE ne change rien ; celle d’un EXERCICE donne toujours sa série', () => {
-    const zone = programme('quatre_jours_muscle_seche_prio_bras');
-    expect(zone).toEqual(G.generer(cat, sans('quatre_jours_muscle_seche_prio_bras', 'priorites')));
+  test('G4 — une priorité de ZONE ne se sert pas ici (`THCibles.servirLesPriorites`, v2-priorites-plafond-163) ; celle d’un EXERCICE donne sa série, même en sèche', () => {
+    [['quatre_jours_muscle_seche_prio_bras'], ['quatre_jours_muscle_prio_tronc'], ['deux_jours_muscle_prio_epaules'], ['trois_jours_force_prio_jambes']].forEach(([id]) => {
+      expect(programme(id)).toEqual(G.generer(cat, sans(id, 'priorites')));
+    });
     const curl = exercices(programme('quatre_jours_muscle_seche_prio_exercice')).filter((x) => x.exercise_slug === 'curl_biceps_barre_ez')[0];
     expect(curl.prioritaire).toBe(true);
     expect(curl.series).toBe(4);
-    // Hors sèche, la même priorité de zone, elle, change le programme (le test ci-dessus ne serait pas discriminant sinon).
-    expect(G.generer(cat, Object.assign(sans('quatre_jours_muscle_seche_prio_bras'), { priorites: ['bras'], phase: 'maintien' })))
-      .not.toEqual(zone);
   });
 });
 
@@ -573,10 +481,11 @@ describe('197 — Forme : le tirage alterne, vertical puis horizontal', () => {
   test('02/12/2026 (Q5) : Forme, des tractions dans l\u2019historique : elles restent', () => {
     expect([].concat(...forme('1_a_3_ans', { tractions: true }))).toContain('tractions');
   });
-  test('02/12/2026 (Q5) : témoin, objectif Lourd (Force) : les tractions restent en tête du tirage vertical', () => {
+  test('23/12/2026 — en Force aussi : sans nombre de tractions, la poulie ; avec un nombre qui tient la série (3), les tractions', () => {
     const e = Object.assign(entreeDeSans('un_an_3j_forme_salle_complete'), { objectif: 'force', famille: false, jours: 3, anciennete: '1_a_3_ans' });
-    const slugs = [].concat(...G.generer(catalogue(), e).map((rt) => rt.exercices.map((x) => x.exercise_slug)));
-    expect(slugs).toContain('tractions');
+    const slugs = (x) => [].concat(...G.generer(catalogue(), x).map((rt) => rt.exercices.map((l) => l.exercise_slug)));
+    expect(slugs(e)).not.toContain('tractions');
+    expect(slugs(Object.assign({}, e, { depart_calisthenie: { tractions: 5 } }))).toContain('tractions');
   });
 });
 

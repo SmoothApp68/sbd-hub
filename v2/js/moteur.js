@@ -4949,7 +4949,7 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
-  function raccourcirRoutine(structure, cibleMin, exemptes, propre, noter) {
+  function raccourcirRoutine(structure, cibleMin, exemptes, degat, noter) {
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5046,10 +5046,10 @@
 
     // 6. une série de travail en moins, à chaque tour : la plus basse priorité, puis le plus de séries, puis le plus loin.
     // Plancher : 2 séries. Un exercice sans muscle n'est jamais coupé, ni un grand mouvement.
-    // `propre(i, n)` (facultatif, le programme construit) : la coupe laisse la semaine en ordre. Les coupes propres d'abord (étapes 6 puis 7), les autres ensuite.
-    [true, false].forEach(function (soigneux) {
-    if (soigneux && typeof propre !== 'function') return;
-    var permise = function (i, n) { return !soigneux || propre(i, n); };
+    // `degat(i, n)` (facultatif, le programme construit, `THCibles.degatDeLaCoupe`) : ce que la coupe abîme dans la semaine, de 0 (rien) à 2 (l'équilibre ou une
+    // priorité). Les étapes 6 et 7 se jouent d'abord avec les coupes sans dégât, puis avec les suivantes : le détail part avant l'équilibre de la semaine.
+    (typeof degat === 'function' ? [0, 1, 2] : [2]).forEach(function (niveau) {
+    var permise = function (i, n) { return niveau === 2 || degat(i, n) <= niveau; };
     var coupee = function (i, n) { if (typeof noter === 'function') noter(i, n); };
     for (;;) {
       if (tient()) return;

@@ -61,7 +61,7 @@
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
     var Generateur = ctx.Generateur || racine.THGenerateur, Moteur = ctx.Moteur || racine.THMoteur;
-    // La semaine en cours de coupe : les séances déjà raccourcies, puis celles qui restent. Une coupe se juge sur elle (`THCibles.coupePropre`), jamais sur la séance seule.
+    // La semaine en cours de coupe : les séances déjà raccourcies, puis celles qui restent. Une coupe se juge sur elle (`THCibles.degatDeLaCoupe`), jamais sur la séance seule.
     var semaine = racine.THModele.copieProfonde(routinesDuProgramme);
     return routinesDuProgramme.map(function (rt, rang) {
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
@@ -70,10 +70,10 @@
       // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner (`paire`, un seul banc) se groupent AVANT toute coupe.
       if (Moteur.dureeEstimee(ctx.structureDe(rt)) > cible * 60) rt = grouperLesPaires(rt, ctx);
       semaine[rang] = racine.THModele.copieProfonde(rt);
-      var propre = racine.THCibles.coupePropre(semaine, ctx.catalogue, exemptes);
+      var degat = racine.THCibles.degatDeLaCoupe(semaine, ctx.catalogue, exemptes);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes, function (i, n) {
         var l = semaine[rang].exercices[i];
-        return !l || propre(l, n);
+        return l ? degat(l, n) : 0;
       }, function (i, n) { if (semaine[rang].exercices[i]) semaine[rang].exercices[i].series = n; });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
@@ -131,7 +131,12 @@
     }
     var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e });
     if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
-    return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(s.routines), ctx)), faits: faits };
+    var finie = fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(s.routines), ctx)), Moteur = ctx.Moteur || racine.THMoteur;
+    finie = Cibles.equilibrerLaSemaine(finie, { catalogue: catalogue, entree: e, budgetS: aRemplir === null ? null : aRemplir * 60,
+      dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt)); },
+      exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) });
+    if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
+    return { routines: finie, faits: faits };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :
@@ -264,9 +269,9 @@
     });
 
     // I303 — tirage/poussée (et chaîne/quadriceps) tenus AVEC la marge du coach : la fonction de « Je corrige » (`Equilibres.rapportsSousLaMarche`).
-    // Bloquant quand la spécialité tient cet équilibre (`programme.equilibre`) ; affiché ailleurs.
+    // Bloquant sous le seuil lui-même quand la spécialité tient cet équilibre (`programme.equilibre`) ; entre le seuil et sa marge, ou ailleurs, un fait affiché.
     E.rapportsSousLaMarche(routines, cat).forEach(function (r) {
-      pousse('I303', Mo.specialiteDe(objectif).programme.equilibre ? 'bloquant' : 'affiche', 'K',
+      pousse('I303', Mo.specialiteDe(objectif).programme.equilibre && r.a < r.seuil * r.b - EPS ? 'bloquant' : 'affiche', 'K',
         r.a + ' séries de ' + r.nomA + ' pour ' + r.b + ' de ' + r.nomB + '.', { rapport: r.cle });
     });
 

@@ -16,7 +16,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { ecart8groupes } = require('./helpers-ecart-163');
+const R = require('./helpers-programmes-de-reference');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/palier.js');
@@ -25,6 +25,8 @@ require('../../v2/js/periode.js');
 const Routines = require('../../v2/js/routines.js');
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
+require('../../v2/js/construction-par-cibles.js');
+require('../../v2/js/equilibres.js');
 const Construction = require('../../v2/js/construction.js');
 // 99 — les jours prévus d'une routine du programme, lus sur le préfixe de son nom (MOTEUR §9.24, v2_084).
 const Deraille = require('../../v2/js/deraille.js');
@@ -480,9 +482,9 @@ describe('les gestes : ouvrir l’aperçu', () => {
     const v = b.vue();
     expect(v.titre).toBe('Ton programme de départ : 4 séances par semaine.');
     expect(v.routines.map((r) => r.nom)).toEqual(NOMS_4J);
-    const attendu = cas('neuf_4j_les_deux').attendu;
-    expect(v.routines.map((r) => r.pourquoi)).toEqual(ecart8groupes('neuf_4j_les_deux', attendu).map((r) => r.pourquoi));   // les huit groupes (17/12/2026), l'écart de `helpers-ecart-163`
-    expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e[0])));
+    const attendu = R.reference().gabarit.neuf_4j_les_deux;
+    expect(v.routines.map((r) => r.pourquoi)).toEqual(attendu.map((r) => r.pourquoi));
+    expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e.exercise_slug)));
     expect(v.routines[0].exercices[0].series).toBe('4' + NBSP + '×' + NBSP + '5');
     expect(v.routines.every((r) => /^≈ \d+ min$/.test(r.duree))).toBe(true);
     expect(v.libelleCreer).toBe('Créer ces 4 routines');

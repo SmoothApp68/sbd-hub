@@ -174,7 +174,7 @@ function extraire(nom) {
 }
 const FONCTIONS = ['ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
-  'continuerQuestionnaire', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
+  'continuerQuestionnaire', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'contexteDuTirage', 'actualiserFaitsDuQuestionnaire'];
 
 const CATALOGUE = [
   { slug: 'squat_barre', nom: 'Squat (Barre)', mesure: 'charge_reps' },
@@ -187,11 +187,11 @@ function bac(options) {
   const journal = { ecrits: [], poses: [], voile: 0, ferme: 0, feuilles: [], vuesQ: [], apercus: 0, saisie: 0, profilRendu: 0,
                     ordre: [], gardes: 0, vus: 0 };
   const ctx = {
-    Profil, Modele, Questionnaire,
+    Profil, Modele, Questionnaire, Generateur, catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
     profil: Object.assign({ id: 'u1', seances_par_semaine: null, exercices_ecartes: null }, o.profil || {}),
     local: { exercices: CATALOGUE, pesees: [], seances: o.seances || [{ id: 's1' }] },
     Poids: { resume: () => null },
-    faits: { ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
+    faits: { historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
     corpus: () => ({}),
     jourDuJour: () => '2026-10-08',
     questionnaire: null,

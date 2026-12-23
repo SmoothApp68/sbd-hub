@@ -5732,17 +5732,25 @@
   // exercices auront une consigne ce jour-là.
   function structureAllegee(structure) {
     return copieStructure(structure).map(function (e) {
-      if (aDesMuscles(e) && !enDuree(e) && e.tr > 0) {
-        // 02/12/2026 (décision 134) — 60 % des séries de la routine, RECULS COMPRIS : la grosse série d'abord, puis les premiers reculs.
-        var garde = seriesAllegees(e.tr + e.rec);
-        var trGardees = Math.min(e.tr, garde);
-        e.rec = garde - trGardees;
-        e.tr = trGardees;
-      }
-      return e;
+      return aDesMuscles(e) && !enDuree(e) && e.tr > 0 ? garderLesSeries(e, seriesAllegees(e.tr + e.rec)) : e;
     });
   }
-  // Les séries (travail et reculs) que la semaine allégée retire d'une structure : `apres` est `structureAllegee(avant)`. La carte d'une routine
+  // 02/12/2026 (décision 134) — une ligne de structure qui garde `n` séries, RECULS COMPRIS : la grosse série d'abord, puis les premiers reculs.
+  function garderLesSeries(e, n) {
+    var garde = Math.min(n, e.tr + e.rec), trGardees = Math.min(e.tr, garde);
+    e.rec = garde - trGardees;
+    e.tr = trGardees;
+    return e;
+  }
+  // 23/12/2026 — LA STRUCTURE D'UNE SÉANCE DE REPRISE : `gardees`, par rang de ligne, le nombre de séries que la séance gardera (`consigne.retourSeries.series`, lu sur le
+  // plan d'un aperçu), ou rien : la ligne ne change pas. Aucune règle ici : le compte est celui de `consigneDuRetourEnSeries`.
+  function structureDuRetour(structure, gardees) {
+    return copieStructure(structure).map(function (e, i) {
+      var n = nombre((gardees || [])[i]);
+      return n === null ? e : garderLesSeries(e, n);
+    });
+  }
+  // Les séries (travail et reculs) que le coach retire d'une structure (`apres` : `structureAllegee(avant)` ou `structureDuRetour(avant)`). La carte d'une routine
   // les ôte de son compte (`Routines.apercu`), pour dire la même séance que la durée (23/12/2026, revue des écrans, M29).
   function seriesEnMoins(avant, apres) {
     var n = function (st) { return (st || []).reduce(function (t, e) { return t + compteDe(e && e.tr) + compteDe(e && e.rec); }, 0); };
@@ -17041,7 +17049,7 @@
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,
     structureAllegee: structureAllegee,
-    seriesEnMoins: seriesEnMoins,
+    seriesEnMoins: seriesEnMoins, structureDuRetour: structureDuRetour,
     appliquerRaccourci: appliquerRaccourci,
     tempsParSerie: tempsParSerie, MESURE_PAR_SERIE: MESURE_PAR_SERIE, enDuree: enDuree, dansPeriodes: dansPeriodes,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,

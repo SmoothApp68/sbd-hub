@@ -6525,7 +6525,9 @@
     if (!rc || !rc.complet || !rc.raccourcie) return;
     var M = Moteur();
     var liste = function (v) { return Array.isArray(v) ? v.filter(Boolean) : String(v || '').split('/').filter(Boolean); };
-    var complet = rc.complet, court = rc.raccourcie;
+    // 23/12/2026 — `duJour` : la structure que la coupe a reçue quand la séance du jour compte déjà moins de séries que la routine (une reprise) ; le premier exercice se
+    // juge sur elle, la base des autres règles reste la routine complète.
+    var complet = rc.complet, court = rc.raccourcie, duJour = rc.duJour || complet;
     var gardes = {};
     court.forEach(function (e) { if (e && e.tr > 0) liste(e.prim).forEach(function (m) { gardes[m] = true; }); });
     var signales = {};
@@ -6543,7 +6545,7 @@
       if (p < 0 && e && liste(e.prim).length + liste(e.sec).length + liste(e.stab).length > 0) p = i;
     });
     if (p >= 0) {
-      var a = complet[p], b = court[p] || {};
+      var a = duJour[p], b = court[p] || {};
       var min = Math.min(2, a.tr || 0);
       if ((b.tr || 0) < min) {
         erreurs.push('I32 — le premier exercice (' + a.slug + ') garde ' + (b.tr || 0) + ' série(s) de travail, pour au moins ' + min);

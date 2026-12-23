@@ -14028,11 +14028,6 @@
       return Rendu.rendreFeuilleMachinePrise(cible, vueMachinePrise(blocs, iBloc, cibleExo));
     }
 
-    if (quoiFeuille === 'freres') {
-      return Rendu.rendreFeuilleMachinePrise(cible,
-        Object.assign(vueMachinePrise(blocs, iBloc, cibleExo), { tard: null, titre: 'Un frère' }));
-    }
-
     // §9.19 — « Machine prise » vise un EXERCICE : la branche tapée dans un
     // superset, l'exercice unique sinon. La feuille change dans le même voile.
     var machinePrise = function (iExo) {
@@ -14257,26 +14252,28 @@
   // l'ordre (le déjà fait d'abord, le hors matériel après, ceux déjà là à la fin), PUIS les exercices ÉCARTÉS tout à
   // la fin — rangés, jamais cachés — avec `ecarte` pour la mention. `presents` : les slugs déjà dans la séance,
   // la routine ou la séance du programme.
-  function freresDe(slug, presents) {
+  // `postePris` : vrai pour « Machine prise », où le poste de `slug` est occupé (un autre matériel passe devant).
+  function freresDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = Profil.ecartesDe(profil);
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif)), ecartes)
+      Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Generateur.rangDuRemplacant(index, slug, profil, postePris)), ecartes)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
 
   // 67A (MOTEUR §13.6 bis) — LA MÊME FAMILLE, sous les frères, dans les trois feuilles « Remplacer » : `Modele.cousinsDe`
   // (la seule lecture de `schema_mouvement`), rangés comme les frères (`Seance.exercicesProposes`, la même règle), les
   // écartés à la fin, puis les `Seance.COUSINS_PROPOSES` premiers. « Plus tard » et « Je n'en veux pas » ne la lisent pas.
-  function cousinsDe(slug, presents) {
+  function cousinsDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = Profil.ecartesDe(profil);
     var cousins = Modele.cousinsDe(index, slug);
     if (!cousins.length) return [];
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
-      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes, Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif)), ecartes)
+      Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index), habitudes, Generateur.rangDuRemplacant(index, slug, profil, postePris)), ecartes)
+      .filter(function (f) { return !f.deja_dans_la_seance; })   // une famille n'en montre que 5 : jamais un exercice déjà prévu
       .slice(0, Seance.COUSINS_PROPOSES)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
@@ -14287,14 +14284,14 @@
     var plus = Seance.plusTard(blocsPourPlusTard(blocs), iBloc);
     var suivant = blocs[iBloc + 1];
     var presents = seance.exercices.map(function (e) { return e.exercise_slug; });
-    var freres = freresDe(slug, presents);
-    var cousins = cousinsDe(slug, presents);
+    var freres = freresDe(slug, presents, true);
+    var cousins = cousinsDe(slug, presents, true);
     // Un frère ou un exercice de la même famille : le même choix. X08 : le rang dans la liste montrée (frères puis cousins) est écrit
     // avec le geste, avec le nombre de lignes.
     var lignes = freres.length + cousins.length;
     var choix = function (f, rang) {
       return {
-        nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+        nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
         surChoisir: function () { fermerVoile(); remplacerDansLaSeance(iExo, f.slug, 'machine_prise', { rang: rang, lignes: lignes }); }
       };
     };
@@ -15017,8 +15014,7 @@
       });
     }
     if (feuille.quoi === 'bloc' || feuille.quoi === 'exercice' ||
-        feuille.quoi === 'supprimer' || feuille.quoi === 'machine' ||
-        feuille.quoi === 'freres') return rendreFeuilleDeviation(cible, index);
+        feuille.quoi === 'supprimer' || feuille.quoi === 'machine') return rendreFeuilleDeviation(cible, index);
 
     var exo = seance.exercices[feuille.iExo];
     if (!exo) return;
@@ -17523,7 +17519,7 @@
     var presents = brouillon.exercices.map(function (x) { return x.exercise_slug; });
     var freres = freresDe(e.exercise_slug, presents);
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
                surChoisir: function () { fermerVoile(); remplacerDansLEditeur(i, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -19342,7 +19338,7 @@
     var index = Modele.indexerExercices(local.exercices);
     var presents = enRoutine.structure.exercices.map(function (x) { return x.exercise_slug; });
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
                surChoisir: function () { e.exercise_slug = f.slug; rendreApercuEnRoutine(); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -19901,7 +19897,9 @@
     var voix = (h ? ['Ce sont tes séances' + (fenetreH ? ' ' + Modele.libelleDePeriode({ genre: 'fenetre', debut: fenetreH.debut, fin: fenetreH.fin }, new Date()) : ' des 12 dernières semaines').replace(/\.?$/, '.')] : [])
       // Lot 5, n° 5 : sans historique, la phrase du récapitulatif (une seule source) ; avec, la sienne. « Touche un exercice… » reste, en dessous.
       .concat(h ? ['Je te propose tes charges à chaque séance. Touche un exercice pour le changer.']
-                : [Questionnaire.phraseDeLaPremiereSeance(false), 'Touche un exercice pour le changer.']).concat(phrases.famille || []);
+                : [Questionnaire.phraseDeLaPremiereSeance(!!c.nombre), 'Touche un exercice pour le changer.']).concat(phrases.famille || []);
+    var nombre = c.nombre ? Generateur.nombreDeSeances(c.nombre.choisi, c.nombre.deduites, c.routines.map(function (rt) { return rt.nom; }), c.nombre.garder) : null;
+    if (nombre) voix.push(nombre.phrase);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
@@ -19909,7 +19907,9 @@
     if (c.annonce) voix.push(c.annonce);
     var changements = h ? (c.changements || []) : [];
     Rendu.rendreApercuProgramme($('feuille-contenu'), {
-      titre: h ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
+      titre: h || c.nombre ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
+      bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
+        ? { libelle: nombre.bouton, surClic: function () { ouvrirApercuProgramme({ garder: !c.nombre.garder }).catch(function () {}); } } : null,
       voix: voix,
       changements: changements.length ? {
         titre: 'Ce que j\u2019ai changé \u00b7 ' + changements.filter(function (x) { return !x.retire; }).length,
@@ -19959,12 +19959,18 @@
   //
   // 66D (G1) : avec un historique (`aUnHistorique`), le programme déduit complété (`assemblerLeProgramme`) ; sans, le
   // gabarit. « Refaire mon programme » passe par ici : le même choix.
-  async function ouvrirApercuProgramme() {
+  // `bascule` (`{ garder }`) : « Garder mes séances » / « Construire N séances » sur l'aperçu ouvert, quand l'historique n'a pas le nombre choisi.
+  async function ouvrirApercuProgramme(bascule) {
     if (etatRoutines.code !== 'ok') await chargerRoutines();
+    var deja = bascule ? construit : null;
     var entree = entreeDuProgramme();
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
     var rts = [], annonceDesEcarts = null, journalDesSupersets = [];
+    // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
+    var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
+    var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
+    if (nombre && historique.deduit.length < choisi && !nombre.garder) historique = null;
     construit = null;
     if (historique) {
       construit = { entree: entree, routines: [], faites: [], dossier: null, erreur: '', enCours: false, annonce: null,
@@ -19997,6 +20003,8 @@
                     annonce: annonceDesEcarts, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {},
                     supersetsJournal: journalDesSupersets, derniereSeparee: null };
     }
+    construit.nombre = nombre;
+    if (deja) { Object.assign(deja, construit); construit = deja; return rendreApercuDuProgramme(); }
     rendreApercuDuProgramme();
     var ouvert = construit;
     ouvrirVoile($('feuille-seance'), function () {
@@ -20086,7 +20094,7 @@
     var presents = rt.exercices.map(function (x) { return x.exercise_slug; });
     var freres = freresDe(l.exercise_slug, presents);
     var choix = function (f) {
-      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, habitude: f.habitude,
+      return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
                surChoisir: function () { poserDansLeProgramme(i, k, f.slug); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
@@ -20256,7 +20264,7 @@
         Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
           titre: 'Routine mise à jour',
           sujet: routine.nom,
-          aide: 'Les changements partent avec la file d\u2019envoi, comme après une séance.',
+          aide: 'C\u2019est enregistré.',
           libelle: 'Compris', surConfirmer: fermerVoile, surAnnuler: fermerVoile
         });
       },

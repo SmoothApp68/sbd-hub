@@ -1085,7 +1085,7 @@
       if (a.fait && b.fait && quand(a.fait) !== quand(b.fait)) return quand(b.fait) - quand(a.fait);
       if (!a.fait) {
         if (hors[a.slug] !== hors[b.slug]) return hors[a.slug] ? 1 : -1;
-        // 20/12/2026 — le matériel que la spécialité préfère pour CE mouvement (Force : la barre d'abord), jamais devant ce que la personne a fait.
+        // 23/12/2026 — le rang du coach (`Generateur.rangDuRemplacant`), jamais devant ce que la personne a fait.
         if (typeof rang === 'function' && rang(a.slug) !== rang(b.slug)) return rang(a.slug) - rang(b.slug);
         var ea = racine.THModele.estAccentAllonge(index[a.slug]), eb = racine.THModele.estAccentAllonge(index[b.slug]);
         if (ea !== eb) return ea ? -1 : 1;

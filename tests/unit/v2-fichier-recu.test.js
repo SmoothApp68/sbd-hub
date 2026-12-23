@@ -11,8 +11,8 @@ function cachesDePapier() {
   return { magasins, has: async (n) => n in magasins, delete: async (n) => { const la = n in magasins; delete magasins[n]; return la; }, keys: async () => Object.keys(magasins),
     open: async (n) => { const m = (magasins[n] = magasins[n] || {}); return { put: async (k, r) => { m[k] = r; }, match: async (k) => (m[k] ? m[k].clone() : undefined) }; } };
 }
-const poster = (f, recherche) => {
-  const corps = new FormData(); if (f) corps.append('fichier', f);
+const poster = (f, recherche, texte) => {
+  const corps = new FormData(); if (f) corps.append('fichier', f); if (texte) corps.append('texte', texte);
   const url = new URL('https://exemple.test/partage' + (recherche || ''));
   return SW.recevoirPartage(new Request(url, { method: 'POST', body: corps }), url);
 };
@@ -29,9 +29,21 @@ test('un fichier partagé : rangé, l’app s’ouvre, il se lit, puis s’oubli
   await F.oublier(caches);
   expect(await F.lire(caches, Date.now())).toBeNull();
 });
-test('un texte partagé (une séance copiée) se reconnaît à son nom', async () => {
-  await poster(new File(['Push'], F.NOM_D_UN_TEXTE, { type: 'text/plain' }));
-  expect((await F.lire(caches, Date.now())).texte).toBe(true);
+test('un texte partagé (une séance copiée) arrive dans SON champ, et se dit texte', async () => {
+  await poster(null, '', 'Push Squat');
+  const recu = await F.lire(caches, Date.now());
+  expect([await recu.fichier.text(), recu.texte]).toEqual(['Push Squat', true]);
+});
+test('un fichier avec un mot d’accompagnement : c’est le fichier qui compte', async () => {
+  await poster(new File(['a,b'], 'a.csv'), '', 'Mon export');
+  const recu = await F.lire(caches, Date.now());
+  expect([await recu.fichier.text(), recu.texte]).toEqual(['a,b', false]);
+});
+test('⚠️ l’app Android nomme les champs comme le service worker les lit (sans nom, la bibliothèque en met un autre et le texte se perd)', () => {
+  const brut = /name="share_target"[^>]*>([^<]+)</.exec(lire('android/app/src/main/res/values/strings.xml'))[1];
+  const p = JSON.parse(brut.replace(/\\"/g, '"')).params, sw = lire('v2/service-worker.js');
+  expect(sw).toContain("recu.get('" + p.files[0].name + "')");
+  expect(sw).toContain("recu.get('" + p.text + "')");
 });
 test('rien reçu, ou une adresse trafiquée : l’app s’ouvre quand même, sur elle-même', async () => {
   const r = await poster(null, '?enveloppe=4%26x');

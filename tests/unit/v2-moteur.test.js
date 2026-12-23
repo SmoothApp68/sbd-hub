@@ -216,11 +216,11 @@ describe('§9.1.2 — la table de rangement, habitude par habitude', () => {
   test('la zone rendue porte son bas et son haut, pas seulement sa clé', () => {
     // L'appelant écrira la consigne avec : aller les rechercher ailleurs
     // rouvrirait la porte à une seconde table de zones.
-    expect(M.zoneDe(4)).toEqual({ cle: 'lourd', libelle: 'Lourd', bas: 3, haut: 5 });
+    expect(M.zoneDe(4)).toEqual({ cle: 'lourd', libelle: 'Lourd', bas: 3, haut: 5, loin: 2 });
     // 13/12/2026 (quatre zones, 3-5 · 6-8 · 9-12 · 13-20) : le rangement et la zone se confondent, une habitude de 13 range en Séries
     // longues, dont la zone commence à 13 ; 8 reps restent en Mix.
-    expect(M.zoneDe(13)).toEqual({ cle: 'series_longues', libelle: 'Séries longues', bas: 13, haut: 20 });
-    expect(M.zoneDe(12)).toEqual({ cle: 'hypertrophie', libelle: 'Hypertrophie', bas: 9, haut: 12 });
+    expect(M.zoneDe(13)).toEqual({ cle: 'series_longues', libelle: 'Séries longues', bas: 13, haut: 20, loin: 4 });
+    expect(M.zoneDe(12)).toEqual({ cle: 'hypertrophie', libelle: 'Hypertrophie', bas: 9, haut: 12, loin: 3 });
   });
 
   test('les quatre zones, et rien d’autre — les clés sont celles de `zones_exercice` (`volume` se lit Hypertrophie)', () => {
@@ -722,7 +722,9 @@ describe('§10.2 — le pas de la salle, et quelle charge proposer', () => {
     // 186 — INVERSÉ pour la barre : elle n'a plus de rang 2 (son pas est celui du matériel), 22 + 2,5, et non la charge de 22,5 d'il y a
     // deux ans et demi.
     expect(dessus(P9b, 'barre', 22)).toBe(24.5);
-    expect(dessus(P9b, 'machine', 22)).toBe(40);
+    // 23/12/2026 — INVERSÉ : 40 est à 18 kg de 22, ce n'est pas le cran d'une machine (`cranLePlusLarge`, 15 kg) : le repli, 27. À 26, 40 est à 14 kg : c'est le cran.
+    expect(dessus(P9b, 'machine', 22)).toBe(27);
+    expect(dessus(P9b, 'machine', 26)).toBe(40);
     expect(dessous(P9b, 'machine', 26)).toBe(25);
   });
 

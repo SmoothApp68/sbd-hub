@@ -4170,8 +4170,11 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 - **« Modifier » une séance passée : rien ne part avant « Enregistrer ».** Le menu ⋯ offre « Annuler les modifications » (la séance reste telle qu'avant) à la place d'« Abandonner la séance », qui la supprimait. Une séance passée se supprime depuis son détail.
 - **Une correction qui attend sa réponse** (« 125 kg ? ») reste retenue ; « Terminer » et « Enregistrer » montrent la question au lieu de partir avec l'ancienne valeur.
 - **Une seconde fenêtre en lecture seule n'envoie rien** (sa copie de la file est vieille) et ne lit pas le disque d'un autre compte.
+- **Une séance ne se commence ni ne se modifie dans une fenêtre en lecture** (elle disparaîtrait avec la fenêtre) : « Démarrer » et « Modifier » ouvrent la feuille « Ouvert dans une autre fenêtre · Ici, tu peux lire, pas modifier. », « Utiliser ici » / « Pas maintenant » ; un geste refusé hors de l'accueil, où la carte ne se voit pas, ouvre la même (`demanderLaMain`). Test : `tests/unit/v2-bandeau-lecteur.test.js`.
 - **Des séries refusées par la base ne retiennent plus la fin de leur séance** ; refusées parce que la séance manquait, elles repartent quand elle est montée.
 - Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.
+
+
 
 **« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
 (« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;

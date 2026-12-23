@@ -263,3 +263,36 @@ la période en cours dit son dernier jour compté. Le mois garde la rangée or /
 ## Delta du 23/12/2026 — le cardio dans les bilans (T03 Q56 B)
 
 `Bilans.bilanDeLaPeriode(...).cardio` : les minutes de cardio de la période (séries de travail d'un exercice de nature `cardio`, `Semaine.secondesDeCardio`, la même définition que « Ta semaine » de Forme), `null` sans cardio. Un fait, sans comparaison ni objectif. Affiché dans la plaque du mois (case « Cardio ») et, dans l'année, à la fin de l'écran des muscles (« Et 20 h 40 de cardio. », une ligne « Cardio » dans le lecteur 2D). La plaque gravée en 3D ne change pas (grille fixe de cinq lignes). Limite : un mois fait seulement de cardio reste un bilan vide.
+
+### Delta du 23/12/2026 — le vrai chiffre, à l'écran et au partage (relecture BIL-1 à BIL-12)
+
+- **La fin d'une scène.** À la dernière image, le chiffre est celui du bilan, dans toutes les variantes (barre, machine, haltères, lest, poids du corps).
+  La durée d'une scène est la fin de ses gestes plus une tenue ; beaucoup de gestes resserrent la cadence, jamais la vérité du chiffre. Une charge que les
+  disques de la salle ne composent pas montre la barre la plus proche et écrit la vraie charge. Une scène en panne laisse son texte final.
+- **Le fait de tête** (`bilan.tete`) : les reps enchaînées pour qui fait plus de reps sans charge que chargées, le tonnage sinon ; un tonnage qui s'écrirait
+  « 0 t » laisse la place aux reps ; sans rien, aucun fait. Le mois, l'année 2D, l'année 3D et leurs plaques lisent ce champ. Les séries au poids du corps
+  non comptées faute de poids connu se disent sous le tonnage, comme un fait.
+- **La référence** se dit « Avant 2026 : 120 kg » (tout l'historique), « En 2025 : … » seulement pour une machine dont la fenêtre de 12 mois cache mieux.
+- **Les médailles** : la légende ne dit que les niveaux gagnés ; l'or sans charge se dit « ton meilleur résultat sur l'exercice » et compte dans « encore en
+  titre » ; « 0 encore en titre » ne se dit jamais.
+- **Le partage.** Une feuille de partage ne s'ouvre que dans un toucher : la vidéo, enregistrée pendant plusieurs secondes, attend le toucher suivant
+  (« Vidéo prête : envoyer »). Une annulation n'est qu'un `AbortError` ; un autre refus garde le fichier, et un second refus le télécharge. Fermer ou changer
+  d'écran pendant l'enregistrement l'abandonne.
+- **Les mesures du corps** : quand la hauteur manque (14 mesures à 320 px), la valeur et l'écart tiennent sur une ligne, sans le mois ; jamais deux étiquettes
+  l'une sur l'autre.
+
+## Delta du 23/12/2026 (2) — toucher, plaque du mois, annonce, mots de la charge
+
+Revue des écrans du 23/12/2026 (F17, F18, M55, M56).
+
+- **Un bouton agit sur « click »** (F18), dans les deux lecteurs. Agir au relâchement du doigt retirait le bilan avant le clic, qui pressait la page
+  dessous. Dans le lecteur 2D, passer d'un écran à l'autre suit la même règle ; `pointerdown` et `pointerup` ne servent qu'à la pause.
+- **La plaque du mois tient dans l'écran** (F17) : ses deux boutons sont toujours visibles. Le bonhomme rétrécit d'abord, puis les marges ; sans la
+  place de le dessiner il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte défile, jamais les boutons.
+  `tenir` (`annee.js`) mesure le contenu : une case de plus (le cardio) compte comme un écran plus court.
+- **L'annonce se pose au-dessus des onglets** (M55), par `--h-onglets` et `--h-repos`, jamais une hauteur écrite à la main.
+- **La charge la plus lourde est celle d'UN exercice** (M56) : l'exercice est le titre, « ta charge la plus lourde » (ou « ton meilleur enchaînement »)
+  est dessous. Une fonction, `motsDeLaCharge` (`annee.js`), pour l'écran du mois, l'écran 2D et 3D de l'année et les plaques. « Charge la plus lourde »
+  et « Barre la plus lourde », sans exercice en titre, n'existent plus : une presse plus lourde pouvait être écrite juste dessous.
+
+Test : `node tests/banc/bilan-annee.js` (toucher réel, six tailles d'écran).

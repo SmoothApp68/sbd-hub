@@ -388,7 +388,8 @@
     // d'une séance se lit par sa routine, sinon par la médiane de ses reps (`Moteur.zonesDeLaSeanceDePlan`) — sans lui, 5, 5, 5, 5 sous une routine en
     // Hypertrophie tombait dans Lourd et la suite redonnait la consigne d'HIER. Pas de `neutre` : « J'ai mal » se lit sur les séries (`sets.douleur`).
     function groupeDuJour(seance, series) {
-      return { seance: { debut: seance.debut, routine_id: seance.routine_id || null }, series: series };
+      // 23/12/2026 — son identifiant et ses gestes aussi : sans l'identifiant, la séance du jour n'était jamais « sous consigne » pour la suite (l'annonce disait autre chose que la consigne d'après).
+      return { seance: { id: seance.id, debut: seance.debut, routine_id: seance.routine_id || null, gestes: seance.gestes }, series: series };
     }
 
     // 266 (MOTEUR §9.22 ter) — LES SEMAINES DE SUITE d'un exercice : les semaines civiles (le lundi) où il a une série de travail ; la
@@ -958,9 +959,10 @@
     }
 
     // LES ORS D'UNE PÉRIODE (l'année) : « N ors gagnés, M encore en titre au 31/12 ». N = les médailles OR des séances de la période
-    // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont la charge la plus lourde À LA FIN de la
-    // période (`Modele.recordsDeLExercice(...).lourde`, la fonction de la médaille et du bilan) a été posée DANS la période — l'or n'est
-    // pas détrôné. Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).
+    // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont l'or tient À LA FIN de la période. Un or
+    // de charge tient si la charge la plus lourde (`Modele.recordsDeLExercice(...).lourde`, sa fenêtre de 12 mois comprise) a été posée DANS la
+    // période. Un or d'une autre nature (reps sans charge, durée, distance) ne se perd que contre un or plus récent du même exercice : le
+    // dernier gagné dans la période tient toujours (23/12/2026 : qui s'entraîne au poids du corps lisait « 0 encore en titre »). Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).
     function orsDeLaPeriode(c, periode, aujourdhui) {
       var auj = Moteur.jourCivil(aujourdhui);
       var fin = auj && auj < periode.fin ? auj : periode.fin;
@@ -968,10 +970,11 @@
       recordsDeLaFenetre(c, periode.debut, fin).forEach(function (m) {
         if (m.niveau !== 'or') return;
         gagnes += 1;
-        if (m.records.some(function (r) { return r.type === 'charge_max'; })) slugs[m.slug] = true;
+        slugs[m.slug] = slugs[m.slug] !== false && m.records.some(function (r) { return r.type === 'charge_max'; });   // `false` : un or d'une autre nature
       });
       var index = c.catalogue(), aLaFin = new Date(fin + 'T23:59:59');
       var enTitre = Object.keys(slugs).filter(function (slug) {
+        if (!slugs[slug]) return true;
         var l = Modele.recordsDeLExercice(seancesDuSlug(c, slug), aLaFin, Modele.optionsDeRecord(index[slug] || null)).lourde;
         var j = l && l.date ? Moteur.jourCivil(l.date) : null;
         return !!j && j >= periode.debut && j <= fin;
@@ -1828,6 +1831,33 @@
       return compte;
     }
 
+    // 23/12/2026 — CE QUE LES SÉANCES DISENT DE CHAQUE MARCHE, sur TOUT l'historique (« tes dips du 2 juin » restent un fait) : par exercice d'une échelle,
+    // `{ date, reps, duree, tenue, meilleure: { charge, reps, date } }` — la date de la séance la plus récente, la plus longue série en reps et en secondes, si
+    // une séance l'a TENU (`Moteur.marcheTenue`), et sa série la plus lourde. Seulement des séries de travail. Lu par `Modele.ouEnEstPourFigure`, pour le
+    // chat et pour le programme : les deux lisent les mêmes faits.
+    function faitsDesMarches(c) {
+      var index = Modele.indexerExercices(c.exercices || []), out = {};
+      seancesDatees(c).forEach(function (s) {
+        var parSlug = {};
+        (s.series || []).forEach(function (x) {
+          if (x && x.exercise_slug && Modele.echelleDe(index[x.exercise_slug]) !== null && Modele.estTravail(x)) (parSlug[x.exercise_slug] = parSlug[x.exercise_slug] || []).push(x);
+        });
+        Object.keys(parSlug).forEach(function (slug) {
+          var f = out[slug] || (out[slug] = { date: null, reps: null, duree: null, tenue: false, meilleure: null });
+          if (f.date === null || new Date(s.debut) > new Date(f.date)) f.date = s.debut;
+          parSlug[slug].forEach(function (x) {
+            if (typeof x.reps === 'number') f.reps = Math.max(f.reps || 0, x.reps);
+            if (typeof x.duree_s === 'number') f.duree = Math.max(f.duree || 0, x.duree_s);
+          });
+          var lourde = Modele.serieLaPlusLourde(parSlug[slug].map(function (x) { return { charge: x.charge_kg, reps: x.reps, jour: s.debut }; })
+            .concat(f.meilleure ? [{ charge: f.meilleure.charge, reps: f.meilleure.reps, jour: f.meilleure.date }] : []));
+          if (lourde) f.meilleure = { charge: lourde.charge, reps: lourde.reps, date: lourde.jour };
+          if (!f.tenue && Moteur.marcheTenue({ series: parSlug[slug], bas: null })) f.tenue = true;
+        });
+      });
+      return out;
+    }
+
     // 188-2 (MOTEUR §9.27 bis) — LES CHUTES DE REPS d'un exercice : pour chacune de ses `n` dernières séances qui ont au moins trois
     // séries de travail à la MÊME charge pour la 1re et la 3e (sinon la baisse n'est pas celle de la fatigue), la part de reps
     // perdue de la série 1 à la série 3, `(reps1 − reps3) / reps1`. Les plus récentes d'abord. Une série « ne compte pas » est
@@ -2503,7 +2533,12 @@
         var med = choix[niv];
         if (med && !vus[med.slug]) { vus[med.slug] = true; premier.push(med); }
       });
-      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length },
+      // Ce qui a donné les ors : une charge, ou un résultat sans charge (reps, durée, distance) ; la légende le dit avec les bons mots.
+      var orsDe = { charge: false, sansCharge: false };
+      par.or.forEach(function (r) {
+        orsDe[r.records.some(function (y) { return y.type === 'charge_max' || y.type === 'cap'; }) ? 'charge' : 'sansCharge'] = true;
+      });
+      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length }, orsDe: orsDe,
                   ors: orsDeLaPeriode(c, periode, aujourdhui), medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;
@@ -3004,6 +3039,16 @@
       });
       return sortie;
     }
+    // 23/12/2026 (T02 Q42 C) — LA CHARGE LA PLUS LOURDE déjà faite sur un mouvement avant l'instant `avant` : le record de la médaille
+    // (`Modele.recordsDeLExercice(...).lourde`) de chacun de ses `slugs`, le plus haut ; `null` : jamais fait.
+    function chargeLaPlusLourde(c, slugs, avant) {
+      var index = c.catalogue() || {}, max = null;
+      (slugs || []).forEach(function (slug) {
+        var v = Modele.recordsDeLExercice(seancesDuSlug(c, slug), avant, Modele.optionsDeRecord(index[slug] || null)).lourde.charge;
+        if (v !== null && (max === null || v > max)) max = v;
+      });
+      return max;
+    }
     // 202 (MOTEUR §9.32) — D'OÙ VIENT CE MAX : la série (charge, reps) dont `maxEstimesAvantLeTest` tire son estimation, par exercice. Les
     // reps ne sont plus jetées : au-delà de 5, le calcul est moins fiable et le défaut de la semaine de mesure devient « Série au max ».
     // `null` : aucun max estimé, ou un max sans reps connues (un import, un ancien) — alors aucune condition sur les reps.
@@ -3158,6 +3203,7 @@
       joursDeCardioReguliers: joursDeCardioReguliers,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,
       maxEstimesAvantLeTest: maxEstimesAvantLeTest,
+      chargeLaPlusLourde: chargeLaPlusLourde,
       reprisesAvantLeTest: reprisesAvantLeTest,
       seriesDesMaxEstimesAvantLeTest: seriesDesMaxEstimesAvantLeTest,
       entreeFatigue: entreeFatigue,
@@ -3247,6 +3293,7 @@
       historiqueDesExercices: historiqueDesExercices,
       recentsDesExercices: recentsDesExercices,
       marchesTenues: marchesTenues,
+      faitsDesMarches: faitsDesMarches,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,
       habitudes: habitudes,

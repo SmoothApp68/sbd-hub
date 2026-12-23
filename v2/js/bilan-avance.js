@@ -3,7 +3,7 @@ THBilanEcran.surDonnees(function(D){
 'use strict';
 (function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <canvas id=\"c\" aria-hidden=\"true\"><\/canvas>\n  <div class=\"bar\"><i><b id=\"pb\"><\/b><\/i><\/div>\n  <div class=\"ex\" id=\"ex\"><\/div>\n  <section class=\"s\">\n    <div class=\"haut\">\n      <p class=\"lab\" id=\"lab\"><\/p>\n      <p class=\"exo\" id=\"exo\"><\/p>\n      <p class=\"big\" id=\"big\"><span class=\"av\" id=\"av\"><\/span><span id=\"n\"><\/span><small id=\"u\"><\/small><\/p>\n      <div class=\"ligne\"><span class=\"reps\" id=\"reps\"><\/span><span class=\"pill\" id=\"pill\"><\/span><\/div>\n    <\/div>\n    <p class=\"bas\" id=\"bas\"><span id=\"dates\"><\/span><small id=\"egal\"><\/small><\/p>\n  <\/section>\n<\/div>");
 var $=function(s){return document.querySelector(s);};
-var PAST=D.pastille||'',M=THModele,SANS_SCENE=['barre','halteres','machine','lest'].indexOf(D.kind)<0;
+var PAST=D.pastille||'',M=THModele,SCENES=['barre','halteres','machine','lest'];
 var tel=$('#tel'),cv=$('#c'),ex=$('#ex');
 var ERR='';function oops(where,e){ERR='Souci '+where+' : '+String(e&&e.message||e).slice(0,60);ex.textContent=ERR;ex.style.color='#e8a090';}
 window.addEventListener('error',function(ev){oops('page',ev.message);});
@@ -13,21 +13,27 @@ var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Les données arrivent TOUTES FAITES (`D`, de l'hôte : le gain `faits.bilanDePeriode` → `avance.choisi` et la salle `faits.salleDeLaScene`) :
    l'exercice, le type de scène (barre, haltères, machine, lest), de `a` à `b` à `reps` reps, le pas de la salle (`pas`, `nb`), la barre et les disques PRÉSENTS. */
 var TIRAGES=[{exo:D.exo,kind:D.kind,a:D.a,b:D.b,barre:D.barre,reps:D.reps,pas:D.pas,nb:D.nb,lest:D.kind==='lest'}];
-var DISQUES_SALLE=D.disques||[];
-var DISQ=DISQUES_SALLE,DISQ_LEST=DISQUES_SALLE;
+var DISQ=D.disques||[];
 /* cotes réelles par masse (lib/rendu.js) : Ø 450 mm dès 10 kg, épaisseurs IWF, petits disques de change */
-var SPEC=THRendu.DISQUES;
-function charge(m,present){var out=[],r=m;present.slice().sort(function(x,y){return y-x;}).forEach(function(p){while(r>=p-1e-9){out.push(p);r-=p;}});return out;}
+var SPEC=window.THRendu?THRendu.DISQUES:{};
 function sum(a){return a.reduce(function(x,y){return x+y;},0);}
 /* plan de chargement d'une barre : ce qu'on garde, ce qu'on retire, ce qu'on enfile (par côté) */
 function planBarre(V){return THRendu.planCharge(V.a,V.b,V.barre,DISQ);}
+/* la ceinture lestée : les disques de l'avant, puis ceux qui s'ajoutent */
+function planLest(V){return {have:THRendu.disquesPour(V.a,DISQ),add:THRendu.disquesPour(V.b-V.a,DISQ)};}
+/* un exercice sans scène, ou dont aucun disque de la salle ne s'approche de la charge (1 kg de lest, une barre nue) : le texte seul */
+var SANS_SCENE=SCENES.indexOf(D.kind)<0||!window.THRendu||(function(){var V=TIRAGES[0],p;
+  if(V.kind==='barre'){p=planBarre(V);return !p.a.length&&!p.b.length;}
+  if(V.kind==='lest'){p=planLest(V);return !p.have.length&&!p.add.length;}
+  return false;})();
 /* toutes les valeurs que prend le compteur, de a à b */
 function paliers(V){
-  var L=[V.a],v,j;
+  var L=[V.a],v;
+  if(SANS_SCENE)return [V.a,V.b];
   if(V.kind==='halteres'){for(v=V.a+V.pas;v<V.b-1e-6;v+=V.pas)L.push(v);}
   else if(V.kind==='barre'){var P=planBarre(V);v=V.barre+2*sum(P.keep);P.add.forEach(function(w){v+=2*w;if(v>V.a&&v<V.b)L.push(v);});}
-  else if(V.kind==='machine'){for(j=Math.floor(V.a/V.pas+1e-9)+1;j*V.pas<V.b-1e-6;j++)L.push(j*V.pas);}
-  else if(V.kind==='lest'){v=V.a;charge(V.b-V.a,DISQ_LEST).forEach(function(w){v+=w;if(v<V.b)L.push(v);});}
+  else if(V.kind==='machine'){var PI=THRendu.pile(V.a,V.b,V.pas,V.nb);L=L.concat(PI.kg.slice(PI.i0+1,PI.i1));}
+  else if(V.kind==='lest'){v=V.a;planLest(V).add.forEach(function(w){v+=w;if(v<V.b)L.push(v);});}
   L.push(V.b);return L;
 }
 var idx=0;
@@ -54,15 +60,19 @@ function textes(){
   ex.textContent=ERR||(renderer?PAST:(SANS_SCENE?PAST:D.sans3d));
 }
 
+/* le texte final, tout entier et sans la scène : pas de scène, pas de WebGL, ou une scène qui ne se construit pas */
+function texteFinal(){
+  textes();ex.textContent=SANS_SCENE?PAST:D.sans3d;elBig.style.transform='none';
+  [$('#exo'),elAv,elN,elU,elReps,elPill,elBas].forEach(function(x){x.style.opacity=1;});
+}
 var renderer=null;
 if(!SANS_SCENE&&THBilanEcran.webgl()&&typeof THREE!=='undefined')try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});}catch(e){renderer=null;}
 if(!renderer){
   cv.style.display='none';
-  function montre(k){idx=(k+TIRAGES.length)%TIRAGES.length;textes();elPill.style.opacity=1;elAv.style.opacity=1;elN.style.opacity=1;$('#pb').style.width='100%';}
-  montre(0);
+  texteFinal();$('#pb').style.width='100%';
   window.addEventListener('message',function(ev){var d=ev.data||{};if(d.bilan==='photo')THBilanEcran.dire('photo',{png:null});});
   THBilanEcran.dire('pret',{sans3d:true});
-  window.__play=function(tirage){montre((tirage|0||1)-1);return true;};
+  window.__play=function(){texteFinal();return true;};
   return;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -106,7 +116,7 @@ var C_BLEU=new THREE.Color(0x2f6fb5),C_OR=new THREE.Color(0xd9b45a),C_FONTE=new 
 
 function buildRack(){
   var V=TIRAGES[idx],H=V.kind==='halteres',i;
-  var n=Math.round((V.b-V.a)/V.pas),PRE=2,POST=2,N=PRE+n+1+POST;
+  var n=Math.round((V.b-V.a)/V.pas),PRE=Math.min(2,Math.max(0,Math.ceil(V.a/V.pas-1e-9)-1)),POST=2,N=PRE+n+1+POST;
   var S=H?0.40:0.52;                 /* entraxe */
   var R=H?0.145:0.225,TH=H?0.085:0.06; /* rayon : tête d'haltère / disque de 450 mm */
   var YC=H?0.62:0.72;                /* hauteur du centre */
@@ -173,7 +183,7 @@ function buildRack(){
 
   /* ---------- temps ---------- */
   var xA=0,xB=n*S;
-  var T0=0.55,DM=1.15+0.2*n,T1=T0+DM,TG=T1+0.05,TP0=T1+0.25,TP1=TP0+1.35,DUR=TP1+0.45;
+  var T0=0.55,DM=1.15+Math.min(0.2*n,3.2),T1=T0+DM,TG=T1+0.05,TP0=T1+0.25,TP1=TP0+1.35,DUR=TP1+0.45;
   var tgtGold=items[PRE+n];
   /* cadrages */
   var dirC=new THREE.Vector3(0.36,0.16,1).normalize(),distC=H?1.25:1.55;
@@ -260,8 +270,8 @@ function halo(x,y,z,taille){
    le chiffre saute au contact de chaque disque ; collier ; recul de trois quarts */
 function buildBarre(){
   var V=TIRAGES[idx],P=planBarre(V),keep=P.keep,off=P.off,add=P.add;
-  var T_OFF=0.9,D_OFF=0.6,STEP_OFF=0.3,T_ADD=T_OFF+(off.length?(off.length-1)*STEP_OFF+D_OFF+0.2:0),GAP=0.8,D_IN=0.65;
-  var tLast=T_ADD+(add.length-1)*GAP+D_IN,T_COL=tLast+0.15,T_DOLLY0=tLast+0.4,T_DOLLY1=T_DOLLY0+1.3,DUR=T_DOLLY1+0.6;
+  var T_OFF=0.9,D_OFF=0.6,STEP_OFF=THRendu.cadence(off.length,0.3,1.2),T_ADD=T_OFF+(off.length?(off.length-1)*STEP_OFF+D_OFF+0.2:0),GAP=THRendu.cadence(add.length,0.8,3.2),D_IN=0.65;
+  var tLast=add.length?T_ADD+(add.length-1)*GAP+D_IN:T_ADD,T_COL=tLast+0.15,T_DOLLY0=tLast+0.4,T_DOLLY1=T_DOLLY0+1.3,DUR=T_DOLLY1+THRendu.FIN;
   /* barre olympique 20 kg aux vraies cotes, posée sur ses disques : sol, ombre portée et ombres de contact */
   var B=THRendu.barreOlympique({bague:0.715});scene.add(B.groupe);
   var cols=[],sleeves=B.manchons;
@@ -281,7 +291,7 @@ function buildBarre(){
   }
   keep.forEach(function(w){mk(w,'keep',0);});
   var xKeep=x0;off.forEach(function(w,j){mk(w,'off',j);});
-  x0=xKeep;var outerX=0;add.forEach(function(w,j){outerX=mk(w,'add',j);});
+  x0=xKeep;var outerX=xKeep;add.forEach(function(w,j){outerX=mk(w,'add',j);});
   var colX=Math.max(outerX,x0)+0.022;
   /* valeur au contact de chaque disque (les deux côtés à la fois) */
   var base=V.barre+2*sum(keep),vals=[],acc=base;add.forEach(function(w){acc+=2*w;vals.push(acc);});
@@ -301,7 +311,7 @@ function buildBarre(){
       p.o.visible=vis;p.o.position.x=p.s*x;p.o.position.y=whip;if(p.op!==op){THRendu.opacite(p.ms,op);p.op=op;}
     });
     var v=V.a,on=false,lastHit=-9;
-    hits.forEach(function(h,j){if(t>=h){v=Math.max(V.a,vals[j]);on=true;lastHit=h;}});
+    hits.forEach(function(h,j){if(t>=h){v=Math.min(V.b,Math.max(V.a,vals[j]));on=true;lastHit=h;}});
     if(t>=tLast||reduce){v=V.b;on=true;}
     cols.forEach(function(c){var u=reduce?1:clamp((t-T_COL)/0.25);c.o.visible=reduce||t>T_COL;c.o.position.x=c.s*(colX+(1-u)*0.25);c.o.position.y=whip;});
     var e=reduce?1:smooth((t-T_DOLLY0)/(T_DOLLY1-T_DOLLY0));
@@ -315,9 +325,9 @@ function buildBarre(){
 
 /* ---------- machine guidée : la pile de plaques de l'écran « charge » validé ---------- */
 /* plaques numérotées au pas de la salle, la plus légère en haut ; la goupille part du trou de l'an dernier et descend plaque par plaque ;
-   si la charge n'est pas un multiple du pas, le chiffre reste exact et la goupille est sur la plaque inférieure */
+   la pile se lit par `THRendu.pile`, la même que l'écran « charge » : le chiffre peint sur la plaque visée est la charge notée */
 function buildMachine(){
-  var V=TIRAGES[idx],PAS=V.pas,NB=V.nb;
+  var V=TIRAGES[idx],PILE=THRendu.pile(V.a,V.b,V.pas,V.nb),i0=PILE.i0,i1=PILE.i1,NB=PILE.kg.length;
   var W=0.62,H=0.05,Dp=0.3,GAPY=0.006,y0=0.04,i;
   var frame=new THREE.MeshStandardMaterial({color:0x2a3038,roughness:0.5,metalness:0.6}),chrome=new THREE.MeshStandardMaterial({color:0xd0d6dd,roughness:0.18,metalness:1});
   var plateM=new THREE.MeshStandardMaterial({color:0x3a4048,roughness:0.42,metalness:0.55});
@@ -329,15 +339,15 @@ function buildMachine(){
   var base=new THREE.Mesh(new THREE.BoxGeometry(W+0.4,0.04,0.5),frame);base.position.set(0,0.02,0);grp.add(base);
   var plates=[],geo=new THREE.BoxGeometry(W,H,Dp);
   function lab(n){var c=document.createElement('canvas');c.width=256;c.height=32;var g=c.getContext('2d');g.fillStyle='#3a4048';g.fillRect(0,0,256,32);g.fillStyle='rgba(236,232,223,.85)';g.font='700 22px Archivo,system-ui,sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(String(n),12,17);var tx=new THREE.CanvasTexture(c);tx.anisotropy=4;tx.colorSpace=THREE.SRGBColorSpace;return tx;}
-  for(i=0;i<NB;i++){var mats=[plateM,plateM,plateM,plateM,new THREE.MeshStandardMaterial({map:lab((NB-i)*PAS),roughness:0.45,metalness:0.4}),plateM];
+  for(i=0;i<NB;i++){var mats=[plateM,plateM,plateM,plateM,new THREE.MeshStandardMaterial({map:lab(kg(PILE.kg[NB-1-i])),roughness:0.45,metalness:0.4}),plateM];
     var m=new THREE.Mesh(geo,mats);m.position.set(0,y0+H/2+i*(H+GAPY),0);grp.add(m);plates.push(m);}
-  plates.reverse();plates.forEach(function(p,j){p.userData.kg=(j+1)*PAS;p.userData.y=p.position.y;});
+  plates.reverse();plates.forEach(function(p){p.userData.y=p.position.y;});
   var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,totalH+0.3,12),chrome);stem.position.set(0,(totalH+0.3)/2+0.02,0);grp.add(stem);
   var cable=new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,0.6,8),new THREE.MeshStandardMaterial({color:0x111111,roughness:0.6}));cable.position.set(0,totalH+0.62,0);grp.add(cable);
   var pin=new THREE.Group(),rod=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.22,12),chrome);rod.rotation.x=Math.PI/2;rod.position.z=0.04;pin.add(rod);
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.024,20,14),new THREE.MeshStandardMaterial({color:0xb8574a,roughness:0.35,metalness:0.1}));knob.position.z=0.15;pin.add(knob);grp.add(pin);
-  var i0=Math.max(0,Math.floor(V.a/PAS+1e-9)-1),i1=Math.min(NB-1,Math.floor(V.b/PAS+1e-9)-1),yOf=function(k){return plates[k].userData.y;};
-  var T_OUT=0.9,T_DOWN=1.25,STEP=Math.max(0.3,Math.min(0.45,2.4/Math.max(1,i1-i0))),T_IN=T_DOWN+(i1-i0)*STEP+0.05,T_LIFT=T_IN+0.35,T_DROP=T_LIFT+0.7,T_DOLLY0=T_DROP+0.25,T_DOLLY1=T_DOLLY0+1.3,DUR=T_DOLLY1+0.6;
+  var yOf=function(k){return plates[k].userData.y;};
+  var T_OUT=0.9,T_DOWN=1.25,T_PILE=(i1-i0)*THRendu.cadence(i1-i0,0.45,2.4),T_IN=T_DOWN+T_PILE+0.05,T_LIFT=T_IN+0.35,T_DROP=T_LIFT+0.7,T_DOLLY0=T_DROP+0.25,T_DOLLY1=T_DOLLY0+1.3,DUR=T_DOLLY1+THRendu.FIN;
   var dirC=new THREE.Vector3(0.55,0,1).normalize(),tgtC=new THREE.Vector3(-0.05,(yOf(i0)+yOf(i1))/2+0.05,0.05),posC=tgtC.clone().addScaledVector(dirC,1.9);
   var pts=[];[-0.42,0.42].forEach(function(x){[0,totalH+0.95].forEach(function(y){[-0.3,0.3].forEach(function(z){pts.push(new THREE.Vector3(x,y,z));});});});
   var dirF=new THREE.Vector3(0.55,0.25,1).normalize(),tgtF=new THREE.Vector3(0,(totalH+0.95)/2,0),posF=fitCam(pts,dirF,tgtF,1.0,0.95);
@@ -346,11 +356,11 @@ function buildMachine(){
   var kgPrev=V.a,lastHit=-9;
   return {dur:DUR,update:function(t){
     var out=clamp((t-T_OUT)/0.3),inn=clamp((t-T_IN)/0.25);
-    var dn=reduce?1:clamp((t-T_DOWN)/((i1-i0)*STEP||1)),kf=i0+(i1-i0)*dn,k=Math.floor(kf+1e-6);
+    var dn=reduce?1:clamp((t-T_DOWN)/Math.max(T_PILE,0.01)),kf=i0+(i1-i0)*dn,k=Math.floor(kf+1e-6);
     var py=yOf(i0)+(yOf(i1)-yOf(i0))*dn;
     var z=reduce?0:0.12*out*(1-inn);
-    var kg=t<T_DOWN?V.a:Math.max(V.a,(k+1)*PAS);if(t>=T_IN||reduce)kg=V.b;
-    if(kg!==kgPrev&&t>T_DOWN)lastHit=t;kgPrev=kg;
+    var v=t>=T_IN||reduce?V.b:t<T_DOWN?V.a:PILE.kg[k];
+    if(v!==kgPrev&&t>T_DOWN)lastHit=t;kgPrev=v;
     var lift=0;if(!reduce&&t>T_LIFT&&t<T_DROP){var u=(t-T_LIFT)/(T_DROP-T_LIFT);lift=0.22*Math.sin(u*Math.PI);}
     var td=t-T_DROP,clank=!reduce&&td>0&&td<0.5?0.008*Math.exp(-td*12)*Math.sin(td*80):0;
     var up=t>T_IN?lift+clank:0;
@@ -362,7 +372,7 @@ function buildMachine(){
     camera.position.copy(posC).lerp(posF,e);camera.position.y+=clank*0.5;
     var sh=t-lastHit<0.25?0.004*Math.exp(-(t-lastHit)*14)*Math.sin((t-lastHit)*60):0;camera.position.y+=sh;
     camera.lookAt(tgtC.clone().lerp(tgtF,e));
-    texteAnim(t,V,kg,kg!==V.a||t>=T_IN||reduce,lastHit,T_IN,T_DOLLY0);
+    texteAnim(t,V,v,v!==V.a||t>=T_IN||reduce,lastHit,T_IN,T_DOLLY0);
   }};
 }
 
@@ -376,7 +386,7 @@ function lestTex(str){
   var t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 function buildLest(){
-  var V=TIRAGES[idx],have=charge(V.a,DISQ_LEST),add=charge(V.b-V.a,DISQ_LEST),all=have.concat(add);
+  var V=TIRAGES[idx],PL=planLest(V),have=PL.have,add=PL.add,all=have.concat(add);
   var BY=0.62,ZC=0.2,GAPP=0.003,TH=function(w){return SPEC[w].th*1.15;};
   var leather=new THREE.MeshStandardMaterial({color:0x22262c,roughness:0.85,metalness:0.05,side:THREE.DoubleSide});
   var steel=new THREE.MeshStandardMaterial({color:0xc4cad2,roughness:0.28,metalness:0.85});
@@ -410,8 +420,8 @@ function buildLest(){
       carry=Math.max(0,STEP-((L-carry)%STEP));if(carry>=STEP)carry=0;}
     links.count=n;links.instanceMatrix.needsUpdate=true;
   }
-  var nH=have.length,N=all.length,T_ADD=0.9,GAP=0.85,D_IN=0.7;
-  var tLast=add.length?T_ADD+(add.length-1)*GAP+D_IN:T_ADD,T_DOLLY0=tLast+0.4,T_DOLLY1=T_DOLLY0+1.3,DUR=T_DOLLY1+0.6;
+  var nH=have.length,N=all.length,T_ADD=0.9,GAP=THRendu.cadence(add.length,0.85,3.4),D_IN=0.7;
+  var tLast=add.length?T_ADD+(add.length-1)*GAP+D_IN:T_ADD,T_DOLLY0=tLast+0.4,T_DOLLY1=T_DOLLY0+1.3,DUR=T_DOLLY1+THRendu.FIN;
   var hits=add.map(function(w,j){return T_ADD+j*GAP+D_IN;}),vals=[],acc=V.a;add.forEach(function(w){acc+=w;vals.push(acc);});
   /* cadrages : de près sur les disques, de trois quarts ; puis recul sur ceinture + chaîne + disques */
   var Rmax=Math.max.apply(null,all.map(function(w){return SPEC[w].R;}));
@@ -435,11 +445,11 @@ function buildLest(){
         p.o.visible=true;p.o.position.set(x,y,ZC);p.o.rotation.set(0,0,0.55*(1-a1));}
       else p.o.visible=false;}
     var lastHit=-9,val_=V.a,on=false;
-    hits.forEach(function(h,j2){if(reduce||t>=h){val_=vals[j2];on=true;lastHit=h;}});
+    hits.forEach(function(h,j2){if(reduce||t>=h){val_=Math.min(V.b,vals[j2]);on=true;lastHit=h;}});
     if(reduce||t>=tLast){val_=V.b;on=true;}
     var sway=t-lastHit<0.9&&!reduce?0.03*Math.exp(-(t-lastHit)*4)*Math.sin((t-lastHit)*14):0;
     /* tracé : anneau gauche → bord gauche du tas → à travers les disques → (disque qui arrive) → anneau droit */
-    var hwL=(cur>=0?Lp.hw+(Lf.hw-Lp.hw)*mix:Lp.hw)+0.012;var leftX=(cur>=0?Lp.xs[0]+(Lf.xs[0]-Lp.xs[0])*mix:Lp.xs[0])-plates[0].th/2-0.012;
+    var hwL=(cur>=0?Lp.hw+(Lf.hw-Lp.hw)*mix:Lp.hw)+0.012;var g0=Lp.xs.length?Lp.xs[0]-plates[0].th/2:0,g1=cur>=0?Lf.xs[0]-plates[0].th/2:g0,leftX=g0+(g1-g0)*mix-0.012;   /* bord gauche du tas (une chaîne nue : son milieu) */
     var rightX=leftX+2*(hwL-0.012)+0.024;
     path.length=0;path.push(dPts[0],new THREE.Vector3(leftX,0.012,ZC),new THREE.Vector3(Math.min(rightX,cur>=0?plates[cur].o.position.x:rightX),0.012,ZC));
     if(cur>=0&&plates[cur].o.position.x>rightX)path.push(new THREE.Vector3(plates[cur].o.position.x,plates[cur].o.position.y+0.012,ZC));
@@ -479,11 +489,17 @@ var t=0,paused=false,sc=null,idle=true,last=performance.now(),prog=$('#pb');
 function total(){return sc.dur+HOLD;}
 function go(k,at){
   idx=0;t=at||0;finDite=false;clearScene();lights();size();textes();
-  try{sc=build();}catch(e){oops('scène',e);clearScene();lights();sc={dur:5,update:function(){}};}
+  try{sc=build();}catch(e){enPanne(e);}
   if(reduce)t=sc.dur;
   draw();wake();
 }
-function draw(){sc.update(Math.min(t,sc.dur));renderer.render(scene,camera);prog.style.width=(clamp(t/total())*100).toFixed(1)+'%';}
+/* la scène ne se construit pas, ou ne se dessine pas : le texte final à sa place, et l'écran continue (`pret`, le défilement, la photo) */
+function enPanne(e){oops('scène',e);sc={dur:2,texte:true,update:texteFinal};}
+function draw(){
+  try{sc.update(Math.min(t,sc.dur));if(!sc.texte)renderer.render(scene,camera);}catch(e){enPanne(e);sc.update();}
+  cv.style.display=sc.texte?'none':'';
+  prog.style.width=(clamp(t/total())*100).toFixed(1)+'%';
+}
 function tick(now){
   var dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!paused&&!reduce&&!attente){t=Math.min(total(),t+dt);}
@@ -517,7 +533,7 @@ window.__play=function(k,s){paused=true;attente=false;go(0,0);t=reduce?sc.dur:Ma
   /* on rejoue depuis 0 pour que les crans franchis soient datés comme en lecture */
   var tt=0;while(tt<Math.min(t,sc.dur)){tt=Math.min(t,sc.dur,tt+0.03333);sc.update(tt);}draw();return sc.dur;};
 ex.textContent='Chargement de la 3D…';
-var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret');}
+var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret',sc.texte?{sans3d:true}:null);}
 var polices=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('800 84px Archivo'),document.fonts.load('700 20px Archivo')]):Promise.resolve();
 Promise.race([polices,new Promise(function(r){setTimeout(r,2500);})]).then(start,start);
 });

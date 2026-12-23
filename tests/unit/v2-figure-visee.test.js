@@ -30,12 +30,14 @@ describe('figure visée : profil', () => {
 
 describe('figure visée : la carte du chat', () => {
   const Parler = require('../../v2/js/parler.js');
-  const ouEnEst = (cle) => ({ figure: cle, nom: 'Muscle-up', lignes: [], echelles: [{ echelle: 'muscle_up', titre: null, marches: [], fait: null }], sansViser: false, note: null });
+  const Modele = require('../../v2/js/modele.js');
+  const index = { muscle_up: { slug: 'muscle_up', nom: 'Muscle-Up', echelle: 'muscle_up', echelle_rang: 4, mesure: 'reps' } };
+  const ouEnEst = (cle) => Modele.ouEnEstPourFigure(index, cle, () => null);
   const ctx = (extra) => Object.assign({ ouEnEst, jourEnTexte: String }, extra);
   const rep = { intention: 'competence', cle: 'muscle_up' };
   test('la carte porte « viser », non visée au départ', () => {
     const a = Parler.actionDe(rep, ctx({ figureVisee: null }));
-    expect(a.echelles.viser).toEqual({ cle: 'muscle_up', vise: false });
+    expect(a.echelles.viser).toEqual({ cle: 'muscle_up', vise: false, libelle: 'Viser le muscle-up' });
     expect(a.puce).toBeNull();
   });
   test('déjà visée : le bouton propose de retirer', () => {

@@ -117,16 +117,17 @@ THBilanEcran.surDonnees(function (D) {
     var bloc = el('div', 'zone ' + (droite ? 'd' : 'g'));
     bloc.appendChild(el('div', 'nom', z.nom));
     var v = el('div', 'val', z.valeur); v.appendChild(el('small', null, ' ' + z.unite)); bloc.appendChild(v);
-    bloc.appendChild(el('div', 'ecart', z.ecart));
+    var ec = el('div', 'ecart', z.ecart);
+    bloc.appendChild(ec);
     scene.appendChild(bloc);
-    items.push({ p: p, r: r, bloc: bloc, droite: droite });
+    items.push({ p: p, r: r, bloc: bloc, droite: droite, ecart: ec, court: z.ecartCourt || z.ecart });
   });
 
   // La mise en page : les étiquettes se rangent de chaque côté dans l'ordre des hauteurs, sans se chevaucher ; un fil relie chacune à son ruban.
   function mettreEnPage() {
     var rs = svg.getBoundingClientRect(), sc = scene.getBoundingClientRect();
     if (!rs.width) return;
-    var serre = scene.classList.contains('serre'), ecartMin = serre ? 4 : 8, trop = false;
+    var serre = scene.classList.contains('serre'), dense = scene.classList.contains('dense'), ecartMin = dense ? 2 : (serre ? 4 : 8), trop = false;
     var k = rs.width / (VW + 2 * MARGE), ox = rs.left - sc.left, oy = rs.top - sc.top;
     while (liens.firstChild) liens.removeChild(liens.firstChild);
     liens.setAttribute('width', sc.width); liens.setAttribute('height', sc.height);
@@ -147,8 +148,13 @@ THBilanEcran.surDonnees(function (D) {
         liens.appendChild(elS('polyline', { points: xb + ',' + (y + h / 2) + ' ' + xr + ',' + yr, 'class': 'fil' }));
       });
     });
-    // trop d'étiquettes pour la hauteur (petit téléphone, 14 mesures) : on serre UNE fois (chiffres plus petits), jamais deux étiquettes l'une sur l'autre
-    if (trop && !serre) { scene.classList.add('serre'); mettreEnPage(); }
+    // Trop d'étiquettes pour la hauteur (petit téléphone, 14 mesures), jamais deux étiquettes l'une sur l'autre : on serre (chiffres plus petits), puis
+    // on passe au plus dense (la valeur et l'écart sur une ligne, sans le mois).
+    if (trop && !dense) {
+      scene.classList.add(serre ? 'dense' : 'serre');
+      if (serre) items.forEach(function (it) { it.ecart.textContent = it.court; });
+      mettreEnPage();
+    }
   }
 
   // ── la lecture : les rubans se posent un à un (jamais de mouvement si la personne l'a réduit) ──

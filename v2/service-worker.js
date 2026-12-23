@@ -473,10 +473,10 @@ function repondre(event) {
 // le lit. Aucune attente sans issue : passé le délai, on ouvre l'app quand même ; elle dit que le fichier n'est pas arrivé.
 const CHEMIN_PARTAGE = '/partage', CACHE_PARTAGE = 'trainhub-partage', CLE_PARTAGE = '/partage/fichier', DELAI_PARTAGE = 8000;
 async function rangerPartage(req) {
-  const f = (await req.formData()).get('fichier');
-  if (!f) return;
+  const recu = await req.formData(), fichier = recu.get('fichier'), texte = fichier ? null : recu.get('texte');
+  if (!fichier && !texte) return;
   const cache = await caches.open(CACHE_PARTAGE);
-  await cache.put(CLE_PARTAGE, new Response(f, { headers: { 'x-recu-le': String(Date.now()), 'x-nom': encodeURIComponent(f.name || '') } }));
+  await cache.put(CLE_PARTAGE, new Response(fichier || texte, { headers: { 'x-recu-le': String(Date.now()), 'x-genre': fichier ? 'fichier' : 'texte' } }));
 }
 async function recevoirPartage(req, url) {
   await Promise.race([rangerPartage(req).catch(() => null), new Promise((fin) => setTimeout(fin, DELAI_PARTAGE))]);

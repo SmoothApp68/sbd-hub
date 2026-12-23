@@ -13250,10 +13250,10 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 G octodecies. LE POIDS DU CORPS, L’AIDE ET LE LEST (50-1, MOTEUR §9.17) ══');
   //
   // Le poids du corps (`mesure = reps`) est COACHÉ : la charge vaut 0, l'en-tête
-  // dit « Poids du corps × N ». Au haut de la zone deux séances de suite, une
+  // dit ses bornes (« 4 à 12 reps », 23/12/2026). Au haut de ses bornes deux séances de suite, une
   // CARTE DU LEST (une fois, sans point d'interrogation) ; « J'ai du lest » met
   // la version lestée à la place, à 2,5 kg au bas de la zone ; « Pas de lest »
-  // étire les reps, et la carte ne revient plus. Une aide est coachée aussi, sans
+  // laisse la première série ouverte, et la carte ne revient plus. Une aide est coachée aussi, sans
   // chauffes, et se tape en positif. Entretenir se choisit par exercice, depuis
   // la même feuille que la zone. La démonstration (`?escalier=lest`) montre la
   // carte sans rien écrire.
@@ -13329,7 +13329,7 @@ const SETS_IMPORTES = [
     const profilBase = () => base.profiles[0];
     const violationsAvant = gardeBanc.violations;
     const lestJournal = () => base.journal.filter((j) => j.op === 'profil' && j.champs && j.champs.lest_reponse !== undefined);
-    const titreAttendu = MoteurP.carteLestTitre({ niveau: 8, bas: 6 });
+    const titreAttendu = MoteurP.carteLestTitre({ corps: true, niveau: 8, bas: 6 });
     const detailAttendu = MoteurP.carteLestDetail({ niveau: 8, bas: 6 });
     const repsSeul = async (i, reps) => {
       const l = await ligne(i);
@@ -13344,8 +13344,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Corps U50');
     await attendre(900);
     const a1 = await rendu('pdc-u50');
-    ok('[P50] DISCRIMINANT — le poids du corps est COACHÉ : « Poids du corps × 8 » (mesure en reps, charge 0), pas le silence d’avant',
-      !!a1 && a1.jaune.length === 1 && sp(a1.jaune[0]) === 'Poids du corps × 8' && a1.mesure === 'reps' && a1.etat === 'carte_lest',
+    ok('[P50] DISCRIMINANT — le poids du corps est COACHÉ : « Autant de reps propres que tu peux » au haut de ses bornes (mesure en reps), pas le silence d’avant',
+      !!a1 && a1.jaune.length === 1 && sp(a1.jaune[0]) === 'Autant de reps propres que tu peux' && a1.mesure === 'reps' && a1.etat === 'carte_lest',
       JSON.stringify(a1));
     ok('[P50] jamais « 0 kg » dans ce que le coach écrit', !/0\s?kg/.test(sp((a1 && a1.jaune.join(' ')) + ' ' + (a1 && a1.gris))),
       JSON.stringify([a1 && a1.jaune, a1 && a1.gris]));
@@ -13372,16 +13372,16 @@ const SETS_IMPORTES = [
     ok('[P50] DISCRIMINANT — « Pas de lest » s’écrit au profil : `lest_reponse = non`, datée',
       profilBase().lest_reponse === 'non' && !!profilBase().lest_reponse_le && lestJournal().length >= 1,
       JSON.stringify([profilBase().lest_reponse, profilBase().lest_reponse_le, lestJournal().length]));
-    ok('[P50] la carte a disparu, et la consigne ÉTIRE les reps au-delà de la zone : « Poids du corps × 9 »',
-      (await cartes()).length === 0 && !!b1 && b1.etat === 'etirement_reps' && sp(b1.jaune[0]) === 'Poids du corps × 9' &&
+    ok('[P50] la carte a disparu, et la consigne laisse la première série ouverte, sans cible : « Autant de reps propres que tu peux »',
+      (await cartes()).length === 0 && !!b1 && b1.etat === 'corps_reps' && sp(b1.jaune[0]) === 'Autant de reps propres que tu peux' &&
         b1.carte === null,
       JSON.stringify([await cartes(), b1]));
     await abandonner();
     await aller('/saisie');
     await demarrerRoutine('Corps U50');
     await attendre(900);
-    ok('[P50] la carte ne revient JAMAIS : séance suivante, aucune carte, toujours l’étirement',
-      (await cartes()).length === 0 && (await rendu('pdc-u50')).etat === 'etirement_reps',
+    ok('[P50] la carte ne revient JAMAIS : séance suivante, aucune carte, toujours la première série ouverte',
+      (await cartes()).length === 0 && (await rendu('pdc-u50')).etat === 'corps_reps',
       JSON.stringify(await rendu('pdc-u50')));
     await abandonner();
 
@@ -13426,8 +13426,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Entretien U50');
     await attendre(900);
     const d0 = await rendu('pdc-u50-e');
-    ok('[P50] avant le choix, l’exercice a sa consigne (« Poids du corps × 11 ») et son étiquette de zone',
-      !!d0 && sp(d0.jaune[0]) === 'Poids du corps × 11' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
+    ok('[P50] avant le choix, l’exercice a sa consigne (« 4 à 12 reps ») et son étiquette de zone',
+      !!d0 && sp(d0.jaune[0]) === '4 à 12 reps' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
     await page.click('.puce-zone');
     await attendre(700);
     const feuille = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .option-mode'))
@@ -13472,7 +13472,7 @@ const SETS_IMPORTES = [
     await attendre(1800);
     const d3 = await rendu('pdc-u50-e');
     ok('[P50] « Progresser » le rend au coach : la consigne revient, la puce « Entretien » part, deux lignes en base (ajout seul)',
-      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === 'Poids du corps × 11' &&
+      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '4 à 12 reps' &&
         (await texte('.puce-zone')) !== 'Entretien' && base.modes.length === 2 &&
         base.modes[0].mode === 'entretien' && base.modes[1].mode === 'progresser',
       JSON.stringify([d3, base.modes.map((m) => m.mode)]));
@@ -20764,7 +20764,7 @@ const SETS_IMPORTES = [
       const c = r.querySelector('#groupe-direct');
       return { texte: r.textContent, titre: t('.g-titre'), hauteur: c ? Math.round(c.getBoundingClientRect().height) : null,
         pastilles: Array.from(r.querySelectorAll('.g-p')).map((p) => p.getAttribute('data-pseudo') + (p.classList.contains('g-actif') ? '+' : '')),
-        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: (r.querySelector('.g-msg') && r.querySelector('.g-msg').textContent.trim()) || null,
+        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: t('.g-apercu'), nonLus: t('.g-non-lus'),
         proposition: t('.g-proposition span'), inviter: !!r.querySelector('#groupe-inviter'),
         message: t('.g-message'), invitations: Array.from(r.querySelectorAll('.g-invitation')).map((x) => x.getAttribute('data-invitant')) };
     });
@@ -20846,32 +20846,68 @@ const SETS_IMPORTES = [
       JSON.stringify([c0.proposition, apres]));
     console.log('  durée C : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── D. LES MESSAGES : rapides, émojis, texte libre ≤ 140, Muet ; HORS RÉSEAU, ils attendent.
+    // ── D. LA DISCUSSION (23/12/2026) : un bouton, des bulles, le non-lu, Muet, supprimer, signaler ; HORS RÉSEAU, le message attend.
     ta = Date.now();
-    await page.click('#groupe-seance .g-rapide[data-texte="Je commence"]');
-    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
+    const bulles = () => page.evaluate(() => Array.from(document.querySelectorAll('.g-disc-fil .g-b')).map((b) => (b.classList.contains('g-b-moi') ? 'moi:' : '') + b.textContent));
+    const ouvrirDisc = async () => { await page.click('#groupe-discussion'); await attendreQue(async () => (await compter('.g-disc')) === 1); };
+    const fermerDisc = async () => { await page.click('#groupe-disc-retour'); await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-seance').hidden)); };
+    const direDansLaDiscussion = async (t) => { await ouvrirDisc(); await page.click('.g-disc-vite .g-rapide[data-texte="' + t + '"]'); };
     fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Dernière série !' });
-    await relire(async () => /joseph : « Dernière série ! »/.test((await carte()).msg || ''));
+    await relire(async () => (await carte()).nonLus === '1');
     const d0 = await carte();
-    await page.click('#groupe-muet');
-    await attendreQue(async () => !(await carte()).msg);
-    const d1 = await carte();
-    await page.click('#groupe-muet');
-    await page.click('#groupe-ecrire');
+    await ouvrirDisc();
+    await mesurer('discussion');
+    await page.click('.g-disc-vite .g-rapide[data-texte="Je commence"]');
+    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
     await page.fill('#groupe-texte', 'x'.repeat(200));
     const longueur = await page.evaluate(() => document.getElementById('groupe-texte').value.length);
     await page.fill('#groupe-texte', 'Je finis le couché');
-    await page.click('#groupe-envoyer');
+    // La discussion se relit pendant que j'écris : le champ, le mot en cours et le clavier restent.
+    await page.evaluate(() => { window.__champ = document.getElementById('groupe-texte'); window.__champ.focus(); });
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: '🔥' });
+    await attendreQue(async () => (await bulles()).indexOf('🔥') >= 0, 9000);
+    const pendant = await page.evaluate(() => { const n = document.getElementById('groupe-texte'); return n === window.__champ && document.activeElement === n && n.value === 'Je finis le couché'; });
+    await page.keyboard.press('Enter');
     await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je finis le couché'));
-    ok('[groupe] les messages : « Je commence » part ; celui de joseph s’affiche en une ligne discrète (« 💬 joseph : « Dernière série ! » ») ; ' +
-      '« Muet » la cache ; le texte libre est borné à 140 caractères et part',
-      S.gmessages.some((m) => m.texte === 'Je commence' && m.user_id === 'u-banc') && /💬 joseph : « Dernière série ! »/.test(d0.msg) &&
-        !d1.msg && longueur === 140 && S.gmessages.some((m) => m.texte === 'Je finis le couché'),
-      JSON.stringify([d0.msg, d1.msg, longueur, S.gmessages]));
+    await attendreQue(async () => (await bulles()).length === 4);
+    const d1 = await bulles();
+    const cadre = await page.evaluate(() => { const r = document.querySelector('.g-disc').getBoundingClientRect(), c = document.getElementById('groupe-texte').getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), champ: Math.round(c.bottom), fen: window.innerHeight }; });
+    ok('[groupe] LA DISCUSSION : le bouton dit le dernier message et « 1 » non lu ; ouverte, mes bulles et celles de joseph ; relue pendant que j’écris, ' +
+      'elle ne touche ni au champ ni au mot en cours ; le texte est borné à 140 et part avec Entrée ; tout tient dans l’écran',
+      /joseph : Dernière série !/.test(d0.msg) && d0.nonLus === '1' && longueur === 140 && pendant &&
+        JSON.stringify(d1) === JSON.stringify(['Dernière série !', 'moi:Je commence', '🔥', 'moi:Je finis le couché']) &&
+        cadre.haut >= 0 && cadre.bas <= cadre.fen && cadre.champ <= cadre.fen, JSON.stringify([d0, longueur, pendant, d1, cadre]));
+    // Supprimer le mien, signaler le sien.
+    await page.click('.g-disc-fil .g-b-moi');
+    await page.click('.g-b-geste');
+    await attendreQue(async () => !S.gmessages.some((m) => m.texte === 'Je commence'));
+    await page.click('.g-disc-fil .g-b:not(.g-b-moi)');
+    const geste = await texte('.g-b-geste');
+    await page.click('.g-b-geste');
+    await page.click('.signal-motif[data-motif="spam"]');
+    await page.click('#signal-envoyer');
+    await attendreQue(async () => S.journal.some((x) => x.op === 'signaler-message'));
+    const signale = S.journal.filter((x) => x.op === 'signaler-message')[0];
+    await page.click('#signal-fermer');
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Je file' });
+    await relire(async () => (await carte()).msg === 'Discussion');
+    const muet = await carte();
+    await ouvrirDisc();
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    const lu = await carte();
+    ok('[groupe] toucher ma bulle la supprime pour tous ; toucher celle de joseph propose « Signaler », le texte part avec ; « Muet » cache l’aperçu et le ' +
+      'compte ; tout lu, plus de compte',
+      geste === 'Signaler' && signale.texte === 'Dernière série !' && signale.motif === 'spam' && muet.msg === 'Discussion' && !muet.nonLus &&
+        /joseph : Je file/.test(lu.msg) && !lu.nonLus, JSON.stringify([geste, signale, muet, lu]));
     // HORS RÉSEAU : la séance continue, le message attend.
     base.reseau = false;
     const avantHL = await compter('.ligne-serie.faite, .serie.faite');
-    await page.click('#groupe-seance .g-rapide[data-texte="🔥"]');
+    await direDansLaDiscussion('🔥');
+    await attendreQue(async () => /En attente du réseau/.test(await texte('.g-disc-fil')));
+    await fermerDisc();
     await attendreQue(async () => /partira au retour du réseau/.test((await carte()).texte));
     const e0 = await carte();
     await page.evaluate(() => { const b = document.querySelector('.ligne-serie .ok-serie'); if (b) b.click(); });
@@ -20891,7 +20927,8 @@ const SETS_IMPORTES = [
     ta = Date.now();
     const garde = () => page.evaluate(() => self.THCache.lireBrouillon('groupe-messages'));
     base.reseau = false;
-    await page.click('#groupe-seance .g-rapide[data-texte="On y va ?"]');
+    await direDansLaDiscussion('On y va ?');
+    await fermerDisc();
     await attendreQue(async () => /1 message partira au retour du réseau/.test((await carte()).texte));
     const garde0 = await garde();
     await aller('/saisie');
@@ -21286,8 +21323,8 @@ const SETS_IMPORTES = [
 
     ok('[groupe] DISCRIMINANT — aucune réponse ne porte poids de corps, note, RPE, ressenti ou douleur',
       S.fuites.length === 0 && S.sets.some((t) => t.rpe && t.poids_corps_kg), JSON.stringify(S.fuites));
-    ok('[groupe] à 360 px, aucun défilement horizontal : rejoindre, séance en groupe, récap du groupe',
-      largeurs.length === 3 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
+    ok('[groupe] à 360 px, aucun défilement horizontal : rejoindre, séance en groupe, discussion, récap du groupe',
+      largeurs.length === 4 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
 
     // ── LA REMISE EN ÉTAT.
     ['profils', 'sessions', 'sets', 'records', 'abonnements', 'blocages', 'reactions', 'groupes', 'gmembres', 'ginvitations', 'gmessages',
@@ -28770,8 +28807,8 @@ const SETS_IMPORTES = [
     poserSeances175(30);
     await demarrer175();
     const ligneGrise175 = await page.evaluate(() => Array.from(document.querySelectorAll('.legende-exo')).map((n) => n.textContent).join(' | '));
-    ok('[175] E — DISCRIMINANT : 30 reps sur toutes les séries → « Ton plafond sans lest. », jamais « Une rep de plus »',
-      /Ton plafond sans lest\./.test(sp(ligneGrise175)) && !/Une rep de plus/.test(sp(ligneGrise175)), sp(ligneGrise175).slice(0, 300));
+    ok('[175] E — DISCRIMINANT : 30 reps sur toutes les séries, le plafond : la première série reste ouverte, jamais « Une rep de plus » ni 31',
+      /Autant de reps propres que tu peux/.test(sp(ligneGrise175)) && !/Une rep de plus|\b31\b/.test(sp(ligneGrise175)), sp(ligneGrise175).slice(0, 300));
     await abandonner();
 
     ok('[175] la garde n’a rien signalé', gardeBanc.violations === violations175, String(gardeBanc.violations - violations175) + ' ' + JSON.stringify(gardeBanc.liste.slice(-2)));

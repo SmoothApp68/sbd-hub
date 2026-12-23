@@ -1338,6 +1338,8 @@
     // 106 — les messages du groupe écrits hors ligne, gardés sur le téléphone : ils partiront au retour du réseau.
     try { grp.file = Social.fileDeMessages(await Cache.lireBrouillon(CLE_FILE_GROUPE)); grpFileLue = true; }
     catch (e) { grp.file = []; grpFileLue = false; }
+    try { grp.lus = await Cache.lireBrouillon(CLE_LUS_GROUPE); }
+    catch (e) { grp.lus = null; }
     // 121 (05 #5) — ce que l'appareil a déjà fait partir de mes nombres de guilde (comparé au démarrage).
     try { scoresGuildeConnus = (await Cache.lireMeta(CLE_SCORES_GUILDE)) || null; }
     catch (e) { scoresGuildeConnus = null; }
@@ -4410,9 +4412,10 @@
   //     DÈS QUE SA SÉANCE EST FINIE (`Social.libreDuGroupe`). Mon groupe n'est montré DANS une séance que si c'est la
   //     sienne (`groupeDeLaSeance`) : une séance suivante n'en hérite rien — ni carte, ni liste publiée, ni XP, ni départ.
   var grp = { moi: null, etat: [], direct: [], messages: [], invitations: [], envoyees: [], lu: 0, enCours: false,
-              muet: false, ouvert: false, ecrire: false, file: [], envoi: null, message: null, publie: null, vue: null,
+              muet: false, ouvert: false, lus: null, file: [], envoi: null, message: null, publie: null, vue: null,
               aRejoindre: null, recapAuto: false, traces: {}, quitterDemande: false };
   var CLE_FILE_GROUPE = 'groupe-messages';
+  var CLE_LUS_GROUPE = 'groupe-lus';   // { groupe_id, le } : jusqu'où j'ai lu la discussion de ce groupe
   // 121 (05 #12) — les traces « Faite en groupe avec … » de mes séances, gardées sur l'appareil (les 200 dernières).
   var CLE_TRACES_GROUPE = 'groupe-traces', TRACES_GROUPE_MAX = 200;
   var gardeGroupe = null;
@@ -4483,7 +4486,7 @@
   function oublierGroupe() {
     grp.moi = null; grp.etat = []; grp.direct = []; grp.messages = []; grp.invitations = []; grp.envoyees = [];
     grp.file = []; grp.envoi = null; grp.message = null; grp.publie = null; grp.lu = 0; grp.recapAuto = false;
-    grp.aRejoindre = null; grp.traces = {}; grp.quitterDemande = false;
+    grp.aRejoindre = null; grp.traces = {}; grp.quitterDemande = false; grp.lus = null;
   }
 
   // UNE LECTURE : mon groupe, l'état des séances, le direct, les messages — et, libre (sans groupe, ou ma séance du
@@ -4527,6 +4530,11 @@
   }
   function redessinerGroupe() {
     if (ecranCourant === 'groupe' && grp.vue && grp.vue.mode === 'inviter') dessinerVueGroupe();
+    if (discussionOuverte()) {
+      if (!grp.moi) return fermerVueGroupe();   // plus dans le groupe (parti ailleurs, groupe éteint) : plus rien à lire
+      marquerLaDiscussionLue();
+      dessinerVueGroupe();
+    }
     if (ecranCourant === 'seance') dessinerGroupeSeance();
     if (ecranCourant === 'liste' || ecranCourant === 'saisie') dessinerGroupeAccueil();
   }
@@ -4630,11 +4638,11 @@
   function refusDuGroupe(e) { return !!e && Attente.classerLErreur(e, { sessionPerdue: sessionExpiree() }) === 'refus' && !Attente.estInconnue(e); }
   async function envoyerMessageGroupe(texte) {
     var t = Social.messageValide(texte);
-    if (!t) { grp.message = Social.PHRASE_MESSAGE_GROUPE; return dessinerGroupeSeance(); }
+    if (!t) { grp.message = Social.PHRASE_MESSAGE_GROUPE; return redessinerGroupe(); }
     if (!grp.moi) return;
     grp.file = grp.file.concat([{ id: uuid(), groupe_id: grp.moi.id, texte: t, le: new Date().toISOString() }]);
-    grp.ecrire = false; grp.message = null;
-    dessinerGroupeSeance();
+    grp.message = null;
+    redessinerGroupe();
     await garderFileGroupe();
     try {
       await envoyerFileGroupe();
@@ -4642,17 +4650,103 @@
     } catch (e) {
       // Le réseau absent : le message attend (gardé), et partira au retour du réseau.
     }
-    dessinerGroupeSeance();
+    redessinerGroupe();
   }
 
-  // « 💬 joseph : « Dernière série ! » · 🔥 leo » — les deux derniers messages.
-  function texteDesMessages() {
-    var emoji = function (t) { return Social.EMOJIS_GROUPE.indexOf(t) >= 0; };
-    var l = (grp.messages || []).slice(-2).map(function (m) {
-      var qui = m.moi ? 'toi' : m.pseudo;
-      return emoji(m.texte) ? m.texte + ' ' + qui : '💬 ' + qui + ' : « ' + m.texte + ' »';
+  // ── LA DISCUSSION (23/12/2026, maquette validée) ──
+  // Le bouton de la carte : le dernier message et combien je n'ai pas lus. « Muet » les cache ; un message qui attend le réseau se dit toujours.
+  function boutonDeLaDiscussion() {
+    var lus = grp.lus && grp.lus.groupe_id === grp.moi.id ? grp.lus.le : null;
+    return { apercu: grp.muet ? null : Social.apercuDeLaDiscussion(grp.messages), nonLus: grp.muet ? 0 : Social.messagesNonLus(grp.messages, lus),
+             attente: Social.texteEnAttente(grp.file, grp.moi.id), sur: ouvrirDiscussion };
+  }
+  function discussionOuverte() { return ecranCourant === 'groupe' && !!grp.vue && grp.vue.mode === 'discussion'; }
+  function marquerLaDiscussionLue() {
+    var d = grp.messages[grp.messages.length - 1];
+    if (!d || (grp.lus && grp.lus.groupe_id === grp.moi.id && grp.lus.le === d.cree_le)) return;
+    grp.lus = { groupe_id: grp.moi.id, le: d.cree_le };
+    Cache.ecrireBrouillon(CLE_LUS_GROUPE, grp.lus).catch(function () { /* au pire, le chiffre revient */ });
+  }
+  // La partie visible de l'écran, clavier déduit : ni Android ni l'iPhone ne raccourcissent la page quand le clavier s'ouvre.
+  function mesurerLaDiscussion() {
+    var vv = racine.visualViewport;
+    if (!vv || !discussionOuverte()) return;
+    var st = $('vue-groupe').style, fil = $('groupe-corps').querySelector('.g-disc-fil');
+    var enBas = fil && fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
+    st.setProperty('--disc-h', Math.round(vv.height) + 'px');
+    st.setProperty('--disc-haut', Math.round(vv.offsetTop) + 'px');
+    if (enBas) fil.scrollTop = fil.scrollHeight;
+  }
+  function ouvrirDiscussion() {
+    if (!grp.moi) return;
+    $('vue-groupe').classList.add('en-discussion');
+    ouvrirVueGroupe({ mode: 'discussion', defilement: racine.scrollY || 0, choisi: null });
+    mesurerLaDiscussion();
+    marquerLaDiscussionLue();
+    relireLaDiscussion(grp.vue);
+  }
+  // Ouverte, la discussion se relit plus souvent que le direct ; fermée ou l'app cachée, plus rien ne part. Une relecture qui échoue
+  // ne dit rien : la suivante la rattrape.
+  async function relireLaDiscussion(vue) {
+    if (grp.vue !== vue) return;
+    if (doc.visibilityState !== 'hidden' && grp.moi) {
+      var g = generation;
+      try {
+        await envoyerFileGroupe();
+        var l = await Donnees.groupeMessages();
+        if (!generationValide(g) || grp.vue !== vue) return;
+        grp.messages = l;
+        redessinerGroupe();
+      } catch (e) { console.warn('La discussion attend le réseau :', texteErreur(e)); }
+    }
+    if (grp.vue === vue) racine.setTimeout(function () { relireLaDiscussion(vue); }, Social.RAFRAICHIR_DISCUSSION_MS);
+  }
+  // Le repos reste en haut : le temps qui reste, puis l'exercice d'après. Toucher ramène à la séance ; la sonnerie est celle du repos, inchangée.
+  function reposDeLaDiscussion() {
+    if (!seance) return null;
+    var suite = texteDuReposNatif();
+    if (!chrono) return suite ? { texte: suite, reste: 'À toi', sur: fermerVueGroupe } : null;
+    return { texte: vueDeLaQuestion(chrono.question) ? 'Ton coach te demande ta réserve' : 'Repos' + (suite ? ' · ' + suite : ''),
+             reste: Modele.mmss(Seance.secondesRestantes(chrono.cible, secondesDeRepos())), sur: fermerVueGroupe };
+  }
+  function vueDeLaDiscussion(v) {
+    var maintenant = new Date().toISOString();
+    return {
+      mode: 'discussion', message: grp.message, retour: seance ? 'Ma séance' : 'Séances', surRetour: fermerVueGroupe,
+      pastilles: Social.pastillesDuGroupe(grp.etat, maintenant, maDerniereSerie()).filter(function (p) { return !p.moi; }),
+      muet: grp.muet, surMuet: function () { grp.muet = !grp.muet; dessinerVueGroupe(); },
+      repos: reposDeLaDiscussion(), regle: Social.PHRASE_DE_LA_DISCUSSION, choisi: v.choisi,
+      surChoisir: function (id) { v.choisi = v.choisi === id ? null : id; dessinerVueGroupe(); },
+      messages: Social.discussionDuGroupe(grp.messages, grp.file, grp.moi.id).map(function (m) {
+        return Object.assign(m, { quand: Social.ilYA(m.le, maintenant),
+          sur: !m.id ? null : m.moi ? function () { supprimerMonMessage(m); } : function () { signalerUnMessage(m, v); } });
+      }),
+      rapides: Social.MESSAGES_RAPIDES.concat(Social.EMOJIS_GROUPE), max: Social.MESSAGE_MAX, surEnvoyer: envoyerMessageGroupe
+    };
+  }
+  // Supprimer le mien : hors de la file s'il attend encore, puis de la base (il a pu partir sans que la réponse revienne).
+  async function supprimerMonMessage(m) {
+    try {
+      if (m.attente) {
+        grp.file = grp.file.filter(function (x) { return x.id !== m.id; });
+        await garderFileGroupe();
+        redessinerGroupe();
+        if (horsLigne()) return;
+      }
+      await Donnees.groupeSupprimerMessage(m.id);
+      grp.messages = grp.messages.filter(function (x) { return x.id !== m.id; });
+      grp.message = null;
+    } catch (e) { if (!m.attente) grp.message = messageGroupe(e, 'supprimer ton message'); }
+    redessinerGroupe();
+  }
+  // Signaler celui d'un autre : la feuille commune. Bloquer ensuite me fait quitter le groupe (la base) : retour à ma séance.
+  function signalerUnMessage(m, v) {
+    var membre = grp.etat.filter(function (x) { return x.pseudo === m.pseudo; })[0];
+    ouvrirFeuilleSignalement({ pseudo: m.pseudo }, { autre: membre ? membre.user_id : null, pseudo: m.pseudo }, {
+      message: { id: m.id },
+      effetBloquer: Social.EFFET_DU_BLOCAGE_EN_GROUPE,
+      apresBlocage: function () { if (grp.vue === v) fermerVueGroupe(); grp.lu = 0; chargerGroupe(); }
     });
-    return l.length ? l.join(' · ') : null;
   }
 
   function dessinerGroupeSeance() {
@@ -4671,8 +4765,7 @@
     var n = grp.etat.length || grp.moi.membres || 1;
     var g = {
       titre: 'Groupe · ' + n,
-      muet: grp.muet, ouvert: grp.ouvert,
-      surMuet: function () { grp.muet = !grp.muet; dessinerGroupeSeance(); },
+      ouvert: grp.ouvert,
       surQuitter: function () { grp.quitterDemande = true; dessinerGroupeSeance(); },
       confirmerQuitter: grp.quitterDemande ? confirmationDeDepart() : null,
       surInviter: n < Social.GROUPE_MAX ? function () { ouvrirInviter(); } : null,
@@ -4681,14 +4774,7 @@
       toutVoir: grp.ouvert ? { texte: 'Réduire', sur: function () { grp.ouvert = false; dessinerGroupeSeance(); } }
         : lignes.length > Social.LIGNES_DU_DIRECT ? { texte: 'Tout voir (' + lignes.length + ')', sur: function () { grp.ouvert = true; dessinerGroupeSeance(); } }
         : null,
-      messages: texteDesMessages(),
-      enAttente: Social.texteEnAttente(grp.file, grp.moi.id),
-      rapides: Social.MESSAGES_RAPIDES.concat(Social.EMOJIS_GROUPE).map(function (t) {
-        return { texte: t, sur: function () { envoyerMessageGroupe(t); } };
-      }),
-      max: Social.MESSAGE_MAX,
-      surEcrire: function () { grp.ecrire = true; dessinerGroupeSeance(); var c = $('groupe-texte'); if (c) c.focus(); },
-      ecrire: grp.ecrire ? { surEnvoyer: envoyerMessageGroupe, surAnnuler: function () { grp.ecrire = false; dessinerGroupeSeance(); } } : null
+      discussion: boutonDeLaDiscussion()
     };
     // « Suivre la séance de X » : un exercice qu'il a ajouté depuis, proposé UNE fois (« Ajouter ? »).
     var suivi = seance.groupe && seance.groupe.suivi;
@@ -4738,6 +4824,7 @@
         var encore = Social.encoreEnSeance(grp.etat, maintenant);
         v.fin = { titre: 'Groupe · ' + (encore.length ? encore.join(', ') + (encore.length > 1 ? ' s’entraînent encore' : ' s’entraîne encore') : 'en cours'),
                   sous: 'Le récap du groupe s’ouvrira quand toutes les séances seront terminées.',
+                  surDiscuter: ouvrirDiscussion,
                   surQuitter: function () { grp.quitterDemande = true; redessinerGroupe(); },
                   confirmerQuitter: grp.quitterDemande ? confirmationDeDepart() : null };
       }
@@ -4757,11 +4844,17 @@
   }
   function quitterVueGroupe() {
     grp.vue = null;
+    $('vue-groupe').classList.remove('en-discussion');
     if (gardeGroupe) { retirerGarde(gardeGroupe); gardeGroupe = null; }
   }
   function fermerVueGroupe() {
     var v = grp.vue;
     quitterVueGroupe();
+    if (v && v.mode === 'discussion' && seance) {
+      allerA(Routeur.SAISIE, {}); rendreSeance();
+      racine.scrollTo(0, v.defilement);   // retrouver la série où j'en étais
+      return;
+    }
     if (v && v.retourDetail) { allerA(Routeur.SEANCE, { id: v.retourDetail }); return rendreDetail(v.retourDetail); }
     if (seance) { allerA(Routeur.SAISIE, {}); return rendreSeance(); }
     allerA(Routeur.RACINE, {});
@@ -4787,7 +4880,7 @@
   }
   function dessinerVueGroupe() {
     if (ecranCourant !== 'groupe' || !grp.vue) return;
-    var v = grp.vue, vue = { mode: v.mode, message: v.message || null };
+    var v = grp.vue, vue = v.mode === 'discussion' ? vueDeLaDiscussion(v) : { mode: v.mode, message: v.message || null };
     if (v.mode === 'inviter') {
       // 177 — l'invitation reçue passe AVANT la création : on la voit avant d'inviter à son tour.
       vue.invitations = cartesDInvitations();
@@ -5048,16 +5141,16 @@
 
   // ── Signaler un compte : la feuille (maquette validée le 13/12/2026) ──
   // Une écriture directe, pas la file : elle demande le réseau et le dit. Le signalé n'est jamais prévenu.
-  // `contexte` (facultatif) : un commentaire signalé (`commentaire`), une photo ou une vidéo (`media`), et la suite à donner en fermant (`retour`). La base ne garde que le compte et
-  // le motif : le commentaire part dans le mot (son identifiant et un extrait), pour que la lecture retrouve de quoi il s'agit.
+  // `contexte` (facultatif) : ce qui est signalé (`commentaire`, `media` ou `message` du groupe ; la base en garde la copie), la suite à donner en
+  // fermant (`retour`) et après un blocage (`apresBlocage`, `effetBloquer`).
   function ouvrirFeuilleSignalement(p, lui, contexte) {
     var etat = { choisi: null, mot: '', etat: 'choix', message: null };
-    var com = contexte && contexte.commentaire, media = contexte && contexte.media;
+    var com = contexte && contexte.commentaire, media = contexte && contexte.media, msg = contexte && contexte.message;
     function dessiner() {
       Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
-        titre: com ? 'Signaler ce commentaire de ' + p.pseudo
+        titre: com || msg ? 'Signaler ce ' + (msg ? 'message' : 'commentaire') + ' de ' + p.pseudo
           : media ? 'Signaler cette ' + (media.genre === 'video' ? 'vidéo' : 'photo') + ' de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
-        texteBloquer: 'Bloquer ' + p.pseudo, confirmerBloquer: 'Bloquer ' + p.pseudo + ' : confirmer', effetBloquer: Social.EFFET_DU_BLOCAGE, mot: etat.mot,
+        texteBloquer: 'Bloquer ' + p.pseudo, confirmerBloquer: 'Bloquer ' + p.pseudo + ' : confirmer', effetBloquer: (contexte && contexte.effetBloquer) || Social.EFFET_DU_BLOCAGE, mot: etat.mot,
         surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
         surMot: function (t) { etat.mot = t; },
         surEnvoyer: async function () {
@@ -5066,6 +5159,7 @@
           try {
             if (com) await Donnees.socialSignalerCommentaire(com.id, etat.choisi, etat.mot);
             else if (media) await Donnees.socialSignalerMedia(media.id, etat.choisi, etat.mot);
+            else if (msg) await Donnees.socialSignalerMessage(msg.id, etat.choisi, etat.mot);
             else await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
             etat.etat = 'envoye'; etat.message = media ? Social.PHRASES_SIGNALEMENT.envoyeMedia : Social.PHRASES_SIGNALEMENT.envoye;
             if (media) media.retirer();
@@ -5077,7 +5171,7 @@
         },
         surBloquer: function () {
           fermerVoile();
-          poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
+          poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(contexte && contexte.apresBlocage ? contexte.apresBlocage : function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
         },
         surFermer: function () { fermerVoile(); if (contexte && contexte.retour) contexte.retour(); }
       });
@@ -7909,6 +8003,7 @@
     var androidSonne = reposNatif.androidSonne();   // AVANT de lui dire le nouvel état
     reposNatif.suivre(chrono, sourdine, pageVisible(), texteDuReposNatif, Seance.PAS_REPOS, Date.now());
     var noeud = $('repos');
+    if (discussionOuverte()) Rendu.rendreReposDiscussion($('groupe-corps'), reposDeLaDiscussion());
     if (!noeud) return;
     if (!chrono) { noeud.hidden = true; mesurerBarres(); return; }
     var secondes = secondesDeRepos();
@@ -8887,7 +8982,7 @@
     (seance.exercices || []).forEach(function (x) {
       var slug = x && x.exercise_slug;
       if (slug && !Object.prototype.hasOwnProperty.call(passes, slug)) {
-        passes[slug] = Reserve.passeDeReserve(slug, local.seances, seriesDe, seance.id);
+        passes[slug] = Reserve.passeDeReserve(slug, local.seances, seriesDe, seance.id, Modele.gabaritDe(catalogueIndexe()[slug]).mesure === 'reps');
       }
     });
     // Une copie : les entrées d'un plan déjà calculé ne grandissent pas quand un exercice s'ajoute.
@@ -9435,6 +9530,11 @@
     toutes[cle] = { r: valeur, le: jourDuJour() };
     await poserProfil({ cartes_semaine: toutes });
   }
+  function plusFacileDe(index, slug) {
+    var d = Modele.marcheDEnDessous(index, slug);
+    if (!d) return null;
+    return { le: faits.seancesDeLExercice(corpus(), d.slug).map(function (g) { return String(g.seance.debut); }).sort().pop() || null };
+  }
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
@@ -9446,6 +9546,8 @@
       // 132 — un exercice noté par nom se charge (charges virtuelles) : le moteur le lit en charge × reps, même en
       // résistance (`reps` au catalogue).
       mesure: g.inconnue ? null : (estSalleElastique(salleX) ? 'charge_reps' : g.mesure),
+      // 23/12/2026 — le but choisit les bornes au poids du corps ; la version juste en dessous (`{ le }`, sa dernière fois) ouvre le chemin du petit max.
+      objectif: Profil.objectifDe(profil), plusFacile: g.mesure === 'reps' ? plusFacileDe(index, slug) : null,
       // §9.17 — le matériel EFFECTIF : une charge ajoutée est du lest (cran 2,5).
       equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
@@ -10719,7 +10821,7 @@
       var k = cs[s] && cs[s].consigne;
       // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous tout de suite. Le fait : `faits.essaiAZero`. Le plan décide.
       var rate = faits.essaiAZero(corpus(), s, index);
-      if (!rate && (!k || k.etat !== 'etirement_reps' || Number(k.palier) !== 0)) return;
+      if (!rate && (!k || !Moteur.corpsDe(k) || Number(k.palier) !== 0)) return;
       var mD = Modele.marcheDEnDessous(index, s);
       if (mD && presentsD.indexOf(mD.slug) < 0) {
         dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug) };
@@ -11527,7 +11629,8 @@
     if (seance && acceptee && rempl) return remplacerAuPlafond(iExo, x.slug, m.carte.vers);
     if (seance && acceptee && dessous && !demoEscalier()) {
       var avantAjoutD = seance.exercices;
-      seance = Seance.insererExercice(seance, iExo, m.carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
+      seance = m.petit === true ? Seance.finirEnPlusFacile(seance, iExo, m.carte.cible, uuid, m.garde)
+        : Seance.insererExercice(seance, iExo, m.carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
       await allegeePourAjout(avantAjoutD, m.carte.cible);
       await ligneDePlusPourAjout(avantAjoutD, m.carte.cible);
@@ -18904,16 +19007,17 @@
       faites[s] = { meilleur: Modele.texteMeilleure(r) || null,
                     quand: r && r.date ? Modele.quandDeLEchelle(r.date, maintenant) : null, derniere: dates[s] };
     });
-    var zonesHaut = {};
+    var zonesHaut = {}, corps = {};
     var actifs = {};
     Object.keys(faites).forEach(function (s) {
       var k = consigneDeLExercice(s);
-      var z = k && k.consigne ? Moteur.zoneParCle(k.consigne.zone) : null;
-      if (z) zonesHaut[s] = z.haut;
+      var haut = k ? Moteur.hautDeLaMarche(k.consigne) : null;
+      if (haut !== null) zonesHaut[s] = haut;
+      if (k && Moteur.corpsDe(k.consigne)) corps[s] = true;
       actifs[s] = !Moteur.coachSeTait(profil && profil.intention, modeDe(s));
     });
     // La phrase se tait en carnet (le profil) ; en Entretenir (l'exercice de départ), `phraseDe` le sait.
-    var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil) })); };
+    var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); };
     var vue = Modele.vueEchelle(index, slug, faites, zonesHaut, !Moteur.coachSeTait(profil && profil.intention), phraseDe,
       { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(), reponses: reponsesDesCartes() });
     // Fin d'échelle : « Changer ma décision » efface la réponse (la carte revient), elle ne se rejoue pas en silence.
@@ -18955,14 +19059,15 @@
         etatsExercices, meilleurNomme);
       return Modele.texteMeilleure(r) || null;
     };
-    var faites = {}, zonesHaut = {}, actifs = {};
+    var faites = {}, zonesHaut = {}, actifs = {}, corps = {};
     semaine.forEach(function (it) {
       Object.keys(index).forEach(function (s) {
         if (Modele.echelleDe(index[s]) !== it.echelle || !dates[s]) return;
         faites[s] = { meilleur: null, quand: null, derniere: dates[s] };
         var k = consigneDeLExercice(s);
-        var z = k && k.consigne ? Moteur.zoneParCle(k.consigne.zone) : null;
-        if (z) zonesHaut[s] = z.haut;
+        var haut = k ? Moteur.hautDeLaMarche(k.consigne) : null;
+        if (haut !== null) zonesHaut[s] = haut;
+        if (k && Moteur.corpsDe(k.consigne)) corps[s] = true;
         actifs[s] = !Moteur.coachSeTait(profil && profil.intention, modeDe(s));
       });
     });
@@ -18988,7 +19093,7 @@
       reponses: reponsesDesCartes(), fait: function (s) { return !!dates[s]; },
       seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
-      phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil) })); },
+      phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
       rondsDe: function (slug, e) {
         // 149 — une FIGURE : les tenues max des séances (un fait de `faits.js`) contre le seuil du catalogue.
         if (e.seuil) {
@@ -25050,6 +25155,7 @@
     // que `--h-onglets` existe avant le premier rendu de séance.
     racine.addEventListener('resize', mesurerBarres);
     racine.addEventListener('orientationchange', mesurerBarres);
+    if (racine.visualViewport) ['resize', 'scroll'].forEach(function (e) { racine.visualViewport.addEventListener(e, mesurerLaDiscussion); });
     // 62 — app mise en veille puis rouverte : le réveil de la durée a pu être
     // suspendu ou retardé. On recalcule TOUT DE SUITE depuis `seance.debut` (jamais
     // un compteur qui aurait dérivé) et on repose le réveil sur la bonne minute.

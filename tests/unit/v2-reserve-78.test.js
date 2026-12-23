@@ -191,7 +191,7 @@ describe('78 — I45, sur des plans forgés', () => {
   test('le plan juste passe', () => { expect(forge(() => {})).toEqual([]); });
   test('une question sur la première série', () => {
     expect(forge((p) => { p.exercices[0].serieReserve = 0; })).toEqual([
-      'I45 — exercice 0 (a) : la question sur la série 0, pas sur la dernière série de travail (2)']);
+      'I45 — exercice 0 (a) : la question sur la série 0, pas sur la série qui la porte (2)']);
   });
   test('une question sur un exercice sans pari', () => {
     expect(forge((p) => { p.exercices[1].questionReserve = 'calage'; p.exercices[1].serieReserve = 1; }))

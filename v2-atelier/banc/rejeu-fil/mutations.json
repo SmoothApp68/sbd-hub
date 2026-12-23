@@ -152,8 +152,8 @@
  {
   "nom": "c4 — lestReponse : la réponse à la carte du lest n'est plus lue",
   "fichier": "moteur.js",
-  "ancien": "var lestReponse = opt.lestReponse === 'oui' || opt.lestReponse === 'non' ? opt.lestReponse : null;",
-  "nouveau": "var lestReponse = null;"
+  "ancien": "o.lestPossible === true && (o.lestReponse === null || o.lestReponse === undefined);",
+  "nouveau": "o.lestPossible === true;"
  },
  {
   "nom": "c5 — semaine de test : le dernier jour de la semaine n'en est plus",

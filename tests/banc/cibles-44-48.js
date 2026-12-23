@@ -49,18 +49,20 @@ const T0 = '2026-09-01T10:00:00.000Z';
 const HAUT_A = [{ slug: 'developpe-couche', series: 3, reps: 8, repos: 180 }, { slug: 'developpe-militaire', series: 3, reps: 8, repos: 150 }, { slug: 'elevation-laterale', series: 3, reps: 12, repos: 90 }];
 const rs = (reId, k, reps) => ({ id: reId + '-s' + k, routine_exercise_id: reId, user_id: U, rang: k, type_serie: 'travail', reps_visees: reps,
   charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null, au_max: false, created_at: T0 });
-const ROUTINES = (() => { const rid = uuid('0a000000', 1);
+// `lignes` : les exercices de la routine (et de l'historique). Un banc qui a besoin d'un autre décor en ajoute (`fauxSupabase({ exercices, lignes })`) ; une ligne
+// `duree: [s, s, s]` est un exercice en secondes (une figure).
+const routinesDe = (lignes) => { const rid = uuid('0a000000', 1);
   return [{ id: rid, user_id: U, nom: 'Haut A', note: null, archivee_a: null, rang: 0, dossier: null, jours: null, created_at: T0, modifiee_a: T0,
-    routine_exercises: HAUT_A.map((d, j) => { const reId = uuid('0b000000', j); const sets = []; for (let k = 0; k < d.series; k++) sets.push(rs(reId, k, d.reps));
-      return { id: reId, routine_id: rid, exercise_slug: d.slug, rang: j, groupe_superset: null, note: null, repos_cible_s: d.repos, zone: null, created_at: T0, routine_sets: sets }; }) }]; })();
-function historique(n) {
+    routine_exercises: lignes.map((d, j) => { const reId = uuid('0b000000', j); const sets = []; for (let k = 0; k < d.series; k++) sets.push(rs(reId, k, d.reps));
+      return { id: reId, routine_id: rid, exercise_slug: d.slug, rang: j, groupe_superset: null, note: null, repos_cible_s: d.repos, zone: null, created_at: T0, routine_sets: sets }; }) }]; };
+function historique(n, lignes) {
   const seances = [], series = []; let s = 0; const fin = Date.now() - 3 * 86400000;
   for (let k = 0; k < n; k++) {
     const t = fin - (n - 1 - k) * 3.5 * 86400000, id = uuid('5e55e000', k), debut = new Date(t).toISOString();
     seances.push({ id, user_id: U, titre: 'Haut A', debut, fin: new Date(t + 70 * 60000).toISOString(), statut: 'terminee', note: null, salle: null, routine_id: uuid('0a000000', 1), source: 'app', created_at: debut });
     let rang = 0;
-    for (const d of HAUT_A) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0000', s++), session_id: id, user_id: U, exercise_slug: d.slug, charge_kg: d.slug === 'developpe-couche' ? 80 : 40,
-      reps: d.reps, duree_s: null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null, validee_a: new Date(t + rang * 180000).toISOString(), rpe: null,
+    for (const d of lignes) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0000', s++), session_id: id, user_id: U, exercise_slug: d.slug, charge_kg: d.duree ? null : d.slug === 'developpe-couche' ? 80 : 40,
+      reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null, validee_a: new Date(t + rang * 180000).toISOString(), rpe: null,
       ressenti: 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null, occurrence: null, hors_calcul: false });
   }
   return { seances, series };
@@ -68,9 +70,12 @@ function historique(n) {
 const PROFIL = { id: U, username: 'cibles', onboarding_completed: true, intention: 'progresser', rythme_progression: 'normal', objectif: 'les_deux',
   questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans' };
 
-function fauxSupabase() {
-  const h = historique(10);
-  const base = { sessions: h.seances.slice(), sets: h.series.slice(), blocs: [], profiles: [PROFIL], predictions: [] };
+// `decor` (facultatif) : `exercices` (des fiches de plus au catalogue), `lignes` (des exercices de plus dans la routine et l'historique), `profilTenu` (le profil garde ses
+// écritures et se rend en entier, comme la vraie base : sans cela une réponse écrite dans `cartes_semaine` est perdue à la lecture suivante).
+function fauxSupabase(decor) {
+  const D = decor || {}, lignesDuDecor = HAUT_A.concat(D.lignes || []), catalogue = CATALOGUE.concat(D.exercices || []), routines = routinesDe(lignesDuDecor);
+  const h = historique(10, lignesDuDecor);
+  const base = { sessions: h.seances.slice(), sets: h.series.slice(), blocs: [], profiles: [Object.assign({}, PROFIL)], predictions: [] };
   const decouper = (t) => { const b = []; let p = 0, c = ''; for (const ch of t) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && !p) { b.push(c); c = ''; continue; } c += ch; } if (c.trim()) b.push(c); return b.map((x) => x.trim()).filter(Boolean); };
   const une = (l, ch) => { if (ch.indexOf('*') >= 0) return Object.assign({}, l); const o = {}; for (const c of ch) { const m = /^([A-Za-z_]\w*)\s*\((.*)\)$/.exec(c); if (m) { const im = l[m[1]]; o[m[1]] = Array.isArray(im) ? im.map((x) => une(x, decouper(m[2]))) : im; continue; }
     const j = /^(\w+):(\w+)->(\w+)$/.exec(c); if (j) { const ob = l[j[2]]; o[j[1]] = ob && j[3] in ob ? ob[j[3]] : null; continue; } if (c in l) o[c] = l[c]; } return o; };
@@ -88,6 +93,7 @@ function fauxSupabase() {
     if (req.method() === 'POST' || req.method() === 'PATCH') {
       let b = null; try { b = req.postDataJSON(); } catch (e) { b = null; }
       const lignes = Array.isArray(b) ? b : (b ? [b] : []);
+      if (D.profilTenu && table === 'profiles') { base.profiles[0] = Object.assign({}, base.profiles[0], lignes[0] || {}); return json([base.profiles[0]], 201); }
       if (req.method() === 'POST' && (table === 'sessions' || table === 'sets')) upsert(base[table], lignes);
       if (req.method() === 'PATCH' && table === 'sessions') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const s = base.sessions.find((x) => x.id === id); if (s) Object.assign(s, b); }
       return json(lignes, 201);
@@ -99,8 +105,8 @@ function fauxSupabase() {
       else if (v.startsWith('in.(')) { const ids = v.slice(4, -1).split(',').map((q) => q.replace(/"/g, '')); l = l.filter((x) => ids.indexOf(String(x[k])) >= 0); } }
       l = l.slice().sort((a, b) => String(a.id || a.slug).localeCompare(String(b.id || b.slug)));
       const lim = Number(url.searchParams.get('limit') || 0); return lim ? l.slice(0, lim) : l; };
-    if (table === 'exercises') return json(projeter(filtrer(CATALOGUE), url));
-    if (table === 'routines') return json(projeter(ROUTINES, url));
+    if (table === 'exercises') return json(projeter(filtrer(catalogue), url));
+    if (table === 'routines') return json(projeter(routines, url));
     if (table === 'sessions' || table === 'sets' || table === 'blocs' || table === 'profiles' || table === 'predictions') return json(projeter(filtrer(base[table]), url));
     return json([]);
   };
@@ -174,7 +180,7 @@ const LIGNES = [{ nom: 'ligne d\'exercice (ouvre la fiche)', sel: '.exo-ligne', 
 const MUSCLES = [{ nom: 'ligne de muscle (ouvre la fiche)', sel: '.muscle-ligne', seuil: LIGNE, max: 3 }];
 
 // Le banc du pouls (`pouls.js`) joue sur le même décor.
-module.exports = { U, fauxSupabase };
+module.exports = { U, fauxSupabase, fiche };
 if (require.main === module) (async () => {
   const rendre = await Verrou.prendre();
   const serveur = creer({ racine: RACINE, gzip: true });

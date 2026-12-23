@@ -2710,6 +2710,7 @@
     };
     // 23/12/2026 — la réponse d'abord (`poserProfil` met le profil à jour avant son premier `await`), le dessin ensuite : « Prochaine séance » se redessinait avec le
     // profil d'avant et annonçait encore la routine entière après « Oui, on repart en douceur ».
+    // La question répondue n'est plus à l'accueil au repeint, et celle qui la suit (la carte des figures après « Oui » aux charges) s'y pose tout de suite.
     var ecriture = poserProfil({ cartes_semaine: toutes });
     repeindreLesEquilibres();
     try { await ecriture; }
@@ -2748,19 +2749,54 @@
   function repondreALaReprise(mots, oui) {
     return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui, oui ? mots.noteOui : mots.noteNon);
   }
+  // 23/12/2026 (second lot de la reprise) — LA CARTE DES FIGURES, après celle des charges (`Profil.figuresAProposer`) : les figures du programme que la personne a déjà
+  // tenues (`faits.figuresAReprendre`), les mots du moteur (`Moteur.invitationDeFigures`). La réponse garde les figures que la carte nommait.
+  function figuresDuJour() {
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
+    var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
+    if (!coupure) return null;
+    var slugs = [];
+    Routines.visibles(routines).forEach(function (r) { (r.exercices || []).forEach(function (l) { if (l && l.exercise_slug) slugs.push(l.exercise_slug); }); });
+    var figures = faits.figuresAReprendre(corpus(), slugs, coupure.avant);
+    if (!figures.length || !Profil.figuresAProposer(profil, coupure, faits.aUneChargeAReprendre(corpus()))) return null;
+    var mots = Moteur.invitationDeFigures(coupure, figures, Profil.rythmeDe(profil));
+    return mots ? { mots: mots, figures: figures.map(function (f) { return f.slug; }) } : null;
+  }
+  function accueilDesFigures(inv) {
+    var m = inv.mots;
+    return { tete: m.tete, fait: m.fait, detail: [], autres: 0, note: m.note,
+      carte: { cle: Profil.CLE_REPRISE_FIGURES, libelleRefus: m.non, egales: m.choix.length > 1,
+               propositions: m.choix.map(function (c) { return { type: 'figure:' + c.r, libelle: c.libelle }; }) } };
+  }
+  function repondreAuxFigures(inv, r) {
+    var choix = inv.mots.choix.filter(function (c) { return c.r === r; })[0] || null;
+    return noterLaReponse(Profil.CLE_REPRISE_FIGURES, { r: choix ? choix.r : 'non', le: jourDuJour(), figures: inv.figures }, !choix, choix ? choix.note : inv.mots.noteNon);
+  }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
     if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
-    if (faitEquilibre && faitEquilibre.texte) return Rendu.rendreCoachDeLAccueil(noeud, { fait: faitEquilibre });
+    // « Noté… Annuler » tient la place des cartes qui peuvent attendre (la piste, les équilibres). Une question de la reprise décide de la séance qui vient : elle
+    // se pose SOUS la note (après « Oui » aux charges, la carte des figures suit sans attendre la prochaine ouverture : « Démarrer » touché aussitôt, la figure
+    // se cherchait au max comme un jour ordinaire).
+    var fait = faitEquilibre && faitEquilibre.texte ? faitEquilibre : null;
     var reprise = repriseDuJour();
     if (reprise) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: accueilDeLaReprise(reprise),
+        fait: fait, accueil: accueilDeLaReprise(reprise),
         surProposition: function () { repondreALaReprise(reprise, true); },
         surPlusTard: function () { repondreALaReprise(reprise, false); }
       });
     }
+    var figuresJ = figuresDuJour();
+    if (figuresJ) {
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        fait: fait, accueil: accueilDesFigures(figuresJ),
+        surProposition: function (carte, p) { repondreAuxFigures(figuresJ, String(p.type).slice('figure:'.length)); },
+        surPlusTard: function () { repondreAuxFigures(figuresJ, null); }
+      });
+    }
+    if (fait) return Rendu.rendreCoachDeLAccueil(noeud, { fait: fait });
     var piste = pisteDuJour();
     if (piste) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
@@ -6448,6 +6484,8 @@
     // §14.4 (49-U14) — une séance créée PENDANT une semaine allégée ne garde
     // que ses lignes allégées.
     await appliquerAllegee();
+    // 23/12/2026 — la reprise d'une figure se pose avec la séance (le geste du coach, et la marche d'en dessous à sa place quand c'est le choix).
+    await poserLaRepriseDesFigures();
     // 189 — « une série de moins jusqu'à la fin de ta sèche » en cours : une ligne de moins par exercice.
     await appliquerSerieDeMoins();
     // §14.5 (49-U15) — le repli s'écrit à l'ouverture.
@@ -6502,6 +6540,23 @@
   // de la carte et à la création d'une séance dans la période. Jamais au
   // rendu : une série ajoutée ensuite (« + Série ») reste. La règle est
   // `Plan.lignesARetirer` (les séries validées n'y sont jamais).
+  // 23/12/2026 (reprise d'une figure) — À LA CRÉATION de la séance : chaque figure que le plan dit à reprendre (`Plan.figuresAReprendre`) reçoit le geste du coach
+  // (`Seance.poserLaRepriseDeFigure`), et la marche d'en dessous prend sa place quand c'est le choix. Jamais au rendu, jamais sur un exercice commencé.
+  async function poserLaRepriseDesFigures() {
+    if (!seance || enEdition()) return;
+    var aPoser = Plan.figuresAReprendre(planActuel());
+    if (!aPoser.length) return;
+    aPoser.forEach(function (f) { seance = Seance.poserLaRepriseDeFigure(seance, f.iExo, f.par, uuid); });
+    await apresGeste();
+  }
+  // « REPRENDRE MA FIGURE » : la personne reprend d'elle-même la figure dont cet exercice tient la place. Le coach propose, elle décide.
+  async function reprendreMaFigure(iExo) {
+    if (!seance || enEdition()) return;
+    var apres = Seance.reprendreSaFigure(seance, iExo, uuid);
+    if (apres === seance) return;
+    seance = apres;
+    await apresGeste();
+  }
   // `iExo` (facultatif) : le seul exercice concerné (« alléger », qui ne porte que sur le sien).
   async function appliquerAllegee(iExo) {
     if (!seance || enEdition()) return;
@@ -10836,6 +10891,21 @@
       var dessous = Modele.marcheDEnDessous(index, slug);
       figures[slug] = { tenues: faits.tenuesDeLExercice(corpus(), slug).map(function (t) { return t.max; }),
                         dessous: dessous ? (dessous.nom || dessous.slug) : null, seuil: Modele.seuilDeLaMarche(index[slug]) };
+      // 23/12/2026 (reprise d'une figure) — LES FAITS DE LA REPRISE : la réponse à la carte qui vaut pour cette figure, ce qui s'est fait depuis (`faits.repriseDeLaFigure`)
+      // et la marche d'en dessous ; le plan en tire l'état (`Moteur.repriseDeLaFigure`). Et, quand l'exercice tient pour cette séance la place d'une figure (le geste
+      // de la séance), le nom de cette figure. Jamais la souplesse (`Modele.figureQuiSeReprend`).
+      var repF = Modele.figureQuiSeReprend(index, slug) ? Profil.reponsePourLaFigure(profil, slug) : null;
+      if (repF) {
+        var depuisF = faits.repriseDeLaFigure(corpus(), slug, repF.le, seance.id);
+        figures[slug].reprise = { reponse: repF, revenue: depuisF.revenue, places: depuisF.places,
+          dessous: dessous ? { slug: dessous.slug, nom: Modele.nomParle(dessous.nom || dessous.slug), seuil: Modele.seuilDeLaMarche(dessous) } : null };
+      }
+      var placeF = Seance.repriseDeFigure(seance, slug);
+      if (placeF && placeF.de && index[placeF.de]) {
+        var repDe = Profil.reponsePourLaFigure(profil, placeF.de);
+        figures[slug].aLaPlaceDe = { slug: placeF.de, nom: Modele.nomParle(index[placeF.de].nom || placeF.de),
+          encore: !!repDe && faits.repriseDeLaFigure(corpus(), placeF.de, repDe.le, seance.id).places.length > 0 };
+      }
     });
     // 23/12/2026 — LES RETOURS : l'exercice quitté à 0 rep pour celui-ci (`faits.departAZero`), et le dernier « Pas maintenant ». Le plan décide.
     var retours = {};
@@ -13506,7 +13576,9 @@
     // pas validée, sous elle ensuite, l'étiquette « max » / « après ton max » — lues sur le plan, jamais recomposées.
     var lf = x && x.figure && x.lignes ? x.lignes[iSerie] : null;
     if (lf && lf.tenue && (lf.phraseAvant || lf.phraseApres || lf.etiquette)) {
-      return { message: lf.phraseAvant ? { type: 'figure', phrase: lf.phraseAvant } : null, proposee: false, fourchette: null,
+      // 23/12/2026 — à la place d'une figure pour sa reprise : la phrase porte « Reprendre ma figure » (le mot vient du plan), hors Édition.
+      var rp = lf.phraseAvant && x.figure.reprise && x.figure.reprise.reprendre && !enEdition() ? x.figure.reprise.reprendre : null;
+      return { message: lf.phraseAvant ? Object.assign({ type: 'figure', phrase: lf.phraseAvant }, rp ? { reprendre: rp } : {}) : null, proposee: false, fourchette: null,
                apres: lf.phraseApres || null, etiquette: lf.etiquette || null };
     }
     // §14.7 (49-U17) — la ligne de la série de plus, marquée à la couleur du
@@ -14105,6 +14177,7 @@
       // MOTEUR §9.15.3 (94) — la dégressive que le coach ne remplit pas :
       // « En faire une série normale » (le type change, par le geste de la
       // feuille) ou « La retirer » (la suppression d'une série).
+      surReprendreFigure: function (i) { return reprendreMaFigure(i); },
       surDegressiveVide: async function (i, j, geste) {
         var x = planDeLExercice(i);
         var dgv = x ? (x.degressive ? [x.degressive] : []).concat(x.degressivesPlus || [])
@@ -22101,9 +22174,17 @@
     // Une modification locale non envoyée PRIME sur ce que le serveur rend :
     // sinon un aller-retour hors réseau la perdrait en silence, et c'est la
     // famille de défauts que le chantier 32 a coûté.
-    if (profilAEnvoyer) { await envoyerProfil(); return; }
-    profil = distant;
-    await sauverProfilLocal();
+    // 23/12/2026 — l'envoi ADOPTE la ligne de la base (`envoyerProfilMaintenant` : la réponse porte tout le profil, le geste local compris) : le profil du serveur est
+    // alors lu, et ce qui le suit joue comme sur l'autre chemin. Avant, ce chemin s'arrêtait là : `niveauProfilLu` restait faux jusqu'à la fermeture de l'app, donc ni
+    // évaluation du niveau ni carte de reprise à une ouverture où une réponse attendait encore son envoi (vu au banc `reprise-ecran.js` : « Oui », puis l'app rouverte
+    // aussitôt). Un envoi qui n'est pas passé laisse l'attente : rien n'est adopté, rien ne suit (il repartira).
+    if (profilAEnvoyer) {
+      await envoyerProfil();
+      if (!generationValide(g) || profilAEnvoyer) return;
+    } else {
+      profil = distant;
+      await sauverProfilLocal();
+    }
     if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
     // Le bandeau de Saisie suit la ligne qui vient d'arriver (il ne s'ouvre pas toujours :
     // séance, feuille ou « Ranger » en cours).
@@ -22380,8 +22461,9 @@
     if (semaineAllegeeEnCours()) return true;
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
-    // 23/12/2026 (Q64) — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau n'en parle pas en même temps.
-    return !!repriseDuJour();
+    // 23/12/2026 (Q64) — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau n'en parle pas en même temps. La carte des figures
+    // qui la suit dit la même phrase.
+    return !!repriseDuJour() || !!figuresDuJour();
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;

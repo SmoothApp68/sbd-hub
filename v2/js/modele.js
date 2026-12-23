@@ -2448,6 +2448,11 @@
     var E = echelleDe(x);
     return E !== null && estEchelleDeFigures(index, E);
   }
+  // 23/12/2026 (reprise d'une figure) — UNE FIGURE QUI SE REPREND : une marche d'une échelle de figures qui n'est pas de la souplesse (`nature = mobilite` : les écarts).
+  // Ce qui a été lu sur la reprise (gymnastique, pratiquants) parle des figures de force et d'équilibre ; rien sur la souplesse : la règle ne s'y applique pas.
+  function figureQuiSeReprend(index, slug) {
+    return estUneFigure(index, slug) && index[slug].nature !== 'mobilite';
+  }
   // 149 — LA MARCHE D'EN DESSOUS d'une figure : une marche du rang juste en dessous dans la même échelle (à rang égal :
   // par slug), ou `null` au rang 1. « Sous 5 s, les coachs travaillent la marche d'en dessous : <nom>. »
   function marcheDEnDessous(index, slug) {
@@ -5072,7 +5077,7 @@
     LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
-    estUneFigure: estUneFigure,
+    estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,
     marcheDEnDessous: marcheDEnDessous,
     versionPlusFacile: versionPlusFacile, REMPLACANTS_A_ZERO: REMPLACANTS_A_ZERO,
     seuilDeLaMarche: seuilDeLaMarche,

@@ -204,11 +204,14 @@
   // `moinsDeSeries` (second lot, 23/12/2026) : au-delà de 12 semaines (`SEUIL_REPRISE_LONGUE`, le seuil de la reprise longue, pas un second seuil), la séance où l'exercice
   // revient compte aussi moins de séries, la part de la semaine allégée (`seriesAllegees`), SEULEMENT sur « Oui » (`moinsDeSeriesAuRetour`). CONVENTION [K] : les coachs lus
   // baissent le volume au retour d'un long arrêt, aucune étude ne chiffre la part.
+  // `figure` (second lot, les figures) : ce que la carte des figures propose pour CETTE coupure (`invitationDeFigures`). `choix` : la personne choisit entre garder sa figure sans
+  // chercher son max et la marche d'en dessous pour une séance, sans reco (les coachs lus ne tranchent pas) ; `dessous` : au-delà de 12 semaines la marche d'en dessous est
+  // proposée (gymnastique et pratiquants : les bases d'abord). CONVENTION [K] : aucune étude ne dit comment reprendre une figure. Une part ne vaut pas pour des secondes.
   var DOSES_DE_REPRISE = [
-    { apres: 28, part: 0.9, surOui: true, remontee: 'marche' },
-    { apres: 42, part: 0.8, surOui: true, remontee: 'marche' },
-    { apres: SEUIL_REPRISE_LONGUE, part: 0.8, surOui: true, remontee: 'marche', moinsDeSeries: true },
-    { apres: SEUIL_EXERCICE_RETROUVE, part: 0.8, surOui: false, remontee: 'cran', moinsDeSeries: true }
+    { apres: 28, part: 0.9, surOui: true, remontee: 'marche', figure: 'choix' },
+    { apres: 42, part: 0.8, surOui: true, remontee: 'marche', figure: 'choix' },
+    { apres: SEUIL_REPRISE_LONGUE, part: 0.8, surOui: true, remontee: 'marche', moinsDeSeries: true, figure: 'dessous' },
+    { apres: SEUIL_EXERCICE_RETROUVE, part: 0.8, surOui: false, remontee: 'cran', moinsDeSeries: true, figure: 'dessous' }
   ];
   var SEUIL_DE_LA_COUPURE = DOSES_DE_REPRISE[0].apres;
   // `arret` (facultatif) : l'arrêt de la PERSONNE, en jours, quand l'exercice se pratiquait encore au moment où elle s'est arrêtée (`retourDeLExercice`). Les lignes « sur Oui »
@@ -1794,6 +1797,7 @@
   // `SEUIL_DE_LA_COUPURE` jours (la première ligne « sur Oui » de la table des doses), encore ouvert, ou refermé depuis `JOURS_DU_RETOUR` jours au plus. Rend `{ avant, retour }` (jours civils ; `retour` nul avant la séance
   // de retour) ou `null`. `avant` désigne la coupure : une réponse donnée après ce jour est la sienne. La durée ne se dit jamais (CADRAGE §3.1 bis).
   // `remontee` : celle que la table des doses donne à CETTE coupure sur « Oui » (`marche` ou `cran`) : la carte de l'accueil dit la bonne suite (`invitationDeReprise`).
+  // `figure` : ce que la carte des figures propose pour cette coupure (`choix` ou `dessous`, la colonne de la table).
   function coupureDuRetour(debuts, aujourdhui) {
     var ce = numeroDuJour(jourCivil(aujourdhui)), vus = {};
     if (ce === null) return null;
@@ -1803,7 +1807,7 @@
     var dernier = jours[jours.length - 1];
     var rendue = function (de, a, retour) {
       var dose = doseDeReprise(a - de, true);
-      return Object.assign({ avant: jourDuNumero(de), retour: retour, remontee: dose.remontee }, dose.moinsDeSeries === true ? { moinsDeSeries: true } : {});
+      return Object.assign({ avant: jourDuNumero(de), retour: retour, remontee: dose.remontee, figure: dose.figure }, dose.moinsDeSeries === true ? { moinsDeSeries: true } : {});
     };
     if (ce - dernier > SEUIL_DE_LA_COUPURE) return rendue(dernier, ce, null);
     for (var i = jours.length - 1; i > 0 && ce - jours[i] <= JOURS_DU_RETOUR; i--) {
@@ -12655,6 +12659,99 @@
              seuil: seuil, charge: null, reglage: franc ? 'franc' : null };
   }
 
+  // ══ 23/12/2026 (second lot de la reprise, specs/deltas/2026-12-23-reprise-des-figures.md) — LA REPRISE D'UNE FIGURE ═══════════════════════════════
+  //
+  // Après une coupure de la personne (`coupureDuRetour`, plus de quatre semaines), une figure ne repart pas par une tenue max. La carte de l'accueil
+  // (`invitationDeFigures`) pose le choix, la réponse se range dans `cartes_semaine` (`Profil.CLE_REPRISE_FIGURES`, `{ r, le }`) :
+  //   · `garder`        : la même figure, AUCUNE ligne de max ce jour-là, toutes les tenues visent la part habituelle du max de la dernière fois ;
+  //   · `dessous`       : la marche d'en dessous à la place, pour UNE séance (le choix de 4 à 12 semaines), puis la figure revient comme `garder` ;
+  //   · `dessous_tenu`  : la marche d'en dessous à la place (la proposition au-delà de 12 semaines) jusqu'à la tenir à SON seuil, `FIGURE_SEANCES_DE_LA_MARCHE`
+  //                       séances au plus [K] ; seuil tenu : la figure revient comme `garder` ; jamais tenu : elle revient et la première tenue juge ;
+  //   · `non`           : rien ne change.
+  // Tout y est CONVENTION [K] (recherche/coach-en-seance-facettes/reprise/CALI-PROPOSITION-FINALE.md) : sept coachs lus sur une pause ne tranchent pas entre garder et
+  // redescendre ; au-delà de trois mois, la gymnastique repart des bases ; aucune étude. Ce qui leur est commun : ne pas se juger le premier jour, d'où « pas de max ».
+  // La personne reprend sa figure d'elle-même quand elle veut (« Reprendre ma figure », en séance) : le coach propose, elle décide.
+  //
+  // UNE lecture, relue dans l'historique (rien n'est stocké hors de la réponse et du geste du coach écrit avec chaque séance de reprise, `reprise_figure`) :
+  // `repriseDeLaFigure(e)`, `e` = `{ reponse, dernier, revenue, places, dessous }` :
+  //   · `reponse` : `{ r, le }` valable pour la coupure (`Profil.reponseDesFigures`) ; `dernier` : le max de la dernière fois (`null` : jamais faite, ce n'est pas une reprise) ;
+  //   · `revenue` : la figure a été faite depuis la réponse (sa séance de retour, ou la personne l'a reprise d'elle-même) : la reprise est finie ;
+  //   · `places` : la tenue la plus longue de chaque séance, depuis la réponse, où la marche d'en dessous a tenu sa place (la plus récente en dernier) ;
+  //   · `dessous` : `{ slug, nom, seuil }` de la marche d'en dessous, ou `null` au bas de l'échelle (il ne reste que `garder`).
+  // Rend `null` (un jour ordinaire), `{ mode: 'garder' }` ou `{ mode: 'dessous', slug, nom, seuil, encore }` (`encore` : pas la première séance à sa place).
+  var FIGURE_SEANCES_DE_LA_MARCHE = 3;
+  var REPONSES_DE_FIGURE = ['garder', 'dessous', 'dessous_tenu', 'non'];
+  function repriseDeLaFigure(e) {
+    var x = e || {}, r = x.reponse && REPONSES_DE_FIGURE.indexOf(x.reponse.r) >= 0 ? x.reponse.r : null;
+    if (r === null || r === 'non' || nombre(x.dernier) === null || x.revenue === true) return null;
+    var d = x.dessous && typeof x.dessous.slug === 'string' && x.dessous.slug ? x.dessous : null;
+    if (r === 'garder' || d === null) return { mode: 'garder' };
+    var places = (Array.isArray(x.places) ? x.places : []).map(nombre).filter(function (v) { return v !== null && v > 0; });
+    var seuil = nombre(d.seuil);
+    var aSaPlace = function (encore) { return { mode: 'dessous', slug: d.slug, nom: d.nom || d.slug, seuil: seuil, encore: encore }; };
+    if (!places.length) return aSaPlace(false);
+    if (r === 'dessous') return { mode: 'garder' };
+    if (seuil === null || places[places.length - 1] >= seuil) return { mode: 'garder' };
+    return places.length < FIGURE_SEANCES_DE_LA_MARCHE ? aSaPlace(true) : null;
+  }
+  // LES MOTS DE LA CARTE DES FIGURES (l'accueil la pose, `app.js` ; aucun écran n'écrit ces mots). Aucun « Conseillé » : rien de lu ne porte une reco, la note le dit.
+  // Jamais d'article devant un nom d'exercice (l'app ne connaît pas son genre). Ni la durée ni l'existence de l'absence, aucun pourcentage.
+  // `figures` : `[{ nom, dernier, dessous: { nom, seuil } | null }]`, celles que la personne a à reprendre (`faits.figuresAReprendre`) ; `reglage` : la part des tenues.
+  // Rend `{ tete, fait, note, choix: [{ r, libelle, note }], non, noteNon }` ou `null` (aucune figure, ou coupure sans proposition).
+  var MOTS_DE_LA_FIGURE = { tete: 'On repart en douceur ?', non: 'Non, comme d’habitude', niveau: 'Ton niveau ne change pas.',
+    garder: 'Garder ma figure', garderPluriel: 'Garder mes figures', dessousPluriel: 'Les marches d’en dessous', oui: 'Oui',
+    noteChoix: 'Les deux façons se pratiquent. Aucun coach lu ne dit laquelle est la meilleure : à toi de choisir.',
+    noteRepere: 'Un repère de gymnastique et de pratiquants. Aucune étude ne dit comment reprendre une figure : à toi de choisir.',
+    noteGarder: 'Noté : pas de max à ta première séance.', noteDessous: 'Noté : la marche d’en dessous à ta première séance.', noteNon: 'Noté : on repart comme d’habitude.' };
+  function invitationDeFigures(coupure, figures, reglage) {
+    var c = coupure || null, M = MOTS_DE_LA_FIGURE, S = Modele().secondes;
+    var liste = (Array.isArray(figures) ? figures : []).filter(function (f) { return f && f.nom && nombre(f.dernier) !== null; });
+    if (!c || (c.figure !== 'choix' && c.figure !== 'dessous') || !liste.length) return null;
+    var une = liste.length === 1, descend = liste.filter(function (f) { return f.dessous && f.dessous.nom; });
+    var tenues = function (f) { return 'des tenues de ' + S(dureeVisee(f.dernier, reglage)); };
+    var garder = { r: 'garder', libelle: une ? M.garder : M.garderPluriel, note: M.noteGarder };
+    var phrases, choix, note;
+    if (!descend.length) {
+      // Le bas de l'échelle partout : il ne reste que « garder », une proposition.
+      phrases = liste.map(function (f) { return f.nom + ' : je te propose ' + tenues(f) + ' pour ta première séance, sans chercher ton max.'; });
+      choix = [Object.assign({}, garder, { libelle: M.oui })];
+      note = M.noteRepere;
+    } else if (c.figure === 'choix') {
+      phrases = liste.map(function (f) {
+        return f.nom + ' : tu gardes ta figure avec ' + tenues(f) + ', sans chercher ton max' +
+          (f.dessous && f.dessous.nom ? ', ou tu reprends par la marche d’en dessous pour une séance : ' + f.dessous.nom + '.' : '.');
+      });
+      choix = [garder, { r: 'dessous', libelle: une ? descend[0].dessous.nom : M.dessousPluriel, note: M.noteDessous }];
+      note = M.noteChoix;
+    } else {
+      phrases = liste.map(function (f) {
+        if (!(f.dessous && f.dessous.nom)) return f.nom + ' : je te propose ' + tenues(f) + ' pour ta première séance, sans chercher ton max.';
+        var seuil = nombre(f.dessous.seuil);
+        return f.nom + ' : je te propose la marche d’en dessous à la place, pour ta première séance : ' + f.dessous.nom + '.' +
+          (seuil !== null ? ' Si tu la tiens ' + S(seuil) + ', je te repropose ta figure la fois d’après.' : '');
+      });
+      choix = [{ r: 'dessous_tenu', libelle: M.oui, note: M.noteDessous }];
+      note = M.noteRepere;
+    }
+    return { tete: M.tete, fait: phrases.concat([M.niveau]).join(' '), note: note, choix: choix, non: M.non, noteNon: M.noteNon };
+  }
+  // LA SÉANCE DE REPRISE D'UNE FIGURE, EN MOTS (lus par le plan, `poserLaFigure`).
+  //   « Reprise : pas de max aujourd'hui. Tes tenues : 6 s, d'après ton max de la dernière fois, 10 s. »
+  function phraseDeLaFigureGardee(e) {
+    var S = Modele().secondes;
+    return 'Reprise : pas de max aujourd\'hui. Tes tenues : ' + S(nombre(e && e.vise), cite(CIBLE, { role: 'tenue' })) +
+           ', d\'après ton max de la dernière fois, ' + S(nombre(e && e.dernier), cite(FAIT, { quoi: 'max_dernier' })) + '.';
+  }
+  //   « Reprise : la marche d'en dessous à la place de Front Lever Une Jambe, pour cette séance. Jusqu'à 12 s, pas plus. »
+  //   `encore` (le seuil n'a pas été tenu la dernière fois) : « Reprise : encore la marche d'en dessous à la place de … »
+  function phraseDeLaMarcheALaPlace(e) {
+    var x = e || {}, seuil = nombre(x.seuil);
+    return 'Reprise : ' + (x.encore === true ? 'encore ' : '') + 'la marche d\'en dessous à la place de ' + x.de + ', pour cette séance.' +
+           (seuil !== null ? ' Jusqu\'à ' + Modele().secondes(seuil, regle('tenue.seuil')) + ', pas plus.' : '');
+  }
+  // Le bouton sous cette phrase : la personne reprend sa figure d'elle-même, quand elle veut.
+  var REPRENDRE_MA_FIGURE = 'Reprendre ma figure';
+
   // §8.4 (exception étroite, 03/10/2026) — LE DÉPART DE LA VERSION LESTÉE : sa
   // première ligne vient de la dernière séance de l'exercice libre — le saut de
   // lest, au BAS de la zone — au lieu de « Première fois ici ». Elle n'en hérite
@@ -17784,6 +17881,9 @@
     partDeLaTenue: partDeLaTenue,
     dureeVisee: dureeVisee,
     phraseDeLaTenueMax: phraseDeLaTenueMax,
+    repriseDeLaFigure: repriseDeLaFigure, invitationDeFigures: invitationDeFigures, MOTS_DE_LA_FIGURE: MOTS_DE_LA_FIGURE, REPONSES_DE_FIGURE: REPONSES_DE_FIGURE,
+    FIGURE_SEANCES_DE_LA_MARCHE: FIGURE_SEANCES_DE_LA_MARCHE, phraseDeLaFigureGardee: phraseDeLaFigureGardee, phraseDeLaMarcheALaPlace: phraseDeLaMarcheALaPlace,
+    REPRENDRE_MA_FIGURE: REPRENDRE_MA_FIGURE,
     phraseDesTenues: phraseDesTenues,
     carteMarcheEnSecondes: carteMarcheEnSecondes,
     consigneDepartLeste: consigneDepartLeste,

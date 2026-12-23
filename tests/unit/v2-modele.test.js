@@ -344,8 +344,8 @@ describe('resumerSeance', () => {
   });
 
   test('une séance qui mêle rando et muscu n’est PAS une sortie', () => {
-    // Cas réel « Rando avec Léa + Pull 💪🏻 » : elle garde une carte pleine.
-    const r = Modele.resumerSeance({ id: 'y', titre: 'Rando avec Léa + Pull' }, [
+    // Cas réel « Rando avec Profil B + Pull 💪🏻 » : elle garde une carte pleine.
+    const r = Modele.resumerSeance({ id: 'y', titre: 'Rando avec Profil B + Pull' }, [
       serie({ rang: 1, exercise_slug: 'rando', charge_kg: null, reps: null, duree_s: 3600, distance_m: 4800 }),
       serie({ rang: 2, exercise_slug: 'dc', charge_kg: 60, reps: 10 })
     ], CATALOGUE);

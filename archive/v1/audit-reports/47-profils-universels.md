@@ -45,7 +45,7 @@ Logique : `pct2 = currentWeight × 0.02`, puis `Math.max(floor, wpRound25(pct2))
 
 Fallback sur l'ancienne logique kg fixes si `currentWeight` absent.
 
-**Bénéfice profils légers** : Léa à 15kg sur Curl → +1kg (vs +1kg fixe avant,
+**Bénéfice profils légers** : Profil B à 15kg sur Curl → +1kg (vs +1kg fixe avant,
 mais désormais cohérent avec progression non-binaire).
 
 ---

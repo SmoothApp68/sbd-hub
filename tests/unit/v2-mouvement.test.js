@@ -138,9 +138,11 @@ describe('271 — le module de l’app (js/mouvement.js) : le catalogue et les m
     const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(index)[1];
     expect(csp).not.toMatch(/wasm-unsafe-eval|unsafe-eval|unsafe-inline/);
     // 11/12/2026 — `blob:` pour les IMAGES seulement : le GLTFLoader décode les textures d'un GLB par une URL `blob:` (Safari, Firefox). Jamais pour un script, un cadre ou une connexion.
-    expect(csp).toMatch(/img-src 'self' data: blob:;/);
+    // 23/12/2026 — plus l'origine Supabase : les photos de séance du fil sont des adresses signées du bucket privé (`urlsPhotos`). Sans elle, le navigateur les bloque toutes.
+    const origine = /URL: '(https:\/\/[^']+)'/.exec(fs.readFileSync(path.join(V2, 'js/config.js'), 'utf8'))[1];
+    expect(csp).toContain("img-src 'self' data: blob: " + origine + ';');
     // `blob:` aussi en `connect-src` : le GLTFLoader (Chrome) décode une texture par `fetch(blob:)` (ImageBitmapLoader) ; rien d'autre n'y change.
     expect(csp).toMatch(/connect-src 'self' blob: https:\/\/swwygywahfdenyzotrce\.supabase\.co;/);
-    expect(csp.replace(/img-src[^;]*;/, '').replace(/connect-src[^;]*;/, '')).not.toMatch(/blob:/);   // jamais pour un script, un cadre ou un style ; l'image figée de la vue est un toDataURL
+    expect(csp.replace(/img-src[^;]*;/, '').replace(/media-src[^;]*;/, '').replace(/connect-src[^;]*;/, '')).not.toMatch(/blob:/);   // jamais pour un script, un cadre ou un style ; l'image figée de la vue est un toDataURL
   });
 });

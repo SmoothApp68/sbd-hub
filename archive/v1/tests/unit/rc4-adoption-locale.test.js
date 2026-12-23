@@ -67,7 +67,7 @@ function buildClaim(ls, initialDb, opts) {
 }
 
 const filledLocalOnboarding = () => ({
-  user: { name: 'Léa', onboarded: true, onboardingVersion: 4, ownerUid: null, bw: 65 },
+  user: { name: 'Profil B', onboarded: true, onboardingVersion: 4, ownerUid: null, bw: 65 },
   bestPR: { squat: 0, bench: 0, deadlift: 0 },
   logs: [],
 });
@@ -80,7 +80,7 @@ describe('D-D resserrée — _claimLocalOnSignup (signup : adopter ou purger)', 
     const res = vm.runInContext("_claimLocalOnSignup('NEW-UID')", ctx);
     expect(res).toBe('adopted');
     expect(ctx.db.user.ownerUid).toBe('NEW-UID');
-    expect(ctx.db.user.name).toBe('Léa');          // rien n'est purgé
+    expect(ctx.db.user.name).toBe('Profil B');          // rien n'est purgé
     expect(ctx.db.user.onboarded).toBe(true);       // l'onboarding local survit au signup
     expect(ls.getItem('SBD_HUB_V29')).toContain('NEW-UID'); // persisté
   });
@@ -93,7 +93,7 @@ describe('D-D resserrée — _claimLocalOnSignup (signup : adopter ou purger)', 
     const ctx = buildClaim(ls, filledLocalOnboarding(), { freshTunnel: false });
     const res = vm.runInContext("_claimLocalOnSignup('NEW-UID')", ctx);
     expect(res).toBe('reset');
-    expect(ctx.db.user.name || '').not.toBe('Léa'); // les données de l'établi ne fuient pas
+    expect(ctx.db.user.name || '').not.toBe('Profil B'); // les données de l'établi ne fuient pas
     expect(ctx.db.user.ownerUid).toBe('NEW-UID');
     expect(ctx.db.user.onboarded).toBe(false);       // defaultDB tatoué
   });
@@ -115,7 +115,7 @@ describe('D-D resserrée — _claimLocalOnSignup (signup : adopter ou purger)', 
     const ctx = buildClaim(ls, other, { freshTunnel: true });
     const res = vm.runInContext("_claimLocalOnSignup('NEW-UID')", ctx);
     expect(res).toBe('reset');
-    expect(ctx.db.user.name || '').not.toBe('Léa'); // les données d'autrui ne fuient pas
+    expect(ctx.db.user.name || '').not.toBe('Profil B'); // les données d'autrui ne fuient pas
     expect(ctx.db.user.ownerUid).toBe('NEW-UID');
   });
 
@@ -145,7 +145,7 @@ describe('D-D resserrée — _claimLocalOnSignup (signup : adopter ou purger)', 
 describe('VERROU anti-fuite P1-A/C — blob d\'une session antérieure + inscription d\'un tiers', () => {
   test('SIGNUP (_claimLocalOnSignup) : PAS d\'adoption, résiduel purgé, B vierge, rien de A en base', () => {
     const ls = makeLS();
-    const aBlob = filledLocalOnboarding();          // A : Léa, onboardée, 65 kg
+    const aBlob = filledLocalOnboarding();          // A : Profil B, onboardée, 65 kg
     aBlob.logs = [{ id: 'seance-de-A' }];
     ls.setItem('SBD_HUB_V29', JSON.stringify(aBlob));
     // Boot d'une NOUVELLE session : aucun tunnel n'a tourné (freshTunnel:false)
@@ -153,13 +153,13 @@ describe('VERROU anti-fuite P1-A/C — blob d\'une session antérieure + inscrip
     const res = vm.runInContext("_claimLocalOnSignup('B-UID')", ctx);
     expect(res).toBe('reset');                       // purge, PAS adoption
     expect(ctx.db.user.ownerUid).toBe('B-UID');      // tatoué à B
-    expect(ctx.db.user.name || '').not.toBe('Léa');  // les données de A ont disparu du db
+    expect(ctx.db.user.name || '').not.toBe('Profil B');  // les données de A ont disparu du db
     expect(ctx.db.user.onboarded).toBe(false);        // B repart vierge → onboarding
     expect(ctx.db.logs.length).toBe(0);               // la séance de A n'est plus là
     // _resetLocalToOwner PURGE la clé (le handler la ré-écrit ensuite via saveDB) : le profil
     // de A a totalement disparu du localStorage — aucune trace exploitable (anti-fuite locale).
     const persisted = ls.getItem('SBD_HUB_V29') || '';
-    expect(persisted).not.toContain('Léa');
+    expect(persisted).not.toContain('Profil B');
     expect(persisted).not.toContain('seance-de-A');
     const sbdKeys = Object.keys(ls._store).filter((k) => k.indexOf('SBD_HUB') === 0);
     expect(sbdKeys.length).toBe(0);                   // toutes les clés SBD_HUB* purgées
@@ -174,7 +174,7 @@ describe('VERROU anti-fuite P1-A/C — blob d\'une session antérieure + inscrip
     const { ctx, calls } = buildResolve(ls, JSON.parse(JSON.stringify(aBlob)), { data: null }, { freshTunnel: false });
     const res = await vm.runInContext("resolveIdentity('B-UID')", ctx);
     expect(res).toBe('reset-new');                   // purge sûre, PAS 'adopted-local'
-    expect(ctx.db.user.name || '').not.toBe('Léa');  // rien de A ne survit
+    expect(ctx.db.user.name || '').not.toBe('Profil B');  // rien de A ne survit
     expect(calls.pushBlob).toBe(0);                  // aucun profil poussé dans le compte de B
     expect(calls.pushLogs).toBe(0);                  // aucune séance de A poussée
     expect(calls.reconciled).toBe(0);                // aucune fusion des séances de A
@@ -186,7 +186,7 @@ describe('VERROU anti-fuite P1-A/C — blob d\'une session antérieure + inscrip
     const ctx = buildClaim(ls, filledLocalOnboarding(), { freshTunnel: true });
     const res = vm.runInContext("_claimLocalOnSignup('MOI-UID')", ctx);
     expect(res).toBe('adopted');                     // je viens de le saisir → il est à moi
-    expect(ctx.db.user.name).toBe('Léa');
+    expect(ctx.db.user.name).toBe('Profil B');
   });
 });
 
@@ -255,7 +255,7 @@ describe('D-D resserrée — resolveIdentity, branche no-row (confirmation email
     const res = await vm.runInContext("resolveIdentity('NEW-UID')", ctx);
     expect(res).toBe('adopted-local');
     expect(ctx.db.user.ownerUid).toBe('NEW-UID');
-    expect(ctx.db.user.name).toBe('Léa');            // le profil d'onboarding local SURVIT
+    expect(ctx.db.user.name).toBe('Profil B');            // le profil d'onboarding local SURVIT
     expect(ctx.db.logs.length).toBe(1);               // la séance offline aussi (trou préexistant refermé)
     expect(calls.hydrated).toBe(1);                   // verrou ouvert (no-row confirmé en ligne)
     expect(calls.pushBlob).toBe(1);                   // profil poussé vers sbd_profiles
@@ -270,7 +270,7 @@ describe('D-D resserrée — resolveIdentity, branche no-row (confirmation email
     const { ctx, calls } = buildResolve(ls, d, { data: null }, { freshTunnel: false });
     const res = await vm.runInContext("resolveIdentity('NEW-UID')", ctx);
     expect(res).toBe('reset-new');
-    expect(ctx.db.user.name || '').not.toBe('Léa');   // les données de A ne fuient pas vers B
+    expect(ctx.db.user.name || '').not.toBe('Profil B');   // les données de A ne fuient pas vers B
     expect(calls.pushBlob).toBe(0);
     expect(calls.pushLogs).toBe(0);
   });
@@ -289,7 +289,7 @@ describe('D-D resserrée — resolveIdentity, branche no-row (confirmation email
     const { ctx, calls } = buildResolve(makeLS(), other, { data: null });
     const res = await vm.runInContext("resolveIdentity('NEW-UID')", ctx);
     expect(res).toBe('reset-new');
-    expect(ctx.db.user.name || '').not.toBe('Léa');
+    expect(ctx.db.user.name || '').not.toBe('Profil B');
     expect(calls.pushBlob).toBe(0);
     expect(calls.pushLogs).toBe(0);
     expect(calls.reconciled).toBe(0);
@@ -310,6 +310,6 @@ describe('D-D resserrée — resolveIdentity, branche no-row (confirmation email
     const res = await vm.runInContext("resolveIdentity('NEW-UID')", ctx);
     expect(res).toBe('deferred');
     expect(ctx.db.user.ownerUid).toBe(null);          // non tatoué → non poussable (défense terminale)
-    expect(ctx.db.user.name).toBe('Léa');
+    expect(ctx.db.user.name).toBe('Profil B');
   });
 });

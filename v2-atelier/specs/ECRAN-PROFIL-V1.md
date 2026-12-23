@@ -858,3 +858,7 @@ Aucune colonne, aucune écriture, aucune règle du coach, aucun nouvel écran.
 - **« Bilans »** : aucun écran ne porte seulement les bilans (le mois, « Ton parcours », « Ton année », les blocs terminés et Winter Arc vivent dans le sommaire des statistiques). La tuile ouvre CE sommaire, posé sur le bloc du mois (`data-bloc="mois"`) ; son « ← Retour » ramène au Profil. Elle partage donc la destination de « Statistiques » : seule l'arrivée diffère.
 - **« Calendrier »** : la tuile ouvre le calendrier de la barre de semaine (`ouvrirCalendrier`, le geste du toucher de la semaine dans S'entraîner) ; choisir une semaine y ramène (`afficherSemaine`).
 - Test : `tests/unit/v2-onglets-quatre.test.js`.
+
+## Delta du 23/12/2026 — « Ma salle » : les haltères reviennent
+
+Décision d'Aurélien (maquette « Les haltères de ta salle » v1). La feuille « Ma salle » (Profil › ⚙ › Moi) porte de nouveau une carte « Les haltères de ta salle », EN TÊTE de la feuille (avant « Mes disques ») : des modèles de départ (salle de quartier, grande salle, chez moi : « des valeurs de départ, pas celles de ta salle : corrige-les »), « Je ne sais pas », une carte par plage (« de … à … kg, de … en … », deux compteurs), « ＋ Ajouter une plage » (3 au plus), puis l'aperçu (l'haltère et sa paire en petit). Facultatif ; rien ne s'écrit avant « Valider » ; « Effacer » vide toute la salle comme avant. Les barres fixes ne reviennent pas (163 tient pour elles). Voir MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ».

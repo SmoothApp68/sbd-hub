@@ -63,7 +63,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
                devenirEcrivain: () => Promise.resolve(true) },
-      seanceLue: true, fileLue: true,
+      seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
       local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
       sessionActive: null, profil: null, etat: null, verificationSeance: null,
       entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0,
@@ -93,7 +93,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve()
     };
     vm.createContext(ctx);
-    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'chargerSeanceLocale', 'chargerBrouillonLocal']
+    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, journal,
       // La synchronisation en vol se libère quand elle a commencé (l'entrée enchaîne plusieurs `await`).
@@ -406,6 +406,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       oublierGroupe: () => { journal.groupeOublie++; },
       // 121 (05 #13) — le social aussi (liens, badge, guilde, ce qu'il a publié).
       oublierSocial: () => { journal.socialOublie++; },
+      viderPhotosFin: () => {},
       // Carnet corporel (étape 3) — les aperçus de photos du compte précédent (les photos elles-mêmes restent dans SA base).
       oublierLesPhotos: () => {},
       // 115 (E2) — une suppression de série en attente d'« Annuler » appartient aussi au compte précédent.
@@ -417,6 +418,9 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       compteEnMemoire: 'B', Quitter: { effacerReglagesDuCompte: () => [] }, stockageSur: () => null,
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
+      // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
+      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {},
+      cacherToastRecap: () => {}, oublierRecap: () => {},
       Donnees: {
         monProfil: (id) => Promise.resolve(id === etat.client ? (base.lignes[id] || null) : null),
         enregistrerProfil: (id, champs) => {
@@ -541,7 +545,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
     expect(extraire('garantirProprietaire')).not.toMatch(/pseudoAInscrire\s*=/);
     // P0 (28/11/2026) — « Quitter » vide l'état du compte par `viderEtatDuCompte('quitter')`, qui jette le pseudo ; le
     // changement de compte (`'changement'`) le garde.
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'quitter'\) pseudoAInscrire = null;/);
     expect(extraire('oublierLaMemoireDuCompte')).not.toMatch(/pseudoAInscrire\s*=/);
     // L'échec d'une inscription, et la lecture qui le pose dans la ligne, le remettent aussi à zéro.

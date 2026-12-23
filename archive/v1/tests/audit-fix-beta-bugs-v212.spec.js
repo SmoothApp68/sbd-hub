@@ -43,7 +43,7 @@ test('FIX1-01 wpGenerateMuscuDay applique selectExercisesForProfile (flags prés
   // Vérification structurelle : la fonction tourne sans planter et retourne des exos.
 });
 
-test('FIX1-02 Léa 45min musc → Deadlift retiré, RDL injecté', async ({ page }) => {
+test('FIX1-02 Profil B 45min musc → Deadlift retiré, RDL injecté', async ({ page }) => {
   const db = JSON.parse(JSON.stringify(BASE_DB));
   db.user.trainingDuration = 45;
   db.user.programParams.duration = 45;

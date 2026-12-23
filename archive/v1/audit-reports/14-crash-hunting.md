@@ -147,7 +147,7 @@ Rendu conditionnel correct (6 sections avec logs vs 1 sans).
 **Screenshots :** s6-coach.png (propre)
 **Verdict :** ✅ Détection stress articulaire fonctionnelle (+ Finding #2 confirmé).
 
-### Scénario 7 — Alexis-like (débutant, seuils sous LP)
+### Scénario 7 — Profil D-like (débutant, seuils sous LP)
 **Erreurs :** aucune. **Comportement :** plan généré (7 jours).
 **Valeurs :** `lpExit {exit:false}` ✅ (45<56, 60<77, 80<91 → 0/3 → reste en LP).
 `applyMorphoAdaptations` → inchangé (morpho=null ET débutant : double bypass ✅).

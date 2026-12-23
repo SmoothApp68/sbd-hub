@@ -12,6 +12,7 @@
 const URL_PAR_DEFAUT = 'https://swwygywahfdenyzotrce.supabase.co';
 const CLE_PAR_DEFAUT = 'sb_publishable_JDEEN5nMLQjvfWOX0UfBNw_R38Olz-T';
 const TTL_S = 3600;
+const ATTENTE_MS = 10000; // par appareil
 
 const enc = new TextEncoder();
 const b64u = {
@@ -76,21 +77,30 @@ export async function onRequestPost(contexte) {
   let envois;
   try { envois = await rpc(base, cle, 'push_a_envoyer', { p_secret: secret }); } catch (e) { return reponse({ erreur: 'indisponible' }, 502); }
   if (!Array.isArray(envois)) return reponse({ erreur: 'refuse' }, 403);
-  let envoyes = 0, retires = 0;
-  for (const e of envois) {
+  // La base a déjà marqué ces envois « faits » (au plus une fois, jamais deux) : le travail va au bout même si l'appelant n'attend plus.
+  const travail = envoyerTout(envois, env, base, cle, secret);
+  if (contexte.waitUntil) contexte.waitUntil(travail);
+  return reponse(await travail, 200);
+}
+
+// Tous ensemble, chacun avec son délai : un service lent ne retarde ni ne perd l'envoi des autres. Rend des comptes, aucun texte, aucune adresse.
+async function envoyerTout(envois, env, base, cle, secret) {
+  const compte = { envoyes: 0, retires: 0, echoues: 0 };
+  const unEnvoi = async (contenu, a) => {
+    try {
+      const r = await fetch(a.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ATTENTE_MS), headers: {
+        'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(TTL_S), Urgency: 'normal',
+        Authorization: await autorisationVapid(a.endpoint, env.PUSH_VAPID_PRIVEE, env.PUSH_VAPID_PUBLIQUE, Date.now())
+      }, body: await chiffrer(contenu, a.p256dh, a.auth) });
+      if (r.status === 404 || r.status === 410) { compte.retires++; await rpc(base, cle, 'push_abonnement_retirer', { p_secret: secret, p_endpoint: a.endpoint }).catch(() => {}); }
+      else if (r.ok) compte.envoyes++;
+      else compte.echoues++;
+    } catch (err) { compte.echoues++; /* un appareil injoignable ne bloque pas les autres */ }
+  };
+  await Promise.all(envois.flatMap((e) => {
     const contenu = JSON.stringify({ titre: e.titre, corps: e.corps, tag: e.tag, url: e.url });
-    for (const a of e.abonnements || []) {
-      if (!hotePermis(a.endpoint)) continue;
-      try {
-        const r = await fetch(a.endpoint, { method: 'POST', redirect: 'manual', headers: {
-          'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(TTL_S), Urgency: 'normal',
-          Authorization: await autorisationVapid(a.endpoint, env.PUSH_VAPID_PRIVEE, env.PUSH_VAPID_PUBLIQUE, Date.now())
-        }, body: await chiffrer(contenu, a.p256dh, a.auth) });
-        if (r.status === 404 || r.status === 410) { retires++; await rpc(base, cle, 'push_abonnement_retirer', { p_secret: secret, p_endpoint: a.endpoint }).catch(() => {}); }
-        else if (r.ok) envoyes++;
-      } catch (err) { /* un appareil injoignable ne bloque pas les autres */ }
-    }
-  }
-  return reponse({ envoyes, retires }, 200);
+    return (e.abonnements || []).filter((a) => hotePermis(a.endpoint)).map((a) => unEnvoi(contenu, a));
+  }));
+  return compte;
 }
 export const onRequest = () => reponse({ erreur: 'methode' }, 405);

@@ -246,7 +246,7 @@ describe('le branchement dans app.js', () => {
   test('déc. 113 — « Garder… et quitter » passe par `changerDeCompte` (aucun second chemin), « Tout effacer » par `viderTout`', () => {
     const v = corps('viderEtatDuCompte');
     expect(v).toMatch(/if \(garder && ancien\) \{[\s\S]*?Cache\.changerDeCompte\(ancien, null, gardesDuCompte\(\), preparerGardesDuCompte\)[\s\S]*?\} else \{[\s\S]*?Cache\.viderTout\(\)/);
-    expect(corps('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee\)/);
+    expect(corps('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee, effacer\)/);
     expect(corps('montrerFenetreDeSortie')).toMatch(/choisir\('garder'\)[\s\S]*choisir\('effacer'\)[\s\S]*choisir\('rester'\)/);
   });
 });

@@ -98,7 +98,8 @@
   //   enLigne()    → le réseau est-il là ? ;
   //   envoyer()    → la vidange habituelle (et l'envoi du profil), attendue jusqu'au bout ;
   //   fenetre(vue) → montre la fenêtre, rend 'garder', 'rester' ou 'effacer' ;
-  //   deconnecter({ garder }) → vide l'appareil et ferme la session ; `garder` : la file reste, sous le compte.
+  //   deconnecter({ garder, effacer }) → vide l'appareil et ferme la session ; `garder` : la file reste, sous le compte ;
+  //     `effacer: 'telephone'` : la personne a choisi « Tout effacer » (ses photos partent aussi ; sinon elles restent).
   // Rend 'quitte' ou 'reste'. Fermée sans choisir, la fenêtre rend 'rester' (côté app).
   async function quitter(d) {
     // Le profil se relit APRÈS l'envoi : `envoyer` ne lève pas quand l'envoi du profil échoue
@@ -114,7 +115,7 @@
     if (!vue) { await d.deconnecter(); return 'quitte'; }
     var choix = await d.fenetre(vue);
     if (choix === 'garder') { await d.deconnecter({ garder: true }); return 'quitte'; }
-    if (choix === 'effacer') { await d.deconnecter(); return 'quitte'; }
+    if (choix === 'effacer') { await d.deconnecter({ effacer: 'telephone' }); return 'quitte'; }
     return 'reste';
   }
 

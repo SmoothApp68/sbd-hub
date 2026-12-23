@@ -11,7 +11,7 @@ Reprend deduit60.py (07/10) et fixe ce qui était flou pour un portage exact en 
   « … A », « … B » dans l'ordre d'affichage.
 
 Usage : python3 deduit60b.py            → affiche les cinq profils
-        python3 deduit60b.py --cas F     → écrit le fichier de cas (Jordan, Léa, Mélodie) dans F
+        python3 deduit60b.py --cas F     → écrit le fichier de cas (Profil A, Profil B, Profil C) dans F
 """
 import json, collections, sys, datetime as dt, math
 
@@ -131,7 +131,7 @@ if __name__ == '__main__':
     par, mesures, noms = charger()
     if len(sys.argv) > 2 and sys.argv[1] == '--cas':
         cas = []
-        for u in ['jordan', 'lea', 'melodie']:
+        for u in ['profil_a', 'profil_b', 'profil_c']:
             slugs = {x['exercise_slug'] for s in par[u] for x in s['series']}
             entree = json.loads(json.dumps(par[u]))
             cas.append({'profil': u, 'mesures': {k: mesures.get(k) for k in sorted(slugs)},

@@ -149,6 +149,7 @@ const GARDEES = [
   { fn: 'phraseProposeTest', module: 'moteur.js' },
   { fn: 'phraseTestPropose', module: 'moteur.js' },
   { fn: 'phraseTestEnCours', module: 'moteur.js' },
+  { fn: 'phraseDuRegime', module: 'moteur.js' },
   { fn: 'phraseBilanTest', module: 'moteur.js' },
   { fn: 'phraseObjectifTest', module: 'moteur.js' },
   // moteur.js — les reculs à plus de reps, calés sur le max du jour (193-5, §9.28, I82)
@@ -344,6 +345,7 @@ const AUTORISATIONS = {
   phraseProposeTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la carte de fin de phase, rendue par le moteur sur la proposition.' },
   phraseTestPropose: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil (la proposition ou pourquoi pas).' },
   phraseTestEnCours: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil quand la semaine est posée.' },
+  phraseDuRegime: { 'app.js': 'MOTEUR §9.32 (23/12/2026) : la feuille « Semaine de mesure » du Profil, quand la semaine est prévue un lundi à venir, lit la phrase « Ta semaine de mesure commence le … » du moteur.' },
   phraseBilanTest: { 'app.js': 'MOTEUR §9.32 (193-4) : le bilan de fin de semaine en tête de Saisie, hors séance (« avant → mesuré »).' },
   phraseObjectifTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la ligne de l\u2019objectif dans le bilan de fin de semaine (« Pas encore »), hors séance.' },
   testModeParDefaut: { 'app.js': 'MOTEUR §9.32 (193-4) : la feuille « Semaine de mesure » du Profil montre la façon par défaut de chaque barre (le débutant : la série au max).' },
@@ -632,8 +634,8 @@ const NOTIONS = [
     raison: 'décision du 02/10/2026 : l’allègement s’applique une fois, sur la routine de ' +
       'l’exercice remplacé ; figer la routine aux lignes déjà allégées allégeait deux fois.' },
   { notion: 'la charge d’un exercice aux haltères (la paire, les deux ensemble)', pr: 'correctif 05/11/2026',
-    module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js'],
-    par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'] },   // 256 : la question du calage dit « les deux haltères »
+    module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js', 'profil.js'],
+    par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'], 'profil.js': ['chargesDHalteres'] },   // 23/12/2026 : la liste des haltères de la salle   // 256 : la question du calage dit « les deux haltères »
     raison: 'décision d’Aurélien du 05/11/2026 : tous les comptes tapent le total des deux haltères ; bilans et image de l’année ' +
       'écrivent la charge notée (« 40 kg », 06/11/2026, plus de « 2 × moitié »), aide sous le champ de charge et questions de vraisemblance lisent la même unité, jamais « par haltère ».' },
   { notion: 'la dernière séance d’un exercice (la meilleure série du jour)', pr: 'PR 5',
@@ -744,7 +746,8 @@ const NOTIONS = [
         'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record) et UNE phrase du coach (« ton poids est passé de … à … kg », `fatigue.poids`) dont les fixtures du simulateur écrivent l’espace ordinaire : à unifier avec elles, décision d’Aurélien (dette notée au §9.51 quater.7)',
         'faits.js': 'ARRONDI DE CALCUL : la valeur d’un record au dixième (`Math.round(u.valeur * 10) / 10`) est écrite dans le journal, pas affichée',
         'importhevy.js': 'ARRONDI DE CALCUL : `dixieme` arrondit ce que le fichier de Hevy dit, avant qu’il ne devienne une série ; ce n’est pas un affichage',
-        'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien'
+        'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien',
+        'video.js': 'ARRONDI DE CALCUL : les bornes de l’extrait d’une vidéo, en SECONDES, au pas du curseur (`borner`) ; aucun kilo'
       },
       raison: 'un suffixe « kg » écrit à la main (ou un `Math.round(x * 10) / 10` d’affichage) hors du formateur : `Modele.kgTexte` (I201, §9.51 quater)' },
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
@@ -3745,10 +3748,12 @@ const REGISTRE_ECRITURES = [
     raison: 'annuler un lien exige le serveur : il doit cesser de servir tout de suite (v2_165)' },
   { fn: 'invitationUtiliser', chemin: 'liste-blanche', appelants: ['app.js:vueInvitation'],
     raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
-  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerPhotosFin'],
-    raison: 'les photos de séance partent après « Enregistrer », quand la séance existe en base : téléversement privé puis ligne `seance_photos`, retirés ensemble si l’un échoue (v2_162)' },
-  { fn: 'retirerPhotoSeance', chemin: 'liste-blanche', appelants: ['app.js:supprimerPhotoDuFil'],
-    raison: 'supprimer sa photo exige le serveur : le fichier du stockage part d’abord, puis la ligne ; un échec laisse la photo affichée (v2_162)' },
+  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerLesMedias'],
+    raison: 'les photos et la vidéo de séance sont gardées dans le magasin `medias` puis partent quand la séance existe en base : téléversement privé puis ligne `seance_photos`, rejouables (le nom vient de l’identifiant du média), retirés ensemble si l’un échoue (v2_162, file des médias du 23/12)' },
+  { fn: 'socialSignalerMedia', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
+    raison: 'signaler une photo ou une vidéo exige le serveur, qui retrouve l’auteur et le fichier (10 par jour, v2_177) ; un échec se dit sur la feuille' },
+  { fn: 'retirerPhotoSeance', chemin: 'liste-blanche', appelants: ['app.js:ligneDeVideo', 'app.js:ouvrirVideoDuFil', 'app.js:supprimerPhotoDuFil'],
+    raison: 'supprimer sa photo ou sa vidéo exige le serveur : le fichier du stockage part d’abord, puis la ligne ; un échec laisse la photo affichée (v2_162)' },
   { fn: 'enregistrerProfil', chemin: 'liste-blanche', appelants: ['app.js:chargerProfil', 'app.js:envoyerProfilMaintenant'],
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.

@@ -6845,6 +6845,7 @@
   // `o.sansDonc` : le plan pose son propre « Donc » (les lignes de la séance
   // en cours) ; celui-ci ne se rédige alors pas — un « Donc » rédigé puis
   // remplacé déclarerait des chiffres que la feuille ne dit pas (§20 bis).
+  var PHRASE_DE_REPRISE = 'En général, la force revient vite.';
   function pourquoiConsigne(consigne, reglage, reference, options) {
     if (!consigne) return null;
     var o = options || {};
@@ -6854,6 +6855,8 @@
     // 186 — la série hors palier ne compte pas dans la charge de travail, et le « Pourquoi » le dit.
     if (!muet && etat && consigne.fondement && consigne.fondement.horsPalier) etat += ' ' + phraseHorsPalier(consigne.fondement.horsPalier);
     if (!muet && etat && consigne.fondement && consigne.fondement.rateDePeu) etat += ' ' + phraseDuRateDePeu(consigne.fondement.rateDePeu);
+    // T02 Q3 A (16/12/2026) — un fait général, jamais la durée de l'absence (CADRAGE §3.1 bis) ; pas sous une semaine allégée, qui a sa phrase.
+    if (!muet && etat && !consigne.allegee && !consigne.repli && !consigne.alleger && (consigne.etat === 'reprise_courte' || consigne.etat === 'reprise_longue')) etat += ' ' + PHRASE_DE_REPRISE;
     return {
       seance: seanceDuPourquoi(consigne, reference),
       zone: muet ? null : zoneDuPourquoi(consigne, reference),
@@ -11327,7 +11330,7 @@
   }
   // « Je te propose d'en faire 2 séries avant » : les séries de travail de la marche ajoutée (maquette du 17/10).
   var SERIES_MARCHE = 2;
-  // La marche proposée déjà pratiquée dans les 28 derniers jours : pas de carte (Léa faisait déjà ses strictes).
+  // La marche proposée déjà pratiquée dans les 28 derniers jours : pas de carte (cas réel : les strictes étaient déjà faites).
   var JOURS_MARCHE_FAITE = 28;
   var NON_MARCHE = 'Pas maintenant';
   // 16/11/2026 (« Essayer la marche », §9.17 bis delta) — en reps, la carte REMPLACE les séries restantes : « Essayer … ».
@@ -14310,7 +14313,7 @@
   var MOBILITE_SERIES_MAX = 3;
   var MOBILITE_AVANT_MIN = 2;           // la préparation d'avant : 2 minutes, en mouvement
   var MOBILITE_AVANT_S = 30;
-  var MOBILITE_CONSIGNE = 'Sans douleur : une tension nette, pas plus.';
+  var MOBILITE_CONSIGNE = 'Jusqu\u2019à une tension nette, pas plus loin.';
   var MOBILITE_REFUS_CLE = '__mobilite';   // la clé de la mémoire des « Non merci » (celle des chauffes, `Plan.refuserChauffes`)
   var MOBILITE_ZONES = {
     chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', muscles: ['mollets'],

@@ -32293,7 +32293,11 @@ const SETS_IMPORTES = [
     await ouvrirEdition(sidP);
     const depDev = await departGeste();
     await page.evaluate(() => document.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click());
+    const toucheDev = Date.now();
     await serieMontee(0, depDev, false);
+    // L'app ignore un second ✓ sur la même ligne dans les 500 ms (anti-rebond, `validerSerieSansRebond`). En Modification rien ne part au
+    // réseau (SEA-6) : `serieMontee` rend plus vite que ce délai, et le second toucher tombait dedans.
+    await jusqua(() => Date.now() - toucheDev > 520 * RALENTI, 3000, 'anti-rebondFP249');
     const depRev = await departGeste();
     await page.evaluate(() => document.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click());
     await serieMontee(0, depRev, true);

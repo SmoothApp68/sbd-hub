@@ -188,7 +188,7 @@ describe('le câblage', () => {
   test('l’autorisation se demande sur le toucher (aucun appel à l’ouverture), l’appareil quitte le compte à la déconnexion', () => {
     const app = lire('v2/js/app.js');
     expect(app).not.toMatch(/requestPermission/);   // seul `push.js` le demande, appelé par `basculerLesNotifications`
-    expect(app).toMatch(/await quitterLesNotifications\(\);\s*await viderEtatDuCompte\('quitter'/);
+    expect(app).toMatch(/if \(pour === 'quitter'\) \{\s*await quitterLesNotifications\(true\);/);
     expect(lire('v2/js/push.js')).toMatch(/requestPermission\(\)/);
   });
   test('aucun défaut ni libellé de type dans l’app : la base les dit (notifs_types)', () => {

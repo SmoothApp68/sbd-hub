@@ -1380,6 +1380,7 @@
     vider(cible);
     cible.appendChild(el('div', 'feuille-t sortie-t', vue.titre));
     if (vue.aide) cible.appendChild(el('p', 'sortie-aide', vue.aide));
+    (vue.aussi || []).forEach(function (t) { cible.appendChild(el('p', 'sortie-aide', t)); });
     if (vue.autreCompte) cible.appendChild(el('p', 'sortie-aide', vue.autreCompte));
     var actions = el('div', 'sortie-actions');
     var garder = el('button', 'principal sortie-garder', vue.garder);
@@ -13897,11 +13898,13 @@
   // L'écran de la discussion. LE CHAMP N'EST JAMAIS RECRÉÉ tant que l'écran reste ouvert : la discussion se relit toutes les quelques
   // secondes, et refaire le champ couperait le clavier et le mot en cours. Seuls le haut, le repos et les bulles se redessinent.
   // vue = { retour, surRetour, pastilles, muet, surMuet, repos, regle, messages, choisi, surChoisir, rapides, max, message, surEnvoyer }
+  // Le champ garde ce qu'on tape d'un dessin à l'autre, pour UNE personne dans UN groupe (`vue.pour`) : l'un des deux change, il se refait vide.
   function rendreDiscussion(cible, vue) {
     var d = cible.querySelector('.g-disc');
-    if (!d) {
+    if (!d || d.pour !== vue.pour) {
       vider(cible);
       d = el('div', 'g-disc');
+      d.pour = vue.pour;
       ['g-disc-tete', 'g-disc-repos', 'g-disc-fil', 'g-disc-message', 'g-disc-vite'].forEach(function (c) { d.appendChild(el('div', c)); });
       d.querySelector('.g-disc-fil').setAttribute('aria-live', 'polite');
       var f = el('form', 'g-disc-saisie');

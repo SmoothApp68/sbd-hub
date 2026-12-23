@@ -298,7 +298,9 @@
       // l'intention et le serveur n'en saura rien. C'est `creation` qui le dit —
       // une entité montée puis modifiée porte une intention sans ce drapeau, et
       // il faut alors bel et bien envoyer la suppression.
-      if (i >= 0 && liste[i].creation) {
+      // ⚠️ 23/12/2026 (RJA-1) — SAUF SI L'ENVOI EST DÉJÀ PARTI (`parti`) : sa réponse n'est pas revenue, la séance est peut-être en base.
+      // Sa suppression voyage alors ; supprimer une ligne absente ne fait rien.
+      if (i >= 0 && liste[i].creation && !liste[i].parti) {
         liste.splice(i, 1);
         return liste;
       }
@@ -310,7 +312,7 @@
         // resterait en base pour toujours. Une garde qui ne couvre qu'une
         // branche sur deux ne garde rien.
         liste[i] = Object.assign({}, liste[i], {
-          op: SUPPRIMER, donnees: null,
+          op: SUPPRIMER, donnees: null, creation: false,
           version: (liste[i].version || 1) + 1,
           bloquee: null, essais: 0
         }, liste[i].table === OBJECTIFS ? { depend: null, attend: null } : {});   // 167 : retirer un objectif lâche son pari
@@ -345,7 +347,9 @@
         depend: op.depend === undefined ? (liste[i].depend || null) : op.depend,
         creation: liste[i].creation || !!op.creation,
         version: (liste[i].version || 1) + 1,
-        bloquee: null, essais: 0, attend: null, parti: false
+        bloquee: null, essais: 0, attend: null,
+        // Un geste social reposé est un geste neuf ; une séance dont la création est partie l'est restée.
+        parti: op.table === SESSIONS && !!liste[i].parti
       });
       if (connues === undefined) delete liste[i].connues;
       else liste[i].connues = connues;

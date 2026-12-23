@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const Mentions = require('../../v2/js/mentions.js');
 
-const RACINE = 'https://sbd-hub.pages.dev';
+const RACINE = 'https://trainbase.dev';
 // cle de THMentions.pages → adresse publique. `credits` reste dans l'app (licences, pas une politique).
 const PAGES = [
   { cle: 'confidentialite', chemin: 'confidentialite', titre: 'Confidentialité' },

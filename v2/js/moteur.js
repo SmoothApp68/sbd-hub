@@ -15010,6 +15010,8 @@
       texte: 'Mesure de l’app (banc M11) : 79 à 81 montées tenues sur 100, quel que soit le réglage. Ce n’est pas une étude : dire qu’un réglage est meilleur serait un choix de l’app que rien ne soutient.' },
     'reco.decharge.niveau': { type: 'etude', auteur: 'Bell et coll.', annee: 2025, effectif: 'recommandations pratiques d’experts',
       texte: 'Bell et coll. 2025 (recommandations pratiques d’experts) : une décharge structurée est moins utile à un niveau faible à modéré.' },
+    'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.
     allegee: { type: 'coachs', auteur: 'Calgary Barbell, Candito',
       texte: 'La décharge planifiée : la pratique de Calgary Barbell et de Candito.' },

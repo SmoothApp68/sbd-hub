@@ -20,7 +20,7 @@
 (function (racine) {
   'use strict';
 
-  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge' };
+  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc' };
 
   function Moteur() { return racine.THMoteur; }
   function Profil() { return racine.THProfil; }
@@ -91,7 +91,25 @@
       sources: ['allegee'] };
   }
 
+  // ── DURÉE D'UN BLOC (21/12/2026) ───────────────────────────────────────────────────────────────────────────────────
+  // Aucune étude n'a comparé des longueurs de bloc : c'est la pratique des coachs (Renaissance Periodization : plus on est avancé, plus on
+  // fatigue vite et plus on s'adapte lentement, donc des blocs plus courts). La reco est dite pour ce qu'elle est (« Pratique de coachs »), par
+  // niveau seulement ; elle reste dans la plage que l'app propose (`SEMAINES_BLOC_MIN` à `SEMAINES_BLOC_MAX`). Ancienneté inconnue : rien.
+  var SEMAINES_PAR_NIVEAU = { debutant: [6], intermediaire: [4, 5], avance: [4] };
+  function bloc(f) {
+    var niveau = NIVEAU_DE[f.anciennete];
+    var base = niveau ? SEMAINES_PAR_NIVEAU[niveau] : null;
+    if (!base) return null;
+    var m = Moteur();
+    var cles = base.filter(function (n) { return n >= m.SEMAINES_BLOC_MIN && n <= m.SEMAINES_BLOC_MAX; });
+    if (!cles.length) return null;
+    return { cles: cles,
+      raison: 'Les coachs de Renaissance Periodization font des blocs plus courts à mesure qu’on avance : on fatigue plus vite et on s’adapte plus lentement. Aucune étude n’a comparé des longueurs de bloc.',
+      sources: ['reco.bloc.semaines'] };
+  }
+
   var REGLES = {};
+  REGLES[CHOIX.BLOC] = bloc;
   REGLES[CHOIX.SEANCES] = seances;
   REGLES[CHOIX.RYTHME] = rythme;
   REGLES[CHOIX.DECHARGE] = decharge;
@@ -123,6 +141,9 @@
       ? 'Tu continues : je garde ta semaine normale et je lis tes séries comme d’habitude.'
       : 'Tu décharges cette semaine : je baisse le volume, tu reprends la suivante.';
   };
+  DIVERGENCES[CHOIX.BLOC] = function (c) {
+    return 'Tu choisis ' + nombre(Number(c)) + ' semaines : ton bloc dure ce que tu as choisi, et ta décharge reste en dernière semaine si tu la gardes.';
+  };
   function divergence(choix, choisi, reco) {
     if (!reco || choisi === null || choisi === undefined || reco.cles.indexOf(choisi) >= 0) return null;
     var f = DIVERGENCES[choix];
@@ -137,6 +158,7 @@
       var l = Profil().RYTHMES.filter(function (r) { return r.cle === c[0]; })[0];
       return l ? l.libelle : c[0];
     }
+    if (choix === CHOIX.BLOC) return c.length === 1 ? c[0] + ' semaines' : c[0] + ' à ' + c[c.length - 1] + ' semaines';
     if (choix === CHOIX.DECHARGE) return c[0] === 'continuer' ? 'Continuer' : 'Décharge';
     return c.join(', ');
   }

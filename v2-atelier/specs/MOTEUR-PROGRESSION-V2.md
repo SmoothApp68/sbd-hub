@@ -5139,3 +5139,7 @@ Décision d'Aurélien (21-22/12 : « trouver son poids en 1 ou 2 séances pour c
 ## Delta du 23/12/2026 — trois restes du cursus
 
 Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cité) au « Pourquoi » de la mesure ; Q59 B : la phrase de l'export ; Q26 B : `direct: 2` pour le biceps et l'arrière d'épaule dans `PLAGES`. Aucun invariant de plus.
+
+## Delta du 21/12/2026 — la durée d'un bloc dans `THReco`
+
+Décision d'Aurélien (20/12 : « même sans source ferme, regarde la recherche »). Recherche et tour de table : `reco-coach/RECHERCHE-CHOIX-SANS-SOURCE-20-12.md`. Un seul choix de plus a une reco honnête : la durée d'un bloc, par niveau (débutant 6, intermédiaire 4 à 5, avancé 4 semaines, bornée par `SEMAINES_BLOC_MIN` à `SEMAINES_BLOC_MAX`). Source : pratique de coachs (Renaissance Periodization), jamais une étude, et la raison le dit. Ancienneté inconnue : aucune reco. Le volume (seule la direction est étayée, les paliers sont une convention), le type de série, la dégressive, le superset et la durée de séance restent SANS reco : rien de lu pour les fonder, ou choix en séance tenu par le fil « coacher en temps réel ». Test : `tests/unit/v2-reco-du-coach.test.js`.

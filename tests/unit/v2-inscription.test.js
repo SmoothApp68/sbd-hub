@@ -41,15 +41,15 @@ describe('59-4 — l’inscription et son adresse de retour', () => {
 describe('60-3b — l’inscription dépose le pseudo dans les données du compte', () => {
   test('⚠️ `signUp` reçoit le pseudo en `options.data`, avec `emailRedirectTo` inchangé', async () => {
     const { Auth, appels } = charger();
-    await Auth.inscrire('melanie@exemple.fr', 'motdepasse1', 'https://sbd-hub.pages.dev/', 'melanie_d');
+    await Auth.inscrire('melanie@exemple.fr', 'motdepasse1', 'https://sbd-hub.pages.dev/', 'melanie_r');
     expect(appels).toEqual([{ email: 'melanie@exemple.fr', password: 'motdepasse1',
-      options: { emailRedirectTo: 'https://sbd-hub.pages.dev/', data: { pseudo: 'melanie_d' } } }]);
+      options: { emailRedirectTo: 'https://sbd-hub.pages.dev/', data: { pseudo: 'melanie_r' } } }]);
   });
 
   test('sans adresse de retour, le pseudo voyage quand même', async () => {
     const { Auth, appels } = charger();
-    await Auth.inscrire('a@b.fr', 'motdepasse1', undefined, 'melanie_d');
-    expect(appels[0].options).toEqual({ data: { pseudo: 'melanie_d' } });
+    await Auth.inscrire('a@b.fr', 'motdepasse1', undefined, 'melanie_r');
+    expect(appels[0].options).toEqual({ data: { pseudo: 'melanie_r' } });
   });
 
   test('sans pseudo (vide, absent, pas une chaîne), aucune donnée n’est déposée', async () => {

@@ -91,7 +91,7 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
   });
 
   test('les propositions sont un mot et un nombre, au format accepté par la base', () => {
-    ['mel', 'joseph_d', 'x_x', 'a'.repeat(20), 'Léo'].forEach((brut) => {
+    ['mel', 'joseph_r', 'x_x', 'a'.repeat(20), 'Léo'].forEach((brut) => {
       const v = Profil.verdictPseudo(brut, true, { email: 'prenom.nom@exemple.fr' });
       expect(v.alternatives).toHaveLength(2);
       expect(v.alternatives[0]).not.toBe(v.alternatives[1]);

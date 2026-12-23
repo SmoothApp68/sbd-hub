@@ -12,3 +12,6 @@ Seconde relecture du 23/12/2026 au soir (SWK-2, SWK-3, CHA-10).
 - **« 1 rep », jamais « 1 reps »** dans les phrases du moteur : un nombre qui varie passe par `repsCitees`.
 
 Tests : `v2-gestes-de-seance`, `v2-routeur`, `v2-mesures-affichees`, `v2-questionnaire-ecran`.
+
+Aperçu du programme : l'effet de « À fond » (`Construction.phraseDuReglage`) reste devant, une phrase à la fois, après une priorité sans effet et un
+muscle sous 4 séries ; il ne se range pas sous « Comment il est construit ».

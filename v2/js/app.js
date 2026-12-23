@@ -20311,7 +20311,8 @@
       // Une priorité qui n'a rien reçu, un muscle sous 4 séries : dit devant (`annonce`). Le reste explique, derrière « Comment il est construit ».
       var ecarts = Construction.phraseDesEcarts(batie.faits, rts.length);
       var dits = [Construction.phraseDesPriorites(batie.faits), Construction.unMuscleSousLePlancher(batie.faits) ? ecarts : null].filter(Boolean);
-      annonce = dits.join(' ') || null;
+      // « À fond » que le temps choisi ne laisse pas passer : l'effet de son propre choix et son remède, devant aussi, si rien de plus grave n'est dit.
+      annonce = dits.join(' ') || Construction.phraseDuReglage(batie.faits, rts.length);
       if (!dits.length) explication = ecarts || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
         Generateur.phraseDesLonguesSeances65(entree);
     }

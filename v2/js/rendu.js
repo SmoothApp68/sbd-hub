@@ -1249,6 +1249,12 @@
     if (vue.lien) {
       cible.appendChild(el('p', 'feuille-aide widget-lien', vue.lien));
     }
+    // Un vrai lien, pas un bouton : Chrome n'ouvre une app que sur le toucher de la personne.
+    if (vue.versAndroid) {
+      var poser = el('a', 'principal widget-poser', vue.libelleAndroid);
+      poser.href = vue.versAndroid;
+      cible.appendChild(poser);
+    }
     var menu = el('div', 'feuille-menu');
     if (vue.lien) entreeMenu(menu, vue.libelleCopier, { surClic: vue.surCopier });
     if (!vue.existe) entreeMenu(menu, vue.libelleCreer, { surClic: vue.surCreer });

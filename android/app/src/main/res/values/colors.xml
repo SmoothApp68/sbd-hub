@@ -6,4 +6,7 @@
     <color name="ic_launcher_background">#14110D</color>
     <!-- L'accent ambre de l'app (icône et boutons des notifications). -->
     <color name="accent">#FFB938</color>
+    <!-- Le widget : les textes de l'app (--texte, --texte-2). -->
+    <color name="widget_texte">#F2F4F7</color>
+    <color name="widget_texte2">#A9B3C1</color>
 </resources>

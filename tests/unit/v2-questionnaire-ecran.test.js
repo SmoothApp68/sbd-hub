@@ -837,13 +837,14 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b, 'construis');
     expect(b.journal.profil.some((c) => c.programme_choix === 'construis')).toBe(true);
-    expect(b.vueCourante().progression.total).toBe(11);                    // plus d'écran 8b dans le parcours complet
+    expect(b.vueCourante().progression.total).toBe(12);                    // plus d'écran 8b dans le parcours complet ; la question des supersets compte (23/12)
     expect(b.ecran()).toBe('temps');
     expect(b.ctx.questionnaire.rep.seances).toBe(3);                       // le rythme montré à l'écran 3a, arrondi
     expect(b.vueCourante().bouton.actif).toBe(true);
     choix('seances', 4);
     cont();
     expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 4 });
+    expect(b.ecran()).toBe('supersets'); cont();                           // facultative : sans réponse, rien ne s'écrit
     expect(b.ecran()).toBe('coach');
     choix('coach', 'normal'); cont();
     expect(b.ecran()).toBe('recap');
@@ -862,6 +863,8 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
       const { cont, choix } = jusquAuTemps(b, choixProgramme);
       if (choixProgramme !== 'deduit') choix('seances', 3);
       cont();
+      expect(b.ecran()).toBe(choixProgramme === 'construis' ? 'supersets' : 'coach');
+      if (choixProgramme === 'construis') cont();
       choix('coach', 'normal'); cont();
       expect(b.ecran()).toBe('recap');
       await b.actions().surContinuer();
@@ -878,7 +881,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(b.ctx.questionnaire.rep.seances).toBe(5);
     const avant = b.journal.profil.length;
     cont();
-    expect(b.ecran()).toBe('coach');
+    expect(b.ecran()).toBe('supersets');
     expect(b.journal.profil).toHaveLength(avant);                          // jours inchangés : rien à écrire
   });
 

@@ -651,6 +651,83 @@
     return cible;
   }
 
+  // 23/12/2026 (maquette `maquette-muscle-up-deux-colonnes-v2.html`, validée par Aurélien) — LE CHEMIN D'UNE FIGURE dans « Parler au coach » : la conclusion,
+  // ce que montrent les séances, puis le chemin, la figure tout en haut, le tronc, et une colonne par base (tirer, pousser). Tout arrive écrit par `THParler`
+  // (`vue.echelles`), lu par `Modele.ouEnEstPourFigure` : ici, rien ne se calcule.
+  function rendreCheminDeFigure(b, t) {
+    var v = b.echelles, carte = el('div', 'parler-carte parler-echelles');
+    var tuile = function (m, classe) {
+      var d = el('div', (classe || 'pf-marche') + (m.etat ? ' pf-' + m.etat : ''), m.nom);
+      if (m.sous) d.appendChild(el('small', '', m.sous));
+      return d;
+    };
+    carte.appendChild(el('p', 'pf-conclusion', v.conclusion.replace(/ :/g, '\u00a0:')));
+    if (v.force) carte.appendChild(el('p', 'parler-sous', v.force));
+    v.chemins.forEach(function (c) {
+      var ch = el('div', 'pf-chemin');
+      if (c.titre) ch.appendChild(el('div', 'pf-titre', c.titre));
+      if (c.sommet) ch.appendChild(tuile(c.sommet, 'pf-but'));
+      c.tronc.forEach(function (rang) {
+        ch.appendChild(el('div', 'pf-lien'));
+        var r = el('div', 'pf-rang' + (rang.length > 1 ? ' pf-deux' : ''));
+        rang.forEach(function (m) { r.appendChild(tuile(m)); });
+        ch.appendChild(r);
+      });
+      if (c.colonnes.length) {
+        ch.appendChild(el('div', 'pf-lien'));
+        if (c.colonnes.length > 1) ch.appendChild(el('div', 'pf-fourche'));
+        var cols = el('div', 'pf-rang' + (c.colonnes.length > 1 ? ' pf-deux' : ''));
+        c.colonnes.forEach(function (k) {
+          var col = el('div', 'pf-colonne');
+          if (k.titre) col.appendChild(el('div', 'pf-titre', k.titre));
+          k.marches.forEach(function (m, i) {
+            if (i) col.appendChild(el('div', 'pf-lien'));
+            col.appendChild(tuile(m));
+          });
+          cols.appendChild(col);
+        });
+        ch.appendChild(cols);
+      }
+      carte.appendChild(ch);
+    });
+    if (v.demande && b.surDire) {
+      var f = el('form', 'pf-demande'), champs = {};
+      v.demande.champs.forEach(function (c) {
+        var l = el('label', '', c.titre);
+        var i = el('input');
+        i.type = 'number'; i.min = '0'; i.max = String(c.max); i.step = '1'; i.setAttribute('inputmode', 'numeric'); i.placeholder = v.demande.combien;
+        champs[c.cle] = i;
+        l.appendChild(i);
+        f.appendChild(l);
+      });
+      var ok = el('button', 'btn-sec', v.demande.bouton);
+      ok.type = 'submit';
+      f.appendChild(ok);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var dit = {};
+        Object.keys(champs).forEach(function (k) { if (champs[k].value !== '') dit[k] = Number(champs[k].value); });
+        if (Object.keys(dit).length) b.surDire(dit);
+      });
+      carte.appendChild(f);
+    }
+    if (v.viser && b.surViser) {
+      var bv = el('button', 'parler-puce parler-viser');
+      bv.type = 'button';
+      bv.appendChild(el('span', '', v.viser.vise ? t.visee : v.viser.libelle));
+      bv.addEventListener('click', b.surViser);
+      carte.appendChild(bv);
+    }
+    if (v.coachs.length) {
+      var dt = el('details', 'pf-coachs');
+      dt.appendChild(el('summary', '', t.coachsDisent));
+      v.coachs.forEach(function (x) { dt.appendChild(el('p', 'parler-sous', x)); });
+      carte.appendChild(dt);
+    }
+    v.notes.forEach(function (x) { carte.appendChild(el('p', 'parler-sous', x)); });
+    return carte;
+  }
+
   // 127 (ECRAN-SAISIE §7 quater.6, maquette `maquette-echelle-page-v1.html`, validée le 21/10/2026) — « TON ÉCHELLE »,
   // en tête du Résumé. Le dessin seulement : les marches (du plus difficile au plus facile), ta marche en ambre, la
   // suivante en contour, l'habileté en pointillé, la marche de la page soulignée ; chaque exercice est un bouton qui
@@ -673,6 +750,7 @@
         b.type = 'button';
         b.setAttribute('data-slug', x.slug);
         b.appendChild(el('span', 'te-nom', x.nom));
+        if (x.voie) b.appendChild(el('span', 'te-etiq voie', x.voie));   // 23/12/2026 : l'échelle à deux colonnes (tirer, pousser)
         if (x.habilete) b.appendChild(el('span', 'te-etiq hab', 'habileté'));
         if (x.fait && x.meilleur) {
           var det = el('span', 'te-det', 'Ton meilleur : ');
@@ -1150,6 +1228,13 @@
       g.appendChild(el('div', 'etape-geste-t', c.geste.texte));
       if (c.geste.source) g.appendChild(el('div', 'etape-geste-s', c.geste.source));
       cible.appendChild(g);
+    }
+    // 23/12/2026 — les lignes de sécurité du mouvement (`Modele.consigneDeSecurite`, les mêmes que la feuille avant la première série), avec leur source.
+    if (c.securite) {
+      var s = el('div', 'etape-geste etape-securite');
+      c.securite.lignes.forEach(function (l) { s.appendChild(el('div', 'etape-geste-t', l)); });
+      s.appendChild(el('div', 'etape-geste-s', c.securite.source));
+      cible.appendChild(s);
     }
   }
 
@@ -3587,14 +3672,14 @@
   //     la décision. `brancherGlissement` doit trancher une direction parce que
   //     sa surface de départ est toute la ligne ; ici la surface répond déjà.
   //
-  // ⚠️ ON DÉPLACE LE NŒUD, ON NE REPEINT PAS. Repeindre à chaque permutation
-  // perdrait la capture du pointeur — le doigt lâcherait le bloc en cours de
-  // route. `insertBefore` garde le même élément, donc la même capture.
+  // ⚠️ ON DÉPLACE LE NŒUD, ON NE REPEINT PAS, et on suit le doigt depuis le DOCUMENT. `insertBefore` sort la rangée du document un
+  // instant : le navigateur lui retire alors toute capture du pointeur. Écouté sur la liste, un relâcher au-dessus d'une barre fixe (le pied
+  // « Enregistrer », le bandeau de mise à jour) n'arrivait jamais : l'écran montrait un ordre, « Enregistrer » en écrivait un autre.
   var BORD_AUTO = 64;    // px depuis le bord où le défilement s'entraîne
   var PAS_AUTO = 10;     // px par battement
 
   function brancherReorganisation(conteneur, vue) {
-    var pris = null, depart = 0, decal = 0, minuteur = null, dernierY = 0;
+    var pris = null, doigt = null, depart = 0, decal = 0, minuteur = null, dernierY = 0;
 
     function rangees() {
       return Array.prototype.filter.call(conteneur.children, function (n) {
@@ -3671,8 +3756,20 @@
       rattraper();
     }
 
-    function relacher() {
-      if (pris === null) return;
+    function suivre(e) {
+      if (pris === null || e.pointerId !== doigt) return;
+      e.preventDefault();
+      dernierY = e.clientY;
+      decal = e.clientY - depart;
+      poser();
+      rattraper();
+    }
+
+    function relacher(e) {
+      if (pris === null || e.pointerId !== doigt) return;
+      doc.removeEventListener('pointermove', suivre);
+      doc.removeEventListener('pointerup', relacher);
+      doc.removeEventListener('pointercancel', relacher);
       if (minuteur) { clearInterval(minuteur); minuteur = null; }
       pris.classList.remove('pris');
       pris.style.transform = '';
@@ -3681,29 +3778,20 @@
     }
 
     conteneur.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (pris !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
       var p = e.target.closest && e.target.closest('.poignee');
       if (!p || !conteneur.contains(p)) return;
       var r = p.closest('[data-cle]');
       if (!r || r.parentNode !== conteneur) return;
-      pris = r; depart = e.clientY; dernierY = e.clientY; decal = 0;
+      pris = r; doigt = e.pointerId; depart = e.clientY; dernierY = e.clientY; decal = 0;
       pris.classList.add('pris');
-      try { pris.setPointerCapture(e.pointerId); } catch (x) { /* souris de banc */ }
+      doc.addEventListener('pointermove', suivre);
+      doc.addEventListener('pointerup', relacher);
+      doc.addEventListener('pointercancel', relacher);
       e.preventDefault();
       minuteur = setInterval(battre, 16);
     });
 
-    conteneur.addEventListener('pointermove', function (e) {
-      if (pris === null) return;
-      e.preventDefault();
-      dernierY = e.clientY;
-      decal = e.clientY - depart;
-      poser();
-      rattraper();
-    });
-
-    conteneur.addEventListener('pointerup', relacher);
-    conteneur.addEventListener('pointercancel', relacher);
     return { ordre: ordre };
   }
 
@@ -4508,6 +4596,13 @@
         lp.setAttribute('data-puissance', '1');
         if (pu.pourquoi) lp.title = pu.pourquoi;
         entree.appendChild(lp);
+      }
+      // 23/12/2026 (T02 Q42 C) — le rappel des sécurités, posé par le plan au-dessus de la première série.
+      var secu = !vue.programme && vue.securite ? vue.securite(x._iExo) : null;
+      if (secu) {
+        var ls = el('div', 'consigne-dit securite', secu.texte);
+        ls.title = secu.source;
+        entree.appendChild(ls);
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
@@ -6586,33 +6681,7 @@
         return fil.appendChild(c);
       }
       if (b.genre === 'echelles') {
-        // 14/12/2026 — « où tu en es » pour une figure visée : les lignes arrivent écrites par `THParler` ; le rendu ne calcule rien.
-        var ce = el('div', 'parler-carte parler-echelles');
-        ce.appendChild(el('h2', '', b.echelles.titre));
-        ce.appendChild(el('div', 'parler-sous', b.echelles.sous));
-        b.echelles.lignes.forEach(function (l) {
-          var ln = el('div', 'parler-echelle');
-          ln.appendChild(el('b', '', l.titre));
-          ln.appendChild(el('div', '', l.valeur));
-          // 15/12/2026 — les marches de l'échelle en pastilles (fait, dernière, rien) : le texte est écrit par THParler, le rendu ne calcule rien
-          if (l.marches && l.marches.length) {
-            var pm = el('div', 'parler-marches');
-            l.marches.forEach(function (m) { pm.appendChild(el('span', 'parler-marche' + (m.etat ? ' parler-marche-' + m.etat : ''), m.nom)); });
-            ln.appendChild(pm);
-          }
-          (l.faits || []).forEach(function (x) { ln.appendChild(el('div', 'parler-sous', x)); });
-          ce.appendChild(ln);
-        });
-        b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });
-        b.echelles.notes.forEach(function (x) { ce.appendChild(el('p', 'parler-sous', x)); });
-        if (b.echelles.viser && b.surViser) {
-          var bv = el('button', 'parler-puce parler-viser');
-          bv.type = 'button';
-          bv.appendChild(el('span', '', b.echelles.viser.vise ? t.visee : t.viser));
-          bv.addEventListener('click', b.surViser);
-          ce.appendChild(bv);
-        }
-        return fil.appendChild(ce);
+        return fil.appendChild(rendreCheminDeFigure(b, t));
       }
       if (b.genre === 'pourquoi') {
         // 11/12/2026 — le « Pourquoi » hors séance : l'en-tête fixe, puis les paragraphes de LA feuille « Pourquoi » (aucune phrase de plus ici).
@@ -8370,14 +8439,12 @@
       choix.forEach(function (c) {
         var b = el('button', 'discret recap-partage-choix', c.libelle);
         b.type = 'button';
-        b.addEventListener('click', function () {
+        if (c.texte) b.addEventListener('click', function () {
           if (b.disabled) return;
           b.disabled = true;
-          Promise.resolve(c.surClic()).then(function (res) {
-            if (res === 'copie') b.textContent = 'Copié';
-            else if (res === 'telechargement') b.textContent = 'Image enregistrée';
-          }, function () {}).then(function () { b.disabled = false; });
+          Promise.resolve(c.surClic()).then(function (res) { if (res === 'copie') b.textContent = 'Copié'; }, function () {}).then(function () { b.disabled = false; });
         });
+        else brancherLePartage(b, c.libelle, c.surClic);
         liste.appendChild(b);
       });
       cible.appendChild(pa);
@@ -8552,14 +8619,13 @@
   function boutonDePartage(libelle, surClic, classe) {
     var b = el('button', classe, libelle);
     b.type = 'button';
-    b.addEventListener('click', function () {
-      if (b.disabled) return;
-      b.disabled = true;
-      Promise.resolve(surClic()).then(function (res) {
-        if (res === 'telechargement') b.textContent = 'Image enregistrée';
-      }, function () {}).then(function () { b.disabled = false; });
-    });
+    brancherLePartage(b, libelle, surClic);
     return b;
+  }
+  // Le bouton d'un partage en image : conduit par `annee.js` (`porteurDePartage`), le même que dans les bilans.
+  function brancherLePartage(b, libelle, surClic) {
+    var porteur = racine.THAnnee.porteurDePartage(b, libelle);
+    b.addEventListener('click', function () { porteur.lancer(surClic); });
   }
 
   // 250 — L'ACCORD « LIRE MES NOTES » (maquette notes-ia v4, écran A) : le même bloc sur le récap et dans la feuille du Profil.
@@ -9603,15 +9669,18 @@
       g.addEventListener('click', function () { vue.surGrosse(!vue.grosse); });
       cible.appendChild(g);
     }
-    champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
-      return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
-    }), vue.semaines, vue.surSemaines);
-    if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
-    champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
-      vue.decharge, vue.surDecharge);
-    if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
-    champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
-      vue.debut, vue.surDebut);
+    // Un bloc EN COURS ne change que de zone, de grosse série et d'exercices : la durée, la décharge et le début ne se proposent pas (ils ne s'écriraient pas).
+    if (!vue.enCours) {
+      champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
+        return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
+      }), vue.semaines, vue.surSemaines);
+      if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
+      champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
+        vue.decharge, vue.surDecharge);
+      if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
+      champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
+        vue.debut, vue.surDebut);
+    }
     cible.appendChild(el('p', 'feuille-aide cp-aide',
       'Exercices du bloc — tes mouvements à la barre. Les autres gardent leur zone.'));
     var ex = el('div', 'exercices-programme');
@@ -9630,7 +9699,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var pied = el('div', 'feuille-menu');
-    entreeMenu(pied, vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
+    entreeMenu(pied, vue.enCours ? 'Enregistrer' : vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
       { classe: 'principal valider-programme', surClic: vue.surValider });
     entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(pied);
@@ -12342,6 +12411,7 @@
     if (vue.etat === 'charge') { cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return true; }
     if (vue.etat === 'erreur') {
       cible.appendChild(el('p', 's-gris s-note s-erreur', vue.message || 'Il faut le réseau pour voir le social.'));
+      if (vue.surReessayer) cible.appendChild(boutonSocial('Réessayer', 's-b2 s-reessayer', vue.surReessayer));
       return true;
     }
     return false;
@@ -12415,6 +12485,10 @@
       cible.appendChild(r);
     });
     if (etatSocial(cible, vue)) return;
+    if (vue.dernierLu) {
+      cible.appendChild(el('p', 's-gris s-note s-dernier-lu', vue.dernierLu.texte));
+      if (vue.dernierLu.sur) cible.appendChild(boutonSocial('Réessayer', 's-b2 s-reessayer', vue.dernierLu.sur));
+    }
     var cartes = vue.cartes || [];
     cartes.forEach(function (c) {
       var carte = el('div', 's-carte');
@@ -13120,7 +13194,7 @@
     // (le lien permanent, pour une bio ou une conversation). La base borne les liens ; l'app dit seulement ce qui s'est passé.
     var lien = el('div', 's-lien-invit');
     lien.appendChild(el('b', null, 'Inviter'));
-    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Il te demande ensuite d’un tap si tu acceptes.'));
+    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Qui l’ouvre voit ton pseudo. Tu acceptes ensuite sa demande d’un tap.'));
     lien.appendChild(boutonSocial('Inviter un ami', 's-b1', vue.surInviter, 'social-lien-ami'));
     if (vue.messageInvitation) lien.appendChild(el('small', 's-gris s-note' + (vue.erreurInvitation ? ' s-erreur' : ''), vue.messageInvitation));
     if (vue.lienAmi) {
@@ -13246,6 +13320,18 @@
     });
   }
   // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et trois gestes. Rien n'est écrit avant d'avoir choisi.
+  // L'écran d'entrée ouvert par un lien d'invitation.   vue = { pseudo, couleur } | null
+  function rendreQuiInvite(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return;
+    cible.appendChild(blasonSocial(vue.couleur, 34));
+    var t = el('div', 's-t');
+    t.appendChild(el('b', null, vue.pseudo + ' t’invite'));
+    t.appendChild(el('small', null, 'Connecte-toi ou crée ton compte : son invitation t’attend juste après.'));
+    cible.appendChild(t);
+  }
   function rendreInvitation(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -13683,7 +13769,7 @@
     // 64B — le jeu (JEU-V1 §9).
     rendreJeuAccueil: rendreJeuAccueil,
     // 87 — le social, étage 1.
-    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation,
+    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation, rendreQuiInvite: rendreQuiInvite,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
     rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,

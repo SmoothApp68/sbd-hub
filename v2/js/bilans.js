@@ -293,6 +293,16 @@
   }
 
   // ── Le calcul ────────────────────────────────────────────────────────────
+  // LE FAIT DE TÊTE (23/12/2026) : ce qu'une période a produit, dit d'UNE façon par le mois, l'année 2D, l'année 3D et leurs plaques. Des reps
+  // enchaînées pour qui s'entraîne surtout au poids du corps (plus de reps sans charge que chargées, BILANS-V2 §2.1), le tonnage sinon. JAMAIS un
+  // fait à zéro : un tonnage qui s'arrondit à « 0 t » laisse la place aux reps, et sans reps il n'y a pas de fait (`null`).
+  function faitDeTete(reps, tonnes) {
+    var enReps = reps && reps.reps > 0 ? { mode: 'reps', reps: reps.reps, series: reps.series } : null;
+    if (enReps && reps.poidsDuCorps > reps.chargees) return enReps;
+    if (tonnes && Mo().tonnesValeur(tonnes.kg) > 0) return { mode: 'tonnes', kg: tonnes.kg, objet: tonnes.objet, nonComptees: tonnes.nonComptees };
+    return enReps;
+  }
+
   function bilanDeLaPeriode(e) {
     var periode = e.periode, J = e.aujourdhui;
     var fin = J && J < periode.fin ? J : periode.fin;
@@ -506,7 +516,7 @@
     // l'année ; il a progressé quand sa plus lourde charge (ou, au poids du corps, son meilleur enchaînement) de l'année dépasse son record
     // d'AVANT l'année — `Modele.recordsDeLExercice` ancré au 1er janvier (le filtre est strict : le 31/12 compte), dans la fenêtre de la
     // médaille (12 mois pour une machine). Sans record d'avant, aucun constat : l'exercice passe. `vie` : plus que TOUT ce qui précède
-    // (« La plus lourde de ta vie. » ne se dit que si c'est vrai). Rend `{ slug, nom, variante, kg, reps, avant, vie, jour }` : `kg` pour la
+    // (« La plus lourde de ta vie. » ne se dit que si c'est vrai). `fenetre` : on avait déjà fait plus que `avant`, au-delà des 12 mois. Rend `{ slug, nom, variante, kg, reps, avant, vie, fenetre, jour }` : `kg` pour la
     // barre et la machine, `reps` (le meilleur enchaînement) pour le poids du corps ; `avant` dans la même unité.
     var lourdeAvant = function (slug) {
       var pour = [];
@@ -542,7 +552,7 @@
         if (!an || !l || !(l.charge > 0) || an.charge <= l.charge) return false;
         var vie = lourdeDe(slug, function (j) { return j < periode.debut; });
         sortie.charge = { slug: slug, nom: nomDe(slug), variante: variante, kg: an.charge, reps: null, avant: l.charge,
-                          vie: !vie || an.charge > vie.charge, jour: an.jour };
+                          vie: !vie || an.charge > vie.charge, fenetre: !!vie && vie.charge > l.charge, jour: an.jour };
         return true;
       });
     }
@@ -617,10 +627,10 @@
     }
     // BILANS-V2 delta §3 — LE PLANCHER DU MOIS : les écrans de contenu sont `records` (`e.nRecords`, lu dans `faits.recordsDuMois`, jamais
     // recompté ici), `charge`, `tonnes` ou `reps`. Aucun → `sousPlancher` : ni story, ni annonce (comme un mois vide). Un mois vide n'est pas « sous le plancher ».
-    sortie.reps.mode = sortie.reps.poidsDuCorps > sortie.reps.chargees ? 'reps' : 'tonnes';
+    sortie.tete = faitDeTete(sortie.reps, sortie.tonnes);
     sortie.sousPlancher = false;
     if (periode.type === 'mois' && !sortie.vide) {
-      var contenu = (e.nRecords || 0) > 0 || !!sortie.chargeMois || (sortie.reps.mode === 'reps' ? sortie.reps.reps > 0 : kg > 0);
+      var contenu = (e.nRecords || 0) > 0 || !!sortie.chargeMois || !!sortie.tete;
       sortie.sousPlancher = !contenu;
     }
     sortie.versus.qu = cmp.qu || null;
@@ -639,6 +649,7 @@
     SEMAINES_MIN: SEMAINES_MIN,
     comparaisonDe: comparaisonDe,
     objetDesTonnes: objetDesTonnes,
+    faitDeTete: faitDeTete,
     varianteDeCharge: varianteDeCharge,
     get BARRES() { return barres(); }
   };

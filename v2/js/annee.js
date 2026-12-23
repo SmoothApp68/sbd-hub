@@ -48,18 +48,30 @@
   // « 12 ors gagnés, 7 encore en titre au 31 décembre. » : le fait, jamais un bravo. `ors` : `faits.orsDeLaPeriode`, lu tel quel.
   function phraseDesOrs(ors) {
     if (!ors || !ors.gagnes) return null;
-    return [g(ors.gagnes + (ors.gagnes > 1 ? ' ors gagnés' : ' or gagné')), ', ', g(ors.enTitre + ' encore en titre'),
-            ' au ' + jourTexte(ors.jusqua) + '.'];
+    var gagnes = g(ors.gagnes + (ors.gagnes > 1 ? ' ors gagnés' : ' or gagné'));
+    if (!ors.enTitre) return [gagnes, '.'];   // jamais un fait à zéro
+    return [gagnes, ', ', g(ors.enTitre + ' encore en titre'), ' au ' + jourTexte(ors.jusqua) + '.'];
   }
 
   // ── Les écrans (pur) ─────────────────────────────────────────────────────
   // Les durées : celles de la maquette (déjà × 1,4). 0 : le dernier, qui ne défile plus.
+  // LE FAIT DE TÊTE (`bilan.tete`, `bilans.js` : les reps enchaînées ou le tonnage, jamais à zéro, `null` sans rien) : sa case sur la plaque et
+  // son écran. UNE écriture pour le mois, l'année 2D et l'année 3D.
+  function caseDeTete(tete) {
+    if (!tete) return [];
+    return [tete.mode === 'reps' ? { k: 'Enchaîné', g: M().repsTexte(tete.reps) }
+      : { k: 'Soulevé', g: texteTonnes(tete.kg), q: tete.objet ? tete.objet.phrase : null }];
+  }
+  // Les séries au poids du corps hors du tonnage, faute de poids connu : dites à l'écran, jamais sur l'image partagée (`note`).
+  function noteDeTete(tete) { return tete && tete.nonComptees > 0 ? M().phraseNonComptees(tete.nonComptees) : undefined; }
+  // Les mots suivent ce que la personne a fait : « sous la barre » seulement s'il y a une barre dans l'année.
+  function titreDeLAnnee(b) { return b.barres ? 'Ton année sous la barre.' : 'Ton année d’entraînement.'; }
   function ecranSalle(b) {
     if (!b.salle || !b.salle.jours) return null;
     var sa = b.salle, js = milliers(sa.jours) + ' jour' + (sa.jours > 1 ? 's' : '');
     return sa.heures ? { cle: 'salle', d: 7000, lab: 'À la salle', chiffre: { v: sa.heures, unite: 'h' },
                txt: ['sur ', g(js), '.' + (sa.joursEntiers ? ' ≈ ' + milliers(sa.joursEntiers) + ' jour' +
-                 (sa.joursEntiers > 1 ? 's' : '') + ' entier' + (sa.joursEntiers > 1 ? 's' : '') + ' sous la barre.' : '')] }
+                 (sa.joursEntiers > 1 ? 's' : '') + ' entier' + (sa.joursEntiers > 1 ? 's' : '') + (b.barres ? ' sous la barre.' : ' d’entraînement.') : '')] }
       : { cle: 'salle', d: 7000, lab: 'À la salle', chiffre: { v: sa.jours, unite: 'jour' + (sa.jours > 1 ? 's' : ''), espace: true } };
   }
   function ecranAvance(b) {
@@ -97,6 +109,14 @@
     if (TETES_FEMININES.indexOf(mot) >= 0) return 'À la ' + n;
     return 'Au ' + n;
   }
+  // LES MOTS D'UNE CHARGE (M56, 23/12/2026), les mêmes au mois, à l'année et sur les plaques : c'est la plus lourde de CET exercice, pas de la
+  // période (une presse à 200 kg peut être juste dessous) ; l'exercice est donc toujours le titre. `ou` : le titre d'un écran ; `quoi` : ce que
+  // dit le chiffre ; `court` : le même, sous une case.
+  function motsDeLaCharge(c) {
+    var corps = c.variante === 'corps', court = corps ? 'ton meilleur enchaînement' : 'ta charge la plus lourde';
+    return { ou: auNom(c.nom) + (c.variante === 'machine' ? ' (machine)' : ''), court: court, quoi: corps ? court : court + ', sur une série de travail' };
+  }
+  function caseDeLaCharge(c, texte) { return { k: sansParentheses(c.nom), g: texte, p: motsDeLaCharge(c).court }; }
   // LE MOIS (BILANS-V2 delta §3, 12/12/2026) : trois écrans de contenu au plus — `records` (en tête), `charge` (2D), `tonnes` (ou `reps`, la variante
   // du poids du corps) — puis la plaque. Retirés : à la salle, semaine par semaine, muscle, exercice, avance. AUCUN nombre d'assiduité (jours,
   // heures, séances, séries) et AUCUNE comparaison à un autre mois. Un mois sous le plancher (`bilan.sousPlancher`) n'a pas de story.
@@ -106,8 +126,7 @@
       out.push({ cle: 'vide', d: 0, lab: titre, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
       return out;
     }
-    var recs = vue.records || [], nRec = recs.length, reps = b.reps.mode === 'reps';
-    var equivalent = !reps && b.tonnes.objet ? b.tonnes.objet.phrase : null;
+    var recs = vue.records || [], nRec = recs.length, tete = b.tete;
     // Les records : le total par niveau (`vue.medailles`, `faits.medaillesParNiveau` — rien n'est recompté ici) ; l'or d'abord.
     // UNE liste, lue par l'écran et par la plaque : les médailles, l'or d'abord (sans médailles, les records tels quels).
     var md = vue.medailles || null, rangees = md ? md.or.concat(md.argent, md.bronze) : recs;
@@ -124,24 +143,22 @@
     var cm = b.chargeMois, corps = !!cm && cm.variante === 'corps';
     if (cm) {
       var lest = cm.variante === 'lest';
-      out.push({ cle: 'charge', d: 7699, lab: auNom(cm.nom) + (cm.variante === 'machine' ? ' (machine)' : '') + ', ' + nommee(vue),
+      out.push({ cle: 'charge', d: 7699, lab: motsDeLaCharge(cm).ou + ', ' + nommee(vue),
                  chiffre: corps ? { v: cm.reps, unite: M().uniteReps(cm.reps), moyen: true, espace: true }
                    : { v: cm.kg, dec: cm.kg % 1 === 0 ? 0 : 2, avant: lest ? '+' : undefined, unite: 'kg', moyen: true, espace: true },
-                 txt: [corps ? 'ton meilleur enchaînement' : 'ta charge la plus lourde, sur une série de travail'] });
+                 txt: [motsDeLaCharge(cm).quoi] });
     }
     // Les tonnes (et leur objet, §1.2), ou, au poids du corps, les reps : une seule phrase, sans note d'écart.
-    if (reps) {
-      if (b.reps.reps > 0) out.push({ cle: 'reps', d: 6300, lab: titre, chiffre: { v: b.reps.reps },
-                                      txt: [M().uniteReps(b.reps.reps) + ' enchaînées ' + nommee(vue) + '.'] });
-    } else if (b.tonnes.kg > 0) {
-      var t = tonnes(b.tonnes.kg);
+    if (tete && tete.mode === 'reps') {
+      out.push({ cle: 'reps', d: 6300, lab: titre, chiffre: { v: tete.reps }, txt: [M().uniteReps(tete.reps) + ' enchaînées ' + nommee(vue) + '.'] });
+    } else if (tete) {
+      var t = tonnes(tete.kg);
       out.push({ cle: 'tonnes', d: 7699, lab: titre, chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
-                 txt: ['soulevées ' + nommee(vue)].concat(equivalent ? [' · ', g(equivalent)] : [], ['.']) });
+                 txt: ['soulevées ' + nommee(vue)].concat(tete.objet ? [' · ', g(tete.objet.phrase)] : [], ['.']), note: noteDeTete(tete) });
     }
     // La plaque : tonnes + objet (ou reps), la charge, le nombre de records ; sous la grille, les 3 premiers records.
-    var cases = [reps ? { k: 'Enchaîné', g: M().repsTexte(b.reps.reps) } : { k: 'Soulevé', g: texteTonnes(b.tonnes.kg), q: equivalent }];
-    if (cm) cases.push(corps ? { k: 'Meilleur enchaînement', g: String(cm.reps), p: sansParentheses(cm.nom) }
-                             : { k: 'Charge la plus lourde', g: kg(cm.kg), p: sansParentheses(cm.nom) });
+    var cases = caseDeTete(tete);
+    if (cm) cases.push(caseDeLaCharge(cm, corps ? M().repsTexte(cm.reps) : kg(cm.kg)));
     if (nRec) cases.push({ k: 'Records', g: String(nRec) });
     if (b.cardio) cases.push({ k: 'Cardio', g: M().dureeEnMinutes(b.cardio) });
     var lignes = { titre: null, l: null };
@@ -162,7 +179,7 @@
   // `vue.winterArc` (`faits.clotureDeWinterArc`, posé par l'app seulement si un contrat existe ET qu'un mouvement a monté) : les seuls
   // mouvements qui ont monté, « départ → arrivée », et la phrase que la personne a écrite. Un fait par ligne (« 137,5 kg × 3 »), aucun
   // mot sur les autres, aucune baisse, aucun « bravo ». Rien ne se calcule ici : `Modele.formatMesure` écrit les séries. Sans
-  // `vue.winterArc`, aucun écran. Le lecteur 3D le rend par un document-écran sans WebGL (`bilan-winter.js`) ; le lecteur 2D, par ce même objet.
+  // `vue.winterArc`, aucun écran. Le lecteur 3D le rend par un document-écran sans WebGL (`bilan-texte.js`) ; le lecteur 2D, par ce même objet.
   function lignesDeWinter(w) {
     return w.mouvements.map(function (m) { return { n: M().majuscule(M().nomParle(m.nom)), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
   }
@@ -200,7 +217,8 @@
       var zones = c.mensurations.map(function (z) {
         var e = z.ecart, signe = e > 0 ? '+' : (e < 0 ? '−' : '');
         return { cle: z.cle, zone: z.zone, cote: z.cote, nom: libelles[z.cle] || z.zone, valeur: M().nombreTexte(z.arrivee.valeur), unite: 'cm',
-                 ecart: e === 0 ? 'Comme en ' + moisNom(z.depart.date) : signe + M().nombreTexte(Math.abs(e)) + ' cm depuis ' + moisNom(z.depart.date) };
+                 ecart: e === 0 ? 'Comme en ' + moisNom(z.depart.date) : signe + M().nombreTexte(Math.abs(e)) + ' cm depuis ' + moisNom(z.depart.date),
+                 ecartCourt: e === 0 ? 'inchangé' : signe + M().nombreTexte(Math.abs(e)) + ' cm' };   // une colonne pleine sur un petit écran
       });
       out.push({ cle: 'mensurations', d: 7699, lab: lab, titre: 'Tes mesures',
         sous: 'Seulement les zones que tu as mesurées au moins deux fois.',
@@ -210,32 +228,39 @@
     return out;
   }
 
+  // Les reps de travail et leurs séries : « 6 840 » reps de travail, sur 912 séries.
+  function repsDeTravail(r) {
+    return [M().uniteReps(r.reps) + ' de travail, sur ', g(milliers(r.series) + ' série' + (r.series > 1 ? 's' : '')), '.'];
+  }
+  function ecranDesReps(tete) { return { cle: 'reps', d: 6300, lab: 'Tu as enchaîné', chiffre: { v: tete.reps }, txt: repsDeTravail(tete) }; }
   function ecrans(vue) {
     if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
     var cmp = b.versus;
     out.push({ cle: 'ouverture', d: 4480, lab: 'Trainbase', chiffre: { v: p.libelle, craie: true },
-               titre: 'Ton année sous la barre.', note: 'Ça défile seul. Garde le doigt posé pour lire.' });
+               titre: titreDeLAnnee(b), note: 'Ça défile seul. Garde le doigt posé pour lire.' });
     if (b.vide) {
       out.push({ cle: 'vide', d: 0, lab: 'Ton année ' + p.libelle, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
       return out;
     }
-    // Les tonnes.
-    var t = tonnes(b.tonnes.kg);
-    out.push({ cle: 'tonnes', d: 7699, lab: 'Tu as soulevé', chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
-               txt: b.tonnes.objet ? [g(b.tonnes.objet.phrase), '.'] : null });
+    // Les tonnes (au poids du corps, le fait de tête est l'écran des reps, plus bas, dans les mots de `ecranDesReps`).
+    var tete = b.tete, enTonnes = !!tete && tete.mode === 'tonnes';
+    if (enTonnes) {
+      var t = tonnes(tete.kg);
+      out.push({ cle: 'tonnes', d: 7699, lab: 'Tu as soulevé', chiffre: { v: t.v, dec: t.dec, unite: 't' }, pile: true,
+                 txt: tete.objet ? [g(tete.objet.phrase), '.'] : null, note: noteDeTete(tete) });
+    } else if (tete) out.push(ecranDesReps(tete));
     // Les heures et les jours à la salle (97) : un fait, jamais comparé — ni écart, ni flèche, ni « comme en ».
     var sal = ecranSalle(b);
     if (sal) out.push(sal);
     // Mois par mois.
-    if (b.mois.plusLourd) {
+    if (enTonnes && b.mois.plusLourd) {
       out.push({ cle: 'mois', d: 7699, lab: 'Mois par mois', mois: b.mois,
                  txt: ['Le plus lourd : ', g(moisNom(b.mois.plusLourd.mois) + ', ' + texteTonnes(b.mois.plusLourd.kg)), '.'],
                  note: b.mois.enCours ? M().majuscule(moisNom(b.mois.enCours)) + ' est en cours.' : null });
     }
-    // Reps et séries.
-    out.push({ cle: 'reps', d: 6300, lab: 'En', chiffre: { v: b.reps.reps },
-               txt: [M().uniteReps(b.reps.reps) + ' de travail, sur ', g(milliers(b.reps.series) + ' série' + (b.reps.series > 1 ? 's' : '')), '.'] });
+    // Reps et séries (déjà dites en tête, au poids du corps).
+    if (enTonnes && b.reps.reps > 0) out.push({ cle: 'reps', d: 6300, lab: 'En', chiffre: { v: b.reps.reps }, txt: repsDeTravail(b.reps) });
     // Le profil.
     if (b.profil) {
       var pr = b.profil, bandes = M().BANDES_DE_REPS;
@@ -272,8 +297,8 @@
     }
     // Les barres.
     if (b.barres) {
-      var br = b.barres, tete = br.tete;
-      var autres = br.lignes.filter(function (l) { return l !== tete; });
+      var br = b.barres, laBarre = br.tete;
+      var autres = br.lignes.filter(function (l) { return l !== laBarre; });
       var ligneBarre = function (l) {
         if (l.avant === null || l.avant === undefined) return { n: l.nom, v: kg(l.charge) };
         if (l.charge > l.avant) return { n: l.nom, v: M().nombreTexte(l.avant) + ' → ', em: kg(l.charge) };
@@ -288,8 +313,8 @@
                    : (e < 0 ? ', ' + M().nombreTexte(-e, 1) + ' de moins ' + cmp.qu + '.' : ', ' + cmp.comme + '.'))];
       }
       var pdc = br.lignes.filter(function (l) { return l.pdc; }).sort(function (a, c) { return c.pdc.pct - a.pdc.pct; });
-      out.push({ cle: 'barres', d: 10500, lab: 'Ta barre la plus lourde', chiffre: { v: tete.charge, dec: tete.charge % 1 !== 0 ? 2 : 0, unite: 'kg' },
-                 txt: ['au ' + tete.nom + '.' + (tete.vie ? ' La plus lourde de ta vie.' : '')],
+      out.push({ cle: 'barres', d: 10500, lab: motsDeLaCharge(laBarre).ou, chiffre: { v: laBarre.charge, dec: laBarre.charge % 1 !== 0 ? 2 : 0, unite: 'kg' },
+                 txt: [motsDeLaCharge(laBarre).quoi + '.' + (laBarre.vie ? ' La plus lourde de ta vie.' : '')],
                  lignes: autres.map(ligneBarre), total: total,
                  pdc: pdc.length ? pdc.map(function (l) {
                    return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: M().nomDeBarre(l.slug, 'court', true) || l.nom };
@@ -315,8 +340,8 @@
     // « Ton corps » : seulement si la personne l'a choisi dans son carnet (`vue.bilanCorps`) et qu'il y a de quoi dire.
     ecransDuCorps(vue).forEach(function (x) { out.push(x); });
     // La plaque finale, sans le coach.
-    var cases = [{ k: 'Soulevé', g: texteTonnes(b.tonnes.kg) }];
-    if (b.barres) cases.push({ k: 'Barre la plus lourde', g: kg(b.barres.tete.charge), p: sansParentheses(b.barres.tete.nom) });
+    var cases = caseDeTete(tete).map(function (c) { return { k: c.k, g: c.g }; });
+    if (b.barres) cases.push(caseDeLaCharge(b.barres.tete, kg(b.barres.tete.charge)));
     if (b.avance) cases.push({ k: 'Exercices qui progressent', g: b.avance.progressent + ' / ' + b.avance.compares });
     if (b.barres && b.barres.total) {
       var ec = b.barres.total.ecart;
@@ -330,7 +355,7 @@
       cases.push({ k: 'Plus gros progrès', m: sansParentheses(b.avance.tete.nom) + (gain > 0 ? ' +' + kg(gain) : ''),
                    p: M().nombreTexte(b.avance.tete.de) + ' → ' + kg(b.avance.tete.a) + ' à ' + M().repsTexte(b.avance.tete.reps) });
     }
-    if (b.muscles.length) cases.push({ k: 'Muscle de l’année', m: b.muscles[0].libelle, p: milliers(b.muscles[0].series) + ' séries' });
+    if (b.muscles.length) cases.push({ k: 'Muscle de l’année', m: b.muscles[0].libelle, p: M().nombreTexte(b.muscles[0].series, 0) + (b.muscles[0].series > 1 ? ' séries' : ' série') });
     out.push({ cle: 'plaque', d: 0, plaque: { an: p.libelle, qui: vue.qui || '', cases: cases.slice(0, 6) } });
     return out;
   }
@@ -343,8 +368,16 @@
   // moins de 3 écrans de contenu : la plaque seule. Les sources : `vue.bilan` (`faits.bilanDePeriode`), `vue.medaillesAnnee`
   // (`faits.medaillesDeLAnnee`, la règle des médailles de #849), `vue.salleAvance` et `vue.salleCharge` (`faits.salleDeLaScene`), `vue.ors`.
   var LIBELLES_DE_NIVEAU = ['Or', 'Argent', 'Bronze'];
+  // La légende ne dit que les niveaux gagnés, et l'or avec les mots de ce qui l'a donné (`md.orsDe` : une charge, un résultat sans charge, ou les deux).
+  var MOTS_DE_L_OR = { charge: 'la charge la plus lourde que tu aies faite sur l’exercice', sansCharge: 'ton meilleur résultat sur l’exercice',
+    deux: 'ta charge la plus lourde, ou ton meilleur résultat sans charge, sur l’exercice' };
+  function legendeDesMedailles(md) {
+    var de = md.orsDe || {}, or = de.sansCharge ? (de.charge ? 'deux' : 'sansCharge') : 'charge';
+    return LEGENDE_DES_MEDAILLES.filter(function (l) { return md.niveaux[l[2]] > 0; })
+      .map(function (l) { return l[2] === 'or' ? [l[0], MOTS_DE_L_OR[or], l[2]] : l; });
+  }
   var LEGENDE_DES_MEDAILLES = [
-    ['Or', 'la charge la plus lourde que tu aies faite sur l’exercice', 'or'],
+    ['Or', null, 'or'],
     ['Argent', 'un poids jamais soulevé, ou 3 reps de plus d’un coup', 'argent'],
     ['Bronze', '1 ou 2 reps de plus à un poids déjà fait', 'bronze']];
   // « Développé couché (barre) » → « DC », « Soulevé de terre » → « SDT » : l'écusson d'une médaille (les initiales, trois au plus).
@@ -365,13 +398,17 @@
     };
     var out = { contenu: [], ouverture: null, corps: [], winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
-    out.ouverture = de('ouverture', {}, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: 'Ton année sous la barre.' });
+    out.ouverture = de('ouverture', {}, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(b) });
 
-    // tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran.
-    var ob = b.tonnes && b.tonnes.objet;
-    if (ob) {
-      var t = tonnes(b.tonnes.kg);
-      out.contenu.push(de('tonnes', { tonnes: t.v, objet: ob, phrase: ob.phrase },
+    // Le fait de tête. tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran. Au poids du corps : les reps enchaînées
+    // (§2.1), un écran de texte.
+    var tete = b.tete, ob = tete && tete.objet;
+    if (tete && tete.mode === 'reps') {
+      var er = ecranDesReps(tete);
+      out.contenu.push(de('reps', { lab: er.lab, chiffre: valeurAffichee(er.chiffre), def: texteDe(er.txt) }, { lab: er.lab, chiffre: er.chiffre, txt: er.txt }));
+    } else if (ob) {
+      var t = tonnes(tete.kg);
+      out.contenu.push(de('tonnes', { tonnes: t.v, objet: ob, phrase: ob.phrase, note: noteDeTete(tete) || '' },
         { lab: 'Tu as soulevé', chiffre: { v: t.v, dec: t.dec, unite: 't' }, txt: [g(ob.phrase), '.', ' ', ob.legende] }));
     }
     // muscle : la part des séries de travail par famille, de la plus à la moins travaillée (`bilan.zones`, somme 100).
@@ -422,7 +459,7 @@
       // Gauche, centre, droite : argent · or · bronze (l'or au centre) ; un niveau absent laisse la place aux autres.
       var rang = { argent: 0, or: 1, bronze: 2 };
       premier.sort(function (a, c) { return rang[a.niveau] - rang[c.niveau]; });
-      out.contenu.push(de('medailles', { total: md.total, niveaux: md.niveaux, premier: premier, legende: LEGENDE_DES_MEDAILLES,
+      out.contenu.push(de('medailles', { total: md.total, niveaux: md.niveaux, premier: premier, legende: legendeDesMedailles(md),
         libellesNiveaux: LIBELLES_DE_NIVEAU, ors: phr ? texteDe(phr) : '', lab: 'Tes médailles de ' + an },
         { lab: 'Tes médailles de ' + an, chiffre: { v: md.total },
           lignes: premier.map(function (x) { return { n: x.nom + ' · ' + x.niveauLibelle, v: x.mesure + ', ' + x.jour }; }),
@@ -431,19 +468,21 @@
     // charge : le premier exercice de l'ordre de la période qui a progressé (barre, machine, poids du corps).
     var cg = b.charge;
     if (cg) {
-      var corps = cg.variante === 'corps', salle = vue.salleCharge || null, nm = M().nomParle(cg.nom);
+      var corps = cg.variante === 'corps', salle = vue.salleCharge || null;
       var d = { variante: cg.variante, kg0: cg.avant, kg1: cg.kg, r0: cg.avant, r1: cg.reps, vieVraie: !!cg.vie,
-        titre: corps ? 'Ton meilleur enchaînement' : 'Ta charge la plus lourde',
-        unite: corps ? ' ' + M().uniteReps(cg.reps) : M().kgTexte(0).replace(/^0/, ''),
-        unite1: ' ' + M().uniteReps(1),
-        def: nm + (corps ? ' d’affilée, ' : ', ') + 'sur une série de travail',
-        avant: 'En ' + (Number(an) - 1) + ' : ' + (corps ? M().repsTexte(cg.avant) : M().kgTexte(cg.avant)),
+        titre: motsDeLaCharge(cg).ou,
+        unite: corps ? '\u00a0' + M().uniteReps(cg.reps) : M().kgTexte(0).replace(/^0/, ''),
+        def: motsDeLaCharge(cg).quoi,
+        // `cg.avant` est le record de TOUT ce qui précède l'année ; pour une machine dont la fenêtre de 12 mois cache mieux (`fenetre`), c'est celui de
+        // l'année d'avant, et la phrase le dit.
+        avant: (cg.fenetre ? 'En ' + (Number(an) - 1) : 'Avant ' + an) + ' : ' + (corps ? M().repsTexte(cg.avant) : M().kgTexte(cg.avant)),
+        rangAvant: 'Avant ' + an, rangIci: an,
         vie: corps ? 'Le plus long de ta vie.' : 'La plus lourde de ta vie.',
         final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
       if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques }; d.pas = salle.pas; d.nb = salle.nb; }
       out.contenu.push(de('charge', d,
-        { lab: d.titre, titre: nm, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
-          txt: [d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
+        { lab: d.titre, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
+          txt: [d.def + '. ' + d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
     }
 
     // Winter Arc (12/12/2026) : l'écran du contrat, avant la plaque. Il ne compte PAS pour le plancher (il n'existe que pour qui a un contrat).
@@ -456,15 +495,14 @@
     ecransDuCorps(vue).forEach(function (x) { out.corps.push(de(x.cle, x.donnees, { lab: x.lab, titre: x.titre, chiffre: x.chiffre, lignes: x.lignes, txt: x.txt })); });
     // Moins de 3 écrans de contenu : la plaque seule (un seul écran, toujours partageable).
     out.sousPlancher = out.contenu.length < 3;
-    // plaque : trois faits (tonnes et leur objet ; la charge, l'enchaînement ou le muscle ; les médailles), le pseudo.
+    // plaque : trois faits (le fait de tête : tonnes et leur objet, ou reps enchaînées ; la charge, l'enchaînement ou le muscle ; les médailles), le pseudo.
     var f = { a: '', b: '', c: '', d: '', e: '' };
-    f.a = texteTonnes(b.tonnes.kg);
-    if (ob) f.b = ob.phrase;
+    var casesPlaque = caseDeTete(tete);
+    if (casesPlaque.length) { f.a = casesPlaque[0].g; f.b = casesPlaque[0].q || (tete.mode === 'reps' ? 'enchaînées' : ''); }
     if (cg && !corps_(cg)) { f.c = sansParentheses(M().nomParle(cg.nom)); f.d = M().kgTexte(cg.kg); }
     else if (cg) { f.c = M().nomParle(cg.nom) + ' d’affilée'; f.d = M().repsTexte(cg.reps); }
     else if (zs.length) { f.c = 'Muscle de l’année'; f.d = zs[0].libelle; }
     if (md && md.total > 0) f.e = md.total + (md.total > 1 ? ' médailles' : ' médaille');
-    var casesPlaque = [{ k: 'Soulevé', g: f.a, q: f.b || null }];
     if (f.c) casesPlaque.push({ k: f.c, g: f.d });
     if (f.e) casesPlaque.push({ k: 'Médailles', g: String(md.total) });
     out.plaque = de('plaque', { faits: f }, { plaque: { an: 'Ton année ' + an, qui: vue.qui || '', cases: casesPlaque, pied: 'Ton année ' + an, heros: true,
@@ -554,7 +592,7 @@
     return bloc;
   }
   function section(e) {
-    var s = el('section', 's');
+    var s = el('section', 's' + (e.plaque ? ' finale' : ''));
     s.dataset.d = String(e.d);
     s.dataset.cle = e.cle;
     if (e.plaque) {
@@ -830,6 +868,11 @@
       }
     }
   }
+  // La plus grande police (de `taille` à 30 px) où `texte` tient dans `largeur`.
+  function policeAjustee(ctx, texte, poids, taille, largeur) {
+    ctx.font = police(poids, taille);
+    while (taille > 30 && ctx.measureText(String(texte)).width > largeur) { taille -= 2; ctx.font = police(poids, taille); }
+  }
   function dessiner(ctx, e, an) {
     var X = 90, L = IMG_L - 2 * X, y = 300;
     var fond = ctx.createRadialGradient(IMG_L / 2, 0, 50, IMG_L / 2, 0, IMG_H * 0.9);
@@ -848,6 +891,7 @@
       if (lc && !lc.lecture.max) lc = null;
       if (lc) nLignes = 0;   // 268 (F) — le dessin prend la place de la liste des records sur l'image (maquette) ; l'écran garde les deux
       var haut = pl.heros ? 120 + 425 + (pl.cases[0] && pl.cases[0].q ? 55 : 0) + 90 + Math.ceil(nGrille / 2) * 250 + (nLignes ? 70 + nLignes * 80 : 0) + (lc ? 330 : 0) - 30 : 1100;
+      y = Math.min(y, IMG_H - 110 - 46 - 30 - haut);   // une carte haute (la case du cardio) monte : elle ne touche jamais la marque, en bas
       ctx.fillStyle = PALETTE.fonte; ctx.fillRect(X - 30, y, L + 60, haut);
       if (pl.heros) { ctx.fillStyle = PALETTE.or; ctx.fillRect(X - 30, y, L + 60, 14); }   // 226 : la bande de la marque
       y += 120; ctx.font = police(500, 38); var lq = pl.qui ? ctx.measureText(pl.qui).width + 30 : 0;
@@ -860,20 +904,22 @@
       if (pl.heros && grille.length) {
         // 226 — le chiffre fort : la première case en grand, seule sur sa ligne.
         var h = grille[0], hy = y + 100;
-        ctx.font = police(500, 36); ctx.fillStyle = PALETTE.cendre; ctx.fillText(h.k, X, hy);
+        ctx.font = police(500, 36); ctx.fillStyle = PALETTE.cendre; ctx.fillText(ajusterTexte(ctx, h.k, L), X, hy);
         var th = 190; ctx.font = police(900, th);
         while (ctx.measureText(h.g).width > L && th > 80) { th -= 6; ctx.font = police(900, th); }
         ctx.fillStyle = PALETTE.or; ctx.fillText(h.g, X, hy + th);
-        if (h.p) { ctx.font = police(500, 36); ctx.fillStyle = PALETTE.cendre; ctx.fillText(h.p, X, hy + th + 85); }   // 226 : la virgule du chiffre ne touche plus la ligne
-        if (h.q) { ctx.font = police(700, 40); ctx.fillStyle = PALETTE.craie; ctx.fillText(h.q, X, hy + th + 140); }
+        if (h.p) { ctx.font = police(500, 36); ctx.fillStyle = PALETTE.cendre; ctx.fillText(ajusterTexte(ctx, h.p, L), X, hy + th + 85); }   // 226 : la virgule du chiffre ne touche plus la ligne
+        if (h.q) { ctx.font = police(700, 40); ctx.fillStyle = PALETTE.craie; ctx.fillText(ajusterTexte(ctx, h.q, L), X, hy + th + 140); }
         y = hy + th + (h.q ? 190 : 135); grille = grille.slice(1); pas = 250;
       }
+      var lc_ = col - 24;   // la largeur utile d'une colonne
       grille.forEach(function (c, i) {
         var cx = X + (i % 2) * col, cy = y + 90 + Math.floor(i / 2) * pas;
-        ctx.font = police(500, 34); ctx.fillStyle = PALETTE.cendre; ctx.fillText(c.k, cx, cy);
-        if (c.g) { ctx.font = police(850, 80); ctx.fillStyle = PALETTE.or; ctx.fillText(c.g, cx, cy + 90); }
-        if (c.m) { ctx.font = police(700, 56); ctx.fillStyle = PALETTE.craie; ctx.fillText(c.m, cx, cy + 80); }
-        if (c.p) { ctx.font = police(500, 32); ctx.fillStyle = PALETTE.cendre; ctx.fillText(c.p, cx, cy + 140); }
+        // Rien ne sort de sa colonne : un nom se coupe (« … »), un chiffre rapetisse (jamais un chiffre coupé).
+        ctx.font = police(500, 34); ctx.fillStyle = PALETTE.cendre; ctx.fillText(ajusterTexte(ctx, c.k, lc_), cx, cy);
+        if (c.g) { policeAjustee(ctx, c.g, 850, 80, lc_); ctx.fillStyle = PALETTE.or; ctx.fillText(c.g, cx, cy + 90); }
+        if (c.m) { policeAjustee(ctx, c.m, 700, 56, lc_); ctx.fillStyle = PALETTE.craie; ctx.fillText(ajusterTexte(ctx, c.m, lc_), cx, cy + 80); }
+        if (c.p) { ctx.font = police(500, 32); ctx.fillStyle = PALETTE.cendre; ctx.fillText(ajusterTexte(ctx, c.p, lc_), cx, cy + 140); }
       });
       var yl = y + 90 + Math.ceil(grille.length / 2) * pas;
       if (lc) dessinerLeCorps(ctx, lc, yl - 70, X, L);
@@ -882,7 +928,8 @@
         var ly = yl + i * 80;
         ctx.fillStyle = '#353d47'; ctx.fillRect(X, ly - 50, L, 2);
         ctx.font = police(900, 44); ctx.fillStyle = PALETTE.or; ctx.fillText(String(i + 1), X, ly);   // 226 : le classement, comme un top 3
-        ctx.font = police(500, 38); ctx.fillStyle = PALETTE.cendre; ctx.fillText(l.n, X + 60, ly);
+        ctx.font = police(700, 44); var lv = ctx.measureText(l.v).width;
+        ctx.font = police(500, 38); ctx.fillStyle = PALETTE.cendre; ctx.fillText(ajusterTexte(ctx, l.n, L - 90 - lv), X + 60, ly);
         ctx.font = police(700, 44); ctx.fillStyle = PALETTE.craie; ctx.textAlign = 'right'; ctx.fillText(l.v, X + L, ly); ctx.textAlign = 'left';
       });
     } else if (e.partage) {
@@ -964,47 +1011,72 @@
     }
     ctx.restore();
   }
-  // Partager une vidéo : la feuille de partage si elle prend ce fichier ; sinon un téléchargement (comme la photo).
-  function partagerVideo(blob, an, cle, e) {
-    if (!blob || !blob.size) return Promise.resolve('rien');
-    var mp4 = /mp4/.test(blob.type || '');
-    var nom = (e.fichier || 'trainbase-' + cle + '-' + e.cle + '.png').replace(/\.png$/, mp4 ? '.mp4' : '.webm');
-    var nav = racine.navigator || {};
-    var fichier = racine.File ? new racine.File([blob], nom, { type: blob.type }) : null;
-    if (fichier && nav.share && nav.canShare && nav.canShare({ files: [fichier] })) {
-      return nav.share({ files: [fichier], title: an }).then(function () { return 'partage'; }, function () { return 'annule'; });
-    }
+  // ── ENVOYER UN FICHIER (23/12/2026) : UNE fonction pour la photo et la vidéo, l'année, le mois, un record, une séance ─────────────────────
+  // La feuille de partage de l'appareil si elle prend le fichier, sinon un téléchargement. Rend `{ issue, envoyer }` :
+  //   'partage' · 'telechargement' · 'annule' (la personne a fermé la feuille : `AbortError`, et rien d'autre) ·
+  //   'a_envoyer' : l'appareil a refusé d'ouvrir la feuille. Elle ne s'ouvre que dans les secondes qui suivent un toucher, et une vidéo se filme en
+  //   temps réel : le fichier est GARDÉ, `envoyer()` rouvre la feuille dans le toucher suivant (`porteurDePartage`). Jamais un fichier perdu.
+  // `geste` faux : on sait déjà que le toucher est loin (la vidéo), on ne tente pas.
+  function telecharger(blob, nom) {
     var url = racine.URL.createObjectURL(blob);
     var a = el('a');
     a.href = url; a.download = nom;
     doc.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { racine.URL.revokeObjectURL(url); }, 4000);
-    return Promise.resolve('telechargement');
+    return { issue: 'telechargement' };
   }
-  // Partager : la feuille de partage de l'appareil si elle prend un fichier ; sinon, un téléchargement.
-  // `an` : le titre de la période (« Ton année 2026 », « Fall Arc 2026 ») ; `cle` : la clé de la période (le nom
-  // du fichier).
+  function envoyerLeFichier(blob, nom, titre, geste) {
+    if (!blob || !blob.size) return Promise.resolve({ issue: 'rien' });
+    var nav = racine.navigator || {};
+    var fichier = racine.File ? new racine.File([blob], nom, { type: blob.type }) : null;
+    if (!(fichier && nav.share && nav.canShare && nav.canShare({ files: [fichier] }))) return Promise.resolve(telecharger(blob, nom));
+    var tenter = function (second) {
+      var encore = function () { return tenter(true); };
+      return new Promise(function (ok, ko) { nav.share({ files: [fichier], title: titre }).then(ok, ko); }).then(function () { return { issue: 'partage' }; }, function (x) {
+        if (x && x.name === 'AbortError') return second ? { issue: 'annule', envoyer: encore } : { issue: 'annule' };
+        return second ? telecharger(blob, nom) : { issue: 'a_envoyer', envoyer: encore };   // refusé DANS un toucher : le téléchargement
+      });
+    };
+    return geste === false ? Promise.resolve({ issue: 'a_envoyer', envoyer: function () { return tenter(true); } }) : tenter(false);
+  }
+  // LE BOUTON qui conduit un partage, partout le même : « Image… », puis « Image prête », ou « Image prête : envoyer » tant que le fichier attend un
+  // toucher. `lancer(faire, mots)` : le premier toucher (ou, s'il attend, l'envoi). `mots` = { encours, pret, enregistre, rien }.
+  var MOTS_IMAGE = { encours: 'Image…', pret: 'Image prête', enregistre: 'Image enregistrée', rien: 'Image impossible' };
+  var MOTS_VIDEO = { encours: 'Vidéo…', pret: 'Vidéo prête', enregistre: 'Vidéo enregistrée', rien: 'Vidéo impossible' };
+  function porteurDePartage(b, libelle) {
+    var attente = null, mots = MOTS_IMAGE, occupe = false, tour = 0;
+    var dire = function (t, pret) { b.textContent = t; b.classList.toggle('pret', !!pret); };
+    var recu = function (r) {
+      occupe = false;
+      r = r || { issue: 'rien' };
+      attente = r.envoyer || null;
+      if (attente) { dire(mots.pret + ' : envoyer', true); return r; }
+      dire(r.issue === 'annule' ? libelle : r.issue === 'telechargement' ? mots.enregistre : r.issue === 'partage' ? mots.pret : mots.rien);
+      var n = ++tour;
+      setTimeout(function () { if (n === tour && !occupe && !attente) dire(libelle); }, 1600);
+      return r;
+    };
+    return {
+      lancer: function (faire, m) {
+        if (occupe) return Promise.resolve({ issue: 'occupe' });
+        var f = attente; attente = null; occupe = true; tour++;
+        if (!f) { mots = m || MOTS_IMAGE; dire(mots.encours); }
+        var p; try { p = Promise.resolve((f || faire)()); } catch (x) { p = Promise.resolve(null); }   // DANS le toucher : la feuille de partage l'exige
+        return p.then(recu, function () { return recu(null); });
+      },
+      enAttente: function () { return !!attente; },
+      oublier: function () { attente = null; tour++; if (!occupe) dire(libelle); }
+    };
+  }
+  function partagerVideo(blob, an, cle, e) {
+    var nom = nomDuFichier(e, cle).replace(/\.png$/, blob && /mp4/.test(blob.type || '') ? '.mp4' : '.webm');
+    return envoyerLeFichier(blob, nom, an, false);
+  }
+  // `an` : le titre de la période (« Ton année 2026 ») ; `cle` : la clé de la période (le nom du fichier). Un record, une séance : leur nom est dans l'écran.
+  function nomDuFichier(e, cle) { return e.fichier || 'trainbase-' + cle + '-' + e.cle + '.png'; }
   function partager(e, an, cle, fond) {
-    return image(e, an, fond).then(function (blob) {
-      if (!blob) return 'rien';
-      var nom = e.fichier || 'trainbase-' + cle + '-' + e.cle + '.png';   // social 2 — un record, une séance : leur nom est dans l'écran
-      var nav = racine.navigator || {};
-      var File_ = racine.File;
-      var fichier = File_ ? new File_([blob], nom, { type: 'image/png' }) : null;
-      if (fichier && nav.share && nav.canShare && nav.canShare({ files: [fichier] })) {
-        return nav.share({ files: [fichier], title: an }).then(function () { return 'partage'; },
-          function () { return 'annule'; });
-      }
-      var url = racine.URL.createObjectURL(blob);
-      var a = el('a');
-      a.href = url; a.download = nom;
-      doc.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { racine.URL.revokeObjectURL(url); }, 4000);
-      return 'telechargement';
-    });
+    return image(e, an, fond).then(function (blob) { return envoyerLeFichier(blob, nomDuFichier(e, cle), an); });
   }
-
-  // ── `ajuste()` : un grand chiffre tient dans la largeur disponible moins les marges ─
   function ajuste(chiffre) {
     var c = chiffre.querySelectorAll('.cpt'), avant = [];
     c.forEach(function (x) { avant.push(x.textContent); x.textContent = valeurCpt(x, 1); });
@@ -1015,12 +1087,31 @@
     while (chiffre.scrollWidth > max && t > 30) { t -= 2; chiffre.style.fontSize = t + 'px'; }
     c.forEach(function (x, k) { x.textContent = avant[k]; });
   }
+  // F17 — la plaque finale tient dans l'écran : on MESURE le contenu (une case de plus, un nom long comptent autant que la taille du téléphone), et on
+  // serre un cran à la fois, seulement si ça déborde.
+  function tenir(s) {
+    var c = s.classList.contains('finale') ? s.querySelector('.plaque') : null;
+    if (!c) return;
+    s.classList.remove('serree', 'sans-dessin');
+    ['serree', 'sans-dessin'].forEach(function (cran) { if (c.scrollHeight > c.clientHeight + 1) s.classList.add(cran); });
+  }
   function valeurCpt(x, r) {
     var v = Number(x.dataset.v) * r;
     return x.dataset.dec ? M().nombreTexte(v, Number(x.dataset.dec)) : milliers(Math.round(v));
   }
 
   // ── Le lecteur ───────────────────────────────────────────────────────────
+  function noterLePartage(etat, hote, e, r, video) {
+    if (r && r.issue === 'occupe') return;
+    etat.partages.push(video ? { cle: e.cle, issue: r.issue, video: true } : { cle: e.cle, issue: r.issue });
+    hote.dataset.partages = String(etat.partages.length);
+  }
+  // Le bilan se ferme, par quelque chemin que ce soit : `surSortie` toujours (l'app y retire sa garde du retour d'Android), `surFermer` sauf quand on
+  // part vers une autre page (`ailleurs`).
+  function quitter(vue, ailleurs) {
+    if (vue.surSortie) vue.surSortie();
+    if (!ailleurs && vue.surFermer) vue.surFermer();
+  }
   function ouvrir2D(hote, vue) {
     var liste = ecrans(vue), an = titreDe(vue), clePeriode = vue.bilan.periode.cle;
     while (hote.firstChild) hote.removeChild(hote.firstChild);
@@ -1036,6 +1127,7 @@
     bPartage.type = 'button';
     bPartage.setAttribute('aria-label', 'Partager cet écran');
     tel.appendChild(bPartage);
+    var porteur = porteurDePartage(bPartage, 'Partager');
     var S = liste.map(function (e) { var s = section(e); tel.appendChild(s); return s; });
     S.forEach(function () { var x = el('i'); x.appendChild(el('b')); bar.appendChild(x); });
     hote.appendChild(tel);
@@ -1053,10 +1145,12 @@
       })(s);
     }
     function voir() {
+      porteur.oublier();   // un fichier en attente est celui de l'écran quitté
       S.forEach(function (s, k) { s.classList.toggle('on', k === i); });
       [].forEach.call(bar.children, function (x, k) { x.firstChild.style.width = k < i ? '100%' : '0'; });
       var s = S[i];
       s.querySelectorAll('.chiffre').forEach(ajuste);
+      tenir(s);
       s.querySelectorAll('.cpt').forEach(compte);
       s.querySelectorAll('.mois b').forEach(function (b, k) {
         b.style.height = '0';
@@ -1074,7 +1168,7 @@
     function tic(n) {
       if (fini) return;
       var d = Number(S[i].dataset.d);
-      if (!pause && !lecture && d) {
+      if (!pause && !lecture && d && !porteur.enAttente()) {
         ecoule += n - t0;
         bar.children[i].firstChild.style.width = Math.min(100, ecoule / d * 100) + '%';
         if (ecoule >= d && i < S.length - 1) { i++; voir(); }
@@ -1083,35 +1177,30 @@
       raf = racine.requestAnimationFrame(tic);
     }
     function partagerIci(e) {
-      bPartage.textContent = 'Image…';
-      var p = partager(e, an, clePeriode).then(function (r) {
-        etat.partages.push({ cle: e.cle, issue: r });
-        hote.dataset.partages = String(etat.partages.length);
-        bPartage.textContent = r === 'annule' ? 'Partager' : 'Image prête';
-        setTimeout(function () { bPartage.textContent = 'Partager'; }, 1400);
-        return r;
-      }, function () { bPartage.textContent = 'Partager'; });
-      return p;
+      return porteur.lancer(function () { return partager(e, an, clePeriode); }).then(function (r) { noterLePartage(etat, hote, e, r); if (e !== liste[i]) porteur.oublier(); return r; });
     }
     function fermerTout(ailleurs) {   // `ailleurs` : on part vers une autre page, sans `surFermer`
       if (fini) return;
       fini = true;
       if (raf) racine.cancelAnimationFrame(raf);
       doc.removeEventListener('keydown', clavier);
+      racine.removeEventListener('resize', retenir);
       hote.hidden = true;
       while (hote.firstChild) hote.removeChild(hote.firstChild);
-      if (!ailleurs && vue.surFermer) vue.surFermer();
+      quitter(vue, ailleurs);
     }
     function clavier(e) {
       if (e.key === 'ArrowRight') { i = Math.min(S.length - 1, i + 1); voir(); }
       if (e.key === 'ArrowLeft') { i = Math.max(0, i - 1); voir(); }
-      if (e.key === ' ') { pause = !pause; hote.dataset.pause = pause ? '1' : '0'; }
+      if (e.key === ' ' && !(e.target && e.target.tagName === 'BUTTON')) { pause = !pause; hote.dataset.pause = pause ? '1' : '0'; }
       if (e.key === 'Escape') fermerTout();
     }
     tel.addEventListener('pointerdown', function (e) { pause = true; appui = e.timeStamp; hote.dataset.pause = '1'; });
     tel.addEventListener('pointercancel', function () { pause = false; hote.dataset.pause = '0'; });
-    tel.addEventListener('pointerup', function (e) {
-      pause = false; hote.dataset.pause = '0';
+    tel.addEventListener('pointerup', function () { pause = false; hote.dataset.pause = '0'; });
+    // F18 (23/12/2026) — tout ce qui AGIT attend le « click », le dernier événement d'un toucher : agir au relâchement du doigt retirait le bilan (ou
+    // changeait d'écran) avant le clic, qui tombait alors sur ce qui venait d'apparaître dessous. `pointerup` ne lève que la pause.
+    tel.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null;
       if (b) {
         if (b === fermer) fermerTout();
@@ -1126,7 +1215,9 @@
       i = x < tel.offsetWidth / 3 ? Math.max(0, i - 1) : Math.min(S.length - 1, i + 1);
       voir();
     });
+    function retenir() { tenir(S[i]); }   // les barres du navigateur qui se replient, un téléphone tourné
     doc.addEventListener('keydown', clavier);
+    racine.addEventListener('resize', retenir);
     voir();
     raf = racine.requestAnimationFrame(tic);
     etat.fermer = fermerTout;
@@ -1164,7 +1255,7 @@
       if (etat.interne) { etat.interne.fermer(ailleurs); return; }
       hote.hidden = true;
       while (hote.firstChild) hote.removeChild(hote.firstChild);
-      if (!ailleurs && vue.surFermer) vue.surFermer();
+      quitter(vue, ailleurs);
     };
     x.addEventListener('click', function () { etat.fermer(); });
     var an = titreDe(vue), cle = vue.bilan.periode.cle;
@@ -1174,13 +1265,15 @@
       etat.interne = racine.THBilan3D.ouvrir(hote, {
         sequence: sequence, an: an, annee: String(vue.bilan.periode.libelle),
         partager: function (e, fond) {
-          return partager(e, an, cle, fond).then(function (r) { etat.partages.push({ cle: e.cle, issue: r }); hote.dataset.partages = String(etat.partages.length); return r; });
+          return partager(e, an, cle, fond).then(function (r) { noterLePartage(etat, hote, e, r); return r; });
         },
+        porteur: function (b, libelle) { return porteurDePartage(b, libelle); },
+        motsVideo: MOTS_VIDEO,
         poserLeFond: posterLeFond,
         partagerVideo: function (e, blob) {
-          return partagerVideo(blob, an, cle, e).then(function (r) { etat.partages.push({ cle: e.cle, issue: r, video: true }); hote.dataset.partages = String(etat.partages.length); return r; });
+          return partagerVideo(blob, an, cle, e).then(function (r) { noterLePartage(etat, hote, e, r, true); return r; });
         },
-        surFermer: function (ailleurs) { etat.ferme = true; if (!ailleurs && vue.surFermer) vue.surFermer(); }
+        surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
       });
     };
     var en2D = function () {
@@ -1210,7 +1303,7 @@
     hote.hidden = false;
   }
 
-  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, ajuste: ajuste, annonce: annonce };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste, annonce: annonce };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

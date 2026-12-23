@@ -38,8 +38,8 @@ describe('fiche de sécurité (consigneDeSecurite)', () => {
     expect(c.source).toMatch(/pas une étude/);
     expect(Modele.consigneDeSecurite(index, 'squat_avant').cle).toBe(c.cle);
   });
-  test('rien hors barre, rien pour un mouvement sans source lue (couché), rien sans mouvement', () => {
-    ['squat_machine', 'developpe_couche', 'curl', 'sans_mouvement', 'inconnu'].forEach((s) => {
+  test('rien hors barre, rien pour un mouvement sans source lue, rien sans mouvement', () => {
+    ['squat_machine', 'curl', 'sans_mouvement', 'inconnu'].forEach((s) => {
       expect(Modele.consigneDeSecurite(index, s)).toBeNull();
     });
     expect(Modele.consigneDeSecurite(null, 'squat_barre')).toBeNull();

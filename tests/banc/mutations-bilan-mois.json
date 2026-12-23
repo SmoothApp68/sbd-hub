@@ -14,8 +14,8 @@
  {
   "nom": "mois-bascule-reps-sans-seconde-condition",
   "fichier": "v2/js/bilans.js",
-  "ancien": "sortie.reps.mode = sortie.reps.poidsDuCorps > sortie.reps.chargees ? 'reps' : 'tonnes';",
-  "nouveau": "sortie.reps.mode = sortie.reps.poidsDuCorps > 0 ? 'reps' : 'tonnes';",
+  "ancien": "if (enReps && reps.poidsDuCorps > reps.chargees) return enReps;",
+  "nouveau": "if (enReps && reps.poidsDuCorps > 0) return enReps;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-bilans-sans-assiduite.test.js",

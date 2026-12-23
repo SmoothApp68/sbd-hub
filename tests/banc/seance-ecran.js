@@ -15941,8 +15941,7 @@ const SETS_IMPORTES = [
     // ── G. LES RECORDS DU MOIS : « Tous les records du mois », dans la story, ouvre la liste ; chacun mène à sa séance.
     await page.evaluate(() => {
       const b = document.querySelector('#annee .s[data-cle="records"] [data-action="records"]');
-      const o = { bubbles: true, clientX: 10, clientY: 10 };
-      if (b) { b.dispatchEvent(new PointerEvent('pointerdown', o)); b.dispatchEvent(new PointerEvent('pointerup', o)); }
+      if (b) b.click();
     });
     await attendre(900);
     const rec = await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois')).map((x) => x.textContent));
@@ -19894,7 +19893,12 @@ const SETS_IMPORTES = [
     await aller('/a/jordan');
     await attendreQue(async () => (await compter('#social-ami .s-erreur')) > 0);
     ok('[social 107] H1 — hors réseau, les LECTURES restent en ligne : le profil dit qu’il faut le réseau pour le voir',
-      (await texte('#social-ami')) === 'Il faut le réseau pour voir ce profil.', await texte('#social-ami'));
+      (await texte('#social-ami .s-erreur')) === 'Il faut le réseau pour voir ce profil.' && (await compter('#social-ami .s-reessayer')) === 1, await texte('#social-ami'));
+    await aller('/jeu/fil');
+    await attendreQue(async () => (await compter('#social-fil .s-dernier-lu')) > 0);
+    ok('[social] 23/12 — DISCRIMINANT — hors réseau, le dernier fil lu reste à l’écran, avec la raison',
+      /^Pas de réseau : voici le dernier fil lu/.test(await texte('#social-fil .s-dernier-lu')) &&
+        (await compter('#social-fil .s-carte[data-session="' + LEA + '"]')) === 1, await texte('#social-fil'));
 
     // Les écritures coupées, les lectures rétablies : d'autres écrans s'ouvrent, les gestes attendent toujours.
     base.reseau = true; base.ecrituresSocialesCoupees = true;
@@ -32248,7 +32252,11 @@ const SETS_IMPORTES = [
     await ouvrirEdition(sidP);
     const depDev = await departGeste();
     await page.evaluate(() => document.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click());
+    const toucheDev = Date.now();
     await serieMontee(0, depDev, false);
+    // L'app ignore un second ✓ sur la même ligne dans les 500 ms (anti-rebond, `validerSerieSansRebond`). En Modification rien ne part au
+    // réseau (SEA-6) : `serieMontee` rend plus vite que ce délai, et le second toucher tombait dedans.
+    await jusqua(() => Date.now() - toucheDev > 520 * RALENTI, 3000, 'anti-rebondFP249');
     const depRev = await departGeste();
     await page.evaluate(() => document.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click());
     await serieMontee(0, depRev, true);

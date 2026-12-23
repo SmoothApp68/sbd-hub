@@ -26,6 +26,7 @@
 // sous l'environnement node.
 
 const Routines = require('../../v2/js/routines.js');
+const { baseDeRoutines, reporter } = require('./aide-base-routines.js');
 require('../../v2/js/semaine.js');
 const Modele = require('../../v2/js/modele.js');
 const Seance = require('../../v2/js/seance.js');
@@ -675,15 +676,10 @@ describe('⚠️ `routine_exercises.series` et `reps_visees` sont hors circuit',
 
   // ⚠️ ET LE PLAN NE LES INVENTE PAS NON PLUS : ce qu'il envoie pour un
   // exercice est exactement la liste blanche, plus les lignes programmées.
-  test('le plan d’écritures n’en porte aucune trace', () => {
-    const plan = Routines.planEcritures([], [{ id: 'e1', exercise_slug: 'dc',
-      series: [L({ type_serie: 'travail', reps: 5 })] }], 'r1', 'u1');
-    expect(plan.insertions[0].series).toBeUndefined();
-    expect(plan.insertions[0].reps_visees).toBeUndefined();
-    expect(plan.series).toEqual([{ id: 'e1', lignes: [{
-      routine_exercise_id: 'e1', user_id: 'u1', rang: 1, type_serie: 'travail',
-      reps_visees: 5, charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null
-    }] }]);
+  test('ce qui part n’en porte aucune trace', async () => {
+    const { ecrit } = await reporter([], [{ id: 'e1', exercise_slug: 'dc', series: [L({ type_serie: 'travail', reps: 5 })] }]);
+    expect('reps_visees' in ecrit[0]).toBe(false);
+    expect(ecrit[0].series).toEqual([{ type_serie: 'travail', reps_visees: 5, charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null }]);
   });
 
   // ⚠️ TROUVÉ PAR LA CAMPAGNE DE MUTATIONS (M6), pas par une relecture.
@@ -715,30 +711,16 @@ describe('⚠️ `routine_exercises.series` et `reps_visees` sont hors circuit',
       .toBe(true);
   });
 
-  // ⚠️ UNE DÉPENDANCE MANQUANTE CASSE BRUYAMMENT (même doctrine qu'au ch. 40).
-  //
-  // Les séries programmées visent leur exercice par clé étrangère : un exercice
-  // NEUF doit donc porter son identifiant avant d'être écrit. Sans fabricant,
-  // `enregistrer` lève plutôt que d'écrire un exercice sans sa structure — une
-  // routine à moitié enregistrée est pire qu'un enregistrement refusé. Et la
-  // levée est CIBLÉE : une routine dont tous les exercices ont déjà un id n'en
-  // a pas besoin, et ne doit pas être bloquée pour rien.
+  // ⚠️ UNE DÉPENDANCE MANQUANTE CASSE BRUYAMMENT (même doctrine qu'au ch. 40) : un exercice NEUF porte son identifiant avant d'être écrit (un
+  // réessai retrouve la ligne au lieu d'en faire une seconde). Une routine dont tout est déjà identifié n'en a pas besoin.
   test('sans fabricant d’identifiant, un exercice NEUF fait lever — pas écrire', async () => {
-    const ecrivain = {
-      creerRoutine: async () => ({ id: 'r1' }),
-      insererExercices: async () => { throw new Error('ne devrait pas être appelé'); }
-    };
+    const base = baseDeRoutines({ liste: [{ id: 'r1', nom: 'Push' }] });
     await expect(Routines.enregistrer(
-      { id: null, nom: 'Push', existantes: [], exercices: [{ exercise_slug: 'dc', series: [] }] },
-      ecrivain, { userId: 'u1' })).rejects.toThrow(/uuid/);
-    // Et un exercice qui porte DÉJÀ son identifiant passe sans fabricant.
+      { id: 'r1', nom: 'Push', existantes: [], exercices: [{ exercise_slug: 'dc', series: [] }] }, base.ecrivain, {})).rejects.toThrow(/uuid/);
+    expect(base.ecritures).toEqual([]);
     const r = await Routines.enregistrer(
       { id: 'r1', nom: 'Push', nomChange: false, existantes: [],
-        exercices: [{ id: 'e1', exercise_slug: 'dc', series: [L({ reps: 5 })] }] },
-      Object.assign({}, ecrivain, {
-        insererExercices: async (l) => l,
-        remplacerSeriesRoutine: async () => []
-      }), { userId: 'u1' });
+        exercices: [{ id: 'e1', exercise_slug: 'dc', series: [L({ reps: 5 })] }] }, base.ecrivain, {});
     expect(r.ok).toBe(true);
   });
 

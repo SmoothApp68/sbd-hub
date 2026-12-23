@@ -1,5 +1,7 @@
 # ECRAN-PROFIL-V1 — profil, connexion, onboarding
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-PROFIL-V1.md v2-atelier/specs/deltas/*.md`.
+
 Arrêté le 15 et 16 septembre 2026. Maquettes validées : `maquette-profil.html`,
 `maquette-connexion.html`.
 
@@ -486,14 +488,8 @@ reconnaît à l'écran tactile), dans un navigateur, **hors de l'app installée*
 | Encart de la connexion | non connectée | « Sur iPhone, installe TrainHub d'abord. » / « Puis ouvre-le depuis ton écran d'accueil et connecte-toi là. » ; **Comment faire** | tant qu'on n'est pas connectée ; pas de « Plus tard » |
 | Feuille « Comment faire » | à la demande | « Installer TrainHub sur ton iPhone » ; 1. Touche le bouton Partager, en bas de Safari. 2. Fais défiler et touche « Sur l'écran d'accueil ». 3. Touche « Ajouter », puis ouvre TrainHub depuis son icône et connecte-toi. ; « Dans Safari, l'iPhone efface les données d'un site qu'on n'ouvre pas pendant 7 jours. Installé, TrainHub garde tes séances. » ; **Fermer** | — |
 | Bandeau de Saisie | connectée, hors séance | « Tu utilises TrainHub dans Safari. » / « Installé, il garde tes séances : Safari efface un site qu'on n'ouvre pas pendant 7 jours. » ; **Plus tard** · **Comment faire** | « Plus tard » le cache **7 jours**, sur cet appareil |
-| Retour du lien de confirmation | après un lien réussi qui n'est pas une récupération | « C'est fait : ton adresse est confirmée. » / « Ouvre TrainHub depuis ton écran d'accueil et connecte-toi là. Pas encore installé ? Fais-le d'abord. » ; **Continuer ici** · **Comment installer** | une fois par lien |
 | Après le nouveau mot de passe (récupération) | le mot de passe changé par un lien | « Ton mot de passe est changé. » / « Ouvre TrainHub depuis ton écran d'accueil et connecte-toi avec le nouveau. » ; **Compris** | une fois |
 | Ligne du Profil, « L'app » | toujours, dans ces conditions | « Installer sur l'écran d'accueil » → la feuille | toujours |
-
-**Le retour de lien ne fait plus entrer en silence.** Sur iPhone hors de l'app, un lien de confirmation réussi
-s'arrête sur son écran : l'entrée attend « Continuer ici » (la personne décide ; l'app ne la déconnecte jamais de
-Safari). La récupération ne change pas : la feuille du mot de passe s'ouvre comme au §5.6, et la phrase vient après. *(16/11/2026 : la récupération se fait désormais par un CODE saisi dans l'app, qui n'a pas ce problème de Safari — §5.6 ; ce paragraphe ne vaut plus que pour les liens déjà envoyés, jusqu'à la PR de ménage.)*
-Partout ailleurs (Android, ordinateur, app installée), rien ne change.
 
 **Le risque connu demeure** : deux copies connectées (Safari et l'app). Une séance démarrée dans l'une refermerait
 celle de l'autre au premier envoi ; la règle des 45 minutes (ECRAN-SAISIE §7 duovicies.1 ter) protège une séance
@@ -670,27 +666,13 @@ qu'à poser le nouveau mot de passe. **Pas d'écran de plus pour une étape qu'u
 écran existant sait déjà faire.**
 
 **Précisé le 11/10/2026 (chantier 70).**
-- **Un retour de lien se lit avant tout routage.** Quand l'adresse d'ouverture porte un jeton d'authentification (un
-  lien de récupération ou de confirmation : `#access_token=…`, ou une erreur `#error=…`), le démarrage laisse le SDK
-  le lire **avant** de choisir un écran ou de réécrire l'adresse. Sans jeton, rien ne change : la sonde synchrone
-  décide seule, et le démarrage hors ligne reste immédiat (aucun appel réseau attendu).
-- **Arrivé par un lien de récupération** (l'événement `PASSWORD_RECOVERY` du SDK), l'app ouvre **d'elle-même** la
+- **Le code de récupération accepté** (l'événement `PASSWORD_RECOVERY` du SDK), l'app ouvre **d'elle-même** la
   feuille du mot de passe, titrée « Choisis ton nouveau mot de passe ». Validé : « Mot de passe changé. » en gris dans
   le profil. Fermée sans valider : rien de plus, la ligne reste dans le profil.
-- **Un lien expiré ou déjà servi** (`#error=…`, `otp_expired`) : l'écran de connexion dit « Ce lien a expiré ou a déjà
-  servi. Redemande-en un avec « Mot de passe oublié ? ». »
 - **L'inscription** dit toujours la même chose, que l'adresse ait déjà un compte ou non (ne jamais révéler qui est
   inscrit) : « Compte créé si l'adresse est nouvelle : confirme ton e-mail, puis connecte-toi. Si tu as déjà un compte
   avec cette adresse, aucun mail ne part : utilise « Mot de passe oublié ? ». » — suivi du bouton « Mot de passe
   oublié ? ».
-- **L'attente du lien est bornée, et elle se voit** (décision d'Aurélien, 11/10/2026). Dès que l'adresse porte un
-  retour de lien, un écran « Ouverture du lien… ». Sans réponse du SDK au bout de **5 s** : l'écran de connexion,
-  avec « Le lien n'a pas pu être vérifié. Réessaie, ou redemande-en un avec « Mot de passe oublié ? ». », et
-  l'adresse nettoyée. La même phrase quand le SDK répond sans session à un lien qui portait un jeton. Si le SDK
-  répond **après** le délai, l'app entre d'elle-même — et ouvre la feuille du mot de passe si c'était un lien de
-  récupération. Une session déjà enregistrée sur l'appareil n'est jamais quittée pour autant : on entre avec elle.
-  *Sur iPhone, hors de l'app installée, un lien de confirmation réussi s'arrête d'abord sur sa phrase, et la
-  récupération finit par la sienne (§3.5, 22/10/2026).*
 
 L'e-mail, lui, se **lit** et ne se change pas d'ici : le changer demande une
 confirmation sur les deux adresses, et c'est un geste à part entière.
@@ -719,14 +701,13 @@ séparé — §3.5). Supabase documente ce cas (« Email prefetching ») et reco
   utilise « Mot de passe oublié ? ». » ; « Mot de passe oublié ? » est un bouton de cet écran. Un code valide
   (`verifyOtp`, type `email`) ouvre la session (`SIGNED_IN`) : l'entrée normale ; le pseudo part déjà dans les données du
   compte, rien ne change.
-- **Transition.** La lecture des liens reste (`retourDeLien`, `PASSWORD_RECOVERY`, `lienTenu`, l'attente de 5 s) : les liens
-  déjà envoyés marchent encore 24 h ; `emailRedirectTo` et `redirectTo` restent passés (inoffensifs).
-  **Dette : « PR de ménage après la bascule des modèles d'e-mail »** — retirer alors la lecture des liens, les deux phrases
-  de lien expiré et la ligne iPhone de §3.5 qui parle de la récupération par lien.
-- **Ordre de mise en service.** 1. L'app d'abord (cette PR fusionnée et déployée). 2. Ensuite seulement, dans Supabase
-  (par Aurélien) : les modèles « Confirm signup » et « Reset password » portent `{{ .Token }}` à la place du lien
-  (`{{ .ConfirmationURL }}`). Tant que les modèles envoient un lien, le mail n'a pas de code : l'écran du code est
-  visible mais personne n'a de code à y mettre. Inverser l'ordre priverait les gens de tout moyen d'entrer.
+- **Un lien n'ouvre jamais de session** (23/12/2026, relecture complète, CPT-7 ; la « PR de ménage » prévue ici est faite). Le SDK
+  adoptait la session que porte l'adresse : un lien forgé avec les jetons d'un autre compte (`#access_token=…`) faisait changer de
+  compte sans rien demander. Les e-mails portent un code depuis le 16/11/2026 (inscription et réinitialisation vérifiées dans les
+  journaux le 23/12/2026) : `detectSessionInUrl: false` (`client.js`), plus d'écran « Ouverture du lien… », plus de phrase de lien
+  expiré, plus de « Continuer ici » sur iPhone. Un vieux lien ouvre l'app telle qu'elle est (connectée ou non) et son fragment est
+  retiré de l'adresse. **Conséquence** : ne jamais remettre `{{ .ConfirmationURL }}` dans un modèle d'e-mail Supabase, il ne
+  connecterait personne. Tests : `tests/unit/v2-retour-de-lien.test.js`, banc `profil-creation` (2, [E70 b], [E70 c]).
 
 ### 5.7 Trois feuilles pour quinze champs
 
@@ -807,6 +788,9 @@ L'écran « Poids de corps » devient « Carnet corporel » (Progression › Poi
 
 ### Delta du 17/12/2026 — widget d'écran d'accueil (décision d'Aurélien : un widget connecté à sa vraie séance, automatique)
 Un widget (l'appli Claude, ou plus tard l'emballage Android) n'a ni cookie ni clé de l'app : il lit **un aperçu**, par **un lien secret révocable**. Table `widget_apercu` (migration `widget-apercu`, RLS propriétaire) : `user_id`, `jeton_hash` (le SHA-256 hexadécimal du lien — le jeton n'est JAMAIS stocké), `payload` (jsonb ≤ 8000 caractères), `maj` ; fonction `widget_lire(p_jeton)`, appelable en anon, qui rend NULL pour un jeton inconnu. **Un seul coach** : l'app écrit l'aperçu, la base et le pont ne calculent rien. L'aperçu est le plan de `planDeSeance` sur la séance d'aujourd'hui (`laSeanceDAujourdhui`, la MÊME que la carte « Prochaine séance »), calculé dans l'état isolé du rejeu (`avecEtatDeRejeu` : aucune écriture, la séance vivante ne bouge pas) ; `Plan.lignesARetirer` retire les lignes qu'une semaine allégée retire à l'ouverture. `v2/js/widget.js` (`THWidget`, pur) : le jeton (32 octets, base64url), l'empreinte, le lien, l'âge (6 h) et `apercu` (`{ routine, nbExercices, premier: { nom, charge_kg, reps, series }, exercices: [{ nom, resume }], semaine: { faits: [dates], prevus: [jours] } }`). **Rien en dur** : le résumé d'un exercice suit sa mesure (« 130 kg × 4 · 3 séries » pour une barre, « 12 reps · 2 séries » pour des pompes, « 1 série » pour un gainage ou une sortie : aucun chiffre inventé, jamais « 0 kg ») par `Modele.formatMesure` ; les jours par `Modele.JOURS_DEPUIS_LUNDI` ; la semaine est un fait (« faits », « prévus »), jamais un compte d'absences. **Quand** : à « Terminer » une séance (`apresEcritureDeSeance`) et à l'ouverture de l'app si l'aperçu a plus de 6 h ; **sans lien créé, rien n'est écrit** (un `update`, jamais un `insert`). **Profil › Mon compte › Mes données › « Widget d'accueil »** : « Créer mon lien » (le lien s'affiche UNE fois, « Copier le lien » ; il ne survit pas à la feuille), « Changer le lien » (remplace la ligne : l'ancien ne marche plus), « Retirer » (supprime la ligne). **Le pont** : Cloudflare Pages Function `functions/api/widget.js` (à la RACINE du dépôt : Pages y cherche `functions/`, et `v2/`, dossier publié, n'accepte que l'app), `GET /api/widget?j=<jeton>` → `rpc/widget_lire` avec la clé publique (variables `SUPABASE_URL` et `SUPABASE_CLE_PUBLIQUE`, à défaut les valeurs publiques de `config.js`, gardées identiques par un test), `Cache-Control: no-store`, 404 si NULL ou jeton mal formé, 502 si la base ne répond pas, aucun journal du jeton. Test : `tests/unit/v2-widget.test.js`.
+
+### Delta du 23/12/2026 — le widget natif Android (maquette validée par Aurélien le 17/12)
+L'app Android (enveloppe 3, version 1.2.0) porte le widget. **La feuille « Widget d'accueil »**, dans l'app Android : « Relier le widget », puis « Mettre sur l'écran d'accueil » (un vrai lien `intent:`, ouvert par le toucher ; le lien secret ne s'affiche pas) ; « Relier à nouveau », « Retirer ». Ailleurs, la feuille d'avant. **L'aperçu gagne** : `premier.slug`, `equipement`, `dit` (« 130 kg × 4 », nul si la charge n'est pas connue ou ne se suit pas) et `seriesDites` ; `suite` = `[{ le: 'AAAA-MM-JJ', routine, nbExercices, premier, exercices }]`, un élément par jour, jusqu'au lundi qui vient, où la séance change (une semaine décalée place ses routines par jour ; une entrée sans `routine` : rien à proposer). Trop long, les listes des jours lointains se raccourcissent d'abord (`Widget.ajuster`). **APP4-5** : des routines pas encore lues ne sont pas « aucune routine » : on les lit, et si elles restent inconnues, rien ne s'écrit. **Le widget** dit « Mercredi · Jambes » quand la séance est prévue aujourd'hui et pas faite, « Prochaine séance · Jambes » sinon ; « N séances cette semaine » seulement si N > 0 ; jamais un compte de ce qui manque. Sans réseau, il garde la dernière lecture et dit son heure après une heure. Tests : `tests/unit/v2-widget.test.js`, `android/app/src/test/java/app/trainbase/ApercuTest.java`.
 ### Delta du 17/12/2026 — carnet corporel, étape 3 : les photos (sur le téléphone seulement)
 
 Décision d'Aurélien : les photos de progression ne quittent jamais le téléphone (aucune colonne, aucune requête, aucun partage). `v2/js/photos.js` (`THPhotos`) : trois poses (face, profil, dos), un jour (pas dans le futur), réduction par un canevas à 1080 px de grand côté en JPEG 0,85 — le ré-encodage retire toute métadonnée (position, appareil), l'orientation est appliquée avant (`imageOrientation: 'from-image'`). Stockage : une base IndexedDB PAR COMPTE (`trainhub-photos-<id>`), à part de celle de l'app : ni la synchronisation, ni le changement de compte, ni « Garder sur ce téléphone et quitter » ne la touchent ; « Tout effacer » en quittant la supprime. Onglet « Photos » du carnet : grille, « + Photo » (feuille : aperçu, date, pose), toucher une photo la montre à côté de la précédente de la même pose ; « Supprimer » demande un second toucher (la photo n'existe nulle part ailleurs). Le coach n'en dit rien. Écarté pour cette PR : la superposition par transparence (côte à côte d'abord), la sauvegarde/export des photos (changer de téléphone les perd : à dire à la personne, à décider). Test : `tests/unit/v2-carnet-photos.test.js`. Au passage : le texte d'une courbe de mensurations à un seul point dit « mesure », plus « pesée ».
@@ -859,3 +843,12 @@ Aucune colonne, aucune écriture, aucune règle du coach, aucun nouvel écran.
 ## Delta du 23/12/2026 — « Ma salle » : les haltères reviennent
 
 Décision d'Aurélien (maquette « Les haltères de ta salle » v1). La feuille « Ma salle » (Profil › ⚙ › Moi) porte de nouveau une carte « Les haltères de ta salle », EN TÊTE de la feuille (avant « Mes disques ») : des modèles de départ (salle de quartier, grande salle, chez moi : « des valeurs de départ, pas celles de ta salle : corrige-les »), « Je ne sais pas », une carte par plage (« de … à … kg, de … en … », deux compteurs), « ＋ Ajouter une plage » (3 au plus), puis l'aperçu (l'haltère et sa paire en petit). Facultatif ; rien ne s'écrit avant « Valider » ; « Effacer » vide toute la salle comme avant. Les barres fixes ne reviennent pas (163 tient pour elles). Voir MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ».
+
+## Delta du 23/12/2026 — l'import, les bornes et deux appareils (relecture complète)
+
+- **Import Hevy** (§2.4 quater) : la charge et la distance se lisent dans l'unité du compte (`weight_kg` ou `weight_lbs`, `distance_km` ou `distance_miles`). Une note d'exercice peut tenir sur plusieurs lignes ; jamais refermée, le texte est refusé. La même séance lue deux fois n'est comptée qu'une fois (« En double… »).
+- **Une valeur que la base refuserait** (durée de 24 h ou plus, distance de plus de 1 000 km : `Modele.refuseeParLaBase`) ne part pas, le reste de la série oui ; l'aperçu le dit. Une vraie sortie de 12 h garde sa durée.
+- **La fin d'un import dit ce qui s'est passé** : réseau coupé (combien restent, relancer ne double rien) ou séance refusée ; un refus n'arrête plus les séances suivantes. `rendreImportEcran` OUVRE l'écran (un toucher), `rafraichirImport` le redessine sans jamais ramener personne.
+- **Une colonne rangée par clé** (`Profil.COLONNES_PAR_CLE` : notes, réglages d'exercice, marches, cartes de la semaine) ne remplace jamais l'objet de la base : l'attente garde l'objet d'avant (`_avant`), l'envoi relit la ligne et n'y pose que ce qui a changé ici (`Profil.fusionnerParCle`). Une réponse datée se prend entière. Toute nouvelle colonne de ce genre s'inscrit dans cette liste.
+- **Une mesure du corps** ne se date pas avant 1990 (`Poids.MESURES_DEPUIS`) ; la masse grasse se compare une fois arrondie.
+- Tests : `tests/unit/v2-import-et-reglages.test.js`, `v2-profil-sans-ecrasement.test.js`.

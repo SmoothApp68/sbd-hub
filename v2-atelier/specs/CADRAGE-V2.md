@@ -1,5 +1,7 @@
 # Cadrage TrainHub v2 — décisions fondatrices
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l CADRAGE-V2.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 23 août 2026
 **Statut :** validé par Aurélien en session vocale.
 **Portée :** ce document prime sur les autres en cas de contradiction. Il fixe *pour qui* on construit et *ce que le système a le droit d'affirmer*. Les autres documents fixent *les bornes chiffrées*.

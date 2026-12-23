@@ -19,11 +19,11 @@ describe('à froid, sans réseau, AVEC la copie du téléphone', () => {
       routinesDuTelephone: false, verificationSeance: null,
       routinesPretes: () => true, relireLaSeanceAvecLesRoutines: () => {},
       normaliserRoutine: (r) => r, texteErreur: (e) => String(e.message || e), console: { warn: () => {} },
-      Promise, Date, racine: window, DELAI_ROUTINES_MS: 40, vues: { routine: { hidden: true } },
+      Promise, Date, attente: [], racine: window, DELAI_ROUTINES_MS: 40, vues: { routine: { hidden: true } },
       Donnees: { mesRoutines: reseau },
       Cache: { lireTout: async (m) => (m === 'routines' ? gardees.slice() : []), remplacerTout: async (m, l) => { gardees.length = 0; l.forEach((x) => gardees.push(x)); } }
     };
-    const f = bac(vrais, ['chargerRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil']);
+    const f = bac(vrais, ['chargerRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
     return { f, vrais };
   }
   test('le réseau échoue : les routines viennent du téléphone, l’état est « ok », « Démarrer » existe', async () => {
@@ -56,13 +56,13 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
     const vrais = Object.assign({
       routines: [], etatRoutines: { code: 'jamais', message: '' }, generationRoutines: 0, derniereLectureRoutines: 0,
       routinesDuTelephone: false, verificationSeance: null, seance: null, duplication: null, renommage: null,
-      vues: { routine: { hidden: true } }, ecranCourant: 'saisie', Promise, Date, JSON, racine: window, DELAI_ROUTINES_MS: 40,
+      vues: { routine: { hidden: true } }, ecranCourant: 'saisie', Promise, Date, attente: [], JSON, racine: window, DELAI_ROUTINES_MS: 40,
       rendreSaisie: () => {}, routinesPretes: () => true, relireLaSeanceAvecLesRoutines: () => {},
       normaliserRoutine: (r) => r, texteErreur: (e) => String(e.message || e), console: { warn: () => {} },
       Donnees: { mesRoutines: reseau },
       Cache: { lireTout: async (m) => (m === 'routines' ? gardees.slice() : []), remplacerTout: async (m, l) => { gardees.length = 0; l.forEach((x) => gardees.push(x)); } }
     }, extra || {});
-    const f = bac(vrais, ['chargerRoutines', 'appliquerRoutinesLues', 'relectureRoutinesPermise', 'signatureDesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil']);
+    const f = bac(vrais, ['chargerRoutines', 'appliquerRoutinesLues', 'relectureRoutinesPermise', 'signatureDesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
     return { f, vrais };
   }
   const attendre = (ms) => new Promise((r) => setTimeout(r, ms));

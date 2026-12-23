@@ -71,6 +71,12 @@ describe('lot 3 — la salle que « Terminer » écrira', () => {
   test('la borne de 60 caractères reste celle de la colonne', () => {
     expect(Seance.salleDeFin(base, 'x'.repeat(80), false)).toHaveLength(Seance.SALLE_MAX);
   });
+  test('SEC-7 — le titre, lu par les autres, a la même borne à la saisie et à l’envoi (import compris)', () => {
+    const long = Seance.decrire(base, { titre: 'x'.repeat(5000) });
+    expect(long.titre).toHaveLength(Seance.TITRE_MAX);
+    expect(Seance.ligneSession(Object.assign({}, base, { titre: 'x'.repeat(5000) })).titre).toHaveLength(Seance.TITRE_MAX);
+    expect(Seance.ligneSession(Object.assign({}, base, { titre: 'Haut A' })).titre).toBe('Haut A');
+  });
 });
 
 describe('19/12 — les champs de la page de fin : tout se voit, sans « Modifier »', () => {

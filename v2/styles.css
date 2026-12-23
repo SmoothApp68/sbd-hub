@@ -595,8 +595,8 @@ button{font-family:inherit;cursor:pointer}
    minutes où l'on a justement le temps de s'en servir.
    `--h-onglets` et `--h-repos` sont posées par `mesurerBarres()` (app.js). Les
    valeurs de repli ne servent qu'avant la première mesure. */
-.tel{padding-bottom:calc(var(--h-onglets, 68px) + var(--e6) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px)
-  + max(0px, env(safe-area-inset-bottom,0px) - var(--h-onglets, 68px) - var(--h-repos, 0px) - var(--h-pied, 0px) - var(--h-toast, 0px)))}
+.tel{padding-bottom:calc(var(--h-onglets, 68px) + var(--e6) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px) + var(--h-maj, 0px)
+  + max(0px, env(safe-area-inset-bottom,0px) - var(--h-onglets, 68px) - var(--h-repos, 0px) - var(--h-pied, 0px) - var(--h-toast, 0px) - var(--h-maj, 0px)))}
 /* LA ZONE DU GESTE D'ACCUEIL (iPhone). Les barres fixes s'empilent : onglets, repos, pied, message. Chacune connaît ce qu'il y a
    sous elle (`--sous-moi`) et ajoute à son bas la part de la zone que rien ne couvre encore : zéro au-dessus des onglets,
    toute la zone pour la plus basse quand ils sont cachés (la séance). Une seule règle, aucune barre à part. */
@@ -2959,9 +2959,10 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .s-creer-guilde .s-blason{display:block;margin:10px auto}
 .s-quitter-guilde{margin-top:var(--e3)}
 
-/* 88 — « Une nouvelle version est prête. » Discret, en bas, au-dessus des onglets. */
+/* 88 — « Une nouvelle version est prête. » Discret, en bas : il se pose au-dessus de TOUTES les autres barres fixes (onglets, repos, pied de
+   « Ranger », toast), et la réserve du bas le compte (`--h-maj`). Il recouvrait « Enregistrer » dans « Ranger ». */
 .bandeau-maj{position:fixed;left:0;right:0;z-index:52;max-width:var(--largeur-app);margin:0 auto;
-  --sous-moi:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + 8px);
+  --sous-moi:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px));
   display:flex;align-items:center;justify-content:space-between;gap:var(--e2);
   background:var(--panneau);border-top:1px solid var(--trait);color:var(--texte);
   font-size:14px;padding:var(--e2) var(--e3) calc(var(--e2) + var(--bas-libre, 0px))}

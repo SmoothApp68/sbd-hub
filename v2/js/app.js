@@ -7644,7 +7644,7 @@
   // On MESURE les deux barres et on réserve exactement ce qu'elles occupent.
   // Une hauteur mesurée suit tout : l'encoche, le repli des commandes à 360 px,
   // une barre qu'on rendrait plus haute demain.
-  var barresMesurees = { onglets: null, repos: null, pied: null, toast: null, seance: null };
+  var barresMesurees = { onglets: null, repos: null, pied: null, toast: null, maj: null, seance: null };
 
   function mesurerBarres() {
     var style = doc.documentElement.style;
@@ -7675,6 +7675,8 @@
     var hToast = (toast && !toast.hidden) ? Math.ceil(toast.getBoundingClientRect().height) : 0;
     var toastR = $('toast-recap');
     if (toastR && !toastR.hidden) hToast += Math.ceil(toastR.getBoundingClientRect().height);   // lot 3 — « Voir le récap »
+    var maj = $('bandeau-maj');
+    var hMaj = (maj && !maj.hidden) ? Math.ceil(maj.getBoundingClientRect().height) : 0;
     // 62 — la barre de séance, collée EN HAUT. Elle ne couvre rien tant qu'elle est
     // dans le flux, mais un champ qui prend le focus ou un bloc amené en vue peut
     // glisser SOUS elle : `scroll-padding-top` (styles.css) se règle sur cette hauteur.
@@ -7699,6 +7701,10 @@
     if (hToast !== barresMesurees.toast) {
       barresMesurees.toast = hToast;
       style.setProperty('--h-toast', hToast + 'px');
+    }
+    if (hMaj !== barresMesurees.maj) {
+      barresMesurees.maj = hMaj;
+      style.setProperty('--h-maj', hMaj + 'px');
     }
     if (hBarreS !== barresMesurees.seance) {
       barresMesurees.seance = hBarreS;
@@ -20605,6 +20611,7 @@
     var el = $('bandeau-maj');
     if (!el) return;
     el.hidden = !(majPrete && (!seanceEnCours() || ecranCourant === 'liste'));
+    mesurerBarres();
   }
 
 

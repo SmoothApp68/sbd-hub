@@ -3593,14 +3593,14 @@
   //     la décision. `brancherGlissement` doit trancher une direction parce que
   //     sa surface de départ est toute la ligne ; ici la surface répond déjà.
   //
-  // ⚠️ ON DÉPLACE LE NŒUD, ON NE REPEINT PAS. Repeindre à chaque permutation
-  // perdrait la capture du pointeur — le doigt lâcherait le bloc en cours de
-  // route. `insertBefore` garde le même élément, donc la même capture.
+  // ⚠️ ON DÉPLACE LE NŒUD, ON NE REPEINT PAS, et on suit le doigt depuis le DOCUMENT. `insertBefore` sort la rangée du document un
+  // instant : le navigateur lui retire alors toute capture du pointeur. Écouté sur la liste, un relâcher au-dessus d'une barre fixe (le pied
+  // « Enregistrer », le bandeau de mise à jour) n'arrivait jamais : l'écran montrait un ordre, « Enregistrer » en écrivait un autre.
   var BORD_AUTO = 64;    // px depuis le bord où le défilement s'entraîne
   var PAS_AUTO = 10;     // px par battement
 
   function brancherReorganisation(conteneur, vue) {
-    var pris = null, depart = 0, decal = 0, minuteur = null, dernierY = 0;
+    var pris = null, doigt = null, depart = 0, decal = 0, minuteur = null, dernierY = 0;
 
     function rangees() {
       return Array.prototype.filter.call(conteneur.children, function (n) {
@@ -3677,8 +3677,20 @@
       rattraper();
     }
 
-    function relacher() {
-      if (pris === null) return;
+    function suivre(e) {
+      if (pris === null || e.pointerId !== doigt) return;
+      e.preventDefault();
+      dernierY = e.clientY;
+      decal = e.clientY - depart;
+      poser();
+      rattraper();
+    }
+
+    function relacher(e) {
+      if (pris === null || e.pointerId !== doigt) return;
+      doc.removeEventListener('pointermove', suivre);
+      doc.removeEventListener('pointerup', relacher);
+      doc.removeEventListener('pointercancel', relacher);
       if (minuteur) { clearInterval(minuteur); minuteur = null; }
       pris.classList.remove('pris');
       pris.style.transform = '';
@@ -3687,29 +3699,20 @@
     }
 
     conteneur.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (pris !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
       var p = e.target.closest && e.target.closest('.poignee');
       if (!p || !conteneur.contains(p)) return;
       var r = p.closest('[data-cle]');
       if (!r || r.parentNode !== conteneur) return;
-      pris = r; depart = e.clientY; dernierY = e.clientY; decal = 0;
+      pris = r; doigt = e.pointerId; depart = e.clientY; dernierY = e.clientY; decal = 0;
       pris.classList.add('pris');
-      try { pris.setPointerCapture(e.pointerId); } catch (x) { /* souris de banc */ }
+      doc.addEventListener('pointermove', suivre);
+      doc.addEventListener('pointerup', relacher);
+      doc.addEventListener('pointercancel', relacher);
       e.preventDefault();
       minuteur = setInterval(battre, 16);
     });
 
-    conteneur.addEventListener('pointermove', function (e) {
-      if (pris === null) return;
-      e.preventDefault();
-      dernierY = e.clientY;
-      decal = e.clientY - depart;
-      poser();
-      rattraper();
-    });
-
-    conteneur.addEventListener('pointerup', relacher);
-    conteneur.addEventListener('pointercancel', relacher);
     return { ordre: ordre };
   }
 

@@ -7,11 +7,11 @@ prenaient les trois premières médailles : la presse pouvait s'y lire deux fois
 
 **La règle.** La liste courte montre une ligne par exercice.
 
-- L'ordre : la meilleure médaille de l'exercice dans le mois (or, argent, bronze), comme avant.
+- L'ordre : celui des séances (il n'y a plus de niveau de médaille, delta `2026-12-23-une-seule-medaille.md`) ; le type se lit à côté du nom.
 - La série montrée : sa meilleure série médaillée du mois. La plus lourde, puis le plus de reps, puis la plus longue, puis la plus loin.
-- Le total et les trois niveaux comptent toujours toutes les médailles ; « Tous les records du mois » les liste toutes, chacune avec sa date.
+- Le total compte toujours toutes les médailles ; « Tous les records du mois » les liste toutes, chacune avec sa date.
 
-UNE source : `faits.medaillesParNiveau(…).parExercice`, lue par l'écran et par la plaque (`annee.js`, `ecransDuMois`). L'année n'est pas concernée :
+UNE source : `faits.medaillesDeLaListe(…).parExercice`, lue par l'écran et par la plaque (`annee.js`, `ecransDuMois`). L'année n'est pas concernée :
 `medaillesDeLAnnee` écartait déjà un exercice déjà pris.
 
 Test : `tests/unit/v2-records-du-mois-une-ligne.test.js`.

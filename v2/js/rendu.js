@@ -119,7 +119,7 @@
   // `rendreBloc` pour son historique sans s'y rappeler elle-même.
   // 131 (écran 4) — `ajout` (facultatif) : pour une série, `{ texte, sur }` (« Ajouter le D+ ») ou `null` ; l'app
   // le décide, le rendu le pose sous la valeur.
-  // Carnet (11/12/2026, écran 6) — `seriesRecord` : `{ id: true }`, les séries médaillées au journal (`faits.detailDeLaSeance`) ; leur ligne porte « RECORD ».
+  // Carnet (11/12/2026, écran 6) — `seriesRecord` : `{ id: types }`, les séries médaillées (`faits.detailDeLaSeance`) ; leur ligne porte le nom du record.
   function rendreBloc(bloc, surExercice, ajout, seriesRecord) {
     var section = el('section', 'bloc' + (bloc.superset ? ' superset' : ''));
 
@@ -177,7 +177,7 @@
       if (s.motEchec) mesure.appendChild(el('span', 'etq' + (s.estTravail ? ' fond' : ''), s.motEchec));
       // 196 — rest-pause : les reps de la série et de ses mini-séries, cumulées, dites à part.
       if (s.repsCumulees) mesure.appendChild(el('span', 'etq', s.repsCumulees + ' reps avec les mini-séries'));
-      if (seriesRecord && s.id && seriesRecord[s.id]) mesure.appendChild(el('span', 'etq etq-record', 'RECORD'));
+      if (seriesRecord && s.id && seriesRecord[s.id]) mesure.appendChild(el('span', 'etq etq-record', seriesRecord[s.id]));
       ligne.appendChild(mesure);
       section.appendChild(ligne);
     });
@@ -492,7 +492,7 @@
         M().chargeFois(t.lourde.charge, t.lourde.reps));
     }
     carte.appendChild(fiche);
-    if (t.ancienOr) carte.appendChild(el('p', 'exo-ancien-or', t.ancienOr));
+    if (t.ancienRecord) carte.appendChild(el('p', 'exo-ancien-record', t.ancienRecord));
 
     var lignes = (t.tableau || []).filter(function (l) { return l.valeurs[0]; });
     if (lignes.length) {
@@ -2059,15 +2059,14 @@
       c.appendChild(el('p', 'cfb-paris', 'Aucun record pendant ce bloc.'));
       return c;
     }
-    var bouts = [];
-    [['or', 'or'], ['argent', 'argent'], ['bronze', 'bronze']].forEach(function (n) { if (m[n[0]]) bouts.push(m[n[0]] + ' ' + n[1]); });
-    c.appendChild(el('p', 'cfb-paris', pluriel(m.total, 'médaille') + ' : ' + bouts.join(', ') + '.'));
+    c.appendChild(el('p', 'cfb-paris', pluriel(m.total, 'médaille') + '.'));
     var liste = el('div', 'cfb-bilan');
     m.liste.slice(0, RECORDS_MONTRES_DU_BLOC).forEach(function (r) {
       var rg = el('div', 'cfb-ligne');
       var gauche = el('span', 'cfb-nom');
-      gauche.appendChild(pastilleMedaille(r.niveau));
+      gauche.appendChild(pastilleMedaille());
       gauche.appendChild(doc.createTextNode(' ' + r.texte));
+      gauche.appendChild(typesDeMedaille(r.types));
       rg.appendChild(gauche);
       rg.appendChild(el('span', 'cfb-valeur num', r.date));
       liste.appendChild(rg);
@@ -2149,6 +2148,7 @@
         ligneR.appendChild(el('b', 'rec-mesure', v.dernier.mesure));
       } else ligneR.appendChild(doc.createTextNode(v.dernier.texte));
       ligneR.appendChild(doc.createTextNode(', le ' + v.dernier.date + (/\.$/.test(v.dernier.date) ? '' : '.')));
+      ligneR.appendChild(typesDeMedaille(v.dernier.types));
     } else ligneR.appendChild(doc.createTextNode('Aucun record pour l\u2019instant.'));
     bloc.appendChild(ligneR);
     if (v.surChoix) bloc.addEventListener('click', v.surChoix);
@@ -2956,43 +2956,18 @@
       cible.appendChild(el('p', 'vide', vue.vide || 'Aucun record.'));
       return;
     }
-    // Le total, puis les trois niveaux EN UNE RANGÉE (or, argent, bronze) ; un toucher ouvre la liste du niveau, le bronze est replié.
-    // Les listes viennent de `vue.records` (`faits.recordsDuMois`), rangées ici par `niveau` : rien n'est recompté.
-    var NOMS = { or: 'or', argent: 'argent', bronze: 'bronze' };
-    var par = { or: [], argent: [], bronze: [] };
-    vue.records.forEach(function (x) { (par[x.niveau] || par.or).push(x); });
+    // Le total, puis une seule liste, dans l'ordre reçu (`faits.recordsDuMois`) : rien n'est recompté.
     cible.appendChild(el('p', 'medailles-total', vue.records.length + (vue.records.length > 1 ? ' médailles' : ' médaille')));
-    var rangee = el('div', 'medailles-niveaux');
-    var listes = el('div', 'medailles-listes');
-    ['or', 'argent', 'bronze'].forEach(function (n) {
-      var liste = par[n];
-      var ouvert = n !== 'bronze' && liste.length > 0;   // rien à montrer : ni ouvert, ni touchable
-      var b = el('button', 'medailles-niveau ' + n);
-      b.type = 'button';
-      b.appendChild(pastilleMedaille(n));
-      b.appendChild(el('b', null, String(liste.length)));
-      b.appendChild(el('span', null, NOMS[n]));
-      b.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-      b.disabled = !liste.length;
-      rangee.appendChild(b);
-      var c = carteMois(null);
-      c.classList.add('medailles-liste', n);
-      liste.forEach(function (x) {
-        var droite = el('span', 'gris', x.date);
-        var l = ligneMois(x.texte, droite, 'lien');
-        l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-        c.appendChild(l);
-      });
-      c.hidden = !ouvert;
-      b.addEventListener('click', function () {
-        var ouvre = c.hidden;
-        c.hidden = !ouvre;
-        b.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
-      });
-      listes.appendChild(c);
+    var c = carteMois(null);
+    c.classList.add('medailles-liste');
+    vue.records.forEach(function (x) {
+      var quoi = el('span', null, x.texte);
+      quoi.appendChild(typesDeMedaille(x.types));
+      var l = ligneMois(quoi, el('span', 'gris', x.date), 'lien');
+      l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
+      c.appendChild(l);
     });
-    cible.appendChild(rangee);
-    cible.appendChild(listes);
+    cible.appendChild(c);
   }
 
   // ── Sélecteur de période, en pastilles ──────────────────────────────────
@@ -4347,14 +4322,6 @@
           hote.appendChild(ligneEnPlus(s, nom, vue));
         });
       }
-      // MOTEUR §9.23 (55-1) — LA MÉDAILLE, SOUS LA RANGÉE de la série qui bat
-      // un record. Une sœur de la ligne, comme la réaction (qui reste
-      // au-dessus de la ligne suivante : elle parle de la suite, la médaille
-      // de cette série). Lue sur l'app, jamais calculée ici.
-      var med = !vue.programme && typeof vue.medaille === 'function' ? vue.medaille(s._iExo, s._iSerie) : null;
-      // 200-8 — UNE SEULE CARTE à la fois sous la série : la question de réserve d'abord ; la médaille passe au récap de fin de séance
-      // (`rendreRecap`, « Les records du jour »), où elle reste dite. `med` n'est plus posé ici.
-      void med;
       // 154 (MOTEUR §9.26) — L'EFFORT VISÉ : sous la dernière série de travail, les puces « Il t'en restait combien ? » ;
       // une fois la réponse donnée, la phrase du coach. Lu sur le plan (`vue.effortVise`), jamais décidé ici.
       var ef = !vue.programme && typeof vue.effortVise === 'function' ? vue.effortVise(s._iExo, s._iSerie) : null;
@@ -5117,13 +5084,14 @@
 
   // MOTEUR §9.23 (55-1) — la médaille : le rond, le gras, le gris (maquette
   // « La médaille »). Le texte vient de `phraseDeRecord`.
-  // Le disque dit son niveau (`or` par défaut, `argent`, `bronze`) : la classe donne la couleur, jamais le texte seul (le disque est
-  // décoratif, `aria-hidden` ; le niveau se LIT dans la rangée de chiffres et dans la liste).
-  function pastilleMedaille(niveau) {
-    var m = el('span', 'medaille' + (niveau === 'argent' || niveau === 'bronze' ? ' ' + niveau : ''));
+  // Un seul disque (23/12/2026), décoratif (`aria-hidden`) : la phrase dit le record.
+  function pastilleMedaille() {
+    var m = el('span', 'medaille');
     m.setAttribute('aria-hidden', 'true');
     return m;
   }
+  // Le nom de ce qui a été battu, à côté de chaque médaille : « Force estimée · Meilleure série » (`Modele.nomsDesTypes`, reçu tout fait).
+  function typesDeMedaille(texte) { return el('span', 'medaille-types', texte); }
   // 185 — LA QUESTION SOUS LA SÉRIE (maquette-saisie-vraisemblance-v1) : le texte de la règle, ses boutons (44 px au moins, le
   // principal en ambre), jamais une fenêtre. `qs` : `{ texte, genre, mode, refus, boutons: [{ texte, principal }] }`.
   function questionDeSaisie(qs, iExo, iSerie, surBouton) {
@@ -8744,19 +8712,31 @@
       });
     }
 
-    // Les records du jour (or) : une ligne par série médaillée, la phrase de la médaille.
+    // Les records du jour : une ligne par série médaillée, la phrase de la médaille.
     if (r.records && r.records.length) {
-      groupe(r.records.length + (r.records.length > 1 ? ' records' : ' record'), 'or');
+      groupe(r.records.length + (r.records.length > 1 ? ' records' : ' record'), 'record');
       r.records.forEach(function (x) {
-        var rec = el('div', 'recap-rec ' + (x.niveau || 'or'));
+        var rec = el('div', 'recap-rec');
         var l1 = el('div', 'l1');
-        l1.appendChild(pastilleMedaille(x.niveau));
+        l1.appendChild(pastilleMedaille());
         l1.appendChild(doc.createTextNode(x.nom + ' : ' + x.mesure));
         rec.appendChild(l1);
+        rec.appendChild(typesDeMedaille(x.types));
         var p = x.phrase || [];
         var texte = [p[0], p[1]].filter(Boolean).join(' ');
         if (texte) rec.appendChild(el('div', 'l2', texte));
         cible.appendChild(rec);
+      });
+    }
+
+    // Ce qui a dépassé la fois d'avant sans être un record de toujours (`faits.mieuxDuJour`) : une phrase, sans médaille, jamais comptée.
+    if (r.mieux && r.mieux.length) {
+      groupe('Aussi aujourd\u2019hui');
+      r.mieux.forEach(function (x) {
+        var li = el('div', 'recap-rec recap-mieux');
+        li.appendChild(el('div', 'l1', x.nom + ' : ' + x.mesure));
+        li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
+        cible.appendChild(li);
       });
     }
 
@@ -12973,7 +12953,7 @@
         c.medailles.forEach(function (m) {
           var l = el('div', 's-med');
           l.appendChild(el('i'));
-          l.appendChild(doc.createTextNode(m.nom + (m.mesure ? ' · ' + m.mesure : '')));
+          l.appendChild(medailleSociale(m));
           meds.appendChild(l);
         });
         carte.appendChild(meds);
@@ -13171,6 +13151,12 @@
       cible.appendChild(pc);
     }
   }
+  // Une médaille du fil : l'exercice, sa mesure, puis ce qui a été battu.
+  function medailleSociale(m) {
+    var t = el('span', null, m.nom + (m.mesure ? ' · ' + m.mesure : ''));
+    t.appendChild(typesDeMedaille(m.types));
+    return t;
+  }
   function detailDuJour(r) {
     var d = el('div', 's-detail');
     d.appendChild(el('h3', null, (r.titre ? r.titre + ' · ' : '') + r.quand + ' · ' + r.tonnes));
@@ -13178,7 +13164,7 @@
       var meds = el('div', 's-meds');
       r.medailles.forEach(function (m) {
         var l = el('div', 's-med'); l.appendChild(el('i'));
-        l.appendChild(doc.createTextNode(m.nom + (m.mesure ? ' · ' + m.mesure : '')));
+        l.appendChild(medailleSociale(m));
         meds.appendChild(l);
       });
       d.appendChild(meds);

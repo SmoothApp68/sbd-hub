@@ -488,10 +488,10 @@
     // période (série de travail, au moins 1 rep) dépasse tout ce qui précède la période. Sans avant, pas de record.
     // Les plus lourdes d'abord ; haltères : la charge notée, la paire, écrite comme partout (06/11).
     //
-    // ⚠️ 136 (audit du 16/10/2026, F5) — UN SEUL PÉRIMÈTRE DE RECORD : « ce qui précède » se lit dans la fenêtre de la
-    // MÉDAILLE (MOTEUR §9.23 : 12 mois avant la série pour une machine, une poulie, des haltères, une Smith ; toute la
-    // vie ailleurs), par sa fonction (`Modele.recordsDeLExercice(...).lourde`, ancrée sur le jour du record). Sur toute
-    // la vie, une presse à 200 kg en 2024 effaçait le 190 du 10/09/2026 que la médaille avait salué (180 en 11/2025).
+    // ⚠️ 136 (audit du 16/10/2026, F5) — « ce qui précède » se lit dans la fenêtre du TABLEAU DES RECORDS (MOTEUR §9.23 :
+    // 12 mois avant la série pour une machine, une poulie, des haltères, une Smith ; toute la vie ailleurs ; la médaille,
+    // elle, se compare toujours à toute la vie), par sa fonction (`Modele.recordsDeLExercice(...).lourde`, ancrée sur le jour du record). Sur toute
+    // la vie, une presse à 200 kg en 2024 effaçait le 190 du 10/09/2026 (180 en 11/2025).
     var recs = [], vus = {};
     travailIci.forEach(function (t) { vus[t.serie.exercise_slug] = true; });
     var avantDe = function (slug, jour) {
@@ -516,8 +516,8 @@
     // L'écran `charge` de l'année (BILANS-V2 §8) : le PREMIER exercice de `e.ordre` (l'ordre de la période) qui a PROGRESSÉ sur l'année, sinon
     // rien (pas d'écran). Un exercice entre s'il a une scène (`varianteDeCharge`) et au moins `SERIES_MIN_CHARGE` séries de travail dans
     // l'année ; il a progressé quand sa plus lourde charge (ou, au poids du corps, son meilleur enchaînement) de l'année dépasse son record
-    // d'AVANT l'année — `Modele.recordsDeLExercice` ancré au 1er janvier (le filtre est strict : le 31/12 compte), dans la fenêtre de la
-    // médaille (12 mois pour une machine). Sans record d'avant, aucun constat : l'exercice passe. `vie` : plus que TOUT ce qui précède
+    // d'AVANT l'année — `Modele.recordsDeLExercice` ancré au 1er janvier (le filtre est strict : le 31/12 compte), dans la fenêtre du
+    // tableau des records (12 mois pour une machine). Sans record d'avant, aucun constat : l'exercice passe. `vie` : plus que TOUT ce qui précède
     // (« La plus lourde de ta vie. » ne se dit que si c'est vrai). `fenetre` : on avait déjà fait plus que `avant`, au-delà des 12 mois. Rend `{ slug, nom, variante, kg, reps, avant, vie, fenetre, jour }` : `kg` pour la
     // barre et la machine, `reps` (le meilleur enchaînement) pour le poids du corps ; `avant` dans la même unité.
     var lourdeAvant = function (slug) {

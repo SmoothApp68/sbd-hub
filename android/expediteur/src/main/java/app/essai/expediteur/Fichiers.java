@@ -26,7 +26,7 @@ public class Fichiers extends ContentProvider {
     }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
         File f = new File(getContext().getCacheDir(), u.getPathSegments().get(0) + ".csv");
-        try (FileOutputStream s = new FileOutputStream(f)) { s.write(octets(u)); } catch (java.io.IOException e) { throw new FileNotFoundException(e.toString()); }
+        if (!f.exists()) try (FileOutputStream s = new FileOutputStream(f)) { s.write(octets(u)); } catch (java.io.IOException e) { throw new FileNotFoundException(e.toString()); }
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }

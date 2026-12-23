@@ -958,7 +958,7 @@
                        'reglages_exercices',
                        // 23/12/2026 — ce qu'un inconnu voit de mes séances dans Découvrir (text NULL, v2_167, CHECK resume · exercices · charge). FACULTATIVE.
                        'apercu_inconnus',
-                       // 23/12/2026 — « Des exercices en plus ? » répondu (text NULL, v2_171, CHECK oui · non) ; la liste choisie vit dans `cartes_semaine.isolations_choisies`. FACULTATIVE.
+                       // 23/12/2026 — « Des exercices en plus ? » : la LISTE choisie (jsonb NULL, v2_172 ; NULL = pas répondu, [] = aucun). FACULTATIVE.
                        'isolations_en_plus'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
@@ -1087,9 +1087,10 @@
         if (src[c] === null || dansLaListe(APERCUS_INCONNUS, src[c])) sortie[c] = src[c];
         return;
       }
-      // 23/12/2026 — « Des exercices en plus ? » : oui · non (le CHECK de la base) ou `null`, jamais autre chose.
+      // 23/12/2026 — « Des exercices en plus ? » : une liste de clés connues (jsonb) ou `null`, jamais autre chose.
       if (c === 'isolations_en_plus') {
-        if (src[c] === null || dansLaListe(ISOLATIONS_REPONSES, src[c])) sortie[c] = src[c];
+        if (src[c] === null) sortie[c] = null;
+        else if (isolationsValides(src[c]) !== null) sortie[c] = isolationsValides(src[c]);
         return;
       }
       // 14/12/2026 — la figure visée : un slug (lettres, chiffres, tiret bas) ou `null` (retirée) ; jamais autre chose.
@@ -1369,29 +1370,23 @@
   }
 
 
-  // 23/12/2026 — « Des exercices en plus ? » (facultatif, Muscle et Les deux) : `profiles.isolations_en_plus` dit que la question est répondue
-  // ('oui' · 'non' ; `null` : pas répondu) ; les exercices choisis sont une liste de clés de `Modele.ISOLATIONS_EN_PLUS` dans
-  // `cartes_semaine.isolations_choisies`. UNE lecture de chaque : le questionnaire, le programme et le récapitulatif passent ici.
-  var ISOLATIONS_REPONSES = [{ cle: 'oui' }, { cle: 'non' }];   // le CHECK de `profiles.isolations_en_plus`
-  function isolationsDe(profil) {
-    var v = profil && profil.isolations_en_plus;
-    return dansLaListe(ISOLATIONS_REPONSES, v) ? v : null;
+  // 23/12/2026 — « Des exercices en plus ? » (facultatif, Muscle et Les deux) : `profiles.isolations_en_plus` (jsonb, v2_172) est la SEULE source :
+  // `null` = pas répondu, `[]` = aucun, sinon les clés choisies (de `Modele.ISOLATIONS_EN_PLUS`). Le questionnaire, le programme et le récapitulatif passent ici.
+  // Une liste valide : des clés connues, sans doublon, ou `null` (ce n'est pas une liste).
+  function isolationsValides(v) {
+    if (!Array.isArray(v)) return null;
+    var connues = racine.THModele.ISOLATIONS_EN_PLUS.map(function (d) { return d.cle; });
+    return v.filter(function (k, i) { return connues.indexOf(k) >= 0 && v.indexOf(k) === i; });
   }
-  // Les clés choisies, ramenées à celles que la règle propose (`proposees`, de `THReco.isolationsProposees`) ; `null` : aucune liste écrite.
-  function isolationsChoisiesDe(profil, proposees) {
-    var cs = profil && profil.cartes_semaine;
-    var l = cs && typeof cs === 'object' && Array.isArray(cs.isolations_choisies) ? cs.isolations_choisies : null;
-    if (l === null) return null;
-    return l.filter(function (k, i) { return l.indexOf(k) === i && (proposees || []).indexOf(k) >= 0; });
-  }
-  // Ce que la construction ajoute : les exercices choisis quand la réponse est « oui », rien sinon.
+  function isolationsDe(profil) { return isolationsValides(profil && profil.isolations_en_plus); }
+  // Les clés choisies, ramenées à celles que la règle propose (`proposees`, de `THReco.isolationsProposees`) ; rien : aucune.
   function isolationsAAjouter(profil, proposees) {
-    return isolationsDe(profil) === 'oui' ? (isolationsChoisiesDe(profil, proposees) || []) : [];
+    return (isolationsDe(profil) || []).filter(function (k) { return (proposees || []).indexOf(k) >= 0; });
   }
-  // Ce que la construction du programme ajoute pour CE profil : la liste choisie, ramenée à ce que la règle (`THReco`) propose pour lui.
+    // Ce que la construction du programme ajoute pour CE profil : la liste choisie, ramenée à ce que la règle (`THReco`) propose pour lui.
   function isolationsPourConstruire(profil) {
     var R = racine.THReco, p = profil || {};
-    if (!R || isolationsDe(p) !== 'oui') return [];
+    if (!R) return [];
     return isolationsAAjouter(p, R.isolationsProposees({ objectif: objectifPourConstruire(p), anciennete: p.anciennete, priorites: prioritesDe(p), jours: p.seances_par_semaine }, { aujourdhui: new Date() }));
   }
   // Une clé de plus ou de moins dans la liste en cours (une COPIE) ; une clé inconnue de `proposees` est sans effet.
@@ -1626,7 +1621,9 @@
     fermee('programme_choix', PROGRAMMES);
     fermee('volume_programme', VOLUMES);
     fermee('apercu_inconnus', APERCUS_INCONNUS);
-    fermee('isolations_en_plus', ISOLATIONS_REPONSES);
+    // 23/12/2026 — la liste des exercices en plus : une liste de clés connues (le CHECK de la base refuserait la ligne ENTIÈRE sinon).
+    var iso = isolationsValides(e.isolations_en_plus);
+    if (iso !== null && JSON.stringify(iso) !== JSON.stringify(p.isolations_en_plus)) sortie.isolations_en_plus = iso;
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
@@ -2800,7 +2797,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsChoisiesDe: isolationsChoisiesDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
+    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

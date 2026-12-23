@@ -215,7 +215,7 @@
     return { objectif: Profil().objectifPourConstruire(p), anciennete: p && p.anciennete, priorites: Profil().prioritesDe(p), jours: p && p.seances_par_semaine };
   }
   function isolationsInitiales(p) {
-    if (!Reco() || Profil().isolationsDe(p) === null) return null;
+    if (!Reco() || Profil().isolationsDe(p) === null) return null;   // `null` : pas répondu
     return Profil().isolationsAAjouter(p, Reco().isolationsProposees(profilPourReco(p), { aujourdhui: new Date() }));
   }
   function reponsesInitiales(profil, contexte) {
@@ -421,13 +421,7 @@
     else if (id === RECENTE) entrees = null;   // rien en base : les séries partent au programme construit (`seriesRecentes`)
     else if (id === CONSTRUIT) entrees = { seances_par_semaine: seancesAEcrire(r) };
     else if (id === VOLUME) entrees = Profil().volumeDe({ volume_programme: r.volume }) ? { volume_programme: r.volume } : null;
-    else if (id === ISOLATIONS) {
-      // 23/12/2026 — « Des exercices en plus ? » : la question est répondue ('oui' s'il y en a, 'non' sinon) ; la liste vit dans `cartes_semaine`.
-      if (Array.isArray(r.isolations)) {
-        entrees = { isolations_en_plus: r.isolations.length ? 'oui' : 'non' };
-        extra.cartes_semaine = Object.assign({}, profil && profil.cartes_semaine, { isolations_choisies: r.isolations });
-      }
-    }
+    else if (id === ISOLATIONS) entrees = Array.isArray(r.isolations) ? { isolations_en_plus: r.isolations } : null;   // 23/12/2026 : la liste elle-même ([] = aucun)
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
     return {

@@ -1,7 +1,7 @@
 //
 // « Des exercices en plus ? » (23/12/2026, maquette validée par Aurélien le 20/12) : UNE règle d'utilité lue sur une table de données
 // (`Modele.ISOLATIONS_EN_PLUS`) et sur la fiche de spécialité (`isolationsEnPlus`), jamais un nom de but dans la logique ; la reco est celle de
-// `THReco` ; le choix s'écrit (`profiles.isolations_en_plus` + `cartes_semaine.isolations_choisies`) et le générateur pose UNE place par choix.
+// `THReco` ; le choix s'écrit (`profiles.isolations_en_plus`, la liste elle-même) et le générateur pose UNE place par choix.
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
@@ -73,16 +73,19 @@ describe('le choix', () => {
     expect(Profil.basculerIsolation(['arriere'], 'arriere', proposees)).toEqual([]);
     expect(Profil.basculerIsolation(['arriere'], 'lombaires', proposees)).toEqual(['arriere']);
   });
-  test('« oui » ajoute la liste choisie, « non » ou pas de réponse n’ajoute rien', () => {
-    const cs = { isolations_choisies: ['arriere', 'lombaires', 'arriere'] };
-    expect(Profil.isolationsAAjouter({ isolations_en_plus: 'oui', cartes_semaine: cs }, proposees)).toEqual(['arriere']);
-    expect(Profil.isolationsAAjouter({ isolations_en_plus: 'non', cartes_semaine: cs }, proposees)).toEqual([]);
-    expect(Profil.isolationsAAjouter({ cartes_semaine: cs }, proposees)).toEqual([]);
-    expect(Profil.isolationsDe({ isolations_en_plus: 'peut-être' })).toBeNull();
+  test('la colonne EST la liste : vide en base = pas répondu, liste vide = aucun, sinon les clés choisies', () => {
+    expect(Profil.isolationsDe({})).toBeNull();
+    expect(Profil.isolationsDe({ isolations_en_plus: [] })).toEqual([]);
+    expect(Profil.isolationsAAjouter({ isolations_en_plus: ['arriere', 'lombaires', 'arriere'] }, proposees)).toEqual(['arriere']);
+    expect(Profil.isolationsAAjouter({ isolations_en_plus: [] }, proposees)).toEqual([]);
+    expect(Profil.isolationsAAjouter({}, proposees)).toEqual([]);
+    expect(Profil.isolationsDe({ isolations_en_plus: 'oui' })).toBeNull();   // l'ancien texte oui/non n'est pas une liste
   });
-  test('la colonne est préparée (oui · non) et refusée sinon', () => {
-    expect(Profil.preparerChamps({}, { isolations_en_plus: 'oui' }, new Date()).isolations_en_plus).toBe('oui');
+  test('la colonne est préparée (une liste de clés connues, sans doublon) et refusée sinon', () => {
+    expect(Profil.preparerChamps({}, { isolations_en_plus: ['arriere', 'arriere', 'x'] }, new Date()).isolations_en_plus).toEqual(['arriere']);
+    expect(Profil.preparerChamps({}, { isolations_en_plus: [] }, new Date()).isolations_en_plus).toEqual([]);
     expect(Profil.preparerChamps({}, { isolations_en_plus: 'bof' }, new Date()).isolations_en_plus).toBeUndefined();
+    expect(Profil.preparerChamps({ isolations_en_plus: ['arriere'] }, { isolations_en_plus: ['arriere'] }, new Date()).isolations_en_plus).toBeUndefined();   // inchangée : rien à envoyer
   });
 });
 

@@ -21677,7 +21677,8 @@ const SETS_IMPORTES = [
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
     // « Combien de tractions ? » d'abord, facultative elle aussi (jamais si des tractions sont dans l'historique).
     const passerSupersets66D = async () => {
-      await attendre(400);
+      await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
+        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="construit"])'), null, { timeout: 10000 });
       if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await page.click('#questionnaire-corps .q-continuer');
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
         !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });

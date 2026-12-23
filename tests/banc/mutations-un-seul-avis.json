@@ -12,8 +12,8 @@
   {
     "nom": "ua-sans-l-historique",
     "fichier": "v2/js/moteur.js",
-    "ancien": "avants: recul ? [] : ant, zone: zoneJ",
-    "nouveau": "avants: [], zone: zoneJ",
+    "ancien": "avants: recul ? [] : ant, demande:",
+    "nouveau": "avants: [], demande:",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-un-seul-avis.test.js"

@@ -96,7 +96,7 @@ describe('ce que la recherche demande', () => {
 });
 
 describe('CHA-6 — la baisse lit ce qui a été tenu le jour du raté', () => {
-  const bon = fois('100x9:1', 3), apres = (l) => consigne([bon, bon, l]).ligne.charge;
+  const bon = fois('100x9:1', 3), apres = (l) => consigne([bon, l])   /* UNE séance tenue : pas encore un jour sans */.ligne.charge;
   test('⚠️ 100 kg ratés, puis 90 kg tenus dans la même séance : 90 kg la fois d’après', () => {
     expect(apres(['100x6:0', '100x5:0'])).toBe(87.5);
     expect(apres(['100x6:0', '100x5:0', '90x10:1', '90x10:1'])).toBe(90);

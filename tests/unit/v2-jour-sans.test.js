@@ -81,13 +81,13 @@ describe('R2b — l\'histoire du squat (140 × 3, reculs 125 × 6 × 2, les 8 et
     expect(k.etat).toBe('zero_rep');
     expect(k.fondement.zeroRep.charge).toBe(132.5);
     expect(k.fondement.zeroRep.jourSans).toBeUndefined();
-    expect(ligne(k)).toEqual([125, 4]);
+    expect(ligne(k)).toEqual([117.5, 3]);   // 23/12/2026 : pour de bon, la même charge qu'après une seule rep
   });
   test('un 2e zéro avant une séance réussie à cette charge (0, légère passée, 0 à 140) : la règle B directement (objection O2)', () => {
     const k = K([...h, zero(), legere(132.5, 4), zero()]);
     expect(k.etat).toBe('zero_rep');
     expect(k.fondement.zeroRep.jourSans).toBeUndefined();
-    expect(ligne(k)).toEqual([132.5, 4]);
+    expect(ligne(k)).toEqual([125, 3]);
   });
   test('…et le retour imposé (140 × 3 réussi, YO-YO-ZERO règle 1) ne relève pas le jeton : le nouveau zéro donne la règle B, jamais un 2e jour sans', () => {
     const k = K([...h, zero(), legere(132.5, 4), bonne(), zero()]);

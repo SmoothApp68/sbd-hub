@@ -10,10 +10,13 @@ name: Bancs de nuit
 #     et minuit tombant n'importe où au milieu d'elle fait échouer le décor, pas l'app (23/12/2026).
 # Rien n'est perdu : la vérification change de moment (la nuit, sur main) et gagne en couverture (chaque nuit au lieu du hasard d'une PR).
 # Un rouge ici est une vraie information : un défaut de l'app ou du banc lié à une date, vu AVANT qu'il ne tombe sur quelqu'un.
+# Le banc complet à l'heure réelle se joue chaque nuit ; les frontières, à horloge FIXE, et le banc à la file une fois par semaine
+# (23/12/2026, moins de minutes) : leur résultat ne dépend pas du jour où on les lance, seulement du code. « Run workflow » joue tout.
 # Aucun secret, aucune variable SUPABASE_* (même garde que bancs.yml).
 on:
   schedule:
-    - cron: '23 1 * * *'   # 02 h 23 en hiver, 03 h 23 en été, à Paris : la nuit, hors de l'heure de pointe de GitHub
+    - cron: '23 1 * * 0,2-6'   # du mardi au dimanche : l'heure réelle seule (job « nuit »)
+    - cron: '23 1 * * 1'       # le lundi : tout, frontières de date et banc à la file compris. 02 h 23 en hiver, 03 h 23 en été, à Paris : la nuit, hors de l'heure de pointe de GitHub
   workflow_dispatch:
 
 concurrency:
@@ -36,9 +39,32 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # L'heure réelle : le banc séquentiel (la référence) ET le banc complet, sans aucun décalage.
-          - { nom: 'heure réelle · séquentiel', commande: 'node tests/banc/seance-rapide.js --sequentiel --rapport seq.json', horloge: 'reelle' }
+          # L'heure réelle, sans aucun décalage.
           - { nom: 'heure réelle · complet', commande: 'node tests/banc/tout.js --sans-npm-test', horloge: 'reelle' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # planifié : la branche par défaut (main) ; lancé à la main : la branche choisie
+      - uses: ./.github/actions/preparer-banc
+      - uses: ./.github/actions/jouer-la-nuit
+        with:
+          nom: ${{ matrix.nom }}
+          commande: ${{ matrix.commande }}
+          horloge: ${{ matrix.horloge }}
+          journal: nuit-${{ strategy.job-index }}
+
+  # « Tout sauf les nuits ordinaires » : le lundi, le bouton, et tout déclencheur inconnu.
+  semaine:
+    if: ${{ github.event.schedule != '23 1 * * 0,2-6' }}
+    name: ${{ matrix.nom }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Le banc de séance à la file (la référence), à l'heure réelle.
+          - { nom: 'heure réelle · séquentiel', commande: 'node tests/banc/seance-rapide.js --sequentiel --rapport seq.json', horloge: 'reelle' }
           # Les frontières : le banc complet (voir l'en-tête pour l'heure de départ de chacune).
           - { nom: 'frontière · minuit à Paris', commande: 'node tests/banc/tout.js --sans-npm-test', horloge: '2026-12-16T23:50:00' }
           - { nom: 'frontière · minuit UTC (1 h à Paris)', commande: 'node tests/banc/tout.js --sans-npm-test', horloge: '2026-12-16T00:50:00' }
@@ -51,32 +77,9 @@ jobs:
         with:
           fetch-depth: 0   # planifié : la branche par défaut (main) ; lancé à la main : la branche choisie
       - uses: ./.github/actions/preparer-banc
-      - name: Le banc
-        shell: bash
-        env:
-          HORLOGE: ${{ matrix.horloge }}
-          COMMANDE: ${{ matrix.commande }}
-        run: |
-          if [ "$HORLOGE" = "reelle" ]; then
-            # L'heure réelle, sans le décalage de décor : on pose l'heure de Paris, maintenant.
-            export BANC_HORLOGE="$(date +'%Y-%m-%dT%H:%M:%S')"
-          else
-            export BANC_HORLOGE="$HORLOGE"
-          fi
-          echo "BANC_HORLOGE=$BANC_HORLOGE (TZ=$TZ)"
-          $COMMANDE 2>&1 | tee banc-nuit.txt
-          exit "${PIPESTATUS[0]}"
-      - name: Résumé
-        if: always()
-        shell: bash
-        run: |
-          { echo "### ${{ matrix.nom }}"; echo '```'; grep -E '══ TOUT|contrôles ·|en échec|\[exception\]|✅|❌' banc-nuit.txt | tail -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: ./.github/actions/jouer-la-nuit
         with:
-          name: nuit-${{ strategy.job-index }}
-          path: |
-            banc-nuit.txt
-            seq.json
-          if-no-files-found: ignore
-          retention-days: 7
+          nom: ${{ matrix.nom }}
+          commande: ${{ matrix.commande }}
+          horloge: ${{ matrix.horloge }}
+          journal: semaine-${{ strategy.job-index }}

@@ -89,7 +89,7 @@ function bac() {
     lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
   };
   vm.createContext(ctx);
-  ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache',
+  ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache',
    'chargerSeanceLocale', 'chargerBrouillonLocal']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   const session = (id, jeton) => ({ user: { id }, access_token: jeton || 'j' });

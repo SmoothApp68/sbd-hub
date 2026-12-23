@@ -72,22 +72,30 @@ describe('« Social » : un libellé constant', () => {
     expect(m[0]).toContain('bouton.hidden = false');
   });
 
-  test.each([['vue-fil'], ['vue-guilde']])('l’en-tête de %s : « Social », la loupe, Fil | Découvrir | Guilde (pas de sous-onglet Jeu)', (id) => {
-    const i = HTML.indexOf('<section id="' + id + '"');
-    const bloc = HTML.slice(i, HTML.indexOf('</section>', i));
-    expect(bloc).toContain('class="s-titre">Social<');
-    expect(bloc).toContain('aria-label="Trouver des amis"');
-    expect(bloc).toContain('<circle');                       // la loupe, plus le « ＋ »
-    expect(bloc).not.toContain('＋');
-    expect(Array.from(bloc.matchAll(/data-social="(\w+)"/g)).map((x) => x[1])).toEqual(id === 'vue-fil' ? ['fil', 'decouvrir', 'guilde'] : ['fil', 'guilde']);
-    expect(bloc).not.toContain('Jeu &amp; amis');
+  // 23/12/2026 (revue des écrans, M37) — trois copies de l'en-tête avaient divergé : Découvrir sans cloche ni loupe, Guilde sans Découvrir.
+  test('un seul en-tête Social pour Fil, Découvrir et Guilde : la page ne porte que sa place', () => {
+    ['vue-fil', 'vue-decouvrir', 'vue-guilde'].forEach((id) => {
+      const i = HTML.indexOf('<section id="' + id + '"');
+      const bloc = HTML.slice(i, HTML.indexOf('</section>', i));
+      expect(bloc).toContain('<div class="s-tete-social"></div>');
+      expect(bloc).not.toContain('data-social');
+    });
+    expect(APP).toContain("['fil', 'decouvrir', 'guilde'].forEach(function (cle) { Rendu.rendreEnteteSocial(");
   });
 
-  test.each([[true], [false]])('`rendreEnteteSocial` écrit « Social », jeu allumé = %s', (jeu) => {
-    const v = document.createElement('section');
-    v.innerHTML = '<header><h1 class="s-titre">autre chose</h1></header>';
-    Rendu().rendreEnteteSocial(v, jeu);
+  test.each([['fil'], ['decouvrir'], ['guilde']])('`rendreEnteteSocial` sur %s : « Social », la cloche, la loupe, les trois onglets, un geste chacun', (actif) => {
+    const v = document.createElement('div');
+    const faits = [];
+    const sur = {};
+    ['fil', 'decouvrir', 'guilde', 'activite', 'amis'].forEach((k) => { sur[k] = () => faits.push(k); });
+    Rendu().rendreEnteteSocial(v, actif, sur);
     expect(v.querySelector('.s-titre').textContent).toBe('Social');
+    const o = [...v.querySelectorAll('.s-onglet')];
+    expect(o.map((b) => b.textContent)).toEqual(['Fil', 'Découvrir', 'Guilde']);
+    expect(o.filter((b) => b.classList.contains('actif')).map((b) => b.getAttribute('data-social'))).toEqual([actif]);
+    expect(v.querySelector('.s-cloche .s-point').hidden).toBe(true);
+    [...o, v.querySelector('[aria-label="Activité"]'), v.querySelector('[aria-label="Trouver des amis"]')].forEach((b) => b.click());
+    expect(faits).toEqual(['fil', 'decouvrir', 'guilde', 'activite', 'amis']);
   });
 
   test('le toucher de l’onglet Social ouvre le fil, jeu allumé ou éteint', () => {

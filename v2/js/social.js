@@ -49,7 +49,7 @@
 
   // Le bouton principal d'un profil : s'abonner, suivre en retour — rien une fois abonné.
   function boutonDe(p, cercle) {
-    if (cercle === INCONNU) return p && p.me_suit ? 'Suivre en retour' : 'S’abonner';
+    if (cercle === INCONNU) return p && p.me_suit ? 'Suivre en retour' : 'Suivre';
     return null;
   }
 
@@ -861,7 +861,7 @@
     var tuiles = [
       { cle: 'volume', valeur: o.tonnes(base.tonnage_kg), libelle: 'volume' },
       { cle: 'series', valeur: String(base.series), libelle: 'séries' },
-      { cle: 'exercices', valeur: String(exercices.length), libelle: 'exercices' }
+      { cle: 'exercices', valeur: String(exercices.length), libelle: exercices.length > 1 ? 'exercices' : 'exercice' }
     ];
     if (ensemble >= 60) tuiles.push({ cle: 'ensemble', valeur: o.duree(Math.round(ensemble / 60) * 60), libelle: 'ensemble' });
     var records = [];
@@ -1128,7 +1128,7 @@
   function libelleDuGeste(d) {
     var p = (d && d.pseudo) || '', a = (d && d.args) || {};
     switch (d && d.geste) {
-      case GESTES.SABONNER: return 'S’abonner à ' + p;
+      case GESTES.SABONNER: return 'Suivre ' + p;
       case GESTES.RETIRER_ABONNEMENT: return 'Retirer l’abonnement à ' + p;
       case GESTES.RETIRER_ABONNE: return (d.refuser ? 'Refuser ' : 'Retirer l’abonné ') + p;
       case GESTES.ACCEPTER: return 'Accepter ' + p;

@@ -41,7 +41,7 @@ describe('social.js — les cercles et ce qu’ils montrent', () => {
     expect(rendu).not.toMatch(/Inviter dans un groupe|social-inviter|s-inviter-sous/);
   });
   test('le bouton : s’abonner, suivre en retour — rien une fois abonné ou en demande', () => {
-    expect(Social.boutonDe(p(null, false), 'inconnu')).toBe('S’abonner');
+    expect(Social.boutonDe(p(null, false), 'inconnu')).toBe('Suivre');
     expect(Social.boutonDe(p(null, true), 'inconnu')).toBe('Suivre en retour');
     expect(Social.boutonDe(p('demande', false), 'demande')).toBeNull();
     expect(Social.boutonDe(p('accepte', true), 'mutuel')).toBeNull();

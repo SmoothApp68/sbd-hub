@@ -462,7 +462,7 @@ button{font-family:inherit;cursor:pointer}
 /* 19/12 (Aurélien) — « TERMINER LA SÉANCE » EST UNE PAGE, pas une fenêtre : plus de séance derrière, comme Hevy. Même voile (le retour
    d'Android le ferme, la garde est la même), mais plein écran, opaque, qui défile ; la colonne garde la largeur de l'app. */
 .voile.voile-page{display:block;overflow-y:auto;padding:0;background:var(--fond)}
-.voile-page .fen{max-width:var(--largeur-app);min-height:100%;max-height:none;margin:0 auto;border:0;border-radius:0;
+.voile-page .fen{max-width:var(--largeur-app);min-height:100%;max-height:none;overflow-y:visible;margin:0 auto;border:0;border-radius:0;
   padding:var(--e4) var(--e4) max(var(--e4), env(safe-area-inset-bottom, 0px));background:var(--fond)}
 .fen,.cal{width:100%;max-width:360px;max-height:100%;overflow-y:auto;
   background:var(--panneau);border:1px solid var(--trait);border-radius:14px;
@@ -3677,7 +3677,8 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
    Mesurées sur l'app (colonne 456 px) : « Jeu » / « Fil » / « Guilde » 28 px de haut, « ＋ » 36 × 36, « Détail » 34 de large, « Mon programme »
    33, « Phase · semaine » 30, « Démarrer » 40, les trois portes du Jeu 40 à 41. Le DESSIN ne change pas : une zone invisible (::after) agrandit
    le toucher des pastilles et du rond, les lignes-liens prennent un `min-height` (leur texte reste où il est). */
-.s-onglet,.s-plus{position:relative}
+.s-onglet,.s-plus,.s-btn{position:relative}
+.s-btn::after{content:"";position:absolute;inset:-4px 0}
 .s-onglet::after{content:"";position:absolute;inset:-8px -2px}
 .s-plus::after{content:"";position:absolute;inset:-4px}
 .coach-lien{min-width:44px}
@@ -3899,5 +3900,5 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-decouvrir .s-titre-seance{margin-top:10px}
 .s-exos{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
 .s-apercu{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.s-choix{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panneau);border:1px solid transparent;border-radius:14px;padding:12px;color:inherit;font:inherit}
-.s-choix.s-on{border-color:var(--texte)}
+.s-apercu-carte{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panneau);border:1px solid transparent;border-radius:14px;padding:12px;color:inherit;font:inherit}
+.s-apercu-carte.s-on{border-color:var(--texte)}

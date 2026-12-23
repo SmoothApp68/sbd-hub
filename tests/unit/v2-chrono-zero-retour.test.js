@@ -299,9 +299,7 @@ function bacModifier(incompletes) {
     seanceEnCoursBloque: () => false, demanderLaMain: () => false,
     seriesIncompletes: () => incompletes,
     sauverSeance: () => { journal.sauves++; },
-    allerA: () => { journal.navigations++; },
-    Routeur: { SAISIE: 'saisie' },
-    rendreSeance: () => { journal.rendus++; },
+    ouvrirLaSeance: () => { journal.navigations++; },
     // 83 — les séries chargées de la séance deviennent connues de l'appareil.
     seriesDe: () => [{ id: 'x1' }, { id: 'x2' }],
     connaitre: (sid, ids) => { journal.connues = { sid, ids }; return ids; },
@@ -342,7 +340,6 @@ describe('§3 — `modifierSeance` refuse une séance dont les séries manquent'
     expect(b.journal.connues).toEqual({ sid: 's1', ids: ['x1', 'x2'] });
     expect(b.journal.sauves).toBe(1);
     expect(b.journal.navigations).toBe(1);
-    expect(b.journal.rendus).toBe(1);
     expect(b.journal.voile).toBe(0);
     expect(b.ctx.seance).toEqual({ id: 's1' });
     expect(b.ctx.chrono).toBe(null);          // rouvrir n'hérite pas d'un repos

@@ -146,7 +146,7 @@ describe('« Voir comme les autres me voient »', () => {
   test('lit les règles du social : l\'inconnu ne voit ni le fil ni le détail, l\'abonné le fil, le mutuel le détail', () => {
     const a = Profil.apercuDeMonProfil({ comptePrive: true, jeu: true }, Social);
     const voit = (cle) => a.cercles.filter((c) => c.cle === cle)[0].voit;
-    expect(voit('inconnu')).toEqual(['Ton pseudo et ton blason', 'Ton niveau du jeu']);
+    expect(voit('inconnu')).toEqual(['Ton pseudo et ton blason']);   // 23/12/2026 : le niveau ne part plus à un inconnu (v2_167)
     expect(voit('suivi')).toEqual(expect.arrayContaining(['Le fil de tes séances : titre, date, records, tonnage', 'Ton calendrier : les jours, un résumé au toucher']));
     expect(voit('suivi').join('|')).not.toContain('Le détail');
     expect(voit('mutuel').join('|')).toContain('Le détail de tes séances');

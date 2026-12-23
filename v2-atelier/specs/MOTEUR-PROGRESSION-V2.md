@@ -5143,3 +5143,16 @@ Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cit�
 ## Delta du 21/12/2026 — la durée d'un bloc dans `THReco`
 
 Décision d'Aurélien (20/12 : « même sans source ferme, regarde la recherche »). Recherche et tour de table : `reco-coach/RECHERCHE-CHOIX-SANS-SOURCE-20-12.md`. Un seul choix de plus a une reco honnête : la durée d'un bloc, par niveau (débutant 6, intermédiaire 4 à 5, avancé 4 semaines, bornée par `SEMAINES_BLOC_MIN` à `SEMAINES_BLOC_MAX`). Source : pratique de coachs (Renaissance Periodization), jamais une étude, et la raison le dit. Ancienneté inconnue : aucune reco. Le volume (seule la direction est étayée, les paliers sont une convention), le type de série, la dégressive, le superset et la durée de séance restent SANS reco : rien de lu pour les fonder, ou choix en séance tenu par le fil « coacher en temps réel ». Test : `tests/unit/v2-reco-du-coach.test.js`.
+
+## Delta du 23/12/2026 — des exercices en plus
+
+**Décision** (Aurélien, maquette « Des exercices en plus ? » validée le 20/12, règle d'utilité « renforce la logique »). Un écran facultatif propose, à qui construit son programme, les petits muscles qu'un programme ne travaille pas en direct : abdominaux, avant-bras, trapèzes, arrière d'épaule. Éteint par défaut ; le coach dit ce qu'il juge utile pour CE profil, avec sa source ; le choix reste à la personne.
+
+**La règle** (`THReco.lignesDesIsolations`, une seule fonction, aucun nom de but ni de muscle) lit la table `Modele.ISOLATIONS_EN_PLUS` et la fiche de spécialité (`isolationsEnPlus`, vrai pour Muscle et Les deux). Un exercice est **utile** quand la zone qu'il travaille (`Semaine.ZONES`) est en priorité, ou, si la table le dit (`utileSiAvance`), pour qui n'est pas débutant, ancienneté connue, et s'entraîne `joursMin` (4) fois par semaine ou plus ; **facultatif** quand la table le propose à tous (les abdominaux) ; sinon **pas utile** : rien n'est proposé. Les lombaires ne se proposent jamais (le soulevé les sollicite). Plafond de séries par semaine par profil (`series.debutant` / `series.autres`) : convention de l'app, dite comme telle.
+
+**Sources** (`Moteur.SOURCES`, `reco.isolations.*`) : pratique de coachs (Renaissance Periodization, Barbell Medicine), jamais « la science » ; les maximums sont des conventions [K].
+
+**Écriture** : `profiles.isolations_en_plus` ('oui' · 'non', NULL = pas répondu, v2_171) et `cartes_semaine.isolations_choisies` (liste de clés de la table). Le programme construit les lit par `Profil.isolationsAAjouter(profil, proposees)` (`entree.isolations`) ; `Generateur.avecIsolations` pose une place d'isolation par choix dans la séance la plus courte qui n'a pas cette famille (jamais une place de plus dans une séance qui la porte déjà). Aucun invariant de plus. Le Remplaçant, les séries et les reps passent par les chemins ordinaires.
+
+**Reste** : la durée de la séance qui reçoit l'exercice n'est pas dite sur l'écran (la maquette disait « +3 min ») ; l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
+

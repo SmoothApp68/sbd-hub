@@ -5242,17 +5242,30 @@
     }
     // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc : deux gestes (et, s'il y a plusieurs barres, « Choisir les exercices »), la reco du coach
     // selon le profil, le silence jusqu'au prochain bloc. Rien ne s'écrit avant le geste ; la routine change, la séance en cours garde ses lignes.
-    if (v.invitationReculs && !v.carte) {
+    if (v.invitationReculs && !v.carte && v.invitationReculs.etat === 'choisi') {
+      var cc = el('div', 'carte-escalier carte-reculs');
+      cc.appendChild(el('p', 'ce-phrase', v.invitationReculs.phrase));
+      var gC = el('div', 'ce-gestes');
+      var bA = el('button', 'ce-refuser', v.invitationReculs.annuler);
+      bA.type = 'button';
+      bA.addEventListener('click', function () { v.surReculs('annuler', []); });
+      gC.appendChild(bA);
+      cc.appendChild(gC);
+      cible.appendChild(cc);
+    } else if (v.invitationReculs && !v.carte) {
+      // 23/12/2026 (M49, maquette « Carte des séries plus légères ») — la question et les deux réponses d'abord ; le reste sous « En savoir plus ».
       var ir = v.invitationReculs;
       var cr = el('div', 'carte-escalier carte-reculs');
       cr.appendChild(el('p', 'ce-titre', ir.titre));
       cr.appendChild(el('p', 'ce-phrase', ir.phrase));
-      cr.appendChild(el('p', 'ce-detail', ir.detail));
-      cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
-      if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
+      cr.appendChild(el('p', 'ce-detail', ir.recoCourte));
+      var plusR = el('details', 'ce-pourquoi');
+      plusR.appendChild(el('summary', null, ir.plus));
+      plusR.appendChild(el('p', 'ce-detail', ir.detail));
+      plusR.appendChild(el('p', 'ce-detail', ir.aucunGain));
+      if (ir.reco) plusR.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
       // 19/12/2026 — les pastilles de réserve de la grosse série (le moteur écrit les mots) ; « Oui » emporte la valeur cochée, « Non » n'en écrit aucune.
       var reserveR = ir.pastilles ? ir.pastilles.choisie : 2;   // 2 = la visée d'ordinaire : aucun écart
-      if (ir.pastilles) cr.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
       var grR = el('div', 'ce-gestes');
       var tous = (ir.candidats || []).map(function (cd) { return cd.slug; });
       var bOui = el('button', 'ce-alleger', ir.oui);
@@ -5268,14 +5281,16 @@
               surEnregistrer: function (slugs) { v.surReculs('oui', slugs, reserveR); fermer(); } });
           });
         });
-        grR.appendChild(bCh);
+        plusR.appendChild(bCh);
       }
       var bNon = el('button', 'ce-refuser', ir.non);
       bNon.type = 'button';
       bNon.addEventListener('click', function () { v.surReculs('non', []); });
       grR.appendChild(bNon);
       cr.appendChild(grR);
-      cr.appendChild(el('p', 'ce-detail', ir.silence));
+      if (ir.pastilles) plusR.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
+      plusR.appendChild(el('p', 'ce-detail', ir.silence));
+      cr.appendChild(plusR);
       cible.appendChild(cr);
     }
     if (v.carte) {

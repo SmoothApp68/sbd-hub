@@ -14,4 +14,6 @@ Complète : MOTEUR-PROGRESSION-V2.md « Delta du 18/12/2026 — les séries plus
 
 **Pourquoi attendre : une convention à nous [K].** En séries plus légères, une séance n'a qu'une grosse série pour chercher sa charge, contre trois ou quatre en séries égales. Des coachs commencent par des séries égales (StrongLifts) ou calculent les séries légères depuis la grosse série (Barbell Medicine) ; aucune source lue ne dit d'attendre une charge connue.
 
+**La carte repliée.** La question, ce qui change et sur quelles barres, « Un choix courant pour ton objectif, pas une obligation. », « Oui » et « Séries égales ». Sous « En savoir plus » : l'absence de gain prouvé, la reco du coach, « Choisir les exercices », la réserve de la grosse série (2 sans y toucher), le silence jusqu'au bloc suivant. Quand les barres n'ont pas toutes les mêmes reps, la phrase ne donne aucun nombre. Après « Oui », la carte dit ce qui a changé et garde « Annuler » jusqu'au soir : les routines touchées (`reculs_<bloc>.dans`) reprennent leurs séries égales et la question revient.
+
 Tests : `tests/unit/v2-reculs-charge-connue.test.js`, `tests/unit/v2-reculs-proposes.test.js`.

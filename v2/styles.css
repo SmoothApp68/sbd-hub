@@ -1430,6 +1430,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .reculs-non,.reculs-retour{display:block;width:100%;margin-top:var(--e2)}
 .carte-escalier .ce-pourquoi{margin-top:10px;font-size:14px}
 .carte-escalier .ce-pourquoi summary{min-height:44px;display:flex;align-items:center;color:var(--texte-2);cursor:pointer}
+.carte-reculs .ce-pourquoi .ce-moins{margin:10px 0 4px}
 .carte-escalier .ce-pq-titre{margin:8px 0 4px;font-size:15px}
 .carte-escalier .ce-pq-table{width:100%;border-collapse:collapse;font-size:14px}
 .carte-escalier .ce-pq-table td{padding:6px 0;border-bottom:1px solid var(--trait)}

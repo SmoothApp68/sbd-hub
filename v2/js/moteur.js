@@ -9851,18 +9851,30 @@
       toutes.some(function (e) { return e.k >= depuis && repriseDe(toutes, e.debut, o) !== AUCUNE_REPRISE; });
     return { depuis: depuis, connue: !reprise && (vues.length ? connueApres(vues.length - 1) : x.depart === true) };
   }
-  function invitationDeReculs(blocs, jour, reponses, candidats) {
+  // Les barres telles que la carte les nomme : « squat et développé couché » (toutes les candidates sont à la barre, « (Barre) » ne dit rien de plus).
+  function nomsDesBarres(noms) {
+    return Modele().enumerer(noms.map(function (n) { var t = String(n || 'cet exercice').replace(/ \(Barre\)$/, ''); return t.charAt(0).toLowerCase() + t.slice(1); }));
+  }
+  // `noms` : { slug: nom }, pour redire les barres d'un « Oui » du jour.
+  function invitationDeReculs(blocs, jour, reponses, candidats, noms) {
     var j = numeroDuJour(jourCivil(jour));
     if (j === null) return null;
     var toutes = (candidats || []).filter(function (c) { return c && c.proposition && c.proposition.etat === 'propose'; });
-    if (!toutes.length) return null;
     var sortie = null;
     (blocs || []).forEach(function (b) {
       if (sortie || !b || b.statut !== BLOC_EN_COURS) return;
       var d = numeroDuJour(jourCivil(b.debut));
       var k = cleDeReculs(b);
       if (d === null || !k || j < d) return;
-      if (reponses && reponses[k]) return;
+      var rep = reponses && reponses[k];
+      if (rep) {
+        // « Oui » aujourd'hui : la carte dit ce qui a changé et garde « Annuler » jusqu'au soir ; ensuite, le menu ⋯ de l'exercice.
+        if (rep.r === 'oui' && numeroDuJour(rep.le) === j && Array.isArray(rep.exos) && rep.exos.length) {
+          sortie = { bloc: b.id, etat: 'choisi', annuler: 'Annuler',
+            phrase: 'Séries plus légères sur ' + nomsDesBarres(rep.exos.map(function (s) { return (noms || {})[s]; })) + ', dès la prochaine séance.' };
+        }
+        return;
+      }
       // La dernière semaine du bloc se tait : le bloc suivant repose la question.
       var kS = semaineDuBloc(b, jour), nS = nombre(b.semaines);
       if (nS !== null && nS > 1 && (kS === null || kS === nS)) return;
@@ -9872,15 +9884,19 @@
       var liste = lues.filter(function (q) { return q.etat.connue; }).map(function (q) { return q.c; });
       if (!liste.length) return;
       var p = liste[0].proposition;
+      var memes = liste.every(function (c) { var q = c.proposition; return q.reps === p.reps && q.reculs === p.reculs && q.repsReculs === p.repsReculs; });
       sortie = {
-        bloc: b.id, titre: p.titre, phrase: p.phrase, detail: p.detail, aucunGain: p.aucunGain, reco: p.reco, pastilles: (liste.filter(function (c) { return c.proposition.pastilles; })[0] || { proposition: {} }).proposition.pastilles || null,   // une seule paire pour la carte : celle du 1er exercice où le choix change quelque chose (le soulevé à plancher 2 n'en offre pas), les autres suivent la même pastille
+        bloc: b.id, etat: 'a_choisir', titre: p.titre,
+        phrase: (memes ? '1 série lourde de ' + p.reps + ', puis ' + p.reculs + ' séries de ' + p.repsReculs + ' plus légères, sur ' : '1 série lourde, puis des séries plus légères, sur ') +
+          nomsDesBarres(liste.map(function (c) { return c.nom; })) + '.',
+        recoCourte: RECO_RECULS_COURTE[p.niveau], plus: 'En savoir plus', detail: p.detail, aucunGain: p.aucunGain, reco: p.reco, pastilles: (liste.filter(function (c) { return c.proposition.pastilles; })[0] || { proposition: {} }).proposition.pastilles || null,   // une seule paire pour la carte : celle du 1er exercice où le choix change quelque chose (le soulevé à plancher 2 n'en offre pas), les autres suivent la même pastille
         candidats: liste.map(function (c) { return { slug: c.slug, nom: c.nom, routine_id: c.routine_id, phrase: c.proposition.phrase, repsReculs: c.proposition.repsReculs }; }),
-        oui: liste.length === 1 ? 'Oui, sur ' + String(liste[0].nom || 'cet exercice').toLowerCase() : 'Oui, sur ces ' + liste.length + ' exercices',
+        oui: 'Oui',
         choisir: liste.length > 1 ? 'Choisir les exercices' : null,
-        non: 'Garder ' + p.series + ' séries égales',
+        non: 'Séries égales',
         // 19/12/2026 — LA FEUILLE « CHOISIR LES EXERCICES » (plusieurs barres seulement) : tous les mots viennent d'ici, l'écran pose une bascule Oui / Non par barre
         // (au départ : ce que la carte propose, donc Oui) ; « Enregistrer » écrit par le MÊME geste que « Oui » (`reculs_<bloc>`), jamais une réponse de plus.
-        // Zéro « Oui » : « Enregistrer » est grisé (le refus reste un geste de la carte, « Garder N séries égales », qui se tait jusqu'au bloc suivant).
+        // Zéro « Oui » : « Enregistrer » est grisé (le refus reste un geste de la carte, « Séries égales », qui se tait jusqu'au bloc suivant).
         feuille: liste.length > 1 ? FEUILLE_RECULS : null,
         silence: 'Tu ne seras pas redemandé avant ton prochain bloc. Ça change ta routine : la séance suivante la reçoit, et « Revenir à des séries égales » se trouve dans le menu ⋯ de l’exercice.'
       };
@@ -9898,6 +9914,7 @@
   var RECO_RECULS = {
     conseille: 'Pour ton objectif, c’est un choix courant : sur une ou deux barres par séance, le reste en séries égales.'
   };
+  var RECO_RECULS_COURTE = { conseille: 'Un choix courant pour ton objectif, pas une obligation.' };
   // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les charges estimées des reculs ») — LES MOTS DE LA CARTE « POURQUOI CES CHARGES ? » : les charges des
   // séries plus légères qui restent à faire sont une ESTIMATION tant qu'aucun recul fait n'a mesuré ; le plan décide quelles lignes (`estimee`) et passe
   // leur nombre `n`, le moteur écrit TOUS les mots (signe, mot de la ligne, titre, phrases, geste). Aucun chiffre de charge ici (ils viennent du plan).

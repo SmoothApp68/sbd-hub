@@ -10390,7 +10390,7 @@
                    decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) },
                    // 18/12/2026 — « Monter l'effort au fil du bloc » : les réponses (`cartes_semaine`, `effort_<bloc>`) et la population ; le plan lit la montée, il ne relit rien.
                    effort: { reponses: reponsesDesCartes(), population: populationDEffort(instantDuCalcul()) },
-                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs(), choix: reservesChoisiesDesGrosses() } },
+                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs(), noms: nomsDesReculsChoisis(), choix: reservesChoisiesDesGrosses() } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
       suites: suites,
@@ -11312,14 +11312,35 @@
     });
     return sortie;
   }
+  // Les noms des barres d'un « Oui » (`reculs_<bloc>.exos`) : la carte les redit à côté d'« Annuler ».
+  function nomsDesReculsChoisis() {
+    var index = catalogueIndexe(), rep = reponsesDesCartes(), noms = {};
+    (local.blocs || []).forEach(function (b) {
+      ((rep[Moteur.cleDeReculs(b)] || {}).exos || []).forEach(function (s) { noms[s] = Modele.nommer(index, s); });
+    });
+    return noms;
+  }
+  // « Annuler » : les routines touchées par ce « Oui » reprennent leurs séries égales, et la réponse s'efface (la question revient).
+  async function annulerReculs(cle) {
+    var toutes = Object.assign({}, reponsesDesCartes()), dans = (toutes[cle] || {}).dans || {};
+    var slugs = Object.keys(dans);
+    for (var i = 0; i < slugs.length; i++) {
+      var rt = routines.filter(function (r) { return r.id === dans[slugs[i]]; })[0];
+      var v = rt ? Routines.seriesEgalesDansLaRoutine(rt, slugs[i]) : null;
+      if (v) await poserRoutineVoulue(rt, v);
+    }
+    delete toutes[cle];
+    await poserProfil({ cartes_semaine: toutes });
+  }
   var reculsEnCours = false;
   async function repondreReculs(choix, slugs, reserve) {
-    if (!seance || enEdition() || reculsEnCours || (choix !== 'oui' && choix !== 'non')) return;
+    if (!seance || enEdition() || reculsEnCours || (choix !== 'oui' && choix !== 'non' && choix !== 'annuler')) return;
     var inv = (planActuel() || {}).invitationReculs;
     var cle = inv ? Moteur.cleDeReculs({ id: inv.bloc }) : null;
     if (!cle) return;
     reculsEnCours = true;
     try {
+      if (choix === 'annuler') { await annulerReculs(cle); return; }
       var voulus = choix === 'oui' ? (inv.candidats || []).filter(function (c) { return !slugs || slugs.indexOf(c.slug) >= 0; }) : [];
       for (var i = 0; i < voulus.length; i++) {
         var rt = routines.filter(function (r) { return r.id === voulus[i].routine_id; })[0];
@@ -11330,9 +11351,13 @@
       toutes[cle] = { r: choix, le: jourDuJour(), exos: voulus.map(function (c) { return c.slug; }) };
       // 19/12/2026 — la pastille de réserve de la grosse série (1 = une de moins, 2 = la visée d'ordinaire) ; « Non » n'en écrit aucune. Le moteur la lit (`Moteur.reserveChoisieDeLExercice`).
       if (choix === 'oui') toutes[cle].reserve = reserve === 1 ? 1 : 2;
+      // La routine que ce « Oui » a changée, par barre : « Annuler » ne défait que celles-là.
+      if (choix === 'oui') toutes[cle].dans = voulus.reduce(function (o, c) { o[c.slug] = c.routine_id; return o; }, {});
       await poserProfil({ cartes_semaine: toutes });
-    } finally { reculsEnCours = false; }
-    if (seance) rendreSeance();
+    } finally {
+      reculsEnCours = false;
+      if (seance) rendreSeance();
+    }
   }
 
   // 15/12/2026 — LA CARTE DE LA DÉCHARGE PRÉVUE : le choix s'écrit dans `cartes_semaine` (le profil, par la file), jamais ailleurs ;

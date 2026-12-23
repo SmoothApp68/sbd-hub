@@ -1803,7 +1803,8 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .routine-duree{font-size:12px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
 /* 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée, en ambre (la voix du coach, 9,65:1 sur le panneau). */
 .routine-duree.depasse{color:var(--accent)}
-.routine-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+/* La marge haute et basse : sans elle, deux boutons empilés touchent le filet de la rangée et « Le coach relit ce dossier ». */
+.routine-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;padding:var(--e2) 0}
 .routine-actions .demarrer{flex:1;min-height:44px}
 .peu-de-temps{padding:7px var(--e2);border-radius:var(--r-bouton);border:1px solid var(--trait);
   background:none;color:var(--texte-2);font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
@@ -3503,7 +3504,8 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .habituelle-champ{flex:1 1 0;min-width:0}
 
 /* 205 — la feuille « Disques » (maquette-disques-v1) et la grande charge qui s'y touche */
-.c-charge-disques{border-bottom:2px dotted var(--accent);cursor:pointer}
+/* `inline-block` : le pointillé compte dans la hauteur de la ligne, sinon il touche la phrase du dessous. */
+.c-charge-disques{display:inline-block;border-bottom:2px dotted var(--accent);cursor:pointer}
 .dq-carte{background:var(--panneau);border-radius:14px;padding:12px;margin-top:var(--e2,8px)}
 .dq-charge{margin:0 0 4px;font-size:18px}
 .dq-aide{font-size:13px;color:var(--texte-2);line-height:1.4}

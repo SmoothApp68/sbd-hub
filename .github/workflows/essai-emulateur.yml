@@ -4,6 +4,7 @@ on:
     branches: [claude/essai-emulateur-widget]
 permissions:
   contents: read
+concurrency: { group: "essai-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   essai:
     runs-on: ubuntu-24.04
@@ -30,13 +31,15 @@ jobs:
       - name: Emulateur
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sleep 2; sudo chmod 666 /dev/kvm; ls -l /dev/kvm; df -h /
           SM=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | $SM/sdkmanager "emulator" "platform-tools" "$I" > /dev/null
           echo no | $SM/avdmanager create avd -n t -k "$I" -d pixel_6
+          mkdir -p /tmp/sortie; echo 'disk.dataPartition.size=3G' >> ~/.android/avd/t.avd/config.ini
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-snapshot > /tmp/emu.log 2>&1 &
+          sleep 15; tail -20 /tmp/emu.log
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          $ANDROID_HOME/platform-tools/adb wait-for-device
+          timeout 180 $ANDROID_HOME/platform-tools/adb wait-for-device || { cp /tmp/emu.log /tmp/sortie/; cat /tmp/emu.log; exit 1; }
           timeout 400 bash -c 'until [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 20
       - name: Essai
         run: |

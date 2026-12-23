@@ -496,7 +496,8 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false, niveauProfilLu: false,
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
-      parcoursSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien
+      parcoursSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien,
+      rendreBoutonParler: rien
     };
     vm.createContext(ctx);
     ctx.rendreCoachDeLAccueil = () => { vus.push(vm.runInContext('niveauProfilLu', ctx)); };

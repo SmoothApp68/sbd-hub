@@ -159,7 +159,7 @@ describe('D1 — une lecture ratée ne se prend jamais pour une file vide', () =
         }
       };
       vm.createContext(ctx);
-      vm.runInContext(['var generation = 0; function generationValide(g) { return g === generation; }',
+      vm.runInContext(['var generation = 0, brouillonRetenu = false; function generationValide(g) { return g === generation; }',
         extraire('adopterLaLecture'), extraire('reprendreLaLectureLocale'), extraire('ecrireLaFile')].join('\n') +
         '\nthis.ecrireLaFile = ecrireLaFile;', ctx);
       return { ctx, ecrites };

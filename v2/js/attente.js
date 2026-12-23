@@ -944,12 +944,27 @@
     return ids;
   }
 
-  // 23/12/2026 — les séances dont la file porte un envoi, SUPPRESSION comprise (une séance abandonnée hors ligne est encore
-  // `en_cours` en base) : c'est cet appareil qui décide de leur sort.
-  function seancesDansLaFile(file) {
+  // 23/12/2026 — les séances dont la file a déjà TRANCHÉ le sort : leur fin, ou leur suppression, attend de partir. La base les dit
+  // encore `en_cours` ; elle a tort. Des séries en attente, ou une création, ne tranchent rien : la séance est vraiment ouverte.
+  function seancesTranchees(file) {
     var ids = {};
-    (file || []).forEach(function (e) { if (e && (e.table === SESSIONS || e.table === SETS)) ids[e.id] = true; });
+    (file || []).forEach(function (e) {
+      if (!e || e.table !== SESSIONS) return;
+      if (e.op === SUPPRIMER || (e.donnees && e.donnees.statut && e.donnees.statut !== 'en_cours')) ids[e.id] = true;
+    });
     return ids;
+  }
+
+  // Les séries d'une séance telles que CET APPAREIL les a laissées : celles de la base, plus celles qui attendent dans la file, moins
+  // celles qu'il connaît et qu'il a retirées. Sans ça, reprendre la séance depuis la base remplaçait son envoi en attente
+  // (`sets:<séance>`) par un relevé plus ancien.
+  function seriesAvecLaFile(file, seanceId, duServeur) {
+    var e = (file || []).filter(function (x) { return x && x.table === SETS && x.id === seanceId && Array.isArray(x.donnees); })[0];
+    if (!e) return duServeur;
+    var miennes = {};
+    e.donnees.forEach(function (l) { if (l && l.id) miennes[l.id] = true; });
+    (e.connues || []).forEach(function (id) { miennes[id] = true; });
+    return (duServeur || []).filter(function (l) { return l && !miennes[l.id]; }).concat(e.donnees);
   }
 
   // 21/11/2026 (synchro-filet) — UNE SÉANCE ATTEND-ELLE, QUEL QUE SOIT LE GESTE ? Contrairement à `seancesEnAttente`, la
@@ -1095,7 +1110,8 @@
     CODES_BORNES: CODES_BORNES,
     protegees: protegees,
     seancesEnAttente: seancesEnAttente,
-    seancesDansLaFile: seancesDansLaFile,
+    seancesTranchees: seancesTranchees,
+    seriesAvecLaFile: seriesAvecLaFile,
     uneSeanceAttend: uneSeanceAttend,
     resume: resume,
     deciderEtat: deciderEtat

@@ -176,7 +176,7 @@
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
-    seanceLue = false; fileLue = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
+    seanceLue = false; fileLue = false; brouillonRetenu = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
     suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
@@ -5211,6 +5211,8 @@
         nonLue.code = 'SEANCE_NON_LUE';
         throw nonLue;
       }
+      // Le brouillon d'une séance finie dont la file n'est pas encore sur le disque ne se remplace pas : la file d'abord.
+      if (brouillonRetenu) await ecrireLaFile();
       await Cache.ecrireBrouillon('seance', seance);
       demanderPersistance();
     } catch (e) {
@@ -5295,17 +5297,23 @@
       e.code = 'FILE_NON_LUE';
       throw e;
     }
-    return Cache.ecrireAttente(attente);
+    await Cache.ecrireAttente(attente);
+    if (brouillonRetenu) {
+      brouillonRetenu = false;
+      // Une autre séance ouverte entre-temps écrira la sienne par-dessus : rien à effacer.
+      if (!seance) await Cache.ecrireBrouillon('seance', null);
+    }
   }
 
   // 23/12/2026 — LE BROUILLON NE S'EFFACE QU'UNE FOIS LA FILE SUR LE DISQUE. Stockage plein à « Terminer » : la file refusée n'est
-  // qu'en mémoire, et effacer (qui, lui, passe) retirait la dernière copie de la séance. Le brouillon reste, le message le dit
-  // déjà ; rouverte, l'app retrouve la séance et la termine de nouveau.
+  // qu'en mémoire, et l'effacement (qui, lui, passe) retirait la dernière copie de la séance. Le brouillon est alors RETENU : il
+  // s'efface à la première écriture de la file qui réussit (`ecrireLaFile`), et aucun autre brouillon ne le remplace avant
+  // (`sauverSeance`). App fermée entre-temps : la séance terminée rouvre en « Modifier », et « Enregistrer » repose tout.
+  var brouillonRetenu = false;
   async function retirerLeBrouillonFini() {
-    try {
-      await ecrireLaFile();
-      await Cache.ecrireBrouillon('seance', null);
-    } catch (e) {
+    brouillonRetenu = true;
+    try { await ecrireLaFile(); }
+    catch (e) {
       console.warn('Brouillon gardé, la file n\u2019est pas sur le disque :', texteErreur(e));
       direSauvegardeImpossible(e);
     }
@@ -5477,6 +5485,8 @@
     vidangeARelancer = false;
     var g = generation;
     try {
+      // Une file pas encore lue se relit d'abord : envoyée puis fondue après coup, l'ancienne version repartirait derrière la neuve.
+      if (!fileLue) { await reprendreLaLectureLocale(); if (!generationValide(g)) return; }
       var garde = Attente.gardeDeVidange(attente.length);   // lue au départ : une file qui ne rétrécit pas ne tourne pas sans fin, une file saine part entière (144-3)
       while (garde-- > 0) {
         var op = Attente.prochaine(fileEnvoyable(attente));
@@ -5968,14 +5978,14 @@
     console.warn('File : ' + r.entrees + ' envoi(s) refusé(s) faute de colonne ou de table retenté(s).');
   }
 
-  // 23/12/2026 — LES SÉANCES DE CET APPAREIL : le brouillon, et toute séance dont la file porte encore un envoi (sa fin, ses
-  // séries, ou sa suppression). Commencée avec du réseau, terminée hors ligne, l'app fermée : la base la dit encore
+  // 23/12/2026 — LES SÉANCES DE CET APPAREIL : le brouillon, et toute séance dont la fin ou la suppression
+  // attend encore dans la file (`Attente.seancesTranchees`). Commencée avec du réseau, terminée hors ligne, l'app fermée : la base la dit encore
   // `en_cours`, et le brouillon n'existe plus. La lire comme une séance restée ouverte la ressuscitait, et « Abandonner »
   // supprimait la vraie séance. Son sort est dans la file, le serveur n'en décide pas.
   // `avant` : le même relevé, pris AVANT la lecture du serveur — une séance terminée et montée pendant cette lecture n'est
   // plus ni en brouillon ni en file, mais la réponse, périmée, la dit encore ouverte.
   function seancesDeLAppareil(avant) {
-    var ids = Object.assign({}, avant, Attente.seancesDansLaFile(attente));
+    var ids = Object.assign({}, avant, Attente.seancesTranchees(attente));
     if (seance && seance.id) ids[seance.id] = true;
     return ids;
   }
@@ -6101,7 +6111,7 @@
   // lues, sinon relues), CONNUES de lui (83), puis la séance locale.
   async function reprendreDistante(distante, deja, g) {
     try {
-      var series = deja || await Donnees.seriesDeSeance(distante.id);
+      var series = Attente.seriesAvecLaFile(attente, distante.id, deja || await Donnees.seriesDeSeance(distante.id));
       if (!generationValide(g)) return;
       // 83 — les séries chargées depuis la base sont connues de cet appareil.
       connaitre(distante.id, (series || []).map(function (x) { return x.id; }));
@@ -7101,6 +7111,7 @@
     // 115 (E2) — une suppression en attente part d'abord, comme au glissement d'avant : son observation vidée
     // reste dans la file (la séance qui part l'emporte en base de toute façon).
     await solderSuppression();
+    if (!fileLue) await reprendreLaLectureLocale();   // retirer d'une file pas encore lue ne retirerait rien du disque
     var id = seance.id;
     // L'ordre compte : on retire d'abord les intentions d'écriture des séries,
     // sinon la vidange essaierait d'écrire des séries d'une séance supprimée.
@@ -7110,10 +7121,12 @@
     seance = null; chrono = null; arreterMinuteur();
     suivreLEcran();
     rendreChrono();
-    await Cache.ecrireBrouillon('seance', null);
+    // 23/12/2026 — LA FILE D'ABORD, LE BROUILLON ENSUITE : l'app tuée entre les deux laissait les anciens envois dans la file sans
+    // la suppression, et la séance abandonnée revenait. Le brouillon qui survit, lui, se réabandonne.
+    await poser({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });
+    await retirerLeBrouillonFini();
     await oublierConnues(id);
     await oublierConsignes();
-    await poser({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });
     // 91 — une séance abandonnée sort du groupe, sans récap.
     quitterLeGroupeSiMembre({ id: id });
     rendreSaisie();

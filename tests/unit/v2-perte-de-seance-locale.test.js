@@ -72,7 +72,7 @@ function bacFile(options) {
     },
     Quitter: { effacerReglagesDuCompte: () => {} },
     attente: ENTREE(), seance: { id: 's1' }, generation: 0, generationRoutines: 0, vidangeEnCours: false, vidangeARelancer: false, syncEnCours: false,
-    fileLue: true, seanceLue: true, journalDecide: true, profilAEnvoyer: false, envoisDeSeries: 0,
+    fileLue: true, seanceLue: true, brouillonRetenu: false, journalDecide: true, profilAEnvoyer: false, envoisDeSeries: 0,
     sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A',
     local: { seances: [] }, routines: [],
     envoyerLesErreurs: () => {}, rendreEtatSync: () => {}, texteErreur: (e) => String(e && e.message),
@@ -81,7 +81,7 @@ function bacFile(options) {
   };
   const ctx = contexte(base, ['nouvelleGeneration', 'viderEtatDuCompte', 'oublierLaMemoireDuCompte', 'localVide',
     'vidanger', 'ecrireLaFile', 'reprendreLaLectureLocale', 'adopterLaLecture', 'chargerSeanceLocale', 'poser',
-    'retirerLeBrouillonFini', 'sauverSeance'].filter((n) => extraire(n)));
+    'retirerLeBrouillonFini', 'abandonnerSeance', 'idsSeriesDe', 'sauverSeance'].filter((n) => extraire(n)));
   // les fonctions d'une ligne, que `extraire` ne sait pas lire
   vm.runInContext('function generationValide(g) { return g === generation; }', ctx);
   return { base, ctx, disque, finirEnvoi };
@@ -126,11 +126,34 @@ describe('stockage plein à « Terminer »', () => {
     await vm.runInContext('retirerLeBrouillonFini()', b.ctx);
     expect(b.disque.seance).toEqual({ id: 's2' });
   });
-  test('la file écrite : le brouillon s’efface ; les deux fins de séance passent par là', async () => {
+  test('⚠️ DISCRIMINANT — le brouillon retenu ne se remplace pas, et s’efface dès que la file s’écrit', async () => {
+    const o = { plein: true }, b = bacFile(o);
+    b.base.seance = null;
+    await vm.runInContext('retirerLeBrouillonFini()', b.ctx);
+    b.base.seance = { id: 's3' };
+    await vm.runInContext('sauverSeance()', b.ctx);
+    expect(b.disque.seance).toEqual({ id: 's2' });
+    b.base.seance = null; o.plein = false;
+    await vm.runInContext('ecrireLaFile()', b.ctx);
+    expect(b.disque.seance).toBe(null);
+  });
+  test('⚠️ DISCRIMINANT — « Abandonner » écrit la suppression dans la file AVANT d’effacer le brouillon', async () => {
+    const o = { plein: true }, b = bacFile(o);
+    b.base.sessionActive = null;
+    b.base.seance = { id: 's2', exercices: [] };
+    await vm.runInContext('abandonnerSeance()', b.ctx);
+    expect(b.disque.seance).toEqual({ id: 's2' });      // rien n’est effacé tant que la suppression n’est pas sur le disque
+    o.plein = false;
+    await vm.runInContext('ecrireLaFile()', b.ctx);
+    expect(b.disque.attente.map((e) => e.cle + ':' + e.op)).toContain('sessions:s2:' + Attente.SUPPRIMER);
+    expect(b.disque.seance).toBe(null);
+  });
+  test('la file écrite : le brouillon s’efface ; toutes les fins de séance passent par là', async () => {
     const b = bacFile();
+    b.base.seance = null;
     await vm.runInContext('retirerLeBrouillonFini()', b.ctx);
     expect(b.disque.seance).toBe(null);
-    ['terminerSeance', 'enregistrerEdition'].forEach((n) => {
+    ['terminerSeance', 'enregistrerEdition', 'abandonnerSeance'].forEach((n) => {
       expect(extraire(n)).toContain('retirerLeBrouillonFini()');
       expect(extraire(n)).not.toContain("ecrireBrouillon('seance', null)");
     });
@@ -208,5 +231,17 @@ describe('A — la séance terminée hors ligne ne revient pas « en cours » à
     await vm.runInContext('resoudreSeanceEnCoursDistante()', b.ctx);
     expect(b.j.reprises).toBe(0);
     expect(b.j.refermees).toEqual([]);
+  });
+
+  test('⚠️ DISCRIMINANT — des séries en attente ne tranchent rien : la séance vraiment ouverte se reprend, avec elles', async () => {
+    const file = Attente.poser([], { table: Attente.SETS, op: Attente.REMPLACER, id: 's1', connues: ['a', 'b', 'c'],
+      donnees: [{ id: 'a', reps: 8 }, { id: 'c', reps: 6 }] });
+    const b = bacResurrection(file);
+    await vm.runInContext('resoudreSeanceEnCoursDistante()', b.ctx);
+    expect(b.j.reprises).toBe(1);
+    // base : a (ancienne), b (retirée ici), z (d’un autre appareil) ; la file : a corrigée, c nouvelle
+    const l = Attente.seriesAvecLaFile(file, 's1', [{ id: 'a', reps: 5 }, { id: 'b' }, { id: 'z' }]);
+    expect(l).toEqual([{ id: 'z' }, { id: 'a', reps: 8 }, { id: 'c', reps: 6 }]);
+    expect(extraire('reprendreDistante')).toContain('Attente.seriesAvecLaFile(attente, distante.id');
   });
 });

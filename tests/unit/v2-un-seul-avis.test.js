@@ -86,6 +86,18 @@ describe('I322 — un seul avis', () => {
     expect(x.rate.charge.kg).toBe(foisDApres('barre', 82.5, 12, 7, 2, null, 7));
   });
 
+  test('la fin de l’exercice dit POURQUOI la charge baisse la fois d’après, même quand la séance l’avait gardée', () => {
+    const consigne = (seances, n) => M.consigneDExercice(groupes(seances), {}, jour(seances.length), Object.assign(options('barre', seances.length), { reglage: 'franc' })).consigne;
+    const h = historique(82.5, 5);
+    const dit = (jourSeries, avant) => {
+      const hh = h.concat(avant || []), a = consigne(hh), b = consigne(hh.concat([jourSeries]));
+      return M.annonceDe('suite', { cAvant: a, cApres: b, z: M.zoneParCle(b.zone), reglage: 'franc', fait: jourSeries[0][1], cranSuivant: null }).replace(/\s/g, ' ');
+    };
+    expect(dit([[82.5, 1, null]])).toBe('La prochaine fois : je baisse à ≈ 72,5 kg × 3, après une séance sous tes 3-5.');
+    const deux = [[82.5, 2, null], [82.5, 2, null]];
+    expect(dit(deux, [deux])).toMatch(/^La prochaine fois : je baisse à .* × 3, après deux séances de suite sous tes 3-5\.$/);
+  });
+
   test('la garde voit un avis contraire : une baisse « On passe à » sur une charge gardée, une autre charge que celle du retour', () => {
     const a = seanceDuJour('barre', 82.5, 12, 8, 2);
     a.x.rate.pourFinir = false;

@@ -6066,6 +6066,9 @@
     if (v.verbe === VERBES.GARDE_CIBLE) return tuRestes(c, nat) + cause;
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c, nat) + cause;
     if (v.verbe === VERBES.GARDE_CHARGE) return 'je garde ' + enKg(c.ligne.charge, cite(nat, { role: 'ligne' }));
+    // 23/12/2026 (I322) — la charge baisse : la fin de l'exercice dit pourquoi, la même cause que l'en-tête de la fois d'après (« je baisse à 75 kg × 9, après une séance sous tes 9-12 »).
+    var recul = causeDuRecul(c, v);
+    if (recul !== null) return 'je baisse à ' + ligneDeLaConsigne(c, nat) + ', après ' + (reculDeLaConsigne(c).seances > 1 ? '' : 'une séance ') + recul;
     return null;
   }
 
@@ -6239,6 +6242,7 @@
     }
     if (cApres.etat === 'retest_un_cran') return prochaine() + ' On reteste d\'un seul cran.';
 
+    if (reculDeLaConsigne(cApres) !== null) return laLigneVraie();
     if (cApres.etat === 'progression') {
       var nivAvant = nombre(cAvant.niveau);
       // Rien de gagné : la cible ne bouge pas. ⚠️ « MÊME CIBLE » EST RETIRÉ (PR 5a, A1) : il comparait cible à cible alors que « une rep de plus » compare

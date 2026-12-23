@@ -74,6 +74,14 @@ describe('CHA-7 — pendant la recherche de charge, les chauffes suivent les rep
     expect(x[0].surDemande.lignes).toEqual([[140, 3]]);
     expect(err).toEqual([]);
   });
+  test('une charge tapée sans aucune rep connue (jamais fait, routine muette) : on ne devine pas, la montée d’avant', () => {
+    const jamais = { consigne: { etat: 'silence', raison: 'premiere_fois', fondement: {} }, pas: 5 };
+    const se = S.modifierSerie(seance('presse'), 0, 0, { charge_kg: 200 });
+    const { x, err } = planDe(se, { consignes: { presse: jamais } });
+    expect(x[0].calage.repsDeLaLigne).toBeNull();
+    expect(x[0].surDemande.lignes.length).toBeGreaterThan(1);
+    expect(err).toEqual([]);
+  });
   test('les reps tapées priment ; la barre à 5 reps garde sa montée', () => {
     const se = S.modifierSerie(seance('presse'), 0, 0, { charge_kg: 200, reps: 5 });
     expect(planDe(se, { debutant: true, consignes: { presse: rouvert } }).x[0].surDemande.lignes.length).toBeGreaterThan(1);

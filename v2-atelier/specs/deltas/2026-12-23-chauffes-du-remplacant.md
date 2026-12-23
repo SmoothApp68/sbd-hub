@@ -24,7 +24,8 @@ chauffes posées par le coach). Leur nombre passait ensuite pour un choix de la 
 ## Pendant la recherche de charge, les chauffes suivent les reps de la ligne
 
 Une presse à 200 kg × 11 en séance vide recevait cinq chauffes : la ligne montrait 11 reps, la montée ne les lisait pas (« reps inconnues »). Elle lit maintenant, dans l'ordre : la visée de la ligne,
-les reps tapées, celles que la recherche propose, celles de la routine. Une seule chauffe, 140 × 3. I244 à I250 et I323 lisent la même chose. « Reps inconnues : la montée d'avant » ne vaut plus que hors d'une recherche.
+les reps tapées, celles que la recherche propose, celles de la routine. Une seule chauffe, 140 × 3. I244 à I250 et I323 lisent la même chose. Une charge tapée sans aucune rep connue
+garde la montée d'avant, plus prudente : on ne devine pas.
 
 ## Les phrases et les conseils
 

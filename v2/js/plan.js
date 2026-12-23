@@ -1194,13 +1194,16 @@
   }
 
   // Ce que les chauffes lisent quand la consigne se tait et que le coach cherche la charge : `{ charge, reps }` de la première série de travail du calage. `charge` :
-  // `null` quand le départ n'est pas connu, ou quand la personne l'a tapée (elle est déjà la référence, `premiereChargeSaisie`) ; `reps` : celles que la ligne montre.
+  // `null` quand le départ n'est pas connu, ou quand la personne l'a tapée (elle est déjà la référence, `premiereChargeSaisie`) ; `reps` : `repsDuCalage`.
   // `null` : pas de calage.
+  // LES REPS DE LA LIGNE, vues de la recherche : celles de la routine ou de la zone cherchée ; à défaut les 10 que le coach propose avec sa charge. Une charge tapée
+  // sans aucune rep connue : `null`, on ne devine pas (la montée reste celle d'avant, plus prudente).
+  function repsDuCalage(lu, r) { return lu.reps !== null || lu.tapee === null ? r.n : null; }
   function departDuCalage(exo, c, e, slug) {
     var lu = lectureDuCalage(exo, c, e, slug);
     var r = lu ? Moteur().calagePremiereFois(Object.assign({}, lu.entree, { series: [], prochain: 'travail' })) : null;
     if (!r) return null;
-    return { charge: lu.tapee === null && r.departConnu && r.suivante ? r.suivante.charge : null, reps: r.n };
+    return { charge: lu.tapee === null && r.departConnu && r.suivante ? r.suivante.charge : null, reps: repsDuCalage(lu, r) };
   }
 
   function calageDuPlan(x, exo, c, e, slug, seance) {
@@ -1209,6 +1212,7 @@
     var series = lu.series, faites = lu.faites, porteuse = lu.porteuse, prochain = lu.prochain, reps = lu.reps, cat = lu.cat, habs = lu.habs, habEcartee = lu.habEcartee;
     var r = M.calagePremiereFois(lu.entree);
     if (!r) return null;
+    r.repsDeLaLigne = repsDuCalage(lu, r);   // relu par les invariants des chauffes
     // La ligne porte déjà la charge que la personne a tapée : rien à proposer dessus.
     if (lu.surLaTapee) r.suivante = null;
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
@@ -9734,7 +9738,7 @@
         var sl = seriesX[l.iSerie];
         return l.type !== 'echauffement' && sl && racine.THModele.estTravail(sl) && sl.test_pose !== true;
       })[0] || null;
-      var visee = premiere ? repsDeLaPremiereLigne([premiere], seriesX, x.calage && x.calage.n) : null;
+      var visee = premiere ? repsDeLaPremiereLigne([premiere], seriesX, x.calage && x.calage.repsDeLaLigne) : null;
       // La part de la dernière marche selon la bande (la bande est LA notion, `Modele.bandeDeReps` ; la part est recopiée ici, à part du moteur).
       var PARTS = { lourdes: 0.88, moyennes: 0.80, hautes: 0.75, longues: 0.75 };
       var partDe = function (v) { var b = v === null ? null : racine.THModele.bandeDeReps(v); return b && PARTS[b] ? PARTS[b] : 0.88; };

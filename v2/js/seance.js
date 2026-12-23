@@ -1291,6 +1291,26 @@
     return normaliserGroupes(avecExercices(seance, exos));
   }
 
+  // L01 (23/12/2026) — « Annuler » après « Supprimer l'exercice » : `avant` (la liste d'avant), `indices` (ce qui en était parti). Les exercices
+  // reviennent entiers, à leur place ; les autres sont ceux d'AUJOURD'HUI (une série tapée entre-temps reste), avec leur groupe d'avant (retirer
+  // une branche d'un superset l'avait défait). Le geste « retrait » noté pour eux s'efface. `null` : la liste a changé, aucune place à deviner.
+  function remettreExercices(seance, avant, indices) {
+    var idx = indices || [], restants = (avant || []).filter(function (_, i) { return idx.indexOf(i) < 0; });
+    var ici = (seance && seance.exercices) || [];
+    if (restants.length !== ici.length || restants.some(function (e, i) { return e.exercise_slug !== ici[i].exercise_slug; })) return null;
+    var k = 0;
+    var exos = avant.map(function (e, i) {
+      return idx.indexOf(i) >= 0 ? e : Object.assign(copie(ici[k++]), { groupe_superset: e.groupe_superset });
+    });
+    var gestes = gestesPropres(seance.gestes).slice();
+    idx.forEach(function (i) {
+      for (var g = gestes.length - 1; g >= 0; g--) {
+        if (gestes[g].geste === 'retrait' && gestes[g].slug === avant[i].exercise_slug) { gestes.splice(g, 1); return; }
+      }
+    });
+    return Object.assign({}, avecExercices(seance, exos), { gestes: gestes });
+  }
+
   // Combien de séries FAITES dans une tranche — ce que la confirmation de
   // suppression doit annoncer, parce qu'une suppression silencieuse de travail
   // fait est exactement ce qu'on s'interdit.
@@ -1595,7 +1615,8 @@
   }
 
   function definirNoteExercice(seance, iExo, texte) {
-    return avecExercice(seance, iExo, { note: texteOuNul(texte) });
+    // `note_tapee` : écrite pendant cette séance, jamais envoyée en base (L02 : sans les routines, elle seule est « Ta note » à coup sûr).
+    return avecExercice(seance, iExo, { note: texteOuNul(texte), note_tapee: texteOuNul(texte) !== null });
   }
 
   function definirNoteSerie(seance, iExo, iSerie, texte) {
@@ -3800,7 +3821,7 @@
     remettreDepartApresMarche: remettreDepartApresMarche,
     continuerMarche: continuerMarche,
     exercicesPourLaRoutine: exercicesPourLaRoutine,
-    retirerExercices: retirerExercices,
+    retirerExercices: retirerExercices, remettreExercices: remettreExercices,
     compterAEffacer: compterAEffacer,
     valider: valider,
     devalider: devalider,

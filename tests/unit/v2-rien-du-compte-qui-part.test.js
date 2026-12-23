@@ -126,9 +126,9 @@ describe('E — les écrans en cours du compte qui part', () => {
 // `oublierLaMemoireDuCompte` / `viderEtatDuCompte` (ou une fonction `oublier…` qu'elles appellent), soit inscrite ici.
 const RESTENT = {
   'l’écran, la navigation, un réglage de vue : rien du compte': `vues etat lundiAffiche gardes sortie zoneOuverte moisCalendrier
-    periodeRadar periodePoids ongletCarnet ecranCourant ecranAvant ongletDeLaFiche ongletAffiche retourDesStats barresMesurees ligneTenue
+    periodeRadar periodePoids ongletCarnet ecranCourant ecranAvant ongletDeLaFiche ongletAffiche barresMesurees ligneTenue
     aFaireTout avisOuvert filtresCatalogue ongletCatalogue regroupementOuvert ficheEnEntier periodeCourbe groupeProfilOuvert modeDuGraphique
-    filtreMesExos gardeGroupe gardeParler parlerDepuis dernierToucherOk VUES_ONGLET`,
+    filtreMesExos gardeGroupe gardeParler parlerDepuis dernierToucherOk appuiEnCours cranDuVoile VUES_ONGLET`,
   'refermée par `montrer` dès qu’on quitte l’écran': 'modeModifier selectionGroupe reorgOrdre reorgDepart reorgEnCours mouvementEnCours jetonMouvement',
   'l’appareil et la page : la mise à jour, le son, les écouteurs, le stockage': `audio persistanceDemandee resultatTestAlerte ecouteSortie appuiBranches
     reorgBranches avisBranches majEnregistrement majAvaitControleur majPrete majDerniere erreursEnvoyeesA`,
@@ -138,7 +138,7 @@ const RESTENT = {
     versionConsignes versionObjectifs retourEnCours pariEnCours exportEnCours verificationSeance`,
   'liée à l’identifiant d’UNE séance : une autre séance l’ignore': `conseilArrete notesIA consignesSauvees phaseGelee objectifGele prioritesGelees debutantGele
     prudenceGelee volumeGele reserveGelee routinesHeritees reculsHerites routinesFigees reculsFiges refusMontre finsDeMarcheVoulues
-    replisEcrits escalierObserves`,
+    replisEcrits escalierObserves habituelleTapee`,
   'l’écran de connexion, avant tout compte': 'modeEntree sondePseudo pseudoPris codeEtat minuteurCode lienTenu',
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus

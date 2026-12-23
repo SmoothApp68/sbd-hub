@@ -34,6 +34,7 @@ function creerBanc(options) {
   const rendus = [];         // vues rendues — un retour absorbé n'en produit AUCUNE
   const evenements = [];     // 'fermeture' | 'sortie-du-document' | 'redemarrage-a-froid'
   let debordements = 0;
+  const page = { y: 0 };     // où en est la page, en pixels
 
   const hist = {
     get state() { return entrees[index].etat; },
@@ -68,7 +69,8 @@ function creerBanc(options) {
     chemin: () => entrees[index].chemin,
     etatHistorique: () => hist.state,
     gardes: () => gardes,
-    rendre: (route) => rendus.push(route.vue)
+    defilement: { lire: () => page.y, poser: (y) => { page.y = y; } },
+    rendre: (route) => { rendus.push(route.vue); if (o.auRendu) o.auRendu(route); }
   });
 
   // L'appui sur le bouton retour d'Android. Ce que fait le SYSTÈME, pas l'app.
@@ -80,18 +82,19 @@ function creerBanc(options) {
     return 'popstate';
   }
 
+  // Le bouton « Avancer », ou le glissement du bord droit sur iPhone.
+  function avancerSysteme() { if (index < entrees.length - 1) { index += 1; sortie.surRetour(); return true; } return false; }
+
   // Miroir minimal de `allerA` (app.js).
-  function naviguer(vue, params) {
+  function naviguer(vue, params, options) {
     const chemin = Routeur.construire(vue, params);
-    let empilee = false;
-    if (chemin !== entrees[index].chemin) { hist.pushState({ vue }, '', chemin); empilee = true; }
-    sortie.apresNavigation(empilee);
+    sortie.aller(vue, chemin, options);
   }
-  function ouvrir() { sortie.apresNavigation(false); }
+  function ouvrir() { sortie.apresNavigation(); }
   const ancres = () => journal.filter((e) => e.ancre).length;
 
   return {
-    ouvrir, naviguer, retourSysteme, ancres,
+    ouvrir, naviguer, retourSysteme, avancerSysteme, ancres, page, hist,
     journal, rendus, evenements,
     chemin: () => entrees[index].chemin,
     debordements: () => debordements,
@@ -225,11 +228,12 @@ describe('v2/sortie — une vue peut toujours refuser la sortie', () => {
     b.ouvrir();
     b.naviguer(Routeur.SEMAINE, { lundi: LUNDI });
     b.naviguer(Routeur.SEANCE, { id: UUID });
-    const ancresAvant = b.ancres();
+    const avant = b.etat();
 
     expect(b.retourSysteme()).toBe('popstate');
     expect(presentees).toEqual(['confirmation de la garde']);
-    expect(b.ancres()).toBe(ancresAvant + 1);     // le retour est absorbé
+    expect(b.etat()).toEqual(avant);              // le retour est absorbé : la profondeur consommée est rendue…
+    expect(b.chemin()).toBe('/seance/' + UUID);   // …à l'adresse de l'écran affiché
     expect(b.rendus).toEqual([]);                 // la vue gardée reste
     expect(b.evenements).toEqual([]);
     expect(b.debordements()).toBe(0);
@@ -249,10 +253,107 @@ describe('v2/sortie — une vue peut toujours refuser la sortie', () => {
     const b = creerBanc({ gardes: [() => ({ raison: 'seance-en-cours' })] });
     b.ouvrir();
     b.naviguer(Routeur.SEMAINE, { lundi: LUNDI });
-    const ancresAvant = b.ancres();
+    const avant = b.etat();
 
     expect(() => b.retourSysteme()).not.toThrow();
-    expect(b.ancres()).toBe(ancresAvant + 1);
+    expect(b.etat()).toEqual(avant);
     expect(b.rendus).toEqual([]);
+  });
+});
+
+// ── 23/12/2026, revue des écrans : F05, M07, L04, MOD-6 ─────────────────────
+describe('v2/sortie — la position dans la page', () => {
+  test('le navigateur ne la touche plus : elle est tenue ici', () => {
+    const hist = { scrollRestoration: 'auto', pushState() {}, replaceState() {} };
+    Sortie.creer({ history: hist, routeur: Routeur, chemin: () => '/', etatHistorique: () => null, rendre: () => {} });
+    expect(hist.scrollRestoration).toBe('manual');
+  });
+  test('un retour refusé (une feuille ouverte) laisse la page où elle est', () => {
+    const gardes = [() => ({ raison: 'voile' })];
+    const b = creerBanc({ gardes });
+    b.ouvrir(); b.naviguer(Routeur.SAISIE, {});
+    b.page.y = 1200;
+    b.retourSysteme();
+    expect(b.page.y).toBe(1200);
+    gardes.length = 0;
+    expect(b.etat().pile).toBe(1);
+  });
+  test('un retour absorbé au fond de la pile aussi', () => {
+    const b = creerBanc();
+    b.ouvrir(); b.page.y = 640; b.retourSysteme();
+    expect(b.page.y).toBe(640);
+  });
+  test('un écran neuf s’ouvre en haut, et le retour rend la position quittée ; « Avancer » aussi', () => {
+    const b = creerBanc();
+    b.ouvrir(); b.naviguer(Routeur.SAISIE, {});
+    b.page.y = 1200;
+    b.naviguer(Routeur.EXERCICE, { slug: 'squat_barre' });
+    expect(b.page.y).toBe(0);
+    b.page.y = 300;
+    b.retourSysteme();
+    expect(b.page.y).toBe(1200);
+    b.avancerSysteme();
+    expect(b.page.y).toBe(300);
+  });
+  test('d’une semaine à l’autre (`memeEcran`), la page reste où elle est', () => {
+    const b = creerBanc();
+    b.ouvrir(); b.page.y = 90;
+    b.naviguer(Routeur.SEMAINE, { lundi: LUNDI }, { memeEcran: true });
+    expect(b.page.y).toBe(90);
+  });
+});
+
+describe('v2/sortie — l’adresse est toujours celle de l’écran affiché', () => {
+  test('après un retour, une feuille fermée par le retour garde la bonne adresse (M07, L04)', () => {
+    const gardes = [];
+    const b = creerBanc({ gardes });
+    b.ouvrir(); b.naviguer(Routeur.SAISIE, {}); b.naviguer(Routeur.EXERCICE, { slug: 'squat_barre' });
+    b.retourSysteme();
+    expect(b.chemin()).toBe('/saisie');
+    gardes.push(() => ({ raison: 'voile' }));
+    b.retourSysteme();
+    expect(b.chemin()).toBe('/saisie');
+    gardes.length = 0;
+    b.retourSysteme();
+    expect(b.chemin()).toBe('/');
+    expect(b.etat()).toEqual({ pile: 0, ancree: true });
+  });
+  test('un écran mis à la place du premier, au fond : le retour absorbé garde son adresse', () => {
+    const b = creerBanc();
+    b.ouvrir(); b.naviguer(Routeur.PROFIL, {}, { remplacer: true });
+    expect(b.etat()).toEqual({ pile: 0, ancree: true });
+    b.retourSysteme();
+    expect(b.chemin()).toBe('/profil');
+    expect(b.rendus).toEqual([]);
+  });
+});
+
+describe('v2/sortie — « Avancer » n’est pas un retour (MOD-6)', () => {
+  test('l’écran d’après s’affiche, avec son adresse, et le retour en revient', () => {
+    const b = creerBanc();
+    b.ouvrir(); b.naviguer(Routeur.EXERCICE, { slug: 'squat_barre' });
+    b.retourSysteme();
+    expect(b.avancerSysteme()).toBe(true);
+    expect(b.rendus).toEqual([Routeur.RACINE, Routeur.EXERCICE]);
+    expect(b.etat().pile).toBe(1);
+    b.retourSysteme();
+    expect(b.rendus[2]).toBe(Routeur.RACINE);
+    expect(b.etat()).toEqual({ pile: 0, ancree: true });
+  });
+  test('une feuille ouverte : « Avancer » la ferme, l’écran et son adresse restent', () => {
+    const gardes = [];
+    const b = creerBanc({ gardes });
+    b.ouvrir(); b.naviguer(Routeur.EXERCICE, { slug: 'squat_barre' }); b.retourSysteme();
+    gardes.push(() => ({ raison: 'voile' }));
+    b.avancerSysteme();
+    expect(b.chemin()).toBe('/');
+    expect(b.rendus).toEqual([Routeur.RACINE]);
+  });
+  test('deux crans d’un coup (appui long sur retour) : la profondeur suit', () => {
+    const b = creerBanc();
+    b.ouvrir(); b.naviguer(Routeur.PROFIL, {}); b.naviguer(Routeur.REGLAGES, {}); b.naviguer(Routeur.IMPORT, {});
+    b.hist.go(-2);
+    expect(b.rendus).toEqual([Routeur.PROFIL]);
+    expect(b.etat().pile).toBe(1);
   });
 });

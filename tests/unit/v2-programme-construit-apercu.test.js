@@ -450,7 +450,7 @@ function bac(options) {
     $: (id) => ({ id, querySelectorAll: () => [] }),
     voileOuvert: null,
     ouvrirVoile: (noeud, apres) => { journal.voile++; ctx.voileOuvert = noeud; ctx.__apres = apres; },
-    fermerVoile: () => { journal.ferme++; ctx.voileOuvert = null; const a = ctx.__apres; ctx.__apres = null; if (a) a(); },
+    poserCran: () => {}, fermerVoile: () => { journal.ferme++; ctx.voileOuvert = null; const a = ctx.__apres; ctx.__apres = null; if (a) a(); },
     dossiersReplies: {}, memoriserDossiersReplies: () => {},
     afficherSaisie: async () => { journal.saisie++; },
     rendreSaisie: () => { journal.rendreSaisie++; },

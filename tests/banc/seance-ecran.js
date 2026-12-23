@@ -17089,17 +17089,17 @@ const SETS_IMPORTES = [
     ok('[Q60] écran 3d — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
 
     e = await ecranQ();
-    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 1 ou 2 marchent le mieux, 3 au plus. »',
-      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '1 ou 2 marchent le mieux, 3 au plus.', JSON.stringify(e));
+    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 2 au plus. »',
+      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '2 au plus.', JSON.stringify(e));
     const puces = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-puce')).map((n) => n.dataset.cle));
     for (const c of puces.slice(0, 4)) await cliquerQ('.q-puce[data-cle="' + c + '"]', 200);
     e = await ecranQ();
-    ok('[Q60] écran 6 — quatre touchées, TROIS retenues (la quatrième est sans effet)',
-      e.choisis.length === 3 && JSON.stringify(e.choisis) === JSON.stringify(puces.slice(0, 3)), JSON.stringify([puces.slice(0, 4), e.choisis]));
+    ok('[Q60] écran 6 — quatre touchées, DEUX retenues (les suivantes sont sans effet)',
+      e.choisis.length === 2 && JSON.stringify(e.choisis) === JSON.stringify(puces.slice(0, 2)), JSON.stringify([puces.slice(0, 4), e.choisis]));
     await continuerQ();
     await attendre(500);
-    ok('[Q60] écran 6 — écrit : trois priorités, dans l’ordre touché',
-      JSON.stringify(profilBase().priorites) === JSON.stringify(puces.slice(0, 3)), JSON.stringify(profilBase().priorites));
+    ok('[Q60] écran 6 — écrit : deux priorités, dans l’ordre touché',
+      JSON.stringify(profilBase().priorites) === JSON.stringify(puces.slice(0, 2)), JSON.stringify(profilBase().priorites));
 
     // ── Temps et matériel : la durée montrée n'est pas une réponse.
     e = await ecranQ();
@@ -17246,8 +17246,8 @@ const SETS_IMPORTES = [
         titresRempli.indexOf('TON BUT') === titresRempli.indexOf('TA PHASE') + 1 &&
         titresRempli.indexOf('TA SEMAINE') === titresRempli.indexOf('TON BUT') + 1, JSON.stringify(titresRempli));
     const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Priorités'), await ligneP('Ton temps')];
-    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Couché · Soulevé, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
-      pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Couché, Soulevé' &&
+    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Couché, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
+      pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Couché' &&
         pTps && pTps.valeur === 'J’ai de la marge pour en faire plus' && !pObj.aide && !pPri.aide && !pTps.aide,
       JSON.stringify([pObj, pPri, pTps]));
     const ecritsP0 = ecritsProfil();
@@ -17269,16 +17269,16 @@ const SETS_IMPORTES = [
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));
     await toucherP('Priorités');
     fp = await feuilleChoixP();
-    ok('[Q60] P — « Priorités » : sa phrase d’aide (60-2b), « Des exercices » / « Ou des muscles », « Pas de priorité », trois cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
+    ok('[Q60] P — « Priorités » : sa phrase d’aide (60-2b), « Des exercices » / « Ou des muscles », « Pas de priorité », deux cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
       fp.ouverte && fp.titre === 'Priorités' && JSON.stringify(fp.groupes) === '["Des exercices","Ou des muscles"]' &&
-        JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre","souleve_de_terre_barre"]' &&
+        JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre"]' &&
         fp.options.indexOf('aucune') >= 0 && fp.eteintes.length === fp.options.length - 1 - fp.coches.length &&
         fp.aide === true && fp.aideTexte === 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.' &&
         JSON.stringify(fp.pied) === '["Annuler","Valider"]', JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="squat_barre"]');
     fp = await feuilleChoixP();
-    ok('[Q60] P — une décochée : les lignes se rallument (deux cochées, plus rien d’éteint)',
-      fp.coches.length === 2 && fp.eteintes.length === 0, JSON.stringify(fp));
+    ok('[Q60] P — une décochée : les lignes se rallument (une cochée, plus rien d’éteint)',
+      fp.coches.length === 1 && fp.eteintes.length === 0, JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="aucune"]');
     fp = await feuilleChoixP();
     ok('[Q60] P — « Pas de priorité » vide la liste et se coche', JSON.stringify(fp.coches) === '["aucune"]', JSON.stringify(fp));
@@ -21288,7 +21288,7 @@ const SETS_IMPORTES = [
   console.log('\n══ relecture. « LE COACH RELIT TA SEMAINE » : LA RANGÉE, LA VUE, « NON MERCI », « RETIRER CES SÉRIES », « EN FAIRE MA PRIORITÉ » (66B, QUESTIONNAIRE §5 ter.4 bis) ══');
   //
   // Sur l'app réelle, un dossier « Relecture U66 » de deux routines ; un profil EN SÈCHE, homme, objectif Force,
-  // DEUX priorités sans le squat ; douze semaines d'historique (le fait du coach a ses fenêtres) où le squat vaut
+  // UNE priorité sans le squat ; douze semaines d'historique (le fait du coach a ses fenêtres) où le squat vaut
   // 100 et le couché 130 (squat ÷ couché sous 1,2), trois séries de chacun par semaine — autant que les routines : seuls
   // les abducteurs dépassent leur plus haut volume.
   //
@@ -21350,7 +21350,7 @@ const SETS_IMPORTES = [
     ROUTINES.push(routine('r-rl66-x', 'Relecture archivée', 'Archive U66', '2026-09-20T10:00:00.000Z',
       [['developpe_couche_barre', progr(3, 5)]]));
     Object.assign(base.profiles[0], { sexe: 'homme', objectif: 'force', phase: 'seche',
-      phase_depuis: new Date(tR - 12 * JOUR).toISOString().slice(0, 10), priorites: ['dos', 'quadriceps'] });
+      phase_depuis: new Date(tR - 12 * JOUR).toISOString().slice(0, 10), priorites: ['dos'] });
 
     const chemin = () => page.evaluate(() => location.pathname);
     const ecran = () => page.evaluate(() => {
@@ -21420,7 +21420,7 @@ const SETS_IMPORTES = [
     ok('[relecture] « Non merci » sur la priorité : RIEN n’est écrit (patchs et journal inchangés) ; la carte dit « Rien ne change. », sans bouton',
       base.patchs.length === patchsB && base.journal.length === journalB && !eB.priorite &&
         JSON.stringify(eB.replies) === '["Rien ne change."]' &&
-        JSON.stringify(base.profiles[0].priorites) === '["dos","quadriceps"]', JSON.stringify([eB, base.patchs.slice(patchsB), base.journal.slice(journalB)]));
+        JSON.stringify(base.profiles[0].priorites) === '["dos"]', JSON.stringify([eB, base.patchs.slice(patchsB), base.journal.slice(journalB)]));
 
     // ── C. UNE ROUTINE QUI NE CORRESPOND PLUS : rien n'est écrit, le message, une relecture. (Une routine en mémoire ne
     // change pas sous un écran ouvert sans qu'il se relise : le cas se FORCE par la règle pure, qui rend `null`
@@ -21474,8 +21474,8 @@ const SETS_IMPORTES = [
     if (process.env.BANC_CAPTURES) {
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'relecture-apres.png'), fullPage: true });
     }
-    ok('[relecture] « En faire ma priorité » écrit `priorites` avec le squat (trois au plus, aucun refus) et le place en tête de « Relecture A »',
-      ecritE && JSON.stringify(base.profiles[0].priorites) === '["dos","quadriceps","squat_barre"]' &&
+    ok('[relecture] « En faire ma priorité » écrit `priorites` avec le squat (deux au plus, aucun refus) et le place en tête de « Relecture A »',
+      ecritE && JSON.stringify(base.profiles[0].priorites) === '["dos","squat_barre"]' &&
         base.journal.filter((j) => j.op === 'refus').length === refusE &&
         routineServeur('r-rl66-a').routine_exercises.slice().sort((a, b) => a.rang - b.rang).map((e) => e.exercise_slug).join() ===
           'squat_barre,abduction-u66', JSON.stringify([base.profiles[0].priorites, routineServeur('r-rl66-a').routine_exercises]));

@@ -194,9 +194,9 @@ describe('272 — faits.faitsDuNiveau : séances terminées et gros mouvements d
   test('la barre, la machine et le poids du corps : les séances de la fenêtre et le jour de la dernière hausse (la table des records)', () => {
     expect(lire([['2026-08-01', 'squat_barre', 100], ['2026-10-20', 'squat_barre', 105], ['2026-10-25', 'presse_a_cuisses', 80], ['2026-11-01', 'presse_a_cuisses', 80],
       ['2026-10-02', 'tractions', null, null, 5], ['2026-10-09', 'tractions', null, null, 6]])).toEqual([
-      { slug: 'presse_a_cuisses', seances: 2, jourDuRecord: '2026-10-25' },
-      { slug: 'squat_barre', seances: 1, jourDuRecord: '2026-10-20' },
-      { slug: 'tractions', seances: 2, jourDuRecord: '2026-10-09' }]);        // une rep de plus au poids du corps est une hausse
+      { slug: 'presse_a_cuisses', seances: 2, jourDuRecord: '2026-10-25', remonte: false },
+      { slug: 'squat_barre', seances: 1, jourDuRecord: '2026-10-20', remonte: false },
+      { slug: 'tractions', seances: 2, jourDuRecord: '2026-10-09', remonte: true }]);        // une rep de plus au poids du corps est une hausse
   });
   test('hors de la fenêtre, une isolation, un élastique (sa tension n’a pas de kilos), un cardio : rien', () => {
     expect(lire([['2026-08-01', 'squat_barre', 100], ['2026-10-25', 'curl_biceps_haltere', 15], ['2026-10-25', 'leg_curl_assis', 30],
@@ -211,6 +211,9 @@ describe('272 — faits.faitsDuNiveau : séances terminées et gros mouvements d
     expect(n(avant.concat([[jour(3), 'squat_barre', 95], [jour(3), 'presse_a_cuisses', 100]])).sortiePrecoce).toBe(false);
     const travail = [38, 31, 24, 17, 10, 3].reduce((l, j) => l.concat([[jour(j), 'squat_barre', 95], [jour(j), 'presse_a_cuisses', 100]]), []);
     expect(n(avant.concat(travail))).toMatchObject({ cle: 'moins_1_an', sortiePrecoce: true, mouvements: ['presse_a_cuisses', 'squat_barre'] });
+    // Une remontée après une pause : la charge monte à chaque séance, sous les records d'avant. Ce n'est pas un plateau.
+    const remontee = [31, 24, 17, 10].reduce((l, j, i) => l.concat([[jour(j), 'squat_barre', 75 + 5 * i], [jour(j), 'presse_a_cuisses', 85 + 5 * i]]), []);
+    expect(n(avant.concat(remontee)).sortiePrecoce).toBe(false);
   });
   test('la fenêtre se lit sur `PLATEAU_JOURS` du profil : aucun « 42 » recopié dans la fonction', () => {
     const SRC = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/faits.js'), 'utf8');

@@ -14,5 +14,13 @@
   {"nom": "272-les-182-jours", "fichier": "v2/js/profil.js",
    "ancien": "if (j !== null && j < CHOIX_PRIME_JOURS) return null;",
    "nouveau": "if (j !== null && j <= CHOIX_PRIME_JOURS) return null;",
-   "banc": "aucun", "unitaires": ["tests/unit/v2-niveau-entrainement.test.js"]}
+   "banc": "aucun", "unitaires": ["tests/unit/v2-niveau-entrainement.test.js"]},
+  {"nom": "q62-la-remontee-apres-une-pause", "fichier": "v2/js/profil.js",
+   "ancien": "return m.remonte === true || (m.jourDuRecord",
+   "nouveau": "return (m.jourDuRecord",
+   "banc": "aucun", "unitaires": ["tests/unit/v2-niveau-entrainement.test.js"]},
+  {"nom": "q64-un-gros-cran-garde-les-reps-dabord", "fichier": "v2/js/moteur.js",
+   "ancien": "var douceIci = douce && grosCran(P, cranSuivant, zone, isolation, corps) === null;",
+   "nouveau": "var douceIci = douce;",
+   "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"]}
 ]

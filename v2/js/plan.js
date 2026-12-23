@@ -5441,7 +5441,9 @@
     var retrouve = x.consigne.fondement && x.consigne.fondement.retrouve;
     if (x.consigne.etat === 'reprise_longue' && retrouve && x.consigne.ligne) {
       var palR = nombre(x.consigne.palier), chR = nombre(x.consigne.ligne.charge);
-      if (palR !== null && chR !== null && chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9) {
+      // Avec un lest, la part se lit sur la charge réelle (`fondement.corps`) ; sous le plus petit lest, il reste le plus petit, toujours sous le palier.
+      var corR = nombre(x.consigne.fondement.corps) || 0;
+      if (palR !== null && chR !== null && (corR > 0 ? !(chR < palR) : chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9)) {
         err('I15', 'un exercice retrouvé repart à ' + chR + ' pour un palier de ' + palR + ' (au plus ' + Math.round(racine.THMoteur.PART_EXERCICE_RETROUVE * 100) + ' %)');
       }
     }
@@ -5453,7 +5455,7 @@
       // longue d'aide déclenchait l'invariant à tort. Là, la reprise ne descend
       // pas du tout : la ligne est la charge de travail (I30 le dit pour l'aide).
       var plancher = Pal === null ? null
-        : Pal > 0 ? Pal * (1 - racine.THMoteur.REPLI_MAX_REPRISE) : Pal;
+        : Pal > 0 ? Pal - (Pal + (nombre(x.consigne.fondement && x.consigne.fondement.corps) || 0)) * racine.THMoteur.REPLI_MAX_REPRISE : Pal;
       var dit = Pal !== null && Pal > 0 ? 'plus de 10 % sous le palier ' : 'sous la charge de travail ';
       var sous = function (v) { var n = nombre(v); return n !== null && plancher !== null && n < plancher - 1e-9; };
       if (x.consigne.ligne && sous(x.consigne.ligne.charge)) {

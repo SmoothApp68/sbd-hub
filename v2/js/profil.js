@@ -259,7 +259,7 @@
         options: RYTHMES,
         valeur: cle,
         // 18/12/2026 — la reco du coach selon ton profil (`THReco`) ; `null` quand aucune source lue ne tranche.
-        reco: racine.THReco ? racine.THReco.vue('rythme', profil, cle) : null,
+        reco: racine.THReco ? racine.THReco.vue('rythme', profilDuCoach(profil), cle) : null,
         surChoix: function (v) { ecrire({ rythme_progression: v }); }
       },
       note: { fort: phraseRythme(cle),
@@ -340,14 +340,14 @@
   // LE PLATEAU DU DÉBUTANT (23/12/2026, Q62) : `mouvements` = les gros mouvements faits dans la fenêtre (`faits.faitsDuNiveau`), chacun avec
   // ses séances et le jour de sa dernière hausse. Un mouvement ne compte que s'il a été VRAIMENT travaillé : le minimum du plateau du moteur
   // (`Moteur.SEUIL_COMPTEUR` séances), lu, jamais recopié. Une absence n'en laisse aucun, un exercice tout neuf non plus : pas de plateau.
-  // Il en faut deux (un seul si la personne n'en fait qu'un), et aucun n'a monté dans la fenêtre. Rend leurs slugs, le plus travaillé
-  // d'abord, ou `null`.
+  // Il en faut deux (un seul si la personne n'en fait qu'un), et aucun n'a monté dans la fenêtre : ni record, ni remontée (`remonte` : la
+  // dernière séance fait mieux que la première, comme après une pause). Rend leurs slugs, le plus travaillé d'abord, ou `null`.
   var MOUVEMENTS_DU_PLATEAU = 2;
   function mouvementsDuPlateau(mouvements, aujourdhui) {
     var faits = (mouvements || []).filter(function (m) { return m && m.slug && m.seances > 0; });
     var travailles = faits.filter(function (m) { return m.seances >= racine.THMoteur.SEUIL_COMPTEUR; });
     if (!travailles.length || travailles.length < Math.min(MOUVEMENTS_DU_PLATEAU, faits.length)) return null;
-    if (travailles.some(function (m) { return m.jourDuRecord && joursDepuis(m.jourDuRecord, aujourdhui) < PLATEAU_JOURS; })) return null;
+    if (travailles.some(function (m) { return m.remonte === true || (m.jourDuRecord && joursDepuis(m.jourDuRecord, aujourdhui) < PLATEAU_JOURS); })) return null;
     return travailles.slice().sort(function (a, b) { return b.seances - a.seances || (a.slug < b.slug ? -1 : 1); })
       .map(function (m) { return m.slug; });
   }

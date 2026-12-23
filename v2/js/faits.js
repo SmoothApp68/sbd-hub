@@ -427,14 +427,25 @@
     // SÉANCES de la fenêtre où il a été travaillé et le jour de sa dernière hausse (`derniereHausseDuRecord` : la table des records,
     // câblée, jamais recopiée). Un exercice à l'élastique, sans aucun record (le cardio) ou qui n'en fait jamais (la mobilité) n'y est
     // pas : rien n'y dit s'il monte. Des faits ; la décision (`THProfil.niveauCalcule`) est au profil. Rien n'en sort pour l'écran.
+    // `remonte` : la dernière séance de la fenêtre fait mieux que la première (plus de charge, ou plus de reps à la même). Après une pause, on retrouve ses
+    // charges séance après séance sans battre un record d'avant : ce n'est pas un plateau.
+    function seancesTerminees(c) { return (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; }); }
+    // Les débuts des séances DE MUSCULATION : au moins une série de travail d'un exercice de force ou d'une figure (`Modele.categorieDActivite`). Un an de vélo
+    // ne referme pas une coupure (`Moteur.coupureDuRetour`, `Moteur.sansHistorique`).
     function debutsDesSeances(c) {
-      return (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; }).map(function (s) { return s.debut; });
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
+      return seancesTerminees(c).filter(function (s) {
+        return (c.seriesDe(s.id) || []).some(function (x) {
+          return x && Modele.estTravail(x) && ['force', 'figures'].indexOf(Modele.categorieDActivite(cat[x.exercise_slug])) >= 0;
+        });
+      }).map(function (s) { return s.debut; });
     }
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
-      var seances = debutsDesSeances(c);
+      var seances = seancesTerminees(c).map(function (s) { return s.debut; });
       var cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
       if (!J || !cat) return { seances: seances, mouvements: [] };
+      var faitMieux = function (a, b) { return a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps); };
       var fenetre = racine.THProfil.PLATEAU_JOURS;
       var tJ = Date.parse(J + 'T12:00:00');
       var plancher = Moteur.jourCivil(new Date(tJ - fenetre * 86400000));
@@ -446,11 +457,18 @@
         if (isNaN(d) || d < tJ - (fenetre + 2) * 86400000 || d > tJ + 2 * 86400000) return;
         var jr = jourDeLaSeance(s.debut);
         if (!jr || jr < plancher || jr > J) return;
-        var ici = {};
+        var ici = {};   // la meilleure série de travail de la séance, par exercice : la charge, puis les reps à cette charge
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (x && x.exercise_slug && Modele.estTravail(x)) ici[x.exercise_slug] = true;
+          if (!x || !x.exercise_slug || !Modele.estTravail(x)) return;
+          var e = { t: d, kg: Number(x.charge_kg) || 0, reps: Number(x.reps) || 0 };
+          if (!ici[x.exercise_slug] || faitMieux(e, ici[x.exercise_slug])) ici[x.exercise_slug] = e;
         });
-        Object.keys(ici).forEach(function (slug) { fois[slug] = (fois[slug] || 0) + 1; });
+        Object.keys(ici).forEach(function (slug) {
+          var m = fois[slug] || (fois[slug] = { seances: 0, premiere: ici[slug], derniere: ici[slug] });
+          m.seances++;
+          if (ici[slug].t < m.premiere.t) m.premiere = ici[slug];
+          if (ici[slug].t > m.derniere.t) m.derniere = ici[slug];
+        });
       });
       var mouvements = [];
       Object.keys(fois).forEach(function (slug) {
@@ -458,7 +476,7 @@
         if (!f || Modele.estALElastique(f) || Modele.optionsDeRecord(f).sansRecord || !Moteur.estPolyarticulaire({ prim: f.muscles_primaires || [],
           sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] })) return;
         var h = derniereHausseDuRecord(c, slug, J);
-        if (h) mouvements.push({ slug: slug, seances: fois[slug], jourDuRecord: h });
+        if (h) mouvements.push({ slug: slug, seances: fois[slug].seances, jourDuRecord: h, remonte: faitMieux(fois[slug].derniere, fois[slug].premiere) });
       });
       return { seances: seances, mouvements: mouvements };
     }

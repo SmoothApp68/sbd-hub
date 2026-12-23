@@ -2575,7 +2575,7 @@
   }
   var ACCUEIL_DE_LA_REPRISE = {
     tete: 'On repart en douceur ?',
-    fait: 'Je pars plus léger qu’avant, et ta charge monte d’un cran à chaque séance réussie, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.',
+    fait: 'Aux exercices avec une charge, je pars plus léger qu’avant. Elle remonte quand il te reste 2 reps ou plus, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.',
     detail: [], autres: 0,
     carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: 'Non, comme d’habitude', propositions: [{ type: 'reprise:oui', libelle: 'Oui' }] }
   };
@@ -20561,7 +20561,8 @@
       try { var t = racine.localStorage.getItem(CLE_NIVEAU_ANNONCE + id); a = t ? JSON.parse(t) : null; }
       catch (e) { a = null; }
     }
-    return a && typeof a === 'object' && a.vers ? a : null;
+    // Une annonce d'avant le 23/12/2026 (sans `sortDuDebutant`) ne dit pas ce que la carte écrit aujourd'hui : elle est oubliée, jamais complétée à la main.
+    return a && typeof a === 'object' && a.vers && a.sortDuDebutant !== undefined ? a : null;
   }
   function poserAnnonceDeNiveau(a) {
     niveauAnnonceEnMemoire = a || null;

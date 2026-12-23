@@ -1067,7 +1067,8 @@
     });
     if (!r) return null;
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
-    if (porteuse === null) { r.suivante = null; r.question = false; }
+    // 23/12/2026 — la QUESTION d'effort reste posée après la DERNIÈRE ligne (sans proposition de série en plus) : c'est la réponse à cette série qui dit si la charge est la bonne, et la séance suivante la lit.
+    if (porteuse === null) { r.suivante = null; if (r.recherche !== 'large') r.question = false; }
     r.libelles = M.libellesCalage(r);
     // 15/12/2026 — la FIN du calage (toutes les lignes validées) : les premières séries proposées en chauffe (`Moteur.chauffesDuCalage`, convention [K]). Les indices sont ceux de
     // `exo.series` ; la clé n'existe que s'il y a quelque chose à proposer. Le plan ne reclasse rien : l'écran applique `Seance.changerType` sur la réponse de la personne.

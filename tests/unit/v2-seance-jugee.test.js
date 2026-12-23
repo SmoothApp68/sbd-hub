@@ -437,6 +437,7 @@ describe('une charge qui n’avance pas : la meilleure séance fait foi, jamais 
   test('⚠️ DISCRIMINANT — les reps faites plus lourd ne comptent pas : une charge toute neuve garde sa chance (contradicteur)', () => {
     expect(recul([['90x10:1'], ['90x8:0'], ['90x7:0'], ['82.5x8:0']].map((s) => fois(s[0], 3)))).toBeNull();
     expect(recul([haut, haut, ['32x8:0', '32x8:0'], ['32x7:0', '32x7:0'], ['28x7:0', '28x7:0']], H)).toBeNull();
+    expect(recul([haut, haut, ['32x8:0', '32x8:0'], ['28x7:0', '28x6:0'], ['28x7:0', '28x6:0']], H)).toBeNull();   // deux séances à 28, pas trois
   });
   test('⚠️ DISCRIMINANT — qui vient de tenir les reps demandées ne redescend pas : le coach en demande une de plus', () => {
     const s = [haut, haut, ['28x8:0', '28x7:0'], ['28x7:0', '28x6:0']], demande = consigne(s, H).ligne;

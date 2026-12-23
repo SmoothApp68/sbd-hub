@@ -318,9 +318,10 @@ final class Repos {
         return v;
     }
 
-    /** Dépliée, les trois boutons sont ceux d'Android : le nôtre s'efface. */
+    /** Dépliée, la suite se lit en entier et les trois boutons sont ceux d'Android : le nôtre s'efface. */
     private RemoteViews deplie() {
         RemoteViews v = replie();
+        v.setInt(R.id.repos_suite, "setMaxLines", 3);
         v.setViewVisibility(R.id.repos_passer, View.GONE);
         return v;
     }

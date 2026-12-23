@@ -22295,6 +22295,7 @@
       Rendu.rendreFeuilleExport(cible, {
         aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
         libelleJson: 'Tout (JSON)', libelleCsv: 'Mes séances (CSV, pour un tableur)',
+        pourCoach: 'Tu peux donner ce fichier à ton coach.',   // Q59 B (16/12/2026, T03)
         surJson: function () { lancerExport('json'); }, surCsv: function () { lancerExport('csv'); },
         surFermer: fermerVoile, etat: etatExport
       });

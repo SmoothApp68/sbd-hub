@@ -7038,6 +7038,9 @@
       'test.pct2': x.semaineDeTest && x.semaineDeTest.testee ? { valeur: Moteur().TEST_ESSAI_2 } : null,
       'test.pct_serie': x.semaineDeTest && x.semaineDeTest.serie ? { valeur: x.semaineDeTest.serie.pct } : null,
       'test.reserve_sans': x.semaineDeTest && x.semaineDeTest.serie && x.semaineDeTest.serie.surLesSecurites ? { valeur: Moteur().TEST_SERIE_RESERVE_SANS_SECURITES } : null,
+      // 23/12/2026 (Q50 B) — le bruit d'un jour à l'autre du « Pourquoi » de la mesure : le pourcentage de la source, et ses kg sur le max cité.
+      'test.bruit': x.semaineDeTest ? { valeur: Moteur().BRUIT_D_UN_JOUR_PCT } : null,
+      'test.bruit.kg': x.semaineDeTest && Moteur().bruitDUnJourKg(x.semaineDeTest.max) !== null ? { charge: Moteur().bruitDUnJourKg(x.semaineDeTest.max) } : null,
       'test.max': x.semaineDeTest && x.semaineDeTest.max !== null && x.semaineDeTest.max !== undefined ? { charge: x.semaineDeTest.max } : null,
       'test.reserve': x.semaineDeTest && x.semaineDeTest.prochain ? { valeur: x.semaineDeTest.prochain.reserve }
         : x.semaineDeTest && x.semaineDeTest.serie ? { valeur: x.semaineDeTest.serie.reserve } : null,

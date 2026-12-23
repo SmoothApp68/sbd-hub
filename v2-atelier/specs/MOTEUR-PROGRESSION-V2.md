@@ -5136,6 +5136,9 @@ Décision d'Aurélien (21-22/12 : « trouver son poids en 1 ou 2 séances pour c
 - Pas de geste `calage_propose` (le nombre de séries de calage se relit dans les séries). Non fait ici (suite) : les chauffes « très au-dessus de la visée », la question d'effort en un toucher, la marche de l'échelle en calisthénie, « Me ménager » et les 65 ans et plus (le calage ne les distingue pas : `prudence.raison` ne vaut que pour le débutant).
 - Tests : `tests/unit/v2-calage-reps-d-abord.test.js` (lecture, départ, matrice niveau × matériel) ; anciens tests du calage migrés.
 
+## Delta du 23/12/2026 — trois restes du cursus
+
+Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cité) au « Pourquoi » de la mesure ; Q59 B : la phrase de l'export ; Q26 B : `direct: 2` pour le biceps et l'arrière d'épaule dans `PLAGES`. Aucun invariant de plus.
 
 ## Delta du 21/12/2026 — la durée d'un bloc dans `THReco`
 

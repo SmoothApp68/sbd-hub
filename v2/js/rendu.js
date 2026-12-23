@@ -1234,6 +1234,7 @@
     entreeMenu(menu, vue.libelleJson, { surClic: vue.surJson });
     entreeMenu(menu, vue.libelleCsv, { surClic: vue.surCsv });
     cible.appendChild(menu);
+    if (vue.pourCoach) cible.appendChild(el('p', 'feuille-aide', vue.pourCoach));   // 23/12/2026 (Q59) : la phrase sous l'export, donnée par l'app
     if (vue.etat) cible.appendChild(el('p', 'feuille-aide', vue.etat));
     return cible;
   }

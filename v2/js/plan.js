@@ -510,7 +510,8 @@
     // I27 (relevé du 01/10, PR 2) — la zone CHOISIE de la suite : la même que
     // celle de la consigne, ou aucune des deux. Un silence n'a pas de zone :
     // rien à comparer.
-    if (k.etat !== 'silence') c.suiteZoneChoisie = zoneChoisieDe(k);
+    // 23/12/2026 — une consigne d'après un zéro n'a pas de zone non plus (`zero_rep`, `zone: null`) : même silence, rien à comparer.
+    if (k.etat !== 'silence' && k.etat !== 'zero_rep') c.suiteZoneChoisie = zoneChoisieDe(k);
     return c;
   }
 
@@ -559,11 +560,14 @@
   function lignesDeLaFeuille(lignes, consigne) {
     var couvertes = (lignes || []).filter(function (l) { return l.role !== 'hors'; });
     var premiereCoach = null;
+    // 23/12/2026 — la fourchette d'une ligne qui suit une série plus lourde ou ratée peut être plus basse que la zone (« 4 à 6 ») : elle se cite comme celle de la ligne.
+    var zF = consigne ? Moteur().zoneParCle(consigne.zone) : null;
+    function dansLaZone(f) { return !zF || (nombre(f[0]) === zF.bas && nombre(f[1]) === zF.haut); }
     return couvertes.map(function (l, k) {
       var cL = cite('cible_du_jour', { role: l.role, rang: l.rang });
       var visee = (l.role === 'coach' || l.role === 'elan') && Array.isArray(l.fourchette) && l.fourchette.length === 2
-        ? nombreFr(l.fourchette[0], cite('regle', { regle: 'zone.bas' })) + ' à ' +
-          nombreFr(l.fourchette[1], cite('regle', { regle: 'zone.haut' }))
+        ? nombreFr(l.fourchette[0], cite('regle', { regle: dansLaZone(l.fourchette) ? 'zone.bas' : 'ligne.bas', rang: l.rang })) + ' à ' +
+          nombreFr(l.fourchette[1], cite('regle', { regle: dansLaZone(l.fourchette) ? 'zone.haut' : 'ligne.haut', rang: l.rang }))
         : (l.vise === null || l.vise === undefined ? '' : nombreFr(l.vise, cite('cible_du_jour', { role: l.role, rang: l.rang, champ: 'reps' })));
       var raison = null;
       if (l.role === 'coach') {
@@ -6224,7 +6228,7 @@
       if (sp) {
         var trav = (x.lignes || []).filter(function (l) { return l.type === 'travail'; });
         trav.forEach(function (l, j) {
-          if (j >= sp.routine && l.role !== 'hors' && l.role !== 'ligne' && !l.validee) {
+          if (j >= sp.routine && l.role === 'test' && !l.validee) {   // 23/12/2026 : la montée en séance (« je passe tes séries à 42,5 kg ») vaut aussi pour la ligne en plus ; seul un test y est interdit
             erreurs.push('I24 — ' + nom + ' : la ligne en plus (série ' + l.iSerie + ') est une ligne ' + l.role);
           }
           if (j >= sp.routine && l.role !== 'hors' && !l.ajoutee) {
@@ -7058,6 +7062,8 @@
                       niveau: k.niveau === undefined ? undefined : k.niveau };
     }
     if (f.test) fait.test = { charge: f.test.charge, reps: [f.test.reps], date: f.test.date || null, niveau: f.test.niveau };
+    // 23/12/2026 (I26) — le raté de peu (I273) : la charge tenue à une rep de la visée, sa date ; la phrase le citait sans source.
+    if (f.rateDePeu) fait.rate_de_peu = { charge: f.rateDePeu.charge, reps: [f.rateDePeu.reps], date: f.rateDePeu.date };
     if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps] };   // la dernière charge connue, d'où la recherche repart
     if (f.zoneFigee) fait.zone_figee = { date: f.zoneFigee.date || null };
     // MOTEUR §9.54 — les séances que le coach n'a pas lues : un fait daté chacune (`non_lue.<rang>`), jamais une date écrite autrement que citée (I26).
@@ -7189,9 +7195,16 @@
       var v = lesCorps.map(function (c) { return c[champ]; }).filter(function (n) { return typeof n === 'number'; });
       return v.length ? { valeurs: v } : null;
     }
+    function fourchettesDesLignes(cote) {
+      var v = (x.lignes || []).filter(function (l) { return (l.role === 'coach' || l.role === 'elan') && Array.isArray(l.fourchette); }).map(function (l) { return l.fourchette[cote]; });
+      return v.length ? { valeurs: v } : null;
+    }
     var regle = {
       compteur: x.compteur ? { valeur: x.compteur.compteur } : null,
       'zone.bas': z ? { valeur: z.bas } : null,
+      // 23/12/2026 — la fourchette propre d'une ligne du coach ou d'élan, quand elle n'est pas celle de la zone.
+      'ligne.bas': fourchettesDesLignes(0),
+      'ligne.haut': fourchettesDesLignes(1),
       'zone.haut': z ? { valeur: z.haut } : null,
       // 23/12/2026 — les bornes au poids du corps (la fiche du but), la réserve demandée, les reps de la ligne.
       // celles du jour, et celles de la prochaine séance que le constat annonce.
@@ -7691,14 +7704,14 @@
       // que le sien, et « un cran à la fois » ne laisse passer ni deux crans ni trois (sauf les approches, qui ne sont pas une montée).
       var pru = plan.prudence || null;
       // 18/12/2026 — la RECHERCHE du débutant (`k.recherche === 'large'`) n'est bornée ni par le plafond de +10 % ni par « un cran à la fois » (ils règlent la PROGRESSION d'une séance à l'autre) :
-      // son saut s'arrête dès +25 % de la série d'avant (`Moteur.CALAGE_SAUT_RECHERCHE`) ; plusieurs crans seulement sur une réserve « 3 ou plus » ou une approche.
+      // son saut s'arrête dès la charge visée (`suivante.cible` : +25 % au moins, plus si les reps faites le disent, `partDuSaut`), deux crans au moins ; plusieurs crans seulement sur une réserve « 3 ou plus » ou une approche.
       var large = k.recherche === 'large';
       // 23/12/2026 — « plusieurs crans » se surveille à la MONTÉE : très en dessous de la fourchette (4 reps ou plus), le calage descend de deux crans, et c'est la règle (`lectureDesRepsDuCalage`).
       var monteDePlusieurs = !!s && s.crans > 1 && !(nombre(s.depuis) !== null && s.charge < s.depuis - 1e-9);
       if (large) {
         if (Math.abs(nombre(k.saut) - Moteur().CALAGE_SAUT_RECHERCHE) > 1e-9) erreurs.push('I73' + nom + 'un saut de recherche de ' + Math.round(nombre(k.saut) * 100) + ' %, la règle dit ' + Math.round(Moteur().CALAGE_SAUT_RECHERCHE * 100) + ' %');
         if (monteDePlusieurs && s.bornee !== true && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
-        if (s && s.bornee !== true && s.crans > 1 && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= s.depuis * (1 + k.saut) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint +' + Math.round(k.saut * 100) + ' %');
+        if (s && s.bornee !== true && s.crans > (nombre(s.cible) !== null ? Moteur().CALAGE_SAUT_CRANS_MIN : 1) && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= (nombre(s.cible) !== null ? s.cible : s.depuis * (1 + k.saut)) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint ' + (nombre(s.cible) !== null ? s.cible + ' kg, la charge visée' : '+' + Math.round(k.saut * 100) + ' %'));
       }
       if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
         erreurs.push('I73' + nom + 'un plafond de ' + Math.round(k.plafond * 100) + ' %, la prudence de montée dit ' + Math.round(pru.plafond * 100) + ' %');
@@ -8690,7 +8703,7 @@
       if (k.allegee || k.repli || k.alleger) {
         var attendu = k.allegee ? 'allege' : k.repli ? 'repli' : 'alleger';
         if (v.verbe !== attendu) erreurs.push('I162' + nom + 'une consigne ' + attendu + ' dit « ' + v.verbe + ' »');
-      } else if (k.veilleLegere || k.plusLegere || k.cranChoisi) {
+      } else if (k.veilleLegere || k.plusLegere || k.cranChoisi || M.corpsDe(k)) {   // 23/12/2026 : au poids du corps, des bornes et jamais une cible, aucun verbe
         if (v.verbe !== 'neutre') erreurs.push('I162' + nom + 'une variante du jour dit « ' + v.verbe + ' »');
       } else if (!l || ch === null || P === null) {
         if (v.verbe !== 'neutre' && v.verbe !== 'garde_charge') erreurs.push('I162' + nom + 'sans ligne chiffrée, le verbe est « ' + v.verbe + ' »');
@@ -9570,7 +9583,7 @@
       if (g.intenable === true) {
         if (k.etat !== 'progression' || k.haut) erreurs.push(nom + 'un cran intenable ne propose aucun test (état ' + k.etat + ')');
         if (M.grosCranTenable(g, z, k.niveau)) erreurs.push(nom + 'le cran est dit intenable alors que ' + k.niveau + ' reps moins ' + g.reps + ' d’écart atteignent le plancher ' + g.plancher);
-      } else if (k.etat === 'test_propose' && g.retente !== true && !M.grosCranTenable(g, z, k.niveau)) {
+      } else if (k.etat === 'test_propose' && g.retente !== true && g.chargeDAbord !== true && !M.grosCranTenable(g, z, k.niveau)) {
         erreurs.push(nom + 'un test proposé pour un cran intenable (' + g.pct + ' %, ' + k.niveau + ' reps à la charge, plancher ' + g.plancher + ')');
       }
       if (k.etat === 'test_propose' && k.haut && k.haut.vise !== g.plancher) erreurs.push(nom + 'le test du gros cran vise ' + k.haut.vise + ', pas le plancher ' + g.plancher);

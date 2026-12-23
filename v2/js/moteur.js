@@ -3906,7 +3906,8 @@
         { cranGros: Object.assign({ intenable: true, ratees: 0, essais: 0, plafond: capC6, carte: nvC6 >= capC6 }, grosPropose, { reps: repsDEcartTenable(grosPropose) }) });
     }
     if (grosPropose) {
-      plusTest.cranGros = grosPropose;
+      // La Force monte par la charge et le débutant à qui il en reste beaucoup teste quand même : la raison est portée, I68 la lit.
+      plusTest.cranGros = grosCranTenable(grosPropose, zone, niv) ? grosPropose : Object.assign({ chargeDAbord: true }, grosPropose);
       return rendre('test_propose', ligneDe(P, vise), hautDe(saut, grosPropose.plancher, 1), plusTest);
     }
     return rendre('test_propose', ligneDe(P, vise), hautDe(saut, lo, 1), plusTest.preuve || plusTest.effortVise || plusTest.prudence || plusTest.capacite ? plusTest : null);
@@ -12483,7 +12484,7 @@
       precedente = c; c = n; pris++;
       if (c >= cible && pris >= auMoins) break;
     }
-    return { charge: c, crans: pris, precedente: precedente };
+    return { charge: c, crans: pris, precedente: precedente, cible: auCentieme(cible) };
   }
   // Le saut d'après une série : ses reps faites, sa réserve fine (`null` : aucune), la fourchette de la ligne. UNE fonction, pour la série d'avant et pour la charge connue d'une recherche rouverte.
   function sautApres(o, charge, reps, fine, bande, connue) {
@@ -12800,7 +12801,7 @@
           if (sousDp === null) break;
           md = { charge: Math.max(sousDp, nombre(dp.charge)), crans: Math.max(0, md.crans - 1), precedente: nombre(dp.charge) };
         }
-        r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge) };
+        r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge), cible: md.cible === undefined ? null : md.cible };
       }
       else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: 'plancher' };
       return bornerLeCalage(o, r, borne);
@@ -12846,7 +12847,7 @@
       var apresLo = cranDuCalage(o.equipement, o.salle, lo);
       if (m.charge >= hi - 1e-9 || m.charge < lo - 1e-9 || (apresLo !== null && apresLo >= hi - 1e-9)) { m = { charge: lo, crans: 0, precedente: charge }; pq = lo < charge - 1e-9 ? 'retour' : 'entre_deux'; }
     }
-    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
+    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
     return bornerLeCalage(o, r, borne);
   }
 
@@ -16643,7 +16644,7 @@
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
     calagePremiereFois: calagePremiereFois, chargeTrouvee: chargeTrouvee, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
-    plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
+    plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_SAUT_CRANS_MIN: CALAGE_SAUT_CRANS_MIN, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,
     structureAllegee: structureAllegee,

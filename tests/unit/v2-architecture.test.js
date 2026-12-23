@@ -2350,7 +2350,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -3747,6 +3747,8 @@ const REGISTRE_ECRITURES = [
     raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
   { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerPhotosFin'],
     raison: 'les photos de séance partent après « Enregistrer », quand la séance existe en base : téléversement privé puis ligne `seance_photos`, retirés ensemble si l’un échoue (v2_162)' },
+  { fn: 'retirerPhotoSeance', chemin: 'liste-blanche', appelants: ['app.js:supprimerPhotoDuFil'],
+    raison: 'supprimer sa photo exige le serveur : le fichier du stockage part d’abord, puis la ligne ; un échec laisse la photo affichée (v2_162)' },
   { fn: 'enregistrerProfil', chemin: 'liste-blanche', appelants: ['app.js:chargerProfil', 'app.js:envoyerProfilMaintenant'],
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.
@@ -3824,6 +3826,13 @@ const REGISTRE_ECRITURES = [
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],
     raison: 'retirer le lien est le geste de la personne et exige le serveur : un lien qu’on croit coupé doit l’être' },
+  // ── 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (v2_174) : des gestes de la personne (interrupteur, heures calmes, déconnexion) qui exigent le serveur.
+  { fn: 'poserReglagesNotifs', chemin: 'liste-blanche', appelants: ['app.js:poserUnReglageDeNotifs'],
+    raison: 'un réglage de notifications est le geste de la personne et exige le serveur : un échec se dit à l’écran et l’interrupteur garde l’état enregistré' },
+  { fn: 'poserAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:chargerLesNotifications'],
+    raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
+  { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
+    raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

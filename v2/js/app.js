@@ -30,6 +30,7 @@
   var Import = racine.THImportHevy;
   var Export = racine.THExport;
   var Widget = racine.THWidget;   // 17/12/2026 — le widget d'écran d'accueil
+  var Push = racine.THPush;   // 23/12/2026 — les notifications web du social
   var Mentions = racine.THMentions;   // 212
   var Retours = racine.THRetours;     // 18/12/2026 — « Écrire à l'équipe »
   var Silhouettes = racine.THSilhouettes;   // 218
@@ -3224,6 +3225,19 @@
     return social.medailles[sessionId];
   }
 
+  // « Supprimer » sur sa propre photo : le fichier et la ligne partent ensemble ; en cas d'échec la photo reste affichée.
+  async function supprimerPhotoDuFil(l, chemin) {
+    try {
+      await Donnees.retirerPhotoSeance(chemin);
+    } catch (e) {
+      console.warn('Photo non supprimée :', texteErreur(e));
+      return false;
+    }
+    l.photos = (l.photos || []).filter(function (ph) { return ph.chemin !== chemin; });
+    dessinerFil();
+    return true;
+  }
+
   function vueDuFil() {
     var r = social.liens, G = Social.GESTES;
     var demandes = (r ? r.demandesRecues : []).map(function (d) {
@@ -3245,7 +3259,10 @@
           medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
-            .map(function (ph) { return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie }; }),
+            .map(function (ph) {
+              return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie,
+                surSupprimer: l.mienne ? function () { return supprimerPhotoDuFil(l, ph.chemin); } : null };
+            }),
           reactionsNoms: l.reactions || [], nbCommentaires: l.nb_commentaires || 0,
           surCommentaires: function () { ouvrirCommentaires(l); },
           surProfil: function () { if (!l.mienne) allerAmi(l.pseudo); },
@@ -18521,6 +18538,8 @@
       anciennete: p.anciennete,               // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
       reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
+      // 23/12/2026 — « Des exercices en plus ? » : ceux que la personne a choisis, ramenés à ce que la règle propose pour CE profil (`THReco`).
+      isolations: Profil.isolationsPourConstruire(p),
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
       faits: faits.historiqueDesExercices(corpus()),
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
@@ -19727,6 +19746,7 @@
     var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
+    await quitterLesNotifications();
     await viderEtatDuCompte('quitter', uid, null, garder, portee);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
@@ -20478,6 +20498,22 @@
     if (gardeQuestionnaire) { retirerGarde(gardeQuestionnaire); gardeQuestionnaire = null; }
   }
 
+  // 23/12/2026 — « Des exercices en plus ? » : les minutes que chaque exercice proposé ajoute (`Construction.dureesDesIsolations`, la durée estimée de partout).
+  // Le programme est bâti sur le profil déjà écrit par les écrans d'avant ; mémorisé tant que ni les réponses ni le profil ne changent.
+  var memoMinutesIsolations = null;
+  function minutesDesIsolations(rep) {
+    var proposees = Reco.isolationsProposees(Reco.profilDesReponses(rep), { aujourdhui: new Date() });
+    if (!proposees.length || !catalogueIndexe()) return null;
+    var entree = Object.assign(entreeDuProgramme(), { isolations: [] });
+    var cle = JSON.stringify([entree.jours, entree.objectif, entree.priorites, entree.reglage, entree.materiel, entree.anciennete, proposees]);
+    if (memoMinutesIsolations && memoMinutesIsolations.cle === cle) return memoMinutesIsolations.minutes;
+    var minutes = null;
+    try { minutes = Construction.dureesDesIsolations(catalogueIndexe(), entree, ctxDeConstruction(), proposees); }
+    catch (e) { console.warn('Durée des exercices en plus non estimée :', texteErreur(e)); }
+    memoMinutesIsolations = { cle: cle, minutes: minutes };
+    return minutes;
+  }
+
   function rendreQuestionnaire() {
     var q = questionnaire;
     if (!q) return;
@@ -20485,7 +20521,8 @@
     var vue = Questionnaire.vueDe(q.ecran, { rep: q.rep, faits: q.faits, aDesSeances: q.aDesSeances, profil: profil,
       textes: q.textes, erreurs: q.erreurs, visibles: ecransDuQuestionnaire(), refaire: !!q.refaire, court: !!q.court,
       pre: q.pre ? Parler.PHRASE_PRE : null,
-      catalogue: q.ecran === Questionnaire.DEPART ? catalogueIndexe() : null });
+      catalogue: q.ecran === Questionnaire.DEPART ? catalogueIndexe() : null,
+      minutes: q.ecran === Questionnaire.ISOLATIONS ? minutesDesIsolations(q.rep) : null });
     Rendu.rendreQuestionnaire($('questionnaire-corps'), vue, {
       surChoix: choisirDansQuestionnaire,
       surSaisie: saisirDansQuestionnaire,
@@ -22051,6 +22088,8 @@
               sous: resultatTestAlerte || 'Sonne et vibre une fois, comme à la fin d’un repos. Sur cet appareil.',
               surChoix: testerLAlerte }
           ] },
+          // 23/12/2026 — les notifications web du social (fermées tant que la clé VAPID publique n'est pas posée).
+          groupeDesNotifications(),
           // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
           { titre: 'MES DONNÉES', lignes: [
             { libelle: 'Importer depuis Hevy ou Strong', sansValeur: true,
@@ -22136,6 +22175,7 @@
   // « Réglages » (la roue ⚙ du Profil, /profil/reglages) : « Moi », « Mon compte » et « À propos », le jeu, Quitter, Supprimer.
   function rendreReglagesEcran() {
     montrer('reglages', Routeur.REGLAGES);
+    chargerLesNotifications();   // une lecture, une fois par compte (rien ne s'écrit au rendu)
     var vue = construireVueDuProfil();
     Rendu.rendreProfil($('reglages-corps'), {
       sections: vue.sections.filter(function (sec) { return sec && GROUPES_DU_PROFIL.indexOf(sec.groupe) < 0; }),
@@ -22328,6 +22368,106 @@
       });
     };
     ouvrirFeuilleProfil();
+  }
+
+  // ══ Notifications web du social (23/12/2026, migration v2_174, `push.js`, le pont `functions/api/push.js`) ═════════════════════
+  // La base décide (types, défauts, phrases : `notifs_types`), le navigateur s'abonne, l'écran lit. VIDE (`THConfig.PUSH_VAPID_PUBLIQUE`) :
+  // fermées, aucune ligne. L'autorisation du téléphone se demande SUR LE TOUCHER de l'interrupteur, jamais à l'ouverture.
+  var etatNotifs = { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false };
+  function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
+  function envPush() { return { Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
+  function repeindreLesNotifs() { if (ecranCourant === 'reglages') rendreReglagesEcran(); }
+  async function chargerLesNotifications() {
+    if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.tente || !userId()) return;
+    etatNotifs.occupe = true; etatNotifs.tente = true;   // une seule tentative par ouverture : hors ligne, on ne boucle pas
+    try {
+      var sub = await Push.abonnementActuel(envPush());
+      etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
+      if (etatNotifs.abonne) {
+        etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+        // Le fuseau de l'appareil se remet à jour (un voyage) : les heures calmes sont celles d'ici.
+        sub.fuseau = Push.fuseauDeLAppareil(racine.Intl);
+        Donnees.poserAppareilPush(sub).catch(function () {});
+      }
+      etatNotifs.charge = true; etatNotifs.message = '';
+    } catch (e) { etatNotifs.message = Push.MOTS.hors_ligne; }
+    etatNotifs.occupe = false;
+    repeindreLesNotifs();
+  }
+  async function basculerLesNotifications() {
+    if (etatNotifs.occupe) return;
+    etatNotifs.occupe = true; etatNotifs.message = '';
+    try {
+      if (etatNotifs.abonne) {
+        var actuel = await Push.abonnementActuel(envPush());
+        if (actuel) await Donnees.quitterAppareilPush(actuel.endpoint);
+        await Push.desabonner(envPush());
+        etatNotifs.abonne = false; etatNotifs.reglages = null;
+      } else {
+        // PREMIER appel, avant tout `await` : c'est lui qui demande l'autorisation, et il doit rester dans le geste.
+        var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
+        await Donnees.poserAppareilPush(a);
+        etatNotifs.abonne = true; etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+      }
+    } catch (e) {
+      etatNotifs.message = e && e.message === 'autorisation_refusee' ? Push.MOTS.refuse : Push.MOTS.echec;
+    }
+    etatNotifs.occupe = false;
+    repeindreLesNotifs();
+  }
+  async function poserUnReglageDeNotifs(patch) {
+    try {
+      await Donnees.poserReglagesNotifs(patch);
+      etatNotifs.reglages = await Donnees.lireReglagesNotifs(); etatNotifs.message = '';
+    } catch (e) { etatNotifs.message = Push.MOTS.echec; }
+    repeindreLesNotifs();
+  }
+  function ouvrirUneHeureCalme(cle, titre) {
+    var r = etatNotifs.reglages || {};
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleSaisie(cible, {
+        titre: titre, etiquette: titre, type: 'time', aide: Push.MOTS.calmeAide, valeur: String(r[cle] || '').slice(0, 5),
+        surValider: function (v) {
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return 'Une heure, comme 22:00.';
+          var patch = {}; patch[cle] = v;
+          fermerVoile(); poserUnReglageDeNotifs(patch);
+          return null;
+        },
+        surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+  // Le groupe de Réglages. `null` quand la fonction est fermée.
+  function groupeDesNotifications() {
+    if (!notifsOuvertes()) return null;
+    var M = Push.MOTS, e = Push.etat(envPush(), true, etatNotifs.abonne), r = etatNotifs.reglages;
+    var lignes = [];
+    if (e === 'non_supporte') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M.non_supporte });
+    else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || M[e],
+      interrupteur: { actif: e === 'actif', surBascule: basculerLesNotifications } });
+    if (e === 'actif' && r) {
+      (r.types || []).forEach(function (t) {
+        lignes.push({ libelle: t.libelle, sansValeur: true,
+          interrupteur: { actif: !!t.actif, surBascule: function () { var p = { types: {} }; p.types[t.type] = !t.actif; poserUnReglageDeNotifs(p); } } });
+      });
+      lignes.push({ libelle: M.calmeDe, valeur: String(r.calmes_de || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_de', M.calmeDe); } });
+      lignes.push({ libelle: M.calmeA, valeur: String(r.calmes_a || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_a', M.calmeA); } });
+      lignes.push({ libelle: M.montrer, sansValeur: true, sous: M.montrerAide,
+        interrupteur: { actif: !!r.montrer_debut, surBascule: function () { poserUnReglageDeNotifs({ montrer_debut: !r.montrer_debut }); } } });
+    }
+    return { titre: M.titre, lignes: lignes };
+  }
+  // À la déconnexion : cet appareil quitte CE compte (jamais plus de 2,5 s d'attente : se déconnecter ne dépend pas du réseau).
+  async function quitterLesNotifications() {
+    if (!notifsOuvertes()) return;
+    etatNotifs = { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false };
+    try {
+      await Promise.race([
+        Push.abonnementActuel(envPush()).then(function (a) { return a ? Donnees.quitterAppareilPush(a.endpoint) : null; }),
+        new Promise(function (ok) { setTimeout(ok, 2500); })
+      ]);
+    } catch (e) { /* l'appareil sera repris par le prochain compte qui l'allume (`push_abonnement_poser`) */ }
   }
 
   // ── Widget d'écran d'accueil (17/12/2026, ECRAN-PROFIL delta « widget d'accueil ») ───────────────────────────────────

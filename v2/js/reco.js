@@ -20,7 +20,7 @@
 (function (racine) {
   'use strict';
 
-  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc' };
+  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations' };
 
   function Moteur() { return racine.THMoteur; }
   function Profil() { return racine.THProfil; }
@@ -34,7 +34,9 @@
       objectif: p.objectif || null,
       anciennete: anc,
       debutant: anc === Profil().ANCIENNETE_DEBUTANT,
-      plus65: Profil().plus65DuProfil(p, ctx && ctx.aujourdhui ? ctx.aujourdhui : new Date())
+      plus65: Profil().plus65DuProfil(p, ctx && ctx.aujourdhui ? ctx.aujourdhui : new Date()),
+      priorites: Array.isArray(p.priorites) ? p.priorites : [],
+      jours: Number(p.jours) > 0 ? Number(p.jours) : null
     };
   }
 
@@ -42,7 +44,7 @@
   function profilDesReponses(rep) {
     var r = rep || {};
     var anc = r.anciennete || (r.depuis === 'commence' ? Profil().ANCIENNETE_DEBUTANT : r.depuis) || null;
-    return { objectif: r.objectif || null, anciennete: anc, date_naissance: r.naissance || null };
+    return { objectif: r.objectif || null, anciennete: anc, date_naissance: r.naissance || null, priorites: r.priorites, jours: r.seances };
   }
 
   function nombre(n) { return n + ''; }
@@ -108,16 +110,59 @@
       sources: ['reco.bloc.semaines'] };
   }
 
+  // ── DES EXERCICES EN PLUS ? (23/12/2026) ───────────────────────────────────────────────────────────────────────────────
+  // UNE règle d'utilité, lue sur une table de DONNÉES (`Modele.ISOLATIONS_EN_PLUS`) et sur la fiche de spécialité (`isolationsEnPlus`) : jamais un
+  // nom de but ni de muscle ici. Un exercice est « utile » quand la zone qu'il travaille est en priorité, ou (selon la table) pour qui n'est pas
+  // débutant et s'entraîne assez souvent ; « facultatif » quand la table le propose à tous ; sinon « pas utile » (rien n'est proposé).
+  // Conseil de coachs, pas une règle scientifique : la raison et la source le disent.
+  function etatDeLIsolation(d, f) {
+    var enPriorite = !!d.zone && f.priorites.indexOf(d.zone) >= 0;
+    var avance = !!f.anciennete && !f.debutant && f.jours !== null && f.jours >= d.joursMin;
+    if (enPriorite || (d.utileSiAvance && avance)) return 'utile';
+    return d.facultatif ? 'facultatif' : 'pas_utile';
+  }
+  // Les lignes de l'écran : { cle, libelle, famille, etat, texte, seriesMax, source } ; `null` : ce but n'a pas cet écran.
+  function lignesDesIsolations(profil, ctx) {
+    var f = faitsDe(profil, ctx);
+    if (!Modele().specialiteDe(f.objectif).isolationsEnPlus) return null;
+    return Modele().ISOLATIONS_EN_PLUS.map(function (d) {
+      var etat = etatDeLIsolation(d, f);
+      return { cle: d.cle, libelle: d.libelle, famille: d.famille, etat: etat,
+               texte: etat === 'utile' ? d.textes.utile : etat === 'facultatif' ? d.textes.facultatif : d.textes.pasUtile,
+               seriesMax: f.debutant ? d.series.debutant : d.series.autres, source: d.source };
+    });
+  }
+  // La reco : les exercices JUGÉS UTILES (leurs clés), ou aucun (`cles` vide : tout est facultatif). Jamais « tous » : le choix reste à la personne.
+  function isolations(f, profil, ctx) {
+    var lignes = lignesDesIsolations(profil, ctx);
+    if (!lignes) return null;
+    var proposees = lignes.filter(function (l) { return l.etat !== 'pas_utile'; });
+    if (!proposees.length) return null;
+    var utiles = proposees.filter(function (l) { return l.etat === 'utile'; });
+    return utiles.length
+      ? { cles: utiles.map(function (l) { return l.cle; }),
+          raison: 'Pour toi : ' + Modele().enumerer(utiles.map(function (l) { return l.libelle.toLowerCase(); })) + '. Les autres sont facultatifs.',
+          sources: utiles.map(function (l) { return l.source; }) }
+      : { cles: [], raison: 'Ton programme couvre déjà ces muscles : tout est facultatif, tu peux t’en passer et changer d’avis plus tard.',
+          sources: proposees.map(function (l) { return l.source; }) };
+  }
+  // Les exercices (clés) que la règle propose à ce profil (utiles ou facultatifs) : le seul ensemble qu'une réponse peut contenir.
+  function isolationsProposees(profil, ctx) {
+    var l = lignesDesIsolations(profil, ctx);
+    return l ? l.filter(function (x) { return x.etat !== 'pas_utile'; }).map(function (x) { return x.cle; }) : [];
+  }
+
   var REGLES = {};
   REGLES[CHOIX.BLOC] = bloc;
   REGLES[CHOIX.SEANCES] = seances;
   REGLES[CHOIX.RYTHME] = rythme;
   REGLES[CHOIX.DECHARGE] = decharge;
+  REGLES[CHOIX.ISOLATIONS] = isolations;
 
   // La reco d'un choix pour un profil, ou `null` (choix inconnu, ou aucune source lue pour ce profil).
   function pour(choix, profil, ctx) {
     if (!Object.prototype.hasOwnProperty.call(REGLES, choix)) return null;
-    var r = REGLES[choix](faitsDe(profil, ctx));
+    var r = REGLES[choix](faitsDe(profil, ctx), profil, ctx);
     if (!r) return null;
     // Les sources sont lues au registre du moteur (« D'où ça vient » du Pourquoi) : une clé sans entrée n'ajoute rien, jamais devinée.
     return Object.assign({ choix: choix }, r, { sources: Moteur().sourcesDeRegles(r.sources) });
@@ -159,6 +204,7 @@
       return l ? l.libelle : c[0];
     }
     if (choix === CHOIX.BLOC) return c.length === 1 ? c[0] + ' semaines' : c[0] + ' à ' + c[c.length - 1] + ' semaines';
+    if (choix === CHOIX.ISOLATIONS) return c.length ? Modele().enumerer(c.map(function (k) { return Modele().ISOLATIONS_EN_PLUS.filter(function (d) { return d.cle === k; })[0].libelle.toLowerCase(); })) : 'aucun, c’est facultatif';
     if (choix === CHOIX.DECHARGE) return c[0] === 'continuer' ? 'Continuer' : 'Décharge';
     return c.join(', ');
   }
@@ -171,7 +217,7 @@
     return { choix: choix, cles: r.cles, dit: dit(choix, r), raison: r.raison, sources: r.sources, divergence: divergence(choix, choisi, r) };
   }
 
-  var api = { CHOIX: CHOIX, pour: pour, vue: vue, divergence: divergence, faitsDe: faitsDe, profilDesReponses: profilDesReponses };
+  var api = { CHOIX: CHOIX, lignesDesIsolations: lignesDesIsolations, isolationsProposees: isolationsProposees, pour: pour, vue: vue, divergence: divergence, faitsDe: faitsDe, profilDesReponses: profilDesReponses };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THReco = api;
 })(typeof self !== 'undefined' ? self : this);

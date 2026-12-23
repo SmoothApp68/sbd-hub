@@ -542,6 +542,9 @@
   // La séance part avec ses séries : `sets_session_id_fkey` est ON DELETE
   // CASCADE. Un abandon ne laisse donc aucune orpheline.
   async function supprimerSeance(id) {
+    // Les fichiers d'abord : la ligne `seance_photos` part avec la séance (cascade), mais PAS le fichier du stockage. Si le retrait
+    // échoue, la séance reste et l'envoi réessaie (la file garde l'intention) : rien ne reste orphelin en silence.
+    await retirerFichiersDeSeance(id);
     var r = await client().from('sessions').delete().eq('id', id);
     if (r.error) throw r.error;
   }
@@ -1268,6 +1271,9 @@
   // ce qui part — pas ce fichier. On ne réécrit pas une suppression en
   // plusieurs DELETE côté client : c'est exactement ainsi qu'on en oublie un.
   async function supprimerCompte(id) {
+    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Un échec (réseau compris) arrête tout, le compte
+    // reste entier et la personne recommence.
+    await retirerFichiersDuCompte(id);
     var r = await client().rpc('delete_user_complete_data', { target_user_id: id });
     if (r.error) throw r.error;
   }
@@ -1416,6 +1422,40 @@
       faites++;
     }
     return faites;
+  }
+  // Retirer un fichier de séance : le fichier d'abord, la ligne ensuite. Une erreur remonte (rien n'est dit « supprimé » à moitié) ;
+  // retirer un fichier déjà absent ne fait pas d'erreur, donc la personne peut recommencer.
+  async function retirerPhotoSeance(chemin) {
+    var f = await client().storage.from('seances').remove([chemin]);
+    if (f.error) throw f.error;
+    var l = await client().from('seance_photos').delete().eq('chemin', chemin);
+    if (l.error) throw l.error;
+  }
+  async function retirerFichiersDeSeance(sessionId) {
+    var r = await client().from('seance_photos').select('chemin').eq('session_id', sessionId);
+    if (r.error) throw r.error;
+    var chemins = (r.data || []).map(function (x) { return x.chemin; });
+    if (!chemins.length) return;
+    var f = await client().storage.from('seances').remove(chemins);
+    if (f.error) throw f.error;
+  }
+  // Tout le dossier de la personne (`<id>/<séance>/<fichier>`) : on LISTE le stockage plutôt que de lire `seance_photos`, pour attraper
+  // aussi un fichier envoyé dont la ligne n'a jamais été écrite.
+  async function retirerFichiersDuCompte(id) {
+    var chemins = [];
+    var dossier = await client().storage.from('seances').list(id, { limit: 1000 });
+    if (dossier.error) throw dossier.error;
+    for (var i = 0; i < (dossier.data || []).length; i++) {
+      var e = dossier.data[i];
+      if (e.id) { chemins.push(id + '/' + e.name); continue; }   // un fichier posé à la racine (pas de séance)
+      var sous = await client().storage.from('seances').list(id + '/' + e.name, { limit: 1000 });
+      if (sous.error) throw sous.error;
+      (sous.data || []).forEach(function (f) { if (f.id) chemins.push(id + '/' + e.name + '/' + f.name); });
+    }
+    for (var j = 0; j < chemins.length; j += 100) {
+      var f = await client().storage.from('seances').remove(chemins.slice(j, j + 100));
+      if (f.error) throw f.error;
+    }
   }
   // Des adresses signées (1 h) pour des chemins du bucket privé : { chemin: url }.
   async function urlsPhotos(chemins) {
@@ -1664,7 +1704,7 @@
     socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
-    envoyerPhotosSeance: envoyerPhotosSeance, urlsPhotos: urlsPhotos,
+    envoyerPhotosSeance: envoyerPhotosSeance, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

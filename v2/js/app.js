@@ -3208,6 +3208,19 @@
     return social.medailles[sessionId];
   }
 
+  // « Supprimer » sur sa propre photo : le fichier et la ligne partent ensemble ; en cas d'échec la photo reste affichée.
+  async function supprimerPhotoDuFil(l, chemin) {
+    try {
+      await Donnees.retirerPhotoSeance(chemin);
+    } catch (e) {
+      console.warn('Photo non supprimée :', texteErreur(e));
+      return false;
+    }
+    l.photos = (l.photos || []).filter(function (ph) { return ph.chemin !== chemin; });
+    dessinerFil();
+    return true;
+  }
+
   function vueDuFil() {
     var r = social.liens, G = Social.GESTES;
     var demandes = (r ? r.demandesRecues : []).map(function (d) {
@@ -3229,7 +3242,10 @@
           medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
-            .map(function (ph) { return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie }; }),
+            .map(function (ph) {
+              return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie,
+                surSupprimer: l.mienne ? function () { return supprimerPhotoDuFil(l, ph.chemin); } : null };
+            }),
           reactionsNoms: l.reactions || [], nbCommentaires: l.nb_commentaires || 0,
           surCommentaires: function () { ouvrirCommentaires(l); },
           surProfil: function () { if (!l.mienne) allerAmi(l.pseudo); },

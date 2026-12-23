@@ -1946,6 +1946,8 @@
     rendreBoutonParler();
     rendreProchaineSeance();
     demanderLesRoutinesDeLAccueil();
+    // Une AUTRE semaine se relit : ce qui parle d'aujourd'hui (la séance du jour, le coach, les cartes à faire) ne passe pas devant ses séances.
+    $('vue-liste').classList.toggle('autre-semaine', !Semaine.memeSemaine(sem.bornes.lundi, new Date()));
     Rendu.rendreBarreSemaine($('barre-seances'), barrePour(sem, true));
     rendreCoachDeLAccueil();
     majAFaireDeProgramme();
@@ -2480,10 +2482,13 @@
       repondreALaCarte(carte.cle, 'oui'), avantReponses, ajoutsFaits.map(function (f) { return f.rt.nom; }));
   }
 
-  // 218 — la silhouette du bonhomme (Homme / Femme) : une préférence PAR APPAREIL, jamais en base. Sans rien (ou sans stockage), Homme.
+  // 218 — la silhouette du bonhomme (Homme / Femme) : une préférence PAR APPAREIL, jamais en base. Sans choix sur cet appareil, le sexe du
+  // profil ; non précisé, la silhouette par défaut.
   var CLE_SILHOUETTE = 'th-silhouette';
   function lireSilhouette() {
-    try { return Silhouettes.sexeValide(racine.localStorage.getItem(CLE_SILHOUETTE)); } catch (e) { return Silhouettes.DEFAUT; }
+    var choisie = null;
+    try { choisie = racine.localStorage.getItem(CLE_SILHOUETTE); } catch (e) { /* sans stockage : le profil */ }
+    return Silhouettes.sexeValide(choisie || (profil && profil.sexe));
   }
   function poserSilhouette(sexe) {
     try { racine.localStorage.setItem(CLE_SILHOUETTE, Silhouettes.sexeValide(sexe)); } catch (e) { /* tant pis : le choix ne dure que le temps de l'écran */ }
@@ -13223,16 +13228,6 @@
       // §7 octies.2 — en correction d'une séance passée, « Terminer » n'a pas
       // de sens : elle est déjà terminée, et le rester est tout l'intérêt.
       edition: enEdition(),
-      // ⚠️ « TERMINÉ » ENREGISTRE, IL N'ANNULE PAS. Le bouton du bandeau dit
-      // « Terminé » : un bouton qui porte ce mot et jetterait des déplacements
-      // serait un piège à perte de données. Il y a DEUX sorties, et chacune
-      // dit ce qu'elle fait — « Terminé » (ou « Enregistrer ») garde, « Annuler »
-      // jette. C'est le pied du mode qui porte le geste destructif, jamais le
-      // bandeau.
-      surModifier: function () {
-        if (modeModifier) return enregistrerReorganisation();
-        ouvrirReorganisation();
-      },
       surAnnulerSelection: annulerLeGroupage,
       surTerminer: terminerOuEnregistrer,
       // 204 — « ⌄ » réduit la séance : les onglets reviennent (la séance reste en cours : l'onglet S’entraîner, son point et la carte
@@ -13250,6 +13245,8 @@
       // M04 (23/12/2026) — séance sans exercice : rien à terminer en bas, « Ajouter un exercice » est le geste jaune.
       var sansExercice = !seance.exercices.length;
       bas.hidden = !!modeModifier || selectionGroupe !== null || sansExercice;
+      // Le mode Réorganiser ne fait que ranger : un exercice ajouté là partirait avec « Annuler ».
+      $('btn-ajouter-exo-seance').hidden = !!modeModifier;
       $('btn-ajouter-exo-seance').className = (sansExercice ? 'principal' : 'discret') + ' bloc-large';
       bas.textContent = enEdition() ? 'Enregistrer' : 'Terminer';
     }
@@ -13858,9 +13855,24 @@
   function annulerLeGroupage() { selectionGroupe = null; rendreSeance(); }
   function gardeDesModes() {
     if (voileOuvert) return null;   // une feuille ouverte répond d'abord
-    if (modeModifier && !reorgEnCours) return { raison: 'reorganiser', afficher: annulerReorganisation };
+    if (modeModifier && !reorgEnCours) return { raison: 'reorganiser', afficher: reculerDeLaReorganisation };
     if (selectionGroupe !== null && ecranCourant === 'seance') return { raison: 'grouper', afficher: annulerLeGroupage };
     return null;
+  }
+
+  // L'ordre a-t-il bougé depuis l'ouverture du mode ? Chaque surface remplace sa liste quand elle bouge.
+  function ordreDeplace() {
+    var q = surfaceReorg();
+    if (q === 'seance') return !!reorgDepart && seance !== reorgDepart;
+    if (q === 'routine') return !!reorgDepart && !!brouillon && reorgDepart.some(function (x, i) { return brouillon.exercices[i] !== x; });
+    return !!reorgOrdre && !!reorgDepart && reorgOrdre.join() !== reorgDepart.join();
+  }
+
+  // Le retour du téléphone : rien n'a bougé, il sort. Un ordre déplacé ne se perd pas en silence : le premier retour le dit, le second l'abandonne.
+  function reculerDeLaReorganisation() {
+    if (!ordreDeplace() || reorgPrevenu) return annulerReorganisation();
+    reorgPrevenu = true;
+    rendrePiedReorg();
   }
 
   function annulerReorganisation() {
@@ -13885,6 +13897,7 @@
   // le geste l'arracherait de sous le pouce.
   function surOrdreReorg(cles) {
     appliquerOrdreReorg(cles);
+    reorgPrevenu = false;
     rendreSurfaceCourante();
   }
 
@@ -13951,6 +13964,7 @@
   }
 
   var reorgErreur = '';
+  var reorgPrevenu = false;   // le premier retour du téléphone a dit que l'ordre n'est pas enregistré
   var reorgEnCours = false;
 
   function rendrePiedReorg() {
@@ -13961,7 +13975,7 @@
       return mesurerBarres();
     }
     Rendu.rendrePiedReorganisation(noeud, {
-      aide: 'Maintiens la poignée et fais glisser.',
+      alerte: reorgPrevenu ? 'Ce nouvel ordre n’est pas enregistré. Encore un retour pour l’abandonner.' : null,
       erreur: reorgErreur,
       enCours: reorgEnCours,
       surAnnuler: annulerReorganisation,
@@ -14043,6 +14057,7 @@
     reorgOrdre = null;
     reorgDepart = null;
     reorgErreur = '';
+    reorgPrevenu = false;
   }
 
   function indicesDe(bloc) {
@@ -16745,7 +16760,7 @@
     rafraichirGroupe();
     // 60-2a — AVANT les retours anticipés ci-dessous : « Ton questionnaire n'est
     // pas terminé » ne dépend pas du chargement des routines.
-    rendreBandeauQuestionnaire();
+    var bandeauOuvert = rendreBandeauQuestionnaire();
     rendreBandeauPhase();
     rendreCarteEchelles();
     rendreCarteCycles();
@@ -16785,6 +16800,8 @@
       cible.appendChild(videHorsReseau);
       return;
     }
+    // Liste vide : « Créer une routine » y est déjà, l'en-tête ne le répète pas.
+    $('btn-nouvelle-routine').hidden = !Routines.visibles(routines).length;
     rendreBandeauBrouillon();
     rendreAutresAFaire();
     var ranger = $('btn-ranger-routines');
@@ -16822,7 +16839,8 @@
       surChoix: ouvrirRoutine,
       surNouvelle: function () { ouvrirRoutine(null); },
       // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent ».
-      surRetrouver: ouvrirSeancesQuiReviennent,
+      surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
+      depart: departSansSeance(bandeauOuvert),
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
       surRelire: ouvrirRelecture,
       relirable: function (d) { return routinesDuDossier(d).length > 0; },
@@ -16839,7 +16857,7 @@
       surActivite: ouvrirActivite,
       // 54-1 — l'état vide mène à l'historique des séances, comme l'onglet
       // Séances : c'est là que vit « En faire une routine ».
-      surDepuisSeance: function () { afficherSemaine(Semaine.bornesSemaine(new Date()).lundi); }
+      surDepuisSeance: local.seances.length ? function () { afficherSemaine(Semaine.bornesSemaine(new Date()).lundi); } : null
     });
     brancherReorg('liste-routines');
     brancherAppuiLong('liste-routines');
@@ -18491,7 +18509,7 @@
     if (ongletCarnet === 'photos') return rendrePhotosCarnet();
     if (ongletCarnet === 'mensurations') return rendreMensurations(p);
     var fenetre = Poids.filtrerParMois(local.pesees, p.mois, new Date());
-    Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104));
+    Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104), local.pesees.length ? null : { vide: 'Pas encore de pesée.' });
     Rendu.rendreListePesees($('liste-pesees'), Poids.dernieres(fenetre, 12), fenetre.length);
     // 246 : la tendance se calcule sur TOUTES les pesées, pas sur la période choisie ; sans tendance, rien.
     var t = Poids.tendanceDuPoids(local.pesees, new Date());
@@ -18771,7 +18789,7 @@
       // Carnet (11/12/2026, écran 6) — l'heure de fin, les quatre tuiles et les séries médaillées : un fait de `faits.js`.
       detail: incomplet ? null : faits.detailDeLaSeance(corpus(), ligne, series),
       // Passe visuelle — le bonhomme de la séance : le sexe du dessin est la préférence de l'appareil (jamais écrite en base).
-      bonhomme: { libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette(), surSexe: poserSilhouette }
+      bonhomme: { libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette() }
     });
     rendreReactionsDeLaSeance(sessionId);
     // 91 — « Faite en groupe avec … » et le récap figé.
@@ -22063,6 +22081,14 @@
   // 60-4 (ECRAN-PROFIL §4 bis) — « REFAIRE MON PROGRAMME » : les deux questions de l'écran 8b (les jours, une zone à
   // ménager), puis l'aperçu. Un NOUVEAU dossier (« Mon programme (2) » s'il existe) — l'ancien reste tel quel, une
   // décision ne s'efface jamais en silence — et `programme_construit_*` pointent le nouveau à la création.
+  // Programme vide, avant la première séance : le chemin mis en avant. Le bandeau du questionnaire (ou du programme à créer) mène déjà au
+  // programme : l'écran ne le propose pas deux fois. Qui a choisi de créer ses routines garde ce chemin en premier.
+  function departSansSeance(bandeauOuvert) {
+    if (local.seances.length) return null;
+    if (bandeauOuvert) return { premier: 'bandeau' };
+    return { premier: profil && profil.programme_choix === 'moi' ? 'creer' : 'construire', surConstruire: refaireMonProgramme };
+  }
+
   function refaireMonProgramme() {
     if (questionnaire || seance || voileOuvert) return;
     ouvrirQuestionnaire({ refaire: true });
@@ -22098,14 +22124,15 @@
         libelleReprendre: 'Voir mon programme',
         surReprendre: function () { if (!seance && !voileOuvert) ouvrirApercuProgramme(); }
       });
-      return;
+      return true;
     }
-    if (!Questionnaire.questionnaireAAchever(profil, aDesRoutinesConnu())) { Rendu.rendreBandeauReprise(noeud, null); return; }
+    if (!Questionnaire.questionnaireAAchever(profil, aDesRoutinesConnu())) { Rendu.rendreBandeauReprise(noeud, null); return false; }
     Rendu.rendreBandeauReprise(noeud, {
       quoi: 'Ton questionnaire n’est pas terminé.',
       libelleReprendre: 'Le terminer',
       surReprendre: function () { ouvrirQuestionnaire(); }
     });
+    return true;
   }
 
   // 60-4 — LA CARTE « PASSER EN CYCLES » (MOTEUR §9.22, décidée le 08/10/2026). Le programme construit est fait de
@@ -23191,6 +23218,7 @@
           poserPesee(r.pesee).catch(function () {}).then(function () {
             if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
             else if (ecranCourant === 'progression') rendreProgression();
+            else if (ecranCourant === 'poids') rendrePoids();
             else if (ecranCourant === 'recap') rendreRecap();
           });
           return null;
@@ -25278,6 +25306,7 @@
       amis: function () { allerA(Routeur.AMIS, {}); rendreAmis(); }
     };
     ['fil', 'decouvrir', 'guilde'].forEach(function (cle) { Rendu.rendreEnteteSocial($('vue-' + cle).querySelector('.s-tete-social'), cle, gestesSociaux); });
+    $('btn-peser').addEventListener('click', ouvrirPeseeProfil);
     $('btn-nouvelle-routine').addEventListener('click', function () { ouvrirRoutine(null); });
     // §7 vicies.1 — les deux boutons « Ranger », l'appui long étant l'autre
     // entrée. Un seul mode derrière : `ouvrirReorganisation` lit l'écran.

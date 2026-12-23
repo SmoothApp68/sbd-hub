@@ -1947,10 +1947,10 @@ const SETS_IMPORTES = [
     p.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
   };
   brancher(page);
-  // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Terminé » reprend la place du « ⋯ ». Le geste de
+  // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Enregistrer » (le pied du mode) en sort. Le geste de
   // l'utilisateur, dans les deux sens.
   const basculerModifier = async () => {
-    if (await page.$('#bandeau-seance .bandeau-modifier')) return page.click('#bandeau-seance .bandeau-modifier');
+    if (await page.$('#pied-reorg .principal')) return page.click('#pied-reorg .principal');
     await page.click('#bandeau-seance .bandeau-menu');
     await page.click('#feuille-contenu .menu-modifier');
   };
@@ -4568,7 +4568,7 @@ const SETS_IMPORTES = [
   // ⚠️ « MONTER LE BLOC » A QUITTÉ LE MENU AU CHANTIER 46 (§7 vicies.1) : le
   // menu porte désormais « Réorganiser… », qui ouvre le mode. Les deux flèches
   // vivent sur le bloc REPLIÉ, où elles restent le chemin accessible au clavier.
-  // Le banc passe donc par le mode — et sa sortie « Terminé », qui ENREGISTRE.
+  // Le banc passe donc par le mode — et sa sortie « Enregistrer ».
   const deplacerBlocParMode = async (i, sens) => {
     await basculerModifier();
     await attendre(600);
@@ -4952,7 +4952,7 @@ const SETS_IMPORTES = [
 
   await basculerModifier();
   await attendre(900);
-  ok('« Terminé » rend la saisie',
+  ok('« Enregistrer » rend la saisie',
     (await compter('.bloc-seance.replie')) === 0 && (await compter('.ligne-serie')) > 0 &&
     (await compter('.bloc-seance.superset')) === 2,
     (await compter('.ligne-serie')) + ' ligne(s) de saisie');
@@ -18805,6 +18805,7 @@ const SETS_IMPORTES = [
       return { reduire: cibleDe('.bandeau-reduire'), menu: cibleDe('.bandeau-menu'), principal: !!fin && fin.classList.contains('principal'),
         position: s.position, fond: s.backgroundColor, z: s.zIndex,
         haut: Math.round(r.top * 10) / 10, bas: Math.round(r.bottom * 10) / 10, h: Math.round(r.height * 10) / 10,
+        boutons: b.querySelectorAll('button').length,
         texte: b.innerText.replace(/\s+/g, ' ').trim(),
         duree: (b.querySelector('.bandeau-ch') || {}).textContent || '',
         porteSuite: !!b.querySelector('.bandeau-ch[data-suite]'),
@@ -19135,8 +19136,8 @@ const SETS_IMPORTES = [
     const enModifier = await barre();
     await basculerModifier();
     await attendre(500);
-    ok('[barre] en mode Modifier la barre reste collée et garde ses boutons (« Terminé » bascule, comme avant)',
-      enModifier.position === 'sticky' && /Terminé/.test(enModifier.texte), enModifier.texte);
+    ok('[barre] en mode Modifier la barre reste collée et n’a aucun bouton : les sorties sont dans le pied du mode',
+      enModifier.position === 'sticky' && enModifier.boutons === 0 && !/Termin/.test(enModifier.texte), JSON.stringify(enModifier));
     await page.evaluate(() => document.querySelectorAll('.bloc-seance')[1].querySelector('.menu-pts[aria-label="Actions du bloc"]').click());
     await attendre(500);
     await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))

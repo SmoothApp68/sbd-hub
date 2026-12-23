@@ -217,13 +217,6 @@
       if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
       if (det.non_comptees) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseNonComptees(det.non_comptees)));
       if (det.pesee_loin) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseDeLaPesee(det.pesee_loin)));
-      // Passe visuelle (11/12/2026) — le bonhomme des muscles de CETTE séance : le même dessin et la même lecture que « Volume par muscle »
-      // (`rendreBonhomme`, `faits.detailDeLaSeance().muscles`) ; sans séries de muscle (cardio seul), pas de carte.
-      var bh = vue && vue.bonhomme;
-      if (bh && det.muscles && Object.keys(det.muscles).length) {
-        rendreBonhomme(cible, { volume: det.muscles, libelles: bh.libelles, sexe: bh.sexe, surSexe: bh.surSexe,
-          sous: 'Séries de travail de la séance', periode: 'sur la séance' });
-      }
     }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
@@ -244,6 +237,14 @@
       blocs.forEach(function (b) {
         cible.appendChild(rendreBloc(b, vue && vue.surExercice, vue && !vue.incomplet ? vue.ajout : null, det ? det.seriesRecord : null));
       });
+    }
+    // Passe visuelle (11/12/2026) — le bonhomme des muscles de CETTE séance : le même dessin et la même lecture que « Volume par muscle »
+    // (`rendreBonhomme`, `faits.detailDeLaSeance().muscles`) ; sans séries de muscle (cardio seul), pas de carte. Après les exercices : on
+    // ouvre une séance passée pour ses charges.
+    var bh = vue && vue.bonhomme;
+    if (bh && det && det.muscles && Object.keys(det.muscles).length) {
+      rendreBonhomme(cible, { volume: det.muscles, libelles: bh.libelles, sexe: bh.sexe, travailles: true,
+        sous: 'Séries de travail de la séance', periode: 'sur la séance' });
     }
 
     // §7 octies — les gestes sur une séance. Aucun n'existait : deux séances
@@ -2492,11 +2493,11 @@
         sexe = x[0];
         carte.setAttribute('data-bonhomme', sexe);
         dessiner();
-        if (vue.surSexe) vue.surSexe(sexe);
+        vue.surSexe(sexe);
       });
       choix.appendChild(b);
     });
-    carte.appendChild(choix);
+    if (vue.surSexe) carte.appendChild(choix);   // le choix vit sur « Volume par muscle » ; ailleurs le dessin le suit
 
     var vues = el('div', 'bh-vues');
     vues.setAttribute('aria-hidden', 'true');
@@ -2589,11 +2590,14 @@
     var leg = el('div', 'bh-legende');
     leg.appendChild(el('span', null, '0'));
     leg.appendChild(el('i'));
-    leg.appendChild(el('span', null, nombreFr(lecture.max) + (lecture.max >= 2 ? ' séries' : ' série')));
+    // Le haut de l'échelle est une PARTIE dessinée (« Épaules » : les trois deltoïdes), pas une ligne de la liste : elle se nomme.
+    var haut = lecture.max > 0 ? lecture.parties.filter(function (p) { return p.series === lecture.max; })[0] : null;
+    leg.appendChild(el('span', null, (haut ? haut.libelle + ' : ' : '') + nombreFr(lecture.max) + (lecture.max >= 2 ? ' séries' : ' série')));
     carte.appendChild(leg);
 
     var liste = el('ul', 'bh-liste');
     lecture.lignes.forEach(function (l) {
+      if (vue.travailles && !(l.series > 0)) return;   // une séance : ses muscles, pas les zéros des autres
       var li = el('li');
       li.setAttribute('data-muscle', l.muscle);
       var sw = el('span', 'sw');
@@ -3246,7 +3250,8 @@
     // 204 (maquette « Séance en salle ») — LA SÉANCE EN COURS PREND TOUT L'ÉCRAN : « ⌄ » en tête réduit la séance (les onglets
     // reviennent), puis le titre, le « ⋯ » de la séance (Modifier, S'entraîner ensemble) et « Terminer », bouton principal de 48 px.
     // En correction d'une séance passée (`edition`), il n'y a rien à réduire : les onglets restent.
-    if (typeof vue.surReduire === 'function' && !vue.edition) {
+    // Le mode Réorganiser n'a que deux sorties, dans son pied : « Annuler » et « Enregistrer ».
+    if (typeof vue.surReduire === 'function' && !vue.edition && !vue.modifier) {
       var red = el('button', 'bandeau-pt bandeau-reduire', '\u2304');
       red.type = 'button';
       red.setAttribute('aria-label', 'Réduire la séance');
@@ -3291,32 +3296,18 @@
 
     // §5.3 — Modifier replie la séance sur une ligne par bloc. Il ne remplace
     // pas les menus (§5 bis) : il sert au réordonnancement multiple et à la vue
-    // d'ensemble qui manque pendant qu'on s'entraîne. 204 — il vit dans le « ⋯ » de la séance ; une fois le mode
-    // ouvert, « Terminé » reprend la place du « ⋯ » (la sortie du mode doit se voir, pas se chercher).
-    if (vue.modifier) {
-      var m = el('button', 'discret bandeau-modifier sel', 'Terminé');
-      m.type = 'button';
-      m.setAttribute('aria-pressed', 'true');
-      m.addEventListener('click', vue.surModifier);
-      cible.appendChild(m);
-    } else if (typeof vue.surMenu === 'function') {
+    // d'ensemble qui manque pendant qu'on s'entraîne. 204 — il vit dans le « ⋯ » de la séance ; le mode ouvert, le bandeau ne garde que
+    // le titre : les sorties sont dans le pied, et « Terminer » (la séance) n'y est pas.
+    if (vue.modifier) return;
+    if (typeof vue.surMenu === 'function') {
       var pts = el('button', 'bandeau-pt bandeau-menu', '\u22ef');
       pts.type = 'button';
       pts.setAttribute('aria-label', 'Actions de la séance');
       pts.title = 'Actions de la séance';
       pts.addEventListener('click', vue.surMenu);
       cible.appendChild(pts);
-    } else {
-      var m2 = el('button', 'discret bandeau-modifier', 'Modifier');
-      m2.type = 'button';
-      m2.setAttribute('aria-pressed', 'false');
-      m2.addEventListener('click', vue.surModifier);
-      cible.appendChild(m2);
     }
 
-    // Carnet (11/12/2026, relevé D10) — PENDANT « RÉORGANISER », PAS DE « TERMINER » : il se lisait collé à « Terminé » (qui ferme le
-    // mode), deux mots presque identiques pour deux gestes opposés. Le mode a sa sortie (« Terminé », et « Annuler / Enregistrer » en bas).
-    if (vue.modifier) return;
     var b = el('button', 'bandeau-fin ' + (vue.edition ? 'discret' : 'principal'), vue.edition ? 'Enregistrer' : 'Terminer');
     b.type = 'button';
     b.addEventListener('click', vue.surTerminer);
@@ -3814,7 +3805,9 @@
     if (!vue) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var pied = el('div', 'pied-reorg');
-    pied.appendChild(el('p', 'reorg-aide', vue.aide || 'Maintiens la poignée et fais glisser.'));
+    var aide = el('p', 'reorg-aide' + (vue.alerte ? ' alerte' : ''), vue.alerte || 'Maintiens la poignée et fais glisser.');
+    if (vue.alerte) aide.setAttribute('role', 'alert');
+    pied.appendChild(aide);
     if (vue.erreur) {
       var err = el('p', 'erreur', vue.erreur);
       err.setAttribute('role', 'alert');
@@ -9298,10 +9291,24 @@
       // importé : en faire une depuis une séance passée.
       vide.appendChild(el('p', 'vide-aide',
         'Une routine, c\u2019est une liste d\u2019exercices dans un ordre. Je décide des charges à chaque séance.'));
-      var b = el('button', 'principal', 'Créer une routine');
+      // Avant la première séance (`depart`), le programme construit passe devant : créer une routine soi-même est le geste le plus difficile.
+      var depart = v.depart || { premier: 'creer' };
+      var construire = function () {
+        if (!depart.surConstruire) return;
+        var premier = depart.premier === 'construire';
+        var co = el('button', premier ? 'principal' : 'discret bloc-large', 'Construis-moi un programme');
+        co.type = 'button';
+        co.addEventListener('click', depart.surConstruire);
+        vide.appendChild(co);
+        if (premier) vide.appendChild(el('p', 'vide-aide', 'Quelques questions, et je te propose des séances toutes prêtes.'));
+      };
+      if (depart.premier === 'construire') construire();
+      var b = el('button', depart.premier === 'creer' ? 'principal' : 'discret bloc-large',
+        depart.premier === 'creer' ? 'Créer une routine' : 'Créer une routine moi-même');
       b.type = 'button';
       b.addEventListener('click', function () { if (v.surNouvelle) v.surNouvelle(); });
       vide.appendChild(b);
+      if (depart.premier === 'creer') construire();
       // 60-3 (ES §7 quindecies.7) — à côté de la création : retrouver ses séances.
       if (v.surRetrouver) vide.appendChild(ligneRetrouver(v));
       // L'historique des séances, où vit « En faire une routine » (le ⋯ d'une

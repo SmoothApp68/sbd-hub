@@ -109,7 +109,7 @@ describe('M06, M08 — le retour du téléphone remonte d’un cran', () => {
     expect(journal).toEqual(['cran', 'ferme']);
   });
   const modes = (o) => bac(['gardeDesModes'], Object.assign({ voileOuvert: null, modeModifier: false, reorgEnCours: false, selectionGroupe: null,
-    ecranCourant: 'seance', annulerReorganisation: 'R', annulerLeGroupage: 'G' }, o)).gardeDesModes();
+    ecranCourant: 'seance', reculerDeLaReorganisation: 'R', annulerLeGroupage: 'G' }, o)).gardeDesModes();
   test('Réorganiser et Grouper se quittent par le retour ; une feuille ouverte répond d’abord ; sans mode, rien n’est retenu', () => {
     expect(modes({})).toBeNull();
     expect(modes({ modeModifier: true }).afficher).toBe('R');

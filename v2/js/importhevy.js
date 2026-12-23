@@ -995,6 +995,22 @@
         'durées ou distances impossibles ne seront pas reprises') + '.' : '');
   }
 
+  // Ce que l'aperçu dit au-dessus du bouton, la liste étant repliée : ce qui est déjà dans l'app, et ce que l'app a décoché
+  // elle-même parce que c'est sans doute la même séance. Rien à dire : liste vide.
+  function constats(lignes) {
+    var n = function (v) { return lignes.filter(function (l) { return l.verdict === v; }).length; };
+    var la = n('deja_la'), meme = n('meme_seance'), out = [];
+    if (la) {
+      out.push(la + n('doublon') === lignes.length ? 'Déjà dans l’app : rien de nouveau à importer.'
+        : 'Déjà dans l’app : ' + pluriel(la, 'séance, laissée telle quelle', 'séances, laissées telles quelles') + '.');
+    }
+    if (meme) {
+      out.push(meme > 1 ? meme + ' séances sont sans doute déjà dans l’app : je les ai décochées, vérifie-les en dessous.'
+        : 'Une séance est sans doute déjà dans l’app : je l’ai décochée, vérifie-la en dessous.');
+    }
+    return out;
+  }
+
   // Les deux phrases de la fin. « 1 était déjà dans l'app, 1 laissée de côté. »
   function phrasesDeFin(r) {
     var n = r.importees, k = r.dejaLa, j = r.deCote;
@@ -1068,7 +1084,7 @@
     indexDesNoms: indexDesNoms,
     slugDuNom: slugDuNom,
     preparer: preparer,
-    verdict: verdict,
+    verdict: verdict, constats: constats,
     verdictDetaille: verdictDetaille,
     apercu: apercu, dureeLongue: dureeLongue, get SEUIL_LONGUE_MS() { return seuilLongue(); },
     recalculer: recalculer, intouchable: intouchable,

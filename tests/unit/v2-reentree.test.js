@@ -62,7 +62,7 @@ function bac() {
                RACINE: 'liste', PROFIL: 'profil' },
     // 60-2a — le questionnaire : rien à ouvrir ici (sa règle a ses tests), mais la
     // ré-entrée ne doit jamais reprendre la main sur lui.
-    ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
+    premiereLecture: () => 'attente', lectureDuCompte: {}, ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
     Sync: { deciderEtat: () => ({}) },
     Rendu: { message: () => {} },
     sortie: { apresNavigation: () => {} },
@@ -73,7 +73,7 @@ function bac() {
     lireModeRPE: () => {}, lireSourdine: () => {},
     reparerIdentifiantsManquants: () => Promise.resolve(),
     reparerFileHorsBornes: () => Promise.resolve(),
-    reparerFileConflitsEnCours: () => Promise.resolve(),
+    reparerFileRefusResolus: () => Promise.resolve(),
     reparerFileSchema: () => Promise.resolve(),
     chargerProfilLocal: () => Promise.resolve(),
     chargerProfil: () => Promise.resolve(),
@@ -227,7 +227,7 @@ describe('ce qui reste une entrée complète', () => {
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (« Quitter » et la session finie seule).
   test('`deconnecter` et le rappel sans session remettent bien la marque à zéro', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, portee, effacer\)/);
     expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?entreeFaitePour = null/);
     // 70 — le rappel reçoit aussi l'événement (`PASSWORD_RECOVERY`).

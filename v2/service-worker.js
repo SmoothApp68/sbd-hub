@@ -244,7 +244,7 @@ async function desempoisonner(reponse) {
 // commit de correction atteint bien un appareil cassé, au deuxième
 // rechargement, même avec un cache HTTP d'un an sur le script.
 //
-// ⚠️ ELLE EFFACE TOUT, ET ELLE LE DIT (chantier 35, D4). Elle ne vidait que les
+// ⚠️ ELLE EFFACE CE QUI PEUT CASSER L'APP, ET ELLE LE DIT (chantier 35, D4). Elle ne vidait que les
 // caches : la base IndexedDB — séances, séries, brouillon de séance en cours et
 // FILE D'ÉCRITURE — survivait intacte. Or c'est précisément là que se loge ce
 // qui empêche l'app de s'ouvrir : un brouillon illisible, une file bloquée. Une
@@ -254,25 +254,48 @@ async function desempoisonner(reponse) {
 // nombre de caches, les bases, et l'avertissement qui compte — ce qui n'était
 // pas encore monté est perdu.
 const LIGNE = (t) => '<li>' + t + '</li>';
-const PAGE_SORTIE = (items, avertir) =>
+const PAGE = (titre, corps) =>
   '<!doctype html><html lang="fr"><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>Trainbase — données effacées</title>' +
+  '<title>Trainbase — ' + titre + '</title>' +
   '<style>body{background:#15171A;color:#E8EAED;font:16px/1.6 system-ui,sans-serif;' +
   'margin:0;padding:32px 20px}h1{font-size:19px;margin:0 0 12px}' +
   'p{color:#959BA5;margin:0 0 12px}code{color:#E8EAED}' +
   'ul{color:#E8EAED;margin:0 0 16px;padding-left:20px}li{margin:0 0 4px}' +
   '.avert{color:#F2B705}' +
-  'a{display:inline-block;margin-top:8px;color:#F2B705;font-weight:600}</style>' +
+  'button{min-height:44px;margin:8px 0;padding:0 16px;border:0;border-radius:10px;background:#F2B705;color:#15171A;font:600 16px system-ui,sans-serif}' +
+  'a{display:inline-block;margin-top:8px;color:#F2B705;font-weight:600}</style>' + corps + '</html>';
+const CE_QUI_RESTE = '<p>Tes photos de progression et ton pouls, gardés seulement sur ce téléphone, ne sont pas touchés.</p>';
+
+// CPT-6 (23/12/2026) — OUVRIR LE LIEN N'EFFACE RIEN. Un lien reçu dans un message suffisait à tout effacer. La trappe demande d'abord ;
+// seul le bouton de CETTE page efface (`sortieConfirmee`).
+const PAGE_CONFIRMATION = () => PAGE('réparer l’app',
+  '<h1>Réparer Trainbase ?</h1>' +
+  '<p>À faire seulement si l’app ne s’ouvre plus. Sa copie sur ce téléphone est effacée, puis tout ce qui est en ligne revient à la prochaine connexion.</p>' +
+  '<p class="avert">Ce qui n’est pas encore envoyé sera perdu, une séance en cours aussi.</p>' + CE_QUI_RESTE +
+  '<form method="post" action="' + CHEMIN_SORTIE + '"><button type="submit">Effacer et réparer</button></form>' +
+  '<a href="/">Ne rien effacer</a>');
+const PAGE_SORTIE = (items, avertir) => PAGE('données effacées',
   '<h1>Données effacées</h1>' +
   '<p>Ce qui a été retiré de cet appareil :</p>' +
   '<ul>' + items.map(LIGNE).join('') + '</ul>' +
   (avertir
     ? '<p class="avert">Ce qui n’était pas encore monté sur le serveur est perdu. ' +
       'Le reste redescendra à la prochaine connexion.</p>'
-    : '') +
+    : '') + CE_QUI_RESTE +
   '<p>Recharge l’application. Elle réinstallera une version propre.</p>' +
-  '<a href="/">Ouvrir Trainbase</a></html>';
+  '<a href="/">Ouvrir Trainbase</a>');
+const enPage = (html) => new Response(html, {
+  status: 200,
+  headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' }
+});
+// Le bouton de la page de la trappe, et lui seul : un envoi venu d'un autre site porte une autre provenance, ou aucune. Rien n'est gardé en
+// mémoire : le service worker peut être arrêté entre la page et le toucher.
+function sortieConfirmee(req) {
+  if (req.method !== 'POST') return false;
+  try { const d = new URL(req.referrer); return d.origin === self.location.origin && d.pathname === CHEMIN_SORTIE; }
+  catch (e) { return false; }
+}
 
 // Une fois la trappe tirée, ce service worker N'INTERCEPTE PLUS RIEN.
 //
@@ -283,10 +306,9 @@ const PAGE_SORTIE = (items, avertir) =>
 // cache, et RECRÉAIT le cache qu'on venait d'effacer.
 let retire = false;
 
-// Les bases connues, quand le navigateur refuse d'en donner la liste.
-// `indexedDB.databases()` n'existe pas partout ; la trappe doit marcher quand
-// même, et elle ne sert à rien si elle n'efface pas CELLE-CI.
-const BASES_CONNUES = ['trainhub-v2'];
+// CE QUE LA TRAPPE EFFACE : la base que l'app ouvre au démarrage, la seule qui peut l'empêcher de s'ouvrir. Les autres (`trainhub-photos-…`,
+// `trainhub-pouls-…`) s'ouvrent à la demande et ne sont NULLE PART ailleurs que sur ce téléphone : elles restent.
+const BASES_DE_LA_TRAPPE = ['trainhub-v2'];
 
 // ⚠️ `deleteDatabase` EST LE SEUL APPEL DE CE FICHIER QUI PEUT NE JAMAIS
 // RENDRE LA MAIN, et c'est exactement ce que la règle en tête de fichier
@@ -322,24 +344,6 @@ function supprimerBase(nom) {
   });
 }
 
-async function nomsDesBases() {
-  if (typeof indexedDB === 'undefined' || !indexedDB) return [];
-  // ⚠️ PAS DE GARDE SUR `typeof databases === 'function'` : le `catch` la
-  // couvre déjà — appeler ce qui n'existe pas lève, et on retombe sur les bases
-  // connues. La campagne de mutations a montré la garde INTUABLE, donc morte
-  // (leçon de `palier.js`, chantier 17 : elle protégeait de rien et laissait
-  // croire l'inverse).
-  try {
-    const liste = await indexedDB.databases();
-    const noms = (liste || []).map((d) => d && d.name).filter(Boolean);
-    // La liste peut être vide sans que ce soit vrai (navigation privée, sandbox) :
-    // on retombe sur ce qu'on sait exister plutôt que de n'effacer rien.
-    return noms.length ? noms : BASES_CONNUES.slice();
-  } catch (e) {
-    return BASES_CONNUES.slice();
-  }
-}
-
 async function seDesinstaller() {
   const items = [];
   let avertir = false;
@@ -354,8 +358,7 @@ async function seDesinstaller() {
   }
 
   try {
-    const bases = await nomsDesBases();
-    const etats = await Promise.all(bases.map(supprimerBase));
+    const etats = await Promise.all(BASES_DE_LA_TRAPPE.map(supprimerBase));
     const effacees = etats.filter((r) => r.etat === 'effacee').map((r) => r.nom);
     const restantes = etats.filter((r) => r.etat !== 'effacee').map((r) => r.nom);
     if (effacees.length) {
@@ -385,10 +388,7 @@ async function seDesinstaller() {
 
   // Même en échec, on répond : une trappe qui lève laisserait l'utilisateur
   // devant la même erreur réseau que celle qu'il essaie de fuir.
-  return new Response(PAGE_SORTIE(items, avertir), {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
-  });
+  return enPage(PAGE_SORTIE(items, avertir));
 }
 
 // ── Installation ────────────────────────────────────────────────────────────
@@ -527,7 +527,7 @@ function repondre(event) {
   // LA TRAPPE, EN PREMIER. Avant le filtre de méthode, avant tout : c'est le
   // seul chemin qui doit fonctionner quand plus rien ne fonctionne.
   if (url.origin === self.location.origin && url.pathname === CHEMIN_SORTIE) {
-    event.respondWith(seDesinstaller());
+    event.respondWith(sortieConfirmee(req) ? seDesinstaller() : enPage(PAGE_CONFIRMATION()));
     return;
   }
 
@@ -746,6 +746,7 @@ if (typeof module !== 'undefined' && module.exports) {
     seDesinstaller: seDesinstaller, supprimerBase: supprimerBase,
     repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES, lireLaNotification: lireLaNotification, estUnRepos: estUnRepos, estUneSerie: estUneSerie,
     recevoirPartage: recevoirPartage, activer: activer, CACHE_PARTAGE: CACHE_PARTAGE, CLE_PARTAGE: CLE_PARTAGE,
-    nomsDesBases: nomsDesBases, DELAI_IDB: DELAI_IDB, BASES_CONNUES: BASES_CONNUES
+    DELAI_IDB: DELAI_IDB, BASES_DE_LA_TRAPPE: BASES_DE_LA_TRAPPE,
+    PAGE_CONFIRMATION: PAGE_CONFIRMATION, sortieConfirmee: sortieConfirmee
   };
 }

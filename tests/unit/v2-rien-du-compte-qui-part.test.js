@@ -42,6 +42,7 @@ function bac(etat) {
     Routeur: { CONNEXION: 'connexion' },
     sessionActive: { user: { id: 'A' } }, compteEnMemoire: 'A', departs: 0, generation: 0, generationRoutines: 0,
     userId: () => 'A', photosFin: [], URL: { revokeObjectURL: (u) => { journal.revoquees = (journal.revoquees || []).concat(u); } },
+    demanderLaMain: () => false,
     voileOuvert: null, apresVoile: null, gardeOverlay: null
   }, etat || {});
   const bouchon = () => new Proxy(function () { return Promise.resolve(); }, {
@@ -84,7 +85,8 @@ describe('D — les photos du corps partent quand on demande d’effacer, et seu
   test('« Quitter » sans rien en attente, et « Garder… et quitter » : les photos restent (elles ne sont nulle part ailleurs)', async () => {
     const simple = bac();
     expect(await quitterAvec(simple, null, [])).toBe('quitte');
-    expect([simple.journal.viderTout, simple.journal.photos]).toEqual([1, []]);
+    expect([simple.journal.viderTout, simple.journal.photos]).toEqual([0, []]);
+    expect(simple.journal.changements).toEqual([['A', null]]);   // 23/12/2026 (RJA-2) — ce qui attend reste, même sans fenêtre
     const garde = bac();
     expect(await quitterAvec(garde, 'garder', ENVOI)).toBe('quitte');
     expect([garde.journal.changements, garde.journal.photos]).toEqual([[['A', null]], []]);
@@ -138,7 +140,7 @@ const RESTENT = {
   'un verrou, un compteur ou un minuteur, relevé par son propre geste': `envoisDeSeries enregistrementEnCours gardeSuspendue planNonVerifie changementEnCours
     gesteRoutineEnCours minuterieRecherche lectureManuelle priseDeMainEnCours reponseEnCours reculsEnCours reactionPerimee
     routinesATardivesEnAttente derniereRetentativeRoutines routinesDeLAccueilDemandees routinesDuProfilDemandees entreeEnCours entreeEnCoursPour
-    versionConsignes versionObjectifs retourEnCours pariEnCours exportEnCours verificationSeance`,
+    versionConsignes versionObjectifs videoEnRoute retourEnCours pariEnCours exportEnCours verificationSeance`,
   'liée à l’identifiant d’UNE séance : une autre séance l’ignore': `conseilArrete notesIA consignesSauvees phaseGelee objectifGele prioritesGelees debutantGele
     prudenceGelee volumeGele reserveGelee routinesHeritees reculsHerites routinesFigees reculsFiges refusMontre finsDeMarcheVoulues
     replisEcrits escalierObserves habituelleTapee`,
@@ -146,8 +148,7 @@ const RESTENT = {
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,
-  'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls montreSuivie chercheDepuis reveilDeLaMontre',
-  'vidée champ par champ par `oublierGroupe`': 'grp'
+  'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls montreSuivie chercheDepuis reveilDeLaMontre'
 };
 const inscrites = new Set(Object.values(RESTENT).join(' ').split(/\s+/).filter(Boolean));
 

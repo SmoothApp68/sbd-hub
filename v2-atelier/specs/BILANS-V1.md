@@ -230,21 +230,10 @@ mot déictique est donc FAUX tant qu'on ne sait pas si la période contient aujo
 - Hors périmètre, noté : le classement « la plus lourde » n'écarte pas la semaine tronquée (question de règle) ; le jour civil est celui de l'appareil
   (R-FUSEAU : une séance passée change de mois si l'appareil change de fuseau ; le serveur de la guilde coupe en Paris, le reste en UTC).
 
-### Delta du 11/12/2026 — les médailles par niveau (MOTEUR §9.23)
+### Delta du 11/12/2026 — les médailles dans les bilans (réécrit le 23/12/2026)
 
-Le bilan du mois (« Tes records d'… », « Tous les records du mois ») dit le **total** de médailles puis **les trois niveaux en une rangée** (or, argent, bronze) ; un toucher ouvre
-la liste du niveau (exercice, date, chacun mène à sa séance), le **bronze est replié**. Une seule source : `faits.recordsDuMois` → `faits.medaillesParNiveau` (rien n'est recompté
-dans `annee.js` ni `rendu.js`). La carte de la story dit « N médailles : a or, b argent, c bronze » et ses trois lignes prennent l'or d'abord, une par exercice. Le récap de fin de séance range ses
-médailles par niveau, un disque or/argent/bronze devant chacune. Le bilan de la saison (« Nouvelles charges max ») ne change pas.
-
-> **Delta du 23/12/2026 (revue des écrans).** Une pastille dit son état : ouverte (fond plein, contour clair), fermée, ou **éteinte à zéro** (`disabled`, `aria-expanded=false`) : un niveau sans
-> médaille ne s'ouvre pas, puisqu'il n'a rien à montrer.
-
-### Delta du 11/12/2026 (règle finale) — les ors de la période
-
-La saison et l'année disent « **N ors gagnés, M encore en titre au 31 décembre.** » (un écran « Tes ors ») : N = les médailles OR des séances de la période, M = les exercices dont la
-charge la plus lourde à la fin de la période a été posée dans la période. Une seule source : `faits.orsDeLaPeriode` (`annee.js` ne recompte rien) ; calculé à l'affichage, jamais écrit ;
-la période en cours dit son dernier jour compté. Le mois garde la rangée or / argent / bronze. L'ancien or détrôné se dit sur la fiche de l'exercice (« Ancien or : 165 kg, détrôné par 170 kg le 12 oct. »).
+> **Remplacé le 23/12/2026** : une seule médaille, des types nommés ([delta](deltas/2026-12-23-une-seule-medaille.md)). « Tous les records du mois » dit le total, puis une seule liste, chaque
+médaille avec son type et le chemin vers sa séance. Une seule source : `faits.recordsDuMois` → `faits.medaillesDeLaListe`. L'écran « Tes ors » n'existe plus.
 
 ### Delta du 11/12/2026 (« Ton année » en 3D, BILANS-V2 §8 et §9) — la séquence servie
 
@@ -253,12 +242,12 @@ la période en cours dit son dernier jour compté. Le mois garde la rangée or /
 - **Documents.** `bilan3d.js` (`THBilan3D`) construit chaque écran par `iframe.srcdoc` (même origine, CSP héritée : scripts et feuilles EXTERNES, aucun `style=` ni script en ligne). Scripts `bilan-<écran>.js`, socle `bilan-socle.js`, kit `bilan-rendu.js`, feuilles `/bilan/<écran>.css`, objets `/bilan/<objet>.glb` (chargés à la demande, `fetch` en GET). Protocole postMessage : l'hôte envoie `donnees`, `jouer`, `arret`, `pause`, `reprendre` ; l'écran répond `pret`, `t`, `fin`, `photo`. Trois documents vivants au plus (`liberer`).
 - **Service worker non touché** : aucun ajout à `SHELL`. Conséquence : hors ligne à la toute première ouverture, la séquence 3D n'est pas là et le lecteur 2D prend le relais ; elle se met en cache à la demande (`servirRessource`). three r160 vit à côté de r128 (que `mouvement.js` garde).
 - **CSP** : `img-src … blob:` et `connect-src … blob:` (le GLTFLoader décode ses textures par `fetch(blob:)`). Poids ajouté : 8 GLB 7,1 Mo, three r160 ~656 Ko, GLTFLoader ~96 Ko, tous à la demande.
-- **Médailles** : AUCUN second calcul. `faits.medaillesDeLAnnee` ne fait que CHOISIR les trois du premier plan (une par niveau, le plus gros écart, un exercice une seule fois) parmi les entrées de `faits.medaillesParNiveau` ; les ors viennent de `faits.orsDeLaPeriode`. Légende : « or · la charge la plus lourde que tu aies faite sur l'exercice / argent · un poids jamais soulevé, ou 3 reps de plus d'un coup / bronze · 1 ou 2 reps de plus à un poids déjà fait ». Voix : un fait, jamais un « bravo ».
+- **Médailles** : AUCUN second calcul. `faits.medaillesDeLAnnee` ne fait que CHOISIR les trois du premier plan (les plus gros gains relatifs, un exercice une seule fois) parmi les entrées de `faits.medaillesDeLaListe`. Légende : « Une médaille : tu n'avais jamais fait ça sur l'exercice. » (23/12/2026). Voix : un fait, jamais un « bravo ».
 - **Matériel sans scène** (Smith, kettlebell, assisté ; haltères hors rack à pas régulier) : l'écran se lit sans scène, le texte seul.
 - **Photo par écran (§9)** : `Annee.partager(e, an, cle, fond)` compose 1080 × 1920 : fond = dernier plan 3D de l'écran (`photo`, recadrage « cover »), texte dessiné dans le canvas ; fichier `trainhub-annee-2026-<écran>.png`. Sans fond (pas de WebGL) : l'image 2D d'avant.
 - **Non vérifié** : le rendu sur vrai GPU et téléphone (essais en SwiftShader seulement) ; les scènes de tonnes autres que l'avion (piste) ne sont pas celles de la maquette validée ; l'orientation des 7 autres GLB ; le texte de la photo recouvre le haut de la scène du muscle.
 - Tests : `tests/unit/v2-bilan-annee-3d.test.js`, `v2-bilan-annee-medailles.test.js`, `v2-publication.test.js`.
-- Mutations (à la main, fichier restauré, témoin vert) : ordre argent · or · bronze retiré (`annee.js`), contrôle du pas régulier des haltères retiré (`annee.js`), exclusion de l'exercice de `charge` retirée (`faits.js`) : trois mutations tuées par `v2-bilan-annee-3d` et `v2-bilan-annee-medailles`.
+- Mutations (à la main, fichier restauré, témoin vert) : le plus gros gain au centre retiré (`annee.js`), contrôle du pas régulier des haltères retiré (`annee.js`), exclusion de l'exercice de `charge` retirée (`faits.js`) : trois mutations tuées par `v2-bilan-annee-3d` et `v2-bilan-annee-medailles`.
 
 ## Delta du 23/12/2026 — le cardio dans les bilans (T03 Q56 B)
 

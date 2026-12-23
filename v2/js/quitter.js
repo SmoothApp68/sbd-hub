@@ -54,9 +54,23 @@
   // Le texte de la fenêtre (la maquette validée, déc. 113 et 135, mot pour mot), ou `null` quand rien n'attend :
   // on quitte alors sans rien demander. Trois choix : « Garder sur ce téléphone et quitter » (la file reste, sous
   // l'identifiant du compte), « Rester », « Tout effacer » (la perte, isolée en bas, avec sa ligne).
-  //   `file` : la file de CE compte ; `ailleurs` : le nombre de séances gardées ici pour un AUTRE compte.
-  function fenetreDeSortie(file, profilEnAttente, autresEnAttente, ailleurs) {
+  //   `file` : la file de CE compte ; `ailleurs` : le nombre de séances gardées ici pour un AUTRE compte ;
+  //   `surLeTelephone` (23/12/2026) : ce qui n'est QUE sur le téléphone et ne passe pas par la file — `{ photos, videos, ailleurs,
+  //   modification }` : les photos et les vidéos de séance pas encore en ligne (`ailleurs` : celles d'un autre compte), une séance passée
+  //   corrigée sans « Enregistrer ». Seules, elles font le titre ; avec autre chose, chacune sa ligne (`aussi`).
+  function motsDesMedias(photos, videos) {
+    var m = [];
+    if (photos > 0) m.push(photos + (photos > 1 ? ' photos' : ' photo'));
+    if (videos > 0) m.push(videos + (videos > 1 ? ' vidéos' : ' vidéo'));
+    return racine.THModele.enumerer(m);
+  }
+  function fenetreDeSortie(file, profilEnAttente, autresEnAttente, ailleurs, surLeTelephone) {
     var n = enAttente(file, profilEnAttente, autresEnAttente);
+    var tel = surLeTelephone || {};
+    var nMedias = (tel.photos || 0) + (tel.videos || 0);
+    var medias = nMedias ? motsDesMedias(tel.photos, tel.videos) + (nMedias > 1 ? ' pas encore envoyées.' : ' pas encore envoyée.') : '';
+    var modifs = tel.modification ? 'es modifications pas encore enregistrées.' : '';
+    var aussi = [];
     var autreCompte = typeof ailleurs === 'number' && ailleurs > 0 ? ailleurs : 0;
     var vue = { garder: 'Garder sur ce téléphone et quitter', rester: 'Rester', effacer: 'Tout effacer' };
     var pluriel = n.seances > 1;
@@ -67,6 +81,11 @@
     } else if (n.autres > 0) {
       // Aucune séance, mais autre chose : un choix fait hors ligne (une zone, un mode, une routine…).
       vue.titre = 'Des changements pas encore envoyés.'; pluriel = true;
+    } else if (medias) {
+      vue.titre = medias.charAt(0).toUpperCase() + medias.slice(1); pluriel = nMedias > 1; medias = '';
+    } else if (modifs) {
+      vue.titre = 'D' + modifs; pluriel = true; modifs = '';
+      vue.aide = 'Gardées ici, tu les retrouveras à ta prochaine connexion sur ce téléphone.';
     } else if (autreCompte) {
       // Rien pour ce compte : seules des séances d'un autre compte sont gardées ici.
       vue.titre = (autreCompte === 1 ? '1 séance d’un autre compte, gardée ici.'
@@ -78,15 +97,21 @@
     } else {
       return null;
     }
-    vue.aide = pluriel ? 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.'
-                       : 'Gardée ici, elle partira à ta prochaine connexion sur ce téléphone.';
+    if (medias) aussi.push('Et ' + medias);
+    if (modifs) aussi.push('Et d' + modifs);
+    // « Tout effacer » emporte aussi les photos d'un autre compte : la fenêtre ouverte, elle le dit ; seules, elles ne la font pas ouvrir.
+    if (tel.ailleurs > 0) aussi.push(tel.ailleurs > 1 ? 'Et ' + tel.ailleurs + ' photos ou vidéos d’un autre compte, gardées ici.'
+                                                     : 'Et 1 photo ou vidéo d’un autre compte, gardée ici.');
+    if (aussi.length) vue.aussi = aussi;
+    vue.aide = vue.aide || (pluriel ? 'Gardées ici, elles partiront à ta prochaine connexion sur ce téléphone.'
+                       : 'Gardée ici, elle partira à ta prochaine connexion sur ce téléphone.');
     if (autreCompte) {
       vue.autreCompte = autreCompte === 1 ? 'Et 1 séance d’un autre compte, gardée ici.'
                                           : 'Et ' + autreCompte + ' séances d’un autre compte, gardées ici.';
     }
     // L'accord suit ce que le titre a nommé (« 1 séance » → « elle »), plus les séances d'un autre compte ; les
     // autres changements (un réglage, une zone) ne sont pas des « elles » que le titre ait comptées.
-    vue.perte = (pluriel || autreCompte > 0) ? 'Les effacer de ce téléphone : elles seront perdues.'
+    vue.perte = (pluriel || autreCompte > 0 || aussi.length) ? 'Les effacer de ce téléphone : elles seront perdues.'
                                        : 'Les effacer de ce téléphone : elle sera perdue.';
     return vue;
   }
@@ -98,7 +123,9 @@
   //   enLigne()    → le réseau est-il là ? ;
   //   envoyer()    → la vidange habituelle (et l'envoi du profil), attendue jusqu'au bout ;
   //   fenetre(vue) → montre la fenêtre, rend 'garder', 'rester' ou 'effacer' ;
-  //   deconnecter({ garder, effacer }) → vide l'appareil et ferme la session ; `garder` : la file reste, sous le compte ;
+  //   medias()     → (facultatif) les photos et les vidéos encore sur le téléphone : `{ photos, videos, ailleurs }` ;
+  //   modification() → (facultatif) une séance passée est-elle corrigée sans être enregistrée ? ;
+  //   deconnecter({ effacer }) → vide l'appareil et ferme la session. Ce qui attend reste toujours, sous le compte ; seul
   //     `effacer: 'telephone'` : la personne a choisi « Tout effacer » (ses photos partent aussi ; sinon elles restent).
   // Rend 'quitte' ou 'reste'. Fermée sans choisir, la fenêtre rend 'rester' (côté app).
   async function quitter(d) {
@@ -108,13 +135,17 @@
     // 118 — `autres()` (facultatif) : un nombre, ce qui attend hors de la file et du profil.
     var autres = function () { var n = typeof d.autres === 'function' ? Number(d.autres()) : 0; return n > 0 ? n : 0; };
     var ailleurs = function () { var n = typeof d.ailleurs === 'function' ? Number(d.ailleurs()) : 0; return n > 0 ? n : 0; };
-    if (((d.file() || []).length || profil() || autres()) && d.enLigne()) {
+    var medias = async function () { return (typeof d.medias === 'function' && await d.medias()) || {}; };
+    var m = await medias();
+    if (((d.file() || []).length || profil() || autres() || m.photos || m.videos) && d.enLigne()) {
       try { await d.envoyer(); } catch (e) { /* ce qui n'est pas parti reste en attente : la fenêtre le dira */ }
+      m = await medias();
     }
-    var vue = fenetreDeSortie(d.file(), profil(), autres(), ailleurs());
+    var modification = typeof d.modification === 'function' && !!d.modification();
+    var vue = fenetreDeSortie(d.file(), profil(), autres(), ailleurs(), Object.assign({ modification: modification }, m));
     if (!vue) { await d.deconnecter(); return 'quitte'; }
     var choix = await d.fenetre(vue);
-    if (choix === 'garder') { await d.deconnecter({ garder: true }); return 'quitte'; }
+    if (choix === 'garder') { await d.deconnecter(); return 'quitte'; }
     if (choix === 'effacer') { await d.deconnecter({ effacer: 'telephone' }); return 'quitte'; }
     return 'reste';
   }

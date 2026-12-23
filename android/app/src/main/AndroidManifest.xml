@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucun code du coach ici : tout vit dans v2/.
-     Six permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
+     Neuf permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
      notifications (celles du site et le repos), et garder l'app en vie PENDANT un repos pour que la fin sonne écran éteint,
-     garder le décompte en haut de l'écran (POST_PROMOTED_NOTIFICATIONS, Android 16), et lire l'aperçu du widget (INTERNET). -->
+     garder le décompte en haut de l'écran (POST_PROMOTED_NOTIFICATIONS, Android 16), lire l'aperçu du widget (INTERNET), et écouter
+     la montre pendant une séance (BLUETOOTH_*). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -12,6 +13,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- La montre pendant une séance (Montre.java), Android 12 et plus. « neverForLocation » : la recherche ne sert jamais à situer quelqu'un. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
     <application
         android:allowBackup="false"
@@ -144,6 +152,21 @@
         <receiver
             android:name=".ReposActions"
             android:exported="false" />
+
+        <!-- La montre, reliée le temps de la séance, et la question d'Android avant de la chercher. -->
+        <service
+            android:name=".MontreService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <activity
+            android:name=".PermissionMontre"
+            android:excludeFromRecents="true"
+            android:exported="false" />
+        <!-- Par ici, Chrome apporte à l'app les messages de la page (Canal.java). Exporté : Chrome s'y relie. -->
+        <service
+            android:name="androidx.browser.customtabs.PostMessageService"
+            android:exported="true"
+            tools:ignore="ExportedService" />
 
         <!-- Le widget de l'écran d'accueil, sa lecture, et l'arrivée de son lien depuis l'app. -->
         <receiver

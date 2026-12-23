@@ -9,6 +9,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/moteur.js');
 const R = require('../../v2/js/routines.js');
 const S = require('../../v2/js/seance.js');
+const { reporter } = require('./aide-base-routines.js');
 
 const serie = (reps) => ({ type_serie: 'travail', reps, charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null });
 const ligne = (id, slug, zone, extra) => Object.assign({ id, exercise_slug: slug, rang: 0, repos_cible_s: null, groupe_superset: null,
@@ -28,14 +29,13 @@ describe('la colonne zone', () => {
     expect('zone' in R.normaliserExercice(ancienne, 'r1', 0)).toBe(false);
   });
 
-  test('planEcritures : changer la zone est une mise à jour de la ligne ; ne rien changer n\'écrit rien ; une intention sans zone n\'efface pas', () => {
-    const avant = [ligne('a', 'squat_barre', 'mix')];
-    const plan = (apres) => R.planEcritures(avant, apres, 'r1', 'u1');
-    expect(plan([ligne('a', 'squat_barre', 'lourd')]).majs).toEqual([{ id: 'a', champs: { zone: 'lourd' } }]);
-    expect(plan([ligne('a', 'squat_barre', null)]).majs).toEqual([{ id: 'a', champs: { zone: null } }]);
-    expect(plan([ligne('a', 'squat_barre', 'mix')]).majs).toEqual([]);
+  test('changer la zone l\'écrit ; ne rien changer n\'écrit rien ; une intention sans zone n\'efface pas', async () => {
+    const plan = (apres) => reporter([ligne('a', 'squat_barre', 'mix')], [apres]);
+    expect((await plan(ligne('a', 'squat_barre', 'lourd'))).apres[0].zone).toBe('lourd');
+    expect((await plan(ligne('a', 'squat_barre', null))).apres[0].zone).toBeNull();
+    expect((await plan(ligne('a', 'squat_barre', 'mix'))).ecrit).toBeNull();
     const sansCle = ligne('a', 'squat_barre', 'mix'); delete sansCle.zone;
-    expect(plan([sansCle]).majs).toEqual([]);
+    expect((await plan(sansCle)).ecrit).toBeNull();
   });
 
   test('copie d\'une routine : la zone suit chaque ligne', () => {

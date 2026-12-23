@@ -40,7 +40,8 @@ function banc() {
       phraseDuSilence: () => 'Noté. Je ne t’en reparle pas avant le 3 déc.',
       faitDAjout: () => 'Fait : B dans Haut A.',
     },
-    Routines: { ajoutDExercice: (base) => base.exercices.concat([{ exercise_slug: 'b' }]), placeDAjout: () => ({}) },
+    Routines: { ajoutDExercice: (base) => base.exercices.concat([{ exercise_slug: 'b' }]), placeDAjout: () => ({}),
+      signatureDesExercices: (ex) => JSON.stringify(ex) },
     catalogueIndexe: () => ({}),
     texteErreur: (e) => String(e && e.message || e),
     refaireMonProgramme: () => {},
@@ -57,7 +58,7 @@ function banc() {
     repeindreLesEquilibres: () => { ctx.peints.push(ctx.faitEquilibre ? ctx.faitEquilibre.texte : null); },
   };
   vm.createContext(ctx);
-  vm.runInContext(['repondreALaCarte', 'direLEchecDeLaCarte', 'pasMaintenantEquilibre', 'regleLaDureeEquilibre', 'repartirLesPriorites']
+  vm.runInContext(['repondreALaCarte', 'direLEchecDeLaCarte', 'pasMaintenantEquilibre', 'regleLaDureeEquilibre', 'repartirLesPriorites', 'ecrireDesRoutines', 'direLeGesteDesRoutines']
     .map(extraire).join('\n'), ctx);
   return { ctx, rt, journal, attentes };
 }

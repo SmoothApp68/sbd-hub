@@ -1,5 +1,7 @@
 # Le jeu — spec V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l JEU-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 09/10/2026 · **Statut :** décidé par Aurélien les 06, 09 et 10/10 ; maquette `maquette-jeu-v5.html` ; mesures
 `JEU-V1-MESURES-2026-10-09.md` (projet) ; référence `tests/unit/fixtures/jeu_ref.py` ; cas `tests/unit/fixtures/cas-jeu-v1.json`.
 Remplace, pour la construction, `GAMIFICATION-V3.md` et sa révision du 09/10 (projet), qui restent la trace des choix.

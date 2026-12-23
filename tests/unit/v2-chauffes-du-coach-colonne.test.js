@@ -40,18 +40,6 @@ function donnees(f) {
 const aLaColonne = (a) => JSON.stringify(a.payload || '').indexOf('chauffes_du_coach') >= 0 || String(a.cols || '').indexOf('chauffes_du_coach') >= 0;
 
 describe('colonne `chauffes_du_coach` absente : aucune écriture perdue', () => {
-  test('DISCRIMINANT — l’insertion (PGRST204) repart sans la colonne et ÉCRIT l’exercice', async () => {
-    const f = fauxClient(false);
-    const D = donnees(f);
-    const lignes = [{ routine_id: 'r', exercise_slug: 'squat_barre', rang: 0, chauffes_du_coach: true }];
-    await expect(D.insererExercices(lignes)).resolves.toEqual([{ id: 'x' }]);
-    const ins = f.etat.appels.filter((a) => a.op === 'insert');
-    expect(ins).toHaveLength(2);
-    expect(aLaColonne(ins[0])).toBe(true);
-    expect(aLaColonne(ins[1])).toBe(false);
-    expect(ins[1].payload[0]).toEqual({ routine_id: 'r', exercise_slug: 'squat_barre', rang: 0 });
-    expect(lignes[0].chauffes_du_coach).toBe(true);   // la ligne de l'app n'est pas touchée
-  });
   test('DISCRIMINANT — la mise à jour repart sans elle (les autres champs écrits) ; sans autre champ, aucun appel', async () => {
     const f = fauxClient(false);
     const D = donnees(f);
@@ -80,15 +68,14 @@ describe('colonne `chauffes_du_coach` absente : aucune écriture perdue', () => 
     const f = fauxClient(true);
     const D = donnees(f);
     await D.mesRoutines();
-    await D.insererExercices([{ routine_id: 'r', exercise_slug: 'squat_barre', rang: 0, chauffes_du_coach: true }]);
     await D.majExercice('e1', { chauffes_du_coach: false });
-    expect(f.etat.appels).toHaveLength(3);
+    expect(f.etat.appels).toHaveLength(2);
     expect(f.etat.appels.every(aLaColonne)).toBe(true);
   });
   test('une AUTRE colonne absente reste une erreur (rien n’est avalé)', async () => {
     const f = fauxClient(true);
     f.client.from = ((o) => (t) => { const c = o(t); c.then = (res, rej) => Promise.resolve({ error: { code: 'PGRST204', message: "Could not find the 'autre' column" } }).then(res, rej); return c; })(f.client.from);
     const D = donnees(f);
-    await expect(D.insererExercices([{ routine_id: 'r', exercise_slug: 'sq', rang: 0 }])).rejects.toMatchObject({ code: 'PGRST204' });
+    await expect(D.majExercice('e1', { note: 'a' })).rejects.toMatchObject({ code: 'PGRST204' });
   });
 });

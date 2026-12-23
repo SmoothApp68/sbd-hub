@@ -27,7 +27,7 @@ function banc(options) {
   const attentes = { routine: [], profil: [] };
   const ctx = {
     console: { warn: () => {} },
-    JSON, Object, Array,
+    JSON, Object, Array, Promise,
     // la phrase de la carte est une constante d'app.js (câblage G2) : le bac à sable la lit au même endroit
     PHRASE_ROUTINE_CHANGEE: APP.match(/var PHRASE_ROUTINE_CHANGEE = '([^']*)'/)[1],
     routines: [rt],
@@ -54,7 +54,8 @@ function banc(options) {
     repeindreLesEquilibres: () => { ctx.avantRepeints.push(ctx.faitEquilibre ? ctx.faitEquilibre.texte : null); },
   };
   vm.createContext(ctx);
-  vm.runInContext(['var gesteRoutineEnCours = false;', extraire('repondreAuGesteDeLaRoutine'), extraire('repondreAuGesteUneFois')].join('\n'), ctx);
+  vm.runInContext(['var gesteRoutineEnCours = false;', extraire('repondreAuGesteDeLaRoutine'), extraire('repondreAuGesteUneFois'),
+    extraire('ecrireDesRoutines'), extraire('direLeGesteDesRoutines'), extraire('direLEchecDeLaCarte')].join('\n'), ctx);
   const p = { type: 'geste_retirer', slug: 'b', routine_id: 'r1', routines: ['r1'], groupe: 'travail',
     fait: 'C’est fait : « Bas A » sans B.' };
   const carte = { cle: 'geste|b|travail' };

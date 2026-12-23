@@ -48,7 +48,20 @@ jobs:
     outputs:
       liste: ${{ steps.liste.outputs.liste }}
       n: ${{ steps.liste.outputs.n }}
+      bancs: ${{ steps.bancs.outputs.bancs }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # le commit de fusion et sa base : la liste des fichiers de la PR
+      # Une PR de texte seul ne joue pas les bancs (.github/bancs-necessaires.js, la liste) ; le bouton les joue toujours.
+      - id: bancs
+        shell: bash
+        env:
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          reponse=oui
+          if [ "$EVENEMENT" = pull_request ]; then reponse=$(node .github/bancs-necessaires.js); fi
+          echo "bancs=$reponse" >> "$GITHUB_OUTPUT"
       - id: liste
         shell: bash
         env:
@@ -61,6 +74,7 @@ jobs:
 
   bancs-courts:
     needs: passages
+    if: ${{ needs.passages.outputs.bancs != 'non' }}
     name: bancs-courts${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
@@ -105,6 +119,7 @@ jobs:
   # Le passage à la file reste joué chaque nuit sur main (bancs-nuit.yml).
   seance:
     needs: passages
+    if: ${{ needs.passages.outputs.bancs != 'non' }}
     name: séance ${{ matrix.partie }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
@@ -168,7 +183,14 @@ jobs:
           path: parties
       - name: Le verdict du banc de séance
         shell: bash
-        run: node tests/banc/seance-rapide.js --assembler parties --rapport seance.json 2>&1 | tee banc-seance.txt
+        env:
+          BANCS: ${{ needs.passages.outputs.bancs }}
+        run: |
+          if [ "$BANCS" = non ]; then
+            echo "Aucun fichier de l'app ni des bancs n'a changé : aucun banc à jouer (.github/bancs-necessaires.js)." | tee banc-seance.txt
+            exit 0
+          fi
+          node tests/banc/seance-rapide.js --assembler parties --rapport seance.json 2>&1 | tee banc-seance.txt
       - name: Résumé
         if: always()
         shell: bash

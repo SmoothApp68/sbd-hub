@@ -282,8 +282,8 @@
  {
   "nom": "marque-coach-jamais-effacee",
   "fichier": "v2/js/routines.js",
-  "ancien": "if (nA !== null && nV !== null && nA !== nV) champs.chauffes_du_coach = false;",
-  "nouveau": "if (false) champs.chauffes_du_coach = false;",
+  "ancien": "if (nA !== null && nV !== null && nA !== nV) l.chauffes_du_coach = false;",
+  "nouveau": "if (false) l.chauffes_du_coach = false;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-chauffes-une-montee.test.js"

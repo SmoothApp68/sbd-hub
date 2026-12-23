@@ -54,6 +54,7 @@
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 :root{
+  --pouls:#FF6B6B;   /* le tracé et le cœur du pouls (23/12/2026) */
   /* La largeur de la colonne de l'app : .tel et la barre d'onglets la lisent. */
   --largeur-app:480px;
   /* 134 (I-07, audit iPhone) — LA TAILLE D'UN CHAMP DE SAISIE. Safari iOS zoome sur tout champ en dessous de
@@ -1698,12 +1699,13 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   max-width:var(--largeur-app);margin:0 auto;z-index:50}
 .repos[hidden]{display:none}
 .repos-h{display:flex;align-items:center;gap:var(--e2);margin-bottom:var(--e2)}
+@media (max-width:370px){.repos-h{gap:calc(var(--e2) / 2)}}
 .repos-g{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1;font-family:var(--pile-c);color:var(--accent)}
 /* Arrêté à l'échéance, pas planté (§7 septies.3). */
 .repos-c{font-size:12px;color:var(--texte-3);white-space:nowrap}
 /* −15 / +15 / son : des commandes, pas des boutons d'action. Discrètes, mais
    204 : la cible de tap fait 48 px de haut — on les vise entre deux séries, en sueur. */
-.repos-b{min-width:44px;height:48px;padding:0 6px;border-radius:var(--r-petit);
+.repos-b{min-width:48px;height:48px;padding:0 6px;border-radius:var(--r-petit);
   border:1px solid var(--trait);background:transparent;color:var(--texte-2);
   font-size:13px;font-weight:400;line-height:normal;font-family:inherit;flex:0 0 auto}
 .repos-b.coupe{color:var(--texte-3);border-style:dashed}
@@ -3926,7 +3928,6 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-apercu-carte.s-on{border-color:var(--texte)}
 
 /* ── Le pouls (23/12/2026, `pouls.js`) : un fait, une seule teinte, aucune couleur de zone. ───────── */
-:root{--pouls:#FF6B6B}
 .pouls-carte{display:flex;gap:var(--e3);align-items:center;margin:var(--e2) var(--e4);padding:var(--e3);background:var(--panneau);
   border:1px solid var(--trait);border-radius:12px}
 .pouls-carte[hidden]{display:none}

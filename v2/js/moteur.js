@@ -10093,9 +10093,14 @@
   }
   // Passer un bloc EN COURS d'une zone à une autre (Mix → Hypertrophie) : la semaine, la décharge, le début et les exercices ne
   // bougent pas ; seules `zone` et `grosse_serie` changent. Rend le bloc ajusté, ou `null` si la zone n'est pas permise.
+  // La zone du bloc en cours reste permise même si le but a changé depuis (on peut garder sa zone et ne changer que les exercices).
+  function zonesDuBlocEnCours(bloc, objectif) {
+    var permises = zonesDeBloc(objectif);
+    return bloc && ZONES_DE_BLOC.indexOf(bloc.zone) >= 0 && permises.indexOf(bloc.zone) < 0 ? [bloc.zone].concat(permises) : permises;
+  }
   function ajusterBlocEnCours(bloc, zone, grosse, objectif, a) {
     if (!bloc || bloc.statut !== BLOC_EN_COURS) return null;
-    if (zonesDeBloc(objectif).indexOf(zone) < 0) return null;
+    if (zonesDuBlocEnCours(bloc, objectif).indexOf(zone) < 0) return null;
     return Object.assign({}, bloc, { zone: zone, grosse_serie: zone === ZONE_HYPERTROPHIE && grosse === true, modifie_a: a });
   }
 
@@ -16667,7 +16672,7 @@
     seriesEnGrosseEtReculs: seriesEnGrosseEtReculs,
     grosseSerieParDefaut: grosseSerieParDefaut,
     phraseBlocHypertrophie: phraseBlocHypertrophie,
-    ajusterBlocEnCours: ajusterBlocEnCours,
+    ajusterBlocEnCours: ajusterBlocEnCours, zonesDuBlocEnCours: zonesDuBlocEnCours,
     estZoneForce: estZoneForce,
     sansSerieDePlus: sansSerieDePlus,
     memeCharge: memeCharge,

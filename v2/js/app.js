@@ -939,7 +939,7 @@
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
       recoSemaines: Reco && profil ? Reco.vue('bloc', Profil.profilDuCoach(profil), p.semaines, { aujourdhui: new Date() }) : null,
       reco: Reco && profil ? Reco.vue('decharge', Profil.profilDuCoach(profil), p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
-      zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
+      zones: Moteur.zonesDuBlocEnCours(p.blocEnCours, profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
       hypertrophie: p.zone === 'hypertrophie',
       grosse: p.grosse === true, surGrosse: maj('grosse'),
@@ -968,9 +968,19 @@
     if (!p) return;
     var exercices = p.slugs.filter(function (s) { return p.coches[s]; });
     if (!exercices.length) { p.erreur = 'Coche au moins un exercice.'; return rendreFeuilleProgramme(); }
+    if (p.enCours) {
+      // Le bloc ajusté se décide AVANT de fermer : un refus se lit dans la feuille, il ne la ferme jamais comme si c'était fait.
+      var ajuste = blocAjuste(p, exercices);
+      if (!ajuste) { p.erreur = 'Ce bloc a changé entre-temps : je n’ai rien enregistré. Ferme cette feuille et rouvre-la.'; return rendreFeuilleProgramme(); }
+      programmeEnCours = null;
+      fermerVoile();
+      await poserBloc(ajuste);
+      await poserLignesDeZone(Moteur.zonesPosees(ajuste, uuid, idUtilisateur(), famillesDeBlocs(ajuste.exercices), ajuste.modifie_a), ajuste.id);
+      rendreSaisie();
+      return;
+    }
     programmeEnCours = null;
     fermerVoile();
-    if (p.enCours) { await ajusterEnCours(p, exercices); rendreSaisie(); return; }
     await creerBloc({ dossier: p.dossier, zone: p.zone, grosse: p.zone === 'hypertrophie' && p.grosse === true, semaines: p.semaines, decharge: p.decharge,
       debut: p.debut === 'aujourdhui' ? jourDuJour() : lundiQuiSuit(jourDuJour()),
       exercices: exercices, precedent: p.precedent });
@@ -998,15 +1008,12 @@
 
   // 221 — « Ajuster le bloc » EN COURS (Mix → Hypertrophie…) : le même bloc (sa semaine, sa décharge), une autre zone ; les lignes de
   // zone sont posées maintenant, la plus récente l'emporte.
-  async function ajusterEnCours(p, exercices) {
+  // `null` : rien à ajuster (le bloc n'est plus en cours, ou c'est une phase : ses zones sont celles des routines, `blocAPhases`).
+  function blocAjuste(p, exercices) {
     var b = Moteur.blocEnCours(local.blocs, p.dossier);
-    if (!b) return;
-    var t = instantDuJour();
-    var ajuste = Moteur.ajusterBlocEnCours(b, p.zone, p.grosse === true, profil && profil.objectif, t);
-    if (!ajuste) return;
-    ajuste = Object.assign({}, ajuste, { exercices: exercices.slice() });
-    await poserBloc(ajuste);
-    await poserLignesDeZone(Moteur.zonesPosees(ajuste, uuid, idUtilisateur(), famillesDeBlocs(ajuste.exercices), t), ajuste.id);
+    if (!b || Moteur.blocAPhases(b, routines)) return null;
+    var ajuste = Moteur.ajusterBlocEnCours(b, p.zone, p.grosse === true, profil && profil.objectif, instantDuJour());
+    return ajuste ? Object.assign({}, ajuste, { exercices: exercices.slice() }) : null;
   }
   function ajusterBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
@@ -1014,8 +1021,8 @@
     ouvrirProgramme(dossier, null, b);
     if (!programmeEnCours) return;
     programmeEnCours.enCours = true;
+    programmeEnCours.blocEnCours = b;
     programmeEnCours.zone = b.zone;
-    programmeEnCours.semaines = b.semaines; programmeEnCours.decharge = b.decharge === true;
     programmeEnCours.grosse = b.grosse_serie === true;
     rendreFeuilleProgramme();
   }
@@ -1106,11 +1113,13 @@
   function ouvrirBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
     if (!b) return;
+    var phase = Moteur.blocAPhases(b, routines);
     Rendu.rendreFeuilleBlocEnCours($('feuille-contenu'), {
-      dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), Moteur.blocAPhases(b, routines)),
+      dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), phase),
       exercices: (b.exercices || []).map(function (s) { return nomsDuCatalogue()[s] || s; }),
       surArreter: function () { demanderLArret(dossier, function () { ouvrirBlocEnCours(dossier); }); },
-      surAjuster: function () { fermerVoile(); ajusterBlocEnCours(dossier); },
+      // Une phase ne s'ajuste pas : ses zones sont dans les routines du programme (la même règle que la carte de fin de bloc).
+      surAjuster: phase ? null : function () { fermerVoile(); ajusterBlocEnCours(dossier); },
       surFermer: fermerVoile
     });
     ouvrirVoile($('feuille-seance'));
@@ -2698,6 +2707,7 @@
   function bilanPeriode(periode) {
     return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
   }
+  var bilanOuvert = null;   // `{ fermer(ailleurs) }` du bilan affiché
   function ouvrirBilan(periode, options) {
     var o = options || {};
     var jeu = null;
@@ -2738,7 +2748,12 @@
       vue.medailles = faits.medaillesParNiveau(vue.records);
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
-    Annee.ouvrir($('annee'), vue);
+    // Le retour d'Android ferme le bilan, comme « × » (une garde, comme une feuille) ; elle part avec lui, par quelque chemin qu'il se ferme.
+    if (bilanOuvert) bilanOuvert.fermer(true);
+    var gardeDuBilan = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };
+    vue.surSortie = function () { retirerGarde(gardeDuBilan); bilanOuvert = null; };
+    ajouterGarde(gardeDuBilan);
+    bilanOuvert = Annee.ouvrir($('annee'), vue);
   }
   // L'adresse lue AU CHARGEMENT (comme `?rejouer=`) : la navigation la réécrit avant la fin de la synchronisation.
   var rechercheAuChargement = (function () {
@@ -7729,7 +7744,7 @@
   // On MESURE les deux barres et on réserve exactement ce qu'elles occupent.
   // Une hauteur mesurée suit tout : l'encoche, le repli des commandes à 360 px,
   // une barre qu'on rendrait plus haute demain.
-  var barresMesurees = { onglets: null, repos: null, pied: null, toast: null, seance: null };
+  var barresMesurees = { onglets: null, repos: null, pied: null, toast: null, maj: null, seance: null };
 
   function mesurerBarres() {
     var style = doc.documentElement.style;
@@ -7760,6 +7775,8 @@
     var hToast = (toast && !toast.hidden) ? Math.ceil(toast.getBoundingClientRect().height) : 0;
     var toastR = $('toast-recap');
     if (toastR && !toastR.hidden) hToast += Math.ceil(toastR.getBoundingClientRect().height);   // lot 3 — « Voir le récap »
+    var maj = $('bandeau-maj');
+    var hMaj = (maj && !maj.hidden) ? Math.ceil(maj.getBoundingClientRect().height) : 0;
     // 62 — la barre de séance, collée EN HAUT. Elle ne couvre rien tant qu'elle est
     // dans le flux, mais un champ qui prend le focus ou un bloc amené en vue peut
     // glisser SOUS elle : `scroll-padding-top` (styles.css) se règle sur cette hauteur.
@@ -7784,6 +7801,10 @@
     if (hToast !== barresMesurees.toast) {
       barresMesurees.toast = hToast;
       style.setProperty('--h-toast', hToast + 'px');
+    }
+    if (hMaj !== barresMesurees.maj) {
+      barresMesurees.maj = hMaj;
+      style.setProperty('--h-maj', hMaj + 'px');
     }
     if (hBarreS !== barresMesurees.seance) {
       barresMesurees.seance = hBarreS;
@@ -9175,7 +9196,9 @@
   function objectifDeLEchelle() { return seance ? objectifDeLaSeance() : Profil.objectifDe(profil); }
   function marcheAProposer(index, slug) {
     // 175 — « Pas de lest » (le profil, ou la réponse de l'exercice) : la variante sans matériel devient la marche.
-    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle() });
+    var dates = null;
+    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle(),
+      fait: function (s) { dates = dates || faits.datesDesExercices(corpus()); return !!dates[s]; } });   // 23/12/2026 : l'autre colonne d'une échelle qui en a deux
     if (!m || !m.proposable) return null;
     // 190 — Ma salle dit « pas de barre de traction » : une marche qui en demande une (la stricte, l'archer, le muscle-up…) ne se
     // propose pas ; les marches qui n'en demandent pas restent.
@@ -10068,6 +10091,17 @@
     return faits.maxEstimesAvantLeTest(corpus(), slugsDesExercices(exos), Moteur.jourCivil(seance.debut));
   }
 
+  // 23/12/2026 (T02 Q42 C) — les exercices qui ont un rappel de sécurité (`Modele.consigneDeSecurite`) et la charge la plus lourde déjà faite sur ce
+  // mouvement, avant cette séance : deux faits, le plan décide (`x.securite`).
+  function securitesDesEntrees(exos) {
+    var index = catalogueIndexe(), sortie = {};
+    slugsDesExercices(exos).forEach(function (slug) {
+      var c = Modele.consigneDeSecurite(index, slug);
+      if (c && c.rappel) sortie[slug] = { rappel: c.rappel, source: c.source, meilleure: faits.chargeLaPlusLourde(corpus(), Modele.memeGesteQue(index, slug), seance.debut) };
+    });
+    return sortie;
+  }
+
   // Le plan de l'exercice `iExo`, avec ou sans consigne : les chauffes et la
   // dégressive existent aussi sans elle (§9.15).
   function planDeLExercice(iExo) {
@@ -10282,6 +10316,7 @@
       // 237 (MOTEUR §9.41) — le max estimé de chaque exercice de la séance et les séances d'affilée où la personne a ajouté ses chauffes :
       // deux faits de `faits.js`, le plan décide.
       e1rms: rejeuDeLHistoire() ? {} : e1rmsDesExercices(exos),
+      securites: securitesDesEntrees(exos),
       chauffesAjoutees: rejeuDeLHistoire() ? {} : faits.chauffesAjoutees(corpus(), slugsDesExercices(exos), seance.debut),
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices dont le coach choisit les chauffes (un programme qu'il a construit).
       chauffesDuCoach: chauffesDuCoachDeLaSeance(exos),
@@ -13236,6 +13271,11 @@
         var p = seance && !enEdition() ? planActuel() : null;
         return p && p.puissance && p.puissance.slug === slug ? p.puissance : null;
       },
+      // 23/12/2026 — le rappel des sécurités, posé par le plan sur l'exercice : `{ texte, source }`, sinon `null`.
+      securite: function (iExo) {
+        var x = seance && !enEdition() ? planDeLExercice(iExo) : null;
+        return x && x.securite ? x.securite : null;
+      },
       nomMobilite: function (slug) { return Modele.nommer(catalogueIndexe(), slug); },
       surAjouterMobilite: async function (ou) {
         var p = planActuel(), m = p && p.mobilite, b = m && (ou === 'avant' ? m.avant : m.fin);
@@ -14245,6 +14285,26 @@
     parler = null;
   }
 
+  // 23/12/2026 — les entrées de `Modele.ouEnEstPourFigure`, les MÊMES que celles du programme (`entreeDuProgramme`) : tout l'historique, et les chiffres dits au
+  // questionnaire.
+  function ouEnEstPourLaFigure(figure) {
+    var marches = faits.faitsDesMarches(corpus());
+    return Modele.ouEnEstPourFigure(catalogueIndexe(), figure, function (slug) { return marches[slug] || null; },
+      { depart: profil && profil.depart_calisthenie });
+  }
+  function jourDuChemin(date) { return Modele.quand(date); }
+  function figureMuette() { return Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent'; }
+  // « Combien d'affilée ? » : les chiffres du questionnaire, dits ici ; la carte se relit avec eux.
+  function direOuJenSuis(bulle, dit) {
+    var d = Profil.departCalisthenieValide(Object.assign({}, profil && profil.depart_calisthenie, dit, { le: Moteur.jourCivil(new Date()) }));
+    if (!d || !parler) return;
+    poserProfil({ depart_calisthenie: d }).catch(function () {});
+    var a = Parler.actionDe({ intention: 'competence', cle: bulle.echelles.cle }, { profil: profil, index: catalogueIndexe(), ouEnEst: ouEnEstPourLaFigure,
+      jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
+    if (a.echelles) bulle.echelles = a.echelles;
+    rendreParlerEcran();
+  }
+
   function viserLaFigure(cle, viser) {
     if (!parler || !cle) return;
     var vise = viser ? Profil.figureViseeValide(cle) : null;
@@ -14264,6 +14324,7 @@
       if (b.genre === 'pourquoi') x.surProfil = function () { ouvrirFeuilleDuChat({ feuille: 'profil' }); };
       if (b.genre === 'compris') x.surPasCa = function () { retirerDuChat(b.n); };
       // 14/12/2026 — « Viser cette figure » : l'écriture se fait ICI, à ce toucher seulement (`poserProfil`, la file) ; « retirer » = `null`.
+      if (b.genre === 'echelles' && b.echelles.demande) x.surDire = function (dit) { direOuJenSuis(b, dit); };
       if (b.genre === 'echelles' && b.echelles.viser) x.surViser = function () { viserLaFigure(b.echelles.viser.cle, !b.echelles.viser.vise); };
       if (b.puces) x.puces = b.puces.map(function (pc) { return Object.assign({}, pc, { surClic: function () { ouvrirFeuilleDuChat(pc); } }); });
       return x;
@@ -14355,12 +14416,7 @@
         action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance,
           // 14/12/2026 — « je veux faire un muscle-up » : où en est la personne, lu dans ses séances (`Modele.ouEnEstPourFigure`) ; muet à
           // 65 ans et plus et en « Me ménager » (aucun repère, aucun conseil : les faits seuls).
-          ouEnEst: function (figure) {
-            return Modele.ouEnEstPourFigure(index, figure, function (slug) { var d = derniereSeanceDe(slug); return d ? { date: d.date } : null; });
-          },
-          jourEnTexte: function (date) { return Modele.quand(date); },
-          figureVisee: Profil.figureViseeDe(profil),
-          muet: Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent' });
+          ouEnEst: ouEnEstPourLaFigure, jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
@@ -15611,7 +15667,12 @@
       message: r.message,
       fait: r.fait,
       replie: function (p) { return !!r.replies[cleDeProposition(p)]; },
-      surOui: function (p) { ouiDeRelecture(p).catch(function (e) { console.warn('Relecture :', texteErreur(e)); }); },
+      surOui: function (p) { 
+        // Un seul « oui » à la fois : le second toucher, avant la réponse du serveur, ne refait rien.
+        if (r.ecriture) return;
+        r.ecriture = true;
+        ouiDeRelecture(p).catch(function (e) { console.warn('Relecture :', texteErreur(e)); }).then(function () { r.ecriture = false; });
+      },
       surNon: function (p) { r.replies[cleDeProposition(p)] = true; relire(); }
     });
   }
@@ -15659,7 +15720,7 @@
     } else return;
     r.message = null;
     if (p.type === 'priorite') {
-      var champs = Profil.preparerChamps(profil, { priorites: Profil.basculerPriorite(Profil.prioritesDe(profil), p.slug) }, new Date());
+      var champs = Profil.preparerChamps(profil, { priorites: Profil.avecPriorite(Profil.prioritesDe(profil), p.slug) }, new Date());
       if (Object.keys(champs).length) await poserProfil(champs);
     }
     for (var j = 0; j < ecritures.length; j++) await poserRoutineVoulue(ecritures[j].routine, ecritures[j].voulues);
@@ -18801,7 +18862,8 @@
       materiel: exo.equipement ? Profil.libelleEquipement(exo.equipement) : '',
       travaille: muscles(exo.muscles_primaires),
       aussi: muscles(exo.muscles_secondaires),
-      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug)
+      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug),
+      securite: Modele.consigneDeSecurite(catalogueIndexe(), exo.slug)
     };
   }
 
@@ -19260,6 +19322,7 @@
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
+      marches_faites: faits.faitsDesMarches(corpus()),   // 23/12/2026 : tout l'historique des marches, la lecture du chat (`Modele.ouEnEstPourFigure`)
       depart_calisthenie: p.depart_calisthenie || null,   // 195 : les quatre chiffres du questionnaire
       figure_visee: Profil.figureViseeDe(p),   // 14/12/2026 : la figure que la personne vise (colonne facultative), ou `null`
       menager_prudent: Profil.rythmeDe(p) === 'prudent',   // « Me ménager » : la figure visée se tait
@@ -19546,7 +19609,7 @@
                 : [Questionnaire.phraseDeLaPremiereSeance(false), 'Touche un exercice pour le changer.']).concat(phrases.famille || []);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
-    Generateur.avertissementsCalisthenie(c.entree).forEach(function (t) { voix.push(t); });
+    Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
     (phrases.hybride || []).forEach(function (t) { voix.push(t); });
     if (c.annonce) voix.push(c.annonce);
     var changements = h ? (c.changements || []) : [];
@@ -20668,6 +20731,7 @@
     var el = $('bandeau-maj');
     if (!el) return;
     el.hidden = !(majPrete && (!seanceEnCours() || ecranCourant === 'liste'));
+    mesurerBarres();
   }
 
 

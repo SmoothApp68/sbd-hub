@@ -321,6 +321,7 @@
   // page d'exercice perdrait « Ton échelle » et un curl EZ ne saurait plus qu'il se fait avec une barre de la salle.
   // Lues par une seconde lecture en 127-128, le temps que v2_099 soit lancée (nommer une colonne que la base n'a pas
   // fait refuser TOUTE la requête, `42703` : le piège vu en #457) ; elles rejoignent ce `select` en 129, v2_099 lancée.
+  // `echelle_voie` (v2_183, 23/12/2026) : la colonne d'une marche (tirer, pousser) ; `null` se lit comme absente (`Modele.voieDe`). La migration passe avant la fusion.
   // Le résultat pour l'app n'a pas changé (`sansColonnesVides`) : l'échelle n'est posée que sur un exercice d'une
   // échelle (une clé ET un rang), `barre_charge_fixe` que si c'est un booléen — une colonne vide (`null`) reste
   // ABSENTE de la fiche (`undefined`), comme une ligne sans la colonne (cache d'avant v2_099, faux serveur), et les
@@ -330,7 +331,7 @@
       return client().from('exercises')
         .select('slug, nom, mesure, charge, parent, equipement, muscles_primaires, muscles_secondaires, ' +
                 'muscles_stabilisateurs, mouvement, habilete, schema_mouvement, nature, description, actif, hors_salle, ' +
-                'echelle, echelle_rang, echelle_seuil_s, barre_charge_fixe, champs_series, type_elastique, accent_allonge, coef_pdc, unilateral');
+                'echelle, echelle_rang, echelle_seuil_s, echelle_voie, barre_charge_fixe, champs_series, type_elastique, accent_allonge, coef_pdc, unilateral');
     }, 'slug'), 'slug').then(function (lignes) {
       // ⚠️ `champs_series` DEPUIS 131 (v2_101, ECRAN §3 ter.5) — DANS LE `select` PRINCIPAL : la migration passe
       // avant la fusion (décision du prompt 131). Un tableau, `[]` par défaut : une ligne sans la colonne (cache

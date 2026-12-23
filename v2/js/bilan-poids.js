@@ -55,10 +55,9 @@ THBilanEcran.surDonnees(function (D) {
   if (THBilanEcran.webgl() && typeof THREE !== 'undefined') {
     try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { renderer = null; }
   }
-  if (!renderer || pts.length < 2) {
-    cv.style.display = 'none'; tel.classList.add('sans3d'); courbePlate(); protocoleStatique();
-    return;
-  }
+  // À plat : pas de WebGL, ou une scène qui ne se construit pas. L'écran répond toujours `pret`.
+  function aPlat() { cv.style.display = 'none'; tel.classList.add('sans3d'); haut.style.opacity = bas.style.opacity = 1; courbePlate(); protocoleStatique(); }
+  if (!renderer || pts.length < 2) { aPlat(); return; }
 
   // ── la scène ──
   var T = THREE, R = THRendu;
@@ -100,7 +99,7 @@ THBilanEcran.surDonnees(function (D) {
     renderer.setSize(w, hh, false); camera.aspect = w / hh;
     camera.position.set(0, 0.9, Math.max(9.5, 11.2 / camera.aspect)); camera.lookAt(0, -0.2, 0); camera.updateProjectionMatrix();
   }
-  var DUR = 3.4, HOLD = 1.8, t = 0, paused = false, attente = window.top !== window, idle = true, last = performance.now(), fini = false, demarre = false, jouerDemande = false;
+  var DUR = 3.4, HOLD = 1.8, t = 0, paused = false, attente = window.top !== window, idle = true, last = performance.now(), fini = false, demarre = false, jouerDemande = false, enPanne = false;
   function dessiner(tt) {
     var u = reduce ? 1 : ease(clamp(tt / 2.4));
     tube.geometry.setDrawRange(0, Math.floor(total * u));
@@ -123,7 +122,7 @@ THBilanEcran.surDonnees(function (D) {
   function depuis(zero) { t = zero || 0; fini = false; size(); dessiner(Math.min(t, DUR)); reveiller(); }
   window.addEventListener('message', function (ev) {
     var d = ev.data || {};
-    if (!d.bilan) return;
+    if (!d.bilan || enPanne) return;
     if (d.bilan === 'jouer') { if (!demarre) { jouerDemande = true; return; } attente = false; paused = false; depuis(0); }
     else if (d.bilan === 'pause') paused = true;
     else if (d.bilan === 'reprendre') { paused = false; reveiller(); }
@@ -131,14 +130,16 @@ THBilanEcran.surDonnees(function (D) {
     else if (d.bilan === 'photo') { paused = true; attente = true; t = DUR; size(); dessiner(DUR); THBilanEcran.photo(tel, cv); }
     else if (d.bilan === 'cadre') THBilanEcran.cadre(tel, cv);
   });
-  window.addEventListener('resize', function () { size(); dessiner(Math.min(t, DUR)); });
+  window.addEventListener('resize', function () { if (enPanne) return; size(); dessiner(Math.min(t, DUR)); });
   window.__play = function (k, s) { paused = true; attente = false; t = reduce ? DUR : Math.max(0, +s || 0); size(); dessiner(Math.min(t, DUR)); return DUR; };
   var polices = doc.fonts ? Promise.all([doc.fonts.load('800 84px Archivo'), doc.fonts.ready]) : Promise.resolve();
   function demarrer() {
     if (demarre) return;
-    demarre = true; if (jouerDemande) attente = false;
-    size(); dessiner(0); if (!attente) reveiller();
-    window.__pret = true; THBilanEcran.dire('pret');
+    demarre = true; window.__pret = true;
+    try { size(); dessiner(0); } catch (e) { enPanne = true; aPlat(); return; }
+    if (jouerDemande) attente = false;
+    if (!attente) reveiller();
+    THBilanEcran.dire('pret');
   }
   Promise.race([polices, new Promise(function (r) { setTimeout(r, 2500); })]).then(demarrer, demarrer);
 });

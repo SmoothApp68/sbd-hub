@@ -755,7 +755,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
       '« 127,3 » dans la story et l’image de partage). Un formateur ; les arrondis de CALCUL ne sont pas touchés.' },
   { notion: 'un volume soulevé en tonnes : « 12,3 t » (toujours au dixième, les milliers séparés)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan-tonnes.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
     interditAilleurs: { motif: /(['"`])(?:[  ]|\\u00a0)t\1|\btonnesDuRecap\b/,
       raison: 'une unité « t » écrite à la main : les tonnes passent par `Modele.tonnesTexte` (I198)' },
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
@@ -2235,8 +2235,11 @@ const NOTIONS = [
       'réserve par barre (squat, couché, soulevé, militaire et leurs variantes à la barre), jamais une liste à part.' },
   // ── 221 — LE BLOC HYPERTROPHIE (MOTEUR §19.2, amendement 221) ──
   { notion: 'les zones qu’un bloc propose selon l’objectif (Hypertrophie seulement en Muscle et Les deux)', pr: '221-U1',
-    module: 'moteur.js', fonction: 'zonesDeBloc', lecteurs: ['app.js', 'plan.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
-    raison: 'MOTEUR §19.2 (221) : une seule liste, lue par l’écran « Ajuster le bloc » et par I37 ; l’écran ne la recopie pas.' },
+    module: 'moteur.js', fonction: 'zonesDeBloc', lecteurs: [],
+    raison: 'MOTEUR §19.2 (221) : une seule liste, lue par la création d’un bloc et par `zonesDuBlocEnCours` (la feuille du bloc) ; aucun écran ne la recopie.' },
+  { notion: 'les zones de la feuille du bloc : celles de l’objectif, plus la zone du bloc en cours', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'zonesDuBlocEnCours', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
+    raison: 'La feuille et `ajusterBlocEnCours` lisent la même liste : ce que l’écran propose est ce que le moteur accepte, même si le but a changé.' },
   { notion: 'la zone qu’un bloc donne à un exercice (grosse série gardée, soulevé en Mix, accessoires libres)', pr: '221-U2',
     module: 'moteur.js', fonction: 'structureDeBloc', lecteurs: ['app.js', 'plan.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
     raison: 'MOTEUR §19.2 (221) : `zonesPosees`, l’écran de la feuille et I114 lisent la même structure.' },
@@ -2250,7 +2253,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'phraseBlocHypertrophie', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
     raison: 'Voix du coach (I26) : la phrase et ses bornes sortent du moteur, la carte de fin et la feuille la disent pareil.' },
   { notion: 'le passage d’un bloc en cours à une autre zone (la semaine et la décharge gardées)', pr: '221-U5',
-    module: 'moteur.js', fonction: 'ajusterBlocEnCours', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['ajusterEnCours'] },
+    module: 'moteur.js', fonction: 'ajusterBlocEnCours', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['blocAjuste'] },
     raison: 'MOTEUR §19.2 (221) : le bloc ajusté garde son identifiant, son début, sa durée et sa décharge ; l’écran ne le refait pas.' },
   // ── 190 — « MA SALLE : LE PLUS PETIT DISQUE ET LA BARRE DE TRACTION » (MOTEUR §10.2) ──
   { notion: 'le pas de la barre (2 × le plus petit disque de la salle, sinon le repli de 2,5 kg)', pr: '190-U1',
@@ -2410,7 +2413,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'parler.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +

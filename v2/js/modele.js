@@ -1613,10 +1613,10 @@
   // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. 23/12/2026 — l'aide est rangée en
   // NÉGATIF (`rangerAide`) : c'est sa valeur absolue qui se retranche (avant, un −30 valait 0 et la série comptait tout le corps).
   // Un élastique, qu'il résiste ou qu'il aide, n'a pas de kilos fiables (`estALElastique`) : pas comptée. Sans poids du corps connu
-  // (aucune pesée d'au plus `PDC_JOURS` (14) jours), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran
-  // le DIT (jamais un « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
+  // (aucune pesée : `Poids.poidsDeLaSeance`, sans limite d'âge depuis le 23/12/2026), ou quand l'aide notée dépasse le poids connu (c'est
+  // lui qui n'est plus le bon), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran le DIT (jamais un
+  // « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
   // Un coefficient est une CONVENTION, pas une mesure : il se lit dans le catalogue (`exercises.coef_pdc`), jamais recopié ici.
-  var PDC_JOURS = 14;
   function chargeEffective(serie, fiche, poidsKg) {
     var saisie = Number(serie && serie.charge_kg);
     saisie = isFinite(saisie) ? saisie : 0;
@@ -1632,7 +1632,7 @@
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
     var kg = Number(fiche.coef_pdc) * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
-    return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
+    return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'poids' };
   }
 
   // LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (23/12/2026) : la charge effective d'une série sans lest, donc la même formule. `0` : la
@@ -1643,11 +1643,13 @@
   }
 
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
-  // `passe` : une période finie (un bilan). Se peser aujourd'hui n'y changerait rien (le poids est celui DU JOUR de la séance) : pas de conseil.
-  function phraseNonComptees(n, passe) {
+  // Une pesée d'aujourd'hui compte aussi pour une séance passée (la plus proche en date) : le même conseil sur une séance et sur un bilan.
+  function phraseNonComptees(n) {
     return n + (n > 1 ? ' séries au poids du corps ne sont pas comptées' : ' série au poids du corps n\u2019est pas comptée') +
-      (passe ? ' : ton poids n\u2019était pas connu ces jours-là.' : ' : ton poids n\u2019est pas connu. Pèse-toi pour les compter.');
+      ' : il me manque une pesée. Pèse-toi pour les compter.';
   }
+  // 23/12/2026 — la pesée lue est loin de la séance (`Poids.poidsDeLaSeance().loin`) : l'écran dit laquelle, sans rien demander.
+  function phraseDeLaPesee(date) { return 'Tes séries au poids du corps comptent avec ta pesée du ' + jourCourtDeNote(date) + '.'; }
 
   function gabaritDe(exo) {
     var m = exo && exo.mesure;
@@ -4756,7 +4758,7 @@
     natureDeCharge: natureDeCharge, estALElastique: estALElastique,
     chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
-    PDC_JOURS: PDC_JOURS,
+    phraseDeLaPesee: phraseDeLaPesee,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,
     ENTETES_DE_CHARGE: ENTETES_DE_CHARGE,
     champDeMesure: champDeMesure,

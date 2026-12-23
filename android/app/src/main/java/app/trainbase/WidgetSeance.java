@@ -34,7 +34,6 @@ import java.util.regex.Pattern;
 /** Le widget de l'écran d'accueil : la séance qui attend et la semaine. Il dessine `Apercu`, il ne décide rien. */
 public class WidgetSeance extends AppWidgetProvider {
     private static final long PANNE_VISIBLE_MS = 60 * 60_000L;   // deux lectures ratées : l'âge se dit
-    private static final int[] JOURS = {R.id.j0, R.id.j1, R.id.j2, R.id.j3, R.id.j4, R.id.j5, R.id.j6};
     private static final Pattern NOMBRE = Pattern.compile("^([0-9][0-9\\s\\u00a0\\u202f,]*)(.*)$");
 
     @Override

@@ -146,7 +146,7 @@ describe('le câblage', () => {
   test('le jeton n’est jamais écrit : seule l’empreinte part en base, et le lien ne survit pas à la feuille', () => {
     expect(don).toMatch(/upsert\(\{ user_id: userId, jeton_hash: jetonHash/);
     expect(don).not.toMatch(/jeton:/);
-    expect(app).toMatch(/ouvrirFeuilleProfil\(function \(\) \{ etatWidget\.lien = null; \}\)/);
+    expect(app).toMatch(/ouvrirFeuilleProfil\(function \(\) \{ etatWidget\.lien = null; etatWidget\.versAndroid = null; \}\)/);
     expect(app).not.toMatch(/localStorage[^\n]*lien/i);
   });
   test('un seul coach : l’aperçu est le plan de `planDeSeance` dans l’état isolé, sur la séance que la carte « Prochaine séance » propose', () => {

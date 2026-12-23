@@ -124,8 +124,8 @@
     }
     function aller(n) {
       if (arreterLeClip) arreterLeClip(true);   // on quitte l'écran qu'on filme : le clip s'abandonne, il ne se partage pas
-      porteur.oublier();
       n = Math.max(0, Math.min(N - 1, n));
+      if (n !== cur) porteur.oublier();   // un fichier en attente, un mot du bouton : ceux de l'écran QUITTÉ. Le même écran qui repart après un partage les garde.
       if (cur >= 0 && frames[cur]) { dire(cur, 'arret'); frames[cur].classList.remove('on'); }
       cur = n; prog = 0; tEcran = 0; paused = false; fini = false;
       tel.classList.remove('hold');

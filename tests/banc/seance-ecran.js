@@ -12744,7 +12744,7 @@ const SETS_IMPORTES = [
     // phrase disparaît toujours après la chauffe faite (49-U18 bis, ce que ce contrôle discrimine).
     ok('[RJ] 49-U18 bis — la phrase des chauffes du militaire disparaît après la chauffe à 40 × 6',
       /chauffes : « Chauffes calées sur 55.kg.: 20.kg × \d+ · 45.kg × \d+\. »/.test(mil) &&
-      /chauffes : \(sans phrase\)/.test(etape1) && !/Chauffes calées/.test(etape1),
+      /chauffes : \(sans phrase\)/.test(etape1) && !/Chauffes? calées?/.test(etape1),
       (mil.split('\n').filter((l) => /chauffes/.test(l))[0] || '') + ' | ' + (etape1.split('\n').filter((l) => /chauffes/.test(l))[0] || ''));
     ok('[RJ] 49-U18 bis — le couché : « Ta première série à 88 kg passe à 92 kg. » (une montée)',
       /en-tête \(gris\) : « Ta première série à 88.kg passe à 92.kg\. »/.test(cou),
@@ -25072,8 +25072,8 @@ const SETS_IMPORTES = [
     // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid, 70 % au plus ; ses reps (vides) celles de la règle.
     ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : à froid, 70 % au plus de 60 kg → 40 kg × 3 (avant 94 : vide)',
       !!r1 && r1.charge === '40' && r1.reps === '3', nb112(r1));
-    ok('[S112] et sa phrase : « Chauffes calées sur 60 kg : 40 kg × 3. »',
-      esp112(une112 && une112.chauffes.phrase) === 'Chauffes calées sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
+    ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 3. »',
+      esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
     await plusSerie(1);
     await typer112(1, 3, ECHAUFFEMENT);
     const deux112 = await plan112('extension-s112');
@@ -32988,7 +32988,7 @@ const SETS_IMPORTES = [
       await page.evaluate((m) => { const e = window.THMoteur.testEssai(m, [{ charge: 107.5, reps: 1, reserve: 1 }, { charge: 112.5, reps: 1, reserve: 1 }, { charge: 117.5, reps: 1, reserve: 0 }],
         { famille: 'squat_barre' }); return e.etat === 'fini' && e.charge === null; }, 116.67), '');
 
-    // ESSAI 2 : raté (0 rep) → « Oui, manquée ». Le plan doit s'arrêter (I92) : « Un essai raté : on s’arrête là. »
+    // ESSAI 2 : raté (0 rep) → « Oui, manquée ». Le plan doit s'arrêter (I92) : « Pas encore : on s’arrête là. »
     await page.click('.proposition-test .pt-ajouter');
     await attendreQue(() => lireSt().then((p) => p.exos[SQ].lignes.filter((q) => q.base === 'test').length === 2), 15000, 'ajout2ST');
     const p5 = await lireSt();
@@ -33014,9 +33014,9 @@ const SETS_IMPORTES = [
     // D-ST1 CORRIGÉ : « Oui, manquée » ne retype plus un essai (`Seance.marquerManquee`) : il reste `test`, `faitsDeTest` le compte, le plan s'arrête (I92).
     ok('[ST] D-ST1 — l’essai 2 raté garde son type `test` en base (pas `echec`)',
       base.sets.some((x) => x.session_id === seanceCourante() && x.exercise_slug === SQ && x.charge_kg === charge2 && x.reps === 0 && x.type_serie === 'test'), nb(base.sets.filter((x) => x.session_id === seanceCourante()).map((x) => [x.type_serie, x.charge_kg, x.reps])));
-    ok('[ST] I92 — un essai raté (0 rep, « Oui, manquée ») arrête le test : « Un essai raté : on s’arrête là. », plus aucun essai ni bouton « Ajouter l’essai suivant »',
+    ok('[ST] I92 — un essai raté (0 rep, « Oui, manquée ») arrête le test : « Pas encore : on s’arrête là. », plus aucun essai ni bouton « Ajouter l’essai suivant »',
       !!p6.exos[SQ].t && p6.exos[SQ].t.arret === 'rate' && p6.exos[SQ].t.prochain === null && p6.exos[SQ].t.ajout === null &&
-        /Un essai raté : on s’arrête là\./.test(sp(dom6.tests[0] ? dom6.tests[0].texte : '')) && dom6.boutons.indexOf('Ajouter l’essai suivant') < 0,
+        /Pas encore : on s’arrête là\./.test(sp(dom6.tests[0] ? dom6.tests[0].texte : '')) && dom6.boutons.indexOf('Ajouter l’essai suivant') < 0,
       nb([p6.exos[SQ].t.arret, p6.exos[SQ].t.prochain, p6.exos[SQ].t.essais, dom6.boutons]));
 
     // ARRÊT : l'essai raté a DÉJÀ arrêté le test (I92, D-ST1 corrigé : « Arrêter le test » n'a plus de bouton, il n'y a plus rien à arrêter) : plus aucune charge proposée, le max mesuré
@@ -33029,7 +33029,7 @@ const SETS_IMPORTES = [
     const t7 = p7.exos[SQ].t, dom7 = await domSt();
     ok('[ST] I92 — DISCRIMINANT — après l’arrêt : plus aucun essai proposé, plus de bouton d’ajout ni d’arrêt, la phrase du coach « On s’arrête là »',
       t7.etat === 'arret' && t7.prochain === null && t7.ajout === null && t7.consigne === null && t7.arret === 'rate' &&
-        dom7.boutons.indexOf('Ajouter l’essai suivant') < 0 && dom7.boutons.indexOf('Arrêter le test') < 0 && /Un essai raté : on s’arrête là\./.test(sp(dom7.tests[0].texte)), nb([t7, dom7]));
+        dom7.boutons.indexOf('Ajouter l’essai suivant') < 0 && dom7.boutons.indexOf('Arrêter le test') < 0 && /Pas encore : on s’arrête là\./.test(sp(dom7.tests[0].texte)), nb([t7, dom7]));
     const m7 = mesuresEnBase()[SQ];
     ok('[ST] I93 — DISCRIMINANT — le max mesuré est rangé dans `cartes_semaine.test.mesures` : 107,5 kg (l’essai 1 réussi), jamais en dessous, d’une vraie mesure, avec le max d’avant (≈ 117 kg)',
       !!m7 && m7.valeur >= charge1 && m7.valeur === 107.5 && m7.charge === 107.5 && m7.reps === 1 && m7.vrai === true && Math.abs(m7.avant - 116.67) <= 1 && m7.arret === 'rate' &&

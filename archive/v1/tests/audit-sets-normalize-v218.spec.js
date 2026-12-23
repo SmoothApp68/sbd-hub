@@ -66,7 +66,7 @@ test('NORM-02 renderWpExercise ne crash plus avec exo.sets:number', async ({ pag
   expect(result.hasHtml).toBe(true);
 });
 
-test('LEA-03 Profil B (musculation freq=4 dur=45 recompo) → generateWeeklyPlan complet', async ({ page }) => {
+test('LEO-03 Profil B (musculation freq=4 dur=45 recompo) → generateWeeklyPlan complet', async ({ page }) => {
   await setDB(page, baseDb());
   const result = await page.evaluate(() => {
     var error = null;

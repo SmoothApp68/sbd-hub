@@ -6,10 +6,10 @@ const JETON = '0123456789abcdef0123456789abcdef';
 
 describe('Activité — les lignes', () => {
   const brut = [
-    { genre: 'demande', user_id: 'a', pseudo: 'alexis', quand: '2026-12-20T08:00:00Z', non_lu: true },
-    { genre: 'demande_lien', user_id: 'b', pseudo: 'lea', quand: '2026-12-20T07:00:00Z', non_lu: true },
-    { genre: 'commentaire', user_id: 'c', pseudo: 'jordan', session_id: 's1', titre: 'Haut A', texte: 'Belle séance', non_lu: false },
-    { genre: 'reaction', user_id: 'd', pseudo: 'melodie', session_id: 's1', titre: 'Haut A' },
+    { genre: 'demande', user_id: 'a', pseudo: 'alizee', quand: '2026-12-20T08:00:00Z', non_lu: true },
+    { genre: 'demande_lien', user_id: 'b', pseudo: 'leo', quand: '2026-12-20T07:00:00Z', non_lu: true },
+    { genre: 'commentaire', user_id: 'c', pseudo: 'joseph', session_id: 's1', titre: 'Haut A', texte: 'Belle séance', non_lu: false },
+    { genre: 'reaction', user_id: 'd', pseudo: 'melanie', session_id: 's1', titre: 'Haut A' },
     { genre: 'reponse', user_id: 'e', pseudo: 'zoe', session_id: 's1', texte: 'Merci' },
     { genre: 'abonne', user_id: 'f', pseudo: 'max' },
     { genre: 'inconnu', user_id: 'g', pseudo: 'x' },
@@ -17,7 +17,7 @@ describe('Activité — les lignes', () => {
   ];
   const r = Social.lignesDActivite(brut);
   test('un genre inconnu ou sans pseudo est écarté', () => {
-    expect(r.lignes.map(l => l.pseudo)).toEqual(['alexis', 'lea', 'jordan', 'melodie', 'zoe', 'max']);
+    expect(r.lignes.map(l => l.pseudo)).toEqual(['alizee', 'leo', 'joseph', 'melanie', 'zoe', 'max']);
   });
   test('seules les demandes portent Accepter/Refuser', () => {
     expect(r.lignes.map(l => l.demande)).toEqual([true, true, false, false, false, false]);
@@ -98,7 +98,7 @@ describe('Découvrir et choix de l’invité', () => {
   const fs = require('fs'), path = require('path');
   const lire = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
   test('la demande « mutuelle » se lit et porte Accepter/Refuser', () => {
-    const r = Social.lignesDActivite([{ genre: 'demande_lien_mutuel', user_id: 'b', pseudo: 'lea', non_lu: true }]);
+    const r = Social.lignesDActivite([{ genre: 'demande_lien_mutuel', user_id: 'b', pseudo: 'leo', non_lu: true }]);
     expect(r.lignes).toHaveLength(1);
     expect(r.lignes[0].demande).toBe(true);
     expect(r.lignes[0].phrase).toBe('s\u2019est inscrit avec ton lien, veut te suivre et que tu le suives');

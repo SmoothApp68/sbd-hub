@@ -3331,59 +3331,21 @@
       var avantL = rk._rates && memeCharge(rk._rates.charge, P) ? rk._rates.n : 0;
       return (ratesMemo = avantL + 1);
     }
-    // Ce que les DEUX PREMIÈRES séries tiennent : une dernière série qui tombe (9, 9, 7) est de la fatigue, pas une charge hors de la zone.
-    function niveauDesPremieres(se) { var s = seriesAuPalier(se).slice(0, 2); return s.length ? niveauValide(s) : null; }
     // LA CHARGE A-T-ELLE ÉTÉ MANQUÉE, ET DE COMBIEN ? (23/12/2026, décision d'Aurélien, pour tous les profils, une fois la charge trouvée : pendant la recherche, la consigne se tait et c'est le calage qui décide.)
     // Le compte se fait depuis le BAS de la zone (le plancher d'un gros cran quand la charge en sort).
     //   · autant de reps manquantes que `zone.loin` à la MEILLEURE série (2 en Lourd, 3 en Mix et en Hypertrophie, 4 en Séries longues) : la charge baisse dès la séance suivante ;
     //   · moins : la même charge ; sous la zone une deuxième fois de suite, sans rep gagnée, elle baisse. (Dans la zone, la double progression et l'escalier décident ; le débutant en Force : `deux_rates`.)
     // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
     function chargeManquee() {
-      if (L.sousConsigne !== true || !(P > 0) || elastique || testDeL !== null) return null;
-      var dessous = voisine(P, -1);
-      if (dessous === null || !(dessous > 0) || !(dessous < P)) return null;
-      var gros = grosCran(dessous, P, zone, isolation, corps);
-      var seuil = gros ? gros.plancher : zone.bas;
-      var tenu = niveauDesPremieres(L), fait = capableDe(A);
-      if (tenu === null || fait === null) return null;
-      // Dans la zone, la charge est la bonne : la demande y monte d'une rep par séance (double progression), la manquer n'en fait pas une charge trop lourde.
-      if (fait >= seuil) return null;
-      // Une cible FIXE au haut de la zone (la montée par séance du débutant en Force : 5 reps en 3-5) : sortir de la zone, c'est déjà loin d'elle.
-      if (seuil - fait >= (cibleFixe ? 1 : zone.loin)) return { cause: 'hors_zone', seances: 1, attendu: seuil, retour: cibleFixe ? hi : lo };
-      var avantL = ant.length > 1 ? ant[ant.length - 2] : null;
-      if (avantL === null || avantL.sousConsigne !== true || !(nombre(avantL.palier) > 0) || (!memeCharge(nombre(avantL.palier), P) && !(nombre(avantL.palier) > P))) return null;
-      var faitAvant = capableDe(seriesAuPalier(avantL)), tenuAvant = niveauDesPremieres(avantL);
-      return faitAvant !== null && faitAvant < seuil && fait <= faitAvant && tenu <= tenuAvant ? { cause: 'hors_zone', seances: 2, attendu: seuil, retour: lo } : null;
+      if (L.sousConsigne !== true || elastique || testDeL !== null) return null;
+      return jugerLaCharge(jugementDe(A, ant.length > 1 ? ant[ant.length - 2] : null));
     }
-    // Ce que la personne POUVAIT faire à cette charge : sa meilleure série, plus le surplus de réserve (une série arrêtée avec plus de réserve que la visée n'a pas manqué ses reps ; une réserve non notée ne
-    // compte pas). La même mesure pour une séance jugée seule et pour deux de suite.
-    function capableDe(series) {
-      var cible = reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille });
-      return (series || []).reduce(function (m, se) {
-        var r = nombre(se.reps), rv = Palier().reserveDeSerie(se);
-        if (r === null) return m;
-        var c = r + (rv !== null && rv !== undefined && rv > cible ? rv - cible : 0);
-        return m === null || c > m ? c : m;
-      }, null);
+    // Les entrées du jugement (`jugerLaCharge`, `chargeDuRetourDe`), les mêmes que la réaction en séance lit (`contexteReaction`).
+    function jugementDe(series, avantL) {
+      return { charge: P, series: series, avantL: avantL, zone: zone, isolation: isolation, corps: corps, cibleFixe: cibleFixe, voisine: voisine, auPlusLeger: auPlusLeger, equipement: equipement,
+        reserveCible: reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille }), tenues: ant.slice(0, -1), avant: avant };
     }
-    // La charge d'où l'on repart : au moins le recul d'un raté (`RECUL_PART`, au cran), et là où le bas de la zone est faisable avec la réserve affichée (`estimationAuBasDeZone`) ; une charge plus
-    // légère déjà tenue dans la zone et au-dessus de cette estimation est vraie : elle l'emporte. Un lest recule au cran, sans estimation (la charge n'est pas la masse levée).
-    function chargeDuRetour(retour) {
-      var recul = cranSousProcheDe(voisine, P, P * RECUL_PART);
-      if (equipement === EQUIPEMENT_LEST) return recul;
-      var est = estimationAuBasDeZone({ palier: P, niveau: niveauDesPremieres(L), reserve: reserveLaPlusBasse(), bas: retour,
-        reserveCible: reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille }), cran: function (c, sens) { return voisine(c, sens); }, auPlusLeger: auPlusLeger }).estimee;
-      // Au cran le PLUS PROCHE : la réserve affichée est déjà dans l'estimation, un cran de moins « par prudence » la compterait deux fois (19 kg × 5 aux haltères : 17, pas 15).
-      est = est > 0 ? cranSousProcheDe(voisine, P, est) : null;
-      if (est === null || !(est > 0) || !(est < recul)) return recul;
-      var t0 = instant(avant), tenue = null;
-      ant.slice(0, -1).forEach(function (se) {
-        var c = nombre(se.palier), nv = niveauDesPremieres(se);
-        if (c === null || nv === null || nv < retour || c <= est || c > recul || joursCivilsEntre(instant(se.debut), t0) > REPORT_FENETRE_JOURS) return;
-        if (tenue === null || c > tenue) tenue = c;
-      });
-      return tenue !== null ? tenue : est;
-    }
+    function chargeDuRetour(retour) { return chargeDuRetourDe(jugementDe(A, null), retour); }
     // 169 — la séance d'AVANT (du même couple, hors séances allégées : elles sont neutres) finissait-elle déjà au haut de la
     // zone, à la même charge, avec une réserve notée sous la visée ? C'est la « première fois » de la garde. Une capacité tenue y compte aussi
     // (CONTRA-726 B1) : la séance a touché le haut sans marge, c'est le fait que la sortie lit ; faire plus ne retient jamais plus.
@@ -4131,6 +4093,12 @@
     if (d > 0) return nombre(marche.haut) !== null && d < marche.haut;
     return nombre(marche.bas) !== null && -d < marche.bas;
   }
+  // La charge `kg` est-elle manquée, d'après les séries déjà faites ? Le jugement de la fois d'après (`contexte.jugement`) ; `false` sans contexte, et pour le débutant (la réaction au raté se tait chez lui).
+  function chargeManqueeEnSeance(contexte, faites, kg) {
+    if (debutantEnCours || !contexte || typeof contexte.jugement !== 'function') return false;
+    var memes = (faites || []).filter(function (q) { return q && memeCharge(nombre(q.charge_kg), kg); });
+    return memes.length > 0 && contexte.jugement(memes, false, (faites || []).some(function (q) { return q && nombre(q.charge_kg) > kg && !memeCharge(nombre(q.charge_kg), kg); })).manquee !== null;
+  }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
     var plan = Array.isArray(planInitial)
@@ -4514,7 +4482,8 @@
       var ck = nombre(sk.charge_kg), rk = nombre(sk.reps);
       var x = plan[k + 1];
       var vk = rk === null ? null : rk - 1;
-      if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null &&
+      // 23/12/2026 (I322) — la charge est MANQUÉE (la fois d'après repartira plus bas) : cette phrase la garderait. Le coach ne dit pas les deux ; la réaction au raté parle (« On passe à X kg »).
+      if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null && !chargeManqueeEnSeance(contexte, liste, ck) &&
           memeCharge(nombre(x.charge), ck) && vk !== null && vk >= 1 &&
           nombre(x.vise) !== null && nombre(x.vise) > vk) {
         plan[k + 1] = Object.assign({}, x, { vise: vk, source: 'a_fond',
@@ -4623,7 +4592,7 @@
   // vigueur, le cran et la seconde charge sont des charges qu'elle fait ; sans
   // rien au-delà de la charge proposée, `salleMax` : la réaction se tait (aucune
   // charge introuvable, aucun « cran au-dessus » sans chiffre).
-  function contexteReaction(seances, avant, consigne, equipement, programme, salleDeclaree) {
+  function contexteReaction(seances, avant, consigne, equipement, programme, salleDeclaree, options) {
     var r = contexteReactionBrut(seances, avant, consigne, equipement, programme, salleDeclaree);
     // PR 4b (R-A, MOTEUR §9.42 bis) — `descenteDe(charge)` : la descente `D` de la règle B sur la grille de CET exercice, pour la réaction en séance (Z1).
     // Non énumérable (le contexte reste une donnée : aucune clé de plus pour qui le compare ou le sérialise) ; absent, la réaction se tait sur la proposition.
@@ -4641,6 +4610,18 @@
       if (vues === null) vues = (seances || []).map(vueDeSeance);
       var g = grilleDeDescente(vues, avant, equipement, salleDeclaree, P, Ch);
       return descenteEnSeance({ charge: Ch, visee: c.visee, reussies: c.reussies, voisine: g.voisine, plancher: g.plancher });
+    } });
+    // 23/12/2026 — `jugement(series, recul, plusLourd)` (`plusLourd` : une série plus lourde a été tentée aujourd'hui) : le jugement de la charge que la fois d'après portera sur ces séries (`jugerLaCharge`, `chargeDuRetourDe`), avec les crans de cet exercice. Un recul se juge seul.
+    var opt = options || {}, zoneJ = zoneParCle(consigne && consigne.zone), ant = null, protegeeJ = protegeeEnCours || opt.protegee === true, familleJ = familleDuCalcul(opt);
+    Object.defineProperty(r, 'jugement', { enumerable: false, value: function (series, recul, plusLourd) {
+      if (vues === null) vues = (seances || []).map(vueDeSeance);
+      if (ant === null) ant = anterieures(vues, avant).filter(function (se) { return Modele().vote(se, 'palier'); });   // les mêmes séances que la consigne (`consigneSansPlafond`), marques comprises
+      return verdictEnSeance({ charge: nombre(series.length ? series[series.length - 1].charge_kg : null), series: series, avantL: recul || !ant.length ? null : ant[ant.length - 1], zone: zoneJ,
+        isolation: opt.isolation === true, corps: corps, cibleFixe: false, equipement: equipement, avant: avant, tenues: recul ? [] : ant,
+        horsJugement: plusLourd === true || salleDElastiques(salleDeclaree),
+        reserveCible: zoneJ === null ? null : reserveAffichee({ zone: zoneJ.cle, role: 'ligne', reglage: opt.reglage || 'normal', protegee: protegeeJ, famille: familleJ }),
+        voisine: function (c, sens) { return voisineSalleComprise(vues, avant, c, equipement, sens, salleDeclaree || null); },
+        auPlusLeger: function (c) { return rienDePlusLeger(c, equipement, salleDeclaree || null); } });
     } });
     return r;
   }
@@ -4677,6 +4658,68 @@
         corps: corpsDuCalcul(null), sauts: sautsDeMontee(ant), charges: charges,
         programme: programme === undefined ? null : programme })
     };
+  }
+
+  // ══ UN SEUL JUGEMENT D'UNE CHARGE (23/12/2026) — lu par la consigne de la fois d'après (`chargeManquee`, dans `consigneSansPlafond`) ET par la réaction en séance (`reactionDeSerie`, par
+  // `contexte.jugement`). Avant, la réaction visait `bas + 2` reps à elle : « on passe à 25 kg » sous 32,5 kg × 6, puis « la prochaine fois : 32,5 kg ».
+  //   o = { charge, series (celles faites à cette charge), avantL (la séance d'avant, ou null), zone, isolation, corps, cibleFixe, voisine(charge, sens), auPlusLeger, equipement, reserveCible, tenues, avant }
+  // Ce que les DEUX PREMIÈRES séries tiennent : une dernière série qui tombe (9, 9, 7) est de la fatigue, pas une charge hors de la zone.
+  function niveauDesPremieres(series) { var s = (series || []).slice(0, 2); return s.length ? niveauValide(s) : null; }
+  // Ce que la personne POUVAIT faire à cette charge : sa meilleure série, plus le surplus de réserve (une série arrêtée avec plus de réserve que la visée n'a pas manqué ses reps ; une réserve non notée ne
+  // compte pas). La même mesure pour une séance jugée seule et pour deux de suite.
+  function capableDe(series, reserveCible) {
+    return (series || []).reduce(function (m, se) {
+      var r = nombre(se.reps), rv = Palier().reserveDeSerie(se);
+      if (r === null) return m;
+      var c = r + (rv !== null && rv !== undefined && rv > reserveCible ? rv - reserveCible : 0);
+      return m === null || c > m ? c : m;
+    }, null);
+  }
+  // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
+  function jugerLaCharge(o) {
+    var P = o.charge, zone = o.zone;
+    if (!zone || !(P > 0)) return null;
+    var dessous = o.voisine(P, -1);
+    if (dessous === null || !(dessous > 0) || !(dessous < P)) return null;
+    var gros = grosCran(dessous, P, zone, o.isolation, o.corps);
+    var seuil = gros ? gros.plancher : zone.bas;
+    var tenu = niveauDesPremieres(o.series), fait = capableDe(o.series, o.reserveCible);
+    if (tenu === null || fait === null) return null;
+    // Dans la zone, la charge est la bonne : la demande y monte d'une rep par séance (double progression), la manquer n'en fait pas une charge trop lourde.
+    if (fait >= seuil) return null;
+    // Une cible FIXE au haut de la zone (la montée par séance du débutant en Force : 5 reps en 3-5) : sortir de la zone, c'est déjà loin d'elle.
+    if (seuil - fait >= (o.cibleFixe ? 1 : zone.loin)) return { cause: 'hors_zone', seances: 1, attendu: seuil, retour: o.cibleFixe ? zone.haut : zone.bas };
+    var a = o.avantL;
+    if (!a || a.sousConsigne !== true || !(nombre(a.palier) > 0) || (!memeCharge(nombre(a.palier), P) && !(nombre(a.palier) > P))) return null;
+    var faitAvant = capableDe(seriesAuPalier(a), o.reserveCible), tenuAvant = niveauDesPremieres(seriesAuPalier(a));
+    return faitAvant !== null && faitAvant < seuil && fait <= faitAvant && tenu <= tenuAvant ? { cause: 'hors_zone', seances: 2, attendu: seuil, retour: zone.bas } : null;
+  }
+  // La charge d'où l'on repart : au moins le recul d'un raté (`RECUL_PART`, au cran), et là où le bas de la zone est faisable avec la réserve affichée (`estimationAuBasDeZone`) ; une charge plus
+  // légère déjà tenue dans la zone et au-dessus de cette estimation est vraie : elle l'emporte. Un lest recule au cran, sans estimation (la charge n'est pas la masse levée).
+  function chargeDuRetourDe(o, retour) {
+    var P = o.charge, recul = cranSousProcheDe(o.voisine, P, P * RECUL_PART);
+    if (o.equipement === EQUIPEMENT_LEST) return recul;
+    var notees = (o.series || []).map(function (se) { return Palier().reserveDeSerie(se); }).filter(function (r) { return r !== null && r !== undefined; });
+    var est = estimationAuBasDeZone({ palier: P, niveau: niveauDesPremieres(o.series), reserve: notees.length ? Math.min.apply(null, notees) : null, bas: retour,
+      reserveCible: o.reserveCible, cran: o.voisine, auPlusLeger: o.auPlusLeger }).estimee;
+    // Au cran le PLUS PROCHE : la réserve affichée est déjà dans l'estimation, un cran de moins « par prudence » la compterait deux fois (19 kg × 5 aux haltères : 17, pas 15).
+    est = est > 0 ? cranSousProcheDe(o.voisine, P, est) : null;
+    if (est === null || !(est > 0) || !(est < recul)) return recul;
+    var t0 = instant(o.avant), tenue = null;
+    (o.tenues || []).forEach(function (se) {
+      var c = nombre(se.palier), nv = niveauDesPremieres(seriesAuPalier(se));
+      if (c === null || nv === null || nv < retour || c <= est || c > recul || joursCivilsEntre(instant(se.debut), t0) > REPORT_FENETRE_JOURS) return;
+      if (tenue === null || c > tenue) tenue = c;
+    });
+    return tenue !== null ? tenue : est;
+  }
+
+  // Le même jugement, prêt pour la réaction : `{ manquee, vers, voisine }` (`vers` : la charge du retour, ou `null` quand la charge reste la bonne ; `fin(retour)` : la même
+  // estimation sur la seule dernière série, la fatigue du moment, pour finir la séance).
+  function verdictEnSeance(o) {
+    var m = o.horsJugement === true ? null : jugerLaCharge(o);   // un élastique, une séance où une charge plus lourde a été tentée : la fois d'après ne juge pas la charge non plus
+    return { manquee: m, vers: m === null ? null : chargeDuRetourDe(o, m.retour), voisine: o.voisine,
+      fin: function (retour) { return chargeDuRetourDe(Object.assign({}, o, { series: (o.series || []).slice(-1), tenues: [] }), retour); } };
   }
 
   // §9.11 (49-R2, delta 49-4) — LA RÉVISION DE CHAQUE LIGNE, lue sur le plan
@@ -6066,6 +6109,9 @@
     if (v.verbe === VERBES.GARDE_CIBLE) return tuRestes(c, nat) + cause;
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c, nat) + cause;
     if (v.verbe === VERBES.GARDE_CHARGE) return 'je garde ' + enKg(c.ligne.charge, cite(nat, { role: 'ligne' }));
+    // 23/12/2026 (I322) — la charge baisse : la fin de l'exercice dit pourquoi, la même cause que l'en-tête de la fois d'après (« je baisse à 75 kg × 9, après une séance sous tes 9-12 »).
+    var recul = causeDuRecul(c, v);
+    if (recul !== null) return 'je baisse à ' + ligneDeLaConsigne(c, nat) + ', après ' + (reculDeLaConsigne(c).seances > 1 ? '' : 'une séance ') + recul;
     return null;
   }
 
@@ -6239,6 +6285,7 @@
     }
     if (cApres.etat === 'retest_un_cran') return prochaine() + ' On reteste d\'un seul cran.';
 
+    if (reculDeLaConsigne(cApres) !== null) return laLigneVraie();
     if (cApres.etat === 'progression') {
       var nivAvant = nombre(cAvant.niveau);
       // Rien de gagné : la cible ne bouge pas. ⚠️ « MÊME CIBLE » EST RETIRÉ (PR 5a, A1) : il comparait cible à cible alors que « une rep de plus » compare
@@ -13280,7 +13327,7 @@
              // sur la consigne brute, n'était lue par personne.
              // §9.14 (49-R2) — le contexte de la réaction, UNE FOIS par séance
              // et par exercice, sur les séances antérieures (§9.12).
-             contexte: contexteReaction(seances, avant, consigne, o.equipement, null, salle),
+             contexte: contexteReaction(seances, avant, consigne, o.equipement, null, salle, o),
              // §10 bis (108) — la salle en vigueur pour cet exercice, figée avec la
              // consigne : le plan vérifie qu'aucune charge proposée n'en sort (I46).
              salle: salle,
@@ -15957,20 +16004,28 @@
     var echecsAvant = nombre(c.echecsAvant) || 0;
     if (baisse && !corps && (lettre === 'L' || lettre === 'D') && echecsAvant === 0 && c.superset !== true && reposCourtDe(c)) baisse = false;
     if (baisse && !corps) {
-      var marge = reserve === null ? 0 : reserve;
-      var max = maxDuJour(charge, faites, marge);
-      // L (l'échec, DANS la zone, `zoneLue.sousZone` faux) : on rend la réserve qui manquait aux reps déjà faites — le cran du matériel juste sous la charge qui laisse `garde` en réserve à `faites` reps
-      // (130 × 4 à 0 en réserve → 125, pas 120). Sous la zone (D, ou L sous le bas) : on revient dans la zone — la charge qui donne `bas + 2` reps en gardant `garde`, comme avant.
-      var pct = max === null ? null : pctDuMax(lettre === 'L' && !zoneLue.sousZone ? faites : bas + 2, garde);
-      var brut = max !== null && pct !== null ? max * pct / 100 : charge;
-      kgBaisse = rateSousLeCran(Math.min(brut, charge), pas);
+      // 23/12/2026 — UN SEUL JUGEMENT (`verdictEnSeance`, celui de la fois d'après) :
+      //   · la charge est manquée (I321) : la charge d'où l'on repartira la fois d'après, dès maintenant, au bas de la zone ;
+      //   · la charge reste la bonne : on ne rend que la réserve qui manquait aux reps faites, au cran (130 × 4 à 0 en réserve → 125, pas 120), « On finit à X kg » ; la fois d'après repart de la charge.
+      var verdict = verdictDeLaReaction(c, pas);
+      var max = maxDuJour(charge, faites, reserve === null ? 0 : reserve);
+      if (verdict.manquee !== null) {
+        kgBaisse = verdict.vers;
+        fourchette = rateFourchette(verdict.manquee.retour, verdict.manquee.retour + 2);
+      } else {
+        // Sous la zone, on finit AU BAS DE LA ZONE, par la même estimation que la charge du retour (`verdict.fin`) ; dans la zone, aux reps déjà faites avec la réserve de la ligne, au cran le plus proche.
+        var pct = max === null ? null : pctDuMax(faites, garde);
+        kgBaisse = faites < bas ? verdict.fin(bas) : cranSousProcheDe(verdict.voisine, charge, max !== null && pct !== null ? max * pct / 100 : charge);
+        if (kgBaisse !== null && !(kgBaisse > 0 && kgBaisse < charge)) kgBaisse = null;
+        fourchette = kgBaisse === null ? null : fourchetteDeFin(charge, faites, reserve, kgBaisse, garde, bas, nombre(c.haut));
+        sortie.pourFinir = true;
+      }
       if (kgBaisse === null) baisse = false;                     // rien de plus léger au pas du matériel : on garde
     }
     var zeroCorps = corps && faites === 0;
     if (zeroCorps) fourchette = null;                            // I236 : « 0 au lieu de 8. », ni fourchette ni « garde » sur une série à 0 rep
-    else if (baisse) fourchette = rateFourchette(bas, bas + 2);
-    else if (lettre === 'E') fourchette = rateFourchette(faites - 1, faites);
-    else fourchette = rateFourchette(faites - 1, Math.min(vise, faites + 1));
+    else if (!baisse && lettre === 'E') fourchette = rateFourchette(faites - 1, faites);
+    else if (!baisse) fourchette = rateFourchette(faites - 1, Math.min(vise, faites + 1));   // une baisse a posé la sienne avec sa charge
     var leviers = [];
     var tient = !baisse && !corps;
     if (tient && (lettre === 'A' || lettre === 'C' || lettre === 'D' || lettre === 'L') && c.peuDeTemps !== true) leviers.push('repos');
@@ -15998,6 +16053,22 @@
       approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0,
       autreSalle: c.autreSalle === true
     });
+  }
+  // Le verdict sur la charge de cette série : celui du plan (`c.verdict()`, les crans et l'historique de l'exercice). Sans plan, la même fonction sur la grille du matériel.
+  function verdictDeLaReaction(c, pas) {
+    var duPlan = typeof c.verdict === 'function' ? c.verdict() : null;
+    if (duPlan) return duPlan;
+    var P = nombre(c.charge), zone = ZONES.filter(function (z) { return z.bas === nombre(c.bas); })[0] || null;
+    var serie = { charge_kg: P, reps: nombre(c.reps), ressenti: nombre(c.reserve) === null ? null : 'reste_' + Math.min(3, Math.round(nombre(c.reserve))), type_serie: 'travail' };
+    return verdictEnSeance({ charge: P, series: [serie], avantL: null, zone: zone, isolation: c.isolation === true, corps: 0, cibleFixe: false, equipement: c.materiel || null, avant: null, tenues: [],
+      reserveCible: rateGardeDeBase(c, false), auPlusLeger: null,
+      voisine: function (kg, sens) { return sens < 0 ? rateSousLeCran(kg, pas) : auCentieme(Math.floor(kg / pas + 1e-9) * pas + pas); } });
+  }
+  // Les reps des séries qui finissent plus léger : ce que la série faite prévoit à cette charge en gardant la réserve (Epley, qui vaut à tous les nombres de reps), à une près, jamais hors de la zone.
+  function fourchetteDeFin(charge, faites, reserve, kg, garde, bas, haut) {
+    var prevues = Math.round(REPORT_EPLEY * (unRMEpley(charge, faites + (reserve === null ? 0 : reserve)) / kg - 1) - garde);
+    var h = haut === null ? bas + 2 : haut, centre = Math.max(bas + 1, Math.min(h - 1, prevues));
+    return rateFourchette(centre - 1, centre + 1);
   }
   // Le repos réel est « court » : la définition unique, `reposCourt` (Q39).
   function reposCourtDe(c) { return reposCourt(c.reposReel, c.reposCible, c.grand === true); }
@@ -16136,7 +16207,7 @@
       return z0;
     }
     var s = d.cas === 'M' ? 'Pile sur la cible, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
-    s += d.charge.action === 'baisse' ? ' On passe à ' + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
+    s += d.charge.action === 'baisse' ? (d.pourFinir === true ? ' On finit à ' : ' On passe à ') + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
     s += rateClauseGarde(d.garde) + ', ' + rateEntre(d.fourchette) + '.';
     if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;

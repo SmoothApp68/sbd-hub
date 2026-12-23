@@ -39,9 +39,9 @@ const recharger = (file) => JSON.parse(JSON.stringify(file));   // la file relue
 function decor() {
   const base = { profiles: [{ id: 'u-moi', username: 'moi', compte_prive: true }], sessions: [], sets: [], records: [] };
   const f = FauxSocial.creer(base, { moi: 'u-moi' });
-  ['lea', 'jordan', 'alexis'].forEach((p) => f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: true, jeu_niveau: 3 }));
+  ['leo', 'joseph', 'alizee'].forEach((p) => f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: true, jeu_niveau: 3 }));
   f.etat.profils.push({ id: 'u-public', username: 'public', compte_prive: false, jeu_actif: true, jeu_niveau: 2 });
-  f.etat.sessions.push({ id: 's-lea', user_id: 'u-lea', titre: 'Bas', debut: new Date().toISOString(), statut: 'terminee', visibilite: 'mutuels' });
+  f.etat.sessions.push({ id: 's-leo', user_id: 'u-leo', titre: 'Bas', debut: new Date().toISOString(), statut: 'terminee', visibilite: 'mutuels' });
   return f;
 }
 
@@ -98,12 +98,12 @@ async function vidanger(file, executer, options) {
 describe('107 — la file : dans l’ordre, sur disque ; un geste qui annule le précédent n’envoie que l’état final', () => {
   test('DISCRIMINANT — s’abonner, réagir, se désabonner, rechargée, se réabonner : l’état final seul, en fin de file, derrière ce qui a été fait entre-temps', () => {
     let file = [];
-    file = poser(file, { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' });
-    file = poser(file, { geste: G.REAGIR, session: 's-1', pseudo: 'jordan' });
-    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-lea', pseudo: 'lea' });
+    file = poser(file, { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' });
+    file = poser(file, { geste: G.REAGIR, session: 's-1', pseudo: 'joseph' });
+    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-leo', pseudo: 'leo' });
     expect(Attente.ordonnee(file).map((e) => e.donnees.geste)).toEqual(['reagir', 'retirer_abonnement']);
     file = recharger(file);
-    file = poser(file, { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' });
+    file = poser(file, { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' });
     expect(Attente.ordonnee(file).map((e) => e.donnees.geste)).toEqual(['reagir', 'sabonner']);
     expect(Attente.resume(file).libelle).toBe('2 à envoyer');
   });
@@ -111,24 +111,24 @@ describe('107 — la file : dans l’ordre, sur disque ; un geste qui annule le 
   test('la clé d’un geste : la même pour deux gestes sur le même état ; un geste qui n’est pas un état a son entrée', () => {
     const c = (d) => Social.cleDuGeste(Object.assign({ moi: 'u-moi' }, d));
     // Depuis la recherche (le pseudo seul) puis depuis le profil (l'identifiant aussi) : le même état.
-    expect(c({ geste: G.SABONNER, pseudo: 'lea' })).toBe(c({ geste: G.RETIRER_ABONNEMENT, autre: 'u-lea', pseudo: 'lea' }));
-    expect(c({ geste: G.ACCEPTER, autre: 'u-lea', pseudo: 'lea' })).toBe(c({ geste: G.RETIRER_ABONNE, autre: 'u-lea', pseudo: 'lea' }));
-    expect(c({ geste: G.ACCEPTER, autre: 'u-lea', pseudo: 'lea' })).not.toBe(c({ geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' }));
+    expect(c({ geste: G.SABONNER, pseudo: 'leo' })).toBe(c({ geste: G.RETIRER_ABONNEMENT, autre: 'u-leo', pseudo: 'leo' }));
+    expect(c({ geste: G.ACCEPTER, autre: 'u-leo', pseudo: 'leo' })).toBe(c({ geste: G.RETIRER_ABONNE, autre: 'u-leo', pseudo: 'leo' }));
+    expect(c({ geste: G.ACCEPTER, autre: 'u-leo', pseudo: 'leo' })).not.toBe(c({ geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' }));
     expect(c({ geste: G.REAGIR, session: 's-1' })).toBe(c({ geste: G.RETIRER_REACTION, session: 's-1' }));
     expect(c({ geste: G.REAGIR, session: 's-1' })).not.toBe(c({ geste: G.REAGIR, session: 's-2' }));
     expect(c({ geste: G.GUILDE, fn: 'guilde_choisir_rang', args: { p_rang: 'Terreur' } }))
       .toBe(c({ geste: G.GUILDE, fn: 'guilde_choisir_rang', args: { p_rang: 'Novice' } }));
     // Bloquer efface les liens : bloquer puis débloquer n'est pas « rien », les deux partent.
-    expect(c({ geste: G.BLOQUER, autre: 'u-lea', pseudo: 'lea' })).toBeNull();
-    expect(c({ geste: G.DEBLOQUER, autre: 'u-lea', pseudo: 'lea' })).toBeNull();
+    expect(c({ geste: G.BLOQUER, autre: 'u-leo', pseudo: 'leo' })).toBeNull();
+    expect(c({ geste: G.DEBLOQUER, autre: 'u-leo', pseudo: 'leo' })).toBeNull();
     ['guilde_creer', 'guilde_inviter', 'guilde_repondre', 'guilde_quitter', 'guilde_retirer_membre', 'guilde_transmettre']
       .forEach((fn) => expect(c({ geste: G.GUILDE, fn, args: {} })).toBeNull());
     // Le compte qui fait le geste fait partie de la clé.
-    expect(c({ geste: G.SABONNER, pseudo: 'lea' })).not.toBe(Social.cleDuGeste({ moi: 'u-autre', geste: G.SABONNER, pseudo: 'lea' }));
+    expect(c({ geste: G.SABONNER, pseudo: 'leo' })).not.toBe(Social.cleDuGeste({ moi: 'u-autre', geste: G.SABONNER, pseudo: 'leo' }));
   });
 
   test('un geste incomplet ne se pose pas (`gesteValide`)', () => {
-    expect(Social.gesteValide({ moi: 'u-moi', geste: G.SABONNER, pseudo: 'lea' })).toBe(true);
+    expect(Social.gesteValide({ moi: 'u-moi', geste: G.SABONNER, pseudo: 'leo' })).toBe(true);
     expect(Social.gesteValide({ moi: 'u-moi', geste: G.BLOQUER })).toBe(false);
     expect(Social.gesteValide({ moi: 'u-moi', geste: G.REAGIR })).toBe(false);
     expect(Social.gesteValide({ geste: G.ACCEPTER, autre: 'x' })).toBe(false);
@@ -140,17 +140,17 @@ describe('107 — la file : dans l’ordre, sur disque ; un geste qui annule le 
 describe('107 — chaque geste fait hors ligne part au retour du réseau', () => {
   test('s’abonner, accepter, refuser, retirer un abonné, réagir, bloquer, débloquer : rien ne part hors ligne, tout part au retour', async () => {
     const f = decor();
-    // lea me demande, jordan aussi ; je suis alexis, il me suit ; je suis lea (acceptée) pour réagir à sa séance.
-    f.appeler('u-lea', 'POST', 'abonnements', { suiveur: 'u-lea', suivi: 'u-moi' });
-    f.appeler('u-jordan', 'POST', 'abonnements', { suiveur: 'u-jordan', suivi: 'u-moi' });
-    f.etat.abonnements.push({ suiveur: 'u-alexis', suivi: 'u-moi', statut: 'accepte' }, { suiveur: 'u-moi', suivi: 'u-lea', statut: 'accepte' });
+    // leo me demande, joseph aussi ; je suis alizee, il me suit ; je suis leo (acceptée) pour réagir à sa séance.
+    f.appeler('u-leo', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-moi' });
+    f.appeler('u-joseph', 'POST', 'abonnements', { suiveur: 'u-joseph', suivi: 'u-moi' });
+    f.etat.abonnements.push({ suiveur: 'u-alizee', suivi: 'u-moi', statut: 'accepte' }, { suiveur: 'u-moi', suivi: 'u-leo', statut: 'accepte' });
     const reseau = { ok: false, envois: [] };
     let file = [];
     file = poser(file, { geste: G.SABONNER, autre: 'u-public', pseudo: 'public', prive: false });
-    file = poser(file, { geste: G.ACCEPTER, autre: 'u-lea', pseudo: 'lea' });
-    file = poser(file, { geste: G.RETIRER_ABONNE, autre: 'u-jordan', pseudo: 'jordan', refuser: true });
-    file = poser(file, { geste: G.RETIRER_ABONNE, autre: 'u-alexis', pseudo: 'alexis' });
-    file = poser(file, { geste: G.REAGIR, session: 's-lea', pseudo: 'lea' });
+    file = poser(file, { geste: G.ACCEPTER, autre: 'u-leo', pseudo: 'leo' });
+    file = poser(file, { geste: G.RETIRER_ABONNE, autre: 'u-joseph', pseudo: 'joseph', refuser: true });
+    file = poser(file, { geste: G.RETIRER_ABONNE, autre: 'u-alizee', pseudo: 'alizee' });
+    file = poser(file, { geste: G.REAGIR, session: 's-leo', pseudo: 'leo' });
     const hors = await vidanger(file, executeur(f, reseau));
     expect(hors.file.length).toBe(5);
     expect(hors.issues.map((x) => x.suite)).toEqual(['arret']);
@@ -159,40 +159,40 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
     reseau.ok = true;
     const retour = await vidanger(recharger(hors.file), executeur(f, reseau));
     expect(retour.file).toEqual([]);
-    expect(reseau.envois).toEqual(['sabonner:u-public', 'accepter:u-lea', 'retirer_abonne:u-jordan', 'retirer_abonne:u-alexis', 'reagir']);
+    expect(reseau.envois).toEqual(['sabonner:u-public', 'accepter:u-leo', 'retirer_abonne:u-joseph', 'retirer_abonne:u-alizee', 'reagir']);
     const lien = (a, b) => f.etat.abonnements.filter((x) => x.suiveur === a && x.suivi === b)[0] || null;
     expect(lien('u-moi', 'u-public').statut).toBe('accepte');            // compte public : accepté d'office
-    expect(lien('u-lea', 'u-moi').statut).toBe('accepte');
-    expect(lien('u-jordan', 'u-moi')).toBeNull();
-    expect(lien('u-alexis', 'u-moi')).toBeNull();
-    expect(f.etat.reactions.map((r) => r.session_id)).toEqual(['s-lea']);
+    expect(lien('u-leo', 'u-moi').statut).toBe('accepte');
+    expect(lien('u-joseph', 'u-moi')).toBeNull();
+    expect(lien('u-alizee', 'u-moi')).toBeNull();
+    expect(f.etat.reactions.map((r) => r.session_id)).toEqual(['s-leo']);
 
     // Bloquer puis débloquer, hors ligne : le blocage efface les liens, le déblocage ne les rend pas.
     reseau.ok = false;
-    let file2 = poser([], { geste: G.BLOQUER, autre: 'u-lea', pseudo: 'lea' });
-    file2 = poser(file2, { geste: G.DEBLOQUER, autre: 'u-lea', pseudo: 'lea' });
+    let file2 = poser([], { geste: G.BLOQUER, autre: 'u-leo', pseudo: 'leo' });
+    file2 = poser(file2, { geste: G.DEBLOQUER, autre: 'u-leo', pseudo: 'leo' });
     file2 = (await vidanger(file2, executeur(f, reseau))).file;
     expect(f.etat.blocages.length).toBe(0);
     reseau.ok = true;
     expect((await vidanger(recharger(file2), executeur(f, reseau))).file).toEqual([]);
     expect(f.etat.journal.filter((j) => j.op === 'blocage' || j.op === 'deblocage').map((j) => j.op)).toEqual(['blocage', 'deblocage']);
-    expect(lien('u-moi', 'u-lea')).toBeNull();
+    expect(lien('u-moi', 'u-leo')).toBeNull();
     expect(f.etat.blocages).toEqual([]);
   });
 
   test('DISCRIMINANT — deux gestes contraires (s’abonner, puis se désabonner), un rechargement entre les deux : UN SEUL envoi, le retrait ; le serveur finit SANS abonnement', async () => {
     const f = decor();
     const reseau = { ok: false, envois: [] };
-    let file = poser([], { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea', prive: true });
+    let file = poser([], { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo', prive: true });
     file = (await vidanger(file, executeur(f, reseau))).file;   // tenté hors ligne : essais 1
     file = recharger(file);   // l'app rechargée, toujours hors ligne
-    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-lea', pseudo: 'lea' });
+    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-leo', pseudo: 'leo' });
     expect(file.map((e) => e.donnees.geste)).toEqual(['retirer_abonnement']);
     expect(file[0].essais).toBe(0);
     reseau.ok = true;
     const r = await vidanger(file, executeur(f, reseau));
     expect(r.file).toEqual([]);
-    expect(reseau.envois).toEqual(['retirer_abonnement:u-lea']);
+    expect(reseau.envois).toEqual(['retirer_abonnement:u-leo']);
     expect(f.etat.abonnements).toEqual([]);
     expect(f.etat.journal.filter((j) => j.op === 'abonnement').length).toBe(0);
   });
@@ -200,24 +200,24 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
   test('DISCRIMINANT — le premier geste EN VOL quand le second se pose : le succès du premier ne retire pas le second, qui part après', async () => {
     const f = decor();
     const reseau = { ok: true, envois: [] };
-    let file = poser([], { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' });
+    let file = poser([], { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' });
     const enVol = Attente.prochaine(file);
     await executeur(f, reseau)(enVol);                         // l'abonnement est parti…
-    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-lea', pseudo: 'lea' });   // …le retrait se pose pendant le vol
+    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-leo', pseudo: 'leo' });   // …le retrait se pose pendant le vol
     file = Attente.apresSucces(file, enVol);                   // la réponse revient
     expect(file.map((e) => e.donnees.geste)).toEqual(['retirer_abonnement']);
     await vidanger(file, executeur(f, reseau));
-    expect(reseau.envois).toEqual(['sabonner:u-lea', 'retirer_abonnement:u-lea']);
+    expect(reseau.envois).toEqual(['sabonner:u-leo', 'retirer_abonnement:u-leo']);
     expect(f.etat.abonnements).toEqual([]);
   });
 
   test('DISCRIMINANT — un même geste rejoué ne double rien : la réponse perdue, puis « déjà là » = fait (pas un refus)', async () => {
     const f = decor();
-    f.etat.abonnements.push({ suiveur: 'u-moi', suivi: 'u-lea', statut: 'accepte' });
+    f.etat.abonnements.push({ suiveur: 'u-moi', suivi: 'u-leo', statut: 'accepte' });
     const reseau = { ok: true, envois: [], perdreUneFois: true };
-    let file = poser([], { geste: G.SABONNER, autre: 'u-jordan', pseudo: 'jordan' });
-    file = poser(file, { geste: G.REAGIR, session: 's-lea', pseudo: 'lea' });
-    file = poser(file, { geste: G.BLOQUER, autre: 'u-alexis', pseudo: 'alexis' });
+    let file = poser([], { geste: G.SABONNER, autre: 'u-joseph', pseudo: 'joseph' });
+    file = poser(file, { geste: G.REAGIR, session: 's-leo', pseudo: 'leo' });
+    file = poser(file, { geste: G.BLOQUER, autre: 'u-alizee', pseudo: 'alizee' });
     // Chaque geste : écrit en base, la réponse perdue (la vidange s'arrête), puis rejoué à la vidange suivante.
     const issues = [];
     for (let i = 0; i < 4 && file.length; i++) {
@@ -226,7 +226,7 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
     }
     expect(file).toEqual([]);
     expect(issues).toEqual(['arret', 'faite:23505', 'arret', 'faite:23505', 'arret', 'faite:23505']);
-    expect(f.etat.abonnements.filter((x) => x.suiveur === 'u-moi' && x.suivi === 'u-jordan').length).toBe(1);
+    expect(f.etat.abonnements.filter((x) => x.suiveur === 'u-moi' && x.suivi === 'u-joseph').length).toBe(1);
     expect(f.etat.blocages.length).toBe(1);
     expect(f.etat.journal.filter((j) => j.op === 'reaction').length).toBe(1);
   });
@@ -234,17 +234,17 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
   test('DISCRIMINANT — refusé au retour (bloqué entre-temps) : l’entrée sort, une phrase, et le geste suivant part quand même', async () => {
     const f = decor();
     const reseau = { ok: false, envois: [] };
-    let file = poser([], { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' });
-    file = poser(file, { geste: G.SABONNER, autre: 'u-jordan', pseudo: 'jordan' });
+    let file = poser([], { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' });
+    file = poser(file, { geste: G.SABONNER, autre: 'u-joseph', pseudo: 'joseph' });
     file = (await vidanger(file, executeur(f, reseau))).file;
-    // Pendant ce temps, lea me bloque.
-    f.appeler('u-lea', 'POST', 'blocages', { bloqueur: 'u-lea', bloque: 'u-moi' });
+    // Pendant ce temps, leo me bloque.
+    f.appeler('u-leo', 'POST', 'blocages', { bloqueur: 'u-leo', bloque: 'u-moi' });
     reseau.ok = true;
     const r = await vidanger(file, executeur(f, reseau));
     expect(r.file).toEqual([]);
     expect(r.issues.map((x) => x.suite)).toEqual(['refusee', 'envoyee']);
-    expect(r.issues[0].phrase).toBe('« Suivre lea » n’a pas pu se faire.');
-    expect(f.etat.abonnements.map((x) => x.suivi)).toEqual(['u-jordan']);
+    expect(r.issues[0].phrase).toBe('« Suivre leo » n’a pas pu se faire.');
+    expect(f.etat.abonnements.map((x) => x.suivi)).toEqual(['u-joseph']);
     expect(Attente.deciderEtat({ code: 'a-jour', libelle: 'À jour' }, r.file).code).toBe('a-jour');
   });
 
@@ -263,40 +263,40 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
     expect(f.etat.membres[0].rang).toBe('Terreur');
     expect(f.etat.defis[0].type).toBe('records');
 
-    // jordan est invité dans la guilde d'alexis, pleine quand sa réponse arrive.
-    const g2 = f.rpc('u-alexis', 'guilde_creer', { p_nom: 'Pleine', p_couleur: '#b39ad1' });
-    f.etat.invitations.push({ guilde_id: g2, invite: 'u-jordan', invitant: 'u-alexis', cree_le: 0 });
+    // joseph est invité dans la guilde d'alizee, pleine quand sa réponse arrive.
+    const g2 = f.rpc('u-alizee', 'guilde_creer', { p_nom: 'Pleine', p_couleur: '#b39ad1' });
+    f.etat.invitations.push({ guilde_id: g2, invite: 'u-joseph', invitant: 'u-alizee', cree_le: 0 });
     for (let i = 0; i < 29; i++) f.etat.membres.push({ user_id: 'u-x' + i, guilde_id: g2, rang: 'Novice', entre_le: 100 + i });
     const rep = Attente.poser([], { table: Attente.SOCIAL, op: Attente.GESTE, id: 'r1',
-      donnees: guilde('guilde_repondre', { p_guilde: g2, p_rejoindre: true }, { moi: 'u-jordan', nom: 'Pleine' }) });
+      donnees: guilde('guilde_repondre', { p_guilde: g2, p_rejoindre: true }, { moi: 'u-joseph', nom: 'Pleine' }) });
     const r = await vidanger(rep, executeur(f, reseau));
     expect(r.issues.map((x) => x.suite)).toEqual(['refusee']);
     expect(r.issues[0].phrase).toBe('La guilde est complète : 30 membres.');
-    expect(f.guildeDe('u-jordan')).toBeNull();
+    expect(f.guildeDe('u-joseph')).toBeNull();
   });
 
   test('les autres gestes, hors ligne puis rechargés : retirer sa réaction, se désabonner, bloquer ; inviter, modifier, retirer un membre, ' +
     'transmettre, partir ; rejoindre et refuser une invitation — rien ne part hors ligne, tout part au retour, dans l’ordre', async () => {
     const f = decor();
     const ab = (a, b) => f.etat.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte' });
-    ['u-lea', 'u-jordan', 'u-alexis'].forEach((u) => { ab('u-moi', u); ab(u, 'u-moi'); });
-    f.appeler('u-moi', 'POST', 'reactions_seance', { session_id: 's-lea', user_id: 'u-moi' });
+    ['u-leo', 'u-joseph', 'u-alizee'].forEach((u) => { ab('u-moi', u); ab(u, 'u-moi'); });
+    f.appeler('u-moi', 'POST', 'reactions_seance', { session_id: 's-leo', user_id: 'u-moi' });
     const g = f.rpc('u-moi', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' });
-    ['u-jordan', 'u-alexis'].forEach((u) => { f.rpc('u-moi', 'guilde_inviter', { p_user: u }); f.rpc(u, 'guilde_repondre', { p_guilde: g, p_rejoindre: true }); });
+    ['u-joseph', 'u-alizee'].forEach((u) => { f.rpc('u-moi', 'guilde_inviter', { p_user: u }); f.rpc(u, 'guilde_repondre', { p_guilde: g, p_rejoindre: true }); });
     // Une invitation d'une autre guilde, pour moi, que je refuserai.
     const g2 = f.rpc('u-public', 'guilde_creer', { p_nom: 'Autre', p_couleur: '#b39ad1' });
     f.etat.invitations.push({ guilde_id: g2, invite: 'u-moi', invitant: 'u-public', cree_le: 0 });
     const guilde = (fn, args, extra) => Object.assign({ geste: G.GUILDE, fn, args }, extra || {});
     const reseau = { ok: false, envois: [] };
-    let file = poser([], { geste: G.RETIRER_REACTION, session: 's-lea', pseudo: 'lea' });
+    let file = poser([], { geste: G.RETIRER_REACTION, session: 's-leo', pseudo: 'leo' });
     file = poser(file, guilde('guilde_repondre', { p_guilde: g2, p_rejoindre: false }, { nom: 'Autre' }));
-    file = poser(file, guilde('guilde_inviter', { p_user: 'u-lea' }, { pseudo: 'lea' }));
+    file = poser(file, guilde('guilde_inviter', { p_user: 'u-leo' }, { pseudo: 'leo' }));
     file = poser(file, guilde('guilde_modifier', { p_nom: 'Les Fers II', p_couleur: '#8fb08a' }));
-    file = poser(file, guilde('guilde_retirer_membre', { p_user: 'u-alexis' }, { pseudo: 'alexis' }));
-    file = poser(file, guilde('guilde_transmettre', { p_user: 'u-jordan' }, { pseudo: 'jordan' }));
+    file = poser(file, guilde('guilde_retirer_membre', { p_user: 'u-alizee' }, { pseudo: 'alizee' }));
+    file = poser(file, guilde('guilde_transmettre', { p_user: 'u-joseph' }, { pseudo: 'joseph' }));
     file = poser(file, guilde('guilde_quitter', {}));
-    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-alexis', pseudo: 'alexis' });
-    file = poser(file, { geste: G.BLOQUER, autre: 'u-alexis', pseudo: 'alexis' });
+    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-alizee', pseudo: 'alizee' });
+    file = poser(file, { geste: G.BLOQUER, autre: 'u-alizee', pseudo: 'alizee' });
     file = recharger((await vidanger(file, executeur(f, reseau))).file);
     expect(file.length).toBe(9);
     expect(f.etat.reactions.length).toBe(1);
@@ -306,22 +306,22 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
     expect(r.file).toEqual([]);
     expect(r.issues.map((x) => x.suite)).toEqual(Array(9).fill('envoyee'));
     expect(reseau.envois).toEqual(['retirer_reaction', 'guilde:guilde_repondre', 'guilde:guilde_inviter', 'guilde:guilde_modifier',
-      'guilde:guilde_retirer_membre', 'guilde:guilde_transmettre', 'guilde:guilde_quitter', 'retirer_abonnement:u-alexis', 'bloquer:u-alexis']);
+      'guilde:guilde_retirer_membre', 'guilde:guilde_transmettre', 'guilde:guilde_quitter', 'retirer_abonnement:u-alizee', 'bloquer:u-alizee']);
     expect(f.etat.reactions).toEqual([]);
-    expect(f.etat.invitations.map((i) => i.invite + '@' + i.guilde_id)).toEqual(['u-lea@' + g]);
-    expect(f.etat.guildes.filter((x) => x.id === g)[0]).toEqual(expect.objectContaining({ nom: 'Les Fers II', admin: 'u-jordan' }));
+    expect(f.etat.invitations.map((i) => i.invite + '@' + i.guilde_id)).toEqual(['u-leo@' + g]);
+    expect(f.etat.guildes.filter((x) => x.id === g)[0]).toEqual(expect.objectContaining({ nom: 'Les Fers II', admin: 'u-joseph' }));
     expect(f.guildeDe('u-moi')).toBeNull();
-    expect(f.guildeDe('u-alexis')).toBeNull();
-    expect(f.etat.blocages).toEqual([expect.objectContaining({ bloqueur: 'u-moi', bloque: 'u-alexis' })]);
-    expect(f.etat.abonnements.some((x) => x.suiveur === 'u-alexis' || x.suivi === 'u-alexis')).toBe(false);
+    expect(f.guildeDe('u-alizee')).toBeNull();
+    expect(f.etat.blocages).toEqual([expect.objectContaining({ bloqueur: 'u-moi', bloque: 'u-alizee' })]);
+    expect(f.etat.abonnements.some((x) => x.suiveur === 'u-alizee' || x.suivi === 'u-alizee')).toBe(false);
 
-    // lea, de son côté, rejoint hors ligne (sa propre file), rechargée, puis le réseau.
-    let fileLea = Attente.poser([], { table: Attente.SOCIAL, op: Attente.GESTE, id: 'l1',
-      donnees: guilde('guilde_repondre', { p_guilde: g, p_rejoindre: true }, { moi: 'u-lea', nom: 'Les Fers II' }) });
-    fileLea = recharger((await vidanger(fileLea, executeur(f, { ok: false, envois: [] }))).file);
-    expect(f.guildeDe('u-lea')).toBeNull();
-    expect((await vidanger(fileLea, executeur(f, { ok: true, envois: [] }))).file).toEqual([]);
-    expect(f.guildeDe('u-lea')).toBe(g);
+    // leo, de son côté, rejoint hors ligne (sa propre file), rechargée, puis le réseau.
+    let fileLeo = Attente.poser([], { table: Attente.SOCIAL, op: Attente.GESTE, id: 'l1',
+      donnees: guilde('guilde_repondre', { p_guilde: g, p_rejoindre: true }, { moi: 'u-leo', nom: 'Les Fers II' }) });
+    fileLeo = recharger((await vidanger(fileLeo, executeur(f, { ok: false, envois: [] }))).file);
+    expect(f.guildeDe('u-leo')).toBeNull();
+    expect((await vidanger(fileLeo, executeur(f, { ok: true, envois: [] }))).file).toEqual([]);
+    expect(f.guildeDe('u-leo')).toBe(g);
   });
 
   test('DISCRIMINANT — créer la guilde, la réponse perdue : rejoué, « déjà dans une guilde » = fait ; un premier envoi qui dit la même chose = refus', async () => {
@@ -348,16 +348,16 @@ describe('121 (audit du 16/10, 05 #3) — un geste de guilde rejoué après une 
   const decorGuilde = () => {
     const f = decor();
     const ab = (a, b) => f.etat.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte' });
-    ab('u-moi', 'u-jordan'); ab('u-jordan', 'u-moi');
+    ab('u-moi', 'u-joseph'); ab('u-joseph', 'u-moi');
     f.comme('u-moi', () => f.rpc('u-moi', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' }));
     return f;
   };
-  test('⚠️ DISCRIMINANT — « Inviter jordan », l’app tuée, jordan rejoint, la file rejouée : fait, jamais « n’a pas pu se faire »', async () => {
+  test('⚠️ DISCRIMINANT — « Inviter joseph », l’app tuée, joseph rejoint, la file rejouée : fait, jamais « n’a pas pu se faire »', async () => {
     const f = decorGuilde(), g = f.guildeDe('u-moi');
-    let file = poser([], { geste: G.GUILDE, fn: 'guilde_inviter', args: { p_user: 'u-jordan' }, pseudo: 'jordan' });
+    let file = poser([], { geste: G.GUILDE, fn: 'guilde_inviter', args: { p_user: 'u-joseph' }, pseudo: 'joseph' });
     const premier = await vidanger(file, executeur(f, { ok: true, envois: [] }), { tuee: true });
-    expect(f.etat.invitations.some((i) => i.invite === 'u-jordan')).toBe(true);
-    f.rpc('u-jordan', 'guilde_repondre', { p_guilde: g, p_rejoindre: true });
+    expect(f.etat.invitations.some((i) => i.invite === 'u-joseph')).toBe(true);
+    f.rpc('u-joseph', 'guilde_repondre', { p_guilde: g, p_rejoindre: true });
     file = recharger(premier.file);
     expect(Attente.ordonnee(file)[0].parti).toBe(true);
     expect(Attente.ordonnee(file)[0].essais).toBe(0);
@@ -383,20 +383,20 @@ describe('121 (audit du 16/10, 05 #3) — un geste de guilde rejoué après une 
     expect(r2.issues.map((x) => x.suite)).toEqual(['refusee']);
   });
   test('la marque : posée sur l’entrée seulement, gardée au rechargement ; un geste neuf sur le même état repart sans elle', () => {
-    let file = poser([], { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' });
-    file = poser(file, { geste: G.REAGIR, session: 's-1', pseudo: 'jordan' });
+    let file = poser([], { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' });
+    file = poser(file, { geste: G.REAGIR, session: 's-1', pseudo: 'joseph' });
     const tete = Attente.ordonnee(file)[0];
     expect(Attente.dejaParti(tete)).toBe(false);
     file = recharger(Attente.marquerParti(file, tete.cle));
     expect(Attente.ordonnee(file).map((e) => Attente.dejaParti(e))).toEqual([true, false]);
-    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-lea', pseudo: 'lea' });
+    file = poser(file, { geste: G.RETIRER_ABONNEMENT, autre: 'u-leo', pseudo: 'leo' });
     expect(Attente.ordonnee(file).filter((e) => e.donnees.geste === G.RETIRER_ABONNEMENT).map((e) => Attente.dejaParti(e))).toEqual([false]);
     expect(Attente.dejaParti({ essais: 1 })).toBe(true);
   });
 });
 
 describe('107 — ce que devient un envoi qui échoue (`issueDuGeste`)', () => {
-  const d = (geste, extra) => Object.assign({ moi: 'u-moi', geste, autre: 'x', pseudo: 'lea' }, extra || {});
+  const d = (geste, extra) => Object.assign({ moi: 'u-moi', geste, autre: 'x', pseudo: 'leo' }, extra || {});
   test('le réseau, une connexion, un jeton expiré : on réessaie (la file s’arrête comme pour une séance)', () => {
     ['', '08006', '57014', 'PGRST301', 'PGRST002', '40001'].forEach((code) => {
       expect(Social.issueDuGeste(d(G.SABONNER), { code, message: 'x' }, false)).toBe('reessayer');
@@ -432,7 +432,7 @@ describe('107 — ce que devient un envoi qui échoue (`issueDuGeste`)', () => {
     expect(Social.issueDuGeste(tr, { code: '42501', message: 'guilde_pas_admin' }, true)).toBe('fait');
   });
   test('sans règle sociale (`apresEchec` sans `issueSociale`), un refus définitif sort, une coupure arrête', () => {
-    const file = poser([], { geste: G.SABONNER, autre: 'u-lea', pseudo: 'lea' });
+    const file = poser([], { geste: G.SABONNER, autre: 'u-leo', pseudo: 'leo' });
     const op = Attente.prochaine(file);
     expect(Attente.apresEchec(file, op, { code: '42501' }).suite).toBe('refusee');
     expect(Attente.apresEchec(file, op, { code: '' }).suite).toBe('arret');
@@ -442,27 +442,27 @@ describe('107 — ce que devient un envoi qui échoue (`issueDuGeste`)', () => {
 describe('107 — les phrases d’un refus : une phrase, un fait', () => {
   test('le geste dit ce qui n’a pas pu se faire ; la guilde parle avec ses mots', () => {
     const p = (x, e) => Social.phraseDuRefus(Object.assign({ moi: 'u-moi' }, x), e || { code: '42501' });
-    expect(p({ geste: G.SABONNER, pseudo: 'lea' })).toBe('« Suivre lea » n’a pas pu se faire.');
-    expect(p({ geste: G.ACCEPTER, pseudo: 'lea' })).toBe('« Accepter lea » n’a pas pu se faire.');
-    expect(p({ geste: G.RETIRER_ABONNE, pseudo: 'lea', refuser: true })).toBe('« Refuser lea » n’a pas pu se faire.');
-    expect(p({ geste: G.REAGIR, pseudo: 'lea', session: 's' })).toBe('« Réagir à la séance de lea » n’a pas pu se faire.');
+    expect(p({ geste: G.SABONNER, pseudo: 'leo' })).toBe('« Suivre leo » n’a pas pu se faire.');
+    expect(p({ geste: G.ACCEPTER, pseudo: 'leo' })).toBe('« Accepter leo » n’a pas pu se faire.');
+    expect(p({ geste: G.RETIRER_ABONNE, pseudo: 'leo', refuser: true })).toBe('« Refuser leo » n’a pas pu se faire.');
+    expect(p({ geste: G.REAGIR, pseudo: 'leo', session: 's' })).toBe('« Réagir à la séance de leo » n’a pas pu se faire.');
     expect(p({ geste: G.GUILDE, fn: 'guilde_creer', args: { p_nom: 'Les Fers' } }, { code: '23505', message: 'guildes_nom_cle_uniq' }))
       .toBe('Ce nom est déjà pris.');
     expect(p({ geste: G.GUILDE, fn: 'guilde_choisir_defi', args: {} }, { code: '23514', message: 'guilde_defi_fige' }))
       .toBe(Social.PHRASE_DEFI_FIGE);
-    expect(p({ geste: G.GUILDE, fn: 'guilde_inviter', pseudo: 'jordan', args: {} }, { code: 'P0001', message: 'autre' }))
-      .toBe('« Inviter jordan » n’a pas pu se faire.');
+    expect(p({ geste: G.GUILDE, fn: 'guilde_inviter', pseudo: 'joseph', args: {} }, { code: 'P0001', message: 'autre' }))
+      .toBe('« Inviter joseph » n’a pas pu se faire.');
   });
 
   test('DISCRIMINANT — « le compte est devenu privé » : un abonnement fait vers un compte PUBLIC, relu en demande, se dit ; ' +
     'vers un compte privé (l’écran disait déjà « Demande envoyée »), ou relu suivi, rien', () => {
     const ab = (pseudo, prive) => ({ moi: 'u-moi', geste: G.SABONNER, autre: 'u-' + pseudo, pseudo, prive });
-    const demande = [{ user_id: 'u-melodie', pseudo: 'melodie', lien: 'demande_envoyee' }];
-    expect(Social.phraseDevenuPrive([ab('melodie', false)], demande)).toBe('Le compte de melodie est devenu privé : ta demande attend son accord.');
+    const demande = [{ user_id: 'u-melanie', pseudo: 'melanie', lien: 'demande_envoyee' }];
+    expect(Social.phraseDevenuPrive([ab('melanie', false)], demande)).toBe('Le compte de melanie est devenu privé : ta demande attend son accord.');
     // Depuis la recherche, sans identifiant : par le pseudo.
-    expect(Social.phraseDevenuPrive([{ moi: 'u-moi', geste: G.SABONNER, pseudo: 'melodie', prive: false }], demande)).not.toBeNull();
-    expect(Social.phraseDevenuPrive([ab('melodie', true)], demande)).toBeNull();
-    expect(Social.phraseDevenuPrive([ab('melodie', false)], [{ user_id: 'u-melodie', pseudo: 'melodie', lien: 'abonnement' }])).toBeNull();
+    expect(Social.phraseDevenuPrive([{ moi: 'u-moi', geste: G.SABONNER, pseudo: 'melanie', prive: false }], demande)).not.toBeNull();
+    expect(Social.phraseDevenuPrive([ab('melanie', true)], demande)).toBeNull();
+    expect(Social.phraseDevenuPrive([ab('melanie', false)], [{ user_id: 'u-melanie', pseudo: 'melanie', lien: 'abonnement' }])).toBeNull();
     expect(Social.phraseDevenuPrive([], demande)).toBeNull();
   });
 });
@@ -470,49 +470,49 @@ describe('107 — les phrases d’un refus : une phrase, un fait', () => {
 describe('107 — l’écran : la lecture, plus les gestes qu’elle ne contient pas encore', () => {
   const g = (geste, extra) => Object.assign({ moi: 'u-moi', geste }, extra || {});
   const LIENS = [
-    { user_id: 'u-lea', pseudo: 'lea', niveau: 3, lien: 'demande_recue' },
-    { user_id: 'u-jordan', pseudo: 'jordan', niveau: 3, lien: 'abonnement' },
-    { user_id: 'u-jordan', pseudo: 'jordan', niveau: 3, lien: 'abonne' },
-    { user_id: 'u-alexis', pseudo: 'alexis', niveau: null, lien: 'bloque' }
+    { user_id: 'u-leo', pseudo: 'leo', niveau: 3, lien: 'demande_recue' },
+    { user_id: 'u-joseph', pseudo: 'joseph', niveau: 3, lien: 'abonnement' },
+    { user_id: 'u-joseph', pseudo: 'joseph', niveau: 3, lien: 'abonne' },
+    { user_id: 'u-alizee', pseudo: 'alizee', niveau: null, lien: 'bloque' }
   ];
   test('les liens : accepter, s’abonner (demande ou suivi selon le compte), retirer, bloquer, débloquer', () => {
     const r = Social.liensRanges(Social.liensAvecGestes(LIENS, [
-      g(G.ACCEPTER, { autre: 'u-lea', pseudo: 'lea' }),
-      g(G.SABONNER, { autre: 'u-lea', pseudo: 'lea', prive: true }),
+      g(G.ACCEPTER, { autre: 'u-leo', pseudo: 'leo' }),
+      g(G.SABONNER, { autre: 'u-leo', pseudo: 'leo', prive: true }),
       g(G.SABONNER, { autre: null, pseudo: 'public', prive: false }),
-      g(G.RETIRER_ABONNEMENT, { autre: 'u-jordan', pseudo: 'jordan' }),
-      g(G.DEBLOQUER, { autre: 'u-alexis', pseudo: 'alexis' }),
-      g(G.BLOQUER, { autre: 'u-jordan', pseudo: 'jordan' })
+      g(G.RETIRER_ABONNEMENT, { autre: 'u-joseph', pseudo: 'joseph' }),
+      g(G.DEBLOQUER, { autre: 'u-alizee', pseudo: 'alizee' }),
+      g(G.BLOQUER, { autre: 'u-joseph', pseudo: 'joseph' })
     ]));
     expect(r.demandesRecues).toEqual([]);
-    expect(r.abonnes.map((l) => l.pseudo)).toEqual(['lea']);
-    expect(r.demandesEnvoyees.map((l) => l.pseudo)).toEqual(['lea']);
+    expect(r.abonnes.map((l) => l.pseudo)).toEqual(['leo']);
+    expect(r.demandesEnvoyees.map((l) => l.pseudo)).toEqual(['leo']);
     expect(r.abonnements.map((l) => l.pseudo)).toEqual(['public']);
-    expect(r.bloques.map((l) => l.pseudo)).toEqual(['jordan']);
+    expect(r.bloques.map((l) => l.pseudo)).toEqual(['joseph']);
   });
   test('DISCRIMINANT — un geste déjà dans la lecture, reposé, ne change rien (un état, jamais une bascule)', () => {
-    const gestes = [g(G.ACCEPTER, { autre: 'u-lea', pseudo: 'lea' }), g(G.REAGIR, { session: 's1', pseudo: 'lea' })];
+    const gestes = [g(G.ACCEPTER, { autre: 'u-leo', pseudo: 'leo' }), g(G.REAGIR, { session: 's1', pseudo: 'leo' })];
     const une = Social.liensAvecGestes(LIENS, gestes);
     expect(Social.liensAvecGestes(une, gestes)).toEqual(une);
-    const fil = [{ session_id: 's1', user_id: 'u-lea', pseudo: 'lea', j_ai_reagi: true }];
+    const fil = [{ session_id: 's1', user_id: 'u-leo', pseudo: 'leo', j_ai_reagi: true }];
     expect(Social.filAvecGestes(fil, gestes)[0].j_ai_reagi).toBe(true);
     expect(Social.filAvecGestes(fil, gestes.concat([g(G.RETIRER_REACTION, { session: 's1' })]))[0].j_ai_reagi).toBe(false);
   });
   test('le profil : demande vers un compte privé, suivi d’office vers un public ; bloqué, il n’est plus visible', () => {
-    const p = { id: 'u-lea', pseudo: 'lea', compte_prive: true, je_suis: null, me_suit: false };
-    expect(Social.profilAvecGestes(p, [g(G.SABONNER, { autre: 'u-lea' })]).je_suis).toBe('demande');
-    expect(Social.profilAvecGestes(Object.assign({}, p, { compte_prive: false }), [g(G.SABONNER, { autre: 'u-lea' })]).je_suis).toBe('accepte');
-    expect(Social.profilAvecGestes(p, [g(G.SABONNER, { autre: 'u-lea' }), g(G.RETIRER_ABONNEMENT, { autre: 'u-lea' })]).je_suis).toBeNull();
-    expect(Social.profilAvecGestes(p, [g(G.ACCEPTER, { autre: 'u-lea' })]).me_suit).toBe(true);
-    expect(Social.profilAvecGestes(p, [g(G.BLOQUER, { autre: 'u-lea' })])).toBeNull();
-    expect(Social.profilAvecGestes(p, [g(G.SABONNER, { autre: 'u-jordan' })])).toBe(p);
+    const p = { id: 'u-leo', pseudo: 'leo', compte_prive: true, je_suis: null, me_suit: false };
+    expect(Social.profilAvecGestes(p, [g(G.SABONNER, { autre: 'u-leo' })]).je_suis).toBe('demande');
+    expect(Social.profilAvecGestes(Object.assign({}, p, { compte_prive: false }), [g(G.SABONNER, { autre: 'u-leo' })]).je_suis).toBe('accepte');
+    expect(Social.profilAvecGestes(p, [g(G.SABONNER, { autre: 'u-leo' }), g(G.RETIRER_ABONNEMENT, { autre: 'u-leo' })]).je_suis).toBeNull();
+    expect(Social.profilAvecGestes(p, [g(G.ACCEPTER, { autre: 'u-leo' })]).me_suit).toBe(true);
+    expect(Social.profilAvecGestes(p, [g(G.BLOQUER, { autre: 'u-leo' })])).toBeNull();
+    expect(Social.profilAvecGestes(p, [g(G.SABONNER, { autre: 'u-joseph' })])).toBe(p);
   });
   test('le fil : ne plus suivre retire ses séances du fil — pas du fil de la guilde ; bloquer, des deux', () => {
-    const fil = [{ session_id: 's1', user_id: 'u-lea', pseudo: 'lea' }, { session_id: 's2', user_id: 'u-jordan', pseudo: 'jordan' }];
-    const ne = [g(G.RETIRER_ABONNEMENT, { autre: 'u-lea' })];
+    const fil = [{ session_id: 's1', user_id: 'u-leo', pseudo: 'leo' }, { session_id: 's2', user_id: 'u-joseph', pseudo: 'joseph' }];
+    const ne = [g(G.RETIRER_ABONNEMENT, { autre: 'u-leo' })];
     expect(Social.filAvecGestes(fil, ne).map((l) => l.session_id)).toEqual(['s2']);
     expect(Social.filAvecGestes(fil, ne, { guilde: true }).map((l) => l.session_id)).toEqual(['s1', 's2']);
-    expect(Social.filAvecGestes(fil, [g(G.BLOQUER, { autre: 'u-jordan' })], { guilde: true }).map((l) => l.session_id)).toEqual(['s1']);
+    expect(Social.filAvecGestes(fil, [g(G.BLOQUER, { autre: 'u-joseph' })], { guilde: true }).map((l) => l.session_id)).toEqual(['s1']);
   });
   test('la guilde : créer, rejoindre, rang, défi, inviter, retirer, transmettre, partir', () => {
     const gu = (fn, args, extra) => g(G.GUILDE, Object.assign({ fn, args }, extra || {}));
@@ -524,11 +524,11 @@ describe('107 — l’écran : la lecture, plus les gestes qu’elle ne contient
     expect([rejoint.g.nom, rejoint.g.membres, rejoint.g.admin, rejoint.invitations.length]).toEqual(['Les Fers', 4, false, 0]);
     expect(Social.guildeAvecGestes(vide, [gu('guilde_repondre', { p_guilde: 'g1', p_rejoindre: false })], 'u-moi').invitations).toEqual([]);
     const lue = { g: { nom: 'F', couleur: '#b39ad1', admin: true, membres: 2 }, semaine: { defi: 'seances', n: null },
-      membres: [{ user_id: 'u-moi', pseudo: 'moi', rang: 'Novice', moi: true }, { user_id: 'u-jordan', pseudo: 'jordan', rang: 'Squatteur' }] };
+      membres: [{ user_id: 'u-moi', pseudo: 'moi', rang: 'Novice', moi: true }, { user_id: 'u-joseph', pseudo: 'joseph', rang: 'Squatteur' }] };
     const apres = Social.guildeAvecGestes(lue, [gu('guilde_choisir_rang', { p_rang: 'Terreur' }), gu('guilde_choisir_defi', { p_type: 'records', p_n: 3 }),
-      gu('guilde_inviter', { p_user: 'u-lea' }), gu('guilde_retirer_membre', { p_user: 'u-jordan' }), gu('guilde_transmettre', { p_user: 'u-jordan' })], 'u-moi');
+      gu('guilde_inviter', { p_user: 'u-leo' }), gu('guilde_retirer_membre', { p_user: 'u-joseph' }), gu('guilde_transmettre', { p_user: 'u-joseph' })], 'u-moi');
     expect(apres.membres.map((m) => m.rang)).toEqual(['Terreur']);
-    expect([apres.semaine.defi, apres.semaine.n, apres.invites['u-lea'], apres.g.membres, apres.g.admin]).toEqual(['records', 3, true, 1, false]);
+    expect([apres.semaine.defi, apres.semaine.n, apres.invites['u-leo'], apres.g.membres, apres.g.admin]).toEqual(['records', 3, true, 1, false]);
     expect(Social.guildeAvecGestes(lue, [gu('guilde_quitter', {})], 'u-moi').g).toBeNull();
     // La lecture n'est jamais modifiée sur place.
     expect(lue.membres[0].rang).toBe('Novice');

@@ -15,7 +15,6 @@ terminer() { local d; d=$(ms); ordre terminer; attendre "TERMINEE" 25 $d; }
 service() { adb shell dumpsys activity services $P | grep -E "MontreService|isForeground=true" | tr '\n' ' ' | cut -c1-250; }
 
 adb shell settings put global window_animation_scale 0; adb shell settings put global stay_on_while_plugged_in 0; adb shell settings put system screen_off_timeout 1800000
-adb shell settings put global cached_apps_freezer disabled
 adb root; sleep 3; adb wait-for-device
 adb shell "echo '_ --ignore-certificate-errors --disable-features=Translate,TranslateUI --disable-fre --custom-tabs-log-service-requests --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url=\"https://localhost:8443\"' > /data/local/tmp/chrome-command-line"
 adb shell chmod 644 /data/local/tmp/chrome-command-line; adb shell am set-debug-app --persistent com.android.chrome
@@ -46,4 +45,4 @@ D=$(ms); ordre accueil; attendre "APP prete" 40 $D >/dev/null; demarrer; dis "$(
 dis "7. APP BALAYEE puis rouverte"; adb shell input keyevent 187; sleep 3; adb shell input swipe 540 1200 540 100 150; sleep 4; dis "service : $(service)"; adb shell input keyevent 3; sleep 6; D=$(ms); adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; dis "revenue seule : $(attendre 'MONTRE direct' 70 $D)"; sleep 8; dis "$(points)"; dis "$(terminer)"
 adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -40; grep -E " (Montre|Canal) *:" $S/logcat.txt | tail -15; grep ERREUR /tmp/page.log | sort -u | head
 cp /tmp/page.log /tmp/montre.log /tmp/montre-py.log $S/
-echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log; echo "--- android"; cat $S/logcat-avant.txt $S/logcat.txt | grep -E " (Montre|Canal|MontreService) *:|requestPostMessageChannel|onMessageChannelReady|warmup\(\)|OriginVerif" | cut -c1-220 | head -60
+echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log; echo "--- android"; cat $S/logcat-avant.txt $S/logcat.txt | grep -E " (Montre|Canal|MontreService) *:|requestPostMessageChannel|onMessageChannelReady|onNavigationEvent|warmup\(\)|OriginVerif" | cut -c1-220 | head -60

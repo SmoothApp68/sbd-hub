@@ -13074,7 +13074,7 @@
       // 163 — un exercice à l'élastique sans liste déclarée : la colonne « Élastique » propose « Ajoute tes élastiques ».
       elastiqueAAjouter: elastiqueAAjouter,
       surElastique: function (i, j) { ouvrirFeuille('elastique', i, j); },
-      precedent: precedentDe,
+      precedent: function (slug, iExo) { return Seance.precedentDeLOccurrence(precedentDe(slug), seance ? seance.exercices : [], iExo); },
       // 09/12/2026 (décision 183) — les périodes allégées, pour « (décharge) » sur la bande de PRÉC. (mémo : même corpus, même rendu ; jamais recalculé à la frappe).
       periodesAllegees: periodesAllegeesDuRendu,
       fantome: function (i, j) {
@@ -17161,7 +17161,7 @@
       // s'affiche en gris sur chaque ligne. Même fonction qu'en séance
       // (`Seance.precedent`), donc pas de seconde lecture d'historique ; c'est
       // `rangeeDeSerie` qui l'aligne par type et par rang (chantier 38).
-      precedent: precedentDe,
+      precedent: function (slug, iExo) { return Seance.precedentDeLOccurrence(precedentDe(slug), brouillon.exercices, iExo); },
       // §7 quindecies.3 (52-1) — LA CHARGE DE DÉPART : un champ sur un exercice
       // jamais fait, le coach seul sinon — et l'éditeur le dit.
       chargeProgramme: function (slug) {

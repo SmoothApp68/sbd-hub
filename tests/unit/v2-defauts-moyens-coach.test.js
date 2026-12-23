@@ -130,3 +130,23 @@ describe('PLA1-8 — le pari enregistré est la ligne que l’écran montrait', 
     expect(S.figeesDe([pari()], [serie], { n: 3 })).toEqual({});
   });
 });
+
+describe('PLA2-2 — le même exercice deux fois : chacun regarde le sien', () => {
+  const S = require('../../v2/js/seance.js');
+  const ligne = (rang, charge_kg, reps, occurrence) => ({ exercise_slug: 'couche', rang, charge_kg, reps, type_serie: 'travail', occurrence });
+  const avant = [1, 2, 3].map((r) => ligne(r, 100, 5, 'a')).concat([4, 5, 6, 7].map((r) => ligne(r, 70, 12, 'b')));
+  const deux = [{ exercise_slug: 'couche' }, { exercise_slug: 'rowing' }, { exercise_slug: 'couche' }];
+  const lire = (series, exos, i) => {
+    const p = S.precedentDeLOccurrence(S.precedent('couche', [{ id: 'av' }], () => series, 'auj'), exos, i);
+    return p && p.series.map((s) => s.charge_kg + 'x' + s.reps);
+  };
+  test('3 × 5 puis 4 × 12 : le second bloc lit 70 × 12, jamais 100 × 5', () => {
+    expect(lire(avant, deux, 0)).toEqual(['100x5', '100x5', '100x5']);
+    expect(lire(avant, deux, 2)).toEqual(['70x12', '70x12', '70x12', '70x12']);
+  });
+  test('la fois d’avant, il n’y était qu’une fois (ou elle ne sépare rien) : le second bloc n’a rien', () => {
+    expect(lire(avant.slice(0, 3), deux, 2)).toBeNull();
+    expect(lire(avant.map((s) => Object.assign({}, s, { occurrence: null })), deux, 2)).toBeNull();
+    expect(lire(avant.map((s) => Object.assign({}, s, { occurrence: null })), deux, 0)).toHaveLength(7);
+  });
+});

@@ -2956,7 +2956,7 @@
           esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]) : null, m,
           Object.prototype.hasOwnProperty.call(plus, slug) ? plus[slug] : null,
           Seance().exerciceFini(seance, slug),
-          precedentPourLeMoteur(Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null, salleEl),
+          precedentPourLeMoteur(Seance().precedentDeLOccurrence(Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null, seance.exercices, i), salleEl),
           objectif, Object.prototype.hasOwnProperty.call(alleges, slug) ? alleges[slug] : null,
           coachee && Object.prototype.hasOwnProperty.call(moins, slug) ? moins[slug] : null,
           e.reculs && Object.prototype.hasOwnProperty.call(e.reculs, slug) ? e.reculs[slug] : null,
@@ -3021,7 +3021,7 @@
         x.serieDePlusArretee = null;
         if (coachee && c && slug && Object.prototype.hasOwnProperty.call(plusArretees, slug) && !x.entete.plus) {
           var nRt = Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : NaN;
-          var prP = Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null;
+          var prP = Seance().precedentDeLOccurrence(Object.prototype.hasOwnProperty.call(precedents, slug) ? precedents[slug] : null, seance.exercices, i);
           var TP = racine.THModele;
           var faites = prP && Array.isArray(prP.series) ? prP.series.filter(function (s) { return s && TP.estTravailHorsRecul(s); }).length : 0;
           if (isFinite(nRt) && faites > nRt) {

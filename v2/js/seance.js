@@ -2755,12 +2755,30 @@
             // 132 — et le nom de l'élastique : « préc. » le dit (« Noir × 12 »), le plan le lit (MOTEUR §10 ter).
             return { charge_kg: x.charge_kg, reps: x.reps,
                      duree_s: x.duree_s, distance_m: x.distance_m,
-                     type_serie: x.type_serie, elastique: x.elastique === undefined ? null : x.elastique };
+                     type_serie: x.type_serie, elastique: x.elastique === undefined ? null : x.elastique,
+                     occurrence: x.occurrence || undefined };
           })
         };
       }
     }
     return null;
+  }
+
+  // 23/12/2026 (PLA2-2) — LE MÊME EXERCICE DEUX FOIS DANS LA SÉANCE : la Nᵉ occurrence d'aujourd'hui regarde la Nᵉ de la séance d'avant (`sets.occurrence`), et
+  // rien si elle n'y était pas. Avant, le second bloc (4 × 12) recevait en gris les charges du premier (3 × 5). Une séance qui ne sépare pas ses occurrences
+  // (importée, ou d'avant la colonne) est une seule occurrence, la première.
+  function precedentDeLOccurrence(prec, exercices, iExo) {
+    var exo = (exercices || [])[iExo];
+    if (!prec || !Array.isArray(prec.series) || !exo) return prec || null;
+    var n = 0;
+    for (var i = 0; i < iExo; i++) if (exercices[i] && exercices[i].exercise_slug === exo.exercise_slug) n++;
+    var vues = [];
+    var siennes = prec.series.filter(function (s) {
+      var o = s.occurrence || (vues.length ? vues[vues.length - 1] : '');
+      if (vues.indexOf(o) < 0) vues.push(o);
+      return vues.indexOf(o) === n;
+    });
+    return siennes.length ? Object.assign({}, prec, { series: siennes }) : null;
   }
 
   // 193-1 (MOTEUR §9.28) — LA DERNIÈRE SÉANCE DE L'EXERCICE QUI AVAIT DES RECULS (l'écart des reculs se lit dessus) : même forme que
@@ -3941,6 +3959,7 @@
     GESTES_DU_COACH: GESTES_DU_COACH,
     GESTES_NOTES: GESTES_NOTES,
     precedent: precedent,
+    precedentDeLOccurrence: precedentDeLOccurrence,
     correspondant: correspondant,
     bandeDePrecedent: bandeDePrecedent,
     dansUnePeriodeAllegee: dansUnePeriodeAllegee,

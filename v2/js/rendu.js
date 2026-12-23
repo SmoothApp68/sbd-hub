@@ -4088,7 +4088,7 @@
     if (vue.programme || bloc.superset || !bloc.exercices || bloc.exercices.length !== 1) return null;
     if (g.mesure !== 'charge_reps' || g.elastique || typeof vue.precedent !== 'function') return null;
     // 09/12/2026 (décision 183) — « (décharge) » : la séance de PRÉC. tombe dans une période allégée, que l'app donne (`vue.periodesAllegees`) ; l'écran ne la calcule pas.
-    return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug), undefined, typeof vue.periodesAllegees === 'function' ? vue.periodesAllegees() : null);
+    return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug, bloc.exercices[0]._iExo), undefined, typeof vue.periodesAllegees === 'function' ? vue.periodesAllegees() : null);
   }
 
   function classeDeGrille(g) {
@@ -5838,7 +5838,7 @@
     // sert aussi depuis le chantier 44, donc il n'y a pas de seconde lecture
     // d'historique à écrire, ni à faire diverger.
     var ligneP = S().correspondant(seriesDeSonExercice(bloc, s), iSerie,
-      vue.precedent(s.exercise_slug));
+      vue.precedent(s.exercise_slug, s._iExo));
     if (!vue.programme && !enBande) {
       rangee.appendChild(el('div', 'prec num', M().formatPrecedent(ligneP, g.mesure, g.nature)));
     }

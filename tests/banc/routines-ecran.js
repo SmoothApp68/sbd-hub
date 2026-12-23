@@ -600,11 +600,23 @@ const ALIAS_COMMUNS = [
   ok('il dit qu’il n’y a rien, et quoi faire', /Aucune routine/.test(vide) && /Créer une routine/i.test(vide), vide.replace(/\n+/g, ' | ').slice(0, 120));
   ok('aucune excuse, aucun « oups »', !/oups|désolé|erreur/i.test(vide));
   // 54-1 — la phrase dit le vrai, et les trois chemins, dans cet ordre.
-  const etatVide = await page.evaluate(() => {
+  const lireEtatVide = () => page.evaluate(() => {
     const c = document.querySelector('#liste-routines .vide-routines');
     return c ? { phrases: Array.from(c.querySelectorAll('p')).map((p) => p.textContent),
-                 boutons: Array.from(c.querySelectorAll('button')).map((b) => b.textContent) } : null;
+                 boutons: Array.from(c.querySelectorAll('button')).map((b) => b.textContent),
+                 enTete: document.getElementById('btn-nouvelle-routine').hidden } : null;
   });
+  // 23/12/2026 (revue des écrans, M22) — sans aucune séance : le programme construit d'abord, rien qui parle de séances passées.
+  const neuf = await lireEtatVide();
+  ok('[M22] sans aucune séance : le programme construit d’abord, aucun bouton sur des séances qui n’existent pas, l’en-tête ne répète pas « Nouvelle routine »',
+    !!neuf && neuf.enTete === true && JSON.stringify(neuf.boutons) === JSON.stringify(['Construis-moi un programme', 'Créer une routine moi-même',
+      'Ou commencer une séance vide', 'Ajouter une activité']), JSON.stringify(neuf));
+  // Une séance faite, toujours aucune routine : les chemins qui partent de l'historique.
+  base.corpusSeances.push({ id: 'sess-m22', user_id: 'u-banc', titre: 'Push', debut: new Date(Date.now() - 3600000).toISOString(),
+    fin: new Date(Date.now() - 1800000).toISOString(), statut: 'terminee' });
+  await aller('/saisie');
+  await jusqua('état vide avec une séance', async () => ((await lireEtatVide()) || { boutons: [] }).boutons.length === 5);
+  const etatVide = await lireEtatVide();
   ok('[54-1] la phrase : « Une routine, c’est une liste d’exercices dans un ordre. Je décide des charges à chaque séance. »',
     !!etatVide && JSON.stringify(etatVide.phrases) === JSON.stringify(['Aucune routine pour l’instant.',
       'Une routine, c’est une liste d’exercices dans un ordre. Je décide des charges à chaque séance.']),

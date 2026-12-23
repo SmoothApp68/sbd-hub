@@ -118,7 +118,7 @@ const AVANT_AIDE = '2026-10-04T10:00:00Z';
 describe('le fichier de cas', () => {
   test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 et depart_leste rejoués)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('85a8472f177270579caa70ce3a03f4d13d51b5181f639b260f29aea4d817de64');
+    expect(h).toBe('6d27567a7fd675e8ee5151c33cc397ae67484cac933d351eab036b5942e2e287');
   });
   test('treize cas, les quatre listes', () => {
     expect(F.cas).toHaveLength(13);

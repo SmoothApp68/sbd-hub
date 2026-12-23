@@ -41,7 +41,7 @@ async function setDB(page, db) {
   await page.reload();
 }
 
-test('MUSCU-01 wpGenerateMuscuDay Léa freq=4 dur=45 → exercices peuplés', async ({ page }) => {
+test('MUSCU-01 wpGenerateMuscuDay Profil B freq=4 dur=45 → exercices peuplés', async ({ page }) => {
   await setDB(page, BASE_DB);
   const result = await page.evaluate(() => {
     var error = null;

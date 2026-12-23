@@ -88,7 +88,7 @@ describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question
       questionDuRepos: (i, j) => ({ iExo: i, iSerie: j, id: 'q' }),
       reposDejaPasse: () => false };   // carnet (D9) : aucun repos passé ici
     vm.createContext(ctx);
-    vm.runInContext(extraire('cleConseil') + extraire('reposDuPlan') + extraire('reprendreChrono') + '\nthis.reprendreChrono = reprendreChrono;', ctx);
+    vm.runInContext(extraire('cleConseil') + extraire('reposDuPlan') + extraire('reposUtile') + extraire('reprendreChrono') + '\nthis.reprendreChrono = reprendreChrono;', ctx);
     return ctx;
   }
 
@@ -105,6 +105,18 @@ describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question
     const c = bac(s, { 0: { chauffe: 0 } });
     c.reprendreChrono();
     expect(c.chrono.cible).toBe(60);
+  });
+
+  test('M51 — toutes les séries de la séance sont faites : aucun repos, sauf une question d’effort encore due', () => {
+    const s = seanceAvec([[0, 0, Date.now() - T0 - 30000]]);
+    s.exercices = [Object.assign({}, s.exercices[0], { series: [s.exercices[0].series[0]] })];
+    const c = bac(s);
+    c.questionDuRepos = () => null;
+    c.reprendreChrono();
+    expect(c.chrono).toBeNull();
+    c.questionDuRepos = (i, j) => ({ iExo: i, iSerie: j, id: 'q' });
+    c.reprendreChrono();
+    expect(c.chrono.question).toEqual({ iExo: 0, iSerie: 0, id: 'q' });
   });
 
   test('un repos échu : aucun chrono', () => {

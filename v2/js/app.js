@@ -7203,6 +7203,7 @@
     rendreRecap();
     var maintenant = new Date().toISOString();
     await poserProfil({ notes_ia_accord_a: maintenant, notes_ia_question_a: maintenant });
+    await finDeLEnvoiDuProfil();
     if (accordEnFile() || !recap || recap.seance.id !== id || recap.nia !== r.nia) return;
     lireNotesIA(finie, c);
   }
@@ -7540,17 +7541,24 @@
     return { cible: Plan.reposApres(x, iSerie, rep, sans), conseille: Plan.reposEstConseille(x, iSerie, rep, sans) };
   }
 
+  // 23/12/2026 (M51) — LE REPOS SÉPARE DEUX SÉRIES : après la toute dernière de la séance, il n'y a rien à attendre. Une question d'effort encore due le garde (elle
+  // vit dans sa barre), et le laisse partir avec sa réponse.
+  function reposUtile(question) {
+    return !!question || ((seance && seance.exercices) || []).some(function (e) { return ((e && e.series) || []).some(function (s) { return !Seance.partEnBase(s); }); });
+  }
+
   function demarrerChrono(cible, iExo, slug, iSerie, conseille) {
     var c = Seance.cibleArmable(cible);
     // C'est `rendreChrono` qui décide si le minuteur tourne — ici on repart
     // juste de zéro. Deux endroits qui lancent des `setInterval` finissent
     // toujours par en laisser un derrière.
     arreterMinuteur();
-    chrono = c === null ? null
+    // MOTEUR §17.2 bis (78) — la question de réserve de CE repos, décidée à l'armement : le plan la porte sur
+    // cette série, et son effort n'est pas déjà noté. Elle part avec le repos (la fin, ou la série suivante).
+    var q = questionDuRepos(iExo, iSerie);
+    chrono = c === null || !reposUtile(q) ? null
       : { depuis: Date.now(), cible: c, sonne: false, exo: { i: iExo, slug: slug }, conseille: !!conseille,
-          // MOTEUR §17.2 bis (78) — la question de réserve de CE repos, décidée à l'armement : le plan la porte sur
-          // cette série, et son effort n'est pas déjà noté. Elle part avec le repos (la fin, ou la série suivante).
-          question: questionDuRepos(iExo, iSerie) };
+          question: q };
     // Le contexte audio doit NAÎTRE dans le geste utilisateur : une politique
     // d'autoplay refuse un contexte créé une minute plus tard, dans un
     // `setInterval`. On le réveille donc à la validation, pas à l'échéance —
@@ -7589,8 +7597,10 @@
     var r = Seance.reposAReprendre(seance, function (iExo, iSerie) { return reposDuPlan(iExo, iSerie).cible; }, Date.now());
     if (!r || reposDejaPasse(r.depuis)) return;
     var exo = seance.exercices[r.iExo];
+    var q = questionDuRepos(r.iExo, r.iSerie);
+    if (!reposUtile(q)) return;
     chrono = { depuis: r.depuis, cible: r.cible, sonne: false, exo: { i: r.iExo, slug: exo.exercise_slug }, conseille: reposDuPlan(r.iExo, r.iSerie).conseille,
-               question: questionDuRepos(r.iExo, r.iSerie) };
+               question: q };
   }
 
   // MOTEUR §17.2 bis (78) — « Il t'en restait combien ? ». L'écran ne décide rien : le plan dit sur quelle série
@@ -7679,7 +7689,7 @@
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
       // 259 — « Sans réponse » : plus de question pour cette série (session), rien d'écrit.
-      surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; rendreChrono(); }
+      surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; if (!reposUtile(null)) chrono = null; rendreChrono(); }
     };
   }
 
@@ -8717,6 +8727,8 @@
     // 251 (D3) — avec la visée que le plan affiche sur la ligne de recul (`recul.vise`, celle du bloc) : jamais celle de la routine.
     var lType = planDeLExercice(iExo);
     var lLigne = lType && lType.lignes && lType.lignes[iSerie] ? lType.lignes[iSerie] : null;
+    // 23/12/2026 (PLA1-8) — le pari est celui de la ligne que l'écran montre AVANT le geste : la validation change déjà la réaction du coach.
+    var pariAffiche = lType && lType.consigne && lType.paris ? lType.paris[iSerie] || null : null;
     lType = lLigne ? lLigne.type : null;
     seance = Seance.typerSelonLePlan(seance, iExo, iSerie, lType, lLigne && lLigne.recul ? lLigne.recul.vise : undefined);
     // 23/12/2026 — la recherche de charge pose sa question sur cet exercice : le fait s'écrit UNE fois par séance et par exercice (un geste, `calage_question`), au geste, jamais au rendu.
@@ -8734,7 +8746,7 @@
     // §9.11, I7 G2 (49-17) — le pari de CETTE série est enregistré sur
     // l'appareil AVANT tout plan suivant, dans le même geste synchrone que la
     // validation : aucun plan ne voit la série validée sans son pari.
-    var pariProvisoire = enregistrerPari(iExo, iSerie);
+    var pariProvisoire = enregistrerPari(iExo, iSerie, pariAffiche);
     vibrer();
     // ⚠️ PAS DE REPOS EN CORRECTION. Le chronomètre mesure le temps entre deux
     // séries RÉELLES ; en rouvrant une séance d'avant-hier, il compterait un
@@ -8756,6 +8768,7 @@
     // l'appareil ; il entre dans la file ICI, derrière les séries.
     if (pariProvisoire) await poserPari(await finirPari(pariProvisoire));
     await observerSerie(iExo, iSerie);
+    if (pariProvisoire) detacherPari(pariProvisoire._serie);
     // 185 — le record qui dépasse le meilleur de plus de 20 % : un mot de plus, AVANT le journal des records (il ne s'écrit
     // qu'à « Terminer », par `ecrireJournalDeSeance` : « Non, ne compte pas » passe par là avant lui).
     var qr = questionDuRecordApres(iExo, iSerie);
@@ -9288,7 +9301,10 @@
       seriesFigees = attendait.seriesRoutine;
       delete consignes.parSlug[slug];
     }
-    if (!Object.prototype.hasOwnProperty.call(consignes.parSlug, slug)) {
+    // 23/12/2026 (PLA2-1) — une consigne relue du disque (app rechargée en pleine séance) a perdu les fonctions de son contexte (la copie locale ne garde que des
+    // données) : sans elles, plus de « Prendre 90 kg » après un 0 rep, ni de jugement de la charge. La consigne reste figée ; seul son contexte est ranimé.
+    var figeeMuette = Object.prototype.hasOwnProperty.call(consignes.parSlug, slug) && Moteur.contexteMuet(consignes.parSlug[slug]) ? consignes.parSlug[slug] : null;
+    if (figeeMuette || !Object.prototype.hasOwnProperty.call(consignes.parSlug, slug)) {
       var exo = consignes.index[slug];
       if (!exo && (local.exercices || []).length) {
         consignes.index = Modele.indexerExercices(local.exercices);
@@ -9298,7 +9314,7 @@
       // F2 (MOTEUR §9.49, B1) — UNE CONSIGNE À ZONE DE PLAN NE SE FIGE PAS SANS LES ROUTINES : `zonesDeRoutine` serait vide, aucune séance passée ne
       // serait « dans la zone » et le moteur rendrait un report de zone faux — figé pour la séance et écrit sur le disque. Rien n'est mis en cache : elle se
       // calcule à l'arrivée des routines (le re-rendu de `chargerRoutines`).
-      if (options.zonePlan && !routinesPretes()) return null;
+      if (options.zonePlan && !routinesPretes()) return figeeMuette;
       // MOTEUR §13.6 (49-U20) — LES FRÈRES, à la demande : le moteur ne les
       // demande (et ne rejoue leur compteur) que si celui de l'exercice est à 4
       // ou plus. Seule la consigne de la séance les reçoit, figés avec elle —
@@ -9306,6 +9322,7 @@
       if (exo) options.freres = function () { return freresPourLeMoteur(slug, consignes.index); };
       var groupesM = groupesDuMoteur(slug, options.salle);
       var calculee = Moteur.consigneDExercice(groupesM, etatDuMoteur(slug, options.salle, groupesM), seance.debut, options);
+      if (figeeMuette) { Moteur.ranimerContexte(figeeMuette, calculee); return figeeMuette; }
       if (!exo) return calculee;
       // §14.4 (49-U14) — les séries de travail de la routine, FIGÉES avec la
       // consigne : la semaine allégée en couvre 60 %, et « + Série » ne change
@@ -10513,7 +10530,7 @@
                    decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) },
                    // 18/12/2026 — « Monter l'effort au fil du bloc » : les réponses (`cartes_semaine`, `effort_<bloc>`) et la population ; le plan lit la montée, il ne relit rien.
                    effort: { reponses: reponsesDesCartes(), population: populationDEffort(instantDuCalcul()) },
-                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs(), choix: reservesChoisiesDesGrosses() } },
+                   reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs(), noms: nomsDesReculsChoisis(), choix: reservesChoisiesDesGrosses() } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
       suites: suites,
@@ -11206,37 +11223,21 @@
 
   // §9.11 (49-C) — LE PARI DE LA SÉRIE QU'ON VIENT DE VALIDER.
   //
-  // ⚠️ IL SE LIT DANS LE PLAN, IL NE SE CALCULE PLUS ICI (§9.13 bis, 49-U3).
-  // Le plan relit la séance APRÈS la validation, la série pas encore figée
-  // (son pari n'existe pas) : il porte donc exactement ce que la ligne
-  // affichait juste avant, et le pari qu'elle doit écrire (`paris[iSerie]`),
-  // tiré de la réaction sur les séries validées qui la PRÉCÈDENT — l'effort
-  // saisi pendant le repos qui a retiré une proposition ne laisse rien écrire
-  // du coach. Cette fonction n'écrit que ce que le plan dit.
+  // ⚠️ IL SE LIT DANS LE PLAN, IL NE SE CALCULE PLUS ICI (§9.13 bis, 49-U3), ET DANS LE PLAN D'AVANT LE GESTE (23/12/2026, PLA1-8) :
+  // `pari` est `paris[iSerie]` de ce que l'écran montrait (`validerSerie`). Relu après la validation, il se reconstituait depuis la
+  // réaction des séries d'avant, et n'était pas toujours le nombre affiché (100 × 5 à l'écran, 100 × 3 enregistré).
   //
-  // ⚠️ I7, G2 (49-17, 28/09/2026) — LE PARI S'ENREGISTRE SUR L'APPAREIL AVANT
-  // QUE LE PLAN SUIVANT SOIT CALCULÉ. Avant, le redessin (`apresGeste`)
-  // passait d'abord : un plan où la série était validée sans son pari, vu par
-  // la garde à chaque validation. Le pari se lit donc ici SANS passer par
-  // `planActuel` (mémoïsé, gardé) : `Plan.planDeSeance`, pur, sur les mêmes
-  // entrées — le même plan (I12). Et il entre dans `local.predictions`
-  // TOUT DE SUITE, de façon synchrone : l'identifiant (SHA-256) demande une
-  // attente, pendant laquelle un redessin (minuterie, synchronisation) doit
-  // déjà le voir. L'identifiant se pose ensuite (`finirPari`), et l'envoi
-  // dans la file reste après les séries (`poserPari`, après `apresGeste`).
+  // ⚠️ I7, G2 (49-17, 28/09/2026) — LE PARI S'ENREGISTRE SUR L'APPAREIL AVANT QUE LE PLAN SUIVANT SOIT CALCULÉ : il entre dans
+  // `local.predictions` TOUT DE SUITE, de façon synchrone, et fige sa série dès là (`_serie`, `Seance.figeesDe`). L'identifiant
+  // (SHA-256) demande une attente : il se pose ensuite (`finirPari`), et l'envoi dans la file reste après les séries (`poserPari`).
   // Rend la ligne provisoire (sans identifiant), ou `null`.
-  function enregistrerPari(iExo, iSerie) {
+  function enregistrerPari(iExo, iSerie, pari) {
     if (!seance || enEdition()) return null;
     // §14.4 (49-U14) — en démonstration de l'escalier, AUCUN pari ne s'écrit :
     // les compteurs y sont inventés.
     if (demoEscalier()) return null;
-    var p = Plan.planDeSeance(entreesDuPlan());
-    var r = p && p.exercices[iExo];
-    if (!r || !r.consigne) return null;
     var serie = seance.exercices[iExo].series[iSerie];
-    if (!serie || !Seance.partEnBase(serie) || r.figees[serie.id]) return null;
-    var pari = r.paris && r.paris[iSerie];
-    if (!pari) return null;
+    if (!pari || !serie || !Seance.partEnBase(serie)) return null;
     var slug = pari.exercise_slug;
     var rang = pari.fondement.rang;
     var rev = revisionDe(pari);
@@ -11250,7 +11251,8 @@
     // `validerSerie` l'observe lui-même, une fois identifiée. Le jeton la
     // retrouve même si elle a été recopiée entre-temps.
     var provisoire = Object.assign({}, pari, {
-      id: null, _provisoire: uuid(),
+      // `_serie` : la série que ce pari fige, le temps de l'observation (`Seance.figeesDe`) ; jamais envoyée, retirée à la fin du geste.
+      id: null, _provisoire: uuid(), _serie: serie.id,
       user_id: (sessionActive && sessionActive.user && sessionActive.user.id) || null,
       module_version: Moteur.VERSION_CONSIGNE,
       emise_a: new Date().toISOString(), horizon_jours: null,
@@ -11268,6 +11270,16 @@
   // en JavaScript pur (`Moteur.idDePrediction` ne rend jamais `null`). La
   // ligne provisoire est remplacée par la ligne identifiée — ajoutée si une
   // synchronisation l'a emportée entre-temps.
+  // L'observation est posée (ou la série est partie) : `set_observe` fige la ligne, le lien d'attente s'en va.
+  function detacherPari(idSerie) {
+    local.predictions = (local.predictions || []).map(function (l) {
+      if (!l || l._serie !== idSerie) return l;
+      var sans = Object.assign({}, l);
+      delete sans._serie;
+      return sans;
+    });
+  }
+
   async function finirPari(provisoire) {
     // L'occurrence entre dans le nom (`Moteur.idDePrediction`) : sans elle — un
     // pari d'une séance d'avant la règle —, l'identifiant d'avant, inchangé.
@@ -11279,13 +11291,15 @@
         provisoire.fondement.occurrence);
     var ligne = Object.assign({}, provisoire, { id: calcule });
     delete ligne._provisoire;
+    delete ligne._serie;
+    var enMemoire = Object.assign({}, ligne, { _serie: provisoire._serie });
     var trouve = false;
     local.predictions = (local.predictions || []).map(function (l) {
       if (!l || l._provisoire !== provisoire._provisoire) return l;
       trouve = true;
-      return ligne;
+      return enMemoire;
     });
-    if (!trouve) local.predictions = local.predictions.concat([ligne]);
+    if (!trouve) local.predictions = local.predictions.concat([enMemoire]);
     await Cache.ecrireLot('predictions', [ligne]).catch(function () {});
     // §14.4 (49-U14) — un compteur de plus vient d'être figé : une semaine
     // allégée acceptée peut se trancher.
@@ -11430,19 +11444,43 @@
           objectif: profil.objectif, objectifsEntretien: profil.objectifs_entretien, debutant: debutant, plus65: plus65, menager: Profil.rythmeDe(profil) === 'prudent' });
         if (!prop || prop.etat !== 'propose') return;
         vus[x.exercise_slug] = true;
-        sortie.push({ slug: x.exercise_slug, nom: Modele.nommer(index, x.exercise_slug), routine_id: r.id, proposition: prop });
+        // 23/12/2026 (M49) — de quoi dire depuis quand sa charge est connue (`Moteur.chargeConnueDepuis`) : ses séances, et la charge donnée au questionnaire.
+        sortie.push({ slug: x.exercise_slug, nom: Modele.nommer(index, x.exercise_slug), routine_id: r.id, proposition: prop, reps: prop.reps, plus65: plus65,
+          groupes: faits.seancesDeLExercice(corpus(), x.exercise_slug), periodes: periodesAllegeesDuRendu(),
+          depart: (x.series || []).some(function (q) { return q && Number(q.charge_cible_kg) > 0; }) });
       });
     });
     return sortie;
   }
+  // Les noms des barres d'un « Oui » (`reculs_<bloc>.exos`) : la carte les redit à côté d'« Annuler ».
+  function nomsDesReculsChoisis() {
+    var index = catalogueIndexe(), rep = reponsesDesCartes(), noms = {};
+    (local.blocs || []).forEach(function (b) {
+      ((rep[Moteur.cleDeReculs(b)] || {}).exos || []).forEach(function (s) { noms[s] = Modele.nommer(index, s); });
+    });
+    return noms;
+  }
+  // « Annuler » : les routines touchées par ce « Oui » reprennent leurs séries égales, et la réponse s'efface (la question revient).
+  async function annulerReculs(cle) {
+    var toutes = Object.assign({}, reponsesDesCartes()), dans = (toutes[cle] || {}).dans || {};
+    var slugs = Object.keys(dans);
+    for (var i = 0; i < slugs.length; i++) {
+      var rt = routines.filter(function (r) { return r.id === dans[slugs[i]]; })[0];
+      var v = rt ? Routines.seriesEgalesDansLaRoutine(rt, slugs[i]) : null;
+      if (v) await poserRoutineVoulue(rt, v);
+    }
+    delete toutes[cle];
+    await poserProfil({ cartes_semaine: toutes });
+  }
   var reculsEnCours = false;
   async function repondreReculs(choix, slugs, reserve) {
-    if (!seance || enEdition() || reculsEnCours || (choix !== 'oui' && choix !== 'non')) return;
+    if (!seance || enEdition() || reculsEnCours || (choix !== 'oui' && choix !== 'non' && choix !== 'annuler')) return;
     var inv = (planActuel() || {}).invitationReculs;
     var cle = inv ? Moteur.cleDeReculs({ id: inv.bloc }) : null;
     if (!cle) return;
     reculsEnCours = true;
     try {
+      if (choix === 'annuler') { await annulerReculs(cle); return; }
       var voulus = choix === 'oui' ? (inv.candidats || []).filter(function (c) { return !slugs || slugs.indexOf(c.slug) >= 0; }) : [];
       for (var i = 0; i < voulus.length; i++) {
         var rt = routines.filter(function (r) { return r.id === voulus[i].routine_id; })[0];
@@ -11453,9 +11491,13 @@
       toutes[cle] = { r: choix, le: jourDuJour(), exos: voulus.map(function (c) { return c.slug; }) };
       // 19/12/2026 — la pastille de réserve de la grosse série (1 = une de moins, 2 = la visée d'ordinaire) ; « Non » n'en écrit aucune. Le moteur la lit (`Moteur.reserveChoisieDeLExercice`).
       if (choix === 'oui') toutes[cle].reserve = reserve === 1 ? 1 : 2;
+      // La routine que ce « Oui » a changée, par barre : « Annuler » ne défait que celles-là.
+      if (choix === 'oui') toutes[cle].dans = voulus.reduce(function (o, c) { o[c.slug] = c.routine_id; return o; }, {});
       await poserProfil({ cartes_semaine: toutes });
-    } finally { reculsEnCours = false; }
-    if (seance) rendreSeance();
+    } finally {
+      reculsEnCours = false;
+      if (seance) rendreSeance();
+    }
   }
 
   // 15/12/2026 — LA CARTE DE LA DÉCHARGE PRÉVUE : le choix s'écrit dans `cartes_semaine` (le profil, par la file), jamais ailleurs ;
@@ -11754,6 +11796,13 @@
   // La démonstration (`?escalier=lest`) garde la réponse EN MÉMOIRE : rien ne
   // s'écrit, ni au profil ni ailleurs.
   var demoLest = null;
+  // La place d'AUJOURD'HUI d'un exercice lu avant une attente : par son occurrence, jamais par son rang ; -1 s'il est parti.
+  function rangDeLOccurrence(exo) {
+    var exos = (seance && seance.exercices) || [];
+    for (var i = 0; i < exos.length; i++) if (exo && exos[i] && (exos[i] === exo || (exo.occurrence && exos[i].occurrence === exo.occurrence))) return i;
+    return -1;
+  }
+
   async function repondreLest(iExo, reponse) {
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
@@ -11767,6 +11816,7 @@
     }
     var oui = reponse === 'oui';
     var leste = carte.leste;
+    var exo = seance.exercices[iExo];
     reponseEnCours = true;
     try {
       if (demoEscalier()) {
@@ -11777,7 +11827,8 @@
     } finally {
       reponseEnCours = false;
     }
-    if (seance && oui && leste && !demoEscalier()) {
+    iExo = rangDeLOccurrence(exo);   // l'ordre a pu changer pendant l'attente
+    if (iExo >= 0 && oui && leste && !demoEscalier()) {
       heriterRoutine(iExo, leste);
       seance = Seance.remplacerExercice(seance, iExo, leste, uuid);
       await apresStructure();
@@ -11808,6 +11859,7 @@
     if (!carteLest && carte.essai === true && reponse === 'oui') return essayerLaMarche(iExo, x, carte);
     var oui = reponse === 'oui';
     var slug = x.slug;
+    var exo = seance.exercices[iExo];
     var r = oui ? { r: 'oui', le: new Date().toISOString() } : { r: 'non', le: new Date().toISOString() };
     // 132 (MOTEUR §10 ter) — sur un exercice noté par nom, la réponse garde le NOM de l'élastique, jamais sa charge
     // virtuelle (`marche_reponses.*.aide` accepte un nombre ou un texte, v2_099).
@@ -11827,7 +11879,8 @@
     } finally {
       reponseEnCours = false;
     }
-    if (seance && oui && !demoEscalier()) {
+    iExo = rangDeLOccurrence(exo);
+    if (iExo >= 0 && oui && !demoEscalier()) {
       var avantAjout = seance.exercices;
       seance = Seance.insererExercice(seance, iExo, carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
@@ -12894,6 +12947,7 @@
       observee_a: vue.valeur_observee === null ? null
         : (memeLocale && ligne.observee_a ? ligne.observee_a : new Date().toISOString())
     });
+    delete maj._serie;
     local.predictions = local.predictions.map(function (l) {
       return l && l.id === maj.id ? maj : l;
     });
@@ -13202,7 +13256,7 @@
       // 163 — un exercice à l'élastique sans liste déclarée : la colonne « Élastique » propose « Ajoute tes élastiques ».
       elastiqueAAjouter: elastiqueAAjouter,
       surElastique: function (i, j) { ouvrirFeuille('elastique', i, j); },
-      precedent: precedentDe,
+      precedent: function (slug, iExo) { return Seance.precedentDeLOccurrence(precedentDe(slug), seance ? seance.exercices : [], iExo); },
       // 09/12/2026 (décision 183) — les périodes allégées, pour « (décharge) » sur la bande de PRÉC. (mémo : même corpus, même rendu ; jamais recalculé à la frappe).
       periodesAllegees: periodesAllegeesDuRendu,
       fantome: function (i, j) {
@@ -14249,6 +14303,19 @@
     return function (s) { return Profil.estHorsDeMaSalle(s, index[s], autorises, sansBarre); };
   }
 
+  // « Je n'en veux pas » s'écrit avec ce qui est ENREGISTRÉ (la routine de l'éditeur, le programme de l'aperçu), jamais au geste : abandonner
+  // n'écarte rien. En attendant, l'écran ouvert range déjà ces refus avec les écartés du profil ; aucun autre écran ne les voit.
+  function ecartesALEcran() {
+    var refus = construit ? construit.refus : !vues.routine.hidden && brouillon ? brouillon.refus : null;
+    return refus ? Profil.ecartesValides(Profil.ecartesDe(profil).concat(refus)) : Profil.ecartesDe(profil);
+  }
+  // Ce que l'enregistrement ajoute au profil : les refus qui ne sont plus dans les exercices enregistrés (repris entre-temps : la personne le
+  // garde), à la suite des écartés VIVANTS (un autre appareil a pu en ajouter). `{}` : rien à écrire.
+  function champsDesRefus(refus, gardes) {
+    var neufs = (refus || []).filter(function (s) { return gardes.indexOf(s) < 0; });
+    return neufs.length ? { exercices_ecartes: Profil.ecartesValides(Profil.ecartesDe(profil).concat(neufs)) } : {};
+  }
+
   // 60-4 (ES §7 quindecies.9, MOTEUR §9.19) — LES FRÈRES D'UN EXERCICE, UNE SEULE LISTE : celle de « Machine prise »,
   // de « Remplacer » (l'éditeur et l'aperçu du programme) et de « Je n'en veux pas ». `Seance.freresProposes` pour
   // l'ordre (le déjà fait d'abord, le hors matériel après, ceux déjà là à la fin), PUIS les exercices ÉCARTÉS tout à
@@ -14257,7 +14324,7 @@
   // `postePris` : vrai pour « Machine prise », où le poste de `slug` est occupé (un autre matériel passe devant).
   function freresDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
-    var ecartes = Profil.ecartesDe(profil);
+    var ecartes = ecartesALEcran();
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
       Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Generateur.rangDuRemplacant(index, slug, profil, postePris)), ecartes)
@@ -14269,7 +14336,7 @@
   // écartés à la fin, puis les `Seance.COUSINS_PROPOSES` premiers. « Plus tard » et « Je n'en veux pas » ne la lisent pas.
   function cousinsDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
-    var ecartes = Profil.ecartesDe(profil);
+    var ecartes = ecartesALEcran();
     var cousins = Modele.cousinsDe(index, slug);
     if (!cousins.length) return [];
     var habitudes = faits.remplacementsDe(corpus(), slug);
@@ -14492,7 +14559,7 @@
     Rendu.rendreFeuilleAccord($('feuille-contenu'), {
       textes: Parler.TEXTES,
       surAccord: function () {
-        poserProfil({ coach_parler_accord_a: new Date().toISOString() }).catch(function () {}).then(function () {
+        poserProfil({ coach_parler_accord_a: new Date().toISOString() }).then(finDeLEnvoiDuProfil).catch(function () {}).then(function () {
           fermerVoile();
           ouvrirParler();
         });
@@ -14700,7 +14767,7 @@
       textes: Assistant.TEXTES,
       // L'accord s'écrit AVANT la première question (la fonction le relit en base) ; refermer ne le retire pas.
       surAccord: function () {
-        poserProfil({ assistant_accord_a: new Date().toISOString() }).catch(function () {}).then(function () {
+        poserProfil({ assistant_accord_a: new Date().toISOString() }).then(finDeLEnvoiDuProfil).catch(function () {}).then(function () {
           if (feuille !== f) return;
           f.vue = 'conv';
           rendreFeuille();
@@ -15183,6 +15250,7 @@
     seance = Seance.definirEffort(seance, iExo, iSerie, effort);
     if (avant) avant();
     await apresGeste();
+    if (chrono && !reposUtile(null)) chrono = null;
     rendreChrono();
   }
 
@@ -17285,7 +17353,7 @@
       // s'affiche en gris sur chaque ligne. Même fonction qu'en séance
       // (`Seance.precedent`), donc pas de seconde lecture d'historique ; c'est
       // `rangeeDeSerie` qui l'aligne par type et par rang (chantier 38).
-      precedent: precedentDe,
+      precedent: function (slug, iExo) { return Seance.precedentDeLOccurrence(precedentDe(slug), brouillon.exercices, iExo); },
       // §7 quindecies.3 (52-1) — LA CHARGE DE DÉPART : un champ sur un exercice
       // jamais fait, le coach seul sinon — et l'éditeur le dit.
       chargeProgramme: function (slug) {
@@ -17545,25 +17613,22 @@
 
   // ES §7 quindecies.9 (60-4) — « JE N'EN VEUX PAS », dans le menu ⋯ d'un exercice de l'éditeur, à côté de « Remplacer ».
   // Le remplaçant est LE PREMIER FRÈRE de la feuille de « Remplacer » (`freresDe` : la même fonction, le même ordre)
-  // qui n'est ni écarté ni déjà dans la routine ; aucun : la feuille de « Remplacer » s'ouvre. L'exercice est écarté
-  // AU GESTE (le profil), même sans remplaçant ; le remplacement, lui, suit les règles de « Remplacer » et ne
-  // s'écrit qu'avec « Enregistrer ». Jamais en séance : là, un refus est souvent passager (« Machine prise »).
+  // qui n'est ni écarté ni déjà dans la routine ; aucun : la feuille de « Remplacer » s'ouvre. Le refus
+  // reste dans le brouillon (`brouillon.refus`) et s'écrit au profil avec « Enregistrer », comme le remplacement (qui
+  // suit les règles de « Remplacer ») ; « Abandonner » les oublie ensemble. Jamais en séance : là, un refus est souvent passager (« Machine prise »).
   function neVeutPasDansLEditeur(i) {
     var e = brouillon && brouillon.exercices[i];
     if (!e) return;
     var slug = e.exercise_slug;
-    var ecartes = Profil.ecartesDe(profil);
-    if (ecartes.indexOf(slug) < 0) {
-      var champs = Profil.preparerChamps(profil, { exercices_ecartes: ecartes.concat([slug]) }, new Date());
-      if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-    }
+    var garde = brouillon.refus || [];
+    if (garde.indexOf(slug) < 0) brouillon.refus = garde.concat([slug]);
     var presents = brouillon.exercices.map(function (x) { return x.exercise_slug; });
     var premier = freresDe(slug, presents).filter(function (f) { return !f.deja_dans_la_seance && !f.ecarte; })[0];
-    if (!premier) return ouvrirRemplacerDansLEditeur(i);
+    if (!premier) { sauverBrouillon(); return ouvrirRemplacerDansLEditeur(i); }
     var ancien = nomExoBrouillon(i);
     remplacerDansLEditeur(i, premier.slug);
     annoncerDansLEditeur(ancien + ' est remplacé par ' + Modele.nommer(Modele.indexerExercices(local.exercices), premier.slug) +
-      '. Je ne te le proposerai plus.');
+      '. Une fois ta routine enregistrée, je ne te le proposerai plus.');
   }
 
   // La voix du coach sous les exercices de l'éditeur : une phrase, effacée à l'ouverture d'une routine.
@@ -17664,6 +17729,8 @@
         erreur.textContent = Routines.messageErreur(r);
         return;
       }
+      var refus = Profil.preparerChamps(profil, champsDesRefus(b.refus, b.exercices.map(function (e) { return e.exercise_slug; })), new Date());
+      if (Object.keys(refus).length) poserProfil(refus).catch(function () {});
       // ⚠️ LE BROUILLON EST CONSOMMÉ, PAS LAISSÉ DERRIÈRE. Il n'existait que
       // pour protéger du départ accidentel ; la routine est en base, donc il
       // n'a plus rien à protéger — et un bandeau qui proposerait de « reprendre »
@@ -18046,7 +18113,7 @@
     var c = ctx || {};
     return { alias: local.alias, faits: faitsDuCatalogue, equipements: Profil.equipementsDe(profil && profil.materiel),
              sansBarre: Profil.sansBarreDeTraction(profil),
-             ecartes: Profil.ecartesDe(profil), contexte: c.va || {}, exclu: c.type === 'remplacer' ? c.remplace : null };
+             ecartes: ecartesALEcran(), contexte: c.va || {}, exclu: c.type === 'remplacer' ? c.remplace : null };
   }
 
   // 126 — LES MENTIONS d'un résultat : « Pas dans Ma salle » (hors du matériel déclaré, jamais fait — la règle de
@@ -19966,6 +20033,7 @@
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     var deja = bascule ? construit : null;
     var entree = entreeDuProgramme();
+    if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
     var rts = [], annonceDesEcarts = null, journalDesSupersets = [];
@@ -20039,20 +20107,19 @@
     poserCran(rendreApercuDuProgramme);   // M06 — le retour du téléphone rend l'aperçu, comme « Annuler »
   }
 
-  // « Je n'en veux pas » : SEULE la place touchée change (`Generateur.neVeuxPas`), et l'exercice rejoint
-  // `exercices_ecartes` AU GESTE, par le chemin du profil (local d'abord, envoyé dès que possible).
+  // « Je n'en veux pas » : SEULE la place touchée change (`Generateur.neVeuxPas`). Le refus reste dans l'aperçu (`c.refus`) et rejoint
+  // `exercices_ecartes` quand le programme se crée (`creerLeProgramme`) : quitter l'aperçu n'écarte rien.
+  var PLUS_PROPOSE_APRES_CREATION = 'Une fois ton programme créé, je ne te le proposerai plus.';
   function ecarterDansLeProgramme(i, k) {
     var c = construit, rt = c && c.routines[i], vieux = rt && rt.exercices[k];
     if (!vieux) return;
     var index = catalogueIndexe();
-    // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) :
-    // l'écriture ne les efface jamais, et le remplaçant ne les reprend pas.
+    // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) : le remplaçant ne les reprend pas.
     Profil.ecartesDe(profil).forEach(function (sl) { if (c.entree.ecartes.indexOf(sl) < 0) c.entree.ecartes.push(sl); });
     var res = Generateur.neVeuxPas(index, c.routines, c.entree, i, k);
     var retiree = res.routines[i].exercices.length < rt.exercices.length;
     c.entree.ecartes = res.ecartes;
-    var champs = Profil.preparerChamps(profil, { exercices_ecartes: res.ecartes }, new Date());
-    if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+    c.refus = (c.refus || []).concat([vieux.exercise_slug]);
     var ancien = Modele.nommer(index, vieux.exercise_slug);
     // Le remplaçant RÉEL, lu avant la fusion des voisins (un remplaçant déjà dans la séance y absorbe ses séries).
     var neuve = !retiree && res.routines[i].exercices[k];
@@ -20081,9 +20148,9 @@
     }
     if (!c.routines.length) { fermerVoile(); return; }
     c.annonce = neuve
-      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. Je ne te le proposerai plus.' +
+      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. ' + PLUS_PROPOSE_APRES_CREATION +
         (res.paireDefaite && !c.historique ? ' ' + Modele.nommer(index, res.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : '')
-      : ancien + ' sort de ton programme. Je ne te le proposerai plus.';
+      : ancien + ' sort de ton programme. ' + PLUS_PROPOSE_APRES_CREATION;
     c.erreur = '';
     rendreApercuDuProgramme();
   }
@@ -20182,8 +20249,9 @@
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;
-        var champs = Profil.preparerChamps(profil, { programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
-          new Date());
+        var gardes = [].concat.apply([], c.routines.map(function (r) { return r.exercices.map(function (l) { return l.exercise_slug; }); }));
+        var champs = Profil.preparerChamps(profil, Object.assign({ programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
+          champsDesRefus(c.refus, gardes)), new Date());
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
       } }));
     });
@@ -21267,6 +21335,9 @@
     return envoiProfil;
   }
 
+  // L'envoi en cours, réussi ou non : attendre le serveur sans lancer un second envoi.
+  function finDeLEnvoiDuProfil() { return envoiProfil || Promise.resolve(); }
+
   async function envoyerProfilMaintenant() {
     // 116 — rien n'attend : rien ne part (un envoi n'est jamais une ligne entière « au cas où »).
     if (!userId() || !profil || !profilAEnvoyer || !Cache.peutEnvoyer()) return;
@@ -21398,6 +21469,10 @@
   // Le seul chemin d'écriture. Local d'abord — l'écran dit la vérité tout de
   // suite et hors ligne — puis le réseau.
   //
+  // 23/12/2026 (APP2-4) — LA PROMESSE EST CELLE DE L'APPAREIL, JAMAIS CELLE DU SERVEUR : l'envoi part en fond, et la file garde ce qui n'est pas passé
+  // (`profilAEnvoyer`). Avant, chaque carte attendait la réponse du serveur : sur un réseau lent, elle semblait morte. Un geste qui a besoin que le SERVEUR sache
+  // (les accords que la fonction relit en base) attend ensuite `finDeLEnvoiDuProfil`.
+  //
   // ⚠️ POSER ET RENDRE SONT SÉPARÉS, et ce n'est pas du zèle. Une écriture faite
   // depuis `montrer` (au moment où l'on quitte un écran) qui passerait par
   // `rendreProfilEcran` rappellerait `montrer('profil')` et ramènerait l'écran
@@ -21428,8 +21503,9 @@
     // 116 — les colonnes du geste rejoignent celles qui attendent déjà (deux gestes hors réseau partent ensemble,
     // chacun avec les siennes) : jamais la ligne entière.
     profilAEnvoyer = Profil.fusionnerEnAttente(profilAEnvoyer, ecrits, avant || {});
-    await sauverProfilLocal();
-    await envoyerProfil();
+    var garde = sauverProfilLocal();
+    garde.then(envoyerProfil, envoyerProfil).catch(function (e) { console.warn('Profil non envoyé :', texteErreur(e)); });
+    await garde;
   }
 
   function ecrireProfil(champs) {

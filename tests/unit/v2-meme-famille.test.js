@@ -91,10 +91,11 @@ function bac(exercices, opts) {
       (slugs || Modele.freresDe(index, slug)).forEach((s) => { if (o.faits && o.faits[s]) f[s] = o.faits[s]; });
       return f;
     },
-    fermerVoile: () => {}, remplacerDansLaSeance: (i, s) => { ctx.remplace = [i, s]; }, demanderRemplacement: () => {}
+    fermerVoile: () => {}, remplacerDansLaSeance: (i, s) => { ctx.remplace = [i, s]; }, demanderRemplacement: () => {},
+    construit: null, brouillon: null, vues: { routine: { hidden: true } }
   };
   vm.createContext(ctx);
-  ['horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
+  ['ecartesALEcran', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
   ctx.blocs = [{ exercices: [{ slug: 'base', nom: 'base', series: [] }] }];
   ctx.appels = appels;
   return ctx;

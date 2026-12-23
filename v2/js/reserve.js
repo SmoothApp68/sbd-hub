@@ -97,7 +97,8 @@
   }
 
   // LE PASSÉ D'UN EXERCICE, pour la règle : ses séances terminées d'avant (`seances`, celles du cache — jamais une
-  // séance en cours), chacune avec l'effort de sa DERNIÈRE SÉRIE DE TRAVAIL (au rang le plus haut). Une séance où
+  // séance en cours), chacune avec l'effort de sa DERNIÈRE SÉRIE DE TRAVAIL (au rang le plus haut, hors
+  // reculs : avec une grosse série, la question se pose sur elle, donc la réponse s'y lit). Une séance où
   // l'exercice n'a que des chauffes n'en est pas une. `seriesDe(id)` : les séries d'une séance ; `saufId` : la
   // séance ouverte ; `premiere` (au poids du corps, 23/12/2026) : l'effort est celui de la PREMIÈRE série, celle qui décide. Trié du plus ancien au plus récent.
   function passeDeReserve(slug, seances, seriesDe, saufId, premiere) {
@@ -107,7 +108,7 @@
       var jour = Moteur().jourCivil(s.debut);
       if (!jour) return;
       var travail = (seriesDe(s.id) || []).filter(function (x) {
-        return x && x.exercise_slug === slug && Modele().estTravail(x);
+        return x && x.exercise_slug === slug && Modele().estTravailHorsRecul(x);
       }).sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
       if (!travail.length) return;
       var der = premiere === true ? travail[0] : travail[travail.length - 1];

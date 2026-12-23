@@ -1850,6 +1850,10 @@ const NOTIONS = [
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
+  { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
+      'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
     module: 'moteur.js', fonction: 'numeroDuJour', lecteurs: ['objectif.js', 'deraille.js', 'plan.js'],
     parAilleurs: { 'objectif.js': ['numeroDuJour'], 'deraille.js': ['numero'], 'plan.js': ['verifierRegimes', 'regimesRecalcules'] },

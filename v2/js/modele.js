@@ -756,21 +756,18 @@
   }
 
   // « 2 oct. 2026 », « 1er nov. 2026 » (jamais « 01 nov. » : MOTEUR §9.51 quater).
+  // DAT-2 (23/12/2026) — les deux formats lisent leur date par `jourLocal` : un jour nu « AAAA-MM-JJ » est CE jour, partout dans le monde.
   function dateCourte(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return jourDit(d, { annee: true });
+    var d = jourLocal(iso);
+    return d === null ? '' : jourDit(d, { annee: true });
   }
 
   // « Jeudi 11 septembre » ; l'année seulement si ce n'est pas l'année courante.
+  // (« Mardi 1er septembre » : le quantième de `jourDit`, jamais « 1 septembre »).
   function dateLongue(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    var opts = { weekday: 'long', day: 'numeric', month: 'long' };
-    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-    var t = d.toLocaleDateString('fr-FR', opts);
+    var d = jourLocal(iso);
+    if (d === null) return '';
+    var t = jourDit(d, { nom: true, mois: 'long', annee: new Date().getFullYear() });
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
@@ -1063,8 +1060,12 @@
   var BARRES_DU_NIVEAU = Object.freeze({ squat: BARRES[0], couche: BARRES[1], souleve: BARRES[2] });
   var JOURS_NOMMES = 6;
 
+  // Une date lue en heure LOCALE. DAT-2 (23/12/2026) — `new Date('AAAA-MM-JJ')` lit minuit UTC, donc la veille aux Antilles, en Guyane, au
+  // Québec ou à Tahiti : un jour nu (naissance, pesée, fin d'une semaine) se lit par ses trois nombres.
   function jourLocal(iso) {
     if (iso === null || iso === undefined || iso === '') return null;
+    var nu = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+    if (nu) return new Date(Number(nu[1]), Number(nu[2]) - 1, Number(nu[3]));
     var d = new Date(iso);
     return isNaN(d.getTime()) ? null : d;
   }
@@ -3944,7 +3945,9 @@
       //     1 ou 2 reps de plus : BRONZE, 3 ou plus : ARGENT (`GAIN_ARGENT`). Rien sinon : une ligne DÉDUITE du tableau ne donne rien.
       //   · au poids du corps (charge vide) : le plus de reps (or), comme avant.
       var memeCharge = faites.filter(function (f) { return Math.abs(f.charge - c) <= EPS_RECORD; });
-      if (c === 0) {
+      //   · MOD-4 (23/12/2026) : 0 kg n'est « le corps » que si l'exercice s'y fait, ou s'il a déjà été fait à 0 ; la première fois sans
+      //     aide sur une machine à assistance est un poids jamais soulevé, comme les autres (−15 kg puis 0 : ARGENT).
+      if (c === 0 && (corps || memeCharge.length)) {
         var memeCorps = plusGrand(memeCharge.map(function (f) { return { v: f.reps, date: f.date }; }));
         if (memeCorps && r > memeCorps.v) out.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: memeCorps.v, ancien_le: memeCorps.date });
       } else if (!memeCharge.length) {
@@ -4113,45 +4116,85 @@
     return t === null || t < instantRecord(DATE_BASCULE_DU_JEU);   // sans date : le passé (on ne rattrape rien)
   }
 
+  // LA GAGNANTE, UN ORDRE TOTAL (MOD-3, 23/12/2026) : entre deux séries médaillées du même exercice et de la même séance, le niveau, puis
+  // la charge, puis les reps, puis — sans charge ni reps à comparer (course, rameur, gainage) — la sorte de record (`SORTES_SANS_CHARGE`) et sa
+  // valeur (l'allure : plus bas = mieux), enfin la première faite. L'ordre ne dépend que des deux séries elles-mêmes : quel que soit leur
+  // nombre, une seule gagne et il y en a toujours une. (Avant, deux exploits de sortes différentes ne se comparaient pas : trois séries
+  // pouvaient se battre en rond et aucune ne portait la médaille.) `x` : `{ records, charge, reps, rang }`. Lu par la séance
+  // (`recordsBattusAvecNiveau`) ET par le journal (`medaillesDuJournal`).
+  var SORTES_SANS_CHARGE = ['marche', 'distance_m', 'allure', 'duree_s', 'denivele_m', 'etages'];
+  function cleDeMedaille(x) {
+    var sorte = SORTES_SANS_CHARGE.length, valeur = 0;
+    (x.records || []).forEach(function (r) {
+      var k = SORTES_SANS_CHARGE.indexOf(r.type);
+      if (k < 0 || k >= sorte) return;
+      sorte = k;
+      valeur = r.type === 'allure' ? Number(r.valeur) : -Number(r.valeur);
+    });
+    return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(x.records)), -(x.charge === null ? 0 : x.charge), -(x.reps === null ? 0 : x.reps),
+            sorte, valeur, x.rang];
+  }
+  // `a` porte-t-elle la médaille plutôt que `b` ? Deux clés rendues par `cleDeMedaille`.
+  function passeAvant(a, b) {
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return false;
+  }
+
   // Rend `{ records }` : les records battus par la série, chacun portant son `niveau`. UNE médaille par exercice et par séance :
-  // une série dont une AUTRE série du même exercice, dans la même séance, a une médaille plus haute (ou, à niveau égal, une charge
-  // plus lourde, puis plus de reps, puis plus tôt) n'en porte aucune. Sur TOUT l'historique (12/12/2026) : aucune date.
+  // une série dont une AUTRE série du même exercice, dans la même séance, passe avant (`cleDeMedaille`) n'en porte aucune.
+  // Sur TOUT l'historique (12/12/2026) : aucune date.
   function recordsBattusAvecNiveau(historique, seance, indice, options) {
     var res = recordsBattus(historique, seance, indice, options);
-    var niveau = niveauDesRecords(res.records);
-    var se = seance || {};
-    if (niveau !== null) {
-      var slug = se.series[indice].exercise_slug;
-      var cle = function (liste, k) {
-        var x = se.series[k], c = valeurNumerique(x, 'charge_kg'), r = valeurNumerique(x, 'reps');
-        // Sans charge ni reps (course, rameur, gainage) l'égalité se joue sur la durée, puis la distance (plus = mieux), puis l'allure
-        // (plus bas = mieux, lue sur le record `allure` de la série) : le meilleur intervalle porte la médaille, pas le premier fait.
-        var d = valeurNumerique(x, 'duree_s'), m = valeurNumerique(x, 'distance_m');
-        var al = null;
-        liste.forEach(function (rec) { if (rec.type === 'allure' && (al === null || rec.valeur < al)) al = rec.valeur; });
-        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r),
-                -(d === null ? 0 : d), -(m === null ? 0 : m), al === null ? Infinity : al, k];
-      };
-      var sortes = function (liste) { return liste.map(function (x) { return x.type; }); };
-      // La durée, la distance et l'allure ne départagent que deux séries qui battent au moins UNE même sorte de record (deux durées, deux allures) :
-      // une allure et une durée sont deux exploits différents, la première série du jour garde alors la médaille comme avant.
-      var seul = function (a, comparables) { return comparables ? a : a.slice(0, 3).concat(a.slice(6)); };
-      var moi = cle(res.records, indice), perdu = false;
-      se.series.forEach(function (x, k) {
-        if (perdu || k === indice || !x || x.exercise_slug !== slug) return;
-        var autre = recordsBattus(historique, seance, k, options).records;
-        if (!autre.length) return;
-        var propres = sortes(res.records), comparables = sortes(autre).some(function (t) { return propres.indexOf(t) >= 0; });
-        var a = seul(cle(autre, k), comparables), m = seul(moi, comparables);
-        for (var i = 0; i < a.length; i++) {
-          if (a[i] < m[i]) { perdu = true; return; }
-          if (a[i] > m[i]) return;
-        }
-      });
-      if (perdu) return { records: [] };
-    }
+    if (!res.records.length) return res;
+    var niveau = niveauDesRecords(res.records), series = seance.series, slug = series[indice].exercise_slug;
+    var cle = function (records, k) {
+      return cleDeMedaille({ records: records, charge: valeurNumerique(series[k], 'charge_kg'), reps: valeurNumerique(series[k], 'reps'), rang: k });
+    };
+    var moi = cle(res.records, indice);
+    var perdu = series.some(function (x, k) {
+      if (k === indice || !x || x.exercise_slug !== slug) return false;
+      var autre = recordsBattus(historique, seance, k, options).records;
+      return autre.length > 0 && passeAvant(cle(autre, k), moi);
+    });
+    if (perdu) return { records: [] };
     res.records.forEach(function (x) { x.niveau = niveau; });
     return res;
+  }
+
+  // ⚠️ LES MÉDAILLES DU JOURNAL, UNE LECTURE (FAI-2, 23/12/2026) : `lignes` (déjà filtrées par l'appelant) → une entrée par médaille,
+  // `{ id, slug, battu_le, lignes, niveau }`, dans l'ordre du journal. Depuis la bascule, UNE par exercice et par séance, la gagnante
+  // (`cleDeMedaille`) : corriger une séance laisse au journal les lignes de la série qui ne gagne plus — elles sont immuables, elles ne se
+  // lisent plus. Avant la bascule, une par série : l'acquis du jeu ne baisse pas. La séance est `session_id`, sinon son début
+  // (`battu_le` : le journal d'une autre personne arrive sans elle). Lu par le jeu, `recordsDuJournal` et le fil (`medaillesDuSocial`).
+  function medaillesDuJournal(lignes) {
+    var parSerie = {}, ordre = [];
+    (lignes || []).forEach(function (l) {
+      if (!l || !l.set_id) return;
+      if (!parSerie[l.set_id]) {
+        parSerie[l.set_id] = { id: l.set_id, slug: l.exercise_slug, seance: l.session_id || l.battu_le, battu_le: l.battu_le || null, lignes: [] };
+        ordre.push(parSerie[l.set_id]);
+      }
+      parSerie[l.set_id].lignes.push(l);
+    });
+    var gagnantes = {};
+    ordre.forEach(function (m, rang) {
+      m.niveau = niveauDesRecords(m.lignes);
+      if (avantLaBasculeDuJeu(m.battu_le)) { m.gagne = true; return; }
+      var de = function (type) { return m.lignes.filter(function (l) { return l.type === type; })[0] || null; };
+      var nombre = function (l, champ) { return l ? valeurNumerique(l, champ) : null; };
+      var car = de('charge_a_reps'), rac = de('reps_a_charge'), max = de('charge_max');
+      m.cle = cleDeMedaille({ records: m.lignes, rang: rang,
+        charge: car ? nombre(car, 'valeur') : rac ? nombre(rac, 'charge') : max ? nombre(max, 'valeur') : nombre(m.lignes[0], 'charge'),
+        reps: car ? nombre(car, 'reps') : nombre(rac, 'valeur') });
+      var ou = m.seance + '|' + m.slug;
+      if (gagnantes[ou] && !passeAvant(m.cle, gagnantes[ou].cle)) return;
+      if (gagnantes[ou]) gagnantes[ou].gagne = false;
+      gagnantes[ou] = m;
+      m.gagne = true;
+    });
+    return ordre.filter(function (m) { return m.gagne; }).map(function (m) {
+      return { id: m.id, slug: m.slug, battu_le: m.battu_le, lignes: m.lignes, niveau: m.niveau };
+    });
   }
 
   // Les options d'un exercice pour ses records : son matériel (la fenêtre des
@@ -4666,6 +4709,7 @@
     auMoinsDe: auMoinsDe,
     recordsBattus: recordsBattusAvecNiveau,
     niveauDesRecords: niveauDesRecords,
+    medaillesDuJournal: medaillesDuJournal,
     NIVEAUX_DES_MEDAILLES: NIVEAUX_DES_MEDAILLES,
     DATE_BASCULE_DU_JEU: DATE_BASCULE_DU_JEU,
     avantLaBasculeDuJeu: avantLaBasculeDuJeu,

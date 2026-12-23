@@ -31,10 +31,8 @@ import './controle.js';
 const C = (globalThis as any).THControle;
 
 const MODELE = 'claude-haiku-5-5';
-const MAX_PAR_JOUR = 10;
 const DELAI_MODELE_MS = 20_000;   // 252 : la réflexion allonge la réponse
 const REPONSE_SANTE = 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.';
-const MAX_PAR_JOUR_COMPRENDRE = 20;
 const REPONSE_BLOQUEE = 'Je n\'ai pas de réponse sûre : regarde la feuille Pourquoi.';
 
 // La consigne (system), telle que décidée le 24/10/2026. Ne pas la reformuler ici : la changer est une décision.
@@ -105,7 +103,7 @@ async function comprendre(corps: Record<string, unknown>, userId: string, servic
   if (C.sujetSensible(phrase) !== null) return rendre({ local: true });
 
   // Étape 4 — Le quota du jour (le même compteur que « Pourquoi », heure de Paris, côté base).
-  const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: MAX_PAR_JOUR_COMPRENDRE });
+  const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: C.MAX_PAR_JOUR });
   if (eq) return rendre({ erreur: 'indisponible' }, 503);
   if (reste === -1) return rendre({ quota: true, reste: 0 }, 429);
 
@@ -164,7 +162,7 @@ Deno.serve(async (req: Request) => {
   // pour les deux modes. L'app masque aussi les portes (`Profil.accesALIA`), mais le refus vient d'ici : masquer ne protège rien.
   const { data: acces, error: ea } = await service.from('profiles').select('tier').eq('id', userId).maybeSingle();
   if (ea) return rendre({ erreur: 'indisponible' }, 503);
-  if (!acces || acces.tier !== 'premium') return rendre({ erreur: 'acces' }, 403);
+  if (!C.accesOuvert(acces)) return rendre({ erreur: 'acces' }, 403);
 
   // 2. Le corps : borné AVANT d'être lu (166, D7), puis trois clés, pas une de plus.
   if (C.corpsTropGros(req.headers.get('content-length'), C.MAX_CORPS)) return rendre({ erreur: 'corps' }, 413);
@@ -220,7 +218,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // 5. Le quota du jour (heure de Paris, côté base) : le reste, ou −1.
-  const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: MAX_PAR_JOUR });
+  const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: C.MAX_PAR_JOUR });
   if (eq) return rendre({ erreur: 'indisponible' }, 503);
   if (reste === -1) return rendre({ quota: true, reste: 0 }, 429);
 

@@ -62,7 +62,10 @@ function bati(semaines, courante) {
 }
 const routine = (id, nom, exos, jours) => ({ id, nom, jours: jours || null, exercices: Object.keys(exos).map((slug, i) => ({ exercise_slug: slug, rang: i,
   series: Array.from({ length: exos[slug] }, () => ({ type_serie: 'travail', reps_visees: 8 })) })) });
-const entree = (b, extra) => Object.assign({ jour: JOUR, reglage: 'normal', intention: 'progresser', catalogue: CAT, seances: b.seances, series: b.series,
+// Chaque séance porte ce que sa routine prévoyait (`sessions.prevu`, écrit au démarrage) : ici, la routine de la fixture.
+const avecPrevu = (seances, routines) => seances.map((s) => (s.prevu !== undefined ? s
+  : Object.assign({}, s, { prevu: Eq.prevuDeLaRoutine((routines || []).filter((r) => r.id === s.routine_id)[0], CAT) })));
+const entree = (b, extra) => Object.assign({ jour: JOUR, reglage: 'normal', intention: 'progresser', catalogue: CAT, seances: avecPrevu(b.seances, (extra || {}).routines), series: b.series,
   routines: [], priorites: [], programmeDuCoach: false, volume: null, ecartes: [], cartes: {} }, extra || {});
 const constat = (a, cle) => a.constats.filter((c) => c.cle === cle)[0] || null;
 const carte = (a, cle) => a.cartes.filter((c) => c.cle === cle)[0] || null;
@@ -141,6 +144,16 @@ describe('188-2 — Ta semaine prévue et ta semaine réelle', () => {
     const sem3 = {};
     for (let k = 0; k < 8; k++) sem3[k] = [0, 1, 2, 3, 4].filter((i) => !(i === 4 && k < 3)).map((i, j) => SEANCE('r' + (i + 1), j));
     expect(constat(Eq.analyser(entree(bati(sem3), { programmeDuCoach: true, routines: R(5) })), 'jours')).toBeNull();
+  });
+  test('FAI-9 : 5 jours tenus en refaisant la séance 1 à la place de la 5 : la phrase dit la séance rare, jamais « en ont eu 5 »', () => {
+    const sem = {};
+    for (let k = 0; k < 8; k++) sem[k] = (k < 3 ? [1, 2, 3, 4] : [1, 2, 3, 4, 1]).map((r, j) => SEANCE('r' + r, j));
+    const c = carte(Eq.analyser(entree(bati(sem), { programmeDuCoach: true, routines: R(5) })), 'jours');
+    expect(c.fait).toBe('Ton programme a 5 jours. « Séance 5 » n’est dans aucune de tes 8 dernières semaines d’entraînement.');
+    expect(c.causes.map((x) => x.texte)).toEqual(['Un programme en 4 jours répartirait son travail sur les autres séances.']);
+    sem[7][4] = SEANCE('r5', 4);
+    expect(carte(Eq.analyser(entree(bati(sem), { programmeDuCoach: true, routines: R(5) })), 'jours').fait)
+      .toBe('Ton programme a 5 jours. « Séance 5 » est dans 1 de tes 8 dernières semaines d’entraînement.');
   });
   test('prévu 6 : une médiane ≤ prévu − 1,5 (4 jours) déclenche, sans séance sautée toujours la même', () => {
     const sem = {};
@@ -301,6 +314,21 @@ describe('188-2 — Le temps de tes séances', () => {
     const nombreA = (n) => constat(avec(n), 'temps') && constat(avec(n), 'temps').nEcourtees;
     expect(nombreA(19)).toBe(16);
     expect(nombreA(20)).toBe(8);
+  });
+  test('FAI-3 : la routine s’allonge APRÈS : les séances faites en entier ne deviennent pas écourtées', () => {
+    const b = bati(semaines(8, () => ({ a: false, b: false }), 68));
+    const deLEpoque = avecPrevu(b.seances, [RA, RB]);
+    const longue = routine('r-a', 'Haut A', Object.assign({}, EXOS_A, { oiseau: 10, curl: 12 }));
+    expect(constat(Eq.analyser(e({ seances: deLEpoque, series: b.series }, { routines: [longue, RB] })), 'temps')).toBeNull();
+    // Une séance d'avant la colonne ne dit pas ce qui était prévu : elle n'est pas jugée.
+    const sans = b.seances.map((s) => Object.assign({}, s, { prevu: null }));
+    expect(constat(Eq.analyser(e({ seances: sans, series: b.series }, { routines: [longue, RB] })), 'temps')).toBeNull();
+  });
+  test('FAI-4 : une routine avec beaucoup de tapis, faite en entier, n’est pas écourtée', () => {
+    const avecTapis = (exos) => Object.assign({ tapis: 12 }, exos);
+    const s = {};
+    for (let k = 0; k < 8; k++) s[k] = [{ routine: 'r-a', jour: 0, exos: avecTapis(EXOS_A), minutes: 90 }, { routine: 'r-b', jour: 2, exos: avecTapis(EXOS_B), minutes: 90 }];
+    expect(constat(Eq.analyser(e(bati(s), { routines: [routine('r-a', 'Haut A', avecTapis(EXOS_A)), routine('r-b', 'Bas B', avecTapis(EXOS_B))] })), 'temps')).toBeNull();
   });
   test('« J’ai peu de temps » (le geste) compte comme écourtée, même avec toutes les séries', () => {
     const s = {};

@@ -9056,19 +9056,6 @@
 
   function medianeDeFatigue(valeurs) { return Modele().mediane(valeurs.map(function (v) { return v.valeur; })); }
 
-  // LE POIDS, dit seulement s'il y a au moins une pesée dans chaque fenêtre (la valeur du milieu de chacune).
-  function poidsDeFatigue(pesees, f) {
-    var lire = function (p) {
-      var a = numeroDuJour(p.debut), b = numeroDuJour(p.fin);
-      return (pesees || []).filter(function (x) {
-        var k = x ? numeroDuJour(jourCivil(x.date)) : null, kg = x ? nombre(x.poids) : null;
-        return k !== null && kg !== null && kg > 0 && k >= a && k <= b;
-      }).map(function (x) { return nombre(x.poids); });
-    };
-    var av = lire(f.ancien), ap = lire(f.recent);
-    return av.length && ap.length ? { avant: Modele().mediane(av), apres: Modele().mediane(ap) } : null;
-  }
-
   // LA DÉTECTION. `d` : `{ jour, seances: [début ISO de toutes les séances], periodesAllegees: [{ debut, fin }],
   // exercices: [{ slug, nom, seances: [{ jour, series }], douleurs: [jour], zones: [jour], blocs: [jour] }], pesees }`.
   // Rend toujours un objet : `declenche` dit si la carte se pose ; le reste est la matière du « Pourquoi ».
@@ -9076,7 +9063,7 @@
     var e = d || {};
     var J = jourCivil(e.jour);
     var sortie = { declenche: false, raison: null, jour: J, ancien: null, recent: null, suivis: 0, lignes: [], baissent: [],
-                   stables: 0, nonComptes: [], moyenne: null, reserve: false, poids: null };
+                   stables: 0, nonComptes: [], moyenne: null, reserve: false };
     if (!J) { sortie.raison = 'jour'; return sortie; }
     var allegees = e.periodesAllegees || [];
     var jours = (e.seances || []).map(function (s) { return jourCivil(s); })
@@ -9115,7 +9102,6 @@
     sortie.baissent = baisses.map(function (l) { return l.slug; });
     sortie.moyenne = baisses.length
       ? Math.round(baisses.reduce(function (t, l) { return t + l.baisse; }, 0) / baisses.length) : null;
-    sortie.poids = poidsDeFatigue(e.pesees, f);
     // Au moins 4 exercices ET au moins 40 % des exercices suivis (produit croisé : 39 % ne passe pas, 40 % passe).
     sortie.declenche = baisses.length >= FATIGUE_EXERCICES_MIN && baisses.length * 100 >= sortie.suivis * FATIGUE_PART_MIN;
     sortie.raison = sortie.declenche ? null : 'seuil';
@@ -9130,7 +9116,7 @@
     var b = baisseGenerale(d);
     if (!b || !b.declenche) return null;
     var noms = b.lignes.filter(function (l) { return b.baissent.indexOf(l.slug) >= 0; }).map(function (l) { return l.nom; });
-    return { titre: titreBaisse(), texte: phraseBaisse(noms, b.moyenne, b.reserve, null) };
+    return { titre: titreBaisse(), texte: phraseBaisse(noms, b.moyenne, b.reserve) };
   }
 
   // « UNE FOIS PAR ÉPISODE » : après une carte de fatigue (acceptée ou refusée, quel que soit son déclencheur), aucune carte
@@ -9222,7 +9208,8 @@
     return 'Tes séries baissent depuis ' + nombreFr(FATIGUE_SEMAINES, regle('constante')) + ' semaines';
   }
   // « Squat, couché, rowing et 2 autres exercices sont plus bas que les 3 semaines d'avant : −6 % en moyenne, à réserve égale. »
-  function phraseBaisse(noms, moyenne, reserve, poids) {
+  // 23/12/2026 (Q65) : le poids de corps ne s'y dit plus. Il reste dans le carnet et dans les calculs des exercices au poids du corps.
+  function phraseBaisse(noms, moyenne, reserve) {
     var l = (noms || []).map(String), liste;
     if (l.length > FATIGUE_NOMS_MAX) {
       liste = l.slice(0, 3).join(', ') + ' et ' + nombreFr(l.length - 3, regle('carte.autres')) + ' autres exercices'; // la troncature reste ici (251-U1)
@@ -9231,13 +9218,8 @@
     } else {
       liste = l.join('');
     }
-    var t = liste + ' sont plus bas que les ' + nombreFr(FATIGUE_SEMAINES, regle('constante')) + ' semaines d’avant' + DEUX_POINTS +
+    return liste + ' sont plus bas que les ' + nombreFr(FATIGUE_SEMAINES, regle('constante')) + ' semaines d’avant' + DEUX_POINTS +
       MOINS + nombreFr(moyenne, regle('fatigue.moyenne')) + ' % en moyenne' + (reserve ? ', à réserve égale' : '') + '.';
-    if (poids) {
-      t += ' Sur les mêmes semaines, ton poids est passé de ' + nombreFr(poids.avant, regle('fatigue.poids')) + ' à ' +
-        nombreFr(poids.apres, regle('fatigue.poids')) + ' kg.';
-    }
-    return t;
   }
   // Le détail : hors sèche, la proposition de la semaine allégée ; en sèche, « deux façons d'y répondre ».
   function detailBaisse(seche) {

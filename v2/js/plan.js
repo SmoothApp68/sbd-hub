@@ -4937,13 +4937,13 @@
       allegee: null,
       carte: { jour: jour, declencheur: b ? b.declencheur : baisse.baissent[0], compteur: b ? b.compteur : null, cites: cites,
                source: M.SOURCE_BAISSE, titre: M.titreBaisse(),
-               phrase: M.phraseBaisse(nomsBaisse, baisse.moyenne, baisse.reserve, seche ? baisse.poids : null),
+               phrase: M.phraseBaisse(nomsBaisse, baisse.moyenne, baisse.reserve),
                detail: M.detailBaisse(seche), oui: M.libelleAlleger(),
                // La troisième réponse, en sèche seulement.
                serieDeMoins: seche ? M.libelleSerieDeMoins() : null,
                pourquoi: M.pourquoiBaisse(baisse), avant: avant, moyenne: baisse.moyenne,
-               // De quoi refaire la phrase (I26 la relit) : les noms, la moyenne, la réserve et le poids dits.
-               fait: { noms: nomsBaisse, moyenne: baisse.moyenne, reserve: baisse.reserve, poids: seche ? baisse.poids : null, seche: seche } }
+               // De quoi refaire la phrase (I26 la relit) : les noms, la moyenne et la réserve dits.
+               fait: { noms: nomsBaisse, moyenne: baisse.moyenne, reserve: baisse.reserve, seche: seche } }
     };
   }
 
@@ -7122,7 +7122,7 @@
       if (ca.source === Moteur().SOURCE_BAISSE && ca.fait) {
         // 189 — la carte de baisse : titre, fait et détail se refont de ce que la carte porte.
         refaite('carte.titre', ca.titre, function () { return Moteur().titreBaisse(); }, function (t) { return t === ca.titre; });
-        refaite('carte.phrase', ca.phrase, function () { return Moteur().phraseBaisse(ca.fait.noms, ca.fait.moyenne, ca.fait.reserve, ca.fait.poids); },
+        refaite('carte.phrase', ca.phrase, function () { return Moteur().phraseBaisse(ca.fait.noms, ca.fait.moyenne, ca.fait.reserve); },
                 function (t) { return t === ca.phrase; });
         refaite('carte.detail', ca.detail, function () { return Moteur().detailBaisse(ca.fait.seche); },
                 function (t) { return t === ca.detail; });

@@ -741,7 +741,7 @@ const NOTIONS = [
       motif: /(['"`])(?:[  ]|\\u00a0|\\u202f)kg\b|(?:NBSP|INSECABLE)\s*\+\s*(['"`])kg\2|Math\.round\([^()]*\*\s*10\)\s*\/\s*10\b/,
       sauf: {
         'plan.js': 'les messages d’INVARIANT de `verifierPlan` (« une ligne à 12,5 kg au-dessus du palier ») : une erreur de développement, jamais lue par la personne',
-        'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record) et UNE phrase du coach (« ton poids est passé de … à … kg », `fatigue.poids`) dont les fixtures du simulateur écrivent l’espace ordinaire : à unifier avec elles, décision d’Aurélien (dette notée au §9.51 quater.7)',
+        'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record)',
         'faits.js': 'ARRONDI DE CALCUL : la valeur d’un record au dixième (`Math.round(u.valeur * 10) / 10`) est écrite dans le journal, pas affichée',
         'importhevy.js': 'ARRONDI DE CALCUL : `dixieme` arrondit ce que le fichier de Hevy dit, avant qu’il ne devienne une série ; ce n’est pas un affichage',
         'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien'

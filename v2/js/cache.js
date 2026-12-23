@@ -307,6 +307,10 @@
     return !!(v && typeof v.request === 'function');
   }
   function estLecteur() { return _ecrivain === false; }
+  // DON-6 (23/12/2026) — UN SEUL ÉCRIVAIN, SUR LE SERVEUR AUSSI. Une page lecteur tient une copie VIEILLE de la file : l'envoyer
+  // défait ce que l'autre fenêtre a envoyé. Sans Web Locks, aucune page ne sait s'il y en a une autre : elle envoie, sinon rien ne
+  // partirait jamais.
+  function peutEnvoyer() { return !(estLecteur() && peutPrendreLaMain()); }
 
   // 134 (I-02, audit iPhone) — UNE CONNEXION PERDUE SE ROUVRE, UNE FOIS.
   //
@@ -335,7 +339,17 @@
     }
     return MAGASINS.slice();
   }
+  // CPT-2 (23/12/2026) — LE DISQUE D'UN AUTRE COMPTE. Une page LECTEUR (une autre fenêtre écrit) ne peut pas échanger les magasins :
+  // ils sont ceux du compte de l'autre fenêtre. Cette page ne lit ni n'écrit alors RIEN du disque et vit sur le réseau. Seul un
+  // geste explicite de la personne (`sansVerrou` : « Tout effacer ») passe outre.
+  var _disqueDUnAutre = false;
+  function ignorerLeDisque(oui) { _disqueDUnAutre = oui === true; }
   function operation(magasins, mode, travail, sansVerrou) {
+    if (_disqueDUnAutre && !sansVerrou) {
+      var autre = new Error('Le stockage de l\u2019appareil est celui d\u2019un autre compte');
+      autre.code = 'AUTRE_COMPTE';
+      return Promise.reject(autre);
+    }
     // D1 — une page qui n'est pas l'écrivain n'écrit rien (voir `devenirEcrivain`). Seul « Quitter » (`viderTout`),
     // un geste explicite de l'utilisateur, passe outre.
     if (mode === 'readwrite' && _ecrivain === false && !sansVerrou) {
@@ -613,6 +627,8 @@
     lireFilesGardees: lireFilesGardees,
     lireGardesAutres: lireGardesAutres,
     estBloquee: estBloquee,
+    ignorerLeDisque: ignorerLeDisque,
+    peutEnvoyer: peutEnvoyer,
     nomsDesMagasins: nomsDesMagasins,
     DELAI_BLOQUE_MS: DELAI_BLOQUE_MS
   };

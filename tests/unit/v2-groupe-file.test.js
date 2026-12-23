@@ -36,7 +36,7 @@ function bac(o) {
            message: null, publie: 'x', recapAuto: false },
     seance: null, uuid: (() => { let n = 0; return () => 'id-' + (++n); })(),
     jeuAllume: () => true,
-    Cache: { ecrireBrouillon: (cle, v) => { j.gardes.push([cle, v ? v.map((m) => m.geste || 'message') : null]); return Promise.resolve(); } },
+    Cache: { peutEnvoyer: () => true, ecrireBrouillon: (cle, v) => { j.gardes.push([cle, v ? v.map((m) => m.geste || 'message') : null]); return Promise.resolve(); } },
     CLE_FILE_GROUPE: 'groupe-messages',
     Donnees: {
       groupeMoi: async () => { j.moiLus++; if (!etat.reseau) panne(); return etat.groupeServeur ? { id: etat.groupeServeur } : null; },

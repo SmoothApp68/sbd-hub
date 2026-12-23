@@ -7036,6 +7036,12 @@
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
     cible.appendChild(menu);
+    // SEA-6 (23/12/2026) — en Modification d'une séance passée : sortir sans enregistrer, jamais « Abandonner » (qui supprime).
+    if (vue.surAnnulerModifications) {
+      var an = el('div', 'feuille-menu');
+      entreeMenu(an, 'Annuler les modifications', { classe: 'menu-annuler-modifs', surClic: vue.surAnnulerModifications });
+      cible.appendChild(an);
+    }
     // Revue de l'app (P1-3) : l'abandon se trouve aussi ici, sans passer par « Terminer » ; même geste que la feuille de fin.
     if (vue.surAbandonner) {
       var ab = el('div', 'feuille-menu');

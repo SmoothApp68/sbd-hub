@@ -13691,7 +13691,12 @@
     var lignes = el('div', 'g-lignes');
     g.lignes.forEach(function (l) {
       var d = el('div', 'g-l');
-      d.appendChild(doc.createTextNode(l.texte + ' '));
+      d.appendChild(el('span', 'g-l-qui', l.pseudo));
+      d.appendChild(doc.createTextNode(' · '));
+      d.appendChild(el('span', 'g-l-nom', l.nom));
+      d.appendChild(doc.createTextNode(' '));
+      d.appendChild(el('b', 'g-l-fait', l.mesure));
+      d.appendChild(doc.createTextNode(' '));
       if (l.etiquette) {
         d.appendChild(el('span', 'g-etiq', l.etiquette));
         d.appendChild(doc.createTextNode(' '));

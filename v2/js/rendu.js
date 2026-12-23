@@ -8442,14 +8442,15 @@
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.
   // Signaler un compte (13/12/2026) : les motifs, un mot facultatif, « Envoyer » ; puis la phrase et « Bloquer ».
   // vue = { titre, motifs:[{cle,libelle}], choisi, etat:'choix'|'envoi'|'envoye'|'erreur', message, surChoisir(cle), surMot(t),
-  //         surEnvoyer(), surBloquer(), surFermer(), texteBloquer }
+  //         mot, surEnvoyer(), surBloquer(), surFermer(), texteBloquer, confirmerBloquer, effetBloquer }
   function rendreFeuilleSignalement(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
     if (vue.etat === 'envoye') {
       cible.appendChild(el('p', 'feuille-aide', vue.message));
       var b1 = el('button', 's-btn s-b2', vue.texteBloquer); b1.type = 'button'; b1.id = 'signal-bloquer';
-      b1.addEventListener('click', vue.surBloquer); cible.appendChild(b1);
+      b1.addEventListener('click', function () { if (!confirmerAuSecondToucher(b1, vue.confirmerBloquer, vue.effetBloquer)) vue.surBloquer(); });
+      cible.appendChild(b1);
       var b2 = el('button', 's-btn s-b2', 'Fermer'); b2.type = 'button'; b2.id = 'signal-fermer';
       b2.addEventListener('click', vue.surFermer); cible.appendChild(b2);
       return cible;
@@ -8462,6 +8463,7 @@
     });
     var champ = el('input', 'signal-mot'); champ.type = 'text'; champ.maxLength = 300; champ.id = 'signal-mot';
     champ.placeholder = 'Un mot de plus (facultatif)';
+    champ.value = vue.mot || '';
     champ.addEventListener('input', function () { vue.surMot(champ.value); });
     cible.appendChild(champ);
     if (vue.message) cible.appendChild(el('p', 'feuille-aide s-erreur', vue.message));
@@ -12003,6 +12005,14 @@
     if (sur) b.addEventListener('click', sur); else b.disabled = true;
     return b;
   }
+  // Un geste qui ne se défait pas : le 1er toucher demande de confirmer et dit ce que le geste fait (`effet`), le 2e le fait.
+  function confirmerAuSecondToucher(b, texte, effet) {
+    if (b.getAttribute('data-arme') === '1') return false;
+    b.setAttribute('data-arme', '1');
+    b.textContent = texte;
+    if (effet) b.insertAdjacentElement('afterend', el('p', 's-gris s-note s-effet', effet));
+    return true;
+  }
   function etatSocial(cible, vue) {
     if (vue.etat === 'charge') { cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return true; }
     if (vue.etat === 'erreur') {
@@ -12127,6 +12137,9 @@
   //           reponseA (pseudo ou null), surAnnulerReponse, texteMax, surEnvoyer(texte), surFermer, erreur }
   function rendreCommentaires(cible, vue) {
     if (!cible) return;
+    enGardantLaSaisie(cible, function () { dessinerCommentaires(cible, vue); });
+  }
+  function dessinerCommentaires(cible, vue) {
     vider(cible);
     var haut = el('div', 's-comm-haut');
     var retour = el('button', 's-comm-retour', '\u2190');
@@ -12179,6 +12192,7 @@
       barre.appendChild(r);
     }
     var champ = el('textarea', 's-comm-champ');
+    champ.id = 'commentaire-texte';
     champ.rows = 2;
     champ.maxLength = vue.texteMax || 280;
     champ.placeholder = vue.reponseA ? 'Ta réponse' : 'Un mot sur cette séance';
@@ -12224,9 +12238,7 @@
       b.disabled = false;
       b.setAttribute('data-geste', m.geste);
       b.addEventListener('click', function () {
-        if (m.confirmer && b.getAttribute('data-arme') !== '1') {
-          b.setAttribute('data-arme', '1'); b.textContent = m.confirmer; return;
-        }
+        if (m.confirmer && confirmerAuSecondToucher(b, m.confirmer, m.effet)) return;
         m.sur();
       });
       menu.appendChild(b);
@@ -12489,28 +12501,25 @@
   // une lecture revient (après un refus, « Ce nom est déjà pris. », il se relit) : le champ était recréé vide, et ce
   // qu'on venait de taper partait — au banc `guilde`, sous charge, « Créer » partait sans nom (« Le nom fait de 3 à 24
   // caractères. »). Le texte tapé et le curseur passent au nouveau champ.
-  var CHAMPS_GUILDE = ['guilde-nom', 'guilde-nom-edition'];
-  function saisieDeGuilde(cible) {
-    var s = {};
-    CHAMPS_GUILDE.forEach(function (id) {
-      var n = doc.getElementById(id);
-      if (n && cible.contains(n)) s[id] = { valeur: n.value, focus: doc.activeElement === n };
+  // 23/12/2026 — la même chose pour TOUT champ d'un écran qui se redessine seul (le message au groupe, relu toutes les 20 s ;
+  // un commentaire dont l'envoi échoue) : le champ se reconnaît à son `id`. Vider après un envoi réussi revient à l'écran.
+  function enGardantLaSaisie(cible, dessiner) {
+    var saisies = Array.prototype.map.call(cible.querySelectorAll('input[id], textarea[id]'), function (n) {
+      return { id: n.id, valeur: n.value, focus: doc.activeElement === n, debut: n.selectionStart, fin: n.selectionEnd };
     });
-    return s;
-  }
-  function rendreSaisieDeGuilde(s) {
-    CHAMPS_GUILDE.forEach(function (id) {
-      var n = s[id] ? doc.getElementById(id) : null;
-      if (!n) return;
-      n.value = s[id].valeur;
-      if (s[id].focus) n.focus();
+    dessiner();
+    saisies.forEach(function (s) {
+      var n = doc.getElementById(s.id);
+      if (!n || !cible.contains(n)) return;
+      n.value = s.valeur;
+      if (!s.focus) return;
+      n.focus();
+      if (s.debut !== null) n.setSelectionRange(s.debut, s.fin);
     });
   }
   function rendreGuilde(cible, vue) {
     if (!cible) return;
-    var saisie = saisieDeGuilde(cible);
-    rendreGuildeSansSaisie(cible, vue);
-    rendreSaisieDeGuilde(saisie);
+    enGardantLaSaisie(cible, function () { rendreGuildeSansSaisie(cible, vue); });
   }
   function rendreGuildeSansSaisie(cible, vue) {
     vider(cible);
@@ -12891,8 +12900,8 @@
     } else {
       carte.appendChild(el('b', null, vue.pseudo + ' t’invite sur Trainbase'));
       carte.appendChild(el('p', 's-gris s-note', 'Tu choisis : vous vous suivez tous les deux (il confirme d’un tap), ou tu le suis seulement.'));
-      carte.appendChild(boutonSocial('Mutuel', 's-b1', vue.surMutuel, 'social-invitation-mutuel'));
-      carte.appendChild(boutonSocial('Seulement suivre', 's-b2', vue.surSuivre, 'social-invitation-suivre'));
+      carte.appendChild(boutonSocial('Mutuel', 's-b1', vue.envoi ? null : vue.surMutuel, 'social-invitation-mutuel'));
+      carte.appendChild(boutonSocial('Seulement suivre', 's-b2', vue.envoi ? null : vue.surSuivre, 'social-invitation-suivre'));
       carte.appendChild(boutonSocial('Plus tard', 's-b2', vue.surPlusTard, 'social-invitation-plus-tard'));
     }
     if (vue.erreur) carte.appendChild(el('p', 's-gris s-note s-erreur', vue.erreur));
@@ -12916,6 +12925,9 @@
   // à la séance : la vue reçoit ses gestes, l'app les fait.
   function rendreGroupeSeance(cible, vue) {
     if (!cible) return;
+    enGardantLaSaisie(cible, function () { dessinerGroupeSeance(cible, vue); });
+  }
+  function dessinerGroupeSeance(cible, vue) {
     vider(cible);
     cible.hidden = !vue;
     if (!vue) return;

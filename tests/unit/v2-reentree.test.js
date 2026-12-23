@@ -54,7 +54,7 @@ function bac() {
     CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
     // 71 — le récap de fin de séance est protégé comme les écrans d'édition.
     // 244 — la vue du groupe aussi (`ecranTenu`, la garde unique de fin d'entrée).
-    vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue },
+    vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue, invitation: vue },
     // 244 — le profil d'une personne, une fois lu.
     social: { ami: null },
     Seance: { verifierColonnes: () => {} },

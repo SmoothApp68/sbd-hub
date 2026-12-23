@@ -83,7 +83,7 @@ describe('bancs.yml', () => {
     const j = y.jobs['banc-seance'];
     expect(j.needs).toEqual(expect.arrayContaining(['seance']));
     expect(j.if).toBe('${{ !cancelled() }}');
-    expect(j.name).toMatch(/^banc-seance/);
+    expect(j.name).toContain("|| 'banc-seance' }}");
     const pas = j.steps.filter((s) => /--assembler/.test(s.run || ''))[0];
     expect(pas.if).toBeUndefined();
     expect(pas['continue-on-error']).toBeUndefined();

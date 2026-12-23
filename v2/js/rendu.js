@@ -9501,6 +9501,7 @@
     carte.appendChild(el('div', 'prochaine-eti niveau-surtitre', a.surtitre));
     carte.appendChild(el('div', 'niveau-titre', a.titre));
     if (a.fait) carte.appendChild(el('p', 'niveau-fait', a.fait));
+    if (a.suite) carte.appendChild(el('p', 'niveau-fait niveau-suite', a.suite));
     if (a.gris) carte.appendChild(el('p', 'niveau-gris', a.gris));
     var pied = el('div', 'niveau-pied');
     var ok = el('button', 'principal niveau-compris', 'Compris');

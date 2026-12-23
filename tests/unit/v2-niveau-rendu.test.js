@@ -23,6 +23,9 @@ describe('272 — l’annonce de l’accueil', () => {
     expect(c.querySelector('.niveau-titre').textContent).toBe('1 à 3 ans d’entraînement, depuis aujourd’hui.');
     expect(c.querySelector('.niveau-fait').textContent).toBe('Ta première séance notée date du 12\u00a0nov.\u00a02025.');
     expect(c.querySelector('.niveau-gris').textContent).toBe('Le coach monte maintenant selon ta zone et ta réserve.');
+    // Q63 (23/12/2026) : la suite des premiers mois, une ligne, entre le fait et ce qui change.
+    expect(c.querySelectorAll('.niveau-suite').length).toBe(1);
+    expect([...c.querySelectorAll('p')].map((p) => p.className)).toEqual(['niveau-fait', 'niveau-fait niveau-suite', 'niveau-gris']);
     clic(c, '.niveau-compris'); clic(c, '.niveau-voir'); clic(c, '.niveau-annuler');
     expect(appels).toEqual(['compris', 'voir', 'annuler']);
   });
@@ -31,6 +34,7 @@ describe('272 — l’annonce de l’accueil', () => {
     Rendu.rendreAnnonceDeNiveau(c, { annonce: Profil.annonceDeNiveau({ de: '3_a_5_ans', vers: 'plus_5_ans', premiere: '2020-01-05T09:00:00.000Z' }),
       surCompris() {}, surVoir() {}, surAnnuler() {} });
     expect(c.querySelector('.niveau-gris')).toBeNull();
+    expect(c.querySelector('.niveau-suite')).toBeNull();
     expect(c.querySelector('.niveau-voir')).toBeNull();
   });
   test('annulée : un fait remplace la carte, aucun bouton ; sans annonce : cachée', () => {

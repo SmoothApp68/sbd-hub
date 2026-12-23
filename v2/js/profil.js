@@ -295,7 +295,7 @@
   // générateur, 60-6) ; absente ou inconnue : pas débutant. Lu par la semaine
   // qui déraille et par la dégressive proposée (MOTEUR §14, 111).
   //
-  // 23/12/2026 (Q62, décision d'Aurélien) — LA DURÉE N'EST PAS LE NIVEAU. `anciennete` dit DEPUIS QUAND la personne s'entraîne (le Profil,
+  // 23/12/2026 (Q62) — LA DURÉE N'EST PAS LE NIVEAU. `anciennete` dit DEPUIS QUAND la personne s'entraîne (le Profil,
   // le questionnaire, le plafond d'un objectif la lisent telle quelle) ; `debutant_fin` dit que le coach ne la traite plus en débutant
   // AVANT un an (la sortie précoce). UNE fonction les réunit pour qui coache : `ancienneteDuCoach`, la tranche que le moteur, le générateur
   // et la reco lisent. Sans sortie précoce, c'est `anciennete`.
@@ -438,18 +438,21 @@
   var PHRASE_PREMIERS_GAINS = 'Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste.';
   function phraseDesPremiersGains(profil) { return estDebutant(profil) ? PHRASE_PREMIERS_GAINS : null; }
   var PHRASE_DEBUTANT_FIN = 'Le coach monte maintenant selon ta zone et ta réserve.';
+  // 23/12/2026 (Q63) — ce qui attend la personne à la sortie du statut débutant, avant un an ou à un an, dit UNE fois : sur cette carte, nulle
+  // part ailleurs. Un fait, puis où regarder ; aucun reproche.
+  var PHRASE_APRES_LES_PREMIERS_MOIS = 'Les montées s’espacent : c’est la suite normale des premiers mois. Une rep de plus est aussi un progrès.';
   // L'annonce de l'accueil (écran A). `a` : `{ de, vers, premiere, precoce, sortDuDebutant, mouvements }` (`mouvements` : leurs noms). Rien n'est
   // calculé : des phrases. 23/12/2026 (Q62) — avant un an, le titre ne dit QUE la façon de coacher : jamais une durée que la personne n'a pas.
   function annonceDeNiveau(a) {
     var x = a || {}, precoce = x.precoce === true;
     var fait = precoce ? phraseDuPlateau(x.mouvements) : 'Ta première séance notée date du ' + datePourNiveau(x.premiere) + '.';
-    var gris = null, voir = false;
-    if (x.sortDuDebutant === true) { gris = PHRASE_DEBUTANT_FIN; voir = true; }
+    var suite = null, gris = null, voir = false;
+    if (x.sortDuDebutant === true) { suite = PHRASE_APRES_LES_PREMIERS_MOIS; gris = PHRASE_DEBUTANT_FIN; voir = true; }
     else if (x.de === '1_a_3_ans' && (x.vers === '3_a_5_ans' || x.vers === 'plus_5_ans')) {
       gris = 'Tes objectifs visent maintenant 15 % par an au lieu de 20 %.'; voir = true;
     }
     return { surtitre: 'Nouveau niveau', titre: precoce ? PHRASE_SORTI + '.' : libelleDeNiveau(x.vers) + ', depuis aujourd’hui.',
-             fait: fait, gris: gris, voir: voir,
+             fait: fait, suite: suite, gris: gris, voir: voir,
              annule: precoce ? 'Je continue à te coacher en débutant.'
                : 'Entraînement : ' + (x.de ? libelleDe(ANCIENNETES, x.de) : 'non renseigné') + ', gardé.' };
   }

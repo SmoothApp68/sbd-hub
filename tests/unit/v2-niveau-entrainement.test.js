@@ -247,6 +247,20 @@ describe('272 — les phrases des écrans', () => {
     const a = Profil.annonceDeNiveau({ de: 'moins_1_an', vers: '1_a_3_ans', premiere: '2025-11-12T09:00:00.000Z', precoce: false, sortDuDebutant: false });
     expect(a).toMatchObject({ titre: '1 à 3 ans d’entraînement, depuis aujourd’hui.', gris: null, voir: false });
   });
+  test('Q63 — « Les montées s’espacent » : à la sortie du débutant (avant un an ou à un an), une fois ; jamais aux autres passages', () => {
+    const PHRASE = 'Les montées s’espacent : c’est la suite normale des premiers mois. Une rep de plus est aussi un progrès.';
+    const dit = (a) => Profil.annonceDeNiveau(Object.assign({ premiere: '2025-11-12T09:00:00.000Z' }, a)).suite;
+    expect(dit({ de: 'moins_1_an', vers: 'moins_1_an', precoce: true, sortDuDebutant: true, mouvements: ['Squat'] })).toBe(PHRASE);
+    expect(dit({ de: 'moins_1_an', vers: '1_a_3_ans', precoce: false, sortDuDebutant: true })).toBe(PHRASE);
+    expect(dit({ de: 'moins_1_an', vers: '1_a_3_ans', precoce: false, sortDuDebutant: false })).toBeNull();   // l'an venu, après une sortie avant un an : déjà dit
+    expect(dit({ de: '1_a_3_ans', vers: '3_a_5_ans' })).toBeNull();
+    expect(dit({ de: null, vers: '1_a_3_ans' })).toBeNull();
+    // Nulle part ailleurs dans le code servi.
+    const fs = require('fs'), dossier = require('path').join(__dirname, '../../v2/js');
+    const fois = fs.readdirSync(dossier).filter((f) => f.endsWith('.js'))
+      .reduce((n, f) => n + fs.readFileSync(require('path').join(dossier, f), 'utf8').split('Les montées s’espacent').length - 1, 0);
+    expect(fois).toBe(1);
+  });
   test('1 à 3 → 3 à 5 : la ligne des objectifs ; 3 à 5 → plus de 5 : aucune ligne, pas de lien', () => {
     const b = Profil.annonceDeNiveau({ de: '1_a_3_ans', vers: '3_a_5_ans', premiere: '2023-03-03T09:00:00.000Z' });
     expect(b.titre).toBe('3 à 5 ans d’entraînement, depuis aujourd’hui.');

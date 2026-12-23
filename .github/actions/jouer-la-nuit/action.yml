@@ -13,6 +13,8 @@ runs:
       env:
         HORLOGE: ${{ inputs.horloge }}
         COMMANDE: ${{ inputs.commande }}
+        # La nuit, un contrôle « non vérifié » (machine figée) est un échec : il ne peut pas disparaître sans qu'on le voie.
+        BANC_NUIT: '1'
       run: |
         if [ "$HORLOGE" = "reelle" ]; then
           # L'heure réelle, sans le décalage de décor : on pose l'heure de Paris, maintenant.

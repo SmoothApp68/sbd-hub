@@ -66,13 +66,18 @@
     if (!c && typeof require === 'function') { try { c = require('./config.js'); } catch (e) { c = null; } }
     return !!c && c.NOTES_IA_OUVERTE === true;
   }
+  // 23/12/2026 — ce que Trainbase garde : la même phrase que l'accord (`THAssistant.CONSERVATION`), publiée que « Lire mes notes » soit ouverte ou non.
+  function dureesIA(rienDePlus) {
+    var c = (racine.THAssistant || require('./assistant.js')).CONSERVATION;
+    return 'Demander au coach. ' + c.questions + '. ' + rienDePlus + ' : rien n’est gardé chez Trainbase. ' + c.compteur;
+  }
   function blocsIA() {
     return [
       { titre: 'L’IA : ce qui part',
         texte: 'Demander au coach : ta question et la consigne dont tu parles. Parler au coach : les mots d’entraînement de ta phrase et les exercices que tu cites. Lire mes notes : le texte des notes qui contiennent un mot d’entraînement, coupé à 500 signes, sans lien, sans @pseudo ni date, avec le nom de l’exercice et les chiffres de ses séries. Une douleur n’est jamais envoyée à l’IA : elle est enregistrée avec ta séance.' },
       { titre: 'L’IA : à qui', texte: 'À Anthropic (Claude), aux États-Unis, qui agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne.' },
       { titre: 'L’IA : combien de temps',
-        texte: 'Demander au coach : tes questions sont gardées 30 jours chez Trainbase, sans ton nom. Parler au coach et Lire mes notes : rien n’est gardé chez Trainbase. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
+        texte: dureesIA('Parler au coach et Lire mes notes') + ' Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
       { titre: 'L’IA : jamais pour entraîner', texte: 'Anthropic ne s’en sert pas pour entraîner ses modèles.' },
       { titre: 'L’IA : sur quelle base', texte: 'Ton accord, que tu donnes d’un toucher et que tu retires dans Profil › Mon coach › Lire mes notes.' }
     ];
@@ -96,6 +101,7 @@
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
       out.push(b);
       if (b.titre === 'Où' && ouvert) blocsIA().forEach(function (x) { out.push(x); });
+      if (b.titre === 'Où' && !ouvert) out.push({ titre: 'Tes messages au coach', texte: dureesIA('Parler au coach') });
     });
     return out;
   }
@@ -107,7 +113,7 @@
     return [
       { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
       { titre: 'Sans l’app', texte: voie2 },
-      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos, selfies et vidéos de séance (les fichiers eux-mêmes), tes commentaires et réactions, les signalements que tu as faits, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
+      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos, selfies et vidéos de séance (les fichiers eux-mêmes), tes commentaires et réactions, les signalements que tu as faits, tes relations dans le jeu et la guilde, le compteur de tes messages au coach, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
       { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : Profil › Mon compte › Exporter mes données. Une fois le compte supprimé, rien ne peut être rendu.' }
     ];
   }
@@ -133,7 +139,7 @@
         { titre: 'Ce qui est enregistré',
           texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, signalements et blocages.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
-        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans ton nom. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
+        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
         { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },

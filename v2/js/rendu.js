@@ -12234,6 +12234,7 @@
     // 246 — l'aperçu des MESURES (pesées) : des faits, deux boutons. Chaque phrase se pose par `textContent`.
     if (vue.etape === 'mesures') {
       cible.appendChild(el('h2', 'titre-vue', vue.titre));
+      if (vue.provenance) cible.appendChild(el('p', 'imp-aide imp-provenance', vue.provenance));
       vue.phrases.forEach(function (t) { cible.appendChild(el('p', 'imp-aide imp-mesure', t)); });
       cible.appendChild(bouton(vue.bouton.libelle, 'principal imp-bouton imp-importer', vue.surImporter, vue.bouton.actif));
       cible.appendChild(bouton('Annuler', 'discret imp-bouton imp-annuler', vue.surAnnuler));
@@ -12241,6 +12242,7 @@
     }
     if (vue.etape === 'apercu') {
       cible.appendChild(el('h2', 'titre-vue', vue.titre));
+      if (vue.provenance) cible.appendChild(el('p', 'imp-aide imp-provenance', vue.provenance));
       if (vue.periode) cible.appendChild(el('p', 'imp-aide imp-periode', vue.periode));
       var liste = el('div', 'imp-seances');
       vue.lignes.forEach(function (l, i) {
@@ -12301,6 +12303,7 @@
     // Les deux choix.
     cible.appendChild(el('h2', 'titre-vue', 'Importer depuis Hevy ou Strong'));
     if (vue.erreur) cible.appendChild(el('p', 'imp-ok imp-erreur', vue.erreur));
+    if (vue.attente) cible.appendChild(el('p', 'imp-ok', vue.attente));
     var c1 = el('div', 'imp-choix');
     c1.appendChild(el('b', '', 'Coller des séances'));
     c1.appendChild(el('div', 'imp-aide', 'Dans Hevy : une séance \u2192 Partager \u2192 Copier. Tu peux en coller plusieurs à la suite.'));

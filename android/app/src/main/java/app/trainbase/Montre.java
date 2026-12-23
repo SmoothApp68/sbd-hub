@@ -174,6 +174,7 @@ final class Montre {
     }
 
     private void poser(String nouvel, String pourquoi) {
+        if (!nouvel.equals(etat)) Log.i("Montre", nouvel + " " + pourquoi);
         etat = nouvel;
         raison = pourquoi;
         dire(false);

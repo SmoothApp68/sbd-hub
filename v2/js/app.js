@@ -183,7 +183,8 @@
   function oublierLaMemoireDuCompte() {
     compteEnMemoire = null;
     viderPhotosFin();   // les photos et la vidéo de la page de fin, pas encore enregistrées
-    videoAttendUnePlace = false;
+    videoAttendUnePlace = false; partageLisible = false;
+    reposNatif.toutRetirer();   // ni sa charge, ni son repos ne restent sur l'écran verrouillé
     oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide();
@@ -2807,27 +2808,43 @@
   })();
   // 23/12/2026 — le raccourci de l'icône Android, lu AVEC l'adresse du chargement (`Routeur.lancementDemande`) et fait une seule fois.
   var lancementADonner = Routeur.lancementDemande(rechercheAuChargement);
+  var partageLisible = false;   // vrai une fois les séances synchronisées (ou le réseau absent, constaté)
   function retirerLeLancement() {
     try { racine.history.replaceState(racine.history.state, '', Routeur.sansLancement(racine.location.pathname, racine.location.search)); } catch (e) { /* adresse inchangée : le geste est déjà pris */ }
   }
-  async function appliquerLeLancement() {
+  // Un fichier partagé attend sur le téléphone, même si l'adresse ne le dit plus (connexion passée entre-temps) : l'import s'ouvre et le lit,
+  // une fois les séances à jour (son aperçu dit lesquelles sont déjà là).
+  async function ouvrirLePartage() {
     var geste = lancementADonner;
     lancementADonner = null;
-    // Un fichier partagé attend sur le téléphone, même si l'adresse ne le dit plus (connexion passée entre-temps) : l'import s'ouvre et le lit.
+    partageLisible = true;
+    if (importHevy && importHevy.attente) { importHevy.attente = null; importHevy.occupe = false; }
     var recu = await fichierRecu();
     if (recu || geste === 'partage') {
       retirerLeLancement();
       if (questionnaire && !vues.questionnaire.hidden) ouvrirImportDepuisLeQuestionnaire(); else ouvrirImport();
       if (!recu && importHevy.etape === 'choix') { importHevy.erreur = Import.MESSAGES.partageVide; rafraichirImport(); }
+    }
+  }
+  // Le raccourci de l'icône, dès que l'app est affichée : rien n'y attend le réseau (ce que chaque geste attend, il l'attend lui-même).
+  async function appliquerLeLancement() {
+    var geste = lancementADonner;
+    if (!geste) return;
+    if (geste === 'partage') {   // le fichier se lira dans `ouvrirLePartage` ; l'écran, lui, s'ouvre et le dit
+      if (ecranTenu()) return;
+      retirerLeLancement();
+      ouvrirImport();
+      if (importHevy.etape === 'choix') { importHevy.attente = Import.MESSAGES.recuAttend; importHevy.occupe = true; rafraichirImport(); }
       return;
     }
-    if (!geste) return;
+    lancementADonner = null;
     retirerLeLancement();
     if (ecranTenu()) return;   // une séance ouverte, le questionnaire : ce qui est à l'écran reste
     if (geste === 'pesee') { ouvrirPeseeProfil(); return; }
     // « Démarrer ma séance » : la séance d'aujourd'hui, le MÊME geste que le bouton de l'accueil. À froid, les routines ne sont pas encore lues.
+    var parti = racine.location.pathname;
     if (etatRoutines.code !== 'ok') await chargerRoutines();
-    if (seance || ecranTenu()) return;   // la personne a agi pendant la lecture
+    if (seance || ecranTenu() || racine.location.pathname !== parti) return;   // la personne a agi pendant la lecture
     var cible = routines.length ? laSeanceDAujourdhui() : null;
     if (cible && cible.routine) demarrerRoutineParId(cible.routine.id);
     else { allerA(Routeur.SAISIE, {}); rendreSaisie(); }   // pas de programme : la bibliothèque, pour en choisir ou en créer un
@@ -5554,6 +5571,7 @@
   }
 
   async function sauverSeance() {
+    reposNatif.relire();   // la carte de l'écran verrouillé dit la séance telle qu'elle est maintenant
     // 115 (E2) — ce qui s'enregistre est la séance qu'on voit : une suppression en attente part d'abord.
     if (suppressionDifferee) await solderSuppression();
     semerSeance();
@@ -8115,6 +8133,7 @@
   }
   function ecouterLeReposNatif() {
     if (!reposNatif.gere()) return;
+    reposNatif.toutRetirer();   // Android a pu fermer la page d'avant sans qu'elle retire sa carte ; le repos repris la repose
     racine.navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'repos') gesteSurLeReposNatif(e.data.geste);
     });
@@ -21202,6 +21221,9 @@
     renduPour = userId || null;
     ouvrirRecuperationSiDue();
 
+    // 23/12/2026 — le raccourci de l'icône : à l'OUVERTURE seulement, jamais à une ré-entrée. Pas attendu : il lit les routines.
+    appliquerLeLancement().catch(function (e) { console.warn('Raccourci non suivi :', texteErreur(e)); });
+
     await verificationSeance;
     await synchroniser();
     // ⚠️ VOLONTAIREMENT PAS ATTENDU, comme `vidanger()` plus bas. Une ligne de
@@ -21233,8 +21255,7 @@
     apresSynchroAnnee(userId, profilLu);
     // Une synchronisation de fond ne reprend jamais la main (`ecranTenu`).
     if (!ecranTenu()) rendreRoute(Routeur.analyser(racine.location.pathname));
-    // 23/12/2026 — le raccourci de l'icône : à l'OUVERTURE seulement, jamais à une ré-entrée. Pas attendu : il lit les routines.
-    appliquerLeLancement().catch(function (e) { console.warn('Raccourci non suivi :', texteErreur(e)); });
+    ouvrirLePartage().catch(function (e) { console.warn('Fichier partagé non ouvert :', texteErreur(e)); });
   }
 
   // Déconnexion EXPLICITE : le cache de ce compte part avec elle. Une session
@@ -23421,6 +23442,7 @@
           // changement émet `USER_UPDATED`, l'app ré-entre et re-rend le Profil, ce qui l'effaçait.
           Auth.changerMotDePasse(v).then(function () {
             finRecuperation();
+            quitterMesAutresAppareils().catch(function (e) { console.warn('Les autres appareils gardent leurs notifications :', texteErreur(e)); });
             // 138 (§3.5) — après une RÉCUPÉRATION, sur iPhone hors de l'app : la phrase qui dit où se connecter, à la place
             // de la seule note. Ailleurs (Android, ordinateur, app installée, ligne « Mot de passe »), la note d'avant.
             if (pourRecuperation && surIphone()) { noteProfil = null; bandeauMotDePasse = true; }
@@ -23981,8 +24003,9 @@
     try {
       var sub = await Push.abonnementActuel(envPush());
       etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
+      // Lus même quand cet appareil est éteint : « Montrer quand je m'entraîne » vaut pour le compte, et doit pouvoir s'éteindre d'ici.
+      etatNotifs.reglages = await Donnees.lireReglagesNotifs();
       if (etatNotifs.abonne) {
-        etatNotifs.reglages = await Donnees.lireReglagesNotifs();
         // Le fuseau de l'appareil se remet à jour (un voyage) : les heures calmes sont celles d'ici.
         sub.fuseau = Push.fuseauDeLAppareil(racine.Intl);
         Donnees.poserAppareilPush(sub).catch(function () {});
@@ -24000,7 +24023,7 @@
         var actuel = await Push.abonnementActuel(envPush());
         if (actuel) await Donnees.quitterAppareilPush(actuel.endpoint);
         await Push.desabonner(envPush());
-        etatNotifs.abonne = false; etatNotifs.reglages = null;
+        etatNotifs.abonne = false;
       } else {
         // PREMIER appel, avant tout `await` : c'est lui qui demande l'autorisation, et il doit rester dans le geste.
         var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
@@ -24051,10 +24074,35 @@
       });
       lignes.push({ libelle: M.calmeDe, valeur: String(r.calmes_de || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_de', M.calmeDe); } });
       lignes.push({ libelle: M.calmeA, valeur: String(r.calmes_a || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_a', M.calmeA); } });
+    }
+    if (r) {
       lignes.push({ libelle: M.montrer, sansValeur: true, sous: M.montrerAide,
         interrupteur: { actif: !!r.montrer_debut, surBascule: function () { poserUnReglageDeNotifs({ montrer_debut: !r.montrer_debut }); } } });
     }
     return { titre: M.titre, lignes: lignes };
+  }
+  // Le mot de passe vient de changer : seul cet appareil garde ses notifications.
+  async function quitterMesAutresAppareils() {
+    if (!notifsOuvertes() || !userId()) return;
+    var ici = await Push.abonnementActuel(envPush());
+    await Donnees.quitterMesAutresAppareilsPush(userId(), ici && ici.endpoint);
+  }
+  // Une notification touchée, l'app déjà ouverte : elle change d'écran sans se recharger (la montre, le repos et la saisie restent).
+  function ouvrirDepuisUneNotification(adresse) {
+    if (!sessionActive || !vues.questionnaire.hidden) return;
+    var route = Routeur.analyser(adresse);
+    fermerVoile();
+    allerA(route.vue, route.params || {});
+    rendreRoute(route);
+  }
+  function ecouterLesNotifications() {
+    var sw = racine.navigator && racine.navigator.serviceWorker;
+    if (!sw || !sw.addEventListener) return;
+    sw.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'ouvrir') return;
+      if (e.ports && e.ports[0]) e.ports[0].postMessage('fait');
+      ouvrirDepuisUneNotification(e.data.url);
+    });
   }
   // À la déconnexion : cet appareil quitte CE compte (jamais plus de 2,5 s d'attente : se déconnecter ne dépend pas du réseau).
   async function quitterLesNotifications() {
@@ -24302,18 +24350,22 @@
   }
 
   // 23/12/2026 — LE FICHIER REÇU DU MENU « PARTAGER » (`fichier-recu.js`) : lu par le MÊME import, dès que son écran s'ouvre. Un import en
-  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié une fois lu ; le partager deux fois ne double rien (l'anti-doublon de l'import).
+  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié une fois lu, ou reconnu mauvais, jamais parce que le réseau manquait ; le partager deux fois ne double rien (l'anti-doublon de l'import).
   function fichierRecu() {
     return racine.THFichierRecu.lire(racine.caches, Date.now()).catch(function (e) { console.warn('Fichier partagé illisible :', texteErreur(e)); return null; });
   }
   async function lireLeFichierRecu() {
     var imp = importHevy, recu = await fichierRecu();
-    if (!recu || importHevy !== imp || imp.etape !== 'choix' || imp.occupe) return;
-    await racine.THFichierRecu.oublier(racine.caches);
+    if (!recu || !partageLisible || importHevy !== imp || imp.etape !== 'choix' || imp.occupe) return;
+    var M = Import.MESSAGES;
     imp.erreur = null;
-    if (!recu.texte) return lireLeFichier(recu.fichier);
-    imp.texte = await recu.fichier.text();
-    return lireImport('texte', imp.texte);
+    imp.recu = true;
+    if (recu.texte) { imp.texte = await recu.fichier.text(); await lireImport('texte', imp.texte); }
+    else await lireLeFichier(recu.fichier);
+    // Pas de réseau, une fenêtre qui lit seulement, l'écran quitté avant la fin : le fichier attend la prochaine ouverture de l'import.
+    var empeche = imp.erreur === M.connexion || imp.erreur === M.fenetre;
+    if (empeche) { imp.erreur = M.recuGarde(imp.erreur); if (importHevy === imp) rafraichirImport(); }
+    if (!empeche && (imp.erreur || imp.etape !== 'choix')) await racine.THFichierRecu.oublier(racine.caches, recu.cle);
   }
 
   // 187 (A2) — L'IMPORT DEPUIS LE QUESTIONNAIRE. Le même écran, le même code ; seuls le retour et le bouton de fin
@@ -24456,6 +24508,7 @@
 
   async function lireFichierHevy() {
     var champ = $('fichier-hevy');
+    if (importHevy) importHevy.recu = false;
     return lireLeFichier(champ && champ.files && champ.files[0]);
   }
   async function lireLeFichier(f) {
@@ -24695,10 +24748,10 @@
   function vueImport() {
     var imp = importHevy, M = Import.MESSAGES;
     var v = {
-      etape: imp.etape, texte: imp.texte, erreur: imp.erreur, occupe: imp.occupe,
+      etape: imp.etape, texte: imp.texte, erreur: imp.erreur, occupe: imp.occupe, attente: imp.attente, provenance: imp.recu ? M.recu : null,
       questionUnite: M.strongUnite,
       surSaisie: function (t) { imp.texte = t; },
-      surLireTexte: function (t) { imp.texte = t; lireImport('texte', t); },
+      surLireTexte: function (t) { imp.texte = t; imp.recu = false; lireImport('texte', t); },
       // 269 — l'ancien format de Strong : « kg ou lb ? », puis la lecture reprend où elle en était.
       surChoisirUnite: function (u) { var t = imp.texteEnAttente; if (t) lireImport('csv', t, u); },
       surAnnulerUnite: function () { imp.etape = 'choix'; imp.texteEnAttente = null; rendreImportEcran(); },
@@ -25578,6 +25631,7 @@
     racine.addEventListener('popstate', function () { sortie.surRetour(); });
     brancherMaj();
     ecouterLeReposNatif();
+    ecouterLesNotifications();
 
     effacerRetourDeLien();
 

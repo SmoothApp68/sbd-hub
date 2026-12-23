@@ -4131,4 +4131,5 @@ Décision d'Aurélien (23/12). Dans l'app Android, le repos en cours s'affiche s
 - **Une seule sonnerie** : page visible, la page sonne et la notification s'est retirée 2 s avant ; page cachée ou figée, Android sonne et la page se tait. La sourdine coupe le son des deux, jamais la vibration.
 - **La charge de la série suivante n'est pas affichée** : elle peut changer pendant le repos (l'effort noté), et une notification figée dirait un chiffre faux.
 - **L'autorisation** se demande une fois, au premier repos, dans le geste qui valide la série. Un refus ne se redemande pas ; le minuteur de la page reste.
+- **La veille profonde d'Android ne retarde pas la fin** : le processeur reste éveillé le temps du repos seulement (essai sur émulateur du 23/12 : une alarme seule n'y sonnait pas).
 - Navigateur, iPhone, ancienne version de l'app : rien ne change.

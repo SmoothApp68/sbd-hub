@@ -51,7 +51,7 @@ jobs:
           echo '--- permissions'
           # Celles de notre manifeste (android/app/src/main/AndroidManifest.xml), plus celle, interne à l'app, qu'androidx ajoute pour protéger ses propres messages.
           if grep -oE '<uses-permission[^>]*' "$m" \
-            | grep -vE '"(app\.trainbase\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|android\.permission\.(POST_NOTIFICATIONS|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE))"'; then
+            | grep -vE '"(app\.trainbase\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|android\.permission\.(POST_NOTIFICATIONS|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE|WAKE_LOCK))"'; then
             echo '::error::Une permission non prévue est entrée dans le fichier livré.'; exit 1
           fi
       - uses: actions/upload-artifact@v4

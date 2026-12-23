@@ -417,6 +417,9 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       compteEnMemoire: 'B', Quitter: { effacerReglagesDuCompte: () => [] }, stockageSur: () => null,
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
+      // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
+      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {},
+      cacherToastRecap: () => {}, oublierRecap: () => {},
       Donnees: {
         monProfil: (id) => Promise.resolve(id === etat.client ? (base.lignes[id] || null) : null),
         enregistrerProfil: (id, champs) => {
@@ -541,7 +544,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
     expect(extraire('garantirProprietaire')).not.toMatch(/pseudoAInscrire\s*=/);
     // P0 (28/11/2026) — « Quitter » vide l'état du compte par `viderEtatDuCompte('quitter')`, qui jette le pseudo ; le
     // changement de compte (`'changement'`) le garde.
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'quitter'\) pseudoAInscrire = null;/);
     expect(extraire('oublierLaMemoireDuCompte')).not.toMatch(/pseudoAInscrire\s*=/);
     // L'échec d'une inscription, et la lecture qui le pose dans la ligne, le remettent aussi à zéro.

@@ -10,7 +10,7 @@
 de `generateWeeklyPlan()` appelait `wpGenerateMuscuDay()` qui n'invoquait
 ni `selectExercisesForProfile()`, ni `applyAgeAdaptations()`, ni
 `getStressVolumeModifier()`, ni `applyPivotWeekSwaps()`, ni
-`getLegOverreachModifiers()`. Léa + Alexis (50% des bêta-testeurs
+`getLegOverreachModifiers()`. Profil B + Profil D (50% des bêta-testeurs
 musculation potentiels) perdaient les 9 règles + Priority Queue +
 Pivot Week + Leg Overreach.
 
@@ -25,7 +25,7 @@ basée sur `tpl.title` pour les modificateurs Leg Overreach.
 
 **Avant** : `splitMap` pour freq=4 avait 4 templates. Pour freq=5, le
 modulo `tplKeys[tplIdx % tplKeys.length]` recyclait `upper_a` au 5è
-jour → Lundi = Samedi exactement (vérifié sur Alexis : 6 exos, mêmes
+jour → Lundi = Samedi exactement (vérifié sur Profil D : 6 exos, mêmes
 poids, mêmes reps, mêmes RPE).
 
 **Fix** : branche dédiée `freq === 5` avec 5 templates distincts
@@ -38,7 +38,7 @@ compléter avec `full_b` / `full_c`.
 ### FIX 3 — Routine désynchronisée des `selectedDays`
 
 **Avant** : `db.routine` pouvait garder un état stale (par exemple
-D'Jo : Lundi/Vendredi = Repos malgré sélection, Dimanche = training
+Profil A : Lundi/Vendredi = Repos malgré sélection, Dimanche = training
 malgré exclusion). Aucun mécanisme de réconciliation.
 
 **Fix** : nouvelle fonction `syncRoutineWithSelectedDays()` qui :
@@ -57,7 +57,7 @@ Appelée à 2 endroits :
 **Avant** : `confirmPhaseTransition('hypertrophie')` ne nettoyait pas
 `db.routine`. Les titres `🔄 💪 Upper A` (ajoutés en phase deload
 ligne 22384) restaient après transition vers hypertrophie — observé
-sur Léa (`week=3, phase=hypertrophie` mais routine encore préfixée).
+sur Profil B (`week=3, phase=hypertrophie` mais routine encore préfixée).
 
 **Fix** : strip `^🔄\s*` de chaque valeur de `db.routine` dans
 `confirmPhaseTransition()` juste avant `saveDB()`.
@@ -67,7 +67,7 @@ sur Léa (`week=3, phase=hypertrophie` mais routine encore préfixée).
 ### FIX 5 — Validation goals (max 2 compatibles)
 
 **Avant** : `toggleSettingsGoal()` n'avait aucune validation —
-D'Jo avait accumulé 6 goals contradictoires
+Profil A avait accumulé 6 goals contradictoires
 (`force,masse,seche,recompo,maintien,reprise`).
 
 **Fix** : nouvelle map `INCOMPATIBLE_GOALS` (paires antagonistes
@@ -106,7 +106,7 @@ Pairs incompatibles :
 
 **Avant** : `generateWeeklyPlan()` appelait `syncToCloud()` après
 `saveDB()`, mais sans retry. Sur les 4 profils audités, 3/4
-(Aurélien, Léa, D'Jo) avaient `weeklyPlan` réduit à
+(Aurélien, Profil B, Profil A) avaient `weeklyPlan` réduit à
 `{currentBlock, lastDeloadDate}` côté Supabase → impossible d'auditer
 le runtime côté serveur.
 

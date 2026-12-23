@@ -51,7 +51,7 @@ describe('272 — niveauCalcule : les années d’entraînement', () => {
   test('le résultat ne porte aucun nombre de séances (jamais l’assiduité)', () => {
     expect(Object.keys(niveau(60, 2)).sort()).toEqual(['barres', 'cle', 'premiere', 'sortiePrecoce']);
   });
-  test('les cas réels (pour info) : aurel_br, Léa, Mélody, Alexis, Jordan', () => {
+  test('les cas réels (pour info) : aurel_br, Profil B, Profil C, Profil D, Profil A', () => {
     expect(niveau(630, 3.4).cle).toBe('3_a_5_ans');
     expect(niveau(253, 3.0).cle).toBe('3_a_5_ans');
     expect(niveau(91, 1.8).cle).toBe('1_a_3_ans');

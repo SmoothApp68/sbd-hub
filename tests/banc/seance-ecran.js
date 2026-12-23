@@ -23505,7 +23505,7 @@ const SETS_IMPORTES = [
     ok('[A95] DISCRIMINANT — `?bilan=' + ANNEE + '` ouvre « Ton année » sur l’ouverture, les écrans dans l’ordre de la maquette',
       ouvert.visible && ouvert.ecran === 'ouverture' &&
         JSON.stringify(ouvert.cles) === JSON.stringify(['ouverture', 'tonnes', 'salle', 'mois', 'reps', 'profil', 'muscle',
-          'exercice', 'seance', 'barres', 'ors', 'avance', 'jeu', 'plaque']), JSON.stringify(ouvert));
+          'exercice', 'seance', 'barres', 'medailles', 'avance', 'jeu', 'plaque']), JSON.stringify(ouvert));
     await page.waitForFunction(() => document.getElementById('annee').dataset.ecran === 'tonnes', null, { timeout: 9000 })
       .catch(() => {});
     ok('[A95] DISCRIMINANT — il défile seul : l’ouverture laisse place aux tonnes', (await ecran()) === 'tonnes', await ecran());

@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const nomsLibres = require('acorn-globals');
 const V2 = path.join(__dirname, '../../v2');
 const DU_NAVIGATEUR = ['self', 'window', 'document', 'top', 'module', 'require', 'this', 'caches', 'indexedDB', 'DOMParser', 'Path2D', 'createImageBitmap',
-  'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'fetch', 'Response', 'TextEncoder', 'THREE'];
+  'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'fetch', 'Response', 'TextEncoder', 'MessageChannel', 'THREE'];
 const connus = new Set(Object.getOwnPropertyNames(globalThis).concat(DU_NAVIGATEUR));
 const inconnus = (source) => nomsLibres(source).map((x) => x.name).filter((n) => !connus.has(n) && !/^TH[A-Z]/.test(n));
 

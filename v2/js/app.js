@@ -2076,16 +2076,16 @@
     return jetable.routines;
   }
 
-  // L'analyse, gardée tant que rien de ce qu'elle lit n'a changé (les séances, les séries, les routines, le réglage, les
-  // priorités, les réponses, le jour).
+  // L'analyse, gardée tant que rien de ce qu'elle lit n'a changé. FAI-10 (23/12/2026) — la clé se CONSTRUIT depuis l'entrée elle-même : les
+  // séances, les séries et le catalogue par référence (`faits.cleDuJeu`), tout le reste (routines, exercices écartés, semaines allégées,
+  // réponses, jour…) par sa valeur, et le profil entier, que lisent les deux calculs à la demande (`volume`, `refait`). Un champ ajouté à
+  // l'entrée entre dans la clé sans qu'on y pense.
   function equilibres() {
-    var p = profil || {};
-    var cle = [(local.seances || []).length, (local.series || []).length, Moteur.jourCivil(new Date()), p.rythme_progression || '',
-               p.intention || '', JSON.stringify(Profil.prioritesDe(p)), JSON.stringify(reponsesDesCartes()),
-               p.programme_construit_dossier || '', p.programme_construit_le || '', etatRoutines.code, signatureDesRoutines(routines),
-               p.seances_par_semaine || '', p.duree_seance_min || '', (local.exercices || []).length].join('|');
+    var entree = entreeDesEquilibres();
+    var cle = [faits.cleDuJeu(corpus()), JSON.stringify(Object.assign({}, entree, { seances: null, series: null, catalogue: null })),
+               JSON.stringify(profil), etatRoutines.code].join('|');
     if (memoEquilibres && memoEquilibres.cle === cle) return memoEquilibres.analyse;
-    var analyse = Equilibres.analyser(entreeDesEquilibres());
+    var analyse = Equilibres.analyser(entree);
     memoEquilibres = { cle: cle, analyse: analyse };
     return analyse;
   }
@@ -2869,17 +2869,16 @@
     }
   }
 
-  // ⚠️ LA MÉMOIRE DE L'ONGLET. `etatDuJeu` relit tout l'historique : il se recalcule quand change l'une de ces
-  // clés — le nombre de séances et de séries du corpus, la taille du journal, le jour local, le catalogue (son
-  // index, comparé par référence) — jamais à chaque rendu. « Aujourd'hui » est l'INSTANT (`new Date()`), comme
+  // ⚠️ LA MÉMOIRE DE L'ONGLET. `etatDuJeu` relit tout l'historique : il se recalcule quand change ce qu'il lit
+  // (`faits.cleDuJeu` : les séances, les séries, le journal, le catalogue, par RÉFÉRENCE — une correction à comptes
+  // égaux compte, FAI-6) ou le jour local, jamais à chaque rendu. « Aujourd'hui » est l'INSTANT (`new Date()`), comme
   // `ceQueJeSais` le reçoit ailleurs : les records se lisent jusqu'à lui.
-  var memoJeu = { cle: null, catalogue: null, etat: null };
+  var memoJeu = { cle: null, etat: null };
   function etatDuJeuCourant() {
-    var c = corpus(), maintenant = new Date(), catalogue = c.catalogue();
-    var cle = (c.seances || []).length + '|' + (c.series || []).length + '|' + (c.journal || []).length + '|' +
-      Routeur.versDate(maintenant);
-    if (memoJeu.cle !== cle || memoJeu.catalogue !== catalogue) {
-      memoJeu = { cle: cle, catalogue: catalogue, etat: Jeu.etatDuJeu(faits.faitsDuJeu(c, maintenant)) };
+    var c = corpus(), maintenant = new Date();
+    var cle = faits.cleDuJeu(c) + '|' + Routeur.versDate(maintenant);
+    if (memoJeu.cle !== cle) {
+      memoJeu = { cle: cle, etat: Jeu.etatDuJeu(faits.faitsDuJeu(c, maintenant)) };
     }
     return memoJeu.etat;
   }
@@ -2931,24 +2930,24 @@
   // ⚠️ TOUT LE CALCUL DANS UN `try` : une exception (`Seance.lignes` LÈVE sur une série sans identifiant ou en
   // double) donne `null` — pas de bloc — et jamais une feuille sans « Terminer » ni « Abandonner ».
   //
-  // ⚠️ SA MÉMOIRE : les identifiants et `validee_a` des séries validées de la séance, la taille du journal, le
-  // jour — et l'état de l'onglet. `surTitre` recrée l'objet séance à chaque frappe : une clé sur la référence se
+  // ⚠️ SA MÉMOIRE : les séries telles qu'elles s'écriront (`signatureDesSeries` : une charge corrigée sans décocher
+  // compte, FAI-5), ce que lit le jeu et le jour. `surTitre` recrée l'objet séance à chaque frappe : une clé sur la référence se
   // recalculerait à chaque lettre.
+  // La séance et ses séries validées, au format des lignes écrites (`Seance.lignes`) : tout ce qui fait un record, un point ou un chiffre du
+  // récap y est, et rien ne peut y manquer. UNE signature, lue par le bloc du jeu et par le récap de la feuille « Terminer ».
+  function signatureDesSeries() { return seance.id + '|' + JSON.stringify(Seance.lignes(seance)); }
   var memoFeuilleJeu = { cle: null, jeu: null };
   function jeuDeLaFeuille() {
     if (!seance || !jeuAllume()) return null;
     try {
       var c = corpus(), maintenant = new Date();
+      var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + Routeur.versDate(maintenant);
+      if (memoFeuilleJeu.cle === cle) return memoFeuilleJeu.jeu;
       // 182 — la séance déjà dans le cache (relue après un rechargement en pleine séance) ne compte pas dans « avant » :
       // sinon l'apport, donc l'XP du récap perso et celle publiée au groupe, vaut 0.
       var dedans = (c.seances || []).some(function (s) { return s && s.id === seance.id; }) ||
         (c.series || []).some(function (x) { return x && x.session_id === seance.id; });
       var avant = dedans ? Jeu.etatDuJeu(faits.faitsDuJeu(c, maintenant, null, seance.id)) : etatDuJeuCourant();
-      var validees = Seance.toutesLesSeries(seance).filter(function (x) { return Seance.partEnBase(x.serie); })
-        .map(function (x) { return x.serie.id + '@' + (x.serie.validee_a || ''); });
-      var cle = seance.id + '|' + validees.join(',') + '|' + (c.journal || []).length + '|' +
-        Routeur.versDate(maintenant) + '|' + memoJeu.cle;
-      if (memoFeuilleJeu.cle === cle) return memoFeuilleJeu.jeu;
       var enCours = { seance: seance, ligne: Seance.ligneSession(Seance.terminer(seance, maintenant)),
                       lignes: Seance.lignes(seance) };
       var entreeApres = faits.faitsDuJeu(c, maintenant, enCours);
@@ -5933,6 +5932,8 @@
       userId: sessionActive && sessionActive.user && sessionActive.user.id,
       titre: routine ? routine.nom : null,
       routine: depart,
+      // Ce que la routine prévoit AUJOURD'HUI, avant tout raccourci : la seule mesure d'une séance écourtée (`Equilibres`).
+      prevu: Equilibres.prevuDeLaRoutine(routine, catalogueIndexe()),
       idSerie: uuid
     });
     if (ajoutes.mentions.length) {
@@ -11647,7 +11648,6 @@
     var t = reponsesDesCartes().test;
     return t && typeof t === 'object' && t.r === 'oui' && t.debut && t.fin ? t : null;
   }
-  function jourPlus(jour, n) { return Moteur.jourCivil(new Date(Date.parse(jour + 'T12:00:00Z') + n * 86400000)); }
   var maxTestMemo = { cle: '', val: {} };
   // 01/12/2026 (Q3, I290) — 65 ans et plus, GELÉ au début de la semaine de mesure (`jour` : le premier jour de la semaine), jamais à l'âge du jour du calcul.
   function plus65AuJour(jour) { return Profil.plus65DuProfil(profil, new Date(String(jour) + 'T00:00:00')) === true; }
@@ -11725,14 +11725,14 @@
     var aujourdhui = jourDuJour();
     var jour = debut || aujourdhui;
     var b = dossier ? Moteur.blocEnCours(local.blocs, dossier) : null;
-    var test = { r: 'oui', debut: jour, fin: jourPlus(jour, 6), le: aujourdhui, bloc: b ? b.id : null, modes: {}, mesures: {}, refus: {}, arrets: {} };
+    var test = { r: 'oui', debut: jour, fin: Moteur.ajouterJours(jour, 6), le: aujourdhui, bloc: b ? b.id : null, modes: {}, mesures: {}, refus: {}, arrets: {} };
     await ecrireTest(test);
     if (test.debut <= aujourdhui) await poserLesParisDeTest(test);
     if (b) {
       // la phase suivante recule d'une semaine : allégée → test → phase suivante
       var s = Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif);
       if (s) {
-        await creerBloc({ dossier: dossier, zone: s.zone, semaines: s.semaines, decharge: s.decharge, debut: jourPlus(jour, 7),
+        await creerBloc({ dossier: dossier, zone: s.zone, semaines: s.semaines, decharge: s.decharge, debut: Moteur.ajouterJours(jour, 7),
                           exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true });
       }
     }
@@ -11837,7 +11837,7 @@
     var semaines = debuts.length ? Math.floor((Date.parse(jour + 'T12:00:00Z') - Date.parse(debuts[0] + 'T12:00:00Z')) / (7 * 86400000)) : 0;
     // la semaine précédente allégée (une allégée acceptée ou une décharge de bloc, finie dans les 8 derniers jours) ; la prochaine décharge
     var allegees = periodesAllegees();
-    var precedente = allegees.some(function (p) { return p.fin < jour && p.fin >= jourPlus(jour, -8); });
+    var precedente = allegees.some(function (p) { return p.fin < jour && p.fin >= Moteur.ajouterJours(jour, -8); });
     var jours = null;
     allegees.forEach(function (p) {
       if (p.debut < jour) return;
@@ -14973,9 +14973,7 @@
     if (!seance) return null;
     try {
       var c = corpus();
-      var cle = seance.id + '|' + JSON.stringify(Seance.toutesLesSeries(seance).filter(function (p) { return Seance.partEnBase(p.serie); })
-        .map(function (p) { return [p.serie.id, p.serie.charge_kg, p.serie.reps, p.serie.duree_s, p.serie.distance_m]; })) +
-        '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (c.journal || []).length + '|' + (seance.note || '');
+      var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (seance.note || '');
       if (memoRecapFin.cle === cle) return memoRecapFin.recap;
       var apercu = Object.assign({}, seance, { fin: new Date().toISOString() });
       var r = faits.recapDeLaSeance(c, apercu);

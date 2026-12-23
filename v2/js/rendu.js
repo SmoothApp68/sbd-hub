@@ -1150,6 +1150,13 @@
       if (c.geste.source) g.appendChild(el('div', 'etape-geste-s', c.geste.source));
       cible.appendChild(g);
     }
+    // 23/12/2026 — les lignes de sécurité du mouvement (`Modele.consigneDeSecurite`, les mêmes que la feuille avant la première série), avec leur source.
+    if (c.securite) {
+      var s = el('div', 'etape-geste etape-securite');
+      c.securite.lignes.forEach(function (l) { s.appendChild(el('div', 'etape-geste-t', l)); });
+      s.appendChild(el('div', 'etape-geste-s', c.securite.source));
+      cible.appendChild(s);
+    }
   }
 
   // 144-6 — la feuille « Comment faire » d'un exercice vu chez un ami : LE MÊME rendu que l'onglet (`rendreCommentExo`),
@@ -4507,6 +4514,13 @@
         lp.setAttribute('data-puissance', '1');
         if (pu.pourquoi) lp.title = pu.pourquoi;
         entree.appendChild(lp);
+      }
+      // 23/12/2026 (T02 Q42 C) — le rappel des sécurités, posé par le plan au-dessus de la première série.
+      var secu = !vue.programme && vue.securite ? vue.securite(x._iExo) : null;
+      if (secu) {
+        var ls = el('div', 'consigne-dit securite', secu.texte);
+        ls.title = secu.source;
+        entree.appendChild(ls);
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
@@ -9601,15 +9615,18 @@
       g.addEventListener('click', function () { vue.surGrosse(!vue.grosse); });
       cible.appendChild(g);
     }
-    champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
-      return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
-    }), vue.semaines, vue.surSemaines);
-    if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
-    champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
-      vue.decharge, vue.surDecharge);
-    if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
-    champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
-      vue.debut, vue.surDebut);
+    // Un bloc EN COURS ne change que de zone, de grosse série et d'exercices : la durée, la décharge et le début ne se proposent pas (ils ne s'écriraient pas).
+    if (!vue.enCours) {
+      champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
+        return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
+      }), vue.semaines, vue.surSemaines);
+      if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
+      champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
+        vue.decharge, vue.surDecharge);
+      if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
+      champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
+        vue.debut, vue.surDebut);
+    }
     cible.appendChild(el('p', 'feuille-aide cp-aide',
       'Exercices du bloc — tes mouvements à la barre. Les autres gardent leur zone.'));
     var ex = el('div', 'exercices-programme');
@@ -9628,7 +9645,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var pied = el('div', 'feuille-menu');
-    entreeMenu(pied, vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
+    entreeMenu(pied, vue.enCours ? 'Enregistrer' : vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
       { classe: 'principal valider-programme', surClic: vue.surValider });
     entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(pied);

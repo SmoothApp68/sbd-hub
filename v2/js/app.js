@@ -939,7 +939,7 @@
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
       recoSemaines: Reco && profil ? Reco.vue('bloc', Profil.profilDuCoach(profil), p.semaines, { aujourdhui: new Date() }) : null,
       reco: Reco && profil ? Reco.vue('decharge', Profil.profilDuCoach(profil), p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
-      zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
+      zones: Moteur.zonesDuBlocEnCours(p.blocEnCours, profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
       hypertrophie: p.zone === 'hypertrophie',
       grosse: p.grosse === true, surGrosse: maj('grosse'),
@@ -968,9 +968,19 @@
     if (!p) return;
     var exercices = p.slugs.filter(function (s) { return p.coches[s]; });
     if (!exercices.length) { p.erreur = 'Coche au moins un exercice.'; return rendreFeuilleProgramme(); }
+    if (p.enCours) {
+      // Le bloc ajusté se décide AVANT de fermer : un refus se lit dans la feuille, il ne la ferme jamais comme si c'était fait.
+      var ajuste = blocAjuste(p, exercices);
+      if (!ajuste) { p.erreur = 'Ce bloc a changé entre-temps : je n’ai rien enregistré. Ferme cette feuille et rouvre-la.'; return rendreFeuilleProgramme(); }
+      programmeEnCours = null;
+      fermerVoile();
+      await poserBloc(ajuste);
+      await poserLignesDeZone(Moteur.zonesPosees(ajuste, uuid, idUtilisateur(), famillesDeBlocs(ajuste.exercices), ajuste.modifie_a), ajuste.id);
+      rendreSaisie();
+      return;
+    }
     programmeEnCours = null;
     fermerVoile();
-    if (p.enCours) { await ajusterEnCours(p, exercices); rendreSaisie(); return; }
     await creerBloc({ dossier: p.dossier, zone: p.zone, grosse: p.zone === 'hypertrophie' && p.grosse === true, semaines: p.semaines, decharge: p.decharge,
       debut: p.debut === 'aujourdhui' ? jourDuJour() : lundiQuiSuit(jourDuJour()),
       exercices: exercices, precedent: p.precedent });
@@ -998,15 +1008,12 @@
 
   // 221 — « Ajuster le bloc » EN COURS (Mix → Hypertrophie…) : le même bloc (sa semaine, sa décharge), une autre zone ; les lignes de
   // zone sont posées maintenant, la plus récente l'emporte.
-  async function ajusterEnCours(p, exercices) {
+  // `null` : rien à ajuster (le bloc n'est plus en cours, ou c'est une phase : ses zones sont celles des routines, `blocAPhases`).
+  function blocAjuste(p, exercices) {
     var b = Moteur.blocEnCours(local.blocs, p.dossier);
-    if (!b) return;
-    var t = instantDuJour();
-    var ajuste = Moteur.ajusterBlocEnCours(b, p.zone, p.grosse === true, profil && profil.objectif, t);
-    if (!ajuste) return;
-    ajuste = Object.assign({}, ajuste, { exercices: exercices.slice() });
-    await poserBloc(ajuste);
-    await poserLignesDeZone(Moteur.zonesPosees(ajuste, uuid, idUtilisateur(), famillesDeBlocs(ajuste.exercices), t), ajuste.id);
+    if (!b || Moteur.blocAPhases(b, routines)) return null;
+    var ajuste = Moteur.ajusterBlocEnCours(b, p.zone, p.grosse === true, profil && profil.objectif, instantDuJour());
+    return ajuste ? Object.assign({}, ajuste, { exercices: exercices.slice() }) : null;
   }
   function ajusterBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
@@ -1014,8 +1021,8 @@
     ouvrirProgramme(dossier, null, b);
     if (!programmeEnCours) return;
     programmeEnCours.enCours = true;
+    programmeEnCours.blocEnCours = b;
     programmeEnCours.zone = b.zone;
-    programmeEnCours.semaines = b.semaines; programmeEnCours.decharge = b.decharge === true;
     programmeEnCours.grosse = b.grosse_serie === true;
     rendreFeuilleProgramme();
   }
@@ -1106,11 +1113,13 @@
   function ouvrirBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
     if (!b) return;
+    var phase = Moteur.blocAPhases(b, routines);
     Rendu.rendreFeuilleBlocEnCours($('feuille-contenu'), {
-      dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), Moteur.blocAPhases(b, routines)),
+      dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), phase),
       exercices: (b.exercices || []).map(function (s) { return nomsDuCatalogue()[s] || s; }),
       surArreter: function () { demanderLArret(dossier, function () { ouvrirBlocEnCours(dossier); }); },
-      surAjuster: function () { fermerVoile(); ajusterBlocEnCours(dossier); },
+      // Une phase ne s'ajuste pas : ses zones sont dans les routines du programme (la même règle que la carte de fin de bloc).
+      surAjuster: phase ? null : function () { fermerVoile(); ajusterBlocEnCours(dossier); },
       surFermer: fermerVoile
     });
     ouvrirVoile($('feuille-seance'));
@@ -9973,6 +9982,17 @@
     return faits.maxEstimesAvantLeTest(corpus(), slugsDesExercices(exos), Moteur.jourCivil(seance.debut));
   }
 
+  // 23/12/2026 (T02 Q42 C) — les exercices qui ont un rappel de sécurité (`Modele.consigneDeSecurite`) et la charge la plus lourde déjà faite sur ce
+  // mouvement, avant cette séance : deux faits, le plan décide (`x.securite`).
+  function securitesDesEntrees(exos) {
+    var index = catalogueIndexe(), sortie = {};
+    slugsDesExercices(exos).forEach(function (slug) {
+      var c = Modele.consigneDeSecurite(index, slug);
+      if (c && c.rappel) sortie[slug] = { rappel: c.rappel, source: c.source, meilleure: faits.chargeLaPlusLourde(corpus(), Modele.memeGesteQue(index, slug), seance.debut) };
+    });
+    return sortie;
+  }
+
   // Le plan de l'exercice `iExo`, avec ou sans consigne : les chauffes et la
   // dégressive existent aussi sans elle (§9.15).
   function planDeLExercice(iExo) {
@@ -10187,6 +10207,7 @@
       // 237 (MOTEUR §9.41) — le max estimé de chaque exercice de la séance et les séances d'affilée où la personne a ajouté ses chauffes :
       // deux faits de `faits.js`, le plan décide.
       e1rms: rejeuDeLHistoire() ? {} : e1rmsDesExercices(exos),
+      securites: securitesDesEntrees(exos),
       chauffesAjoutees: rejeuDeLHistoire() ? {} : faits.chauffesAjoutees(corpus(), slugsDesExercices(exos), seance.debut),
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices dont le coach choisit les chauffes (un programme qu'il a construit).
       chauffesDuCoach: chauffesDuCoachDeLaSeance(exos),
@@ -13141,6 +13162,11 @@
         var p = seance && !enEdition() ? planActuel() : null;
         return p && p.puissance && p.puissance.slug === slug ? p.puissance : null;
       },
+      // 23/12/2026 — le rappel des sécurités, posé par le plan sur l'exercice : `{ texte, source }`, sinon `null`.
+      securite: function (iExo) {
+        var x = seance && !enEdition() ? planDeLExercice(iExo) : null;
+        return x && x.securite ? x.securite : null;
+      },
       nomMobilite: function (slug) { return Modele.nommer(catalogueIndexe(), slug); },
       surAjouterMobilite: async function (ou) {
         var p = planActuel(), m = p && p.mobilite, b = m && (ou === 'avant' ? m.avant : m.fin);
@@ -15516,7 +15542,12 @@
       message: r.message,
       fait: r.fait,
       replie: function (p) { return !!r.replies[cleDeProposition(p)]; },
-      surOui: function (p) { ouiDeRelecture(p).catch(function (e) { console.warn('Relecture :', texteErreur(e)); }); },
+      surOui: function (p) { 
+        // Un seul « oui » à la fois : le second toucher, avant la réponse du serveur, ne refait rien.
+        if (r.ecriture) return;
+        r.ecriture = true;
+        ouiDeRelecture(p).catch(function (e) { console.warn('Relecture :', texteErreur(e)); }).then(function () { r.ecriture = false; });
+      },
       surNon: function (p) { r.replies[cleDeProposition(p)] = true; relire(); }
     });
   }
@@ -15564,7 +15595,7 @@
     } else return;
     r.message = null;
     if (p.type === 'priorite') {
-      var champs = Profil.preparerChamps(profil, { priorites: Profil.basculerPriorite(Profil.prioritesDe(profil), p.slug) }, new Date());
+      var champs = Profil.preparerChamps(profil, { priorites: Profil.avecPriorite(Profil.prioritesDe(profil), p.slug) }, new Date());
       if (Object.keys(champs).length) await poserProfil(champs);
     }
     for (var j = 0; j < ecritures.length; j++) await poserRoutineVoulue(ecritures[j].routine, ecritures[j].voulues);
@@ -18706,7 +18737,8 @@
       materiel: exo.equipement ? Profil.libelleEquipement(exo.equipement) : '',
       travaille: muscles(exo.muscles_primaires),
       aussi: muscles(exo.muscles_secondaires),
-      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug)
+      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug),
+      securite: Modele.consigneDeSecurite(catalogueIndexe(), exo.slug)
     };
   }
 

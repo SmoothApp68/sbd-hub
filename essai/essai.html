@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Essai</title>
+<body style="font:20px sans-serif;background:#0A0C10;color:#fff"><h1>Essai repos</h1><p><a style="font-size:28px;color:#FFB938" href="intent://widget?j=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#Intent;scheme=trainbase;package=app.trainbase;end">Poser le widget</a></p><pre id="t"></pre>
+<script src="/js/repos-natif.js"></script>
+<script>
+// La même suite d'appels que `rendreChrono` (app.js), sans le reste de l'app.
+var chrono = null, muet = false, PAS = 15, vu = 0;
+function dire(q) { document.getElementById('t').textContent += q + '\n'; fetch('/dit', { method: 'POST', body: Date.now() + ' ' + q }).catch(function () {}); }
+var N = THReposNatif.creer({ version: THReposNatif.enveloppe(location.search, sessionStorage), Notification: window.Notification, serviceWorker: navigator.serviceWorker });
+function visible() { return document.visibilityState !== 'hidden'; }
+function rendre() {
+  var android = N.androidSonne();
+  N.suivre(chrono, muet, visible(), function () { return 'Ensuite : Squat'; }, PAS, Date.now());
+  if (!chrono) return;
+  if (Date.now() >= chrono.depuis + chrono.cible * 1000) { if (chrono.cible > 0) dire(android ? 'fin-page-muette' : 'fin-page-sonne'); chrono = null; rendre(); }
+}
+setInterval(rendre, 1000);
+document.addEventListener('visibilitychange', function () { dire('visible=' + visible()); if (visible()) rendre(); });
+navigator.serviceWorker.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'repos') return; dire('geste ' + e.data.geste);
+  if (!chrono) return;
+  if (e.data.geste === 'passer') { N.dejaDit(null); chrono = null; rendre(); return; }
+  var c = Math.max(0, chrono.cible + (e.data.geste === 'plus' ? PAS : -PAS));
+  N.dejaDit({ depuis: chrono.depuis, cible: c }, muet, visible(), Date.now()); chrono.cible = c; rendre();
+});
+setInterval(function () {
+  fetch('/ordre?n=' + vu).then(function (r) { return r.json(); }).then(function (o) {
+    if (!o.n || o.n <= vu) return; vu = o.n;
+    if (o.quoi === 'repos') { chrono = { depuis: Date.now(), cible: o.s }; dire('repos ' + o.s + ' fin=' + (chrono.depuis + o.s * 1000)); rendre(); }
+    if (o.quoi === 'fini') { chrono = null; dire('seance finie'); rendre(); }
+  }).catch(function () {});
+}, 500);
+navigator.serviceWorker.register('/service-worker.js').then(function () { return navigator.serviceWorker.ready; }).then(function () {
+  dire('pret enveloppe=' + THReposNatif.enveloppe(location.search, sessionStorage) + ' permission=' + (window.Notification && Notification.permission) + ' ua=' + navigator.userAgent.replace(/.*(Chrome\/\S+).*/, '$1') + ' ref=' + document.referrer);
+}).catch(function (e) { dire('sw KO ' + e.message); });
+</script></body></html>

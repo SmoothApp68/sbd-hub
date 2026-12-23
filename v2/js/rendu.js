@@ -2708,6 +2708,7 @@
     carte.appendChild(tete);
     carte.appendChild(el('div', 'coach-fait', a.fait));
     if (replie) carte.appendChild(replie);
+    if (a.reco) carte.appendChild(noteDeReco(a.reco));   // 23/12/2026 — la reco du coach sur le choix de la carte (`THReco`), quand elle en a une
     var actions = el('div', 'eq-actions');
     (c.propositions || []).forEach(function (p, i) {
       var bt = el('button', i === 0 ? 'oui' : 'discret', p.court || p.libelle);

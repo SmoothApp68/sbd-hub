@@ -7,7 +7,7 @@
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://trainbase.dev\"}}]</string>
     <!-- Le menu « Partager » d'Android : un fichier (l'export de Hevy) est posté sur /partage, où le service worker le reçoit (v2/js/fichier-recu.js).
          Tout type est accepté ICI : c'est le manifeste qui dit pour quoi l'app se propose, et l'import qui dit si le fichier est un export. -->
-    <string name="share_target" translatable="false">{\"action\": \"https://trainbase.dev/partage?enveloppe=4\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"fichier\", \"accept\": [\"*/*\"]}]}}</string>
+    <string name="share_target" translatable="false">{\"action\": \"https://trainbase.dev/partage?enveloppe=4\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"title\": \"titre\", \"text\": \"texte\", \"files\": [{\"name\": \"fichier\", \"accept\": [\"*/*\"]}]}}</string>
     <!-- Les raccourcis de l'icône (xml/shortcuts.xml). -->
     <string name="raccourci_demarrer_court">Démarrer</string>
     <string name="raccourci_demarrer_long">Démarrer ma séance</string>

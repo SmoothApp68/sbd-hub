@@ -8,20 +8,19 @@
   var NOM_DU_CACHE = 'trainhub-partage';   // le même que dans service-worker.js (test : v2-fichier-recu)
   var CLE = '/partage/fichier';
   var GARDE_MS = 24 * 3600 * 1000;         // au-delà, un fichier oublié ne rouvre plus l'import tout seul
-  var NOM_D_UN_TEXTE = 'shared.txt';       // le nom que Chrome donne à un TEXTE partagé (une séance copiée de Hevy), pas à un fichier
 
-  // `{ fichier: Blob, texte: bool }`, ou `null` : rien n'attend.
+  // `{ fichier: Blob, texte: bool }` (texte : une séance copiée, pas un fichier), ou `null` : rien n'attend.
   async function lire(caches, maintenant) {
     if (!caches || !(await caches.has(NOM_DU_CACHE))) return null;
     var r = await (await caches.open(NOM_DU_CACHE)).match(CLE);
     if (!r) return null;
     var age = maintenant - Number(r.headers.get('x-recu-le'));
     if (!(age >= 0 && age < GARDE_MS)) { await oublier(caches); return null; }
-    return { fichier: await r.blob(), texte: decodeURIComponent(r.headers.get('x-nom') || '') === NOM_D_UN_TEXTE };
+    return { fichier: await r.blob(), texte: r.headers.get('x-genre') === 'texte' };
   }
   function oublier(caches) { return caches ? caches.delete(NOM_DU_CACHE) : Promise.resolve(false); }
 
-  var api = { NOM_DU_CACHE: NOM_DU_CACHE, CLE: CLE, GARDE_MS: GARDE_MS, NOM_D_UN_TEXTE: NOM_D_UN_TEXTE, lire: lire, oublier: oublier };
+  var api = { NOM_DU_CACHE: NOM_DU_CACHE, CLE: CLE, GARDE_MS: GARDE_MS, lire: lire, oublier: oublier };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THFichierRecu = api;
 })(typeof window !== 'undefined' ? window : globalThis);

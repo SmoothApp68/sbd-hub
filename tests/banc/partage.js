@@ -63,6 +63,9 @@ const CSV = 'title,start_time,end_time,description,exercise_title,superset_id,ex
     verifier(await attendre('Déjà dans l’app'), '⚠️ le même fichier partagé deux fois : la séance est déjà là, rien ne double', await ecran());
     await partager('bonjour', 'photo.csv');
     verifier(await attendre('n’est pas un export'), 'un fichier qui n’est pas un export est refusé en clair', await ecran());
+    const texte = await page.evaluate(async () => { const f = new FormData(); f.append('texte', 'Push'); return (await fetch('/partage?enveloppe=4', { method: 'POST', body: f })).url; });
+    await page.goto(texte, { waitUntil: 'load' });
+    verifier(await attendre('.') && !/pas reçu ton fichier/.test(await ecran()), 'un texte partagé arrive jusqu’à l’import', await ecran());
     await partager(null);
     verifier(await attendre('pas reçu ton fichier'), 'un partage vide se dit', await ecran());
     await page.reload({ waitUntil: 'load' });

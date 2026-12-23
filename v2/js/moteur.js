@@ -11926,7 +11926,10 @@
         if (lourde === null || kg > lourde.kg + 1e-9) lourde = v;
         if (r >= z.bas && (tenue === null || kg > tenue.kg + 1e-9)) tenue = v;
       });
-      if (tenue !== null || lourde !== null) vues.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde });
+      // La question de la recherche a-t-elle été POSÉE dans cette séance (geste `calage_question`), et a-t-elle eu une réponse (un effort noté sur une série de l'exercice) ?
+      var posee = !!(g.seance && Array.isArray(g.seance.gestes) && g.seance.gestes.some(function (q) { return q && q.geste === 'calage_question' && q.slug === o.slug; }));
+      var repondue = ((g && g.series) || []).some(function (x) { return x && Palier().reserveDeSerie(x) !== null; });
+      if (tenue !== null || lourde !== null) vues.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, ignoree: posee && !repondue });
     });
     vues.sort(function (a, b) { return a.d - b.d; });
     if (!vues.length) return null;
@@ -11951,8 +11954,8 @@
     if (nouvelle) entrees[entrees.length - 1].nouvelle = true;
     var r = chargeTrouvee(entrees, n);
     if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde && r.verdict !== VERDICTS_DE_CHARGE.inconnue) return null;
-    // Deux séances de suite sans réponse d'effort : la recherche s'arrête, la progression ordinaire reprend (elle se rouvre dès qu'une réponse arrive ou que les reps dépassent le haut de la zone).
-    if (r.verdict === VERDICTS_DE_CHARGE.inconnue && deux.length === 2 && deux[0].reserve === null && deux[1].reserve === null) return null;
+    // Deux séances de suite où la question a été POSÉE et est restée sans réponse : la recherche s'arrête, la progression ordinaire reprend (elle se rouvre dès qu'une réponse arrive ou que les reps dépassent le haut de la zone).
+    if (vues.length >= 2 && vues[vues.length - 1].ignoree && vues[vues.length - 2].ignoree) return null;
     // Un consigne « nouvelle zone » qui n'est pas une charge trop lourde reste ce qu'elle est.
     if (consigne.etat === 'nouvelle_zone' && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde) return null;
     // Un « test d'un cran » (le coach propose déjà de monter) ne cède la place à la recherche que si la charge est trop légère : un cran de plus ne suffit pas, et l'ancien « 3 ou + » ne dit pas combien il en restait.

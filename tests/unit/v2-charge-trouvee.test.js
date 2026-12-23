@@ -8,14 +8,15 @@ require('../../v2/js/profil.js');
 require('../../v2/js/periode.js');
 const M = require('../../v2/js/moteur.js');
 
-const groupes = (seances) => seances.map(([d, ss], i) => ({
-  seance: { debut: d + 'T10:00:00+00:00', id: i },
+// Un 3ᵉ élément « posee » : la séance porte le geste `calage_question` de l'exercice (la question a été posée).
+const groupes = (seances) => seances.map(([d, ss, posee], i) => ({
+  seance: { debut: d + 'T10:00:00+00:00', id: i, gestes: posee ? [{ geste: 'calage_question', slug: 'x' }] : [] },
   series: ss.map((t, j) => {
     const [cr, re] = t.split(':'); const [c, r] = cr.split('x');
     return { charge_kg: +c, reps: +r, type_serie: 'travail', ressenti: re || null, rpe: null, validee_a: d + 'T10:' + (10 + j) + ':00+00:00', rang: j + 1 };
   })
 }));
-const OPT = (extra) => Object.assign({ mesure: 'charge_reps', reglage: 'franc', equipement: 'machine', objectif: 'forme', debutant: true, intention: 'progresser', pas: 5 }, extra || {});
+const OPT = (extra) => Object.assign({ slug: 'x', mesure: 'charge_reps', reglage: 'franc', equipement: 'machine', objectif: 'forme', debutant: true, intention: 'progresser', pas: 5 }, extra || {});
 const consigne = (seances, extra, avant) => M.consigneDExercice(groupes(seances), {}, avant || '2026-12-30T09:00:00+00:00', OPT(extra)).consigne;
 
 describe('chargeTrouvee — une seule lecture, celle du calage', () => {
@@ -71,10 +72,19 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.fondement.rouvert).toMatchObject({ verdict: 'inconnue', charge: 40 });
     expect(JSON.stringify(M.consigneDExercice(groupes([['2026-12-10', ['40x10', '40x10']]]), {}, '2026-12-13T09:00:00+00:00', OPT()).libelles)).toMatch(/je ne sais pas encore/);
   });
-  test('DISCRIMINANT — deux séances de suite sans réponse : la recherche s’arrête, la progression ordinaire reprend', () => {
-    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
+  test('DISCRIMINANT — deux séances où la question a été POSÉE et ignorée : la recherche s’arrête, la progression ordinaire reprend', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10'], true], ['2026-12-10', ['40x10', '40x10'], true]], {}, '2026-12-13T09:00:00+00:00');
     expect(c.raison).not.toBe('premiere_fois');
     expect(c.etat).toBe('progression');
+  });
+  test('DISCRIMINANT — deux séances SANS question posée (rien n’a été demandé) ne sont pas des refus : la recherche reste ouverte', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.raison).toBe('premiere_fois');
+    expect(c.fondement.rouvert.verdict).toBe('inconnue');
+  });
+  test('une seule question ignorée ne ferme rien', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10'], true]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.raison).toBe('premiere_fois');
   });
   test('elle se rouvre dès qu’une réponse dit « 3 ou + », même après une séance sans réponse', () => {
     const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10:reste_3_plus', '40x10:reste_3_plus']]], {}, '2026-12-13T09:00:00+00:00');

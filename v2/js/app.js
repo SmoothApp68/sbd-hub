@@ -8052,6 +8052,11 @@
     var lLigne = lType && lType.lignes && lType.lignes[iSerie] ? lType.lignes[iSerie] : null;
     lType = lLigne ? lLigne.type : null;
     seance = Seance.typerSelonLePlan(seance, iExo, iSerie, lType, lLigne && lLigne.recul ? lLigne.recul.vise : undefined);
+    // 23/12/2026 — la recherche de charge pose sa question sur cet exercice : le fait s'écrit UNE fois par séance et par exercice (un geste, `calage_question`), au geste, jamais au rendu.
+    if (!enEdition() && planDeLExercice(iExo) && planDeLExercice(iExo).calage
+        && !(Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return g && g.geste === 'calage_question' && g.slug === exo.exercise_slug; }))) {
+      seance = Seance.noterGeste(seance, { geste: 'calage_question', slug: exo.exercise_slug });
+    }
     seance = Seance.valider(seance, iExo, iSerie,
       enEdition() ? new Date(seance.fin || seance.debut) : new Date());
     // §2.7 — le tour avance ICI, au geste, et jamais au rendu : une marque qui
@@ -8866,6 +8871,8 @@
     var libreDuLeste = Modele.parentDe(index, slug);
     var salleX = Profil.salleDeLExercice(profil, slug, index);
     return {
+      // 23/12/2026 — le slug : la recherche rouverte lit les gestes `calage_question` de CET exercice.
+      slug: slug,
       // 132 — un exercice noté par nom se charge (charges virtuelles) : le moteur le lit en charge × reps, même en
       // résistance (`reps` au catalogue).
       mesure: g.inconnue ? null : (estSalleElastique(salleX) ? 'charge_reps' : g.mesure),

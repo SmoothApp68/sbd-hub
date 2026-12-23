@@ -101,7 +101,7 @@ describe('180 C — D4 : le poids du corps, le compteur et la marche d’en dess
   let n = 0;
   const bw = (reps) => ({ id: 'b' + (++n), rang: n, charge_kg: null, reps: reps, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: SLUG });
   const jours = ['09-16', '09-23', '09-30', '10-07', '10-14', '10-17'];
-  const groupes = (k) => jours.slice(0, k).map((j, i) => ({ seance: { id: 'G' + i, debut: '2026-' + j + 'T18:00:00+00:00' }, series: [bw(2), bw(2), bw(2)] }));
+  const groupes = (k) => jours.slice(0, k).map((j, i) => ({ seance: { id: 'G' + i, debut: '2026-' + j + 'T18:00:00+00:00' }, series: [bw(7), bw(6), bw(5)] }));
   const OPTG = { mesure: 'reps', equipement: 'poids_du_corps', intention: 'progresser', reglage: 'franc', edition: false, salle: null };
 
   test('la première fois : les reps de la routine, « Poids du corps × 12 »', () => {
@@ -113,10 +113,10 @@ describe('180 C — D4 : le poids du corps, le compteur et la marche d’en dess
     const c = M.consigneDExercice([], undefined, FIN, Object.assign({}, OPTG, { depart: { charge: 10, reps: 8, n: 3 } }));
     expect(c.consigne.etat).toBe('silence');
   });
-  test('DISCRIMINANT — le compteur compte l’état `etirement_reps` (palier 0)', () => {
+  test('DISCRIMINANT — le compteur compte un corps qui ne progresse pas (palier 0)', () => {
     const g = groupes(5);
     const k = M.consigneDExercice(g, undefined, FIN, OPTG);
-    expect(k.consigne.etat).toBe('etirement_reps');
+    expect(k.consigne.etat).toBe('corps_reps');
     expect(Number(k.consigne.palier)).toBe(0);
     const seances = jours.slice(0, 6).map((j) => sea('2026-' + j + 'T18:00:00+00:00', 0, sr(0, 2, 'palier'), sr(0, 2, 'palier'), sr(0, 2, 'palier')));
     const cpt = (k) => M.compteurDe(seances.slice(0, k), FIN, { reglage: 'franc', equipement: 'poids_du_corps', correction: null, toutes: true, mesure: 'reps' }).compteur;
@@ -126,7 +126,7 @@ describe('180 C — D4 : le poids du corps, le compteur et la marche d’en dess
   function planDe(k, marches) {
     const g = groupes(5);
     const c = M.consigneDExercice(g, undefined, FIN, OPTG);
-    c.compteur = { compteur: k, meilleur: { palier: 0, niveau: 2 }, blocages: [] };
+    c.compteur = { compteur: k, meilleur: { palier: 0, niveau: 7 }, blocages: [] };
     let q = 0;
     const id = () => 's' + (++q);
     const se = S.ajouterExercice(S.creer({ id: 'S1', userId: 'u', idSerie: id }), SLUG, id, { series: 3 });
@@ -149,7 +149,7 @@ describe('180 C — D4 : le poids du corps, le compteur et la marche d’en dess
     expect(x.escalier).toMatchObject({ marche: M.MARCHE_DESSOUS, compteur: 4, declenchement: true,
       dessous: { slug: 'tractions_assistees', nom: 'Tractions assistées' } });
     expect(x.escalier.carte.cible).toBe('tractions_assistees');
-    expect(esp(x.escalier.carte.phrase)).toMatch(/^Poids du corps × 2 depuis 4 séances\.$/);
+    expect(esp(x.escalier.carte.phrase)).toMatch(/^Poids du corps × 7 depuis 4 séances\.$/);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('à 0 et à 3 séances : pas de carte (le pas est 4)', () => {

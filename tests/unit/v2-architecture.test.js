@@ -1990,9 +1990,18 @@ const NOTIONS = [
     raison: 'MOTEUR §9.42 bis (PR 4b, R-A) : le plafond, le gris, la réaction en séance et la pose du drapeau lisent la même définition, écrite une fois (`zeroPartiel`).' },
   { notion: 'le seuil d’une marche au poids du corps (le haut de la zone et 8 reps : le lest comme la marche suivante)', pr: '127-U1',
     module: 'moteur.js', fonction: 'seuilDeMarche', lecteurs: ['plan.js'],
-    par: ['consigneSansPlafond', 'carteMarcheDecidee', 'phraseDeLaSuivante', 'rondsDeLaSuivante'],
+    par: ['bornesDuBut', 'carteMarcheDecidee', 'phraseDeLaSuivante', 'rondsDeLaSuivante'],
     raison: 'MOTEUR §9.17 et §9.17 bis (21/10/2026) : la carte du lest, la carte « marche suivante », la phrase de la page ' +
       'et les invariants I49 et I50 lisent le même seuil, écrit une fois (`SEUIL_MARCHE`).' },
+  { notion: 'les reps au poids du corps d’une consigne (`fondement.auCorps` : bornes, niveau de la première série, petit max)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'plan.js'],
+    raison: 'Delta du 23/12/2026 : UNE règle (`consigneDuCorps`) écrit ces faits ; le plan (cartes, question de réserve, invariants) et l’app (la marche d’en dessous, la page de l’exercice) les lisent.' },
+  { notion: 'le haut qui ouvre une version plus dure (poids du corps : la borne du but ; sinon le haut de la zone)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'hautDeLaMarche', lecteurs: ['app.js', 'plan.js'],
+    raison: 'Delta du 23/12/2026 : la carte de la marche, la page de l’exercice, « Tes échelles cette semaine » et I49 lisent le même haut.' },
+  { notion: 'la visée d’une série selon son rang (au poids du corps, chaque série a la sienne : 7, 6, 5)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'viseDeLaSerie', lecteurs: ['seance.js'],
+    raison: 'Delta du 23/12/2026 : le plan de la consigne et la couverture de la séance lisent la même visée par rang.' },
   { notion: 'la marche tenue (chaque série de travail faite, au moins 2, à au moins max(3, min(5, bas)) reps)', pr: 'correctif 16/11/2026',
     module: 'moteur.js', fonction: 'marcheTenue', lecteurs: ['faits.js'],
     raison: 'MOTEUR §9.17 bis (delta du 16/11/2026) : la carte de fin de séance (`finDeLaMarche`, par le plan) et le générateur ' +
@@ -3902,6 +3911,10 @@ const REGISTRE_ECRITURES = [
     } },
   { fn: 'groupeEnvoyer', chemin: 'liste-blanche', appelants: ['app.js:envoyerFileGroupe'],
     raison: RAISON_GROUPE + ' ; un message écrit hors ligne attend dans la file du groupe (`grp.file`), sur l’appareil' },
+  { fn: 'groupeSupprimerMessage', chemin: 'liste-blanche', appelants: ['app.js:supprimerMonMessage'],
+    raison: RAISON_GROUPE + ' ; supprimer son message exige le serveur : il doit disparaître chez les autres (v2_187)' },
+  { fn: 'socialSignalerMessage', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
+    raison: 'signaler un message du groupe exige le serveur, qui en copie le texte (10 par jour, v2_187) ; un échec se dit sur la feuille' },
   { fn: 'groupeFermer', chemin: 'liste-blanche', appelants: ['app.js:fermerRecapGroupe'], raison: RAISON_GROUPE },
   { fn: 'groupeQuitter', chemin: 'liste-blanche', appelants: ['app.js:envoyerGesteDuGroupe', 'app.js:quitterLeGroupe'],
     raison: RAISON_GROUPE + ' ; le départ à l’abandon attend dans la file du groupe (`grp.file`), sur l’appareil' },
@@ -4130,7 +4143,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     };
     const guilde = liste('GESTES_GUILDE'), groupe = liste('GESTES_GROUPE');
     expect(groupe).toEqual(['groupe_creer', 'groupe_inviter', 'groupe_annuler_invitation', 'groupe_repondre', 'groupe_publier',
-      'groupe_envoyer', 'groupe_fermer', 'groupe_quitter']);
+      'groupe_envoyer', 'groupe_message_supprimer', 'groupe_fermer', 'groupe_quitter']);
     expect(guilde && guilde.length).toBeGreaterThan(0);
     const g = FONCTIONS['donnees.js'].filter((x) => x.nom === 'rpc')[0];
     expect(d.code.slice(g.debut, g.fin)).toMatch(/GESTES_GUILDE\.indexOf\(nom\) >= 0 \|\| GESTES_GROUPE\.indexOf\(nom\) >= 0/);

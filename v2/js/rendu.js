@@ -7274,7 +7274,8 @@
     vider(cible);
     if (!vue) return;
     var recit = vue.recit, blocs = recit.blocs, zoom = null, choisie = null;
-    var L = 340, H = 210, GAUCHE = 30, DROITE = 334, HAUT = 26, BAS = 172;
+    // La marge de droite est la moitié d'un nombre à trois chiffres : la dernière série a souvent son pic au bord.
+    var L = 340, H = 210, GAUCHE = 30, DROITE = 326, HAUT = 26, BAS = 172;
     var min = Math.floor((vue.resume.bas - 5) / 10) * 10, max = Math.ceil((vue.resume.haut + 5) / 10) * 10;
     var Y = function (b) { return Math.round((BAS - ((b - min) / (max - min)) * (BAS - HAUT)) * 10) / 10; };
     var minutes = function (s) { return Math.floor(s / 60) + ' min'; };

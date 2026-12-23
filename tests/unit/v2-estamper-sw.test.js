@@ -15,6 +15,7 @@ const SCRIPT = path.join(__dirname, '..', '..', 'v2-atelier', 'outils', 'estampe
 const SW_MODELE = [
   "// service worker de test",
   "const CACHE_V2 = 'trainhub-v2-repli';",
+  'const EMPREINTES = null;',
   'const SHELL = [',
   "  './',",
   "  './index.html',",

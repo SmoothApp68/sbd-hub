@@ -114,10 +114,10 @@ describe('l’écran d’entrée dit qui invite', () => {
     return vus;
   };
   test('un lien bon : le pseudo ; sans lien, lien mort ou base muette : rien', async () => {
-    expect(await jouer('a', async () => ({ pseudo: 'lea', valide: true }))).toEqual([null, 'lea']);
+    expect(await jouer('a', async () => ({ pseudo: 'leo', valide: true }))).toEqual([null, 'leo']);
     expect(await jouer(null, async () => { throw new Error('ne doit pas lire'); })).toEqual([null]);
     expect(await jouer('a', async () => null)).toEqual([null]);
     expect(await jouer('a', async () => { throw { code: '42501' }; })).toEqual([null]);
-    expect(await jouer('a', async () => ({ pseudo: 'lea', valide: true }), 'fil')).toEqual([null]);
+    expect(await jouer('a', async () => ({ pseudo: 'leo', valide: true }), 'fil')).toEqual([null]);
   });
 });

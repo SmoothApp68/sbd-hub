@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "ua-toujours-pour-finir",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "      if (verdict.manquee !== null) {\n        kgBaisse",
+    "nouveau": "      if (verdict.manquee !== null && c.role === 'jamais') {\n        kgBaisse",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-seul-avis.test.js"
+    ]
+  },
+  {
+    "nom": "ua-sans-l-historique",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "avantL: recul || !ant.length ? null : ant[ant.length - 1], zone: zoneJ",
+    "nouveau": "avantL: null, zone: zoneJ",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-seul-avis.test.js"
+    ]
+  },
+  {
+    "nom": "ua-prise-recalculee",
+    "fichier": "v2/js/plan.js",
+    "ancien": "return p ? nombre(p.kg) : defaut;",
+    "nouveau": "return defaut;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-seul-avis.test.js"
+    ]
+  }
+]

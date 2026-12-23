@@ -59,6 +59,7 @@
     sansPrerequis: 'Les sources que j’ai lues ne citent aucun prérequis de force dans un autre mouvement.',
     repereCourant: 'Repère courant',
     horsListe: 'Je ne sais pas encore faire ça.',
+    panne: 'Je ne peux pas répondre pour l’instant, réessaie plus tard.',
     chargeATaper: 'Tape la charge dans la feuille : elle ne part pas chez l’IA.',
     pourquoiEntete: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.',
     pourquoiSansHistorique: 'Pas encore d’historique sur cet exercice.',
@@ -449,14 +450,18 @@
     return null;
   }
 
-  // La réponse fixe quand la fonction refuse, répond trop tard ou rend une clé hors liste.
+  // 23/12/2026 (M73) — la fonction refuse, répond trop tard ou ne répond pas : la demande n'est pas en cause, la même marchait une minute avant. Aucune
+  // puce : le Profil n'y peut rien.
+  function panne() { return { compris: null, texte: TEXTES.panne, puce: null }; }
+
+  // La réponse fixe quand la demande est hors liste (ou la clé rendue).
   function repliSansIA() { return { compris: null, texte: TEXTES.horsListe, puce: puce('profil') }; }
 
   // Rien d'entraînement à envoyer : la phrase fixe, sur le téléphone.
   function repliLocal() { return { sujet: 'hors_liste', texte: TEXTES.horsListe, puces: [puce('profil')] }; }
 
   var api = {
-    trier: trier, repliLocal: repliLocal, epurer: epurer, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA,
+    trier: trier, repliLocal: repliLocal, epurer: epurer, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
     TEXTES: TEXTES, PHRASE_PRE: PHRASE_PRE, FEUILLES: FEUILLES, MAX_PHRASE: MAX_PHRASE,
     LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, INTENTIONS: INTENTIONS, puce: puce
   };

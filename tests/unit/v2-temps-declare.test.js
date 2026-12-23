@@ -90,7 +90,7 @@ describe('60-1 — le branchement dans app.js', () => {
   function bac(profil) {
     const feuilles = [], cartes = [];
     const ctx = {
-      Moteur: M, profil: profil, local: { blocs: [] }, parisEscalierConnus: () => [], finsAllegeesConnues: () => [],
+      Moteur: M, profil: profil, local: { blocs: [] }, parisEscalierConnus: () => [], finsAllegeesConnues: () => [], parSerieDeLaPersonne: () => null,
       catalogueIndexe: () => CAT,
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] }),
       $: () => ({}), ouvrirVoile: () => {}, fermerVoile: () => {},

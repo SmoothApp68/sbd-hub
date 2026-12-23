@@ -796,7 +796,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater : un pourcentage s’écrit avec l’espace insécable avant le signe ; un formateur, hors les phrases du coach (dette).' },
   // Après la consolidation, les notions d'un chantier portent son geste.
   { notion: 'la lecture d’un nombre tapé (l’inverse du formateur, tous les signes moins)', pr: 'correctif 03/10/2026',
-    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js', 'corps.js'],
+    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['faits.js', 'seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js', 'corps.js'],
     motif: /\.\s*lireNombre\s*\(/g,
     parAilleurs: { 'seance.js': ['nombreOuNul'], 'routines.js': ['decimalOuNul'] },
     interditAilleurs: { motif: /\.replace\(\s*(['"]),\1\s*,\s*(['"])\.\2\s*\)/,
@@ -1705,7 +1705,16 @@ const NOTIONS = [
   { notion: 'le poids du jour d’une perf (deux pesées à 60 j, sinon la plus proche à 45 j avec « ≈ »)', pr: '246-U2',
     module: 'poids.js', fonction: 'poidsAutourDe', lecteurs: ['bilans.js'],
     raison: 'BILANS-V1 (95) puis 246 : la SEULE interpolation, pour le bilan (un bilan regarde en arrière) ; tout autre ' +
-      'lecteur du poids à une date lit `poidsALaDate`.' },
+      'lecteur du poids à une date lit `poidsALaDate`, et le tonnage d’une séance `poidsDeLaSeance`.' },
+  { notion: 'le poids du corps d’une séance, pour son tonnage (la pesée la plus proche en date, sans limite d’âge)', pr: 'correctif 23/12/2026',
+    module: 'poids.js', fonction: 'poidsDeLaSeance', lecteurs: ['faits.js', 'bilans.js'],
+    parAilleurs: { 'faits.js': ['contexteDeCharge'] },
+    raison: 'Décision d’Aurélien (23/12/2026) : une série au poids du corps compte même quand la pesée est ancienne ; le détail d’une séance et le bilan ' +
+      'd’une période lisent le même poids.' },
+  { notion: 'la dernière pesée connue, quel que soit son âge (jamais postérieure)', pr: 'correctif 23/12/2026',
+    module: 'poids.js', fonction: 'dernierPoidsConnu', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['optionsDeConsigne', 'publierScoresForce'] },
+    raison: 'Le cran d’un lest et le poids rond du tonnage vu par les amis (23/12/2026) : un rejeu ne voit jamais une pesée d’après.' },
   { notion: 'la comparaison d’un bilan (contre la période d’avant, début contre fin, ou aucune)', pr: '95-U1',
     module: 'bilans.js', fonction: 'comparaisonDe', lecteurs: [],
     par: ['bilanDeLaPeriode'],
@@ -1843,7 +1852,7 @@ const NOTIONS = [
   // font sont dans GARDEES). Inscrites ici, chacune a désormais ses lecteurs ; le contrôle « 124 » (plus bas) refuse
   // toute fonction de `moteur.js` lue ailleurs sans être inscrite.
   { notion: 'la structure d’une routine (ses séries par type, ses repos, ses muscles), pour l’estimer', pr: '124-U1',
-    module: 'moteur.js', fonction: 'structureDeRoutine', lecteurs: ['app.js', 'deraille.js', 'equilibres.js'],
+    module: 'moteur.js', fonction: 'structureDeRoutine', lecteurs: ['app.js', 'deraille.js', 'equilibres.js', 'faits.js'],
     raison: 'MOTEUR §9.18 : la durée de la routine, la durée allégée, la carte de « J’ai peu de temps », la durée d’une ' +
       'carte du programme construit et la semaine qui déraille (99) lisent la même structure, jamais refaite à l’écran.' },
   { notion: 'la structure d’une semaine allégée (pour la seule estimation de sa durée)', pr: '124-U1',
@@ -2352,6 +2361,26 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'reposReelHabituel', lecteurs: ['faits.js'],
     raison: '233 — le repos n’est pas la valeur du minuteur : en superset, 90 s réglées font ~3 min. Une seule arithmétique, lue par ' +
       'la règle du repos long (188-2) via `faits.reposReelsDe`, et par la réaction « repos réel court » (236).' },
+  { notion: 'le temps par série de la personne (ce qui sépare deux séries, au-delà du repos prévu)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'tempsParSerie', lecteurs: ['faits.js', 'app.js'],
+    par: [],
+    parAilleurs: { 'faits.js': ['tempsParSerie'], 'app.js': ['parSerieDeLaPersonne'] },
+    raison: 'MOTEUR §9.18 (delta « la vraie durée ») : la durée dite et la coupe demandée lisent la même mesure, par `parSerieDeLaPersonne`. L’une sans l’autre promettrait ' +
+      '« tenir en 60 min » pour 72 vraies minutes. La création du programme, la décharge et les équilibres gardent l’estimation générale.' },
+  { notion: 'un exercice au temps ou à la distance (sa série se dure, elle ne se compte pas en reps), pour l’estimation', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'enDuree', lecteurs: ['faits.js'],
+    raison: 'la mesure du temps par série écarte les exercices que `dureeExercice` compte déjà par leur durée : la même question, la même réponse.' },
+  { notion: 'un jour dans une période allégée (bornes comprises)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js'],
+    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026.' },
+  { notion: 'une coupe jugée sur la semaine (le programme qu’on construit, la séance du jour)', pr: 'correctif 23/12/2026',
+    module: 'construction-par-cibles.js', fonction: 'gardienDeLaSemaine', lecteurs: ['construction.js', 'app.js'],
+    parAilleurs: { 'construction.js': ['raccourcirLeProgramme'], 'app.js': ['optionsDeLaCoupe'] },
+    raison: 'une seule règle pour les deux coupes : d’abord ce qui n’abîme rien, puis le détail, puis l’équilibre de la semaine (`degatDeLaCoupe`).' },
+  { notion: 'les muscles qu’une coupe fait passer sous le repère bas de la semaine', pr: 'correctif 23/12/2026',
+    module: 'construction-par-cibles.js', fonction: 'groupesSousLePlancher', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['phraseDeLaSemaineCoupee'] },
+    raison: 'la phrase dite AVANT la séance (`phraseDeLaCoupe`) lit `Modele.PLANCHER_DE_SERIES`, aucun nombre recopié ; le temps restant, une décharge et un bilan n’en disent rien.' },
   // 242 — la note de la dernière fois : un fait, une lecture, aucun lecteur du coach.
   { notion: 'la note de la dernière fois (la dernière note écrite sur l’exercice, consigne de la routine exclue)', pr: '242-U1',
     module: 'faits.js', fonction: 'noteDeLaDerniereFois', lecteurs: ['app.js'],
@@ -2378,10 +2407,10 @@ const NOTIONS = [
     parAilleurs: { 'moteur.js': ['valeurDeFatigue'] },
     raison: 'une seule définition : le tonnage (`chargeEffective`), le niveau (`faits.faitsDuNiveau`) et la baisse générale (`valeurDeFatigue`) n’en font jamais des kilos.' },
   { notion: 'le corps entre dans la charge d’un exercice (`coef_pdc` de sa fiche)', pr: 'correctif 23/12/2026',
-    module: 'modele.js', fonction: 'corpsCompte', lecteurs: ['moteur.js'],
+    module: 'modele.js', fonction: 'corpsCompte', lecteurs: ['moteur.js', 'bilan.js'],
     par: ['chargeEffective'],
-    parAilleurs: { 'moteur.js': ['poidsDeFatigue'] },
-    raison: 'La charge effective et la baisse générale demandent la même chose à la fiche : une seule réponse, le coefficient ne se teste nulle part ailleurs.' },
+    parAilleurs: { 'moteur.js': ['poidsDeFatigue'], 'bilan.js': ['volumeDetail'] },
+    raison: 'La charge effective, le tonnage et la baisse générale demandent la même chose à la fiche : une seule réponse, le coefficient ne se teste nulle part ailleurs.' },
   { notion: 'la charge effective d’une série (coef du corps × poids du jour + lest − aide) : la seule formule du tonnage au poids du corps', pr: 'correctif 12/12/2026',
     module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js', 'moteur.js'],
     par: ['corpsPorte'],
@@ -2418,7 +2447,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'parler.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -4027,6 +4056,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
   const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)',
     'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)',
     'bilan-socle.js': 'lit /fonts/archivo-variable.woff2, un fichier statique du site, en GET : la police embarquée dans le texte de la photo et de la vidéo (17/12/2026)',
+    'secours.js': 'demande /service-worker.js?reparer=…, un fichier statique du site, en GET : le réseau répond-il avant de vider le cache des fichiers (23/12/2026)',
     'client.js': 'n’écrit AUCUNE adresse : `fetchBorne` enveloppe le fetch du SDK Supabase (global.fetch) pour couper une LECTURE qui pend au bout de 20 s ; elle rend la requête du SDK telle quelle (17/12/2026)' };
   test('17/12 — l’exception `fetch` de client.js ne fait que transmettre la requête du SDK, sans adresse écrite', () => {
     const src = parNom['client.js'].code;
@@ -4034,6 +4064,12 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     expect(src).toMatch(/racine\.fetch\(entree, init\)/);
     expect(src).toMatch(/racine\.fetch\(entree, suite\)/);
     expect(parNom['client.js'].codeChaines).not.toMatch(/https?:\/\//);
+  });
+  test('23/12 — l’exception `fetch` de secours.js ne demande que le service worker du site', () => {
+    const src = parNom['secours.js'].code;
+    expect((src.match(/\bfetch\s*\(/g) || []).length).toBe(1);
+    expect(parNom['secours.js'].codeChaines).toMatch(/fetch\('\/service-worker\.js\?reparer=' \+ Date\.now\(\), \{ cache: 'no-store' \}\)/);
+    expect(parNom['secours.js'].codeChaines).not.toMatch(/https?:\/\//);
   });
   test('271 — l’exception `fetch` de mouvement.js ne lit que des chemins du site, en GET', () => {
     const src = parNom['mouvement.js'].code;

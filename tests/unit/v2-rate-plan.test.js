@@ -159,7 +159,7 @@ describe('les contextes qui se taisent', () => {
 
 // 16/11/2026 — « le coach se tait à tort » (MOTEUR §9.39) : une PROPOSITION = une réaction à au moins un bouton (`Moteur.estUneProposition`).
 // Seules les propositions ignorées comptent pour `RATE_IGNOREES_MAX` ; une phrase seule (un constat) ne fait jamais taire le coach.
-// Le rowing, cible 10 (ou 12), n séries, 93 kg ; la zone basse est 9 (cible 10) : 7 est « sous la zone » (cas D, « Prendre 80 kg »).
+// Le rowing, cible 10 (ou 12), n séries, 93 kg ; la zone basse est 9 (cible 10) : 7 est « sous la zone » (cas D, « Prendre 87,5 kg »).
 describe('une phrase seule ne fait jamais taire le coach (propositions ignorées = réactions à bouton)', () => {
   const rowing = (reps, o) => {
     o = o || {};
@@ -172,20 +172,20 @@ describe('une phrase seule ne fait jamais taire le coach (propositions ignorées
   };
   const cles = (x) => x.rate.boutons.map((b) => b.cle);
 
-  test('(a) le rejeu 12, 11, 11, 8 : la 4e série parle (cas D « Prendre 80 kg »), une seule phrase par exercice (I115)', () => {
+  test('(a) le rejeu 12, 11, 11, 8 : la 4e série parle (cas D « Prendre 87,5 kg »), une seule phrase par exercice (I115)', () => {
     const { e, p, x } = rowing([12, 11, 11, 8], { vise: 12 });   // 13/12/2026 : zone 9-12, cible 12 (à 10 reps, 9 est le BAS de la zone : sous pour qui protège le volume)
     expect(x.rate).toBeTruthy();
     expect(x.rate.iSerie).toBe(3);
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On passe à 80 kg, vise 1 en réserve, entre 9 et 11.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 87,5 kg, vise 1 en réserve, entre 9 et 11.');
     propre(p, e);   // I115 (une seule phrase, sous la dernière série validée) est vérifié par `verifierPlan`
   });
-  test('(b) le témoin 12, 8 : cas D, « Prendre 80 kg »', () => {
+  test('(b) le témoin 12, 8 : cas D, « Prendre 87,5 kg »', () => {
     const { e, p, x } = rowing([12, 8], { vise: 12 });
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On passe à 80 kg, vise 1 en réserve, entre 9 et 11.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 87,5 kg, vise 1 en réserve, entre 9 et 11.');
     propre(p, e);
   });
   test('(c) deux réactions À BOUTONS ignorées (7, 7) : la 3e série est muette PAR `ignorees` (5 séries : ce n’est pas la dernière, cas J)', () => {
@@ -477,7 +477,7 @@ describe('251 D2 — la porte du cran', () => {
     expect(sp(q.bouton)).toBe('Tenter 110 kg quand même');
     expect(q.annuler).toBeNull();
     expect(x.entete.jaune.join(' ')).not.toMatch(/Si ça passe/);
-    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On passe à 90 kg, vise 2 en réserve, entre 3 et 5.');
+    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On finit à 97,5 kg, vise 2 en réserve, entre 3 et 5.');
     expect(x.rate.boutons.map((b) => b.cle)).toContain('prendre');
     // le Pourquoi : la raison, avec ta force du jour (113 kg ≈ 2 reps à 110 kg)
     expect(sp(x.pourquoi.porte)).toBe('Ta série à 107,5 kg × 2 est sous ta zone (3 à 5 reps) : le test à 110 kg × 3 attend une autre séance. ' +
@@ -487,13 +487,13 @@ describe('251 D2 — la porte du cran', () => {
     propre(r.p, r.e);
   });
 
-  test('⚠️ DISCRIMINANT (Franc) — 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole (« Prendre 90 kg »), plus « 2 puis 2, sous la cible »', () => {
+  test('⚠️ DISCRIMINANT (Franc) — 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole (« Prendre 97,5 kg »), plus « 2 puis 2, sous la cible »', () => {
     const r = planH({ couche: [[107.5, 2], [107.5, 2]] }, { reglage: 'franc' });
     const x = X0(r);
     expect(x.rate.niveau).toBe('serie');
     expect(x.rate.charge.action).toBe('baisse');
     expect(x.rate.boutons.map((b) => b.cle)).toContain('prendre');
-    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On passe à 90 kg, vise 2 en réserve, entre 3 et 5.');
+    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On finit à 97,5 kg, vise 2 en réserve, entre 3 et 5.');
     expect(x.porteDuCran.iSerie).toBe(0);                                        // la première série qui ferme
     propre(r.p, r.e);
   });

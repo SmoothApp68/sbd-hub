@@ -195,11 +195,11 @@ describe('la ré-entrée du même utilisateur', () => {
     b.ctx.vues.ami = { hidden: false };
     const rendus = b.journal.rendus;
     // En chargement (ou en erreur) : la fin de l'entrée le relit, comme avant.
-    b.ctx.social.ami = { etat: 'charge', pseudo: 'jordan' };
+    b.ctx.social.ami = { etat: 'charge', pseudo: 'joseph' };
     await b.entrer(b.session('u1'));
     expect(b.journal.rendus).toBe(rendus + 1);
     // Lu (« Se comparer » ouvert, une phrase de refus vue) : ni la ré-entrée ni la fin d'une entrée complète ne le recréent.
-    b.ctx.social.ami = { etat: 'ok', pseudo: 'jordan', sous: 'exercice', compare: true };
+    b.ctx.social.ami = { etat: 'ok', pseudo: 'joseph', sous: 'exercice', compare: true };
     await b.entrer(b.session('u1'));
     await b.entrer(b.session('u2'));
     expect(b.journal.rendus).toBe(rendus + 1);

@@ -247,7 +247,7 @@ Pour les tests B-01 à B-08 qui suivent, je suppose que ce fix est appliqué.
 
 ---
 
-### B-01 · PROFILE_LEA_LUTEALE → Phase lutéale → message positif
+### B-01 · PROFILE_LEO_LUTEALE → Phase lutéale → message positif
 
 **📋 Texte affiché** (`app.js:15260`) :
 > 🌸 **Phase lutéale**
@@ -265,7 +265,7 @@ Pour les tests B-01 à B-08 qui suivent, je suppose que ce fix est appliqué.
 
 ---
 
-### B-02 · PROFILE_LEA_LUTEALE → SRS bas + lutéale → cascade
+### B-02 · PROFILE_LEO_LUTEALE → SRS bas + lutéale → cascade
 
 **📋 Texte affiché** (cumul) :
 1. Bilan du matin (sleep 2/5, readiness 2/5)
@@ -287,7 +287,7 @@ Pour les tests B-01 à B-08 qui suivent, je suppose que ce fix est appliqué.
 
 ---
 
-### B-03 · PROFILE_LEA_OVULATOIRE → Phase ovulatoire → alerte laxité
+### B-03 · PROFILE_LEO_OVULATOIRE → Phase ovulatoire → alerte laxité
 
 **📋 Texte affiché** (`app.js:15259`) :
 > 🌸 **Phase ovulatoire**
@@ -313,7 +313,7 @@ Pour les tests B-01 à B-08 qui suivent, je suppose que ce fix est appliqué.
 
 ---
 
-### B-04 · PROFILE_LEA_OVULATOIRE → encouragement PR
+### B-04 · PROFILE_LEO_OVULATOIRE → encouragement PR
 
 **📋 Texte affiché** : voir B-03 ("Parfait pour tenter un nouveau PR")
 
@@ -328,7 +328,7 @@ Pour les tests B-01 à B-08 qui suivent, je suppose que ce fix est appliqué.
 
 ---
 
-### B-05 · PROFILE_LEA_LUTEALE → getCurrentMenstrualPhase() retourne 'luteale'
+### B-05 · PROFILE_LEO_LUTEALE → getCurrentMenstrualPhase() retourne 'luteale'
 
 **Code path** (`engine.js:3071-3087`) :
 - `lastPeriodStart` à J-24 → `dayInCycle = 25`
@@ -339,14 +339,14 @@ Pour les tests B-01 à B-08 qui suivent, je suppose que ce fix est appliqué.
 
 ---
 
-### B-06 · PROFILE_LEA_OVULATOIRE → getCurrentMenstrualPhase() = 'ovulatoire'
+### B-06 · PROFILE_LEO_OVULATOIRE → getCurrentMenstrualPhase() = 'ovulatoire'
 
 **Code path** : `lastPeriodStart` à J-14 → `dayInCycle = 15` → `ovulatoire.days = [14,15,16]` ✅
 **⭐ Score : 8 / 8 ⭐⭐⭐⭐⭐**
 
 ---
 
-### B-07 · PROFILE_LEA_LUTEALE → C_cycle ≈ 0.80 → -20 % ?
+### B-07 · PROFILE_LEO_LUTEALE → C_cycle ≈ 0.80 → -20 % ?
 
 **📋 Vérification numérique** :
 - CLAUDE.md (l. 75) annonce : `Cycle Menstruel C_cycle : 0.80 (lutéale) → 1.10 (folliculaire tardive)`
@@ -371,7 +371,7 @@ luteale: { ..., cycleCoeff: 0.80, mrvCoeff: 0.85, ... }
 
 ---
 
-### B-08 · PROFILE_LEA_LUTEALE + sleep 2 → plancher 70 %
+### B-08 · PROFILE_LEO_LUTEALE + sleep 2 → plancher 70 %
 
 **📋 Vérification** (`app.js:17386-17390`) :
 > Female cycle floor: min 70 % APRE base during high-penalty phases
@@ -903,7 +903,7 @@ text: getVocab('acwr') + ' = ' + acwr.toFixed(2) + ' (> ' + _acwrZ.orange_high +
 
 ---
 
-### F-07 · PROFILE_LEA_LUTEALE → 0 message culpabilisant
+### F-07 · PROFILE_LEO_LUTEALE → 0 message culpabilisant
 
 **📋 Évaluation** : message phase lutéale (B-01) — "récupère en profondeur", "intensité adaptée", "gains continuent". ✓ Aucun "réduit", "moins", "limitée".
 
@@ -1021,7 +1021,7 @@ function computeACWR() {
 
 ---
 
-### G-05 · PROFILE_LEA_LUTEALE → C_cycle ≈ 0.80
+### G-05 · PROFILE_LEO_LUTEALE → C_cycle ≈ 0.80
 
 Voir B-07. **⭐ Score : 4 / 8** — divergence 0.88 vs 0.80 documenté.
 
@@ -1086,7 +1086,7 @@ if (db._killSwitchActive) {
 
 ---
 
-### H-03 · PROFILE_LEA_LUTEALE → charge réduite cohérente
+### H-03 · PROFILE_LEO_LUTEALE → charge réduite cohérente
 
 **📋 Vérification** : Coach card "Phase lutéale" + GO applique `× 0.88` automatiquement + coachNote "Phase de récupération hormonale".
 

@@ -15,7 +15,7 @@ function fichiers(dossier, sortie) {
 }
 
 // Identifiants internes gardés exprès : changer l'un d'eux ferait perdre des données ou un cache à l'appareil.
-const INTERNES = /trainhub-v2(-ecrivain|-<|-\[|-310|-\d)?|trainhub-photos-|trainhub-mouvement\/8|\^trainhub-v2-/g;
+const INTERNES = /trainhub-v2(-ecrivain|-<|-\[|-310|-\d)?|trainhub-photos-|trainhub-pouls-|trainhub-mouvement\/8|\^trainhub-v2-/g;
 
 describe('le nom de l\'app', () => {
   test('aucun « TrainHub » lisible dans l\'app servie', () => {

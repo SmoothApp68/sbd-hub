@@ -66,17 +66,17 @@
       "msg": "titres=Ratio Squat/Bench à surveiller|Ratio Squat/Dead|Déficit Rétraction Scapulaire|OHP/Bench faible (0.50 < 0.60)"
     },
     {
-      "name": "LEA-01 lutéale 0.88 → 4 sets × 0.88 = 3 (floor)",
+      "name": "LEO-01 lutéale 0.88 → 4 sets × 0.88 = 3 (floor)",
       "pass": true,
       "msg": "phase=luteale, coeff=0.88, reduced=3"
     },
     {
-      "name": "LEA-02 weightCut actif → pénalité charge < 1.0",
+      "name": "LEO-02 weightCut actif → pénalité charge < 1.0",
       "pass": true,
       "msg": "wcActive=true, penalty=1"
     },
     {
-      "name": "LEA-03 wpComputeWorkWeight ne réduit plus la charge par cycle",
+      "name": "LEO-03 wpComputeWorkWeight ne réduit plus la charge par cycle",
       "pass": true,
       "msg": "hasOldNote=false, hasCycleVolNote=false"
     },

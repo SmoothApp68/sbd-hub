@@ -226,6 +226,13 @@
     return { rapport: Math.round(c / p.poids * 100) / 100, pesee: { date: p.date, poids: p.poids } };
   }
 
+  // 23/12/2026 — LA DERNIÈRE PESÉE CONNUE ce jour-là, quel que soit son âge (jamais postérieure : un rejeu ne voit pas l'avenir) ; `null` sans
+  // pesée. Pour ce qui se trompe peu avec un poids ancien et beaucoup sans poids : le cran d'un lest, le poids rond du tonnage vu par les amis.
+  function dernierPoidsConnu(lignes, jour) {
+    var p = poidsALaDate(lignes, jour, { jours: Infinity });
+    return p ? p.poids : null;
+  }
+
   // 246 — LA SEULE INTERPOLATION, pour le bilan (« Ton année » : un bilan regarde en arrière, décision d'Aurélien du
   // 05/11/2026). Tout autre lecteur du poids à une date lit `poidsALaDate`. Déplacée de `bilans.js` (95, BILANS-V1)
   // sans changer de code ni de contrat. `pesees` : `[{ jour, poids }]` ; rend `{ poids, approx }` ou `null` : deux
@@ -256,6 +263,21 @@
     }
     if (proche) return { poids: proche.v, approx: true };
     return null;
+  }
+
+  // 23/12/2026 — LE POIDS D'UNE SÉANCE, pour son tonnage (décision d'Aurélien, REGLES-DE-COMPTAGE §4) : la pesée LA PLUS PROCHE en date, avant ou
+  // après la séance, quel que soit son âge (à égalité, celle d'avant). Ne pas compter une série se trompe de 100 %, un poids ancien de quelques
+  // pour cent. `null` : aucune pesée. `loin` : la date de cette pesée quand elle est à `RAPPORT_JOURS` (14) jours ou plus de la séance (l'écran
+  // la dit) ; `null` sinon. `lignes` : celles de `body_weight_log`.
+  function poidsDeLaSeance(lignes, jour) {
+    var j = depuisJour(jour);
+    if (!j) return null;
+    var M = racine.THModele, n = M.numeroDuJourDe(j), lu = null, ecart = Infinity;
+    normaliser(lignes).forEach(function (p) {   // de la plus ancienne à la plus récente : à égalité, celle d'avant reste
+      var d = Math.abs(M.numeroDuJourDe(p.date) - n);
+      if (p.poids > 0 && d < ecart) { lu = p; ecart = d; }
+    });
+    return lu ? { poids: lu.poids, loin: ecart >= RAPPORT_JOURS ? lu.date : null } : null;
   }
 
   // ── 246 · LA TENDANCE (un fait, dit une fois) ───────────────────────────────
@@ -423,6 +445,8 @@
     rapportAuPoids: rapportAuPoids,
     poidsALaDate: poidsALaDate,
     poidsAutourDe: poidsAutourDe,
+    poidsDeLaSeance: poidsDeLaSeance,
+    dernierPoidsConnu: dernierPoidsConnu,
     tendanceDuPoids: tendanceDuPoids, PESEES_PAR_SEMAINE: PESEES_PAR_SEMAINE, TENDANCE_MIN: TENDANCE_MIN,
     phraseDeTendance: phraseDeTendance,
     noteDeTendance: noteDeTendance,

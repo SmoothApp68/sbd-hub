@@ -67,20 +67,20 @@ describe('91 — social.js : les règles du groupe', () => {
   test('les pastilles : une par membre (les autres, puis moi), point vert sous 3 min', () => {
     const membres = [
       { pseudo: 'moi', moi: true, derniere: iso(T0 - 10 * MIN) },
-      { pseudo: 'jordan', moi: false, derniere: iso(T0 - 2 * MIN) },
-      { pseudo: 'lea', moi: false, derniere: iso(T0 - 3 * MIN) }
+      { pseudo: 'joseph', moi: false, derniere: iso(T0 - 2 * MIN) },
+      { pseudo: 'leo', moi: false, derniere: iso(T0 - 3 * MIN) }
     ];
     const p = Social.pastillesDuGroupe(membres, iso(T0), iso(T0 - MIN));
-    expect(p.map((x) => x.pseudo + ':' + x.actif)).toEqual(['jordan:true', 'lea:false', 'moi:true']);
+    expect(p.map((x) => x.pseudo + ':' + x.actif)).toEqual(['joseph:true', 'leo:false', 'moi:true']);
     expect(p[0].initiale).toBe('J');
   });
 
   test('le direct : les plus récentes d’abord, « il y a N min »', () => {
     const l = Social.lignesDuDirect([
-      { pseudo: 'lea', exercise_slug: 'hip-thrust', charge_kg: 100, reps: 8, validee_a: iso(T0 - 20000) },
-      { pseudo: 'jordan', exercise_slug: 'squat', charge_kg: 180, reps: 3, validee_a: iso(T0 - MIN) }
+      { pseudo: 'leo', exercise_slug: 'hip-thrust', charge_kg: 100, reps: 8, validee_a: iso(T0 - 20000) },
+      { pseudo: 'joseph', exercise_slug: 'squat', charge_kg: 180, reps: 3, validee_a: iso(T0 - MIN) }
     ], iso(T0), (s) => s.toUpperCase(), (d) => d.charge_kg + ' kg × ' + d.reps);
-    expect(l.map((x) => x.texte + ' · ' + x.quand)).toEqual(['lea · HIP-THRUST 100 kg × 8 · à l’instant', 'jordan · SQUAT 180 kg × 3 · il y a 1 min']);
+    expect(l.map((x) => x.texte + ' · ' + x.quand)).toEqual(['leo · HIP-THRUST 100 kg × 8 · à l’instant', 'joseph · SQUAT 180 kg × 3 · il y a 1 min']);
   });
 
   test('« Suivre la séance de X » : les exercices ajoutés depuis la copie, proposés une fois', () => {
@@ -92,12 +92,12 @@ describe('91 — social.js : les règles du groupe', () => {
   test('le récap du « combat » : le total et la part de chacun, dans l’ordre d’arrivée — ni classement ni vainqueur', () => {
     const r = Social.recapDuGroupe([
       { pseudo: 'moi', moi: true, tonnage_kg: 14200, series: 41, records: 2, xp: 400 },
-      { pseudo: 'jordan', moi: false, tonnage_kg: 16800, series: 38, records: 3, xp: null },
-      { pseudo: 'lea', moi: false, tonnage_kg: 7000, series: 33, records: 1, xp: 840 }
+      { pseudo: 'joseph', moi: false, tonnage_kg: 16800, series: 38, records: 3, xp: null },
+      { pseudo: 'leo', moi: false, tonnage_kg: 7000, series: 33, records: 1, xp: 840 }
     ]);
     expect([r.tonnage_kg, r.series, r.records, r.xp]).toEqual([38000, 112, 6, 1240]);
-    expect(r.membres.map((m) => m.pseudo)).toEqual(['moi', 'jordan', 'lea']);
-    expect(Social.faiteEnGroupeAvec(r.membres)).toBe('Faite en groupe avec jordan, lea');
+    expect(r.membres.map((m) => m.pseudo)).toEqual(['moi', 'joseph', 'leo']);
+    expect(Social.faiteEnGroupeAvec(r.membres)).toBe('Faite en groupe avec joseph, leo');
     expect(Social.partDe(r.membres[0], (kg) => (kg / 1000) + ' t')).toBe('14.2 t · 41 séries · 2 records');
     expect(Social.recapDuGroupe([{ pseudo: 'a', xp: null }]).xp).toBeNull();
     expect(Object.keys(Social).join(' ')).not.toMatch(/vainqueur|classementDuGroupe/i);
@@ -116,8 +116,8 @@ describe('118 — un compte supprimé dans un récap figé : « un ancien membre
     expect([r.tonnage_kg, r.series, r.records, r.xp]).toEqual([1500, 7, 1, 50]);
     expect(Social.faiteEnGroupeAvec([{ pseudo: 'moi', moi: true }, { pseudo: null, ancien: true }]))
       .toBe('Faite en groupe avec un ancien membre');
-    expect(Social.faiteEnGroupeAvec([{ pseudo: 'moi', moi: true }, { pseudo: null }, { pseudo: 'jordan' }, { pseudo: null }]))
-      .toBe('Faite en groupe avec jordan, 2 anciens membres');
+    expect(Social.faiteEnGroupeAvec([{ pseudo: 'moi', moi: true }, { pseudo: null }, { pseudo: 'joseph' }, { pseudo: null }]))
+      .toBe('Faite en groupe avec joseph, 2 anciens membres');
   });
 
   test('la migration v2_092 (texte) : clés étrangères ON DELETE SET NULL, le déclencheur sur `profiles`, aucun identifiant rendu, aucune politique', () => {
@@ -168,14 +168,14 @@ describe('91 — le faux serveur imite v2_082', () => {
     const f = FauxSocial.creer(base, { moi: 'u-moi', maintenant: () => new Date(maintenant) });
     f.avancer = (ms) => { maintenant += ms; };
     f.base = base;
-    ['jordan', 'lea', 'alexis', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((p) =>
-      f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: p !== 'lea', jeu_niveau: 3 }));
+    ['joseph', 'leo', 'alizee', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((p) =>
+      f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: p !== 'leo', jeu_niveau: 3 }));
     const ab = (a, b) => f.etat.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte' });
-    ['jordan', 'lea', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((p) => { ab('u-moi', 'u-' + p); ab('u-' + p, 'u-moi'); });
-    // alexis suit jordan (il est son abonné) mais n'est mutuel de personne dans le groupe.
-    ab('u-alexis', 'u-jordan'); ab('u-moi', 'u-alexis');
+    ['joseph', 'leo', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((p) => { ab('u-moi', 'u-' + p); ab('u-' + p, 'u-moi'); });
+    // alizee suit joseph (il est son abonné) mais n'est mutuel de personne dans le groupe.
+    ab('u-alizee', 'u-joseph'); ab('u-moi', 'u-alizee');
     base.sessions.push({ id: 's-moi', user_id: 'u-moi', debut: iso(T0 - 30 * MIN), statut: 'en_cours' });
-    ['jordan', 'lea', 'alexis', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((p) =>
+    ['joseph', 'leo', 'alizee', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((p) =>
       f.etat.sessions.push({ id: 's-' + p, user_id: 'u-' + p, debut: iso(T0 - 50 * MIN), statut: 'en_cours' }));
     return f;
   }
@@ -194,51 +194,51 @@ describe('91 — le faux serveur imite v2_082', () => {
     const g = lancer(f);
     expect(g).toBeTruthy();
     // 177 (v2_114) — avec un autre membre actif, le refus reste ; SEUL, je pars (mon groupe vide disparaît).
-    entrer(f, 'jordan');
+    entrer(f, 'joseph');
     expect(refus(f.rpc('u-moi', 'groupe_creer', { p_session: 's-moi', p_exercices: [] }))).toMatch(/groupe_deja_dans_un/);
   });
 
   test('177 (v2_114) — seul dans mon groupe, je peux en créer ou en rejoindre un autre, même séance en cours', () => {
     const f = decor();
     const g = lancer(f);
-    f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-jordan' });
+    f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-joseph' });
     expect(refus(f.rpc('u-moi', 'groupe_creer', { p_session: 's-moi', p_exercices: [] }))).toBeNull();
     expect(f.groupeDe('u-moi')).not.toBe(g);
   });
 
-  test('on n’invite qu’un abonné mutuel (alexis, que je suis sans qu’il me suive : refusé)', () => {
+  test('on n’invite qu’un abonné mutuel (alizee, que je suis sans qu’il me suive : refusé)', () => {
     const f = decor();
-    f.etat.abonnements = f.etat.abonnements.filter((a) => !(a.suiveur === 'u-alexis' && a.suivi === 'u-moi'));
+    f.etat.abonnements = f.etat.abonnements.filter((a) => !(a.suiveur === 'u-alizee' && a.suivi === 'u-moi'));
     lancer(f);
-    expect(refus(f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-alexis' }))).toMatch(/groupe_invite_non_mutuel/);
-    expect(refus(f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-jordan' }))).toBeNull();
-    const inv = f.rpc('u-jordan', 'groupe_invitations_recues');
+    expect(refus(f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-alizee' }))).toMatch(/groupe_invite_non_mutuel/);
+    expect(refus(f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-joseph' }))).toBeNull();
+    const inv = f.rpc('u-joseph', 'groupe_invitations_recues');
     expect(inv.map((i) => [i.invitant, i.exercices.join(','), i.membres])).toEqual([['moi', 'squat-barre,presse', 1]]);
   });
 
-  test('MUTATION (a) — le direct est réservé aux membres : un abonné de jordan, hors du groupe, n’en voit rien', () => {
+  test('MUTATION (a) — le direct est réservé aux membres : un abonné de joseph, hors du groupe, n’en voit rien', () => {
     const f = decor();
-    f.etat.abonnements = f.etat.abonnements.filter((a) => !(a.suiveur === 'u-alexis' && a.suivi === 'u-moi'));
+    f.etat.abonnements = f.etat.abonnements.filter((a) => !(a.suiveur === 'u-alizee' && a.suivi === 'u-moi'));
     lancer(f);
-    entrer(f, 'jordan');
-    f.etat.sets.push({ id: 't-j1', session_id: 's-jordan', user_id: 'u-jordan', exercise_slug: 'squat-barre', charge_kg: 180, reps: 3,
+    entrer(f, 'joseph');
+    f.etat.sets.push({ id: 't-j1', session_id: 's-joseph', user_id: 'u-joseph', exercise_slug: 'squat-barre', charge_kg: 180, reps: 3,
       type_serie: 'travail', validee_a: iso(T0 - MIN), rpe: 9, note: 'dur', poids_corps_kg: 89 });
-    f.rpc('u-jordan', 'groupe_envoyer', { p_texte: 'Dernière série !' });
+    f.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Dernière série !' });
     const direct = f.rpc('u-moi', 'groupe_direct');
-    expect(direct.map((d) => d.pseudo + ' ' + d.charge_kg + '×' + d.reps)).toEqual(['jordan 180×3']);
+    expect(direct.map((d) => d.pseudo + ' ' + d.charge_kg + '×' + d.reps)).toEqual(['joseph 180×3']);
     expect(FauxSocial.champsInterdits(direct)).toEqual([]);
-    expect(f.suit('u-alexis', 'u-jordan')).toBe(true);
-    expect(f.rpc('u-alexis', 'groupe_direct')).toEqual([]);
-    expect(f.rpc('u-alexis', 'groupe_messages_lire')).toEqual([]);
-    expect(f.rpc('u-alexis', 'groupe_etat')).toEqual([]);
-    expect(refus(f.rpc('u-alexis', 'groupe_envoyer', { p_texte: 'je m’invite' }))).toMatch(/groupe_pas_membre/);
+    expect(f.suit('u-alizee', 'u-joseph')).toBe(true);
+    expect(f.rpc('u-alizee', 'groupe_direct')).toEqual([]);
+    expect(f.rpc('u-alizee', 'groupe_messages_lire')).toEqual([]);
+    expect(f.rpc('u-alizee', 'groupe_etat')).toEqual([]);
+    expect(refus(f.rpc('u-alizee', 'groupe_envoyer', { p_texte: 'je m’invite' }))).toMatch(/groupe_pas_membre/);
     expect(f.etat.fuites).toEqual([]);
   });
 
   test('MUTATION (b) — 6 au plus : le 7e membre est refusé (groupe_plein), en base', () => {
     const f = decor();
     lancer(f);
-    ['jordan', 'm1', 'm2', 'm3', 'm4'].forEach((p) => expect(refus(entrer(f, p))).toBeNull());
+    ['joseph', 'm1', 'm2', 'm3', 'm4'].forEach((p) => expect(refus(entrer(f, p))).toBeNull());
     expect(f.rpc('u-moi', 'groupe_moi')[0].membres).toBe(6);
     // Une invitation déjà envoyée avant d'être 6 : l'entrée est refusée quand même.
     f.etat.ginvitations.push({ groupe_id: f.groupeDe('u-moi'), invite: 'u-m5', invitant: 'u-moi', cree_le: 0 });
@@ -250,14 +250,14 @@ describe('91 — le faux serveur imite v2_082', () => {
   test('jamais deux personnes qui se bloquent ; bloquer en plein groupe fait partir celui qui bloque', () => {
     const f = decor();
     lancer(f);
-    entrer(f, 'jordan');
-    f.etat.blocages.push({ bloqueur: 'u-m1', bloque: 'u-jordan' });
+    entrer(f, 'joseph');
+    f.etat.blocages.push({ bloqueur: 'u-m1', bloque: 'u-joseph' });
     expect(refus(f.rpc('u-moi', 'groupe_inviter', { p_user: 'u-m1' }))).toMatch(/groupe_bloque/);
     f.etat.blocages = [];
-    entrer(f, 'lea');
-    f.appeler('u-lea', 'POST', 'blocages', { bloqueur: 'u-lea', bloque: 'u-jordan' });
-    expect(f.rpc('u-moi', 'groupe_etat').map((m) => m.pseudo)).toEqual(['moi', 'jordan']);
-    expect(f.groupeDe('u-lea')).toBeNull();
+    entrer(f, 'leo');
+    f.appeler('u-leo', 'POST', 'blocages', { bloqueur: 'u-leo', bloque: 'u-joseph' });
+    expect(f.rpc('u-moi', 'groupe_etat').map((m) => m.pseudo)).toEqual(['moi', 'joseph']);
+    expect(f.groupeDe('u-leo')).toBeNull();
   });
 
   test('un message : 1 à 140 caractères, membres seulement', () => {
@@ -271,23 +271,23 @@ describe('91 — le faux serveur imite v2_082', () => {
 
   test('MUTATION (c) — le récap compte TOUT ce que chacun a fait dans sa séance, même AVANT d’avoir rejoint', () => {
     const f = decor();
-    // jordan valide deux séries de travail et une chauffe, avec un record, AVANT d'être invité.
+    // joseph valide deux séries de travail et une chauffe, avec un record, AVANT d'être invité.
     f.etat.sets.push(
-      { id: 't-j0', session_id: 's-jordan', exercise_slug: 'squat-barre', charge_kg: 60, reps: 5, type_serie: 'echauffement', validee_a: iso(T0 - 40 * MIN) },
-      { id: 't-j1', session_id: 's-jordan', exercise_slug: 'squat-barre', charge_kg: 180, reps: 3, type_serie: 'travail', validee_a: iso(T0 - 30 * MIN) },
-      { id: 't-j2', session_id: 's-jordan', exercise_slug: 'squat-barre', charge_kg: 170, reps: 4, type_serie: 'travail', validee_a: iso(T0 - 20 * MIN) });
-    f.etat.records.push({ set_id: 't-j1', session_id: 's-jordan', type: 'charge_a_reps', valeur: 180 },
-      { set_id: 't-j1', session_id: 's-jordan', type: 'un_rm_estime', valeur: 195 });
+      { id: 't-j0', session_id: 's-joseph', exercise_slug: 'squat-barre', charge_kg: 60, reps: 5, type_serie: 'echauffement', validee_a: iso(T0 - 40 * MIN) },
+      { id: 't-j1', session_id: 's-joseph', exercise_slug: 'squat-barre', charge_kg: 180, reps: 3, type_serie: 'travail', validee_a: iso(T0 - 30 * MIN) },
+      { id: 't-j2', session_id: 's-joseph', exercise_slug: 'squat-barre', charge_kg: 170, reps: 4, type_serie: 'travail', validee_a: iso(T0 - 20 * MIN) });
+    f.etat.records.push({ set_id: 't-j1', session_id: 's-joseph', type: 'charge_a_reps', valeur: 180 },
+      { set_id: 't-j1', session_id: 's-joseph', type: 'un_rm_estime', valeur: 195 });
     lancer(f);
     f.avancer(MIN);
-    entrer(f, 'jordan');
+    entrer(f, 'joseph');
     f.avancer(MIN);
-    f.etat.sets.push({ id: 't-j3', session_id: 's-jordan', exercise_slug: 'presse', charge_kg: 200, reps: 10, type_serie: 'travail', validee_a: iso(T0 + 2 * MIN) });
-    f.rpc('u-jordan', 'groupe_publier', { p_exercices: ['squat-barre', 'presse'], p_xp: 300 });
+    f.etat.sets.push({ id: 't-j3', session_id: 's-joseph', exercise_slug: 'presse', charge_kg: 200, reps: 10, type_serie: 'travail', validee_a: iso(T0 + 2 * MIN) });
+    f.rpc('u-joseph', 'groupe_publier', { p_exercices: ['squat-barre', 'presse'], p_xp: 300 });
     const r = f.rpc('u-moi', 'groupe_recap');
-    const jordan = r.filter((x) => x.pseudo === 'jordan')[0];
+    const joseph = r.filter((x) => x.pseudo === 'joseph')[0];
     // 180×3 + 170×4 + 200×10 = 540 + 680 + 2000 ; la chauffe ne compte pas ; une médaille par série.
-    expect([jordan.tonnage_kg, jordan.series, jordan.records, jordan.xp]).toEqual([3220, 3, 1, 300]);
+    expect([joseph.tonnage_kg, joseph.series, joseph.records, joseph.xp]).toEqual([3220, 3, 1, 300]);
   });
 
   // 120 (D1, v2_093, audit 05 #2) — « La force estimée […] sort des records, des médailles, du fil et de l'XP. » Une
@@ -295,38 +295,38 @@ describe('91 — le faux serveur imite v2_082', () => {
   test('⚠️ DISCRIMINANT — le récap ne compte pas une série médaillée par la seule force estimée (v2_093)', () => {
     const f = decor();
     f.etat.sets.push(
-      { id: 't-j1', session_id: 's-jordan', exercise_slug: 'squat-barre', charge_kg: 180, reps: 3, type_serie: 'travail', validee_a: iso(T0 - 30 * MIN) },
-      { id: 't-j2', session_id: 's-jordan', exercise_slug: 'squat-barre', charge_kg: 100, reps: 10, type_serie: 'travail', validee_a: iso(T0 - 20 * MIN) });
-    f.etat.records.push({ set_id: 't-j1', session_id: 's-jordan', type: 'charge_a_reps', valeur: 180 },
-      { set_id: 't-j2', session_id: 's-jordan', type: 'un_rm_estime', valeur: 133.3 });
+      { id: 't-j1', session_id: 's-joseph', exercise_slug: 'squat-barre', charge_kg: 180, reps: 3, type_serie: 'travail', validee_a: iso(T0 - 30 * MIN) },
+      { id: 't-j2', session_id: 's-joseph', exercise_slug: 'squat-barre', charge_kg: 100, reps: 10, type_serie: 'travail', validee_a: iso(T0 - 20 * MIN) });
+    f.etat.records.push({ set_id: 't-j1', session_id: 's-joseph', type: 'charge_a_reps', valeur: 180 },
+      { set_id: 't-j2', session_id: 's-joseph', type: 'un_rm_estime', valeur: 133.3 });
     lancer(f);
     f.avancer(MIN);
-    entrer(f, 'jordan');
-    const jordan = () => f.rpc('u-moi', 'groupe_recap').filter((x) => x.pseudo === 'jordan')[0];
-    expect(jordan().records).toBe(1);
+    entrer(f, 'joseph');
+    const joseph = () => f.rpc('u-moi', 'groupe_recap').filter((x) => x.pseudo === 'joseph')[0];
+    expect(joseph().records).toBe(1);
     // La base d'avant v2_093 la comptait.
     f.etat.v2_093 = false;
-    expect(jordan().records).toBe(2);
+    expect(joseph().records).toBe(2);
   });
 
   test('fermer fige MON récap ; le dernier éteint le groupe, et les messages partent avec lui', () => {
     const f = decor();
     lancer(f);
-    entrer(f, 'lea');
-    f.rpc('u-lea', 'groupe_envoyer', { p_texte: '🔥' });
+    entrer(f, 'leo');
+    f.rpc('u-leo', 'groupe_envoyer', { p_texte: '🔥' });
     f.rpc('u-moi', 'groupe_publier', { p_exercices: null, p_xp: 120 });
-    f.rpc('u-lea', 'groupe_publier', { p_exercices: null, p_xp: 80 });
+    f.rpc('u-leo', 'groupe_publier', { p_exercices: null, p_xp: 80 });
     f.rpc('u-moi', 'groupe_fermer');
     expect(f.groupeDe('u-moi')).toBeNull();
     expect(f.etat.groupes.length).toBe(1);
     expect(f.etat.gmessages.length).toBe(1);
     const fige = f.rpc('u-moi', 'groupe_recap_seance', { p_session: 's-moi' });
-    // lea a le jeu éteint : son XP est nulle dans le récap.
-    expect(fige[0].recap.membres.map((m) => m.pseudo + ':' + m.xp)).toEqual(['moi:120', 'lea:null']);
-    expect(f.rpc('u-lea', 'groupe_recap_seance', { p_session: 's-moi' })).toEqual([]);
+    // leo a le jeu éteint : son XP est nulle dans le récap.
+    expect(fige[0].recap.membres.map((m) => m.pseudo + ':' + m.xp)).toEqual(['moi:120', 'leo:null']);
+    expect(f.rpc('u-leo', 'groupe_recap_seance', { p_session: 's-moi' })).toEqual([]);
     // On ne réinvite pas quelqu'un qui a fermé sa place (il reste membre, le récap fermé : `groupe_deja_membre`).
-    expect(refus(f.rpc('u-lea', 'groupe_inviter', { p_user: 'u-moi' }))).toMatch(/groupe_deja_membre/);
-    f.rpc('u-lea', 'groupe_fermer');
+    expect(refus(f.rpc('u-leo', 'groupe_inviter', { p_user: 'u-moi' }))).toMatch(/groupe_deja_membre/);
+    f.rpc('u-leo', 'groupe_fermer');
     expect(f.etat.groupes).toEqual([]);
     expect(f.etat.gmessages).toEqual([]);
     expect(f.etat.ginvitations).toEqual([]);
@@ -338,11 +338,11 @@ describe('91 — le faux serveur imite v2_082', () => {
 
   test('jamais la séance d’un autre ; une séance abandonnée quitte le groupe', () => {
     const f = decor();
-    expect(refus(f.rpc('u-moi', 'groupe_creer', { p_session: 's-jordan', p_exercices: [] }))).toMatch(/groupe_seance_d_un_autre/);
+    expect(refus(f.rpc('u-moi', 'groupe_creer', { p_session: 's-joseph', p_exercices: [] }))).toMatch(/groupe_seance_d_un_autre/);
     expect(f.etat.groupes).toEqual([]);
     lancer(f);
-    entrer(f, 'jordan');
-    f.rpc('u-jordan', 'groupe_quitter');
+    entrer(f, 'joseph');
+    f.rpc('u-joseph', 'groupe_quitter');
     expect(f.rpc('u-moi', 'groupe_etat').map((m) => m.pseudo)).toEqual(['moi']);
   });
 });

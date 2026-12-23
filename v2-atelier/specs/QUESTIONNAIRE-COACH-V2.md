@@ -575,7 +575,7 @@ Seulement quand le temps manque : `Moteur.cibleDuProgramme` n'est pas nulle (« 
 moment », « Ça varie » ; jamais en « Juste un carnet »). Zhang, Weakley et al. 2025 (méta-analyse, S) : même force,
 même masse, séance plus courte. Pour chaque séance, tant que son estimation (`Moteur.dureeEstimee` de la structure
 qui sera créée) dépasse la cible : la paire permise qui fait gagner le plus — le premier membre perd son repos,
-`séries × (repos − 15 s)` —, à égalité la plus proche, puis la plus haute ; le second membre remonte juste après le
+`séries × (repos − 15 s)` —, à égalité deux exercices à la poulie (Q41, 23/12), puis la plus proche, puis la plus haute ; le second membre remonte juste après le
 premier ; aucune : la séance reste telle quelle. **Permise** : deux exercices **antagonistes** (tirage et poussée — les
 définitions de la relecture, §5 ter.4 —, biceps et triceps, quadriceps et ischio-jambiers, au premier principal ;
 S : les paires du même muscle font baisser le volume) **de même classe** (deux polyarticulaires ou deux isolations) ;

@@ -15819,7 +15819,7 @@
       { type: 'coachs', auteur: 'Andy Baker, Rori Alter, Greg Nuckols',
         texte: 'Andy Baker et Rori Alter (Starting Strength), Greg Nuckols : après quelques semaines d’arrêt, ils repartent 10 à 20 % plus léger. Baker remonte ensuite par paliers, à chaque séance.' },
       { type: 'convention',
-        texte: 'La taille de la baisse et le rythme de la remontée : un repère de l’app. Aucune étude ne compare des façons de reprendre.' }
+        texte: 'La taille de la baisse et le rythme de la remontée : un choix de l’app. Aucune étude ne compare des façons de reprendre.' }
     ],
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },

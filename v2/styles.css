@@ -1720,7 +1720,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 /* ECR-08 (03/12/2026, Q79) : 40 → 44 px, la réponse de réserve se touche au pouce comme le reste de la séance. */
 .repos-q-b button{flex:1;height:44px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);
   color:var(--texte);font-family:var(--pile-c);font-size:18px;font-weight:600}
-.repos-q-b button.passer{flex:1.4;background:none;color:var(--texte-2);font-weight:400}
+.repos-q-b button.passer{flex:1.4;padding:0 4px;font-size:13px;line-height:1.15;background:none;color:var(--texte-2);font-weight:400}
 .repos-q-b button.sel{background:var(--accent);border-color:var(--accent);color:var(--sur-accent)}
 
 /* ── Les feuilles ─────────────────────────────────────────────────────────── */

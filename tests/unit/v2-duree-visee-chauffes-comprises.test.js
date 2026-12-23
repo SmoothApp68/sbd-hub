@@ -43,3 +43,31 @@ describe('la durée visée compte les chauffes', () => {
     expect(app).toMatch(/function structureDuProgramme\(rt\)[\s\S]{0,1200}structureDuBrouillon\(st, catalogueIndexe\(\)\)/);
   });
 });
+
+describe('ce que l\'aperçu dit quand la limite ne tient pas', () => {
+  require('../../v2/js/semaine.js');
+  require('../../v2/js/construction-par-cibles.js');
+  require('../../v2/js/construction.js');
+  const C = global.THConstruction;
+  const s = (sec) => [{ nom: 'Haut A', sec }];
+
+  test('DISCRIMINANT — la plus longue séance au-dessus de la limite : la vraie durée, pourquoi, les remèdes', () => {
+    const t = C.phraseDuDepassement(s(52 * 60), 45, { jours: 3, priorites: [] });
+    expect(t).toContain('45 min au maximum');
+    expect(t).toContain('Haut A prend environ 52 min');
+    expect(t).toContain('Plus de temps, une séance de plus ou des exercices enchaînés');
+    expect(t).not.toContain('priorités');
+  });
+  test('la séance tient, ou aucune limite : rien', () => {
+    expect(C.phraseDuDepassement(s(45 * 60), 45, {})).toBeNull();
+    expect(C.phraseDuDepassement(s(90 * 60), null, {})).toBeNull();
+  });
+  test('supersets déjà pris, débutant ou 6 séances : ce remède n\'est pas proposé', () => {
+    const t = C.phraseDuDepassement(s(52 * 60), 45, { jours: 6, supersets: 'oui', priorites: ['dos'] });
+    expect(t).toContain('Plus de temps : change-le');
+    expect(t).toContain('ou tes priorités');
+  });
+  test('la coupe qui fait passer un muscle sous 4 séries se dit (Force, Forme)', () => {
+    expect(C.phraseDesEcarts({ coupe: ['biceps'], cible: 45 }, 3)).toBe('Pour tenir 45 min, les biceps ont moins de 4 séries par semaine.');
+  });
+});

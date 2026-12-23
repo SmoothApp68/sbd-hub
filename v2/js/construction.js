@@ -142,6 +142,7 @@
       routines = fondreLesVoisins(assoc.routines);
       journalDesSupersets = assoc.journal;
     }
+    var avantCoupe = routines;
     var finie = fondreLesVoisins(raccourcirLeProgramme(routines, ctx)), Moteur = ctx.Moteur || racine.THMoteur;
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
       dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); },
@@ -150,6 +151,8 @@
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
+    // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
+    else if (cible !== null) faits = Object.assign({}, faits, { coupe: perdusSousLeRepere(avantCoupe, finie, catalogue), cible: cible });
     return { routines: finie, faits: faits, supersets: journalDesSupersets };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
@@ -196,10 +199,43 @@
   }
   function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
 
+  // Les groupes qui comptaient au moins `PLANCHER_DE_SERIES` avant la coupe et n'y sont plus après.
+  function sousLeRepere(routines, catalogue) {
+    var Cibles = racine.THCibles, min = racine.THModele.PLANCHER_DE_SERIES, groupes = {};
+    Object.keys(Cibles.PLAGES).forEach(function (g) { groupes[g] = { muscles: Cibles.PLAGES[g].muscles, min: min, max: Infinity }; });
+    return Cibles.ecartsDe(routines, { groupes: groupes }, catalogue).filter(function (x) { return x.valeur < min - EPS; }).map(function (x) { return x.groupe; });
+  }
+  function perdusSousLeRepere(avant, apres, catalogue) {
+    var deja = sousLeRepere(avant, catalogue);
+    return sousLeRepere(apres, catalogue).filter(function (g) { return deja.indexOf(g) < 0; });
+  }
+
+  // La limite de temps déclarée, dépassée par la plus longue séance de l'aperçu : la durée vraie, pourquoi, et ce que la personne peut changer. `null` : tout tient.
+  // `seances` : [{ nom, sec }] ; `cible` en minutes (`Moteur.cibleDuProgramme`, `null` sans limite) ; `choix` : { priorites, supersets (« oui » déjà pris), debutant, jours }.
+  function phraseDuDepassement(seances, cible, choix) {
+    var Moteur = racine.THMoteur, c = choix || {};
+    if (typeof cible !== 'number') return null;
+    var pire = null;
+    liste(seances).forEach(function (x) { if (!pire || x.sec > pire.sec) pire = x; });
+    if (!pire || Math.round(pire.sec / 60) <= cible) return null;
+    var remedes = ['plus de temps'];
+    if (!(c.jours >= 6)) remedes.push('une séance de plus');
+    if (c.supersets !== 'oui' && c.debutant !== true) remedes.push('des exercices enchaînés (supersets)');
+    var choisir = racine.THModele.enumerer(remedes).replace(/ et ([^,]*)$/, ' ou $1');
+    return 'Tu as dit ' + racine.THModele.dureeEnMinutes(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + racine.THModele.dureeEnMinutes(pire.sec / 60) +
+      ', échauffements compris. Je n\u2019ai pas coupé plus pour ne pas vider un muscle' + (liste(c.priorites).length ? ' ou tes priorités' : '') + '. ' +
+      choisir.charAt(0).toUpperCase() + choisir.slice(1) + ' : change-le dans « Refaire mon programme ».';
+  }
+
   // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les muscles sous le repère bas, et le remède seulement s'il est vérifié. Entre le repère et la plage
   // visée, rien ne se dit. `null` : rien à dire. Les noms viennent de `THCibles`, les faits de `repereBas`.
   function phraseDesEcarts(faits, seances) {
     var r = faits && faits.repere;
+    if (!r && faits && faits.coupe && faits.coupe.length) {
+      var perdus = racine.THCibles.avecArticle(faits.coupe);
+      return 'Pour tenir ' + racine.THModele.dureeEnMinutes(faits.cible) + ', ' + perdus + (faits.coupe.length === 1 && perdus.indexOf('le ') === 0 ? ' a' : ' ont') +
+        ' moins de ' + racine.THModele.PLANCHER_DE_SERIES + ' séries par semaine.';
+    }
     if (!r) return null;
     var M = racine.THModele, Cibles = racine.THCibles, phrases = [], min = M.PLANCHER_DE_SERIES;
     if (r.sansExercice.length) phrases.push('Avec ton matériel, je n\u2019ai pas d\u2019exercice pour : ' + M.enumerer(r.sansExercice.map(Cibles.nomDuGroupe)) + '.');
@@ -401,7 +437,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDesPriorites: phraseDesPriorites,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites,
     volumeDe: volumeDe,
     valider: valider
   };

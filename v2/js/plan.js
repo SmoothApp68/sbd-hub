@@ -256,12 +256,9 @@
     return Moteur().structureDeBlocDuJour(pr.blocs, slug, seance.debut, pr.familles && Object.prototype.hasOwnProperty.call(pr.familles, slug) ? pr.familles[slug] : null);
   }
 
-  function planDesLignes(series, consigneDonnee, contexte, figees, options) {
+  function planDesLignes(series, consigne, contexte, figees, options) {
     var o = options || {};
     var S = Seance(), M = Moteur();
-    // L'ÉTAPE DE LA CONSIGNE FIGÉE (§9.9, delta 49-13) : le repli de la
-    // reprise longue ne descend jamais de plus de 10 % sous le dernier palier.
-    var consigne = M.consigneFigee(consigneDonnee);
     var pdc = estPoidsDuCorps(consigne);
     var liste = series || [];
     // 251 (D2) — `o.sansTest` : la porte du cran est fermée ; la source des rôles (`couvertureSeance`) ne pose plus de test.
@@ -1961,9 +1958,9 @@
       });
       return base;
     }
-    // La consigne figée (§9.9, delta 49-13) : c'est elle que lisent les lignes
-    // figées, l'en-tête, le constat et les invariants.
-    var consigne = M.consigneFigee(c.consigne);
+    // La consigne reçue (figée à l'ouverture, avec le choix du jour) : c'est elle
+    // que lisent les lignes figées, l'en-tête, le constat et les invariants.
+    var consigne = c.consigne;
     // MOTEUR §14.4 (49-U14) — PENDANT UNE DÉCHARGE, la consigne de
     // l'exercice est la consigne allégée : même charge, 2 reps de moins, 60 %
     // des séries de la routine, rien ne monte (les chiffres : PR 3 « les mots disent vrai »). C'est elle que lisent les
@@ -2445,9 +2442,8 @@
   var SERIES_DEPART_ENTRETIEN = 2;
 
   function seriesDeDepart(consigne, prec, intention) {
-    var c = consigne ? Moteur().consigneFigee(consigne) : null;
-    var v = Number(c ? c.n : null);
-    if (c && isFinite(v) && v >= 1 && Math.floor(v) === v) return v;
+    var v = Number(consigne ? consigne.n : null);
+    if (consigne && isFinite(v) && v >= 1 && Math.floor(v) === v) return v;
     var faites = prec && prec.series
       ? prec.series.filter(function (s) { return Voix().estTravailHorsRecul(s); }).length : 0;
     if (faites >= 1) return faites;
@@ -3007,15 +3003,15 @@
         var legereX = barreLegere && barreLegere.slug === slug && barreLegere.legere && coachee && !sansCoachX && !salleEl && c && c.consigne &&
           !c.consigne.plusLegere && !c.consigne.repli && !c.consigne.allegee ? barreLegere.legere : null;
         if (legereX) {
-          c = Object.assign({}, c, { consigne: Object.assign({}, c.consigne, { ligne: { charge: legereX.charge, vise: legereX.reps }, haut: null,
-            veilleLegere: { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan } }) });
+          c = avecLaChargeDuJour(c, { charge: legereX.charge, vise: legereX.reps },
+            { veilleLegere: { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan } });
         }
         // 23/12/2026 — « UN CRAN DESSOUS » ACCEPTÉ (la carte des paris manqués) : une variante de la consigne du jour, posée AVANT les lignes, comme « plus léger
         // aujourd'hui ». Les lignes, l'en-tête, le « Pourquoi », les chauffes et le pari lisent la même charge ; la zone et les reps ne changent pas, aucun test ce jour-là.
         var cranX = coachee && !sansCoachX && !salleEl && !legereX && !esc.allegee && !seance.edition && intentionProfil !== 'entretien' ? cranDessousChoisi(e, seance, slug, c, matCatalogue(e, slug)) : null;
         if (cranX) {
-          c = Object.assign({}, c, { consigne: Object.assign({}, c.consigne, { ligne: { charge: cranX.charge, vise: c.consigne.ligne.vise }, haut: null,
-            cranChoisi: { de: c.consigne.ligne.charge, vers: cranX.charge } }) });
+          c = avecLaChargeDuJour(c, { charge: cranX.charge, vise: c.consigne.ligne.vise },
+            { cranChoisi: { de: c.consigne.ligne.charge, vers: cranX.charge } });
         }
         var suites = e.suites || {};
         var suite = Object.prototype.hasOwnProperty.call(suites, slug) ? suites[slug] : null;
@@ -4111,6 +4107,11 @@
       else if (g.geste === 'paris_retente') reponse = 'retente';
     });
     return reponse;
+  }
+  // Un choix du jour qui change la charge (« plus léger aujourd'hui », « un cran dessous ») : la ligne choisie, sans test, et sa trace. Le fondement ne dit plus « approchée » : la
+  // charge marquée « ≈ » est partie avec la ligne d'avant (I61), comme pour « alléger ».
+  function avecLaChargeDuJour(c, ligne, trace) {
+    return Object.assign({}, c, { consigne: Object.assign({}, c.consigne, { ligne: ligne, haut: null, fondement: Moteur().fondementApproche(c.consigne, false) }, trace) });
   }
   function matCatalogue(e, slug) {
     return e && e.catalogue && Object.prototype.hasOwnProperty.call(e.catalogue, slug) ? e.catalogue[slug].equipement || null : null;
@@ -5864,11 +5865,15 @@
         : Pal > 0 ? Pal - (Pal + (nombre(x.consigne.fondement && x.consigne.fondement.corps) || 0)) * racine.THMoteur.REPLI_MAX_REPRISE : Pal;
       var dit = Pal !== null && Pal > 0 ? 'plus de 10 % sous le palier ' : 'sous la charge de travail ';
       var sous = function (v) { var n = nombre(v); return n !== null && plancher !== null && n < plancher - 1e-9; };
-      if (x.consigne.ligne && sous(x.consigne.ligne.charge)) {
-        err('I15', 'la consigne reprend à ' + x.consigne.ligne.charge + ', ' + dit + Pal);
+      // 23/12/2026 — le repli est celui de la REPRISE : un choix du jour plus léger (« plus léger aujourd'hui », la veille d'un match) part de lui et peut passer dessous. On juge
+      // la charge d'avant ce choix ; les lignes à la charge choisie sont les siennes (I142).
+      var avantX = chargeAvantLesGestes(x.consigne).charge, duJourX = chargeDeLaConsigne(x.consigne);
+      var choisie = !memeChargeOuVides(avantX, duJourX);
+      if (x.consigne.ligne && sous(avantX)) {
+        err('I15', 'la consigne reprend à ' + avantX + ', ' + dit + Pal);
       }
       (x.lignes || []).forEach(function (l) {
-        if ((l.role === 'ligne' || l.role === 'retour') && sous(l.charge)) {
+        if ((l.role === 'ligne' || l.role === 'retour') && sous(l.charge) && !(choisie && memeChargeOuVides(l.charge, duJourX))) {
           err('I15', 'la série ' + l.iSerie + ' reprend à ' + l.charge + ', ' + dit + Pal);
         }
       });
@@ -6641,6 +6646,24 @@
     });
   }
 
+  // 23/12/2026 — LA CHARGE D'AVANT LES GESTES DU JOUR. Entre la consigne figée et la ligne affichée, une règle ou un choix peut changer la charge : « plus léger
+  // aujourd'hui » (`veilleLegere`), « un cran dessous » (`cranChoisi`), la semaine allégée (`allegee`), « alléger » (`alleger`). Chacun laisse sur la consigne la charge
+  // qu'il a posée, ou celle d'où il part. On les défait du dernier posé au premier. Rend `{ charge, ecart }` : `charge`, celle d'avant (`undefined` : « alléger » pose la
+  // sienne, qu'I66 juge, il n'y a plus rien à comparer) ; `ecart`, `{ dite, posee }` quand la ligne ne dit pas la charge que le geste a posée.
+  function chargeDeLaConsigne(k) { var l = k && (k.ligne || k.haut); return l ? l.charge : null; }
+  function chargeAvantLesGestes(k) {
+    var charge = chargeDeLaConsigne(k), ecart = null;
+    var defaire = function (posee, avant) {
+      if (ecart === null && !memeChargeOuVides(charge, posee)) ecart = { dite: charge, posee: posee };
+      charge = avant;
+    };
+    if (k.alleger && nombre(k.alleger.charge) !== null) { defaire(k.alleger.charge, undefined); return { charge: charge, ecart: ecart }; }
+    if (k.allegee && k.allegee.avant) charge = k.allegee.avant.charge;   // la baisse elle-même : I166
+    if (k.cranChoisi) defaire(k.cranChoisi.vers, k.cranChoisi.de);
+    if (k.veilleLegere) defaire(k.veilleLegere.charge, k.veilleLegere.plan.charge);
+    return { charge: charge, ecart: ecart };
+  }
+
   // I32 (MOTEUR §9.18, 51-1) — UNE SÉANCE RACCOURCIE GARDE CHAQUE MUSCLE, SON
   // PREMIER EXERCICE ET SES CHARGES. Sur `entrees.raccourci` (`complet`, la
   // structure de la routine ; `raccourcie`, celle de la carte acceptée) :
@@ -6649,9 +6672,11 @@
   //   · le premier exercice (le premier qui a des muscles) garde au moins 2
   //     séries de travail (ou toutes, s'il en avait moins) et toutes ses
   //     chauffes ;
-  //   · aucune charge ne diffère de la consigne de la séance complète, et la
-  //     semaine allégée et la série de plus lisent les séries de la routine
-  //     COMPLÈTE (51-1 ter) — jamais celles de la séance raccourcie.
+  //   · aucune charge ne diffère de la consigne de la séance complète (une
+  //     règle ou un choix du jour qui change la charge est défait d'abord :
+  //     `chargeAvantLesGestes`), et la semaine allégée et la série de plus
+  //     lisent les séries de la routine COMPLÈTE (51-1 ter) — jamais celles de
+  //     la séance raccourcie.
   // Les deux premiers portent sur la structure du raccourci, pas sur la séance
   // telle que la personne la modifie ensuite : retirer une série en séance est
   // son geste, pas celui du coach.
@@ -6710,10 +6735,13 @@
         erreurs.push(nom + 'la série de plus part de ' + x.consigne.serieDePlus.routine + ' séries, la routine complète en a ' + tr);
       }
       if (!x.consigne.repli && c && c.consigne) {
-        var ref = M.consigneFigee(c.consigne);
-        var chargeDe = function (k) { var l = k && (k.ligne || k.haut); return l ? l.charge : null; };
-        if (!memeChargeOuVides(chargeDe(x.consigne), chargeDe(ref))) {
-          erreurs.push(nom + 'la charge ' + chargeDe(x.consigne) + ' diffère de la consigne de la séance complète (' + chargeDe(ref) + ')');
+        // « Tenter » après un zéro rend à la séance la consigne d'avant le plafond : c'est elle, la consigne de la séance complète ce jour-là.
+        var zero = x.consigne.fondement ? x.consigne.fondement.plafondZero : null;
+        var ref = chargeDeLaConsigne(zero && zero.tente === true ? M.tenterApresUnZero(c.consigne) : c.consigne);
+        var avant = chargeAvantLesGestes(x.consigne);
+        if (avant.ecart) erreurs.push(nom + 'la charge ' + avant.ecart.dite + ' diffère de celle que le geste du jour a posée (' + avant.ecart.posee + ')');
+        if (avant.charge !== undefined && !memeChargeOuVides(avant.charge, ref)) {
+          erreurs.push(nom + 'la charge ' + avant.charge + ' diffère de la consigne de la séance complète (' + ref + ')');
         }
       }
     });
@@ -8788,7 +8816,9 @@
       if (!r || !k.ligne || k.allegee) return;
       var nom = 'I321 — exercice ' + i + ' (' + x.slug + ') : ', de = nombre(r.depuis), vers = nombre(r.vers);
       if (!(vers > 0) || !(vers < de)) erreurs.push(nom + 'un recul de ' + de + ' à ' + vers + ' kg ne redescend pas');
-      if (nombre(k.ligne.charge) !== vers) erreurs.push(nom + 'la ligne dit ' + k.ligne.charge + ' kg, le recul ' + vers + ' kg');
+      // La charge d'avant un geste du jour (« un cran dessous » accepté, « plus léger ») : c'est elle que le recul a posée. « Alléger » pose la sienne (I66).
+      var redescendue = chargeAvantLesGestes(k).charge;
+      if (redescendue !== undefined && nombre(redescendue) !== vers) erreurs.push(nom + 'la ligne dit ' + redescendue + ' kg, le recul ' + vers + ' kg');
       // Un jour sans : une charge tenue avant, un raté d'une seule séance, et des paris qui ne se comptent pas.
       if (r.jourSans && !(nombre(r.jourSans.reps) >= 1 && r.jourSans.tenue && r.seances === 1)) erreurs.push(nom + 'un jour sans sur une charge jamais tenue');
       if (r.jourSans && r.jourSans.retour === true && plan.protegee === true) erreurs.push(nom + 'un retour promis à une population protégée');

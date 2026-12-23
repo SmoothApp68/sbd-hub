@@ -2,8 +2,8 @@
 //
 // 49-U5 — la réaction revue (MOTEUR §9.9, §9.14, delta 49-13 du 27/09/2026) :
 //   1. le repli de la reprise longue ne descend jamais de plus de 10 % sous le
-//      dernier palier (sinon le dernier palier, sans rep de plus) — étape de
-//      la consigne figée ;
+//      dernier palier (sinon le dernier palier, sans rep de plus) — posé à la
+//      source, par `consignePour` ;
 //   2. la réaction reste active pendant une reprise ; en reprise longue sous
 //      le dernier palier, la proposition ramène au palier ;
 //   3. un test prévu plus loin dans le bloc : la proposition prend sa charge
@@ -34,6 +34,10 @@ const FANTOME = require('./fixtures/cas-49u2-fantome.json');
 const cent = (v) => (v === null || v === undefined ? null : Math.round(Number(v) * 100) / 100);
 const esp = (t) => (t === null || t === undefined ? t : t.replace(/[  ]/g, ' '));
 
+// 23/12/2026 — le repli de la reprise longue (10 % au plus sous le palier) se pose à la SOURCE (`consignePour`), le plan ne le repose plus. Les fichiers de cas portent la
+// consigne d'avant ce repli : la ligne du cas est donc celle que la source rend.
+const ligneDuCas = (k) => (k.etat === 'reprise_longue' && k.ligne
+  ? Object.assign({}, k.ligne, { charge: M.repliDeReprise(k.palier, k.ligne.charge) }) : k.ligne);
 function consigneDuCas(k) {
   if (k.zone !== null) {
     const table = M.zoneParCle(k.zone.nom);
@@ -41,7 +45,7 @@ function consigneDuCas(k) {
     expect([table.bas, table.haut]).toEqual([k.zone.bas, k.zone.haut]);
   }
   return { etat: k.etat, zone: k.zone === null ? null : k.zone.nom, palier: k.palier,
-    n: k.n, ligne: k.ligne, haut: k.haut };
+    n: k.n, ligne: ligneDuCas(k), haut: k.haut };
 }
 
 // Une séance de `n` séries de travail, validées dans l'ordre `ordre` (des
@@ -101,14 +105,14 @@ describe('49-U5 — les 9 cas de la reprise, à chaque étape, par le vrai chemi
         expect({ etape: t, message: o.message }).toEqual({ etape: t, message: a.message });
         expect({ etape: t, erreurs: etapes[t].erreurs }).toEqual({ etape: t, erreurs: [] });
       });
-      // L'étape de la consigne figée.
+      // La consigne du plan est celle que la source a posée.
       const f = c.consigne_figee_attendue;
       expect(etapes[0].x.consigne).toMatchObject({ etat: f.etat, zone: f.zone.nom, palier: f.palier, n: f.n,
         ligne: f.ligne, haut: f.haut });
     });
   });
 
-  test('⚠️ DISCRIMINANT — P007 : la consigne à 15 pour un palier de 20 (−25 %) est jouée à 20', () => {
+  test('⚠️ DISCRIMINANT — P007 : un cran dessous à 15 pour un palier de 20 (−25 %), la reprise est jouée à 20', () => {
     const c = REPRISE.cas.find((x) => x.id === 'P007');
     expect(c.consigne.ligne.charge).toBe(15);
     const x = jouer(consigneDuCas(c.consigne), c.contexte, c.series, c.faites)[0].x;
@@ -170,12 +174,7 @@ describe('49-U5 — règle 1 à la source : la consigne d’une reprise longue g
   });
 
   test('la limite : 10 % tout rond reste permis, au-delà le palier', () => {
-    const c = (l) => M.consigneFigee({ etat: 'reprise_longue', zone: 'volume', palier: 100, n: 3,
-      ligne: { charge: l, vise: 12 }, haut: null }).ligne.charge;
-    expect([c(90), c(89.5), c(null)]).toEqual([90, 100, null]);
-    // Les autres états ne passent jamais par ce repli.
-    const courte = { etat: 'reprise_courte', zone: 'volume', palier: 100, n: 3, ligne: { charge: 50, vise: 12 }, haut: null };
-    expect(M.consigneFigee(courte)).toBe(courte);
+    expect([90, 89.5, null].map((l) => M.repliDeReprise(100, l))).toEqual([90, 100, null]);
   });
 });
 

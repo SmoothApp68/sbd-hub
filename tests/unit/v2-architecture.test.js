@@ -71,7 +71,6 @@ const GARDEES = [
   { fn: 'consigneDExercice', module: 'moteur.js' },
   { fn: 'contratDe', module: 'moteur.js' },
   { fn: 'sansPalierRetenues', module: 'moteur.js' },
-  { fn: 'consigneFigee', module: 'moteur.js' },
   { fn: 'habitudeDe', module: 'moteur.js' },
   { fn: 'zoneRetenue', module: 'moteur.js' },
   { fn: 'zoneEnVigueur', module: 'moteur.js' },
@@ -927,7 +926,7 @@ const NOTIONS = [
       'neutralité de la séance-exercice lisent UN prédicat : la marque `sans_coach` (« J\'ai mal » est retiré : une ancienne `sets.douleur` ne se lit plus qu\'en base, comme sans coach).' },
   { notion: 'le repli de la reprise longue (§9.9 : le cran en dessous, 10 % au plus)', pr: '51-U3',
     module: 'moteur.js', fonction: 'repliDeReprise', lecteurs: [],
-    par: ['consigneFigee'],
+    par: ['consigneSansPlafond'],
     raison: '51-3 bis : « Plus léger » le réutilise quand le repli de §14.5 n’existe pas — la règle de ' +
       '§9.9 appelée par sa fonction, jamais recopiée (une charge de repli calculée à part serait une seconde règle).' },
   { notion: 'la structure d’une séance en routine (« En faire une routine », ECRAN-SAISIE §7 quindecies.4)', pr: '52-U1',
@@ -2989,7 +2988,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
   });
 
   test('le plan appelle bien le moteur : la garde lit le vrai câblage, pas un fichier vide', () => {
-    ['reactionPour', 'planDeCouverture', 'lignesDePari', 'constatDuJour', 'consigneFigee']
+    ['reactionPour', 'planDeCouverture', 'lignesDePari', 'constatDuJour']
       .forEach((fn) => expect([fn, !!REL[fn][LE_COACH]]).toEqual([fn, true]));
   });
 

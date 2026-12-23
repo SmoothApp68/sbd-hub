@@ -35,6 +35,10 @@ const FICHIER = require('./fixtures/cas-49u2-fantome.json');
 
 const cent = (v) => (v === null || v === undefined ? null : Math.round(Number(v) * 100) / 100);
 
+// 23/12/2026 — le repli de la reprise longue (10 % au plus sous le palier) se pose à la SOURCE (`consignePour`), le plan ne le repose plus. Les fichiers de cas portent la
+// consigne d'avant ce repli : la ligne du cas est donc celle que la source rend.
+const ligneDuCas = (k) => (k.etat === 'reprise_longue' && k.ligne
+  ? Object.assign({}, k.ligne, { charge: M.repliDeReprise(k.palier, k.ligne.charge) }) : k.ligne);
 function consigneDuCas(c) {
   const k = c.consigne;
   if (k.zone !== null) {
@@ -43,7 +47,7 @@ function consigneDuCas(c) {
     expect([table.bas, table.haut]).toEqual([k.zone.bas, k.zone.haut]);
   }
   return { etat: k.etat, zone: k.zone === null ? null : k.zone.nom, palier: k.palier,
-    n: k.n, ligne: k.ligne, haut: k.haut };
+    n: k.n, ligne: ligneDuCas(k), haut: k.haut };
 }
 
 // Rejoue un cas étape par étape : l'état après 0, 1, … séries validées.

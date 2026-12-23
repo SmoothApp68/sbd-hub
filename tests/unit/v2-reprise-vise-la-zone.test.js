@@ -135,16 +135,12 @@ describe('ce que la règle ne touche pas', () => {
   });
 });
 
-describe('`consigneFigee` : le repli ne se réapplique pas sur la ligne marquée', () => {
-  test('idempotente sur la ligne marquée (52,5, pas 70)', () => {
+describe('le plan joue la ligne posée au bas de la zone : aucun repli ne se repose par-dessus', () => {
+  test('52,5, pas 70', () => {
     const c = calc(REEL, { correction: 'hypertrophie' });
-    expect(M.consigneFigee(c)).toBe(c);
-    expect(M.consigneFigee(M.consigneFigee(c)).ligne.charge).toBe(52.5);
-  });
-  test('sans la marque, le repli de 10 % remonte à 70 (la règle d’avant, intacte)', () => {
-    const c = JSON.parse(JSON.stringify(calc(REEL, { correction: 'hypertrophie' })));
-    delete c.fondement.reprisePlancher;
-    expect(M.consigneFigee(c).ligne.charge).toBe(70);
+    expect(c.ligne.charge).toBe(52.5);
+    const r = T.rejouer(c, null, 3, [], {});
+    expect(r.lignes.map((l) => l.charge)).toEqual([52.5, 52.5, 52.5]);
   });
 });
 

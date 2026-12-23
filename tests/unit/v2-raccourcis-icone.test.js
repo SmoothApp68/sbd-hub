@@ -49,9 +49,53 @@ describe('shortcuts.xml', () => {
     });
     expect(lire(MAIN + 'AndroidManifest.xml')).toMatch(/android\.app\.shortcuts[\s\S]{0,80}@xml\/shortcuts/);
   });
-  test('l’app lit le paramètre une fois, après la synchronisation', () => {
-    const app = lire('v2/js/app.js');
-    expect(app).toMatch(/Routeur\.lancementDemande\(rechercheAuChargement\)/);
-    expect((app.match(/appliquerLeLancement\(\)/g) || [])).toHaveLength(2);   // sa déclaration et son seul appel
+});
+
+describe('l’app fait le geste du raccourci', () => {
+  const vm = require('vm');
+  const app = lire('v2/js/app.js');
+  const extraire = (n) => app.match(new RegExp('^  (async )?function ' + n + '\\b[\\s\\S]*?^  }', 'm'))[0];
+  const bac = (geste, o) => {
+    const faits = [];
+    const ctx = Object.assign({
+      Routeur: R, lancementADonner: geste, seance: null, routines: [], etatRoutines: { code: 'jamais' },
+      racine: { history: { state: null, replaceState: (a, b, u) => faits.push('url ' + u) }, location: { pathname: '/', search: '?lancer=' + geste } },
+      ecranTenu: () => false, ouvrirPeseeProfil: () => faits.push('pesee'),
+      chargerRoutines: async () => { faits.push('lit'); ctx.routines = [{ id: 'r1' }]; ctx.etatRoutines = { code: 'ok' }; },
+      laSeanceDAujourdhui: () => ({ routine: ctx.routines[0] }), demarrerRoutineParId: (id) => faits.push('demarre ' + id),
+      allerA: () => faits.push('bibliotheque'), rendreSaisie: () => {}
+    }, o || {});
+    ctx.faits = faits; vm.createContext(ctx); vm.runInContext(extraire('appliquerLeLancement'), ctx);
+    return { faits, ctx, faire: () => vm.runInContext('appliquerLeLancement()', ctx) };
+  };
+  test('⚠️ à froid, il attend les routines puis démarre ; une seule fois', async () => {
+    const b = bac('demarrer');
+    await b.faire(); await b.faire();
+    expect(b.faits).toEqual(['url /', 'lit', 'demarre r1']);
+  });
+  test('sans programme : la bibliothèque', async () => {
+    const b = bac('demarrer', { chargerRoutines: async () => {} });
+    await b.faire();
+    expect(b.faits).toEqual(['url /', 'bibliotheque']);
+  });
+  test('une séance commencée pendant la lecture n’est jamais remplacée', async () => {
+    const b = bac('demarrer');
+    b.ctx.chargerRoutines = async () => { b.ctx.routines = [{ id: 'r1' }]; b.ctx.seance = { id: 's' }; };
+    await b.faire();
+    expect(b.faits).toEqual(['url /']);
+  });
+  test('un écran tenu : le geste est oublié, pas gardé pour plus tard', async () => {
+    const b = bac('pesee', { ecranTenu: () => true });
+    await b.faire();
+    expect(b.faits).toEqual(['url /']);
+    expect(b.ctx.lancementADonner).toBeNull();
+  });
+  test('la pesée ouvre sa feuille', async () => {
+    const b = bac('pesee'); await b.faire();
+    expect(b.faits).toEqual(['url /', 'pesee']);
+  });
+  test('⚠️ branché sur l’ouverture, jamais sur la ré-entrée (déverrouillage)', () => {
+    expect(extraire('entrerVraiment')).toMatch(/appliquerLeLancement\(\)/);
+    expect(extraire('reentrer')).not.toMatch(/appliquerLeLancement/);
   });
 });

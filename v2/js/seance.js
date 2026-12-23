@@ -38,6 +38,8 @@
   //   routine_exos_repos_borne   repos_cible_s NULL ou 5 à 1800
   //   sessions_salle_non_vide    salle NULL ou 1 à 60 caractères
   var SALLE_MAX = 60;
+  // 23/12/2026 (SEC-7) — le titre se lit chez les autres (fil, Découvrir) : 120 signes (le plus long déjà écrit en fait 92).
+  var TITRE_MAX = 120;
   // v2_162 — la légende d'une séance, visible dans le fil : 280 signes (la base le vérifie aussi).
   var LEGENDE_MAX = 280;
 
@@ -122,7 +124,10 @@
     'legende',
     // 188-1 (v2_118) — les gestes de la séance (« J'ai peu de temps », « Machine prise », remplacement à la main, série
     // ajoutée, exercice retiré) : `[{ geste, slug, vers?, n?, retires? }]`, NOT NULL DEFAULT '[]'. Lue ET écrite, toujours envoyée.
-    'gestes'
+    'gestes',
+    // 23/12/2026 (FAI-3) — ce que la routine prévoyait au démarrage, `[{ slug, n }]` (`THEquilibres.prevuDeLaRoutine`), ou `null` (séance vide,
+    // importée, ou d'avant cette colonne). Écrit une fois : une routine changée ensuite ne rejuge pas une séance passée.
+    'prevu'
   ];
   // `salle_norme` est GÉNÉRÉE : lue pour l'affichage, jamais envoyée.
   var COLONNES_SESSION_EN_PLUS = ['created_at', 'salle_norme'];
@@ -206,6 +211,7 @@
       routine_id: (o.routine && o.routine.id) || null,
       statut: EN_COURS,
       gestes: [],
+      prevu: Array.isArray(o.prevu) && o.prevu.length ? o.prevu : null,
       // La structure vient de la routine, JAMAIS les charges (ECRAN-SAISIE §1.1).
       exercices: ((o.routine && o.routine.exercices) || []).map(function (e) {
         return exerciceDepuisRoutine(e, o.idSerie);
@@ -382,6 +388,7 @@
       note: session.note || null,
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
+      prevu: Array.isArray(session.prevu) ? session.prevu : null,
       exercices: exercicesDepuisBlocs(blocs)
     }), session);
   }
@@ -525,7 +532,7 @@
     // 23514, que la file classe DÉFINITIVE : la séance serait perdue pour une
     // salle trop longue. Perdre trois caractères vaut mieux que perdre la
     // séance — et le champ porte déjà un `maxlength` qui rend le cas théorique.
-    return (max && t.length > max) ? t.slice(0, max) : t;
+    return max ? racine.THModele.couperTexte(t, max) : t;
   }
 
   // ── Structure ───────────────────────────────────────────────────────────
@@ -1170,12 +1177,26 @@
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
     return avecExercices(apres, exos);
   }
-  // L'index du départ resté dans la séance (ses séries faites), juste avant la marche ; -1 sinon.
+  // L'index du départ resté dans la séance ; -1 s'il n'y est plus (aucune série faite : la marche a pris toute sa place).
+  // 23/12/2026 — le départ se reconnaît à ses séries FAITES (leurs identifiants sont ceux de `origine`, copiée à l'essai),
+  // jamais à sa position : « Ajouter après » ou « Plus tard » peuvent glisser un bloc entre lui et la marche, et un autre
+  // exercice du même slug juste avant n'est pas le départ.
   function departResteDe(seance, iM) {
     var exos = (seance && seance.exercices) || [];
     var m = exos[iM];
-    var p = exos[iM - 1];
-    return m && m.essai_marche && p && !p.essai_marche && p.exercise_slug === m.essai_marche.depart ? iM - 1 : -1;
+    if (!m || !m.essai_marche) return -1;
+    var origine = m.essai_marche.origine;
+    var faites = {}, nb = 0;
+    ((origine && origine.series) || []).forEach(function (q) {
+      if (q && q.id && partEnBase(q)) { faites[q.id] = true; nb++; }
+    });
+    if (!nb) return -1;
+    for (var i = 0; i < exos.length; i++) {
+      var e = exos[i];
+      if (i === iM || !e || e.essai_marche) continue;
+      if ((e.series || []).some(function (q) { return q && faites[q.id]; })) return i;
+    }
+    return -1;
   }
   // « Annuler » : tant qu'aucune série de la marche n'est faite, le départ revient TEL QUEL (sa ligne de routine, sa note,
   // ses zones, ses lignes vides avec leurs identifiants) ; ses séries faites entre-temps restent les siennes.
@@ -1188,9 +1209,14 @@
     var iD = departResteDe(seance, iM);
     var vides = (origine.series || []).filter(function (q) { return !partEnBase(q); });
     if (iD >= 0) {
-      exos.splice(iD, 2, Object.assign({}, origine, { series: (exos[iD].series || []).concat(vides) }));
+      // Le départ reprend ses lignes vides à SA place ; la marche s'en va, où qu'elle soit.
+      exos[iD] = Object.assign({}, origine, { series: (exos[iD].series || []).concat(vides) });
+      exos.splice(iM, 1);
     } else {
-      exos[iM] = Object.assign({}, origine, { series: (origine.series || []).filter(function (q) { return partEnBase(q); }).concat(vides) });
+      // Le départ n'est plus là : aucune série n'y était faite, ou la personne l'a supprimé depuis avec les siennes. Seules
+      // ses lignes vides reviennent : une série faite puis supprimée ne ressuscite jamais.
+      if (vides.length) exos[iM] = Object.assign({}, origine, { series: vides });
+      else exos.splice(iM, 1);
     }
     return normaliserGroupes(avecExercices(seance, exos));
   }
@@ -1604,7 +1630,7 @@
   function decrire(seance, champs) {
     var c = champs || {};
     var maj = {};
-    if ('titre' in c) maj.titre = texteOuNul(c.titre);
+    if ('titre' in c) maj.titre = texteOuNul(c.titre, TITRE_MAX);
     if ('note' in c) maj.note = texteOuNul(c.note);
     if ('salle' in c) maj.salle = texteOuNul(c.salle, SALLE_MAX);
     if ('legende' in c) maj.legende = texteOuNul(c.legende, LEGENDE_MAX);
@@ -2461,7 +2487,7 @@
       user_id: seance.user_id,
       debut: seance.debut,
       fin: seance.fin,
-      titre: texteOuNul(seance.titre),
+      titre: texteOuNul(seance.titre, TITRE_MAX),
       // §7 septies.4 — déclarées à l'écran de fin. `salle_norme` est GÉNÉRÉE et
       // n'apparaît PAS ici : l'envoyer ferait échouer la requête.
       note: texteOuNul(seance.note),
@@ -2484,7 +2510,8 @@
       // Toujours explicite : le défaut de la colonne est 'terminee'.
       statut: seance.statut || EN_COURS,
       // 188-1 — les gestes, toujours envoyés (NOT NULL) : une séance sans geste part avec `[]`.
-      gestes: gestesPropres(seance.gestes)
+      gestes: gestesPropres(seance.gestes),
+      prevu: Array.isArray(seance.prevu) ? seance.prevu : null
     };
   }
 
@@ -3719,6 +3746,7 @@
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,
+    TITRE_MAX: TITRE_MAX,
     LEGENDE_MAX: LEGENDE_MAX,
     creer: creer,
     serieVide: serieVide,

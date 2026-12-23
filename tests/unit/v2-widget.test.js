@@ -45,7 +45,7 @@ const PLAN = { exercices: [
   { iExo: 4, slug: 'vide', mesure: 'charge_reps', lignes: [ligne(0, 'chauffe', 20, 10)] }
 ] };
 const NOMS = { squat: 'Squat', pompes: 'Pompes', planche: 'Planche', rowing: 'Rowing', vide: 'Vide' };
-const base = (plus) => Object.assign({ routine: { nom: 'Force A' }, plan: PLAN, retirees: [], nomDe: (s) => NOMS[s],
+const base = (plus) => Object.assign({ routine: { nom: 'Force A' }, plan: PLAN, retirees: [], nomDe: (s) => NOMS[s], equipementDe: (s) => (s === 'squat' ? 'barre' : null),
   semaine: { faits: ['2026-12-14'], prevus: [1, 3, 5] } }, plus || {});
 
 describe('l’aperçu', () => {
@@ -53,7 +53,7 @@ describe('l’aperçu', () => {
     const a = Widget.apercu(base());
     expect(a.routine).toBe('Force A');
     expect(a.nbExercices).toBe(4);   // l’exercice qui n’a que des chauffes n’est pas une séance à faire
-    expect(a.premier).toEqual({ nom: 'Squat', charge_kg: 130, reps: 4, series: 3 });
+    expect(a.premier).toEqual({ nom: 'Squat', slug: 'squat', equipement: 'barre', dit: Modele().formatMesure({ charge_kg: 130, reps: 4 }), seriesDites: '3 séries', charge_kg: 130, reps: 4, series: 3 });
     expect(a.exercices[0].resume).toBe(Modele().formatMesure({ charge_kg: 130, reps: 4 }) + ' \u00b7 3 séries');
     expect(a.exercices[0].resume).toMatch(/^130\u00a0kg.*4 · 3 séries$/);
   });
@@ -63,7 +63,7 @@ describe('l’aperçu', () => {
     expect(a.exercices[2].resume).toBe('1 série');                   // un gainage : le coach ne suit pas, aucun chiffre inventé
     expect(a.exercices[3].resume).toBe('8 reps \u00b7 1 série');     // charge pas encore trouvée : jamais « 0 kg × 8 »
     const p = Widget.apercu(base({ plan: { exercices: [PLAN.exercices[2]] } })).premier;
-    expect(p).toEqual({ nom: 'Planche', charge_kg: null, reps: null, series: 1 });
+    expect(p).toEqual({ nom: 'Planche', slug: 'planche', equipement: null, dit: null, seriesDites: '1 série', charge_kg: null, reps: null, series: 1 });
   });
   test('une semaine allégée retire des lignes à l’ouverture : l’aperçu ne les compte pas', () => {
     const a = Widget.apercu(base({ retirees: [{ iExo: 0, iSerie: 3 }, { iExo: 0, iSerie: 2 }] }));
@@ -146,12 +146,12 @@ describe('le câblage', () => {
   test('le jeton n’est jamais écrit : seule l’empreinte part en base, et le lien ne survit pas à la feuille', () => {
     expect(don).toMatch(/upsert\(\{ user_id: userId, jeton_hash: jetonHash/);
     expect(don).not.toMatch(/jeton:/);
-    expect(app).toMatch(/ouvrirFeuilleProfil\(function \(\) \{ etatWidget\.lien = null; \}\)/);
+    expect(app).toMatch(/ouvrirFeuilleProfil\(function \(\) \{ etatWidget\.lien = null; etatWidget\.versAndroid = null; \}\)/);
     expect(app).not.toMatch(/localStorage[^\n]*lien/i);
   });
   test('un seul coach : l’aperçu est le plan de `planDeSeance` dans l’état isolé, sur la séance que la carte « Prochaine séance » propose', () => {
-    const f = /function calculerLApercuDuWidget\(\)[\s\S]*?\n  \}\n/.exec(app)[0];
-    expect(f).toMatch(/laSeanceDAujourdhui\(\)/);
+    expect(/function calculerLApercuDuWidget\(\)[\s\S]*?\n  \}\n/.exec(app)[0]).toMatch(/laSeanceDAujourdhui\(\)/);
+    const f = /function apercuDeLaRoutine\(routine\)[\s\S]*?\n  \}\n/.exec(app)[0];
     expect(f).toMatch(/avecEtatDeRejeu\(/);
     expect(f).toMatch(/Plan\.planDeSeance\(entreesDuPlan\(\)\)/);
     expect(f).toMatch(/Plan\.lignesARetirer\(plan\)/);
@@ -163,6 +163,43 @@ describe('le câblage', () => {
     expect(app).toMatch(/publierLApercuDuWidget\(false\)/);
     expect(app).toMatch(/publierLApercuDuWidget\(true\)/);
     expect(don).toMatch(/\.update\(\{ payload: payload \|\| \{\}, maj: new Date\(\)\.toISOString\(\) \}\)\.eq\('user_id', userId\)/);   // un update : sans ligne, aucune ligne n'est créée
+  });
+  test('APP4-5 : des routines pas encore lues ne font jamais un aperçu « sans séance » ; restées inconnues, rien n’est écrit', async () => {
+    const corps = /async function routinesDuWidgetLues\(\)[\s\S]*?\n  \}\n\n  \/\/ Écrit[\s\S]*?async function publierLApercuDuWidget[\s\S]*?\n  \}\n/.exec(app)[0];
+    const essai = async (apresLecture) => {
+      const ecrits = [];
+      const f = new Function('etatRoutines', 'chargerRoutines', 'userId', 'profil', 'Donnees', 'etatWidget', 'Widget', 'calculerLApercuDuWidget',
+        corps + 'return publierLApercuDuWidget;');
+      const etat = { code: 'jamais' };
+      const publier = f(etat, async () => { etat.code = apresLecture; }, () => 'moi', {}, { etatDuWidget: async () => ({ existe: true, maj: null }),
+        ecrireApercuDuWidget: async () => { ecrits.push(etat.code); } }, {}, Widget, () => ({}));
+      return { rendu: await publier(true), ecrits: ecrits };
+    };
+    expect(await essai('ok')).toEqual({ rendu: true, ecrits: ['ok'] });
+    expect(await essai('echec')).toEqual({ rendu: false, ecrits: [] });
+    expect(/async function creerLeLienDuWidget[\s\S]*?\n  \}\n/.exec(app)[0]).toMatch(/routinesDuWidgetLues\(\)/);
+  });
+  test('l’app Android reçoit le lien par une adresse que seul son paquet ouvre, et l’enveloppe annoncée porte le widget', () => {
+    expect(Widget.versAndroid('a-b_c')).toBe('intent://widget?j=a-b_c#Intent;scheme=trainbase;package=app.trainbase;end');
+    const annonce = Number(/ENVELOPPE = "(\d+)"/.exec(lire('android/app/src/main/java/app/trainbase/LauncherActivity.java'))[1]);
+    expect(annonce).toBeGreaterThanOrEqual(Widget.ENVELOPPE);
+    const manifeste = lire('android/app/src/main/AndroidManifest.xml');
+    expect(manifeste).toMatch(/android:scheme="trainbase" android:host="widget"/);
+    expect(manifeste).toMatch(/android:allowBackup="false"/);
+  });
+  test('le widget lit les mêmes noms de champs et de jours que l’app écrit', () => {
+    const java = lire('android/app/src/main/java/app/trainbase/Apercu.java');
+    const a = Widget.ajuster(Widget.apercu(base()), [{ le: '2026-12-18' }]);
+    ['routine', 'premier', 'exercices', 'nbExercices', 'semaine', 'suite'].forEach((k) => { expect(a).toHaveProperty(k); expect(java).toContain('"' + k + '"'); });
+    ['nom', 'slug', 'equipement', 'dit', 'seriesDites'].forEach((k) => { expect(a.premier).toHaveProperty(k); expect(java).toContain('"' + k + '"'); });
+    expect(/JOURS = \{([^}]*)\}/.exec(java)[1].replace(/["\s]/g, '').split(',')).toEqual(Modele().JOURS_DEPUIS_LUNDI.slice(0, 7));
+  });
+  test('trop long : ce sont les listes des jours qui viennent qui se raccourcissent d’abord', () => {
+    const liste = (n) => Array.from({ length: n }, (_, i) => ({ nom: 'Un exercice au nom assez long ' + i, resume: '100 kg' }));
+    const a = Widget.ajuster({ routine: 'A', exercices: liste(20), semaine: { faits: [], prevus: [] } }, [{ le: '2026-12-18', routine: 'B', exercices: liste(200) }]);
+    expect(JSON.stringify(a).length).toBeLessThanOrEqual(Widget.LIMITE);
+    expect(a.exercices).toHaveLength(20);
+    expect(a.suite[0].exercices.length).toBeGreaterThan(1);
   });
   test('le module est chargé et mis en cache comme les autres', () => {
     expect(lire('v2/index.html')).toContain('<script src="/js/widget.js"></script>');

@@ -3,7 +3,7 @@
 // 138 — IPHONE, L'ÉCRAN (ECRAN-PROFIL §3.5). Audit iPhone du 21/10, I-03 et I-05.
 //
 // Une seule fonction décide « iPhone, hors de l'app » (`Auth.iphoneHorsApp`) : pure, ses entrées injectées. Les
-// écrans (encart de la connexion, bandeau de Saisie, retour de lien, ligne du Profil) la lisent ; le chemin entier
+// écrans (encart de la connexion, bandeau de Saisie, ligne du Profil) la lisent ; le chemin entier
 // est joué dans le vrai navigateur par le banc `profil-creation.js` ([138]).
 
 function charger() {
@@ -67,20 +67,6 @@ describe('138 — iphoneHorsApp : un appareil Apple tactile, dans un navigateur,
   });
 });
 
-describe('138 — la sonde du retour de lien dit si c’est une récupération, sur l’adresse seule', () => {
-  const JETON = 'access_token=eyJ.a.b&expires_at=4102444800&expires_in=3600&refresh_token=r&token_type=bearer';
-  test('`type=recovery` → recup ; `type=signup` → implicite, sans recup ; PKCE : ni l’un ni l’autre', () => {
-    const Auth = charger();
-    expect(Auth.retourDeLien({ hash: '#' + JETON + '&type=recovery', search: '' }).recup).toBe(true);
-    const confirmation = Auth.retourDeLien({ hash: '#' + JETON + '&type=signup', search: '' });
-    expect(confirmation.recup).toBeUndefined();
-    expect(confirmation.implicite).toBe(true);
-    const pkce = Auth.retourDeLien({ hash: '', search: '?code=abc' });
-    expect(pkce.recup).toBeUndefined();
-    expect(pkce.implicite).toBeUndefined();
-  });
-});
-
 describe('138 — les phrases de ECRAN-PROFIL §3.5, au mot près', () => {
   test('six écrans, un seul endroit', () => {
     const P = charger().PHRASES_IPHONE;
@@ -90,7 +76,6 @@ describe('138 — les phrases de ECRAN-PROFIL §3.5, au mot près', () => {
       'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']);
     expect(P.feuille.sept).toBe('Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.');
     expect(P.saisie).toEqual({ quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' });
-    expect(P.lien).toEqual({ quoi: 'C’est fait : ton adresse est confirmée.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.' });
     expect(P.motDePasse).toEqual({ quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.' });
     expect(P.ligne).toBe('Installer sur l’écran d’accueil');
   });

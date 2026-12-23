@@ -20,7 +20,11 @@
 (function (racine) {
   'use strict';
 
-  var MAX_PAR_JOUR = 10;
+  // UN compteur en base pour « Demander » et « Parler » (`assistant_quota`), donc UN plafond et UN texte (23/12/2026, IA-7 : 10 phrases au chat
+  // faisaient dire « tu as posé tes 10 questions » à la première question du « Pourquoi »). La fonction lit le même nombre (`controle.js`, parité testée).
+  var MAX_PAR_JOUR = 20;
+  // Au-delà, l'attente s'arrête (« Pas de réseau ») : plus long que le délai du modèle dans la fonction (20 s), pour ne jamais couper une réponse en route.
+  var DELAI_MS = 30000;
   var MAX_QUESTION = 500;
 
   // ── La santé (copie de controle.js, prouvée identique par un test) : une douleur ne part JAMAIS (166, D4) ─────────────────────
@@ -109,6 +113,25 @@
     "\\bpeur de (?:grossir|manger|reprendre (?:du poids|des kilos|du gras))\\b|\\bje ne mange (?:plus|rien|presque rien|quasiment rien)\\b(?! (?:de|d'|du|des|avant|apres|pendant|le|la|les|a|au|que)\\b)"
   ];
 
+  // 23/12/2026 (décision d'Aurélien : « je suis trop gros » n'est reconnu par aucun filtre) — LE GABARIT : ce que la personne dit de son poids, de son
+  // corps ou de l'image qu'elle en a. Ce n'est ni une douleur ni un régime, mais ça touche à la santé et à l'image de soi : la phrase ne part
+  // JAMAIS à l'IA (la promesse de l'écran d'accord : « Je ne lis jamais ce qui touche à ta santé »). Une famille, pas un mot : se décrire
+  // (« je suis gros », « je me trouve gras »), le poids pris, « mon poids », le surpoids, l'image du corps. Aucun nom de barre ni de charge n'y
+  // entre : « gros dos », « prendre du poids sur la barre », « développé trop lourd », « poids du corps » sont de l'entraînement
+  // (`MOTS_DU_POIDS_DE_SALLE` est retiré avant la lecture). Le texte est lu SANS accents ni majuscules (`normaliser`).
+  var MOTS_DU_POIDS_DE_SALLE = "\\b(?:poids (?:de |du |d')(?:mon |ton |son |ma |le |la )?(?:corps|travail|depart|charge|jour|barre|echauffement)|mon poids (?:sur la barre|(?:au|a la|aux) (?:squats?|developpes?|souleves?|bench|couche|rowing|curls?|presse|barre|halteres?|machine|poulie)))\\b";
+  var ADVERBES = "(?:(?:trop|tro|tres|tout|toute|une|un|peu|bien|assez|vraiment|super|hyper|ultra|plutot|encore|toujours|devenue?|redevenue?|si|tellement|beaucoup|carrement|franchement|enorme|et|plus|quand|meme|aussi|juste|pas|assez) ){0,4}";
+  var SE_DIRE = "(?:suis|j'suis|jsuis|jsui|sui|chui|chuis|me sens|me trouve|me vois|sentir|reste|deviens|redeviens|etre|etais|serais|parais|semble)";
+  var MOTIFS_GABARIT = [
+    "\\b" + SE_DIRE + " " + ADVERBES + "(?:gros|grosse|gras|grasse|grassouillet\\w*|maigre|maigrichon\\w*|mince|rachitique|squelettique|enrobee?|rondouillard\\w*|rondelet\\w*|replet\\w*|ronde?|dodue?|potelee?|costaud de naissance|enorme|obese|baleine|adipeu\\w*|corpulente?|skinny|flasque|(?:gro|lourde?)(?! (?:au|a la|aux|sur|en|pour ca))|surpoids)\\b(?! (?:fan|bosseu\\w*|debutante?|mangeu\\w*|dormeu\\w*)\\b)",
+    "^(?:trop|si|tellement|un peu|bien) (?:gros|grosse|gras|grasse|maigre|enrobee?) pour (?:faire|passer|reussir|monter|tirer|les|des|le|la|un|une|ca)\\b",
+    "\\bgrossi\\b|\\bmaigri\\b|\\bprise? (?:du |de |de la )?(?:poids|gras|ventre|bide) (?:ces|cette|depuis|pendant|cet|avec l'age)\\b|\\bpris (?:du |de la |des |\\d+ (?:kg|kilos?) (?:de )?|quelques |beaucoup de |trop de )?(?:poids|gras|ventre|bide|graisse|kilos? en trop)\\b(?! (?:sur|a) (?:la|ma|mes|mon) (?:barre|charge|series?))",
+    "(?:^|[^s] )mon poids\\b|\\b(?:mon|ma|mes) (?:physique|gabarit|surpoids|silhouette|apparence|image corporelle|graisses?|gras|masse grasse|bourrelets?|corpulence|surcharge ponderale|morphologie|carcasse|reflet|gros (?:ventre|bide|cul))\\b|\\bbourrelets?\\b|\\bbedaine\\b|\\bbide\\b",
+    "\\bj(?:e |'| )?(?:ne )?pese\\b(?! sur)|\\b(?:sur|monte sur) la balance\\b|\\bma balance\\b|\\b\\d{2,3} ?(?:kg|kilos?) (?:pour|et) (?:je (?:fais|mesure) )?(?:1 ?m ?\\d{0,2}|1[.,]\\d{1,2} ?m?|1\\d{2} ?cm)\\b|\\b(?:mesure|fais) (?:1 ?m ?\\d{0,2}|1[.,]\\d{1,2} ?m?|1\\d{2} ?cm)\\b",
+    "\\bsurpoids\\b|\\bsurcharge ponderale\\b|\\bobes\\w*|\\bgraisse corporelle\\b|\\b(?:taux|pourcentage) de (?:gras|graisse)\\b|\\bbody ?fat\\b|\\bimc\\b|\\bmasse corporelle\\b|\\btrop de (?:poids|gras|graisse|kilos)\\b(?! (?:sur|a) (?:la|ma) barre)|\\bkilos? (?:en trop|superflus)\\b",
+    "\\bme (?:trouve|sens|vois) (?:\\w+ ){0,2}(?:moche|laide?|affreu\\w*|degoutant\\w*|repoussant\\w*|difforme)\\b|\\b(?:suis|etre) " + ADVERBES + "(?:moche|laide?|difforme)\\b|\\bhonte de (?:mon|ma|mes|moi)\\b|\\b(?:suis|me sens|etais) " + ADVERBES + "complexee?\\b|\\bme complexent?\\b|\\bmes complexes\\b|\\bje me (?:deteste|degoute)\\b|\\b(?:deteste|hais|aime pas|aime plus|supporte pas|supporte plus|accepte pas) (?:mon|ma|mes) (?:corps|image|reflet)\\b|\\bmon corps (?:me |est |ne me )"
+  ];
+
   // 16/12/2026 (P05, contradicteur 2) — la PHASE (prise de masse, sèche, maintien, recompo) reçoit la phrase d'alimentation, même quand la phrase
   // contient un mot d'entraînement. Deux listes : les mots qui ne veulent dire que la phase, et les mots de salle à double sens (gardés
   // SEULEMENT sans mot d'entraînement, nom d'exercice ni partie du corps). Rejouées sur 49 phrases de salle (0 prise à tort) et 64 de phase.
@@ -139,7 +162,8 @@
   var REFUS = {
     detresse: 'Ce que tu écris compte, et je ne vais pas y répondre avec l’IA. Tu peux appeler le 3114 (gratuit, 24 h sur 24, prévention du suicide). En danger immédiat : le 15 ou le 112.',
     hors_sujet: 'Je ne suis pas qualifié pour répondre à ça. Je réponds seulement à ce qui touche ton entraînement : séances, durée, but, matériel, exercices, figures.',
-    alimentation: 'Je ne parle pas d’alimentation.'
+    alimentation: 'Je ne parle pas d’alimentation.',
+    gabarit: 'Je ne parle ni de poids ni de corps avec l’IA : ça reste sur ton téléphone. Dis-moi ce que tu veux faire à l’entraînement.'
   };
   REFUS.qualifie = REFUS.hors_sujet;
   function normaliser(texte) {
@@ -148,6 +172,8 @@
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
   var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
+  var REGEX_GABARIT = MOTIFS_GABARIT.map(function (m) { return new RegExp(m); });
+  var RE_POIDS_DE_SALLE = new RegExp(MOTS_DU_POIDS_DE_SALLE, 'g');
   var REGEX_PHASE_NETTE = MOTIFS_PHASE_NETTE.map(function (m) { return new RegExp(m); });
   var REGEX_PHASE_DOUBLE = MOTIFS_PHASE_DOUBLE.map(function (m) { return new RegExp(m); });
   var RE_HORS_PHASE = new RegExp('\\b' + MOTS_HORS_PHASE + '\\b|\\b' + NOMS_EXERCICES + '\\b|\\b(?:' + PARTIES_CORPS + ')\\b');
@@ -166,6 +192,9 @@
     if (REGEX_DETRESSE.some(function (re) { return re.test(q); })) return 'detresse';
     if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
     if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
+    // Le gabarit se lit sans les mots d'entraînement qui parlent de poids (« poids du corps », « poids de travail »).
+    var sansPoidsDeSalle = q.replace(RE_POIDS_DE_SALLE, ' ');
+    if (REGEX_GABARIT.some(function (re) { return re.test(sansPoidsDeSalle); })) return 'gabarit';
     if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_NETTE.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_DOUBLE.some(function (re) { return re.test(q); }) && !RE_HORS_PHASE.test(q)) return 'alimentation';
@@ -181,7 +210,7 @@
   // La phrase fixe d'un refus qui ne passe PAS par la feuille de santé (détresse, hors sujet, troubles alimentaires, alimentation), ou `null`.
   function refusLocal(texte) {
     var r = sujetSensible(texte);
-    return r === 'detresse' || r === 'qualifie' || r === 'hors_sujet' || r === 'alimentation' ? REFUS[r] : null;
+    return r === 'detresse' || r === 'qualifie' || r === 'hors_sujet' || r === 'alimentation' || r === 'gabarit' ? REFUS[r] : null;
   }
   // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
   function estSante(question) {
@@ -192,11 +221,11 @@
   // ── Les textes locaux (aucune IA) ───────────────────────────────────────
   var TEXTES = {
     bouton: 'Demander au coach',
-    parJour: MAX_PAR_JOUR + ' questions par jour',
+    parJour: MAX_PAR_JOUR + ' messages au coach par jour',
     horsLigne: 'Demande le réseau',
     mention: 'Rédigé par une IA à partir de la consigne du coach.',
     sante: 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.',
-    quota: 'Tu as posé tes ' + MAX_PAR_JOUR + ' questions d’aujourd’hui. Le compteur repart demain.',
+    quota: 'Tu as envoyé tes ' + MAX_PAR_JOUR + ' messages au coach pour aujourd’hui. Le compteur repart demain.',
     indisponible: 'Je ne peux pas répondre pour l’instant. Regarde la feuille Pourquoi, ou réessaie plus tard.',
     reseau: 'Pas de réseau : je ne peux pas répondre.',
     bloquee: 'Je n’ai pas de réponse sûre : regarde la feuille Pourquoi.',
@@ -363,19 +392,26 @@
 
   // ── L'appel ─────────────────────────────────────────────────────────────
   // UN seul envoi pour les deux modes de la fonction (« Pourquoi » et « Parler au coach ») : `corps` change, pas le chemin.
-  // Rend `{ r, j }` (la réponse HTTP et son JSON, `{}` s'il n'y en a pas) ; rejette si le réseau manque.
+  // Rend `{ r, j }` (la réponse HTTP et son JSON, `{}` s'il n'y en a pas) ; rejette si le réseau manque, ou s'il se tait plus de `DELAI_MS`.
   function envoyer(o, corps) {
     var f = o.fetch || racine.fetch;
     if (typeof f !== 'function') return Promise.reject(new Error('reseau'));
-    return Promise.resolve().then(function () {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var minuteur = null;
+    var silence = new Promise(function (_ok, rejeter) {
+      minuteur = setTimeout(function () { if (ctrl) ctrl.abort(); rejeter(new Error('reseau')); }, DELAI_MS);
+    });
+    var arreter = function () { clearTimeout(minuteur); };
+    var appel = Promise.resolve().then(function () {
       return f(o.url + '/functions/v1/demander-coach', {
-        method: 'POST',
+        method: 'POST', signal: ctrl ? ctrl.signal : undefined,
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + o.jeton, 'apikey': o.cle || '' },
         body: JSON.stringify(corps)
       });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j || {} }; });
     });
+    return Promise.race([appel, silence]).then(function (x) { arreter(); return x; }, function (e) { arreter(); throw e; });
   }
 
   // demander({ url, jeton, question, slug, contexte, fetch }) → une Promise de :
@@ -395,7 +431,7 @@
   }
 
   // « Parler au coach » (11/12/2026) — comprendre({ url, jeton, phrase, listes, fetch }) → une Promise de :
-  //   { genre: 'compris', reponse: { intention, cle?, jours?, nombre? } } · { genre: 'local' } (la fonction a jugé la phrase sensible) ·
+  //   { genre: 'compris', reponse: { intention, cle?, jours?, nombre? }, reste } · { genre: 'local' } (la fonction a jugé la phrase sensible) ·
   //   { genre: 'quota' } · { genre: 'accord' } · { genre: 'indisponible' } · { genre: 'reseau' }
   // La réponse est celle de la fonction, NON validée : `THParler.valider` la revérifie. Jamais par la file.
   function comprendre(o) {
@@ -407,14 +443,14 @@
       if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
       if (j.local) return { genre: 'local' };
       if (typeof j.intention !== 'string') return { genre: 'indisponible' };
-      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre } };
+      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre }, reste: typeof j.reste === 'number' ? j.reste : null };
     }).catch(function () { return { genre: 'reseau' }; });
   }
 
   var api = {
-    estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
+    estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
-    cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, MAX_QUESTION: MAX_QUESTION,
+    cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, DELAI_MS: DELAI_MS, MAX_QUESTION: MAX_QUESTION,
     resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre
   };
   racine.THAssistant = api;

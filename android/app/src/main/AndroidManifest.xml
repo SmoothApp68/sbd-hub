@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucune permission demandée, aucune notification
-     (règle du 11/11 : son et vibration seulement), aucun code du coach : tout vit dans v2/. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucun code du coach ici : tout vit dans v2/.
+     Quatre permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
+     notifications (celles du site et le repos), et garder l'app en vie PENDANT un repos pour que la fin sonne écran éteint,
+     et lire l'aperçu du widget (INTERNET). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="false"
@@ -31,6 +40,10 @@
             android:exported="true"
             android:label="@string/app_name">
 
+            <!-- L'appui long sur l'icône : xml/shortcuts.xml. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
                 android:value="@string/launch_url" />
@@ -81,6 +94,67 @@
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+
+        <!-- La question d'Android « Autoriser les notifications ? », posée quand le site la demande. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+            android:exported="false" />
+
+        <!-- Chrome confie ici les notifications du site. Exporté : la bibliothèque n'accepte que le navigateur qui a ouvert l'app. -->
+        <service
+            android:name=".ServiceTrainbase"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <meta-data
+                android:name="android.support.customtabs.trusted.SMALL_ICON"
+                android:resource="@drawable/ic_notification" />
+            <intent-filter>
+                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
+        <!-- Le repos entre deux séries : en vie seulement pendant qu'il court. -->
+        <service
+            android:name=".ReposService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Workout rest timer. The user starts it by completing a set; it shows a live countdown with −15 s, +15 s and Skip on the lock screen and alerts at the end of the rest. It stops as soon as the rest ends or is skipped." />
+        </service>
+        <receiver
+            android:name=".ReposActions"
+            android:exported="false" />
+
+        <!-- Le widget de l'écran d'accueil, sa lecture, et l'arrivée de son lien depuis l'app. -->
+        <receiver
+            android:name=".WidgetSeance"
+            android:exported="false"
+            android:label="@string/widget_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_seance" />
+        </receiver>
+        <service
+            android:name=".WidgetTravail"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity
+            android:name=".LienWidget"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="trainbase" android:host="widget" />
+            </intent-filter>
+        </activity>
 
         <!-- L'écran d'ouverture se passe au navigateur par ce fournisseur. -->
         <provider

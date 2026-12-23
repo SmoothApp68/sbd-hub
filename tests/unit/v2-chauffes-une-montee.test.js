@@ -320,19 +320,19 @@ describe('CONTRA-725 D5 — la personne fixe son nombre : la marque `chauffes_du
   const chauffe = () => ({ type_serie: 'echauffement', reps_visees: null });
   const exo = (series, marque) => ({ id: 'e1', exercise_slug: 'squat_barre', rang: 0, repos_cible_s: null, groupe_superset: null, note: null,
     chauffes_du_coach: marque, series });
-  const marqueEcrite = (plan) => plan.majs.filter((m) => m.id === 'e1' && Object.prototype.hasOwnProperty.call(m.champs, 'chauffes_du_coach')).map((m) => m.champs.chauffes_du_coach);
-  test('DISCRIMINANT — des lignes d’échauffement ajoutées (éditeur ou report de fin de séance) : la marque passe à false (avant : gardée)', () => {
-    const avant = [exo([travail(), travail()], true)];
-    expect(marqueEcrite(R.planEcritures(avant, [exo([chauffe(), chauffe(), travail(), travail()], true)], 'r'))).toEqual([false]);
+  const { reporter } = require('./aide-base-routines.js');
+  const marque = async (avant, apres) => (await reporter([avant], [apres])).apres[0].chauffes_du_coach;
+  test('DISCRIMINANT — des lignes d’échauffement ajoutées (éditeur ou report de fin de séance) : la marque passe à false (avant : gardée)', async () => {
+    expect(await marque(exo([travail(), travail()], true), exo([chauffe(), chauffe(), travail(), travail()], true))).toBe(false);
   });
-  test('DISCRIMINANT — des lignes retirées : false aussi ; le même nombre (une charge, des reps changées) : rien', () => {
-    const avant = [exo([chauffe(), chauffe(), travail()], true)];
-    expect(marqueEcrite(R.planEcritures(avant, [exo([chauffe(), travail()], true)], 'r'))).toEqual([false]);
-    expect(marqueEcrite(R.planEcritures(avant, [exo([chauffe(), chauffe(), Object.assign(travail(), { reps_visees: 8 })], true)], 'r'))).toEqual([]);
+  test('DISCRIMINANT — des lignes retirées : false aussi ; le même nombre (une charge, des reps changées) : elle reste', async () => {
+    const avant = exo([chauffe(), chauffe(), travail()], true);
+    expect(await marque(avant, exo([chauffe(), travail()], true))).toBe(false);
+    expect(await marque(avant, exo([chauffe(), chauffe(), Object.assign(travail(), { reps: 8 })], true))).toBe(true);
   });
-  test('sans la marque, rien n’est écrit ; le coach qui repose sa marque la garde', () => {
-    expect(marqueEcrite(R.planEcritures([exo([travail()], undefined)], [exo([chauffe(), travail()], undefined)], 'r'))).toEqual([]);
-    expect(marqueEcrite(R.planEcritures([exo([travail()], false)], [exo([travail()], true)], 'r'))).toEqual([true]);
+  test('sans la marque, rien n’est écrit ; le coach qui repose sa marque la garde', async () => {
+    expect(await marque(exo([travail()], undefined), exo([chauffe(), travail()], undefined))).toBeNull();
+    expect(await marque(exo([travail()], false), exo([travail()], true))).toBe(true);
   });
   test('DISCRIMINANT — le plan : des lignes que la personne a écrites sur un exercice du programme sont un nombre fixé (88 %), pas la zone', () => {
     const SQ = { nom: 'Squat barre', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['quadriceps', 'fessiers'], muscles_secondaires: [], muscles_stabilisateurs: [] };

@@ -57,7 +57,7 @@ function appareil(base, o) {
     envoiProfil: null, versionProfil: 0, ligneACreer: false,
     generation: 1, generationValide: (g) => g === ctx.generation,
     ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, dessinerAmis: () => {},
-    userId: () => 'u1',
+    Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
     sauverProfilLocal: async () => {},
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
@@ -105,6 +105,17 @@ describe('116 — deux appareils : aucun des deux n’efface l’autre en base',
     await A.poser({ priorites: ['dos'] });
     expect(base.ligne.ma_salle).toEqual(SALLE);      // avant 116 : `null`, la salle disparaissait
     expect(base.ligne).toMatchObject({ phase: 'seche', priorites: ['dos'], questionnaire_fait_le: '2026-10-01T10:00:00.000Z' });
+  });
+
+  test('23/12 (PRO-1) — deux notes d’exercice, posées sur deux appareils : les deux tiennent, en base et à l’écran', async () => {
+    const base = creerBase({ notes_exercices: {} });
+    const A = appareil(base), B = appareil(base);
+    const n = (t) => ({ texte: t, a: '2026-12-23T10:00:00Z' });
+    await A.poser({ notes_exercices: { squat: n('A') } });
+    await B.poser({ notes_exercices: { dips: n('B') } });
+    expect(base.ligne.notes_exercices).toEqual({ squat: n('A'), dips: n('B') });
+    expect(B.ctx.profil.notes_exercices).toEqual(base.ligne.notes_exercices);
+    expect(B.ctx.profilAEnvoyer).toBe(false);
   });
 
   test('chaque envoi ne porte QUE les colonnes de son geste', async () => {

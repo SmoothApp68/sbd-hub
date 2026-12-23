@@ -64,6 +64,7 @@
   function saisie(entrees, jour, aujourdhui) {
     var j = String(jour || '').slice(0, 10);
     if (!P().depuisJour(j)) return { erreur: 'Une date valide.' };
+    if (j < P().MESURES_DEPUIS) return { erreur: P().PHRASE_TROP_ANCIEN };
     if (/^\d{4}-\d{2}-\d{2}/.test(String(aujourdhui || '')) && j > String(aujourdhui).slice(0, 10)) {
       return { erreur: 'Une date passée ou aujourd’hui.' };
     }

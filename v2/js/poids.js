@@ -341,13 +341,18 @@
   // classe DÉFINITIF : on refuse avant, ici, à la précision d'une pesée (le
   // dixième de kilo).
   var POIDS_MIN = 20, POIDS_MAX = 400;
+  // Aucune mesure du corps avant ce jour (pesée tapée, mensuration, import) : une année tapée « 24 » est une faute de frappe.
+  var MESURES_DEPUIS = '1990-01-01';
+  var PHRASE_TROP_ANCIEN = 'Une date à partir de ' + MESURES_DEPUIS.slice(0, 4) + '.';
   // Carnet corporel (17/12/2026) — la masse grasse SAISIE par la personne (d'après sa balance), en pourcentage. Bornes du CHECK de
   // la base (`masse_grasse_pct > 3 AND < 70`). Un fait lu, jamais jugé ni commenté ; absente = `null`.
   var GRAISSE_MIN = 3, GRAISSE_MAX = 70;
   function graisseValide(v) {
     if (v === null || v === undefined || v === '') return null;
     var n = Number(v);
-    return isFinite(n) && n > GRAISSE_MIN && n < GRAISSE_MAX ? arrondi(n, 1) : null;
+    if (!isFinite(n)) return null;
+    n = arrondi(n, 1);   // la valeur ÉCRITE est comparée : 69,96 s'écrit 70, que la base refuse
+    return n > GRAISSE_MIN && n < GRAISSE_MAX ? n : null;
   }
 
   // Le poids d'un nombre déjà lu (`Modele.lireNombre`, côté écran), ou `null`.
@@ -384,6 +389,7 @@
     var m = RE_JOUR.exec(j);
     var d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
     if (!d || d.getUTCDate() !== +m[3] || d.getUTCMonth() !== +m[2] - 1) return { erreur: 'Une date valide.' };
+    if (j < MESURES_DEPUIS) return { erreur: PHRASE_TROP_ANCIEN };
     if (RE_JOUR.test(String(aujourdhui || '')) && j > String(aujourdhui).slice(0, 10)) {
       return { erreur: 'Une date passée ou aujourd’hui.' };
     }
@@ -428,7 +434,7 @@
     POIDS_MIN: POIDS_MIN, POIDS_MAX: POIDS_MAX, GRAISSE_MIN: GRAISSE_MIN, GRAISSE_MAX: GRAISSE_MAX, graisseValide: graisseValide,
     poidsValide: poidsValide,
     peseeAEcrire: peseeAEcrire,
-    peseeDuProfil: peseeDuProfil,
+    peseeDuProfil: peseeDuProfil, MESURES_DEPUIS: MESURES_DEPUIS, PHRASE_TROP_ANCIEN: PHRASE_TROP_ANCIEN,
     fondreEnAttente: fondreEnAttente,
     depuisJour: depuisJour,
     normaliser: normaliser,

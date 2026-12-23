@@ -341,7 +341,7 @@
       // voir `retirer`.
       var connues = cumulerConnues(liste[i].connues, op.connues);
       liste[i] = Object.assign({}, liste[i], {
-        op: op.op, donnees: op.donnees,
+        op: op.op, donnees: enchainer(liste[i], op),
         depend: op.depend === undefined ? (liste[i].depend || null) : op.depend,
         creation: liste[i].creation || !!op.creation,
         version: (liste[i].version || 1) + 1,
@@ -352,6 +352,16 @@
       return liste;
     }
     return liste.concat([entree(cle, op, prochainSeq(liste))]);
+  }
+
+  // 23/12/2026 (GEN-2) — UNE ROUTINE CHANGÉE DEUX FOIS AVANT L'ENVOI. L'intention porte d'où l'on est parti (`etapes`) et ce qu'on veut
+  // (`voulues`), pour ne pas effacer ce qu'un autre appareil a changé. Une seconde intention garde le PREMIER départ, et ce que la première
+  // voulait devient une étape : elle a pu arriver sans que la réponse revienne (`Routines.fusionnerDepuis`). Une intention d'avant n'a pas
+  // d'étapes : celle qui la remplace n'en a pas non plus, elle l'emporte en entier.
+  function enchainer(avant, op) {
+    if (op.table !== ROUTINE_EXOS || op.op !== PLAN || avant.op !== PLAN) return op.donnees;
+    var a = avant.donnees || {}, etapes = a.etapes ? a.etapes.concat([a.voulues]) : null;
+    return Object.assign({}, op.donnees, { etapes: etapes });
   }
 
   function entree(cle, op, seq) {
@@ -428,17 +438,22 @@
   function prochaine(file) {
     var liste = ordonnee(file);
     var retenues = {};
+    // DON-5 (23/12/2026) — LA RETENUE SUIT LE SENS DE LA DÉPENDANCE : les séries ont besoin de leur séance, jamais l'inverse. Des
+    // séries refusées retiennent ce qui les lit (records, observations), pas la ligne de la séance, qui restait « en cours ».
+    var sansSeries = {};
+    var retenir = function (x) { (x.table === SETS ? sansSeries : retenues)[x.id] = true; };
     for (var i = 0; i < liste.length; i++) {
       var e = liste[i];
-      if (e.bloquee) { retenues[e.id] = true; continue; }
+      if (e.bloquee) { retenir(e); continue; }
       // Une observation qui attend sa série ne part pas, et n'arrête rien.
       // 167 — sauf un objectif qui attend un pari sorti de la file sans monter : il est réévalué (`attendSonPari`).
       if (e.attend && !(e.attend === 'pari' && e.table === OBJECTIFS && e.depend && !pariEnFile(file, e))) continue;
       // ⚠️ RETENUE PAR DÉPENDANCE DÉCLARÉE (48c), et elle se propage : une
       // entrée retenue retient à son tour ce qui dépend d'elle, sinon la
       // chaîne se romprait au deuxième maillon.
-      if (retenues[e.id] || (e.depend && retenues[e.depend])) {
-        retenues[e.id] = true;
+      if (retenues[e.id] || (sansSeries[e.id] && e.table !== SESSIONS) ||
+          (e.depend && (retenues[e.depend] || sansSeries[e.depend]))) {
+        retenir(e);
         continue;
       }
       return e;
@@ -715,9 +730,17 @@
   // séance ; TOUT envoi réussi de la séance libère celles qui attendent leur
   // pari — c'est peut-être lui qui vient de monter, ou la dernière entrée de
   // la séance, qui fait d'elle une orpheline à abandonner.
+  function libererSeries(file, seanceId) {
+    return (file || []).map(function (e) {
+      if (e.table !== SETS || e.id !== seanceId || !e.bloquee || String(e.bloquee.code || e.bloquee) !== '23503') return e;
+      return Object.assign({}, e, { bloquee: null });
+    });
+  }
   function apresSucces(file, op) {
     var f = retirer(file, op.cle, op.version || 1);
     if (op.table === SETS) f = libererObservations(f, op.id);
+    // DON-5 — la séance vient de monter : ses séries refusées parce qu'elle manquait repartent, une fois.
+    if (op.table === SESSIONS && op.op !== SUPPRIMER) f = libererSeries(f, op.id);
     var seance = seanceDe(op);
     if (seance) f = libererObservations(f, seance, 'pari');
     return f;

@@ -1,5 +1,7 @@
 # Bilans — v1 (« Ton année », la saison et le mois)
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l BILANS-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Statut** : décisions d'Aurélien du 12 et du 14/10/2026, écrites ici mot pour mot (prompt 95). Maquette figée le
 12/10/2026 : [`maquette-ton-annee-v11.html`](../maquettes/maquette-ton-annee-v11.html) — le contrat visuel. Les données
 qu'elle montre sont celles du compte de référence en 2026 : elles servent d'exemple, pas de fixture.

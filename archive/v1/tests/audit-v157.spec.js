@@ -102,7 +102,7 @@ function buildJ30DB() {
   }
   return {
     user: {
-      name: 'Léa', age: 28, bw: 62, height: 165,
+      name: 'Profil B', age: 28, bw: 62, height: 165,
       gender: 'female', onboarded: true,
       onboardingProfile: 'intermediaire',
       programParams: { freq: 4, goal: 'hypertrophie', level: 'intermediaire' },

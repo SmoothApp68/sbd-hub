@@ -37,7 +37,7 @@ F.echelles.forEach((e) => { INDEX[e.slug] = Object.assign({}, e, { echelle_rang:
 describe('127 — le fichier de cas', () => {
   test('son empreinte est celle du fichier reçu de Claude.ai (corrigé le 21/10, 18 h)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('c2f97da7deb311b3f00f0c2c71508d9815440d6659db67028d3f33bec46a0d10');
+    expect(h).toBe('cbe71dbed693303d77de0519c9006c65b93b8805bc83e282f87cb2e014fd0470');
   });
   test('36 exercices, 36 marches suivantes, 5 seuils, 19 cartes, 7 vues', () => {
     expect(F.echelles).toHaveLength(36);

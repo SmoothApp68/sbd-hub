@@ -443,33 +443,32 @@
     });
   }
 
-  // `select().single()` après l'insertion : on a besoin de l'`id` généré pour
-  // écrire les exercices dans la foulée.
-  async function creerRoutine(champs) {
-    var r = await client().from('routines').insert(champs).select(COLONNES_ROUTINE).single();
+  // ══ UNE ROUTINE S'ÉCRIT EN UNE FOIS (v2_182, 23/12/2026) ═══════════════
+  //
+  // Trois fonctions de la base, chacune une transaction : l'état d'une routine et sa version, l'écriture de la routine entière, l'ordre de la
+  // bibliothèque. Avant, une écriture faisait jusqu'à dix requêtes, et une coupure au milieu laissait des exercices sans série.
+  // Qui les appelle, et comment deux versions se fondent : `Routines.ecrire`.
+  async function appelerRoutines(fonction, args) {
+    var r = await client().rpc(fonction, args);
     if (r.error) throw r.error;
     return r.data;
   }
+  // `{ routine, version }`, ou `null` : cette routine n'existe pas (ou plus).
+  function etatDeRoutine(id) { return appelerRoutines('routine_etat', { p_id: id }); }
+  // `{ etat }`, `{ conflit, etat }` (la base a bougé depuis `version`, rien n'est écrit) ou `{ absente }`.
+  function enregistrerRoutine(id, champs, exercices, version, creer) {
+    return appelerRoutines('routine_enregistrer', { p_id: id, p_champs: champs, p_exercices: exercices, p_version: version, p_creer: creer });
+  }
+  function rangerRoutines(ids) { return appelerRoutines('routines_ranger', { p_ids: ids }); }
 
-  // ⚠️ `modifiee_a` est écrite À LA MAIN. Relevé en base : la colonne a
-  // `DEFAULT now()` mais AUCUN trigger ne la met à jour. Sans cette ligne, elle
-  // dirait la date de création et mentirait à la première modification.
-  async function majRoutine(id, champs) {
-    var avec = Object.assign({}, champs, { modifiee_a: new Date().toISOString() });
-    var r = await client().from('routines').update(avec).eq('id', id).select(COLONNES_ROUTINE).single();
+  // Renommer un dossier : UNE requête, pour toutes les routines qui le portent EN BASE (celles créées ailleurs depuis comprises). Tout passe,
+  // ou rien.
+  async function renommerDossier(ancien, nouveau) {
+    var r = await client().from('routines').update({ dossier: nouveau, modifiee_a: new Date().toISOString() }).eq('dossier', ancien);
     if (r.error) throw r.error;
-    return r.data;
   }
 
-  async function insererExercices(lignes) {
-    if (!lignes || !lignes.length) return [];
-    return ROUTINE_EXO.avec(async function () {
-      var r = await client().from('routine_exercises').insert(lignes.map(ROUTINE_EXO.sans)).select(colonnesRoutineExo());
-      if (r.error) throw r.error;
-      return r.data || [];
-    });
-  }
-
+  // Une réponse du chantier 26 encore en file (une ligne, des champs) : le seul appelant (`executer`, app.js).
   async function majExercice(id, champs) {
     await ROUTINE_EXO.avec(async function () {
       var propres = ROUTINE_EXO.sans(champs);
@@ -479,37 +478,7 @@
     });
   }
 
-  async function supprimerExercices(ids) {
-    if (!ids || !ids.length) return;
-    var r = await client().from('routine_exercises').delete().in('id', ids);
-    if (r.error) throw r.error;
-  }
-
-  // ══ LES SÉRIES PROGRAMMÉES (`v2_042_routine_sets`) ══════════════════
-  //
-  // ⚠️ ON REMPLACE LES LIGNES D'UN EXERCICE, ON NE LES PERMUTE PAS.
-  // `routine_exos_rang_uniq` est NON différable : c'est pour ça que
-  // `planEcritures` danse. `routine_sets_rang_unique` est DIFFÉRABLE, et rien
-  // ne référence l'identifiant d'une série programmée — une séance en copie la
-  // structure, jamais les identifiants. Supprimer puis réinsérer est donc
-  // exact, idempotent, et ne demande aucun plan.
-  //
-  // `user_id` est OBLIGATOIRE sur `routine_sets`, contrairement à
-  // `routine_exercises` dont la propriété s'hérite par un EXISTS. Sans lui, le
-  // WITH CHECK de la policy refuse la ligne.
-  async function remplacerSeriesRoutine(routineExerciceId, lignes) {
-    var r = await client().from('routine_sets').delete().eq('routine_exercise_id', routineExerciceId);
-    if (r.error) throw r.error;
-    if (!lignes || !lignes.length) return [];
-    var i = await client().from('routine_sets').insert(lignes).select(COLONNES_ROUTINE_SET);
-    if (i.error) throw i.error;
-    return i.data || [];
-  }
-
-  // Supprimer une routine entière. Deux appelants : défaire une création dont
-  // les exercices ont échoué — sans ça, un réseau qui lâche au mauvais moment
-  // laisserait une routine vide et un nom pris pour rien — et le geste
-  // « Supprimer » de l'éditeur (§7 duodecies.1), qui remplace l'archivage.
+  // Supprimer une routine entière : le geste « Supprimer » de l'éditeur (§7 duodecies.1), qui remplace l'archivage.
   //
   // ⚠️ CE QUI PART, ET CE QUI RESTE — relevé sur les contraintes, pas supposé :
   //   `routine_exercises_routine_id_fkey`  ON DELETE CASCADE  → les exercices
@@ -979,6 +948,33 @@
     if (r.error) throw r.error;
   }
 
+  // ══ 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (migration v2_174) ══════════════════════════════════════════════
+  // Aucune table lue ni écrite directement, sauf la lecture de MES appareils (RLS propriétaire) : tout passe par les fonctions de la base,
+  // qui valident (hôte du service d'envoi, fuseau, type) et reprennent un appareil d'un autre compte (`push_abonnement_poser`).
+  //   · `lireReglagesNotifs` : { types: [{ type, libelle, actif }], calmes_de, calmes_a, montrer_debut } (libellés et défauts : `notifs_types`) ;
+  //   · `poserReglagesNotifs(patch)` : { types: { reaction: false }, calmes_de: '22:00', calmes_a: '08:00', montrer_debut: true } ;
+  //   · `appareilPushConnu(endpoint)` ; `poserAppareilPush({ endpoint, p256dh, auth, fuseau })` ; `quitterAppareilPush(endpoint)`.
+  async function lireReglagesNotifs() {
+    return rpc('notifs_reglages_lire');
+  }
+  async function poserReglagesNotifs(patch) {
+    var r = await client().rpc('notifs_reglages_poser', { p_patch: patch });
+    if (r.error) throw r.error;
+  }
+  async function appareilPushConnu(endpoint) {
+    var r = await client().from('push_abonnements').select('id').eq('endpoint', endpoint).limit(1);
+    if (r.error) throw r.error;
+    return (r.data || []).length > 0;
+  }
+  async function poserAppareilPush(a) {
+    var r = await client().rpc('push_abonnement_poser', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth, p_fuseau: a.fuseau });
+    if (r.error) throw r.error;
+  }
+  async function quitterAppareilPush(endpoint) {
+    var r = await client().rpc('push_abonnement_quitter', { p_endpoint: endpoint });
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1084,10 +1080,14 @@
   // Tout ce que la personne a dans la base, lu avec SA session, page par page (`paginerParCle`, clé `id`). Aucun filtre
   // `user_id` : le RLS cloisonne (relu le 01/11). Seule exception, `exercises` : le catalogue est lisible de tous, on ne
   // garde que les exercices créés par la personne (`proprietaire`). Aucune écriture. Les noms de table sont littéraux
-  // (la garde d'architecture). `surEtape(nom, n)` : appelé après chaque table, pour dire où l'on en est.
+  // (la garde d'architecture). `surEtape(n)` : appelé après chaque table, avec le nombre de lignes lues jusque-là.
+  // 23/12/2026 (APP4-7) — tout le reste (mensurations, objectifs, choix de semaine, social, messages…) vient d'UNE fonction de la
+  // base, `mes_autres_donnees` : certaines tables ne sont pas lisibles par l'app, et la liste oubliait les nouvelles. Une table
+  // nouvelle se classe dans `tests/unit/v2-export.test.js`, qui échoue sinon.
   async function exporterTout(userId, surEtape) {
     var tables = {};
-    function pose(nom, lignes) { tables[nom] = lignes; if (surEtape) surEtape(nom, lignes.length); }
+    var lues = 0;
+    function pose(nom, lignes) { tables[nom] = lignes; lues += lignes.length; if (surEtape) surEtape(lues); }
     function parId(construire) { return paginerParCle(trancheur(construire, 'id'), 'id'); }
     var p = await client().from('profiles').select('*').eq('id', userId).maybeSingle();
     if (p.error) throw p.error;
@@ -1107,6 +1107,8 @@
     pose('exercises', await paginerParCle(trancheur(function () {
       return client().from('exercises').select('*').eq('proprietaire', userId);
     }, 'slug'), 'slug'));
+    var autres = (await rpc('mes_autres_donnees')) || {};
+    Object.keys(autres).forEach(function (nom) { pose(nom, autres[nom] || []); });
     return tables;
   }
 
@@ -1191,7 +1193,9 @@
     'reglages_exercices, ' +
     // 23/12/2026 — ce qu'un inconnu voit dans Découvrir (text NULL, v2_167). FACULTATIVE : absente, le profil se lit sans elle.
     'apercu_inconnus, ' +
-    'isolations_en_plus';
+    'isolations_en_plus, ' +
+    // 23/12/2026 — le choix des supersets et les paires séparées (jsonb NULL, v2_173). FACULTATIVE : absente, le profil se lit sans elle.
+    'supersets';
 
   // ⚠️ 104 — UNE COLONNE FACULTATIVE NE CASSE JAMAIS LE PROFIL (le défaut de #418). Nommer une colonne que la base
   // n'a pas encore (migration pas lancée) fait échouer la lecture ENTIÈRE (`42703`, « column … does not exist ») et
@@ -1199,7 +1203,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1272,8 +1276,9 @@
   // ce qui part — pas ce fichier. On ne réécrit pas une suppression en
   // plusieurs DELETE côté client : c'est exactement ainsi qu'on en oublie un.
   async function supprimerCompte(id) {
-    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Un échec (réseau compris) arrête tout, le compte
-    // reste entier et la personne recommence.
+    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Dans l'autre ordre,
+    // une coupure laisserait des photos que plus personne ne peut effacer. Un échec arrête tout : le compte et les séances
+    // restent, seules des photos ont pu partir, et la personne recommence.
     await retirerFichiersDuCompte(id);
     var r = await client().rpc('delete_user_complete_data', { target_user_id: id });
     if (r.error) throw r.error;
@@ -1325,6 +1330,12 @@
   // Signaler UN commentaire (v2_169) : le serveur retrouve l'auteur et copie le texte ; je n'envoie que l'identifiant. Même plafond du jour.
   async function socialSignalerCommentaire(id, motif, mot) {
     var r = await client().rpc('social_signaler_commentaire', { p_commentaire: id, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
+  // Signaler UNE photo ou UNE vidéo (v2_177) : le serveur retrouve l'auteur et le fichier ; le média ne me sera plus montré.
+  async function socialSignalerMedia(id, motif, mot) {
+    var r = await client().rpc('social_signaler_media', { p_media: id, p_motif: motif, p_mot: mot || null });
     if (r.error) throw r.error;
     return true;
   }
@@ -1380,7 +1391,8 @@
     if (r.error) throw r.error;
     return true;
   }
-  // ── Photos de séance (bucket privé « seances », dossier = id de l'auteur) ──────────────────────────────────────────────
+  // ── Photos et vidéo de séance (bucket privé « seances », dossier = id de l'auteur ; une ligne de `seance_photos` par fichier) ──
+  // La vidéo arrive déjà réduite (`THVideo.preparer`) ; ici elle suit le même chemin qu'une photo.
   // Réduite SUR L'APPAREIL : 1280 px au plus, WebP (JPEG à défaut), sans aucune métadonnée (le canvas redessine : EXIF, GPS et date
   // disparaissent). Supabase gratuit = 1 Go : ~200 Ko par photo.
   async function reduirePhoto(fichier, maxPx) {
@@ -1409,22 +1421,28 @@
   // Le stockage refuse un nom déjà pris (409). Le nom venant de l'identifiant du média, ce fichier est le bon : un essai d'avant l'a
   // envoyé, il ne manque que sa ligne. (Écraser, `upsert`, est refusé : aucune règle ne permet de modifier un fichier.)
   function fichierDejaEnvoye(erreur) { return String(erreur.statusCode || erreur.status) === '409'; }
+  async function mediaEnLigne(chemin) {
+    var r = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
+    if (r.error) throw r.error;
+    return !!(r.data && r.data.length);
+  }
   async function envoyerPhotosSeance(sessionId, moi, photos) {
     var faites = 0;
     for (var i = 0; i < photos.length; i++) {
       var p = photos[i];
-      var ext = p.blob.type === 'image/webp' ? 'webp' : 'jpg';
+      var ext = { 'image/webp': 'webp', 'video/mp4': 'mp4' }[p.blob.type] || 'jpg';
       // Le nom vient de l'identifiant du média (`p.id`) : un renvoi après une coupure retombe sur le MÊME fichier et la MÊME ligne.
       var chemin = moi + '/' + sessionId + '/' + (p.id || (i + '-' + Date.now())) + '.' + ext;
       var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type });
       if (up.error && !fichierDejaEnvoye(up.error)) throw up.error;
-      var deja = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
-      if (deja.error) throw deja.error;
-      if (!deja.data || !deja.data.length) {
-        var ins = await client().from('seance_photos')
-          .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie });
-        if (ins.error) {
-          await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
+      if (!(await mediaEnLigne(chemin))) {
+        var ligne = { session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie };
+        if (p.genre === 'video') { ligne.genre = 'video'; ligne.duree_s = p.duree_s; }   // une photo est le défaut de la base
+        var ins = await client().from('seance_photos').insert(ligne);
+        // Une erreur ne dit pas que la ligne manque (la réponse a pu se perdre) : on relit. Absente = le fichier ne reste pas sans
+        // ligne ; illisible = on ne touche à rien, le prochain essai reprendra.
+        if (ins.error && !(await mediaEnLigne(chemin))) {
+          await client().storage.from('seances').remove([chemin]);
           throw ins.error;
         }
       }
@@ -1433,6 +1451,14 @@
     }
     return faites;
   }
+  // Mes vidéos en ligne, la plus ancienne d'abord : pour savoir s'il reste de la place, et choisir laquelle retirer.
+  async function mesVideos(moi) {
+    var r = await client().from('seance_photos').select('chemin, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi).eq('genre', 'video').order('cree_le');
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  // La base refuse la 21e vidéo (`media_controle`, v2_177).
+  function plafondDeVideos(erreur) { return !!erreur && String(erreur.message || '').indexOf('video_plafond') >= 0; }
   // Retirer un fichier de séance : le fichier d'abord, la ligne ensuite. Une erreur remonte (rien n'est dit « supprimé » à moitié) ;
   // retirer un fichier déjà absent ne fait pas d'erreur, donc la personne peut recommencer.
   async function retirerPhotoSeance(chemin) {
@@ -1663,7 +1689,9 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
-    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,
@@ -1690,13 +1718,12 @@
     ajouterRecords: ajouterRecords,
     observerPrediction: observerPrediction,
     mesRoutines: mesRoutines,
-    creerRoutine: creerRoutine,
-    majRoutine: majRoutine,
+    etatDeRoutine: etatDeRoutine,
+    enregistrerRoutine: enregistrerRoutine,
+    rangerRoutines: rangerRoutines,
+    renommerDossier: renommerDossier,
     supprimerRoutine: supprimerRoutine,
-    insererExercices: insererExercices,
     majExercice: majExercice,
-    supprimerExercices: supprimerExercices,
-    remplacerSeriesRoutine: remplacerSeriesRoutine,
     enregistrerSeance: enregistrerSeance,
     supprimerSeance: supprimerSeance,
     remplacerSeries: remplacerSeries,
@@ -1711,10 +1738,10 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
-    envoyerPhotosSeance: envoyerPhotosSeance, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
+    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

@@ -158,6 +158,7 @@
   //   effortAuFilDuBloc  vrai pour Muscle et Les deux : la carte « Monter l'effort au fil du bloc » peut leur être proposée (18/12/2026, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc ») ; jamais Force, Forme, Calisthénie, sans objectif
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
+  //   supersetsAuProgramme  vrai pour Force, Muscle et Les deux : la question « Enchaîner des exercices ? » à la création du programme (23/12/2026 ; `profiles.supersets`, `Generateur.associer`) ; jamais le débutant (`Profil.supersetsPourConstruire`)
   //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis une PISTE à tester (20/12/2026, décision d'Aurélien ; table `PISTES_DE_BLOCAGE`, `pisteDeBlocage`) ; jamais pour le débutant, Forme, Calisthénie
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
@@ -198,12 +199,13 @@
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false };
+  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
+      supersetsAuProgramme: true,
       reco: { seances: SEANCES_CONSEILLEES.force },
       reculs: 'conseille',
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
@@ -217,6 +219,7 @@
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
+      supersetsAuProgramme: true,
       isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.muscle },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
@@ -230,6 +233,7 @@
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
+      supersetsAuProgramme: true,
       isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.les_deux },
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
@@ -677,6 +681,11 @@
   // claviers produisent), la virgule d\u00e9cimale, les espaces (fine ins\u00e9cable
   // des milliers, ins\u00e9cable, ordinaire). Rien d'autre n'est devin\u00e9 : ce qui
   // ne fait pas un nombre rend `null`, et une cha\u00eene vide n'est pas z\u00e9ro.
+  // Couper un texte à `max` signes sans couper un emoji en deux : la moitié restante n'est pas du texte valable, la base la refuse (22P02,
+  // définitif dans la file) et toute la ligne avec elle, séance comprise.
+  function couperTexte(t, max) {
+    return t.length > max ? t.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : t;
+  }
   function lireNombre(v) {
     if (v === null || v === undefined) return null;
     if (typeof v === 'number') return isFinite(v) ? v : null;
@@ -752,21 +761,18 @@
   }
 
   // « 2 oct. 2026 », « 1er nov. 2026 » (jamais « 01 nov. » : MOTEUR §9.51 quater).
+  // DAT-2 (23/12/2026) — les deux formats lisent leur date par `jourLocal` : un jour nu « AAAA-MM-JJ » est CE jour, partout dans le monde.
   function dateCourte(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return jourDit(d, { annee: true });
+    var d = jourLocal(iso);
+    return d === null ? '' : jourDit(d, { annee: true });
   }
 
   // « Jeudi 11 septembre » ; l'année seulement si ce n'est pas l'année courante.
+  // (« Mardi 1er septembre » : le quantième de `jourDit`, jamais « 1 septembre »).
   function dateLongue(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    var opts = { weekday: 'long', day: 'numeric', month: 'long' };
-    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-    var t = d.toLocaleDateString('fr-FR', opts);
+    var d = jourLocal(iso);
+    if (d === null) return '';
+    var t = jourDit(d, { nom: true, mois: 'long', annee: new Date().getFullYear() });
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
@@ -1054,13 +1060,14 @@
     if (!t) return null;
     return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
-  // Les TROIS grandes barres du niveau d'entraînement (le militaire n'en est pas) : la clé courte que lisent `faits.faitsDuNiveau` et le plateau
-  // du profil, et la barre qu'elle désigne. UNE table (20/12/2026) : le profil ne recopie plus ni les clés ni les noms.
-  var BARRES_DU_NIVEAU = Object.freeze({ squat: BARRES[0], couche: BARRES[1], souleve: BARRES[2] });
   var JOURS_NOMMES = 6;
 
+  // Une date lue en heure LOCALE. DAT-2 (23/12/2026) — `new Date('AAAA-MM-JJ')` lit minuit UTC, donc la veille aux Antilles, en Guyane, au
+  // Québec ou à Tahiti : un jour nu (naissance, pesée, fin d'une semaine) se lit par ses trois nombres.
   function jourLocal(iso) {
     if (iso === null || iso === undefined || iso === '') return null;
+    var nu = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+    if (nu) return new Date(Number(nu[1]), Number(nu[2]) - 1, Number(nu[3]));
     var d = new Date(iso);
     return isNaN(d.getTime()) ? null : d;
   }
@@ -1369,6 +1376,13 @@
     etages:     { min: 1, max: 2000 },         // les étages tels que la machine les affiche
     pente_pct:  { min: 0, max: 40 }            // 268 (B) : la pente moyenne du tapis, en % — 0 accepté (à plat), 40 % au plus
   };
+  // Ce que la BASE accepte (`sets_duree_borne`, `sets_distance_borne`) : plus large que la saisie. Une séance lue ailleurs
+  // (import) garde ses vraies valeurs — une randonnée de 12 h — ; seul ce que la base refuserait n'est pas écrit.
+  var FILET_DE_LA_BASE = { duree_s: { min: 1, max: 86399 }, distance_m: { min: 1, max: 1000000 } };
+  function refuseeParLaBase(cle, v) {
+    var b = Object.prototype.hasOwnProperty.call(FILET_DE_LA_BASE, cle) ? FILET_DE_LA_BASE[cle] : null;
+    return !!b && typeof v === 'number' && !(v >= b.min && v <= b.max);
+  }
   // La valeur bornée d'une colonne : la valeur, ou `null` (hors borne, ou pas un nombre).
   // Une colonne sans borne passe telle quelle.
   function borneDeColonne(cle, v) {
@@ -1520,29 +1534,46 @@
     return c === 'assistance' ? 'aide' : (c === 'ajoutee' ? 'lest' : null);
   }
 
+  // L'EXERCICE À L'ÉLASTIQUE, qu'il résiste (`charge` : `elastique`) ou qu'il aide (`equipement`) : sa tension n'a pas de kilos fiables.
+  function estALElastique(exo) { return !!exo && (exo.charge === 'elastique' || exo.equipement === 'elastique'); }
+
+  // LE CORPS ENTRE DANS LA CHARGE de cet exercice : sa fiche en dit la part (`coef_pdc`).
+  function corpsCompte(fiche) { return Number(fiche && fiche.coef_pdc) > 0; }
+
   // ══ LA CHARGE EFFECTIVE (12/12/2026, règle d'Aurélien : une seule formule du tonnage au poids du corps) ═══════════════
   // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
   // Tractions et dips à la barre 1,00 ; pompes ≈ 0,64 (convention : la part du poids du corps portée) ; `coef_pdc` vide ou 0 =
   // l'exercice se charge de l'extérieur (barre, machine) : la charge saisie, comme avant. Une aide (machine assistée) n'est
-  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. Sans poids du corps connu
+  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. 23/12/2026 — l'aide est rangée en
+  // NÉGATIF (`rangerAide`) : c'est sa valeur absolue qui se retranche (avant, un −30 valait 0 et la série comptait tout le corps).
+  // Un élastique, qu'il résiste ou qu'il aide, n'a pas de kilos fiables (`estALElastique`) : pas comptée. Sans poids du corps connu
   // (aucune pesée d'au plus `PDC_JOURS` (14) jours), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran
   // le DIT (jamais un « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
   // Un coefficient est une CONVENTION, pas une mesure : il se lit dans le catalogue (`exercises.coef_pdc`), jamais recopié ici.
   var PDC_JOURS = 14;
   function chargeEffective(serie, fiche, poidsKg) {
-    var ch = Number(serie && serie.charge_kg);
-    ch = isFinite(ch) && ch > 0 ? ch : 0;
-    var coef = Number(fiche && fiche.coef_pdc);
+    var saisie = Number(serie && serie.charge_kg);
+    saisie = isFinite(saisie) ? saisie : 0;
+    var ch = saisie > 0 ? saisie : 0;
     var nature = natureDeCharge(fiche);
-    if (!(coef > 0)) {
+    if (!corpsCompte(fiche)) {
       if (nature === 'aide') return { kg: null, raison: 'aide' };
       return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
     }
-    if (fiche.charge === 'elastique') return { kg: null, raison: 'elastique' };
+    if (estALElastique(fiche)) return { kg: null, raison: 'elastique' };
+    // Une aide VIDE n'est pas une aide de 0 kg : on ne sait pas combien la machine a porté, la série n'est pas comptée.
+    if (nature === 'aide' && (!serie || serie.charge_kg === null || serie.charge_kg === undefined || serie.charge_kg === '')) return { kg: null, raison: 'aide' };
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
-    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? ch : 0);
+    var kg = Number(fiche.coef_pdc) * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
     return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
+  }
+
+  // LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (23/12/2026) : la charge effective d'une série sans lest, donc la même formule. `0` : la
+  // charge notée est toute la charge ; `null` : un lest dont on ne sait rien du corps (pas de pesée récente, ou pas de `coef_pdc`). Lue par les options
+  // de la consigne (`optionsDeConsigne`), jamais recalculée par le moteur.
+  function corpsPorte(fiche, poidsKg) {
+    return natureDeCharge(fiche) === 'lest' ? chargeEffective({ charge_kg: 0 }, fiche, poidsKg).kg : 0;
   }
 
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
@@ -3941,7 +3972,9 @@
       //     1 ou 2 reps de plus : BRONZE, 3 ou plus : ARGENT (`GAIN_ARGENT`). Rien sinon : une ligne DÉDUITE du tableau ne donne rien.
       //   · au poids du corps (charge vide) : le plus de reps (or), comme avant.
       var memeCharge = faites.filter(function (f) { return Math.abs(f.charge - c) <= EPS_RECORD; });
-      if (c === 0) {
+      //   · MOD-4 (23/12/2026) : 0 kg n'est « le corps » que si l'exercice s'y fait, ou s'il a déjà été fait à 0 ; la première fois sans
+      //     aide sur une machine à assistance est un poids jamais soulevé, comme les autres (−15 kg puis 0 : ARGENT).
+      if (c === 0 && (corps || memeCharge.length)) {
         var memeCorps = plusGrand(memeCharge.map(function (f) { return { v: f.reps, date: f.date }; }));
         if (memeCorps && r > memeCorps.v) out.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: memeCorps.v, ancien_le: memeCorps.date });
       } else if (!memeCharge.length) {
@@ -4110,45 +4143,85 @@
     return t === null || t < instantRecord(DATE_BASCULE_DU_JEU);   // sans date : le passé (on ne rattrape rien)
   }
 
+  // LA GAGNANTE, UN ORDRE TOTAL (MOD-3, 23/12/2026) : entre deux séries médaillées du même exercice et de la même séance, le niveau, puis
+  // la charge, puis les reps, puis — sans charge ni reps à comparer (course, rameur, gainage) — la sorte de record (`SORTES_SANS_CHARGE`) et sa
+  // valeur (l'allure : plus bas = mieux), enfin la première faite. L'ordre ne dépend que des deux séries elles-mêmes : quel que soit leur
+  // nombre, une seule gagne et il y en a toujours une. (Avant, deux exploits de sortes différentes ne se comparaient pas : trois séries
+  // pouvaient se battre en rond et aucune ne portait la médaille.) `x` : `{ records, charge, reps, rang }`. Lu par la séance
+  // (`recordsBattusAvecNiveau`) ET par le journal (`medaillesDuJournal`).
+  var SORTES_SANS_CHARGE = ['marche', 'distance_m', 'allure', 'duree_s', 'denivele_m', 'etages'];
+  function cleDeMedaille(x) {
+    var sorte = SORTES_SANS_CHARGE.length, valeur = 0;
+    (x.records || []).forEach(function (r) {
+      var k = SORTES_SANS_CHARGE.indexOf(r.type);
+      if (k < 0 || k >= sorte) return;
+      sorte = k;
+      valeur = r.type === 'allure' ? Number(r.valeur) : -Number(r.valeur);
+    });
+    return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(x.records)), -(x.charge === null ? 0 : x.charge), -(x.reps === null ? 0 : x.reps),
+            sorte, valeur, x.rang];
+  }
+  // `a` porte-t-elle la médaille plutôt que `b` ? Deux clés rendues par `cleDeMedaille`.
+  function passeAvant(a, b) {
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return false;
+  }
+
   // Rend `{ records }` : les records battus par la série, chacun portant son `niveau`. UNE médaille par exercice et par séance :
-  // une série dont une AUTRE série du même exercice, dans la même séance, a une médaille plus haute (ou, à niveau égal, une charge
-  // plus lourde, puis plus de reps, puis plus tôt) n'en porte aucune. Sur TOUT l'historique (12/12/2026) : aucune date.
+  // une série dont une AUTRE série du même exercice, dans la même séance, passe avant (`cleDeMedaille`) n'en porte aucune.
+  // Sur TOUT l'historique (12/12/2026) : aucune date.
   function recordsBattusAvecNiveau(historique, seance, indice, options) {
     var res = recordsBattus(historique, seance, indice, options);
-    var niveau = niveauDesRecords(res.records);
-    var se = seance || {};
-    if (niveau !== null) {
-      var slug = se.series[indice].exercise_slug;
-      var cle = function (liste, k) {
-        var x = se.series[k], c = valeurNumerique(x, 'charge_kg'), r = valeurNumerique(x, 'reps');
-        // Sans charge ni reps (course, rameur, gainage) l'égalité se joue sur la durée, puis la distance (plus = mieux), puis l'allure
-        // (plus bas = mieux, lue sur le record `allure` de la série) : le meilleur intervalle porte la médaille, pas le premier fait.
-        var d = valeurNumerique(x, 'duree_s'), m = valeurNumerique(x, 'distance_m');
-        var al = null;
-        liste.forEach(function (rec) { if (rec.type === 'allure' && (al === null || rec.valeur < al)) al = rec.valeur; });
-        return [NIVEAUX_DES_MEDAILLES.indexOf(niveauDesRecords(liste)), -(c === null ? 0 : c), -(r === null ? 0 : r),
-                -(d === null ? 0 : d), -(m === null ? 0 : m), al === null ? Infinity : al, k];
-      };
-      var sortes = function (liste) { return liste.map(function (x) { return x.type; }); };
-      // La durée, la distance et l'allure ne départagent que deux séries qui battent au moins UNE même sorte de record (deux durées, deux allures) :
-      // une allure et une durée sont deux exploits différents, la première série du jour garde alors la médaille comme avant.
-      var seul = function (a, comparables) { return comparables ? a : a.slice(0, 3).concat(a.slice(6)); };
-      var moi = cle(res.records, indice), perdu = false;
-      se.series.forEach(function (x, k) {
-        if (perdu || k === indice || !x || x.exercise_slug !== slug) return;
-        var autre = recordsBattus(historique, seance, k, options).records;
-        if (!autre.length) return;
-        var propres = sortes(res.records), comparables = sortes(autre).some(function (t) { return propres.indexOf(t) >= 0; });
-        var a = seul(cle(autre, k), comparables), m = seul(moi, comparables);
-        for (var i = 0; i < a.length; i++) {
-          if (a[i] < m[i]) { perdu = true; return; }
-          if (a[i] > m[i]) return;
-        }
-      });
-      if (perdu) return { records: [] };
-    }
+    if (!res.records.length) return res;
+    var niveau = niveauDesRecords(res.records), series = seance.series, slug = series[indice].exercise_slug;
+    var cle = function (records, k) {
+      return cleDeMedaille({ records: records, charge: valeurNumerique(series[k], 'charge_kg'), reps: valeurNumerique(series[k], 'reps'), rang: k });
+    };
+    var moi = cle(res.records, indice);
+    var perdu = series.some(function (x, k) {
+      if (k === indice || !x || x.exercise_slug !== slug) return false;
+      var autre = recordsBattus(historique, seance, k, options).records;
+      return autre.length > 0 && passeAvant(cle(autre, k), moi);
+    });
+    if (perdu) return { records: [] };
     res.records.forEach(function (x) { x.niveau = niveau; });
     return res;
+  }
+
+  // ⚠️ LES MÉDAILLES DU JOURNAL, UNE LECTURE (FAI-2, 23/12/2026) : `lignes` (déjà filtrées par l'appelant) → une entrée par médaille,
+  // `{ id, slug, battu_le, lignes, niveau }`, dans l'ordre du journal. Depuis la bascule, UNE par exercice et par séance, la gagnante
+  // (`cleDeMedaille`) : corriger une séance laisse au journal les lignes de la série qui ne gagne plus — elles sont immuables, elles ne se
+  // lisent plus. Avant la bascule, une par série : l'acquis du jeu ne baisse pas. La séance est `session_id`, sinon son début
+  // (`battu_le` : le journal d'une autre personne arrive sans elle). Lu par le jeu, `recordsDuJournal` et le fil (`medaillesDuSocial`).
+  function medaillesDuJournal(lignes) {
+    var parSerie = {}, ordre = [];
+    (lignes || []).forEach(function (l) {
+      if (!l || !l.set_id) return;
+      if (!parSerie[l.set_id]) {
+        parSerie[l.set_id] = { id: l.set_id, slug: l.exercise_slug, seance: l.session_id || l.battu_le, battu_le: l.battu_le || null, lignes: [] };
+        ordre.push(parSerie[l.set_id]);
+      }
+      parSerie[l.set_id].lignes.push(l);
+    });
+    var gagnantes = {};
+    ordre.forEach(function (m, rang) {
+      m.niveau = niveauDesRecords(m.lignes);
+      if (avantLaBasculeDuJeu(m.battu_le)) { m.gagne = true; return; }
+      var de = function (type) { return m.lignes.filter(function (l) { return l.type === type; })[0] || null; };
+      var nombre = function (l, champ) { return l ? valeurNumerique(l, champ) : null; };
+      var car = de('charge_a_reps'), rac = de('reps_a_charge'), max = de('charge_max');
+      m.cle = cleDeMedaille({ records: m.lignes, rang: rang,
+        charge: car ? nombre(car, 'valeur') : rac ? nombre(rac, 'charge') : max ? nombre(max, 'valeur') : nombre(m.lignes[0], 'charge'),
+        reps: car ? nombre(car, 'reps') : nombre(rac, 'valeur') });
+      var ou = m.seance + '|' + m.slug;
+      if (gagnantes[ou] && !passeAvant(m.cle, gagnantes[ou].cle)) return;
+      if (gagnantes[ou]) gagnantes[ou].gagne = false;
+      gagnantes[ou] = m;
+      m.gagne = true;
+    });
+    return ordre.filter(function (m) { return m.gagne; }).map(function (m) {
+      return { id: m.id, slug: m.slug, battu_le: m.battu_le, lignes: m.lignes, niveau: m.niveau };
+    });
   }
 
   // Les options d'un exercice pour ses records : son matériel (la fenêtre des
@@ -4471,8 +4544,8 @@
     AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
-    natureDeCharge: natureDeCharge,
-    chargeEffective: chargeEffective,
+    natureDeCharge: natureDeCharge, estALElastique: estALElastique,
+    chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     PDC_JOURS: PDC_JOURS,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,
@@ -4486,7 +4559,7 @@
     MAX_DUREE_S: MAX_DUREE_S,
     MAX_DISTANCE_M: MAX_DISTANCE_M,
     BORNES_DES_COLONNES: BORNES_DES_COLONNES,
-    borneDeColonne: borneDeColonne,
+    borneDeColonne: borneDeColonne, refuseeParLaBase: refuseeParLaBase,
     maxDeSaisie: maxDeSaisie,
     poserChiffreDuree: poserChiffreDuree,
     retirerChiffreDuree: retirerChiffreDuree,
@@ -4547,6 +4620,7 @@
     grilleElastique: grilleElastique,
     avecNoms: avecNoms,
     nomDeLaCharge: nomDeLaCharge,
+    couperTexte: couperTexte,
     lireNombre: lireNombre,
     // §9.17 — l'aide : tapée en positif, rangée en négatif, lue sans signe.
     rangerAide: rangerAide,
@@ -4570,7 +4644,7 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, BARRES_DU_NIVEAU: BARRES_DU_NIVEAU, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
+    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,
@@ -4663,6 +4737,7 @@
     auMoinsDe: auMoinsDe,
     recordsBattus: recordsBattusAvecNiveau,
     niveauDesRecords: niveauDesRecords,
+    medaillesDuJournal: medaillesDuJournal,
     NIVEAUX_DES_MEDAILLES: NIVEAUX_DES_MEDAILLES,
     DATE_BASCULE_DU_JEU: DATE_BASCULE_DU_JEU,
     avantLaBasculeDuJeu: avantLaBasculeDuJeu,

@@ -1,5 +1,7 @@
 # ÉCRAN DE SAISIE — V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-SAISIE-V1.md v2-atelier/specs/deltas/*.md`.
+
 Spec de l'écran de séance de TrainHub v2. Consigne les décisions des sessions
 des 7 et 8 septembre 2026. En cas de contradiction, `CADRAGE-V2.md` prime.
 
@@ -730,7 +732,7 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
   Après l'écriture, on reste dans le chat (« C’est noté dans ton Profil. »).
 - **Interdit.** L'IA n'écrit rien, ne calcule rien, ne choisit jamais hors liste, ne lit jamais la santé ni l'alimentation, ne change jamais la phase.
   Rien n'est gardé en base dans ce mode (ni phrase, ni intention ; le compte des `hors_liste` est noté pour plus tard). La conversation vit en mémoire
-  et part avec le compte (`oublierLaMemoireDuCompte`). Sans réseau : le champ est éteint, « Demande le réseau ». Quota : « Tu as posé tes 20 questions du jour. »
+  et part avec le compte (`oublierLaMemoireDuCompte`). Sans réseau : le champ est éteint, « Demande le réseau ». Quota : le même compteur et le même texte que « Demander au coach » (delta du 23/12/2026, les défauts de la relecture).
 - **L'accord**, la première fois : « Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, sans ton nom ni ton compte. Rien n’est gardé.
   Je ne lis jamais ce qui touche à ta santé. » ; « J’ai compris, continuer » écrit `coach_parler_accord_a` par `poserProfil` (colonne FACULTATIVE tant que la
   migration n'est pas passée) ; « Pas maintenant » ne fait rien.
@@ -3022,6 +3024,14 @@ Hevy fait descendre l'écran sur l'exercice suivant du superset après chaque va
 
 ---
 
+## Delta du 23/12/2026 — une routine ne se perd pas en route (relecture complète, PR 2)
+
+- **Tout ou rien** (GEN-1, DON-7) : un enregistrement coupé ne laisse jamais un exercice sans ses séries. L'éditeur, le report de fin de séance, les cartes du coach, « Annuler » et la file d'attente passent par UNE fonction, `Routines.ecrire`.
+- **Deux appareils** (GEN-2, APP3-2) : ce qui a changé ailleurs depuis l'ouverture est fondu avec le geste, exercice par exercice puis champ par champ (`Routines.fusionner`). Le même champ changé des deux côtés : le dernier geste l'emporte. Un exercice retiré ailleurs ne revient que si ce geste-ci l'a changé.
+- **Une création rejouée ne fait pas deux routines** (GEN-3) : l'identifiant est donné par l'app avant le premier essai et gardé d'un essai à l'autre, pour l'éditeur, une routine posée dans un dossier et un programme entier.
+- **« Annuler »** (APP1-4) ne remet l'ancienne version que si la routine est encore celle que le geste a laissée : `Routines.signatureDesExercices` compare tout ce qui s'écrit (reps, charge, repos, note, zone, superset). Sinon l'app le dit et ne touche à rien.
+- **La file d'attente** garde le point de départ du premier geste : plusieurs gestes hors ligne sur la même routine partent en une écriture.
+
 ## 7 duodecies. Bibliothèque de routines — suppression, menu, dossiers
 
 Arrêté le 13/09/2026. **Livré au chantier 41 (16/09/2026), sauf .3.**
@@ -4121,6 +4131,27 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
 - **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.
 
+**Delta du 23/12/2026 — « Parler au coach » : le poids, le corps et l'image de soi ne partent jamais (décision du chef de projet, sur le constat d'Aurélien).**
+
+Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. Limite connue : un nombre seul (« 95 kilos ») ne se distingue pas d'une charge ; « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
+
+### Delta du 23/12/2026 — « Parler au coach » : les défauts de la relecture
+
+Aucune décision du coach ne change, aucun invariant.
+
+- **La réponse ne ramène plus l'écran du chat** (APP3-3) : elle rejoint toujours le fil, l'écran ne se dessine que si le chat est encore affiché.
+- **Ce qui part** (IA-2) : la phrase épurée et, des exercices faits, SEULEMENT ceux qu'elle cite (`exercicesCites` : la recherche du catalogue, noms alternatifs communs
+  compris ; un mot de matériel ne cite rien). L'historique entier ne part plus. L'accord devient : « Tes phrases partent chez un service d’IA (Anthropic) pour être comprises,
+  avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans Trainbase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé. »
+  La page Confidentialité nomme les deux fonctions, ce qui part et la durée.
+- **Le réseau** (REN1-8, IA-6) : le champ s'éteint et se rallume avec le réseau ; sans réseau, la phrase reste dans le champ. Un réseau qui se tait est abandonné après 30 s
+  (`Assistant.DELAI_MS`, plus que les 20 s du modèle), pour « Demander » comme pour « Parler ».
+- **Un compteur, un plafond, un texte** (IA-7) : la base n'a qu'un compteur par jour ; `MAX_PAR_JOUR` = 20 pour les trois usages (`controle.js`, copie du téléphone testée).
+  « 20 messages au coach par jour », « Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain. » Le total possible en un jour ne change pas (20).
+- **Une garde d'accès** (IA-3) : `accesOuvert` (`tier` premium) est lue par `demander-coach` et `lire-notes`, et par l'écran (`notesIAPossibles`).
+
+Tests : `v2-parler`, `v2-assistant-controle`, `v2-acces-ia`, `v2-cablage-parite`, banc `[PAC]` et `[DC160]`.
+
 ## Delta du 23/12/2026 — ne jamais perdre une séance
 
 Relecture du code avant les testeurs. La file du téléphone est la promesse d'envoi ; ni la mémoire vidée, ni une lecture du serveur ne la remplacent.
@@ -4129,4 +4160,27 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 - **Une séance vraiment ouverte se reprend avec ses séries en attente**, pas seulement avec celles que la base connaît.
 - **La session qui se termine pendant un envoi** ne touche plus à la file ni au brouillon du disque : ils attendent le retour du compte.
 - **Stockage plein à « Terminer » ou « Abandonner »** : le brouillon reste tant que la file n'est pas écrite sur le disque, et aucun autre brouillon ne le remplace ; le message « Sauvegarde impossible sur cet appareil » est celui d'avant.
+- **Une lecture ancienne n'écrase jamais un geste plus récent.** Une séance terminée, corrigée ou supprimée pendant une synchronisation (ou partie de la file pendant qu'elle lisait) garde la version de l'appareil ; la synchronisation suivante prend celle du serveur (`seancesTouchees`, `Sync.remplacer`, `Sync.seriesARecevoir`).
+- **« Démarrer » touché deux fois** ne crée qu'une séance, et une séance ouverte pendant l'attente n'est pas remplacée (`unSeulDepart`).
+- **« Modifier » une séance passée : rien ne part avant « Enregistrer ».** Le menu ⋯ offre « Annuler les modifications » (la séance reste telle qu'avant) à la place d'« Abandonner la séance », qui la supprimait. Une séance passée se supprime depuis son détail.
+- **Une correction qui attend sa réponse** (« 125 kg ? ») reste retenue ; « Terminer » et « Enregistrer » montrent la question au lieu de partir avec l'ancienne valeur.
+- **Une seconde fenêtre en lecture seule n'envoie rien** (sa copie de la file est vieille) et ne lit pas le disque d'un autre compte.
+- **Des séries refusées par la base ne retiennent plus la fin de leur séance** ; refusées parce que la séance manquait, elles repartent quand elle est montée.
 - Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.
+
+**« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
+(« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;
+s'il a été supprimé entre-temps, ses séries faites ne reviennent pas. Test : `v2-marche-annuler-place.test.js`.
+
+---
+
+## Delta du 23/12/2026 — le repos sur l'écran verrouillé
+
+Décision d'Aurélien (23/12). Dans l'app Android, le repos en cours s'affiche sur l'écran verrouillé avec son compte à rebours, « Ensuite : <exercice> » et trois boutons (−15 s, +15 s, Passer) ; à la fin, « Repos terminé » sonne et vibre, écran éteint compris.
+
+- **Le repos reste celui de la page** : même durée, même pas, mêmes gestes. « Passer » sur la notification fait exactement « Passer » de la barre (`passerLeRepos`), le conseil arrêté compris.
+- **Une seule sonnerie** : page visible, la page sonne et la notification s'est retirée 2 s avant ; page cachée ou figée, Android sonne et la page se tait. La sourdine coupe le son des deux, jamais la vibration.
+- **La charge de la série suivante n'est pas affichée** : elle peut changer pendant le repos (l'effort noté), et une notification figée dirait un chiffre faux.
+- **L'autorisation** se demande une fois, au premier repos, dans le geste qui valide la série. Un refus ne se redemande pas ; le minuteur de la page reste.
+- **La veille profonde d'Android ne retarde pas la fin** : le processeur reste éveillé le temps du repos seulement (essai sur émulateur du 23/12 : une alarme seule n'y sonnait pas).
+- Navigateur, iPhone, ancienne version de l'app : rien ne change.

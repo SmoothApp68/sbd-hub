@@ -146,6 +146,8 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
       Plan: T, planDeLExercice: () => plan,
       questionDuRepos: () => null, vueDeLaQuestion: () => null,
       arreterMinuteur: () => {}, assurerMinuteur: () => {}, reveillerAudio: () => {}, mesurerBarres: () => {},
+      // 23/12/2026 — hors de l'app Android : le vrai module, sans enveloppe (rien ne part).
+      reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', passerLeRepos: () => {},
       signalerEcheance: () => {}, secondesDeRepos: () => 0, basculerSourdine: () => {},
       $: () => ({ hidden: false }), Rendu: { rendreRepos: (nd, v) => { dessins.push(v); } },
       ajusterRepos: () => {}, eteindreChrono: null };
@@ -186,7 +188,8 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
     expect(src).toMatch(/vue\.conseille \? ' · conseillé' : ''/);
   });
   test('« Passer » sur un repos conseillé arrête le conseil pour l\'exercice (pas pour un autre)', () => {
-    const src = extraire('rendreChrono');
+    const src = extraire('passerLeRepos');
+    expect(extraire('rendreChrono')).toMatch(/surPasser: passerLeRepos/);
     expect(src).toMatch(/chrono\.conseille[\s\S]*conseilArrete\[cleConseil\(chrono\.exo\.slug\)\] = true/);
     const x = unPlan(); const { ctx } = bac(x, exoSans);
     ctx.conseilArrete[ctx.cleConseil('developpe_couche_barre')] = true;

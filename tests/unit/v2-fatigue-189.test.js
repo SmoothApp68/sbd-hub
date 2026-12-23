@@ -33,7 +33,7 @@ function exo(slug, avant, apres, plus) {
   const seances = JOURS.map((j, i) => ({ jour: j, series: [serie(i < 6 ? avant : apres, o.reps || 5, o.serie)] }));
   return Object.assign({ slug: slug, nom: o.nom || slug, seances: seances, douleurs: [], zones: [], blocs: [] }, o.champs || {});
 }
-const donnees = (exercices, plus) => Object.assign({ jour: J, seances: debuts(JOURS), periodesAllegees: [], exercices: exercices, pesees: [] }, plus || {});
+const donnees = (exercices, plus) => Object.assign({ jour: J, seances: debuts(JOURS), periodesAllegees: [], exercices: exercices }, plus || {});
 // n exercices qui baissent de 10 %, m stables.
 const lot = (n, m, pas) => {
   const l = [];
@@ -185,12 +185,10 @@ describe('§14.11 — la baisse générale', () => {
     expect(b.raison).toBe('semaines');   // 5 semaines actives seulement
   });
 
-  test('le poids se dit seulement avec une pesée dans chaque fenêtre', () => {
-    const l = lot(4, 0);
-    expect(M.baisseGenerale(donnees(l, { pesees: [{ date: jourN(2), poids: 84.2 }, { date: jourN(30), poids: 82.6 }] })).poids)
-      .toEqual({ avant: 84.2, apres: 82.6 });
-    expect(M.baisseGenerale(donnees(l, { pesees: [{ date: jourN(2), poids: 84.2 }] })).poids).toBeNull();
-    expect(M.baisseGenerale(donnees(l)).poids).toBeNull();
+  // 23/12/2026 (Q65) : la baisse ne raconte plus le poids de corps (« ton poids est passé de X à Y kg » est retiré, avec ce qui le calculait).
+  test('la baisse ne porte plus de poids, même avec une pesée dans chaque fenêtre', () => {
+    const b = M.baisseGenerale(donnees(lot(4, 0), { poidsLe: (j) => (j < jourN(21) ? 84.2 : 82.6) }));
+    expect('poids' in b).toBe(false);
   });
 });
 
@@ -230,7 +228,7 @@ function decor(o) {
     consignes: consignes, reglage: 'normal', paris: [], suites: {}, phase: opt.phase || 'recomposition',
     intention: opt.intention || null, priorites: opt.priorites || [],
     escalier: Object.assign({ cartes: opt.cartes || [], compteurs: [], noms: NOMS, seriesRoutine: rout,
-      baisse: opt.baisse === undefined ? donnees(lot(5, 4), { pesees: [{ date: jourN(2), poids: 84.2 }, { date: jourN(30), poids: 82.6 }] }) : opt.baisse,
+      baisse: opt.baisse === undefined ? donnees(lot(5, 4), { poidsLe: (j) => (j < jourN(21) ? 84.2 : 82.6) }) : opt.baisse,
       serieDeMoins: { active: opt.moins === true }, prioritaires: opt.prioritaires || [] }, opt.escalier || {}) };
   return { e: e, p: T.planDeSeance(e) };
 }
@@ -252,23 +250,20 @@ describe('§14.11 — la carte, dans le plan', () => {
   });
 
   test('plus de 4 exercices : les 3 premiers, puis « et N autres exercices »', () => {
-    const t = M.phraseBaisse(['A', 'B', 'C', 'D', 'E'], 6, true, null);
+    const t = M.phraseBaisse(['A', 'B', 'C', 'D', 'E'], 6, true);
     expect(t).toBe('A, B, C et 2 autres exercices sont plus bas que les 3 semaines d’avant\u00a0: −6 % en moyenne, à réserve égale.');
-    expect(M.phraseBaisse(['A', 'B', 'C', 'D'], 6, false, null)).toMatch(/^A, B, C et D sont plus bas/);
+    expect(M.phraseBaisse(['A', 'B', 'C', 'D'], 6, false)).toMatch(/^A, B, C et D sont plus bas/);
   });
 
-  test('hors sèche : pas de poids, pas de 3ᵉ réponse ; en sèche : le poids (avec une pesée de chaque côté) et la 3ᵉ réponse', () => {
+  // 23/12/2026 (Q65) : la phrase du poids n'existe plus, en sèche non plus (avant : « Sur les mêmes semaines, ton poids est passé de … »).
+  test('hors sèche : pas de 3ᵉ réponse ; en sèche : la 3ᵉ réponse ; la phrase est la même, jamais le poids de corps', () => {
     const horsSeche = decor().p.carte;
-    expect(horsSeche.phrase).not.toMatch(/poids/);
     const seche = decor({ phase: 'seche' });
-    expect(seche.p.carte.phrase).toMatch(/Sur les mêmes semaines, ton poids est passé de 84,2 à 82,6 kg\.$/);
+    expect(seche.p.carte.phrase).toBe(horsSeche.phrase);
+    expect(seche.p.carte.phrase).not.toMatch(/poids/);
     expect(seche.p.carte.serieDeMoins).toBe('Une série de moins jusqu’à la fin de ta sèche');
     expect(seche.p.carte.detail).toBe('Plusieurs exercices baissent ensemble. Deux façons d’y répondre :');
     expect(T.verifierPlan(seche.p, seche.e).erreurs).toEqual([]);
-    // Sans pesée dans chaque fenêtre : le poids ne se dit pas, aucune excuse.
-    const sans = decor({ phase: 'seche', baisse: donnees(lot(5, 4)) });
-    expect(sans.p.carte.phrase).not.toMatch(/poids/);
-    expect(sans.p.carte.serieDeMoins).not.toBeNull();
   });
 
   test('le réglage ne change rien ici', () => {

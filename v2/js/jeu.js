@@ -184,18 +184,10 @@
       metres += s.distance_m || 0;
       if ((s.distance_m || 0) > SORTIE_M) sortie = true;
     });
-    // Une série médaillée compte une fois, quel que soit le nombre de types battus ; son niveau (`Modele.niveauDesRecords`, la fonction
-    // unique) se lit sur TOUTES les lignes de la série — le journal ne porte pas de colonne `niveau`.
-    var parSerie = {}, ordre = [];
-    (entree.journal || []).forEach(function (l) {
-      if (!l || !l.set_id) return;
-      if (!possede(parSerie, l.set_id)) { parSerie[l.set_id] = []; ordre.push(l.set_id); }
-      parSerie[l.set_id].push(l);
-    });
-    ordre.forEach(function (id) {
-      var ls = parSerie[id];
+    // Une médaille compte une fois, quel que soit le nombre de types battus (`Modele.medaillesDuJournal`, la lecture unique).
+    Modele.medaillesDuJournal(entree.journal).forEach(function (m) {
       records += 1;
-      xp += Modele.avantLaBasculeDuJeu(ls[0].battu_le) ? XP_RECORD : (XP_MEDAILLE[Modele.niveauDesRecords(ls)] || XP_MEDAILLE.bronze);
+      xp += Modele.avantLaBasculeDuJeu(m.battu_le) ? XP_RECORD : (XP_MEDAILLE[m.niveau] || XP_MEDAILLE.bronze);
     });
     return {
       valeurs: { seances: (entree.seances || []).length, serie: sem.actives, records: records,

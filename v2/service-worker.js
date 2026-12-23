@@ -89,7 +89,10 @@ const SHELL = [
   './js/poids.js',
   './js/corps.js',
   './js/widget.js',
+  './js/push.js',
+  './js/repos-natif.js',
   './js/photos.js',
+  './js/video.js',
   './js/courbe.js',
   './js/bilan.js',
   './js/parcours.js',
@@ -511,6 +514,25 @@ async function servirRessource(req) {
   return reponse;
 }
 
+
+// ── Notifications web du social (23/12/2026) ────────────────────────────────────────────────────────────────────────────
+// Deux fonctions PURES, testables sans navigateur, puis deux écouteurs (plus bas) qui ne touchent PAS à `fetch`.
+// Le pont (`functions/api/push.js`) envoie { titre, corps, tag, url } ; ce qui arrive est borné et jamais cru sur parole :
+// une adresse hors de l'app (`//autre.site`, `https://…`) ne s'ouvre pas, elle retombe sur l'accueil.
+function estUnRepos(n) { return !!n && (n.tag === 'repos' || n.tag === 'repos-muet'); }
+function lireLaNotification(texte) {
+  var d = {};
+  try { d = JSON.parse(String(texte || '')) || {}; } catch (e) { d = {}; }
+  var coupe = function (v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; };
+  var url = coupe(d.url, 200);
+  return {
+    titre: coupe(d.titre, 60) || 'Trainbase',
+    corps: coupe(d.corps, 200),
+    tag: coupe(d.tag, 40) || 'trainbase',
+    url: /^\/(?!\/)/.test(url) ? url : '/'
+  };
+}
+
 // Les écouteurs ne s'enregistrent que dans un vrai service worker. Ailleurs —
 // banc de test sous Node ou jsdom — le fichier se charge pour exposer ses
 // fonctions pures, sans rien intercepter. `caches` n'existe que dans un
@@ -525,6 +547,38 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
   });
   self.addEventListener('activate', (event) => { event.waitUntil(activer()); });
   self.addEventListener('fetch', repondre);
+  // Le repos sur l'écran verrouillé (`js/repos-natif.js`) : le geste fait sur la notification revient à la page, qui seule le comprend.
+  // Le toucher (sans action) ramène l'app devant, sans jamais changer d'écran.
+  const direALaPage = (geste) => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+    const miennes = fenetres.filter((f) => f.url && new URL(f.url).origin === self.location.origin);
+    if (geste) { miennes.forEach((f) => f.postMessage({ type: 'repos', geste: geste })); return null; }
+    return miennes.length && 'focus' in miennes[0] ? miennes[0].focus() : self.clients.openWindow('/');
+  });
+  self.addEventListener('notificationclose', (event) => {
+    if (estUnRepos(event.notification)) event.waitUntil(direALaPage('passer'));
+  });
+  // Une notification du social : affichée telle que le serveur l'a dite (`tag` : une par type, la suivante remplace la précédente).
+  // Aucun `await` hors de `waitUntil`, rien ne touche au cache ni à `fetch`.
+  self.addEventListener('push', (event) => {
+    const n = lireLaNotification(event.data ? event.data.text() : '');
+    event.waitUntil(self.registration.showNotification(n.titre, {
+      body: n.corps, tag: n.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: n.url }
+    }));
+  });
+  // Le toucher : une fenêtre déjà ouverte de l'app est ramenée devant et envoyée à l'écran ; sinon on en ouvre une.
+  self.addEventListener('notificationclick', (event) => {
+    if (estUnRepos(event.notification)) { event.waitUntil(direALaPage(event.action)); return; }
+    event.notification.close();
+    const url = lireLaNotification(JSON.stringify({ url: event.notification.data && event.notification.data.url })).url;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+      for (const f of fenetres) {
+        if (f.url && new URL(f.url).origin === self.location.origin && 'focus' in f) {
+          return f.focus().then((c) => (c && 'navigate' in c ? c.navigate(url) : null));
+        }
+      }
+      return self.clients.openWindow(url);
+    }));
+  });
 }
 
 // Export pour le banc. `installer`, `servirCoquille` et `servirRessource` lisent
@@ -543,7 +597,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // du papier. C'est la seule façon de PROUVER qu'elle rend toujours la main,
     // y compris quand `deleteDatabase` reste bloquée pour toujours.
     seDesinstaller: seDesinstaller, supprimerBase: supprimerBase,
-    repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES,
+    repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES, lireLaNotification: lireLaNotification, estUnRepos: estUnRepos,
     nomsDesBases: nomsDesBases, DELAI_IDB: DELAI_IDB, BASES_CONNUES: BASES_CONNUES
   };
 }

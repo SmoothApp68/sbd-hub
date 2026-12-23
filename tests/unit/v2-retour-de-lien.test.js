@@ -2,15 +2,16 @@
 //
 // 70 — L'ENTRÉE QUI MARCHE (ECRAN-PROFIL §5.6, précisé le 11/10/2026).
 //
-// Constat du 11/10 : le lien « mot de passe oublié » de Mélodie ouvrait bien une
+// Constat du 11/10 : le lien « mot de passe oublié » du profil C ouvrait bien une
 // session, mais l'app, sans session enregistrée, routait vers /connexion et
 // réécrivait l'adresse AVANT que le SDK ait lu le `#access_token=…` : session
 // perdue. Et une inscription avec une adresse déjà inscrite disait « Compte
 // créé » — sans qu'aucun mail ne parte.
 //
-// Ici : la sonde SYNCHRONE du retour de lien, la phrase d'inscription (la même
-// quelle que soit l'adresse), et l'événement transmis par `surChangement`. Le
-// chemin entier, dans le vrai navigateur : banc `profil-creation.js`, [E70].
+// Depuis le 16/11/2026 les e-mails portent un CODE, et depuis le 23/12/2026 (CPT-7) l'app ne lit plus aucun lien : une adresse
+// forgée avec les jetons d'un autre compte faisait changer de compte sans rien demander. Ici : le réglage du SDK, la phrase
+// d'inscription (la même quelle que soit l'adresse) et l'événement transmis par `surChangement`. Le chemin entier, dans le vrai
+// navigateur : banc `profil-creation.js`, sections 2 et [E70].
 
 function charger(auth) {
   jest.resetModules();
@@ -21,46 +22,16 @@ function charger(auth) {
 
 afterEach(() => { delete global.THClient; delete global.THAuth; });
 
-const JETON = 'access_token=eyJ.a.b&expires_at=4102444800&expires_in=3600&refresh_token=r&token_type=bearer';
-
-describe('70 — la sonde du retour de lien : lue sur l’adresse seule, avant tout routage', () => {
-  test('DISCRIMINANT — le lien de récupération (`#access_token=…&type=recovery`) : il faut attendre le SDK', () => {
-    const Auth = charger();
-    expect(Auth.retourDeLien({ hash: '#' + JETON + '&type=recovery', search: '' })).toEqual({ jeton: true, erreur: false, recup: true });
-  });
-
-  test('le lien de confirmation d’inscription (`type=signup`) : pareil', () => {
-    const Auth = charger();
-    expect(Auth.retourDeLien({ hash: '#' + JETON + '&type=signup', search: '' })).toEqual({ jeton: true, erreur: false, implicite: true });
-  });
-
-  test('DISCRIMINANT — le lien expiré (`#error=…&error_code=otp_expired`) : une erreur, à dire', () => {
-    const Auth = charger();
-    expect(Auth.retourDeLien({ hash: '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', search: '' }))
-      .toEqual({ jeton: false, erreur: true });
-    // Une erreur seule, sans description, se lit aussi.
-    expect(Auth.retourDeLien({ hash: '#error=access_denied', search: '' })).toEqual({ jeton: false, erreur: true });
-  });
-
-  test('le flux PKCE (`?code=…`), si le client change un jour de flux', () => {
-    const Auth = charger();
-    expect(Auth.retourDeLien({ hash: '', search: '?code=abc' })).toEqual({ jeton: true, erreur: false });
-  });
-
-  test('DISCRIMINANT — SANS retour de lien : `null`, et le démarrage d’aujourd’hui (hors ligne immédiat) ne change pas', () => {
-    const Auth = charger();
-    expect(Auth.retourDeLien({ hash: '', search: '' })).toBeNull();
-    expect(Auth.retourDeLien({ hash: '#', search: '' })).toBeNull();                // ce que le SDK laisse après lecture
-    expect(Auth.retourDeLien({ hash: '#ancre', search: '?garde=1' })).toBeNull();
-    expect(Auth.retourDeLien({ hash: '#type=recovery', search: '' })).toBeNull();   // pas de jeton, rien à attendre
-    expect(Auth.retourDeLien(null)).toBeNull();
-  });
-
-  test('elle est SYNCHRONE et ne touche pas au client (aucun réseau)', () => {
-    const Auth = charger({ getSession: () => { throw new Error('la sonde ne doit pas demander au SDK'); } });
-    const r = Auth.retourDeLien({ hash: '#' + JETON, search: '' });
-    expect(r).not.toBeNull();
-    expect(typeof r.then).toBe('undefined');
+describe('CPT-7 — un lien n’ouvre jamais de session (23/12/2026)', () => {
+  test('DISCRIMINANT — le SDK est créé sans lecture de l’adresse : les jetons d’un lien ne sont jamais adoptés', () => {
+    jest.resetModules();
+    let options = null;
+    global.supabase = { createClient: (url, cle, o) => { options = o; return { auth: {} }; } };
+    global.THConfig = { URL: 'https://x.test', CLE_PUBLISHABLE: 'k' };
+    require('../../v2/js/client.js');
+    global.THClient.obtenir();
+    expect(options.auth.detectSessionInUrl).toBe(false);
+    delete global.supabase; delete global.THConfig;
   });
 });
 

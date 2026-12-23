@@ -80,11 +80,11 @@ function bac(o) {
     console: { warn: (...a) => avertis.push(a.join(' ')) },
     texteErreur: (e) => (e && e.message) || String(e),
     corpus: () => C,
-    memoJeu: { cle: null, catalogue: null, etat: null },
+    memoJeu: { cle: null, etat: null },
     memoFeuilleJeu: { cle: null, jeu: null }
   };
   vm.createContext(ctx);
-  ['jeuAllume', 'etatDuJeuCourant', 'succesDecrit', 'jalonNomme', 'jeuDeLaFeuille'].forEach((n) => vm.runInContext(extraire(n), ctx));
+  ['jeuAllume', 'etatDuJeuCourant', 'succesDecrit', 'jalonNomme', 'signatureDesSeries', 'jeuDeLaFeuille'].forEach((n) => vm.runInContext(extraire(n), ctx));
   return { ctx, avertis, C };
 }
 
@@ -128,6 +128,25 @@ describe('64B — le bloc du jeu dans la feuille « Terminer » (le vrai code d�
     const j2 = b.ctx.jeuDeLaFeuille();
     expect(j2).not.toBe(j1);
     expect(j2.apport.succes).toEqual(expect.arrayContaining(['cap-squat_barre-180']));
+  });
+
+  test('FAI-5 : une charge corrigée sans décocher la série (600 puis 60) refait le calcul', () => {
+    const b = bac({ seance: brouillon([{ charge_kg: 600, reps: 1 }]) });
+    expect(b.ctx.jeuDeLaFeuille().apport.succes).toEqual(expect.arrayContaining(['cap-squat_barre-180']));
+    const s = b.ctx.seance;
+    b.ctx.seance = Object.assign({}, s, { exercices: s.exercices.map((e) => Object.assign({}, e, { series: e.series.map((x) => Object.assign({}, x, { charge_kg: 60 })) })) });
+    expect(b.ctx.jeuDeLaFeuille().apport.succes).not.toEqual(expect.arrayContaining(['cap-squat_barre-180']));
+  });
+
+  test('FAI-6 : une séance passée corrigée (mêmes comptes) refait l’état du jeu', () => {
+    const b = bac({ seance: brouillon([]) });
+    const avant = b.ctx.etatDuJeuCourant();
+    expect(b.ctx.etatDuJeuCourant()).toBe(avant);
+    b.C.series = b.C.series.map((x) => Object.assign({}, x, { charge_kg: 220 }));
+    b.C.seriesDe = (id) => b.C.series.filter((x) => x.session_id === id);
+    const apres = b.ctx.etatDuJeuCourant();
+    expect(apres).not.toBe(avant);
+    expect(JSON.stringify(apres)).toContain('cap-squat_barre-220');
   });
 });
 

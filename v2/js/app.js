@@ -5387,9 +5387,13 @@
   var PHRASE_SAUVEGARDE_IMPOSSIBLE = 'Sauvegarde impossible sur cet appareil. Ne ferme pas l\u2019app.';
   // 16/12/2026 — UNE PAGE EN LECTURE SEULE N'A PAS DE DISQUE EN PANNE : le refus `LECTEUR` (un autre onglet écrit) ne dit pas
   // « Sauvegarde impossible » ; la carte « Utiliser ici » (`rendreEtatSync`) dit déjà la bonne chose et vibre au geste.
+  // Hors de l'accueil la carte ne se voit pas : la feuille dit la même chose (`demanderLaMain`).
   // Le bandeau rouge reste pour les vraies pannes (disque, quota, base bloquée, lecture ratée).
   function direSauvegardeImpossible(erreur) {
-    if (erreur && erreur.code === 'LECTEUR') return;
+    if (erreur && erreur.code === 'LECTEUR') {
+      if (ecranCourant !== 'liste') demanderLaMain();
+      return;
+    }
     var cible = $('erreur-seance');
     if (cible) Rendu.message(cible, PHRASE_SAUVEGARDE_IMPOSSIBLE, 'erreur');
   }
@@ -5579,6 +5583,23 @@
     carte.classList.add('vibre');
     var b = $('carte-lecture-bouton');
     if (b && b.focus) b.focus();
+  }
+  // 23/12/2026 — UNE SÉANCE NE SE COMMENCE NI NE SE MODIFIE DANS UNE FENÊTRE QUI NE GARDE RIEN. Une fenêtre en lecture n'écrit ni sur le
+  // disque ni au serveur (`Cache.peutEnvoyer`) : une séance faite là disparaîtrait avec elle. La carte ne vit que sur l'accueil ;
+  // ailleurs, la même chose se dit par une feuille, avec le même geste (`utiliserIci`). Rend `true` quand la main manque.
+  function demanderLaMain() {
+    if (Cache.peutEnvoyer()) return false;
+    if (voileOuvert) return true;
+    Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
+      titre: 'Ouvert dans une autre fenêtre',
+      aide: 'Ici, tu peux lire, pas modifier.',
+      libelle: 'Utiliser ici',
+      libelleAnnuler: 'Pas maintenant',
+      surConfirmer: function () { fermerVoile(); utiliserIci(); },
+      surAnnuler: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
+    return true;
   }
   if (Cache.surPerteDuVerrou) Cache.surPerteDuVerrou(function () { priseDeMainEnCours = false; rendreEtatSync(); });
   if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
@@ -6349,7 +6370,8 @@
     return departEnCours;
   }
   function avantDeCommencer(commencer) {
-    var partir = function () { return seanceEnCoursBloque() ? undefined : commencer(); };
+    var partir = function () { return demanderLaMain() || seanceEnCoursBloque() ? undefined : commencer(); };
+    if (demanderLaMain()) return Promise.resolve();   // avant de lire le serveur : la réponse ne dépend pas de lui
     return unSeulDepart(function () { return demanderPuisCommencer(partir); });
   }
   async function demanderPuisCommencer(commencer) {
@@ -20025,6 +20047,7 @@
   }
 
   function modifierSeance(ligne, blocs) {
+    if (demanderLaMain()) return;
     if (seanceEnCoursBloque()) return;
     if (seriesIncompletes(ligne.id)) {
       Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {

@@ -59,7 +59,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
     const ctx = {
       console: { warn: () => {} },
       racine: { location: { pathname: '/' } }, doc: { activeElement: null },
-      Cache: { lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
+      Cache: { ignorerLeDisque: () => {}, peutEnvoyer: () => true, lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
                devenirEcrivain: () => Promise.resolve(true) },

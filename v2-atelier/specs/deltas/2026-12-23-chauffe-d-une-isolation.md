@@ -28,6 +28,13 @@ isolation, en tête de séance comme ailleurs. **Hors barre, une isolation a UNE
 mouvement (MacroFactor), ou la moitié (A Workout Routine) ; aucun n'a de règle à part quand elle ouvre la séance. Lisboa 2024 (57 femmes de 69 ans) : une série de 45 secondes à
 30-50 % juste avant fait perdre 2 à 3 reps aux bras, rien aux jambes ; c'est le seul indice contre la série longue et légère, et il ne se transporte pas à tout le monde.
 
+## Deux chauffes en trop, vues dans les vies simulées
+
+- **Un crunch en fin de séance recevait une chauffe** (I141, graines 1040 et 1066). « Déjà travaillé » (règle 7 de §9.41) n'arrivait pas à la décision au poids du corps ni au lesté :
+  le plan l'écrivait sous un autre nom. Un seul nom maintenant, `dejaTravaille`, et les trois chemins le donnent. « + Chauffe » la pose toujours.
+- **En Forme, un exercice du programme du coach pouvait montrer une carte « Ajouter / Non merci »** (I250, graine 1004) : sous 60 % du max estimé, la raison « Forme » prenait la place de la raison
+  « programme ». Le coach pose ces chauffes d'office, avec « Annuler », comme sur le reste de son programme. Hors Forme, sous 60 % : toujours rien.
+
 ## Les phrases
 
 - **Une seule chauffe se dit au singulier** : « Chauffe calée sur 200 kg : 140 kg × 3. », « Chauffe posée sur ta 1re série : 200 kg. » ; dès deux, « Chauffes calées sur … », « Montée posée sur … ».
@@ -36,4 +43,4 @@ mouvement (MacroFactor), ou la moitié (A Workout Routine) ; aucun n'a de règle
 - **Mensurations** : la feuille dit comment prendre la mesure (« Même heure, même endroit, ruban posé sans serrer. »). Sous la liste, dès deux mesures : « Un écart de moins de 1 cm peut
   venir du ruban. » Barrios 2016 (41 femmes) : 0,4 à 0,7 cm d'erreur avec un vrai ruban, jusqu'à 2 cm à la taille avec un ruban en papier. Jamais « stable », jamais de seuil par zone.
 
-Tests : `v2-isolation-une-chauffe`, `v2-mensurations-marge`.
+Tests : `v2-isolation-une-chauffe`, `v2-chauffes-isolation-253`, `v2-mensurations-marge`.

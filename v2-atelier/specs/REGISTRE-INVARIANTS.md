@@ -53,7 +53,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I133 | L'échelle des pompes et les tenues de street : aucune marche d'une autre mesure (la clause « ni diamant ni prise serrée sur un coude à ménager » est retirée le 18/12/2026 avec la zone ; décrit deux fois dans l'original) | `Modele.verifierI133` | §9.17 bis | 245-6 |
 | I134-I139 | La recette du coach : porte du cran, niveau 2 sous la zone, baisse lue contre la charge de travail, grosse série ratée | `verifierPlan` | §9.39, §9.28 | 251 |
 | I140 | La réponse de la veille vaut pour la journée (reprise par une nouvelle séance du jour, avec « Changer ») | `verifierPlan` | §9.40 | 253 (X3) |
-| I141 | Non décrit dans le registre d'origine ; voir MOTEUR | voir MOTEUR | voir MOTEUR | voir MOTEUR |
+| I141 | Pas de chauffe proposée sur une isolation dont un muscle principal a déjà été travaillé plus tôt dans la séance (charge, poids du corps ou lest) ; jamais le premier exercice | `verifierChauffesProposees`, `v2-chauffes-isolation-253.test.js` | MOTEUR §9.41 règle 7 | 06/11/2026, 23/12/2026 |
 | I142 | La veille d'une activité dure = variante « plus léger aujourd'hui » (charge × 0,95 au cran, séance neutre) ; clause « Au max » retirée | `verifierPlan` | §9.40 | 253 (X2) |
 | I143 | Pris par 255 (report de zone ; relu par I235) | `verifierPlan` | §9.26 bis | 255 |
 | I144 | Absent de CLAUDE.md ; voir MOTEUR. Amendé le 02/12/2026 (I292, T2) : une charge nulle n'annonce rien ; une réserve demandée s'annonce (« …, 2 en réserve. ») | voir MOTEUR | voir MOTEUR | voir MOTEUR |
@@ -135,7 +135,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 - **Retirés le 20/11/2026 avec « Au max » (I251)** : I83 à I87, I99, I150, I151, I207, I233 (remplacé par la capacité tenue I252), I239 ; et les clauses « Au max » de I91, I104, I120, I142, I154, I220, I26, I241.
 - **Réservés** : I178 (réservé à la PR B des mois, devenu « Un seul mois » avec I194 à I196) ; l'original disait « I208 à I215 réservés ailleurs », mais I208 à I215 sont définis (routine qui apprend, accueil) ; I191 et I192 attendaient la PR 3 (« Sans coach cette fois », I202 et I203) ; I244 à I250 « pris par #725 » ; I253 pris par la série de mesure ; I143 pris par 255 (I149 renuméroté le 07/11/2026).
 - **Trous** (aucune définition trouvée dans CLAUDE.md, les specs ni `tests/unit/` / `plan.js`) : I109, I228, I229, I230.
-- **Numéros sans définition dans le registre d'origine** (existent dans les specs ou le code) : I82, I114, I141, I144 et la plupart des numéros de I1 à I69 ; voir MOTEUR.
+- **Numéros sans définition dans le registre d'origine** (existent dans les specs ou le code) : I82, I114, I144 et la plupart des numéros de I1 à I69 ; voir MOTEUR.
 - **Fait faux de l'original, corrigé ici** : la puce de I267 dit « I268 libre » ; I268 est en réalité l'invariant du rest-pause (`Plan.verifierSansRestPause`, MOTEUR §9.33). Prochain numéro libre : I272.
 - La table ci-dessus a été dressée à la main depuis le texte d'origine ; en cas de doute sur une ligne, le texte d'origine ci-dessous fait foi.
 

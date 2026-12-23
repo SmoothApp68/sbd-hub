@@ -14497,8 +14497,8 @@
     var raison = null;
     if (demande) raison = 'demande';
     // 20/11/2026 (§9.41 delta, I248) — UN PROGRAMME DU COACH : il choisit les chauffes, posées d'office avec « Annuler » (pas de carte à
-    // accepter) ; sous 60 % du max estimé, rien (inchangé).
-    else if (e.duCoach === true && !sousLeSeuil) raison = 'programme';
+    // accepter) ; sous 60 % du max estimé, rien, sauf en Forme, qui chauffe à toute charge (I250 : la raison « forme » y laissait une carte).
+    else if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';
     else if (e.premier === true && !sousLeSeuil) raison = 'muscle';
     else if (e.forme === true) raison = 'forme';
     if (!raison) return rien;

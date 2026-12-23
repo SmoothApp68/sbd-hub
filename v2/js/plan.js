@@ -883,6 +883,7 @@
         poserLesChauffes(sortie, deChauffe, capLe, lest, liste);
       } else if (rienDeFait) {
         var entreeL = { lest: true, reference: lest, reps: repsVisees, premier: !materiel.deja_sollicite, premierExercice: materiel.premierExercice,
+                        isolation: materiel.isolation, dejaTravaille: materiel.dejaTravaille,
                         forme: materiel.forme, peuDeTemps: materiel.peuDeTemps, tempsMax: materiel.tempsMax === true, silence: !!materiel.refus,
                         ajoutees: materiel.ajoutees, muscle: materiel.muscle, pompes: materiel.pompes, duCoach: materiel.duCoach };
         if (consigne) proposerChauffes(sortie, Voix().capturer(function () { return M.propositionDeChauffes(entreeL); }), lest);
@@ -926,7 +927,7 @@
         // §9.41 — aucune ligne de chauffe : une PROPOSITION (ou, après deux séances où la personne les a ajoutées, ou dans un programme du
         // coach, un ajout avec « Annuler »), jamais des séries insérées d'office par le plan. Tant qu'aucune série de l'exercice n'est faite.
         var entreeP = Object.assign({}, commun, {
-          e1rm: materiel.e1rm, premier: !materiel.deja_sollicite, dejaTravaille: materiel.deja_travaille === true,
+          e1rm: materiel.e1rm, premier: !materiel.deja_sollicite, dejaTravaille: materiel.dejaTravaille === true,
           forme: materiel.forme, silence: !!materiel.refus, ajoutees: materiel.ajoutees, muscle: materiel.muscle, duCoach: materiel.duCoach === true,
           referenceSource: refObj.source, referencePlan: refObj.plan
         });
@@ -2465,7 +2466,7 @@
       mesure: cat.mesure || null,
       sol: Moteur().SOULEVES_AU_SOL.indexOf(slug) >= 0,
       deja_sollicite: deja,
-      deja_travaille: dejaTravaille,
+      dejaTravaille: dejaTravaille,
       pas: pas,
       refus: !!(refus && refus[slug]),
       // §10 bis (108) — la salle déclarée pour cet exercice (`THProfil.

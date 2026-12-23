@@ -11554,6 +11554,8 @@ const SETS_IMPORTES = [
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await attendre(500);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+      // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
+      await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendre(1200);
     };
     const violationsAvant = gardeBanc.violations;
@@ -17299,13 +17301,18 @@ const SETS_IMPORTES = [
     ok('[Q60] P — « But d’entraînement » : la feuille des cinq objectifs (195 : calisthénie), Muscle coché, sa phrase d’aide (60-2b), sans « Effacer »',
       fp.ouverte && fp.titre === 'But d’entraînement' && JSON.stringify(fp.options) === '["force","muscle","les_deux","forme","calisthenie"]' &&
         JSON.stringify(fp.coches) === '["muscle"]' && fp.aide === true &&
-        fp.aideTexte === 'Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.' &&
+        fp.aideTexte === 'Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.' &&
         fp.pied.indexOf('Effacer') < 0, JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="muscle"]', 900);
     ok('[Q60] P — DISCRIMINANT : choisir le MÊME objectif n’écrit rien (ni valeur ni date)',
       ecritsProfil() === ecritsP0 && profilBase().objectif_depuis === depuisP0, JSON.stringify([ecritsProfil() - ecritsP0, profilBase().objectif_depuis, depuisP0]));
     await toucherP('But d’entraînement');
-    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 1500);
+    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 600);
+    fp = await feuilleChoixP();
+    ok('[Q60] P — 23/12/2026 : un but CHANGÉ ne s’écrit pas en silence : « Tu passes de Muscle à Force. », ce qui change lu dans les deux fiches, puis « Garder mes séances » ou « Refaire mon programme » ; rien d’écrit avant le choix',
+      fp.ouverte && fp.titre === 'Tu passes de Muscle à Force.' && /Sur tes barres principales, je monte la charge et je garde les reps\./.test(fp.aideTexte) &&
+        fp.options.slice().sort().join() === 'garder,refaire' && fp.coches.length === 0 && ecritsProfil() === ecritsP0 && profilBase().objectif === 'muscle', JSON.stringify(fp));
+    await cliquerFeuille('.feuille-menu button[data-cle="garder"]', 1500);
     ok('[Q60] P — un objectif CHANGÉ s’écrit comme au questionnaire : la valeur ET sa date (`objectif_depuis`)',
       profilBase().objectif === 'force' && profilBase().objectif_depuis !== depuisP0 && !!profilBase().objectif_depuis &&
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));

@@ -19,6 +19,8 @@ const COUCHE = global.THModele.BARRES[1];
 
 const serie = (type, reps) => ({ id: null, type_serie: type, reps, note: null, rpe: null, ressenti: null, validee_a: null });
 const trois = (reps) => [serie('travail', reps), serie('travail', reps), serie('travail', reps)];
+// une barre faite avant le bloc, dans sa zone : sa charge est connue (M49)
+const CONNUE = { groupes: [{ seance: { debut: '2026-12-10T10:00:00Z' }, series: [{ type_serie: 'travail', charge_kg: 100, reps: 4, ressenti: null, validee_a: '2026-12-10T10:10:00Z' }] }], reps: 4 };
 const base = (o) => Object.assign({ famille: COUCHE, series: trois(4), nom: 'le couché', objectif: 'les_deux', debutant: false, plus65: false }, o || {});
 
 describe('la proposition : qui la reçoit, selon la fiche et la population', () => {
@@ -73,7 +75,7 @@ describe('les gestes du brouillon', () => {
 
 describe('la carte de l’ouverture du bloc', () => {
   const prop = () => M.propositionDeReculs(base());
-  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', proposition: prop() });
+  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', ...CONNUE, proposition: prop() });
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
   test('semaine 1 du bloc, aucune réponse : la carte porte les mots, la reco, le silence ; une barre → « Oui, sur le couché »', () => {
     const c = M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché')]);
@@ -109,7 +111,7 @@ describe('la carte de l’ouverture du bloc', () => {
 describe('les pastilles de réserve de la grosse série', () => {
   const prop = M.propositionDeReculs(base());
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
-  const inv = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r1', proposition: prop }]);
+  const inv = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r1', ...CONNUE, proposition: prop }]);
   test('la carte porte deux pastilles, « 2 » (la visée d’ordinaire) cochée d’office, la question et la reco venues du moteur', () => {
     const cible = document.createElement('div');
     Rendu.rendreEscalier(cible, { invitationReculs: inv(), surReculs: () => {} });
@@ -165,7 +167,7 @@ describe('les pastilles de réserve de la grosse série', () => {
 
 // 19/12/2026 — LA FEUILLE « CHOISIR LES EXERCICES » : plus de cases dans la carte ; une feuille avec une bascule Oui / Non par barre, les mots écrits par le moteur.
 describe('la feuille « Choisir les exercices »', () => {
-  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', proposition: M.propositionDeReculs(base()) });
+  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', ...CONNUE, proposition: M.propositionDeReculs(base()) });
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
   const deux = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché'), cand('squat', 'Le squat')]);
   function ouvrir(appels) {

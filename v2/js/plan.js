@@ -5007,7 +5007,9 @@
     var ef = e.programme && e.programme.effort;
     var invEffort = ef && jour && e.escalier ? Moteur().invitationDEffort(e.programme.blocs, jour, ef.reponses, ef.population) : null;
     var rec = e.programme && e.programme.reculs;
-    var invR = rec && jour && e.escalier ? Moteur().invitationDeReculs(d && d.blocs, jour, rec.reponses, rec.candidats) : null;
+    // 23/12/2026 (M49) — jamais pendant une semaine allégée ou une décharge, ni en même temps que la question sur l'effort, qui passe d'abord.
+    var libre = !r.allegee && !inv && !(invEffort && invEffort.etat === 'a_choisir');
+    var invR = rec && jour && e.escalier && libre ? Moteur().invitationDeReculs(d && d.blocs, jour, rec.reponses, rec.candidats) : null;
     return Object.assign({}, r, { invitation: inv, invitationEffort: invEffort, invitationReculs: invR });
   }
   // 18/12/2026 — LA MONTÉE ACTIVE d'une séance (`Moteur.monteeDuProfil` : un bloc en cours dont la réponse est « monter », profil éligible), ou `null` ; jamais en Édition.

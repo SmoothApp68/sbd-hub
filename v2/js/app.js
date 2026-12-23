@@ -11283,7 +11283,10 @@
           objectif: profil.objectif, objectifsEntretien: profil.objectifs_entretien, debutant: debutant, plus65: plus65, menager: Profil.rythmeDe(profil) === 'prudent' });
         if (!prop || prop.etat !== 'propose') return;
         vus[x.exercise_slug] = true;
-        sortie.push({ slug: x.exercise_slug, nom: Modele.nommer(index, x.exercise_slug), routine_id: r.id, proposition: prop });
+        // 23/12/2026 (M49) — de quoi dire depuis quand sa charge est connue (`Moteur.chargeConnueDepuis`) : ses séances, et la charge donnée au questionnaire.
+        sortie.push({ slug: x.exercise_slug, nom: Modele.nommer(index, x.exercise_slug), routine_id: r.id, proposition: prop, reps: prop.reps, plus65: plus65,
+          groupes: faits.seancesDeLExercice(corpus(), x.exercise_slug), periodes: periodesAllegeesDuRendu(),
+          depart: (x.series || []).some(function (q) { return q && Number(q.charge_cible_kg) > 0; }) });
       });
     });
     return sortie;

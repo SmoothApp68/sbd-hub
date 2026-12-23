@@ -9810,11 +9810,12 @@
     return sortie;
   }
 
-  // 18/12/2026 — LA CARTE DE L'OUVERTURE DU BLOC (PR 3 des reculs) : la même proposition que « Séries plus légères » du menu d'une barre, posée UNE fois dans la
-  // première semaine d'un bloc en cours, pour les barres des routines qui s'y prêtent (`candidats` : `{ slug, nom, routine_id, proposition }`, la proposition étant
+  // 18/12/2026 — LA CARTE DE L'OUVERTURE DU BLOC (PR 3 des reculs) : la même proposition que « Séries plus légères » du menu d'une barre, posée UNE fois par bloc
+  // en cours, pendant 7 jours dès qu'une charge est connue (`chargeConnueDepuis`), pour les barres des routines qui s'y prêtent (`candidats` : `{ slug, nom, routine_id, proposition }`, la proposition étant
   // celle de `propositionDeReculs`, état `propose`). La réponse (« oui » avec les exercices choisis, ou « non ») se range dans `cartes_semaine` sous `reculs_<bloc>` :
   // « non » se tait jusqu'au bloc suivant. Rien ne s'écrit avant « Oui ». UNE fonction pure ; l'écran dessine, l'app écrit.
   var PREFIXE_RECULS = 'reculs_';
+  var JOURS_DE_LA_CARTE_RECULS = 7;
   function cleDeReculs(bloc) { return bloc && bloc.id !== undefined && bloc.id !== null ? PREFIXE_RECULS + bloc.id : null; }
   var FEUILLE_RECULS = {
     titre: 'Séries plus légères sur…',
@@ -9824,18 +9825,64 @@
     enregistrer: 'Enregistrer',
     aucune: 'Aucune barre en « Oui » : pour garder des séries égales, c’est le bouton de la carte.'
   };
+  // 23/12/2026 (M49, delta « la carte des séries plus légères attend une charge connue ») — DEPUIS QUAND LA CHARGE D'UNE BARRE EST-ELLE CONNUE DANS CE BLOC ?
+  // En séries plus légères, une séance n'a qu'UNE grosse série : trop peu pour chercher sa charge. La carte attend donc qu'elle soit connue. Une convention à nous : les
+  // coachs lus calculent les séries légères depuis la grosse série, aucun ne dit d'attendre. `x` : { groupes (les séances de l'exercice), periodes (allégées), reps (la visée
+  // de la routine), depart (une charge donnée au questionnaire), plus65 }. Rend `{ depuis, connue }` : `depuis` = le numéro du premier jour du bloc où la charge est connue
+  // (le premier jour du bloc si elle l'était déjà, sinon le LENDEMAIN de la séance qui l'a fait connaître : la carte ne peut venir qu'à la séance d'après), `connue` = elle
+  // l'est encore aujourd'hui, hors reprise. `null` : jamais connue. La date se relit dans l'historique, rien ne s'écrit.
+  // Une séance d'AVANT le bloc se lit dans la zone de ses propres reps : un bloc en 10 reps ne rend pas la charge inconnue quand le suivant passe en 4 (le coach la reporte).
+  function chargeConnueDepuis(x, debut, jour) {
+    var d0 = numeroDuJour(jourCivil(debut)), j = numeroDuJour(jourCivil(jour)), z = zoneDe(x && x.reps);
+    if (d0 === null || j === null || !z) return null;
+    var vues = [], toutes = [];
+    (x.groupes || []).forEach(function (g) {
+      var le = g && g.seance ? jourCivil(g.seance.debut) : null, k = numeroDuJour(le);
+      if (k === null || k >= j) return;
+      toutes.push({ debut: g.seance.debut, k: k });
+      if ((x.periodes || []).some(function (p) { return p && p.debut <= le && le <= p.fin; })) return;
+      var m = mesureDeLaSeance(g.series, z.bas), v = m.tenue || m.lourde;
+      if (v) vues.push({ k: k, v: v, n: Math.round((z.bas + z.haut) / 2) });
+    });
+    vues.sort(function (a, b) { return a.k - b.k; });
+    vues.forEach(function (e) {
+      var zr = e.k < d0 ? zoneDe(e.v.reps) : null;
+      if (zr) e.n = Math.round((zr.bas + zr.haut) / 2);
+    });
+    function connueApres(i) {
+      var r = chargeTrouvee(vues.slice(Math.max(0, i - 1), i + 1).map(function (e) { return { reps: e.v.reps, reserve: e.v.reserve }; }), vues[i].n).verdict;
+      return r === VERDICTS_DE_CHARGE.trouvee || r === VERDICTS_DE_CHARGE.inconnue;   // « inconnue » : dans la zone, sans effort noté
+    }
+    var avantLeBloc = vues.filter(function (e) { return e.k < d0; }).length, depuis = null;
+    if (x.depart === true || (avantLeBloc && connueApres(avantLeBloc - 1))) depuis = d0;
+    for (var i = avantLeBloc; i < vues.length && depuis === null; i++) if (connueApres(i)) depuis = vues[i].k + 1;
+    if (depuis === null) return null;
+    // Une reprise depuis ce jour-là (la séance du jour comprise) : cette barre se tait pour ce bloc, sa charge vient de baisser ou va remonter.
+    var o = { plus65: x.plus65 === true };
+    var reprise = repriseDe(toutes, jour, o) !== AUCUNE_REPRISE ||
+      toutes.some(function (e) { return e.k >= depuis && repriseDe(toutes, e.debut, o) !== AUCUNE_REPRISE; });
+    return { depuis: depuis, connue: !reprise && (vues.length ? connueApres(vues.length - 1) : x.depart === true) };
+  }
   function invitationDeReculs(blocs, jour, reponses, candidats) {
     var j = numeroDuJour(jourCivil(jour));
     if (j === null) return null;
-    var liste = (candidats || []).filter(function (c) { return c && c.proposition && c.proposition.etat === 'propose'; });
-    if (!liste.length) return null;
+    var toutes = (candidats || []).filter(function (c) { return c && c.proposition && c.proposition.etat === 'propose'; });
+    if (!toutes.length) return null;
     var sortie = null;
     (blocs || []).forEach(function (b) {
       if (sortie || !b || b.statut !== BLOC_EN_COURS) return;
       var d = numeroDuJour(jourCivil(b.debut));
       var k = cleDeReculs(b);
-      if (d === null || !k || j < d || j > d + 6) return;
+      if (d === null || !k || j < d) return;
       if (reponses && reponses[k]) return;
+      // La dernière semaine du bloc se tait : le bloc suivant repose la question.
+      var kS = semaineDuBloc(b, jour), nS = nombre(b.semaines);
+      if (nS !== null && nS > 1 && (kS === null || kS === nS)) return;
+      // UNE fenêtre pour la carte : 7 jours depuis la première barre connue. Une barre connue plus tard n'en rouvre pas une seconde : elle attend le bloc suivant.
+      var lues = toutes.map(function (c) { return { c: c, etat: chargeConnueDepuis(c, b.debut, jour) }; }).filter(function (q) { return q.etat; });
+      if (!lues.length || j > Math.min.apply(null, lues.map(function (q) { return q.etat.depuis; })) + JOURS_DE_LA_CARTE_RECULS - 1) return;
+      var liste = lues.filter(function (q) { return q.etat.connue; }).map(function (q) { return q.c; });
+      if (!liste.length) return;
       var p = liste[0].proposition;
       sortie = {
         bloc: b.id, titre: p.titre, phrase: p.phrase, detail: p.detail, aucunGain: p.aucunGain, reco: p.reco, pastilles: (liste.filter(function (c) { return c.proposition.pastilles; })[0] || { proposition: {} }).proposition.pastilles || null,   // une seule paire pour la carte : celle du 1er exercice où le choix change quelque chose (le soulevé à plancher 2 n'en offre pas), les autres suivent la même pastille
@@ -12372,6 +12419,22 @@
   var ETATS_ORDINAIRES = { progression: true, garde: true, etend: true, tout_passe: true, nouvelle_zone: true, test_propose: true };
   // `seances` : le contrat (pour la zone d'avant quand la consigne est « nouvelle zone »). Rend la consigne rouverte, ou null.
   function clePourIndice(liste, i, avant, opts) { var zq = zoneDeLaSeance(liste, i, avant, opts); return zq && typeof zq === 'object' ? zq.cle || zq.zone || zq : zq; }
+  // LA SÉRIE QUI COMPTE D'UNE SÉANCE, une seule lecture (`chargeARechercher`, `chargeConnueDepuis`) : la série de travail la plus lourde QUI A TENU (reps au bas de la
+  // zone au moins) et, à part, la plus lourde et la plus légère charge ratée. Une série « test » ne décide jamais de la charge de travail.
+  function mesureDeLaSeance(series, bas) {
+    var T = Modele(), tenue = null, lourde = null, echec = null;
+    (series || []).forEach(function (x) {
+      if (!x || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || !x.validee_a) return;
+      var kg = nombre(x.charge_kg), r = nombre(x.reps);
+      if (kg === null || kg <= 0 || r === null || r < 0 || x.sans_coach === true) return;
+      if (r < bas && (echec === null || kg < echec)) echec = kg;   // un 0 rep compte ici : c'est la mesure la plus nette
+      if (r === 0) return;
+      var v = { kg: kg, reps: r, reserve: Palier().reserveDeSerie(x), fine: Palier().resteFinDeSerie(x) };
+      if (lourde === null || kg > lourde.kg + 1e-9) lourde = v;
+      if (r >= bas && (tenue === null || kg > tenue.kg + 1e-9)) tenue = v;
+    });
+    return { tenue: tenue, lourde: lourde, echec: echec };
+  }
   function chargeARechercher(consigne, groupes, avant, o, seances) {
     if (!o || o.debutant !== true || o.mesure !== 'charge_reps' || !consigne || ETATS_ORDINAIRES[consigne.etat] !== true) return null;
     var cleZone = consigne.zone, t0 = instant(avant);
@@ -12409,23 +12472,12 @@
     }
     var z = zoneParCle(cleZone);
     if (!z || plancherDuCalage(o.equipement, o.salle || null) === null) return null;   // sans plus petit cran (élastique, poids du corps…), le calage ne propose rien : la consigne ordinaire reste
-    var t = instant(avant), T = Modele(), mesures = [];
+    var t = instant(avant), mesures = [];
     (groupes || []).forEach(function (g) {
       var d = instant(g && g.seance ? g.seance.debut : null);
       var marque = contrat[d] || g.seance;
       if (d === null || (t !== null && d >= t) || (marque && marque.decharge === true)) return;
-      // La série de travail la plus lourde QUI A TENU (reps au bas de la zone au moins) ; si aucune n'a tenu, la plus lourde. Une série « test » ne décide jamais de la charge de travail.
-      var tenue = null, lourde = null, echec = null;
-      ((g && g.series) || []).forEach(function (x) {
-        if (!x || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || !x.validee_a) return;
-        var kg = nombre(x.charge_kg), r = nombre(x.reps);
-        if (kg === null || kg <= 0 || r === null || r < 0 || x.sans_coach === true) return;
-        if (r < z.bas && (echec === null || kg < echec)) echec = kg;   // un 0 rep compte ici : c'est la mesure la plus nette
-        if (r === 0) return;
-        var v = { kg: kg, reps: r, reserve: Palier().reserveDeSerie(x), fine: Palier().resteFinDeSerie(x) };
-        if (lourde === null || kg > lourde.kg + 1e-9) lourde = v;
-        if (r >= z.bas && (tenue === null || kg > tenue.kg + 1e-9)) tenue = v;
-      });
+      var lue = mesureDeLaSeance(g && g.series, z.bas), tenue = lue.tenue, lourde = lue.lourde, echec = lue.echec;
       // La question de la recherche a-t-elle été POSÉE dans cette séance (geste `calage_question`), et a-t-elle eu une réponse (un effort noté sur une série de l'exercice) ?
       var posee = !!(g.seance && Array.isArray(g.seance.gestes) && g.seance.gestes.some(function (q) { return q && q.geste === 'calage_question' && q.slug === o.slug; }));
       var repondue = ((g && g.series) || []).some(function (x) { return x && Palier().reserveDeSerie(x) !== null; });

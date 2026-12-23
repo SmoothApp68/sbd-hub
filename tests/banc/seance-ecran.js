@@ -10585,10 +10585,11 @@ const SETS_IMPORTES = [
     ok('[SP] aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs.slice(0, 2)));
   }
 
-  console.log('\n══ 5a-bis. LA SUITE LIT AUJOURD’HUI : 90 × 5 ×4, DERNIÈRE NOTÉE RÉSERVE 1, SOUS UNE ROUTINE EN HYPERTROPHIE (MOTEUR §9.48 bis, I167) ══');
+  console.log('\n══ 5a-bis. LA SUITE LIT AUJOURD’HUI : 90 × 8 ×4, DERNIÈRE NOTÉE RÉSERVE 1, SOUS UNE ROUTINE EN HYPERTROPHIE (MOTEUR §9.48 bis, I167) ══');
   //
+  // 23/12/2026 — 8 reps (une sous la zone 9-12, Mix sans la routine), plus 5 : à 5 reps, la charge est désormais « ratée de loin » et baisse à la séance suivante (`chargeManquee`), un autre sujet.
   // ⚠️ CONFIGURATION DISCRIMINANTE (diagnostic « live contre rechargé », 14/11/2026). Une routine qui FIXE la zone Hypertrophie (8-10) ; deux séances d'avant à
-  // 90 kg × 5 (routine_id posé) ; aujourd'hui 90 × 5 quatre fois, la dernière notée « reste 1 » (avant le 20/11/2026 : « Au max » à réserve 0). En séance, `suiteDe` passait la séance du jour SANS
+  // 90 kg × 8 (routine_id posé) ; aujourd'hui 90 × 8 quatre fois, la dernière notée « reste 1 » (avant le 20/11/2026 : « Au max » à réserve 0). En séance, `suiteDe` passait la séance du jour SANS
   // `routine_id` : 5 reps sous une zone 8-10 tombait dans Lourd, le jour sortait de la zone du plan et l'annonce redisait la fois d'HIER (« une rep de plus,
   // 90 kg × 5 ») ; la vraie suite est 90 kg × 6. Le rechargement (F2, les routines non chargées à la reprise) est une autre PR : il n'est pas joué ici.
   {
@@ -10600,7 +10601,7 @@ const SETS_IMPORTES = [
     const violationsAvant = gardeBanc.violations;
     base.sessions = []; base.sets = []; base.predictions = [];
     base.profiles[0].objectif = 'les_deux'; base.profiles[0].objectif_depuis = '2026-01-01'; base.profiles[0].cartes_semaine = null;
-    [[10, [[90, 5], [90, 5], [90, 5]]], [3, [[90, 5], [90, 4]]]].forEach(([j, series], i) => {
+    [[10, [[90, 8], [90, 8], [90, 8]]], [3, [[90, 8], [90, 7]]]].forEach(([j, series], i) => {
       const id = 'dl-' + i, debut = ilYa(j * 86400000, t5ab).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'DL — ' + id, debut, fin: finDe(debut, t5ab).toISOString(), statut: 'terminee', note: null,
         salle: null, salle_norme: null, routine_id: 'r-dl', source: 'app', created_at: debut });
@@ -10621,12 +10622,12 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await demarrerRoutine('Haut B DL');
     await attendreQue(() => page.evaluate(() => document.querySelectorAll('.ligne-serie').length >= 4 && !!(window.THPlan && window.THPlan.dernier)), 15000, '5a-bis · la séance est ouverte');
-    await saisirSerie(0, 90, 5);
-    await saisirSerie(1, 90, 5);
-    await saisirSerie(2, 90, 5);
+    await saisirSerie(0, 90, 8);
+    await saisirSerie(1, 90, 8);
+    await saisirSerie(2, 90, 8);
     // 4e série, puis la grille d'effort : réserve 1 (« Au max » disparaît, 20/11/2026 : l'effort noté seul ; avant, la 4e série « Au max » notée 0).
     gardeBanc.suspendue = true;
-    await saisirSerie(3, 90, 5);
+    await saisirSerie(3, 90, 8);
     await page.evaluate(() => { const e = document.querySelectorAll('.ligne-serie')[3].querySelector('.eff-serie'); if (e) e.click(); });
     await feuilleOuverte('.grille-rir, .grille-rpe');
     const departReserve = await departGeste();
@@ -10639,13 +10640,13 @@ const SETS_IMPORTES = [
     gardeBanc.app = etatApp; gardeBanc.suspendue = false; gardeBanc.avant = null;
     // « Au max » disparaît (20/11/2026, I251) — la 4e série est notée 1 en réserve, la visée : aucune garde R < V, le rejeu confirme le test
     // (avant : « Au max » à l'échec noté 0, que C-1, I233, exemptait) (avant C-1 : « La prochaine fois : une rep de plus, 90 kg × 6. »). Le discriminant de 5a-bis (la suite
-    // lit AUJOURD'HUI, jamais la fois d'hier « 90 kg × 5 ») est tenu par l'annonce et par la ligne suivante (contrôle d'après).
-    ok('[5a-bis] DISCRIMINANT — EN SÉANCE, après 5, 5, 5, 5 à 90 kg (la dernière notée « reste 1 »), l’annonce est la vraie suite : « Il te manque 7 reps pour tester ≈ 92,5 kg. » (avant 5a-bis : « … 90 kg × 5 », la fois d’hier)',
-      esp(live.suite) === 'Il te manque 7 reps pour tester ≈ 92,5 kg.', esp(JSON.stringify(live)));
-    ok('[5a-bis] la suite du plan est la ligne 90 × 6 (niveau 5), datée du jour de la séance (I167) — pas la fois d’avant (niveau 4)',
-      !!live.planConstat && live.planConstat.suiteLignes.ligne.charge === 90 && live.planConstat.suiteLignes.ligne.vise === 6 && live.planConstat.suiteLignes.niveau === 5 &&
+    // lit AUJOURD'HUI, jamais la fois d'hier) est tenu par l'annonce et par la ligne suivante (contrôle d'après).
+    ok('[5a-bis] DISCRIMINANT — EN SÉANCE, après 8, 8, 8, 8 à 90 kg (la dernière notée « reste 1 »), l’annonce est la vraie suite : « Il te manque 4 reps pour tester ≈ 92,5 kg. » (avant 5a-bis : « … 90 kg × 8 », la fois d’hier)',
+      esp(live.suite) === 'Il te manque 4 reps pour tester ≈ 92,5 kg.', esp(JSON.stringify(live)));
+    ok('[5a-bis] la suite du plan est la ligne 90 × 9 (niveau 8), datée du jour de la séance (I167) — pas la fois d’avant (niveau 7)',
+      !!live.planConstat && live.planConstat.suiteLignes.ligne.charge === 90 && live.planConstat.suiteLignes.ligne.vise === 9 && live.planConstat.suiteLignes.niveau === 8 &&
       live.planConstat.chargeRepetee === true && live.planConstat.suiteDate === live.planConstat.jourDuConstat, esp(JSON.stringify(live.planConstat)));
-    ok('[5a-bis] le verdict du jour dit la séance du jour (5 reps aujourd’hui), pas une séance neutre', /5 aujourd.hui/.test(esp(live.verdict)), esp(live.verdict));
+    ok('[5a-bis] le verdict du jour dit la séance du jour (8 reps aujourd’hui), pas une séance neutre', /8 aujourd.hui/.test(esp(live.verdict)), esp(live.verdict));
     ok('[5a-bis] verifierPlan ne parle pas (hors I4 de la grille d’effort) : ni I164, ni I167', autres.length === 0, JSON.stringify(autres.slice(0, 2)));
     ok('[5a-bis] la garde (C6) n’a rien signalé dans cette section', gardeBanc.violations === violationsAvant, JSON.stringify(gardeBanc.liste.slice(-2)));
     await abandonner();
@@ -10660,7 +10661,7 @@ const SETS_IMPORTES = [
 
   console.log('\n══ 5b-1. LES RÉGIMES À VENIR : LA DÉCHARGE COMMENCE DANS 7 JOURS, L’ANNONCE DIT LA DATE ET AUCUNE CHARGE (MOTEUR §9.50, I169) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : la séance de 5a-bis (90 × 5 ×4, la dernière notée « reste 1 », sous une routine en Hypertrophie), mais un bloc de 4 semaines
+  // ⚠️ CONFIGURATION DISCRIMINANTE : la séance de 5a-bis (90 × 8 ×4, la dernière notée « reste 1 », sous une routine en Hypertrophie), mais un bloc de 4 semaines
   // commencé il y a 14 jours : sa décharge (semaine 4) commence dans 7 jours, dans la fenêtre de la fois suivante (écart habituel : 7 jours). Avant : « La prochaine
   // fois : une rep de plus, 90 kg × 6. » — démentie par la décharge (moins de reps, moins de séries). Après : « Ta décharge commence le <date>, prévue par ton programme. »,
   // et la phrase d'effort sans « je garde ». La séance est jouée en entier, en séance : aucun délai fixe.
@@ -28422,7 +28423,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : une séance REPRISE (page rechargée) dont l'exercice, passé par une ZONE DE ROUTINE (`zone_plan`), est FINI,
   // l'historique ne se lisant que par la routine (`zonesDeRoutine`). Le premier rendu part AVANT l'arrivée des routines : sans correctif la suite redit la
   // fois d'avant (« Prochaine séance : 80 kg × 8 »), et la vue visible est la SÉANCE (jamais `vues.saisie`) — aucun re-rendu ne la guérit. Le contrôle
-  // négatif (le LIVE : « Il te manque 7 reps pour tester ≈ 92,5 kg » ; la dernière série notée « reste 1 » depuis le 20/11/2026, « Au max » disparaît) prouve que la fixture déclenche bien le chemin ; l'état est lu à l'écran, jamais sur le plan seul.
+  // négatif (le LIVE : « Il te manque 4 reps pour tester ≈ 92,5 kg » ; la dernière série notée « reste 1 » depuis le 20/11/2026, « Au max » disparaît) prouve que la fixture déclenche bien le chemin ; l'état est lu à l'écran, jamais sur le plan seul.
   {
     const rendreBlocsF2 = await retirerBlocsDeLAppareil();
     CATALOGUE.push({ slug: 'dl-a', nom: 'Développé Couché DL (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['pectoraux'], muscles_secondaires: [] });
@@ -28439,7 +28440,7 @@ const SETS_IMPORTES = [
         charge_kg: kg, reps: r, duree_s: null, distance_m: null, type_serie: 'travail', rang: k + 1, groupe_superset: null, validee_a: debut,
         rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     });
-    poserDL([[10, [[90, 5], [90, 5], [90, 5]]], [3, [[90, 5], [90, 4]]]]);
+    poserDL([[10, [[90, 8], [90, 8], [90, 8]]], [3, [[90, 8], [90, 7]]]]);
     ROUTINES.push({ id: 'r-dl', nom: 'Haut B DL', note: null, archivee_a: null, created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-dl-0', routine_id: 'r-dl', exercise_slug: 'dl-a', rang: 0, zone: 'hypertrophie', routine_sets: progr(4, 8), repos_cible_s: 180, groupe_superset: null, note: null }] });
     const esp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ');
@@ -28461,7 +28462,7 @@ const SETS_IMPORTES = [
     const ecouteRoutinesF2 = (rq) => { if (rq.method() === 'GET' && /\/rest\/v1\/routines/.test(rq.url())) nRoutinesGET++; };
     page.on('request', ecouteRoutinesF2);
     const dit = (v) => esp(JSON.stringify(v));
-    const suiteDite = (e) => /^Il te manque 7 reps pour tester ≈ 92,5 kg\.$/.test(esp(e.suite));
+    const suiteDite = (e) => /^Il te manque 4 reps pour tester ≈ 92,5 kg\.$/.test(esp(e.suite));
     const avoirSuite = (nom) => attendreQue(async () => suiteDite(await lireF2()), 10000, nom);
     const recharger = async () => { await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await ecranPose(); };
     const evenementOnline = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -28473,8 +28474,8 @@ const SETS_IMPORTES = [
     const faireLaSeance = async () => {
       await aller('/saisie');
       await demarrerRoutine('Haut B DL');
-      await saisirSerie(0, 90, 5); await saisirSerie(1, 90, 5); await saisirSerie(2, 90, 5);
-      await saisirSerie(3, 90, 5);
+      await saisirSerie(0, 90, 8); await saisirSerie(1, 90, 8); await saisirSerie(2, 90, 8);
+      await saisirSerie(3, 90, 8);
       await attendreQue(() => page.evaluate(() => !!document.querySelectorAll('.ligne-serie')[3].querySelector('.eff-serie')), 8000, 'f2 l’effort de la 4e série');
       await page.evaluate(() => document.querySelectorAll('.ligne-serie')[3].querySelector('.eff-serie').click());
       await feuilleOuverte('.grille-rir, .grille-rpe');
@@ -28486,18 +28487,18 @@ const SETS_IMPORTES = [
     await faireLaSeance();
     await avoirSuite('f2 LIVE : la suite');
     let e = await lireF2();
-    ok('[f2 LIVE — contrôle négatif] la séance en cours dit « Il te manque 7 reps pour tester ≈ 92,5 kg. » (la dernière notée « reste 1 », la visée) (routines lues avant la séance)', suiteDite(e), dit(e));
-    ok('[f2 LIVE] le verdict du jour et les invariants : « 90 kg : 4 reps mercredi, 5 aujourd\'hui. », aucune erreur', /5 aujourd/.test(esp(e.verdict)) && e.erreurs.length === 0 && e.routinesPretes === true, dit(e));
+    ok('[f2 LIVE — contrôle négatif] la séance en cours dit « Il te manque 4 reps pour tester ≈ 92,5 kg. » (la dernière notée « reste 1 », la visée) (routines lues avant la séance)', suiteDite(e), dit(e));
+    ok('[f2 LIVE] le verdict du jour et les invariants : « 90 kg : 7 reps mercredi, 8 aujourd\'hui. », aucune erreur', /8 aujourd/.test(esp(e.verdict)) && e.erreurs.length === 0 && e.routinesPretes === true, dit(e));
 
     // ── 2. RECHARGEMENT EN LIGNE : la suite redevient juste SANS aucun geste (le défaut : « Prochaine séance : 80 kg × 8 ») ─────────
     await recharger();
     const surLaSeance = await vueAffichee('vue-seance').catch(() => false);
     const apresRecharge = await avoirSuite('f2 rechargement en ligne : la suite');
     e = await lireF2();
-    ok('[f2 rechargé en ligne] la vue visible est la séance et la suite redit « Il te manque 7 reps pour tester ≈ 92,5 kg » — plus « Prochaine séance : 80 kg × 8 »',
+    ok('[f2 rechargé en ligne] la vue visible est la séance et la suite redit « Il te manque 4 reps pour tester ≈ 92,5 kg » — plus « Prochaine séance : 80 kg × 8 »',
       surLaSeance && apresRecharge && suiteDite(e) && !/80/.test(esp(e.suite)), dit(e));
     ok('[f2 rechargé en ligne] le verdict reste, l\'en-tête d\'avant ne revient pas sur l\'exercice fini, aucun invariant en échec',
-      /5 aujourd/.test(esp(e.verdict)) && e.entete.length === 0 && e.erreurs.length === 0, dit(e));
+      /8 aujourd/.test(esp(e.verdict)) && e.entete.length === 0 && e.erreurs.length === 0, dit(e));
 
     // ── 3. RETOUR PAR L'ONGLET : Séances puis Saisie, sans rechargement ──────────────────────────────────────────────────────────────
     await page.click('#onglet-seances'); await vueAffichee('vue-liste');
@@ -28533,7 +28534,7 @@ const SETS_IMPORTES = [
     await evenementOnline();
     const revenue = await avoirSuite('f2 retour du réseau : la suite');
     e = await lireF2();
-    ok('[f2 retour du réseau] l\'évènement `online` relit les routines : la séance se redessine et redit « Il te manque 7 reps pour tester ≈ 92,5 kg »', revenue && suiteDite(e) && e.routinesPretes === true && e.muet === false && e.erreurs.length === 0, dit(e));
+    ok('[f2 retour du réseau] l\'évènement `online` relit les routines : la séance se redessine et redit « Il te manque 4 reps pour tester ≈ 92,5 kg »', revenue && suiteDite(e) && e.routinesPretes === true && e.muet === false && e.erreurs.length === 0, dit(e));
 
     // ── 7. JAMAIS SOUS LA FRAPPE : un champ du journal a le focus quand les routines arrivent ─────────────────────────────────────────
     base.reseau = false;

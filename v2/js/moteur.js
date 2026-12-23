@@ -3198,6 +3198,7 @@
       if (poidsDuCorps) return null;
       return voisineSalleComprise(vues, avant, depuis, equipement, sens, salle);
     }
+    function auPlusLeger(charge) { return rienDePlusLeger(charge, equipement, salle); }
     // §10 bis (108) — le cran en dessous ; avec une salle déclarée qui n'a rien
     // de plus léger, la charge de travail elle-même (« le cran en dessous » sans
     // chiffre serait une charge que la salle n'a pas).
@@ -3218,7 +3219,7 @@
       if (!(P > 0) || Modele().modeDeReps(niv) !== 'projection') return null;
       var rs = reserveLaPlusBasse();
       var rv = reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, repriseLongue: true, famille: famille });
-      var est = estimationAuBasDeZone({ palier: P, niveau: niv, reserve: rs, bas: zone.bas, reserveCible: rv, cran: function (c, sens) { return voisine(c, sens); } });
+      var est = estimationAuBasDeZone({ palier: P, niveau: niv, reserve: rs, bas: zone.bas, reserveCible: rv, cran: function (c, sens) { return voisine(c, sens); }, auPlusLeger: auPlusLeger });
       var base = est.charge;
       if (base === null || !(base > 0)) return null;
       if (base > P) base = P;
@@ -3371,7 +3372,7 @@
       var recul = cranSousProcheDe(voisine, P, P * RECUL_PART);
       if (equipement === EQUIPEMENT_LEST) return recul;
       var est = estimationAuBasDeZone({ palier: P, niveau: niveauDesPremieres(L), reserve: reserveLaPlusBasse(), bas: retour,
-        reserveCible: reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille }), cran: function (c, sens) { return voisine(c, sens); } }).estimee;
+        reserveCible: reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille }), cran: function (c, sens) { return voisine(c, sens); }, auPlusLeger: auPlusLeger }).estimee;
       // Au cran le PLUS PROCHE : la réserve affichée est déjà dans l'estimation, un cran de moins « par prudence » la compterait deux fois (19 kg × 5 aux haltères : 17, pas 15).
       est = est > 0 ? cranSousProcheDe(voisine, P, est) : null;
       if (est === null || !(est > 0) || !(est < recul)) return recul;
@@ -3566,7 +3567,7 @@
       // 23/12/2026 — UN LEST AUSSI, quand la part du corps est connue : 80 % de la charge RÉELLE (20 kg de lest à 80 kg de corps : 80 kg), donc un lest bien plus
       // petit que 80 % du lest ; sous le plus petit lest, le plus petit lest. Sans corps connu, rien ne se calcule : la règle d'avant.
       if (exerciceRetrouve(vues, avant) && P > 0 && !poidsDuCorps && !aide && !elastique && (equipement !== EQUIPEMENT_LEST || corps > 0)) {
-        var chargeRetrouvee = auCranInferieur(P, chargePortee(P, corps) * PART_EXERCICE_RETROUVE - (corps || 0), voisine);
+        var chargeRetrouvee = auCranInferieur(P, chargePortee(P, corps) * PART_EXERCICE_RETROUVE - (corps || 0), voisine, auPlusLeger);
         if (!(chargeRetrouvee > 0) && corps > 0) chargeRetrouvee = plusPetitCran(P, voisine);
         if (chargeRetrouvee !== null && chargeRetrouvee > 0) {
           return rendre('reprise_longue', ligneDe(chargeRetrouvee, viseReprise), null,
@@ -12626,7 +12627,7 @@
     var rs = nombre(p.reserve), rc = nombre(p.reserveCible);
     var maxSource = unRMEpley(p.palier, p.niveau + (rs === null ? 0 : rs));
     var estimee = maxSource / unRMEpley(1, p.bas + (rc === null ? 0 : rc));
-    return { estimee: estimee, charge: auCranInferieur(p.palier, estimee, p.cran), maxSource: maxSource };
+    return { estimee: estimee, charge: auCranInferieur(p.palier, estimee, p.cran, p.auPlusLeger), maxSource: maxSource };
   }
 
   // Q34 — ce que `reportDeZone` rend quand la série source est au-delà de `eligibilite1RM` : AUCUNE estimation, le calage s'ouvre (`consigneNouvelleZone` en fait
@@ -12666,7 +12667,7 @@
     // protégée, l'affichée vaut la table (rien ne change). Écrite au fondement (`report.reserve`), relue par I143.
     // Lot F, A1 (I241) — et le plancher de la barre (`p.famille`).
     var rVisee = reserveAffichee({ zone: z.cle, role: 'ligne', reglage: p.reglage, protegee: p.protegee === true, famille: p.famille || null });
-    var est = estimationAuBasDeZone({ palier: P, niveau: n, reserve: rSource, bas: z.bas, reserveCible: rVisee, cran: p.cran });
+    var est = estimationAuBasDeZone({ palier: P, niveau: n, reserve: rSource, bas: z.bas, reserveCible: rVisee, cran: p.cran, auPlusLeger: p.auPlusLeger });
     var estimee = est.estimee;
     var charge = est.charge;
     // 255 bis (06/11/2026, décision du coach, déléguée par Aurélien) — LES GROS CRANS. Quand le cran du dessous fait perdre PLUS de
@@ -12699,7 +12700,8 @@
 
   // La plus haute charge du plan de charges qui ne dépasse pas `v`, en
   // partant de `P` et en marchant cran par cran (`cran(charge, sens)`).
-  function auCranInferieur(P, v, cran) {
+  // `auPlusLeger(charge)` : le matériel (ou la salle) n'a rien de plus léger (`rienDePlusLeger`). Des crans inconnus ne le prouvent pas : sans preuve, `null`, et l'on ne propose rien.
+  function auCranInferieur(P, v, cran, auPlusLeger) {
     var pas = typeof cran === 'function' ? cran : function () { return null; };
     var c = P, i;
     if (v > P || memeCharge(v, P)) {
@@ -12712,7 +12714,7 @@
     }
     for (i = 0; i < REPORT_MARCHE_MAX; i++) {
       var d = nombre(pas(c, -1));
-      if (d === null || d >= c) return nombre(pas(c, 1)) !== null ? auCentieme(c) : null;   // rien de plus léger : la plus légère du matériel (`null` quand ses crans ne sont pas connus)
+      if (d === null || d >= c) return typeof auPlusLeger === 'function' && auPlusLeger(c) ? auCentieme(c) : null;
       c = d;
       if (c < v || memeCharge(c, v)) return auCentieme(c);
     }
@@ -12776,7 +12778,8 @@
     // de la charge de la salle la plus proche de l'estimation, pas d'une charge source que la salle n'a pas.
     var r = reportDeZone({
       seances: lues, avant: avant, zoneAvant: zoneAvant, zone: zone, reglage: reglage, sansMontee: sansMontee === true, protegee: protegee === true, famille: famille || null,
-      cran: function (charge, sens) { return voisineSalleComprise(vues, avant, charge, equipement, sens, salle || null); }
+      cran: function (charge, sens) { return voisineSalleComprise(vues, avant, charge, equipement, sens, salle || null); },
+      auPlusLeger: function (charge) { return rienDePlusLeger(charge, equipement, salle || null); }
     });
     // Sous la plus légère de la salle : la plus légère (`arrondieALaSalle`).
     if (r && r.calage !== true && r.charge === null && salle) r = Object.assign({}, r, { charge: arrondieALaSalle(salle, 0.01) });

@@ -379,6 +379,16 @@ describe('vies rejouées — ce que « Simuler des mois de séances » a trouvé
   });
 });
 
+describe('le report de zone et la plus petite charge', () => {
+  const report = (auPlusLeger) => M.reportDeZone({ seances: [{ debut: jour(0), palier: 125, niveau: 4, reserve: null }], avant: jour(1), zoneAvant: 'lourd', zone: 'mix', reglage: 'normal',
+    cran: (c, sens) => ({ '125-1': 120, '1201': 125 })[c + '' + sens] ?? null, auPlusLeger });
+  test('⚠️ crans inconnus : la plus légère charge NOTÉE (120) n’est pas « la plus légère du matériel », aucune charge n’est dite (I143)', () => {
+    expect(report(undefined).charge).toBeNull();
+    expect(report(() => false).charge).toBeNull();
+  });
+  test('le matériel n’a rien de plus léger : la plus légère', () => expect(report((c) => c === 120).charge).toBe(120));
+});
+
 describe('les verdicts gardés (`memoJugements`) — la vitesse ne change aucun verdict', () => {
   const Palier = require('../../v2/js/palier.js');
   // Des séances sans palier (trois charges différentes) : chacune demande la consigne d'avant.

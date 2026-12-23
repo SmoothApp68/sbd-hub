@@ -88,5 +88,15 @@
     "unitaires": [
       "tests/unit/v2-seance-jugee.test.js"
     ]
+  },
+  {
+    "nom": "sj-crans-inconnus",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "return typeof auPlusLeger === 'function' && auPlusLeger(c) ? auCentieme(c) : null;",
+    "nouveau": "return auCentieme(c);",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seance-jugee.test.js"
+    ]
   }
 ]

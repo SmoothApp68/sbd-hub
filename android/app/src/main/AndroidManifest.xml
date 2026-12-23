@@ -161,7 +161,15 @@
         <activity
             android:name=".PermissionMontre"
             android:excludeFromRecents="true"
-            android:exported="false" />
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="trainbase" android:host="montre" />
+            </intent-filter>
+        </activity>
         <!-- Par ici, Chrome apporte à l'app les messages de la page (Canal.java). Exporté : Chrome s'y relie. -->
         <service
             android:name="androidx.browser.customtabs.PostMessageService"

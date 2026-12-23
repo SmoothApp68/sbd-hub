@@ -7881,7 +7881,7 @@
   });
   var montreAndroid = racine.THMontreNative.creer({
     fenetre: racine, version: ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')),
-    minuteur: poserReveil, arreter: oterReveil, depuis: function () { return (pouls && pouls.range) || 0; },
+    minuteur: poserReveil, arreter: oterReveil, ouvrir: function (adresse) { racine.location.href = adresse; }, depuis: function () { return (pouls && pouls.range) || 0; },
     surMesures: noterLePouls, surEtat: laMontreChange
   });
   // L'app Android d'abord : elle seule voit une montre déjà reliée au téléphone, et l'écoute écran éteint.

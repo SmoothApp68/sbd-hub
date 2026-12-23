@@ -7,12 +7,17 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 
-/** La question d'Android avant de chercher la montre : la permission, puis « Allumer le Bluetooth ? » s'il est éteint. Sans écran à elle. */
+/**
+ * La question d'Android avant de chercher la montre : la permission, puis « Allumer le Bluetooth ? » s'il est éteint. Sans écran à elle.
+ *
+ * Ouverte par la page, sur un toucher (`intent://montre`, v2/js/montre-native.js) : une app sans écran ouvert n'a pas le droit de l'ouvrir
+ * elle-même. Une autre page web qui l'appelle ne trouve aucune séance en attente, et rien ne se montre.
+ */
 public class PermissionMontre extends Activity {
     @Override
     protected void onCreate(Bundle etat) {
         super.onCreate(etat);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) finish();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || (etat == null && !Montre.de(this).attend())) finish();
         else if (etat == null) requestPermissions(Montre.permissions(), 1);   // déjà accordée : Android répond aussitôt, sans rien montrer
     }
 

@@ -55,7 +55,8 @@ describe('le repère bas d’abord', () => {
       if (JSON.stringify(apres) !== JSON.stringify(abimee)) gestes++;
       Object.keys(v).forEach((g) => {
         if (avant[g] >= MIN) expect(v[g]).toBeGreaterThanOrEqual(MIN);
-        if (v[g] < avant[g]) expect(v[g]).toBeGreaterThanOrEqual(cibles.groupes[g].min - 2 - 1e-9);
+        // Près de sa plage, ou mieux servi (par rapport à elle) que le moins bien servi des muscles qui montent.
+        if (v[g] < avant[g]) expect(v[g]).toBeGreaterThanOrEqual(Math.min(cibles.groupes[g].min - 2, cibles.groupes[g].min * Math.min(...Object.keys(v).filter((h) => v[h] > avant[h]).map((h) => MIN / cibles.groupes[h].min))) - 1e-9);
       });
       apres.forEach((rt, i) => {
         expect(duree(rt)).toBeLessThanOrEqual(Math.max(min * 60, duree(abimee[i])) + 1e-6);

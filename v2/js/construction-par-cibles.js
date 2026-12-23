@@ -97,7 +97,7 @@
   var DUREE_DEFAUT_MIN = 60, MARGE_DUREE = 0.10;   // K : l'écran TEMPS n'existe pas dans le module ; défaut 60 min, tolérance de 10 %
   var TOLERANCE_EXCES = 0.5;              // K : voir `remplir` (réduire un groupe en excès)
   var TOLERANCE = 0.5;                    // K : un groupe peut tomber d'une demi-série sous sa plage pour en rendre une autre
-  var ECHANGE = 2;                        // K : ce qu'un muscle dans sa plage peut rendre à un muscle sous le repère bas (`echanger`)
+  var ECHANGE = 2;                        // K : ce qu'un muscle dans sa plage peut rendre à un muscle sous le repère bas (`servirLeRepereBas`)
   var SERIES_MIN = 2, SERIES_MAX = 4;     // K : une ligne de travail tient entre 2 et 4 séries (3 de base). 12/12 : 5 → 4. Aucune source lue ne fixe un plafond par exercice (Schoenfeld 2016, Pelland 2024 et Henselmans, lus en résumé : rien par exercice) ; 5×10 de mollets a été toléré (Frontiers 2023, n=14) ; au-delà de 4 on AJOUTE une place (mesure : 102 lignes à 5 séries sur 688 → 0, 30 places de plus, 6 écarts de plage de plus sur 330 groupes)
 
   // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` en comptage de composés (`{ compose: true }`, jamais un poids recopié).
@@ -565,7 +565,8 @@
   }
 
   // LE REPÈRE BAS, SUR LA SEMAINE FINIE (23/12/2026, specs/deltas/2026-12-23-series-quand-peu-de-seances.md) : après les priorités et les coupes, un muscle sous le repère bas
-  // (`Modele.PLANCHER_DE_SERIES`) prend des séries, dans la même séance, à des muscles qui restent dans leur plage (à `ECHANGE` série près). Un échange entier ou rien : jamais une
+  // (`Modele.PLANCHER_DE_SERIES`) prend des séries, dans la même séance, à des muscles qui restent dans leur plage (à `ECHANGE` séries près), ou qui
+  // restent mieux servis que lui par rapport à leur plage, et jamais sous le repère. Un échange entier ou rien : jamais une
   // ancre, une priorité ni une série du socle, jamais une séance plus longue, jamais un rapport aggravé, jamais un autre muscle passé sous le repère.
   // `ctx` : celui d'`equilibrerLaSemaine`, plus `cibles` (`ciblesPour`). Modifie `rts` en place et le rend.
   function servirLeRepereBas(rts, ctx) {
@@ -575,7 +576,9 @@
     var totaux = function () { var v = volumeDeLaSemaine(rts, cat), t = {}; noms.forEach(function (g) { t[g] = totalDuGroupe(v, cibles[g]); }); return t; };
     var manqueA = function (t, g) { return Math.max(0, repere(g) - t[g]); };
     var direct = function (g) { return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (apport(poidsDe(l, cat), g) >= 1 ? Number(l.series) || 0 : 0); }, a); }, 0); };
-    var cede = function (l) { return reglable(l) && !l.prioritaire && liste(ctx.exemptes).indexOf(l.exercise_slug) < 0 && !(ctx.cibles.mode === 'socle' && l.role !== 'I') && Number(l.series) > SERIES_MIN; };
+    var cede = function (l) { return reglable(l) && !l.prioritaire && liste(ctx.exemptes).indexOf(l.exercise_slug) < 0 && !(ctx.cibles.mode === 'socle' && l.role !== 'I') && (Number(l.series) > SERIES_MIN || (l.role === 'I' && l.groupe_superset == null)); };
+    // Une série ; une ligne déjà au minimum ne se coupe pas en deux : elle rend sa place.
+    var rend = function (l) { return Number(l.series) > SERIES_MIN ? 1 : Number(l.series); };
     // Un échange dans la séance `r` pour le groupe `g` : jusqu'à quatre séries rendues, puis une série de plus (ou une place). Rend `true` si la semaine y gagne.
     var essayer = function (g, r, avant) {
       var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(rt)), rapports = manqueDesRapports(rts, cat);
@@ -584,30 +587,44 @@
         return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return manqueA(t, h) <= manqueA(avant, h) + 1e-9 && t[h] <= cibles[h].plafond + 1e-9; }) &&
           Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; }) && manqueDesRapports(rts, cat) <= rapports + 1e-9 && (duree === null || ctx.dureeDe(rt) <= duree + 1e-9);
       };
+      // L'échange tient : chaque série donnée pour rien revient à son exercice.
+      var dons = [];
+      var garder = function () {
+        dons.forEach(function (l) {
+          if (rt.exercices.indexOf(l) < 0) return;
+          l.series = Number(l.series) + 1;
+          if (!tient()) l.series = Number(l.series) - 1;
+        });
+        return true;
+      };
       for (var k = 0; k <= 4; k++) {
         var recevoir = liste(rt.exercices).filter(function (l) { return reglable(l) && Number(l.series) < serieMax && apport(poidsDe(l, cat), g) >= 1; })[0];
-        if (recevoir) { recevoir.series = Number(recevoir.series) + 1; if (tient()) return true; recevoir.series = Number(recevoir.series) - 1; }
+        if (recevoir) { recevoir.series = Number(recevoir.series) + 1; if (tient()) return garder(); recevoir.series = Number(recevoir.series) - 1; }
         else {
           var posee = poserUnePlace(rts, MOTIFS_DU_GROUPE[g] || [], { catalogue: cat, entree: e }, function (q, l, w) {
             if (q !== r || apport(w, g) < 1) return false;
             rt.exercices.push(l); var bon = tient(); rt.exercices.pop();
             return bon;
           });
-          if (posee) return true;
+          if (posee) return garder();
         }
         var t = totaux(), donneur = null;
         liste(rt.exercices).forEach(function (l) {
           var w = poidsDe(l, cat);
           if (!cede(l) || apport(w, g) > 0) return;
+          var n = rend(l);
           var marge = Math.min.apply(null, noms.map(function (h) {
             var a = apport(w, h);
-            if (a >= 1 && cibles[h].direct > 0 && direct(h) <= cibles[h].direct) return -1;
-            return a > 0 ? t[h] - a - (cibles[h].min - ECHANGE) : Infinity;
+            if (a >= 1 && cibles[h].direct > 0 && direct(h) - n < cibles[h].direct) return -1;
+            if (!(a > 0)) return Infinity;
+            // Un muscle déjà plus bas que cela donne encore tant qu'il reste, par rapport à sa plage, mieux servi que celui qu'il aide à atteindre le repère.
+            var reste = t[h] - a * n;
+            return Math.max(reste - (cibles[h].min - ECHANGE), Math.min(reste - repere(h), reste - cibles[h].min * repere(g) / cibles[g].min));
           }));
-          if (marge >= -1e-9 && (!donneur || marge > donneur.marge)) donneur = { l: l, marge: marge };
+          if (marge >= -1e-9 && (!donneur || n < donneur.n || (n === donneur.n && marge > donneur.marge))) donneur = { l: l, marge: marge, n: n };
         });
         if (!donneur) return false;
-        donneur.l.series = Number(donneur.l.series) - 1;
+        if (donneur.n > 1) rt.exercices.splice(rt.exercices.indexOf(donneur.l), 1); else { donneur.l.series = Number(donneur.l.series) - 1; dons.push(donneur.l); }
       }
       return false;
     };

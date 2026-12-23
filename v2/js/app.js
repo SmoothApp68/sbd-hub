@@ -5562,7 +5562,7 @@
       lienAmi: dernierJetonCree ? Social.lienDeLInvitation(racine.location.origin, dernierJetonCree) : null,
       surPartagerLeLien: function () { partagerUnLien(Social.lienDeLInvitation(racine.location.origin, dernierJetonCree)); },
       messageInvitation: messageInvitation ? messageInvitation.texte : null, erreurInvitation: !!(messageInvitation && messageInvitation.erreur),
-      prive: Profil.comptePrive(profil),
+      prive: Profil.comptePrive(profil), priveDit: Profil.COMPTE_PRIVE_DIT[Profil.comptePrive(profil) ? 'allume' : 'coupe'],
       surPrive: function () { poserProfil({ compte_prive: !Profil.comptePrive(profil) }).catch(function () {}); dessinerAmis(); },
       apercu: { actuel: Profil.apercuInconnusDe(profil), choix: Profil.APERCUS_INCONNUS,
         sur: function (cle) { poserProfil({ apercu_inconnus: cle }).catch(function () {}); dessinerAmis(); } },
@@ -24522,7 +24522,7 @@
     var p = Mentions.page(cle);
     if (!p) return;
     feuilleProfil = function (cible) {
-      Rendu.rendreFeuilleMentions(cible, { titre: p.titre, blocs: p.blocs, surFermer: fermerVoile });
+      Rendu.rendreFeuilleMentions(cible, { titre: p.titre, blocs: p.blocs, morceaux: Mentions.morceaux, surFermer: fermerVoile });
     };
     ouvrirFeuilleProfil();
   }

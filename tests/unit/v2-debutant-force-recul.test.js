@@ -29,7 +29,7 @@ describe('le recul de 5 % après deux échecs de suite (débutant en Force)', ()
     const c = consigne([reussi(60), rate(62.5), rate(62.5)], FORCE);
     expect(c.ligne.charge).toBe(60);
     expect(c.ligne.vise).toBe(5);
-    expect(c.fondement.reculApresDeuxEchecs).toEqual({ depuis: 62.5, vers: 60 });
+    expect(c.fondement.recul).toEqual({ cause: 'deux_rates', depuis: 62.5, vers: 60, seances: 2 });
   });
   test('à 120 kg : environ 5 %, soit deux crans (115 kg)', () => {
     const c = consigne([reussi(117.5), rate(120), rate(120)], FORCE);
@@ -45,6 +45,6 @@ describe('le recul de 5 % après deux échecs de suite (débutant en Force)', ()
   });
   test('témoin — débutant en Muscle : pas de recul', () => {
     const c = consigne([reussi(60), rate(62.5), rate(62.5)], MUSCLE);
-    expect(c.fondement && c.fondement.reculApresDeuxEchecs).toBeFalsy();
+    expect(c.fondement && c.fondement.recul).toBeFalsy();
   });
 });

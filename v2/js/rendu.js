@@ -1151,6 +1151,13 @@
       if (c.geste.source) g.appendChild(el('div', 'etape-geste-s', c.geste.source));
       cible.appendChild(g);
     }
+    // 23/12/2026 — les lignes de sécurité du mouvement (`Modele.consigneDeSecurite`, les mêmes que la feuille avant la première série), avec leur source.
+    if (c.securite) {
+      var s = el('div', 'etape-geste etape-securite');
+      c.securite.lignes.forEach(function (l) { s.appendChild(el('div', 'etape-geste-t', l)); });
+      s.appendChild(el('div', 'etape-geste-s', c.securite.source));
+      cible.appendChild(s);
+    }
   }
 
   // 144-6 — la feuille « Comment faire » d'un exercice vu chez un ami : LE MÊME rendu que l'onglet (`rendreCommentExo`),
@@ -3587,14 +3594,14 @@
   //     la décision. `brancherGlissement` doit trancher une direction parce que
   //     sa surface de départ est toute la ligne ; ici la surface répond déjà.
   //
-  // ⚠️ ON DÉPLACE LE NŒUD, ON NE REPEINT PAS. Repeindre à chaque permutation
-  // perdrait la capture du pointeur — le doigt lâcherait le bloc en cours de
-  // route. `insertBefore` garde le même élément, donc la même capture.
+  // ⚠️ ON DÉPLACE LE NŒUD, ON NE REPEINT PAS, et on suit le doigt depuis le DOCUMENT. `insertBefore` sort la rangée du document un
+  // instant : le navigateur lui retire alors toute capture du pointeur. Écouté sur la liste, un relâcher au-dessus d'une barre fixe (le pied
+  // « Enregistrer », le bandeau de mise à jour) n'arrivait jamais : l'écran montrait un ordre, « Enregistrer » en écrivait un autre.
   var BORD_AUTO = 64;    // px depuis le bord où le défilement s'entraîne
   var PAS_AUTO = 10;     // px par battement
 
   function brancherReorganisation(conteneur, vue) {
-    var pris = null, depart = 0, decal = 0, minuteur = null, dernierY = 0;
+    var pris = null, doigt = null, depart = 0, decal = 0, minuteur = null, dernierY = 0;
 
     function rangees() {
       return Array.prototype.filter.call(conteneur.children, function (n) {
@@ -3671,8 +3678,20 @@
       rattraper();
     }
 
-    function relacher() {
-      if (pris === null) return;
+    function suivre(e) {
+      if (pris === null || e.pointerId !== doigt) return;
+      e.preventDefault();
+      dernierY = e.clientY;
+      decal = e.clientY - depart;
+      poser();
+      rattraper();
+    }
+
+    function relacher(e) {
+      if (pris === null || e.pointerId !== doigt) return;
+      doc.removeEventListener('pointermove', suivre);
+      doc.removeEventListener('pointerup', relacher);
+      doc.removeEventListener('pointercancel', relacher);
       if (minuteur) { clearInterval(minuteur); minuteur = null; }
       pris.classList.remove('pris');
       pris.style.transform = '';
@@ -3681,29 +3700,20 @@
     }
 
     conteneur.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (pris !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
       var p = e.target.closest && e.target.closest('.poignee');
       if (!p || !conteneur.contains(p)) return;
       var r = p.closest('[data-cle]');
       if (!r || r.parentNode !== conteneur) return;
-      pris = r; depart = e.clientY; dernierY = e.clientY; decal = 0;
+      pris = r; doigt = e.pointerId; depart = e.clientY; dernierY = e.clientY; decal = 0;
       pris.classList.add('pris');
-      try { pris.setPointerCapture(e.pointerId); } catch (x) { /* souris de banc */ }
+      doc.addEventListener('pointermove', suivre);
+      doc.addEventListener('pointerup', relacher);
+      doc.addEventListener('pointercancel', relacher);
       e.preventDefault();
       minuteur = setInterval(battre, 16);
     });
 
-    conteneur.addEventListener('pointermove', function (e) {
-      if (pris === null) return;
-      e.preventDefault();
-      dernierY = e.clientY;
-      decal = e.clientY - depart;
-      poser();
-      rattraper();
-    });
-
-    conteneur.addEventListener('pointerup', relacher);
-    conteneur.addEventListener('pointercancel', relacher);
     return { ordre: ordre };
   }
 
@@ -4508,6 +4518,13 @@
         lp.setAttribute('data-puissance', '1');
         if (pu.pourquoi) lp.title = pu.pourquoi;
         entree.appendChild(lp);
+      }
+      // 23/12/2026 (T02 Q42 C) — le rappel des sécurités, posé par le plan au-dessus de la première série.
+      var secu = !vue.programme && vue.securite ? vue.securite(x._iExo) : null;
+      if (secu) {
+        var ls = el('div', 'consigne-dit securite', secu.texte);
+        ls.title = secu.source;
+        entree.appendChild(ls);
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
@@ -6041,6 +6058,12 @@
   var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3 ou +']];
   // 23/12/2026 (v2_168) — PENDANT la recherche de charge (`vue.fine`, tout profil), six réponses : les reps de plus que la personne aurait faites, pour que le saut suive.
   var BOUTONS_RESERVE_RECHERCHE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_5', '3-5'], ['reste_6_9', '6-9'], ['reste_10_plus', '10 ou +']];
+  // LA liste des réponses d'effort, dans cet ordre (0 → le plus), pour la barre de repos ET la feuille de la case EFFORT : une seule source. Une réponse fine déjà donnée garde ses six boutons.
+  function reponsesDEffort(fine, choisi) {
+    var connue = function (l) { return l.some(function (r) { return r[0] === choisi; }); };
+    var six = choisi && connue(BOUTONS_RESERVE) !== connue(BOUTONS_RESERVE_RECHERCHE) ? connue(BOUTONS_RESERVE_RECHERCHE) : !!fine;
+    return six ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE;
+  }
   function questionDuRepos(cible, vue) {
     var ancien = cible.querySelector('.repos-q');
     var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') + (vue.fine ? 'f' : '') : null;
@@ -6056,7 +6079,7 @@
     // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : pourquoi on demande, et ce que veut dire « 0 » (le plan le dit, les mots viennent du moteur).
     if (vue.explication) q.appendChild(el('p', 'repos-q-why', vue.explication.dit));
     var rang = el('div', 'repos-q-b');
-    (vue.fine ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE).forEach(function (r) {
+    reponsesDEffort(vue.fine, vue.choisi).forEach(function (r) {
       var b = el('button', vue.choisi === r[0] ? 'sel' : '', r[1]);
       b.type = 'button';
       b.setAttribute('data-ressenti', r[0]);
@@ -6221,19 +6244,15 @@
     ['recul', 'Série de recul', 'Plus légère que ta grosse série, avec un repos normal. Ta charge se décide sur la grosse série.']
   ];
 
-  var LIBELLE_RESSENTI = [
-    ['reste_3_plus', '3+', 'facile'],
-    ['reste_2', '2', ''],
-    ['reste_1', '1', ''],
-    ['reste_0', '0', 'à l’échec']
-  ];
+  // Les mots sous les deux bouts de l'échelle (les réponses elles-mêmes : `reponsesDEffort`).
+  var AIDE_RESSENTI = { reste_0: 'à l’échec', reste_3_plus: 'facile' };
 
   var VALEURS_RPE = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
   function rendreFeuilleSerie(cible, vue) {
     vider(cible);
     var titre = el('div', 'feuille-t',
-      vue.quoi === 'type' ? 'Série ' + vue.numero : 'Série ' + vue.numero + ' — combien te restait-il ?');
+      vue.quoi === 'type' ? 'Série ' + vue.numero : 'Série ' + vue.numero + (vue.modeRPE ? ' — quel RPE ?' : ' — combien te restait-il ?'));
     titre.appendChild(el('em', '', vue.exercice));
     cible.appendChild(titre);
 
@@ -6297,11 +6316,13 @@
       cible.appendChild(grille);
     } else {
       var q = el('div', 'grille-rir');
-      LIBELLE_RESSENTI.forEach(function (r) {
+      if (reponsesDEffort(vue.fine, vue.serie.ressenti).length > 4) q.classList.add('six');
+      reponsesDEffort(vue.fine, vue.serie.ressenti).forEach(function (r) {
         var b = el('button', vue.serie.ressenti === r[0] ? 'sel' : '');
         b.type = 'button';
         b.appendChild(el('span', 'rir-n', r[1]));
-        if (r[2]) b.appendChild(el('em', '', r[2]));
+        b.setAttribute('data-ressenti', r[0]);
+        if (AIDE_RESSENTI[r[0]]) b.appendChild(el('em', '', AIDE_RESSENTI[r[0]]));
         b.addEventListener('click', function () { vue.surEffort({ ressenti: r[0] }); });
         q.appendChild(b);
       });
@@ -6315,7 +6336,7 @@
 
     var bascule = el('div', 'bascule');
     bascule.appendChild(el('span', '', vue.modeRPE
-      ? 'Revenir aux quatre choix ?' : 'Tu préfères le RPE chiffré ?'));
+      ? 'Revenir aux reps qu’il te restait ?' : 'Tu préfères le RPE chiffré ?'));
     var bb = el('button', 'discret', vue.modeRPE ? 'Ressenti' : 'RPE');
     bb.type = 'button';
     bb.addEventListener('click', vue.surBascule);
@@ -9692,15 +9713,18 @@
       g.addEventListener('click', function () { vue.surGrosse(!vue.grosse); });
       cible.appendChild(g);
     }
-    champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
-      return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
-    }), vue.semaines, vue.surSemaines);
-    if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
-    champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
-      vue.decharge, vue.surDecharge);
-    if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
-    champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
-      vue.debut, vue.surDebut);
+    // Un bloc EN COURS ne change que de zone, de grosse série et d'exercices : la durée, la décharge et le début ne se proposent pas (ils ne s'écriraient pas).
+    if (!vue.enCours) {
+      champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
+        return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
+      }), vue.semaines, vue.surSemaines);
+      if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
+      champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
+        vue.decharge, vue.surDecharge);
+      if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
+      champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
+        vue.debut, vue.surDebut);
+    }
     cible.appendChild(el('p', 'feuille-aide cp-aide',
       'Exercices du bloc — tes mouvements à la barre. Les autres gardent leur zone.'));
     var ex = el('div', 'exercices-programme');
@@ -9719,7 +9743,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var pied = el('div', 'feuille-menu');
-    entreeMenu(pied, vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
+    entreeMenu(pied, vue.enCours ? 'Enregistrer' : vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
       { classe: 'principal valider-programme', surClic: vue.surValider });
     entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(pied);
@@ -12431,6 +12455,7 @@
     if (vue.etat === 'charge') { cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return true; }
     if (vue.etat === 'erreur') {
       cible.appendChild(el('p', 's-gris s-note s-erreur', vue.message || 'Il faut le réseau pour voir le social.'));
+      if (vue.surReessayer) cible.appendChild(boutonSocial('Réessayer', 's-b2 s-reessayer', vue.surReessayer));
       return true;
     }
     return false;
@@ -12504,6 +12529,10 @@
       cible.appendChild(r);
     });
     if (etatSocial(cible, vue)) return;
+    if (vue.dernierLu) {
+      cible.appendChild(el('p', 's-gris s-note s-dernier-lu', vue.dernierLu.texte));
+      if (vue.dernierLu.sur) cible.appendChild(boutonSocial('Réessayer', 's-b2 s-reessayer', vue.dernierLu.sur));
+    }
     var cartes = vue.cartes || [];
     cartes.forEach(function (c) {
       var carte = el('div', 's-carte');
@@ -13209,7 +13238,7 @@
     // (le lien permanent, pour une bio ou une conversation). La base borne les liens ; l'app dit seulement ce qui s'est passé.
     var lien = el('div', 's-lien-invit');
     lien.appendChild(el('b', null, 'Inviter'));
-    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Il te demande ensuite d’un tap si tu acceptes.'));
+    lien.appendChild(el('small', 's-gris', 'Un lien pour un ami : il ne sert qu’une fois, pendant 7 jours. Qui l’ouvre voit ton pseudo. Tu acceptes ensuite sa demande d’un tap.'));
     lien.appendChild(boutonSocial('Inviter un ami', 's-b1', vue.surInviter, 'social-lien-ami'));
     if (vue.messageInvitation) lien.appendChild(el('small', 's-gris s-note' + (vue.erreurInvitation ? ' s-erreur' : ''), vue.messageInvitation));
     if (vue.lienAmi) {
@@ -13335,6 +13364,18 @@
     });
   }
   // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et trois gestes. Rien n'est écrit avant d'avoir choisi.
+  // L'écran d'entrée ouvert par un lien d'invitation.   vue = { pseudo, couleur } | null
+  function rendreQuiInvite(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return;
+    cible.appendChild(blasonSocial(vue.couleur, 34));
+    var t = el('div', 's-t');
+    t.appendChild(el('b', null, vue.pseudo + ' t’invite'));
+    t.appendChild(el('small', null, 'Connecte-toi ou crée ton compte : son invitation t’attend juste après.'));
+    cible.appendChild(t);
+  }
   function rendreInvitation(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -13774,7 +13815,7 @@
     // 64B — le jeu (JEU-V1 §9).
     rendreJeuAccueil: rendreJeuAccueil,
     // 87 — le social, étage 1.
-    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation,
+    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation, rendreQuiInvite: rendreQuiInvite,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
     rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,

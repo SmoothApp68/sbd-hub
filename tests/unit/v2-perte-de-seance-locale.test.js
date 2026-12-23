@@ -174,7 +174,7 @@ function bacResurrection(fileDeLAppareil, vivantes) {
       seancesEnCours: () => Promise.resolve([{ id: 's1', debut: '2026-12-23T08:00:00Z', statut: 'en_cours' }]),
       refermerSeance: (id) => { j.refermees.push(id); return Promise.resolve(); }
     },
-    departEnCours: null, seanceEnCoursBloque: () => false,
+    departEnCours: null, demanderLaMain: () => false, seanceEnCoursBloque: () => false,
     lireActivite: (lignes) => Promise.resolve(lignes.map((l) => ({ ligne: l, series: [], activite: l.debut, vivante: vivantes }))),
     reprendreDistante: () => { j.reprises++; return Promise.resolve(); },
     horsLigne: () => false,

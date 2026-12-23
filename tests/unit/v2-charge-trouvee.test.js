@@ -146,6 +146,8 @@ describe('le gros cran : une charge faite comme demandé n’est pas trop lourde
     const lue = (r) => consigne(suite(r), { equipement: 'haltere', pas: 2, seancesSousConsigne: [0, 1, 2] }, '2026-12-13T09:00:00+00:00');
     expect(verdict(lue(7))).toBeNull();
     expect(lue(7).ligne).toMatchObject({ charge: 10, vise: 8 });
+    const partielle = consigne([tenue, ['2026-12-05', ['10x8', '10x6']], ['2026-12-09', ['10x7', '10x7']]], { equipement: 'haltere', pas: 2, seancesSousConsigne: [0, 1, 2] }, '2026-12-13T09:00:00+00:00');
+    expect(verdict(partielle)).toBeNull();   // 8 et 6, puis 7 et 7 (« ta cible passe à 10 kg × 7 ») : les deux premières séries tiennent plus
     expect(verdict(lue(6)) === 'trop_lourde' || lue(6).ligne.charge < 10).toBe(true);   // aucune rep gagnée : elle baisse
   });
   test('DISCRIMINANT — une fois le bas de la zone tenu à 4 kg, la charge se juge comme les autres : deux séances à 8 la font baisser', () => {

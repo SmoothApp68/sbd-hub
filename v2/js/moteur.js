@@ -4964,6 +4964,12 @@
     var installee = gros !== null && (tenues || []).some(function (se) { return memeCharge(nombre(se.palier), P) && tenueRecente(se, zone.bas, t0); });
     return gros && !installee ? gros.plancher : zone.bas;
   }
+  // D'une séance à la suivante, à la même charge ou plus légère, a-t-on gagné des reps ? À la meilleure série (réserve comprise) ou sur ce que les deux premières tiennent (8 et 6, puis 7 et 7).
+  // Une seule lecture, pour le jugement d'une charge et pour la recherche.
+  function repsGagnees(series, avant, reserveCible) {
+    var tenu = niveauDesPremieres(series), fait = capableDe(series, reserveCible), tenuAvant = niveauDesPremieres(avant), faitAvant = capableDe(avant, reserveCible);
+    return faitAvant !== null && (fait > faitAvant || tenu > tenuAvant);
+  }
   // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
   function jugerLaCharge(o) {
     var P = o.charge, zone = o.zone;
@@ -4979,8 +4985,8 @@
     if (seuil - fait >= (o.cibleFixe ? 1 : zone.loin)) return { cause: 'hors_zone', seances: 1, attendu: seuil, retour: o.cibleFixe ? zone.haut : zone.bas };
     var a = o.avantL;
     if (!a || a.sousConsigne !== true || !(nombre(a.palier) > 0) || (!memeCharge(nombre(a.palier), P) && !(nombre(a.palier) > P))) return null;
-    var faitAvant = capableDe(seriesAuPalier(a), o.reserveCible), tenuAvant = niveauDesPremieres(seriesAuPalier(a));
-    return faitAvant !== null && faitAvant < seuil && fait <= faitAvant && tenu <= tenuAvant ? { cause: 'hors_zone', seances: 2, attendu: seuil, retour: zone.bas } : null;
+    var faitAvant = capableDe(seriesAuPalier(a), o.reserveCible);
+    return faitAvant !== null && faitAvant < seuil && !repsGagnees(o.series, seriesAuPalier(a), o.reserveCible) ? { cause: 'hors_zone', seances: 2, attendu: seuil, retour: zone.bas } : null;
   }
   // 23/12/2026 (delta « un jour sans, puis retour à ta charge ») — LE PREMIER RATÉ DE LOIN D'UNE CHARGE TENUE EST UN JOUR SANS : comme un 0 rep (`jourSansOuvrable`), il n'efface pas ce que les
   // séances d'avant ont tenu. Il faut `JOUR_SANS_LUES` séances tenues à cette charge (jamais une charge nouvelle, ni une montée), et que la dernière séance à cette charge ou au-dessus ait tenu : un raté
@@ -13187,13 +13193,16 @@
     (seances || []).forEach(function (se) { if (se && instant(se.debut) !== null) contrat[instant(se.debut)] = se; });
     return contrat;
   }
+  function reserveCibleDeLaRecherche(z, o) {
+    return reserveAffichee({ zone: z.cle, role: 'ligne', reglage: o.reglage || 'normal', protegee: protegeeEnCours || o.protegee === true, famille: familleDuCalcul(o) });
+  }
   // LA CHARGE D'OÙ UNE RECHERCHE REPART APRÈS UN RATÉ : la même que pour tout le monde (`chargeDuRetourDe`) : là où le bas de la zone est faisable, ou une charge plus légère déjà tenue. `null` : rien de calculable.
   function retourDeLaRecherche(vues, kg, z, avant, o) {
     var der = vues[vues.length - 1], salle = o.salle || null;
     var series = der.travail.filter(function (x) { return memeCharge(nombre(x.charge_kg), kg); });
     if (!series.length) return null;
     var c = chargeDuRetourDe({ charge: kg, series: series, equipement: o.equipement, avant: avant,
-      reserveCible: reserveAffichee({ zone: z.cle, role: 'ligne', reglage: o.reglage || 'normal', protegee: protegeeEnCours || o.protegee === true, famille: familleDuCalcul(o) }),
+      reserveCible: reserveCibleDeLaRecherche(z, o),
       tenues: vues.reduce(function (l, e) { return l.concat(chargesDeLaSeance(e === der ? apresLeRate(e.travail, kg, z.bas) : e.travail, new Date(e.d).toISOString())); }, []),
       voisine: function (q, sens) { return sens < 0 ? cranDuCalageEnDessous(o.equipement, salle, q) : cranDuCalage(o.equipement, salle, q); },
       auPlusLeger: function (q) { return rienDePlusLeger(q, o.equipement, salle); } }, z.bas);
@@ -13301,7 +13310,10 @@
     var tropLourde = r.verdict === VERDICTS_DE_CHARGE.trop_lourde;
     // Deux séances sous la zone, mais des reps GAGNÉES sur celles d'avant (10 kg × 6, puis × 7 demandés et faits) : la charge s'installe, elle n'est pas trop lourde. La même lecture que `jugerLaCharge`.
     var precedente = vues.length > 1 ? vues[vues.length - 2] : null;
-    if (tropLourde && !nouvelle && vues[vues.length - 1].demandee && precedente.demandee && precedente.v.kg >= der.kg - 1e-9 && der.reps > precedente.v.reps) return null;
+    if (tropLourde && !nouvelle && vues[vues.length - 1].demandee && precedente.demandee && precedente.v.kg >= der.kg - 1e-9) {
+      var aLaCharge = function (e) { return e.travail.filter(function (x) { return memeCharge(nombre(x.charge_kg), e.v.kg); }); };
+      if (repsGagnees(aLaCharge(vues[vues.length - 1]), aLaCharge(precedente), reserveCibleDeLaRecherche(z, o))) return null;
+    }
     return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps, reserve: der.reserve, fine: der.fine, tenue: tenueAvant,
       echec: tropLourde ? bordDeLaRecherche(mesures, t, der.kg, true, tenueAvant) : echecRecent, retour: tropLourde ? retourDeLaRecherche(vues, der.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(r.verdict, der.reps, z) } } };
   }

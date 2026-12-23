@@ -24,6 +24,6 @@
     "ancien": "return dessous === null || m.demandee !== true ? z.bas", "nouveau": "return dessous === null ? z.bas",
     "banc": "aucun", "unitaires": ["tests/unit/v2-charge-trouvee.test.js"] },
   { "nom": "rep-gagnee-oubliee", "fichier": "v2/js/moteur.js",
-    "ancien": "precedente.v.kg >= der.kg - 1e-9 && der.reps > precedente.v.reps) return null;", "nouveau": "false) return null;",
+    "ancien": "return faitAvant !== null && (fait > faitAvant || tenu > tenuAvant);", "nouveau": "return faitAvant !== null && fait > faitAvant;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-charge-trouvee.test.js"] }
 ]

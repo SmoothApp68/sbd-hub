@@ -29,4 +29,6 @@ plancher ; la recherche rouverte (`chargeARechercher`) comptait tout ce qui est 
 deux. La recherche ne l'applique qu'aux séances qui ont reçu une consigne (`sousConsigne`) : pendant la recherche, rien n'a été demandé à cette charge. Et deux séances sous la zone où une rep a
 été gagnée (10 kg × 6, puis × 7) ne disent pas « trop lourd », comme `jugerLaCharge`. La consigne ordinaire suit : « Une rep de plus : 4 kg × 9. »
 
+**Reste** : après une décharge, « Tu restes à 10 kg × 7 » fait comme demandé compte encore comme une séance sans rep gagnée (1 cas, vie 1107).
+
 Tests : `tests/unit/v2-charge-trouvee.test.js`, `tests/unit/v2-lot-256.test.js`, `tests/unit/v2-seance-jugee.test.js`, `tests/unit/v2-zero-rep-la-suite.test.js` ; mutations : `tests/banc/mutations-zero-rep-la-suite.json`.

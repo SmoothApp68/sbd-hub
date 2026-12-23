@@ -66,7 +66,7 @@ sa place).
 - **Une figure déjà tenue depuis l'arrêt n'est plus à reprendre** (`faits.figuresAReprendre(c, slugs, depuis)`, `depuis` = `coupureDuRetour().avant`) : la personne qui a
   commencé sa séance sans répondre ne se voit pas proposer « ta première séance » pour une figure qu'elle a déjà refaite. Les autres figures restent sur la carte.
 - **À l'ouverture de l'app, une réponse qui attend encore son envoi** (la carte répondue, l'app fermée aussitôt, ou sans réseau à ce moment-là) : `chargerProfil` envoie
-  d'abord ce geste ; une fois parti, la ligne adoptée EST celle du serveur et la suite joue comme sur l'autre chemin (`leProfilDuServeurEstLu` : le niveau, l'accueil).
+  d'abord ce geste ; une fois parti, la ligne adoptée EST celle du serveur et la suite joue comme sur l'autre chemin (le niveau, l'accueil).
   Avant, ce chemin s'arrêtait là : aucune carte de reprise (ni l'évaluation du niveau) de toute l'ouverture. Un envoi qui ne passe pas ne pose rien, comme avant.
 - **Le niveau n'en parle pas en même temps** : `niveauBloque` attend aussi la réponse à la carte des figures (elle dit « Ton niveau ne change pas »).
 - **La vérité d'une séance est son geste**, jamais le profil du moment : `sessions.gestes`, `reprise_figure`, `{ slug }` (la figure gardée) ou `{ slug, de }` (cet

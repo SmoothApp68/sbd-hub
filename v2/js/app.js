@@ -22082,15 +22082,11 @@
     // aussitôt). Un envoi qui n'est pas passé laisse l'attente : rien n'est adopté, rien ne suit (il repartira).
     if (profilAEnvoyer) {
       await envoyerProfil();
-      if (generationValide(g) && !profilAEnvoyer) leProfilDuServeurEstLu();
-      return;
+      if (!generationValide(g) || profilAEnvoyer) return;
+    } else {
+      profil = distant;
+      await sauverProfilLocal();
     }
-    profil = distant;
-    await sauverProfilLocal();
-    leProfilDuServeurEstLu();
-  }
-  // CE QUI SUIT LA LIGNE DE PROFIL DU SERVEUR, une fois en mémoire (`chargerProfil` : lue, ou adoptée par l'envoi d'un geste qui attendait).
-  function leProfilDuServeurEstLu() {
     if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
     // Le bandeau de Saisie suit la ligne qui vient d'arriver (il ne s'ouvre pas toujours :
     // séance, feuille ou « Ranger » en cours).

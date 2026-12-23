@@ -329,9 +329,7 @@ describe('272 — niveauBloque (app.js) : rien tant que l’écran du questionna
 describe('272 — l’ordre dans chargerProfil : le questionnaire décide de s’ouvrir AVANT que le niveau s’évalue', () => {
   test('niveauSuitLeProfil() vient après ouvrirQuestionnaireSiDu() (sinon l’ancienneté s’écrit avant la réponse)', () => {
     const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
-    // 23/12/2026 — ce qui suit la ligne du serveur vit dans `leProfilDuServeurEstLu` (les deux chemins de `chargerProfil` l'appellent).
-    expect(APP.match(/^  async function chargerProfil\b[\s\S]*?^  }/m)[0].match(/leProfilDuServeurEstLu\(\);/g).length).toBe(2);
-    const f = APP.match(/^  function leProfilDuServeurEstLu\b[\s\S]*?^  }/m)[0];
+    const f = APP.match(/^  async function chargerProfil\b[\s\S]*?^  }/m)[0];
     expect(f.indexOf('ouvrirQuestionnaireSiDu();')).toBeGreaterThan(0);
     expect(f.indexOf('niveauSuitLeProfil();')).toBeGreaterThan(f.indexOf('ouvrirQuestionnaireSiDu();'));
   });

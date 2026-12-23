@@ -512,7 +512,7 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
     };
     vm.createContext(ctx);
     ctx.rendreCoachDeLAccueil = () => { vus.push(vm.runInContext('niveauProfilLu', ctx)); };
-    ['niveauSuitLeProfil', 'accueilSuitLeProfil', 'leProfilDuServeurEstLu', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['niveauSuitLeProfil', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
     await ctx.chargerProfil();
     return { vus, lu: vm.runInContext('niveauProfilLu', ctx) };
   };

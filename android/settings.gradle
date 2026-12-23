@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'trainbase'
 include ':app'
+include ':expediteur'   // essai seulement : une app qui partage un fichier comme Hevy le ferait

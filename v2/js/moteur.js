@@ -6110,6 +6110,9 @@
 
     switch (c.etat) {
       case 'silence':
+        if (c.raison === 'premiere_fois' && f.rouvert) {
+          return chargeFois(f.rouvert.charge, f.rouvert.reps, cT) + ' la dernière fois' + DEUX_POINTS + (f.rouvert.verdict === 'trop_legere' ? 'trop léger' : 'trop lourd') + '. Je cherche ta charge.';
+        }
         if (c.raison === 'premiere_fois') {
           return 'Première fois ici' + DEUX_POINTS + 'ce que tu notes aujourd\'hui servira de départ.';
         }
@@ -6610,6 +6613,7 @@
       // ⚠️ Le silence « pas de palier » n'a plus de paragraphe (§20.2, 49-U9) :
       // la chaîne complète ne le rend plus depuis le §7.6.
       case 'silence':
+        if (c.raison === 'premiere_fois' && f.rouvert) return null;
         return c.raison === 'premiere_fois'
           ? 'Rien avant aujourd\'hui' + DEUX_POINTS + 'ce que tu notes servira de départ.'
           : null;
@@ -11873,6 +11877,38 @@
     var effort = dx.reserve !== undefined && dx.reserve !== null;
     return { verdict: effort ? VERDICTS_DE_CHARGE.trouvee : VERDICTS_DE_CHARGE.inconnue, lecture: der };
   }
+  // 23/12/2026 — LA RECHERCHE SE ROUVRE tant que la charge d'un DÉBUTANT n'est pas trouvée (décision d'Aurélien : « on voit s'ils sont déjà à leur vrai
+  // poids, sinon on les fait chercher »). UNE seule porte, ici : la consigne ordinaire d'un exercice DÉJÀ fait redevient `silence/premiere_fois` (le calage du plan la
+  // lit comme à la première séance), marquée `fondement.rouvert` pour que la phrase dise vrai. Seul `chargeTrouvee` décide ; elle lit la série de travail la plus lourde des
+  // deux dernières séances, `n` = le milieu de la ZONE de la consigne (jamais un nombre de reps écrit ici). Jamais pour un autre profil que le débutant,
+  // jamais sur une consigne qui n'est pas ordinaire (reprise, zéro, jour sans, décharge, zone changée), jamais sous « Sans coach cette fois ».
+  var ETATS_ORDINAIRES = { progression: true, garde: true, etend: true, tout_passe: true };
+  function chargeARechercher(consigne, groupes, avant, o) {
+    if (!o || o.debutant !== true || o.mesure !== 'charge_reps' || !consigne || ETATS_ORDINAIRES[consigne.etat] !== true) return null;
+    var z = zoneParCle(consigne.zone);
+    if (!z) return null;
+    var t = instant(avant), T = Modele(), vues = [];
+    (groupes || []).forEach(function (g) {
+      var d = instant(g && g.seance ? g.seance.debut : null);
+      if (d === null || (t !== null && d >= t) || (g.seance && (g.seance.neutre === true || g.seance.decharge === true))) return;
+      var lourde = null;
+      ((g && g.series) || []).forEach(function (x) {
+        if (!x || !T.estTravailHorsRecul(x) || T.estHorsCalcul(x) || !x.validee_a) return;
+        var kg = nombre(x.charge_kg), r = nombre(x.reps);
+        if (kg === null || kg <= 0 || r === null || r <= 0 || x.sans_coach === true) return;
+        if (lourde === null || kg > lourde.kg + 1e-9) lourde = { kg: kg, reps: r, reserve: Palier().reserveDeSerie(x), fine: Palier().resteFinDeSerie(x) };
+      });
+      if (lourde !== null) vues.push({ d: d, v: lourde });
+    });
+    vues.sort(function (a, b) { return a.d - b.d; });
+    var deux = vues.slice(-2).map(function (e) { return e.v; });
+    if (!deux.length) return null;
+    var n = Math.round((z.bas + z.haut) / 2);
+    var r = chargeTrouvee(deux.map(function (e) { return { reps: e.reps, reserve: e.reserve }; }), n);
+    if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde) return null;
+    var der = deux[deux.length - 1];
+    return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps } } };
+  }
   // Descendre de `crans` crans du matériel (jamais sous le plus petit), la même primitive que la borne.
   function descenteDuCalage(o, charge, crans) {
     var c = charge, pris = 0;
@@ -12614,6 +12650,9 @@
     // de la zone). Une seule fois, ici : tout ce qui suit lit cette consigne.
     var nouvelle = consigneNouvelleZone(consigne, seances, avant, o);
     if (nouvelle !== null) consigne = nouvelle;
+    // 23/12/2026 — la charge d'un débutant n'est pas trouvée : la recherche se rouvre (`chargeARechercher`).
+    var rouverte = nouvelle === null ? chargeARechercher(consigne, groupes, avant, o) : null;
+    if (rouverte !== null) consigne = rouverte;
     // §8.4 / §9.17 — LE DÉPART DE LA VERSION LESTÉE : la première fois qu'un
     // exercice lesté se fait, il part de l'exercice libre au lieu de « Première
     // fois ici ».

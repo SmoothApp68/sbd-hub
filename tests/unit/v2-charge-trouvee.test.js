@@ -1,0 +1,85 @@
+/** @jest-environment node */
+//
+// 23/12/2026 — la recherche de charge se ROUVRE tant que la charge d'un débutant n'est pas trouvée (MOTEUR « Delta du 23/12/2026 — la charge trouvée »).
+// Séances REJOUÉES des vrais cas (oiseau 32 × 16, presse « 3 ou + », tirage à 0) ; chaque garde a sa séance qui doit la franchir.
+require('../../v2/js/palier.js');
+require('../../v2/js/modele.js');
+require('../../v2/js/profil.js');
+require('../../v2/js/periode.js');
+const M = require('../../v2/js/moteur.js');
+
+const groupes = (seances) => seances.map(([d, ss], i) => ({
+  seance: { debut: d + 'T10:00:00+00:00', id: i },
+  series: ss.map((t, j) => {
+    const [cr, re] = t.split(':'); const [c, r] = cr.split('x');
+    return { charge_kg: +c, reps: +r, type_serie: 'travail', ressenti: re || null, rpe: null, validee_a: d + 'T10:' + (10 + j) + ':00+00:00', rang: j + 1 };
+  })
+}));
+const OPT = (extra) => Object.assign({ mesure: 'charge_reps', reglage: 'franc', equipement: 'machine', objectif: 'forme', debutant: true, intention: 'progresser', pas: 5 }, extra || {});
+const consigne = (seances, extra, avant) => M.consigneDExercice(groupes(seances), {}, avant || '2026-12-30T09:00:00+00:00', OPT(extra)).consigne;
+
+describe('chargeTrouvee — une seule lecture, celle du calage', () => {
+  test('une séance trop légère suffit (reps très au-dessus ou « 3 ou + »)', () => {
+    expect(M.chargeTrouvee([{ reps: 16, reserve: null }], 10).verdict).toBe('trop_legere');
+    expect(M.chargeTrouvee([{ reps: 10, reserve: 3 }], 10).verdict).toBe('trop_legere');
+  });
+  test('trop lourde : deux séances de suite, jamais une (un mauvais jour fait faire moins de reps)', () => {
+    expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }], 10).verdict).toBe('inconnue');
+    expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }, { reps: 6, reserve: 0 }], 10).verdict).toBe('trop_lourde');
+    expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }, { reps: 9, reserve: 1 }], 10).verdict).toBe('trouvee');
+  });
+  test('dans la zone : trouvée avec un effort noté, « inconnue » sans (on ne conclut pas)', () => {
+    expect(M.chargeTrouvee([{ reps: 9, reserve: 0 }], 10).verdict).toBe('trouvee');
+    expect(M.chargeTrouvee([{ reps: 10, reserve: null }], 10).verdict).toBe('inconnue');
+    expect(M.chargeTrouvee([{ reps: 10, reserve: null }, { reps: 10, reserve: null }], 10).verdict).toBe('inconnue');
+  });
+  test('rien à lire : inconnue', () => {
+    expect(M.chargeTrouvee([], 10).verdict).toBe('inconnue');
+  });
+});
+
+describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
+  const presse = [['2026-12-04', ['32x12', '39x12', '45x10']], ['2026-12-16', ['45x12:reste_3_plus', '45x12:reste_3_plus', '52x7:reste_3_plus']], ['2026-12-20', ['45x12', '45x12', '52x10:reste_3_plus']]];
+  const oiseau = [['2026-12-06', ['5x12', '5x12']], ['2026-12-10', ['18x12', '18x12']], ['2026-12-18', ['18x13', '25x13:reste_2', '32x16']]];
+
+  test('presse : « 3 ou + » à 52 kg → la recherche se rouvre, la phrase dit trop léger', () => {
+    const c = consigne(presse, { equipement: 'machine' });
+    expect(c.etat).toBe('silence'); expect(c.raison).toBe('premiere_fois');
+    expect(c.fondement.rouvert.verdict).toBe('trop_legere');
+    expect(c.fondement.rouvert.charge).toBe(52);
+  });
+  test('oiseau : 32 × 16 sans effort noté → le moteur suit déjà la personne (test à 32 kg), rien ne se rouvre', () => {
+    const c = consigne(oiseau, { equipement: 'machine' });
+    expect(c.etat).toBe('test_propose');
+    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
+  });
+  test('la phrase dit ce qui s’est passé, pas « première fois »', () => {
+    const r = M.consigneDExercice(groupes(presse), {}, '2026-12-30T09:00:00+00:00', OPT());
+    const t = JSON.stringify(r.libelles);
+    expect(t).toMatch(/trop léger/);
+    expect(t).toMatch(/Je cherche ta charge/);
+    expect(t).not.toMatch(/Première fois/);
+  });
+  test('DISCRIMINANT — un autre profil que le débutant garde la consigne ordinaire', () => {
+    const c = consigne(presse, { debutant: false });
+    expect(c.raison).not.toBe('premiere_fois');
+    expect(c.fondement.rouvert).toBeUndefined();
+  });
+  test('DISCRIMINANT — une séance sans effort dans la zone ne rouvre rien (inconnue)', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]]);
+    expect(c.raison).not.toBe('premiere_fois');
+  });
+  test('DISCRIMINANT — un seul mauvais jour (reps sous la zone) ne rouvre rien', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x5:reste_0', '40x5:reste_0']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.raison).not.toBe('premiere_fois');
+  });
+  test('deux séances sous la zone : la zone SUIT les reps (§9.1.1, « nouvelle_zone »), la recherche ne se rouvre pas par-dessus', () => {
+    const c = consigne([['2026-12-04', ['60x5:reste_0']], ['2026-12-10', ['60x6:reste_0']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.etat).toBe('nouvelle_zone');
+    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
+  });
+  test('la zone vient de la consigne, jamais d’un nombre écrit ici (séries longues : 20 reps sans effort ≠ très léger)', () => {
+    const c = consigne([['2026-12-01', ['8x15', '8x20', '8x20']]], { equipement: 'haltere', pas: 2 });
+    expect(c.raison).not.toBe('premiere_fois');
+  });
+});

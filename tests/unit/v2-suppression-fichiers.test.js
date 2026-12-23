@@ -90,3 +90,52 @@ describe('supprimer sa photo', () => {
     expect(lire('rendu.js')).toMatch(/Toucher encore pour supprimer/);
   });
 });
+
+// 23/12/2026 — LA FILE DES MÉDIAS : une photo gardée sur le téléphone repart, sans doublon, jusqu'à ce qu'elle soit en ligne.
+describe('l’envoi d’un média est rejouable', () => {
+  function monde2(opts) {
+    opts = opts || {};
+    const envois = [], lignes = [];
+    const existe = opts.existe || [];
+    const client = {
+      storage: { from: () => ({ upload: async (chemin, blob, o) => {
+        envois.push({ chemin, upsert: o.upsert });
+        return opts.panneEnvoi ? { error: { message: 'reseau' } } : { error: null };
+      }, remove: async () => ({ error: null }) }) },
+      from: () => ({
+        select: () => ({ eq: (c, v) => ({ limit: async () => ({ data: existe.indexOf(v) >= 0 ? [{ chemin: v }] : [], error: null }) }) }),
+        insert: async (l) => { lignes.push(l); return { error: null }; }
+      })
+    };
+    global.THClient = { obtenir: () => client };
+    let D;
+    jest.isolateModules(() => { D = require('../../v2/js/donnees.js'); });
+    return { D, envois, lignes };
+  }
+  const photo = (apres) => ({ id: 'm1', blob: { type: 'image/webp' }, selfie: false, ordre: 2, apres });
+
+  test('le nom vient de l’identifiant du média : même fichier, même ligne, à chaque essai', async () => {
+    const w = monde2();
+    let sorti = 0;
+    await w.D.envoyerPhotosSeance('s', 'moi', [photo(async () => { sorti++; })]);
+    expect(w.envois[0]).toEqual({ chemin: 'moi/s/m1.webp', upsert: true });
+    expect(w.lignes).toEqual([{ session_id: 's', user_id: 'moi', chemin: 'moi/s/m1.webp', ordre: 2, selfie: false }]);
+    expect(sorti).toBe(1);
+  });
+  test('un renvoi après une coupure n’écrit pas la ligne deux fois', async () => {
+    const w = monde2({ existe: ['moi/s/m1.webp'] });
+    await w.D.envoyerPhotosSeance('s', 'moi', [photo()]);
+    expect(w.lignes).toEqual([]);
+  });
+  test('un échec d’envoi garde le média dans la file (rien n’est sorti)', async () => {
+    const w = monde2({ panneEnvoi: true });
+    let sorti = 0;
+    await expect(w.D.envoyerPhotosSeance('s', 'moi', [photo(async () => { sorti++; })])).rejects.toMatchObject({ message: 'reseau' });
+    expect(sorti).toBe(0);
+  });
+  test('l’écran garde les photos dans le cache avant tout envoi', () => {
+    const app = lire('app.js');
+    expect(app).toMatch(/Cache\.ecrireLot\('medias'/);
+    expect(app).toMatch(/envoyerLesMedias\(false\);/);
+  });
+});

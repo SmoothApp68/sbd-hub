@@ -84,6 +84,32 @@ describe('le pont : hôtes permis (jamais l’adresse que l’appareil dit)', ()
     expect(r.status).toBe(200);
     expect(appels.filter((u) => u.includes('evil'))).toEqual([]);
   });
+  test('un appareil en panne, muet ou périmé ne fait pas perdre les autres ; les échecs se comptent, l’appelant peut partir', async () => {
+    const ua = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const p256dh = b64u(new Uint8Array(await webcrypto.subtle.exportKey('raw', ua.publicKey))), auth = b64u(webcrypto.getRandomValues(new Uint8Array(16)));
+    const v = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const abo = (x) => ({ endpoint: 'https://fcm.googleapis.com/' + x, p256dh, auth });
+    const avant = global.fetch, retires = [], postes = [], attendus = [];
+    global.fetch = jest.fn(async (url, opts) => {
+      const u = String(url);
+      if (u.includes('/rpc/push_a_envoyer')) return { ok: true, status: 200, json: async () => ([
+        { titre: 'T', corps: 'c', tag: 'reaction', url: '/jeu/fil', abonnements: [abo('panne'), abo('muet'), abo('perime')] },
+        { titre: 'T', corps: 'd', tag: 'commentaire', url: '/jeu/fil', abonnements: [abo('bon')] }]) };
+      if (u.includes('/rpc/push_abonnement_retirer')) { retires.push(JSON.parse(opts.body).p_endpoint); return { ok: true, status: 204 }; }
+      postes.push(u.split('/').pop());
+      expect(opts.signal).toBeInstanceOf(AbortSignal);
+      if (u.endsWith('muet')) throw new Error('délai');
+      return u.endsWith('panne') ? { ok: false, status: 500 } : u.endsWith('perime') ? { ok: false, status: 410 } : { ok: true, status: 201 };
+    });
+    const r = await pont.onRequestPost({ request: { headers: { get: () => 'secret-de-test-0123456789' } }, waitUntil: (t) => attendus.push(t),
+      env: { PUSH_SECRET: 'secret-de-test-0123456789', PUSH_VAPID_PRIVEE: (await webcrypto.subtle.exportKey('jwk', v.privateKey)).d,
+        PUSH_VAPID_PUBLIQUE: b64u(new Uint8Array(await webcrypto.subtle.exportKey('raw', v.publicKey))) } });
+    global.fetch = avant;
+    expect(await r.json()).toEqual({ envoyes: 1, retires: 1, echoues: 2 });
+    expect(postes.sort()).toEqual(['bon', 'muet', 'panne', 'perime']);   // une fois chacun, jamais deux
+    expect(retires).toEqual(['https://fcm.googleapis.com/perime']);
+    expect(attendus).toHaveLength(1);
+  });
   test('sans le bon secret : 403, la base n’est pas appelée', async () => {
     const avant = global.fetch; global.fetch = jest.fn();
     const r = await pont.onRequestPost({ request: { headers: { get: () => 'mauvais' } }, env: { PUSH_SECRET: 'bon', PUSH_VAPID_PRIVEE: 'x', PUSH_VAPID_PUBLIQUE: 'y' } });

@@ -64,7 +64,7 @@ describe('ce que l\'aperçu dit quand la limite ne tient pas', () => {
   });
   test('supersets déjà pris, débutant ou 6 séances : ce remède n\'est pas proposé', () => {
     const t = C.phraseDuDepassement(s(52 * 60), 45, { jours: 6, supersets: 'oui', priorites: ['dos'] });
-    expect(t).toContain('Plus de temps : change-le');
+    expect(t).toContain('Plus de temps : règle-le dans Profil › Mon coach');
     expect(t).toContain('ou tes priorités');
   });
   test('la coupe qui fait passer un muscle sous 4 séries se dit (Force, Forme)', () => {

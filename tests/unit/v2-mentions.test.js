@@ -42,7 +42,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
   test('interrupteur éteint : ni le bloc de l’IA, ni « Lire mes notes », ni son chemin de retrait ; la ligne « Où » reste exacte (Demander au coach)', () => {
     config.NOTES_IA_OUVERTE = false;
     const t = JSON.stringify(M.page('confidentialite'));
-    expect(t).not.toMatch(/Lire mes notes|L’IA :|Profil › Mon coach/);
+    expect(t).not.toMatch(/Lire mes notes|L’IA :/);
     expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf ce que tu écris à « Demander au coach » et à « Parler au coach »/);
   });
   test('ce que Trainbase garde se dit dans les deux états, avec les mots de l’accord, jamais « sans ton nom »', () => {
@@ -63,7 +63,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     const titres = blocs.map((b) => b.titre);
     expect(titres.slice(titres.indexOf('Où'), titres.indexOf('Où') + 6)).toEqual(['Où', 'L’IA : ce qui part', 'L’IA : à qui', 'L’IA : combien de temps', 'L’IA : jamais pour entraîner', 'L’IA : sur quelle base']);
     const t = JSON.stringify(blocs);
-    expect(t).toMatch(/Profil › Mon coach › Lire mes notes/);
+    expect(t).toMatch(/Profil › Mon coach \(Parler au coach, Lire mes notes\)/);
     expect(t).toMatch(/sous 30 jours, et jusqu’à 2 ans/);
   });
 });

@@ -1258,7 +1258,10 @@
     if (!m || !m.essai_marche || (m.series || []).some(function (q) { return partEnBase(q); })) return seance;
     var origine = racine.THModele.copieProfonde(m.essai_marche.origine);
     if (!origine) return seance;
+    // SEQ-8 — le superset est celui d'AUJOURD'HUI (la marche ou le départ resté) : dégroupé ou renuméroté depuis l'essai, l'ancien
+    // numéro recollait le départ à un autre superset.
     var iD = departResteDe(seance, iM);
+    origine.groupe_superset = exos[iD >= 0 ? iD : iM].groupe_superset;
     var vides = (origine.series || []).filter(function (q) { return !partEnBase(q); });
     if (iD >= 0) {
       // Le départ reprend ses lignes vides à SA place ; la marche s'en va, où qu'elle soit.

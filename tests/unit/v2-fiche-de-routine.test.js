@@ -86,13 +86,14 @@ describe('la fiche', () => {
 
 describe('Programme pendant une séance se consulte', () => {
   function saisie(seance, adresse) {
-    document.body.innerHTML = '<section id="vue-saisie"><div id="liste-routines"></div></section>';
+    document.body.innerHTML = '<section id="vue-saisie"><button id="btn-nouvelle-routine"></button><div id="liste-routines"></div></section>';
     const appels = [];
     bac({ Object, racine: { location: { pathname: adresse || '/saisie' } }, rendreSeance: () => appels.push('seance'), seance, routines: [ROUTINE()], Routeur, etatRoutines: { code: 'ok' }, Rendu, doc: document, Routines: require('../../v2/js/routines.js'),
       $: (id) => document.getElementById(id), modeModifier: false, ecranCourant: 'saisie', local: { exercices: [], seances: [] }, dossiersReplies: {},
       tempsDeLaRoutine: () => null, nomsDeLaRoutine: () => 'Squat · Presse', rendreSeanceAReprendre: () => appels.push('reprendre'),
       rendreCartesDeProgramme: () => appels.push('cartes'), ouvrirFicheRoutine: (id) => appels.push('fiche ' + id), dossiersDeProgramme: () => [],
-      routinesDuDossier: () => [], programmeDuDossier: () => null, laSeanceDAujourdhui: () => null, demarrerRoutineParId: () => {}
+      routinesDuDossier: () => [], programmeDuDossier: () => null, laSeanceDAujourdhui: () => null, demarrerRoutineParId: () => {},
+      departSansSeance: () => null
     }, ['rendreSaisie']).rendreSaisie();
     return { appels, cible: document.getElementById('liste-routines'), vue: document.getElementById('vue-saisie') };
   }

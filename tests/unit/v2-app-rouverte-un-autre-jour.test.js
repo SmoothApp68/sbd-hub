@@ -13,19 +13,20 @@ const extraire = (nom) => {
 const DIMANCHE = new Date(2027, 1, 28, 23, 50).getTime(), LUNDI = new Date(2027, 2, 1, 8, 0).getTime();
 
 function bac(plus) {
-  const rendus = [];
+  const rendus = [], annonces = [];
   let t = DIMANCHE;
   class Horloge extends Date { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t; } }
   const ctx = Object.assign({
     Semaine, Date: Horloge, lundiAffiche: null, sessionActive: {}, feuille: null, voileOuvert: null, ecranCourant: 'volume',
     Moteur: { jourCivil: (v) => new Date(v).toDateString() }, doc: { activeElement: null },
     racine: { location: { pathname: '/progression/volume' } }, Routeur: { analyser: (p) => p },
-    jourDessine: new Date(DIMANCHE).toDateString(), rendreRoute: (r) => rendus.push(r)
+    jourDessine: new Date(DIMANCHE).toDateString(), rendreRoute: (r) => rendus.push(r),
+    jourDesAnnonces: new Date(DIMANCHE).toDateString(), userId: () => 'moi', annoncerLesBilans: (u) => annonces.push(u)
   }, plus);
   vm.createContext(ctx);
   vm.runInContext(['poserLaSemaine', 'lundiALEcran', 'suivreLeJour'].map(extraire).join('\n') +
     SRC.match(/\n  var ECRANS_A_REDESSINER = [^;]*;/)[0], ctx);
-  return { ctx, rendus, demain: () => { t = LUNDI; } };
+  return { ctx, rendus, annonces, demain: () => { t = LUNDI; } };
 }
 
 describe('la semaine à l\'écran', () => {
@@ -47,6 +48,20 @@ describe('le retour au premier plan', () => {
     b.ctx.suivreLeJour(); expect(b.rendus).toEqual([]);
     b.demain(); b.ctx.suivreLeJour(); expect(b.rendus).toEqual(['/progression/volume']);
   });
+  test('un autre jour : les bilans prêts s\'annoncent, comme à l\'ouverture (la nuit du 31 décembre)', () => {
+    const b = bac();
+    b.ctx.suivreLeJour(); expect(b.annonces).toEqual([]);
+    b.demain(); b.ctx.suivreLeJour(); expect(b.annonces).toEqual(['moi']);
+  });
+  test('minuit passé pendant une séance : l\'écran est déjà du jour, l\'annonce attendait quand même', () => {
+    const b = bac({ jourDessine: new Date(LUNDI).toDateString() });
+    b.demain(); b.ctx.suivreLeJour();
+    expect([b.rendus, b.annonces]).toEqual([[], ['moi']]);
+  });
+  test('avant la première synchronisation, rien ne s\'annonce : elle le fera', () => {
+    const b = bac({ jourDesAnnonces: null });
+    b.demain(); b.ctx.suivreLeJour(); expect(b.annonces).toEqual([]);
+  });
   test.each([
     ['une séance en cours', { ecranCourant: 'seance' }], ['l\'éditeur de routine', { ecranCourant: 'routine' }],
     ['le questionnaire', { ecranCourant: 'questionnaire' }], ['le récap', { ecranCourant: 'recap' }],
@@ -55,6 +70,6 @@ describe('le retour au premier plan', () => {
   ])('%s : jamais touché', (_, plus) => {
     const b = bac(plus);
     b.demain(); b.ctx.suivreLeJour();
-    expect(b.rendus).toEqual([]);
+    expect([b.rendus, b.annonces]).toEqual([[], []]);
   });
 });

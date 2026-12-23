@@ -403,10 +403,10 @@ describe('132 — le moteur lit l’ordre de la liste (§10 bis tel quel, sur le
   test('aucun record d’une série notée par nom (ni médaille, ni journal) ; la même série en kg, oui', () => {
     const se = { debut: AVANT, series: [{ exercise_slug: 'x', type_serie: 'travail', elastique: 'Noir', charge_kg: -35, reps: 12 }] };
     const veille = { debut: jourAvant(1), series: [{ exercise_slug: 'x', type_serie: 'travail', elastique: 'Noir', charge_kg: -35, reps: 10 }] };
-    expect(Mo.recordsBattus([veille], se, 0, {})).toEqual({ records: [] });
+    expect(Mo.recordsBattus([veille], se, 0, {})).toEqual({ records: [], mieux: [], types: [] });
     // La veille, la même aide notée en kg, deux reps de moins : la série du jour, notée par nom, ne la bat pas.
     const veilleKg = { debut: jourAvant(1), series: [{ exercise_slug: 'x', type_serie: 'travail', elastique: null, charge_kg: -35, reps: 10 }] };
-    expect(Mo.recordsBattus([veilleKg], se, 0, {})).toEqual({ records: [] });
+    expect(Mo.recordsBattus([veilleKg], se, 0, {})).toEqual({ records: [], mieux: [], types: [] });
     // … et une série notée par nom ne sert pas de base à battre : la série en kg du jour bat la veille en kg seule.
     const avecNommee = { debut: jourAvant(1), series: veilleKg.series.concat([{ exercise_slug: 'x', type_serie: 'travail',
       elastique: 'Noir', charge_kg: -35, reps: 15 }]) };
@@ -483,7 +483,7 @@ describe('132 — I51 : sur un exercice noté par nom', () => {
       const jour = (serie) => ({ debut: new Date(t0).toISOString(), series: [serie] });
       const r = Mo.recordsBattus([veille], jour(Object.assign({}, se, { elastique: null })), 0, { corps: true });
       expect(r.records.length).toBeGreaterThan(0);
-      expect(Mo.recordsBattus([veille], jour(se), 0, { corps: true })).toEqual({ records: [] });
+      expect(Mo.recordsBattus([veille], jour(se), 0, { corps: true })).toEqual({ records: [], mieux: [], types: [] });
     });
   });
   test('f) une série neutre comptée, un pari sur l’exercice', () => {

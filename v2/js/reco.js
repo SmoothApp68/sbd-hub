@@ -20,7 +20,7 @@
 (function (racine) {
   'use strict';
 
-  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations', SUPERSETS: 'supersets', DEGRESSIVE: 'degressive', REPRISE: 'reprise' };
+  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations', SUPERSETS: 'supersets', DEGRESSIVE: 'degressive', PROGRAMME: 'programme', REPRISE: 'reprise' };
 
   function Moteur() { return racine.THMoteur; }
   function Profil() { return racine.THProfil; }
@@ -174,6 +174,15 @@
              sources: ['reco.degressive.temps'] };
   }
 
+  // ── LE CHEMIN DU PROGRAMME (23/12/2026, revue des écrans) ──────────────────────────────────────────────
+  // « Construis-le-moi » n'est conseillé qu'à qui n'a AUCUNE séance (`profil.sansSeance`). Avec un historique, rien : l'app ne pousse pas à refaire.
+  function programme(f, profil) {
+    if (!profil || profil.sansSeance !== true) return null;
+    return { cles: ['construis'],
+             raison: 'Je n’ai encore aucune séance de toi : tu auras des séances prêtes dès le premier jour, et tu pourras tout changer.',
+             sources: ['reco.programme.debut'] };
+  }
+
   // ── ON REPART EN DOUCEUR ? (23/12/2026) ───────────────────────────────────────────────────────────────────────────────
   // La carte de l'accueil après une coupure (`Moteur.coupureDuRetour`, `Moteur.invitationDeReprise`). La même reco pour tous les profils : aucune source lue ne chiffre la
   // baisse par niveau ni par âge. La raison dit ce que « Oui » change POUR CETTE COUPURE (`ctx.remontee`, celle que la carte dit) et rien de plus que les sources :
@@ -195,6 +204,7 @@
   REGLES[CHOIX.ISOLATIONS] = isolations;
   REGLES[CHOIX.SUPERSETS] = supersets;
   REGLES[CHOIX.DEGRESSIVE] = degressive;
+  REGLES[CHOIX.PROGRAMME] = programme;
   REGLES[CHOIX.REPRISE] = reprise;
 
   // La reco d'un choix pour un profil, ou `null` (choix inconnu, ou aucune source lue pour ce profil).
@@ -248,6 +258,7 @@
     if (choix === CHOIX.BLOC) return c.length === 1 ? c[0] + ' semaines' : c[0] + ' à ' + c[c.length - 1] + ' semaines';
     if (choix === CHOIX.ISOLATIONS) return c.length ? Modele().enumerer(c.map(function (k) { return Modele().ISOLATIONS_EN_PLUS.filter(function (d) { return d.cle === k; })[0].libelle.toLowerCase(); })) : 'aucun, c’est facultatif';
     if (choix === CHOIX.SUPERSETS) return c[0] === 'oui' ? 'Oui, pour gagner du temps' : 'Non';
+    if (choix === CHOIX.PROGRAMME) return Profil().PROGRAMMES.filter(function (p) { return p.cle === c[0]; })[0].libelle;
     if (choix === CHOIX.DEGRESSIVE) return 'une option si le temps te manque';
     if (choix === CHOIX.DECHARGE) return c[0] === 'continuer' ? 'Continuer' : 'Décharge';
     if (choix === CHOIX.REPRISE) return Moteur().MOTS_DE_LA_REPRISE.oui;   // le libellé du bouton, jamais recopié

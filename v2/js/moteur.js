@@ -2355,7 +2355,7 @@
   // réelle, et la phrase le dit : « De 20 à 30 kg de lest, ton poids de corps compris, c'est +14 % ».
   function ecartDuGrosCran(g, reps) {
     return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) + (g.corps ? ' de lest, ton poids de corps compris' : '') +
-      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' + nombreFr(reps, regle('cran.reps')) + ' reps d\'écart.';
+      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' + repsCitees(reps, regle('cran.reps')) + ' d\'écart.';
   }
   // « De 9 à 11,5 kg, c'est +28 % : environ 11 reps d'écart. À 11,5 kg, 10 reps suffisent pour t'y installer. » — le test d'un
   // gros cran, avant. Le pourcentage arrondi, les reps d'écart (écart ÷ 2,5 %) et le plancher sont des règles du moteur ;
@@ -6393,8 +6393,8 @@
     var b = f && f.borneZone;
     var z = b ? zoneParCle(b.zone) : null;
     if (!z) return '';
-    return ' Ta zone ' + z.libelle + ' va jusqu\'à ' + nombreFr(z.haut, regle('zone.haut')) + ' reps' + DEUX_POINTS +
-           (c && c.ligne ? ligneDeLaConsigne(c) : nombreFr(z.haut, regle('zone.haut')) + ' reps') + '.';
+    return ' Ta zone ' + z.libelle + ' va jusqu\'à ' + repsCitees(z.haut, regle('zone.haut')) + DEUX_POINTS +
+           (c && c.ligne ? ligneDeLaConsigne(c) : repsCitees(z.haut, regle('zone.haut'))) + '.';
   }
   // Le « Pourquoi » d'un retour à la dose (`fondement.retrouve`). Aucun pourcentage : avec un lest la part se lit sur la charge réelle, et l'arrondi au cran le plus proche
   // ne rend pas la part de la table (84 kg demandés, 85 kg posés). La durée et l'absence ne se disent jamais.
@@ -6513,7 +6513,7 @@
     if (cApres.etat === 'etirement') {
       return ditPasDePlusPetitCran(cApres.fondement.equipement, true) + DEUX_POINTS + 'ta zone s\'étire. ' +
              prochaine() + ' On retestera ' + enKg(cApres.fondement.test.charge, cite(FAIT, { quoi: 'test_du_jour' })) +
-             ' quand tu feras ' + nombreFr(cApres.fondement.cible, regle('suite.cible')) + ' reps à ' +
+             ' quand tu feras ' + repsCitees(cApres.fondement.cible, regle('suite.cible')) + ' à ' +
              enKg(cApres.ligne.charge, cite(SUIVANTE, { role: 'ligne' })) + '.';
     }
     if (cApres.etat === 'retest_un_cran') return prochaine() + ' On reteste d\'un seul cran.';
@@ -6546,7 +6546,7 @@
           return laLigneVraie();
         }
         var manque = z.haut - fait;
-        return 'Il te manque ' + (manque === 1 ? 'une rep' : nombreFr(manque, regle('manque')) + ' reps') +
+        return 'Il te manque ' + (manque === 1 ? 'une rep' : repsCitees(manque, regle('manque'))) +
                ' pour tester ' + (d.cranApproche === true ? '≈' + INSECABLE : '') + enKg(d.cranSuivant, regle('cran_suivant')) + '.';
       }
     }
@@ -6807,7 +6807,7 @@
           return duTest() + 'est au bas de ta zone' + DEUX_POINTS + 'on le garde sur la dernière série.';
         }
         return duTest() + 'est dans ta zone' + DEUX_POINTS +
-               'on le garde sur la dernière série jusqu\'à ' + nombreFr(hi, regle('zone.haut')) + ' reps.';
+               'on le garde sur la dernière série jusqu\'à ' + repsCitees(hi, regle('zone.haut')) + '.';
 
       case 'etend':
         return duTest() + (t.niveau >= hi ? 'a touché le haut de ta zone' : 'est dans ta zone') +
@@ -6825,9 +6825,9 @@
       case 'attend':
         return c.n - c.haut.k === 1
           ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' passera à ' +
-            enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + ' quand tu y feras ' + nombreFr(f.seuil, regle('seuil')) + ' reps.'
+            enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + ' quand tu y feras ' + repsCitees(f.seuil, regle('seuil')) + '.'
           : 'Tes séries restées à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' passeront à ' +
-            enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + ' une à une, quand tu y feras ' + nombreFr(f.seuil, regle('seuil')) + ' reps.';
+            enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + ' une à une, quand tu y feras ' + repsCitees(f.seuil, regle('seuil')) + '.';
 
       case 'tout_passe':
         if (t !== null) {
@@ -6847,11 +6847,11 @@
 
       case 'etirement':
         return ditPasDePlusPetitCran(f.equipement, true) + DEUX_POINTS + 'ta zone s\'étire. ' +
-               'On retestera ' + enKg(t.charge, cite(FAIT, { quoi: 'test' })) + ' quand tu feras ' + nombreFr(f.cible, regle('cible')) +
-               ' reps à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + '.';
+               'On retestera ' + enKg(t.charge, cite(FAIT, { quoi: 'test' })) + ' quand tu feras ' + repsCitees(f.cible, regle('cible')) +
+               ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + '.';
 
       case 'retest':
-        return nombreFr(f.cible, regle('cible')) + ' reps à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + DEUX_POINTS +
+        return repsCitees(f.cible, regle('cible')) + ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + DEUX_POINTS +
                'on retente ' + enKg(t.charge, cite(CIBLE, { role: 'haut' })) + '.';
 
       case 'reprise_courte':
@@ -7127,9 +7127,9 @@
     if (z === null || corpsDe(c)) return null;
     var f = c.fondement || {};
     var tete = 'Ta zone' + DEUX_POINTS + z.libelle + ', ' + nombreFr(z.bas, regle('zone.bas')) + ' à ' +
-               nombreFr(z.haut, regle('zone.haut')) + ' reps';
+               repsCitees(z.haut, regle('zone.haut'));
     var hS = function () { return nombreFr(f.habitude.seances, regle('habitude.seances')); };
-    var hV = function () { return nombreFr(f.habitude.valeur, regle('habitude.valeur')); };
+    var hV = function () { return repsCitees(f.habitude.valeur, regle('habitude.valeur')); };
     // Une seule séance lue : « ta dernière séance », jamais « tes 1 dernières séances » (19/11/2026, `Modele.tesDernieresSeances`).
     var hSeances = function () { return Modele().tesDernieresSeances(f.habitude.seances, f.habitude.seances >= 2 ? hS() : null); };
 
@@ -7149,7 +7149,7 @@
       }
       return tete + ', choisie par toi. D\'après ' + hSeances() +
              ', ce serait ' + d.libelle + DEUX_POINTS +
-             'tu fais ' + hV() + ' reps d\'habitude.' + TOUCHE_ETIQUETTE;
+             'tu fais ' + hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
     }
     if (f.zoneFigee) {
       return tete + ', celle de ton test ' + quand(f.zoneFigee.date, reference, false, cite(FAIT, { quoi: 'zone_figee' })) + DEUX_POINTS +
@@ -7157,7 +7157,7 @@
     }
     if (!f.habitude) return tete + '.' + TOUCHE_ETIQUETTE;
     return tete + '. Sur ' + hSeances() + ', tu fais ' +
-           hV() + ' reps d\'habitude.' + TOUCHE_ETIQUETTE;
+           hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
   }
 
   // §20.2 (49-U9) — « ta charge de travail », plus « palier ». La série à fond
@@ -7168,8 +7168,7 @@
     // ⚠️ PAS `.map(nombreFr)` : `map` passe l'INDEX en second argument, et il
     // se déclarait comme la citation (relevé du 01/10).
     var cR = cite(FAIT, { quoi: 'palier', champ: 'reps' });
-    var t = 'Ta charge de travail' + DEUX_POINTS + enKg(c.palier, cite(FAIT, { quoi: 'palier' })) + ', validée à ' + nombreFr(c.niveau, cite(FAIT, { quoi: 'palier', champ: 'niveau' })) +
-            ' reps.';
+    var t = 'Ta charge de travail' + DEUX_POINTS + enKg(c.palier, cite(FAIT, { quoi: 'palier' })) + ', validée à ' + repsCitees(c.niveau, cite(FAIT, { quoi: 'palier', champ: 'niveau' })) + '.';
     // 21/11/2026 — la phrase des séries ne se dit que s'il y a des reps à dire : le fondement d'un zéro rep (`zero_rep`) n'en porte pas
     // (« Tes séries y ont fait . » était une phrase vide).
     var faites = (f.reps || []).filter(function (r) { return nombre(r) !== null; });
@@ -7297,10 +7296,10 @@
         }
         if (niveauDitDuTest(t) === z.bas) {
           return testPuis(c, 'le bas de ta zone' + DEUX_POINTS + 'il tient. ' +
-                 'On le garde sur la dernière série ; à ' + nombreFr(z.bas + 1, regle('zone.bas+1')) + ' reps, il gagnera une série.');
+                 'On le garde sur la dernière série ; à ' + repsCitees(z.bas + 1, regle('zone.bas+1')) + ', il gagnera une série.');
         }
         return testPuis(c, 'dans ta zone. Avec Me ménager, il reste sur la dernière ' +
-               'série jusqu\'à ' + nombreFr(z.haut, regle('zone.haut')) + ' reps ; alors la série d\'avant le rejoindra.');
+               'série jusqu\'à ' + repsCitees(z.haut, regle('zone.haut')) + ' ; alors la série d\'avant le rejoindra.');
 
       case 'etend':
         return testPuis(c, niveauDansPhrase(niveauDitDuTest(t), z) + DEUX_POINTS +
@@ -7330,7 +7329,7 @@
                  ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' y passera quand tu feras '
                  : 'Tes séries restées à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) +
                    ' y passeront une à une, quand tu feras ') +
-               nombreFr(f.seuil, regle('seuil')) + ' reps à ' + enKg(c.haut.charge, cH) + '.';
+               repsCitees(f.seuil, regle('seuil')) + ' à ' + enKg(c.haut.charge, cH) + '.';
 
       // §9.2 bis (49-U12), réécrit le 25/11/2026 (§9.2 ter) — pourquoi la dernière série ne change pas la cible, et pourquoi pas de test tout de suite.
       case 'tenue_apres_chute':
@@ -7350,7 +7349,7 @@
                enKg(t.charge, cT) + '.';
 
       case 'retest':
-        return 'Tu as regagné les reps perdues au test, ' + nombreFr(f.cible, regle('cible')) + ' reps à ' +
+        return 'Tu as regagné les reps perdues au test, ' + repsCitees(f.cible, regle('cible')) + ' à ' +
                enKg(c.ligne.charge, cL) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
 
       // §10 bis (108) — la salle déclarée n'a rien de plus lourd.
@@ -7386,8 +7385,8 @@
                  : 'j\'estime ta charge depuis ' + chargeFois(dp.palier, dp.niveau, cR) +
                    (reportMonte(c) ? DEUX_POINTS + 'moins de reps, plus de charge.'
                                    : ', et je la prends un peu en dessous pour démarrer.')) +
-               ' On vise le bas de ta zone, ' + nombreFr(z.bas, regle('zone.bas')) +
-               ' reps ; la progression reprend à la séance suivante.';
+               ' On vise le bas de ta zone, ' + repsCitees(z.bas, regle('zone.bas')) +
+               ' ; la progression reprend à la séance suivante.';
 
       case 'reprise_courte':
         // La dernière marche d'une reprise en marches (`fondement.retour`) : la charge d'avant.
@@ -9905,7 +9904,7 @@
     var methode = 'Pour chaque exercice, je prends la meilleure série de chaque séance (de ' + nombreFr(1, regle('constante')) + ' à ' +
       nombreFr(FATIGUE_REPS_MAX, regle('constante')) + ' reps), puis la valeur du milieu sur ' + n + ' semaines : une séance de moins ne fait pas baisser le chiffre. ' +
       'Ta réserve compte quand tu l’as notée : ' + chargeFois(100, 7, regle('fatigue.exemple')) + ' avec ' + nombreFr(3, regle('fatigue.exemple')) +
-      ' en réserve vaut ' + nombreFr(10, regle('fatigue.exemple')) + ' reps. ' +
+      ' en réserve vaut ' + repsCitees(10, regle('fatigue.exemple')) + '. ' +
       (citees.some(function (l) { return l.poids !== undefined; })
         ? 'Aux exercices où tu te soulèves, ton poids de corps est compris, le même pour toutes les séances. ' : '') + 'Il faut au moins ' + nombreFr(FATIGUE_SEANCES_MIN, regle('constante')) +
       ' séances de l’exercice de chaque côté. Une semaine sans séance ne compte pas. Je ne repropose pas avant ' +
@@ -11873,7 +11872,7 @@
     var v = viseeDuLevier(x.reps);
     var c = nombre(x.charge);
     if (v !== null && c !== null) {
-      liste.push({ cle: LEVIER_REPS, texte: 'Viser ' + Modele().nombre(v) + ' reps à ' + Modele().charge(c), visee: v });
+      liste.push({ cle: LEVIER_REPS, texte: 'Viser ' + Modele().repsTexte(v) + ' à ' + Modele().charge(c), visee: v });
     }
     liste.push({ cle: LEVIER_SALLE, texte: 'Ajouter une charge dans Ma salle' });
     return liste;
@@ -12109,7 +12108,7 @@
     if (x.corps === true) return titreDuCorps(x, 'lest.niveau');
     // 149 — en Franc, une séance suffit : la phrase dit la règle (§20 bis).
     // « Sur toutes tes séries » était faux : le niveau tolère une rep de moins sur une série (8, 9, 7 tient 8).
-    return 'Tu tiens ' + nombreFr(x.niveau, regle('lest.niveau')) + ' reps' +
+    return 'Tu tiens ' + repsCitees(x.niveau, regle('lest.niveau')) +
       (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux séances de suite.');
   }
   // 175 (MOTEUR §9.17 bis, décision du 26/10/2026) — quand le rang au-dessus a aussi une variante SANS MATÉRIEL (`variante`,
@@ -12120,11 +12119,11 @@
     var x = e || {};
     if (typeof x.variante === 'string' && x.variante) {
       return 'Le haut de ta zone tient. Une variante plus dure : du lest (' + enKg(SAUT_LEST, regle('lest.saut')) +
-             ', en revenant à ' + nombreFr(x.bas, regle('zone.bas')) + ' reps), ou ' + x.variante + ', sans matériel.';
+             ', en revenant à ' + repsCitees(x.bas, regle('zone.bas')) + '), ou ' + x.variante + ', sans matériel.';
     }
     return 'Au haut de ta zone, un lest te fait continuer en force. Avec une ceinture ou un gilet, ' +
            'je te propose de commencer à ' + enKg(SAUT_LEST, regle('lest.saut')) +
-           ', en revenant à ' + nombreFr(x.bas, regle('zone.bas')) + ' reps.';
+           ', en revenant à ' + repsCitees(x.bas, regle('zone.bas')) + '.';
   }
   function carteLest(e) {
     return { titre: carteLestTitre(e), detail: carteLestDetail(e), oui: OUI_LEST, non: NON_LEST };
@@ -12281,7 +12280,7 @@
     if (x.corps === true) return titreDuCorps(x, 'marche.niveau');
     var tenue = x.aide
       ? enKg(x.charge, regle('marche.aide')) + ' \u00d7 ' + nombreFr(x.niveau, regle('marche.niveau'))
-      : 'Tu tiens ' + nombreFr(x.niveau, regle('marche.niveau')) + ' reps';
+      : 'Tu tiens ' + repsCitees(x.niveau, regle('marche.niveau'));
     return tenue + (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux séances de suite.');
   }
   function carteMarcheDetail(d) {
@@ -12337,13 +12336,13 @@
       return tete + 'Je te la propose quand tu tiens ' + secs + regleS + (x.meilleur ? ' Ton meilleur : ' + x.meilleur + '.' : '');
     }
     if (x.type === 'lest') {
-      if (court) return tete + 'quand tu tiens ' + nombreFr(seuilDeMarche(x.haut)) + ' reps' + deux;
-      return tete + 'Je te la propose quand tu tiens ' + nombreFr(seuilDeMarche(x.haut)) + ' reps' + deux +
+      if (court) return tete + 'quand tu tiens ' + repsCitees(seuilDeMarche(x.haut)) + deux;
+      return tete + 'Je te la propose quand tu tiens ' + repsCitees(seuilDeMarche(x.haut)) + deux +
              (x.meilleur ? ' Ton meilleur : ' + x.meilleur + '.' : '');
     }
     var quand = typeof x.haut === 'number' && x.haut
-      ? nombreFr(seuilDeMarche(x.haut)) + ' reps'
-      : 'le haut de ta zone, et au moins ' + nombreFr(SEUIL_MARCHE) + ' reps,';
+      ? repsCitees(seuilDeMarche(x.haut))
+      : 'le haut de ta zone, et au moins ' + repsCitees(SEUIL_MARCHE) + ',';
     if (court) return tete + 'quand tu tiens ' + quand + deux;
     // 16/11/2026 (« Essayer la marche ») — la page dit ce que fait la carte : l'essai à la place, la routine inchangée (une source).
     return tete + 'Je te la propose quand tu tiens ' + quand + deux + ' ' + phraseDeLEssaiALaPlace(x.nomDepart, false);
@@ -13159,7 +13158,7 @@
     var n = c.n;
     if (c.mode === 'habituelle' && c.faites === 0) {
       return { titre: 'Ta charge habituelle', consigne: 'Je pars de là, et je m’ajuste à ce que tu fais.',
-               question: 'Ta charge habituelle ?', pour: 'Pour ' + n + ' reps environ', passer: 'Je ne sais pas',
+               question: 'Ta charge habituelle ?', pour: 'Pour ' + Modele().repsTexte(n) + ' environ', passer: 'Je ne sais pas',
                pourquoi: null };
     }
     // 23/12/2026 (M51) — la recherche du jour est finie : un fait, plus aucune consigne (la question d'effort, si elle est due, garde ses mots).
@@ -14867,7 +14866,7 @@
     if (q.situation === 'paliers' && q.derniere !== null && q.reference > 0 && !q.peuDeTemps) {
       // La visée elle-même (la part suit sa bande, `Modele.bandeDeReps`) : « Tes séries visent 4 reps : … ».
       // 23/12/2026 — une chauffe seule se dit telle quelle (jamais « la dernière »), avec le geste qui en ajoute une.
-      var vise = q.visee !== null && q.visee !== undefined ? 'Tes séries visent ' + nombreFr(q.visee, regle('constante')) + ' reps : ' : '';
+      var vise = q.visee !== null && q.visee !== undefined ? 'Tes séries visent ' + repsCitees(q.visee, regle('constante')) + ' : ' : '';
       var tete = q.nombre === 1 ? 'une seule chauffe, à ' : 'la dernière chauffe est à ';
       pourquoi += ' ' + (vise ? vise + tete : tete.charAt(0).toUpperCase() + tete.slice(1)) +
         Modele().charge(q.derniere, undefined, regle('chauffe')) + ', ' + nombreFr(Math.round(100 * q.derniere / q.reference), regle('chauffe.part')) +
@@ -15391,7 +15390,7 @@
       enKg(f.charge, regle('recul')) + '. Elles comptent dans ton volume et tes records, jamais comme un test.';
     if (f.depart === true) {
       t += f.deduit === true
-        ? ' Premier écart, tiré de la table des reps' + DEUX_POINTS + 'ta grosse série à ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' reps ' + margeDite(f.marge) +
+        ? ' Premier écart, tiré de la table des reps' + DEUX_POINTS + 'ta grosse série à ' + repsCitees(f.grosseReps, regle('recul.reps')) + ' ' + margeDite(f.marge) +
           ', tes reculs à ' + nombreFr(f.vise, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, plus ' +
           nombreFr(pctDeRecul(RECUL_FATIGUE), regle('recul.fatigue')) + INSECABLE + '% pour la fatigue de ta grosse série' +
           (f.prudent === true ? ' ; jamais moins de ' + nombreFr(pctDeRecul(RECUL_DEPART_MIN_PRUDENT), regle('recul.plancher')) + INSECABLE + '%.' : '.')
@@ -15419,7 +15418,7 @@
   }
   function pourquoiReculMesure(f) {
     var t = 'Ton dernier recul, ' + enKg(f.chargeFaite, regle('recul.mesure')) + ' × ' + nombreFr(f.repsFaites, regle('recul.reps')) + ' ' + margeDite(f.marge) +
-      ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ' + nombreFr(f.reps, regle('recul.reps')) + ' reps avec ' +
+      ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
       nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' + nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%.';
     if (f.borne === true) {
       t += ' Je ne baisse pas de plus de ' + nombreFr(Math.round(RECUL_PAS_MAX_EN_SEANCE * 1000) / 10, regle('recul.pasmax')) + INSECABLE + '% d’un recul à l’autre' +
@@ -15439,19 +15438,19 @@
       ? enKg(f.grosse, regle('recul.grosse')) + ' est resté à ' + nombreFr(0, regle('recul.reps')) + ' rep' + DEUX_POINTS + 'ton max aujourd’hui est en dessous. Pour '
       : 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
         margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ') +
-      nombreFr(f.reps, regle('recul.reps')) + ' reps avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
+      repsCitees(f.reps, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
       nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '% : ' + enKg(f.charge, regle('recul')) + '.';
     var corr = nombre(f.correction);
     if (corr !== null && corr !== 0) {
       var pas = (f.pas || []).length ? f.pas[f.pas.length - 1] : null;
       var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins');
       if (pas && pas.delta > 0) {
-        t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + nombreFr(pas.faites, regle('recul.reps')) +
-          ' reps, ' + nombreFr(pas.faites - pas.prevision, regle('recul.reps')) + ' de plus que la table ne le prévoyait pour toi' +
+        t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
+          ', ' + nombreFr(pas.faites - pas.prevision, regle('recul.reps')) + ' de plus que la table ne le prévoyait pour toi' +
           DEUX_POINTS + 'je te compte ' + ampleur + '.';
       } else if (pas && pas.delta < 0) {
-        t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + nombreFr(pas.faites, regle('recul.reps')) +
-          ' reps pour une cible de ' + nombreFr(pas.cible, regle('recul.reps')) + DEUX_POINTS + 'je te compte ' + ampleur + '.';
+        t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
+          ' pour une cible de ' + nombreFr(pas.cible, regle('recul.reps')) + DEUX_POINTS + 'je te compte ' + ampleur + '.';
       } else {
         t += ' Tes dernières séances à reculs me font te compter ' + ampleur + '.';
       }
@@ -15838,7 +15837,7 @@
       var k = nombre(o.chargeDuMax), m = nombre(o.max), r = nombre(o.repsDuMax);
       texte = (m !== null && k !== null
         ? 'Ton max estimé, ' + enKg(m, c) + ', vient de ' + chargeFois(k, r, c) + '. '
-        : 'Ton max estimé vient d’une série de ' + nombreFr(r, c) + ' reps. ') +
+        : 'Ton max estimé vient d’une série de ' + repsCitees(r, c) + '. ') +
         'Au-delà de ' + nombreFr(TEST_REPS_FIABLES_MAX, c) + ' reps, ce calcul est moins fiable : le coach propose une série de mesure plutôt qu’une tentative.';
     }
     return { raison: raison, texte: texte, sources: cle ? sourcesDeRegles([cle]) : [] };
@@ -16035,7 +16034,7 @@
     var visee = s.visee[0] === s.visee[1] ? nombreFr(s.visee[0], regle('test.visee_bas'))
       : nombreFr(s.visee[0], regle('test.visee_bas')) + ' à ' + nombreFr(s.visee[1], regle('test.visee_haut'));
     var t = 'Série de mesure' + DEUX_POINTS + enKg(s.charge, regle('test')) + ', visée ' + visee + ' reps, ' +
-      (s.reserve > 0 ? testReserve(s.reserve) + ', ' : 'autant que tu peux, ') + nombreFr(s.plafond, regle('test.plafond')) + ' reps au plus.';
+      (s.reserve > 0 ? testReserve(s.reserve) + ', ' : 'autant que tu peux, ') + repsCitees(s.plafond, regle('test.plafond')) + ' au plus.';
     t += ' Tu t’arrêtes quand la technique lâche.';
     // 27/11/2026 (SÉCURITÉ, décision du fondateur) — la série la plus proche de l'échec de l'app, au squat et au développé couché à la barre
     // (`surLesSecurites`), le dit comme l'essai (`testConsigneEssai`) : à la FIN de la consigne, dans la même consigne (3 éléments + 1 carte : aucun élément
@@ -16334,6 +16333,8 @@
       texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance et l’effort y est ressenti plus dur ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
     'reco.degressive.temps': { type: 'etude', auteur: 'Sødal et coll.', annee: 2023, effectif: 'méta-analyse, 6 études, 142 personnes',
       texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en moins de temps.' },
+    'reco.programme.debut': { type: 'convention',
+      texte: 'Sans séance à lire, l’app part d’un programme construit : c’est un choix de l’app, aucune étude ne l’a comparé à des routines faites soi-même.' },
     // 23/12/2026 — la reprise à la dose (la carte « On repart en douceur ? » et le « Pourquoi » d'un retour) : ce qui a été LU, et ce qui est un repère de l'app.
     // Häkkinen 1981 : texte intégral (squat −11,6 % ± 8,9 après 8 semaines d'arrêt). Coachs : `recherche/coach-en-seance-facettes/reprise/R2-COACHS.md`.
     'reprise.dose': [
@@ -16900,7 +16901,7 @@
       t += ' est allée jusqu’à l’échec' + attend;
     } else {
       var z = d.zone || {};
-      t += ' est sous ta zone (' + nombreFr(z.bas, regle('porte.bas')) + ' à ' + nombreFr(z.haut, regle('porte.haut')) + ' reps)' + attend;
+      t += ' est sous ta zone (' + nombreFr(z.bas, regle('porte.bas')) + ' à ' + repsCitees(z.haut, regle('porte.haut')) + ')' + attend;
     }
     var vise = nombre(d.cran.vise), r = nombre(d.repsAuCran);
     if (nombre(d.force) !== null && r !== null && vise !== null && r < vise) {

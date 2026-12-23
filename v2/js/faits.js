@@ -1927,6 +1927,44 @@
       return Moteur.reposReelHabituel(parSeance);
     }
 
+    // 23/12/2026 (MOTEUR §9.18, delta « la vraie durée ») — LE TEMPS PAR SÉRIE des dernières séances : `Moteur.tempsParSerie` fait le calcul, ce fait range les
+    // écarts. Comptent : les séances terminées d'une routine qui existe encore, depuis `MESURE_PAR_SERIE.jours`, hors périodes allégées et hors « J'ai peu de
+    // temps » ; dans chacune, deux séries validées qui se suivent d'un exercice de la routine, ni en superset (validées en rafale), ni au temps. Le repos prévu
+    // est celui de la routine (`Moteur.structureDeRoutine`, la même que la durée). `o` : `{ routines, allegees, maintenant }`. Rend des secondes, ou `null`.
+    function tempsParSerie(c, o) {
+      var M = Moteur.MESURE_PAR_SERIE, repos = {}, fin = new Date(o.maintenant).getTime(), parSeance = [];
+      (o.routines || []).forEach(function (r) {
+        if (!r || !r.id) return;
+        repos[r.id] = {};
+        Moteur.structureDeRoutine(r.exercices, c.catalogue).forEach(function (e) {
+          if (e.groupe === null && !Moteur.enDuree(e)) repos[r.id][e.slug] = e.repos;
+        });
+      });
+      var datees = seancesDuPlusRecent(c.seances);
+      for (var i = 0; i < datees.length && parSeance.length < M.seances; i++) {
+        var s = datees[i], prevu = repos[s.routine_id];
+        if (fin - Date.parse(s.debut) > M.jours * 86400000) break;
+        if (!s.fin || !prevu || Moteur.dansPeriodes(o.allegees, Moteur.jourCivil(s.debut)) ||
+            (Array.isArray(s.gestes) && s.gestes.some(function (g) { return g && g.geste === 'raccourci'; }))) continue;
+        var ecarts = ecartsDeLaSeance(c.seriesDe(s.id) || [], prevu);
+        if (ecarts.length) parSeance.push(ecarts);
+      }
+      return Moteur.tempsParSerie(parSeance);
+    }
+    function ecartsDeLaSeance(series, prevu) {
+      var par = {}, sortie = [];
+      series.forEach(function (x) {
+        if (!x || !x.validee_a || !Modele.estTravail(x) || x.groupe_superset || prevu[x.exercise_slug] === undefined) return;
+        (par[x.exercise_slug] = par[x.exercise_slug] || []).push(Date.parse(x.validee_a));
+      });
+      Object.keys(par).forEach(function (slug) {
+        par[slug].sort(function (a, b) { return a - b; }).forEach(function (t, i, l) {
+          if (i) sortie.push({ ecart: Math.round((t - l[i - 1]) / 1000), repos: prevu[slug] });
+        });
+      });
+      return sortie;
+    }
+
     // ── Les habitudes (66C, QUESTIONNAIRE-COACH-V2 §5 quater.2) ──
     //
     // Sur la fenêtre du programme déduit (`Routines.fenetreDeLaPersonne` : les 84 jours qui finissent à la DERNIÈRE
@@ -3306,6 +3344,7 @@
       faitsDesMarches: faitsDesMarches,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,
+      tempsParSerie: tempsParSerie,
       habitudes: habitudes,
       derniereSeance: derniereSeance,
       datesDeLaFenetre: datesDeLaFenetre,

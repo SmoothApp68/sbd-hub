@@ -1418,6 +1418,7 @@
     (c.lignes || []).forEach(function (l) { liste.appendChild(el('li', '', l)); });
     carte.appendChild(liste);
     if (c.phrase) carte.appendChild(el('p', 'feuille-aide cr-phrase', c.phrase));
+    if (c.semaine) carte.appendChild(el('p', 'feuille-aide cr-semaine', c.semaine));
     cible.appendChild(carte);
     // 256 (D9) — deux vrais boutons de 44 px et plus (le texte nu était à 43 px) : « Raccourcir » est l'action principale (ambre),
     // « Garder la séance » le secondaire ; les classes `cr-oui` / `cr-non` restent celles des lecteurs.

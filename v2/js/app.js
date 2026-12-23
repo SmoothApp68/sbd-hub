@@ -15265,7 +15265,10 @@
     var index = catalogueIndexe();
     var reste = Seance.resteAFaire(seance);
     var complet = Moteur.structureDeRoutine(reste.exercices, index);
-    return { index: index, reste: reste, complet: complet, duree: Moteur.dureeEstimee(complet) };
+    var ps = parSerieDeLaPersonne();
+    // Les séries déjà faites (la séance entière moins ce qui reste) : la semaine les compte, la coupe ne les touche pas.
+    var faites = Moteur.structureDeRoutine(seance.exercices, index).map(function (e, i) { return { slug: e.slug, n: e.tr + e.rec - complet[i].tr - complet[i].rec }; });
+    return { index: index, reste: reste, complet: complet, faites: faites, parSerie: ps, duree: Moteur.dureeEstimee(complet, ps) };
   }
   function rendreFeuilleTempsRestantApp(cible) {
     var t = tempsRestantDeLaSeance();
@@ -15278,7 +15281,8 @@
     };
     if (minutes && t.duree > minutes * 60) {
       var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index);
-      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, { sansRepos: true });
+      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, Object.assign({ sansRepos: true },
+        optionsDeLaCoupe(semaineDeLaCoupe(seance.routine_id, t.complet, t.index), t.faites, exemptes, t.index)));
       return Rendu.rendreCarteRaccourci(cible, {
         carte: Moteur.carteRaccourcir(t.complet, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),
         surRaccourcir: function () {
@@ -15291,7 +15295,8 @@
       });
     }
     Rendu.rendreFeuilleTempsRestant(cible, {
-      aide: (minutes ? 'Ça tient : ' : 'Au rythme estimé : ') + Moteur.texteDureeEstimee(t.duree).replace(/^Environ/, 'environ') + '.',
+      aide: (minutes ? 'Ça tient : ' : t.parSerie === null ? 'Au rythme estimé : ' : 'Ce qui reste : ') +
+        Moteur.texteDureeEstimee(t.duree, t.parSerie !== null).replace(/^Environ/, 'environ') + '.',
       minutes: minutes,
       surVoir: voir,
       surFermer: fermerVoile
@@ -16582,6 +16587,37 @@
   }
   // La structure d'une routine ENREGISTRÉE, avec les chauffes que le coach posera : UNE lecture pour la durée dite (accueil, « peu de temps »,
   // raccourci). Un brouillon qui n'est pas encore une routine garde la structure écrite.
+  // 23/12/2026 — LE TEMPS PAR SÉRIE DE LA PERSONNE (`faits.tempsParSerie`), pour toute durée DITE avant ou pendant une séance et pour la coupe qu'elle demande.
+  // `null` : pas assez de séances chronométrées, ou une semaine allégée (l'estimation y tombe juste, mesuré). La création du programme, la décharge, l'ambre et
+  // l'ouverture d'office de « J'ai peu de temps » gardent l'estimation générale. Gardé d'un rendu à l'autre : il ne change qu'avec les séances et les routines.
+  var parSerieMemo = null;
+  function parSerieDeLaPersonne() {
+    if (semaineAllegeeEnCours()) return null;
+    var allegees = periodesAllegeesDuRendu();
+    var cle = [local.seances, (local.seances || []).length, (local.series || []).length, routines, local.exercices, allegees, jourDuJour()];
+    if (!parSerieMemo || !parSerieMemo.cle.every(function (x, i) { return x === cle[i]; })) {
+      parSerieMemo = { cle: cle, val: faits.tempsParSerie(corpus(), { routines: routines, allegees: allegees, maintenant: new Date() }) };
+    }
+    return parSerieMemo.val;
+  }
+  // LA SEMAINE AUTOUR D'UNE COUPE (23/12/2026), la règle du programme construit (`THCibles.degatDeLaCoupe`) : `{ structures, rang }`, chaque routine du programme une fois,
+  // `rang` celle du jour (`duJour`, la structure qu'on coupe) ; `null` hors du programme (la coupe ne connaît alors que la séance). Sans les chauffes : elles ne comptent pas.
+  function semaineDeLaCoupe(routineId, duJour, index) {
+    var prog = routinesDuProgramme().routines, rang = prog.map(function (r) { return r.id; }).indexOf(routineId);
+    return rang < 0 ? null : { structures: prog.map(function (r, i) { return i === rang ? duJour : Moteur.structureDeRoutine(r.exercices, index); }), rang: rang };
+  }
+  // Les options d'une coupe demandée : la vraie durée, et ce qu'elle abîmerait dans la semaine. `faites` : les séries déjà faites aujourd'hui (`[{ slug, n }]`).
+  function optionsDeLaCoupe(semaine, faites, exemptes, index) {
+    if (!semaine) return { parSerie: parSerieDeLaPersonne() };
+    var lignes = semaine.structures.map(function (x, i) { return racine.THCibles.lignesDeLaStructure(x, i === semaine.rang ? faites : null); });
+    return Object.assign({ parSerie: parSerieDeLaPersonne() }, racine.THCibles.gardienDeLaSemaine(lignes, semaine.rang, index, exemptes));
+  }
+  // Un muscle que la coupe fait passer sous le repère bas de la semaine se dit AVANT la séance, pour un but dont la fiche porte `programme.volume` ; jamais en route.
+  function phraseDeLaSemaineCoupee(semaine, apres, index) {
+    if (!semaine || !Modele.specialiteDe(Profil.objectifDe(profil)).programme.volume) return null;
+    return racine.THCibles.phraseDeLaCoupe(racine.THCibles.groupesSousLePlancher(semaine.structures, semaine.rang, apres, index));
+  }
+
   function structureDeLaRoutine(routine, index) {
     var r = avecLesAjoutsDeLaSemaine(routine).routine;
     return Moteur.structureDeRoutine(r.exercices, index || catalogueIndexe(), chauffesPrevuesDeLaRoutine(routine));
@@ -16604,7 +16640,8 @@
     // durée visée, en minutes, à laquelle la carte s'ouvre d'elle-même). Une seule règle, au moteur.
     var rep = Moteur.reponseDeTemps(profil && profil.temps_reponse, d,
       profil && profil.duree_seance_min, profil && profil.intention);
-    return { texte: Moteur.texteDureeEstimee(d), peuDeTemps: ciblesPlusCourtes(d).length > 0,
+    var ps = parSerieDeLaPersonne(), dite = Moteur.dureeEstimee(structure, ps);
+    return { texte: Moteur.texteDureeEstimee(dite, ps !== null), duree_s: dite, peuDeTemps: ciblesPlusCourtes(dite).length > 0,
              ambre: rep.ambre, ouvrir: rep.ouvrir };
   }
 
@@ -16660,11 +16697,10 @@
   function ouvrirPeuDeTemps(routine) {
     var t = tempsDeLaRoutine(routine);
     if (!t || !t.peuDeTemps) return;
-    var d = Moteur.dureeEstimee(structureDeLaRoutine(routine));
     Rendu.rendreFeuilleTemps($('feuille-contenu'), {
       sujet: routine.nom || 'Sans nom',
       aide: t.texte,
-      choix: ciblesPlusCourtes(d).map(function (c) {
+      choix: ciblesPlusCourtes(t.duree_s).map(function (c) {
         return { libelle: Moteur.libelleCibleTemps(c), surClic: function () { montrerCarteRaccourci(routine, c.min); } };
       }),
       surAnnuler: fermerVoile
@@ -16681,10 +16717,11 @@
     // 188-2 — jamais une priorité : exemptée du raccourci.
     var exemptes = Generateur.exemptsDesPriorites((servie.exercices || []).map(function (l) { return l.exercise_slug; }),
       Profil.prioritesDe(profil), index);
-    var resultat = Moteur.raccourcirRoutine(complet, cible, exemptes);
+    var semaine = semaineDeLaCoupe(routine.id, complet, index);
+    var resultat = Moteur.raccourcirRoutine(complet, cible, exemptes, optionsDeLaCoupe(semaine, null, exemptes, index));
     Rendu.rendreCarteRaccourci($('feuille-contenu'), {
       carte: Moteur.carteRaccourcir(complet, resultat, cible, function (slug) { return Modele.nommer(index, slug); },
-        (Moteur.zonesRaidesConnues(profil && profil.zones_raides) || []).length > 0),
+        (Moteur.zonesRaidesConnues(profil && profil.zones_raides) || []).length > 0, phraseDeLaSemaineCoupee(semaine, resultat.exercices, index)),
       surRaccourcir: function () {
         fermerVoile();
         demarrerSeance(routine, { cible: cible, complet: complet, resultat: resultat });

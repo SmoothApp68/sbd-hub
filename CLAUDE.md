@@ -22,6 +22,12 @@ motif fait remonter du code mort, des surfaces non câblées et des gestionnaire
 pas ce fichier et pas le code v1. Quand le code et une spec divergent, c'est le code qui a
 tort. Lis [`v2-atelier/specs/README.md`](v2-atelier/specs/README.md) avant d'écrire dans `v2/`.
 
+> **Un ajout = un fichier neuf, jamais la fin d'un fichier commun** (24/12/2026 : deux PR qui écrivaient à la fin du même fichier se
+> mettaient en conflit à chaque fusion, et rejouaient tous les contrôles). Le delta de spec va dans
+> [`v2-atelier/specs/deltas/`](v2-atelier/specs/deltas/README.md) (`AAAA-MM-JJ-sujet.md`) ; la règle permanente que toute session doit
+> connaître (la puce qui allait ici) va dans [`.claude/rules/`](.claude/rules/README.md) (`sujet.md`), lu à chaque session comme ce
+> fichier. On ne modifie CLAUDE.md et les specs que pour CORRIGER ce qui y est écrit, sur place. Garde : `tests/unit/un-fichier-par-sujet.test.js`.
+
 > **`v2-atelier/specs/CADRAGE-V2.md` prime sur toutes les autres specs en cas de contradiction.**
 
 ⚠️ **La documentation du v1 (§5 à §18 d'avant le 21/10/2026 : stack, algorithmes, données, scope de lancement,
@@ -304,7 +310,7 @@ trappe `/__sw-off` pendrait avec lui.
   `node tests/banc/tout.js`. Le banc de séance y tourne en parallèle
   (6 groupes, ~5 min au lieu de ~50) ; `--sequentiel` rejoue la référence historique.
 - **Sur GitHub, chaque PR joue le banc de séance UNE fois, réparti sur 3 machines** (23/12/2026, `.github/workflows/bancs.yml` ; il était joué deux fois, dont ~57 min à la file dans `banc-sequentiel`, coche disparue). Les jobs `séance k/3` jouent chacun 4 groupes (`seance-rapide.js --partie k/n`) ; le job **`banc-seance`** assemble (`--assembler`), refait la répartition depuis le banc et échoue si une seule section manque : c'est LA coche à lire. `bancs-courts` = `tout.js --sans-npm-test --sans-seance` (tous les autres bancs). Le séquentiel reste joué chaque nuit sur `main` (`bancs-nuit.yml`). Changer le nombre de machines : la liste `partie` de `bancs.yml`, rien d'autre. La règle « un banc à la fois » reste pour la machine locale.
-- **CI sans gaspillage (27/11/2026)** : (1) le passage d'une PR à « prête » ne relance plus les bancs : le code ne change pas, la coche du dernier push fait foi ; (2) `npm test` ne se joue qu'une fois sur GitHub, dans le job `unit` (`tout.js --sans-npm-test`, posé seulement par `bancs.yml` ; en local `tout.js` le joue toujours) ; (3) les bancs de PR jouent sur une **horloge fixe** (`BANC_HORLOGE`, un mercredi 10 h) et **`.github/workflows/bancs-nuit.yml`** joue chaque nuit, sur `main`, l'heure réelle (séquentiel et complet) et chaque frontière de date (minuit à Paris, minuit UTC, 1er du mois, dimanche → lundi, les deux changements d'heure) : **un rouge de nuit se traite le matin, comme un rouge de PR** ; (4) tout banc qui date ses séances passe par `tests/banc/horloge.js` (`tests/unit/ci-bancs-workflows.test.js`). On change la façon de lancer, jamais ce qui est vérifié.
+- **CI sans gaspillage (27/11/2026)** : (1) le passage d'une PR à « prête » ne relance plus les bancs : le code ne change pas, la coche du dernier push fait foi ; (2) `npm test` ne se joue qu'une fois sur GitHub, dans le job `unit` (`tout.js --sans-npm-test`, posé seulement par `bancs.yml` ; en local `tout.js` le joue toujours) ; (3) les bancs de PR jouent sur une **horloge fixe** (`BANC_HORLOGE`, un mercredi 10 h) et **`.github/workflows/bancs-nuit.yml`** joue chaque nuit, sur `main`, l'heure réelle (séquentiel et complet) et chaque frontière de date (minuit à Paris, minuit UTC, 1er du mois, dimanche → lundi, les deux changements d'heure ; depuis le 23/12/2026, le 1er du mois et le lundi partent à 0 h 05, et c'est la section `minuit` du banc de séance qui franchit minuit exprès) : **un rouge de nuit se traite le matin, comme un rouge de PR** ; (4) tout banc qui date ses séances passe par `tests/banc/horloge.js` (`tests/unit/ci-bancs-workflows.test.js`). On change la façon de lancer, jamais ce qui est vérifié.
 - **Avant toute fusion d'une PR qui touche `v2/` ou un banc : les jobs `banc-seance` et `bancs-courts` de GitHub verts sur son dernier commit (les coches de la PR) ; une PR de banc : trois exécutions vertes de suite, obtenues par le bouton « Run workflow » du workflow Bancs (passages = 3), sur la branche** (24/10/2026, 161 ; bouton : 27/11/2026). Le banc ne tient plus de poignée d'élément entre deux gestes (`vive`, localisateurs), `serieMontee` attend l'ÉCRITURE de la série, et une section qui plante est suivie d'un état propre (`remettreAPropre`).
 - **Attendre un banc en local** : `pgrep -f` avec le motif dans la ligne de commande se reconnaît lui-même ; attendre par nom de processus (`pgrep -x node`, `pgrep -x chrome`), comme `/home/claude/nuit/156-attendre.sh`.
 - **Le banc séquentiel complet** (`node tests/banc/seance-rapide.js --sequentiel`, ~55 min) se joue chaque nuit sur `main`, plus à la fin
@@ -336,7 +342,10 @@ trappe `/__sw-off` pendrait avec lui.
   `.git` ni `.claude/`) ; le rapport dit, par mutation, tuée ou survivante, par
   quels contrôles, en combien de temps. **Ne plus muter à la main.**
 - **Le banc complet est superflu** pour un changement de texte seul (commentaire,
-  spec, description de PR) ou de tests unitaires seuls. Il reste obligatoire
+  spec, description de PR) ou de tests unitaires seuls. Sur GitHub, une PR qui
+  ne touche que des `.md` (hors `v2/`), des maquettes ou `android/` ne joue aucun banc : `bancs-courts` et les
+  `séance` sont sautés, `banc-seance` répond vert en le disant (`.github/bancs-necessaires.js`, la liste ; au
+  moindre autre fichier, tout tourne ; `unit` tourne toujours). Il reste obligatoire
   dès qu'un fichier servi (`v2/`) ou un banc change.
 - **Changer les groupes ou les chaînes** se prouve : `--sequentiel --rapport seq.json`
   une fois (~50 min), puis `node tests/banc/seance-rapide.js --contre seq.json` —

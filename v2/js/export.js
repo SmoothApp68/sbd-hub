@@ -11,8 +11,19 @@
   'use strict';
 
   var BOM = '﻿';
-  var COLONNES_CSV = ['date', 'seance', 'exercice', 'charge_kg', 'reps', 'type_serie', 'reserve', 'note'];
+  // Les cinq dernières (23/12/2026, APP4-7) : sans elles, une course ou une planche sortait en ligne vide. À la fin, pour qu'un
+  // fichier déjà branché sur les premières colonnes ne change pas.
+  var COLONNES_CSV = ['date', 'seance', 'exercice', 'charge_kg', 'reps', 'type_serie', 'reserve', 'note',
+    'duree_s', 'distance_m', 'denivele_m', 'etages', 'elastique'];
   var VERSION = 1;
+
+  // Un TEXTE tapé par quelqu'un (titre, nom, note) : un tableur exécute comme une formule une case qui commence par « = », « + »,
+  // « - », « @ », une tabulation ou un retour chariot (XSS-5, recommandation OWASP). Une apostrophe devant la garde en texte ; un
+  // nombre n'y passe jamais.
+  function texte(v) {
+    var s = v === null || v === undefined ? '' : String(v);
+    return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  }
 
   // Un champ CSV : guillemets si virgule, guillemet, saut de ligne ; un guillemet se double.
   function champ(v) {
@@ -47,7 +58,8 @@
       var x = l.x;
       var nom = (noms && noms[x.exercise_slug]) || x.exercise_slug || '';
       sortie.push([
-        l.debut, l.titre, nom, nombre(x.charge_kg), nombre(x.reps), x.type_serie || '', reserveDe(x.rpe), x.note || ''
+        l.debut, texte(l.titre), texte(nom), nombre(x.charge_kg), nombre(x.reps), x.type_serie || '', reserveDe(x.rpe), texte(x.note),
+        nombre(x.duree_s), nombre(x.distance_m), nombre(x.denivele_m), nombre(x.etages), texte(x.elastique)
       ].map(champ).join(','));
     });
     return BOM + sortie.join('\r\n') + '\r\n';
@@ -65,7 +77,20 @@
     return genre === 'csv' ? 'trainbase-seances-' + d + '.csv' : 'trainbase-donnees-' + d + '.json';
   }
 
-  var api = { csvSeances: csvSeances, jsonComplet: jsonComplet, nomDeFichier: nomDeFichier, champ: champ,
+  // 23/12/2026 (APP4-6) — LIVRER LE FICHIER, sur un toucher NEUF. Le navigateur n'accepte `share` que quelques secondes après un
+  // toucher : l'appeler au bout de la lecture des données le faisait refuser (« Partage annulé » sans que personne n'ait annulé).
+  // `outils` : { partager, telecharger } ; `partager` est absent si l'appareil ne partage pas de fichier. Seul un vrai abandon
+  // (`AbortError`) rend 'annule' ; tout autre refus retombe sur le téléchargement.
+  function livrer(outils) {
+    if (!outils.partager) { outils.telecharger(); return Promise.resolve('telechargement'); }
+    return outils.partager().then(function () { return 'partage'; }, function (e) {
+      if (e && e.name === 'AbortError') return 'annule';
+      outils.telecharger();
+      return 'telechargement';
+    });
+  }
+
+  var api = { livrer: livrer, texte: texte, csvSeances: csvSeances, jsonComplet: jsonComplet, nomDeFichier: nomDeFichier, champ: champ,
               COLONNES_CSV: COLONNES_CSV, BOM: BOM, VERSION: VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THExport = api;

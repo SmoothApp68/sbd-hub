@@ -1,5 +1,7 @@
 # REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293)
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGISTRE-INVARIANTS.md v2-atelier/specs/deltas/*.md`.
+
 > Sorti de CLAUDE.md §4 ter le 21/11/2026 (chantier « Simplifier », PR 0) : le registre tenait sur une seule ligne de plus de 25 Ko, relue par chaque agent à chaque lancement. Le texte d'origine est conservé mot pour mot plus bas ; la table n'en est qu'un index.
 > **Le code et MOTEUR-PROGRESSION-V2.md font foi** (§9.13 bis et la section de chaque règle). En cas d'écart, le code a raison.
 > **Prochain numéro libre : I284 (I283 est pris le 09/12/2026 : le seuil de l'escalier, décisions 162 et 185 ; I284 à I287 sont réclamés par des brouillons `coach/trous/` ; I290 à I299 sont RÉSERVÉS aux « grilles modulables » (déc. 102-105), I290 étant la reprise à 65 ans et plus, I291 « Me ménager » protège, I292 la dégressive à la barre et I293 le gros cran à un seul essai ; I289 : le placement d'un ajout (décision 165) ; I288 est réclamé (provisoire) par la règle de la décharge des reculs ; I282 : jamais « Passer à 3-5 reps » à un exercice à ménager ni à une personne protégée ; I273 est pris (le mauvais jour, 17/12/2026) et I274 à I279 sont libres ; I280 : « Le coach dit ce qu'il n'a pas lu » (PR #764) ; I281 : la place relue, G7), à vérifier sur `main` ET sur les PR ouvertes** (`gh pr list` puis grep « I27 » dans leurs diffs) avant d'en prendre un.

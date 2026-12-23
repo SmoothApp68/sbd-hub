@@ -341,7 +341,7 @@
       // voir `retirer`.
       var connues = cumulerConnues(liste[i].connues, op.connues);
       liste[i] = Object.assign({}, liste[i], {
-        op: op.op, donnees: op.donnees,
+        op: op.op, donnees: enchainer(liste[i], op),
         depend: op.depend === undefined ? (liste[i].depend || null) : op.depend,
         creation: liste[i].creation || !!op.creation,
         version: (liste[i].version || 1) + 1,
@@ -352,6 +352,16 @@
       return liste;
     }
     return liste.concat([entree(cle, op, prochainSeq(liste))]);
+  }
+
+  // 23/12/2026 (GEN-2) — UNE ROUTINE CHANGÉE DEUX FOIS AVANT L'ENVOI. L'intention porte d'où l'on est parti (`etapes`) et ce qu'on veut
+  // (`voulues`), pour ne pas effacer ce qu'un autre appareil a changé. Une seconde intention garde le PREMIER départ, et ce que la première
+  // voulait devient une étape : elle a pu arriver sans que la réponse revienne (`Routines.fusionnerDepuis`). Une intention d'avant n'a pas
+  // d'étapes : celle qui la remplace n'en a pas non plus, elle l'emporte en entier.
+  function enchainer(avant, op) {
+    if (op.table !== ROUTINE_EXOS || op.op !== PLAN || avant.op !== PLAN) return op.donnees;
+    var a = avant.donnees || {}, etapes = a.etapes ? a.etapes.concat([a.voulues]) : null;
+    return Object.assign({}, op.donnees, { etapes: etapes });
   }
 
   function entree(cle, op, seq) {

@@ -115,7 +115,6 @@ function neuveBase() {
     metadonnees: {},     // id → user_metadata
     motsDePasse: [],     // 70 — { sub, password } : ce que `updateUser` a reçu
     pesees: [],          // 92 — ce que `body_weight_log` a reçu
-    userPend: false, userDelai: 0,  // 70 — la vérification du jeton d'un lien ne répond pas / répond en retard
     // 104 et 108 — la base AVANT v2_086 / v2_088 : `profiles.bilans_annonces` / `profiles.ma_salle` n'existent pas.
     // Un `select` qui les nomme rend 42703, un `upsert` qui les porte rend PGRST204 — comme PostgREST.
     // `refusColonne` compte ces refus.
@@ -218,10 +217,10 @@ async function contexte(nav, bd, o) {
     return route.fulfill({ status: 200, contentType: 'application/javascript', body: FAUX_TURNSTILE });
   });
   // 135 — chaque requête est comptée en vol jusqu'à sa réponse (`calme`). Sauf celles que le banc fait PENDRE
-  // exprès (`userPend`, `rpcPend`) : elles ne répondent jamais, et le calme se mesure sans elles.
+  // exprès (`rpcPend`) : elles ne répondent jamais, et le calme se mesure sans elles.
   await ctx.route(/supabase\.co/, async (route) => {
     const r = route.request(), ch = new URL(r.url()).pathname;
-    const pend = (bd.userPend && ch === '/auth/v1/user' && r.method() === 'GET') ||
+    const pend = 
       (bd.rpcPend && ch.indexOf('/rest/v1/rpc/pseudo_libre') === 0);
     if (pend) return traiter(route);
     bd.enVol = (bd.enVol || 0) + 1; bd.dernier = Date.now();
@@ -294,9 +293,6 @@ async function contexte(nav, bd, o) {
       return json(sessionDe(qui, bd.metadonnees[qui]));
     }
     if (chemin === '/auth/v1/user' && req.method() === 'GET') {
-      // 70 — la vérification du jeton d'un lien : qui ne répond jamais (`userPend`), ou en retard (`userDelai`, ms).
-      if (bd.userPend) return new Promise(() => {});
-      if (bd.userDelai) { await attendre(bd.userDelai); bd.userRepondu = Date.now(); }   // 86 — l'instant de la réponse · VOULU (143) : le faux serveur retient la réponse exprès, le délai est la mesure
       return sub ? json(utilisateur(sub, bd.metadonnees[sub])) : json({ message: 'jeton absent' }, 401);
     }
     // 70 — `updateUser({ password })` : le nouveau mot de passe, sous le compte du jeton.
@@ -436,6 +432,17 @@ const feuilleFermee = (page) => attendreQue(page, () => page.evaluate(() => {
 const versInscription = (page) => attendreQue(page, () => page.evaluate(() => {
   const p = document.querySelector('#env-pseudo'); return !!p && !p.hidden;
 }), 10000);
+
+// « Mot de passe oublié ? » → le code reçu par e-mail → la session de récupération (ECRAN-PROFIL §5.6), par l'écran.
+async function recupererParLeCode(page) {
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#vue-connexion:not([hidden])', { timeout: 15000 });
+  await page.fill('#champ-email', 'b@banc.test');
+  await page.click('#btn-oubli');
+  await page.waitForSelector('#form-code:not([hidden])', { timeout: 10000 });
+  await page.fill('#champ-code', '123456');
+  await page.click('#btn-code-valider');
+}
 
 // ── 60-3b — l'inscription AVEC confirmation d'e-mail ────────────────────────
 // Le pseudo tapé n'est pas déjà normalisé : le contrôle de la ligne discrimine aussi la normalisation.
@@ -625,8 +632,10 @@ function ok(nom, cond, detail) {
       await ctx.close();
     }
 
-    // ══ 2. LE LIEN DE CONFIRMATION DE B, SUR UNE PAGE QUI PORTE ENCORE A ═════
-    console.log('\n══ 2. le lien de confirmation de B ouvre une page dont le stockage porte encore A ══');
+    // ══ 2. UN LIEN QUI PORTE LES JETONS DE B N'OUVRE PAS LE COMPTE DE B (CPT-7, 23/12/2026) ═════
+    // Un lien forgé (`#access_token=…` d'un autre compte) était adopté par le SDK sans rien demander : la personne connectée
+    // se retrouvait dans le compte de l'expéditeur, et son brouillon de séance partait avec le changement de compte.
+    console.log('\n══ 2. un lien qui porte les jetons de B, sur une page où A est connecté : A reste chez soi ══');
     {
       const bd = neuveBase();
       const ctx = await contexte(nav, bd, { stockage: sessionDe(A) });
@@ -635,16 +644,14 @@ function ok(nom, cond, detail) {
       page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
       const lien = BASE + '/#access_token=' + jwt(B) + '&expires_in=3600&refresh_token=r-' + B + '&token_type=bearer&type=signup';
       await page.goto(lien, { waitUntil: 'domcontentloaded' });
-      const cree = await attendreQue(page, () => !!bd.profils[B], 15000);
-      await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
-      ok('DISCRIMINANT — la ligne de B est créée', cree, JSON.stringify(bd.requetes));
-      ok('DISCRIMINANT — du PREMIER coup : aucune création refusée (jamais l’identifiant de A sous le jeton de B)',
-        bd.refus.length === 0, JSON.stringify(bd.refus));
-      ok('aucune écriture de profil sous l’identifiant de A', bd.requetes.every((q) => q.id !== A), JSON.stringify(bd.requetes));
-      const jeton = await page.evaluate(() => {
-        try { return JSON.parse(localStorage.getItem('th-v2-auth')).user.id; } catch (e) { return null; }
-      });
-      ok('le SDK a bien absorbé le lien : la session stockée est celle de B', jeton === B, String(jeton));
+      const entre = await attendreQue(page, () => page.evaluate(() => Array.from(document.querySelectorAll('section[id^="vue-"]'))
+        .some((v) => v.id !== 'vue-connexion' && !v.hidden)), 15000);
+      await calme(page, bd);
+      const e = await page.evaluate(() => ({ adresse: location.href,
+        id: (() => { try { return JSON.parse(localStorage.getItem('th-v2-auth')).user.id; } catch (x) { return null; } })() }));
+      ok('DISCRIMINANT — la session enregistrée reste celle de A', entre && e.id === A, JSON.stringify([entre, e]));
+      ok('DISCRIMINANT — rien ne s’écrit sous l’identifiant de B', !bd.profils[B] && bd.requetes.every((q) => q.id !== B), JSON.stringify(bd.requetes));
+      ok('l’adresse ne garde pas les jetons', e.adresse.indexOf('#') < 0 && !/access_token/.test(e.adresse), e.adresse);
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();
     }
@@ -1046,8 +1053,8 @@ function ok(nom, cond, detail) {
       await ctx.close();
     }
 
-    // ══ [E70] L'ENTRÉE QUI MARCHE : LE RETOUR DE LIEN SE LIT AVANT LE ROUTAGE ═══
-    console.log('\n══ [E70] l’entrée qui marche : lien de récupération, de confirmation, expiré ; le démarrage hors ligne inchangé ══');
+    // ══ [E70] L'ENTRÉE QUI MARCHE : LA RÉCUPÉRATION PAR LE CODE, UN VIEUX LIEN N'OUVRE RIEN ═══
+    console.log('\n══ [E70] l’entrée qui marche : la récupération par le code, un vieux lien n’ouvre rien ; le démarrage hors ligne inchangé ══');
     {
       const maintenant = Math.floor(Date.now() / 1000);
       const lien = (chemin, type) => BASE + chemin + '#access_token=' + jwt(B) + '&expires_at=' + (maintenant + 3600) +
@@ -1059,7 +1066,7 @@ function ok(nom, cond, detail) {
         return { adresse: location.href, hash: location.hash, connexion: vue('vue-connexion'), profil: vue('vue-profil'),
           questionnaire: vue('vue-questionnaire'),
           authentifiee: Array.from(document.querySelectorAll('main > section, body > section, section[id^="vue-"]'))
-            .some((v) => v.id !== 'vue-connexion' && v.id !== 'vue-lien' && !v.hidden),   // l'attente du lien n'est pas l'app
+            .some((v) => v.id !== 'vue-connexion' && !v.hidden),
           feuille: f && !f.hidden ? (document.querySelector('#feuille-contenu').textContent || '') : null,
           message: (document.querySelector('#erreur-connexion') || {}).textContent || '',
           profilTexte: corps ? corps.textContent : '' };
@@ -1067,31 +1074,30 @@ function ok(nom, cond, detail) {
       const sansFragment = (e) => e.hash === '' && e.adresse.indexOf('#') < 0 && !/access_token|error=/.test(e.adresse);
 
       // (a) le lien de récupération, page sans session enregistrée
-      console.log('   — (a) le lien de récupération');
+      console.log('   — (a) le code de récupération');
       {
         const bd = neuveBase();
         const ctx = await contexte(nav, bd, {});
         const page = await ctx.newPage();
         const erreurs = [];
         page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(lien('/profil', 'recovery'), { waitUntil: 'domcontentloaded' });
+        await recupererParLeCode(page);
         const ouverte = await attendreQue(page, async () => /Choisis ton nouveau mot de passe/.test((await ecran(page)).feuille || ''), 15000);
         // La ligne de profil de B se crée (questionnaire jamais rempli) : il est DÛ, et il doit attendre derrière.
         await attendreQue(page, () => !!bd.profils[B], 12000);
         await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
         const e1 = await ecran(page);
-        ok('DISCRIMINANT [E70 a] — l’app ENTRE (pas l’écran de connexion) et le jeton du lien est enregistré',
+        ok('DISCRIMINANT [E70 a] — l’app ENTRE (pas l’écran de connexion) et la session du code est enregistrée',
           !e1.connexion && e1.profil && !!(await page.evaluate(() => localStorage.getItem('th-v2-auth'))), JSON.stringify(e1));
         ok('DISCRIMINANT [E70 a] — la feuille « Choisis ton nouveau mot de passe » s’est ouverte d’elle-même, sur le Profil',
           ouverte && /Choisis ton nouveau mot de passe/.test(e1.feuille || ''), JSON.stringify(e1.feuille));
         ok('[E70 a] — le questionnaire dû attend derrière : la feuille du mot de passe passe d’abord',
           !!bd.profils[B] && !bd.profils[B].questionnaire_fait_le && !e1.questionnaire && e1.feuille !== null, JSON.stringify([bd.profils[B], e1.questionnaire]));
-        ok('DISCRIMINANT [E70 f] — l’adresse ne garde aucun fragment après l’entrée', sansFragment(e1) && /\/profil$/.test(e1.adresse), e1.adresse);
         await page.fill('#feuille-contenu input', 'nouveau-mdp-70');
         await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
           .filter((b) => b.textContent === 'Valider')[0].click());
         const change = await attendreQue(page, () => bd.motsDePasse.length > 0, 8000);
-        ok('DISCRIMINANT [E70 a] — valider appelle `updateUser` avec le nouveau mot de passe, sous le compte du lien',
+        ok('DISCRIMINANT [E70 a] — valider appelle `updateUser` avec le nouveau mot de passe, sous le compte du code',
           change && JSON.stringify(bd.motsDePasse) === JSON.stringify([{ sub: B, password: 'nouveau-mdp-70' }]), JSON.stringify(bd.motsDePasse));
         const dit = await attendreQue(page, async () => /Mot de passe changé\./.test((await ecran(page)).profilTexte), 5000);
         const e2 = await ecran(page);
@@ -1111,14 +1117,14 @@ function ok(nom, cond, detail) {
 
       // (a bis) la même arrivée, la feuille fermée SANS valider : rien n'est changé, et le questionnaire
       // qui attendait derrière prend la suite.
-      console.log('   — (a bis) le lien de récupération, feuille fermée sans valider');
+      console.log('   — (a bis) le code de récupération, feuille fermée sans valider');
       {
         const bd = neuveBase();
         const ctx = await contexte(nav, bd, {});
         const page = await ctx.newPage();
         const erreurs = [];
         page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(lien('/profil', 'recovery'), { waitUntil: 'domcontentloaded' });
+        await recupererParLeCode(page);
         await attendreQue(page, async () => /Choisis ton nouveau mot de passe/.test((await ecran(page)).feuille || ''), 15000);
         await attendreQue(page, () => !!bd.profils[B], 12000);
         await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
@@ -1133,41 +1139,22 @@ function ok(nom, cond, detail) {
         await ctx.close();
       }
 
-      // (b) le lien de confirmation d'inscription
-      console.log('   — (b) le lien de confirmation (`type=signup`)');
-      {
+      // (b) un lien qui porte des jetons valides, sans session enregistrée ; (c) un lien expiré : ni l'un ni l'autre n'ouvre de session
+      for (const cas of [['b', 'un lien avec des jetons valides', lien('/profil', 'recovery')],
+        ['c', 'un lien expiré', BASE + '/profil#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired']]) {
+        console.log('   — (' + cas[0] + ') ' + cas[1]);
         const bd = neuveBase();
         const ctx = await contexte(nav, bd, {});
         const page = await ctx.newPage();
         const erreurs = [];
         page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(lien('/', 'signup'), { waitUntil: 'domcontentloaded' });
-        const entree = await attendreQue(page, async () => { const e = await ecran(page); return !e.connexion && e.authentifiee; }, 15000);
-        await attendreQue(page, () => !!bd.profils[B], 12000);
+        await page.goto(cas[2], { waitUntil: 'domcontentloaded' });
+        const vu = await attendreQue(page, async () => (await ecran(page)).connexion, 15000);
+        await calme(page, bd);
         const e = await ecran(page);
-        ok('DISCRIMINANT [E70 b] — l’app ENTRE, sur le compte du lien (sa ligne de profil se crée)',
-          entree && !e.connexion && !!bd.profils[B] && bd.refus.length === 0, JSON.stringify([e, bd.requetes]));
-        ok('[E70 b] — aucune feuille du mot de passe : ce n’est pas une récupération', !/nouveau mot de passe/.test(e.feuille || ''), JSON.stringify(e.feuille));
-        ok('DISCRIMINANT [E70 f] — l’adresse ne garde aucun fragment', sansFragment(e), e.adresse);
-        ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
-        await ctx.close();
-      }
-
-      // (c) le lien expiré ou déjà servi
-      console.log('   — (c) le lien expiré');
-      {
-        const bd = neuveBase();
-        const ctx = await contexte(nav, bd, {});
-        const page = await ctx.newPage();
-        const erreurs = [];
-        page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(BASE + '/profil#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
-          { waitUntil: 'domcontentloaded' });
-        const dit = await attendreQue(page, async () => { const e = await ecran(page); return e.connexion && !!e.message; }, 15000);
-        const e = await ecran(page);
-        ok('DISCRIMINANT [E70 c] — l’écran de connexion DIT pourquoi : la phrase de §5.6, au mot près',
-          dit && e.connexion && e.message === 'Ce lien a expiré ou a déjà servi. Redemande-en un avec « Mot de passe oublié ? ».', JSON.stringify(e.message));
-        ok('[E70 f] — l’adresse ne garde pas l’erreur', sansFragment(e) && /\/connexion$/.test(e.adresse), e.adresse);
+        ok('DISCRIMINANT [E70 ' + cas[0] + '] — l’écran de connexion, aucune session ouverte, aucune ligne créée',
+          vu && e.connexion && !e.authentifiee && !bd.profils[B] && !(await page.evaluate(() => localStorage.getItem('th-v2-auth'))), JSON.stringify([e, bd.requetes]));
+        ok('[E70 f] — l’adresse ne garde aucun fragment', sansFragment(e) && /\/connexion$/.test(e.adresse), e.adresse);
         ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
         await ctx.close();
       }
@@ -1203,88 +1190,6 @@ function ok(nom, cond, detail) {
         const vu = await attendreQue(page, async () => { const e = await ecran(page); return !e.connexion && e.authentifiee; }, 8000);
         const delai = Date.now() - t0;
         ok('DISCRIMINANT [E70 e] — l’app tout de suite (< 3 s) : le démarrage sans fragment n’attend pas le SDK', vu && delai < 3000, delai + ' ms');
-        await ctx.close();
-      }
-
-      const PHRASE_NON_VERIFIE = 'Le lien n\'a pas pu être vérifié. Réessaie, ou redemande-en un avec « Mot de passe oublié ? ».';
-      const lienVu = (page) => page.evaluate(() => {
-        const v = document.querySelector('#vue-lien');
-        return !!v && !v.hidden && /Ouverture du lien…/.test(v.textContent);
-      });
-
-      // (g) le SDK ne répond jamais : l'attente se voit, puis elle s'arrête à 5 s.
-      console.log('   — (g) le lien, la vérification ne répond jamais');
-      {
-        const bd = neuveBase();
-        bd.userPend = true;
-        const ctx = await contexte(nav, bd, {});
-        const page = await ctx.newPage();
-        const erreurs = [];
-        page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        // 231 bis — LES INSTANTS SE RELÈVENT DANS LA PAGE, À LEUR ARRIVÉE (un observateur de mutations), pas depuis Node. Avant :
-        // « Ouverture du lien… » devait être vu dans les 3 s qui suivent `goto`, et l'écran de connexion se lisait à la première
-        // visite du sondage — deux mesures qui comptaient le chargement de la page et le pas du sondage, donc la charge de la
-        // machine (la CI, six navigateurs pour deux cœurs), pas l'app. L'app promet un ORDRE (la phrase d'attente d'abord, l'écran
-        // de connexion ensuite) et un ÉCART (son minuteur de 5 s, qui court dans la page) : c'est cela qu'on lit.
-        await page.addInitScript(() => {
-          const T = window.__lienT = { lien: null, connexion: null, connexionDejaLa: null };
-          const vue = (id) => { const v = document.getElementById(id); return !!v && !v.hidden; };
-          const lire = () => {
-            const t = performance.now();
-            if (T.lien === null && vue('vue-lien') && /Ouverture du lien…/.test(document.getElementById('vue-lien').textContent)) {
-              T.lien = t; T.connexionDejaLa = vue('vue-connexion');
-            }
-            if (T.connexion === null && vue('vue-connexion')) T.connexion = t;
-          };
-          new MutationObserver(lire).observe(document, { attributes: true, childList: true, subtree: true, characterData: true });
-        });
-        await page.goto(lien('/profil', 'recovery'), { waitUntil: 'domcontentloaded' });
-        const attente = await attendreQue(page, () => page.evaluate(() => window.__lienT.lien !== null), 12000);
-        ok('[E70 g] — « Ouverture du lien… » s’affiche tout de suite (avant l’écran de connexion), et rien d’autre',
-          attente && (await page.evaluate(() => window.__lienT.connexionDejaLa)) === false, JSON.stringify(await page.evaluate(() => window.__lienT)));
-        const dit = await attendreQue(page, async () => { const e = await ecran(page); return e.connexion && !!e.message; }, 12000);
-        // 176 — LE DÉLAI SE MESURE DANS LA PAGE, PAS DEPUIS NODE. 231 bis — et à l'ARRIVÉE de chaque écran, pas à la lecture : le
-        // minuteur de l'app part quand « Ouverture du lien… » s'affiche et court dans la page ; l'écart entre les deux instants
-        // est son délai (la borne basse ≥ 4,5 s : elle n'abandonne pas trop tôt ; la haute < 8 s : elle n'attend pas les 7 s de (h)).
-        const T = await page.evaluate(() => window.__lienT);
-        const delai = T.lien !== null && T.connexion !== null ? Math.round(T.connexion - T.lien) : -1;
-        const e = await ecran(page);
-        ok('DISCRIMINANT [E70 g] — à 5 s sans réponse : l’écran de connexion, avec la phrase au mot près',
-          dit && delai >= 4500 && delai < 8000 && e.message === PHRASE_NON_VERIFIE && !(await lienVu(page)),
-          delai + ' ms · ' + JSON.stringify(e.message));
-        ok('[E70 g] — l’adresse est nettoyée', sansFragment(e) && /\/connexion$/.test(e.adresse), e.adresse);
-        ok('[E70 g] — aucune session inventée', !(await page.evaluate(() => localStorage.getItem('th-v2-auth'))));
-        ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
-        await ctx.close();
-      }
-
-      // (h) le SDK répond à 7 s : l'écran de connexion à 5 s, puis l'entrée tardive, d'elle-même.
-      console.log('   — (h) le lien de récupération, la vérification répond à 7 s');
-      {
-        const bd = neuveBase();
-        bd.userDelai = 7000;
-        const ctx = await contexte(nav, bd, {});
-        const page = await ctx.newPage();
-        const erreurs = [];
-        page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        const t0 = Date.now();
-        await page.goto(lien('/profil', 'recovery'), { waitUntil: 'domcontentloaded' });
-        const dit = await attendreQue(page, async () => { const e = await ecran(page); return e.connexion && !!e.message; }, 12000);
-        const vu = Date.now(), delai = vu - t0;
-        const e1 = await ecran(page);
-        // 86 — l'ORDRE, pas une durée depuis `goto` : l'écran de connexion est vu AVANT la réponse
-        // du faux SDK (instant noté par le serveur), et pas avant 4,5 s (minuteur de 5 s, ECRAN-PROFIL §5.6).
-        const avantReponse = !bd.userRepondu || vu < bd.userRepondu;
-        ok('[E70 h] — à 5 s, l’écran de connexion dit que le lien n’a pas pu être vérifié (avant la réponse du SDK)',
-          dit && delai >= 4500 && avantReponse && e1.message === PHRASE_NON_VERIFIE,
-          delai + ' ms · ' + (avantReponse ? 'avant' : 'APRÈS') + ' la réponse du SDK · ' + JSON.stringify(e1.message));
-        const entre = await attendreQue(page, async () => /Choisis ton nouveau mot de passe/.test((await ecran(page)).feuille || ''), 15000);
-        const e2 = await ecran(page);
-        ok('DISCRIMINANT [E70 h] — le SDK répond à 7 s : l’app ENTRE d’elle-même et ouvre la feuille de récupération',
-          entre && !e2.connexion && e2.profil && !!(await page.evaluate(() => localStorage.getItem('th-v2-auth'))),
-          (Date.now() - t0) + ' ms · ' + JSON.stringify([e2.connexion, e2.profil, e2.feuille]));
-        ok('[E70 h] — l’adresse ne garde aucun fragment après l’entrée tardive', sansFragment(e2) && /\/profil$/.test(e2.adresse), e2.adresse);
-        ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
         await ctx.close();
       }
 
@@ -1426,7 +1331,7 @@ function ok(nom, cond, detail) {
     }
 
     // ══ [138] IPHONE, L'ÉCRAN : INSTALLER TRAINHUB, ET LES RETOURS DE LIEN DANS SAFARI (ECRAN-PROFIL §3.5) ═══
-    console.log('\n══ [138] iPhone : l’encart de la connexion, la feuille, le bandeau de Saisie, la ligne du Profil, les retours de lien ══');
+    console.log('\n══ [138] iPhone : l’encart de la connexion, la feuille, le bandeau de Saisie, la ligne du Profil, la récupération ══');
     {
       const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
       const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
@@ -1437,7 +1342,6 @@ function ok(nom, cond, detail) {
       const PH = {
         connexion: ['Sur iPhone, installe Trainbase d’abord.', 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.'],
         saisie: ['Tu utilises Trainbase dans Safari.', 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.'],
-        lien: ['C’est fait : ton adresse est confirmée.', 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.'],
         mdp: ['Ton mot de passe est changé.', 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.']
       };
       const bandeau = (page, id) => page.evaluate((i) => {
@@ -1600,106 +1504,20 @@ function ok(nom, cond, detail) {
         await ctx.close();
       }
 
-      // (5) le retour d'un lien de confirmation, sur iPhone hors de l'app : l'écran du lien, et l'entrée attend
-      console.log('   — (5) le retour d’un lien de confirmation sur iPhone');
-      {
-        const lienSignup = BASE + '/#access_token=' + jwt(B) + '&expires_at=' + (Math.floor(Date.now() / 1000) + 3600) +
-          '&expires_in=3600&refresh_token=r-' + B + '&token_type=bearer&type=signup';
-        const bd = neuveBase();
-        // L'ORDRE RÉEL DES ÉVÉNEMENTS DU SDK : posé avant la page, relevé dans `window.__ordre`.
-        const releve = 'window.__ordre=[];var _t=0;Object.defineProperty(window,"THAuth",{configurable:true,get:function(){return _t;},set:function(v){' +
-          'if(v&&v.surChangement&&!v.__espion){var sc=v.surChangement,sk=v.sessionCourante;' +
-          'v.surChangement=function(r){return sc(function(s,e){window.__ordre.push("evt:"+e+":"+(s?"session":"null"));return r(s,e);});};' +
-          'v.sessionCourante=function(){return sk().then(function(x){window.__ordre.push("getSession:"+(x?"session":"null"));return x;});};v.__espion=1;}_t=v;}});';
-        const ctx = await contexte(nav, bd, { agent: IPHONE, script: releve });
-        const page = await ctx.newPage();
-        const erreurs = [];
-        page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(lienSignup, { waitUntil: 'domcontentloaded' });
-        const vu = await attendreQue(page, async () => !!(await bandeau(page, 'bandeau-lien')), 15000);
-        await attendreQue(page, () => page.evaluate(() => window.__ordre.some((x) => x.indexOf('evt:') === 0)), 8000);
-        await calme(page, bd);
-        const b = await bandeau(page, 'bandeau-lien');
-        const ordre = await page.evaluate(() => window.__ordre);
-        console.log('   ℹ︎ l’ordre des événements du SDK sur ce lien : ' + JSON.stringify(ordre));
-        ok('DISCRIMINANT [138 5] — le lien s’arrête sur son écran : « C’est fait : ton adresse est confirmée. », Continuer ici · Comment installer',
-          vu && !!b && b.quoi === PH.lien[0] && b.sujet === PH.lien[1] && JSON.stringify(b.boutons) === '["Continuer ici","Comment installer"]', JSON.stringify(b));
-        ok('prémisse [138 5] — le SDK a bien émis `SIGNED_IN` avec la session du lien (et pas `PASSWORD_RECOVERY`), pendant l’attente',
-          ordre.indexOf('evt:SIGNED_IN:session') >= 0 && !ordre.some((x) => /PASSWORD_RECOVERY/.test(x)), JSON.stringify(ordre));
-        const e1 = await page.evaluate(() => ({ lien: !document.querySelector('#vue-lien').hidden,
-          autre: Array.from(document.querySelectorAll('section[id^="vue-"]')).some((v) => v.id !== 'vue-lien' && !v.hidden),
-          jeton: !!localStorage.getItem('th-v2-auth'), adresse: location.href }));
-        ok('DISCRIMINANT [138 5] — l’app n’est PAS entrée (aucun autre écran), la session du lien n’est pas perdue (jeton enregistré)',
-          e1.lien && !e1.autre && e1.jeton && bd.requetes.length === 0 && !bd.profils[B], JSON.stringify([e1, bd.requetes]));
-        ok('[138 5] — l’adresse ne garde aucun fragment', e1.adresse.indexOf('access_token') < 0 && e1.adresse.indexOf('#') < 0, e1.adresse);
-        await toucher(page, 'bandeau-lien', 'Comment installer');
-        await feuilleOuverte(page);
-        const f = await feuille(page);
-        ok('[138 5] — « Comment installer » ouvre la feuille, l’écran du lien reste là', !!f && f.titre === 'Installer Trainbase sur ton iPhone' && !!(await bandeau(page, 'bandeau-lien')));
-        await page.click('#btn-fermer-feuille');
-        await feuilleFermee(page);
-        await toucher(page, 'bandeau-lien', 'Continuer ici');
-        const entre = await attendreQue(page, () => page.evaluate(() => Array.from(document.querySelectorAll('section[id^="vue-"]'))
-          .some((v) => v.id !== 'vue-lien' && v.id !== 'vue-connexion' && !v.hidden)), 15000);
-        await attendreQue(page, () => !!bd.profils[B], 12000);
-        const e2 = await page.evaluate(() => ({ lien: !document.querySelector('#vue-lien').hidden, connexion: !document.querySelector('#vue-connexion').hidden }));
-        ok('DISCRIMINANT [138 5] — « Continuer ici » : l’app ENTRE, sur le compte du lien (sa ligne de profil se crée)',
-          entre && !e2.lien && !e2.connexion && !!bd.profils[B] && bd.refus.length === 0, JSON.stringify([e2, bd.requetes]));
-        ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
-        await ctx.close();
-      }
-
-      // (5 bis) lien expiré, et réponse tardive du SDK : sur iPhone, RIEN ne change (§5.6)
-      console.log('   — (5 bis) lien expiré, SDK en retard : rien ne change');
-      {
-        const bd = neuveBase();
-        const { ctx, page, erreurs } = await dansLaPage(nav, bd, { agent: IPHONE }, '/profil#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
-          () => { const v = document.querySelector('#vue-connexion'); return !!v && !v.hidden && !!document.querySelector('#erreur-connexion').textContent; });
-        const m = await page.evaluate(() => document.querySelector('#erreur-connexion').textContent);
-        ok('DISCRIMINANT [138 5] — iPhone, lien expiré : l’écran de connexion et sa phrase, comme avant (et l’encart)',
-          m === 'Ce lien a expiré ou a déjà servi. Redemande-en un avec « Mot de passe oublié ? ».' && !!(await bandeau(page, 'encart-installer')), m);
-        ok('[138 5] — pas de bandeau de lien', (await bandeau(page, 'bandeau-lien')) === null);
-        ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
-        await ctx.close();
-      }
-      {
-        const lienTard = BASE + '/#access_token=' + jwt(B) + '&expires_at=' + (Math.floor(Date.now() / 1000) + 3600) +
-          '&expires_in=3600&refresh_token=r-' + B + '&token_type=bearer&type=signup';
-        const bd = neuveBase();
-        bd.userDelai = 7000;
-        const ctx = await contexte(nav, bd, { agent: IPHONE });
-        const page = await ctx.newPage();
-        const erreurs = [];
-        page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(lienTard, { waitUntil: 'domcontentloaded' });
-        const dit = await attendreQue(page, () => page.evaluate(() => { const v = document.querySelector('#vue-connexion'); return !!v && !v.hidden &&
-          !!document.querySelector('#erreur-connexion').textContent; }), 12000);
-        ok('[138 5] — iPhone, SDK à 7 s : à 5 s l’écran de connexion et sa phrase (aucun bandeau de lien)', dit && (await bandeau(page, 'bandeau-lien')) === null);
-        const entre = await attendreQue(page, () => page.evaluate(() => { const v = document.querySelector('#vue-connexion'); return !!v && v.hidden &&
-          document.querySelector('#vue-lien').hidden; }), 15000);
-        await attendreQue(page, () => !!bd.profils[B], 12000);
-        ok('DISCRIMINANT [138 5] — la réponse tardive du SDK fait ENTRER, comme avant (le délai a relâché l’attente)', entre && !!bd.profils[B]);
-        ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
-        await ctx.close();
-      }
-
       // (6) la récupération sur iPhone : la feuille du mot de passe comme avant, puis la phrase en tête du Profil
       console.log('   — (6) la récupération sur iPhone');
       {
-        const lienRecup = BASE + '/profil#access_token=' + jwt(B) + '&expires_at=' + (Math.floor(Date.now() / 1000) + 3600) +
-          '&expires_in=3600&refresh_token=r-' + B + '&token_type=bearer&type=recovery';
         const bd = neuveBase();
         const ctx = await contexte(nav, bd, { agent: IPHONE });
         const page = await ctx.newPage();
         const erreurs = [];
         page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
-        await page.goto(lienRecup, { waitUntil: 'domcontentloaded' });
+        await recupererParLeCode(page);
         const ouverte = await attendreQue(page, async () => /Choisis ton nouveau mot de passe/.test(((await feuille(page)) || {}).titre || '') ||
           /Choisis ton nouveau mot de passe/.test(await page.evaluate(() => document.querySelector('#feuille-contenu').textContent)), 15000);
         await attendreQue(page, () => !!bd.profils[B], 12000);
         await calme(page, bd);
-        ok('DISCRIMINANT [138 5] — la récupération ne s’arrête pas : la feuille « Choisis ton nouveau mot de passe » s’ouvre, sans bandeau de lien',
-          ouverte && (await bandeau(page, 'bandeau-lien')) === null);
+        ok('[138 6] — la feuille « Choisis ton nouveau mot de passe » s’ouvre', ouverte);
         await page.fill('#feuille-contenu input', 'nouveau-mdp-138');
         await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === 'Valider')[0].click());
         await attendreQue(page, () => bd.motsDePasse.length > 0, 8000);

@@ -91,85 +91,29 @@ describe('⚠️ la bibliothèque se range par `rang`, le nom ne départage plus
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// 2 — LE PLAN D'ÉCRITURES SOUS UN INDEX NON DIFFÉRABLE
+// 2 — LE RANGEMENT, EN UNE FOIS (`routines_ranger`, v2_182)
 // ════════════════════════════════════════════════════════════════════════════
 //
-// ⚠️ `routines_user_rang_uniq` porte sur (user_id, rang) WHERE archivee_a IS
-// NULL, et n'est PAS différable — relevé en base le 18/09. Les PATCH partent un
-// par un, chacun dans sa transaction : un plan qui passe par un état en
-// collision est refusé au milieu.
-describe('⚠️ réordonner sans jamais viser un rang encore occupé', () => {
-  // Rejoue ce que Postgres ferait : refuse deux rangs identiques.
-  const appliquer = (routines, plan) => {
-    const etat = {};
-    routines.forEach((r) => { etat[r.id] = Routines.rangOuNul(r.rang); });
-    plan.forEach((e) => {
-      const vise = e.champs.rang;
-      const tenant = Object.keys(etat).filter((id) => id !== e.id && etat[id] === vise);
-      if (tenant.length) {
-        throw new Error('23505 routines_user_rang_uniq — ' + e.id + ' vise ' + vise +
-          ', occupé par ' + tenant.join(','));
-      }
-      etat[e.id] = vise;
-    });
-    return etat;
+// Avant : une requête par déplacement, avec des rangs tampons. Une coupure au milieu laissait une bibliothèque ni rangée ni comme avant.
+describe('⚠️ ranger la bibliothèque en une écriture', () => {
+  const { baseDeRoutines } = require('./aide-base-routines.js');
+  const ranger = async (liste, ids) => {
+    const base = baseDeRoutines({ liste });
+    await base.ecrivain.rangerRoutines(ids);
+    return Routines.reordonnables(base.liste).sort((a, b) => a.rang - b.rang).map((r) => r.id + r.rang);
   };
-  const finalOrdonne = (etat) => Object.keys(etat)
-    .sort((a, b) => etat[a] - etat[b]);
+  const CINQ = () => ['a', 'b', 'c', 'd', 'e'].map((id, i) => R(id, id, i));
 
-  test('un plan rejoué sur une bibliothèque déjà rangée est VIDE', () => {
-    const liste = [R('a', 'A', 0), R('b', 'B', 1), R('c', 'C', 2)];
-    expect(Routines.planRangs(liste, ['a', 'b', 'c'])).toEqual([]);
+  test('celle du MILIEU tout en haut ; tout renversé ; une bibliothèque déjà rangée', async () => {
+    expect(await ranger(CINQ(), ['c', 'a', 'b', 'd', 'e'])).toEqual(['c0', 'a1', 'b2', 'd3', 'e4']);
+    expect(await ranger(CINQ(), ['e', 'd', 'c', 'b', 'a'])).toEqual(['e0', 'd1', 'c2', 'b3', 'a4']);
+    expect(await ranger(CINQ(), ['a', 'b', 'c', 'd', 'e'])).toEqual(['a0', 'b1', 'c2', 'd3', 'e4']);
   });
-
-  // ⚠️ L'ÉCHANGE EST UN CYCLE : il PASSE forcément par un rang tampon. C'est la
-  // seule forme qui distingue un plan ordonné d'une boucle naïve.
-  test('échanger deux voisines passe par un rang tampon, et ne heurte rien', () => {
-    const liste = [R('a', 'A', 0), R('b', 'B', 1), R('c', 'C', 2)];
-    const plan = Routines.planRangs(liste, ['b', 'a', 'c']);
-    expect(plan.length).toBe(3);                       // 2 déplacements + 1 détour
-    expect(plan[0].champs.rang).toBeGreaterThan(2);    // le tampon, au-dessus de tout
-    expect(finalOrdonne(appliquer(liste, plan))).toEqual(['b', 'a', 'c']);
+  test('une routine absente de l’ordre (créée ailleurs entre-temps) garde sa place après les autres ; un id inconnu ou répété est ignoré', async () => {
+    expect(await ranger(CINQ(), ['b', 'a', 'fantome', 'b'])).toEqual(['b0', 'a1', 'c2', 'd3', 'e4']);
   });
-
-  // ⚠️ AU MILIEU, JAMAIS EN BOUT. Remonter la dernière laisse les autres en
-  // place à un décalage près ; au milieu, tout le monde bouge.
-  test('remonter celle du MILIEU tout en haut : six rangs, aucune collision', () => {
-    const liste = [R('a', 'A', 0), R('b', 'B', 1), R('c', 'C', 2),
-                   R('d', 'D', 3), R('e', 'E', 4)];
-    const plan = Routines.planRangs(liste, ['c', 'a', 'b', 'd', 'e']);
-    expect(finalOrdonne(appliquer(liste, plan))).toEqual(['c', 'a', 'b', 'd', 'e']);
-    // Et `d`/`e` n'ont pas bougé : on n'écrit QUE ce qui change.
-    expect(plan.filter((e) => e.id === 'd' || e.id === 'e')).toEqual([]);
-  });
-
-  test('renverser quatre routines tient aussi — deux cycles imbriqués', () => {
-    const liste = [R('a', 'A', 0), R('b', 'B', 1), R('c', 'C', 2), R('d', 'D', 3)];
-    const plan = Routines.planRangs(liste, ['d', 'c', 'b', 'a']);
-    expect(finalOrdonne(appliquer(liste, plan))).toEqual(['d', 'c', 'b', 'a']);
-  });
-
-  // ⚠️ LE TAMPON DOIT ÊTRE LIBRE CHEZ TOUT L'UTILISATEUR, pas dans une
-  // sous-liste : l'index porte sur (user_id, rang). Une routine hors de l'ordre
-  // voulu — une archivée — occupe quand même son rang.
-  test('le tampon passe AU-DESSUS d’une archivée qui occupe un rang haut', () => {
-    const liste = [R('a', 'A', 0), R('b', 'B', 1), R('v', 'Vieille', 9, '2026-01-01')];
-    const plan = Routines.planRangs(liste, ['b', 'a']);
-    expect(plan[0].champs.rang).toBeGreaterThan(9);
-    expect(() => appliquer(liste, plan)).not.toThrow();
-  });
-
-  test('une routine sans rang en reçoit un, sans déranger les autres', () => {
-    const liste = [R('a', 'A', 0), R('n', 'Neuve', null), R('b', 'B', 1)];
-    const plan = Routines.planRangs(liste, ['a', 'b', 'n']);
-    expect(finalOrdonne(appliquer(liste, plan))).toEqual(['a', 'b', 'n']);
-  });
-
-  test('un id inconnu ou répété est ignoré, il ne fabrique pas de rang', () => {
-    const liste = [R('a', 'A', 0), R('b', 'B', 1)];
-    expect(Routines.planRangs(liste, ['a', 'fantome', 'b', 'a'])).toEqual([]);
-    expect(Routines.planRangs(liste, [])).toEqual([]);
-    expect(Routines.planRangs(null, ['a'])).toEqual([]);
+  test('une archivée sur un rang haut, une routine sans rang : personne ne se heurte', async () => {
+    expect(await ranger([R('a', 'A', 0), R('n', 'Neuve', null), R('b', 'B', 1), R('v', 'Vieille', 9, '2026-01-01')], ['b', 'n', 'a'])).toEqual(['b0', 'n1', 'a2']);
   });
 });
 

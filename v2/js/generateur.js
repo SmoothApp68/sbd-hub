@@ -2014,7 +2014,7 @@
       if ((sansCible && !explicite) || ferme) { sortie.push({ nom: r.nom, exercices: lignes }); return; }
       var premier = null;
       for (var p0 = 0; p0 < S.length && premier === null; p0++) if (Moteur.estPolyarticulaire(S[p0])) premier = S[p0].slug;
-      var groupe = plusHaut, avant = Moteur.dureeEstimee(S), aJoue = false;
+      var groupe = plusHaut, avant = Moteur.dureeEstimee(S, e.parSerie), aJoue = false;
       var apte = function (k) {
         var x = lignes[k], s = x.exercise_slug, f = ficheDu(cat, s) || {};
         return k !== 0 && s !== premier && !refuse[r.nom + '\u0000' + s] && x.groupe_superset === null &&
@@ -2022,7 +2022,7 @@
           familleAntagoniste(s, cat) !== null && S[k].repos !== null && S[k].repos !== undefined;
       };
       var ecarteesDeLoin = 0;
-      while (explicite || Moteur.dureeEstimee(S) > cible * 60) {
+      while (explicite || Moteur.dureeEstimee(S, e.parSerie) > cible * 60) {
         var meilleur = null;
         for (var i = 0; i < lignes.length; i++) {
           if (!apte(i)) continue;
@@ -2054,7 +2054,7 @@
         journal.push({ type: 'superset', routine: r.nom, a: lignes[a].exercise_slug, b: lignes[a + 1].exercise_slug,
                        gain_s: meilleur.gain });
       }
-      if (aJoue) journal.push({ type: 'duree', routine: r.nom, de_s: avant, a_s: Moteur.dureeEstimee(S) });
+      if (aJoue) journal.push({ type: 'duree', routine: r.nom, de_s: avant, a_s: Moteur.dureeEstimee(S, e.parSerie) });
       // « Oui » sans aucune paire valable : on le DIT (jamais forcé) ; et si « trop loin » en a écarté, on dit que c'est lui.
       if (explicite && !aJoue) journal.push({ type: 'aucune_paire', routine: r.nom, ecartees_trop_loin: ecarteesDeLoin });
       sortie.push({ nom: r.nom, exercices: lignes });

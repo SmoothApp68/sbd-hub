@@ -909,6 +909,14 @@
       }
     }
 
+    // 23/12/2026 — AUCUNE CHARGE CONNUE (un compte neuf) : la séance d'aperçu compte les chauffes que la règle posera une fois la charge trouvée.
+    if (reference === null && materiel.sansCharge === true && materiel.duCoach === true && rienDeFait && !deChauffe.length
+        && (materiel.mesure === null || materiel.mesure === 'charge_reps') && MATERIELS_DE_CHAUFFE.indexOf(materiel.equipement) >= 0) {
+      sortie.chauffesAttendues = M.chauffesSansCharge({ equipement: materiel.equipement, deja_sollicite: !!materiel.deja_sollicite, sol: !!materiel.sol,
+        isolation: materiel.isolation, premierExercice: materiel.premierExercice, premier: !materiel.deja_sollicite, dejaTravaille: materiel.deja_travaille === true,
+        forme: materiel.forme, reps: repsVisees, tempsMax: materiel.tempsMax === true, protegee: materiel.protegee === true, duCoach: true });
+    }
+
     // §9.15.3 — LA DÉGRESSIVE : la première ligne dégressive qui suit la
     // dernière série de travail. Sa référence : cette série, faite (sa charge
     // et ses reps) ou à faire (la charge et la visée de sa ligne).
@@ -1872,6 +1880,7 @@
       base.proposition = null;
       base.surDemande = sans.surDemande;
       base.chauffesReference = sans.reference;
+      if (sans.chauffesAttendues !== undefined) base.chauffesAttendues = sans.chauffesAttendues;
       base.degressive = sans.degressive;
       if (sans.degressivesPlus) base.degressivesPlus = sans.degressivesPlus;
       preremplir(exo, base.lignes, null, null, precedent);
@@ -2250,6 +2259,7 @@
       chauffes: autour.chauffes, proposition: autour.proposition, degressive: autour.degressive,
       // 15/11/2026 (§9.41 bis, I184, I185) — la référence unique des chauffes (`{ charge, source, plan }`) et la montée demandée (« + Chauffe »).
       chauffesReference: autour.reference || null, surDemande: autour.surDemande || null,
+      chauffesAttendues: autour.chauffesAttendues,
       degressivesPlus: autour.degressivesPlus || null,
       // 193-1 — les séries de recul, ou `null` : I78 la relit.
       reculs: rec.reculs,
@@ -2422,6 +2432,7 @@
       protegee: c.protegee === true,
       forme: Voix().specialiteDe(c.objectif).chauffes.douces,   // la fiche de spécialité (`Voix()` = `THModele`)
       peuDeTemps: c.peuDeTemps === true, tempsMax: c.tempsMax === true,
+      sansCharge: c.sansCharge === true,
       e1rm: c.e1rms && Object.prototype.hasOwnProperty.call(c.e1rms, slug) ? nombre(c.e1rms[slug]) : null,
       ajoutees: c.ajoutees && Object.prototype.hasOwnProperty.call(c.ajoutees, slug) ? nombre(c.ajoutees[slug]) : 0,
       muscle: miens.length && Semaine() ? String(Semaine().libelleMuscle(miens[0])).toLowerCase() : null,
@@ -2757,7 +2768,8 @@
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
     var ctxChauffes = { objectif: objectif, peuDeTemps: !!e.raccourci, tempsMax: Moteur().disaitSonMaximumDeTemps(e.tempsReponse),
                         e1rms: e.e1rms || null, ajoutees: e.chauffesAjoutees || null, gestes: seance.gestes,
-                        duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e) };
+                        duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e),
+                        sansCharge: e.chauffesSansCharge === true };
     var priorites = prioritesDuPlan(e.priorites);
     // §9.17 (50-1) — CE QUE LE PLAN PORTE, pour qu'I13 et I28 à I31 se vérifient
     // sur lui seul : la mesure de chaque exercice (`catalogue`), son mode

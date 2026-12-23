@@ -11,7 +11,8 @@
 //     catalogue   — le catalogue indexé { slug : fiche }
 //     refusPaires — les paires que la personne a séparées ([séance, slug, slug])
 //     supersets, refusStables — le choix (« oui », « non », `null`) et les paires séparées de `profiles.supersets` ([slug, slug, raison?])
-//     structureDe — rt → la structure de la séance TELLE QU'ELLE SERA CRÉÉE (les repos de `routineDeduite`)
+//     structureDe — rt → la structure de la séance TELLE QU'ELLE SERA CRÉÉE (les repos de `routineDeduite` ; avec une limite de temps, les chauffes du coach)
+//     parSerie    — le temps par série mesuré sur la personne (lu par l’app), seulement avec une limite de temps ; `null` : la valeur par défaut
 //   `ctx.Generateur` et `ctx.Moteur` (facultatifs) : les modules que l'app tient ; à défaut, les globaux `THGenerateur` / `THMoteur`.
 (function (racine) {
   'use strict';
@@ -72,10 +73,10 @@
       // 23/12/2026 — le temps manque et la personne n'a pas répondu à « Enchaîner des exercices ? » : les deux places que la table a prévues pour s'enchaîner (`paire`, un seul
       // banc) se groupent AVANT toute coupe. Une réponse : le raccourci ne groupe rien (Oui : les seules paires d'`associer` ; Non : aucune).
       var repondu = ctx.supersets === 'oui' || ctx.supersets === 'non';
-      if (!repondu && Moteur.dureeEstimee(ctx.structureDe(rt)) > cible * 60) rt = grouperLesPaires(rt, ctx);
+      if (!repondu && Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60) rt = grouperLesPaires(rt, ctx);
       semaine[rang] = racine.THModele.copieProfonde(rt);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes,
-        Object.assign({ sansSuperset: repondu }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
+        Object.assign({ sansSuperset: repondu, parSerie: ctx.parSerie }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
@@ -126,7 +127,7 @@
     var aRemplir = cible !== null ? cible : declaree;
     // Un socle ne se remplit que d'un temps DÉCLARÉ : sans durée, la table telle quelle.
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) {
-      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: e, dureeMin: aRemplir, structureDe: ctx.structureDe });
+      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: e, dureeMin: aRemplir, structureDe: ctx.structureDe, parSerie: ctx.parSerie });
       routines = r.routines;
       if (cibles.mode === 'cibles') faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
     }
@@ -137,13 +138,13 @@
     var journalDesSupersets = [];
     if (e.supersets === 'oui') {
       var assoc = Generateur.associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: null, catalogue: catalogue,
-        supersets: 'oui', refus_stables: ctx.refusStables || [] });
+        supersets: 'oui', refus_stables: ctx.refusStables || [], parSerie: ctx.parSerie });
       routines = fondreLesVoisins(assoc.routines);
       journalDesSupersets = assoc.journal;
     }
     var finie = fondreLesVoisins(raccourcirLeProgramme(routines, ctx)), Moteur = ctx.Moteur || racine.THMoteur;
     finie = Cibles.equilibrerLaSemaine(finie, { catalogue: catalogue, entree: e, budgetS: aRemplir === null ? null : aRemplir * 60,
-      dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt)); },
+      dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); },
       exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
     return { routines: finie, faits: faits, supersets: journalDesSupersets };
@@ -155,7 +156,7 @@
   function dureesDesIsolations(catalogue, entree, ctx, cles) {
     var Generateur = ctx.Generateur || racine.THGenerateur, M = ctx.Moteur || racine.THMoteur, sortie = {};
     var base = Generateur.generer(catalogue, Object.assign({}, entree, { isolations: [] }));
-    var duree = function (rt) { return M.dureeEstimee(ctx.structureDe(rt)); };
+    var duree = function (rt) { return M.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); };
     liste(cles).forEach(function (cle) {
       sortie[cle] = null;
       var avec = Generateur.generer(catalogue, Object.assign({}, entree, { isolations: [cle] }));
@@ -287,7 +288,7 @@
 
     // I306 — durée d'une séance sous 30 min : un fait (« cette séance fait N min »), jamais une fusion de séances.
     if (typeof ctx.structureDe === 'function') routines.forEach(function (rt) {
-      var d = M.dureeEstimee(ctx.structureDe(rt));
+      var d = M.dureeEstimee(ctx.structureDe(rt), ctx.parSerie);
       if (d < DUREE_MIN_S) pousse('I306', 'affiche', 'K', 'Cette séance fait ' + Math.round(d / 60) + ' min.', { routine: rt.nom, duree_s: d });
     });
 

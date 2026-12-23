@@ -14414,6 +14414,13 @@
                             visee: nombre(e.reps), derniere: derniere, reference: ref, nombre: lignes.length } };
   }
 
+  // 23/12/2026 — COMBIEN DE CHAUFFES AU MOINS quand aucune charge n'est connue : la même décision, lue avec la montée la plus courte (règle 7, « peu de temps »),
+  // dont le NOMBRE ne dépend pas de la charge. La charge de repère n'est jamais écrite ni dite.
+  var CHAUFFE_REPERE_DE_COMPTE = 100;
+  function chauffesSansCharge(entree) {
+    return propositionDeChauffes(Object.assign({}, entree, { reference: CHAUFFE_REPERE_DE_COMPTE, e1rm: null, peuDeTemps: true })).lignes.length;
+  }
+
   // Le Pourquoi des chauffes proposées, lu sur ce que la décision a rendu (`pourquoiSur`) : sa propre phrase, ses propres chiffres citables.
   // 20/11/2026 — la part de la dernière chauffe est la VRAIE (charge affichée ÷ référence), jamais la part visée avant l'arrondi.
   function pourquoiDesChauffes(r) {
@@ -16506,7 +16513,7 @@
     reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
-    calagePremiereFois: calagePremiereFois, chargeTrouvee: chargeTrouvee, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
+    calagePremiereFois: calagePremiereFois, chauffesSansCharge: chauffesSansCharge, chargeTrouvee: chargeTrouvee, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,

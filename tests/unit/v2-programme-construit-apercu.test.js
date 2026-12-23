@@ -369,7 +369,7 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict',
-  'entreeDuProgramme', 'aUnHistorique', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
@@ -454,6 +454,7 @@ function bac(options) {
     seance: null,
     chargesDeDepartDuQuestionnaire: [],
     chauffesPrevuesDeLaRoutine: () => [],
+    parSerieDeLaPersonne: () => null,
     cardioReguliers: () => ({ jours: [], semaines: {} }),   // 199 : un fait lu dans les séances ; ce harnais n'en a pas
     Date, Math, Promise, Object
   };

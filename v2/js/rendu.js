@@ -8151,6 +8151,19 @@
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
+    // T03 Q54 A — « Le jeu est allumé. » : une ligne et deux gestes, au premier récap seulement (`vue.jeuAllume`, posé par l'app).
+    if (o && o.accord && vue.jeuAllume) {
+      var bj0 = el('div', 'recap-jeu-allume');
+      bj0.appendChild(el('p', 'recap-comp', 'Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil.'));
+      [['Garder', vue.jeuAllume.surGarder], ['L’éteindre', vue.jeuAllume.surEteindre]].forEach(function (x) {
+        var bt = el('button', 'discret', x[0]);
+        bt.type = 'button';
+        bt.addEventListener('click', x[1]);
+        bj0.appendChild(bt);
+      });
+      cible.appendChild(bj0);
+    }
+
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).
     if (o && o.accord) {

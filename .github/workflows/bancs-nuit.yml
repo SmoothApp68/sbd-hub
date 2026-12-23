@@ -47,32 +47,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # planifié : la branche par défaut (main) ; lancé à la main : la branche choisie
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - name: Aucun secret, aucune adresse de la base dans l'environnement
-        shell: bash
-        run: |
-          if env | grep -Ei 'supabase\.co|SUPABASE|eyJ[A-Za-z0-9_-]{20,}'; then
-            echo "::error::une variable d'environnement touche à Supabase ou ressemble à une clé"; exit 1
-          fi
-      - name: Version de Playwright
-        id: pw
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - uses: ./.github/actions/preparer-banc
       - name: Le banc
         shell: bash
         env:
           HORLOGE: ${{ matrix.horloge }}
           COMMANDE: ${{ matrix.commande }}
         run: |
-          export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
           if [ "$HORLOGE" = "reelle" ]; then
             # L'heure réelle, sans le décalage de décor : on pose l'heure de Paris, maintenant.
             export BANC_HORLOGE="$(date +'%Y-%m-%dT%H:%M:%S')"

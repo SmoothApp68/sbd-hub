@@ -26,7 +26,7 @@ describe('bancs.yml', () => {
     const entree = y.on.workflow_dispatch.inputs.passages;
     expect(entree.default).toBe('3');
     expect(entree.options).toEqual(['1', '2', '3', '4', '5']);
-    for (const j of ['banc-complet', 'banc-sequentiel']) {
+    for (const j of ['bancs-courts', 'seance', 'banc-seance']) {
       expect(y.jobs[j].strategy.matrix.essai).toMatch(/fromJSON\(needs\.passages\.outputs\.liste\)/);
       expect(y.jobs[j].strategy['fail-fast']).toBe(false);
     }
@@ -39,10 +39,26 @@ describe('bancs.yml', () => {
     expect(d.getUTCDate()).toBeGreaterThanOrEqual(10);
     expect(d.getUTCDate()).toBeLessThanOrEqual(20);
   });
-  test('le banc complet ne rejoue pas npm test (le job unit le joue), le séquentiel reste séquentiel', () => {
-    const t = JSON.stringify(y.jobs['banc-complet'].steps);
-    expect(t).toContain('tout.js --sans-npm-test');
-    expect(JSON.stringify(y.jobs['banc-sequentiel'].steps)).toContain('seance-rapide.js --sequentiel');
+  // 23/12/2026 : le banc de séance se joue UNE fois par PR, réparti sur plusieurs machines, et rien n'est écarté sans être joué ailleurs.
+  test('les bancs courts n\'écartent que npm test (job unit) et la séance (jobs « séance »)', () => {
+    const courts = JSON.stringify(y.jobs['bancs-courts'].steps);
+    expect(courts).toContain('tout.js --sans-npm-test --sans-seance');
+    expect(courts).toContain('npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js');
+  });
+  test('⚠️ les parties de la séance sont TOUTES lancées : 1/n à n/n, sans trou ni double', () => {
+    const p = y.jobs.seance.strategy.matrix.partie;
+    expect(p).toEqual(p.map((_, i) => (i + 1) + '/' + p.length));
+    expect(JSON.stringify(y.jobs.seance.steps)).toContain('seance-rapide.js --partie');
+  });
+  test('⚠️ le verdict attend toutes les parties, joue même si l\'une est rouge, et assemble', () => {
+    const j = y.jobs['banc-seance'];
+    expect(j.needs).toEqual(expect.arrayContaining(['seance']));
+    expect(j.if).toBe('${{ !cancelled() }}');
+    expect(j.name).toMatch(/^banc-seance/);
+    const pas = j.steps.filter((s) => /--assembler/.test(s.run || ''))[0];
+    expect(pas.if).toBeUndefined();
+    expect(pas['continue-on-error']).toBeUndefined();
+    expect(pas.shell).toBe('bash');   // `pipefail` : sans lui, `tee` avalerait le code de sortie
   });
 });
 
@@ -95,6 +111,16 @@ describe('bancs-nuit.yml : ce que l\'horloge fixe retire des PR, la nuit le rejo
   test('chaque frontière joue le banc complet, et la nuit lit l\'heure réelle sans décalage de décor', () => {
     frontieres.forEach((e) => expect(e.commande).toBe('node tests/banc/tout.js --sans-npm-test'));
     expect(JSON.stringify(y.jobs.nuit.steps)).toContain("date +'%Y-%m-%dT%H:%M:%S'");
+  });
+});
+
+describe('une seule préparation des bancs', () => {
+  test('la PR et la nuit passent par la même action, qui garde « aucun secret »', () => {
+    const a = charger('.github/actions/preparer-banc/action.yml');
+    expect(JSON.stringify(a.runs.steps)).toMatch(/SUPABASE/);
+    const usages = [y => y.jobs['bancs-courts'], y => y.jobs.seance].map((f) => f(charger('.github/workflows/bancs.yml')))
+      .concat(charger('.github/workflows/bancs-nuit.yml').jobs.nuit);
+    usages.forEach((j) => expect(j.steps.some((s) => s.uses === './.github/actions/preparer-banc')).toBe(true));
   });
 });
 

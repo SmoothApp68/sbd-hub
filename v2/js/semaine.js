@@ -458,6 +458,12 @@
   //   · le RÉCAP de fin de séance (sa tuile « exercices ») : `exercicesDeMusculation`, ci-dessous — au moins une série de
   //     musculation ; le cardio s'y dit à part, par sa durée et sa distance ;
   //   · le CLASSEMENT d'un bilan (l'exercice du mois) : `THModele.seMesureEnReps` — un exercice mesuré en reps.
+  // LES SECONDES DE CARDIO D'UNE SÉRIE (23/12/2026) : UNE définition, lue par « Ta semaine » de Forme, les jours de cardio réguliers et les bilans
+  // (T02/T03 Q56 B, 16/12). Une série de travail d'un exercice de nature `cardio` qui porte une durée ; 0 sinon (un exercice inconnu compris).
+  function secondesDeCardio(serie, exo) {
+    var d = Number(serie && serie.duree_s);
+    return exo && exo.nature === 'cardio' && racine.THModele.estTravail(serie) && d > 0 ? d : 0;
+  }
   // Les slugs des exercices qui ont au moins une série de musculation, dans l'ordre de leur première série.
   function exercicesDeMusculation(series, exercices) {
     var cat = {}, vus = {}, ordre = [];
@@ -529,6 +535,7 @@
     estSerieDeMusculation: estSerieDeMusculation,
     estSeanceDeMusculation: estSeanceDeMusculation,
     estActivite: estActivite,
+    secondesDeCardio: secondesDeCardio,
     exercicesDeMusculation: exercicesDeMusculation,
     bilanSemaine: bilanSemaine
   };

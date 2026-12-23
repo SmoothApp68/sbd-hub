@@ -2389,6 +2389,18 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     return () => { base.blocs = blocsAvant; base.zones = zonesAvant; };
   };
+  // Un bilan de mois se lit sur les séances de SA section : celles que d'autres sections ont laissées dans l'intervalle [debut, fin[ sont
+  // mises de côté (sauf `miennes`). Le banc réparti change les voisines d'une section : sans cela, son verdict dépendait d'elles
+  // (« progression » jouée après « 7 G octodecies » : plus de reps au poids du corps que de reps chargées, l'écran « reps » au lieu de
+  // « tonnes », 23/12/2026). Rend la fonction qui les remet ; la synchronisation suivante les reporte sur l'appareil.
+  const mettreDeCote = (debut, fin, miennes) => {
+    const ecartees = base.sessions.filter((x) => { const t = Date.parse(x.debut); return t >= debut && t < fin && (miennes || []).indexOf(x.id) < 0; });
+    const ids = ecartees.map((x) => x.id);
+    const series = base.sets.filter((x) => ids.indexOf(x.session_id) >= 0);
+    base.sessions = base.sessions.filter((x) => ids.indexOf(x.id) < 0);
+    base.sets = base.sets.filter((x) => ids.indexOf(x.session_id) < 0);
+    return () => { ecartees.forEach((x) => base.sessions.push(x)); series.forEach((x) => base.sets.push(x)); };
+  };
   const visible = () => page.evaluate(() =>
     Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id));
   const texte = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).textContent || '', sel);
@@ -2925,9 +2937,10 @@ const SETS_IMPORTES = [
     };
   })).catch((e) => ({ erreur: String(e) }));
   // 58-2 — la version 7 ajoute `records` (le journal des records), sans perte. 126 — la version 8 ajoute `alias` (les
-  // noms alternatifs communs, la recherche hors ligne), sans perte. 790 — la version 9 ajoute `routines` (la copie des routines), sans perte.
-  ok('[V] la base est montée en version 9, et `predictions`, `modes`, `records`, `alias` et `routines` existent',
-    apresMontee.version === 9 && apresMontee.magasins.indexOf('predictions') >= 0 &&
+  // noms alternatifs communs, la recherche hors ligne), sans perte. 790 — la version 9 ajoute `routines` (la copie des routines), sans perte. La version 10 ajoute `medias`
+  // (la file des photos en attente d'envoi), sans perte.
+  ok('[V] la base est montée en version 10, et `predictions`, `modes`, `records`, `alias`, `routines` et `medias` existent',
+    apresMontee.version === 10 && apresMontee.magasins.indexOf('medias') >= 0 && apresMontee.magasins.indexOf('predictions') >= 0 &&
       apresMontee.magasins.indexOf('modes') >= 0 && apresMontee.magasins.indexOf('records') >= 0 &&
       apresMontee.magasins.indexOf('alias') >= 0 && apresMontee.magasins.indexOf('routines') >= 0,
     'version ' + apresMontee.version + ' · ' + JSON.stringify(apresMontee.magasins));
@@ -15839,7 +15852,7 @@ const SETS_IMPORTES = [
     ok('[V266] la carte « NOUVEAU BLOC » en tête de Saisie : « Élévation latérale bloc : poulie → haltères ? », 8 semaines, 8 sans record, « Changer » / « Garder la poulie », 44 px',
       c266.etiquette === 'NOUVEAU BLOC' && c266.cartes.length === 1 && c266.cartes[0].slug === 'var-lat-poulie-u266' &&
         c266.cartes[0].titre === 'Élévation latérale bloc : poulie → haltères ?' &&
-        c266.cartes[0].detail === '8 semaines sur la poulie, sans record depuis 8 semaines. Changer un accessoire par bloc travaille le même muscle sous un autre angle ; les barres ne changent pas.' &&
+        c266.cartes[0].detail === '8 semaines sur la poulie, sans record depuis 8 semaines. Changer d’accessoire ne fait pas perdre de muscle et redonne parfois de l’envie ; les barres ne changent pas.' &&
         JSON.stringify(c266.cartes[0].boutons) === JSON.stringify(['Changer', 'Garder la poulie']) && c266.cartes[0].hauteurs.every((h) => h >= 44),
       JSON.stringify(c266));
     ok('[V266] rien n’est écrit à l’ouverture : la routine garde sa poulie, aucune réponse au profil',
@@ -15906,6 +15919,7 @@ const SETS_IMPORTES = [
     const sp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
     const erreursAvant = erreurs.length;
     const violationsAvant = gardeBanc.violations;
+    const rendreLeMois = mettreDeCote(new Date(new Date(tP).getFullYear(), new Date(tP).getMonth(), 1).getTime(), Infinity);
     [[20, [[120, 5], [120, 5]]], [13, [[125, 4], [120, 5]]]].forEach(([j, lignes], i) => {
       const id = 'p55-' + i;
       const debut = ilYa(j * 86400000, tP).toISOString();
@@ -16248,6 +16262,7 @@ const SETS_IMPORTES = [
 
     ok('[P55] la garde de l’app n’a rien signalé, aucune erreur de page',
       gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant, JSON.stringify(erreurs.slice(erreursAvant)));
+    rendreLeMois();
     await aller('/saisie');
   }
 
@@ -32379,14 +32394,8 @@ const SETS_IMPORTES = [
     const idH = poser(3, jourH(15), H, [[40, 5], [36, 5]]);
     // L'image du mois ne nomme que ses trois premières médailles (l'or d'abord) : les séances que d'autres sections laissent dans ce mois
     // (le banc de nuit et l'horloge fixe les y mettent) la remplissaient d'autres exercices. Ce mois ne porte QUE les séances de la
-    // section ; les autres sont rendues à la fin (`ecartees`).
-    const debutMois = new Date(MILIEU[0], MILIEU[1], 1).getTime(), finMois = new Date(MILIEU[0], MILIEU[1] + 1, 1).getTime();
-    const dansLeMois = (x) => { const t = Date.parse(x.debut); return t >= debutMois && t < finMois && ids.indexOf(x.id) < 0; };
-    const ecartees = base.sessions.filter(dansLeMois);
-    const ecarteesIds = ecartees.map((x) => x.id);
-    const ecarteesSets = base.sets.filter((x) => ecarteesIds.indexOf(x.session_id) >= 0);
-    base.sessions = base.sessions.filter((x) => !dansLeMois(x));
-    base.sets = base.sets.filter((x) => ecarteesIds.indexOf(x.session_id) < 0);
+    // section ; les autres sont rendues à la fin.
+    const rendreLeMois = mettreDeCote(new Date(MILIEU[0], MILIEU[1], 1).getTime(), new Date(MILIEU[0], MILIEU[1] + 1, 1).getTime(), ids);
 
     const ouvrirBilan = async (cle) => {
       await aller('/progression?bilan=' + cle);
@@ -32451,8 +32460,7 @@ const SETS_IMPORTES = [
     recapDesDefauts();
     base.sessions = base.sessions.filter((x) => ids.indexOf(x.id) < 0);
     base.sets = base.sets.filter((x) => ids.indexOf(x.session_id) < 0);
-    ecartees.forEach((x) => base.sessions.push(x));
-    ecarteesSets.forEach((x) => base.sets.push(x));
+    rendreLeMois();
     base.records.length = 0;
     recordsAvant.forEach((r) => base.records.push(r));
     CATALOGUE.length = nbCat;

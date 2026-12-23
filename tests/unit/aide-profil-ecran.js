@@ -113,6 +113,8 @@ function profilEcran(profil, options) {
     // 213 — les groupes repliés : le groupe ouvert, les routines (pour le résumé de « Mon programme »).
     groupeProfilOuvert: null, routines: [], etatRoutines: { code: opt.etatRoutines || 'ok', message: '' }, Routines: { visibles: (l) => l },
     // 250 — « Lire mes notes » : absente tant que l'interrupteur est fermé.
+    // 23/12/2026 — « Notifications » : le groupe absent (la clé publique vide) ; son contenu a ses tests (`v2-push`).
+    groupeDesNotifications: () => null, chargerLesNotifications: () => {},
     sectionNotesIA: () => null,
     sectionParlerAuCoach: () => null
   };

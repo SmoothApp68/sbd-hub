@@ -659,9 +659,6 @@
   <pre id="rejeu-sortie" class="rejeu-sortie"></pre>
 </section>
 
-<!-- 23/12/2026 — `defer` partout, `async` nulle part : la politique de sécurité dans la page (`<meta http-equiv>`) coupe le chargement en avance
-     de Chromium, qui demandait alors ces fichiers UN PAR UN (14 s à la première ouverture en 4G lente, 5 s ainsi). L'ordre d'exécution est
-     celui des balises. Garde : tests/unit/v2-scripts-defer.test.js. -->
 <script defer src="/js/secours.js"></script>
 <script defer src="/js/erreurs.js"></script>
 <script defer src="/js/retours.js"></script>
@@ -692,6 +689,8 @@
 <script defer src="/js/poids.js"></script>
 <script defer src="/js/corps.js"></script>
 <script defer src="/js/widget.js"></script>
+<script defer src="/js/push.js"></script>
+<script defer src="/js/repos-natif.js"></script>
 <script defer src="/js/photos.js"></script>
 <script defer src="/js/video.js"></script>
 <script defer src="/js/courbe.js"></script>

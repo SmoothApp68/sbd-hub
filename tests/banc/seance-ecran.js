@@ -29409,7 +29409,7 @@ const SETS_IMPORTES = [
     const l250 = await lignes250();
     ok('[NI250] le bloc : UNE ligne, l’effort, les phrases fixes ; la note « coude » ne propose AUCUNE marque douleur (retirée le 12/12/2026)',
       l250.length === 1 && l250[0].cle === 'effort:0' && !l250.some((x) => /^douleur:/.test(x.cle)) &&
-        /Ta note dit « rpe 9 »/.test(sp250(l250[0].texte)) && /Squat ni250, dernière série, 1 en réserve\./.test(sp250(l250[0].texte)) &&
+        /Ta note dit « rpe 9 »/.test(sp250(l250[0].texte)) && /Squat NI250, dernière série, 1 en réserve\./.test(sp250(l250[0].texte)) &&
         !/douleur/i.test(sp250(l250[0].texte)), JSON.stringify(l250));
 
     // E. N4 : rien n'est écrit sans ✓ ; ✓ écrit l'effort de la seule dernière série ; Annuler le défait ; ✕ n'écrit rien.

@@ -40,7 +40,7 @@ test('⚠️ l\'état de synchronisation dit toujours vrai : `Attente.deciderEta
   expect(APP).toMatch(/var decide = Attente\.deciderEtat\(etatDeLecture\(\), attente\);\s*Rendu\.rendreEtat\(noeud, decide\);/);
   // 23/12/2026 — pendant la lecture, « Synchronisation… » et pas de « Tire la liste » ; déjà « À jour », rien ne bouge. La synchronisation redit
   // l'état à son début et à sa fin.
-  expect(APP).toMatch(/function etatDeLecture\(\) \{ return syncEnCours && etat\.code !== 'a-jour' \? ETAT_SYNC : etat; \}/);
+  expect(APP).toMatch(/function etatDeLecture\(\) \{ return syncEnCours && \(lectureManuelle \|\| etat\.code !== 'a-jour'\) \? ETAT_SYNC : etat; \}/);
   expect(APP).toMatch(/syncEnCours = true;\s*rendreEtatSync\(\);/);
   expect(APP).toMatch(/syncEnCours = false; rendreEtatSync\(\); \}/);
   expect(APP).toMatch(/aide\.hidden = !decide \|\| decide\.code === 'a-jour' \|\| decide\.code === 'sync'/);

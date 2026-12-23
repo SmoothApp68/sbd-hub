@@ -665,8 +665,8 @@ describe('60-2a — le routage d’entrée et la vue', () => {
     expect(entree).not.toMatch(/doitOuvrirProfil/);
     expect(entree.indexOf('ouvrirQuestionnaireSiDu()')).toBeLessThan(entree.indexOf('rendreRoute(routeInitiale)'));
     // 244 — une seule garde de fin d'entrée (`ecranTenu`), lue par les deux entrées.
-    expect(entree).toMatch(/if \(ecranTenu\(\)\) return;\s*rendreRoute/);
-    expect(extraire('reentrer')).toMatch(/if \(ecranTenu\(\)\) return;\s*rendreRoute/);
+    expect(entree).toMatch(/if \((ecranTenu\(\)\) return;\s*|!ecranTenu\(\)\) )rendreRoute/);
+    expect(extraire('reentrer')).toMatch(/if \((ecranTenu\(\)\) return;\s*|!ecranTenu\(\)\) )rendreRoute/);
     expect(extraire('ecranTenu')).toMatch(/!vues\.questionnaire\.hidden/);
   });
 

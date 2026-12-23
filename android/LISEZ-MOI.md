@@ -10,3 +10,22 @@ Une enveloppe (Trusted Web Activity) autour de https://trainbase.dev : elle ouvr
 - **Nouvelle version** : `versionCode` + 1 dans `app/build.gradle`.
 - **Barre d'adresse visible en haut de l'app ?** Le site ne reconnaît pas l'app : `https://trainbase.dev/.well-known/assetlinks.json`
   doit porter l'empreinte SHA-256 de la clé **de signature de l'app** (Play Console, page « Signature d'application »).
+
+## Raccourcis de l'icône (23/12/2026, version 1.1.0, `versionCode` 2)
+
+Appui long sur l'icône : « Démarrer ma séance », « Choisir une séance », « Ma pesée » (`res/xml/shortcuts.xml`, branché sur
+`LauncherActivity` par la balise `android.app.shortcuts` du manifeste). Chacun ouvre une adresse de trainbase.dev **dans cette app** ;
+le geste vit dans l'app web : `?lancer=demarrer` et `?lancer=pesee` (`Routeur.LANCEMENTS`, lus une fois à l'ouverture puis retirés de l'adresse),
+`/saisie` pour la bibliothèque. Les raccourcis sont **fixes** : « Démarrer ma séance » lance la séance d'AUJOURD'HUI (la même que le bouton
+de l'accueil), son nom n'est pas dans l'icône. Sans programme, il ouvre la bibliothèque. Test : `tests/unit/v2-raccourcis-icone.test.js`.
+**À vérifier sur le téléphone** (non prouvé en machine) : l'adresse arrive bien dans l'app sans barre d'adresse ; les trois raccourcis
+apparaissent ; « Démarrer » avec une séance déjà ouverte la laisse à l'écran.
+
+## Le repos sur l'écran verrouillé (23/12/2026, même version 1.1.0)
+
+La page envoie une notification web (`v2/js/repos-natif.js`) ; `ServiceTrainbase` la reconnaît à son étiquette et `Repos` la remplace par un
+compte à rebours dessiné par Android, avec −15 s, +15 s et Passer, puis « Repos terminé » qui sonne et vibre. `ReposService` garde l'app en vie
+pendant le repos seulement. L'enveloppe s'annonce dans l'adresse (`enveloppe=2`) : sans cette annonce, la page garde son minuteur seule.
+**Play Console** : le service `specialUse` demande une déclaration (texte dans le manifeste) et une courte vidéo du parcours.
+**Rien de tout cela n'est prouvé sur un téléphone.** À essayer : 10 repos écran éteint (écart à la fin), les trois boutons écran verrouillé, l'app
+balayée des récents, l'économie de batterie, 5 séries de suite sans double sonnerie, la montre pendant une activité.

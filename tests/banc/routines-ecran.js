@@ -146,7 +146,7 @@ const direLException = async (e) => {
     liste: ((document.getElementById('liste-routines') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160),
     sync: (document.getElementById('etat-sync') || {}).textContent
   })).catch((x) => ({ illisible: String(x).slice(0, 120) })) : null;
-  const vu = await Promise.race([lecture, new Promise((r) => setTimeout(() => r({ illisible: 'la page ne répond pas en 5 s' }), 5000))]);
+  const vu = await Promise.race([lecture, new Promise((r) => setTimeout(() => r({ illisible: 'la page ne répond pas en 5 s' }), 5000))]);   // plafond : une page figée ne rend jamais la main
   console.log('à l’écran au moment de l’exception : ' + JSON.stringify(Object.assign({}, vu, { enVol: reseau.enVol, requetes: reseau.total, plafonds: statAttente.plafonds })));
   process.exit(1);
 };

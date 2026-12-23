@@ -98,14 +98,14 @@ describe('le câblage', () => {
   test('20 vidéos en ligne : celle qui y est déjà sort de la file, une nouvelle attend', async () => {
     const src = ['  function envoyerLesMedias(', '  async function envoyerLaFileDesMedias('].map((f) => { const i = app.indexOf(f); return app.slice(i, app.indexOf('\n  }\n', i) + 5); }).join('\n');
     const envoyes = [];
-    const Donnees = { mesVideos: async () => Array.from({ length: 20 }, (_, k) => ({ chemin: 'moi/s/v' + k + '.mp4' })), seanceEnLigne: async () => true,
+    const Donnees = { maPlaceMedias: async () => null, mesVideos: async () => Array.from({ length: 20 }, (_, k) => ({ chemin: 'moi/s/v' + k + '.mp4' })), seanceEnLigne: async () => true,
       plafondDeVideos: () => false, envoyerPhotosSeance: async (s, moi, lot) => { lot.forEach((m) => envoyes.push(m.id)); } };
     const file = ['v19', 'neuve'].map((id) => ({ id, genre: 'video', user_id: 'moi', session_id: 's', ordre: 4 })).concat([{ id: 'p', user_id: 'moi', session_id: 's', ordre: 0 }]);
-    const attend = await new Function('Donnees', 'Cache', 'Video', 'mediasEnCours', 'videoAttendUnePlace', 'sessionActive', 'userId', 'dessinerFil', 'texteErreur',
-      src + '; return envoyerLesMedias(false).then(function () { return videoAttendUnePlace; });')(
-      Donnees, { peutEnvoyer: () => true, lireTout: async () => file }, () => V, null, false, true, () => 'moi', () => {}, String);
+    const attend = await new Function('Donnees', 'Cache', 'Video', 'mediasEnCours', 'mediasARelancer', 'mediasDits', 'sessionActive', 'userId', 'dessinerFil', 'texteErreur',
+      src + '; return envoyerLesMedias(false).then(function () { return mediasDits; });')(
+      Donnees, { peutEnvoyer: () => true, lireTout: async () => file }, () => V, null, false, [], true, () => 'moi', () => {}, String);
     expect(envoyes.sort()).toEqual(['p', 'v19']);
-    expect(attend).toBe(true);
+    expect(attend).toEqual([{ quoi: 'videos', mo: undefined }]);
   });
   test('la bibliothèque ne se charge qu’à la demande, avec sa licence', () => {
     expect(require('../../v2/service-worker.js').SHELL.filter((f) => /mediabunny/.test(f))).toEqual([]);

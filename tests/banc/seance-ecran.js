@@ -20321,7 +20321,7 @@ const SETS_IMPORTES = [
       infoCache: !!document.querySelector('#exercice-entre-amis .s-entre-info') && document.querySelector('#exercice-entre-amis .s-entre-info').hidden,
       texte: (document.getElementById('exercice-entre-amis') || {}).textContent || '' }));
     const appelsDepuis = (n) => S.appels.slice(n);
-    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_series_communes'];
+    const ETAGE2 = ['social_exercices_ami', 'social_series_communes'];
 
     // ── A. À SENS UNIQUE (je suis joseph, il ne me suit pas) : rien de l'étage 2, ni à l'écran, ni demandé.
     S.abonnements.push({ suiveur: 'u-banc', suivi: 'u-joseph', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
@@ -20337,7 +20337,7 @@ const SETS_IMPORTES = [
     ok('[social-2] DISCRIMINANT — à sens unique : ni son mois, ni ses exercices, ni la page de son exercice — l’app ne demande rien, et la base refuserait',
       a0.mois === null && a0.exos.length === 0 && !a0.comparer && a1.cache === 'Ses exercices se voient quand vous vous suivez l’un l’autre.' &&
         a1.charge === null && appelsDepuis(n0).filter((x) => ETAGE2.indexOf(x) >= 0).length === 0 &&
-        fauxSocial.rpc('u-banc', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' }).length === 0 &&
+        fauxSocial.rpc('u-banc', 'social_series_communes', { p_user: 'u-joseph', p_slugs: ['squat-barre'] }).seances.length === 0 &&
         fauxSocial.rpc('u-banc', 'social_exercices_ami', { p_user: 'u-joseph' }).length === 0,
       JSON.stringify([a0, a1, appelsDepuis(n0)]));
 
@@ -20361,7 +20361,7 @@ const SETS_IMPORTES = [
     const c0 = await lire();
     ok('[social-2] son exercice : meilleure charge 210 kg, meilleure série 180 kg × 5 (le plus gros charge × reps), sa courbe sur 6 mois ; l’adresse /a/joseph/exercice/squat-barre',
       (await chemin()) === '/a/joseph/exercice/squat-barre' && SPB(c0.charge) === '210 kg' && String(c0.serie).replace(/[\u00a0\u202f]/g, ' ') === '180 kg × 5' && c0.lui === 1 &&
-        c0.moiCourbe === 0 && c0.btnExo && c0.retour === '← Retour' && appelsDepuis(n0).indexOf('social_series_exercice') >= 0,
+        c0.moiCourbe === 0 && c0.btnExo && c0.retour === '← Retour' && appelsDepuis(n0).indexOf('social_series_communes') >= 0,
       JSON.stringify(c0));
     await page.click('#social-comparer-exo');
     await attendreQue(async () => (await lire()).moiCourbe > 0);

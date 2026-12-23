@@ -1,0 +1,8 @@
+[
+ { "nom": "hors-barre-sans-plafond", "fichier": "v2/js/moteur.js", "ancien": "if (!barre && repsHautes(e.reps)) k = Math.min(k, 1);", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-une-chauffe-hors-barre.test.js"] },
+ { "nom": "la-barre-aussi", "fichier": "v2/js/moteur.js", "ancien": "if (!barre && repsHautes(e.reps)) k = Math.min(k, 1);", "nouveau": "if (repsHautes(e.reps)) k = Math.min(k, 1);", "banc": "aucun", "unitaires": ["tests/unit/v2-une-chauffe-hors-barre.test.js"] },
+ { "nom": "toutes-les-reps", "fichier": "v2/js/moteur.js", "ancien": "var CHAUFFE_UNE_SEULE_HORS_BARRE = { hautes: true, longues: true };", "nouveau": "var CHAUFFE_UNE_SEULE_HORS_BARRE = { moyennes: true, hautes: true, longues: true };", "banc": "aucun", "unitaires": ["tests/unit/v2-une-chauffe-hors-barre.test.js"] },
+ { "nom": "le-temps-reste-la-raison", "fichier": "v2/js/moteur.js", "ancien": "hautes && (estBarre(e.equipement) || e.isolation === true)", "nouveau": "hautes", "banc": "aucun", "unitaires": ["tests/unit/v2-une-chauffe-hors-barre.test.js"] },
+ { "nom": "invariant-muet", "fichier": "v2/js/plan.js", "ancien": "if (seuleHorsBarre && m.situation === 'paliers' && m.lignes.length > 1)", "nouveau": "if (false)", "banc": "aucun", "unitaires": ["tests/unit/v2-une-chauffe-hors-barre.test.js"] },
+ { "nom": "seule-dite-derniere", "fichier": "v2/js/moteur.js", "ancien": "var tete = q.nombre === 1 ? 'une seule chauffe, à ' : ", "nouveau": "var tete = ", "banc": "aucun", "unitaires": ["tests/unit/v2-une-chauffe-hors-barre.test.js"] }
+]

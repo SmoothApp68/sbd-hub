@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md §9.2 ter, §9.9, §9.13, §9.28 et VOIX-DU-COACH-V1.md
-
 # Les phrases disent les reps faites, et la séance ouverte suit la carte de la décharge (23/12/2026)
+
+Complète : MOTEUR-PROGRESSION-V2.md §9.2 ter, §9.9, §9.13, §9.28 et VOIX-DU-COACH-V1.md
 
 Cinq défauts relevés sur des séances simulées. Aucune charge ni aucune cible ne change.
 
@@ -14,6 +14,7 @@ Cinq défauts relevés sur des séances simulées. Aucune charge ni aucune cible
 
 Les lignes retirées par une semaine allégée se gardent sur l'exercice (`allegees`, dans le brouillon seulement : `Seance.allegerSeries`,
 `Seance.rendreSeriesAllegees`). Une série faite ne bouge jamais. Une séance raccourcie ensuite (« un imprévu ») les oublie.
-Un exercice remplacé avant la réponse garde ses lignes d'alors.
+La réponse vaut pour la semaine : deux programmes en cours dont la décharge tombe la même semaine reçoivent la même (`invitationDeDecharge().blocs`) ; avant, l'écran
+disait « Semaine normale » pour l'un et « Décharge » pour l'autre. Un exercice remplacé avant la réponse garde ses lignes d'alors.
 
 Tests : `tests/unit/v2-phrases-et-reps-faites.test.js`, `tests/banc/mutations-phrases-et-reps-faites.json`.

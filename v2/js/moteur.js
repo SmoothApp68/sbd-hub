@@ -10169,11 +10169,13 @@
   function invitationDeDecharge(blocs, jour, reponses, pop, finsAllegees) {
     var j = numeroDuJour(jourCivil(jour));
     if (j === null) return null;
-    var sortie = null;
+    var sortie = null, ids = [];
     (blocs || []).forEach(function (b) {
-      if (sortie || !b || b.statut !== BLOC_EN_COURS || !dechargePlanifiee(b, finsAllegees)) return;
+      if (!b || b.statut !== BLOC_EN_COURS || !dechargePlanifiee(b, finsAllegees)) return;
       var d = numeroDuJour(debutDecharge(b));
       if (d === null || j < d || j > d + 6) return;
+      ids.push(b.id);   // 23/12/2026 — deux programmes en cours, deux décharges la même semaine : la réponse vaut pour la SEMAINE, donc pour les deux
+      if (sortie) return;
       var c = choixDeDecharge(b, reponses, pop);
       if (c.repondu && c.choix === 'decharge') return;
       var n = nombre(b.semaines);
@@ -10188,6 +10190,7 @@
         decharge: passee && c.repondu ? 'Annuler, faire la décharge' : 'Décharge', continuer: 'Continuer'
       };
     });
+    if (sortie) sortie.blocs = ids;
     return sortie;
   }
 

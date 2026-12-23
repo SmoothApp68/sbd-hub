@@ -15355,6 +15355,15 @@ const SETS_IMPORTES = [
     ok('[C53] la phrase de l’exercice nomme la décharge (maquette) : « Décharge, semaine 4 sur 4 : 2 séries au lieu de 3. »',
       e0 && sp(e0.x.gris) === 'Décharge, semaine 4 sur 4 : 2 séries au lieu de 3.',
       JSON.stringify(e0 && e0.x));
+    // 23/12/2026 — la séance ouverte SUIT la réponse : « Continuer » rend les lignes retirées à la création, « Décharge » les retire de nouveau.
+    const repondre = async (i, n) => { await page.click('.carte-decharge-prevue .ce-gestes button:nth-child(' + i + ')');
+      await jusqua(async () => { const p = await planC('cyc-couche-u53'); return !!p && p.x.travail === n; }, 6000, n + ' lignes après la réponse'); return planC('cyc-couche-u53'); };
+    const e1 = await repondre(2, 3);
+    ok('[C53] DISCRIMINANT — « Continuer » dans la séance ouverte : les 3 lignes de la routine reviennent',
+      e1 && e1.allegee === null && e1.x.couvertes === 3 && e1.x.travail === 3, JSON.stringify(e1 && [e1.allegee, e1.x]));
+    const e2 = await repondre(1, 2);
+    ok('[C53] DISCRIMINANT — puis « Décharge » : 2 lignes sur 3, comme la phrase le dit',
+      e2 && e2.allegee && e2.x.couvertes === 2 && e2.x.travail === 2, JSON.stringify(e2 && [e2.allegee, e2.x]));
     await abandonner();
 
     // ── F. UNE SEMAINE ALLÉGÉE FINIE 5 JOURS AVANT : la décharge saute.

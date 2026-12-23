@@ -79,4 +79,8 @@ describe('la carte « Décharge / Continuer » dans une séance ouverte', () => 
     expect(ids(S.rendreSeriesAllegees(a))).toEqual(avant);
     expect(ids(S.rendreSeriesAllegees(s))).toEqual(avant);
   });
+  test('deux programmes en décharge la même semaine : une seule carte, la réponse vaut pour les deux', () => {
+    const bloc = (id) => ({ id, statut: 'en_cours', decharge: true, semaines: 4, debut: '2026-10-05', zone: 'mix' });
+    expect(M.invitationDeDecharge([bloc('A'), bloc('B'), Object.assign(bloc('C'), { debut: '2026-10-19' })], '2026-10-27', {}, {}, [])).toMatchObject({ bloc: 'A', blocs: ['A', 'B'] });
+  });
 });

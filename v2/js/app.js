@@ -11872,10 +11872,10 @@
   async function repondreDecharge(choix) {
     if (!seance || enEdition() || (choix !== 'continuer' && choix !== 'decharge')) return;
     var inv = (planActuel() || {}).invitationDecharge;
-    var cle = inv ? Moteur.cleDeDecharge({ id: inv.bloc }) : null;
-    if (!cle) return;
+    var cles = (inv ? inv.blocs : []).map(function (id) { return Moteur.cleDeDecharge({ id: id }); }).filter(Boolean);
+    if (!cles.length) return;
     var toutes = Object.assign({}, reponsesDesCartes()), allegeeAvant = !!planActuel().allegee;
-    toutes[cle] = { r: choix, le: jourDuJour() };
+    cles.forEach(function (cle) { toutes[cle] = { r: choix, le: jourDuJour() }; });
     await poserProfil({ cartes_semaine: toutes });
     if (!seance) return;
     rendreSeance();

@@ -152,7 +152,7 @@
         await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
       } else {
         try {
-          if (effacer === 'compte') await Cache.changerDeCompte(null, null, gardesDuCompte(), preparerGardesDuCompte);
+          if (effacer === 'compte') await Cache.changerDeCompte(null, null, gardesDuCompte(), preparerGardesDuCompte, ancien);
           else await Cache.viderTout();
         } catch (e) { /* rien à garder de toute façon */ }
         if (effacer && ancien) {
@@ -14635,7 +14635,7 @@
   // Les médias en attente de CE compte, séance par séance : la séance en ligne d'abord (quelques essais seulement juste après
   // « Enregistrer », un seul ensuite), puis chaque fichier ; un média n'est retiré de la file qu'une fois en ligne.
   async function envoyerLesMedias(apresEnregistrer) {
-    if (mediasEnCours || !sessionActive || !userId()) return;
+    if (mediasEnCours || !sessionActive || !userId() || !Cache.peutEnvoyer()) return;
     mediasEnCours = true;
     try {
       var moi = userId();

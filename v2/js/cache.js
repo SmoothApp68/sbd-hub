@@ -506,7 +506,9 @@
   // choisit ce qui se garde, `{ 'magasin:cle': valeur }`. Rend aussi `rendues`.
   var CLE_FILES_GARDEES = 'files-gardees';
   var CLE_GARDES_AUTRES = 'gardes-du-compte';
-  function changerDeCompte(ancienUid, nouveauUid, autres, preparer) {
+  // 23/12/2026 — ET LES PHOTOS DE SÉANCE QUI ATTENDENT (`medias`) RESTENT, comme la file : elles ne sont nulle part ailleurs, chaque
+  // ligne porte son compte (`user_id`) et l'envoi ne lit que les siennes. Seul un compte SUPPRIMÉ (`supprimeUid`) emporte les siennes.
+  function changerDeCompte(ancienUid, nouveauUid, autres, preparer, supprimeUid) {
     var demandes = (autres || []).filter(function (x) { return x && x.magasin && x.cle; });
     // P0 (28/11/2026) — TOUS les magasins de la base, parcourus : un magasin qui manque à `MAGASINS` est vidé quand même.
     return operation(TOUS, 'readwrite', function (tx, noms) {
@@ -526,7 +528,13 @@
               var calc = racine.THAttente.changerDeCompte(gardees, ancienUid, file.result || [], nouveauUid);
               var aGarder = typeof preparer === 'function' ? preparer(valeurs) : valeurs;
               var calcAutres = racine.THAttente.changerDeCompteAutres(gardesAutres, ancienUid, aGarder, nouveauUid);
-              noms.forEach(function (m) { tx.objectStore(m).clear(); });
+              noms.forEach(function (m) { if (m !== 'medias') tx.objectStore(m).clear(); });
+              if (supprimeUid && noms.indexOf('medias') >= 0) {
+                var medias = tx.objectStore('medias'), lus = medias.getAll();
+                lus.onsuccess = function () {
+                  (lus.result || []).forEach(function (x) { if (x && x.user_id === supprimeUid) medias.delete(x.id); });
+                };
+              }
               if (Object.keys(calc.gardees).length) b.put({ cle: CLE_FILES_GARDEES, valeur: calc.gardees });
               if (Object.keys(calcAutres.gardes).length) b.put({ cle: CLE_GARDES_AUTRES, valeur: calcAutres.gardes });
               calc.rendue.forEach(function (e) { a.put(e); });

@@ -202,6 +202,9 @@
       serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
+  // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
+  // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
@@ -222,7 +225,7 @@
       supersetsAuProgramme: true,
       isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.muscle },
-      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, volume: 'cibles', equilibre: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
       dechargeFacultative: true,
@@ -238,7 +241,7 @@
       reco: { seances: SEANCES_CONSEILLEES.les_deux },
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       reculs: 'conseille', effortAuFilDuBloc: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
@@ -3426,6 +3429,7 @@
   // Les séries par muscle et par semaine (séries fractionnaires) : 20 en usage, 22 avec une priorité, 26 en spécialisation, 18 au réglage « chargé »
   // (décision d'Aurélien, 11/12) ; les deux constructions (`construction.js`, `construction-par-cibles.js`) lisent ces mêmes nombres.
   var PLAFONDS_DE_SERIES = { semaine: 20, priorite: 22, specialisation: 26, charge: 18, debutant: 12 };   // débutant : 16/12/2026, convention [K] (aucune étude ne fixe un plafond ; Swinton 2024 : effet faible et linéaire)
+  var PLANCHER_DE_SERIES = 4;      // K : le « maintien » d'un muscle travaillé (1 à 6 séries par semaine selon RP, BM, NSCA)
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
@@ -4982,7 +4986,7 @@
     mediane: mediane,
     copieProfonde: copieProfonde,
     BORNES_DE_DUREE_DE_SEANCE: BORNES_DE_DUREE_DE_SEANCE,
-    PLAFONDS_DE_SERIES: PLAFONDS_DE_SERIES,
+    PLAFONDS_DE_SERIES: PLAFONDS_DE_SERIES, PLANCHER_DE_SERIES: PLANCHER_DE_SERIES,
     espacesNormaux: espacesNormaux,
     nombreFini: nombreFini,
     rangDansLaSemaine: rangDansLaSemaine,

@@ -63,7 +63,7 @@
       : { k: 'Soulevé', g: texteTonnes(tete.kg), q: tete.objet ? tete.objet.phrase : null }];
   }
   // Les séries au poids du corps hors du tonnage, faute de poids connu : dites à l'écran, jamais sur l'image partagée (`note`).
-  function noteDeTete(tete) { return tete && tete.nonComptees > 0 ? M().phraseNonComptees(tete.nonComptees, true) : null; }
+  function noteDeTete(tete) { return tete && tete.nonComptees > 0 ? M().phraseNonComptees(tete.nonComptees, true) : undefined; }
   // Les mots suivent ce que la personne a fait : « sous la barre » seulement s'il y a une barre dans l'année.
   function titreDeLAnnee(b) { return b.barres ? 'Ton année sous la barre.' : 'Ton année d’entraînement.'; }
   function ecranSalle(b) {
@@ -289,8 +289,8 @@
     }
     // Les barres.
     if (b.barres) {
-      var br = b.barres, tete = br.tete;
-      var autres = br.lignes.filter(function (l) { return l !== tete; });
+      var br = b.barres, laBarre = br.tete;
+      var autres = br.lignes.filter(function (l) { return l !== laBarre; });
       var ligneBarre = function (l) {
         if (l.avant === null || l.avant === undefined) return { n: l.nom, v: kg(l.charge) };
         if (l.charge > l.avant) return { n: l.nom, v: M().nombreTexte(l.avant) + ' → ', em: kg(l.charge) };
@@ -305,8 +305,8 @@
                    : (e < 0 ? ', ' + M().nombreTexte(-e, 1) + ' de moins ' + cmp.qu + '.' : ', ' + cmp.comme + '.'))];
       }
       var pdc = br.lignes.filter(function (l) { return l.pdc; }).sort(function (a, c) { return c.pdc.pct - a.pdc.pct; });
-      out.push({ cle: 'barres', d: 10500, lab: 'Ta barre la plus lourde', chiffre: { v: tete.charge, dec: tete.charge % 1 !== 0 ? 2 : 0, unite: 'kg' },
-                 txt: ['au ' + tete.nom + '.' + (tete.vie ? ' La plus lourde de ta vie.' : '')],
+      out.push({ cle: 'barres', d: 10500, lab: 'Ta barre la plus lourde', chiffre: { v: laBarre.charge, dec: laBarre.charge % 1 !== 0 ? 2 : 0, unite: 'kg' },
+                 txt: ['au ' + laBarre.nom + '.' + (laBarre.vie ? ' La plus lourde de ta vie.' : '')],
                  lignes: autres.map(ligneBarre), total: total,
                  pdc: pdc.length ? pdc.map(function (l) {
                    return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: M().nomDeBarre(l.slug, 'court', true) || l.nom };
@@ -347,7 +347,7 @@
       cases.push({ k: 'Plus gros progrès', m: sansParentheses(b.avance.tete.nom) + (gain > 0 ? ' +' + kg(gain) : ''),
                    p: M().nombreTexte(b.avance.tete.de) + ' → ' + kg(b.avance.tete.a) + ' à ' + M().repsTexte(b.avance.tete.reps) });
     }
-    if (b.muscles.length) cases.push({ k: 'Muscle de l’année', m: b.muscles[0].libelle, p: milliers(b.muscles[0].series) + ' séries' });
+    if (b.muscles.length) cases.push({ k: 'Muscle de l’année', m: b.muscles[0].libelle, p: M().nombreTexte(b.muscles[0].series, 0) + (b.muscles[0].series > 1 ? ' séries' : ' série') });
     out.push({ cle: 'plaque', d: 0, plaque: { an: p.libelle, qui: vue.qui || '', cases: cases.slice(0, 6) } });
     return out;
   }

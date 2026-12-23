@@ -63,7 +63,7 @@ describe('le mois ne dit jamais l’assiduité ni une comparaison (§6)', () => 
       const t = JSON.stringify(cas[nom]);
       expect(t).not.toMatch(ASSIDUITE);
       expect(t).not.toMatch(/par rapport à|comme en|qu’en |À la salle|Semaine par semaine|Plus gros progrès|Ton muscle|Muscle du mois/);
-      cas[nom].forEach((x) => expect(x.note == null).toBe(true));
+      cas[nom].forEach((x) => expect(x.note).toBeUndefined());
     });
   });
   test('le mois n’a que ses quatre écrans possibles : records · charge · tonnes (ou reps) · plaque', () => {

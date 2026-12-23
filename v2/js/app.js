@@ -6458,7 +6458,8 @@
       catch (e) { console.warn('Séance distante non refermée :', texteErreur(e)); }
     }
     await reprendreDistante(triees[0].ligne, triees[0].series, g);
-    if (seance && ecranCourant === 'saisie') ouvrirLaSeance(true);   // l'app s'ouvre : comme une séance gardée sur l'appareil
+    // L'app s'ouvre sur Programme : comme une séance gardée sur l'appareil. L'adresse, pas l'écran : sans rien en cache, la première synchronisation l'occupe.
+    if (seance && Routeur.analyser(racine.location.pathname).vue === Routeur.SAISIE && !ecranTenu()) ouvrirLaSeance(true);
   }
 
   // La reprise d'une séance de la base sur cet appareil : ses séries (déjà

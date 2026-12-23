@@ -467,7 +467,7 @@ const GENERATEUR_D_AVANT = Object.assign({}, Generateur, {
   generer: (c, e) => Generateur.generer(c, Object.assign({}, e, { famille: false }))
 });
 
-const NOMS_4J = ['Haut A', 'Bas A', 'Haut B', 'Bas B'];
+const NOMS_4J = ['Haut A, surtout pectoraux', 'Bas A, surtout quadriceps', 'Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios'];
 
 describe('les gestes : ouvrir l’aperçu', () => {
   test('les 4 séances du générateur, leur nom, leur ligne « pourquoi » (celle du fichier de cas) ; RIEN n’est écrit', async () => {
@@ -643,7 +643,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
     b.vue().surExercice(0, 0);
     const c = b.ctx.__choix;
     expect(c.titre).toBe(nom('developpe_couche_barre'));
-    expect(c.aide).toBe('Haut A · 4' + NBSP + '×' + NBSP + '5');
+    expect(c.aide).toBe('Haut A, surtout pectoraux · 4' + NBSP + '×' + NBSP + '5');
     expect(c.options.map((o) => [o.cle, o.libelle, o.sous])).toEqual([
       ['refuser', 'Je n’en veux pas', 'Je le remplace par un exercice du même mouvement, et je ne te le proposerai plus.'],
       ['remplacer', 'Remplacer', 'Tu choisis dans le catalogue. La ligne de la séance se met à jour.']]);
@@ -778,7 +778,7 @@ describe('les gestes : « Créer ces N routines »', () => {
     await b.appel('ouvrirApercuProgramme()');
     const attendu = cas('neuf_4j_les_deux').attendu;
     await b.vue().surCreer();
-    expect(creees(b)).toEqual([['Haut A', 'Mon programme', 0], ['Bas A', 'Mon programme', 1], ['Haut B', 'Mon programme', 2], ['Bas B', 'Mon programme', 3]]);
+    expect(creees(b)).toEqual([['Haut A, surtout pectoraux', 'Mon programme', 0], ['Bas A, surtout quadriceps', 'Mon programme', 1], ['Haut B, surtout épaules', 'Mon programme', 2], ['Bas B, surtout fessiers et ischios', 'Mon programme', 3]]);
     const toutes = [].concat.apply([], b.journal.series);
     expect(toutes.every((l) => l.charge_cible_kg === null)).toBe(true);
     expect(toutes.every((l) => l.type_serie === 'travail')).toBe(true);
@@ -816,11 +816,11 @@ describe('les gestes : « Créer ces N routines »', () => {
   });
 
   test('« Mon programme » existe déjà : « Mon programme (2) » ; un nom déjà pris : « (2) »', async () => {
-    const b = bac({ routines: [{ id: 'x', nom: 'Haut A', dossier: 'Mon programme', rang: 4, exercices: [] }] });
+    const b = bac({ routines: [{ id: 'x', nom: 'Haut A, surtout pectoraux', dossier: 'Mon programme', rang: 4, exercices: [] }] });
     await b.appel('ouvrirApercuProgramme()');
-    expect(b.vue().routines[0].nom).toBe('Haut A (2)');           // l'aperçu dit le nom qui sera ÉCRIT
+    expect(b.vue().routines[0].nom).toBe('Haut A, surtout pectoraux (2)');           // l'aperçu dit le nom qui sera ÉCRIT
     await b.vue().surCreer();
-    expect(creees(b)[0]).toEqual(['Haut A (2)', 'Mon programme (2)', 5]);
+    expect(creees(b)[0]).toEqual(['Haut A, surtout pectoraux (2)', 'Mon programme (2)', 5]);
     expect(b.journal.profil[0].programme_construit_dossier).toBe('Mon programme (2)');
   });
 
@@ -838,10 +838,10 @@ describe('les gestes : « Créer ces N routines »', () => {
     const b = bac({ panne: (deja) => coupe && deja === 2 });
     await b.appel('ouvrirApercuProgramme()');
     await b.vue().surCreer();
-    expect(creees(b).map((c) => c[0])).toEqual(['Haut A', 'Bas A']);
+    expect(creees(b).map((c) => c[0])).toEqual(['Haut A, surtout pectoraux', 'Bas A, surtout quadriceps']);
     const v = b.vue();
     expect(v.erreur).toBe(Routines.MESSAGES.reseau);
-    expect(v.routines.map((r) => r.nom)).toEqual(['Haut B', 'Bas B']);
+    expect(v.routines.map((r) => r.nom)).toEqual(['Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios']);
     expect(v.titre).toBe('Ton programme de départ : 4 séances par semaine.');               // le programme reste de 4 séances
     expect(v.libelleCreer).toBe('Créer ces 2 routines');
     expect(b.journal.ferme).toBe(0);
@@ -852,8 +852,8 @@ describe('les gestes : « Créer ces N routines »', () => {
     expect(b.journal.rendreSaisie).toBe(1);                        // la bibliothèque derrière montre déjà ce qui est créé
     coupe = false;
     await b.vue().surCreer();
-    expect(creees(b).map((c) => [c[0], c[1]])).toEqual([['Haut A', 'Mon programme'], ['Bas A', 'Mon programme'],
-      ['Haut B', 'Mon programme'], ['Bas B', 'Mon programme']]);
+    expect(creees(b).map((c) => [c[0], c[1]])).toEqual([['Haut A, surtout pectoraux', 'Mon programme'], ['Bas A, surtout quadriceps', 'Mon programme'],
+      ['Haut B, surtout épaules', 'Mon programme'], ['Bas B, surtout fessiers et ischios', 'Mon programme']]);
     expect(b.journal.profil.length).toBe(1);                       // pas réécrit à la reprise : la date reste celle de la création
     expect(b.ctx.profil.programme_construit_le).toBe(dateDuProfil);
     expect(b.journal.ferme).toBe(1);
@@ -920,7 +920,7 @@ describe('revue adverse — la fenêtre du rechargement final', () => {
 });
 
 describe('revue adverse — la réponse du serveur se perd', () => {
-  const QUATRE = [['Haut A', 'Mon programme', 0], ['Bas A', 'Mon programme', 1], ['Haut B', 'Mon programme', 2], ['Bas B', 'Mon programme', 3]];
+  const QUATRE = [['Haut A, surtout pectoraux', 'Mon programme', 0], ['Bas A, surtout quadriceps', 'Mon programme', 1], ['Haut B, surtout épaules', 'Mon programme', 2], ['Bas B, surtout fessiers et ischios', 'Mon programme', 3]];
   const enBase = (b) => b.base.liste.map((r) => [r.nom, r.dossier, r.rang]);
   test('⚠️ DISCRIMINANT — la routine est arrivée : la bibliothèque relue le dit, la création continue sans la refaire', async () => {
     const b = bac({ reponsePerdue: (n) => n === 0 });
@@ -945,7 +945,7 @@ describe('revue adverse — la réponse du serveur se perd', () => {
 describe('revue adverse — le dossier et le profil', () => {
   test('⚠️ DISCRIMINANT — hors ligne dès l’ouverture : rien n’est écrit, le dossier n’est pas figé sur une bibliothèque vide', async () => {
     let hs = true;
-    const existante = { id: 'x', nom: 'Haut A', dossier: 'Mon programme', rang: 0, exercices: [] };
+    const existante = { id: 'x', nom: 'Haut A, surtout pectoraux', dossier: 'Mon programme', rang: 0, exercices: [] };
     const b = bac({ nonLues: true, routines: [existante], chargementHS: () => hs });
     await b.appel('ouvrirApercuProgramme()');
     await b.vue().surCreer();
@@ -955,7 +955,7 @@ describe('revue adverse — le dossier et le profil', () => {
     hs = false;
     await b.vue().surCreer();
     expect(b.journal.routines.every((l) => l.dossier === 'Mon programme (2)')).toBe(true);   // l'existant est vu : un NOUVEAU dossier
-    expect(b.journal.routines.map((l) => l.nom)).toEqual(['Haut A (2)', 'Bas A', 'Haut B', 'Bas B']);
+    expect(b.journal.routines.map((l) => l.nom)).toEqual(['Haut A, surtout pectoraux (2)', 'Bas A, surtout quadriceps', 'Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios']);
     expect(b.ctx.profil.programme_construit_dossier).toBe('Mon programme (2)');
   });
 
@@ -1093,10 +1093,10 @@ describe('revue adverse — le motif suit l’exercice', () => {
   });
 
   test('le nom de la feuille d’un exercice est le nom ÉCRIT de la séance (« Haut A (2) » quand « Haut A » existe)', async () => {
-    const b = bac({ routines: [{ id: 'x', nom: 'Haut A', dossier: null, rang: 0, exercices: [] }] });
+    const b = bac({ routines: [{ id: 'x', nom: 'Haut A, surtout pectoraux', dossier: null, rang: 0, exercices: [] }] });
     await b.appel('ouvrirApercuProgramme()');
     b.vue().surExercice(0, 0);
-    expect(b.ctx.__choix.aide).toMatch(/^Haut A \(2\) · /);
+    expect(b.ctx.__choix.aide).toMatch(/^Haut A, surtout pectoraux \(2\) · /);
   });
 
   test('« Je n’en veux pas » sans remplaçant : une phrase sans genre (« sort de ton programme »)', async () => {

@@ -569,7 +569,10 @@
         rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l) {
           var c = E.classesDe(l.exercise_slug, cat);
           if (reglable(l) && c[R.a] && !c[R.b] && Number(l.series) < serieMax) faibles.push({ r: r, l: l, de: 1 });
-          if (libre(l) && c[R.b] && !c[R.a]) {
+          // Une reprise du socle (`zone`) peut rendre une série, jamais sa place, et seulement quand aucune autre ligne ne suffit.
+          if (l.zone && l.role !== 'P' && !l.reculs && !l.entretien && !l.duree_s && !l.prioritaire && liste(ctx.exemptes).indexOf(l.exercise_slug) < 0 && c[R.b] && !c[R.a] && Number(l.series) > SERIES_MIN) {
+            forts.push({ r: r, l: l, de: -1, reprise: true });
+          } else if (libre(l) && c[R.b] && !c[R.a]) {
             if (Number(l.series) > SERIES_MIN) forts.push({ r: r, l: l, de: -1 });
             else if (rt.exercices.length > 3) forts.push({ r: r, l: l, de: -Number(l.series) });
           }
@@ -583,7 +586,7 @@
             (ctx.budgetS === null || !f || ctx.dureeDe(rts[f.r]) <= Math.max(ctx.budgetS, durees[f.r]) + 1e-9);
           gestes.forEach(function (x2) { x2.l.series = Number(x2.l.series) - x2.de; });
           if (!tient) return;
-          var cout = [f && !g ? 0 : f && f.r === g.r ? 1 : f ? 2 : 3, g && g.de < -1 ? 1 : 0, reste];
+          var cout = [g && g.reprise ? 1 : 0, f && !g ? 0 : f && f.r === g.r ? 1 : f ? 2 : 3, g && g.de < -1 ? 1 : 0, reste];
           var mieux = !meilleur || cout.some(function (n, i) { return n < meilleur.cout[i] - 1e-9 && cout.slice(0, i).every(function (m2, j) { return Math.abs(m2 - meilleur.cout[j]) < 1e-9; }); });
           if (mieux) meilleur = { cout: cout, gestes: gestes };
         }); });

@@ -168,7 +168,7 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
   describe('la barre fixe : l’exercice présent décide, jamais l’étiquette du matériel (R3)', () => {
     const SANS_RELEVE = 'releve_de_genoux_suspendu';
     const avec = (materiel, extra) => {
-      const e = Object.assign(clone(cas('neuf_4j_les_deux').entree), { faits: {}, priorites: [], ecartes: [SANS_RELEVE] }, extra || {}, { materiel });
+      const e = Object.assign(clone(cas('neuf_4j_les_deux').entree), { faits: { tractions: 5 }, priorites: [], ecartes: [SANS_RELEVE] }, extra || {}, { materiel });
       return { e, rts: Generateur.generer(cat(), e) };
     };
     const fixes = (rts) => [].concat.apply([], rts.map((rt) => rt.exercices.filter((x) => x.barre_fixe).map((x) => x.exercise_slug)));
@@ -201,7 +201,7 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
     });
 
     test('poids du corps (rowing inversé + tractions) : « demandent », au pluriel — comme avant', () => {
-      const { e, rts } = avec('poids_du_corps');
+      const { e, rts } = avec('poids_du_corps', { faits: {} });
       expect(fixes(rts).sort()).toEqual(['rowing_inverse', 'tractions']);
       expect(Generateur.phrasesDeLApercu(rts, e, nom).barreFixe).toBe(
         nom('rowing_inverse') + ' et ' + nom('tractions') + ' demandent une barre fixe. Sans barre : touche-le, puis Remplacer.');
@@ -537,13 +537,14 @@ describe('les gestes : le niveau, les 2 jours et la priorité « Tronc » (60-6)
     expect(debutant).not.toContain(nom('tractions'));
     expect(debutant).not.toContain(nom('releve_de_genoux_suspendu'));
     const assidu = noms(await ouvrir({ seances_par_semaine: 3, objectif: 'forme', anciennete: '1_a_3_ans' }));
-    expect(assidu).toContain(nom('tractions'));
+    // 23/12 : les tractions ne viennent que si l'historique en montre ; le relevé, lui, revient avec l'ancienneté.
+    expect(assidu).not.toContain(nom('tractions'));
     expect(assidu).toContain(nom('releve_de_genoux_suspendu'));
   });
 
   test('l’ancienneté non répondue n’est pas « débutant »', async () => {
     const nulle = noms(await ouvrir({ seances_par_semaine: 3, objectif: 'forme', anciennete: null }));
-    expect(nulle).toContain(nom('tractions'));
+    expect(nulle).toContain(nom('releve_de_genoux_suspendu'));
   });
 
   test('un débutant qui a déjà fait les tractions les garde', async () => {

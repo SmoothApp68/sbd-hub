@@ -49,7 +49,7 @@
   // construction), sont TOUTES à 0 rep, et il y en a au moins une. Une rep vide n'est pas un zéro (152 : les reps vides sont ignorées) ;
   // une seule rep lisible différente de 0 suffit à ne pas l'être. Rend `{ n, charge }` — `n` : le nombre de séries lues, `charge` : la
   // plus légère charge tentée (`null` si une charge manque) — ou `null`. Lue par le moteur (`contratDe`, le drapeau `zero`) et par
-  // `faits.premierEssaiRate` ; aucune autre copie.
+  // `faits.essaiAZero` ; aucune autre copie.
   // R2a (20/11/2026, MOTEUR §9.42 bis) — la charge `Ch` IGNORE les reculs (« la plus légère charge tentée » d'une séance à zéro est celle de la grosse série, pas d'un recul
   // plus léger : le coach ne baisse pas sur la charge d'un recul), sauf si la séance n'a que des reculs. La DÉTECTION du zéro ne change pas : toutes les séries lues,
   // reculs compris, sont à 0 rep (un recul réussi après une grosse série à 0 : la séance n'est pas « toute à zéro »).
@@ -540,6 +540,45 @@
     var i = NOMBRES_EN_LETTRES.indexOf(t);
     if (i > 0) return i;
     return /^\d+$/.test(t) ? Number(t) : null;
+  }
+  // 23/12/2026 — Une phrase TAPÉE par la personne, ses nombres en lettres réécrits en chiffres, composés compris (« quatre-vingt-quinze » → 95,
+  // « cent cinq » → 105, « vingt et un » → 21). « un » et « une » seuls restent des mots (l'article). `texte` : sans accents ni majuscules.
+  var DE_ONZE_A_SEIZE = ['onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
+  var DIZAINES = { vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, octante: 80, nonante: 90 };
+  function nombresEnChiffres(texte) {
+    var jetons = String(texte || '').replace(/([a-z])-(?=[a-z])/g, '$1 - ').split(/( +)/).filter(function (j) { return j !== ''; });
+    var mots = [];   // les mots, leur place dans `jetons` ; un tiret de liaison compte comme une espace
+    jetons.forEach(function (j, i) { if (/\S/.test(j) && j !== '-') mots.push({ m: j.replace(/^(?:quatrevingts?|quatre-vingts?)$/, 'quatrevingt'), i: i }); });
+    var unite = function (k) { var x = mots[k] && mots[k].m; return x === 'une' ? 1 : Math.max(0, NOMBRES_EN_LETTRES.indexOf(x || ' ')); };
+    // De 1 à 19, puis de 1 à 99 : `{ v, n }`, la valeur et le nombre de mots lus.
+    var petit = function (k) {
+      var u = unite(k), h = DE_ONZE_A_SEIZE.indexOf(mots[k] && mots[k].m);
+      if (h >= 0) return { v: 11 + h, n: 1 };
+      if (u === 10 && unite(k + 1) >= 7 && unite(k + 1) <= 9) return { v: 10 + unite(k + 1), n: 2 };
+      return u ? { v: u, n: 1 } : null;
+    };
+    var souscent = function (k) {
+      var m = mots[k] && mots[k].m, d = null, n = 1;
+      if (m === 'quatrevingt') d = 80;
+      else if (m === 'quatre' && mots[k + 1] && /^vingts?$/.test(mots[k + 1].m)) { d = 80; n = 2; }
+      else if (Object.prototype.hasOwnProperty.call(DIZAINES, m || '')) d = DIZAINES[m];
+      if (d === null) return petit(k);
+      var et = mots[k + n] && mots[k + n].m === 'et', p = petit(k + n + (et ? 1 : 0));
+      // « vingt et un », « soixante et onze » ; « vingt et trois » sont deux nombres.
+      if (!p || (et && p.v !== 1 && p.v !== 11) || (p.v >= 10 && d !== 60 && d !== 80)) return { v: d, n: n };
+      return { v: d + p.v, n: n + (et ? 1 : 0) + p.n };
+    };
+    var estCent = function (k) { return !!mots[k] && /^cents?$/.test(mots[k].m); };
+    for (var k = 0; k < mots.length;) {
+      var a = estCent(k) ? { v: 1, n: 0 } : souscent(k), lu = null;
+      if (a && estCent(k + a.n)) { var b = souscent(k + a.n + 1); lu = { v: a.v * 100 + (b ? b.v : 0), n: a.n + 1 + (b ? b.n : 0) }; }
+      else if (a && !(a.n === 1 && a.v === 1)) lu = a;
+      if (!lu) { k++; continue; }
+      for (var j = mots[k].i; j <= mots[k + lu.n - 1].i; j++) jetons[j] = '';
+      jetons[mots[k].i] = String(lu.v);
+      k += lu.n;
+    }
+    return jetons.join('').replace(/ - /g, '-').replace(/([a-z\d]) - /g, '$1 ');
   }
   // Les mots d'un nombre (« une|deux|… »), pour une expression régulière qui relit une phrase écrite par `enLettres`.
   function motsDeNombresPourRegex() { return ['une'].concat(NOMBRES_EN_LETTRES.slice(1)).join('|'); }
@@ -1882,6 +1921,32 @@
     var e = index && index[slug];
     if (!c || !e || e.equipement !== c.equipement) return null;
     return { texte: c.texte, source: c.source };
+  }
+  // 23/12/2026 (décision d'Aurélien, carte « Je code repos, imprévu et temps restant ») — LA FICHE DE SÉCURITÉ d'un mouvement à la barre sur
+  // le corps, ou `null`. Même forme que `consigneDeGeste` : une table de DONNÉES lue par `mouvement` et `equipement` (jamais par slug), chaque
+  // entrée avec sa SOURCE dite en clair. Seulement ce que deux pages de coachs LUES disent mot pour mot (REP Fitness, Aimee Heckel, 2024 ; CrossFit,
+  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le développé couché (aucune
+  // source lue), le soulevé de terre ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  var SOURCE_DE_LA_SECURITE = 'Conseil de coachs (REP Fitness 2024, CrossFit 2026), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.';
+  var CONSIGNES_DE_SECURITE = {
+    squat: { equipement: 'barre', titre: 'Squat à la barre : avant ta première série',
+             lignes: ['Règle les sécurités juste sous ta position la plus basse.',
+                      'Entraîne-toi à lâcher la barre avec une charge légère, pendant l’échauffement.'],
+             source: SOURCE_DE_LA_SECURITE }
+  };
+  function consigneDeSecurite(index, slug) {
+    var m = mouvementDe(index, slug);
+    var c = m === null ? null : CONSIGNES_DE_SECURITE[m];
+    var e = index && index[slug];
+    if (!c || !e || e.equipement !== c.equipement) return null;
+    return { cle: m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), source: c.source };
+  }
+  // Les exercices du MÊME geste que `slug` : lui-même, ses frères (`freresDe`, la seule lecture de `mouvement`) et le même matériel. Lue par la fiche
+  // de sécurité (« jamais fait » = aucun d'eux dans l'historique).
+  function memeGesteQue(index, slug) {
+    var e = index && index[slug];
+    if (!e) return [];
+    return [slug].concat(freresDe(index, slug)).filter(function (s) { var x = index[s]; return x && x.equipement === e.equipement; });
   }
   function freresDe(index, slug) {
     var e = index && index[slug];
@@ -4615,7 +4680,7 @@
     MOIS_LONGS: MOIS_LONGS,
     arrondi: arrondi,
     nombreFixe: nombreFixe,
-    enLettres: enLettres, depuisLettres: depuisLettres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
+    enLettres: enLettres, depuisLettres: depuisLettres, nombresEnChiffres: nombresEnChiffres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
     nombreTexte: nombreTexte,
     nombreSigne: nombreSigne,
     pastilleElastique: pastilleElastique,
@@ -4685,6 +4750,8 @@
     freresDe: freresDe,
     mouvementDe: mouvementDe,
     consigneDeGeste: consigneDeGeste,
+    consigneDeSecurite: consigneDeSecurite,
+    memeGesteQue: memeGesteQue,
     cousinsDe: cousinsDe,
     sensDuMouvement: sensDuMouvement,
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.

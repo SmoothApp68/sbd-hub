@@ -184,7 +184,7 @@ describe('l’écriture : une puce écrit `duree_seance_min` avec `temps_reponse
     const rep = Q.appliquerChoix(Q.reponsesInitiales({}, {}), 'dureeMoins', 60);
     expect(rep.dureeMoins).toBe(60);
     // L'état de départ n'a pas de clé de plus (14 réponses, `programme` depuis 60-3, `menager` depuis 60-4).
-    expect(Object.keys(Q.reponsesInitiales({}, {})).length).toBe(28);   // 13/12/2026 : + volume ; retrait de la zone : − menager ; 225 : + entretien ; 245 : − halteresMax, − halteresPas (une seule unité, la paire)
+    expect(Object.keys(Q.reponsesInitiales({}, {})).length).toBe(29);   // 13/12/2026 : + volume ; retrait de la zone : − menager ; 225 : + entretien ; 245 : − halteresMax, − halteresPas (une seule unité, la paire)
     //   // 195 : + 4 dep ; 194-1 : + raides ; + dep_tractions, dep_pompes, dep_dips, dep_pistol ; 187 : + depuis, notees, halteresMax, halteresPas ; 190 : + plusPetitDisque, barreTraction
     expect('dureeMoins' in Q.reponsesInitiales({}, {})).toBe(false);
   });

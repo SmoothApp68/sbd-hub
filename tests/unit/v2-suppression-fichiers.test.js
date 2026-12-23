@@ -1,0 +1,92 @@
+/** @jest-environment node */
+// 23/12/2026 — LES FICHIERS DU STOCKAGE PARTENT AVEC CE QU'ILS ILLUSTRENT. Les lignes `seance_photos` partent en cascade ; le fichier,
+// lui, ne part que si l'app le retire. Un échec arrête tout (rien ne reste orphelin en silence) et la personne peut recommencer.
+const fs = require('fs');
+const path = require('path');
+global.self = global;
+const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8');
+
+// Faux client : un stockage `{ dossier: [{ name, id }] }`, un journal des appels dans l'ordre, et des pannes à la demande.
+function monde(opts) {
+  opts = opts || {};
+  const journal = [];
+  const arbre = opts.arbre || {};
+  const retires = [];
+  const stockage = {
+    from: (bucket) => ({
+      list: async (dossier) => { journal.push('list ' + bucket + ' ' + dossier); return { data: arbre[dossier] || [], error: null }; },
+      remove: async (chemins) => {
+        journal.push('remove ' + chemins.join(','));
+        if (opts.panneRetrait) return { data: null, error: { message: 'reseau' } };
+        retires.push.apply(retires, chemins); return { data: chemins.map((n) => ({ name: n })), error: null };
+      }
+    })
+  };
+  const lignes = opts.lignes || [];
+  const client = {
+    storage: stockage,
+    rpc: async (nom) => { journal.push('rpc ' + nom); return { data: null, error: null }; },
+    from: (table) => ({
+      select: () => ({ eq: async () => { journal.push('select ' + table); return { data: lignes, error: null }; } }),
+      delete: () => ({ eq: async () => { journal.push('delete ' + table); return { error: null }; } })
+    })
+  };
+  global.THClient = { obtenir: () => client };
+  let D;
+  jest.isolateModules(() => { D = require('../../v2/js/donnees.js'); });
+  return { D, journal, retires };
+}
+afterEach(() => { delete global.THClient; });
+
+describe('supprimer le compte', () => {
+  const arbre = {
+    moi: [{ name: 'seanceA', id: null }, { name: 'seanceB', id: null }],
+    'moi/seanceA': [{ name: '0.webp', id: 'x1' }],
+    'moi/seanceB': [{ name: '0.webp', id: 'x2' }, { name: '1.webp', id: 'x3' }]
+  };
+  test('les fichiers partent AVANT la fonction de la base, tous (même sans ligne en base)', async () => {
+    const w = monde({ arbre });
+    await w.D.supprimerCompte('moi');
+    expect(w.retires.sort()).toEqual(['moi/seanceA/0.webp', 'moi/seanceB/0.webp', 'moi/seanceB/1.webp']);
+    const iRetrait = w.journal.findIndex((j) => j.indexOf('remove') === 0), iRpc = w.journal.indexOf('rpc delete_user_complete_data');
+    expect(iRetrait).toBeGreaterThan(-1);
+    expect(iRetrait).toBeLessThan(iRpc);
+  });
+  test('si le retrait échoue, le compte n’est PAS supprimé et l’erreur remonte', async () => {
+    const w = monde({ arbre, panneRetrait: true });
+    await expect(w.D.supprimerCompte('moi')).rejects.toMatchObject({ message: 'reseau' });
+    expect(w.journal).not.toContain('rpc delete_user_complete_data');
+  });
+  test('sans aucun fichier, la suppression suit son cours', async () => {
+    const w = monde({});
+    await w.D.supprimerCompte('moi');
+    expect(w.journal).toContain('rpc delete_user_complete_data');
+  });
+});
+
+describe('supprimer une séance et ses photos', () => {
+  test('les fichiers de la séance partent avant la séance ; un échec laisse la séance (la file réessaie)', async () => {
+    const w = monde({ lignes: [{ chemin: 'moi/s/0.webp' }] });
+    await w.D.supprimerSeance('s');
+    expect(w.retires).toEqual(['moi/s/0.webp']);
+    expect(w.journal.findIndex((j) => j.indexOf('remove') === 0)).toBeLessThan(w.journal.indexOf('delete sessions'));
+    const p = monde({ lignes: [{ chemin: 'moi/s/0.webp' }], panneRetrait: true });
+    await expect(p.D.supprimerSeance('s')).rejects.toMatchObject({ message: 'reseau' });
+    expect(p.journal).not.toContain('delete sessions');
+  });
+});
+
+describe('supprimer sa photo', () => {
+  test('le fichier d’abord, la ligne ensuite ; un échec du fichier garde la ligne', async () => {
+    const w = monde({});
+    await w.D.retirerPhotoSeance('moi/s/0.webp');
+    expect(w.journal).toEqual(['remove moi/s/0.webp', 'delete seance_photos']);
+    const p = monde({ panneRetrait: true });
+    await expect(p.D.retirerPhotoSeance('moi/s/0.webp')).rejects.toMatchObject({ message: 'reseau' });
+    expect(p.journal).toEqual(['remove moi/s/0.webp']);
+  });
+  test('l’écran : « Supprimer » seulement sur SES photos, avec un second toucher', () => {
+    expect(lire('app.js')).toMatch(/surSupprimer: l\.mienne \? function/);
+    expect(lire('rendu.js')).toMatch(/Toucher encore pour supprimer/);
+  });
+});

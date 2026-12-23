@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.trainbase",
+      "sha256_cert_fingerprints": [
+        "D5:B4:61:AA:2B:0C:C8:09:93:EC:9D:06:F9:23:EE:50:E1:19:6E:E6:D6:D6:AD:50:B0:DA:E5:28:FA:ED:8D:BA",
+        "B7:45:E5:61:A4:53:EF:7B:A2:D2:64:A1:50:17:B3:B1:03:E5:68:AE:25:F4:3F:DB:92:59:E5:4C:E0:E7:4D:BD",
+        "83:50:8E:69:87:A9:9A:55:10:40:62:02:9D:51:D5:37:C7:EC:13:98:DF:BB:62:1F:DE:D5:B3:B9:E2:C4:BF:96"
+      ]
+    }
+  }
+]

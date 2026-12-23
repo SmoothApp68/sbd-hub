@@ -30,6 +30,8 @@ function charger(reponses) {
   const appels = [];
   global.THClient = {
     obtenir: () => ({
+      // Un stockage vide : la suppression du compte y cherche d'abord les fichiers (retrait testé dans v2-suppression-fichiers).
+      storage: { from: () => ({ list: () => Promise.resolve({ data: [], error: null }), remove: () => Promise.resolve({ data: [], error: null }) }) },
       rpc: (nom, args) => {
         appels.push({ nom, args });
         const r = reponses.shift();

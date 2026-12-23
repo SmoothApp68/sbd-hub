@@ -15017,6 +15017,15 @@
       texte: 'Mesure de l’app (banc M11) : 79 à 81 montées tenues sur 100, quel que soit le réglage. Ce n’est pas une étude : dire qu’un réglage est meilleur serait un choix de l’app que rien ne soutient.' },
     'reco.decharge.niveau': { type: 'etude', auteur: 'Bell et coll.', annee: 2025, effectif: 'recommandations pratiques d’experts',
       texte: 'Bell et coll. 2025 (recommandations pratiques d’experts) : une décharge structurée est moins utile à un niveau faible à modéré.' },
+    // 23/12/2026 — « Des exercices en plus ? » : des conseils de coachs, jamais une règle scientifique ; les maximums de séries par profil sont des conventions de l'app.
+    'reco.isolations.abdos': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : un travail direct des abdominaux est facultatif, le squat et le soulevé les sollicitent déjà. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.isolations.avant_bras': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : les avant-bras travaillent déjà dans les tirages et la prise ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.isolations.trapezes': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : les trapèzes sont déjà chargés par les rowings, les tirages et le soulevé ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.isolations.arriere': { type: 'coachs', auteur: 'Renaissance Periodization, Barbell Medicine',
+      texte: 'Renaissance Periodization et Barbell Medicine : l’arrière de l’épaule est souvent le plus en retard quand on fait beaucoup de développés. Le plafond de séries par profil est une convention de l’app.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.

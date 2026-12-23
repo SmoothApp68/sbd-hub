@@ -499,7 +499,7 @@ describe('servirCoquille — le réseau est la porte de sortie', () => {
     const rendue = await SW.servirCoquille({ url: 'https://t.test/' });
 
     expect(rendue).not.toBe(sale);
-    expect(reseau.journal.length).toBe(1);
+    expect(reseau.journal[0]).toBe('https://t.test/');   // la page d'abord ; la coquille se refait derrière (23/12/2026)
   });
 
   test('coquille ABSENTE : le réseau est tenté', async () => {
@@ -510,7 +510,7 @@ describe('servirCoquille — le réseau est la porte de sortie', () => {
     const rendue = await SW.servirCoquille({ url: 'https://t.test/' });
 
     expect(rendue.status).toBe(200);
-    expect(reseau.journal.length).toBe(1);
+    expect(reseau.journal[0]).toBe('https://t.test/');
   });
 
   test('rien en cache ET réseau muet : une ERREUR EXPLICITE, jamais une attente sans issue', async () => {
@@ -566,7 +566,7 @@ describe('servirRessource — servir vite, revalider derrière', () => {
     expect(relue.redirected).toBe(false);    // et désempoisonnée
   });
 
-  test('entrée empoisonnée : le réseau est refait, et la copie gardée est propre', async () => {
+  test('entrée de la coquille empoisonnée : le réseau répond, et la coquille se refait par l’installation (jamais par la bande)', async () => {
     const sale = redirigee('vieux', { status: 200 });
     const cache = cacheDePapier({ 'https://t.test/styles.css': sale });
     installerBanc(cache, reseauDePapier());
@@ -574,8 +574,9 @@ describe('servirRessource — servir vite, revalider derrière', () => {
     const rendue = await SW.servirRessource({ url: 'https://t.test/styles.css' });
     expect(rendue).not.toBe(sale);
 
-    await souffler();
-    expect(cache.magasin.get('https://t.test/styles.css').redirected).toBe(false);
+    await SW.refaireLaCoquille();
+    expect(cache.magasin.get('https://t.test/styles.css')).toBe(sale);   // la réponse servie n'est pas rangée telle quelle
+    expect(cache.magasin.get('./styles.css').redirected).toBe(false);
   });
 });
 

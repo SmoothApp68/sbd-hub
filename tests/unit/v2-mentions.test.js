@@ -69,7 +69,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
 });
 
 describe('212 — inscription', () => {
-  const OK = { pseudo: 'jordan_c', email: 'j@x.fr', mdp: 'motdepasse123', pseudoPris: false, age18: true };
+  const OK = { pseudo: 'joseph_r', email: 'j@x.fr', mdp: 'motdepasse123', pseudoPris: false, age18: true };
   test('la case bloque l’inscription', () => {
     expect(Profil.inscriptionPrete(OK)).toBe(true);
     expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: false }))).toBe(false);

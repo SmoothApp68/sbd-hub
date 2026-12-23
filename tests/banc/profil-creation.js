@@ -446,7 +446,7 @@ async function recupererParLeCode(page) {
 
 // ── 60-3b — l'inscription AVEC confirmation d'e-mail ────────────────────────
 // Le pseudo tapé n'est pas déjà normalisé : le contrôle de la ligne discrimine aussi la normalisation.
-const PSEUDO_TAPE = 'Mélodie Dupont', PSEUDO_NORMALISE = 'melodie_dupont';
+const PSEUDO_TAPE = 'Mélanie Dupont', PSEUDO_NORMALISE = 'melanie_dupont';
 
 // Page vierge → écran d'inscription → les trois champs → « Créer » : ce que fait la personne avant de
 // quitter son navigateur pour ouvrir le lien reçu par e-mail.
@@ -855,15 +855,15 @@ function ok(nom, cond, detail) {
       // Un pseudo se pose : la phrase s'en va.
       await cliquerLigne(page, 'Pseudo');
       await feuilleOuverte(page);
-      await page.fill('#feuille-contenu input', 'melodie_b');
+      await page.fill('#feuille-contenu input', 'melanie_b');
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
         .filter((b) => b.textContent === 'Valider')[0].click());
-      const pose = await attendreQue(page, () => bd.profils[B] && bd.profils[B].username === 'melodie_b', 12000);
+      const pose = await attendreQue(page, () => bd.profils[B] && bd.profils[B].username === 'melanie_b', 12000);
       await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
       const l3 = await lignePseudoDuProfil(page);
       ok('un autre pseudo se pose depuis le Profil : la ligne de B le porte', pose, JSON.stringify(bd.profils[B]));
       ok('DISCRIMINANT — la phrase disparaît une fois un pseudo posé, la ligne montre le pseudo',
-        !!l3 && l3.lib.indexOf('pris') < 0 && l3.val === 'melodie_b', JSON.stringify(l3));
+        !!l3 && l3.lib.indexOf('pris') < 0 && l3.val === 'melanie_b', JSON.stringify(l3));
       ok('aucune erreur de page', p1.erreurs.length === 0 && erreurs.length === 0, JSON.stringify([p1.erreurs, erreurs]));
       await ctx.close();
     }
@@ -889,17 +889,17 @@ function ok(nom, cond, detail) {
         !!l1 && /à renseigner/.test(l1.val) && l1.lib.indexOf('pris') < 0, JSON.stringify(l1));
       // Un pseudo libre passe, dans la même feuille (si elle est encore ouverte : sinon le refus ci-dessus a déjà échoué).
       if (f.ouverte) {
-        await page.fill('#feuille-contenu input', 'melodie_b');
+        await page.fill('#feuille-contenu input', 'melanie_b');
         await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
           .filter((b) => b.textContent === 'Valider')[0].click());
       } else {
-        await taperPseudo(page, 'melodie_b');
+        await taperPseudo(page, 'melanie_b');
       }
-      const pose = await attendreQue(page, () => bd.profils[B].username === 'melodie_b', 12000);
+      const pose = await attendreQue(page, () => bd.profils[B].username === 'melanie_b', 12000);
       await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
       const f2 = await feuilleSaisie(page), l2 = await lignePseudoDuProfil(page);
       ok('un pseudo LIBRE se pose depuis la même feuille : la ligne de B le porte', pose, JSON.stringify(bd.profils[B]));
-      ok('la feuille est fermée et la ligne « Pseudo » montre le pseudo', !f2.ouverte && !!l2 && l2.val === 'melodie_b', JSON.stringify([f2, l2]));
+      ok('la feuille est fermée et la ligne « Pseudo » montre le pseudo', !f2.ouverte && !!l2 && l2.val === 'melanie_b', JSON.stringify([f2, l2]));
       ok('la ligne du tiers n’a pas bougé', bd.profils[C].username === 'Deja_Pris');
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();
@@ -978,11 +978,11 @@ function ok(nom, cond, detail) {
       ok('la ligne « Pseudo » dit la phrase, « à renseigner »', !!l && l.lib.indexOf(PHRASE_PRIS) >= 0 && /à renseigner/.test(l.val), JSON.stringify(l));
       // Le choix d'un pseudo libre, ensuite, rétablit tout.
       bd.rpcToujoursLibre = false;
-      await taperPseudo(page, 'melodie_b');
-      const pose = await attendreQue(page, () => bd.profils[B].username === 'melodie_b', 12000);
+      await taperPseudo(page, 'melanie_b');
+      const pose = await attendreQue(page, () => bd.profils[B].username === 'melanie_b', 12000);
       await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
       const l2 = await lignePseudoDuProfil(page);
-      ok('un pseudo libre se pose ensuite : la phrase s’en va', pose && !!l2 && l2.val === 'melodie_b' && l2.lib.indexOf('pris') < 0, JSON.stringify(l2));
+      ok('un pseudo libre se pose ensuite : la phrase s’en va', pose && !!l2 && l2.val === 'melanie_b' && l2.lib.indexOf('pris') < 0, JSON.stringify(l2));
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();
     }
@@ -1033,22 +1033,22 @@ function ok(nom, cond, detail) {
       await choisirObjectif(page, 'force');
       await feuilleFermee(page);                            // 135 — l'état, plus 700 ms
       await calme(page, bd);
-      await taperPseudo(page, 'melodie_b');
+      await taperPseudo(page, 'melanie_b');
       await feuilleFermee(page);                            // 135 — l'état, plus 1,2 s
       await calme(page, bd);
       const l1 = await lignePseudoDuProfil(page);
-      ok('hors ligne : la feuille se ferme et la ligne montre le pseudo, posé en local', !(await feuilleSaisie(page)).ouverte && !!l1 && l1.val === 'melodie_b', JSON.stringify(l1));
+      ok('hors ligne : la feuille se ferme et la ligne montre le pseudo, posé en local', !(await feuilleSaisie(page)).ouverte && !!l1 && l1.val === 'melanie_b', JSON.stringify(l1));
       ok('rien n’est arrivé en base tant que le réseau manque', bd.profils[B].username === null && !bd.profils[B].objectif, JSON.stringify(bd.profils[B]));
       bd.reseauCoupe = false;
       const avant = bd.requetes.length;
       await page.evaluate(() => window.dispatchEvent(new Event('online')));
-      const resolu = await attendreQue(page, () => bd.profils[B].username === 'melodie_b', 12000);
+      const resolu = await attendreQue(page, () => bd.profils[B].username === 'melanie_b', 12000);
       await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
       const envois = bd.requetes.slice(avant);
       ok('au retour du réseau, le pseudo ET la réponse arrivent, en UN envoi', resolu && bd.profils[B].objectif === 'force' &&
         JSON.stringify(envois.map((q) => [q.statut, q.aPseudo])) === '[[201,true]]', JSON.stringify([bd.profils[B], envois]));
       const l2 = await lignePseudoDuProfil(page);
-      ok('la ligne montre le pseudo, sans phrase', !!l2 && l2.val === 'melodie_b' && l2.lib.indexOf('pris') < 0, JSON.stringify(l2));
+      ok('la ligne montre le pseudo, sans phrase', !!l2 && l2.val === 'melanie_b' && l2.lib.indexOf('pris') < 0, JSON.stringify(l2));
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();
     }
@@ -1548,7 +1548,7 @@ function ok(nom, cond, detail) {
       bd.rpcPend = true;
       await cliquerLigne(page, 'Pseudo');
       await feuilleOuverte(page);
-      await page.fill('#feuille-contenu input', 'melodie_b');
+      await page.fill('#feuille-contenu input', 'melanie_b');
       const t0 = Date.now();
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button'))
         .filter((b) => b.textContent === 'Valider')[0].click());
@@ -1568,7 +1568,7 @@ function ok(nom, cond, detail) {
       const delai = Date.now() - t0;
       ok('DISCRIMINANT — au bout du délai (≈ 4 s) la feuille se ferme : « on ne sait pas » ne retient personne',
         ferme && delai >= 3500 && delai < 8000, 'fermée après ' + delai + ' ms');
-      const pose = await attendreQue(page, () => bd.profils[B].username === 'melodie_b', 12000);
+      const pose = await attendreQue(page, () => bd.profils[B].username === 'melanie_b', 12000);
       ok('et l’envoi part : le pseudo arrive en base (UN envoi, accepté)', pose && JSON.stringify(bd.requetes.map((q) => [q.statut, q.aPseudo])) === '[[201,true]]', JSON.stringify([bd.profils[B], bd.requetes]));
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();

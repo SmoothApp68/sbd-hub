@@ -37,11 +37,16 @@ describe('moteur — l\'échec lit le repos et le cran', () => {
     expect(M.reactionAuRate(ctx({ reposReel: null })).charge.action).toBe('baisse');
     expect(M.reactionAuRate(ctx({ reposReel: 90, superset: true })).charge.action).toBe('baisse');
   });
-  test('sous la zone (2 reps pour 3 à 5) : retour dans la zone, comme avant — le seul cran ne suffirait pas', () => {
+  test('sous la zone de peu (2 pour 3 à 5) : la charge reste la bonne (I321), on finit au bas de la zone avec la réserve', () => {
     const d = M.reactionAuRate(ctx({ reps: 2, reposReel: 500 }));
     expect(d.charge.action).toBe('baisse');
-    expect(d.charge.kg).toBeLessThan(120);
-    expect(d.charge.kg % 2.5).toBe(0);
+    expect([d.charge.kg, d.pourFinir]).toEqual([122.5, true]);
+  });
+  test('sous la zone de loin (1 rep pour 3 à 5, deux manquent) : la charge est manquée, on repart d\'où la fois d\'après repartira, au bas de la zone', () => {
+    const d = M.reactionAuRate(ctx({ reps: 1, reposReel: 500 }));
+    expect(d.pourFinir).toBeUndefined();
+    expect(d.charge.kg).toBeLessThan(125);
+    expect(d.fourchette).toEqual([3, 5]);
   });
   test('un cran de machine reste un cran de machine (5 kg) : 100 × 9 à 0 en réserve, visé 10', () => {
     const d = M.reactionAuRate(ctx({ materiel: 'machine', barre: false, pas: 5, charge: 100, reps: 9, vise: 10, bas: 8, haut: 12, objectif: 'muscle', role: 'travail' }));

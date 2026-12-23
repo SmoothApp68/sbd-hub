@@ -23,11 +23,11 @@ const feuille = (vue) => {
 };
 
 describe('137 — E12 : la feuille de fin d’une séance sans série validée', () => {
-  test('vide, rien tapé : la phrase, [Abandonner] en principal, [Continuer la séance] ; ni titre, ni salle, ni note, ni routine', () => {
+  test('vide, rien tapé : la phrase, [Continuer la séance] en principal, [Abandonner] en retrait (M04) ; ni titre, ni salle, ni note, ni routine', () => {
     const f = feuille({ vide: true, remplies: 0, ecarts: [{ type: 'x' }], routine: 'R',
       manque: { phrase: 'Il manque le D+.', serie: 's', valeur: '', unite: 'm', champ: 'denivele_m', surSaisie: () => {} } });
     expect(f.phrases).toEqual(['Aucune série validée : rien à enregistrer.']);
-    expect(f.boutons.map((b) => b[0])).toEqual(['Abandonner', 'Continuer la séance']);
+    expect(f.boutons.map((b) => b[0])).toEqual(['Continuer la séance', 'Abandonner']);
     expect(f.boutons[0][1]).toMatch(/principal/);
     expect(f.boutons[0][1]).not.toMatch(/danger/);
     expect(f.cible.querySelector('.champs-fin, .question-routine, .manque-fin, input, textarea')).toBeNull();

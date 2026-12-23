@@ -334,7 +334,7 @@ que rien ne le montre) ; remplacer une séance du même jour et du même titre (
 > Maquette validée le 05/11 : `maquette-poids-tendance-v1` (écrans A, B, C). Conception et tours de table :
 > `CONCEPTION-L5-POIDS-2026-11-05`, `TOURS-246-2026-11-05`.
 
-- **Un seul « poids à une date »** : `Poids.poidsALaDate(lignes, jour, { jours })` — la DERNIÈRE pesée dont le jour civil
+- **Un seul « poids à une date »** (le tonnage d'une séance a le sien, sans limite d'âge : `deltas/2026-12-23-pesee-la-plus-proche.md`) : `Poids.poidsALaDate(lignes, jour, { jours })` — la DERNIÈRE pesée dont le jour civil
   est ≤ `jour`, d'au plus `jours` jours (14 par défaut), jamais interpolée, jamais une pesée postérieure. Le rapport au
   poids (14 j) et le score DOTS publié (**90 jours, sinon aucun score**) le lisent ; plus aucune lecture ad hoc de « la
   dernière pesée » pour un calcul. `Poids.resume` (l'affichage daté) est une autre chose.
@@ -811,7 +811,7 @@ Décision d'Aurélien (20/12, maquette variante J, `navigation/maquette-donnees-
 
 - **Social** : le titre et le libellé de l'onglet ne changent plus jamais (« Social », jeu allumé, éteint ou mode sobre) ; le toucher ouvre toujours `/jeu/fil` ; la loupe (`Trouver des amis`, `/jeu/amis`) remplace le « ＋ » ; sous-onglets **Fil | Guilde** (« Jeu » n'est plus un sous-onglet). Le point des demandes reçues (`data-demandes`) reste sur cet onglet.
 - **Profil › « Mes chiffres · privé »**, juste sous le bandeau, « Terminer mon questionnaire », la bêta, la vitrine, les trois chiffres et « À compléter », avant les groupes : cinq tuiles, **Statistiques** (→ `/progression`, le sommaire inchangé, désormais titré « Statistiques » et doté d'un « ← Retour » vers le Profil), **Records** (→ `/progression/records`, le mois du dernier record), **Mesures** (→ `/progression/poids`), **Exercices** (→ `/profil/exercices`), **Niveau** (→ `/jeu`, seulement si `jeuVisible()` : jeu allumé et hors mode sobre). L'accueil du jeu s'appelle « Niveau », avec « ← Retour » vers le Profil ; ses trois portes (Muscles, Succès, Déblocages) et leur « ← Retour » vers lui sont inchangés ; jeu éteint, aucune tuile et `/jeu…` redirige comme avant.
-- **Le retour des vues de statistiques revient d'où l'on vient** (`retourDesStats`, `app.js`) : le volume ouvert depuis la silhouette de S'entraîner y revient ; Records et Mesures ouverts depuis le Profil y reviennent ; ouverts depuis le sommaire (ou par une adresse directe), ils reviennent au sommaire.
+- **Le retour des vues de statistiques revient d'où l'on vient** (`remonterVers`, `app.js` ; [delta du 23/12](deltas/2026-12-23-le-retour-du-telephone.md)) : le volume ouvert depuis la silhouette de S'entraîner y revient ; Records et Mesures ouverts depuis le Profil y reviennent ; ouverts depuis le sommaire (ou par une adresse directe), ils reviennent au sommaire.
 - **S'entraîner** : titre « S'entraîner », « Parler au coach » dans l'en-tête (le même `ouvrirParler` ; fermer le chat y ramène) ; ordre : cartes conditionnelles (groupe, nouveau niveau), barre de semaine, résumé de la semaine (silhouette), la séance du jour (ou la séance en cours / restée ouverte), le coach d'accueil, « Décharger cette semaine », la liste des séances. **Programme** : titre « Programme », « Parler au coach » en bouton visible sous les cartes « À faire ». Aucune carte recomposée.
 - Hors de cette PR : les réglages derrière ⚙, le graphique Durée / Volume, « Voir comme les autres me voient », la guilde (tableau de notes), Découvrir, le fil social.
 

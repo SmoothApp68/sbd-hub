@@ -1041,13 +1041,18 @@
     //   `seance` : la séance terminée (le modèle de l'app).
     //   Les paris n'y sont plus (« Les paris en coulisse », 29/11/2026) : `parisDuCoach`, Profil › À propos de ton coach.
     // LE CONTEXTE DE LA CHARGE EFFECTIVE d'un jour (12/12/2026, `Modele.chargeEffective`) : la fiche d'un exercice (catalogue) et le poids du corps
-    // de CE jour (`Poids.poidsALaDate`, la dernière pesée d'au plus `PDC_JOURS` jours, jamais postérieure) — `null` sans pesée : la série au
-    // poids du corps n'est pas comptée et le récap le dit.
+    // de CETTE séance (`Poids.poidsDeLaSeance`, 23/12/2026 : sa pesée la plus proche, sans limite d'âge) — `null` sans pesée : la série au
+    // poids du corps n'est pas comptée et le récap le dit. `loin` : la date de la pesée quand elle est loin de la séance.
     function contexteDeCharge(c, debut) {
       var index = (c.catalogue && c.catalogue()) || {};
       var P = racine.THPoids, jour = debut ? Moteur.jourCivil(debut) : null;
-      var p = P && jour ? P.poidsALaDate(c.pesees || [], jour, { jours: Modele.PDC_JOURS }) : null;
-      return { fiche: function (slug) { return index[slug] || null; }, poids: p ? p.poids : null };
+      var p = P && jour ? P.poidsDeLaSeance(c.pesees || [], jour) : null;
+      return { fiche: function (slug) { return index[slug] || null; }, poids: p ? p.poids : null, loin: p ? p.loin : null };
+    }
+    // Le tonnage d'une séance et ce que l'écran en dit : ce qui n'est pas compté, et la pesée lue quand elle est loin de la séance.
+    function tonnageDeLaSeance(c, series, debut) {
+      var ctx = contexteDeCharge(c, debut), vol = Bilan.volumeDetail(series, ctx);
+      return { kg: vol.kg, nonComptees: vol.nonComptees, peseeLoin: vol.corps ? ctx.loin : null };
     }
     var MUSCLES_DU_RECAP = 5;
     // X08 (18/12/2026) — CE QUE LA PERSONNE A DÉJÀ MIS À LA PLACE DE `ancien` : pour chaque remplaçant, combien de fois (« Remplacer » et
@@ -1078,7 +1083,7 @@
       });
       // 119 (F9) — la tuile « exercices » : les exercices de musculation (une définition par usage, au registre).
       var exosFaits = Semaine.exercicesDeMusculation(faites, exercices);
-      var vol = Bilan.volumeDetail(faites, contexteDeCharge(c, seance.debut)), volume = vol.kg;
+      var vol = tonnageDeLaSeance(c, faites, seance.debut), volume = vol.kg;
       var muscles = Semaine.volumeParMuscle(faites, exercices);
       var reste = muscles.slice(MUSCLES_DU_RECAP);
       var debut = Date.parse(seance.debut), fin = Date.parse(seance.fin);
@@ -1098,6 +1103,7 @@
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
         non_comptees: vol.nonComptees,
+        pesee_loin: vol.peseeLoin,
         exercices: exosFaits.length,
         phraseVolume: Bilan.phraseComparaison(volume, seance.id),
         muscles: {
@@ -1137,7 +1143,7 @@
       if (!ligne) return null;
       var exercices = c.exercices || [];
       var debut = Date.parse(ligne.debut), fin = Date.parse(ligne.fin);
-      var vol = Bilan.volumeDetail(series || [], contexteDeCharge(c, ligne.debut)), volume = vol.kg;
+      var vol = tonnageDeLaSeance(c, series || [], ligne.debut), volume = vol.kg;
       var medaillees = {};
       var seanceLue = seancesAvecSeries(c).filter(function (x) { return x.id === ligne.id; })[0];
       (seanceLue ? recordsDeLaSeance(c, seanceLue) : []).forEach(function (m) { if (m.serieId) medaillees[m.serieId] = true; });
@@ -1149,6 +1155,7 @@
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
         non_comptees: vol.nonComptees,
+        pesee_loin: vol.peseeLoin,
         // Passe visuelle (11/12/2026, décision d'Aurélien) — l'effort des CHAUFFES se voit, à côté, en petit ; le chiffre en gros reste le travail
         // (celui du coach, comparable d'une semaine à l'autre). Lu ici seulement (type `echauffement`).
         chauffes: chauffesDe(series || []),
@@ -1918,6 +1925,44 @@
         parSeance.push(Modele.trierParRang(lignes));
       }
       return Moteur.reposReelHabituel(parSeance);
+    }
+
+    // 23/12/2026 (MOTEUR §9.18, delta « la vraie durée ») — LE TEMPS PAR SÉRIE des dernières séances : `Moteur.tempsParSerie` fait le calcul, ce fait range les
+    // écarts. Comptent : les séances terminées d'une routine qui existe encore, depuis `MESURE_PAR_SERIE.jours`, hors périodes allégées et hors « J'ai peu de
+    // temps » ; dans chacune, deux séries validées qui se suivent d'un exercice de la routine, ni en superset (validées en rafale), ni au temps. Le repos prévu
+    // est celui de la routine (`Moteur.structureDeRoutine`, la même que la durée). `o` : `{ routines, allegees, maintenant }`. Rend des secondes, ou `null`.
+    function tempsParSerie(c, o) {
+      var M = Moteur.MESURE_PAR_SERIE, repos = {}, fin = new Date(o.maintenant).getTime(), parSeance = [];
+      (o.routines || []).forEach(function (r) {
+        if (!r || !r.id) return;
+        repos[r.id] = {};
+        Moteur.structureDeRoutine(r.exercices, c.catalogue).forEach(function (e) {
+          if (e.groupe === null && !Moteur.enDuree(e)) repos[r.id][e.slug] = e.repos;
+        });
+      });
+      var datees = seancesDuPlusRecent(c.seances);
+      for (var i = 0; i < datees.length && parSeance.length < M.seances; i++) {
+        var s = datees[i], prevu = repos[s.routine_id];
+        if (fin - Date.parse(s.debut) > M.jours * 86400000) break;
+        if (!s.fin || !prevu || Moteur.dansPeriodes(o.allegees, Moteur.jourCivil(s.debut)) ||
+            (Array.isArray(s.gestes) && s.gestes.some(function (g) { return g && g.geste === 'raccourci'; }))) continue;
+        var ecarts = ecartsDeLaSeance(c.seriesDe(s.id) || [], prevu);
+        if (ecarts.length) parSeance.push(ecarts);
+      }
+      return Moteur.tempsParSerie(parSeance);
+    }
+    function ecartsDeLaSeance(series, prevu) {
+      var par = {}, sortie = [];
+      series.forEach(function (x) {
+        if (!x || !x.validee_a || !Modele.estTravail(x) || x.groupe_superset || prevu[x.exercise_slug] === undefined) return;
+        (par[x.exercise_slug] = par[x.exercise_slug] || []).push(Date.parse(x.validee_a));
+      });
+      Object.keys(par).forEach(function (slug) {
+        par[slug].sort(function (a, b) { return a - b; }).forEach(function (t, i, l) {
+          if (i) sortie.push({ ecart: Math.round((t - l[i - 1]) / 1000), repos: prevu[slug] });
+        });
+      });
+      return sortie;
     }
 
     // ── Les habitudes (66C, QUESTIONNAIRE-COACH-V2 §5 quater.2) ──
@@ -2823,16 +2868,27 @@
       return reps >= 20 && c >= 1 && c <= plafond ? c : null;
     }
 
+    // 23/12/2026 (REN1-1, REN1-5) — CE QUI N'EST PAS UNE VALEUR POSSIBLE : refusé sur place, dans sa case (`champ`), sans question ni bouton.
+    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas). Une charge
+    // négative n'existe que pour une aide (`charge: 'assistance'`, qui se tape en positif) ; `fiche` absente : on ne la juge pas.
+    function refusDeSaisie(champ, valeur, texte, fiche) {
+      if (champ !== 'reps' && champ !== 'charge_kg') return null;
+      var n = Modele.lireNombre(valeur), tape = String(texte === null || texte === undefined ? '' : texte).trim(), dit = null;
+      if (n === null) dit = tape !== '' && Modele.lireNombre(tape) === null ? '« ' + tape + ' » n\u2019est pas un nombre.' : null;
+      else if (champ === 'reps') dit = n < 0 ? 'Les reps ne peuvent pas être négatives.' : (Math.floor(n) !== n ? 'Les reps sont un nombre entier.' : null);
+      else if (n < 0 && fiche && fiche.charge !== 'assistance') dit = 'La charge ne peut pas être négative.';
+      if (dit === null) return null;
+      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : 'charge_negative'), champ: champ, refus: true, texte: dit, boutons: [] };
+    }
+
     function vraisemblanceDeLaSerie(saisie, contexte) {
       var s = saisie || {}, c = contexte || {};
       var reps = nombreOuNul(s.reps), charge = nombreOuNul(s.charge);
       var type = s.type || 'travail';
 
       // Des reps négatives ou décimales : refusées sur place, sans question, à tout moment.
-      if (reps !== null && (reps < 0 || Math.floor(reps) !== reps)) {
-        return { genre: 'reps_invalides', refus: true,
-                 texte: reps < 0 ? 'Les reps ne peuvent pas être négatives.' : 'Les reps sont un nombre entier.', boutons: [] };
-      }
+      var refusDesReps = refusDeSaisie('reps', reps, null, null);
+      if (refusDesReps) return refusDesReps;
 
       var historique = c.historique || [];
       var aSesHabitudes = seancesFaites(historique) >= SEUIL_SEANCES_VRAISEMBLANCE;
@@ -2944,7 +3000,7 @@
     //
     // L'entrée de `Moteur.baisseGenerale` : les séances (leur début), et, par exercice, sa fiche et ses séances du dernier an avec
     // leurs séries, les jours où sa zone a changé et ceux où un bloc a posé la sienne (les lignes de zone en vigueur, `o.zones`).
-    // `poidsLe(jour)` : le poids de corps de ce jour (`contexteDeCharge` : une pesée d'au plus 14 jours, `null` sinon), lu seulement pour les
+    // `poidsLe(jour)` : le poids de corps de ce jour (`Poids.poidsALaDate` : une pesée d'au plus 14 jours, `null` sinon), lu seulement pour les
     // séances de la fenêtre où le corps compte. Un fait : rien n'est jugé ici, la règle est au moteur.
     // `o` : `{ jour, nom(slug), zones: lignes de zones_exercice, periodesAllegees }`.
     var JOURS_DE_LA_FATIGUE = 366;
@@ -2956,7 +3012,10 @@
       if (!J) return sortie;
       var pesesLe = {};
       sortie.poidsLe = function (jour) {
-        if (!Object.prototype.hasOwnProperty.call(pesesLe, jour)) pesesLe[jour] = contexteDeCharge(c, jour).poids;
+        if (!Object.prototype.hasOwnProperty.call(pesesLe, jour)) {
+          var p = racine.THPoids ? racine.THPoids.poidsALaDate(c.pesees || [], jour) : null;
+          pesesLe[jour] = p ? p.poids : null;
+        }
         return pesesLe[jour];
       };
       var fiche = contexteDeCharge(c, null).fiche;
@@ -3272,7 +3331,7 @@
       nomsDesRecordsDeLaSeance: nomsDesRecordsDeLaSeance,
       nomsDesRecordsDuJournal: nomsDesRecordsDuJournal,
       donneesDuRecordAPartager: donneesDuRecordAPartager,
-      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie,
+      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie,
       questionDuRecord: questionDuRecord,
       GENRES_DE_QUESTION: GENRES_DE_QUESTION,
       CONFIRMATIONS_POUR_APPRENDRE: CONFIRMATIONS_POUR_APPRENDRE,
@@ -3296,6 +3355,7 @@
       faitsDesMarches: faitsDesMarches,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,
+      tempsParSerie: tempsParSerie,
       habitudes: habitudes,
       derniereSeance: derniereSeance,
       datesDeLaFenetre: datesDeLaFenetre,

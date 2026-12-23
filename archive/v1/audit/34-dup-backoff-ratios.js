@@ -237,11 +237,11 @@ async function withPage(browser, profile, fn) {
     ok('RATIO-03 OHP/Bench < 0.60 → alerte warning', r.found, 'titres=' + r.titles.join('|'));
   });
 
-  // ── LÉA : C_cycle volume vs WeightCut charge ────────────────────────────────
-  console.log('\n── LEA : C_cycle volume vs weightCut charge ──');
+  // ── LÉO : C_cycle volume vs WeightCut charge ────────────────────────────────
+  console.log('\n── LEO : C_cycle volume vs weightCut charge ──');
 
   // Helper Profil B : femme, lutéale (cycleCoeff=0.88)
-  function leaProfile(opts) {
+  function leoProfile(opts) {
     opts = opts || {};
     return makeProfile({
       gender: 'female', bw: 65,
@@ -253,8 +253,8 @@ async function withPage(browser, profile, fn) {
     });
   }
 
-  // LEA-01 : C_cycle lutéale → setsCount réduit (volume)
-  await withPage(browser, leaProfile(), async (page) => {
+  // LEO-01 : C_cycle lutéale → setsCount réduit (volume)
+  await withPage(browser, leoProfile(), async (page) => {
     const r = await page.evaluate(() => {
       // Force gender + cycle config directly post-init
       db.user.gender = 'female';
@@ -269,13 +269,13 @@ async function withPage(browser, profile, fn) {
       var reduced = Math.max(2, Math.floor(orig * coeff));
       return { phase: phase, coeff: coeff, orig: orig, reduced: reduced };
     });
-    ok('LEA-01 lutéale 0.88 → 4 sets × 0.88 = 3 (floor)',
+    ok('LEO-01 lutéale 0.88 → 4 sets × 0.88 = 3 (floor)',
       r.phase === 'luteale' && r.coeff === 0.88 && r.reduced === 3,
       'phase=' + r.phase + ', coeff=' + r.coeff + ', reduced=' + r.reduced);
   });
 
-  // LEA-02 : WeightCut applies on charge (via _wcPenalty in wpComputeWorkWeight)
-  await withPage(browser, leaProfile(), async (page) => {
+  // LEO-02 : WeightCut applies on charge (via _wcPenalty in wpComputeWorkWeight)
+  await withPage(browser, leoProfile(), async (page) => {
     const r = await page.evaluate(() => {
       db.user.weightCut = { active: true, kcalCut: 250, kcalBase: 2000,
         startWeight: 65, currentWeight: 64,
@@ -283,13 +283,13 @@ async function withPage(browser, profile, fn) {
       var pen = (typeof calcWeightCutPenalty === 'function') ? calcWeightCutPenalty('squat') : null;
       return { wcActive: !!(db.user.weightCut && db.user.weightCut.active), penalty: pen };
     });
-    ok('LEA-02 weightCut actif → pénalité charge < 1.0',
+    ok('LEO-02 weightCut actif → pénalité charge < 1.0',
       r.wcActive && r.penalty !== null && r.penalty <= 1.0,
       'wcActive=' + r.wcActive + ', penalty=' + r.penalty);
   });
 
-  // LEA-03 : C_cycle ne réduit PAS la charge (vérifie qu'aucune pénalité cycle n'est appliquée à baseWeight)
-  await withPage(browser, leaProfile(), async (page) => {
+  // LEO-03 : C_cycle ne réduit PAS la charge (vérifie qu'aucune pénalité cycle n'est appliquée à baseWeight)
+  await withPage(browser, leoProfile(), async (page) => {
     const r = await page.evaluate(() => {
       // Vérifier que getCycleCoeff retourne 0.88 lutéale et que la fonction
       // wpComputeWorkWeight ne contient PLUS la réduction de charge cycle.
@@ -301,7 +301,7 @@ async function withPage(browser, profile, fn) {
       return { hasOldNote: hasOldNote, hasCycleVolNote: hasCycleVolNote };
     });
     // After minification, comments are stripped. Just verify the OLD branch is gone.
-    ok('LEA-03 wpComputeWorkWeight ne réduit plus la charge par cycle',
+    ok('LEO-03 wpComputeWorkWeight ne réduit plus la charge par cycle',
       !r.hasOldNote, 'hasOldNote=' + r.hasOldNote + ', hasCycleVolNote=' + r.hasCycleVolNote);
   });
 

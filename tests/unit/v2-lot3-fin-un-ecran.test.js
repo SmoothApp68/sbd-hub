@@ -77,7 +77,7 @@ describe('lot 3 — l\'écran de fin porte le récap court avant « Terminer »'
     expect(rendre({ recap: null }).cible.querySelector('.recap-tuiles')).toBeNull();
     const v = rendre({ vide: true, remplies: 0 });
     expect(v.cible.querySelector('.recap-tuiles, .fin-pied, .champs-fin')).toBeNull();
-    expect(Array.from(v.cible.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Abandonner', 'Continuer la séance']);
+    expect(Array.from(v.cible.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Continuer la séance', 'Abandonner']);
   });
 });
 

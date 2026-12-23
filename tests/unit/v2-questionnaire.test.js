@@ -168,9 +168,14 @@ describe('60-2a — la préparation des champs (une fois, pour le questionnaire 
   });
 
   describe('les priorités', () => {
-    test('trois au plus, connues, sans doublon, dans l’ordre choisi', () => {
+    test('deux au plus, connues, sans doublon, dans l’ordre choisi', () => {
       expect(prep({}, { priorites: ['squat_barre', 'dos', 'squat_barre', 'quadriceps', 'bras', 'inconnu'] }))
-        .toEqual({ priorites: ['squat_barre', 'dos', 'quadriceps'] });
+        .toEqual({ priorites: ['squat_barre', 'dos'] });
+    });
+    test('trois déjà enregistrées, rien de changé : rien ne s’écrit (on ne coupe pas la troisième)', () => {
+      const trois = ['squat_barre', 'dos', 'quadriceps'];
+      expect(prep({ priorites: trois }, { priorites: trois.slice() })).toEqual({});
+      expect(prep({ priorites: trois }, { priorites: ['squat_barre', 'dos'] })).toEqual({ priorites: ['squat_barre', 'dos'] });
     });
     test('« Pas de priorité » est `[]` — une RÉPONSE, qui s’écrit ; null n’est pas une réponse', () => {
       expect(prep({}, { priorites: [] })).toEqual({ priorites: [] });
@@ -505,14 +510,14 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
   });
 });
 
-describe('60-2a — les priorités : trois au plus, « Pas de priorité » vide la liste', () => {
+describe('60-2a — les priorités : deux au plus, « Pas de priorité » vide la liste', () => {
   test('toucher ajoute, retoucher retire', () => {
     expect(Q.basculerPriorite(null, 'dos')).toEqual(['dos']);
     expect(Q.basculerPriorite(['dos'], 'jambes')).toEqual(['dos', 'jambes']);
     expect(Q.basculerPriorite(['dos', 'jambes'], 'dos')).toEqual(['jambes']);
   });
-  test('la quatrième est sans effet', () => {
-    expect(Q.basculerPriorite(['dos', 'jambes', 'bras'], 'tronc')).toEqual(['dos', 'jambes', 'bras']);
+  test('la troisième est sans effet ; trois déjà là se retirent une à une', () => {
+    expect(Q.basculerPriorite(['dos', 'jambes'], 'tronc')).toEqual(['dos', 'jambes']);
     expect(Q.basculerPriorite(['dos', 'jambes', 'bras'], 'bras')).toEqual(['dos', 'jambes']);
   });
 });
@@ -661,10 +666,10 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(v.bouton.actif).toBe(false);
   });
 
-  test('priorités : « 1 ou 2 marchent le mieux, 3 au plus. » (163) — et EN SÈCHE, la phrase du coach', () => {
+  test('priorités : « 2 au plus. » — et EN SÈCHE, la phrase du coach', () => {
     const rep = (phase) => Object.assign(Q.reponsesInitiales({}, {}), { phase });
-    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('1 ou 2 marchent le mieux, 3 au plus.');
-    expect(vue('priorites', { rep: rep(null) }).voix).toBe('1 ou 2 marchent le mieux, 3 au plus.');
+    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('2 au plus.');
+    expect(vue('priorites', { rep: rep(null) }).voix).toBe('2 au plus.');
     expect(vue('priorites', { rep: rep('seche') }).voix).toBe(
       'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.');
     expect(JSON.stringify(vue('priorites'))).not.toMatch(/fin de chaque bloc/);
@@ -1178,5 +1183,35 @@ describe('lot 5 n° 3 — « Terminer mon questionnaire » reprend au premier é
     expect(Q.ecranSuivant(['coach', 'recap'], 'coach', ['recap'])).toBe('recap');
     expect(Q.reprise(['anciennete', 'recap'], rep({ anciennete: '1_a_3_ans', historique_declare: 'non_note' })))
       .toEqual({ ecran: 'recap', repondus: ['anciennete'] });
+  });
+});
+
+// 23/12/2026 (vu en prod) — « Oui » aux supersets se touchait sans effet : la clé de l'écran manquait à la liste des réponses gardées (`CHOIX`), et
+// chaque test posait la réponse à la main. Ici, on TOUCHE chaque réponse de chaque écran, et l'écran redessiné doit la porter.
+describe('une réponse touchée est gardée, sur tous les écrans', () => {
+  const FAITS = { seances: 0 };
+  const etats = [];
+  ['force', 'muscle', 'les_deux', 'calisthenie', 'forme'].forEach((objectif) => ['commence', '1_a_3_ans', '5_ans_plus'].forEach((depuis) => {
+    let rep = Q.reponsesInitiales({ sexe: 'homme' }, {});
+    [['depuis', depuis], ['objectif', objectif], ['programme', 'construis']].forEach(([k, v]) => { rep = Q.appliquerChoix(rep, k, v); });
+    etats.push(rep);
+  }));
+  const blocsDe = (id, rep) => ((Q.vueDe(id, { rep, faits: FAITS, aDesSeances: false, profil: {}, textes: {}, erreurs: {} }) || {}).blocs || []);
+  test('chaque option et chaque puce change l’écran', () => {
+    const avant = global.THReco;
+    global.THReco = require('../../v2/js/reco.js');   // les puces des exercices en plus viennent de la reco
+    const touchees = {}, muettes = {};
+    etats.forEach((rep) => Q.ECRANS.forEach((id) => blocsDe(id, rep).forEach((b) => {
+      if (b.type !== 'options' && b.type !== 'puces') return;
+      (b.options || []).forEach((o) => {
+        if (o.cle === b.valeur || (b.valeurs || []).indexOf(o.cle) >= 0 || o.inactif || o.actif) return;
+        const apres = Q.appliquerChoix(rep, b.cle, o.cle);
+        touchees[b.cle] = true;
+        if (JSON.stringify(blocsDe(id, apres)) === JSON.stringify(blocsDe(id, rep))) muettes[id + ' · ' + b.cle + ' · ' + o.cle] = true;
+      });
+    })));
+    if (avant) global.THReco = avant; else delete global.THReco;
+    expect(Object.keys(muettes)).toEqual([]);
+    expect(touchees).toMatchObject({ supersets: true, volume: true, isolation: true, coach: true, seances: true, objectif: true });
   });
 });

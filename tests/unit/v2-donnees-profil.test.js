@@ -49,13 +49,13 @@ afterEach(() => { delete global.THClient; });
 describe('« ce pseudo est-il pris ? » — trois réponses, pas deux', () => {
   test('la base dit libre → « pas pris »', async () => {
     const { D, appels } = charger([{ data: true, error: null }]);
-    await expect(D.pseudoPris('melodie')).resolves.toBe(false);
-    expect(appels[0]).toEqual({ nom: 'pseudo_libre', args: { nom: 'melodie' } });
+    await expect(D.pseudoPris('melanie')).resolves.toBe(false);
+    expect(appels[0]).toEqual({ nom: 'pseudo_libre', args: { nom: 'melanie' } });
   });
 
   test('la base dit occupé → « pris »', async () => {
     const { D } = charger([{ data: false, error: null }]);
-    await expect(D.pseudoPris('melodie')).resolves.toBe(true);
+    await expect(D.pseudoPris('melanie')).resolves.toBe(true);
   });
 
   // ⚠️ LE CŒUR DE CE FICHIER. Aujourd'hui `pseudo_libre` n'existe pas en base :
@@ -63,23 +63,23 @@ describe('« ce pseudo est-il pris ? » — trois réponses, pas deux', () => {
   // affirmerait « la base dit que c'est libre » — le contraire de la vérité.
   test('la fonction n’existe pas (PGRST202) → « on ne sait pas », jamais « libre »', async () => {
     const { D } = charger([{ data: null, error: { code: 'PGRST202', message: 'not found' } }]);
-    const r = await D.pseudoPris('melodie');
+    const r = await D.pseudoPris('melanie');
     expect(r).toBe(null);
     expect(r).not.toBe(false);
   });
 
   test('un refus de droit aussi → « on ne sait pas »', async () => {
     const { D } = charger([{ data: null, error: { code: '42501', message: 'permission denied' } }]);
-    await expect(D.pseudoPris('melodie')).resolves.toBe(null);
+    await expect(D.pseudoPris('melanie')).resolves.toBe(null);
   });
 
   // ⚠️ LE DISJONCTEUR, ET SA LIMITE. Une réponse « cette fonction n'existe pas »
   // ne changera pas de la session : on cesse de la redemander à chaque frappe.
   test('une absence DÉFINITIVE n’est demandée qu’une fois', async () => {
     const { D, appels } = charger([{ data: null, error: { code: 'PGRST202', message: 'x' } }]);
-    await D.pseudoPris('melodie');
-    await D.pseudoPris('melodie_2');
-    await D.pseudoPris('melodie_3');
+    await D.pseudoPris('melanie');
+    await D.pseudoPris('melanie_2');
+    await D.pseudoPris('melanie_3');
     expect(appels).toHaveLength(1);
   });
 
@@ -91,14 +91,14 @@ describe('« ce pseudo est-il pris ? » — trois réponses, pas deux', () => {
       { data: null, error: { message: 'TypeError: Failed to fetch' } },
       { data: true, error: null }
     ]);
-    await expect(D.pseudoPris('melodie')).resolves.toBe(null);
-    await expect(D.pseudoPris('melodie')).resolves.toBe(false);
+    await expect(D.pseudoPris('melanie')).resolves.toBe(null);
+    await expect(D.pseudoPris('melanie')).resolves.toBe(false);
     expect(appels).toHaveLength(2);
   });
 
   test('une réponse qui n’est pas un booléen ne se lit pas comme un booléen', async () => {
     const { D } = charger([{ data: 'oui', error: null }]);
-    await expect(D.pseudoPris('melodie')).resolves.toBe(null);
+    await expect(D.pseudoPris('melanie')).resolves.toBe(null);
   });
 
   test('un nom vide ne coûte pas une requête', async () => {

@@ -4,6 +4,7 @@
 
 global.self = global;
 const M = require('../../v2/js/modele.js');
+require('../../v2/js/palier.js');   // la réaction au raté lit la réserve notée (`Palier.reserveDeSerie`)
 const Mo = require('../../v2/js/moteur.js');
 
 describe('245 — la paire d\'haltères', () => {

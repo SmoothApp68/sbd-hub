@@ -106,9 +106,8 @@
   }
   function volumeVisible(contexte) {
     var c = contexte || {};
-    // « Muscle seulement » est une décision de la construction (`THCibles.ciblesPour` rend `null` ailleurs), jamais un but comparé ici.
-    var Cibles = racine.THCibles;
-    return !!Cibles && Cibles.ciblesPour({ objectif: c.objectif }) !== null && construisVisible(c);
+    // Le réglage du volume n'a de sens que pour une spécialité bâtie sur des cibles par muscle (`programme.volume`), jamais un but comparé ici.
+    return racine.THModele.specialiteDe(c.objectif).programme.volume === 'cibles' && construisVisible(c);
   }
 
   function ecransVisibles(contexte) {
@@ -483,7 +482,7 @@
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
   var CHOIX = ['depuis', 'notees', 'seances', 'duree', 'dureeMoins', 'sexe', 'objectif', 'phase',
-               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol'];
+               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets'];
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);
@@ -934,7 +933,7 @@
       // de masse (§3, écran 6). Un exercice prioritaire, oui.
       voix: enSeche
         ? 'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.'
-        : '1 ou 2 marchent le mieux, 3 au plus.',
+        : Profil().PRIORITES_MAX + ' au plus.',
       blocs: [
         { type: 'puces', cle: 'priorite', titre: 'Des exercices', multiple: true, valeurs: choix,
           options: Profil().EXERCICES_PRIORITAIRES },

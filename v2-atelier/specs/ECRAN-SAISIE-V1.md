@@ -716,8 +716,8 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
   feuille « Séances par semaine »), `objectif` (clé ∈ `OBJECTIFS`), `materiel` (clé ∈ `MATERIELS`), `raides` (clé ∈ `ZONES_RAIDES`), `programme`
   (jours facultatifs : `ouvrirQuestionnaire({ refaire: true, jours })`), `ecarter` (clé ∈ exercices faits : la ligne « Écarter » des exercices écartés),
   `objectif_charge` (clé ∈ exercices faits, la feuille d'objectif ; la charge s'y tape, elle ne passe pas par l'IA depuis le 23/12/2026), `competence` (« Pas encore : je sais le
-  noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil, aussi pour une réponse bloquée
-  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre de séances absent de la phrase (`nombresDe`) : `hors_liste`.
+  noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil ; une panne se dit
+  autrement depuis le 23/12/2026 : deltas/2026-12-23-parler-panne-dite.md). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre de séances absent de la phrase (`nombresDe`) : `hors_liste`.
 - **`pourquoi`** (11/12/2026, décision d'Aurélien, aucune duplication) : « pourquoi 82,5 kg au squat ? ». Clé ∈ exercices faits (la liste déjà construite
   pour `ecarter` et `objectif_charge`, `LISTES_DE_L_INTENTION.pourquoi = ['exercices_faits']`, copie prouvée identique). Le chat NE lance pas de séance et ne
   renvoie pas vers la séance : il AFFICHE ce que la feuille « Pourquoi » répondrait. **Source** : hors séance il n'y a pas de plan (`planDuSlug` exige une

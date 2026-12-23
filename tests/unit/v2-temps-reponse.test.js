@@ -125,7 +125,7 @@ describe('§9.18 — app.js, rejoué', () => {
       Moteur: Object.assign({}, M, { periodeAllegee: () => (opt.allegee ? { debut: '2026-10-01', fin: '2026-10-09' } : null) }),
       profil: Object.prototype.hasOwnProperty.call(opt, 'profil') ? opt.profil
         : { duree_seance_min: 60, temps_reponse: 'moins', intention: 'progresser' },
-      local: { blocs: [] }, parisEscalierConnus: () => [], finsAllegeesConnues: () => [],
+      local: { blocs: [] }, parSerieDeLaPersonne: () => null, semaineDeLaCoupe: () => null, optionsDeLaCoupe: () => ({}), phraseDeLaSemaineCoupee: () => null, parisEscalierConnus: () => [], finsAllegeesConnues: () => [],
       catalogueIndexe: () => CAT,
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] }),
       racine: { localStorage: opt.stockage || stockage() },

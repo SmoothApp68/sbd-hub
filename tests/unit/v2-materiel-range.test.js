@@ -232,7 +232,7 @@ describe('60-1 — le branchement dans app.js', () => {
                                            rendreFiltresExo: () => {}, rendreOngletsExo: () => {} },
       // 67B — les filtres du catalogue (leurs tests : `v2-catalogue-filtres`).
       filtresCatalogue: { equipement: null, muscle: null }, FILTRES_CATALOGUE: { equipement: { tous: 'Tout le matériel', libelle: (c) => c }, muscle: { tous: 'Tous les muscles', libelle: (c) => c } }, descriptionExo: () => '', ouvrirChoixFiltre: () => {}, retirerFiltre: () => {},
-      fermerVoile: () => {}, faitsDuCatalogue: null, contexteDuCatalogue: null, sorties
+      poserCran: () => {}, fermerVoile: () => {}, faitsDuCatalogue: null, contexteDuCatalogue: null, sorties
     };
     vm.createContext(ctx);
     ['optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue']
@@ -270,7 +270,7 @@ describe('60-1 — le branchement dans app.js', () => {
         { slug: 'hack', nom: 'Aaa machine', mouvement: 'presse', equipement: 'machine' },
         { slug: 'goblet', nom: 'Goblet squat', mouvement: 'presse', equipement: 'kettlebell' }] },
       seance: { exercices: [{ exercise_slug: 'base', series: [] }] },
-      faitsDesFreres: () => ({}), fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {},
+      faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {},
       vues
     };
     vm.createContext(ctx);

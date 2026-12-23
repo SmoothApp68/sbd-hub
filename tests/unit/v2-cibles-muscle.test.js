@@ -11,9 +11,10 @@ const muscle = (o) => T.ciblesPour(Object.assign({ objectif: 'muscle' }, o || {}
 const GROS = ['pectoraux', 'dos', 'quadriceps'];
 
 describe('4a — ciblesPour : le périmètre', () => {
-  test('Muscle seulement : les autres buts rendent null (leur construction est intacte)', () => {
-    ['force', 'les_deux', 'forme', 'calisthenie', 'sans_reponse', undefined, null].forEach((o) => expect(T.ciblesPour({ objectif: o })).toBeNull());
+  test('Muscle a des cibles, Les deux un socle (`programme.volume`) ; les autres buts rendent null (leur construction est intacte)', () => {
+    ['force', 'forme', 'calisthenie', 'sans_reponse', undefined, null].forEach((o) => expect(T.ciblesPour({ objectif: o })).toBeNull());
     expect(T.ciblesPour()).toBeNull();
+    expect([muscle().mode, T.ciblesPour({ objectif: 'les_deux' }).mode]).toEqual(['cibles', 'socle']);
   });
   test('le plafond par séance est celui du générateur (une seule constante)', () => {
     expect(muscle().parSeance).toBe(G.PAR_SEANCE);
@@ -69,18 +70,13 @@ describe('4a — les autres muscles : plages propres coupées en trois, bornées
   });
 });
 
-describe('4a — les plafonds : 20 · 22 avec une priorité · « chargé » ≤ 18 même avec priorité', () => {
+describe('4a — les plafonds : 20, « chargé » ≤ 18 ; une priorité ne se lit pas ici', () => {
   test('aucune plage ne dépasse 20 sans priorité, dans aucun réglage', () => {
     T.REGLAGES.forEach((r) => Object.values(muscle({ reglage: r }).groupes).forEach((c) => { expect(c.max).toBeLessThanOrEqual(20); expect(c.plafond).toBeLessThanOrEqual(20); }));
   });
-  test('une zone prioritaire : plafond 22, cible au HAUT de la plage ; les autres muscles ne bougent pas', () => {
-    const sans = muscle({ reglage: 'standard' }).groupes, avec = muscle({ reglage: 'standard', priorites: ['poitrine'] }).groupes;
-    expect(avec.pectoraux.prioritaire).toBe(true);
-    expect(avec.pectoraux.plafond).toBe(22);
-    expect(avec.pectoraux.cible).toBe(avec.pectoraux.max);
-    expect(avec.pectoraux.cible).toBeGreaterThan(sans.pectoraux.cible);
-    expect(avec.dos).toEqual(sans.dos);
-    expect(avec.quadriceps).toEqual(sans.quadriceps);
+  // 23/12/2026 — les priorités se servent UNE fois, sur la semaine réglée (`servirLesPriorites`, v2-priorites-plafond-163) : les cibles ne les lisent plus.
+  test('une priorité de zone ne change aucune cible', () => {
+    ['poitrine', 'dos', 'bras', 'fessiers_ischios'].forEach((z) => expect(muscle({ priorites: [z] })).toEqual(muscle()));
   });
   test('« chargé » reste plafonné à 18 MÊME avec une priorité', () => {
     const c = muscle({ reglage: 'charge', priorites: ['poitrine', 'dos', 'quadriceps', 'bras'] }).groupes;
@@ -88,18 +84,6 @@ describe('4a — les plafonds : 20 · 22 avec une priorité · « chargé » ≤
   });
   test('une priorité qui n’est pas une zone (une barre) ne change aucune cible', () => {
     expect(muscle({ priorites: ['squat_barre', 'tractions'] })).toEqual(muscle());
-  });
-  test('le 26 de la spécialisation n’est PAS dans cette PR (PR 5, affiché seulement)', () => {
-    expect(T.PLAFOND_PRIORITE).toBe(22);
-    Object.values(muscle({ reglage: 'standard', priorites: ['poitrine'] }).groupes).forEach((g) => expect(g.plafond).toBeLessThan(26));
-  });
-});
-
-describe('4a — la zone prioritaire désigne les bons muscles', () => {
-  test.each([['dos', ['dos']], ['quadriceps', ['quadriceps']], ['fessiers_ischios', ['fessiers', 'ischio_jambiers']], ['mollets', ['mollets']], ['bras', ['biceps', 'triceps']],
-    ['epaules', ['deltoide_lateral', 'deltoide_posterieur']], ['tronc', ['abdominaux']]])('%s', (zone, groupes) => {
-    const c = muscle({ priorites: [zone] }).groupes;
-    expect(Object.keys(c).filter((g) => c[g].prioritaire).sort()).toEqual(groupes.slice().sort());
   });
 });
 
@@ -110,9 +94,10 @@ describe('4a — étiquetage honnête', () => {
     expect(src).toMatch(/C — le plafond de 11/);
     expect(src).not.toMatch(/la science/i);
   });
-  test('pur : aucune lecture de DOM, de réseau ni d’app.js', () => {
+  test('pur : aucune lecture de DOM ni de réseau ; app.js n’y lit que ce qu’une coupe fait à la semaine, jamais une cible', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/construction-par-cibles.js'), 'utf8');
     expect(src).not.toMatch(/document\.|fetch\(|XMLHttpRequest|localStorage/);
-    expect(require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8')).not.toMatch(/THCibles/);
+    const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    expect((app.match(/THCibles\.\w+/g) || []).sort().filter((x, i, l) => l.indexOf(x) === i)).toEqual(['THCibles.gardienDeLaSemaine', 'THCibles.groupesSousLePlancher', 'THCibles.lignesDeLaStructure', 'THCibles.phraseDeLaCoupe']);
   });
 });

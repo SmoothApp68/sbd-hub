@@ -173,7 +173,9 @@ const ACCUEIL = [{ nom: 'Démarrer', sel: 'button.demarrer', seuil: GESTE }];
 const LIGNES = [{ nom: 'ligne d\'exercice (ouvre la fiche)', sel: '.exo-ligne', seuil: LIGNE, max: 3 }];
 const MUSCLES = [{ nom: 'ligne de muscle (ouvre la fiche)', sel: '.muscle-ligne', seuil: LIGNE, max: 3 }];
 
-(async () => {
+// Le banc du pouls (`pouls.js`) joue sur le même décor.
+module.exports = { U, fauxSupabase };
+if (require.main === module) (async () => {
   const rendre = await Verrou.prendre();
   const serveur = creer({ racine: RACINE, gzip: true });
   const port = await Verrou.ecouter(serveur, 0);

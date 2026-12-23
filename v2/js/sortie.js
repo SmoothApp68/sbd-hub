@@ -38,69 +38,120 @@
     var gardes = d.gardes || function () { return []; };
     var rendre = d.rendre;                 // (route) -> void
 
+    // 23/12/2026 (revue des écrans, F05) — LA POSITION DANS LA PAGE, tenue ici et nulle part ailleurs : { lire() -> px, poser(px) }.
+    // Le navigateur, lui, rendait celle de l'entrée où le système venait de nous déposer : fermer une feuille par le retour remontait la
+    // séance tout en haut.
+    var defilement = d.defilement || { lire: function () { return 0; }, poser: function () {} };
+    try { if ('scrollRestoration' in hist) hist.scrollRestoration = 'manual'; } catch (e) { /* le navigateur garde sa façon de faire */ }
+
     // Nos propres entrées de navigation empilées au-dessus de l'entrée de
     // lancement. L'ancre n'en fait pas partie : elle n'est pas une vue.
     var pile = 0;
 
-    // Le chemin de la dernière navigation de l'app. Quand une garde refuse un
-    // retour, l'entrée qu'on rend doit porter CE chemin, pas celui où le
-    // système vient de nous déposer : sinon la fenêtre se ferme bien, mais
-    // l'URL a glissé d'un cran et l'écran affiché ne correspond plus à
-    // l'adresse. Dérive signalée au chantier 10 ; la garde a maintenant son
-    // premier consommateur réel, donc elle se corrige ici.
-    var cheminApp = null;
+    // MOD-6 (23/12/2026) — CHAQUE ENTRÉE PORTE SON NUMÉRO D'ORDRE (`history.state.rang`) : `popstate` ne dit pas dans quel sens on va, et
+    // « Avancer » (le bouton, le glissement du bord droit sur iPhone) était pris pour un retour. L'entrée de lancement, sans état, est la 0.
+    function rangIci() { var e = etatHistorique(); return e && e.rang > 0 ? e.rang : 0; }
+    var rang = rangIci();
+    var positions = {};   // rang -> où en était la page quand on l'a quittée
+
+    // L'écran AFFICHÉ : son adresse et sa vue, mis à jour chaque fois qu'un écran s'affiche (navigation, retour, avancée ; M07, L04).
+    // Quand une garde refuse un retour, l'entrée qu'on rend porte CETTE adresse, pas celle où le système vient de nous déposer.
+    var cheminApp = null, vueApp = null;
 
     function estAncre(e) { return !!(e && e.ancre === true); }
     function ancreEnPlace() { return estAncre(etatHistorique()); }
 
     function poserAncre() {
       if (ancreEnPlace()) return false;
-      hist.pushState({ ancre: true }, '', chemin());
+      rang += 1;
+      hist.pushState({ ancre: true, rang: rang }, '', cheminApp || chemin());
       return true;
-    }
-
-    // Le système vient de consommer une entrée et on refuse ce départ : on la
-    // remplace. Inconditionnel, à la différence de poserAncre — ici il s'agit
-    // de rendre la profondeur perdue, pas de garantir qu'une ancre existe.
-    function remplacerEntreeConsommee(vers) {
-      hist.pushState({ ancre: true }, '', vers || chemin());
     }
 
     // L'ancre n'a de sens qu'au fond de la pile. Au-dessus, le retour a où
     // revenir, et c'est exactement ce qu'on veut qu'il fasse.
     function maintenir() { if (pile === 0) poserAncre(); }
 
-    function apresNavigation(empilee) {
-      if (empilee) pile += 1;
+    // L'app s'affiche là où elle est, sans avoir navigué (le lancement).
+    function apresNavigation() {
       cheminApp = chemin();
       maintenir();
     }
 
+    // TOUTE NAVIGATION DE L'APP PASSE ICI. `options.remplacer` : le nouvel écran prend la place de l'ancien (aucun retour ne le rouvre).
+    // Un écran neuf s'ouvre en haut ; `options.memeEcran` (une semaine vers une autre) laisse la page où elle est.
+    function aller(vue, vers, options) {
+      var o = options || {};
+      if (vers !== chemin()) {
+        if (o.remplacer) {
+          var e = { vue: vue, rang: rang };
+          if (ancreEnPlace()) e.ancre = true;   // au fond, l'ancre reste l'ancre : elle change seulement d'écran
+          hist.replaceState(e, '', vers);
+        } else {
+          positions[rang] = defilement.lire();
+          rang += 1; pile += 1;
+          hist.pushState({ vue: vue, rang: rang }, '', vers);
+        }
+        if (!o.memeEcran) defilement.poser(0);
+      }
+      cheminApp = vers; vueApp = vue;
+      maintenir();
+    }
+
+    // Une garde refuse le départ : la profondeur consommée est rendue, avec l'écran affiché. Le retour l'a retirée, on la repose ;
+    // « Avancer » nous a posés sur une entrée d'un autre écran, elle devient la nôtre.
+    function refuser(ici, avant) {
+      var ecart = ici - rang;
+      rang = ici;
+      if (ecart > 0) { pile = avant + ecart; hist.replaceState({ vue: vueApp, rang: rang }, '', cheminApp || chemin()); return; }
+      if (avant === 0) { pile = 0; poserAncre(); return; }
+      pile = (ancreEnPlace() ? 0 : Math.max(0, avant + ecart)) + 1;
+      rang += 1;
+      hist.pushState({ vue: vueApp, rang: rang }, '', cheminApp || chemin());
+    }
+
+    function afficher(ici) {
+      positions[rang] = defilement.lire();
+      rang = ici;
+      cheminApp = chemin();
+      var route = routeur.analyser(cheminApp);
+      vueApp = route.vue;
+      rendre(route);
+      defilement.poser(positions[ici] || 0);
+    }
+
+    // Le bouton retour, le glissement du bord, « Avancer » : le système nous a déjà déplacés, on lit où.
     function surRetour() {
-      // Une garde l'emporte sur tout le reste : elle absorbe le retour et
-      // présente sa propre confirmation. Rien ne s'en sert encore.
+      var ici = rangIci(), ecart = ici - rang;
+
+      // Une garde l'emporte sur tout le reste : elle absorbe le geste et
+      // présente sa propre réponse (fermer une feuille, sortir d'un mode…).
       var garde = routeur.premiereGardeBloquante(gardes());
       if (garde) {
-        remplacerEntreeConsommee(cheminApp);
+        refuser(ici, pile);
         if (typeof garde.afficher === 'function') garde.afficher();
         return;
       }
 
+      if (ecart > 0) { pile += ecart; afficher(ici); return; }
+
       // On atterrit SUR l'ancre : un retour depuis une vue empilée au-dessus
       // d'elle. Elle est déjà en place sous nos pieds, il n'y a qu'à rendre.
-      if (ancreEnPlace()) { pile = 0; rendre(routeur.analyser(chemin())); return; }
+      if (ancreEnPlace()) { pile = 0; afficher(ici); return; }
 
       // Au-dessus du fond : le retour navigue, normalement.
-      if (pile > 0) { pile -= 1; rendre(routeur.analyser(chemin())); return; }
+      if (pile > 0) { pile = Math.max(0, pile + ecart); afficher(ici); return; }
 
       // Fond de pile : absorbé. L'ancre est réinstallée et rien ne change à
       // l'écran — aucun rendu, l'URL n'a pas bougé, aucune boîte ne s'affiche.
+      rang = ici;
       poserAncre();
     }
 
     return {
       surRetour: surRetour,
       apresNavigation: apresNavigation,
+      aller: aller,
       etat: function () { return { pile: pile, ancree: ancreEnPlace() }; }
     };
   }

@@ -32,7 +32,7 @@
     { cle: 'salle_basique', libelle: 'Salle sans machines guidées', sous: 'Barres, haltères, poulies. Ni presse, ni machines (à pile ou à plaques), ni Smith.' },
     { cle: 'maison_equipee', libelle: 'Maison équipée', sous: 'Barre, rack, haltères' },
     { cle: 'maison_minimal', libelle: 'Maison, minimum', sous: 'Haltères ou élastiques' },
-    { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Rien d’autre' }
+    { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Sans matériel, ou un élastique' }
   ];
 
   // ── LE MATÉRIEL RANGE, IL NE CACHE JAMAIS (60-1, QUESTIONNAIRE-COACH-V2 §4) ──
@@ -79,6 +79,9 @@
     var liste = EQUIPEMENTS_DU_MATERIEL[materiel];
     return liste === null ? null : liste.slice();
   }
+
+  // Une salle : ce que la table dit avoir une poulie (jamais une maison).
+  function enSalle(materiel) { var a = equipementsDe(materiel); return a === null || a.indexOf('poulie') >= 0; }
 
   // Un équipement connu, que le matériel n'a pas.
   function estHorsMateriel(equipement, autorises) {
@@ -1635,7 +1638,7 @@
       return { cle: b, libelle: n.charAt(0).toUpperCase() + n.slice(1) };
     }).concat([{ cle: 'tractions', libelle: 'Tractions' }]);
   }
-  var PRIORITES_MAX = 3;
+  var PRIORITES_MAX = 2;   // 23/12/2026 (décision d'Aurélien) : deux au plus. Trois déjà enregistrées restent tant qu'on n'y touche pas.
 
   function musclesPrioritaires() {
     var zones = (racine.THSemaine && racine.THSemaine.ZONES) || [];
@@ -1649,7 +1652,7 @@
   }
 
   // Une liste de priorités telle que la base la veut : connues, sans doublon,
-  // trois au plus (dans l'ordre où on les a choisies). `[]` est une RÉPONSE
+  // `PRIORITES_MAX` au plus (dans l'ordre où on les a choisies). `[]` est une RÉPONSE
   // (« Pas de priorité »), pas un trou ; ce qui n'est pas une liste n'en est pas
   // une (`null`).
   function prioritesValides(liste) {
@@ -1691,8 +1694,8 @@
     return { seanceId: seanceId, priorites: Array.isArray(sauvee) ? prioritesDe({ priorites: sauvee }) : prioritesDe(profil) };
   }
 
-  // Une priorité qu'on touche : on l'ajoute, ou on la retire ; trois au plus (la
-  // quatrième est sans effet). Le questionnaire et la feuille du Profil la
+  // Une priorité qu'on touche : on l'ajoute, ou on la retire ; `PRIORITES_MAX` au plus (une
+  // de plus est sans effet). Le questionnaire et la feuille du Profil la
   // partagent : un seul geste, une seule règle.
   function basculerPriorite(liste, cle) {
     var l = Array.isArray(liste) ? liste.slice() : [];
@@ -1832,7 +1835,8 @@
 
     if (e.priorites !== undefined && e.priorites !== null) {
       var liste = prioritesValides(e.priorites);
-      if (liste !== null && !memeListe(liste, p.priorites)) sortie.priorites = liste;
+      // Une liste inchangée ne s'écrit pas : sinon valider la feuille couperait une troisième priorité gardée.
+      if (liste !== null && !memeListe(e.priorites, p.priorites) && !memeListe(liste, p.priorites)) sortie.priorites = liste;
     }
 
     // 60-4 — le programme construit. Les listes vides s'écrivent `NULL` (vide = NULL) et se comparent
@@ -2331,6 +2335,11 @@
     return t.indexOf('traction') >= 0 || t.indexOf('tractions') >= 0 || t.indexOf('suspendu') >= 0 ||
       t.indexOf('suspendue') >= 0 || t.indexOf('suspendus') >= 0 || suite(['rowing', 'inverse']) ||
       suite(['muscle', 'up']) || suite(['front', 'lever']) || suite(['back', 'lever']) || suite(['toes', 'to', 'bar']);
+  }
+  // 23/12/2026 — LES DIPS DEMANDENT DES BARRES PARALLÈLES (ou des anneaux) : leur échelle au catalogue, sauf une marche sur machine. Jamais une liste d'exercices recopiée.
+  function demandeDesBarresParalleles(fiche) {
+    var f = fiche || {};
+    return f.echelle === 'dips_torse' && f.equipement !== 'machine' && f.equipement !== 'poulie';
   }
   // La barre de traction que la personne a dite absente : ce qui la demande sort du matériel (rangé, jamais caché, hors le
   // générateur qui ne le propose pas). `true` ou inconnue : rien ne sort.
@@ -3077,6 +3086,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, plusPetitDisqueDe: plusPetitDisqueDe, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,

@@ -16,7 +16,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { ecart8groupes } = require('./helpers-ecart-163');
+const R = require('./helpers-programmes-de-reference');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/palier.js');
@@ -26,6 +26,8 @@ const Routines = require('../../v2/js/routines.js');
 const { baseDeRoutines } = require('./aide-base-routines.js');
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
+require('../../v2/js/construction-par-cibles.js');
+require('../../v2/js/equilibres.js');
 const Construction = require('../../v2/js/construction.js');
 // 99 — les jours prévus d'une routine du programme, lus sur le préfixe de son nom (MOTEUR §9.24, v2_084).
 const Deraille = require('../../v2/js/deraille.js');
@@ -444,7 +446,7 @@ function bac(options) {
     $: (id) => ({ id, querySelectorAll: () => [] }),
     voileOuvert: null,
     ouvrirVoile: (noeud, apres) => { journal.voile++; ctx.voileOuvert = noeud; ctx.__apres = apres; },
-    fermerVoile: () => { journal.ferme++; ctx.voileOuvert = null; const a = ctx.__apres; ctx.__apres = null; if (a) a(); },
+    poserCran: () => {}, fermerVoile: () => { journal.ferme++; ctx.voileOuvert = null; const a = ctx.__apres; ctx.__apres = null; if (a) a(); },
     dossiersReplies: {}, memoriserDossiersReplies: () => {},
     afficherSaisie: async () => { journal.saisie++; },
     rendreSaisie: () => { journal.rendreSaisie++; },
@@ -474,9 +476,9 @@ describe('les gestes : ouvrir l’aperçu', () => {
     const v = b.vue();
     expect(v.titre).toBe('Ton programme de départ : 4 séances par semaine.');
     expect(v.routines.map((r) => r.nom)).toEqual(NOMS_4J);
-    const attendu = cas('neuf_4j_les_deux').attendu;
-    expect(v.routines.map((r) => r.pourquoi)).toEqual(ecart8groupes('neuf_4j_les_deux', attendu).map((r) => r.pourquoi));   // les huit groupes (17/12/2026), l'écart de `helpers-ecart-163`
-    expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e[0] === 'tractions' ? 'tirage_poitrine_poulie' : e[0])));   // 23/12 : sans historique, la poulie
+    const attendu = R.reference().gabarit.neuf_4j_les_deux;
+    expect(v.routines.map((r) => r.pourquoi)).toEqual(attendu.map((r) => r.pourquoi));
+    expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e.exercise_slug)));
     expect(v.routines[0].exercices[0].series).toBe('4' + NBSP + '×' + NBSP + '5');
     expect(v.routines.every((r) => /^≈ \d+ min$/.test(r.duree))).toBe(true);
     expect(v.libelleCreer).toBe('Créer ces 4 routines');
@@ -569,12 +571,12 @@ describe('les gestes : le niveau, les 2 jours et la priorité « Tronc » (60-6)
     rts.forEach((r) => expect(r.exercices.some((x) => /developpe couche/.test(x.nom) && !/incline/.test(x.nom))).toBe(true));
   });
 
-  test('la priorité « Tronc » : 3 séries d’abdos dans la séance du bas (2 sans elle)', async () => {
-    const abdos = (b) => b.vue().routines[1].exercices.filter((x) => x.nom === nom('releve_de_genoux_suspendu') || x.nom === nom('crunch_poulie'))[0];
+  test('la priorité « Tronc » : plus de séries d’abdos dans la semaine qu’avec aucune priorité', async () => {
+    const ABDOS = [nom('releve_de_genoux_suspendu'), nom('crunch_poulie')];
+    const abdos = (b) => b.vue().routines.reduce((t, r) => t + r.exercices.filter((x) => ABDOS.includes(x.nom)).reduce((a, x) => a + parseInt(x.series, 10), 0), 0);
     const avec = await ouvrir({ seances_par_semaine: 4, objectif: 'muscle', priorites: ['tronc'] });
     const sans = await ouvrir({ seances_par_semaine: 4, objectif: 'muscle' });
-    expect(abdos(avec).series).toBe('3' + NBSP + '×' + NBSP + '15');
-    expect(abdos(sans).series).toBe('2' + NBSP + '×' + NBSP + '15');
+    expect(abdos(avec)).toBeGreaterThan(abdos(sans));
   });
 });
 

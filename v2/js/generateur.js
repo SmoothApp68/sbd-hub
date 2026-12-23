@@ -31,7 +31,7 @@
     // 17/12/2026 (Aurélien : « pas de pansement, on résout à la racine ») — la place « jambes » du tronc commun du débutant à 3 séances est un MOUVEMENT,
     // pas la presse : presse d'abord (sans historique), mais ce que la personne a déjà fait (squat, hack, belt, bulgare) est candidat et l'historique le classe
     // en tête (60-1 : un exercice déjà fait n'est jamais écarté). Une table de motifs, comme les autres : aucun mécanisme de plus. Lue APRÈS `squat` et `presse` par `motifDe`.
-    jambes_tronc: ['presse_a_cuisses', 'hack_squat_machine', 'belt_squat_machine', 'squat_barre', 'split_squat_bulgare'],
+    jambes_tronc: ['presse_a_cuisses', 'hack_squat_machine', 'belt_squat_machine', 'squat_barre', 'split_squat_bulgare', 'squat_poids_du_corps'],
     presse: ['presse_a_cuisses', 'split_squat_bulgare', 'step_up_haltere', 'step_up'],
     charniere: ['souleve_de_terre_barre', 'souleve_de_terre_barre_hex', 'souleve_de_terre_haltere'],
     jambes_tendues: ['souleve_de_terre_roumain_barre', 'souleve_de_terre_roumain_haltere', 'souleve_terre_roumain_elastique', 'souleve_de_terre_une_jambe'],

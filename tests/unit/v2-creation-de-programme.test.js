@@ -141,4 +141,13 @@ describe('le matériel', () => {
     ['force', 'muscle', 'les_deux'].forEach((objectif) => [2, 3, 4].forEach((jours) =>
       expect(seriesDuGroupe(programme({ objectif, jours, materiel: 'poids_du_corps' }), 'fessiers_ischios')).toBeGreaterThan(0)));
   });
+  test('quel que soit le matériel, le but, l\'ancienneté et le temps, les quadriceps et les fessiers ont un exercice (débutant à 3 séances sans matériel : aucun squat)', () => {
+    const sans = [];
+    ['force', 'muscle', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => [2, 3, 4, 5, 6].forEach((jours) =>
+      ['salle_complete', 'maison_minimal', 'poids_du_corps'].forEach((materiel) => ['moins_1_an', '3_5_ans'].forEach((anciennete) => [null, 30].forEach((cible) => {
+        const p = programme({ objectif, jours, materiel, anciennete }, cible);
+        ['quadriceps', 'fessiers_ischios'].forEach((z) => { if (!seriesDuGroupe(p, z)) sans.push([objectif, jours, materiel, anciennete, cible, z].join(' ')); });
+      })))));
+    expect(sans).toEqual([]);
+  });
 });

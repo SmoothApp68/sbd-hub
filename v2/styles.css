@@ -3868,3 +3868,9 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-lien-invit{display:grid;gap:8px}
 
 .s-ensemble-chiffre{display:flex;align-items:baseline;gap:6px;margin:6px 0}.s-ensemble-chiffre b{font-size:28px}.s-ensemble-part{margin:4px 0;font-weight:600}
+.s-decouvrir .s-titre-seance,.s-decouvrir small{display:block}
+.s-decouvrir .s-titre-seance{margin-top:10px}
+.s-exos{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.s-apercu{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.s-choix{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panneau);border:1px solid transparent;border-radius:14px;padding:12px;color:inherit;font:inherit}
+.s-choix.s-on{border-color:var(--texte)}

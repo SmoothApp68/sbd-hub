@@ -105,3 +105,37 @@ describe('Découvrir et choix de l’invité', () => {
     expect(sql.slice(i)).not.toMatch(/tonnage|volume|record|niveau|serie_jeu|poids/i);
   });
 });
+
+// 23/12/2026 — social D : Confidentialité (ce qu'un inconnu voit dans Découvrir) et le niveau retiré aux inconnus.
+describe('Confidentialité — l’aperçu pour les inconnus', () => {
+  const fs = require('fs'), path = require('path');
+  const Profil = require('../../v2/js/profil.js');
+  const lire = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+  test('le défaut est le résumé ; une clé inconnue se lit résumé', () => {
+    expect(Profil.apercuInconnusDe({})).toBe('resume');
+    expect(Profil.apercuInconnusDe({ apercu_inconnus: 'tout' })).toBe('resume');
+    expect(Profil.apercuInconnusDe({ apercu_inconnus: 'charge' })).toBe('charge');
+  });
+  test('seules les trois clés du CHECK partent à la base', () => {
+    expect(Profil.APERCUS_INCONNUS.map(a => a.cle)).toEqual(['resume', 'exercices', 'charge']);
+    expect(Profil.champsEcrits({ apercu_inconnus: 'exercices' }).apercu_inconnus).toBe('exercices');
+    expect(Profil.champsEcrits({ apercu_inconnus: 'tout' })).not.toHaveProperty('apercu_inconnus');
+  });
+  test('la colonne est facultative côté app et la migration porte le même CHECK', () => {
+    expect(lire('v2/js/donnees.js')).toMatch(/COLONNES_FACULTATIVES = \[[^\]]*'apercu_inconnus'/);
+    const sql = lire('v2-atelier/migrations-proposees/v2_167_social_confidentialite_apercu.sql');
+    expect(sql).toContain("CHECK (apercu_inconnus IN ('resume', 'exercices', 'charge'))");
+  });
+  test('un inconnu ne voit plus le niveau : profil et recherche', () => {
+    const sql = lire('v2-atelier/migrations-proposees/v2_167_social_confidentialite_apercu.sql');
+    expect(sql.match(/a\.statut = 'accepte'/g).length).toBeGreaterThanOrEqual(3);
+  });
+  test('Découvrir : une carte par personne, la charge seulement au niveau « charge », jamais le nombre de séries', () => {
+    const sql = lire('v2-atelier/migrations-proposees/v2_167_social_confidentialite_apercu.sql');
+    const i = sql.indexOf('CREATE FUNCTION public.social_decouvrir');
+    const corps = sql.slice(i, sql.indexOf('DO $c$'));
+    expect(corps).toContain('DISTINCT ON (s.user_id)');
+    expect(corps).toContain("p.apercu_inconnus = 'charge'");
+    expect(corps).not.toMatch(/count\(\*\)|nb_series|tonnage|rpe|ressenti/i);
+  });
+});

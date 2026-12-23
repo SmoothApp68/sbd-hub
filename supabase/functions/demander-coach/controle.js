@@ -405,7 +405,7 @@
   // ── CORS ────────────────────────────────────────────────────────────────
   function origineAutorisee(origine) {
     var o = String(origine || '');
-    return o === 'https://sbd-hub.pages.dev' || /^https:\/\/[a-z0-9-]+\.sbd-hub\.pages\.dev$/.test(o) ||
+    return o === 'https://trainbase.dev' || o === 'https://sbd-hub.pages.dev' || /^https:\/\/[a-z0-9-]+\.sbd-hub\.pages\.dev$/.test(o) ||
       /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(o);
   }
 

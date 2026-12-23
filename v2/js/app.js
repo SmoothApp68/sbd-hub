@@ -887,6 +887,7 @@
     var maj = function (champ) { return function (v) { p[champ] = v; p.erreur = ''; rendreFeuilleProgramme(); }; };
     Rendu.rendreFeuilleProgramme($('feuille-contenu'), {
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
+      recoSemaines: Reco && profil ? Reco.vue('bloc', profil, p.semaines, { aujourdhui: new Date() }) : null,
       reco: Reco && profil ? Reco.vue('decharge', profil, p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
       zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
@@ -3403,6 +3404,9 @@
       var resume = [n ? n + (n > 1 ? ' exercices' : ' exercice') : null, typeof d === 'number' ? Modele.dureeEnMinutes(d) : null].filter(Boolean).join(' · ');
       return { pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), quand: Modele.quand(x.debut, maintenant),
         titre: x.titre || 'Séance', legende: x.legende || '', resume: resume,
+        exercices: (x.exercices || []).map(function (e) {
+          return e.charge_kg ? e.nom + ' · ' + Modele.kgTexte(e.charge_kg) + ' × ' + e.reps : e.nom;
+        }),
         suivi: decouvrir.suivis[x.user_id] || null,
         surProfil: function () { allerAmi(x.pseudo); },
         surSuivre: function () {
@@ -4956,6 +4960,8 @@
       messageInvitation: messageInvitation ? messageInvitation.texte : null, erreurInvitation: !!(messageInvitation && messageInvitation.erreur),
       prive: Profil.comptePrive(profil),
       surPrive: function () { poserProfil({ compte_prive: !Profil.comptePrive(profil) }).catch(function () {}); dessinerAmis(); },
+      apercu: { actuel: Profil.apercuInconnusDe(profil), choix: Profil.APERCUS_INCONNUS,
+        sur: function (cle) { poserProfil({ apercu_inconnus: cle }).catch(function () {}); dessinerAmis(); } },
       bloques: (liens ? liens.bloques : []).map(function (l) {
         return { pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo), sous: null,
           bouton: { texte: 'Débloquer', classe: 's-b2', sur: function () {

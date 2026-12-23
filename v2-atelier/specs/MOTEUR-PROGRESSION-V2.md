@@ -1525,7 +1525,8 @@ partagé). Six au 21/10/2026 :
 | dips_torse | élastique · machine d'aide → négatifs → dips → lestés → anneaux |
 | dips_triceps | élastique · machine d'aide → dips → lestés |
 | pompes | genoux · inclinées → négatives → pompes → déclinées · lestées → archer → une main |
-| muscle_up | élastique · machine d'aide → négatif → muscle-up → anneaux |
+| muscle_up | *tirer* : tractions explosives → tractions poitrine à la barre ; *pousser* : dips barre droite ; puis, ensemble : négatif · transition (élastique · machine d'aide) → muscle-up (v2_183, delta du 23/12/2026) |
+| muscle_up_anneaux | soutien aux anneaux → muscle-up aux anneaux |
 
 **La marche stricte** d'une échelle est l'exercice dont le slug porte le nom de l'échelle (`tractions`, `pompes`…).
 

@@ -13955,8 +13955,8 @@
   //      exercice du muscle, R au moins un pas au-dessus d'elle, D au-dessus d'elle, jamais en « peu de temps ». Nombre fixé : seulement à
   //      4 lignes et plus (2 sous 70 kg), la barre vide tombant la première quand la routine en a moins.
   //   4. LE NOMBRE k DE MARCHES CHARGÉES. Fixé : les lignes, moins la barre vide. Coach : ⌈(D − barre) / 40 kg⌉, au moins 1 (hors barre la
-  //      barre vaut 0) ; sans barre vide, une marche seule au-dessus de 70 % de R en devient deux (I248). HORS BARRE À 9 REPS ET PLUS : une
-  //      seule, à froid (23/12/2026, I323 ; `CHAUFFE_UNE_SEULE_HORS_BARRE`). Muscle déjà sollicité : deux marches
+  //      barre vaut 0) ; sans barre vide, une marche seule au-dessus de 70 % de R en devient deux (I248). HORS BARRE À 9 REPS ET PLUS, et toute
+  //      ISOLATION hors barre : une seule, à froid (23/12/2026, I323 ; `uneSeuleChauffe`). Muscle déjà sollicité : deux marches
   //      sur une barre de 70 kg et plus, rien ailleurs. Six lignes au plus (barre vide comprise). PRÉSÉANCE : le nombre fixé l'emporte sur « déjà sollicité » ; seul « peu de temps »
   //      le réduit (les lignes en trop, les premières, restent vides avec leur phrase).
   //   5. LES MARCHES. k = 1 : D après la barre vide ; sans elle, une marche à froid à 70 % de R au plus (arrondie vers le bas). k = 2 : 50 %
@@ -13967,7 +13967,7 @@
   //   6. LES REPS, seulement quand la ligne n'en porte pas (les reps de la routine sont la structure) : barre vide × 10 ; sous 55 % de R × 6 ;
   //      jusqu'à 75 % × 3 ; jusqu'à 85 % × 2 ; au-delà × 1.
   //   7. « PEU DE TEMPS » (TT5, validé) : dès 100 kg à la barre libre (`CHAUFFE_PEU_DE_TEMPS_BARRE`, une constante à part, pas
-  //      `SEUIL_DIZAINE`), deux marches (50 %, D) ; en dessous et hors barre, une seule, 70 % au plus × 3 ; isolation : rien.
+  //      `SEUIL_DIZAINE`), deux marches (50 %, D) ; en dessous et hors barre, une seule, 70 % au plus × 3 ; isolation : rien, sauf demandée.
   //   8. POIDS DU CORPS (`nature: 'corps'`) : une série du mouvement à ⌈visée / 3⌉ reps, entre 2 et 5 ; visée de 2 ou moins, ou inconnue : rien.
   //      LESTÉ (`nature: 'lest'`, R = le lest) : cette série au poids du corps (lest 0), puis, dès 20 kg de lest, la moitié du lest (au cran
   //      de 2,5 kg, vers le bas) × 2.
@@ -13981,8 +13981,11 @@
   // 23/12/2026 (décision d'Aurélien, remplace pour ce cas la marche par tranche de 40 kg) — hors barre, à ces bandes de reps, UNE chauffe au plus quand
   // le coach choisit. Enes 2025 (29 pratiquants entraînés, presse et couché guidé, 10 reps) : 0, 1 ou 2 chauffes, aucune différence nette ; haltères et
   // débutants : convention [K]. Le nombre de lignes que la personne fixe n'est jamais retiré, et « + Chauffe » en ajoute.
+  // Une ISOLATION hors barre : une seule à toutes les reps, en tête de séance comme ailleurs (convention [K] : les coachs lus en donnent une, ou moins que sur un
+  // gros mouvement ; aucun essai).
   var CHAUFFE_UNE_SEULE_HORS_BARRE = { hautes: true, longues: true };
   function repsHautes(reps) { return CHAUFFE_UNE_SEULE_HORS_BARRE[Modele().bandeDeReps(reps)] === true; }
+  function uneSeuleChauffe(e) { return !estBarre(e.equipement) && (e.isolation === true || repsHautes(e.reps)); }
   var CHAUFFE_FROID_MAX = 0.70;
   var CHAUFFE_PREMIERE = 0.50, CHAUFFE_PREMIERE_DEJA = 0.60, CHAUFFE_MILIEU = 0.70, CHAUFFE_MILIEU_ECART = 0.10, CHAUFFE_DEPART_LONGUE = 0.33;
   var CHAUFFE_PAS_DU_COACH = 5;
@@ -14045,7 +14048,7 @@
     return auCentieme(v - bas <= haut - v + 1e-9 ? bas : haut);
   }
 
-  // Une charge d'une marche (`m.p` × la référence, ou la barre vide) : la série légère d'une isolation et la veille légère (I142) la lisent.
+  // Une charge d'une marche (`m.p` × la référence, ou la barre vide) : la veille légère (I142) la lit.
   function chargeDeMarche(m, entree, pas) {
     var ref = nombre(entree.reference);
     // §10 bis (108) — LA SALLE DÉCLARÉE : la charge qu'elle fait la plus proche de la marche (l'égalité vers le bas), toujours sous la
@@ -14135,7 +14138,7 @@
   }
 
   // `entree` : { reference, equipement, sol, deja_sollicite, cran, salle, barre (kg, sinon celle de la salle), reps (les reps visées de la
-  //   1re ligne de travail), n (le nombre de lignes, ou rien : le coach choisit), origine ('routine' | 'coach'), peuDeTemps, isolation, nature }.
+  //   1re ligne de travail), n (le nombre de lignes, ou rien : le coach choisit), origine ('routine' | 'coach'), peuDeTemps, isolation, demande, nature }.
   function monteeDeChauffe(entree) {
     var e = entree || {};
     var R = nombre(e.reference);
@@ -14169,7 +14172,7 @@
     sortie.derniere = D;
     var peu = e.peuDeTemps === true, deja = e.deja_sollicite === true;
     var bvPossible = libre && !deja && !peu && R >= B + pas - 1e-9;
-    var kPeu = peu ? (e.isolation === true ? 0 : (libre && R >= CHAUFFE_PEU_DE_TEMPS_BARRE - 1e-9 ? 2 : 1)) : null;
+    var kPeu = peu ? (e.isolation === true && e.demande !== true ? 0 : (libre && R >= CHAUFFE_PEU_DE_TEMPS_BARRE - 1e-9 ? 2 : 1)) : null;
     var bv, k, vides = 0;
     if (n !== null) {
       bv = bvPossible && (!fixee || n >= (R >= SEUIL_BARRE_LOURDE ? 4 : 2));
@@ -14183,7 +14186,7 @@
       else k = D === null ? 0 : Math.max(1, Math.ceil((D - B) / CHAUFFE_KG_PAR_MARCHE - 1e-9));
       if (deja && D === null) k = 0;
       if (!bv && k === 1 && D !== null && D > CHAUFFE_FROID_MAX * R + 1e-9) k = 2;
-      if (!barre && repsHautes(e.reps)) k = Math.min(k, 1);
+      if (uneSeuleChauffe(e)) k = Math.min(k, 1);
       // Six lignes au plus, barre vide comprise (TT5 et CONTRA-TT5 : 220 kg en fait six ; au-delà, une charge absurde).
       k = Math.min(k, CHAUFFE_LIGNES_MAX - (bv ? 1 : 0));
     }
@@ -14323,7 +14326,7 @@
     var capP = Modele().capturer(function () {
       // Au poids du corps, il n'y a pas de référence : la tête « Chauffe : poids du corps × 3. » se dit sans elle (CONTRA-725 D8).
       if (!listees.length || (ref === null && m.nature === 'charge')) return null;
-      var tete = m.nature === 'charge' ? 'Chauffes calées sur ' + Modele().charge(ref, undefined, regle('reference')) + ' : ' : 'Chauffe : ';
+      var tete = m.nature === 'charge' ? (listees.length === 1 ? 'Chauffe calée sur ' : 'Chauffes calées sur ') + Modele().charge(ref, undefined, regle('reference')) + ' : ' : 'Chauffe : ';
       return tete + listees.map(texteLigne).join(' · ') + '.';
     });
     var capA = Modele().capturer(function () {
@@ -14421,14 +14424,13 @@
   //   3. POIDS DU CORPS ET LESTÉ — la série du mouvement à ⌈visée / 3⌉ reps (2 à 5) ; au lesté, puis la moitié du lest × 2 dès 20 kg.
   //   0. (20/11/2026) PROGRAMME DU COACH — un exercice dont le coach choisit les chauffes (`routine_exercises.chauffes_du_coach`) les reçoit
   //      d'office, avec « Annuler » (aucune carte) ; deux « Annuler » d'affilée : le silence de la règle 6.
-  //   4. ISOLATION en tête de séance — une série légère de 15.
+  //   4. ISOLATION — la montée de tout le monde, en tête de séance comme ailleurs (23/12/2026 : la série légère de 15 est retirée).
   //   5. « J'AI PEU DE TEMPS » — une chauffe, jamais zéro sur un exercice qui n'est ni une isolation ni au poids du corps (barre ou non :
   //      smith, presse, hack squat, machine guidée lourde) ; zéro sur une isolation.
   //   7. (253-X1, 06/11/2026) PAS SUR UNE ISOLATION DÉJÀ ÉCHAUFFÉE PAR LA SÉANCE — jamais le premier exercice.
   //   6. APPRENTISSAGE — après 2 séances où la personne a ajouté ses chauffes, elles s'ajoutent d'elles-mêmes (avec « Annuler ») ;
   //      2 « Non merci » : silence 4 semaines, DIT une fois au geste (`phraseDuSilenceDesChauffes`, avec « Annuler »).
   var CHAUFFE_SEUIL_MAX = 0.60;
-  var CHAUFFE_ISOLATION = { p: 0.50, reps: 15 };
   var CHAUFFE_AUTO_APRES = 2;
   var CHAUFFE_REFUS_SILENCE = 2;
   var MOBILITE_REFUS_SILENCE = 3;   // 02/12/2026 (Q13) : le 3e « Non merci » de la mobilité met la proposition en silence (`CHAUFFE_SILENCE_JOURS`)
@@ -14451,11 +14453,13 @@
   // 15/11/2026 (§9.41 bis, règle 11) — la ligne du plan quand des chauffes sont posées (« Annuler »), pour les trois sources : l'ajout automatique,
   // « Ajouter », « + Chauffe ». Une seule rédaction ; `reference` : `{ charge, source }` ou `null`. Les nombres se citent par `reference`.
   var PHRASE_CHAUFFES_AUTO = 'Chauffe ajoutée, comme d\u2019habitude.';
-  function phraseDesChauffesPosees(origine, reference) {
+  // `nombreDeChauffes` : les lignes de chauffe de l'exercice. Une seule n'est pas une montée (23/12/2026 : le cas courant hors barre à 9 reps et plus).
+  function phraseDesChauffesPosees(origine, reference, nombreDeChauffes) {
     if (origine === 'auto') return PHRASE_CHAUFFES_AUTO;
     var r = reference && nombre(reference.charge) !== null ? reference : null;
-    if (!r) return 'Montée posée.';
-    return 'Montée posée sur ' + (r.source === 'saisie' ? 'ta 1re série' : 'ta charge de travail') + ' : ' + enKg(r.charge, regle('reference')) + '.';
+    var quoi = nombreDeChauffes === 1 ? 'Chauffe posée' : 'Montée posée';
+    if (!r) return quoi + '.';
+    return quoi + ' sur ' + (r.source === 'saisie' ? 'ta 1re série' : 'ta charge de travail') + ' : ' + enKg(r.charge, regle('reference')) + '.';
   }
 
   // 237-bis — la phrase de la mise en silence, dite UNE fois au geste (le 2e « Non merci » ou « Annuler »). Une seule source : l'écran
@@ -14477,7 +14481,7 @@
   //   d'affilée où la personne a ajouté ses chauffes), muscle (son libellé), cran, sol, salle, deja_sollicite }.
   // Rend { mode: 'rien' | 'proposer' | 'auto' | 'demande', raison: 'muscle' | 'forme' | 'programme' | 'demande' | null, situation,
   //   reference, lignes: [[charge, reps]], phrase, pourquoi, annulable, programme }. `lignes` est vide quand il n'y a rien à proposer.
-  // Les charges et les reps viennent TOUTES de `monteeDeChauffe` (I244), hors la série légère d'une isolation en tête de séance.
+  // Les charges et les reps viennent TOUTES de `monteeDeChauffe` (I244).
   function propositionDeChauffes(entree) {
     var e = entree || {};
     var rien = { mode: 'rien', raison: null, situation: null, reference: nombre(e.reference), lignes: [], phrase: null, pourquoi: null, annulable: false };
@@ -14497,8 +14501,8 @@
     var raison = null;
     if (demande) raison = 'demande';
     // 20/11/2026 (§9.41 delta, I248) — UN PROGRAMME DU COACH : il choisit les chauffes, posées d'office avec « Annuler » (pas de carte à
-    // accepter) ; sous 60 % du max estimé, rien (inchangé).
-    else if (e.duCoach === true && !sousLeSeuil) raison = 'programme';
+    // accepter) ; sous 60 % du max estimé, rien, sauf en Forme, qui chauffe à toute charge (I250 : la raison « forme » y laissait une carte).
+    else if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';
     else if (e.premier === true && !sousLeSeuil) raison = 'muscle';
     else if (e.forme === true) raison = 'forme';
     if (!raison) return rien;
@@ -14525,15 +14529,11 @@
       situation = nature;
       m = monteeDeChauffe({ nature: nature, reference: ref, reps: e.reps, peuDeTemps: seule });
       lignes = m.marches.map(function (q) { return [q.charge, q.reps]; });
-    } else if (e.isolation === true && e.premierExercice === true && !seule) {
-      situation = 'isolation';
-      var ci = chargeDeMarche({ p: CHAUFFE_ISOLATION.p }, e, pasDeChauffe(e));
-      if (ci !== null && ci > 0 && ci < ref - 1e-9) lignes = [[ci, CHAUFFE_ISOLATION.reps]];
     } else {
       situation = 'paliers';
       // « Déjà sollicité » ne retire rien à une chauffe proposée en Forme (une raison qui ne tient pas au muscle).
       var dejaLu = raison === 'forme' ? false : e.deja_sollicite === true;
-      m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, isolation: false, deja_sollicite: dejaLu }));
+      m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, deja_sollicite: dejaLu }));
       lignes = m.marches.filter(function (q) { return q.charge !== null; }).map(function (q) { return [q.charge, q.reps]; });
       if (unique && lignes.length > 1) lignes = lignes.slice(0, 1);
     }
@@ -14569,7 +14569,6 @@
     else pourquoi = 'En objectif Forme, on monte doucement dans la charge.';
     // 15/11/2026 (§9.41 bis, règle 12) — d'où vient la charge, quand la saisie diffère du plan.
     if (q.calee) pourquoi += ' Calée sur ta 1re série, ' + enKg(q.calee.saisie, regle('reference')) + '. Le plan disait ' + enKg(q.calee.plan, regle('reference.plan')) + '.';
-    if (q.situation === 'isolation') pourquoi += ' Une série légère de ' + nombreFr(CHAUFFE_ISOLATION.reps, regle('constante')) + '.';
     if (q.situation === 'paliers' && q.derniere !== null && q.reference > 0 && !q.peuDeTemps) {
       // La visée elle-même (la part suit sa bande, `Modele.bandeDeReps`) : « Tes séries visent 4 reps : … ».
       // 23/12/2026 — une chauffe seule se dit telle quelle (jamais « la dernière »), avec le geste qui en ajoute une.
@@ -16028,7 +16027,7 @@
       texte: 'Bell et coll. 2025 (recommandations pratiques d’experts) : une décharge structurée est moins utile à un niveau faible à modéré.' },
     // 23/12/2026 — « Des exercices en plus ? » : des conseils de coachs, jamais une règle scientifique ; les maximums de séries par profil sont des conventions de l'app.
     'reco.isolations.abdos': { type: 'coachs', auteur: 'Renaissance Periodization',
-      texte: 'Renaissance Periodization : un travail direct des abdominaux est facultatif, le squat et le soulevé les sollicitent déjà. Le plafond de séries par profil est une convention de l’app.' },
+      texte: 'Renaissance Periodization : un travail direct des abdominaux est facultatif. Le plafond de séries par profil est une convention de l’app.' },
     'reco.isolations.avant_bras': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : les avant-bras travaillent déjà dans les tirages et la prise ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
     'reco.isolations.trapezes': { type: 'coachs', auteur: 'Renaissance Periodization',

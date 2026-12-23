@@ -18583,7 +18583,7 @@
     var fenetre = Poids.filtrerParMois(serie, periode.mois, new Date());
     Rendu.rendreCourbePoids($('courbe-mesure'), Poids.courbe(fenetre, 300, 104),
       { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
-    Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures' });
+    Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures', note: C.MARGE_DU_RUBAN });
   }
 
   // 17/12/2026 — « Dans ton bilan » : ce que la personne passe dans « Ton année » (`profiles.bilan_corps`, rien par défaut). Écrit par `poserProfil`
@@ -18614,7 +18614,7 @@
     });
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleMensurations(cible, {
-        champs: C.champs(), indices: indices, jour: jourDuJour(), max: jourDuJour(),
+        champs: C.champs(), indices: indices, conseil: C.CONSEIL_DE_PRISE, jour: jourDuJour(), max: jourDuJour(),
         surValider: function (valeurs, jour) {
           var r = C.saisie(valeurs, jour, jourDuJour());
           if (r.erreur) return r.erreur;

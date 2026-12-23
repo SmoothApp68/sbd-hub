@@ -712,10 +712,10 @@
       else if (g.geste === 'chauffes_ajoutees') origine = 'posee';
       else if (g.geste === 'chauffes_annulees') origine = null;
     });
-    var enAttente = (x.lignes || []).some(function (l) { return l.type === 'echauffement' && !l.validee; });
-    if (!origine || !enAttente) return null;
+    var chauffes = (x.lignes || []).filter(function (l) { return l.type === 'echauffement'; });
+    if (!origine || !chauffes.some(function (l) { return !l.validee; })) return null;
     var ref = x.chauffesReference ? { charge: x.chauffesReference.charge, source: x.chauffesReference.source } : null;
-    var cap = Voix().capturer(function () { return Moteur().phraseDesChauffesPosees(origine, ref); });
+    var cap = Voix().capturer(function () { return Moteur().phraseDesChauffesPosees(origine, ref, chauffes.length); });
     if (Array.isArray(x.phrases)) x.phrases.push({ ou: 'chauffes.posees', texte: cap.texte, citations: cap.citations });
     return { slug: slug, origine: origine, texte: cap.texte, annuler: 'Annuler' };
   }
@@ -883,6 +883,7 @@
         poserLesChauffes(sortie, deChauffe, capLe, lest, liste);
       } else if (rienDeFait) {
         var entreeL = { lest: true, reference: lest, reps: repsVisees, premier: !materiel.deja_sollicite, premierExercice: materiel.premierExercice,
+                        isolation: materiel.isolation, dejaTravaille: materiel.dejaTravaille,
                         forme: materiel.forme, peuDeTemps: materiel.peuDeTemps, tempsMax: materiel.tempsMax === true, silence: !!materiel.refus,
                         ajoutees: materiel.ajoutees, muscle: materiel.muscle, pompes: materiel.pompes, duCoach: materiel.duCoach };
         if (consigne) proposerChauffes(sortie, Voix().capturer(function () { return M.propositionDeChauffes(entreeL); }), lest);
@@ -926,7 +927,7 @@
         // §9.41 — aucune ligne de chauffe : une PROPOSITION (ou, après deux séances où la personne les a ajoutées, ou dans un programme du
         // coach, un ajout avec « Annuler »), jamais des séries insérées d'office par le plan. Tant qu'aucune série de l'exercice n'est faite.
         var entreeP = Object.assign({}, commun, {
-          e1rm: materiel.e1rm, premier: !materiel.deja_sollicite, dejaTravaille: materiel.deja_travaille === true,
+          e1rm: materiel.e1rm, premier: !materiel.deja_sollicite, dejaTravaille: materiel.dejaTravaille === true,
           forme: materiel.forme, silence: !!materiel.refus, ajoutees: materiel.ajoutees, muscle: materiel.muscle, duCoach: materiel.duCoach === true,
           referenceSource: refObj.source, referencePlan: refObj.plan
         });
@@ -2465,7 +2466,7 @@
       mesure: cat.mesure || null,
       sol: Moteur().SOULEVES_AU_SOL.indexOf(slug) >= 0,
       deja_sollicite: deja,
-      deja_travaille: dejaTravaille,
+      dejaTravaille: dejaTravaille,
       pas: pas,
       refus: !!(refus && refus[slug]),
       // §10 bis (108) — la salle déclarée pour cet exercice (`THProfil.
@@ -9673,14 +9674,14 @@
   //        marque `barre` (la barre vide) n'est que sur la 1re ligne, jamais au sol, jamais en « peu de temps » ; la demande = la proposition (I185).
   //   I245 « la dernière selon la zone » : la dernière chauffe d'une montée que le coach choisit est à moins de 7,5 kg (ou d'un cran et demi
   //        hors barre) de R × 88 % (5 reps ou moins), 80 % (6 à 8) ou 75 % (9 et plus) ; d'une routine fixée, de R × 88 %. Hors barre à 9 reps et
-  //        plus, la chauffe est seule et à froid : c'est I248 (70 % au plus) qui la borne, et I323 qui la compte.
+  //        plus, ou sur une isolation, la chauffe est seule et à froid : c'est I248 (70 % au plus) qui la borne, et I323 qui la compte.
   //   I246 « le nombre du coach » : sans nombre fixé, sur une barre libre et un 1er exercice du muscle, hors « peu de temps », la proposition
   //        compte la barre vide plus ⌈(D − barre) / 40⌉ marches (au moins une) ; un nombre fixé n'est jamais retiré (I32).
   //   I247 « + Chauffe s'approche » : une ligne ajoutée chargée est strictement entre la chauffe d'avant et R, ≤ 95 % de R (90 % hors d'une
   //        visée de 3 à 5 reps, pour une population protégée ou en reprise longue) ; sa phrase « Chauffe ajoutée : … » ; sans place, TROP_PROCHE.
   //   I248 « une marche seule à froid » : une proposition d'une seule chauffe chargée, sans barre vide avant, est ≤ 70 % de R (I127 réécrit :
   //        en « peu de temps », deux chauffes dès 100 kg à la barre libre, une ailleurs).
-  //   I323 « une seule hors barre » (23/12/2026) : hors barre, à 9 reps et plus, la proposition et la demande ont UNE chauffe chargée au plus.
+  //   I323 « une seule hors barre » (23/12/2026) : hors barre, à 9 reps et plus ou sur une isolation (à toute visée), la proposition et la demande ont UNE chauffe chargée au plus.
   //   I249 « poids du corps et lest » : la série du mouvement a ⌈visée / 3⌉ reps entre 2 et 5, sous la visée, aucune si la visée est ≤ 2 ;
   //        au lesté, la 1re ligne à lest 0, la 2e seulement dès 20 kg de lest, à la moitié au cran de 2,5 kg vers le bas, × 2 ; aucune aux pompes.
   //   I250 « programme du coach » : un exercice dont le coach choisit les chauffes (`chauffesDuCoach`) n'a jamais de carte à accepter : sa
@@ -9712,6 +9713,7 @@
       // La part de la dernière marche selon la bande (la bande est LA notion, `Modele.bandeDeReps` ; la part est recopiée ici, à part du moteur).
       var PARTS = { lourdes: 0.88, moyennes: 0.80, hautes: 0.75, longues: 0.75 };
       var partDe = function (v) { var b = v === null ? null : racine.THModele.bandeDeReps(v); return b && PARTS[b] ? PARTS[b] : 0.88; };
+      var isolationX = M.estIsolation({ prim: miens, sec: fiche.muscles_secondaires || [], stab: fiche.muscles_stabilisateurs || [] });
       var lest = fiche.charge === 'ajoutee';
       var corps = fiche.mesure === 'reps' && fiche.equipement === 'aucun' && fiche.charge !== 'assistance' && !lest;
       // CONTRA-725 D3 — la barre vide pèse la barre de la salle (la source que l'app branche, `brancherBarreDeLaSalle`), jamais 20 en dur.
@@ -9730,12 +9732,12 @@
           av = c;
         });
         if (av !== null && ref !== null && m.situation === 'paliers' && av > 0.90 * ref + 1e-9) erreurs.push('I244' + nom + ' : ' + q[0] + ' finit au-dessus de 90 % (' + av + ' kg sur ' + ref + ')');
-        // I323 — hors barre à 9 reps et plus : une seule (la visée se lit sur la ligne, la frontière est celle de `Modele.bandeDeReps`).
+        // I323 — hors barre à 9 reps et plus, ou une isolation : une seule (la visée se lit sur la ligne, la frontière est celle de `Modele.bandeDeReps`).
         var bandeV = visee === null ? null : racine.THModele.bandeDeReps(visee);
-        var seuleHorsBarre = !barre && (bandeV === 'hautes' || bandeV === 'longues');
-        if (seuleHorsBarre && m.situation === 'paliers' && m.lignes.length > 1) erreurs.push('I323' + nom + ' : ' + q[0] + ' compte ' + m.lignes.length + ' chauffes hors barre à ' + visee + ' reps');
-        // I245 / I246 — la montée que le coach choisit (une barre, hors « peu de temps »).
-        if (m.situation === 'paliers' && av !== null && ref !== null && !m.peuDeTemps && !seuleHorsBarre) {
+        var seuleHorsBarre = !barre && (isolationX || bandeV === 'hautes' || bandeV === 'longues');
+        if (seuleHorsBarre && m.situation === 'paliers' && m.lignes.length > 1) erreurs.push('I323' + nom + ' : ' + q[0] + ' compte ' + m.lignes.length + ' chauffes hors barre à ' + visee + ' reps' + (isolationX ? ' (une isolation)' : ''));
+        // I245 / I246 — la montée que le coach choisit (une barre, hors « peu de temps »). Sans fiche au catalogue, ni le matériel ni l'isolation ne se savent : rien à juger.
+        if (cat[x.slug] && m.situation === 'paliers' && av !== null && ref !== null && !m.peuDeTemps && !seuleHorsBarre) {
           var marge = barre ? I244_MARGE_BARRE : 1.5 * Math.max(nombre(fiche.cran) || 2.5, 2.5);
           var visePart = partDe(visee) * ref;
           // CONTRA-725 D11 — loin dans les DEUX sens (une dernière trop haute pour la zone aussi) ; la salle déclarée seule garde la tolérance

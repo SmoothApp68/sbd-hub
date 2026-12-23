@@ -3178,7 +3178,8 @@
     if (note) cible.appendChild(el('p', 'pesees-total', note));
   }
 
-  // `options` (carnet corporel) : `{ titre, unite, pluriel }` — la même liste pour les mensurations ; sans options, les pesées.
+  // `options` (carnet corporel) : `{ titre, unite, pluriel, note }` — la même liste pour les mensurations ; sans options, les pesées.
+  // `note` : dite sous la liste dès qu'un écart s'y lit (deux mesures).
   function rendreListePesees(cible, pesees, total, options) {
     if (!cible) return;
     vider(cible);
@@ -3199,6 +3200,7 @@
     if (total > pesees.length) {
       cible.appendChild(el('p', 'pesees-total', total + ' ' + (o.pluriel || 'pesées') + ' en tout.'));
     }
+    if (o.note && pesees.some(function (p) { return p.ecart !== null && p.ecart !== undefined; })) cible.appendChild(el('p', 'pesees-total', o.note));
   }
 
   // ══ LA SÉANCE EN COURS (chantier 22) ═════════════════════════════════════
@@ -5451,7 +5453,7 @@
   // 193-4 (MOTEUR §9.32) — LA SEMAINE DE TEST dans la séance : la barre testée aujourd'hui (la montée, la consigne, le « Pourquoi », la
   // mesure, les gestes) et, sur un accessoire, une ligne. Tout vient du plan (`vue.semaineDeTest`) ; rien n'est recalculé ici.
   var ARRETS_DU_TEST = { sans_marge: 'Ton premier essai n’a rien laissé : on s’arrête là, ton max aujourd’hui est lu sur lui.',
-    rate: 'Un essai raté : on s’arrête là.', technique: 'La technique lâche : on s’arrête là.', sans_cran: 'Rien de plus lourd à ta salle : on s’arrête là.' };
+    rate: 'Pas encore : on s’arrête là.', technique: 'La technique lâche : on s’arrête là.', sans_cran: 'Rien de plus lourd à ta salle : on s’arrête là.' };
   function carteDeTest(t, iExo, vue) {
     var M = function () { return racine.THModele; };
     // 200-2 — une barre que la semaine de mesure ne mesure pas CE JOUR-LÀ (une autre barre l'est) : ni « accessoire » ni test.
@@ -11893,7 +11895,7 @@
   // rend la phrase de refus, qui reste dans la feuille.
   function rendreFeuilleMensurations(cible, vue) {
     vider(cible);
-    teteFeuille(cible, 'Mensurations', null, 'En centimètres. Laisse vide ce que tu n’as pas mesuré.');
+    teteFeuille(cible, 'Mensurations', null, 'En centimètres. ' + (vue.conseil ? vue.conseil + ' ' : '') + 'Laisse vide ce que tu n’as pas mesuré.');
     var jourChamp = null;
     var champs = {};
     var ligne = function (etiquette, type, valeur, cle) {

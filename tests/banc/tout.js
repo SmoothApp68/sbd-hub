@@ -66,6 +66,7 @@ if (require.main === module) (async () => {
     lancer('banc des cibles 44-48 (360 px)', [path.join(__dirname, 'cibles-44-48.js')]),
     // 23/12/2026 — le pouls d'une montre de papier, et le repos dans l'app Android (`enveloppe=3`)
     lancer('banc du pouls', [path.join(__dirname, 'pouls.js')]),
+    lancer('banc du partage', [path.join(__dirname, 'partage.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt
     lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),
     lancer('banc des activités (225)', [path.join(__dirname, 'activites-225.js')], { CAPTURES_225: path.join(require('os').tmpdir(), 'captures-225') })

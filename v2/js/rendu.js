@@ -7093,6 +7093,33 @@
     return cible;
   }
 
+  // 23/12/2026 — « COMMENT TON COACH DÉCIDE » (Profil › À propos) : `vue` = `THDecide.page(…)`, des séances d'exemple jouées par le vrai coach. Ici, on pose.
+  function rendreFeuilleCommentDecide(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'paris-intro', vue.intro));
+    cible.appendChild(el('div', 'paris-titre', vue.exemple.titre));
+    cible.appendChild(el('p', 'paris-note', vue.exemple.note));
+    var liste = el('div', 'decide-liste');
+    vue.exemple.seances.forEach(function (s, i) {
+      var n = el('div', 'decide-seance'), haut = el('div', 'paris-haut'), series = el('div', 'decide-series');
+      haut.appendChild(el('span', 'decide-n', 'Séance ' + (i + 1)));
+      haut.appendChild(el('b', 'decide-verbe', s.verbe));
+      n.appendChild(haut);
+      s.series.forEach(function (x) { series.appendChild(el('span', x.neuve ? 'decide-serie neuve' : 'decide-serie', x.texte)); });
+      n.appendChild(series);
+      if (s.fait) n.appendChild(el('p', 'decide-fait', s.fait));
+      if (s.suite) n.appendChild(el('p', 'decide-suite', s.suite));
+      liste.appendChild(n);
+    });
+    cible.appendChild(liste);
+    [vue.regles, vue.sources].forEach(function (bloc) {
+      cible.appendChild(el('div', 'paris-titre', bloc.titre));
+      bloc.phrases.forEach(function (t) { cible.appendChild(el('p', 'paris-note', t)); });
+    });
+    return cible;
+  }
+
   // 29/11/2026 (« Les paris en coulisse ») — « À PROPOS DE TON COACH » (Profil › À propos) : le compte du coach, UN seul endroit, et la liste de ses derniers
   // paris. `vue = { titre, intro, ceQueJeCompte, aucun, paris }` ; `paris` : `faits.parisDuCoach` (ou `null`). Aucun calcul : un compte lu, des lignes lues.
   // « Pas tenu » en ambre, jamais en rouge ; une ligne « pas tenu » se déplie sur l'écart (« j'avais prévu… »). 10 lignes, « Voir plus anciens » ensuite.
@@ -14180,7 +14207,7 @@
     carteDeVeille: carteDeVeille,
     ligneDeVeilleReprise: ligneDeVeilleReprise,
     rendreFeuilleMot: rendreFeuilleMot,
-    rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
+    rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleCommentDecide: rendreFeuilleCommentDecide, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
     rendreFeuilleSaisie: rendreFeuilleSaisie,
     rendreFeuillePesee: rendreFeuillePesee, rendreFeuilleWinterArc: rendreFeuilleWinterArc,
     rendreFeuilleObjectif: rendreFeuilleObjectif,

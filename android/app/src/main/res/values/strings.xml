@@ -5,6 +5,9 @@
     <string name="launch_url" translatable="false">https://trainbase.dev/</string>
     <!-- L'app dit quel site elle ouvre ; le site répond par /.well-known/assetlinks.json. Les deux sens sont nécessaires. -->
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://trainbase.dev\"}}]</string>
+    <!-- Le menu « Partager » d'Android : un fichier (l'export de Hevy) est posté sur /partage, où le service worker le reçoit (v2/js/fichier-recu.js).
+         Tout type est accepté ICI : c'est le manifeste qui dit pour quoi l'app se propose, et l'import qui dit si le fichier est un export. -->
+    <string name="share_target" translatable="false">{\"action\": \"https://trainbase.dev/partage?enveloppe=4\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"title\": \"titre\", \"text\": \"texte\", \"files\": [{\"name\": \"fichier\", \"accept\": [\"*/*\"]}]}}</string>
     <!-- Les raccourcis de l'icône (xml/shortcuts.xml). -->
     <string name="raccourci_demarrer_court">Démarrer</string>
     <string name="raccourci_demarrer_long">Démarrer ma séance</string>
@@ -19,6 +22,7 @@
     <string name="repos_plus">+15 s</string>
     <string name="repos_passer">Passer</string>
     <string name="canal_decompte">Repos en cours</string>
+    <string name="canal_serie">Série à faire</string>
     <string name="canal_fin">Fin de repos</string>
     <string name="canal_fin_muet">Fin de repos, sans son</string>
     <!-- Le widget (WidgetSeance.java). Des faits, jamais un compte de ce qui manque. -->

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucun code du coach ici : tout vit dans v2/.
-     Quatre permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
+     Six permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
      notifications (celles du site et le repos), et garder l'app en vie PENDANT un repos pour que la fin sonne écran éteint,
-     et lire l'aperçu du widget (INTERNET). -->
+     garder le décompte en haut de l'écran (POST_PROMOTED_NOTIFICATIONS, Android 16), et lire l'aperçu du widget (INTERNET). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -81,6 +82,23 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- « Partager » vers Trainbase, depuis une autre app : l'export de Hevy ou de Strong. Le même CSV porte des types différents selon
+                 l'app et la version d'Android ; un texte simple est aussi une séance copiée de Hevy. -->
+            <meta-data
+                android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET"
+                android:resource="@string/share_target" />
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/x-csv" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/csv" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
             <!-- Un lien trainbase.dev (une invitation, par exemple) s'ouvre dans l'app. -->

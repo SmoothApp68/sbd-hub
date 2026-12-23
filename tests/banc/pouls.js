@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tests/banc/pouls.js — LE POULS EN DIRECT (23/12/2026), dans la vraie app, navigateur réel, faux Supabase, une montre de papier (Web Bluetooth
-// simulé). Et le repos DANS L'APP ANDROID (`?enveloppe=3`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série.
+// simulé). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série.
 //
 //   node tests/banc/pouls.js
 //   CAPTURES=<dossier> node tests/banc/pouls.js      # + captures
@@ -53,8 +53,8 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
       m.battre = (bpm) => { window.__saut += 1000; m.f({ target: { value: new DataView(Uint8Array.from([0, bpm]).buffer) } }); };
       Object.defineProperty(Navigator.prototype, 'bluetooth', { configurable: true, get: () => ({ requestDevice: async () => m.a }) });
       // L'app Android : notifications permises, un service worker de papier qui note ce qu'on lui confie.
-      window.__notifs = [];
-      const reg = { showNotification: async (t, o) => { window.__notifs.push({ t, tag: o.tag, body: o.body }); }, getNotifications: async () => [], addEventListener() {}, update: async () => {} };
+      window.__notifs = []; window.__retirees = [];
+      const reg = { showNotification: async (t, o) => { window.__notifs.push({ t, tag: o.tag, body: o.body }); }, getNotifications: async (o) => [{ close: () => window.__retirees.push(o.tag) }], addEventListener() {}, update: async () => {} };
       Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
       const sw = new EventTarget();
       Object.assign(sw, { ready: Promise.resolve(reg), register: async () => reg, getRegistration: async () => reg, controller: null });
@@ -68,7 +68,7 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
     const photo = (n) => (CAPTURES ? page.screenshot({ path: path.join(CAPTURES, n + '.png') }) : null);
     const battre = (liste) => page.evaluate((l) => l.forEach((b) => window.__montre.battre(b)), liste);
 
-    await page.goto(base + '/?enveloppe=3', { waitUntil: 'load' });
+    await page.goto(base + '/?enveloppe=4', { waitUntil: 'load' });
     await page.waitForSelector('#vue-liste:not([hidden])', { timeout: 60000 }).catch(() => {});
     await page.waitForFunction(() => window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 30000 });
     await page.goto(base + '/saisie', { waitUntil: 'load' });
@@ -93,7 +93,14 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
     await valider(0, 0, 80);
     verifier(await attendre(page, '#repos', 'Passer'), 'app Android : la barre de repos s’affiche après la série', errs.join(' | '));
     const n = await page.evaluate(() => window.__notifs);
-    verifier(n.length === 1 && n[0].tag === 'repos' && /^Ensuite : développé couché/.test(n[0].body), 'app Android : le repos est confié à l’écran verrouillé, avec l’exercice suivant', JSON.stringify(n));
+    verifier(n.length === 1 && n[0].tag === 'repos' && /^Ensuite : développé couché, série 2 sur \d, 80\s*kg\s*×\s*8$/.test(n[0].body), 'app Android : le repos est confié à l’écran verrouillé, avec la série suivante et sa charge', JSON.stringify(n));
+    // L'écran s'éteint : la série à faire part, une fois ; au retour elle se retire.
+    const cacher = (v) => page.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); return new Promise((f) => setTimeout(f, 200)); }, v);
+    await cacher('hidden'); await cacher('hidden');
+    const s = await page.evaluate(() => window.__notifs.filter((x) => x.tag === 'serie'));
+    verifier(s.length === 1 && /^Développé couché · série 2 sur \d$/i.test(s[0].t) && /^80\s*kg\s*×\s*8$/.test(s[0].body), 'écran verrouillé : la série à faire et sa charge', JSON.stringify(s));
+    await cacher('visible');
+    verifier(await page.evaluate(() => window.__retirees.indexOf('serie') >= 0), 'au retour dans l’app, la carte se retire');
     await battre(Array.from({ length: 30 }, (_, i) => 139 - i));
     verifier(await attendre(page, '#repos', 'Pouls : 139 → 110 pendant ce repos'), 'sous le repos, le pouls du début et celui d’à présent', await texte(page, '#repos'));
     const passer = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#repos button')).find((x) => x.textContent === 'Passer'); return b.getBoundingClientRect().right; });

@@ -13,13 +13,19 @@ import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
 
 /**
  * Le repos en cours, tenu par Android : un compte à rebours sur l'écran verrouillé, puis une alerte à la fin.
+ *
+ * Entre deux repos, la série à faire (étiquette « serie ») prend la place : UNE SEULE carte à la fois, jamais un son.
  *
  * Il ne décide RIEN : la durée vient de la page (l'heure de fin de sa notification), les gestes lui sont renvoyés par les intentions que
  * Chrome a posées sur cette notification. Le contrat avec v2/js/repos-natif.js : l'étiquette « repos » (« repos-muet », sans son),
@@ -28,15 +34,21 @@ import android.util.Log;
 final class Repos {
     static final int ID_DECOMPTE = 7401;
     private static final int ID_FIN = 7402;
+    private static final int ID_SERIE = 7403;
+    private static final long SERIE_VISIBLE_MS = 3 * 3_600_000L;   // une séance oubliée ne laisse pas sa carte toute la nuit
+    // Android 16 : le décompte reste en haut de l'écran, à côté de l'heure. La clé est ignorée avant (Notification.EXTRA_REQUEST_PROMOTED_ONGOING).
+    private static final String EN_HAUT_DE_L_ECRAN = "android.requestPromotedOngoing";
     private static final long PAS_MS = 15_000L;
     private static final long FIN_VISIBLE_MS = 10 * 60_000L;
     private static final String TAG = "Repos";
     private static final String CANAL_DECOMPTE = "repos_decompte";
+    private static final String CANAL_SERIE = "serie_en_cours";
     private static final String CANAL_FIN = "repos_fin";
     private static final String CANAL_FIN_MUET = "repos_fin_muet";
     static final String MOINS = "app.trainbase.repos.MOINS";
     static final String PLUS = "app.trainbase.repos.PLUS";
     static final String PASSER = "app.trainbase.repos.PASSER";
+    static final String VU = "app.trainbase.repos.VU";   // l'alerte de fin balayée
     private static final long[] VIBRATION = {0, 200, 150, 200, 150, 200};   // la même que la page (VIBRATION_ECHEANCE)
 
     @SuppressLint("StaticFieldLeak")   // le contexte de l'application, qui vit autant que lui
@@ -50,6 +62,10 @@ final class Repos {
     /** L'étiquette que Chrome donne : `p#https://trainbase.dev/#1repos`. */
     static boolean estUnRepos(String etiquette) {
         return etiquette != null && (etiquette.endsWith("#1repos") || etiquette.endsWith("#1repos-muet"));
+    }
+
+    static boolean estUneSerie(String etiquette) {
+        return etiquette != null && etiquette.endsWith("#1serie");
     }
 
     private final Context contexte;
@@ -68,6 +84,8 @@ final class Repos {
     private PendingIntent versPlus;
     private PendingIntent versPasser;
     private Service service;
+    private Notification serie;      // null : aucune série à montrer
+    private boolean alerteVisible;   // « Repos terminé » dit déjà la série à faire
 
     private Repos(Context contexte) {
         this.contexte = contexte;
@@ -90,7 +108,8 @@ final class Repos {
             versPasser = n.deleteIntent;
             versMoins = n.actions != null && n.actions.length > 0 ? n.actions[0].actionIntent : null;
             versPlus = n.actions != null && n.actions.length > 1 ? n.actions[1].actionIntent : null;
-            notifications.cancel(ID_FIN);
+            retirerLAlerte();
+            notifications.cancel(ID_SERIE);
             armer();
             if (service != null) montrer();
             else demarrerLeService();
@@ -99,14 +118,54 @@ final class Repos {
 
     void retirer(String laquelle) {
         fil.post(() -> {
-            notifications.cancel(ID_FIN);
+            retirerLAlerte();
             if (laquelle.equals(etiquette)) arreter();   // couper le son change d'étiquette : l'ancienne ne doit pas arrêter la nouvelle
         });
+    }
+
+    // ── La série à faire ──
+
+    void poserLaSerie(Notification n) {
+        fil.post(() -> {
+            Notification.Builder b = constructeur(CANAL_SERIE)
+                    .setContentTitle(n.extras.getCharSequence(Notification.EXTRA_TITLE))
+                    .setContentText(n.extras.getCharSequence(Notification.EXTRA_TEXT))
+                    .setContentIntent(n.contentIntent)
+                    .setCategory(Notification.CATEGORY_STATUS)
+                    .setShowWhen(false)
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTimeoutAfter(SERIE_VISIBLE_MS);
+            serie = b.build();
+            montrerLaSerie();
+        });
+    }
+
+    void retirerLaSerie() {
+        fil.post(() -> {
+            serie = null;
+            notifications.cancel(ID_SERIE);
+        });
+    }
+
+    /** Une seule carte à la fois : jamais pendant un repos, ni sous son alerte de fin. */
+    private void montrerLaSerie() {
+        if (serie != null && etiquette == null && !alerteVisible) notifications.notify(ID_SERIE, serie);
+    }
+
+    private void retirerLAlerte() {
+        alerteVisible = false;
+        notifications.cancel(ID_FIN);
     }
 
     // ── Les boutons ──
 
     void geste(String action) {
+        if (VU.equals(action)) {
+            alerteVisible = false;
+            montrerLaSerie();
+            return;
+        }
         if (etiquette == null || action == null) return;
         if (PASSER.equals(action)) {
             relayer(versPasser);
@@ -160,13 +219,15 @@ final class Repos {
                 .setContentTitle(contexte.getString(R.string.repos_fini))
                 .setContentText(texte)
                 .setContentIntent(ouvrir)
+                .setDeleteIntent(versNous(VU))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setAutoCancel(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            b.setTimeoutAfter(FIN_VISIBLE_MS);
+            if (serie == null) b.setTimeoutAfter(FIN_VISIBLE_MS);   // sinon elle dit la série à faire : elle reste jusqu'au retour dans l'app
         } else {
             sonnerSansCanal(b, muet);
         }
+        alerteVisible = true;
         notifications.notify(ID_FIN, b.build());
         arreter();
     }
@@ -185,6 +246,7 @@ final class Repos {
             service.stopSelf();
         }
         notifications.cancel(ID_DECOMPTE);
+        montrerLaSerie();
     }
 
     // ── Le service qui garde l'app en vie ──
@@ -232,8 +294,36 @@ final class Repos {
                 .addAction(bouton(MOINS, R.string.repos_moins))
                 .addAction(bouton(PLUS, R.string.repos_plus))
                 .addAction(bouton(PASSER, R.string.repos_passer));
+        Bundle enHaut = new Bundle();
+        enHaut.putBoolean(EN_HAUT_DE_L_ECRAN, true);
+        b.addExtras(enHaut);
+        if (!enHautPermis()) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
+    }
+
+    /** Une carte tenue en haut de l'écran s'ouvre dépliée, boutons visibles, et Android y refuse un dessin de l'app. */
+    private boolean enHautPermis() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && notifications.canPostPromotedNotifications();
+    }
+
+    /** Ailleurs, l'écran verrouillé la montre repliée, sans aucun bouton : « Passer » y est donc dessiné. */
+    private RemoteViews replie() {
+        RemoteViews v = new RemoteViews(contexte.getPackageName(), R.layout.repos_replie);
+        v.setChronometer(R.id.repos_decompte, SystemClock.elapsedRealtime() + fin - System.currentTimeMillis(),
+                contexte.getString(R.string.repos_en_cours) + "  %s", true);
+        v.setChronometerCountDown(R.id.repos_decompte, true);
+        v.setTextViewText(R.id.repos_suite, texte);
+        v.setOnClickPendingIntent(R.id.repos_passer, versNous(PASSER));
+        return v;
+    }
+
+    /** Dépliée, la suite se lit en entier et les trois boutons sont ceux d'Android : le nôtre s'efface. */
+    private RemoteViews deplie() {
+        RemoteViews v = replie();
+        v.setInt(R.id.repos_suite, "setMaxLines", 3);
+        v.setViewVisibility(R.id.repos_passer, View.GONE);
+        return v;
     }
 
     @SuppressWarnings("deprecation")
@@ -246,21 +336,30 @@ final class Repos {
     }
 
     private Notification.Action bouton(String action, int libelle) {
-        PendingIntent i = PendingIntent.getBroadcast(contexte, 0, new Intent(contexte, ReposActions.class).setAction(action), PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Action.Builder(Icon.createWithResource(contexte, R.drawable.ic_notification), contexte.getString(libelle), i).build();
+        return new Notification.Action.Builder(Icon.createWithResource(contexte, R.drawable.ic_notification), contexte.getString(libelle), versNous(action)).build();
+    }
+
+    private PendingIntent versNous(String action) {
+        return PendingIntent.getBroadcast(contexte, 0, new Intent(contexte, ReposActions.class).setAction(action), PendingIntent.FLAG_IMMUTABLE);
     }
 
     @SuppressLint("NewApi")   // appelée seulement à partir d'Android 8
     private void creerLesCanaux() {
         // Importance ordinaire mais sans son : une notification « silencieuse » est cachée de l'écran verrouillé sur certains téléphones.
-        NotificationChannel decompte = new NotificationChannel(CANAL_DECOMPTE, contexte.getString(R.string.canal_decompte), NotificationManager.IMPORTANCE_DEFAULT);
-        decompte.setSound(null, null);
-        decompte.enableVibration(false);
-        decompte.setShowBadge(false);
-        decompte.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        notifications.createNotificationChannel(decompte);
+        notifications.createNotificationChannel(canalSansBruit(CANAL_DECOMPTE, R.string.canal_decompte));
+        notifications.createNotificationChannel(canalSansBruit(CANAL_SERIE, R.string.canal_serie));
         notifications.createNotificationChannel(canalDeFin(CANAL_FIN, R.string.canal_fin, true));
         notifications.createNotificationChannel(canalDeFin(CANAL_FIN_MUET, R.string.canal_fin_muet, false));
+    }
+
+    @SuppressLint("NewApi")
+    private NotificationChannel canalSansBruit(String id, int nom) {
+        NotificationChannel c = new NotificationChannel(id, contexte.getString(nom), NotificationManager.IMPORTANCE_DEFAULT);
+        c.setSound(null, null);
+        c.enableVibration(false);
+        c.setShowBadge(false);
+        c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        return c;
     }
 
     @SuppressLint("NewApi")

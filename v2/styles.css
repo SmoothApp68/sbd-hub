@@ -2905,7 +2905,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .s-mois{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px;font-weight:600}
 .s-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
 .s-cal .s-j{color:var(--texte-2);font-size:12px;padding:2px 0}
-.s-jour{padding:8px 0;border-radius:9px;color:var(--texte-2);border:0;background:transparent;font:inherit;min-width:0}
+.s-jour{position:relative;min-height:40px;padding:0;display:grid;place-items:center;border-radius:9px;color:var(--texte-2);border:0;background:transparent;font:inherit;min-width:0}
 .s-n1{background:var(--social-n1);color:var(--texte)}.s-n2{background:var(--social-n2);color:var(--fond)}.s-n3{background:var(--medaille);color:var(--fond);font-weight:700}
 .s-sel{outline:2px solid var(--texte);outline-offset:1px}
 .s-lg{display:flex;gap:6px;align-items:center;justify-content:flex-end;color:var(--texte-2);font-size:12px;margin-top:6px}
@@ -3782,6 +3782,8 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .s-btn::after{content:"";position:absolute;inset:-4px 0}
 .s-onglet::after{content:"";position:absolute;inset:-8px -2px}
 .s-plus::after{content:"";position:absolute;inset:-4px}
+.s-jour::after{content:"";position:absolute;inset:-2px}
+.s-plus-menu{min-width:44px}
 .coach-lien{min-width:44px}
 .dossier-tete,.dossier-badge,.demarrer,.j-porte{min-height:44px}
 
@@ -3853,6 +3855,15 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .paris-explication[hidden]{display:none}
 .paris-plus{margin-top:12px}
 .paris-plus[hidden]{display:none}
+/* 23/12/2026 — Profil › À propos › Comment ton coach décide : des séances d'exemple, la charge neuve en gras. */
+.decide-liste{display:grid;gap:10px;margin:0 0 16px}
+.decide-seance{border:1px solid var(--trait);border-radius:12px;padding:12px}
+.decide-n{color:var(--texte-2);font-size:13px}
+.decide-verbe{color:var(--texte)}
+.decide-series{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:15px;font-variant-numeric:tabular-nums;color:var(--texte-2)}
+.decide-serie.neuve{color:var(--texte);font-weight:700}
+.decide-fait,.decide-suite{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--texte-2)}
+.decide-suite{color:var(--texte)}
 /* Carnet (11/12/2026, écran 6) — le détail d'une séance : ses tuiles, et « RECORD » sur la série médaillée (la couleur des records). */
 .detail-tuiles{margin:12px 0}
 .etq.etq-record{color:var(--record);border:1px solid currentColor;border-radius:6px;padding:1px 6px;font-size:12px;margin-left:8px}

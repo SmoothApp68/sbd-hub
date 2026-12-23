@@ -45,6 +45,18 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     expect(t).not.toMatch(/Lire mes notes|L’IA :|Profil › Mon coach/);
     expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf ce que tu écris à « Demander au coach » et à « Parler au coach »/);
   });
+  test('ce que Trainbase garde se dit dans les deux états, avec les mots de l’accord, jamais « sans ton nom »', () => {
+    const A = require('../../v2/js/assistant.js');
+    [false, true].forEach((ouvert) => {
+      config.NOTES_IA_OUVERTE = ouvert;
+      const t = M.page('confidentialite').blocs.map((b) => b.texte).join(' ');
+      expect(t).toContain(A.CONSERVATION.questions);
+      expect(t).toContain(A.CONSERVATION.compteur);
+      expect(t).not.toMatch(/sans ton nom/);
+    });
+    expect(A.TEXTES.accord.flat().join('')).toContain('Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses.');
+    expect(JSON.stringify(M.page('suppression'))).toContain('le compteur de tes messages au coach');
+  });
   test('interrupteur allumé : le bloc de l’IA (ce qui part, à qui, combien de temps, jamais pour entraîner, base) et le retrait', () => {
     config.NOTES_IA_OUVERTE = true;
     const blocs = M.page('confidentialite').blocs;

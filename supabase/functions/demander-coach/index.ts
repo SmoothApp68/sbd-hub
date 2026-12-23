@@ -6,6 +6,7 @@
 // l'app a construit (la consigne du plan, jamais un nom, une date, un id).
 //
 // Étapes : POST seulement · CORS (sbd-hub.pages.dev, aperçus, localhost) · JWT → auth.getUser (sinon 401) ·
+//   profiles.tier = 'premium' (sinon 403 `acces`, 23/12/2026 : l'IA est fermée aux comptes `member`) ·
 //   profiles.assistant_accord_a non nul (sinon 403 `accord`) · contexte revérifié (liste blanche, aucune date : sinon 400) ·
 //   estSante → réponse fixe, AUCUN appel au modèle, AUCUNE écriture (ni question, ni contexte, ni ligne), quota non compté ·
 //   assistant_prendre_question(user, 10) → −1 : { quota: true } · appel du modèle (15 s) · contrôle des nombres ·
@@ -157,6 +158,13 @@ Deno.serve(async (req: Request) => {
   const { data: u, error: eu } = await service.auth.getUser(jeton);
   if (eu || !u || !u.user) return rendre({ erreur: 'jeton' }, 401);
   const userId: string = u.user.id;
+
+  // 1 bis. L'ACCÈS À L'IA (23/12/2026) : UNE source, `profiles.tier` = 'premium' (posée par un administrateur ; un trigger la remet à sa
+  // valeur pour un non-admin). Fermé par défaut : tout ce qui n'est pas 'premium' est refusé, AVANT de lire le corps et avant l'accord,
+  // pour les deux modes. L'app masque aussi les portes (`Profil.accesALIA`), mais le refus vient d'ici : masquer ne protège rien.
+  const { data: acces, error: ea } = await service.from('profiles').select('tier').eq('id', userId).maybeSingle();
+  if (ea) return rendre({ erreur: 'indisponible' }, 503);
+  if (!acces || acces.tier !== 'premium') return rendre({ erreur: 'acces' }, 403);
 
   // 2. Le corps : borné AVANT d'être lu (166, D7), puis trois clés, pas une de plus.
   if (C.corpsTropGros(req.headers.get('content-length'), C.MAX_CORPS)) return rendre({ erreur: 'corps' }, 413);

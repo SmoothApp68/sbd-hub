@@ -13723,7 +13723,7 @@
       var cible = $(x[0]);
       if (!cible) return;
       cible.textContent = '';
-      cible.hidden = !userId() || !!seance;   // jamais pendant une séance : en séance, « Pourquoi » (un seul coach, pas de doublon)
+      cible.hidden = !userId() || !!seance || !Profil.accesALIA(profil);   // jamais pendant une séance ; fermé sans accès à l'IA (23/12/2026) : en séance, « Pourquoi » (un seul coach, pas de doublon)
       if (cible.hidden) return;
       var b = Rendu.el('button', x[1], Parler.TEXTES.bouton);
       b.type = 'button';
@@ -13734,14 +13734,14 @@
 
   // 11/12/2026 — la deuxième porte de « Parler au coach » : Profil › Mon coach (jamais en séance, connecté seulement).
   function sectionParlerAuCoach() {
-    if (!userId() || seance) return null;
+    if (!userId() || seance || !Profil.accesALIA(profil)) return null;
     return { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] };
   }
 
   // L'écran d'où l'on a ouvert « Parler au coach » : fermer le chat y ramène (S'entraîner), sinon Programme comme avant.
   var parlerDepuis = null;
   function ouvrirParler() {
-    if (!userId() || seance) return;
+    if (!userId() || seance || !Profil.accesALIA(profil)) return;
     if (ecranCourant !== 'parler') parlerDepuis = ecranCourant;
     if (!(profil && profil.coach_parler_accord_a)) return ouvrirAccordParler();
     if (!parler) parler = { bulles: [], saisie: '', enCours: false, n: 0 };
@@ -14223,7 +14223,7 @@
         pourquoi: pourquoiDe(feuille.slug),
         section: feuille.section || null,
         // 160 — le bouton « Demander au coach », en bas de la feuille (connecté seulement).
-        assistant: userId() ? {
+        assistant: userId() && Profil.accesALIA(profil) ? {
           bouton: Assistant.TEXTES.bouton,
           horsLigne: enLigneAssistant() ? null : Assistant.TEXTES.horsLigne,
           reste: texteResteAssistant(),

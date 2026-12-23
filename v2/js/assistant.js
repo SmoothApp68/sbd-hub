@@ -387,6 +387,7 @@
       var r = x.r, j = x.j;
       if (j.quota) return { genre: 'quota' };
       if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
+      if (r.status === 403 && j.erreur === 'acces') return { genre: 'indisponible' };   // 23/12/2026 : pas d'accès à l'IA (les portes sont fermées ; filet seulement)
       if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
       if (j.bloquee) return { genre: 'bloquee', texte: String(j.reponse || TEXTES.bloquee), sante: !!j.sante, reste: typeof j.reste === 'number' ? j.reste : null };
       return { genre: 'reponse', texte: String(j.reponse || ''), reste: typeof j.reste === 'number' ? j.reste : null };
@@ -402,6 +403,7 @@
       var r = x.r, j = x.j;
       if (j.quota) return { genre: 'quota' };
       if (r.status === 403 && j.erreur === 'accord') return { genre: 'accord' };
+      if (r.status === 403 && j.erreur === 'acces') return { genre: 'indisponible' };   // 23/12/2026 : pas d'accès à l'IA (les portes sont fermées ; filet seulement)
       if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
       if (j.local) return { genre: 'local' };
       if (typeof j.intention !== 'string') return { genre: 'indisponible' };

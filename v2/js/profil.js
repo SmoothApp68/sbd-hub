@@ -1051,6 +1051,12 @@
     var tous = reglagesExercicesValides(profil && profil.reglages_exercices);
     return tous && typeof slug === 'string' && Object.prototype.hasOwnProperty.call(tous, slug) ? tous[slug] : null;
   }
+  // 23/12/2026 — L'ACCÈS À L'IA : UNE seule source, `profiles.tier` (`member` | `premium`), posée par un administrateur, jamais par
+  // la personne (un trigger la remet à sa valeur d'avant pour un non-admin). Fermé par défaut : un profil absent, un `tier` absent ou
+  // inconnu ferment. Le serveur (`demander-coach`) relit la MÊME colonne : masquer un bouton ne protège rien, le refus vient de lui.
+  // Concerne « Parler au coach » et le « Pourquoi » par IA ; les « pourquoi » CALCULÉS par le moteur restent pour tous.
+  function accesALIA(profilLu) { return !!profilLu && profilLu.tier === 'premium'; }
+
   function champsEcrits(champs) {
     var src = champs || {}, sortie = {};
     CHAMPS_ECRITS.forEach(function (c) {
@@ -2767,7 +2773,7 @@
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
     doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
-    champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
+    accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
     fusionnerEnAttente: fusionnerEnAttente, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,

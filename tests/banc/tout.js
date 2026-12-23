@@ -9,6 +9,8 @@
 //   node tests/banc/tout.js --sans-npm-test ne joue pas `npm test` : seul `bancs.yml` le pose, parce que le job `unit`
 //                                           (test.yml) le joue déjà, sur le même commit, avec les mêmes tests. En local,
 //                                           sans l'option, `npm test` reste joué ici.
+//   node tests/banc/tout.js --sans-seance   ne joue pas le banc d'écran de séance : seul `bancs.yml` le pose, parce que ses jobs
+//                                           « banc-seance » le jouent en entier, sur le même commit, sur d'autres machines (23/12/2026).
 //
 // Chacun sur son port, chacun dans son journal ; on attend les six, on dit
 // lequel a échoué et où lire pourquoi. À lancer sur l'état COMMITÉ.
@@ -43,6 +45,7 @@ if (require.main === module) (async () => {
   await prendre();   // 168 : un seul banc à la fois ; les cinq lancés ici jouent sous ce verrou
   const seq = process.argv.indexOf('--sequentiel') >= 0;
   const sansJest = process.argv.indexOf('--sans-npm-test') >= 0;   // CI sans gaspillage : `unit` (test.yml) le joue déjà
+  const sansSeance = process.argv.indexOf('--sans-seance') >= 0;   // bancs.yml : les jobs « banc-seance » le jouent déjà
   const debut = Date.now();
   // 231 : le banc de vitesse MESURE du temps — il joue SEUL d'abord (cinq navigateurs à côté fausseraient la médiane), puis les autres en parallèle.
   // PR 4b (R-A, O12) : un 2e profil — un zéro rep toutes les 10 séances — joue seul lui aussi, juste après le premier.
@@ -61,9 +64,8 @@ if (require.main === module) (async () => {
     lancer('banc des cibles 44-48 (360 px)', [path.join(__dirname, 'cibles-44-48.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt
     lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),
-    lancer('banc des activités (225)', [path.join(__dirname, 'activites-225.js')], { CAPTURES_225: path.join(require('os').tmpdir(), 'captures-225') }),
-    lancer('banc d’écran de séance', [path.join(__dirname, 'seance-rapide.js')].concat(seq ? ['--sequentiel'] : []))
-  ])).then((r) => v.concat(r))).then((r) => {
+    lancer('banc des activités (225)', [path.join(__dirname, 'activites-225.js')], { CAPTURES_225: path.join(require('os').tmpdir(), 'captures-225') })
+  ], sansSeance ? [] : [lancer('banc d’écran de séance', [path.join(__dirname, 'seance-rapide.js')].concat(seq ? ['--sequentiel'] : []))])).then((r) => v.concat(r))).then((r) => {
     console.log('\n══ TOUT (sur l’état commité) ══');
     r.forEach((x) => {
       console.log('   ' + (x.code === 0 ? '✅' : '❌') + ' ' + x.nom + ' · ' + Math.round(x.duree / 1000) + ' s · ' +

@@ -255,6 +255,10 @@ la période en cours dit son dernier jour compté. Le mois garde la rangée or /
 - Tests : `tests/unit/v2-bilan-annee-3d.test.js`, `v2-bilan-annee-medailles.test.js`, `v2-publication.test.js`.
 - Mutations (à la main, fichier restauré, témoin vert) : ordre argent · or · bronze retiré (`annee.js`), contrôle du pas régulier des haltères retiré (`annee.js`), exclusion de l'exercice de `charge` retirée (`faits.js`) : trois mutations tuées par `v2-bilan-annee-3d` et `v2-bilan-annee-medailles`.
 
+## Delta du 23/12/2026 — le cardio dans les bilans (T03 Q56 B)
+
+`Bilans.bilanDeLaPeriode(...).cardio` : les minutes de cardio de la période (séries de travail d'un exercice de nature `cardio`, `Semaine.secondesDeCardio`, la même définition que « Ta semaine » de Forme), `null` sans cardio. Un fait, sans comparaison ni objectif. Affiché dans la plaque du mois (case « Cardio ») et, dans l'année, à la fin de l'écran des muscles (« Et 20 h 40 de cardio. », une ligne « Cardio » dans le lecteur 2D). La plaque gravée en 3D ne change pas (grille fixe de cinq lignes). Limite : un mois fait seulement de cardio reste un bilan vide.
+
 ### Delta du 23/12/2026 — le vrai chiffre, à l'écran et au partage (relecture BIL-1 à BIL-12)
 
 - **La fin d'une scène.** À la dernière image, le chiffre est celui du bilan, dans toutes les variantes (barre, machine, haltères, lest, poids du corps).

@@ -153,6 +153,7 @@
     if (cm) cases.push(corps ? { k: 'Meilleur enchaînement', g: String(cm.reps), p: sansParentheses(cm.nom) }
                              : { k: 'Charge la plus lourde', g: kg(cm.kg), p: sansParentheses(cm.nom) });
     if (nRec) cases.push({ k: 'Records', g: String(nRec) });
+    if (b.cardio) cases.push({ k: 'Cardio', g: M().dureeEnMinutes(b.cardio) });
     var lignes = { titre: null, l: null };
     if (nRec) lignes = { titre: 'Tes records', l: rangees.slice(0, 3).map(function (r) { return { n: sansParentheses(r.nom), v: r.mesure }; }) };
     else if ((b.exercices || []).length) lignes = { titre: 'Tes exercices du mois', l: b.exercices.slice(0, 3).map(function (x) { return { n: sansParentheses(x.nom), v: M().repsTexte(x.reps) }; }) };
@@ -271,7 +272,7 @@
                  chiffre: { v: Math.round(mu[0].series), unite: 'séries', moyen: true, espace: true },
                  lignes: mu.slice(1).map(function (x, i) {
                    return { n: i === 0 ? 'Puis' : null, v: x.libelle + ' · ' + milliers(x.series) + ' séries' };
-                 }) });
+                 }).concat(b.cardio ? [{ n: 'Cardio', v: M().dureeEnMinutes(b.cardio) }] : []) });
     }
     // L'exercice de l'année.
     if (b.exercices.length) {
@@ -408,10 +409,12 @@
     if (zs.length) {
       var suite = zs.slice(1, 3).map(function (z) { return z.libelle.toLowerCase() + ' ' + M().pourcentTexte(z.pct); });
       var suiteTxt = suite.length ? 'puis ' + suite.join(', ') : '';
-      out.contenu.push(de('muscle', { zones: zs, titre: zs[0].libelle, pct: zs[0].pct, suite: suiteTxt, lab: 'Ton muscle de l’année',
+      // Q56 B — le cardio de l'année, en une phrase à part : les parts restent celles des séries de travail.
+      var cardioTxt = b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio.' : '';
+      out.contenu.push(de('muscle', { zones: zs, titre: zs[0].libelle, pct: zs[0].pct, suite: suiteTxt + (cardioTxt ? (suiteTxt ? '. ' : '') + cardioTxt : ''), lab: 'Ton muscle de l’année',
         def: 'de tes séries de travail' },
         { lab: 'Ton muscle de l’année', titre: zs[0].libelle, chiffre: { v: zs[0].pct, unite: '%', moyen: true, espace: true },
-          txt: ['de tes séries de travail' + (suiteTxt ? ', ' + suiteTxt : '') + '.'] }));
+          txt: ['de tes séries de travail' + (suiteTxt ? ', ' + suiteTxt : '') + '.' + (cardioTxt ? ' ' + cardioTxt : '')] }));
     }
     // avance : le gain choisi (`avance.choisi`, premier dans l'ordre de la période) ; la salle dit le type de scène (barre, haltères, machine, lest).
     var ch = b.avance && b.avance.choisi;

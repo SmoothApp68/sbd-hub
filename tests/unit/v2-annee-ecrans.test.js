@@ -50,6 +50,15 @@ describe('95 — les écrans de l’année pleine', () => {
       ['developpe_couche_barre', 100, 5], ['souleve_de_terre_barre', k === 3 ? 170 : 165, 3]]))
     .concat([seance('2026-06-06', [['curl_halteres', 14, 12]])]);
   const e = Annee.ecrans({ bilan: bilan(s), qui: 'aurel_br', jeu: null });
+  test('Q56 B (23/12/2026) — le cardio de l’année ferme l’écran des muscles, en 2D comme en 3D ; rien sans cardio', () => {
+    const vue = (cardio) => ({ bilan: Object.assign({}, bilan(s), { cardio }), qui: '', jeu: null });
+    const plat = (cardio) => Annee.ecrans(vue(cardio)).find((x) => x.cle === 'muscle');
+    const relief = (cardio) => Annee.ecrans3D(vue(cardio)).contenu.find((x) => x.cle === 'muscle');
+    expect(plat(1240).lignes.slice(-1)[0]).toEqual({ n: 'Cardio', v: '20 h 40' });
+    expect(relief(1240).donnees.suite).toMatch(/\. Et 20 h 40 de cardio\.$/);
+    expect(relief(1240).image.txt[0]).toMatch(/\. Et 20 h 40 de cardio\.$/);
+    expect(JSON.stringify([plat(null), relief(null)])).not.toMatch(/cardio/i);
+  });
   const cles = e.map((x) => x.cle);
   test('l’ordre de la maquette, la plaque en dernier', () => {
     expect(cles).toEqual(['ouverture', 'tonnes', 'mois', 'reps', 'profil', 'muscle', 'exercice', 'seance', 'barres',

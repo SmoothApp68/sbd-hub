@@ -1,5 +1,5 @@
 //
-// Les routines ont un magasin local (`cache.js`, VERSION 9) : à froid sans réseau, on démarre depuis la copie du téléphone.
+// Les routines ont un magasin local (`cache.js`, créé à la version 9) : à froid sans réseau, on démarre depuis la copie du téléphone.
 // Voir `v2-seance-hors-reseau.test.js` pour le défaut. Environnement jsdom (rendu.js).
 const fs = require('fs');
 const path = require('path');
@@ -113,8 +113,8 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
 
 describe('cache.js : le magasin `routines`', () => {
   const CACHE = fs.readFileSync(path.join(__dirname, '../../v2/js/cache.js'), 'utf8');
-  test('VERSION 9, créé à la migration, et listé dans MAGASINS (donc vidé par « Quitter » et par le changement de compte)', () => {
-    expect(CACHE).toMatch(/var VERSION = 9;/);
+  test('créé à la migration (version 9 ou plus), et listé dans MAGASINS (donc vidé par « Quitter » et par le changement de compte)', () => {
+    expect(Number(/var VERSION = (\d+);/.exec(CACHE)[1])).toBeGreaterThanOrEqual(9);
     expect(CACHE).toMatch(/createObjectStore\('routines', \{ keyPath: 'id' \}\)/);
     expect(/var MAGASINS = \[([^\]]*)\]/.exec(CACHE)[1]).toMatch(/'routines'/);
   });

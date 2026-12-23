@@ -130,7 +130,7 @@ describe('194-1 — le plan : proposé, jamais imposé (I94 à I98)', () => {
   test('le plan porte le bloc de fin, la consigne exacte et le « Pourquoi » ; les invariants passent', () => {
     const e = entrees(seanceDe([SQ]));
     const p = T.planDeSeance(e);
-    expect(p.mobilite.fin.consigne).toBe('Sans douleur : une tension nette, pas plus.');
+    expect(p.mobilite.fin.consigne).toBe('Jusqu’à une tension nette, pas plus loin.');
     expect(p.mobilite.fin.pourquoi).toMatch(/cette semaine sur 10/);
     expect(p.mobilite.fin.titre).toMatch(/^Mobilité · \d+ min$/);
     expect(erreurs(p, e)).toEqual([]);

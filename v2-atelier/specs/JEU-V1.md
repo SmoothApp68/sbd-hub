@@ -221,3 +221,7 @@ coach. Seule exception, la barre d'onglets : l'onglet Jeu s'allume comme les aut
 variables de la forge `--rarete-1` à `--rarete-3` (commun gris, rare bleu, exceptionnel violet) ; **majeur = l'or des
 records** (`--medaille`), jamais une teinte proche de l'ambre. Pas de rouge, pas de « dernier », pas de phrase sur
 l'assiduité, pas de « bravo ».
+
+## Delta du 23/12/2026 — le jeu se présente au premier récap (T03 Q54 A)
+
+Le jeu reste allumé par défaut. Au récap de la toute première séance du compte (`faits.recapDeLaSeance(...).premiere`), une ligne : « Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil. », avec « Garder » (la ligne se ferme, rien ne s'écrit) et « L’éteindre » (`profiles.jeu_actif = false`, le même interrupteur que le Profil ; la partie jeu du récap disparaît aussitôt). Jamais au détail d'une séance, jamais ensuite, jamais en mode sobre.

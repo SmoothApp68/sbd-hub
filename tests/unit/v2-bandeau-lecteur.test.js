@@ -33,6 +33,6 @@ describe('Le bandeau « Sauvegarde impossible »', () => {
   });
   test('aucun appel ne se fait sans l’erreur, sauf la lecture sans erreur connue', () => {
     const appels = src.match(/direSauvegardeImpossible\([^)]*\)/g).filter((a) => a !== 'direSauvegardeImpossible(erreur)');
-    expect(appels).toEqual(['direSauvegardeImpossible(e)', 'direSauvegardeImpossible(e)', 'direSauvegardeImpossible(r.erreur)', 'direSauvegardeImpossible(e)']);
+    expect(appels).toEqual(['direSauvegardeImpossible(e)', 'direSauvegardeImpossible(e)', 'direSauvegardeImpossible(e)', 'direSauvegardeImpossible(r.erreur)', 'direSauvegardeImpossible(e)']);
   });
 });

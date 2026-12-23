@@ -2549,14 +2549,10 @@
     // repli du matériel (la paire : +2 jusqu'à 20 kg, +4 au-delà ; à un bras : +1 jusqu'à 10 kg, +2 au-delà), jusqu'à `max` ; les charges
     // notées (`notees`) s'y ajoutent toujours : le rack montre ce qui a été soulevé.
     function cransDHalteres(profil, exo, max, notees, reglage) {
-      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage), facteur = paire ? 2 : 1;
-      var declarees = profil && profil.ma_salle && profil.ma_salle.halteres ? Profil.tranchesDe(profil.ma_salle.halteres).filter(function (t) {
-        return t && isFinite(t.jusqua) && t.jusqua > 0 && isFinite(t.pas) && t.pas > 0;
-      }) : [];
-      var liste = [];
-      if (declarees.length) {
-        Profil.chargesDesTranches(declarees).forEach(function (v) { liste.push(Math.round(v * facteur * 100) / 100); });
-      } else {
+      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage);
+      // 23/12/2026 — les haltères déclarés (`ma_salle.halteres`) : UNE lecture, celle du coach (`Profil.chargesDHalteres`).
+      var liste = Profil.chargesDHalteres(profil, exo, reglage).slice();
+      if (!liste.length) {
         var r = Moteur.REPLI_MATERIEL[paire ? 'haltere' : 'haltere_seul'], v = 0;
         while (v < max - 1e-9 && liste.length < 400) {
           v = Math.round((v + (v >= r.bascule - 1e-9 ? r.pasLourd : r.pas)) * 100) / 100;
@@ -3054,8 +3050,8 @@
         var series = c.seriesDe(s.id) || [];
         if (Semaine.estSeanceDeMusculation(series, index)) jours[jr] = true;
         series.forEach(function (x) {
-          var f = x && index[x.exercise_slug], d = Number(x && x.duree_s);
-          if (!f || f.nature !== 'cardio' || !Modele.estTravail(x) || Modele.estHorsCalcul(x) || !(d > 0)) return;
+          var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
+          if (!d) return;
           var intense = Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE;
           min += d / 60; eq += d / 60 * (intense ? Moteur.FORME_INTENSE_FACTEUR : 1);
           if (intense) intenses += d / 60;
@@ -3084,8 +3080,8 @@
         var jr = s && s.debut && s.statut !== 'en_cours' ? jourDeLaSeance(s.debut) : null;
         if (!jr || jr < debut || jr >= fin) return;
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          var f = x && index[x.exercise_slug], d = Number(x && x.duree_s);
-          if (!f || f.nature !== 'cardio' || !Modele.estTravail(x) || Modele.estHorsCalcul(x) || !(d > 0)) return;
+          var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
+          if (!d) return;
           var o = parJour[jr] || (parJour[jr] = { s: 0, intense: false });
           o.s += d;
           if (Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE) o.intense = true;

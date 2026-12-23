@@ -13,7 +13,7 @@ const DITES = {
   groupes: 'groupe de séance', groupe_membres: 'groupe de séance', groupe_invitations: 'groupe de séance', groupe_recaps: 'groupe de séance', groupe_messages: 'messages au groupe de séance',
   commentaires: 'commentaires', reactions_seance: 'réactions', signalements: 'signalements', blocages: 'blocages', seance_photos: 'photos, selfies et vidéos',
   assistant_questions: 'Tes questions sont gardées', assistant_quota: 'Le nombre de messages', erreurs_client: 'erreurs techniques', retours_testeurs: 'les retours que tu nous envoies',
-  widget_apercu: 'l’aperçu de ta prochaine séance', push_abonnements: 'l’adresse d’envoi', notifs_reglages: 'les réglages de tes notifications', notifs_file: 'notifications'
+  widget_apercu: 'l’aperçu de la séance qui t’attend', push_abonnements: 'l’adresse d’envoi', notifs_reglages: 'les réglages de tes notifications', notifs_file: 'notifications'
 };
 const SANS_PERSONNE = {
   exercises: 'le catalogue', exercise_alias: 'le catalogue', notifs_types: 'les textes des notifications', push_config: 'un réglage du serveur', notifs_erreurs: 'des erreurs du serveur',

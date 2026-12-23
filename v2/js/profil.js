@@ -1228,13 +1228,9 @@
         else { var wa = winterArcValide(src[c]); if (wa !== null) sortie[c] = wa; }
         return;
       }
-      // 160 — l'accord à l'assistant : un instant (texte) ou rien ; jamais un autre type.
-      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a') {
-        if (typeof src[c] === 'string' && !isNaN(Date.parse(src[c]))) sortie[c] = src[c];
-        return;
-      }
-      // 250 — L'accord et la question de « Lire mes notes » : un instant (texte) OU `null` (accord retiré) ; jamais un autre type.
-      if (c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
+      // 160, 250 — Un accord à l'IA (« Demander au coach », « Parler au coach », « Lire mes notes » et sa question) : un instant (texte) OU `null`
+      // (accord retiré, 23/12/2026 pour les deux premiers) ; jamais un autre type.
+      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a' || c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
         if (src[c] === null || (typeof src[c] === 'string' && !isNaN(Date.parse(src[c])))) sortie[c] = src[c];
         return;
       }

@@ -24,9 +24,10 @@ const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 
 const esp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ');
 const midi = (j) => new Date(j + 'T17:00:00Z').toISOString();
-// Il y a `n` jours CIVILS, à la même heure : `n` fois 24 h, à cheval sur le changement d'heure, en rendait un de moins entre 23 h et minuit.
-const ilYA = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
 const plusJours = (j, n) => new Date(Date.parse(j + 'T17:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+// « Il y a n jours », en jours CIVILS : midi d'aujourd'hui, n jours de calendrier plus tôt. `Date.now() - n × 24 h` tombait un jour à côté entre 23 h et minuit quand un
+// changement d'heure sépare les deux dates : « il y a 85 jours » valait 84, et la carte de plus de douze semaines devenait celle d'avant (test rouge chaque soir d'hiver).
+const ilYA = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d.toISOString(); };
 
 describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre semaines, avant la séance de retour et 4 semaines après', () => {
   const c = (debuts, jour) => M.coupureDuRetour(debuts.map(midi), midi(jour));
@@ -469,7 +470,7 @@ describe('l’écran', () => {
     expect(accueil({ profil: {}, debuts: [new Date(Date.now() - 5 * 864e5).toISOString()] }).noeud.hidden).toBe(true);
   });
   test('sans historique — sous « Ta charge habituelle ? », une ligne, les 28 premiers jours seulement', () => {
-    const jour = ilYA;
+    const jour = (n) => new Date(Date.now() - n * 864e5).toISOString();
     expect(M.sansHistorique([], new Date())).toBe(true);
     expect(M.sansHistorique([jour(27), jour(3)], new Date())).toBe(true);
     expect(M.sansHistorique([jour(28), jour(3)], new Date())).toBe(false);

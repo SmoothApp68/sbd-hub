@@ -554,6 +554,12 @@
     });
   }
 
+  // Les séries de la semaine par groupe de `cibles`, toutes (`ecartsDe` ne rend que ce qui sort de sa plage).
+  function seriesParGroupe(rts, cibles, cat) {
+    var v = volumeDeLaSemaine(rts, cat), sortie = {};
+    Object.keys(cibles.groupes).forEach(function (g) { sortie[g] = totalDuGroupe(v, cibles.groupes[g]); });
+    return sortie;
+  }
   function ecartsDe(rts, cibles, cat) {
     var ecarts = [], fin = volumeDeLaSemaine(rts, cat), lignes = rts.reduce(function (t, rt) { return t.concat(liste(rt.exercices)); }, []);
     Object.keys(cibles.groupes).forEach(function (g) {
@@ -787,7 +793,7 @@
     remplir: remplir,
     servirLesPriorites: servirLesPriorites,
     degatDeLaCoupe: degatDeLaCoupe,
-    ecartsDe: ecartsDe,
+    ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,
     tableauDeLaSemaine: tableauDeLaSemaine,
     PRIORITE_PAR_SEMAINE: PRIORITE_PAR_SEMAINE,
     nomDuGroupe: nomDuGroupe,

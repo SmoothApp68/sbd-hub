@@ -1952,10 +1952,10 @@ const SETS_IMPORTES = [
     p.on('response', (q) => { if (q.status() >= 400 && local(q.url())) logBanc('   · fichier refusé : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + q.status() + ' · ' + sectionCourante); });
   };
   brancher(page);
-  // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Terminé » reprend la place du « ⋯ ». Le geste de
+  // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Enregistrer » (le pied du mode) en sort. Le geste de
   // l'utilisateur, dans les deux sens.
   const basculerModifier = async () => {
-    if (await page.$('#bandeau-seance .bandeau-modifier')) return page.click('#bandeau-seance .bandeau-modifier');
+    if (await page.$('#pied-reorg .principal')) return page.click('#pied-reorg .principal');
     await page.click('#bandeau-seance .bandeau-menu');
     await page.click('#feuille-contenu .menu-modifier');
   };
@@ -4387,9 +4387,14 @@ const SETS_IMPORTES = [
   const allumees = async (iBloc) => { const o = await ordreEntrelace(iBloc), b = await allumeesBrutes(iBloc); return o.map((i) => b[i]); };
   // Une rangée est adressée par son INDICE D'AFFICHAGE dans le bloc — c'est
   // l'ordre entrelacé, donc exactement ce qu'un pouce touche.
+  // L'app ignore un second ✓ sur la même case dans les 500 ms (anti-rebond, `validerSerieSansRebond`) : dévalider A1 puis la revalider aussitôt,
+  // plus vite qu'un doigt, ne validait rien sur une machine rapide. On attend que CETTE fenêtre soit passée, sur cette case seulement.
+  let dernierOkRangee = { cle: null, quand: 0 };
   const validerRangee = async (iBloc, iRangeeEntrelacee) => {
     const iRangee = (await ordreEntrelace(iBloc))[iRangeeEntrelacee];
     await casesSiVides(await ligneDuBloc(iBloc, iRangeeEntrelacee));
+    const cleOk = iBloc + ':' + iRangeeEntrelacee;
+    if (dernierOkRangee.cle === cleOk) await jusqua(() => Date.now() - dernierOkRangee.quand > 520 * RALENTI, 3000, 'anti-rebondRangee');
     const cocheeDe = () => page.evaluate(([k, r]) => {
       const l = document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie')[r];
       return l ? !!l.querySelector('.ok-serie.cochee') : null;
@@ -4400,6 +4405,7 @@ const SETS_IMPORTES = [
       document.querySelectorAll('.bloc-seance')[k]
         .querySelectorAll('.ligne-serie')[r].querySelector('.ok-serie').click();
     }, [iBloc, iRangee]);
+    dernierOkRangee = { cle: cleOk, quand: Date.now() };
     const rang = await page.evaluate(([k, r]) => Array.from(document.querySelectorAll('.ligne-serie'))
       .indexOf(document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie')[r]), [iBloc, iRangee]);
     await serieMontee(cocheeDe, depart, !etait, rang);
@@ -4601,7 +4607,7 @@ const SETS_IMPORTES = [
   // ⚠️ « MONTER LE BLOC » A QUITTÉ LE MENU AU CHANTIER 46 (§7 vicies.1) : le
   // menu porte désormais « Réorganiser… », qui ouvre le mode. Les deux flèches
   // vivent sur le bloc REPLIÉ, où elles restent le chemin accessible au clavier.
-  // Le banc passe donc par le mode — et sa sortie « Terminé », qui ENREGISTRE.
+  // Le banc passe donc par le mode — et sa sortie « Enregistrer ».
   const deplacerBlocParMode = async (i, sens) => {
     await basculerModifier();
     await attendre(600);
@@ -4985,7 +4991,7 @@ const SETS_IMPORTES = [
 
   await basculerModifier();
   await attendre(900);
-  ok('« Terminé » rend la saisie',
+  ok('« Enregistrer » rend la saisie',
     (await compter('.bloc-seance.replie')) === 0 && (await compter('.ligne-serie')) > 0 &&
     (await compter('.bloc-seance.superset')) === 2,
     (await compter('.ligne-serie')) + ' ligne(s) de saisie');
@@ -17151,7 +17157,7 @@ const SETS_IMPORTES = [
       JSON.stringify([base.ecrituresPesees.length - ecrituresPesee1, base.pesees.length, profilBase().date_naissance]));
 
     // ── L'objectif, la phase, les priorités (trois au plus).
-    await cliquerQ('.q-puce[data-cle="muscle"]');
+    await cliquerQ('.q-opt[data-cle="muscle"]');
     e = await ecranQ();
     ok('[Q60] écran 5 — l’objectif seul ne suffit pas : « Continuer » reste éteint', e.actif === false, JSON.stringify(e));
     await cliquerQ('.q-opt[data-cle="maintien"]');
@@ -17899,7 +17905,7 @@ const SETS_IMPORTES = [
       for (let n = 0; n < 6 && (await ecranR()).ecran !== 'but'; n++) {
         await pas();
       }
-      await cliquerR('.q-puce[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
+      await cliquerR('.q-opt[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
       for (let n = 0; n < 5 && (await ecranR()).ecran !== 'temps'; n++) await pas();
       return ecranR();
     };
@@ -17938,7 +17944,7 @@ const SETS_IMPORTES = [
     ok('[R60] A — voie tôt : « Ton programme » vient avant « Temps » : « Comment veux-tu t’entraîner ? », trois chemins et leurs sous-lignes, « Continuer » éteint',
       e.ecran === 'programme' && e.titre === 'Comment veux-tu t’entraîner ?' && JSON.stringify(e.options) === '["deduit","moi","construis"]' &&
         JSON.stringify(e.sous) === JSON.stringify(['Je retrouve tes séances qui reviennent et j’en fais tes routines', 'L’éditeur de routines, à ton rythme',
-          'Quelques questions de plus, et je te propose un programme']) &&
+          'Quelques questions, et je te propose des séances toutes prêtes']) &&
         e.actif === false, JSON.stringify(e));
     await continuerR();
     await attendre(500);
@@ -18043,7 +18049,7 @@ const SETS_IMPORTES = [
     await continuerR();
     e = await ecranR();
     ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : « Temps » mène à « Ton programme » avec DEUX choix, jamais « Garder ce que je fais »',
-      e.ecran === 'programme' && JSON.stringify(e.options) === '["moi","construis"]' && e.actif === false, JSON.stringify(e));
+      e.ecran === 'programme' && JSON.stringify(e.options) === '["construis","moi"]' && e.actif === false, JSON.stringify(e));
 
     // ── F. 60-4 (15/12 : les jours sont sur « Temps », il n'y a plus d'écran 8b dans le parcours complet) : « CONSTRUIS-LE-MOI ».
     ok('[R60] F — les jours (4) ont été écrits en quittant « Temps » (`seances_par_semaine`)', profilBase().seances_par_semaine === 4,
@@ -18077,7 +18083,7 @@ const SETS_IMPORTES = [
       const t = (n) => n ? n.textContent.replace(/[\u00a0\u202f]/g, ' ') : null;
       return { ouverte: !document.getElementById('feuille-seance').hidden,
         titre: t(c.querySelector('.feuille-t')),
-        voix: Array.from(c.querySelectorAll('.q-voix')).map(t),
+        voix: Array.from(c.querySelectorAll('.apercu-voix')).map(t), construction: Array.from(c.querySelectorAll('.ap-construit .q-voix')).map(t),
         cartes: Array.from(c.querySelectorAll('.ap-routine')).map((k) => ({ nom: t(k.querySelector('.ap-nom')),
           duree: t(k.querySelector('.ap-duree')),
           pourquoi: t(k.querySelector('.ap-pourquoi')),
@@ -18100,12 +18106,12 @@ const SETS_IMPORTES = [
     ok('[R60] G — la voix du coach (lot 5, n° 5 : sans historique, la phrase du récapitulatif, pas « Je te propose tes charges »), puis la famille de force (squat 2 fois, couché 3 fois…), puis aucune phrase de zone',
       ap.voix[0] === 'À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.' &&
         ap.voix[1] === 'Touche un exercice pour le changer.' &&
-        ap.voix[2] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
-        ap.voix[3] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
-        ap.voix[4] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
+        ap.construction[0] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
+        ap.construction[1] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
+        ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
-        ap.voix[5] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
-        ap.voix.length === 6 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
+        ap.construction[3] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
+        ap.voix.length === 2 && ap.construction.length === 4 && !ap.voix.concat(ap.construction).some((v) => /^Tu ménages/.test(v)) &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
       JSON.stringify(ap.voix));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',
@@ -18886,6 +18892,7 @@ const SETS_IMPORTES = [
       return { reduire: cibleDe('.bandeau-reduire'), menu: cibleDe('.bandeau-menu'), principal: !!fin && fin.classList.contains('principal'),
         position: s.position, fond: s.backgroundColor, z: s.zIndex,
         haut: Math.round(r.top * 10) / 10, bas: Math.round(r.bottom * 10) / 10, h: Math.round(r.height * 10) / 10,
+        boutons: b.querySelectorAll('button').length,
         texte: b.innerText.replace(/\s+/g, ' ').trim(),
         duree: (b.querySelector('.bandeau-ch') || {}).textContent || '',
         porteSuite: !!b.querySelector('.bandeau-ch[data-suite]'),
@@ -19244,8 +19251,8 @@ const SETS_IMPORTES = [
     const enModifier = await barre();
     await basculerModifier();
     await attendre(500);
-    ok('[barre] en mode Modifier la barre reste collée et garde ses boutons (« Terminé » bascule, comme avant)',
-      enModifier.position === 'sticky' && /Terminé/.test(enModifier.texte), enModifier.texte);
+    ok('[barre] en mode Modifier la barre reste collée et n’a aucun bouton : les sorties sont dans le pied du mode',
+      enModifier.position === 'sticky' && enModifier.boutons === 0 && !/Termin/.test(enModifier.texte), JSON.stringify(enModifier));
     await page.evaluate(() => document.querySelectorAll('.bloc-seance')[1].querySelector('.menu-pts[aria-label="Actions du bloc"]').click());
     await attendre(500);
     await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
@@ -21747,7 +21754,7 @@ const SETS_IMPORTES = [
       const t = (n) => n ? n.textContent.replace(/[  ]/g, ' ') : null;
       return { ouverte: !document.getElementById('feuille-seance').hidden,
         titre: t(c.querySelector('.feuille-t')),
-        voix: Array.from(c.querySelectorAll('.q-voix')).map(t),
+        voix: Array.from(c.querySelectorAll('.apercu-voix')).map(t), construction: Array.from(c.querySelectorAll('.ap-construit .q-voix')).map(t),
         bloc: t(c.querySelector('.ap-changements .ap-chg-titre')),
         changements: Array.from(c.querySelectorAll('.ap-chg')).map((l) => [t(l.querySelector('.ap-chg-texte')),
           t(l.querySelector('.ap-chg-geste')), l.classList.contains('retire'),
@@ -29854,6 +29861,8 @@ const SETS_IMPORTES = [
     ok('[PAC] DISCRIMINANT — une panne se dit (« réessaie plus tard »), sans puce, jamais « Je ne sais pas encore faire ça. »',
       enPanne && !(await page.evaluate(() => /Je ne sais pas encore faire ça/.test(document.querySelector('.parler-fil').textContent))),
       await page.evaluate(() => document.querySelector('.parler-fil').lastElementChild.textContent));
+    ok('[PAC] une panne rend la question : la phrase est revenue dans le champ, à renvoyer d’un toucher (IAP-11)',
+      (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances par semaine', await page.inputValue('.parler-saisie input'));
     await page.unroute('**/functions/v1/demander-coach');
 
     // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
@@ -29864,6 +29873,21 @@ const SETS_IMPORTES = [
     const rallume = await jusqua(() => page.evaluate(() => !document.querySelector('.parler-saisie input').disabled), 4000, 'champ rallumé').then(() => true, () => false);
     ok('[PAC] le réseau tombe puis revient : le champ s’éteint puis se rallume, la phrase tapée est toujours là',
       eteint && rallume && (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances', JSON.stringify([eteint, rallume]));
+
+    // L'ACCORD SE RETIRE (23/12/2026, IAP-6) : Profil › Mon coach, un interrupteur par accord ; coupé, le chat redemande l'accord.
+    await aller('/profil');
+    const interAccord = () => page.evaluate(() => { const l = [...document.querySelectorAll('.j-interrupteur')].find((x) => /Accord pour « Parler au coach »/.test(x.textContent));
+      return l ? l.getAttribute('aria-checked') : null; });
+    const toucherAccord = () => page.evaluate(() => [...document.querySelectorAll('.j-interrupteur')].find((x) => /Accord pour « Parler au coach »/.test(x.textContent)).click());
+    await jusqua(async () => (await interAccord()) === 'true', 6000, 'interrupteur de l’accord');
+    await toucherAccord();
+    const retire = await jusqua(async () => profil171().coach_parler_accord_a === null && (await interAccord()) === 'false', 8000, 'accord retiré').then(() => true, () => false);
+    ok('[PAC] DISCRIMINANT — l’accord se retire d’un toucher : `null` en base, interrupteur éteint', retire, String(profil171().coach_parler_accord_a));
+    await toucherAccord();
+    await jusqua(() => page.evaluate(() => !!document.querySelector('.assistant-accord-ok')), 4000, 'feuille d’accord');
+    ok('[PAC] rallumer ouvre la feuille d’accord : rien n’est écrit avant « J’ai compris »', profil171().coach_parler_accord_a === null);
+    await page.click('.assistant-accord-ok');
+    ok('[PAC] « J’ai compris » le redonne', await jusqua(async () => !!profil171().coach_parler_accord_a && (await interAccord()) === 'true', 8000, 'accord redonné').then(() => true, () => false));
     base.sessions = []; base.sets = [];
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
@@ -31410,7 +31434,7 @@ const SETS_IMPORTES = [
     const barrePlus1 = () => page.evaluate(() => {
       const r = document.querySelector('#repos');
       const t = r ? r.textContent.replace(/\s+/g, ' ').trim() : '';
-      const m = /cible (\d+:\d\d)/.exec(t);
+      const m = /(?:cible|conseillé) (\d+:\d\d)/.exec(t);
       return { visible: !!r && !r.hidden && t !== '', cible: m ? m[1] : null, texte: t.slice(0, 60) };
     });
     const CONFIGS = [

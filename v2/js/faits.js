@@ -462,13 +462,31 @@
     function seancesTerminees(c) { return (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; }); }
     // Les débuts des séances DE MUSCULATION : au moins une série de travail d'un exercice de force ou d'une figure (`Modele.categorieDActivite`). Un an de vélo
     // ne referme pas une coupure (`Moteur.coupureDuRetour`, `Moteur.sansHistorique`).
+    // Mémorisée par état du cache : la prudence de chaque consigne la lit (`Profil.prudenceDuProfil`, l'arrêt auquel répond un « Oui » à la reprise).
+    var memoDebuts = { cle: null, liste: [] };
     function debutsDesSeances(c) {
       var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
-      return seancesTerminees(c).filter(function (s) {
+      var cle = cleDuCorpus(c) + '|' + idDe(cat);
+      if (memoDebuts.cle !== cle) {
+        memoDebuts = { cle: cle, liste: seancesTerminees(c).filter(function (s) {
+          return (c.seriesDe(s.id) || []).some(function (x) {
+            return x && Modele.estTravail(x) && ['force', 'figures'].indexOf(Modele.categorieDActivite(cat[x.exercise_slug])) >= 0;
+          });
+        }).map(function (s) { return s.debut; }) };
+      }
+      return memoDebuts.liste;
+    }
+    // 23/12/2026 (delta « la reprise dès quatre semaines ») — LA PERSONNE A-T-ELLE UNE CHARGE À REPRENDRE : au moins une série de travail faite avec des kilos qu'une dose de
+    // reprise sait baisser (une charge ou un lest ; ni une aide, ni un élastique, ni le seul poids du corps : le moteur n'y applique aucune part). La carte « On repart en
+    // douceur ? » ne se pose qu'à elle : elle ne promet rien à qui elle ne change rien.
+    function aUneChargeAReprendre(c) {
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
+      return seancesTerminees(c).some(function (s) {
         return (c.seriesDe(s.id) || []).some(function (x) {
-          return x && Modele.estTravail(x) && ['force', 'figures'].indexOf(Modele.categorieDActivite(cat[x.exercise_slug])) >= 0;
+          var exo = x ? cat[x.exercise_slug] : null;
+          return !!exo && Modele.estTravail(x) && Number(x.charge_kg) > 0 && Modele.natureDeCharge(exo) !== 'aide' && !Modele.estALElastique(exo);
         });
-      }).map(function (s) { return s.debut; });
+      });
     }
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
@@ -2905,16 +2923,16 @@
     }
 
     // 23/12/2026 (REN1-1, REN1-5) — CE QUI N'EST PAS UNE VALEUR POSSIBLE : refusé sur place, dans sa case (`champ`), sans question ni bouton.
-    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas). Une charge
+    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas), quelle que soit la case : charge, reps, distance, dénivelé. Une charge
     // négative n'existe que pour une aide (`charge: 'assistance'`, qui se tape en positif) ; `fiche` absente : on ne la juge pas.
     function refusDeSaisie(champ, valeur, texte, fiche) {
-      if (champ !== 'reps' && champ !== 'charge_kg') return null;
       var n = Modele.lireNombre(valeur), tape = String(texte === null || texte === undefined ? '' : texte).trim(), dit = null;
       if (n === null) dit = tape !== '' && Modele.lireNombre(tape) === null ? '« ' + tape + ' » n\u2019est pas un nombre.' : null;
       else if (champ === 'reps') dit = n < 0 ? 'Les reps ne peuvent pas être négatives.' : (Math.floor(n) !== n ? 'Les reps sont un nombre entier.' : null);
-      else if (n < 0 && fiche && fiche.charge !== 'assistance') dit = 'La charge ne peut pas être négative.';
+      else if (champ === 'charge_kg') dit = n < 0 && fiche && fiche.charge !== 'assistance' ? 'La charge ne peut pas être négative.' : null;
+      else if (n < 0) dit = 'Pas de valeur négative ici.';
       if (dit === null) return null;
-      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : 'charge_negative'), champ: champ, refus: true, texte: dit, boutons: [] };
+      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : (champ === 'charge_kg' ? 'charge_negative' : 'valeur_negative')), champ: champ, refus: true, texte: dit, boutons: [] };
     }
 
     function vraisemblanceDeLaSerie(saisie, contexte) {
@@ -3330,7 +3348,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

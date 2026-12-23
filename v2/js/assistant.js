@@ -229,6 +229,8 @@
   };
   var TEXTES = {
     bouton: 'Demander au coach',
+    reglage: 'Accord pour « Demander au coach »',
+    reglageAide: 'Ta question et la consigne de l’exercice partent à une IA. Coupé, rien ne part.',
     parJour: MAX_PAR_JOUR + ' messages au coach par jour',
     horsLigne: 'Demande le réseau',
     mention: 'Rédigé par une IA à partir de la consigne du coach.',

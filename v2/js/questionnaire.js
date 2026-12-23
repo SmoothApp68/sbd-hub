@@ -683,7 +683,15 @@
   var SOUS_PROGRAMME = {
     deduit: 'Je retrouve tes séances qui reviennent et j’en fais tes routines',
     moi: 'L’éditeur de routines, à ton rythme',
-    construis: 'Quelques questions de plus, et je te propose un programme'
+    construis: 'Quelques questions, et je te propose des séances toutes prêtes'
+  };
+  // 23/12/2026 (revue des écrans, M63) — ce que chaque but veut dire, en une ligne.
+  var SOUS_OBJECTIF = {
+    force: 'Soulever plus lourd : squat, couché, soulevé de terre',
+    muscle: 'Prendre du muscle, partout ou là où tu veux',
+    les_deux: 'Un peu des deux, dans la même semaine',
+    forme: 'Bouger régulièrement, sans chercher un chiffre',
+    calisthenie: 'Tractions, dips, pompes et figures au poids du corps'
   };
 
   // 18/12/2026 — LA RECO DU COACH SUR UN CHOIX (règle d'Aurélien) : la vue de `THReco` pour les réponses en cours, ou `null` (aucune source lue pour ce profil).
@@ -885,7 +893,7 @@
         id: BUT, etape: 'Ton but · facultatif',
         titre: 'Ton objectif principal ?',
         voix: null,
-        blocs: [{ type: 'puces', cle: 'objectif', valeur: rep.objectif, options: Profil().OBJECTIFS }]
+        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.objectif, options: avecSous(Profil().OBJECTIFS, SOUS_OBJECTIF) }]
       };
     }
     return {
@@ -893,7 +901,7 @@
       titre: 'Ton objectif principal ?',
       voix: VOIX_PHASE[rep.phase] || null,
       blocs: [
-        { type: 'puces', cle: 'objectif', valeur: rep.objectif, options: Profil().OBJECTIFS },
+        { type: 'options', cle: 'objectif', valeur: rep.objectif, options: avecSous(Profil().OBJECTIFS, SOUS_OBJECTIF) },
         // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.
         { type: 'puces', cle: 'entretien', titre: 'Et tu veux aussi en garder ? Facultatif, trois au plus.', multiple: true,
           valeurs: Profil().entretienValide(rep.entretien, rep.objectif), options: Profil().optionsEntretien({ objectif: rep.objectif }) },
@@ -999,12 +1007,19 @@
     return { id: TEMPS, etape: 'Ton temps', titre: titre, voix: null, blocs: blocs };
   }
 
+  function recoDuProgramme(etat) {
+    return Reco() ? Reco().vue('programme', Object.assign(Reco().profilDesReponses(etat.rep), { sansSeance: !etat.aDesSeances }), null, { aujourdhui: new Date() }) : null;
+  }
+
   // L'écran 8 (60-3) : les trois chemins. « Garder ce que je fais » n'est proposé qu'avec au moins une
   // séance en base (60-4) : sans elle, il n'aurait rien à retrouver ; les deux autres le sont toujours.
   function ecranProgramme(etat) {
     var options = avecSous(Profil().PROGRAMMES, SOUS_PROGRAMME).filter(function (o) {
       return o.cle !== 'deduit' || !!etat.aDesSeances;
     });
+    // 23/12/2026 (revue des écrans, M63) — sans aucune séance, le chemin conseillé (`THReco`) passe en premier. Avec un historique : l'ordre d'avant, aucun conseil.
+    var reco = recoDuProgramme(etat);
+    if (reco) options.sort(function (a, b) { return reco.cles.indexOf(b.cle) - reco.cles.indexOf(a.cle); });
     // Lot 5, n° 1 : en parcours court, « Construis-le-moi » ouvre les jours JUSTE DESSOUS (le patron de « Moins en ce moment ») :
     // un écran de moins que l'écran 8b. Les puces sont celles de l'écran 8b, les bornes celles du générateur.
     if (etat.court) {
@@ -1023,7 +1038,7 @@
       id: PROGRAMME, etape: 'Ton programme',
       titre: 'Comment veux-tu t’entraîner ?',
       voix: null,
-      blocs: [{ type: 'options', cle: 'programme', valeur: etat.rep.programme, options: options }]
+      blocs: [{ type: 'options', cle: 'programme', valeur: etat.rep.programme, options: options, reco: reco }]
     };
   }
 

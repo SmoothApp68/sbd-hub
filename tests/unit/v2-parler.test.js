@@ -248,6 +248,8 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(src('donnees.js')).toMatch(/notes_ia_accord_a, notes_ia_question_a, ' \+[\s\S]*?'coach_parler_accord_a'/);
     expect(global.THProfil.champsEcrits({ coach_parler_accord_a: '2026-12-11T10:00:00.000Z' })).toEqual({ coach_parler_accord_a: '2026-12-11T10:00:00.000Z' });
     expect(global.THProfil.champsEcrits({ coach_parler_accord_a: 12 })).toEqual({});
+    // IAP-6 (23/12/2026) — un accord se retire : `null` s'écrit, pour les deux.
+    expect(global.THProfil.champsEcrits({ coach_parler_accord_a: null, assistant_accord_a: null })).toEqual({ coach_parler_accord_a: null, assistant_accord_a: null });
   });
   test('index.html et le service worker portent parler.js', () => {
     expect(fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8')).toContain('<script defer src="/js/parler.js"></script>');
@@ -257,7 +259,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     const app = src('app.js');
     expect(app).toMatch(/cible\.hidden = !userId\(\) \|\| !!seance \|\| !Profil\.accesALIA\(profil\);/);
     expect(app).toMatch(/function ouvrirParler\(\) \{\s*if \(!userId\(\) \|\| seance \|\| !Profil\.accesALIA\(profil\)\) return;/);
-    expect(app).toMatch(/function sectionParlerAuCoach\(\) \{\s*if \(!userId\(\) \|\| seance \|\| !Profil\.accesALIA\(profil\)\) return null;[\s\S]*?surChoix: ouvrirParler/);
+    expect(app).toMatch(/function sectionParlerAuCoach\(\) \{\s*if \(!userId\(\)\) return null;\s*var acces = Profil\.accesALIA\(profil\);\s*var lignes = acces && !seance \? \[\{[^\]]*surChoix: ouvrirParler \}\] : \[\];/);
     expect(app).toMatch(/Profil\.ligneTemps\(p, ouvrirReponseProfil\)\s*\] \},[\s\S]{0,300}?\n\s*sectionParlerAuCoach\(\)\s*\]\),/);
   });
 });

@@ -41,7 +41,8 @@
 
   // Enchaîne les tranches jusqu'à ce que le serveur en rende moins qu'une page.
   // `tranche(derniereCle, taille)` rend une promesse { data, error }.
-  async function paginerParCle(tranche, cle) {
+  // `surPage(n)` (facultatif) : le nombre de lignes déjà arrivées, à chaque page (la barre de la première lecture).
+  async function paginerParCle(tranche, cle, surPage) {
     var tout = [];
     var dernier = null;
     for (var tours = 0; tours < MAX_TRANCHES; tours++) {
@@ -49,6 +50,7 @@
       if (r.error) throw r.error;
       var lot = r.data || [];
       tout = tout.concat(lot);
+      if (surPage) surPage(tout.length);
       if (lot.length < PAGE) return tout;
 
       var suivant = lot[lot.length - 1][cle];
@@ -208,7 +210,7 @@
 
   // INCRÉMENTAL : 15 Mo, qu'on ne retélécharge pas. Une ligne neuve porte
   // `created_at`, une ligne retouchée porte `modifie_a` — il faut les deux.
-  function seriesDepuis(curseur) {
+  function seriesDepuis(curseur, surPage) {
     return SERIES.avec(function () {
       return paginerParCle(trancheur(function () {
         var q = client().from('sets').select(colonnesSerie());
@@ -216,7 +218,7 @@
         // conjugue les filtres de premier niveau — (neuve OU retouchée) ET id > x.
         if (curseur) q = q.or('created_at.gt.' + curseur + ',modifie_a.gt.' + curseur);
         return q;
-      }, 'id'), 'id');
+      }, 'id'), 'id', surPage);
     });
   }
 

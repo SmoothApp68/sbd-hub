@@ -9,6 +9,7 @@
 //   /semaine/AAAA-MM-JJ     une semaine, désignée par son lundi
 //   /seance/<uuid>          le détail d'une séance
 //   /saisie                 onglet Programme — la bibliothèque de routines
+//   /en-cours               la séance en cours (ou la correction d'une séance passée) ; sans séance, Programme
 //   /routine/nouvelle       créer une routine
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
@@ -50,6 +51,8 @@
   'use strict';
 
   var RACINE = 'racine', SEMAINE = 'semaine', SEANCE = 'seance', CONNEXION = 'connexion';
+  // 23/12/2026 — la séance en cours a SON adresse : elle partageait celle de Programme, qui rouvrait donc toujours la séance.
+  var EN_COURS = 'en-cours';
   var SAISIE = 'saisie', PROGRESSION = 'progression', PROFIL = 'profil';
   // 64B (JEU-V1 §9.2) — l'onglet Jeu et ses trois sous-vues. ⚠️ LE ROUTEUR NE
   // CONNAÎT PAS L'INTERRUPTEUR : il reste pur. Jeu éteint, c'est `app.js` qui
@@ -133,7 +136,7 @@
   // Vues à segment unique, sans paramètre. La racine n'y figure pas : elle est
   // le chemin « / », et c'est l'onglet Séances.
   var SEGMENTS = {};
-  SEGMENTS[CONNEXION] = true; SEGMENTS[SAISIE] = true;
+  SEGMENTS[CONNEXION] = true; SEGMENTS[SAISIE] = true; SEGMENTS[EN_COURS] = true;
   SEGMENTS[PROGRESSION] = true; SEGMENTS[PROFIL] = true; SEGMENTS[JEU] = true;
   SEGMENTS[INSCRIPTION] = true;
 
@@ -323,7 +326,7 @@
 
   function ongletDe(vue) {
     if (vue === SEMAINE || vue === SEANCE || vue === EXERCICE) return RACINE;
-    if (vue === ROUTINE || vue === RELECTURE) return SAISIE;
+    if (vue === ROUTINE || vue === RELECTURE || vue === EN_COURS) return SAISIE;
     if (vue === PROGRESSION || SOUS_PROGRESSION[vue]) return PROFIL;
     if (SOUS_PROFIL[vue]) return PROFIL;
     if (vue === JEU || SOUS_JEU[vue]) return PROFIL;
@@ -399,7 +402,7 @@
   var api = {
     LANCEMENTS: LANCEMENTS, lancementDemande: lancementDemande, sansLancement: sansLancement,
     RACINE: RACINE, SEMAINE: SEMAINE, SEANCE: SEANCE, CONNEXION: CONNEXION,
-    SAISIE: SAISIE, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
+    SAISIE: SAISIE, EN_COURS: EN_COURS, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
     INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES,
     ROUTINE: ROUTINE,
     RELECTURE: RELECTURE,

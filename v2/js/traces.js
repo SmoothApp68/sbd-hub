@@ -12,6 +12,7 @@
   'use strict';
   function M() { return racine.THModele; }
   var SEMAINE = 7 * 86400000;
+  var MOIS_DES_PLUS_FAITS = 6; // « ce que chacun fait le plus » : la fenêtre de `social_exercices_ami`, la même pour les deux
   var MOIS_DU_NIVEAU = 3;      // « tu es à » : ta meilleure série de ces mois-ci
   var SEMAINES_DE_SUITE = 52;  // la suite montrée : l'année qui vient après le même niveau
   var SEMAINES_AVANT = 16;     // la montée jusqu'au même niveau, au plus ; jamais plus de la moitié en plus de la suite, sinon elle l'écrase
@@ -170,7 +171,8 @@
     var garde = function (s) { var v = M().voieDe(index[s.slug]); return voie === null || v === null || v === voie; };
     var seances = parSeance(meneur.filter(garde)), k = -1;
     for (var i = 0; i < seances.length && k < 0; i++) if (seances[i].series.some(function (s) { return atteint(index, s, n); })) k = i;
-    if (k < 1) return null;
+    // Déjà au-dessus à sa première séance notée, même avec d'autres reps (140 kg × 3 quand le niveau est 100 kg × 8) : aucune date n'est inventée.
+    if (k < 1 || seances[0].series.some(function (s) { return auDessus(index, s, n); })) return null;
     var zero = seances[k].t, dernier = n, vues = [], jalons = [];
     seances.slice(0, k + 1).forEach(function (g) { vues = vues.concat(g.series); });
     seances.slice(k + 1).forEach(function (g) {
@@ -256,14 +258,21 @@
              }).map(function (p) { return p.slug; }),
              echelles: echellesCommunes(index, moi, lui, debut), departs: departs(index, ps, debut, avant) };
   }
-  // « Ce que chacun fait le plus » : les exercices par nombre de séances, ces 3 derniers mois.
+  // « Ce que chacun fait le plus » : les exercices par nombre de séances, sur la même fenêtre que ceux de l'ami.
   function plusFaits(carnet, maintenant, n) {
-    var P = racine.THPeriode, debut = P.debutDeJournee(P.debutDeFenetreDeMois(racine.THMoteur.jourCivil(maintenant), MOIS_DU_NIVEAU)).getTime();
+    var P = racine.THPeriode, debut = P.debutDeJournee(P.debutDeFenetreDeMois(racine.THMoteur.jourCivil(maintenant), MOIS_DES_PLUS_FAITS)).getTime();
     return Object.keys(carnet.exercices || {}).map(function (slug) {
       var s = {};
       carnet.exercices[slug].forEach(function (l) { var j = carnet.seances[l[0]]; if (j && Date.parse(j[1]) >= debut) s[l[0]] = true; });
       return { slug: slug, seances: Object.keys(s).length };
     }).filter(function (x) { return x.seances; }).sort(function (a, b) { return b.seances - a.seances || (a.slug < b.slug ? -1 : 1); }).slice(0, n);
+  }
+  // Aucune piste : la vraie raison. Des exercices partagés que rien ne permet de comparer ne sont pas « aucun exercice en commun ».
+  function pourquoiRien(index, moi, slugsDeLui) {
+    var communs = slugsDeLui.filter(function (s) { return Object.prototype.hasOwnProperty.call(moi.exercices || {}, s); });
+    if (!communs.length) return 'Pas encore d’exercice en commun.';
+    var appareils = communs.every(function (s) { return index[s] && APPAREILS[index[s].equipement]; });
+    return 'Rien qui se compare pour l’instant' + (appareils ? ' : d’une machine à l’autre, le même poids ne veut pas dire la même charge.' : '.');
   }
   // ── LES MOTS. « 9 tractions », « 100 kg × 5 », « Front lever groupé, 18 s ». `slug` : l'exercice que l'écran nomme déjà ; un autre se nomme.
   function texteSerie(index, s, slug) {
@@ -292,7 +301,7 @@
     return points[points.length - 1].y;
   }
 
-  var api = { exercicesADemander: exercicesADemander, lire: lire, plusFaits: plusFaits, hauteurA: hauteurA,
+  var api = { exercicesADemander: exercicesADemander, lire: lire, pourquoiRien: pourquoiRien, plusFaits: plusFaits, hauteurA: hauteurA,
               texteSerie: texteSerie, texteQuand: texteQuand, texteEntre: texteEntre };
   racine.THTraces = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

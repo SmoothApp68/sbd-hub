@@ -101,12 +101,12 @@
       return out;
     }
 
-    // 23/12/2026 (« Sur ses traces ») — MON CARNET, LA FORME DE `social_series_communes` (v2_190) : mes séries de travail datées, sans mes séances privées
-    // (un ami ne les voit pas : l'écran ne les raconte pas non plus). `{ seances: [[id, debut]], exercices: { slug: [[n°, charge, reps, durée, élastique, 1]] } }`.
+    // 23/12/2026 (« Sur ses traces ») — MON CARNET, LA FORME DE `social_series_communes` (v2_190) : mes séries de travail datées, des séances terminées.
+    // Aucun écran ne rend une séance privée aujourd'hui (SOCIAL-V1 §4) : le jour où il existe, `visibilite` se lit d'abord dans `seance.js`. `{ seances: [[id, debut]], exercices: { slug: [[n°, charge, reps, durée, élastique, 1]] } }`.
     function carnetPartage(c) {
-      var privees = {}, out = { seances: [], exercices: {} };
-      (c.seances || []).forEach(function (s) { if (s && (s.visibilite === 'private' || (s.statut && s.statut !== 'terminee'))) privees[s.id] = true; });
-      seancesAvecSeries(c).filter(function (s) { return s.debut && !privees[s.id]; })
+      var enCours = {}, out = { seances: [], exercices: {} };
+      (c.seances || []).forEach(function (s) { if (s && s.statut && s.statut !== 'terminee') enCours[s.id] = true; });
+      seancesAvecSeries(c).filter(function (s) { return s.debut && !enCours[s.id]; })
         .sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); }).forEach(function (s) {
           var i = out.seances.push([s.id, s.debut]) - 1;
           s.series.forEach(function (x) {

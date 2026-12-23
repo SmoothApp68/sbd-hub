@@ -13210,7 +13210,7 @@
     if (etatSousPage(cible, vue)) { derniereTrace = null; return; }
     var pied = function () { cible.appendChild(el('p', 's-gris s-traces-pied', 'Calculé sur les séances que vous partagez. Une séance privée n’y entre jamais, ton poids non plus.')); };
     if (vue.plusFaits) {
-      cible.appendChild(el('p', 's-gris s-note', 'Pas encore d’exercice en commun. Voici ce que chacun fait le plus.'));
+      cible.appendChild(el('p', 's-gris s-note', vue.plusFaits.phrase));
       var duo = el('div', 's-plus-faits');
       [['Toi', 's-trace-moi', vue.plusFaits.moi], [vue.pseudo, 's-trace-lui', vue.plusFaits.lui]].forEach(function (q) {
         var col = el('div', 's-carte');

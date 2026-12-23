@@ -3176,14 +3176,16 @@
   // du groupe, `phraseDuReseau`).
   function phraseDuReseau(action) { return 'Il faut le réseau pour ' + action + '.'; }
   function sansReseau(e) { return horsLigne() || Modele.estErreurReseau((e && e.message) || e); }
+  // `faire` : ce qu'on demandait au réseau (« envoyer ton commentaire ») ; `quoi` : ce qui n'a pas répondu (« les commentaires »).
+  function phraseDEchec(e, faire, quoi) { return sansReseau(e) ? phraseDuReseau(faire) : Social.phraseNeRepondPas(quoi); }
   function erreurSociale(e, quoi) {
     console.warn('Social :', texteErreur(e));
-    return sansReseau(e) ? phraseDuReseau('voir ' + (quoi || 'le social')) : Social.phraseNeRepondPas(quoi || 'le social');
+    return phraseDEchec(e, 'voir ' + (quoi || 'le social'), quoi || 'le social');
   }
   function reessayerLEcran() { rendreRoute(Routeur.analyser(racine.location.pathname)); }
   // L'écran social ouvert n'a pas pu se lire : au retour du réseau (ou de l'app au premier plan), il se relit seul.
   function relireLeSocialEnPanne() {
-    var lu = { fil: social.erreurFil && { etat: 'erreur' }, decouvrir: decouvrir, activite: activite, ami: social.ami, guilde: social.guilde }[ecranCourant];
+    var lu = { fil: social.erreurFil && { etat: 'erreur' }, decouvrir: decouvrir, activite: activite, invitation: invitation, ami: social.ami, guilde: social.guilde }[ecranCourant];
     if (lu && lu.etat === 'erreur' && !voileOuvert) reessayerLEcran();
   }
   // Le volume d'un ami, d'un groupe : le formateur unique des tonnes (MOTEUR §9.51 quater).
@@ -3225,18 +3227,20 @@
   function refusVu() { if (social.refus) social.refus.vu = true; }
   function ouvrirEcranSocial(relecture) { if (!relecture && social.refus && social.refus.vu) social.refus = null; }
 
-  // Poser un geste : sur disque d'abord (la file), puis l'écran le montre fait.
+  // Poser un geste : sur disque d'abord (la file), puis l'écran le montre fait. Rend `false` si le geste est incomplet : rien n'est posé, et
+  // l'appelant ne doit pas dire que c'est fait.
   // `fond` (121, 05 #5) : une publication de fond (mes nombres de guilde) — elle n'efface pas la phrase d'un refus et ne
   // redessine rien.
   async function poserGesteSocial(champs, fond) {
     var d = Object.assign({ moi: userId() }, champs);
-    if (!Social.gesteValide(d)) { console.warn('Geste social incomplet, ignoré :', JSON.stringify(d)); return; }
+    if (!Social.gesteValide(d)) { console.warn('Geste social incomplet, ignoré :', JSON.stringify(d)); return false; }
     if (!fond) social.refus = null;
     // Un geste sur un état (`Social.cleDuGeste`) remplace celui qui attend sur le même état : seul l'état final part.
     var cle = Social.cleDuGeste(d);
     await poser({ table: Attente.SOCIAL, op: Attente.GESTE, id: cle || uuid(), alaFin: !!cle, donnees: d,
       posee_a: new Date().toISOString() });
     if (!fond) redessinerSocial();
+    return true;
   }
   function poserGuilde(fn, args, extra) {
     var g = social.guilde;
@@ -3289,6 +3293,10 @@
     }
     social.confirmes.push({ n: ++social.horloge, d: d });
     if (social.confirmes.length > 200) social.confirmes.splice(0, social.confirmes.length - 200);
+    // Bloquer ou ne plus suivre quelqu'un le retire AUSSI du dernier fil gardé : sans réseau, il y serait encore.
+    if (d.geste === Social.GESTES.BLOQUER || d.geste === Social.GESTES.RETIRER_ABONNEMENT) {
+      filGarde().then(function (fil) { if (fil) garderLeFil(Social.filAvecGestes(fil, [d])); });
+    }
     if (!estReaction(d)) t.relire = true;
     // Un abonnement fait vers un compte public : la relecture dira s'il est devenu privé entre-temps.
     if (d.geste === Social.GESTES.SABONNER && d.prive === false) (t.publics || (t.publics = [])).push(d);
@@ -3508,7 +3516,7 @@
       var champ = comm === c ? $('commentaire-texte') : null;
       if (champ) champ.value = '';   // parti : le champ se vide ici, un simple redessin garde ce qui est tapé
     } catch (e) {
-      c.erreur = Social.phraseDeRefusDeCommentaire(e) || phraseDuReseau('envoyer ton commentaire');
+      c.erreur = Social.phraseDeRefusDeCommentaire(e) || phraseDEchec(e, 'envoyer ton commentaire', 'les commentaires');
       console.warn('Commentaire :', texteErreur(e));
       if (comm === c) dessinerCommentaires();
       return;
@@ -3519,7 +3527,7 @@
     var c = comm;
     try { await Donnees.supprimerCommentaire(id); }
     catch (e) {   // rien n'a changé : la raison reste à l'écran, une relecture l'effacerait
-      c.erreur = phraseDuReseau('supprimer ce commentaire');
+      c.erreur = phraseDEchec(e, 'supprimer ce commentaire', 'les commentaires');
       console.warn('Commentaire :', texteErreur(e));
       if (comm === c) dessinerCommentaires();
       return;
@@ -3585,7 +3593,7 @@
           majPointActivite(0); dessinerActivite();
         }).catch(function (e) {
           console.warn('Activité :', texteErreur(e));
-          activite.message = phraseDuReseau('tout marquer comme lu'); dessinerActivite();
+          activite.message = phraseDEchec(e, 'tout marquer comme lu', 'l’activité'); dessinerActivite();
         });
       } };
   }
@@ -3673,8 +3681,9 @@
   }
 
   // Quitter la page d'invitation : le questionnaire s'il est dû (un compte neuf), sinon le fil.
+  // Pas encore lue (le réseau manquait) : le lien reste gardé, il revient à la prochaine ouverture.
   function sortirDeLInvitation() {
-    oublierInvitationEnAttente();
+    if (invitation && invitation.etat === 'ok') oublierInvitationEnAttente();
     invitation = null;
     if (ouvrirQuestionnaireSiDu()) return;
     allerA(Routeur.FIL, {}, true);
@@ -3683,7 +3692,7 @@
 
   function vueInvitation() {
     if (!invitation || invitation.etat === 'charge' || invitation.etat === 'erreur') {
-      return { etat: invitation ? invitation.etat : 'charge', message: invitation && invitation.message };
+      return invitation || { etat: 'charge' };
     }
     var ouvrir = sortirDeLInvitation;
     var base = { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, envoi: !!invitation.envoi, fait: invitation.fait || null, erreur: invitation.erreur || null,
@@ -4040,7 +4049,11 @@
       var lui = await Donnees.socialSeriesCommunes(a.profil.id, Traces.exercicesADemander(index, moi));
       if (social.ami !== a) return;
       var lecture = Traces.lire(index, moi, lui, new Date());
-      if (!lecture.communs) lecture.plusFaits = { moi: Traces.plusFaits(moi, new Date(), 5), lui: (await Donnees.socialExercicesAmi(a.profil.id)).slice(0, 5) };
+      if (!lecture.communs) {
+        var siens = await Donnees.socialExercicesAmi(a.profil.id);
+        lecture.plusFaits = { moi: Traces.plusFaits(moi, new Date(), 5), lui: siens.slice(0, 5),
+                              phrase: Traces.pourquoiRien(index, moi, siens.map(function (x) { return x.exercise_slug; })) };
+      }
       if (social.ami !== a) return;
       a.traces = lecture;
       a.sens = lecture.lui.length || !lecture.moi.length ? 'lui' : 'moi';
@@ -4063,11 +4076,18 @@
     var l = a.traces;
     if (!l) { v.chargement = true; return v; }
     var index = corpus().catalogue() || {}, maintenant = new Date();
-    var nom = function (slug) { return Modele.nomParle(nomSocial(slug)); };
+    // Le nom court, sauf si deux exercices de l'écran le partagent (couché barre et couché haltères) : alors le nom entier.
+    var court = function (slug) { return Modele.nomParle(nomSocial(slug)); }, vus = {};
+    (l.plusFaits ? l.plusFaits.moi.concat(l.plusFaits.lui) : l.lui.concat(l.moi, l.departs)).forEach(function (x) {
+      var s = x.slug || x.exercise_slug;
+      (vus[court(s)] = vus[court(s)] || {})[s] = true;
+    });
+    var nom = function (slug) { return Object.keys(vus[court(slug)] || {}).length > 1 ? nomSocial(slug) : court(slug); };
     var redire = function (o) { return function () { Object.assign(a, o); dessinerAmi(); }; };
     if (l.plusFaits) {
       var ligne = function (x) { return { nom: nom(x.slug || x.exercise_slug), seances: x.seances + (x.seances > 1 ? ' séances' : ' séance') }; };
-      v.plusFaits = { moi: l.plusFaits.moi.map(ligne), lui: l.plusFaits.lui.map(ligne) };
+      v.plusFaits = { moi: l.plusFaits.moi.map(ligne), lui: l.plusFaits.lui.map(ligne),
+        phrase: l.plusFaits.phrase + ' Voici ce que chacun fait le plus.' };
       return v;
     }
     var versLui = a.sens === 'lui', liste = l[a.sens];
@@ -4474,9 +4494,11 @@
   //   · LE GROUPE EST TERMINÉ dès que toutes les séances sont finies ; CHACUN PEUT LANCER OU REJOINDRE UN AUTRE GROUPE
   //     DÈS QUE SA SÉANCE EST FINIE (`Social.libreDuGroupe`). Mon groupe n'est montré DANS une séance que si c'est la
   //     sienne (`groupeDeLaSeance`) : une séance suivante n'en hérite rien — ni carte, ni liste publiée, ni XP, ni départ.
+  // `partis` : mes messages confirmés par la base, montrés jusqu'à ce qu'une lecture partie APRÈS la confirmation les contienne (le même
+  // principe que `social.confirmes`) ; `horloge` les numérote, `lecture` et `derniere` rangent les lectures (une réponse en retard ne compte plus).
   var grp = { moi: null, etat: [], direct: [], messages: [], invitations: [], envoyees: [], lu: 0, enCours: false,
               muet: false, ouvert: false, lus: null, file: [], envoi: null, message: null, publie: null, vue: null,
-              aRejoindre: null, recapAuto: false, traces: {}, quitterDemande: false };
+              aRejoindre: null, recapAuto: false, traces: {}, quitterDemande: false, partis: [], horloge: 0, lecture: 0, derniere: 0 };
   var CLE_FILE_GROUPE = 'groupe-messages';
   var CLE_LUS_GROUPE = 'groupe-lus';   // { groupe_id, le } : jusqu'où j'ai lu la discussion de ce groupe
   // 121 (05 #12) — les traces « Faite en groupe avec … » de mes séances, gardées sur l'appareil (les 200 dernières).
@@ -4499,7 +4521,7 @@
     if (/groupe_eteint/.test(m)) return 'Ce groupe est terminé.';
     if (/groupe_messages_texte/.test(m)) return Social.PHRASE_MESSAGE_GROUPE;
     console.warn('Groupe :', texteErreur(e));
-    return phraseDuReseau(action || 's’entraîner ensemble');
+    return phraseDEchec(e, action || 's’entraîner ensemble', 'le groupe');
   }
   // Mes exercices, dans l'ordre de ma séance (une fois chacun) : ce que voit qui « suit » ma séance.
   function exercicesDe(s) {
@@ -4549,7 +4571,16 @@
   function oublierGroupe() {
     grp.moi = null; grp.etat = []; grp.direct = []; grp.messages = []; grp.invitations = []; grp.envoyees = [];
     grp.file = []; grp.envoi = null; grp.message = null; grp.publie = null; grp.lu = 0; grp.recapAuto = false;
-    grp.aRejoindre = null; grp.traces = {}; grp.quitterDemande = false; grp.lus = null;
+    grp.aRejoindre = null; grp.traces = {}; grp.quitterDemande = false; grp.lus = null; grp.partis = [];
+  }
+  // La lecture de la discussion, UNE pour ses trois appelants.
+  async function lireLaDiscussion() {
+    var g = generation, n0 = grp.horloge, rang = ++grp.lecture;
+    var l = await Donnees.groupeMessages();
+    if (!generationValide(g) || rang < grp.derniere) return;
+    grp.derniere = rang;
+    grp.messages = l;
+    grp.partis = grp.partis.filter(function (m) { return m.n > n0; });
   }
 
   // UNE LECTURE : mon groupe, l'état des séances, le direct, les messages — et, libre (sans groupe, ou ma séance du
@@ -4563,8 +4594,8 @@
       var moi = await Donnees.groupeMoi();
       grp.moi = moi;
       if (moi) {
-        var r = await Promise.all([Donnees.groupeEtat(), Donnees.groupeDirect(), Donnees.groupeMessages()]);
-        grp.etat = r[0]; grp.direct = r[1]; grp.messages = r[2];
+        var r = await Promise.all([Donnees.groupeEtat(), Donnees.groupeDirect(), lireLaDiscussion()]);
+        grp.etat = r[0]; grp.direct = r[1];
         await publierMesExercices();
       } else {
         grp.etat = []; grp.direct = []; grp.messages = []; grp.envoyees = [];
@@ -4630,10 +4661,10 @@
     var g = generation;
     var envoi = (async function () {
       while (grp.file.length && generationValide(g) && Cache.peutEnvoyer()) {
-        var m = grp.file[0];
+        var m = grp.file[0], parti = false;
         try {
           if (m.geste) await envoyerGesteDuGroupe(m);
-          else await Donnees.groupeEnvoyer(m.texte, m.groupe_id, m.id);
+          else { await Donnees.groupeEnvoyer(m.texte, m.groupe_id, m.id); parti = true; }
         } catch (e) {
           if (!refusDuGroupe(e)) throw e;
           if (m.geste) console.warn('Geste du groupe refusé (' + m.geste + ') :', texteErreur(e));
@@ -4641,6 +4672,7 @@
         }
         if (!generationValide(g)) return;
         grp.file = grp.file.filter(function (x) { return x.id !== m.id; });
+        if (parti) grp.partis = grp.partis.concat([Object.assign({}, m, { n: ++grp.horloge })]);
         await garderFileGroupe(g);
       }
     })();
@@ -4709,7 +4741,7 @@
     await garderFileGroupe();
     try {
       await envoyerFileGroupe();
-      grp.messages = await Donnees.groupeMessages();
+      await lireLaDiscussion();
     } catch (e) {
       // Le réseau absent : le message attend (gardé), et partira au retour du réseau.
     }
@@ -4756,9 +4788,8 @@
       var g = generation;
       try {
         await envoyerFileGroupe();
-        var l = await Donnees.groupeMessages();
+        await lireLaDiscussion();
         if (!generationValide(g) || grp.vue !== vue) return;
-        grp.messages = l;
         redessinerGroupe();
       } catch (e) { console.warn('La discussion attend le réseau :', texteErreur(e)); }
     }
@@ -4780,7 +4811,7 @@
       muet: grp.muet, surMuet: function () { grp.muet = !grp.muet; dessinerVueGroupe(); },
       repos: reposDeLaDiscussion(), regle: Social.PHRASE_DE_LA_DISCUSSION, choisi: v.choisi,
       surChoisir: function (id) { v.choisi = v.choisi === id ? null : id; dessinerVueGroupe(); },
-      messages: Social.discussionDuGroupe(grp.messages, grp.file, grp.moi.id).map(function (m) {
+      messages: Social.discussionDuGroupe(grp.messages, grp.file, grp.moi.id, grp.partis).map(function (m) {
         return Object.assign(m, { quand: Social.ilYA(m.le, maintenant),
           sur: !m.id ? null : m.moi ? function () { supprimerMonMessage(m); } : function () { signalerUnMessage(m, v); } });
       }),
@@ -4798,6 +4829,7 @@
       }
       await Donnees.groupeSupprimerMessage(m.id);
       grp.messages = grp.messages.filter(function (x) { return x.id !== m.id; });
+      grp.partis = grp.partis.filter(function (x) { return x.id !== m.id; });
       grp.message = null;
     } catch (e) { if (!m.attente) grp.message = messageGroupe(e, 'supprimer ton message'); }
     redessinerGroupe();
@@ -5232,9 +5264,20 @@
           }
           dessiner();
         },
-        surBloquer: function () {
+        surBloquer: async function () {
+          try {
+            // L'auteur d'un message a pu quitter le groupe : son identifiant se lit alors par son pseudo.
+            var qui = lui.autre ? null : await Donnees.socialProfil(p.pseudo);
+            var pose = await poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui, qui ? { autre: qui.id } : null));
+            if (!pose) throw new Error('blocage incomplet');
+          } catch (e) {
+            console.warn('Blocage :', texteErreur(e));
+            etat.message = p.pseudo + ' n’est pas bloqué. ' + phraseDEchec(e, 'bloquer', 'ce compte');
+            return dessiner();
+          }
           fermerVoile();
-          poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(contexte && contexte.apresBlocage ? contexte.apresBlocage : function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
+          if (contexte && contexte.apresBlocage) return contexte.apresBlocage();
+          allerA(Routeur.FIL, {}, true); rendreFil();
         },
         surFermer: function () { fermerVoile(); if (contexte && contexte.retour) contexte.retour(); }
       });
@@ -15482,12 +15525,13 @@
     aEnvoyer.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
     envoyerLesMedias(true);
   }
-  var mediasEnCours = false;
+  var mediasEnCours = false, mediasARelancer = false;   // un appel reçu pendant un envoi (la vidéo vient d'être prête) : une passe de plus à la fin
   var videoAttendUnePlace = false;   // la base a répondu « déjà 20 vidéos » : le fil le dit, et propose d'en retirer une
   // Les médias en attente de CE compte, séance par séance : la séance en ligne d'abord (quelques essais seulement juste après
   // « Enregistrer », un seul ensuite), puis chaque fichier ; un média n'est retiré de la file qu'une fois en ligne.
   async function envoyerLesMedias(apresEnregistrer) {
-    if (mediasEnCours || !sessionActive || !userId() || !Cache.peutEnvoyer()) return;
+    if (!sessionActive || !userId() || !Cache.peutEnvoyer()) return;
+    if (mediasEnCours) { mediasARelancer = true; return; }
     mediasEnCours = true;
     var plein = false;
     try {
@@ -15520,6 +15564,7 @@
     } catch (e) { console.warn('File des médias illisible :', texteErreur(e)); }
     mediasEnCours = false;
     if (plein !== videoAttendUnePlace) { videoAttendUnePlace = plein; dessinerFil(); }
+    if (mediasARelancer) { mediasARelancer = false; return envoyerLesMedias(apresEnregistrer); }
   }
   // Depuis le fil : « choisir laquelle retirer ». Une place rendue, la vidéo qui attendait part aussitôt.
   async function ouvrirFeuilleMesVideos() {
@@ -23708,7 +23753,7 @@
   // Lecture seule : rien n'est écrit.
   function ouvrirVoirComme() {
     feuilleProfil = function (cible) {
-      Rendu.rendreFeuilleVoirComme(cible, Profil.apercuDeMonProfil({ comptePrive: Profil.comptePrive(profil), jeu: jeuVisible() }, Social));
+      Rendu.rendreFeuilleVoirComme(cible, Profil.apercuDeMonProfil({ comptePrive: Profil.comptePrive(profil), apercuInconnus: Profil.apercuInconnusDe(profil), jeu: jeuVisible() }, Social));
     };
     ouvrirFeuilleProfil();
   }

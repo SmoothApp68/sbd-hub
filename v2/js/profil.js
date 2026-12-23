@@ -795,9 +795,11 @@
   //
   // Ce que chaque cercle voit de MON profil, LU sur les règles du social (`Social.voitLeCalendrier`, `Social.voitLeDetail` : la même
   // source que le profil d'un ami ; SOCIAL-V1 §1) et jamais recopié ; plus la liste de ce qui ne part JAMAIS. Lecture seule, rien n'est écrit.
-  // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
+  // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `apercuInconnus` (`apercuInconnusDe(profil)`, le réglage que lit Découvrir), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
   var FACETTES_DU_PROFIL = [
     { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
+    { texte: function (c) { return 'Tes séances partagées, dans Découvrir : ' + apercuInconnusEnMots(c.apercuInconnus); },
+      voit: function (S, c, ctx) { return !ctx.comptePrive && c === S.INCONNU; } },
     { texte: 'Ton niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Le fil de tes séances : titre, date, records, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
@@ -817,8 +819,8 @@
       { cle: 'mutuel', titre: 'Un abonné que tu suis aussi', cercle: S.MUTUEL }
     ].map(function (x) {
       return { cle: x.cle, titre: x.titre, voit: FACETTES_DU_PROFIL.filter(function (f) {
-        return (!f.jeu || c.jeu) && f.voit(S, x.cercle);
-      }).map(function (f) { return f.texte; }) };
+        return (!f.jeu || c.jeu) && f.voit(S, x.cercle, c);
+      }).map(function (f) { return typeof f.texte === 'function' ? f.texte(c) : f.texte; }) };
     });
     return {
       titre: 'Ce que voient les autres',
@@ -1471,10 +1473,17 @@
   // 23/12/2026 — « Confidentialité » : ce qu'un inconnu voit de mes séances dans Découvrir (`profiles.apercu_inconnus`, v2_167). UNE liste ;
   // la base lit la même clé (`social_decouvrir`). Le défaut est le résumé : rien ne s'ouvre sans un geste.
   var APERCUS_INCONNUS = [
-    { cle: 'resume', libelle: 'Résumé', sous: 'Le titre, la légende, la durée et le nombre d’exercices.' },
+    { cle: 'resume', libelle: 'Résumé', sous: 'Le titre, la légende, la date, la durée et le nombre d’exercices.' },
     { cle: 'exercices', libelle: 'Exercices', sous: 'En plus : la liste de tes exercices, dans l’ordre.' },
     { cle: 'charge', libelle: 'Exercices + charge', sous: 'En plus : ta charge la plus lourde par exercice, avec ses reps.' }
   ];
+  // Tout ce que ce choix montre, en une phrase : chaque ligne s'ajoute aux précédentes.
+  function apercuInconnusEnMots(cle) {
+    var n = APERCUS_INCONNUS.map(function (a) { return a.cle; }).indexOf(cle);
+    return APERCUS_INCONNUS.slice(0, Math.max(0, n) + 1).map(function (a) {
+      return a.sous.replace('En plus : ', '').replace(/\.$/, '').replace(/^Le /, 'le ');
+    }).join(' ; ');
+  }
   function apercuInconnusDe(profil) {
     var v = profil && profil.apercu_inconnus;
     return dansLaListe(APERCUS_INCONNUS, v) ? v : 'resume';

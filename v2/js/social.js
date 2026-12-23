@@ -468,8 +468,10 @@
     return { cle: d.cle, titre: titre, fait: fait, cible: cible, part: cible > 0 ? Math.min(1, fait / cible) : 0, phrase: phrase };
   }
   // « encore 4 jours » jusqu'au dimanche ; le dimanche, « dernier jour ».
+  // Le jour de Paris, comme la semaine du défi (`Moteur.jourDeParis`) : ailleurs, le téléphone peut en être à un autre jour.
   function joursRestants(maintenant) {
-    var j = (7 - (maintenant || new Date()).getDay()) % 7;
+    var jour = racine.THMoteur.jourDeParis((maintenant || new Date()).getTime());
+    var j = (7 - new Date(jour + 'T12:00:00Z').getUTCDay()) % 7;
     return j === 0 ? 'dernier jour' : 'encore ' + j + ' jour' + (j > 1 ? 's' : '');
   }
 
@@ -544,15 +546,18 @@
 
   // 23/12/2026 — LA DISCUSSION DU GROUPE. Les messages lus, puis les miens qui attendent encore dans la file du téléphone
   // (jamais deux fois : l'identifiant est le même des deux côtés). `suite` : le même auteur que juste avant, son nom ne se répète pas.
-  function discussionDuGroupe(messages, file, groupeId) {
+  // `partis` : confirmés par la base, pas encore dans une lecture ; ils se montrent comme envoyés.
+  function discussionDuGroupe(messages, file, groupeId, partis) {
     var lus = (messages || []).map(function (m) {
       return { id: m.id || null, pseudo: m.pseudo, moi: !!m.moi, texte: m.texte, le: m.cree_le, attente: false };
     });
     var connus = lus.map(function (m) { return m.id; });
-    var enFile = (file || []).filter(function (m) {
-      return m && m.groupe_id === groupeId && m.geste === undefined && connus.indexOf(m.id) < 0;
-    }).map(function (m) { return { id: m.id, pseudo: null, moi: true, texte: m.texte, le: m.le, attente: true }; });
-    return lus.concat(enFile).map(function (m, i, l) {
+    var aMoi = function (liste, attente) {
+      return (liste || []).filter(function (m) {
+        return m && m.groupe_id === groupeId && m.geste === undefined && connus.indexOf(m.id) < 0;
+      }).map(function (m) { return { id: m.id, pseudo: null, moi: true, texte: m.texte, le: m.le, attente: attente }; });
+    };
+    return lus.concat(aMoi(partis, false), aMoi(file, true)).map(function (m, i, l) {
       var avant = l[i - 1];
       return Object.assign(m, { emoji: EMOJI_SEUL.test(m.texte),
                                 suite: !!avant && avant.moi === m.moi && (m.moi || avant.pseudo === m.pseudo) });

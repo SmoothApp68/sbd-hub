@@ -101,9 +101,9 @@ describe('le câblage', () => {
     const Donnees = { mesVideos: async () => Array.from({ length: 20 }, (_, k) => ({ chemin: 'moi/s/v' + k + '.mp4' })), seanceEnLigne: async () => true,
       plafondDeVideos: () => false, envoyerPhotosSeance: async (s, moi, lot) => { lot.forEach((m) => envoyes.push(m.id)); } };
     const file = ['v19', 'neuve'].map((id) => ({ id, genre: 'video', user_id: 'moi', session_id: 's', ordre: 4 })).concat([{ id: 'p', user_id: 'moi', session_id: 's', ordre: 0 }]);
-    const attend = await new Function('Donnees', 'Cache', 'Video', 'mediasEnCours', 'videoAttendUnePlace', 'sessionActive', 'userId', 'dessinerFil', 'texteErreur',
+    const attend = await new Function('Donnees', 'Cache', 'Video', 'mediasEnCours', 'mediasARelancer', 'videoAttendUnePlace', 'sessionActive', 'userId', 'dessinerFil', 'texteErreur',
       src + '; return envoyerLesMedias(false).then(function () { return videoAttendUnePlace; });')(
-      Donnees, { peutEnvoyer: () => true, lireTout: async () => file }, () => V, false, false, true, () => 'moi', () => {}, String);
+      Donnees, { peutEnvoyer: () => true, lireTout: async () => file }, () => V, false, false, false, true, () => 'moi', () => {}, String);
     expect(envoyes.sort()).toEqual(['p', 'v19']);
     expect(attend).toBe(true);
   });

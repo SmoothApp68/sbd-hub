@@ -20136,7 +20136,7 @@
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       journalDesSupersets = batie.supersets || [];
       // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      annonceDesEcarts = Construction.phraseDesPriorites(batie.faits) || Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
+      annonceDesEcarts = Construction.phraseDesPriorites(batie.faits) || Construction.phraseDesEcarts(batie.faits, rts.length) || Construction.phraseDuReglage(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
         Generateur.phraseDesLonguesSeances65(entree);
     }
     if (!rts.length) {

@@ -149,6 +149,8 @@
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
+    var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
+    if (plein) faits = Object.assign({}, faits, { reglage: plein });
     return { routines: finie, faits: faits, supersets: journalDesSupersets };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
@@ -193,6 +195,30 @@
     else if (typeof ctx.cible !== 'number' && minutes !== null && suffit({}, { declaree: minutes + MINUTES_DE_PLUS })) r.remede = 'minutes';
     return r;
   }
+  // 23/12/2026 — LE RÉGLAGE « À FOND » QUI NE TIENT PAS DANS LE TEMPS CHOISI : au moins la moitié des muscles restent sous la plage demandée SANS une série de plus que le réglage
+  // du milieu. Le remède est vérifié en reconstruisant, comme `repereBas` : un quart d'heure de plus par séance (jamais à qui a dit « C'est mon maximum »), sinon une séance de plus.
+  // Rend `{ minutes, enPlus: séries de plus que le réglage du milieu, remede, avecRemede: séries de plus qu'aujourd'hui }`, ou `null` : rien à dire.
+  function reglageSansEffet(routines, cibles, minutes, catalogue, entree, ctx) {
+    if (!cibles || cibles.reglage !== 'charge' || minutes === null || ctx.sansRemede) return null;
+    var groupes = Object.keys(cibles.groupes);
+    var lire = function (rts) {
+      return { par: racine.THCibles.seriesParGroupe(rts, cibles, catalogue),
+               total: rts.reduce(function (t, rt) { return rt.exercices.reduce(function (n, l) { return n + l.series; }, t); }, 0) };
+    };
+    var batir = function (e, c) { return lire(construireAvecFaits(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c, { sansRemede: true })).routines); };
+    var ici = lire(routines), milieu = batir({ reglage: 'standard' }, {});
+    var muets = groupes.filter(function (g) { return ici.par[g] < cibles.groupes[g].min - EPS && ici.par[g] <= milieu.par[g] + EPS; });
+    if (muets.length * 2 < groupes.length) return null;
+    var r = { minutes: minutes, enPlus: Math.max(0, ici.total - milieu.total), remede: null, avecRemede: 0 };
+    var essayer = function (cle, e, c) {
+      var v = batir(e, c);
+      if (r.remede || muets.filter(function (g) { return v.par[g] > ici.par[g] + EPS; }).length * 2 <= muets.length || v.total <= ici.total) return;
+      r.remede = cle; r.avecRemede = v.total - ici.total;
+    };
+    if (typeof ctx.cible !== 'number') essayer('minutes', {}, { declaree: minutes + MINUTES_DE_PLUS });
+    if (!r.remede && routines.length < 6) essayer('seance', { jours: routines.length + 1 }, {});
+    return r;
+  }
   function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
 
   // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les muscles sous le repère bas, et le remède seulement s'il est vérifié. Entre le repère et la plage
@@ -209,6 +235,16 @@
       if (r.remede) phrases.push('Avec ' + (r.remede === 'seance' ? 'une séance de plus' : MINUTES_DE_PLUS + '\u00a0min de plus par séance') + ', ' + (un ? 'il en a' : 'ils en ont') + ' au moins ' + min + '.');
     }
     return phrases.length ? phrases.join(' ') : null;
+  }
+
+  // Le réglage « À fond » que le temps choisi ne laisse pas passer : le fait et le remède vérifié (jamais la cause : le temps, ou le repère par muscle et par séance). `null` : rien à dire.
+  function phraseDuReglage(faits, seances) {
+    var r = faits && faits.reglage;
+    if (!r) return null;
+    var P = racine.THProfil, nom = function (cle) { return '\u00ab\u00a0' + P.libelleDe(P.VOLUMES, cle) + '\u00a0\u00bb'; };
+    var deplus = function (n) { return n + ' série' + (n > 1 ? 's' : '') + ' de plus'; };
+    return 'En ' + seances + ' \u00d7 ' + r.minutes + '\u00a0min, ' + nom('charge') + ' donne ' + (r.enPlus ? 'seulement ' + deplus(r.enPlus) : 'autant de séries') + ' par semaine que ' + nom('standard') +
+      '.' + (r.remede ? ' Avec ' + (r.remede === 'seance' ? 'une séance de plus' : MINUTES_DE_PLUS + '\u00a0min de plus par séance') + ', tu en as ' + r.avecRemede + ' de plus.' : '');
   }
 
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
@@ -400,7 +436,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDesPriorites: phraseDesPriorites,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDesPriorites: phraseDesPriorites, phraseDuReglage: phraseDuReglage,
     volumeDe: volumeDe,
     valider: valider
   };

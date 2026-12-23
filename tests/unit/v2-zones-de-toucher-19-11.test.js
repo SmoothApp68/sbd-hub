@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const css = fs.readFileSync(path.join(__dirname, '../../v2/styles.css'), 'utf8');
 describe('zones de toucher de 44 px (friction n° 6)', () => {
   test('les pastilles et le rond « ＋ » gardent leur dessin et gagnent une zone invisible', () => {
-    expect(css).toMatch(/\.s-onglet,\.s-plus\{position:relative\}/);
+    expect(css).toMatch(/\.s-onglet,\.s-plus,\.s-btn\{position:relative\}/);
     expect(css).toMatch(/\.s-onglet::after\{content:"";position:absolute;inset:-8px -2px\}/);
     expect(css).toMatch(/\.s-plus::after\{content:"";position:absolute;inset:-4px\}/);
     // 28 + 2 × 8 = 44 ; 36 + 2 × 4 = 44

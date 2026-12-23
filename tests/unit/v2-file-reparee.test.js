@@ -16,6 +16,7 @@ require('../../v2/js/modele.js'); // la lecture des nombres (`lireNombre`), char
 const Attente = require('../../v2/js/attente.js');
 const Seance = require('../../v2/js/seance.js');
 const Routines = require('../../v2/js/routines.js');
+const { reporter } = require('./aide-base-routines.js');
 const { progTravail } = require('./aide-routine-programmee.js');
 
 const entree = (o) => Object.assign({
@@ -84,12 +85,11 @@ describe('réparer', () => {
   // Le défaut du chantier 36 a disparu PAR CONSTRUCTION. Ce test le VÉRIFIE
   // plutôt que de le supposer : rejouée telle quelle, l'entrée ne produit plus
   // rien qui ressemble à la valeur refusée, et ce qu'elle produit est légal.
-  test('et rejouée telle quelle, elle produit une valeur que la base accepte', () => {
+  test('et rejouée telle quelle, elle produit une valeur que la base accepte', async () => {
     const voulues = par(reparer([REPORT()]).file, 'routine_exos:r1').donnees.voulues;
-    const plan = Routines.planEcritures([], voulues, 'r1', 'u1');
-    expect(Object.keys(plan.insertions[0])).not.toContain('series');
     // L'exercice vidé : zéro ligne programmée, ce que `routine_sets` accepte.
-    expect(plan.series).toEqual([{ id: 'e1', lignes: [] }]);
+    const { apres } = await reporter([], voulues);
+    expect(apres.map((e) => [e.id, e.series])).toEqual([['e1', []]]);
   });
 
   test('`sets` : la charge utile stockée est BORNÉE, puis débloquée', () => {

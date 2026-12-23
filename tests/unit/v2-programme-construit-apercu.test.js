@@ -23,6 +23,7 @@ require('../../v2/js/palier.js');
 const Moteur = require('../../v2/js/moteur.js');
 require('../../v2/js/periode.js');
 const Routines = require('../../v2/js/routines.js');
+const { baseDeRoutines } = require('./aide-base-routines.js');
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
 const Construction = require('../../v2/js/construction.js');
@@ -364,8 +365,8 @@ function extraire(n) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + n);
   return m[0];
 }
-const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'creerRoutineNeuve', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
-  'rangSuivantBibliotheque', 'nomsReserves', 'messageVerdict',
+const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
+  'nomsReserves', 'messageVerdict',
   'entreeDuProgramme', 'aUnHistorique', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
@@ -374,26 +375,20 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'creerRoutin
 
 function bac(options) {
   const o = options || {};
-  const journal = { routines: [], exercices: [], series: [], feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0,
-                    profil: [], catalogue: [], confirmer: [], choix: [], machine: [], rendreSaisie: 0, seriesDe: {}, supprimees: [], blocs: [] };
-  let n = 0;
-  const Donnees = {
-    creerRoutine: async (ligne) => {
-      if (o.panne && o.panne(journal.routines.length)) throw new Error('Failed to fetch');
-      journal.routines.push(ligne);
-      return Object.assign({ id: 'r' + (++n) }, ligne);
-    },
-    insererExercices: async (lignes) => {
-      if (o.panneExercices && o.panneExercices(journal.exercices.length)) throw new Error('Failed to fetch');
-      journal.exercices.push(lignes);
-    },
-    remplacerSeriesRoutine: async (id, lignes) => { journal.series.push(lignes); journal.seriesDe[id] = lignes; },
-    supprimerExercices: async () => {}, majExercice: async () => {},
-    supprimerRoutine: async (id) => {
-      if (o.suppressionHS && o.suppressionHS()) throw new Error('Failed to fetch');
-      journal.supprimees.push(id);
-    }
-  };
+  const journal = { feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0,
+                    profil: [], catalogue: [], confirmer: [], choix: [], machine: [], rendreSaisie: 0, blocs: [] };
+  // Les routines écrites, dans l'ordre où elles arrivent en base.
+  const base = baseDeRoutines({
+    liste: (o.routines || []).map((r) => ({ id: r.id, nom: r.nom, dossier: r.dossier, rang: r.rang })),
+    avant: () => !!(o.panne && o.panne(journal.routines.length)), apres: (n) => !!(o.reponsePerdue && o.reponsePerdue(n))
+  });
+  Object.defineProperties(journal, {
+    routines: { get: () => base.reussies },
+    exercices: { get: () => base.reussies.map((r) => r.routine_exercises) },
+    series: { get: () => [].concat.apply([], journal.exercices).map((e) => e.routine_sets) },
+    seriesDe: { get: () => { const m = {}; [].concat.apply([], journal.exercices).forEach((e) => { m[e.id] = e.routine_sets; }); return m; } }
+  });
+  const Donnees = base.ecrivain;
   const profil = Object.assign({ seances_par_semaine: 4, objectif: 'les_deux', phase: null, materiel: 'salle_complete',
     priorites: null, zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null,
     intention: 'progresser' }, o.profil || {});
@@ -435,8 +430,7 @@ function bac(options) {
       if (o.chargementHS && o.chargementHS()) { ctx.etatRoutines = { code: 'echec', message: 'Pas de réseau.' }; return false; }
       if (o.retenirRechargement && journal.chargements > 0) await new Promise((r) => { ctx.__lacher = r; });
       ctx.etatRoutines = { code: 'ok' };
-      ctx.routines = (o.routines || []).concat(journal.routines.map((l, i) => Object.assign({ id: 'r' + (i + 1), exercices: [] }, l))
-        .filter((r) => journal.supprimees.indexOf(r.id) < 0));
+      ctx.routines = (o.routines || []).concat(journal.routines.map((l) => Object.assign({ exercices: [] }, l)));
       return true;
     },
     sessionActive: { user: { id: 'u1' } },
@@ -463,7 +457,7 @@ function bac(options) {
   };
   vm.createContext(ctx);
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
-  return { ctx, journal, vue: () => ctx.__vue, appel: (code) => vm.runInContext(code, ctx) };
+  return { ctx, journal, base, vue: () => ctx.__vue, appel: (code) => vm.runInContext(code, ctx) };
 }
 
 // 193-2 : l'app construit Force et Les deux (avec barre) par les familles ; ce harnais éprouve les gestes de l'aperçu sur le gabarit d'avant.
@@ -843,7 +837,7 @@ describe('les gestes : « Créer ces N routines »', () => {
     await b.vue().surCreer();
     expect(creees(b).map((c) => c[0])).toEqual(['Haut A', 'Bas A']);
     const v = b.vue();
-    expect(v.erreur).toBe('Pas de réseau : rien n’a été enregistré.');
+    expect(v.erreur).toBe(Routines.MESSAGES.reseau);
     expect(v.routines.map((r) => r.nom)).toEqual(['Haut B', 'Bas B']);
     expect(v.titre).toBe('Ton programme de départ : 4 séances par semaine.');               // le programme reste de 4 séances
     expect(v.libelleCreer).toBe('Créer ces 2 routines');
@@ -867,7 +861,7 @@ describe('les gestes : « Créer ces N routines »', () => {
     await b.appel('ouvrirApercuProgramme()');
     await b.vue().surCreer();
     expect(b.journal.routines).toEqual([]);
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
+    expect(b.vue().erreur).toBe(Routines.MESSAGES.reseau);
     expect(b.vue().routines.length).toBe(4);
     expect(b.journal.profil).toEqual([]);
     expect(b.journal.ferme).toBe(0);
@@ -922,35 +916,26 @@ describe('revue adverse — la fenêtre du rechargement final', () => {
   });
 });
 
-describe('revue adverse — une routine ORPHELINE est défaite à la reprise', () => {
-  test('⚠️ DISCRIMINANT — la coupure tombe après la routine, l’annulation échoue aussi : la reprise la défait, puis recrée sous les noms d’origine', async () => {
-    let coupe = true;
-    const b = bac({ panneExercices: (n) => coupe && n === 0, suppressionHS: () => coupe });
+describe('revue adverse — la réponse du serveur se perd', () => {
+  const QUATRE = [['Haut A', 'Mon programme', 0], ['Bas A', 'Mon programme', 1], ['Haut B', 'Mon programme', 2], ['Bas B', 'Mon programme', 3]];
+  const enBase = (b) => b.base.liste.map((r) => [r.nom, r.dossier, r.rang]);
+  test('⚠️ DISCRIMINANT — la routine est arrivée : la bibliothèque relue le dit, la création continue sans la refaire', async () => {
+    const b = bac({ reponsePerdue: (n) => n === 0 });
     await b.appel('ouvrirApercuProgramme()');
     await b.vue().surCreer();
-    expect(b.journal.routines.length).toBe(1);                       // « Haut A » existe en base, incomplète
-    expect(b.journal.supprimees).toEqual([]);
-    // Le message ne se contredit pas : l'orpheline se défait toute seule à la reprise.
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
-    expect(b.vue().routines.length).toBe(4);
-    expect(b.ctx.construit.faites.filter(Boolean).length).toBe(0);
-    coupe = false;
-    await b.vue().surCreer();
-    expect(b.journal.supprimees).toEqual(['r1']);                    // l'orpheline est défaite…
-    expect(b.journal.routines.slice(1).map((l) => l.nom)).toEqual(['Haut A', 'Bas A', 'Haut B', 'Bas B']);   // …donc aucun « (2) »
-    expect(b.journal.routines.slice(1).every((l) => l.dossier === 'Mon programme')).toBe(true);
+    expect(enBase(b)).toEqual(QUATRE);
     expect(b.journal.ferme).toBe(1);
   });
-
-  test('l’orpheline ne peut toujours pas être défaite (réseau mort) : elle reste à défaire, rien n’avance, aucun doublon', async () => {
-    const b = bac({ panneExercices: (n) => n === 0, suppressionHS: () => true, chargementHS: () => b.journal.chargements > 1 });
+  test('⚠️ DISCRIMINANT — la bibliothèque ne se relit pas non plus : l’erreur est dite, le réessai ne fait pas de « Haut A (2) »', async () => {
+    let coupe = true;
+    const b = bac({ reponsePerdue: () => coupe, chargementHS: () => coupe });
     await b.appel('ouvrirApercuProgramme()');
     await b.vue().surCreer();
-    const avant = b.journal.routines.length;
+    expect(b.vue().erreur).toBe(Routines.MESSAGES.reseau);
+    expect(b.vue().routines.length).toBe(4);
+    coupe = false;
     await b.vue().surCreer();
-    expect(b.journal.routines.length).toBe(avant);                   // rien de recréé tant que l'orpheline vit
-    expect(b.ctx.construit.orphelines).toEqual(['r1']);
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
+    expect(enBase(b)).toEqual(QUATRE);
   });
 });
 

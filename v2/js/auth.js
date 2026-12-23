@@ -49,33 +49,6 @@
     }
   }
 
-  // ── 70 — LE RETOUR DE LIEN, LU AVANT LE ROUTAGE (ECRAN-PROFIL §5.6) ──────
-  //
-  // Un lien de récupération ou de confirmation ouvre l'app avec le jeton dans
-  // l'adresse (`#access_token=…`, flux implicite) — ou une erreur (`#error=…`,
-  // un lien expiré). Le SDK lit ce fragment DE FAÇON ASYNCHRONE, à son
-  // initialisation ; or, sans session enregistrée, le démarrage routait aussitôt
-  // vers /connexion et `replaceState` EFFAÇAIT le fragment avant que le SDK l'ait
-  // lu : session perdue, écran de connexion (constat du 11/10).
-  //
-  // Sonde SYNCHRONE et pure, sur l'adresse seule : elle ne dit que s'il faut
-  // ATTENDRE le SDK avant de choisir un écran. Sans retour de lien, `null`, et le
-  // démarrage hors ligne reste immédiat. `?code=` : le flux PKCE, si le client
-  // change un jour de flux.
-  function retourDeLien(adresse) {
-    var frag = String((adresse && adresse.hash) || '').replace(/^#/, '');
-    var req = String((adresse && adresse.search) || '').replace(/^\?/, '');
-    var f = new URLSearchParams(frag), q = new URLSearchParams(req);
-    if (f.has('error')) return { jeton: false, erreur: true };
-    // 138 — `recup` : le lien est une RÉCUPÉRATION (`type=recovery`, dans le fragment du flux implicite). Le SDK n'émet
-    // `PASSWORD_RECOVERY` que dans ce cas, mais APRÈS le démarrage (voir `app.js`, le retour de lien sur iPhone) : l'adresse,
-    // elle, le dit tout de suite. Le flux PKCE (`?code=`) ne porte pas son type : `recup` y est absent, et l'app n'y arrête rien.
-    if (f.has('access_token')) return f.get('type') === 'recovery'
-      ? { jeton: true, erreur: false, recup: true } : { jeton: true, erreur: false, implicite: true };
-    if (q.has('code')) return { jeton: true, erreur: false };
-    return null;
-  }
-
   // ── 138 — « IPHONE, HORS DE L'APP » (ECRAN-PROFIL §3.5, audit iPhone I-03 et I-05) ──────────────────────
   //
   // Une seule fonction décide si l'app dit comment l'installer : un appareil Apple tactile, dans un navigateur
@@ -108,8 +81,6 @@
       sept: 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.'
     },
     saisie: { quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' },
-    lien: { quoi: 'C’est fait : ton adresse est confirmée.',
-      sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi là. Pas encore installé ? Fais-le d’abord.' },
     motDePasse: { quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.' },
     ligne: 'Installer sur l’écran d’accueil'
   };
@@ -528,7 +499,6 @@
     changerMotDePasse: changerMotDePasse,
     deconnecter: deconnecter,
     surChangement: surChangement,
-    retourDeLien: retourDeLien,
     iphoneHorsApp: iphoneHorsApp,
     PHRASES_IPHONE: PHRASES_IPHONE,
     phraseInscription: phraseInscription,

@@ -538,6 +538,45 @@
     if (i > 0) return i;
     return /^\d+$/.test(t) ? Number(t) : null;
   }
+  // 23/12/2026 — Une phrase TAPÉE par la personne, ses nombres en lettres réécrits en chiffres, composés compris (« quatre-vingt-quinze » → 95,
+  // « cent cinq » → 105, « vingt et un » → 21). « un » et « une » seuls restent des mots (l'article). `texte` : sans accents ni majuscules.
+  var DE_ONZE_A_SEIZE = ['onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
+  var DIZAINES = { vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, octante: 80, nonante: 90 };
+  function nombresEnChiffres(texte) {
+    var jetons = String(texte || '').replace(/([a-z])-(?=[a-z])/g, '$1 - ').split(/( +)/).filter(function (j) { return j !== ''; });
+    var mots = [];   // les mots, leur place dans `jetons` ; un tiret de liaison compte comme une espace
+    jetons.forEach(function (j, i) { if (/\S/.test(j) && j !== '-') mots.push({ m: j.replace(/^(?:quatrevingts?|quatre-vingts?)$/, 'quatrevingt'), i: i }); });
+    var unite = function (k) { var x = mots[k] && mots[k].m; return x === 'une' ? 1 : Math.max(0, NOMBRES_EN_LETTRES.indexOf(x || ' ')); };
+    // De 1 à 19, puis de 1 à 99 : `{ v, n }`, la valeur et le nombre de mots lus.
+    var petit = function (k) {
+      var u = unite(k), h = DE_ONZE_A_SEIZE.indexOf(mots[k] && mots[k].m);
+      if (h >= 0) return { v: 11 + h, n: 1 };
+      if (u === 10 && unite(k + 1) >= 7 && unite(k + 1) <= 9) return { v: 10 + unite(k + 1), n: 2 };
+      return u ? { v: u, n: 1 } : null;
+    };
+    var souscent = function (k) {
+      var m = mots[k] && mots[k].m, d = null, n = 1;
+      if (m === 'quatrevingt') d = 80;
+      else if (m === 'quatre' && mots[k + 1] && /^vingts?$/.test(mots[k + 1].m)) { d = 80; n = 2; }
+      else if (Object.prototype.hasOwnProperty.call(DIZAINES, m || '')) d = DIZAINES[m];
+      if (d === null) return petit(k);
+      var et = mots[k + n] && mots[k + n].m === 'et', p = petit(k + n + (et ? 1 : 0));
+      // « vingt et un », « soixante et onze » ; « vingt et trois » sont deux nombres.
+      if (!p || (et && p.v !== 1 && p.v !== 11) || (p.v >= 10 && d !== 60 && d !== 80)) return { v: d, n: n };
+      return { v: d + p.v, n: n + (et ? 1 : 0) + p.n };
+    };
+    var estCent = function (k) { return !!mots[k] && /^cents?$/.test(mots[k].m); };
+    for (var k = 0; k < mots.length;) {
+      var a = estCent(k) ? { v: 1, n: 0 } : souscent(k), lu = null;
+      if (a && estCent(k + a.n)) { var b = souscent(k + a.n + 1); lu = { v: a.v * 100 + (b ? b.v : 0), n: a.n + 1 + (b ? b.n : 0) }; }
+      else if (a && !(a.n === 1 && a.v === 1)) lu = a;
+      if (!lu) { k++; continue; }
+      for (var j = mots[k].i; j <= mots[k + lu.n - 1].i; j++) jetons[j] = '';
+      jetons[mots[k].i] = String(lu.v);
+      k += lu.n;
+    }
+    return jetons.join('').replace(/ - /g, '-').replace(/([a-z\d]) - /g, '$1 ');
+  }
   // Les mots d'un nombre (« une|deux|… »), pour une expression régulière qui relit une phrase écrite par `enLettres`.
   function motsDeNombresPourRegex() { return ['une'].concat(NOMBRES_EN_LETTRES.slice(1)).join('|'); }
 
@@ -1374,6 +1413,13 @@
     etages:     { min: 1, max: 2000 },         // les étages tels que la machine les affiche
     pente_pct:  { min: 0, max: 40 }            // 268 (B) : la pente moyenne du tapis, en % — 0 accepté (à plat), 40 % au plus
   };
+  // Ce que la BASE accepte (`sets_duree_borne`, `sets_distance_borne`) : plus large que la saisie. Une séance lue ailleurs
+  // (import) garde ses vraies valeurs — une randonnée de 12 h — ; seul ce que la base refuserait n'est pas écrit.
+  var FILET_DE_LA_BASE = { duree_s: { min: 1, max: 86399 }, distance_m: { min: 1, max: 1000000 } };
+  function refuseeParLaBase(cle, v) {
+    var b = Object.prototype.hasOwnProperty.call(FILET_DE_LA_BASE, cle) ? FILET_DE_LA_BASE[cle] : null;
+    return !!b && typeof v === 'number' && !(v >= b.min && v <= b.max);
+  }
   // La valeur bornée d'une colonne : la valeur, ou `null` (hors borne, ou pas un nombre).
   // Une colonne sans borne passe telle quelle.
   function borneDeColonne(cle, v) {
@@ -4616,7 +4662,7 @@
     MAX_DUREE_S: MAX_DUREE_S,
     MAX_DISTANCE_M: MAX_DISTANCE_M,
     BORNES_DES_COLONNES: BORNES_DES_COLONNES,
-    borneDeColonne: borneDeColonne,
+    borneDeColonne: borneDeColonne, refuseeParLaBase: refuseeParLaBase,
     maxDeSaisie: maxDeSaisie,
     poserChiffreDuree: poserChiffreDuree,
     retirerChiffreDuree: retirerChiffreDuree,
@@ -4669,7 +4715,7 @@
     MOIS_LONGS: MOIS_LONGS,
     arrondi: arrondi,
     nombreFixe: nombreFixe,
-    enLettres: enLettres, depuisLettres: depuisLettres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
+    enLettres: enLettres, depuisLettres: depuisLettres, nombresEnChiffres: nombresEnChiffres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
     nombreTexte: nombreTexte,
     nombreSigne: nombreSigne,
     pastilleElastique: pastilleElastique,

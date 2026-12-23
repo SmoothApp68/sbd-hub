@@ -1,5 +1,7 @@
 # ÉCRAN DE SAISIE — V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-SAISIE-V1.md v2-atelier/specs/deltas/*.md`.
+
 Spec de l'écran de séance de TrainHub v2. Consigne les décisions des sessions
 des 7 et 8 septembre 2026. En cas de contradiction, `CADRAGE-V2.md` prime.
 
@@ -713,9 +715,9 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
 - **Les intentions** (enum fermé) : `priorites` (clé ∈ exercices et muscles prioritaires), `duree` (clé ∈ `Profil.DUREES`), `seances` (jours 2 à 6,
   feuille « Séances par semaine »), `objectif` (clé ∈ `OBJECTIFS`), `materiel` (clé ∈ `MATERIELS`), `raides` (clé ∈ `ZONES_RAIDES`), `programme`
   (jours facultatifs : `ouvrirQuestionnaire({ refaire: true, jours })`), `ecarter` (clé ∈ exercices faits : la ligne « Écarter » des exercices écartés),
-  `objectif_charge` (clé ∈ exercices faits, `nombre` = la charge dite : la feuille d'objectif, charge pré-remplie), `competence` (« Pas encore : je sais le
+  `objectif_charge` (clé ∈ exercices faits, la feuille d'objectif ; la charge s'y tape, elle ne passe pas par l'IA depuis le 23/12/2026), `competence` (« Pas encore : je sais le
   noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil, aussi pour une réponse bloquée
-  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre absent de la phrase (`nombresDe`) : `hors_liste`.
+  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre de séances absent de la phrase (`nombresDe`) : `hors_liste`.
 - **`pourquoi`** (11/12/2026, décision d'Aurélien, aucune duplication) : « pourquoi 82,5 kg au squat ? ». Clé ∈ exercices faits (la liste déjà construite
   pour `ecarter` et `objectif_charge`, `LISTES_DE_L_INTENTION.pourquoi = ['exercices_faits']`, copie prouvée identique). Le chat NE lance pas de séance et ne
   renvoie pas vers la séance : il AFFICHE ce que la feuille « Pourquoi » répondrait. **Source** : hors séance il n'y a pas de plan (`planDuSlug` exige une
@@ -3022,6 +3024,14 @@ Hevy fait descendre l'écran sur l'exercice suivant du superset après chaque va
 
 ---
 
+## Delta du 23/12/2026 — une routine ne se perd pas en route (relecture complète, PR 2)
+
+- **Tout ou rien** (GEN-1, DON-7) : un enregistrement coupé ne laisse jamais un exercice sans ses séries. L'éditeur, le report de fin de séance, les cartes du coach, « Annuler » et la file d'attente passent par UNE fonction, `Routines.ecrire`.
+- **Deux appareils** (GEN-2, APP3-2) : ce qui a changé ailleurs depuis l'ouverture est fondu avec le geste, exercice par exercice puis champ par champ (`Routines.fusionner`). Le même champ changé des deux côtés : le dernier geste l'emporte. Un exercice retiré ailleurs ne revient que si ce geste-ci l'a changé.
+- **Une création rejouée ne fait pas deux routines** (GEN-3) : l'identifiant est donné par l'app avant le premier essai et gardé d'un essai à l'autre, pour l'éditeur, une routine posée dans un dossier et un programme entier.
+- **« Annuler »** (APP1-4) ne remet l'ancienne version que si la routine est encore celle que le geste a laissée : `Routines.signatureDesExercices` compare tout ce qui s'écrit (reps, charge, repos, note, zone, superset). Sinon l'app le dit et ne touche à rien.
+- **La file d'attente** garde le point de départ du premier geste : plusieurs gestes hors ligne sur la même routine partent en une écriture.
+
 ## 7 duodecies. Bibliothèque de routines — suppression, menu, dossiers
 
 Arrêté le 13/09/2026. **Livré au chantier 41 (16/09/2026), sauf .3.**
@@ -4123,7 +4133,7 @@ Aucune décision du coach ne change, aucun invariant.
 
 **Delta du 23/12/2026 — « Parler au coach » : le poids, le corps et l'image de soi ne partent jamais (décision du chef de projet, sur le constat d'Aurélien).**
 
-Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. Limite connue : un nombre seul (« 95 kilos ») ne se distingue pas d'une charge ; « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
+Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. AUCUN POIDS NE PART : `Parler.nombresQuiPartent` ne laisse sortir qu'une durée de séance et un entier de 1 à 7 (nombres en lettres compris, `Modele.nombresEnChiffres`) ; un autre nombre disparaît, ou devient « charge » si la phrase cite un exercice ; la charge d'un objectif se tape dans la feuille, l'IA n'en rend aucune. Limite connue : « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
 
 ### Delta du 23/12/2026 — « Parler au coach » : les défauts de la relecture
 
@@ -4141,12 +4151,6 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une garde d'accès** (IA-3) : `accesOuvert` (`tier` premium) est lue par `demander-coach` et `lire-notes`, et par l'écran (`notesIAPossibles`).
 
 Tests : `v2-parler`, `v2-assistant-controle`, `v2-acces-ia`, `v2-cablage-parite`, banc `[PAC]` et `[DC160]`.
-
-### Delta du 23/12/2026 — « Parler au coach » : le chemin d'une figure
-
-Maquette validée par Aurélien. La carte dit d'abord la conclusion (« La suite : … »), puis montre le chemin : la figure tout en haut, les marches communes, puis les colonnes « Tirer » et « Pousser ».
-Une marche faite porte sa date, la prochaine étape son étiquette ; une figure à une seule colonne (front lever, poirier) est une seule pile. Sans donnée, la carte demande combien de tractions et de
-dips d'affilée et l'enregistre au Profil. « Ce que disent les coachs » se déplie. Règle : MOTEUR, « Delta du 23/12/2026 — le muscle-up en deux colonnes ».
 
 ## Delta du 23/12/2026 — ne jamais perdre une séance
 

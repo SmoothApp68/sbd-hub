@@ -394,16 +394,16 @@
     NOMS_DES_LISTES.forEach(function (n) { ((listes && listes[n]) || []).forEach(function (c) { if (toutes.indexOf(c) < 0) toutes.push(c); }); });
     var proprietes = {
       intention: { type: 'string', enum: intentions, description: 'UNE intention de la liste.' },
-      jours: { type: 'integer', minimum: JOURS_MIN, maximum: JOURS_MAX, description: 'Seulement si la personne dit un nombre de séances par semaine (seances, programme).' },
-      nombre: { type: 'number', description: 'Seulement pour objectif_charge : la charge en kg dite par la personne, recopiée telle quelle.' }
+      jours: { type: 'integer', minimum: JOURS_MIN, maximum: JOURS_MAX, description: 'Seulement si la personne dit un nombre de séances par semaine (seances, programme).' }
     };
     if (toutes.length) proprietes.cle = { type: 'string', enum: toutes, description: 'La clé de la liste de l\'intention choisie.' };
     return { type: 'object', additionalProperties: false, required: ['intention'], properties: proprietes };
   }
 
-  // verifierComprehension(sortie, listes, phrase) → { intention, cle?, jours?, nombre? } ou { intention: 'hors_liste' }.
+  // verifierComprehension(sortie, listes, phrase) → { intention, cle?, jours? } ou { intention: 'hors_liste' }.
   // La sortie du modèle est revérifiée ENTIÈREMENT : intention connue, clé ∈ la liste de CETTE intention (celle que l'app a envoyée),
-  // jours entier 2 à 6 et nombre présents mot pour mot dans la phrase (`nombresDe`). Dans le doute : hors_liste.
+  // jours entier 2 à 6, présent mot pour mot dans la phrase (`nombresDe`). Dans le doute : hors_liste.
+  // Aucune charge (23/12/2026) : le téléphone n'envoie plus de poids, la personne le tape dans la feuille.
   function verifierComprehension(sortie, listes, phrase) {
     var HORS = { intention: 'hors_liste' };
     if (!sortie || typeof sortie !== 'object' || Array.isArray(sortie)) return HORS;
@@ -424,11 +424,6 @@
       rendu.jours = j;
     }
     if (intention === 'seances' && rendu.jours === undefined) return HORS;
-    if (intention === 'objectif_charge' && sortie.nombre !== undefined && sortie.nombre !== null) {
-      var n = sortie.nombre;
-      if (typeof n !== 'number' || !isFinite(n) || n <= 0 || !dit(n)) return HORS;
-      rendu.nombre = n;
-    }
     return rendu;
   }
 

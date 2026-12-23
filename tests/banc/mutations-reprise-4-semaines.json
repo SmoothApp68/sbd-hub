@@ -12,7 +12,7 @@
     "ancien": "return haut - v < v - bas && !memeCharge(haut - v, v - bas) ? auCentieme(haut) : bas;", "nouveau": "return bas;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js", "tests/unit/v2-exercice-retrouve.test.js"] },
   { "nom": "i15-sans-la-ligne", "fichier": "v2/js/plan.js",
-    "ancien": "if (depR !== null && chR !== null && !(chR < depR)) err", "nouveau": "if (false) err",
+    "ancien": "(palR === null || chR < palR) : chR < depR)) {", "nouveau": "(palR === null || chR < palR) : true)) {",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "i280-sans-la-seance-lue", "fichier": "v2/js/plan.js",
     "ancien": "if (P !== null && marcheLue && M.jourCivil(marcheLue) >= P) P = null;", "nouveau": "",

@@ -15,7 +15,7 @@ const Routines = require('../../v2/js/routines.js');
 const ligneRoutine = (id, nom) => ({ id, nom, dossier: null, rang: 1, routine_exercises: [] });
 
 function saisie(etat) {
-  document.body.innerHTML = '<div id="liste-routines"></div>';
+  document.body.innerHTML = '<section id="vue-saisie"><div id="liste-routines"></div></section>';
   const demarres = [];
   const vrais = Object.assign({
     seance: null, routines: [], Routes: {}, Routeur: { SAISIE: 'saisie' },
@@ -27,7 +27,7 @@ function saisie(etat) {
     demarrerRoutineParId: (id) => { demarres.push(id); },
     chargerRoutines: async () => false,
     dossiersDeProgramme: () => [], routinesDuDossier: () => [], programmeDuDossier: () => null,
-    tempsDeLaRoutine: () => null, dossiersReplies: {}, brouillonLocal: null
+    tempsDeLaRoutine: () => null, rendreSeanceAReprendre: () => {}, rendreCartesDeProgramme: () => {}, dossiersReplies: {}, brouillonLocal: null
   }, etat || {});
   const f = bac(vrais, ['rendreSaisie']);
   f.rendreSaisie();

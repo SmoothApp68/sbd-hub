@@ -187,10 +187,13 @@ describe('l’écran : ce qui lit la mesure, et ce qui garde l’estimation gén
   test('le temps restant ne dit rien de la semaine : une séance écourtée en route n’est pas « trop bas »', () => {
     expect(corps('rendreFeuilleTempsRestantApp')).not.toMatch(/phraseDeLaSemaineCoupee/);
   });
-  test('la création du programme, la décharge et les cartes d’équilibre ne lisent pas la mesure', () => {
+  // 23/12/2026 (soir) — la CRÉATION du programme la lit désormais, et seulement quand la personne a une limite de temps ; les fichiers de construction la reçoivent, ils ne la calculent pas.
+  test('les cartes d’équilibre et la décharge ne lisent pas la mesure ; la construction la reçoit, seulement avec une limite de temps', () => {
     ['construction.js', 'construction-par-cibles.js', 'generateur.js', 'equilibres.js', 'deraille.js'].forEach((f) => {
-      expect(fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8')).not.toMatch(/parSerie|tempsParSerie/);
+      expect(fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8')).not.toMatch(/tempsParSerie/);
     });
+    ['equilibres.js', 'deraille.js'].forEach((f) => expect(fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8')).not.toMatch(/parSerie/));
+    expect(corps('parSerieDeConstruction')).toMatch(/cibleDuProgrammeConstruit\(\) !== null \? parSerieDeLaPersonne\(\) : null/);
     expect(corps('parSerieDeLaPersonne')).toMatch(/if \(semaineAllegeeEnCours\(\)\) return null;/);
   });
 });

@@ -50,7 +50,8 @@ const uuid = (p, n) => p + '-0000-4000-8000-' + String(n).padStart(12, '0');
 const fiche = (slug, nom, equipement, muscles, extra) => Object.assign({ slug, nom, mesure: 'charge_reps', charge: 'externe', parent: null,
   equipement, muscles_primaires: muscles, muscles_secondaires: [], mouvement: null, barre_charge_fixe: false, actif: true, proprietaire: null }, extra || {});
 const CATALOGUE = [
-  fiche('developpe-couche', 'Développé couché (Barre)', 'barre', ['pectoraux'], { mouvement: 'poussee_horizontale' }),
+  // Un gros mouvement se reconnaît à ses muscles (3 et plus) : avec les seuls pectoraux, le couché passait pour une isolation (chauffe « 45 kg × 15 »).
+  fiche('developpe-couche', 'Développé couché (Barre)', 'barre', ['pectoraux'], { mouvement: 'poussee_horizontale', muscles_secondaires: ['triceps', 'deltoide_anterieur'] }),
   fiche('developpe-militaire', 'Développé militaire (Barre)', 'barre', ['deltoide_anterieur'], { mouvement: 'poussee_verticale' }),
   fiche('tractions', 'Tractions', 'barre_fixe', ['grand_dorsal'], { mesure: 'reps', charge: 'aucune', mouvement: 'tirage_vertical' }),
   fiche('elevation-laterale', 'Élévation latérale (Haltères)', 'haltere', ['deltoide_lateral']),
@@ -357,7 +358,7 @@ async function jouer(code, sc, port) {
           verifier(e.gris.length === 1 && e.gris[0] === 'Tu restes à 90 kg × 11.', 'le verbe avec son chiffre, seul, en gris : « Tu restes à 90 kg × 11. » (25/11/2026, « Les chutes » : la 11 demandée la fois d’avant n’a pas été faite, 10, 10, 10 ; « une rep de plus » exigerait de dépasser la cible d’avant)', JSON.stringify(e.gris));
           verifier(e.grisDansRang, '« Pourquoi ? » est au bout de la ligne grise');
           verifier(e.consignes.length === 1 && /^90\s*kg\s*×\s*11/.test(e.consignes[0]), 'le chiffre du jour reste : 90 kg × 11', JSON.stringify(e.consignes));
-          verifier(e.cartes.length === 1 && /Chauffe : 45 kg × 15\./.test(e.cartes[0]) && e.chauffesAjouter.length >= 1, 'la carte de chauffe reste, une rangée, avec « Ajouter » et « Non merci »', JSON.stringify(e.cartes));
+          verifier(e.cartes.length === 1 && /Chauffe : 20 kg × 10 · 45 kg × 6 · 65 kg × 3\./.test(e.cartes[0]) && e.chauffesAjouter.length >= 1, 'la carte de chauffe reste, une rangée, avec « Ajouter » et « Non merci »', JSON.stringify(e.cartes));
           verifier(!!e.lien && e.lien.neuf, 'le point ambre de « Pourquoi ? » est allumé : la section « La chauffe » n’a pas été lue');
           await page.locator('#vue-seance .bloc-seance').first().locator('.lien-pourquoi').first().click();
           await calme(page);

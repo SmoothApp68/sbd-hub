@@ -2365,6 +2365,24 @@ const SETS_IMPORTES = [
     return !f || f.hidden;
   }).catch(() => false), ms || 6000, opts || 'feuilleFermee');
   const vueAffichee = (id, ms, opts) => jusqua(async () => (await visible()).indexOf(id) >= 0, ms || 6000, opts || ('vueAffichee ' + id));
+  // 23/12/2026 — pendant une séance, l'onglet Programme se CONSULTE : la séance se reprend par sa ligne « Reprendre ».
+  // Sans séance en cours, la ligne n'existe pas et rien ne bouge.
+  async function reprendreSiEnCours() {
+    if ((await visible()).indexOf('vue-saisie') < 0 || !(await page.$('#seance-a-reprendre:not([hidden]) .seance-a-reprendre'))) return;
+    await page.click('#seance-a-reprendre .seance-a-reprendre');
+    await vueAffichee('vue-seance');
+  }
+  const fermerLaFiche = async () => {
+    await page.click(FERMER_LA_FEUILLE);
+    await jusqua(() => page.evaluate(() => document.getElementById('feuille-seance').hidden), 5000, 'fermer la fiche');
+  };
+  const revenirEnSeance = async () => { await page.click('.onglet[data-vue="saisie"]'); await reprendreSiEnCours(); };
+  // La fiche d'une routine, ouverte en touchant sa carte (`.routine`, par son nom).
+  const ouvrirFiche = async (nom) => {
+    await page.evaluate((n) => Array.from(document.querySelectorAll('#liste-routines .routine-rangee'))
+      .filter((x) => (x.querySelector('.routine-nom') || {}).textContent === n)[0].querySelector('.routine').click(), nom);
+    await jusqua(async () => page.evaluate((n) => (document.querySelector('#feuille-contenu .fiche-nom') || {}).textContent === n, nom), 6000, 'fiche ' + nom);
+  };
   const texteVaut = (sel, attendu, ms, opts) => jusqua(async () => {
     const t = (await texte(sel)).trim();
     return attendu instanceof RegExp ? attendu.test(t) : t === attendu;
@@ -3139,7 +3157,7 @@ const SETS_IMPORTES = [
   await attendre(1500);
   ok('« Recharger » recharge la page',
     await page.evaluate(() => window.__bancSansRechargement === undefined));
-  await page.click('#onglet-saisie');
+  await revenirEnSeance();
   await page.waitForFunction(() => !document.getElementById('vue-seance').hidden, null, { timeout: 8000 })
     .catch(() => {});
   await attendre(400);
@@ -5781,6 +5799,7 @@ const SETS_IMPORTES = [
       const vues = await visible();
       return actif && (racines ? vues.some((x) => racines.indexOf(x) >= 0) : vues.length > 0);
     }, 6000, 'onglet ' + vue);
+    if (vue === 'saisie') await reprendreSiEnCours();
     await calmeApres(depart, 100);
   };
   // La bascule d'intention, par l'écran : le mémo des consignes se cle dessus
@@ -9899,7 +9918,7 @@ const SETS_IMPORTES = [
     await attendre(900);
     await tirerPourRafraichir();
     await attendre(2500);
-    await page.click('.onglet[data-vue="saisie"]');
+    await revenirEnSeance();
     await attendre(900);
     ok('[P3] prémisse : la séance arrivée est dans le cache AVANT la fermeture',
       await page.evaluate(() => new Promise((res) => {
@@ -12725,7 +12744,7 @@ const SETS_IMPORTES = [
     // phrase disparaît toujours après la chauffe faite (49-U18 bis, ce que ce contrôle discrimine).
     ok('[RJ] 49-U18 bis — la phrase des chauffes du militaire disparaît après la chauffe à 40 × 6',
       /chauffes : « Chauffes calées sur 55.kg.: 20.kg × \d+ · 45.kg × \d+\. »/.test(mil) &&
-      /chauffes : \(sans phrase\)/.test(etape1) && !/Chauffes calées/.test(etape1),
+      /chauffes : \(sans phrase\)/.test(etape1) && !/Chauffes? calées?/.test(etape1),
       (mil.split('\n').filter((l) => /chauffes/.test(l))[0] || '') + ' | ' + (etape1.split('\n').filter((l) => /chauffes/.test(l))[0] || ''));
     ok('[RJ] 49-U18 bis — le couché : « Ta première série à 88 kg passe à 92 kg. » (une montée)',
       /en-tête \(gris\) : « Ta première série à 88.kg passe à 92.kg\. »/.test(cou),
@@ -13018,8 +13037,8 @@ const SETS_IMPORTES = [
     // 52-1 (§7 quindecies.3) — L'ÉDITEUR DE ROUTINE dit aussi « dernière fois »
     // sous un exercice déjà fait : la fonction de la page, le même chiffre.
     await aller('/saisie');
-    await page.evaluate(() => Array.from(document.querySelectorAll('.routine-rangee'))
-      .filter((r) => r.querySelector('.routine-nom').textContent === 'Écrans U5')[0].querySelector('.routine').click());
+    await ouvrirFiche('Écrans U5');
+    await page.click('#feuille-contenu .fiche-modifier');
     await attendre(900);
     const editeurE = await texte('#exos-routine .charge-programme');
     const dansEditeur = (/Dernière fois : (.*)\.$/.exec(sp(editeurE)) || [])[1];
@@ -13872,19 +13891,21 @@ const SETS_IMPORTES = [
     const patchsAvant = base.patchs.length;
     const violationsAvant = gardeBanc.violations;
 
-    const rangeeR = (nom) => page.evaluate((n) => {
-      const r = Array.from(document.querySelectorAll('.routine-rangee'))
-        .filter((x) => (x.querySelector('.routine-nom') || {}).textContent === n)[0];
-      if (!r) return null;
-      return { duree: (r.querySelector('.routine-duree') || {}).textContent || null,
-               peuDeTemps: !!r.querySelector('.peu-de-temps'), demarrer: !!r.querySelector('.demarrer') };
-    }, nom);
-    const peuDeTemps = async (nom) => {
-      await page.evaluate((n) => {
+    // La carte dit la durée ; « Démarrer » et « J'ai peu de temps » se lisent sur la fiche qu'elle ouvre (23/12/2026).
+    const rangeeR = async (nom) => {
+      const duree = await page.evaluate((n) => {
         const r = Array.from(document.querySelectorAll('.routine-rangee'))
           .filter((x) => (x.querySelector('.routine-nom') || {}).textContent === n)[0];
-        r.querySelector('.peu-de-temps').click();
+        return r ? (r.querySelector('.routine-duree') || {}).textContent || null : null;
       }, nom);
+      await ouvrirFiche(nom);
+      const boutons = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fiche-pied button')).map((b) => b.textContent));
+      await fermerLaFiche();
+      return { duree, boutons };
+    };
+    const peuDeTemps = async (nom) => {
+      await ouvrirFiche(nom);
+      await page.click('#feuille-contenu .peu-de-temps');
       await attendre(500);
     };
     const feuilleR = () => page.evaluate(() => {
@@ -13915,7 +13936,8 @@ const SETS_IMPORTES = [
     ok('[T51] la routine dit sa durée estimée, celle du moteur sur sa structure : « ' + sp(MoteurR.texteDureeEstimee(MoteurR.dureeEstimee(completR))) + ' »',
       !!a1 && sp(a1.duree) === sp(MoteurR.texteDureeEstimee(MoteurR.dureeEstimee(completR))) && /\(estimation\)$/.test(sp(a1.duree)),
       JSON.stringify(a1));
-    ok('[T51] « J’ai peu de temps » est à côté de « Démarrer »', !!a1 && a1.peuDeTemps && a1.demarrer, JSON.stringify(a1));
+    ok('[T51] toucher la routine ouvre sa fiche : « Démarrer », « Modifier », « J’ai peu de temps »',
+      JSON.stringify(a1.boutons) === JSON.stringify(['Démarrer', 'Modifier', 'J’ai peu de temps']), JSON.stringify(a1));
 
     // ── B. 45 MIN → LA CARTE → « GARDER LA SÉANCE » : la séance complète.
     await peuDeTemps('Peu de temps U51');
@@ -18897,7 +18919,7 @@ const SETS_IMPORTES = [
       Number(b0.z) > 1 && Number(b0.z) < 9, 'z-index ' + b0.z);
     // 204 — « ⌄ » (réduire), le titre, la durée, « ⋯ » (Modifier, S'entraîner ensemble) et « Terminer » (bouton principal, en capitales).
     ok('[barre] elle porte « ⌄ », le titre, la durée, les séries de travail, « ⋯ » et Terminer — rien d’autre',
-      /^⌄ Barre U62 \d+ min · 0 sur [1-9]\d* séries? ⋯ Terminer$/i.test(b0.texte), b0.texte);
+      /^⌄ Barre U62 › \d+ min · 0 sur [1-9]\d* séries? ⋯ Terminer$/i.test(b0.texte), b0.texte);
     ok('[barre] 204 — « Terminer » est le bouton principal (ambre), de 48 px de haut au moins ; « ⌄ » et « ⋯ » font 44 × 44 au moins',
       !!b0.fin && b0.principal && b0.fin.h >= 48 && !!b0.reduire && !!b0.menu &&
         b0.reduire.l >= 44 && b0.reduire.h >= 44 && b0.menu.l >= 44 && b0.menu.h >= 44,
@@ -18940,8 +18962,27 @@ const SETS_IMPORTES = [
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
+    // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — la fiche de la routine, par le menu puis par le nom (44 px à toucher).
+    const fiche = () => page.evaluate(() => ({ eti: (document.querySelector('#feuille-contenu .fiche-eti') || {}).textContent || null,
+      lignes: document.querySelectorAll('#feuille-contenu .fiche-ligne').length, etats: document.querySelectorAll('#feuille-contenu .fiche-etat').length,
+      gestes: document.querySelectorAll('#feuille-contenu .fiche-pied').length }));
+    const ecritsFiche = base.journal.length;
+    await page.click('#feuille-contenu .menu-routine');
+    await jusqua(async () => (await fiche()).lignes > 0, 5000, 'salle: la fiche par le menu');
+    const parMenu = await fiche();
+    await fermerLaFiche();
+    const hNom = await page.evaluate(() => Math.round(document.querySelector('#bandeau-seance .bandeau-routine').getBoundingClientRect().height));
+    await page.click('#bandeau-seance .bandeau-routine');
+    await jusqua(async () => (await fiche()).lignes > 0, 5000, 'salle: la fiche par le nom');
+    const parNom = await fiche();
+    ok('[salle] DISCRIMINANT — « Voir la routine » et le nom de la séance (44 px) ouvrent la même fiche : telle que prévue, l’avancement de chaque ligne, aucun bouton, rien d’écrit',
+      parMenu.eti === 'La routine, telle que prévue' && parMenu.lignes > 0 && parMenu.etats === parMenu.lignes && parMenu.gestes === 0 &&
+        JSON.stringify(parMenu) === JSON.stringify(parNom) && hNom >= 44 && base.journal.length === ecritsFiche, JSON.stringify([parMenu, parNom, hNom]));
+    await fermerLaFiche();
+    await page.click('#bandeau-seance .bandeau-menu');
+    await page.waitForSelector('#feuille-contenu .menu-imprevu', { timeout: 5000 });
     // 23/12/2026 — « Un imprévu » : deux gestes qui existent déjà (la feuille « Machine prise », le temps restant) ; rien ne s'écrit.
     await page.click('#feuille-contenu .menu-imprevu');
     await page.waitForSelector('#feuille-contenu .imprevu', { timeout: 5000 });
@@ -18961,10 +19002,19 @@ const SETS_IMPORTES = [
     const s1 = await salle();
     ok('[salle] 204 — « ⌄ » réduit la séance : les onglets reviennent, la séance reste en cours (point sur Saisie)',
       s1.ongletsCaches === false && s1.enCours === true && JSON.stringify(s1.vues) === '["vue-liste"]', JSON.stringify(s1));
+    // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — l'onglet Programme montre les routines, en lecture, et la ligne qui reprend.
     await page.click('.onglet[data-vue="saisie"]');
+    await vueAffichee('vue-saisie');
+    const s1b = await page.evaluate(() => ({ chemin: location.pathname, routines: document.querySelectorAll('#liste-routines .routine').length,
+      demarrer: document.querySelectorAll('#liste-routines .demarrer').length, reprendre: (document.querySelector('.sar-go') || {}).textContent || null,
+      autres: Array.from(document.getElementById('vue-saisie').children).filter((n) => n.offsetHeight > 0).map((n) => n.id || n.className) }));
+    ok('[salle] DISCRIMINANT — séance réduite, l’onglet Programme se consulte : les routines, aucun « Démarrer », la ligne « Reprendre », rien d’autre',
+      s1b.chemin === '/saisie' && s1b.routines > 0 && s1b.demarrer === 0 && s1b.reprendre === 'Reprendre ›' &&
+        JSON.stringify(s1b.autres) === '["entete","seance-a-reprendre","liste-routines"]', JSON.stringify(s1b));
+    await reprendreSiEnCours();
     await jusqua(async () => (await salle()).ongletsCaches === true, 5000, 'salle: reprendre');
     const s2 = await salle();
-    ok('[salle] 204 — l’onglet S’entraîner ramène à la séance, onglets de nouveau cachés', JSON.stringify(s2.vues) === '["vue-seance"]' && s2.reserve === '0px', JSON.stringify(s2));
+    ok('[salle] 204 — « Reprendre » ramène à la séance, onglets de nouveau cachés', JSON.stringify(s2.vues) === '["vue-seance"]' && s2.reserve === '0px', JSON.stringify(s2));
 
     // ── C. ELLE RESTE EN HAUT QUAND ON DESCEND — au tiers, au milieu, tout en bas.
     const max0 = await maxDefilement();
@@ -19214,7 +19264,7 @@ const SETS_IMPORTES = [
     m = await minuteurs();
     const horsSeance = m.durees;
     const jetonHors = await jeton();
-    await page.click('.onglet[data-vue="saisie"]');
+    await revenirEnSeance();
     await attendre(900);
     m = await minuteurs();
     ok('[barre] hors de l’écran de séance : aucun réveil de durée ; de retour : UN seul',
@@ -20832,7 +20882,7 @@ const SETS_IMPORTES = [
         proposition: t('.g-proposition span'), inviter: !!r.querySelector('#groupe-inviter'),
         message: t('.g-message'), invitations: Array.from(r.querySelectorAll('.g-invitation')).map((x) => x.getAttribute('data-invitant')) };
     });
-    const relire = async (cond) => { await page.click('.onglet[data-vue="saisie"]'); return attendreQue(cond); };
+    const relire = async (cond) => { await revenirEnSeance(); return attendreQue(cond); };
 
     // ── A. L'INVITATION, PUIS « SUIVRE LA SÉANCE DE JOSEPH » : sa LISTE, mes charges.
     let ta = Date.now();
@@ -25021,8 +25071,8 @@ const SETS_IMPORTES = [
     // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid, 70 % au plus ; ses reps (vides) celles de la règle.
     ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : à froid, 70 % au plus de 60 kg → 40 kg × 3 (avant 94 : vide)',
       !!r1 && r1.charge === '40' && r1.reps === '3', nb112(r1));
-    ok('[S112] et sa phrase : « Chauffes calées sur 60 kg : 40 kg × 3. »',
-      esp112(une112 && une112.chauffes.phrase) === 'Chauffes calées sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
+    ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 3. »',
+      esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
     await plusSerie(1);
     await typer112(1, 3, ECHAUFFEMENT);
     const deux112 = await plan112('extension-s112');
@@ -28647,7 +28697,7 @@ const SETS_IMPORTES = [
 
     // ── 3. RETOUR PAR L'ONGLET : Séances puis Saisie, sans rechargement ──────────────────────────────────────────────────────────────
     await page.click('#onglet-seances'); await vueAffichee('vue-liste');
-    await page.click('#onglet-saisie'); await vueAffichee('vue-seance');
+    await revenirEnSeance(); await vueAffichee('vue-seance');
     await avoirSuite('f2 retour par l’onglet S’entraîner : la suite');
     e = await lireF2();
     ok('[f2 retour par l’onglet S’entraîner] la suite est toujours juste', suiteDite(e) && e.erreurs.length === 0, dit(e));
@@ -31038,9 +31088,8 @@ const SETS_IMPORTES = [
     base.profiles[0].duree_seance_min = 40;
     await aller('/saisie');
     await rangeePrete1882('Peu de temps EQ1882', 'rangee1882');
-    await page.evaluate(() => (Array.from(document.querySelectorAll('.routine-rangee'))
-      .filter((x) => (x.querySelector('.routine-nom') || {}).textContent === 'Peu de temps EQ1882')[0] || document.createElement('div'))
-      .querySelector('.peu-de-temps')?.click());
+    await ouvrirFiche('Peu de temps EQ1882');
+    await page.click('#feuille-contenu .peu-de-temps');
     await attendreQue(() => page.evaluate(() => /^Tenir en 40 min/.test(((document.querySelector('#feuille-contenu .feuille-menu button') || {}).textContent) || '')), 8000, 'feuille1882');
     await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).filter((b) => /^Tenir en 40 min/.test(b.textContent))[0].click());
     await attendreQue(() => page.evaluate(() => document.querySelectorAll('#feuille-contenu .cr-lignes li').length > 0), 8000, 'carte1882');
@@ -32938,7 +32987,7 @@ const SETS_IMPORTES = [
       await page.evaluate((m) => { const e = window.THMoteur.testEssai(m, [{ charge: 107.5, reps: 1, reserve: 1 }, { charge: 112.5, reps: 1, reserve: 1 }, { charge: 117.5, reps: 1, reserve: 0 }],
         { famille: 'squat_barre' }); return e.etat === 'fini' && e.charge === null; }, 116.67), '');
 
-    // ESSAI 2 : raté (0 rep) → « Oui, manquée ». Le plan doit s'arrêter (I92) : « Un essai raté : on s’arrête là. »
+    // ESSAI 2 : raté (0 rep) → « Oui, manquée ». Le plan doit s'arrêter (I92) : « Pas encore : on s’arrête là. »
     await page.click('.proposition-test .pt-ajouter');
     await attendreQue(() => lireSt().then((p) => p.exos[SQ].lignes.filter((q) => q.base === 'test').length === 2), 15000, 'ajout2ST');
     const p5 = await lireSt();
@@ -32964,9 +33013,9 @@ const SETS_IMPORTES = [
     // D-ST1 CORRIGÉ : « Oui, manquée » ne retype plus un essai (`Seance.marquerManquee`) : il reste `test`, `faitsDeTest` le compte, le plan s'arrête (I92).
     ok('[ST] D-ST1 — l’essai 2 raté garde son type `test` en base (pas `echec`)',
       base.sets.some((x) => x.session_id === seanceCourante() && x.exercise_slug === SQ && x.charge_kg === charge2 && x.reps === 0 && x.type_serie === 'test'), nb(base.sets.filter((x) => x.session_id === seanceCourante()).map((x) => [x.type_serie, x.charge_kg, x.reps])));
-    ok('[ST] I92 — un essai raté (0 rep, « Oui, manquée ») arrête le test : « Un essai raté : on s’arrête là. », plus aucun essai ni bouton « Ajouter l’essai suivant »',
+    ok('[ST] I92 — un essai raté (0 rep, « Oui, manquée ») arrête le test : « Pas encore : on s’arrête là. », plus aucun essai ni bouton « Ajouter l’essai suivant »',
       !!p6.exos[SQ].t && p6.exos[SQ].t.arret === 'rate' && p6.exos[SQ].t.prochain === null && p6.exos[SQ].t.ajout === null &&
-        /Un essai raté : on s’arrête là\./.test(sp(dom6.tests[0] ? dom6.tests[0].texte : '')) && dom6.boutons.indexOf('Ajouter l’essai suivant') < 0,
+        /Pas encore : on s’arrête là\./.test(sp(dom6.tests[0] ? dom6.tests[0].texte : '')) && dom6.boutons.indexOf('Ajouter l’essai suivant') < 0,
       nb([p6.exos[SQ].t.arret, p6.exos[SQ].t.prochain, p6.exos[SQ].t.essais, dom6.boutons]));
 
     // ARRÊT : l'essai raté a DÉJÀ arrêté le test (I92, D-ST1 corrigé : « Arrêter le test » n'a plus de bouton, il n'y a plus rien à arrêter) : plus aucune charge proposée, le max mesuré
@@ -32979,7 +33028,7 @@ const SETS_IMPORTES = [
     const t7 = p7.exos[SQ].t, dom7 = await domSt();
     ok('[ST] I92 — DISCRIMINANT — après l’arrêt : plus aucun essai proposé, plus de bouton d’ajout ni d’arrêt, la phrase du coach « On s’arrête là »',
       t7.etat === 'arret' && t7.prochain === null && t7.ajout === null && t7.consigne === null && t7.arret === 'rate' &&
-        dom7.boutons.indexOf('Ajouter l’essai suivant') < 0 && dom7.boutons.indexOf('Arrêter le test') < 0 && /Un essai raté : on s’arrête là\./.test(sp(dom7.tests[0].texte)), nb([t7, dom7]));
+        dom7.boutons.indexOf('Ajouter l’essai suivant') < 0 && dom7.boutons.indexOf('Arrêter le test') < 0 && /Pas encore : on s’arrête là\./.test(sp(dom7.tests[0].texte)), nb([t7, dom7]));
     const m7 = mesuresEnBase()[SQ];
     ok('[ST] I93 — DISCRIMINANT — le max mesuré est rangé dans `cartes_semaine.test.mesures` : 107,5 kg (l’essai 1 réussi), jamais en dessous, d’une vraie mesure, avec le max d’avant (≈ 117 kg)',
       !!m7 && m7.valeur >= charge1 && m7.valeur === 107.5 && m7.charge === 107.5 && m7.reps === 1 && m7.vrai === true && Math.abs(m7.avant - 116.67) <= 1 && m7.arret === 'rate' &&

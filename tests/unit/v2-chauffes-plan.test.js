@@ -521,7 +521,7 @@ describe('§9.15.5 (94) — la chauffe que la table ne prévoit pas, remplie qua
     const { p, e, x } = ecarte(apres([8], 30, 2.5));
     expect(x.chauffes.situation).toBe('aucune');
     expect(charges(x)).toEqual([20]);
-    expect(x.chauffes.phrase).toBe('Chauffes calées sur 30' + NB + 'kg : 20' + NB + 'kg × 8.');
+    expect(x.chauffes.phrase).toBe('Chauffe calée sur 30' + NB + 'kg : 20' + NB + 'kg × 8.');
     ok(p, e);
   });
 
@@ -547,7 +547,7 @@ describe('§9.15.5 (94) — la chauffe que la table ne prévoit pas, remplie qua
     const { p, e, x } = ecarte(apres([8, 4], 5, 2.5));
     expect(charges(x)).toEqual([2.5, null]);
     expect(x.lignes.filter((l) => l.type === 'echauffement')[1].chauffe.trop_leger).toBe(true);
-    expect(x.chauffes.phrase).toBe('Chauffes calées sur 5' + NB + 'kg : 2,5' + NB + 'kg × 8. Trop léger pour une chauffe de plus.');
+    expect(x.chauffes.phrase).toBe('Chauffe calée sur 5' + NB + 'kg : 2,5' + NB + 'kg × 8. Trop léger pour une chauffe de plus.');
     ok(p, e);
   });
 

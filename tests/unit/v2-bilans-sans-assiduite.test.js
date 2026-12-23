@@ -195,7 +195,7 @@ describe('câblage : l’annonce du mois lit `faits.recordsDuMois` ; le bloc dit
   });
   test('le bloc du mois de Progression : « N reps » à la place de « N séries de travail »', () => {
     const rendu = lire('rendu.js'), app = lire('app.js');
-    expect(rendu).toMatch(/v\.reps \? grand\(v\.reps\) \+ ' ' \+ M\(\)\.uniteReps\(v\.reps\) : 'Aucune série de travail'/);
+    expect(rendu).toMatch(/v\.reps \? grand\(v\.reps\) \+ ' ' \+ M\(\)\.uniteReps\(v\.reps\)\s+: v\.muscle \?/);
     expect(rendu).not.toMatch(/' de travail' : 'Aucune série de travail'/);
     expect(app).toMatch(/reps: bm\.reps\.reps,/);
     expect(app).not.toMatch(/series: bm\.reps\.series/);

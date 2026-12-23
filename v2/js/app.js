@@ -196,6 +196,7 @@
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
+    jourDesAnnonces = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
@@ -2044,6 +2045,8 @@
         kg: bm.tonnes.kg,
         // BILANS-V2 delta §3 (F8 révisé) — un mois sans tonnes dit ses REPS (jamais un nombre de séries) : `bilan.reps.reps`.
         reps: bm.reps.reps,
+        // Un mois de gainage ou de cardio n'a ni tonnes ni reps : le bloc dit alors le muscle le plus travaillé, ou la durée de cardio.
+        muscle: bm.muscles.length ? bm.muscles[0].libelle : null, cardio: bm.cardio,
         records: faits.recordsDuMois(corpus(), mois).length,
         surChoix: function () { afficherMois(mois); }
       },
@@ -2981,6 +2984,13 @@
     if (an) { ouvrirAnnee(an); return; }
     var p = periodeDemandee();
     if (p) { ouvrirBilan(p); return; }
+    return annoncerLesBilans(uid, profilLu);
+  }
+  // Le jour civil où l'app a cherché quoi annoncer : après la synchronisation, puis au retour au premier plan un autre jour (`suivreLeJour`),
+  // sinon l'app restée ouverte la nuit du 31 décembre n'annonçait l'année qu'à un vrai rechargement.
+  var jourDesAnnonces = null;
+  function annoncerLesBilans(uid, profilLu) {
+    jourDesAnnonces = Moteur.jourCivil(Date.now());
     var g = generation;
     var borne = new Promise(function (r) { racine.setTimeout(r, ATTENTE_PROFIL_ANNONCE_MS); });
     return Promise.race([Promise.resolve(profilLu).catch(function () {}), borne]).then(function () {
@@ -25410,11 +25420,13 @@
   var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'parcours', 'exercice', 'profil',
     'jeu', 'muscles', 'succes', 'deblocages', 'fil', 'activite', 'guilde', 'ami'];
   function suivreLeJour() {
-    if (!sessionActive || !jourDessine || jourDessine === Moteur.jourCivil(Date.now())) return;
+    var jour = Moteur.jourCivil(Date.now()), dessiner = !!jourDessine && jourDessine !== jour, annoncer = !!jourDesAnnonces && jourDesAnnonces !== jour;
+    if (!sessionActive || !(dessiner || annoncer)) return;
     if (ECRANS_A_REDESSINER.indexOf(ecranCourant) < 0 || feuille || voileOuvert) return;
     var a = doc.activeElement;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
-    rendreRoute(Routeur.analyser(racine.location.pathname));
+    if (dessiner) rendreRoute(Routeur.analyser(racine.location.pathname));
+    if (annoncer) annoncerLesBilans(userId(), null);
   }
 
   // Une seule requête par session, sauf échec : revenir sur l'onglet ne

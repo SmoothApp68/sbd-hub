@@ -650,6 +650,7 @@
     periodeDuMois: periodeDuMois,
     SEMAINES_MIN: SEMAINES_MIN,
     comparaisonDe: comparaisonDe,
+    ECHELLE: ECHELLE,
     objetDesTonnes: objetDesTonnes,
     faitDeTete: faitDeTete,
     varianteDeCharge: varianteDeCharge,

@@ -41,7 +41,7 @@ describe('la saisie', () => {
   test('hors des bornes de la base, ou illisible : refus qui dit la mesure, jamais ignoré en silence', () => {
     ['4', '251', 'abc', '-3'].forEach((v) => {
       const r = Corps.saisie({ taille: '80', 'cuisse:droit': v }, j, j);
-      expect(r.erreur).toMatch(/^Une mesure entre 5 et 250 cm, ou laisse vide \(cuisse droit\)\.$/);
+      expect(r.erreur).toMatch(/^Une mesure entre 5 et 250 cm, ou laisse vide \(cuisse droite\)\.$/);
       expect(r.lignes).toBeUndefined();
     });
   });

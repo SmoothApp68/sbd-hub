@@ -6426,7 +6426,7 @@ const SETS_IMPORTES = [
   // importée, dévalider doit la faire VRAIMENT sortir de la base.
   ok('[D3] la case annonce « Dévalider », pas « Valider »',
     (await page.evaluate(() =>
-      document.querySelector('.ligne-serie .ok-serie').getAttribute('aria-label'))) === 'Dévalider',
+      document.querySelector('.ligne-serie .ok-serie').getAttribute('aria-label'))).startsWith('Dévalider la série '),
     await page.evaluate(() =>
       document.querySelector('.ligne-serie .ok-serie').getAttribute('aria-label')));
   await page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie')[0].click());
@@ -16031,7 +16031,7 @@ const SETS_IMPORTES = [
     ok('[P55] DISCRIMINANT — les records du jour : plus dans la feuille « Terminer », dans le récap (71)',
       // 11/12/2026 — les médailles : le volume de la séance n'est plus un record ; 125 × 5 (la plus lourde : or) reste seule.
       feuille55 === 0 && sp(fin.tete) === '1 record' &&
-        JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé u55 : 125 kg × 5']),
+        JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé U55 : 125 kg × 5']),
       JSON.stringify([feuille55, fin]));
     await fermerRecapBanc();
     await garderRecap(false);
@@ -16059,8 +16059,8 @@ const SETS_IMPORTES = [
       som.length === 6 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
-    ok('[P55] le bloc Records dit le dernier, « Médaillé u55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
+    ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
+      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
 
@@ -16144,10 +16144,10 @@ const SETS_IMPORTES = [
     await attendre(900);
     const rec = await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois')).map((x) => x.textContent));
     ok('[P55] la liste des records du mois porte le record de la séance (le volume n\u2019en est plus un)',
-      rec.filter((x) => /Médaillé u55 125\s*kg\s*×\s*5/.test(sp(x))).length === 1 &&
-        rec.filter((x) => /Médaillé u55 100\s*kg\s*×\s*5/.test(sp(x))).length === 0, JSON.stringify(rec));
+      rec.filter((x) => /Médaillé U55 125\s*kg\s*×\s*5/.test(sp(x))).length === 1 &&
+        rec.filter((x) => /Médaillé U55 100\s*kg\s*×\s*5/.test(sp(x))).length === 0, JSON.stringify(rec));
     await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois'))
-      .filter((x) => /Médaillé u55 125/.test(x.textContent.replace(/\u00a0/g, ' ')))[0].click());
+      .filter((x) => /Médaillé U55 125/.test(x.textContent.replace(/\u00a0/g, ' ')))[0].click());
     await attendre(1200);
     ok('[P55] un record mène à sa séance (le détail)', JSON.stringify(await visible()) === '["vue-detail"]',
       JSON.stringify(await visible()));
@@ -16433,7 +16433,7 @@ const SETS_IMPORTES = [
       JSON.stringify(base.records.filter((x) => x.session_id === enCoursJ)));
     ok('[J58] le récap (71) montre la série médaillée, la feuille plus aucune — le journal garde ce qu’il affiche',
       feuilleJ === 0 &&
-      JSON.stringify(finJ) === JSON.stringify(['Journal u58 : 150 kg × 2']),
+      JSON.stringify(finJ) === JSON.stringify(['Journal U58 : 150 kg × 2']),
       JSON.stringify([feuilleJ, finJ]));
     await fermerRecapBanc();
     await garderRecap(false);
@@ -23058,7 +23058,7 @@ const SETS_IMPORTES = [
     ok('[R71] (a) l’en-tête : le titre, le jour et les heures « … · H h MM → H h MM »',
       a.titre.length > 0 && /^\S+ \d{1,2} \S+ · \d{1,2} h \d{2} → \d{1,2} h \d{2}$/.test(a.quand.replace(/[\u00a0\u202f]/g, ' ')), nbR([a.titre, a.quand]));
     ok('[R71] (a) quatre chiffres : durée (en minutes), 4 séries, 3,8 t, 1 exercice',
-      nbR(a.tuiles.map((t) => t[1])) === nbR(['durée', 'séries', 'volume', 'exercices']) &&
+      nbR(a.tuiles.map((t) => t[1])) === nbR(['durée', 'séries', 'volume', 'exercice']) &&
       /^\d+ min$/.test(a.tuiles[0][0]) && a.tuiles[1][0] === '4' && nbR(a.tuiles[2][0]) === nbR('3,8 t') && a.tuiles[3][0] === '1',
       nbR(a.tuiles));
     ok('[R71] (a) la comparaison : « 3,8 t soulevées : à peu près … » (sous « Détail » depuis le lot 3)',
@@ -23067,7 +23067,7 @@ const SETS_IMPORTES = [
     // 29/11/2026 (« Les paris en coulisse ») — plus aucun bloc des paris au récap : ni « Ce que le coach avait visé », ni « Paris tenus ».
     ok('[R71] (a) les records (or), puis sous « Détail » les séries par muscle (la fonction du bloc Volume) ; plus de bloc des paris',
       a.groupes.map((g) => g.trim()).slice(0, 4).join(' | ') === '1 record | Séries par muscle' &&
-      nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing r71 : 80 kg × 12']),
+      nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing R71 : 80 kg × 12']),
       nbR([a.groupes, a.muscles, a.records]));
     // 211 — cette séance n'est pas la première (quatre avant elle) : pas de « Point de départ ». 29/11/2026 : ni phrase des paris, ni « Mon premier pari »,
     // ni ligne de pari au récap (le compte vit à Profil › À propos de ton coach).
@@ -23108,7 +23108,7 @@ const SETS_IMPORTES = [
     const choixListe = await page.evaluate(() => Array.from(document.querySelectorAll('#recap-corps .recap-partage-choix')).map((b) => b.textContent.replace(/[\u00a0\u202f]/g, ' ')));
     ok('[R214] 19/11 — un seul « Partager » : fermé au départ, aucun bouton sur les lignes de records ; ouvert, ses choix (texte, image de la séance, un par record)',
       choixAvant.ferme === true && choixAvant.boutonsParRecord === 0 &&
-      nbR(choixListe) === nbR(['Résumé en texte', 'Image de la séance', 'Image du record : Rowing r71']), nbR([choixAvant, choixListe]));
+      nbR(choixListe) === nbR(['Résumé en texte', 'Image de la séance', 'Image du record : Rowing R71']), nbR([choixAvant, choixListe]));
     await page.evaluate(() => Array.from(document.querySelectorAll('#recap-corps .recap-partage-choix')).filter((b) => b.textContent === 'Résumé en texte')[0].click());
     await attendreQue(() => page.evaluate(() => !!window.__p214.recu));
     await page.evaluate(() => {
@@ -23124,7 +23124,7 @@ const SETS_IMPORTES = [
         texte: window.__p214.recu && window.__p214.recu.text, copie: window.__p214.copie, libelle: c ? c.textContent : b.textContent };
     });
     ok('[R214] « Partager » : bouton secondaire ; le texte court (titre, séries de travail, tonnage, records) part à la feuille de partage',
-      partage.present && partage.secondaire && /^.+\n4 séries de travail · 3,8.t\n1 record :\n• Rowing r71 : 80\skg × 12$/.test(partage.texte || '') &&
+      partage.present && partage.secondaire && /^.+\n4 séries de travail · 3,8.t\n1 record :\n• Rowing R71 : 80\skg × 12$/.test(partage.texte || '') &&
       !/coach|http/i.test(partage.texte || ''), nbR(partage));
     ok('[R214] sans feuille de partage : copié dans le presse-papiers, le bouton dit « Copié »', partage.copie === partage.texte && partage.libelle === 'Copié', nbR(partage));
     // (g) — attendre que tout soit monté, puis l'espion : rien n'a été écrit PAR le récap.
@@ -24453,7 +24453,7 @@ const SETS_IMPORTES = [
     ok('[Q78] après la dernière série de A : « Dernière série : ' + fA + '. Il t’en restait combien ? », 0 · 1 · 2 · 3 ou +',
       /^60 kg × \d+$/.test(fA.replace(/\s/g, ' ')) &&
       nb78(q2) === nb78({ texte: 'Dernière série : ' + fA + '. Il t’en restait combien ?',
-        boutons: ['0', '1', '2', '3 ou +', 'Passer'], choisi: [] }), nb78([fA, q2]));
+        boutons: ['0', '1', '2', '3 ou +', 'Sans réponse'], choisi: [] }), nb78([fA, q2]));
 
     const idA2 = p0[0].ids[1], idA1 = p0[0].ids[0];
     // 136 (audit du 16/10, E13 ; audit iPhone I-06) — LA PAGE RECHARGÉE PENDANT LE REPOS : le décompte reprend où il en
@@ -26827,13 +26827,13 @@ const SETS_IMPORTES = [
     await jusqua(async () => !!(await carte145()), 8000);
     const a145 = await carte145();
     ok('[145] A — DISCRIMINANT : la carte est en tête de Saisie, l\'étiquette dit « Tes échelles · semaine du … » et la marche est la stricte',
-      !!a145 && /^Tes échelles · semaine du \d{1,2}( \p{L}+\.?)? au \d{1,2} \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
-        sp145(a145.nom) === 'Tractions U145' && /ta marche : Tractions U145/.test(sp145(a145.marche)), JSON.stringify(a145));
+      !!a145 && /^Tes échelles · semaine du \d{1,2}(?:er)?( \p{L}+\.?)? au \d{1,2}(?:er)? \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
+        sp145(a145.nom) === 'Tractions U145' && /^ta marche(?!\s*:)/.test(sp145(a145.marche)), JSON.stringify(a145));
     ok('[145] A — la meilleure série de la semaine ÉCOULÉE (× 9) et, en gris, celle de la semaine d\'avant (« la semaine d\'avant : … × 9 ») ; pas de « nouvelle »',
       !!a145 && /^9 · la semaine d.avant : 9$/.test(sp145(a145.fait)) && !/nouvelle/.test(a145.marche), JSON.stringify(a145));
-    ok('[145] A — la suivante en phrase courte (sans « Je te la propose »), deux ronds, et les reps de la semaine « Cette semaine : 9, 9, 9, 6. »',
+    ok('[145] A — la suivante en phrase courte (sans « Je te la propose »), deux ronds, et les reps de la semaine « Cette semaine-là : 9, 9, 9, 6. »',
       !!a145 && /^La suivante : Tractions U145 Lestées, quand tu tiens/.test(sp145(a145.suite)) &&
-        !/Je te la propose|Ton meilleur/.test(a145.suite) && a145.ronds === 2 && /Cette semaine : 9, 9, 9, 6\./.test(sp145(a145.suite)),
+        !/Je te la propose|Ton meilleur/.test(a145.suite) && a145.ronds === 2 && /Cette semaine-là : 9, 9, 9, 6\./.test(sp145(a145.suite)),
       JSON.stringify(a145));
     ok('[145] A — ni nombre de séances, ni heure, ni flèche, ni date prévue dans la carte',
       !!a145 && !/séance|\d ?h\b|[↑↓→]|prévu/i.test(sp145(a145.fait + ' ' + a145.marche)), JSON.stringify(a145));
@@ -27537,7 +27537,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 40 kg × 9 trois séances de suite (zone Hypertrophie, Normal : « garde-en 1 »).
   // Séance du jour : trois séries validées — les puces « Il t’en restait combien ? » n’apparaissent qu’après la DERNIÈRE ; « 3 et + » écrit
   // `reste_3_plus` sur elle seule et la phrase du coach suit (« …Au-dessus de ce que je visais : la prochaine fois, on essaie 42,5 kg. »).
-  // Séance suivante (la réponse est dans l’historique) : le test à 42,5 kg et son pourquoi. « Passer » : rien n’est écrit. Aucun délai fixe.
+  // Séance suivante (la réponse est dans l’historique) : le test à 42,5 kg et son pourquoi. « Sans réponse » : rien n’est écrit. Aucun délai fixe.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -27605,7 +27605,7 @@ const SETS_IMPORTES = [
     await valider154(1);
     ok('[EV154] DISCRIMINANT — jamais de puces avant la DERNIÈRE série de travail', (await puces154()) === null, JSON.stringify(await puces154()));
     await valider154(2);
-    // 259 — UNE SEULE QUESTION : la barre de repos (« Passer » visible) ; la carte ne la pose plus d'office.
+    // 259 — UNE SEULE QUESTION : la barre de repos (« Sans réponse » visible) ; la carte ne la pose plus d'office.
     const barre259 = () => page.evaluate(() => {
       const r = document.querySelector('#repos');
       const q = r && !r.hidden ? r.querySelector('.repos-q') : null;
@@ -27613,10 +27613,10 @@ const SETS_IMPORTES = [
     });
     await jusqua(async () => (await barre259()) !== null, 6000);
     const b259 = await barre259();
-    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il t’en restait combien ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3 ou + · Passer',
-      !!b259 && /Il t’en restait combien \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3 ou +|Passer', JSON.stringify(b259));
+    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il t’en restait combien ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3 ou + · Sans réponse',
+      !!b259 && /Il t’en restait combien \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3 ou +|Sans réponse', JSON.stringify(b259));
     const p1 = await puces154();
-    ok('[EV154] DISCRIMINANT (259) — la carte de l’exercice ne pose plus la question d’office (ni puces ni « Passer » sous la troisième ligne)',
+    ok('[EV154] DISCRIMINANT (259) — la carte de l’exercice ne pose plus la question d’office (ni puces ni « Sans réponse » sous la troisième ligne)',
       p1 === null || (p1.question === null && p1.boutons.length === 0 && p1.phrase === null), JSON.stringify(p1));
     ok('[EV154] DISCRIMINANT (259) — « Il t’en restait combien ? » n’apparaît qu’une fois dans la page entière',
       (await page.evaluate(() => (document.body.innerText.match(/restait combien/g) || []).length)) === 1);
@@ -27657,7 +27657,7 @@ const SETS_IMPORTES = [
     await feuilleFermee();
     await abandonner();
 
-    // C. « PASSER » : rien n’est écrit, plus de puces.
+    // C. « SANS RÉPONSE » : rien n’est écrit, plus de puces.
     derniere.ressenti = null;
     await aller('/saisie');
     await demarrerRoutine('Effort visé U154');
@@ -27666,7 +27666,7 @@ const SETS_IMPORTES = [
     await jusqua(async () => (await barre259()) !== null, 6000);
     await page.click('#repos .repos-q button[data-passer="1"]');
     await jusqua(async () => (await barre259()) === null, 6000);
-    ok('[EV154] DISCRIMINANT — « Passer » (barre de repos) : plus de question, et RIEN d’écrit (aucune réserve présumée)',
+    ok('[EV154] DISCRIMINANT — « Sans réponse » (barre de repos) : plus de question, et RIEN d’écrit (aucune réserve présumée)',
       (await barre259()) === null && (await puces154()) === null && ressentiDuJour().every((r) => r === null || r === undefined), nb154(ressentiDuJour()));
     await abandonner();
 

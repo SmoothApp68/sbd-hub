@@ -665,7 +665,7 @@
       var par = faits.medaillesParNiveau(records);
       carte.medailles = { total: par.total, or: par.or.length, argent: par.argent.length, bronze: par.bronze.length,
         liste: par.or.concat(par.argent, par.bronze).map(function (r) {
-          return { texte: r.nom + ' ' + r.mesure, niveau: r.niveau, date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
+          return { texte: (noms[r.slug] || r.nom) + ' ' + r.mesure, niveau: r.niveau, date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
         }) };
       return carte;
     }).filter(Boolean);
@@ -2876,11 +2876,11 @@
   }
 
   // 273 — le nom d'un jalon : les trois grandes barres par leur nom court (« Squat », « Couché », « Soulevé »), les autres
-  // par le nom court du catalogue.
+  // par le nom parlé du catalogue.
   function jalonNomme(l) {
     if (l.sorte === 'niveau') return l;
     var index = corpus().catalogue(), court = Modele.NOM_DE_BARRE[l.slug];
-    var nom = court ? court.charAt(0).toUpperCase() + court.slice(1) : Modele.nomCourt(Modele.nommer(index, l.slug));
+    var nom = court ? court.charAt(0).toUpperCase() + court.slice(1) : Modele.nomParle(Modele.nommer(index, l.slug));
     return Object.assign({}, l, { nom: nom });
   }
   // Profil › Jalons : le carnet, en lecture seule (rien n'est écrit, tout se recalcule). Les caps, les records des grandes
@@ -3746,8 +3746,7 @@
       if (mutuel && detail.length) {
         var index = corpus().catalogue() || {};
         a.resume.detail = Social.detailParExercice(detail).map(function (x) {
-          var nom = Modele.nomCourt(index[x.slug] ? index[x.slug].nom : x.slug);
-          var ligne = { nom: nom.charAt(0).toUpperCase() + nom.slice(1), fait: faits.faitDeLExercice(x.series) };
+          var ligne = { nom: Modele.nomParle(index[x.slug] ? index[x.slug].nom : x.slug), fait: faits.faitDeLExercice(x.series) };
           // 144-6 — « Comment faire » seulement quand l'exercice a une description (comme l'onglet de la page d'exercice).
           var fiche = index[x.slug];
           if (fiche && fiche.description && String(fiche.description).trim()) {
@@ -4613,9 +4612,8 @@
       nomDe: nomComplet,
       mesure: function (s) { return Modele.formatMesure(s); },
       record: function (r) {
-        var nom = Modele.nomCourt(nomComplet(r.slug));
-        var phrase = Modele.phraseDeRecord([r], nom, null, nomComplet);
-        return { nom: nom.charAt(0).toUpperCase() + nom.slice(1), phrase: phrase ? phrase[0] : null };
+        var phrase = Modele.phraseDeRecord([r], Modele.nomCourt(nomComplet(r.slug)), null, nomComplet);
+        return { nom: Modele.nomParle(nomComplet(r.slug)), phrase: phrase ? phrase[0] : null };
       },
       tonnes: tonnesSociales, duree: Modele.formatDuree, nombre: function (n) { return Modele.nombreTexte(n, 0); },
       jour: function (iso) { return Modele.jourNomme(Routeur.versDate(new Date(iso))); }, heure: Modele.heureMinute
@@ -5178,7 +5176,8 @@
     var f6 = Periode.fenetres(Periode.JOURS_DE['6m'], maintenant).courante;
     return { legende: Modele.MOTS_DE_FORCE.parSeance + ' \u00b7 6 derniers mois (' + Modele.libelleDePeriode({ genre: 'fenetre', debut: Periode.jourISO(f6.debut),
                fin: Periode.jourISO(f6.fin) }, maintenant) + ')',
-             lignes: lignes, surExercice: surExercice, surTous: surTous };
+             lignes: lignes, vide: (local.seances || []).length ? 'Aucune séance avec une charge et des reps sur 6 mois.' : 'Se remplit après ta première séance.',
+             surExercice: surExercice, surTous: surTous };
   }
 
   // ══ LA SÉANCE EN COURS ═══════════════════════════════════════════════════
@@ -6659,8 +6658,7 @@
   // dans `partage-image.js` (pur). Ici, un CÂBLAGE : les séries validées, les records de `faits.recordsDuJour`, le journal des records,
   // les paris connus, les pesées. Rien n'est écrit, rien ne part sans le geste.
   function nomDePartage(slug) {
-    var n = Modele.nomCourt(catalogueIndexe()[slug] ? catalogueIndexe()[slug].nom : slug);
-    return n.charAt(0).toUpperCase() + n.slice(1);
+    return Modele.nomParle(catalogueIndexe()[slug] ? catalogueIndexe()[slug].nom : slug);
   }
   // `lignes` : des séries validées `{ exercise_slug, … }`, dans l'ordre de la séance → `[{ nom, series }]`, un par exercice.
   function exercicesDePartage(lignes) {
@@ -6715,6 +6713,7 @@
       premiersGains: r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null,
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
+      surPeser: ouvrirPeseeProfil,
       surPartager: partagerLeRecap,
       surPartagerRecord: partagerUnRecordDuRecap,
       surPartagerSeance: partagerLaSeanceDuRecap,
@@ -7239,7 +7238,7 @@
   }
 
   // 154 (MOTEUR §9.26) — LA PHRASE DE L'EFFORT VISÉ sous la dernière série de travail, une fois la réponse donnée. Le plan dit sur
-  // quelle série (`x.effortVise.serie`) et la phrase. 259 : « Passer » de la barre de repos ne se retient que pour la session
+  // quelle série (`x.effortVise.serie`) et la phrase. 259 : « Sans réponse » de la barre de repos ne se retient que pour la session
   // (`effortPasse`) et n'écrit RIEN (jamais une réserve présumée).
   var effortPasse = {};
   function effortViseSurLigne(iExo, iSerie) {
@@ -7269,7 +7268,7 @@
       fine: !!(kq && kq.fine),
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
-      // 259 — « Passer » : plus de question pour cette série (session), rien d'écrit.
+      // 259 — « Sans réponse » : plus de question pour cette série (session), rien d'écrit.
       surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; rendreChrono(); }
     };
   }
@@ -11596,7 +11595,7 @@
     }
     // la ligne n'existe que s'il y a quelque chose à dire : une semaine en cours, ou une proposition possible (4 semaines, pas avant une décharge)
     var prop = proposerSemaineDeTestHorsProgramme();
-    return prop.propose ? { libelle: 'Semaine de mesure', valeur: null, surChoix: ouvrirSemaineDeTest } : null;
+    return prop.propose ? { libelle: 'Semaine de mesure', valeur: 'Proposée', surChoix: ouvrirSemaineDeTest } : null;
   }
   function proposerSemaineDeTestHorsProgramme() {
     var jour = jourDuJour();
@@ -21871,6 +21870,7 @@
           poserPesee(r.pesee).catch(function () {}).then(function () {
             if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
             else if (ecranCourant === 'progression') rendreProgression();
+            else if (ecranCourant === 'recap') rendreRecap();
           });
           return null;
         },
@@ -22034,7 +22034,7 @@
           } },
         { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
           surChoix: function () { ouvrirStatsDepuis('profil', Routeur.POIDS, rendrePoids); } },
-        { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' déjà faits',
+        { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
           surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } },
         jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: 'Ton niveau, tes succès',
           surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
@@ -22044,8 +22044,8 @@
       // 18/12/2026 — la bêta : « Écrire à l'équipe » en tête du Profil (`THConfig.BETA_OUVERTE`) ; la même feuille que Profil › À propos.
       ecrire: ligneEcrireALEquipeEnTete(),
       kpis: [
-        { valeur: nombreGroupe(stats.seances), libelle: 'séances' },
-        { valeur: nombreGroupe(stats.series), libelle: 'séries' },
+        { valeur: nombreGroupe(stats.seances), libelle: Modele.pluriel(stats.seances, 'séance') },
+        { valeur: nombreGroupe(stats.series), libelle: Modele.pluriel(stats.series, 'série') },
         { valeur: Profil.libelleAnciennete(stats.annees), libelle: 'd’historique' }
       ],
       // 173 (refonte « Vivant », 25/10/2026) — LE PROFIL RANGÉ PAR FRÉQUENCE : « Mon coach », « Mon programme », « Moi », « Mon compte »,

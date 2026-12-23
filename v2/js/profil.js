@@ -748,7 +748,7 @@
   var JAMAIS_VISIBLE = [
     'Ton poids, tes mensurations et tes photos',
     'Tes statistiques, tes records et tes bilans',
-    'Tes notes, ton ressenti, ta douleur',
+    'Tes notes et ton ressenti',
     'Les réglages du coach'
   ];
   function apercuDeMonProfil(ctx, S) {
@@ -833,7 +833,8 @@
   function libelleAnciennete(annees) {
     if (annees === null || annees === undefined || !isFinite(annees)) return '—';
     if (annees < 1) {
-      var mois = Math.max(0, Math.round(annees * 12));
+      if (annees * 12 < 1) return '<\u00a01 mois';   // 23/12/2026 (L23) : le premier jour n'est pas « 1 mois »
+      var mois = Math.round(annees * 12);
       return mois <= 1 ? '1 mois' : mois + ' mois';
     }
     var n = Math.floor(annees);

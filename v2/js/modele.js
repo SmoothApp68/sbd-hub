@@ -1127,6 +1127,12 @@
     var min = minutes % 60;
     return min ? heureDite(heures, min) : heures + ' h';
   }
+  // Un écart entre deux durées, avec son signe : « +17 s », « −1 min 5 ».
+  function ecartDeDuree(secondes) {
+    var n = nombreFini(secondes);
+    if (n === null) return '';
+    return (n > 0 ? '+' : n < 0 ? MOINS_FORMAT : '') + formatDuree(Math.abs(n));
+  }
   // Une durée donnée EN MINUTES (le chrono d'une séance, la durée d'un récap, une durée ESTIMÉE) : « 0 min », « 75 min », « 90 min »,
   // puis « 1 h 45 », « 2 h » — jamais en secondes. UNE fonction pour les durées vécues et les durées estimées (12/12/2026,
   // décision d'Aurélien : « 75 min » jusqu'à 90 min, les heures au-delà). `cite` : la citation du registre des phrases du coach.
@@ -1308,8 +1314,8 @@
   // `saisie` dit au rendu quel champ construire ; `facteur` ne sépare plus que
   // les kilomètres des mètres.
   var CHAMPS_MESURE = {
-    charge_kg:   { cle: 'charge_kg',  entete: 'KG',       unite: 'kg',  facteur: 1,    saisie: 'nombre' },
-    reps:        { cle: 'reps',       entete: 'REPS',     unite: null,  facteur: 1,    saisie: 'nombre' },
+    charge_kg:   { cle: 'charge_kg',  entete: 'KG',       unite: 'kg',  facteur: 1,    saisie: 'nombre', texte: 'Charge' },
+    reps:        { cle: 'reps',       entete: 'REPS',     unite: null,  facteur: 1,    saisie: 'nombre', texte: 'Répétitions' },
     duree:       { cle: 'duree_s',    entete: 'DURÉE',    unite: null,  facteur: 1,    saisie: 'chrono' },
     // La DISTANCE ne change pas : une seule base de dix, une seule unité utile.
     // Taper `8,76` en kilomètres est aussi rapide que `8760` en mètres et plus
@@ -1338,6 +1344,15 @@
                    facultatif: true, place: 'dessous', libelle: 'PENTE', texte: 'Pente moyenne', manque: 'la pente',
                    sansRelance: true }
   };
+
+  // Le mot d'un champ, en toutes lettres (« Charge », « Répétitions », « Distance », « Dénivelé + ») : ce qu'un lecteur d'écran dit de la case.
+  // `nature` : une charge qui aide se dit « Aide », un poids ajouté « Lest », comme sur l'en-tête de la colonne.
+  function motDeChamp(champ, nature) {
+    if (!champ) return '';
+    if (champ.cle === 'charge_kg' && nature === 'aide') return 'Aide';
+    if (champ.cle === 'charge_kg' && nature === 'lest') return 'Lest';
+    return champ.texte || champ.entete.charAt(0) + champ.entete.slice(1).toLowerCase();
+  }
 
   // ── Le pavé de chronométrage, en fonctions pures ────────────────────────
   //
@@ -4470,6 +4485,7 @@
     AIDE_DES_HALTERES: AIDE_DES_HALTERES,
     AIDE_DE_L_HALTERE: AIDE_DE_L_HALTERE,
     EXERCICES_A_UN_SEUL_HALTERE: EXERCICES_A_UN_SEUL_HALTERE,
+    motDeChamp: motDeChamp,
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
     deuxCables: deuxCables,
@@ -4580,6 +4596,7 @@
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,
+    ecartDeDuree: ecartDeDuree,
     dureeEnMinutes: dureeEnMinutes,
     DUREE_EN_MINUTES_MAX: DUREE_EN_MINUTES_MAX,
     heureDite: heureDite,

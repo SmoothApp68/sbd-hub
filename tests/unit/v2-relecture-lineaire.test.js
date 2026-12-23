@@ -35,3 +35,40 @@ describe('une relecture ne se calcule qu’une fois', () => {
     expect(lectures(300, 'reste_0') / 300).toBeLessThan(2000);   // relevé : 1 142 ; avant la correction : 13 731
   });
 });
+
+describe('la mémoire ne change aucun résultat', () => {
+  // Le même moteur, sans sa mémoire : chaque relecture recalculée.
+  const source = require('fs').readFileSync(require.resolve('../../v2/js/moteur.js'), 'utf8');
+  const GARDE = 'if (relue !== true || relectures === null) return consigneDeLaSeanceDeCalcul';
+  const module2 = { exports: {} };
+  const monde = {};   // le moteur se pose aussi sur l'objet global : ici sur un autre
+  ['THPalier', 'THModele', 'THProfil', 'THPeriode'].forEach((k) => { monde[k] = globalThis[k]; });
+  new Function('module', 'exports', 'require', 'self', 'window', 'globalThis', source.replace(GARDE, 'if (true) return consigneDeLaSeanceDeCalcul'))(module2, module2.exports, require, monde, monde, monde);
+  const SANS = module2.exports;
+  const alea = (() => { let x = 7; return () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+  function tirage(k) {
+    const n = 3 + Math.floor(alea() * 9), reps = [4, 7, 10, 15][Math.floor(alea() * 4)], part0 = alea();
+    let d = DEPART, kg = 20 + 5 * Math.floor(alea() * 18);
+    const g = [];
+    for (let i = 0; i < n; i++) {
+      d += JOUR * (2 + Math.floor(alea() * 6));
+      g.push({ seance: { debut: new Date(d).toISOString(), id: i, gestes: [] }, series: [0, 1, 2].map((j) => ({
+        charge_kg: kg, reps: alea() < 0.06 ? 0 : Math.max(1, reps + Math.floor(alea() * 5) - 2 - j), type_serie: 'travail',
+        ressenti: alea() < part0 ? 'reste_0' : alea() < 0.5 ? 'reste_2' : null, validee_a: new Date(d + j * 200000).toISOString(), rang: j + 1 })) });
+      if (alea() < 0.25) kg += 5;
+    }
+    return [g, {}, new Date(d + 3 * JOUR).toISOString(), { slug: 'x', mesure: 'charge_reps', reglage: ['prudent', 'normal', 'franc'][k % 3], equipement: ['barre', 'haltere', 'machine'][k % 3 === 0 ? 1 : k % 2],
+      objectif: 'muscle', debutant: k % 4 === 0, protegee: k % 7 === 0, seancesSousConsigne: g.map((_, i) => i) }];
+  }
+  test('le moteur sans mémoire est bien un autre moteur', () => {
+    expect(source.split(GARDE)).toHaveLength(2);
+    expect(SANS.consigneDExercice).not.toBe(M.consigneDExercice);
+  });
+  test('250 historiques au hasard : consigne, phrases et compteur identiques', () => {
+    for (let k = 0; k < 250; k++) {
+      const a = tirage(k);
+      const dit = (moteur) => { const r = moteur.consigneDExercice(...a); return JSON.stringify([r.consigne, r.libelles, r.compteur]); };
+      expect(dit(M)).toBe(dit(SANS));
+    }
+  });
+});

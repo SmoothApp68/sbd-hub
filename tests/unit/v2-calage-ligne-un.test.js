@@ -58,7 +58,7 @@ describe('lot 5 n° 6 — la ✓ de la ligne 1 et « Partir de là » donnent le
   });
 
   test('avec des approches (à faire ou faites) : le mode reste « approches », la charge n’est pas devinée', () => {
-    const avant = M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, prochain: 'chauffe', series: [] });
+    const avant = M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, prochain: 'chauffe', chauffes: 2, series: [] });
     expect(avant.mode).toBe('approches');
     expect(M.libellesCalage(avant).consigne).toMatch(/Deux séries de chauffe de 5/);
     const ch = (c) => ({ charge: c, reps: 5, ressenti: null, chauffe: true });

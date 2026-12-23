@@ -61,14 +61,14 @@ describe('l’app fait le geste du raccourci', () => {
       Routeur: R, lancementADonner: geste, seance: null, routines: [], etatRoutines: { code: 'jamais' },
       racine: { history: { state: null, replaceState: (a, b, u) => faits.push('url ' + u) }, location: { pathname: '/', search: '?lancer=' + geste } },
       fichierRecu: async () => null, questionnaire: null, vues: { questionnaire: { hidden: true } }, importHevy: { etape: 'choix' },
-      Import: { MESSAGES: { partageVide: 'vide' } }, rafraichirImport: () => {}, ouvrirImport: () => faits.push('import'), ouvrirImportDepuisLeQuestionnaire: () => faits.push('import du questionnaire'),
+      Import: { MESSAGES: { partageVide: 'vide', recuAttend: 'attends' } }, partageLisible: false, rafraichirImport: () => {}, ouvrirImport: () => faits.push('import'), ouvrirImportDepuisLeQuestionnaire: () => faits.push('import du questionnaire'),
       ecranTenu: () => false, ouvrirPeseeProfil: () => faits.push('pesee'),
       chargerRoutines: async () => { faits.push('lit'); ctx.routines = [{ id: 'r1' }]; ctx.etatRoutines = { code: 'ok' }; },
       laSeanceDAujourdhui: () => ({ routine: ctx.routines[0] }), demarrerRoutineParId: (id) => faits.push('demarre ' + id),
       allerA: () => faits.push('bibliotheque'), rendreSaisie: () => {}
     }, o || {});
-    ctx.faits = faits; vm.createContext(ctx); vm.runInContext(extraire('retirerLeLancement') + '\n' + extraire('appliquerLeLancement'), ctx);
-    return { faits, ctx, faire: () => vm.runInContext('appliquerLeLancement()', ctx) };
+    ctx.faits = faits; vm.createContext(ctx); vm.runInContext(extraire('retirerLeLancement') + '\n' + extraire('appliquerLeLancement') + '\n' + extraire('ouvrirLePartage'), ctx);
+    return { faits, ctx, faire: () => vm.runInContext('appliquerLeLancement()', ctx), partage: () => vm.runInContext('ouvrirLePartage()', ctx) };
   };
   test('⚠️ à froid, il attend les routines puis démarre ; une seule fois', async () => {
     const b = bac('demarrer');
@@ -94,20 +94,31 @@ describe('l’app fait le geste du raccourci', () => {
   });
   test('⚠️ un fichier partagé ouvre l’import, même une séance en cours, même si l’adresse ne le dit plus', async () => {
     const recu = { fichierRecu: async () => ({}), ecranTenu: () => true };
-    for (const geste of ['partage', null]) { const b = bac(geste, recu); await b.faire(); expect(b.faits.pop()).toBe('import'); }
-    const q = bac(null, Object.assign({}, recu, { questionnaire: {}, vues: { questionnaire: { hidden: false } } })); await q.faire();
+    for (const geste of ['partage', null]) { const b = bac(geste, recu); await b.faire(); expect(b.faits).toEqual([]); await b.partage(); expect(b.faits.pop()).toBe('import'); }
+    const q = bac(null, Object.assign({}, recu, { questionnaire: {}, vues: { questionnaire: { hidden: false } } })); await q.partage();
     expect(q.faits.pop()).toBe('import du questionnaire');
   });
   test('un partage dont le fichier n’est pas arrivé : l’import le dit', async () => {
-    const b = bac('partage'); await b.faire();
+    const b = bac('partage'); await b.partage();
     expect([b.faits.pop(), b.ctx.importHevy.erreur]).toEqual(['import', 'vide']);
+  });
+  test('⚠️ un partage ouvre l’import tout de suite et dit qu’il attend ; les séances à jour, il se lit', async () => {
+    const b = bac('partage', { fichierRecu: async () => ({}) }); await b.faire();
+    expect([b.faits.pop(), b.ctx.importHevy.attente, b.ctx.importHevy.occupe, b.ctx.partageLisible]).toEqual(['import', 'attends', true, false]);
+    await b.partage();
+    expect([b.faits.pop(), b.ctx.importHevy.attente, b.ctx.importHevy.occupe, b.ctx.partageLisible]).toEqual(['import', null, false, true]);
+  });
+  test('la personne est partie ailleurs pendant la lecture des routines : rien ne démarre', async () => {
+    const b = bac('demarrer');
+    b.ctx.chargerRoutines = async () => { b.ctx.routines = [{ id: 'r1' }]; b.ctx.racine.location.pathname = '/profil'; };
+    await b.faire(); expect(b.faits).toEqual(['url /']);
   });
   test('la pesée ouvre sa feuille', async () => {
     const b = bac('pesee'); await b.faire();
     expect(b.faits).toEqual(['url /', 'pesee']);
   });
   test('⚠️ branché sur l’ouverture, jamais sur la ré-entrée (déverrouillage)', () => {
-    expect(extraire('entrerVraiment')).toMatch(/appliquerLeLancement\(\)/);
+    expect(extraire('entrerVraiment')).toMatch(/appliquerLeLancement\(\)[\s\S]*await synchroniser\(\)[\s\S]*ouvrirLePartage\(\)/);   // le raccourci n'attend pas le réseau
     expect(extraire('reentrer')).not.toMatch(/appliquerLeLancement/);
   });
 });

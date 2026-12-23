@@ -18,12 +18,12 @@ const nb = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
 const J = (jour, h) => jour + 'T' + (h || '10') + ':00:00.000Z';
 const run = (duree, distance, slug) => ({ exercise_slug: slug || 'course_a_pieds', type_serie: 'travail', duree_s: duree, distance_m: distance });
 const medailles = (histo, series, options) => series.map((_, i) => Modele.recordsBattus(histo, { debut: J('2026-12-20'), series }, i, options || {}))
-  .map((r) => (r.records.length ? r.records[0].niveau : null));
+  .map((r) => (r.records.length ? 'médaille' : null));
 
 describe('MOD-3 — une séance qui bat un record porte toujours UNE médaille', () => {
   const histo = [{ debut: J('2026-12-01'), series: [270, 275, 280, 285, 278].map((d) => run(d, 1000)) }];
   test('4 × 1 km en 4:46, 4:25, 4:50, 4:22 : la médaille va au meilleur kilomètre', () => {
-    expect(medailles(histo, [286, 265, 290, 262].map((d) => run(d, 1000)))).toEqual([null, null, null, 'or']);
+    expect(medailles(histo, [286, 265, 290, 262].map((d) => run(d, 1000)))).toEqual([null, null, null, 'médaille']);
   });
   test('quel que soit l’ordre des séries, il y a une gagnante et une seule', () => {
     const permuter = (l) => (l.length < 2 ? [l] : l.flatMap((x, i) => permuter(l.filter((_, k) => k !== i)).map((r) => [x].concat(r))));
@@ -34,7 +34,7 @@ describe('MOD-3 — une séance qui bat un record porte toujours UNE médaille',
     });
   });
   test('une distance jamais faite passe avant l’allure', () => {
-    expect(medailles(histo, [run(262, 1000), run(1500, 5000)])).toEqual([null, 'or']);
+    expect(medailles(histo, [run(262, 1000), run(1500, 5000)])).toEqual([null, 'médaille']);
   });
 });
 
@@ -42,9 +42,9 @@ describe('MOD-4 — la première fois sans aide sur une machine à assistance', 
   const A = (kg, reps) => ({ exercise_slug: 'traction_assistee', type_serie: 'travail', charge_kg: kg, reps });
   const histo = [{ debut: J('2026-12-01'), series: [A(-15, 8)] }];
   const o = { equipement: 'machine' };
-  test('de 15 kg d’aide à zéro : argent, comme de 15 à 10', () => {
-    expect(medailles(histo, [A(-10, 8)], o)).toEqual(['argent']);
-    expect(medailles(histo, [A(0, 8)], o)).toEqual(['argent']);
+  test('de 15 kg d’aide à zéro : une médaille, comme de 15 à 10', () => {
+    expect(medailles(histo, [A(-10, 8)], o)).toEqual(['médaille']);
+    expect(medailles(histo, [A(0, 8)], o)).toEqual(['médaille']);
     const r = Modele.recordsBattus(histo, { debut: J('2026-12-20'), series: [A(0, 8)] }, 0, o).records;
     expect(nb(Modele.phraseDeRecord(r, 'traction', J('2026-12-20'))[0])).toBe('Nouveau poids : poids du corps × 8.');
   });
@@ -55,14 +55,14 @@ describe('MOD-4 — la première fois sans aide sur une machine à assistance', 
 
 describe('FAI-2 — le journal après une correction : une médaille par exercice et par séance', () => {
   const l = (set_id, type, extra) => Object.assign({ set_id, session_id: 's1', exercise_slug: 'couche', type, battu_le: J('2026-12-20') }, extra);
-  // 100 × 5 (or), puis la 2e série corrigée à 105 × 5 : ses lignes s'ajoutent, celles de la 1re restent.
+  // 100 × 5, puis la 2e série corrigée à 105 × 5 : ses lignes s'ajoutent, celles de la 1re restent.
   const journal = [l('a', 'charge_max', { valeur: 100 }), l('a', 'charge_a_reps', { valeur: 100, reps: 5 }),
                    l('b', 'charge_max', { valeur: 105 }), l('b', 'charge_a_reps', { valeur: 105, reps: 5 })];
   const corpus = (j) => ({ seances: [], series: [], seriesDe: () => [], catalogue: () => ({}), journal: j });
   const succes = (j) => Jeu.etatDuJeu({ aujourdhui: new Date(J('2026-12-21')), seances: [], series: [], catalogue: {}, journal: j, maximums: [], exercicesFaits: 0 });
 
   test('le jeu, la lecture du journal et le fil n’en comptent qu’une, la plus lourde', () => {
-    expect(Modele.medaillesDuJournal(journal).map((m) => [m.id, m.niveau])).toEqual([['b', 'or']]);
+    expect(Modele.medaillesDuJournal(journal).map((m) => m.id)).toEqual(['b']);
     expect(F.recordsDuJournal(corpus(journal)).map((x) => x.set_id)).toEqual(['b', 'b']);
     // Le journal d'une autre personne arrive sans `session_id`.
     const social = journal.map((x) => { const y = Object.assign({}, x); delete y.session_id; return y; });

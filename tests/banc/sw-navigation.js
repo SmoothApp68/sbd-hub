@@ -75,7 +75,10 @@ const swPose = (page, ms) => page.waitForFunction(async () => {
 // Attend qu'un état vienne, lu par le banc (un prédicat asynchrone de `waitForFunction` rend une promesse, donc « vrai » tout de suite).
 async function jusqua(lireEtat, plafondMs) {
   const fin = Date.now() + plafondMs;
-  while (Date.now() < fin) { if (await lireEtat()) return true; await attendre(200); }
+  while (Date.now() < fin) {
+    if (await lireEtat()) return true;
+    await attendre(200);   // le pas d'une attente d'état
+  }
   return false;
 }
 
@@ -620,6 +623,8 @@ const SCENARIOS = [
         const active = async () => { const n = await noms(); return n.filter((x) => x === A || x === B); };
         verifier('la version A est installée', (await active()).join() === A, (await active()).join());
 
+        // L'écran d'entrée vide se recharge exprès (`rechargerSurEntree`) : une saisie commencée l'en empêche, comme partout ailleurs dans l'app.
+        await evaluer(page, () => { window.__dejaOuverte = true; document.getElementById('champ-email').value = 'a'; });
         publier('js/config.js'); publier('service-worker.js');   // deraille.js est encore l'ancien
         await evaluer(page, () => { navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => null); });
         // VOULU (12) : on constate que RIEN ne s'est activé pendant le mélange ; aucun état ne dit « il ne s'activera pas ».
@@ -633,6 +638,7 @@ const SCENARIOS = [
         publier('js/deraille.js');   // la publication se termine
         await jusqua(async () => (await active()).join() === B, 30000);
         await swPose(page);
+        verifier('une page déjà ouverte n’est jamais rechargée par la nouvelle version', await evaluer(page, () => window.__dejaOuverte === true).catch(() => false));
         const vue = await ouvrir(page, '/');
         verifier('la publication finie, la version B s’installe seule et l’app s’affiche', (await active()).join() === B && vue.sections > 0 && !(await page.$('#vue-secours')), (await active()).join());
 

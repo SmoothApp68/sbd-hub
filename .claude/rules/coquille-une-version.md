@@ -9,6 +9,8 @@ ensemble : « L'app n'a pas pu démarrer » jusqu'à la publication suivante.
 - `installer` refuse un fichier sans sa marque (`concorde`), le redemande trois fois, puis laisse l'ancienne version en place. Un fichier
   sans AUCUNE marque depuis plus d'une heure passe quand même (une garde en panne ne bloque pas les mises à jour) ; une autre marque, jamais.
 - Un fichier de la coquille n'entre dans le cache que par `installer`. Coquille absente : le réseau répond, `refaireLaCoquille` la refait.
+- La nouvelle version qui prend la main pendant qu'une page S'OUVRE le lui dit (`activer`, message `version`) : ses scripts viennent peut-être de
+  deux versions, elle se recharge une fois (`guetterLaVersion`). Une page déjà ouverte n'est jamais rechargée.
 - « Réessayer » (`secours.js`) vide les caches `trainhub-v2-…` si le réseau répond et qu'aucune version ne
   s'installe (sinon il l'attend), et rien d'autre : ni IndexedDB, ni `localStorage`, ni
   l'inscription du service worker (elle porte les notifications).

@@ -479,9 +479,15 @@ async function installer(reprendre, essai) {
 async function activer() {
   // Suppression des caches v2 périmés. Rien à purger côté v1 : il n'est plus
   // servi, donc son service worker ne peut plus rien intercepter.
+  const quand = Date.now();
   const noms = await caches.keys();
   await Promise.all(noms.map((nom) => (nom === CACHE_V2 ? null : caches.delete(nom))));
   await self.clients.claim();
+  // Une page qui s'OUVRAIT à cet instant a pu recevoir ses premiers fichiers de l'ancienne version et les suivants de celle-ci : on lui dit
+  // l'heure du passage, elle seule sait si ses scripts étaient tous arrivés (`secours.js`). Une page déjà ouverte ne bouge pas.
+  if (!noms.some((nom) => nom !== CACHE_V2 && nom.startsWith('trainhub-v2-'))) return;
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  pages.forEach((p) => p.postMessage({ type: 'version', quand: quand }));
 }
 
 // Une coquille absente ou abîmée se REFAIT, en entier et vérifiée, derrière une réponse déjà servie par le réseau : « Réessayer » de l'écran de

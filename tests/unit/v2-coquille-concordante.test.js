@@ -171,3 +171,44 @@ test('la coquille vidée se refait derrière la page servie par le réseau, une 
   await attendus[0];
   expect(b.coquille().size).toBe(SW.SHELL.length);
 });
+
+describe('la nouvelle version prend la main pendant qu’une page s’ouvre', () => {
+  // Le vrai `activer`, dans un bac à lui ; `noms` : les caches présents au passage.
+  const passage = async (noms) => {
+    const envoyes = [], ecoutes = {};
+    const self = { location: { origin: 'https://t.test' }, addEventListener: (t, f) => { ecoutes[t] = f; }, skipWaiting: () => {},
+      clients: { claim: async () => {}, matchAll: async () => [{ postMessage: (m) => envoyes.push(m) }] } };
+    const caches = { keys: async () => noms.concat(SW.CACHE_V2), delete: async () => true };
+    vm.runInNewContext(lire(publie, 'service-worker.js').toString(), { self, caches, Date, Promise, URL, Map, Set, console, module: undefined });
+    let fini; ecoutes.activate({ waitUntil: (p) => { fini = p; } });
+    await fini;
+    return envoyes;
+  };
+  // Le vrai `secours.js` ; `suite(page)` joue l'ordre des faits.
+  const page = (suite) => {
+    const ecoutes = {}, j = { recharge: 0 };
+    const sur = (t, f) => { (ecoutes[t] = ecoutes[t] || []).push(f); };
+    const racine = { console, setTimeout, addEventListener: () => {}, THApp: {}, location: { origin: 'https://t.test', reload: () => { j.recharge++; } },
+      document: { readyState: 'interactive', addEventListener: sur }, navigator: { serviceWorker: { addEventListener: sur } } };
+    const horloge = { t: 1000 };
+    const src = fs.readFileSync(path.join(V2, 'js/secours.js'), 'utf8').replace(/typeof self !== 'undefined' \? self : globalThis/, '__racine');
+    vm.runInNewContext(src, { __racine: racine, module: undefined, Promise, Date: { now: () => horloge.t } });
+    suite({ a: (t) => { horloge.t = t; }, scriptsFinis: () => ecoutes.DOMContentLoaded.forEach((f) => f()), message: (d) => ecoutes.message.forEach((f) => f({ data: d })) });
+    return j.recharge;
+  };
+  test('le service worker dit l’heure du passage aux pages présentes ; à la première installation, rien', async () => {
+    const m = await passage(['trainhub-v2-ancienne', 'autre-chose']);
+    expect(m.length).toBe(1);
+    expect(m[0]).toEqual({ type: 'version', quand: expect.any(Number) });
+    expect(await passage([])).toEqual([]);
+    expect(await passage(['autre-chose'])).toEqual([]);
+  });
+  test('⚠️ DISCRIMINANT — passage pendant l’ouverture : la page se recharge, que le message arrive avant ou après la fin des scripts', () => {
+    expect(page((p) => { p.message({ type: 'version', quand: 1000 }); })).toBe(1);
+    expect(page((p) => { p.a(1200); p.scriptsFinis(); p.a(1300); p.message({ type: 'version', quand: 1100 }); })).toBe(1);
+  });
+  test('⚠️ une page déjà ouverte n’est jamais rechargée ; un autre message non plus', () => {
+    expect(page((p) => { p.a(1200); p.scriptsFinis(); p.a(9000); p.message({ type: 'version', quand: 8000 }); })).toBe(0);
+    expect(page((p) => { p.message({ type: 'repos', geste: 'passer' }); p.message(null); })).toBe(0);
+  });
+});

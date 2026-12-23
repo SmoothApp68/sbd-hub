@@ -5,6 +5,8 @@
 // un mot, sans issue. Ce fichier est chargé EN PREMIER, ne dépend d'AUCUN autre module, et ne fait que deux choses :
 // attraper un démarrage raté et le dire.
 //
+// (Et une page prise entre deux versions pendant qu'elle s'ouvre se recharge : `guetterLaVersion`.)
+//
 // Trois déclencheurs, un seul écran (`montrer`) :
 //   1. un `<script>` de la page échoue à se charger (événement `error` capté en phase de capture) ;
 //   2. à la fin du chargement, `THApp` n'existe pas : `app.js` est absent ou s'est arrêté avant d'avoir fini ;
@@ -66,6 +68,18 @@
     recharger();
   }
 
+  // LA MISE À JOUR PENDANT L'OUVERTURE (23/12/2026). Le service worker dit l'heure où une nouvelle version a pris la main. Si les scripts de
+  // cette page n'étaient pas encore tous exécutés, ils peuvent venir de deux versions : on recharge une fois, avant tout geste. Le message n'est
+  // envoyé qu'aux pages présentes au passage, donc jamais à la page rechargée : aucune boucle.
+  function guetterLaVersion(sw, recharger) {
+    var scriptsFinis = null;
+    doc.addEventListener('DOMContentLoaded', function () { scriptsFinis = Date.now(); });
+    sw.addEventListener('message', function (e) {
+      var d = e && e.data;
+      if (d && d.type === 'version' && (scriptsFinis === null || d.quand <= scriptsFinis)) recharger();
+    });
+  }
+
   function montrer(raison) {
     if (!doc || !doc.body) return false;
     if (raison && racine.console) racine.console.error('Démarrage raté :', raison);
@@ -106,7 +120,11 @@
       if (!racine.THApp) montrer('app.js n’a pas fini de se charger');
     };
     if (doc && doc.readyState === 'complete') verifier();
-    else racine.addEventListener('load', verifier);
+    else {
+      racine.addEventListener('load', verifier);
+      var sw = racine.navigator && racine.navigator.serviceWorker;
+      if (doc && sw && sw.addEventListener) guetterLaVersion(sw, function () { racine.location.reload(); });
+    }
   }
 
   racine.THSecours = { montrer: montrer, reparer: reparer, TITRE: TITRE };

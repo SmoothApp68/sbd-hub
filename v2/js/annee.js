@@ -891,6 +891,7 @@
       if (lc && !lc.lecture.max) lc = null;
       if (lc) nLignes = 0;   // 268 (F) — le dessin prend la place de la liste des records sur l'image (maquette) ; l'écran garde les deux
       var haut = pl.heros ? 120 + 425 + (pl.cases[0] && pl.cases[0].q ? 55 : 0) + 90 + Math.ceil(nGrille / 2) * 250 + (nLignes ? 70 + nLignes * 80 : 0) + (lc ? 330 : 0) - 30 : 1100;
+      y = Math.min(y, IMG_H - 110 - 46 - 30 - haut);   // une carte haute (la case du cardio) monte : elle ne touche jamais la marque, en bas
       ctx.fillStyle = PALETTE.fonte; ctx.fillRect(X - 30, y, L + 60, haut);
       if (pl.heros) { ctx.fillStyle = PALETTE.or; ctx.fillRect(X - 30, y, L + 60, 14); }   // 226 : la bande de la marque
       y += 120; ctx.font = police(500, 38); var lq = pl.qui ? ctx.measureText(pl.qui).width + 30 : 0;
@@ -1086,6 +1087,14 @@
     while (chiffre.scrollWidth > max && t > 30) { t -= 2; chiffre.style.fontSize = t + 'px'; }
     c.forEach(function (x, k) { x.textContent = avant[k]; });
   }
+  // F17 — la plaque finale tient dans l'écran : on MESURE le contenu (une case de plus, un nom long comptent autant que la taille du téléphone), et on
+  // serre un cran à la fois, seulement si ça déborde.
+  function tenir(s) {
+    var c = s.classList.contains('finale') ? s.querySelector('.plaque') : null;
+    if (!c) return;
+    s.classList.remove('serree', 'sans-dessin');
+    ['serree', 'sans-dessin'].forEach(function (cran) { if (c.scrollHeight > c.clientHeight + 1) s.classList.add(cran); });
+  }
   function valeurCpt(x, r) {
     var v = Number(x.dataset.v) * r;
     return x.dataset.dec ? M().nombreTexte(v, Number(x.dataset.dec)) : milliers(Math.round(v));
@@ -1141,6 +1150,7 @@
       [].forEach.call(bar.children, function (x, k) { x.firstChild.style.width = k < i ? '100%' : '0'; });
       var s = S[i];
       s.querySelectorAll('.chiffre').forEach(ajuste);
+      tenir(s);
       s.querySelectorAll('.cpt').forEach(compte);
       s.querySelectorAll('.mois b').forEach(function (b, k) {
         b.style.height = '0';
@@ -1174,6 +1184,7 @@
       fini = true;
       if (raf) racine.cancelAnimationFrame(raf);
       doc.removeEventListener('keydown', clavier);
+      racine.removeEventListener('resize', retenir);
       hote.hidden = true;
       while (hote.firstChild) hote.removeChild(hote.firstChild);
       quitter(vue, ailleurs);
@@ -1204,7 +1215,9 @@
       i = x < tel.offsetWidth / 3 ? Math.max(0, i - 1) : Math.min(S.length - 1, i + 1);
       voir();
     });
+    function retenir() { tenir(S[i]); }   // les barres du navigateur qui se replient, un téléphone tourné
     doc.addEventListener('keydown', clavier);
+    racine.addEventListener('resize', retenir);
     voir();
     raf = racine.requestAnimationFrame(tic);
     etat.fermer = fermerTout;

@@ -135,24 +135,25 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
     verifier(await b.page.evaluate(() => window.PART === 1 && document.getElementById('annee').hidden), 'le toucher suivant, lui, ouvre « Voir le détail par muscle »');
 
     console.log('\n══ LA PLAQUE DU MOIS : SES DEUX BOUTONS DANS L’ÉCRAN');
-    for (const [w, h] of [[430, 932], [390, 844], [390, 664], [360, 720], [360, 600], [320, 568]]) {
+    for (const [w, h, cardio] of [[430, 932, 95], [390, 844], [390, 844, 95], [390, 664], [390, 664, 95], [360, 720], [360, 720, 95], [360, 600], [320, 568], [320, 568, 95]]) {
+      const quoi = w + ' × ' + h + (cardio ? ', avec du cardio' : '');
       await b.page.setViewportSize({ width: w, height: h });
-      await b.page.evaluate((x) => { window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, MOIS);
+      await b.page.evaluate((x) => { window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, Object.assign({}, MOIS, { bilan: Object.assign({ cardio: cardio || null }, MOIS.bilan) }));
       const coupes = [];
       for (let k = 0; k < 9; k++) {
         const x = await b.page.evaluate(() => { const s = document.querySelector('#annee .s.on'); return s.classList.contains('finale') || (s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1) ? null : s.dataset.cle; });
         if (x) coupes.push(x);
         await b.page.keyboard.press('ArrowRight');
       }
-      verifier(!coupes.length, w + ' × ' + h + ' : aucun écran du mois ne dépasse', coupes.join(', '));
+      verifier(!coupes.length, quoi + ' : aucun écran du mois ne dépasse', coupes.join(', '));
       await b.page.waitForTimeout(1900);
       const m = await b.page.evaluate(() => { const s = document.querySelector('#annee .s.on'), tel = document.querySelector('#annee .tel').getBoundingClientRect(), c = s.querySelector('.plaque'), r = c.getBoundingClientRect(),
         croix = document.querySelector('#annee .fermer').getBoundingClientRect(), v = s.querySelector('.bh-vues').getBoundingClientRect(), corps = s.querySelector('.corps').getBoundingClientRect(), blocs = [...c.children].map((x) => x.getBoundingClientRect()).filter((x) => x.height);
         return { cle: s.dataset.cle, sousLaCroix: r.top >= croix.bottom - 1, corps: Math.round(v.height), defile: c.scrollHeight - c.clientHeight, legende: !corps.height || s.querySelector('.bh-legende').getBoundingClientRect().bottom <= corps.bottom + 1,
           empiles: blocs.every((x, i) => !i || x.top >= blocs[i - 1].bottom - 1),
           boutons: [...s.querySelectorAll('.btn')].map((x) => { const q = x.getBoundingClientRect(), t = document.elementFromPoint(q.x + q.width / 2, q.bottom - 2); return q.bottom <= tel.bottom && q.top >= r.bottom && t === x; }) }; });
-      verifier(m.cle === 'plaque' && m.sousLaCroix && m.boutons.length === 2 && m.boutons.every(Boolean) && m.empiles && m.legende && (h > 655 ? m.corps >= 72 : m.corps === 0) && (h < 600 || m.defile <= 1), w + ' × ' + h + ' : la carte entière et les deux boutons', JSON.stringify(m));
-      if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'mois-' + w + 'x' + h + '.png') });
+      verifier(m.cle === 'plaque' && m.sousLaCroix && m.boutons.length === 2 && m.boutons.every(Boolean) && m.empiles && m.legende && (h > 700 ? m.corps >= 72 : true) && (h < 600 || m.defile <= 1), quoi + ' : la carte entière et les deux boutons', JSON.stringify(m));
+      if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'mois-' + w + 'x' + h + (cardio ? 'c' : '') + '.png') });
       await b.page.evaluate(() => window.ET.fermer());
     }
 

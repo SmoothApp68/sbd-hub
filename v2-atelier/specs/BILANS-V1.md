@@ -282,8 +282,9 @@ Revue des écrans du 23/12/2026 (F17, F18, M55, M56).
 
 - **Un bouton agit sur « click »** (F18), dans les deux lecteurs. Agir au relâchement du doigt retirait le bilan avant le clic, qui pressait la page
   dessous. Dans le lecteur 2D, passer d'un écran à l'autre suit la même règle ; `pointerdown` et `pointerup` ne servent qu'à la pause.
-- **La plaque du mois tient dans l'écran** (F17) : ses deux boutons sont toujours visibles. Le bonhomme rétrécit d'abord, puis les marges ; sous 655 px
-  de haut il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte défile, jamais les boutons.
+- **La plaque du mois tient dans l'écran** (F17) : ses deux boutons sont toujours visibles. Le bonhomme rétrécit d'abord, puis les marges ; sans la
+  place de le dessiner il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte défile, jamais les boutons.
+  `tenir` (`annee.js`) mesure le contenu : une case de plus (le cardio) compte comme un écran plus court.
 - **L'annonce se pose au-dessus des onglets** (M55), par `--h-onglets` et `--h-repos`, jamais une hauteur écrite à la main.
 - **La charge la plus lourde est celle d'UN exercice** (M56) : l'exercice est le titre, « ta charge la plus lourde » (ou « ton meilleur enchaînement »)
   est dessous. Une fonction, `motsDeLaCharge` (`annee.js`), pour l'écran du mois, l'écran 2D et 3D de l'année et les plaques. « Charge la plus lourde »

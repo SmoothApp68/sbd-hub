@@ -3669,8 +3669,8 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .en-tours .ok-serie:not(.cochee){border-color:#2B3442}
 /* 268 (F) — la silhouette du mois sur la plaque : les deux vues, une teinte, aucun seuil ; décorative. */
 /* F17 (23/12/2026) — la plaque tient dans la hauteur de l'écran, ses deux boutons toujours en bas : le bonhomme rétrécit d'abord (de 260 à 72 px de
-   haut), puis les marges ; sans la place de le dessiner, il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte
-   défile, jamais les boutons. */
+   haut), puis les marges (`serree`) ; sans la place de le dessiner (`sans-dessin`), il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte
+   défile, jamais les boutons. Les deux classes viennent de `tenir` (annee.js), qui mesure le contenu : jamais une hauteur d'écran écrite ici. */
 .annee .s.finale{padding:68px 18px max(16px,env(safe-area-inset-bottom));gap:8px}
 .annee .finale .plaque{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 18px 12px}
 .annee .finale .plaque>*{flex:none}
@@ -3679,9 +3679,10 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .annee .plaque .corps .bh-vues{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);width:100%;max-width:260px;margin:0 auto;gap:10px}
 .annee .plaque .corps .bh-fig{height:100%;min-height:0}
 .annee .plaque .corps .bh-legende{flex:none;width:100%}
-@media (max-height:785px){.annee .finale .plaque .tete:has(.long){flex-direction:row;align-items:baseline}.annee .finale .plaque .an.long{font-size:22px}
-  .annee .finale .plaque .tete{margin-bottom:8px}.annee .finale .plaque .ligne{padding:4px 0}.annee .finale .plaque .pied{display:none}.annee .finale .btn{padding:11px;margin-top:2px}}
-@media (max-height:655px){.annee .finale .plaque .corps{display:none}}
+.annee .serree .plaque .tete:has(.long){flex-direction:row;align-items:baseline}.annee .serree .plaque .an.long{font-size:22px}
+.annee .serree .plaque .tete{margin-bottom:8px}.annee .serree .plaque .ligne{padding:4px 0}.annee .serree .plaque .pied{display:none}
+.annee .serree .grille{row-gap:8px}.annee .finale.serree .btn{padding:11px;margin-top:2px}
+.annee .finale.sans-dessin .plaque .corps{display:none}
 @media (max-width:340px){.annee .finale .grille>div:not(.heros) .g{font-size:22px}}
 .annee .plaque .corps .bh .bh-m{cursor:default}
 .annee .plaque .corps .bh-legende{max-width:260px;margin-left:auto;margin-right:auto}

@@ -1899,6 +1899,9 @@ const NOTIONS = [
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
+  { notion: 'le jour d’un instant à l’heure de Paris (la semaine et le mois d’une guilde)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js'],
+    raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
     raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +

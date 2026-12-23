@@ -14496,9 +14496,9 @@ const SETS_IMPORTES = [
         .filter((l) => /Dernière séance/.test(l.querySelector('.exo-li-k').textContent))[0];
       return { quand: (li.querySelector('.exo-li-k em') || {}).textContent || '', valeur: li.querySelector('.exo-li-v').textContent };
     });
-    // La date entière, l'année comprise : en janvier, une séance de décembre dit « 20 déc. 2026 » aux deux endroits.
+    // La page dit toujours l'année ; la phrase, seulement quand ce n'est pas celle en cours (« le 20 déc. 2026 », lu en janvier).
     ok('[M52] DISCRIMINANT — le fait sous le frère est « Dernière séance » de sa page : même valeur, même jour',
-      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, ''),
+      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, '').replace(' ' + new Date().getFullYear(), ''),
       JSON.stringify([faitFrere, page1]));
 
     ok('[M52] la routine n’a pas changé : aucune écriture', JSON.stringify(ROUTINES.filter((r) => r.id === 'r-u52')) === routineAvant &&

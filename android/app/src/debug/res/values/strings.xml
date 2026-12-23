@@ -3,5 +3,5 @@
     <string name="host" translatable="false">localhost</string>
     <string name="launch_url" translatable="false">https://localhost:8443/</string>
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://localhost:8443\"}}]</string>
-    <string name="share_target" translatable="false">{\"action\": \"https://localhost:8443/partage?enveloppe=4\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"fichier\", \"accept\": [\"*/*\"]}]}}</string>
+    <string name="share_target" translatable="false">{\"action\": \"https://localhost:8443/partage?enveloppe=4\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"title\": \"titre\", \"text\": \"texte\", \"files\": [{\"name\": \"fichier\", \"accept\": [\"*/*\"]}]}}</string>
 </resources>

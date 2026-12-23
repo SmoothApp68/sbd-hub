@@ -1,5 +1,7 @@
 # Modificateurs de série — v1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l MODIFICATEURS-SERIE-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 3 septembre 2026
 **Statut :** figé. Liste fermée.
 **Portée :** ce qui se coche ou se saisit **sur une série**, dans l'écran de saisie.

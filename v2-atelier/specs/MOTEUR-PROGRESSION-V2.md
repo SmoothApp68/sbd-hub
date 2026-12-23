@@ -1,5 +1,7 @@
 # Moteur de progression — v2
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l MOTEUR-PROGRESSION-V2.md v2-atelier/specs/deltas/*.md`.
+
 **Projet :** TrainHub v2
 **Date :** 24 août 2026
 **Statut :** validé en session vocale.

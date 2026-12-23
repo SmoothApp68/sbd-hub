@@ -1,5 +1,7 @@
 # ECRAN-PROFIL-V1 — profil, connexion, onboarding
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-PROFIL-V1.md v2-atelier/specs/deltas/*.md`.
+
 Arrêté le 15 et 16 septembre 2026. Maquettes validées : `maquette-profil.html`,
 `maquette-connexion.html`.
 

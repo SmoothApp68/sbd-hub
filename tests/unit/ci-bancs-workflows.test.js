@@ -62,6 +62,60 @@ describe('bancs.yml', () => {
   });
 });
 
+describe('une PR de texte seul ne joue pas les bancs ; au moindre autre fichier, tous', () => {
+  const { bancsNecessaires } = require('../../.github/bancs-necessaires.js');
+  test.each([
+    [['CLAUDE.md']], [['v2-atelier/specs/deltas/2026-12-26-essai.md', '.claude/rules/essai.md']],
+    [['v2-atelier/maquettes/essai.html']], [['android/app/build.gradle', 'android/LISEZ-MOI.md']]
+  ])('%j : aucun banc', (l) => expect(bancsNecessaires(l)).toBe(false));
+  test.each([
+    [['CLAUDE.md', 'v2/js/app.js']], [['v2/js/app.js']], [['tests/banc/seance-ecran.js', 'CLAUDE.md']], [['v2/notes.md']],
+    [['v2/.well-known/assetlinks.json', 'android/app/build.gradle']], [['package-lock.json']], [['.github/workflows/bancs.yml']],
+    [['.github/bancs-necessaires.js']], [['tests/unit/v2-voix.test.js']], [['v2-atelier/outils/estamper-sw.js']], [['notes.md.js']], [[]], [undefined]
+  ])('⚠️ %j : TOUS les bancs', (l) => expect(bancsNecessaires(l)).toBe(true));
+  test('la commande, sur un vrai commit de fusion : un .md et un fichier de l\'app → oui ; un .md seul → non', () => {
+    const { execFileSync } = require('child_process');
+    const os = require('os');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bancs-'));
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: d, encoding: 'utf8' });
+    const ecrire = (f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); };
+    const dire = () => execFileSync(process.execPath, [path.join(R, '.github/bancs-necessaires.js')], { cwd: d, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    try {
+      git('init', '-q', '-b', 'base'); ecrire('CLAUDE.md', 'a'); ecrire('v2/js/app.js', 'a'); git('add', '.'); git('commit', '-qm', 'base');
+      expect(dire()).toBe('oui');   // pas de parent : liste illisible, tout tourne
+      const fusionner = (nom, fichiers) => {
+        git('checkout', '-q', '-b', nom, 'base'); fichiers.forEach((f) => ecrire(f, nom)); git('add', '.'); git('commit', '-qm', nom);
+        git('checkout', '-q', '-B', 'fusion', 'base'); git('merge', '-q', '--no-ff', '-m', 'fusion', nom);
+        return dire();
+      };
+      expect(fusionner('texte', ['CLAUDE.md', 'v2-atelier/specs/deltas/x é.md'])).toBe('non');
+      expect(fusionner('mixte', ['CLAUDE.md', 'v2/js/app.js'])).toBe('oui');
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  });
+  test('le câblage : la réponse vide ou absente joue tout, le verdict répond toujours', () => {
+    const y = charger('.github/workflows/bancs.yml');
+    for (const j of ['bancs-courts', 'seance']) expect(y.jobs[j].if).toBe("${{ needs.passages.outputs.bancs != 'non' }}");
+    expect(y.jobs['banc-seance'].if).toBe('${{ !cancelled() }}');
+    expect(y.jobs.passages.outputs.bancs).toBe('${{ steps.bancs.outputs.bancs }}');
+  });
+  test('aucun banc ni outil de banc ne lit un fichier dispensé', () => {
+    const fautes = [];
+    const lireDossier = (dossier) => fs.readdirSync(path.join(R, dossier), { withFileTypes: true }).forEach((e) => {
+      const f = dossier + '/' + e.name;
+      if (e.isDirectory()) return lireDossier(f);
+      if (!/\.js$/.test(f)) return;
+      lire(f).split('\n').forEach((l, i) => {
+        if (/(readFile|readdir|require|createReadStream|path\.join|path\.resolve)/.test(l) && /(\.md['"`]|maquettes|['"`/]android['"`/])/.test(l)) fautes.push(f + ':' + (i + 1));
+      });
+    });
+    ['tests/banc', 'v2-atelier/banc', 'v2-atelier/outils'].forEach(lireDossier);
+    expect(fautes).toEqual([]);
+  });
+  test('l\'enveloppe Android garde son propre workflow', () => {
+    expect(charger('.github/workflows/android.yml').on.pull_request.paths).toContain('android/**');
+  });
+});
+
 describe('test.yml : le job unit joue toujours npm test, sans condition', () => {
   const y = charger('.github/workflows/test.yml');
   test('npm test, sur chaque PR et sur main', () => {

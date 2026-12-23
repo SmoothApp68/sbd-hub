@@ -7,6 +7,8 @@
 //                                                            une section qui plante n'arrête plus le banc)
 //   node tests/banc/seance-rapide.js --comparer              les deux, et la preuve qu'ils disent la même chose (~33 min)
 //   node tests/banc/seance-rapide.js --contre seq.json       ce banc, comparé à un rapport écrit par --rapport
+//   node tests/banc/seance-rapide.js --partie 1/3 --rapport p1.json   une PARTIE du banc complet (une machine sur trois)
+//   node tests/banc/seance-rapide.js --assembler DOSSIER     le verdict du banc complet, à partir des rapports des parties
 //   node tests/banc/seance-rapide.js --lister                les sections, leurs chaînes, leur durée, les groupes
 //
 // Options : --groupes N (défaut 6 : mesuré le plus court sur 4 cœurs — les
@@ -51,6 +53,10 @@ const PREAMBULE = '(préambule)';
 // 6 groupes : 306 s contre 443 s à 4 groupes, mêmes contrôles (mesuré le 30/09/2026).
 const GROUPES = 6;
 const PREPARATION = '(préparation)';
+// Les parties (23/12/2026, bancs.yml) : le banc complet sur plusieurs machines, 4 groupes par machine (une machine a 4 cœurs ;
+// les 6 groupes d'une seule machine se disputaient les cœurs avec les autres bancs). Le nombre de parties est écrit UNE fois,
+// dans bancs.yml (`--partie k/n`).
+const GROUPES_PAR_PARTIE = 4;
 
 // ── Petits outils ───────────────────────────────────────────────────────────
 function portLibre() {
@@ -308,6 +314,80 @@ async function parallele(options) {
     total: banc.sections.length, jouees: banc.sections.length };
 }
 
+// ── Le banc complet, une machine par partie (23/12/2026) ───────────────────
+//
+// Les groupes sont ceux de `repartir` : mêmes chaînes, mêmes préalables, mêmes contrôles que le parallèle d'une machine. La partie
+// k de n joue ses groupes et écrit leurs rapports BRUTS ; `assembler` relit toutes les parties, REFAIT la répartition depuis le banc
+// et exige que chaque groupe prévu ait été joué : une partie absente, incomplète, en double ou découpée autrement fait échouer le
+// banc. Le verdict vient de la même couverture et de la même fusion que le parallèle, garde comprise.
+// Chaque section est RÉSISTANTE (comme dans le séquentiel) : une exception est un échec compté et nommé, la suivante joue.
+function groupesDesParties(banc, n, o) {
+  const avecGarde = banc.sections.some((s) => s.id === SECTION_FUSIONNEE);
+  const parPartie = o.groupes || GROUPES_PAR_PARTIE;
+  return { avecGarde, parPartie,
+    groupes: repartir(banc, n * parPartie, config(o), avecGarde ? [SECTION_FUSIONNEE] : []) };
+}
+
+async function partie(k, n, options) {
+  const o = options || {};
+  if (!(Number.isInteger(k) && Number.isInteger(n) && k >= 1 && k <= n)) throw new Error('banc : partie « ' + k + '/' + n + ' » impossible');
+  const banc = Sections.lireBanc(o.banc);
+  const plan = groupesDesParties(banc, n, o);
+  // Un groupe sur n : les plus longs ne tombent pas tous sur la même machine.
+  const indices = plan.groupes.map((g, i) => i).filter((i) => i % n === k - 1);
+  const groupes = indices.map((i) => plan.groupes[i]);
+  const debut = Date.now();
+  const resultats = await Promise.all(groupes.map((g) => jouer(Sections.ecrireProgramme(banc,
+    Sections.choisir(banc, g.membres.concat(g.prealables)), null, { resistant: true }), o)));
+  const nomDe = {};
+  banc.sections.forEach((s) => { nomDe[s.id] = s.nom; });
+  // Le journal reste sur la machine de la partie : ses lignes en échec voyagent avec le rapport.
+  resultats.forEach((r, i) => { r.enEchec = lignesEnEchec(r.journal, groupes[i].membres.map((id) => nomDe[id])); });
+  const couverture = verifierCouverture(banc, groupes, resultats, [].concat.apply([], groupes.map((g) => g.membres)));
+  return { mode: 'partie', partie: k, parties: n, parPartie: plan.parPartie, indices, banc, groupes, resultats, couverture,
+    fusion: fusionner(banc, groupes, resultats, false), duree: Date.now() - debut,
+    total: banc.sections.length, jouees: groupes.reduce((t, g) => t + g.membres.length, 0) };
+}
+
+// Ce qu'une partie écrit pour l'assemblage.
+function rapportDePartie(r) {
+  return { mode: 'partie', partie: r.partie, parties: r.parties, parPartie: r.parPartie, duree: r.duree,
+    groupes: r.indices.map((i, j) => Object.assign({ indice: i, resultat: r.resultats[j] }, r.groupes[j])) };
+}
+
+function assembler(rapports, options) {
+  const o = options || {};
+  const banc = Sections.lireBanc(o.banc);
+  const premier = rapports[0] || {};
+  if (!(premier.parties >= 1)) throw new Error('banc : aucun rapport de partie à assembler');
+  const plan = groupesDesParties(banc, premier.parties, Object.assign({}, o, { groupes: premier.parPartie }));
+  const resultats = plan.groupes.map(() => null);
+  const erreurs = [];
+  const forme = (g) => JSON.stringify([g.membres, g.prealables]);
+  rapports.forEach((p) => {
+    if (p.parties !== premier.parties || p.parPartie !== premier.parPartie) {
+      erreurs.push('partie ' + p.partie + ' : découpée autrement (' + p.parties + ' × ' + p.parPartie + ')');
+      return;
+    }
+    p.groupes.forEach((g) => {
+      const prevu = plan.groupes[g.indice];
+      if (!prevu || forme(prevu) !== forme(g)) erreurs.push('partie ' + p.partie + ' : le groupe ' + (g.indice + 1) + ' n’est pas celui que le banc prévoit');
+      else if (resultats[g.indice]) erreurs.push('groupe ' + (g.indice + 1) + ' : joué deux fois');
+      else resultats[g.indice] = g.resultat;
+    });
+  });
+  for (let k = 1; k <= premier.parties; k++) {
+    if (!rapports.some((p) => p.partie === k)) erreurs.push('partie ' + k + ' sur ' + premier.parties + ' : aucun rapport');
+  }
+  resultats.forEach((r, i) => { if (!r) resultats[i] = { code: null, rapport: null, journal: '(aucun)', duree: 0, enEchec: [] }; });
+  const attendues = banc.sections.map((s) => s.id).filter((id) => !(plan.avecGarde && id === SECTION_FUSIONNEE));
+  return { mode: 'assemble', parties: premier.parties, banc, groupes: plan.groupes, resultats,
+    couverture: erreurs.concat(verifierCouverture(banc, plan.groupes, resultats, attendues)),
+    fusion: fusionner(banc, plan.groupes, resultats, plan.avecGarde),
+    duree: Math.max.apply(null, rapports.map((p) => p.duree || 0)),
+    total: banc.sections.length, jouees: banc.sections.length };
+}
+
 // ── Un banc réduit ──────────────────────────────────────────────────────────
 async function reduit(ids, options) {
   const o = options || {};
@@ -369,7 +449,10 @@ function resumer(r) {
   const lignes = [];
   const titre = r.mode === 'reduit'
     ? '⚠️  BANC RÉDUIT : ' + r.jouees + ' section(s) sur ' + r.total + ' — ce n’est PAS le banc complet'
-    : 'banc complet (' + (r.mode === 'parallele' ? 'parallèle, ' + r.groupes.length + ' groupes' : 'séquentiel') +
+    : r.mode === 'partie' ? 'PARTIE ' + r.partie + ' SUR ' + r.parties + ' : ' + r.jouees + ' section(s) sur ' + r.total +
+      ' — le verdict du banc complet vient de l’assemblage'
+    : 'banc complet (' + (r.mode === 'parallele' ? 'parallèle, ' + r.groupes.length + ' groupes'
+      : r.mode === 'assemble' ? r.parties + ' parties, ' + r.groupes.length + ' groupes' : 'séquentiel') +
       ') : ' + r.jouees + ' sections sur ' + r.total;
   lignes.push('\n══ ' + titre + ' ══');
   if (r.ajoutees && r.ajoutees.length) lignes.push('   (chaîne : ajouté ' + r.ajoutees.join(', ') + ')');
@@ -381,11 +464,11 @@ function resumer(r) {
       g.membres.length + ' section(s)' + (g.prealables && g.prealables.length ? ' + ' + g.prealables.length +
       ' préalable(s) rejoué(s)' : '') + ' · journal ' + res.journal);
   });
-  r.resultats.forEach((res, i) => lignesEnEchec(res.journal, r.groupes[i].membres.map((id) => nomDe[id]))
+  r.resultats.forEach((res, i) => (res.enEchec || lignesEnEchec(res.journal, r.groupes[i].membres.map((id) => nomDe[id])))
     .forEach((l) => lignes.push(l)));
   f.prealablesEnEchec.forEach((l) => lignes.push('   ❌ ' + l));
   if (f.lignesGarde.length) f.lignesGarde.forEach((l) => lignes.push(l));
-  f.controles.filter((c) => c.section.indexOf('7 G bis') === 0 && r.mode === 'parallele').forEach((c) =>
+  f.controles.filter((c) => c.section.indexOf('7 G bis') === 0 && (r.mode === 'parallele' || r.mode === 'assemble')).forEach((c) =>
     lignes.push('   ' + (c.ok ? '✅' : '❌') + ' ' + c.nom + (c.detail ? '  — ' + c.detail : '')));
   r.couverture.forEach((e) => lignes.push('   ❌ COUVERTURE — ' + e));
   lignes.push('\n   ' + f.controles.length + ' contrôles · ' + f.echecs + ' en échec · erreurs de page : ' +
@@ -393,7 +476,7 @@ function resumer(r) {
   // Tout échec est compté dans `f.echecs` (contrôle, préalable, erreur de page) ;
   // un groupe qui plante n'a pas de rapport, et la couverture le dit.
   const vert = !f.echecs && !r.couverture.length;
-  lignes.push('\n' + (vert ? '✅ tout passe' : '❌ en échec') + (r.mode === 'reduit' ? ' (banc réduit)' : ''));
+  lignes.push('\n' + (vert ? '✅ tout passe' : '❌ en échec') + (r.mode === 'reduit' ? ' (banc réduit)' : r.mode === 'partie' ? ' (partie ' + r.partie + ' sur ' + r.parties + ')' : ''));
   return { texte: lignes.join('\n'), vert };
 }
 
@@ -404,7 +487,7 @@ function durees(r) {
 }
 
 module.exports = { portLibre, jouer, unites, repartir, planReduit, verifierCouverture, fusionner,
-  parallele, reduit, sequentiel, comparer, resumer, durees, dureeDe, SECTION_FUSIONNEE, CHAINES };
+  parallele, groupesDesParties, partie, rapportDePartie, assembler, reduit, sequentiel, comparer, resumer, durees, dureeDe, SECTION_FUSIONNEE, CHAINES };
 
 // ── En ligne de commande ────────────────────────────────────────────────────
 if (require.main === module) {
@@ -413,10 +496,11 @@ if (require.main === module) {
   const racine = val('--racine');
   const options = {
     banc: racine ? path.join(path.resolve(racine), 'tests/banc/seance-ecran.js') : undefined,
-    groupes: val('--groupes') ? Number(val('--groupes')) : GROUPES
+    groupes: val('--groupes') ? Number(val('--groupes')) : val('--partie') || val('--assembler') ? GROUPES_PAR_PARTIE : GROUPES
   };
   const ecrire = (r) => {
     const f = val('--rapport');
+    if (f && r.mode === 'partie') { fs.writeFileSync(f, JSON.stringify(rapportDePartie(r))); return; }
     if (f) fs.writeFileSync(f, JSON.stringify({ mode: r.mode, duree: r.duree, groupes: r.groupes,
       couverture: r.couverture, controles: r.fusion.controles, sections: r.fusion.sections,
       garde: r.fusion.garde, echecs: r.fusion.echecs, durees: durees(r) }, null, 1));
@@ -457,12 +541,20 @@ if (require.main === module) {
       process.exit(c.differences.length || !resumer(s).vert || !resumer(p).vert ? 1 : 0);
     }
     const sections = val('--sections');
-    const r = a.indexOf('--sequentiel') >= 0 ? await sequentiel(options)
+    const morceau = /^(\d+)\/(\d+)$/.exec(val('--partie') || '');
+    if (a.indexOf('--partie') >= 0 && !morceau) throw new Error('banc : --partie attend k/n (ex. 1/3)');
+    const dossier = val('--assembler');
+    const r = dossier ? assembler(fs.readdirSync(dossier, { recursive: true }).map(String).filter((x) => /partie-\d+\.json$/.test(x)).sort()
+        .map((x) => JSON.parse(fs.readFileSync(path.join(dossier, x), 'utf8'))), options)
+      : morceau ? await partie(Number(morceau[1]), Number(morceau[2]), options)
+      : a.indexOf('--sequentiel') >= 0 ? await sequentiel(options)
       : sections ? await reduit(sections.split(','), options)
       : await parallele(options);
     ecrire(r);
     const s = resumer(r);
     console.log(s.texte);
+    // Les durées relevées (s), à recopier dans `seance-chaines.json` quand les parties se déséquilibrent : l'artefact ne se télécharge pas partout.
+    if (r.mode === 'assemble') console.log('\ndurées relevées : ' + JSON.stringify(durees(r)));
     // `--contre RAPPORT` : compare cette exécution à une autre, déjà écrite par
     // `--rapport` (le séquentiel dure ~50 min : on le joue une fois, on compare
     // ensuite autant de parallèles qu'il faut).

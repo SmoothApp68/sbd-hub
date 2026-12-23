@@ -1,0 +1,31 @@
+name: Préparer un banc
+description: Node, dépendances, Chromium de Playwright, et la garde « aucun secret ». Une seule préparation pour tous les bancs (PR et nuit).
+
+# Le dépôt est déjà extrait (actions/checkout) : une action locale se lit dedans. Pose CHROME_BIN pour les étapes suivantes.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - name: Aucun secret, aucune adresse de la base dans l'environnement
+      shell: bash
+      run: |
+        if env | grep -Ei 'supabase\.co|SUPABASE|eyJ[A-Za-z0-9_-]{20,}'; then
+          echo "::error::une variable d'environnement touche à Supabase ou ressemble à une clé"; exit 1
+        fi
+    - name: Version de Playwright
+      id: pw
+      shell: bash
+      run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+    - shell: bash   # repli : miroir Ubuntu injoignable (11/11/2026)
+      run: npx playwright install --with-deps chromium || npx playwright install chromium
+    - shell: bash
+      run: echo "CHROME_BIN=$(node -e "console.log(require('playwright').chromium.executablePath())")" >> "$GITHUB_ENV"

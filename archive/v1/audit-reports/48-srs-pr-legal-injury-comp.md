@@ -45,7 +45,7 @@ uniquement sur les séries non-warmup.
 
 ---
 
-### SYSTÈME 3 — Alerte blessure persistante (D'Jo pattern)
+### SYSTÈME 3 — Alerte blessure persistante (Profil A pattern)
 
 **`checkInjuryPersistence()`** : filtre `injuries` actives, `level ≥ 2`,
 `since ≥ 14 jours`, non `rehabMode`, non `medicallyCleared`.

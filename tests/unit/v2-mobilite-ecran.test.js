@@ -8,11 +8,11 @@ require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 
 const MOB = {
-  avant: { zone: 'chevilles', libelle: 'Chevilles', sert: 'squat', minutes: 2, consigne: 'Sans douleur : une tension nette, pas plus.',
+  avant: { zone: 'chevilles', libelle: 'Chevilles', sert: 'squat', minutes: 2, consigne: 'Jusqu’à une tension nette, pas plus loin.',
     titre: 'Préparation · 2 min', sousTitre: 'Ta cheville sert ton squat aujourd’hui · en mouvement, jamais tenu',
     pourquoi: 'Tenu une minute ou plus juste avant une série lourde, un étirement peut baisser un peu ta force. Avant la séance : du mouvement.',
     exercices: [{ slug: 'flexion_cheville_genou_mur', series: 2, duree_s: 30, cote: true, minutes: 2 }] },
-  fin: { minutes: 6, consigne: 'Sans douleur : une tension nette, pas plus.',
+  fin: { minutes: 6, consigne: 'Jusqu’à une tension nette, pas plus loin.',
     titre: 'Mobilité · 6 min', sousTitre: 'Ischios · facultatif', pourquoi: 'Ischios : 6 min aujourd’hui, 6 cette semaine sur 10.',
     zones: [{ zone: 'ischios', libelle: 'Ischios', minutes: 6, exercices: [{ slug: 'etirement_ischios', series: 3, duree_s: 40, cote: true, minutes: 6 }] }] }
 };
@@ -41,7 +41,7 @@ describe('194-1 — la carte de mobilité', () => {
     expect(fin.querySelector('.cm-titre').textContent).toBe('Mobilité · 6 min');
     expect(fin.querySelector('.cm-ligne').textContent).toMatch(/Nom etirement_ischios/);
     expect(fin.querySelector('.cm-dose').textContent.replace(/ /g, ' ')).toBe('3 × 40 s par côté');
-    expect(fin.querySelector('.cm-consigne').textContent).toBe('Sans douleur : une tension nette, pas plus.');
+    expect(fin.querySelector('.cm-consigne').textContent).toBe('Jusqu’à une tension nette, pas plus loin.');
     expect(fin.querySelector('.cm-kine')).toBeNull();
     expect(fin.querySelector('.cm-pourquoi p').textContent).toMatch(/cette semaine sur 10/);
   });

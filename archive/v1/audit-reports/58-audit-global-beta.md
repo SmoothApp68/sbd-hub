@@ -48,15 +48,15 @@
 
 | Profil | user_id | Mode | Logs | Status v218 |
 |---|---|---|---:|---|
-| Aurélien | `6e2936e7…` | powerbuilding | 510 | ✓ généré (v215+) |
-| D'Jo | `0f1a1bf5…` | powerlifting | 144 | ✓ généré (v217 wrappers) |
-| Alexis | `430d35d6…` | musculation | 64 | ✓ généré (v217 Safe wrapper) |
-| Léa | `9ed88c34…` | musculation | 126 | 🟡 testé v218, à reconfirmer post-v219 (migration sets) |
+| Aurélien | `<id>` | powerbuilding | 510 | ✓ généré (v215+) |
+| Profil A | `<id>` | powerlifting | 144 | ✓ généré (v217 wrappers) |
+| Profil D | `<id>` | musculation | 64 | ✓ généré (v217 Safe wrapper) |
+| Profil B | `<id>` | musculation | 126 | 🟡 testé v218, à reconfirmer post-v219 (migration sets) |
 
 **Vérifications fines à faire post-bêta** (non-bloquant) :
-- Léa : Deadlift absent + RDL présent + max 5 exos (45min)
-- Alexis : Mobilité Cheville si Dead/Squat > 1.50
-- D'Jo : Floor Press si blessure épaule
+- Profil B : Deadlift absent + RDL présent + max 5 exos (45min)
+- Profil D : Mobilité Cheville si Dead/Squat > 1.50
+- Profil A : Floor Press si blessure épaule
 - Aurélien : Leg Extension `isCorrectivePriority` (ratio 1.06)
 
 Ces tags (`_addedByRule`, `isCorrectivePriority`) sont vérifiables via le test SETS-LEA-03 v218.

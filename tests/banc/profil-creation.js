@@ -553,6 +553,8 @@ const choisirObjectif = async (page, cle) => {
   await cliquerLigne(page, 'But d’entraînement');
   await feuilleOuverte(page);
   await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+  // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
+  await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
 };
 const ouvrirProfilDe = async (nav, bd) => {
   const ctx = await contexte(nav, bd, { stockage: sessionDe(B, {}) });
@@ -677,6 +679,8 @@ function ok(nom, cond, detail) {
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await feuilleOuverte(page);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="force"]');
+      // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
+      await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendreQue(page, () => !!bd.profils[B], 12000);
       await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)
       const apres = bd.requetes.slice(avant);

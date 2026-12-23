@@ -46,7 +46,7 @@ describe('l’écran : quand il existe', () => {
   test('Muscle, « Construis-le-moi », sans historique : il suit le choix du programme (les jours sont sur l’écran du temps)', () => {
     const v = ids(CONSTRUIS);
     expect(v).toContain('volume');
-    expect(v.indexOf('volume')).toBe(v.indexOf('programme') + 1);
+    expect(v.slice(v.indexOf('programme') + 1, v.indexOf('volume') + 1)).toEqual(['tractions', 'volume']);
   });
   test('DISCRIMINANT — jamais hors Muscle, ni avec un historique, ni sans « Construis-le-moi », ni en parcours court', () => {
     expect(ids(Object.assign({}, CONSTRUIS, { objectif: 'force' }))).not.toContain('volume');

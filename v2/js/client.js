@@ -20,7 +20,21 @@
   // première synchronisation, lente mais vivante, n'est pas coupée. Les ÉCRITURES (la file d'envoi, les fonctions Edge, le jeton)
   // ne sont pas touchées : une écriture coupée puis rejouée peut partir deux fois, c'est une autre décision.
   var DELAI_LECTURE_MS = 20000;
+  // DON-4 (23/12/2026) — UNE PERSONNE CONNECTÉE N'EST JAMAIS LUE COMME UN INCONNU. Le jeton du jour est expiré et le service de connexion
+  // est en panne : le SDK garde la session, mais envoie les requêtes avec la clé publique. La base répond alors « 0 séance » (le cache se
+  // vidait), « supprimé » sans rien supprimer (la file oubliait l'envoi) ou « refusé » pour toujours. Tant qu'une session est rangée ici,
+  // une telle requête ne part pas : c'est une panne de réseau comme une autre, on garde tout et on réessaie.
+  function sansLeJetonDeLaPersonne(entree, init) {
+    var url = String((entree && entree.url) || entree || '');
+    if (url.indexOf('/auth/v1/') >= 0) return false;
+    var h = (init && init.headers) || (entree && entree.headers) || {};
+    var porteur = String((typeof h.get === 'function' ? h.get('Authorization') : h.Authorization || h.authorization) || '');
+    if (porteur !== 'Bearer ' + racine.THConfig.CLE_PUBLISHABLE) return false;
+    try { return !!racine.localStorage.getItem(CLE_AUTH); } catch (e) { return false; }
+  }
+
   function fetchBorne(entree, init) {
+    if (racine.THConfig && sansLeJetonDeLaPersonne(entree, init)) return Promise.reject(new TypeError('Failed to fetch (connexion pas encore reprise)'));
     var methode = String((init && init.method) || (entree && entree.method) || 'GET').toUpperCase();
     if ((methode !== 'GET' && methode !== 'HEAD') || typeof racine.AbortController === 'undefined') return racine.fetch(entree, init);
     var controle = new racine.AbortController();

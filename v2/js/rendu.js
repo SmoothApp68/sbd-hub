@@ -10679,7 +10679,7 @@
     if (lignes.length) carte.appendChild(el('p', 'feuille-aide', P.PHRASE_MODELES_DE_SALLE));
     var compteur = function (i, champ, valeur) {
       var c = el('span', 'ha-compteur');
-      var moins = el('button', 'ha-cran', '\u2212'), plus = el('button', 'ha-cran', '\uff0b');
+      var moins = el('button', 'ha-cran', '-'), plus = el('button', 'ha-cran', '\uff0b');
       [moins, plus].forEach(function (x, k) {
         x.type = 'button';
         x.setAttribute('aria-label', (k ? 'Augmenter ' : 'Diminuer ') + (champ === 'jusqua' ? 'le plus lourd' : 'l’écart'));

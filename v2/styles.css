@@ -3214,7 +3214,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .ha-titre{margin-top:var(--e3)}
 .ha-apercu{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--e1)}
 .ha-pastille{background:var(--panneau-2);border:1px solid var(--trait);border-radius:8px;padding:3px 7px;font-size:13px}
-.ha-pastille small{color:var(--texte-3);font-size:11.5px}
+.ha-pastille small{color:var(--texte-3);font-size:12px}
 .el-choix .q-puce{flex:1;text-align:center}
 
 /* 132 (ECRAN-SAISIE §3 ter.6, maquette-elastiques-v2, écrans 2 à 4) — la colonne « ÉLASTIQUE » : la grille de la charge

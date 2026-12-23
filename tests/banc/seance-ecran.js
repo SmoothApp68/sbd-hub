@@ -18479,6 +18479,8 @@ const SETS_IMPORTES = [
       }
       // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
       if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
+      // 23/12/2026 — « Des exercices en plus ? » (facultatif) suit le volume, aussi avec un historique trop court (PRG-8).
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="isolations"]')) await continuerR();
       await passerSupersetsR();
       await attendre(2200);
       return apercuR();

@@ -1380,6 +1380,7 @@
     vider(cible);
     cible.appendChild(el('div', 'feuille-t sortie-t', vue.titre));
     if (vue.aide) cible.appendChild(el('p', 'sortie-aide', vue.aide));
+    (vue.aussi || []).forEach(function (t) { cible.appendChild(el('p', 'sortie-aide', t)); });
     if (vue.autreCompte) cible.appendChild(el('p', 'sortie-aide', vue.autreCompte));
     var actions = el('div', 'sortie-actions');
     var garder = el('button', 'principal sortie-garder', vue.garder);
@@ -8414,8 +8415,8 @@
     if (vue.surSupprimer) cible.appendChild(armerSuppression(boutonFeuille('Supprimer', 's-b3', function () {}), vue.surSupprimer));
     return cible;
   }
-  // « Tes vidéos » : celles qui sont en ligne, chacune avec son « Supprimer ».
-  function rendreFeuilleMesVideos(cible, vue) {
+  // « Tes vidéos », « Tes photos et vidéos » : ce qui est en ligne, chacune avec son « Supprimer ».
+  function rendreFeuilleMesMedias(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
     cible.appendChild(el('p', 'feuille-aide', vue.aide));
@@ -12823,12 +12824,13 @@
     vider(cible);
     if (vue.refus) cible.appendChild(el('p', 's-gris s-note s-erreur s-refus', vue.refus));
     ligneEnAttente(cible, vue.attente);
-    if (vue.videoAttend) {
+    // Les photos et vidéos qui ne partent pas : pourquoi, et le geste qui débloque.
+    (vue.medias || []).forEach(function (m) {
       var va = el('div', 'video-ligne');
-      va.appendChild(el('span', null, vue.videoAttend.texte));
-      va.appendChild(boutonFeuille('Choisir laquelle retirer', 's-b3', vue.videoAttend.sur));
+      va.appendChild(el('span', null, m.texte));
+      if (m.bouton) va.appendChild(boutonFeuille(m.bouton, 's-b3', m.sur));
       cible.appendChild(va);
-    }
+    });
     (vue.demandes || []).forEach(function (d) {
       var r = el('div', 's-demande');
       r.setAttribute('data-pseudo', d.pseudo);
@@ -13897,11 +13899,13 @@
   // L'écran de la discussion. LE CHAMP N'EST JAMAIS RECRÉÉ tant que l'écran reste ouvert : la discussion se relit toutes les quelques
   // secondes, et refaire le champ couperait le clavier et le mot en cours. Seuls le haut, le repos et les bulles se redessinent.
   // vue = { retour, surRetour, pastilles, muet, surMuet, repos, regle, messages, choisi, surChoisir, rapides, max, message, surEnvoyer }
+  // Le champ garde ce qu'on tape d'un dessin à l'autre, pour UNE personne dans UN groupe (`vue.pour`) : l'un des deux change, il se refait vide.
   function rendreDiscussion(cible, vue) {
     var d = cible.querySelector('.g-disc');
-    if (!d) {
+    if (!d || d.pour !== vue.pour) {
       vider(cible);
       d = el('div', 'g-disc');
+      d.pour = vue.pour;
       ['g-disc-tete', 'g-disc-repos', 'g-disc-fil', 'g-disc-message', 'g-disc-vite'].forEach(function (c) { d.appendChild(el('div', c)); });
       d.querySelector('.g-disc-fil').setAttribute('aria-live', 'polite');
       var f = el('form', 'g-disc-saisie');
@@ -14319,7 +14323,7 @@
     phraseEffacement: phraseEffacement,
     rendreFeuilleFin: rendreFeuilleFin,
     rendreFeuilleVideo: rendreFeuilleVideo,
-    rendreFeuilleMesVideos: rendreFeuilleMesVideos,
+    rendreFeuilleMesMedias: rendreFeuilleMesMedias,
     rendreFeuilleDuree: rendreFeuilleDuree,
     rendreFeuilleHeureDeFin: rendreFeuilleHeureDeFin,
     rendreRecap: rendreRecap,

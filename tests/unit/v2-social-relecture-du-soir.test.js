@@ -52,7 +52,7 @@ describe('un message envoyé reste à l’écran (SOC-3)', () => {
     const grp = { moi: { id: 'g' }, messages: [], file: [], partis: [], horloge: 0, lecture: 0, derniere: 0, envoi: null };
     const vus = [];
     const montrer = () => Social.discussionDuGroupe(grp.messages, grp.file, 'g', grp.partis).map((m) => m.texte + (m.attente ? ' (attend)' : ''));
-    const bac = { grp, Social, generation: 1, generationValide: () => true, Cache: { peutEnvoyer: () => true }, garderFileGroupe: async () => {}, uuid: () => 'n' + (++bac_n),
+    const bac = { grp, Social, texteErreur: String, generation: 1, generationValide: () => true, Cache: { peutEnvoyer: () => true }, garderFileGroupe: async () => {}, uuid: () => 'n' + (++bac_n),
       Donnees: { groupeEnvoyer: async () => {}, groupeMessages: lire }, redessinerGroupe: () => vus.push(montrer()) };
     let bac_n = 0;
     return { grp, vus, montrer, f: jouer(bac, ['envoyerMessageGroupe', 'envoyerFileGroupe', 'lireLaDiscussion'], '{ envoyer: envoyerMessageGroupe, lire: lireLaDiscussion }') };
@@ -95,12 +95,12 @@ describe('l’invitation quand le réseau manque (SOC-4)', () => {
 test('une vidéo prête pendant l’envoi d’une photo part dans la foulée (SOC-6)', async () => {
   const file = [{ id: 'photo', user_id: 'moi', session_id: 's', ordre: 0 }], envoyes = [];
   let relancer;
-  const Donnees = { mesVideos: async () => [], seanceEnLigne: async () => true, plafondDeVideos: () => false,
+  const Donnees = { maPlaceMedias: async () => null, mesVideos: async () => [], seanceEnLigne: async () => true, plafondDeVideos: () => false,
     envoyerPhotosSeance: async (s, moi, lot) => { for (const m of lot) { envoyes.push(m.id);
       if (m.id === 'photo') { file.push({ id: 'video', genre: 'video', user_id: 'moi', session_id: 's', ordre: 4 }); relancer(true); }
       file.splice(file.findIndex((x) => x.id === m.id), 1); } } };
-  relancer = jouer({ Donnees, Cache: { peutEnvoyer: () => true, lireTout: async () => file.slice() }, Video: () => ({ LIMITES: { parPersonne: 20 } }), mediasEnCours: false, mediasARelancer: false,
-    videoAttendUnePlace: false, sessionActive: true, userId: () => 'moi', dessinerFil() {}, texteErreur: String }, ['envoyerLesMedias'], 'envoyerLesMedias');
+  relancer = jouer({ Donnees, Cache: { peutEnvoyer: () => true, lireTout: async () => file.slice() }, Video: () => ({ LIMITES: { parPersonne: 20 } }), mediasEnCours: null, mediasARelancer: false,
+    mediasDits: [], sessionActive: true, userId: () => 'moi', dessinerFil() {}, texteErreur: String }, ['envoyerLesMedias', 'envoyerLaFileDesMedias'], 'envoyerLesMedias');
   await relancer(true);
   expect(envoyes).toEqual(['photo', 'video']);
 });

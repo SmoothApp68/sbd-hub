@@ -1458,11 +1458,17 @@
     }
     return faites;
   }
-  // Mes vidéos en ligne, la plus ancienne d'abord : pour savoir s'il reste de la place, et choisir laquelle retirer.
-  async function mesVideos(moi) {
-    var r = await client().from('seance_photos').select('chemin, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi).eq('genre', 'video').order('cree_le');
+  // Mes photos et vidéos en ligne (`genre` : un seul des deux), les vidéos d'abord, puis la plus ancienne : pour choisir quoi retirer.
+  async function mesMedias(moi, genre) {
+    var q = client().from('seance_photos').select('chemin, genre, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi);
+    var r = await (genre ? q.eq('genre', genre) : q).order('genre', { ascending: false }).order('cree_le');
     if (r.error) throw r.error;
     return r.data || [];
+  }
+  function mesVideos(moi) { return mesMedias(moi, 'video'); }
+  // v2_192 — la place prise par mes fichiers : { octets, max, tout_plein }. Illisible, `null` : on tente l'envoi, la base tranche.
+  async function maPlaceMedias() {
+    try { return await rpc('ma_place_medias'); } catch (e) { return null; }
   }
   // La base refuse la 21e vidéo (`media_controle`, v2_177).
   function plafondDeVideos(erreur) { return !!erreur && String(erreur.message || '').indexOf('video_plafond') >= 0; }
@@ -1748,7 +1754,7 @@
     socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialSignalerMessage: socialSignalerMessage, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
-    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
+    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, mesMedias: mesMedias, maPlaceMedias: maPlaceMedias, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

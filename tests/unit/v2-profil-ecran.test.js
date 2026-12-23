@@ -191,7 +191,8 @@ describe('60-1 — le profil réel (app.js)', () => {
   });
 
   test('témoin : les lignes qui restent y sont (Matériel, Entraînement régulier, Séances par semaine, Durée)', () => {
-    ["ligneChoix('materiel', 'Matériel')", "ligneChoix('anciennete', 'Entraînement régulier')",
+    // 23/12/2026 (Q62) : la ligne porte un complément (le coaching sorti de « débutant » avant un an), d'où la parenthèse ouverte.
+    ["ligneChoix('materiel', 'Matériel')", "ligneChoix('anciennete', 'Entraînement régulier'",
      "libelle: 'Séances par semaine'", "libelle: 'Durée d’une séance'"].forEach((x) => expect(ECRAN).toContain(x));
   });
 

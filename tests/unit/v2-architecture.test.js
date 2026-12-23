@@ -977,6 +977,15 @@ const NOTIONS = [
     par: ['estDebutant', 'profilDuCoach'], parAilleurs: { 'app.js': ['entreesDuPlan', 'planActuel', 'entreeDuProgramme'] },
     raison: 'La DURÉE (`profiles.anciennete`) et le NIVEAU (`debutant_fin`) sont deux faits ; une seule fonction les réunit pour le moteur, le ' +
       'générateur et la reco. Le Profil, le questionnaire et le plafond d’un objectif lisent la durée nue.' },
+  { notion: 'la longue coupure dont on revient (dernière séance d’avant, première séance du retour)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'coupureDuRetour', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
+      'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
+  { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['habituelleDe'] },
+    raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
     module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'] },
@@ -1478,8 +1487,9 @@ const NOTIONS = [
       'l’écran « Ce que je sais » et la durée habituelle de l’écran « Temps » lisent ce fait, aucun ne recompte.' },
   // ── 60-2a — « JUSTE UN CARNET » SE TAIT PARTOUT, D'UNE SEULE VOIX ─────────
   { notion: 'le silence du coach au profil (« Juste un carnet », MOTEUR I13 : le plan, la semaine allégée annoncée, le badge et la carte de fin de bloc)', pr: '60-U2',
-    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js'],
+    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js'],
     parAilleurs: { 'plan.js': ['planDeSeance', 'verifierSilenceDuProgramme'],
+                   'profil.js': ['repriseAProposer'],   // Q64 : « On repart en douceur ? » ne se demande jamais en « Juste un carnet »
                    'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase'] },
     // La forme écrite à la main, hors du moteur : l'intention du PROFIL comparée à
     // « entretien » (`profil.intention === 'entretien'`), ou `intentionDe` appelée

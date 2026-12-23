@@ -2634,6 +2634,7 @@ const SETS_IMPORTES = [
     if (b) b.click();
     return !!b;
   }, i).catch(() => false);
+  const enModification = () => page.evaluate(() => /Modification/.test((document.querySelector('#vue-seance:not([hidden]) #bandeau-seance') || document.querySelector('#bandeau-seance') || {}).textContent || '')).catch(() => false);
   const serieMontee = async (i, depart, cochee) => {
     if (retenueEnCours()) { statAller.fixes++; await attendre(450); return true; }   // VOULU : une réponse retenue exprès
     const voulue = cochee !== false;
@@ -2654,6 +2655,8 @@ const SETS_IMPORTES = [
       const etat = await lireCochee().catch(() => null);
       vu = 'cochée=' + etat + ' voulue=' + voulue + ' requêtes=' + (reseauBanc.compte - d.c0) + ' en vol=' + reseauBanc.enVol + ' écran stable=' + ecran;
       if (etat !== voulue) return voulue && !!depart && typeof i === 'number' && !depart.refus0 && await refusVisible(i);
+      // SEA-6 (23/12/2026) — en Modification d'une séance passée, un geste n'envoie RIEN avant « Enregistrer » : l'écran posé suffit.
+      if (await enModification()) return ecran;
       if (await horsLigne()) return (await lireFile('sets')) > d.f0 || !depart;
       // Le faux serveur REFUSE tout (`base.reseau = false`) : l'envoi a été tenté, il a échoué, la ligne reste dans la file.
       if (!base.reseau) return reseauBanc.compte > d.c0 && reseauBanc.enVol === 0 && (await lireFile('sets')) > 0;

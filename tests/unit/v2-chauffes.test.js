@@ -94,6 +94,8 @@ describe('§9.15.1 — les chauffes, les 30 cas', () => {
 // ne se corrige pas ici : rapporté à Claude.ai pour régénération. En attendant,
 // D003 se joue contre ce que la décision dit.
 const REMPLACES_94 = {
+  // 23/12/2026 (MOT3-7) — la pile notée 107 au cran de 2 fait 81, 83, 85… : 83, jamais 82.
+  D002: { charge: 83, vise: [6, 8], phrase: 'Dégressive : 83\u00a0kg, sans repos, jusqu\'au bout. Vise 6 à 8.' },
   D003: { charge: 30, vise: [5, 7], enleve: 5,
           phrase: 'Enlève 5\u00a0kg de chaque côté : 30\u00a0kg. Sans repos, jusqu\'au bout. Vise 5 à 7.' }
 };

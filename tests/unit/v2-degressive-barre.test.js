@@ -23,7 +23,7 @@ const CATALOGUE = {
   squat_barre: { equipement: 'barre', mesure: 'charge_reps', mouvement: 'squat', muscles_primaires: ['quadriceps'] },
   souleve_de_terre_barre: { equipement: 'barre', mesure: 'charge_reps', mouvement: 'souleve', muscles_primaires: ['dos'] },
   souleve_de_terre_roumain: { equipement: 'barre', mesure: 'charge_reps', mouvement: 'jambes_tendues', muscles_primaires: ['ischios'] },
-  curl_halteres: { equipement: 'halteres', mesure: 'charge_reps', mouvement: 'curl', muscles_primaires: ['biceps'] }
+  curl_halteres: { equipement: 'haltere', mesure: 'charge_reps', mouvement: 'curl', muscles_primaires: ['biceps'] }
 };
 
 function seanceDe(slug, nDeg) {

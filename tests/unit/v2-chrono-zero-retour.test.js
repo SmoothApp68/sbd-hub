@@ -308,7 +308,7 @@ function bacModifier(incompletes) {
     $: () => ({}),
     ouvrirVoile: () => { journal.voile++; },
     fermerVoile: () => {},
-    seanceEnCoursBloque: () => false,
+    seanceEnCoursBloque: () => false, demanderLaMain: () => false,
     seriesIncompletes: () => incompletes,
     sauverSeance: () => { journal.sauves++; },
     allerA: () => { journal.navigations++; },

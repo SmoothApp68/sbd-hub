@@ -18386,8 +18386,10 @@ const SETS_IMPORTES = [
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
-    ok('[R60] J — ⚠️ « 1 à 3 ans », Muscle (qui a des abdos) : les tractions et le relevé de genoux suspendu reviennent',
-      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) >= 0 && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
+    // 23/12/2026 : sans traction dans l'historique, la poulie d'abord pour tous (comme en Forme) ; le relevé, lui, revient.
+    ok('[R60] J — ⚠️ « 1 à 3 ans », Muscle (qui a des abdos) : le relevé de genoux suspendu revient ; sans traction dans l’historique, la poulie',
+      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) < 0 && nomsJ.indexOf(nomDe('tirage_poitrine_poulie')) >= 0
+        && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
     await fermerApercu();
     ap = await apercuDe({ anciennete: 'moins_1_an', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
@@ -18841,8 +18843,19 @@ const SETS_IMPORTES = [
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble et Abandonner la séance (revue P1-3)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
+    // 23/12/2026 — « Un imprévu » : deux gestes qui existent déjà (la feuille « Machine prise », le temps restant) ; rien ne s'écrit.
+    await page.click('#feuille-contenu .menu-imprevu');
+    await page.waitForSelector('#feuille-contenu .imprevu', { timeout: 5000 });
+    const imprevu = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .imprevu .mp-titre')).map((b) => b.textContent));
+    ok('[salle] 23/12 — « Un imprévu » propose « La machine est prise » et « Je manque de temps »', JSON.stringify(imprevu) === '["La machine est prise","Je manque de temps"]', JSON.stringify(imprevu));
+    await page.click('#feuille-contenu .imprevu-temps');
+    await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
+    ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);
+    await page.click('#btn-fermer-feuille');
+    await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
+    await ouvrirMenuSeance();
     await page.click('#btn-fermer-feuille');
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await page.click('#bandeau-seance .bandeau-reduire');
@@ -29596,8 +29609,9 @@ const SETS_IMPORTES = [
     const envoyePq = corpsPourquoi ? JSON.parse(corpsPourquoi) : {};
     ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes de la feuille « Pourquoi » (dernière séance, réglage)',
       pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /Ta dernière séance/.test(pq.texte) && /Ton réglage/.test(pq.texte) && pq.paragraphes >= 2, JSON.stringify(pq));
-    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (le nombre dit n’en sort pas)',
+    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (liste des exercices)',
       envoyePq.mode === 'comprendre' && envoyePq.listes && envoyePq.listes.exercices_faits.indexOf('squat_pac') >= 0, corpsPourquoi && corpsPourquoi.slice(0, 200));
+    ok('[PAC] AUCUN POIDS NE PART : « 82,5 kg » reste sur le téléphone, la phrase dit « charge »', envoyePq.phrase === 'pourquoi charge au squat', String(envoyePq.phrase));
     ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
       pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
         base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));

@@ -1170,7 +1170,8 @@
   }
 
   // ── Signaler un compte (13/12/2026, Google Play : signaler ET bloquer, dans l'app) ──
-  // Les motifs sont ceux que la base accepte (`signalements.motif`). Le signalé n'est jamais prévenu ; aucune séance n'est masquée.
+  // Les motifs sont ceux que la base accepte (`signalements.motif`). Le signalé n'est jamais prévenu ; aucune séance n'est masquée. Une photo ou une vidéo
+  // signalée n'est plus montrée à celui qui la signale (la base le tient) ; les autres la voient jusqu'à la décision.
   var MOTIFS_SIGNALEMENT = [
     { cle: 'contenu_choquant', libelle: 'Pseudo ou contenu choquant' },
     { cle: 'harcelement', libelle: 'Harcèlement ou menaces' },
@@ -1179,6 +1180,7 @@
   ];
   var PHRASES_SIGNALEMENT = {
     envoye: 'C’est envoyé. Je lis chaque signalement. Tu peux aussi bloquer ce compte : il ne te verra plus.',
+    envoyeMedia: 'C’est envoyé, et tu ne la verras plus. Je regarde chaque signalement ; d’ici là, les autres la voient encore.',
     plafond: 'Tu as déjà fait 10 signalements aujourd’hui. Réessaie demain.',
     echec: 'Le signalement n’est pas parti. Réessaie quand le réseau revient.',
     rechercheLimitee: 'Doucement : réessaie dans une minute.'

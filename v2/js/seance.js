@@ -38,6 +38,8 @@
   //   routine_exos_repos_borne   repos_cible_s NULL ou 5 à 1800
   //   sessions_salle_non_vide    salle NULL ou 1 à 60 caractères
   var SALLE_MAX = 60;
+  // 23/12/2026 (SEC-7) — le titre se lit chez les autres (fil, Découvrir) : 120 signes (le plus long déjà écrit en fait 92).
+  var TITRE_MAX = 120;
   // v2_162 — la légende d'une séance, visible dans le fil : 280 signes (la base le vérifie aussi).
   var LEGENDE_MAX = 280;
 
@@ -1623,7 +1625,7 @@
   function decrire(seance, champs) {
     var c = champs || {};
     var maj = {};
-    if ('titre' in c) maj.titre = texteOuNul(c.titre);
+    if ('titre' in c) maj.titre = texteOuNul(c.titre, TITRE_MAX);
     if ('note' in c) maj.note = texteOuNul(c.note);
     if ('salle' in c) maj.salle = texteOuNul(c.salle, SALLE_MAX);
     if ('legende' in c) maj.legende = texteOuNul(c.legende, LEGENDE_MAX);
@@ -2480,7 +2482,7 @@
       user_id: seance.user_id,
       debut: seance.debut,
       fin: seance.fin,
-      titre: texteOuNul(seance.titre),
+      titre: texteOuNul(seance.titre, TITRE_MAX),
       // §7 septies.4 — déclarées à l'écran de fin. `salle_norme` est GÉNÉRÉE et
       // n'apparaît PAS ici : l'envoyer ferait échouer la requête.
       note: texteOuNul(seance.note),
@@ -3738,6 +3740,7 @@
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,
+    TITRE_MAX: TITRE_MAX,
     LEGENDE_MAX: LEGENDE_MAX,
     creer: creer,
     serieVide: serieVide,

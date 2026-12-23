@@ -8129,7 +8129,7 @@
     // écrite en clair ; la note ne sort jamais : la légende est un champ à part pour qu'aucune note ne puisse fuiter.
     var champs = el('div', 'champs-fin');
     champs.appendChild(champTexte('Titre', vue.titre,
-      { placeholder: 'Séance' }, vue.surTitre));
+      { max: vue.titreMax, placeholder: 'Séance' }, vue.surTitre));
     champs.appendChild(champTexte('Légende \u00b7 visible de tes abonnés', vue.legende,
       { lignes: 2, max: vue.legendeMax, placeholder: 'Un mot sur la séance' }, vue.surLegende));
     champs.appendChild(rendrePhotosFin(vue));

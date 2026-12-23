@@ -16004,7 +16004,7 @@
     dechargePlanifiee: dechargePlanifiee,
     carteAllegeeAutorisee: carteAllegeeAutorisee,
     dechargeDuJour: dechargeDuJour,
-    periodesDecharge: periodesDecharge,
+    periodesDecharge: periodesDecharge, dansPeriodes: dansPeriodes, ajouterJours: ajouterJours,
     cleDeDecharge: cleDeDecharge,
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,

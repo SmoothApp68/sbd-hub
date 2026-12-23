@@ -16,7 +16,8 @@
   function clic(q, f) { var n = typeof q === 'string' ? document.querySelector(q) : q; if (n) n.click(); else dire('ABSENT ' + (f || q)); return !!n; }
   function parTexte(t) { return Array.from(document.querySelectorAll('button')).filter(function (b) { return b.textContent.trim().indexOf(t) === 0 && b.getBoundingClientRect().height; })[0]; }
   var ORDRES = {
-    connecter: function () { clic('.bandeau-menu'); setTimeout(function () { clic('.menu-montre'); }, 500); },
+    connecter: function () { clic('.bandeau-menu'); },
+    connecter2: function () { clic('.menu-montre'); },
     choisir: function () { clic('#pouls-seance button'); },
     points: function () { document.dispatchEvent(new Event('visibilitychange')); setTimeout(function () { points(function (l) { var x = l[l.length - 1], p = x ? x.points : [], trou = 0; p.forEach(function (m, i) { if (i) trou = Math.max(trou, m.t - p[i - 1].t); });
       dire('POINTS seances=' + l.length + ' mesures=' + p.length + ' de=' + (p[0] && p[0].t) + ' a=' + (p.length && p[p.length - 1].t) + ' maintenant=' + (x && Math.round((Date.now() - x.debut) / 1000)) + ' plusGrandTrou=' + trou); }); }, 1500); },

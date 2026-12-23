@@ -31,8 +31,11 @@ adb logcat -G 8M; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; fo
 sleep 5; dis "ouverte : $(grep -E 'prete|PONT' /tmp/page.log | cut -d' ' -f3- | tr '\n' '|' | cut -c1-600)"
 
 dis "1. PREMIERE FOIS : connecter, autoriser, choisir"
-demarrer; sleep 6; D=$(ms); ordre connecter; sleep 4; for i in 1 2 3; do toucher "Allow|Autoriser|While using the app" && { dis "question d'Android acceptee"; sleep 2; }; done; [ -n "$(textes | grep -oE 'Allow')" ] && toucher "Allow"
-dis "la montre proposee : $(attendre 'MONTRE .*Quelle est ta montre.*Montre A' 40 $D)"
+demarrer; sleep 6; D=$(ms); ordre connecter; sleep 3; T=; for i in 1 2 3 4; do toucher "Connecter ma montre" && { T=1; break; }; sleep 2; done; [ -n "$T" ] || { dis "vrai toucher impossible, clic de la page : $(textes)"; ordre connecter2; }
+sleep 3; dis "ecran : $(textes | cut -c1-400)"; for i in 1 2 3; do toucher "Allow|Autoriser|While using the app" && { dis "question d'Android acceptee"; sleep 2; }; done
+R=$(attendre 'MONTRE .*Quelle est ta montre.*Montre A' 40 $D); dis "la montre proposee : $R"
+android() { echo "--- android"; cat $S/logcat-avant.txt $S/logcat.txt 2>/dev/null | grep -E " (Montre|Canal|MontreService) *:|requestPostMessageChannel|onMessageChannelReady|onNavigationEvent|warmup\(\)|OriginVerif|AndroidRuntime: |ActivityTaskManager: .*(app.trainbase|BAL)|BAL_BLOCK|TransactionTooLarge" | cut -c1-260 | head -90; grep PONT /tmp/page.log | head -5; }
+case "$R" in PAS*) adb logcat -d > $S/logcat.txt; textes > $S/ecran.txt; echo "===== RÉSUMÉ"; cat $S/resume.txt; cut -c1-700 $S/ecran.txt; tail -5 /tmp/montre.log; android; exit 1;; esac
 D=$(ms); ordre choisir; dis "reliee apres le choix : $(attendre 'MONTRE direct' 30 $D)"; dis "service : $(service)"
 sleep 20; dis "$(points)"
 dis "2. ECRAN ETEINT 60 s"; adb shell input keyevent 223; sleep 60; adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard; sleep 9; dis "$(points)"
@@ -43,6 +46,6 @@ dis "6. MONTRE DEJA RELIEE AU TELEPHONE par une autre app : elle ne se signale p
 adb logcat -d > $S/logcat-avant.txt; adb logcat -c; adb shell am start -n app.essai.expediteur/.Tenir >/dev/null; sleep 12; dis "tenue : $(adb logcat -d -s TENIR | tail -1) ; $(tail -1 /tmp/montre.log)"; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; sleep 5
 D=$(ms); ordre accueil; attendre "APP prete" 40 $D >/dev/null; demarrer; dis "$(attendre 'MONTRE direct' 45 $D)"; sleep 15; dis "$(points)"
 dis "7. APP BALAYEE puis rouverte"; adb shell input keyevent 187; sleep 3; adb shell input swipe 540 1200 540 100 150; sleep 4; dis "service : $(service)"; adb shell input keyevent 3; sleep 6; D=$(ms); adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; dis "revenue seule : $(attendre 'MONTRE direct' 70 $D)"; sleep 8; dis "$(points)"; dis "$(terminer)"
-adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -40; grep -E " (Montre|Canal) *:" $S/logcat.txt | tail -15; grep ERREUR /tmp/page.log | sort -u | head
+adb logcat -d > $S/logcat.txt; dis "plantages : $(cat $S/logcat-avant.txt $S/logcat.txt | grep -c 'FATAL EXCEPTION')"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -40; grep -E " (Montre|Canal) *:" $S/logcat.txt | tail -15; grep ERREUR /tmp/page.log | sort -u | head
 cp /tmp/page.log /tmp/montre.log /tmp/montre-py.log $S/
-echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log; echo "--- android"; cat $S/logcat-avant.txt $S/logcat.txt | grep -E " (Montre|Canal|MontreService) *:|requestPostMessageChannel|onMessageChannelReady|onNavigationEvent|warmup\(\)|OriginVerif" | cut -c1-220 | head -60
+echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log; android

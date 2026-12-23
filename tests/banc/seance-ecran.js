@@ -29121,9 +29121,9 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .assistant-demander');
     await feuilleOuverte('.assistant-accord-ok', 6000);
     const accord160 = sp160(await texte160('.assistant-accord'));
-    ok('[DC160] DISCRIMINANT — l’accord dit ce qui part (Anthropic, États-Unis), ce qui ne part pas, et « gardées 30 jours, sans ton nom »',
+    ok('[DC160] DISCRIMINANT — l’accord dit ce qui part (Anthropic, États-Unis), ce qui ne part pas, et « gardées 30 jours, sans lien avec ton compte »',
       /Anthropic, aux États-Unis/.test(accord160) && /Rien qui t’identifie/.test(accord160) && /Une question de santé ne part jamais/.test(accord160) &&
-        /Tes questions sont gardées 30 jours, sans ton nom, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
+        /Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
     await page.click('#feuille-contenu .assistant-accord-non');
     await feuilleOuverte('.assistant-demander', 6000);
     ok('[DC160] « Pas maintenant » ne fait rien : retour à la feuille, l’accord n’est pas écrit, aucun appel',

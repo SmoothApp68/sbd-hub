@@ -87,8 +87,8 @@ test('⚠️ « Ensuite : … » se lit sur la séance : la notification de repo
   const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
   const de = (n) => { const i = app.indexOf('  function ' + n + '('); return app.slice(i, app.indexOf('\n  }\n', i) + 5); };
   const Modele = window.THModele, seance = { exercices: [{ exercise_slug: 'a' }, { exercise_slug: 'b' }] };
-  const texte = new Function('seance', 'Seance', 'Modele', 'local', de('nomDuCatalogue') + de('texteDuReposNatif') + 'return texteDuReposNatif();');
-  const local = { exercices: [{ slug: 'b', nom: 'Développé Couché (Barre)' }] };
-  expect(texte(seance, { serieOuReprendre: () => ({ iExo: 1, iSerie: 0 }) }, Modele, local)).toMatch(/^Ensuite : Développé Couché/);
+  const texte = new Function('seance', 'Seance', 'Modele', 'catalogueIndexe', de('texteDuReposNatif') + 'return texteDuReposNatif();');
+  const local = () => ({ b: { slug: 'b', nom: 'Développé Couché (Barre)' } });
+  expect(texte(seance, { serieOuReprendre: () => ({ iExo: 1, iSerie: 0 }) }, Modele, local)).toMatch(/^Ensuite : développé couché$/);
   expect(texte(seance, { serieOuReprendre: () => null }, Modele, local)).toBe('');
 });

@@ -368,6 +368,13 @@
       b.setAttribute('aria-current', actif ? 'page' : 'false');
       b.addEventListener('click', function () { vue.surOnglet(o[0]); });
       barre.appendChild(b);
+      // 23/12/2026 — l'essai « Filmer » (`essaiFilmer`, app.js) : une page à part, pas un sous-onglet de cette page.
+      if (o[0] === 'historique' && vue.surFilmer) {
+        var film = el('button', 'sous-onglet', 'Filmer');
+        film.type = 'button';
+        film.addEventListener('click', vue.surFilmer);
+        barre.appendChild(film);
+      }
     });
     return barre;
   }

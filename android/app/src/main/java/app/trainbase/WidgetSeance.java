@@ -53,6 +53,13 @@ public class WidgetSeance extends AppWidgetProvider {
         WidgetTravail.arreter(c);
     }
 
+    /** À l'ouverture de l'app : un arrêt forcé efface les tâches de l'app, et Android ne rappelle pas toujours le widget ensuite (essai du 23/12, Android 14). */
+    static void reveiller(Context c) {
+        if (AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, WidgetSeance.class)).length == 0) return;
+        WidgetTravail.programmer(c);
+        WidgetTravail.maintenant(c);
+    }
+
     static void peindre(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, WidgetSeance.class))) m.updateAppWidget(id, dessin(c, m.getAppWidgetOptions(id)));

@@ -431,16 +431,16 @@ pertinence des 5 tests manquants), questions précises à router via Claude.ai :
 1. **Distribution réelle 28j d'aurel_br** : y a-t-il effectivement des **trous irréguliers**
    et un trou **en début de fenêtre** (le scénario qui faisait osciller le TDEE) ? Confirme
    que la fixture `deviceLogs(22,…)` reflète la réalité.
-   > `select short_date, timestamp from workout_sessions where user_id='6e2936e7…' and timestamp > now() - interval '28 days' order by timestamp;`
+   > `select short_date, timestamp from workout_sessions where user_id='<id>' and timestamp > now() - interval '28 days' order by timestamp;`
 2. **e1RM registre deadlift vs bestPR** : le test (b) suppose e1RM ≈ 169-188 (plat) ≠ bestPR 170.
    Quelle est la vraie divergence en base ? (calibre l'assertion « 170 pas 169 »).
-   > `select data->'exercises'->'Soulevé de Terre (Barre)'->>'e1rm', data->'bestPR' from sbd_profiles where user_id='6e2936e7-…';`
+   > `select data->'exercises'->'Soulevé de Terre (Barre)'->>'e1rm', data->'bestPR' from sbd_profiles where user_id='<id>';`
 3. **Rep-work sous objectif** (test c) : existe-t-il de vrais cas où l'e1RM Brzycki d'un
    set de rep-work **dépasse l'objectif** alors que la barre réelle est en dessous ? (prouve
    que le bug c est reproductible sur données réelles, pas seulement théorique).
 4. **`activityLogs` peuplés** (test a) : les vrais profils ont-ils des activités secondaires
    (garmin/manual) susceptibles d'avoir causé le triple comptage ? Combien, quel `trimp` ?
-   > `select jsonb_array_length(data->'activityLogs') from sbd_profiles where user_id='6e2936e7-…';`
+   > `select jsonb_array_length(data->'activityLogs') from sbd_profiles where user_id='<id>';`
 5. **Volume réel d'historique** (test e) : ~562 séances est-il l'ordre de grandeur réel du
    plus gros user ? Le seuil de freeze doit être calé sur le pire cas réel.
    > `select user_id, count(*) from workout_sessions group by user_id order by count(*) desc limit 5;`

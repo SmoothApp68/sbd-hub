@@ -100,7 +100,7 @@ describe('le générateur', () => {
     c.shrug_haltere = { equipement: 'haltere', muscles_primaires: ['trapezes'], muscles_secondaires: ['avant_bras'] };
     return c;
   };
-  const base = () => Object.assign(JSON.parse(JSON.stringify(CAS.generer.filter((x) => x.id === 'alexis_5j_muscle')[0].entree)), { objectif: 'muscle', jours: 4 });
+  const base = () => Object.assign(JSON.parse(JSON.stringify(CAS.generer.filter((x) => x.id === 'profil_d_5j_muscle')[0].entree)), { objectif: 'muscle', jours: 4 });
   const slugs = (prog) => [].concat(...prog.map((rt) => rt.exercices.map((x) => x.exercise_slug)));
   test('sans choix, rien de plus ; avec un choix, UNE place de plus, dans la séance la plus courte qui n’a pas cette famille', () => {
     const sans = G.generer(catalogue(), base());
@@ -141,7 +141,7 @@ describe('la durée que chaque exercice ajoute', () => {
     c.curl_poignets_haltere = { equipement: 'haltere', muscles_primaires: ['avant_bras'], muscles_secondaires: [] };
     return c;
   };
-  const entree = () => Object.assign(JSON.parse(JSON.stringify(CAS.generer.filter((x) => x.id === 'alexis_5j_muscle')[0].entree)), { objectif: 'muscle', jours: 4 });
+  const entree = () => Object.assign(JSON.parse(JSON.stringify(CAS.generer.filter((x) => x.id === 'profil_d_5j_muscle')[0].entree)), { objectif: 'muscle', jours: 4 });
   // Une durée de substitution : 2 min par série. Ce qui compte ici : la différence se lit sur la séance qui a reçu l'exercice, jamais un nombre écrit à la main.
   const ctx = { structureDe: (rt) => rt.exercices, Moteur: { dureeEstimee: (ex) => ex.reduce((t, l) => t + (Number(l.series) || 0) * 120, 0) } };
   test('les minutes sont la différence des durées estimées, arrondie, jamais un nombre fixe', () => {

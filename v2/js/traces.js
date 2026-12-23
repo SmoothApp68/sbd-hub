@@ -26,7 +26,7 @@
     if (m !== 'charge_reps' && m !== 'reps' && m !== 'temps') return false;
     return M().echelleDe(x) !== null || !FAMILLES_SANS_NIVEAU[x.famille];
   }
-  function aLaCharge(x) { return x.charge === 'absolue'; }
+  function aLaCharge(x) { return x.charge === 'absolue' || (!x.charge && (x.mesure || 'charge_reps') === 'charge_reps'); }   // une ligne sans la colonne : la mesure le dit
   function enSecondes(x) { return x.mesure === 'temps'; }
 
   // Les exercices à demander pour un ami : les miens qui se comparent, et toutes les marches de mes échelles.

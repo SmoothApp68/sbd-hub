@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucune permission demandée, aucune notification
-     (règle du 11/11 : son et vibration seulement), aucun code du coach : tout vit dans v2/. -->
+<!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucune permission demandée, aucune notification native pour l'instant
+     (règle du 11/11 rouverte le 23/12 : les notifications web du social et le minuteur de repos viennent dans d'autres lots), aucun code du coach : tout vit dans v2/. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -31,6 +31,10 @@
             android:exported="true"
             android:label="@string/app_name">
 
+            <!-- L'appui long sur l'icône : xml/shortcuts.xml. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
                 android:value="@string/launch_url" />

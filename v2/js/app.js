@@ -2680,6 +2680,21 @@
   var rechercheAuChargement = (function () {
     try { return String((racine.location && racine.location.search) || ''); } catch (e) { return ''; }
   })();
+  // 23/12/2026 — le raccourci de l'icône Android, lu AVEC l'adresse du chargement (`Routeur.lancementDemande`) et fait une seule fois.
+  var lancementADonner = Routeur.lancementDemande(rechercheAuChargement);
+  function appliquerLeLancement() {
+    var geste = lancementADonner;
+    if (!geste) return;
+    lancementADonner = null;
+    try { racine.history.replaceState(racine.history.state, '', Routeur.sansLancement(racine.location.pathname, racine.location.search)); } catch (e) { /* adresse inchangée : le geste est déjà fait */ }
+    if (geste === 'pesee') { ouvrirPeseeProfil(); return; }
+    // « Démarrer ma séance » : la séance d'aujourd'hui, le MÊME geste que le bouton de l'accueil ; une séance déjà ouverte reste à l'écran.
+    if (geste === 'demarrer' && !seance) {
+      var cible = routines.length ? laSeanceDAujourdhui() : null;
+      if (cible && cible.routine) demarrerRoutineParId(cible.routine.id);
+      else { allerA(Routeur.SAISIE, {}); rendreSaisie(); }   // pas de programme : la bibliothèque, pour en choisir ou en créer un
+    }
+  }
   function anneeDemandee() {
     var m = /[?&]bilan=(\d{4})(?:&|$)/.exec(rechercheAuChargement);
     return m && garde.active ? Number(m[1]) : null;
@@ -19530,6 +19545,7 @@
     // Comme à la fin de l'entrée complète (`ecranTenu`).
     if (ecranTenu()) return;
     rendreRoute(Routeur.analyser(racine.location.pathname));
+    appliquerLeLancement();
   }
 
   // UNE SYNCHRONISATION DE FOND NE REPREND JAMAIS LA MAIN : la garde de la fin d'une entrée (`entrerVraiment`,

@@ -188,7 +188,7 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
 });
 
 describe('un banc écrit est joué par tout.js', () => {
-  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js'])('%s', (f) => {
+  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'bilan-annee.js'])('%s', (f) => {
     expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");
   });
 });

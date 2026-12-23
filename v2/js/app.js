@@ -2709,6 +2709,7 @@
   function bilanPeriode(periode) {
     return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
   }
+  var bilanOuvert = null;   // `{ fermer(ailleurs) }` du bilan affiché
   function ouvrirBilan(periode, options) {
     var o = options || {};
     var jeu = null;
@@ -2749,7 +2750,12 @@
       vue.medailles = faits.medaillesParNiveau(vue.records);
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
-    Annee.ouvrir($('annee'), vue);
+    // Le retour d'Android ferme le bilan, comme « × » (une garde, comme une feuille) ; elle part avec lui, par quelque chemin qu'il se ferme.
+    if (bilanOuvert) bilanOuvert.fermer(true);
+    var gardeDuBilan = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };
+    vue.surSortie = function () { retirerGarde(gardeDuBilan); bilanOuvert = null; };
+    ajouterGarde(gardeDuBilan);
+    bilanOuvert = Annee.ouvrir($('annee'), vue);
   }
   // L'adresse lue AU CHARGEMENT (comme `?rejouer=`) : la navigation la réécrit avant la fin de la synchronisation.
   var rechercheAuChargement = (function () {
@@ -9202,7 +9208,9 @@
   function objectifDeLEchelle() { return seance ? objectifDeLaSeance() : Profil.objectifDe(profil); }
   function marcheAProposer(index, slug) {
     // 175 — « Pas de lest » (le profil, ou la réponse de l'exercice) : la variante sans matériel devient la marche.
-    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle() });
+    var dates = null;
+    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle(),
+      fait: function (s) { dates = dates || faits.datesDesExercices(corpus()); return !!dates[s]; } });   // 23/12/2026 : l'autre colonne d'une échelle qui en a deux
     if (!m || !m.proposable) return null;
     // 190 — Ma salle dit « pas de barre de traction » : une marche qui en demande une (la stricte, l'archer, le muscle-up…) ne se
     // propose pas ; les marches qui n'en demandent pas restent.
@@ -14290,6 +14298,26 @@
     parler = null;
   }
 
+  // 23/12/2026 — les entrées de `Modele.ouEnEstPourFigure`, les MÊMES que celles du programme (`entreeDuProgramme`) : tout l'historique, et les chiffres dits au
+  // questionnaire.
+  function ouEnEstPourLaFigure(figure) {
+    var marches = faits.faitsDesMarches(corpus());
+    return Modele.ouEnEstPourFigure(catalogueIndexe(), figure, function (slug) { return marches[slug] || null; },
+      { depart: profil && profil.depart_calisthenie });
+  }
+  function jourDuChemin(date) { return Modele.quand(date); }
+  function figureMuette() { return Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent'; }
+  // « Combien d'affilée ? » : les chiffres du questionnaire, dits ici ; la carte se relit avec eux.
+  function direOuJenSuis(bulle, dit) {
+    var d = Profil.departCalisthenieValide(Object.assign({}, profil && profil.depart_calisthenie, dit, { le: Moteur.jourCivil(new Date()) }));
+    if (!d || !parler) return;
+    poserProfil({ depart_calisthenie: d }).catch(function () {});
+    var a = Parler.actionDe({ intention: 'competence', cle: bulle.echelles.cle }, { profil: profil, index: catalogueIndexe(), ouEnEst: ouEnEstPourLaFigure,
+      jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
+    if (a.echelles) bulle.echelles = a.echelles;
+    rendreParlerEcran();
+  }
+
   function viserLaFigure(cle, viser) {
     if (!parler || !cle) return;
     var vise = viser ? Profil.figureViseeValide(cle) : null;
@@ -14309,6 +14337,7 @@
       if (b.genre === 'pourquoi') x.surProfil = function () { ouvrirFeuilleDuChat({ feuille: 'profil' }); };
       if (b.genre === 'compris') x.surPasCa = function () { retirerDuChat(b.n); };
       // 14/12/2026 — « Viser cette figure » : l'écriture se fait ICI, à ce toucher seulement (`poserProfil`, la file) ; « retirer » = `null`.
+      if (b.genre === 'echelles' && b.echelles.demande) x.surDire = function (dit) { direOuJenSuis(b, dit); };
       if (b.genre === 'echelles' && b.echelles.viser) x.surViser = function () { viserLaFigure(b.echelles.viser.cle, !b.echelles.viser.vise); };
       if (b.puces) x.puces = b.puces.map(function (pc) { return Object.assign({}, pc, { surClic: function () { ouvrirFeuilleDuChat(pc); } }); });
       return x;
@@ -14400,12 +14429,7 @@
         action = Parler.actionDe(v, { profil: profil, index: index, pourquoiDe: pourquoiHorsSeance,
           // 14/12/2026 — « je veux faire un muscle-up » : où en est la personne, lu dans ses séances (`Modele.ouEnEstPourFigure`) ; muet à
           // 65 ans et plus et en « Me ménager » (aucun repère, aucun conseil : les faits seuls).
-          ouEnEst: function (figure) {
-            return Modele.ouEnEstPourFigure(index, figure, function (slug) { var d = derniereSeanceDe(slug); return d ? { date: d.date } : null; });
-          },
-          jourEnTexte: function (date) { return Modele.quand(date); },
-          figureVisee: Profil.figureViseeDe(profil),
-          muet: Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent' });
+          ouEnEst: ouEnEstPourLaFigure, jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
@@ -19314,6 +19338,7 @@
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
+      marches_faites: faits.faitsDesMarches(corpus()),   // 23/12/2026 : tout l'historique des marches, la lecture du chat (`Modele.ouEnEstPourFigure`)
       depart_calisthenie: p.depart_calisthenie || null,   // 195 : les quatre chiffres du questionnaire
       figure_visee: Profil.figureViseeDe(p),   // 14/12/2026 : la figure que la personne vise (colonne facultative), ou `null`
       menager_prudent: Profil.rythmeDe(p) === 'prudent',   // « Me ménager » : la figure visée se tait
@@ -19600,7 +19625,7 @@
                 : [Questionnaire.phraseDeLaPremiereSeance(false), 'Touche un exercice pour le changer.']).concat(phrases.famille || []);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
-    Generateur.avertissementsCalisthenie(c.entree).forEach(function (t) { voix.push(t); });
+    Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
     (phrases.hybride || []).forEach(function (t) { voix.push(t); });
     if (c.annonce) voix.push(c.annonce);
     var changements = h ? (c.changements || []) : [];

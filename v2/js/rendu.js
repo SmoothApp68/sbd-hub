@@ -651,6 +651,83 @@
     return cible;
   }
 
+  // 23/12/2026 (maquette `maquette-muscle-up-deux-colonnes-v2.html`, validée par Aurélien) — LE CHEMIN D'UNE FIGURE dans « Parler au coach » : la conclusion,
+  // ce que montrent les séances, puis le chemin, la figure tout en haut, le tronc, et une colonne par base (tirer, pousser). Tout arrive écrit par `THParler`
+  // (`vue.echelles`), lu par `Modele.ouEnEstPourFigure` : ici, rien ne se calcule.
+  function rendreCheminDeFigure(b, t) {
+    var v = b.echelles, carte = el('div', 'parler-carte parler-echelles');
+    var tuile = function (m, classe) {
+      var d = el('div', (classe || 'pf-marche') + (m.etat ? ' pf-' + m.etat : ''), m.nom);
+      if (m.sous) d.appendChild(el('small', '', m.sous));
+      return d;
+    };
+    carte.appendChild(el('p', 'pf-conclusion', v.conclusion.replace(/ :/g, '\u00a0:')));
+    if (v.force) carte.appendChild(el('p', 'parler-sous', v.force));
+    v.chemins.forEach(function (c) {
+      var ch = el('div', 'pf-chemin');
+      if (c.titre) ch.appendChild(el('div', 'pf-titre', c.titre));
+      if (c.sommet) ch.appendChild(tuile(c.sommet, 'pf-but'));
+      c.tronc.forEach(function (rang) {
+        ch.appendChild(el('div', 'pf-lien'));
+        var r = el('div', 'pf-rang' + (rang.length > 1 ? ' pf-deux' : ''));
+        rang.forEach(function (m) { r.appendChild(tuile(m)); });
+        ch.appendChild(r);
+      });
+      if (c.colonnes.length) {
+        ch.appendChild(el('div', 'pf-lien'));
+        if (c.colonnes.length > 1) ch.appendChild(el('div', 'pf-fourche'));
+        var cols = el('div', 'pf-rang' + (c.colonnes.length > 1 ? ' pf-deux' : ''));
+        c.colonnes.forEach(function (k) {
+          var col = el('div', 'pf-colonne');
+          if (k.titre) col.appendChild(el('div', 'pf-titre', k.titre));
+          k.marches.forEach(function (m, i) {
+            if (i) col.appendChild(el('div', 'pf-lien'));
+            col.appendChild(tuile(m));
+          });
+          cols.appendChild(col);
+        });
+        ch.appendChild(cols);
+      }
+      carte.appendChild(ch);
+    });
+    if (v.demande && b.surDire) {
+      var f = el('form', 'pf-demande'), champs = {};
+      v.demande.champs.forEach(function (c) {
+        var l = el('label', '', c.titre);
+        var i = el('input');
+        i.type = 'number'; i.min = '0'; i.max = String(c.max); i.step = '1'; i.setAttribute('inputmode', 'numeric'); i.placeholder = v.demande.combien;
+        champs[c.cle] = i;
+        l.appendChild(i);
+        f.appendChild(l);
+      });
+      var ok = el('button', 'btn-sec', v.demande.bouton);
+      ok.type = 'submit';
+      f.appendChild(ok);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var dit = {};
+        Object.keys(champs).forEach(function (k) { if (champs[k].value !== '') dit[k] = Number(champs[k].value); });
+        if (Object.keys(dit).length) b.surDire(dit);
+      });
+      carte.appendChild(f);
+    }
+    if (v.viser && b.surViser) {
+      var bv = el('button', 'parler-puce parler-viser');
+      bv.type = 'button';
+      bv.appendChild(el('span', '', v.viser.vise ? t.visee : v.viser.libelle));
+      bv.addEventListener('click', b.surViser);
+      carte.appendChild(bv);
+    }
+    if (v.coachs.length) {
+      var dt = el('details', 'pf-coachs');
+      dt.appendChild(el('summary', '', t.coachsDisent));
+      v.coachs.forEach(function (x) { dt.appendChild(el('p', 'parler-sous', x)); });
+      carte.appendChild(dt);
+    }
+    v.notes.forEach(function (x) { carte.appendChild(el('p', 'parler-sous', x)); });
+    return carte;
+  }
+
   // 127 (ECRAN-SAISIE §7 quater.6, maquette `maquette-echelle-page-v1.html`, validée le 21/10/2026) — « TON ÉCHELLE »,
   // en tête du Résumé. Le dessin seulement : les marches (du plus difficile au plus facile), ta marche en ambre, la
   // suivante en contour, l'habileté en pointillé, la marche de la page soulignée ; chaque exercice est un bouton qui
@@ -673,6 +750,7 @@
         b.type = 'button';
         b.setAttribute('data-slug', x.slug);
         b.appendChild(el('span', 'te-nom', x.nom));
+        if (x.voie) b.appendChild(el('span', 'te-etiq voie', x.voie));   // 23/12/2026 : l'échelle à deux colonnes (tirer, pousser)
         if (x.habilete) b.appendChild(el('span', 'te-etiq hab', 'habileté'));
         if (x.fait && x.meilleur) {
           var det = el('span', 'te-det', 'Ton meilleur : ');
@@ -6608,33 +6686,7 @@
         return fil.appendChild(c);
       }
       if (b.genre === 'echelles') {
-        // 14/12/2026 — « où tu en es » pour une figure visée : les lignes arrivent écrites par `THParler` ; le rendu ne calcule rien.
-        var ce = el('div', 'parler-carte parler-echelles');
-        ce.appendChild(el('h2', '', b.echelles.titre));
-        ce.appendChild(el('div', 'parler-sous', b.echelles.sous));
-        b.echelles.lignes.forEach(function (l) {
-          var ln = el('div', 'parler-echelle');
-          ln.appendChild(el('b', '', l.titre));
-          ln.appendChild(el('div', '', l.valeur));
-          // 15/12/2026 — les marches de l'échelle en pastilles (fait, dernière, rien) : le texte est écrit par THParler, le rendu ne calcule rien
-          if (l.marches && l.marches.length) {
-            var pm = el('div', 'parler-marches');
-            l.marches.forEach(function (m) { pm.appendChild(el('span', 'parler-marche' + (m.etat ? ' parler-marche-' + m.etat : ''), m.nom)); });
-            ln.appendChild(pm);
-          }
-          (l.faits || []).forEach(function (x) { ln.appendChild(el('div', 'parler-sous', x)); });
-          ce.appendChild(ln);
-        });
-        b.echelles.conseils.forEach(function (x) { ce.appendChild(el('div', 'parler-sous', x)); });
-        b.echelles.notes.forEach(function (x) { ce.appendChild(el('p', 'parler-sous', x)); });
-        if (b.echelles.viser && b.surViser) {
-          var bv = el('button', 'parler-puce parler-viser');
-          bv.type = 'button';
-          bv.appendChild(el('span', '', b.echelles.viser.vise ? t.visee : t.viser));
-          bv.addEventListener('click', b.surViser);
-          ce.appendChild(bv);
-        }
-        return fil.appendChild(ce);
+        return fil.appendChild(rendreCheminDeFigure(b, t));
       }
       if (b.genre === 'pourquoi') {
         // 11/12/2026 — le « Pourquoi » hors séance : l'en-tête fixe, puis les paragraphes de LA feuille « Pourquoi » (aucune phrase de plus ici).
@@ -8480,14 +8532,12 @@
       choix.forEach(function (c) {
         var b = el('button', 'discret recap-partage-choix', c.libelle);
         b.type = 'button';
-        b.addEventListener('click', function () {
+        if (c.texte) b.addEventListener('click', function () {
           if (b.disabled) return;
           b.disabled = true;
-          Promise.resolve(c.surClic()).then(function (res) {
-            if (res === 'copie') b.textContent = 'Copié';
-            else if (res === 'telechargement') b.textContent = 'Image enregistrée';
-          }, function () {}).then(function () { b.disabled = false; });
+          Promise.resolve(c.surClic()).then(function (res) { if (res === 'copie') b.textContent = 'Copié'; }, function () {}).then(function () { b.disabled = false; });
         });
+        else brancherLePartage(b, c.libelle, c.surClic);
         liste.appendChild(b);
       });
       cible.appendChild(pa);
@@ -8662,14 +8712,13 @@
   function boutonDePartage(libelle, surClic, classe) {
     var b = el('button', classe, libelle);
     b.type = 'button';
-    b.addEventListener('click', function () {
-      if (b.disabled) return;
-      b.disabled = true;
-      Promise.resolve(surClic()).then(function (res) {
-        if (res === 'telechargement') b.textContent = 'Image enregistrée';
-      }, function () {}).then(function () { b.disabled = false; });
-    });
+    brancherLePartage(b, libelle, surClic);
     return b;
+  }
+  // Le bouton d'un partage en image : conduit par `annee.js` (`porteurDePartage`), le même que dans les bilans.
+  function brancherLePartage(b, libelle, surClic) {
+    var porteur = racine.THAnnee.porteurDePartage(b, libelle);
+    b.addEventListener('click', function () { porteur.lancer(surClic); });
   }
 
   // 250 — L'ACCORD « LIRE MES NOTES » (maquette notes-ia v4, écran A) : le même bloc sur le récap et dans la feuille du Profil.

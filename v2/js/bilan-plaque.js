@@ -40,15 +40,17 @@ if (gl){
   catch(e){ gl = false; }
 }
 majRepli();
-if (!gl){
+// Les faits à plat : pas de WebGL, ou une scène qui ne se construit pas (`demarrer`). L'écran répond toujours `pret`.
+function aPlat(){
+  gl = false;
   document.body.classList.add('sans3d');
   majPastille();
   barre.style.width = '100%';
   window.__play = function(){ majRepli(); majPastille(); };
   window.addEventListener('message', function(ev){ var d = ev.data || {}; if (d.bilan === 'photo') THBilanEcran.dire('photo', {png:null}); });
   THBilanEcran.dire('pret', {sans3d:true});
-  return;
 }
+if (!gl){ aPlat(); return; }
 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PARTAGE ? 3 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -351,7 +353,7 @@ function graverFaits(f){
   function calque(){ var c = document.createElement('canvas'); c.width = c.height = TX; var x = c.getContext('2d',{willReadFrequently:true}); x.fillStyle = '#fff'; return x; }
   var L = calque(), O = calque();
   var G = GRILLE;
-  arc(O, '2026', G.an.r, Math.PI/2, G.an.taille, 900, 0.12, false);
+  arc(O, D.an, G.an.r, Math.PI/2, G.an.taille, 900, 0.12, false);
   if (f.a) ligne(L, f.a, G.a.y, G.a.taille, G.a.poids, G.rmax, 0.01);
   if (f.b) ligne(L, f.b, G.b.y, G.b.taille, G.b.poids, G.rmax, 0.02);
   if (f.c) ligne(L, f.c, G.c.y, G.c.taille, G.c.poids, G.c.rmax, 0.01);
@@ -536,7 +538,8 @@ function redimensionner(){
   mesurerCadre();
   dCache = {};
 }
-window.addEventListener('resize', function(){ redimensionner(); poser(t); renderer.render(scene, camera); });
+var enPanne = false;
+window.addEventListener('resize', function(){ if (enPanne) return; redimensionner(); poser(t); renderer.render(scene, camera); });
 
 function choisir(n){
   idx = (n + TIRAGES.length) % TIRAGES.length;
@@ -562,7 +565,7 @@ window.__play = function(tirage, secondes){
 };
 
 brancherUI(function(){ enPause=false; finDite=false; choisir(0); }, function(){ enPause=false; finDite=false; choisir(0); });
-window.addEventListener('message', function(ev){ var d = ev.data || {}; if (!d.bilan) return;
+window.addEventListener('message', function(ev){ var d = ev.data || {}; if (!d.bilan || enPanne) return;
   if (d.bilan === 'jouer'){ if (!window.__pret){ jouerDemande = true; return; } attente = false; enPause = false; finDite = false; t = reduit ? DUREE : 0; poser(Math.min(t, DUREE)); renderer.render(scene, camera); }
   else if (d.bilan === 'pause') enPause = true;
   else if (d.bilan === 'reprendre') enPause = false;
@@ -572,11 +575,13 @@ window.addEventListener('message', function(ev){ var d = ev.data || {}; if (!d.b
 });
 
 function demarrer(){
-  redimensionner();
-  choisir(0);
-  if (PARTAGE) t = DUREE;
+  try{
+    redimensionner();
+    choisir(0);
+    if (PARTAGE) t = DUREE;
+    poser(Math.min(t,DUREE)); renderer.render(scene, camera);
+  }catch(e){ enPanne = true; renderer.domElement.style.display = 'none'; window.__pret = true; aPlat(); return; }
   window.__pret = true; if (jouerDemande) attente = false; dire('pret');
-  poser(Math.min(t,DUREE)); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 var polices = document.fonts ? Promise.all([

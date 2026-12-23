@@ -70,7 +70,8 @@ const BANCS = {
   'sw-navigation': 'tests/banc/sw-navigation.js',
   vitesse: 'tests/banc/vitesse.js',
   'tete-3plus1': 'tests/banc/tete-3plus1.js',
-  'cibles-44-48': 'tests/banc/cibles-44-48.js'   // ECR-08 (03/12/2026)
+  'cibles-44-48': 'tests/banc/cibles-44-48.js',   // ECR-08 (03/12/2026)
+  'bilan-annee': 'tests/banc/bilan-annee.js'
 };
 const NOMS_DE_BANC = ['seance', 'aucun'].concat(Object.keys(BANCS));
 

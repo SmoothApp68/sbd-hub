@@ -692,7 +692,9 @@
     return (direct || []).filter(function (d) { return d && d.validee_a; }).slice()
       .sort(function (a, b) { return String(b.validee_a).localeCompare(String(a.validee_a)); })
       .map(function (d) {
-        return { pseudo: d.pseudo, texte: d.pseudo + ' · ' + (nomDe ? nomDe(d.exercise_slug) : d.exercise_slug) + ' ' + (mesure ? mesure(d) : ''),
+        // Le pseudo et le nom se coupent quand la place manque, jamais `mesure` : la charge est ce qu'on vient lire (M38, 23/12/2026).
+        var nom = nomDe ? nomDe(d.exercise_slug) : d.exercise_slug, fait = mesure ? mesure(d) : '';
+        return { pseudo: d.pseudo, nom: nom, mesure: fait, texte: d.pseudo + ' · ' + nom + ' ' + fait,
                  etiquette: (racine.THModele && d.type_serie === 'echec' ? racine.THModele.motDEchec(d) : null) || ETIQUETTES_DU_DIRECT[d.type_serie] || null,
                  quand: ilYA(d.validee_a, maintenantIso) };
       });

@@ -25,6 +25,9 @@ describe('144-4 — le direct étiqueté', () => {
     const rangs = Array.from(cible.querySelectorAll('.g-l'));
     expect(rangs.length).toBe(2);
     expect(rangs[0].querySelector('.g-etiq')).toBeNull();
+    // M38 — la charge est à part du nom : lui seul se coupe
+    expect([rangs[0].querySelector('.g-l-nom').textContent, rangs[0].querySelector('.g-l-fait').textContent]).toEqual(['squat', '60 kg × 5']);
+    expect(rangs[0].textContent).toMatch(/^joseph · squat 60 kg × 5 · /);
     expect(rangs[1].querySelector('.g-etiq').textContent).toBe('Chauffe');
   });
 });

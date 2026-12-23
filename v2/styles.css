@@ -3041,9 +3041,13 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .g-p.g-actif::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--reussi);border:2px solid var(--panneau)}
 .g-lignes{height:44px;overflow:hidden}
 .g-ouvert .g-lignes{height:auto;max-height:240px;overflow-y:auto}
-.g-l{font-size:13px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* M38 — le pseudo et le nom se coupent, jamais la charge ni l'étiquette ; l'heure passe sur une seconde ligne, cachée, quand il n'y a plus la place. */
+.g-l{display:flex;flex-wrap:wrap;column-gap:5px;height:22px;font-size:13px;line-height:22px;white-space:nowrap;overflow:hidden}
+.g-l>*{flex:none}.g-l-qui,.g-l-nom{overflow:hidden;text-overflow:ellipsis}.g-l-qui{max-width:60px;color:var(--texte-2)}
+.g-l .g-l-nom{flex:1 1 80px;min-width:0;max-width:max-content}.g-l-fait{font-weight:600}
 .g-l small{color:var(--texte-2)}
 .g-etiq{display:inline-block;font-size:12px;line-height:16px;padding:0 6px;border-radius:var(--r-etiquette);background:var(--panneau-2);color:var(--texte-2);vertical-align:1px}
+.g-l .g-etiq{align-self:center;margin-top:3px}
 .g-tout{padding:4px 0;min-height:0;font-size:12px}
 .g-proposition{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:6px}
 .g-proposition span{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}

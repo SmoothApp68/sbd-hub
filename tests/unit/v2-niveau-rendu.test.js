@@ -13,7 +13,7 @@ const boite = () => document.createElement('div');
 const clic = (n, sel) => n.querySelector(sel).click();
 
 describe('272 — l’annonce de l’accueil', () => {
-  const a = { de: 'moins_1_an', vers: '1_a_3_ans', premiere: '2025-11-12T09:00:00.000Z', precoce: false, barres: [] };
+  const a = { de: 'moins_1_an', vers: '1_a_3_ans', premiere: '2025-11-12T09:00:00.000Z', precoce: false, sortDuDebutant: true, mouvements: [] };
   test('surtitre, titre, fait, ligne grise, trois gestes', () => {
     const c = boite(), appels = [];
     Rendu.rendreAnnonceDeNiveau(c, { annonce: Profil.annonceDeNiveau(a), surCompris: () => appels.push('compris'),
@@ -23,6 +23,9 @@ describe('272 — l’annonce de l’accueil', () => {
     expect(c.querySelector('.niveau-titre').textContent).toBe('1 à 3 ans d’entraînement, depuis aujourd’hui.');
     expect(c.querySelector('.niveau-fait').textContent).toBe('Ta première séance notée date du 12\u00a0nov.\u00a02025.');
     expect(c.querySelector('.niveau-gris').textContent).toBe('Le coach monte maintenant selon ta zone et ta réserve.');
+    // Q63 (23/12/2026) : la suite des premiers mois, une ligne, entre le fait et ce qui change.
+    expect(c.querySelectorAll('.niveau-suite').length).toBe(1);
+    expect([...c.querySelectorAll('p')].map((p) => p.className)).toEqual(['niveau-fait', 'niveau-fait niveau-suite', 'niveau-gris']);
     clic(c, '.niveau-compris'); clic(c, '.niveau-voir'); clic(c, '.niveau-annuler');
     expect(appels).toEqual(['compris', 'voir', 'annuler']);
   });
@@ -31,6 +34,7 @@ describe('272 — l’annonce de l’accueil', () => {
     Rendu.rendreAnnonceDeNiveau(c, { annonce: Profil.annonceDeNiveau({ de: '3_a_5_ans', vers: 'plus_5_ans', premiere: '2020-01-05T09:00:00.000Z' }),
       surCompris() {}, surVoir() {}, surAnnuler() {} });
     expect(c.querySelector('.niveau-gris')).toBeNull();
+    expect(c.querySelector('.niveau-suite')).toBeNull();
     expect(c.querySelector('.niveau-voir')).toBeNull();
   });
   test('annulée : un fait remplace la carte, aucun bouton ; sans annonce : cachée', () => {
@@ -46,7 +50,7 @@ describe('272 — l’annonce de l’accueil', () => {
 describe('272 — « Voir ce qui change » et « Ton niveau »', () => {
   test('le tableau Avant / Maintenant : une ligne par fait, « Tes records » sans « Avant »', () => {
     const c = boite();
-    Rendu.rendreFeuilleNiveau(c, { lignes: Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans', 'force'), surFermer() {} });
+    Rendu.rendreFeuilleNiveau(c, { lignes: Profil.lignesDeCeQuiChange({ de: 'moins_1_an', vers: '1_a_3_ans', sortDuDebutant: true }, 'force'), surFermer() {} });
     const lignes = c.querySelectorAll('.niveau-ligne:not(.niveau-tete)');
     expect(lignes.length).toBe(5);
     expect(lignes[0].textContent).toBe('Montée+10 % au plusSelon ta zone et ta réserve');

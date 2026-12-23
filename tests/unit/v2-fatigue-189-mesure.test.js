@@ -51,7 +51,7 @@ function cartes(M2, graine) {
     if (derniere && (Date.parse(jour) - Date.parse(derniere)) / 86400000 < 28) return;
     const avant = (l) => l.filter((s) => s.jour < jour);
     const d = {
-      jour, seances: jours.filter((j) => j < jour).map((j) => j + 'T10:00:00+02:00'), periodesAllegees: [], pesees: [],
+      jour, seances: jours.filter((j) => j < jour).map((j) => j + 'T10:00:00+02:00'), periodesAllegees: [],
       exercices: exos.map((e) => Object.assign({}, e, { seances: avant(e.seances) }))
     };
     if (M2.baisseGenerale(d).declenche) { poses.push(jour); derniere = jour; }

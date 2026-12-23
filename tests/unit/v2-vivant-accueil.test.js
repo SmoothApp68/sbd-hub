@@ -238,7 +238,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     const rs = [R('a', 'Corps entier A', 1, 'Mon programme'), R('b', 'Corps entier B', 2, 'Mon programme')];
     const peints = [];
     const ctx = {
-      Moteur: window.THMoteur, Profil: window.THProfil, Routines, Deraille: { routineDuJour: () => null }, lireLaSemaine: () => null,
+      Moteur: window.THMoteur, Profil: window.THProfil, Routines, Deraille: { routineDuJour: () => null, etatDepuisLignes: () => null },
       Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser', programme_construit_dossier: 'Mon programme' }) },
       profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,

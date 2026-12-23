@@ -102,7 +102,7 @@ describe('le contrat avec l’enveloppe Android', () => {
     expect(Number(repos.match(/PAS_MS = ([\d_]+)L/)[1].replace(/_/g, ''))).toBe(S.PAS_REPOS * 1000);
     const page = JSON.parse(lire('v2/js/app.js').match(/VIBRATION_ECHEANCE = (\[[^\]]*\])/)[1]);
     expect(JSON.parse('[' + repos.match(/VIBRATION = \{([^}]*)\}/)[1] + ']')).toEqual([0].concat(page));
-    expect(Number(lire(JAVA + 'LauncherActivity.java').match(/ENVELOPPE = "(\d+)"/)[1])).toBe(N.ENVELOPPE_MIN);
+    expect(Number(lire(JAVA + 'LauncherActivity.java').match(/ENVELOPPE = "(\d+)"/)[1])).toBeGreaterThanOrEqual(N.ENVELOPPE_MIN);
   });
   test('−15 d’abord, +15 ensuite : l’ordre que lit Repos.java', () => {
     expect(N.options({ fin: 1, muet: false }, 'x', 15).actions.map((a) => a.action)).toEqual(['moins', 'plus']);

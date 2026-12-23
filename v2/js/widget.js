@@ -14,8 +14,9 @@
 // ces mesures : aucun chiffre inventé). Les jours se nomment par `THModele.JOURS_DEPUIS_LUNDI`.
 //
 // Forme du payload (≤ 8000 caractères, CHECK de la base) :
-//   { routine, nbExercices, premier: { nom, charge_kg, reps, series } | null,
-//     exercices: [{ nom, resume }], semaine: { faits: ['AAAA-MM-JJ'], prevus: ['lundi', …] } }
+//   { routine, nbExercices, premier: { nom, slug, equipement, dit, seriesDites, charge_kg, reps, series } | null,
+//     exercices: [{ nom, resume }], semaine: { faits: ['AAAA-MM-JJ'], prevus: ['lundi', …] },
+//     suite: [{ le: 'AAAA-MM-JJ', routine, nbExercices, premier, exercices }] }   // les jours où la séance change, facultatif
 
 (function (racine) {
   'use strict';
@@ -56,6 +57,12 @@
   // Le lien que le widget appelle : le pont (`functions/api/widget.js`) sur la même origine que l'app.
   function lien(origine, jeton) {
     return String(origine || '').replace(/\/+$/, '') + '/api/widget?j=' + encodeURIComponent(jeton);
+  }
+
+  // L'app Android reçoit le jeton par une adresse que SEUL son paquet peut ouvrir (`package=`), jamais un schéma libre.
+  var ENVELOPPE = 3;   // la première enveloppe qui porte le widget (android/…/LauncherActivity.java)
+  function versAndroid(jeton) {
+    return 'intent://widget?j=' + encodeURIComponent(jeton) + '#Intent;scheme=trainbase;package=app.trainbase;end';
   }
 
   // ── L'âge de l'aperçu ────────────────────────────────────────────────────
@@ -104,16 +111,20 @@
   function exerciceDePremier(x, travail) {
     var l = travail[0] || {};
     var sorte = sorteDeMesure(x.mesure);
+    var charge = sorte === 'charge_reps' ? nombreOuNul(l.charge) : null, reps = sorte ? nombreOuNul(l.vise) : null;
     return {
       nom: x.nom,
-      charge_kg: sorte === 'charge_reps' ? nombreOuNul(l.charge) : null,
-      reps: sorte ? nombreOuNul(l.vise) : null,
+      slug: x.slug, equipement: x.equipement || null,   // l'image, ou l'objet qui la remplace
+      dit: charge !== null && reps !== null ? M().formatMesure({ charge_kg: charge, reps: reps }) : null,
+      seriesDites: travail.length + ' ' + M().pluriel(travail.length, 'série'),
+      charge_kg: charge,
+      reps: reps,
       series: travail.length
     };
   }
 
   // `entrees` : { routine: { nom }, plan: le plan de la séance d'aperçu (`Plan.planDeSeance`), retirees: `Plan.lignesARetirer(plan)`,
-  //   nomDe(slug) → le nom affiché, semaine: { faits: ['AAAA-MM-JJ'], prevus: [1..7] } }.
+  //   nomDe(slug) → le nom affiché, equipementDe(slug) → le matériel du catalogue, semaine: { faits: ['AAAA-MM-JJ'], prevus: [1..7] } }.
   // Sans routine à proposer, l'aperçu ne porte que la semaine : le widget n'invente aucune séance.
   function apercu(entrees) {
     var e = entrees || {};
@@ -122,7 +133,24 @@
       prevus: (e.semaine && e.semaine.prevus || []).map(function (j) { return M().JOURS_DEPUIS_LUNDI[Number(j) - 1]; })
         .filter(function (j) { return typeof j === 'string'; })
     };
-    if (!e.routine || !e.plan) return { semaine: semaine };
+    return ajuster(Object.assign(seance(e), { semaine: semaine }), []);
+  }
+
+  // La base refuse plus de 8000 caractères : les listes se raccourcissent par la fin (les jours qui viennent d'abord), jamais le reste.
+  function ajuster(sortie, suite) {
+    if (suite && suite.length) sortie.suite = suite;
+    var trop = function () { return JSON.stringify(sortie).length > LIMITE; };
+    while (trop()) {
+      var listes = (sortie.suite || []).slice().reverse().concat([sortie])
+        .filter(function (s) { return s.exercices && s.exercices.length > 1; });
+      if (!listes.length) break;
+      listes[0].exercices.pop();
+    }
+    return sortie;
+  }
+
+  function seance(e) {
+    if (!e.routine || !e.plan) return {};
     var vus = [];
     (e.plan.exercices || []).forEach(function (x) {
       if (!x) return;
@@ -130,20 +158,17 @@
       if (!travail.length) return;
       vus.push({ nom: e.nomDe ? e.nomDe(x.slug) : x.slug, x: x, travail: travail });
     });
-    var sortie = {
+    return {
       routine: e.routine.nom || null,
       nbExercices: vus.length,
-      premier: vus.length ? exerciceDePremier(Object.assign({}, vus[0].x, { nom: vus[0].nom }), vus[0].travail) : null,
-      exercices: vus.map(function (v) { return { nom: v.nom, resume: resumeDe(v.x, v.travail) }; }),
-      semaine: semaine
+      premier: vus.length ? exerciceDePremier(Object.assign({}, vus[0].x, { nom: vus[0].nom, equipement: e.equipementDe ? e.equipementDe(vus[0].x.slug) : null }), vus[0].travail) : null,
+      exercices: vus.map(function (v) { return { nom: v.nom, resume: resumeDe(v.x, v.travail) }; })
     };
-    // La base refuse plus de 8000 caractères : la liste se raccourcit par la fin, jamais le reste.
-    while (sortie.exercices.length > 1 && JSON.stringify(sortie).length > LIMITE) sortie.exercices.pop();
-    return sortie;
   }
 
   racine.THWidget = {
-    jetonAleatoire: jetonAleatoire, empreinte: empreinte, lien: lien, estPerime: estPerime, apercu: apercu,
+    jetonAleatoire: jetonAleatoire, empreinte: empreinte, lien: lien, versAndroid: versAndroid, estPerime: estPerime,
+    apercu: apercu, seance: seance, ajuster: ajuster, ENVELOPPE: ENVELOPPE,
     AGE_MAX_MS: AGE_MAX_MS, LIMITE: LIMITE, OCTETS: OCTETS
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = racine.THWidget;

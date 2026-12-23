@@ -745,7 +745,7 @@ const NOTIONS = [
       motif: /(['"`])(?:[  ]|\\u00a0|\\u202f)kg\b|(?:NBSP|INSECABLE)\s*\+\s*(['"`])kg\2|Math\.round\([^()]*\*\s*10\)\s*\/\s*10\b/,
       sauf: {
         'plan.js': 'les messages d’INVARIANT de `verifierPlan` (« une ligne à 12,5 kg au-dessus du palier ») : une erreur de développement, jamais lue par la personne',
-        'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record) et UNE phrase du coach (« ton poids est passé de … à … kg », `fatigue.poids`) dont les fixtures du simulateur écrivent l’espace ordinaire : à unifier avec elles, décision d’Aurélien (dette notée au §9.51 quater.7)',
+        'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record)',
         'faits.js': 'ARRONDI DE CALCUL : la valeur d’un record au dixième (`Math.round(u.valeur * 10) / 10`) est écrite dans le journal, pas affichée',
         'importhevy.js': 'ARRONDI DE CALCUL : `dixieme` arrondit ce que le fichier de Hevy dit, avant qu’il ne devienne une série ; ce n’est pas un affichage',
         'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien',
@@ -938,10 +938,11 @@ const NOTIONS = [
     raison: 'une routine NEUVE que `enregistrer` crée comme les autres (rang suivant, annulation) ; ' +
       'aucun identifiant partagé : l’originale ne peut pas être touchée.' },
   { notion: 'un polyarticulaire (au moins 3 muscles) : le raccourci et les repos par défaut', pr: '52-U1',
-    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js'],
+    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js'],
     par: ['raccourcirRoutine', 'estIsolation', 'familleDeRepos'],
     parAilleurs: { 'generateur.js': ['relecture'],
                    'plan.js': ['polyarticulaireDe'], 'app.js': ['degressiveDeDemo'],
+                   'faits.js': ['faitsDuNiveau'],   // 23/12/2026 (Q62) : les « gros mouvements » de la sortie avant un an, la même définition
                    'equilibres.js': ['estCharniereLegere', 'estGros'] },
     raison: 'les repos par défaut d’« En faire une routine » sont les classes de « J’ai peu de temps » : ' +
       'une définition, lue aux deux endroits (depuis le 20/11/2026, par `familleDeRepos`, qui la lit pour la famille du repos). 66A : la relecture de la semaine (§5 ter.4) la lit aussi — l’isolation ' +
@@ -976,6 +977,21 @@ const NOTIONS = [
       'une isolation, la dégressive du plan si ; une définition, lue aux deux endroits (MOTEUR §10 bis et §14 : « la ' +
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +
       'sur une isolation — la lit pour la donner au moteur (`optionsDeConsigne`, l\'option `isolation`). (« Au max » disparaît, 20/11/2026 : le générateur ne la donne plus à `auMaxDe`.)' },
+  { notion: 'l’ancienneté telle que le coach la lit (la tranche du profil, sauf la sortie avant un an, `debutant_fin`)', pr: 'correctif 23/12/2026',
+    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js', 'questionnaire.js'],
+    par: ['estDebutant', 'profilDuCoach', 'isolationsPourConstruire'],
+    parAilleurs: { 'app.js': ['entreesDuPlan', 'planActuel', 'entreeDuProgramme'], 'questionnaire.js': ['profilPourReco'] },
+    raison: 'La DURÉE (`profiles.anciennete`) et le NIVEAU (`debutant_fin`) sont deux faits ; une seule fonction les réunit pour le moteur, le ' +
+      'générateur et la reco. Le Profil, le questionnaire et le plafond d’un objectif lisent la durée nue.' },
+  { notion: 'la longue coupure dont on revient (dernière séance d’avant, première séance du retour)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'coupureDuRetour', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
+      'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
+  { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['habituelleDe'] },
+    raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
     module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'] },
@@ -1296,7 +1312,7 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'derniereHausseDuRecord', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['variationsDuDossier'] },
     raison: 'MOTEUR §9.22 ter : un fait ; lu par la variation d’un accessoire en début de bloc (`Generateur.variationsDuBloc`).' },
-  { notion: 'les faits du niveau d’entraînement (les séances terminées, imports compris, et le jour du dernier record des trois grandes barres faites dans les 6 semaines)', pr: '272-U1',
+  { notion: 'les faits du niveau d’entraînement (les séances terminées, imports compris, et les gros mouvements des 6 dernières semaines : leurs séances, le jour de leur dernière hausse)', pr: '272-U1',
     module: 'faits.js', fonction: 'faitsDuNiveau', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['evaluerLeNiveau', 'niveauDeFinDImport'] },
     raison: 'Le niveau d’entraînement monte seul : un fait lu par UNE décision pure (`Profil.niveauCalcule`) ; l’écran ne compte ni séance ni record, il les donne.' },
@@ -1477,8 +1493,9 @@ const NOTIONS = [
       'l’écran « Ce que je sais » et la durée habituelle de l’écran « Temps » lisent ce fait, aucun ne recompte.' },
   // ── 60-2a — « JUSTE UN CARNET » SE TAIT PARTOUT, D'UNE SEULE VOIX ─────────
   { notion: 'le silence du coach au profil (« Juste un carnet », MOTEUR I13 : le plan, la semaine allégée annoncée, le badge et la carte de fin de bloc)', pr: '60-U2',
-    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js'],
+    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js'],
     parAilleurs: { 'plan.js': ['planDeSeance', 'verifierSilenceDuProgramme'],
+                   'profil.js': ['repriseAProposer'],   // Q64 : « On repart en douceur ? » ne se demande jamais en « Juste un carnet »
                    'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase'] },
     // La forme écrite à la main, hors du moteur : l'intention du PROFIL comparée à
     // « entretien » (`profil.intention === 'entretien'`), ou `intentionDe` appelée
@@ -2343,9 +2360,30 @@ const NOTIONS = [
     raison: '246 : un seul « poids à une date » — le rapport au poids (14 j) et le score publié (90 j) le lisent ; ' +
       'plus aucune lecture ad hoc de « la dernière pesée » pour un calcul. 12/12/2026 : le tonnage au poids du corps (`chargeEffective`, ' +
       '14 j) le lit aussi, dans le récap et le détail (`faits.js`) et dans les bilans (`bilans.js`).' },
+  { notion: 'l’exercice à l’élastique (il résiste ou il aide) : une tension sans kilos fiables', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'estALElastique', lecteurs: ['faits.js', 'moteur.js'],
+    par: ['chargeEffective'],
+    parAilleurs: { 'moteur.js': ['valeurDeFatigue'] },
+    raison: 'une seule définition : le tonnage (`chargeEffective`), le niveau (`faits.faitsDuNiveau`) et la baisse générale (`valeurDeFatigue`) n’en font jamais des kilos.' },
+  { notion: 'le corps entre dans la charge d’un exercice (`coef_pdc` de sa fiche)', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'corpsCompte', lecteurs: ['moteur.js'],
+    par: ['chargeEffective'],
+    parAilleurs: { 'moteur.js': ['poidsDeFatigue'] },
+    raison: 'La charge effective et la baisse générale demandent la même chose à la fiche : une seule réponse, le coefficient ne se teste nulle part ailleurs.' },
   { notion: 'la charge effective d’une série (coef du corps × poids du jour + lest − aide) : la seule formule du tonnage au poids du corps', pr: 'correctif 12/12/2026',
-    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js'],
-    raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage.' },
+    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js', 'moteur.js'],
+    par: ['corpsPorte'],
+    parAilleurs: { 'moteur.js': ['valeurDeFatigue'] },
+    raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage. ' +
+      '23/12/2026 : la baisse générale (§14.11) lit la même charge, à poids de corps égal, au lieu du lest seul.' },
+  { notion: 'la part du corps qu’un exercice lesté soulève avec son lest (0 hors lest, null quand on ne la connaît pas)', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'corpsPorte', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
+    raison: 'La charge effective d’une série sans lest, donc la même formule que le tonnage ; l’app la donne au moteur par les options de la consigne, le moteur ne lit aucune fiche.' },
+  { notion: 'la part d’un cran de charge, sur la charge réelle (corps + lest)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'partDuCran', lecteurs: ['plan.js'],
+    par: ['grosCran'],
+    raison: 'De 10 à 12,5 kg de lest à 80 kg de poids du corps, c’est +3 %, pas +25 % : C6, le plafond d’un saut et les phrases qui disent un pourcentage lisent cette seule fonction.' },
   { notion: 'la tendance du poids (moindres carrés sur 4 à 12 semaines à ≥ 2 pesées) et sa phrase', pr: '246-U3',
     module: 'poids.js', fonction: 'tendanceDuPoids', lecteurs: ['app.js'],
     raison: '246 : une seule tendance, sur toutes les pesées ; l’écran Poids et la note de la sèche la LISENT, ' +
@@ -2461,7 +2499,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

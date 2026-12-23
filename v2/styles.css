@@ -1759,6 +1759,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   padding-bottom:var(--e2)}
 /* 17/12/2026 — le lien du widget : se sélectionne d'un toucher, se coupe n'importe où. */
 .widget-lien{color:var(--texte);word-break:break-all;user-select:all}
+a.widget-poser{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:var(--e2) 0}
 
 /* §9.19 — « Machine prise » : chaque choix porte sa raison sur une seconde
    ligne (« Ta consigne ne change pas », le dernier chiffre du frère). */

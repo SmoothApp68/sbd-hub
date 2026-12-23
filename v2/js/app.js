@@ -937,8 +937,8 @@
     var maj = function (champ) { return function (v) { p[champ] = v; p.erreur = ''; rendreFeuilleProgramme(); }; };
     Rendu.rendreFeuilleProgramme($('feuille-contenu'), {
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
-      recoSemaines: Reco && profil ? Reco.vue('bloc', profil, p.semaines, { aujourdhui: new Date() }) : null,
-      reco: Reco && profil ? Reco.vue('decharge', profil, p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
+      recoSemaines: Reco && profil ? Reco.vue('bloc', Profil.profilDuCoach(profil), p.semaines, { aujourdhui: new Date() }) : null,
+      reco: Reco && profil ? Reco.vue('decharge', Profil.profilDuCoach(profil), p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
       zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
       hypertrophie: p.zone === 'hypertrophie',
@@ -2524,17 +2524,14 @@
                propositions: piste.table.choix.map(function (c) { return { type: 'piste:' + c.cle, libelle: c.libelle }; }) }
     };
   }
-  async function repondreALaPiste(piste, cle) {
+  // Une réponse à une question de la carte du coach (la piste du blocage, « On repart en douceur ? ») : rangée sous `cle` dans `cartes_semaine`, dite tout de suite avec
+  // « Annuler » ; l'écriture suit, par la file du profil. Une seule écriture pour les deux questions.
+  async function noterLaReponse(cle, valeur, calme, texte) {
     var avant = Modele.copieProfonde(reponsesDesCartes());
-    var choix = piste.table.choix.filter(function (c) { return c.cle === cle; })[0] || null;
-    var toutes = Object.assign({}, avant), pistes = Object.assign({}, pistesRepondues());
-    pistes[piste.slug] = { ou: choix ? choix.cle : null, le: jourDuJour() };
-    toutes.pistes = pistes;
+    var toutes = Object.assign({}, avant);
+    toutes[cle] = valeur;
     faitEquilibre = {
-      calme: !choix,
-      texte: choix ? 'Noté : ça lâche ' + choix.libelle.charAt(0).toLowerCase() + choix.libelle.slice(1) + '. Piste à tester 4 à 6 semaines : un peu de travail direct pour ' +
-                     musclesDeLaPiste(choix) + '. Ce n’est pas un diagnostic.'
-                   : 'Noté. Je ne te repose pas la question sur cet exercice.',
+      calme: calme, texte: texte,
       surAnnuler: async function () {
         faitEquilibre = null;
         await poserProfil({ cartes_semaine: avant });
@@ -2545,15 +2542,49 @@
     try { await poserProfil({ cartes_semaine: toutes }); }
     catch (e) {
       faitEquilibre = null;
-      console.warn('Piste non notée :', texteErreur(e));
+      console.warn('Réponse « ' + cle + ' » non notée :', texteErreur(e));
       repeindreLesEquilibres();
     }
+  }
+  function repondreALaPiste(piste, cle) {
+    var choix = piste.table.choix.filter(function (c) { return c.cle === cle; })[0] || null;
+    var pistes = Object.assign({}, pistesRepondues());
+    pistes[piste.slug] = { ou: choix ? choix.cle : null, le: jourDuJour() };
+    return noterLaReponse('pistes', pistes, !choix,
+      choix ? 'Noté : ça lâche ' + choix.libelle.charAt(0).toLowerCase() + choix.libelle.slice(1) + '. Piste à tester 4 à 6 semaines : un peu de travail direct pour ' +
+              musclesDeLaPiste(choix) + '. Ce n’est pas un diagnostic.'
+            : 'Noté. Je ne te repose pas la question sur cet exercice.');
+  }
+  // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? », le même mécanisme que la piste du blocage : UNE question facultative sur la carte du coach, sa réponse datée dans
+  // `cartes_semaine` par la file, dite avec « Annuler ». QUAND : la coupure (`Moteur.coupureDuRetour`) et la réponse déjà donnée (`Profil.repriseAProposer`) ; ici, seulement que
+  // les séances et le profil du serveur sont là (une liste incomplète inventerait une coupure). Elle passe avant les autres cartes : elle décide des charges de la séance
+  // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
+  function repriseDuJour() {
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return false;
+    return Profil.repriseAProposer(profil, Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date()));
+  }
+  var ACCUEIL_DE_LA_REPRISE = {
+    tete: 'On repart en douceur ?',
+    fait: 'Aux exercices avec une charge, je pars plus léger qu’avant. Elle remonte quand il te reste 2 reps ou plus, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.',
+    detail: [], autres: 0,
+    carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: 'Non, comme d’habitude', propositions: [{ type: 'reprise:oui', libelle: 'Oui' }] }
+  };
+  function repondreALaReprise(oui) {
+    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui,
+      oui ? 'Noté : on repart en douceur.' : 'Noté : on repart comme d’habitude.');
   }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
     if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
     if (faitEquilibre && faitEquilibre.texte) return Rendu.rendreCoachDeLAccueil(noeud, { fait: faitEquilibre });
+    if (repriseDuJour()) {
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        accueil: ACCUEIL_DE_LA_REPRISE,
+        surProposition: function () { repondreALaReprise(true); },
+        surPlusTard: function () { repondreALaReprise(false); }
+      });
+    }
     var piste = pisteDuJour();
     if (piste) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
@@ -2895,8 +2926,8 @@
   function ligneDeNiveau() {
     if (!profil) return [];
     var maintenant = new Date(), f = faits.faitsDuNiveau(corpus(), maintenant.toISOString());
-    var j = Profil.jalonDeNiveau({ seances: f.seances, records: f.records, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
-    return j && j.date ? [{ sorte: 'niveau', libelle: Profil.libelleDeNiveau(j.cle), date: j.date }] : [];
+    var j = Profil.jalonDeNiveau({ seances: f.seances, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
+    return j && j.date ? [{ sorte: 'niveau', libelle: Profil.libelleDuJalon(j), date: j.date }] : [];
   }
   function ouvrirJalons() {
     var lignes = [];
@@ -7412,6 +7443,8 @@
     if (!k || !k.demandeHabituelle || !k.libelles || carteEnAttente(iExo, 'calage')) return null;
     return {
       question: k.libelles.question, pour: k.libelles.pour, passer: k.libelles.passer,
+      // 23/12/2026 (Q64) — les 4 premières semaines dans l'app seulement : le coach ne peut pas savoir que la personne reprend.
+      reprise: Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
       enLigne: k.saisieEnLigne === true,
       texte: habituelleTapee && habituelleTapee.seanceId === seance.id && habituelleTapee.slug === x.slug ? habituelleTapee.texte : '',
       surTexte: function (texte) { habituelleTapee = { seanceId: seance.id, slug: x.slug, texte: texte }; },
@@ -9187,6 +9220,8 @@
       equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
       charge: exo ? exo.charge || null : null,
+      // 23/12/2026 — un exercice LESTÉ soulève aussi le corps : la part portée ce jour-là (`Modele.corpsPorte`, la pesée d'au plus 14 jours), `null` sans elle.
+      corps: Modele.natureDeCharge(exo) === 'lest' ? Modele.corpsPorte(exo, faits.contexteDeCharge(corpus(), instant).poids) : 0,
       // §9.17 — l'intention de l'EXERCICE : celle du profil, puis son mode
       // (`modes_exercice`). Une seule valeur ; le moteur ne sait pas d'où elle vient.
       intention: intentionDeLExercice(slug),
@@ -9227,7 +9262,7 @@
       // 180 (C-F5, D3) — le débutant (`anciennete = moins_1_an`) : sa réserve basse (R < V) n'arrête pas la montée (le moteur).
       debutant: Profil.estDebutant(profil),
       // 15/12/2026 — l'ancienneté : la fenêtre de stagnation (21, 28 ou 42 jours) la lit (`Moteur.seuilDeStagnation`).
-      anciennete: (profil && profil.anciennete) || null,
+      anciennete: Profil.ancienneteDuCoach(profil),
       // PR 4a (MOTEUR §9.26 bis) — la population protégée (65 ans et plus CONNUS, débutant, objectif Forme) : la garde de la consigne lit la visée
       // relevée au plancher de 2. Le même prédicat que le plan (`Moteur.populationProtegee`), jamais deviné (`plus65` : `true` seulement).
       protegee: Moteur.populationProtegee({ plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil),
@@ -10088,7 +10123,7 @@
       // MOTEUR §14 (111) — le débutant GELÉ, avec la phase.
       debutant: debutantDeLaSeance(),
       // 15/12/2026 — l'ancienneté du profil (la fenêtre de stagnation) ; elle ne se gèle pas : elle ne baisse jamais un seuil déjà porté (garde monotone).
-      anciennete: (profil && profil.anciennete) || null,
+      anciennete: Profil.ancienneteDuCoach(profil),
       // 191 — la prudence de montée GELÉE, avec le débutant (I71, I73, le calage).
       prudence: prudenceDeLaSeance(),
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
@@ -10504,12 +10539,12 @@
         planMemo.marches === (profil && profil.marche_reponses) && planMemo.demoMarche === demoMarche &&
         planMemo.blocs === local.blocs && planMemo.disque === Profil.plusPetitDisqueDe(profil) &&
         planMemo.moins === serieDeMoinsActive() && planMemo.cartes === (profil && profil.cartes_semaine) &&
-        planMemo.raides === (profil && profil.zones_raides) && planMemo.anciennete === ((profil && profil.anciennete) || null) &&
+        planMemo.raides === (profil && profil.zones_raides) && planMemo.anciennete === Profil.ancienneteDuCoach(profil) &&
         // F2 (MOTEUR §9.49) — LES ROUTINES ARRIVENT APRÈS LE PREMIER PLAN : leur génération et leur état « prêtes » font la clé.
         planMemo.routinesGen === generationRoutines && planMemo.routinesPretes === routinesPretes()) return planMemo.plan;
     var entrees = entreesDuPlan();
     var plan = Plan.planDeSeance(entrees);
-    planMemo = { anciennete: (profil && profil.anciennete) || null, seance: seance, paris: local.predictions, version: versionConsignes,
+    planMemo = { anciennete: Profil.ancienneteDuCoach(profil), seance: seance, paris: local.predictions, version: versionConsignes,
                  edition: edition, constats: constats, catalogue: local.exercices,
                  refus: refusChauffes, escalier: local.escalier, legers: local.parisLegers,
                  seances: local.seances, demo: demoReponse, demoMarches: demoMarches,
@@ -10952,9 +10987,7 @@
     var index = catalogueIndexe();
     var entree = faits.entreeFatigue(corpus(), {
       jour: jour, periodesAllegees: allegees, zones: zonesLues(),
-      nom: function (slug) { return Modele.nommer(index, slug); },
-      // 245 (D-W1) — la pesée se lit par `Poids.normaliser` (la seule lecture : une ligne sans date ni poids fini est écartée)
-      pesees: Poids.normaliser(local.pesees || []).map(function (x) { return { date: Moteur.jourCivil(x.date), poids: x.poids }; })
+      nom: function (slug) { return Modele.nommer(index, slug); }
     });
     memoFatigue = { cle: cle, seances: local.seances, series: local.series, zones: local.zones, pesees: local.pesees,
                     catalogue: local.exercices, entree: entree };
@@ -11016,6 +11049,7 @@
       if (carte.source === Moteur.SOURCE_BAISSE) {
         pari.fondement.source = Moteur.SOURCE_BAISSE;
         pari.fondement.avant = Object.assign({}, carte.avant || {});
+        if (carte.avantPoids) pari.fondement.avant_poids = Object.assign({}, carte.avantPoids);
         pari.fondement.baisse_moyenne = carte.moyenne === undefined ? null : carte.moyenne;
       }
       local.predictions = (local.predictions || []).concat([pari]);
@@ -15893,9 +15927,12 @@
   // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la routine qui suit la dernière faite
   // (`Routines.routineSuivante` ; sans séance faite, la première du programme, `dossiersOrdonnes`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
-  function laSeanceDAujourdhui() {
+  // Le widget la lit aussi pour les jours qui viennent : `laSeanceDuJour(date)` est la même règle, `laSeanceDAujourdhui` l'applique à maintenant.
+  function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
+  function laSeanceDuJour(date) {
     if (!Moteur.coachSeTait(profil && profil.intention)) {
-      var id = Deraille.routineDuJour(lireLaSemaine(), Routines.visibles(routines), local.seances, Moteur.jourCivil(new Date()));
+      var jour = Moteur.jourCivil(date);
+      var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.visibles(routines), local.seances, jour);
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
@@ -19040,7 +19077,7 @@
       materiel: p.materiel,
       barre_traction: Profil.barreTractionDe(p),   // 190 — Ma salle : `true`, `false`, ou `null` (inconnue)
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
-      anciennete: p.anciennete,               // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
+      anciennete: Profil.ancienneteDuCoach(p),   // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
       reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
       // 23/12/2026 — « Des exercices en plus ? » : ceux que la personne a choisis, ramenés à ce que la règle propose pour CE profil (`THReco`).
@@ -20870,8 +20907,8 @@
 
   // ══ 272 — LE NIVEAU D'ENTRAÎNEMENT MONTE SEUL (« le débutant qui ne vieillit jamais ») ═════════════
   //
-  // La décision est pure et vit dans `profil.js` (`niveauCalcule`, `changementDeNiveau`) ; les faits (séances terminées, records des
-  // trois grandes barres) viennent de `faits.js` (`faitsDuNiveau`). Ici : QUAND on évalue, ce qui l'empêche, l'écriture par le chemin
+  // La décision est pure et vit dans `profil.js` (`niveauCalcule`, `changementDeNiveau`) ; les faits (séances terminées, gros mouvements
+  // travaillés) viennent de `faits.js` (`faitsDuNiveau`). Ici : QUAND on évalue, ce qui l'empêche, l'écriture par le chemin
   // du profil (`poserProfil`) et les trois cartes (accueil, « Voir ce qui change », fin d'un import).
   //
   // QUAND : UNE FOIS PAR OUVERTURE, quand les deux lectures ont eu lieu — la synchronisation (séances complètes) ET le profil du serveur
@@ -20889,7 +20926,8 @@
       try { var t = racine.localStorage.getItem(CLE_NIVEAU_ANNONCE + id); a = t ? JSON.parse(t) : null; }
       catch (e) { a = null; }
     }
-    return a && typeof a === 'object' && a.vers ? a : null;
+    // Une annonce d'avant le 23/12/2026 (sans `sortDuDebutant`) ne dit pas ce que la carte écrit aujourd'hui : elle est oubliée, jamais complétée à la main.
+    return a && typeof a === 'object' && a.vers && a.sortDuDebutant !== undefined ? a : null;
   }
   function poserAnnonceDeNiveau(a) {
     niveauAnnonceEnMemoire = a || null;
@@ -20909,7 +20947,8 @@
     if (semaineAllegeeEnCours()) return true;
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
-    return false;
+    // 23/12/2026 (Q64) — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau n'en parle pas en même temps.
+    return repriseDuJour();
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;
@@ -20917,15 +20956,17 @@
     niveauEvalue = true;
     var maintenant = new Date();
     var f = faits.faitsDuNiveau(corpus(), maintenant.toISOString());
-    var calcul = Profil.niveauCalcule({ seances: f.seances, records: f.records, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
+    var calcul = Profil.niveauCalcule({ seances: f.seances, mouvements: f.mouvements, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
     var ch = Profil.changementDeNiveau(profil, calcul, maintenant, false);
-    if (!ch || niveauImportPropose === ch.vers) return;
+    if (!ch || (!ch.precoce && niveauImportPropose === ch.vers)) return;
     var jour = jourDuJour();
-    var champs = { anciennete: ch.vers };
-    // LE VERROU : posée UNE fois, et seulement quand la sortie précoce change vraiment le niveau ; un nouveau record ne la défait jamais.
-    if (calcul.sortiePrecoce && !profil.debutant_fin) champs.debutant_fin = jour;
+    // 23/12/2026 (Q62) — la durée (`anciennete`) OU la fin du coaching de débutant (`debutant_fin`), jamais les deux : avant un an, la
+    // personne n'a pas « 1 à 3 ans ». `debutant_fin` est LE VERROU : posée UNE fois, un nouveau record ne la défait jamais.
+    var champs = ch.precoce ? { debutant_fin: jour } : { anciennete: ch.vers };
+    var index = catalogueIndexe();
     // jalon : niveau
-    poserAnnonceDeNiveau({ de: ch.de, vers: ch.vers, premiere: calcul.premiere, precoce: calcul.sortiePrecoce, barres: calcul.barres, le: jour });
+    poserAnnonceDeNiveau({ de: ch.de, vers: ch.vers, premiere: calcul.premiere, precoce: ch.precoce, sortDuDebutant: ch.sortDuDebutant,
+      mouvements: calcul.mouvements.map(function (slug) { return Modele.nomParle(Modele.nommer(index, slug)); }), le: jour });
     poserProfil(champs).catch(function (e) { console.warn('Niveau : l’écriture est restée en attente :', texteErreur(e)); });
     if (ecranCourant === 'liste') rendreNiveauAccueil();
   }
@@ -20946,14 +20987,15 @@
     });
   }
   function ouvrirCeQuiChangeDuNiveau(a) {
-    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a.de, a.vers, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
+    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
     ouvrirVoile($('feuille-seance'));
   }
-  // « Annuler » : l'ancienne valeur revient, le choix est daté (il prime six mois), `debutant_fin` n'est pas touché ; un fait remplace la carte.
+  // « Annuler » : ce que la carte a écrit s'enlève (la durée d'avant, ou la fin du coaching de débutant), le choix est daté (il prime six
+  // mois) ; un fait remplace la carte.
   function annulerLeNiveau(a) {
-    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, annulee: true });
+    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, annulee: true });
     rendreNiveauAccueil();
-    poserProfil({ anciennete: a.de || null, anciennete_choisie_le: jourDuJour() })
+    poserProfil(Object.assign(a.precoce ? { debutant_fin: null } : { anciennete: a.de || null }, { anciennete_choisie_le: jourDuJour() }))
       .catch(function (e) { console.warn('Niveau : l’annulation est restée en attente :', texteErreur(e)); });
   }
   // L'ÉCRAN C — la fin d'un import : le niveau que dit l'historique, s'il dépasse la déclaration. Une proposition, jamais un geste fait seul.
@@ -20961,18 +21003,18 @@
     if (!profil) return null;
     var maintenant = new Date();
     var f = faits.faitsDuNiveau(corpus(), maintenant.toISOString());
-    var calcul = Profil.niveauCalcule({ seances: f.seances, records: f.records, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
+    // La durée seule : la sortie précoce, elle, attend la prochaine ouverture (`evaluerLeNiveau`), une carte à la fois.
+    var calcul = Profil.niveauCalcule({ seances: f.seances, aujourdhui: maintenant });
     var carte = Profil.carteDeNiveauImport(profil, calcul);
     if (!carte) return null;
     niveauImportPropose = carte.cle;
-    return { carte: carte, sortiePrecoce: calcul.sortiePrecoce, choixOuvert: false, reponse: null };
+    return { carte: carte, choixOuvert: false, reponse: null };
   }
   function repondreAuNiveauDImport(imp, cle, choisi) {
     var n = imp.niveau;
     if (!n || n.reponse) return;
     var champs = { anciennete: cle };
     if (choisi) champs.anciennete_choisie_le = jourDuJour();     // « J'ai commencé avant » : un choix, il prime six mois
-    else if (n.sortiePrecoce && !profil.debutant_fin) champs.debutant_fin = jourDuJour();
     // jalon : niveau
     n.reponse = Profil.libelleDeNiveau(cle) + '.';
     niveauImportPropose = cle;
@@ -21071,7 +21113,7 @@
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
       var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true,
-        anciennete: (profil || {}).anciennete });
+        anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
       return [Questionnaire.CONSTRUIT, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
     }
@@ -21976,9 +22018,13 @@
       aide: '« Non précisé » est une réponse, pas un trou.' }
   };
 
+  // « Moins d'un an » choisi de nouveau remet le coaching de débutant (`debutant_fin` s'efface) : un choix explicite prime (272, D).
   function champsDuChoixProfil(cle, v) {
     var champs = defObjet(cle, v);
-    if (cle === 'anciennete') champs.anciennete_choisie_le = jourDuJour();
+    if (cle === 'anciennete') {
+      champs.anciennete_choisie_le = jourDuJour();
+      if (v === Profil.ANCIENNETE_DEBUTANT) champs.debutant_fin = null;
+    }
     return champs;
   }
 
@@ -22036,7 +22082,7 @@
         options: optionsNombre(valeurs, seances ? '' : ' min'),
         valeur: pre ? brouillon : valeurProfil(cle),
         // 18/12/2026 — la reco du coach selon ton profil (`THReco`) : seulement pour les séances par semaine (la durée n'a pas de source lue).
-        reco: seances ? Reco.vue('seances', profil, pre ? brouillon : valeurProfil(cle)) : null,
+        reco: seances ? Reco.vue('seances', Profil.profilDuCoach(profil), pre ? brouillon : valeurProfil(cle)) : null,
         surChoix: pre ? function (v) { brouillon = v; redessiner(); } : function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },
         surValider: pre ? function () { fermerVoile(); ecrireProfil(defObjet(cle, brouillon)); } : null,
         surEffacer: function () { fermerVoile(); ecrireProfil(defObjet(cle, null)); },
@@ -22708,7 +22754,8 @@
             ligneChoix('sexe', 'Sexe')
           ] },
           { titre: 'DEPUIS QUAND', lignes: [
-            ligneChoix('anciennete', 'Entraînement régulier')
+            // Avant un an, la durée reste « Moins d'un an » : la ligne dit que le coach, lui, a changé.
+            ligneChoix('anciennete', 'Entraînement régulier', Profil.phraseSortiAvantUnAn(p))
           ] },
           // 273 — le carnet de jalons : les caps et les records, datés, du plus récent au plus ancien.
           { titre: 'JALONS', lignes: [
@@ -23142,7 +23189,7 @@
   // d'aujourd'hui (`laSeanceDAujourdhui`, la MÊME que la carte « Prochaine séance »), jamais un second calcul. Le calcul passe par
   // l'état isolé du rejeu (`avecEtatDeRejeu` : rien ne s'écrit, la séance vivante et ses consignes figées ne bougent pas).
   // Sans lien créé, RIEN n'est écrit : la ligne n'existe pas. Le lien, lui, n'est jamais gardé : on ne l'affiche qu'une fois.
-  function widgetInconnu() { return { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false }; }
+  function widgetInconnu() { return { connu: false, existe: false, maj: null, lien: null, versAndroid: null, etat: '', occupe: false }; }
   var etatWidget = widgetInconnu();
 
   function semaineDuWidget() {
@@ -23161,23 +23208,47 @@
     return { faits: Object.keys(jours).sort(), prevus: Object.keys(prevus).map(Number).sort() };
   }
 
+  // La séance d'aujourd'hui, puis `suite` : les jours, jusqu'au lundi qui vient, où la séance CHANGE (une semaine décalée place ses
+  // routines par jour). Le widget n'a pas l'app pour recalculer à minuit : il lit le jour, il ne décide rien.
   function calculerLApercuDuWidget() {
-    var cible = routines.length ? laSeanceDAujourdhui() : null;
-    var routine = cible && cible.routine;
-    var semaine = semaineDuWidget();
-    if (!routine) return Widget.apercu({ semaine: semaine });
+    var maintenant = new Date();
+    var cible = laSeanceDAujourdhui();
+    var premiere = cible && cible.routine;
+    var sortie = Object.assign(apercuDeLaRoutine(premiere), Widget.apercu({ semaine: semaineDuWidget() }));
+    var avant = premiere ? premiere.id : null;
+    var suite = [];
+    for (var n = 1; n <= 7; n++) {
+      var jour = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + n, 12);
+      var c = laSeanceDuJour(jour), rt = c && c.routine;
+      if ((rt ? rt.id : null) !== avant) {
+        suite.push(Object.assign({ le: Moteur.jourCivil(jour) }, apercuDeLaRoutine(rt)));
+        avant = rt ? rt.id : null;
+      }
+      if (jour.getDay() === 1) break;
+    }
+    return Widget.ajuster(sortie, suite);
+  }
+
+  function apercuDeLaRoutine(routine) {
+    if (!routine) return {};
     var index = catalogueIndexe();
     var virtuelle = Seance.creer({ id: 'apercu-du-widget', userId: userId(), routine: avecLesAjoutsDeLaSemaine(routine).routine, idSerie: uuid });
-    var maintenant = new Date().toISOString();
-    return avecEtatDeRejeu({ seance: virtuelle, local: local, etats: etatsExercices, instant: maintenant,
+    return avecEtatDeRejeu({ seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
       memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
     function () {
       var plan = Plan.planDeSeance(entreesDuPlan());
-      return Widget.apercu({
-        routine: routine, plan: plan, retirees: Plan.lignesARetirer(plan), semaine: semaine,
-        nomDe: function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; }
+      return Widget.seance({
+        routine: routine, plan: plan, retirees: Plan.lignesARetirer(plan),
+        nomDe: function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; },
+        equipementDe: function (slug) { return index[slug] && index[slug].equipement || null; }
       });
     });
+  }
+
+  // Les routines pas encore lues ne sont pas « aucune routine » (APP4-5) : on les lit, et si elles restent inconnues, on n'écrit rien.
+  async function routinesDuWidgetLues() {
+    if (etatRoutines.code !== 'ok') await chargerRoutines();
+    return etatRoutines.code === 'ok';
   }
 
   // Écrit l'aperçu (seulement s'il existe un lien). `seulementSiPerime` : à l'ouverture de l'app, au-delà de 6 h seulement ;
@@ -23189,6 +23260,7 @@
     etatWidget.connu = true; etatWidget.existe = etat.existe; etatWidget.maj = etat.maj;
     if (!etat.existe) return false;
     if (seulementSiPerime && !Widget.estPerime(etat.maj, new Date())) return false;
+    if (!(await routinesDuWidgetLues()) || userId() !== moi) return false;
     await Donnees.ecrireApercuDuWidget(moi, calculerLApercuDuWidget());
     etatWidget.maj = new Date().toISOString();
     return true;
@@ -23197,15 +23269,18 @@
   async function creerLeLienDuWidget() {
     var moi = userId();
     if (!moi || etatWidget.occupe) return;
-    etatWidget.occupe = true; etatWidget.etat = 'Création du lien…'; etatWidget.lien = null;
+    etatWidget.occupe = true; etatWidget.etat = 'Création du lien…'; etatWidget.lien = null; etatWidget.versAndroid = null;
     repeindreLeWidget();
     try {
+      if (!(await routinesDuWidgetLues())) throw new Error('les routines ne sont pas lues');
       var jeton = Widget.jetonAleatoire(window.crypto);
       var empreinte = await Widget.empreinte(jeton, window.crypto.subtle);
       await Donnees.poserLienDuWidget(moi, empreinte, calculerLApercuDuWidget());
       etatWidget.existe = true; etatWidget.connu = true; etatWidget.maj = new Date().toISOString();
       etatWidget.lien = Widget.lien(window.location.origin, jeton);
-      etatWidget.etat = 'Voici ton lien. Il ne s’affiche qu’une fois : copie-le maintenant.';
+      etatWidget.versAndroid = widgetDansLApp() ? Widget.versAndroid(jeton) : null;
+      etatWidget.etat = etatWidget.versAndroid ? 'Il reste un geste : pose-le sur ton écran d’accueil.'
+        : 'Voici ton lien. Il ne s’affiche qu’une fois : copie-le maintenant.';
     } catch (e) {
       etatWidget.etat = 'Le lien n’a pas pu être créé. Réessaie avec du réseau.';
     }
@@ -23216,7 +23291,7 @@
   async function retirerLeLienDuWidget() {
     var moi = userId();
     if (!moi || etatWidget.occupe) return;
-    etatWidget.occupe = true; etatWidget.lien = null; etatWidget.etat = 'Retrait…';
+    etatWidget.occupe = true; etatWidget.lien = null; etatWidget.versAndroid = null; etatWidget.etat = 'Retrait…';
     repeindreLeWidget();
     try {
       await Donnees.retirerLeWidget(moi);
@@ -23240,18 +23315,26 @@
 
   function repeindreLeWidget() { if (feuilleProfil) feuilleProfil($('feuille-contenu')); }
 
+  // L'app Android (à partir de l'enveloppe 3) porte le widget : elle reçoit le lien elle-même, personne ne le copie.
+  function widgetDansLApp() { return ReposNatif.enveloppe(window.location.search, window.sessionStorage) >= Widget.ENVELOPPE; }
+
   function ouvrirLeWidget() {
-    etatWidget.lien = null; etatWidget.etat = '';
+    etatWidget.lien = null; etatWidget.versAndroid = null; etatWidget.etat = '';
     feuilleProfil = function (cible) {
+      var dansLApp = widgetDansLApp();
       Rendu.rendreFeuilleWidget(cible, {
-        aide: 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend. Le lien qui le relie à l’app est secret : '
-          + 'qui l’a peut lire cet aperçu, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
-        existe: etatWidget.existe, lien: etatWidget.lien, etat: etatWidget.etat,
-        libelleCreer: 'Créer mon lien', libelleChanger: 'Changer le lien', libelleRetirer: 'Retirer', libelleCopier: 'Copier le lien',
+        aide: dansLApp
+          ? 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend, sans ouvrir l’app. Il est relié à un seul téléphone à la fois.'
+          : 'Un widget sur l’écran d’accueil de ton téléphone montre la séance qui t’attend. Le lien qui le relie à l’app est secret : '
+            + 'qui l’a peut lire cet aperçu, rien d’autre. Tu peux le changer ou le retirer quand tu veux.',
+        existe: etatWidget.existe, lien: etatWidget.versAndroid ? null : etatWidget.lien, etat: etatWidget.etat,
+        versAndroid: etatWidget.versAndroid, libelleAndroid: 'Mettre sur l’écran d’accueil',
+        libelleCreer: dansLApp ? 'Relier le widget' : 'Créer mon lien', libelleChanger: dansLApp ? 'Relier à nouveau' : 'Changer le lien',
+        libelleRetirer: 'Retirer', libelleCopier: 'Copier le lien',
         surCreer: creerLeLienDuWidget, surChanger: creerLeLienDuWidget, surRetirer: retirerLeLienDuWidget, surCopier: copierLeLienDuWidget
       });
     };
-    ouvrirFeuilleProfil(function () { etatWidget.lien = null; });
+    ouvrirFeuilleProfil(function () { etatWidget.lien = null; etatWidget.versAndroid = null; });
     // L'état se relit à l'ouverture de la feuille (un autre appareil a pu créer ou retirer le lien).
     Donnees.etatDuWidget().then(function (e) {
       etatWidget.connu = true; etatWidget.existe = e.existe; etatWidget.maj = e.maj; repeindreLeWidget();

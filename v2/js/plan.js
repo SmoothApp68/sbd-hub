@@ -1292,7 +1292,7 @@
       // 256 — aux haltères la charge notée est la PAIRE (`THModele.chargeEstLaPaire`, MOTEUR §10.1) : la question le dit, le calcul ne change pas.
       // 16/11/2026 — un seul haltère (`haltere_seul`, le matériel effectif du catalogue du plan) : l'haltère tenu, un seul.
       question: racine.THModele.chargeEstLaPaire(cat) ? 'Ta charge habituelle, les deux haltères ensemble ?'
-        : (cat.equipement === Moteur().EQUIPEMENT_HALTERE_SEUL ? 'Ta charge habituelle, avec un haltère ?' : 'Ta charge habituelle ?'), pour: 'Pour ' + racine.THModele.repsTexte(r.n) + ' environ' + (r.saisieEnLigne ? '. Tape-la dans la case KG.' : ''), passer: 'Je ne sais pas' }); }
+        : (cat.equipement === Moteur().EQUIPEMENT_HALTERE_SEUL ? 'Ta charge habituelle, avec un haltère ?' : cat.charge === 'assistance' ? 'Ton aide habituelle ?' : 'Ta charge habituelle ?'), pour: 'Pour ' + racine.THModele.repsTexte(r.n) + ' environ' + (r.saisieEnLigne ? '. Tape-la dans la case KG.' : ''), passer: 'Je ne sais pas' }); }
     return r;
   }
 
@@ -3907,9 +3907,10 @@
     if (parle) return;
     if (silence || premiere || !zone || !mesureOk || !faites.length || !aUnPari(x) || x.veilleLegere) return;
     // 23/12/2026 — AU POIDS DU CORPS, la dernière fois est un repère, pas une cible : seule la PREMIÈRE série sous le bas des bornes appelle une réaction. En petit max,
-    // la phrase de l'exercice et sa carte ont déjà dit quoi faire.
+    // la phrase de l'exercice et sa carte ont déjà dit quoi faire. Tant que CHAQUE série est restée à 0 rep, rien n'est encore passé : l'aide reste proposée sous la dernière.
     var auCorps = M.corpsDe(k);
-    if (auCorps !== null && (auCorps.petitMax || faites.length > 1 || !(nombre(series[faites[0].iSerie].reps) < auCorps.bas))) return;
+    var toutAZero = faites.every(function (l) { return nombre(series[l.iSerie].reps) === 0; });
+    if (auCorps !== null && (auCorps.petitMax || (faites.length > 1 && !toutAZero) || !(nombre(series[faites[0].iSerie].reps) < auCorps.bas))) return;
     var cx = contexteDuRate(plan, x, exo, e, seance, gs);
     var chauffeValidee = (x.lignes || []).some(function (l) { return l.type === 'echauffement' && l.validee; });
     var superset = exo.groupe_superset !== null && exo.groupe_superset !== undefined;

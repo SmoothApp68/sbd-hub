@@ -13618,6 +13618,9 @@
         (nombre(tenue.palier) < charge || memeCharge(nombre(tenue.palier), charge))) {
       return { charge: nombre(tenue.palier), visee: visee, origine: 'tenue', depuis: lue(tenue), reserve: rVisee };
     }
+    // 23/12/2026 (simulation, graine 1051) — RIEN D'ASSEZ LÉGER (`auPlusLeger`) : à la plus petite charge du matériel, le bas de la zone reste hors d'atteinte, même sans réserve
+    // (9 reps à la barre vide à qui en tenait 2). Pas de report : la consigne ordinaire garde la charge et monte rep par rep vers la zone, comme à la reprise.
+    if (p.sansMontee !== true && charge !== null && charge > estimee && unRMEpley(charge, z.bas) > maxSource + 1e-6) return null;
     return { charge: charge, visee: visee, origine: 'estimee', depuis: lue(L), reserve: rVisee };
   }
 

@@ -192,6 +192,24 @@ describe('le retour : une rep, quatre semaines plus tard', () => {
   });
 });
 
+describe('pendant la séance : l’aide reste proposée tant que rien n’est passé', () => {
+  const faites = (reps) => reps.reduce((s, r, i) => S.valider(S.modifierSerie(s, 0, i, { reps: r }), 0, i, new Date(FIN)), seanceDe('tractions'));
+  const rate = (reps) => plan(entrees(faites(reps), [[10, 10, 9], [10, 10, 9]])).exercices[0].rate;
+  test('⚠️ essai en ligne du 23/12 : 0 puis 0, l’élastique reste sous la dernière série', () => {
+    expect(rate([0])).toMatchObject({ iSerie: 0, boutons: [{ cle: 'elastique' }] });
+    expect(rate([0, 0])).toMatchObject({ iSerie: 1, phrase: '0 au lieu de 10.', boutons: [{ cle: 'elastique' }] });
+  });
+  test('une machine d’aide : la question du départ parle d’une aide, pas d’une charge', () => {
+    const de = (slug) => T.planDeSeance(entrees(seanceDe(slug), null, { extra: { consignes: { [slug]: { consigne: { etat: 'silence', raison: 'premiere_fois' }, compteur: { compteur: 0, meilleur: { palier: 0, niveau: 0 }, blocages: [] } } } } })).exercices[0].calage;
+    expect(de('traction_assistee').question).toBe('Ton aide habituelle ?');
+    expect(de('chest_press_machine').question).toBe('Ta charge habituelle ?');
+  });
+  test('DISCRIMINANT — une rep est passée : seule la première série parle', () => {
+    expect(rate([10, 0])).toBeFalsy();
+    expect(rate([0, 5])).toBeFalsy();
+  });
+});
+
 describe('au-dessus de 0 : la version plus facile ne se propose jamais à qui est en haut', () => {
   // Quatre séances au même niveau, et le compteur au pas : la carte « Poids du corps × N depuis 4 séances ».
   const stagne = (r) => {

@@ -100,6 +100,11 @@ describe('lignesDesSupersets — les phrases du bloc de l\'aperçu', () => {
     expect(v.lignes[1].boutons.map((b) => b.cle)).toEqual(['raison:pas_envie', 'raison:trop_loin']);
     expect(v.lignes[2].boutons[0].cle).toBe('remettre:' + CURL + ':' + EXT);
   });
+  test('une paire que la personne fait déjà est dans sa séance : on ne dit pas « aucune paire » à côté d’elle', () => {
+    const cartes = [{ nom: 'Haut', exercices: [{ exercise_slug: CURL, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } }, { exercise_slug: EXT, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } }] }];
+    const v = G.lignesDesSupersets({ choix: 'oui', journal: [], cartes, separees: [], derniere: null, nommer });
+    expect(v.lignes[0].texte).toBe('Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.');
+  });
   test('rien à dire sans « Oui » (les paires du manque de temps sont dans « Ce que j’ai changé »)', () => {
     expect(G.lignesDesSupersets({ choix: 'non', journal: s.journal, cartes: s.routines, separees: [[CURL, EXT]], derniere: null, nommer })).toBeNull();
     expect(G.lignesDesSupersets({ choix: null, journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer })).toBeNull();

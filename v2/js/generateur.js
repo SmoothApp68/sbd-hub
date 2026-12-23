@@ -2286,7 +2286,10 @@
     });
     if (x.choix === 'oui' && paires === 0) {
       var apres = liste(x.separees).length > 0 || !!x.derniere;
-      lignes.unshift({ texte: (apres ? 'Il ne reste aucune paire dans tes séances.' : 'Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.') +
+      // Une paire que la personne fait déjà (266) se voit dans la carte de sa séance : on ne dit pas « aucune paire » à côté d'elle.
+      var habituelle = liste(x.cartes).some(function (r) { return liste(r && r.exercices).some(function (l) { return !!l.superset_habituel; }); });
+      lignes.unshift({ texte: (habituelle ? 'Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.'
+        : apres ? 'Il ne reste aucune paire dans tes séances.' : 'Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.') +
         (liste(x.separees).some(function (p) { return p[2] === 'trop_loin'; }) ? ' Celles qui demandent les mêmes types de matériel que ta réponse « trop loin » sont écartées.' : ''), retire: false, boutons: [] });
     }
     if (x.derniere) {

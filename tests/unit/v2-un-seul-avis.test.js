@@ -82,10 +82,10 @@ describe('I322 — un seul avis', () => {
     }
   });
 
-  test('⚠️ DISCRIMINANT — le cas vu en ligne : 32,5 kg × 6 en 9 à 12, effort non noté : « On finit à 30 kg » (avant : « On passe à 25 kg »), la fois d’après garde 32,5', () => {
+  test('⚠️ DISCRIMINANT — le cas vu en ligne : 32,5 kg × 6 en 9 à 12, effort non noté : « On passe à 30 kg » (au départ : 25), et la fois d’après fait 30. La charge était tenue : la tolérance du gros cran ne joue plus', () => {
     const { x } = seanceDuJour('barre', 32.5, 12, 6, 2);
-    expect([x.rate.charge.kg, x.rate.pourFinir]).toEqual([30, true]);
-    expect(foisDApres('barre', 32.5, 12, 6, 2)).toBe(32.5);
+    expect([x.rate.charge.kg, x.rate.pourFinir]).toEqual([30, false]);
+    expect(foisDApres('barre', 32.5, 12, 6, 2)).toBe(30);
   });
 
   test('une rep de moins ne fait pas plonger la charge : 82,5 kg × 9 puis × 8 (avant : 80 puis 70)', () => {

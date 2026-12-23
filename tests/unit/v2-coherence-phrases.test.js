@@ -557,7 +557,7 @@ describe('PR 7 — les derniers écarts de la liste d’attente, tranchés', () 
       fondement: { date: '2026-03-13T17:15:00+00:00', reps: [16, 16, 16], test, cible: 23 } };
     const ref = '2026-03-13T18:00:00+00:00';
     const v = esp(M.constatDe(avant, apres, 'normal', null, ref).verdict);
-    expect(v).toBe('59 kg : 15 reps le 6 mars, 16 aujourd\'hui.');
+    expect(v).toBe('59 kg : 15, 15, 15 le 6 mars, puis 16, 16, 16 aujourd\'hui.');
     // Le test DU JOUR, lui, se raconte toujours.
     const duJour = JSON.parse(JSON.stringify(apres));
     duJour.fondement.test.date = duJour.fondement.date;

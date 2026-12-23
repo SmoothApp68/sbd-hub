@@ -6523,7 +6523,7 @@
     switch (c.etat) {
       case 'silence':
         if (c.raison === 'premiere_fois' && f.rouvert) {
-          return chargeFois(f.rouvert.charge, f.rouvert.reps, cT) + ' la dernière fois' + DEUX_POINTS + (f.rouvert.verdict === 'trop_legere' ? 'trop léger. Je cherche ta charge.' : f.rouvert.verdict === 'trop_lourde' ? 'trop lourd. Je cherche ta charge.' : 'je ne sais pas encore si c’est ta charge.');
+          return chargeFois(f.rouvert.charge, f.rouvert.reps, cite(FAIT, { quoi: 'rouvert' })) + ' la dernière fois' + DEUX_POINTS + (f.rouvert.verdict === 'trop_legere' ? 'trop léger. Je cherche ta charge.' : f.rouvert.verdict === 'trop_lourde' ? 'trop lourd. Je cherche ta charge.' : 'je ne sais pas encore si c’est ta charge.');
         }
         if (c.raison === 'premiere_fois') {
           return 'Première fois ici' + DEUX_POINTS + 'ce que tu notes aujourd\'hui servira de départ.';
@@ -12732,6 +12732,8 @@
                question: 'Ta charge habituelle ?', pour: 'Pour ' + n + ' reps environ', passer: 'Je ne sais pas',
                pourquoi: null };
     }
+    // 23/12/2026 (M51) — la recherche du jour est finie : un fait, plus aucune consigne (la question d'effort, si elle est due, garde ses mots).
+    var fin = c.fini && c.fini.charge !== null && c.fini.reps !== null ? c.fini : null;
     // 26/11/2026 — « approches » ne se dit que s'il en reste une à faire (`approcheRestante`) ; sinon la phrase est celle de la charge déclarée.
     var consigne = c.mode === 'approches' && c.approcheRestante
       ? 'Deux séries de chauffe de ' + CALAGE_REPS_APPROCHE + ', en montant ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.'
@@ -12764,7 +12766,7 @@
       else if (s.pourquoi === 'sans_reponse') pourquoi = 'Sans ta réponse, je garde cette charge.';
     }
     // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
-    return { titre: 'On trouve ta charge', consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
+    return { titre: fin ? (fin.trouvee ? 'Ta charge de départ : ' : 'Ta dernière série : ') + enKg(fin.charge) + ' × ' + fin.reps + '.' : 'On trouve ta charge', consigne: fin ? null : consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
       explication: 'Je règle la charge de la série suivante sur tes reps, et sur ta réponse quand tu me la donnes. Plus tu en fais au-dessus de la visée, plus je monte.',
       zero: '0 = tu n’aurais pas pu en faire une de plus, même en forçant.' };
   }

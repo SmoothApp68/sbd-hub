@@ -26,5 +26,12 @@ Suite de la relecture complète du 23/12/2026 (défauts MOD, MOT, PLA, APP) et d
 | PLA1-3 | Une grosse série ratée (0 rep) laissait les reculs à la charge prévue. | Elle se lit « 1 rep sans marge » pour les reculs, et la phrase le dit. | `grosseSerieLue` |
 | PLA1-4 | En bloc Hypertrophie, la question d'effort se posait sous le dernier recul. | La structure du bloc est posée une fois, avant toute lecture : la question suit la grosse série. | `seanceLueParLePlan` |
 | PLA1-8 | Le pari se relisait après la validation : 100 × 5 à l'écran, 100 × 3 enregistré, donc « tenu ». | Le pari est celui de la ligne affichée avant le geste, et il fige sa série aussitôt. | `validerSerie`, `enregistrerPari`, `figeesDe` |
+| PLA2-2 | Le même exercice deux fois : le second bloc (4 × 12) recevait les charges du premier (3 × 5). | La Nᵉ occurrence d'aujourd'hui regarde la Nᵉ de la séance d'avant ; rien si elle n'y était pas. | `Seance.precedentDeLOccurrence` |
+| APP2-4 | Répondre à une carte attendait le serveur, et pouvait agir sur un autre exercice si l'ordre avait changé. | La réponse est écrite sur l'appareil, l'envoi part en fond ; l'exercice se retrouve par son occurrence. Les accords de l'IA attendent toujours le serveur. | `poserProfil`, `finDeLEnvoiDuProfil`, `rangDeLOccurrence` |
+| M51 | Toutes les séries faites : « On trouve ta charge », et un repos après la toute dernière série. | « Ta charge de départ : 15 kg × 9. » si elle est trouvée, « Ta dernière série : … » sinon ; plus de repos quand il ne reste rien à faire, sauf une question d'effort due. | `calageDuPlan`, `libellesCalage`, `reposUtile` |
+| I73 | Alerte interne « 2 crans » sur une descente voulue (20 kg × 8 pour 13 à 20 visées). | « Plusieurs crans » se surveille à la montée seulement ; la règle ne change pas. | `verifierCalage` |
+| I26 | « 12 kg × 11 la dernière fois » était cité sous une source qui n'existe pas. | La phrase cite la charge d'où la recherche repart. | `sourcesDeLExercice` |
 
-Test : `tests/unit/v2-defauts-moyens-coach.test.js`.
+Déjà corrigés avant ce lot : MOT2-5 (`poidsDeFatigue`) et M53 (une seule liste de réponses, `reponsesDEffort`).
+
+Tests : `tests/unit/v2-defauts-moyens-coach.test.js`, `v2-calage-premiere-seance`, `v2-bloc-hypertrophie`.

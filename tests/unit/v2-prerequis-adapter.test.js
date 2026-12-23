@@ -391,7 +391,7 @@ describe('5 — répondre à la carte du lest ne recalcule que l’exercice qui 
       // 111 — la ligne dégressive de la routine, figée avec la consigne : aucune ici.
       aUneLigneDegressive: () => false,
       freresPourLeMoteur: () => [],
-      Moteur: { consigneDExercice: (g, e, d, opt) => {
+      Moteur: { contexteMuet: M.contexteMuet, consigneDExercice: (g, e, d, opt) => {
         calculs.push(g.slug);
         const etat = g.slug === 'tractions' ? (opt.lestReponse === null ? 'carte_lest' : 'etirement_reps') : 'palier';
         return { consigne: { etat, calcul: calculs.length } };

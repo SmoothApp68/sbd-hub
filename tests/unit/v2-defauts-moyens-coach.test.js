@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 global.self = global;
 ['modele', 'palier', 'profil', 'periode', 'moteur', 'reserve'].forEach((n) => require('../../v2/js/' + n + '.js'));
 const M = global.THMoteur, R = global.THReserve;
-const sp = (t) => String(t).replace(/[  ]/g, ' ').replace(/'/g, '’');
+const sp = (t) => String(t).replace(/\s/g, ' ').replace(/'/g, '’');
 
 const groupes = (seances) => seances.map(([d, ss], i) => ({
   seance: { debut: d + 'T10:00:00+00:00', id: 's' + i, gestes: [] },
@@ -148,5 +148,20 @@ describe('PLA2-2 — le même exercice deux fois : chacun regarde le sien', () =
     expect(lire(avant.slice(0, 3), deux, 2)).toBeNull();
     expect(lire(avant.map((s) => Object.assign({}, s, { occurrence: null })), deux, 2)).toBeNull();
     expect(lire(avant.map((s) => Object.assign({}, s, { occurrence: null })), deux, 0)).toHaveLength(7);
+  });
+});
+
+describe('I26 — la recherche qui repart de la dernière charge cite sa source', () => {
+  const T = require('../../v2/js/plan.js'), S = require('../../v2/js/seance.js');
+  test('« 12 kg × 11 la dernière fois » : la charge et les reps sont celles du fondement', () => {
+    let k = 0;
+    const se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 'r' + (++k) }), 'curl', () => 'r' + (++k), { series: 3, reps_visees: 7 });
+    const rouvert = { verdict: 'inconnue', charge: 12, reps: 11, reserve: null, fine: null, tenue: null, echec: null, zone: 'mix', vise: 7 };
+    const cs = { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert } };
+    const e = { seance: { id: 'S', debut: '2026-12-23T10:00:00Z', edition: false, exercices: se.exercices }, paris: [], reglage: 'normal', objectif: 'muscle',
+      consignes: { curl: { consigne: cs, libelles: M.libellesConsigne(cs, '2026-12-23T10:00:00Z'), pas: 2 } }, catalogue: { curl: { equipement: 'haltere', mesure: 'charge_reps', pas: 2, nom: 'Curl' } } };
+    const p = T.planDeSeance(e);
+    expect(sp(p.exercices[0].phrases.filter((q) => q.ou === 'entete.gris')[0].texte)).toMatch(/^12 kg × 11 la dernière fois/);
+    expect(T.verifierPhrases(p)).toEqual([]);
   });
 });

@@ -7433,17 +7433,24 @@
     return { cible: Plan.reposApres(x, iSerie, rep, sans), conseille: Plan.reposEstConseille(x, iSerie, rep, sans) };
   }
 
+  // 23/12/2026 (M51) — LE REPOS SÉPARE DEUX SÉRIES : après la toute dernière de la séance, il n'y a rien à attendre. Une question d'effort encore due le garde (elle
+  // vit dans sa barre), et le laisse partir avec sa réponse.
+  function reposUtile(question) {
+    return !!question || ((seance && seance.exercices) || []).some(function (e) { return ((e && e.series) || []).some(function (s) { return !Seance.partEnBase(s); }); });
+  }
+
   function demarrerChrono(cible, iExo, slug, iSerie, conseille) {
     var c = Seance.cibleArmable(cible);
     // C'est `rendreChrono` qui décide si le minuteur tourne — ici on repart
     // juste de zéro. Deux endroits qui lancent des `setInterval` finissent
     // toujours par en laisser un derrière.
     arreterMinuteur();
-    chrono = c === null ? null
+    // MOTEUR §17.2 bis (78) — la question de réserve de CE repos, décidée à l'armement : le plan la porte sur
+    // cette série, et son effort n'est pas déjà noté. Elle part avec le repos (la fin, ou la série suivante).
+    var q = questionDuRepos(iExo, iSerie);
+    chrono = c === null || !reposUtile(q) ? null
       : { depuis: Date.now(), cible: c, sonne: false, exo: { i: iExo, slug: slug }, conseille: !!conseille,
-          // MOTEUR §17.2 bis (78) — la question de réserve de CE repos, décidée à l'armement : le plan la porte sur
-          // cette série, et son effort n'est pas déjà noté. Elle part avec le repos (la fin, ou la série suivante).
-          question: questionDuRepos(iExo, iSerie) };
+          question: q };
     // Le contexte audio doit NAÎTRE dans le geste utilisateur : une politique
     // d'autoplay refuse un contexte créé une minute plus tard, dans un
     // `setInterval`. On le réveille donc à la validation, pas à l'échéance —
@@ -7482,8 +7489,10 @@
     var r = Seance.reposAReprendre(seance, function (iExo, iSerie) { return reposDuPlan(iExo, iSerie).cible; }, Date.now());
     if (!r || reposDejaPasse(r.depuis)) return;
     var exo = seance.exercices[r.iExo];
+    var q = questionDuRepos(r.iExo, r.iSerie);
+    if (!reposUtile(q)) return;
     chrono = { depuis: r.depuis, cible: r.cible, sonne: false, exo: { i: r.iExo, slug: exo.exercise_slug }, conseille: reposDuPlan(r.iExo, r.iSerie).conseille,
-               question: questionDuRepos(r.iExo, r.iSerie) };
+               question: q };
   }
 
   // MOTEUR §17.2 bis (78) — « Il t'en restait combien ? ». L'écran ne décide rien : le plan dit sur quelle série
@@ -7572,7 +7581,7 @@
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
       // 259 — « Sans réponse » : plus de question pour cette série (session), rien d'écrit.
-      surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; rendreChrono(); }
+      surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; if (!reposUtile(null)) chrono = null; rendreChrono(); }
     };
   }
 
@@ -15059,6 +15068,7 @@
     seance = Seance.definirEffort(seance, iExo, iSerie, effort);
     if (avant) avant();
     await apresGeste();
+    if (chrono && !reposUtile(null)) chrono = null;
     rendreChrono();
   }
 

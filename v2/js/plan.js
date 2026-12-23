@@ -1189,7 +1189,13 @@
     if (lu.surLaTapee) r.suivante = null;
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
     // 23/12/2026 — la QUESTION d'effort reste posée après la DERNIÈRE ligne (sans proposition de série en plus) : c'est la réponse à cette série qui dit si la charge est la bonne, et la séance suivante la lit.
-    if (porteuse === null) { r.suivante = null; if (r.recherche !== 'large') r.question = false; }
+    if (porteuse === null) {
+      // 23/12/2026 (M51) — toutes les séries sont faites : l'écran donne le résultat. « Ta charge de départ » seulement quand la recherche s'arrête sur la dernière charge, dans la fourchette.
+      var der = faites.filter(function (f) { return !f.chauffe; }).pop(), sd = der ? series[der.j] : null, s0 = r.suivante;
+      if (sd) r.fini = { charge: nombre(sd.charge_kg), reps: nombre(sd.reps),
+        trouvee: !!(s0 && s0.bande && s0.crans === 0 && memeChargeOuVides(s0.charge, sd.charge_kg) && sd.reps >= s0.bande.bas) };
+      r.suivante = null; if (r.recherche !== 'large') r.question = false;
+    }
     r.libelles = M.libellesCalage(r);
     // 15/12/2026 — la FIN du calage (toutes les lignes validées) : les premières séries proposées en chauffe (`Moteur.chauffesDuCalage`, convention [K]). Les indices sont ceux de
     // `exo.series` ; la clé n'existe que s'il y a quelque chose à proposer. Le plan ne reclasse rien : l'écran applique `Seance.changerType` sur la réponse de la personne.
@@ -6977,6 +6983,7 @@
                       niveau: k.niveau === undefined ? undefined : k.niveau };
     }
     if (f.test) fait.test = { charge: f.test.charge, reps: [f.test.reps], date: f.test.date || null, niveau: f.test.niveau };
+    if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps] };   // la dernière charge connue, d'où la recherche repart
     if (f.zoneFigee) fait.zone_figee = { date: f.zoneFigee.date || null };
     // MOTEUR §9.54 — les séances que le coach n'a pas lues : un fait daté chacune (`non_lue.<rang>`), jamais une date écrite autrement que citée (I26).
     (x.nonLues || []).forEach(function (q, i) { fait['non_lue.' + i] = { date: q.jour }; });
@@ -7598,15 +7605,17 @@
       // 18/12/2026 — la RECHERCHE du débutant (`k.recherche === 'large'`) n'est bornée ni par le plafond de +10 % ni par « un cran à la fois » (ils règlent la PROGRESSION d'une séance à l'autre) :
       // son saut s'arrête dès +25 % de la série d'avant (`Moteur.CALAGE_SAUT_RECHERCHE`) ; plusieurs crans seulement sur une réserve « 3 ou plus » ou une approche.
       var large = k.recherche === 'large';
+      // 23/12/2026 — « plusieurs crans » se surveille à la MONTÉE : très en dessous de la fourchette (4 reps ou plus), le calage descend de deux crans, et c'est la règle (`lectureDesRepsDuCalage`).
+      var monteDePlusieurs = !!s && s.crans > 1 && !(nombre(s.depuis) !== null && s.charge < s.depuis - 1e-9);
       if (large) {
         if (Math.abs(nombre(k.saut) - Moteur().CALAGE_SAUT_RECHERCHE) > 1e-9) erreurs.push('I73' + nom + 'un saut de recherche de ' + Math.round(nombre(k.saut) * 100) + ' %, la règle dit ' + Math.round(Moteur().CALAGE_SAUT_RECHERCHE * 100) + ' %');
-        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
+        if (monteDePlusieurs && s.bornee !== true && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
         if (s && s.bornee !== true && s.crans > 1 && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= s.depuis * (1 + k.saut) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint +' + Math.round(k.saut * 100) + ' %');
       }
       if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
         erreurs.push('I73' + nom + 'un plafond de ' + Math.round(k.plafond * 100) + ' %, la prudence de montée dit ' + Math.round(pru.plafond * 100) + ' %');
       }
-      if (!large && pru && pru.unCran && s && s.crans > 1 && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans, un seul à la fois');
+      if (!large && pru && pru.unCran && monteDePlusieurs && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans, un seul à la fois');
       if (s) {
         if (s.role !== 'approche' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
         if (s.depuis !== undefined && s.depuis !== null) {

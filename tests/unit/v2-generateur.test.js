@@ -95,15 +95,15 @@ describe('60-6 — neVeuxPas : les gestes du fichier de cas', () => {
 describe('60-4 — carteCycles : les 30 cas du fichier', () => {
   CAS.carte_cycles.forEach((c, i) => {
     test('cas ' + (i + 1) + ' — ' + c.objectif + ', ' + c.jours_depuis_creation + ' j, ' + c.seances_du_dossier + ' séances', () => {
-      expect(G.carteCycles({ objectif: c.objectif, joursDepuisCreation: c.jours_depuis_creation,
+      expect(!!G.carteCycles({ objectif: c.objectif, joursDepuisCreation: c.jours_depuis_creation,
         seancesDuDossier: c.seances_du_dossier, estProgramme: c.est_programme, carnet: c.carnet, dejaVue: c.deja_vue }))
         .toBe(c.attendu);
     });
   });
 
   test('sans entrée, la carte ne s’affiche pas', () => {
-    expect(G.carteCycles()).toBe(false);
-    expect(G.carteCycles({})).toBe(false);
+    expect(G.carteCycles()).toBeNull();
+    expect(G.carteCycles({})).toBeNull();
   });
 });
 

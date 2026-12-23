@@ -23017,27 +23017,41 @@
   // Le dossier est le NOM RÉEL écrit à la création (`programme_construit_dossier`) ; « déjà un programme » compte aussi
   // un bloc arrêté ou terminé : la personne a déjà fait ce choix pour ce dossier, la carte ne revient pas.
   //
-  // Elle rend `{ dossier, seances }` : les séances FAITES depuis les routines du dossier — le fait même qui porte son
+  // Elle rend `{ dossier, seances, barres }` (`barres` : celles que l'historique fait connaître, delta du 24/12/2026) : les séances FAITES depuis les routines du dossier — le fait même qui porte son
   // seuil de 6, et le seul chiffre qu'elle DIT (« Tu as fait N séances de ton programme. », R5, 60-5). Le calendrier
   // des 21 jours n'est jamais dit (MOTEUR §9.22) : il ne sert qu'à décider.
   function carteCyclesDuProfil() {
     var p = profil || {};
     var dossier = Profil.dossierDuProgrammeValide(p.programme_construit_dossier);
     if (!dossier || !p.programme_construit_le) return null;
-    var ids = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
-      .map(function (r) { return r.id; });
+    var duDossier = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; });
+    var ids = duDossier.map(function (r) { return r.id; });
     if (!ids.length) return null;                                      // le dossier a disparu : rien à passer en cycles
+    var ce = new Date();
+    // 24/12/2026 — les barres que le bloc changera : celles que la feuille coche d'office (hors priorités, qui peuvent ne pas être des barres).
+    var barres = Moteur.exercicesQueLeBlocChange(
+      Moteur.exercicesCandidatsDuBloc(exercicesDuDossier(dossier), catalogueIndexe(), [], []).coches,
+      duDossier, Moteur.zoneDuPremierBloc(Profil.objectifDe(p)));
     var seances = faits.seancesDesRoutines(corpus(), ids, p.programme_construit_le);
-    var affichee = Generateur.carteCycles({
+    var carte = Generateur.carteCycles({
       objectif: Profil.objectifDe(p),
-      joursDepuisCreation: Profil.joursDepuis(p.programme_construit_le, new Date()),
+      joursDepuisCreation: Profil.joursDepuis(p.programme_construit_le, ce),
       seancesDuDossier: seances,
+      barres: faits.seancesRecentesDe(corpus(), barres, Generateur.CARTE_FENETRE_JOURS, ce),
+      lourdInterdit: Moteur.versLourdInterdit({ menager: Profil.rythmeDe(p) === 'prudent',
+        protegee: Moteur.populationProtegee({ plus65: Profil.plus65DuProfil(p, ce) === true, debutant: Profil.estDebutant(p), objectif: Profil.objectifDe(p) }) }) !== null,
+      enRetour: Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), ce) !== null,
+      dejaRefusee: !!p.carte_cycles_le,
+      blocAilleurs: (local.blocs || []).some(function (b) {
+        return !!b && b.dossier !== dossier && b === Moteur.blocEnCours(local.blocs, b.dossier) &&
+          (b.exercices || []).some(function (s) { return barres.indexOf(s) >= 0; });
+      }),
       estProgramme: (local.blocs || []).some(function (b) { return b && b.dossier === dossier; }),
       carnet: Moteur.coachSeTait(p.intention),
       debutant: Profil.estDebutant(p),         // Q13 : pas de cycles tant que le niveau est débutant
       dejaVue: Profil.carteCyclesDejaVue(p)   // 137 : le refus vaut pour CE programme (MOTEUR §9.22)
     });
-    return affichee ? { dossier: dossier, seances: seances } : null;
+    return carte ? { dossier: dossier, seances: seances, barres: carte.barres } : null;
   }
 
   function rendreCarteCycles() {
@@ -23045,11 +23059,14 @@
     if (!noeud) return;
     var carte = seance ? null : carteCyclesDuProfil();
     if (!carte) { Rendu.rendreBandeauReprise(noeud, null); return; }
-    var dossier = carte.dossier;
+    var dossier = carte.dossier, noms = nomsDuCatalogue();
     Rendu.rendreBandeauReprise(noeud, {
-      quoi: 'Tu as fait ' + carte.seances + ' séances de ton programme.',
-      sujet: 'Un bloc de ' + Moteur.SEMAINES_BLOC_DEFAUT + ' semaines en Lourd sur tes barres, la dernière plus légère : ' +
-        'c\u2019est là que la force se gagne. On passe en cycles ?',
+      // Le fait qui ouvre la carte : le programme suivi, ou les deux barres les plus faites des six dernières semaines.
+      quoi: carte.barres.length
+        ? 'Depuis ' + Modele.enLettres(Generateur.CARTE_FENETRE_JOURS / 7) + ' semaines : ' + carte.barres.slice(0, 2).map(function (b) { return (noms[b.slug] || b.slug) + ', ' + b.seances + ' séances'; }).join(' ; ') + '.'
+        : 'Tu as fait ' + carte.seances + ' séances de ton programme.',
+      sujet: 'Un bloc de ' + Moteur.SEMAINES_BLOC_DEFAUT + ' semaines en Lourd sur tes barres, la dernière plus légère. ' +
+        'Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ?',
       libelleQuitter: 'Pas maintenant',
       surQuitter: reporterLaCarteCycles,
       libelleReprendre: 'Passer en cycles',

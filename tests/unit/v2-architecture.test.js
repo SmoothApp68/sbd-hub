@@ -994,7 +994,7 @@ const NOTIONS = [
       'générateur et la reco. Le Profil, le questionnaire et le plafond d’un objectif lisent la durée nue.' },
   { notion: 'la longue coupure dont on revient (dernière séance d’avant, première séance du retour)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'coupureDuRetour', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    parAilleurs: { 'app.js': ['repriseDuJour', 'carteCyclesDuProfil'] },
     raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
       'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
   { notion: 'l’arrêt auquel répond le « Oui » à « On repart en douceur ? » (dernière séance d’avant, première séance d’après)', pr: 'correctif 23/12/2026',
@@ -1558,9 +1558,21 @@ const NOTIONS = [
   // ── 60-2b — LES LECTEURS DE L'OBJECTIF ────────────────────────────────────
   { notion: 'la zone proposée pour le premier bloc d’un programme (elle suit l’objectif, MOTEUR §9.22)', pr: '60-U4',
     module: 'moteur.js', fonction: 'zoneDuPremierBloc', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['ouvrirProgramme'] },
+    parAilleurs: { 'app.js': ['ouvrirProgramme', 'carteCyclesDuProfil'] },
     raison: 'MOTEUR §9.22 (60-2b) : Force et Les deux proposent Lourd, le reste Mix. `ouvrirProgramme` écrivait ' +
       'Mix d’office ; la règle vit dans le moteur, l’écran ne la recopie pas.' },
+  { notion: 'les exercices que le bloc changera vraiment (une zone écrite dans la routine les en sort)', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'exercicesQueLeBlocChange', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    raison: 'delta 2026-12-24-cycle-des-la-creation : la carte ne promet un bloc que sur les barres où il agit.' },
+  { notion: 'les séances récentes d’un exercice et leur étendue (l’historique qui ouvre la carte « Passer en cycles »)', pr: 'correctif 24/12/2026',
+    module: 'faits.js', fonction: 'seancesRecentesDe', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    raison: 'un fait ; les seuils sont au générateur (`Generateur.carteCycles`).' },
+  { notion: 'à qui le coach ne propose jamais de passer en Lourd', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'versLourdInterdit', lecteurs: ['plan.js', 'app.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    raison: 'I291 : la carte propose un bloc Lourd, elle lit la même interdiction que les cartes du schéma.' },
   { notion: 'l’objectif gelé de la séance (lu une fois, avec la phase ; entre dans le fondement des paris, I40)', pr: '60-U5',
     module: 'profil.js', fonction: 'objectifGele', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['objectifDeLaSeance'] },
@@ -1652,8 +1664,8 @@ const NOTIONS = [
     raison: 'UN-SEUL-FIL (60-4) : l’appartenance d’une séance à un dossier se lit sur `routine_id`, dans le module des faits ; ' +
       'un écran qui compterait à part pourrait compter une séance importée ou une séance d’avant la création.' },
   { notion: 'les jours calendaires écoulés depuis la création du programme construit', pr: '60-U15',
-    module: 'profil.js', fonction: 'joursDepuis', lecteurs: ['app.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    module: 'profil.js', fonction: 'joursDepuis', lecteurs: ['app.js', 'generateur.js', 'faits.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'], 'faits.js': ['seancesRecentesDe'] },
     raison: 'MOTEUR §9.22 (60-4) : 21 jours CALENDAIRES (le changement d’heure ne les change pas), la même arithmétique que ' +
       'le rappel de phase (`jourCalendaire`) — pas une soustraction de millisecondes à l’écran. 66A : « pas encore ' +
       'dépassé » (§5 ter.3, un record d’au moins 12 mois) se compte de même.' },
@@ -3311,7 +3323,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(66);   // 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(67);   // 24/12/2026 le cycle dès la création : + seancesRecentesDe ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

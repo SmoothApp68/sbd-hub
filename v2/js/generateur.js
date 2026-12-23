@@ -1370,13 +1370,32 @@
   // un programme. `e` : { objectif, joursDepuisCreation, seancesDuDossier, estProgramme, carnet, dejaVue, debutant }.
   // Un débutant ne la reçoit pas (17/12/2026, Q13 B) : son programme 3 × 5 sans zone n'a pas de blocs à enchaîner ; la
   // carte arrive quand le niveau le quitte (`Profil.estDebutant` faux), les 21 jours et 6 séances étant alors acquis.
+  // 24/12/2026 (delta « le cycle dès la création ») — les 21 jours servaient à connaître la personne : qui a déjà l'historique de ses barres la reçoit
+  // après la PREMIÈRE séance de son programme. `barres` : `[{ slug, seances, jours }]`, les barres que le bloc change, avec leurs séances des
+  // `CARTE_FENETRE_JOURS` derniers jours et l'étendue entre la première et la dernière. Tous ces seuils sont des conventions, aucune étude ne les donne.
+  // Elle se tait aussi quand le coach ne propose jamais du Lourd (`lourdInterdit` : `Moteur.versLourdInterdit`), pendant un retour de coupure
+  // (`enRetour`). Un refus, même d'un programme d'avant (`dejaRefusee`), ferme cette voie rapide : il ne reste que les 21 jours d'un programme refait.
+  // Et quand un bloc d'un autre dossier tient déjà une de ces barres (`blocAilleurs`), rien : deux blocs, deux décharges.
   var CARTE_JOURS = 21, CARTE_SEANCES = 6;
+  var CARTE_FENETRE_JOURS = 42, CARTE_BARRES = 2, CARTE_SEANCES_PAR_BARRE = 4;
 
+  // Les barres que l'historique fait déjà connaître, la plus faite d'abord ; vide sous `CARTE_BARRES` barres.
+  function barresConnues(barres) {
+    var l = (Array.isArray(barres) ? barres : []).filter(function (b) {
+      return !!b && Number(b.seances) >= CARTE_SEANCES_PAR_BARRE && Number(b.jours) >= CARTE_JOURS;
+    });
+    return l.length >= CARTE_BARRES ? l.slice().sort(function (a, b) { return b.seances - a.seances; }) : [];
+  }
+  function programmeAssezSuivi(x) { return Number(x.joursDepuisCreation) >= CARTE_JOURS && Number(x.seancesDuDossier) >= CARTE_SEANCES; }
+
+  // Rend `null` (pas de carte), ou `{ barres }` : les barres connues qui l'ouvrent, vide quand c'est le programme suivi qui l'ouvre.
   function carteCycles(e) {
     var x = e || {};
-    return specialite(x.objectif).programme.cycles &&
-      Number(x.joursDepuisCreation) >= CARTE_JOURS && Number(x.seancesDuDossier) >= CARTE_SEANCES &&
-      !x.estProgramme && !x.carnet && !x.dejaVue && x.debutant !== true;
+    if (!specialite(x.objectif).programme.cycles || x.estProgramme || x.carnet || x.dejaVue || x.debutant === true) return null;
+    if (x.lourdInterdit || x.enRetour || x.blocAilleurs) return null;
+    if (programmeAssezSuivi(x)) return { barres: [] };
+    var barres = Number(x.seancesDuDossier) >= 1 && !x.dejaRefusee ? barresConnues(x.barres) : [];
+    return barres.length ? { barres: barres } : null;
   }
 
   // ══ « LE COACH RELIT TA SEMAINE » (66A, QUESTIONNAIRE-COACH-V2 §5 ter) ══════════════
@@ -3055,7 +3074,7 @@
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
     sansPaireInterdite: sansPaireInterdite,
-    carteCycles: carteCycles,
+    carteCycles: carteCycles, CARTE_FENETRE_JOURS: CARTE_FENETRE_JOURS,
     FORMATS: FORMATS,
     formatsDe: formatsDe,
     formatChoisi: formatChoisi,

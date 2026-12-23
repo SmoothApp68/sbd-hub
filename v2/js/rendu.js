@@ -2171,7 +2171,7 @@
   function blocAnnee(v) {
     var bloc = coquilleBloc('Ton année ' + v.an, '', false);
     bloc.classList.add('neuf', 'bloc-annee');
-    bloc.appendChild(el('div', 'bloc-ligne', 'Ton année sous la barre, à faire défiler.'));
+    bloc.appendChild(el('div', 'bloc-ligne', 'Ton année' + v.suite + ', à faire défiler.'));
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }

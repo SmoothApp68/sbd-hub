@@ -144,7 +144,7 @@ describe('97 — l’écran des heures et des jours à la salle', () => {
   const s = semaines('2025-01-02', '2025-12-25', () => [['squat_barre', 120, 5]])
     .concat(semaines('2026-01-01', '2026-12-24', () => [['squat_barre', 130, 5]]));
   const avec = (salle) => Annee.ecrans({ bilan: Bilans.bilanDeLaPeriode({ periode: Bilans.periodeDeLAnnee(2026),
-    aujourdhui: '2026-12-31', seances: s, exercices: CAT, pesees: [], paris: [], salle }), qui: '', jeu: null });
+    aujourdhui: '2026-12-31', seances: s, exercices: CAT, pesees: [], paris: [], salle }), objectif: 'force', qui: '', jeu: null });
   const texte = (t) => t.map((x) => (Array.isArray(x) ? x[0] : x)).join('');
   test('⚠️ exigé, juste après les tonnes, avec l’équivalence', () => {
     const e = avec({ jours: 180, minutes: 260 * 60 });

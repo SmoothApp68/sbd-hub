@@ -1997,7 +1997,7 @@
       // 95 — « Ton année » : l'année écoulée, toute l'année suivante ; il s'ouvre plein écran.
       annee: (function () {
         var an = anneeDuSommaire();
-        return an ? { an: an, surChoix: function () { ouvrirAnnee(an); } } : null;
+        return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); } } : null;
       })(),
       records: {
         dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure,
@@ -2762,6 +2762,7 @@
     }
     var vue = {
       bilan: bilanPeriode(periode),
+      objectif: Profil.objectifDe(profil),   // les mots de l'ouverture et des heures (`Modele.suiteDeLAnnee`)
       aujourdhui: Moteur.jourCivil(new Date()),   // PR 6 des mots : « ce mois-ci », « cet été » ne se disent que si la période contient ce jour
       qui: profil && profil.username ? profil.username : '',
       sexe: lireSilhouette(),   // 268 (F) — le sexe du dessin du mois : la préférence de l'appareil

@@ -18919,6 +18919,27 @@ const SETS_IMPORTES = [
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
     ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
+    // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — la fiche de la routine, par le menu puis par le nom (44 px à toucher).
+    const fiche = () => page.evaluate(() => ({ eti: (document.querySelector('#feuille-contenu .fiche-eti') || {}).textContent || null,
+      lignes: document.querySelectorAll('#feuille-contenu .fiche-ligne').length, etats: document.querySelectorAll('#feuille-contenu .fiche-etat').length,
+      gestes: document.querySelectorAll('#feuille-contenu .fiche-pied').length }));
+    const ecritsFiche = base.journal.length;
+    await page.click('#feuille-contenu .menu-routine');
+    await jusqua(async () => (await fiche()).lignes > 0, 5000, 'salle: la fiche par le menu');
+    const parMenu = await fiche();
+    await page.click(FERMER_LA_FEUILLE);
+    await attendre(400);
+    const hNom = await page.evaluate(() => Math.round(document.querySelector('#bandeau-seance .bandeau-routine').getBoundingClientRect().height));
+    await page.click('#bandeau-seance .bandeau-routine');
+    await jusqua(async () => (await fiche()).lignes > 0, 5000, 'salle: la fiche par le nom');
+    const parNom = await fiche();
+    ok('[salle] DISCRIMINANT — « Voir la routine » et le nom de la séance (44 px) ouvrent la même fiche : telle que prévue, l’avancement de chaque ligne, aucun bouton, rien d’écrit',
+      parMenu.eti === 'La routine, telle que prévue' && parMenu.lignes > 0 && parMenu.etats === parMenu.lignes && parMenu.gestes === 0 &&
+        JSON.stringify(parMenu) === JSON.stringify(parNom) && hNom >= 44 && base.journal.length === ecritsFiche, JSON.stringify([parMenu, parNom, hNom]));
+    await page.click(FERMER_LA_FEUILLE);
+    await attendre(400);
+    await page.click('#bandeau-seance .bandeau-menu');
+    await page.waitForSelector('#feuille-contenu .menu-imprevu', { timeout: 5000 });
     // 23/12/2026 — « Un imprévu » : deux gestes qui existent déjà (la feuille « Machine prise », le temps restant) ; rien ne s'écrit.
     await page.click('#feuille-contenu .menu-imprevu');
     await page.waitForSelector('#feuille-contenu .imprevu', { timeout: 5000 });

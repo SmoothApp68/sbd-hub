@@ -3745,6 +3745,8 @@ const REGISTRE_ECRITURES = [
     raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
   { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerPhotosFin'],
     raison: 'les photos de séance partent après « Enregistrer », quand la séance existe en base : téléversement privé puis ligne `seance_photos`, retirés ensemble si l’un échoue (v2_162)' },
+  { fn: 'retirerPhotoSeance', chemin: 'liste-blanche', appelants: ['app.js:supprimerPhotoDuFil'],
+    raison: 'supprimer sa photo exige le serveur : le fichier du stockage part d’abord, puis la ligne ; un échec laisse la photo affichée (v2_162)' },
   { fn: 'enregistrerProfil', chemin: 'liste-blanche', appelants: ['app.js:chargerProfil', 'app.js:envoyerProfilMaintenant'],
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.

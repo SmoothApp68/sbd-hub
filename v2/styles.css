@@ -3839,6 +3839,8 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-legende{margin:10px 0 0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 .s-photos{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}
 .s-photos-n{grid-template-columns:1fr 1fr}
+.s-photo-cadre{position:relative}
+.s-photo-sup{position:absolute;right:8px;bottom:8px;border:0;border-radius:10px;padding:6px 10px;background:var(--panneau);color:var(--texte);font:inherit;font-size:13px}
 .s-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--panneau-2)}
 .s-reagi-noms{margin:8px 0 0;font-size:13px;color:var(--texte-2)}
 .s-comm-haut{display:flex;align-items:center;gap:var(--e3);padding-bottom:var(--e2)}

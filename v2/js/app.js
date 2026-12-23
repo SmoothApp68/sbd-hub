@@ -4704,7 +4704,7 @@
   // Le repos reste en haut : le temps qui reste, puis l'exercice d'après. Toucher ramène à la séance ; la sonnerie est celle du repos, inchangée.
   function reposDeLaDiscussion() {
     if (!seance) return null;
-    var suite = texteDuReposNatif();
+    var s = serieEnMots(), suite = s ? 'Ensuite : ' + Modele.nomCourt(s.nom) : '';
     if (!chrono) return suite ? { texte: suite, reste: 'À toi', sur: fermerVueGroupe } : null;
     return { texte: vueDeLaQuestion(chrono.question) ? 'Ton coach te demande ta réserve' : 'Repos' + (suite ? ' · ' + suite : ''),
              reste: Modele.mmss(Seance.secondesRestantes(chrono.cible, secondesDeRepos())), sur: fermerVueGroupe };

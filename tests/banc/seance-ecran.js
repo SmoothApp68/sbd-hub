@@ -555,6 +555,8 @@ const ROUTINE_TERRE_LIBRE = {
 // pour ses scénarios), et il vaut `null` à la création d'un profil neuf.
 const PROFIL_BANC = {
   id: 'u-banc', username: 'banc', bio: null, sexe: null, taille_cm: null,
+  // 23/12/2026 — l'IA est fermée aux comptes `member` (`Profil.accesALIA`) : le compte du banc y a accès, comme Aurélien.
+  tier: 'premium',
   date_naissance: null, anciennete: null,
   intention: 'progresser', rythme_progression: 'normal', materiel: null,
   seances_par_semaine: null,

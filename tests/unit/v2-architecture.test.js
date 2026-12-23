@@ -783,7 +783,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I199, F-05) : « 1er » n’était géré que par 3 formateurs de date sur 10 : le 1er novembre se disait « 1er nov. » à la médaille, « 1 nov. » dans ' +
       'une phrase du coach, « 01 nov. 2026 » sur la fiche. Un formateur de jour ; chaque formateur de date garde son contexte (« le 13 sept. », « du 12 avr. au 11 oct. »).' },
   { notion: 'une durée : « 45 s », « 12 min 30 », « 1 h 05 », « 6 h » (en secondes ou en minutes), et l’heure du jour « 9 h 05 »', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'formatDuree', lecteurs: ['app.js', 'partage-image.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'formatDuree', lecteurs: ['app.js', 'partage-image.js', 'rendu.js', 'traces.js'],
     par: ['dureeEnMinutes', 'secondes'],
     interditAilleurs: { motif: /(['"`]) h \1/,
       raison: 'une durée ou une heure écrite à la main (`h + \' h \' + minutes`) : `Modele.formatDuree`, `dureeEnMinutes` ou `heureDite` (I200)' },
@@ -998,8 +998,8 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['habituelleDe'] },
     raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
-    module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js'],
-    parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'] },
+    module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js', 'construction.js'],
+    parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'], 'construction.js': ['repereBas'] },
     interditAilleurs: { motif: /(['"])moins_1_an\1\s*[;)]|===\s*(['"])moins_1_an\2/,
       raison: 'le débutant écrit en dur (« moins_1_an » comparé ou posé seul) : passer par `Profil.estDebutant`' },
     raison: 'la semaine qui déraille et la dégressive proposée (MOTEUR §14, jamais pour un débutant) lisent la même ' +
@@ -1262,7 +1262,7 @@ const NOTIONS = [
     parAilleurs: { 'rendu.js': ['boutonResultat'] },
     raison: '268 (lot 2, E) : on sait avant d’ajouter l’exercice ce qu’on va taper ; une table, ici.' },
   { notion: 'le 1RM estimé (Epley)', pr: '55-U1',
-    module: 'moteur.js', fonction: 'unRMEpley', lecteurs: ['modele.js', 'plan.js'],
+    module: 'moteur.js', fonction: 'unRMEpley', lecteurs: ['modele.js', 'plan.js', 'traces.js'],
     par: ['reportDeZone'],
     parAilleurs: { 'modele.js': ['eligibilite1RM'], 'plan.js': ['verifierReportDeZone'] },
     raison: 'MOTEUR §9.10 et §9.23 : l’estimation du report et la force estimée de la page (120, D1 : une ' +
@@ -1472,6 +1472,14 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'seriesComptees', lecteurs: ['app.js'],
     raison: 'SOCIAL-V1 « Étage 2 » : mes chiffres et ceux d’un ami passent par les mêmes fonctions de `social.js` ; ' +
       'les miens sortent d’ici, sur la règle de `Bilan.volumeKg` et des fonctions de la base.' },
+  { notion: 'mon carnet partagé (mes séries de travail datées, sans mes séances privées : la forme de `social_series_communes`)', pr: 'correctif 23/12/2026',
+    module: 'faits.js', fonction: 'carnetPartage', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['chargerComparaison'] },
+    raison: '« Sur ses traces » : mon carnet et celui d’un ami passent par les mêmes fonctions de `traces.js` ; le mien sort d’ici, sur la même règle que la base.' },
+  { notion: 'le même niveau de deux carnets, et la suite de celui qui y est passé le premier', pr: 'correctif 23/12/2026',
+    module: 'traces.js', fonction: 'exercicesADemander', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['chargerComparaison'] },
+    raison: '« Sur ses traces » : ce qui se compare (barre, haltères, poids du corps, échelles ; ni machine ni poulie) est décidé une fois, pour la demande comme pour le calcul.' },
   // ── 90 — LA GUILDE : mes nombres (séances prévues, records sans dépasser la charge proposée) dans le module des faits ──
   { notion: 'les records qui comptent pour la guilde (six types ; sans pari relié, ou à la charge proposée ou en dessous)', pr: '90-U1',
     module: 'faits.js', fonction: 'recordsSansDepasser', lecteurs: [],
@@ -1895,7 +1903,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2027,16 +2035,16 @@ const NOTIONS = [
     raison: 'MOTEUR §9.17 bis : une seule fonction, lue par la carte du plan (l’app la lui passe, `entreesDuPlan`) ' +
       'et par la page d’exercice (« Ton échelle ») — aucun écran ne recalcule une marche.' },
   { notion: 'l’échelle d’un exercice (la clé, ou `null` sans les colonnes)', pr: '127-U1',
-    module: 'modele.js', fonction: 'echelleDe', lecteurs: ['app.js', 'faits.js', 'generateur.js'],
+    module: 'modele.js', fonction: 'echelleDe', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'traces.js'],
     parAilleurs: { 'app.js': ['vueEchelleDe'] },
     raison: 'ECRAN-SAISIE §7 quater.6 : la page dit « Ton échelle » sur les exercices de la même échelle, lue par la ' +
       'même fonction que la marche suivante.' },
   { notion: 'les marches d’une échelle, de la plus facile à la plus dure, et le rang d’une marche (le générateur de calisthénie)', pr: '195-U3',
-    module: 'modele.js', fonction: 'marchesTriees', lecteurs: ['generateur.js'],
+    module: 'modele.js', fonction: 'marchesTriees', lecteurs: ['generateur.js', 'traces.js'],
     raison: 'MOTEUR §9.17 bis et 195 : le programme de calisthénie choisit une marche par échelle ; `echelle_rang` ne se lit que dans ' +
       '`modele.js`, le générateur passe par cette fonction.' },
   { notion: 'le rang d’une marche sur son échelle (`null` sans les colonnes)', pr: '195-U3',
-    module: 'modele.js', fonction: 'rangDeLEchelle', lecteurs: ['generateur.js'],
+    module: 'modele.js', fonction: 'rangDeLEchelle', lecteurs: ['generateur.js', 'traces.js'],
     raison: 'MOTEUR §9.17 bis et 195 : même raison que `marchesTriees` — une seule lecture de `echelle_rang`.' },
   { notion: 'la vue de « Ton échelle » (les marches, ta marche, la suivante, sa phrase)', pr: '127-U1',
     module: 'modele.js', fonction: 'vueEchelle', lecteurs: ['app.js'],
@@ -2070,7 +2078,7 @@ const NOTIONS = [
     raison: 'ECRAN-SAISIE §7 quater.7 : aucune règle nouvelle — le seuil (`seuilDeMarche`) et le fondement de la consigne ' +
       '(`deuxSeances`) sont ceux de la carte « marche suivante ».' },
   { notion: 'la marche la plus haute d’une échelle, et « plus haute que » (la seule lecture de `echelle_rang` pour les faits)', pr: '145-U1',
-    module: 'modele.js', fonction: 'marcheLaPlusHaute', lecteurs: ['faits.js'],
+    module: 'modele.js', fonction: 'marcheLaPlusHaute', lecteurs: ['faits.js', 'traces.js'],
     raison: 'ECRAN-SAISIE §7 quater.7 : le fait « marche franchie » compare des rangs ; la colonne ne se lit que dans `modele.js`.' },
   { notion: 'la marche plus haute qu’une autre (un rang strictement supérieur)', pr: '145-U1',
     module: 'modele.js', fonction: 'estPlusHaute', lecteurs: ['faits.js'],
@@ -2514,8 +2522,8 @@ const NOTIONS = [
     parAilleurs: { 'objectif.js': ['projection'] },
     raison: 'MOTEUR §9.51 ter : la limite de 12 mois de la projection est une date calendaire (29 février 2028 + 12 mois = 28 février 2029), même heure locale.' },
   { notion: 'le début d’une fenêtre de N mois civils qui finit aujourd’hui (le lendemain du même jour il y a N mois)', pr: 'correctif 15/11/2026',
-    module: 'periode.js', fonction: 'debutDeFenetreDeMois', lecteurs: ['social.js', 'poids.js'],
-    parAilleurs: { 'social.js': ['bornesDouzeMois', 'bornesDePeriode'], 'poids.js': ['filtrerParMois'] },
+    module: 'periode.js', fonction: 'debutDeFenetreDeMois', lecteurs: ['social.js', 'poids.js', 'traces.js'],
+    parAilleurs: { 'social.js': ['bornesDouzeMois'], 'poids.js': ['filtrerParMois'] },
     raison: 'MOTEUR §9.51 ter : « 3 mois » et « 12 mois » du social (la même fenêtre que `social_meilleures_charges` et `social_periode`) et du Poids sont des mois civils, ' +
       'plus 90 / 365 jours : une seule fonction, un seul jour de début.' },
   { notion: 'les dates de la fenêtre de la personne (les 84 jours qui finissent à sa dernière séance)', pr: 'correctif 14/11/2026',
@@ -2545,7 +2553,7 @@ const NOTIONS = [
     module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
-      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
+      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
     interditAilleurs: {
       motif: /\b(?:objectif|obj|objectifDe\([^()]*\))\s*[!=]==?\s*'(?:force|muscle|les_deux|forme|calisthenie)'|\[\s*'(?:force|muscle|les_deux|forme|calisthenie)'\s*,\s*'(?:force|muscle|les_deux|forme|calisthenie)'/,
       raison: 'un but comparé à la main : lire `Modele.specialiteDe(objectif)` (la fiche de spécialité)',
@@ -3274,7 +3282,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(65);   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(66);   // 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

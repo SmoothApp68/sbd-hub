@@ -451,7 +451,7 @@ describe('89/114 — « Entre amis » : à poids de corps égal, les vrais kilos
   });
 });
 
-describe('89 — la page d’un exercice et « Se comparer sur la période »', () => {
+describe('89 — la page d’un exercice', () => {
   const M = new Date(2026, 9, 14, 12);
   const l = (sid, j, ch, r, slug) => ({ session_id: sid, debut: new Date(2026, 9 - j, 5, 10).toISOString(), charge_kg: ch, reps: r,
     exercise_slug: slug || 'squat-barre' });
@@ -462,26 +462,6 @@ describe('89 — la page d’un exercice et « Se comparer sur la période »', 
     expect(r.seances).toBe(2);
     expect(r.mois.map((m) => m.charge)).toEqual([null, null, null, 170, null, 210]);
     expect(Social.resumeExercice([], M)).toBeNull();
-  });
-  test('les bornes : ce mois, 3 mois, l’année', () => {
-    expect(Social.bornesDePeriode('mois', M)).toEqual({ de: '2026-10-01', a: '2026-10-14' });
-    expect(Social.bornesDePeriode('3mois', M)).toEqual({ de: '2026-07-15', a: '2026-10-14' });
-    expect(Social.bornesDePeriode('annee', M)).toEqual({ de: '2026-01-01', a: '2026-10-14' });
-  });
-  test('mes lignes et celles de la base donnent la même forme ; les exercices à la barre d’abord, à poids de corps égal', () => {
-    const moi = Social.periodeDesLignes([l('a', 0, 140, 5, 'dc-barre'), l('a', 0, 100, 10, 'curl'), l('b', 0, 145, 3)]);
-    expect(moi.total).toEqual({ seances: 2, series: 3, reps: 18, tonnage_kg: 2135 });
-    const lui = Social.periodeDeLaBase([
-      { exercise_slug: 'dc-barre', seances: 1, series: 1, reps: 5, tonnage_kg: 700, charge_max: 140 },
-      { exercise_slug: 'curl', seances: 1, series: 1, reps: 10, tonnage_kg: 300, charge_max: 30 },
-      { exercise_slug: null, seances: 1, series: 2, reps: 15, tonnage_kg: 1000, charge_max: 140 }]);
-    const c = Social.comparaisonPeriode(moi, lui, { estALaBarre: (k) => k === 'dc-barre',
-      scores: { 'dc-barre': { moi: Social.scoreDots(140, 96.75, 'homme'), lui: Social.scoreDots(140, 89.5, 'homme') } } });
-    expect(c.totaux.lui.seances).toBe(1);
-    expect(c.communs.map((x) => x.slug)).toEqual(['dc-barre', 'curl']);
-    expect(c.communs[0].ordre).toEqual(['lui', 'moi']);           // couché à 140 chacun : le plus léger devant
-    expect(c.communs[1].ordre).toEqual(['moi', 'lui']);           // pas à la barre : toi d'abord
-    expect(c.communs[1]).toMatchObject({ moi: 100, lui: 30 });
   });
 });
 
@@ -511,19 +491,18 @@ describe('89 — faux-social (v2_079) : mutuels seulement, aucune donnée interd
     };
     return { f, suivre };
   }
-  test('DISCRIMINANT — à sens unique : rien de l’étage 2 ; mutuel : ses exercices, ses séries, la période, son score', () => {
+  test('DISCRIMINANT — à sens unique : rien de l’étage 2 ; mutuel : ses exercices, ses séries, son carnet, son score', () => {
     const { f, suivre } = decor2();
-    const j = new Date().toISOString().slice(0, 10), de = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
     suivre('u-moi', 'u-joseph');
     expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })).toEqual([]);
     expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' })).toEqual([]);
-    expect(f.rpc('u-moi', 'social_periode', { p_user: 'u-joseph', p_de: de, p_a: j })).toEqual([]);
+    expect(f.rpc('u-moi', 'social_series_communes', { p_user: 'u-joseph', p_slugs: ['squat-barre'] })).toEqual({ seances: [], exercices: {} });
     expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' })).toEqual([]);
     suivre('u-joseph', 'u-moi');
     expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })).toEqual([{ exercise_slug: 'squat-barre', charge_max: 210, seances: 1 }]);
     expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' }).map((x) => x.charge_kg)).toEqual([210, 180]);
-    const p = Social.periodeDeLaBase(f.rpc('u-moi', 'social_periode', { p_user: 'u-joseph', p_de: de, p_a: j }));
-    expect(p.total).toEqual({ seances: 1, series: 2, reps: 6, tonnage_kg: 1110 });
+    expect(f.rpc('u-moi', 'social_series_communes', { p_user: 'u-joseph', p_slugs: ['squat-barre'] }))
+      .toEqual({ seances: [['j-1', expect.any(String)]], exercices: { 'squat-barre': [[0, 210, 1, null, null, 1], [0, 180, 5, null, null, 1]] } });
     expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' }).map((x) => x.pseudo)).toEqual(['joseph']);
     expect(f.etat.fuites).toEqual([]);
   });

@@ -3267,10 +3267,12 @@
   function figeesDe(paris, series, consigne) {
     var parSerie = {};
     (paris || []).forEach(function (l) {
-      if (!l || !l.set_observe || !l.fondement) return;
-      var avant = parSerie[l.set_observe];
+      // 23/12/2026 (PLA1-8) — un pari écrit et pas encore observé fige déjà sa série (`_serie`, local) : la ligne garde ce qu'elle affichait.
+      var sid = l ? l.set_observe || l._serie : null;
+      if (!sid || !l.fondement) return;
+      var avant = parSerie[sid];
       var rev = Number(l.fondement.revision) || 0;
-      if (!avant || rev > (Number(avant.fondement.revision) || 0)) parSerie[l.set_observe] = l;
+      if (!avant || rev > (Number(avant.fondement.revision) || 0)) parSerie[sid] = l;
     });
     var sortie = {};
     (series || []).forEach(function (s) {

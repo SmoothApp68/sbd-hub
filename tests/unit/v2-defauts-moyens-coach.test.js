@@ -101,3 +101,32 @@ describe('PLA2-1 — une consigne relue du téléphone retrouve ses descentes', 
     expect(typeof copie.contexte.jugement).toBe('function');
   });
 });
+
+describe('MOT1-4 — les gros haltères ne dictent pas le pas des petits', () => {
+  const s = groupes([['2026-11-02', ['14x10']], ['2026-11-06', ['16x10']], ['2026-11-10', ['18x10']], ['2026-11-14', ['20x10']],
+    ['2026-11-18', ['24x10']], ['2026-11-22', ['44x6']], ['2026-11-26', ['49x6']], ['2026-11-30', ['54x6']]]);
+  test('une paire à 18 kg : le cran vient de sa bande du rack', () => {
+    expect(M.cranDeLExercice(s, '2026-12-01T10:00:00Z', 'haltere', 18, 1).pas).toBe(2);
+  });
+});
+
+describe('MOT3-7 — une pile qui ne part pas de zéro garde ses crans', () => {
+  test('38 kg au pas de 5 : les marches tombent sur la grille de 38 (18, 28, 33), pas sur celle de zéro', () => {
+    const m = M.monteeDeChauffe({ reference: 38, reps: 8, cran: 5, equipement: 'machine', genre: 'grand', premier: true });
+    expect(m.marches.length).toBeGreaterThan(0);
+    m.marches.forEach((x) => expect(((38 - x.charge) / m.pas) % 1).toBe(0));
+  });
+});
+
+describe('PLA1-8 — le pari enregistré est la ligne que l’écran montrait', () => {
+  const S = require('../../v2/js/seance.js');
+  const pari = (o) => Object.assign({ exercise_slug: 'x', valeur_predite: 5, borne_basse: 4, borne_haute: 6, set_observe: null,
+    fondement: { seance: 'S', rang: 3, role: 'ligne', charge: 100 } }, o);
+  const serie = { id: 's3', validee: true, charge_kg: 100, reps: 4, type_serie: 'travail', validee_a: '2026-12-23T10:00:00Z' };
+  test('écrit et pas encore observé, il fige déjà sa série', () => {
+    expect(S.figeesDe([pari({ _serie: 's3' })], [serie], { n: 3 }).s3.ligne).toMatchObject({ charge: 100, vise: 5 });
+  });
+  test('sans lien ni observation, il ne fige rien', () => {
+    expect(S.figeesDe([pari()], [serie], { n: 3 })).toEqual({});
+  });
+});

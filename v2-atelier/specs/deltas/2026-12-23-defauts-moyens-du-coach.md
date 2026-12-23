@@ -19,5 +19,12 @@ Suite de la relecture complète du 23/12/2026 (défauts MOD, MOT, PLA, APP) et d
 | M48 | « Le report de zone que tu connais » ; « ta dernière séance » à une première fois. | « je pars de ta dernière séance et j'adapte la charge » ; rien si l'exercice n'a jamais été fait. | `pourquoiPlan` |
 | M50 | « Ta charge habituelle ? » sans dire où répondre. | « Tape-la dans la case KG. » | `calageDuPlan` |
 | M52 | « 8 reps sur toutes tes séries » alors qu'une série peut en compter une de moins. | « Tu tiens 8 reps. » | `carteLestTitre`, `carteMarcheTitre` |
+| MOT1-3 | La décharge d'une barre pouvait écrire une charge sous la barre à vide. | Jamais sous la barre : quand la charge ne peut plus baisser, ce sont les reps (deux de moins). | `chargeDeLaDechargeDeBarre`, `consigneAllegee` |
+| MOT1-4 | Quelques gros haltères au rack donnaient leur pas (5 kg) aux petits. | Le pas se lit dans la bande du rack où l'on travaille. | `pasDeSalle` |
+| MOT3-7 | Une pile en 18, 23, 28… recevait des charges en multiples de 5. | Les charges se comptent depuis une charge faite (machine, poulie) ; barre et haltères depuis zéro. | `decalageDuCran` |
+| PLA1-2 | « Ajuster la fin » ne tenait plus dès qu'une série du mouvement suivant était faite. | Les lignes qui restent gardent la visée acceptée. | `appliquerLaForme` |
+| PLA1-3 | Une grosse série ratée (0 rep) laissait les reculs à la charge prévue. | Elle se lit « 1 rep sans marge » pour les reculs, et la phrase le dit. | `grosseSerieLue` |
+| PLA1-4 | En bloc Hypertrophie, la question d'effort se posait sous le dernier recul. | La structure du bloc est posée une fois, avant toute lecture : la question suit la grosse série. | `seanceLueParLePlan` |
+| PLA1-8 | Le pari se relisait après la validation : 100 × 5 à l'écran, 100 × 3 enregistré, donc « tenu ». | Le pari est celui de la ligne affichée avant le geste, et il fige sa série aussitôt. | `validerSerie`, `enregistrerPari`, `figeesDe` |
 
 Test : `tests/unit/v2-defauts-moyens-coach.test.js`.

@@ -150,12 +150,14 @@ describe('§9.14 — la réaction se tait par règle, pas par accident', () => {
   });
 });
 
+// 23/12/2026 (MOT1-5) — le plafond d'un saut (+10 %) vaut aussi pour l'habitude : ces deux cas du fichier de référence le dépassaient (+32 % et +20 %).
+const SOUS_LE_PLAFOND = { 5: null, 6: { charge: 110, source: 'preconisation' } };
 describe('§9.14 — secondeCharge', () => {
   DONNEES.seconde_charge.forEach((c, i) => {
     test('C' + (i + 1) + ' — ' + c.origine, () => {
       const vu = M.secondeCharge({ palier: c.palier, cran: c.cran, cranSuivant: c.cran_suivant,
         sauts: c.sauts, charges: c.charges, programme: c.programme });
-      proche(vu, c.attendu, 'C' + (i + 1));
+      proche(vu, (i + 1) in SOUS_LE_PLAFOND ? SOUS_LE_PLAFOND[i + 1] : c.attendu, 'C' + (i + 1));
     });
   });
 });

@@ -75,7 +75,9 @@ describe('décharge planifiée : barre principale −10 %, accessoire −2 reps'
   });
   test('l\'arrondi va vers le bas, d\'au moins un cran', () => {
     expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 100, n: 3, ligne: { charge: 100, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne.charge).toBe(90);
-    expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 20, n: 3, ligne: { charge: 20, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne.charge).toBe(17.5);
+    // 23/12/2026 (MOT1-3) — à la barre vide, rien de plus léger : la charge reste, les reps baissent. Juste au-dessus, on s'arrête à la barre vide.
+    expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 20, n: 3, ligne: { charge: 20, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne).toMatchObject({ charge: 20, vise: 3 });
+    expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 22.5, n: 3, ligne: { charge: 22.5, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne).toMatchObject({ charge: 20, vise: 5 });
     expect(M.consigneAllegee({ etat: 'progression', zone: 'lourd', palier: 22.5, n: 3, ligne: { charge: 22.5, vise: 5 }, fondement: {} }, 3, true, {}, true, 2.5).ligne.charge).toBe(20);
   });
   test('un accessoire (barre = false) garde sa charge et perd 2 reps ; la semaine allégée proposée par l’app aussi, et sa barre baisse de 10 % comme en décharge planifiée', () => {

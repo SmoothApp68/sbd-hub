@@ -1173,7 +1173,14 @@
     if (equipement === 'barre') return pasDeLaBarre(plusPetitDisqueConnu());
     var r = REPLI_MATERIEL[equipement];
     if (r.pasLourd === undefined) return r.pas;
-    return (sens > 0 ? palier >= r.bascule : palier > r.bascule) ? r.pasLourd : r.pas;
+    return auDessusDeLaBascule(r, palier, sens) ? r.pasLourd : r.pas;
+  }
+  function auDessusDeLaBascule(r, palier, sens) { return sens > 0 ? palier >= r.bascule : palier > r.bascule; }
+  // Le prédicat « cette charge est dans la bande de `ref` », ou `null` : ce matériel n'a qu'un pas (ou `ref` est inconnue).
+  function bandeDuRepli(equipement, ref, sens) {
+    var r = Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, equipement) ? REPLI_MATERIEL[equipement] : null, p = nombre(ref);
+    if (r === null || r.pasLourd === undefined || p === null) return null;
+    return auDessusDeLaBascule(r, p, sens) ? function (c) { return c >= r.bascule; } : function (c) { return c <= r.bascule; };
   }
 
   // ── MOTEUR §10 bis — LE MATÉRIEL DE LA SALLE (108, décidé le 15/10/2026) ──
@@ -1424,7 +1431,9 @@
     if (cle && memoLourde) memoLourde.set(cle, { neutre: se.neutre, nv: nv, max: max });
     return max;
   }
-  function pasDeSalle(seances, avant) {
+  // 23/12/2026 (MOT1-4) — `equipement`, `ref`, `sens` : aux haltères, le rack change de pas à `bascule` (18, 20, puis 24) ; le pas lu sous 20 kg ne dit rien d'au-dessus. Les
+  // charges se lisent alors dans la seule bande de `ref` (la même bascule que `repliDe`). Sans eux, ou sans bascule, toute la plage.
+  function pasDeSalle(seances, avant, equipement, ref, sens) {
     var limite = instant(avant);
     if (limite === null) return null;
     // MOTEUR §9.51 ter : « il y a 24 mois » est une DATE calendaire (`THPeriode`), jamais un débordement de `setMonth`.
@@ -1439,7 +1448,8 @@
       lourdes[lourde] = true;
     });
 
-    var distinctes = Object.keys(lourdes).map(Number).sort(function (a, b) { return a - b; });
+    var bande = bandeDuRepli(equipement, ref, sens);
+    var distinctes = Object.keys(lourdes).map(Number).filter(function (c) { return bande === null || bande(c); }).sort(function (a, b) { return a - b; });
     if (distinctes.length < 2) return null;
 
     var ecarts = [];
@@ -1484,7 +1494,7 @@
   // ⚠️ Ce que la personne dit (`reglages_exercices[slug].pas`) n'est PAS encore un rang : rien ne l'écrit aujourd'hui (aucun compte ne porte `pas`) ;
   // il entrera ICI, rang 0, le jour où un écran l'écrira.
   function cranDeLExercice(seances, avant, equipement, ref, sens) {
-    var exact = pasDeSalle(seances, avant);
+    var exact = pasDeSalle(seances, avant, equipement, ref, sens);
     if (exact && exact.nature === 'exact') return { pas: exact.pas, nature: 'exact' };
     var repli = repliDe(equipement, nombre(ref) === null ? 0 : nombre(ref), nombre(sens) < 0 ? -1 : 1);
     return repli === null ? null : { pas: repli, nature: 'repli' };
@@ -1528,7 +1538,7 @@
     if (p === null || instant(avant) === null) return null;
     var dir = nombre(sens) < 0 ? -1 : 1;
 
-    var pas = pasDeSalle(seances, avant);
+    var pas = pasDeSalle(seances, avant, equipement, p, dir);
     if (pas && pas.nature === 'exact') return surLeMateriel(p, auCentieme(p + dir * pas.pas), equipement);
 
     // §10.2 (delta 49-36, 01/10/2026) — LE RANG 2, VERS LE HAUT, HORS BARRE :
@@ -1592,7 +1602,7 @@
       var cs = chargesDe(ant[i]);
       for (var j = 0; j < cs.length; j++) if (memeCharge(cs[j], c)) return false;
     }
-    var pas = pasDeSalle(seances, avant);
+    var pas = pasDeSalle(seances, avant, equipement, c, -1);
     return !(pas && pas.nature === 'exact');
   }
   // La phrase sous la ligne, par matériel (maquette `maquette-cran-suivant-v3`, validée le 24/10/2026).
@@ -9038,6 +9048,9 @@
     var cran = nombre(pas) !== null && nombre(pas) > 0 ? nombre(pas) : 2.5;
     var cible = Math.floor(ch * (1 - DECHARGE_BARRE_EN_MOINS) / cran + 1e-9) * cran;
     var v = Math.min(cible, ch - cran);
+    // 23/12/2026 (MOT1-3) — jamais sous la barre : au plus près, la barre vide ; déjà à la barre vide, la charge reste (et les reps baissent, `consigneAllegee`).
+    var plancher = plancherDuCalage('barre', null);
+    if (plancher !== null && ch >= plancher - 1e-9) v = Math.max(v, plancher);
     v = Math.max(0, Math.round(v * 1000) / 1000);
     return v;
   }
@@ -9058,7 +9071,11 @@
     // Barre principale en semaine allégée, planifiée OU proposée par l'app (T02 Q9 A, décision d'Aurélien du 16/12, UNE règle pour les barres) : −10 % de charge, reps de la semaine normale
     // (jamais −10 % ET −2 reps). Une charge inconnue ne baisse pas.
     var surBarre = barre === true && nombre(retenue.charge) !== null && nombre(retenue.charge) > 0;
-    if (surBarre) retenue = { charge: chargeDeLaDechargeDeBarre(retenue.charge, pas), approchee: retenue.approchee };
+    if (surBarre) {
+      var allegeeB = chargeDeLaDechargeDeBarre(retenue.charge, pas);
+      if (memeCharge(allegeeB, retenue.charge)) surBarre = false;   // rien de plus léger : ce sont les reps qui baissent
+      else retenue = { charge: allegeeB, approchee: retenue.approchee };
+    }
     return Object.assign({}, c, {
       ligne: Object.assign({ charge: retenue.charge, vise: vise === null ? null : (surBarre ? vise : Math.max(1, vise - REPS_EN_MOINS)) },
         retenue.approchee ? { approchee: true } : {}),
@@ -13840,9 +13857,21 @@
     return c !== null && c > 0 ? c : CRAN_PAR_DEFAUT;
   }
 
-  // Au plus proche multiple du pas, l'égalité vers le bas.
-  function auPasLePlusProche(v, pas) {
-    var bas = Math.floor(v / pas + 1e-9) * pas;
+  // 23/12/2026 (MOT3-7) — UNE PILE NE COMMENCE PAS TOUJOURS À UN MULTIPLE DE SON CRAN (18, 23, 28…) : les charges calculées se comptent depuis une charge FAITE, comme
+  // `chargeVoisine`, jamais depuis 0. `decalageDuCran` : le reste de cette charge au pas (18 au pas de 5 : 3). La barre et les haltères se comptent depuis 0 (leur pas est
+  // connu, et une charge mal tapée ne décale pas la salle) ; sans matériel connu, 0. Lu par le raté, « un cran dessous », la dégressive et les chauffes.
+  function decalageDuCran(equipement, charge, pas) {
+    var c = nombre(charge), p = nombre(pas);
+    if (!equipement || MATERIEL_AU_PAS_CONNU[equipement] || c === null || c <= 0 || p === null || p <= 0) return 0;
+    var reste = auCentieme(c - Math.floor(c / p + 1e-9) * p);
+    return reste > 1e-9 && reste < p - 1e-9 ? reste : 0;
+  }
+  // La plus haute charge de la grille à `v` ou dessous.
+  function auPasDessous(v, pas, decalage) { var d = decalage || 0; return Math.floor((v - d) / pas + 1e-9) * pas + d; }
+
+  // Au plus proche cran, l'égalité vers le bas.
+  function auPasLePlusProche(v, pas, decalage) {
+    var bas = auPasDessous(v, pas, decalage);
     var haut = bas + pas;
     return auCentieme(v - bas <= haut - v + 1e-9 ? bas : haut);
   }
@@ -13864,8 +13893,9 @@
       return meilleure;
     }
     var barre = barreDesChauffes();
-    var c = m.barre ? barre : auPasLePlusProche(ref * m.p, pas);
-    var plafond = Math.floor((ref - pas) / pas + 1e-9) * pas;
+    var dec = decalageDuCran(entree.equipement, ref, pas);
+    var c = m.barre ? barre : auPasLePlusProche(ref * m.p, pas, dec);
+    var plafond = auPasDessous(ref - pas, pas, dec);
     if (c > ref - pas + 1e-9) c = auCentieme(plafond);
     if (estBarre(entree.equipement) && c < barre) c = barre;
     return c;
@@ -13889,12 +13919,13 @@
         dessous: function (v) { var m = null; sous.forEach(function (x) { if (x < v - 1e-9) m = x; }); return m; }
       };
     }
+    var dec = decalageDuCran(e.equipement, R, pas);
     return {
       salle: false, plancher: null,
-      proche: function (v) { return auPasLePlusProche(v, pas); },
-      bas: function (v) { return auCentieme(Math.floor(v / pas + 1e-9) * pas); },
-      dessus: function (v) { return auCentieme((Math.floor(v / pas + 1e-9) + 1) * pas); },
-      dessous: function (v) { return auCentieme((Math.ceil(v / pas - 1e-9) - 1) * pas); }
+      proche: function (v) { return auPasLePlusProche(v, pas, dec); },
+      bas: function (v) { return auCentieme(auPasDessous(v, pas, dec)); },
+      dessus: function (v) { return auCentieme(auPasDessous(v, pas, dec) + pas); },
+      dessous: function (v) { return auCentieme((Math.ceil((v - dec) / pas - 1e-9) - 1) * pas + dec); }
     };
   }
 
@@ -14452,13 +14483,13 @@
   // Elle prenait le cran « juste sous » la cible : 2 × 10 = 20 kg, cible 15,5, donnait 14 (−30 %) au lieu de 16 (−20 %). Une seule
   // fonction de choix, pour la salle déclarée et le cran générique. Rien dans la fenêtre : `charge: null` (« Trop léger… »).
   // `disponibles` : les charges que le matériel fait (la salle) ; `null` + `cran` : les multiples du cran.
-  function degressiveLaPlusProche(der, baisse, disponibles, cran) {
+  function degressiveLaPlusProche(der, baisse, disponibles, cran, decalage) {
     var cible = auCentieme(der * (1 - baisse));
     var bas = der * (1 - BAISSE_MAX_BARRE) - 1e-9, haut = der * (1 - BAISSE_MIN_BARRE) + 1e-9;
     var liste = disponibles;
     if (!liste) {
       liste = [];
-      for (var k = Math.max(1, Math.ceil(bas / cran - 1e-9)); k * cran <= haut; k++) liste.push(auCentieme(k * cran));
+      for (var v0 = auPasDessous(bas, cran, decalage) ; v0 <= haut; v0 += cran) liste.push(auCentieme(v0));   // les bornes et « plus que 0 » se filtrent dessous
     }
     var dans = liste.filter(function (v) { return v > 0 && v >= bas && v <= haut && v < der && !memeCharge(v, der); });
     dans.sort(function (a, b) {
@@ -14495,7 +14526,7 @@
     var charge = null, choix = null;
     if (!barre) {
       // 245 (C2) — la charge disponible la plus proche de la cible, dans la fenêtre de la barre.
-      choix = degressiveLaPlusProche(der, baisse, null, cran);
+      choix = degressiveLaPlusProche(der, baisse, null, cran, decalageDuCran(e.equipement, der, cran));
       if (choix.charge === null) return degressiveVide('Trop léger pour une dégressive.');
       charge = choix.charge;
     }
@@ -14835,12 +14866,18 @@
   // la grosse série (notée, sinon la visée de la consigne, sinon 0). Rend `{ charge, max, pct, marge, correction, ecart, vise }`, ou
   // `null` quand la règle ne s'applique pas (reps du recul pas plus hautes, reps inconnues, au-delà de 12, rien de plus léger) : la
   // 193-1 reste alors, inchangée.
+  // 23/12/2026 (PLA1-3) — UNE GROSSE SÉRIE RESTÉE À 0 REP EST UNE MESURE : le max du jour est SOUS cette charge. On la lit comme une seule rep sans marge, la plus haute
+  // borne possible : jamais un recul plus lourd qu'après 1 rep (l'écart appris donnait 90 kg là où 1 rep donnait 82,5).
+  function grosseSerieLue(reps, marge) { return nombre(reps) === 0 ? { reps: 1, marge: 0 } : { reps: reps, marge: marge }; }
   function reculSurLeMaxDuJour(entree) {
     var e = entree || {};
     var g = nombre(e.grosse), gr = nombre(e.grosseReps), rr = nombre(e.reps);
-    if (g === null || g <= 0 || gr === null || gr < 1 || rr === null || !(rr > gr)) return null;
+    if (g === null || g <= 0 || gr === null || gr < 0 || rr === null || !(rr > gr)) return null;
     var marge = nombre(e.marge);
     if (marge === null) marge = 0;
+    var lue = grosseSerieLue(gr, marge);
+    gr = lue.reps; marge = lue.marge;
+    if (!(rr > gr)) return null;
     var corr = nombre(e.correction);
     if (corr === null) corr = 0;
     var pG = pctDuMax(gr, marge), pR = pctDuMax(rr, RECUL_MARGE_VISEE);
@@ -14929,8 +14966,10 @@
   }
   // `f` : `{ grosse, grosseReps, marge, max, reps, pct, charge, correction, pas }` — `max` arrondi à l'entier, `pas` : les pas de la correction.
   function pourquoiReculMaxDuJour(f) {
-    var t = 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
-      margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ' +
+    var t = (nombre(f.grosseReps) === 0
+      ? enKg(f.grosse, regle('recul.grosse')) + ' est resté à ' + nombreFr(0, regle('recul.reps')) + ' rep' + DEUX_POINTS + 'ton max aujourd’hui est en dessous. Pour '
+      : 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
+        margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ') +
       nombreFr(f.reps, regle('recul.reps')) + ' reps avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
       nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '% : ' + enKg(f.charge, regle('recul')) + '.';
     var corr = nombre(f.correction);
@@ -16016,10 +16055,10 @@
     return null;
   }
   // La plus haute charge, au pas du matériel, STRICTEMENT sous `kg` ; `null` si rien de plus léger n'existe.
-  function rateSousLeCran(kg, pas) {
+  function rateSousLeCran(kg, pas, decalage) {
     var p = nombre(pas);
     if (p === null || p <= 0) return null;
-    var v = Math.floor(kg / p + 1e-9) * p;
+    var v = auPasDessous(kg, p, decalage);
     if (v >= kg - 1e-9) v -= p;
     v = auCentieme(v);
     return v > 0 ? v : null;
@@ -16158,10 +16197,11 @@
     var duPlan = typeof c.verdict === 'function' ? c.verdict() : null;
     if (duPlan) return duPlan;
     var P = nombre(c.charge), zone = ZONES.filter(function (z) { return z.bas === nombre(c.bas); })[0] || null;
+    var dec = decalageDuCran(c.materiel, P, pas);
     var serie = { charge_kg: P, reps: nombre(c.reps), ressenti: nombre(c.reserve) === null ? null : 'reste_' + Math.min(3, Math.round(nombre(c.reserve))), type_serie: 'travail' };
     return verdictEnSeance({ charge: P, series: [serie], avantL: null, zone: zone, isolation: c.isolation === true, corps: 0, cibleFixe: false, equipement: c.materiel || null, avant: null, tenues: [],
       reserveCible: rateGardeDeBase(c, false), auPlusLeger: null,
-      voisine: function (kg, sens) { return sens < 0 ? rateSousLeCran(kg, pas) : auCentieme(Math.floor(kg / pas + 1e-9) * pas + pas); } });
+      voisine: function (kg, sens) { return sens < 0 ? rateSousLeCran(kg, pas, dec) : auCentieme(auPasDessous(kg, pas, dec) + pas); } });
   }
   // Les reps des séries qui finissent plus léger : ce que la série faite prévoit à cette charge en gardant la réserve (Epley, qui vaut à tous les nombres de reps), à une près, jamais hors de la zone.
   function fourchetteDeFin(charge, faites, reserve, kg, garde, bas, haut) {
@@ -16226,7 +16266,7 @@
     if (n === null || n < RATE_PARIS_A_LA_SUITE) return silence('tenu');
     var ch = nombre(c.charge), reps = nombre(c.reps);
     if (ch === null || reps === null) return silence('sans_chiffres');
-    var dessous = rateSousLeCran(ch, nombre(c.pas) || pasDeRepliDe(c.materiel));
+    var pasP = nombre(c.pas) || pasDeRepliDe(c.materiel), dessous = rateSousLeCran(ch, pasP, decalageDuCran(c.materiel, ch, pasP));
     if (dessous === null) return silence('rien_dessous');
     return { niveau: 'paris', cas: 'P', silence: false, n: n, palier: { charge: ch, reps: reps },
              cran: { charge: dessous, reps: reps }, boutons: ['cran', 'retente'] };
@@ -16680,7 +16720,7 @@
     estApresZero: estApresZero,
     cibleFaite: cibleFaite,
     descenteApresUnZero: descenteApresUnZero,
-    descenteEnSeance: descenteEnSeance, contexteMuet: contexteMuet, ranimerContexte: ranimerContexte,
+    descenteEnSeance: descenteEnSeance, grosseSerieLue: grosseSerieLue, contexteMuet: contexteMuet, ranimerContexte: ranimerContexte,
     reactionAuZero: reactionAuZero,
     plafondActif: plafondActif,
     plafonner: plafonner,

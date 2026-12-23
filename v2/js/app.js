@@ -8577,6 +8577,8 @@
     // 251 (D3) — avec la visée que le plan affiche sur la ligne de recul (`recul.vise`, celle du bloc) : jamais celle de la routine.
     var lType = planDeLExercice(iExo);
     var lLigne = lType && lType.lignes && lType.lignes[iSerie] ? lType.lignes[iSerie] : null;
+    // 23/12/2026 (PLA1-8) — le pari est celui de la ligne que l'écran montre AVANT le geste : la validation change déjà la réaction du coach.
+    var pariAffiche = lType && lType.consigne && lType.paris ? lType.paris[iSerie] || null : null;
     lType = lLigne ? lLigne.type : null;
     seance = Seance.typerSelonLePlan(seance, iExo, iSerie, lType, lLigne && lLigne.recul ? lLigne.recul.vise : undefined);
     // 23/12/2026 — la recherche de charge pose sa question sur cet exercice : le fait s'écrit UNE fois par séance et par exercice (un geste, `calage_question`), au geste, jamais au rendu.
@@ -8594,7 +8596,7 @@
     // §9.11, I7 G2 (49-17) — le pari de CETTE série est enregistré sur
     // l'appareil AVANT tout plan suivant, dans le même geste synchrone que la
     // validation : aucun plan ne voit la série validée sans son pari.
-    var pariProvisoire = enregistrerPari(iExo, iSerie);
+    var pariProvisoire = enregistrerPari(iExo, iSerie, pariAffiche);
     vibrer();
     // ⚠️ PAS DE REPOS EN CORRECTION. Le chronomètre mesure le temps entre deux
     // séries RÉELLES ; en rouvrant une séance d'avant-hier, il compterait un
@@ -8616,6 +8618,7 @@
     // l'appareil ; il entre dans la file ICI, derrière les séries.
     if (pariProvisoire) await poserPari(await finirPari(pariProvisoire));
     await observerSerie(iExo, iSerie);
+    if (pariProvisoire) detacherPari(pariProvisoire._serie);
     // 185 — le record qui dépasse le meilleur de plus de 20 % : un mot de plus, AVANT le journal des records (il ne s'écrit
     // qu'à « Terminer », par `ecrireJournalDeSeance` : « Non, ne compte pas » passe par là avant lui).
     var qr = questionDuRecordApres(iExo, iSerie);
@@ -11063,37 +11066,21 @@
 
   // §9.11 (49-C) — LE PARI DE LA SÉRIE QU'ON VIENT DE VALIDER.
   //
-  // ⚠️ IL SE LIT DANS LE PLAN, IL NE SE CALCULE PLUS ICI (§9.13 bis, 49-U3).
-  // Le plan relit la séance APRÈS la validation, la série pas encore figée
-  // (son pari n'existe pas) : il porte donc exactement ce que la ligne
-  // affichait juste avant, et le pari qu'elle doit écrire (`paris[iSerie]`),
-  // tiré de la réaction sur les séries validées qui la PRÉCÈDENT — l'effort
-  // saisi pendant le repos qui a retiré une proposition ne laisse rien écrire
-  // du coach. Cette fonction n'écrit que ce que le plan dit.
+  // ⚠️ IL SE LIT DANS LE PLAN, IL NE SE CALCULE PLUS ICI (§9.13 bis, 49-U3), ET DANS LE PLAN D'AVANT LE GESTE (23/12/2026, PLA1-8) :
+  // `pari` est `paris[iSerie]` de ce que l'écran montrait (`validerSerie`). Relu après la validation, il se reconstituait depuis la
+  // réaction des séries d'avant, et n'était pas toujours le nombre affiché (100 × 5 à l'écran, 100 × 3 enregistré).
   //
-  // ⚠️ I7, G2 (49-17, 28/09/2026) — LE PARI S'ENREGISTRE SUR L'APPAREIL AVANT
-  // QUE LE PLAN SUIVANT SOIT CALCULÉ. Avant, le redessin (`apresGeste`)
-  // passait d'abord : un plan où la série était validée sans son pari, vu par
-  // la garde à chaque validation. Le pari se lit donc ici SANS passer par
-  // `planActuel` (mémoïsé, gardé) : `Plan.planDeSeance`, pur, sur les mêmes
-  // entrées — le même plan (I12). Et il entre dans `local.predictions`
-  // TOUT DE SUITE, de façon synchrone : l'identifiant (SHA-256) demande une
-  // attente, pendant laquelle un redessin (minuterie, synchronisation) doit
-  // déjà le voir. L'identifiant se pose ensuite (`finirPari`), et l'envoi
-  // dans la file reste après les séries (`poserPari`, après `apresGeste`).
+  // ⚠️ I7, G2 (49-17, 28/09/2026) — LE PARI S'ENREGISTRE SUR L'APPAREIL AVANT QUE LE PLAN SUIVANT SOIT CALCULÉ : il entre dans
+  // `local.predictions` TOUT DE SUITE, de façon synchrone, et fige sa série dès là (`_serie`, `Seance.figeesDe`). L'identifiant
+  // (SHA-256) demande une attente : il se pose ensuite (`finirPari`), et l'envoi dans la file reste après les séries (`poserPari`).
   // Rend la ligne provisoire (sans identifiant), ou `null`.
-  function enregistrerPari(iExo, iSerie) {
+  function enregistrerPari(iExo, iSerie, pari) {
     if (!seance || enEdition()) return null;
     // §14.4 (49-U14) — en démonstration de l'escalier, AUCUN pari ne s'écrit :
     // les compteurs y sont inventés.
     if (demoEscalier()) return null;
-    var p = Plan.planDeSeance(entreesDuPlan());
-    var r = p && p.exercices[iExo];
-    if (!r || !r.consigne) return null;
     var serie = seance.exercices[iExo].series[iSerie];
-    if (!serie || !Seance.partEnBase(serie) || r.figees[serie.id]) return null;
-    var pari = r.paris && r.paris[iSerie];
-    if (!pari) return null;
+    if (!pari || !serie || !Seance.partEnBase(serie)) return null;
     var slug = pari.exercise_slug;
     var rang = pari.fondement.rang;
     var rev = revisionDe(pari);
@@ -11107,7 +11094,8 @@
     // `validerSerie` l'observe lui-même, une fois identifiée. Le jeton la
     // retrouve même si elle a été recopiée entre-temps.
     var provisoire = Object.assign({}, pari, {
-      id: null, _provisoire: uuid(),
+      // `_serie` : la série que ce pari fige, le temps de l'observation (`Seance.figeesDe`) ; jamais envoyée, retirée à la fin du geste.
+      id: null, _provisoire: uuid(), _serie: serie.id,
       user_id: (sessionActive && sessionActive.user && sessionActive.user.id) || null,
       module_version: Moteur.VERSION_CONSIGNE,
       emise_a: new Date().toISOString(), horizon_jours: null,
@@ -11125,6 +11113,16 @@
   // en JavaScript pur (`Moteur.idDePrediction` ne rend jamais `null`). La
   // ligne provisoire est remplacée par la ligne identifiée — ajoutée si une
   // synchronisation l'a emportée entre-temps.
+  // L'observation est posée (ou la série est partie) : `set_observe` fige la ligne, le lien d'attente s'en va.
+  function detacherPari(idSerie) {
+    local.predictions = (local.predictions || []).map(function (l) {
+      if (!l || l._serie !== idSerie) return l;
+      var sans = Object.assign({}, l);
+      delete sans._serie;
+      return sans;
+    });
+  }
+
   async function finirPari(provisoire) {
     // L'occurrence entre dans le nom (`Moteur.idDePrediction`) : sans elle — un
     // pari d'une séance d'avant la règle —, l'identifiant d'avant, inchangé.
@@ -11136,13 +11134,15 @@
         provisoire.fondement.occurrence);
     var ligne = Object.assign({}, provisoire, { id: calcule });
     delete ligne._provisoire;
+    delete ligne._serie;
+    var enMemoire = Object.assign({}, ligne, { _serie: provisoire._serie });
     var trouve = false;
     local.predictions = (local.predictions || []).map(function (l) {
       if (!l || l._provisoire !== provisoire._provisoire) return l;
       trouve = true;
-      return ligne;
+      return enMemoire;
     });
-    if (!trouve) local.predictions = local.predictions.concat([ligne]);
+    if (!trouve) local.predictions = local.predictions.concat([enMemoire]);
     await Cache.ecrireLot('predictions', [ligne]).catch(function () {});
     // §14.4 (49-U14) — un compteur de plus vient d'être figé : une semaine
     // allégée acceptée peut se trancher.
@@ -12753,6 +12753,7 @@
       observee_a: vue.valeur_observee === null ? null
         : (memeLocale && ligne.observee_a ? ligne.observee_a : new Date().toISOString())
     });
+    delete maj._serie;
     local.predictions = local.predictions.map(function (l) {
       return l && l.id === maj.id ? maj : l;
     });

@@ -224,6 +224,29 @@
     return change ? Object.assign({}, seance, { gestes: lus }) : seance;
   }
 
+  // LA SÉANCE TELLE QUE LE PLAN LA LIT, préparée une seule fois à l'entrée du plan ET des vérificateurs : les gestes aux rangs du jour, puis le bloc Hypertrophie.
+  // 221 (MOTEUR §19.2) — squat et couché y gardent une grosse série (Lourd) puis des reculs aux reps du bloc ; le soulevé reste en Mix. Les séries de la séance ne sont pas
+  // modifiées : le plan lit une COPIE. 23/12/2026 (PLA1-4) : la copie ne servait qu'aux lignes ; la question de réserve et la réaction lisaient la séance brute, et la question
+  // de la grosse série n'était jamais posée.
+  function seanceLueParLePlan(e) {
+    var seance = seanceAuxRangsDuJour((e && e.seance) || {}), change = false;
+    var exos = (seance.exercices || []).map(function (exo) {
+      var st = structureDuBloc(e, exo && exo.exercise_slug, seance);
+      if (!st || !st.grosse) return exo;
+      var series = Moteur().seriesEnGrosseEtReculs(exo.series, st);
+      if (series === exo.series) return exo;
+      change = true;
+      return Object.assign({}, exo, { series: series });
+    });
+    return change ? Object.assign({}, seance, { exercices: exos }) : seance;
+  }
+  // La structure du bloc du jour pour un exercice (`{ zone, grosse }`), ou `null` : hors bloc, ou noté par nom d'élastique.
+  function structureDuBloc(e, slug, seance) {
+    if (!slug || salleElastiqueDuPlan(e, slug)) return null;
+    var pr = e.programme || {};
+    return Moteur().structureDeBlocDuJour(pr.blocs, slug, seance.debut, pr.familles && Object.prototype.hasOwnProperty.call(pr.familles, slug) ? pr.familles[slug] : null);
+  }
+
   function planDesLignes(series, consigneDonnee, contexte, figees, options) {
     var o = options || {};
     var S = Seance(), M = Moteur();
@@ -2746,7 +2769,7 @@
 
   function planDeSeance(entrees) {
     var e = entrees || {};
-    var seance = seanceAuxRangsDuJour(e.seance || {});
+    var seance = seanceLueParLePlan(e);
     if (seance !== e.seance) e = Object.assign({}, e, { seance: seance });
     var consignes = e.consignes || {};
     var exos = seance.exercices || [];
@@ -2891,13 +2914,7 @@
     return tetesDuPlan(reactionsDuPlan(plan236, e, seance), e);
     function planDeLOccurrence(exo, i, salleEl) {
         var slug = exo && exo.exercise_slug;
-        // 221 (MOTEUR §19.2) — LE BLOC HYPERTROPHIE : squat et couché gardent une grosse série (Lourd, garde 1) puis des reculs aux reps
-        // du bloc (193-1/193-5) ; le soulevé reste en Mix. La structure se lit ici, une fois, sur le bloc en cours (jamais l'écran) ; les
-        // séries de la séance ne sont pas modifiées : le plan lit une COPIE dont les séries suivantes sont des reculs.
-        var prB = e.programme || {};
-        var stBloc = slug && !salleEl ? Moteur().structureDeBlocDuJour(prB.blocs, slug, seance.debut,
-          prB.familles && Object.prototype.hasOwnProperty.call(prB.familles, slug) ? prB.familles[slug] : null) : null;
-        if (stBloc && stBloc.grosse) exo = Object.assign({}, exo, { series: Moteur().seriesEnGrosseEtReculs(exo.series, stBloc) });
+        var stBloc = structureDuBloc(e, slug, seance);   // les reculs du bloc sont déjà dans la séance lue (`seanceLueParLePlan`)
         // Prérequis d'« adapter » — LE COACH SUIT UNE OCCURRENCE de l'exercice
         // dans la séance (`THSeance.occurrenceCoachee` : la première, ou celle
         // qui porte déjà ses paris) ; les autres sont libres : ni ligne du
@@ -4008,22 +4025,23 @@
     var debut = null;
     plan.exercices.forEach(function (x, i) {
       var demarre = (x.lignes || []).some(function (l) { return laLigneAUnSens(l) && l.validee; });
-      if (debut === null && !demarre && (depuisSlug === null || x.slug === depuisSlug)) debut = i;
+      // 23/12/2026 (PLA1-2) — l'exercice nommé par le geste, commencé ou non : sinon l'ajustement s'annulait à la première série validée.
+      if (debut === null && (depuisSlug === null ? !demarre : x.slug === depuisSlug)) debut = i;
     });
     if (debut === null) return;
     plan.exercices.forEach(function (x, i) {
       x.forme = null;
       if (i < debut) return;
       var travail = (x.lignes || []).filter(laLigneAUnSens);
-      if ((x.lignes || []).some(function (l) { return laLigneAUnSens(l) && l.validee; })) return;
+      var commence = (x.lignes || []).some(function (l) { return laLigneAUnSens(l) && l.validee; });
       var zone = x.consigne && x.consigne.etat !== 'silence' ? M.zoneParCle(x.consigne.zone) : null;
       var retirer = null;
       var pend = travail.filter(function (l) { return !l.validee && l.type === 'travail'; });
-      if (pend.length >= 1 && travail.filter(function (l) { return l.type === 'travail'; }).length >= 3) retirer = pend[pend.length - 1].iSerie;
+      if (!commence && pend.length >= 1 && travail.filter(function (l) { return l.type === 'travail'; }).length >= 3) retirer = pend[pend.length - 1].iSerie;
       x.forme = { ajuste: true, retirer: retirer };
       if (zone) {
         travail.forEach(function (t) {
-          if (t.iSerie === retirer) return;
+          // Toutes les lignes qui restent, la dernière comprise (`retirer` ne se retire qu'au moment du geste) ; `poserSurLaLigne` ne touche ni une série faite ni une visée plus basse.
           poserSurLaLigne(x, t, { vise: zone.bas, fourchette: [Math.max(1, zone.bas - 1), zone.bas + 1] });
         });
       }
@@ -5418,7 +5436,7 @@
             var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, cran: R.cran === null ? undefined : R.cran, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge });
             if (attM === null || attM.charge !== c) err('I82', 'le recul à ' + c + ' kg ne suit pas la mesure du recul fait (' + (attM === null ? 'aucun' : attM.charge) + ' kg)');
           }
-        } else if (Math.abs(R.max_du_jour - (g / (M.pctDuMax(gr, mg) / 100))) > 0.5 + 1e-9) err('I82', 'le max du jour (' + R.max_du_jour + ' kg) n\u2019est pas celui de la grosse série');
+        } else if (Math.abs(R.max_du_jour - (g / (M.pctDuMax(M.grosseSerieLue(gr, mg).reps, M.grosseSerieLue(gr, mg).marge) / 100))) > 0.5 + 1e-9) err('I82', 'le max du jour (' + R.max_du_jour + ' kg) n\u2019est pas celui de la grosse série');
       }
     }
     // I147 (266, MOTEUR §9.28) — LE DÉPART DE L'ÉCART : sans séance à reculs, l'écart est celui de la table des reps (`ecartDeDepartDeRecul`) ;
@@ -7443,7 +7461,7 @@
   // le calcul. `avant` (facultatif) : le plan précédent, pour I4.
   function verifierPlan(plan, entrees, avant) {
     var erreurs = [];
-    var seanceLue = entrees && entrees.seance ? seanceAuxRangsDuJour(entrees.seance) : null;
+    var seanceLue = entrees && entrees.seance ? seanceLueParLePlan(entrees) : null;
     if (seanceLue && seanceLue !== entrees.seance) entrees = Object.assign({}, entrees, { seance: seanceLue });
     var parisSeance = entrees && entrees.paris ? entrees.paris.filter(function (q) {
       return q && q.fondement && (!plan || plan.seance === null || q.fondement.seance === plan.seance);
@@ -8233,11 +8251,7 @@
         if (rv !== attendu) erreurs.push('I56' + nom + 'la réserve visée affichée est ' + rv + ', la règle donne ' + attendu);
         if (rvT !== attenduT) erreurs.push('I56' + nom + 'la table de la réserve visée est ' + rvT + ', la table donne ' + attenduT);
         var exos = entrees && entrees.seance && entrees.seance.exercices ? entrees.seance.exercices : null;
-        // 221 — dans un bloc Hypertrophie à grosse série, le plan lit les séries suivantes comme des reculs : l'invariant fait de même.
-        var exoI = exos ? exos[i] : null;
-        if (exoI && x.blocHypertrophie && x.blocHypertrophie.grosse) {
-          exoI = Object.assign({}, exoI, { series: Moteur().seriesEnGrosseEtReculs(exoI.series, { grosse: true }) });
-        }
+        var exoI = exos ? exos[i] : null;   // la séance lue par le plan : les reculs du bloc y sont
         if (x.effortVise && exos && x.effortVise.serie !== derniereSerieDeTravail(exoI)) {
           erreurs.push('I56' + nom + 'l’effort visé sur la série ' + x.effortVise.serie + ', pas sur la dernière série de travail');
         }

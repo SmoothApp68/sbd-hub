@@ -14,7 +14,7 @@ les appareils, le clip commençait par 1,5 à 2 secondes sans la 3D, parce que l
 |---|---|---|---|---|
 | normal | 33 à 37 | 200 à 240 Ko | prête | prête |
 | 4 à 8 fois plus lent | 12 à 20 | 110 à 180 Ko | prête | prête |
-| 10 fois plus lent | 6 à 7 | 45 à 70 Ko | prête | prête |
+| 10 fois plus lent (la limite) | 5 à 8 | 25 à 70 Ko | prête | prête, ou « Vidéo impossible » sous 6 images |
 | 12 fois plus lent et au-delà | 4 à 5 | 10 à 11 Ko | prête, presque vide | « Vidéo impossible » |
 | figé | 0 à 2 | 0 octet | « Vidéo impossible » au bout de 14 s | « Vidéo impossible » |
 

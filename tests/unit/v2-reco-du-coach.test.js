@@ -130,3 +130,35 @@ describe('décharge : « Continuer » par défaut sous 3 ans (T02 Q10 A, Q11 A)'
     ['muscle', 'forme', 'calisthenie', null].forEach((o) => expect(Moteur.dechargeParDefaut({ objectif: o, anciennete: '3_a_5_ans' })).toBe('decharge'));
   });
 });
+
+describe('durée du bloc : pratique de coachs, par niveau seulement', () => {
+  const P = (anciennete, objectif) => ({ objectif: objectif || 'muscle', anciennete });
+  test('débutant 6, intermédiaire 4 à 5, avancé 4, dans la plage 3 à 6 de l’app', () => {
+    expect(Reco.pour('bloc', P('moins_1_an'), CTX).cles).toEqual([6]);
+    expect(Reco.pour('bloc', P('1_a_3_ans'), CTX).cles).toEqual([4, 5]);
+    expect(Reco.pour('bloc', P('plus_5_ans', 'force'), CTX).cles).toEqual([4]);
+  });
+  test('ancienneté inconnue : aucune reco, jamais devinée', () => {
+    expect(Reco.pour('bloc', { objectif: 'muscle' }, CTX)).toBeNull();
+  });
+  test('la source est dite « pratique de coachs » et la raison dit qu’aucune étude ne compare', () => {
+    const r = Reco.pour('bloc', P('1_a_3_ans'), CTX);
+    expect(r.sources[0].type).toBe('coachs');
+    expect(r.raison).toMatch(/Aucune étude/);
+  });
+  test('désaccord sans reproche', () => {
+    const v = Reco.vue('bloc', P('plus_5_ans'), 6, CTX);
+    expect(v.dit).toBe('4 semaines');
+    expect(v.divergence).toMatch(/Tu choisis 6 semaines/);
+    expect(Reco.vue('bloc', P('plus_5_ans'), 4, CTX).divergence).toBeNull();
+  });
+  test('le rendu pose la note sous « Durée du bloc », seulement s’il y en a une', () => {
+    require('../../v2/js/rendu.js');
+    const Rendu = window.THRendu;
+    const cible = document.createElement('div');
+    const vue = Reco.vue('bloc', P('1_a_3_ans'), 4, CTX);
+    Rendu.rendreFeuilleProgramme(cible, { dossier: 'A', zones: [], semainesPossibles: [4, 5], semaines: 4, decharge: true, debuts: [], exercices: [], recoSemaines: vue });
+    expect(cible.querySelectorAll('.reco-note').length).toBe(1);
+    expect(cible.textContent).toMatch(/Conseillé pour toi : 4 à 5 semaines/);
+  });
+});

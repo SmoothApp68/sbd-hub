@@ -887,6 +887,7 @@
     var maj = function (champ) { return function (v) { p[champ] = v; p.erreur = ''; rendreFeuilleProgramme(); }; };
     Rendu.rendreFeuilleProgramme($('feuille-contenu'), {
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
+      recoSemaines: Reco && profil ? Reco.vue('bloc', profil, p.semaines, { aujourdhui: new Date() }) : null,
       reco: Reco && profil ? Reco.vue('decharge', profil, p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
       zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),

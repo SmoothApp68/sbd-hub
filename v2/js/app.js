@@ -1961,6 +1961,14 @@
     if (ecranCourant === 'progression') rendreProgression();
     else rendreParcours();
   }
+  // 23/12/2026 (revue des écrans, F10) — l'accueil peint AVANT la ligne de profil (compte neuf, nouvel appareil) se repeint quand elle
+  // arrive : sans elle, le programme construit était inconnu et la carte restait sur « Démarrer une séance » jusqu'au prochain passage.
+  function accueilSuitLeProfil() {
+    if (ecranCourant !== 'liste') return;
+    rendreProchaineSeance();
+    rendreCoachDeLAccueil();
+    majAFaireDeProgramme();
+  }
   // ══ 188-1 — « TA SEMAINE ET TES ÉQUILIBRES » (MOTEUR §9.27) ═══════════════════════════════════════════════════
   //
   // ⚠️ L'ÉCRAN NE CALCULE RIEN. `Equilibres.analyser` (pur) lit les séances, leurs gestes (`sessions.gestes`), les routines
@@ -15419,7 +15427,7 @@
 
   // 27/11/2026 (MOTEUR §9.24, §9.18) — UNE SEULE NOTION, « LA SÉANCE D'AUJOURD'HUI » : la routine que le planning décalé place aujourd'hui
   // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la routine qui suit la dernière faite
-  // (`Routines.routineSuivante`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
+  // (`Routines.routineSuivante` ; sans séance faite, la première du programme, `dossiersOrdonnes`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
   function laSeanceDAujourdhui() {
     if (!Moteur.coachSeTait(profil && profil.intention)) {
@@ -15427,7 +15435,12 @@
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
-    return Routines.routineSuivante(routines, local.seances);
+    return Routines.routineSuivante(routines, local.seances, dossiersOrdonnes());
+  }
+  // Les dossiers dont l'ordre est voulu : celui que le coach a construit, puis ceux d'un bloc en cours (`dossiersDeProgramme`).
+  function dossiersOrdonnes() {
+    var construit = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
+    return (construit ? [construit] : []).concat(dossiersDeProgramme());
   }
 
   // 16/12/2026 — UNE SÉANCE RESTÉE OUVERTE (maquette « Fin d'une séance oubliée »). `Seance.finOubliee` décide (pure) ; ici on écrit les
@@ -20038,6 +20051,7 @@
     rendreCarteCycles();                       // 60-4 : la carte « Passer en cycles » lit le même profil
     jeuSuitLeProfil();                         // 64B : l'interrupteur a pu changer sur un autre appareil
     parcoursSuitLeProfil();                    // 75 : « Ton parcours » lit le sexe et les priorités
+    accueilSuitLeProfil();                     // 23/12 (F10) : la « Prochaine séance » lit le programme construit
     // 60-2a — LA LIGNE DE PROFIL EST CONNUE : c'est ICI que la décision d'ouvrir le
     // questionnaire se reprend, au premier démarrage d'un compte neuf comme aux
     // suivants. Prise sur le seul cache, elle ne routait un compte neuf qu'au

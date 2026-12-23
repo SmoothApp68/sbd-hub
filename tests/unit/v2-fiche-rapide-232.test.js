@@ -18,6 +18,8 @@ const AVANT_232 = '4950551e';   // main avant le chantier 232
 // 255 bis (06/11/2026) : le report a gagné les gros crans, la plus petite réserve notée et la salle ; l'ancien moteur reçoit donc les
 // TROIS fonctions du report telles que la version courante les écrit (extraites de son source), plus les appels.
 const FONCTIONS_255 = ['reportDeZone', 'chargesDeTravail', 'reportSur'];
+// 23/12/2026 — `chargesDeTravail` lit le niveau d'une séance par `niveauDeLaSeance` (au poids du corps, la première série) : l'ancien moteur la reçoit avec elle.
+const AIDES_DE_LECTURE = ['niveauDeLaSeance'];
 function fonction255(src, nom) {
   const i = src.indexOf('  function ' + nom + '(');
   if (i === -1) throw new Error('255 : « function ' + nom + ' » introuvable');
@@ -56,6 +58,7 @@ function lireAncien(nom) {
   if (nom === 'moteur') {
     const courant = fs.readFileSync(path.join(RACINE, 'v2/js/moteur.js'), 'utf8');
     FONCTIONS_255.forEach((f) => { const o = fonction255(src, f), n = fonction255(courant, f); src = src.slice(0, o.i) + n.texte + src.slice(o.j); });
+    src = src.replace('  function chargesDeTravail(', AIDES_DE_LECTURE.map((f) => fonction255(courant, f).texte).join('') + '  function chargesDeTravail(');
     // Q34 (02/12/2026) — le `Modele` d'avant 232 n'a pas `modeDeReps` : la borne de l'éligibilité (1 à 10 reps, I170) est posée en clair sur la copie d'avant, qui ne sert qu'à comparer.
     src = src.replace('Modele().modeDeReps(n) === null) return', '!(n >= 1 && n <= 10)) return');
     const gros = courant.slice(courant.indexOf('  // 255 bis — au-dessus de cette perte'), courant.indexOf('  function reportDeZone(o) {'));

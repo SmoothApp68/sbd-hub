@@ -8857,7 +8857,7 @@
     (seance.exercices || []).forEach(function (x) {
       var slug = x && x.exercise_slug;
       if (slug && !Object.prototype.hasOwnProperty.call(passes, slug)) {
-        passes[slug] = Reserve.passeDeReserve(slug, local.seances, seriesDe, seance.id);
+        passes[slug] = Reserve.passeDeReserve(slug, local.seances, seriesDe, seance.id, Modele.gabaritDe(catalogueIndexe()[slug]).mesure === 'reps');
       }
     });
     // Une copie : les entrées d'un plan déjà calculé ne grandissent pas quand un exercice s'ajoute.
@@ -9409,6 +9409,11 @@
     toutes[cle] = { r: valeur, le: jourDuJour() };
     await poserProfil({ cartes_semaine: toutes });
   }
+  function plusFacileDe(index, slug) {
+    var d = Modele.marcheDEnDessous(index, slug);
+    if (!d) return null;
+    return { le: faits.seancesDeLExercice(corpus(), d.slug).map(function (g) { return String(g.seance.debut); }).sort().pop() || null };
+  }
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
@@ -9420,6 +9425,8 @@
       // 132 — un exercice noté par nom se charge (charges virtuelles) : le moteur le lit en charge × reps, même en
       // résistance (`reps` au catalogue).
       mesure: g.inconnue ? null : (estSalleElastique(salleX) ? 'charge_reps' : g.mesure),
+      // 23/12/2026 — le but choisit les bornes au poids du corps ; la version juste en dessous (`{ le }`, sa dernière fois) ouvre le chemin du petit max.
+      objectif: Profil.objectifDe(profil), plusFacile: g.mesure === 'reps' ? plusFacileDe(index, slug) : null,
       // §9.17 — le matériel EFFECTIF : une charge ajoutée est du lest (cran 2,5).
       equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
@@ -10693,7 +10700,7 @@
       var k = cs[s] && cs[s].consigne;
       // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous tout de suite. Le fait : `faits.essaiAZero`. Le plan décide.
       var rate = faits.essaiAZero(corpus(), s, index);
-      if (!rate && (!k || k.etat !== 'etirement_reps' || Number(k.palier) !== 0)) return;
+      if (!rate && (!k || !Moteur.corpsDe(k) || Number(k.palier) !== 0)) return;
       var mD = Modele.marcheDEnDessous(index, s);
       if (mD && presentsD.indexOf(mD.slug) < 0) {
         dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug) };
@@ -11501,7 +11508,8 @@
     if (seance && acceptee && rempl) return remplacerAuPlafond(iExo, x.slug, m.carte.vers);
     if (seance && acceptee && dessous && !demoEscalier()) {
       var avantAjoutD = seance.exercices;
-      seance = Seance.insererExercice(seance, iExo, m.carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
+      seance = m.petit === true ? Seance.finirEnPlusFacile(seance, iExo, m.carte.cible, uuid, m.garde)
+        : Seance.insererExercice(seance, iExo, m.carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
       await allegeePourAjout(avantAjoutD, m.carte.cible);
       await ligneDePlusPourAjout(avantAjoutD, m.carte.cible);
@@ -18891,16 +18899,17 @@
       faites[s] = { meilleur: Modele.texteMeilleure(r) || null,
                     quand: r && r.date ? Modele.quandDeLEchelle(r.date, maintenant) : null, derniere: dates[s] };
     });
-    var zonesHaut = {};
+    var zonesHaut = {}, corps = {};
     var actifs = {};
     Object.keys(faites).forEach(function (s) {
       var k = consigneDeLExercice(s);
-      var z = k && k.consigne ? Moteur.zoneParCle(k.consigne.zone) : null;
-      if (z) zonesHaut[s] = z.haut;
+      var haut = k ? Moteur.hautDeLaMarche(k.consigne) : null;
+      if (haut !== null) zonesHaut[s] = haut;
+      if (k && Moteur.corpsDe(k.consigne)) corps[s] = true;
       actifs[s] = !Moteur.coachSeTait(profil && profil.intention, modeDe(s));
     });
     // La phrase se tait en carnet (le profil) ; en Entretenir (l'exercice de départ), `phraseDe` le sait.
-    var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil) })); };
+    var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); };
     var vue = Modele.vueEchelle(index, slug, faites, zonesHaut, !Moteur.coachSeTait(profil && profil.intention), phraseDe,
       { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(), reponses: reponsesDesCartes() });
     // Fin d'échelle : « Changer ma décision » efface la réponse (la carte revient), elle ne se rejoue pas en silence.
@@ -18942,14 +18951,15 @@
         etatsExercices, meilleurNomme);
       return Modele.texteMeilleure(r) || null;
     };
-    var faites = {}, zonesHaut = {}, actifs = {};
+    var faites = {}, zonesHaut = {}, actifs = {}, corps = {};
     semaine.forEach(function (it) {
       Object.keys(index).forEach(function (s) {
         if (Modele.echelleDe(index[s]) !== it.echelle || !dates[s]) return;
         faites[s] = { meilleur: null, quand: null, derniere: dates[s] };
         var k = consigneDeLExercice(s);
-        var z = k && k.consigne ? Moteur.zoneParCle(k.consigne.zone) : null;
-        if (z) zonesHaut[s] = z.haut;
+        var haut = k ? Moteur.hautDeLaMarche(k.consigne) : null;
+        if (haut !== null) zonesHaut[s] = haut;
+        if (k && Moteur.corpsDe(k.consigne)) corps[s] = true;
         actifs[s] = !Moteur.coachSeTait(profil && profil.intention, modeDe(s));
       });
     });
@@ -18975,7 +18985,7 @@
       reponses: reponsesDesCartes(), fait: function (s) { return !!dates[s]; },
       seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
-      phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil) })); },
+      phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
       rondsDe: function (slug, e) {
         // 149 — une FIGURE : les tenues max des séances (un fait de `faits.js`) contre le seuil du catalogue.
         if (e.seuil) {

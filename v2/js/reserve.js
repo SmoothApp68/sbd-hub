@@ -100,8 +100,8 @@
   // séance en cours), chacune avec l'effort de sa DERNIÈRE SÉRIE DE TRAVAIL (au rang le plus haut, hors
   // reculs : avec une grosse série, la question se pose sur elle, donc la réponse s'y lit). Une séance où
   // l'exercice n'a que des chauffes n'en est pas une. `seriesDe(id)` : les séries d'une séance ; `saufId` : la
-  // séance ouverte. Trié du plus ancien au plus récent.
-  function passeDeReserve(slug, seances, seriesDe, saufId) {
+  // séance ouverte ; `premiere` (au poids du corps, 23/12/2026) : l'effort est celui de la PREMIÈRE série, celle qui décide. Trié du plus ancien au plus récent.
+  function passeDeReserve(slug, seances, seriesDe, saufId, premiere) {
     var passe = [];
     (seances || []).forEach(function (s) {
       if (!s || s.id === saufId || s.statut === 'en_cours') return;
@@ -111,7 +111,7 @@
         return x && x.exercise_slug === slug && Modele().estTravailHorsRecul(x);
       }).sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
       if (!travail.length) return;
-      var der = travail[travail.length - 1];
+      var der = premiere === true ? travail[0] : travail[travail.length - 1];
       passe.push({ debut: s.debut, jour: jour, effort: {
         ressenti: der.ressenti === undefined ? null : der.ressenti,
         rpe: der.rpe === null || der.rpe === undefined ? null : Number(der.rpe) } });

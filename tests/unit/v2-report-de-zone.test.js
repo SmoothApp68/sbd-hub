@@ -210,7 +210,7 @@ describe('53-1 — ce qui ne change pas : la reprise, le corps, l’aide, le les
   test('le poids du corps : la règle de §9.17, sans report (aucune masse à estimer)', () => {
     const corps = LOURD.map((x) => ({ seance: x.seance, series: x.series.map((s) => Object.assign({}, s, { charge_kg: null })) }));
     const r = consigne(corps, Object.assign({ mesure: 'reps', equipement: null }, MIX_LE_10));
-    expect([r.consigne.etat, r.consigne.ligne]).toEqual(['progression', { charge: 0, vise: 6 }]);
+    expect([r.consigne.etat, r.consigne.ligne]).toEqual(['corps_reps', { charge: 0, vise: 5, vises: [5, 5, 5] }]);
   });
 
   test('une aide : pas de report (une charge négative n’est pas une masse levée)', () => {

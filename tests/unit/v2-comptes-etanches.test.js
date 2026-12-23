@@ -87,7 +87,7 @@ function bac(options) {
     JSON, Object, Array, Promise, Date, Math, String, Number, Error,
     racine: { localStorage: ls, sessionStorage: ss, location: { pathname: '/', search: '' },
               THFaits: { creer: () => ({ oublierDates: () => {} }) } },
-    Cache: cache,
+    Cache: Object.assign(cache, { ignorerLeDisque: () => {}, peutEnvoyer: () => true }),
     Quitter,
     Sync: { cacheAppartientA: (m, id) => !!m && m.userId === id, deciderEtat: () => ({}), ranger: (x) => x },
     Attente: {},

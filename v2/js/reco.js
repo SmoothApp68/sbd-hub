@@ -20,7 +20,7 @@
 (function (racine) {
   'use strict';
 
-  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations' };
+  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations', SUPERSETS: 'supersets', DEGRESSIVE: 'degressive' };
 
   function Moteur() { return racine.THMoteur; }
   function Profil() { return racine.THProfil; }
@@ -36,7 +36,8 @@
       debutant: anc === Profil().ANCIENNETE_DEBUTANT,
       plus65: Profil().plus65DuProfil(p, ctx && ctx.aujourdhui ? ctx.aujourdhui : new Date()),
       priorites: Array.isArray(p.priorites) ? p.priorites : [],
-      jours: Number(p.jours) > 0 ? Number(p.jours) : null
+      jours: Number(p.jours) > 0 ? Number(p.jours) : null,
+      temps: p.temps || p.temps_reponse || null   // « C'est mon maximum », « J'ai de la marge »… (`Profil.TEMPS_REPONSES`)
     };
   }
 
@@ -44,7 +45,7 @@
   function profilDesReponses(rep) {
     var r = rep || {};
     var anc = r.anciennete || (r.depuis === 'commence' ? Profil().ANCIENNETE_DEBUTANT : r.depuis) || null;
-    return { objectif: r.objectif || null, anciennete: anc, date_naissance: r.naissance || null, priorites: r.priorites, jours: r.seances };
+    return { objectif: r.objectif || null, anciennete: anc, date_naissance: r.naissance || null, priorites: r.priorites, jours: r.seances, temps: r.temps };
   }
 
   function nombre(n) { return n + ''; }
@@ -152,12 +153,34 @@
     return l ? l.filter(function (x) { return x.etat !== 'pas_utile'; }).map(function (x) { return x.cle; }) : [];
   }
 
+  // ── ENCHAÎNER DES EXERCICES ? (23/12/2026) ───────────────────────────────────────────────────────────────────
+  // Conseillé seulement quand la personne a dit que son temps est limité (« C'est mon maximum », « J'ai moins de temps en ce moment ») : c'est
+  // le seul bénéfice que la source lue mesure (la séance raccourcit). Un autre temps, ou pas de réponse : aucune reco (pas de source lue, pas de reco).
+  var TEMPS_LIMITES = ['max', 'moins'];
+  function supersets(f) {
+    if (f.temps === null || TEMPS_LIMITES.indexOf(f.temps) < 0) return null;
+    return { cles: ['oui'],
+             raison: 'Tu m’as dit que ton temps est limité : des paires bien choisies raccourcissent la séance. Les études n’ont pas vu de différence nette de force ni de muscle avec des séries classiques, mais très peu l’ont comparé sur la durée.',
+             sources: ['reco.supersets.temps'] };
+  }
+  // ── LA DÉGRESSIVE (23/12/2026) ───────────────────────────────────────────────────────────────────────────────
+  // Une note sous la carte « Ajouter une dégressive » (la règle qui la propose est `Moteur.degressivePossible`, jamais relue ici). Rien pour un
+  // débutant ni pour 65 ans et plus ; la raison dit ce que l'étude a mesuré et QUI elle a mesuré.
+  function degressive(f, profil) {
+    if (f.debutant || f.plus65 === true || (profil && (profil.debutant === true || profil.plus65 === true))) return null;
+    return { cles: ['temps'],
+             raison: 'C’est une option, pas un besoin : la méta-analyse qui la compare aux séries classiques compte six études et 142 personnes de 19 à 27 ans. Peu de recul, donc, pour une personne qui n’est pas dans cette tranche d’âge.',
+             sources: ['reco.degressive.temps'] };
+  }
+
   var REGLES = {};
   REGLES[CHOIX.BLOC] = bloc;
   REGLES[CHOIX.SEANCES] = seances;
   REGLES[CHOIX.RYTHME] = rythme;
   REGLES[CHOIX.DECHARGE] = decharge;
   REGLES[CHOIX.ISOLATIONS] = isolations;
+  REGLES[CHOIX.SUPERSETS] = supersets;
+  REGLES[CHOIX.DEGRESSIVE] = degressive;
 
   // La reco d'un choix pour un profil, ou `null` (choix inconnu, ou aucune source lue pour ce profil).
   function pour(choix, profil, ctx) {
@@ -189,6 +212,10 @@
   DIVERGENCES[CHOIX.BLOC] = function (c) {
     return 'Tu choisis ' + nombre(Number(c)) + ' semaines : ton bloc dure ce que tu as choisi, et ta décharge reste en dernière semaine si tu la gardes.';
   };
+  DIVERGENCES[CHOIX.SUPERSETS] = function (c) {
+    return c === 'non' ? 'Tu choisis de ne pas enchaîner : je ne te propose aucune paire. Ton choix est gardé.'
+                       : 'Tu choisis d’enchaîner : je te propose des paires et tu peux les séparer d’un geste.';
+  };
   function divergence(choix, choisi, reco) {
     if (!reco || choisi === null || choisi === undefined || reco.cles.indexOf(choisi) >= 0) return null;
     var f = DIVERGENCES[choix];
@@ -205,6 +232,8 @@
     }
     if (choix === CHOIX.BLOC) return c.length === 1 ? c[0] + ' semaines' : c[0] + ' à ' + c[c.length - 1] + ' semaines';
     if (choix === CHOIX.ISOLATIONS) return c.length ? Modele().enumerer(c.map(function (k) { return Modele().ISOLATIONS_EN_PLUS.filter(function (d) { return d.cle === k; })[0].libelle.toLowerCase(); })) : 'aucun, c’est facultatif';
+    if (choix === CHOIX.SUPERSETS) return c[0] === 'oui' ? 'Oui, pour gagner du temps' : 'Non';
+    if (choix === CHOIX.DEGRESSIVE) return 'une option si le temps te manque';
     if (choix === CHOIX.DECHARGE) return c[0] === 'continuer' ? 'Continuer' : 'Décharge';
     return c.join(', ');
   }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les raccourcis de l'icône (appui long). Chacun ouvre une adresse de trainbase.dev dans CETTE app (targetClass) ; le geste est dans
+     l'app web : `?lancer=demarrer` et `?lancer=pesee` (v2/js/routeur.js, `Routeur.LANCEMENTS`), `/saisie` pour la bibliothèque.
+     Statiques : un raccourci fixe ne peut pas dire « la séance de demain » ; le nom de la séance est donc dit DANS l'app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="demarrer"
+        android:enabled="true"
+        android:icon="@drawable/ic_raccourci_demarrer"
+        android:shortcutShortLabel="@string/raccourci_demarrer_court"
+        android:shortcutLongLabel="@string/raccourci_demarrer_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://trainbase.dev/?lancer=demarrer"
+            android:targetPackage="app.trainbase"
+            android:targetClass="app.trainbase.LauncherActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="choisir"
+        android:enabled="true"
+        android:icon="@drawable/ic_raccourci_choisir"
+        android:shortcutShortLabel="@string/raccourci_choisir_court"
+        android:shortcutLongLabel="@string/raccourci_choisir_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://trainbase.dev/saisie"
+            android:targetPackage="app.trainbase"
+            android:targetClass="app.trainbase.LauncherActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="pesee"
+        android:enabled="true"
+        android:icon="@drawable/ic_raccourci_pesee"
+        android:shortcutShortLabel="@string/raccourci_pesee_court"
+        android:shortcutLongLabel="@string/raccourci_pesee_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://trainbase.dev/?lancer=pesee"
+            android:targetPackage="app.trainbase"
+            android:targetClass="app.trainbase.LauncherActivity" />
+    </shortcut>
+</shortcuts>

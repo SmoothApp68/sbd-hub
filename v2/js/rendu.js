@@ -12023,6 +12023,7 @@
     if (vue.etape === 'apercu') {
       cible.appendChild(el('h2', 'titre-vue', vue.titre));
       if (vue.periode) cible.appendChild(el('p', 'imp-aide imp-periode', vue.periode));
+      (vue.constats || []).forEach(function (t) { cible.appendChild(el('p', 'imp-aide imp-constat', t)); });
       var liste = el('div', 'imp-seances');
       vue.lignes.forEach(function (l, i) {
         var b = el('button', 'imp-seance' + (l.grise ? ' grise' : ''));

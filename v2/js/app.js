@@ -24484,6 +24484,7 @@
       var n = imp.lignes.filter(function (l) { return l.verdict !== 'doublon'; }).length;
       v.titre = n + (n > 1 ? ' séances trouvées' : ' séance trouvée');
       v.periode = Import.periode(imp.lignes, annee);
+      v.constats = Import.constats(imp.lignes);
       v.lignes = imp.lignes.map(function (l) {
         return { titre: l.seance.titre || 'Séance', quand: Import.jourEtHeure(l.seance.debut_local, annee),
                  sous: Import.sousLigne(l, imp.fuseau), coche: l.coche && !Import.intouchable(l),

@@ -4,6 +4,7 @@ require('../../v2/js/routeur.js');
 require('../../v2/js/semaine.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/routines.js');
+const Import = require('../../v2/js/importhevy.js');
 const Construction = require('../../v2/js/construction.js');
 require('../../v2/js/rendu.js');
 const fs = require('fs');
@@ -115,6 +116,18 @@ describe('F24 — l’aperçu d’un import', () => {
     liste.open = true;
     Rendu.rendreImport(c, vue());
     expect(c.querySelector('.imp-liste').open).toBe(true);
+  });
+  test('ce que la liste repliée cacherait se dit au-dessus du bouton', () => {
+    const l = (...v) => v.map((verdict) => ({ verdict }));
+    expect(Import.constats(l('nouvelle', 'nouvelle'))).toEqual([]);
+    expect(Import.constats(l('deja_la'))).toEqual(['Déjà dans l’app : rien de nouveau à importer.']);
+    expect(Import.constats(l('deja_la', 'deja_la', 'nouvelle', 'meme_seance'))).toEqual(['Déjà dans l’app : 2 séances, laissées telles quelles.',
+      'Une séance est sans doute déjà dans l’app : je l’ai décochée, vérifie-la en dessous.']);
+    const c = noeud();
+    Rendu.rendreImport(c, vue({ constats: ['Déjà dans l’app : rien de nouveau à importer.'] }));
+    const rang = (s) => Array.from(c.children).findIndex((n) => n.matches(s));
+    expect(rang('.imp-constat')).toBeGreaterThan(0);
+    expect(rang('.imp-importer')).toBeGreaterThan(rang('.imp-constat'));
   });
 });
 

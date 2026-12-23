@@ -115,7 +115,9 @@
   //   `garder` (« quitter » seulement, déc. 113) : « Garder sur ce téléphone et quitter » — la file du compte et ce qui
   //   attend hors d'elle restent sous son identifiant, par la MÊME transaction que le changement de compte
   //   (`Cache.changerDeCompte`, sans compte qui entre) ; tout le reste est vidé. Aucun second chemin.
-  async function viderEtatDuCompte(pour, ancien, nouveau, garder) {
+  //   `portee` (« quitter » seulement, 23/12/2026) : la portée de la révocation côté serveur, rendue à `Auth.deconnecter`
+  //   (voir là). Vide : « local », cet appareil seulement.
+  async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
     // 59-5 — avant de vider le disque : ce qui était en vol pour le compte qui part n'écrira plus.
     if (surLeDisque) nouvelleGeneration();
@@ -148,7 +150,7 @@
         if (ancien) { try { await Photos().toutEffacer(racine.indexedDB, ancien); } catch (e) { /* la base se supprime au prochain essai */ } }
       }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
-      try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
+      try { await Auth.deconnecter({ portee: portee }); } catch (e) { /* le jeton part quand même */ }
       // 59-2 — PUIS toutes les clés `th-v2…` de l'appareil (et le sexe du dessin des muscles). Après le jeton, jamais
       // avant : effacé d'abord, `signOut` ne trouverait plus de session à révoquer côté serveur.
       Quitter.effacerStockages([stockageSur('localStorage'), stockageSur('sessionStorage')]);
@@ -19687,11 +19689,12 @@
   async function deconnecter(options) {
     departs++;
     var garder = !!(options && options.garder);
+    var portee = options && options.portee;   // 'global' : la suppression du compte seulement (Auth.deconnecter)
     // Le compte dont on garde la file : lu AVANT que la mémoire soit vidée.
     var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
-    await viderEtatDuCompte('quitter', uid, null, garder);
+    await viderEtatDuCompte('quitter', uid, null, garder, portee);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -22453,7 +22456,7 @@
     // Le local part avec le distant. `deconnecter` vide déjà tout le cache,
     // magasin `meta` compris — donc le profil, la file et le brouillon.
     profil = null; profilAEnvoyer = false; refusProfil = null;
-    await deconnecter();
+    await deconnecter({ portee: 'global' });   // le compte n'existe plus : toutes ses sessions partent
   }
 
   // ══ IMPORTER DEPUIS HEVY (69, ECRAN-PROFIL §2.4 quater) ═════════════════

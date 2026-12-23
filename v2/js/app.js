@@ -19878,6 +19878,14 @@
     return { deduit: deduit, volume: volume, habitudes: habitudes, fois: faits.historiqueDesExercices(c) };
   }
 
+  // PRG-8 — LA VOIE DU PROGRAMME, une seule lecture pour l'aperçu et pour les écrans de « Refaire mon programme » : les habitudes qui
+  // l'assemblent (`null` en Calisthénie, qui a son gabarit, ou sans historique), et « on construit du neuf » quand elles ont moins de séances
+  // types que le nombre choisi, sauf si la personne garde les siennes (23/12/2026).
+  function habitudesDuProgramme(objectif) {
+    return local.exercices.length && Modele.specialiteDe(objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
+  }
+  function construitDuNeuf(h, choisi, garder) { return !h || (!garder && Questionnaire.joursValides(choisi) && h.deduit.length < choisi); }
+
   // La durée visée du programme (MOTEUR §9.18, G8) : `null`, rien à tenir.
   function cibleDuProgrammeConstruit() {
     return Moteur.cibleDuProgramme(profil && profil.temps_reponse, profil && profil.duree_seance_min,
@@ -20214,12 +20222,12 @@
     var entree = entreeDuProgramme();
     if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
-    var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
+    var historique = habitudesDuProgramme(entree.objectif);
     var rts = [], annonceDesEcarts = null, journalDesSupersets = [];
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
-    if (nombre && historique.deduit.length < choisi && !nombre.garder) historique = null;
+    if (nombre && construitDuNeuf(historique, choisi, nombre.garder)) historique = null;
     construit = null;
     if (historique) {
       construit = { entree: entree, routines: [], faites: [], dossier: null, erreur: '', enCours: false, annonce: null,
@@ -21908,13 +21916,14 @@
   function ecransDuQuestionnaire() {
     var dejaDesTractions = Generateur.faitDesTractions(catalogueIndexe(), faits.historiqueDesExercices(corpus()));   // ses séances le disent : on ne demande pas
     if (questionnaire.refaire) {
-      // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
-      // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true,
+      // 13/12/2026 — « Refaire mon programme » : les jours, puis, quand le programme se construit du neuf, le volume et les exercices en plus.
+      // La voie est celle de l'aperçu (`construitDuNeuf`), avec les jours qu'on vient de choisir, pas l'existence d'un historique (PRG-8).
+      var butRefaire = Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif });
+      var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !construitDuNeuf(habitudesDuProgramme(butRefaire), questionnaire.rep.seances, false), objectif: butRefaire, refaire: true,
         materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
-      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
+      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.ISOLATIONS, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
     }
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,

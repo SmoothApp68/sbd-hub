@@ -553,6 +553,8 @@ if (require.main === module) {
     ecrire(r);
     const s = resumer(r);
     console.log(s.texte);
+    // Les durées relevées (s), à recopier dans `seance-chaines.json` quand les parties se déséquilibrent : l'artefact ne se télécharge pas partout.
+    if (r.mode === 'assemble') console.log('\ndurées relevées : ' + JSON.stringify(durees(r)));
     // `--contre RAPPORT` : compare cette exécution à une autre, déjà écrite par
     // `--rapport` (le séquentiel dure ~50 min : on le joue une fois, on compare
     // ensuite autant de parallèles qu'il faut).

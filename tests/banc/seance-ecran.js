@@ -27123,8 +27123,8 @@ const SETS_IMPORTES = [
         a149.figure.dernier === 20 && a149.paris === 0, JSON.stringify(a149));
     await jusqua(async () => (await ecran149()).phrases.length === 1, 6000);
     const ea = await ecran149();
-    ok('[149] A — à l’écran : « Ton max la dernière fois : 20 s. Essaie de faire mieux, proprement. », les étiquettes « max » et « après ton max », le fantôme du plan dans la durée',
-      ea.phrases.map(sp149).join('|') === 'Ton max la dernière fois : 20 s. Essaie de faire mieux, proprement.' &&
+    ok('[149] A — à l’écran : « Ton dernier max : 20 s. Essaie de faire mieux, proprement. », les étiquettes « max » et « après ton max », le fantôme du plan dans la durée',
+      ea.phrases.map(sp149).join('|') === "Ton dernier max : 20 s. Essaie de faire mieux, proprement.Pas de max aujourd'hui" &&
         JSON.stringify(ea.eti) === '["max","après ton max"]' && ea.champs.length === 4 && /20/.test(ea.champs[0].ph) &&
         ea.champs.slice(1).every((c) => !/\d/.test(c.ph)) && ea.cartes.length === 0, JSON.stringify(ea));
 
@@ -27139,11 +27139,11 @@ const SETS_IMPORTES = [
       JSON.stringify(b149));
     await jusqua(async () => (await ecran149()).champs.slice(1).every((c) => /13/.test(c.ph)), 6000);
     const eb = await ecran149();
-    ok('[149] B — à l’écran : « 22 s : 2 s de plus que la dernière fois. Tes tenues : 13 s. », 13 dans les trois champs, plus d’« après ton max »',
-      eb.phrases.map(sp149).join('|') === '22 s : 2 s de plus que la dernière fois. Tes tenues : 13 s.' &&
+    ok('[149] B — à l’écran : « 22 s : 2 s de plus que ton dernier max. Tes tenues : 13 s. », 13 dans les trois champs, plus d’« après ton max »',
+      eb.phrases.map(sp149).join('|') === '22 s : 2 s de plus que ton dernier max. Tes tenues : 13 s.' &&
         eb.champs.slice(1).every((c) => /13/.test(c.ph)) && JSON.stringify(eb.eti) === '["max"]', JSON.stringify(eb));
-    ok('[149] B — la carte « marche suivante » : 20 s la séance d’avant, 22 s aujourd’hui — « 22 s tenues, deux séances de suite. », la marche juste au-dessus, deux boutons, aucun point d’interrogation',
-      eb.cartes.length === 1 && sp149(eb.cartes[0].texte) === '22 s tenues, deux séances de suite.' &&
+    ok('[149] B — la carte « marche suivante » : 20 s la séance d’avant, 22 s aujourd’hui — « 22 s tenues, deux max de suite. », la marche juste au-dessus, deux boutons, aucun point d’interrogation',
+      eb.cartes.length === 1 && sp149(eb.cartes[0].texte) === '22 s tenues, deux max de suite.' &&
         sp149(eb.cartes[0].detail).replace(/'/g, '’') === 'Une variante plus dure : Front Lever U149 Groupé Avancé. Je te propose d’en faire 2 tenues avant, autant de secondes que tu peux.' &&
         JSON.stringify(eb.cartes[0].boutons.map(sp149)) === '["Ajouter Front Lever U149 Groupé Avancé","Pas maintenant"]' &&
         !/\?/.test(eb.cartes[0].texte + eb.cartes[0].detail), JSON.stringify(eb));
@@ -27170,7 +27170,7 @@ const SETS_IMPORTES = [
     // ── E. FRANC : UNE SEULE SÉANCE (10 s) suffit à la carte ; les tenues à 70 %.
     base.profiles[0].marche_reponses = marcheAvant149 === undefined ? null : marcheAvant149;
     base.profiles[0].rythme_progression = 'franc';
-    historique149([[7, [10, 8, 8]]]);
+    historique149([[15, [10, 8, 8]]]);   // 24/12/2026 : quinze jours, la tenue max est due
     await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await aller('/saisie');
     await aller('/saisie');
@@ -27183,7 +27183,7 @@ const SETS_IMPORTES = [
     await jusqua(async () => (await ecran149()).cartes.length === 1, 6000);
     const ee = await ecran149();
     ok('[149] E — DISCRIMINANT : en Franc la carte vient après UNE séance au seuil (la tenue max du jour, 21 s) : « 21 s tenues aujourd’hui. » — Normal ne l’aurait pas posée (une séance à 10 s)',
-      ee.cartes.length === 1 && sp149(ee.cartes[0].texte).replace(/’/g, "'") === "21 s tenues aujourd'hui." && !/deux séances/.test(ee.cartes[0].texte), JSON.stringify(ee));
+      ee.cartes.length === 1 && sp149(ee.cartes[0].texte).replace(/’/g, "'") === "21 s tenues aujourd'hui." && !/deux max/.test(ee.cartes[0].texte), JSON.stringify(ee));
     await abandonner();
     base.profiles[0].rythme_progression = 'normal';
     await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -27195,6 +27195,34 @@ const SETS_IMPORTES = [
     ok('[149] E — témoin : le même jour en Normal (une séance à 10 s) : tenues à 60 % (13 s), pas de carte',
       JSON.stringify(dernier149(await plan149()).lignes.map((l) => l.vise)) === '[null,13,13,13]' && (await ecran149()).cartes.length === 0,
       JSON.stringify([await plan149(), await ecran149()]));
+    await abandonner();
+
+    // ── E bis. 24/12/2026 — LA TENUE MAX ESPACÉE : un max de 12 s il y a neuf jours → pas de max aujourd'hui, et la personne peut le demander.
+    historique149([[9, [12, 7, 7]]]);
+    await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await aller('/saisie');
+    await aller('/saisie');
+    await lancer149();
+    await jusqua(async () => (await ecran149()).phrases.length === 1, 6000);
+    const bouton149 = () => page.evaluate(() => { const b = document.querySelector('#vue-seance [data-tenue-max]'); return b ? b.textContent : null; });
+    const toucher149 = () => page.evaluate(() => document.querySelector('#vue-seance [data-tenue-max]').click());
+    const phrase149 = async () => sp149((await ecran149()).phrases[0] || '');
+    ok('[149] E bis — DISCRIMINANT : neuf jours après un max de 12 s, quatre tenues de 7 s, la phrase et « Tester mon max »',
+      JSON.stringify(dernier149(await plan149()).lignes.map((l) => l.vise)) === '[7,7,7,7]' && (await bouton149()) === 'Tester mon max' &&
+        /^Pas de max aujourd'hui\. Tes tenues : 7 s, d'après ton dernier max, 12 s\./.test(await phrase149()), JSON.stringify([await plan149(), await ecran149()]));
+    await toucher149();
+    await jusqua(async () => (await bouton149()) === "Pas de max aujourd'hui", 6000);
+    ok('[149] E bis — « Tester mon max » : la première ligne redevient la tenue max, et le bouton propose l’inverse',
+      JSON.stringify(dernier149(await plan149()).lignes.map((l) => l.tenue)) === '["max","tenue","tenue","tenue"]' &&
+        /^Ton dernier max : 12 s\. Essaie de faire mieux, proprement\./.test(await phrase149()), JSON.stringify(await plan149()));
+    await toucher149();
+    await jusqua(async () => (await bouton149()) === 'Tester mon max', 6000);
+    await taper149(0, 8);
+    await jusqua(() => duree149(8) >= 1, 8000);
+    await jusqua(async () => (await bouton149()) === null, 6000);
+    ok('[149] E bis — une tenue validée : la cible ne bouge pas, plus de bouton, et la séance porte « sans max »',
+      JSON.stringify(dernier149(await plan149()).lignes.map((l) => l.vise)) === '[7,7,7,7]' && (await bouton149()) === null &&
+        dernier149(await plan149()).figure.max === null, JSON.stringify([await plan149(), await bouton149()]));
     await abandonner();
 
     // ── F. « JUSTE UN CARNET » : la tenue se note, le coach ne dit rien.
@@ -27229,9 +27257,9 @@ const SETS_IMPORTES = [
     ok('[149] G — « Ton échelle » existe pour la figure : trois marches, la tienne est le groupé, la suivante le groupé avancé',
       !!g149 && JSON.stringify(g149.marches.map((m) => m.rang)) === '["3","2","1"]' && /\btienne\b/.test(g149.marches[2].classes) &&
         /\bsuivante\b/.test(g149.marches[1].classes), JSON.stringify(g149));
-    ok('[149] G — DISCRIMINANT : ton meilleur en secondes (« 20 s »), la suivante à 20 s « deux séances de suite » — sans « Elle s’ajoute » ni « sur toutes tes séries »',
+    ok('[149] G — DISCRIMINANT : ton meilleur en secondes (« 20 s »), la suivante à 20 s « deux max de suite » — sans « Elle s’ajoute » ni « sur toutes tes séries »',
       !!g149 && /Ton meilleur : 20 s/.test(sp149(g149.marches[2].texte)) &&
-        sp149(g149.phrase).replace(/'/g, '’') === 'La suivante : Front Lever U149 Groupé Avancé. Je te la propose quand tu tiens 20 s, deux séances de suite. Ton meilleur : 20 s.', JSON.stringify(g149));
+        sp149(g149.phrase).replace(/'/g, '’') === 'La suivante : Front Lever U149 Groupé Avancé. Je te la propose quand tu tiens 20 s, deux max de suite. Ton meilleur : 20 s.', JSON.stringify(g149));
 
     // ── H. LA REMISE EN ÉTAT.
     ROUTINES.splice(routinesAvant149, ROUTINES.length - routinesAvant149);

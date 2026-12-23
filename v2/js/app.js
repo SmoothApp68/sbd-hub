@@ -6557,6 +6557,13 @@
     seance = apres;
     await apresGeste();
   }
+  // 24/12/2026 — « TESTER MON MAX » / « PAS DE MAX AUJOURD'HUI » : la personne change le choix du coach pour cette figure, tant que rien n'est fait (le mot et le choix viennent du plan).
+  async function choisirLaTenueMax(iExo) {
+    var x = seance && !enEdition() ? planDeLExercice(iExo) : null;
+    if (!x || !x.figure || !x.figure.autre) return;
+    seance = Seance.choisirLaTenueMax(seance, x.slug, x.figure.autre.choix);
+    await apresGeste();
+  }
   // `iExo` (facultatif) : le seul exercice concerné (« alléger », qui ne porte que sur le sien).
   async function appliquerAllegee(iExo) {
     if (!seance || enEdition()) return;
@@ -9156,6 +9163,10 @@
         && !(Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return g && g.geste === 'calage_question' && g.slug === exo.exercise_slug; }))) {
       seance = Seance.noterGeste(seance, { geste: 'calage_question', slug: exo.exercise_slug });
     }
+    // 24/12/2026 — une figure un jour sans tenue max : le choix du coach s'écrit avec la première série validée (`Seance.choisirLaTenueMax`), jamais au rendu.
+    if (!enEdition() && planDeLExercice(iExo) && planDeLExercice(iExo).figure && planDeLExercice(iExo).figure.sansMax) {
+      seance = Seance.choisirLaTenueMax(seance, exo.exercise_slug, 'sans');
+    }
     seance = Seance.valider(seance, iExo, iSerie,
       enEdition() ? new Date(seance.fin || seance.debut) : new Date());
     // §2.7 — le tour avance ICI, au geste, et jamais au rendu : une marque qui
@@ -10889,7 +10900,9 @@
       var slug = x && x.exercise_slug;
       if (!slug || Object.prototype.hasOwnProperty.call(figures, slug) || !index[slug] || !Modele.estUneFigure(index, slug)) return;
       var dessous = Modele.marcheDEnDessous(index, slug);
-      figures[slug] = { tenues: faits.tenuesDeLExercice(corpus(), slug).map(function (t) { return t.max; }),
+      var maxsF = faits.tenuesDeLExercice(corpus(), slug);
+      // 24/12/2026 — le jour de chaque max et l'existence d'une marche plus dure : `Moteur.tenueMaxDue` les lit.
+      figures[slug] = { tenues: maxsF.map(function (t) { return t.max; }), jours: maxsF.map(function (t) { return t.debut; }), suivante: !!(echelles[slug] && echelles[slug].marche && echelles[slug].marche.proposable),
                         dessous: dessous ? (dessous.nom || dessous.slug) : null, seuil: Modele.seuilDeLaMarche(index[slug]) };
       // 23/12/2026 (reprise d'une figure) — LES FAITS DE LA REPRISE : la réponse à la carte qui vaut pour cette figure, ce qui s'est fait depuis (`faits.repriseDeLaFigure`)
       // et la marche d'en dessous ; le plan en tire l'état (`Moteur.repriseDeLaFigure`). Et, quand l'exercice tient pour cette séance la place d'une figure (le geste
@@ -13586,7 +13599,8 @@
     if (lf && lf.tenue && (lf.phraseAvant || lf.phraseApres || lf.etiquette)) {
       // 23/12/2026 — à la place d'une figure pour sa reprise : la phrase porte « Reprendre ma figure » (le mot vient du plan), hors Édition.
       var rp = lf.phraseAvant && x.figure.reprise && x.figure.reprise.reprendre && !enEdition() ? x.figure.reprise.reprendre : null;
-      return { message: lf.phraseAvant ? Object.assign({ type: 'figure', phrase: lf.phraseAvant }, rp ? { reprendre: rp } : {}) : null, proposee: false, fourchette: null,
+      var au = lf.phraseAvant && x.figure.autre && !enEdition() ? x.figure.autre.mot : null;
+      return { message: lf.phraseAvant ? Object.assign({ type: 'figure', phrase: lf.phraseAvant }, rp ? { reprendre: rp } : {}, au ? { tenueMax: au } : {}) : null, proposee: false, fourchette: null,
                apres: lf.phraseApres || null, etiquette: lf.etiquette || null };
     }
     // §14.7 (49-U17) — la ligne de la série de plus, marquée à la couleur du
@@ -14186,6 +14200,7 @@
       // « En faire une série normale » (le type change, par le geste de la
       // feuille) ou « La retirer » (la suppression d'une série).
       surReprendreFigure: function (i) { return reprendreMaFigure(i); },
+      surTenueMax: function (i) { return choisirLaTenueMax(i); },
       surDegressiveVide: async function (i, j, geste) {
         var x = planDeLExercice(i);
         var dgv = x ? (x.degressive ? [x.degressive] : []).concat(x.degressivesPlus || [])

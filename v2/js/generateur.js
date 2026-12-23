@@ -2730,6 +2730,7 @@
     [['cal_rowing', 'rowing_inverse'], ['cal_pompes', 'pompes']]
   ];
   var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 6, CAL_SEANCES_SANS_ACCES = 4, CAL_FIGURE_SECONDES = 10, CAL_FIGURE_DEPART_S = 5, CAL_REPS_FIGURE = 3, CAL_EXERCICES_MIN = 2;
+  var CAL_TENUES_MAX = 4, CAL_TENUES_TOTAL_S = 60;
   var CAL_FIGURE_PAR_DEFAUT = 'front_lever', CAL_FIGURE_SANS_BASE = 'l_sit';
   var PHRASE_SANS_BARRE = 'Pour progresser en tirage, il te faut une barre ou des anneaux.';
   function marchesDeLEchelle(catalogue, echelle) {
@@ -2820,6 +2821,12 @@
   }
   // 23/12/2026 — le seuil d'une marche est son ARRIVÉE (20 s de front lever groupé), pas son départ : une figure jamais tenue commence court (une tenue se travaille sous son
   // maximum, Steven Low), puis le coach suit l'historique. Déjà faite : le seuil.
+  // 24/12/2026 (la tenue max espacée) — COMBIEN DE TENUES : les jours sans tenue max, trois tenues à la part du max font moins de travail que les coachs lus (Low : 30 à 36 s pour un max
+  // de 8 s, environ 60 s pour un max de 20 à 30 s). Quatre tenues, trois quand elles sont longues : `CAL_TENUES_TOTAL_S` au plus par séance. Convention [K].
+  function tenuesDeLaFigure(figure) {
+    var vise = racine.THMoteur.dureeVisee(figure.echelle_seuil_s || CAL_FIGURE_SECONDES, 'normal');
+    return Math.max(CAL_SERIES, Math.min(CAL_TENUES_MAX, Math.floor(CAL_TENUES_TOTAL_S / vise)));
+  }
   function dureeDeLaFigure(figure, faits) {
     var seuil = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;
     return faitsDe(faits, figure.slug) > 0 ? seuil : Math.min(seuil, CAL_FIGURE_DEPART_S);
@@ -2955,7 +2962,7 @@
         var figure = figures[joursDeFigure++ % figures.length];
         // une tenue en secondes : `duree_cible_s`, jamais `reps` ; une marche en répétitions (la figure visée, muscle-up) : 3 reps explosives
         var enTemps = figure.mesure === 'temps';
-        var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
+        var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', enTemps ? tenuesDeLaFigure(figure) : CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
         if (enTemps) lf.duree_s = dureeDeLaFigure(figure, faits);
         ex.push(lf);
       }

@@ -326,12 +326,12 @@ describe('149 C — la durée visée (50 / 60 / 70 %, arrondi, plancher 2 s)', (
 
 describe('149 C — les phrases de la tenue (voix du coach, un fait)', () => {
   test('avant la tenue max : le max de la dernière fois, ou la première fois', () => {
-    expect(M.phraseDeLaTenueMax({ dernier: 20 })).toBe('Ton max la dernière fois : 20 s. Essaie de faire mieux, proprement.');
+    expect(M.phraseDeLaTenueMax({ dernier: 20 })).toBe('Ton dernier max : 20 s. Essaie de faire mieux, proprement.');
     expect(M.phraseDeLaTenueMax({ dernier: null })).toBe('Première fois ici : autant que tu peux, proprement.');
     expect(M.phraseDeLaTenueMax({})).toBe('Première fois ici : autant que tu peux, proprement.');
   });
   test('après : battu, pas battu, égal, première fois', () => {
-    expect(M.phraseDesTenues({ max: 22, dernier: 20, vise: 13 })).toBe('22 s : 2 s de plus que la dernière fois. Tes tenues : 13 s.');
+    expect(M.phraseDesTenues({ max: 22, dernier: 20, vise: 13 })).toBe('22 s : 2 s de plus que ton dernier max. Tes tenues : 13 s.');
     expect(M.phraseDesTenues({ max: 18, dernier: 20, vise: 11 })).toBe('18 s aujourd\'hui. Tes tenues : 11 s.');
     expect(M.phraseDesTenues({ max: 20, dernier: 20, vise: 12 })).toBe('20 s aujourd\'hui. Tes tenues : 12 s.');
     expect(M.phraseDesTenues({ max: 22, dernier: null, vise: 13 })).toBe('22 s aujourd\'hui. Tes tenues : 13 s.');
@@ -396,7 +396,7 @@ describe('149 C — la tenue max, la première ligne de travail', () => {
     expect(etiq(x)).toEqual(['max', 'après ton max', null, null]);
     expect(fant(x)).toEqual([20, null, null, null]);
     expect(vises(x)).toEqual([null, null, null, null]);
-    expect(x.lignes[0].phraseAvant).toBe('Ton max la dernière fois : 20 s. Essaie de faire mieux, proprement.');
+    expect(x.lignes[0].phraseAvant).toBe('Ton dernier max : 20 s. Essaie de faire mieux, proprement.');
     expect(x.lignes[0].phraseApres).toBeNull();
     expect(x.figure).toMatchObject({ dernier: 20, max: null, vise: null, premiere: false, battu: null });
     expect(x.lignes.every((l) => l.role === 'hors')).toBe(true);
@@ -415,7 +415,7 @@ describe('149 C — la tenue max, la première ligne de travail', () => {
     expect(fant(x)).toEqual([20, 13, 13, 13]);
     expect(etiq(x)).toEqual(['max', null, null, null]);
     expect(x.lignes[0].phraseAvant).toBeNull();
-    expect(x.lignes[0].phraseApres).toBe('22 s : 2 s de plus que la dernière fois. Tes tenues : 13 s.');
+    expect(x.lignes[0].phraseApres).toBe('22 s : 2 s de plus que ton dernier max. Tes tenues : 13 s.');
     expect(x.figure).toMatchObject({ max: 22, vise: 13, part: 60, battu: true, sous: false });
     expect(erreurs).toEqual([]);
   });
@@ -529,10 +529,10 @@ describe('149 C — le coach actif seulement (I13 ne s’ouvre que pour les figu
 
 describe('149 C — la carte « marche suivante » en secondes', () => {
   const carte = (o) => figPlan(Object.assign({ faites: [null, null, null, null] }, o));
-  test('Normal : la tenue max du jour ET celle de la séance d’avant au seuil (20 s) — « 22 s tenues, deux séances de suite. »', () => {
+  test('Normal : la tenue max du jour ET celle de la séance d’avant au seuil (20 s) — « 22 s tenues, deux max de suite. »', () => {
     const { x, erreurs } = carte({ tenues: [20], faites: [22, null, null, null] });
     expect(x.carteMarche).toMatchObject({
-      titre: '22 s tenues, deux séances de suite.',
+      titre: '22 s tenues, deux max de suite.',
       detail: 'Une variante plus dure : Front Lever Groupé Avancé. Je te propose d\'en faire 2 tenues avant, autant de secondes que tu peux.',
       oui: 'Ajouter Front Lever Groupé Avancé', non: 'Pas maintenant', cible: 'front_lever_groupe_avance',
       secondes: true, seuil: 20, aide: false, type: 'marche', proposable: true
@@ -582,7 +582,7 @@ describe('149 C — la carte « marche suivante » en secondes', () => {
   test('un L-sit vers le V-sit : une habileté proposée dans la figure', () => {
     const { x, erreurs } = figPlan({ slug: 'l_sit_hold', tenues: [31], faites: [32, null, null], seuil: 30,
       extra: { catalogue: { l_sit_hold: CAT.front_lever_groupe } } });
-    expect(x.carteMarche).toMatchObject({ cible: 'v_sit', nom: 'V-Sit', titre: '32 s tenues, deux séances de suite.' });
+    expect(x.carteMarche).toMatchObject({ cible: 'v_sit', nom: 'V-Sit', titre: '32 s tenues, deux max de suite.' });
     expect(erreurs).toEqual([]);
   });
   test('la carte seule dans la séance : une par exercice', () => {
@@ -606,7 +606,7 @@ describe('149 C — I49 (secondes) et I52 à I55, cassés exprès', () => {
   test('I49 — Normal : une seule séance lue ; Franc : la dernière sous le seuil', () => {
     const r = sain(); const f = clone(r.plan);
     f.exercices[0].carteMarche.tenues = [22];
-    expect(dit(r, f, 'I49', /deux séances/)).toBe(true);
+    expect(dit(r, f, 'I49', /deux tenues max/)).toBe(true);
     const rf = sain({ reglage: 'franc', tenues: [] }); const g = clone(rf.plan);
     g.exercices[0].carteMarche.tenues = [19]; g.exercices[0].carteMarche.niveau = 19; g.exercices[0].figure.max = 19;
     expect(dit(rf, g, 'I49')).toBe(true);
@@ -621,9 +621,9 @@ describe('149 C — I49 (secondes) et I52 à I55, cassés exprès', () => {
     f.exercices[0].figure.max = null;
     expect(dit(r, f, 'I49', /tenue max du jour/)).toBe(true);
   });
-  test('I49 — Franc dit « deux séances de suite » ; Normal ne le dit pas', () => {
+  test('I49 — Franc dit « deux max de suite » ; Normal ne le dit pas', () => {
     const rf = sain({ reglage: 'franc', tenues: [] }); const g = clone(rf.plan);
-    g.exercices[0].carteMarche.titre = '22 s tenues, deux séances de suite.';
+    g.exercices[0].carteMarche.titre = '22 s tenues, deux max de suite.';
     expect(dit(rf, g, 'I49', /règle du réglage/)).toBe(true);
     const r = sain(); const f = clone(r.plan);
     f.exercices[0].carteMarche.titre = '22 s tenues aujourd\'hui.';
@@ -709,9 +709,9 @@ describe('149 C — I49 (secondes) et I52 à I55, cassés exprès', () => {
   });
   test('I55 — la phrase n’est pas celle des faits ; deux phrases ; la marche d’en dessous sans raison', () => {
     const r = sain(); const f = clone(r.plan);
-    f.exercices[0].lignes[0].phraseApres = '22 s : 5 s de plus que la dernière fois. Tes tenues : 13 s.';
+    f.exercices[0].lignes[0].phraseApres = '22 s : 5 s de plus que ton dernier max. Tes tenues : 13 s.';
     expect(dit(r, f, 'I55', /n’est pas celle des faits/)).toBe(true);
-    const g = clone(r.plan); g.exercices[0].lignes[0].phraseAvant = 'Ton max la dernière fois : 20 s. Essaie de faire mieux, proprement.';
+    const g = clone(r.plan); g.exercices[0].lignes[0].phraseAvant = 'Ton dernier max : 20 s. Essaie de faire mieux, proprement.';
     expect(dit(r, g, 'I55', /une seule phrase/)).toBe(true);
     const h = clone(r.plan); h.exercices[0].lignes[0].phraseApres += ' Sous 5 s, les coachs travaillent la marche d\'en dessous : X.';
     expect(dit(r, h, 'I55')).toBe(true);

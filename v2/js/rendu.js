@@ -4307,6 +4307,14 @@
           br.addEventListener('click', (function (iE) { return function () { vue.surReprendreFigure(iE); }; })(s._iExo));
           pr.appendChild(br);
         }
+        // 24/12/2026 — « Tester mon max » ou « Pas de max aujourd'hui », sur la phrase de la figure : le mot vient du plan.
+        if (info.message.tenueMax && typeof vue.surTenueMax === 'function') {
+          var bm = el('button', 'discret', info.message.tenueMax);
+          bm.type = 'button';
+          bm.setAttribute('data-tenue-max', String(s._iExo));
+          bm.addEventListener('click', (function (iE) { return function () { vue.surTenueMax(iE); }; })(s._iExo));
+          pr.appendChild(bm);
+        }
         hote.appendChild(pr);
       }
       // PR 4b (R-A) — « Tenter 102,5 kg » / « Annuler », au-dessus de la première ligne de travail à faire : le texte vient du plan.

@@ -334,7 +334,7 @@ que rien ne le montre) ; remplacer une séance du même jour et du même titre (
 > Maquette validée le 05/11 : `maquette-poids-tendance-v1` (écrans A, B, C). Conception et tours de table :
 > `CONCEPTION-L5-POIDS-2026-11-05`, `TOURS-246-2026-11-05`.
 
-- **Un seul « poids à une date »** : `Poids.poidsALaDate(lignes, jour, { jours })` — la DERNIÈRE pesée dont le jour civil
+- **Un seul « poids à une date »** (le tonnage d'une séance a le sien, sans limite d'âge : `deltas/2026-12-23-pesee-la-plus-proche.md`) : `Poids.poidsALaDate(lignes, jour, { jours })` — la DERNIÈRE pesée dont le jour civil
   est ≤ `jour`, d'au plus `jours` jours (14 par défaut), jamais interpolée, jamais une pesée postérieure. Le rapport au
   poids (14 j) et le score DOTS publié (**90 jours, sinon aucun score**) le lisent ; plus aucune lecture ad hoc de « la
   dernière pesée » pour un calcul. `Poids.resume` (l'affichage daté) est une autre chose.

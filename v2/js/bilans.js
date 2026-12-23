@@ -301,12 +301,12 @@
     exercices.forEach(function (x) { if (x && x.slug) index[x.slug] = x; });
     var nomDe = function (slug) { return index[slug] && index[slug].nom ? index[slug].nom : slug; };
     // LE TONNAGE (12/12/2026) : la charge effective (`Modele.chargeEffective`, la seule formule), séance par séance : le poids du corps est
-    // celui DU JOUR de la séance (`Poids.poidsALaDate`, au plus `PDC_JOURS` jours). `nonComptees` : les séries au poids du corps sans poids connu.
+    // celui de la séance (`Poids.poidsDeLaSeance`, le même que son détail). `nonComptees` : les séries au poids du corps sans poids connu.
     var pesees = (e.pesees || []).map(function (p) { return { date: p.jour, poids_kg: p.poids }; });
     var volumeDe = function (liste) {
       var kg = 0, non = 0;
       (liste || []).forEach(function (s) {
-        var pp = Po().poidsALaDate(pesees, s.jour, { jours: Mo().PDC_JOURS });
+        var pp = Po().poidsDeLaSeance(pesees, s.jour);
         var d = Bi().volumeDetail(s.series, { fiche: function (slug) { return index[slug] || null; }, poids: pp ? pp.poids : null });
         kg += d.kg; non += d.nonComptees;
       });

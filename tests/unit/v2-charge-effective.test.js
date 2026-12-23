@@ -37,12 +37,12 @@ describe('chargeEffective — la formule', () => {
   test('⚠️ DISCRIMINANT — une aide VIDE n’est pas une aide de 0 kg : la série n’est pas comptée (avant : tout le poids du corps)', () => {
     [null, undefined, ''].forEach((kg) => expect(M.chargeEffective({ charge_kg: kg }, ASSISTEE, 80)).toEqual({ kg: null, raison: 'aide' }));
     expect(M.chargeEffective({ charge_kg: null }, TRACTION, 80).kg).toBe(80);   // un lest vide, lui, c'est zéro lest : la traction compte
-    expect(B.volumeDetail([serie('tractions_assistees', null, 8), serie('tractions_assistees', -30, 8)], ctx(80))).toEqual({ kg: 400, nonComptees: 0 });
+    expect(B.volumeDetail([serie('tractions_assistees', null, 8), serie('tractions_assistees', -30, 8)], ctx(80))).toEqual({ kg: 400, nonComptees: 0, corps: 1 });
   });
   test('assistée : une ancienne aide positive se lit pareil ; une aide qui dépasse le corps ne compte pas', () => {
     expect(M.chargeEffective({ charge_kg: 30 }, ASSISTEE, 80).kg).toBe(50);
     expect(M.chargeEffective({ charge_kg: 90 }, ASSISTEE, 80).kg).toBeNull();
-    expect(M.chargeEffective({ charge_kg: -90 }, ASSISTEE, 80)).toEqual({ kg: null, raison: 'aide' });
+    expect(M.chargeEffective({ charge_kg: -90 }, ASSISTEE, 80)).toEqual({ kg: null, raison: 'poids' });
   });
   test('⚠️ DISCRIMINANT — un élastique qui aide n’a pas de kilos fiables : pas comptée (avant : tout le poids du corps)', () => {
     // La fiche du catalogue (V2-102) : `tractions_elastique` se note en charge × reps, aide, à l'élastique.
@@ -89,16 +89,21 @@ describe('Bilan.volumeDetail — le tonnage et ce qu’il ne compte pas', () => 
     const v = B.volumeDetail(series, ctx(80));
     expect(v.kg).toBeCloseTo(500 + 800 + 20 * 0.64 * 80, 5);
     expect(v.nonComptees).toBe(0);
+    expect(v.corps).toBe(2);
   });
   test('sans poids : le squat compte, les deux autres sont DITES non comptées', () => {
     const v = B.volumeDetail(series, ctx(null));
-    expect(v).toEqual({ kg: 500, nonComptees: 2 });
+    expect(v).toEqual({ kg: 500, nonComptees: 2, corps: 0 });
     expect(M.phraseNonComptees(2)).toMatch(/2 séries au poids du corps ne sont pas comptées/);
     expect(M.phraseNonComptees(1)).toMatch(/1 série au poids du corps n.est pas comptée/);
   });
+  test('⚠️ DISCRIMINANT — une aide plus grande que le poids connu : c’est la pesée qui n’est plus la bonne, la série est DITE non comptée', () => {
+    const v = B.volumeDetail([serie('tractions_assistees', -59, 8), serie('tractions_assistees', -40, 8)], ctx(58));
+    expect(v).toEqual({ kg: 144, nonComptees: 1, corps: 1 });
+  });
   test('une séance de tractions assistées : 3 × 8 à −30 kg, 80 kg de poids du corps, font 1 200 kg (1 920 avant)', () => {
     const aide = [1, 2, 3].map(() => serie('tractions_assistees', -30, 8));
-    expect(B.volumeDetail(aide, ctx(80))).toEqual({ kg: 1200, nonComptees: 0 });
+    expect(B.volumeDetail(aide, ctx(80))).toEqual({ kg: 1200, nonComptees: 0, corps: 3 });
   });
   test('sans contexte : la charge saisie, comme avant', () => {
     expect(B.volumeKg([serie('squat', 100, 5), serie('tractions', 10, 5)])).toBe(550);
@@ -132,12 +137,27 @@ describe('Faits.recapDeLaSeance — le récap lit la charge effective', () => {
     const r = faits.recapDeLaSeance(corpus([{ date: '2026-12-05', poids_kg: 80 }]), SEANCE);
     expect(r.volume_kg).toBe(2600);
     expect(r.non_comptees).toBe(0);
+    expect(r.pesee_loin).toBeNull();
   });
-  test('sans pesée (ou une pesée de plus de 14 jours) : les tractions ne comptent pas, et le récap le dit', () => {
-    [[], [{ date: '2026-06-01', poids_kg: 80 }]].forEach((pesees) => {
-      const r = faits.recapDeLaSeance(corpus(pesees), SEANCE);
-      expect(r.volume_kg).toBe(1000);
-      expect(r.non_comptees).toBe(2);
-    });
+  test('sans aucune pesée : les tractions ne comptent pas, et le récap le dit', () => {
+    const r = faits.recapDeLaSeance(corpus([]), SEANCE);
+    expect(r.volume_kg).toBe(1000);
+    expect(r.non_comptees).toBe(2);
+    expect(r.pesee_loin).toBeNull();
+  });
+  test('⚠️ DISCRIMINANT — une pesée de six mois compte, et l’écran dit laquelle (avant le 23/12/2026 : 0 dès le 14e jour)', () => {
+    const r = faits.recapDeLaSeance(corpus([{ date: '2026-06-01', poids_kg: 80 }]), SEANCE);
+    expect([r.volume_kg, r.non_comptees]).toEqual([2600, 0]);
+    expect(M.phraseDeLaPesee(r.pesee_loin)).toMatch(/^Tes séries au poids du corps comptent avec ta pesée du 1er.juin( 2026)?\.$/);
+  });
+  test('⚠️ l’exemple d’Aurélien : pesé le lendemain et un an avant, la séance lit celle du lendemain', () => {
+    const r = faits.recapDeLaSeance(corpus([{ date: '2025-12-10', poids_kg: 95 }, { date: '2026-12-11', poids_kg: 80 }]), SEANCE);
+    expect(r.volume_kg).toBe(2600);
+    expect(r.pesee_loin).toBeNull();
+  });
+  test('sans série au poids du corps, une vieille pesée ne se dit pas', () => {
+    const c = corpus([{ date: '2026-06-01', poids_kg: 80 }]);
+    const shrug = Object.assign({}, SEANCE, { exercices: [SEANCE.exercices[1]] });
+    expect(faits.recapDeLaSeance(c, shrug).pesee_loin).toBeNull();
   });
 });

@@ -212,6 +212,36 @@ describe('PERIODES — trois choix, « Tout » par défaut', () => {
 });
 
 // ── 246 · P2 — LE SEUL « POIDS À UNE DATE » ───────────────────────────────
+describe('poidsDeLaSeance — la pesée la plus proche en date, sans limite d’âge (Aurélien, 23/12/2026)', () => {
+  const p = (l, j) => Poids.poidsDeLaSeance(l, j);
+  const jour = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+  test('⚠️ pesé hier, tractions avant-hier : celle d’hier, pas celle d’il y a un an', () => {
+    expect(p([pesee('2025-12-20', 95), pesee('2026-12-22', 80)], '2026-12-21')).toEqual({ poids: 80, loin: null });
+  });
+  test('la plus proche, avant comme après, même à un an, jamais une moyenne ; à égalité celle d’avant', () => {
+    expect(p([pesee('2025-01-01', 90), pesee('2025-06-01', 84)], '2026-06-01').poids).toBe(84);
+    expect(p([pesee('2026-06-10', 88), pesee('2026-09-10', 80)], '2026-01-05').poids).toBe(88);
+    expect(p([pesee('2026-01-01', 85), pesee('2026-04-11', 75)], '2026-02-01').poids).toBe(85);
+    expect(p([pesee('2026-06-01', 85), pesee('2026-06-11', 75)], '2026-06-06').poids).toBe(85);
+  });
+  test('`loin` : la date de la pesée, dite dès 14 jours', () => {
+    expect(p([pesee('2026-06-01', 90)], '2026-06-14')).toEqual({ poids: 90, loin: null });
+    expect(jour(p([pesee('2026-06-01', 90)], '2026-06-15').loin)).toEqual([2026, 6, 1]);
+    expect(p([pesee('2026-06-01', 90), pesee('2026-06-20', 90)], '2026-06-15').loin).toBeNull();
+  });
+  test('aucune pesée lisible : null', () => {
+    [[], null, [{ date: '2026-06-01', poids_kg: null }], [pesee('2026-06-01', 0)]].forEach((l) => expect(p(l, '2026-06-01')).toBeNull());
+    expect(p([pesee('2026-06-01', 90)], 'x')).toBeNull();
+  });
+  test('`dernierPoidsConnu` : quel que soit l’âge, jamais une pesée d’après', () => {
+    const L = [pesee('2026-01-01', 90), pesee('2026-06-10', 80)];
+    expect(Poids.dernierPoidsConnu(L, '2026-12-23')).toBe(80);
+    expect(Poids.dernierPoidsConnu(L, '2026-06-09')).toBe(90);
+    expect(Poids.dernierPoidsConnu(L, '2025-12-31')).toBeNull();
+    expect(Poids.dernierPoidsConnu(null, '2026-06-09')).toBeNull();
+  });
+});
+
 describe('poidsALaDate — la dernière pesée ≤ le jour, d’au plus N jours, jamais interpolée', () => {
   const L = [pesee('2026-06-01', 90), pesee('2026-06-10', 88)];
   test('une pesée postérieure au jour n’est jamais rendue', () => {

@@ -1,8 +1,9 @@
-// v2/js/bilan-winter.js — le document-écran « Winter Arc » de « Ton année » en 3D (BILANS-V2 delta § Winter Arc, 12/12/2026).
+// v2/js/bilan-texte.js — le document-écran SANS SCÈNE de « Ton année » en 3D : un titre, un chiffre ou des lignes, une phrase.
+// Lu par « Winter Arc » (BILANS-V2 delta § Winter Arc, 12/12/2026) et par les reps enchaînées de qui s'entraîne au poids du corps (23/12/2026).
 //
-// Sans WebGL : le contrat de la personne, en texte (départ → arrivée par mouvement qui a monté, puis sa phrase). Il dit `pret` avec
-// `sans3d`, l'hôte le joue donc à l'horloge (`bilan3d.js`) ; la photo est l'image composée par l'hôte (`png: null`, comme la plaque sans 3D).
-// Il ne calcule RIEN : `D.lignes` (`{ n, v }`), `D.sous` et `D.phrase` arrivent TOUT FAITS de `Annee.ecrans3D`. Aucun script ni style en ligne.
+// Sans WebGL : il dit `pret` avec `sans3d`, l'hôte le joue donc à l'horloge (`bilan3d.js`) ; la photo est l'image composée par l'hôte
+// (`png: null`, comme la plaque sans 3D). Il ne calcule RIEN : `D.chiffre`, `D.def`, `D.lignes` (`{ n, v }`), `D.sous` et `D.phrase` arrivent
+// TOUT FAITS de `Annee.ecrans3D`. Aucun script ni style en ligne.
 THBilanEcran.surDonnees(function (D) {
   'use strict';
   var doc = document;
@@ -15,8 +16,10 @@ THBilanEcran.surDonnees(function (D) {
   var tel = el('div', 'tel');
   tel.id = 'tel';
   var txt = el('div', 'txt');
-  txt.appendChild(el('div', 'lab', D.lab || 'Winter Arc'));
-  txt.appendChild(el('div', 'titre', D.titre || 'Ton contrat'));
+  if (D.lab) txt.appendChild(el('div', 'lab', D.lab));
+  if (D.titre) txt.appendChild(el('div', 'titre', D.titre));
+  if (D.chiffre) txt.appendChild(el('div', 'chiffre', D.chiffre));
+  if (D.def) txt.appendChild(el('div', 'def', D.def));
   if (D.sous) txt.appendChild(el('div', 'sous-titre', D.sous));
   var liste = el('div', 'liste');
   (D.lignes || []).forEach(function (l) {

@@ -1631,9 +1631,10 @@
   }
 
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
-  function phraseNonComptees(n) {
+  // `passe` : une période finie (un bilan). Se peser aujourd'hui n'y changerait rien (le poids est celui DU JOUR de la séance) : pas de conseil.
+  function phraseNonComptees(n, passe) {
     return n + (n > 1 ? ' séries au poids du corps ne sont pas comptées' : ' série au poids du corps n\u2019est pas comptée') +
-      ' : ton poids n\u2019est pas connu. Pèse-toi pour les compter.';
+      (passe ? ' : ton poids n\u2019était pas connu ces jours-là.' : ' : ton poids n\u2019est pas connu. Pèse-toi pour les compter.');
   }
 
   function gabaritDe(exo) {

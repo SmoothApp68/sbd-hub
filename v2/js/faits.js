@@ -959,9 +959,10 @@
     }
 
     // LES ORS D'UNE PÉRIODE (l'année) : « N ors gagnés, M encore en titre au 31/12 ». N = les médailles OR des séances de la période
-    // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont la charge la plus lourde À LA FIN de la
-    // période (`Modele.recordsDeLExercice(...).lourde`, la fonction de la médaille et du bilan) a été posée DANS la période — l'or n'est
-    // pas détrôné. Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).
+    // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont l'or tient À LA FIN de la période. Un or
+    // de charge tient si la charge la plus lourde (`Modele.recordsDeLExercice(...).lourde`, sa fenêtre de 12 mois comprise) a été posée DANS la
+    // période. Un or d'une autre nature (reps sans charge, durée, distance) ne se perd que contre un or plus récent du même exercice : le
+    // dernier gagné dans la période tient toujours (23/12/2026 : qui s'entraîne au poids du corps lisait « 0 encore en titre »). Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).
     function orsDeLaPeriode(c, periode, aujourdhui) {
       var auj = Moteur.jourCivil(aujourdhui);
       var fin = auj && auj < periode.fin ? auj : periode.fin;
@@ -969,10 +970,11 @@
       recordsDeLaFenetre(c, periode.debut, fin).forEach(function (m) {
         if (m.niveau !== 'or') return;
         gagnes += 1;
-        if (m.records.some(function (r) { return r.type === 'charge_max'; })) slugs[m.slug] = true;
+        slugs[m.slug] = slugs[m.slug] !== false && m.records.some(function (r) { return r.type === 'charge_max'; });   // `false` : un or d'une autre nature
       });
       var index = c.catalogue(), aLaFin = new Date(fin + 'T23:59:59');
       var enTitre = Object.keys(slugs).filter(function (slug) {
+        if (!slugs[slug]) return true;
         var l = Modele.recordsDeLExercice(seancesDuSlug(c, slug), aLaFin, Modele.optionsDeRecord(index[slug] || null)).lourde;
         var j = l && l.date ? Moteur.jourCivil(l.date) : null;
         return !!j && j >= periode.debut && j <= fin;
@@ -2504,7 +2506,12 @@
         var med = choix[niv];
         if (med && !vus[med.slug]) { vus[med.slug] = true; premier.push(med); }
       });
-      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length },
+      // Ce qui a donné les ors : une charge, ou un résultat sans charge (reps, durée, distance) ; la légende le dit avec les bons mots.
+      var orsDe = { charge: false, sansCharge: false };
+      par.or.forEach(function (r) {
+        orsDe[r.records.some(function (y) { return y.type === 'charge_max' || y.type === 'cap'; }) ? 'charge' : 'sansCharge'] = true;
+      });
+      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length }, orsDe: orsDe,
                   ors: orsDeLaPeriode(c, periode, aujourdhui), medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;

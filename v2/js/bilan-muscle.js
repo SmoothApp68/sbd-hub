@@ -28,17 +28,20 @@ function sm(x){x=clamp(x);return x*x*(3-2*x);}
 var renderer=null;
 var glOk=false;try{var tc=document.createElement('canvas');glOk=!!(window.WebGLRenderingContext&&(tc.getContext('webgl2')||tc.getContext('webgl')));}catch(e){glOk=false;}
 if(glOk&&typeof THREE!=='undefined'){try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});}catch(e){renderer=null;}}
+/* le texte final et le petit graphique plat : pas de WebGL, ou une scène qui ne se construit pas */
+function texteFinal(){
+  var rp=$('#repli'),I=info(tir),mx=I.p[I.w];
+  tel.classList.add('sans3d');textes();ex.textContent=D.sans3d;
+  $('#n').textContent=I.p[I.w];$('#b').style.opacity=1;$('#haut').style.opacity=1;$('#d').style.opacity=0.72;$('#g').style.transform='none';
+  document.querySelectorAll('.fam').forEach(function(x){x.style.opacity=0;});
+  while(rp.firstChild)rp.removeChild(rp.firstChild);
+  FAM.forEach(function(f,i){var c=document.createElement('div'),b=document.createElement('i'),s=document.createElement('span');
+    if(i===I.w){b.className='or';s.className='or';}
+    b.style.height=(I.p[i]/mx*82).toFixed(1)+'%';s.textContent=f;c.appendChild(b);c.appendChild(s);rp.appendChild(c);});
+}
 if(!renderer){
-  cv.style.display='none';tel.classList.add('sans3d');
-  var rp=$('#repli');
-  var showR=function(k){tir=(k+TIRAGES.length)%TIRAGES.length;textes();var I=info(tir),mx=I.p[I.w];
-    $('#n').textContent=I.p[I.w];$('#b').style.opacity=1;$('#prog').style.width='100%';
-    while(rp.firstChild)rp.removeChild(rp.firstChild);
-    FAM.forEach(function(f,i){var c=document.createElement('div'),b=document.createElement('i'),s=document.createElement('span');
-      if(i===I.w){b.className='or';s.className='or';}
-      b.style.height=(I.p[i]/mx*82).toFixed(1)+'%';s.textContent=f;c.appendChild(b);c.appendChild(s);rp.appendChild(c);});};
-  showR(0);
-  window.__play=function(k){showR(((k|0)||1)-1);return true;};
+  cv.style.display='none';texteFinal();$('#prog').style.width='100%';
+  window.__play=function(){texteFinal();return true;};
   window.addEventListener('message',function(ev){var d=ev.data||{};if(d.bilan==='photo')THBilanEcran.dire('photo',{png:null});});
   THBilanEcran.dire('pret',{sans3d:true});
   return;
@@ -179,12 +182,18 @@ function dire(m,x){if(!EMB)return;var o={bilan:m};if(x)for(var k in x)o[k]=x[k];
 var t=0,paused=false,sc=null,idle=true,last=performance.now(),prog=$('#prog');
 function total(){return sc.dur+HOLD;}
 function go(k,at){
-  tir=0;t=at||0;finDite=false;clearScene();lights();size();
-  try{sc=build();}catch(e){oops('scène',e);clearScene();lights();sc={dur:5,update:function(){}};}
+  tir=0;t=at||0;finDite=false;tel.classList.remove('sans3d');clearScene();lights();size();
+  try{sc=build();}catch(e){enPanne(e);}
   if(reduce)t=sc.dur;
   draw();wake();
 }
-function draw(){sc.update(Math.min(t,sc.dur));renderer.render(scene,camera);prog.style.width=(clamp(t/total())*100).toFixed(1)+'%';}
+/* la scène ne se construit pas, ou ne se dessine pas : le texte final à sa place, et l'écran continue (`pret`, le défilement, la photo) */
+function enPanne(e){oops('écran',e);sc={dur:2,texte:true,update:texteFinal};}
+function draw(){
+  try{sc.update(Math.min(t,sc.dur));if(!sc.texte)renderer.render(scene,camera);}catch(e){enPanne(e);sc.update();}
+  cv.style.display=sc.texte?'none':'';
+  prog.style.width=(clamp(t/total())*100).toFixed(1)+'%';
+}
 function tick(now){
   var dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!paused&&!reduce&&!attente){t=Math.min(total(),t+dt);}
@@ -216,7 +225,7 @@ cv.addEventListener('webglcontextrestored',function(){ENV=null;makeEnv();go(0,t)
 /* test : window.__play(1, secondes) fige la scène à cet instant */
 window.__play=function(k,s){paused=true;attente=false;go(0,0);t=reduce?sc.dur:Math.max(0,+s||0);draw();return sc.dur;};
 ex.textContent='Chargement de la 3D…';
-var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret');}
+var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret',sc.texte?{sans3d:true}:null);}
 var polices=document.fonts?Promise.all([document.fonts.load('800 84px Archivo'),document.fonts.load('600 13px Archivo'),document.fonts.ready]):Promise.resolve();
 Promise.race([polices,new Promise(function(r){setTimeout(r,2500);})]).then(start,start);
 });

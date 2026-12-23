@@ -9,6 +9,8 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .txt{position:absolute;left:0;right:0;top:0;padding:64px 26px;z-index:2}
 .lab{font-size:15px;font-weight:600;color:var(--cendre)}
 .titre{font-size:32px;font-weight:800;letter-spacing:-.01em;line-height:1;color:var(--craie);margin-top:4px}
+.chiffre{font-size:84px;font-weight:800;font-variation-settings:"wdth" 90;line-height:1;color:var(--craie);margin-top:6px;font-variant-numeric:tabular-nums}
+.def{font-size:18px;font-weight:500;color:var(--craie);opacity:.85;margin-top:8px;line-height:1.35}
 .sous-titre{font-size:14px;font-weight:500;color:var(--cendre);margin-top:10px;line-height:1.35}
 .liste{margin-top:28px;display:flex;flex-direction:column;gap:18px}
 .ligne .n{font-size:15px;font-weight:600;color:var(--cendre)}

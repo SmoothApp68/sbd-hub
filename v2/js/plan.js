@@ -27,11 +27,11 @@
 
   function Moteur() { return racine.THMoteur; }
   // 23/12/2026 — la carte « Ajouter une dégressive » porte la reco du coach (`THReco`, choix `degressive`) : une note sous la carte, jamais une règle de plus
-  // (la carte vient de `Moteur.degressivePossible`). Une COPIE de la marche : le plan du moteur n'est pas touché.
-  function avecRecoDeLaDegressive(marche, e) {
+  // (la carte vient de `Moteur.degressivePossible`, qui écarte déjà le débutant et la population protégée : aucun fait de profil à relire ici). Une COPIE de la marche : le plan du moteur n'est pas touché.
+  function avecRecoDeLaDegressive(marche) {
     var R = racine.THReco;
     if (!R || !marche || !marche.carte || marche.carte.type !== Moteur().MARCHE_DEGRESSIVE) return marche;
-    var vue = R.vue('degressive', { debutant: e.debutant === true, plus65: e.plus65 === true }, null, { aujourdhui: new Date() });
+    var vue = R.vue('degressive', {}, null, { aujourdhui: new Date() });
     return vue ? Object.assign({}, marche, { carte: Object.assign({}, marche.carte, { reco: vue }) }) : marche;
   }
   function Seance() { return racine.THSeance; }
@@ -2135,7 +2135,7 @@
                             phraseDuFrere ? { frere: phraseDuFrere } : {}, enteteAlleger ? { alleger: enteteAlleger } : {}, grisCourt ? { court: grisCourt } : {}),
       // §14.5 (49-U15) — la marche de l'escalier de cet exercice, ou `null` :
       // `{ marche, n, compteur, declenchement, zone, carte?, repli?, reponse? }`.
-      escalier: avecRecoDeLaDegressive(marche, e) || null,
+      escalier: avecRecoDeLaDegressive(marche) || null,
       compteur: compteur ? { compteur: compteur.compteur, meilleur: compteur.meilleur, pas: M.pasDuCompteur(compteur) } : null,
       // §13.6 (49-U20) — le frère dit dans l'en-tête, ou `null` : la source de
       // ses deux chiffres pour I26 (`frere.avant`, `frere.maintenant`).

@@ -1400,6 +1400,7 @@
   async function synchroniser() {
     if (syncEnCours) return;
     syncEnCours = true;
+    rendreEtatSync();
     gestesEnVol = {};   // 148 — avant toute lecture : seuls les gestes posés PENDANT cette synchronisation comptent
     var g = generation;
     var envoisAuDepart = envoisDeSeries;
@@ -1663,7 +1664,7 @@
     } finally {
       // Une synchro d'une génération passée ne libère pas le verrou d'une
       // synchro d'aujourd'hui (`deconnecter` l'a déjà libéré).
-      if (generationValide(g)) syncEnCours = false;
+      if (generationValide(g)) { syncEnCours = false; rendreEtatSync(); }
     }
   }
 
@@ -5405,8 +5406,9 @@
   // retour est visible (« Tire… », « Relâche… », puis « Mise à jour… » pendant la lecture). ⚠️ C'est le seul remède manuel à l'état
   // « Données locales » : tant qu'il n'est pas « À jour », une ligne le dit (`#aide-tirage`) ; l'état lui-même ne change pas.
   var lectureManuelle = false;
+  var ETAT_SYNC = { code: 'sync', libelle: 'Synchronisation…', local: false };
   async function rafraichir() {
-    Rendu.rendreEtat($('etat-sync'), { code: 'sync', libelle: 'Synchronisation…', local: false });
+    Rendu.rendreEtat($('etat-sync'), ETAT_SYNC);
     await synchroniser();
     await chargerProfil();
     // La ligne de profil a pu ouvrir le questionnaire : on ne le recouvre pas.
@@ -5480,6 +5482,11 @@
   if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
   // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu.
   if (Cache.avantDeRendre) Cache.avantDeRendre(function () { return seance ? sauverSeance() : null; });
+  // 23/12/2026 — pendant une lecture du serveur, l'état dit « Synchronisation… » et non le résultat d'avant : au lancement, l'accueil
+  // affichait « Données locales » et « Tire la liste vers le bas pour mettre à jour » pendant que la mise à jour se faisait déjà, puis les
+  // retirait sous le doigt. Déjà « À jour », la lecture de fond reste muette.
+  function etatDeLecture() { return syncEnCours && etat.code !== 'a-jour' ? ETAT_SYNC : etat; }
+
   function rendreEtatSync() {
     // 219 — la barre change de hauteur quand le texte paraît ou disparaît : re-mesurée par la même fonction que les autres.
     if (Rendu.majEnvoiBandeau($('bandeau-seance'), texteEnvoiSeance())) mesurerBarres();
@@ -5504,7 +5511,7 @@
       return;
     }
     if (carte) Rendu.rendreCarteLecture(carte, null);
-    var decide = Attente.deciderEtat(etat, attente);
+    var decide = Attente.deciderEtat(etatDeLecture(), attente);
     Rendu.rendreEtat(noeud, decide);
     // Lot 3 (changement 6) — la ligne qui dit le geste tant que l'état n'est pas « À jour » ; elle ne décide rien, elle lit la décision.
     var aide = $('aide-tirage');

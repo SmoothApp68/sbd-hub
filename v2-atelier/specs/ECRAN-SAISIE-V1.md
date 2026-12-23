@@ -4134,3 +4134,8 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 **« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
 (« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;
 s'il a été supprimé entre-temps, ses séries faites ne reviennent pas. Test : `v2-marche-annuler-place.test.js`.
+
+## Delta du 23/12/2026 — l'ouverture et l'accueil ne sautent plus
+
+- **Première ouverture** : les scripts d'`index.html` portent tous `defer`. La politique de sécurité dans la page coupe le chargement en avance de Chromium, qui les demandait un par un. La politique ne bouge pas. Garde : `v2-scripts-defer.test.js`.
+- **L'état de synchronisation** (`#etat-sync`) tient sur la ligne du titre : il paraît et s'efface sans déplacer « Démarrer ». Pendant une lecture du serveur il dit « Synchronisation… » (`etatDeLecture`), jamais « Données locales » ni « Tire la liste vers le bas » ; déjà « À jour », une lecture de fond reste muette.

@@ -4153,7 +4153,9 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .fiche-pied button{flex:1 1 40%;min-height:44px;margin:0}
 .fiche-pied .fiche-demarrer{flex-basis:100%}
 /* Séance en cours : Programme se consulte. Seules restent les routines et la ligne qui ramène à la séance. */
-#vue-saisie.consultation > :not(.entete):not(#seance-a-reprendre):not(#liste-routines),#vue-saisie.consultation .entete .actions{display:none}
+#vue-saisie.consultation > :not(.entete):not(#seance-a-reprendre):not(#liste-routines),#vue-saisie.consultation .entete .actions,
+/* Ranger ses routines : la liste seule, rien qui emmène ailleurs avec un ordre pas encore enregistré. */
+#vue-saisie.rangement > :not(.entete):not(#liste-routines),#vue-saisie.rangement .entete .actions{display:none}
 .seance-a-reprendre{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--e3);margin-bottom:var(--e3);padding:14px;
   background:var(--panneau);border:0;border-radius:var(--r-grand);color:var(--texte);font-family:inherit;text-align:left}
 .sar-g{min-width:0}

@@ -567,7 +567,6 @@ describe('`soumettreEntree` : le pseudo est posé AVANT l’inscription, et une 
       racine: { location: { origin: 'https://exemple.test' } },
       $: (id) => noeuds[id] || (noeuds[id] = { textContent: '', className: '', disabled: false,
         value: id === 'champ-email' ? 'b@banc.test' : 'motdepasse123' }),
-      // 70 — sans session, la phrase de §5.6 et « Mot de passe oublié ? » dessous (`oubliSous`).
       champsEntree: () => ({}),
       Rendu: { rendreEntree: (c) => { ctx.__entree = c; } },
       // 16/11/2026 — sans session, l'écran du code s'ouvre (genre, e-mail, phrase) au lieu de la seule phrase.

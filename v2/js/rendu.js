@@ -3578,7 +3578,7 @@
       });
     }
     if (typeof o.surQuitte === 'function') {
-      input.addEventListener('change', function () { o.surQuitte(); });
+      input.addEventListener('change', function () { o.surQuitte(input.value); });
     }
     enveloppe.appendChild(input);
     if (suffixe) enveloppe.appendChild(el('u', '', suffixe));
@@ -5012,7 +5012,7 @@
       function (v) { vue.surChamp(iExo, iSerie, nom, v, v); },
       { nom: M().motDeChamp(c), max: M().maxDeSaisie(nom),
         surQuitte: typeof vue.surChampQuitte === 'function'
-          ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
+          ? function (v) { vue.surChampQuitte(iExo, iSerie, nom, v); } : null });
     caseSerie.setAttribute('data-champ', nom);
     n.appendChild(caseSerie);
     return n;
@@ -5937,7 +5937,7 @@
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
           surQuitte: typeof vue.surChampQuitte === 'function'
-            ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
+            ? function (v) { vue.surChampQuitte(iExo, iSerie, nom, v); } : null });
       caseSerie.setAttribute('data-champ', nom);
       // 26/11/2026 (lot 5 n° 6) — la case de charge de la ligne 1 SERT DE RÉPONSE à « Ta charge habituelle ? » : cernée d'ambre. Le plan le dit (`ligne.reponseCalage`), l'écran ne décide rien.
       if (c.cle === 'charge_kg' && !vue.programme && typeof vue.reponseCalage === 'function' && vue.reponseCalage(iExo, iSerie)) caseSerie.classList.add('reponse-calage');
@@ -12507,16 +12507,8 @@
         : 'Le coach qui s’explique.';
     }
     if (vue.pseudo) vue.pseudo.hidden = !inscription;
-    // 70 — « Mot de passe oublié ? » sous la phrase de l'inscription (`oubliSous`) : c'est la seule issue d'une
-    // adresse déjà inscrite. Sinon, à sa place sous le mot de passe, et caché à l'inscription.
-    if (vue.oubli) {
-      vue.oubli.hidden = inscription && !vue.oubliSous;
-      if (vue.oubliSous && vue.message && vue.message.parentNode) {
-        vue.message.parentNode.insertBefore(vue.oubli, vue.message.nextSibling);
-      } else if (vue.bouton && vue.bouton.parentNode && vue.oubli.nextSibling !== vue.bouton) {
-        vue.bouton.parentNode.insertBefore(vue.oubli, vue.bouton);
-      }
-    }
+    // « Mot de passe oublié ? » : à la connexion. Une adresse déjà inscrite le trouve sur l'écran du code (`btn-code-oubli`).
+    if (vue.oubli) vue.oubli.hidden = inscription;
     if (vue.aideMdp) vue.aideMdp.hidden = !inscription;
     // 212 — la case « 18 ans ou plus » et la ligne des conditions n'existent qu'à l'inscription.
     if (vue.age18) vue.age18.hidden = !inscription;

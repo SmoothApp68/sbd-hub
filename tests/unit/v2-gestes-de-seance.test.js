@@ -92,6 +92,28 @@ describe('REN1-1, REN1-5, REN1-6 — une saisie illisible se dit, elle ne se val
   });
 });
 
+describe('« 0 » en distance — il se dit à la sortie de la case, le chiffre gris ne le remplace pas', () => {
+  const borne = (...a) => window.THFaits.creer({}).refusDeBorne(...a);
+  test('une distance de 0 est refusée ; « 0,5 » et une case vide passent', () => {
+    expect(borne('distance_km', '0')).toMatchObject({ champ: 'distance_km', refus: true, texte: 'Pas de 0 ici.', boutons: [] });
+    expect(borne('distance_m', '0,2')).not.toBeNull();   // moins d'un demi-mètre s'enregistrerait 0
+    ['0,5', '5,2', '', null].forEach((v) => expect(borne('distance_km', v)).toBeNull());
+  });
+  test('un 0 qui veut dire quelque chose reste permis : 0 rep, 0 kg, 0 étage, pente à plat ; le négatif garde sa phrase', () => {
+    ['reps', 'charge_kg', 'denivele_m', 'etages', 'pente_pct', 'duree', 'elastique'].forEach((c) => expect(borne(c, '0')).toBeNull());
+    expect(borne('distance_km', '-5')).toBeNull();
+  });
+  test('la case donne son nom et son texte en se quittant, champs en plus compris', () => {
+    expect(lire('js/rendu.js').match(/vue\.surChampQuitte\(iExo, iSerie, nom, v\)/g)).toHaveLength(2);
+    const quitte = APP.match(/\n      surChampQuitte: function[\s\S]*?\n      \},/)[0], champ = APP.match(/\n      surChamp: async function \(i, j, champ, valeur, texte\)[\s\S]*?\n      \},/)[0];
+    expect(quitte.indexOf('faits.refusDeBorne(champ, texte)')).toBeGreaterThan(0);
+    // Une série validée ne perd pas sa distance pendant qu'on tape le « 0 » de « 0,5 ».
+    const garde = champ.indexOf('if (enBase && faits.refusDeBorne(champ, valeur)) return;');
+    expect(garde).toBeGreaterThan(0);
+    expect(garde).toBeLessThan(champ.lastIndexOf('Seance.modifierSerie('));
+  });
+});
+
 describe('REN1-10 — la feuille d’une série porte son numéro à l’écran', () => {
   const s = (iExo, iSerie, o) => Object.assign({ _iExo: iExo, _iSerie: iSerie, type_serie: 'travail', estTravail: true }, o);
   test('deux chauffes puis la première série de travail : « Série 1 », pas « Série 3 »', () => {

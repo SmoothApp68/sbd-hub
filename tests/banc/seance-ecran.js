@@ -3704,6 +3704,11 @@ const SETS_IMPORTES = [
   await saisirChamps(2, ['50']);
   // ⚠️ CONFIGURATION DISCRIMINANTE : 2 h 10 en CINQ appuis. Sous une heure, un
   // pavé à deux groupes et un pavé à trois rendent la même chose.
+  // « 0 » en distance d'abord : refusé en quittant la case, la série ne part pas ; « 8,4 » retapé l'efface.
+  await saisirChamps(3, ['21000', '0']);
+  const zeroKm = await page.evaluate(() => { const b = document.querySelectorAll('.bloc-seance')[3];
+    return { dit: /Pas de 0 ici\./.test(b.textContent), faite: !!b.querySelector('.ok-serie.cochee') }; });
+  ok('« 0 » km se refuse et ne valide pas la série', zeroKm.dit && !zeroKm.faite, JSON.stringify(zeroKm));
   await saisirChamps(3, ['21000', '8,4']);
   await jusqua(() => base.sets.filter((x) => x.session_id === idMesures).length === 4, 8000);
 

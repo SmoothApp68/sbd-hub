@@ -1797,6 +1797,16 @@ const direLException = async (e) => {
       ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel']),
     'base : ' + JSON.stringify(rangsEnBase()) + ' · écran : ' + JSON.stringify(ordreVoulu));
 
+  // ⑤ bis — UN ONGLET NE PERD PAS L'ORDRE EN SILENCE, et rien d'autre que la liste ne s'affiche pendant le rangement.
+  const visibles = await page.evaluate(() => Array.from(document.querySelectorAll('#vue-saisie > *, #vue-saisie .actions'))
+    .filter((n) => n.getClientRects().length).map((n) => n.id || n.className));
+  ok('[46] pendant le rangement : la liste seule', JSON.stringify(visibles) === JSON.stringify(['entete', 'liste-routines']), JSON.stringify(visibles));
+  await page.click('#onglet-profil');
+  await rendu(page);
+  ok('[46] un onglet touché : le mode reste, l’ordre aussi, et le pied le dit',
+    (await modeOuvert()) === true && JSON.stringify(await nomsBiblio()) === JSON.stringify(ordreVoulu) &&
+    /pas enregistré\. Touche encore l’onglet pour l’abandonner/.test(await contenu('#pied-reorg')), (await contenu('#pied-reorg')).replace(/\s+/g, ' '));
+
   // ⑥ ANNULER REMET TOUT EN PLACE.
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('#pied-reorg button'))

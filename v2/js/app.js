@@ -13807,6 +13807,9 @@
           retirerQuestionDeSaisie(i, j);
           Rendu.retirerQuestion($('blocs-seance'), i, j);
         }
+        // « 0 » en distance : le début de « 0,5 », ou une valeur qui n'existe pas. On ne le sait qu'à la sortie de la case (`surChampQuitte`),
+        // et d'ici là une série validée garde la sienne.
+        if (enBase && faits.refusDeBorne(champ, valeur)) return;
         // Carnet (10/12/2026, relevé D2 ; 11/12, vérifié sur le compte test) — UNE SÉRIE VALIDÉE QU'ON CORRIGE NE S'ÉCRIT QU'À LA SORTIE
         // DE LA CASE, après la même question qu'à la validation (185) si elle s'impose. Pendant la frappe, rien n'est écrit : la
         // correction est retenue (`correctionsRetenues`) et `surChampQuitte` l'écrit ou pose la question. Écrire à chaque frappe
@@ -13882,8 +13885,14 @@
       // à la SORTIE du champ, pas à chaque frappe : redessiner à la frappe
       // volerait le focus au milieu de « 130 ». La réaction se refait alors sur
       // la valeur finale.
-      surChampQuitte: function (i, j) {
+      surChampQuitte: function (i, j, champ, texte) {
         var s0 = seance && seance.exercices[i] && seance.exercices[i].series[j];
+        var horsBorne = s0 ? faits.refusDeBorne(champ, texte) : null;
+        if (horsBorne) {
+          poserQuestionDeSaisie(i, j, Seance.partEnBase(s0) ? 'correction' : 'avant', horsBorne);
+          Rendu.montrerQuestion($('blocs-seance'), i, j, questionSurLigne(i, j), function () {});
+          return;
+        }
         if (!s0 || !Seance.partEnBase(s0)) return;
         // Carnet (D2) — la correction retenue pose sa question maintenant ; le redessin ci-dessous la montre sous la série.
         var retenue = s0.id ? correctionsRetenues[s0.id] : null;
@@ -14305,20 +14314,30 @@
     return !!reorgOrdre && !!reorgDepart && reorgOrdre.join() !== reorgDepart.join();
   }
 
-  // Le retour du téléphone : rien n'a bougé, il sort. Un ordre déplacé ne se perd pas en silence : le premier retour le dit, le second l'abandonne.
-  function reculerDeLaReorganisation() {
-    if (!ordreDeplace() || reorgPrevenu) return annulerReorganisation();
-    reorgPrevenu = true;
+  // UN ORDRE DÉPLACÉ NE SE PERD PAS EN SILENCE : le premier geste qui quitterait le mode (`geste` : le retour du téléphone, un onglet) le dit
+  // dans le pied, le second l'abandonne. Rien n'a bougé : il sort tout de suite.
+  function ordreADire(geste) {
+    if (!ordreDeplace() || reorgPrevenu) return false;
+    reorgPrevenu = geste;
     rendrePiedReorg();
+    return true;
+  }
+  function reculerDeLaReorganisation() { if (!ordreADire('retour')) annulerReorganisation(); }
+  // Un onglet touché pendant le mode : vrai s'il est retenu (l'ordre vient d'être dit). Un enregistrement en route n'a plus rien à perdre.
+  function ongletRetenu() {
+    if (!modeModifier || reorgEnCours) return false;
+    if (ordreADire('onglet')) return true;
+    abandonnerLOrdre();
+    return false;
   }
 
-  function annulerReorganisation() {
+  function abandonnerLOrdre() {
     var q = surfaceReorg();
     if (q === 'seance' && reorgDepart) seance = reorgDepart;
     else if (q === 'routine' && reorgDepart && brouillon) brouillon.exercices = reorgDepart;
     fermerReorganisation();
-    rendreSurfaceCourante();
   }
+  function annulerReorganisation() { abandonnerLOrdre(); rendreSurfaceCourante(); }
 
   // Ce que le glissement rend : les clés des rangées, dans leur nouvel ordre à
   // l'écran. Rien n'est ÉCRIT — l'ordre va en mémoire, et l'écriture attend
@@ -14334,7 +14353,7 @@
   // le geste l'arracherait de sous le pouce.
   function surOrdreReorg(cles) {
     appliquerOrdreReorg(cles);
-    reorgPrevenu = false;
+    reorgPrevenu = null;
     rendreSurfaceCourante();
   }
 
@@ -14402,7 +14421,7 @@
   }
 
   var reorgErreur = '';
-  var reorgPrevenu = false;   // le premier retour du téléphone a dit que l'ordre n'est pas enregistré
+  var reorgPrevenu = null;   // le geste ('retour' ou 'onglet') qui a fait dire que l'ordre n'est pas enregistré
   var reorgEnCours = false;
 
   function rendrePiedReorg() {
@@ -14413,7 +14432,7 @@
       return mesurerBarres();
     }
     Rendu.rendrePiedReorganisation(noeud, {
-      alerte: reorgPrevenu ? 'Ce nouvel ordre n’est pas enregistré. Encore un retour pour l’abandonner.' : null,
+      alerte: reorgPrevenu ? 'Ce nouvel ordre n’est pas enregistré. ' + (reorgPrevenu === 'onglet' ? 'Touche encore l’onglet pour l’abandonner.' : 'Encore un retour pour l’abandonner.') : null,
       erreur: reorgErreur,
       enCours: reorgEnCours,
       surAnnuler: annulerReorganisation,
@@ -14495,7 +14514,7 @@
     reorgOrdre = null;
     reorgDepart = null;
     reorgErreur = '';
-    reorgPrevenu = false;
+    reorgPrevenu = null;
   }
 
   function indicesDe(bloc) {
@@ -17432,6 +17451,8 @@
     // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — PENDANT UNE SÉANCE, PROGRAMME SE CONSULTE : les routines et une ligne qui
     // ramène à la séance ; ni « Démarrer », ni carte du coach, ni geste qui écrit. La séance a son adresse (`Routeur.EN_COURS`).
     $('vue-saisie').classList.toggle('consultation', !!seance);
+    // Ranger ses routines : la liste seule. Une carte du coach ou « Nouvelle routine » touchée là emportait l'ordre pas encore enregistré.
+    $('vue-saisie').classList.toggle('rangement', !seance && modeModifier);
     rendreSeanceAReprendre();
     var bandeauOuvert = !seance && rendreCartesDeProgramme();
     var cible = $('liste-routines');
@@ -25663,7 +25684,7 @@
       phrase: $('entree-phrase'), pseudo: $('env-pseudo'), oubli: $('btn-oubli'),
       aideMdp: $('aide-mdp'), bouton: $('btn-connexion'),
       bascule: $('btn-bascule-entree'), basculeAvant: $('entree-bascule-avant'),
-      champEmail: $('champ-email'), champMdp: $('champ-mdp'), message: $('erreur-connexion'),
+      champEmail: $('champ-email'), champMdp: $('champ-mdp'),
       age18: $('env-age18'), conditions: $('entree-conditions'), legal: $('entree-legal'), surMentions: ouvrirMentions,
       captcha: $('captcha-zone'), captchaActif: Auth.captcha.actif()
     };
@@ -26354,6 +26375,7 @@
       var bouton = doc.querySelector('.onglet[data-vue="' + vue + '"]');
       if (!bouton) return;
       bouton.addEventListener('click', function () {
+        if (ongletRetenu()) return;
         fermerVoile();
         // S'entraîner revient sur la semaine courante.
         if (vue === Routeur.RACINE) return afficherSemaine(Semaine.bornesSemaine(new Date()).lundi);

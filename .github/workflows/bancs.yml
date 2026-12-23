@@ -67,6 +67,8 @@ jobs:
           EVENEMENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           TETE: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          PRINCIPALE: ${{ github.event.repository.default_branch }}
           NUMERO: ${{ github.run_number }}
           GH_TOKEN: ${{ github.token }}
         run: |

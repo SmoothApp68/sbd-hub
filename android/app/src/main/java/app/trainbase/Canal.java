@@ -75,7 +75,7 @@ final class Canal extends QualityEnforcer {
         if (!CustomTabsClient.bindCustomTabsServicePreservePriority(contexte, paquet, liaison)) liaison = null;
     }
 
-    void relacher() {
+    private void relacher() {
         if (liaison != null) {
             try {
                 contexte.unbindService(liaison);

@@ -100,9 +100,6 @@ final class Montre {
         bluetooth = contexte.getSystemService(BluetoothManager.class);
     }
 
-    boolean active() {
-        return seance != null;
-    }
 
     private boolean possible() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bluetooth != null

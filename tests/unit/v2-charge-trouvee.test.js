@@ -186,3 +186,15 @@ describe('les gardes de la recherche rouverte', () => {
     expect(c.fondement && c.fondement.rouvert).toBeUndefined();
   });
 });
+
+describe('la zone se lit sur la dernière séance où la charge a tenu', () => {
+  test('DISCRIMINANT — charge tenue (30 × 10) puis ratée deux fois de suite (7 puis 5) : la zone est celle de la séance tenue, la recherche se rouvre, trop lourd', () => {
+    const c = consigne([['2026-12-02', ['30x10:reste_1', '30x10:reste_1']], ['2026-12-08', ['30x7:reste_0', '30x7:reste_0']], ['2026-12-14', ['30x5:reste_0', '30x5:reste_0']]], {}, '2026-12-18T09:00:00+00:00');
+    expect(c.raison).toBe('premiere_fois');
+    expect(c.fondement.rouvert.verdict).toBe('trop_lourde');
+  });
+  test('DISCRIMINANT — charge tenue puis UN seul raté : rien ne se rouvre', () => {
+    const c = consigne([['2026-12-02', ['30x10:reste_1', '30x10:reste_1']], ['2026-12-14', ['30x5:reste_0', '30x5:reste_0']]], {}, '2026-12-18T09:00:00+00:00');
+    expect(c.raison).not.toBe('premiere_fois');
+  });
+});

@@ -11887,6 +11887,7 @@
   // jamais sur une consigne qui n'est pas ordinaire (reprise, zéro, jour sans, décharge, zone changée), jamais sous « Sans coach cette fois ».
   var ETATS_ORDINAIRES = { progression: true, garde: true, etend: true, tout_passe: true, nouvelle_zone: true, test_propose: true };
   // `seances` : le contrat (pour la zone d'avant quand la consigne est « nouvelle zone »). Rend la consigne rouverte, ou null.
+  function clePourIndice(liste, i, avant, opts) { var zq = zoneDeLaSeance(liste, i, avant, opts); return zq && typeof zq === 'object' ? zq.cle || zq.zone || zq : zq; }
   function chargeARechercher(consigne, groupes, avant, o, seances) {
     if (!o || o.debutant !== true || o.mesure !== 'charge_reps' || !consigne || ETATS_ORDINAIRES[consigne.etat] !== true) return null;
     var cleZone = consigne.zone, t0 = instant(avant);
@@ -11894,8 +11895,17 @@
       // La zone ne se déplace pas tant que la charge n'est pas trouvée : on lit avec la zone de la séance d'AVANT la dernière (celle où la personne tenait sa charge).
       var liste = anterieures(seances || [], avant).filter(function (se) { return Modele().vote(se, 'palier'); });
       if (liste.length < 2) return null;
-      var zq = zoneDeLaSeance(liste, liste.length - 2, avant, { reglage: o.reglage, equipement: o.equipement,
-        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null });
+      var optsZ = { reglage: o.reglage, equipement: o.equipement,
+        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null };
+      // La zone se lit sur la DERNIÈRE séance où la charge a TENU (une série de travail au bas de sa zone), en remontant : jamais sur une séance déjà ratée, qui ferait de la zone d'après celle d'un mauvais jour.
+      var tenueSur = function (se) {
+        var g = (groupes || []).filter(function (x) { return x && x.seance === se; })[0];
+        return !!g && (g.series || []).some(function (x) { return x && Modele().estTravailHorsRecul(x) && !Modele().estTest(x) && !Modele().estHorsCalcul(x) && x.validee_a && nombre(x.reps) > 0 && nombre(x.charge_kg) > 0; })
+          && (function () { var zi = zoneParCle(clePourIndice(liste, liste.indexOf(se), avant, optsZ)); return !!zi && (g.series || []).some(function (x) { return x && Modele().estTravailHorsRecul(x) && x.validee_a && nombre(x.reps) >= zi.bas && nombre(x.charge_kg) > 0; }); })();
+      };
+      var iZone = liste.length - 2;
+      for (var iz = liste.length - 2; iz >= 0; iz--) { if (tenueSur(liste[iz])) { iZone = iz; break; } }
+      var zq = zoneDeLaSeance(liste, iZone, avant, optsZ);
       cleZone = zq && typeof zq === 'object' ? zq.cle || zq.zone || zq : zq;
       // Sans consigne propre (la séance d'avant est la première, faite sous calage) : la zone de ses reps, la plus lourde série qu'elle a faite.
       if (!zoneParCle(cleZone)) {
@@ -11940,8 +11950,11 @@
       vues.forEach(function (e) { if (e.tenu && (tenueMax === null || e.v.kg > tenueMax)) tenueMax = e.v.kg; });
       var visee = consigne.ligne && nombre(consigne.ligne.charge) !== null ? nombre(consigne.ligne.charge) : null;
       var dl = vues[vues.length - 1].lourde;
-      if (visee === null || tenueMax === null || !dl || visee <= tenueMax + 1e-9 || dl.kg < visee - 1e-9) return null;
-      return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: VERDICTS_DE_CHARGE.trop_lourde, charge: dl.kg, reps: dl.reps, reserve: dl.reserve, fine: dl.fine, tenue: tenueMax } } };
+      if (visee === null || tenueMax === null || !dl) return null;
+      // Une charge DÉJÀ tenue (à la zone de la séance où elle a tenu) : pas de retour d'office, la lecture ordinaire des deux dernières séances décide (deux séances de suite sous la zone), plus bas.
+      var dejaTenue = visee <= tenueMax + 1e-9;
+      if (!dejaTenue && dl.kg < visee - 1e-9) return null;
+      if (!dejaTenue) return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: VERDICTS_DE_CHARGE.trop_lourde, charge: dl.kg, reps: dl.reps, reserve: dl.reserve, fine: dl.fine, tenue: tenueMax } } };
     }
     var deux = vues.slice(-2).map(function (e) { return e.v; });
     var der = deux[deux.length - 1], derTenue = vues[vues.length - 1].tenu;

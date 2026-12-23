@@ -18,9 +18,8 @@ function salleForgee(profil, slug, index) {
   const fiche = index && slug && Object.prototype.hasOwnProperty.call(index, slug) ? index[slug] : null;
   if (!s || !fiche) return null;
   if (fiche.equipement === 'haltere') {
-    if (!s.halteres) return null;
-    const charges = Profil.chargesDesTranches(Profil.tranchesDe(s.halteres)).map((v) => Math.round(2 * v * 100) / 100);
-    return avecIsolation({ materiel: 'halteres', charges }, fiche);
+    // 23/12/2026 — les haltères se lisent de nouveau par la vraie fonction (`Profil.salleDeLExercice`), plus par une copie.
+    return Profil.salleDeLExercice(profil, slug, index);
   }
   if (fiche.equipement !== 'barre') return null;
   if (fiche.barre_charge_fixe === false) return null;

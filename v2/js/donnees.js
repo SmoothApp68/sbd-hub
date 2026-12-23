@@ -1433,20 +1433,29 @@
     }
     return false;
   }
+  // Le stockage refuse un nom déjà pris (409). Le nom venant de l'identifiant du média, ce fichier est le bon : un essai d'avant l'a
+  // envoyé, il ne manque que sa ligne. (Écraser, `upsert`, est refusé : aucune règle ne permet de modifier un fichier.)
+  function fichierDejaEnvoye(erreur) { return String(erreur.statusCode || erreur.status) === '409'; }
   async function envoyerPhotosSeance(sessionId, moi, photos) {
     var faites = 0;
     for (var i = 0; i < photos.length; i++) {
       var p = photos[i];
       var ext = p.blob.type === 'image/webp' ? 'webp' : 'jpg';
-      var chemin = moi + '/' + sessionId + '/' + i + '-' + Date.now() + '.' + ext;
-      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type, upsert: false });
-      if (up.error) throw up.error;
-      var ins = await client().from('seance_photos')
-        .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: i, selfie: !!p.selfie });
-      if (ins.error) {
-        await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
-        throw ins.error;
+      // Le nom vient de l'identifiant du média (`p.id`) : un renvoi après une coupure retombe sur le MÊME fichier et la MÊME ligne.
+      var chemin = moi + '/' + sessionId + '/' + (p.id || (i + '-' + Date.now())) + '.' + ext;
+      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type });
+      if (up.error && !fichierDejaEnvoye(up.error)) throw up.error;
+      var deja = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
+      if (deja.error) throw deja.error;
+      if (!deja.data || !deja.data.length) {
+        var ins = await client().from('seance_photos')
+          .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie });
+        if (ins.error) {
+          await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
+          throw ins.error;
+        }
       }
+      if (p.apres) await p.apres();   // le média est en ligne : l'appelant le sort de sa file
       faites++;
     }
     return faites;

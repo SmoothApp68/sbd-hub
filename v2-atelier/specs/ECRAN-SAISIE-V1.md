@@ -4121,6 +4121,16 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
 - **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.
 
+## Delta du 23/12/2026 — ne jamais perdre une séance
+
+Relecture du code avant les testeurs. La file du téléphone est la promesse d'envoi ; ni la mémoire vidée, ni une lecture du serveur ne la remplacent.
+
+- **Terminée ou abandonnée hors ligne, elle ne revient pas « en cours »** : tant que sa fin ou sa suppression attend dans la file, la base qui la dit encore ouverte n'est pas crue (à l'ouverture, et avant de commencer une autre séance). Une réponse du serveur partie avant la fin de la séance ne la rouvre pas non plus. File illisible : on ne reprend rien, on ne referme rien.
+- **Une séance vraiment ouverte se reprend avec ses séries en attente**, pas seulement avec celles que la base connaît.
+- **La session qui se termine pendant un envoi** ne touche plus à la file ni au brouillon du disque : ils attendent le retour du compte.
+- **Stockage plein à « Terminer » ou « Abandonner »** : le brouillon reste tant que la file n'est pas écrite sur le disque, et aucun autre brouillon ne le remplace ; le message « Sauvegarde impossible sur cet appareil » est celui d'avant.
+- Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.
+
 ---
 
 ## Delta du 23/12/2026 — le repos sur l'écran verrouillé

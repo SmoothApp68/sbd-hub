@@ -3203,6 +3203,18 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
   border:1.5px solid var(--trait);border-radius:10px;padding:0 var(--e2);font:inherit;font-size:var(--police-champ)}
 .el-saisie .el-champ-kg{width:72px}
 .el-choix{display:flex;gap:6px;margin-top:var(--e2)}
+/* 23/12/2026 (maquette « Les haltères de ta salle » v1) — les plages d'haltères de Ma salle : un compteur pour le plus lourd, un pour l'écart,
+   puis l'aperçu (l'haltère, et la paire en petit). Les jetons de la forge. */
+.ha-plage{display:flex;align-items:center;flex-wrap:wrap;gap:var(--e1) var(--e2);min-height:44px;border-top:1px solid var(--trait);padding:var(--e1) 0}
+.ha-plage .el-retirer{margin-left:auto}
+.ha-mot{color:var(--texte-2);font-size:14px}
+.ha-compteur{display:inline-flex;align-items:center;border:1.5px solid var(--trait);border-radius:10px;background:var(--panneau-2)}
+.ha-cran{width:36px;height:36px;border:0;background:transparent;color:var(--texte);font-size:18px}
+.ha-valeur{min-width:34px;text-align:center;font-weight:600}
+.ha-titre{margin-top:var(--e3)}
+.ha-apercu{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--e1)}
+.ha-pastille{background:var(--panneau-2);border:1px solid var(--trait);border-radius:8px;padding:3px 7px;font-size:13px}
+.ha-pastille small{color:var(--texte-3);font-size:12px}
 .el-choix .q-puce{flex:1;text-align:center}
 
 /* 132 (ECRAN-SAISIE §3 ter.6, maquette-elastiques-v2, écrans 2 à 4) — la colonne « ÉLASTIQUE » : la grille de la charge
@@ -3585,7 +3597,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .proposition-exercice.chauffes-auto button{min-height:44px}
 
 /* 250 (L9) — « Lire mes notes » : l'accord et le bloc « Dans tes notes » du récap. Même liseré (ambre) pour toutes les lignes, la douleur comprise. */
-.recap-accord,.recap-notes{margin:0 0 14px}
+.recap-accord,.recap-notes,.recap-jeu-allume{margin:0 0 14px}
 .nia-accord{background:var(--panneau-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .nia-titre{font-size:18px;font-weight:600;margin:0}
 .nia-liste{margin:0;padding-left:18px;color:var(--texte-2);font-size:14px}

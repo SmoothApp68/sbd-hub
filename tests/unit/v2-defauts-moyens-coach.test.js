@@ -1,0 +1,103 @@
+/** @jest-environment node */
+//
+// 23/12/2026 — les défauts moyens de la relecture du coach (delta « 2026-12-23-defauts-moyens-du-coach »). Un cas par défaut, séances synthétiques.
+process.env.TZ = 'Europe/Paris';
+global.self = global;
+['modele', 'palier', 'profil', 'periode', 'moteur', 'reserve'].forEach((n) => require('../../v2/js/' + n + '.js'));
+const M = global.THMoteur, R = global.THReserve;
+const sp = (t) => String(t).replace(/[  ]/g, ' ').replace(/'/g, '’');
+
+const groupes = (seances) => seances.map(([d, ss], i) => ({
+  seance: { debut: d + 'T10:00:00+00:00', id: 's' + i, gestes: [] },
+  series: ss.map((t, j) => {
+    const [cr, re] = t.split(':'); const [c, r] = cr.split('x');
+    return { charge_kg: +c, reps: +r, type_serie: 'travail', ressenti: re || null, rpe: null, validee_a: d + 'T10:' + (10 + j) + ':00+00:00', rang: j + 1 };
+  })
+}));
+const OPT = { slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', objectif: 'muscle', debutant: false, intention: 'progresser' };
+
+describe('MOD-2 — la réponse se lit là où la question se pose', () => {
+  test('grosse série notée, reculs après elle : l’effort lu est celui de la grosse série', () => {
+    const series = { a: [{ exercise_slug: 'sq', rang: 1, type_serie: 'travail', ressenti: 'reste_1', rpe: null },
+      { exercise_slug: 'sq', rang: 2, type_serie: 'recul', ressenti: null, rpe: null }] };
+    const p = R.passeDeReserve('sq', [{ id: 'a', debut: '2026-12-10T10:00:00', statut: 'terminee' }], (id) => series[id], null);
+    expect(p.map((x) => x.effort.ressenti)).toEqual(['reste_1']);
+  });
+});
+
+describe('MOT1-5 — la seconde charge ne dépasse jamais 10 %', () => {
+  const o = { palier: 80, cran: 82.5, cranSuivant: 85, sauts: [0.2, 0.2, 0.2, 0.2, 0.2], charges: [97.5] };
+  test('une ancienne charge à +22 % ne revient pas par l’habitude', () => {
+    expect(M.secondeCharge(o)).toEqual({ charge: 85, source: 'preconisation' });
+  });
+  test('DISCRIMINANT — une charge d’habitude à moins de 10 % reste proposée', () => {
+    expect(M.secondeCharge(Object.assign({}, o, { sauts: [0.09, 0.09, 0.09, 0.09, 0.09], charges: [87.5] }))).toEqual({ charge: 87.5, source: 'habitude' });
+  });
+});
+
+describe('MOT3-1 — changer de zone après une série à plus de 10 reps', () => {
+  const c = (zone, ss, reps) => M.consigneDExercice(groupes([['2026-12-10', ss], ['2026-12-14', ss]]), {}, '2026-12-17T09:00:00+00:00',
+    Object.assign({}, OPT, { zonePlan: zone, repsVisees: reps })).consigne;
+  test('12 reps puis Lourd : la recherche part de la dernière charge, jamais de zéro', () => {
+    const r = c('lourd', ['80x12', '80x12', '80x12'], 4);
+    expect(r.raison).toBe('premiere_fois');
+    expect(r.fondement.rouvert).toMatchObject({ charge: 80, reps: 12, zone: 'lourd', verdict: 'inconnue' });
+  });
+  test('12 reps puis Séries longues : la même charge serait trop lourde, la recherche le sait', () => {
+    expect(c('series_longues', ['80x12', '80x12', '80x12'], 15).fondement.rouvert).toMatchObject({ charge: 80, verdict: 'trop_lourde' });
+  });
+});
+
+describe('MOT3-2 — une raison par décision du calage', () => {
+  const cal = (series) => {
+    const r = M.calagePremiereFois({ equipement: 'barre', reps: 10, debutant: true, series: series.map(([charge, reps, ressenti]) => ({ charge, reps, ressenti: ressenti || null, chauffe: false })) });
+    return { s: r.suivante, t: sp(JSON.stringify(M.libellesCalage(r))) };
+  };
+  test('« dans ta fourchette » ne se dit jamais de reps hors de la fourchette', () => {
+    for (let a = 1; a <= 25; a++) for (let b = 1; b <= 25; b++) for (const e of [null, 'reste_0', 'reste_2', 'reste_10_plus']) for (const k of [20, 40, 60]) {
+      const { s, t } = cal([[40, a, e], [k, b, e]]);
+      if (!s) continue;
+      expect(t).not.toMatch(/undefined|null kg|NaN/);
+      if (/dans ta fourchette/.test(t)) expect(b >= s.bande.bas && b <= s.bande.haut).toBe(true);
+    }
+  });
+  test('revenir à la charge qui tenait se dit ainsi', () => {
+    const { s, t } = cal([[40, 11, 'reste_2'], [45, 5, 'reste_0']]);
+    expect(s.charge).toBeLessThan(45);
+    expect(t).not.toMatch(/je garde cette charge/);
+  });
+});
+
+describe('MOT3-3 et MOT3-4 — le max mesuré reste entre ce qui est monté et ce qui est raté', () => {
+  test('un essai sans réserve à 100 kg n’efface pas 110 kg réussi ensuite', () => {
+    expect(M.testMesure({ mode: 'max', essais: [{ charge: 100, reps: 1, reserve: 0 }, { charge: 110, reps: 1, reserve: 1 }] }).valeur).toBeGreaterThanOrEqual(110);
+  });
+  test('140 réussi, 142,5 raté : jamais au-dessus de 142,5', () => {
+    const v = M.testMesure({ mode: 'max', essais: [{ charge: 140, reps: 1, reserve: 3 }, { charge: 142.5, reps: 0 }] }).valeur;
+    expect(v).toBeGreaterThanOrEqual(140);
+    expect(v).toBeLessThanOrEqual(142.5);
+  });
+});
+
+describe('M48 — le « Pourquoi » d’une première fois ne parle pas d’une dernière séance', () => {
+  const plan = { zone: 'mix', origine: 'routine', mode: 'premiere' };
+  test('rien de fait : seulement la zone de la routine', () => {
+    expect(sp(M.pourquoiPlan(plan, false))).toBe('Ta routine fixe cet exercice en Mix.');
+    expect(sp(M.pourquoiPlan(plan, true))).toMatch(/je pars de ta dernière séance et j’adapte la charge/);
+  });
+});
+
+describe('PLA2-1 — une consigne relue du téléphone retrouve ses descentes', () => {
+  const calcul = () => M.consigneDExercice(groupes([['2026-12-07', ['95x5', '95x5']], ['2026-12-10', ['95x5', '95x5']], ['2026-12-14', ['97.5x5', '97.5x5']]]), {}, '2026-12-17T09:00:00+00:00', OPT);
+  test('la copie perd ses fonctions, `ranimerContexte` les rend sans toucher aux données', () => {
+    const vive = calcul(), copie = JSON.parse(JSON.stringify(vive)), avant = JSON.stringify(copie);
+    expect(M.contexteMuet(vive)).toBe(false);
+    expect(M.contexteMuet(copie)).toBe(true);
+    M.ranimerContexte(copie, vive);
+    expect(M.contexteMuet(copie)).toBe(false);
+    expect(JSON.stringify(copie)).toBe(avant);
+    const o = { charge: 97.5, visee: 5, reussies: [] };
+    expect(copie.contexte.descenteDeLaSeance(o)).toEqual(vive.contexte.descenteDeLaSeance(o));
+    expect(typeof copie.contexte.jugement).toBe('function');
+  });
+});

@@ -35,9 +35,9 @@ F.echelles.forEach((e) => { INDEX[e.slug] = Object.assign({}, e, { echelle_rang:
 
 // ═══ 0. LE FICHIER DE CAS N'EST PAS RETOUCHÉ ════════════════════════════════
 describe('127 — le fichier de cas', () => {
-  test('son empreinte est celle du fichier reçu de Claude.ai (corrigé le 21/10, 18 h)', () => {
+  test('son empreinte est celle du fichier reçu de Claude.ai (corrigé le 21/10, 18 h ; titres de la carte : 23/12/2026, M52)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('cbe71dbed693303d77de0519c9006c65b93b8805bc83e282f87cb2e014fd0470');
+    expect(h).toBe('268e3828263662aad8b4eb0f43870341bca629ed495897100b3b1d20db6b87e5');
   });
   test('36 exercices, 36 marches suivantes, 5 seuils, 19 cartes, 7 vues', () => {
     expect(F.echelles).toHaveLength(36);
@@ -226,7 +226,7 @@ describe('127 — la carte « marche suivante » dans le plan (§9.17 bis)', () 
     const { e, plan } = planCarte();
     const x = plan.exercices[0];
     expect(x.carteMarche).toMatchObject({
-      titre: 'Aide 25 kg × 12 sur toutes tes séries, deux séances de suite.',
+      titre: 'Aide 25 kg × 12, deux séances de suite.',
       // 16/11/2026 (« Essayer la marche ») — la marche prend la place des séries restantes, aujourd'hui.
       detail: 'Une variante plus dure : Tractions. Je la mets à la place de tes séries restantes de Tractions (Élastique), pour essayer aujourd\'hui. Ta routine ne change pas.',
       oui: 'Essayer Tractions', non: 'Pas maintenant', cible: 'tractions', aide: true, essai: true, restantes: 3

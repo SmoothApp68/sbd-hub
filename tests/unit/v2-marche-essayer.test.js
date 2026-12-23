@@ -80,7 +80,7 @@ describe('la carte « Essayer » (I49 réécrit)', () => {
     const se = seanceDe(['tractions_elastique']);
     const e = entrees(se);
     const x = plan(e).exercices[0];
-    expect(sp(x.carteMarche.titre)).toBe('Aide 25 kg × 12 sur toutes tes séries, deux séances de suite.');
+    expect(sp(x.carteMarche.titre)).toBe('Aide 25 kg × 12, deux séances de suite.');
     expect(x.carteMarche.detail).toBe('Une variante plus dure : Tractions. Je la mets à la place de tes séries restantes de Tractions (Élastique), pour essayer aujourd\'hui. Ta routine ne change pas.');
     expect(x.carteMarche.oui).toBe('Essayer Tractions');
     expect(x.carteMarche.non).toBe('Pas maintenant');

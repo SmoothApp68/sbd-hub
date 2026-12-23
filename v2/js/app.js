@@ -9148,7 +9148,10 @@
       seriesFigees = attendait.seriesRoutine;
       delete consignes.parSlug[slug];
     }
-    if (!Object.prototype.hasOwnProperty.call(consignes.parSlug, slug)) {
+    // 23/12/2026 (PLA2-1) — une consigne relue du disque (app rechargée en pleine séance) a perdu les fonctions de son contexte (la copie locale ne garde que des
+    // données) : sans elles, plus de « Prendre 90 kg » après un 0 rep, ni de jugement de la charge. La consigne reste figée ; seul son contexte est ranimé.
+    var figeeMuette = Object.prototype.hasOwnProperty.call(consignes.parSlug, slug) && Moteur.contexteMuet(consignes.parSlug[slug]) ? consignes.parSlug[slug] : null;
+    if (figeeMuette || !Object.prototype.hasOwnProperty.call(consignes.parSlug, slug)) {
       var exo = consignes.index[slug];
       if (!exo && (local.exercices || []).length) {
         consignes.index = Modele.indexerExercices(local.exercices);
@@ -9158,7 +9161,7 @@
       // F2 (MOTEUR §9.49, B1) — UNE CONSIGNE À ZONE DE PLAN NE SE FIGE PAS SANS LES ROUTINES : `zonesDeRoutine` serait vide, aucune séance passée ne
       // serait « dans la zone » et le moteur rendrait un report de zone faux — figé pour la séance et écrit sur le disque. Rien n'est mis en cache : elle se
       // calcule à l'arrivée des routines (le re-rendu de `chargerRoutines`).
-      if (options.zonePlan && !routinesPretes()) return null;
+      if (options.zonePlan && !routinesPretes()) return figeeMuette;
       // MOTEUR §13.6 (49-U20) — LES FRÈRES, à la demande : le moteur ne les
       // demande (et ne rejoue leur compteur) que si celui de l'exercice est à 4
       // ou plus. Seule la consigne de la séance les reçoit, figés avec elle —
@@ -9166,6 +9169,7 @@
       if (exo) options.freres = function () { return freresPourLeMoteur(slug, consignes.index); };
       var groupesM = groupesDuMoteur(slug, options.salle);
       var calculee = Moteur.consigneDExercice(groupesM, etatDuMoteur(slug, options.salle, groupesM), seance.debut, options);
+      if (figeeMuette) { Moteur.ranimerContexte(figeeMuette, calculee); return figeeMuette; }
       if (!exo) return calculee;
       // §14.4 (49-U14) — les séries de travail de la routine, FIGÉES avec la
       // consigne : la semaine allégée en couvre 60 %, et « + Série » ne change

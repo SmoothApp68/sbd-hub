@@ -121,7 +121,7 @@ describe('175 / 1 — la carte du lest propose les deux', () => {
     expect(x.carteLest).toMatchObject({
       oui: 'Ajouter du lest', non: 'Rester aux Pompes', variante: { slug: 'pompes_declinees', nom: 'Pompes Déclinées' }
     });
-    expect(esp(x.carteLest.titre)).toBe('12 reps sur toutes tes séries, deux séances de suite.');
+    expect(esp(x.carteLest.titre)).toBe('Tu tiens 12 reps, deux séances de suite.');
     expect(esp(x.carteLest.detail)).toBe('Le haut de ta zone tient. Une variante plus dure : du lest (2,5 kg, en revenant à 9 reps), ' +
       'ou Pompes Déclinées, sans matériel.');
     expect(x.carteMarche).toBeNull();
@@ -164,7 +164,7 @@ describe('175 / 1 — la carte du lest propose les deux', () => {
     expect(x.carteLest).toBeNull();
     expect(x.carteMarche).toMatchObject({ cible: 'pompes_declinees', nom: 'Pompes Déclinées', oui: 'Essayer Pompes Déclinées',
       non: 'Pas maintenant', type: 'marche', proposable: true });
-    expect(esp(x.carteMarche.titre)).toBe('12 reps sur toutes tes séries, deux séances de suite.');
+    expect(esp(x.carteMarche.titre)).toBe('Tu tiens 12 reps, deux séances de suite.');
     expect(erreurs(plan, e)).toEqual([]);
   });
   test('le refus est gardé et relu : « Pas maintenant » → la carte ne revient pas', () => {

@@ -32,8 +32,11 @@ const RAPIECES_255 = [
   ['{ equipement: o.equipement, salle: salle }),', '{ equipement: o.equipement, salle: salle, reglage: o.reglage }),'],
   // 12/12/2026 — le plafond d'un saut de plusieurs crans passe de 15 à 10 % pour tous : une règle VOULUE, hors du périmètre de 232 (comme le report de la 255) ; l'ancien moteur la reçoit à l'identique.
   ['var PLAFOND_SAUT = 0.15;', 'var PLAFOND_SAUT = 0.10;'],
-  // Q34 (02/12/2026) — au-delà des reps de `eligibilite1RM`, le report rend `REPORT_AU_CALAGE` : la consigne devient « première fois ».
-  ['if (r === null) return null;\n    var f = consigne.fondement || {};', 'if (r === null) return null; if (r.calage === true) return { etat: \'silence\', raison: \'premiere_fois\', fondement: {} };\n    var f = consigne.fondement || {};'],
+  // 23/12/2026 (MOT1-5) — la charge d'habitude suit le même plafond de saut que la préconisation : une règle VOULUE, hors du périmètre de 232.
+  ['if (plusPetite !== null) retenue = { charge: plusPetite,', 'if (plusPetite !== null && auCentieme(plusPetite) <= auCentieme(palier * (1 + PLAFOND_SAUT))) retenue = { charge: plusPetite,'],
+  // Q34 (02/12/2026) — au-delà des reps de `eligibilite1RM`, le report rend `{ calage: true }` ; 23/12/2026 (MOT3-1) : la recherche part de la dernière charge tenue.
+  ['if (r === null) return null;\n    var f = consigne.fondement || {};', 'if (r === null) return null; if (r.calage === true) { var zV = zoneParCle(consigne.zone), dn = nombre(r.depuis.niveau), dr = nombre(r.depuis.reserve);' +
+    ' return { etat: \'silence\', raison: \'premiere_fois\', fondement: { rouvert: { verdict: dn < zV.bas ? \'trop_lourde\' : \'inconnue\', charge: nombre(r.depuis.palier), reps: dn, reserve: dr, fine: null, tenue: null, echec: null, zone: zV.cle, vise: Math.round((zV.bas + zV.haut) / 2) } } }; }\n    var f = consigne.fondement || {};'],
   // « Une seule garde » (19/11/2026, C-3) — le fondement du report écrit la réserve visée qu'il a utilisée (relue par I143).
   ['ligne: origineDeLaLigne(o.ligneDeZone) };', 'ligne: origineDeLaLigne(o.ligneDeZone) }; if (r.reserve !== null && r.reserve !== undefined) fondement.report.reserve = r.reserve;'],
   // 14/12/2026 (RÉSERVE UNIQUE, `PRUDENCE.reserve`) : le réglage ne change plus la réserve visée (Franc −1 et Prudent +1 retirés) et l'écart de la ligne de test
@@ -54,7 +57,7 @@ function lireAncien(nom) {
     const courant = fs.readFileSync(path.join(RACINE, 'v2/js/moteur.js'), 'utf8');
     FONCTIONS_255.forEach((f) => { const o = fonction255(src, f), n = fonction255(courant, f); src = src.slice(0, o.i) + n.texte + src.slice(o.j); });
     // Q34 (02/12/2026) — le `Modele` d'avant 232 n'a pas `modeDeReps` : la borne de l'éligibilité (1 à 10 reps, I170) est posée en clair sur la copie d'avant, qui ne sert qu'à comparer.
-    src = src.replace('Modele().modeDeReps(n) === null) return REPORT_AU_CALAGE;', '!(n >= 1 && n <= 10)) return REPORT_AU_CALAGE;');
+    src = src.replace('Modele().modeDeReps(n) === null) return', '!(n >= 1 && n <= 10)) return');
     const gros = courant.slice(courant.indexOf('  // 255 bis — au-dessus de cette perte'), courant.indexOf('  function reportDeZone(o) {'));
     // « Une seule garde » (19/11/2026, C-3) — le report lit la réserve AFFICHÉE (`reserveAffichee`, absente d'avant 232) : ce test ne passe jamais
     // `protegee`, l'affichée y vaut donc la table (`reserveVisee`, présente avant 232).

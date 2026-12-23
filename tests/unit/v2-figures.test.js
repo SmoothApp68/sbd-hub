@@ -158,15 +158,15 @@ describe('149 B — Franc : la carte du lest et la carte « marche suivante » l
   test('la carte « marche suivante » : une séance en Franc, deux sinon ; les textes disent la règle', () => {
     const une = [{ niveau: 9, charge: 0 }];
     const deux = [{ niveau: 7, charge: 0 }, { niveau: 9, charge: 0 }];
-    expect(M.carteMarche(entree('franc', une)).titre).toBe("9 reps sur toutes tes séries aujourd'hui.");
+    expect(M.carteMarche(entree('franc', une)).titre).toBe("Tu tiens 9 reps aujourd'hui.");
     expect(M.carteMarche(entree('normal', une))).toBeNull();
     expect(M.carteMarche(entree('prudent', une))).toBeNull();
     // Franc lit la dernière seule ; Normal exige les deux.
     expect(M.carteMarche(entree('franc', deux))).not.toBeNull();
     expect(M.carteMarche(entree('normal', deux))).toBeNull();
     const deuxBon = [{ niveau: 8, charge: 0 }, { niveau: 9, charge: 0 }];
-    expect(M.carteMarche(entree('normal', deuxBon)).titre).toBe('9 reps sur toutes tes séries, deux séances de suite.');
-    expect(M.carteMarche(entree(undefined, deuxBon)).titre).toBe('9 reps sur toutes tes séries, deux séances de suite.');
+    expect(M.carteMarche(entree('normal', deuxBon)).titre).toBe('Tu tiens 9 reps, deux séances de suite.');
+    expect(M.carteMarche(entree(undefined, deuxBon)).titre).toBe('Tu tiens 9 reps, deux séances de suite.');
     // Franc, la dernière sous le seuil : rien.
     expect(M.carteMarche(entree('franc', [{ niveau: 9, charge: 0 }, { niveau: 7, charge: 0 }]))).toBeNull();
   });
@@ -174,7 +174,7 @@ describe('149 B — Franc : la carte du lest et la carte « marche suivante » l
     const e = (r) => Object.assign(entree(r, [{ niveau: 12, charge: -30 }, { niveau: 12, charge: -25 }]), { aide: true });
     expect(M.carteMarche(e('normal'))).toBeNull();
     expect(M.carteMarche(e('franc'))).not.toBeNull();
-    expect(M.carteMarche(e('franc')).titre).toMatch(/× 12 sur toutes tes séries aujourd'hui\.$/);
+    expect(M.carteMarche(e('franc')).titre).toMatch(/× 12 aujourd'hui\.$/);
   });
   test('la phrase de la page : « sur une séance » en Franc, « deux séances de suite » sinon', () => {
     const e = { type: 'marche', nomCible: 'Tractions Strictes', nomDepart: 'Tractions Élastique', haut: 8, meilleur: null };
@@ -227,7 +227,7 @@ describe('149 B — Franc dans le plan : la carte, I49 et I50 relus selon le ré
     const plan = T.planDeSeance(e);
     expect(plan.reglage).toBe('franc');
     expect(plan.exercices[0].carteMarche).toMatchObject({ niveau: 12 });
-    expect(plan.exercices[0].carteMarche.titre).toMatch(/sur toutes tes séries aujourd'hui\.$/);
+    expect(plan.exercices[0].carteMarche.titre).toMatch(/^Aide .+ × 12 aujourd'hui\.$/);
     expect(erreurs(plan, e)).toEqual([]);
   });
   test('Normal, Prudent et sans réglage : pas de carte avec une seule séance au haut de la zone', () => {
@@ -245,12 +245,12 @@ describe('149 B — Franc dans le plan : la carte, I49 et I50 relus selon le ré
   test('I49 — Franc : une carte qui dit « deux séances de suite » ; Normal : une carte qui ne le dit pas', () => {
     const e = A('franc');
     const f = clone(T.planDeSeance(e));
-    f.exercices[0].carteMarche.titre = '12 reps sur toutes tes séries, deux séances de suite.';
+    f.exercices[0].carteMarche.titre = 'Tu tiens 12 reps, deux séances de suite.';
     expect(erreurs(f, e).some((t) => /^I49 .*règle du réglage/.test(t))).toBe(true);
     const en = entreesDe('normal', [-25, -25], [12, 12], [14, 7]);
     const g = clone(T.planDeSeance(en));
     expect(erreurs(g, en)).toEqual([]);
-    g.exercices[0].carteMarche.titre = "12 reps sur toutes tes séries aujourd'hui.";
+    g.exercices[0].carteMarche.titre = "Tu tiens 12 reps aujourd'hui.";
     expect(erreurs(g, en).some((t) => /^I49 .*règle du réglage/.test(t))).toBe(true);
   });
   test('I49 — Franc : la dernière séance sous le haut de la zone', () => {
@@ -281,7 +281,7 @@ describe('149 B — Franc : la carte du lest dans le plan (I29, I50)', () => {
     const e = entreesLest('franc');
     const plan = T.planDeSeance(e);
     expect(plan.exercices[0].carteLest).not.toBeNull();
-    expect(plan.exercices[0].carteLest.titre).toBe("8 reps sur toutes tes séries aujourd'hui.");
+    expect(plan.exercices[0].carteLest.titre).toBe("Tu tiens 8 reps aujourd'hui.");
     expect(erreurs(plan, e)).toEqual([]);
   });
   test('Normal : pas de carte du lest avec une seule séance au haut', () => {
@@ -293,7 +293,7 @@ describe('149 B — Franc : la carte du lest dans le plan (I29, I50)', () => {
     f.exercices[0].carteLest.niveaux = [8, 7];
     expect(erreurs(f, e).some((t) => /^I50 /.test(t))).toBe(true);
     const g = clone(T.planDeSeance(e));
-    g.exercices[0].carteLest.titre = '8 reps sur toutes tes séries, deux séances de suite.';
+    g.exercices[0].carteLest.titre = 'Tu tiens 8 reps, deux séances de suite.';
     expect(erreurs(g, e).some((t) => /^I50 .*règle du réglage/.test(t))).toBe(true);
   });
 });

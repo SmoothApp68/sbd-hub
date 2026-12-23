@@ -4525,6 +4525,7 @@
     var cran = nombre(e.cran);
     if (palier === null || cran === null) return null;
     var retenue = null;
+    var plafond = auCentieme(palier + chargePortee(palier, e.corps) * PLAFOND_SAUT);
     var programme = nombre(e.programme);
     if (programme !== null) {
       retenue = { charge: programme, source: 'programme' };
@@ -4538,11 +4539,12 @@
           if (ch === null || auCentieme(ch) < seuil) return;
           if (plusPetite === null || ch < plusPetite) plusPetite = ch;
         });
-        if (plusPetite !== null) retenue = { charge: plusPetite, source: 'habitude' };
+        // Une charge connue mais loin au-dessus (un ancien niveau) n'est pas « une charge pour aujourd'hui » : le plafond d'un saut vaut pour les deux sources.
+        if (plusPetite !== null && auCentieme(plusPetite) <= plafond) retenue = { charge: plusPetite, source: 'habitude' };
       }
       if (retenue === null) {
         var suivant = nombre(e.cranSuivant);
-        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier + chargePortee(palier, e.corps) * PLAFOND_SAUT)) {
+        if (suivant !== null && auCentieme(suivant) <= plafond) {
           retenue = { charge: suivant, source: 'preconisation' };
         }
       }
@@ -4574,6 +4576,18 @@
       }
     });
     return sauts;
+  }
+
+  // 23/12/2026 (PLA2-1) — les fonctions du contexte ne passent pas par la copie du téléphone. `contexteMuet` : la consigne les a perdues ; `ranimerContexte` : elle les
+  // reprend de la même consigne recalculée, sans qu'aucune donnée figée ne change.
+  var FONCTIONS_DU_CONTEXTE = ['corps', 'descenteDe', 'descenteDeLaSeance', 'jugement'];
+  function contexteMuet(consigne) { return !!(consigne && consigne.contexte && typeof consigne.contexte.descenteDe !== 'function'); }
+  function ranimerContexte(figee, vive) {
+    if (!contexteMuet(figee) || !vive || !vive.contexte) return;
+    FONCTIONS_DU_CONTEXTE.forEach(function (n) {
+      var d = Object.getOwnPropertyDescriptor(vive.contexte, n);
+      if (d) Object.defineProperty(figee.contexte, n, { enumerable: false, configurable: true, value: d.value });
+    });
   }
 
   // §9.14 (49-R2) — LE CONTEXTE DE LA RÉACTION, sur les séances ANTÉRIEURES
@@ -7783,7 +7797,10 @@
     // Pas de test : la charge de travail a-t-elle gagné une rep ? On compare
     // au NIVEAU de la consigne d'avant, celui qu'elle a elle-même calculé.
     var nivAvant = nombre(cAvant.niveau);
-    if (nivAvant !== null && fait !== null && fait > nivAvant) {
+    // Les reps ne se comparent qu'à LA MÊME CHARGE : « 82,5 kg : 6 reps mardi » était faux quand mardi se faisait à 80.
+    var chargeAvant = nombre(cAvant.palier), chargeApres = nombre(cApres.palier);
+    var aLaMeme = chargeAvant === null || chargeApres === null || memeCharge(chargeAvant, chargeApres);
+    if (aLaMeme && nivAvant !== null && fait !== null && fait > nivAvant) {
       var haut = z !== null && fait >= z.haut ? ', ' + niveauDansPhrase(fait, z) : '';
       return enKg(cApres.palier, cite(FAIT, { quoi: 'du_jour' })) + DEUX_POINTS + nombreFr(nivAvant, regle('niveau.avant')) + ' ' + Modele().uniteReps(nivAvant) + ' ' +
              quand(av.date, reference, false, cite(FAIT, { quoi: 'palier' })) +
@@ -11813,7 +11830,8 @@
   function carteLestTitre(e) {
     var x = e || {};
     // 149 — en Franc, une séance suffit : la phrase dit la règle (§20 bis).
-    return nombreFr(x.niveau, regle('lest.niveau')) + ' reps sur toutes tes séries' +
+    // « Sur toutes tes séries » était faux : le niveau tolère une rep de moins sur une série (8, 9, 7 tient 8).
+    return 'Tu tiens ' + nombreFr(x.niveau, regle('lest.niveau')) + ' reps' +
       (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux séances de suite.');
   }
   // 175 (MOTEUR §9.17 bis, décision du 26/10/2026) — quand le rang au-dessus a aussi une variante SANS MATÉRIEL (`variante`,
@@ -11984,8 +12002,8 @@
     }
     var tenue = x.aide
       ? enKg(x.charge, regle('marche.aide')) + ' \u00d7 ' + nombreFr(x.niveau, regle('marche.niveau'))
-      : nombreFr(x.niveau, regle('marche.niveau')) + ' reps';
-    return tenue + ' sur toutes tes séries' + (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux séances de suite.');
+      : 'Tu tiens ' + nombreFr(x.niveau, regle('marche.niveau')) + ' reps';
+    return tenue + (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux séances de suite.');
   }
   function carteMarcheDetail(d) {
     var x = d || {};
@@ -12654,7 +12672,7 @@
     // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
     if (pq === 'tres_haut') { m = sautApres(o, charge, repsFaites, resteFin, lecture.bande); pq = 'facile'; }
     else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
-    else if (pq === 'trop_lourd') { m = descenteDuCalage(o, charge, lecture.crans); if (m.crans === 0) pq = 'tenue'; }
+    else if (pq === 'trop_lourd') { m = descenteDuCalage(o, charge, lecture.crans); if (m.crans === 0) pq = 'plus_bas'; }
     else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }
     // La charge a deux bords déjà mesurés : `lo` (la plus lourde qui a tenu le bas de la fourchette) et `hi` (la plus légère qui ne l'a pas tenu). Entre deux crans voisins il n'y a plus rien à chercher : on garde `lo`, sans osciller.
     var bas = lecture.bande.bas, lo = null, hi = null;
@@ -12668,9 +12686,9 @@
     });
     if (lo !== null && hi !== null && hi > lo) {
       var apresLo = cranDuCalage(o.equipement, o.salle, lo);
-      if (m.charge >= hi - 1e-9 || m.charge < lo - 1e-9 || (apresLo !== null && apresLo >= hi - 1e-9)) { m = { charge: lo, crans: 0, precedente: charge }; pq = 'tenue'; }
+      if (m.charge >= hi - 1e-9 || m.charge < lo - 1e-9 || (apresLo !== null && apresLo >= hi - 1e-9)) { m = { charge: lo, crans: 0, precedente: charge }; pq = lo < charge - 1e-9 ? 'retour' : 'entre_deux'; }
     }
-    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente, repsFaites: repsFaites, bande: lecture.bande };
+    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
     return bornerLeCalage(o, r, borne);
   }
 
@@ -12716,7 +12734,16 @@
       else if (s.pourquoi === 'rouvert') pourquoi = s.crans === 0 ? enKg(s.depuis) + ' la dernière fois : je ne sais pas encore si c’est ta charge. Dis-moi combien de reps de plus après ta série.' : enKg(s.depuis) + ' la dernière fois : je pars de là et je corrige dès la première série.';
       else if (s.pourquoi === 'habituelle_bas') pourquoi = 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
-      else if (s.pourquoi === 'tenue') pourquoi = s.repsFaites !== undefined && s.repsFaites !== null && s.bande ? 'Tu en as fait ' + s.repsFaites + ', dans ta fourchette (' + s.bande.bas + ' à ' + s.bande.haut + ') : je garde cette charge.' : 'Il t’en restait peu : je garde cette charge.';
+      // Une raison par décision : « dans ta fourchette » ne se dit que si les reps y sont.
+      else if (s.pourquoi === 'retour') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je reviens à ' + enKg(s.charge) + ', qui tenait.';
+      else if (s.pourquoi === 'entre_deux') pourquoi = enKg(s.ratee) + ' était trop lourd : je garde ' + enKg(s.charge) + '.';
+      else if (s.pourquoi === 'plus_bas') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées, et je n’ai pas plus léger ici : je garde cette charge.';
+      else if (s.pourquoi === 'tenue') {
+        var su = s.repsFaites !== undefined && s.repsFaites !== null && s.bande;
+        pourquoi = su && s.repsFaites >= s.bande.bas && s.repsFaites <= s.bande.haut
+          ? 'Tu en as fait ' + s.repsFaites + ', dans ta fourchette (' + s.bande.bas + ' à ' + s.bande.haut + ') : je garde cette charge.'
+          : su ? 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je garde cette charge.' : 'Il t’en restait peu : je garde cette charge.';
+      }
       else if (s.pourquoi === 'sans_reponse') pourquoi = 'Sans ta réponse, je garde cette charge.';
     }
     // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
@@ -12791,7 +12818,6 @@
   // Q34 — ce que `reportDeZone` rend quand la série source est au-delà de `eligibilite1RM` : AUCUNE estimation, le calage s'ouvre (`consigneNouvelleZone` en fait
   // « première fois »). Distinct de `null` (« pas de report ici » : même zone, aucune séance, corps, aide) : sans lui, la consigne retomberait sur le palier
   // de l'ANCIENNE zone (I80).
-  var REPORT_AU_CALAGE = Object.freeze({ calage: true });
   function reportDeZone(o) {
     var p = o || {};
     var z = zoneParCle(p.zone);
@@ -12813,7 +12839,7 @@
     // Q34 (02/12/2026, MOTEUR §9.10) — l'estimation ne part que d'une série que `Modele.eligibilite1RM` admet (`modeDeReps` : 1 à 10 reps ;
     // Epley surestime au-delà, Reynolds 2006) : la borne n'est écrite QUE là. Au-delà, pas de report : la charge de travail et le calage prennent la suite.
     // Exception : « Plus léger » (`sansMontee`, la douleur) : l'allègement est le but, et sa charge ne se perd pas à 11 reps ou plus (militaire 20 kg × 12 → 15 kg × 15, §9.10).
-    if (p.sansMontee !== true && Modele().modeDeReps(n) === null) return REPORT_AU_CALAGE;
+    if (p.sansMontee !== true && Modele().modeDeReps(n) === null) return { calage: true, depuis: L };
     // La visée : le bas de la zone, d'où l'on remonte.
     var visee = z.bas;
     // 255 (06/11/2026, décision d'Aurélien) — LA RÉSERVE COMPTE DES DEUX CÔTÉS. Côté source : `n + réserve notée` de la série
@@ -12986,7 +13012,13 @@
     var r = reportSur(seances, avant, zoneAvant, consigne.zone, o.equipement, o.reglage, o.salle || null, false, protegeeEnCours || o.protegee === true, familleDuCalcul(o));
     if (r === null) return null;
     // Q34 — la série source est au-delà des reps de `eligibilite1RM` : pas de report, le calage s'ouvre (la même « première fois » que l'exercice neuf).
-    if (r.calage === true) return { etat: 'silence', raison: 'premiere_fois', fondement: {} };
+    // 23/12/2026 (MOT3-1) — la recherche ne repart pas de zéro : elle part de la dernière charge tenue. Elle a tenu plus de reps que la zone n'en demande, c'est une borne
+    // sûre ; vers une zone PLUS légère (moins de reps faites que son bas), un cran de moins.
+    if (r.calage === true) {
+      var zV = zoneParCle(consigne.zone), dn = nombre(r.depuis.niveau);
+      return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: dn < zV.bas ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.inconnue,
+        charge: nombre(r.depuis.palier), reps: dn, reserve: nombre(r.depuis.reserve), fine: null, tenue: null, echec: null, zone: zV.cle, vise: Math.round((zV.bas + zV.haut) / 2) } } };
+    }
     var f = consigne.fondement || {};
     var garde = { date: f.date, reps: f.reps, seance: f.seance, habitude: f.habitude, correction: f.correction,
                   deuxSeances: f.deuxSeances };
@@ -14921,20 +14953,22 @@
   // 193-3 (MOTEUR §9.29) — LA LIGNE « TA ROUTINE FIXE… » du « Pourquoi » : la zone vient de la routine, et le coach ne lit que
   // les séances de cette zone. Aucun chiffre (la garde I26 en exige l'origine) : les bornes sont celles de l'étiquette : un fait,
   // jamais un « bravo ». `plan` : `{ zone, mode, n, perimee }` (le fondement de la consigne, `consigneDExercice`).
-  function pourquoiPlan(plan) {
+  // `dejaFait` : faux quand la consigne n'a aucune séance derrière elle (première fois) : rien à dire d'une « dernière séance ».
+  function pourquoiPlan(plan, dejaFait) {
     var z = plan ? zoneParCle(plan.zone) : null;
     if (z === null) return null;
     var tete = plan.origine === 'aujourdhui'
       ? 'Tu as choisi ' + z.libelle + ' pour aujourd\u2019hui seulement\u00a0; ta routine ne change pas.'
       : 'Ta routine fixe cet exercice en ' + z.libelle + '.';
+    if (dejaFait === false) return tete;
     if (plan.mode === 'zone') {
       return tete + ' Je ne lis que tes séances en ' + z.libelle + ' : ton palier d\u2019ici est le sien, tes autres jours avancent de leur côté.';
     }
     if (plan.perimee === true) {
       return tete + ' Ta dernière séance en ' + z.libelle + ' est ancienne et tu as travaillé cet exercice depuis : je pars de ta séance la plus récente, ' +
-        'avec le report de zone que tu connais, une seule fois. Ensuite, ton historique ' + z.libelle + '.';
+        'et j\u2019adapte la charge, une seule fois. Ensuite, ton historique ' + z.libelle + '.';
     }
-    return tete + ' Pas encore de séance en ' + z.libelle + ' : je pars de ta dernière séance, avec le report de zone que tu connais, une seule fois. ' +
+    return tete + ' Pas encore de séance en ' + z.libelle + ' : je pars de ta dernière séance et j\u2019adapte la charge, une seule fois. ' +
       'Ensuite, ton historique ' + z.libelle + '.';
   }
   // 19/12/2026 (décision d'Aurélien, « Pourquoi » dit d'où vient le nombre de séries) — LA LIGNE « SÉRIES » du « Pourquoi » : le nombre de
@@ -15042,11 +15076,11 @@
     return 'Tes reculs' + DEUX_POINTS + listeDeRecul(reps) + (c !== null ? ' pour une cible de ' + nombreFr(c, regle('recul.reps')) : '') + '.';
   }
 
-  // 211 — « Mon premier pari : 60 kg × 9. Je te dirai après la série si j'avais vu juste. » Les chiffres sont ceux de la ligne
+  // 211 — « Mon premier pari : 60 kg × 9. Tu verras si j’avais vu juste dans Profil › À propos de ton coach. » Les chiffres sont ceux de la ligne
   // du plan (cible du jour, I26) ; le mot « premier » est dit par l'écran seulement quand le compte n'a pas encore de pari.
   function phrasePremierPari(charge, reps, role) {
     return 'Mon premier pari' + DEUX_POINTS + chargeFois(charge, reps, cite(CIBLE, { role: role || 'ligne' })) +
-      '. Je te dirai après la série si j\u2019avais vu juste.';
+      '. Tu verras si j\u2019avais vu juste dans Profil \u203a \u00c0 propos de ton coach.';
   }
 
   // ── 194-1 — LA MOBILITÉ EN FIN DE SÉANCE (MOTEUR §9.31) ───────────────────────────────────────────────────────────────
@@ -15391,7 +15425,20 @@
         if (c === null || c <= 0 || r === null || r < 1 || !(res === null || res === 0)) return;
         if (vrai === null || c > vrai.charge) vrai = { valeur: auCentieme(maxDuJour(c, r, 0)), charge: c, reps: r, reserve: 0, source: 'essai', rang: i + 1, vrai: r === 1 };
       });
-      if (vrai !== null) meilleur = vrai;
+      // Il n'écarte qu'un essai PLUS LÉGER : une barre plus lourde réussie ensuite, avec de la marge, dit plus que lui.
+      if (vrai !== null && (meilleur === null || !(meilleur.charge > vrai.charge + 1e-9))) meilleur = vrai;
+      // Le max mesuré reste entre ce que la personne a soulevé et ce qu'elle a raté au-dessus.
+      var reussie = null, ratee = null;
+      (e.essais || []).forEach(function (x) {
+        var c = nombre(x && x.charge), r = nombre(x && x.reps);
+        if (c !== null && c > 0 && r !== null && r >= 1 && (reussie === null || c > reussie)) reussie = c;
+      });
+      (e.essais || []).forEach(function (x) {
+        var c = nombre(x && x.charge), r = nombre(x && x.reps);
+        if (c !== null && r === 0 && reussie !== null && c > reussie && (ratee === null || c < ratee)) ratee = c;
+      });
+      if (meilleur !== null && ratee !== null && meilleur.valeur > ratee) meilleur.valeur = ratee;
+      if (meilleur !== null && meilleur.valeur < reussie) meilleur.valeur = reussie;
     }
     if (meilleur === null) return null;
     meilleur.valeur = Math.round(meilleur.valeur * 10) / 10;
@@ -16633,7 +16680,7 @@
     estApresZero: estApresZero,
     cibleFaite: cibleFaite,
     descenteApresUnZero: descenteApresUnZero,
-    descenteEnSeance: descenteEnSeance,
+    descenteEnSeance: descenteEnSeance, contexteMuet: contexteMuet, ranimerContexte: ranimerContexte,
     reactionAuZero: reactionAuZero,
     plafondActif: plafondActif,
     plafonner: plafonner,

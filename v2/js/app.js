@@ -43,6 +43,7 @@
   var Jeu = racine.THJeu;
   // 87 — le social (SOCIAL-V1) : les règles dans `social.js`, les lectures par les fonctions de la base.
   var Social = racine.THSocial;
+  var Traces = racine.THTraces;
   // 75 — « Ton parcours » : l'écran lit le parcours par `faits.parcoursDe` ; d'ici, seuls les noms courts des barres.
   var Parcours = racine.THParcours;
   // 78 — la question de réserve : le plan la décide ; d'ici, l'entrée figée (le passé de chaque exercice).
@@ -3845,7 +3846,7 @@
     vue.surMois = function (n) { var m = Calendrier.decalerMois(a.annee, a.mois, n); chargerMoisAmi(m.annee, m.mois, null); };
     vue.surJour = function (j) { choisirJourAmi(j); };
     vue.resume = a.resume || null;
-    // 89 — ÉTAGE 2, mutuels seulement : son mois en deux chiffres, « Ses exercices », « Se comparer sur la période ».
+    // 89 — ÉTAGE 2, mutuels seulement : son mois en deux chiffres, « Ses exercices », « Sur ses traces ».
     if (Social.voitLeDetail(cercle)) {
       // Pas encore lu (ou lecture échouée) : pas de chiffres, plutôt que « 0 séance ».
       var tonnage = (a.seances || []).reduce(function (x, s) { return x + (Number(s.tonnage_kg) || 0); }, 0);
@@ -3866,7 +3867,6 @@
     var index = corpus().catalogue() || {};
     return index[slug] ? index[slug].nom : slug;
   }
-  function aLaBarreSocial(slug) { return Social.aLaBarre((corpus().catalogue() || {})[slug]); }
   function kgSocial(v) { return Modele.kgTexte(v); }
   function dessinerAmi() {
     if (ecranCourant !== 'ami') return;
@@ -3880,7 +3880,7 @@
     if (a && a.etat === 'ok') refusVu();
   }
 
-  // `params` (89) : `{ slug }` — son exercice ; `{ comparer: true }` — se comparer sur la période ; rien — son profil.
+  // `params` (89) : `{ slug }` — son exercice ; `{ comparer: true }` — « Sur ses traces » ; rien — son profil.
   // `params.relecture` (107) : relu après un geste refusé — la phrase du refus reste.
   async function rendreAmi(pseudo, params) {
     montrer('ami', Routeur.AMI);
@@ -3897,7 +3897,7 @@
       if (jeton !== social.jeton) return;
       if (sous) {
         // ⚠️ MUTUELS SEULEMENT : à sens unique, l'app ne demande rien (et la base ne rendrait rien).
-        social.ami = { etat: 'ok', pseudo: pseudo, profil: p, n: n0, sous: sous, slug: params.slug || null, periode: 'mois' };
+        social.ami = { etat: 'ok', pseudo: pseudo, profil: p, n: n0, sous: sous, slug: params.slug || null };
         dessinerAmi();
         if (p && Social.voitLeDetail(Social.cercleDe(p, userId()))) {
           await (sous === 'exercice' ? chargerExerciceAmi(social.ami) : chargerComparaison(social.ami));
@@ -4005,8 +4005,8 @@
   // ══ LE SOCIAL, ÉTAGE 2 (89, SOCIAL-V1 « Étage 2 », maquette `maquette-social-etage2-guilde-v2.html`, écrans 1 à 3) ══
   //
   // Mutuels seulement ; jamais de vainqueur, de couronne ni de rouge ; le coach et les bilans n'en lisent rien. Les
-  // chiffres d'un ami viennent de la base (`social_series_exercice`, `social_periode`), les miens de
-  // `faits.seriesComptees` — et les deux passent par les MÊMES fonctions de `social.js`.
+  // chiffres d'un ami viennent de la base (`social_series_exercice`, `social_series_communes`), les miens de
+  // `faits.seriesComptees` et `faits.carnetPartage` — et les deux passent par les MÊMES fonctions (`social.js`, `traces.js`).
   // 179 (B-B11) — l'unité sur la charge (VOIX-V1 principe 1) : « 62,5 kg × 8 », « 8 reps » sans charge.
   function serieTexte(s) { return s ? Modele.serieFaite(s.charge, s.reps) : '—'; }
   function resumeAffiche(r) {
@@ -4046,29 +4046,19 @@
     return v;
   }
 
+  // « SUR SES TRACES » (delta du 23/12/2026) : mon carnet et le sien, lus par `traces.js` ; l'écran ne calcule rien.
   async function chargerComparaison(a) {
-    var periode = a.periode, b = Social.bornesDePeriode(periode, new Date());
-    // Une autre période choisie pendant la lecture : cette réponse n'est plus celle qu'on attend.
-    var perimee = function () { return social.ami !== a || a.periode !== periode; };
     try {
-      var lui = Social.periodeDeLaBase(await Donnees.socialPeriode(a.profil.id, b.de, b.a));
-      if (perimee()) return;
-      var moi = Social.periodeDesLignes(faits.seriesComptees(corpus(), b.de, b.a, null));
-      // « À poids de corps égal », pour les exercices à la barre en commun : les scores publiés (le mien d'abord à jour).
-      var barres = Object.keys(moi.exercices).filter(function (k) { return lui.exercices[k] && aLaBarreSocial(k); });
-      var scores = {};
-      if (barres.length) await publierScoresForce().catch(function () {});
-      for (var i = 0; i < barres.length; i++) {
-        var lignes = await Donnees.socialScoresForce(barres[i]);
-        scores[barres[i]] = {
-          moi: (lignes.filter(function (l) { return l.moi; })[0] || {}).score,
-          lui: (lignes.filter(function (l) { return l.user_id === a.profil.id; })[0] || {}).score
-        };
-      }
-      if (perimee()) return;
-      a.comparatif = Social.comparaisonPeriode(moi, lui, { estALaBarre: aLaBarreSocial, scores: scores, nomDe: nomSocial });
+      var index = corpus().catalogue() || {}, moi = faits.carnetPartage(corpus());
+      var lui = await Donnees.socialSeriesCommunes(a.profil.id, Traces.exercicesADemander(index, moi));
+      if (social.ami !== a) return;
+      var lecture = Traces.lire(index, moi, lui, new Date());
+      if (!lecture.communs) lecture.plusFaits = { moi: Traces.plusFaits(moi, new Date(), 5), lui: (await Donnees.socialExercicesAmi(a.profil.id)).slice(0, 5) };
+      if (social.ami !== a) return;
+      a.traces = lecture;
+      a.sens = lecture.lui.length || !lecture.moi.length ? 'lui' : 'moi';
     } catch (e) {
-      if (perimee()) return;
+      if (social.ami !== a) return;
       a.message = erreurSociale(e, 'la comparaison');
     }
     dessinerAmi();
@@ -4078,33 +4068,53 @@
     if (!a || a.etat !== 'ok') return a || { etat: 'charge' };
     var p = a.profil;
     if (!p) return { etat: 'ok', profil: null };
-    var v = { etat: 'ok', profil: { pseudo: p.pseudo }, pseudo: p.pseudo, message: a.message || null,
-      periodes: Social.PERIODES.map(function (x) {
-        return { cle: x.cle, libelle: x.libelle, actif: x.cle === a.periode, sur: function () {
-          if (a.periode === x.cle) return;
-          a.periode = x.cle; a.comparatif = null; a.message = null;
-          dessinerAmi();
-          chargerComparaison(a);
-        } };
-      }) };
+    var v = { etat: 'ok', profil: { pseudo: p.pseudo }, pseudo: p.pseudo, message: a.message || null };
     if (!Social.voitLeDetail(Social.cercleDe(p, userId()))) {
       v.cache = 'La comparaison se voit quand vous vous suivez l’un l’autre.';
       return v;
     }
-    var c = a.comparatif;
-    if (!c) { v.chargement = true; return v; }
-    var t = c.totaux;
-    v.totaux = [
-      { libelle: 'Séances', moi: nombreGroupe(t.moi.seances), lui: nombreGroupe(t.lui.seances) },
-      { libelle: 'Tonnage', moi: tonnesSociales(t.moi.tonnage_kg), lui: tonnesSociales(t.lui.tonnage_kg) },
-      { libelle: 'Séries', moi: nombreGroupe(t.moi.series), lui: nombreGroupe(t.lui.series) },
-      { libelle: 'Reps', moi: nombreGroupe(t.moi.reps), lui: nombreGroupe(t.lui.reps) }
-    ];
-    v.communs = c.communs.map(function (x) {
-      return { slug: x.slug, nom: nomSocial(x.slug), barre: x.barre, personnes: x.ordre.map(function (qui) {
-        return { qui: qui === 'moi' ? 'toi' : p.pseudo, moi: qui === 'moi', kg: kgSocial(qui === 'moi' ? x.moi : x.lui) };
-      }) };
+    var l = a.traces;
+    if (!l) { v.chargement = true; return v; }
+    var index = corpus().catalogue() || {}, maintenant = new Date();
+    var nom = function (slug) { return Modele.nomParle(nomSocial(slug)); };
+    var redire = function (o) { return function () { Object.assign(a, o); dessinerAmi(); }; };
+    if (l.plusFaits) {
+      var ligne = function (x) { return { nom: nom(x.slug || x.exercise_slug), seances: x.seances + (x.seances > 1 ? ' séances' : ' séance') }; };
+      v.plusFaits = { moi: l.plusFaits.moi.map(ligne), lui: l.plusFaits.lui.map(ligne) };
+      return v;
+    }
+    var versLui = a.sens === 'lui', liste = l[a.sens];
+    v.sens = [{ cle: 'lui', texte: 'Sur ses traces' }, { cle: 'moi', texte: 'Sur les tiennes' }].map(function (s) {
+      return { cle: s.cle, texte: s.texte, actif: s.cle === a.sens, sur: l[s.cle].length ? redire({ sens: s.cle }) : null };
     });
+    var c = liste.filter(function (x) { return x.piste === a.piste; })[0] || liste[0];
+    if (c) {
+      v.pistes = liste.map(function (x) { return { cle: x.piste, nom: nom(x.slug), actif: x === c, sur: redire({ piste: x.piste }) }; });
+      var niveau = Traces.texteSerie(index, c.niveau, c.slug), quand = Traces.texteQuand(c.quand, maintenant), autre = c.niveau.slug !== c.slug ? 'en es à ' : 'es à ';
+      v.trace = {
+        cle: a.sens + '|' + c.piste, versLui: versLui, niveau: niveau, quand: quand, verbe: versLui ? autre : autre.replace('es à', 'est à'),
+        repere: c.charge ? 'même charge' : 'même niveau', suit: c.suit, avant: c.avant, entre: Traces.texteEntre(c.entre),
+        suite: c.suite.map(function (j) { return { semaine: j.semaine, y: j.y, texte: Traces.texteSerie(index, j.serie, c.slug), seance: j.seance, quand: j.quand }; }),
+        depart: { seance: c.seance, quand: c.quand },
+        surVoir: function (j) {
+          if (!versLui) { allerA(Routeur.SEANCE, { id: j.seance }); return rendreDetail(j.seance); }
+          social.voirSeance = { pseudo: p.pseudo, session_id: j.seance, debut: new Date(j.quand).toISOString() };
+          allerAmi(p.pseudo);
+        }
+      };
+    } else {
+      v.attente = l.egaux.length ? 'Sur ' + Modele.enumerer(l.egaux.map(function (s) { return '« ' + nom(s) + ' »'; })) + ', toi et ' + p.pseudo + ' êtes au même niveau. La suite s’écrira avec vos séances.'
+        : 'Vos carnets ne se sont pas encore croisés au même niveau. La suite s’écrira avec vos séances.';
+    }
+    v.echelles = l.echelles.map(function (e) {
+      return { nom: nom(e.slug), sur: e.sur, moi: e.moi, lui: e.lui, exercices: e.nommer ? 'toi : ' + nom(e.slugMoi) + ' · ' + p.pseudo + ' : ' + nom(e.slugLui) : null };
+    });
+    var passage = function (d, slug) {
+      var de = Traces.texteSerie(index, d.de, slug), fin = Traces.texteSerie(index, d.a, slug);
+      var memes = d.de.slug === d.a.slug && d.de.r === d.a.r && d.de.c !== null && d.a.c !== null && d.de.slug === slug;
+      return (memes ? kgSocial(d.de.c).replace(/\s*kg$/, '') : de) + ' → ' + fin;
+    };
+    v.departs = l.departs.map(function (d) { return { nom: nom(d.slug), moi: passage(d.moi, d.slug), lui: passage(d.lui, d.slug) }; });
     return v;
   }
 
@@ -19979,8 +19989,9 @@
     var z = Moteur.zoneDe(l.reps);
     return z && !Moteur.estZoneForce(z.cle) ? z.cle : undefined;
   }
-  function deduiteDuProgramme(rt) {
-    return { nom: rt.nom, exercices: rt.exercices.map(function (l) {
+  // `programme` : ses routines, toutes, donné quand le nom s'ÉCRIT (l'aperçu, la création) : il y prend son accent (`Generateur.nomAvecAccent`).
+  function deduiteDuProgramme(rt, programme) {
+    return { nom: programme ? Generateur.nomAvecAccent(catalogueIndexe(), programme, rt) : rt.nom, exercices: rt.exercices.map(function (l) {
       var depart = departRecentDe(l.exercise_slug, l.reps);
       var x = { exercise_slug: l.exercise_slug, series: l.series, reps: l.reps, chauffes: l.chauffes || 0,
                 groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset };
@@ -20015,7 +20026,7 @@
     var index = catalogueIndexe(), noms = nomsReserves();
     return c.routines.map(function (rt, i) {
       if (c.faites[i]) return null;
-      var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines, existants: noms });
+      var st = Routines.routineDeduite(deduiteDuProgramme(rt, c.routines), { exercices: local.exercices, routines: routines, existants: noms });
       noms.push(st.nom);
       var S = structureDuBrouillon(st, index);
       return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S)), pourquoi: Generateur.pourquoi(index, rt) };
@@ -20051,6 +20062,8 @@
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
+    var tractions = Generateur.phraseDesTractions(c.entree, c.routines);
+    if (tractions) voix.push(tractions);
     if (c.annonce) voix.push(c.annonce);
     // 23/12/2026 (revue des écrans, M23) — ce qui explique la construction se range derrière « Comment il est construit » ; ce que la personne doit
     // savoir ou faire avant d'accepter (la barre fixe, un muscle sous 4 séries, l'effet de son geste) reste devant.
@@ -20332,7 +20345,7 @@
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
       var x = c.aCreer[i] = c.aCreer[i] || {};
-      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt), faite: false, surFaite: function () {
+      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt, c.routines), faite: false, surFaite: function () {
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;
@@ -21814,13 +21827,15 @@
   }
 
   function ecransDuQuestionnaire() {
+    var dejaDesTractions = Generateur.faitDesTractions(catalogueIndexe(), faits.historiqueDesExercices(corpus()));   // ses séances le disent : on ne demande pas
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
       var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true,
+        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
-      return [Questionnaire.CONSTRUIT, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
+      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
     }
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
@@ -21829,6 +21844,7 @@
                                           objectif: questionnaire.rep.objectif,
                                           anciennete: questionnaire.rep.anciennete,
                                           court: !!questionnaire.court,
+                                          materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
                                           aDesRoutines: aDesRoutinesConnu() });
   }
 

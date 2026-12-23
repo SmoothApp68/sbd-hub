@@ -50,11 +50,12 @@
   var SUPERSETS = 'supersets';   // 23/12/2026 : « Enchaîner des exercices ? » — facultatif, juste après les exercices en plus
   var ISOLATIONS = 'isolations';   // 23/12/2026 : « Des exercices en plus ? » — facultatif, juste après le volume, mêmes conditions
   var VOLUME = 'volume';   // 13/12/2026 : « Comment veux-tu travailler tes muscles ? » — Muscle, programme construit, sans historique
+  var TRACTIONS = 'tractions';   // 23/12/2026 : « Combien de tractions fais-tu d’affilée ? » — facultatif, tous les buts sauf Calisthénie (`DEPART` la pose)
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
   // 14/12/2026 (décision d'Aurélien du 11/12 : « l'objectif avant la salle ») : qui tu es et ce que tu veux (TOI, BUT, DEPART) se demandent AVANT
   // la salle et ses détails ; le reste suit dans l'ordre d'avant.
   var ECRANS = [ANCIENNETE, SAIT, TOI, BUT, DEPART, SALLE, RAIDES, RECENTE, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
-                VOLUME, ISOLATIONS, SUPERSETS, COACH, RECAP];
+                TRACTIONS, VOLUME, ISOLATIONS, SUPERSETS, COACH, RECAP];
 
   // L'écran 3a (« Ce que je sais ») ET l'écran 3b (« Sans historique ») : l'un
   // OU l'autre. 3a si la personne a au moins une séance en base et n'a pas
@@ -104,6 +105,13 @@
     var debute = c.depuis === COMMENCE || c.historique === 'debutant' || c.anciennete === Profil().ANCIENNETE_DEBUTANT;
     return !!c.objectif && !!Modele().specialiteDe(c.objectif).supersetsAuProgramme && programmeAConstruire(c) && !debute;
   }
+  // « Combien de tractions fais-tu ? » : un programme à construire, quand la réponse peut y changer quelque chose : jamais en Calisthénie (`DEPART` la
+  // pose déjà), ni à qui en a déjà fait dans ses séances (`contexte.faitDesTractions`), ni sans barre.
+  function calisthenieChoisie(c) { return Modele().specialiteDe(c.objectif).programme.gabarit === 'calisthenie'; }
+  function tractionsVisibles(contexte) {
+    var c = contexte || {};
+    return !!c.objectif && programmeAConstruire(c) && !calisthenieChoisie(c) && !c.faitDesTractions && !Generateur().barreDeTractionAbsente(c.materiel, c.barreTraction);
+  }
   function volumeVisible(contexte) {
     var c = contexte || {};
     // Le réglage du volume n'a de sens que pour une spécialité bâtie sur des cibles par muscle (`programme.volume`), jamais un but comparé ici.
@@ -126,7 +134,8 @@
     var tot = voieTot(contexte);
     var liste = ECRANS.filter(function (id) {
       if (id === SAIT) return avec;
-      if (id === DEPART) return !!contexte && Modele().specialiteDe(contexte.objectif).programme.gabarit === 'calisthenie';
+      if (id === DEPART) return !!contexte && calisthenieChoisie(contexte);
+      if (id === TRACTIONS) return tractionsVisibles(contexte);
       if (id === RECENTE) return aUneAnnee(contexte) && !(contexte && contexte.aDesSeances);
       if (id === PROGRAMME) return !!contexte && contexte.aDesRoutines === false;
       if (id === CONSTRUIT) return false;   // les jours se répondent sur l'écran du temps ; l'écran 8b ne sert plus qu'à « Refaire mon programme »
@@ -397,7 +406,7 @@
     } else if (id === BUT && c.court) {
       entrees = { objectif: r.objectif };   // sans la phase (le coach la compte « maintien ») ni « Et tu veux aussi en garder ? »
     } else if (id === BUT) entrees = { objectif: r.objectif, phase: r.phase, objectifs_entretien: Array.isArray(r.entretien) ? r.entretien : undefined };
-    else if (id === DEPART) {
+    else if (id === DEPART || id === TRACTIONS) {
       entrees = { depart_calisthenie: { tractions: r.dep_tractions, pompes: r.dep_pompes, dips: r.dep_dips, pistol: r.dep_pistol } };
     }
     else if (id === PRIORITES) entrees = { priorites: r.priorites };
@@ -905,12 +914,23 @@
   // 195 — « Où tu en es » : quatre chiffres, pas une séance de test. Un champ laissé vide ou « Je ne sais pas » : le coach part d'une
   // marche prudente et ajuste en deux séances. Les marches de départ se lisent sur la table du générateur, jamais ici.
   var PISTOL = [{ cle: true, libelle: 'Oui' }, { cle: false, libelle: 'Non' }];
-  function ecranDepart(etat) {
-    var rep = etat.rep, erreurs = etat.erreurs || {};
-    var champ = function (cle, libelle) {
-      return { cle: cle, libelle: libelle, unite: 'reps', mode: 'numeric', valeur: texteDe(etat, cle, rep[cle]),
-               erreur: erreurs[cle] || null, aide: null };
+  function champDeDepart(etat, cle, libelle) {
+    return { cle: cle, libelle: libelle, unite: 'reps', mode: 'numeric', valeur: texteDe(etat, cle, etat.rep[cle]),
+             erreur: (etat.erreurs || {})[cle] || null, aide: null };
+  }
+  // 23/12/2026 — la même réponse que « Où tu en es » (`depart_calisthenie.tractions`), posée seule aux autres buts.
+  function ecranTractions(etat) {
+    return {
+      id: TRACTIONS, etape: 'Ton programme · facultatif',
+      titre: 'Combien de tractions fais-tu d’affilée ?',
+      voix: 'Des tractions complètes : bras tendus en bas, menton au-dessus de la barre. Zéro est une réponse comme une autre. ' +
+        'Si tu n’en tiens pas encore assez, je pars d’un tirage à la poulie et de tractions avec une aide que tu règles. Sans réponse, je ne mets pas de tractions d’office.',
+      blocs: [{ type: 'champs', champs: [champDeDepart(etat, 'dep_tractions', 'Tractions strictes, d’affilée')] }]
     };
+  }
+  function ecranDepart(etat) {
+    var rep = etat.rep;
+    var champ = function (cle, libelle) { return champDeDepart(etat, cle, libelle); };
     var marches = Generateur().departDeCalisthenie({ tractions: rep.dep_tractions, pompes: rep.dep_pompes, dips: rep.dep_dips, pistol: rep.dep_pistol });
     var nom = function (s) { return (etat.catalogue && etat.catalogue[s] && etat.catalogue[s].nom) || s; };
     return {
@@ -1137,6 +1157,7 @@
     var depart = visibles.indexOf(DEPART) >= 0
       ? [{ libelle: 'Où tu en es', valeur: departTexte || tiret, ecran: DEPART }]
       : [];
+    if (visibles.indexOf(TRACTIONS) >= 0) depart = [{ libelle: 'Tractions d’affilée', valeur: typeof rep.dep_tractions === 'number' ? String(rep.dep_tractions) : tiret, ecran: TRACTIONS }];
     var programme = visibles.indexOf(PROGRAMME) >= 0
       ? [{ libelle: 'Programme', valeur: choixProgramme, ecran: PROGRAMME }]
       : [];
@@ -1207,6 +1228,7 @@
     FABRIQUES[TOI] = ecranToi;
   FABRIQUES[BUT] = ecranBut;
   FABRIQUES[DEPART] = ecranDepart;
+  FABRIQUES[TRACTIONS] = ecranTractions;
   FABRIQUES[PRIORITES] = ecranPriorites;
   FABRIQUES[TEMPS] = ecranTemps;
   FABRIQUES[PROGRAMME] = ecranProgramme;
@@ -1240,7 +1262,7 @@
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre, pas de « Plus tard », un
     // retour qui ramène au Profil, et un bouton qui dit où il mène (le même que sur la maquette de l'écran).
     // 13/12/2026 — la question du volume (Muscle, sans historique) suit les jours : « Continuer » sur les jours, « Voir mon programme » sur la dernière.
-    if (e.refaire && (id === CONSTRUIT || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
+    if (e.refaire && (id === CONSTRUIT || id === TRACTIONS || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
       vue.progression = null;
       vue.sansPlusTard = true;
       vue.retour = true;
@@ -1269,6 +1291,7 @@
     if (id === TOI) return !!r.sexe;
     if (id === BUT) return !!r.objectif && !!r.phase;
     if (id === DEPART) return ['dep_tractions', 'dep_pompes', 'dep_dips'].some(function (k) { return typeof r[k] === 'number'; }) || typeof r.dep_pistol === 'boolean';
+    if (id === TRACTIONS) return typeof r.dep_tractions === 'number';
     if (id === PRIORITES) return Array.isArray(r.priorites);
     if (id === TEMPS) return !!r.temps && (!joursAuTemps(r) || joursValides(r.seances));
     if (id === PROGRAMME) return !!r.programme;
@@ -1290,7 +1313,7 @@
   var api = {
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
-    TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,
+    TOI: TOI, BUT: BUT, DEPART: DEPART, TRACTIONS: TRACTIONS, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,
     COACH: COACH, RECAP: RECAP,
     BARRES: BARRES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,

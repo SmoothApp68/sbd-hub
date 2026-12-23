@@ -1945,6 +1945,11 @@ const SETS_IMPORTES = [
   const erreurs = [];
   const brancher = (p) => {
     p.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
+    // Un fichier de l'app qui n'arrive pas se NOMME : la page plante alors plus loin, sur un module absent (« reading 'PERIODE_DEFAUT' »), et
+    // rien ne disait lequel ni pourquoi. Dit dans le journal, jamais compté : une page qu'on quitte pendant son chargement annule les siens.
+    const local = (u) => /^https?:\/\/(localhost|127\.0\.0\.1)/.test(u) && /\.(js|css)(\?|$)/.test(u);
+    p.on('requestfailed', (q) => { if (local(q.url())) logBanc('   · fichier non reçu : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + ((q.failure() || {}).errorText || '?') + ' · ' + sectionCourante); });
+    p.on('response', (q) => { if (q.status() >= 400 && local(q.url())) logBanc('   · fichier refusé : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + q.status() + ' · ' + sectionCourante); });
   };
   brancher(page);
   // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Enregistrer » (le pied du mode) en sort. Le geste de
@@ -2056,7 +2061,12 @@ const SETS_IMPORTES = [
 
   // Lot 3 (changement 6) — « Rafraîchir » n'est plus un bouton : le banc TIRE la liste vers le bas, comme le pouce (touchstart, touchmove, touchend
   // sur Séances, en haut de page). C'est le même appel `rafraichir` que l'ancien bouton ; le geste est ainsi couvert par tout ce qui rafraîchit.
-  const tirerPourRafraichir = () => page.evaluate(() => {
+  // L'app ne prend pas un second tirage pendant le premier (`lectureManuelle`, « Mise à jour… » à l'écran). « À jour » s'affiche avant la fin de cette
+  // lecture (le profil se relit après) : tirer sur cette seule foi perdait le geste, une fois de temps en temps. On attend, comme une personne, que
+  // « Mise à jour… » ait disparu.
+  const tirerPourRafraichir = async () => {
+    await jusqua(() => page.evaluate(() => document.getElementById('tirage').hidden).catch(() => false), 60000, 'tirage: la lecture d’avant');
+    return page.evaluate(() => {
     const vue = document.getElementById('vue-liste');
     window.scrollTo(0, 0);
     // L'ancien bouton se cliquait même caché (la page sur un autre onglet) : le geste, lui, ne se pose que sur la liste visible.
@@ -2070,7 +2080,8 @@ const SETS_IMPORTES = [
     ev('touchmove', 240, true);
     ev('touchend', 240, false);
     vue.hidden = etaitCachee;
-  });
+    });
+  };
   // 71 — garder le récap ouvert (les sections qui le testent), ou le laisser se refermer (les autres).
   const garderRecap = (oui) => page.evaluate((o) => {
     if (o) sessionStorage.setItem('banc-garder-recap', '1'); else sessionStorage.removeItem('banc-garder-recap');
@@ -17802,6 +17813,8 @@ const SETS_IMPORTES = [
     const cliquerR = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     const continuerR = () => cliquerR('.q-continuer', 550);
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours en Force, Muscle et Les deux, hors débutant : sans réponse, rien ne change.
+    // 23/12/2026 — « Combien de tractions ? » (facultative) la précède, pour tous les buts sauf Calisthénie.
+    const passerTractionsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await continuerR(); };
     const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
       // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
@@ -17987,10 +18000,14 @@ const SETS_IMPORTES = [
       JSON.stringify(profilBase().seances_par_semaine));
     await cliquerR('.q-opt[data-cle="construis"]');
     e = await ecranR();
-    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b, et compte « Enchaîner des exercices ? » (12 écrans)', e.total === '12', JSON.stringify(e.total));
+    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b, et compte « Combien de tractions ? » et « Enchaîner des exercices ? » (13 écrans)', e.total === '13', JSON.stringify(e.total));
     await continuerR();
     await attendre(500);
     e = await ecranR();
+    ok('[R60] F — « Combien de tractions ? » suit le choix du programme, facultative', e.ecran === 'tractions' && e.actif, JSON.stringify(e));
+    await passerTractionsR();
+    e = await ecranR();
+    ok('[R60] F — sans réponse, rien ne s’écrit sur les tractions', !profilBase().depart_calisthenie, JSON.stringify(profilBase().depart_calisthenie));
     ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Enchaîner des exercices ? » (aucun écran 8b)',
       !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'supersets',
       JSON.stringify([profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
@@ -18276,6 +18293,7 @@ const SETS_IMPORTES = [
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
       profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
     await continuerR();
+    await passerTractionsR();
     hb = await huit();
     ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
       hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
@@ -18390,13 +18408,17 @@ const SETS_IMPORTES = [
     const nomDe = (slug) => (CATALOGUE.filter((c) => c.slug === slug)[0] || {}).nom;
     const profilDeBase = { objectif: 'forme', materiel: 'salle_complete', anciennete: 'moins_1_an', priorites: null,
       zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null };
-    const apercuDe = async (champs, jours) => {
+    const apercuDe = async (champs, jours, tractionsDites = null) => {
       Object.assign(profilBase(), profilDeBase, champs);
       await aller('/profil');
       await toucherH('Refaire mon programme');
       const pressee = await page.evaluate((j) => !!document.querySelector('#questionnaire-corps .q-puce[data-cle="' + j + '"][aria-pressed="true"]'), String(jours));
       if (!pressee) await cliquerR('.q-puce[data-cle="' + jours + '"]');
       await continuerR();
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) {
+        if (tractionsDites !== null) await page.fill('#q-champ-dep_tractions', String(tractionsDites));
+        await continuerR();
+      }
       // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
       if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
       await passerSupersetsR();
@@ -18438,6 +18460,15 @@ const SETS_IMPORTES = [
       ap.ouverte && nomsJ.indexOf(nomDe('tractions')) < 0 && nomsJ.indexOf(nomDe('tirage_poitrine_poulie')) >= 0
         && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
     await fermerApercu();
+    // 23/12/2026 — la réponse tapée à l'écran s'écrit et change le programme.
+    ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3, 8);
+    nomsJ = tousLesNoms(ap);
+    ok('[R60] J — ⚠️ 8 tractions tapées : écrites au profil, des tractions au programme, et le coach le dit',
+      ap.ouverte && (profilBase().depart_calisthenie || {}).tractions === 8 && nomsJ.indexOf(nomDe('tractions')) >= 0
+        && await page.evaluate(() => /Tu fais 8 tractions/.test(document.querySelector('#feuille-contenu').textContent)),
+      JSON.stringify([profilBase().depart_calisthenie, nomsJ]));
+    await fermerApercu();
+    profilDeBase.depart_calisthenie = null;
     ap = await apercuDe({ anciennete: 'moins_1_an', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
     ok('[R60] J — ⚠️ « Moins d’un an », Muscle : ni tractions ni relevé de genoux suspendu',
@@ -20146,19 +20177,19 @@ const SETS_IMPORTES = [
     // Joseph (89,5 kg, homme) et alizee — leurs scores publiés depuis LEUR téléphone (le poids n'en sort pas).
     S.profils.push({ id: 'u-joseph', username: 'joseph', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
       { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
-    const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
+    const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003', J4 = 'a0000000-0000-4000-8892-000000000004';
     const seanceJ = (id, quand, titre) => {
       const d = iso(quand);
       return { id, user_id: 'u-joseph', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
     S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
-      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'));
+      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'), seanceJ(J4, ilYa(300 * 86400000, tS), 'Jambes'));   // J4 : avant mon niveau, pour « Sur ses traces »
     const serieJ = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg, reps,
       duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou', poids_corps_kg: 89.5 });
     S.sets.push(serieJ('sj-1', J1, 'squat-barre', 1, 60, 5, 'echauffement'), serieJ('sj-2', J1, 'squat-barre', 2, 210, 1),
       serieJ('sj-3', J1, 'squat-barre', 3, 180, 5), serieJ('sj-4', J2, 'dc-barre', 1, monCouche, 3), serieJ('sj-5', J2, 'curl', 2, 20, 10),
-      serieJ('sj-6', J3, 'squat-barre', 1, 170, 5));
+      serieJ('sj-6', J3, 'squat-barre', 1, 170, 5), serieJ('sj-7', J4, 'squat-barre', 1, 60, 3));
     // Leurs scores, publiés par l'app de 114 : sur le poids flouté (décalage 0 : 89,5 → 90, 70 → 70), sans la charge.
     S.scores.push({ user_id: 'u-joseph', exercise_slug: 'squat-barre', score: SocialJs.scoreDots(210, 90, 'homme'), charge_kg: null },
       { user_id: 'u-joseph', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(monCouche, 90, 'homme'), charge_kg: null },
@@ -20184,8 +20215,7 @@ const SETS_IMPORTES = [
         cache: t('.s-cache'), sous: t('.s-sous-exo'), charge: t('.s-exo-charge'), serie: t('.s-exo-serie'),
         lui: document.querySelectorAll('#social-ami .s-courbe-lui').length, moiCourbe: document.querySelectorAll('#social-ami .s-courbe-moi').length,
         duoMoi: tous('.s-duo-moi'), duoLui: tous('.s-duo-lui'), btnExo: !!document.querySelector('#social-comparer-exo'),
-        communs: Array.from(document.querySelectorAll('#social-ami .s-commun')).map((c) => ({ slug: c.getAttribute('data-slug'),
-          qui: Array.from(c.querySelectorAll('.s-commun-qui')).map((x) => x.textContent), barre: /poids de corps égal/.test(c.textContent) })),
+        trace: t('.s-trace-titre'), pistes: tous('[data-piste]'), bulle: t('.s-trace-bulle'), semaines: (document.querySelector('#traces-semaine') || {}).max || null,
         retour: document.getElementById('btn-retour-ami').textContent, texte: document.getElementById('social-ami').textContent };
     }); };
     const entre = () => page.evaluate(() => ({
@@ -20195,7 +20225,7 @@ const SETS_IMPORTES = [
       infoCache: !!document.querySelector('#exercice-entre-amis .s-entre-info') && document.querySelector('#exercice-entre-amis .s-entre-info').hidden,
       texte: (document.getElementById('exercice-entre-amis') || {}).textContent || '' }));
     const appelsDepuis = (n) => S.appels.slice(n);
-    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_periode'];
+    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_series_communes'];
 
     // ── A. À SENS UNIQUE (je suis joseph, il ne me suit pas) : rien de l'étage 2, ni à l'écran, ni demandé.
     S.abonnements.push({ suiveur: 'u-banc', suivi: 'u-joseph', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
@@ -20222,7 +20252,7 @@ const SETS_IMPORTES = [
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const b0 = await lire();
     const sq = b0.exos.filter((x) => x.slug === 'squat-barre')[0];
-    ok('[social-2] mutuel : son mois en deux chiffres (2 séances, ses tonnes), « Ses exercices » (squat 210 kg · 2 séances, en tête), « Se comparer sur la période »',
+    ok('[social-2] mutuel : son mois en deux chiffres (2 séances, ses tonnes), « Ses exercices » (squat 210 kg · 2 séances, en tête), « Sur ses traces »',
       b0.mois === '2' && /^\d/.test(b0.tonnes || '') && b0.exos[0].slug === 'squat-barre' && !!sq && /210\skg · 2 séances/.test(sq.texte) &&
         b0.exos.some((x) => x.slug === 'dc-barre') && b0.comparer, JSON.stringify(b0));
     await mesurer('profil mutuel');
@@ -20274,21 +20304,22 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await lire()).exos.length > 0);
     await reseauCalme();
 
-    // ── D. SE COMPARER SUR LA PÉRIODE.
+    // ── D. « SUR SES TRACES » (delta 2026-12-23-sur-ses-traces) : son carnet et le mien calés sur le même niveau.
     await page.click('#social-comparer');
-    await attendreQue(async () => (await lire()).communs.length > 0);
+    await attendreQue(async () => !!(await lire()).trace);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const d0 = await lire();
-    const dc = d0.communs.filter((x) => x.slug === 'dc-barre')[0];
-    ok('[social-2] DISCRIMINANT — « Se comparer » (ce mois) : séances, tonnage, séries, reps côte à côte ; au couché (à la barre, en tête), à kilos égaux, joseph devant — sans chiffre DOTS',
-      (await chemin()) === '/a/joseph/comparer' && d0.duoLui.length === 4 && d0.duoLui[0] === '2' && d0.duoMoi.length === 4 &&
-        d0.communs[0].barre && !!dc && dc.barre && /^joseph · /.test(dc.qui[0]) && /^toi · /.test(dc.qui[1]) &&
-        dc.qui[0].replace('joseph', '') === dc.qui[1].replace('toi', '') && !/dots|score/i.test(d0.texte), JSON.stringify(d0));
-    await mesurer('se comparer');
-    await page.click('#social-ami .s-periode[data-periode="3mois"]');
-    await attendreQue(async () => (await lire()).duoLui[0] === '3');
-    await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
-    ok('[social-2] « 3 mois » : sa séance d’il y a deux mois entre dans la période', (await lire()).duoLui[0] === '3', JSON.stringify(await lire()));
+    ok('[social-2] DISCRIMINANT — « Sur ses traces » : mon niveau au squat, le mois où joseph y était, sa suite ; ni score, ni tonnage, ni poids, ni qui est devant',
+      (await chemin()) === '/a/joseph/comparer' && /^Tu es à .+ kg × \d+\. joseph y était /.test(SPB(d0.trace)) && d0.pistes.some((x) => /^Squat/.test(x)) &&
+        !/dots|score|tonnage|devant|89[.,]5|genou|dur\b/i.test(d0.texte), JSON.stringify(d0));
+    await page.evaluate(() => { const r = document.getElementById('traces-semaine'); r.value = r.max; r.dispatchEvent(new Event('input')); });
+    ok('[social-2] glisser jusqu’au bout : 9 semaines après, 210 kg × 1 au squat', /^9 semaines après210 kg × 1/.test(SPB((await lire()).bulle)), JSON.stringify(await lire()));
+    await mesurer('sur ses traces');
+    await page.click('#traces-voir');
+    await attendreQue(async () => (await chemin()) === '/a/joseph');
+    await attendreQue(async () => /210/.test(await page.evaluate(() => (document.querySelector('#social-ami .s-detail') || {}).textContent || '')));
+    ok('[social-2] « Voir sa séance de ce jour-là » ouvre CETTE séance dans son calendrier', (await chemin()) === '/a/joseph', await chemin());
+    await reseauCalme();
 
     // ── E. « ENTRE AMIS », en bas de MA page d'exercice — après v2_091 (le faux serveur par défaut).
     const refusAvantE = S.journal.filter((j) => j.op === 'refus').length;
@@ -21664,7 +21695,11 @@ const SETS_IMPORTES = [
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
+    // « Combien de tractions ? » d'abord, facultative elle aussi (jamais si des tractions sont dans l'historique).
     const passerSupersets66D = async () => {
+      await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
+        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="construit"])'), null, { timeout: 10000 });
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await page.click('#questionnaire-corps .q-continuer');
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
         !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });
       if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');

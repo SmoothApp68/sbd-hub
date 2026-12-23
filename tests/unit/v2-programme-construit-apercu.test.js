@@ -369,7 +369,7 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict',
-  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
@@ -432,7 +432,7 @@ function bac(options) {
       if (o.chargementHS && o.chargementHS()) { ctx.etatRoutines = { code: 'echec', message: 'Pas de réseau.' }; return false; }
       if (o.retenirRechargement && journal.chargements > 0) await new Promise((r) => { ctx.__lacher = r; });
       ctx.etatRoutines = { code: 'ok' };
-      ctx.routines = (o.routines || []).concat(journal.routines.map((l) => Object.assign({ exercices: [] }, l)));
+      ctx.routines = (o.routines || []).concat(journal.routines.map((l) => Object.assign({}, l, { exercices: Routines.exercicesDeLaBase(l) })));
       return true;
     },
     sessionActive: { user: { id: 'u1' } },
@@ -977,6 +977,24 @@ describe('revue adverse — le dossier et le profil', () => {
     expect(b.journal.routines.every((l) => l.dossier === 'Mon programme (2)')).toBe(true);   // l'existant est vu : un NOUVEAU dossier
     expect(b.journal.routines.map((l) => l.nom)).toEqual(['Haut A, surtout pectoraux (2)', 'Bas A, surtout quadriceps', 'Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios']);
     expect(b.ctx.profil.programme_construit_dossier).toBe('Mon programme (2)');
+  });
+
+  test('PRG-1 — réponse perdue et relecture en panne, puis retouche : la séance déjà écrite est réécrite, jamais doublée', async () => {
+    let perdue = true, hs = false;
+    const b = bac({ reponsePerdue: () => { if (!perdue) return false; perdue = false; hs = true; return true; }, chargementHS: () => hs });
+    await b.appel('ouvrirApercuProgramme()');
+    await b.vue().surCreer();
+    expect(b.base.liste.length).toBe(1);
+    const retire = b.appel('construit.routines[0].exercices[0].exercise_slug');
+    b.appel('ecarterDansLeProgramme(0, 0)');
+    hs = false;
+    b.ctx.etatRoutines = { code: 'echec', message: 'Pas de réseau.' };
+    await b.vue().surCreer();
+    expect(b.base.liste.length).toBe(4);
+    expect(new Set(b.base.liste.map((r) => r.dossier)).size).toBe(1);
+    expect(new Set(b.base.liste.map((r) => r.nom)).size).toBe(4);
+    expect(b.base.liste.map((r) => r.nom).join()).not.toContain('(2)');
+    expect(b.base.exercices(b.base.liste[0].id).map((e) => e.exercise_slug)).not.toContain(retire);
   });
 
   test('le profil reçoit le dossier dès la première routine créée, avant la fin de l’écriture', async () => {

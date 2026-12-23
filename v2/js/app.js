@@ -19743,17 +19743,25 @@
       for (var i = 0; i < choisies.length; i++) {
         var x = choisies[i];
         // Un essai d'avant dont la réponse s'est perdue : elle est peut-être arrivée. `idNeuf`, gardé d'un essai à l'autre, le dit.
-        if (!routineArrivee(x.idNeuf)) {
-          var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines, existants: noms });
+        // PRG-1 — mais une séance retouchée depuis (ou venue d'un autre essai) se RÉÉCRIT : on ne la tient pour faite que si tout ce qui
+        // est parti sous cet identifiant est ce que l'aperçu montre.
+        var voulu = JSON.stringify(x.deduite);
+        var ancienne = routineArrivee(x.idNeuf) ? routines.filter(function (r) { return r.id === x.idNeuf; })[0] : null;
+        if (!ancienne || (x.envois || []).some(function (e) { return e !== voulu; })) {
+          var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines,
+                     existants: ancienne ? noms.filter(function (n) { return n !== ancienne.nom; }) : noms });
           var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
           b.idNeuf = x.idNeuf = x.idNeuf || uuid();
+          if (ancienne) Object.assign(b, { id: ancienne.id, existantes: Modele.copieProfonde(ancienne.exercices), nomChange: st.nom !== ancienne.nom });
           var verdict = Routines.valider(b, dejaLa);
           if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
+          x.envois = (x.envois || []).concat([voulu]);
           var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
           if (!r.ok) {
             await chargerRoutines();
-            if (!routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
-          }
+            // Une réécriture sans réponse ne se devine pas : la séance est là de toute façon, seul un nouvel essai la confirme.
+            if (ancienne || !routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
+          } else x.envois = [voulu];
           noms.push(b.nom);
           dejaLa.push({ nom: b.nom, archivee_a: null });
         }
@@ -20270,6 +20278,7 @@
     }
     construit.nombre = nombre;
     construit.essais = essais;
+    if (deja) garderLaCreationEntamee(construit, deja);   // PRG-1
     if (deja) { Object.assign(deja, construit); construit = deja; return rendreApercuDuProgramme(); }
     rendreApercuDuProgramme();
     var ouvert = construit;
@@ -20278,6 +20287,10 @@
     });
   }
 
+  // PRG-1 — une création entamée (dossier, identifiants) suit l'aperçu d'un essai à l'autre : jamais un second dossier.
+  function garderLaCreationEntamee(neuf, avant) {
+    neuf.dossier = avant.dossier; neuf.aCreer = avant.aCreer; neuf.profilEcrit = avant.profilEcrit;
+  }
   // PRG-6 — ce qui construit un essai (les refus faits à l'écran mis à part : ils suivent la personne d'un côté à l'autre).
   function cleDeLEssai(e) {
     return JSON.stringify([e.jours, e.objectif, e.phase, e.materiel, e.barre_traction, e.anciennete, e.priorites, e.reglage, e.isolations,
@@ -20286,6 +20299,7 @@
   // Le côté qu'on retrouve ; un exercice refusé entre-temps de l'autre côté y est écarté par le même geste que « Je n'en veux pas ».
   function reprendreUnEssai(deja, essai) {
     var essais = deja.essais || {};
+    garderLaCreationEntamee(essai, deja);
     var depuis = (deja.refus || []).filter(function (s) { return (essai.refus || []).indexOf(s) < 0; });
     construit = Object.assign(deja, essai, { essais: essais });
     depuis.forEach(function (slug) {
@@ -20459,7 +20473,7 @@
     c.aCreer = c.aCreer || {};   // l'identifiant de chaque routine, gardé d'un essai à l'autre
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
-      var x = c.aCreer[i] = c.aCreer[i] || {};
+      var x = c.aCreer[rt.nom] = c.aCreer[rt.nom] || {};   // PRG-1 : par séance, jamais par rang (une séance enlevée décale les rangs)
       choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt, c.routines), faite: false, surFaite: function () {
         c.faites[i] = true;
         if (c.profilEcrit) return;

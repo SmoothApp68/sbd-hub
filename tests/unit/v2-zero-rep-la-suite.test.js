@@ -86,10 +86,10 @@ const gris = (H, o) => sp(M.libellesConsigne(consigneDe(H, o).consigne).gris);
 
 describe('la ligne après une séance toute à 0 rep', () => {
   test('un seul 0 chez qui en faisait : le fait, la dernière fois où ça passait, on réessaie', () => {
-    expect(gris([[5, 4, 3], [0, 0, 0]])).toBe('Pas une rep à ta dernière séance. Le 1er oct. : 5, 4 et 3. Autant que tu peux proprement, avec 2 en réserve.');
+    expect(gris([[5, 4, 3], [0, 0, 0]])).toBe('Pas une rep à ta dernière séance. Tes dernières reps, le 1er oct. : 5, 4 et 3. Autant que tu peux proprement, avec 2 en réserve.');
   });
   test('deux de suite, ou jamais une rep : la version plus facile', () => {
-    expect(gris([[5, 4, 3], [0, 0, 0], [0, 0]])).toBe('Pas une rep à ta dernière séance. Le 1er oct. : 5, 4 et 3. Une version plus facile te donne du travail en attendant.');
+    expect(gris([[5, 4, 3], [0, 0, 0], [0, 0]])).toBe('Pas une rep à ta dernière séance. Tes dernières reps, le 1er oct. : 5, 4 et 3. Une version plus facile te donne du travail en attendant.');
     expect(gris([[0, 0, 0]])).toBe('Pas encore une rep à cet exercice. Une version plus facile te donne du travail en attendant.');
   });
   test('rien de plus facile à proposer : la ligne le dit', () => {
@@ -124,6 +124,15 @@ describe('la carte : à la place des séries restantes', () => {
     const c = plan(entrees(seanceDe('tractions'), H, { aZero: DURE })).exercices[0].escalier.carte;
     expect(sp(c.detail)).toBe('Une version plus facile : Tractions Assistées. Je la mets à la place de tes séries restantes de tractions, pour essayer aujourd\'hui. Ta routine ne change pas.');
     expect(c).toMatchObject({ aZero: true, durable: true, cible: 'traction_assistee', bas: 4 });
+  });
+  test('DISCRIMINANT — aucun nombre dans les cases : un toucher n’écrit pas les reps de la routine ; l’invariant I156 le garde', () => {
+    const e = entrees(seanceDe('tractions'), H, { aZero: DURE });
+    e.seance.exercices[0].series.forEach((s) => { s.reps_visees = 8; });
+    const p = plan(e);
+    expect(p.exercices[0].lignes.map((l) => l.prerempli.reps)).toEqual([null, null, null]);
+    p.exercices[0].lignes[0].prerempli.reps = 8;
+    expect(T.verifierPlan(p, e).erreurs.some((t) => /^I156.*8 reps/.test(t))).toBe(true);
+    expect(sp(M.grisCourt(p.exercices[0].consigne, FIN))).toBe('Tes dernières reps, le 1er oct. : 5, 4 et 3.');
   });
   test('une seule séance à 0 : la carte, sans changement durable', () => {
     expect(plan(entrees(seanceDe('tractions'), [[5, 4, 3], [5, 4], [0, 0]], { aZero: UN })).exercices[0].escalier.carte.durable).toBe(false);

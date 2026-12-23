@@ -12797,11 +12797,11 @@
   }
   var REPERE_DE_COACHS = ' C\'est un repère de coachs, pas une règle prouvée.';
   // 0 rep à la dernière séance : le fait, puis quoi faire. Une seule séance à 0 chez qui en faisait : un jour sans, on réessaie. Sinon la version plus facile, ou son absence.
+  // La forme courte dit la dernière fois où des reps passaient : la colonne PRÉC. montre déjà les 0, et la carte, quand elle est là, le dit.
   function phraseDuZeroAuCorps(z, reference, court) {
     var tete = z.jamais ? 'Pas encore une rep à cet exercice.' : 'Pas une rep à ta dernière séance.';
-    if (court) return tete;
     var avant = function () {
-      return ' ' + quand(z.avant.date, reference, true, cite(FAIT, { quoi: 'zero_corps' })) + DEUX_POINTS +
+      return 'Tes dernières reps, ' + quand(z.avant.date, reference, false, cite(FAIT, { quoi: 'zero_corps' })) + DEUX_POINTS +
         Modele().enumerer(z.avant.reps.map(function (r) { return nombreFr(r, cite(FAIT, { quoi: 'zero_corps', champ: 'reps' })); })) + '.';
     };
     var suite = function () {
@@ -12810,7 +12810,8 @@
       }
       return z.version ? ' Une version plus facile te donne du travail en attendant.' : ' Je n\'ai pas de version plus facile à te proposer.';
     };
-    return tete + (z.avant ? avant() : '') + suite();
+    if (court) return z.avant ? avant() : tete;
+    return tete + (z.avant ? ' ' + avant() : '') + suite();
   }
   var POURQUOI_ZERO_AU_CORPS = 'Sans une seule rep, la série ne donne pas de travail à tes muscles. Je ne te donne donc pas de nombre à viser' + DEUX_POINTS +
     'une rep propre, d\'abord. Une version plus facile, dont tu fais plusieurs reps, sert à la préparer.' + REPERE_DE_COACHS;

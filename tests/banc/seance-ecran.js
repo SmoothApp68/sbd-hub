@@ -26391,6 +26391,96 @@ const SETS_IMPORTES = [
         ROUTINE_127.routine_exercises.every((x) => x.zone === null || x.zone === undefined),
       JSON.stringify([reE, ROUTINE_127.routine_exercises.map((x) => [x.exercise_slug, x.zone])]));
 
+    // ── F. (23/12/2026) 0 REP, LA SUITE (specs/deltas/2026-12-23-zero-rep-la-suite.md) : la stricte à 0 deux séances de suite → la ligne parle, l'élastique prend
+    // la place des 3 séries, « Oui » à la fin change la routine SANS rien écrire dans `marche_reponses`. Puis, 40 jours après, une rep se retente.
+    [['tr-z127-elastique', 'Tractions Z127 (Élastique)', 'charge_reps', 'assistance', 'elastique', 1], ['tr-z127', 'Tractions Z127', 'reps', 'aucune', 'aucun', 2]]
+      .forEach(([slug, nom, mesure, charge, equipement, rang]) => CATALOGUE.push({ slug, nom, mesure, charge, equipement, parent: null, nature: 'force', habilete: false, actif: true,
+        muscles_primaires: ['dorsaux'], muscles_secondaires: [], echelle: 'tr-z127', echelle_rang: rang }));
+    const poserZ = (id, jours, slug, charge, reps, gestes) => {
+      const debut = ilYa(jours * 86400000, t127).toISOString();
+      sessions127.push(id);
+      base.sessions.push({ id, user_id: 'u-banc', titre: 'Zéro — ' + id, debut, fin: finDe(debut, t127).toISOString(), statut: 'terminee', note: null, salle: null, salle_norme: null,
+        routine_id: null, source: 'app', created_at: debut, gestes: gestes || [] });
+      reps.forEach((r, k) => base.sets.push({ id: id + '-s' + k, session_id: id, user_id: 'u-banc', exercise_slug: slug, charge_kg: charge, reps: r, duree_s: null, distance_m: null,
+        type_serie: 'travail', rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
+    };
+    poserZ('z127-1', 16, 'tr-z127', null, [4, 3, 2]);
+    poserZ('z127-2', 9, 'tr-z127', null, [0, 0, 0]);
+    poserZ('z127-3', 2, 'tr-z127', null, [0, 0, 0]);
+    const ROUTINE_Z = { id: 'r-z127', nom: 'Zéro Z127', note: null, archivee_a: null, created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: 'r-z127-a', routine_id: 'r-z127', exercise_slug: 'tr-z127', rang: 0, routine_sets: progr(3, 8), repos_cible_s: 90, groupe_superset: null, note: null }] };
+    ROUTINES.push(ROUTINE_Z);
+    const slugsZ = async () => JSON.stringify(((await plan127()) || []).map((x) => [x.slug, x.lignes]));
+    await aller('/saisie');
+    await demarrerRoutine('Zéro Z127');
+    await poseApresGeste();
+    const enTeteZ = sp(await seance127());
+    const carteZ = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#vue-seance button')).filter((x) => /^Essayer Tractions Z127 \(/.test(x.textContent));
+      return { n: b.length, texte: b[0] ? b[0].closest('div:has(button + button)').parentNode.textContent : '' }; });
+    ok('[127] F — DISCRIMINANT : deux séances à 0 : la ligne dit le fait et la dernière fois où ça passait, aucun nombre demandé',
+      /Tes dernières reps, le .{4,12} : 4, 3 et 2\./.test(enTeteZ) && !/Poids du corps × 8/.test(enTeteZ) &&
+        JSON.stringify(await page.evaluate(() => Array.from(document.querySelectorAll('#vue-seance .ligne-serie [data-champ="reps"] input')).map((i) => i.value + '|' + (i.placeholder || '')))) === '["|","|","|"]', enTeteZ.slice(0, 500));
+    ok('[127] F — UNE carte « Essayer Tractions Z127 (Élastique) », à la place des séries restantes', carteZ.n === 1 && /à la place de tes séries restantes/.test(sp(carteZ.texte)), JSON.stringify(carteZ));
+    if (process.env.CAPTURES_ZERO) await page.screenshot({ path: process.env.CAPTURES_ZERO + '-carte.png' });
+    const avantF = JSON.stringify(profil127().marche_reponses || null);
+    await page.evaluate(() => Array.from(document.querySelectorAll('#vue-seance button')).filter((x) => /^Essayer Tractions Z127 \(/.test(x.textContent))[0].click());
+    await jusqua(async () => (await slugsZ()) === JSON.stringify([['tr-z127-elastique', 3]]), 8000);
+    await poseApresGeste();
+    ok('[127] F — DISCRIMINANT : l’élastique PREND LA PLACE : 3 séries, la stricte n’est plus dans la séance', (await slugsZ()) === JSON.stringify([['tr-z127-elastique', 3]]), await slugsZ());
+    const essaiZ = await essai127();
+    ok('[127] F — « C’est fait », la charge se règle série par série, « Annuler »', essaiZ.length === 1 && /3 séries\. La charge se règle série par série\./.test(sp(essaiZ[0].texte)) &&
+      JSON.stringify(essaiZ[0].boutons) === '["Annuler"]', JSON.stringify(essaiZ));
+    const idF = enCoursId();
+    if (idF) sessions127.push(idF);
+    for (let k = 0; k < 3; k++) {
+      if (await page.locator('.ligne-serie').nth(k).locator('[data-champ="charge_kg"] input').count()) await page.locator('.ligne-serie').nth(k).locator('[data-champ="charge_kg"] input').fill('25');
+      await repsEtValider127(k, 9);
+    }
+    await poseApresGeste();
+    await page.click('#bandeau-seance .bandeau-fin');
+    await feuilleOuverte('.principal');
+    const finZ = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .question-marche')).map((q) => (q.querySelector('.question-t') || {}).textContent));
+    ok('[127] F — la fin : la version tenue, la question de la routine', finZ.length === 1 && /9, 9 et 9 aujourd.hui\. Je la mets à la place de Tractions Z127 dans Zéro Z127 \?/.test(sp(finZ[0])), JSON.stringify(finZ));
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#feuille-contenu .question-marche button')).filter((x) => /^Oui, dans/.test(x.textContent))[0]; if (b) b.click(); });
+    await poseApresGeste();
+    await page.click('#feuille-contenu .principal');
+    await terminerQuandMeme();
+    await seanceSortie();
+    await jusqua(async () => ROUTINE_Z.routine_exercises.some((x) => x.exercise_slug === 'tr-z127-elastique'), 8000);
+    const gestesF = (base.sessions.filter((x) => x.id === idF)[0] || {}).gestes || [];
+    ok('[127] F — « Oui » change la routine, note le geste, et n’écrit RIEN dans `marche_reponses`',
+      JSON.stringify(ROUTINE_Z.routine_exercises.map((x) => x.exercise_slug)) === '["tr-z127-elastique"]' && JSON.stringify(profil127().marche_reponses || null) === avantF &&
+        gestesF.some((g) => g.geste === 'marche_routine' && g.slug === 'tr-z127' && g.vers === 'tr-z127-elastique'), JSON.stringify([ROUTINE_Z.routine_exercises.map((x) => x.exercise_slug), profil127().marche_reponses, gestesF]));
+    // Le lendemain : pas de retour (la stricte était à 0 il y a deux jours).
+    const titreRetour = () => page.evaluate(() => Array.from(document.querySelectorAll('#vue-seance button')).filter((x) => x.textContent === 'Essayer une rep').length);
+    await aller('/saisie');
+    await demarrerRoutine('Zéro Z127');
+    await poseApresGeste();
+    ok('[127] F — DISCRIMINANT : deux jours après, aucun « Essayer une rep »', (await titreRetour()) === 0, String(await titreRetour()));
+    await abandonner();
+    // Quarante jours plus tôt : les mêmes faits, plus vieux de 40 jours.
+    const reculer = (x) => new Date(Date.parse(x) - 40 * 86400000).toISOString();
+    [['z127-1'], ['z127-2'], ['z127-3'], [idF]].forEach(([id]) => {
+      base.sessions.filter((x) => x.id === id).forEach((x) => { x.debut = reculer(x.debut); if (x.fin) x.fin = reculer(x.fin); });
+      base.sets.filter((x) => x.session_id === id).forEach((x) => { if (x.validee_a) x.validee_a = reculer(x.validee_a); });
+    });
+    poserZ('z127-4', 3, 'tr-z127-elastique', -25, [9, 9, 9]);
+    await aller('/saisie');
+    await jusqua(async () => (await page.evaluate(() => document.readyState)) === 'complete', 8000);
+    await aller('/saisie');
+    await demarrerRoutine('Zéro Z127');
+    await poseApresGeste();
+    const texteR = sp(await seance127());
+    ok('[127] F — DISCRIMINANT : quarante jours après : « Tractions Z127 : on retente une rep. », une seule série, avant',
+      (await titreRetour()) === 1 && /Tractions Z127 : on retente une rep\./.test(texteR) && /Une seule série, avant Tractions Z127 \(Élastique\)/.test(texteR), texteR.slice(0, 500));
+    if (process.env.CAPTURES_ZERO) await page.screenshot({ path: process.env.CAPTURES_ZERO + '-retour.png' });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#vue-seance button')).filter((x) => x.textContent === 'Essayer une rep')[0]; if (b) b.click(); });
+    await jusqua(async () => (await slugsZ()) === JSON.stringify([['tr-z127', 1], ['tr-z127-elastique', 3]]), 8000);
+    await poseApresGeste();
+    ok('[127] F — « Essayer une rep » : une série de la stricte AVANT, l’élastique garde ses 3 séries', (await slugsZ()) === JSON.stringify([['tr-z127', 1], ['tr-z127-elastique', 3]]), await slugsZ());
+    await abandonner();
+    ROUTINES.splice(ROUTINES.indexOf(ROUTINE_Z), 1);
+
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
     CATALOGUE.splice(catalogueAvant127, CATALOGUE.length - catalogueAvant127);
     const iR127 = ROUTINES.indexOf(ROUTINE_127);

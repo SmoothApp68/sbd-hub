@@ -2355,6 +2355,7 @@
     return Ch;
   }
 
+  function zeroAuCorpsDe(k) { return !!(k && k.fondement && k.fondement.zeroAuCorps); }
   function preremplir(exo, lignes, consigne, r, precedent) {
     var S = Seance();
     var series = (exo && exo.series) || [];
@@ -2388,6 +2389,8 @@
       // ce que le plan grise puis écrit à la validation n'est jamais un « 0 kg »
       // sur un exercice en `reps` (une planche à 0 kg, la même famille de défaut).
       if (estPoidsDuCorps(consigne)) p.charge_kg = null;
+      // 23/12/2026 — 0 REP À LA DERNIÈRE SÉANCE : le coach ne demande aucun nombre, la case non plus (les reps de la routine, grisées, s'écrivaient d'un seul toucher).
+      if (zeroAuCorpsDe(consigne) && !l.validee && l.type !== 'echauffement') p.reps = null;
       // PR 2 (MOTEUR §9.42, I153) — UNE PREMIÈRE SÉANCE TOUTE À ZÉRO : le calage recommence, la charge qui vient d'échouer n'est pas re-grisée
       // (la cascade lirait la séance d'avant). Les chauffes gardent leur charge ; le calage pose la sienne sur la ligne porteuse, après.
       var zeroPremiere = consigne && consigne.etat === 'silence' && consigne.raison === 'premiere_fois' && consigne.fondement && consigne.fondement.zeroRep
@@ -9104,6 +9107,7 @@
           c.slice(prefixe.length, prefixe.length + finDate + 3) === g.charAt(0).toLowerCase() + g.slice(1, finDate + 3);
         var extrait = avantDecharge || g !== '' && c !== g && c.length < g.length && (
           g.slice(-c.length) === c ||
+          (/\.$/.test(c) && g.indexOf('. ' + c + ' ') > 0) ||   // une phrase entière du milieu (23/12/2026)
           (g.indexOf(c.replace(/\.$/, '')) === 0 && /^(?:\s|\.\s)/.test(g.slice(c.replace(/\.$/, '').length))) ||
           g.replace(/,\s+semaine\s+\d+\s+sur\s+\d+/, '') === c);
         if (!extrait) erreurs.push('I269' + nom + 'la tête courte « ' + c + ' » n’est pas un extrait du gris « ' + g + ' »');
@@ -9459,6 +9463,10 @@
           if (pg !== null && src !== 'chauffe' && pg >= ChG - 1e-9) erreurs.push('I156' + nom + 'une ligne préremplie à ' + pg + ' kg, la charge restée à 0 rep (' + ChG + ' kg) ou au-dessus');
         });
       }
+      // 23/12/2026 — au poids du corps, le même gris : des reps grisées après une séance à 0 rep sont un nombre demandé.
+      if (zeroAuCorpsDe(k)) (x.lignes || []).forEach(function (l) {
+        if (l && !l.validee && l.type !== 'echauffement' && l.prerempli && nombre(l.prerempli.reps) !== null) erreurs.push('I156' + nom + 'une ligne préremplie à ' + l.prerempli.reps + ' reps, après une séance à 0 rep au poids du corps');
+      });
       // I155 (PR 4b, R-A, MOTEUR §9.42 bis) — LE PLAFOND APRÈS UN ZÉRO : quand il mord, la consigne est `tenue_apres_zero`, la ligne EST le palier,
       // aucune ligne ni haut n'est à `Ch` ou au-dessus, il n'y a pas de haut, palier/niveau/n/zone sont ceux de la consigne d'avant plafond (`sans`),
       // la ligne n'est jamais au-dessus de la sienne, et le fondement ne porte plus rien de ce qu'une ligne remplacée justifiait (I57, I61, I62, I68).

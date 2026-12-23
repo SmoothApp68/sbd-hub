@@ -12,7 +12,8 @@ Recherche et contradicteur : `recherche/poids-du-corps/ZERO-REP-SUITE-v1.md` et 
 
 ## La ligne (`Moteur.zeroAuCorps`, silence `zero_au_corps`)
 
-Aucun nombre à viser. « Pas une rep à ta dernière séance. Le 14 janv. : 5, 4 et 3. », ou « Pas encore une rep à cet exercice. », puis :
+Aucun nombre à viser, ni dans la ligne ni dans les cases (I156 : les reps de la routine, grisées, s'écrivaient d'un toucher). Sous le nom de l'exercice, la forme courte : « Tes dernières
+reps, le 14 janv. : 5, 4 et 3. » Dans « Pourquoi ? », l'entière : « Pas une rep à ta dernière séance. Tes dernières reps, le 14 janv. : 5, 4 et 3. », ou « Pas encore une rep à cet exercice. », puis :
 - un seul 0 chez qui en faisait (peut-être un jour sans) : « Autant que tu peux proprement, avec 2 en réserve. » ;
 - sinon : « Une version plus facile te donne du travail en attendant. », ou « Je n'ai pas de version plus facile à te proposer. »
 

@@ -2634,6 +2634,7 @@ const SETS_IMPORTES = [
     if (b) b.click();
     return !!b;
   }, i).catch(() => false);
+  const enModification = () => page.evaluate(() => /Modification/.test((document.querySelector('#vue-seance:not([hidden]) #bandeau-seance') || document.querySelector('#bandeau-seance') || {}).textContent || '')).catch(() => false);
   const serieMontee = async (i, depart, cochee) => {
     if (retenueEnCours()) { statAller.fixes++; await attendre(450); return true; }   // VOULU : une réponse retenue exprès
     const voulue = cochee !== false;
@@ -2654,6 +2655,8 @@ const SETS_IMPORTES = [
       const etat = await lireCochee().catch(() => null);
       vu = 'cochée=' + etat + ' voulue=' + voulue + ' requêtes=' + (reseauBanc.compte - d.c0) + ' en vol=' + reseauBanc.enVol + ' écran stable=' + ecran;
       if (etat !== voulue) return voulue && !!depart && typeof i === 'number' && !depart.refus0 && await refusVisible(i);
+      // SEA-6 (23/12/2026) — en Modification d'une séance passée, un geste n'envoie RIEN avant « Enregistrer » : l'écran posé suffit.
+      if (await enModification()) return ecran;
       if (await horsLigne()) return (await lireFile('sets')) > d.f0 || !depart;
       // Le faux serveur REFUSE tout (`base.reseau = false`) : l'envoi a été tenté, il a échoué, la ligne reste dans la file.
       if (!base.reseau) return reseauBanc.compte > d.c0 && reseauBanc.enVol === 0 && (await lireFile('sets')) > 0;
@@ -17970,6 +17973,8 @@ const SETS_IMPORTES = [
     });
     const cliquerR = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     const continuerR = () => cliquerR('.q-continuer', 550);
+    // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours en Force, Muscle et Les deux, hors débutant : sans réponse, rien ne change.
+    const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
       // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
       if (!/^https?:/.test(page.url())) await aller('/saisie');
@@ -18062,7 +18067,7 @@ const SETS_IMPORTES = [
     const vues = await visible();
     ok('[R60] B — « Commencer » : le questionnaire se termine, Saisie s’ouvre, et la feuille arrive PAR-DESSUS (le titre dit les dates de la fenêtre : mots PR 6)',
       vues.indexOf('vue-saisie') >= 0 && vues.indexOf('vue-questionnaire') < 0 && f.ouverte &&
-        /^Tes séances qui reviennent, du \d{1,2}\s\S+?\.?(?:\s\d{4})? au \d{1,2}\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || ''), JSON.stringify([vues, f.ouverte, f.titre]));
+        /^Tes séances qui reviennent, du (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})? au (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || ''), JSON.stringify([vues, f.ouverte, f.titre]));
     const haut = f.cartes.filter((c) => c.nom === 'Haut U603')[0], bas = f.cartes.filter((c) => c.nom === 'Bas U603')[0];
     ok('[R60] B — les deux séances qui reviennent, cochées, avec leur compte et leurs exercices (séries × reps)',
       !!haut && !!bas && haut.cochee && bas.cochee && /^4 fois · dernière fois /.test(haut.ligne) &&
@@ -18112,7 +18117,7 @@ const SETS_IMPORTES = [
     await attendre(900);
     f = await feuilleR();
     ok('[R60] D — elle ouvre la MÊME feuille, sur les mêmes séances qui reviennent (rien n’est écrit à l’ouverture)',
-      f.ouverte && /^Tes séances qui reviennent, du \d{1,2}\s\S+?\.?(?:\s\d{4})? au \d{1,2}\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || '') &&
+      f.ouverte && /^Tes séances qui reviennent, du (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})? au (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || '') &&
         f.cartes.some((c) => c.nom === 'Haut U603') && f.cartes.some((c) => c.nom === 'Bas U603') && ROUTINES.length === 2,
       JSON.stringify([f.titre, f.cartes.map((c) => c.nom), ROUTINES.length]));
     await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
@@ -18154,13 +18159,17 @@ const SETS_IMPORTES = [
       JSON.stringify(profilBase().seances_par_semaine));
     await cliquerR('.q-opt[data-cle="construis"]');
     e = await ecranR();
-    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b (11 écrans)', e.total === '11', JSON.stringify(e.total));
+    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b, et compte « Enchaîner des exercices ? » (12 écrans)', e.total === '12', JSON.stringify(e.total));
     await continuerR();
     await attendre(500);
     e = await ecranR();
-    ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Ton coach » (aucun écran 8b)',
-      !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'coach',
+    ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Enchaîner des exercices ? » (aucun écran 8b)',
+      !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'supersets',
       JSON.stringify([profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
+    await continuerR();
+    e = await ecranR();
+    ok('[R60] F — la question des supersets est facultative : « Continuer » sans réponse n’écrit rien et mène à « Ton coach »',
+      !profilBase().supersets && e.ecran === 'coach', JSON.stringify([profilBase().supersets, e.ecran]));
     await cliquerR('.q-opt[data-cle="normal"]');
     await continuerR();
     e = await ecranR();
@@ -18394,7 +18403,7 @@ const SETS_IMPORTES = [
         lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
       !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
-        lh(sh, 'Refaire mon programme').sous === 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
+        lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
     // Exercices écartés : la liste, « Reprendre ».
     await toucherH('Exercices écartés');
     const liste = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
@@ -18420,11 +18429,11 @@ const SETS_IMPORTES = [
       retour: !!document.querySelector('#questionnaire-corps .q-retour:not(.vide)'),
       bouton: ((document.querySelector('#questionnaire-corps .q-continuer') || {}).textContent || null),
       actif: !!document.querySelector('#questionnaire-corps .q-continuer') && !document.querySelector('#questionnaire-corps .q-continuer').disabled,
-      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces')[0].querySelectorAll('.q-puce'))
+      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces:first-of-type .q-puce'))
         .filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.cle) }));
     let hb = await huit();
-    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b SEUL : pas de barre, pas de « Plus tard », un retour, « Voir mon programme », les 4 jours déjà dits cochés',
-      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Voir mon programme' && hb.actif &&
+    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b : pas de barre, pas de « Plus tard », un retour, « Continuer » (la question des supersets suit), les 4 jours déjà dits cochés',
+      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && hb.actif &&
         hb.jours.join('|') === '4', JSON.stringify(hb));
     await page.click('#questionnaire-corps .q-retour');
     await attendre(700);
@@ -18438,6 +18447,10 @@ const SETS_IMPORTES = [
     await cliquerR('.q-puce[data-cle="3"]');
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
       profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
+    await continuerR();
+    hb = await huit();
+    ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
+      hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
@@ -18553,6 +18566,7 @@ const SETS_IMPORTES = [
       await continuerR();
       // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
       if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
+      await passerSupersetsR();
       await attendre(2200);
       return apercuR();
     };
@@ -19760,7 +19774,7 @@ const SETS_IMPORTES = [
     await aller('/a/lea');
     const a0 = await ami();
     ok('[social] inconnu : pseudo, blason, niveau du jeu — et rien de ses séances (pas de calendrier)',
-      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'S’abonner' && a0.jours === 0 &&
+      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'Suivre' && a0.jours === 0 &&
         a0.cache === 'Abonne-toi pour voir ses séances.' && (await compter('#social-ami .s-blason')) === 1 &&
         (await chemin()) === '/a/lea' && JSON.stringify(await visible()) === '["vue-ami"]', JSON.stringify(a0));
     ok('[social] le profil d’une personne allume l’onglet « Social »',
@@ -19929,7 +19943,7 @@ const SETS_IMPORTES = [
     const e0 = await page.evaluate(() => Array.from(document.querySelectorAll('#social-resultats .s-ligne')).map((l) => l.textContent));
     const prive0 = await page.evaluate(() => document.getElementById('social-compte-prive').getAttribute('aria-checked'));
     ok('[social] Trouver des amis : « al » → alexis (niveau, compte privé, « S’abonner ») ; le lien d’invitation /a/banc ; compte privé par défaut',
-      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /S’abonner/.test(e0[0]) &&
+      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /Suivre/.test(e0[0]) &&
         /\/a\/banc$/.test(await texte('.s-lien-invit code')) && prive0 === 'true', JSON.stringify([e0, prive0]));
     await mesurer('trouver des amis');
     // 184 (V-reglage-incomplet) — le texte de « Compte privé » dit ce que voient l'inconnu, l'abonné, le mutuel et la guilde.
@@ -20146,7 +20160,7 @@ const SETS_IMPORTES = [
     // ── H2. DEUX GESTES CONTRAIRES, UN RECHARGEMENT ENTRE LES DEUX.
     base.ecrituresSocialesCoupees = true;
     await aller('/a/nina');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     const journal1 = S.journal.length;
     await page.click('#social-principal');
     await attendreQue(async () => /Demande envoyée/.test(await etatAmi()));
@@ -20159,7 +20173,7 @@ const SETS_IMPORTES = [
     await page.click('#social-menu');
     // (Absent si le premier geste s'est perdu au rechargement : le contrôle ci-dessous le dit, sans planter le banc.)
     if (await compter('#social-ami [data-geste="retirer-abonnement"]')) await page.click('#social-ami [data-geste="retirer-abonnement"]');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     const h2b = { etat: await etatAmi(), file: await fileSociale() };
     ok('[social 107] H2 — « S’abonner », RECHARGÉE, puis « Annuler la demande » : chaque geste se voit aussitôt ; le second REMPLACE le premier ' +
       'dans la file (l’état final seul attend)',
@@ -20172,11 +20186,11 @@ const SETS_IMPORTES = [
     ok('[social 107] H2 — DISCRIMINANT — au retour (pendant qu’un envoi échouait encore), la base ne reçoit QUE l’état final (le retrait) : jamais d’abonnement à nina, pas même un ' +
       'instant ; l’écran : « S’abonner », sans « en attente »',
       partis2 && JSON.stringify(opsDepuis(journal1)) === JSON.stringify(['retrait-abonnement']) && !lien('u-banc', 'u-nina') &&
-        (await texte('#social-principal')) === 'S’abonner' && (await etatAmi()) === 'Compte privé', JSON.stringify([opsDepuis(journal1), await etatAmi()]));
+        (await texte('#social-principal')) === 'Suivre' && (await etatAmi()) === 'Compte privé', JSON.stringify([opsDepuis(journal1), await etatAmi()]));
 
     // ── H3. REFUSÉ AU RETOUR : olga me bloque pendant que mon abonnement attend.
     await aller('/a/olga');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     base.reseau = false;
     await page.click('#social-principal');
     await attendreQue(async () => /Demande envoyée/.test(await etatAmi()));
@@ -20194,7 +20208,7 @@ const SETS_IMPORTES = [
     ok('[social 107] H3 — DISCRIMINANT — refusé au retour (olga m’a bloqué entre-temps) : l’écran le dit en une phrase, puis l’état RÉEL ' +
       '(son profil n’est plus visible) — pas « Demande envoyée », pas son profil d’avant ; la file est vide, rien n’est « refusé » en attente',
       h3a === 'Demande envoyée · en attente du réseau' && partis3 &&
-        h3b.texte === '« S’abonner à olga » n’a pas pu se faire.Ce profil n’existe pas, ou n’est pas visible.' &&
+        h3b.texte === '« Suivre olga » n’a pas pu se faire.Ce profil n’existe pas, ou n’est pas visible.' &&
         !lien('u-banc', 'u-olga') && !/refusé/.test(h3b.sync), JSON.stringify([h3a, h3b]));
     // Sans recharger : « ← Fil », dans l'app.
     await page.click('#btn-retour-ami');
@@ -21757,6 +21771,12 @@ const SETS_IMPORTES = [
     };
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
+    // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
+    const passerSupersets66D = async () => {
+      await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
+        !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');
+    };
     // Profil → « Refaire mon programme » → 2 jours → « Voir mon programme ».
     await aller('/profil');
     await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
@@ -21765,6 +21785,7 @@ const SETS_IMPORTES = [
     await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
     await attendre(200);
     await page.click('#questionnaire-corps .q-continuer');
+    await passerSupersets66D();
     await attendre(2500);
     let ap = await apercu();
     console.log('   [R66D] aperçu : ' + JSON.stringify(ap));
@@ -21772,7 +21793,7 @@ const SETS_IMPORTES = [
       ap.ouverte && ROUTINES.length === 0 && ap.titre === '2 séances par semaine.' &&
         ap.cartes.map((k) => k.nom).join('|') === 'Haut U66D|Bas U66D', JSON.stringify([ap.ouverte, ap.titre, ap.cartes.map((k) => k.nom)]));
     ok('[R66D] la voix (maquette v2) : « Ce sont tes séances du … au …. » (les dates de la fenêtre : mots PR 6), puis celle d’aujourd’hui',
-      /^Ce sont tes séances du \d{1,2}\s\S+?\.?(?:\s\d{4})? au \d{1,2}\s\S+?\.?(?:\s\d{4})?\.$/.test(ap.voix[0] || '') &&
+      /^Ce sont tes séances du (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})? au (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})?\.$/.test(ap.voix[0] || '') &&
         ap.voix[1] === 'Je te propose tes charges à chaque séance. Touche un exercice pour le changer.', JSON.stringify(ap.voix));
     // À 45 min, une paire ne suffit pas : la plus grosse économie d'abord (le rowing, 3 × (120 − 15) s), puis le curl
     // et l'extension (3 × (90 − 15) s) ; jamais le couché à la barre (premier, barre lourde).
@@ -21907,6 +21928,7 @@ const SETS_IMPORTES = [
       await jusqua(async () => !!(await page.$('#questionnaire-corps .q-puce[data-cle="2"]')), 10000, 'questionnaire 266');
       await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
       await page.click('#questionnaire-corps .q-continuer');
+      await passerSupersets66D();
       await jusqua(async () => (await apercu()).cartes.length > 0, 15000, 'aperçu 266');
       const habituel = () => page.evaluate(() => {
         const t = (n) => n ? n.textContent.replace(/[\u00a0\u202f]/g, ' ') : null;
@@ -26830,7 +26852,7 @@ const SETS_IMPORTES = [
     await jusqua(async () => !!(await carte145()), 8000);
     const a145 = await carte145();
     ok('[145] A — DISCRIMINANT : la carte est en tête de Saisie, l\'étiquette dit « Tes échelles · semaine du … » et la marche est la stricte',
-      !!a145 && /^Tes échelles · semaine du \d{1,2}( \p{L}+\.?)? au \d{1,2} \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
+      !!a145 && /^Tes échelles · semaine du (?:1er|\d{1,2})( \p{L}+\.?)? au (?:1er|\d{1,2}) \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
         sp145(a145.nom) === 'Tractions U145' && /ta marche : Tractions U145/.test(sp145(a145.marche)), JSON.stringify(a145));
     ok('[145] A — la meilleure série de la semaine ÉCOULÉE (× 9) et, en gris, celle de la semaine d\'avant (« la semaine d\'avant : … × 9 ») ; pas de « nouvelle »',
       !!a145 && /^9 · la semaine d.avant : 9$/.test(sp145(a145.fait)) && !/nouvelle/.test(a145.marche), JSON.stringify(a145));
@@ -27427,11 +27449,11 @@ const SETS_IMPORTES = [
 
   console.log('\n══ hors-barres. LES RECORDS HORS DES BARRES : L’ALLURE, LA PREMIÈRE FOIS SUR UNE MARCHE, LE RÉCAP ET LES CAPS DU JEU (153, MOTEUR §9.23) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : un tapis fait il y a 20 jours (1 000 m en 7:13). Ce soir, deux séries de tapis —
-  // 1 000 m en 7:00 (plus vite que toute série d'au moins 1 km : la médaille « Record d'allure sur 1 km ou plus : 7:00 /km. »,
-  // « Avant : 7:13 /km, le … ») puis 5 km en 30:00 (rien à battre à ce palier : pas d'allure, mais la plus longue distance et le
-  // cap de 5 km du jeu) — puis un Muscle-Up, première fois (une habileté, même sans marche d'avant : « Première fois :
-  // Muscle-Up. » / « Une habileté. »). Le récap liste les trois médailles et le bloc « Le jeu » porte le succès
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un tapis et une course à pied faits il y a 20 jours (1 000 m en 7:13 chacun). Ce soir, deux séries
+  // de tapis — 1 000 m en 7:00 (une allure battue), puis 5 km en 30:00 (rien à battre à ce palier : pas d'allure, mais la plus longue
+  // distance et le cap de 5 km du jeu) : UNE médaille pour l'exercice, celle de la distance jamais faite (23/12/2026, MOD-3) — puis un
+  // Muscle-Up, première fois (une habileté, même sans marche d'avant : « Première fois : Muscle-Up. »), puis une course à pied, 1 000 m en
+  // 7:00 (« Record d'allure sur 1 km ou plus : 7:00 /km. »). Le récap liste les trois médailles et le bloc « Le jeu » porte le succès
   // « Premier 5 km de course ». Aucun délai fixe : chaque attente est une condition. Tout est retiré à la fin.
   {
     const erreurs153 = erreurs.length;
@@ -27442,6 +27464,8 @@ const SETS_IMPORTES = [
     const sp153 = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     CATALOGUE.push({ slug: 'tapis_roulant', nom: 'Tapis de Course', mesure: 'distance_temps', charge: 'aucune', equipement: 'machine',
         nature: 'cardio', hors_salle: false, actif: true, muscles_primaires: [], muscles_secondaires: [] },
+      { slug: 'course_a_pieds', nom: 'Course à pied', mesure: 'distance_temps', charge: 'aucune', equipement: 'aucun',
+        nature: 'cardio', hors_salle: true, actif: true, muscles_primaires: [], muscles_secondaires: [] },
       { slug: 'muscle_up', nom: 'Muscle-Up', mesure: 'reps', charge: 'aucune', equipement: 'aucun', nature: 'habilete', habilete: true,
         actif: true, muscles_primaires: ['dorsaux'], muscles_secondaires: [], echelle: 'muscle_up', echelle_rang: 1 });
     base.sessions = []; base.sets = [];
@@ -27450,14 +27474,16 @@ const SETS_IMPORTES = [
     base.sessions.push({ id: 'h153-0', user_id: 'u-banc', titre: 'Tapis — h153-0', debut: debutAvant153,
       fin: finDe(debutAvant153, t153).toISOString(), statut: 'terminee', note: null, salle: null, salle_norme: null,
       routine_id: null, source: 'app', created_at: debutAvant153 });
-    base.sets.push({ id: 'h153-0-s1', session_id: 'h153-0', user_id: 'u-banc', exercise_slug: 'tapis_roulant', charge_kg: null,
-      reps: null, duree_s: 433, distance_m: 1000, type_serie: 'travail', rang: 1, groupe_superset: null, validee_a: debutAvant153,
-      rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debutAvant153, modifie_a: null });
+    ['tapis_roulant', 'course_a_pieds'].forEach((slug, k) => base.sets.push({ id: 'h153-0-s' + (k + 1), session_id: 'h153-0',
+      user_id: 'u-banc', exercise_slug: slug, charge_kg: null, reps: null, duree_s: 433, distance_m: 1000, type_serie: 'travail', rang: k + 1,
+      groupe_superset: null, validee_a: debutAvant153, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app',
+      created_at: debutAvant153, modifie_a: null }));
     const ex153 = (slug, rang, sets) => ({ id: 'r-h153-' + rang, routine_id: 'r-h153', exercise_slug: slug, rang,
       routine_sets: sets, repos_cible_s: 0, groupe_superset: null, note: null });
     ROUTINES.push({ id: 'r-h153', nom: 'Hors barres U153', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [ex153('tapis_roulant', 0, progr(2)), ex153('muscle_up', 1, progr(1, 1))] });
+      routine_exercises: [ex153('tapis_roulant', 0, progr(2)), ex153('muscle_up', 1, progr(1, 1)),
+        ex153('course_a_pieds', 2, progr(1))] });
     const remplir153 = async (i, champ, v) => {
       const inp = await champsDe(i, champ);
       if (champ === 'duree') { await inp[0].click(); await inp[0].type(String(v), { delay: 30 }); }
@@ -27481,7 +27507,7 @@ const SETS_IMPORTES = [
 
     await aller('/saisie');
     await demarrerRoutine('Hors barres U153');
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie').length >= 3), 8000);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie').length >= 4), 8000);
     // A. L'ALLURE : 1 000 m en 7:00 contre 7:13 il y a 20 jours.
     await remplir153(0, 'duree', 700);
     await remplir153(0, 'distance_km', 1);
@@ -27492,27 +27518,30 @@ const SETS_IMPORTES = [
     await valider153(1);
     await remplir153(2, 'reps', 1);
     await valider153(2);
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie.cochee').length >= 3), 8000);
-    ok('[H153] DISCRIMINANT (200-8) — 1 000 m en 7:00, 5 km en 30:00, Muscle-Up : aucune médaille sous les rangées (elles passent au récap)',
-      (await medaille153(0)) === null && (await medaille153(1)) === null && (await medaille153(2)) === null,
-      JSON.stringify([await medaille153(0), await medaille153(1), await medaille153(2), dateAvant153]));
+    await remplir153(3, 'duree', 700);
+    await remplir153(3, 'distance_km', 1);
+    await valider153(3);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie.cochee').length >= 4), 8000);
+    ok('[H153] DISCRIMINANT (200-8) — 1 000 m en 7:00, 5 km en 30:00, Muscle-Up, course à pied : aucune médaille sous les rangées (elles passent au récap)',
+      (await medaille153(0)) === null && (await medaille153(1)) === null && (await medaille153(2)) === null && (await medaille153(3)) === null,
+      JSON.stringify([await medaille153(0), await medaille153(1), await medaille153(2), await medaille153(3), dateAvant153]));
     // D. LE RÉCAP : les trois médailles, et le bloc « Le jeu » avec le cap de 5 km.
     await garderRecap(true);
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
     await page.click('#feuille-contenu .principal');
     await terminerQuandMeme();
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 2), 8000);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 3), 8000);
     const recap153 = await page.evaluate(() => ({
       lignes: Array.from(document.querySelectorAll('#recap-corps .recap-rec')).map((x) => x.textContent),
       jeu: Array.from(document.querySelectorAll('#jeu-fin .j-ligne')).map((x) => x.textContent) }));
-    // 11/12/2026 — UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) ne font qu'une médaille, la première
-    // à égalité de niveau (ni charge ni reps à départager) ; la première fois sur le Muscle-Up est un autre exercice.
-    ok('[H153] le récap : deux médailles (le tapis : allure, puis la première fois)',
-      recap153.lignes.length === 2 && /Record d.allure sur 1 km ou plus/.test(sp153(recap153.lignes.join(' '))) &&
+    // UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) n'en font qu'une, la distance jamais
+    // faite (`cleDeMedaille`) ; le Muscle-Up et la course à pied sont deux autres exercices.
+    const tapis153 = recap153.lignes.map(sp153).filter((x) => /^Tapis/.test(x));
+    ok('[H153] le récap : trois médailles (le tapis : la distance, jamais aussi l’allure ; la première fois ; la course : l’allure)',
+      recap153.lignes.length === 3 && tapis153.length === 1 && /Plus longue distance : 5 km/.test(tapis153[0]) && !/allure/.test(tapis153[0]) &&
         /Première fois : Muscle-Up/.test(sp153(recap153.lignes.join(' '))) &&
-        /Record d.allure sur 1 km ou plus : 7:00 \/km\./.test(sp153(recap153.lignes.join(' '))) &&
-        !/Plus longue distance : 5 km/.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
+        /Record d.allure sur 1 km ou plus : 7:00 \/km\./.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
     ok('[H153] le bloc « Le jeu » porte le succès « Premier 5 km de course »',
       recap153.jeu.some((t) => /Premier 5 km de course/.test(sp153(t))), JSON.stringify(recap153.jeu.map(sp153)));
     await fermerRecapBanc();
@@ -27522,7 +27551,7 @@ const SETS_IMPORTES = [
     const al153 = base.records.filter((r) => r.type === 'allure')[0];
     const ma153 = base.records.filter((r) => r.type === 'marche')[0];
     ok('[H153] le journal : l’allure à 420 s/km, palier 1 000 m, unité s_km ; la première fois sur Muscle-Up (rang 1, sans ancien)',
-      !!al153 && al153.valeur === 420 && al153.palier_m === 1000 && al153.unite === 's_km' && al153.ancien === 433 &&
+      !!al153 && al153.exercise_slug === 'course_a_pieds' && al153.valeur === 420 && al153.palier_m === 1000 && al153.unite === 's_km' && al153.ancien === 433 &&
         !!ma153 && ma153.valeur === 1 && ma153.ancien === null && ma153.exercise_slug === 'muscle_up',
       JSON.stringify([al153, ma153]));
     // LA REMISE EN ÉTAT.
@@ -29098,10 +29127,10 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await ouvrirPourquoi160();
 
-    // A. LE BOUTON : en bas de la feuille, « 10 questions par jour » dessous.
-    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 10 questions par jour » dessous',
+    // A. LE BOUTON : en bas de la feuille, « 20 messages au coach par jour » dessous.
+    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 20 messages au coach par jour » dessous',
       sp160(await texte160('.assistant-demander')) === 'Demander au coach' &&
-        sp160(await texte160('.assistant-reste')) === '10 questions par jour' &&
+        sp160(await texte160('.assistant-reste')) === '20 messages au coach par jour' &&
         await page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-demander').disabled),
       JSON.stringify([await texte160('.assistant-demander'), await texte160('.assistant-reste')]));
 
@@ -29182,8 +29211,8 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .assistant-puce >> nth=1');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-r') &&
       !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
-    ok('[DC160] le quota atteint : la bulle locale « Tu as posé tes 10 questions d’aujourd’hui. Le compteur repart demain. »',
-      appels160() === avantQuota + 1 && /Tu as posé tes 10 questions d’aujourd’hui\. Le compteur repart demain\./.test(sp160((await textes160('.assistant-r')).slice(-1)[0])),
+    ok('[DC160] le quota atteint : la bulle locale « Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain. »',
+      appels160() === avantQuota + 1 && /Tu as envoyé tes 20 messages au coach pour aujourd’hui\. Le compteur repart demain\./.test(sp160((await textes160('.assistant-r')).slice(-1)[0])),
       JSON.stringify([appels160(), await textes160('.assistant-r')]));
     await page.fill('#feuille-contenu .assistant-champ input', 'Et pour demain ?');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
@@ -29688,7 +29717,41 @@ const SETS_IMPORTES = [
     ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
       pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
         base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));
+    ok('[PAC] seul l’exercice CITÉ part, jamais l’historique entier (IA-2)',
+      !!envoyePq.listes && envoyePq.listes.exercices_faits.join() === 'squat_pac', JSON.stringify(envoyePq.listes && envoyePq.listes.exercices_faits));
     await page.unroute('**/functions/v1/demander-coach');
+
+    // LA RÉPONSE EN RETARD (23/12/2026, APP3-3) : on quitte le chat avant qu'elle arrive ; elle ne ramène pas l'écran, elle attend dans le fil.
+    let lacher = null, partie = false;
+    await page.route('**/functions/v1/demander-coach', async (route) => {
+      partie = true;
+      await new Promise((r) => { lacher = r; });
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ intention: 'duree', cle: '60', reste: 17 }) });
+    });
+    await page.fill('.parler-saisie input', 'plus que 60 min par séance');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => Promise.resolve(partie), 6000, 'question partie');
+    await page.goBack();
+    await jusqua(() => page.evaluate(() => document.getElementById('vue-parler').hidden), 5000, 'chat quitté');
+    const recue = page.waitForResponse('**/functions/v1/demander-coach');
+    lacher();
+    await recue;
+    const revenu = await page.waitForSelector('#vue-parler:not([hidden])', { timeout: 1000 }).then(() => true, () => false);
+    ok('[PAC] une réponse qui arrive après avoir quitté le chat ne le ramène pas par-dessus l’écran affiché', revenu === false);
+    await page.unroute('**/functions/v1/demander-coach');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 3');
+    await ouvrirParler171();
+    ok('[PAC] la réponse attendait dans le fil', await page.evaluate(() => /Durée d’une séance : 60 min/.test(document.getElementById('parler-corps').textContent)));
+
+    // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
+    await page.fill('.parler-saisie input', 'je veux 4 séances');
+    await page.context().setOffline(true);
+    const eteint = await jusqua(() => page.evaluate(() => document.querySelector('.parler-saisie input').disabled), 4000, 'champ éteint').then(() => true, () => false);
+    await page.context().setOffline(false);
+    const rallume = await jusqua(() => page.evaluate(() => !document.querySelector('.parler-saisie input').disabled), 4000, 'champ rallumé').then(() => true, () => false);
+    ok('[PAC] le réseau tombe puis revient : le champ s’éteint puis se rallume, la phrase tapée est toujours là',
+      eteint && rallume && (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances', JSON.stringify([eteint, rallume]));
     base.sessions = []; base.sets = [];
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
@@ -30763,7 +30826,8 @@ const SETS_IMPORTES = [
         const id = 'eq1882-' + w + '-' + n;
         const debut = ilYa(j * 86400000, t1882).toISOString();
         base.sessions.push({ id, user_id: 'u-banc', titre: 'EQ1882 — ' + id, debut, fin: finDe(debut, t1882).toISOString(),
-          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882', source: 'app', created_at: debut, gestes: [] });
+          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882', source: 'app', created_at: debut, gestes: [],
+          prevu: ['eq1882-dev', 'eq1882-mil', 'eq1882-squat', 'eq1882-lat', 'eq1882-arr'].map((slug) => ({ slug, n: 4 })) });
         let rang = 0;
         [['eq1882-dev', 4], ['eq1882-mil', 4], ['eq1882-squat', 4]].forEach(([slug, nb]) => {
           for (let k = 0; k < nb; k++) base.sets.push(ligne1882(id + '-s' + (++rang), slug, rang, 60, 8, debut));
@@ -30776,7 +30840,8 @@ const SETS_IMPORTES = [
       // 262 — le MÊME jour que la première séance de la semaine w (le mardi) : un jour de plus, et la moyenne des jours monterait.
       const debut = ilYa(joursJusquA(w, 1, t1882) * 86400000, t1882).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'EQ1882 stagne — ' + id, debut, fin: finDe(debut, t1882).toISOString(),
-        statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882s', source: 'app', created_at: debut, gestes: [] });
+        statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882s', source: 'app', created_at: debut, gestes: [],
+        prevu: [{ slug: 'eq1882-sq2', n: 3 }] });
       // 233 — le repos lu par la règle est le repos RÉEL (l'écart entre deux séries validées) : 75 s entre les séries, comme réglé.
       [12, 9, 8].forEach((r, k) => base.sets.push(ligne1882(id + '-s' + (k + 1), 'eq1882-sq2', k + 1, 100, r, new Date(Date.parse(debut) + k * 75000).toISOString())));
       // Un pari sur la première série (comme l'app l'écrit) fait de la séance une séance SOUS CONSIGNE ; la plus vieille n'en a pas (le départ).
@@ -31638,7 +31703,7 @@ const SETS_IMPORTES = [
     await attendreQue(() => note242().then((n) => !!n), 15000, 'noteAfficheeNU242');
     const a242 = await note242();
     ok('[NU242] DISCRIMINANT — la note de la dernière fois s’affiche sous le nom : « Ta note du … » + « genou gauche tire » (la plus récente, pas l’ancienne)',
-      !!a242 && /^Ta note du \d{1,2} .+/.test(sp242(a242.t)) && sp242(a242.texte) === '« genou gauche tire »', nb242(a242));
+      !!a242 && /^Ta note du (?:1er|\d{1,2}) .+/.test(sp242(a242.t)) && sp242(a242.texte) === '« genou gauche tire »', nb242(a242));
     await page.click('.note-derniere-modifier');
     const b242 = await note242();
     ok('[NU242] « Modifier » ouvre le champ (écran B), rien n’est encore écrit', !!b242 && b242.champ && Object.keys(profilNotes242()).length === 0, nb242([b242, profilNotes242()]));

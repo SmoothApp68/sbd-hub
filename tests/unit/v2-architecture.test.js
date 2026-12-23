@@ -149,6 +149,7 @@ const GARDEES = [
   { fn: 'phraseProposeTest', module: 'moteur.js' },
   { fn: 'phraseTestPropose', module: 'moteur.js' },
   { fn: 'phraseTestEnCours', module: 'moteur.js' },
+  { fn: 'phraseDuRegime', module: 'moteur.js' },
   { fn: 'phraseBilanTest', module: 'moteur.js' },
   { fn: 'phraseObjectifTest', module: 'moteur.js' },
   // moteur.js — les reculs à plus de reps, calés sur le max du jour (193-5, §9.28, I82)
@@ -344,6 +345,7 @@ const AUTORISATIONS = {
   phraseProposeTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la carte de fin de phase, rendue par le moteur sur la proposition.' },
   phraseTestPropose: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil (la proposition ou pourquoi pas).' },
   phraseTestEnCours: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil quand la semaine est posée.' },
+  phraseDuRegime: { 'app.js': 'MOTEUR §9.32 (23/12/2026) : la feuille « Semaine de mesure » du Profil, quand la semaine est prévue un lundi à venir, lit la phrase « Ta semaine de mesure commence le … » du moteur.' },
   phraseBilanTest: { 'app.js': 'MOTEUR §9.32 (193-4) : le bilan de fin de semaine en tête de Saisie, hors séance (« avant → mesuré »).' },
   phraseObjectifTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la ligne de l\u2019objectif dans le bilan de fin de semaine (« Pas encore »), hors séance.' },
   testModeParDefaut: { 'app.js': 'MOTEUR §9.32 (193-4) : la feuille « Semaine de mesure » du Profil montre la façon par défaut de chaque barre (le débutant : la série au max).' },
@@ -522,7 +524,9 @@ const AUTORISATIONS = {
   },
   associer: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
-      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.'
+      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.',
+    'construction.js': 'MOTEUR « Delta du 23/12/2026 — enchaîner des exercices » : la chaîne de construction du gabarit (`construireAvecFaits`) pose les paires ' +
+      'demandées (« Oui ») par la MÊME fonction que la voie avec historique, avant le raccourci ; aucune règle n’est recopiée.'
   },
   habiller: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
@@ -1846,11 +1850,19 @@ const NOTIONS = [
     par: ['estIsolation'],
     raison: 'les trois listes du catalogue comptées une fois (`nombreDeMuscles`) : le raccourci, Ma salle, le générateur ' +
       'et « En faire une routine » disent la même chose d’un exercice sans muscles.' },
+  { notion: 'une semaine couverte par des périodes allégées (la plus grande part de ses jours)', pr: '124-U1',
+    module: 'moteur.js', fonction: 'semaineCouverte', lecteurs: ['faits.js'],
+    raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
+      'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
     module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
+  { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
+      'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
     module: 'moteur.js', fonction: 'numeroDuJour', lecteurs: ['objectif.js', 'deraille.js', 'plan.js'],
     parAilleurs: { 'objectif.js': ['numeroDuJour'], 'deraille.js': ['numero'], 'plan.js': ['verifierRegimes', 'regimesRecalcules'] },
@@ -3760,9 +3772,9 @@ const REGISTRE_ECRITURES = [
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.
   { fn: 'refermerSeance', chemin: 'liste-blanche',
-    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:avantDeCommencer'],
+    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:demanderPuisCommencer'],
     raisons: {
-      'app.js:avantDeCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
+      'app.js:demanderPuisCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
         + 'd’un autre appareil avant d’en créer une ; si elle échoue, l’envoi de la nouvelle la refermera (`refermerSeancesSauf`)',
       'app.js:resoudreSeanceEnCoursDistante': 'ménage recalculé à chaque lancement : rien à perdre s’il échoue',
       'app.js:refermerSeancesSauf': 'réparation d’un conflit pendant l’envoi de la file : referme une séance restée ouverte en base, '
@@ -3833,6 +3845,13 @@ const REGISTRE_ECRITURES = [
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],
     raison: 'retirer le lien est le geste de la personne et exige le serveur : un lien qu’on croit coupé doit l’être' },
+  // ── 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (v2_174) : des gestes de la personne (interrupteur, heures calmes, déconnexion) qui exigent le serveur.
+  { fn: 'poserReglagesNotifs', chemin: 'liste-blanche', appelants: ['app.js:poserUnReglageDeNotifs'],
+    raison: 'un réglage de notifications est le geste de la personne et exige le serveur : un échec se dit à l’écran et l’interrupteur garde l’état enregistré' },
+  { fn: 'poserAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:chargerLesNotifications'],
+    raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
+  { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
+    raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

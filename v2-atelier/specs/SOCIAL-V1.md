@@ -274,6 +274,10 @@ invitations, défis : des fonctions SECURITY DEFINER (`guilde_choisir_defi` refu
   d'avant, 0. La guilde ne part pas de sa propre création : elle additionne l'historique de ses membres (une guilde
   créée hier a un objectif dès lundi). Sans historique chez personne, pas d'objectif inventé : l'écran dit le compte
   seul (« 12 séries de travail, à vous deux »), la jauge vide.
+- **Une semaine allégée sort du défi** (23/12/2026, « logique d'ensemble » n° 4) : décharge planifiée, « Décharger cette
+  semaine », semaine allégée acceptée (`periodesAllegees`, la lecture du moteur, aucune seconde définition). Semaine en cours :
+  0 série et 0 d'objectif publiés ; semaine d'avant : hors de la moyenne. Allégée = au moins 4 jours sur 7 couverts. Sinon la
+  guilde pousse un membre à sauter sa décharge.
 - **L'écran** : « 42 séries de travail, votre moyenne » ; « 37 séries de travail sur 42, à vous quatre ». Jamais un
   nombre de séances.
 - **Les défis en cours ne changent pas** (figés, décision du 14/10/2026) : à la migration, une guilde dont la semaine
@@ -539,3 +543,17 @@ Seulement les jetons, aucune structure : les chiffres en Condensed, `--donnees` 
 ## Delta du 21/12/2026 — « Ensemble ce mois-ci » remplace le classement mensuel de la guilde
 
 Le sous-onglet « Progression » de la guilde (le mois, un rang par membre) devient « Ce mois-ci » : UN bilan collectif, `Social.ensembleDuMois` (les exercices du mois avec au moins un record, sans dépasser la charge proposée, additionnés sur la guilde, « N exercices avec record, sur M »), et ma part dite à côté (« Ta part : 7 exercices sur 10. »), jamais comparée à celle d'un autre. Aucun rang, aucun ordre, aucun nom de membre. Même lecture qu'avant (`guilde_progression`), aucune migration ; la carte « Semaine » ne porte plus la liste des rangs. Décision du 20/12/2026 (maquette v19 validée) ; les « notes du crew » restent à décider (table en base).
+
+---
+
+## Delta du 23/12/2026 — les notifications web du social
+
+Décision d'Aurélien (23/12, 10 h 38) : réactions, commentaires, demandes de suivi, « veut s'entraîner avec toi » et « un membre de ta guilde commence » préviennent sur le téléphone ; « un membre de ta guilde commence » est **éteint d'office** et demande l'accord **des deux côtés** (celui qui s'entraîne : « Montrer quand je m'entraîne », éteint d'office ; celui qui reçoit : le type allumé). « Bilan prêt » n'est PAS dans ce lot (le fil des bilans écrira une ligne dans la file).
+
+- **Une file, pas d'envoi dans l'écriture** : des déclencheurs additifs (jamais une fonction du social modifiée) posent une ligne dans `notifs_file` ; chacun attrape toute erreur (l'écriture d'origine n'est jamais annulée, la trace va dans `notifs_erreurs`). La ligne garde `cle` (ce qui compte pour UNE chose : l'acteur, ou le commentaire) et `ref` (la ligne source).
+- **Relecture à l'envoi** (`notifs_encore_vrai`) : la chose existe encore, aucun blocage entre les deux, la séance reste visible par `social_lecteur_voit_seance(lecteur, séance)` (v2_175 : UNE règle, compte privé et guilde compris) ; un début de séance : `guilde_montre_seance_de`. Réagir, annuler, réagir ne dit rien deux fois ; « N personnes ont réagi » compte des acteurs distincts.
+- **Une phrase par type et par heure** (le reste attend, regroupé), jamais pendant les heures calmes (22 h–8 h d'office, à l'heure de l'APPAREIL), jamais plus de 40 envois par passage ; une ligne trop vieille (24 h, 30 min pour un début de séance) s'éteint sans un mot. **Les types, défauts, libellés et phrases vivent dans `notifs_types`** ; l'app et le pont ne les recopient pas. Les mots suivent la Voix : des faits, jamais un reproche, jamais le compte d'une absence.
+- **Un appareil = une adresse d'envoi** (`push_abonnements`, unique) : posée par `push_abonnement_poser` (elle REPREND l'appareil d'un autre compte), retirée par `push_abonnement_quitter` à la déconnexion et quand la personne éteint ; seuls les hôtes des services d'envoi connus sont permis (base ET pont) ; 10 appareils au plus par compte. Le pont (`functions/api/push.js`) chiffre (RFC 8291) et signe (VAPID, RFC 8292) ; un envoi qui échoue n'est pas rejoué.
+- **L'écran** : Profil › Réglages › NOTIFICATIONS (`THPush`, `groupeDesNotifications`), fermé tant que `THConfig.PUSH_VAPID_PUBLIQUE` est vide. L'autorisation du téléphone se demande sur le toucher de l'interrupteur, jamais à l'ouverture. Pas de reco du coach : ce n'est pas un choix de coaching.
+- **Confidentialité** : l'adresse d'envoi est un identifiant d'appareil ; elle est dite sur la page Confidentialité (bloc « Notifications », seulement quand la fonction est ouverte). À répondre dans la déclaration « Sécurité des données » de Google Play : identifiants d'appareil collectés, liés au compte, pour les notifications (à confirmer dans le formulaire).
+- Tests : `tests/unit/v2-push.test.js` ; le SQL est essayé sur Postgres (`/mnt/project-files/android/notifs-web/essais-sql/`).

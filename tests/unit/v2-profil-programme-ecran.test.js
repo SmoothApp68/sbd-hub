@@ -47,7 +47,7 @@ describe('Profil.lignesProgramme — trois lignes, leurs phrases au mot près', 
   test('les phrases d’aide, telles que la spec les écrit (G10)', () => {
     const l = lignes({ exercices_ecartes: ['a'] });
     expect(l[0].sous).toBe('Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.');
-    expect(l[1].sous).toBe('Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.');
+    expect(l[1].sous).toBe('Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.');
   });
 
   test('les valeurs : le nombre d’écartés, rien pour « Refaire »', () => {
@@ -94,7 +94,7 @@ describe('l’écran Profil : la section du matériel porte le programme constru
     const l = Array.from(cible.querySelectorAll('.p-ligne'));
     expect(l.map((n) => [n.querySelector('.p-lib').firstChild.textContent, texte(n.querySelector('.p-lib small'))])).toEqual([
       ['Exercices écartés', 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.'],
-      ['Refaire mon programme', 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.'],
+      ['Refaire mon programme', 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.'],
       ['Zones raides', Profil.phraseRaides().replace(/\u00a0/g, ' ')]]);
     expect(texte(l[0].querySelector('.p-val'))).toBe('2');
     expect(l[1].querySelector('.p-val')).toBeNull();
@@ -273,7 +273,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     const v = b.ctx.__q;
     expect(v.progression).toBeNull();
     expect(v.sansPlusTard).toBe(true);
-    expect(v.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
+    expect(v.bouton).toEqual({ libelle: 'Continuer', actif: true });         // 23/12/2026 : « Enchaîner des exercices ? » suit
     expect(b.journal.gardes).toBe(1);                                      // le retour d'Android recule
   });
 
@@ -289,6 +289,9 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.questionnaire.rep.seances = 5;
     b.ctx.questionnaire.rep.objectif = 'force';                            // un but sans cibles par muscle : pas de question sur le volume
     b.ctx.continuerQuestionnaire();
+    expect(b.ctx.questionnaire.ecran).toBe('supersets');
+    expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
+    b.ctx.continuerQuestionnaire();                                          // sans réponse : rien ne s'écrit
     await new Promise((r) => setTimeout(r, 0));
     expect(b.journal.poses).toEqual([{ seances_par_semaine: 5 }]);
     expect(b.ctx.questionnaire).toBeNull();
@@ -305,11 +308,14 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.continuerQuestionnaire();                                          // les jours : écrits (inchangés ici), puis la question
     expect(q.ecran).toBe('volume');
     expect(b.journal.apercus).toBe(0);
-    expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
+    expect(b.ctx.__q.bouton).toEqual({ libelle: 'Continuer', actif: true });
     q.rep.volume = 'charge';
     b.ctx.continuerQuestionnaire();
+    expect(q.ecran).toBe('supersets');
+    q.rep.supersets = 'oui';
+    b.ctx.continuerQuestionnaire();
     await new Promise((r) => setTimeout(r, 0));
-    expect(b.journal.poses).toEqual([{ volume_programme: 'charge' }]);
+    expect(b.journal.poses).toEqual([{ volume_programme: 'charge' }, { supersets: { choix: 'oui', refus: [] } }]);
     expect(b.ctx.questionnaire).toBeNull();
     expect(b.journal.apercus).toBe(1);
   });
@@ -329,6 +335,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     const b = bac({ profil: { seances_par_semaine: 4, objectif: 'force' } });   // Force : aucune question de volume (sans objectif = Muscle depuis le 13/12)
     b.appel('refaireMonProgramme()');
     b.ctx.continuerQuestionnaire();
+    b.ctx.continuerQuestionnaire();                                          // « Enchaîner des exercices ? », sans réponse
     await new Promise((r) => setTimeout(r, 0));
     expect(b.journal.poses).toEqual([]);
     expect(b.journal.apercus).toBe(1);

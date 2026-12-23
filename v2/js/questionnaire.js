@@ -47,13 +47,14 @@
   var TOI = 'toi', BUT = 'but', PRIORITES = 'priorites', TEMPS = 'temps', PROGRAMME = 'programme';
   var CONSTRUIT = 'construit';   // l'écran 8b (60-4) : « Construis-le-moi »
   var COACH = 'coach', RECAP = 'recap';
+  var SUPERSETS = 'supersets';   // 23/12/2026 : « Enchaîner des exercices ? » — facultatif, juste après les exercices en plus
   var ISOLATIONS = 'isolations';   // 23/12/2026 : « Des exercices en plus ? » — facultatif, juste après le volume, mêmes conditions
   var VOLUME = 'volume';   // 13/12/2026 : « Comment veux-tu travailler tes muscles ? » — Muscle, programme construit, sans historique
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
   // 14/12/2026 (décision d'Aurélien du 11/12 : « l'objectif avant la salle ») : qui tu es et ce que tu veux (TOI, BUT, DEPART) se demandent AVANT
   // la salle et ses détails ; le reste suit dans l'ordre d'avant.
   var ECRANS = [ANCIENNETE, SAIT, TOI, BUT, DEPART, SALLE, RAIDES, RECENTE, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
-                VOLUME, ISOLATIONS, COACH, RECAP];
+                VOLUME, ISOLATIONS, SUPERSETS, COACH, RECAP];
 
   // L'écran 3a (« Ce que je sais ») ET l'écran 3b (« Sans historique ») : l'un
   // OU l'autre. 3a si la personne a au moins une séance en base et n'a pas
@@ -94,6 +95,13 @@
     var c = contexte || {};
     return !!c.objectif && !!Modele().specialiteDe(c.objectif).isolationsEnPlus && construisVisible(c);
   }
+  // « Enchaîner des exercices ? » : un but dont la fiche porte la question (`supersetsAuProgramme`), un programme à construire, jamais pour une
+  // personne qui débute (la question lui est inutile : l'option reste dans Programme, au programme créé).
+  function supersetsVisibles(contexte) {
+    var c = contexte || {};
+    var debute = c.depuis === COMMENCE || c.historique === 'debutant' || c.anciennete === Profil().ANCIENNETE_DEBUTANT;
+    return !!c.objectif && !!Modele().specialiteDe(c.objectif).supersetsAuProgramme && construisVisible(c) && !debute;
+  }
   function volumeVisible(contexte) {
     var c = contexte || {};
     // Le réglage du volume n'a de sens que pour une spécialité bâtie sur des cibles par muscle (`programme.volume`), jamais un but comparé ici.
@@ -123,6 +131,7 @@
       if (id === CONSTRUIT) return false;   // les jours se répondent sur l'écran du temps ; l'écran 8b ne sert plus qu'à « Refaire mon programme »
       if (id === VOLUME) return volumeVisible(contexte);
       if (id === ISOLATIONS) return isolationsVisibles(contexte);
+      if (id === SUPERSETS) return supersetsVisibles(contexte);
       if (id === PRIORITES) return !(tot && contexte.programme === 'deduit');
       return true;
     });
@@ -251,6 +260,7 @@
       raides: Profil().zonesRaidesValides(p.zones_raides),
       volume: Profil().volumeDe(p),   // 13/12/2026 : `null` = pas répondu
       isolations: isolationsInitiales(p),   // 23/12/2026 : `null` = pas répondu ; `[]` = aucun
+      supersets: Profil().choixDesSupersets(p),   // 23/12/2026 : 'oui' | 'non' | `null` = pas répondu
       coach: coachDe(p)
     };
   }
@@ -420,6 +430,7 @@
     else if (id === RECENTE) entrees = null;   // rien en base : les séries partent au programme construit (`seriesRecentes`)
     else if (id === CONSTRUIT) entrees = { seances_par_semaine: seancesAEcrire(r) };
     else if (id === VOLUME) entrees = Profil().volumeDe({ volume_programme: r.volume }) ? { volume_programme: r.volume } : null;
+    else if (id === SUPERSETS) entrees = r.supersets === 'oui' || r.supersets === 'non' ? { supersets: { choix: r.supersets, refus: Profil().refusDesSupersets(profil) } } : null;   // 23/12/2026 : les paires déjà séparées restent
     else if (id === ISOLATIONS) entrees = Array.isArray(r.isolations) ? { isolations_en_plus: r.isolations } : null;   // 23/12/2026 : la liste elle-même ([] = aucun)
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
@@ -1022,6 +1033,20 @@
     };
   }
 
+  // 23/12/2026 — « Enchaîner des exercices ? » (maquette validée par Aurélien le 23/12) : Non par défaut, expliqué par un exemple dessiné. « Oui » : le coach
+  // propose seulement des PAIRES, sur les vraies séances, que la personne sépare d'un geste ; trois exercices s'enchaînent en triset, quatre et plus en série
+  // géante (la personne les compose elle-même). Rien ne se calcule ici : la reco vient de `THReco`, les paires du générateur.
+  function ecranSupersets(etat) {
+    return {
+      id: SUPERSETS, etape: 'Ton programme · facultatif',
+      titre: 'Tu veux enchaîner certains exercices sans te reposer entre les deux ?',
+      voix: 'Un superset, ce sont deux exercices qui s’enchaînent sans repos entre les deux, puis tu te reposes. À trois, c’est un triset ; à quatre ou plus, une série géante. ' +
+        'Par exemple : curl biceps, puis triceps à la poulie, puis repos. Avec « Oui », je te propose seulement des paires, sur tes vraies séances, et tu peux les séparer d’un geste. Je n’en force aucune.',
+      blocs: [{ type: 'options', cle: 'supersets', valeur: etat.rep.supersets, reco: recoDe('supersets', etat.rep, etat.rep.supersets),
+                options: [{ cle: 'non', libelle: 'Non', sous: 'Je ne te propose aucune paire.' }, { cle: 'oui', libelle: 'Oui', sous: 'Je te propose des paires, tu les gardes ou tu les sépares.' }] }]
+    };
+  }
+
   // 23/12/2026 — « Des exercices en plus ? » (maquette validée par Aurélien le 20/12) : facultatif, éteint par défaut. Chaque exercice que la règle
   // propose à CE profil est une puce ; la ligne de dessous dit pourquoi (utile ou facultatif) ; la reco du coach (`THReco`) marque ceux qu'elle juge
   // utiles. Rien ne se calcule ici : tout vient de `Reco().lignesDesIsolations`.
@@ -1105,6 +1130,9 @@
     var isolations = visibles.indexOf(ISOLATIONS) >= 0
       ? [{ libelle: 'Des exercices en plus', valeur: Array.isArray(rep.isolations) ? (rep.isolations.length ? Modele().enumerer(rep.isolations.map(function (k) { return (Modele().ISOLATIONS_EN_PLUS.filter(function (d) { return d.cle === k; })[0] || { libelle: k }).libelle.toLowerCase(); })) : 'Aucun') : 'Aucun (par défaut)', ecran: ISOLATIONS }]
       : [];
+    var supersets = visibles.indexOf(SUPERSETS) >= 0
+      ? [{ libelle: 'Enchaîner des exercices', valeur: rep.supersets === 'oui' ? 'Oui, des paires proposées' : rep.supersets === 'non' ? 'Non' : '—', ecran: SUPERSETS }]
+      : [];
     return {
       id: RECAP, etape: 'C’est noté',
       titre: 'Voici ce que j’ai compris.',
@@ -1126,7 +1154,7 @@
             ? Modele().kgTexte(Moteur().plusPetitDisquePresent(materielDe(rep))) : tiret, ecran: SALLE },
         { libelle: 'Barre de traction', valeur: rep.barreTraction === true ? 'Oui' : rep.barreTraction === false ? 'Non' : tiret, ecran: SALLE },
         { libelle: 'Zones raides', valeur: Array.isArray(rep.raides) ? (rep.raides.length ? rep.raides.map(function (z) { return Profil().libelleDe(Profil().ZONES_RAIDES, z) || z; }).join(', ') : 'Aucune') : tiret, ecran: RAIDES }
-      ]).concat(programme, volume, isolations, [
+      ]).concat(programme, volume, isolations, supersets, [
         { libelle: 'Coach', valeur: coach || tiret, ecran: COACH }
       ]) }].concat(premiereSeance(rep, etat))
     };
@@ -1169,6 +1197,7 @@
   FABRIQUES[CONSTRUIT] = ecranConstruit;
   FABRIQUES[VOLUME] = ecranVolume;
   FABRIQUES[ISOLATIONS] = ecranIsolations;
+  FABRIQUES[SUPERSETS] = ecranSupersets;
   FABRIQUES[COACH] = ecranCoach;
   FABRIQUES[RECAP] = ecranRecap;
 
@@ -1195,7 +1224,7 @@
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre, pas de « Plus tard », un
     // retour qui ramène au Profil, et un bouton qui dit où il mène (le même que sur la maquette de l'écran).
     // 13/12/2026 — la question du volume (Muscle, sans historique) suit les jours : « Continuer » sur les jours, « Voir mon programme » sur la dernière.
-    if (e.refaire && (id === CONSTRUIT || id === VOLUME || id === ISOLATIONS)) {
+    if (e.refaire && (id === CONSTRUIT || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
       vue.progression = null;
       vue.sansPlusTard = true;
       vue.retour = true;
@@ -1229,6 +1258,7 @@
     if (id === PROGRAMME) return !!r.programme;
     if (id === VOLUME) return !!r.volume;
     if (id === ISOLATIONS) return Array.isArray(r.isolations);
+    if (id === SUPERSETS) return r.supersets === 'oui' || r.supersets === 'non';
     if (id === CONSTRUIT) return joursValides(r.seances);
     return false;                                                   // le récapitulatif : toujours à faire
   }
@@ -1244,7 +1274,7 @@
   var api = {
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
-    TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS,
+    TOI: TOI, BUT: BUT, DEPART: DEPART, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,
     COACH: COACH, RECAP: RECAP,
     BARRES: BARRES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,

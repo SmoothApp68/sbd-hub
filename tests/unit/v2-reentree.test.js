@@ -43,8 +43,8 @@ function bac() {
   const vue = { hidden: true };
   const ctx = {
     console: { warn: () => {} },
-    racine: { location: { pathname: '/' } },
-    Cache: cache,
+    racine: { location: { pathname: '/' } }, doc: { activeElement: null },
+    Cache: Object.assign(cache, { ignorerLeDisque: () => {}, peutEnvoyer: () => true }),
     seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,
@@ -54,7 +54,7 @@ function bac() {
     CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
     // 71 — le récap de fin de séance est protégé comme les écrans d'édition.
     // 244 — la vue du groupe aussi (`ecranTenu`, la garde unique de fin d'entrée).
-    vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue },
+    vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue, invitation: vue },
     // 244 — le profil d'une personne, une fois lu.
     social: { ami: null },
     Seance: { verifierColonnes: () => {} },
@@ -86,10 +86,10 @@ function bac() {
     // 155 — la relecture des routines au retour : hors du sujet ici (son banc est routines-ecran).
     relireRoutinesAuRetour: () => Promise.resolve(false),
     // L'outil de rejeu (développement) : rien demandé ici.
-    lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
+    lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve()
   };
   vm.createContext(ctx);
-  ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache',
+  ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache',
    'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   const session = (id, jeton) => ({ user: { id }, access_token: jeton || 'j' });
@@ -149,6 +149,22 @@ describe('la ré-entrée du même utilisateur', () => {
     const rendus = b.journal.rendus;
     await b.entrer(b.session('u1'));
     expect(b.journal.rendus).toBe(rendus);
+  });
+
+  // 23/12/2026 (revue des écrans, L30) — le nom d'une guilde tapé dans les premières secondes s'effaçait à la fin de la synchronisation.
+  test('un champ où l’on écrit tient l’écran ; vide, ou une case cochée, non', async () => {
+    const rejoue = async (actif) => {
+      const b = bac();
+      await b.entrer(b.session('u1'));
+      b.ctx.doc.activeElement = actif;
+      const rendus = b.journal.rendus;
+      await b.entrer(b.session('u1'));
+      return b.journal.rendus > rendus;
+    };
+    expect(await rejoue({ tagName: 'INPUT', type: 'text', value: 'Les Forgerons' })).toBe(false);
+    expect(await rejoue({ tagName: 'TEXTAREA', value: 'Belle séance' })).toBe(false);
+    expect(await rejoue({ tagName: 'INPUT', type: 'text', value: '' })).toBe(true);
+    expect(await rejoue({ tagName: 'INPUT', type: 'checkbox', value: 'on' })).toBe(true);
   });
 
   test('⚠️ 71 — le récap de fin de séance ouvert n’est pas remplacé par la ré-entrée', async () => {

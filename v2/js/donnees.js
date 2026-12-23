@@ -979,6 +979,33 @@
     if (r.error) throw r.error;
   }
 
+  // ══ 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (migration v2_174) ══════════════════════════════════════════════
+  // Aucune table lue ni écrite directement, sauf la lecture de MES appareils (RLS propriétaire) : tout passe par les fonctions de la base,
+  // qui valident (hôte du service d'envoi, fuseau, type) et reprennent un appareil d'un autre compte (`push_abonnement_poser`).
+  //   · `lireReglagesNotifs` : { types: [{ type, libelle, actif }], calmes_de, calmes_a, montrer_debut } (libellés et défauts : `notifs_types`) ;
+  //   · `poserReglagesNotifs(patch)` : { types: { reaction: false }, calmes_de: '22:00', calmes_a: '08:00', montrer_debut: true } ;
+  //   · `appareilPushConnu(endpoint)` ; `poserAppareilPush({ endpoint, p256dh, auth, fuseau })` ; `quitterAppareilPush(endpoint)`.
+  async function lireReglagesNotifs() {
+    return rpc('notifs_reglages_lire');
+  }
+  async function poserReglagesNotifs(patch) {
+    var r = await client().rpc('notifs_reglages_poser', { p_patch: patch });
+    if (r.error) throw r.error;
+  }
+  async function appareilPushConnu(endpoint) {
+    var r = await client().from('push_abonnements').select('id').eq('endpoint', endpoint).limit(1);
+    if (r.error) throw r.error;
+    return (r.data || []).length > 0;
+  }
+  async function poserAppareilPush(a) {
+    var r = await client().rpc('push_abonnement_poser', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth, p_fuseau: a.fuseau });
+    if (r.error) throw r.error;
+  }
+  async function quitterAppareilPush(endpoint) {
+    var r = await client().rpc('push_abonnement_quitter', { p_endpoint: endpoint });
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1193,7 +1220,9 @@
     'reglages_exercices, ' +
     // 23/12/2026 — ce qu'un inconnu voit dans Découvrir (text NULL, v2_167). FACULTATIVE : absente, le profil se lit sans elle.
     'apercu_inconnus, ' +
-    'isolations_en_plus';
+    'isolations_en_plus, ' +
+    // 23/12/2026 — le choix des supersets et les paires séparées (jsonb NULL, v2_173). FACULTATIVE : absente, le profil se lit sans elle.
+    'supersets';
 
   // ⚠️ 104 — UNE COLONNE FACULTATIVE NE CASSE JAMAIS LE PROFIL (le défaut de #418). Nommer une colonne que la base
   // n'a pas encore (migration pas lancée) fait échouer la lecture ENTIÈRE (`42703`, « column … does not exist ») et
@@ -1201,7 +1230,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1274,8 +1303,9 @@
   // ce qui part — pas ce fichier. On ne réécrit pas une suppression en
   // plusieurs DELETE côté client : c'est exactement ainsi qu'on en oublie un.
   async function supprimerCompte(id) {
-    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Un échec (réseau compris) arrête tout, le compte
-    // reste entier et la personne recommence.
+    // Les fichiers du stockage ne partent pas avec les lignes : on les retire d'abord. Dans l'autre ordre,
+    // une coupure laisserait des photos que plus personne ne peut effacer. Un échec arrête tout : le compte et les séances
+    // restent, seules des photos ont pu partir, et la personne recommence.
     await retirerFichiersDuCompte(id);
     var r = await client().rpc('delete_user_complete_data', { target_user_id: id });
     if (r.error) throw r.error;
@@ -1686,7 +1716,9 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
-    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,

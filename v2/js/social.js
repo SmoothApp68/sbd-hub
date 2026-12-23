@@ -49,7 +49,7 @@
 
   // Le bouton principal d'un profil : s'abonner, suivre en retour — rien une fois abonné.
   function boutonDe(p, cercle) {
-    if (cercle === INCONNU) return p && p.me_suit ? 'Suivre en retour' : 'S’abonner';
+    if (cercle === INCONNU) return p && p.me_suit ? 'Suivre en retour' : 'Suivre';
     return null;
   }
 
@@ -100,9 +100,13 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jourIso(d) { return racine.THMoteur.jourCivil(d); }
 
-  // Les bornes d'un mois pour `social_calendrier` (au plus 62 jours : un mois en a 31).
+  // Les bornes d'un mois pour `social_calendrier` (au plus 62 jours). La base compte ses jours à Paris : un jour de plus de chaque côté,
+  // puis `seancesDuMois` garde ceux du mois à l'heure du téléphone (la Guadeloupe, le 31 au soir).
   function bornesDuMois(annee, mois) {
-    return { de: jourIso(new Date(annee, mois, 1)), a: jourIso(new Date(annee, mois + 1, 0)) };
+    return { de: jourIso(new Date(annee, mois, 0)), a: jourIso(new Date(annee, mois + 1, 1)) };
+  }
+  function seancesDuMois(annee, mois, seances) {
+    return (seances || []).filter(function (s) { var d = new Date(s.debut); return d.getFullYear() === annee && d.getMonth() === mois; });
   }
 
   // Le calendrier d'un profil : la grille du mois (`calendrier.js`), chaque jour avec ses séances et sa
@@ -137,7 +141,7 @@
 
   // Le détail d'une séance (`social_detail_seance`), regroupé par exercice dans l'ordre des séries.
   function detailParExercice(series) {
-    var ordre = [], par = {};
+    var ordre = [], par = Object.create(null);
     (series || []).slice().sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); }).forEach(function (s) {
       if (!s || !s.exercise_slug) return;
       if (!par[s.exercise_slug]) { par[s.exercise_slug] = []; ordre.push(s.exercise_slug); }
@@ -861,7 +865,7 @@
     var tuiles = [
       { cle: 'volume', valeur: o.tonnes(base.tonnage_kg), libelle: 'volume' },
       { cle: 'series', valeur: String(base.series), libelle: 'séries' },
-      { cle: 'exercices', valeur: String(exercices.length), libelle: 'exercices' }
+      { cle: 'exercices', valeur: String(exercices.length), libelle: exercices.length > 1 ? 'exercices' : 'exercice' }
     ];
     if (ensemble >= 60) tuiles.push({ cle: 'ensemble', valeur: o.duree(Math.round(ensemble / 60) * 60), libelle: 'ensemble' });
     var records = [];
@@ -1128,7 +1132,7 @@
   function libelleDuGeste(d) {
     var p = (d && d.pseudo) || '', a = (d && d.args) || {};
     switch (d && d.geste) {
-      case GESTES.SABONNER: return 'S’abonner à ' + p;
+      case GESTES.SABONNER: return 'Suivre ' + p;
       case GESTES.RETIRER_ABONNEMENT: return 'Retirer l’abonnement à ' + p;
       case GESTES.RETIRER_ABONNE: return (d.refuser ? 'Refuser ' : 'Retirer l’abonné ') + p;
       case GESTES.ACCEPTER: return 'Accepter ' + p;
@@ -1185,6 +1189,21 @@
     echec: 'Le signalement n’est pas parti. Réessaie quand le réseau revient.',
     rechercheLimitee: 'Doucement : réessaie dans une minute.'
   };
+  // Ce que « Bloquer » fait, dit avant de confirmer, partout où l'on bloque (v2_179 : les commentaires aussi).
+  var EFFET_DU_BLOCAGE = 'Vous ne vous verrez plus. Vos abonnements, réactions et commentaires chez l’un et chez l’autre sont effacés, même si tu débloques ensuite.';
+  // Un commentaire refusé par la base (`commenter`) dit pourquoi ; `null` = une panne, pas un refus.
+  var REFUS_DE_COMMENTAIRE = [
+    ['lien refusé', 'Pas de lien dans un commentaire.'],
+    ['trop de commentaires', 'Trop de commentaires pour l’instant. Réessaie plus tard.'],
+    ['texte invalide', 'Un commentaire fait de 1 à 280 caractères.'],
+    ['séance inaccessible', 'Tu ne peux plus commenter cette séance.'],
+    ['commentaire inconnu', 'Le commentaire auquel tu réponds n’existe plus.']
+  ];
+  function phraseDeRefusDeCommentaire(e) {
+    var m = String((e && e.message) || '');
+    var r = REFUS_DE_COMMENTAIRE.filter(function (x) { return m.indexOf(x[0]) >= 0; })[0];
+    return r ? r[1] : null;
+  }
   // La base répond par un message court (`signalement_plafond`, `recherche_limitee`) ; tout le reste est une panne.
   function phraseDeRefusDeSignalement(e) {
     var m = e && (e.message || e.details) ? String(e.message || e.details) : '';
@@ -1193,6 +1212,7 @@
   function rechercheLimitee(e) { return !!e && String(e.message || '').indexOf('recherche_limitee') >= 0; }
 
   var api = {
+    EFFET_DU_BLOCAGE: EFFET_DU_BLOCAGE, phraseDeRefusDeCommentaire: phraseDeRefusDeCommentaire,
     MOTIFS_SIGNALEMENT: MOTIFS_SIGNALEMENT, PHRASES_SIGNALEMENT: PHRASES_SIGNALEMENT,
     phraseDeRefusDeSignalement: phraseDeRefusDeSignalement, rechercheLimitee: rechercheLimitee,
     MOI: MOI, INCONNU: INCONNU, DEMANDE: DEMANDE, SUIVI: SUIVI, MUTUEL: MUTUEL,
@@ -1206,7 +1226,7 @@
     couleurDuBlason: couleurDuBlason,
     liensRanges: liensRanges,
     filRange: filRange,
-    bornesDuMois: bornesDuMois,
+    bornesDuMois: bornesDuMois, seancesDuMois: seancesDuMois,
     calendrierSocial: calendrierSocial,
     detailParExercice: detailParExercice,
     lienInvitation: lienInvitation,

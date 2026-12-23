@@ -58,8 +58,8 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
     let liberer = null;
     const ctx = {
       console: { warn: () => {} },
-      racine: { location: { pathname: '/' } },
-      Cache: { lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
+      racine: { location: { pathname: '/' } }, doc: { activeElement: null },
+      Cache: { ignorerLeDisque: () => {}, peutEnvoyer: () => true, lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
                devenirEcrivain: () => Promise.resolve(true) },
@@ -90,10 +90,10 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       // La synchronisation de la PREMIÈRE entrée attend : c'est « l'entrée en vol ».
       synchroniser: () => { journal.syncs.push(ctx.sessionActive && ctx.sessionActive.user.id);
         return journal.syncs.length === 1 ? new Promise((r) => { liberer = r; }) : Promise.resolve(); },
-      vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
+      vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve()
     };
     vm.createContext(ctx);
-    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
+    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, journal,
       // La synchronisation en vol se libère quand elle a commencé (l'entrée enchaîne plusieurs `await`).
@@ -208,7 +208,7 @@ describe('l’identifiant d’une écriture de profil est celui de la session du
       console: { warn: (...a) => { ctx.avertissements.push(a.join(' ')); } },
       avertissements: [],
       generation: 1, generationValide: (g) => g === ctx.generation,
-      userId: () => etat.memoire,
+      Cache: { peutEnvoyer: () => true }, userId: () => etat.memoire,
       Auth: { sessionCourante: () => (etat.client ? Promise.resolve(session(etat.client, undefined, opt.metadonnees)) : Promise.resolve(null)) },
       racine: { localStorage: stockageFactice() }, CLE_PSEUDO_PRIS,
       entrer: (s) => { etat.entrees.push(s.user.id); },
@@ -387,12 +387,13 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       avertissements: [],
       generation: 1, generationValide: (g) => g === ctx.generation,
       nouvelleGeneration: () => { ctx.generation++; journal.generations++; },
-      userId: () => etat.memoire,
+      Cache: { peutEnvoyer: () => true }, userId: () => etat.memoire,
       Auth: { sessionCourante: () => Promise.resolve(session(etat.client, undefined, opt.metadonnees)) },
       racine: { localStorage: stockageFactice(), THFaits: { creer: () => ({ oublierDates: () => {} }) } }, CLE_PSEUDO_PRIS,
       entrer: () => {},
       Sync,
       Cache: {
+        ignorerLeDisque: () => {}, peutEnvoyer: () => true,
         lireMeta: () => Promise.resolve(opt.meta === undefined ? null : opt.meta),
         viderTout: () => { journal.vide++; return Promise.resolve(); },
         // 117 (06 #6) — le changement de compte vide le cache (la file du compte qui part, gardée à part).
@@ -652,7 +653,7 @@ describe('60-3b — le pseudo des données du compte, repris à la création de 
       console: { warn: (...a) => { ctx.avertissements.push(a.join(' ')); } },
       avertissements: [],
       generation: 1, generationValide: (g) => g === ctx.generation,
-      userId: () => etat.memoire,
+      Cache: { peutEnvoyer: () => true }, userId: () => etat.memoire,
       Auth: { sessionCourante: () => Promise.resolve(session(etat.client, undefined, opt.metadonnees)) },
       racine: { localStorage: stockageFactice() }, CLE_PSEUDO_PRIS,
       entrer: () => {},
@@ -802,6 +803,7 @@ describe('121 — `oublierSocial` : « Quitter » et un autre compte qui entre r
     const onglet = { attrs: { 'data-demandes': '2' }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
     const ctx = {
       $: (id) => (id === 'onglet-jeu' ? onglet : null),
+      doc: { querySelectorAll: () => [] },
       // L'état de A : ses liens (deux demandes reçues, le badge), son fil, sa guilde, un geste confirmé, un refus, ce
       // qu'il a publié.
       social: { liens: { demandesRecues: [{ pseudo: 'x' }, { pseudo: 'y' }] }, liensBruts: [{ lien: 'demande_recue' }], liensN: 3,

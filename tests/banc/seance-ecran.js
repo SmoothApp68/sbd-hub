@@ -18623,8 +18623,7 @@ const SETS_IMPORTES = [
     // ── K. 23/12/2026 — « FORMAT DE LA SEMAINE » depuis le Profil : les séances du programme réécrites en place.
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: null }, 3);
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
-    for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
-    await attendre(1800);
+    await attendreQue(async () => !(await apercuR()).ouverte && !!profilBase().programme_construit_dossier);
     const dossierK = profilBase().programme_construit_dossier;
     const duProgramme = () => ROUTINES.filter((r) => r.dossier === dossierK).sort((a, b) => a.rang - b.rang);
     const avantK = duProgramme().map((r) => [r.id, r.nom]);
@@ -18641,26 +18640,26 @@ const SETS_IMPORTES = [
     ok('[R60] K — la feuille « Changer de format » : plusieurs formats, le conseillé en tête', fk.titre === 'Changer de format' && fk.options.length > 1 && /conseillé$/.test(fk.options[0]),
       JSON.stringify(fk));
     const clicK = (texte) => page.evaluate((t) => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === t)[0].click(), texte);
-    await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt')).filter((b) => /Push/.test(b.textContent))[0].click());
-    await attendre(600);
-    await clicK('Prendre ce format');
-    await attendre(1200);
+    const choisirPPL = async () => {
+      await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt')).filter((b) => /Push/.test(b.textContent))[0].click());
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .fmt-opt.choisi .ap-nom') &&
+        /Push/.test(document.querySelector('#feuille-contenu .fmt-opt.choisi .ap-nom').textContent)));
+      await clicK('Prendre ce format');
+      await attendreQue(async () => (await feuilleK()).titre === 'Avant / après');
+    };
+    await choisirPPL();
     fk = await feuilleK();
     ok('[R60] K — « Avant / après » : les séances d’aujourd’hui à gauche, les nouvelles à droite, rien d’écrit',
       fk.titre === 'Avant / après' && fk.cases.length >= 6 && JSON.stringify(duProgramme().map((r) => [r.id, r.nom])) === JSON.stringify(avantK), JSON.stringify([fk, avantK]));
     await clicK('Garder mon programme');
-    await attendre(600);
+    await attendreQue(async () => !(await feuilleK()).ouverte);
     ok('[R60] K — « Garder mon programme » : la feuille se ferme, rien ne change',
       !(await feuilleK()).ouverte && JSON.stringify(duProgramme().map((r) => [r.id, r.nom])) === JSON.stringify(avantK), JSON.stringify(duProgramme().map((r) => r.nom)));
     await toucherH('Format de la semaine');
-    await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt')).filter((b) => /Push/.test(b.textContent))[0].click());
-    await attendre(600);
-    await clicK('Prendre ce format');
-    await attendre(1200);
+    await choisirPPL();
     const prevuK = (await feuilleK()).cases.filter((x, i) => i % 2 === 1);
     await clicK('Remplacer mes séances');
-    for (let n = 0; n < 60 && (await feuilleK()).ouverte; n++) await attendre(250);
-    await attendre(1800);
+    await attendreQue(async () => !(await feuilleK()).ouverte && duProgramme().every((r) => r.nom.indexOf('Corps entier') < 0));
     const apresK = duProgramme();
     ok('[R60] K — « Remplacer mes séances » : le même dossier, les nouveaux noms dans l’ordre, les mêmes routines réécrites (mêmes identifiants), les autres dossiers intacts',
       apresK.length === 3 && JSON.stringify(apresK.map((r) => r.nom)) === JSON.stringify(prevuK) &&

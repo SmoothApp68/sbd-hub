@@ -13738,7 +13738,7 @@
     if (vue.surFermer) cible.appendChild(boutonSocial('Fermer', 's-b1 s-large g-fermer', vue.surFermer, 'groupe-fermer'));
     if (vue.recap && vue.recap.note) cible.appendChild(el('p', 's-gris s-cache', vue.recap.note));
   }
-  // Le détail d'une séance faite en groupe : « Faite en groupe avec jordan, lea », qui rouvre le récap figé.
+  // Le détail d'une séance faite en groupe : « Faite en groupe avec joseph, leo », qui rouvre le récap figé.
   function rendreGroupeDuDetail(cible, vue) {
     if (!cible) return;
     vider(cible);

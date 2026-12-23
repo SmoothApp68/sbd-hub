@@ -39,7 +39,7 @@ function filterAppErrors(errors) {
   );
 }
 
-function buildJordanDB() {
+function buildJosephDB() {
   const now = Date.now();
   return {
     user: {
@@ -190,7 +190,7 @@ test.describe('Audit v154', () => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
 
-    await seedDB(page, buildJordanDB());
+    await seedDB(page, buildJosephDB());
 
     // Navigate to first tab (dashboard/coach)
     await page.locator('#mainTabBar button').first().click();

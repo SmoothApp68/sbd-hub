@@ -8,7 +8,7 @@ const BASE = 'http://localhost:8080';
 // Bulgarian Split Squat → traduit. Romanian Deadlift → traduit.
 const ENGLISH_RX = /^(Romanian Deadlift|Face pull|Leg curl|Lat Pull|Bulgarian Split Squat|Paused Squat|Hip Thrust(?!\s*\(M)|Tirage poitrine poulie|Tirage visage|Curl marteau|Curl barre|Curl haltères|Rowing barre|Rowing haltères|Rowing poulie assis|Oiseau machine|Écarté machine|Presse à cuisses|Leg Curl allongé|Gainage planche|Mollets lourds|Tirage Visage|Ab Wheel|Glute Bridge|Hip Thrust Machine)$/;
 
-function leaDb() {
+function leoDb() {
   return {
     user: {
       name: 'Profil B', age: 28, bw: 60, height: 165, gender: 'female',
@@ -51,7 +51,7 @@ async function setDB(page, db) {
 }
 
 test('LANG-01 WP_PPL_TEMPLATES — aucun nom anglais ou minuscule incohérente', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var keys = Object.keys(WP_PPL_TEMPLATES);
     var bad = [];
@@ -83,7 +83,7 @@ test('LANG-01 WP_PPL_TEMPLATES — aucun nom anglais ou minuscule incohérente',
 });
 
 test('LANG-02 Profil B generateWeeklyPlan : tous les noms d\'exercices en français', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     generateWeeklyPlan();
     var plan = db.weeklyPlan || {};

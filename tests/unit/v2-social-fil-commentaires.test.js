@@ -16,7 +16,7 @@ require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 
 const carte = (extra) => Object.assign({
-  session_id: 's1', pseudo: 'lea', couleur: '#8fb98f', quand: 'hier', titre: 'Haut A', tonnes: '7,4 t', medailles: [], jaiReagi: false,
+  session_id: 's1', pseudo: 'leo', couleur: '#8fb98f', quand: 'hier', titre: 'Haut A', tonnes: '7,4 t', medailles: [], jaiReagi: false,
   surProfil() {}, surVoir() {}, surReagir() {}, surCommentaires() {}, legende: null, photos: [], reactionsNoms: [], nbCommentaires: 0, mienne: false
 }, extra || {});
 const fil = (c) => { const d = document.createElement('div'); Rendu().rendreFil(d, { etat: 'ok', cartes: [c] }); return d; };
@@ -35,8 +35,8 @@ describe('le fil v2_162', () => {
     expect(d.querySelector('.s-photos')).toBeNull();
   });
   test('« Force à toi » : des noms, jamais un nombre ; absent sur sa propre séance', () => {
-    const d = fil(carte({ reactionsNoms: ['clara', 'lea'] }));
-    expect(d.querySelector('.s-reagi-noms').textContent).toBe('clara, lea : force à toi');
+    const d = fil(carte({ reactionsNoms: ['clara', 'leo'] }));
+    expect(d.querySelector('.s-reagi-noms').textContent).toBe('clara, leo : force à toi');
     expect(d.querySelector('.s-reag').textContent).toBe('💪 Force à toi');
     expect(d.querySelector('.s-reagi-noms').textContent).not.toMatch(/\d/);
     expect(fil(carte({ mienne: true })).querySelector('.s-reag')).toBeNull();
@@ -49,19 +49,19 @@ describe('le fil v2_162', () => {
 });
 
 describe('les commentaires en page', () => {
-  const ligne = (id, extra) => Object.assign({ id, pseudo: 'lea', couleur: '#8fb98f', texte: 'Belle séance', quand: 'hier', supprime: false,
+  const ligne = (id, extra) => Object.assign({ id, pseudo: 'leo', couleur: '#8fb98f', texte: 'Belle séance', quand: 'hier', supprime: false,
     surRepondre() {}, surSupprimer: null }, extra || {});
   const rendre = (vue) => {
     const d = document.createElement('div');
-    Rendu().rendreCommentaires(d, Object.assign({ titre: 'lea · Haut A', etat: 'ok', commentaires: [], texteMax: 280, surFermer() {},
+    Rendu().rendreCommentaires(d, Object.assign({ titre: 'leo · Haut A', etat: 'ok', commentaires: [], texteMax: 280, surFermer() {},
       surEnvoyer() { return Promise.resolve(); }, surAnnulerReponse() {} }, vue));
     return d;
   };
   test('les réponses sont en retrait, « @pseudo » est dit, un supprimé est dit supprimé', () => {
-    const d = rendre({ commentaires: [ligne('c1', { reponses: [ligne('c2', { pseudo: 'jordan', repondA: 'lea', texte: 'Merci !' }), ligne('c3', { supprime: true })] })] });
+    const d = rendre({ commentaires: [ligne('c1', { reponses: [ligne('c2', { pseudo: 'joseph', repondA: 'leo', texte: 'Merci !' }), ligne('c3', { supprime: true })] })] });
     expect(d.querySelectorAll('.s-comm')).toHaveLength(3);
     expect(d.querySelectorAll('.s-comm-rep')).toHaveLength(2);
-    expect(d.querySelector('.s-comm-at').textContent).toBe('@lea ');
+    expect(d.querySelector('.s-comm-at').textContent).toBe('@leo ');
     expect(d.textContent).toContain('commentaire supprimé');
   });
   test('le texte est du texte brut : aucun HTML interprété', () => {
@@ -70,9 +70,9 @@ describe('les commentaires en page', () => {
     expect(d.querySelector('.s-comm-texte').textContent).toContain('<img');
   });
   test('le champ borne à 280 signes ; répondre le dit ; « Supprimer » seulement si permis', () => {
-    const d = rendre({ commentaires: [ligne('c1', { surSupprimer() {} }), ligne('c2')], reponseA: 'lea' });
+    const d = rendre({ commentaires: [ligne('c1', { surSupprimer() {} }), ligne('c2')], reponseA: 'leo' });
     expect(d.querySelector('textarea').maxLength).toBe(280);
-    expect(d.querySelector('.s-comm-reponseA').textContent).toContain('En réponse à lea');
+    expect(d.querySelector('.s-comm-reponseA').textContent).toContain('En réponse à leo');
     expect(Array.from(d.querySelectorAll('.s-comm-lien')).filter((b) => b.textContent === 'Supprimer')).toHaveLength(1);
   });
   test('envoyer passe le texte rogné, un champ vide n’envoie rien', () => {

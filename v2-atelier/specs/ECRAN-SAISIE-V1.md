@@ -4120,3 +4120,15 @@ Aucune décision du coach ne change, aucun invariant.
 
 - **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
 - **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.
+
+### Delta du 23/12/2026 — revue des écrans : les règles de style communes
+
+Aucune décision du coach ne change, aucun invariant, aucun écran redessiné. Garde : `tests/unit/v2-revue-styles.test.js`.
+
+- **Une action principale reste un bouton partout** : `.principal` posé dans une feuille de menu garde l'ambre, le centre et les capitales (`.feuille-menu button:where(:not(.principal))` ne vise que les lignes de menu). Il n'y a plus de variante `accent-menu`, `btn-primaire` ou `btn-secondaire`. Sa hauteur est un **minimum** (44 px) : une phrase longue passe à la ligne dedans.
+- **Tout bouton créé par le code porte une classe connue de `styles.css`** : sans elle, le téléphone montre son bouton blanc par défaut.
+- **La recherche d'exercice est ancrée en haut** : le champ ne bouge pas quand la liste change de longueur.
+- **« Fermer » reste collé en bas d'une longue feuille.** Une page (`.voile-page`, dont « Terminer la séance ») a déjà sa barre collée : « Fermer » y reste à sa place.
+- **La zone du geste d'accueil (§3 bis.9)** : les barres fixes du bas (repos, réorganiser, message, nouvelle version) suivent UNE règle ; chacune dit ce qui est sous elle (`--sous-moi`) et prend la part de la zone que rien d'autre ne couvre (`--bas-libre`). Sur appareil seulement : la valeur est nulle dans un navigateur de bureau.
+- **Le retrait se dit par la couleur** (`--texte-3`, 4,5:1 au moins), jamais par une transparence posée sur du texte à lire.
+- **« Zone de travail » d'un exercice dont la zone vient de la routine** : deux gestes, sans rond, sur une seule colonne.

@@ -2840,13 +2840,14 @@
     var listes = el('div', 'medailles-listes');
     ['or', 'argent', 'bronze'].forEach(function (n) {
       var liste = par[n];
-      var ouvert = n !== 'bronze';
+      var ouvert = n !== 'bronze' && liste.length > 0;   // rien à montrer : ni ouvert, ni touchable
       var b = el('button', 'medailles-niveau ' + n);
       b.type = 'button';
       b.appendChild(pastilleMedaille(n));
       b.appendChild(el('b', null, String(liste.length)));
       b.appendChild(el('span', null, NOMS[n]));
       b.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+      b.disabled = !liste.length;
       rangee.appendChild(b);
       var c = carteMois(null);
       c.classList.add('medailles-liste', n);
@@ -2856,10 +2857,10 @@
         l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
         c.appendChild(l);
       });
-      c.hidden = !ouvert || !liste.length;
+      c.hidden = !ouvert;
       b.addEventListener('click', function () {
         var ouvre = c.hidden;
-        c.hidden = !ouvre || !liste.length;
+        c.hidden = !ouvre;
         b.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
       });
       listes.appendChild(c);
@@ -2905,6 +2906,16 @@
     { x: -72, y: -66, ancre: 'end' }         // haut-gauche
   ];
 
+  // Coupe un nom à l'espace qui laisse les deux lignes les plus courtes ; un seul mot reste entier.
+  function enDeuxLignes(nom) {
+    var mots = String(nom).split(' '), mieux = [String(nom)], long = Infinity;
+    for (var i = 1; i < mots.length; i++) {
+      var a = mots.slice(0, i).join(' '), b = mots.slice(i).join(' ');
+      if (Math.max(a.length, b.length) < long) { long = Math.max(a.length, b.length); mieux = [a, b]; }
+    }
+    return mieux;
+  }
+
   function rendreRadar(cible, comparaison, periode, geometrie) {
     if (!cible) return;
     vider(cible);
@@ -2942,7 +2953,14 @@
     comparaison.zones.forEach(function (z, i) {
       var a = ANCRES[i] || ANCRES[0];
       var t = svg('text', 'radar-et', { x: a.x, y: a.y, 'text-anchor': a.ancre });
-      t.textContent = z.libelle;
+      // Un nom de plusieurs mots (« Fessiers et ischios ») tient sur deux lignes : sur une seule, il sortait du dessin.
+      var lignes = enDeuxLignes(z.libelle);
+      if (lignes.length < 2) t.textContent = z.libelle;
+      else lignes.forEach(function (mots, k) {
+        var ts = svg('tspan', null, { x: a.x, dy: k ? '1.15em' : '-0.55em' });
+        ts.textContent = mots;
+        t.appendChild(ts);
+      });
       g.appendChild(t);
     });
 
@@ -3992,7 +4010,8 @@
         var tour = el('div', 'tour tour-' + bt.genre);
         tour.setAttribute('data-genre', bt.genre);
         if (bt.genre === 'tour') tour.setAttribute('data-tour', String(bt.n));
-        var rail = el('div', 'rail', bt.genre === 'chauffe' ? 'CHAUFFE' : bt.genre === 'seul' ? 'SEUL' : 'TOUR ' + bt.n);
+        var rail = el('div', 'rail');
+        rail.appendChild(el('span', '', bt.genre === 'chauffe' ? 'CHAUFFE' : bt.genre === 'seul' ? 'SEUL' : 'TOUR ' + bt.n));
         rail.setAttribute('aria-hidden', 'true');
         tour.appendChild(rail);
         var lignes = el('div', 'tour-lignes');
@@ -6726,10 +6745,10 @@
     var choisieR = vue.pastilles ? vue.pastilles.choisie : 2;
     if (vue.pastilles) cible.appendChild(pastillesDeLaGrosse(vue.pastilles, function (c) { choisieR = c; if (vue.etat !== 'propose' && vue.surReserve) vue.surReserve(c); }));
     if (vue.etat === 'propose') {
-      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);
-      var non = el('button', 'btn-secondaire reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
+      var oui = el('button', 'principal reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);
+      var non = el('button', 'discret reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
     } else {
-      var retour = el('button', 'btn-secondaire reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
+      var retour = el('button', 'discret reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
     }
     return cible;
   }
@@ -6743,7 +6762,7 @@
     cible.appendChild(el('p', 'feuille-aide', f.phrase));
     var etat = {};
     var liste = el('ul', 'reculs-choix-liste');
-    var bEnr = el('button', 'btn-primaire reculs-enregistrer', f.enregistrer);
+    var bEnr = el('button', 'principal reculs-enregistrer', f.enregistrer);
     bEnr.type = 'button';
     var avert = el('p', 'feuille-aide reculs-aucune', f.aucune);
     var majEnr = function () {
@@ -6826,7 +6845,7 @@
     cible.appendChild(el('p', 'feuille-aide', 'Ta zone d\u2019ici vient de ta routine\u00a0: ' + vue.libelle + (vue.bornes ? ' (' + vue.bornes + ' reps)' : '') + '.'));
     [['routine', 'Changer la zone de cette routine', 'Elle change pour les prochaines fois, dans la routine.', vue.surRoutine],
      ['aujourdhui', 'Juste pour aujourd\u2019hui', 'Ta routine ne change pas.', vue.surAujourdhui]].forEach(function (c) {
-      var b = el('button', 'option-zone');
+      var b = el('button', 'option-zone sans-rond');
       b.type = 'button';
       b.dataset.choix = c[0];
       b.appendChild(el('span', 'oz-nom', c[1]));
@@ -7642,7 +7661,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'accent-menu', surClic: vue.surCreer });
+    entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;
@@ -7693,7 +7712,7 @@
     cible.appendChild(el('p', 'feuille-aide',
       'Tes repos et tes notes restent ceux de ta routine. Aucune charge n\u2019est écrite.'));
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, 'Mettre à jour la routine', { classe: 'accent-menu', surClic: vue.surMettreAJour });
+    entreeMenu(menu, 'Mettre à jour la routine', { classe: 'principal', surClic: vue.surMettreAJour });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;
@@ -7758,7 +7777,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    var bouton = el('button', 'accent-menu renommer-valider', 'Renommer');
+    var bouton = el('button', 'principal renommer-valider', 'Renommer');
     bouton.type = 'button';
     bouton.addEventListener('click', function () { if (!bouton.disabled) vue.surRenommer(saisi); });
     menu.appendChild(bouton);
@@ -7791,7 +7810,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, 'Dupliquer', { classe: 'accent-menu', surClic: vue.surDupliquer });
+    entreeMenu(menu, 'Dupliquer', { classe: 'principal', surClic: vue.surDupliquer });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;

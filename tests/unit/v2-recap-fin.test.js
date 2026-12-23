@@ -210,7 +210,7 @@ describe('71 — les faits du récap, sur une séance d’exemple', () => {
     expect(shrug[0].mesure).toBe('90\u00a0kg × 10');
     expect(shrug[0].phrase[1]).toMatch(/^Avant : 80 kg/);
     // La forme sans l'option ne change pas : la feuille d'avant et le registre le veulent.
-    expect(Object.keys(faits.recordsDuJour(corpus(), SEANCE)[0])).toEqual(['nom', 'mesure']);
+    expect(Object.keys(faits.recordsDuJour(corpus(), SEANCE)[0])).toEqual(['nom', 'mesure', 'types']);
   });
 
   // 29/11/2026 (« Les paris en coulisse ») — le récap n'a plus de bloc des paris : le compte vit à Profil › À propos de ton coach.

@@ -139,7 +139,7 @@
     var r = P().rapportAuPoids(c, pesees, jourDe(jour));
     return r ? M().nombreFixe(r.rapport, 2) + ' \u00d7 PDC' : null;
   }
-  //   entree = { debut, seanceId, slug, nom, serie, record: { kind, valeur, ancien, ancien_le },
+  //   entree = { debut, seanceId, slug, nom, serie, record: { kind, valeur, ancien, ancien_le, types },
   //              paris: [{ seance, exercice, predite, observee, charge }], courbe: [{ date, valeur }], pesees, corps }
   function ecranRecord(entree) {
     var e = entree || {};
@@ -162,7 +162,7 @@
         sur: 'Record · ' + date,
         chiffre: M().formatMesure(e.serie),
         nom: e.nom,
-        ecart: phraseEcart(r),
+        ecart: phraseEcart(r) || (r.types ? r.types + '.' : null),
         pari: phrasePari(e),
         courbe: courbeDesRecords(r.kind, e.courbe),
         rapport: rapportAuPoids(c, e.pesees, e.debut),

@@ -45,7 +45,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I114 | Non décrit dans le registre d'origine | voir MOTEUR | voir MOTEUR | voir MOTEUR |
 | I115-I122 | Le coach en temps réel après un raté : une phrase par série, jamais une charge baissée sans geste, « Garder le plan » respecté, rien en Entretenir/décharge/test/calage/« J'ai mal » | `Moteur.reactionAuRate`, `verifierRate` | §9.39 | 236 |
 | I123-I124 | La veille d'une activité notée dure : « <barre> plus léger aujourd'hui » ou « Garder le plan », une seule fois, jamais sur une habitude déclarée | `verifierPlan` | §9.40 | 225 (253, X2) |
-| I125-I128 | Les chauffes proposées par le coach : une seule décision, trois conditions, dernière ≤ 90 %, « peu de temps », silence après 2 « Non merci », « Annuler » exposé | `Moteur.propositionDeChauffes` | §9.41 | 237 |
+| I125-I128 | Les chauffes proposées par le coach : une seule décision, trois conditions, dernière ≤ 90 %, « peu de temps », silence après 2 « Non merci », « Annuler » exposé ; au poids du corps, aucune après une séance toute à 0 rep (23/12/2026) | `Moteur.propositionDeChauffes` | §9.41 | 237 |
 | I129 | La forme du jour et la veille : aucune carte après « plus léger aujourd'hui » | `verifierPlan` | §9.39 | 237 |
 | I130 | Le silence des chauffes annoncé avec sa phrase et « Annuler » | `Moteur.phraseDuSilenceDesChauffes` | §9.41 | 237-bis |
 | I131 | Une aide ne classe aucune chauffe probable | `palier.js`, `verifierI131` (pas `verifierPlan`) | §4.1 | 245 |
@@ -53,7 +53,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I133 | L'échelle des pompes et les tenues de street : aucune marche d'une autre mesure (la clause « ni diamant ni prise serrée sur un coude à ménager » est retirée le 18/12/2026 avec la zone ; décrit deux fois dans l'original) | `Modele.verifierI133` | §9.17 bis | 245-6 |
 | I134-I139 | La recette du coach : porte du cran, niveau 2 sous la zone, baisse lue contre la charge de travail, grosse série ratée | `verifierPlan` | §9.39, §9.28 | 251 |
 | I140 | La réponse de la veille vaut pour la journée (reprise par une nouvelle séance du jour, avec « Changer ») | `verifierPlan` | §9.40 | 253 (X3) |
-| I141 | Pas de chauffe proposée sur une isolation dont un muscle principal a déjà été travaillé plus tôt dans la séance (charge, poids du corps ou lest) ; jamais le premier exercice | `verifierChauffesProposees`, `v2-chauffes-isolation-253.test.js` | MOTEUR §9.41 règle 7 | 06/11/2026, 23/12/2026 |
+| I141 | Pas de chauffe proposée sur une isolation dont un muscle principal a déjà été travaillé plus tôt dans la séance (charge, poids du corps ou lest) ; jamais le premier exercice ; un exercice quitté pendant l'échauffement (il ne garde que des chauffes) ne compte pas comme travaillé | `verifierChauffesProposees`, `v2-chauffes-isolation-253.test.js` | MOTEUR §9.41 règle 7 | 06/11/2026, 23/12/2026 |
 | I142 | La veille d'une activité dure = variante « plus léger aujourd'hui » (charge × 0,95 au cran, séance neutre) ; clause « Au max » retirée | `verifierPlan` | §9.40 | 253 (X2) |
 | I143 | Pris par 255 (report de zone ; relu par I235) | `verifierPlan` | §9.26 bis | 255 |
 | I144 | Absent de CLAUDE.md ; voir MOTEUR. Amendé le 02/12/2026 (I292, T2) : une charge nulle n'annonce rien ; une réserve demandée s'annonce (« …, 2 en réserve. ») | voir MOTEUR | voir MOTEUR | voir MOTEUR |

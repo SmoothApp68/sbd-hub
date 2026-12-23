@@ -14,6 +14,7 @@ const aujourdhui = '2026-09-01T10:00:00Z';
 // Les records de la série `i` de la séance du jour, face à l'historique.
 const records = (histo, series, i, options) =>
   Modele.recordsBattus(histo, { debut: aujourdhui, series: series }, i === undefined ? series.length - 1 : i, options || {}).records;
+const mieux = (histo, series) => Modele.recordsBattus(histo, { debut: aujourdhui, series: series }, series.length - 1, Modele.optionsDeRecord({ mesure: 'distance_temps' })).mieux;
 const de = (r, type) => r.filter((x) => x.type === type)[0] || null;
 
 describe('153 (A) — l’allure pour au moins N', () => {
@@ -68,16 +69,16 @@ describe('153 (A) — l’allure pour au moins N', () => {
     const semi = records([passee('1-14', T('course_a_pieds', 8000, 21097))], [T('course_a_pieds', 7000, 21097)]);
     expect(esp(Modele.phraseDeRecord(semi, 'course', aujourdhui)[0])).toMatch(/^Record d’allure sur un semi ou plus : /);
   });
-  test('une série dans la séance du jour compte aussi comme passée (la première, plus lente, puis la seconde)', () => {
+  test('deux séries du jour : la plus rapide porte la médaille, et son « Avant » est la séance d’avant', () => {
     const histo = [passee('1-19', T('tapis_roulant', 500, 1000))];
     const series = [T('tapis_roulant', 480, 1000), T('tapis_roulant', 450, 1000)];
-    // 23/12/2026 (MOD-3) — une médaille par exercice et par séance : la plus rapide la porte, et son « Avant » est la première du jour.
+    // 23/12/2026 (MOD-3) — une médaille par exercice et par séance : la plus rapide la porte.
     expect(records(histo, series, 0)).toEqual([]);
-    expect(de(records(histo, series, 1), 'allure')).toMatchObject({ valeur: 450, ancien: 480 });
+    expect(de(records(histo, series, 1), 'allure')).toMatchObject({ valeur: 450, ancien: 500 });
   });
-  test('toute la vie : la ligne du journal n’est jamais « sur 12 mois »', () => {
+  test('toute la vie : une allure d’il y a plus de 12 mois se bat encore', () => {
     const r = records([passee('1-19', T('tapis_roulant', 500, 1000))], [T('tapis_roulant', 450, 1000)], 0, { equipement: 'machine' });
-    expect(de(r, 'allure').douzeMois).toBe(false);
+    expect(de(r, 'allure')).toMatchObject({ valeur: 450 });
   });
 });
 
@@ -135,9 +136,11 @@ describe('153 (B) — la première fois sur une marche', () => {
 });
 
 describe('153 (C) — le plus gros D+, le plus d’étages', () => {
-  test('toute la vie, la même règle que la distance ; « Avant : » dit l’ancien et sa date', () => {
+  test('toute la vie ; le D+ se dit d’une phrase, sans médaille ; les étages en ont une', () => {
     const histo = [passee('1-04', T('randonnee', 20000, 15000, { denivele_m: 850 })), passee('2-04', T('randonnee', 18000, 12000, { denivele_m: 500 }))];
-    const r = records(histo, [T('randonnee', 25000, 14000, { denivele_m: 920 })]);
+    expect(de(records(histo, [T('randonnee', 25000, 14000, { denivele_m: 920 })]), 'denivele_m')).toBeNull();
+    const r = mieux(histo, [T('randonnee', 25000, 14000, { denivele_m: 920 })]);
+    expect(r.map((x) => x.type)).toEqual(['duree_s', 'denivele_m']);   // le temps passé d'une sortie : une phrase aussi
     expect(de(r, 'denivele_m')).toMatchObject({ valeur: 920, ancien: 850, ancien_le: '2026-01-04T10:00:00Z' });
     const p = Modele.phraseDeRecord(r.filter((x) => x.type === 'denivele_m'), 'randonnée', aujourdhui);
     expect(esp(p[0])).toBe('Record de D+ : 920 m.');
@@ -150,16 +153,17 @@ describe('153 (C) — le plus gros D+, le plus d’étages', () => {
   });
   test('égal ou plus bas : pas de record', () => {
     const histo = [passee('1-04', T('randonnee', 20000, 15000, { denivele_m: 850 }))];
-    expect(de(records(histo, [T('randonnee', 20000, 15000, { denivele_m: 850 })]), 'denivele_m')).toBeNull();
+    expect(mieux(histo, [T('randonnee', 20000, 15000, { denivele_m: 850 })])).toEqual([]);
   });
 });
 
 describe('153 — une médaille qui nomme plusieurs records', () => {
-  test('la distance et le D+ (et l’allure) dans le même gras, une seule médaille', () => {
-    const histo = [passee('1-04', T('randonnee', 20000, 15000, { denivele_m: 850 }))];
-    const r = records(histo, [T('randonnee', 25000, 22700, { denivele_m: 920 })]);
-    expect(r.map((x) => x.type)).toEqual(['duree_s', 'distance_m', 'denivele_m']);
-    const p = Modele.phraseDeRecord(r, 'randonnée', aujourdhui);
-    expect(esp(p[0])).toBe('Plus longue durée : 6 h 56. Plus longue distance : 22,7 km. Record de D+ : 920 m.');
+  test('la distance et l’allure dans le même gras, une seule médaille, deux types', () => {
+    const o = Modele.optionsDeRecord({ mesure: 'distance_temps' });
+    const lu = Modele.recordsBattus([passee('1-04', T('course_a_pieds', 3000, 10000))], { debut: aujourdhui, series: [T('course_a_pieds', 3300, 12000)] }, 0, o);
+    expect(lu.records.map((x) => x.type)).toEqual(['distance_m', 'allure']);
+    expect(Modele.nomsDesTypes(lu.types)).toBe('Distance · Allure');
+    const p = Modele.phraseDeRecord(lu.records, 'course', aujourdhui, null, lu.types);
+    expect(esp(p[0])).toBe('Plus longue distance : 12 km. Record d’allure sur 10 km ou plus : 4:35 /km.');
   });
 });

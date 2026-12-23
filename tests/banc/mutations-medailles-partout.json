@@ -1,22 +1,22 @@
 [
  {
-  "nom": "medailles-branche-ancienne-retablie",
+  "nom": "medailles-un-fait-sans-type-gagne",
   "fichier": "v2/js/modele.js",
-  "ancien": "    var out = [];\n\n    // ── Les charges : pas de médaille",
-  "nouveau": "    var out = [];\n    if (t0 < Date.parse('2026-12-11') && avant.length) out.push({ type: 'volume_seance', valeur: 1, ancien: 0, ancien_le: null, unite: 'kg' });\n\n    // ── Les charges : pas de médaille",
+  "ancien": "if (types.length) out = faits; else mieux = faits;",
+  "nouveau": "out = faits;",
   "banc": "aucun",
   "unitaires": [
-   "tests/unit/v2-medailles-or-argent-bronze.test.js"
+   "tests/unit/v2-une-seule-medaille.test.js"
   ]
  },
  {
   "nom": "medailles-une-par-exercice-et-seance-desactivee",
   "fichier": "v2/js/modele.js",
-  "ancien": "    if (perdu) return { records: [] };",
-  "nouveau": "    if (perdu && false) return { records: [] };",
+  "ancien": "return perdu ? aucunRecord() :",
+  "nouveau": "return perdu && false ? aucunRecord() :",
   "banc": "aucun",
   "unitaires": [
-   "tests/unit/v2-medailles-or-argent-bronze.test.js"
+   "tests/unit/v2-une-seule-medaille.test.js"
   ]
  },
  {
@@ -26,7 +26,7 @@
   "nouveau": "xp += false ? XP_RECORD :",
   "banc": "aucun",
   "unitaires": [
-   "tests/unit/v2-medailles-or-argent-bronze.test.js"
+   "tests/unit/v2-une-seule-medaille.test.js"
   ]
  },
  {

@@ -127,7 +127,7 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
       racine: { scrollY: 0, scrollBy: (x, y) => { defile.push(y); haut -= y; ctx.racine.scrollY += y; } },
     };
     vm.createContext(ctx);
-    vm.runInContext("var TENUE_DE_LIGNE_MS = 1500; var ligneTenue = null; var GESTES_QUI_LACHENT = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'];\n" +
+    vm.runInContext("var TENUE_DE_LIGNE_MS = 1500, ECART_TOLERE_PX = 3; var ligneTenue = null; var GESTES_QUI_LACHENT = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'];\n" +
       ['lacherLaLigne', 'positionDeLaPage', 'tenirLaLigne', 'recalerLaLigne'].map(extraire).join('\n'), ctx);
     return { ctx, defile, ecouteurs, redessin: () => ctx.recalerLaLigne(), bouger: (d) => { haut += d; },
       defilerAilleurs: (d) => { ctx.racine.scrollY += d; haut -= d; } };

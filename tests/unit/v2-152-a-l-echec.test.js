@@ -77,7 +77,7 @@ describe('152 — le palier et le cran', () => {
 
 describe('152 — le direct et la feuille', () => {
   const T0 = Date.parse('2026-10-23T10:00:00Z');
-  const ligne = (type, reps) => ({ pseudo: 'jordan', exercise_slug: 'squat', charge_kg: 170, reps: reps, type_serie: type,
+  const ligne = (type, reps) => ({ pseudo: 'joseph', exercise_slug: 'squat', charge_kg: 170, reps: reps, type_serie: type,
     validee_a: new Date(T0 - 1000).toISOString() });
   test('le direct dit « à l’échec » à 1 rep et plus, « manquée » à 0', () => {
     const l = Social.lignesDuDirect([ligne('echec', 2), ligne('echec', 0), ligne('travail', 5)], new Date(T0).toISOString(), (x) => x, () => '');

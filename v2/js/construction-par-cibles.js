@@ -146,6 +146,35 @@
     return m[l.exercise_slug];
   }
 
+  // La séance `rang` de la semaine qu'on coupe, pour `Moteur.raccourcirRoutine` : `degat` juge une coupe sur la semaine vivante, `noter` l'y écrit. Une fonction pour les
+  // deux coupes : le programme qu'on construit et la séance du jour (« J'ai peu de temps », le temps restant).
+  function gardienDeLaSemaine(rts, rang, cat, exemptes) {
+    var degat = degatDeLaCoupe(rts, cat, exemptes), ligne = function (i) { return rts[rang].exercices[i]; };
+    return { degat: function (i, n) { return ligne(i) ? degat(ligne(i), n) : 0; }, noter: function (i, n) { if (ligne(i)) ligne(i).series = n; } };
+  }
+  // Une séance de l'app (`Moteur.structureDeRoutine`) en lignes de la semaine : le même rang ; les reculs et les séries `faites` (`[{ slug, n }]`) en lignes à part, qu'une
+  // coupe ne retire pas.
+  function lignesDeLaStructure(structure, faites) {
+    var enPlus = structure.map(function (e) { return { slug: e.slug, n: Number(e.rec) || 0 }; }).concat(liste(faites)).filter(function (x) { return x.n > 0; });
+    return { exercices: structure.map(function (e) { return { exercise_slug: e.slug, series: Number(e.tr) || 0 }; })
+      .concat(enPlus.map(function (x) { return { exercise_slug: x.slug, series: x.n }; })) };
+  }
+  // Les groupes qu'une coupe fait passer sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`), chaque routine comptée une fois ; ceux qui y étaient déjà n'y
+  // sont pas. `structures` : toutes les routines du programme ; `apres` : la structure de la séance `rang` après la coupe.
+  function groupesSousLePlancher(structures, rang, apres, cat) {
+    var plancher = racine.THModele.PLANCHER_DE_SERIES - 1e-9;
+    var volume = function (l) { return volumeDeLaSemaine(l.map(function (x) { return lignesDeLaStructure(x); }), cat); };
+    var avant = volume(structures), ensuite = volume(structures.map(function (x, i) { return i === rang ? apres : x; }));
+    return Object.keys(PLAGES).filter(function (g) { return totalDuGroupe(avant, PLAGES[g]) >= plancher && totalDuGroupe(ensuite, PLAGES[g]) < plancher; });
+  }
+  // « Avec cette coupe, ta semaine compte moins de 4 séries pour les mollets et les biceps. » ; `null` : aucun muscle n'y passe. Un fait, dit avant le choix.
+  function phraseDeLaCoupe(groupes) {
+    if (!liste(groupes).length) return null;
+    return 'Avec cette coupe, ta semaine compte moins de ' + racine.THModele.PLANCHER_DE_SERIES + ' séries pour ' + racine.THModele.enumerer(groupes.map(function (g) {
+      return (SINGULIERS.indexOf(g) >= 0 ? 'le ' : 'les ') + nomDuGroupe(g);
+    })) + '.';
+  }
+
   // Les motifs (de `MOTIFS`) qui portent un groupe, du plus utile au moins utile : une place AJOUTÉE se choisit par le même
   // `Generateur.choisir` que les places du gabarit (matériel, historique, exercice écarté).
   var MOTIFS_DU_GROUPE = {
@@ -628,6 +657,7 @@
     ecartsDe: ecartsDe,
     PRIORITE_PAR_SEMAINE: PRIORITE_PAR_SEMAINE,
     nomDuGroupe: nomDuGroupe,
+    gardienDeLaSemaine: gardienDeLaSemaine, lignesDeLaStructure: lignesDeLaStructure, groupesSousLePlancher: groupesSousLePlancher, phraseDeLaCoupe: phraseDeLaCoupe,
     TOLERANCE: TOLERANCE,
     DUREE_DEFAUT_MIN: DUREE_DEFAUT_MIN,
     SERIES_MIN: SERIES_MIN,

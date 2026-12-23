@@ -19,7 +19,9 @@ Application Android seulement (enveloppe 4). Décisions d'Aurélien du 23/12/202
 - La page envoie la série quand elle se cache (`reposNatif.suivreSerie`) et la retire à son retour. `Repos.java` décide laquelle des trois se montre.
   Elle ne sonne pas, et part seule après 3 h sans nouvelle.
 - Pas de bouton « Série faite » : écran verrouillé, Android peut endormir la page, et la personne croirait sa série notée.
-- **Android 16** : le décompte reste en haut de l'écran, à côté de l'heure (permission `POST_PROMOTED_NOTIFICATIONS`). Avant, rien ne change.
+- **Android 16** : le décompte reste en haut de l'écran, à côté de l'heure (permission `POST_PROMOTED_NOTIFICATIONS`).
+  Ailleurs, l'écran verrouillé montre la carte REPLIÉE, et Android y cache tous les boutons : `repos_replie.xml` y dessine le décompte, la
+  suite et « Passer » ; −15 s et +15 s viennent en dépliant. Le choix se lit sur le téléphone (`canPostPromotedNotifications`).
 
 ## Partager un export vers Trainbase
 

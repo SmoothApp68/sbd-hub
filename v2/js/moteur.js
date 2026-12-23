@@ -5121,9 +5121,9 @@
 
   // ⚠️ DES VALEURS PAR DÉFAUT (delta 51-1 bis, T3), PAS DES VÉRITÉS SUR UNE
   // PERSONNE. Vérifiées sur les séances chronométrées d'Aurélien, pas réglées
-  // sur lui : la référence reste la fourchette personnelle. Quand l'historique
-  // chronométré d'une personne le permettra, elles se liront sur ses propres
-  // séances (noté, pas fait). Les cas les figent pour vérifier l'ALGORITHME.
+  // sur lui : la référence reste la fourchette personnelle. Depuis le 23/12/2026,
+  // `serie` se lit sur les dernières séances de la personne quand elles le
+  // permettent (`tempsParSerie`). Les cas les figent pour vérifier l'ALGORITHME.
   // UNE SEULE DÉFINITION : aucune fonction ne les recopie (un test lit le corps
   // de chacune et n'y tolère aucun nombre que 0 et 1).
   var DUREE_PAR_DEFAUT = Object.freeze({
@@ -5135,6 +5135,24 @@
     reposSansReglage: 90    // un exercice seul sans repos programmé (le repos le plus courant)
   });
   var SECONDES_PAR_MINUTE = 60;
+  // 23/12/2026 — LE TEMPS PAR SÉRIE DE LA PERSONNE, mesuré sur ses dernières séances : ce qui sépare deux séries de travail du même exercice, au-delà du
+  // repos prévu. Sur 79 vraies séances, l'app annonçait 73 minutes pour 87 faites : tout l'écart vient de ces 60 s par série. Conventions [K] : les 8 dernières
+  // séances de 8 semaines au plus ; il en faut 5, et 20 écarts ; un écart se plafonne à 5 minutes (une pause n'est pas une série) ; le résultat reste entre 45 et
+  // 150 s. Aucun jugement sur la personne : une machine attendue compte aussi, et l'app n'en sait rien.
+  var MESURE_PAR_SERIE = Object.freeze({ seances: 8, seancesMin: 5, ecartsMin: 20, jours: 56, ecartMax: 300, bas: 45, haut: 150 });
+  // `parSeance` : la plus récente d'abord, pour chaque séance ses `[{ ecart, repos }]` (secondes : entre deux séries validées, et le repos prévu). Rend des
+  // secondes entières, ou `null` : pas assez de mesures, l'estimation garde ses valeurs par défaut.
+  function tempsParSerie(parSeance) {
+    var D = MESURE_PAR_SERIE;
+    var lues = (parSeance || []).map(function (l) {
+      return (l || []).filter(function (x) { return x && x.ecart > 0 && x.ecart <= reposReelMax() && x.repos !== null && x.repos >= 0; })
+        .map(function (x) { return Math.min(D.ecartMax, Math.max(0, x.ecart - x.repos)); });
+    }).filter(function (l) { return l.length > 0; }).slice(0, D.seances);
+    var tous = [].concat.apply([], lues);
+    if (lues.length < D.seancesMin || tous.length < D.ecartsMin) return null;
+    var moyenne = tous.reduce(function (t, x) { return t + x; }, 0) / tous.length;
+    return Math.round(Math.min(D.haut, Math.max(D.bas, moyenne)));
+  }
   // Les règles du raccourci (§9.18, étapes 4 et 5) — des règles, pas des défauts.
   var PRIORITE_ISOLATION = 1, PRIORITE_POLY = 2, PRIORITE_PREMIER = 3;
   // Au moins 3 muscles, dans les TROIS listes — principaux, secondaires et stabilisateurs (65, v2_069). v2_069 a
@@ -5201,24 +5219,25 @@
 
   // L'estimation d'UN exercice. Retiré (rien à faire) : rien, pas même son
   // changement d'exercice (delta 51-1 ter).
-  function dureeExercice(e) {
-    var D = DUREE_PAR_DEFAUT;
+  // `parSerie` (facultatif, 23/12/2026) : le temps par série mesuré (`tempsParSerie`), pour les séries de travail et de recul ; `null` : la valeur par défaut.
+  function dureeExercice(e, parSerie) {
+    var D = DUREE_PAR_DEFAUT, serie = parSerie > 0 ? parSerie : D.serie;
     var ch = compteDe(e.ch), tr = compteDe(e.tr), deg = compteDe(e.deg), rec = compteDe(e.rec);
     if (ch + tr + deg + rec === 0) return 0;
     var repos = e.repos === null || e.repos === undefined ? null : Number(e.repos);
     var t = D.changement;
     if (enDuree(e)) return t + (Number(e.duree) || 0) * tr + (repos || 0) * Math.max(0, tr - 1);
     if (ch > 0) t += ch * D.serie + (ch - 1) * REPOS_ENTRE_CHAUFFES + REPOS_APRES_CHAUFFES;
-    t += tr * (D.serie + (repos === null ? D.reposSuperset : repos));
+    t += tr * (serie + (repos === null ? D.reposSuperset : repos));
     // 193-1 — une série de recul se fait et se repose comme une série de travail (le repos de l'exercice).
-    t += rec * (D.serie + (repos === null ? D.reposSuperset : repos));
+    t += rec * (serie + (repos === null ? D.reposSuperset : repos));
     t += deg * D.degressive;
     return t;
   }
 
   // LA DURÉE ESTIMÉE (une seule fonction), en secondes.
-  function dureeEstimee(structure) {
-    return (structure || []).reduce(function (t, e) { return t + (e ? dureeExercice(e) : 0); }, 0);
+  function dureeEstimee(structure, parSerie) {
+    return (structure || []).reduce(function (t, e) { return t + (e ? dureeExercice(e, parSerie) : 0); }, 0);
   }
 
   function copieStructure(structure) {
@@ -5250,15 +5269,16 @@
   // raccourcit aucun repos (étapes 4 et 5) ; on ne retire que des séries, puis une isolation redondante. Même fonction, aucune seconde règle.
   // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
   // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
+  // `options.parSerie` (23/12/2026) : la MÊME durée que celle que l'écran vient de dire (`tempsParSerie`) ; sans elle, « tenir en 60 min » durait 72 vraies minutes.
   function raccourcirRoutine(structure, cibleMin, exemptes, options) {
-    var sansRepos = !!(options && options.sansRepos);
+    var sansRepos = !!(options && options.sansRepos), parSerie = (options && options.parSerie) || null;
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
     var libres = Array.isArray(exemptes) ? exemptes : [];
     var intouchable = function (e) { return libres.indexOf(e.slug) >= 0; };
-    var tient = function () { return dureeEstimee(r) <= max; };
-    var fin = function () { return { exercices: r, journal: journal, duree_s: dureeEstimee(r), tient: tient() }; };
+    var tient = function () { return dureeEstimee(r, parSerie) <= max; };
+    var fin = function () { return { exercices: r, journal: journal, duree_s: dureeEstimee(r, parSerie), tient: tient() }; };
     var premier = -1;
     r.forEach(function (e, i) { if (premier < 0 && aDesMuscles(e)) premier = i; });
     var priorite = function (e, i) {
@@ -5349,7 +5369,7 @@
 
     // 6. une série de travail en moins, à chaque tour : la plus basse priorité, puis le plus de séries, puis le plus loin.
     // Plancher : 2 séries. Un exercice sans muscle n'est jamais coupé, ni un grand mouvement.
-    // `options.degat(i, n)` (facultatif, le programme construit, `THCibles.degatDeLaCoupe`) : ce que la coupe abîme dans la semaine, de 0 (rien) à 2 (l'équilibre ou une
+    // `options.degat(i, n)` (facultatif, une séance du programme, `THCibles.gardienDeLaSemaine`) : ce que la coupe abîme dans la semaine, de 0 (rien) à 2 (l'équilibre ou une
     // priorité). Les étapes 6 et 7 se jouent d'abord avec les coupes sans dégât, puis avec les suivantes : le détail part avant l'équilibre de la semaine.
     var degat = options && options.degat, noter = options && options.noter;
     (typeof degat === 'function' ? DEGATS_DE_COUPE : DEGATS_DE_COUPE.slice(-1)).forEach(function (niveau) {
@@ -5533,7 +5553,8 @@
   function minutesDe(s) { return Math.round((Number(s) || 0) / SECONDES_PAR_MINUTE); }
   // Une durée estimée se dit comme une durée vécue : `Modele.dureeEnMinutes` (« 75 min », puis « 1 h 45 » au-delà de 90 min).
   function minutesFr(s, cle) { return Modele().dureeEnMinutes(minutesDe(s), regle(cle || 'estimation')); }
-  function texteDureeEstimee(s) { return 'Environ ' + minutesFr(s) + ' (estimation)'; }
+  // 23/12/2026 — `mesuree` : la durée lit le temps par série des dernières séances ; le texte le dit, à la place de « (estimation) ».
+  function texteDureeEstimee(s, mesuree) { return 'Environ ' + minutesFr(s) + (mesuree ? ', d’après tes dernières séances' : ' (estimation)'); }
   function texteDureeAllegee(s) { return 'Décharge : environ ' + minutesFr(s) + ' (estimation)'; }
   // 60-4 — la durée d'une routine du PROGRAMME CONSTRUIT, sur sa carte : « ≈ 69 min » (insécables). La même
   // minute que les phrases ci-dessus (`minutesDe`) : l'aperçu ne l'arrondit pas à part.
@@ -5543,7 +5564,8 @@
   // structure complète ; `resultat` : `raccourcirRoutine` ; `nommer(slug)`.
   // Une cible inatteignable ne se promet pas (51-1 bis, T4) : « Au plus court :
   // 35 min (estimation) », bouton « Raccourcir à 35 min ».
-  function carteRaccourcir(avant, resultat, cibleMin, nommer, avecMobilite) {
+  // `semaine` (23/12/2026) : la phrase de `THCibles.phraseDeLaCoupe` (un muscle passe sous le repère bas de la semaine), ou `null`, dite AVANT le choix.
+  function carteRaccourcir(avant, resultat, cibleMin, nommer, avecMobilite, semaine) {
     var nom = function (slug) { return nommer ? nommer(slug) : slug; };
     var apres = (resultat && resultat.exercices) || [];
     var lignes = [];
@@ -5590,6 +5612,7 @@
       lignes: lignes,
       phrase: 'Tous tes muscles du jour gardent leurs premières séries : ce sont celles qui comptent le plus. ' +
               'Les charges ne changent pas.',
+      semaine: semaine || null,
       oui: tient ? 'Raccourcir' : 'Raccourcir à ' + minutesFr(court),
       non: 'Garder la séance'
     };
@@ -7751,7 +7774,7 @@
       // « 3 reps mardi » parlerait d'autre chose.
       var avant = av.test && av.test.charge === t.charge ? av.test : null;
       return enKg(t.charge, cite(FAIT, { quoi: 'du_jour' })) + DEUX_POINTS +
-        (avant ? nombreFr(avant.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' reps ' +
+        (avant ? nombreFr(avant.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' ' + Modele().uniteReps(avant.reps) + ' ' +
                  quand(avant.date, reference, false, cite(FAIT, { quoi: 'test' })) + ', ' : '') +
         nombreFr(t.reps, cite(FAIT, { quoi: 'du_jour', champ: 'reps' })) + ' aujourd\'hui' +
         // 179 (A-F-06) — sans zone (règle de bord), il n'y a pas de position à dire : la clause tombe, « null » ne s'écrit jamais.
@@ -7762,7 +7785,7 @@
     var nivAvant = nombre(cAvant.niveau);
     if (nivAvant !== null && fait !== null && fait > nivAvant) {
       var haut = z !== null && fait >= z.haut ? ', ' + niveauDansPhrase(fait, z) : '';
-      return enKg(cApres.palier, cite(FAIT, { quoi: 'du_jour' })) + DEUX_POINTS + nombreFr(nivAvant, regle('niveau.avant')) + ' reps ' +
+      return enKg(cApres.palier, cite(FAIT, { quoi: 'du_jour' })) + DEUX_POINTS + nombreFr(nivAvant, regle('niveau.avant')) + ' ' + Modele().uniteReps(nivAvant) + ' ' +
              quand(av.date, reference, false, cite(FAIT, { quoi: 'palier' })) +
              ', ' + nombreFr(fait, regle('niveau.jour')) + ' aujourd\'hui' + haut + '.';
     }
@@ -16341,6 +16364,7 @@
     structureAllegee: structureAllegee,
     seriesEnMoins: seriesEnMoins,
     appliquerRaccourci: appliquerRaccourci,
+    tempsParSerie: tempsParSerie, MESURE_PAR_SERIE: MESURE_PAR_SERIE, enDuree: enDuree, dansPeriodes: dansPeriodes,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,
     ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme, dureeARemplir: dureeARemplir,
     libelleCibleTemps: libelleCibleTemps,

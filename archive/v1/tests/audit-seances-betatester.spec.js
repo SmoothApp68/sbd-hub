@@ -149,7 +149,7 @@ const profileB = {
 
 const profileC = {
   user: {
-    name: 'TestLea', age: 25, bw: 62, height: 165,
+    name: 'TestLeo', age: 25, bw: 62, height: 165,
     gender: 'female', onboardingProfile: 'intermediaire',
     trainingMode: 'powerbuilding',
     programParams: { freq: 4, goal: 'masse', level: 'intermediate' },

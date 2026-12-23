@@ -406,7 +406,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
       poserLignesDeZone: async (l, dep) => { releve.lignes.push.apply(releve.lignes, l.map((x) => Object.assign({ dep }, x))); ctx.local.zones = ctx.local.zones.concat(l); },
       poserPariDeProgramme: async (b, p) => { releve.paris.push({ bloc: b.id, precedent: p.id }); },
       observerPariDeProgramme: async (b) => { releve.observes.push(b.id); },
-      rendreSaisie: () => {}, fermerVoile: () => {}, rendreFeuilleProgramme: () => {}
+      rendreSaisie: () => {}, poserCran: () => {}, fermerVoile: () => {}, rendreFeuilleProgramme: () => {}
     };
     vm.createContext(ctx);
     ['creerBloc', 'terminerBloc', 'commencerBlocSuivant', 'validerProgramme', 'demanderLArret', 'arreterProgramme', 'zonesLues']

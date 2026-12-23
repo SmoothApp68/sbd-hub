@@ -80,7 +80,7 @@ describe('une série retouchée remplace, elle ne duplique pas', () => {
 describe('cloisonnement par compte', () => {
   test('le cache d’un autre compte n’est jamais réutilisé', () => {
     expect(Sync.cacheAppartientA({ userId: 'aurel' }, 'aurel')).toBe(true);
-    expect(Sync.cacheAppartientA({ userId: 'aurel' }, 'lea')).toBe(false);
+    expect(Sync.cacheAppartientA({ userId: 'aurel' }, 'leo')).toBe(false);
   });
 
   test('un cache sans propriétaire n’appartient à personne', () => {

@@ -25,7 +25,7 @@ test('⚠️ les deux boutons appellent la même fonction, qui est la seule à d
   expect(APP.split('enregistrerEdition();').length - 1).toBe(1);
 });
 test('le bas se cache avec le haut (Modifier, Grouper) et dit « Enregistrer » en correction', () => {
-  expect(APP).toMatch(/bas\.hidden = !!modeModifier \|\| !!selectionGroupe;/);
+  expect(APP).toMatch(/bas\.hidden = !!modeModifier \|\| selectionGroupe !== null \|\| sansExercice;/);
   expect(APP).toMatch(/bas\.textContent = enEdition\(\) \? 'Enregistrer' : 'Terminer';/);
   expect(CSS).toMatch(/#btn-terminer-bas\[hidden\]\{display:none\}/);
 });

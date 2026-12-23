@@ -130,6 +130,11 @@ describe('le contrat avec l’enveloppe Android', () => {
     expect(Number(version)).toBeGreaterThanOrEqual(N.ENVELOPPE_SERIE);
     expect(lire('android/app/src/main/res/values/strings.xml')).toContain('/partage?enveloppe=' + version + '\\"');
   });
+  test('repliée, Android cache les boutons : la carte dessine « Passer » elle-même, sauf là où il interdit un dessin', () => {
+    expect(repos).toMatch(/if \(!enHautPermis\(\)\) b\.setCustomContentView\(replie\(\)\)/);
+    expect(repos).toMatch(/setOnClickPendingIntent\(R\.id\.repos_passer, versNous\(PASSER\)\)/);
+    expect(lire('android/app/src/main/res/layout/repos_replie.xml')).toContain('@+id/repos_passer');
+  });
   test('−15 d’abord, +15 ensuite : l’ordre que lit Repos.java', () => {
     expect(N.options({ fin: 1, muet: false }, 'x', 15).actions.map((a) => a.action)).toEqual(['moins', 'plus']);
     expect(repos).toMatch(/versMoins = [^;]*actions\[0\]/);

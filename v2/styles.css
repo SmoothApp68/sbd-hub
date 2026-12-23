@@ -1107,12 +1107,10 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   overflow-wrap:anywhere}
 
 /* ── LES DEUX RÉGLAGES DE L'EXERCICE (§7 septies.1 et .2) ──────────────────
-   Repos cible et note, sous le nom. Ce sont des BOUTONS : la cible de tap fait
-   34 px de haut, pas la hauteur du texte — le doigt qui les vise tient une
-   barre entre deux séries. Ils se replient sur deux lignes à 360 px plutôt que
-   de tronquer la note. */
+   Repos cible, zone et note, sous le nom : des BOUTONS, 44 px de haut (ECR-08 ; L03, 23/12/2026 : ils en faisaient 30). Ils se replient
+   sur deux lignes à 360 px plutôt que de tronquer la note. */
 .reglages-exo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.reglages-exo button{min-height:30px;padding:6px 10px;border-radius:var(--r-petit);
+.reglages-exo button{min-height:44px;padding:6px 10px;border-radius:var(--r-petit);
   border:1px solid var(--trait);background:transparent;color:var(--texte-3);
   font-size:13px;font-weight:400;line-height:normal;font-family:inherit;text-align:left}
 .repos-cible{flex:0 0 auto;white-space:nowrap}
@@ -1135,10 +1133,10 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
    · le repos, « ⏱ 3:00 », prend la tête de la colonne ✓ ; il déborde vers la gauche si la durée est longue (« ⏱ 10:00 ») ;
    · une note posée s'affiche sous le nom (un toucher la rouvre) ;
    · « Pourquoi ? » : un lien discret au bout de la phrase datée (rendu par CSS, le texte du coach reste mot pour mot). */
-#vue-seance .legende-haut .menu-pts{width:44px;height:44px;margin:-10px -12px -10px 0;font-size:22px;color:var(--texte-2);
+:is(#vue-seance,#vue-routine) .legende-haut .menu-pts{width:44px;height:44px;margin:-10px -12px -10px 0;font-size:22px;color:var(--texte-2);
   display:inline-flex;align-items:center;justify-content:center;padding:0}
-#vue-seance .legende-haut .nom-exo.lien{min-height:44px;display:inline-flex;align-items:center;text-align:left}
-#vue-seance .legende-haut .exo-seance{align-items:center}
+:is(#vue-seance,#vue-routine) .legende-haut .nom-exo.lien{min-height:44px;display:inline-flex;align-items:center;text-align:left}
+:is(#vue-seance,#vue-routine) .legende-haut .exo-seance{align-items:center}
 .aide-unite{padding:0 var(--e3) var(--e1);font-size:12px;color:var(--texte-2)}
 .cols-seance .repos-entete{justify-self:end;white-space:nowrap;min-width:44px;height:44px;margin:-10px 0 -10px;padding:0 2px;
   background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
@@ -1811,6 +1809,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
   color:var(--texte)}
 
 .grille-rir{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--e2)}
+/* L05 (23/12/2026) — une feuille qui a son propre refus (« Annuler », « Pas maintenant », « Garder ma semaine ») ne montre pas en plus le
+   « Fermer » commun : les deux faisaient la même chose. Sans refus à elle, « Fermer » reste. */
+#feuille-seance:has(.refus-feuille) #btn-fermer-feuille{display:none}
+.grille-rir.six{grid-template-columns:repeat(3,1fr)}
 .grille-rir button{height:62px;border-radius:var(--r-petit);
   border:1px solid var(--trait);background:transparent;color:var(--texte);
   font-family:inherit;display:flex;flex-direction:column;align-items:center;
@@ -3748,6 +3750,8 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .habituelle{margin:8px 0 4px;padding:8px 10px;border-left:3px solid var(--texte-2);border-radius:0 8px 8px 0;background:var(--panneau-2)}
 .habituelle-q{font-size:15px;font-weight:600;line-height:1.35;color:var(--texte)}
 .habituelle .habituelle-pour{margin-top:2px;font-size:13px}
+.habituelle-refus{margin-top:6px;font-size:13px;color:var(--manque)}
+.habituelle-refus[hidden]{display:none}
 .habituelle .habituelle-saisie{margin:8px 0 6px}
 
 /* 26/11/2026 (lot 5 n° 6) — la case de charge de la ligne 1 sert de réponse à « Ta charge habituelle ? » : cernée d'ambre (la voix du coach), 2 px, l'anneau de focus (`--anneau-focus`, l'ambre : le plafond d'usages de `--accent` reste tenu) ; la carte n'a plus de case. */

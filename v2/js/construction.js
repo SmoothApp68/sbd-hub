@@ -63,7 +63,7 @@
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
     var Generateur = ctx.Generateur || racine.THGenerateur, Moteur = ctx.Moteur || racine.THMoteur;
-    // La semaine en cours de coupe : les séances déjà raccourcies, puis celles qui restent. Une coupe se juge sur elle (`THCibles.degatDeLaCoupe`), jamais sur la séance seule.
+    // La semaine en cours de coupe : les séances déjà raccourcies, puis celles qui restent. Une coupe se juge sur elle (`THCibles.gardienDeLaSemaine`), jamais sur la séance seule.
     var semaine = racine.THModele.copieProfonde(routinesDuProgramme);
     return routinesDuProgramme.map(function (rt, rang) {
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
@@ -74,10 +74,8 @@
       var repondu = ctx.supersets === 'oui' || ctx.supersets === 'non';
       if (!repondu && Moteur.dureeEstimee(ctx.structureDe(rt)) > cible * 60) rt = grouperLesPaires(rt, ctx);
       semaine[rang] = racine.THModele.copieProfonde(rt);
-      var degat = racine.THCibles.degatDeLaCoupe(semaine, ctx.catalogue, exemptes);
-      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes, { sansSuperset: repondu,
-        degat: function (i, n) { var l = semaine[rang].exercices[i]; return l ? degat(l, n) : 0; },
-        noter: function (i, n) { if (semaine[rang].exercices[i]) semaine[rang].exercices[i].series = n; } });
+      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes,
+        Object.assign({ sansSuperset: repondu }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;

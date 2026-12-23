@@ -384,50 +384,50 @@ describe('la feuille « Pseudo » du Profil', () => {
   test('⚠️ DISCRIMINANT — un pseudo PRIS : le refus et ses deux alternatives, la feuille reste ouverte, RIEN n’est écrit', async () => {
     const b = bacFeuille({ pris: true });
     const vue = b.ouvrir('username');
-    const verdict = vue.surValider('Mélodie');
+    const verdict = vue.surValider('Mélanie');
     expect(verdict && typeof verdict.then).toBe('function');         // elle attend la base
     const refus = await verdict;
     expect(refus).toMatch(/^Déjà pris — essaie « [a-z0-9_]+ » ou « [a-z0-9_]+ »\.$/);
-    expect(b.etat.questions).toEqual(['melodie']);                   // le pseudo normalisé
+    expect(b.etat.questions).toEqual(['melanie']);                   // le pseudo normalisé
     expect(b.etat.ecrits).toEqual([]);                               // rien n'est écrit
     expect(b.etat.fermetures).toBe(0);                               // la feuille reste ouverte
     expect(b.ctx.feuilleProfil).not.toBe(null);
   });
 
   test('les alternatives sont neutres : jamais tirées de l’e-mail du compte (décision 121)', async () => {
-    const b = bacFeuille({ pris: true, email: 'jordan.durand@exemple.fr' });
+    const b = bacFeuille({ pris: true, email: 'joseph.durand@exemple.fr' });
     const refus = await b.ouvrir('username').surValider('jor');
     expect(refus).toMatch(/^Déjà pris — essaie « [a-z]+_\d+ » ou « [a-z]+_\d+ »\.$/);
-    expect(refus).not.toContain('jordan');
+    expect(refus).not.toContain('joseph');
     expect(refus).not.toContain('durand');
   });
 
   test('un pseudo LIBRE : la feuille se ferme et le pseudo (normalisé) s’écrit', async () => {
     const b = bacFeuille({ pris: false });
-    const refus = await b.ouvrir('username').surValider('Mélodie B');
+    const refus = await b.ouvrir('username').surValider('Mélanie B');
     expect(refus).toBe(null);
-    expect(b.etat.ecrits).toEqual([{ username: 'melodie_b' }]);
+    expect(b.etat.ecrits).toEqual([{ username: 'melanie_b' }]);
     expect(b.etat.fermetures).toBe(1);
   });
 
   test('« on ne sait pas » (hors ligne, la fonction absente) : la feuille se ferme et l’envoi part', async () => {
     const b = bacFeuille({ pris: null });
-    expect(await b.ouvrir('username').surValider('melodie_b')).toBe(null);
-    expect(b.etat.ecrits).toEqual([{ username: 'melodie_b' }]);
+    expect(await b.ouvrir('username').surValider('melanie_b')).toBe(null);
+    expect(b.etat.ecrits).toEqual([{ username: 'melanie_b' }]);
     expect(b.etat.fermetures).toBe(1);
   });
 
   test('la question qui échoue (une exception) vaut « on ne sait pas » : jamais de blocage', async () => {
     const b = bacFeuille({ exception: true });
-    expect(await b.ouvrir('username').surValider('melodie_b')).toBe(null);
-    expect(b.etat.ecrits).toEqual([{ username: 'melodie_b' }]);
+    expect(await b.ouvrir('username').surValider('melanie_b')).toBe(null);
+    expect(b.etat.ecrits).toEqual([{ username: 'melanie_b' }]);
   });
 
   test('son propre pseudo n’est pas redemandé (il serait « pris » par lui-même)', async () => {
-    const b = bacFeuille({ profil: { id: 'u1', username: 'melodie_b' }, pris: true });
-    expect(await b.ouvrir('username').surValider('Melodie_B')).toBe(null);
+    const b = bacFeuille({ profil: { id: 'u1', username: 'melanie_b' }, pris: true });
+    expect(await b.ouvrir('username').surValider('Melanie_B')).toBe(null);
     expect(b.etat.questions).toEqual([]);
-    expect(b.etat.ecrits).toEqual([{ username: 'melodie_b' }]);
+    expect(b.etat.ecrits).toEqual([{ username: 'melanie_b' }]);
   });
 
   test('un pseudo trop court ou mal formé est refusé AVANT la question, de façon synchrone', () => {
@@ -443,7 +443,7 @@ describe('la feuille « Pseudo » du Profil', () => {
     let liberer;
     const differe = new Promise((r) => { liberer = r; });
     const b = bacFeuille({ pris: false, differe });
-    const verdict = b.ouvrir('username').surValider('melodie_b');
+    const verdict = b.ouvrir('username').surValider('melanie_b');
     await tic();
     b.ctx.fermerVoile();                                             // « Annuler » : la feuille se ferme
     liberer();
@@ -456,7 +456,7 @@ describe('la feuille « Pseudo » du Profil', () => {
     let liberer;
     const differe = new Promise((r) => { liberer = r; });
     const b = bacFeuille({ pris: false, differe });
-    const verdict = b.ouvrir('username').surValider('melodie_b');
+    const verdict = b.ouvrir('username').surValider('melanie_b');
     await tic();
     b.ouvrir('bio');                                                 // une autre feuille prend la place
     liberer();
@@ -468,7 +468,7 @@ describe('la feuille « Pseudo » du Profil', () => {
     jest.useFakeTimers();
     try {
       const b = bacFeuille({ differe: new Promise(() => {}), pris: true });     // la question ne répond jamais
-      const verdict = b.ouvrir('username').surValider('melodie_b');
+      const verdict = b.ouvrir('username').surValider('melanie_b');
       await Promise.resolve(); await Promise.resolve();
       expect(b.etat.ecrits).toEqual([]);                                         // elle attend
       jest.advanceTimersByTime(DELAI_PSEUDO_MS - 1);
@@ -476,7 +476,7 @@ describe('la feuille « Pseudo » du Profil', () => {
       expect(b.etat.ecrits).toEqual([]);                                         // pas avant le délai
       jest.advanceTimersByTime(1);
       expect(await verdict).toBe(null);
-      expect(b.etat.ecrits).toEqual([{ username: 'melodie_b' }]);
+      expect(b.etat.ecrits).toEqual([{ username: 'melanie_b' }]);
       expect(b.etat.fermetures).toBe(1);
     } finally { jest.useRealTimers(); }
   });
@@ -485,7 +485,7 @@ describe('la feuille « Pseudo » du Profil', () => {
     jest.useFakeTimers();
     try {
       const b = bacFeuille({ pris: true });
-      await b.ouvrir('username').surValider('melodie_b');
+      await b.ouvrir('username').surValider('melanie_b');
       expect(jest.getTimerCount()).toBe(0);
     } finally { jest.useRealTimers(); }
   });

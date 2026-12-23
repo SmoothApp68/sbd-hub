@@ -56,14 +56,14 @@ describe('90 — social.js : les règles de la guilde', () => {
 
   test('MUTATION (a) — on n’invite qu’un abonné MUTUEL : ni un abonnement à sens unique, ni un abonné que je ne suis pas, ni un membre', () => {
     const liens = [
-      { user_id: 'u-jordan', pseudo: 'jordan', lien: 'abonne' }, { user_id: 'u-jordan', pseudo: 'jordan', lien: 'abonnement' },
-      { user_id: 'u-lea', pseudo: 'lea', lien: 'abonne' }, { user_id: 'u-lea', pseudo: 'lea', lien: 'abonnement' },
-      { user_id: 'u-alexis', pseudo: 'alexis', lien: 'abonnement' },
-      { user_id: 'u-melo', pseudo: 'melodie', lien: 'abonne' },
+      { user_id: 'u-joseph', pseudo: 'joseph', lien: 'abonne' }, { user_id: 'u-joseph', pseudo: 'joseph', lien: 'abonnement' },
+      { user_id: 'u-leo', pseudo: 'leo', lien: 'abonne' }, { user_id: 'u-leo', pseudo: 'leo', lien: 'abonnement' },
+      { user_id: 'u-alizee', pseudo: 'alizee', lien: 'abonnement' },
+      { user_id: 'u-melo', pseudo: 'melanie', lien: 'abonne' },
       { user_id: 'u-zoe', pseudo: 'zoe', lien: 'demande_envoyee' }, { user_id: 'u-zoe', pseudo: 'zoe', lien: 'abonne' }
     ];
-    expect(Social.invitables(liens, []).map((x) => x.pseudo)).toEqual(['jordan', 'lea']);
-    expect(Social.invitables(Social.liensRanges(liens), [{ user_id: 'u-lea' }]).map((x) => x.pseudo)).toEqual(['jordan']);
+    expect(Social.invitables(liens, []).map((x) => x.pseudo)).toEqual(['joseph', 'leo']);
+    expect(Social.invitables(Social.liensRanges(liens), [{ user_id: 'u-leo' }]).map((x) => x.pseudo)).toEqual(['joseph']);
   });
 
   test('le nom : 3 à 24 caractères, espaces de bord retirés', () => {
@@ -73,7 +73,7 @@ describe('90 — social.js : les règles de la guilde', () => {
     expect(Social.nomDeGuilde('x'.repeat(24))).toBe('x'.repeat(24));
   });
 
-  test('les rangs : les neuf, Novice par défaut ; l’affichage « jordan · Squatteur · <titre du jeu> », sans titre jeu éteint', () => {
+  test('les rangs : les neuf, Novice par défaut ; l’affichage « joseph · Squatteur · <titre du jeu> », sans titre jeu éteint', () => {
     expect(Social.RANGS).toEqual(['Squatteur', 'Bencheur', 'Terreur', 'Pousseur', 'Tireur', 'Chargeur', 'Gymbro', 'Motiveur', 'Novice']);
     expect(Social.RANG_PAR_DEFAUT).toBe('Novice');
     // 129 — l'écran dit « Membre », la base garde 'Novice' ; les autres rangs gardent leur argot (témoin).
@@ -82,9 +82,9 @@ describe('90 — social.js : les règles de la guilde', () => {
     expect(Social.RANGS).toContain('Novice');
     expect(Social.RANGS).not.toContain('Membre');
     const T = { athlete: 'Athlète' };
-    expect(Social.ligneMembre({ pseudo: 'jordan', rang: 'Squatteur', titre: 'athlete' }, T)).toBe('jordan · Squatteur · Athlète');
-    expect(Social.ligneMembre({ pseudo: 'lea', rang: 'Novice', titre: null }, T)).toBe('lea · Membre');
-    expect(Social.ligneMembre({ pseudo: 'lea', rang: 'Chef', titre: null }, T)).toBe('lea · Membre');
+    expect(Social.ligneMembre({ pseudo: 'joseph', rang: 'Squatteur', titre: 'athlete' }, T)).toBe('joseph · Squatteur · Athlète');
+    expect(Social.ligneMembre({ pseudo: 'leo', rang: 'Novice', titre: null }, T)).toBe('leo · Membre');
+    expect(Social.ligneMembre({ pseudo: 'leo', rang: 'Chef', titre: null }, T)).toBe('leo · Membre');
   });
 
   test('137 (05 #15) — DISCRIMINANT : « La guilde cette semaine » compte comme la jauge : records_semaine, jamais medailles', () => {
@@ -140,10 +140,10 @@ describe('90 — social.js : les règles de la guilde', () => {
   test('Ensemble ce mois-ci : un bilan collectif, sans ordre ni rang ; ma part à côté ; rien à compter = null', () => {
     const e = Social.ensembleDuMois([
       { pseudo: 'aurel', moi: true, exercices: 10, exercices_record: 7 },
-      { pseudo: 'lea', moi: false, exercices: 6, exercices_record: 5 },
-      { pseudo: 'jordan', moi: false, exercices: 0, exercices_record: 0 }]);
+      { pseudo: 'leo', moi: false, exercices: 6, exercices_record: 5 },
+      { pseudo: 'joseph', moi: false, exercices: 0, exercices_record: 0 }]);
     expect(e).toEqual({ record: 12, sur: 16, maPart: { record: 7, sur: 10 } });
-    expect(Social.ensembleDuMois([{ pseudo: 'jordan', moi: false, exercices: 0, exercices_record: 0 }])).toBeNull();
+    expect(Social.ensembleDuMois([{ pseudo: 'joseph', moi: false, exercices: 0, exercices_record: 0 }])).toBeNull();
     expect(Social.ensembleDuMois([])).toBeNull();
     expect(Social.ensembleDuMois([{ pseudo: 'x', moi: false, exercices: 4, exercices_record: 1 }]).maPart).toBeNull();
     expect(Social.progressionRangee).toBeUndefined();
@@ -349,9 +349,9 @@ describe('90 — le faux serveur imite v2_080', () => {
   function decor() {
     const base = { profiles: [{ id: 'u-moi', username: 'moi', compte_prive: true }], sessions: [], sets: [], records: [] };
     const f = FauxSocial.creer(base, { moi: 'u-moi' });
-    ['jordan', 'lea', 'alexis'].forEach((p) => f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: true, jeu_niveau: 3 }));
+    ['joseph', 'leo', 'alizee'].forEach((p) => f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: true, jeu_niveau: 3 }));
     const ab = (a, b) => f.etat.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte' });
-    ab('u-moi', 'u-jordan'); ab('u-jordan', 'u-moi'); ab('u-moi', 'u-lea'); ab('u-lea', 'u-moi'); ab('u-moi', 'u-alexis');
+    ab('u-moi', 'u-joseph'); ab('u-joseph', 'u-moi'); ab('u-moi', 'u-leo'); ab('u-leo', 'u-moi'); ab('u-moi', 'u-alizee');
     return f;
   }
   const refus = (r) => r && r.code ? r.message : null;
@@ -359,17 +359,17 @@ describe('90 — le faux serveur imite v2_080', () => {
   test('le nom unique sans casse ni accents ; une guilde par personne', () => {
     const f = decor();
     expect(typeof f.rpc('u-moi', 'guilde_creer', { p_nom: 'Les Fers du Mardi', p_couleur: '#b39ad1' })).toBe('string');
-    expect(refus(f.rpc('u-lea', 'guilde_creer', { p_nom: 'LES FERS DU MARDÍ', p_couleur: '#b39ad1' }))).toMatch(/guildes_nom_cle_uniq/);
+    expect(refus(f.rpc('u-leo', 'guilde_creer', { p_nom: 'LES FERS DU MARDÍ', p_couleur: '#b39ad1' }))).toMatch(/guildes_nom_cle_uniq/);
     expect(refus(f.rpc('u-moi', 'guilde_creer', { p_nom: 'Autre', p_couleur: '#b39ad1' }))).toMatch(/guilde_deja_dans_une/);
-    expect(refus(f.rpc('u-lea', 'guilde_creer', { p_nom: 'ab', p_couleur: '#b39ad1' }))).toMatch(/guildes_nom_longueur/);
+    expect(refus(f.rpc('u-leo', 'guilde_creer', { p_nom: 'ab', p_couleur: '#b39ad1' }))).toMatch(/guildes_nom_longueur/);
   });
 
-  test('MUTATION (a) — la base refuse d’inviter un non-mutuel (alexis, que je suis sans qu’il me suive)', () => {
+  test('MUTATION (a) — la base refuse d’inviter un non-mutuel (alizee, que je suis sans qu’il me suive)', () => {
     const f = decor();
     f.rpc('u-moi', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' });
-    expect(refus(f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-alexis' }))).toMatch(/guilde_invite_non_mutuel/);
-    expect(refus(f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-jordan' }))).toBeNull();
-    expect(f.rpc('u-jordan', 'guilde_invitations_recues').map((i) => i.invitant)).toEqual(['moi']);
+    expect(refus(f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-alizee' }))).toMatch(/guilde_invite_non_mutuel/);
+    expect(refus(f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-joseph' }))).toBeNull();
+    expect(f.rpc('u-joseph', 'guilde_invitations_recues').map((i) => i.invitant)).toEqual(['moi']);
   });
 
   test('MUTATION (b) — la base refuse un défi sur le tonnage ; l’administrateur seul choisit', () => {
@@ -377,25 +377,25 @@ describe('90 — le faux serveur imite v2_080', () => {
     f.rpc('u-moi', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' });
     expect(refus(f.rpc('u-moi', 'guilde_choisir_defi', { p_type: 'tonnage', p_n: 5 }))).toMatch(/guilde_defis_type/);
     expect(refus(f.rpc('u-moi', 'guilde_choisir_defi', { p_type: 'records', p_n: 3 }))).toBeNull();
-    f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-jordan' });
-    f.rpc('u-jordan', 'guilde_repondre', { p_guilde: f.guildeDe('u-moi'), p_rejoindre: true });
-    expect(refus(f.rpc('u-jordan', 'guilde_choisir_defi', { p_type: 'seances', p_n: null }))).toMatch(/guilde_pas_admin/);
-    expect(f.rpc('u-jordan', 'guilde_semaine')[0]).toMatchObject({ defi: 'records', n: 3 });
+    f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-joseph' });
+    f.rpc('u-joseph', 'guilde_repondre', { p_guilde: f.guildeDe('u-moi'), p_rejoindre: true });
+    expect(refus(f.rpc('u-joseph', 'guilde_choisir_defi', { p_type: 'seances', p_n: null }))).toMatch(/guilde_pas_admin/);
+    expect(f.rpc('u-joseph', 'guilde_semaine')[0]).toMatchObject({ defi: 'records', n: 3 });
   });
 
   test('MUTATION (c) — le créateur part : l’administration passe au plus ancien ; le dernier part : la guilde disparaît', () => {
     const f = decor();
     const g = f.rpc('u-moi', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' });
-    f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-jordan' });
-    f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-lea' });
-    f.rpc('u-lea', 'guilde_repondre', { p_guilde: g, p_rejoindre: true });
-    f.rpc('u-jordan', 'guilde_repondre', { p_guilde: g, p_rejoindre: true });
+    f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-joseph' });
+    f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-leo' });
+    f.rpc('u-leo', 'guilde_repondre', { p_guilde: g, p_rejoindre: true });
+    f.rpc('u-joseph', 'guilde_repondre', { p_guilde: g, p_rejoindre: true });
     f.rpc('u-moi', 'guilde_quitter');
-    expect(f.etat.guildes[0].admin).toBe('u-lea');
-    expect(f.rpc('u-lea', 'guilde_moi')[0].admin).toBe(true);
-    f.rpc('u-lea', 'guilde_quitter');
-    expect(f.etat.guildes[0].admin).toBe('u-jordan');
-    f.rpc('u-jordan', 'guilde_quitter');
+    expect(f.etat.guildes[0].admin).toBe('u-leo');
+    expect(f.rpc('u-leo', 'guilde_moi')[0].admin).toBe(true);
+    f.rpc('u-leo', 'guilde_quitter');
+    expect(f.etat.guildes[0].admin).toBe('u-joseph');
+    f.rpc('u-joseph', 'guilde_quitter');
     expect(f.etat.guildes).toEqual([]);
   });
 
@@ -438,7 +438,7 @@ describe('90 — le faux serveur imite v2_080', () => {
     const f = decor();
     const g = f.rpc('u-moi', 'guilde_creer', { p_nom: 'Trente', p_couleur: '#6fa3d8' });
     for (let i = 0; i < 29; i++) f.etat.membres.push({ user_id: 'x' + i, guilde_id: g, rang: 'Novice', entre_le: 1000 + i });
-    expect(refus(f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-jordan' }))).toMatch(/guilde_pleine/);
+    expect(refus(f.rpc('u-moi', 'guilde_inviter', { p_user: 'u-joseph' }))).toMatch(/guilde_pleine/);
     expect(refus(f.rpc('u-moi', 'guilde_choisir_rang', { p_rang: 'Chef' }))).toMatch(/guilde_membres_rang/);
     expect(refus(f.rpc('u-moi', 'guilde_choisir_rang', { p_rang: 'Terreur' }))).toBeNull();
   });
@@ -450,7 +450,7 @@ describe('90 — le faux serveur imite v2_080', () => {
     expect(f.appeler('u-moi', 'POST', 'guilde_scores', ok).status).toBe(201);
     expect(f.appeler('u-moi', 'POST', 'guilde_scores', Object.assign({}, ok, { poids_corps_kg: 98 })).status).toBe(400);
     expect(f.etat.fuites).toEqual([{ table: 'guilde_scores', champs: ['poids_corps_kg'] }]);
-    expect(f.appeler('u-jordan', 'POST', 'guilde_scores', ok).status).toBe(403);
+    expect(f.appeler('u-joseph', 'POST', 'guilde_scores', ok).status).toBe(403);
   });
 });
 
@@ -638,20 +638,20 @@ describe('121 — `poserScoresGuilde` / `publierScoresGuildeDeLaFile` : à la fi
 // ── 121 (D5, décision d'Aurélien du 16/10/2026 ; audit 05 #6, #7, #11) — la guilde respecte le compte privé et le blocage ──
 describe('121 — la guilde, le compte privé (D5) et le blocage (05 #6) : la base (v2_094), le faux serveur, l’écran', () => {
   const MIGRATION_094 = fs.readFileSync(path.join(__dirname, '../../v2-atelier/migrations-proposees/v2_094_guilde_prive_bloque.sql'), 'utf8');
-  // moi (privé) ; jordan (mutuel) ; melodie (PRIVÉE, mutuelle de jordan, pas la mienne) ; pub (PUBLIC, que je ne suis pas) ;
-  // olga (mutuelle de jordan) — tous dans la guilde de jordan, sauf olga.
+  // moi (privé) ; joseph (mutuel) ; melanie (PRIVÉE, mutuelle de joseph, pas la mienne) ; pub (PUBLIC, que je ne suis pas) ;
+  // olga (mutuelle de joseph) — tous dans la guilde de joseph, sauf olga.
   function decor(options) {
     const base = { profiles: [{ id: 'u-moi', username: 'moi', compte_prive: true }], sessions: [], sets: [], records: [] };
     const f = FauxSocial.creer(base, Object.assign({ moi: 'u-moi' }, options || {}));
-    [['jordan', true], ['melodie', true], ['pub', false], ['olga', true]].forEach(([p, prive]) =>
+    [['joseph', true], ['melanie', true], ['pub', false], ['olga', true]].forEach(([p, prive]) =>
       f.etat.profils.push({ id: 'u-' + p, username: p, compte_prive: prive, jeu_actif: true, jeu_titre: 'athlete' }));
     const ab = (a, b) => f.etat.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte' });
     const mutuels = (a, b) => { ab(a, b); ab(b, a); };
-    mutuels('u-moi', 'u-jordan'); mutuels('u-jordan', 'u-melodie'); mutuels('u-jordan', 'u-pub'); mutuels('u-jordan', 'u-olga');
-    const g = f.rpc('u-jordan', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' });
-    ['u-moi', 'u-melodie', 'u-pub'].forEach((u) => { f.rpc('u-jordan', 'guilde_inviter', { p_user: u }); f.rpc(u, 'guilde_repondre', { p_guilde: g, p_rejoindre: true }); });
+    mutuels('u-moi', 'u-joseph'); mutuels('u-joseph', 'u-melanie'); mutuels('u-joseph', 'u-pub'); mutuels('u-joseph', 'u-olga');
+    const g = f.rpc('u-joseph', 'guilde_creer', { p_nom: 'Les Fers', p_couleur: '#b39ad1' });
+    ['u-moi', 'u-melanie', 'u-pub'].forEach((u) => { f.rpc('u-joseph', 'guilde_inviter', { p_user: u }); f.rpc(u, 'guilde_repondre', { p_guilde: g, p_rejoindre: true }); });
     const d = new Date().toISOString();
-    ['jordan', 'melodie', 'pub'].forEach((p) => {
+    ['joseph', 'melanie', 'pub'].forEach((p) => {
       f.etat.sessions.push({ id: 's-' + p, user_id: 'u-' + p, titre: 'Séance de ' + p, debut: d, fin: d, statut: 'terminee', visibilite: 'mutuels' });
       f.etat.sets.push({ id: 't-' + p, session_id: 's-' + p, exercise_slug: 'squat', rang: 1, charge_kg: 100, reps: 5, type_serie: 'travail' });
       f.etat.records.push({ set_id: 't-' + p, session_id: 's-' + p, battu_le: d, exercise_slug: 'squat', type: 'charge_max', valeur: 100 });
@@ -663,42 +663,42 @@ describe('121 — la guilde, le compte privé (D5) et le blocage (05 #6) : la ba
   const fil = (f) => f.rpc('u-moi', 'guilde_fil').map((l) => l.pseudo).sort();
   test('⚠️ DISCRIMINANT (D5) — un membre non abonné ne voit au fil ni les séances ni les médailles d’un compte privé ; un compte public, oui ; abonné accepté, oui', () => {
     const { f } = decor();
-    expect(fil(f)).toEqual(['jordan', 'pub']);
-    expect(f.rpc('u-moi', 'guilde_records_seance', { p_session: 's-melodie' })).toEqual([]);
+    expect(fil(f)).toEqual(['joseph', 'pub']);
+    expect(f.rpc('u-moi', 'guilde_records_seance', { p_session: 's-melanie' })).toEqual([]);
     expect(f.rpc('u-moi', 'guilde_records_seance', { p_session: 's-pub' })).toHaveLength(1);
-    // Les chiffres de la guilde comptent toujours melodie : la Progression la nomme, « La guilde cette semaine » compte sa séance.
-    expect(f.rpc('u-moi', 'guilde_progression').map((x) => x.pseudo)).toContain('melodie');
+    // Les chiffres de la guilde comptent toujours melanie : la Progression la nomme, « La guilde cette semaine » compte sa séance.
+    expect(f.rpc('u-moi', 'guilde_progression').map((x) => x.pseudo)).toContain('melanie');
     expect(f.rpc('u-moi', 'guilde_semaine')[0].seances).toBe(3);
     // Une demande ne suffit pas ; acceptée, la séance revient.
-    f.etat.abonnements.push({ suiveur: 'u-moi', suivi: 'u-melodie', statut: 'demande' });
-    expect(fil(f)).toEqual(['jordan', 'pub']);
-    f.etat.abonnements.filter((x) => x.suiveur === 'u-moi' && x.suivi === 'u-melodie')[0].statut = 'accepte';
-    expect(fil(f)).toEqual(['jordan', 'melodie', 'pub']);
+    f.etat.abonnements.push({ suiveur: 'u-moi', suivi: 'u-melanie', statut: 'demande' });
+    expect(fil(f)).toEqual(['joseph', 'pub']);
+    f.etat.abonnements.filter((x) => x.suiveur === 'u-moi' && x.suivi === 'u-melanie')[0].statut = 'accepte';
+    expect(fil(f)).toEqual(['joseph', 'melanie', 'pub']);
   });
   test('avant v2_094 (la base d’aujourd’hui) : le fil de la guilde rend tout — l’app marche des deux côtés de la migration', () => {
     const { f } = decor({ v2_094: false });
-    expect(fil(f)).toEqual(['jordan', 'melodie', 'pub']);
+    expect(fil(f)).toEqual(['joseph', 'melanie', 'pub']);
   });
-  test('⚠️ DISCRIMINANT (05 #6) — je bloque melodie : « un membre » (ni pseudo, ni rang, ni titre ; l’identifiant reste), hors de la Progression et du fil ; dans les deux sens', () => {
+  test('⚠️ DISCRIMINANT (05 #6) — je bloque melanie : « un membre » (ni pseudo, ni rang, ni titre ; l’identifiant reste), hors de la Progression et du fil ; dans les deux sens', () => {
     const { f } = decor();
-    f.etat.blocages.push({ bloqueur: 'u-moi', bloque: 'u-melodie' });
+    f.etat.blocages.push({ bloqueur: 'u-moi', bloque: 'u-melanie' });
     const m = f.rpc('u-moi', 'guilde_liste_membres');
     expect(m).toHaveLength(4);
-    expect(m.filter((x) => x.user_id === 'u-melodie')[0]).toMatchObject({ pseudo: null, rang: null, titre: null });
-    expect(m.map((x) => Social.ligneMembre(x, { athlete: 'Athlète' }))).toEqual(['jordan · Membre · Athlète', 'moi · Membre', 'un membre', 'pub · Membre · Athlète']);
-    expect(f.rpc('u-moi', 'guilde_progression').map((x) => x.pseudo)).not.toContain('melodie');
-    expect(f.rpc('u-melodie', 'guilde_liste_membres').filter((x) => x.user_id === 'u-moi')[0].pseudo).toBeNull();
-    expect(f.rpc('u-melodie', 'guilde_progression').map((x) => x.pseudo)).not.toContain('moi');
+    expect(m.filter((x) => x.user_id === 'u-melanie')[0]).toMatchObject({ pseudo: null, rang: null, titre: null });
+    expect(m.map((x) => Social.ligneMembre(x, { athlete: 'Athlète' }))).toEqual(['joseph · Membre · Athlète', 'moi · Membre', 'un membre', 'pub · Membre · Athlète']);
+    expect(f.rpc('u-moi', 'guilde_progression').map((x) => x.pseudo)).not.toContain('melanie');
+    expect(f.rpc('u-melanie', 'guilde_liste_membres').filter((x) => x.user_id === 'u-moi')[0].pseudo).toBeNull();
+    expect(f.rpc('u-melanie', 'guilde_progression').map((x) => x.pseudo)).not.toContain('moi');
     // Avant v2_094 : nommée, comme aujourd'hui.
     const avant = decor({ v2_094: false }).f;
-    avant.etat.blocages.push({ bloqueur: 'u-moi', bloque: 'u-melodie' });
-    expect(avant.rpc('u-moi', 'guilde_liste_membres').map((x) => x.pseudo)).toContain('melodie');
+    avant.etat.blocages.push({ bloqueur: 'u-moi', bloque: 'u-melanie' });
+    expect(avant.rpc('u-moi', 'guilde_liste_membres').map((x) => x.pseudo)).toContain('melanie');
   });
   test('⚠️ DISCRIMINANT (05 #6) — un tiers n’invite pas quelqu’un que j’ai bloqué (ou qui m’a bloqué) ; une invitation d’avant le blocage est tue et refusée à l’entrée', () => {
     const { f, g } = decor();
     f.etat.blocages.push({ bloqueur: 'u-olga', bloque: 'u-moi' });
-    expect(f.rpc('u-jordan', 'guilde_inviter', { p_user: 'u-olga' }).message).toBe('guilde_bloque');
-    f.etat.invitations.push({ guilde_id: g, invite: 'u-olga', invitant: 'u-jordan', cree_le: 99 });
+    expect(f.rpc('u-joseph', 'guilde_inviter', { p_user: 'u-olga' }).message).toBe('guilde_bloque');
+    f.etat.invitations.push({ guilde_id: g, invite: 'u-olga', invitant: 'u-joseph', cree_le: 99 });
     expect(f.rpc('u-olga', 'guilde_invitations_recues')).toEqual([]);
     expect(f.rpc('u-olga', 'guilde_repondre', { p_guilde: g, p_rejoindre: true }).message).toBe('guilde_bloque');
     f.etat.blocages = [];
@@ -708,15 +708,15 @@ describe('121 — la guilde, le compte privé (D5) et le blocage (05 #6) : la ba
   test('l’écran : « un membre » ; bloquer met à jour aussitôt (Membres, Progression) ; « Voir la séance » seulement pour qui je suis', () => {
     expect(Social.ligneMembre({ pseudo: null, rang: null }, {})).toBe('un membre');
     const lu = { g: { nom: 'Les Fers', admin: false, membres: 3 }, membres: [{ user_id: 'u-moi', pseudo: 'moi', moi: true, rang: 'Novice' },
-      { user_id: 'u-melodie', pseudo: 'melodie', rang: 'Tireur', titre: 'athlete' }], semaine: null, invitations: [], fil: [
-      { session_id: 's-melodie', user_id: 'u-melodie', pseudo: 'melodie', debut: '2026-10-14T10:00:00Z' }],
-      progression: [{ pseudo: 'melodie', moi: false }, { pseudo: 'moi', moi: true }] };
-    const o = Social.guildeAvecGestes(lu, [{ moi: 'u-moi', geste: Social.GESTES.BLOQUER, autre: 'u-melodie', pseudo: 'melodie' }], 'u-moi');
-    expect(o.membres[1]).toMatchObject({ user_id: 'u-melodie', pseudo: null, rang: null, titre: null });
+      { user_id: 'u-melanie', pseudo: 'melanie', rang: 'Tireur', titre: 'athlete' }], semaine: null, invitations: [], fil: [
+      { session_id: 's-melanie', user_id: 'u-melanie', pseudo: 'melanie', debut: '2026-10-14T10:00:00Z' }],
+      progression: [{ pseudo: 'melanie', moi: false }, { pseudo: 'moi', moi: true }] };
+    const o = Social.guildeAvecGestes(lu, [{ moi: 'u-moi', geste: Social.GESTES.BLOQUER, autre: 'u-melanie', pseudo: 'melanie' }], 'u-moi');
+    expect(o.membres[1]).toMatchObject({ user_id: 'u-melanie', pseudo: null, rang: null, titre: null });
     expect(o.progression.map((x) => x.pseudo)).toEqual(['moi']);
     expect(o.fil).toEqual([]);
-    const liens = Social.liensRanges([{ user_id: 'u-jordan', pseudo: 'jordan', lien: 'abonnement' }, { user_id: 'u-pub', pseudo: 'pub', lien: 'demande_envoyee' }]);
-    expect([Social.suisAbonne(liens, 'u-jordan'), Social.suisAbonne(liens, 'u-pub'), Social.suisAbonne(null, 'u-jordan')]).toEqual([true, false, false]);
+    const liens = Social.liensRanges([{ user_id: 'u-joseph', pseudo: 'joseph', lien: 'abonnement' }, { user_id: 'u-pub', pseudo: 'pub', lien: 'demande_envoyee' }]);
+    expect([Social.suisAbonne(liens, 'u-joseph'), Social.suisAbonne(liens, 'u-pub'), Social.suisAbonne(null, 'u-joseph')]).toEqual([true, false, false]);
   });
   test('v2_094 : une transaction, la décision mot pour mot, aucune politique ; le fil, les médailles, les membres, la Progression, l’invitation et l’entrée', () => {
     expect(MIGRATION_094).toMatch(/^BEGIN;$/m);

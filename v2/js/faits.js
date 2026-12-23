@@ -1927,6 +1927,44 @@
       return Moteur.reposReelHabituel(parSeance);
     }
 
+    // 23/12/2026 (MOTEUR §9.18, delta « la vraie durée ») — LE TEMPS PAR SÉRIE des dernières séances : `Moteur.tempsParSerie` fait le calcul, ce fait range les
+    // écarts. Comptent : les séances terminées d'une routine qui existe encore, depuis `MESURE_PAR_SERIE.jours`, hors périodes allégées et hors « J'ai peu de
+    // temps » ; dans chacune, deux séries validées qui se suivent d'un exercice de la routine, ni en superset (validées en rafale), ni au temps. Le repos prévu
+    // est celui de la routine (`Moteur.structureDeRoutine`, la même que la durée). `o` : `{ routines, allegees, maintenant }`. Rend des secondes, ou `null`.
+    function tempsParSerie(c, o) {
+      var M = Moteur.MESURE_PAR_SERIE, repos = {}, fin = new Date(o.maintenant).getTime(), parSeance = [];
+      (o.routines || []).forEach(function (r) {
+        if (!r || !r.id) return;
+        repos[r.id] = {};
+        Moteur.structureDeRoutine(r.exercices, c.catalogue).forEach(function (e) {
+          if (e.groupe === null && !Moteur.enDuree(e)) repos[r.id][e.slug] = e.repos;
+        });
+      });
+      var datees = seancesDuPlusRecent(c.seances);
+      for (var i = 0; i < datees.length && parSeance.length < M.seances; i++) {
+        var s = datees[i], prevu = repos[s.routine_id];
+        if (fin - Date.parse(s.debut) > M.jours * 86400000) break;
+        if (!s.fin || !prevu || Moteur.dansPeriodes(o.allegees, Moteur.jourCivil(s.debut)) ||
+            (Array.isArray(s.gestes) && s.gestes.some(function (g) { return g && g.geste === 'raccourci'; }))) continue;
+        var ecarts = ecartsDeLaSeance(c.seriesDe(s.id) || [], prevu);
+        if (ecarts.length) parSeance.push(ecarts);
+      }
+      return Moteur.tempsParSerie(parSeance);
+    }
+    function ecartsDeLaSeance(series, prevu) {
+      var par = {}, sortie = [];
+      series.forEach(function (x) {
+        if (!x || !x.validee_a || !Modele.estTravail(x) || x.groupe_superset || prevu[x.exercise_slug] === undefined) return;
+        (par[x.exercise_slug] = par[x.exercise_slug] || []).push(Date.parse(x.validee_a));
+      });
+      Object.keys(par).forEach(function (slug) {
+        par[slug].sort(function (a, b) { return a - b; }).forEach(function (t, i, l) {
+          if (i) sortie.push({ ecart: Math.round((t - l[i - 1]) / 1000), repos: prevu[slug] });
+        });
+      });
+      return sortie;
+    }
+
     // ── Les habitudes (66C, QUESTIONNAIRE-COACH-V2 §5 quater.2) ──
     //
     // Sur la fenêtre du programme déduit (`Routines.fenetreDeLaPersonne` : les 84 jours qui finissent à la DERNIÈRE
@@ -2830,16 +2868,27 @@
       return reps >= 20 && c >= 1 && c <= plafond ? c : null;
     }
 
+    // 23/12/2026 (REN1-1, REN1-5) — CE QUI N'EST PAS UNE VALEUR POSSIBLE : refusé sur place, dans sa case (`champ`), sans question ni bouton.
+    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas). Une charge
+    // négative n'existe que pour une aide (`charge: 'assistance'`, qui se tape en positif) ; `fiche` absente : on ne la juge pas.
+    function refusDeSaisie(champ, valeur, texte, fiche) {
+      if (champ !== 'reps' && champ !== 'charge_kg') return null;
+      var n = Modele.lireNombre(valeur), tape = String(texte === null || texte === undefined ? '' : texte).trim(), dit = null;
+      if (n === null) dit = tape !== '' && Modele.lireNombre(tape) === null ? '« ' + tape + ' » n\u2019est pas un nombre.' : null;
+      else if (champ === 'reps') dit = n < 0 ? 'Les reps ne peuvent pas être négatives.' : (Math.floor(n) !== n ? 'Les reps sont un nombre entier.' : null);
+      else if (n < 0 && fiche && fiche.charge !== 'assistance') dit = 'La charge ne peut pas être négative.';
+      if (dit === null) return null;
+      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : 'charge_negative'), champ: champ, refus: true, texte: dit, boutons: [] };
+    }
+
     function vraisemblanceDeLaSerie(saisie, contexte) {
       var s = saisie || {}, c = contexte || {};
       var reps = nombreOuNul(s.reps), charge = nombreOuNul(s.charge);
       var type = s.type || 'travail';
 
       // Des reps négatives ou décimales : refusées sur place, sans question, à tout moment.
-      if (reps !== null && (reps < 0 || Math.floor(reps) !== reps)) {
-        return { genre: 'reps_invalides', refus: true,
-                 texte: reps < 0 ? 'Les reps ne peuvent pas être négatives.' : 'Les reps sont un nombre entier.', boutons: [] };
-      }
+      var refusDesReps = refusDeSaisie('reps', reps, null, null);
+      if (refusDesReps) return refusDesReps;
 
       var historique = c.historique || [];
       var aSesHabitudes = seancesFaites(historique) >= SEUIL_SEANCES_VRAISEMBLANCE;
@@ -3282,7 +3331,7 @@
       nomsDesRecordsDeLaSeance: nomsDesRecordsDeLaSeance,
       nomsDesRecordsDuJournal: nomsDesRecordsDuJournal,
       donneesDuRecordAPartager: donneesDuRecordAPartager,
-      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie,
+      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie,
       questionDuRecord: questionDuRecord,
       GENRES_DE_QUESTION: GENRES_DE_QUESTION,
       CONFIRMATIONS_POUR_APPRENDRE: CONFIRMATIONS_POUR_APPRENDRE,
@@ -3306,6 +3355,7 @@
       faitsDesMarches: faitsDesMarches,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,
+      tempsParSerie: tempsParSerie,
       habitudes: habitudes,
       derniereSeance: derniereSeance,
       datesDeLaFenetre: datesDeLaFenetre,

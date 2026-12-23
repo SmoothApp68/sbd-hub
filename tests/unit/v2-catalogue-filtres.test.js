@@ -184,7 +184,7 @@ function bac() {
       rendreFeuilleChoix: (c, v) => { ctx.__choix = v; },
       message: () => {}
     },
-    ouvrirVoile: () => {}, fermerVoile: () => {}, intentionCatalogue: null, faitsDuCatalogue: null, contexteDuCatalogue: null,
+    ouvrirVoile: () => {}, poserCran: () => {}, fermerVoile: () => {}, intentionCatalogue: null, faitsDuCatalogue: null, contexteDuCatalogue: null,
     indiceOuNul: (v) => (v === undefined || v === null ? null : v), vues2: vues
   };
   vm.createContext(ctx);

@@ -13229,10 +13229,10 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 G octodecies. LE POIDS DU CORPS, L’AIDE ET LE LEST (50-1, MOTEUR §9.17) ══');
   //
   // Le poids du corps (`mesure = reps`) est COACHÉ : la charge vaut 0, l'en-tête
-  // dit « Poids du corps × N ». Au haut de la zone deux séances de suite, une
+  // dit ses bornes (« 4 à 12 reps », 23/12/2026). Au haut de ses bornes deux séances de suite, une
   // CARTE DU LEST (une fois, sans point d'interrogation) ; « J'ai du lest » met
   // la version lestée à la place, à 2,5 kg au bas de la zone ; « Pas de lest »
-  // étire les reps, et la carte ne revient plus. Une aide est coachée aussi, sans
+  // laisse la première série ouverte, et la carte ne revient plus. Une aide est coachée aussi, sans
   // chauffes, et se tape en positif. Entretenir se choisit par exercice, depuis
   // la même feuille que la zone. La démonstration (`?escalier=lest`) montre la
   // carte sans rien écrire.
@@ -13308,7 +13308,7 @@ const SETS_IMPORTES = [
     const profilBase = () => base.profiles[0];
     const violationsAvant = gardeBanc.violations;
     const lestJournal = () => base.journal.filter((j) => j.op === 'profil' && j.champs && j.champs.lest_reponse !== undefined);
-    const titreAttendu = MoteurP.carteLestTitre({ niveau: 8, bas: 6 });
+    const titreAttendu = MoteurP.carteLestTitre({ corps: true, niveau: 8, bas: 6 });
     const detailAttendu = MoteurP.carteLestDetail({ niveau: 8, bas: 6 });
     const repsSeul = async (i, reps) => {
       const l = await ligne(i);
@@ -13323,8 +13323,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Corps U50');
     await attendre(900);
     const a1 = await rendu('pdc-u50');
-    ok('[P50] DISCRIMINANT — le poids du corps est COACHÉ : « Poids du corps × 8 » (mesure en reps, charge 0), pas le silence d’avant',
-      !!a1 && a1.jaune.length === 1 && sp(a1.jaune[0]) === 'Poids du corps × 8' && a1.mesure === 'reps' && a1.etat === 'carte_lest',
+    ok('[P50] DISCRIMINANT — le poids du corps est COACHÉ : « Autant de reps propres que tu peux » au haut de ses bornes (mesure en reps), pas le silence d’avant',
+      !!a1 && a1.jaune.length === 1 && sp(a1.jaune[0]) === 'Autant de reps propres que tu peux' && a1.mesure === 'reps' && a1.etat === 'carte_lest',
       JSON.stringify(a1));
     ok('[P50] jamais « 0 kg » dans ce que le coach écrit', !/0\s?kg/.test(sp((a1 && a1.jaune.join(' ')) + ' ' + (a1 && a1.gris))),
       JSON.stringify([a1 && a1.jaune, a1 && a1.gris]));
@@ -13351,16 +13351,16 @@ const SETS_IMPORTES = [
     ok('[P50] DISCRIMINANT — « Pas de lest » s’écrit au profil : `lest_reponse = non`, datée',
       profilBase().lest_reponse === 'non' && !!profilBase().lest_reponse_le && lestJournal().length >= 1,
       JSON.stringify([profilBase().lest_reponse, profilBase().lest_reponse_le, lestJournal().length]));
-    ok('[P50] la carte a disparu, et la consigne ÉTIRE les reps au-delà de la zone : « Poids du corps × 9 »',
-      (await cartes()).length === 0 && !!b1 && b1.etat === 'etirement_reps' && sp(b1.jaune[0]) === 'Poids du corps × 9' &&
+    ok('[P50] la carte a disparu, et la consigne laisse la première série ouverte, sans cible : « Autant de reps propres que tu peux »',
+      (await cartes()).length === 0 && !!b1 && b1.etat === 'corps_reps' && sp(b1.jaune[0]) === 'Autant de reps propres que tu peux' &&
         b1.carte === null,
       JSON.stringify([await cartes(), b1]));
     await abandonner();
     await aller('/saisie');
     await demarrerRoutine('Corps U50');
     await attendre(900);
-    ok('[P50] la carte ne revient JAMAIS : séance suivante, aucune carte, toujours l’étirement',
-      (await cartes()).length === 0 && (await rendu('pdc-u50')).etat === 'etirement_reps',
+    ok('[P50] la carte ne revient JAMAIS : séance suivante, aucune carte, toujours la première série ouverte',
+      (await cartes()).length === 0 && (await rendu('pdc-u50')).etat === 'corps_reps',
       JSON.stringify(await rendu('pdc-u50')));
     await abandonner();
 
@@ -13405,8 +13405,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Entretien U50');
     await attendre(900);
     const d0 = await rendu('pdc-u50-e');
-    ok('[P50] avant le choix, l’exercice a sa consigne (« Poids du corps × 11 ») et son étiquette de zone',
-      !!d0 && sp(d0.jaune[0]) === 'Poids du corps × 11' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
+    ok('[P50] avant le choix, l’exercice a sa consigne (« 4 à 12 reps ») et son étiquette de zone',
+      !!d0 && sp(d0.jaune[0]) === '4 à 12 reps' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
     await page.click('.puce-zone');
     await attendre(700);
     const feuille = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .option-mode'))
@@ -13451,7 +13451,7 @@ const SETS_IMPORTES = [
     await attendre(1800);
     const d3 = await rendu('pdc-u50-e');
     ok('[P50] « Progresser » le rend au coach : la consigne revient, la puce « Entretien » part, deux lignes en base (ajout seul)',
-      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === 'Poids du corps × 11' &&
+      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '4 à 12 reps' &&
         (await texte('.puce-zone')) !== 'Entretien' && base.modes.length === 2 &&
         base.modes[0].mode === 'entretien' && base.modes[1].mode === 'progresser',
       JSON.stringify([d3, base.modes.map((m) => m.mode)]));
@@ -28749,8 +28749,8 @@ const SETS_IMPORTES = [
     poserSeances175(30);
     await demarrer175();
     const ligneGrise175 = await page.evaluate(() => Array.from(document.querySelectorAll('.legende-exo')).map((n) => n.textContent).join(' | '));
-    ok('[175] E — DISCRIMINANT : 30 reps sur toutes les séries → « Ton plafond sans lest. », jamais « Une rep de plus »',
-      /Ton plafond sans lest\./.test(sp(ligneGrise175)) && !/Une rep de plus/.test(sp(ligneGrise175)), sp(ligneGrise175).slice(0, 300));
+    ok('[175] E — DISCRIMINANT : 30 reps sur toutes les séries, le plafond : la première série reste ouverte, jamais « Une rep de plus » ni 31',
+      /Autant de reps propres que tu peux/.test(sp(ligneGrise175)) && !/Une rep de plus|\b31\b/.test(sp(ligneGrise175)), sp(ligneGrise175).slice(0, 300));
     await abandonner();
 
     ok('[175] la garde n’a rien signalé', gardeBanc.violations === violations175, String(gardeBanc.violations - violations175) + ' ' + JSON.stringify(gardeBanc.liste.slice(-2)));

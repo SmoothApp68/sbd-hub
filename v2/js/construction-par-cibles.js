@@ -97,6 +97,7 @@
   var DUREE_DEFAUT_MIN = 60, MARGE_DUREE = 0.10;   // K : l'écran TEMPS n'existe pas dans le module ; défaut 60 min, tolérance de 10 %
   var TOLERANCE_EXCES = 0.5;              // K : voir `remplir` (réduire un groupe en excès)
   var TOLERANCE = 0.5;                    // K : un groupe peut tomber d'une demi-série sous sa plage pour en rendre une autre
+  var ECHANGE = 2;                        // K : ce qu'un muscle dans sa plage peut rendre à un muscle sous le repère bas (`servirLeRepereBas`)
   var SERIES_MIN = 2, SERIES_MAX = 4;     // K : une ligne de travail tient entre 2 et 4 séries (3 de base). 12/12 : 5 → 4. Aucune source lue ne fixe un plafond par exercice (Schoenfeld 2016, Pelland 2024 et Henselmans, lus en résumé : rien par exercice) ; 5×10 de mollets a été toléré (Frontiers 2023, n=14) ; au-delà de 4 on AJOUTE une place (mesure : 102 lignes à 5 séries sur 688 → 0, 30 places de plus, 6 écarts de plage de plus sur 330 groupes)
 
   // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` en comptage de composés (`{ compose: true }`, jamais un poids recopié).
@@ -167,12 +168,14 @@
     var avant = volume(structures), ensuite = volume(structures.map(function (x, i) { return i === rang ? apres : x; }));
     return Object.keys(PLAGES).filter(function (g) { return totalDuGroupe(avant, PLAGES[g]) >= plancher && totalDuGroupe(ensuite, PLAGES[g]) < plancher; });
   }
+  // « le dos et les mollets »
+  function avecArticle(groupes) {
+    return racine.THModele.enumerer(groupes.map(function (g) { return (SINGULIERS.indexOf(g) >= 0 ? 'le ' : 'les ') + nomDuGroupe(g); }));
+  }
   // « Avec cette coupe, ta semaine compte moins de 4 séries pour les mollets et les biceps. » ; `null` : aucun muscle n'y passe. Un fait, dit avant le choix.
   function phraseDeLaCoupe(groupes) {
     if (!liste(groupes).length) return null;
-    return 'Avec cette coupe, ta semaine compte moins de ' + racine.THModele.PLANCHER_DE_SERIES + ' séries pour ' + racine.THModele.enumerer(groupes.map(function (g) {
-      return (SINGULIERS.indexOf(g) >= 0 ? 'le ' : 'les ') + nomDuGroupe(g);
-    })) + '.';
+    return 'Avec cette coupe, ta semaine compte moins de ' + racine.THModele.PLANCHER_DE_SERIES + ' séries pour ' + avecArticle(groupes) + '.';
   }
 
   // Les motifs (de `MOTIFS`) qui portent un groupe, du plus utile au moins utile : une place AJOUTÉE se choisit par le même
@@ -202,15 +205,18 @@
     var etagesDe = function (slug) { return liste((cat[slug] || {}).muscles_primaires).map(function (m) { var z = S.zoneDuMuscle(m); return z ? z.etage : null; }); };
     var semaine = {};
     rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { semaine[l.exercise_slug] = true; }); });
+    // Le jour travaille-t-il cette partie du corps ? Oui quand une de ses lignes y a la plupart de ses muscles principaux : un soulevé de terre compte pour les jambes, il ne
+    // fait pas d'un jour de jambes un jour du haut.
     var memeEtage = function (rt, slug) {
       var voulus = etagesDe(slug);
-      return voulus.indexOf(null) >= 0 || liste(rt.exercices).some(function (l) { return etagesDe(l.exercise_slug).some(function (x) { return voulus.indexOf(x) >= 0; }); });
+      return voulus.indexOf(null) >= 0 || liste(rt.exercices).some(function (l) { var siens = etagesDe(l.exercise_slug); return siens.filter(function (x) { return voulus.indexOf(x) >= 0; }).length * 2 > siens.length; });
     };
     var dejaServi = function (rt, slug) {
       var ms = liste((cat[slug] || {}).muscles_primaires);
       return liste(rt.exercices).some(function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (x) { return ms.indexOf(x) >= 0; }); });
     };
-    // 0 : le bon étage, un muscle que la séance ne travaille pas encore ; 1 : le bon étage ; 2 : le reste.
+    // 0 : le bon étage, un muscle que la séance ne travaille pas encore ; 1 : le bon étage ; 2 : un jour qui ne travaille pas cette partie du corps, seulement quand la
+    // semaine n'a aucun jour pour elle (23/12/2026 : des curls dans un jour de jambes parce que les jours du haut étaient pleins).
     var rangDe = function (rt, slug) { return !memeEtage(rt, slug) ? 2 : dejaServi(rt, slug) ? 1 : 0; };
     var ordre = rts.map(function (rt, r) { return r; }).sort(function (x, y) { return rts[x].exercices.length - rts[y].exercices.length || x - y; });
     for (var m = 0; m < motifs.length; m++) for (var passe = 0; passe < 3; passe++) for (var k = 0; k < ordre.length; k++) {
@@ -219,6 +225,7 @@
       liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
       var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));
       if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
+      if (passe === 2 && rts.some(function (rt) { return rangDe(rt, slug) < 2; })) continue;
       // I311 : jamais deux gestes du même mouvement dans une séance.
       if (M.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;
       var l = G.ligne(cat, slug, motifs[m], 'I', e);
@@ -242,6 +249,12 @@
   //   · jamais un tirage qui passe sous la marche de la poussée : une série de poussée appelle sa série de tirage (I303).
   // En sèche, une priorité PROTÈGE ses séries (`exemptsDesPriorites`), elle n'en ajoute pas (P04). Rend { routines, servies: { zone: séries ajoutées }, manques: [{ zone, cause }] }.
   var PRIORITE_PAR_SEMAINE = 2;
+  var PRIORITE_PAR_LIGNE = 1;   // K : ce qu'un exercice d'une zone choisie peut porter en plus de `SERIES_MAX`
+  // Les groupes de `PLAGES` que la personne a mis en priorité. En sèche, une priorité protège, elle n'ajoute rien : aucun.
+  function choisisPar(e) {
+    var zones = e.phase === 'seche' ? [] : racine.THSemaine.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; });
+    return function (g) { return zones.some(function (z) { return PLAGES[g].muscles.some(function (m) { return z.muscles.indexOf(m) >= 0; }); }); };
+  }
   var GARANTIS = { fessiers_ischios: 'hip_thrust' };
   function servirLesPriorites(routines, ctx) {
     var G = racine.THGenerateur, S = racine.THSemaine, E = racine.THEquilibres, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
@@ -464,6 +477,11 @@
       return true;
     }
 
+    // 23/12/2026 (specs/deltas/2026-12-23-series-quand-peu-de-seances.md) — LE REPÈRE BAS D'ABORD : quand le temps ne laisse pas chaque muscle dans sa plage, chacun passe
+    // avant tout au repère bas (`Modele.PLANCHER_DE_SERIES`) ; ensuite seulement, le plus loin de sa cible.
+    var repere = function (g) { return Math.min(racine.THModele.PLANCHER_DE_SERIES, cibles.groupes[g].max); };
+    function sousLeRepere(g, vol) { return totalDuGroupe(vol, cibles.groupes[g]) < repere(g) - 1e-9; }
+
     for (var tour = 0; tour < 400; tour++) {
       memoR = null;
       var vol = volumeDeLaSemaine(rts, cat), lignes = lignesDe(), agi = false;
@@ -485,7 +503,7 @@
       if (agi) continue;
       var sansDirect = function (g) { return cibles.groupes[g].direct > 0 && directs(g) === 0; };
       var bas = noms.map(function (g) { return { g: g, manque: cibles.groupes[g].cible - totalDuGroupe(vol, cibles.groupes[g]), cible: cibles.groupes[g].cible }; })
-        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || y.manque / y.cible - x.manque / x.cible; });   // le groupe le plus loin de SA cible : le dos à 6 sur 12 passe avant les mollets à 4 sur 10
+        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || (sousLeRepere(x.g, vol) ? 0 : 1) - (sousLeRepere(y.g, vol) ? 0 : 1) || y.manque / y.cible - x.manque / x.cible; });   // le groupe le plus loin de SA cible : le dos à 6 sur 12 passe avant les mollets à 4 sur 10
       for (var b = 0; b < bas.length && !agi; b++) {
         if (sansDirect(bas[b].g) && totalDuGroupe(vol, cibles.groupes[bas[b].g]) < cibles.groupes[bas[b].g].min - 0.5 && ajouter(bas[b].g, vol)) { agi = true; break; }
         var Lh = meilleure(lignes, bas[b].g, 1, vol);
@@ -497,7 +515,6 @@
     // 4d-2 — le budget de durée : une séance au-delà de durée + 10 % perd d'abord des séries de ses lignes S (jusqu'à 2), puis de ses isolations,
     // puis une isolation, puis une ligne S (il en reste toujours une, et toujours une ligne P) ; jamais une ancre P. Chaque pas est journalisé.
     // Un socle n'est jamais coupé ici : ce que le remplissage lui ajoute tient déjà dans le temps, et le reste passe par le raccourci du programme.
-    var avantBudget = volumeDeLaSemaine(rts, cat);
     // Une coupe qui abîme la semaine passe en dernier (`degatDeLaCoupe`) : jamais les mollets à zéro tant que le dos a dix séries.
     var degat = degatDeLaCoupe(rts, cat, G.exemptsDesPriorites(Object.keys(cat).filter(function (x) { return rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.exercise_slug === x; }); }); }), e.priorites, cat));
     if (!socle) rts.forEach(function (rt) {
@@ -520,17 +537,7 @@
         else { note('reduit', cible.exercise_slug, 'duree', cible.series, Number(cible.series) - 1); cible.series = Number(cible.series) - 1; }
       }
     });
-    var fin = volumeDeLaSemaine(rts, cat), ecarts = ecartsDe(rts, cibles, cat), reduites = [];
-    // Les cibles qui baissent à cause du temps : un FAIT affiché (voix du coach), jamais une alerte, jamais silencieux ; l'alternative « plus de séances » est proposée.
-    var seances = rts.length, dureesFin = rts.map(dureeDe);
-    noms.forEach(function (g) {
-      var G2 = cibles.groupes[g], apres = totalDuGroupe(fin, G2), avant = totalDuGroupe(avantBudget, G2);
-      if (avant < G2.min - TOLERANCE - 1e-9 || apres >= G2.min - TOLERANCE - 1e-9) return;   // le temps seul a fait passer ce groupe sous sa plage
-      reduites.push({ groupe: g, vise: G2.min, tenu: apres, seances: seances,
-        texte: (SINGULIERS.indexOf(g) >= 0 ? 'Ton ' : 'Tes ') + nomDuGroupe(g) + (SINGULIERS.indexOf(g) >= 0 ? ' monte à ' : ' montent à ') + nombre1(apres) + ' séries (pas ' + nombre1(G2.min) + ') : ' + seances + ' séances de ' + Math.round(budget / (60 * (1 + MARGE_DUREE))) + ' min.',
-        alternative: seances < 6 ? (seances + 1) + ' séances' : null });
-    });
-    return { routines: rts, ecarts: ecarts, volume: fin, ajouts: ajouts, journal: journal, reduites: reduites, durees: dureesFin, budgetS: budget };
+    return { routines: rts, ecarts: ecartsDe(rts, cibles, cat), volume: volumeDeLaSemaine(rts, cat), ajouts: ajouts, journal: journal, durees: rts.map(dureeDe), budgetS: budget };
   }
 
   // Les groupes hors de leur plage, lus sur la semaine TELLE QU'ELLE EST : `remplir` les rend sur la sienne, la chaîne de construction les relit sur la semaine finie
@@ -541,12 +548,7 @@
       var Gr = cibles.groupes[g], v = totalDuGroupe(fin, Gr);
       if (v >= Gr.min - TOLERANCE - 1e-9 && v <= Gr.max + TOLERANCE + 1e-9) return;
       var porte = lignes.some(function (l) { var w = poidsDe(l, cat); return Gr.muscles.some(function (m) { return w[m] > 0; }); });
-      var sous = v < Gr.min - TOLERANCE - 1e-9;
-      ecarts.push({ groupe: g, valeur: v, min: Gr.min, max: Gr.max,
-        // Un FAIT à afficher (voix du coach), jamais une alerte : ce que la semaine porte, ce qui était visé, et la façon d'y arriver (une séance de plus).
-        texte: sous ? (SINGULIERS.indexOf(g) >= 0 ? 'Ton ' : 'Tes ') + nomDuGroupe(g) + (SINGULIERS.indexOf(g) >= 0 ? ' est à ' : ' sont à ') + nombre1(v) + ' séries (visé ' + nombre1(Gr.min) + ' à ' + nombre1(Gr.max) + ') : ' + rts.length + ' séances ne le permettent pas.' : null,
-        alternative: sous && rts.length < 6 ? (rts.length + 1) + ' séances' : null,
-        faute: porte ? 'seances' : 'materiel',
+      ecarts.push({ groupe: g, valeur: v, min: Gr.min, max: Gr.max, porte: porte,
         cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel ou exercices écartés)' :
           v < Gr.min ? 'séries au plafond de ligne, de séance ou d\'un autre groupe' : 'séries au minimum de ligne, ou nécessaires à un autre groupe' });
     });
@@ -566,6 +568,124 @@
         l.series = Number(l.series) - 1;
       }
     });
+  }
+
+  // LE REPÈRE BAS, SUR LA SEMAINE FINIE (23/12/2026, specs/deltas/2026-12-23-series-quand-peu-de-seances.md) : après les priorités et les coupes, un muscle sous le repère bas
+  // (`Modele.PLANCHER_DE_SERIES`) prend des séries, dans la même séance, à des muscles qui restent dans leur plage (à `ECHANGE` séries près), ou qui
+  // restent mieux servis que lui par rapport à leur plage, et jamais sous le repère. Un échange entier ou rien : jamais une
+  // ancre, une priorité ni une série du socle, jamais une séance plus longue, jamais un rapport aggravé, jamais un autre muscle passé sous le repère.
+  // `ctx` : celui d'`equilibrerLaSemaine`, plus `cibles` (`ciblesPour`). Modifie `rts` en place et le rend.
+  function servirLeRepereBas(rts, ctx) {
+    var G = racine.THGenerateur, cat = ctx.catalogue, e = ctx.entree || {}, cibles = ctx.cibles.groupes, noms = Object.keys(cibles), serieMax = seriesMaxParLigne(e);
+    var repere = function (g) { return Math.min(racine.THModele.PLANCHER_DE_SERIES, cibles[g].max); };
+    var apport = function (w, g) { return cibles[g].muscles.reduce(function (a, m) { return Math.max(a, w[m] || 0); }, 0); };
+    var totaux = function () { var v = volumeDeLaSemaine(rts, cat), t = {}; noms.forEach(function (g) { t[g] = totalDuGroupe(v, cibles[g]); }); return t; };
+    // Un muscle d'une zone prioritaire garde son supplément au-dessus de sa plage, quand la semaine est finie : les coupes et les jours pleins ne le lui reprennent pas.
+    var choisi = choisisPar(e);
+    var but = function (g) { return choisi(g) ? Math.min(cibles[g].plafond, Math.max(repere(g), cibles[g].min + PRIORITE_PAR_SEMAINE)) : repere(g); };
+    var manqueA = function (t, g) { return Math.max(0, but(g) - t[g]); };
+    // Deux muscles choisis se partagent la place (biceps et triceps) : l'un peut rendre une demi-série à l'autre quand, ensemble, il leur en manque moins.
+    var manqueDesChoisis = function (t) { return noms.filter(choisi).reduce(function (a, g) { return a + manqueA(t, g); }, 0); };
+    var direct = function (g) { return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (apport(poidsDe(l, cat), g) >= 1 ? Number(l.series) || 0 : 0); }, a); }, 0); };
+    // Un groupe qui porte un plancher de séries directes (`PLAGES[g].direct` : triceps, biceps, arrière d'épaule) et n'en a AUCUNE : les séries des gros mouvements ne le
+    // remplacent pas. Il prend une petite place dans un jour qui travaille cette partie du corps.
+    var nu = function (g) { return cibles[g].direct > 0 && direct(g) === 0; };
+    // Le socle ne donne rien, sauf à une priorité : ses exercices secondaires, jamais une barre.
+    var cede = function (l, g) {
+      if (!reglable(l) || l.prioritaire || liste(ctx.exemptes).indexOf(l.exercise_slug) >= 0) return false;
+      if (ctx.cibles.mode === 'socle' && l.role !== 'I' && !(choisi(g) && (cat[l.exercise_slug] || {}).equipement !== 'barre')) return false;
+      return Number(l.series) > SERIES_MIN || l.role === 'I' || (choisi(g) && (cat[l.exercise_slug] || {}).equipement !== 'barre');
+    };
+    // Jusqu'où un muscle `h` peut descendre pour servir `g`. Une priorité sous sa plage : jusqu'au repère bas. Son supplément : près de sa plage. Sinon, près de sa plage, ou mieux servi (par rapport à elle) que `g` au repère.
+    var plancherDuDon = function (h, g, valeur) {
+      if (choisi(g)) return valeur < cibles[g].min - 1e-9 ? repere(h) : Math.max(repere(h), cibles[h].min - ECHANGE);
+      return Math.min(cibles[h].min - ECHANGE, Math.max(repere(h), cibles[h].min * repere(g) / cibles[g].min));
+    };
+    // Une série ; une ligne déjà au minimum ne se coupe pas en deux : elle rend sa place.
+    var rend = function (l) { return Number(l.series) > SERIES_MIN ? 1 : Number(l.series); };
+    // Un échange dans la séance `r` pour le groupe `g` : jusqu'à quatre séries rendues, puis une série de plus (ou une place). Rend `true` si la semaine y gagne.
+    var essayer = function (g, r, avant) {
+      var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(rt)), rapports = manqueDesRapports(rts, cat);
+      var tient = function () {
+        var t = totaux(), vs = volumeDeLaSeance(rt, cat);
+        return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return t[h] <= cibles[h].plafond + 1e-9 && (manqueA(t, h) <= manqueA(avant, h) + 1e-9 || (choisi(g) && choisi(h) && t[h] >= (avant[h] < cibles[h].min ? repere(h) : cibles[h].min) - 1e-9)); }) &&
+          (!choisi(g) || manqueDesChoisis(t) < manqueDesChoisis(avant) - 1e-9) &&
+          Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; }) && manqueDesRapports(rts, cat) <= rapports + 1e-9 && (duree === null || ctx.dureeDe(rt) <= duree + 1e-9);
+      };
+      // L'échange tient : chaque série donnée pour rien revient à son exercice.
+      var dons = [];
+      var garder = function () {
+        dons.forEach(function (l) {
+          if (rt.exercices.indexOf(l) < 0) return;
+          l.series = Number(l.series) + 1;
+          if (!tient()) l.series = Number(l.series) - 1;
+        });
+        return true;
+      };
+      var monter = function (max) {
+        return liste(rt.exercices).filter(function (l) { return reglable(l) && Number(l.series) < max && apport(poidsDe(l, cat), g) >= 1; }).some(function (l) {
+          l.series = Number(l.series) + 1;
+          if (tient()) return true;
+          l.series = Number(l.series) - 1;
+          return false;
+        });
+      };
+      for (var k = 0; k <= 4; k++) {
+        if (monter(serieMax)) return garder();
+        if (!liste(rt.exercices).some(function (l) { return reglable(l) && Number(l.series) < serieMax && apport(poidsDe(l, cat), g) >= 1; })) {
+          var posee = poserUnePlace(rts, MOTIFS_DU_GROUPE[g] || [], { catalogue: cat, entree: e }, function (q, l, w) {
+            if (q !== r || apport(w, g) < 1) return false;
+            rt.exercices.push(l); var bon = tient(); rt.exercices.pop();
+            return bon;
+          });
+          if (posee) return garder();
+          // Un muscle choisi dont les exercices sont au plus haut, et sans autre exercice possible ce jour-là : une série de plus (`PRIORITE_PAR_LIGNE`), pas un autre jour.
+          if (choisi(g) && monter(serieMax + PRIORITE_PAR_LIGNE)) return garder();
+        }
+        var t = totaux(), donneur = null;
+        rt.exercices.slice().forEach(function (l) {
+          var w = poidsDe(l, cat);
+          if (!cede(l, g) || apport(w, g) >= (choisi(g) ? 1 : 1e-9)) return;   // pour un muscle choisi, une demi-série se rend contre une série directe
+          var n = rend(l);
+          var marge = Math.min.apply(null, noms.map(function (h) {
+            var a = apport(w, h);
+            if (a >= 1 && cibles[h].direct > 0 && direct(h) - n < cibles[h].direct) return -1;
+            return a > 0 ? t[h] - a * n - plancherDuDon(h, g, avant[g]) : Infinity;
+          }));
+          if (marge < -1e-9) return;
+          // D'abord un don qui ne dérègle pas tirage et poussée, puis le plus petit, puis celui du muscle le mieux servi.
+          var place = rt.exercices.indexOf(l), series = l.series, avantDon = manqueDesRapports(rts, cat);
+          if (n > 1) rt.exercices.splice(place, 1); else l.series = Number(series) - 1;
+          var d = { l: l, marge: marge, n: n, trop: manqueDesRapports(rts, cat) > avantDon + 1e-9 ? 1 : 0 };
+          if (n > 1) rt.exercices.splice(place, 0, l);
+          l.series = series;
+          if (!donneur || (d.trop - donneur.trop || d.n - donneur.n || donneur.marge - d.marge) < 0) donneur = d;
+        });
+        if (!donneur) return false;
+        if (donneur.n > 1) {
+          rt.exercices.splice(rt.exercices.indexOf(donneur.l), 1);
+          // Le partenaire d'un exercice parti ne s'enchaîne plus avec personne.
+          var reste = donneur.l.groupe_superset == null ? [] : rt.exercices.filter(function (x) { return x.groupe_superset === donneur.l.groupe_superset; });
+          if (reste.length === 1) { reste[0].groupe_superset = null; delete reste[0].superset_habituel; }
+        } else { donneur.l.series = Number(donneur.l.series) - 1; dons.push(donneur.l); }
+      }
+      return false;
+    };
+    // Dans l'ordre : chaque muscle au repère bas (les choisis d'abord), une série directe à qui n'en a aucune, puis le supplément des choisis.
+    var rangDuService = function (t, g) { return t[g] < repere(g) - 1e-9 ? (choisi(g) ? 0 : 1) : nu(g) ? 2 : 3; };
+    for (var tour = 0; tour < 24; tour++) {
+      var avant = totaux();
+      var fait = noms.filter(function (g) { return manqueA(avant, g) > 1e-9 || nu(g); }).sort(function (x, y) { return rangDuService(avant, x) - rangDuService(avant, y) || avant[x] - avant[y]; }).some(function (g) {
+        return rts.some(function (rt, r) {
+          var photo = racine.THModele.copieProfonde(rt.exercices);
+          if (essayer(g, r, avant)) return true;
+          rt.exercices = photo;
+          return false;
+        });
+      });
+      if (!fait) break;
+    }
+    return rts;
   }
 
   // LE DERNIER REGARD SUR LA SEMAINE (23/12/2026, I303) : quand la spécialité tient l'équilibre (`programme.equilibre`), une semaine construite ne sort pas avec trop peu de
@@ -651,13 +771,14 @@
   var api = {
     ciblesPour: ciblesPour,
     equilibrerLaSemaine: equilibrerLaSemaine,
+    servirLeRepereBas: servirLeRepereBas,
     remplir: remplir,
     servirLesPriorites: servirLesPriorites,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe,
     PRIORITE_PAR_SEMAINE: PRIORITE_PAR_SEMAINE,
     nomDuGroupe: nomDuGroupe,
-    gardienDeLaSemaine: gardienDeLaSemaine, lignesDeLaStructure: lignesDeLaStructure, groupesSousLePlancher: groupesSousLePlancher, phraseDeLaCoupe: phraseDeLaCoupe,
+    gardienDeLaSemaine: gardienDeLaSemaine, lignesDeLaStructure: lignesDeLaStructure, groupesSousLePlancher: groupesSousLePlancher, phraseDeLaCoupe: phraseDeLaCoupe, avecArticle: avecArticle, motifsDuGroupe: function (g) { return liste(MOTIFS_DU_GROUPE[g]); },
     TOLERANCE: TOLERANCE,
     DUREE_DEFAUT_MIN: DUREE_DEFAUT_MIN,
     SERIES_MIN: SERIES_MIN,

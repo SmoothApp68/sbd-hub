@@ -998,8 +998,8 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['habituelleDe'] },
     raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
-    module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js'],
-    parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'] },
+    module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js', 'construction.js'],
+    parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'], 'construction.js': ['repereBas'] },
     interditAilleurs: { motif: /(['"])moins_1_an\1\s*[;)]|===\s*(['"])moins_1_an\2/,
       raison: 'le débutant écrit en dur (« moins_1_an » comparé ou posé seul) : passer par `Profil.estDebutant`' },
     raison: 'la semaine qui déraille et la dégressive proposée (MOTEUR §14, jamais pour un débutant) lisent la même ' +
@@ -2659,6 +2659,12 @@ const NOTIONS = [
   { notion: 'le seuil de stagnation d’un exercice (le pas du compteur)', pr: 'correctif 20/12/2026',
     module: 'moteur.js', fonction: 'pasDuCompteur', lecteurs: ['plan.js', 'app.js'],
     raison: 'le plan le lit pour chaque déclencheur ; la piste du blocage (accueil) pose sa question au MÊME seuil, jamais à un autre (app.js, `pisteDuJour`).' },
+  { notion: 'la consigne relue du disque, sans les fonctions de son contexte', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'contexteMuet', lecteurs: ['app.js'],
+    raison: 'la copie du téléphone ne garde que des données ; l’app demande au moteur si la consigne figée a perdu son contexte, elle ne regarde jamais ses champs.' },
+  { notion: 'le contexte d’une consigne relue du disque, rendu sans la recalculer', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ranimerContexte', lecteurs: ['app.js'],
+    raison: 'la consigne reste figée (I14) : seul le moteur sait quelles fonctions lui rendre.' },
 ];
 
 // ── 58-1 — UN FAIT NE SE DÉCLARE QUE DANS `faits.js` ─────────────────────────

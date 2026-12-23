@@ -495,11 +495,11 @@ describe('Q34 — reportDeZone : la borne de reps est celle de eligibilite1RM', 
     avant: '2026-09-10T12:00:00Z', zoneAvant, zone, cran: (x, s) => x + s * 2.5
   });
   test('80 kg × 20 (Séries longues) vers Lourd : le calage s\'ouvre', () => {
-    expect(rejouer(20, 'series_longues', 'lourd')).toEqual({ calage: true });
+    expect(rejouer(20, 'series_longues', 'lourd')).toMatchObject({ calage: true, depuis: { palier: 80, niveau: 20 } });
   });
   test('80 kg × 11 et × 12 (Volume) vers Lourd : au-delà de 10 reps, plus de report', () => {
-    expect(rejouer(11, 'volume', 'lourd')).toEqual({ calage: true });
-    expect(rejouer(12, 'volume', 'lourd')).toEqual({ calage: true });
+    expect(rejouer(11, 'volume', 'lourd')).toMatchObject({ calage: true, depuis: { palier: 80, niveau: 11 } });
+    expect(rejouer(12, 'volume', 'lourd')).toMatchObject({ calage: true, depuis: { palier: 80, niveau: 12 } });
   });
   test('« Plus léger » (sansMontee, la douleur) garde son estimation au-delà de 10 reps : l\'allègement est le but', () => {
     const r = M.reportDeZone({ seances: [{ debut: '2026-09-01T12:00:00Z', palier: 20, niveau: 12 }], avant: '2026-09-10T12:00:00Z',

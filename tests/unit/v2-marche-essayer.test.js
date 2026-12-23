@@ -80,7 +80,7 @@ describe('la carte « Essayer » (I49 réécrit)', () => {
     const se = seanceDe(['tractions_elastique']);
     const e = entrees(se);
     const x = plan(e).exercices[0];
-    expect(sp(x.carteMarche.titre)).toBe('Aide 25 kg × 12 sur toutes tes séries, deux séances de suite.');
+    expect(sp(x.carteMarche.titre)).toBe('Aide 25 kg × 12, deux séances de suite.');
     expect(x.carteMarche.detail).toBe('Une variante plus dure : Tractions. Je la mets à la place de tes séries restantes de Tractions (Élastique), pour essayer aujourd\'hui. Ta routine ne change pas.');
     expect(x.carteMarche.oui).toBe('Essayer Tractions');
     expect(x.carteMarche.non).toBe('Pas maintenant');
@@ -337,6 +337,7 @@ describe('inchangés : les figures en secondes, la variante du lest', () => {
       essayerLaMarche: async function () { ctx.gestes.push('essai'); }
     };
     vm.createContext(ctx);
+    vm.runInContext(extraire('rangDeLOccurrence'), ctx);
     vm.runInContext(extraire('repondreMarche'), ctx);
     await vm.runInContext('repondreMarche(1, "oui", { cible: "pompes_declinees", aide: false })', ctx);
     expect(ctx.seance.exercices.map((x) => x.exercise_slug)).toEqual(['rowing_haltere', 'pompes_declinees', 'pompes']);

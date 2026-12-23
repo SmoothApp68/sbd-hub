@@ -373,7 +373,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
-  'creerLeProgramme', 'creerLaPhaseDuProgramme'];
+  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'ecartesALEcran', 'champsDesRefus'];
 
 function bac(options) {
   const o = options || {};
@@ -450,7 +450,8 @@ function bac(options) {
     dossiersReplies: {}, memoriserDossiersReplies: () => {},
     afficherSaisie: async () => { journal.saisie++; },
     rendreSaisie: () => { journal.rendreSaisie++; },
-    vues: { saisie: { hidden: false } },
+    vues: { saisie: { hidden: false }, routine: { hidden: true } }, brouillon: null,
+    PLUS_PROPOSE_APRES_CREATION: /var PLUS_PROPOSE_APRES_CREATION = '([^']+)'/.exec(APP)[1],
     seance: null,
     chargesDeDepartDuQuestionnaire: [],
     chauffesPrevuesDeLaRoutine: () => [],
@@ -666,14 +667,14 @@ describe('les gestes : « Je n’en veux pas »', () => {
       .toEqual(avant.slice(1).map((r) => [r.nom, r.pourquoi, r.exercices.map((x) => x.nom)]));
   });
 
-  test('l’écarté est écrit AU GESTE par le chemin du profil ; la phrase du coach le dit ; l’exercice neuf est marqué', async () => {
+  test('⚠️ DISCRIMINANT — rien n’est écarté au geste ; la phrase du coach dit quand ; l’exercice neuf est marqué', async () => {
     const b = await ouvrir();
     b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['developpe_couche_barre'] }]);
+    expect(b.journal.profil).toEqual([]);
     const v = b.vue();
     const neuf = v.routines[0].exercices[0].nom;
-    expect(v.voix[v.voix.length - 1]).toBe(nom('developpe_couche_barre') + ' est remplacé par ' + neuf + '. Je ne te le proposerai plus.');
+    expect(v.voix[v.voix.length - 1]).toBe(nom('developpe_couche_barre') + ' est remplacé par ' + neuf + '. Une fois ton programme créé, je ne te le proposerai plus.');
     expect(v.routines[0].exercices[0].neuf).toBe(true);
     expect(v.routines[0].exercices.slice(1).every((x) => !x.neuf)).toBe(true);
     expect(b.journal.routines).toEqual([]);                        // rien d'autre n'est écrit
@@ -685,17 +686,35 @@ describe('les gestes : « Je n’en veux pas »', () => {
     b.ctx.__choix.surChoix('refuser');
     b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
-    expect(b.journal.profil.length).toBe(2);
-    expect(b.journal.profil[1].exercices_ecartes.length).toBe(2);
-    expect(b.journal.profil[1].exercices_ecartes[0]).toBe('developpe_couche_barre');
+    expect(b.ctx.construit.refus.length).toBe(2);
+    expect(b.ctx.construit.refus[0]).toBe('developpe_couche_barre');
+    expect(b.ctx.__vue.routines[0].exercices.map((x) => x.nom)).not.toContain(nom('developpe_couche_barre'));
   });
 
-  test('le geste est gardé dans le profil LOCAL au moment du geste (le vrai `poserProfil` ne rejette jamais ; hors ligne, seul l’envoi attend)', async () => {
+  test('⚠️ DISCRIMINANT — « Créer » écrit les refus avec le dossier, en une fois ; quitter l’aperçu n’écarte rien', async () => {
     const b = await ouvrir();
     b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
-    expect(b.ctx.profil.exercices_ecartes).toEqual(['developpe_couche_barre']);       // le profil local est à jour sans attendre l'envoi
-    expect(b.vue().routines[0].exercices[0].nom).not.toBe(nom('developpe_couche_barre'));
+    await b.vue().surCreer();
+    expect(b.journal.profil.length).toBe(1);
+    expect(b.journal.profil[0].exercices_ecartes).toEqual(['developpe_couche_barre']);
+    expect(b.journal.profil[0].programme_construit_dossier).toBe('Mon programme');
+    const c = await ouvrir();
+    c.vue().surExercice(0, 0);
+    c.ctx.__choix.surChoix('refuser');
+    c.vue().surPasMaintenant();
+    expect(c.ctx.construit).toBeNull();
+    expect(c.journal.profil).toEqual([]);
+    expect(c.appel('ecartesALEcran()')).toEqual([]);
+  });
+
+  test('un exercice refusé puis remis par « Remplacer » : il est dans le programme créé, il n’est pas écarté', async () => {
+    const b = await ouvrir();
+    b.vue().surExercice(0, 0);
+    b.ctx.__choix.surChoix('refuser');
+    b.appel("poserDansLeProgramme(0, 0, 'developpe_couche_barre')");
+    await b.vue().surCreer();
+    expect(b.journal.profil.map((x) => x.exercices_ecartes)).toEqual([undefined]);
   });
 
   test('une place sans remplaçant disparaît, et la phrase le dit', async () => {
@@ -710,7 +729,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
       b.ctx.__choix.surChoix('refuser');
     }
     const phrase = b.vue().voix[b.vue().voix.length - 1];
-    expect(phrase).toMatch(/Je ne te le proposerai plus\.$/);
+    expect(phrase).toMatch(/Une fois ton programme créé, je ne te le proposerai plus\.$/);
     expect(b.vue().routines[0].exercices.length).toBeLessThanOrEqual(k + 1);
   });
 });
@@ -1037,7 +1056,8 @@ describe('revue adverse — l’aperçu : sorties, séances vidées, remplaçant
     b.ctx.profil.exercices_ecartes = ['curl_marteau_haltere'];       // arrivé après l'ouverture
     b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['curl_marteau_haltere', 'developpe_couche_barre'] }]);
+    await b.vue().surCreer();
+    expect(b.journal.profil[0].exercices_ecartes).toEqual(['curl_marteau_haltere', 'developpe_couche_barre']);
   });
 });
 
@@ -1110,7 +1130,7 @@ describe('revue adverse — le motif suit l’exercice', () => {
     b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
     const v = b.vue();
-    expect(v.voix[v.voix.length - 1]).toBe(ancien + ' sort de ton programme. Je ne te le proposerai plus.');
+    expect(v.voix[v.voix.length - 1]).toBe(ancien + ' sort de ton programme. Une fois ton programme créé, je ne te le proposerai plus.');
   });
 });
 
@@ -1217,7 +1237,7 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
     expect(b.journal.routines).toEqual([]);
   });
 
-  test('« Je n’en veux pas » survit à un « Retirer » : la retouche est réappliquée, l’écarté écrit une fois, au geste', async () => {
+  test('« Je n’en veux pas » survit à un « Retirer » : la retouche est réappliquée, rien n’est écrit avant « Créer »', async () => {
     const b = bac(HISTORIQUE());
     await b.appel('ouvrirApercuProgramme()');
     const k = b.vue().routines[0].exercices.findIndex((x) => x.nom === nom('curl_biceps_haltere'));
@@ -1226,13 +1246,15 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
     const remplace = b.vue().routines[0].exercices[k];
     expect(remplace.nom).not.toBe(nom('curl_biceps_haltere'));
     expect(remplace.neuf).toBe(true);
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['curl_biceps_haltere'] }]);
+    expect(b.journal.profil).toEqual([]);
     b.vue().surChangement(0);                                            // « Bas revient. » → retirée
     const v = b.vue();
     expect(v.routines.map((r) => r.nom)).toEqual(['Haut']);
     expect(v.routines[0].exercices[k].nom).toBe(remplace.nom);
     expect(v.routines[0].exercices.some((x) => x.nom === nom('curl_biceps_haltere'))).toBe(false);
-    expect(b.journal.profil.length).toBe(1);
+    expect(b.journal.profil).toEqual([]);
+    await b.vue().surCreer();
+    expect(b.journal.profil[0].exercices_ecartes).toEqual(['curl_biceps_haltere']);
   });
 
   test('le temps manque (« C’est mon maximum », 40 min) : les paires antagonistes, groupées ; la création les écrit en superset, les chauffes gardées', async () => {

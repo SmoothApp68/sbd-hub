@@ -8674,8 +8674,10 @@
   // d'illustration, pas de « oups ».
   // Carnet (11/12/2026, relevé D11) — une routine sans série de travail (le cardio, les étirements) ne dit pas « 0 série » : ses
   // exercices et sa durée suffisent.
-  function seriesDeLApercu(a) {
-    return a.nbSeries ? ' \u00b7 ' + a.nbSeries + ' série' + (a.nbSeries > 1 ? 's' : '') : '';
+  // `temps` (facultatif, `tempsDeLaRoutine`) : pendant une décharge, `seriesEnMoins` ôte du compte ce que la séance n'aura pas.
+  function seriesDeLApercu(a, temps) {
+    var n = Math.max(0, a.nbSeries - ((temps && temps.seriesEnMoins) || 0));
+    return n ? ' \u00b7 ' + n + ' série' + (n > 1 ? 's' : '') : '';
   }
   function rendreListeRoutines(cible, routines, vue) {
     vider(cible);
@@ -9356,6 +9358,8 @@
     return cible;
   }
 
+  // Le mot de la routine qui vient : sur sa carte dans Programme, et à l'accueil quand la séance du jour est faite (« AUJOURD’HUI » sinon).
+  var ETIQUETTE_PROCHAINE = 'PROCHAINE SÉANCE';
   // 173 (refonte « Vivant ») — « PROCHAINE SÉANCE », en tête de l'accueil : la routine qui suit la dernière faite, son résumé (comme la
   // carte de routine de Saisie) et [Démarrer] — le même démarrage. `vue` : `{ routine, catalogue, temps, enCours, surDemarrer, surReprendre,
   // surAutre }`. Sans routine, le conteneur se cache. Rien n'est calculé ici : l'app a choisi la routine.
@@ -9434,7 +9438,7 @@
     // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance vide
     // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleAujourdhui`.
     var tete = el('div', 'prochaine-tete');
-    tete.appendChild(el('div', 'prochaine-eti', 'AUJOURD’HUI'));
+    tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
     var plus = el('button', 'discret prochaine-menu', '\u22ef');
     plus.type = 'button';
     plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
@@ -9445,7 +9449,7 @@
     var a = R().apercu(r.exercices, vue.catalogue);
     var temps = vue.temps ? vue.temps(r) : null;
     carte.appendChild(el('div', 'prochaine-meta',
-      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a) +
+      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a, temps) +
       (temps && temps.texte ? ' \u00b7 ' + temps.texte : '')));
     var pied = el('div', 'prochaine-pied');
     var go = el('button', 'principal prochaine-go', vue.enCours ? 'Continuer la séance' : 'Démarrer');
@@ -9591,7 +9595,7 @@
     carte.type = 'button';
     // Maquette du 16/12 : un seul « Démarrer » ambre, sur la prochaine routine (`vue.idProchaine`, la même que la carte de l'accueil).
     var estProchaine = !v.reorganiser && v.idProchaine && v.idProchaine === r.id;
-    if (estProchaine) carte.appendChild(el('div', 'routine-eti', 'PROCHAINE SÉANCE'));
+    if (estProchaine) carte.appendChild(el('div', 'routine-eti', ETIQUETTE_PROCHAINE));
     carte.appendChild(el('div', 'routine-nom', r.nom));
     // ⚠️ « 3 × 8 » A DISPARU AU CHANTIER 43, LES CHAUFFES AU 44
     // (§7 septendecies.1). Depuis `v2_042_routine_sets` les lignes d'un
@@ -9604,12 +9608,12 @@
     // TRAVAIL, comme partout ailleurs (`compteSeriesTravail`, règle du
     // volume comprise).
     var a = R().apercu(r.exercices, v.catalogue);
+    var temps = v.temps ? v.temps(r) : null;
     carte.appendChild(el('div', 'routine-meta',
-      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a)));
+      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a, temps)));
     // §9.18 (51-1) — LA DURÉE ESTIMÉE, toujours « (estimation) » ; pendant
     // une semaine allégée, sa durée allégée. Lue sur `vue.temps`, jamais
     // calculée ici.
-    var temps = v.temps ? v.temps(r) : null;
     // 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée s'écrit en couleur du coach.
     if (temps && temps.texte) carte.appendChild(el('div', 'routine-duree' + (temps.ambre ? ' depasse' : ''), temps.texte));
     carte.disabled = !!v.reorganiser;

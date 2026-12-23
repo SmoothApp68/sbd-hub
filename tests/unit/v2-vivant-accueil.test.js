@@ -82,6 +82,24 @@ describe('la carte « Prochaine séance » (173)', () => {
     expect(cible.querySelector('.prochaine-peu-de-temps')).toBeNull();
   });
 
+  test('une séance a commencé aujourd’hui : « PROCHAINE SÉANCE », le mot de Programme (M28)', () => {
+    expect(rendre({ faiteAujourdhui: true }).cible.querySelector('.prochaine-eti').textContent).toBe('PROCHAINE SÉANCE');
+    expect(rendre({ faiteAujourdhui: false }).cible.querySelector('.prochaine-eti').textContent).toBe('AUJOURD’HUI');
+    const D = require('../../v2/js/deraille.js');
+    expect(D.seanceFaiteLe([S('a', '2026-10-20T10:00:00Z')], '2026-10-20')).toBe(true);
+    expect(D.seanceFaiteLe([S('a', '2026-10-20T10:00:00Z')], '2026-10-21')).toBe(false);
+    expect(D.seanceFaiteLe([{ debut: null }, null], '2026-10-21')).toBe(false);
+  });
+
+  test('pendant une décharge, le compte de séries est celui de la séance allégée (M29)', () => {
+    const catalogue = [{ slug: 'x', nom: 'X', mesure: 'charge_reps', muscles_primaires: ['pectoraux'] }];
+    const exos = [{ exercise_slug: 'x', ordre: 1, series: [1, 2, 3, 4].map((o) => ({ ordre: o, type_serie: 'travail' })) }];
+    const meta = (temps) => rendre({ routine: R('b', 'Bas', 2, 'Prise', { exercices: exos }), catalogue, temps: () => temps }).cible.querySelector('.prochaine-meta').textContent;
+    expect(meta({ texte: '' })).toBe('1 exercice · 4 séries');
+    expect(meta({ texte: '', seriesEnMoins: 2 })).toBe('1 exercice · 2 séries');
+    expect(meta({ texte: '', seriesEnMoins: 3 })).toBe('1 exercice · 1 série');
+  });
+
   test('pendant une séance en cours, le bouton devient « Continuer la séance »', () => {
     const { cible, appels } = rendre({ enCours: true });
     expect(cible.querySelector('.prochaine-go').textContent).toBe('Continuer la séance');

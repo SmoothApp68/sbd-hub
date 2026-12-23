@@ -1819,6 +1819,11 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'structureAllegee', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 (51-1 ter) : la durée allégée de la routine se lit par la même part allégée que la séance ' +
       '(`seriesAllegees`, §14.4) ; l’écran n’enlève aucune série lui-même.' },
+  { notion: 'les séries de travail qu’une semaine légère retire d’une routine', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'seriesEnMoins', lecteurs: ['app.js'],
+    motif: /\.\s*seriesEnMoins\s*\(/,   // un appel : la carte lit le champ du même nom, déjà compté
+    raison: 'MOTEUR §9.18 : la carte de l’accueil annonce les séries que la séance allégée comptera, lues sur la même structure ' +
+      'que sa durée ; l’écran ne recompte rien.' },
   { notion: 'la routine raccourcie (le résultat accepté de « J’ai peu de temps » appliqué à ses lignes)', pr: '124-U1',
     module: 'moteur.js', fonction: 'appliquerRaccourci', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 : la séance démarre sur une COPIE de la routine, moins les lignes que `raccourcirRoutine` a ' +

@@ -5180,3 +5180,7 @@ Décision d'Aurélien (23/12, maquette « Les haltères de ta salle » v1, carte
 **La durée dite** (maquette : « +3 min ») : `Construction.dureesDesIsolations`, la MÊME estimation que partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit avec l'exercice moins celui d'avant, en minutes entières ; `null` (rien n'est dit) quand l'estimation n'est pas fiable. Jamais un nombre écrit à la main. Estimation sur le programme avant le réglage des séries par cibles : un ordre de grandeur.
 
 **Reste** : l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
+
+## Delta du 23/12/2026 — « Décharger cette semaine » : seulement s'il y a une séance récente (revue des écrans, M29)
+
+Le geste se proposait à un compte sans aucune séance, et la décharge se posait vraiment. `Moteur.dechargeAMain` lit maintenant `pop.derniereFaiteLe` (`faits.derniereSeance`) : absente, ou de plus de `DECHARGE_SEANCE_RECENTE_JOURS` = 28 jours [CONVENTION, les quatre semaines que l'app appelle déjà « récent »], il n'y a rien à alléger et le geste ne s'affiche pas. Une décharge déjà posée reste active et s'annule. Rien d'autre ne change : 7 jours à partir du geste, mêmes règles. Test : `v2-decharge-a-main`.

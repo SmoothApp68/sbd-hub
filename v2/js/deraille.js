@@ -489,11 +489,15 @@
     if (!place) return null;
     var r = (routines || []).filter(function (x) { return x && x.id === place.routine && !x.archivee_a; })[0];
     if (!r) return null;
-    var faiteAujourdhui = (seances || []).some(function (s) {
+    return seanceFaiteLe(seances, jour) ? null : r.id;
+  }
+  // Une séance a-t-elle commencé ce jour civil ? UNE lecture : le planning décalé (ci-dessus) et le mot de la carte de l'accueil
+  // (« AUJOURD'HUI » ou « PROCHAINE SÉANCE », 23/12/2026).
+  function seanceFaiteLe(seances, jour) {
+    return (seances || []).some(function (s) {
       var t = s && s.debut ? new Date(s.debut) : null;
       return !!t && !isNaN(t.getTime()) && Moteur().jourCivil(t) === jour;
     });
-    return faiteAujourdhui ? null : r.id;
   }
 
   // 178 — À la fusion avec le serveur, les lignes que l'appareil a (dans la fenêtre lue, pour ce compte) et que ni le
@@ -510,7 +514,7 @@
 
   var api = {
     choixAReposer: choixAReposer,
-    routineDuJour: routineDuJour, joursValides: joursValides,
+    routineDuJour: routineDuJour, seanceFaiteLe: seanceFaiteLe, joursValides: joursValides,
     ECART: ECART, ECART_DEBUTANT: ECART_DEBUTANT,
     jourDuNom: jourDuNom, nomCourt: nomCourt, lundiDe: lundiDe,
     semaineQuiDeraille: semaineQuiDeraille, ajoutsDuJour: ajoutsDuJour,

@@ -18,8 +18,10 @@ const T = require('../../v2/js/plan.js');
 
 const esp = (s) => String(s).replace(/[\u00a0\u202f]/g, ' ');
 const JOUR = '2026-11-03';
+// 23/12/2026 (M29) — le geste ne se propose qu'à qui a une séance récente : la veille du geste, ici.
+const S1 = { derniereFaiteLe: '2026-11-02T17:00:00.000Z' };
 const pari = (id, fondement) => ({ id, module: M.MODULE_ESCALIER, fondement });
-const PROPOSEE = M.dechargeAMain([], [], JOUR, [], { phase: 'maintien', objectif: 'muscle' });
+const PROPOSEE = M.dechargeAMain([], [], JOUR, [], { phase: 'maintien', objectif: 'muscle', derniereFaiteLe: S1.derniereFaiteLe });
 const DECIDEE = pari('p1', PROPOSEE.fondement);
 const ANNULEE = pari('p2', M.dechargeAMain(M.cartesDesParis([DECIDEE]), [], '2026-11-04', [], null).annulation);
 const cartes = (...paris) => M.cartesDesParis(paris);
@@ -38,24 +40,33 @@ describe('le geste « Décharger cette semaine »', () => {
     expect(esp(active.bandeau)).toMatch(/^Décharge jusqu’au 9 nov\./);
     expect(active.annulation).toMatchObject({ reponse: M.REPONSE_ANNULEE, annule: 'p1', marche: M.MARCHE_SEMAINE_ALLEGEE });
     const duCoach = pari('c1', { marche: M.MARCHE_SEMAINE_ALLEGEE, reponse: 'acceptee', seance: 's', jour: JOUR, declencheur: 'x', compteur: 4, debut: JOUR, fin: '2026-11-09' });
-    expect(M.dechargeAMain(cartes(duCoach), [], '2026-11-05', [], null)).toBeNull();
+    expect(M.dechargeAMain(cartes(duCoach), [], '2026-11-05', [], S1)).toBeNull();
     const bloc = { id: 'b', dossier: 'F', zone: 'hypertrophie', debut: '2026-10-12', semaines: 4, decharge: true, statut: 'en_cours', exercices: [] };
-    expect(M.dechargeAMain([], [bloc], JOUR, [], null)).toBeNull();
+    expect(M.dechargeAMain([], [bloc], JOUR, [], S1)).toBeNull();
+  });
+
+  test('sans séance récente, rien à alléger : ni compte neuf, ni dernière séance à plus de 28 jours ; une décharge posée reste annulable (M29)', () => {
+    const geste = (derniereFaiteLe) => M.dechargeAMain([], [], JOUR, [], { derniereFaiteLe });
+    expect(geste(null)).toBeNull();
+    expect(M.dechargeAMain([], [], JOUR, [], null)).toBeNull();
+    expect(geste('2026-10-05T17:00:00.000Z')).toBeNull();                 // 29 jours
+    expect(geste('2026-10-06T17:00:00.000Z').etat).toBe('proposer');      // 28 jours
+    expect(M.dechargeAMain(cartes(DECIDEE), [], '2026-11-05', [], { derniereFaiteLe: null })).toMatchObject({ etat: 'active', id: 'p1' });
   });
 
   test('« Juste un carnet » : le coach se tait, aucun geste', () => {
-    expect(M.dechargeAMain([], [], JOUR, [], { intention: 'entretien' })).toBeNull();
+    expect(M.dechargeAMain([], [], JOUR, [], { intention: 'entretien', derniereFaiteLe: S1.derniereFaiteLe })).toBeNull();
   });
 
   test('après la fin des 7 jours, le geste revient', () => {
-    expect(M.dechargeAMain(cartes(DECIDEE), [], '2026-11-10', [], null).etat).toBe('proposer');
+    expect(M.dechargeAMain(cartes(DECIDEE), [], '2026-11-10', [], S1).etat).toBe('proposer');
   });
 
   test('« Annuler » : la période n’est plus lue par aucun lecteur, une nouvelle décision ensuite compte', () => {
     expect(cartes(DECIDEE, ANNULEE)).toEqual([]);
     expect(M.periodeAllegee(cartes(DECIDEE, ANNULEE), '2026-11-05')).toBeNull();
-    expect(M.dechargeAMain(cartes(DECIDEE, ANNULEE), [], '2026-11-05', [], null).etat).toBe('proposer');
-    const nouvelle = pari('p3', M.dechargeAMain([], [], '2026-11-05', [], null).fondement);
+    expect(M.dechargeAMain(cartes(DECIDEE, ANNULEE), [], '2026-11-05', [], S1).etat).toBe('proposer');
+    const nouvelle = pari('p3', M.dechargeAMain([], [], '2026-11-05', [], S1).fondement);
     expect(M.dechargeAMain(cartes(DECIDEE, ANNULEE, nouvelle), [], '2026-11-06', [], null)).toMatchObject({ etat: 'active', id: 'p3' });
   });
 
@@ -65,6 +76,20 @@ describe('le geste « Décharger cette semaine »', () => {
     expect(t).toContain('baissent de 10 %');
     expect(t).toContain('perdent 2 reps');
     expect(t).toContain('9 nov.');
+  });
+});
+
+describe('la carte d’une routine pendant la décharge dit la séance allégée (M29)', () => {
+  const st = [{ tr: 4, rec: 1 }, { tr: 3, rec: 0 }];
+  test('seriesEnMoins : travail et reculs retirés, jamais négatif', () => {
+    expect(M.seriesEnMoins(st, st)).toBe(0);
+    expect(M.seriesEnMoins(st, [{ tr: 2, rec: 0 }, { tr: 2, rec: 0 }])).toBe(4);
+    expect(M.seriesEnMoins([], st)).toBe(0);
+  });
+  test('et c’est la même structure que la durée allégée', () => {
+    const series = [1, 2, 3, 4, 5].map((o) => ({ ordre: o, type_serie: 'travail', reps_visees: 8 }));
+    const plein = M.structureDeRoutine([{ exercise_slug: 'a', series }], { a: { mesure: 'charge_reps', muscles_primaires: ['pectoraux'], equipement: 'barre' } });
+    expect(M.seriesEnMoins(plein, M.structureAllegee(plein))).toBe(5 - M.seriesAllegees(5));
   });
 });
 

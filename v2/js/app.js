@@ -15514,7 +15514,8 @@
   function etatDechargeAMain() {
     if (seance) return null;
     return Moteur.dechargeAMain(Moteur.cartesDesParis(parisEscalierConnus()), Moteur.blocsLusPourLaDecharge(local.blocs, profil),
-      jourDuJour(), finsAllegeesConnues(), { intention: profil && profil.intention, phase: Profil.phaseDe(profil), objectif: profil && profil.objectif });
+      jourDuJour(), finsAllegeesConnues(), { intention: profil && profil.intention, phase: Profil.phaseDe(profil), objectif: profil && profil.objectif,
+        derniereFaiteLe: faits.derniereSeance(corpus()) });
   }
   async function ecrireUnPariDeDecharge(fondement) {
     var pari = {
@@ -15577,6 +15578,8 @@
       surAutreHeure: function () { heureDeFin = null; ouvrirFeuilleDeLAccueil('heure-fin'); },
       surAbandonner: function () { ouvrirFeuilleDeLAccueil('abandon'); },
       routine: suivante ? suivante.routine : null,
+      // 23/12/2026 — une séance a déjà commencé aujourd'hui : la carte montre la SUITE, elle ne dit plus « Aujourd'hui ».
+      faiteAujourdhui: Deraille.seanceFaiteLe(local.seances, jourDuJour()),
       // Revue de l'app (P1-4) — les routines sont LUES (« ok ») et aucune n'est à suivre : « Séance vide » sur l'accueil.
       sansRoutine: !seance && etatRoutines.code === 'ok' && !suivante,
       surSeanceVide: function () { demarrerSeance(null); },
@@ -15940,7 +15943,10 @@
     // La durée dite est celle de la séance servie : la routine et les exercices que la semaine y ajoute aujourd'hui.
     var structure = structureDeLaRoutine(routine);
     if (semaineAllegeeEnCours()) {
-      return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(Moteur.structureAllegee(structure))),
+      // Les séries que la décharge retire se lisent sur la MÊME structure allégée que la durée (23/12/2026) : la carte disait le compte de la
+      // routine entière à côté de la durée allégée.
+      var legere = Moteur.structureAllegee(structure);
+      return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(legere)), seriesEnMoins: Moteur.seriesEnMoins(structure, legere),
                peuDeTemps: false };
     }
     var d = Moteur.dureeEstimee(structure);

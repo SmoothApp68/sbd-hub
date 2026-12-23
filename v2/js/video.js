@@ -14,6 +14,7 @@
     illisible: 'Ton téléphone ne sait pas lire cette vidéo. Essaie avec une autre, ou filme en qualité « la plus compatible ».',
     encodeur: 'Ton téléphone ne sait pas réduire une vidéo. Tu peux ajouter une photo.',
     lourde: 'Même réduite, elle est trop lourde. Choisis un extrait plus court.',
+    interrompue: 'L’app s’est fermée plusieurs fois pendant qu’elle la réduisait. Essaie avec un extrait plus court.',
     chargement: 'Il faut du réseau pour préparer ta première vidéo. Réessaie dès qu’il revient.'
   };
 

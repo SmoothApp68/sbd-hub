@@ -285,6 +285,8 @@
     // `planDeLaConsigne` reste ce que la consigne demandait (l'en-tête le dit) ; `planInitial` est ce que la réaction lit.
     var planDeLaConsigne = M.planDeCouverture(consigne, couvertes);
     var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises);
+    // `Object.create` : le contexte porte des lectures non énumérables (`jugement`), une copie les perdrait.
+    if (o.rateMuet === true) contexte = Object.create(contexte || {}, { rateMuet: { value: true } });
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
     // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
     var reaction = M.reactionPour(consigne, faites, o.apresUnZero === true ? Object.assign({}, contexte || {}, { apresUnZero: true }) : (contexte || null), planInitial);
@@ -1923,7 +1925,7 @@
     return n === null ? null : n + (r !== null && r > 0 ? r : 0);
   }
 
-  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse, prises) {
+  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse, prises, rateMuet) {
     var S = Seance(), M = Moteur();
     var series = (exo && exo.series) || [];
     var c = consigneDuSlug && consigneDuSlug.consigne ? consigneDuSlug : null;
@@ -2009,7 +2011,7 @@
       ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre') })) : null;
     var dZ = derniereValideDeLExercice({ series: series });
     var r = planDesLignes(series, consigne, c.contexte || null, figees, {
-      prises: prises || null,
+      prises: prises || null, rateMuet: rateMuet === true,
       apresUnZero: !!porteCtx && dZ !== null && racine.THModele.estZeroDeTravail(series[dZ]) && !consigne.allegee && consigne.etat !== 'silence',
       sansTest: !!(porte && porte.fermee && !porte.tente),
       slug: base.slug, seance: seanceId === undefined ? null : seanceId,
@@ -3042,7 +3044,7 @@
           coachee && c && !sansCoachX && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !legereX
             ? { tente: cranTenteDe(seance.gestes, slug), formeAjustee: formeAjusteeAvant(seance, i), prise: priseDe(seance.gestes, slug) } : null,
           protegee, familleDeLExercice(e, slug), decalageX, grosseDesEntrees(e, slug),
-          coachee && !sansCoachX ? prisesDe(seance.gestes, slug) : null);
+          coachee && !sansCoachX ? prisesDe(seance.gestes, slug) : null, rateSeTait(intentionProfil, esc.allegee, seance.edition, debutant));
         // 253 (X2) — ce jour-là, sur cette barre : pas d'échec, pas de pari (donc ni pari perdu, ni compteur, ni escalier), pas de
         // réserve visée ni d'effort visé (la réserve affichée est celle de la variante), pas de réaction au raté (voir `reactionDExercice`).
         x.tenueZero = null;
@@ -3463,8 +3465,8 @@
   // R2 (jour sans) — TOUS les paris de la séance plus légère après un zéro (la couverture, les reculs, la dégressive) ne se comptent pas (`Bilan.compteLe`, drapeau
   // `jourSans` du fondement) : la charge est descendue exprès, le pari est tenu à peu de frais. Rien n'est supprimé : `faits.parisRatesALaSuite` le lit toujours.
   function pariDuJourSans(paris, consigne) {
-    var z = consigne && consigne.etat === 'zero_rep' && consigne.fondement ? consigne.fondement.zeroRep : null;
-    if (!z || !z.jourSans || !Array.isArray(paris)) return paris;
+    var f = consigne && consigne.fondement ? consigne.fondement : {}, z = consigne && consigne.etat === 'zero_rep' ? f.zeroRep : null;
+    if (!(z && z.jourSans) && !(f.recul && f.recul.jourSans) || !Array.isArray(paris)) return paris;   // un 0 rep, ou un raté de loin
     paris.forEach(function (q) { if (q && q.fondement) q.fondement.jourSans = true; });
     return paris;
   }
@@ -3837,7 +3839,7 @@
     if (memes.indexOf(l) < 0) memes = [l];
     // Une charge plus lourde tentée avant, au choix de la personne (une ligne « hors ») ou en test : la fois d'après ne juge pas celle-ci. Un recul suit toujours une série plus lourde : ça ne dit rien.
     var plusLourd = l.type !== 'recul' && series.some(function (q, i) { return i < l.iSerie && q && q.validee_a && nombre(q.charge_kg) > charge + 1e-9; });
-    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd);
+    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd, series.slice(0, l.iSerie + 1).filter(function (q) { return q && q.validee_a; }));
   }
 
   // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
@@ -3850,10 +3852,15 @@
     return (rs === 0 || rs === null) && r !== null && v !== null && r < v ? 1 : 0;
   }
 
+  // Où la réaction au raté n'a pas la parole (entretien, semaine allégée, correction d'une séance passée, débutant). UNE lecture : la réaction elle-même, et la phrase « à fond » (§9.14 ter), qui parle à sa place.
+  function rateSeTait(intention, allegee, edition, debutant) {
+    return intention === 'entretien' || !!allegee || !!edition || debutant === true;
+  }
+
   function reactionDExercice(plan, x, exo, e, seance, gs, resumes) {
     var M = Moteur(), V = Voix(), P = Palier();
     var k = x.consigne;
-    var silence = plan.intention === 'entretien' || !!plan.allegee || !!seance.edition || plan.debutant === true;
+    var silence = rateSeTait(plan.intention, plan.allegee, seance.edition, plan.debutant);
     var mesureOk = x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps' || x.mesure === 'reps';
     if (!exo) return;
     var series = exo.series || [];
@@ -3919,7 +3926,9 @@
       var reposReel = precedente ? M.reposReel([precedente, s]) : null;
       var ctx = Object.assign({}, cx, { niveau: 'serie', role: role, charge: ch, reps: reps, vise: nombre(l.vise), bas: zone.bas, haut: zone.haut,
         // 251 (D2 bis) : la grosse série n'est jamais la dernière — ses reculs (hors couverture) suivent ; sans cela le cas J la taisait avant le G.
-        rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse', reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
+        rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse',
+        // Il ne reste que la ligne de test, qui garde sa charge (251, D2) : « On finit à 60 kg » et « Prendre 60 kg » ne changeraient aucune ligne.
+        resteQueLeTest: rang < travail.length - 1 && travail.slice(rang + 1).every(function (t) { return t.role === 'test'; }), reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
         sousZoneAvant: sousAvant, ignorees: ignorees, apres: apres, chauffeValidee: chauffeValidee,
         // 20/12/2026 — le raté d'AVANT : la série validée juste avant, à la même charge, au même rôle, à 0 en réserve et sous sa visée ; `superset` : le repos y est « le tour », jamais fiable.
         echecsAvant: echecAvantCetteSerie(faites, n, series, l, ch, P), superset: superset,
@@ -7235,9 +7244,10 @@
     }
     // R2 (jour sans) — le zéro d'une séance d'avant et ce qui était tenu : des faits datés (jamais écrits autrement que cités, I26).
     var js = f.zeroRep && f.zeroRep.jourSans ? { zero: { charge: f.zeroRep.charge, date: f.zeroRep.jourSans.date, vers: f.zeroRep.vers, tenue: f.zeroRep.jourSans.tenue } }
-      : f.jourSans && f.jourSans.retour === true ? { zero: { charge: f.jourSans.charge, date: f.jourSans.date }, tenue: f.jourSans.tenue } : null;
+      : f.recul && f.recul.jourSans ? { zero: { charge: f.recul.depuis, reps: f.recul.jourSans.faites, date: f.recul.jourSans.date }, tenue: { charge: f.recul.depuis, reps: f.recul.jourSans.reps, date: f.recul.jourSans.tenue } }
+      : f.jourSans && f.jourSans.retour === true ? { zero: { charge: f.jourSans.charge, reps: f.jourSans.faites, date: f.jourSans.date }, tenue: f.jourSans.tenue } : null;
     if (js) {
-      fait['jour_sans.zero'] = { charge: js.zero.charge, reps: [0], date: js.zero.date || null };
+      fait['jour_sans.zero'] = { charge: js.zero.charge, reps: [js.zero.reps || 0], date: js.zero.date || null };
       var tn = js.zero.tenue || js.tenue || null;
       if (tn) fait['jour_sans.tenue'] = { charge: tn.charge, reps: [tn.reps], date: tn.date || null };
       if (js.zero.vers !== undefined) fait['jour_sans.vers'] = { charge: js.zero.vers };
@@ -8006,7 +8016,7 @@
         var exoM = entrees && entrees.seance && (entrees.seance.exercices || [])[x.iExo], serM = exoM && exoM.series ? exoM.series : null;
         var faitesM = (x.lignes || []).filter(laLigneAUnSens).filter(function (l) { return l.validee && l.type === 'travail'; }), derM = faitesM[faitesM.length - 1];
         var vm = serM && derM && serM[derM.iSerie] ? verdictSurLaCharge(x, faitesM, serM, nombre(serM[derM.iSerie].charge_kg)) : null;
-        if (vm && vm.manquee !== null) erreurs.push('I322' + nom + '« sans marge : la suite vise… » à ' + x.message.charge + ' kg alors que la fois d’après repart de ' + vm.vers + ' kg');
+        if (vm && vm.ratee === true) erreurs.push('I322' + nom + '« sans marge : la suite vise… » à ' + x.message.charge + ' kg alors que la fois d’après repart de ' + vm.vers + ' kg');
       }
       // I116 — une charge changée a son geste.
       (x.lignes || []).forEach(function (l) {
@@ -8639,6 +8649,10 @@
       var nom = 'I321 — exercice ' + i + ' (' + x.slug + ') : ', de = nombre(r.depuis), vers = nombre(r.vers);
       if (!(vers > 0) || !(vers < de)) erreurs.push(nom + 'un recul de ' + de + ' à ' + vers + ' kg ne redescend pas');
       if (nombre(k.ligne.charge) !== vers) erreurs.push(nom + 'la ligne dit ' + k.ligne.charge + ' kg, le recul ' + vers + ' kg');
+      // Un jour sans : une charge tenue avant, un raté d'une seule séance, et des paris qui ne se comptent pas.
+      if (r.jourSans && !(nombre(r.jourSans.reps) >= 1 && r.jourSans.tenue && r.seances === 1)) erreurs.push(nom + 'un jour sans sur une charge jamais tenue');
+      if (r.jourSans && r.jourSans.retour === true && plan.protegee === true) erreurs.push(nom + 'un retour promis à une population protégée');
+      if (r.jourSans && (x.paris || []).some(function (q) { return q && !(q.fondement && q.fondement.jourSans === true); })) erreurs.push(nom + 'le pari d’une séance plus légère ne dit pas « jourSans » (il serait compté)');
       if (f.rouvert) erreurs.push(nom + 'un recul sur une recherche de charge rouverte');
     });
   }

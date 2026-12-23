@@ -182,6 +182,19 @@ async function androidTient(ctx, base) {
     const t2 = await trace();
     verifier(t2.p === 1 && t2.e === 0 && /Série 1.*158/.test(await texte(page, '.pouls-liste')), 'un exercice touché s’agrandit, ses séries en dessous', JSON.stringify(t2) + await texte(page, '.pouls-liste'));
     await photo('5-exercice');
+    // La dernière série finit la séance : son pic touche le bord droit du dessin, son nombre doit rester entier (vu rogné en ligne, 23/12/2026).
+    const auBord = await page.evaluate(() => {
+      const points = Array.from({ length: 61 }, (_, t) => ({ t, bpm: 100 + t })), place = document.createElement('div');
+      const recit = THPoulsFin.raconter(points, [{ nom: 'Squat', series: [{ t: 60, fin: 60, rang: '1', valeur: '100 kg × 5' }] }], 15);
+      document.querySelector('.pouls-fin').parentNode.appendChild(place);
+      THRendu.rendrePoulsFin(place, { resume: { bas: 100, haut: 160, moyenne: 130 }, recit, tracer: () => [points], surSupprimer() {} });
+      place.querySelector('.pouls-exo').click();
+      const mots = [...place.querySelectorAll('.pouls-mot')].map((n) => { const b = n.getBBox(); return [n.textContent, Math.round(b.x), Math.round(b.x + b.width)]; });
+      const large = place.querySelector('.pouls-courbe').viewBox.baseVal.width;
+      place.remove();
+      return { vu: mots.some((m) => m[0] === '160'), dehors: mots.filter((m) => m[1] < 0 || m[2] > large) };
+    });
+    verifier(auBord.vu && !auBord.dehors.length, 'un pic au tout dernier instant : son nombre se lit en entier', JSON.stringify(auBord));
     await page.locator('.pouls-tete button').click();
     verifier((await trace()).e === 2, '« Toute la séance » revient');
     await page.locator('.pouls-fin > button').click();

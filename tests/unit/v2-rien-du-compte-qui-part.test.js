@@ -140,7 +140,7 @@ const RESTENT = {
   'un verrou, un compteur ou un minuteur, relevé par son propre geste': `envoisDeSeries enregistrementEnCours gardeSuspendue planNonVerifie changementEnCours
     gesteRoutineEnCours minuterieRecherche lectureManuelle priseDeMainEnCours reponseEnCours reculsEnCours reactionPerimee
     routinesATardivesEnAttente derniereRetentativeRoutines routinesDeLAccueilDemandees routinesDuProfilDemandees entreeEnCours entreeEnCoursPour
-    versionConsignes versionObjectifs videoEnRoute retourEnCours pariEnCours exportEnCours verificationSeance`,
+    versionConsignes versionObjectifs videoEnRoute enReduction retourEnCours pariEnCours exportEnCours verificationSeance`,
   'liée à l’identifiant d’UNE séance : une autre séance l’ignore': `conseilArrete notesIA consignesSauvees phaseGelee objectifGele prioritesGelees debutantGele
     prudenceGelee volumeGele reserveGelee routinesHeritees reculsHerites routinesFigees reculsFiges refusMontre finsDeMarcheVoulues
     replisEcrits escalierObserves habituelleTapee`,

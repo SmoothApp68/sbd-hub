@@ -235,7 +235,7 @@ describe('relecture à froid — ce qui n’avait pas tenu', () => {
     const bon = fois('20x10:1', 3), rate = fois('20x6:0', 3), o = { equipement: 'haltere' };
     const vie = [bon, bon, rate, rate], c = consigne(vie, o);
     expect(c.zone).toBe('hypertrophie');
-    expect(c.fondement.recul).toMatchObject({ depuis: 20, seances: 2 });
+    expect(c.fondement.recul).toMatchObject({ depuis: 20, seances: 1 });   // 20 kg tenus, puis 3 reps sous la zone : une séance suffit, gros cran ou pas
     vie.push(fois(c.ligne.charge + 'x' + c.ligne.vise + ':1', 3));
     const d = consigne(vie, o);
     expect(d.zone).toBe('hypertrophie');

@@ -22,6 +22,9 @@
   // (17/12/2026 : l'écran va jusqu'au bout), au plus DUREE_CLIP_MAX ; 720 × 1280 (la moitié des points de la photo : un téléphone moyen tient 30
   // images/s) ; le texte est celui de l'écran, rendu par lui (`texte`), jamais refait.
   var DUREE_CLIP = 8, DUREE_CLIP_MAX = 12, ARRET_SUR_IMAGE = 1.2, FPS_CLIP = 30, LARGEUR_CLIP = 720, HAUTEUR_CLIP = 1280, DEBIT_CLIP = 4000000;
+  // Une vidéo figée ne se partage pas (23/12/2026, mesures dans specs/deltas/2026-12-23-video-qui-se-fige.md) : ATTENTE_CLIP, la première image de l'écran 3D
+  // n'arrive pas ; GEL_CLIP, plus aucune ne vient ; IMAGES_PAR_SECONDE_MIN, il en est venu trop peu (figée : 0 à 5 par clip ; lente mais regardable : 6 et plus).
+  var ATTENTE_CLIP = 8000, GEL_CLIP = 4000, IMAGES_PAR_SECONDE_MIN = 0.75;
   var FORMATS_VIDEO = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   function formatVideo() {
     var M = racine.MediaRecorder;
@@ -333,31 +336,39 @@
       var abandon = false;
       var fin = function (blob) { arreterLeClip = null; cadreAttendu = null; texteAttendu = null; rendre(abandon ? ABANDON : blob); };
       var c = doc.createElement('canvas'); c.width = LARGEUR_CLIP; c.height = HAUTEUR_CLIP;
-      var ctx = c.getContext('2d'), rec, morceaux = [], dernier = null, texte = null, t0 = null, enAttente = false, fini = false, rafClip = null, garde = null;
+      var ctx = c.getContext('2d'), rec, morceaux = [], dernier = null, texte = null, t0 = null, enAttente = false, fini = false, rafClip = null, veille = null;
       try { rec = new racine.MediaRecorder(c.captureStream(FPS_CLIP), { mimeType: mime, videoBitsPerSecond: DEBIT_CLIP }); } catch (x) { return fin(null); }
       var fermerBmp = function (o) { if (o && o.bmp && o.bmp.close) { try { o.bmp.close(); } catch (x) { /* déjà libéré */ } } };
       var liberer = function () { fermerBmp(dernier); dernier = null; fermerBmp(texte); texte = null; };
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) morceaux.push(ev.data); };
-      rec.onstop = function () { clearTimeout(garde); liberer(); fin(morceaux.length ? new Blob(morceaux, { type: mime.split(';')[0] }) : null); };
-      var arreter = function (quitte) { if (fini) return; fini = true; abandon = quitte === true; racine.cancelAnimationFrame(rafClip); dire(n, 'texteFin'); try { rec.stop(); } catch (x) { liberer(); fin(null); } };
-      cadreAttendu = { n: n, recu: function (d) { enAttente = false; fermerBmp(dernier); dernier = d; } };
+      rec.onstop = function () { liberer(); fin(!fige && morceaux.length ? new Blob(morceaux, { type: mime.split(';')[0] }) : null); };
+      var arreter = function (quitte) { if (fini) return; fini = true; abandon = quitte === true; clearTimeout(veille); racine.cancelAnimationFrame(rafClip); dire(n, 'texteFin');
+        if (rec.state === 'inactive') { liberer(); fin(null); return; }   // rien n'a été enregistré : `stop()` ne préviendrait personne
+        try { rec.stop(); } catch (x) { liberer(); fin(null); } };
+      // LA VEILLE : une seule garde, réarmée à chaque image reçue. Elle sonne : l'appareil est figé, le clip s'arrête et ne se partage pas.
+      var fige = false, images = 0, veiller = function (ms) { clearTimeout(veille); veille = setTimeout(function () { fige = true; arreter(); }, ms); };
+      cadreAttendu = { n: n, recu: function (d) { enAttente = false; fermerBmp(dernier); dernier = d; if (fini) return; veiller(GEL_CLIP); if (t0 === null) commencer(); else images++; } };
       texteAttendu = { n: n, recu: function (d) { fermerBmp(texte); texte = d.bmp ? d : null; } };
-      aller(n); paused = true; arreterLeClip = arreter;   // l'écran repart de son image 0 et joue ; l'hôte ne passe pas au suivant pendant le clip
-      // l'échelle du texte : celle de l'image posée (l'écran entier tient dans la hauteur), pour qu'il reste net
-      var f = frames[n], lg = f ? f.getBoundingClientRect() : null;
-      dire(n, 'texteDebut', { echelle: lg && lg.width && lg.height ? Math.min(3, Math.min(LARGEUR_CLIP / lg.width, HAUTEUR_CLIP / lg.height)) : 1.5 });
-      garde = setTimeout(function () { arreter(); }, (dureeClip + 6) * 1000);
-      var image = function (now) {
-        if (fini) return;
-        if (ferme) { arreter(true); return; }
-        if (t0 === null) { t0 = now; try { rec.start(); } catch (x) { arreter(); return; } }
-        var t = (now - t0) / 1000;
-        if (!enAttente) { enAttente = true; dire(n, 'cadre'); }
-        opts.poserLeFond(ctx, LARGEUR_CLIP, HAUTEUR_CLIP, dernier, texte ? texte.bmp : null);
-        if (t >= dureeClip) { arreter(); return; }
+      aller(n); paused = true; arreterLeClip = arreter;   // l'écran repart de son image 0 ; l'hôte ne passe pas au suivant pendant le clip
+      // La première image se demande AVANT d'enregistrer : l'écran qui repart reconstruit sa scène (1,5 s sur un ordinateur), et le clip commençait sans la 3D.
+      veiller(ATTENTE_CLIP); enAttente = true; dire(n, 'cadre');
+      var commencer = function () {
+        dire(n, 'jouer');   // de nouveau l'image 0 : l'écran a pu jouer pendant l'attente
+        // l'échelle du texte : celle de l'image posée (l'écran entier tient dans la hauteur), pour qu'il reste net
+        var f = frames[n], lg = f ? f.getBoundingClientRect() : null;
+        dire(n, 'texteDebut', { echelle: lg && lg.width && lg.height ? Math.min(3, Math.min(LARGEUR_CLIP / lg.width, HAUTEUR_CLIP / lg.height)) : 1.5 });
+        t0 = racine.performance.now();
+        try { rec.start(); } catch (x) { arreter(); return; }
         rafClip = racine.requestAnimationFrame(image);
       };
-      rafClip = racine.requestAnimationFrame(image);
+      var image = function () {
+        if (fini) return;
+        if (ferme) { arreter(true); return; }
+        if (!enAttente) { enAttente = true; dire(n, 'cadre'); }
+        opts.poserLeFond(ctx, LARGEUR_CLIP, HAUTEUR_CLIP, dernier, texte ? texte.bmp : null);
+        if ((racine.performance.now() - t0) / 1000 >= dureeClip) { fige = images < Math.floor(dureeClip * IMAGES_PAR_SECONDE_MIN); arreter(); return; }
+        rafClip = racine.requestAnimationFrame(image);
+      };
     }); }
     // F18 (23/12/2026) — un bouton agit sur « click », jamais au relâchement du doigt : le bilan fermé au `pointerup`, le clic qui suit tombait sur la page dessous.
     bPartage.addEventListener('click', function () {

@@ -195,18 +195,22 @@
   var RIEN_PROTEGE = Object.freeze({ barre: 'rien', autre: 'rien' });
   // `chargeAvantLesReps` (19/12/2026) : { barre, autre } — la progression par la CHARGE, reps fixes, au lieu des reps d'abord (C6) ; `barre` = barre principale (plancherDeBarre ≠ null), comme `seance.proteger`.
   var RIEN_CHARGE_AVANT = Object.freeze({ barre: false, autre: false });
+  // 23/12/2026 — LES REPS AU POIDS DU CORPS (specs/deltas/2026-12-23-poids-du-corps.md) : une fourchette large qui sert de BORNES, jamais de cible. `bas` : en
+  // dessous, une version plus facile ; `haut` : une version plus dure ; `plafond` : quand il n'y a rien de plus dur. Des conventions de coachs, jamais une étude.
+  function repsDuCorps(bas, haut, plafond) { return Object.freeze({ bas: bas, haut: haut, plafond: plafond }); }
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
-      testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
+      testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
       serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  var NEUTRE = { mots: { deForce: false }, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
+      repsDuCorps: repsDuCorps(3, 8, 12),
       pistesDeBlocage: true,
       supersetsAuProgramme: true,
       reco: { seances: SEANCES_CONSEILLEES.force },
@@ -246,6 +250,7 @@
       reculs: 'conseille', effortAuFilDuBloc: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
+      repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
       programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
@@ -255,6 +260,7 @@
       // 18/12/2026 (T02 Q10 A, 16/12) : « Continuer » par défaut pour Forme aussi, sous 3 ans (Force et Les deux gardent « Décharge », Q11 A).
       dechargeFacultative: true })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
+      repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
       programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
@@ -274,8 +280,12 @@
     return typeof objectif === 'string' && objectif !== 'sans_reponse' && Object.prototype.hasOwnProperty.call(SPECIALITES, objectif) ? objectif : 'sans_reponse';
   }
   function specialiteDe(objectif) { return SPECIALITES[cleDeSpecialite(objectif)]; }
+  // 23/12/2026 — deux faits du matériel, lus par `Generateur.rangDuRemplacant` : ce qui se charge (dans l'ordre où l'app le range, faute de mieux ;
+  // le reste, anneaux, sangles, élastiques, poids du corps, ne se charge pas), et les postes que plusieurs exercices partagent.
+  var MATERIEL_QUI_CHARGE = Object.freeze(['machine', 'poulie', 'haltere', 'machine_smith', 'barre', 'kettlebell', 'disque']);
+  var POSTES_PARTAGES = Object.freeze(['barre', 'machine_smith', 'poulie']);
   // Le RANG de matériel d'un remplaçant (20/12/2026) : `null` quand la fiche du but ne range pas par matériel OU que l'exercice remplacé n'est pas l'un de ses
-  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Seance.exercicesProposes` ; jamais un nom de but ici.
+  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Generateur.rangDuRemplacant` ; jamais un nom de but ici.
   function rangDuMaterielDeRemplacement(index, slugRemplace, objectif) {
     var r = specialiteDe(objectif).remplacerParLeMateriel;
     if (!r || r.mouvements.indexOf(mouvementDe(index, slugRemplace)) < 0) return null;
@@ -4790,7 +4800,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
-    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

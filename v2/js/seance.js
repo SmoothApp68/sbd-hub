@@ -1085,7 +1085,7 @@
       if (a.fait && b.fait && quand(a.fait) !== quand(b.fait)) return quand(b.fait) - quand(a.fait);
       if (!a.fait) {
         if (hors[a.slug] !== hors[b.slug]) return hors[a.slug] ? 1 : -1;
-        // 20/12/2026 — le matériel que la spécialité préfère pour CE mouvement (Force : la barre d'abord), jamais devant ce que la personne a fait.
+        // 23/12/2026 — le rang du coach (`Generateur.rangDuRemplacant`), jamais devant ce que la personne a fait.
         if (typeof rang === 'function' && rang(a.slug) !== rang(b.slug)) return rang(a.slug) - rang(b.slug);
         var ea = racine.THModele.estAccentAllonge(index[a.slug]), eb = racine.THModele.estAccentAllonge(index[b.slug]);
         if (ea !== eb) return ea ? -1 : 1;
@@ -1176,6 +1176,28 @@
       depart: ancien.exercise_slug, nomDepart: typeof o.nomDepart === 'string' && o.nomDepart ? o.nomDepart : null,
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
     return avecExercices(apres, exos);
+  }
+  // ── 23/12/2026 — FINIR EN VERSION PLUS FACILE (au poids du corps, specs/deltas/2026-12-23-poids-du-corps.md) ─────────
+  //
+  // `garde` séries de travail restent dans la version dure (les faites comptent) ; les autres, pas encore faites, passent sur `slug`, posé après l'exercice (après son
+  // superset). `garde` 0 : `slug` prend la place des séries restantes. Une série faite ne bouge jamais ; rien à déplacer : `SERIES_MARCHE` séries de plus.
+  function finirEnPlusFacile(seance, iExo, slug, idSerie, garde) {
+    var ancien = ((seance && seance.exercices) || [])[iExo];
+    if (!ancien || !slug) return seance;
+    if (!(garde > 0)) return remplacerExercice(seance, iExo, slug, idSerie);
+    var dures = 0, partent = 0;
+    var series = (ancien.series || []).filter(function (q) {
+      if (!racine.THModele.estTravail(q)) return true;
+      dures++;
+      if (dures <= garde || partEnBase(q)) return true;
+      partent++;
+      return false;
+    });
+    var exos = seance.exercices.slice();
+    exos[iExo] = Object.assign({}, ancien, { series: series });
+    var apres = iExo + 1;
+    while (ancien.groupe_superset && exos[apres] && exos[apres].groupe_superset === ancien.groupe_superset) apres++;
+    return insererExercice(avecExercices(seance, exos), apres, slug, idSerie, { series: partent || racine.THMoteur.SERIES_MARCHE, repos_cible_s: ancien.repos_cible_s });
   }
   // L'index du départ resté dans la séance ; -1 s'il n'y est plus (aucune série faite : la marche a pris toute sa place).
   // 23/12/2026 — le départ se reconnaît à ses séries FAITES (leurs identifiants sont ceux de `origine`, copiée à l'essai),
@@ -3169,7 +3191,7 @@
         pris[rang] = true;
       }
       var charge = f ? ligne.charge : source.charge;
-      var vise = f ? ligne.vise : source.vise;
+      var vise = f ? ligne.vise : racine.THMoteur.viseDeLaSerie(source, position);
       sortie[i] = {
         position: position,
         rang: rang,
@@ -3880,7 +3902,7 @@
     COUSINS_PROPOSES: COUSINS_PROPOSES,
     remplacerExercice: remplacerExercice,
     insererExercice: insererExercice,
-    essayerMarche: essayerMarche,
+    essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,
     remettreDepartApresMarche: remettreDepartApresMarche,
     continuerMarche: continuerMarche,

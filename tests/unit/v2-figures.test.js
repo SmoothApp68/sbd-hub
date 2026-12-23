@@ -281,7 +281,7 @@ describe('149 B — Franc : la carte du lest dans le plan (I29, I50)', () => {
     const e = entreesLest('franc');
     const plan = T.planDeSeance(e);
     expect(plan.exercices[0].carteLest).not.toBeNull();
-    expect(plan.exercices[0].carteLest.titre).toBe("8 reps sur toutes tes séries aujourd'hui.");
+    expect(plan.exercices[0].carteLest.titre).toBe('Ta première série arrive à 8 reps, marge comptée.');
     expect(erreurs(plan, e)).toEqual([]);
   });
   test('Normal : pas de carte du lest avec une seule séance au haut', () => {

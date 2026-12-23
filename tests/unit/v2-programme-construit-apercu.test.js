@@ -1147,7 +1147,8 @@ const HISTORIQUE = () => ({
       { exercise_slug: 'presse_a_cuisses', series: 3, reps: 10, chauffes: 0 },
       { exercise_slug: 'leg_curl_assis', series: 3, reps: 12, chauffes: 0 }] }],
   derniere: '2026-10-01T18:00:00.000Z',
-  volume: { pectoraux: { moyenne: 6, seuil: 6, max: 9, fenetres: 8 } }
+  volume: { pectoraux: { moyenne: 6, seuil: 6, max: 9, fenetres: 8 } },
+  profil: { seances_par_semaine: 2 }
 });
 
 describe('66D — « Construis-le-moi » avec un historique : le choix, l’aperçu, Retirer / Remettre', () => {
@@ -1180,7 +1181,7 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
       const b = bac(Object.assign(HISTORIQUE(), manque));
       await b.appel('ouvrirApercuProgramme()');
       expect([JSON.stringify(manque), b.vue().titre, b.vue().changements]).toEqual(
-        [JSON.stringify(manque), 'Ton programme de départ : 4 séances par semaine.', null]);
+        [JSON.stringify(manque), 'Ton programme de départ : 2 séances par semaine.', null]);
     }
   });
 
@@ -1234,7 +1235,7 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
   });
 
   test('le temps manque (« C’est mon maximum », 40 min) : les paires antagonistes, groupées ; la création les écrit en superset, les chauffes gardées', async () => {
-    const b = bac(Object.assign(HISTORIQUE(), { profil: { temps_reponse: 'max', duree_seance_min: 40 } }));
+    const b = bac(Object.assign(HISTORIQUE(), { profil: { seances_par_semaine: 2, temps_reponse: 'max', duree_seance_min: 40 } }));
     await b.appel('ouvrirApercuProgramme()');
     const v = b.vue();
     const haut = v.routines[0].exercices.map((x) => [x.nom, x.paire]);
@@ -1394,5 +1395,44 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.ctx.construit.routines.length).toBe(4);
     // les DEUX places sont marquées « neuf » (une par séance concernée)
     expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
+  });
+});
+
+// 23/12/2026 — le nombre choisi quand l'historique n'a pas ce nombre de séances types.
+describe('le nombre choisi et les séances qui reviennent', () => {
+  const avec = (n) => { const o = HISTORIQUE(); o.profil = { seances_par_semaine: n }; return o; };
+  test('5 choisies, 2 qui reviennent : on en construit 5, on le dit, et « Garder mes 2 séances » y revient ; rien n’est écrit', async () => {
+    const b = bac(avec(5));
+    await b.appel('ouvrirApercuProgramme()');
+    let v = b.vue();
+    expect(v.routines.length).toBe(5);
+    expect(v.voix).toContain('Tu as choisi 5 séances et je n\u2019en lis que 2 qui reviennent chez toi : j\u2019en construis 5.');
+    expect(v.voix).toContain('À ta première séance, je te propose tes charges. Tu peux toujours taper autre chose.');
+    expect(v.bascule.libelle).toBe('Garder mes 2 séances');
+    v.bascule.surClic(); await new Promise((r) => setTimeout(r, 0));
+    v = b.vue();
+    expect(v.routines.map((r) => r.nom)).toEqual(['Haut', 'Bas']);
+    expect(v.voix).toContain('Tu gardes tes 2 séances, pas les 5 que tu avais choisies.');
+    expect(v.bascule.libelle).toBe('Construire 5 séances');
+    v.bascule.surClic(); await new Promise((r) => setTimeout(r, 0));
+    expect(b.vue().routines.length).toBe(5);
+    expect(b.journal.voile).toBe(1);
+    expect(b.journal.routines).toEqual([]);
+    expect(b.journal.profil).toEqual([]);
+  });
+  test('le compte y est : rien de plus, aucun bouton', async () => {
+    const b = bac(avec(2));
+    await b.appel('ouvrirApercuProgramme()');
+    expect(b.vue().bascule).toBeNull();
+    expect(b.vue().voix.join(' ')).not.toMatch(/Tu as choisi/);
+  });
+  test('la phrase quand il y en a plus que choisi : les laissées de côté, ou toutes gardées', () => {
+    const G = globalThis.THGenerateur;
+    expect(G.nombreDeSeances(2, ['A', 'B', 'C'], ['A', 'B'], false))
+      .toEqual({ phrase: 'Tu as choisi 2 séances : je laisse de côté «\u00a0C\u00a0».', bouton: null });
+    expect(G.nombreDeSeances(2, ['A', 'B', 'C'], ['A', 'B', 'C'], false).phrase)
+      .toBe('Tu as choisi 2 séances, mais 3 reviennent chaque semaine chez toi : je les garde toutes.');
+    expect(G.nombreDeSeances(3, ['A'], ['X', 'Y', 'Z'], false).bouton).toBe('Garder ma séance');
+    expect(G.nombreDeSeances(null, ['A'], ['A'], false)).toBeNull();
   });
 });

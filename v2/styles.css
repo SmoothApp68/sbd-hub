@@ -1701,7 +1701,8 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .repos-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2);margin-bottom:var(--e2)}
 @media (max-width:370px){.repos-h{gap:calc(var(--e2) / 2)}}
 .repos-tps{display:flex;flex-direction:column;gap:4px;margin-right:auto}
-.repos-g{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1;font-family:var(--pile-c);color:var(--accent)}
+.repos-g{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1;font-family:var(--pile-c)}
+.repos-g,.g-disc-repos-b b{color:var(--accent)}
 /* Arrêté à l'échéance, pas planté (§7 septies.3). */
 .repos-c{font-size:12px;color:var(--texte-3);white-space:nowrap}
 /* −15 / +15 / son : des commandes, pas des boutons d'action. Discrètes, mais
@@ -3007,13 +3008,49 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .g-l small{color:var(--texte-2)}
 .g-etiq{display:inline-block;font-size:12px;line-height:16px;padding:0 6px;border-radius:var(--r-etiquette);background:var(--panneau-2);color:var(--texte-2);vertical-align:1px}
 .g-tout{padding:4px 0;min-height:0;font-size:12px}
-.g-msg{font-size:13px;color:var(--texte-2);margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-proposition{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:6px}
 .g-proposition span{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
-.g-choix{display:flex;gap:6px;overflow-x:auto;margin:4px 0 -4px;padding:4px 0}
-.g-choix .s-btn{white-space:nowrap;flex:none}
-.g-ecrire-ligne{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.g-ecrire-ligne .g-champ{flex:1 1 160px;margin:0;min-width:0}
+/* 23/12/2026 — la discussion du groupe. Le bouton de la carte garde sa hauteur, avec ou sans message. */
+.g-discussion{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:44px;margin-top:6px;text-align:left}
+.g-bulle{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.g-apercu{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-non-lus{flex:none;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font-size:13px}
+/* Ce qui est à moi, ce qui m'attend : l'ambre, comme sur la maquette validée. */
+.g-non-lus,.g-b.g-b-moi{background:var(--accent);color:var(--sur-accent)}
+.g-b.g-b-emoji{background:none}
+/* L'écran tient dans ce qui reste AU-DESSUS DU CLAVIER (`--disc-h`, `--disc-haut`, posés par l'app depuis la partie visible) : le repos reste
+   en haut et le champ en bas, clavier ouvert ou non. */
+#vue-groupe.en-discussion > .entete{display:none}
+.g-disc{position:fixed;left:0;right:0;top:var(--disc-haut, 0px);height:var(--disc-h, 100dvh);z-index:40;max-width:var(--largeur-app);margin:0 auto;
+  box-sizing:border-box;display:flex;flex-direction:column;background:var(--fond);
+  padding:max(var(--e2), env(safe-area-inset-top, 0px)) var(--e3) max(var(--e2), env(safe-area-inset-bottom, 0px))}
+.g-disc > *{flex:none}
+.g-disc-tete{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
+.g-disc-tete .s-btn,.g-disc-vite .s-btn,.g-disc-saisie .s-btn,.g-b-geste{min-height:44px}
+.g-disc-retour{padding-left:0}
+.g-disc-qui{display:flex;flex:1;min-width:0;justify-content:center}
+.g-disc-qui .g-p + .g-p{margin-left:-8px}
+.g-disc-repos[hidden]{display:none}
+.g-disc-repos-b{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);width:100%;min-height:44px;margin-top:var(--e2);
+  padding:0 var(--e3);border:0;border-radius:var(--r-bouton);background:var(--panneau);color:var(--texte);font:inherit;font-size:14px;text-align:left}
+.g-disc-repos-b span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-disc-repos-b b{flex:none;font-family:var(--pile-c);font-size:22px;font-variant-numeric:tabular-nums}
+.g-disc > .g-disc-fil{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:var(--e3) 0}
+.g-regle{align-self:center;margin:0 0 var(--e2);font-size:12px;color:var(--texte-2);text-align:center}
+.g-qui{margin:var(--e2) 0 2px 4px;font-size:12px;color:var(--texte-2)}
+.g-b{align-self:flex-start;max-width:78%;border:0;border-radius:18px;padding:9px 13px;background:var(--panneau-2);color:var(--texte);
+  font:inherit;font-size:15px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.g-b-moi{align-self:flex-end}
+.g-b-moi:not(.g-b-suite){margin-top:var(--e2)}
+.g-b-emoji{font-size:34px;line-height:1.2;padding:2px 4px}
+.g-b-dessous{display:flex;align-items:center;align-self:flex-start;margin:0 4px;font-size:12px;color:var(--texte-2)}
+.g-b-dessous-moi{align-self:flex-end}
+.g-disc-vite{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.g-disc-vite::-webkit-scrollbar{display:none}
+.g-disc-vite .s-btn{flex:none;white-space:nowrap}
+.g-disc-saisie{display:flex;gap:var(--e2);align-items:center}
+.g-disc-saisie .s-champ{flex:1;min-width:0;margin:0;border-radius:22px}
+.g-disc-saisie .s-btn{flex:none}
 .g-option{display:block;width:100%;text-align:left;color:var(--texte);font:inherit;cursor:pointer}
 .g-routines{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
 .g-titre-s{margin:12px 0 6px;font-size:13px}

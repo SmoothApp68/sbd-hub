@@ -49,8 +49,8 @@ describe('51-2 — la feuille « Machine prise »', () => {
       surCatalogue: () => appels.push('catalogue')
     });
     expect(c.querySelector('.feuille-t').textContent).toBe('Machine priseHip thrust (machine)');
-    expect(textes(c, '.choix-mp .mp-titre')).toEqual(['Plus tard', 'Un frère : Hip thrust (barre)',
-      'Un frère : Hip thrust une jambe (haltère)']);
+    expect(textes(c, '.choix-mp .mp-titre')).toEqual(['Plus tard', 'Hip thrust (barre)',
+      'Hip thrust une jambe (haltère)']);
     expect(textes(c, '.choix-mp .mp-sous')).toEqual(['Il passe après Leg curl. Ta consigne ne change pas.',
       'Dernière fois : 80\u00a0kg × 10, le 12\u00a0sept.', 'Première fois ici']);
     c.querySelectorAll('.choix-mp').forEach((b) => b.click());
@@ -60,14 +60,14 @@ describe('51-2 — la feuille « Machine prise »', () => {
 
   test('« Plus tard » absent (dernier bloc, exercice commencé) : seuls les frères', () => {
     const c = feuille({ nom: 'X', tard: null, freres: [{ nom: 'Y', fait: null, surChoisir: () => {} }], surCatalogue: () => {} });
-    expect(textes(c, '.choix-mp .mp-titre')).toEqual(['Un frère : Y']);
+    expect(textes(c, '.choix-mp .mp-titre')).toEqual(['Y']);
     expect(c.querySelector('.plus-tard')).toBe(null);
   });
 
   test('sans frère : la phrase de §9.19, et le catalogue habituel', () => {
     let ouvert = false;
     const c = feuille({ nom: 'Pull-over', tard: null, freres: [], surCatalogue: () => { ouvert = true; } });
-    expect(c.querySelector('.sans-frere').textContent).toBe('Pas de frère au catalogue pour cet exercice.');
+    expect(c.querySelector('.sans-frere').textContent).toBe('Aucun autre exercice du catalogue ne fait ce mouvement.');
     const b = Array.from(c.querySelectorAll('button')).filter((x) => x.textContent === 'Changer d’exercice')[0];
     b.click();
     expect(ouvert).toBe(true);
@@ -115,7 +115,7 @@ describe('67A — la feuille : « Même famille » sous les frères', () => {
                 { nom: 'Mollets Une Jambe', fait: null, ecarte: true, surChoisir: () => appels.push('jambe') }],
       chercher: 'Chercher dans le catalogue', surCatalogue: () => appels.push('catalogue')
     });
-    expect(ordre(c)).toEqual(['Un frère : Presse Mollets (Machine)', 'Même famille', 'Extension Mollets Assis',
+    expect(ordre(c)).toEqual(['Presse Mollets (Machine)', 'Même famille', 'Extension Mollets Assis',
       'Mollets Une Jambe', 'Chercher dans le catalogue']);
     expect(textes(c, '.cousin .mp-sous')).toEqual(['Dernière fois : 60\u00a0kg × 15, le 3\u00a0sept.', 'écarté · Première fois ici']);
     expect(c.querySelector('.meme-famille-t').className).toBe('choix-groupe meme-famille-t');
@@ -127,7 +127,7 @@ describe('67A — la feuille : « Même famille » sous les frères', () => {
   test('sans frère : la phrase reste, puis la famille, puis « Remplacer l’exercice » (la séance)', () => {
     const c = feuille({ nom: 'Tirage vers Visage', tard: null, freres: [],
       cousins: [{ nom: 'Rowing Poulie Assis', fait: null, surChoisir: () => {} }], surCatalogue: () => {} });
-    expect(ordre(c)).toEqual(['Pas de frère au catalogue pour cet exercice.', 'Même famille', 'Rowing Poulie Assis',
+    expect(ordre(c)).toEqual(['Aucun autre exercice du catalogue ne fait ce mouvement.', 'Même famille', 'Rowing Poulie Assis',
       'Changer d’exercice']);
   });
 

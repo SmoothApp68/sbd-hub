@@ -1830,6 +1830,25 @@
     };
   }
 
+  // Les lignes du départ, plus celles ajoutées ailleurs depuis que la séance a ajoutées aussi (le même exercice : une seule ligne).
+  function lignesDuDepart(seance, lignes) {
+    var depart = lignesDansLOrdre(seance.routine_depart), connues = {};
+    depart.forEach(function (l) { connues[l.id] = true; });
+    var toutes = depart.concat(lignes.filter(function (l) { return !connues[l.id]; }));
+    var prises = lignesDesExercices(exercicesPourLaRoutine(seance), toutes, (seance.raccourcie && seance.raccourcie.retires) || []);
+    return toutes.filter(function (l) { return connues[l.id] || prises.indexOf(l) >= 0; });
+  }
+  // La fusion des routines (`Routines.fusionner`), la même qu'à l'envoi. Elle reconnaît une ligne à son identifiant : un exercice neuf en
+  // reçoit un le temps de la fusion.
+  function poseesSurLaRoutine(depart, lignes, voulues) {
+    var neufs = {};
+    return racine.THRoutines.fusionner(depart, lignes, voulues.map(function (v, i) {
+      if (v.id) return v;
+      neufs['neuf-' + i] = true;
+      return Object.assign({}, v, { id: 'neuf-' + i });
+    })).map(function (v) { return neufs[v.id] ? Object.assign({}, v, { id: null }) : v; });
+  }
+
   function ecartsRoutine(seance, routine, options) {
     var o = options || {};
     var vide = { ecarts: [], voulues: [] };
@@ -1837,8 +1856,10 @@
     if (seance.routine_id !== routine.id) return vide;
 
     var lignes = lignesDansLOrdre(routine);
-    var parId = {};
-    lignes.forEach(function (e) { if (e && e.id) parId[e.id] = e; });
+    // 23/12/2026 (ROU-2) — LA SÉANCE SE COMPARE À LA ROUTINE DE SON DÉPART (`routine_depart`) : ce qui a changé ailleurs depuis n'est pas un
+    // écart de la séance. Sans cette copie (reprise d'un autre appareil) : la routine d'aujourd'hui.
+    var depart = !o.series && seance.routine_depart && seance.routine_depart.id === routine.id ? lignesDuDepart(seance, lignes) : null;
+    var reference = depart || lignes;
 
     var changees = [];
     // 99 (MOTEUR §9.24) — un exercice ajouté pour la semaine qui déraille est pour cette semaine seulement : la
@@ -1850,7 +1871,7 @@
     // par lui-même, il perd son `routine_exercise_id` et n'est ni « retiré » ni « ajouté ». Un exercice sans ligne valable
     // adopte la première ligne libre de la routine du même `exercise_slug` (dans l'ordre du rang) ; une ligne enlevée par
     // le raccourci reste hors d'atteinte. Reporter ne supprime donc jamais la ligne d'origine.
-    var apparies = lignesDesExercices(exosDeSeance, lignes, (seance.raccourcie && seance.raccourcie.retires) || []);
+    var apparies = lignesDesExercices(exosDeSeance, reference, (seance.raccourcie && seance.raccourcie.retires) || []);
     var voulues = exosDeSeance.map(function (exo, iVoulue) {
       var ligne = apparies[iVoulue];
       if (o.series) {
@@ -1888,9 +1909,12 @@
     // demandée pour une autre raison ne doit pas les effacer en silence : ils
     // reprennent leur place, et leur superset, dans ce qui serait écrit.
     var retires = (seance.raccourcie && seance.raccourcie.retires) || [];
-    if (retires.length) voulues = avecRetires(voulues, lignes, retires);
+    if (retires.length) voulues = avecRetires(voulues, reference, retires);
+    // Ce qui s'écrirait : les changements de la séance, posés sur la routine d'aujourd'hui. Les écarts se lisent dessus.
+    if (depart) voulues = poseesSurLaRoutine(depart, lignes, voulues);
 
-    var ecarts = [];
+    var parId = {}, ecarts = [];
+    lignes.forEach(function (e) { if (e && e.id) parId[e.id] = e; });
 
     // ── Les écarts de RÉGLAGE, ligne à ligne (repos et note) ──────────────
     voulues.forEach(function (v) {

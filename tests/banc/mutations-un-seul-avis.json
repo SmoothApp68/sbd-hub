@@ -10,10 +10,10 @@
     ]
   },
   {
-    "nom": "ua-sans-la-seance-du-jour",
-    "fichier": "v2/js/plan.js",
-    "ancien": "    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul');",
-    "nouveau": "    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }).slice(-1).map(function (q) { return Object.assign({}, q, { reps: 1 }); }), l.type === 'recul');",
+    "nom": "ua-sans-l-historique",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "avantL: recul || !ant.length ? null : ant[ant.length - 1], zone: zoneJ",
+    "nouveau": "avantL: null, zone: zoneJ",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-un-seul-avis.test.js"

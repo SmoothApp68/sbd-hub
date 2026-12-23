@@ -45,9 +45,9 @@ describe('niveau 1 — la grille A à O', () => {
     expect(d.pourFinir).toBe(true);
     expect(d.charge.kg).toBeLessThan(100);
     expect(d.charge.kg % 2.5).toBe(0);
-    const max = M.maxDuJour(100, 8, 0);
-    expect(d.charge.kg).toBeLessThanOrEqual(max * M.pctDuMax(8, 1) / 100 + 1e-9);
-    expect(d.charge.kg).toBeGreaterThan(max * M.pctDuMax(8, 1) / 100 - 2.5 - 1e-9);
+    // 9 reps avec 1 en réserve depuis 100 × 8 sans réserve : 95 kg (Epley, l'estimation de la charge du retour), au cran
+    expect(d.charge.kg).toBe(95);
+    expect(d.fourchette).toEqual([9, 11]);
     // 100 × 6 : trois reps manquent, la charge est manquée ; on repart où la fois d'après repartira
     expect(r({ reps: 6, vise: 10, bas: 9, charge: 100 }).pourFinir).toBeUndefined();
   });
@@ -302,7 +302,7 @@ describe('les mots, la pureté', () => {
     });
     expect(textes[0]).toBe('9 au lieu de 10. Même charge, vise 1 en réserve, entre 8 et 10.');
     expect(textes[1]).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg, vise 1 en réserve, entre 9 et 11\.$/);
-    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. On finit à \d+(,\d+)? kg, vise 1 en réserve, entre 7 et 9\.$/);
+    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. On finit à \d+(,\d+)? kg, vise 1 en réserve, entre 9 et 11\.$/);
   });
   test('les boutons : « +1 min », « Prendre X kg », « Dégressive » ; plus de « Rest-pause »', () => {
     const d = r({ reps: 6, vise: 10, bas: 8, charge: 100 });

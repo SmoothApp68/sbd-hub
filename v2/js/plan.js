@@ -3725,7 +3725,9 @@
     if (!l || charge === null || !(charge > 0) || !x.contexte || typeof x.contexte.jugement !== 'function') return null;
     var memes = faites.filter(function (q) { return q.type === l.type && q.role !== 'test' && memeChargeOuVides(nombre((series[q.iSerie] || {}).charge_kg), charge); });
     if (memes.indexOf(l) < 0) memes = [l];
-    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul');
+    // Une charge plus lourde tentée avant, au choix de la personne (une ligne « hors ») ou en test : la fois d'après ne juge pas celle-ci. Un recul suit toujours une série plus lourde : ça ne dit rien.
+    var plusLourd = l.type !== 'recul' && series.some(function (q, i) { return i < l.iSerie && q && q.validee_a && nombre(q.charge_kg) > charge + 1e-9; });
+    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd);
   }
 
   // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
@@ -7744,6 +7746,13 @@
         var vd = serR && serR[r.iSerie] ? verdictSurLaCharge(x, faitesR, serR, nombre(serR[r.iSerie].charge_kg)) : null;
         if (vd && vd.manquee === null && r.pourFinir !== true) erreurs.push('I322' + nom + '« On passe à ' + r.charge.kg + ' kg » alors que la fois d’après garde la charge');
         if (vd && vd.manquee !== null && (r.pourFinir === true || nombre(r.charge.kg) !== nombre(vd.vers))) erreurs.push('I322' + nom + 'la séance baisse à ' + r.charge.kg + ' kg, la fois d’après repart de ' + vd.vers + ' kg');
+      }
+      // I322, suite — « sans marge : la suite vise N » garde la charge : jamais sous une série dont la charge est manquée.
+      if (x.message && x.message.type === 'a_fond_suite' && plan.debutant !== true) {
+        var exoM = entrees && entrees.seance && (entrees.seance.exercices || [])[x.iExo], serM = exoM && exoM.series ? exoM.series : null;
+        var faitesM = (x.lignes || []).filter(laLigneAUnSens).filter(function (l) { return l.validee && l.type === 'travail'; }), derM = faitesM[faitesM.length - 1];
+        var vm = serM && derM && serM[derM.iSerie] ? verdictSurLaCharge(x, faitesM, serM, nombre(serM[derM.iSerie].charge_kg)) : null;
+        if (vm && vm.manquee !== null) erreurs.push('I322' + nom + '« sans marge : la suite vise… » à ' + x.message.charge + ' kg alors que la fois d’après repart de ' + vm.vers + ' kg');
       }
       // I116 — une charge changée a son geste.
       (x.lignes || []).forEach(function (l) {

@@ -272,8 +272,8 @@ describe('C3 : après un zéro rep, aucune garde de ligne', () => {
     expect(x.gardeDeLigne).toBeNull();
     expect(x.reserveAffichee).toBeNull();
     expect(x.rate.cas).toBe('L');
-    expect(x.rate.charge).toEqual({ action: 'baisse', kg: 65 });
-    expect(sp(x.rate.phrase)).toMatch(/^11 au lieu de 12\. On finit à 65\skg/);
+    expect(x.rate.charge).toEqual({ action: 'baisse', kg: 67.5 });
+    expect(sp(x.rate.phrase)).toMatch(/^11 au lieu de 12\. On finit à 67,5\skg/);
   });
 });
 

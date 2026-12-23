@@ -14,26 +14,30 @@ const groupes = (seances) => seances.map((s, i) => ({ seance: { id: 'H' + i, deb
   rang: j + 1, type_serie: 'travail', charge_kg: c, reps: r, rpe: null, ressenti: re === null ? null : 'reste_' + re, validee_a: new Date(Date.parse(jour(i)) + j * 18e4).toISOString() })) }));
 const ZONES = { lourd: [3, 5], mix: [6, 8], hypertrophie: [9, 12], series_longues: [13, 20] };
 const MATERIELS = { barre: [32.5, 82.5, 140], haltere: [20, 48], machine: [40, 100], poulie: [15, 40] };
-const historique = (P, haut) => [0, 1].map(() => [0, 1, 2].map(() => [P, haut - 1, 1]));
+const historique = (P, haut, ratee) => [0, 1].map(() => [0, 1, 2].map(() => [P, haut - 1, 1])).concat(ratee ? [[0, 1, 2].map(() => [P, ratee, null])] : []);
 const options = (equipement, n) => ({ slug: 'x', mesure: 'charge_reps', equipement, isolation: equipement === 'poulie', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'muscle',
   debutant: false, seancesSousConsigne: Array.from({ length: n }, (_, i) => 'H' + i) });
 
 // La séance du jour par le VRAI plan : `faites` séries de `reps` à fond, puis la réaction.
-function seanceDuJour(equipement, P, haut, reps, faites, gestes, effort) {
-  const d = M.consigneDExercice(groupes(historique(P, haut)), {}, jour(2), options(equipement, 2));
+function seanceDuJour(equipement, P, haut, reps, faites, gestes, effort, ratee) {
+  const h = historique(P, haut, ratee), n = h.length;
+  const d = M.consigneDExercice(groupes(h), {}, jour(n), options(equipement, n));
   let k = 0; const id = () => 's' + (++k);
   let se = Seance.ajouterExercice(Seance.creer({ id: 'S', userId: 'u', idSerie: id }), 'x', id, { series: 4 });
   for (let i = 0; i < faites; i++) {
     se = Seance.modifierSerie(se, 0, i, { charge_kg: P, reps });
     if (effort) se = Seance.definirEffort(se, 0, i, { rpe: null, ressenti: effort });
-    se = Seance.valider(se, 0, i, new Date(Date.parse(jour(2)) + (i + 1) * 4 * 60000));
+    se = Seance.valider(se, 0, i, new Date(Date.parse(jour(n)) + (i + 1) * 4 * 60000));
   }
-  const e = { seance: { id: 'S', debut: jour(2), edition: false, exercices: se.exercices, gestes: gestes || [] }, consignes: { x: d }, reglage: 'normal', paris: [], objectif: 'muscle',
+  const e = { seance: { id: 'S', debut: jour(n), edition: false, exercices: se.exercices, gestes: gestes || [] }, consignes: { x: d }, reglage: 'normal', paris: [], objectif: 'muscle',
     catalogue: { x: { nom: 'Exercice', equipement, polyarticulaire: equipement !== 'poulie', muscles_primaires: ['pectoraux'] } } };
   const plan = Plan.planDeSeance(e);
   return { plan, e, x: plan.exercices[0], zone: d.consigne.zone };
 }
-const foisDApres = (equipement, P, haut, reps, n, effort) => M.consigneDExercice(groupes(historique(P, haut).concat([Array.from({ length: n }, () => [P, reps, effort ? 0 : null])])), {}, jour(3), options(equipement, 3)).consigne.ligne.charge;
+const foisDApres = (equipement, P, haut, reps, n, effort, ratee) => {
+  const h = historique(P, haut, ratee).concat([Array.from({ length: n }, () => [P, reps, effort ? 0 : null])]);
+  return M.consigneDExercice(groupes(h), {}, jour(h.length), options(equipement, h.length)).consigne.ligne.charge;
+};
 
 describe('I322 — un seul avis', () => {
   const cas = [];
@@ -43,16 +47,20 @@ describe('I322 — un seul avis', () => {
     const [bas, haut] = ZONES[z];
     let baisses = 0;
     // Effort non noté (la plupart des séries) ou « 0 » en réserve : la phrase de l'écran peut alors être celle du § 9.14 ter, qui garde la charge.
-    for (const effort of [null, 'reste_0']) for (let reps = haut - 1; reps >= Math.max(1, bas - 5); reps--) {
-      const { plan, e, x, zone } = seanceDuJour(m, P, haut, reps, 2, [], effort);
+    // `ratee` : la séance d'avant est passée une rep sous la zone (la deuxième fois de suite baisse, I321).
+    for (const ratee of [0, bas - 1]) for (const effort of [null, 'reste_0']) for (let reps = haut - 1; reps >= Math.max(1, bas - 5); reps--) {
+      const { plan, e, x, zone } = seanceDuJour(m, P, haut, reps, 2, [], effort, ratee);
       expect(zone).toBe(z);
+      if (x.message) expect([reps, foisDApres(m, P, haut, reps, 2, effort, ratee) < P]).toEqual([reps, false]);   // « la suite vise N » garde la charge : jamais sous une charge manquée
       expect(Plan.verifierPlan(plan, e).erreurs.filter((s) => /I322|I11[5-9]/.test(s))).toEqual([]);
       if (!x.rate || x.rate.niveau !== 'serie' || !x.rate.charge || x.rate.charge.action !== 'baisse') continue;
       baisses++;
-      const apres = foisDApres(m, P, haut, reps, 2, effort);
+      const apres = foisDApres(m, P, haut, reps, 2, effort, ratee);
       if (x.rate.pourFinir) {
         expect([reps, apres]).toEqual([reps, P]);                       // la charge reste : la séance ne dit pas le contraire
         expect(x.rate.phrase).toMatch(/On finit à /);
+        expect(x.rate.fourchette[0]).toBeGreaterThanOrEqual(bas);        // on finit dans la zone
+        expect(x.rate.fourchette[1]).toBeLessThanOrEqual(haut);
       } else {
         expect([reps, x.rate.charge.kg]).toEqual([reps, apres]);        // la charge change : au même endroit
         expect(x.rate.phrase).toMatch(/On passe à /);
@@ -70,6 +78,12 @@ describe('I322 — un seul avis', () => {
 
   test('une rep de moins ne fait pas plonger la charge : 82,5 kg × 9 puis × 8 (avant : 80 puis 70)', () => {
     expect([9, 8, 7].map((r) => seanceDuJour('barre', 82.5, 12, r, 2).x.rate.charge.kg)).toEqual([80, 77.5, 77.5]);
+  });
+
+  test('⚠️ DISCRIMINANT — la deuxième séance ratée de suite : la séance lit la première, « On passe à » la charge de la fois d’après', () => {
+    const { x } = seanceDuJour('barre', 82.5, 12, 7, 2, [], null, 7);
+    expect(x.rate.pourFinir).toBe(false);
+    expect(x.rate.charge.kg).toBe(foisDApres('barre', 82.5, 12, 7, 2, null, 7));
   });
 
   test('la garde voit un avis contraire : une baisse « On passe à » sur une charge gardée, une autre charge que celle du retour', () => {

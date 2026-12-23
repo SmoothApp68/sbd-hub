@@ -37,10 +37,10 @@ describe('moteur — l\'échec lit le repos et le cran', () => {
     expect(M.reactionAuRate(ctx({ reposReel: null })).charge.action).toBe('baisse');
     expect(M.reactionAuRate(ctx({ reposReel: 90, superset: true })).charge.action).toBe('baisse');
   });
-  test('sous la zone de peu (2 pour 3 à 5) : la charge reste la bonne (I321), on ne rend que la réserve (avant : 120 kg ou moins)', () => {
+  test('sous la zone de peu (2 pour 3 à 5) : la charge reste la bonne (I321), on finit au bas de la zone avec la réserve', () => {
     const d = M.reactionAuRate(ctx({ reps: 2, reposReel: 500 }));
     expect(d.charge.action).toBe('baisse');
-    expect([d.charge.kg, d.pourFinir]).toEqual([125, true]);
+    expect([d.charge.kg, d.pourFinir]).toEqual([122.5, true]);
   });
   test('sous la zone de loin (1 rep pour 3 à 5, deux manquent) : la charge est manquée, on repart d\'où la fois d\'après repartira, au bas de la zone', () => {
     const d = M.reactionAuRate(ctx({ reps: 1, reposReel: 500 }));

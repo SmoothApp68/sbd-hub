@@ -4091,6 +4091,12 @@
     if (d > 0) return nombre(marche.haut) !== null && d < marche.haut;
     return nombre(marche.bas) !== null && -d < marche.bas;
   }
+  // La charge `kg` est-elle manquée, d'après les séries déjà faites ? Le jugement de la fois d'après (`contexte.jugement`) ; `false` sans contexte, et pour le débutant (la réaction au raté se tait chez lui).
+  function chargeManqueeEnSeance(contexte, faites, kg) {
+    if (debutantEnCours || !contexte || typeof contexte.jugement !== 'function') return false;
+    var memes = (faites || []).filter(function (q) { return q && memeCharge(nombre(q.charge_kg), kg); });
+    return memes.length > 0 && contexte.jugement(memes, false, (faites || []).some(function (q) { return q && nombre(q.charge_kg) > kg && !memeCharge(nombre(q.charge_kg), kg); })).manquee !== null;
+  }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
     var plan = Array.isArray(planInitial)
@@ -4474,7 +4480,8 @@
       var ck = nombre(sk.charge_kg), rk = nombre(sk.reps);
       var x = plan[k + 1];
       var vk = rk === null ? null : rk - 1;
-      if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null &&
+      // 23/12/2026 (I322) — la charge est MANQUÉE (la fois d'après repartira plus bas) : cette phrase la garderait. Le coach ne dit pas les deux ; la réaction au raté parle (« On passe à X kg »).
+      if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null && !chargeManqueeEnSeance(contexte, liste, ck) &&
           memeCharge(nombre(x.charge), ck) && vk !== null && vk >= 1 &&
           nombre(x.vise) !== null && nombre(x.vise) > vk) {
         plan[k + 1] = Object.assign({}, x, { vise: vk, source: 'a_fond',
@@ -4602,13 +4609,14 @@
       var g = grilleDeDescente(vues, avant, equipement, salleDeclaree, P, Ch);
       return descenteEnSeance({ charge: Ch, visee: c.visee, reussies: c.reussies, voisine: g.voisine, plancher: g.plancher });
     } });
-    // 23/12/2026 — `jugement(series, recul)` : le jugement de la charge que la fois d'après portera sur ces séries (`jugerLaCharge`, `chargeDuRetourDe`), avec les crans de cet exercice. Un recul se juge seul.
+    // 23/12/2026 — `jugement(series, recul, plusLourd)` (`plusLourd` : une série plus lourde a été tentée aujourd'hui) : le jugement de la charge que la fois d'après portera sur ces séries (`jugerLaCharge`, `chargeDuRetourDe`), avec les crans de cet exercice. Un recul se juge seul.
     var opt = options || {}, zoneJ = zoneParCle(consigne && consigne.zone), ant = null, protegeeJ = protegeeEnCours || opt.protegee === true, familleJ = familleDuCalcul(opt);
-    Object.defineProperty(r, 'jugement', { enumerable: false, value: function (series, recul) {
+    Object.defineProperty(r, 'jugement', { enumerable: false, value: function (series, recul, plusLourd) {
       if (vues === null) vues = (seances || []).map(vueDeSeance);
-      if (ant === null) ant = chargesDeTravail(anterieures(vues, avant));
+      if (ant === null) ant = anterieures(vues, avant).filter(function (se) { return Modele().vote(se, 'palier'); });   // les mêmes séances que la consigne (`consigneSansPlafond`), marques comprises
       return verdictEnSeance({ charge: nombre(series.length ? series[series.length - 1].charge_kg : null), series: series, avantL: recul || !ant.length ? null : ant[ant.length - 1], zone: zoneJ,
         isolation: opt.isolation === true, corps: corps, cibleFixe: false, equipement: equipement, avant: avant, tenues: recul ? [] : ant,
+        horsJugement: plusLourd === true || salleDElastiques(salleDeclaree),
         reserveCible: zoneJ === null ? null : reserveAffichee({ zone: zoneJ.cle, role: 'ligne', reglage: opt.reglage || 'normal', protegee: protegeeJ, famille: familleJ }),
         voisine: function (c, sens) { return voisineSalleComprise(vues, avant, c, equipement, sens, salleDeclaree || null); },
         auPlusLeger: function (c) { return rienDePlusLeger(c, equipement, salleDeclaree || null); } });
@@ -4704,10 +4712,12 @@
     return tenue !== null ? tenue : est;
   }
 
-  // Le même jugement, prêt pour la réaction : `{ manquee, vers, voisine }` (`vers` : la charge du retour, ou `null` quand la charge reste la bonne).
+  // Le même jugement, prêt pour la réaction : `{ manquee, vers, voisine }` (`vers` : la charge du retour, ou `null` quand la charge reste la bonne ; `fin(retour)` : la même
+  // estimation sur la seule dernière série, la fatigue du moment, pour finir la séance).
   function verdictEnSeance(o) {
-    var m = jugerLaCharge(o);
-    return { manquee: m, vers: m === null ? null : chargeDuRetourDe(o, m.retour), voisine: o.voisine };
+    var m = o.horsJugement === true ? null : jugerLaCharge(o);   // un élastique, une séance où une charge plus lourde a été tentée : la fois d'après ne juge pas la charge non plus
+    return { manquee: m, vers: m === null ? null : chargeDuRetourDe(o, m.retour), voisine: o.voisine,
+      fin: function (retour) { return chargeDuRetourDe(Object.assign({}, o, { series: (o.series || []).slice(-1), tenues: [] }), retour); } };
   }
 
   // §9.11 (49-R2, delta 49-4) — LA RÉVISION DE CHAQUE LIGNE, lue sur le plan
@@ -15956,11 +15966,11 @@
         kgBaisse = verdict.vers;
         fourchette = rateFourchette(verdict.manquee.retour, verdict.manquee.retour + 2);
       } else {
+        // Sous la zone, on finit AU BAS DE LA ZONE, par la même estimation que la charge du retour (`verdict.fin`) ; dans la zone, aux reps déjà faites avec la réserve de la ligne, au cran le plus proche.
         var pct = max === null ? null : pctDuMax(faites, garde);
-        kgBaisse = cranQuiRend(verdict.voisine, charge, max !== null && pct !== null ? max * pct / 100 : charge);
-        var prevues = kgBaisse === null ? null : prevoirRepsDeLaTable(kgBaisse, max, garde);
-        prevues = Math.max(faites, prevues === null ? faites : prevues);
-        fourchette = rateFourchette(prevues - 1, prevues + 1);
+        kgBaisse = faites < bas ? verdict.fin(bas) : cranSousProcheDe(verdict.voisine, charge, max !== null && pct !== null ? max * pct / 100 : charge);
+        if (kgBaisse !== null && !(kgBaisse > 0 && kgBaisse < charge)) kgBaisse = null;
+        fourchette = kgBaisse === null ? null : fourchetteDeFin(charge, faites, reserve, kgBaisse, garde, bas, nombre(c.haut));
         sortie.pourFinir = true;
       }
       if (kgBaisse === null) baisse = false;                     // rien de plus léger au pas du matériel : on garde
@@ -16007,16 +16017,11 @@
       reserveCible: rateGardeDeBase(c, false), auPlusLeger: null,
       voisine: function (kg, sens) { return sens < 0 ? rateSousLeCran(kg, pas) : auCentieme(Math.floor(kg / pas + 1e-9) * pas + pas); } });
   }
-  // Le plus haut cran sous `P` qui ne dépasse pas `cible` ; à défaut le plus léger atteint ; `null` si rien n'existe dessous.
-  function cranQuiRend(voisine, P, cible) {
-    var c = nombre(voisine(P, -1));
-    if (c === null || !(c > 0) || !(c < P)) return null;
-    for (var i = 0; i < REPORT_MARCHE_MAX && c > cible + 1e-9; i++) {
-      var d = nombre(voisine(c, -1));
-      if (d === null || !(d > 0) || !(d < c)) break;
-      c = d;
-    }
-    return auCentieme(c);
+  // Les reps des séries qui finissent plus léger : ce que la série faite prévoit à cette charge en gardant la réserve (Epley, qui vaut à tous les nombres de reps), à une près, jamais hors de la zone.
+  function fourchetteDeFin(charge, faites, reserve, kg, garde, bas, haut) {
+    var prevues = Math.round(REPORT_EPLEY * (unRMEpley(charge, faites + (reserve === null ? 0 : reserve)) / kg - 1) - garde);
+    var h = haut === null ? bas + 2 : haut, centre = Math.max(bas + 1, Math.min(h - 1, prevues));
+    return rateFourchette(centre - 1, centre + 1);
   }
   // Le repos réel est « court » : la définition unique, `reposCourt` (Q39).
   function reposCourtDe(c) { return reposCourt(c.reposReel, c.reposCible, c.grand === true); }

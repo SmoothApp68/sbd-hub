@@ -31236,7 +31236,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : un couché à la barre, six séances à 107,5 × 5 × 3 (le cran de test est 110 × 3, en 3e ligne), une routine
   // « 3 × 5 » en zone Lourd (3-5), objectif Muscle (le niveau 1 propose sa baisse dès la 1re série). La 1re série est validée à 107,5 × 2 (SOUS la
   // zone) : la 3e ligne redescend à 107,5, la phrase de la porte et son bouton sortent, l'en-tête ne promet plus « Si ça passe ». « Tenter 110 kg quand
-  // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 100 kg »). TÉMOIN : un 2e
+  // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »). TÉMOIN : un 2e
   // exercice fait à 107,5 × 4 (dans la zone) garde sa ligne de test à 110. Sans la règle, la 3e ligne reste à 110 et aucune phrase ne sort.
   {
     const erreursAvant = erreurs.length;
@@ -31332,7 +31332,7 @@ const SETS_IMPORTES = [
       !base.predictions.some((q) => q.fondement && q.fondement.role === 'haut' && q.exercise_slug === SLUGS251[0]), nb251(base.predictions.map((q) => q.fondement && q.fondement.role)));
     ok('[PT251] la garde de l’app (I134 à I139, I26) n’a rien vu', gardeBanc.violations === violationsAvant, nb251(gardeBanc.liste.slice(-2)));
     await abandonner();
-    // ── 4. Franc : la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 100 kg »).
+    // ── 4. Franc : la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »).
     base.profiles[0] = profil251('franc');
     await aller('/saisie');
     await demarrerRoutine('Couché PT251');
@@ -31341,10 +31341,10 @@ const SETS_IMPORTES = [
     await saisirSerie(1, 107.5, 2);
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
-    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 100 kg » est proposé (I322 : la charge reste, on finit un peu plus léger)',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /On finit à 100 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
-    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 100[\s\u00a0\u202f]kg/.test(b.textContent)));
-    ok('[PT251] le bouton « Prendre 100 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
+    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 97,5 kg » est proposé (I322 : la charge reste, on finit un peu plus léger)',
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /On finit à 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 97,5[\s\u00a0\u202f]kg/.test(b.textContent)));
+    ok('[PT251] le bouton « Prendre 97,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.
     await saisirSerie(3, 107.5, 4);
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');

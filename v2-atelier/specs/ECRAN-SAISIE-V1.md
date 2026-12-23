@@ -668,7 +668,7 @@ Maquette : `maquette-demander-au-coach-v1.html` (elle fait foi pour les textes).
   éteint et la ligne dit « Demande le réseau ».
 - **L'accord**, la première fois seulement : ce qui part (la question et la consigne de l'exercice, chez Anthropic, aux États-Unis),
   ce qui ne part pas (nom, pseudo, date ; une douleur), « La réponse explique la consigne ; elle ne la change jamais », et
-  « Tes questions sont gardées 30 jours, sans ton nom, pour améliorer les réponses. » « J'ai compris, continuer » écrit
+  « Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses. » « J'ai compris, continuer » écrit
   `profiles.assistant_accord_a` (par le chemin du profil) ; « Pas maintenant » ne fait rien.
 - **La conversation** : trois questions toutes prêtes selon l'état de la ligne (un test, une garde, une reprise, `salle_max`…),
   ou la sienne (500 caractères) ; une réponse de trois phrases au plus, avec la mention « Rédigé par une IA à partir de la

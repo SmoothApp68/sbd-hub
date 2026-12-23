@@ -4949,7 +4949,9 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
-  function raccourcirRoutine(structure, cibleMin, exemptes) {
+  // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
+  // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
+  function raccourcirRoutine(structure, cibleMin, exemptes, options) {
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5014,6 +5016,7 @@
     // 4. les supersets : la paire de voisins qui économise le plus (le premier membre perd son repos).
     for (;;) {
       if (tient()) return fin();
+      if (options && options.sansSuperset === true) break;
       var paire = -1, gain = 0;
       for (var a = 0; a + 1 < r.length; a++) {
         var x = r[a], y = r[a + 1];
@@ -14233,6 +14236,14 @@
     var m = r - n;
     return tete + '\u00a0; tu en as retiré ' + (m === 1 ? 'une' : nombreFr(m, regle('series'))) + ' dans la séance.';
   }
+  // 23/12/2026 — LA LIGNE « SUPERSET » du « Pourquoi » (`f` = `{ avec: [noms] }`, lu par le plan) : le temps gagné et l'effort ressenti, rien d'autre.
+  // Zhang, Weakley et coll. 2025 (texte lu) : séance plus courte, effort perçu plus haut, force et muscle semblables à la longue ; aucun chiffre ici.
+  function pourquoiSuperset(f) {
+    var avec = f && f.avec ? f.avec : [];
+    if (!avec.length) return null;
+    return 'Tu l\u2019enchaînes avec ' + Modele().enumerer(avec) + '\u00a0: tu te reposes après le tour, donc ta séance est plus courte. ' +
+      'L\u2019effort peut te paraître plus dur qu\u2019en séries classiques. C\u2019est un gain de temps, pas un gain de muscle.';
+  }
   // ── MOTEUR §9.54 — CE QUE LE COACH N'A PAS LU (27/11/2026, décision n° 49 du fondateur) ───────────────────────────────────
   // « Quand le coach ne lit pas la dernière séance d'un exercice, il le dit dans « Pourquoi ? ». » UNE SEULE FONCTION (`seancesNonLues`)
   // rend les séances plus récentes que celle que la consigne lit (`fondement.date`) et avant `avant`, avec LA raison de chacune ; UNE SEULE
@@ -15034,6 +15045,10 @@
       texte: 'Renaissance Periodization : les trapèzes sont déjà chargés par les rowings, les tirages et le soulevé ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
     'reco.isolations.arriere': { type: 'coachs', auteur: 'Renaissance Periodization, Barbell Medicine',
       texte: 'Renaissance Periodization et Barbell Medicine : l’arrière de l’épaule est souvent le plus en retard quand on fait beaucoup de développés. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.supersets.temps': { type: 'etude', auteur: 'Zhang, Weakley et coll.', annee: 2025, effectif: 'méta-analyse, 19 études, 313 personnes',
+      texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance et l’effort y est ressenti plus dur ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
+    'reco.degressive.temps': { type: 'etude', auteur: 'Sødal et coll.', annee: 2023, effectif: 'méta-analyse, 6 études, 142 personnes',
+      texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en moins de temps.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.
@@ -15932,7 +15947,7 @@
     zoneRetenue: zoneRetenue,
     sousHistoireDeZone: sousHistoireDeZone,
     pourquoiPlan: pourquoiPlan,
-    pourquoiSeries: pourquoiSeries,
+    pourquoiSeries: pourquoiSeries, pourquoiSuperset: pourquoiSuperset,
     pourquoiNonLues: pourquoiNonLues,
     zonesDeLaSeanceDePlan: zonesDeLaSeanceDePlan,
     ZONE_PERIMEE_JOURS: ZONE_PERIMEE_JOURS,

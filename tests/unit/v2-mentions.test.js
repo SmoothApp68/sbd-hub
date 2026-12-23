@@ -43,7 +43,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     config.NOTES_IA_OUVERTE = false;
     const t = JSON.stringify(M.page('confidentialite'));
     expect(t).not.toMatch(/Lire mes notes|L’IA :|Profil › Mon coach/);
-    expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf la question que tu poses à « Demander au coach »/);
+    expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf ce que tu écris à « Demander au coach » et à « Parler au coach »/);
   });
   test('interrupteur allumé : le bloc de l’IA (ce qui part, à qui, combien de temps, jamais pour entraîner, base) et le retrait', () => {
     config.NOTES_IA_OUVERTE = true;

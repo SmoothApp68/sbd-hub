@@ -2216,7 +2216,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'phraseBlocHypertrophie', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
     raison: 'Voix du coach (I26) : la phrase et ses bornes sortent du moteur, la carte de fin et la feuille la disent pareil.' },
   { notion: 'le passage d’un bloc en cours à une autre zone (la semaine et la décharge gardées)', pr: '221-U5',
-    module: 'moteur.js', fonction: 'ajusterBlocEnCours', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['ajusterEnCours'] },
+    module: 'moteur.js', fonction: 'ajusterBlocEnCours', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['blocAjuste'] },
     raison: 'MOTEUR §19.2 (221) : le bloc ajusté garde son identifiant, son début, sa durée et sa décharge ; l’écran ne le refait pas.' },
   // ── 190 — « MA SALLE : LE PLUS PETIT DISQUE ET LA BARRE DE TRACTION » (MOTEUR §10.2) ──
   { notion: 'le pas de la barre (2 × le plus petit disque de la salle, sinon le repli de 2,5 kg)', pr: '190-U1',

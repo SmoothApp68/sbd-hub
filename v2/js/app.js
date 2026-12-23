@@ -919,7 +919,7 @@
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
       recoSemaines: Reco && profil ? Reco.vue('bloc', profil, p.semaines, { aujourdhui: new Date() }) : null,
       reco: Reco && profil ? Reco.vue('decharge', profil, p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
-      zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
+      zones: Moteur.zonesDuBlocEnCours(p.blocEnCours, profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
       hypertrophie: p.zone === 'hypertrophie',
       grosse: p.grosse === true, surGrosse: maj('grosse'),
@@ -948,9 +948,19 @@
     if (!p) return;
     var exercices = p.slugs.filter(function (s) { return p.coches[s]; });
     if (!exercices.length) { p.erreur = 'Coche au moins un exercice.'; return rendreFeuilleProgramme(); }
+    if (p.enCours) {
+      // Le bloc ajusté se décide AVANT de fermer : un refus se lit dans la feuille, il ne la ferme jamais comme si c'était fait.
+      var ajuste = blocAjuste(p, exercices);
+      if (!ajuste) { p.erreur = 'Ce bloc a changé entre-temps : je n’ai rien enregistré. Ferme cette feuille et rouvre-la.'; return rendreFeuilleProgramme(); }
+      programmeEnCours = null;
+      fermerVoile();
+      await poserBloc(ajuste);
+      await poserLignesDeZone(Moteur.zonesPosees(ajuste, uuid, idUtilisateur(), famillesDeBlocs(ajuste.exercices), ajuste.modifie_a), ajuste.id);
+      rendreSaisie();
+      return;
+    }
     programmeEnCours = null;
     fermerVoile();
-    if (p.enCours) { await ajusterEnCours(p, exercices); rendreSaisie(); return; }
     await creerBloc({ dossier: p.dossier, zone: p.zone, grosse: p.zone === 'hypertrophie' && p.grosse === true, semaines: p.semaines, decharge: p.decharge,
       debut: p.debut === 'aujourdhui' ? jourDuJour() : lundiQuiSuit(jourDuJour()),
       exercices: exercices, precedent: p.precedent });
@@ -978,15 +988,12 @@
 
   // 221 — « Ajuster le bloc » EN COURS (Mix → Hypertrophie…) : le même bloc (sa semaine, sa décharge), une autre zone ; les lignes de
   // zone sont posées maintenant, la plus récente l'emporte.
-  async function ajusterEnCours(p, exercices) {
+  // `null` : rien à ajuster (le bloc n'est plus en cours, ou c'est une phase : ses zones sont celles des routines, `blocAPhases`).
+  function blocAjuste(p, exercices) {
     var b = Moteur.blocEnCours(local.blocs, p.dossier);
-    if (!b) return;
-    var t = instantDuJour();
-    var ajuste = Moteur.ajusterBlocEnCours(b, p.zone, p.grosse === true, profil && profil.objectif, t);
-    if (!ajuste) return;
-    ajuste = Object.assign({}, ajuste, { exercices: exercices.slice() });
-    await poserBloc(ajuste);
-    await poserLignesDeZone(Moteur.zonesPosees(ajuste, uuid, idUtilisateur(), famillesDeBlocs(ajuste.exercices), t), ajuste.id);
+    if (!b || Moteur.blocAPhases(b, routines)) return null;
+    var ajuste = Moteur.ajusterBlocEnCours(b, p.zone, p.grosse === true, profil && profil.objectif, instantDuJour());
+    return ajuste ? Object.assign({}, ajuste, { exercices: exercices.slice() }) : null;
   }
   function ajusterBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
@@ -994,8 +1001,8 @@
     ouvrirProgramme(dossier, null, b);
     if (!programmeEnCours) return;
     programmeEnCours.enCours = true;
+    programmeEnCours.blocEnCours = b;
     programmeEnCours.zone = b.zone;
-    programmeEnCours.semaines = b.semaines; programmeEnCours.decharge = b.decharge === true;
     programmeEnCours.grosse = b.grosse_serie === true;
     rendreFeuilleProgramme();
   }
@@ -1068,11 +1075,13 @@
   function ouvrirBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
     if (!b) return;
+    var phase = Moteur.blocAPhases(b, routines);
     Rendu.rendreFeuilleBlocEnCours($('feuille-contenu'), {
-      dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), Moteur.blocAPhases(b, routines)),
+      dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), phase),
       exercices: (b.exercices || []).map(function (s) { return nomsDuCatalogue()[s] || s; }),
       surArreter: function () { fermerVoile(); arreterProgramme(dossier); },
-      surAjuster: function () { fermerVoile(); ajusterBlocEnCours(dossier); },
+      // Une phase ne s'ajuste pas : ses zones sont dans les routines du programme (la même règle que la carte de fin de bloc).
+      surAjuster: phase ? null : function () { fermerVoile(); ajusterBlocEnCours(dossier); },
       surFermer: fermerVoile
     });
     ouvrirVoile($('feuille-seance'));
@@ -15246,7 +15255,12 @@
       message: r.message,
       fait: r.fait,
       replie: function (p) { return !!r.replies[cleDeProposition(p)]; },
-      surOui: function (p) { ouiDeRelecture(p).catch(function (e) { console.warn('Relecture :', texteErreur(e)); }); },
+      surOui: function (p) { 
+        // Un seul « oui » à la fois : le second toucher, avant la réponse du serveur, ne refait rien.
+        if (r.ecriture) return;
+        r.ecriture = true;
+        ouiDeRelecture(p).catch(function (e) { console.warn('Relecture :', texteErreur(e)); }).then(function () { r.ecriture = false; });
+      },
       surNon: function (p) { r.replies[cleDeProposition(p)] = true; relire(); }
     });
   }
@@ -15294,7 +15308,7 @@
     } else return;
     r.message = null;
     if (p.type === 'priorite') {
-      var champs = Profil.preparerChamps(profil, { priorites: Profil.basculerPriorite(Profil.prioritesDe(profil), p.slug) }, new Date());
+      var champs = Profil.preparerChamps(profil, { priorites: Profil.avecPriorite(Profil.prioritesDe(profil), p.slug) }, new Date());
       if (Object.keys(champs).length) await poserProfil(champs);
     }
     for (var j = 0; j < ecritures.length; j++) await poserRoutineVoulue(ecritures[j].routine, ecritures[j].voulues);

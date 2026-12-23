@@ -121,6 +121,21 @@ describe('le rendu : la note « Conseillé pour toi »', () => {
   });
 });
 
+describe('« Ajuster le bloc » EN COURS (relecture du 23/12/2026, REN2-3) : seulement ce qui s\'écrit', () => {
+  const rendre = (plus) => {
+    const cible = document.createElement('div');
+    window.THRendu.rendreFeuilleProgramme(cible, Object.assign({ dossier: 'A', zones: [{ cle: 'mix', texte: 'Mix' }], zone: 'mix', semainesPossibles: [4, 6], semaines: 4, decharge: true,
+      debuts: [], exercices: [], reco: Reco.vue('decharge', p({}), 'decharge', CTX) }, plus));
+    return { champs: Array.from(cible.querySelectorAll('[data-champ]')).map((x) => x.getAttribute('data-champ')), bouton: cible.querySelector('.valider-programme').textContent, notes: cible.querySelectorAll('.reco-note').length };
+  };
+  test('en cours : la zone seulement, « Enregistrer » ; ni durée, ni décharge, ni début, ni leur reco', () => {
+    expect(rendre({ enCours: true })).toEqual({ champs: ['zone'], bouton: 'Enregistrer', notes: 0 });
+  });
+  test('un nouveau bloc garde ses quatre champs', () => {
+    expect(rendre({})).toEqual({ champs: ['zone', 'semaines', 'decharge', 'debut'], bouton: 'Lancer le programme', notes: 1 });
+  });
+});
+
 describe('décharge : « Continuer » par défaut sous 3 ans (T02 Q10 A, Q11 A)', () => {
   test.each([['muscle', 'continuer'], ['forme', 'continuer'], ['calisthenie', 'continuer'], [null, 'continuer'], ['force', 'decharge'], ['les_deux', 'decharge']])(
     '%s · 1_a_3_ans → %s', (o, attendu) => {

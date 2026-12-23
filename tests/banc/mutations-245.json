@@ -53,8 +53,8 @@
  {
   "nom": "245-6-marche-de-mesure-differente",
   "fichier": "v2/js/modele.js",
-  "ancien": "return x.echelle_rang < e.echelle_rang && memeMesure(x, e); });",
-  "nouveau": "return x.echelle_rang < e.echelle_rang; });",
+  "ancien": "return x.echelle_rang < e.echelle_rang && memeMesure(x, e) && (voie",
+  "nouveau": "return x.echelle_rang < e.echelle_rang && (voie",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-f3-echelle-pompes.test.js"

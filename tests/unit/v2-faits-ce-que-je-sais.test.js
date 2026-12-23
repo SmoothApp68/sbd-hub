@@ -195,3 +195,21 @@ describe('60-2a — `ceQueJeSais` : ce que les séances savent', () => {
     expect(f.maximums.filter((m) => m.slug === 'squat_barre')[0].charge).toBe(lourde.charge);
   });
 });
+
+describe('faitsDesMarches : ce que l’historique dit des exercices d’une échelle', () => {
+  const T = (x) => Object.assign({ exercise_slug: 'tractions' }, x);
+  const c = corpus([
+    { debut: jourDe(2), series: [T({ reps: 4 })] },
+    { debut: jourDe(9), series: [T({ reps: 9 }), T({ reps: 5, charge_kg: 20 }), T({ reps: 30, type_serie: 'echauffement' }), sq(100, 5)] }
+  ]);
+  c.exercices = CATALOGUE.concat([{ slug: 'tractions', nom: 'Tractions', mesure: 'reps', charge: 'poids_du_corps', equipement: 'aucun', muscles_primaires: ['grand_dorsal'], echelle: 'tractions', echelle_rang: 3 }]);
+  const m = Faits.creer().faitsDesMarches(c);
+
+  test('la date est la dernière, les reps le mieux de tout l’historique, sans les chauffes ; la charge la plus lourde garde sa date', () => {
+    expect(new Date(m.tractions.date).getTime()).toBe(jourDe(2).getTime());
+    expect(m.tractions.reps).toBe(9);
+    expect(m.tractions.meilleure).toMatchObject({ charge: 20, reps: 5 });
+    expect(new Date(m.tractions.meilleure.date).getTime()).toBe(jourDe(9).getTime());
+  });
+  test('un exercice hors échelle n’y est pas', () => { expect(Object.keys(m)).toEqual(['tractions']); });
+});

@@ -9,11 +9,15 @@ var ERR='';function oops(where,e){ERR='Souci '+where+' : '+String(e&&e.message||
 window.addEventListener('error',function(ev){oops('page',ev.message);});
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var renderer=null;if(THBilanEcran.webgl()&&typeof THREE!=='undefined')try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});}catch(e){renderer=null;}
-if(!renderer){cv.style.display='none';$('.ex').textContent=D.sans3d;
-  /* sans 3D : le total et l'objet, tout faits par l'hôte */
-  $('#n0').textContent=M.nombreGroupe(Math.round(D.tonnes));$('#p0').style.display='none';
-  var ba=$('#b0a');ba.textContent='';var em=document.createElement('em');em.textContent=D.phrase;ba.appendChild(em);
-  $('#b0b').textContent=O.legende;$('#b0b').style.opacity=0.7;
+/* le nombre du compteur : `Modele.tonnesTexte`, la seule écriture d'un tonnage (l'unité est à part, plus petite) */
+function nombreDeTonnes(t){return M.tonnesTexte(t*1000).replace(/\s*t$/,'');}
+/* le texte final, sans la scène (pas de WebGL, ou une scène qui ne se construit pas) : le total et l'objet, tout faits par l'hôte */
+function texteFinal(){
+  $('.ex').textContent=D.sans3d;$('#n0').textContent=nombreDeTonnes(D.tonnes);$('#p0').textContent=D.note||'';$('#p0').style.display=D.note?'':'none';$('#p0').style.opacity=0.55;
+  var ba=$('#b0a');ba.textContent='';var em=document.createElement('em');em.textContent=D.phrase;ba.appendChild(em);ba.style.opacity=1;
+  $('#b0b').textContent=O.legende;$('#b0b').style.opacity=0.7;$('#g0').style.opacity=1;$('#g0').style.transform='none';$('#d0').style.opacity=0.72;
+}
+if(!renderer){cv.style.display='none';texteFinal();
   $('#s0').classList.add('on');document.querySelectorAll('.bar b').forEach(function(b){b.style.width='100%';});
   window.addEventListener('message',function(ev){var d=ev.data||{};if(d.bilan==='photo')THBilanEcran.dire('photo',{png:null});});
   THBilanEcran.dire('pret',{sans3d:true});
@@ -32,8 +36,6 @@ function lights(){
 function clamp(x,a,b){a=a===undefined?0:a;b=b===undefined?1:b;return Math.min(b,Math.max(a,x));}
 function easeOut(u){return 1-Math.pow(1-u,3);}
 function easeOutBack(u){var c=1.70158;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2);}
-/* les nombres du compteur : les formateurs de `Modele` (aucun arrondi d'affichage écrit ici) */
-function tonnesTexte(t,fin){var f=fin==null?t:fin;return f<100?M.nombreFixe(t,1):M.nombreGroupe(Math.round(t));}
 function plateGeo(R,h,r0){
   var b=Math.min(0.02*R/0.225,h*0.35),p=[];
   p.push(new THREE.Vector2(r0,-h/2),new THREE.Vector2(R-b,-h/2),new THREE.Vector2(R,-h/2+b),new THREE.Vector2(R,h/2-b),new THREE.Vector2(R-b,h/2),new THREE.Vector2(r0,h/2),new THREE.Vector2(r0,-h/2));
@@ -274,7 +276,7 @@ function build1(){
   var grp=new THREE.Group();scene.add(grp);
   function rnd(a){var x=Math.sin(a*12.9898)*43758.5453;return x-Math.floor(x);}
   function sm(x){x=clamp(x);return x*x*(3-2*x);}
-  var n0=$('#n0'),p0=$('#p0'),g0=$('#g0'),d0=$('#d0'),b0a=$('#b0a'),b0b=$('#b0b'),units=[],lastHit=-9,cntPrev=0,shake=0;b0b.textContent=V.un;p0.textContent='';p0.style.display='none';
+  var n0=$('#n0'),p0=$('#p0'),g0=$('#g0'),d0=$('#d0'),b0a=$('#b0a'),b0b=$('#b0b'),units=[],lastHit=-9,cntPrev=0,shake=0;b0b.textContent=V.un;p0.textContent=D.note||'';p0.style.display=D.note?'':'none';
   var dc=document.createElement('canvas');dc.width=dc.height=64;var dg=dc.getContext('2d'),dr=dg.createRadialGradient(32,32,0,32,32,32);dr.addColorStop(0,'rgba(235,228,218,.9)');dr.addColorStop(0.5,'rgba(220,210,198,.35)');dr.addColorStop(1,'rgba(220,210,198,0)');dg.fillStyle=dr;dg.fillRect(0,0,64,64);var dustTex=new THREE.CanvasTexture(dc);
   function puffs(n,seed){var a=[];for(var q=0;q<n;q++){var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex,transparent:true,depthWrite:false,opacity:0}));grp.add(sp);a.push({s:sp,r:rnd(seed*31+q),r2:rnd(seed*7+q*3)});}return a;}
   function mat(c,r,m){var x=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m||0});if(!m)x.envMapIntensity=0.5;return x;}
@@ -418,7 +420,7 @@ function build1(){
       if(u.ph)u.ph.material.opacity=u.o.visible?clamp((u.spd||0)*2.2)*0.95:0;});
     var whole=Math.floor(c+1e-6);if(whole>cntPrev)lastHit=t;cntPrev=whole;
     /* le total s'affiche d'emblée (0,3 → 0,9 s), puis ne bouge plus ; ce sont les objets qui donnent le rythme */
-    var ge=reduce?1:clamp((t-0.3)/0.9),gee=1-Math.pow(1-ge,3);n0.textContent=tonnesTexte(V.T*gee,V.T);g0.style.opacity=clamp(ge*4).toFixed(3);
+    var ge=reduce?1:clamp((t-0.3)/0.9),gee=1-Math.pow(1-ge,3);n0.textContent=nombreDeTonnes(ge>=1?V.T:Math.floor(V.T*gee*10)/10);g0.style.opacity=clamp(ge*4).toFixed(3);
     var bt=t-1.2,bs2=bt>0&&bt<0.35&&!reduce?1+0.03*Math.sin(bt/0.35*Math.PI):1;g0.style.transform='scale('+bs2.toFixed(4)+')';g0.style.transformOrigin='left bottom';
     d0.style.opacity=(0.72*(reduce?1:clamp((t-0.9)/0.5))).toFixed(3);p0.style.opacity=(0.55*(reduce?1:clamp((t-1.5)/0.5))).toFixed(3);
     /* la légende compte les arrivées : « 3 éléphants d'Afrique », puis « ≈ 8 éléphants d'Afrique » et ce que vaut un objet */
@@ -459,13 +461,16 @@ function clearScene(){
 function go(i,at){
   t=at||0;finDite=false;clearScene();renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1;camera.near=0.1;camera.far=60;camera.fov=32;lights();size();document.querySelector('.ex').textContent=ERR||PAST;
   $('#s0').classList.add('on');
-  try{sc=build1();}catch(e){oops('écran',e);clearScene();lights();sc={dur:6,update:function(){}};}
+  try{sc=build1();}catch(e){enPanne(e);}
   if(reduce)t=sc.dur;
   draw();wake();
 }
 function total(){return sc.dur+HOLD;}
+/* la scène ne se construit pas, ou ne se dessine pas : le texte final à sa place, et l'écran continue (`pret`, le défilement, la photo) */
+function enPanne(e){oops('écran',e);sc={dur:2,texte:true,update:texteFinal};}
 function draw(){
-  sc.update(Math.min(t,sc.dur));renderer.render(scene,camera);
+  try{sc.update(Math.min(t,sc.dur));if(!sc.texte)renderer.render(scene,camera);}catch(e){enPanne(e);sc.update();}
+  cv.style.display=sc.texte?'none':'';
   bars.forEach(function(b){b.style.width=(clamp(t/total())*100)+'%';});
 }
 function tick(now){
@@ -499,7 +504,7 @@ window.__play=function(i,v,until){paused=true;attente=false;go(0,0);for(var k=1;
 window.__dur=function(){return sc?sc.dur:0;};
 
 $('.ex').textContent='Chargement de la 3D…';
-var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret');}
+var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret',sc.texte?{sans3d:true}:null);}
 Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve(),loadModels()]).then(start,function(e){oops('modèles',e);start();});
 setTimeout(start,8000);
 });

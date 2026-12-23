@@ -24,7 +24,8 @@ const MEDAILLES = { total: 412, niveaux: { or: 57, argent: 60, bronze: 125 }, or
   { niveau: 'argent', exercice: 'Développé Couché (Barre)', charge: 115, reps: 8, jour: '2026-11-17' }] };
 function vue(sur) {
   const bilan = { vide: false, periode: { type: 'annee', cle: '2026', libelle: '2026', debut: '2026-01-01', fin: '2026-12-31' },
-    tonnes: { kg: 2595000, objet: OBJET }, zones: ZONES,
+    tonnes: { kg: 2595000, objet: OBJET }, tete: { mode: 'tonnes', kg: 2595000, objet: OBJET, nonComptees: 0 }, zones: ZONES,
+    reps: { reps: 0, series: 0 }, barres: { charge: {} },
     avance: { choisi: { slug: 'developpe_militaire_barre', nom: 'Développé Militaire (Barre)', de: 47.5, a: 57.5, reps: 8, jourDe: '2025-09-07', jourA: '2026-10-15' } },
     charge: { slug: 'squat_barre', nom: 'Squat (Barre)', variante: 'barre', kg: 145, reps: null, avant: 140, vie: true } };
   return Object.assign({ trois_d: true, aujourdhui: '2026-12-11', qui: 'aurel_br', bilan, medaillesAnnee: MEDAILLES, salleAvance: SALLE, salleCharge: SALLE,
@@ -36,9 +37,9 @@ describe('la séquence : l’ordre validé, un écran sans donnée n’apparaît
   test('ouverture · tonnes · muscle · avance · médailles · charge · plaque', () => {
     expect(cles(Annee.sequence3D(vue()))).toEqual(['ouverture', 'tonnes', 'muscle', 'avance', 'medailles', 'charge', 'plaque']);
   });
-  test('sans objet (sous 2 t), sans gain, sans charge, sans médaille : ces écrans manquent', () => {
+  test('sans fait de tête, sans gain, sans charge, sans médaille : ces écrans manquent', () => {
     const v = vue();
-    v.bilan.tonnes.objet = null; v.bilan.avance = null; v.bilan.charge = null; v.medaillesAnnee = { total: 0, medailles: [] };
+    v.bilan.tete = null; v.bilan.avance = null; v.bilan.charge = null; v.medaillesAnnee = { total: 0, medailles: [] };
     expect(cles(Annee.sequence3D(v))).toEqual(['plaque']);   // il reste le muscle : moins de 3 écrans de contenu = la plaque seule
   });
   test('le plancher : moins de 3 écrans de contenu → la plaque seule ; 3 → toute la séquence', () => {
@@ -99,11 +100,11 @@ describe('ce que chaque écran lit (`ecran.donnees`)', () => {
   });
   test('charge : barre (140 → 145, « La plus lourde de ta vie. » seulement si c’est vrai), poids du corps (enchaînement)', () => {
     const d = par(vue()).charge.donnees;
-    expect(d).toMatchObject({ variante: 'barre', kg0: 140, kg1: 145, titre: 'Ta charge la plus lourde', avant: 'En 2025 : 140 kg', vieVraie: true, vie: 'La plus lourde de ta vie.' });
+    expect(d).toMatchObject({ variante: 'barre', kg0: 140, kg1: 145, titre: 'Au squat', def: 'ta charge la plus lourde, sur une série de travail', avant: 'Avant 2026 : 140 kg', vieVraie: true, vie: 'La plus lourde de ta vie.' });
     expect(d.salle).toEqual({ barre: 20, disques: [20, 10, 5, 2.5, 1.25] });
-    expect(d.def).toBe('Squat, sur une série de travail');
+    expect(d.def).toBe('ta charge la plus lourde, sur une série de travail');
     const v = vue(); v.bilan.charge = { slug: 'tractions', nom: 'Tractions', variante: 'corps', kg: null, reps: 14, avant: 10, vie: true };
-    expect(par(v).charge.donnees).toMatchObject({ variante: 'corps', r0: 10, r1: 14, titre: 'Ton meilleur enchaînement', avant: 'En 2025 : 10 reps', unite: ' reps', vieVraie: true });
+    expect(par(v).charge.donnees).toMatchObject({ variante: 'corps', r0: 10, r1: 14, titre: 'Aux tractions', def: 'ton meilleur enchaînement', avant: 'Avant 2026 : 10 reps', unite: '\u00a0reps', vieVraie: true });
     v.bilan.charge.vie = false;
     expect(par(v).charge.donnees.vieVraie).toBe(false);
   });

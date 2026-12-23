@@ -1634,9 +1634,10 @@
   }
 
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
-  function phraseNonComptees(n) {
+  // `passe` : une période finie (un bilan). Se peser aujourd'hui n'y changerait rien (le poids est celui DU JOUR de la séance) : pas de conseil.
+  function phraseNonComptees(n, passe) {
     return n + (n > 1 ? ' séries au poids du corps ne sont pas comptées' : ' série au poids du corps n\u2019est pas comptée') +
-      ' : ton poids n\u2019est pas connu. Pèse-toi pour les compter.';
+      (passe ? ' : ton poids n\u2019était pas connu ces jours-là.' : ' : ton poids n\u2019est pas connu. Pèse-toi pour les compter.');
   }
 
   function gabaritDe(exo) {
@@ -1947,8 +1948,11 @@
   // 23/12/2026 (décision d'Aurélien, carte « Je code repos, imprévu et temps restant ») — LA FICHE DE SÉCURITÉ d'un mouvement à la barre sur
   // le corps, ou `null`. Même forme que `consigneDeGeste` : une table de DONNÉES lue par `mouvement` et `equipement` (jamais par slug), chaque
   // entrée avec sa SOURCE dite en clair. Seulement ce que deux pages de coachs LUES disent mot pour mot (REP Fitness, Aimee Heckel, 2024 ; CrossFit,
-  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le développé couché (aucune
-  // source lue), le soulevé de terre ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le soulevé de terre, le
+  // militaire ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  // 23/12/2026 (T02 Q42 C) — LE COUCHÉ (plat, incliné, décliné : une seule entrée) : deux pages de coachs lues (StrongLifts, Mehdi, 2024 ; Barbell Logic,
+  // Nick Soleyn, 2020) disent les sécurités sous le point bas et les pouces autour de la barre ; Ban 2022 (un cas mortel, seul, sécurités trop basses) dit
+  // pourquoi. Son `rappel` est la phrase du plan les jours où la charge prévue dépasse la plus lourde déjà faite (`Plan.securiteDeLExercice`).
   var SOURCE_DE_LA_SECURITE = 'Conseil de coachs (REP Fitness 2024, CrossFit 2026), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.';
   var CONSIGNES_DE_SECURITE = {
     squat: { equipement: 'barre', titre: 'Squat à la barre : avant ta première série',
@@ -1956,12 +1960,18 @@
                       'Entraîne-toi à lâcher la barre avec une charge légère, pendant l’échauffement.'],
              source: SOURCE_DE_LA_SECURITE }
   };
+  var SECURITE_DU_COUCHE = { cle: 'couche|barre', equipement: 'barre', titre: 'Développé couché à la barre : avant ta première série',
+    lignes: ['Dans une cage, règle les sécurités juste sous ton point le plus bas, avant de t’allonger.',
+             'Garde les pouces autour de la barre.'],
+    rappel: 'Ta charge la plus lourde sur ce mouvement : règle les sécurités juste sous ton point le plus bas.',
+    source: 'Conseil de coachs (StrongLifts 2024, Barbell Logic 2020), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.' };
+  ['developpe_couche', 'developpe_incline', 'developpe_decline'].forEach(function (m) { CONSIGNES_DE_SECURITE[m] = SECURITE_DU_COUCHE; });
   function consigneDeSecurite(index, slug) {
     var m = mouvementDe(index, slug);
     var c = m === null ? null : CONSIGNES_DE_SECURITE[m];
     var e = index && index[slug];
     if (!c || !e || e.equipement !== c.equipement) return null;
-    return { cle: m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), source: c.source };
+    return { cle: c.cle || m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), rappel: c.rappel || null, source: c.source };
   }
   // Les exercices du MÊME geste que `slug` : lui-même, ses frères (`freresDe`, la seule lecture de `mouvement`) et le même matériel. Lue par la fiche
   // de sécurité (« jamais fait » = aucun d'eux dans l'historique).
@@ -2246,29 +2256,37 @@
   // (niveau `C`) ; sans repère, le lien dit seulement « conseillé » (cité par la plupart des spécialistes lus, fourchettes de 5 à 15
   // selon l'auteur, aucun seuil commun). Un conseil, jamais un blocage : rien ici ne retire une marche ni n'en interdit une.
   // `note` : ce que disent les sources, mot pour mot de la recherche (recherche/echelles-liens/RESULTAT-1.md).
-  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun ; ces repères valent pour le muscle-up kipping';
+  // 23/12/2026 (maquette « tirer d'un côté, pousser de l'autre », validée) — chaque lien est une COLONNE de la figure : `voie` (`tirer`, `pousser`) la nomme et
+  // reçoit les marches de l'échelle de la figure qui portent la même `echelle_voie` au catalogue. `un` : une répétition complète, dite dans une phrase ;
+  // `depart` : le chiffre du questionnaire qui la dit (`profiles.depart_calisthenie`), s'il y en a un.
+  // `le`, `a` : la figure dans une phrase ; `chemin` : ce qu'elle est ; `coachs` : ce que disent les pages lues ; `precisions` : une marche en trois mots.
+  var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
+  // Le bas de la fourchette lue (5 à 15) : la base d'un lien sans repère chiffré.
+  var SOCLE_SANS_REPERE = 5;
+  var LIEN_TRACTIONS = { echelle: 'tractions', voie: 'tirer', titre: 'Tractions', un: 'traction complète', depart: 'tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
+  var LIEN_DIPS = { echelle: 'dips_torse', voie: 'pousser', titre: 'Dips', un: 'dip complet', depart: 'dips', marche: 'dips_torse', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
+  function lienAvecRepere(lien, n, unite) { return Object.assign({}, lien, { repere: { n: n, unite: unite }, note: 'FitnessVolt' }); }
+  var COACHS_MUSCLE_UP = 'La plupart demandent d\u2019abord des tractions et des dips solides, mais pas le même nombre : de 5 à 15 reps. C\u2019est un repère, tu peux essayer avant.';
   var LIENS_DE_FIGURES = Object.freeze({
-    muscle_up: { nom: 'Muscle-up', liens: [
-      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL },
-      { echelle: 'dips_torse', titre: 'Dips', marche: 'dips_torse', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL }
+    muscle_up: { nom: 'Muscle-up', le: 'le muscle-up', a: 'Au muscle-up', chemin: 'Le muscle-up, c\u2019est une traction puis un dip.',
+      coachs: COACHS_MUSCLE_UP + ' L\u2019élastique aide à faire le geste entier.',
+      precisions: { muscle_up_negatif: 'descente lente', transition_muscle_up: 'le passage au-dessus' }, liens: [LIEN_TRACTIONS, LIEN_DIPS] },
+    // Une figure à part (Aurélien, 23/12/2026 : le muscle-up à la barre est le sommet de SON échelle) : la suite proposée une fois le muscle-up acquis (`VOISINES`).
+    muscle_up_anneaux: { nom: 'Muscle-up aux anneaux', le: 'le muscle-up aux anneaux', a: 'Au muscle-up aux anneaux', chemin: 'Le muscle-up aux anneaux, c\u2019est une traction puis un dip.',
+      coachs: COACHS_MUSCLE_UP, liens: [LIEN_TRACTIONS, LIEN_DIPS] },
+    front_lever: { nom: 'Front lever', le: 'le front lever', a: 'Au front lever', chemin: 'Le front lever part des tractions.', liens: [lienAvecRepere(LIEN_TRACTIONS, 8, 'tractions strictes')] },
+    back_lever: { nom: 'Back lever', le: 'le back lever', a: 'Au back lever', chemin: 'Le back lever part des tractions.', liens: [lienAvecRepere(LIEN_TRACTIONS, 5, 'tractions strictes')] },
+    drapeau: { nom: 'Drapeau', le: 'le drapeau', a: 'Au drapeau', chemin: 'Au drapeau, un bras tire et l\u2019autre pousse.', liens: [
+      lienAvecRepere(LIEN_TRACTIONS, 8, 'tractions strictes'),
+      { echelle: 'pompes_pike', voie: 'pousser', titre: 'Pompes pike', un: 'pompe pike complète', marche: 'pompes_pike', repere: { n: 10, unite: 'pompes pike' }, niveau: 'C', note: 'FitnessVolt' }
     ] },
-    front_lever: { nom: 'Front lever', liens: [
-      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: { n: 8, unite: 'tractions strictes' }, niveau: 'C', note: 'FitnessVolt' }
+    planche_street: { nom: 'Planche', le: 'la planche', a: 'À la planche', chemin: 'La planche part des pompes.', liens: [
+      { echelle: 'pompes', voie: 'pousser', titre: 'Pompes', un: 'pompe complète', depart: 'pompes', marche: 'pompes', repere: { n: 20, unite: 'pompes' }, niveau: 'C', note: 'FitnessVolt' }
     ] },
-    back_lever: { nom: 'Back lever', liens: [
-      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: { n: 5, unite: 'tractions strictes' }, niveau: 'C', note: 'FitnessVolt' }
-    ] },
-    drapeau: { nom: 'Drapeau', liens: [
-      { echelle: 'tractions', titre: 'Tractions', marche: 'tractions', repere: { n: 8, unite: 'tractions strictes' }, niveau: 'C', note: 'FitnessVolt' },
-      { echelle: 'pompes_pike', titre: 'Pompes pike', marche: 'pompes_pike', repere: { n: 10, unite: 'pompes pike' }, niveau: 'C', note: 'FitnessVolt' }
-    ] },
-    planche_street: { nom: 'Planche', liens: [
-      { echelle: 'pompes', titre: 'Pompes', marche: 'pompes', repere: { n: 20, unite: 'pompes' }, niveau: 'C', note: 'FitnessVolt' }
-    ] },
-    poirier: { nom: 'Poirier', liens: [] },
+    poirier: { nom: 'Poirier', le: 'le poirier', a: 'Au poirier', liens: [] },
     // 15/12/2026 — LE GRAND ÉCART : une figure, DEUX échelles propres (v2_162), aucun lien, aucun « Viser » (le programme ne la construit pas).
     // La note vient de recherche/mobilite/R-ECHELLES-DE-MOBILITE-2.md (K) : aucun délai, une marche se tient ou non.
-    grand_ecart: { nom: 'Grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
+    grand_ecart: { nom: 'Grand écart', le: 'le grand écart', a: 'Au grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
                    note: 'Aucun délai : une marche se tient ou non. Tout le monde ne descend pas aussi bas, même avec du travail : ne pas arriver à une marche ne te retire rien.' }
   });
   // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
@@ -2281,42 +2299,95 @@
   function figuresVisables(index) {
     return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
   }
-  // OÙ EN EST LA PERSONNE pour une figure : par lien, la marche la plus haute de l'échelle déjà FAITE dans ses séances (`derniere(slug)` :
-  // `{ date }` de sa séance la plus récente, ou `null` — l'appelant lit l'historique, ce module reste pur). Une échelle sans donnée rend
-  // `fait: null` : une absence se DEMANDE, elle ne se compte jamais comme une faiblesse. `null` : figure inconnue.
-  function ouEnEstPourFigure(index, figure, derniere) {
-    var def = LIENS_DE_FIGURES[figure];
-    var propres = propresDeLaFigure(index, figure);
+  // 23/12/2026 — la voie d'une marche (`exercises.echelle_voie`, v2_183) : `tirer`, `pousser`, ou `null` (le tronc commun, et toute échelle à une seule colonne).
+  // La seule lecture de la colonne.
+  function voieDe(x) { return echelleDe(x) !== null && (x.echelle_voie === 'tirer' || x.echelle_voie === 'pousser') ? x.echelle_voie : null; }
+
+  // OÙ EN EST LA PERSONNE POUR UNE FIGURE, ET CE QUI VIENT ENSUITE (23/12/2026). UNE fonction, lue par le chat (« Où tu en es »), par le programme de
+  // calisthénie (`Generateur.genererCalisthenie`) et par sa phrase : les trois disent la même étape.
+  //   · `lire(slug)` : ce que ses séances disent d'un exercice (`faits.faitsDesMarches`) : `{ date, reps (la meilleure série), duree, tenue, meilleure }`, ou `null` ;
+  //   · `o.depart` : ce qu'elle a dit au questionnaire (`profiles.depart_calisthenie`) ; `o.libre(slug)` : faux pour une marche écartée ou infaisable.
+  // Rend `{ figure, nom, def, chemins: [{ echelle, titre, colonnes, tronc, sommet, etapes, commence }] }`, ou `null` (figure inconnue).
+  //   · une COLONNE par lien : `{ voie, titre, un, socle, marches }` : la base (la marche du lien, `seuil` = son repère, sinon SOCLE_SANS_REPERE), puis les marches
+  //     de l'échelle qui portent sa voie, de la plus facile à la plus dure ;
+  //   · le TRONC : les marches sans voie, par rang ; le dernier rang est le sommet. Une aide (élastique, machine) ne s'y montre que faite : elle ne prouve pas la marche ;
+  //   · les ÉTAPES : la première marche pas encore acquise de CHAQUE colonne ; toutes les colonnes acquises : celle du tronc (`etapes` à plusieurs = au choix) ;
+  //     `[]` au sommet. Une base sans aucune donnée a `connu: false` : elle se demande, elle ne se compte jamais comme une faiblesse.
+  function acquise(x, f) {
+    if (!f) return false;
+    if (x.mesure === 'temps') { var s = seuilDeLaMarche(x); return s === null || (typeof f.duree === 'number' && f.duree >= s); }
+    return f.tenue === true;
+  }
+  function ouEnEstPourFigure(index, figure, lire, o) {
+    var def = LIENS_DE_FIGURES[figure], propres = propresDeLaFigure(index, figure), opt = o || {};
     if (!def || !propres.length) return null;
-    // La marche la plus HAUTE déjà faite d'une échelle (à rang égal : la plus récente), ou `null`.
-    function laPlusHaute(echelle) {
-      return marchesTriees(index, echelle).map(function (x) { var d = derniere(x.slug); return d ? { x: x, d: d } : null; })
-        .filter(Boolean)
-        .sort(function (a, b) { return (b.x.echelle_rang - a.x.echelle_rang) || (String(a.d.date) < String(b.d.date) ? 1 : String(a.d.date) > String(b.d.date) ? -1 : 0); })[0] || null;
-    }
-    var lignes = def.liens.map(function (l) {
-      var faite = laPlusHaute(l.echelle);
-      var cle = marchesTriees(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
-      return { echelle: l.echelle, titre: l.titre, marche: cle ? cle.nom : null, repere: l.repere, niveau: l.niveau, note: l.note,
-               fait: faite ? { slug: faite.x.slug, nom: faite.x.nom, date: faite.d.date } : null,
-               // la marche du lien est-elle atteinte ? (le SOCLE : seulement la partie de l'échelle voisine qui sert, jamais son sommet)
-               atteint: !!(faite && cle && faite.x.echelle_rang >= cle.echelle_rang) };
-    });
-    // 15/12/2026 (maquette « Où tu en es », validée) — UNE échelle par figure : la sienne ; les échelles qui la nourrissent n'y entrent que par la marche du lien
-    // (le socle, en tête de la première), jamais par leur sommet. Une marche est `fait` sous la plus haute faite, `derniere` sur elle, sinon rien.
-    var echelles = propres.map(function (E, i) {
-      var haute = laPlusHaute(E);
-      var marches = marchesTriees(index, E).map(function (x) {
-        return { slug: x.slug, nom: x.nom, socle: false,
-                 etat: haute ? (x.echelle_rang < haute.x.echelle_rang ? 'fait' : x.slug === haute.x.slug ? 'derniere' : null) : null };
+    var libre = typeof opt.libre === 'function' ? opt.libre : function () { return true; };
+    var depart = opt.depart || {};
+    var vue = function (x) {
+      var f = lire(x.slug);
+      return { slug: x.slug, nom: x.nom || x.slug, precision: (def.precisions && def.precisions[x.slug]) || null, rang: x.echelle_rang,
+               aide: x.charge === 'assistance', fait: f || null, acquise: acquise(x, f) };
+    };
+    var chemins = propres.map(function (E, k) {
+      var toutes = marchesTriees(index, E).filter(function (x) { return libre(x.slug) || !!lire(x.slug); });
+      var rangs = [];
+      toutes.filter(function (x) { return voieDe(x) === null; }).map(vue).forEach(function (m) {
+        if (m.aide && !m.fait) return;
+        var r = rangs[rangs.length - 1];
+        if (!r || r.rang !== m.rang) rangs.push(r = { rang: m.rang, marches: [] });
+        r.marches.push(m);
       });
-      var socle = i === 0 ? lignes.filter(function (l) { return l.marche; }).map(function (l) {
-        return { slug: l.echelle, nom: 'Socle : ' + l.marche.toLowerCase(), socle: true, etat: l.atteint ? 'fait' : null };
-      }) : [];
-      return { echelle: E, titre: (def.titres && def.titres[E]) || null,
-               marches: socle.concat(marches), fait: haute ? { slug: haute.x.slug, nom: haute.x.nom, date: haute.d.date } : null };
+      var sansAide = function (m) { return !m.aide; };
+      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }); });
+      var colonnes = (k === 0 ? def.liens : []).map(function (l) {
+        var cle = marchesDe(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
+        var marches = toutes.filter(function (x) { return voieDe(x) === l.voie; }).map(vue);
+        var seuil = l.repere ? l.repere.n : SOCLE_SANS_REPERE;
+        var dit = l.depart && typeof depart[l.depart] === 'number' ? depart[l.depart] : null;
+        var f = cle ? lire(cle.slug) : null;
+        var connue = marchesDe(index, l.echelle).filter(function (x) { return !!lire(x.slug); });
+        var auDessus = !!cle && connue.some(function (x) { return x.echelle_rang > cle.echelle_rang; });
+        var reps = f && typeof f.reps === 'number' ? Math.max(f.reps, dit || 0) : dit;
+        var lestee = connue.filter(function (x) { return x.charge === 'ajoutee' && lire(x.slug).meilleure; })[0] || null;
+        var dessous = cle ? marcheDEnDessous(index, cle.slug) : null;
+        var socle = {
+          echelle: l.echelle, depart: l.depart || null, slug: cle ? cle.slug : l.marche, nom: l.titre, un: l.un, seuil: seuil, reps: reps, fait: f || null,
+          connu: connue.length > 0 || dit !== null || troncFait || marches.some(function (m) { return !!m.fait; }),
+          // la base est là : assez de reps, une marche plus dure de son échelle, ou déjà une marche de cette colonne ou du tronc
+          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return !!m.fait; }),
+          // pas encore une répétition complète : la marche d'en dessous (la négative)
+          dessous: !(reps >= 1) && dessous ? { slug: dessous.slug, nom: dessous.nom || dessous.slug } : null,
+          lestee: lestee ? { slug: lestee.slug, nom: lestee.nom || lestee.slug, meilleure: lire(lestee.slug).meilleure } : null
+        };
+        return { voie: l.voie, titre: l.titre, repere: l.repere, note: l.note, socle: socle, marches: marches };
+      });
+      var etapes = [];
+      colonnes.forEach(function (c, i) {
+        if (troncFait) return;
+        if (!c.socle.acquise) return etapes.push({ slug: (c.socle.dessous || c.socle).slug, nom: (c.socle.dessous || c.socle).nom, colonne: i, socle: true, connu: c.socle.connu, enCours: !!c.socle.fait });
+        var haute = c.marches.reduce(function (h, m, j) { return m.acquise ? j : h; }, -1);
+        var m = c.marches[haute + 1];
+        if (m) etapes.push({ slug: m.slug, nom: m.nom, colonne: i, socle: false, connu: true, enCours: !!m.fait });
+      });
+      var dernier = rangs[rangs.length - 1] || null;
+      if (!etapes.length && dernier) {
+        // le rang le plus haut qui a une marche acquise ; le sommet est fait dès sa première répétition ou seconde
+        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && !!m.fait)); }) ? j : a; }, -1);
+        var enCours = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }) ? j : a; }, -1);
+        var suite = rangs[Math.max(h + 1, enCours)];
+        if (h < rangs.length - 1 && suite) {
+          var l = suite.marches.filter(sansAide), faites = l.filter(function (m) { return !!m.fait; });
+          var avecSeuil = l.filter(function (m) { return seuilDeLaMarche(index[m.slug]) !== null; });
+          (faites.length ? faites.slice(0, 1) : avecSeuil.length ? avecSeuil : l).forEach(function (m) {
+            etapes.push({ slug: m.slug, nom: m.nom, colonne: null, socle: false, connu: true, enCours: !!m.fait });
+          });
+        }
+      }
+      return { echelle: E, titre: (def.titres && def.titres[E]) || null, colonnes: colonnes, tronc: rangs, etapes: etapes,
+               sommet: dernier ? dernier.marches.filter(sansAide)[0] || null : null,
+               commence: troncFait || colonnes.some(function (c) { return c.socle.connu; }) };
     });
-    return { figure: figure, nom: def.nom, sansViser: def.sansViser === true, note: def.note || null, echelles: echelles, lignes: lignes };
+    return { figure: figure, nom: def.nom, def: def, sansViser: def.sansViser === true, note: def.note || null, chemins: chemins };
   }
   // 245 (F3, MOTEUR §9.17 bis, I133) — LA MESURE D'UNE MARCHE : des secondes (`temps`), ou des reps (`reps`, `charge_reps`, tout le
   // reste). Une carte ne propose JAMAIS une marche d'une autre mesure que l'exercice en cours : une tenue (le soutien aux barres
@@ -2346,7 +2417,11 @@
     var e = index && slug ? index[slug] : null;
     var E = echelleDe(e);
     if (E === null) return null;
-    var moins = marchesDe(index, E).filter(function (x) { return x.echelle_rang < e.echelle_rang && memeMesure(x, e); });
+    // Une échelle à deux colonnes : on descend dans SA colonne, jamais dans l'autre (sous une traction, pas un dip).
+    var voie = voieDe(e);
+    var moins = marchesDe(index, E).filter(function (x) {
+      return x.echelle_rang < e.echelle_rang && memeMesure(x, e) && (voie === null || voieDe(x) === null || voieDe(x) === voie);
+    });
     if (!moins.length) return null;
     var r = Math.max.apply(null, moins.map(function (x) { return x.echelle_rang; }));
     return moins.filter(function (x) { return x.echelle_rang === r; }).sort(parSlug)[0] || null;
@@ -2383,11 +2458,22 @@
   // rang au-dessus compte, avec la version lestée, un exercice de force SANS lest (les pompes déclinées), la marche lestée
   // porte `variante` (son slug) : la carte du lest propose les deux. Une fois le lest refusé (`o.lestRefuse`, la réponse
   // « Pas de lest »), la variante devient la marche suivante, proposable : la carte « marche suivante » la propose seule.
+  //
+  // 23/12/2026 — UNE ÉCHELLE À DEUX COLONNES (`echelle_voie` : le muscle-up). Une marche monte dans SA colonne, puis vers le tronc ; avant le tronc, l'autre
+  // colonne : `o.fait(slug)` (ce que la personne a fait) nomme la marche qui y manque, et c'est elle, la suivante. Sans `o.fait`, le tronc.
+  function manqueDansLAutreVoie(marches, e, cible, fait) {
+    var voie = voieDe(e);
+    if (voie === null || typeof fait !== 'function' || cible.some(function (x) { return voieDe(x) !== null || fait(x.slug); })) return null;
+    var autres = marches.filter(function (x) { return voieDe(x) !== null && voieDe(x) !== voie; }).sort(function (a, b) { return a.echelle_rang - b.echelle_rang || parSlug(a, b); });
+    var haute = autres.reduce(function (h, x, i) { return fait(x.slug) ? i : h; }, -1);
+    return autres[haute + 1] || null;
+  }
   function marcheSuivante(index, slug, o) {
     var e = index && slug ? index[slug] : null;
     var E = echelleDe(e);
     if (E === null) return null;
-    var marches = marchesDe(index, E).filter(function (x) { return memeMesure(x, e); });   // 245 (F3) : jamais une marche d'une autre mesure
+    var toutes = marchesDe(index, E).filter(function (x) { return memeMesure(x, e); });   // 245 (F3) : jamais une marche d'une autre mesure
+    var marches = toutes.filter(function (x) { return voieDe(e) === null || voieDe(x) === null || voieDe(x) === voieDe(e); });   // ni une marche de l'autre colonne
     var stricte = echelleDe(index[E]) === E && memeMesure(index[E], e) ? index[E] : null;
     var cible, type;
     if (e.charge === 'assistance' && stricte && stricte.echelle_rang > e.echelle_rang) {
@@ -2398,6 +2484,10 @@
       if (!plus.length) return null;
       var r = Math.min.apply(null, plus);
       cible = marches.filter(function (x) { return x.echelle_rang === r; }).sort(parSlug);
+      // une aide au même rang que la marche stricte (le muscle-up à l'élastique, à côté du négatif) n'est pas ce qui vient après une marche sans aide
+      if (cible.some(function (x) { return x.charge !== 'assistance'; })) cible = cible.filter(function (x) { return x.charge !== 'assistance'; });
+      var manque = manqueDansLAutreVoie(toutes, e, cible, o && o.fait);
+      if (manque) cible = [manque];
       var lest = cible.filter(function (x) { return x.charge === 'ajoutee'; });
       if (stricte && e.slug === stricte.slug && lest.length) {
         var sansLest = cible.filter(function (x) { return x.charge !== 'ajoutee' && estDeForce(x); });
@@ -2472,7 +2562,7 @@
     if (tienne !== null) {
       // Le départ : l'exercice de ta marche fait le plus récemment (puis le slug, comme la référence).
       var depart = departDeLEchelle(faits, tienne, F);
-      var m = marcheSuivante(index, depart.slug, o);
+      var m = marcheSuivante(index, depart.slug, Object.assign({ fait: fait }, o || {}));
       if (m) {
         var c = index[m.cible[0]];
         suivante = c.echelle_rang;
@@ -2496,9 +2586,11 @@
           rang: r, tienne: r === tienne, suivante: r === suivante, vue: r === e.echelle_rang,
           exercices: marches.filter(function (x) { return x.echelle_rang === r; }).sort(parSlug).map(function (x) {
             var f = fait(x.slug) ? F[x.slug] : null;
-            return { slug: x.slug, nom: x.nom, habilete: !estDeForce(x), fait: !!f,
-                     meilleur: f && f.meilleur !== undefined ? f.meilleur : null,
-                     quand: f && f.quand !== undefined ? f.quand : null };
+            var ligne = { slug: x.slug, nom: x.nom, habilete: !estDeForce(x), fait: !!f,
+                          meilleur: f && f.meilleur !== undefined ? f.meilleur : null,
+                          quand: f && f.quand !== undefined ? f.quand : null };
+            if (voieDe(x) !== null) ligne.voie = voieDe(x);   // 23/12/2026 : « tirer » / « pousser », seulement sur une échelle à deux colonnes
+            return ligne;
           })
         };
       }),
@@ -2546,7 +2638,8 @@
       var ligne = it.nouvelle && ex[it.nouvelle.slug] && ex[it.nouvelle.slug].semaine ? it.nouvelle.slug
         : ex[depart.slug] && ex[depart.slug].semaine ? depart.slug
         : travailles.sort(function (a, b) { return index[b].echelle_rang - index[a].echelle_rang || parSlug(index[a], index[b]); })[0] || null;
-      var m = marcheSuivante(index, depart.slug, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif });
+      var m = marcheSuivante(index, depart.slug, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif,
+        fait: function (s) { return Object.prototype.hasOwnProperty.call(F, s) && !!F[s]; } });
       var suite = null;
       if (opt.coachActif === true && m) {
         var haut = opt.zonesHaut && Object.prototype.hasOwnProperty.call(opt.zonesHaut, depart.slug) ? opt.zonesHaut[depart.slug] : null;
@@ -2592,6 +2685,8 @@
     if (E === null) return null;
     if (e.charge === 'ajoutee') return null;          // une marche LESTÉE monte par la charge, sans fin (la carte du lest)
     var m = marcheSuivante(index, slug, o);
+    // 23/12/2026 — rien de la même mesure au-dessus n'est pas le sommet quand un rang plus haut existe (le soutien aux anneaux, tenu, sous le muscle-up aux anneaux).
+    if (m === null && marchesDe(index, E).some(function (x) { return x.echelle_rang > e.echelle_rang; })) return null;
     var cause = m === null ? 'sommet' : (m.type === 'habilete' && m.proposable === false ? 'objectif' : null);
     if (cause === null) return null;
     return { echelle: E, nom: (index[E] && index[E].nom) || E, slug: slug, rang: e.echelle_rang, cause: cause };
@@ -2617,6 +2712,9 @@
     ],
     dips_torse: [
       { vers: 'muscle_up', depart: 'tractions_explosives', prerequis: [{ echelle: 'tractions', rang: 3 }, { echelle: 'dips_torse', rang: 3 }] }
+    ],
+    muscle_up: [
+      { vers: 'muscle_up_anneaux', depart: 'soutien_anneaux', prerequis: [{ echelle: 'muscle_up', rang: 4 }] }
     ],
     pompes: [
       { vers: 'pompes_pike', depart: 'pompes_pike', prerequis: [{ echelle: 'pompes', rang: 3 }] }
@@ -4807,7 +4905,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure,
+    LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure,

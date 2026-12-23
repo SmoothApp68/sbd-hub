@@ -25,11 +25,14 @@ function remplirLegende(){
   $('#ors').textContent=D.ors||'';
 }
 var renderer=null;if(THBilanEcran.webgl()&&typeof THREE!=='undefined')try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});}catch(e){renderer=null;}
-if(!renderer){cv.style.display='none';$('.ex').textContent=D.sans3d;
-  /* sans 3D : le total, les trois du premier plan, la légende (tout fait par l'hôte) */
-  $('#lab2').textContent=D.lab;$('#n2').textContent=M.nombreGroupe(D.total);remplirLegende();
+/* le texte final, sans la scène (pas de WebGL, ou une scène qui ne se construit pas) : le total, les médailles du premier plan, la légende (tout fait par l'hôte) */
+function texteFinal(){
+  $('.ex').textContent=D.sans3d;$('#lab2').textContent=D.lab;$('#n2').textContent=M.nombreGroupe(D.total);remplirLegende();
+  document.querySelectorAll('.tier,.bo,.etiq').forEach(function(x){x.remove();});
   document.querySelectorAll('.rev').forEach(function(x){x.classList.add('v');});
   PREM.forEach(function(p,i){var d=etiquette('etiq rev v',p);d.style.top='52%';d.style.left=(PREM.length===1?50:PREM.length===2?30+i*40:20+i*30)+'%';tel.appendChild(d);});
+}
+if(!renderer){cv.style.display='none';texteFinal();
   $('#s2').classList.add('on');document.querySelectorAll('.bar b').forEach(function(b){b.style.width='100%';});
   window.addEventListener('message',function(ev){var d=ev.data||{};if(d.bilan==='photo')THBilanEcran.dire('photo',{png:null});});
   THBilanEcran.dire('pret',{sans3d:true});
@@ -123,7 +126,7 @@ function spark(){
    puis le mur s'assombrit et les trois médailles mises en avant tombent devant, avec leur texte. */
 var NIV=[D.niveaux.or,D.niveaux.argent,D.niveaux.bronze],MEDAILLES=NIV[0]+NIV[1]+NIV[2];   /* or, argent, bronze : les niveaux de `faits.medaillesParNiveau` */
 function build3(){
-  var NAMES=PREM.map(function(p){return p.code;}),NVX=PREM.map(function(p){return p.niveau;}),COUL={or:0xf2c66b,argent:0xd5dae0,bronze:0xe09a5c},XS=PREM.length===3?[-0.96,0,0.96]:PREM.length===2?[-0.5,0.5]:[0],LAND=[5.0,5.8,6.6],FALL=0.95;
+  var NAMES=PREM.map(function(p){return p.code;}),NVX=PREM.map(function(p){return p.niveau;}),COUL={or:0xf2c66b,argent:0xd5dae0,bronze:0xe09a5c},XS=PREM.length===3?[-0.96,0,0.96]:PREM.length===2?[-0.5,0.5]:PREM.length?[0]:[],FALL=0.95;
   var sparkTex=spark(),coins=[],bursts=[],rtex=ribbonTex();
   /* médaille frappée : corps tourné (listel en relief, champ en creux), faces gravées en relief (bump), or physique vernis */
   var geo=THRendu.geoMedailleCorps(0.38,0.07,0.33,true),faceG=new THREE.CircleGeometry(0.33,96);
@@ -165,9 +168,11 @@ function build3(){
   var slots=[],q=0;LV.forEach(function(L){for(var a_=0;a_<L.n;a_++){r_=L.r0+Math.floor(a_/NC);c_=a_%NC;var inRow=Math.min(NC,L.n-Math.floor(a_/NC)*NC);
     slots.push({x:(c_-(inRow-1)/2)*PX,y:RY(r_,L.k),ph:(q*2.399)%6.28});imC.setColorAt(q,LVC[L.k]);q++;}});imC.instanceColor.needsUpdate=true;
   /* accrochage : la médaille q se pose à tq ; écarts de plus en plus courts (la cadence accélère) */
-  var T0=0.35,DF=3.6,DROP=0.16;
+  var T0=0.35,DF=Math.min(3.6,0.45*MEDAILLES),DROP=0.16;
   function tq(q){return T0+DF*Math.pow((q+1)/MEDAILLES,0.5);}
-  var TFULL=tq(MEDAILLES-1),TDIM=TFULL+0.35,LAND2=[TFULL+0.7,TFULL+1.05,TFULL+1.4].slice(0,Math.max(1,PREM.length));
+  var TFULL=tq(MEDAILLES-1),TDIM=TFULL+0.35,LAND2=[TFULL+0.7,TFULL+1.05,TFULL+1.4].slice(0,PREM.length);
+  /* la chronologie s'arrête au dernier geste : la dernière médaille du premier plan, ou le mur plein quand il n'y en a pas */
+  var DEVANT=PREM.length>0,TFIN=DEVANT?LAND2[LAND2.length-1]:TFULL;
   /* voile : le mur passe à l'arrière-plan quand les trois médailles arrivent */
   var veil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0x161a1f,transparent:true,opacity:0,depthWrite:false}));veil.position.z=ZW+0.5;scene.add(veil);
   var M4=new THREE.Matrix4(),Q4=new THREE.Quaternion(),E4=new THREE.Euler(),P4=new THREE.Vector3(),S4=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(0,0,0);
@@ -182,7 +187,7 @@ function build3(){
     XS.forEach(function(x,i){var v=new THREE.Vector3(x,-0.62,0).project(camera);BO[i].style.left=((v.x*0.5+0.5)*w)+'px';BO[i].style.top=(top+(-v.y*0.5+0.5)*h)+'px';});
   }
   placeLabels();
-  return {dur:LAND2[LAND2.length-1]+FALL+1.6,onResize:placeLabels,update:function(t){
+  return {dur:TFIN+FALL+1.6,onResize:placeLabels,update:function(t){
     /* le mur */
     var hung=0;
     for(var q=0;q<MEDAILLES;q++){var s=slots[q],u=reduce?1:(t-tq(q)+DROP)/DROP;
@@ -193,7 +198,7 @@ function build3(){
       imC.setMatrixAt(q,M4);imR.setMatrixAt(q,M4);}
     imC.instanceMatrix.needsUpdate=true;imR.instanceMatrix.needsUpdate=true;
     n2.textContent=M.nombreGroupe(reduce?MEDAILLES:hung);
-    veil.material.opacity=0.62*(reduce?1:clamp((t-TFULL-0.2)/0.5));LV.forEach(function(L,k){var i1=0;for(var z=0;z<k;z++)i1+=NIV[z];tier[k].style.opacity=(reduce||t>tq(i1)-0.15?1:0)*(1-(reduce?1:clamp((t-TFULL-0.1)/0.3)));});
+    if(DEVANT)veil.material.opacity=0.62*(reduce?1:clamp((t-TFULL-0.2)/0.5));LV.forEach(function(L,k){var i1=0;for(var z=0;z<k;z++)i1+=NIV[z];tier[k].style.opacity=(reduce||t>tq(i1)-0.15?1:0)*(1-(!DEVANT?0:reduce?1:clamp((t-TFULL-0.1)/0.3)));});
     /* le léger recul de la caméra pendant le remplissage */
     var cz=reduce?1:easeOut(clamp(t/TDIM));camera.position.set(0,0.3,4.8+0.5*cz);camera.lookAt(0,0.1,0);
     coins.forEach(function(c,i){
@@ -210,7 +215,7 @@ function build3(){
       BO[i].style.opacity=(reduce||t>LAND2[i]+0.35)?1:0;
     });
     camera.updateMatrixWorld();
-    b2.classList.toggle('v',reduce||t>LAND2[LAND2.length-1]+0.5);
+    b2.classList.toggle('v',reduce||t>TFIN+0.5);
   }};
 }
 
@@ -232,13 +237,17 @@ function go(i,at){
   t=at||0;finDite=false;clearScene();lights();size();document.querySelector('.ex').textContent=ERR||PAST;
   document.querySelectorAll('.rev').forEach(function(e){e.classList.remove('v');});
   $('#s2').classList.add('on');
-  try{sc=build3();}catch(e){oops('écran',e);clearScene();lights();sc={dur:6,update:function(){}};}
+  document.querySelectorAll('.etiq').forEach(function(e){e.remove();});
+  try{sc=build3();}catch(e){enPanne(e);}
   if(reduce)t=sc.dur;
   draw();wake();
 }
 function total(){return sc.dur+HOLD;}
+/* la scène ne se construit pas, ou ne se dessine pas : le texte final à sa place, et l'écran continue (`pret`, le défilement, la photo) */
+function enPanne(e){oops('écran',e);sc={dur:2,texte:true,update:texteFinal};}
 function draw(){
-  sc.update(Math.min(t,sc.dur));renderer.render(scene,camera);
+  try{sc.update(Math.min(t,sc.dur));if(!sc.texte)renderer.render(scene,camera);}catch(e){enPanne(e);sc.update();}
+  cv.style.display=sc.texte?'none':'';
   bars.forEach(function(b){b.style.width=(clamp(t/total())*100)+'%';});
 }
 function tick(now){
@@ -272,7 +281,7 @@ window.__play=function(i,v,until){paused=true;attente=false;go(0,0);for(var k=1;
 window.__dur=function(){return sc?sc.dur:0;};
 
 $('.ex').textContent='Chargement de la 3D…';
-var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret');}
+var started=false;function start(){if(started)return;started=true;try{makeEnv();}catch(e){oops('reflets',e);}if(jouerDemande)attente=false;go(0);window.__pret=true;dire('pret',sc.texte?{sans3d:true}:null);}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(start,start);
 setTimeout(start,3000);
 });

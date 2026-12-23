@@ -443,7 +443,7 @@
       if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
       if (j.local) return { genre: 'local' };
       if (typeof j.intention !== 'string') return { genre: 'indisponible' };
-      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre }, reste: typeof j.reste === 'number' ? j.reste : null };
+      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours }, reste: typeof j.reste === 'number' ? j.reste : null };
     }).catch(function () { return { genre: 'reseau' }; });
   }
 

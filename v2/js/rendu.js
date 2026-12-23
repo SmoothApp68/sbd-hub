@@ -615,7 +615,6 @@
   function rendreFeuilleObjectif(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif', vue.nom, null);
-    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     var champ = function (etiquette, valeur, mode, cle) {
       var env = el('label', 'champ-texte');
       env.appendChild(el('span', '', etiquette));

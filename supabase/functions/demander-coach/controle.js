@@ -14,6 +14,11 @@
 
   var MAX_PHRASES = 3;
   var MAX_QUESTION = 500;
+  // Le plafond du jour, UN pour les trois usages : ils partagent le compteur (`assistant_prendre_question`). Le téléphone lit le même nombre
+  // (`THAssistant.MAX_PAR_JOUR`, parité testée).
+  var MAX_PAR_JOUR = 20;
+  // L'accès à l'IA, UNE garde pour les deux fonctions : la ligne `{ tier }` de `profiles`. Tout ce qui n'est pas « premium » est refusé.
+  function accesOuvert(ligne) { return !!ligne && ligne.tier === 'premium'; }
   // Les mots refusés : la phrase qui les porte est retirée (le coach dit un fait, jamais un bravo).
   var MOTS_REFUSES = ['bravo', 'félicit', 'génial'];
 
@@ -440,7 +445,7 @@
     MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, sansDate: sansDate, contientDate: contientDate,
     INTENTIONS: INTENTIONS, LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, NOMS_DES_LISTES: NOMS_DES_LISTES, MAX_LISTE: MAX_LISTE,
     verifierListes: verifierListes, clesDeLIntention: clesDeLIntention, schemaComprendre: schemaComprendre, verifierComprehension: verifierComprehension,
-    nettoyerQuestion: nettoyerQuestion, nettoyerContexte: nettoyerContexte, corpsTropGros: corpsTropGros, MAX_CORPS: MAX_CORPS, MAX_QUESTION: MAX_QUESTION, MAX_PHRASES: MAX_PHRASES
+    nettoyerQuestion: nettoyerQuestion, nettoyerContexte: nettoyerContexte, corpsTropGros: corpsTropGros, MAX_CORPS: MAX_CORPS, MAX_QUESTION: MAX_QUESTION, MAX_PAR_JOUR: MAX_PAR_JOUR, accesOuvert: accesOuvert, MAX_PHRASES: MAX_PHRASES
   };
   racine.THControle = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

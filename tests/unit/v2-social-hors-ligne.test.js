@@ -243,7 +243,7 @@ describe('107 — chaque geste fait hors ligne part au retour du réseau', () =>
     const r = await vidanger(file, executeur(f, reseau));
     expect(r.file).toEqual([]);
     expect(r.issues.map((x) => x.suite)).toEqual(['refusee', 'envoyee']);
-    expect(r.issues[0].phrase).toBe('« S’abonner à lea » n’a pas pu se faire.');
+    expect(r.issues[0].phrase).toBe('« Suivre lea » n’a pas pu se faire.');
     expect(f.etat.abonnements.map((x) => x.suivi)).toEqual(['u-jordan']);
     expect(Attente.deciderEtat({ code: 'a-jour', libelle: 'À jour' }, r.file).code).toBe('a-jour');
   });
@@ -442,7 +442,7 @@ describe('107 — ce que devient un envoi qui échoue (`issueDuGeste`)', () => {
 describe('107 — les phrases d’un refus : une phrase, un fait', () => {
   test('le geste dit ce qui n’a pas pu se faire ; la guilde parle avec ses mots', () => {
     const p = (x, e) => Social.phraseDuRefus(Object.assign({ moi: 'u-moi' }, x), e || { code: '42501' });
-    expect(p({ geste: G.SABONNER, pseudo: 'lea' })).toBe('« S’abonner à lea » n’a pas pu se faire.');
+    expect(p({ geste: G.SABONNER, pseudo: 'lea' })).toBe('« Suivre lea » n’a pas pu se faire.');
     expect(p({ geste: G.ACCEPTER, pseudo: 'lea' })).toBe('« Accepter lea » n’a pas pu se faire.');
     expect(p({ geste: G.RETIRER_ABONNE, pseudo: 'lea', refuser: true })).toBe('« Refuser lea » n’a pas pu se faire.');
     expect(p({ geste: G.REAGIR, pseudo: 'lea', session: 's' })).toBe('« Réagir à la séance de lea » n’a pas pu se faire.');

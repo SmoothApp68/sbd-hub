@@ -83,6 +83,53 @@ describe('Moteur.carteDeBlocTermine — lecture seule, sans geste', () => {
     expect(a.paris).toBe(M.carteFinDeBloc(BLOC, M.bilanDuBloc(BLOC, SEANCES, paris), noms, null, false, 'force').paris);
     ['commencer', 'ajuster', 'arreter', 'suivant', 'test'].forEach((x) => expect(a).not.toHaveProperty(x));
   });
+  // Q66 (23/12/2026) — garder ses charges est un FAIT, dit une fois, le même dans toutes les phases, sans adjectif.
+  describe('« Charges tenues sur 3 semaines. »', () => {
+    const w = (date, palier, niveau) => ({ date, palier, niveau });
+    const bloc = { id: 'q66', debut: '2026-10-12', semaines: 4, decharge: true, zone: 'mix', statut: 'termine',
+      exercices: ['squat_barre', 'developpe_couche_barre'] };
+    const tenu = { squat_barre: [w('2026-10-13', 110, 6), w('2026-10-20', 110, 7), w('2026-10-28', 110, 6)],
+      developpe_couche_barre: [w('2026-10-14', 90, 6), w('2026-10-29', 90, 6)] };
+    const fin = (seances, b, phases) => M.carteFinDeBloc(b || bloc, M.bilanDuBloc(b || bloc, seances, []), noms, null, phases, 'muscle');
+    const vues = (seances, b, phases) => [fin(seances, b, phases), M.carteDeBlocTermine(b || bloc, seances, [], noms, null, phases, 'muscle')];
+
+    test('⚠️ DISCRIMINANT — rien n’a changé : la phrase, une fois, et les lignes ne répètent pas « inchangé » (les deux cartes, bloc et phase)', () => {
+      [false, true].forEach((phases) => vues(tenu, undefined, phases).forEach((k) => {
+        expect(norm(k.tenues)).toBe('Charges tenues sur 3 semaines.');
+        expect(k.lignes.map((l) => norm(l.valeur))).toEqual(['110 kg × 6', '90 kg × 6']);
+      }));
+    });
+    test('un seul exercice a changé : pas de phrase ; la ligne de l’autre le dit en fait', () => {
+      const s = Object.assign({}, tenu, { squat_barre: [w('2026-10-13', 110, 6), w('2026-10-28', 112.5, 6)] });
+      vues(s).forEach((k) => {
+        expect(k.tenues).toBeNull();
+        expect(k.lignes.map((l) => norm(l.valeur))).toEqual(['110 kg × 6 → 112,5 kg × 6', '90 kg × 6, inchangé']);
+      });
+    });
+    test('une rep de plus ou de moins à la même charge : l’exercice a changé, pas de phrase', () => {
+      [5, 7].forEach((reps) => {
+        const s = Object.assign({}, tenu, { developpe_couche_barre: [w('2026-10-14', 90, 6), w('2026-10-29', 90, reps)] });
+        vues(s).forEach((k) => expect(k.tenues).toBeNull());
+      });
+    });
+    test('⚠️ DISCRIMINANT — une seule séance d’un exercice ne prouve rien : ni « inchangé », ni « charges tenues »', () => {
+      const k = fin(Object.assign({}, tenu, { developpe_couche_barre: [w('2026-10-14', 90, 6)] }));
+      expect(k.tenues).toBeNull();
+      expect(k.lignes.map((l) => norm(l.valeur))).toEqual(['110 kg × 6, inchangé', '90 kg × 6']);
+    });
+    test('le nombre de semaines : hors semaine légère, et toutes sans semaine légère', () => {
+      expect(norm(fin(tenu, Object.assign({}, bloc, { decharge: false })).tenues)).toBe('Charges tenues sur 4 semaines.');
+      const court = Object.assign({}, bloc, { semaines: 2 });
+      const s = { squat_barre: [w('2026-10-13', 110, 6), w('2026-10-17', 110, 6)] };
+      expect(norm(fin(s, court).tenues)).toBe('Charges tenues sur 1 semaine.');
+    });
+    test('aucune séance dans le bloc : pas de phrase', () => {
+      expect(fin({}).tenues).toBeNull();
+    });
+    test('un fait, jamais un jugement', () => {
+      vues(tenu).forEach((k) => expect(k.tenues).not.toMatch(/normal|bon|bien|résultat|bravo|stagn|plateau|séch/i));
+    });
+  });
   test('sans fenêtre lisible, rien', () => {
     expect(M.carteDeBlocTermine(null, SEANCES, [], noms, null, false)).toBeNull();
   });

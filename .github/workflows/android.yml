@@ -38,7 +38,7 @@ jobs:
           echo "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin" >> "$GITHUB_PATH"
       - name: Construire
         working-directory: android
-        run: gradle --no-daemon lintRelease bundleRelease
+        run: gradle --no-daemon testReleaseUnitTest lintRelease bundleRelease
       # Ce que le fichier livré déclare VRAIMENT : les bibliothèques fusionnent leur manifeste dans le nôtre.
       - name: Contrôler le manifeste livré
         working-directory: android/app/build
@@ -49,9 +49,10 @@ jobs:
           cat reports/lint-results-release.txt || true
           unzip -l outputs/bundle/release/app-release.aab
           echo '--- permissions'
-          # Une seule est admise : celle, interne à l'app, qu'androidx ajoute pour protéger ses propres messages.
-          if grep -oE '<uses-permission[^>]*' "$m" | grep -v 'app.trainbase.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'; then
-            echo '::error::Une bibliothèque a ajouté une permission.'; exit 1
+          # Celles de notre manifeste (android/app/src/main/AndroidManifest.xml), plus celle, interne à l'app, qu'androidx ajoute pour protéger ses propres messages.
+          if grep -oE '<uses-permission[^>]*' "$m" \
+            | grep -vE '"(app\.trainbase\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|android\.permission\.(INTERNET|POST_NOTIFICATIONS|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE|WAKE_LOCK))"'; then
+            echo '::error::Une permission non prévue est entrée dans le fichier livré.'; exit 1
           fi
       - uses: actions/upload-artifact@v4
         with:

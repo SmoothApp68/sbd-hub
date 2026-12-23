@@ -586,11 +586,18 @@ const PROFIL_BANC = {
 // SEMAINE. Le pourquoi, en entier, est dans `decor-dates.js` — avec la seule
 // milliseconde de bord qui subsiste. `JOURS[n]` remplace l'ancien
 // `LUNDI + n jours` : même ORDRE, mêmes rangs, et toujours dans le passé.
-const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine } =
+const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, ilYaAujourdhui, joursJusquA, debutDeJournee, finDe, horsDeVie, mercrediEcoule, hierDansLaSemaine, hierDansLeMois } =
   require(path.join(__dirname, 'decor-dates.js'));
 const JOURS = datesDuDecor();
 // 87 — le faux serveur du social (cercles, blocage, compte privé, colonnes autorisées).
 const FauxSocial = require(path.join(__dirname, 'faux-social.js'));
+const FauxRoutines = require(path.join(__dirname, 'faux-routines.js'));
+// Ce qu'une routine DIT, sans les colonnes que la base remplit seule (dates, propriétaire, identifiants des séries) : deux états se comparent là-dessus.
+const contenuDesExercices = (exos) => (exos || []).slice().sort((a, b) => a.rang - b.rang).map((e) => ({ id: e.id, exercise_slug: e.exercise_slug, rang: e.rang,
+  repos_cible_s: nul(e.repos_cible_s), groupe_superset: nul(e.groupe_superset), note: nul(e.note), zone: nul(e.zone),
+  routine_sets: (e.routine_sets || []).slice().sort((a, b) => a.rang - b.rang).map((x) => [x.type_serie, nul(x.reps_visees), nul(x.charge_cible_kg),
+    nul(x.duree_cible_s), nul(x.distance_cible_m)]) }));
+const nul = (v) => (v === undefined ? null : v);
 
 const PASSEE = {
   id: 'sess-passee', user_id: 'u-banc', titre: 'Séance de lundi',
@@ -687,10 +694,7 @@ const SETS_IMPORTES = [
     // 69 (v2_076) — les noms communs (`exercise_alias`, lecture seule) et les
     // rattachements de la personne (`alias_exercice`), avec ce que l'app y a écrit.
     aliasCommuns: [], aliasMiens: [], ecrituresAlias: [], graineAlias: 0,
-    journal: [], patchs: [], reseau: true,
-    // 52-1 — l'identifiant d'une routine créée par l'app (« En faire une
-    // routine », « Dupliquer »).
-    graineRoutines: 0
+    journal: [], patchs: [], reseau: true
   };
 
   // 87 — LE SOCIAL : ses tables et ses fonctions (v2_078), et les AUTRES personnes, à part de la base de papier.
@@ -713,33 +717,8 @@ const SETS_IMPORTES = [
     return { code: code, message: msg, details: msg };
   };
 
-  // Les routines du banc, et l'index unique (routine_id, rang) de la vraie
-  // base. Un instantané permet de REFUSER une écriture en la défaisant, comme
-  // le ferait Postgres — sans lui, le banc laisserait passer un plan qui
-  // collisionne et le device seul dirait non.
+  // Les routines du banc. Leurs contraintes (index uniques, CHECK, clés) sont celles de `faux-routines.js`.
   const ROUTINES = [ROUTINE, ROUTINE_MESURES, ROUTINE_SUPERSET, ROUTINE_TERRE, ROUTINE_TERRE_LIBRE];
-  // ⚠️ L'INSTANTANÉ COPIE AUSSI LES LIGNES PROGRAMMÉES. Sans ça, défaire une
-  // écriture refusée rendrait les rangs d'avant et les séries d'après — un
-  // état que la vraie base n'atteint jamais, et sur lequel la suite du banc
-  // mesurerait n'importe quoi.
-  const instantaneRoutines = () =>
-    ROUTINES.map((r) => r.routine_exercises.map((e) => Object.assign({}, e, {
-      routine_sets: (e.routine_sets || []).map((x) => Object.assign({}, x))
-    })));
-  const rendreRoutines = (instantane) => {
-    ROUTINES.forEach((r, i) => { r.routine_exercises = instantane[i]; });
-  };
-  const collisionRangRoutine = () => {
-    const vus = new Set();
-    for (const r of ROUTINES) {
-      for (const e of r.routine_exercises) {
-        const c = r.id + '#' + e.rang;
-        if (vus.has(c)) return true;
-        vus.add(c);
-      }
-    }
-    return false;
-  };
 
   // ⚠️ L'UTILISATEUR DE LA SESSION DU BANC. Le RLS réel est
   // `USING (user_id = auth.uid())` avec le même `WITH CHECK` : une écriture
@@ -1777,123 +1756,22 @@ const SETS_IMPORTES = [
       return json([]);
     }
 
-    // ⚠️ LA MISE À JOUR D'UNE LIGNE DE ROUTINE (chantier 26). Sans ce
-    // gestionnaire, un PATCH tombait dans le `json([])` final : la requête
-    // « réussissait » sans rien écrire, et « la routine n'est pas touchée »
-    // aurait été vrai de toute implémentation — y compris d'une qui écrit à
-    // chaque geste. C'est exactement le banc plus permissif que l'appareil.
-    // ⚠️ LES CHECK DE `routine_exercises` MANQUAIENT À CE BANC (chantier 36).
-    //
-    // Le banc des routines les applique depuis le chantier 34 ; celui-ci, non.
-    // Or c'est ICI que passe le REPORT DE FIN DE SÉANCE — le seul chemin qui
-    // n'appelle pas `Routines.valider()`. Le défaut D5 était donc structurellement
-    // invisible : le banc qui voit le geste ne vérifiait pas la contrainte, et le
-    // banc qui vérifie la contrainte ne voit pas le geste.
-    // ⚠️ ET CELLES DE `routine_sets` (chantier 43), qui ne sont PAS les mêmes :
-    // le rang y commence à 1, là où celui d'un exercice accepte 0. C'est ici
-    // que passe le report de fin de séance — le seul chemin qui n'appelle pas
-    // `Routines.valider()` — donc c'est ici qu'un 23514 définitif naîtrait.
-    const checkRoutineSet = (l) => {
-      if (!(l.rang >= 1)) return 'routine_sets_rang_positif';
-      if (['travail', 'echauffement', 'degressive', 'echec'].indexOf(l.type_serie) < 0) {
-        return 'routine_sets_type_serie';
+    // ⚠️ LES ROUTINES S'ÉCRIVENT EN UN APPEL (v2_182), par l'éditeur, la file (le report de fin de séance) et les créations. Chaque écriture
+    // garde ce que la routine portait avant (`avant`) : « rien d'autre n'a bougé » se lit par comparaison.
+    const posees = (r) => { FauxRoutines.poserSurPlace(ROUTINES, r.liste); return json(r.corps); };
+    if (/\/rpc\//.test(url.pathname) && FauxRoutines.FONCTIONS.indexOf(table) >= 0) {
+      const r = FauxRoutines.appeler(table, corps, ROUTINES, { moi: MOI, slugs: CATALOGUE.map((e) => e.slug) });
+      if (table !== 'routine_etat') {
+        const x = ROUTINES.filter((y) => y.id === corps.p_id)[0];
+        base.patchs.push({ op: table, id: corps.p_id || null, champs: corps.p_champs || {}, lignes: corps.p_exercices || [],
+          avant: x ? JSON.parse(JSON.stringify(x.routine_exercises)) : null });
       }
-      if (l.reps_visees !== null && l.reps_visees !== undefined &&
-          !(l.reps_visees >= 1 && l.reps_visees <= 100)) return 'routine_sets_reps_bornees';
-      if (l.duree_cible_s !== null && l.duree_cible_s !== undefined &&
-          !(l.duree_cible_s >= 1 && l.duree_cible_s <= 35999)) return 'routine_sets_duree_bornee';
-      if (l.distance_cible_m !== null && l.distance_cible_m !== undefined &&
-          !(l.distance_cible_m >= 0 && l.distance_cible_m <= 100000)) return 'routine_sets_distance_bornee';
-      if (!l.routine_exercise_id) return 'routine_sets.routine_exercise_id NOT NULL';
-      if (!l.user_id) return 'routine_sets.user_id NOT NULL';
-      return null;
-    };
-    const exoDeSerie = (id) => {
-      for (const r of ROUTINES) {
-        const e = r.routine_exercises.filter((x) => x.id === id)[0];
-        if (e) return e;
-      }
-      return null;
-    };
-
-    const checkRoutineExo = (l) => {
-      if (l.reps_visees !== null && l.reps_visees !== undefined &&
-          !(l.reps_visees >= 1 && l.reps_visees <= 100)) return 'routine_exos_reps_bornees';
-      if (l.repos_cible_s !== null && l.repos_cible_s !== undefined &&
-          !(l.repos_cible_s >= 5 && l.repos_cible_s <= 1800)) return 'routine_exos_repos_borne';
-      if (l.groupe_superset !== null && l.groupe_superset !== undefined &&
-          !(l.groupe_superset >= 0)) return 'routine_exos_superset_positif';
-      if (l.rang !== undefined && !(l.rang >= 0)) return 'routine_exos_rang_positif';
-      return null;
-    };
-
-    // ⚠️ 52-1 — LA BIBLIOTHÈQUE S'ÉCRIT AUSSI DEPUIS CE BANC : « En faire une
-    // routine » crée une routine depuis le détail d'une séance, « Dupliquer »
-    // en crée une depuis l'éditeur, et le dossier se met à jour. Le banc des
-    // routines connaît ces écritures ; celui-ci, non — sans ces gestionnaires,
-    // la création « réussissait » dans le `json([])` final sans rien écrire.
-    // Les contraintes sont celles de la base : `routines_nom_court`,
-    // `routines_dossier_ok` (v2_057), les deux index partiels d'unicité.
-    const checkRoutine = (l) => {
-      if (l.nom !== undefined) {
-        const n = String(l.nom === null ? '' : l.nom);
-        if (!(n.length >= 1 && n.length <= 60)) return 'routines_nom_court';
-        if (!n.trim()) return 'routines_nom_non_vide';
-      }
-      if (l.dossier !== undefined && l.dossier !== null) {
-        const d = String(l.dossier);
-        if (d !== d.trim() || d.length < 1 || d.length > 40) return 'routines_dossier_ok';
-      }
-      // 99 — `routines.jours` (v2_084) : NULL, ou 1 à 7 jours parmi 1..7 (le CHECK de la base).
-      if (l.jours !== undefined && l.jours !== null) {
-        const j = l.jours;
-        if (!Array.isArray(j) || j.length < 1 || j.length > 7 || !j.every((x) => Number.isInteger(x) && x >= 1 && x <= 7)) return 'routines_jours_check';
-      }
-      if (l.rang !== undefined && l.rang !== null && !(l.rang >= 0)) return 'routines_rang_positif';
-      return null;
-    };
-    const collisionRoutines = () => {
-      const noms = new Set(), rangs = new Set();
-      for (const r of ROUTINES) {
-        if (r.archivee_a) continue;
-        const n = String(r.nom || '').trim().toLowerCase();
-        if (noms.has(n)) return 'routines_user_nom_actif_uniq';
-        noms.add(n);
-        if (r.rang !== null && r.rang !== undefined) {
-          if (rangs.has(r.rang)) return 'routines_user_rang_uniq';
-          rangs.add(r.rang);
-        }
-      }
-      return null;
-    };
-    if (req.method() === 'POST' && table === 'routines') {
-      const l = Object.assign({}, Array.isArray(corps) ? corps[0] : corps);
-      base.patchs.push({ op: 'routine-insert', champs: Object.assign({}, l) });
-      const mal = checkRoutine(l);
-      if (mal) return json(refus('23514', mal), 400);
-      const maintenant = new Date().toISOString();
-      // Un UUID, comme la base : le routeur n'ouvre l'éditeur que sur lui.
-      const neuve = Object.assign({ id: '00000000-0000-4000-9052-' + String(++base.graineRoutines).padStart(12, '0'),
-        note: null, archivee_a: null,
-        rang: null, dossier: null, jours: null, created_at: maintenant, modifiee_a: maintenant }, l, { routine_exercises: [] });
-      ROUTINES.push(neuve);
-      const c = collisionRoutines();
-      if (c) { ROUTINES.pop(); return json(refus('23505', c), 409); }
-      return json(projeter([neuve], url), 201);
+      return r.statut === 200 ? posees(r) : json(refus(r.corps.code, r.corps.message), r.statut);
     }
     if (req.method() === 'PATCH' && table === 'routines') {
-      const id = (url.searchParams.get('id') || '').replace('eq.', '');
-      const champs = Object.assign({}, Array.isArray(corps) ? corps[0] : corps);
-      base.patchs.push({ op: 'routine-maj', id: id, champs: champs });
-      const mal = checkRoutine(champs);
-      if (mal) return json(refus('23514', mal), 400);
-      const r = ROUTINES.filter((x) => x.id === id)[0];
-      if (!r) return json([]);
-      const avant = Object.assign({}, r);
-      Object.assign(r, champs);
-      const c = collisionRoutines();
-      if (c) { Object.assign(r, avant); return json(refus('23505', c), 409); }
-      return json(projeter([r], url));
+      base.patchs.push({ op: 'routine-maj', filtre: url.search, champs: Object.assign({}, corps) });
+      const r = FauxRoutines.corriger(ROUTINES, url.searchParams, corps);
+      return r.statut === 200 ? posees(r) : json(refus(r.corps.code, r.corps.message), r.statut);
     }
     if (req.method() === 'DELETE' && table === 'routines') {
       const id = (url.searchParams.get('id') || '').replace('eq.', '');
@@ -1904,91 +1782,9 @@ const SETS_IMPORTES = [
       return json([]);
     }
 
-    if (req.method() === 'PATCH' && table === 'routine_exercises') {
-      const id = (url.searchParams.get('id') || '').replace('eq.', '');
-      const champs = Array.isArray(corps) ? corps[0] : corps;
-      base.patchs.push({ id: id, champs: Object.assign({}, champs) });
-      const malPatch = checkRoutineExo(champs);
-      if (malPatch) return json(refus('23514', malPatch), 400);
-      const avant = instantaneRoutines();
-      for (const r of ROUTINES) {
-        const i = r.routine_exercises.findIndex((e) => e.id === id);
-        if (i >= 0) r.routine_exercises[i] = Object.assign({}, r.routine_exercises[i], champs);
-      }
-      // ⚠️ `routine_exos_rang_uniq` N'EST PAS DIFFÉRÉE, elle. Contrairement à
-      // `sets_rang_unique`, elle se vérifie À CHAQUE ÉNONCÉ : un plan qui passe
-      // par un état intermédiaire en collision est refusé au milieu, la routine
-      // à moitié écrite. C'est la contrainte qui fait tout l'intérêt du plan.
-      if (collisionRangRoutine()) { rendreRoutines(avant);
-        return json(refus('23505', 'routine_exos_rang_uniq'), 409); }
-      return json([]);
-    }
-
-    if (req.method() === 'POST' && table === 'routine_exercises') {
-      const lignes = (Array.isArray(corps) ? corps : [corps]).map((l) => Object.assign({}, l));
-      base.patchs.push({ op: 'insert', lignes: lignes });
-      for (const l of lignes) {
-        const mal = checkRoutineExo(l);
-        if (mal) return json(refus('23514', mal), 400);
-      }
-      const avant = instantaneRoutines();
-      for (const l of lignes) {
-        const r = ROUTINES.filter((x) => x.id === l.routine_id)[0];
-        if (r) r.routine_exercises.push(l);
-      }
-      if (collisionRangRoutine()) { rendreRoutines(avant);
-        return json(refus('23505', 'routine_exos_rang_uniq'), 409); }
-      return json(lignes, 201);
-    }
-
-    // Le remplacement en bloc des lignes d'un exercice : DELETE par parent,
-    // puis INSERT. `routine_sets_rang_unique` est DIFFÉRABLE, donc l'état
-    // intermédiaire est légal et seule la fin compte.
-    if (req.method() === 'DELETE' && table === 'routine_sets') {
-      const parent = (url.searchParams.get('routine_exercise_id') || '').replace('eq.', '');
-      base.patchs.push({ op: 'delete-series', id: parent });
-      const e = exoDeSerie(parent);
-      if (e) e.routine_sets = [];
-      return json([]);
-    }
-
-    if (req.method() === 'POST' && table === 'routine_sets') {
-      const lignes = (Array.isArray(corps) ? corps : [corps]).map((l) => Object.assign({}, l));
-      base.patchs.push({ op: 'insert-series', lignes: lignes });
-      for (const l of lignes) {
-        const mal = checkRoutineSet(l);
-        if (mal) return json(refus('23514', mal), 400);
-      }
-      const avant = instantaneRoutines();
-      for (const l of lignes) {
-        const e = exoDeSerie(l.routine_exercise_id);
-        if (!e) { rendreRoutines(avant);
-          return json(refus('23503', 'routine_sets_routine_exercise_id_fkey'), 400); }
-        e.routine_sets = (e.routine_sets || []).concat([Object.assign({ id: 'pr' + (++grainePr) }, l)]);
-      }
-      for (const r of ROUTINES) {
-        for (const e of r.routine_exercises) {
-          const vus = new Set();
-          for (const x of (e.routine_sets || [])) {
-            if (vus.has(x.rang)) { rendreRoutines(avant);
-              return json(refus('23505', 'routine_sets_rang_unique'), 409); }
-            vus.add(x.rang);
-          }
-        }
-      }
-      return json(lignes, 201);
-    }
-
-    if (req.method() === 'DELETE' && table === 'routine_exercises') {
-      const brut = url.searchParams.get('id') || '';
-      const ids = brut.startsWith('in.')
-        ? brut.slice(4, -1).split(',').map((x) => x.replace(/"/g, ''))
-        : [brut.replace('eq.', '')];
-      base.patchs.push({ op: 'delete', ids: ids });
-      for (const r of ROUTINES) {
-        r.routine_exercises = r.routine_exercises.filter((e) => ids.indexOf(e.id) < 0);
-      }
-      return json([]);
+    // Aucune autre écriture : une routine ne s'écrit plus par morceaux (GEN-1). Un appel d'avant doit se voir, pas « réussir » dans le vide.
+    if (req.method() !== 'GET' && ['routines', 'routine_exercises', 'routine_sets'].indexOf(table) >= 0) {
+      return json(refus('0A000', 'écriture par morceaux : ' + req.method() + ' ' + table), 405);
     }
 
     if (req.method() === 'POST' && table === 'sessions') {
@@ -4454,30 +4250,17 @@ const SETS_IMPORTES = [
     finie.statut === 'terminee' && !/à envoyer|refusé/.test(await texte('#etat-sync')),
     (await texte('#etat-sync')).trim() || '(vide)');
 
-  // ⚠️ `p.champs` : `base.patchs` porte aussi les écritures de `routine_sets`
-  // depuis le chantier 43, et une entrée `delete-series` porte le MÊME `id` —
-  // celui de l'exercice parent. Sans ce filtre, `.pop()` rend la suppression
-  // des séries, qui n'a pas de `champs`.
-  const patch = patchsRoutine().filter((p) => p.id === 're1' && p.champs).pop();
-  ok('« Reporter » écrit les écarts sur la routine, et RIEN d’autre',
-    !!patch && JSON.stringify(Object.keys(patch.champs).sort()) === '["note","repos_cible_s"]' &&
-    patch.champs.repos_cible_s === 120 && /Ceinture/.test(patch.champs.note || ''),
-    JSON.stringify(patch && patch.champs));
-
-  // ⚠️ « RIEN D'AUTRE » VAUT AUSSI POUR LES SÉRIES (mutation M30, chantier 43).
-  //
-  // `planEcritures` REMPLACE les lignes d'un exercice — supprime puis réinsère.
-  // Appliqué sans condition, le report réécrivait donc la structure de TOUS les
-  // exercices à chaque passage, changés ou non : six suppressions et six
-  // insertions pour n'avoir rien changé. L'assertion d'au-dessus ne le voyait
-  // pas (aucune de ces colonnes ne ressemble à une charge), et c'est exactement
-  // ce qu'une mutation a montré. Ici la déviation ne touche que le repos et la
-  // note : AUCUNE ligne ne doit bouger.
-  const ecrituresSeries = patchsRoutine()
-    .filter((p) => p.op === 'insert-series' || p.op === 'delete-series');
-  ok('[43] …et aucune ligne programmée n’est réécrite quand elle n’a pas changé',
-    ecrituresSeries.length === 0,
-    ecrituresSeries.length + ' écriture(s) de `routine_sets`');
+  // Ce que l'écriture a changé, exercice par exercice, par comparaison avec ce que la routine portait.
+  const patch = patchsRoutine().filter((p) => p.op === 'routine_enregistrer' && p.id === 'r-banc').pop();
+  const changes = {}, avantReport = contenuDesExercices((patch && patch.avant) || []);
+  contenuDesExercices(ROUTINE.routine_exercises).forEach((e) => {
+    const a = avantReport.find((x) => x.id === e.id) || {};
+    Object.keys(e).filter((c) => JSON.stringify(e[c]) !== JSON.stringify(a[c])).forEach((c) => { changes[e.id + '.' + c] = e[c]; });
+  });
+  ok('« Reporter » écrit les écarts sur la routine, et RIEN d’autre (ni une ligne programmée, ni un autre exercice)',
+    JSON.stringify(Object.keys(changes).sort()) === '["re1.note","re1.repos_cible_s"]' &&
+    changes['re1.repos_cible_s'] === 120 && /Ceinture/.test(changes['re1.note'] || ''),
+    JSON.stringify(changes));
 
   await aller('/');
   await page.evaluate(() => {
@@ -5266,9 +5049,8 @@ const SETS_IMPORTES = [
     JSON.stringify(structureAvant().slice().sort()) ===
     JSON.stringify(seriesRoutineAvant.slice().sort()),
     JSON.stringify(structureAvant()) + ' vs ' + JSON.stringify(seriesRoutineAvant));
-  const champsRoutine = base.patchs.slice(patchsAvant)
-    .flatMap((p) => p.champs ? Object.keys(p.champs)
-      : (p.lignes || []).flatMap((l) => Object.keys(l)));
+  const champsRoutine = base.patchs.slice(patchsAvant).flatMap((p) => Object.keys(p.champs || {})
+    .concat((p.lignes || []).flatMap((l) => Object.keys(l).concat((l.series || []).flatMap((x) => Object.keys(x))))));
   // ⚠️ `charge_cible_kg` EST LA SEULE EXCEPTION, ET ELLE EST NOMMÉE (§7
   // quindecies.3) : une CIBLE facultative, qui ne prime jamais sur le moteur.
   // Ce qui reste interdit, c'est une charge OBSERVÉE.
@@ -5286,7 +5068,7 @@ const SETS_IMPORTES = [
   // le sien, et la ligne se retrouve au lieu de se dédoubler.
   await aller('/saisie');
   await demarrerRoutine('Push');
-  const insertsAvant = base.patchs.filter((p) => p.op === 'insert').length;
+  const patchsAvantAjout = base.patchs.length;
   await menuBloc(0);
   await entree('Ajouter un exercice après');
   await choisirCatalogue('planche');
@@ -5308,8 +5090,8 @@ const SETS_IMPORTES = [
   await terminerQuandMeme();
   await attendre(3000);
 
-  const inserts = base.patchs.filter((p) => p.op === 'insert').slice(insertsAvant);
-  const lignesInserees = inserts.flatMap((p) => p.lignes);
+  const lignesInserees = base.patchs.slice(patchsAvantAjout)
+    .flatMap((p) => p.lignes.filter((l) => !(p.avant || []).some((a) => a.id === l.id)));
   ok('la ligne neuve part avec un identifiant fabriqué par l’app',
     lignesInserees.length === 1 && typeof lignesInserees[0].id === 'string' &&
     lignesInserees[0].id.length >= 8 && lignesInserees[0].exercise_slug === 'planche',
@@ -12418,7 +12200,7 @@ const SETS_IMPORTES = [
       JSON.stringify(b));
     ok('[U15] B — l\'en-tête : « 120 kg × 5 », et en gris « On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le … » ; pas de phrase du compteur',
       b.jaune.length === 1 && b.jaune[0] === '120 kg × 5' &&
-      /^On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le \d+ [a-zéû]+\.?(?: \d{4}\.?)?$/.test(esp(b.gris)) &&
+      /^On repart de 120 kg, ta dernière charge tenue : 120 kg × 5, 5, 5, 5 le (?:1er|\d+) [a-zéû]+\.?(?: \d{4}\.?)?$/.test(esp(b.gris)) &&
       b.phraseCompteur === null, JSON.stringify([b.jaune, b.gris, b.phraseCompteur]));
     await attendre(800);
     const pariR = parisEscalier().filter((l) => l.fondement && l.fondement.marche === 'repli')[0];
@@ -13144,7 +12926,7 @@ const SETS_IMPORTES = [
     await page.evaluate(() => { const c = document.querySelectorAll('#page-exercice .courbe-cible'); if (c.length) c[c.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     const bulleE = await page.evaluate(() => ((document.querySelector('#page-exercice .courbe-bulle') || {}).textContent || '').replace(/\s+/g, ' ').trim());
     ok('[E] 206 — toucher un point de la courbe dit la date, la meilleure série et la force estimée (I183 : jamais « max estimé »)',
-      /^Le \d+ .+ \u00b7 .+ kg \u00d7 \d+ \u00b7 (?:force estimée|au moins) \d+/.test(bulleE) && !/max estimé/i.test(bulleE), JSON.stringify(bulleE));
+      /^Le (?:1er|\d+) .+ \u00b7 .+ kg \u00d7 \d+ \u00b7 (?:force estimée|au moins) \d+/.test(bulleE) && !/max estimé/i.test(bulleE), JSON.stringify(bulleE));
     // « Un seul chiffre de force » (MOTEUR §9.51 bis, I179) — la TÊTE de la courbe est la force de la fiche, à CHAQUE période : le même texte
     // que la ligne « Force estimée » (ou « Max mesuré ») de la page, jamais le dernier point ; masquée sans point plein dans la vue.
     const teteEtFiche = () => page.evaluate(() => ({
@@ -14403,7 +14185,7 @@ const SETS_IMPORTES = [
         fa.sous[0] === 'Il passe après Voisin Prise U52. Ta consigne ne change pas.', JSON.stringify(fa));
     ok('[M52] DISCRIMINANT — les frères : celui qui a un historique d’abord (le nom seul mettrait « Neuf » devant), puis « Première fois ici »',
       JSON.stringify(fa.choix.slice(1)) === JSON.stringify(['Un frère : Frère Récent U52 (Barre)', 'Un frère : Frère Neuf U52 (Haltères)']) &&
-        /^Dernière fois : 80 kg × 10, le \d{1,2} \S+$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
+        /^Dernière fois : 80 kg × 10, le (?:1er|\d{1,2}) \S+(?: \d{4})?$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
       JSON.stringify(fa));
     const faitFrere = sp(fa.sous[1]);
     await entree('^Plus tard');
@@ -14499,9 +14281,9 @@ const SETS_IMPORTES = [
         .filter((l) => /Dernière séance/.test(l.querySelector('.exo-li-k').textContent))[0];
       return { quand: (li.querySelector('.exo-li-k em') || {}).textContent || '', valeur: li.querySelector('.exo-li-v').textContent };
     });
-    const [jour, mois] = sp(page1.quand).split(' ');
+    // La page dit toujours l'année ; la phrase, seulement quand ce n'est pas celle en cours (« le 20 déc. 2026 », lu en janvier).
     ok('[M52] DISCRIMINANT — le fait sous le frère est « Dernière séance » de sa page : même valeur, même jour',
-      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + String(Number(jour)) + ' ' + mois,
+      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, '').replace(' ' + new Date().getFullYear(), ''),
       JSON.stringify([faitFrere, page1]));
 
     ok('[M52] la routine n’a pas changé : aucune écriture', JSON.stringify(ROUTINES.filter((r) => r.id === 'r-u52')) === routineAvant &&
@@ -14850,8 +14632,9 @@ const SETS_IMPORTES = [
     await enregistrerEditeur();
     const ecritsA = base.patchs.slice(patchsA);
     ok('[O52] DISCRIMINANT — « Enregistrer » écrit le dossier, et SEULEMENT le dossier (une écriture de la routine)',
-      routineEnBase('Rangée Un U52').dossier === 'Bloc U52' && ecritsA.length === 1 && ecritsA[0].op === 'routine-maj' &&
-        JSON.stringify(Object.keys(ecritsA[0].champs).sort()) === JSON.stringify(['dossier', 'modifiee_a']),
+      routineEnBase('Rangée Un U52').dossier === 'Bloc U52' && ecritsA.length === 1 && ecritsA[0].op === 'routine_enregistrer' &&
+        JSON.stringify(Object.keys(ecritsA[0].champs)) === '["dossier"]' &&
+        JSON.stringify(contenuDesExercices(routineEnBase('Rangée Un U52').routine_exercises)) === JSON.stringify(contenuDesExercices(ecritsA[0].avant)),
       JSON.stringify(ecritsA));
     await ouvrirEditeur(ID_DEUX);
     await page.click('#dossier-routine .champ-dossier');
@@ -15172,7 +14955,8 @@ const SETS_IMPORTES = [
                    entete: (k.querySelector('.cfb-entete') || {}).textContent || null,
                    lignes: Array.from(k.querySelectorAll('.cfb-ligne')).map((x) =>
                      [x.querySelector('.cfb-nom').textContent, x.querySelector('.cfb-valeur').textContent]),
-                   paris: Array.from(k.querySelectorAll('.cfb-paris')).map((x) => x.textContent),
+                   tenues: (k.querySelector('.cfb-tenues') || {}).textContent || null,
+                   paris: Array.from(k.querySelectorAll('.cfb-paris:not(.cfb-tenues)')).map((x) => x.textContent),
                    suivant: (k.querySelector('.cfb-suivant') || {}).textContent || null,
                    gras: (k.querySelector('.cfb-suivant b') || {}).textContent || null,
                    gestes: Array.from(k.querySelectorAll('.cfb-gestes button')).map((b) => b.textContent) } : null };
@@ -15501,8 +15285,10 @@ const SETS_IMPORTES = [
     const h0 = await dossier('Alpha U53');
     ok('[C53] DISCRIMINANT — la fin du bloc : la carte EN TÊTE de l’écran, « Pendant ce bloc », le bilan en deux colonnes (hors décharge), les paris tenus',
       h0 && h0.fin && h0.fin.enTete && sp(h0.fin.titre) === 'Ton bloc Mix est terminé.' && h0.fin.entete === 'Pendant ce bloc' &&
-        JSON.stringify(h0.fin.lignes.map((l) => l.map(sp))) === JSON.stringify([['Alpha Cycle U53 (Barre)', '90 kg × 6, inchangé'],
-          ['Bêta Cycle U53 (Barre)', '72,5 kg × 6, inchangé']]) &&
+        JSON.stringify(h0.fin.lignes.map((l) => l.map(sp))) === JSON.stringify([['Alpha Cycle U53 (Barre)', '90 kg × 6'],
+          ['Bêta Cycle U53 (Barre)', '72,5 kg × 6']]) &&
+        // Q66 (23/12/2026) — une seule séance de travail par exercice dans ce bloc : rien à comparer, ni « inchangé », ni « Charges tenues ».
+        h0.fin.tenues === null &&
         sp(h0.fin.paris[0]) === 'Le coach avait fait 6 paris sur ce bloc : 6 ont tenu.',
       JSON.stringify(h0));
     ok('[C53] le bloc suivant par la règle fixe, sans jargon (sa zone en gras), et ses trois gestes',
@@ -16065,7 +15851,7 @@ const SETS_IMPORTES = [
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé u55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + ici.getDate() + ' ' + MOIS_C[ici.getMonth()] +
+      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
 
@@ -17746,7 +17532,7 @@ const SETS_IMPORTES = [
     await rouvrir();
     let b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — une phase déclarée dont la confirmation date de 50 jours : le bandeau « Sèche depuis le … », sa ligne grise, « Changer » puis « C’est toujours ça »',
-      b.visible && /^Sèche depuis le \d+(?:er)? \S+$/.test(esp(b.quoi)) &&
+      b.visible && /^Sèche depuis le (?:1er|\d+) \S+$/.test(esp(b.quoi)) &&
         esp(b.gris) === 'Ta phase règle la série de plus et entre dans chaque pari du coach.' &&
         JSON.stringify(b.boutons) === '["Changer","C’est toujours ça"]' && !b.questionnaireVisible &&
         JSON.stringify(await visible()) === saisieSeule, JSON.stringify(b));
@@ -19723,7 +19509,7 @@ const SETS_IMPORTES = [
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
     const S = fauxSocial.etat;
     const tS = Date.now();
-    const hier = ilYa(86400000, tS);
+    const hier = hierDansLeMois(tS);
     const iso = (d) => d.toISOString();
     S.profils.push(
       { id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete', deleted_at: null },
@@ -19774,7 +19560,7 @@ const SETS_IMPORTES = [
     await aller('/a/lea');
     const a0 = await ami();
     ok('[social] inconnu : pseudo, blason, niveau du jeu — et rien de ses séances (pas de calendrier)',
-      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'S’abonner' && a0.jours === 0 &&
+      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'Suivre' && a0.jours === 0 &&
         a0.cache === 'Abonne-toi pour voir ses séances.' && (await compter('#social-ami .s-blason')) === 1 &&
         (await chemin()) === '/a/lea' && JSON.stringify(await visible()) === '["vue-ami"]', JSON.stringify(a0));
     ok('[social] le profil d’une personne allume l’onglet « Social »',
@@ -19943,7 +19729,7 @@ const SETS_IMPORTES = [
     const e0 = await page.evaluate(() => Array.from(document.querySelectorAll('#social-resultats .s-ligne')).map((l) => l.textContent));
     const prive0 = await page.evaluate(() => document.getElementById('social-compte-prive').getAttribute('aria-checked'));
     ok('[social] Trouver des amis : « al » → alexis (niveau, compte privé, « S’abonner ») ; le lien d’invitation /a/banc ; compte privé par défaut',
-      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /S’abonner/.test(e0[0]) &&
+      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /Suivre/.test(e0[0]) &&
         /\/a\/banc$/.test(await texte('.s-lien-invit code')) && prive0 === 'true', JSON.stringify([e0, prive0]));
     await mesurer('trouver des amis');
     // 184 (V-reglage-incomplet) — le texte de « Compte privé » dit ce que voient l'inconnu, l'abonné, le mutuel et la guilde.
@@ -20160,7 +19946,7 @@ const SETS_IMPORTES = [
     // ── H2. DEUX GESTES CONTRAIRES, UN RECHARGEMENT ENTRE LES DEUX.
     base.ecrituresSocialesCoupees = true;
     await aller('/a/nina');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     const journal1 = S.journal.length;
     await page.click('#social-principal');
     await attendreQue(async () => /Demande envoyée/.test(await etatAmi()));
@@ -20173,7 +19959,7 @@ const SETS_IMPORTES = [
     await page.click('#social-menu');
     // (Absent si le premier geste s'est perdu au rechargement : le contrôle ci-dessous le dit, sans planter le banc.)
     if (await compter('#social-ami [data-geste="retirer-abonnement"]')) await page.click('#social-ami [data-geste="retirer-abonnement"]');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     const h2b = { etat: await etatAmi(), file: await fileSociale() };
     ok('[social 107] H2 — « S’abonner », RECHARGÉE, puis « Annuler la demande » : chaque geste se voit aussitôt ; le second REMPLACE le premier ' +
       'dans la file (l’état final seul attend)',
@@ -20186,11 +19972,11 @@ const SETS_IMPORTES = [
     ok('[social 107] H2 — DISCRIMINANT — au retour (pendant qu’un envoi échouait encore), la base ne reçoit QUE l’état final (le retrait) : jamais d’abonnement à nina, pas même un ' +
       'instant ; l’écran : « S’abonner », sans « en attente »',
       partis2 && JSON.stringify(opsDepuis(journal1)) === JSON.stringify(['retrait-abonnement']) && !lien('u-banc', 'u-nina') &&
-        (await texte('#social-principal')) === 'S’abonner' && (await etatAmi()) === 'Compte privé', JSON.stringify([opsDepuis(journal1), await etatAmi()]));
+        (await texte('#social-principal')) === 'Suivre' && (await etatAmi()) === 'Compte privé', JSON.stringify([opsDepuis(journal1), await etatAmi()]));
 
     // ── H3. REFUSÉ AU RETOUR : olga me bloque pendant que mon abonnement attend.
     await aller('/a/olga');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     base.reseau = false;
     await page.click('#social-principal');
     await attendreQue(async () => /Demande envoyée/.test(await etatAmi()));
@@ -20208,7 +19994,7 @@ const SETS_IMPORTES = [
     ok('[social 107] H3 — DISCRIMINANT — refusé au retour (olga m’a bloqué entre-temps) : l’écran le dit en une phrase, puis l’état RÉEL ' +
       '(son profil n’est plus visible) — pas « Demande envoyée », pas son profil d’avant ; la file est vide, rien n’est « refusé » en attente',
       h3a === 'Demande envoyée · en attente du réseau' && partis3 &&
-        h3b.texte === '« S’abonner à olga » n’a pas pu se faire.Ce profil n’existe pas, ou n’est pas visible.' &&
+        h3b.texte === '« Suivre olga » n’a pas pu se faire.Ce profil n’existe pas, ou n’est pas visible.' &&
         !lien('u-banc', 'u-olga') && !/refusé/.test(h3b.sync), JSON.stringify([h3a, h3b]));
     // Sans recharger : « ← Fil », dans l'app.
     await page.click('#btn-retour-ami');
@@ -20273,7 +20059,7 @@ const SETS_IMPORTES = [
     base.pesees.push({ id: '00000000-0000-4000-8890-000000000001', user_id: 'u-banc', date: jourDe(ilYa(2 * 86400000, tS)),
       poids_kg: 96.75, source: 'manuel' });
     const MA_SEANCE = 'a0000000-0000-4000-8890-0000000000aa';
-    const debutMoi = iso(ilYa(3600000, tS));
+    const debutMoi = iso(ilYaAujourdhui(3600000, tS));
     base.sessions.push({ id: MA_SEANCE, user_id: 'u-banc', titre: 'Social U89', debut: debutMoi, fin: iso(finDe(debutMoi, tS)),
       statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debutMoi });
     const maSerie = (n, slug, kg, reps) => ({ id: 'a0000000-0000-4000-8891-00000000000' + n, session_id: MA_SEANCE, user_id: 'u-banc',
@@ -20298,12 +20084,13 @@ const SETS_IMPORTES = [
     S.profils.push({ id: 'u-jordan', username: 'jordan', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
       { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
     const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
-    const seanceJ = (id, il, titre) => {
-      const d = iso(ilYa(il, tS));
+    const seanceJ = (id, quand, titre) => {
+      const d = iso(quand);
       return { id, user_id: 'u-jordan', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
-    S.sessions.push(seanceJ(J1, 10 * 60000, 'Jambes'), seanceJ(J2, 20 * 60000, 'Pecs'), seanceJ(J3, 62 * 86400000, 'Jambes'));
+    S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
+      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'));
     const serieJ = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg, reps,
       duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou', poids_corps_kg: 89.5 });
     S.sets.push(serieJ('sj-1', J1, 'squat-barre', 1, 60, 5, 'echauffement'), serieJ('sj-2', J1, 'squat-barre', 2, 210, 1),
@@ -20694,8 +20481,13 @@ const SETS_IMPORTES = [
         // 120 (D3, v2_093) — et mes séries de musculation de la semaine, avec leur moyenne des 4 semaines d'avant.
         Number.isInteger(mien.series_semaine) && typeof mien.series_moyenne === 'number' && mien.series_moyenne >= 0,
       JSON.stringify([mien, S.fuites]));
-    S.gscores.push({ user_id: 'u-jordan', semaine: fauxSocial.lundiCourant(), seances: 4, prevues: 3, records_semaine: 2,
-      mois: fauxSocial.moisCourant(), exercices: 6, exercices_record: 5, series_semaine: 20, series_moyenne: 18.4 });
+    // Les nombres des autres sont ceux de la semaine et du mois EN COURS au moment où l'écran les lit : leurs téléphones
+    // republient après minuit, comme le mien. Une date figée ici les laissait dans le mois d'avant quand le mois tournait.
+    const publie = (l) => Object.defineProperties(l, {
+      semaine: { enumerable: true, get: () => fauxSocial.lundiCourant() },
+      mois: { enumerable: true, get: () => fauxSocial.moisCourant() } });
+    S.gscores.push(publie({ user_id: 'u-jordan', seances: 4, prevues: 3, records_semaine: 2,
+      exercices: 6, exercices_record: 5, series_semaine: 20, series_moyenne: 18.4 }));
     await onglet('semaine', async () => (await lire()).choixDefi.length > 0);
     // 120 (D3) — SANS CHOIX, LE DÉFI DES SÉRIES DE TRAVAIL : la somme publiée sur la somme des moyennes (arrondie).
     await aller('/jeu/guilde');
@@ -20782,8 +20574,8 @@ const SETS_IMPORTES = [
 
     // ── E ter (121, audit du 16/10, 05 #6). LE BLOCAGE DANS LA GUILDE : je bloque melodie — « un membre » dans Membres,
     // absente du fil et de la Progression ; lea (mutuelle de jordan) m'a bloqué : jordan ne peut pas l'inviter.
-    S.gscores.push({ user_id: 'u-melodie', semaine: fauxSocial.lundiCourant(), seances: 1, prevues: 2, records_semaine: 1,
-      mois: fauxSocial.moisCourant(), exercices: 3, exercices_record: 1, series_semaine: 6, series_moyenne: 5 });
+    S.gscores.push(publie({ user_id: 'u-melodie', seances: 1, prevues: 2, records_semaine: 1,
+      exercices: 3, exercices_record: 1, series_semaine: 6, series_moyenne: 5 }));
     S.blocages.push({ bloqueur: 'u-banc', bloque: 'u-melodie' });
     ab('u-jordan', 'u-lea'); ab('u-lea', 'u-jordan');
     S.blocages.push({ bloqueur: 'u-lea', bloque: 'u-banc' });
@@ -23081,7 +22873,7 @@ const SETS_IMPORTES = [
     ok('[R71] (a) DISCRIMINANT — « Voir le récap » ouvre le récap, plein écran, sans barre d’onglets',
       a.visible && a.onglets && JSON.stringify(await visible()) === '["vue-recap"]', nbR([a.visible, a.onglets, await visible()]));
     ok('[R71] (a) l’en-tête : le titre, le jour et les heures « … · H h MM → H h MM »',
-      a.titre.length > 0 && /^\S+ \d{1,2} \S+ · \d{1,2} h \d{2} → \d{1,2} h \d{2}$/.test(a.quand.replace(/[\u00a0\u202f]/g, ' ')), nbR([a.titre, a.quand]));
+      a.titre.length > 0 && /^\S+ (?:1er|\d{1,2}) \S+ · \d{1,2} h \d{2} → \d{1,2} h \d{2}$/.test(a.quand.replace(/[\u00a0\u202f]/g, ' ')), nbR([a.titre, a.quand]));
     ok('[R71] (a) quatre chiffres : durée (en minutes), 4 séries, 3,8 t, 1 exercice',
       nbR(a.tuiles.map((t) => t[1])) === nbR(['durée', 'séries', 'volume', 'exercices']) &&
       /^\d+ min$/.test(a.tuiles[0][0]) && a.tuiles[1][0] === '4' && nbR(a.tuiles[2][0]) === nbR('3,8 t') && a.tuiles[3][0] === '1',
@@ -27220,6 +27012,98 @@ const SETS_IMPORTES = [
       JSON.stringify([gardeBanc.liste.slice(-2), base.journal.filter((j) => j.op === 'refus').slice(refus147), erreurs.slice(erreurs147)]));
   }
 
+  console.log('\n══ minuit. MINUIT PASSE, L’APP OUVERTE : UNE SÉANCE À CHEVAL SUR DIMANCHE ET LUNDI, FIN DE MOIS, ET LA SEMAINE QUI SUIT ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un appareil neuf, dimanche 28 février 2027 à 23 h 50 ; l'horloge de la page avance de 20 min
+  // (`Horloge.scriptNavigateur`, sans délai fixe) : le jour, la semaine ET le mois changent sous une app qui n'a pas été rechargée.
+  // C'est le seul endroit où le banc franchit minuit EXPRÈS. Les passages « 1er du mois » et « dimanche → lundi » de la nuit
+  // partent juste APRÈS la frontière : le décor d'une section est daté d'un jour, il ne peut pas en changer pendant qu'on le lit.
+  {
+    const erreursMi = erreurs.length;
+    const refusMi = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsMi = gardeBanc.violations;
+    const sessionsMi = base.sessions, setsMi = base.sets, catalogueMi = CATALOGUE.length, routinesMi = ROUTINES.length;
+    const pageMi = page;
+    base.sessions = []; base.sets = [];
+    CATALOGUE.push({ slug: 'squat-mi', nom: 'Squat MI (Barre)', mesure: 'charge_reps', charge: 'externe',
+      equipement: 'barre', muscles_primaires: ['quadriceps'], muscles_secondaires: [], actif: true });
+    ROUTINES.push({ id: 'r-mi', nom: 'Squat MI ×2', note: null, archivee_a: null,
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: 'r-mi-e', routine_id: 'r-mi', exercise_slug: 'squat-mi', rang: 0,
+        routine_sets: progr(2, 10), repos_cible_s: 90, groupe_superset: null, note: null }] });
+    const nbMi = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
+    const vraiMi = Date.now() - (Horloge.DECALAGE || 0);
+    const soir = new Date(2027, 1, 28, 23, 50, 0).getTime(), minuitMi = new Date(2027, 2, 1, 0, 0, 0).getTime();
+    const cMi = await nav.newContext({ viewport: { width: 360, height: 760 } });
+    await cMi.addInitScript(SCRIPT_JETON);
+    await cMi.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
+    await cMi.route(/supabase\.co/, gestionnaireSuivi);
+    page = await cMi.newPage();
+    page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
+    const semaineVue = () => page.evaluate(() => {
+      const q = document.querySelector('#vue-volume .bonhomme .bh-liste li[data-muscle="quadriceps"] b'), s = document.querySelector('#vue-volume .bh-sous');
+      const d = document.querySelector('#barre-progression .barre-date');
+      return { quadriceps: q && q.textContent, sous: s && s.textContent, barre: d && d.firstChild.textContent };
+    });
+    const passerMinuit = async () => {
+      await page.evaluate(Horloge.scriptNavigateur(20 * 60000));
+      // Le téléphone rouvre l'app restée en mémoire : le même événement que le navigateur envoie.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    };
+
+    await aller('/saisie');
+    await demarrerRoutine('Squat MI ×2');
+    await saisirSerie(0, 100, 10);
+    await jusqua(() => base.sets.length >= 1, 8000);
+    await passerMinuit();
+    await saisirSerie(1, 100, 10);
+    await jusqua(() => base.sets.filter((x) => x.validee_a).length >= 2, 8000);
+    const validees = base.sets.map((x) => Date.parse(x.validee_a)).sort((a, b) => a - b);
+    ok('[MI] prémisse — une série est validée avant minuit, l’autre après, dans la même séance',
+      base.sessions.length === 1 && validees.length === 2 && validees[0] < minuitMi && validees[1] >= minuitMi,
+      nbMi([base.sessions.map((x) => [x.debut, x.statut]), base.sets.map((x) => x.validee_a)]));
+    await page.click('#bandeau-seance .bandeau-fin');
+    await feuilleOuverte('.principal');
+    await page.click('#feuille-contenu .principal');
+    await jusqua(() => base.sessions.some((x) => x.statut === 'terminee'), 10000);
+    const finie = base.sessions[0] || {};
+    ok('[MI] la séance se termine une seule fois : commencée le dimanche, finie le lundi, ses deux séries avec elle',
+      base.sessions.length === 1 && finie.statut === 'terminee' && Date.parse(finie.debut) < minuitMi && Date.parse(finie.fin) >= minuitMi &&
+        base.sets.length === 2 && base.sets.every((x) => x.session_id === finie.id), nbMi([finie.debut, finie.fin, finie.statut, base.sets.length]));
+    await cMi.close();
+
+    // L'écran de la semaine, resté ouvert pendant que minuit passe.
+    const cSem = await nav.newContext({ viewport: { width: 360, height: 760 } });
+    await cSem.addInitScript(SCRIPT_JETON);
+    await cSem.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
+    await cSem.route(/supabase\.co/, gestionnaireSuivi);
+    page = await cSem.newPage();
+    page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
+    // Vue du dimanche à 23 h 50, la séance est celle du matin même.
+    finie.debut = new Date(2027, 1, 28, 10, 0, 0).toISOString(); finie.fin = new Date(2027, 1, 28, 11, 0, 0).toISOString();
+    base.sets.forEach((x) => { x.validee_a = finie.debut; });
+    await aller('/progression/volume');
+    await jusqua(async () => (await semaineVue()).quadriceps === '2', 10000);
+    const dimanche = await semaineVue();
+    ok('[MI] prémisse — dimanche soir, « Volume par muscle » montre la semaine et ses deux séries', dimanche.quadriceps === '2', nbMi(dimanche));
+    await passerMinuit();
+    await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
+    const lundi = await semaineVue();
+    ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
+      lundi.barre !== dimanche.barre && lundi.quadriceps === '0', nbMi([dimanche, lundi]));
+    await cSem.close();
+
+    // LA REMISE EN ÉTAT, pour les sections suivantes.
+    page = pageMi;
+    ROUTINES.splice(routinesMi, ROUTINES.length - routinesMi);
+    CATALOGUE.splice(catalogueMi, CATALOGUE.length - catalogueMi);
+    base.sessions = sessionsMi; base.sets = setsMi;
+    await aller('/saisie');
+    ok('[MI] la garde (C6) n’a rien signalé, aucun refus du faux serveur, aucune erreur de page',
+      gardeBanc.violations === violationsMi && base.journal.filter((j) => j.op === 'refus').length === refusMi && erreurs.length === erreursMi,
+      nbMi([gardeBanc.liste.slice(-2), base.journal.filter((j) => j.op === 'refus').slice(refusMi), erreurs.slice(erreursMi)]));
+  }
+
   console.log('\n══ pesee-gardee. UNE PESÉE POSÉE PENDANT UNE SYNCHRONISATION NE REVIENT PAS EN ARRIÈRE (148, diagnostic 146) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : la lecture GET de `body_weight_log` est retenue (réponse construite à l'arrivée, donc
@@ -27449,11 +27333,11 @@ const SETS_IMPORTES = [
 
   console.log('\n══ hors-barres. LES RECORDS HORS DES BARRES : L’ALLURE, LA PREMIÈRE FOIS SUR UNE MARCHE, LE RÉCAP ET LES CAPS DU JEU (153, MOTEUR §9.23) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : un tapis fait il y a 20 jours (1 000 m en 7:13). Ce soir, deux séries de tapis —
-  // 1 000 m en 7:00 (plus vite que toute série d'au moins 1 km : la médaille « Record d'allure sur 1 km ou plus : 7:00 /km. »,
-  // « Avant : 7:13 /km, le … ») puis 5 km en 30:00 (rien à battre à ce palier : pas d'allure, mais la plus longue distance et le
-  // cap de 5 km du jeu) — puis un Muscle-Up, première fois (une habileté, même sans marche d'avant : « Première fois :
-  // Muscle-Up. » / « Une habileté. »). Le récap liste les trois médailles et le bloc « Le jeu » porte le succès
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un tapis et une course à pied faits il y a 20 jours (1 000 m en 7:13 chacun). Ce soir, deux séries
+  // de tapis — 1 000 m en 7:00 (une allure battue), puis 5 km en 30:00 (rien à battre à ce palier : pas d'allure, mais la plus longue
+  // distance et le cap de 5 km du jeu) : UNE médaille pour l'exercice, celle de la distance jamais faite (23/12/2026, MOD-3) — puis un
+  // Muscle-Up, première fois (une habileté, même sans marche d'avant : « Première fois : Muscle-Up. »), puis une course à pied, 1 000 m en
+  // 7:00 (« Record d'allure sur 1 km ou plus : 7:00 /km. »). Le récap liste les trois médailles et le bloc « Le jeu » porte le succès
   // « Premier 5 km de course ». Aucun délai fixe : chaque attente est une condition. Tout est retiré à la fin.
   {
     const erreurs153 = erreurs.length;
@@ -27464,6 +27348,8 @@ const SETS_IMPORTES = [
     const sp153 = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     CATALOGUE.push({ slug: 'tapis_roulant', nom: 'Tapis de Course', mesure: 'distance_temps', charge: 'aucune', equipement: 'machine',
         nature: 'cardio', hors_salle: false, actif: true, muscles_primaires: [], muscles_secondaires: [] },
+      { slug: 'course_a_pieds', nom: 'Course à pied', mesure: 'distance_temps', charge: 'aucune', equipement: 'aucun',
+        nature: 'cardio', hors_salle: true, actif: true, muscles_primaires: [], muscles_secondaires: [] },
       { slug: 'muscle_up', nom: 'Muscle-Up', mesure: 'reps', charge: 'aucune', equipement: 'aucun', nature: 'habilete', habilete: true,
         actif: true, muscles_primaires: ['dorsaux'], muscles_secondaires: [], echelle: 'muscle_up', echelle_rang: 1 });
     base.sessions = []; base.sets = [];
@@ -27472,14 +27358,16 @@ const SETS_IMPORTES = [
     base.sessions.push({ id: 'h153-0', user_id: 'u-banc', titre: 'Tapis — h153-0', debut: debutAvant153,
       fin: finDe(debutAvant153, t153).toISOString(), statut: 'terminee', note: null, salle: null, salle_norme: null,
       routine_id: null, source: 'app', created_at: debutAvant153 });
-    base.sets.push({ id: 'h153-0-s1', session_id: 'h153-0', user_id: 'u-banc', exercise_slug: 'tapis_roulant', charge_kg: null,
-      reps: null, duree_s: 433, distance_m: 1000, type_serie: 'travail', rang: 1, groupe_superset: null, validee_a: debutAvant153,
-      rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debutAvant153, modifie_a: null });
+    ['tapis_roulant', 'course_a_pieds'].forEach((slug, k) => base.sets.push({ id: 'h153-0-s' + (k + 1), session_id: 'h153-0',
+      user_id: 'u-banc', exercise_slug: slug, charge_kg: null, reps: null, duree_s: 433, distance_m: 1000, type_serie: 'travail', rang: k + 1,
+      groupe_superset: null, validee_a: debutAvant153, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app',
+      created_at: debutAvant153, modifie_a: null }));
     const ex153 = (slug, rang, sets) => ({ id: 'r-h153-' + rang, routine_id: 'r-h153', exercise_slug: slug, rang,
       routine_sets: sets, repos_cible_s: 0, groupe_superset: null, note: null });
     ROUTINES.push({ id: 'r-h153', nom: 'Hors barres U153', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
-      routine_exercises: [ex153('tapis_roulant', 0, progr(2)), ex153('muscle_up', 1, progr(1, 1))] });
+      routine_exercises: [ex153('tapis_roulant', 0, progr(2)), ex153('muscle_up', 1, progr(1, 1)),
+        ex153('course_a_pieds', 2, progr(1))] });
     const remplir153 = async (i, champ, v) => {
       const inp = await champsDe(i, champ);
       if (champ === 'duree') { await inp[0].click(); await inp[0].type(String(v), { delay: 30 }); }
@@ -27503,7 +27391,7 @@ const SETS_IMPORTES = [
 
     await aller('/saisie');
     await demarrerRoutine('Hors barres U153');
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie').length >= 3), 8000);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie').length >= 4), 8000);
     // A. L'ALLURE : 1 000 m en 7:00 contre 7:13 il y a 20 jours.
     await remplir153(0, 'duree', 700);
     await remplir153(0, 'distance_km', 1);
@@ -27514,27 +27402,30 @@ const SETS_IMPORTES = [
     await valider153(1);
     await remplir153(2, 'reps', 1);
     await valider153(2);
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie.cochee').length >= 3), 8000);
-    ok('[H153] DISCRIMINANT (200-8) — 1 000 m en 7:00, 5 km en 30:00, Muscle-Up : aucune médaille sous les rangées (elles passent au récap)',
-      (await medaille153(0)) === null && (await medaille153(1)) === null && (await medaille153(2)) === null,
-      JSON.stringify([await medaille153(0), await medaille153(1), await medaille153(2), dateAvant153]));
+    await remplir153(3, 'duree', 700);
+    await remplir153(3, 'distance_km', 1);
+    await valider153(3);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie.cochee').length >= 4), 8000);
+    ok('[H153] DISCRIMINANT (200-8) — 1 000 m en 7:00, 5 km en 30:00, Muscle-Up, course à pied : aucune médaille sous les rangées (elles passent au récap)',
+      (await medaille153(0)) === null && (await medaille153(1)) === null && (await medaille153(2)) === null && (await medaille153(3)) === null,
+      JSON.stringify([await medaille153(0), await medaille153(1), await medaille153(2), await medaille153(3), dateAvant153]));
     // D. LE RÉCAP : les trois médailles, et le bloc « Le jeu » avec le cap de 5 km.
     await garderRecap(true);
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
     await page.click('#feuille-contenu .principal');
     await terminerQuandMeme();
-    await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 2), 8000);
+    await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 3), 8000);
     const recap153 = await page.evaluate(() => ({
       lignes: Array.from(document.querySelectorAll('#recap-corps .recap-rec')).map((x) => x.textContent),
       jeu: Array.from(document.querySelectorAll('#jeu-fin .j-ligne')).map((x) => x.textContent) }));
-    // 11/12/2026 — UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) ne font qu'une médaille, la première
-    // à égalité de niveau (ni charge ni reps à départager) ; la première fois sur le Muscle-Up est un autre exercice.
-    ok('[H153] le récap : deux médailles (le tapis : allure, puis la première fois)',
-      recap153.lignes.length === 2 && /Record d.allure sur 1 km ou plus/.test(sp153(recap153.lignes.join(' '))) &&
+    // UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) n'en font qu'une, la distance jamais
+    // faite (`cleDeMedaille`) ; le Muscle-Up et la course à pied sont deux autres exercices.
+    const tapis153 = recap153.lignes.map(sp153).filter((x) => /^Tapis/.test(x));
+    ok('[H153] le récap : trois médailles (le tapis : la distance, jamais aussi l’allure ; la première fois ; la course : l’allure)',
+      recap153.lignes.length === 3 && tapis153.length === 1 && /Plus longue distance : 5 km/.test(tapis153[0]) && !/allure/.test(tapis153[0]) &&
         /Première fois : Muscle-Up/.test(sp153(recap153.lignes.join(' '))) &&
-        /Record d.allure sur 1 km ou plus : 7:00 \/km\./.test(sp153(recap153.lignes.join(' '))) &&
-        !/Plus longue distance : 5 km/.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
+        /Record d.allure sur 1 km ou plus : 7:00 \/km\./.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
     ok('[H153] le bloc « Le jeu » porte le succès « Premier 5 km de course »',
       recap153.jeu.some((t) => /Premier 5 km de course/.test(sp153(t))), JSON.stringify(recap153.jeu.map(sp153)));
     await fermerRecapBanc();
@@ -27544,7 +27435,7 @@ const SETS_IMPORTES = [
     const al153 = base.records.filter((r) => r.type === 'allure')[0];
     const ma153 = base.records.filter((r) => r.type === 'marche')[0];
     ok('[H153] le journal : l’allure à 420 s/km, palier 1 000 m, unité s_km ; la première fois sur Muscle-Up (rang 1, sans ancien)',
-      !!al153 && al153.valeur === 420 && al153.palier_m === 1000 && al153.unite === 's_km' && al153.ancien === 433 &&
+      !!al153 && al153.exercise_slug === 'course_a_pieds' && al153.valeur === 420 && al153.palier_m === 1000 && al153.unite === 's_km' && al153.ancien === 433 &&
         !!ma153 && ma153.valeur === 1 && ma153.ancien === null && ma153.exercise_slug === 'muscle_up',
       JSON.stringify([al153, ma153]));
     // LA REMISE EN ÉTAT.
@@ -29120,10 +29011,10 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await ouvrirPourquoi160();
 
-    // A. LE BOUTON : en bas de la feuille, « 10 questions par jour » dessous.
-    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 10 questions par jour » dessous',
+    // A. LE BOUTON : en bas de la feuille, « 20 messages au coach par jour » dessous.
+    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 20 messages au coach par jour » dessous',
       sp160(await texte160('.assistant-demander')) === 'Demander au coach' &&
-        sp160(await texte160('.assistant-reste')) === '10 questions par jour' &&
+        sp160(await texte160('.assistant-reste')) === '20 messages au coach par jour' &&
         await page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-demander').disabled),
       JSON.stringify([await texte160('.assistant-demander'), await texte160('.assistant-reste')]));
 
@@ -29204,8 +29095,8 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .assistant-puce >> nth=1');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-r') &&
       !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
-    ok('[DC160] le quota atteint : la bulle locale « Tu as posé tes 10 questions d’aujourd’hui. Le compteur repart demain. »',
-      appels160() === avantQuota + 1 && /Tu as posé tes 10 questions d’aujourd’hui\. Le compteur repart demain\./.test(sp160((await textes160('.assistant-r')).slice(-1)[0])),
+    ok('[DC160] le quota atteint : la bulle locale « Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain. »',
+      appels160() === avantQuota + 1 && /Tu as envoyé tes 20 messages au coach pour aujourd’hui\. Le compteur repart demain\./.test(sp160((await textes160('.assistant-r')).slice(-1)[0])),
       JSON.stringify([appels160(), await textes160('.assistant-r')]));
     await page.fill('#feuille-contenu .assistant-champ input', 'Et pour demain ?');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
@@ -29710,7 +29601,41 @@ const SETS_IMPORTES = [
     ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
       pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
         base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));
+    ok('[PAC] seul l’exercice CITÉ part, jamais l’historique entier (IA-2)',
+      !!envoyePq.listes && envoyePq.listes.exercices_faits.join() === 'squat_pac', JSON.stringify(envoyePq.listes && envoyePq.listes.exercices_faits));
     await page.unroute('**/functions/v1/demander-coach');
+
+    // LA RÉPONSE EN RETARD (23/12/2026, APP3-3) : on quitte le chat avant qu'elle arrive ; elle ne ramène pas l'écran, elle attend dans le fil.
+    let lacher = null, partie = false;
+    await page.route('**/functions/v1/demander-coach', async (route) => {
+      partie = true;
+      await new Promise((r) => { lacher = r; });
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ intention: 'duree', cle: '60', reste: 17 }) });
+    });
+    await page.fill('.parler-saisie input', 'plus que 60 min par séance');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => Promise.resolve(partie), 6000, 'question partie');
+    await page.goBack();
+    await jusqua(() => page.evaluate(() => document.getElementById('vue-parler').hidden), 5000, 'chat quitté');
+    const recue = page.waitForResponse('**/functions/v1/demander-coach');
+    lacher();
+    await recue;
+    const revenu = await page.waitForSelector('#vue-parler:not([hidden])', { timeout: 1000 }).then(() => true, () => false);
+    ok('[PAC] une réponse qui arrive après avoir quitté le chat ne le ramène pas par-dessus l’écran affiché', revenu === false);
+    await page.unroute('**/functions/v1/demander-coach');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 3');
+    await ouvrirParler171();
+    ok('[PAC] la réponse attendait dans le fil', await page.evaluate(() => /Durée d’une séance : 60 min/.test(document.getElementById('parler-corps').textContent)));
+
+    // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
+    await page.fill('.parler-saisie input', 'je veux 4 séances');
+    await page.context().setOffline(true);
+    const eteint = await jusqua(() => page.evaluate(() => document.querySelector('.parler-saisie input').disabled), 4000, 'champ éteint').then(() => true, () => false);
+    await page.context().setOffline(false);
+    const rallume = await jusqua(() => page.evaluate(() => !document.querySelector('.parler-saisie input').disabled), 4000, 'champ rallumé').then(() => true, () => false);
+    ok('[PAC] le réseau tombe puis revient : le champ s’éteint puis se rallume, la phrase tapée est toujours là',
+      eteint && rallume && (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances', JSON.stringify([eteint, rallume]));
     base.sessions = []; base.sets = [];
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');
@@ -30335,7 +30260,7 @@ const SETS_IMPORTES = [
       const rep = (base.profiles[0].cartes_semaine || {})[cleCA];
       ok('[CA] « Pas maintenant » : la réponse datée (r = non), puis « Noté. Je ne t’en reparle pas avant le <date absolue>. » + « Annuler »',
         !!rep && rep.r === 'non' && /^\d{4}-\d{2}-\d{2}/.test(rep.le) && !!c2.pose && c2.pose.genre === 'calme' &&
-        /^Noté\. Je ne t’en reparle pas avant le \d{1,2}(er)? [a-zéû]+\.( \d{4}\.)?Annuler$/.test(spCA(c2.pose.texte)) && c2.n === 0, nbCA([rep, c2]));
+        /^Noté\. Je ne t’en reparle pas avant le (?:1er|\d{1,2}) [a-zéû]+\.( \d{4}\.)?Annuler$/.test(spCA(c2.pose.texte)) && c2.n === 0, nbCA([rep, c2]));
       // « Annuler » rend les réponses d'avant : la carte revient.
       await page.evaluate(() => document.querySelector('#coach-accueil [data-annuler-equilibre]').click());
       await attendreQue(() => !(base.profiles[0].cartes_semaine || {})[cleCA], 8000, 'annuleCA').catch(() => {});
@@ -30510,8 +30435,10 @@ const SETS_IMPORTES = [
     // la somme des sept jours ; à 380 et à 360 px rien ne déborde et la bulle reste dans l'écran ; le sexe est gardé sur l'appareil.
     {
       // « Hier » dans la semaine que la carte affiche (un lundi, hier est dans celle d'avant) : le décor (`hierDansLaSemaine`).
-      const hier = hierDansLaSemaine(t188).toISOString(), idH = 'eq188-bonhomme';
-      base.sessions.push({ id: idH, user_id: 'u-banc', titre: 'EQ188 — bonhomme', debut: hier, fin: finDe(hier, t188).toISOString(),
+      // L'heure se lit ICI, pas au début de la section (`t188`) : si minuit est passé entre les deux, un dimanche, la carte montre
+      // déjà la semaine neuve et une séance datée d'avant minuit n'y est pas (rouge chaque nuit, frontière dimanche → lundi).
+      const t218 = Date.now(), hier = hierDansLaSemaine(t218).toISOString(), idH = 'eq188-bonhomme';
+      base.sessions.push({ id: idH, user_id: 'u-banc', titre: 'EQ188 — bonhomme', debut: hier, fin: finDe(hier, t218).toISOString(),
         statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq188', source: 'app', created_at: hier, gestes: [] });
       let rangH = 0;
       [['eq188-dev', 4], ['eq188-lat', 2], ['eq188-squat', 3]].forEach(([slug, nb]) => {
@@ -30785,7 +30712,8 @@ const SETS_IMPORTES = [
         const id = 'eq1882-' + w + '-' + n;
         const debut = ilYa(j * 86400000, t1882).toISOString();
         base.sessions.push({ id, user_id: 'u-banc', titre: 'EQ1882 — ' + id, debut, fin: finDe(debut, t1882).toISOString(),
-          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882', source: 'app', created_at: debut, gestes: [] });
+          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882', source: 'app', created_at: debut, gestes: [],
+          prevu: ['eq1882-dev', 'eq1882-mil', 'eq1882-squat', 'eq1882-lat', 'eq1882-arr'].map((slug) => ({ slug, n: 4 })) });
         let rang = 0;
         [['eq1882-dev', 4], ['eq1882-mil', 4], ['eq1882-squat', 4]].forEach(([slug, nb]) => {
           for (let k = 0; k < nb; k++) base.sets.push(ligne1882(id + '-s' + (++rang), slug, rang, 60, 8, debut));
@@ -30798,7 +30726,8 @@ const SETS_IMPORTES = [
       // 262 — le MÊME jour que la première séance de la semaine w (le mardi) : un jour de plus, et la moyenne des jours monterait.
       const debut = ilYa(joursJusquA(w, 1, t1882) * 86400000, t1882).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'EQ1882 stagne — ' + id, debut, fin: finDe(debut, t1882).toISOString(),
-        statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882s', source: 'app', created_at: debut, gestes: [] });
+        statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-eq1882s', source: 'app', created_at: debut, gestes: [],
+        prevu: [{ slug: 'eq1882-sq2', n: 3 }] });
       // 233 — le repos lu par la règle est le repos RÉEL (l'écart entre deux séries validées) : 75 s entre les séries, comme réglé.
       [12, 9, 8].forEach((r, k) => base.sets.push(ligne1882(id + '-s' + (k + 1), 'eq1882-sq2', k + 1, 100, r, new Date(Date.parse(debut) + k * 75000).toISOString())));
       // Un pari sur la première série (comme l'app l'écrit) fait de la séance une séance SOUS CONSIGNE ; la plus vieille n'en a pas (le départ).

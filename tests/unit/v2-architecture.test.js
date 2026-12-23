@@ -745,7 +745,7 @@ const NOTIONS = [
       motif: /(['"`])(?:[  ]|\\u00a0|\\u202f)kg\b|(?:NBSP|INSECABLE)\s*\+\s*(['"`])kg\2|Math\.round\([^()]*\*\s*10\)\s*\/\s*10\b/,
       sauf: {
         'plan.js': 'les messages d’INVARIANT de `verifierPlan` (« une ligne à 12,5 kg au-dessus du palier ») : une erreur de développement, jamais lue par la personne',
-        'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record) et UNE phrase du coach (« ton poids est passé de … à … kg », `fatigue.poids`) dont les fixtures du simulateur écrivent l’espace ordinaire : à unifier avec elles, décision d’Aurélien (dette notée au §9.51 quater.7)',
+        'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record)',
         'faits.js': 'ARRONDI DE CALCUL : la valeur d’un record au dixième (`Math.round(u.valeur * 10) / 10`) est écrite dans le journal, pas affichée',
         'importhevy.js': 'ARRONDI DE CALCUL : `dixieme` arrondit ce que le fichier de Hevy dit, avant qu’il ne devienne une série ; ce n’est pas un affichage',
         'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien',
@@ -938,10 +938,11 @@ const NOTIONS = [
     raison: 'une routine NEUVE que `enregistrer` crée comme les autres (rang suivant, annulation) ; ' +
       'aucun identifiant partagé : l’originale ne peut pas être touchée.' },
   { notion: 'un polyarticulaire (au moins 3 muscles) : le raccourci et les repos par défaut', pr: '52-U1',
-    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js'],
+    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js'],
     par: ['raccourcirRoutine', 'estIsolation', 'familleDeRepos'],
     parAilleurs: { 'generateur.js': ['relecture'],
                    'plan.js': ['polyarticulaireDe'], 'app.js': ['degressiveDeDemo'],
+                   'faits.js': ['faitsDuNiveau'],   // 23/12/2026 (Q62) : les « gros mouvements » de la sortie avant un an, la même définition
                    'equilibres.js': ['estCharniereLegere', 'estGros'] },
     raison: 'les repos par défaut d’« En faire une routine » sont les classes de « J’ai peu de temps » : ' +
       'une définition, lue aux deux endroits (depuis le 20/11/2026, par `familleDeRepos`, qui la lit pour la famille du repos). 66A : la relecture de la semaine (§5 ter.4) la lit aussi — l’isolation ' +
@@ -976,6 +977,21 @@ const NOTIONS = [
       'une isolation, la dégressive du plan si ; une définition, lue aux deux endroits (MOTEUR §10 bis et §14 : « la ' +
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +
       'sur une isolation — la lit pour la donner au moteur (`optionsDeConsigne`, l\'option `isolation`). (« Au max » disparaît, 20/11/2026 : le générateur ne la donne plus à `auMaxDe`.)' },
+  { notion: 'l’ancienneté telle que le coach la lit (la tranche du profil, sauf la sortie avant un an, `debutant_fin`)', pr: 'correctif 23/12/2026',
+    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js', 'questionnaire.js'],
+    par: ['estDebutant', 'profilDuCoach', 'isolationsPourConstruire'],
+    parAilleurs: { 'app.js': ['entreesDuPlan', 'planActuel', 'entreeDuProgramme'], 'questionnaire.js': ['profilPourReco'] },
+    raison: 'La DURÉE (`profiles.anciennete`) et le NIVEAU (`debutant_fin`) sont deux faits ; une seule fonction les réunit pour le moteur, le ' +
+      'générateur et la reco. Le Profil, le questionnaire et le plafond d’un objectif lisent la durée nue.' },
+  { notion: 'la longue coupure dont on revient (dernière séance d’avant, première séance du retour)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'coupureDuRetour', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
+      'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
+  { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['habituelleDe'] },
+    raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
     module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'] },
@@ -1296,7 +1312,7 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'derniereHausseDuRecord', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['variationsDuDossier'] },
     raison: 'MOTEUR §9.22 ter : un fait ; lu par la variation d’un accessoire en début de bloc (`Generateur.variationsDuBloc`).' },
-  { notion: 'les faits du niveau d’entraînement (les séances terminées, imports compris, et le jour du dernier record des trois grandes barres faites dans les 6 semaines)', pr: '272-U1',
+  { notion: 'les faits du niveau d’entraînement (les séances terminées, imports compris, et les gros mouvements des 6 dernières semaines : leurs séances, le jour de leur dernière hausse)', pr: '272-U1',
     module: 'faits.js', fonction: 'faitsDuNiveau', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['evaluerLeNiveau', 'niveauDeFinDImport'] },
     raison: 'Le niveau d’entraînement monte seul : un fait lu par UNE décision pure (`Profil.niveauCalcule`) ; l’écran ne compte ni séance ni record, il les donne.' },
@@ -1477,8 +1493,9 @@ const NOTIONS = [
       'l’écran « Ce que je sais » et la durée habituelle de l’écran « Temps » lisent ce fait, aucun ne recompte.' },
   // ── 60-2a — « JUSTE UN CARNET » SE TAIT PARTOUT, D'UNE SEULE VOIX ─────────
   { notion: 'le silence du coach au profil (« Juste un carnet », MOTEUR I13 : le plan, la semaine allégée annoncée, le badge et la carte de fin de bloc)', pr: '60-U2',
-    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js'],
+    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js'],
     parAilleurs: { 'plan.js': ['planDeSeance', 'verifierSilenceDuProgramme'],
+                   'profil.js': ['repriseAProposer'],   // Q64 : « On repart en douceur ? » ne se demande jamais en « Juste un carnet »
                    'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase'] },
     // La forme écrite à la main, hors du moteur : l'intention du PROFIL comparée à
     // « entretien » (`profil.intention === 'entretien'`), ou `intentionDe` appelée
@@ -1845,11 +1862,19 @@ const NOTIONS = [
     par: ['estIsolation'],
     raison: 'les trois listes du catalogue comptées une fois (`nombreDeMuscles`) : le raccourci, Ma salle, le générateur ' +
       'et « En faire une routine » disent la même chose d’un exercice sans muscles.' },
+  { notion: 'une semaine couverte par des périodes allégées (la plus grande part de ses jours)', pr: '124-U1',
+    module: 'moteur.js', fonction: 'semaineCouverte', lecteurs: ['faits.js'],
+    raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
+      'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
     module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
+  { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
+      'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
     module: 'moteur.js', fonction: 'numeroDuJour', lecteurs: ['objectif.js', 'deraille.js', 'plan.js'],
     parAilleurs: { 'objectif.js': ['numeroDuJour'], 'deraille.js': ['numero'], 'plan.js': ['verifierRegimes', 'regimesRecalcules'] },
@@ -2333,9 +2358,30 @@ const NOTIONS = [
     raison: '246 : un seul « poids à une date » — le rapport au poids (14 j) et le score publié (90 j) le lisent ; ' +
       'plus aucune lecture ad hoc de « la dernière pesée » pour un calcul. 12/12/2026 : le tonnage au poids du corps (`chargeEffective`, ' +
       '14 j) le lit aussi, dans le récap et le détail (`faits.js`) et dans les bilans (`bilans.js`).' },
+  { notion: 'l’exercice à l’élastique (il résiste ou il aide) : une tension sans kilos fiables', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'estALElastique', lecteurs: ['faits.js', 'moteur.js'],
+    par: ['chargeEffective'],
+    parAilleurs: { 'moteur.js': ['valeurDeFatigue'] },
+    raison: 'une seule définition : le tonnage (`chargeEffective`), le niveau (`faits.faitsDuNiveau`) et la baisse générale (`valeurDeFatigue`) n’en font jamais des kilos.' },
+  { notion: 'le corps entre dans la charge d’un exercice (`coef_pdc` de sa fiche)', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'corpsCompte', lecteurs: ['moteur.js'],
+    par: ['chargeEffective'],
+    parAilleurs: { 'moteur.js': ['poidsDeFatigue'] },
+    raison: 'La charge effective et la baisse générale demandent la même chose à la fiche : une seule réponse, le coefficient ne se teste nulle part ailleurs.' },
   { notion: 'la charge effective d’une série (coef du corps × poids du jour + lest − aide) : la seule formule du tonnage au poids du corps', pr: 'correctif 12/12/2026',
-    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js'],
-    raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage.' },
+    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js', 'moteur.js'],
+    par: ['corpsPorte'],
+    parAilleurs: { 'moteur.js': ['valeurDeFatigue'] },
+    raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage. ' +
+      '23/12/2026 : la baisse générale (§14.11) lit la même charge, à poids de corps égal, au lieu du lest seul.' },
+  { notion: 'la part du corps qu’un exercice lesté soulève avec son lest (0 hors lest, null quand on ne la connaît pas)', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'corpsPorte', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
+    raison: 'La charge effective d’une série sans lest, donc la même formule que le tonnage ; l’app la donne au moteur par les options de la consigne, le moteur ne lit aucune fiche.' },
+  { notion: 'la part d’un cran de charge, sur la charge réelle (corps + lest)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'partDuCran', lecteurs: ['plan.js'],
+    par: ['grosCran'],
+    raison: 'De 10 à 12,5 kg de lest à 80 kg de poids du corps, c’est +3 %, pas +25 % : C6, le plafond d’un saut et les phrases qui disent un pourcentage lisent cette seule fonction.' },
   { notion: 'la tendance du poids (moindres carrés sur 4 à 12 semaines à ≥ 2 pesées) et sa phrase', pr: '246-U3',
     module: 'poids.js', fonction: 'tendanceDuPoids', lecteurs: ['app.js'],
     raison: '246 : une seule tendance, sur toutes les pesées ; l’écran Poids et la note de la sèche la LISENT, ' +
@@ -2451,7 +2497,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',
@@ -2495,7 +2541,7 @@ const NOTIONS = [
       'premier et au dernier exercice de volume (`estFinition`).' },
   { notion: 'la signature de ce qu’un geste a écrit dans une routine (« Annuler » ne touche qu’une routine inchangée)', pr: 'correctif 16/11/2026',
     module: 'routines.js', fonction: 'signatureDesExercices', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['repondreAuGesteUneFois'] },
+    parAilleurs: { 'app.js': ['ecrireDesRoutines'] },
     raison: 'I219 : « Annuler » réécrivait la routine d’avant même modifiée depuis ailleurs.' },
   // 16/11/2026 — « Le coach te dit » sur l'accueil (I214, I215) : UNE fonction choisit la carte ; l'écran lit.
   { notion: 'la carte du coach sur l’accueil (une, la même que dans « Ton parcours »)', pr: 'correctif 16/11/2026',
@@ -2567,7 +2613,14 @@ const CONSEIL = 'Passe par `planDeSeance` (v2/js/plan.js), ou ajoute ce fichier 
 // Les commentaires deviennent des espaces, les chaînes aussi (sauf quand on
 // cherche l'accès entre crochets) ; les sauts de ligne restent, pour que les
 // numéros de ligne soient ceux de l'éditeur.
+// Un même source est relu pour chaque fonction gardée : il ne se nettoie qu'une fois (4 min → 28 s, 23/12/2026).
+const NETTOYES = { true: new Map(), false: new Map() };
 function nettoyer(src, garderChaines) {
+  const memo = NETTOYES[!!garderChaines];
+  if (!memo.has(src)) memo.set(src, nettoyerLeSource(src, garderChaines));
+  return memo.get(src);
+}
+function nettoyerLeSource(src, garderChaines) {
   let out = '';
   let i = 0;
   const n = src.length;
@@ -3775,14 +3828,13 @@ const REGISTRE_ECRITURES = [
   { fn: 'pseudoPris', chemin: 'liste-blanche', appelants: ['app.js:var SAISIES', 'app.js:sonderPseudo'],
     raison: 'une lecture (ce pseudo est-il pris ?) par une fonction du serveur : rien n’est écrit' },
   // La bibliothèque de routines : les écrivains, appelés par `routines.js` (l'écrivain injecté) ou par un geste.
-  { fn: 'creerRoutine', chemin: 'liste-blanche', appelants: ['routines.js:enregistrer'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'majRoutine', chemin: 'liste-blanche', appelants: ['routines.js:enregistrer', 'app.js:enregistrerOrdreBibliotheque', 'app.js:renommerDossier'],
-    raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'supprimerRoutine', chemin: 'liste-blanche',
-    appelants: ['routines.js:enregistrer', 'app.js:supprimerCourante', 'app.js:creerDansUnDossier'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'insererExercices', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'supprimerExercices', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'remplacerSeriesRoutine', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan'], raison: RAISON_BIBLIOTHEQUE },
+  // 23/12/2026 (v2_182) — une routine s'écrit en une transaction : `Routines.ecrire` lit l'état puis enregistre, et personne d'autre.
+  { fn: 'appelerRoutines', chemin: 'liste-blanche', appelants: [], raison: 'l’appel des trois fonctions de `v2_182`, relayé par celles ci-dessous' },
+  { fn: 'etatDeRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: 'une lecture (la routine et sa version) par une fonction du serveur : rien n’est écrit' },
+  { fn: 'enregistrerRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'rangerRoutines', chemin: 'liste-blanche', appelants: ['app.js:enregistrerOrdreBibliotheque'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'renommerDossier', chemin: 'liste-blanche', appelants: ['app.js:renommerDossier'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'supprimerRoutine', chemin: 'liste-blanche', appelants: ['app.js:supprimerCourante'], raison: RAISON_BIBLIOTHEQUE },
   // ── 87 (SOCIAL-V1) — les lectures sociales passent par les fonctions de la base (`.rpc(`) : rien n'est écrit. Les
   // GESTES (107) sont plus haut, par la file ; ceux de la guilde par `gesteDeGuilde`, seul à appeler une fonction qui écrit.
   { fn: 'rpc', chemin: 'liste-blanche', appelants: [],
@@ -3836,13 +3888,20 @@ const REGISTRE_ECRITURES = [
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],
     raison: 'retirer le lien est le geste de la personne et exige le serveur : un lien qu’on croit coupé doit l’être' },
+  // ── 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (v2_174) : des gestes de la personne (interrupteur, heures calmes, déconnexion) qui exigent le serveur.
+  { fn: 'poserReglagesNotifs', chemin: 'liste-blanche', appelants: ['app.js:poserUnReglageDeNotifs'],
+    raison: 'un réglage de notifications est le geste de la personne et exige le serveur : un échec se dit à l’écran et l’interrupteur garde l’état enregistré' },
+  { fn: 'poserAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:chargerLesNotifications'],
+    raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
+  { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
+    raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
-  { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
+  { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];
 // L'authentification : `auth.js`, qui ne touche que `.auth.*`.
 const AUTHENTIFICATION = { fichier: 'auth.js', raison: 'l’authentification exige le serveur' };
 // LES GESTES DE LA BIBLIOTHÈQUE (app.js) qui atteignent un écrivain de routine — directement, par l'écrivain injecté
-// (`Routines.enregistrer`, `Routines.appliquerPlan`), ou par un autre geste. `relais` : un geste qui n'est qu'un
+// (`Routines.enregistrer`, `Routines.ecrire`), ou par un autre geste. `relais` : un geste qui n'est qu'un
 // passage (tous ses appelants doivent être au registre).
 const GESTES_BIBLIOTHEQUE = [
   { geste: 'enregistrerBrouillon', quoi: 'l’éditeur : « Enregistrer »', raison: RAISON_BIBLIOTHEQUE },
@@ -3852,8 +3911,7 @@ const GESTES_BIBLIOTHEQUE = [
   { geste: 'renommerDossier', quoi: '« Renommer le dossier » (155)', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerDansUnDossier', quoi: '« Retrouver mes routines », le programme du questionnaire', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerRoutineDepuisSeance', quoi: '« En faire une routine »', raison: 'à passer par la file (noté le 11/10)' },
-  { geste: 'creerRoutineNeuve', quoi: 'relais de « En faire une routine » et de `creerDansUnDossier`', relais: true },
-  // Par la file : le report de fin de séance (`executer` → `appliquerReportRoutine` → `Routines.appliquerPlan`).
+  // Par la file : le report de fin de séance (`executer` → `appliquerReportRoutine` → `Routines.ecrire`).
   { geste: 'appliquerReportRoutine', quoi: 'le report sur la routine, par la file', file: true }
 ];
 
@@ -4080,12 +4138,11 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
 
   test('⚠️ les gestes de la bibliothèque : chacun atteint un écrivain de routine, et tout ce qui en atteint un est déclaré', () => {
     const fautes = [];
-    const ROUTINE = ['creerRoutine', 'majRoutine', 'supprimerRoutine', 'insererExercices', 'supprimerExercices',
-      'remplacerSeriesRoutine', 'majExercice'];
+    const ROUTINE = ['enregistrerRoutine', 'rangerRoutines', 'renommerDossier', 'supprimerRoutine', 'majExercice'];
     const declares = GESTES_BIBLIOTHEQUE.map((g) => g.geste);
     const app = parNom['app.js'];
     const corps = (nom) => { const g = FONCTIONS['app.js'].filter((x) => x.nom === nom)[0]; return g ? app.code.slice(g.debut, g.fin) : null; };
-    const atteint = (c) => new RegExp('\\b(?:Donnees\\s*\\.\\s*(?:' + ROUTINE.join('|') + ')|Routines\\s*\\.\\s*(?:enregistrer|appliquerPlan))\\s*\\(').test(c);
+    const atteint = (c) => new RegExp('\\b(?:Donnees\\s*\\.\\s*(?:' + ROUTINE.join('|') + ')|Routines\\s*\\.\\s*(?:enregistrer|ecrire))\\s*\\(').test(c);
     // 1. Ce qui, dans app.js, atteint directement un écrivain de routine est un geste déclaré (ou `executer`).
     FONCTIONS['app.js'].forEach((g) => {
       if (g.nom === 'executer') return;

@@ -69,19 +69,29 @@
   function blocsIA() {
     return [
       { titre: 'L’IA : ce qui part',
-        texte: 'Demander au coach : ta question et la consigne dont tu parles. Lire mes notes : le texte des notes qui contiennent un mot d’entraînement, coupé à 500 signes, sans lien, sans @pseudo ni date, avec le nom de l’exercice et les chiffres de ses séries. Une douleur n’est jamais envoyée à l’IA : elle est enregistrée avec ta séance.' },
+        texte: 'Demander au coach : ta question et la consigne dont tu parles. Parler au coach : les mots d’entraînement de ta phrase et les exercices que tu cites. Lire mes notes : le texte des notes qui contiennent un mot d’entraînement, coupé à 500 signes, sans lien, sans @pseudo ni date, avec le nom de l’exercice et les chiffres de ses séries. Une douleur n’est jamais envoyée à l’IA : elle est enregistrée avec ta séance.' },
       { titre: 'L’IA : à qui', texte: 'À Anthropic (Claude), aux États-Unis, qui agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne.' },
       { titre: 'L’IA : combien de temps',
-        texte: 'Demander au coach : tes questions sont gardées 30 jours chez Trainbase, sans ton nom. Lire mes notes : rien n’est gardé chez Trainbase. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
+        texte: 'Demander au coach : tes questions sont gardées 30 jours chez Trainbase, sans ton nom. Parler au coach et Lire mes notes : rien n’est gardé chez Trainbase. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
       { titre: 'L’IA : jamais pour entraîner', texte: 'Anthropic ne s’en sert pas pour entraîner ses modèles.' },
       { titre: 'L’IA : sur quelle base', texte: 'Ton accord, que tu donnes d’un toucher et que tu retires dans Profil › Mon coach › Lire mes notes.' }
     ];
   }
   // Les blocs de la page Confidentialité : le bloc de l'IA vient après « Où » quand « Lire mes notes » est ouverte.
+  // 23/12/2026 — les notifications web du social : le bloc n'existe que quand la fonction est ouverte (`THConfig.PUSH_VAPID_PUBLIQUE`).
+  function pushOuvert() {
+    var c = racine.THConfig;
+    if (!c && typeof require === 'function') { try { c = require('./config.js'); } catch (e) { c = null; } }
+    return !!c && !!c.PUSH_VAPID_PUBLIQUE;
+  }
   function blocsConfidentialite(blocs) {
     var ouvert = notesIAOuvertes();
     var out = [];
     blocs.forEach(function (b) {
+      if (b.titre === 'Revente et publicité' && pushOuvert()) {
+        out.push({ titre: 'Notifications',
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla ou Apple) voit l’adresse, pas le texte. Tu les éteins dans Profil › Réglages › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+      }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
       out.push(b);
@@ -123,7 +133,7 @@
         { titre: 'Ce qui est enregistré',
           texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, signalements et blocages.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
-        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf la question que tu poses à « Demander au coach » : elle part à Anthropic, aux États-Unis, avec ton accord.' },
+        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans ton nom. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
         { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
@@ -140,7 +150,7 @@
         // 271 — l'animation du mouvement (onglet « Comment faire ») : le corps est une ADAPTATION d'une œuvre CC BY-SA 4.0
         // (attribution, lien vers la licence, modifications indiquées, partage à l'identique de l'adaptation) ; three.js est MIT.
         { titre: 'Corps des animations du mouvement',
-          texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour Trainbase : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0.' },
+          texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour Trainbase : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0. Les images du widget Android (dossier widget) sont des rendus de ce modèle : même licence.' },
         { titre: 'three.js',
           texte: 'L’affichage 3D utilise three.js (r128 et r160) et son GLTFLoader (licence MIT, © 2010-2023 three.js authors, https://threejs.org). Texte de la licence ci-dessous.' },
         { titre: 'Les 10 règles d’or du cœur et du sport',

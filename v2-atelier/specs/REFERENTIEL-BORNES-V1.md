@@ -1,5 +1,7 @@
 # Référentiel de bornes scientifiques — v1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REFERENTIEL-BORNES-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Amendé le 3 septembre 2026 :** ajout du §1.5, *la fenêtre muette et sa condition de portée*. C'est la seule modification ; le reste du document est inchangé depuis le 23 août.
 
 **Projet :** TrainHub v2 (reboot)

@@ -58,7 +58,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
     let liberer = null;
     const ctx = {
       console: { warn: () => {} },
-      racine: { location: { pathname: '/' } },
+      racine: { location: { pathname: '/' } }, doc: { activeElement: null },
       Cache: { ignorerLeDisque: () => {}, peutEnvoyer: () => true, lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
@@ -90,10 +90,10 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       // La synchronisation de la PREMIÈRE entrée attend : c'est « l'entrée en vol ».
       synchroniser: () => { journal.syncs.push(ctx.sessionActive && ctx.sessionActive.user.id);
         return journal.syncs.length === 1 ? new Promise((r) => { liberer = r; }) : Promise.resolve(); },
-      vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
+      vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve()
     };
     vm.createContext(ctx);
-    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
+    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, journal,
       // La synchronisation en vol se libère quand elle a commencé (l'entrée enchaîne plusieurs `await`).
@@ -803,6 +803,7 @@ describe('121 — `oublierSocial` : « Quitter » et un autre compte qui entre r
     const onglet = { attrs: { 'data-demandes': '2' }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
     const ctx = {
       $: (id) => (id === 'onglet-jeu' ? onglet : null),
+      doc: { querySelectorAll: () => [] },
       // L'état de A : ses liens (deux demandes reçues, le badge), son fil, sa guilde, un geste confirmé, un refus, ce
       // qu'il a publié.
       social: { liens: { demandesRecues: [{ pseudo: 'x' }, { pseudo: 'y' }] }, liensBruts: [{ lien: 'demande_recue' }], liensN: 3,

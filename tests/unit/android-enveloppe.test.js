@@ -31,8 +31,12 @@ describe('l’enveloppe Android', () => {
     expect(lire('v2/confidentialite.html')).toContain('rel="canonical" href="' + site + '/');
   });
 
-  test('aucune permission demandée', () => {
-    expect(manifeste).not.toMatch(/<uses-permission/);
+  test('cinq permissions, celles du repos écran éteint, des notifications et de la lecture du widget, et les mêmes que la CI', () => {
+    const demandees = [...manifeste.matchAll(/<uses-permission android:name="android\.permission\.([A-Z_]+)"/g)].map((m) => m[1]).sort();
+    expect(demandees).toEqual(['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SPECIAL_USE', 'INTERNET', 'POST_NOTIFICATIONS', 'WAKE_LOCK']);
+    expect((manifeste.match(/<uses-permission/g) || [])).toHaveLength(5);
+    const ci = lire('.github/workflows/android.yml').match(/android\\\.permission\\\.\(([A-Z_|]+)\)/)[1].split('|').sort();
+    expect(ci).toEqual(demandees);
   });
 
   test('l’identifiant ne bouge pas, et aucune signature n’est écrite dans le projet', () => {

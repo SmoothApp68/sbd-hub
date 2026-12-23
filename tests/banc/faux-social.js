@@ -86,7 +86,10 @@ function creer(base, options) {
     Number(t.charge_kg) > 0 && Number(t.reps) > 0).reduce((x, t) => x + Number(t.charge_kg) * Number(t.reps), 0) * 100) / 100;
   const niveau = (p) => (p.jeu_actif === false ? null : (p.jeu_niveau === undefined ? null : p.jeu_niveau));
   const titre = (p) => (p.jeu_actif === false ? null : (p.jeu_titre === undefined ? null : p.jeu_titre));
-  const jour = (iso) => String(iso).slice(0, 10);
+  // Le JOUR se compte à Paris, comme la vraie base (`AT TIME ZONE 'Europe/Paris'`, v2_165) : découper le texte UTC rangeait une séance
+  // de 0 h 02 dans la veille, donc un 1er dans le mois dernier (23/12/2026).
+  const jourParis = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const jour = (iso) => jourParis.format(new Date(iso));
 
   // 89 — les séries comptées d'une personne (séances terminées, non privées), et la fenêtre « 6 mois » de v2_079.
   const comptees = (user) => {
@@ -99,8 +102,8 @@ function creer(base, options) {
     return out.sort((x, y) => String(x.debut).localeCompare(String(y.debut)) || (x.rang - y.rang));
   };
   const debutSixMois = () => {
-    const m = etat.maintenant();
-    return new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() - 5, 1)).toISOString();
+    const j = jour(etat.maintenant()).split('-').map(Number);   // le mois en cours à Paris, comme la base
+    return new Date(Date.UTC(j[0], j[1] - 6, 1)).toISOString();
   };
 
   const refus = (code, message, status) => {

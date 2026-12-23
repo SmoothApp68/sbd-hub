@@ -222,7 +222,7 @@
   // `contexte.poids` : la dernière pesée (un nombre), ou `null`.
   // 23/12/2026 — le profil au format de `THReco` (les mêmes faits qu'au Profil), et les exercices en plus déjà choisis (`null` : pas répondu).
   function profilPourReco(p) {
-    return { objectif: Profil().objectifPourConstruire(p), anciennete: p && p.anciennete, priorites: Profil().prioritesDe(p), jours: p && p.seances_par_semaine };
+    return { objectif: Profil().objectifPourConstruire(p), anciennete: Profil().ancienneteDuCoach(p), priorites: Profil().prioritesDe(p), jours: p && p.seances_par_semaine };
   }
   function isolationsInitiales(p) {
     if (!Reco() || Profil().isolationsDe(p) === null) return null;   // `null` : pas répondu

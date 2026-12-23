@@ -43,20 +43,22 @@ describe('2 — filtre de santé : la liste de liaison est la même des deux cô
   });
 });
 
-describe('3 — plafonds de questions : trois lecteurs, une valeur chacun', () => {
+describe('3 — plafonds de questions : UN compteur en base, UNE valeur', () => {
   test('le téléphone et la fonction ont la même taille maximale ; le chat « comprendre » la même', () => {
     expect(A.MAX_QUESTION).toBe(C.MAX_QUESTION);
     expect(A.MAX_QUESTION).toBe(500);
     const P = require('../../v2/js/parler.js');
     expect(P.MAX_PHRASE).toBe(C.MAX_QUESTION);
   });
-  test('le plafond du jour du téléphone (10) est celui que la fonction passe à la RPC ; celui du chat (20) aussi', () => {
+  test('le plafond du jour du téléphone est celui que les deux fonctions passent à la RPC ; le chat n’a pas le sien (IA-7)', () => {
     const index = lire('supabase/functions/demander-coach/index.ts');
-    expect(index).toMatch(/const MAX_PAR_JOUR = 10;/);
-    expect(index).toMatch(/const MAX_PAR_JOUR_COMPRENDRE = 20;/);
-    expect(lire('supabase/functions/lire-notes/index.ts')).toMatch(/const MAX_PAR_JOUR = 10;/);
-    expect(A.MAX_PAR_JOUR).toBe(10);
-    expect(require('../../v2/js/parler.js').MAX_PAR_JOUR).toBe(20);
+    const notes = lire('supabase/functions/lire-notes/index.ts');
+    [index, notes].forEach((f) => {
+      expect(f).not.toMatch(/const MAX_PAR_JOUR/);
+      (f.match(/p_max: [^}]+/g) || ['absent']).forEach((x) => expect(x.trim()).toBe('p_max: C.MAX_PAR_JOUR'));
+    });
+    expect(A.MAX_PAR_JOUR).toBe(C.MAX_PAR_JOUR);
+    expect(require('../../v2/js/parler.js').MAX_PAR_JOUR).toBeUndefined();
   });
 });
 

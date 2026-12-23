@@ -5,4 +5,62 @@
     <string name="launch_url" translatable="false">https://trainbase.dev/</string>
     <!-- L'app dit quel site elle ouvre ; le site répond par /.well-known/assetlinks.json. Les deux sens sont nécessaires. -->
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://trainbase.dev\"}}]</string>
+    <!-- Les raccourcis de l'icône (xml/shortcuts.xml). -->
+    <string name="raccourci_demarrer_court">Démarrer</string>
+    <string name="raccourci_demarrer_long">Démarrer ma séance</string>
+    <string name="raccourci_choisir_court">Choisir</string>
+    <string name="raccourci_choisir_long">Choisir une séance</string>
+    <string name="raccourci_pesee_court">Pesée</string>
+    <string name="raccourci_pesee_long">Ma pesée</string>
+    <!-- Le repos sur l'écran verrouillé (Repos.java). -->
+    <string name="repos_en_cours">Repos</string>
+    <string name="repos_fini">Repos terminé</string>
+    <string name="repos_moins">−15 s</string>
+    <string name="repos_plus">+15 s</string>
+    <string name="repos_passer">Passer</string>
+    <string name="canal_decompte">Repos en cours</string>
+    <string name="canal_fin">Fin de repos</string>
+    <string name="canal_fin_muet">Fin de repos, sans son</string>
+    <!-- Le widget (WidgetSeance.java). Des faits, jamais un compte de ce qui manque. -->
+    <string name="widget_description">Ta prochaine séance et ta semaine</string>
+    <string name="widget_apercu_titre">Prochaine séance</string>
+    <string name="widget_titre" translatable="false">%1$s · %2$s</string>
+    <string name="widget_prochaine">Prochaine séance</string>
+    <string name="widget_demarrer">Démarrer</string>
+    <string name="widget_ouvrir">Ouvrir</string>
+    <string name="widget_sans_seance">Aucune séance à proposer pour l’instant.</string>
+    <string name="widget_relier">Relie ce widget dans Trainbase : Profil, Mon compte, Mes données, Widget d’accueil.</string>
+    <string name="widget_retire">Ce widget n’est plus relié. Dans Trainbase : Profil, Mon compte, Mes données, Widget d’accueil.</string>
+    <string name="widget_lecture">Lecture de ta séance…</string>
+    <string name="widget_sans_reseau">Pas de réseau. Ta séance s’affichera dès qu’il revient.</string>
+    <string name="widget_hors_ligne">Sans réseau, vu à %1$s</string>
+    <string name="widget_jour_fait">%1$s, séance faite</string>
+    <string name="widget_relie">Widget relié.</string>
+    <string name="widget_a_poser">Relié. Pose le widget Trainbase depuis ton écran d’accueil : appui long, Widgets.</string>
+    <plurals name="widget_seances">
+        <item quantity="one">%1$d séance cette semaine</item>
+        <item quantity="other">%1$d séances cette semaine</item>
+    </plurals>
+    <plurals name="widget_autres">
+        <item quantity="one">+ %1$d exercice</item>
+        <item quantity="other">+ %1$d exercices</item>
+    </plurals>
+    <string-array name="jours">
+        <item>Lundi</item>
+        <item>Mardi</item>
+        <item>Mercredi</item>
+        <item>Jeudi</item>
+        <item>Vendredi</item>
+        <item>Samedi</item>
+        <item>Dimanche</item>
+    </string-array>
+    <string-array name="jours_lettres" translatable="false">
+        <item>L</item>
+        <item>M</item>
+        <item>M</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
 </resources>

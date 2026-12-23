@@ -20,7 +20,11 @@
 (function (racine) {
   'use strict';
 
-  var MAX_PAR_JOUR = 10;
+  // UN compteur en base pour « Demander » et « Parler » (`assistant_quota`), donc UN plafond et UN texte (23/12/2026, IA-7 : 10 phrases au chat
+  // faisaient dire « tu as posé tes 10 questions » à la première question du « Pourquoi »). La fonction lit le même nombre (`controle.js`, parité testée).
+  var MAX_PAR_JOUR = 20;
+  // Au-delà, l'attente s'arrête (« Pas de réseau ») : plus long que le délai du modèle dans la fonction (20 s), pour ne jamais couper une réponse en route.
+  var DELAI_MS = 30000;
   var MAX_QUESTION = 500;
 
   // ── La santé (copie de controle.js, prouvée identique par un test) : une douleur ne part JAMAIS (166, D4) ─────────────────────
@@ -217,11 +221,11 @@
   // ── Les textes locaux (aucune IA) ───────────────────────────────────────
   var TEXTES = {
     bouton: 'Demander au coach',
-    parJour: MAX_PAR_JOUR + ' questions par jour',
+    parJour: MAX_PAR_JOUR + ' messages au coach par jour',
     horsLigne: 'Demande le réseau',
     mention: 'Rédigé par une IA à partir de la consigne du coach.',
     sante: 'Douleur à la poitrine, qui irradie, essoufflement inhabituel, palpitations, malaise, engourdissement, perte de force soudaine : arrête et consulte.',
-    quota: 'Tu as posé tes ' + MAX_PAR_JOUR + ' questions d’aujourd’hui. Le compteur repart demain.',
+    quota: 'Tu as envoyé tes ' + MAX_PAR_JOUR + ' messages au coach pour aujourd’hui. Le compteur repart demain.',
     indisponible: 'Je ne peux pas répondre pour l’instant. Regarde la feuille Pourquoi, ou réessaie plus tard.',
     reseau: 'Pas de réseau : je ne peux pas répondre.',
     bloquee: 'Je n’ai pas de réponse sûre : regarde la feuille Pourquoi.',
@@ -388,19 +392,26 @@
 
   // ── L'appel ─────────────────────────────────────────────────────────────
   // UN seul envoi pour les deux modes de la fonction (« Pourquoi » et « Parler au coach ») : `corps` change, pas le chemin.
-  // Rend `{ r, j }` (la réponse HTTP et son JSON, `{}` s'il n'y en a pas) ; rejette si le réseau manque.
+  // Rend `{ r, j }` (la réponse HTTP et son JSON, `{}` s'il n'y en a pas) ; rejette si le réseau manque, ou s'il se tait plus de `DELAI_MS`.
   function envoyer(o, corps) {
     var f = o.fetch || racine.fetch;
     if (typeof f !== 'function') return Promise.reject(new Error('reseau'));
-    return Promise.resolve().then(function () {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var minuteur = null;
+    var silence = new Promise(function (_ok, rejeter) {
+      minuteur = setTimeout(function () { if (ctrl) ctrl.abort(); rejeter(new Error('reseau')); }, DELAI_MS);
+    });
+    var arreter = function () { clearTimeout(minuteur); };
+    var appel = Promise.resolve().then(function () {
       return f(o.url + '/functions/v1/demander-coach', {
-        method: 'POST',
+        method: 'POST', signal: ctrl ? ctrl.signal : undefined,
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + o.jeton, 'apikey': o.cle || '' },
         body: JSON.stringify(corps)
       });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j || {} }; });
     });
+    return Promise.race([appel, silence]).then(function (x) { arreter(); return x; }, function (e) { arreter(); throw e; });
   }
 
   // demander({ url, jeton, question, slug, contexte, fetch }) → une Promise de :
@@ -420,7 +431,7 @@
   }
 
   // « Parler au coach » (11/12/2026) — comprendre({ url, jeton, phrase, listes, fetch }) → une Promise de :
-  //   { genre: 'compris', reponse: { intention, cle?, jours?, nombre? } } · { genre: 'local' } (la fonction a jugé la phrase sensible) ·
+  //   { genre: 'compris', reponse: { intention, cle?, jours?, nombre? }, reste } · { genre: 'local' } (la fonction a jugé la phrase sensible) ·
   //   { genre: 'quota' } · { genre: 'accord' } · { genre: 'indisponible' } · { genre: 'reseau' }
   // La réponse est celle de la fonction, NON validée : `THParler.valider` la revérifie. Jamais par la file.
   function comprendre(o) {
@@ -432,14 +443,14 @@
       if (r.status === 401 || r.status === 503 || !r.ok) return { genre: 'indisponible' };
       if (j.local) return { genre: 'local' };
       if (typeof j.intention !== 'string') return { genre: 'indisponible' };
-      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre } };
+      return { genre: 'compris', reponse: { intention: j.intention, cle: j.cle, jours: j.jours, nombre: j.nombre }, reste: typeof j.reste === 'number' ? j.reste : null };
     }).catch(function () { return { genre: 'reseau' }; });
   }
 
   var api = {
     estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
-    cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, MAX_QUESTION: MAX_QUESTION,
+    cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, DELAI_MS: DELAI_MS, MAX_QUESTION: MAX_QUESTION,
     resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre
   };
   racine.THAssistant = api;

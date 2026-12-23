@@ -656,7 +656,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     const phases = blocs(v, 'options')[0];
     expect(phases.titre).toBe('Ta phase en ce moment ?');
     expect(phases.options.map((o) => [o.libelle, o.sous || null])).toEqual([
-      ['Prise de masse', null], ['Maintien ou recomposition', null], ['Sèche', null],
+      ['Prise de masse', null], ['Maintien ou recomposition', 'Je ne change rien à ton programme'], ['Sèche', null],
       ['Je ne sais pas', 'Je compte comme maintien']]);
     expect(v.bouton.actif).toBe(false);
   });

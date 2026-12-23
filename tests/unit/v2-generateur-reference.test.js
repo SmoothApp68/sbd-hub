@@ -38,8 +38,8 @@ describe('60-6 — les fichiers embarqués, octet pour octet', () => {
 
   test('le fichier de cas cas-60-6-generateur.json est celui reçu de Claude.ai', () => {
     const brut = lire('tests/unit/fixtures/cas-60-6-generateur.json');
-    expect(brut.length).toBe(122887);
-    expect(sha(brut)).toBe('916a629f5141af3271580760f66a4b0ec885eb2326003054bf9c881a306e04e5');
+    expect(brut.length).toBe(123157);
+    expect(sha(brut)).toBe('c87b0da475cb7581f2a2d33ad25445c91272132f72dc6db5ce6c4e47e7989c1b');
     expect(brut[brut.length - 1]).not.toBe(10);                             // une seule ligne, sans saut de ligne final
   });
 

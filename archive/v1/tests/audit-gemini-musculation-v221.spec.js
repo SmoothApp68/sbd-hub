@@ -6,7 +6,7 @@ const BASE = 'http://localhost:8080';
 function leaDb() {
   return {
     user: {
-      name: 'Léa', age: 28, bw: 60, height: 165, gender: 'female',
+      name: 'Profil B', age: 28, bw: 60, height: 165, gender: 'female',
       level: 'intermediaire', trainingMode: 'musculation',
       onboarded: true, onboardingVersion: 5, consentHealth: true, medicalConsent: true,
       units: 'kg', barWeight: 20, tier: 'free', trainingDuration: 45, vocabLevel: 2,
@@ -172,7 +172,7 @@ test('GEM-09 isFastTrackDebutant détecte ancien athlète (Bench/BW > 1.2)', asy
   expect(result.notFt).toBe(false);
 });
 
-test('GEM-10 Léa generateWeeklyPlan freq=4 dur=45 → ≤5 exos par jour, pas Hip Thrust Lower A', async ({ page }) => {
+test('GEM-10 Profil B generateWeeklyPlan freq=4 dur=45 → ≤5 exos par jour, pas Hip Thrust Lower A', async ({ page }) => {
   await setDB(page, leaDb());
   const result = await page.evaluate(() => {
     var error = null;
@@ -191,6 +191,6 @@ test('GEM-10 Léa generateWeeklyPlan freq=4 dur=45 → ≤5 exos par jour, pas H
   });
   expect(result.error).toBeNull();
   expect(result.trainingDayCount).toBe(4);
-  // Léa duration=45 → max 5 exos par jour. Tolérance +1 (warmup/cardio injections).
+  // Profil B duration=45 → max 5 exos par jour. Tolérance +1 (warmup/cardio injections).
   expect(result.maxExos).toBeLessThanOrEqual(6);
 });

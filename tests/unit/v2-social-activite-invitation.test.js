@@ -139,3 +139,22 @@ describe('Confidentialité — l’aperçu pour les inconnus', () => {
     expect(corps).not.toMatch(/count\(\*\)|nb_series|tonnage|rpe|ressenti/i);
   });
 });
+
+// 23/12/2026 — social E : « Signaler » un commentaire (Google Play : le contenu des utilisateurs se signale dans l'app).
+describe('Signaler un commentaire', () => {
+  const fs = require('fs'), path = require('path');
+  const lire = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+  test('le mot garde l’identifiant et un extrait, et tient en 300 signes', () => {
+    const m = Social.motDeSignalementDeCommentaire({ id: 'abc', texte: 'a  b\nc' }, ' insulte ');
+    expect(m).toBe('[commentaire abc] \u00ab a b c \u00bb insulte');
+    const long = Social.motDeSignalementDeCommentaire({ id: 'abc', texte: 'x'.repeat(500) }, 'y'.repeat(500));
+    expect(long.length).toBe(300);
+    expect(long.indexOf('[commentaire abc]')).toBe(0);
+  });
+  test('seul le commentaire d’un autre se signale ; la feuille est celle du compte (une seule)', () => {
+    const app = lire('v2/js/app.js');
+    expect(app).toMatch(/surSignaler: x\.mien \? null : function/);
+    expect((app.match(/function ouvrirFeuilleSignalement\(/g) || []).length).toBe(1);
+    expect(lire('v2/js/rendu.js')).toMatch(/c\.surSignaler\) pied\.appendChild\(boutonSocial\('Signaler'/);
+  });
+});

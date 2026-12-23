@@ -3249,7 +3249,12 @@
       return { id: x.id, pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), repondA: x.repond_a_pseudo || null,
         texte: x.texte, supprime: !!x.supprime, quand: Modele.quand(x.cree_le, maintenant),
         surRepondre: function () { comm.reponseA = { id: x.id, pseudo: x.pseudo }; dessinerCommentaires(); },
-        surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null };
+        surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null,
+        // Signaler le commentaire d'un autre : la même feuille que « Signaler » un compte, avec le commentaire en contexte (v2 social E).
+        surSignaler: x.mien ? null : function () {
+          var l = c.l;
+          ouvrirFeuilleSignalement({ pseudo: x.pseudo }, { autre: x.auteur, pseudo: x.pseudo }, { commentaire: x, retour: function () { ouvrirCommentaires(l); } });
+        } };
     };
     return Object.assign(base, { etat: 'ok', erreur: c.erreur || null,
       commentaires: tete.map(function (x) { return Object.assign(ligne(x), { reponses: (reps[x.id] || []).map(ligne) }); }),
@@ -4835,11 +4840,14 @@
 
   // ── Signaler un compte : la feuille (maquette validée le 13/12/2026) ──
   // Une écriture directe, pas la file : elle demande le réseau et le dit. Le signalé n'est jamais prévenu.
-  function ouvrirFeuilleSignalement(p, lui) {
+  // `contexte` (facultatif) : un commentaire signalé (`commentaire`) et la suite à donner en fermant (`retour`). La base ne garde que le compte et
+  // le motif : le commentaire part dans le mot (son identifiant et un extrait), pour que la lecture retrouve de quoi il s'agit.
+  function ouvrirFeuilleSignalement(p, lui, contexte) {
     var etat = { choisi: null, mot: '', etat: 'choix', message: null };
+    var com = contexte && contexte.commentaire;
     function dessiner() {
       Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
-        titre: 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
+        titre: com ? 'Signaler ce commentaire de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
         texteBloquer: 'Bloquer ' + p.pseudo,
         surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
         surMot: function (t) { etat.mot = t; },
@@ -4847,7 +4855,7 @@
           if (!etat.choisi || etat.etat === 'envoi') return;
           etat.etat = 'envoi'; dessiner();
           try {
-            await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
+            await Donnees.socialSignaler(p.pseudo, etat.choisi, com ? Social.motDeSignalementDeCommentaire(com, etat.mot) : etat.mot);
             etat.etat = 'envoye'; etat.message = Social.PHRASES_SIGNALEMENT.envoye;
           } catch (e) {
             console.warn('Signalement :', texteErreur(e));
@@ -4859,7 +4867,7 @@
           fermerVoile();
           poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
         },
-        surFermer: fermerVoile
+        surFermer: function () { fermerVoile(); if (contexte && contexte.retour) contexte.retour(); }
       });
     }
     dessiner();

@@ -12066,6 +12066,7 @@
         pied.appendChild(el('small', 's-gris', c.quand));
         pied.appendChild(boutonSocial('Répondre', 's-comm-lien', c.surRepondre));
         if (c.surSupprimer) pied.appendChild(boutonSocial('Supprimer', 's-comm-lien', c.surSupprimer));
+        if (c.surSignaler) pied.appendChild(boutonSocial('Signaler', 's-comm-lien s-comm-signaler', c.surSignaler));
         corps.appendChild(pied);
       }
       l.appendChild(corps);

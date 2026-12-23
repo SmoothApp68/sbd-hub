@@ -1244,7 +1244,7 @@
       cible.appendChild(etat);
     }
     if (vue.pret) {
-      var b = el('button', 'btn-primaire', vue.libelleEnregistrer);
+      var b = el('button', 'principal', vue.libelleEnregistrer);
       b.type = 'button';
       b.addEventListener('click', vue.surEnregistrer);
       cible.appendChild(b);

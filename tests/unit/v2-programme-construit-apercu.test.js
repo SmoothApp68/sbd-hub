@@ -369,7 +369,7 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict',
-  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
@@ -1439,6 +1439,28 @@ describe('le nombre choisi et les séances qui reviennent', () => {
     expect(b.vue().routines.length).toBe(5);
     expect(b.journal.voile).toBe(1);
     expect(b.journal.routines).toEqual([]);
+    expect(b.journal.profil).toEqual([]);
+  });
+  test('PRG-6 — voir l\u2019autre côté et revenir garde les retouches des deux ; un refus fait d\u2019un côté suit de l\u2019autre', async () => {
+    const b = bac(avec(5));
+    const basculer = async () => { b.vue().bascule.surClic(); await new Promise((r) => setTimeout(r, 0)); };
+    const slugs = () => b.vue().routines.map((r) => r.exercices.map((x) => x.slug || x.nom));
+    await b.appel('ouvrirApercuProgramme()');
+    const premier = b.appel('construit.routines[0].exercices[0].exercise_slug');
+    b.appel('ecarterDansLeProgramme(0, 0)');
+    const retouche = slugs();
+    await basculer();
+    expect(b.vue().routines.length).toBe(2);
+    const refuse = b.appel('construit.routines[0].exercices[0].exercise_slug');
+    b.appel('ecarterDansLeProgramme(0, 0)');
+    const garde = slugs();
+    await basculer();
+    expect(b.vue().routines.length).toBe(5);
+    if (refuse === premier) expect(slugs()).toEqual(retouche);
+    expect(b.appel('construit.routines.map(function (r) { return r.exercices.map(function (x) { return x.exercise_slug; }); })').flat()).not.toContain(refuse);
+    expect(b.appel('construit.routines.map(function (r) { return r.exercices.map(function (x) { return x.exercise_slug; }); })').flat()).not.toContain(premier);
+    await basculer();
+    expect(slugs()).toEqual(garde);
     expect(b.journal.profil).toEqual([]);
   });
   test('le compte y est : rien de plus, aucun bouton', async () => {

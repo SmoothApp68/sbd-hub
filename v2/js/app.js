@@ -20227,6 +20227,14 @@
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
+    // PRG-6 — voir l'autre type de programme puis revenir ne défait pas les retouches : chaque côté garde son état, repris tel quel tant que
+    // rien de ce qui le construit n'a changé.
+    var essais = (deja && deja.essais) || {};
+    if (deja && deja.nombre && nombre && deja.nombre.garder !== nombre.garder) {
+      essais[deja.nombre.garder] = Object.assign({}, deja, { essais: null });
+      var retrouve = essais[nombre.garder];
+      if (retrouve && cleDeLEssai(retrouve.entree) === cleDeLEssai(entree)) return reprendreUnEssai(deja, retrouve);
+    }
     if (nombre && construitDuNeuf(historique, choisi, nombre.garder)) historique = null;
     construit = null;
     if (historique) {
@@ -20261,12 +20269,32 @@
                     supersetsJournal: journalDesSupersets, derniereSeparee: null };
     }
     construit.nombre = nombre;
+    construit.essais = essais;
     if (deja) { Object.assign(deja, construit); construit = deja; return rendreApercuDuProgramme(); }
     rendreApercuDuProgramme();
     var ouvert = construit;
     ouvrirVoile($('feuille-seance'), function () {
       if (construit === ouvert && !ouvert.versCatalogue) construit = null;
     });
+  }
+
+  // PRG-6 — ce qui construit un essai (les refus faits à l'écran mis à part : ils suivent la personne d'un côté à l'autre).
+  function cleDeLEssai(e) {
+    return JSON.stringify([e.jours, e.objectif, e.phase, e.materiel, e.barre_traction, e.anciennete, e.priorites, e.reglage, e.isolations,
+                           e.supersets, e.refus_stables, e.format]);
+  }
+  // Le côté qu'on retrouve ; un exercice refusé entre-temps de l'autre côté y est écarté par le même geste que « Je n'en veux pas ».
+  function reprendreUnEssai(deja, essai) {
+    var essais = deja.essais || {};
+    var depuis = (deja.refus || []).filter(function (s) { return (essai.refus || []).indexOf(s) < 0; });
+    construit = Object.assign(deja, essai, { essais: essais });
+    depuis.forEach(function (slug) {
+      for (var i = construit ? construit.routines.length - 1 : -1; i >= 0 && construit; i--) {
+        var k = construit.routines[i] ? construit.routines[i].exercices.map(function (x) { return x.exercise_slug; }).indexOf(slug) : -1;
+        if (k >= 0) ecarterDansLeProgramme(i, k);
+      }
+    });
+    if (construit) rendreApercuDuProgramme();
   }
 
   // Toucher un exercice : « Je n'en veux pas » (l'écarter et le remplacer, une phrase le dit), « Remplacer » (le

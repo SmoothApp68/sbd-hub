@@ -29848,6 +29848,8 @@ const SETS_IMPORTES = [
     ok('[PAC] DISCRIMINANT — une panne se dit (« réessaie plus tard »), sans puce, jamais « Je ne sais pas encore faire ça. »',
       enPanne && !(await page.evaluate(() => /Je ne sais pas encore faire ça/.test(document.querySelector('.parler-fil').textContent))),
       await page.evaluate(() => document.querySelector('.parler-fil').lastElementChild.textContent));
+    ok('[PAC] une panne rend la question : la phrase est revenue dans le champ, à renvoyer d’un toucher (IAP-11)',
+      (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances par semaine', await page.inputValue('.parler-saisie input'));
     await page.unroute('**/functions/v1/demander-coach');
 
     // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
@@ -29858,6 +29860,21 @@ const SETS_IMPORTES = [
     const rallume = await jusqua(() => page.evaluate(() => !document.querySelector('.parler-saisie input').disabled), 4000, 'champ rallumé').then(() => true, () => false);
     ok('[PAC] le réseau tombe puis revient : le champ s’éteint puis se rallume, la phrase tapée est toujours là',
       eteint && rallume && (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances', JSON.stringify([eteint, rallume]));
+
+    // L'ACCORD SE RETIRE (23/12/2026, IAP-6) : Profil › Mon coach, un interrupteur par accord ; coupé, le chat redemande l'accord.
+    await aller('/profil');
+    const interAccord = () => page.evaluate(() => { const l = [...document.querySelectorAll('.j-interrupteur')].find((x) => /Accord pour « Parler au coach »/.test(x.textContent));
+      return l ? l.getAttribute('aria-checked') : null; });
+    const toucherAccord = () => page.evaluate(() => [...document.querySelectorAll('.j-interrupteur')].find((x) => /Accord pour « Parler au coach »/.test(x.textContent)).click());
+    await jusqua(async () => (await interAccord()) === 'true', 6000, 'interrupteur de l’accord');
+    await toucherAccord();
+    const retire = await jusqua(async () => profil171().coach_parler_accord_a === null && (await interAccord()) === 'false', 8000, 'accord retiré').then(() => true, () => false);
+    ok('[PAC] DISCRIMINANT — l’accord se retire d’un toucher : `null` en base, interrupteur éteint', retire, String(profil171().coach_parler_accord_a));
+    await toucherAccord();
+    await jusqua(() => page.evaluate(() => !!document.querySelector('.assistant-accord-ok')), 4000, 'feuille d’accord');
+    ok('[PAC] rallumer ouvre la feuille d’accord : rien n’est écrit avant « J’ai compris »', profil171().coach_parler_accord_a === null);
+    await page.click('.assistant-accord-ok');
+    ok('[PAC] « J’ai compris » le redonne', await jusqua(async () => !!profil171().coach_parler_accord_a && (await interAccord()) === 'true', 8000, 'accord redonné').then(() => true, () => false));
     base.sessions = []; base.sets = [];
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');

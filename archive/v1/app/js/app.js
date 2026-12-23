@@ -15314,7 +15314,7 @@ function migrateInjuryNames() {
 }
 
 // v212 — Synchronise db.routine avec programParams.selectedDays.
-// Bug observé (D'Jo/Léa) : routine peut diverger des selectedDays après
+// Bug observé (Profil A/Profil B) : routine peut diverger des selectedDays après
 // migrations multiples — un jour sélectionné apparaît en Repos ou un
 // jour exclu garde un titre d'entraînement. Force la cohérence.
 function syncRoutineWithSelectedDays() {
@@ -21468,7 +21468,7 @@ function computeAdaptiveSRSThreshold() {
            sigma: Math.round(sigma * 10) / 10, mode: mode, sessions: readiness.length };
 }
 
-// Modificateur SRS selon la phase du cycle menstruel (Léa et tout user cycleTracking).
+// Modificateur SRS selon la phase du cycle menstruel (Profil B et tout user cycleTracking).
 // Valeurs Gemini-validées : lutéale +5, pré-menstruelle +10, ovulation -5.
 function getCyclePhaseModifier() {
   var user = db.user;
@@ -22797,7 +22797,7 @@ function getSpeedDeadliftWeight() {
 }
 
 // v204 — incréments proportionnels (~2% du poids actuel) avec planchers
-// pratiques. Micro-loading pour profils légers (Léa, débutants), planchers
+// pratiques. Micro-loading pour profils légers (Profil B, débutants), planchers
 // préservés pour les composés lourds.
 function getDPIncrement(exoName, currentWeight) {
   var meta = typeof wpGetExoMeta === 'function' ? wpGetExoMeta(exoName) : null;
@@ -23559,7 +23559,7 @@ function wpComputeWorkWeight(liftType, bodyPart) {
     }
   }
 
-  // Correction 7: RPE cap reprise (Jordan)
+  // Correction 7: RPE cap reprise (Profil A)
   if (rpeCapReprise !== null && last.rpe >= rpeCapReprise) {
     baseWeight = last.weight;
   }
@@ -26037,7 +26037,7 @@ function wpGeneratePowerbuildingDaySafe(dayKey, routine, phase, params, currentD
 // quand un helper (wpDetectIsolationPlateau, checkVolumePR, selectExercisesForProfile,
 // checkIschioCuadImbalance, getCrossInterferencePenalties, etc.) lance une exception.
 // Sans ce wrapper, le throw remontait au outer try/catch de generateWeeklyPlan et
-// laissait db.weeklyPlan.days vide pour Léa/Alexis (musculation).
+// laissait db.weeklyPlan.days vide pour Profil B/Profil D (musculation).
 function wpGenerateMuscuDaySafe(tplKey, params, phase) {
   try {
     return wpGenerateMuscuDay(tplKey, params, phase);
@@ -26936,7 +26936,7 @@ function generateWeeklyPlan() {
     var logsCount = (db.logs || []).length;
     rpeCapReprise = null;
 
-    // Correction 7: Avancé en reprise (Jordan) — poids > 1.2× PC sur Squat/Deadlift
+    // Correction 7: Avancé en reprise (Profil A) — poids > 1.2× PC sur Squat/Deadlift
     var isAdvancedReprise = false;
     if (logsCount < 24) {
       var bwCheck = getUserBW();
@@ -27137,7 +27137,7 @@ function generateWeeklyPlan() {
     }
 
     // v217 — post-processing wrapped per-block so an unexpected helper crash
-    // never leaves db.weeklyPlan.days = [] for Léa/Alexis/D'Jo.
+    // never leaves db.weeklyPlan.days = [] for Profil B/Profil D/Profil A.
     var _planIsWashout = false;
     try {
       // ── ADAPTER LA DURÉE DES SÉANCES ─────────────────────────

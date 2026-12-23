@@ -15,9 +15,9 @@ function regler(extra) {
 
 describe('nettoyer', () => {
   test('retire identifiants, adresses, nombres longs, jetons et requêtes', () => {
-    const t = E.nettoyer('Échec 6e2936e7-1111-2222-3333-444455556666 pour a.b@mail.fr code 1234567 jeton ' +
+    const t = E.nettoyer('Échec a1b2c3d4-1111-2222-3333-444455556666 pour a.b@mail.fr code 1234567 jeton ' +
       'A'.repeat(30) + ' https://x.co/p?token=secret#frag');
-    expect(t).not.toMatch(/6e2936e7|@|1234567|AAAAAAAA|secret|frag/);
+    expect(t).not.toMatch(/a1b2c3d4|@|1234567|AAAAAAAA|secret|frag/);
     expect(t).toMatch(/<id>/); expect(t).toMatch(/<adresse>/); expect(t).toMatch(/<jeton>/);
   });
   test('coupe à 300 caractères', () => { expect(E.nettoyer('x y '.repeat(200)).length).toBe(300); });

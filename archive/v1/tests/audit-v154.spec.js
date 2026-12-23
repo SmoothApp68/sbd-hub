@@ -43,7 +43,7 @@ function buildJordanDB() {
   const now = Date.now();
   return {
     user: {
-      name: 'Jordan', age: 26, bw: 93, height: 182,
+      name: 'Profil A', age: 26, bw: 93, height: 182,
       gender: 'M', onboarded: true,
       onboardingProfile: 'powerlifter',
       programParams: { freq: 4, goal: 'force', level: 'advanced' },
@@ -184,7 +184,7 @@ function buildJ1DB() {
 // ──────────────────────────────────────────────────────────────
 test.describe('Audit v154', () => {
 
-  test('Test 1 — Refeed Day (Jordan weight cut 12j + SRS bas)', async ({ page }) => {
+  test('Test 1 — Refeed Day (Profil A weight cut 12j + SRS bas)', async ({ page }) => {
     const consoleErrors = [];
     page.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());

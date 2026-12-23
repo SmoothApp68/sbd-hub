@@ -27,7 +27,7 @@
 
 ```bash
 node -c js/app.js && node -c js/engine.js && node -c js/coach.js && node -c js/supabase.js
-grep -r "Aurélien\|Jordan\|Léa\|smoothapp68" js/ --include="*.js"
+grep -r "Aurélien\|Profil A\|Profil B\|smoothapp68" js/ --include="*.js"
 ```
 
 ---

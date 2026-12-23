@@ -1,4 +1,4 @@
-# v184 — DUP universel + Back-off + Ratios + Léa fix
+# v184 — DUP universel + Back-off + Ratios + Profil B fix
 
 **Date** : 2026-05-10
 **Branche** : `claude/audit-ble-watch-app-7O2cs`
@@ -24,8 +24,8 @@
 |---|---|---|---|---|
 | Aurélien (PB avancé 5j) | `force/volume/force/volume/vitesse` | RPE > 9 → -15% +2 reps | Sq/Bench, DL/Sq, OHP/Bench actifs | — |
 | Débutant J1 | `volume/volume/volume` | INTERDIT (jamais) | — | LP pure |
-| Léa (muscu lutéale + cut) | `volume/force/volume/force` | RPE > 8.5 → -10% | — | C_cycle 0.88 → sets, weightCut → charge |
-| D'Jo (PL avancé 5j) | `force/vitesse/force/vitesse/force` | RPE > 9 | — | aucun bloc volume |
+| Profil B (muscu lutéale + cut) | `volume/force/volume/force` | RPE > 8.5 → -10% | — | C_cycle 0.88 → sets, weightCut → charge |
+| Profil A (PL avancé 5j) | `force/vitesse/force/vitesse/force` | RPE > 9 | — | aucun bloc volume |
 | Hybride CrossFit (ACWR > 1.3 + activité) | profil volume RPE forcé `[6,7]` | RPE > 8.5 | Pull/Push (volume) | — |
 
 ---
@@ -65,7 +65,7 @@ Ajoutés dans `analyzeAthleteProfile` :
 
 Exclu débutants pour DL/Sq.
 
-## Fix 4 — Léa : C_cycle volume vs weightCut charge
+## Fix 4 — Profil B : C_cycle volume vs weightCut charge
 
 **Avant** : C_cycle (0.88 lutéale) × weightCut (-5%) = `75 × 0.88 × 0.95 = 62.7 kg` → stimulus écrasé.
 

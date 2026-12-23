@@ -26,7 +26,7 @@ function monter(servir) {
   const boite = (nom) => {
     if (!boites.has(nom)) boites.set(nom, new Map());
     const m = boites.get(nom), cle = (c) => (typeof c === 'string' ? c : c.url);
-    return { match: async (c) => (m.has(cle(c)) ? m.get(cle(c)).clone() : undefined), put: async (c, r) => { m.set(cle(c), r); } };
+    return { match: async (c) => (m.has(cle(c)) ? m.get(cle(c)).clone() : undefined), put: async (c, r) => { m.set(cle(c), r); }, delete: async (c) => m.delete(cle(c)) };
   };
   global.caches = { open: async (n) => boite(n), keys: async () => [...boites.keys()], delete: async (n) => boites.delete(n) };
   global.fetch = async (url) => {
@@ -44,7 +44,10 @@ test('l’outil marque la page, les scripts et la feuille de style, et le servic
   const sw = lire(publie, 'service-worker.js').toString();
   const table = JSON.parse(sw.match(/^const EMPREINTES = (\{.*\});$/m)[1]);
   const code = SW.SHELL.filter((u) => u === './' || (/\.(js|css|html)$/.test(u) && !/vendor\//.test(u)));
-  expect(Object.keys(table).sort()).toEqual(code.slice().sort());
+  const vendor = SW.SHELL.filter((u) => /vendor\//.test(u));
+  expect(Object.keys(table).sort()).toEqual(code.concat(vendor).sort());
+  expect(vendor.length).toBeGreaterThan(0);
+  vendor.forEach((u) => { expect(table[u]).toMatch(/^sha256:[0-9a-f]{64}$/); expect(lire(publie, fichier(u)).equals(lire(V2, fichier(u)))).toBe(true); });
   code.forEach((u) => expect(lire(publie, fichier(u)).toString().trimEnd()).toMatch(new RegExp('coquille:' + table[u] + '(\\*/|-->)$')));
   // un script marqué reste un script : la marque est un commentaire
   code.filter((u) => /\.js$/.test(u)).forEach((u) => expect(() => new vm.Script(lire(publie, fichier(u)).toString())).not.toThrow());
@@ -102,6 +105,29 @@ test('⚠️ JAMAIS BLOQUÉ POUR TOUJOURS : des marques effacées en chemin depu
   expect(b.coquille().size).toBe(SW.SHELL.length);
   expect(b.boites.has(SW.CACHE_REFUS)).toBe(false);   // la publication suivante repart de zéro
 });
+test('⚠️ une marque d’une AUTRE version n’est jamais tolérée, même longtemps après un premier refus', async () => {
+  const autre = () => lire(publie, 'js/faits.js').toString().replace(/coquille:[0-9a-f]{10}/, 'coquille:0123456789');
+  monter((f) => (f === 'js/faits.js' ? autre() : null));
+  await expect(SW.installer(undefined, { ...VITE, maintenant: 1e12 })).rejects.toThrow(/faits/);
+  await expect(SW.installer(undefined, { ...VITE, maintenant: 1e12 + 5 * SW.REFUS_MAX_MS })).rejects.toThrow(/faits/);
+});
+test('un script de `vendor/` d’une autre version n’entre pas : la page le refuserait', async () => {
+  monter((f) => (f === 'vendor/supabase.js' ? 'self.ancien = 1;' : null));
+  await expect(SW.installer(undefined, VITE)).rejects.toThrow(/supabase/);
+});
+test('⚠️ « Réessayer » a effacé le cache pendant l’installation : elle échoue, elle ne se croit pas complète', async () => {
+  const b = monter((f) => { if (f === 'index.html') b.boites.delete(SW.CACHE_V2); return null; });
+  await expect(SW.installer(undefined, VITE)).rejects.toThrow(/coquille incomplète/);
+});
+test('une réfection refusée ne laisse pas la page devant une coquille à trous', async () => {
+  const b = monter((f) => (f === 'js/app.js' ? 'coupé' : null));
+  const vrai = global.setTimeout;
+  global.setTimeout = (fn) => vrai(fn, 0);
+  try { await SW.refaireLaCoquille(); } finally { global.setTimeout = vrai; }
+  expect(b.coquille().size).toBeGreaterThan(0);
+  expect(b.coquille().has('./')).toBe(false);
+  expect(b.coquille().has('./index.html')).toBe(false);
+});
 test('le dépôt, sans l’outil : rien à vérifier (local, bancs)', () => {
   expect(fs.readFileSync(path.join(V2, 'service-worker.js'), 'utf8')).toMatch(/^const EMPREINTES = null;$/m);
 });
@@ -111,13 +137,19 @@ describe('« Réessayer » répare', () => {
     const j = { effaces: [], recharge: 0 };
     const racine = { setTimeout, console, location: { origin: 'https://t.test' }, THApp: {},
       fetch: async () => { if (!o.reseau) throw new TypeError('muet'); return new Response('x', { status: 200, headers: { 'content-type': o.type || 'application/javascript' } }); },
-      caches: { keys: async () => ['trainhub-v2-017ddcc60b', 'trainhub-v2-refus', 'autre-chose'], delete: async (n) => { j.effaces.push(n); return true; } } };
+      navigator: { serviceWorker: { getRegistration: async () => o.inscription || null } },
+      caches: { keys: async () => ['trainhub-v2-017ddcc60b', 'autre-chose'], delete: async (n) => { j.effaces.push(n); return true; } } };
     const src = fs.readFileSync(path.join(V2, 'js/secours.js'), 'utf8').replace(/typeof self !== 'undefined' \? self : globalThis/, '__racine');
     vm.runInNewContext(src, { __racine: racine, module: undefined, Promise, Date });
     return racine.THSecours.reparer(() => { j.recharge++; }).then(() => j);
   };
   test('le cache des fichiers de l’app se vide, lui seul, puis la page se recharge', async () => {
-    expect(await secours({ reseau: true })).toEqual({ effaces: ['trainhub-v2-017ddcc60b', 'trainhub-v2-refus'], recharge: 1 });
+    expect(await secours({ reseau: true })).toEqual({ effaces: ['trainhub-v2-017ddcc60b'], recharge: 1 });
+  });
+  test('une nouvelle version s’installe : on l’attend, on n’efface rien ; si elle échoue, on répare', async () => {
+    const sw = (fin) => { const n = { state: 'installing', addEventListener: (_, f) => setTimeout(() => { n.state = fin; f(); }, 5) }; return { installing: n }; };
+    expect(await secours({ reseau: true, inscription: sw('activated') })).toEqual({ effaces: [], recharge: 1 });
+    expect(await secours({ reseau: true, inscription: sw('redundant') })).toEqual({ effaces: ['trainhub-v2-017ddcc60b'], recharge: 1 });
   });
   test('sans réseau, ou derrière la page d’un portail de wifi : rien ne se vide, la page se recharge', async () => {
     expect(await secours({ reseau: false })).toEqual({ effaces: [], recharge: 1 });

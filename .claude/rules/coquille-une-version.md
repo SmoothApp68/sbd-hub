@@ -5,11 +5,12 @@ ensemble : « L'app n'a pas pu démarrer » jusqu'à la publication suivante.
 
 - Au déploiement, `estamper-sw.js` finit chaque page, script et feuille de style de `SHELL` par sa marque (`coquille:<empreinte>`) et remplit
   `EMPREINTES` dans le service worker. Ne jamais remplir cette ligne à la main ; jamais de marque dans `vendor/` (la page vérifie ces scripts
-  par `integrity`).
-- `installer` refuse un fichier sans sa marque (`concorde`), le redemande trois fois, puis laisse l'ancienne version en place. Refus qui dure
-  plus d'une heure : la version s'installe quand même, une garde en panne ne bloque pas les mises à jour.
+  par `integrity`, le service worker par l'empreinte de leurs octets).
+- `installer` refuse un fichier sans sa marque (`concorde`), le redemande trois fois, puis laisse l'ancienne version en place. Un fichier
+  sans AUCUNE marque depuis plus d'une heure passe quand même (une garde en panne ne bloque pas les mises à jour) ; une autre marque, jamais.
 - Un fichier de la coquille n'entre dans le cache que par `installer`. Coquille absente : le réseau répond, `refaireLaCoquille` la refait.
-- « Réessayer » (`secours.js`) vide les caches `trainhub-v2-…` si le réseau répond, et rien d'autre : ni IndexedDB, ni `localStorage`, ni
+- « Réessayer » (`secours.js`) vide les caches `trainhub-v2-…` si le réseau répond et qu'aucune version ne
+  s'installe (sinon il l'attend), et rien d'autre : ni IndexedDB, ni `localStorage`, ni
   l'inscription du service worker (elle porte les notifications).
 
 Tests : `v2-coquille-concordante.test.js`, `v2-estamper-sw.test.js`, scénario 12 de `tests/banc/sw-navigation.js`.

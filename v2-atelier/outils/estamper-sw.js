@@ -73,8 +73,12 @@ function marquer(dossier, coquille) {
   coquille.forEach(function (rel) {
     const fichier = fichierDe(rel), page = /\.html$/.test(fichier);
     if (!page && !/\.(js|css)$/.test(fichier)) return;   // une police ou une icône d'une autre version ne casse rien
-    // ⚠️ JAMAIS `vendor/` : la page vérifie déjà l'empreinte de ces scripts (`integrity`), un octet de plus et le navigateur les refuse.
-    if (/^vendor\//.test(fichier)) return;
+    // ⚠️ JAMAIS de marque dans `vendor/` : la page vérifie ces scripts (`integrity`), un octet de plus et le navigateur les refuse. Le service
+    // worker compare donc l'empreinte de leurs octets.
+    if (/^vendor\//.test(fichier)) {
+      table[rel] = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(path.join(dossier, fichier))).digest('hex');
+      return;
+    }
     if (!faits[fichier]) {
       const chemin = path.join(dossier, fichier);
       if (!fs.existsSync(chemin)) throw new Error('fichier de la coquille manquant : ' + rel);

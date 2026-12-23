@@ -180,11 +180,19 @@ function typeCoherent(url, r) {
 // Chaque fichier de code publié finit donc par sa propre marque (`coquille:<empreinte>`), et le service worker connaît celle de chacun : un
 // fichier qui ne la porte pas vient d'une autre version (ou est coupé). Une MARQUE dans le texte, pas une empreinte des octets reçus : un
 // hébergeur qui ajoute un script de mesure à la page ou recompresse un fichier ne doit pas faire croire à une autre version.
-function marqueDe(url) { return EMPREINTES && EMPREINTES[url] ? 'coquille:' + EMPREINTES[url] : null; }
-async function concorde(url, reponse, marque) {
-  const m = marque === undefined ? marqueDe(url) : marque;
-  if (!m) return true;
-  return (await reponse.clone().text()).indexOf(m) !== -1;
+// Les scripts de `vendor/` n'ont pas de marque (la page les vérifie par `integrity`) : pour eux, l'empreinte des octets, `sha256:…`.
+// Rend 'oui', 'autre' (une autre version, prouvée) ou 'sans' (aucune marque : un fichier coupé, ou réécrit en chemin).
+async function concorde(url, reponse) {
+  const attendu = EMPREINTES && EMPREINTES[url];
+  if (!attendu) return 'oui';
+  if (attendu.indexOf('sha256:') === 0) {
+    if (typeof crypto === 'undefined' || !crypto.subtle) return 'oui';
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer()));
+    return 'sha256:' + Array.from(h, (o) => o.toString(16).padStart(2, '0')).join('') === attendu ? 'oui' : 'autre';
+  }
+  const texte = await reponse.clone().text();
+  if (texte.indexOf('coquille:' + attendu) !== -1) return 'oui';
+  return /coquille:[0-9a-f]{10}/.test(texte) ? 'autre' : 'sans';
 }
 
 // ── LE DÉSEMPOISONNEMENT ────────────────────────────────────────────────────
@@ -397,10 +405,11 @@ function peutReprendre(nom) { return CACHE_ESTAMPE.test(String(nom)); }
 
 // Un fichier d'une autre version se redemande un peu plus tard : la publication dure quelques secondes.
 const ATTENTES_MS = [1000, 4000, 10000];
-// ⚠️ LA GARDE NE DOIT JAMAIS BLOQUER LES MISES À JOUR POUR TOUJOURS. Si des fichiers ne portent pas leur marque depuis plus d'une heure, ce n'est
-// plus une publication en cours : quelque chose les réécrit en chemin, et la version s'installe comme avant. Le premier refus se note dans un
+// ⚠️ LA GARDE NE DOIT JAMAIS BLOQUER LES MISES À JOUR POUR TOUJOURS. Si des fichiers n'ont AUCUNE marque depuis plus d'une heure, ce n'est
+// plus une publication en cours : quelque chose les réécrit en chemin, et la version s'installe comme avant. Une marque DIFFÉRENTE prouve une
+// autre version : elle n'est jamais tolérée. Le premier refus se note dans un
 // cache à part, qui ne dépend pas du numéro de version (plusieurs versions par jour) et que la première installation réussie efface.
-const CACHE_REFUS = 'trainhub-v2-refus';
+const CACHE_REFUS = 'coquille-refus';
 const REFUS_MAX_MS = 60 * 60 * 1000;
 async function refusTropAncien(maintenant) {
   try {
@@ -426,9 +435,9 @@ async function mettreEnCache(cache, url, reprendre, o) {
     if (utilisable(deja, url)) return;
   }
   let reponse = await telecharger(url);
-  for (let i = 0; !(await o.concorde(url, reponse)); i++) {
+  for (let i = 0, avis; (avis = await concorde(url, reponse)) !== 'oui'; i++) {
     if (i >= o.attentes.length) {
-      if (await o.tolerer()) break;
+      if (avis === 'sans' && await o.tolerer()) break;
       throw new Error('fichier d’une autre version : ' + url);
     }
     await new Promise((r) => setTimeout(r, o.attentes[i]));
@@ -438,12 +447,15 @@ async function mettreEnCache(cache, url, reprendre, o) {
 }
 
 async function installer(reprendre, essai) {
-  const o = Object.assign({ concorde: concorde, attentes: ATTENTES_MS, maintenant: Date.now() }, essai);
+  const o = Object.assign({ attentes: ATTENTES_MS, maintenant: Date.now() }, essai);
   let tolere = null;   // une seule question pour toute la coquille
   o.tolerer = () => (tolere = tolere || refusTropAncien(o.maintenant));
   const cache = await caches.open(CACHE_V2);
   const reprise = reprendre === undefined ? peutReprendre(CACHE_V2) : !!reprendre;
-  await Promise.all(SHELL.map((url) => mettreEnCache(cache, url, reprise, o).catch(() => null)));
+  const ranger = (urls) => Promise.all(urls.map((url) => mettreEnCache(cache, url, reprise, o).catch(() => null)));
+  // LA PAGE EN DERNIER : tant qu'elle n'est pas là, tout vient du réseau ; elle ne se sert jamais avec des scripts encore absents.
+  await ranger(SHELL.filter((u) => !estUnePage(u)));
+  await ranger(SHELL.filter(estUnePage));
   // ÉCHEC FERMÉ : une coquille complète, ou rien. Chaque entrée de SHELL doit
   // être là ET utilisable (200, non redirigée, du bon type) : un cache qui en
   // manque une vaut un cache vide, en pire — il se croirait complet, et l'app
@@ -452,7 +464,9 @@ async function installer(reprendre, essai) {
   // un, reste en place avec son cache (scénario 9 du banc) : le seul coût d'un
   // réseau capricieux est de réessayer au prochain lancement — et, depuis le
   // 17/12, de ne reprendre que ce qui manque.
-  const presents = await Promise.all(SHELL.map((u) => cache.match(u)));
+  // Relue par son NOM : « Réessayer » a pu effacer ce cache entre-temps, et la poignée d'un cache effacé se relit complète.
+  const range = await caches.open(CACHE_V2);
+  const presents = await Promise.all(SHELL.map((u) => range.match(u)));
   const manquantes = SHELL.filter((u, i) => !utilisable(presents[i], u));
   if (manquantes.length) {
     throw new Error('coquille incomplète ou invalide : ' + manquantes.slice(0, 3).join(', ') +
@@ -474,9 +488,14 @@ async function activer() {
 // secours vide le cache des fichiers (`secours.js`), et l'app doit retrouver son hors-ligne sans attendre une publication. Une seule à la fois ;
 // `waitUntil` la garde en vie sans retenir la page.
 let refection = null;
+// Une réfection refusée ne laisse pas une page devant une coquille à trous : sans page en cache, tout vient du réseau.
+async function retirerLaPage() {
+  const cache = await caches.open(CACHE_V2);
+  await Promise.all(SHELL.filter(estUnePage).map((u) => cache.delete(u)));
+}
 function refaireLaCoquille(event) {
   if (refection) return refection;
-  refection = installer().catch(() => null).then(() => { refection = null; });
+  refection = installer().catch(retirerLaPage).catch(() => null).then(() => { refection = null; });
   try { if (event && event.waitUntil) event.waitUntil(refection); } catch (e) { /* l'événement est fini : la réfection vit sans lui */ }
   return refection;
 }

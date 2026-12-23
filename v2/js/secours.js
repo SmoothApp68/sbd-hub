@@ -37,10 +37,28 @@
       }, function () { dire(false); });
     });
   }
+  // Une nouvelle version est peut-être en train de s'installer : c'est elle, la réparation. On l'attend sans rien effacer (vider son cache
+  // pendant qu'elle le remplit la ferait repartir de zéro). Rend `true` s'il y en avait une.
+  var DELAI_INSTALLATION_MS = 25000;
+  async function nouvelleVersion() {
+    var sw = racine.navigator && racine.navigator.serviceWorker;
+    var r = sw && sw.getRegistration ? await sw.getRegistration() : null;
+    var n = r && (r.installing || r.waiting);
+    if (!n) return false;
+    return new Promise(function (dire) {
+      var suivre = function () {
+        if (n.state === 'activated') dire(true);
+        if (n.state === 'redundant') dire(false);   // elle n'a pas pu : on répare soi-même
+      };
+      racine.setTimeout(function () { dire(true); }, DELAI_INSTALLATION_MS);
+      n.addEventListener('statechange', suivre);
+      suivre();
+    });
+  }
   // Rend toujours la main, et recharge toujours.
   async function reparer(recharger) {
     try {
-      if (racine.caches && await reseauLa()) {
+      if (racine.caches && !(await nouvelleVersion()) && await reseauLa()) {
         var noms = (await racine.caches.keys()).filter(function (n) { return CACHE_DES_FICHIERS.test(n); });
         await Promise.all(noms.map(function (n) { return racine.caches.delete(n); }));
       }
@@ -67,7 +85,7 @@
     b.type = 'button';
     b.id = 'btn-secours-reessayer';
     b.textContent = 'Réessayer';
-    b.addEventListener('click', function () { b.disabled = true; reparer(function () { racine.location.reload(); }); });
+    b.addEventListener('click', function () { b.disabled = true; b.textContent = 'Un instant…'; reparer(function () { racine.location.reload(); }); });
     s.appendChild(h); s.appendChild(p); s.appendChild(b);
     doc.body.appendChild(s);
     return true;

@@ -67,7 +67,7 @@ describe('règle 2 — un nombre FIXÉ par la personne : ses montées ne bougent
     expect(sp(r.phrase)).toBe('Chauffes calées sur 135 kg : 70 kg × 6 · 120 kg × 1. Tu as peu de temps : deux chauffes.');
     const mil = routine(57.5, [10, 2], { peuDeTemps: true });
     expect(lignes(mil)).toEqual([[40, 3], [null, 2]]);
-    expect(sp(mil.phrase)).toBe('Chauffes calées sur 57,5 kg : 40 kg × 3. Tu as peu de temps : une seule.');
+    expect(sp(mil.phrase)).toBe('Chauffe calée sur 57,5 kg : 40 kg × 3. Tu as peu de temps : une seule.');
   });
   test('la phrase dit l’unité et les reps de chaque chauffe', () => {
     expect(sp(routine(135, [10, 6, 3, 1]).phrase)).toBe('Chauffes calées sur 135 kg : 20 kg × 10 · 70 kg × 6 · 90 kg × 3 · 120 kg × 1.');

@@ -480,6 +480,8 @@
       trois().forEach(function (s) { t += des(s).charge; if (des(s).avant === null) tousAvant = false; else ta += des(s).avant; });
       total = { charge: t, avant: avec && tousAvant ? ta : null, ecart: avec && tousAvant ? t - ta : null };
     }
+    // Une barre dans l'année, quel que soit l'exercice (un rowing, un curl) : les quatre grandes barres ne disent pas tout.
+    sortie.aLaBarre = travailIci.some(function (t) { var x = index[t.serie.exercise_slug]; return !!x && x.equipement === 'barre'; });
     sortie.barres = lignes.length ? { tete: tete, lignes: lignes, total: total } : null;
 
     // Les records (98) : les NOUVELLES CHARGES MAX de la période — un exercice dont la charge la plus lourde de la

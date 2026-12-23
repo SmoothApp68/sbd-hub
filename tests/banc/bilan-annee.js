@@ -188,19 +188,42 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
     await clic(b.page.locator('#annee .partage'));
     const m2 = await b.page.waitForFunction((p) => { const e = window.ET.interne.etat(); return !e.paused && (e.prog > p[1] + 0.03 || e.cur !== p[0]); }, [m1.cur, m1.prog], { timeout: 15000 }).then(() => true, () => false);
     verifier(m2, 'le menu refermé, l’écran repart d’où il était', JSON.stringify(await etat()));
+    // Le carnet : tout ce que le bouton a dit et ce que l'enregistreur a rendu, noté par la page elle-même (une lecture toutes les 100 ms rate un mot
+    // sur une machine lente). `rate` : l'appareil n'arrive pas à filmer, l'enregistreur ne rend rien.
+    const carnet = () => b.page.evaluate(() => {
+      const b0 = document.querySelector('#annee .partage'), t0 = performance.now(); window.CARNET = [];
+      const noter = (quoi) => window.CARNET.push({ a: Math.round(performance.now() - t0), quoi });
+      new MutationObserver(() => noter(b0.textContent)).observe(b0, { childList: true });
+      if (window.VraiRec) return;
+      window.VraiRec = window.MediaRecorder;
+      window.MediaRecorder = class extends window.VraiRec {
+        constructor(...a) { super(...a); this.addEventListener('dataavailable', (e) => { if (window.RATE) e.stopImmediatePropagation(); window.CARNET.push({ quoi: '(' + e.data.size + ' octets)' }); }); }
+      };
+    });
+    const dits = (l) => l.map((x) => x.quoi + (x.a === undefined ? '' : ' à ' + x.a + ' ms')).join(' → ');
     await aller(b.page, vue(CAS[0][2]), 'muscle');
+    await carnet();
     await clic(b.page.locator('#annee .partage'));
     await clic(b.page.locator('#annee .menu-partage button').nth(1));
     // AUCUN `evaluate` pendant l'enregistrement : Playwright y pose une activation, et le banc ne prouverait plus rien.
     const libelle = b.page.locator('#annee .partage');
     let dit = '';
-    const suite = [];   // tout ce que le bouton a dit, dans l'ordre : « Vidéo impossible » ne reste que 1,6 s
-    for (let i = 0; i < 300 && !/envoyer/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); if (dit !== suite[suite.length - 1]) suite.push(dit); }
-    verifier(/prête : envoyer/.test(dit), 'l’enregistrement fini, le bouton propose d’envoyer', suite.join(' → '));
+    for (let i = 0; i < 300 && !/envoyer/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); }
+    verifier(/prête : envoyer/.test(dit), 'l’enregistrement fini, le bouton propose d’envoyer', dits(await b.page.evaluate(() => window.CARNET)));
     await clic(libelle);
     await new Promise((ok) => setTimeout(ok, 400));
     const log = await b.page.evaluate(() => window.LOG);
     verifier(log.length === 1 && log[0].actif && /\.(mp4|webm)$/.test(log[0].fichier), 'la feuille de partage s’ouvre UNE fois, dans le toucher, avec la vidéo', JSON.stringify(log));
+
+    // L'appareil n'arrive pas à filmer : la personne le LIT. L'écran qui repart effaçait le mot dans l'instant.
+    await b.page.evaluate(() => { window.RATE = true; });
+    await aller(b.page, vue(CAS[0][2]), 'muscle');
+    await carnet();
+    await clic(b.page.locator('#annee .partage'));
+    await clic(b.page.locator('#annee .menu-partage button').nth(1));
+    await b.page.waitForFunction(() => window.CARNET.length > 2 && window.CARNET[window.CARNET.length - 1].quoi === 'Partager', null, { timeout: 60000 }).catch(() => {});
+    const c = await b.page.evaluate(() => window.CARNET), im = c.findIndex((x) => x.quoi === 'Vidéo impossible'), ap = c[im + 1];
+    verifier(im >= 0 && ap && ap.quoi === 'Partager' && ap.a - c[im].a >= 1500, 'l’appareil n’arrive pas à filmer : « Vidéo impossible » reste lisible', dits(c));
     await b.nav.close();
   } catch (e) { verifier(false, '[exception] ' + e.message.split('\n')[0]); }
   serveur.close();

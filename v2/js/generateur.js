@@ -2095,7 +2095,7 @@
       if ((sansCible && !explicite) || ferme) { sortie.push({ nom: r.nom, exercices: lignes }); return; }
       var premier = null;
       for (var p0 = 0; p0 < S.length && premier === null; p0++) if (Moteur.estPolyarticulaire(S[p0])) premier = S[p0].slug;
-      var groupe = plusHaut, avant = Moteur.dureeEstimee(S), aJoue = false;
+      var groupe = plusHaut, avant = Moteur.dureeEstimee(S, e.parSerie), aJoue = false;
       var apte = function (k) {
         var x = lignes[k], s = x.exercise_slug, f = ficheDu(cat, s) || {};
         return k !== 0 && s !== premier && !refuse[r.nom + '\u0000' + s] && x.groupe_superset === null &&
@@ -2103,7 +2103,7 @@
           familleAntagoniste(s, cat) !== null && S[k].repos !== null && S[k].repos !== undefined;
       };
       var ecarteesDeLoin = 0;
-      while (explicite || Moteur.dureeEstimee(S) > cible * 60) {
+      while (explicite || Moteur.dureeEstimee(S, e.parSerie) > cible * 60) {
         var meilleur = null;
         for (var i = 0; i < lignes.length; i++) {
           if (!apte(i)) continue;
@@ -2135,7 +2135,7 @@
         journal.push({ type: 'superset', routine: r.nom, a: lignes[a].exercise_slug, b: lignes[a + 1].exercise_slug,
                        gain_s: meilleur.gain });
       }
-      if (aJoue) journal.push({ type: 'duree', routine: r.nom, de_s: avant, a_s: Moteur.dureeEstimee(S) });
+      if (aJoue) journal.push({ type: 'duree', routine: r.nom, de_s: avant, a_s: Moteur.dureeEstimee(S, e.parSerie) });
       // « Oui » sans aucune paire valable : on le DIT (jamais forcé) ; et si « trop loin » en a écarté, on dit que c'est lui.
       if (explicite && !aJoue) journal.push({ type: 'aucune_paire', routine: r.nom, ecartees_trop_loin: ecarteesDeLoin });
       sortie.push({ nom: r.nom, exercices: lignes });
@@ -2191,6 +2191,9 @@
     'Les huit semaines sont un réglage de l’app, et rien ne change sans toi. « Plus tard » me fait te le redire dans quatre semaines.';
   var DETAIL_VARIATION = ' Changer d’accessoire ne fait pas perdre de muscle et redonne parfois de l’envie ; les barres ne changent pas.';
 
+  var POURQUOI_PETITS = 'Changer ne fait ni gagner ni perdre de muscle. Des pratiquants qui changent ont un peu plus envie de s’entraîner ' +
+    '(Baz-Valle 2019, une petite étude). « La moitié au plus » est un repère de l’app, pas une règle prouvée.';
+
   function joursEntre(a, b) {      // jours civils « AAAA-MM-JJ » : b − a
     return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
   }
@@ -2211,6 +2214,19 @@
     if (Modele.rangDeLEchelle(g) !== null && !premiereMarche) return false;   // une marche plus haute d'une échelle de figures n'est jamais « le matériel d'un cran au-dessus »
     if (!premiereMarche && (rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1 || rangDeLEchelle(g.equipement) > MARCHE_LA_PLUS_HAUTE)) return false;
     return !(g.equipement === 'haltere' && contient(liste(g.muscles_primaires), 'pectoraux'));
+  }
+
+  // L'EXERCICE QUI PREND LA PLACE au changement de bloc, parmi `slugs` : l'ordre de « Remplacer » (T02 Q28 A, X08, UNE fonction), le plus
+  // récemment fait puis le rang du coach. Lu par « Changer un accessoire » et « Changer des petits exercices ». `faits[slug]` : `{ faitDans12Mois, derniere }`.
+  function premierRemplacant(cat, slug, profil, faits, slugs) {
+    var connus = {};
+    slugs.forEach(function (v) { if (faits[v] && faits[v].faitDans12Mois) connus[v] = { date: faits[v].derniere }; });
+    var tete = racine.THSeance.exercicesProposes(slugs, cat, connus, null, null, null, rangDuRemplacant(cat, slug, profil))[0];
+    return tete ? tete.slug : null;
+  }
+  // Un exercice que le coach met dans ses programmes : il figure dans une de ses listes (`MOTIFS`).
+  function estAuProgrammeDuCoach(slug) {
+    return Object.keys(MOTIFS).some(function (m) { return contient(MOTIFS[m], slug); });
   }
 
   function variationsDuBloc(e) {
@@ -2254,15 +2270,8 @@
         if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, slug), v))) return false;
         return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v);
       };
-      // T02 Q28 A (16/12/2026) — l'ordre est celui de « Remplacer » (X08, UNE fonction) : le plus récemment fait, puis le muscle étiré, puis le nom.
-      var premier = function (slugs) {
-        var connus = {};
-        slugs.forEach(function (v) { if (faits[v] && faits[v].faitDans12Mois) connus[v] = { date: faits[v].derniere }; });
-        var tete = racine.THSeance.exercicesProposes(slugs, cat, connus, null, null, null, rangDuRemplacant(cat, slug, profil))[0];
-        return tete ? tete.slug : null;
-      };
       var freres = Modele.freresDe(cat, slug).filter(function (v) { return (ficheDu(cat, v) || {}).equipement !== f.equipement && admis(v); });
-      var vers = premier(freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis));
+      var vers = premierRemplacant(cat, slug, profil, faits, freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis));
       if (!vers) return;
       candidats.push({ slug: slug, vers: vers, muscle: muscle, semaines: fait.semaines, derniereHausse: fait.derniereHausse || null });
     });
@@ -2298,6 +2307,77 @@
         changer: 'Changer', garder: garder, pourquoi: POURQUOI_VARIATION, routines: dansLeDossier[c.slug].slice() });
     });
     return sortie;
+  }
+
+  // ══ CHANGER DES PETITS EXERCICES (23/12/2026, T02 Q29, maquette validée ; delta 2026-12-23-changer-des-petits-exercices) ══
+  // À la fin d'un bloc, la personne échange les isolations dont elle a envie : rien n'est coché, rien ne s'impose. Baz-Valle 2019 : varier ne
+  // change pas le muscle et entretient l'envie. « La moitié au plus » et « une fois par bloc » sont des conventions de l'app (garder des repères).
+  // Pur. `e` : `{ bloc, routines: [{ id, exercices }], catalogue, profil, faits (comme `variationsDuBloc`), refus (paires séparées), deja }`.
+  // Rend `null` quand il n'y a rien à changer (le lien ne s'affiche pas), sinon `{ exercices: [{ slug, vers, nom, versNom, routines }], max }` et ses mots.
+  function memesMuscles(f, g) {
+    return liste(f.muscles_primaires).slice().sort().join() === liste(g.muscles_primaires).slice().sort().join();
+  }
+  function petitsExercicesAChanger(e) {
+    var Modele = racine.THModele, Profil = racine.THProfil, Moteur = racine.THMoteur;
+    var x = e || {}, cat = x.catalogue || {}, profil = x.profil || {}, bloc = x.bloc, faits = x.faits || {}, rts = liste(x.routines);
+    if (!bloc || x.deja || Profil.estDebutant(profil)) return null;
+    var priorites = Profil.prioritesDe(profil), ecartes = Profil.ecartesDe(profil);
+    var permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil)), separation = separationsDesPaires(cat, x.refus);
+    var isolation = function (f) {
+      return Moteur.estIsolation({ prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) });
+    };
+    var ou = {}, ordre = [], pris = {};
+    rts.forEach(function (rt) {
+      liste(rt.exercices).forEach(function (l) {
+        if (!possede(ou, l.exercise_slug)) { ou[l.exercise_slug] = []; ordre.push(l.exercise_slug); }
+        if (!contient(ou[l.exercise_slug], rt.id)) ou[l.exercise_slug].push(rt.id);
+      });
+    });
+    // La place garde ce qui l'entoure : le superset (la règle de la création, plus les paires que la personne a séparées) et la dégressive.
+    var gardeSaPlace = function (slug, v) {
+      return rts.every(function (rt) {
+        var lignes = liste(rt.exercices).map(function (l) {
+          return { exercise_slug: l.exercise_slug === slug ? v : l.exercise_slug, groupe_superset: l.groupe_superset, change: l.exercise_slug === slug, series: l.series };
+        });
+        var separee = lignes.some(function (a) {
+          return a.change && a.groupe_superset !== null && a.groupe_superset !== undefined && lignes.some(function (b) {
+            return b !== a && b.groupe_superset === a.groupe_superset && separation(v, b.exercise_slug) !== null;
+          });
+        });
+        var avant = lignes.map(function (l) { return l.groupe_superset; });
+        accorderLesSupersets(cat, lignes);
+        return !separee && lignes.every(function (l, i) {
+          if (!l.change) return true;
+          var degressive = liste(l.series).some(function (se) { return se.type_serie === 'degressive'; });
+          return l.groupe_superset === avant[i] && !(degressive && !contient(Modele.MATERIEL_QUI_CHARGE, (ficheDu(cat, v) || {}).equipement));
+        });
+      });
+    };
+    var exercices = [];
+    ordre.forEach(function (slug) {
+      var f = ficheDu(cat, slug) || {};
+      if (f.mesure !== 'charge_reps' || f.habilete || !isolation(f) || estBarreLourde(slug, cat)) return;
+      if (contient(liste(bloc.exercices), slug) || contient(priorites, slug)) return;
+      // Les frères et la famille ensemble, rangés par la règle unique ; ce que la personne n'a jamais fait vient des listes du coach.
+      var voisins = Modele.freresDe(cat, slug).concat(Modele.cousinsDe(cat, slug));
+      var vers = premierRemplacant(cat, slug, profil, faits, voisins.filter(function (v) {
+        var g = ficheDu(cat, v) || {};
+        return ((faits[v] && faits[v].faitDans12Mois) || estAuProgrammeDuCoach(v)) && g.mesure === f.mesure && !g.habilete && isolation(g) && memesMuscles(f, g) && permis(v) && !contient(ecartes, v) &&
+          !possede(ou, v) && !possede(pris, v) && gardeSaPlace(slug, v);
+      }));
+      if (!vers) return;
+      pris[vers] = true;
+      exercices.push({ slug: slug, vers: vers, nom: Modele.nommer(cat, slug), versNom: Modele.nommer(cat, vers), routines: ou[slug].slice() });
+    });
+    if (!exercices.length) return null;
+    var max = Math.max(1, Math.floor(exercices.length / 2));
+    return { exercices: exercices, max: max, lien: 'Changer des petits exercices', titre: 'Changer des petits exercices',
+      aide: (exercices.length > 1 ? 'La moitié au plus, pour garder des repères. ' : '') + 'Même muscle, même nombre de séries. La nouvelle charge se trouve à la première séance.',
+      garder: 'Garder', changer: 'Changer', valider: 'Changer', toutGarder: 'Garder tout', pourquoi: POURQUOI_PETITS };
+  }
+  // Le compte sous la liste, dit à chaque toucher.
+  function compteDesPetits(n, max) {
+    return n + (n > 1 ? ' changements' : ' changement') + ' sur ' + max + (max > 1 ? ' possibles.' : ' possible.');
   }
 
   // I145 — jamais une barre lourde, un exercice du bloc ou une priorité ; au plus un par muscle et `VARIATION_PAR_BLOC` au total ; la
@@ -2890,6 +2970,7 @@
     verifierRelecture: verifierRelecture,
     verifierPauses: verifierPauses,
     faisable: faisable,
+    petitsExercicesAChanger: petitsExercicesAChanger, compteDesPetits: compteDesPetits,
     variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant, VARIATION_REFUS_SILENCE: VARIATION_REFUS_SILENCE,
     VARIATION_SEMAINES: VARIATION_SEMAINES, VARIATION_SANS_RECORD_JOURS: VARIATION_SANS_RECORD_JOURS, VARIATION_PAR_BLOC: VARIATION_PAR_BLOC,
     phrasesDuSupersetHabituel: phrasesDuSupersetHabituel, PAUSE: PAUSE,

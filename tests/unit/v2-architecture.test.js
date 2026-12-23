@@ -259,6 +259,8 @@ const GARDEES = [
   { fn: 'verifierPauses', module: 'generateur.js' },
   // 266 (I145, I146) — un accessoire qui change au début d'un bloc : la décision (`variationsDuBloc`) et sa vérification.
   { fn: 'variationsDuBloc', module: 'generateur.js' },
+  // 23/12/2026 (Q29) — les petits exercices à changer à la fin d'un bloc : la liste, le plafond et les mots.
+  { fn: 'petitsExercicesAChanger', module: 'generateur.js' },
   { fn: 'verifierVariations', module: 'generateur.js' },
   // generateur.js — la fin (66D, QUESTIONNAIRE-COACH-V2 §5 quater.4-5) : l'ordre, les supersets, l'habillage d'une
   // ligne déduite et les lignes de « Ce que j'ai changé ». `motif` de `ranger` : `Sync.ranger` (sync.js) est une
@@ -388,6 +390,9 @@ const AUTORISATIONS = {
       'plan ; l’écran passe à la règle son entrée (le programme, les faits de `faits.semaineDuProgramme`, les décisions ' +
       'de la semaine) et lit la carte telle quelle (app.js, `rendreCarteSemaine`). Un exercice ajouté entre ensuite ' +
       'dans la séance et le plan le coache comme les autres.'
+  },
+  petitsExercicesAChanger: {
+    'app.js': 'delta 2026-12-23-changer-des-petits-exercices : la vue du programme lit la liste (`petitsDuDossier`) ; la feuille n’en calcule rien.'
   },
   variationsDuBloc: {
     'app.js': '266 : la vue du programme lit les variations du bloc (`programmeDuDossierCalcule`) ; rien n’est calculé à l’écran.'
@@ -2508,7 +2513,7 @@ const NOTIONS = [
     raison: 'MAQUETTE-PR6 R-ENCOURS / R-DATE : un écran ne choisit pas lui-même « ce mois-ci » ; il nomme la période par `Modele.libelleDePeriode`, qui lit `contient`.' },
   { notion: 'une date « il y a N mois » (calendaire, jour plafonné à la fin du mois, fin de journée locale)', pr: 'correctif 14/11/2026',
     module: 'periode.js', fonction: 'moisAvant', lecteurs: ['app.js', 'social.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['rendreExercice', 'variationsDuDossier'], 'social.js': ['debutSixMois'], 'generateur.js': ['relecture'] },
+    parAilleurs: { 'app.js': ['rendreExercice', 'faitsDans12Mois'], 'social.js': ['debutSixMois'], 'generateur.js': ['relecture'] },
     interditAilleurs: {
       // I194 (MOTEUR §9.51 ter) — UNE SEULE ARITHMÉTIQUE DE MOIS : aucun `setMonth` / `setFullYear` (UTC ou non), aucun `getMonth() − k`, aucun
       // `getMonth() + k` (k ≥ 2) hors de `periode.js` ; `+ 1` reste l'étiquette « mois suivant » (le premier du mois, le dernier jour par `0`).

@@ -7892,6 +7892,9 @@
     return ligne;
   }
 
+  // 23/12/2026 (revue des écrans, L22) — le bouton qui ramène à une série remplie et pas validée dit ce qu'il fait : il la MONTRE. Un seul mot
+  // pour les trois feuilles (la fin, la séance vide, la question avant de terminer).
+  function libelleVoirRemplies(n) { return n > 1 ? 'Voir les séries' : 'Voir la série'; }
   function rendreFeuilleFin(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Terminer la séance');
@@ -7920,7 +7923,7 @@
         cible.appendChild(el('p', 'feuille-aide', nR > 1
           ? nR + ' séries remplies ne sont pas validées.'
           : '1 série remplie n\u2019est pas validée.'));
-        var bv = el('button', 'principal', 'Les valider');
+        var bv = el('button', 'principal', libelleVoirRemplies(nR));
         bv.type = 'button';
         bv.addEventListener('click', vue.surValider);
         cible.appendChild(bv);
@@ -7942,7 +7945,7 @@
     }
     cible.appendChild(t);
     // Carnet (10/12/2026, relevé D7, maquette PR B validée) — UNE SÉRIE REMPLIE PAS VALIDÉE SE DIT EN PREMIER, dans la feuille, avant
-    // le récap : « La valider » (la feuille se ferme, la ligne vient en vue) ou « Ne pas la garder » (TERMINER ne redemande plus).
+    // le récap : « Voir la série » (la feuille se ferme, la ligne vient en vue) ou « Ne pas la garder » (TERMINER ne redemande plus).
     // Avant, elle n'arrivait qu'après TERMINER, dans une seconde feuille.
     if (vue.remplies && typeof vue.surIgnorerRemplies === 'function') {
       var fr = el('div', 'fin-remplies');
@@ -7951,7 +7954,7 @@
         : '1 série remplie n\u2019est pas validée.'));
       if (vue.rempliesOu) fr.appendChild(el('p', 'feuille-aide', vue.rempliesOu));
       var frb = el('div', 'fin-remplies-boutons');
-      var fv = el('button', 'discret', vue.remplies > 1 ? 'Les valider' : 'La valider');
+      var fv = el('button', 'discret', libelleVoirRemplies(vue.remplies));
       fv.type = 'button';
       fv.addEventListener('click', vue.surValider);
       var fi = el('button', 'discret', vue.remplies > 1 ? 'Ne pas les garder' : 'Ne pas la garder');
@@ -13253,6 +13256,7 @@
     rendreFeuilleZonePlan: rendreFeuilleZonePlan,
     VALEURS_REPOS: VALEURS_REPOS,
     rendreFeuilleConfirmer: rendreFeuilleConfirmer,
+    libelleVoirRemplies: libelleVoirRemplies,
     rendreFeuilleExport: rendreFeuilleExport,
     rendreFeuilleWidget: rendreFeuilleWidget,
     rendreFeuilleSortie: rendreFeuilleSortie,

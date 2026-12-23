@@ -25559,7 +25559,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 115. RIEN NE SE PERD À LA SAISIE (audit du 16/10, E2 et E4 ; décision D10) ══');
   //
   // Deux pertes silencieuses de la saisie, chacune par l'écran réel. E4 : « Terminer » jetait sans un mot une
-  // série remplie mais pas validée ; une phrase d'abord, « Les valider » ou « Terminer quand même ». E2 : le
+  // série remplie mais pas validée ; une phrase d'abord, « Voir la série » ou « Terminer quand même ». E2 : le
   // glissement effaçait une série FAITE (en base, avec son observation) sur l'instant ; « Série supprimée ·
   // Annuler » d'abord, la suppression réelle à la fin du délai (ou au geste suivant qui enregistre).
   {
@@ -25740,17 +25740,17 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .principal');
     await attendre(1200);
     const qE4 = await feuille115();
-    ok('[115-E4] DISCRIMINANT — « Terminer » avec une série remplie non validée : une phrase d’abord, [Terminer quand même] (rouge) [Les valider]',
+    ok('[115-E4] DISCRIMINANT — « Terminer » avec une série remplie non validée : une phrase d’abord, [Terminer quand même] (rouge) [Voir la série]',
       qE4.ouverte && qE4.titre === '1 série remplie n’est pas validée : elle ne sera pas gardée.' &&
-        JSON.stringify(qE4.menu) === JSON.stringify([['Terminer quand même', true], ['Les valider', false]]),
+        JSON.stringify(qE4.menu) === JSON.stringify([['Terminer quand même', true], ['Voir la série', false]]),
       JSON.stringify(qE4));
     ok('[115-E4] DISCRIMINANT — la séance n’est pas terminée tant qu’on n’a pas répondu',
       !!idE4 && base.sessions.some((x) => x.id === idE4 && x.statut === 'en_cours'), JSON.stringify(idE4));
-    await entree115('Les valider');
+    await entree115('Voir la série');
     await attendre(700);
     const valeursE4 = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).slice(1, 2)
       .map((l) => Array.from(l.querySelectorAll('input')).map((i) => i.value).join('×')));
-    ok('[115-E4] « Les valider » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
+    ok('[115-E4] « Voir la série » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
       !(await feuille115()).ouverte && JSON.stringify(await visible()) === '["vue-seance"]' &&
         valeursE4[0] === '62,5×6' && base.sessions.some((x) => x.id === idE4 && x.statut === 'en_cours'),
       JSON.stringify([valeursE4, await visible()]));
@@ -25781,7 +25781,7 @@ const SETS_IMPORTES = [
       textes: Array.from(document.querySelectorAll('#feuille-contenu .feuille-aide')).map((n) => n.textContent),
       boutons: Array.from(document.querySelectorAll('#feuille-contenu button')).map((b) => [b.textContent, b.className]),
       champs: document.querySelectorAll('#feuille-contenu .champs-fin, #feuille-contenu .question-routine, #feuille-contenu .manque-fin').length }));
-    // Avec une série remplie mais pas validée : la phrase, « Les valider » (principal) et « Abandonner » (rouge).
+    // Avec une série remplie mais pas validée : la phrase, « Voir la série » (principal) et « Abandonner » (rouge).
     await sansSeance115();
     await demarrerRoutine(ROUTINE_115.nom);
     await seanceMontee115();
@@ -25793,15 +25793,15 @@ const SETS_IMPORTES = [
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleAvec115('^Terminer la séance');
     const fE12a = await lireFeuille115();
-    ok('[137-E12] DISCRIMINANT — séance sans série validée mais avec une série remplie : « Aucune série validée », la phrase, [Les valider] puis [Abandonner] (rouge), ni titre ni salle ni note',
+    ok('[137-E12] DISCRIMINANT — séance sans série validée mais avec une série remplie : « Aucune série validée », la phrase, [Voir la série] puis [Abandonner] (rouge), ni titre ni salle ni note',
       JSON.stringify(fE12a.textes) === JSON.stringify(['Aucune série validée : rien à enregistrer.', '1 série remplie n’est pas validée.']) &&
-        fE12a.boutons.length === 2 && fE12a.boutons[0][0] === 'Les valider' && /principal/.test(fE12a.boutons[0][1]) &&
+        fE12a.boutons.length === 2 && fE12a.boutons[0][0] === 'Voir la série' && /principal/.test(fE12a.boutons[0][1]) &&
         fE12a.boutons[1][0] === 'Abandonner' && /danger/.test(fE12a.boutons[1][1]) && fE12a.champs === 0,
       JSON.stringify(fE12a));
-    await bouton115('Les valider');
+    await bouton115('Voir la série');
     await feuilleFermee115();
     const valeursE12a = await valeurs115();
-    ok('[137-E12] « Les valider » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
+    ok('[137-E12] « Voir la série » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
       !(await feuille115()).ouverte && valeursE12a[0] === '62,5×6' && base.sessions.some((x) => x.id === idE12a && x.statut === 'en_cours'),
       JSON.stringify([await feuille115(), valeursE12a]));
     // Séance neuve, rien tapé : « Aucune série validée », [Abandonner] (principal), [Continuer la séance].

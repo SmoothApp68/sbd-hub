@@ -1757,7 +1757,7 @@ met-elle à jour la routine ?
 > remplie (charge, reps, durée ou distance tapées) mais pas validée n'entre pas dans la séance
 > enregistrée (§5.2) ; « Terminer » le dit d'abord, dans la même feuille (le modèle de « Supprimer
 > cette séance ? ») : « 2 séries remplies ne sont pas validées : elles ne seront pas gardées. »,
-> **Terminer quand même** (rouge : il jette ce qui a été tapé) / **Les valider** (ferme la feuille
+> **Terminer quand même** (rouge : il jette ce qui a été tapé) / **Voir les séries** (« Les valider » jusqu'au 23/12/2026 ; ferme la feuille
 > et amène la première de ces lignes en vue ; la valider reste le geste de l'utilisateur). Une
 > intention de routine ou un chiffre gris du coach n'est pas une valeur tapée. Sans série remplie,
 > rien ne change.
@@ -1768,7 +1768,7 @@ met-elle à jour la routine ?
 > fin dit alors « Aucune série validée : rien à enregistrer. », sans titre, salle, note, question de routine ni case
 > facultative, et propose **Abandonner** (le geste principal, immédiat : rien n'est perdu) et **Continuer la séance**
 > (ferme la feuille). Avec des séries remplies mais pas validées, elle le dit d'abord (« 2 séries remplies ne sont pas
-> validées. ») et propose **Les valider** (le geste du §7 septies.4 E4) ou **Abandonner** (rouge : il jette ce qui a
+> validées. ») et propose **Voir les séries** (« Les valider » jusqu'au 23/12/2026 ; le geste du §7 septies.4 E4) ou **Abandonner** (rouge : il jette ce qui a
 > été tapé). L'Édition d'une séance terminée ne change pas.
 
 > **Une séance trop longue : l'app le dit et demande — 23/10/2026, décision d'Aurélien (prompt 147).** À « Terminer »

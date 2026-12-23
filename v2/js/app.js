@@ -14685,7 +14685,7 @@
       },
       surNoteSeance: function (v) { seance = Seance.decrire(seance, { note: v }); sauverSeance(); },
       // 115 (audit du 16/10, E4 ; décision D10) — des séries remplies mais pas validées ne partent pas en
-      // silence : une phrase d'abord, « Les valider » ou « Terminer quand même ».
+      // silence : une phrase d'abord, « Voir les séries » ou « Terminer quand même ».
       surTerminer: async function () {
         if (Seance.rempliesNonValidees(seance).length && !(feuille && feuille.rempliesIgnorees)) { feuille.quoi = 'non-validees'; rendreFeuille(); return; }
         await terminerOuDemander(verdict);
@@ -14732,8 +14732,8 @@
 
   // 115 (audit du 16/10, E4 ; décision D10) — LA PHRASE AVANT DE TERMINER. Le modèle est la confirmation de
   // « Supprimer cette séance ? » (`rendreFeuilleConfirmer`), dans la même feuille : « Terminer quand même » porte
-  // le rouge (il jette ce qui a été tapé), « Les valider » ferme la feuille et amène la première ligne en vue —
-  // la valider reste le geste de l'utilisateur, rien n'est validé à sa place.
+  // le rouge (il jette ce qui a été tapé), « Voir la série » ferme la feuille et amène la première ligne en vue —
+  // la valider reste le geste de l'utilisateur, rien n'est validé à sa place (le bouton disait « La valider » : il ne valide rien, 23/12/2026).
   function phraseNonValidees(n) {
     return n > 1
       ? n + ' séries remplies ne sont pas validées : elles ne seront pas gardées.'
@@ -14746,7 +14746,7 @@
       titre: phraseNonValidees(remplies.length),
       danger: true,
       libelle: 'Terminer quand même',
-      libelleAnnuler: 'Les valider',
+      libelleAnnuler: Rendu.libelleVoirRemplies(remplies.length),
       surConfirmer: async function () {
         await terminerOuDemander(Seance.ecartsRoutine(seance, routineDeLaSeance()));
       },
@@ -14754,7 +14754,7 @@
     });
   }
 
-  // « Les valider » : la feuille se ferme, la première série remplie vient en vue ; la valider reste le geste de
+  // « Voir la série » : la feuille se ferme, la première série remplie vient en vue ; la valider reste le geste de
   // l'utilisateur (115 E4). Partagé entre la feuille « non-validees » et la feuille de fin d'une séance vide (137).
   function amenerEnVue(p) {
     var l = p && doc.querySelector('#blocs-seance [data-iexo="' + p.iExo + '"][data-iserie="' + p.iSerie + '"]');

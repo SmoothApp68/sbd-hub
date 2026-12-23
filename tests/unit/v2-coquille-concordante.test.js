@@ -45,7 +45,12 @@ test('l’outil marque la page, les scripts et la feuille de style, et le servic
   const table = JSON.parse(sw.match(/^const EMPREINTES = (\{.*\});$/m)[1]);
   const code = SW.SHELL.filter((u) => u === './' || (/\.(js|css|html)$/.test(u) && !/vendor\//.test(u)));
   const vendor = SW.SHELL.filter((u) => /vendor\//.test(u));
-  expect(Object.keys(table).sort()).toEqual(code.concat(vendor).sort());
+  const volee = Object.keys(table).filter((u) => !SW.SHELL.includes(u));
+  expect(Object.keys(table).filter((u) => SW.SHELL.includes(u)).sort()).toEqual(code.concat(vendor).sort());
+  // tout le code de l'app est couvert : aucun script ni style publié sans empreinte
+  const publies = fs.readdirSync(publie, { recursive: true }).map(String).filter((f) => /\.(js|css)$/.test(f) && f !== 'service-worker.js');
+  expect(publies.filter((f) => !table['./' + f])).toEqual([]);
+  expect(volee).toEqual(expect.arrayContaining(['./js/bilan3d.js', './bilan/tonnes.css', './vendor/three.min.js']));
   expect(vendor.length).toBeGreaterThan(0);
   vendor.forEach((u) => { expect(table[u]).toMatch(/^sha256:[0-9a-f]{64}$/); expect(lire(publie, fichier(u)).equals(lire(V2, fichier(u)))).toBe(true); });
   code.forEach((u) => expect(lire(publie, fichier(u)).toString().trimEnd()).toMatch(new RegExp('coquille:' + table[u] + '(\\*/|-->)$')));
@@ -127,6 +132,23 @@ test('une réfection refusée ne laisse pas la page devant une coquille à trous
   expect(b.coquille().size).toBeGreaterThan(0);
   expect(b.coquille().has('./')).toBe(false);
   expect(b.coquille().has('./index.html')).toBe(false);
+});
+test('⚠️ hors de la coquille (bilans, 3D) : un script d’une autre version se sert, mais ne se garde pas', async () => {
+  const attente = () => new Promise((r) => setTimeout(r, 30));
+  let autre = true;
+  const b = monter((f) => (f === 'js/bilan3d.js' && autre ? '/*coquille:0123456789*/' : null));
+  const req = { url: 'https://t.test/js/bilan3d.js' };
+  expect(await (await SW.servirRessource(req, { waitUntil: () => {} })).text()).toBe('/*coquille:0123456789*/');
+  await attente();
+  expect(b.coquille().has(req.url)).toBe(false);
+  autre = false;
+  await SW.servirRessource(req, { waitUntil: () => {} });
+  await attente();
+  expect(await b.coquille().get(req.url).clone().text()).toBe(lire(publie, 'js/bilan3d.js').toString());
+  autre = true;   // la publication d'après, pendant que cette version sert encore : la relecture en arrière-plan n'écrase rien
+  await SW.servirRessource(req, { waitUntil: () => {} });
+  await attente();
+  expect(await b.coquille().get(req.url).clone().text()).not.toBe('/*coquille:0123456789*/');
 });
 test('le dépôt, sans l’outil : rien à vérifier (local, bancs)', () => {
   expect(fs.readFileSync(path.join(V2, 'service-worker.js'), 'utf8')).toMatch(/^const EMPREINTES = null;$/m);

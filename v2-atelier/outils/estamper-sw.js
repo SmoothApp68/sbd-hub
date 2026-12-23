@@ -67,7 +67,20 @@ function coquilleDe(texte) {
 // './' est la page d'accueil : le dossier lui-même, servi par index.html.
 function fichierDe(rel) { return rel === './' ? 'index.html' : rel.replace(/^\.\//, ''); }
 
-// Pose la marque de chaque fichier de code et rend la table `{ chemin de SHELL: empreinte }`. Rejouable : une marque déjà là se remplace.
+// Les scripts et les styles demandés à la volée (bilans, 3D) : hors de `SHELL`, marqués aussi.
+function aLaVolee(dossier, coquille) {
+  const deja = new Set(coquille.map(fichierDe)), sortie = [];
+  (function lire(rel) {
+    fs.readdirSync(path.join(dossier, rel), { withFileTypes: true }).forEach(function (e) {
+      const f = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) lire(f);
+      else if (/\.(js|css)$/.test(f) && f !== 'service-worker.js' && !deja.has(f)) sortie.push('./' + f);
+    });
+  })('');
+  return sortie.sort();
+}
+
+// Pose la marque de chaque fichier de code et rend la table `{ chemin: empreinte }`. Rejouable : une marque déjà là se remplace.
 function marquer(dossier, coquille) {
   const table = {}, faits = {};
   coquille.forEach(function (rel) {
@@ -118,7 +131,8 @@ function estamper(dossier, options) {
   const nb = (avant.texte.match(LITTERAL_EMPREINTES) || []).length;
   if (nb !== 1) throw new Error('la ligne « const EMPREINTES = null; » doit apparaître exactement une fois (trouvé : ' + nb + ')');
   empreinte(dossier);   // les refus d'abord : rien n'est écrit si le numéro ne peut pas se calculer
-  const table = marquer(dossier, coquilleDe(avant.texte));
+  const coquille = coquilleDe(avant.texte);
+  const table = marquer(dossier, coquille.concat(aLaVolee(dossier, coquille)));
   fs.writeFileSync(avant.chemin, avant.texte.replace(LITTERAL_EMPREINTES, 'const EMPREINTES = ' + JSON.stringify(table) + ';'));
   const numero = PREFIXE + empreinte(dossier);
   const sw = lireSW(dossier);

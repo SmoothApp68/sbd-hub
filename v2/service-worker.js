@@ -583,6 +583,12 @@ function estDeLaCoquille(url) {
   try { return CHEMINS_COQUILLE.has(new URL(url).pathname); } catch (e) { return false; }
 }
 
+// Hors de la coquille aussi (bilans, 3D), un script ou un style d'une AUTRE version n'est jamais gardé : ni celui d'avant pendant une
+// publication, ni celui d'après pendant que cette version sert encore. La page le reçoit, le prochain appel le redemande.
+async function garder(cache, req, reponse) {
+  if (await concorde('.' + new URL(req.url).pathname, reponse) === 'autre') return;
+  await cache.put(req, await desempoisonner(reponse));
+}
 async function servirRessource(req, event) {
   const cache = await caches.open(CACHE_V2);
   const enCache = await cache.match(req);
@@ -592,7 +598,7 @@ async function servirRessource(req, event) {
     // le cache ne se repollue pas par la bande. Jamais pour la coquille (117).
     if (!estDeLaCoquille(req.url)) {
       fetch(req)
-        .then((r) => (r && r.status === 200 ? desempoisonner(r).then((n) => cache.put(req, n)) : null))
+        .then((r) => (r && r.status === 200 ? garder(cache, req, r) : null))
         .catch(() => {});
     }
     return enCache;
@@ -604,7 +610,7 @@ async function servirRessource(req, event) {
   const reponse = await fetch(req);
   if (estDeLaCoquille(req.url)) { refaireLaCoquille(event); return reponse; }
   if (reponse && reponse.status === 200) {
-    desempoisonner(reponse.clone()).then((n) => cache.put(req, n)).catch(() => {});
+    garder(cache, req, reponse.clone()).catch(() => {});
   }
   return reponse;
 }

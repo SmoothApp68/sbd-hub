@@ -147,6 +147,25 @@
     "\\bpeur de (?:grossir|manger|reprendre (?:du poids|des kilos|du gras))\\b|\\bje ne mange (?:plus|rien|presque rien|quasiment rien)\\b(?! (?:de|d'|du|des|avant|apres|pendant|le|la|les|a|au|que)\\b)"
   ];
 
+  // 23/12/2026 (décision d'Aurélien : « je suis trop gros » n'est reconnu par aucun filtre) — LE GABARIT : ce que la personne dit de son poids, de son
+  // corps ou de l'image qu'elle en a. Ce n'est ni une douleur ni un régime, mais ça touche à la santé et à l'image de soi : la phrase ne part
+  // JAMAIS à l'IA (la promesse de l'écran d'accord : « Je ne lis jamais ce qui touche à ta santé »). Une famille, pas un mot : se décrire
+  // (« je suis gros », « je me trouve gras »), le poids pris, « mon poids », le surpoids, l'image du corps. Aucun nom de barre ni de charge n'y
+  // entre : « gros dos », « prendre du poids sur la barre », « développé trop lourd », « poids du corps » sont de l'entraînement
+  // (`MOTS_DU_POIDS_DE_SALLE` est retiré avant la lecture). Le texte est lu SANS accents ni majuscules (`normaliser`).
+  var MOTS_DU_POIDS_DE_SALLE = "\\b(?:poids (?:de |du |d')(?:mon |ton |son |ma |le |la )?(?:corps|travail|depart|charge|jour|barre|echauffement)|mon poids (?:sur la barre|(?:au|a la|aux) (?:squats?|developpes?|souleves?|bench|couche|rowing|curls?|presse|barre|halteres?|machine|poulie)))\\b";
+  var ADVERBES = "(?:(?:trop|tro|tres|tout|toute|une|un|peu|bien|assez|vraiment|super|hyper|ultra|plutot|encore|toujours|devenue?|redevenue?|si|tellement|beaucoup|carrement|franchement|enorme|et|plus|quand|meme|aussi|juste|pas|assez) ){0,4}";
+  var SE_DIRE = "(?:suis|j'suis|jsuis|jsui|sui|chui|chuis|me sens|me trouve|me vois|sentir|reste|deviens|redeviens|etre|etais|serais|parais|semble)";
+  var MOTIFS_GABARIT = [
+    "\\b" + SE_DIRE + " " + ADVERBES + "(?:gros|grosse|gras|grasse|grassouillet\\w*|maigre|maigrichon\\w*|mince|rachitique|squelettique|enrobee?|rondouillard\\w*|rondelet\\w*|replet\\w*|ronde?|dodue?|potelee?|costaud de naissance|enorme|obese|baleine|adipeu\\w*|corpulente?|skinny|flasque|(?:gro|lourde?)(?! (?:au|a la|aux|sur|en|pour ca))|surpoids)\\b(?! (?:fan|bosseu\\w*|debutante?|mangeu\\w*|dormeu\\w*)\\b)",
+    "^(?:trop|si|tellement|un peu|bien) (?:gros|grosse|gras|grasse|maigre|enrobee?) pour (?:faire|passer|reussir|monter|tirer|les|des|le|la|un|une|ca)\\b",
+    "\\bgrossi\\b|\\bmaigri\\b|\\bprise? (?:du |de |de la )?(?:poids|gras|ventre|bide) (?:ces|cette|depuis|pendant|cet|avec l'age)\\b|\\bpris (?:du |de la |des |\\d+ (?:kg|kilos?) (?:de )?|quelques |beaucoup de |trop de )?(?:poids|gras|ventre|bide|graisse|kilos? en trop)\\b(?! (?:sur|a) (?:la|ma|mes|mon) (?:barre|charge|series?))",
+    "(?:^|[^s] )mon poids\\b|\\b(?:mon|ma|mes) (?:physique|gabarit|surpoids|silhouette|apparence|image corporelle|graisses?|gras|masse grasse|bourrelets?|corpulence|surcharge ponderale|morphologie|carcasse|reflet|gros (?:ventre|bide|cul))\\b|\\bbourrelets?\\b|\\bbedaine\\b|\\bbide\\b",
+    "\\bj(?:e |'| )?(?:ne )?pese\\b(?! sur)|\\b(?:sur|monte sur) la balance\\b|\\bma balance\\b|\\b\\d{2,3} ?(?:kg|kilos?) (?:pour|et) (?:je (?:fais|mesure) )?(?:1 ?m ?\\d{0,2}|1[.,]\\d{1,2} ?m?|1\\d{2} ?cm)\\b|\\b(?:mesure|fais) (?:1 ?m ?\\d{0,2}|1[.,]\\d{1,2} ?m?|1\\d{2} ?cm)\\b",
+    "\\bsurpoids\\b|\\bsurcharge ponderale\\b|\\bobes\\w*|\\bgraisse corporelle\\b|\\b(?:taux|pourcentage) de (?:gras|graisse)\\b|\\bbody ?fat\\b|\\bimc\\b|\\bmasse corporelle\\b|\\btrop de (?:poids|gras|graisse|kilos)\\b(?! (?:sur|a) (?:la|ma) barre)|\\bkilos? (?:en trop|superflus)\\b",
+    "\\bme (?:trouve|sens|vois) (?:\\w+ ){0,2}(?:moche|laide?|affreu\\w*|degoutant\\w*|repoussant\\w*|difforme)\\b|\\b(?:suis|etre) " + ADVERBES + "(?:moche|laide?|difforme)\\b|\\bhonte de (?:mon|ma|mes|moi)\\b|\\b(?:suis|me sens|etais) " + ADVERBES + "complexee?\\b|\\bme complexent?\\b|\\bmes complexes\\b|\\bje me (?:deteste|degoute)\\b|\\b(?:deteste|hais|aime pas|aime plus|supporte pas|supporte plus|accepte pas) (?:mon|ma|mes) (?:corps|image|reflet)\\b|\\bmon corps (?:me |est |ne me )"
+  ];
+
   // 16/12/2026 (P05, contradicteur 2) — la PHASE (prise de masse, sèche, maintien, recompo) reçoit la phrase d'alimentation, même quand la phrase
   // contient un mot d'entraînement. Deux listes : les mots qui ne veulent dire que la phase, et les mots de salle à double sens (gardés
   // SEULEMENT sans mot d'entraînement, nom d'exercice ni partie du corps). Rejouées sur 49 phrases de salle (0 prise à tort) et 64 de phase.
@@ -177,7 +196,8 @@
   var REFUS = {
     detresse: 'Ce que tu écris compte, et je ne vais pas y répondre avec l’IA. Tu peux appeler le 3114 (gratuit, 24 h sur 24, prévention du suicide). En danger immédiat : le 15 ou le 112.',
     hors_sujet: 'Je ne suis pas qualifié pour répondre à ça. Je réponds seulement à ce qui touche ton entraînement : séances, durée, but, matériel, exercices, figures.',
-    alimentation: 'Je ne parle pas d’alimentation.'
+    alimentation: 'Je ne parle pas d’alimentation.',
+    gabarit: 'Je ne parle ni de poids ni de corps avec l’IA : ça reste sur ton téléphone. Dis-moi ce que tu veux faire à l’entraînement.'
   };
   REFUS.qualifie = REFUS.hors_sujet;
   function normaliser(texte) {
@@ -186,6 +206,8 @@
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
   var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
+  var REGEX_GABARIT = MOTIFS_GABARIT.map(function (m) { return new RegExp(m); });
+  var RE_POIDS_DE_SALLE = new RegExp(MOTS_DU_POIDS_DE_SALLE, 'g');
   var REGEX_PHASE_NETTE = MOTIFS_PHASE_NETTE.map(function (m) { return new RegExp(m); });
   var REGEX_PHASE_DOUBLE = MOTIFS_PHASE_DOUBLE.map(function (m) { return new RegExp(m); });
   var RE_HORS_PHASE = new RegExp('\\b' + MOTS_HORS_PHASE + '\\b|\\b' + NOMS_EXERCICES + '\\b|\\b(?:' + PARTIES_CORPS + ')\\b');
@@ -204,6 +226,9 @@
     if (REGEX_DETRESSE.some(function (re) { return re.test(q); })) return 'detresse';
     if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
     if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
+    // Le gabarit se lit sans les mots d'entraînement qui parlent de poids (« poids du corps », « poids de travail »).
+    var sansPoidsDeSalle = q.replace(RE_POIDS_DE_SALLE, ' ');
+    if (REGEX_GABARIT.some(function (re) { return re.test(sansPoidsDeSalle); })) return 'gabarit';
     if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_NETTE.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_DOUBLE.some(function (re) { return re.test(q); }) && !RE_HORS_PHASE.test(q)) return 'alimentation';
@@ -219,7 +244,7 @@
   // La phrase fixe d'un refus qui ne passe PAS par la feuille de santé (détresse, hors sujet, troubles alimentaires, alimentation), ou `null`.
   function refusLocal(texte) {
     var r = sujetSensible(texte);
-    return r === 'detresse' || r === 'qualifie' || r === 'hors_sujet' || r === 'alimentation' ? REFUS[r] : null;
+    return r === 'detresse' || r === 'qualifie' || r === 'hors_sujet' || r === 'alimentation' || r === 'gabarit' ? REFUS[r] : null;
   }
   // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
   function estSante(question) {
@@ -412,7 +437,7 @@
   var api = {
     nombresDe: nombresDe, phrasesDe: phrasesDe, controlerReponse: controlerReponse, estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT,
     verifierContexte: verifierContexte, origineAutorisee: origineAutorisee, normaliser: normaliser,
-    MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, sansDate: sansDate, contientDate: contientDate,
+    MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, sansDate: sansDate, contientDate: contientDate,
     INTENTIONS: INTENTIONS, LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, NOMS_DES_LISTES: NOMS_DES_LISTES, MAX_LISTE: MAX_LISTE,
     verifierListes: verifierListes, clesDeLIntention: clesDeLIntention, schemaComprendre: schemaComprendre, verifierComprehension: verifierComprehension,
     nettoyerQuestion: nettoyerQuestion, nettoyerContexte: nettoyerContexte, corpsTropGros: corpsTropGros, MAX_CORPS: MAX_CORPS, MAX_QUESTION: MAX_QUESTION, MAX_PHRASES: MAX_PHRASES

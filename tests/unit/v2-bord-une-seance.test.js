@@ -73,10 +73,11 @@ describe('A — une seule séance lue sous 3 reps : le coach garde la charge', (
     expect(k.etat).toBe('bord_garde');
     expect(k.ligne).toEqual({ charge: 27.5, vise: 2 });
   });
-  test('a9 — poids du corps (mesure reps) : etirement_reps, inchangé', () => {
+  test('a9 — poids du corps (mesure reps) : la moitié du max, jamais une rep de plus sur une seule séance', () => {
     const k = r([trois(0, 2)], { mesure: 'reps', equipement: 'aucun' }).consigne;
-    expect(k.etat).toBe('etirement_reps');
-    expect(k.ligne).toEqual({ charge: 0, vise: 3 });
+    expect(k.etat).toBe('corps_reps');
+    expect(k.fondement.auCorps.petitMax).toBe(true);
+    expect(k.ligne).toEqual({ charge: 0, vise: 2, vises: [2] });
   });
   test('a10 — une séance neutre (douleur) ne compte pas comme séance lue : 1 séance lue + 1 douleur = garde', () => {
     const k = r([trois(140, 1), trois(142.5, 1).map(([kg, rep]) => [kg, rep, { douleur: true }])]).consigne;

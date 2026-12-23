@@ -210,7 +210,7 @@
       var cibles = Cibles.ciblesPour(e);
       var lignes = cibles ? Cibles.tableauDeLaSemaine(routines, cibles, catalogue) : partiesDuCorps(routines, catalogue);
       var bas = cibles ? racine.THModele.PLANCHER_DE_SERIES : null;
-      return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, lignes: lignes,
+      return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, pourquoi: f.pourquoi, lignes: lignes,
         sous: bas === null ? [] : lignes.filter(function (x) { return x.series < bas - EPS; }),
         uneFois: lignes.filter(function (x) { return x.fois < 2; }),
         seances: routines.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return l.exercise_slug; }) }; }) };

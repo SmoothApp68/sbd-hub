@@ -1844,7 +1844,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 /* §9.18 (51-1) — la durée estimée, et « J'ai peu de temps » sous « Démarrer ». */
 .routine-duree{font-size:12px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
 /* 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée, en ambre (la voix du coach, 9,65:1 sur le panneau). */
-.routine-duree.depasse,.fmt-ligne.fmt-alerte,.fmt-valeur.fmt-alerte{color:var(--accent)}
+.routine-duree.depasse{color:var(--accent)}
 /* La marge haute et basse : sans elle, deux boutons empilés touchent le filet de la rangée et « Le coach relit ce dossier ». */
 .routine-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;padding:var(--e2) 0}
 .routine-actions .demarrer{flex:1;min-height:44px}
@@ -2053,7 +2053,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
   padding-bottom:var(--e5)}
 .entree-logo{margin-top:12vh;text-align:center}
 .entree-marque{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.02em}
-.entree-marque b{color:var(--accent)}
+.entree-marque b,.fmt-ligne.fmt-alerte,.fmt-valeur.fmt-alerte{color:var(--accent)}
 .entree-phrase{font-size:13px;line-height:1.5;color:var(--texte-3);margin-top:var(--e2)}
 
 .entree-form{margin-top:var(--e6);display:flex;flex-direction:column;gap:var(--e3)}

@@ -287,7 +287,10 @@
     var p = entree || {}, table = FORMATS[specialite(p.objectif).programme.formats];
     if (!table || p.famille === false || racine.THProfil.estDebutant(p)) return null;
     var liste_ = table[bornerJours(p.jours)];
-    return liste_ ? liste_.map(function (f, i) { return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: i === 0 }; }) : null;
+    return liste_ ? liste_.map(function (f, i) {
+      return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: i === 0,
+        pourquoi: i === 0 ? 'C\u2019est le format le plus courant chez les coachs à ' + bornerJours(p.jours) + ' séances.' : null };
+    }) : null;
   }
   function formatChoisi(entree) {
     var ouverts = formatsDe(entree);

@@ -20230,7 +20230,7 @@
         var alerte = '';
         if (forme) alerte = f.uneFois.length ? Modele.enumerer(f.uneFois.map(function (x) { return x.cle === 'haut' ? 'Le haut' : 'Le bas'; })) + ' une seule fois par semaine' : '';
         else if (f.sous.length) alerte = f.sous.length + (f.sous.length > 1 ? ' muscles' : ' muscle') + ' sous ' + Modele.PLANCHER_DE_SERIES + ' séries';
-        return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, choisi: f === choisi, alerte: alerte };
+        return { cle: f.cle, nom: f.nom, desc: f.pourquoi ? f.desc + ' ' + f.pourquoi : f.desc, conseille: f.conseille, choisi: f === choisi, alerte: alerte };
       }),
       legende: forme ? 'Combien de fois chaque partie du corps revient dans la semaine.'
         : 'Séries par muscle et par semaine, comme l\u2019app les compte, et le nombre de séances où il est travaillé en premier. Entre parenthèses : le conseillé.',

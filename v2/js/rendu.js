@@ -9503,7 +9503,7 @@
     vider(cible);
     var v = vue || {};
     cible.appendChild(el('div', 'feuille-t', 'Changer de format'));
-    cible.appendChild(el('p', 'q-voix apercu-voix', 'Seuls les formats possibles avec tes séances. Ton niveau change le conseil, il ne ferme rien.'));
+    cible.appendChild(el('p', 'q-voix apercu-voix', 'Seuls les formats possibles avec tes séances.'));
     var liste = el('div', 'apercu-programme');
     (v.options || []).forEach(function (o) {
       var b = el('button', 'ap-routine fmt-opt' + (o.choisi ? ' choisi' : ''));

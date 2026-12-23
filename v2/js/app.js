@@ -5846,6 +5846,9 @@
     return avantDeCommencer(function () { return creerSeance(routine, raccourci); });
   }
   async function creerSeance(routine, raccourci) {
+    // Semaine de mesure planifiée : ses paris se posent à sa première séance, avant toute série (une fois, dédoublonnés par `debut`).
+    var T = testDesCartes(), auj = jourDuJour();
+    if (T && T.debut <= auj && T.fin >= auj) await poserLesParisDeTest(T);
     var id = uuid();
     // 99 (MOTEUR §9.24) — les exercices ajoutés par la semaine qui déraille, à la fin, avec leur mention. Ils entrent AVANT
     // le raccourci : la carte « J'ai peu de temps » a compté la séance servie (routine + ajouts), et `resultat` est indexé
@@ -11589,14 +11592,16 @@
     await poser({ table: Attente.OBSERVATIONS, op: Attente.OBSERVER, id: ligne.id, depend: seance ? seance.id : ligne.id, alaFin: true,
                   donnees: { valeur_observee: ligne.valeur_observee, observee_a: ligne.observee_a, set_observe: ligne.set_observe } });
   }
-  // « Faire la semaine de mesure » — depuis la carte de fin de phase (`dossier`) ou le Profil (sans dossier). Annulable (`annulerLaSemaineDeTest`).
-  async function lancerLaSemaineDeTest(dossier) {
+  // « Faire la semaine de mesure » — depuis la carte de fin de phase (`dossier`) ou le Profil (sans dossier), aujourd'hui ou le lundi qui suit (`debut`).
+  // Annulable (`annulerLaSemaineDeTest`). Les paris d'une semaine à venir se posent à sa première séance (`creerSeance`), avant toute série.
+  async function lancerLaSemaineDeTest(dossier, debut) {
     if (testDesCartes() && testDesCartes().fin >= jourDuJour()) return;
-    var jour = jourDuJour();
+    var aujourdhui = jourDuJour();
+    var jour = debut || aujourdhui;
     var b = dossier ? Moteur.blocEnCours(local.blocs, dossier) : null;
-    var test = { r: 'oui', debut: jour, fin: jourPlus(jour, 6), le: jour, bloc: b ? b.id : null, modes: {}, mesures: {}, refus: {}, arrets: {} };
+    var test = { r: 'oui', debut: jour, fin: jourPlus(jour, 6), le: aujourdhui, bloc: b ? b.id : null, modes: {}, mesures: {}, refus: {}, arrets: {} };
     await ecrireTest(test);
-    await poserLesParisDeTest(test);
+    if (test.debut <= aujourdhui) await poserLesParisDeTest(test);
     if (b) {
       // la phase suivante recule d'une semaine : allégée → test → phase suivante
       var s = Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif);
@@ -11693,11 +11698,12 @@
     var T = testDesCartes();
     var jour = jourDuJour();
     if (T && T.fin >= jour) {
-      return { libelle: 'Semaine de mesure', valeur: 'Jusqu’au ' + Rendu.dateCourte(T.fin), surChoix: ouvrirSemaineDeTest };
+      return { libelle: 'Semaine de mesure', valeur: T.debut > jourDuJour() ? 'Le ' + Rendu.dateCourte(T.debut) : 'Jusqu’au ' + Rendu.dateCourte(T.fin),
+               surChoix: function () { ouvrirSemaineDeTest(); } };
     }
     // la ligne n'existe que s'il y a quelque chose à dire : une semaine en cours, ou une proposition possible (4 semaines, pas avant une décharge)
     var prop = proposerSemaineDeTestHorsProgramme();
-    return prop.propose ? { libelle: 'Semaine de mesure', valeur: null, surChoix: ouvrirSemaineDeTest } : null;
+    return prop.propose ? { libelle: 'Semaine de mesure', valeur: null, surChoix: function () { ouvrirSemaineDeTest(); } } : null;
   }
   function proposerSemaineDeTestHorsProgramme() {
     var jour = jourDuJour();
@@ -11716,11 +11722,14 @@
     return Moteur.testProposable({ programme: false, semainesEntrainement: semaines, semainePrecedenteAllegee: precedente, barresTestables: nombreDeBarresTestablesLe(jour),
                                    dechargeDansJours: jours, deja: !!T && T.fin >= jour });
   }
-  function ouvrirSemaineDeTest() {
+  // `dossier` : la feuille ouverte depuis la carte de fin de phase (la semaine est déjà proposée) ; sinon depuis le Profil.
+  function ouvrirSemaineDeTest(dossier) {
     var T = testDesCartes();
     var jour = jourDuJour();
     var actif = !!T && T.fin >= jour;
-    var prop = actif ? null : proposerSemaineDeTestHorsProgramme();
+    var duProgramme = typeof dossier === 'string' ? dossier : null;
+    var prop = actif ? null : duProgramme ? { propose: true, voie: 'programme' } : proposerSemaineDeTestHorsProgramme();
+    var lundi = lundiQuiSuit(jour);
     // 202 — le MÊME défaut que le plan (`Moteur.testModeParDefaut`, mêmes faits) : le débutant, 65 ans et plus, les reps de la série d'où
     // vient le max estimé. La raison du défaut se dit seulement quand la façon n'a pas été choisie.
     var maxs = actif ? faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, T.debut) : {};
@@ -11744,16 +11753,18 @@
     }) : [];
     Rendu.rendreFeuilleSemaineDeTest($('feuille-contenu'), {
       actif: actif,
-      phrase: actif ? Moteur.phraseTestEnCours() : Moteur.phraseTestPropose(prop),
+      phrase: actif ? (T.debut > jour ? Moteur.phraseDuRegime({ genre: 'test', debut: T.debut }) : Moteur.phraseTestEnCours()) : Moteur.phraseTestPropose(prop),
       peutLancer: !actif && !!prop && prop.propose,
       libelleLancer: prop && prop.voie === 'alleger' ? 'Faire quand même la semaine de mesure' : 'Faire une semaine de mesure',
       barres: barres,
       surMode: function (slug, mode) {
         var modes = Object.assign({}, T.modes || {}); modes[slug] = mode;
-        return ecrireTest(Object.assign({}, T, { modes: modes })).then(ouvrirSemaineDeTest);
+        return ecrireTest(Object.assign({}, T, { modes: modes })).then(function () { return ouvrirSemaineDeTest(); });
       },
       surFermer: fermerVoile,
-      surLancer: function () { fermerVoile(); return lancerLaSemaineDeTest(null); },
+      surLancer: function () { fermerVoile(); return lancerLaSemaineDeTest(duProgramme); },
+      libellePlusTard: 'Commencer lundi ' + Rendu.dateCourte(lundi),
+      surPlusTard: function () { fermerVoile(); return lancerLaSemaineDeTest(duProgramme, lundi); },
       surAnnuler: function () { fermerVoile(); return annulerLaSemaineDeTest(); }
     });
     ouvrirVoile($('feuille-seance'), function () {});
@@ -15446,7 +15457,7 @@
   // 171 — les trois gestes de la carte de fin de cycle : les MÊMES dans la bibliothèque et en tête de Saisie.
   var gestesFinDeCycle = {
     surCommencerBloc: function (d) { return commencerBlocSuivant(d); },
-    surFaireTest: function (d) { return lancerLaSemaineDeTest(d); },
+    surFaireTest: function (d) { return ouvrirSemaineDeTest(d); },
     surAjusterBloc: function (d) {
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);

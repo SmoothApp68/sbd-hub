@@ -17973,7 +17973,7 @@ const SETS_IMPORTES = [
     await continuerR();
     e = await ecranR();
     ok('[R60] E — ⚠️ DISCRIMINANT (60-4) : « Temps » mène à « Ton programme » avec DEUX choix, jamais « Garder ce que je fais »',
-      e.ecran === 'programme' && JSON.stringify(e.options) === '["moi","construis"]' && e.actif === false, JSON.stringify(e));
+      e.ecran === 'programme' && JSON.stringify(e.options) === '["construis","moi"]' && e.actif === false, JSON.stringify(e));
 
     // ── F. 60-4 (15/12 : les jours sont sur « Temps », il n'y a plus d'écran 8b dans le parcours complet) : « CONSTRUIS-LE-MOI ».
     ok('[R60] F — les jours (4) ont été écrits en quittant « Temps » (`seances_par_semaine`)', profilBase().seances_par_semaine === 4,
@@ -18003,7 +18003,7 @@ const SETS_IMPORTES = [
       const t = (n) => n ? n.textContent.replace(/[\u00a0\u202f]/g, ' ') : null;
       return { ouverte: !document.getElementById('feuille-seance').hidden,
         titre: t(c.querySelector('.feuille-t')),
-        voix: Array.from(c.querySelectorAll('.q-voix')).map(t),
+        voix: Array.from(c.querySelectorAll('.apercu-voix')).map(t), construction: Array.from(c.querySelectorAll('.ap-construit .q-voix')).map(t),
         cartes: Array.from(c.querySelectorAll('.ap-routine')).map((k) => ({ nom: t(k.querySelector('.ap-nom')),
           duree: t(k.querySelector('.ap-duree')),
           pourquoi: t(k.querySelector('.ap-pourquoi')),
@@ -18026,12 +18026,12 @@ const SETS_IMPORTES = [
     ok('[R60] G — la voix du coach (lot 5, n° 5 : sans historique, la phrase du récapitulatif, pas « Je te propose tes charges »), puis la famille de force (squat 2 fois, couché 3 fois…), puis aucune phrase de zone',
       ap.voix[0] === 'À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.' &&
         ap.voix[1] === 'Touche un exercice pour le changer.' &&
-        ap.voix[2] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
-        ap.voix[3] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
-        ap.voix[4] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
+        ap.construction[0] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
+        ap.construction[1] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
+        ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
-        ap.voix[5] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
-        ap.voix.length === 6 && !ap.voix.some((v) => /^Tu ménages/.test(v)) &&
+        ap.construction[3] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
+        ap.voix.length === 2 && ap.construction.length === 4 && !ap.voix.concat(ap.construction).some((v) => /^Tu ménages/.test(v)) &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
       JSON.stringify(ap.voix));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',
@@ -21630,7 +21630,7 @@ const SETS_IMPORTES = [
       const t = (n) => n ? n.textContent.replace(/[  ]/g, ' ') : null;
       return { ouverte: !document.getElementById('feuille-seance').hidden,
         titre: t(c.querySelector('.feuille-t')),
-        voix: Array.from(c.querySelectorAll('.q-voix')).map(t),
+        voix: Array.from(c.querySelectorAll('.apercu-voix')).map(t), construction: Array.from(c.querySelectorAll('.ap-construit .q-voix')).map(t),
         bloc: t(c.querySelector('.ap-changements .ap-chg-titre')),
         changements: Array.from(c.querySelectorAll('.ap-chg')).map((l) => [t(l.querySelector('.ap-chg-texte')),
           t(l.querySelector('.ap-chg-geste')), l.classList.contains('retire'),

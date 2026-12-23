@@ -5729,7 +5729,21 @@ const SETS_IMPORTES = [
   // tout le reste tombait en cascade. Le découpeur résistant (`seance-sections.js`) l'appelle dans son `catch` : feuille
   // fermée, séance abandonnée PAR LE GESTE DE L'APP (à défaut, le brouillon et la séance en cours de la base de papier
   // sont effacés), retour sur `/saisie`. Elle ne cache rien : l'exception reste un contrôle en échec.
+  // Et d'abord, CE QUE L'ÉCRAN MONTRAIT : « element is not visible » ne dit ni quelle vue avait pris la place, ni quelle feuille, ni si l'app avait
+  // encore sa séance. Lu avant toute remise en état ; dit dans le journal, jamais compté.
+  const direLEcran = async () => {
+    const vu = await page.evaluate(() => {
+      const f = document.getElementById('feuille-seance'), v = document.activeElement;
+      return { adresse: location.pathname, vues: Array.from(document.querySelectorAll('main > section')).filter((x) => !x.hidden).map((x) => x.id),
+        feuille: f && !f.hidden ? (document.getElementById('feuille-contenu').textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160) : null,
+        blocs: document.querySelectorAll('#vue-seance .bloc-seance').length, champ: v && v.tagName, cachee: document.visibilityState,
+        entree: !!(window.THApp && window.THApp.entreeEnCours && window.THApp.entreeEnCours()), sync: (document.getElementById('etat-sync') || {}).textContent };
+    }).catch((e) => ({ illisible: String(e).slice(0, 120) }));
+    logBanc('   · à l’écran au moment de l’exception : ' + JSON.stringify(Object.assign(vu, {
+      enCoursEnBase: base.sessions.filter((x) => x.statut === 'en_cours').map((x) => x.titre), derniersEnvois: base.journal.slice(-6).map((j) => j.op) })));
+  };
   const remettreAPropre = async () => {
+    await direLEcran();
     // Le FAUX SERVEUR d'abord : une section qui plante entre `base.reseau = false` et `base.reseau = true` (le groupe, 91) laissait
     // le réseau refusé pour TOUTES les suivantes (« page.click: Timeout », « routines arrivées = [] » : 60 échecs en cascade).
     base.reseau = true; base.ecrituresSocialesCoupees = false; base.ecrituresSocialesLentes = 0;
@@ -7938,6 +7952,7 @@ const SETS_IMPORTES = [
     const boutonsO = () => page.evaluate(() =>
       Array.from(document.querySelectorAll('#feuille-contenu button')).map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
     const zonesAvant = JSON.stringify(base.zones);
+    try {
     delete ROUTINE_TERRE.routine_exercises[0].zone;
     await aller('/saisie');
     await demarrerRoutine('Terre');
@@ -8013,7 +8028,7 @@ const SETS_IMPORTES = [
     ok('[O] aucune correction d’exercice écrite non plus',
       JSON.stringify(base.zones) === zonesAvant, JSON.stringify(base.zones));
     await abandonner();
-    delete ROUTINE_TERRE.routine_exercises[0].zone;
+    } finally { delete ROUTINE_TERRE.routine_exercises[0].zone; }   // le décor revient même si la section s'arrête en route
     await aller('/saisie');
   }
 
@@ -11554,6 +11569,8 @@ const SETS_IMPORTES = [
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await attendre(500);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+      // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
+      await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendre(1200);
     };
     const violationsAvant = gardeBanc.violations;
@@ -17299,13 +17316,18 @@ const SETS_IMPORTES = [
     ok('[Q60] P — « But d’entraînement » : la feuille des cinq objectifs (195 : calisthénie), Muscle coché, sa phrase d’aide (60-2b), sans « Effacer »',
       fp.ouverte && fp.titre === 'But d’entraînement' && JSON.stringify(fp.options) === '["force","muscle","les_deux","forme","calisthenie"]' &&
         JSON.stringify(fp.coches) === '["muscle"]' && fp.aide === true &&
-        fp.aideTexte === 'Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.' &&
+        fp.aideTexte === 'Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.' &&
         fp.pied.indexOf('Effacer') < 0, JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="muscle"]', 900);
     ok('[Q60] P — DISCRIMINANT : choisir le MÊME objectif n’écrit rien (ni valeur ni date)',
       ecritsProfil() === ecritsP0 && profilBase().objectif_depuis === depuisP0, JSON.stringify([ecritsProfil() - ecritsP0, profilBase().objectif_depuis, depuisP0]));
     await toucherP('But d’entraînement');
-    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 1500);
+    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 600);
+    fp = await feuilleChoixP();
+    ok('[Q60] P — 23/12/2026 : un but CHANGÉ ne s’écrit pas en silence : « Tu passes de Muscle à Force. », ce qui change lu dans les deux fiches, puis « Garder mes séances » ou « Refaire mon programme » ; rien d’écrit avant le choix',
+      fp.ouverte && fp.titre === 'Tu passes de Muscle à Force.' && /Sur tes barres principales, je monte la charge et je garde les reps\./.test(fp.aideTexte) &&
+        fp.options.slice().sort().join() === 'garder,refaire' && fp.coches.length === 0 && ecritsProfil() === ecritsP0 && profilBase().objectif === 'muscle', JSON.stringify(fp));
+    await cliquerFeuille('.feuille-menu button[data-cle="garder"]', 1500);
     ok('[Q60] P — un objectif CHANGÉ s’écrit comme au questionnaire : la valeur ET sa date (`objectif_depuis`)',
       profilBase().objectif === 'force' && profilBase().objectif_depuis !== depuisP0 && !!profilBase().objectif_depuis &&
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));

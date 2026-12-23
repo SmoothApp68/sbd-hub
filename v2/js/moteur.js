@@ -6111,7 +6111,7 @@
     switch (c.etat) {
       case 'silence':
         if (c.raison === 'premiere_fois' && f.rouvert) {
-          return chargeFois(f.rouvert.charge, f.rouvert.reps, cT) + ' la dernière fois' + DEUX_POINTS + (f.rouvert.verdict === 'trop_legere' ? 'trop léger' : 'trop lourd') + '. Je cherche ta charge.';
+          return chargeFois(f.rouvert.charge, f.rouvert.reps, cT) + ' la dernière fois' + DEUX_POINTS + (f.rouvert.verdict === 'trop_legere' ? 'trop léger. Je cherche ta charge.' : f.rouvert.verdict === 'trop_lourde' ? 'trop lourd. Je cherche ta charge.' : 'je ne sais pas encore si c’est ta charge.');
         }
         if (c.raison === 'premiere_fois') {
           return 'Première fois ici' + DEUX_POINTS + 'ce que tu notes aujourd\'hui servira de départ.';
@@ -11862,8 +11862,9 @@
   //   · `trop_legere`  UNE séance suffit (un mauvais jour fait faire MOINS de reps, jamais plus) ;
   //   · `trop_lourde`  deux séances de suite dans le même sens (un mauvais jour ne rouvre rien) ;
   //   · `trouvee`      reps dans la zone ET effort noté (0 à 2 en réserve) ;
-  //   · `inconnue`     reps dans la zone sans effort noté : on ne sait pas, on le dit, on ne conclut pas.
-  var VERDICTS_DE_CHARGE = { trouvee: 'trouvee', trop_legere: 'trop_legere', trop_lourde: 'trop_lourde', inconnue: 'inconnue' };
+  //   · `a_confirmer`  UNE séance sous la zone : peut-être un mauvais jour, on ne rouvre rien ;
+  //   · `inconnue`     reps dans la zone sans effort noté : on ne sait pas, on le dit, et on REPOSE la question (« combien de reps de plus ? ») dès la séance suivante.
+  var VERDICTS_DE_CHARGE = { trouvee: 'trouvee', trop_legere: 'trop_legere', trop_lourde: 'trop_lourde', inconnue: 'inconnue', a_confirmer: 'a_confirmer' };
   function chargeTrouvee(seances, n) {
     var liste = (Array.isArray(seances) ? seances : []).filter(function (x) { return x && nombre(x.reps) !== null && nombre(x.reps) > 0; });
     if (!liste.length || nombre(n) === null) return { verdict: VERDICTS_DE_CHARGE.inconnue, lecture: null };
@@ -11872,7 +11873,7 @@
     if (der.quoi === 'tres_haut') return { verdict: VERDICTS_DE_CHARGE.trop_legere, lecture: der };
     if (der.quoi === 'trop_lourd') {
       var avant = lectures.length > 1 ? lectures[lectures.length - 2] : null;
-      return { verdict: avant && avant.quoi === 'trop_lourd' ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.inconnue, lecture: der };
+      return { verdict: avant && avant.quoi === 'trop_lourd' ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.a_confirmer, lecture: der };
     }
     var effort = dx.reserve !== undefined && dx.reserve !== null;
     return { verdict: effort ? VERDICTS_DE_CHARGE.trouvee : VERDICTS_DE_CHARGE.inconnue, lecture: der };
@@ -11908,7 +11909,7 @@
     if (!deux.length) return null;
     var n = Math.round((z.bas + z.haut) / 2);
     var r = chargeTrouvee(deux.map(function (e) { return { reps: e.reps, reserve: e.reserve }; }), n);
-    if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde) return null;
+    if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde && r.verdict !== VERDICTS_DE_CHARGE.inconnue) return null;
     var der = deux[deux.length - 1];
     return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps, reserve: der.reserve, fine: der.fine } } };
   }
@@ -11975,7 +11976,9 @@
         // lue comme n'importe quelle série du calage : les reps d'abord, la réserve fine affine (`lectureDesRepsDuCalage`, `partDuSaut`, `descenteDuCalage`).
         // La DIRECTION est celle du verdict (lu sur la zone de la consigne) : la visée de la routine peut en différer, elle ne la renverse jamais.
         var dp = o.depart, lec = lectureDesRepsDuCalage(nombre(dp.reps), n, dp.reserve === undefined ? null : dp.reserve), md;
-        if (dp.verdict === 'trop_lourde') md = descenteDuCalage(o, nombre(dp.charge), Math.max(1, lec.crans));
+        // « Inconnue » : la même charge, la question est reposée sur la première série ; le saut suit la réponse.
+        if (dp.verdict === 'inconnue') md = { charge: nombre(dp.charge), crans: 0, precedente: nombre(dp.charge) };
+        else if (dp.verdict === 'trop_lourde') md = descenteDuCalage(o, nombre(dp.charge), Math.max(1, lec.crans));
         else md = sautDeRecherche(o, nombre(dp.charge), partDuSaut(nombre(dp.reps) + (nombre(dp.fine) !== null ? nombre(dp.fine) : 0), cibleDuSaut(lec.bande)));
         r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge) };
       }
@@ -12061,7 +12064,7 @@
           : 'Il t’en restait beaucoup : je monte ' + cr + '.';
       }
       else if (s.pourquoi === 'trop_lourd') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je descends ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
-      else if (s.pourquoi === 'rouvert') pourquoi = enKg(s.depuis) + ' la dernière fois : je pars de là et je corrige dès la première série.';
+      else if (s.pourquoi === 'rouvert') pourquoi = s.crans === 0 ? enKg(s.depuis) + ' la dernière fois : je ne sais pas encore si c’est ta charge. Dis-moi combien de reps de plus après ta série.' : enKg(s.depuis) + ' la dernière fois : je pars de là et je corrige dès la première série.';
       else if (s.pourquoi === 'habituelle_bas') pourquoi = 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
       else if (s.pourquoi === 'tenue') pourquoi = s.repsFaites !== undefined && s.repsFaites !== null && s.bande ? 'Tu en as fait ' + s.repsFaites + ', dans ta fourchette (' + s.bande.bas + ' à ' + s.bande.haut + ') : je garde cette charge.' : 'Il t’en restait peu : je garde cette charge.';

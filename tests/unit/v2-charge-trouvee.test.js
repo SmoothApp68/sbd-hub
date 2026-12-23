@@ -24,7 +24,7 @@ describe('chargeTrouvee — une seule lecture, celle du calage', () => {
     expect(M.chargeTrouvee([{ reps: 10, reserve: 3 }], 10).verdict).toBe('trop_legere');
   });
   test('trop lourde : deux séances de suite, jamais une (un mauvais jour fait faire moins de reps)', () => {
-    expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }], 10).verdict).toBe('inconnue');
+    expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }], 10).verdict).toBe('a_confirmer');   // un seul jour sous la zone : on ne rouvre rien
     expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }, { reps: 6, reserve: 0 }], 10).verdict).toBe('trop_lourde');
     expect(M.chargeTrouvee([{ reps: 5, reserve: 0 }, { reps: 9, reserve: 1 }], 10).verdict).toBe('trouvee');
   });
@@ -65,8 +65,14 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.raison).not.toBe('premiere_fois');
     expect(c.fondement.rouvert).toBeUndefined();
   });
-  test('DISCRIMINANT — une séance sans effort dans la zone ne rouvre rien (inconnue)', () => {
-    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]]);
+  test('« inconnue » : reps dans la zone sans effort noté → la recherche se rouvre à la MÊME charge, la question est reposée', () => {
+    const c = consigne([['2026-12-04', ['40x10', '40x10']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.raison).toBe('premiere_fois');
+    expect(c.fondement.rouvert).toMatchObject({ verdict: 'inconnue', charge: 40 });
+    expect(JSON.stringify(M.consigneDExercice(groupes([['2026-12-10', ['40x10', '40x10']]]), {}, '2026-12-13T09:00:00+00:00', OPT()).libelles)).toMatch(/je ne sais pas encore/);
+  });
+  test('DISCRIMINANT — un effort noté dans la zone : la charge est trouvée, rien ne se rouvre', () => {
+    const c = consigne([['2026-12-10', ['40x10:reste_1', '40x10:reste_1']]], {}, '2026-12-13T09:00:00+00:00');
     expect(c.raison).not.toBe('premiere_fois');
   });
   test('DISCRIMINANT — un seul mauvais jour (reps sous la zone) ne rouvre rien', () => {
@@ -78,8 +84,8 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.etat).toBe('nouvelle_zone');
     expect(c.fondement && c.fondement.rouvert).toBeUndefined();
   });
-  test('la zone vient de la consigne, jamais d’un nombre écrit ici (séries longues : 20 reps sans effort ≠ très léger)', () => {
-    const c = consigne([['2026-12-01', ['8x15', '8x20', '8x20']]], { equipement: 'haltere', pas: 2 });
+  test('la zone vient de la consigne, jamais d’un nombre écrit ici (séries longues : 20 reps avec 1 en réserve ≠ très léger)', () => {
+    const c = consigne([['2026-12-01', ['8x15:reste_1', '8x20:reste_1', '8x20:reste_1']]], { equipement: 'haltere', pas: 2 }, '2026-12-05T09:00:00+00:00');
     expect(c.raison).not.toBe('premiere_fois');
   });
 });
@@ -118,6 +124,12 @@ describe('le plan lit la recherche rouverte', () => {
   });
   test('trop lourd : le plan passe aussi ses invariants (I73 accepte la descente d’une recherche rouverte)', () => {
     const se = seance(), c = rouvert('trop_lourde', 70, 4, 0, 0);
+    expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
+  });
+  test('« inconnue » : la première proposition est la MÊME charge (la question suit), le plan passe ses invariants', () => {
+    const se = seance(), c = rouvert('inconnue', 60, 10, null, null);
+    const x = T.planDeSeance(entree(se, c)).exercices[0];
+    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBe(60);
     expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
   });
   test('DISCRIMINANT — la direction est celle du verdict : « trop lourd » ne monte jamais, même si la visée de la routine rendrait les reps « dans »', () => {

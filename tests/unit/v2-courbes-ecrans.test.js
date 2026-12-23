@@ -23,7 +23,7 @@ function sommaire(extra) {
     volume: { quand: '19-25 oct.', zones: [], surChoix: () => {} },
     poids: { resume: null, surChoix: () => {} },
     parcours: { phrase: 'Ta phrase.', surChoix: () => {} },
-    annee: { an: 2026, surChoix: () => {} },
+    annee: { an: 2026, suite: ' en mouvement', surChoix: () => {} },
     exercices: { legende: 'Force estimée par séance, 6 derniers mois', lignes: [
       { slug: 'squat', nom: 'Squat', mesure: '141 → 152 kg', mini: Courbe.mini(pts) },
       { slug: 'dc', nom: 'Développé couché', mesure: '102 kg', mini: Courbe.mini([P(J(2026, 9, 1), 102)]) }

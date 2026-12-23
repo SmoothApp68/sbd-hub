@@ -45,6 +45,6 @@ describe('app.js : « Ta routine a changé depuis »', () => {
     const app = lire('v2/js/app.js');
     expect(app.match(/Ta routine a changé depuis : je recalcule\./g)).toHaveLength(1);
     expect(app).toContain("var PHRASE_ROUTINE_CHANGEE = 'Ta routine a changé depuis : je recalcule.';");
-    expect(app.match(/texte: PHRASE_ROUTINE_CHANGEE/g)).toHaveLength(4);
+    expect(app.match(/(texte: |dire\()PHRASE_ROUTINE_CHANGEE/g)).toHaveLength(4);
   });
 });

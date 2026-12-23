@@ -2322,6 +2322,16 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .carte-fin-bloc button{width:100%;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:620}
 .carte-fin-bloc .cfb-commencer{background:var(--accent);color:var(--sur-accent);border:0}
 .carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter{background:transparent;color:var(--texte);border:1px solid var(--trait)}
+.carte-fin-bloc .cfb-petits{background:transparent;color:var(--texte-2);border:0;text-align:left;padding:0 2px}
+.petits-liste{list-style:none;margin:var(--e2) 0 0;padding:0}
+.petits-ligne{padding:12px 0;border-top:1px solid var(--trait)}
+.petits-nom{margin:0;font-weight:600;overflow-wrap:anywhere}
+.petits-vers{margin:2px 0 8px;color:var(--texte-2);font-size:14px;overflow-wrap:anywhere}
+.petits-choix{display:flex;gap:var(--e2)}
+.petits-bouton{flex:1;min-height:44px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:600;background:transparent;color:var(--texte-2);border:1px solid var(--trait)}
+.petits-bouton[aria-pressed="true"]{background:var(--accent-fond);border-color:var(--texte);color:var(--texte)}
+.petits-bouton:disabled{opacity:.45}
+.petits-valider,.petits-garder-tout{width:100%;margin-top:var(--e2)}
 .nouveau-bloc{margin:0 0 var(--e3)}
 .nouveau-bloc .nb-etiquette{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--texte-2)}
 .nouveau-bloc .nb-carte{padding:10px 12px;border:1px dashed var(--trait);border-radius:var(--r-grand);margin:0 0 var(--e2)}
@@ -3133,6 +3143,8 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .ouv{position:absolute;inset:0;display:none}
 .annee .ouv.on{display:block}
 .annee .ouv canvas{position:absolute;inset:0;width:100%;height:100%}
+/* sous la plaque (son centre à 47 %, sa demi-hauteur au quart de la LARGEUR : une marge en % se lit sur la largeur). */
+.annee .ouv .phrase{position:absolute;top:47%;left:6%;right:6%;margin-top:31%;text-align:center;font:600 22px/1.3 "Archivo",system-ui,sans-serif;color:var(--craie)}
 .annee .toucher{position:absolute;inset:0;z-index:4;cursor:pointer}
 .annee .repos{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 15px "Archivo",system-ui,sans-serif;color:var(--cendre);pointer-events:none;z-index:1}
 .annee .repos[hidden]{display:none}
@@ -4109,3 +4121,32 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .pl-barre i{transition:width .3s}
 .pl-place{height:84px;margin-top:var(--e3);border-radius:12px;background:var(--panneau)}
 .pl-place.grand{height:190px}
+
+/* ══ LA FICHE D'UNE ROUTINE ET PROGRAMME PENDANT UNE SÉANCE (23/12/2026, specs/deltas/2026-12-23-fiche-de-routine.md) ══ */
+/* La cible au pouce : 44 px de haut (18 px de texte), par-dessus la durée, sans rien pousser. */
+.bandeau-routine{display:block;max-width:100%;min-height:0;margin:-13px 0;padding:13px 0;background:none;border:0;color:inherit;font-family:inherit;text-align:left;position:relative}
+.routine-noms{font-size:13px;line-height:1.35;color:var(--texte-2);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fiche-eti{font-size:12px;color:var(--texte-2)}
+.fiche-nom{font-family:var(--pile-c);font-size:28px;font-weight:700;line-height:1.1;margin-top:2px;overflow-wrap:anywhere}
+.fiche-meta{font-size:13px;color:var(--texte-2);margin-top:4px;font-variant-numeric:tabular-nums}
+.fiche-liste{margin-top:var(--e3)}
+.fiche-ligne{display:flex;gap:var(--e3);align-items:flex-start;padding:11px 0;border-top:1px solid var(--trait)}
+.fiche-g{flex:1;min-width:0}
+.fiche-exo{font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.fiche-sous{font-size:14px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
+.fiche-ecart{font-size:14px;color:var(--donnees);margin-top:3px}
+.fiche-etat{flex:0 0 auto;font-family:var(--pile-c);font-size:18px;font-weight:700;color:var(--texte-2)}
+.fiche-ligne.fait .fiche-etat{color:var(--reussi)}
+.fiche-ligne.retire .fiche-exo{color:var(--texte-2);text-decoration:line-through}
+.fiche-plus{margin-top:var(--e4)}
+.fiche-pied{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e3)}
+.fiche-pied button{flex:1 1 40%;min-height:44px;margin:0}
+.fiche-pied .fiche-demarrer{flex-basis:100%}
+/* Séance en cours : Programme se consulte. Seules restent les routines et la ligne qui ramène à la séance. */
+#vue-saisie.consultation > :not(.entete):not(#seance-a-reprendre):not(#liste-routines),#vue-saisie.consultation .entete .actions{display:none}
+.seance-a-reprendre{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--e3);margin-bottom:var(--e3);padding:14px;
+  background:var(--panneau);border:0;border-radius:var(--r-grand);color:var(--texte);font-family:inherit;text-align:left}
+.sar-g{min-width:0}
+.sar-nom{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.sar-sous{display:block;font-size:13px;color:var(--texte-2);margin-top:2px}
+.sar-go{flex:0 0 auto;font-size:16px;font-weight:600;color:var(--accent)}

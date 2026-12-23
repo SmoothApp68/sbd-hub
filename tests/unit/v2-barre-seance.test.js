@@ -233,7 +233,7 @@ describe('ce que la barre montre', () => {
   // 23/12/2026 (revue des écrans, L21) — pendant « Réorganiser », le bandeau ne garde que le titre : les sorties du mode sont « Annuler »
   // et « Enregistrer », dans son pied, et « Terminer » (la séance) n'est pas là.
   test('le mode Modifier : aucun bouton dans la barre', () => {
-    const b = barre({ modifier: true, surReduire: () => {}, surMenu: () => {} });
+    const b = barre({ modifier: true, surReduire: () => {}, surMenu: () => {}, surRoutine: () => {} });
     expect(b.querySelectorAll('button').length).toBe(0);
     expect(lire(b)).toBe('Haut du corps 47 min · 5 séries de travail');
   });

@@ -556,6 +556,9 @@ const ALIAS_COMMUNS = [
           .filter((c) => new RegExp(f).test(c.textContent))[0].click();
       }, filtre);
     } else await page.click('#liste-routines .routine');
+    // 23/12/2026 — toucher une routine ouvre sa FICHE, en lecture ; l'éditeur s'ouvre par « Modifier ».
+    await jusqua('la fiche de la routine', () => page.evaluate(() => !!document.querySelector('#feuille-contenu .fiche-modifier')));
+    await page.click('#feuille-contenu .fiche-modifier');
     await jusqua('ouvrir la routine', editeurOuvert);
     await rendu(page);
   };
@@ -1553,11 +1556,7 @@ const ALIAS_COMMUNS = [
   // ⚠️ PAR SON NOM, PAS PAR SA POSITION. La bibliothèque est triée par nom
   // replié : « Ancienne » passe devant, et elle n'a aucun exercice — donc
   // aucun bouton de repos à toucher.
-  await page.evaluate(() => {
-    Array.from(document.querySelectorAll('#liste-routines .routine'))
-      .filter((c) => /Brouillon du mardi/.test(c.textContent))[0].click();
-  });
-  await jusqua('ouvrir « Brouillon du mardi »', editeurOuvert);
+  await ouvrirRoutine('Brouillon du mardi');
   await ouvrirRepos(0);
   await sortie('pri');
   // 135 — la modification est sur le disque (le brouillon de CETTE routine) avant le rechargement qui la teste.
@@ -1894,11 +1893,7 @@ const ALIAS_COMMUNS = [
       type_serie: 'travail', reps_visees: null, charge_cible_kg: null,
       duree_cible_s: null, distance_cible_m: null });
   await aller('/saisie');
-  await page.evaluate(() => {
-    Array.from(document.querySelectorAll('#liste-routines .routine'))
-      .filter((c) => /Alpha/.test(c.textContent))[0].click();
-  });
-  await jusqua('ouvrir « Alpha »', editeurOuvert);
+  await ouvrirRoutine('Alpha');
   await rendu(page);
   const exosEcran = () => page.evaluate(() =>
     Array.from(document.querySelectorAll('#exos-routine .nom-exo, #exos-routine .replie-nom'))

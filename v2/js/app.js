@@ -830,19 +830,61 @@
       var prop = proposerSemaineDeTestDuProgramme(b);
       if (prop.propose) fin.test = { phrase: Moteur.phraseProposeTest(prop), faire: 'Faire la semaine de mesure' };
     }
+    // 23/12/2026 (Q29) — « Changer des petits exercices » : le lien n'existe que s'il y a quelque chose à changer.
+    if (fin) { var petits = petitsDuDossier(dossier, b, jour); if (petits) fin.petits = petits; }
     return { badge: badge, fin: fin };
   }
   // 266 (MOTEUR §9.22 ter, décision d'Aurélien du 07/11/2026) — UN ACCESSOIRE QUI CHANGE AU DÉBUT D'UN BLOC. Les FAITS (les semaines de
   // suite, la dernière hausse du record, le matériel déjà fait dans les 12 mois) viennent de `faits.js`, la DÉCISION de
   // `Generateur.variationsDuBloc` ; ici on ne fait que les donner. Seulement la 1re semaine du bloc (le calcul coûte un balayage).
+  function routinesPourChanger(dossier) {
+    return Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
+      .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
+  }
+  function faitsDans12Mois(c, jour) {
+    var fs = {}, dates = faits.datesDesExercices(c);
+    var plancher = Periode.debutDeJournee(Periode.moisAvant(jour, 12)).toISOString();   // MOTEUR §9.51 ter : 12 mois civils, pas 365 jours
+    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true, derniere: dates[slug] }; });
+    return fs;
+  }
+  // 23/12/2026 (Q29) — la décision est à `Generateur.petitsExercicesAChanger` ; ici les faits, et ce que ce bloc a déjà changé
+  // (`cartes_semaine.petits_exercices[bloc]` : la liste des exercices échangés).
+  function petitsChanges() {
+    var v = reponsesDesCartes().petits_exercices;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  }
+  function petitsDuDossier(dossier, bloc, jour) {
+    return Generateur.petitsExercicesAChanger({ bloc: bloc, routines: routinesPourChanger(dossier), catalogue: catalogueIndexe(), profil: profil || {},
+      faits: faitsDans12Mois(corpus(), jour), refus: Profil.refusDesSupersets(profil), deja: !!petitsChanges()[bloc.id] });
+  }
+  function ouvrirPetitsExercices(dossier) {
+    var pr = programmeDuDossier(dossier), petits = pr && pr.fin && pr.fin.petits;
+    if (!petits) return rendreSaisie();
+    Rendu.rendreFeuillePetitsExercices($('feuille-contenu'), {
+      dossier: dossier, petits: petits, compte: Generateur.compteDesPetits, surGarder: fermerVoile,
+      surChanger: function (slugs) {
+        fermerVoile();
+        changerDesPetits(dossier, petits.exercices.filter(function (x) { return slugs.indexOf(x.slug) >= 0; }))
+          .catch(function (e) { console.warn('Petits exercices non changés :', texteErreur(e)); });
+      }
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+  async function changerDesPetits(dossier, choisis) {
+    var b = Moteur.blocEnCours(local.blocs, dossier);
+    if (!b || !choisis.length) return;
+    await unSeulChangement(function () {
+      return changerDesExercices(dossier, b, choisis, 'EXERCICES CHANGÉS', function () {
+        var petits = Object.assign({}, petitsChanges());
+        petits[b.id] = choisis.map(function (x) { return x.slug; });
+        return poserProfil({ cartes_semaine: Object.assign({}, reponsesDesCartes(), { petits_exercices: petits }) });
+      });
+    });
+  }
   function variationsDuDossier(dossier, bloc, jour) {
     var vide = { variations: [], entree: null };
     if (!Profil.estDebutant(profil) && Moteur.semaineDuBloc(bloc, jour) !== 1) return vide;
-    var rts = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
-      .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
-    var c = corpus(), fs = {}, dates = faits.datesDesExercices(c);
-    var plancher = Periode.debutDeJournee(Periode.moisAvant(jour, 12)).toISOString();   // MOTEUR §9.51 ter : 12 mois civils, pas 365 jours
-    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true, derniere: dates[slug] }; });
+    var rts = routinesPourChanger(dossier), c = corpus(), fs = faitsDans12Mois(c, jour);
     rts.forEach(function (rt) {
       rt.exercices.forEach(function (l) {
         var slug = l && l.exercise_slug;
@@ -872,50 +914,57 @@
   // « Changer » : chaque routine du dossier qui porte l'exercice le remplace par sa variante (le chemin des routines, la file),
   // la réponse se range dans le profil, et le geste se voit et s'annule — comme « Ajouter » d'une carte de la semaine.
   var changementEnCours = false;   // relecture 266 : un double toucher sur « Changer » ne rejoue pas le geste (l'« Annuler » du premier resterait perdu)
-  async function changerUnAccessoire(dossier, v) {
+  async function unSeulChangement(geste) {
     if (changementEnCours) return;
     changementEnCours = true;
-    try { return await changerUnAccessoireUneFois(dossier, v); } finally { changementEnCours = false; }
+    try { return await geste(); } finally { changementEnCours = false; }
   }
-  async function changerUnAccessoireUneFois(dossier, v) {
+  function changerUnAccessoire(dossier, v) {
     var b = fenetreDeVariation(dossier);
-    if (!b) return;
-    var mesures = mesuresDuRemplacement(v.slug, v.vers);
-    var ecrites = [];
-    Routines.visibles(routines).filter(function (r) {
-      return Routines.dossierPropre(r.dossier) === dossier && (v.routines || []).indexOf(r.id) >= 0;
-    }).forEach(function (rt) {
-      if (!(rt.exercices || []).some(function (x) { return x.exercise_slug === v.slug; })) return;
-      ecrites.push({ rt: rt, voulues: rt.exercices.map(function (x) {
-        return x.exercise_slug === v.slug ? Routines.exerciceRemplace(x, v.vers, mesures) : x;
-      }) });
+    if (!b) return Promise.resolve();
+    return unSeulChangement(function () {
+      return changerDesExercices(dossier, b, [v], null, function () { return ecrireVariation(b, v.slug, 'changer'); });
     });
-    if (!ecrites.length) {
-      faitVariation = { dossier: dossier, bloc: b.id, texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
-      return rendreSaisie();
-    }
+  }
+  // LE CHANGEMENT, UNE SEULE ÉCRITURE pour un accessoire comme pour plusieurs petits exercices. `changements` : `[{ slug, vers, routines }]` ;
+  // `repondre()` range la réponse dans le profil ; `etiquette` : celle de la ligne « Fait » (sans elle, celle du nouveau bloc).
+  async function changerDesExercices(dossier, b, changements, etiquette, repondre) {
+    var dire = function (texte, surAnnuler) { faitVariation = { dossier: dossier, bloc: b.id, etiquette: etiquette, texte: texte, surAnnuler: surAnnuler }; };
+    var effacer = function () { faitVariation = null; rendreSaisie(); };
+    var ecrites = [], echanges = [];
+    Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; }).forEach(function (rt) {
+      var touchee = false;
+      var voulues = (rt.exercices || []).map(function (x) {
+        var c = changements.filter(function (v) { return v.slug === x.exercise_slug && (v.routines || []).indexOf(rt.id) >= 0; })[0];
+        if (!c) return x;
+        touchee = true;
+        if (echanges.indexOf(c) < 0) echanges.push(c);
+        return Routines.exerciceRemplace(x, c.vers, mesuresDuRemplacement(c.slug, c.vers));
+      });
+      if (touchee) ecrites.push({ rt: rt, voulues: voulues });
+    });
+    if (!ecrites.length) { dire(PHRASE_ROUTINE_CHANGEE, effacer); return rendreSaisie(); }
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var noms = ecrites.map(function (x) { return '\u00ab\u00a0' + x.rt.nom + '\u00a0\u00bb'; });
     var geste = ecrireDesRoutines(ecrites);
-    var ecriture = geste.ecriture.then(function () { return ecrireVariation(b, v.slug, 'changer'); });
-    faitVariation = {
-      dossier: dossier, bloc: b.id,
-      texte: 'Fait\u00a0: ' + Modele.nommer(catalogueIndexe(), v.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), v.slug) + ' dans ' + noms.join(', ') + '.',
-      surAnnuler: async function () {
-        try { await ecriture; } catch (e) { return; }
-        faitVariation = null;
-        var laissees = await geste.annuler();
-        await poserProfil({ cartes_semaine: avantReponses });
-        if (laissees) faitVariation = { dossier: dossier, bloc: b.id, texte: laissees, surAnnuler: null };
-        rendreSaisie();
-      }
-    };
+    var ecriture = geste.ecriture.then(repondre);
+    dire('Fait\u00a0: ' + Modele.enumerer(echanges.map(function (c) {
+      return Modele.nommer(catalogueIndexe(), c.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), c.slug);
+    })) + ' dans ' + noms.join(', ') + '.', async function () {
+      try { await ecriture; } catch (e) { return; }
+      faitVariation = null;
+      var laissees = await geste.annuler();
+      await poserProfil({ cartes_semaine: avantReponses });
+      if (laissees) dire(laissees, null);
+      rendreSaisie();
+    });
     rendreSaisie();
-    try { await ecriture; } catch (e) {
+    // L'écriture finie, l'écran se redessine sur la routine et la réponse écrites : la proposition acceptée disparaît tout de suite.
+    try { await ecriture; if (faitVariation) rendreSaisie(); } catch (e) {
       console.warn('Changement non écrit :', texteErreur(e));
       await geste.annuler();
       try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e2) { console.warn('Réponses non rendues :', texteErreur(e2)); }
-      faitVariation = { dossier: dossier, bloc: b.id, texte: 'Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
+      dire('Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', effacer);
       rendreSaisie();
     }
   }
@@ -2008,7 +2057,7 @@
       // 95 — « Ton année » : l'année écoulée, toute l'année suivante ; il s'ouvre plein écran.
       annee: (function () {
         var an = anneeDuSommaire();
-        return an ? { an: an, surChoix: function () { ouvrirAnnee(an); } } : null;
+        return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); } } : null;
       })(),
       records: {
         dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure,
@@ -2778,6 +2827,7 @@
     }
     var vue = {
       bilan: bilanPeriode(periode),
+      objectif: Profil.objectifDe(profil),   // les mots de l'ouverture et des heures (`Modele.suiteDeLAnnee`)
       aujourdhui: Moteur.jourCivil(new Date()),   // PR 6 des mots : « ce mois-ci », « cet été » ne se disent que si la période contient ce jour
       qui: profil && profil.username ? profil.username : '',
       sexe: lireSilhouette(),   // 268 (F) — le sexe du dessin du mois : la préférence de l'appareil
@@ -4929,12 +4979,12 @@
     var v = grp.vue;
     quitterVueGroupe();
     if (v && v.mode === 'discussion' && seance) {
-      allerA(Routeur.SAISIE, {}); rendreSeance();
+      ouvrirLaSeance();
       racine.scrollTo(0, v.defilement);   // retrouver la série où j'en étais
       return;
     }
     if (v && v.retourDetail) { allerA(Routeur.SEANCE, { id: v.retourDetail }); return rendreDetail(v.retourDetail); }
-    if (seance) { allerA(Routeur.SAISIE, {}); return rendreSeance(); }
+    if (seance) return ouvrirLaSeance();
     allerA(Routeur.RACINE, {});
     rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
   }
@@ -6228,6 +6278,7 @@
       routine: depart,
       // Ce que la routine prévoit AUJOURD'HUI, avant tout raccourci : la seule mesure d'une séance écourtée (`Equilibres`).
       prevu: Equilibres.prevuDeLaRoutine(routine, catalogueIndexe()),
+      routineDepart: routine,
       idSerie: uuid
     });
     if (ajoutes.mentions.length) {
@@ -6260,8 +6311,7 @@
     chrono = null;
     await sauverSeance();
     await poserSeance(true);
-    allerA(Routeur.SAISIE, {}, true);
-    rendreSeance();
+    ouvrirLaSeance(true);
     try { racine.scrollTo(0, 0); } catch (e) { /* Carnet (D8) — une séance neuve s'ouvre en haut ; sans fenêtre, rien */ }
     // §14.4 (49-U14) — une séance créée PENDANT une semaine allégée ne garde
     // que ses lignes allégées.
@@ -6508,7 +6558,7 @@
         surConfirmer: async function () {
           fermerVoile();
           await reprendreDistante(v.ligne, v.series, g);
-          rendreSaisie();
+          if (seance) ouvrirLaSeance(); else rendreSaisie();
         },
         surAnnuler: fermerVoile
       });
@@ -6526,6 +6576,8 @@
       catch (e) { console.warn('Séance distante non refermée :', texteErreur(e)); }
     }
     await reprendreDistante(triees[0].ligne, triees[0].series, g);
+    // L'app s'ouvre sur Programme : comme une séance gardée sur l'appareil. L'adresse, pas l'écran : sans rien en cache, la première synchronisation l'occupe.
+    if (seance && Routeur.analyser(racine.location.pathname).vue === Routeur.SAISIE && !ecranTenu()) ouvrirLaSeance(true);
   }
 
   // La reprise d'une séance de la base sur cet appareil : ses séries (déjà
@@ -7580,6 +7632,7 @@
     await oublierConsignes();
     // 91 — une séance abandonnée sort du groupe, sans récap.
     quitterLeGroupeSiMembre({ id: id });
+    allerA(Routeur.SAISIE, {}, true);   // l'adresse de la séance n'a plus de séance
     rendreSaisie();
   }
 
@@ -13223,7 +13276,7 @@
 
   function rendreSeance() {
     oublierLesRefus();
-    montrer('seance', Routeur.SAISIE);
+    montrer('seance', Routeur.EN_COURS);
     suivreLEcran();
     reactionPerimee = false;
     routinesATardivesEnAttente = false;   // F2 — ce rendu lit les routines d'à présent
@@ -13248,6 +13301,7 @@
         allerA(Routeur.RACINE, {});
         rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
       },
+      surRoutine: gesteVoirLaRoutine(),
       surMenu: function () { ouvrirFeuilleMenuSeance(); }
     });
     // Lot 3 (changement 5) — « Terminer » aussi en bas de la liste ; absent là où le bandeau n'a pas le sien (« Terminé » du mode
@@ -14037,7 +14091,7 @@
         minuteur = null;
         if (modeModifier) return;
         if (surfaceReorg() === 'bibliotheque' &&
-            Routines.reordonnables(routines).length < 2) return;
+            (seance || Routines.reordonnables(routines).length < 2)) return;   // séance en cours : Programme se consulte
         ouvrirReorganisation();
       }, DUREE_APPUI);
     });
@@ -15120,6 +15174,7 @@
     if (feuille.quoi === 'menu-seance') {
       return Rendu.rendreFeuilleMenuSeance(cible, {
         titre: seance.titre || 'Séance',
+        surRoutine: gesteVoirLaRoutine(),
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
@@ -16344,7 +16399,8 @@
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);
     },
-    surArreterProgramme: function (d) { demanderLArret(d); }
+    surArreterProgramme: function (d) { demanderLArret(d); },
+    surPetitsExercices: function (d) { ouvrirPetitsExercices(d); }
   };
 
   // 193-4 — le bilan : lignes « Couché : 154 kg → 157,5 kg. » et l'objectif de la barre (1 rep) « Pas encore ». Les phrases sont du moteur.
@@ -16388,7 +16444,7 @@
         // 266 — « NOUVEAU BLOC » : les accessoires à changer, et le « Fait : … » qui reste jusqu'à « Annuler » (tant que le bloc est le même).
         var bd = (pr && pr.badge) || Profil.estDebutant(profil) ? fenetreDeVariation(d) : null;
         var fait = faitVariation && bd && faitVariation.dossier === d && faitVariation.bloc === bd.id
-          ? { texte: faitVariation.texte, surAnnuler: faitVariation.surAnnuler } : null;
+          ? { etiquette: faitVariation.etiquette, texte: faitVariation.texte, surAnnuler: faitVariation.surAnnuler } : null;
         if ((pr && pr.variations && pr.variations.length) || fait) items.push({ dossier: d, variations: (pr && pr.variations) || [], fait: fait });
       });
     }
@@ -16733,7 +16789,7 @@
       enCours: !!seance,
       surDemarrer: demarrerRoutineParId,
       // §9.18 — « J'ai peu de temps » est dans le menu « ⋯ » (`ouvrirMenuAujourdhui`) : la même feuille que sur la rangée de Saisie.
-      surReprendre: function () { allerA(Routeur.SAISIE, {}); rendreSeance(); amenerALaReprise(); },
+      surReprendre: function () { ouvrirLaSeance(); amenerALaReprise(); },
       surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); },
       surMenu: function () { if (suivante) ouvrirMenuAujourdhui(suivante.routine); }
     });
@@ -16761,12 +16817,67 @@
     }).catch(function () { /* hors ligne : pas de carte */ }).then(function () { routinesDeLAccueilDemandees = false; });
   }
 
-  function rendreSaisie() {
-    // L'onglet S’entraîner EST la saisie : s'il y a une séance en cours, c'est elle
-    // qu'on ouvre. Un rechargement, un retour d'arrière-plan, une app tuée et
-    // rouverte — on retombe toujours dedans, sans rien chercher.
-    if (seance) return rendreSeance();
-    montrer('saisie', Routeur.SAISIE);
+  // L'adresse de la séance ET son écran : le seul chemin qui y ramène.
+  function ouvrirLaSeance(remplacer) {
+    allerA(Routeur.EN_COURS, {}, remplacer === true);
+    rendreSeance();
+  }
+  function rendreSeanceAReprendre() {
+    var c = seance ? Seance.compter(seance, local.exercices) : null;
+    var avance = c && Modele.avancementDeSeance(c.travail, c.prevues);
+    Rendu.rendreSeanceAReprendre($('seance-a-reprendre'), !seance ? null : {
+      titre: seance.titre || 'Séance',
+      sous: (enEdition() ? 'Séance en modification' : 'Séance en cours') + (avance ? ' \u00b7 ' + avance : ''),
+      surReprendre: function () { ouvrirLaSeance(); if (!enEdition()) { amenerALaReprise(); chargerGroupe(); } }
+    });
+  }
+  // Les noms des exercices d'une routine, sans le matériel entre parenthèses : ce que sa carte montre.
+  function nomsDeLaRoutine(r) {
+    var index = catalogueIndexe();
+    return (r.exercices || []).map(function (e) { return Modele.teteDuNom(Modele.nommer(index, e.exercise_slug)); }).join(' \u00b7 ');
+  }
+  // LA FICHE D'UNE ROUTINE, EN LECTURE. La routine de la séance se lit telle qu'elle était au départ, avec ce qu'elle est devenue
+  // aujourd'hui ; une autre routine, séance en cours, se lit seulement. Hors séance : Démarrer, Modifier, J'ai peu de temps.
+  function ouvrirFicheRoutine(id) {
+    var deLaSeance = routineAuDepart();
+    var enSeance = !!deLaSeance && deLaSeance.id === id;
+    var r = enSeance ? deLaSeance : routines.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    var index = catalogueIndexe(), nomme = function (slug) { return Modele.nommer(index, slug); };
+    var face = enSeance ? Seance.routineEtSeance(seance, r) : null;
+    var lettres = {}, n = 0;
+    var lignes = (face ? face.lignes : Seance.routineEtSeance(null, r).lignes).map(function (x) {
+      var g = x.ligne.groupe_superset;
+      if (g !== null && g !== undefined && !lettres[g]) lettres[g] = String.fromCharCode(65 + n++);
+      return { nom: nomme(x.ligne.exercise_slug), superset: lettres[g] || null, series: x.ligne.series, repos: x.ligne.repos_cible_s,
+               derniere: enSeance ? null : derniereSeanceDe(x.ligne.exercise_slug),
+               jour: enSeance ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null };
+    });
+    var t = enSeance ? null : tempsDeLaRoutine(r), libre = !seance;
+    Rendu.rendreFicheRoutine($('feuille-contenu'), {
+      nom: r.nom || 'Sans nom', apercu: Routines.apercu(r.exercices, local.exercices), temps: t,
+      telleQuePrevue: enSeance && !!seance.routine_depart, lignes: lignes,
+      enPlus: face ? face.enPlus.map(function (x) { return Object.assign({}, x, { nom: nomme(x.slug) }); }) : [],
+      surDemarrer: libre ? function () { fermerVoile(); demarrerRoutineParId(id); } : null,
+      surModifier: libre ? function () { fermerVoile(); ouvrirRoutine(id); } : null,
+      surPeuDeTemps: libre && t && t.peuDeTemps ? function () { ouvrirPeuDeTemps(r); } : null
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+
+  // La routine de la séance en cours : sa copie du départ, sinon (séance reprise d'un autre appareil) la routine d'aujourd'hui. `null` pour une
+  // séance vide, et en correction d'une séance passée : la routine a pu changer depuis, elle ne dirait pas ce qui était prévu ce jour-là.
+  function routineAuDepart() {
+    if (!seance || enEdition()) return null;
+    return seance.routine_depart || routineDeLaSeance();
+  }
+
+  function gesteVoirLaRoutine() {
+    var r = routineAuDepart();
+    return r ? function () { fermerVoile(); ouvrirFicheRoutine(r.id); } : null;
+  }
+
+  function rendreCartesDeProgramme() {
     // 91 — mes invitations à un groupe de séance.
     dessinerGroupeAccueil();
     rafraichirGroupe();
@@ -16786,6 +16897,19 @@
     brancherAvisSaisie();
     majAvisSaisie();
     rendreBoutonParler();
+    return bandeauOuvert;
+  }
+
+  function rendreSaisie() {
+    // L'ÉCRAN SUIT L'ADRESSE : à celle de la séance, un rendu de Programme (une lecture qui revient, une écriture finie) la redessine. Y aller
+    // est un geste (l'onglet, le retour du téléphone, un lien), qui change d'abord l'adresse.
+    if (seance && Routeur.analyser(racine.location.pathname).vue === Routeur.EN_COURS) return rendreSeance();
+    montrer('saisie', Routeur.SAISIE);
+    // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — PENDANT UNE SÉANCE, PROGRAMME SE CONSULTE : les routines et une ligne qui
+    // ramène à la séance ; ni « Démarrer », ni carte du coach, ni geste qui écrit. La séance a son adresse (`Routeur.EN_COURS`).
+    $('vue-saisie').classList.toggle('consultation', !!seance);
+    rendreSeanceAReprendre();
+    var bandeauOuvert = !seance && rendreCartesDeProgramme();
     var cible = $('liste-routines');
     // ⚠️ « Je ne sais pas encore » n'est PAS « il n'y en a pas ». Tant qu'un
     // chargement n'a pas abouti, on ne montre pas l'état vide : hors ligne, il
@@ -16795,7 +16919,7 @@
       return Rendu.message(cible, 'Chargement…');
     }
     if (etatRoutines.code === 'echec' && !routines.length) {
-      Rendu.message(cible, etatRoutines.message + ' Tu peux démarrer une séance vide.', 'erreur');
+      Rendu.message(cible, etatRoutines.message + (seance ? '' : ' Tu peux démarrer une séance vide.'), 'erreur');
       var reessayer = Rendu.el('button', 'discret', 'Réessayer');
       reessayer.type = 'button';
       reessayer.addEventListener('click', async function () {
@@ -16804,6 +16928,7 @@
         rendreSaisie();
       });
       cible.appendChild(reessayer);
+      if (seance) return;
       // Sans copie des routines sur l'appareil (jamais lues, ou compte changé), une séance vide reste possible : elle ne dépend d'aucune
       // routine et part par la file au retour du réseau, comme toute séance.
       var videHorsReseau = Rendu.el('button', 'discret bloc-large', 'Séance vide');
@@ -16812,17 +16937,8 @@
       cible.appendChild(videHorsReseau);
       return;
     }
-    // Liste vide : « Créer une routine » y est déjà, l'en-tête ne le répète pas.
-    $('btn-nouvelle-routine').hidden = !Routines.visibles(routines).length;
-    rendreBandeauBrouillon();
-    rendreAutresAFaire();
-    var ranger = $('btn-ranger-routines');
-    // Une seule routine ne se range pas : le bouton n'a rien à proposer.
-    if (ranger) ranger.hidden = Routines.reordonnables(routines).length < 2;
-    Rendu.rendreListeRoutines(cible, routines, {
-      // §7 vicies — le mode Réorganiser, la bibliothèque étant la 3ᵉ surface.
-      reorganiser: modeModifier && ecranCourant === 'saisie',
-      ordre: reorgOrdre,
+    // Ce qui se LIT, séance en cours ou non ; les gestes s'y ajoutent quand aucune séance n'est ouverte.
+    var lecture = {
       // `apercu` compte les séries de TRAVAIL par `THSemaine.compteSeriesTravail`,
       // dont la règle du volume a besoin des muscles du catalogue.
       catalogue: local.exercices,
@@ -16834,6 +16950,23 @@
         memoriserDossiersReplies();
         rendreSaisie();
       },
+      noms: nomsDeLaRoutine,
+      // §9.18 (51-1) — la durée estimée.
+      temps: tempsDeLaRoutine,
+      surChoix: ouvrirFicheRoutine
+    };
+    if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
+    // Liste vide : « Créer une routine » y est déjà, l'en-tête ne le répète pas.
+    $('btn-nouvelle-routine').hidden = !Routines.visibles(routines).length;
+    rendreBandeauBrouillon();
+    rendreAutresAFaire();
+    var ranger = $('btn-ranger-routines');
+    // Une seule routine ne se range pas : le bouton n'a rien à proposer.
+    if (ranger) ranger.hidden = Routines.reordonnables(routines).length < 2;
+    Rendu.rendreListeRoutines(cible, routines, Object.assign(lecture, {
+      // §7 vicies — le mode Réorganiser, la bibliothèque étant la 3ᵉ surface.
+      reorganiser: modeModifier && ecranCourant === 'saisie',
+      ordre: reorgOrdre,
       // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de
       // fin de bloc, ou « Faire de ce dossier un programme ».
       programme: programmeDuDossier,
@@ -16848,7 +16981,6 @@
       surFaireTest: gestesFinDeCycle.surFaireTest,
       surAjusterBloc: gestesFinDeCycle.surAjusterBloc,
       surArreterProgramme: gestesFinDeCycle.surArreterProgramme,
-      surChoix: ouvrirRoutine,
       surNouvelle: function () { ouvrirRoutine(null); },
       // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent ».
       surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
@@ -16856,21 +16988,15 @@
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
       surRelire: ouvrirRelecture,
       relirable: function (d) { return routinesDuDossier(d).length > 0; },
-      // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre) ; rien en séance.
-      idProchaine: (function () { var p = !seance && routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),
+      // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre).
+      idProchaine: (function () { var p = routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),
       surDemarrer: demarrerRoutineParId,
-      // §9.18 (51-1) — la durée estimée, et « J'ai peu de temps ».
-      temps: tempsDeLaRoutine,
-      surPeuDeTemps: function (id) {
-        var r = routines.filter(function (x) { return x.id === id; })[0];
-        if (r) ouvrirPeuDeTemps(r);
-      },
       surSeanceVide: function () { demarrerSeance(null); },
       surActivite: ouvrirActivite,
       // 54-1 — l'état vide mène à l'historique des séances, comme l'onglet
       // Séances : c'est là que vit « En faire une routine ».
       surDepuisSeance: local.seances.length ? function () { afficherSemaine(Semaine.bornesSemaine(new Date()).lundi); } : null
-    });
+    }));
     brancherReorg('liste-routines');
     brancherAppuiLong('liste-routines');
     rendrePiedReorg();
@@ -16953,7 +17079,7 @@
     if (renommage === en) renommage = null;
     if (!en.fermee) fermerVoile();   // déjà fermée par l'utilisateur : ne pas fermer une autre feuille ouverte depuis
     await chargerRoutines();
-    if (!vues.saisie.hidden && !seance) rendreSaisie();
+    if (!vues.saisie.hidden) rendreSaisie();
   }
 
   // §7 duodecies.3 (52-1) — LES DOSSIERS REPLIÉS. Un confort de lecture, propre
@@ -17220,8 +17346,6 @@
   async function afficherSaisie() {
     allerA(Routeur.SAISIE, {});
     rendreSaisie();
-    // 91 — toucher l'onglet de la séance relit le groupe tout de suite (le direct, les messages en attente).
-    if (seance) chargerGroupe();
     if (etatRoutines.code === 'ok') return;   // déjà chargé : pas de requête de plus
     await chargerRoutines();
     if (vues.saisie.hidden) return;           // l'utilisateur est parti ailleurs
@@ -19039,7 +19163,7 @@
       // ramène : on consulte sans avoir l'impression d'avoir quitté.
       seanceEnCours: seance ? {
         titre: seance.titre || 'Séance',
-        surReprendre: function () { afficherSaisie(); amenerALaReprise(); }
+        surReprendre: function () { ouvrirLaSeance(); amenerALaReprise(); }
       } : null,
       derniere: derniere,
       record: record,
@@ -19054,7 +19178,7 @@
         surLevier: (function () {
           var iL = seance ? (seance.exercices || []).findIndex(function (z) { return z && z.exercise_slug === slug; }) : -1;
           return iL >= 0 && xPlan.escalier && xPlan.escalier.carte && xPlan.escalier.carte.type === Moteur.MARCHE_LEVIERS
-            ? function (cle) { afficherSaisie(); repondreLevier(iL, cle); } : null;
+            ? function (cle) { ouvrirLaSeance(); repondreLevier(iL, cle); } : null;
         })()
       } : null,
       surMarche: function (s) { afficherExercice(s); },
@@ -19722,10 +19846,10 @@
     // La feuille a pu être fermée pendant l'écriture (« Fermer ») : on ne
     // ramène alors personne nulle part, on rafraîchit Saisie si on y est.
     var ouverte = retrouver === f;
-    if (!ouverte) { if (!vues.saisie.hidden && !seance) rendreSaisie(); return; }
+    if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }
     if (f.erreur) {
       // Une création partielle : la bibliothèque derrière la feuille montre déjà ce qui est créé.
-      if (creees && !vues.saisie.hidden && !seance) rendreSaisie();
+      if (creees && !vues.saisie.hidden) rendreSaisie();
       return rendreFeuilleRetrouver();
     }
     fermerVoile();
@@ -20377,9 +20501,9 @@
     if (!choisies.length) return;
     var creees = await creerDansUnDossier(c, choisies, DOSSIER_DU_PROGRAMME, rendreApercuDuProgramme, true);
     var ouverte = construit === c;
-    if (!ouverte) { if (!vues.saisie.hidden && !seance) rendreSaisie(); return; }
+    if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }
     if (c.erreur) {
-      if (creees && !vues.saisie.hidden && !seance) rendreSaisie();
+      if (creees && !vues.saisie.hidden) rendreSaisie();
       return rendreApercuDuProgramme();
     }
     await creerLaPhaseDuProgramme(c);
@@ -20475,7 +20599,7 @@
       titre: 'Une séance est en cours',
       aide: 'Termine-la ou abandonne-la d’abord : l’écran de saisie n’en tient qu’une.',
       libelle: 'Aller à la séance en cours',
-      surConfirmer: function () { fermerVoile(); rendreSaisie(); },
+      surConfirmer: function () { fermerVoile(); ouvrirLaSeance(); },
       surAnnuler: fermerVoile
     });
     ouvrirVoile($('feuille-seance'));
@@ -20748,8 +20872,7 @@
     // de plus, si bien que « ← Séances » remontait sur /saisie au lieu des
     // séances. Un écran qu'on rouvre pour corriger n'est pas un cran de plus
     // dans le parcours — c'est le même endroit, dans un autre mode.
-    allerA(Routeur.SAISIE, {}, true);
-    rendreSeance();
+    ouvrirLaSeance(true);
   }
 
   // Enregistrer une modification : les mêmes écritures qu'une fin de séance,
@@ -20854,8 +20977,7 @@
     chrono = null;
     await sauverSeance();
     await poserSeance(true);
-    allerA(Routeur.SAISIE, {}, true);
-    rendreSeance();
+    ouvrirLaSeance(true);
   }
 
   // ── Entrée ───────────────────────────────────────────────────────────────
@@ -21036,6 +21158,9 @@
       routeInitiale = { vue: Routeur.RACINE, params: {} };
       allerA(Routeur.RACINE, {}, true);
     }
+
+    // Une séance en cours, l'app rouverte ou rechargée sur Programme : on retombe dans la séance (§7 octies), à son adresse.
+    if (seance && routeInitiale.vue === Routeur.SAISIE) { routeInitiale = { vue: Routeur.EN_COURS, params: {} }; allerA(Routeur.EN_COURS, {}, true); }
 
     // ⚠️ LE QUESTIONNAIRE EST UNE RÈGLE DE ROUTAGE, PAS UN ÉCRAN DE PLUS (60-2a,
     // ECRAN-PROFIL §4 bis). Il remplace l'ancienne redirection vers le profil
@@ -22113,9 +22238,6 @@
     else if (construire && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();
   }
 
-  // 60-4 (ECRAN-PROFIL §4 bis) — « REFAIRE MON PROGRAMME » : les deux questions de l'écran 8b (les jours, une zone à
-  // ménager), puis l'aperçu. Un NOUVEAU dossier (« Mon programme (2) » s'il existe) — l'ancien reste tel quel, une
-  // décision ne s'efface jamais en silence — et `programme_construit_*` pointent le nouveau à la création.
   // Programme vide, avant la première séance : le chemin mis en avant. Le bandeau du questionnaire (ou du programme à créer) mène déjà au
   // programme : l'écran ne le propose pas deux fois. Qui a choisi de créer ses routines garde ce chemin en premier.
   function departSansSeance(bandeauOuvert) {
@@ -22124,6 +22246,9 @@
     return { premier: profil && profil.programme_choix === 'moi' ? 'creer' : 'construire', surConstruire: refaireMonProgramme };
   }
 
+  // 60-4 (ECRAN-PROFIL §4 bis) — « REFAIRE MON PROGRAMME » : les deux questions de l'écran 8b (les jours, une zone à
+  // ménager), puis l'aperçu. Un NOUVEAU dossier (« Mon programme (2) » s'il existe) — l'ancien reste tel quel, une
+  // décision ne s'efface jamais en silence — et `programme_construit_*` pointent le nouveau à la création.
   function refaireMonProgramme() {
     if (questionnaire || seance || voileOuvert) return;
     ouvrirQuestionnaire({ refaire: true });
@@ -25183,7 +25308,10 @@
     if (cible.vue === Routeur.SUCCES) return rendreJeuSucces();
     if (cible.vue === Routeur.DEBLOCAGES) return rendreJeuDeblocages();
     // 91 — revenir sur la séance (l'onglet) relit le groupe tout de suite : le geste de quelqu'un qui veut voir le direct.
-    if (cible.vue === Routeur.SAISIE) { rendreSaisie(); if (seance) chargerGroupe(); return chargerSiBesoin(); }
+    if (cible.vue === Routeur.EN_COURS && seance) { rendreSeance(); chargerGroupe(); return chargerSiBesoin(); }
+    // Le retour du téléphone sur l'adresse d'une séance finie ou abandonnée : Programme, à sa place.
+    if (cible.vue === Routeur.EN_COURS) allerA(Routeur.SAISIE, {}, true);
+    if (cible.vue === Routeur.SAISIE || cible.vue === Routeur.EN_COURS) { rendreSaisie(); return chargerSiBesoin(); }
     if (cible.vue === Routeur.ROUTINE) return prepererEditeur(cible.params.id || null);
     if (cible.vue === Routeur.RELECTURE) return rendreRelectureRoute(cible.params.dossier === undefined ? null : cible.params.dossier);
     if (cible.vue === Routeur.PROGRESSION) return rendreProgression();

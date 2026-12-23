@@ -64,14 +64,16 @@
   }
   // Les séries au poids du corps hors du tonnage, faute de poids connu : dites à l'écran, jamais sur l'image partagée (`note`).
   function noteDeTete(tete) { return tete && tete.nonComptees > 0 ? M().phraseNonComptees(tete.nonComptees) : undefined; }
-  // Les mots suivent ce que la personne a fait : « sous la barre » seulement s'il y a une barre dans l'année.
-  function titreDeLAnnee(b) { return b.barres ? 'Ton année sous la barre.' : 'Ton année d’entraînement.'; }
-  function ecranSalle(b) {
+  // Les mots suivent le but et ce que la personne a fait : une seule source, `Modele.suiteDeLAnnee`.
+  function suiteDeLAnnee(vue) { return M().suiteDeLAnnee(vue.objectif, vue.bilan.aLaBarre); }
+  function titreDeLAnnee(vue) { return 'Ton année' + suiteDeLAnnee(vue) + '.'; }
+  function ecranSalle(vue) {
+    var b = vue.bilan;
     if (!b.salle || !b.salle.jours) return null;
     var sa = b.salle, js = milliers(sa.jours) + ' jour' + (sa.jours > 1 ? 's' : '');
     return sa.heures ? { cle: 'salle', d: 7000, lab: 'À la salle', chiffre: { v: sa.heures, unite: 'h' },
                txt: ['sur ', g(js), '.' + (sa.joursEntiers ? ' ≈ ' + milliers(sa.joursEntiers) + ' jour' +
-                 (sa.joursEntiers > 1 ? 's' : '') + ' entier' + (sa.joursEntiers > 1 ? 's' : '') + (b.barres ? ' sous la barre.' : ' d’entraînement.') : '')] }
+                 (sa.joursEntiers > 1 ? 's' : '') + ' entier' + (sa.joursEntiers > 1 ? 's' : '') + suiteDeLAnnee(vue) + '.' : '')] }
       : { cle: 'salle', d: 7000, lab: 'À la salle', chiffre: { v: sa.jours, unite: 'jour' + (sa.jours > 1 ? 's' : ''), espace: true } };
   }
   function ecranAvance(b) {
@@ -238,7 +240,7 @@
     var b = vue.bilan, p = b.periode, out = [];
     var cmp = b.versus;
     out.push({ cle: 'ouverture', d: 4480, lab: 'Trainbase', chiffre: { v: p.libelle, craie: true },
-               titre: titreDeLAnnee(b), note: 'Ça défile seul. Garde le doigt posé pour lire.' });
+               titre: titreDeLAnnee(vue), note: 'Ça défile seul. Garde le doigt posé pour lire.' });
     if (b.vide) {
       out.push({ cle: 'vide', d: 0, lab: 'Ton année ' + p.libelle, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
       return out;
@@ -251,7 +253,7 @@
                  txt: tete.objet ? [g(tete.objet.phrase), '.'] : null, note: noteDeTete(tete) });
     } else if (tete) out.push(ecranDesReps(tete));
     // Les heures et les jours à la salle (97) : un fait, jamais comparé — ni écart, ni flèche, ni « comme en ».
-    var sal = ecranSalle(b);
+    var sal = ecranSalle(vue);
     if (sal) out.push(sal);
     // Mois par mois.
     if (enTonnes && b.mois.plusLourd) {
@@ -398,7 +400,7 @@
     };
     var out = { contenu: [], ouverture: null, corps: [], winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
-    out.ouverture = de('ouverture', {}, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(b) });
+    out.ouverture = de('ouverture', { phrase: titreDeLAnnee(vue) }, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(vue) });
 
     // Le fait de tête. tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran. Au poids du corps : les reps enchaînées
     // (§2.1), un écran de texte.

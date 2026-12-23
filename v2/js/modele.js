@@ -193,6 +193,10 @@
     sans_reponse: Object.freeze({ debutant: SEANCES_DEBUTANT, intermediaire: null, avance: null })
   });
   var RIEN_PROTEGE = Object.freeze({ barre: 'rien', autre: 'rien' });
+  // 23/12/2026 — LA PHRASE DE L'ANNÉE (specs/deltas/2026-12-23-phrase-du-but-dans-le-bilan.md) : ce qui suit « Ton année » et « ≈ 11 jours entiers ».
+  // `barre` : la phrase nomme la barre, donc elle ne se dit qu'à qui en a touché une dans l'année (`suiteDeLAnnee`).
+  var SERIE_APRES_SERIE = Object.freeze({ suite: ', série après série', barre: false });
+  var SOUS_LA_BARRE = Object.freeze({ suite: ' sous la barre', barre: true });
   // `chargeAvantLesReps` (19/12/2026) : { barre, autre } — la progression par la CHARGE, reps fixes, au lieu des reps d'abord (C6) ; `barre` = barre principale (plancherDeBarre ≠ null), comme `seance.proteger`.
   var RIEN_CHARGE_AVANT = Object.freeze({ barre: false, autre: false });
   // 23/12/2026 — LES REPS AU POIDS DU CORPS (specs/deltas/2026-12-23-poids-du-corps.md) : une fourchette large qui sert de BORNES, jamais de cible. `bas` : en
@@ -203,16 +207,17 @@
   function estUneNegative(slug) { return /(^|_)negati(f|ve)(_|$)/.test(String(slug || '')); }
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
-      mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
+      mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
       serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  var NEUTRE = { mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
+      annee: SOUS_LA_BARRE,
       repsDuCorps: repsDuCorps(3, 8, 12),
       pistesDeBlocage: true,
       supersetsAuProgramme: true,
@@ -242,6 +247,7 @@
       effortAuFilDuBloc: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
+      annee: SOUS_LA_BARRE,
       pistesDeBlocage: true,
       supersetsAuProgramme: true,
       isolationsEnPlus: true,
@@ -253,6 +259,7 @@
       reculs: 'conseille', effortAuFilDuBloc: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
+      annee: Object.freeze({ suite: ' en mouvement', barre: false }),
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
       programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
@@ -263,6 +270,7 @@
       // 18/12/2026 (T02 Q10 A, 16/12) : « Continuer » par défaut pour Forme aussi, sous 3 ans (Force et Les deux gardent « Décharge », Q11 A).
       dechargeFacultative: true })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
+      annee: Object.freeze({ suite: ' au poids du corps', barre: false }),
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
@@ -283,6 +291,11 @@
     return typeof objectif === 'string' && objectif !== 'sans_reponse' && Object.prototype.hasOwnProperty.call(SPECIALITES, objectif) ? objectif : 'sans_reponse';
   }
   function specialiteDe(objectif) { return SPECIALITES[cleDeSpecialite(objectif)]; }
+  // La suite de « Ton année » selon le but. `aLaBarre` : au moins une série de travail à la barre dans l'année (`bilan.aLaBarre`).
+  function suiteDeLAnnee(objectif, aLaBarre) {
+    var a = specialiteDe(objectif).annee;
+    return (a.barre && !aLaBarre ? SERIE_APRES_SERIE : a).suite;
+  }
   // 23/12/2026 — deux faits du matériel, lus par `Generateur.rangDuRemplacant` : ce qui se charge (dans l'ordre où l'app le range, faute de mieux ;
   // le reste, anneaux, sangles, élastiques, poids du corps, ne se charge pas), et les postes que plusieurs exercices partagent.
   var MATERIEL_QUI_CHARGE = Object.freeze(['machine', 'poulie', 'haltere', 'machine_smith', 'barre', 'kettlebell', 'disque']);
@@ -4812,6 +4825,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
+    suiteDeLAnnee: suiteDeLAnnee,
     REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,

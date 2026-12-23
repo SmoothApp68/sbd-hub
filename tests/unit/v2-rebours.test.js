@@ -133,6 +133,8 @@ describe('§1 — `rendreChrono` passe le RESTANT au rendu, pas l’écoulé', (
       chrono: { depuis: 0, cible: cible, sonne: false, exo: { i: 0, slug: 'squat-barre' } },
       sourdine: false,
       secondesDeRepos: () => ecoule,
+      // 23/12/2026 — hors de l'app Android : le vrai module, sans enveloppe (rien ne part).
+      reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', passerLeRepos: () => {},
       signalerEcheance: () => {},
       arreterMinuteur: () => {},
       assurerMinuteur: () => {},

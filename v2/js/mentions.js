@@ -78,10 +78,20 @@
     ];
   }
   // Les blocs de la page Confidentialité : le bloc de l'IA vient après « Où » quand « Lire mes notes » est ouverte.
+  // 23/12/2026 — les notifications web du social : le bloc n'existe que quand la fonction est ouverte (`THConfig.PUSH_VAPID_PUBLIQUE`).
+  function pushOuvert() {
+    var c = racine.THConfig;
+    if (!c && typeof require === 'function') { try { c = require('./config.js'); } catch (e) { c = null; } }
+    return !!c && !!c.PUSH_VAPID_PUBLIQUE;
+  }
   function blocsConfidentialite(blocs) {
     var ouvert = notesIAOuvertes();
     var out = [];
     blocs.forEach(function (b) {
+      if (b.titre === 'Revente et publicité' && pushOuvert()) {
+        out.push({ titre: 'Notifications',
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla ou Apple) voit l’adresse, pas le texte. Tu les éteins dans Profil › Réglages › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+      }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
       out.push(b);

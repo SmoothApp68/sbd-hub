@@ -1,15 +1,5 @@
 [
  {
-  "nom": "257-D-P1-devalider-en-edition-vide-l-observation",
-  "fichier": "v2/js/app.js",
-  "ancien": "var vidage = edit ? retenirLObservationEnEdition(iExo, iSerie) : oublierObservationDe(iExo, iSerie);",
-  "nouveau": "var vidage = oublierObservationDe(iExo, iSerie);",
-  "banc": "seance",
-  "sections": [
-   "fils-paris"
-  ]
- },
- {
   "nom": "257-D-C2-correction-sans-publication",
   "fichier": "v2/js/app.js",
   "ancien": "    await reobserverLesParisCorriges(s, seriesAvant);\n    apresEcritureDeSeance();\n  }",

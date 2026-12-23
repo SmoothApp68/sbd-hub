@@ -1194,6 +1194,7 @@
     'reglages_exercices, ' +
     // 23/12/2026 — ce qu'un inconnu voit dans Découvrir (text NULL, v2_167). FACULTATIVE : absente, le profil se lit sans elle.
     'apercu_inconnus, ' +
+    'format_semaine, ' +
     'isolations_en_plus, ' +
     // 23/12/2026 — le choix des supersets et les paires séparées (jsonb NULL, v2_173). FACULTATIVE : absente, le profil se lit sans elle.
     'supersets';
@@ -1204,7 +1205,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets', 'format_semaine'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');

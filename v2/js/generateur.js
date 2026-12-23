@@ -237,6 +237,75 @@
     });
   }
 
+  // ── 23/12/2026 — « CHOISIR SON FORMAT DE SEMAINE » (maquette validée par Aurélien, delta 2026-12-23-format-de-semaine) ─────────────────
+  // UNE table de données. La fiche du but dit laquelle elle ouvre (`programme.formats`) ; le PREMIER format d'une ligne est le conseillé, celui que
+  // le gabarit par défaut construit déjà (il ne s'écrit pas : `profiles.format_semaine` vaut NULL). Une clé qui ne va pas avec le but ou le nombre de
+  // séances est ignorée. Le débutant garde son gabarit écrit à la main : pas de choix pour lui dans cette version.
+  var HAUT_EN_PLUS = [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
+  var BAS_C = [nomDeSeance('bas', 'C'), [['squat', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['abdos', 'T']]];
+  var POUSSEE_A = [nomDeSeance('poussee', 'A'), GABARITS[6][0][1]];
+  var TIRAGE_A = [nomDeSeance('tirage', 'A'), GABARITS[6][1][1]];
+  var JAMBES_A = [nomDeSeance('jambes', 'A'), GABARITS[6][2][1]];
+  function formeHaut(lettre) {
+    return [nomDeSeance('haut', lettre), [acc('forme_tirage_vertical', 'S', 3, 10), acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10),
+                                          tenue('forme_gainage', 'T', 2, 30)]];
+  }
+  function formeBas(lettre) {
+    return [nomDeSeance('bas', lettre), [acc('forme_jambes', 'P', 3, 10), acc('forme_charniere', 'S', 2, 10), tenue('forme_porte', 'T', 2, 30),
+                                         tenue('forme_gainage', 'T', 2, 30)]];
+  }
+  function format(cle, nom, desc, gabarit) { return { cle: cle, nom: nom, desc: desc, gabarit: gabarit }; }
+  var FORMATS = {
+    muscle: {
+      2: [format('corps_entier_2', 'Corps entier × 2', 'Tout le corps, deux fois.'),
+          format('haut_bas_2', 'Haut puis bas', 'Une séance pour le haut, une pour le bas.', function () { return [H_A, B_A]; })],
+      3: [format('corps_entier_3', 'Corps entier × 3', 'Tout le corps, trois fois.'),
+          format('haut_bas_corps_3', 'Haut · bas · corps entier', 'Un jour haut, un jour bas, un jour tout le corps.', function () { return [H_A, B_A, GABARITS[3][2]]; }),
+          format('ppl_3', 'Push · pull · legs', 'Un jour pousser, un jour tirer, un jour jambes.', function () { return [POUSSEE_A, TIRAGE_A, JAMBES_A]; }),
+          format('prefere_haut_3', 'Haut · bas · ta préférée : haut', 'La 3e séance refait le haut.', function () { return [H_A, B_A, H_B]; }),
+          format('prefere_bas_3', 'Haut · bas · ta préférée : bas', 'La 3e séance refait le bas.', function () { return [H_A, B_A, B_B]; })],
+      4: [format('haut_bas_4', 'Haut / bas × 2', 'Deux jours haut, deux jours bas.'),
+          format('ppl_haut_4', 'Push · pull · legs + haut', 'Pousser, tirer, jambes, puis un jour haut.', function () { return [POUSSEE_A, TIRAGE_A, JAMBES_A, HAUT_EN_PLUS]; })],
+      5: [format('haut_bas_ppl_5', 'Haut · bas · push · pull · legs', 'Haut, bas, puis pousser, tirer, jambes.'),
+          format('haut_bas_haut_5', 'Haut / bas × 2 + haut', 'Deux haut, deux bas, un haut de plus.', function () { return [H_A, B_A, H_B, B_B, HAUT_EN_PLUS]; })],
+      6: [format('ppl_6', 'Push · pull · legs × 2', 'Pousser, tirer, jambes, deux fois.'),
+          format('haut_bas_6', 'Haut / bas × 3', 'Trois jours haut, trois jours bas.', function () { return [H_A, B_A, H_B, B_B, HAUT_EN_PLUS, BAS_C]; })]
+    },
+    forme: {
+      2: [format('forme_corps_2', 'Corps entier × 2', 'Tout le corps, deux fois.'),
+          format('forme_haut_bas_2', 'Haut puis bas', 'Une séance pour le haut, une pour le bas.', function () { return [formeHaut('A'), formeBas('A')]; })],
+      3: [format('forme_corps_3', 'Corps entier × 3', 'Tout le corps, trois fois.'),
+          format('forme_haut_bas_corps_3', 'Haut · bas · corps entier', 'Un jour haut, un jour bas, un jour tout le corps.',
+            function () { return [formeHaut('A'), formeBas('A'), forme(nomDeSeance('corps', 'C'), 2)]; }),
+          format('forme_prefere_haut_3', 'Haut · bas · ta préférée : haut', 'La 3e séance refait le haut.', function () { return [formeHaut('A'), formeBas('A'), formeHaut('B')]; }),
+          format('forme_prefere_bas_3', 'Haut · bas · ta préférée : bas', 'La 3e séance refait le bas.', function () { return [formeHaut('A'), formeBas('A'), formeBas('B')]; })]
+    }
+  };
+
+  // Les formats ouverts à cette entrée (au moins deux), ou `null`. Le conseillé est le premier.
+  function formatsDe(entree) {
+    var p = entree || {}, table = FORMATS[specialite(p.objectif).programme.formats];
+    if (!table || p.famille === false || racine.THProfil.estDebutant(p)) return null;
+    var liste_ = table[bornerJours(p.jours)];
+    return liste_ ? liste_.map(function (f, i) { return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: i === 0 }; }) : null;
+  }
+  function formatChoisi(entree) {
+    var ouverts = formatsDe(entree);
+    if (!ouverts) return null;
+    return ouverts.filter(function (f) { return f.cle === entree.format; })[0] || ouverts[0];
+  }
+  // Le gabarit d'un format choisi qui n'est pas le conseillé, sinon `null` (le chemin de toujours).
+  function gabaritDuFormat(p) {
+    var choisi = formatChoisi(p);
+    if (!choisi || choisi.conseille) return null;
+    var f = FORMATS[specialite(p.objectif).programme.formats][bornerJours(p.jours)].filter(function (x) { return x.cle === choisi.cle; })[0];
+    var rts = f.gabarit().map(function (rt) { return [rt[0], rt[1].slice()].concat(rt.slice(2)); });
+    if (p.plus65 === true && specialite(p.objectif).programme.formats === 'forme') rts.forEach(function (rt) {
+      if (!rt[1].some(function (pl2) { return pl2[0] === 'forme_equilibre'; })) rt[1].push(tenue('forme_equilibre', 'T', 2, 30));
+    });
+    return rts;
+  }
+
   // ── 197 (MOTEUR §9.36) — « FORME ET SANTÉ » : 2 à 3 séances corps entier, six mouvements (squat ou fente, charnière, poussée,
   // tirage, porté, gainage), 2-3 séries « en gardant 2 à 3 reps » (OMS 2020, ANSES : du renforcement au moins 2 fois par semaine).
   // Pas de figure, pas d'échec. La durée de séance du profil raccourcit comme pour les autres objectifs.
@@ -872,7 +941,7 @@
     var ecartes = liste(p.ecartes);
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var debutant = racine.THProfil.estDebutant(p);
-    var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
+    var gabarit = gabaritDuFormat(p) || gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
     if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours, p.priorites);
     if (liste(p.isolations).length) gabarit = avecIsolations(gabarit, p.isolations);   // 23/12/2026 : « Des exercices en plus ? »
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
@@ -2957,6 +3026,9 @@
     exemptsDesPriorites: exemptsDesPriorites,
     sansPaireInterdite: sansPaireInterdite,
     carteCycles: carteCycles,
+    FORMATS: FORMATS,
+    formatsDe: formatsDe,
+    formatChoisi: formatChoisi,
     // 66A — la relecture de la semaine (QUESTIONNAIRE-COACH-V2 §5 ter)
     BARRES: BARRES,
     // 108 (MOTEUR §10 bis) — la barre lourde, lue par « Ma salle » : une barre olympique n'est pas une barre fixe.

@@ -15,5 +15,5 @@ jobs:
         run: |
           echo "SONDE $(lscpu | grep 'Model name' | sed 's/  */ /g') $(nproc) coeurs"
           for v in base base cpu vp8 vp9 sans base; do
-            echo "SONDE [$v] $(VARIANTE=$v BANC_SANS_VERROU=1 timeout 110 node tests/banc/sonde.js 2>&1 | grep -E '→|exception' | head -1 | cut -c1-420)"
+            echo "SONDE [$v] $(VARIANTE=$v BANC_SANS_VERROU=1 timeout 110 node tests/banc/sonde.js 2>&1 | grep -E '→|exception|Error' | head -1 | cut -c1-420)"
           done

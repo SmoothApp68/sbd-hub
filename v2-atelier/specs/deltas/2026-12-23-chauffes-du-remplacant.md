@@ -1,6 +1,6 @@
 # Les chauffes du remplaçant, et quatre écrans qui disent la même chose que la règle
 
-Complète : ECRAN-SAISIE-V1.md §5.2 · MOTEUR-PROGRESSION-V2.md §9.15 · §9.21 bis · §9.41 · QUESTIONNAIRE-COACH-V2.md
+Complète : ECRAN-SAISIE-V1.md §5.2 · MOTEUR-PROGRESSION-V2.md §9.15 · §9.17 · §9.21 bis · §9.41 · QUESTIONNAIRE-COACH-V2.md
 
 ## « Remplacer » : le coach recalcule ses chauffes, la personne garde les siennes
 
@@ -26,6 +26,20 @@ chauffes posées par le coach). Leur nombre passait ensuite pour un choix de la 
 Une presse à 200 kg × 11 en séance vide recevait cinq chauffes : la ligne montrait 11 reps, la montée ne les lisait pas (« reps inconnues »). Elle lit maintenant, dans l'ordre : la visée de la ligne,
 les reps tapées, celles que la recherche propose, celles de la routine. Une seule chauffe, 140 × 3. I244 à I250 et I323 lisent la même chose. Une charge tapée sans aucune rep connue
 garde la montée d'avant, plus prudente : on ne devine pas.
+
+## Au poids du corps, la chauffe suit ce que la personne réussit
+
+**Le constat (simulation de mois de séances, 23/12/2026).** Quelqu'un qui fait 0, 0, 0 aux tractions recevait une chauffe « poids du corps × 3 » en tractions : après un zéro le moteur se tait, et
+la chauffe se calait sur les 7 reps écrites dans la routine. Déjà vrai avant la chauffe unique.
+
+| Dernière séance | Chauffe avec le mouvement |
+|---|---|
+| 0 rep partout | aucune, à toute date et quelle que soit la routine |
+| 1 à 3 reps | aucune (inchangé) |
+| 5 / 7 / 10 reps | × 2 / × 3 / × 4 (inchangé) |
+| Jamais fait, reps écrites dans la routine | le tiers de ces reps (inchangé) : c'est le niveau que la personne ou le programme annonce |
+
+Des reps tapées aujourd'hui font foi. « + Chauffe » pose une ligne vide. La marche du dessous n'est pas posée en chauffe : le coach la propose déjà comme exercice après un zéro (§9.35). Gardé par I125.
 
 ## Les phrases et les conseils
 

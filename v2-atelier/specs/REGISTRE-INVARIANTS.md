@@ -45,7 +45,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I114 | Non décrit dans le registre d'origine | voir MOTEUR | voir MOTEUR | voir MOTEUR |
 | I115-I122 | Le coach en temps réel après un raté : une phrase par série, jamais une charge baissée sans geste, « Garder le plan » respecté, rien en Entretenir/décharge/test/calage/« J'ai mal » | `Moteur.reactionAuRate`, `verifierRate` | §9.39 | 236 |
 | I123-I124 | La veille d'une activité notée dure : « <barre> plus léger aujourd'hui » ou « Garder le plan », une seule fois, jamais sur une habitude déclarée | `verifierPlan` | §9.40 | 225 (253, X2) |
-| I125-I128 | Les chauffes proposées par le coach : une seule décision, trois conditions, dernière ≤ 90 %, « peu de temps », silence après 2 « Non merci », « Annuler » exposé | `Moteur.propositionDeChauffes` | §9.41 | 237 |
+| I125-I128 | Les chauffes proposées par le coach : une seule décision, trois conditions, dernière ≤ 90 %, « peu de temps », silence après 2 « Non merci », « Annuler » exposé ; au poids du corps, aucune après une séance toute à 0 rep (23/12/2026) | `Moteur.propositionDeChauffes` | §9.41 | 237 |
 | I129 | La forme du jour et la veille : aucune carte après « plus léger aujourd'hui » | `verifierPlan` | §9.39 | 237 |
 | I130 | Le silence des chauffes annoncé avec sa phrase et « Annuler » | `Moteur.phraseDuSilenceDesChauffes` | §9.41 | 237-bis |
 | I131 | Une aide ne classe aucune chauffe probable | `palier.js`, `verifierI131` (pas `verifierPlan`) | §4.1 | 245 |

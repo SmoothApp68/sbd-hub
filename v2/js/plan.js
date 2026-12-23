@@ -760,18 +760,26 @@
 
   // 20/11/2026 (MOTEUR §9.15 delta) — LES REPS VISÉES DE LA 1RE LIGNE DE TRAVAIL (la zone de la dernière marche, les reps du mouvement au poids
   // du corps) : la visée de la ligne ; à défaut les reps tapées ; à défaut celles que le calage propose (`duCalage`, la recherche de charge : elles sont sur
-  // la ligne) ; à défaut celles de la routine ; sinon rien.
-  function repsDeLaPremiereLigne(lignes, liste, duCalage) {
+  // la ligne) ; à défaut celles de la routine ; sinon rien. `sansRoutine` : la dernière séance n'a pas donné une rep, la routine ne dit plus ce que la personne
+  // réussit (`aZeroLaDerniereFois`).
+  function repsDeLaPremiereLigne(lignes, liste, duCalage, sansRoutine) {
     for (var i = 0; i < lignes.length; i++) {
       var l = lignes[i], s = liste[l.iSerie];
       if (!s || !racine.THModele.estTravail(s) || s.test_pose === true || l.type === 'echauffement') continue;
       var v = nombre(l.vise);
       if (v === null) v = nombre(s.reps);
       if (v === null) v = nombre(duCalage);
-      if (v === null) v = nombre(s.reps_visees);
+      if (v === null && sansRoutine !== true) v = nombre(s.reps_visees);
       return v;
     }
     return null;
+  }
+
+  // 23/12/2026 — AU POIDS DU CORPS, LA DERNIÈRE SÉANCE N'A PAS DONNÉ UNE REP : le moteur se tait (`pas_de_palier`), et une chauffe avec le mouvement lui-même
+  // demanderait plus que la personne ne réussit. « Toute à zéro » est UNE notion (`THModele.seanceAZero`), lue sur la séance que la consigne raconte.
+  function aZeroLaDerniereFois(consigne) {
+    var f = consigne && consigne.etat === 'silence' && consigne.raison === 'pas_de_palier' ? consigne.fondement : null;
+    return !!f && racine.THModele.seanceAZero(f.seance) !== null;
   }
 
   // Pose ce que `chauffesDe` a rendu sur les lignes de chauffe (charge, fantôme, phrase) — une fonction pour la barre, le lest et le poids du corps.
@@ -824,7 +832,7 @@
     if (montee.length && !deChauffe.length) return sortie;
     var rienDeFait = !lignes.some(function (l) { return l.validee; });
     var duCalage = materiel.calage || null;   // `departDuCalage` : la recherche de charge, quand la consigne se tait
-    var repsVisees = repsDeLaPremiereLigne(lignes, liste, duCalage && duCalage.reps);
+    var repsVisees = repsDeLaPremiereLigne(lignes, liste, duCalage && duCalage.reps, materiel.corps === true && aZeroLaDerniereFois(consigne));
     // 20/11/2026 — les lignes ajoutées par « + Chauffe » (le geste `chauffe_plus` nomme la série) : hors de la montée, au milieu du dernier saut.
     var plusIds = Array.isArray(materiel.plusIds) ? materiel.plusIds : [];
     var routineDe = function () {
@@ -9864,6 +9872,13 @@
       if (!x) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ')';
       var p = x.proposition, fiche = cat[x.slug] || null;
+      // I125 (23/12/2026) — aucune chauffe avec le mouvement quand la dernière séance n'a pas donné une rep, sauf reps tapées aujourd'hui.
+      var cz = e.consignes && e.consignes[x.slug] && e.consignes[x.slug].consigne;
+      if ((p || x.surDemande) && fiche && fiche.mesure === 'reps' && fiche.charge !== 'ajoutee' && cz && cz.raison === 'pas_de_palier' && cz.fondement &&
+          (cz.fondement.seance || []).length && cz.fondement.seance.every(function (q) { return q.reps === 0; }) &&
+          !((exos[i] && exos[i].series) || []).some(function (q) { return racine.THModele.estTravail(q) && nombre(q.reps) > 0; })) {
+        erreurs.push('I125' + nom + ' : une chauffe au poids du corps alors que la dernière séance n\u2019a pas donné une rep');
+      }
       if (p) {
         var ref = nombre(p.reference);
         // I125

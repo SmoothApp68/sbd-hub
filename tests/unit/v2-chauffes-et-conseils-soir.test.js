@@ -155,6 +155,43 @@ describe('SEQ-7 — « Remplacer » : les chauffes du coach se recalculent, cell
   });
 });
 
+describe('au poids du corps, la chauffe suit ce que la personne réussit', () => {
+  const FIN = '2026-12-23T10:00:00+01:00';
+  const corps = { tractions: { equipement: 'aucun', muscles_primaires: ['dorsaux'], muscles_secondaires: ['biceps'], mesure: 'reps' } };
+  const consigneApres = (reps, jours) => M.consigneDExercice([{ seance: { id: 'g', debut: new Date(Date.parse(FIN) - (jours || 4) * 864e5).toISOString() },
+    series: reps.map((r, i) => ({ id: 'g' + i, rang: i + 1, charge_kg: null, reps: r, rpe: null, ressenti: null, type_serie: 'travail', exercise_slug: 'tractions' })) }], undefined, FIN,
+  { mesure: 'reps', equipement: 'poids_du_corps', intention: 'progresser', reglage: 'normal', objectif: 'muscle' });
+  const jouer = (reps, se, jours) => planDe(se || seance('tractions', { reps_visees: 7 }), { catalogue: corps, consignes: { tractions: consigneApres(reps, jours) } });
+
+  test('DISCRIMINANT — 0 rep la dernière fois, 7 écrites dans la routine : aucune chauffe en tractions, même deux mois après', () => {
+    [4, 60].forEach((j) => {
+      const { x, err } = jouer([0, 0, 0], null, j);
+      expect([x[0].proposition, x[0].surDemande]).toEqual([null, null]);
+      expect(err).toEqual([]);
+    });
+  });
+  test('dès qu’il y a de la marge, la chauffe revient : rien à 1 ou 3 reps, × 2 à 5, × 3 à 7', () => {
+    const lignes = (r) => { const p = jouer(r).x[0].proposition; return p && p.lignes; };
+    expect([[1, 1, 0], [3, 2, 2], [5, 4, 4], [7, 6, 5]].map(lignes)).toEqual([null, null, [[null, 2]], [[null, 3]]]);
+  });
+  test('des reps tapées aujourd’hui font foi ; la ligne de chauffe de la personne reste, sans nombre du coach', () => {
+    const { x, err } = jouer([0, 0, 0], S.modifierSerie(seance('tractions', { reps_visees: 7 }), 0, 0, { reps: 6 }));
+    expect(x[0].surDemande.lignes).toEqual([[null, 2]]);
+    expect(err).toEqual([]);
+    const sienne = jouer([0, 0, 0], S.insererChauffes(seance('tractions', { reps_visees: 7 }), 0, [[null, null]], id)).x[0];
+    expect(sienne.lignes[0].type).toBe('echauffement');
+    expect(sienne.lignes[0].fantome).toBeFalsy();
+  });
+  test('I125 le garde : une chauffe × 3 posée après un zéro est une erreur', () => {
+    const se = seance('tractions', { reps_visees: 7 });
+    const e = { seance: { id: 'S', debut: FIN, edition: false, exercices: se.exercices, gestes: [] }, catalogue: corps, paris: [], suites: {}, debutant: false, habituelles: {},
+      consignes: { tractions: consigneApres([0, 0, 0]) } };
+    const p = T.planDeSeance(e);
+    p.exercices[0].proposition = { mode: 'proposer', raison: 'muscle', situation: 'corps', reference: null, lignes: [[null, 3]] };
+    expect(T.verifierPlan(p, e).erreurs.some((m) => /^I125.*une rep$/.test(m))).toBe(true);
+  });
+});
+
 describe('CTD-5 — la phrase compte les chauffes qui sont à l’écran', () => {
   const premiere = { consigne: { etat: 'silence', raison: 'premiere_fois', fondement: {} }, pas: 5 };
   const phrase = (k) => {

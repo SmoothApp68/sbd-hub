@@ -20743,7 +20743,7 @@ const SETS_IMPORTES = [
       const c = r.querySelector('#groupe-direct');
       return { texte: r.textContent, titre: t('.g-titre'), hauteur: c ? Math.round(c.getBoundingClientRect().height) : null,
         pastilles: Array.from(r.querySelectorAll('.g-p')).map((p) => p.getAttribute('data-pseudo') + (p.classList.contains('g-actif') ? '+' : '')),
-        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: (r.querySelector('.g-msg') && r.querySelector('.g-msg').textContent.trim()) || null,
+        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: t('.g-apercu'), nonLus: t('.g-non-lus'),
         proposition: t('.g-proposition span'), inviter: !!r.querySelector('#groupe-inviter'),
         message: t('.g-message'), invitations: Array.from(r.querySelectorAll('.g-invitation')).map((x) => x.getAttribute('data-invitant')) };
     });
@@ -20825,32 +20825,68 @@ const SETS_IMPORTES = [
       JSON.stringify([c0.proposition, apres]));
     console.log('  durée C : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── D. LES MESSAGES : rapides, émojis, texte libre ≤ 140, Muet ; HORS RÉSEAU, ils attendent.
+    // ── D. LA DISCUSSION (23/12/2026) : un bouton, des bulles, le non-lu, Muet, supprimer, signaler ; HORS RÉSEAU, le message attend.
     ta = Date.now();
-    await page.click('#groupe-seance .g-rapide[data-texte="Je commence"]');
-    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
+    const bulles = () => page.evaluate(() => Array.from(document.querySelectorAll('.g-disc-fil .g-b')).map((b) => (b.classList.contains('g-b-moi') ? 'moi:' : '') + b.textContent));
+    const ouvrirDisc = async () => { await page.click('#groupe-discussion'); await attendreQue(async () => (await compter('.g-disc')) === 1); };
+    const fermerDisc = async () => { await page.click('#groupe-disc-retour'); await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-seance').hidden)); };
+    const direDansLaDiscussion = async (t) => { await ouvrirDisc(); await page.click('.g-disc-vite .g-rapide[data-texte="' + t + '"]'); };
     fauxSocial.rpc('u-jordan', 'groupe_envoyer', { p_texte: 'Dernière série !' });
-    await relire(async () => /jordan : « Dernière série ! »/.test((await carte()).msg || ''));
+    await relire(async () => (await carte()).nonLus === '1');
     const d0 = await carte();
-    await page.click('#groupe-muet');
-    await attendreQue(async () => !(await carte()).msg);
-    const d1 = await carte();
-    await page.click('#groupe-muet');
-    await page.click('#groupe-ecrire');
+    await ouvrirDisc();
+    await mesurer('discussion');
+    await page.click('.g-disc-vite .g-rapide[data-texte="Je commence"]');
+    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
     await page.fill('#groupe-texte', 'x'.repeat(200));
     const longueur = await page.evaluate(() => document.getElementById('groupe-texte').value.length);
     await page.fill('#groupe-texte', 'Je finis le couché');
-    await page.click('#groupe-envoyer');
+    // La discussion se relit pendant que j'écris : le champ, le mot en cours et le clavier restent.
+    await page.evaluate(() => { window.__champ = document.getElementById('groupe-texte'); window.__champ.focus(); });
+    fauxSocial.rpc('u-jordan', 'groupe_envoyer', { p_texte: '🔥' });
+    await attendreQue(async () => (await bulles()).indexOf('🔥') >= 0, 9000);
+    const pendant = await page.evaluate(() => { const n = document.getElementById('groupe-texte'); return n === window.__champ && document.activeElement === n && n.value === 'Je finis le couché'; });
+    await page.keyboard.press('Enter');
     await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je finis le couché'));
-    ok('[groupe] les messages : « Je commence » part ; celui de jordan s’affiche en une ligne discrète (« 💬 jordan : « Dernière série ! » ») ; ' +
-      '« Muet » la cache ; le texte libre est borné à 140 caractères et part',
-      S.gmessages.some((m) => m.texte === 'Je commence' && m.user_id === 'u-banc') && /💬 jordan : « Dernière série ! »/.test(d0.msg) &&
-        !d1.msg && longueur === 140 && S.gmessages.some((m) => m.texte === 'Je finis le couché'),
-      JSON.stringify([d0.msg, d1.msg, longueur, S.gmessages]));
+    await attendreQue(async () => (await bulles()).length === 4);
+    const d1 = await bulles();
+    const cadre = await page.evaluate(() => { const r = document.querySelector('.g-disc').getBoundingClientRect(), c = document.getElementById('groupe-texte').getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), champ: Math.round(c.bottom), fen: window.innerHeight }; });
+    ok('[groupe] LA DISCUSSION : le bouton dit le dernier message et « 1 » non lu ; ouverte, mes bulles et celles de jordan ; relue pendant que j’écris, ' +
+      'elle ne touche ni au champ ni au mot en cours ; le texte est borné à 140 et part avec Entrée ; tout tient dans l’écran',
+      /jordan : Dernière série !/.test(d0.msg) && d0.nonLus === '1' && longueur === 140 && pendant &&
+        JSON.stringify(d1) === JSON.stringify(['Dernière série !', 'moi:Je commence', '🔥', 'moi:Je finis le couché']) &&
+        cadre.haut >= 0 && cadre.bas <= cadre.fen && cadre.champ <= cadre.fen, JSON.stringify([d0, longueur, pendant, d1, cadre]));
+    // Supprimer le mien, signaler le sien.
+    await page.click('.g-disc-fil .g-b-moi');
+    await page.click('.g-b-geste');
+    await attendreQue(async () => !S.gmessages.some((m) => m.texte === 'Je commence'));
+    await page.click('.g-disc-fil .g-b:not(.g-b-moi)');
+    const geste = await texte('.g-b-geste');
+    await page.click('.g-b-geste');
+    await page.click('.signal-motif[data-motif="spam"]');
+    await page.click('#signal-envoyer');
+    await attendreQue(async () => S.journal.some((x) => x.op === 'signaler-message'));
+    const signale = S.journal.filter((x) => x.op === 'signaler-message')[0];
+    await page.click('#signal-fermer');
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    fauxSocial.rpc('u-jordan', 'groupe_envoyer', { p_texte: 'Je file' });
+    await relire(async () => (await carte()).msg === 'Discussion');
+    const muet = await carte();
+    await ouvrirDisc();
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    const lu = await carte();
+    ok('[groupe] toucher ma bulle la supprime pour tous ; toucher celle de jordan propose « Signaler », le texte part avec ; « Muet » cache l’aperçu et le ' +
+      'compte ; tout lu, plus de compte',
+      geste === 'Signaler' && signale.texte === 'Dernière série !' && signale.motif === 'spam' && muet.msg === 'Discussion' && !muet.nonLus &&
+        /jordan : Je file/.test(lu.msg) && !lu.nonLus, JSON.stringify([geste, signale, muet, lu]));
     // HORS RÉSEAU : la séance continue, le message attend.
     base.reseau = false;
     const avantHL = await compter('.ligne-serie.faite, .serie.faite');
-    await page.click('#groupe-seance .g-rapide[data-texte="🔥"]');
+    await direDansLaDiscussion('🔥');
+    await attendreQue(async () => /En attente du réseau/.test(await texte('.g-disc-fil')));
+    await fermerDisc();
     await attendreQue(async () => /partira au retour du réseau/.test((await carte()).texte));
     const e0 = await carte();
     await page.evaluate(() => { const b = document.querySelector('.ligne-serie .ok-serie'); if (b) b.click(); });
@@ -20870,7 +20906,8 @@ const SETS_IMPORTES = [
     ta = Date.now();
     const garde = () => page.evaluate(() => self.THCache.lireBrouillon('groupe-messages'));
     base.reseau = false;
-    await page.click('#groupe-seance .g-rapide[data-texte="On y va ?"]');
+    await direDansLaDiscussion('On y va ?');
+    await fermerDisc();
     await attendreQue(async () => /1 message partira au retour du réseau/.test((await carte()).texte));
     const garde0 = await garde();
     await aller('/saisie');

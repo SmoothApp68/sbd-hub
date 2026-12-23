@@ -1333,6 +1333,12 @@
     if (r.error) throw r.error;
     return true;
   }
+  // Signaler UN message du groupe (v2_187) : le serveur copie le texte, le message, lui, s'efface.
+  async function socialSignalerMessage(id, motif, mot) {
+    var r = await client().rpc('social_signaler_message', { p_message: id, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
   // Signaler UNE photo ou UNE vidéo (v2_177) : le serveur retrouve l'auteur et le fichier ; le média ne me sera plus montré.
   async function socialSignalerMedia(id, motif, mot) {
     var r = await client().rpc('social_signaler_media', { p_media: id, p_motif: motif, p_mot: mot || null });
@@ -1583,7 +1589,7 @@
   // (SOCIAL-V1 §7) ; les messages écrits hors ligne ont leur propre file (`grp.file`, app.js). Chacun est au
   // registre, avec ses appelants et sa raison.
   var GESTES_GROUPE = ['groupe_creer', 'groupe_inviter', 'groupe_annuler_invitation', 'groupe_repondre', 'groupe_publier',
-    'groupe_envoyer', 'groupe_fermer', 'groupe_quitter'];
+    'groupe_envoyer', 'groupe_message_supprimer', 'groupe_fermer', 'groupe_quitter'];
   async function groupeEcrire(nom, args) {
     if (GESTES_GROUPE.indexOf(nom) < 0) throw { code: '42501', message: 'geste de groupe inconnu : ' + nom };
     var r = await client().rpc(nom, args || {});
@@ -1605,6 +1611,8 @@
     return groupeGeste('groupe_publier', { p_exercices: exercices || null, p_xp: xp === undefined ? null : xp });
   }
   // 106 (v2_087) — le message part pour le groupe où il a été écrit, une seule fois (son identifiant, fabriqué par l'app).
+  // v2_187 — effacer MON message, pour tout le monde. Déjà parti ou pas le mien : la base ne fait rien, sans erreur.
+  function groupeSupprimerMessage(id) { return groupeGeste('groupe_message_supprimer', { p_id: id }); }
   function groupeEnvoyer(texte, groupe, id) {
     return groupeGeste('groupe_envoyer', { p_texte: texte, p_groupe: groupe || null, p_id: id || null });
   }
@@ -1738,7 +1746,7 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialSignalerMessage: socialSignalerMessage, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
@@ -1757,7 +1765,7 @@
     groupeInvitationsRecues: groupeInvitationsRecues, groupeInvitationsEnvoyees: groupeInvitationsEnvoyees,
     groupeRecap: groupeRecap, groupeRecapSeance: groupeRecapSeance, groupeCreer: groupeCreer, groupeInviter: groupeInviter,
     groupeAnnulerInvitation: groupeAnnulerInvitation, groupeRejoindre: groupeRejoindre, groupeRefuser: groupeRefuser, groupePublier: groupePublier,
-    groupeEnvoyer: groupeEnvoyer, groupeFermer: groupeFermer, groupeQuitter: groupeQuitter,
+    groupeEnvoyer: groupeEnvoyer, groupeSupprimerMessage: groupeSupprimerMessage, groupeFermer: groupeFermer, groupeQuitter: groupeQuitter,
     // Exposée pour les tests : c'est la logique de pagination qu'il faut
     // pouvoir exercer sans réseau, pas les requêtes qui l'utilisent.
     paginerParCle: paginerParCle,

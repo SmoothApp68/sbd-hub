@@ -3866,6 +3866,10 @@ const REGISTRE_ECRITURES = [
     } },
   { fn: 'groupeEnvoyer', chemin: 'liste-blanche', appelants: ['app.js:envoyerFileGroupe'],
     raison: RAISON_GROUPE + ' ; un message écrit hors ligne attend dans la file du groupe (`grp.file`), sur l’appareil' },
+  { fn: 'groupeSupprimerMessage', chemin: 'liste-blanche', appelants: ['app.js:supprimerMonMessage'],
+    raison: RAISON_GROUPE + ' ; supprimer son message exige le serveur : il doit disparaître chez les autres (v2_187)' },
+  { fn: 'socialSignalerMessage', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
+    raison: 'signaler un message du groupe exige le serveur, qui en copie le texte (10 par jour, v2_187) ; un échec se dit sur la feuille' },
   { fn: 'groupeFermer', chemin: 'liste-blanche', appelants: ['app.js:fermerRecapGroupe'], raison: RAISON_GROUPE },
   { fn: 'groupeQuitter', chemin: 'liste-blanche', appelants: ['app.js:envoyerGesteDuGroupe', 'app.js:quitterLeGroupe'],
     raison: RAISON_GROUPE + ' ; le départ à l’abandon attend dans la file du groupe (`grp.file`), sur l’appareil' },
@@ -4087,7 +4091,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     };
     const guilde = liste('GESTES_GUILDE'), groupe = liste('GESTES_GROUPE');
     expect(groupe).toEqual(['groupe_creer', 'groupe_inviter', 'groupe_annuler_invitation', 'groupe_repondre', 'groupe_publier',
-      'groupe_envoyer', 'groupe_fermer', 'groupe_quitter']);
+      'groupe_envoyer', 'groupe_message_supprimer', 'groupe_fermer', 'groupe_quitter']);
     expect(guilde && guilde.length).toBeGreaterThan(0);
     const g = FONCTIONS['donnees.js'].filter((x) => x.nom === 'rpc')[0];
     expect(d.code.slice(g.debut, g.fin)).toMatch(/GESTES_GUILDE\.indexOf\(nom\) >= 0 \|\| GESTES_GROUPE\.indexOf\(nom\) >= 0/);

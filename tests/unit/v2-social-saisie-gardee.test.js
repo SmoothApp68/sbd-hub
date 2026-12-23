@@ -13,23 +13,6 @@ let cible;
 beforeEach(() => { document.body.innerHTML = '<div id="c"></div>'; cible = document.getElementById('c'); });
 
 describe('ce qu’on tape survit à un redessin', () => {
-  const groupe = (o) => ({ groupe: Object.assign({ titre: 'Groupe · 2', pastilles: [], lignes: [], rapides: [], max: 140, surMuet() {}, surQuitter() {}, ecrire: { surEnvoyer() {}, surAnnuler() {} } }, o) });
-  test('le message au groupe : le texte, le curseur et le clavier, quand le direct se relit', () => {
-    R().rendreGroupeSeance(cible, groupe());
-    const n = document.getElementById('groupe-texte');
-    n.focus(); n.value = 'On se retrouve au rack'; n.setSelectionRange(3, 5);
-    R().rendreGroupeSeance(cible, groupe({ messages: 'du neuf' }));
-    const m = document.getElementById('groupe-texte');
-    expect(m).not.toBe(n);
-    expect([m.value, document.activeElement === m, m.selectionStart, m.selectionEnd]).toEqual(['On se retrouve au rack', true, 3, 5]);
-  });
-  test('refermé puis rouvert, le champ repart vide', () => {
-    R().rendreGroupeSeance(cible, groupe());
-    document.getElementById('groupe-texte').value = 'parti';
-    R().rendreGroupeSeance(cible, groupe({ ecrire: null }));
-    R().rendreGroupeSeance(cible, groupe());
-    expect(document.getElementById('groupe-texte').value).toBe('');
-  });
   test('le mot d’un signalement reste écrit quand on choisit le motif', () => {
     R().rendreFeuilleSignalement(cible, { titre: 't', motifs: [], etat: 'choix', mot: 'il insiste', surMot() {} });
     expect(document.getElementById('signal-mot').value).toBe('il insiste');
@@ -101,5 +84,5 @@ test('« Bloquer » : le premier toucher dit ce qui s’efface, le second bloque
   expect(cible.textContent).toMatch(/commentaires.*sont effacés, même si tu débloques ensuite/);
   b.click();
   expect(sur).toHaveBeenCalledTimes(1);
-  expect(app.match(/Social\.EFFET_DU_BLOCAGE/g)).toHaveLength(2);
+  expect(app.match(/Social\.EFFET_DU_BLOCAGE\b/g)).toHaveLength(2);
 });

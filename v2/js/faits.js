@@ -3046,8 +3046,8 @@
         var series = c.seriesDe(s.id) || [];
         if (Semaine.estSeanceDeMusculation(series, index)) jours[jr] = true;
         series.forEach(function (x) {
-          var f = x && index[x.exercise_slug], d = Number(x && x.duree_s);
-          if (!f || f.nature !== 'cardio' || !Modele.estTravail(x) || Modele.estHorsCalcul(x) || !(d > 0)) return;
+          var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
+          if (!d) return;
           var intense = Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE;
           min += d / 60; eq += d / 60 * (intense ? Moteur.FORME_INTENSE_FACTEUR : 1);
           if (intense) intenses += d / 60;
@@ -3076,8 +3076,8 @@
         var jr = s && s.debut && s.statut !== 'en_cours' ? jourDeLaSeance(s.debut) : null;
         if (!jr || jr < debut || jr >= fin) return;
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          var f = x && index[x.exercise_slug], d = Number(x && x.duree_s);
-          if (!f || f.nature !== 'cardio' || !Modele.estTravail(x) || Modele.estHorsCalcul(x) || !(d > 0)) return;
+          var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
+          if (!d) return;
           var o = parJour[jr] || (parJour[jr] = { s: 0, intense: false });
           o.s += d;
           if (Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE) o.intense = true;

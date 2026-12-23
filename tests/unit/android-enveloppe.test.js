@@ -1,0 +1,43 @@
+/** @jest-environment node */
+//
+// L'enveloppe Android (android/) : ce qu'elle dit doit rester ce que dit l'app web, et rien de secret n'y entre.
+
+const fs = require('fs');
+const path = require('path');
+
+const RACINE = path.join(__dirname, '../..');
+const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
+const MAIN = 'android/app/src/main/';
+
+describe('l’enveloppe Android', () => {
+  const web = JSON.parse(lire('v2/manifest.webmanifest'));
+  const manifeste = lire(MAIN + 'AndroidManifest.xml');
+  const textes = lire(MAIN + 'res/values/strings.xml');
+  const couleurs = lire(MAIN + 'res/values/colors.xml');
+  const texte = (nom) => (textes.match(new RegExp('<string name="' + nom + '"[^>]*>([^<]*)<')) || [])[1];
+
+  test('même nom, même couleur et même orientation que le manifeste web', () => {
+    const theme = (couleurs.match(/name="theme">([^<]*)</) || [])[1];
+    expect(texte('app_name')).toBe(web.name);
+    expect(theme.toUpperCase()).toBe(web.theme_color.toUpperCase());
+    expect(theme.toUpperCase()).toBe(web.background_color.toUpperCase());
+    expect(manifeste).toContain('android:value="' + web.orientation + '"');
+  });
+
+  test('un seul domaine, celui des adresses canoniques des pages publiques', () => {
+    const site = 'https://' + texte('host');
+    expect(texte('launch_url')).toBe(site + web.start_url);
+    expect(textes).toContain('\\"site\\": \\"' + site + '\\"');
+    expect(lire('v2/confidentialite.html')).toContain('rel="canonical" href="' + site + '/');
+  });
+
+  test('aucune permission demandée', () => {
+    expect(manifeste).not.toMatch(/<uses-permission/);
+  });
+
+  test('l’identifiant ne bouge pas, et aucune signature n’est écrite dans le projet', () => {
+    const gradle = lire('android/app/build.gradle');
+    expect(gradle).toMatch(/applicationId 'app\.trainbase'/);
+    expect(gradle).not.toMatch(/signingConfig|storePassword|keyPassword/);
+  });
+});

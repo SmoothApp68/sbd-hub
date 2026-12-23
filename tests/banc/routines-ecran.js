@@ -2755,8 +2755,15 @@ const direLException = async (e) => {
       document.querySelectorAll('#form-connexion input').length === 4) &&
     (await page4.evaluate(() => location.pathname)) === '/inscription',
     await page4.evaluate(() => location.pathname));
-  ok('[46 §2 ter] le bouton est éteint tant que les trois champs ne tiennent pas',
-    await page4.evaluate(() => document.querySelector('#btn-connexion').disabled), 'éteint');
+  // F22 (24/12/2026) — le bouton n'est plus éteint sans un mot : touché trop tôt, il dit sous chaque champ ce qui manque, et rien ne part.
+  const inscriptions = [];
+  page4.on('request', (r) => { if (/\/auth\/v1\/signup/.test(r.url())) inscriptions.push(r.url()); });
+  await page4.click('#btn-connexion');
+  const manques = await page4.evaluate(() => ({ dit: ['pseudo', 'email', 'mdp', 'age18'].map((c) => document.querySelector('#aide-' + c).textContent),
+    main: document.activeElement.id }));
+  ok('[46 §2 ter] touché avec des champs vides : une phrase sous chacun, le premier prend la main, aucune création',
+    manques.dit.every((t) => t.length > 0) && manques.dit[2] === '8 caractères minimum.' && manques.main === 'champ-pseudo' && inscriptions.length === 0,
+    JSON.stringify([manques, inscriptions.length]));
 
   // ⚠️ LE TROISIÈME ÉTAT, BOUT EN BOUT. La fonction `pseudo_libre` n'existe pas
   // en base (le banc répond PGRST202) : l'écran doit se TAIRE sur la
@@ -2781,8 +2788,6 @@ const direLException = async (e) => {
   // 59-4 — L'INSCRIPTION PASSE SON ADRESSE DE RETOUR : le lien de confirmation
   // (s'il y en a un) revient sur CETTE app, l'origine de la page. On observe la
   // vraie requête du SDK (`redirect_to`) ; le faux serveur la refuse, peu importe.
-  const inscriptions = [];
-  page4.on('request', (r) => { if (/\/auth\/v1\/signup/.test(r.url())) inscriptions.push(r.url()); });
   await page4.click('#btn-connexion');
   await jusqua('inscription partie', () => inscriptions.length > 0);
   await calme('après l’inscription');

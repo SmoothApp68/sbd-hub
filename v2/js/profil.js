@@ -950,8 +950,11 @@
   // locale par compte). « Plus tard » le repousse sans rien perdre : le bandeau
   // de Saisie et la ligne du Profil prennent le relais, jusqu'à ce qu'il soit
   // rempli.
+  //
+  // M62 (24/12/2026) — un programme déjà choisi ou construit (écrit en base, donc vrai sur tous ses appareils) : la personne a passé
+  // l'accueil ailleurs. Rien ne s'ouvre tout seul sur le nouveau téléphone ; le bandeau, lui, propose encore ce qui manque.
   function doitOuvrirQuestionnaire(profil, dejaVuIci) {
-    return !dejaVuIci && questionnaireAFaire(profil);
+    return !dejaVuIci && questionnaireAFaire(profil) && !profil.programme_choix && !profil.programme_construit_le;
   }
 
   // Le questionnaire n'est pas terminé — ce que le bandeau de Saisie et la ligne
@@ -3014,18 +3017,23 @@
   var MDP_MIN = 8;
   function mdpValide(v) { return String(v || '').length >= MDP_MIN; }
 
-  // ── L'inscription peut-elle partir ? ─────────────────────────────────────
+  // La règle, dite pareil partout où un mot de passe se choisit (l'inscription, « Changer mon mot de passe »).
+  var AIDE_MDP = MDP_MIN + ' caractères minimum.';
+
+  // ── Ce qui manque à l'inscription ────────────────────────────────────────
   //
-  // Le bouton est ÉTEINT tant que les trois champs ne tiennent pas — c'est ce
-  // que montre la maquette (`.pri.off`). Un pseudo dont on ne sait pas s'il est
-  // pris ne bloque PAS : on ne retient personne sur une question sans réponse.
-  function inscriptionPrete(etat) {
-    var e = etat || {};
+  // F22 (24/12/2026) — `{ champ: phrase }`, vide quand elle peut partir. Le bouton reste actif et l'écran dit, sous chaque champ, ce qui
+  // manque : éteint sans un mot, il laissait un nouvel inscrit devant un mur. Un pseudo dont on ne sait pas s'il est pris ne bloque
+  // PAS : on ne retient personne sur une question sans réponse.
+  function manquesInscription(etat) {
+    var e = etat || {}, manques = {};
     var v = verdictPseudo(e.pseudo, e.pseudoPris, e);
-    if (v.code !== 'libre' && v.code !== 'inconnu') return false;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e.email || '').trim())) return false;
-    if (e.age18 !== true) return false;   // 212 — « J'ai 18 ans ou plus » : obligatoire à l'inscription seulement
-    return mdpValide(e.mdp);
+    var email = String(e.email || '').trim();
+    if (v.code !== 'libre' && v.code !== 'inconnu') manques.pseudo = v.message || 'Choisis un pseudo.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
+    if (!mdpValide(e.mdp)) manques.mdp = AIDE_MDP;
+    if (e.age18 !== true) manques.age18 = 'Coche la case : Trainbase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
+    return manques;
   }
 
   // ── 60-3b — LE PSEUDO TRAVERSE LA CONFIRMATION D'E-MAIL (ECRAN-PROFIL §3.1) ──────────────────
@@ -3105,7 +3113,7 @@
     TAILLE_MIN: TAILLE_MIN, TAILLE_MAX: TAILLE_MAX,
     comptePrive: comptePrive,
     BILANS_ANNONCES_MAX: BILANS_ANNONCES_MAX, bilansAnnonces: bilansAnnonces, ajouterBilansAnnonces: ajouterBilansAnnonces,
-    PSEUDO_MIN: PSEUDO_MIN, PSEUDO_MAX: PSEUDO_MAX, MDP_MIN: MDP_MIN,
+    PSEUDO_MIN: PSEUDO_MIN, PSEUDO_MAX: PSEUDO_MAX, MDP_MIN: MDP_MIN, AIDE_MDP: AIDE_MDP,
     CHAMPS_ECRITS: CHAMPS_ECRITS,
     EQUIPEMENTS: EQUIPEMENTS, LIBELLES_EQUIPEMENT: LIBELLES_EQUIPEMENT, libelleEquipement: libelleEquipement, equipementDit: equipementDit,
     equipementsDe: equipementsDe, estHorsMateriel: estHorsMateriel,
@@ -3148,7 +3156,7 @@
     alternatives: alternatives,
     verdictPseudo: verdictPseudo,
     mdpValide: mdpValide,
-    inscriptionPrete: inscriptionPrete,
+    manquesInscription: manquesInscription,
     // 108 — ma salle (MOTEUR §10 bis).
     SALLE_BARRE_MIN: SALLE_BARRE_MIN, SALLE_BARRE_MAX: SALLE_BARRE_MAX, SALLE_BARRES_MAX: SALLE_BARRES_MAX,
     SALLE_HALTERES_MIN: SALLE_HALTERES_MIN, SALLE_HALTERES_MAX: SALLE_HALTERES_MAX,

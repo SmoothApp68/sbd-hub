@@ -1314,6 +1314,7 @@
     cible.appendChild(t);
     if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
     var menu = el('div', 'feuille-menu');
+    if (vue.avant) entreeMenu(menu, vue.avant.libelle, { surClic: vue.avant.surClic });   // ce qui se fait avant un geste sans retour
     entreeMenu(menu, vue.libelle || 'Confirmer',
       { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
@@ -9132,7 +9133,7 @@
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.
   // Signaler un compte (13/12/2026) : les motifs, un mot facultatif, « Envoyer » ; puis la phrase et « Bloquer ».
   // vue = { titre, motifs:[{cle,libelle}], choisi, etat:'choix'|'envoi'|'envoye'|'erreur', message, surChoisir(cle), surMot(t),
-  //         mot, surEnvoyer(), surBloquer(), surFermer(), texteBloquer, confirmerBloquer, effetBloquer }
+  //         mot, surEnvoyer(), surBloquer(), texteBloquer, confirmerBloquer, effetBloquer }
   function rendreFeuilleSignalement(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -9141,8 +9142,6 @@
       var b1 = el('button', 's-btn s-b2', vue.texteBloquer); b1.type = 'button'; b1.id = 'signal-bloquer';
       b1.addEventListener('click', function () { if (!confirmerAuSecondToucher(b1, vue.confirmerBloquer, vue.effetBloquer)) vue.surBloquer(); });
       cible.appendChild(b1);
-      var b2 = el('button', 's-btn s-b2', 'Fermer'); b2.type = 'button'; b2.id = 'signal-fermer';
-      b2.addEventListener('click', vue.surFermer); cible.appendChild(b2);
       return cible;
     }
     (vue.motifs || []).forEach(function (m) {
@@ -9167,7 +9166,7 @@
 
   // « Écrire à l'équipe » (18/12/2026, maquette validée) : la catégorie, un texte libre, « Envoyer » ; puis « Merci, c'est bien reçu. ».
   // vue = { phrases (THRetours.PHRASES), categories:[{cle,libelle}], choisie, texte, etat:'saisie'|'envoi'|'envoye'|'erreur', message,
-  //         surChoisir(cle), surTexte(t), surEnvoyer(), surFermer() }
+  //         surChoisir(cle), surTexte(t), surEnvoyer() }
   function rendreFeuilleRetour(cible, vue) {
     vider(cible);
     var P = vue.phrases;
@@ -9177,8 +9176,6 @@
       m.appendChild(el('b', '', P.merci));
       m.appendChild(el('span', 'feuille-aide', P.merciSuite));
       cible.appendChild(m);
-      var f = el('button', 's-btn s-b2', P.fermer); f.type = 'button'; f.id = 'retour-fermer';
-      f.addEventListener('click', vue.surFermer); cible.appendChild(f);
       return cible;
     }
     cible.appendChild(el('p', 'feuille-aide', P.quoi));
@@ -9213,15 +9210,21 @@
       var li = el('li', 'installer-etape');
       li.appendChild(el('b', 'installer-n', String(i + 1)));
       var d = el('div', '', texte);
-      if (i < 2) {
+      // Ce que Safari montre à cette étape, dessiné : les deux menus possibles (trois traits, trois points), Partager ; puis l'entrée de la liste.
+      var puces = i === 0 ? [[['M4 7h16M4 12h16M4 17h16', 'M5 12h.01M12 12h.01M19 12h.01'], 'Menu'], [['M12 3v12M8 7l4-4 4 4M6 11v9h12v-9'], 'Partager']]
+        : i === 1 ? [[['M12 5v14M5 12h14'], 'Sur l’écran d’accueil']] : [];
+      if (puces.length) d.appendChild(doc.createElement('br'));
+      puces.forEach(function (p) {
         var puce = el('span', 'puce-ios');
-        var ico = svg('svg', 'ico-part', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-        ico.appendChild(svg('path', '', { d: i === 0 ? 'M12 3v12M8 7l4-4 4 4M6 11v9h12v-9' : 'M12 5v14M5 12h14' }));
-        puce.appendChild(ico);
-        puce.appendChild(doc.createTextNode(i === 0 ? ' Partager' : ' Sur l\u2019\u00e9cran d\u2019accueil'));
-        d.appendChild(doc.createElement('br'));
+        p[0].forEach(function (trait, n) {
+          if (n) puce.appendChild(doc.createTextNode('ou'));
+          var ico = svg('svg', 'ico-part', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+          ico.appendChild(svg('path', '', { d: trait }));
+          puce.appendChild(ico);
+        });
+        puce.appendChild(doc.createTextNode(p[1]));
         d.appendChild(puce);
-      }
+      });
       li.appendChild(d);
       liste.appendChild(li);
     });

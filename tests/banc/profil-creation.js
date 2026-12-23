@@ -734,8 +734,14 @@ function ok(nom, cond, detail) {
       await page.fill('#champ-email', 'b@banc.test');
       await page.fill('#champ-mdp', 'motdepasse123');
       // 212 — la case « J'ai 18 ans ou plus » bloque l'inscription ; les pages légales s'ouvrent depuis le pied.
-      ok('212 DISCRIMINANT — case « 18 ans ou plus » décochée : le bouton reste éteint',
-        await page.evaluate(() => document.querySelector('#btn-connexion').disabled && !document.querySelector('#env-age18').hidden));
+      // F22 (24/12/2026) — le bouton est actif : au toucher, rien ne part et l'écran dit sous la case ce qui manque.
+      let creations = 0;
+      page.on('request', (r) => { if (/\/auth\/v1\/signup/.test(r.url())) creations++; });
+      await page.click('#btn-connexion');
+      const refuse = await page.evaluate(() => ({ dit: document.querySelector('#aide-age18').textContent, main: document.activeElement.id,
+        autres: ['pseudo', 'email'].map((c) => document.querySelector('#aide-' + c).textContent).join(''), actif: !document.querySelector('#btn-connexion').disabled }));
+      ok('212 DISCRIMINANT — case « 18 ans ou plus » décochée : « Créer mon compte » ne crée rien et le dit sous la case',
+        creations === 0 && /^Coche la case/.test(refuse.dit) && refuse.main === 'champ-age18' && refuse.autres === '' && refuse.actif, JSON.stringify([creations, refuse]));
       for (const [cle, titre] of [['confidentialite', 'Confidentialité'], ['sante', 'Santé']]) {
         await page.click('#entree-conditions [data-mentions="' + cle + '"]');
         const titreVu = await attendreQue(page, () => page.evaluate((t) => {
@@ -1413,8 +1419,8 @@ function ok(nom, cond, detail) {
             const f = await feuille(page);
             ok('DISCRIMINANT [138 2] — la feuille : titre, trois étapes numérotées, la phrase des 7 jours, « Fermer » — au mot près',
               !!f && f.titre === 'Installer Trainbase sur ton iPhone' && JSON.stringify(f.etapes.map((e) => e.n)) === '["1","2","3"]' &&
-              JSON.stringify(f.etapes.map((e) => e.texte)) === JSON.stringify(['Touche le bouton Partager, en bas de Safari.',
-                'Fais défiler et touche « Sur l’écran d’accueil ».', 'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']) &&
+              JSON.stringify(f.etapes.map((e) => e.texte)) === JSON.stringify(['Ouvre le menu à côté de l’adresse, puis touche Partager. Si Partager est déjà à l’écran, touche-le.',
+                'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».', 'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']) &&
               f.sept === 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.' &&
               f.fermer === 'Fermer', JSON.stringify(f));
             ok('[138 2] — le pictogramme Partager est un SVG en ligne, pas une image', !!f && f.svg && !f.image, JSON.stringify(f));

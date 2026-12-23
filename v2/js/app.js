@@ -5458,12 +5458,13 @@
           fermerVoile();
           if (contexte && contexte.apresBlocage) return contexte.apresBlocage();
           allerA(Routeur.FIL, {}, true); rendreFil();
-        },
-        surFermer: function () { fermerVoile(); if (contexte && contexte.retour) contexte.retour(); }
+        }
       });
     }
     dessiner();
     ouvrirVoile($('feuille-seance'));
+    // Le « Fermer » commun et le retour du téléphone remontent d'un cran : aux commentaires d'où l'on signalait.
+    if (contexte && contexte.retour) poserCran(function () { fermerVoile(); contexte.retour(); });
   }
 
   // ── « Écrire à l'équipe » (18/12/2026, maquette validée) ──
@@ -5503,8 +5504,7 @@
             etat.etat = 'erreur'; etat.message = R.PHRASES.echec;
           }
           dessiner();
-        },
-        surFermer: fermerVoile
+        }
       });
     }
     dessiner();
@@ -24172,10 +24172,10 @@
         titre: pourRecuperation ? 'Choisis ton nouveau mot de passe' : 'Mot de passe',
         etiquette: 'Nouveau mot de passe',
         type: 'password', autocomplete: 'new-password',
-        aide: Profil.MDP_MIN + ' caractères minimum.',
+        aide: Profil.AIDE_MDP,
         valeur: '',
         surValider: function (v) {
-          if (!Profil.mdpValide(v)) return Profil.MDP_MIN + ' caractères minimum.';
+          if (!Profil.mdpValide(v)) return Profil.AIDE_MDP;
           valide = true;
           // 23/12/2026 (APP4-9) — partie ailleurs entre-temps, la personne n'est pas ramenée au Profil : la phrase l'y attend.
           var depuis = ecranCourant;
@@ -25042,8 +25042,10 @@
         aide: 'Partent définitivement : ton profil, tes ' +
               nombreGroupe(stats.seances) + ' séances et leurs ' +
               nombreGroupe(stats.lignes) + ' séries, tes ' +
-              (local.pesees || []).length + ' pesées, tes routines. ' +
+              (local.pesees || []).length + ' pesées, tes mesures, tes photos et tes vidéos, tes commentaires, tes routines. ' +
               'Rien n’est conservé et rien ne se récupère.',
+        // L42 (24/12/2026) — garder une copie se propose AVANT : après, il n'y a plus rien à exporter.
+        avant: { libelle: 'Exporter mes données d’abord', surClic: function () { fermerVoile(); ouvrirExport(); } },
         libelle: 'Supprimer définitivement',
         danger: true,
         surConfirmer: function () { fermerVoile(); supprimerCompte(); },
@@ -25756,7 +25758,10 @@
     montrer('connexion', modeEntree === 'inscription'
       ? Routeur.INSCRIPTION : Routeur.CONNEXION);
     $('erreur-connexion').textContent = '';
-    $('aide-pseudo').textContent = '';
+    direLesManques({});
+    // À l'inscription, l'app dit elle-même ce qui manque, champ par champ ; le navigateur s'arrêtait au premier, dans sa bulle.
+    $('form-connexion').noValidate = modeEntree === 'inscription';
+    $('btn-connexion').disabled = false;
     $('champ-mdp').value = '';
     $('champ-age18').checked = false;   // 212
     pseudoPris = null;
@@ -25765,7 +25770,6 @@
     c.mode = modeEntree;
     Rendu.rendreEntree(c);
     rendreEncartInstaller();   // 138 : iPhone, hors de l'app
-    majBoutonEntree();
     montrerCaptcha();   // 247
     direQuiInvite();
     // 27/11/2026 — l'écran du code SURVIT au rechargement : l'adresse en attente se rouvre, avec « Renvoyer le code » et
@@ -25783,10 +25787,21 @@
     };
   }
 
-  function majBoutonEntree() {
-    var b = $('btn-connexion');
-    if (modeEntree !== 'inscription') { b.disabled = false; return; }
-    b.disabled = !Profil.inscriptionPrete(etatEntree());
+  // F22 (24/12/2026) — CE QUI MANQUE SE DIT SOUS SON CHAMP (`Profil.manquesInscription`), au toucher du bouton ; écrire dans le champ
+  // retire sa phrase. Sous le mot de passe, la règle reste écrite, en gris.
+  var CHAMPS_INSCRIPTION = ['pseudo', 'email', 'mdp', 'age18'];
+  function direLeManque(cle, phrase) {
+    var aide = $('aide-' + cle), regle = !phrase && cle === 'mdp';
+    aide.textContent = phrase || (regle ? Profil.AIDE_MDP : '');
+    aide.className = regle ? 'entree-aide' : 'entree-err';
+    $('champ-' + cle).setAttribute('aria-invalid', phrase ? 'true' : 'false');
+  }
+  // Rend `true` s'il manque quelque chose ; le premier champ concerné prend la main.
+  function direLesManques(manques) {
+    CHAMPS_INSCRIPTION.forEach(function (cle) { direLeManque(cle, manques[cle]); });
+    var premier = CHAMPS_INSCRIPTION.filter(function (cle) { return manques[cle]; })[0];
+    if (premier) $('champ-' + premier).focus();
+    return !!premier;
   }
 
   // Vérifié À LA FRAPPE, et le refus PROPOSE DEUX ALTERNATIVES (§3.1) — sinon
@@ -25796,9 +25811,7 @@
     var e = etatEntree();
     pseudoPris = null;
     var verdict = Profil.verdictPseudo(e.pseudo, null, e);
-    $('aide-pseudo').textContent = verdict.message || '';
-    $('aide-pseudo').className = 'entree-err';
-    majBoutonEntree();
+    direLeManque('pseudo', verdict.message);
     if (sondePseudo) racine.clearTimeout(sondePseudo);
     if (verdict.code !== 'inconnu' && verdict.code !== 'libre') return;
     // 400 ms : assez pour ne pas interroger à chaque lettre, assez peu pour que
@@ -25813,8 +25826,7 @@
     if (Profil.normaliserPseudo($('champ-pseudo').value) !== nom) return;
     pseudoPris = reponse;
     var verdict = Profil.verdictPseudo(nom, reponse, etatEntree());
-    $('aide-pseudo').textContent = verdict.message || '';
-    majBoutonEntree();
+    direLeManque('pseudo', verdict.message);
   }
 
   async function soumettreEntree(e) {
@@ -25824,6 +25836,7 @@
     erreur.textContent = '';
     erreur.className = 'erreur';
     $('non-confirme').hidden = true;
+    if (inscription && direLesManques(Profil.manquesInscription(etatEntree()))) return;
     bouton.disabled = true;
     bouton.textContent = inscription ? 'Création…' : 'Connexion…';
     var entre = false;
@@ -25863,7 +25876,7 @@
       // 247 — un jeton ne sert qu'une fois : après CHAQUE tentative, réussie ou non. Entré, le widget part.
       if (Auth.captcha.actif()) { Auth.captcha.reinitialiser(); if (entre) Auth.captcha.demonter(); }
       bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-      majBoutonEntree();
+      bouton.disabled = false;
     }
   }
 
@@ -26228,10 +26241,9 @@
       montrerCaptcha();
     });
     $('champ-pseudo').addEventListener('input', surFrappePseudo);
-    ['champ-email', 'champ-mdp'].forEach(function (id) {
-      $(id).addEventListener('input', majBoutonEntree);
+    ['email', 'mdp', 'age18'].forEach(function (cle) {
+      $('champ-' + cle).addEventListener('input', function () { direLeManque(cle, null); });
     });
-    $('champ-age18').addEventListener('change', majBoutonEntree);   // 212
     // 91 — le groupe de séance : le retour de sa vue, et le direct relu environ toutes les 20 s (en séance ou dans un
     // groupe seulement ; une lecture qui échoue ne dit rien).
     $('btn-retour-groupe').addEventListener('click', fermerVueGroupe);

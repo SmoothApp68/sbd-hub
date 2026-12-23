@@ -21044,7 +21044,7 @@ const SETS_IMPORTES = [
     await page.click('#signal-envoyer');
     await attendreQue(async () => S.journal.some((x) => x.op === 'signaler-message'));
     const signale = S.journal.filter((x) => x.op === 'signaler-message')[0];
-    await page.click('#signal-fermer');
+    await page.click('#btn-fermer-feuille');
     await page.click('#groupe-muet');
     await fermerDisc();
     fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Je file' });

@@ -17241,14 +17241,14 @@
     var index = catalogueIndexe(), nomme = function (slug) { return Modele.nommer(index, slug); };
     var face = enSeance ? Seance.routineEtSeance(seance, r) : null;
     var lettres = {}, n = 0;
+    var t = enSeance ? null : tempsDeLaRoutine(r), libre = !seance;
     var lignes = (face ? face.lignes : Seance.routineEtSeance(null, r).lignes).map(function (x) {
       var g = x.ligne.groupe_superset;
       if (g !== null && g !== undefined && !lettres[g]) lettres[g] = String.fromCharCode(65 + n++);
       return { nom: nomme(x.ligne.exercise_slug), superset: lettres[g] || null, series: x.ligne.series, repos: x.ligne.repos_cible_s,
                derniere: enSeance ? null : derniereSeanceDe(x.ligne.exercise_slug),
-               jour: enSeance ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null };
+               jour: enSeance ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null, prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };
     });
-    var t = enSeance ? null : tempsDeLaRoutine(r), libre = !seance;
     Rendu.rendreFicheRoutine($('feuille-contenu'), {
       nom: r.nom || 'Sans nom', apercu: Routines.apercu(r.exercices, local.exercices), temps: t,
       telleQuePrevue: enSeance && !!seance.routine_depart, lignes: lignes,
@@ -17691,7 +17691,9 @@
       profil && profil.duree_seance_min, profil && profil.intention);
     var ps = parSerieDeLaPersonne(), dite = Moteur.dureeEstimee(jour, ps);
     return { texte: Moteur.texteDureeEstimee(dite, ps !== null), duree_s: dite, seriesEnMoins: Moteur.seriesEnMoins(structure, jour),
-             peuDeTemps: ciblesPlusCourtes(dite).length > 0, ambre: rep.ambre, ouvrir: rep.ouvrir };
+             peuDeTemps: ciblesPlusCourtes(dite).length > 0, ambre: rep.ambre, ouvrir: rep.ouvrir,
+             // Le jour d'une reprise, ce que chaque ligne gardera (la fiche de la routine le dit sous l'exercice) ; sinon rien à dire.
+             lignes: jour === structure ? null : jour.map(function (e, i) { return { series: e.tr + e.rec, prevues: structure[i].tr + structure[i].rec }; }) };
   }
 
   // 60-2b — « UNE FOIS PAR ROUTINE ET PAR JOUR » : une clé locale PAR COMPTE, dans le

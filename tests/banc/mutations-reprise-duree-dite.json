@@ -88,5 +88,15 @@
   "sections": [
    "reprise-accueil"
   ]
+ },
+ {
+  "nom": "fiche-sans-les-series-du-jour",
+  "fichier": "v2/js/app.js",
+  "ancien": "prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };",
+  "nouveau": "prevision: null };",
+  "banc": "seance",
+  "sections": [
+   "reprise-accueil"
+  ]
  }
 ]

@@ -10389,7 +10389,8 @@
   //
   // Une seule fiche, ouverte de Programme et pendant la séance. Elle ne change rien : ni la routine, ni la séance. Aucune charge à
   // faire n'y est dite : le coach la donne le jour même. `vue` : { nom, apercu, temps, telleQuePrevue, lignes: [{ nom, superset, series, repos,
-  // derniere, jour }], enPlus: [{ nom, series, faites }], surDemarrer, surModifier, surPeuDeTemps } ; `jour` : ce que la ligne est
+  // derniere, jour, prevision }], enPlus: [{ nom, series, faites }], surDemarrer, surModifier, surPeuDeTemps } ; `prevision` ({ series, prevues }) : avant de démarrer, les
+  // séries que le coach gardera aujourd'hui (une reprise), pour que les lignes disent le même compte que l'en-tête ; `jour` : ce que la ligne est
   // devenue dans la séance (`THSeance.routineEtSeance`, `suite` en toutes lettres). Sans geste (`sur…` absents), la fiche se ferme, c'est tout.
   function rendreFicheRoutine(cible, vue) {
     vider(cible);
@@ -10402,7 +10403,7 @@
       var j = x.jour;
       var g = ligneDeFiche(liste, x.nom, (x.superset ? 'Superset ' + x.superset + ' \u00b7 ' : '') + resumeStructure(x.series, x.repos),
         j && !j.retire ? j : null, j && j.retire ? ' retire' : '');
-      var ecart = j ? texteEcartDuJour(j) : null;
+      var ecart = j || x.prevision ? texteEcartDuJour(j || x.prevision) : null;
       if (x.derniere) g.appendChild(el('div', 'fiche-sous', texteDerniereFois(x.derniere)));
       if (ecart) g.appendChild(el('div', 'fiche-ecart', ecart));
     });

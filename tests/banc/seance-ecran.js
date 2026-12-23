@@ -33376,7 +33376,15 @@ const SETS_IMPORTES = [
       await attendreQue(async () => /6 séries/.test(await metaRA()), 10000, 'laCarteApresOuiRA');
       const apresRA = await metaRA();
       ok('[RA] DISCRIMINANT — « Oui » : la carte passe à « 3 exercices · 6 séries », et la durée baisse', /3 exercices · 6 séries/.test(apresRA) && minutesRA(apresRA) < minutesRA(avantRA), nb([avantRA, apresRA]));
-      await page.click('#prochaine-seance .prochaine-go');
+      // La fiche de la routine : l'en-tête et les lignes disent le même compte. On démarre depuis elle.
+      await aller('/saisie');
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#liste-routines .routine')), 10000, 'laRoutineRA');
+      await page.click('#liste-routines .routine');
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .fiche-demarrer')), 10000, 'laFicheRA');
+      const ficheRA = await page.evaluate(() => ({ meta: document.querySelector('#feuille-contenu .fiche-meta').textContent, ecarts: Array.from(document.querySelectorAll('#feuille-contenu .fiche-ecart')).map((x) => x.textContent) }));
+      ok('[RA] la fiche : « 3 exercices · 6 séries », et « Aujourd’hui : 2 séries au lieu de 3 » sous chaque exercice',
+        /3 exercices · 6 séries/.test(nb(ficheRA)) && ficheRA.ecarts.length === 3 && ficheRA.ecarts.every((x) => x === 'Aujourd’hui : 2 séries au lieu de 3'), nb(ficheRA));
+      await page.click('#feuille-contenu .fiche-demarrer');
       await attendreQue(() => page.evaluate(() => { const v = document.getElementById('vue-seance'); return !!v && !v.hidden && document.querySelectorAll('#vue-seance .ligne-serie').length > 0; }), 10000, 'laSeanceRA');
       const lireRA = () => page.evaluate(() => { const d = window.THPlan && window.THPlan.dernier;
         return d ? { series: d.plan.exercices.map((x) => x.lignes.filter((l) => l.type === 'travail').length), erreurs: window.THPlan.verifierPlan(d.plan, d.entrees).erreurs } : null; });

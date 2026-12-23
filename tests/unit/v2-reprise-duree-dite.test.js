@@ -73,12 +73,13 @@ describe('la carte d’une routine le jour où ses exercices reviennent', () => 
     expect(temps(c, r).seriesEnMoins).toBe(4);
     c.r = r;
     expect(vm.runInContext('structureDuJour(r, structureDeLaRoutine(r)).map(function (e) { return e.tr; })', c)).toEqual([1, 2, 3]);
+    expect(temps(c, r).lignes).toEqual([{ series: 1, prevues: 1 }, { series: 2, prevues: 4 }, { series: 3, prevues: 5 }]);
   });
   test('56 jours, ou sans « Oui » : la routine entière ; sans « Oui », aucun plan ne se calcule', () => {
     const court = app({ fin: 56, profil: OUI }), sans = app({ fin: 100, profil: SANS });
     [court, sans].forEach((c) => {
       const t = temps(c, routine([3, 3, 3]));
-      expect([t.seriesEnMoins, sp(t.texte)]).toEqual([0, minutes(null, [3, 3, 3])]);
+      expect([t.seriesEnMoins, sp(t.texte), t.lignes]).toEqual([0, minutes(null, [3, 3, 3]), null]);
     });
     expect([court.plans, sans.plans]).toEqual([1, 0]);
   });

@@ -11,6 +11,7 @@ d'une routine annonçaient encore la routine entière : « 3 exercices · 9 sér
   seuil, aucune part ne se recopie. Sans « Oui », rien ne se calcule.
 - `Moteur.structureDuRetour` pose ce compte sur la structure (la grosse série d'abord, puis les premiers reculs : `garderLesSeries`, la découpe de la semaine allégée).
 - **La carte dit la séance du jour** : le nombre de séries (`seriesEnMoins`), la durée, et ce qui en dépend (« Ça varie », « Moins en ce moment », les durées proposées).
+- **La fiche d'une routine** le dit aussi sous chaque exercice concerné : « Aujourd'hui : 2 séries au lieu de 3 » (la phrase de la fiche pendant une séance).
 - **Une seule réduction** : en semaine allégée, la carte lit la semaine allégée, comme la séance.
 - Un exercice ajouté par la semaine n'est pas dans la routine : il garde ses séries, comme à la création.
 
@@ -28,4 +29,4 @@ widget écrivait la séance entière. Elles suivent maintenant le même chemin q
 
 Et la carte « Prochaine séance » se redessinait AVANT que la réponse soit posée au profil (`noterLaReponse`) : la réponse se pose d'abord, le dessin suit au même toucher.
 
-Tests : `tests/unit/v2-reprise-duree-dite.test.js`, `tests/unit/v2-peu-de-temps.test.js`, banc `reprise-accueil` (la question, « Oui », la carte, la séance créée). Mutations : `tests/banc/mutations-reprise-duree-dite.json`.
+Tests : `tests/unit/v2-reprise-duree-dite.test.js`, `tests/unit/v2-peu-de-temps.test.js`, banc `reprise-accueil` (la question, « Oui », la carte, la fiche, la séance créée). Mutations : `tests/banc/mutations-reprise-duree-dite.json`.

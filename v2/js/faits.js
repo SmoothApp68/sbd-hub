@@ -457,21 +457,17 @@
       return { seances: seances, records: sortie };
     }
 
-    // 245 (F3, MOTEUR §9.35) — LE PREMIER ESSAI RATÉ À ZÉRO, DEPUIS UNE AIDE : l'exercice est une marche sans aide d'une échelle
-    // (`index[slug].echelle`), la personne y est venue d'une marche ASSISTÉE de la même échelle déjà faite, il n'a été fait qu'UNE
-    // fois et toutes ses séries (hors chauffes) sont à 0 rep. Un fait : la décision (la marche d'en dessous) est celle du plan.
-    // La séance en cours n'y est pas (le cache). Sans `index` du catalogue, la notion d'aide est inconnue : faux.
-    function premierEssaiRate(c, slug, index) {
+    // 23/12/2026 (MOTEUR §9.35) — 0 REP AU POIDS DU CORPS : la dernière séance de l'exercice (mesure en reps, sans aide) a toutes ses séries
+    // (hors chauffes) à 0 rep. Rend `{ zeros: [jours] }` (les séances à 0), sinon `null`. Un fait : la décision (la marche d'en dessous) est
+    // celle du plan. La séance en cours n'y est pas (le cache). Peu importe d'où la personne vient : un 0 rep suffit.
+    function essaiAZero(c, slug, index) {
       var x = index && slug ? index[slug] : null;
-      var depuisUneAide = !!x && x.charge !== 'assistance' && typeof x.echelle === 'string' && x.echelle &&
-        Object.keys(index).some(function (t) {
-          return index[t].echelle === x.echelle && index[t].charge === 'assistance' && seancesDeLExercice(c, t).length > 0;
-        });
-      if (!depuisUneAide) return false;
-      var g = seancesDeLExercice(c, slug);
-      if (g.length !== 1) return false;
-      // PR 2 (MOTEUR §9.42) — « toutes ses séries à 0 rep » est UNE notion, `THModele.seanceAZero` (une rep vide n'est plus un zéro).
-      return Modele.seanceAZero(g[0].series) !== null;
+      if (!x || x.mesure !== 'reps' || x.charge === 'assistance') return null;
+      var g = seancesDeLExercice(c, slug).slice().sort(function (a, b) { return String(a.seance.debut).localeCompare(String(b.seance.debut)); });
+      // « toutes ses séries à 0 rep » est UNE notion, `THModele.seanceAZero` (une rep vide n'est pas un zéro).
+      var zero = function (s) { return Modele.seanceAZero(s.series) !== null; };
+      if (!g.length || !zero(g[g.length - 1])) return null;
+      return { zeros: g.filter(zero).map(function (s) { return Moteur.jourCivil(s.seance.debut); }) };
     }
 
     // 206 — LES POINTS D'UN EXERCICE, pour sa courbe : un point par séance, du plus ancien au plus récent.
@@ -3159,7 +3155,7 @@
       estUneNote: estUneNote,
       noteDeLExercice: noteDeLExercice,
       pointsDeLExercice: pointsDeLExercice,
-      premierEssaiRate: premierEssaiRate,
+      essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
       faitsDuNiveau: faitsDuNiveau,

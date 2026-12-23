@@ -4378,16 +4378,20 @@
     var k = c.consigne;
     var E = e.escalier;
     var d0 = E && E.dessous && Object.prototype.hasOwnProperty.call(E.dessous, slug) ? E.dessous[slug] : null;
-    // 245 (F3) — DEPUIS UNE AIDE, 0 REP STRICTE AU PREMIER ESSAI : la marche d'en dessous TOUT DE SUITE, sans attendre quatre séances.
-    // Une fois (une marche déjà proposée pour cet exercice, répondue ou non, ne revient pas) ; les faits viennent de l'app.
-    if (d0 && d0.slug && d0.nom && E.premierEssai && E.premierEssai[slug] === true) {
+    // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous TOUT DE SUITE, sans attendre quatre séances. Après une proposition
+    // (répondue ou non), elle ne revient qu'au bout de `PAS_ESCALIER` séances de plus à 0 : le coach ne se tait jamais pour toujours.
+    var z = E && E.aZero && Object.prototype.hasOwnProperty.call(E.aZero, slug) ? E.aZero[slug] : null;
+    if (d0 && d0.slug && d0.nom && z) {
       var vue = marches.filter(function (x) { return x && x.exercice === slug && x.marche === M.MARCHE_DESSOUS; });
       var ici = vue.filter(function (x) { return x.seance === seance.id; })[0];
-      if (vue.length && !ici) return null;
-      var p = { marche: M.MARCHE_DESSOUS, n: 1, compteur: 0, declenchement: true, zone: null, premierEssai: true,
+      if (vue.length && !ici) {
+        var derniere = vue.map(function (x) { return x.jour; }).sort().pop();
+        if (z.zeros.filter(function (j) { return j > derniere; }).length < M.PAS_ESCALIER) return null;
+      }
+      var p = { marche: M.MARCHE_DESSOUS, n: 1, compteur: 0, declenchement: true, zone: null, aZero: true,
                 dessous: { slug: d0.slug, nom: d0.nom } };
       if (ici) { p.reponse = ici.reponse; return p; }
-      var capP = Voix().capturer(function () { return M.carteDessousPremierEssai(d0.nom); });
+      var capP = Voix().capturer(function () { return M.carteDessousAZero(d0.nom); });
       if (!capP.texte) return null;
       p.carte = capP.texte;
       retenirCitationsDeCarte(p.carte, capP.citations);
@@ -8501,7 +8505,7 @@
       }
       if (entrees && entrees.debutant === true && pas !== M.SEUIL_COMPTEUR) erreurs.push(nom + 'un débutant à un seuil de ' + pas + ' : il reste à ' + M.SEUIL_COMPTEUR);
       var m = x.escalier;
-      if (!m || m.declenchement !== true || m.depassement || m.bord || m.premierEssai === true || typeof m.compteur !== 'number') return;
+      if (!m || m.declenchement !== true || m.depassement || m.bord || m.aZero === true || typeof m.compteur !== 'number') return;
       if (m.pas !== undefined && m.pas !== pas) erreurs.push(nom + 'la marche porte un seuil de ' + m.pas + ', le compteur de ' + pas);
       if (!M.estDeclenchement(m.compteur, pas)) erreurs.push(nom + 'marche déclenchée à ' + m.compteur + ', pas un multiple du seuil ' + pas);
     });
@@ -10337,10 +10341,10 @@
       if (!m || m.marche !== M.MARCHE_DESSOUS) return;
       var nom = 'I231 — exercice ' + i + ' (' + x.slug + ') : ';
       var k = x.consigne || {};
-      if (m.premierEssai !== true && (k.etat !== 'etirement_reps' || Number(k.palier) !== 0)) erreurs.push(nom + 'la marche d’en dessous hors d’un exercice au poids du corps');
-      // 245 (F3) — le premier essai sans aide raté à 0 est l'autre porte : compteur à 0, déclenchée d'emblée (la carte le dit).
-      if (m.premierEssai === true) {
-        if (m.compteur !== 0 || m.declenchement !== true) erreurs.push(nom + 'le premier essai raté déclenche à compteur 0');
+      if (m.aZero !== true && (k.etat !== 'etirement_reps' || Number(k.palier) !== 0)) erreurs.push(nom + 'la marche d’en dessous hors d’un exercice au poids du corps');
+      // MOTEUR §9.35 — 0 rep au poids du corps est l'autre porte : compteur à 0, déclenchée d'emblée (la carte le dit).
+      if (m.aZero === true) {
+        if (m.compteur !== 0 || m.declenchement !== true) erreurs.push(nom + 'la marche après un 0 rep déclenche à compteur 0');
       } else {
         var pasI = M.pasDuCompteur(x.compteur);
         if (typeof m.compteur !== 'number' || m.compteur < pasI) erreurs.push(nom + 'la marche d’en dessous avant ' + pasI + ' séances sans progrès');

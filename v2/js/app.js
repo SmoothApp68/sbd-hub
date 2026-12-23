@@ -10149,22 +10149,21 @@
     // 180 (A-F-02, D4) — LA MARCHE D'EN DESSOUS d'un exercice au poids du corps qui continue en reps : le catalogue la lit
     // (`Modele.marcheDEnDessous`, le rang juste en dessous de l'échelle), jamais une marche déjà dans la séance. Le plan décide.
     var dessous = {};
-    var premierEssai = {};
+    var aZero = {};
     var presentsD = seance ? (seance.exercices || []).map(function (x) { return x && x.exercise_slug; }) : [];
     Object.keys(cs).forEach(function (s) {
       var k = cs[s] && cs[s].consigne;
-      // 245 (F3, MOTEUR §9.35) — DEPUIS UNE AIDE, 0 REP STRICTE AU PREMIER ESSAI : la marche d'en dessous tout de suite. Les faits :
-      // `faits.premierEssaiRate` (le fait entier : une marche sans aide, venue d'une aide, faite une fois à 0 rep). Le plan décide.
-      var rate = faits.premierEssaiRate(corpus(), s, index);
+      // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous tout de suite. Le fait : `faits.essaiAZero`. Le plan décide.
+      var rate = faits.essaiAZero(corpus(), s, index);
       if (!rate && (!k || k.etat !== 'etirement_reps' || Number(k.palier) !== 0)) return;
       var mD = Modele.marcheDEnDessous(index, s);
       if (mD && presentsD.indexOf(mD.slug) < 0) {
         dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug) };
-        if (rate) premierEssai[s] = true;
+        if (rate) aZero[s] = rate;
       }
     });
     return { cartes: cartes, compteurs: compteurs, noms: noms, seriesRoutine: seriesRoutine, reculsRoutine: reculsRoutine, marches: marches,
-             degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, premierEssai: premierEssai,
+             degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, aZero: aZero,
              // 189 (MOTEUR §14.11) — la baisse générale (lue À LA DEMANDE : le plan la demande si une carte est possible), la
              // « série de moins » en cours et les priorités de la séance, que cette réponse ne touche jamais.
              baisse: function (jourDemande) { return entreeDeLaFatigue(jourDemande || Moteur.jourCivil(seance && seance.debut)); },

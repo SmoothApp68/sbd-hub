@@ -24,7 +24,8 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
         WidgetSeance.reveiller(this);
     }
 
-    // La conversation avec la page (la montre) : `Lanceur` donne la session à `Canal`, qui la garde après cet écran.
+    // La conversation avec la page (la montre) : `Lanceur` donne la session à `Canal`, qui la garde. Cet écran-ci se ferme dès que Chrome
+    // est lancé : rien de la conversation ne se relâche à sa fermeture.
     @Override
     protected TwaLauncher createTwaLauncher() {
         return new Lanceur(this, getMetadata());
@@ -33,12 +34,6 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
     @Override
     protected CustomTabsCallback getCustomTabsCallback() {
         return Canal.de(this);
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (isFinishing() && !Montre.de(this).active()) Canal.de(this).relacher();
     }
 
     @Override

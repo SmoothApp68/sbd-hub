@@ -39,3 +39,14 @@ test('tant que les séances d’un ami ne sont pas lues, aucun chiffre ; « ← 
   expect(extraire('vueDeLAmi')).toMatch(/if \(a\.seances\) vue\.mois =/);
   expect(app).toMatch(/\$\('btn-retour-invitation'\)\.addEventListener\('click', sortirDeLInvitation\)/);
 });
+
+test('un titre coupé au milieu d’un emoji reste un texte valable (sinon la base refuse la séance pour toujours)', () => {
+  require('../../v2/js/modele.js');
+  const Modele = global.THModele || require('../../v2/js/modele.js');
+  const long = 'a'.repeat(119) + '💪 suite';
+  expect(Modele.couperTexte(long, 120)).toBe('a'.repeat(119));
+  expect(Modele.couperTexte('a'.repeat(118) + '💪 suite', 120)).toBe('a'.repeat(118) + '💪');
+  expect(Modele.couperTexte('court', 120)).toBe('court');
+  const seance = fs.readFileSync(path.join(__dirname, '../../v2/js/seance.js'), 'utf8');
+  expect(seance).toMatch(/couperTexte\(t, max\)/);
+});

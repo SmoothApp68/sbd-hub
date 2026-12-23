@@ -1013,7 +1013,7 @@
       mv.push(s);
     });
     if (!mv.length) return null;
-    var phrase = typeof w.phrase === 'string' ? w.phrase.replace(/\s+/g, ' ').trim().slice(0, WINTER_ARC_PHRASE_MAX) : '';
+    var phrase = typeof w.phrase === 'string' ? racine.THModele.couperTexte(w.phrase.replace(/\s+/g, ' ').trim(), WINTER_ARC_PHRASE_MAX) : '';
     return { debut: w.debut, mouvements: mv, phrase: phrase };
   }
   // Le contrat d'un profil, ou `null` (pas de défi, ou une valeur illisible).

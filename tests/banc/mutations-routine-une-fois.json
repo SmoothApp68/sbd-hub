@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "routine-sans-version",
+    "fichier": "v2/js/routines.js",
+    "ancien": "lignes, etat ? etat.version : null, !!d.creer",
+    "nouveau": "lignes, null, !!d.creer",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-routine-une-fois.test.js"
+    ]
+  },
+  {
+    "nom": "routine-comparee-remise-d-aplomb",
+    "fichier": "v2/js/routines.js",
+    "ancien": "JSON.stringify(lignes) === enPlace",
+    "nouveau": "JSON.stringify(lignes) === empreinteDesExercices(base)",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-routine-une-fois.test.js"
+    ]
+  },
+  {
+    "nom": "routine-ajout-d-ailleurs-perdu",
+    "fichier": "v2/js/routines.js",
+    "ancien": "else if (D && !iD[b.id]) garde[b.id] = b;",
+    "nouveau": "else if (false) garde[b.id] = b;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-routine-une-fois.test.js"
+    ]
+  }
+]

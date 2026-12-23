@@ -17,7 +17,10 @@ Les chemins `v2/specs/…`, `v2/maquettes/…` et `v2/banc/…` cités DANS le t
 specs (notamment l'état des lieux du 18/09) sont ceux d'avant ce déplacement : ils
 ne changent qu'avec un delta, jamais à la main.
 
-**Appliquer un delta de spec :**
+**Compléter une spec : un fichier neuf dans [`deltas/`](deltas/README.md)**, jamais un paragraphe à la fin du document.
+Lire une spec, c'est lire le document ET ses deltas : `grep -l MOTEUR-PROGRESSION-V2.md v2-atelier/specs/deltas/*.md`.
+
+**Appliquer un paquet de corrections dans le corps des specs :**
 
 ```
 python3 v2-atelier/specs/appliquer_deltas.py DELTAS.md v2-atelier/specs --verifier

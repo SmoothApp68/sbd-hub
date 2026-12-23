@@ -264,7 +264,7 @@ describe('« Annuler » : la signature de ce que le geste a écrit (I219)', () =
     expect(Routines.signatureDesExercices(R.exercices.map((x, i) => Object.assign({}, x, { id: 'id' + i, rang: i })))).toBe(s0);
     expect(Routines.signatureDesExercices([R.exercices[1], R.exercices[0]])).not.toBe(s0);
     expect(Routines.signatureDesExercices([R.exercices[0], Object.assign({}, R.exercices[1], { series: R.exercices[1].series.slice(1) })])).not.toBe(s0);
-    expect(Routines.signatureDesExercices([R.exercices[0], Object.assign({}, R.exercices[1], { groupe_superset: 2 })])).not.toBe(s0);
+    expect(Routines.signatureDesExercices(R.exercices.map((x) => Object.assign({}, x, { groupe_superset: 2 })))).not.toBe(s0);
   });
   test('l’app : tout ou rien avant d’écrire, la signature relue à « Annuler », la phrase de la routine laissée', () => {
     const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -273,8 +273,11 @@ describe('« Annuler » : la signature de ce que le geste a écrit (I219)', () =
     expect(f.indexOf('Equilibres.verifierRetrait(rt, voulues, p)')).toBeGreaterThan(0);
     const garde = f.indexOf('if (!voulues) { ecrites = null; break; }');
     expect(garde).toBeGreaterThan(0);
-    expect(garde).toBeLessThan(f.indexOf('await poserRoutineVoulue(ecrites[k].rt'));
-    expect(/Routines\.signatureDesExercices\(r2\.exercices\) !== ecrites\[j\]\.signature/.test(f)).toBe(true);
-    expect(f.indexOf('a changé depuis : je ne la touche pas.')).toBeGreaterThan(0);
+    expect(garde).toBeLessThan(f.indexOf('ecrireDesRoutines(ecrites)'));
+    // UN écrivain pour toutes les cartes : la signature relue à « Annuler », la routine changée depuis laissée.
+    const e = app.slice(app.indexOf('function ecrireDesRoutines'), app.indexOf('async function direLeGesteDesRoutines'));
+    expect(e).toMatch(/signatureDesExercices\(r\.exercices\) !== ecrites\[k\]\.signature/);
+    expect(e).toMatch(/a changé depuis : je ne la touche pas\./);
+    expect((app.match(/a changé depuis : je ne la touche pas\./g) || []).length).toBe(1);
   });
 });

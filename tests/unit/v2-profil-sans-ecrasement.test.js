@@ -107,6 +107,17 @@ describe('116 — deux appareils : aucun des deux n’efface l’autre en base',
     expect(base.ligne).toMatchObject({ phase: 'seche', priorites: ['dos'], questionnaire_fait_le: '2026-10-01T10:00:00.000Z' });
   });
 
+  test('23/12 (PRO-1) — deux notes d’exercice, posées sur deux appareils : les deux tiennent, en base et à l’écran', async () => {
+    const base = creerBase({ notes_exercices: {} });
+    const A = appareil(base), B = appareil(base);
+    const n = (t) => ({ texte: t, a: '2026-12-23T10:00:00Z' });
+    await A.poser({ notes_exercices: { squat: n('A') } });
+    await B.poser({ notes_exercices: { dips: n('B') } });
+    expect(base.ligne.notes_exercices).toEqual({ squat: n('A'), dips: n('B') });
+    expect(B.ctx.profil.notes_exercices).toEqual(base.ligne.notes_exercices);
+    expect(B.ctx.profilAEnvoyer).toBe(false);
+  });
+
   test('chaque envoi ne porte QUE les colonnes de son geste', async () => {
     const base = creerBase();
     const B = appareil(base);

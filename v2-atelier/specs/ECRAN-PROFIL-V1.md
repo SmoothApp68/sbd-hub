@@ -1,5 +1,7 @@
 # ECRAN-PROFIL-V1 — profil, connexion, onboarding
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-PROFIL-V1.md v2-atelier/specs/deltas/*.md`.
+
 Arrêté le 15 et 16 septembre 2026. Maquettes validées : `maquette-profil.html`,
 `maquette-connexion.html`.
 
@@ -486,14 +488,8 @@ reconnaît à l'écran tactile), dans un navigateur, **hors de l'app installée*
 | Encart de la connexion | non connectée | « Sur iPhone, installe TrainHub d'abord. » / « Puis ouvre-le depuis ton écran d'accueil et connecte-toi là. » ; **Comment faire** | tant qu'on n'est pas connectée ; pas de « Plus tard » |
 | Feuille « Comment faire » | à la demande | « Installer TrainHub sur ton iPhone » ; 1. Touche le bouton Partager, en bas de Safari. 2. Fais défiler et touche « Sur l'écran d'accueil ». 3. Touche « Ajouter », puis ouvre TrainHub depuis son icône et connecte-toi. ; « Dans Safari, l'iPhone efface les données d'un site qu'on n'ouvre pas pendant 7 jours. Installé, TrainHub garde tes séances. » ; **Fermer** | — |
 | Bandeau de Saisie | connectée, hors séance | « Tu utilises TrainHub dans Safari. » / « Installé, il garde tes séances : Safari efface un site qu'on n'ouvre pas pendant 7 jours. » ; **Plus tard** · **Comment faire** | « Plus tard » le cache **7 jours**, sur cet appareil |
-| Retour du lien de confirmation | après un lien réussi qui n'est pas une récupération | « C'est fait : ton adresse est confirmée. » / « Ouvre TrainHub depuis ton écran d'accueil et connecte-toi là. Pas encore installé ? Fais-le d'abord. » ; **Continuer ici** · **Comment installer** | une fois par lien |
 | Après le nouveau mot de passe (récupération) | le mot de passe changé par un lien | « Ton mot de passe est changé. » / « Ouvre TrainHub depuis ton écran d'accueil et connecte-toi avec le nouveau. » ; **Compris** | une fois |
 | Ligne du Profil, « L'app » | toujours, dans ces conditions | « Installer sur l'écran d'accueil » → la feuille | toujours |
-
-**Le retour de lien ne fait plus entrer en silence.** Sur iPhone hors de l'app, un lien de confirmation réussi
-s'arrête sur son écran : l'entrée attend « Continuer ici » (la personne décide ; l'app ne la déconnecte jamais de
-Safari). La récupération ne change pas : la feuille du mot de passe s'ouvre comme au §5.6, et la phrase vient après. *(16/11/2026 : la récupération se fait désormais par un CODE saisi dans l'app, qui n'a pas ce problème de Safari — §5.6 ; ce paragraphe ne vaut plus que pour les liens déjà envoyés, jusqu'à la PR de ménage.)*
-Partout ailleurs (Android, ordinateur, app installée), rien ne change.
 
 **Le risque connu demeure** : deux copies connectées (Safari et l'app). Une séance démarrée dans l'une refermerait
 celle de l'autre au premier envoi ; la règle des 45 minutes (ECRAN-SAISIE §7 duovicies.1 ter) protège une séance
@@ -670,27 +666,13 @@ qu'à poser le nouveau mot de passe. **Pas d'écran de plus pour une étape qu'u
 écran existant sait déjà faire.**
 
 **Précisé le 11/10/2026 (chantier 70).**
-- **Un retour de lien se lit avant tout routage.** Quand l'adresse d'ouverture porte un jeton d'authentification (un
-  lien de récupération ou de confirmation : `#access_token=…`, ou une erreur `#error=…`), le démarrage laisse le SDK
-  le lire **avant** de choisir un écran ou de réécrire l'adresse. Sans jeton, rien ne change : la sonde synchrone
-  décide seule, et le démarrage hors ligne reste immédiat (aucun appel réseau attendu).
-- **Arrivé par un lien de récupération** (l'événement `PASSWORD_RECOVERY` du SDK), l'app ouvre **d'elle-même** la
+- **Le code de récupération accepté** (l'événement `PASSWORD_RECOVERY` du SDK), l'app ouvre **d'elle-même** la
   feuille du mot de passe, titrée « Choisis ton nouveau mot de passe ». Validé : « Mot de passe changé. » en gris dans
   le profil. Fermée sans valider : rien de plus, la ligne reste dans le profil.
-- **Un lien expiré ou déjà servi** (`#error=…`, `otp_expired`) : l'écran de connexion dit « Ce lien a expiré ou a déjà
-  servi. Redemande-en un avec « Mot de passe oublié ? ». »
 - **L'inscription** dit toujours la même chose, que l'adresse ait déjà un compte ou non (ne jamais révéler qui est
   inscrit) : « Compte créé si l'adresse est nouvelle : confirme ton e-mail, puis connecte-toi. Si tu as déjà un compte
   avec cette adresse, aucun mail ne part : utilise « Mot de passe oublié ? ». » — suivi du bouton « Mot de passe
   oublié ? ».
-- **L'attente du lien est bornée, et elle se voit** (décision d'Aurélien, 11/10/2026). Dès que l'adresse porte un
-  retour de lien, un écran « Ouverture du lien… ». Sans réponse du SDK au bout de **5 s** : l'écran de connexion,
-  avec « Le lien n'a pas pu être vérifié. Réessaie, ou redemande-en un avec « Mot de passe oublié ? ». », et
-  l'adresse nettoyée. La même phrase quand le SDK répond sans session à un lien qui portait un jeton. Si le SDK
-  répond **après** le délai, l'app entre d'elle-même — et ouvre la feuille du mot de passe si c'était un lien de
-  récupération. Une session déjà enregistrée sur l'appareil n'est jamais quittée pour autant : on entre avec elle.
-  *Sur iPhone, hors de l'app installée, un lien de confirmation réussi s'arrête d'abord sur sa phrase, et la
-  récupération finit par la sienne (§3.5, 22/10/2026).*
 
 L'e-mail, lui, se **lit** et ne se change pas d'ici : le changer demande une
 confirmation sur les deux adresses, et c'est un geste à part entière.
@@ -719,14 +701,13 @@ séparé — §3.5). Supabase documente ce cas (« Email prefetching ») et reco
   utilise « Mot de passe oublié ? ». » ; « Mot de passe oublié ? » est un bouton de cet écran. Un code valide
   (`verifyOtp`, type `email`) ouvre la session (`SIGNED_IN`) : l'entrée normale ; le pseudo part déjà dans les données du
   compte, rien ne change.
-- **Transition.** La lecture des liens reste (`retourDeLien`, `PASSWORD_RECOVERY`, `lienTenu`, l'attente de 5 s) : les liens
-  déjà envoyés marchent encore 24 h ; `emailRedirectTo` et `redirectTo` restent passés (inoffensifs).
-  **Dette : « PR de ménage après la bascule des modèles d'e-mail »** — retirer alors la lecture des liens, les deux phrases
-  de lien expiré et la ligne iPhone de §3.5 qui parle de la récupération par lien.
-- **Ordre de mise en service.** 1. L'app d'abord (cette PR fusionnée et déployée). 2. Ensuite seulement, dans Supabase
-  (par Aurélien) : les modèles « Confirm signup » et « Reset password » portent `{{ .Token }}` à la place du lien
-  (`{{ .ConfirmationURL }}`). Tant que les modèles envoient un lien, le mail n'a pas de code : l'écran du code est
-  visible mais personne n'a de code à y mettre. Inverser l'ordre priverait les gens de tout moyen d'entrer.
+- **Un lien n'ouvre jamais de session** (23/12/2026, relecture complète, CPT-7 ; la « PR de ménage » prévue ici est faite). Le SDK
+  adoptait la session que porte l'adresse : un lien forgé avec les jetons d'un autre compte (`#access_token=…`) faisait changer de
+  compte sans rien demander. Les e-mails portent un code depuis le 16/11/2026 (inscription et réinitialisation vérifiées dans les
+  journaux le 23/12/2026) : `detectSessionInUrl: false` (`client.js`), plus d'écran « Ouverture du lien… », plus de phrase de lien
+  expiré, plus de « Continuer ici » sur iPhone. Un vieux lien ouvre l'app telle qu'elle est (connectée ou non) et son fragment est
+  retiré de l'adresse. **Conséquence** : ne jamais remettre `{{ .ConfirmationURL }}` dans un modèle d'e-mail Supabase, il ne
+  connecterait personne. Tests : `tests/unit/v2-retour-de-lien.test.js`, banc `profil-creation` (2, [E70 b], [E70 c]).
 
 ### 5.7 Trois feuilles pour quinze champs
 
@@ -859,3 +840,12 @@ Aucune colonne, aucune écriture, aucune règle du coach, aucun nouvel écran.
 ## Delta du 23/12/2026 — « Ma salle » : les haltères reviennent
 
 Décision d'Aurélien (maquette « Les haltères de ta salle » v1). La feuille « Ma salle » (Profil › ⚙ › Moi) porte de nouveau une carte « Les haltères de ta salle », EN TÊTE de la feuille (avant « Mes disques ») : des modèles de départ (salle de quartier, grande salle, chez moi : « des valeurs de départ, pas celles de ta salle : corrige-les »), « Je ne sais pas », une carte par plage (« de … à … kg, de … en … », deux compteurs), « ＋ Ajouter une plage » (3 au plus), puis l'aperçu (l'haltère et sa paire en petit). Facultatif ; rien ne s'écrit avant « Valider » ; « Effacer » vide toute la salle comme avant. Les barres fixes ne reviennent pas (163 tient pour elles). Voir MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ».
+
+## Delta du 23/12/2026 — l'import, les bornes et deux appareils (relecture complète)
+
+- **Import Hevy** (§2.4 quater) : la charge et la distance se lisent dans l'unité du compte (`weight_kg` ou `weight_lbs`, `distance_km` ou `distance_miles`). Une note d'exercice peut tenir sur plusieurs lignes ; jamais refermée, le texte est refusé. La même séance lue deux fois n'est comptée qu'une fois (« En double… »).
+- **Une valeur que la base refuserait** (durée de 24 h ou plus, distance de plus de 1 000 km : `Modele.refuseeParLaBase`) ne part pas, le reste de la série oui ; l'aperçu le dit. Une vraie sortie de 12 h garde sa durée.
+- **La fin d'un import dit ce qui s'est passé** : réseau coupé (combien restent, relancer ne double rien) ou séance refusée ; un refus n'arrête plus les séances suivantes. `rendreImportEcran` OUVRE l'écran (un toucher), `rafraichirImport` le redessine sans jamais ramener personne.
+- **Une colonne rangée par clé** (`Profil.COLONNES_PAR_CLE` : notes, réglages d'exercice, marches, cartes de la semaine) ne remplace jamais l'objet de la base : l'attente garde l'objet d'avant (`_avant`), l'envoi relit la ligne et n'y pose que ce qui a changé ici (`Profil.fusionnerParCle`). Une réponse datée se prend entière. Toute nouvelle colonne de ce genre s'inscrit dans cette liste.
+- **Une mesure du corps** ne se date pas avant 1990 (`Poids.MESURES_DEPUIS`) ; la masse grasse se compare une fois arrondie.
+- Tests : `tests/unit/v2-import-et-reglages.test.js`, `v2-profil-sans-ecrasement.test.js`.

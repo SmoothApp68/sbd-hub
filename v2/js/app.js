@@ -210,6 +210,7 @@
     // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
     // (`apresVoile` redessinerait un écran dont les données viennent de partir).
     apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
+    fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
     construit = null; retrouver = null; enRoutine = null; duplication = null; renommage = null; brouillonLocal = null;
     programmeEnCours = null; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
@@ -244,7 +245,16 @@
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion', { garderCode: true });
   }
-  var lundiAffiche = null;   // le lundi de la semaine à l'écran
+  // La semaine CHOISIE à l'écran, ou `null` = « la semaine en cours », qui se lit au moment où on la demande. Garder le lundi du
+  // jour où l'écran s'est ouvert la figeait : minuit passé un dimanche, l'app rouverte montrait la semaine d'hier (23/12/2026).
+  // UN écrivain (`poserLaSemaine`), UN lecteur (`lundiALEcran`).
+  var lundiAffiche = null;
+  function poserLaSemaine(lundi) {
+    lundiAffiche = Semaine.memeSemaine(lundi, new Date()) ? null : lundi;
+  }
+  function lundiALEcran() {
+    return lundiAffiche || Semaine.bornesSemaine(new Date()).lundi;
+  }
   var gardes = [];           // vues qui peuvent refuser la sortie (§ écran de saisie)
   var sortie = null;         // mécanisme du bouton retour (v2/js/sortie.js)
   var sessionActive = null;  // sans elle, aucune vue authentifiée n'est rendue
@@ -354,6 +364,8 @@
   function $(id) { return doc.getElementById(id); }
 
   var ecranCourant = null;
+  // Le jour civil où l'écran a été dessiné (`montrer`, la seule porte), lu par `suivreLeJour`.
+  var jourDessine = null;
   var ecranAvant = null;   // l'écran d'où l'on vient : « Écrire à l'équipe » le joint au retour (le Profil n'est jamais le lieu du souci)
   // 258-1 (b) — L'ONGLET DU BAS QUE LA FICHE D'EXERCICE ALLUME : celui d'où l'on vient (Progression, Profil, Séances…).
   // Posé par `afficherExercice` (la porte commune) à l'arrivée depuis un autre écran ; remis à zéro dès qu'un autre écran
@@ -380,7 +392,7 @@
     // 66B — LA RELECTURE NE SURVIT PAS À SA VUE : les cartes repliées valent pour CETTE ouverture.
     if (nom !== 'relecture') relecture = null;
     // 70 — « Mot de passe changé. » ne vaut que sous les yeux : quitter le profil l'efface.
-    if (nom !== 'profil' && nom !== 'reglages') { noteProfil = null; bandeauMotDePasse = false; }
+    if ((ecranCourant === 'profil' || ecranCourant === 'reglages') && nom !== 'profil' && nom !== 'reglages') { noteProfil = null; bandeauMotDePasse = false; }
     // 116 (03 #6) — « Pas enregistré : … » se dit une fois, sur le Profil : vue, elle s'efface en le quittant.
     if (nom !== 'profil' && nom !== 'reglages' && refusProfil && refusProfil.vu) refusProfil = null;
     if (nom !== 'exercice') ongletDeLaFiche = null;
@@ -393,6 +405,7 @@
     // bandeau de bienvenue n'existe plus depuis 60-2a, et plus rien ne lisait la colonne).
     if (ecranCourant !== nom) ecranAvant = ecranCourant;
     ecranCourant = nom;
+    jourDessine = Moteur.jourCivil(Date.now());
     // Lot 3 — « Séance enregistrée · Voir le récap » ne vaut que sur la semaine : changer d'écran l'efface.
     if (nom !== 'liste' && toastRecap) cacherToastRecap();
     // ⚠️ LA DURÉE DE LA BARRE N'A DE SENS QUE SOUS LES YEUX (62). Une seule porte,
@@ -811,12 +824,11 @@
     var b = fenetreDeVariation(dossier);
     if (!b) return;
     var mesures = mesuresDuRemplacement(v.slug, v.vers);
-    var avant = [], ecrites = [];
+    var ecrites = [];
     Routines.visibles(routines).filter(function (r) {
       return Routines.dossierPropre(r.dossier) === dossier && (v.routines || []).indexOf(r.id) >= 0;
     }).forEach(function (rt) {
       if (!(rt.exercices || []).some(function (x) { return x.exercise_slug === v.slug; })) return;
-      avant.push({ rt: rt, exercices: Modele.copieProfonde(rt.exercices) });
       ecrites.push({ rt: rt, voulues: rt.exercices.map(function (x) {
         return x.exercise_slug === v.slug ? Routines.exerciceRemplace(x, v.vers, mesures) : x;
       }) });
@@ -827,22 +839,28 @@
     }
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var noms = ecrites.map(function (x) { return '\u00ab\u00a0' + x.rt.nom + '\u00a0\u00bb'; });
-    for (var i = 0; i < ecrites.length; i++) await poserRoutineVoulue(ecrites[i].rt, ecrites[i].voulues);
-    await ecrireVariation(b, v.slug, 'changer');
+    var geste = ecrireDesRoutines(ecrites);
+    var ecriture = geste.ecriture.then(function () { return ecrireVariation(b, v.slug, 'changer'); });
     faitVariation = {
       dossier: dossier, bloc: b.id,
       texte: 'Fait\u00a0: ' + Modele.nommer(catalogueIndexe(), v.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), v.slug) + ' dans ' + noms.join(', ') + '.',
       surAnnuler: async function () {
+        try { await ecriture; } catch (e) { return; }
         faitVariation = null;
-        for (var k = 0; k < avant.length; k++) {
-          var r2 = routines.filter(function (r) { return r.id === avant[k].rt.id; })[0];
-          if (r2) await poserRoutineVoulue(r2, avant[k].exercices);
-        }
+        var laissees = await geste.annuler();
         await poserProfil({ cartes_semaine: avantReponses });
+        if (laissees) faitVariation = { dossier: dossier, bloc: b.id, texte: laissees, surAnnuler: null };
         rendreSaisie();
       }
     };
     rendreSaisie();
+    try { await ecriture; } catch (e) {
+      console.warn('Changement non écrit :', texteErreur(e));
+      await geste.annuler();
+      try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e2) { console.warn('Réponses non rendues :', texteErreur(e2)); }
+      faitVariation = { dossier: dossier, bloc: b.id, texte: 'Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
+      rendreSaisie();
+    }
   }
 
   // « Garder la poulie » : la carte se tait jusqu'au bloc suivant (autre identifiant de bloc). Rien d'autre ne change.
@@ -1786,8 +1804,7 @@
   // 58-1 — l'écran retient la semaine affichée ; ce qu'on en lit est un fait
   // (`faits.semaineDe`).
   function semaineCourante() {
-    if (!lundiAffiche) lundiAffiche = Semaine.bornesSemaine(new Date()).lundi;
-    return faits.semaineDe(corpus(), lundiAffiche);
+    return faits.semaineDe(corpus(), lundiALEcran());
   }
 
   // PR 6 des mots — « Aucune séance cette semaine. » seulement si la semaine affichée contient aujourd'hui (`Modele.phraseDeSemaineVide`).
@@ -1804,7 +1821,7 @@
     return {
       surCetteSemaine: courante ? null : function () {
         var lundi = Semaine.bornesSemaine(new Date()).lundi;
-        if (!vues.volume.hidden) { lundiAffiche = lundi; return rendreVolume(); }
+        if (!vues.volume.hidden) { poserLaSemaine(lundi); return rendreVolume(); }
         afficherSemaine(lundi);
       },
       libelle: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
@@ -1819,7 +1836,7 @@
   }
 
   function rendreSemaine(lundi) {
-    if (lundi) lundiAffiche = lundi;
+    if (lundi) poserLaSemaine(lundi);
     montrer('liste', Routeur.RACINE);
     // ⚠️ L'ÉTAT COMBINÉ, JAMAIS L'ÉTAT DE LECTURE SEUL (chantier 33). Peindre
     // `etat` ici court-circuitait `Attente.deciderEtat` : l'écran Séances —
@@ -2117,6 +2134,64 @@
     });
   }
 
+  // 23/12/2026 (APP1-4, APP1-5) — UN GESTE D'UNE CARTE QUI ÉCRIT DES ROUTINES, ET SON « ANNULER » : UNE fonction pour toutes les cartes.
+  // `liste` : [{ rt, voulues }], déjà calculées et vérifiées. Rend `{ ecriture, annuler }` : `ecriture` part tout de suite (la carte se
+  // dessine sans l'attendre) ; `annuler` attend qu'elle finisse, puis rend les routines d'avant.
+  // I219 — une routine modifiée depuis le geste (un autre appareil, l'éditeur) n'est jamais écrasée : on la laisse, et la phrase rendue le dit.
+  function ecrireDesRoutines(liste) {
+    var ecrites = liste.map(function (x) {
+      return { id: x.rt.id, avant: Modele.copieProfonde(x.rt.exercices), signature: Routines.signatureDesExercices(x.voulues), faite: false };
+    });
+    var ecriture = (async function () {
+      for (var i = 0; i < liste.length; i++) { await poserRoutineVoulue(liste[i].rt, liste[i].voulues); ecrites[i].faite = true; }
+    })();
+    return {
+      ecriture: ecriture,
+      annuler: async function () {
+        await ecriture.catch(function () {});
+        var changees = [];
+        for (var k = 0; k < ecrites.length; k++) {
+          if (!ecrites[k].faite) continue;
+          var r = routines.filter(function (x) { return x.id === ecrites[k].id; })[0];
+          if (!r) continue;
+          if (Routines.signatureDesExercices(r.exercices) !== ecrites[k].signature) { changees.push(r.nom); continue; }
+          await poserRoutineVoulue(r, ecrites[k].avant);
+        }
+        return changees.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb a changé depuis : je ne la touche pas.'; }).join(' ');
+      }
+    };
+  }
+  // La ligne « Fait » d'une carte d'équilibre qui a écrit des routines (`geste`) et sa réponse : posée et peinte AVANT toute attente ; un
+  // échec la remplace, « Annuler » rend les routines et les réponses d'avant. `noms` : les routines, pour dire l'échec.
+  async function direLeGesteDesRoutines(texte, geste, reponse, avantReponses, noms) {
+    var toutEcrit = Promise.all([geste.ecriture, reponse]);
+    faitEquilibre = {
+      texte: texte,
+      surAnnuler: async function () {
+        // « Annuler » attend la fin de l'écriture du geste (sinon il rendrait une routine pas encore écrite, puis elle s'écrirait).
+        try { await toutEcrit; } catch (e) { return; }
+        faitEquilibre = null;
+        var laissees = await geste.annuler();
+        await poserProfil({ cartes_semaine: avantReponses });
+        memoEquilibres = null;
+        if (laissees) faitEquilibre = { texte: laissees };
+        repeindreLesEquilibres();
+      }
+    };
+    memoEquilibres = null;
+    repeindreLesEquilibres();
+    try { await toutEcrit; } catch (e) {
+      var qui = Modele.enumerer(noms.filter(function (n, i, l) { return l.indexOf(n) === i; }).map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; }));
+      return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu modifier ' + qui + '.', async function () {
+        await geste.annuler();
+        await poserProfil({ cartes_semaine: avantReponses });
+      });
+    }
+    // La routine est écrite en mémoire : « Prochaine séance » se redessine sur la nouvelle (la ligne « Fait » reste).
+    memoEquilibres = null;
+    repeindreLesEquilibres();
+  }
+
   function pasMaintenantEquilibre(carte) {
     faitEquilibre = null;
     // 16/11/2026 — « Pas maintenant » se dit : « Noté. Je ne t'en reparle pas avant le <date absolue>. » + « Annuler » (les réponses
@@ -2172,24 +2247,9 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var avantRoutine = Modele.copieProfonde(rt.exercices);
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
-    var idRoutine = rt.id;
-    await poserRoutineVoulue(rt, voulues);
-    await repondreALaCarte(carte.cle, 'oui');
-    faitEquilibre = {
-      texte: fait,
-      surAnnuler: async function () {
-        var r2 = routines.filter(function (r) { return r.id === idRoutine; })[0];
-        faitEquilibre = null;
-        if (r2) await poserRoutineVoulue(r2, avantRoutine);
-        await poserProfil({ cartes_semaine: avantReponses });
-        memoEquilibres = null;
-        repeindreLesEquilibres();
-      }
-    };
-    memoEquilibres = null;
-    repeindreLesEquilibres();
+    var geste = ecrireDesRoutines([{ rt: rt, voulues: voulues }]);
+    return direLeGesteDesRoutines(fait, geste, repondreALaCarte(carte.cle, 'oui'), avantReponses, [rt.nom]);
   }
 
   // 16/11/2026 (MOTEUR §9.27 quater, I210) — LA ROUTINE APPREND DE TES GESTES. La carte (pure, `Equilibres.analyser`) porte sa
@@ -2217,27 +2277,7 @@
     // 18/11/2026 — LA RÉPONSE SE VOIT AU TOUCHER. Avant, « C'est fait » attendait `await poserProfil`, qui attend la réponse du
     // SERVEUR (3 à 9 s) : la carte restait là, boutons touchables, et la personne retouchait. Maintenant, tout ce qui se décide se
     // calcule et se vérifie d'abord (ci-dessous, sans écriture) ; la ligne « C'est fait » se pose et se peint tout de suite ; les
-    // écritures (la file) partent derrière, et seulement leur ÉCHEC change la ligne (`echecDuGeste`) : jamais un « C'est fait » qui ment.
-    var echecDuGeste = function (e, noms, ecritesFaites) {
-      console.warn('Geste non écrit :', texteErreur(e));
-      var rendre = async function () {
-        // Best effort : ce qui a déjà été écrit est rendu, les réponses d'avant aussi, puis la ligne le dit.
-        for (var j = 0; j < ecritesFaites.length; j++) {
-          try {
-            var r2 = routines.filter(function (r) { return r.id === ecritesFaites[j].rt.id; })[0];
-            if (r2) await poserRoutineVoulue(r2, ecritesFaites[j].avant);
-          } catch (e2) { console.warn('Retour non écrit :', texteErreur(e2)); }
-        }
-        try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e3) { console.warn('Réponses non rendues :', texteErreur(e3)); }
-      };
-      return rendre().then(function () {
-        var qui = noms.length ? Modele.enumerer(noms.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; })) : 'ta routine';
-        faitEquilibre = { texte: 'Je n\u2019ai pas pu modifier ' + qui + '.', libelleBouton: 'Revoir la carte',
-          surAnnuler: function () { faitEquilibre = null; memoEquilibres = null; repeindreLesEquilibres(); } };
-        memoEquilibres = null;
-        repeindreLesEquilibres();
-      });
-    };
+    // écritures (la file) partent derrière, et seulement leur ÉCHEC change la ligne : jamais un « C'est fait » qui ment.
     if (p.type === 'geste_garder') {
       var ecritureGarder = poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug, 'garder', jour) });
       faitEquilibre = { texte: p.fait, surAnnuler: async function () {
@@ -2246,7 +2286,9 @@
       } };
       memoEquilibres = null;
       repeindreLesEquilibres();
-      try { await ecritureGarder; } catch (e) { return echecDuGeste(e, [], []); }
+      try { await ecritureGarder; } catch (e) {
+        return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu noter ta réponse.', function () { return poserProfil({ cartes_semaine: avantReponses }); });
+      }
       return;
     }
     // TOUT OU RIEN (I219) : chaque routine de la portée se calcule et se vérifie AVANT toute écriture ; une seule qui a changé, rien
@@ -2266,7 +2308,7 @@
         voulues = rt.exercices.map(function (x) { return x.exercise_slug === p.slug ? Routines.exerciceRemplace(x, p.vers, mesures) : x; });
       }
       if (!voulues) { ecrites = null; break; }
-      ecrites.push({ rt: rt, voulues: voulues, avant: Modele.copieProfonde(rt.exercices), nom: rt.nom });
+      ecrites.push({ rt: rt, voulues: voulues });
     }
     if (!ecrites || !ecrites.length) {
       // Une routine a changé depuis la carte : rien n'est écrit, la carte se recalcule.
@@ -2274,45 +2316,13 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var faites = [];   // les routines réellement écrites (pour les rendre si une suivante échoue)
-    var ecriture = (async function () {
-      for (var k = 0; k < ecrites.length; k++) {
-        await poserRoutineVoulue(ecrites[k].rt, ecrites[k].voulues);
-        faites.push(ecrites[k]);
-        // La signature de ce que le geste a écrit : « Annuler » ne touchera une routine que si elle la porte encore.
-        ecrites[k].signature = Routines.signatureDesExercices(ecrites[k].rt.exercices);
-      }
-      await poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug,
+    var geste = ecrireDesRoutines(ecrites);
+    // La réponse ne s'écrit qu'une fois les routines posées.
+    var reponse = geste.ecriture.then(function () {
+      return poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug,
         p.type === 'geste_remplacer' ? 'remplacer' : 'retirer', jour) });
-    })();
-    faitEquilibre = {
-      texte: p.fait,
-      surAnnuler: async function () {
-        // « Annuler » attend la fin de l'écriture du geste (sinon il rendrait une routine pas encore écrite, puis elle s'écrirait).
-        try { await ecriture; } catch (e) { return; }
-        faitEquilibre = null;
-        var changees = [];
-        for (var j = 0; j < ecrites.length; j++) {
-          var r2 = routines.filter(function (r) { return r.id === ecrites[j].rt.id; })[0];
-          if (!r2) continue;
-          // I219 — une routine modifiée depuis le geste (un autre appareil, l'éditeur) n'est jamais écrasée : on la laisse, on le dit.
-          if (Routines.signatureDesExercices(r2.exercices) !== ecrites[j].signature) { changees.push(r2.nom); continue; }
-          await poserRoutineVoulue(r2, ecrites[j].avant);
-        }
-        await poserProfil({ cartes_semaine: avantReponses });
-        memoEquilibres = null;
-        if (changees.length) {
-          faitEquilibre = { texte: changees.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb a changé depuis : je ne la touche pas.'; }).join(' ') };
-        }
-        repeindreLesEquilibres();
-      }
-    };
-    memoEquilibres = null;
-    repeindreLesEquilibres();
-    try { await ecriture; } catch (e) { return echecDuGeste(e, ecrites.map(function (x) { return x.nom; }), faites); }
-    // La routine est écrite en mémoire : « Prochaine séance » se redessine sur la nouvelle (la ligne « C'est fait » reste).
-    memoEquilibres = null;
-    repeindreLesEquilibres();
+    });
+    return direLeGesteDesRoutines(p.fait, geste, reponse, avantReponses, ecrites.map(function (x) { return x.rt.nom; }));
   }
 
   // 188-2 — « RÉGLER MES SÉANCES SUR N MIN » : la durée s'écrit par le chemin du Profil (`Profil.preparerChamps`, la même fonction
@@ -2354,7 +2364,6 @@
   // 188-2 — « RÉPARTIR MES PRIORITÉS SUR DEUX JOURS » : chaque priorité en retard gagne son exercice dans une routine qui ne le
   // porte pas encore (le chemin des routines, la file). Se voit, s'annule : chaque routine reprend son état d'avant.
   async function repartirLesPriorites(carte, p) {
-    var avant = [];
     var ajoutsFaits = [];
     // 224 — deux ajouts dans la MÊME routine se suivent sur la routine déjà augmentée du premier (sinon le second écrasait le premier).
     var enCours = {};
@@ -2366,7 +2375,6 @@
       var voulues = Routines.ajoutDExercice(base, a.slug, a.series || 1, { reps: a.reps, cat: cat224 });
       if (!voulues) return;
       var place224 = Routines.placeDAjout(base, a.slug, cat224);
-      if (!enCours[rt.id]) avant.push({ id: rt.id, exercices: Modele.copieProfonde(rt.exercices) });
       enCours[rt.id] = { rt: rt, base: { id: rt.id, nom: rt.nom, exercices: voulues }, voulues: voulues };
       ajoutsFaits.push({ rt: rt, texte: Equilibres.faitDAjout(cat224, { slug: a.slug, series: a.series || 1, reps: a.reps, nomRoutine: rt.nom, apres: place224.apres, avant: place224.avant }).replace(/^Fait : /, '').replace(/\.$/, '') });
     });
@@ -2376,45 +2384,9 @@
       return repeindreLesEquilibres();
     }
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
-    var ids224 = Object.keys(enCours);
-    var ecrites224 = [];   // les routines réellement écrites (pour les rendre si une suivante échoue)
-    var ecriture = (async function () {
-      for (var i = 0; i < ids224.length; i++) {
-        await poserRoutineVoulue(enCours[ids224[i]].rt, enCours[ids224[i]].voulues);
-        ecrites224.push(ids224[i]);
-      }
-    })();
-    // La réponse « oui » part tout de suite aussi (la carte se tait dès l'appel) ; la ligne se pose et se peint avant toute attente.
-    var reponse = repondreALaCarte(carte.cle, 'oui');
-    var toutEcrit = Promise.all([ecriture, reponse]);
-    var rendreLesRoutines = async function (ids) {
-      for (var k = 0; k < avant.length; k++) {
-        if (ids.indexOf(avant[k].id) < 0) continue;
-        var r2 = routines.filter(function (r) { return r.id === avant[k].id; })[0];
-        if (r2) await poserRoutineVoulue(r2, avant[k].exercices);
-      }
-    };
-    faitEquilibre = {
-      texte: 'Fait : ' + ajoutsFaits.map(function (f) { return f.texte; }).join(' · ') + '.',
-      surAnnuler: async function () {
-        try { await toutEcrit; } catch (e) { return; }
-        faitEquilibre = null;
-        await rendreLesRoutines(ids224);
-        await poserProfil({ cartes_semaine: avantReponses });
-        memoEquilibres = null;
-        repeindreLesEquilibres();
-      }
-    };
-    memoEquilibres = null;
-    repeindreLesEquilibres();
-    try { await toutEcrit; } catch (e) {
-      var noms = ajoutsFaits.map(function (f) { return f.rt.nom; }).filter(function (n, i, l) { return l.indexOf(n) === i; });
-      return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu modifier ' + Modele.enumerer(noms.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; })) + '.', async function () {
-        await ecriture.catch(function () {});   // une écriture en vol finit avant d'être rendue
-        await rendreLesRoutines(ecrites224);
-        await poserProfil({ cartes_semaine: avantReponses });
-      });
-    }
+    var geste = ecrireDesRoutines(Object.keys(enCours).map(function (id) { return enCours[id]; }));
+    return direLeGesteDesRoutines('Fait : ' + ajoutsFaits.map(function (f) { return f.texte; }).join(' · ') + '.', geste,
+      repondreALaCarte(carte.cle, 'oui'), avantReponses, ajoutsFaits.map(function (f) { return f.rt.nom; }));
   }
 
   // 218 — la silhouette du bonhomme (Homme / Femme) : une préférence PAR APPAREIL, jamais en base. Sans rien (ou sans stockage), Homme.
@@ -11105,13 +11077,13 @@
     var voulues = rt ? Routines.seriesEgalesDansLaRoutine(rt, exo.exercise_slug) : null;
     var carte = ((planDeLExercice(iExo) || {}).reculs || {}).estimees;   // les mots du toast viennent du moteur, par la carte même qu'on vient de toucher
     if (!carte) return;
-    var p = { iExo: iExo, slug: exo.exercise_slug, routine: rt, mots: { retabli: carte.retabli, annuler: carte.annuler }, avant: rt ? Modele.copieProfonde(rt.exercices) : null, minuteur: null,
+    var p = { iExo: iExo, slug: exo.exercise_slug, mots: { retabli: carte.retabli, annuler: carte.annuler }, geste: null, minuteur: null,
       series: exo.series.filter(function (q) { return q && !Seance.partEnBase(q) && !q.validee_a && Modele.typeDe(q) === 'recul'; })
         .map(function (q) { return { id: q.id, reps_visees: q.reps_visees }; }) };
     if (egalesRetablies) clearTimeout(egalesRetablies.minuteur);
     egalesRetablies = p;
     p.minuteur = setTimeout(function () { if (egalesRetablies === p) { egalesRetablies = null; rendreToastAnnuler(); } }, DELAI_ANNULER_MS);
-    if (voulues) await poserRoutineVoulue(rt, voulues);
+    if (voulues) { p.geste = ecrireDesRoutines([{ rt: rt, voulues: voulues }]); await p.geste.ecriture; }
     seance = Seance.reculsEnSeriesEgales(seance, iExo);
     await apresGeste();
     rendreToastAnnuler();
@@ -11122,7 +11094,7 @@
     if (!p) return;
     egalesRetablies = null;
     clearTimeout(p.minuteur);
-    if (p.routine && p.avant) await poserRoutineVoulue(p.routine, p.avant);
+    if (p.geste) await p.geste.annuler();
     var i = seance && seance.exercices ? seance.exercices.findIndex(function (e) { return e && e.exercise_slug === p.slug; }) : -1;
     if (i >= 0) seance = Seance.seriesEnReculsDeNouveau(seance, i, p.series);
     await apresGeste();
@@ -13374,38 +13346,29 @@
     return enregistrerOrdreBibliotheque();
   }
 
-  // ⚠️ `routines_user_rang_uniq` EST NON DIFFÉRABLE (§7 vicies.3). Les PATCH
-  // partent un par un, chacun dans sa transaction : écrire les rangs dans
-  // l'ordre naïf heurterait l'index à la première écriture. `planRangs` rend
-  // donc une suite ORDONNÉE, avec un rang tampon pour casser les cycles — c'est
-  // `ordonnerDeplacements` du chantier 28, réutilisé tel quel.
+  // L'ordre part en UNE fois (`routines_ranger`, v2_182) : tout, ou rien. Un échec se dit dans le pied du mode, la liste reste à l'écran dans
+  // l'ordre voulu, et « Enregistrer » réessaie.
   async function enregistrerOrdreBibliotheque() {
-    var voulus = reorgOrdre || [];
-    var plan = Routines.planRangs(routines, voulus);
-    var noeud = $('pied-reorg');
-    if (!plan.length) { fermerReorganisation(); return rendreSaisie(); }
-    reorgEnCours = true;
+    var actuels = Routines.reordonnables(routines).map(function (r) { return r.id; });
+    var voulus = reorgOrdre || actuels;
+    if (voulus.join() === actuels.join()) { fermerReorganisation(); return rendreSaisie(); }
+    reorgEnCours = true; reorgErreur = '';
     rendrePiedReorg();
     try {
-      for (var i = 0; i < plan.length; i++) {
-        await Donnees.majRoutine(plan[i].id, plan[i].champs);
-      }
+      await Donnees.rangerRoutines(voulus);
       fermerReorganisation();
       await chargerRoutines();
       rendreSaisie();
     } catch (e) {
-      // ⚠️ ON NE PERD PAS L'ORDRE À L'ÉCRAN. Une écriture refusée laisse la base
-      // à mi-chemin ; relire la remettrait dans un ordre que personne n'a voulu.
-      // On garde le mode ouvert, l'ordre affiché, et on dit quoi faire.
       console.error('Ordre de bibliothèque non enregistré :', texteErreur(e));
-      Rendu.message($('liste-routines'),
-        'Ordre non enregistré. Vérifie ta connexion et réessaie.', 'erreur');
+      reorgErreur = 'Ordre non enregistré. Vérifie ta connexion et réessaie.';
     } finally {
       reorgEnCours = false;
       rendrePiedReorg();
     }
   }
 
+  var reorgErreur = '';
   var reorgEnCours = false;
 
   function rendrePiedReorg() {
@@ -13417,6 +13380,7 @@
     }
     Rendu.rendrePiedReorganisation(noeud, {
       aide: 'Maintiens la poignée et fais glisser.',
+      erreur: reorgErreur,
       enCours: reorgEnCours,
       surAnnuler: annulerReorganisation,
       surEnregistrer: enregistrerReorganisation
@@ -13496,17 +13460,7 @@
     modeModifier = false;
     reorgOrdre = null;
     reorgDepart = null;
-  }
-
-  // Le rang libre suivant, sur TOUTES les routines de l'utilisateur :
-  // `routines_user_rang_uniq` porte sur (user_id, rang), pas sur une sous-liste.
-  function rangSuivantBibliotheque() {
-    var max = -1;
-    (routines || []).forEach(function (r) {
-      var rg = Routines.rangOuNul(r && r.rang);
-      if (rg !== null && rg > max) max = rg;
-    });
-    return max + 1;
+    reorgErreur = '';
   }
 
   function indicesDe(bloc) {
@@ -15208,41 +15162,49 @@
       return v.id ? v : Object.assign({}, v, { id: uuid() });
     });
 
+    // La bibliothèque en mémoire suit tout de suite, AVANT la file (dont l'envoi attend le serveur) : rouvrir la routine juste après ne doit
+    // pas montrer la structure d'avant.
+    var depart = Modele.copieProfonde(routine.exercices || []);
+    poserLesExercices(routine, voulues);
+    generationRoutines++;   // une lecture partie avant ce geste ne l'efface pas de l'écran
     await poser({
       table: Attente.ROUTINE_EXOS, op: Attente.PLAN,
-      id: routine.id, donnees: { voulues: voulues }
+      id: routine.id, donnees: { etapes: [depart], voulues: voulues }
     });
+  }
+  function poserLesExercices(routine, exercices) {
+    routine.exercices = exercices.map(function (v, rang) { return Object.assign({}, v, { routine_id: routine.id, rang: rang }); });
+  }
 
-    // La bibliothèque en mémoire suit tout de suite : rouvrir la routine juste
-    // après ne doit pas montrer la structure d'avant.
-    routine.exercices = voulues.map(function (v, rang) {
-      return Object.assign({}, v, { routine_id: routine.id, rang: rang });
+  // 23/12/2026 (GEN-1, GEN-6) — CE QUE LA PERSONNE VOIT : les routines lues (en base, ou la copie du téléphone) ET ce que la file porte
+  // encore pour elles. UNE fonction, à chaque endroit où `routines` est remplacée : lues telles quelles, un report posé hors ligne
+  // disparaissait de l'écran, et le geste suivant repartait de l'ancienne version.
+  function routinesALEcran(brutes) {
+    var enFile = {};
+    attente.forEach(function (e) { if (e && e.table === Attente.ROUTINE_EXOS && e.op === Attente.PLAN && e.donnees) enFile[e.id] = e.donnees; });
+    return (brutes || []).map(function (b) {
+      var r = normaliserRoutine(b), d = enFile[r.id];
+      if (d) poserLesExercices(r, Routines.fusionnerDepuis(d.etapes, r.exercices, d.voulues || []));
+      return r;
     });
   }
 
-  // ⚠️ LE PLAN SE CALCULE À LA VIDANGE, PAS À LA POSE. L'intention dit l'ÉTAT
-  // VOULU ; le chemin pour y arriver dépend de ce que la routine est devenue
-  // entre-temps — modifiée sur un autre appareil, ou déjà à jour parce que
-  // cette même vidange a déjà tourné. Recalculé sur place, il est vide au
-  // second passage : c'est là qu'est l'idempotence.
+  // ⚠️ LA FUSION SE FAIT À LA VIDANGE, PAS À LA POSE. L'intention dit d'où l'on est parti et l'ÉTAT VOULU ; ce qui s'écrit dépend de ce que
+  // la routine est devenue entre-temps : modifiée sur un autre appareil, ou déjà à jour parce que cette même vidange a déjà tourné.
   async function appliquerReportRoutine(routineId, donnees) {
-    var brutes = await Donnees.mesRoutines();
-    var r = brutes.filter(function (x) { return x.id === routineId; })[0];
-    // Routine archivée ou supprimée entre-temps : il n'y a plus rien à mettre à
-    // jour, et l'intention a fait son temps. On ne la rejoue pas indéfiniment.
-    if (!r) return;
-    // ⚠️ AU VOCABULAIRE DE LA SAISIE, comme partout ailleurs. `planEcritures`
-    // compare les séries d'avant à celles d'après pour n'écrire que ce qui
-    // change : lui passer des lignes brutes (`routine_sets`, noms de la cible)
-    // lui ferait conclure « différent » à chaque vidange, et réécrire pour rien.
-    var existantes = (r.routine_exercises || []).slice()
-      .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); })
-      .map(function (e) { return Object.assign({}, e, { series: seriesProgrammees(e) }); });
-    // `routine_sets.user_id` est NOT NULL et sans défaut — contrairement à
-    // `routine_exercises`, qui n'a pas la colonne. Le plan en a donc besoin.
-    var plan = Routines.planEcritures(existantes, (donnees && donnees.voulues) || [], routineId,
-      sessionActive && sessionActive.user && sessionActive.user.id);
-    await Routines.appliquerPlan(plan, Donnees);
+    var d = donnees || {}, g = generation;
+    var r = await Routines.ecrire({ id: routineId, etapes: d.etapes, voulues: d.voulues || [] }, Donnees);
+    if (!generationValide(g)) return;
+    // Supprimée entre-temps : il n'y a plus rien à mettre à jour, et l'intention a fait son temps. On ne la rejoue pas indéfiniment.
+    if (!r.absente) adopterLaRoutineEcrite(r.routine);
+  }
+  // Ce que la base vient d'écrire (fondu avec l'autre appareil) entre dans la mémoire et dans la copie du téléphone. Une lecture partie
+  // avant est périmée (`generationRoutines`).
+  function adopterLaRoutineEcrite(brute) {
+    generationRoutines++;
+    var i = routines.findIndex(function (x) { return x.id === brute.id; });
+    if (i >= 0) routines[i].exercices = routinesALEcran([brute])[0].exercices;
+    Cache.ecrireLot('routines', [brute]).catch(function (e) { console.warn('Copie de la routine non écrite :', texteErreur(e)); });
   }
 
   // ══ « LE COACH RELIT TA SEMAINE » (66B, QUESTIONNAIRE-COACH-V2 §5 ter.4 bis) ════════════════
@@ -15389,14 +15351,7 @@
   // vocabulaire de la CIBLE. On la trie par rang et on la passe au vocabulaire
   // de la SAISIE ici, une fois : l'éditeur de routine est l'écran de séance et
   // rend ces lignes telles quelles, `Seance.creer` les lit pareil.
-  function seriesProgrammees(brut) {
-    return ((brut && brut.routine_sets) || []).slice()
-      .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); })
-      .map(Routines.enSaisie);
-  }
-
   function normaliserRoutine(brute) {
-    var exos = (brute && brute.routine_exercises) || [];
     return {
       id: brute.id, nom: brute.nom, note: brute.note,
       archivee_a: brute.archivee_a,
@@ -15409,10 +15364,7 @@
       // §7 quindecies.4 (52-1) — « En faire une routine » prend le repos d'un
       // exercice dans la routine la plus récemment modifiée qui le contient.
       modifiee_a: brute.modifiee_a === undefined ? null : brute.modifiee_a,
-      exercices: exos.slice().sort(function (a, b) { return a.rang - b.rang; })
-        .map(function (e) {
-          return Object.assign({}, e, { series: seriesProgrammees(e) });
-        })
+      exercices: Routines.exercicesDeLaBase(brute)
     };
   }
 
@@ -15521,7 +15473,7 @@
   function appliquerRoutinesLues(brutes, generation) {
     if (!relectureRoutinesPermise()) return false;
     if (generation !== generationRoutines) return false;
-    var neuves = brutes.map(normaliserRoutine);
+    var neuves = routinesALEcran(brutes);
     memoriserLesRoutines(brutes);
     routinesDuTelephone = false;
     derniereLectureRoutines = Date.now();
@@ -15550,7 +15502,7 @@
       // Ça pend. La copie du téléphone (ou ce qu'on a déjà en mémoire) sert tout de suite ; la lecture continue en fond.
       var gardees = routines.length ? null : await routinesDeLAppareil();
       if (routines.length || (gardees && gardees.length)) {
-        if (gardees) { routines = gardees.map(normaliserRoutine); generationRoutines++; }
+        if (gardees) { routines = routinesALEcran(gardees); generationRoutines++; }
         routinesDuTelephone = true;
         etatRoutines = { code: 'ok', message: '' };
         derniereLectureRoutines = 0;
@@ -15566,7 +15518,9 @@
     }
     try {
       var brutes = await lecture;
-      routines = brutes.map(normaliserRoutine);
+      // Une routine écrite pendant la lecture (la file, un geste) : cette lecture est périmée, on relit.
+      if (generation !== generationRoutines) brutes = await Donnees.mesRoutines();
+      routines = routinesALEcran(brutes);
       generationRoutines++;
       routinesDuTelephone = false;
       etatRoutines = { code: 'ok', message: '' };
@@ -15580,7 +15534,7 @@
       if (!routines.length) {
         var gardees2 = await routinesDeLAppareil();
         if (gardees2.length) {
-          routines = gardees2.map(normaliserRoutine);
+          routines = routinesALEcran(gardees2);
           generationRoutines++;
           routinesDuTelephone = true;
           etatRoutines = { code: 'ok', message: '' };
@@ -16180,16 +16134,9 @@
     var en = renommage;   // 164 (D11) : l'état de CE renommage, que la fermeture de la feuille ne peut plus nous retirer
     en.enCours = true;
     en.texte = texte;   // un échec rend la feuille avec ce qui était tapé
-    var faites = [];
     try {
-      for (var i = 0; i < plan.routines.length; i++) {
-        await Donnees.majRoutine(plan.routines[i].id, plan.routines[i].champs);
-        faites.push(plan.routines[i].id);
-      }
+      if (plan.routines.length) await Donnees.renommerDossier(ancien, plan.nouveau);
     } catch (e) {
-      for (var j = 0; j < faites.length; j++) {
-        try { await Donnees.majRoutine(faites[j], { dossier: ancien }); } catch (e2) { /* rendu au mieux */ }
-      }
       en.enCours = false;
       if (en.fermee) { if (renommage === en) renommage = null; return; }
       en.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
@@ -16460,6 +16407,10 @@
       id: routine.id,
       nom: routine.nom,
       nomChange: false,
+      // Le nom et le dossier tels qu'à l'ouverture : seul ce que la personne change ici s'écrit (un brouillon repris plus tard ne défait pas
+      // un renommage fait ailleurs).
+      nomDepart: routine.nom,
+      dossierDepart: Routines.dossierPropre(routine.dossier),
       // §7 duodecies.3 (52-1) — le dossier se choisit dans l'éditeur.
       dossier: Routines.dossierPropre(routine.dossier),
       // Copie : on édite le brouillon, jamais la routine chargée. Sans ça, un
@@ -16493,7 +16444,7 @@
           zone: Routines.zoneValide(e.zone)
         };
       })),
-      existantes: routine.exercices.slice()
+      existantes: Modele.copieProfonde(routine.exercices)
     };
   }
 
@@ -16996,12 +16947,14 @@
 
     var routineDOrigine = brouillon.id
       ? routines.filter(function (r) { return r.id === brouillon.id; })[0] : null;
-    brouillon.nomChange = !routineDOrigine ||
-      Routines.nomPropre(brouillon.nom) !== Routines.nomPropre(routineDOrigine.nom);
+    // Changé PAR RAPPORT À L'OUVERTURE (`nomDepart`, `dossierDepart` ; un brouillon d'avant ne les porte pas : la routine d'aujourd'hui).
+    var nomDepart = brouillon.nomDepart !== undefined ? brouillon.nomDepart : (routineDOrigine && routineDOrigine.nom);
+    var dossierDepart = brouillon.dossierDepart !== undefined ? brouillon.dossierDepart : (routineDOrigine && routineDOrigine.dossier);
+    brouillon.nomChange = Routines.nomPropre(brouillon.nom) !== Routines.nomPropre(nomDepart);
     // §7 duodecies.3 (52-1) — un brouillon d'avant le chantier ne porte pas de
     // dossier (`undefined`) : il ne touche pas à celui de la routine.
-    brouillon.dossierChange = !!routineDOrigine && brouillon.dossier !== undefined &&
-      Routines.dossierPropre(brouillon.dossier) !== Routines.dossierPropre(routineDOrigine.dossier);
+    brouillon.dossierChange = !!brouillon.id && brouillon.dossier !== undefined &&
+      Routines.dossierPropre(brouillon.dossier) !== Routines.dossierPropre(dossierDepart);
 
     var verdict = Routines.valider(brouillon, routines);
     if (!verdict.valide) { erreur.textContent = messageVerdict(verdict); return; }
@@ -17010,21 +16963,29 @@
     erreur.textContent = '';
     bouton.disabled = true; bouton.textContent = 'Enregistrement…';
     try {
-      var r = await Routines.enregistrer(brouillon, Donnees, {
-        userId: sessionActive && sessionActive.user && sessionActive.user.id,
-        // Les séries programmées visent leur exercice par clé étrangère : un
-        // exercice neuf doit donc porter son identifiant AVANT d'être écrit,
-        // sinon sa structure ne peut pas partir dans le même passage.
-        uuid: uuid,
-        // ⚠️ LE RANG D'UNE ROUTINE NEUVE SE CALCULE ICI, parce que c'est ici
-        // qu'on a la liste complète — `routines_user_rang_uniq` porte sur
-        // (user_id, rang), donc le prochain libre se lit sur TOUT l'utilisateur.
-        rangSuivant: rangSuivantBibliotheque()
-      });
+      // Les identifiants d'abord, sur le disque : l'app tuée pendant l'envoi, le brouillon repris retrouve la même routine.
+      Routines.identifier(brouillon, uuid);
+      await sauverBrouillon();
+      var b = brouillon;
+      // Un geste de carte ou un report de séance attend encore dans la file pour cette routine : il part d'abord, puis l'éditeur se fond
+      // avec ce que la base porte alors. Dans l'autre ordre, la file rejouerait un geste plus ancien par-dessus l'éditeur.
+      var enFile = attente.filter(function (e) { return e.table === Attente.ROUTINE_EXOS && e.op === Attente.PLAN && e.id === b.id; })[0];
+      var r = null;
+      if (enFile) {
+        try {
+          await appliquerReportRoutine(enFile.id, enFile.donnees);
+          attente = Attente.retirer(attente, enFile.cle, enFile.version || 1);
+          await ecrireLaFile().catch(function () {});
+        } catch (e) { r = { ok: false, erreur: Routines.classerErreur(e) }; }
+      }
+      if (!r) r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
       if (!r.ok) {
         // Le brouillon reste À L'ÉCRAN, intact. Rien n'est vidé, rien n'est
         // perdu — c'est la première question de quelqu'un dont l'enregistrement
         // vient d'échouer, et la réponse doit être visible.
+        // Supprimée ailleurs : le même brouillon redevient une routine à créer, sous le même identifiant.
+        if (r.erreur === 'absente') { b.idNeuf = b.id; b.id = null; }
+        await sauverBrouillon();
         erreur.textContent = Routines.messageErreur(r);
         return;
       }
@@ -17139,8 +17100,7 @@
   //
   // ⚠️ PAR LE CHEMIN DE CRÉATION, PAS UN SECOND. La copie est un brouillon de
   // routine NEUVE (`Routines.copieDeRoutine`) que `Routines.enregistrer` crée
-  // comme n'importe quelle autre : le rang suivant, et l'annulation si une
-  // écriture échoue en route. On copie la routine ENREGISTRÉE — celle de la
+  // comme n'importe quelle autre, entière ou pas du tout. On copie la routine ENREGISTRÉE — celle de la
   // bibliothèque —, jamais le brouillon : l'originale ne bouge pas, et la copie
   // s'ouvre aussitôt dans l'éditeur, pour la modifier.
   var duplication = null;   // { routine, nom, erreur }
@@ -17171,16 +17131,14 @@
   async function dupliquerRoutine() {
     if (!duplication || enregistrementEnCours) return;
     var dup = duplication;   // 164 (D11) : la fermeture de la feuille remet `duplication` à zéro pendant l'écriture
-    var copie = Routines.copieDeRoutine(dup.routine, dup.nom);
+    // La même copie à chaque essai (ses identifiants avec) : renvoyée après une réponse perdue, elle ne fait pas une deuxième routine.
+    var copie = dup.copie || (dup.copie = Routines.copieDeRoutine(dup.routine, dup.nom));
+    copie.nom = dup.nom;
     var verdict = Routines.valider(copie, routines);
     if (!verdict.valide) { dup.erreur = messageVerdict(verdict); return rendreFeuilleDuplication(); }
     enregistrementEnCours = true;
     try {
-      var r = await Routines.enregistrer(copie, Donnees, {
-        userId: sessionActive && sessionActive.user && sessionActive.user.id,
-        uuid: uuid,
-        rangSuivant: rangSuivantBibliotheque()
-      });
+      var r = await Routines.enregistrer(copie, Donnees, { uuid: uuid });
       if (!r.ok) { dup.erreur = Routines.messageErreur(r); if (duplication === dup) rendreFeuilleDuplication(); return; }
       if (duplication === dup) { duplication = null; fermerVoile(); }
       await chargerRoutines();
@@ -17664,7 +17622,7 @@
 
   // ── Vue Volume : la semaine, le relevé, puis le radar ────────────────────
   function rendreVolume(lundi) {
-    if (lundi) lundiAffiche = lundi;
+    if (lundi) poserLaSemaine(lundi);
     montrer('volume', Routeur.VOLUME);
 
     var sem = semaineCourante();
@@ -17894,7 +17852,7 @@
 
   // ── Calendrier ───────────────────────────────────────────────────────────
   function ouvrirCalendrier() {
-    var l = lundiAffiche || Semaine.bornesSemaine(new Date()).lundi;
+    var l = lundiALEcran();
     moisCalendrier = { annee: l.getFullYear(), mois: l.getMonth() };
     rendreCalendrier();
     ouvrirVoile($('calendrier'));
@@ -17903,7 +17861,7 @@
   function rendreCalendrier() {
     var grille = Calendrier.grilleMois(moisCalendrier.annee, moisCalendrier.mois, local.seances);
     $('cal-mois-nom').textContent = grille.libelle;
-    Rendu.rendreCalendrier($('cal-grille'), grille, lundiAffiche, function (lundi) {
+    Rendu.rendreCalendrier($('cal-grille'), grille, lundiALEcran(), function (lundi) {
       fermerVoile();
       afficherSemaine(lundi);
     });
@@ -17948,7 +17906,7 @@
   // reprochait à la navigation explicite tient donc à l'empilement, pas à
   // l'explicite.
   function afficherSemaine(lundi, remplacer) {
-    var l = lundi || lundiAffiche || Semaine.bornesSemaine(new Date()).lundi;
+    var l = lundi || lundiALEcran();
     allerA(Semaine.memeSemaine(l, new Date()) ? Routeur.RACINE : Routeur.SEMAINE, { lundi: l }, remplacer === true);
     rendreSemaine(l);
   }
@@ -17959,8 +17917,8 @@
   }
 
   function naviguer(n) {
-    var l = Semaine.decalerSemaine(lundiAffiche, n).lundi;
-    if (!vues.volume.hidden) { lundiAffiche = l; return rendreVolume(); }
+    var l = Semaine.decalerSemaine(lundiALEcran(), n).lundi;
+    if (!vues.volume.hidden) { poserLaSemaine(l); return rendreVolume(); }
     afficherSemaine(l);
   }
 
@@ -18640,8 +18598,7 @@
     });
   }
 
-  // ⚠️ LA CRÉATION EST CELLE DE L'ÉDITEUR (`Routines.enregistrer`) : le rang
-  // suivant, l'annulation en cas d'échec. Le brouillon porte la structure au
+  // ⚠️ LA CRÉATION EST CELLE DE L'ÉDITEUR (`Routines.enregistrer`). Le brouillon porte la structure au
   // vocabulaire de la saisie (`enSaisie`) — et aucune charge : la structure
   // n'en a pas. 60-3 — « En faire mes routines (N) » (la feuille « Tes séances
   // qui reviennent ») passe par ces deux mêmes fonctions : un seul chemin.
@@ -18660,7 +18617,7 @@
   //
   // La structure vient de `social_structure_seance` (sans aucune charge) ; elle passe par `Routines.structureDepuisLignesSociales` (la porte :
   // séries de travail seulement) puis par le chemin de ma séance : l'aperçu (`rendreApercuEnRoutine`), `brouillonDeStructure`,
-  // `Routines.valider`, `creerRoutineNeuve`, `ouvrirRoutine`. Les charges viennent du moteur (`planDeSeance`) ; un exercice jamais fait suit la
+  // `Routines.valider`, `Routines.enregistrer`, `ouvrirRoutine`. Les charges viennent du moteur (`planDeSeance`) ; un exercice jamais fait suit la
   // règle de la première fois. Rien n'est écrit chez l'auteur de la séance, et la routine ne garde aucun lien vivant avec elle.
   async function ouvrirApercuRoutineSociale(lignes, s, profilAmi) {
     if (etatRoutines.code !== 'ok') await chargerRoutines();
@@ -18720,24 +18677,18 @@
     noeud.hidden = !texte;
   }
 
-  function creerRoutineNeuve(b, rang) {
-    return Routines.enregistrer(b, Donnees, {
-      userId: sessionActive && sessionActive.user && sessionActive.user.id,
-      uuid: uuid,
-      rangSuivant: rang
-    });
-  }
-
   async function creerRoutineDepuisSeance() {
     if (!enRoutine || enregistrementEnCours) return;
     var b = brouillonDeStructure(enRoutine.structure, enRoutine.nom, enRoutine.dossier);
+    // Le même identifiant à chaque essai : renvoyée après une réponse perdue, elle ne fait pas une deuxième routine.
+    b.idNeuf = enRoutine.idNeuf || (enRoutine.idNeuf = uuid());
     var origine = enRoutine.social ? 'Routine créée depuis la séance de ' + (enRoutine.social.auteur || 'un ami') + ' du ' +
       Modele.jourMois(new Date(enRoutine.social.debut), new Date().getFullYear()) + '.' : null;
     var verdict = Routines.valider(b, routines);
     if (!verdict.valide) { enRoutine.erreur = messageVerdict(verdict); return rendreApercuEnRoutine(); }
     enregistrementEnCours = true;
     try {
-      var r = await creerRoutineNeuve(b, rangSuivantBibliotheque());
+      var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
       if (!r.ok) { enRoutine.erreur = Routines.messageErreur(r); return rendreApercuEnRoutine(); }
       enRoutine = null;
       if (origine) poserOrigineDeRoutine(r.routine.id, origine);
@@ -18832,17 +18783,18 @@
   // ⚠️ LE CHEMIN COMMUN DE « CRÉER N ROUTINES DANS UN DOSSIER » (60-3, 60-4). « En faire mes routines (N) » (la
   // feuille « Tes séances qui reviennent ») et « Créer ces N routines » (l'aperçu du programme construit) passent
   // ICI : une structure (`routineDeduite`) → un brouillon (`brouillonDeStructure`) → la création de l'éditeur
-  // (`creerRoutineNeuve`), dans l'ordre, des noms rendus uniques, jamais de charge. `f` est l'état de la feuille
-  // (`dossier`, `erreur`, `enCours`, `orphelines`) ; `choisies` : `[{ deduite, faite, surFaite? }]` — `surFaite` court
+  // (`Routines.enregistrer`), dans l'ordre, des noms rendus uniques, jamais de charge. `f` est l'état de la feuille
+  // (`dossier`, `erreur`, `enCours`) ; `choisies` : `[{ deduite, faite, surFaite? }]` — `surFaite` court
   // dès qu'UNE routine est écrite ; `redessiner` montre « Création… ». Rend le nombre de routines créées.
   //
   // ⚠️ L'ÉTAT RESTE « EN COURS » JUSQU'À LA FIN DU RECHARGEMENT (revue adverse de 60-4) : tant que la bibliothèque n'est
   // pas relue, l'écran montrerait un bouton « Créer » actif sur des routines déjà écrites.
-  // ⚠️ UNE ROUTINE ORPHELINE (créée, mais ses exercices ou ses séries ne sont pas partis, et l'annulation non plus : le
-  // réseau était mort) est DÉFAITE avant toute reprise, puis la bibliothèque est relue — sinon la reprise bute sur son
-  // propre nom (« doublon ») sans fin.
+  // ⚠️ UNE REPRISE GARDE L'IDENTIFIANT DE CHAQUE ROUTINE (`x.idNeuf`) : la réponse perdue, la routine a pu être créée quand même ; elle est
+  // retrouvée, jamais faite deux fois. Une routine s'écrit entière ou pas du tout (v2_182) : il n'y a rien à défaire.
   // 99 (MOTEUR §9.24, v2_084) — `avecJours` : le programme construit écrit les jours prévus de chaque routine, lus
   // sur le préfixe de son nom (« Lundi — Haut A » → lundi), la règle même de la migration (`Deraille.jourDuNom`).
+  function routineArrivee(id) { return !!id && routines.some(function (r) { return r.id === id; }); }
+
   async function creerDansUnDossier(f, choisies, nomDuDossier, redessiner, avecJours) {
     f.enCours = true;
     f.erreur = '';
@@ -18850,41 +18802,33 @@
     redessiner();
     var creees = 0, echec = false;
     try {
-      var orphelines = f.orphelines || [];
-      f.orphelines = [];
-      for (var k = 0; k < orphelines.length; k++) {
-        try { await Donnees.supprimerRoutine(orphelines[k]); } catch (e) { f.orphelines.push(orphelines[k]); }
-      }
-      if (orphelines.length || etatRoutines.code !== 'ok') await chargerRoutines();
+      if (etatRoutines.code !== 'ok') await chargerRoutines();
       // Hors ligne dès le départ : ni noms, ni repos, ni rang ne se calculent sur une bibliothèque vide. Rien n'est
       // écrit, et le dossier n'est pas encore figé.
-      if (etatRoutines.code !== 'ok') { f.erreur = Routines.MESSAGES.reseau; return 0; }
+      if (etatRoutines.code !== 'ok') { f.erreur = Routines.MESSAGES['hors-ligne']; return 0; }
       // Le dossier, une fois : une reprise après une panne reste dans le même.
       if (!f.dossier) f.dossier = Routines.nomLibre(nomDuDossier, Routines.dossiersDe(routines));
-      var rang = rangSuivantBibliotheque(), noms = nomsReserves(), dejaLa = routines.slice();
+      var noms = nomsReserves(), dejaLa = routines.slice();
       for (var i = 0; i < choisies.length; i++) {
         var x = choisies[i];
-        var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines, existants: noms });
-        var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
-        var verdict = Routines.valider(b, dejaLa);
-        if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
-        var r = await creerRoutineNeuve(b, rang);
-        if (!r.ok) {
-          echec = true;
-          if (r.orpheline) {
-            // L'écriture a coupé en route : la routine existe en base, incomplète. On la défera à la reprise ; le
-            // message ne ment pas (« rouvre la routine » n'a pas de sens depuis ici).
-            f.orphelines.push(r.orpheline);
-            f.erreur = Routines.MESSAGES[r.erreur] || Routines.MESSAGES.inconnue;
-          } else f.erreur = Routines.messageErreur(r);
-          break;
+        // Un essai d'avant dont la réponse s'est perdue : elle est peut-être arrivée. `idNeuf`, gardé d'un essai à l'autre, le dit.
+        if (!routineArrivee(x.idNeuf)) {
+          var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines, existants: noms });
+          var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
+          b.idNeuf = x.idNeuf = x.idNeuf || uuid();
+          var verdict = Routines.valider(b, dejaLa);
+          if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
+          var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
+          if (!r.ok) {
+            await chargerRoutines();
+            if (!routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
+          }
+          noms.push(b.nom);
+          dejaLa.push({ nom: b.nom, archivee_a: null });
         }
         x.faite = true;
         if (typeof x.surFaite === 'function') x.surFaite();
         creees++;
-        rang++;
-        noms.push(st.nom);
-        dejaLa.push({ nom: st.nom, archivee_a: null });
       }
       if (creees || echec) await chargerRoutines();
     } finally {
@@ -19518,16 +19462,18 @@
     var c = construit;
     if (!c || c.enCours || enregistrementEnCours) return;
     var choisies = [];
+    c.aCreer = c.aCreer || {};   // l'identifiant de chaque routine, gardé d'un essai à l'autre
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
-      choisies.push({ deduite: deduiteDuProgramme(rt), faite: false, i: i, surFaite: function () {
+      var x = c.aCreer[i] = c.aCreer[i] || {};
+      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt), faite: false, surFaite: function () {
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;
         var champs = Profil.preparerChamps(profil, { programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
           new Date());
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-      } });
+      } }));
     });
     if (!choisies.length) return;
     var creees = await creerDansUnDossier(c, choisies, DOSSIER_DU_PROGRAMME, rendreApercuDuProgramme, true);
@@ -19699,7 +19645,7 @@
     attente = Attente.retirer(attente, Attente.cleDe(Attente.RECORDS, id));
     await poser({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });
     apresEcritureDeSeance();
-    afficherSemaine(lundiAffiche);
+    afficherSemaine();
   }
 
   // §7 octies.2 — rouvrir pour corriger. Voir `THSeance.reprendre` : la séance
@@ -20651,7 +20597,15 @@
           return r;
         }
       };
-      try { rendu = await ecrire(champs); }
+      // 23/12/2026 (relecture, PRO-1) — les colonnes rangées par clé (notes, réglages, réponses aux cartes) : la ligne se
+      // relit et ne reçoit que ce que la personne a changé ICI ; ce qu'un autre appareil y a posé reste.
+      var aEcrire = champs;
+      if (Profil.aFusionner(champs)) {
+        var enBase = await Donnees.monProfil(id);
+        if (!generationValide(g)) return;
+        aEcrire = Profil.fusionnerParCle(champs, enBase, profilAEnvoyer);
+      }
+      try { rendu = await ecrire(aEcrire); }
       catch (e1) {
         // 60-5 — UN PSEUDO REFUSÉ NE BLOQUE JAMAIS LE RESTE DU PROFIL (ECRAN-PROFIL §3.1). Le pseudo est
         // pris entre la vérification de la feuille (ou son silence, hors ligne) et cet envoi : le refus est
@@ -20665,7 +20619,7 @@
         if (!Profil.estRefusDePseudo(e1, champs)) throw e1;
         if (!generationValide(g)) return;
         console.warn('Pseudo déjà pris, il quitte l’envoi du profil :', texteErreur(e1));
-        rendu = await ecrire(Profil.sansPseudo(champs));
+        rendu = await ecrire(Profil.sansPseudo(aEcrire));
         // L'état « pris entre-temps » se retient avec le pseudo que la base tient maintenant (aucun, ou l'ancien).
         retenirPseudoPris(id, rendu.username);
         // Le pseudo refusé sort de la ligne LOCALE dès que la base a répondu — même si le reste de la réponse n'est
@@ -20757,7 +20711,7 @@
     if (champs && Object.prototype.hasOwnProperty.call(champs, 'username')) effacerPseudoPris(userId());
     // 116 — les colonnes du geste rejoignent celles qui attendent déjà (deux gestes hors réseau partent ensemble,
     // chacun avec les siennes) : jamais la ligne entière.
-    profilAEnvoyer = Profil.fusionnerEnAttente(profilAEnvoyer, ecrits);
+    profilAEnvoyer = Profil.fusionnerEnAttente(profilAEnvoyer, ecrits, avant || {});
     await sauverProfilLocal();
     await envoyerProfil();
   }
@@ -22108,11 +22062,11 @@
   // renseignée, rien ne change). Une saisie hors bornes ne ferme pas la feuille : une phrase le dit.
   function ouvrirSalleProfil() {
     var brouillon = Profil.brouillonSalle(profil);
-    var erreur = null;
-    var redessiner = function () { feuilleProfil($('feuille-contenu')); };
+    var erreur = null, refuse = null;   // `refuse` : l'élastique tapé que la feuille n'a pas pris, rendu tel quel
+    var redessiner = function () { feuilleProfil($('feuille-contenu')); refuse = null; };
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleSalle(cible, {
-        brouillon: brouillon, erreur: erreur, declaree: !!Profil.salleDe(profil),
+        brouillon: brouillon, erreur: erreur, elastiqueRefuse: refuse, declaree: !!Profil.salleDe(profil),
         // 190 — le plus petit disque et la barre de traction (les lignes du questionnaire) ; les élastiques seulement s'il y en a.
         avecElastiques: unExerciceALElastique(),
         surReglage: function (cle, valeur) { brouillon = Profil.poserReglageMateriel(brouillon, cle, valeur); erreur = null; redessiner(); },
@@ -22132,6 +22086,7 @@
           var r = Profil.ajouterElastique(brouillon, liste, nom, texteKg !== '' && lu === null ? NaN : lu);
           brouillon = r.brouillon;
           erreur = r.erreur;
+          if (r.erreur) refuse = { liste: liste, nom: nom, kg: texteKg };
           redessiner();
         },
         surRetirerElastique: function (liste, i) { brouillon = Profil.retirerElastique(brouillon, liste, i); erreur = null; redessiner(); },
@@ -22399,6 +22354,8 @@
         surValider: function (v) {
           if (!Profil.mdpValide(v)) return Profil.MDP_MIN + ' caractères minimum.';
           valide = true;
+          // 23/12/2026 (APP4-9) — partie ailleurs entre-temps, la personne n'est pas ramenée au Profil : la phrase l'y attend.
+          var depuis = ecranCourant;
           fermerVoile();
           // 70 — LA PHRASE EST UN ÉTAT DU PROFIL (`noteProfil`), PAS UN NŒUD POSÉ UNE FOIS : le
           // changement émet `USER_UPDATED`, l'app ré-entre et re-rend le Profil, ce qui l'effaçait.
@@ -22408,11 +22365,11 @@
             // de la seule note. Ailleurs (Android, ordinateur, app installée, ligne « Mot de passe »), la note d'avant.
             if (pourRecuperation && surIphone()) { noteProfil = null; bandeauMotDePasse = true; }
             else noteProfil = { classe: 'vide', texte: 'Mot de passe changé.' };
-            rendreProfilEcran();
+            if (ecranCourant === depuis) rendreProfilEcran();
           }).catch(function (e) {
             finRecuperation();
             noteProfil = { classe: 'feuille-err', texte: texteErreur(e) };
-            rendreProfilEcran();
+            if (ecranCourant === depuis) rendreProfilEcran();
           });
           return null;
         },
@@ -22874,30 +22831,34 @@
   // ── 207 — Exporter mes données ───────────────────────────────────────────
   // Lecture seule : `Donnees.exporterTout` lit avec la session, `THExport` formate (module pur), le fichier se fabrique
   // ici (Blob + lien ; la feuille de partage de l'appareil si elle prend un fichier — l'iPhone installé). Aucune écriture.
-  var exportEnCours = false, etatExport = '';
-  function livrerFichier(contenu, nom, type) {
+  // 23/12/2026 (APP4-6) — en DEUX touchers : le premier prépare, le second enregistre (`THExport.livrer` dit pourquoi).
+  var exportEnCours = false, etatExport = '', fichierPret = null;
+  function preparerFichier(contenu, nom, type) {
     var blob = new Blob([contenu], { type: type });
     var File_ = window.File;
     var fichier = File_ ? new File_([blob], nom, { type: type }) : null;
-    if (fichier && navigator.share && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      return navigator.share({ files: [fichier], title: nom }).then(function () { return 'partage'; },
-        function () { return 'annule'; });
-    }
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url; a.download = nom;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    return Promise.resolve('telechargement');
+    var partageable = !!(fichier && navigator.share && navigator.canShare && navigator.canShare({ files: [fichier] }));
+    return {
+      partager: partageable ? function () { return navigator.share({ files: [fichier], title: nom }); } : null,
+      telecharger: function () {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = nom;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+    };
   }
+  function rendreExport() { if (feuilleProfil) feuilleProfil($('feuille-contenu')); }
   async function lancerExport(genre) {
     var id = userId();
     if (!id || exportEnCours) return;
     exportEnCours = true;
+    fichierPret = null;
     etatExport = 'Lecture de tes données…';
-    var rendre = function () { if (feuilleProfil) feuilleProfil($('feuille-contenu')); };
+    rendreExport();
     try {
-      var tables = await Donnees.exporterTout(id, function (nom) { etatExport = 'Lecture : ' + nom + '…'; rendre(); });
+      var tables = await Donnees.exporterTout(id, function (n) { etatExport = 'Lecture de tes données… ' + nombreGroupe(n) + ' lignes'; rendreExport(); });
       var contenu, type;
       if (genre === 'csv') {
         var noms = {};
@@ -22905,26 +22866,36 @@
         (tables.exercises || []).forEach(function (e) { if (e && e.slug) noms[e.slug] = e.nom; });
         contenu = Export.csvSeances(tables.sessions, tables.sets, noms); type = 'text/csv;charset=utf-8';
       } else { contenu = Export.jsonComplet(tables); type = 'application/json'; }
-      var r = await livrerFichier(contenu, Export.nomDeFichier(genre), type);
-      etatExport = r === 'annule' ? 'Partage annulé.' : 'Fichier prêt.';
+      if (userId() === id) {   // la lecture dure : le fichier d'un compte ne s'offre jamais au suivant
+        fichierPret = preparerFichier(contenu, Export.nomDeFichier(genre), type);
+        etatExport = 'Ton fichier est prêt.';
+      }
     } catch (e) {
       etatExport = 'L’export a échoué. Réessaie avec du réseau.';
     }
     exportEnCours = false;
-    rendre();
+    rendreExport();
+  }
+  function enregistrerLeFichier() {
+    if (!fichierPret) return;
+    Export.livrer(fichierPret).then(function (r) {
+      etatExport = r === 'annule' ? 'Partage annulé. Ton fichier est toujours prêt.' : r === 'partage' ? 'Fichier partagé.' : 'Fichier téléchargé.';
+      rendreExport();
+    });
   }
   function ouvrirExport() {
-    etatExport = '';
+    etatExport = ''; fichierPret = null;
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleExport(cible, {
-        aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
+        aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Tes photos et tes vidéos n’y sont pas : enregistre-les à part. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
         libelleJson: 'Tout (JSON)', libelleCsv: 'Mes séances (CSV, pour un tableur)',
         pourCoach: 'Tu peux donner ce fichier à ton coach.',   // Q59 B (16/12/2026, T03)
         surJson: function () { lancerExport('json'); }, surCsv: function () { lancerExport('csv'); },
+        pret: !!fichierPret, libelleEnregistrer: 'Enregistrer le fichier', surEnregistrer: enregistrerLeFichier,
         surFermer: fermerVoile, etat: etatExport
       });
     };
-    ouvrirFeuilleProfil();
+    ouvrirFeuilleProfil(function () { fichierPret = null; });
   }
 
   // ══ Notifications web du social (23/12/2026, migration v2_174, `push.js`, le pont `functions/api/push.js`) ═════════════════════
@@ -23212,9 +23183,14 @@
 
   function importNeuf() { return { etape: 'choix', texte: '', erreur: null, occupe: false }; }
 
+  // Un import en route, ou fini pendant que la personne était ailleurs : son résultat n'a pas encore été vu.
+  function importAGarder() {
+    return !!importHevy && (importHevy.etape === 'en_cours' || (importHevy.etape === 'fini' && !importHevy.finVue));
+  }
+
   function ouvrirImport() {
     importDuQuestionnaire = null;
-    if (!importHevy || importHevy.etape !== 'en_cours') importHevy = importNeuf();
+    if (!importAGarder()) importHevy = importNeuf();
     rendreImportEcran();
   }
 
@@ -23226,7 +23202,7 @@
     var q = questionnaire;
     if (!q) return;
     importDuQuestionnaire = { rep: q.rep, court: !!q.court };
-    if (!importHevy || importHevy.etape !== 'en_cours') importHevy = importNeuf();
+    if (!importAGarder()) importHevy = importNeuf();
     rendreImportEcran();
   }
 
@@ -23242,8 +23218,11 @@
     ouvrirQuestionnaire({ ecran: ecran || Questionnaire.RECAP, rep: p.rep, court: !!p.court });
   }
 
-  function importEnLigne() {
-    return !horsLigne() && !!userId();
+  // Ce qui empêche un import de partir, ou `null` : pas de connexion, ou une fenêtre qui lit seulement (DON-6 : `Cache.peutEnvoyer`,
+  // elle n'envoie rien, l'import attendrait sans fin). La clé est celle de sa phrase (`Import.MESSAGES`).
+  function empechementDImport() {
+    if (horsLigne() || !userId()) return 'connexion';
+    return Cache.peutEnvoyer() ? null : 'fenetre';
   }
 
   // Toutes les séances de la personne, telles que l'anti-doublon les lit.
@@ -23274,11 +23253,11 @@
           if (e && e.uniteRequise) {
             imp.etape = 'unite';
             imp.texteEnAttente = texte;
-            return rendreImportEcran();
+            return rafraichirImport();
           }
           imp.etape = 'choix';
           imp.erreur = e && e.typeInconnu !== undefined ? M.strongType(e.typeInconnu) : M.fichier;
-          return rendreImportEcran();
+          return rafraichirImport();
         }
         imp.etape = 'choix';
         imp.texteEnAttente = null;
@@ -23294,13 +23273,14 @@
     if (!lues || !lues.length || lues.some(function (l) { return !l.ref; })) {
       // 118 (audit du 16/10, 03 #12) — un Hevy réglé en anglais ne se dit pas « pas un export ».
       imp.erreur = enAnglais ? (genre === 'csv' ? M.fichierAnglais : M.texteAnglais) : genre === 'csv' ? M.fichier : M.texte;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     // L'aperçu lit les noms d'exercices EN BASE : il demande une connexion (et
     // le catalogue, sans lequel tout nom serait « à rattacher »).
-    if (!importEnLigne() || !local.exercices.length) { imp.erreur = M.connexion; return rendreImportEcran(); }
+    var empeche = empechementDImport() || (local.exercices.length ? null : 'connexion');
+    if (empeche) { imp.erreur = M[empeche]; return rafraichirImport(); }
     imp.occupe = true;
-    rendreImportEcran();
+    rafraichirImport();
     var g = generation;
     var communs, miens;
     try {
@@ -23310,7 +23290,7 @@
       if (!generationValide(g) || importHevy !== imp) return;
       imp.occupe = false;
       imp.erreur = M.connexion;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     if (!generationValide(g) || importHevy !== imp) return;
     imp.occupe = false;
@@ -23319,7 +23299,7 @@
     imp.lignes = Import.apercu(lues, { sources: imp.sources, base: baseDeLaPersonne(), fuseau: imp.fuseau });
     imp.ignores = {};
     imp.etape = 'apercu';
-    rendreImportEcran();
+    rafraichirImport();
   }
 
   // 246 — l'aperçu des mesures : ce qui est trouvé, ce qui est déjà là (gardé tel quel), ce qui est écarté.
@@ -23330,12 +23310,12 @@
       imp.erreur = lue.raison === 'unite' ? M.mesuresUnite : lue.raison === 'vide' ? M.mesuresVide
         : lue.raison === 'longueur' ? M.mesuresLongueur
         : lue.raison === 'date' ? (lue.enAnglais ? M.fichierAnglais : M.mesuresDate) : M.mesuresEntete;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     imp.mesures = Import.apercuDesMesures(lue, local.pesees);
-    if (!imp.mesures.trouvees) { imp.mesures = null; imp.erreur = M.mesuresRien; return rendreImportEcran(); }
+    if (!imp.mesures.trouvees) { imp.mesures = null; imp.erreur = M.mesuresRien; return rafraichirImport(); }
     imp.etape = 'mesures';
-    rendreImportEcran();
+    rafraichirImport();
   }
 
   async function importerMesuresHevy() {
@@ -23348,7 +23328,7 @@
     imp.resultat = null;
     imp.mesuresFin = { titre: n + (n > 1 ? ' pesées importées.' : ' pesée importée.'),
       suite: n ? (n > 1 ? 'Elles figurent sur la courbe de ton poids.' : 'Elle figure sur la courbe de ton poids.') : null };
-    if (ecranCourant === 'import') rendreImportEcran();
+    rafraichirImport();
   }
 
   async function lireFichierHevy() {
@@ -23361,18 +23341,18 @@
     try { tete = await f.slice(0, 4096).text(); } catch (e) { tete = null; }
     if (tete === null) {
       importHevy.erreur = Import.MESSAGES.fichier;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     var mesures = Import.estUnCsvDeMesures(tete);
     if (mesures && f.size > Import.MESURES_OCTETS_MAX) {
       importHevy.erreur = Import.MESSAGES.mesuresLongueur;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     var texte = null;
     try { texte = await f.text(); } catch (e) { texte = null; }
     if (texte === null) {
       importHevy.erreur = Import.MESSAGES.fichier;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     if (mesures) return lireMesuresHevy(texte);
     return lireImport('csv', texte);
@@ -23414,14 +23394,14 @@
   // 147 — « Sans heure de fin » (défaut) ou « Garder <durée> », pour une séance de plus de 5 h.
   function choisirFinImport(i, sansFin) {
     var l = importHevy && importHevy.lignes && importHevy.lignes[i];
-    if (!l || !l.duree_longue || l.verdict === 'deja_la') return;
+    if (!l || !l.duree_longue || Import.intouchable(l)) return;
     l.sans_fin = !!sansFin;
     rendreImportEcran();
   }
 
   function cocherImport(i) {
     var l = importHevy && importHevy.lignes && importHevy.lignes[i];
-    if (!l || l.verdict === 'deja_la') return;
+    if (!l || Import.intouchable(l)) return;
     l.coche = !l.coche;
     rendreImportEcran();
   }
@@ -23456,18 +23436,22 @@
 
   // Attend que les séances d'un paquet soient montées. `connexion` : le réseau
   // est parti, ou un envoi a échoué (ce qui est posé reste dans la file et
-  // partira) ; `bloque` : un refus définitif.
+  // partira). `refusees` : les séances que la base a refusées pour de bon ; elles n'arrêtent pas les autres
+  // (la file dépasse une entrée refusée et ce qui dépend d'elle).
   async function attendreEnvoi(ids, g) {
     var vise = {};
     ids.forEach(function (id) { vise[id] = true; });
     for (;;) {
-      if (!generationValide(g)) return 'arret';
-      var reste = (attente || []).filter(function (e) {
+      if (!generationValide(g)) return { arret: 'compte', refusees: 0 };
+      var refusees = {}, reste = (attente || []).filter(function (e) {
         return e && (e.table === Attente.SESSIONS || e.table === Attente.SETS) && vise[e.id];
       });
-      if (!reste.length) return 'ok';
-      if (reste.some(function (e) { return !!e.bloquee; })) return 'bloque';
-      if (!importEnLigne() || reste.some(function (e) { return (e.essais || 0) > 0; })) return 'connexion';
+      reste.forEach(function (e) { if (e.bloquee) refusees[e.id] = true; });
+      var n = Object.keys(refusees).length;
+      reste = reste.filter(function (e) { return !refusees[e.id]; });
+      if (!reste.length) return { arret: null, refusees: n };
+      var empeche = empechementDImport() || (reste.some(function (e) { return (e.essais || 0) > 0; }) ? 'connexion' : null);
+      if (empeche) return { arret: empeche, refusees: n };
       await new Promise(function (r) { setTimeout(r, ATTENTE_ENVOI_MS); });
       vidanger();
     }
@@ -23480,28 +23464,31 @@
     if (!imp || imp.etape !== 'apercu') return;
     var index = indexDeLImport();
     if (!Import.pretAImporter(imp.lignes, index, imp.ignores)) return;
-    if (!importEnLigne()) { imp.erreur = Import.MESSAGES.connexion; return rendreImportEcran(); }
+    imp.erreur = null;
+    var empeche = empechementDImport();
+    if (empeche) { imp.erreur = Import.MESSAGES[empeche]; return rendreImportEcran(); }
     var uid = userId();
     var g = generation;
     // ⚠️ LES RECORDS : seulement pour une séance plus récente que la dernière
     // séance déjà là (`Import.avecRecords`). La borne est relevée AVANT
     // d'écrire quoi que ce soit : les séances déjà là, telles qu'elles sont.
     var dejaLa = (local.seances || []).slice();
-    var choisies = imp.lignes.filter(function (l) { return l.coche && l.verdict !== 'deja_la'; })
+    var choisies = imp.lignes.filter(function (l) { return l.coche && !Import.intouchable(l); })
       .map(function (l) { return Object.assign({}, l.seance, { sans_fin: !!l.sans_fin }); })   // 147
       .sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); });
     var resultat = {
       importees: 0,
       dejaLa: imp.lignes.filter(function (l) { return l.verdict === 'deja_la'; }).length,
-      deCote: imp.lignes.filter(function (l) { return !l.coche && l.verdict !== 'deja_la'; }).length,
-      arret: null
+      deCote: imp.lignes.filter(function (l) { return !l.coche && !Import.intouchable(l); }).length,
+      refusees: 0, reste: 0, arret: null
     };
     imp.etape = 'en_cours';
     imp.progression = { fait: 0, total: choisies.length };
     rendreImportEcran();
     for (var p = 0; p < choisies.length; p += SEANCES_PAR_PAQUET) {
       if (!generationValide(g)) return;
-      if (!importEnLigne()) { resultat.arret = 'connexion'; break; }
+      empeche = empechementDImport();
+      if (empeche) { resultat.arret = empeche; break; }
       var paquet = choisies.slice(p, p + SEANCES_PAR_PAQUET);
       var ops = [], modeles = [], prets = [];
       for (var k = 0; k < paquet.length; k++) {
@@ -23563,18 +23550,21 @@
         resultat.importees += modeles.length;
       }
       imp.progression.fait = Math.min(choisies.length, p + paquet.length);
-      if (importHevy === imp) rendreImportEcran();
+      if (importHevy === imp) rafraichirImport();
       if (modeles.length) {
         var envoi = await attendreEnvoi(modeles.map(function (x) { return x.id; }), g);
-        if (envoi === 'arret') return;
-        if (envoi !== 'ok') { resultat.arret = envoi; break; }
+        if (envoi.arret === 'compte') return;
+        resultat.refusees += envoi.refusees;
+        resultat.importees -= envoi.refusees;
+        if (envoi.arret) { resultat.arret = envoi.arret; break; }
       }
     }
+    resultat.reste = choisies.length - imp.progression.fait;
     imp.etape = 'fini';
     imp.resultat = resultat;
     // 272 (C) — « Ton niveau » : seulement si des séances viennent d'entrer et que l'historique dit plus que la déclaration.
     if (resultat.importees > 0) imp.niveau = niveauDeFinDImport();
-    if (importHevy === imp && ecranCourant === 'import') rendreImportEcran();
+    if (importHevy === imp) rafraichirImport();
   }
 
   function vueImport() {
@@ -23616,10 +23606,11 @@
       v.surImporter = function () { importerMesuresHevy().catch(function (e) { console.warn('Import :', texteErreur(e)); }); };
       v.surAnnuler = function () { importHevy = importNeuf(); rendreImportEcran(); };
     } else if (imp.etape === 'fini' && imp.mesuresFin) {
-      v.fin = { titre: imp.mesuresFin.titre, detail: null, suite: imp.mesuresFin.suite, connexion: null };
+      v.fin = { titre: imp.mesuresFin.titre, detail: null, suite: imp.mesuresFin.suite, alertes: [] };
     } else if (imp.etape === 'fini') {
       v.fin = Import.phrasesDeFin(imp.resultat);
-      v.fin.connexion = imp.resultat.arret ? M.connexion : null;
+      v.fin.alertes = [imp.resultat.arret === 'fenetre' ? M.arretFenetre(imp.resultat.reste) : imp.resultat.arret ? M.arretReseau(imp.resultat.reste) : null,
+        imp.resultat.refusees ? M.refusees(imp.resultat.refusees) : null].filter(Boolean);
       if (imp.niveau) {
         v.niveau = {
           carte: imp.niveau.carte, choixOuvert: imp.niveau.choixOuvert, reponse: imp.niveau.reponse,
@@ -23631,13 +23622,13 @@
     } else if (imp.etape === 'apercu') {
       var index = indexDeLImport();
       var annee = new Date().getFullYear();
-      var n = imp.lignes.length;
+      var n = imp.lignes.filter(function (l) { return l.verdict !== 'doublon'; }).length;
       v.titre = n + (n > 1 ? ' séances trouvées' : ' séance trouvée');
       v.periode = Import.periode(imp.lignes, annee);
       v.lignes = imp.lignes.map(function (l) {
         return { titre: l.seance.titre || 'Séance', quand: Import.jourEtHeure(l.seance.debut_local, annee),
-                 sous: Import.sousLigne(l, imp.fuseau), coche: l.coche && l.verdict !== 'deja_la',
-                 grise: l.verdict === 'deja_la', duree: l.duree_longue || null, sansFin: !!l.sans_fin };
+                 sous: Import.sousLigne(l, imp.fuseau), coche: l.coche && !Import.intouchable(l),
+                 grise: Import.intouchable(l), duree: l.duree_longue || null, sansFin: !!l.sans_fin };
       });
       v.surCocher = cocherImport;
       v.surChoisirFin = choisirFinImport;
@@ -23649,7 +23640,7 @@
       var aRattacher = noms.filter(function (x) { return !x.ignore; }).length;
       v.titreNoms = noms.length + (noms.length > 1 ? ' exercices à rattacher' : ' exercice à rattacher');
       v.surChoisirNom = function (nom) { ouvrirCatalogue(null, null, null, nom); };
-      var k = imp.lignes.filter(function (l) { return l.coche && l.verdict !== 'deja_la'; }).length;
+      var k = imp.lignes.filter(function (l) { return l.coche && !Import.intouchable(l); }).length;
       v.bouton = { libelle: k ? 'Importer ' + k + (k > 1 ? ' séances' : ' séance') : 'Importer',
                    actif: Import.pretAImporter(imp.lignes, index, imp.ignores) };
       v.attend = k && aRattacher ? M.attend : null;
@@ -23658,9 +23649,17 @@
     return v;
   }
 
+  // ⚠️ OUVRIR ET REDESSINER SONT DEUX GESTES (23/12/2026, relecture, APP4-3). `rendreImportEcran` OUVRE l'écran : un toucher ou
+  // une adresse. Tout ce qui suit une attente (lecture d'un fichier, paquet envoyé, fin) passe par `rafraichirImport`, qui ne
+  // ramène jamais sur l'import quelqu'un qui est parti ailleurs.
   function rendreImportEcran() {
     if (!importHevy) importHevy = importNeuf();
     montrer('import', Routeur.IMPORT);
+    rafraichirImport();
+  }
+  function rafraichirImport() {
+    if (!importHevy || ecranCourant !== 'import') return;
+    if (importHevy.etape === 'fini') importHevy.finVue = true;
     Rendu.rendreImport($('import-hevy'), vueImport());
   }
 
@@ -24046,43 +24045,13 @@
   // sans prévenir à la semaine courante. Empiler est la seule qui ne surprenne
   // pas, et le bouton « Cette semaine » borne le coût d'une exploration lointaine.
 
-  // 70 — l'attente d'un retour de lien est bornée (ECRAN-PROFIL §5.6), et ses deux phrases.
-  var DELAI_LIEN_MS = 5000;
-  var DELAI_DEPASSE = {};
-
-  // 138 — le lien de confirmation en attente de « Continuer ici » : `{ session }` (la dernière reçue du SDK), ou `null`.
-  var lienTenu = null;
-
-  // L'écran du lien montre le bandeau du §3.5 au lieu d'entrer. « Continuer ici » appelle l'entrée qui aurait eu lieu ;
-  // « Comment installer » ouvre la feuille (l'écran reste là).
-  function proposerRetourIphone(sessionDuLien) {
-    var noeud = $('bandeau-lien');
-    var phrase = doc.querySelector('#vue-lien .entree-phrase');
-    var p = Auth.PHRASES_IPHONE.lien;
-    if (phrase) phrase.textContent = '';
-    Rendu.rendreBandeauReprise(noeud, {
-      quoi: p.quoi, sujet: p.sujet,
-      libelleQuitter: 'Continuer ici',
-      surQuitter: function () {
-        var tenu = lienTenu;
-        lienTenu = null;
-        Rendu.rendreBandeauReprise(noeud, null);
-        if (phrase) phrase.textContent = 'Ouverture du lien…';
-        entrer((tenu && tenu.session) || sessionDuLien).catch(function (e) { console.warn('Entrée :', texteErreur(e)); });
-      },
-      libelleReprendre: 'Comment installer',
-      surReprendre: ouvrirFeuilleInstaller
-    });
-  }
-  var PHRASE_LIEN_EXPIRE = 'Ce lien a expiré ou a déjà servi. Redemande-en un avec « Mot de passe oublié ? ».';
-  var PHRASE_LIEN_NON_VERIFIE = 'Le lien n\'a pas pu être vérifié. Réessaie, ou redemande-en un avec « Mot de passe oublié ? ».';
-
-  // 70 — un fragment d'authentification ne reste JAMAIS dans l'adresse après sa
-  // lecture : ni le jeton (le SDK n'efface que son contenu et laisse « # »), ni
-  // l'erreur (que le SDK laisse en place), ni un `?code=` de flux PKCE.
+  // CPT-7 (23/12/2026) — UN LIEN N'OUVRE JAMAIS DE SESSION (ECRAN-PROFIL §5.6). Les e-mails portent un code depuis le 16/11/2026 et
+  // le SDK ne lit plus l'adresse (`client.js`) : ce qui reste d'un vieux lien (un jeton, une erreur, un `?code=`) est retiré, sans être lu.
   function effacerRetourDeLien() {
     try {
       var u = new URL(racine.location.href);
+      var cles = new URLSearchParams(u.hash.replace(/^#/, ''));
+      if (!['access_token', 'refresh_token', 'error'].some(function (c) { return cles.has(c); }) && !u.searchParams.has('code')) return;
       u.searchParams.delete('code');
       racine.history.replaceState(racine.history.state, '', u.pathname + u.search);
     } catch (e) { /* adresse illisible : rien à retirer */ }
@@ -24194,6 +24163,21 @@
     return rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
   }
 
+  // ── L'app rouverte un autre jour (23/12/2026) ───────────────────────────────────────────────────────────────────────
+  // Une app installée reste en mémoire plusieurs jours : rouverte le lendemain, elle montrait « cette semaine », « aujourd'hui » et le
+  // mois du jour où l'écran avait été dessiné. Au retour au premier plan, si le jour civil a changé, l'écran se redessine par SA route,
+  // le chemin d'un rechargement. Seuls les écrans qui se LISENT et que leur adresse suffit à refaire : une séance, un éditeur, un
+  // questionnaire, une relecture portent un travail en cours. Une feuille ouverte ou un champ sous le doigt attend le retour suivant.
+  var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'parcours', 'exercice', 'profil',
+    'jeu', 'muscles', 'succes', 'deblocages', 'fil', 'activite', 'guilde', 'ami'];
+  function suivreLeJour() {
+    if (!sessionActive || !jourDessine || jourDessine === Moteur.jourCivil(Date.now())) return;
+    if (ECRANS_A_REDESSINER.indexOf(ecranCourant) < 0 || feuille || voileOuvert) return;
+    var a = doc.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
+    rendreRoute(Routeur.analyser(racine.location.pathname));
+  }
+
   // Une seule requête par session, sauf échec : revenir sur l'onglet ne
   // redemande rien tant que la liste est bonne.
   async function chargerSiBesoin() {
@@ -24218,7 +24202,7 @@
 
   async function demarrerApp() {
     vues = {
-      connexion: $('vue-connexion'), lien: $('vue-lien'), liste: $('vue-liste'), detail: $('vue-detail'),
+      connexion: $('vue-connexion'), liste: $('vue-liste'), detail: $('vue-detail'),
       saisie: $('vue-saisie'), routine: $('vue-routine'), seance: $('vue-seance'),
       progression: $('vue-progression'), exercice: $('vue-exercice'),
       volume: $('vue-volume'), poids: $('vue-poids'), profil: $('vue-profil'),
@@ -24409,6 +24393,7 @@
     // réseau, n'attendait plus que le prochain geste. Hors ligne, rien : `online` s'en chargera.
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState !== 'visible') return;
+      suivreLeJour();
       if (horsLigne()) return;
       renvoyerCeQuiAttend();
     });
@@ -24488,9 +24473,7 @@
     brancherMaj();
     ecouterLeReposNatif();
 
-    // 70 — LU AVANT TOUT : l'adresse porte-t-elle un retour de lien ? (sonde
-    // synchrone, sur l'adresse seule ; voir `Auth.retourDeLien`.)
-    var retour = Auth.retourDeLien(racine.location);
+    effacerRetourDeLien();
 
     // Le SEUL chemin qui déconnecte. Une session nulle annoncée par le SDK ne
     // suffit pas : hors réseau, il annonce « pas de session » sans que personne
@@ -24498,13 +24481,7 @@
     // jeton a VRAIMENT disparu du stockage — ce que fait `Auth.deconnecter`, et
     // ce que fait le SDK quand le compte est réellement révoqué.
     Auth.surChangement(function (session, evenement) {
-      // 138 — iPhone, hors de l'app, lien de confirmation : l'entrée attend « Continuer ici » (voir plus bas). La session
-      // reçue est GARDÉE (la plus récente : le jeton peut être rafraîchi pendant l'attente), jamais perdue ni jetée.
-      if (lienTenu && session) {
-        if (evenement === 'PASSWORD_RECOVERY') lienTenu = null;   // une récupération n'attend personne (§5.6)
-        else { lienTenu.session = session; return; }
-      }
-      // 70 — arrivé par un lien de récupération : la feuille du mot de passe
+      // 70 — le code de récupération est bon (`verifyOtp`) : la feuille du mot de passe
       // s'ouvre d'elle-même, dès que l'entrée a posé son premier écran.
       if (session && evenement === 'PASSWORD_RECOVERY') {
         recuperation = 'due';
@@ -24524,75 +24501,8 @@
     // appel réseau : c'est cette attente qui laissait l'écran noir au
     // rechargement hors ligne, alors que les 28 000 séries étaient sur
     // l'appareil (cf. le commentaire de `sessionPersistee`).
-    //
-    // 70 — SAUF UN RETOUR DE LIEN. Le jeton est dans l'adresse, et le SDK le lit
-    // de façon asynchrone : router d'abord (`replaceState` vers /connexion)
-    // l'effaçait avant qu'il soit lu. On ATTEND donc le SDK — seulement dans ce
-    // cas, où le réseau est de toute façon nécessaire —, on retire le fragment,
-    // PUIS on décide. Une session enregistrée reste une session : un vieux lien
-    // ne déconnecte personne.
-    //
-    // ⚠️ ET L'ATTENTE EST BORNÉE, ET ELLE SE VOIT (§5.6). Le SDK vérifie le jeton
-    // auprès du serveur (`/auth/v1/user`), sans délai à lui : un réseau qui ne
-    // répond pas laissait l'écran vide. « Ouverture du lien… » tout de suite ;
-    // `DELAI_LIEN_MS` sans réponse, l'écran de connexion le dit. Le SDK a déjà lu
-    // l'adresse à son initialisation : la nettoyer ne lui retire rien, et s'il
-    // répond plus tard, le rappel de `surChangement` fait entrer (et ouvre la
-    // feuille d'une récupération) — rien d'autre à écrire pour l'entrée tardive.
     var persistee = Auth.sessionPersistee();
-    // ⚠️ 138 (ECRAN-PROFIL §3.5) — UN LIEN DE CONFIRMATION, SUR IPHONE HORS DE L'APP, S'ARRÊTE SUR SA PHRASE.
-    // Le lien ouvre Safari, pas l'app installée, et le stockage de Safari est à part : y entrer en silence
-    // connectait la personne dans une copie qu'elle ne cherchait pas (I-05). La personne décide (« Continuer ici »).
-    //
-    // L'ORDRE DES ÉVÉNEMENTS DU SDK (supabase-js 2.105.1, `GoTrueClient._initialize`, lu dans le dépôt ET relevé au banc
-    // [138], vrai SDK, faux serveur) : le SDK lit le fragment, demande `GET /auth/v1/user`, ENREGISTRE la session
-    // (`_saveSession`), puis émet `PASSWORD_RECOVERY` si le fragment porte `type=recovery`, et `SIGNED_IN` pour TOUT AUTRE
-    // type (signup, magiclink, invite, email_change…), suivi de `INITIAL_SESSION` (la souscription l'attend). Relevé sur un
-    // lien de confirmation : `SIGNED_IN`, `INITIAL_SESSION`, PUIS la lecture de `getSession()` rend la main — les événements
-    // passent AVANT elle. Tous passent par `Auth.surChangement`, qui fait entrer : l'attente est donc POSÉE ICI, de façon
-    // synchrone, avant le premier `await`, sans rien supposer de l'ordre entre l'événement et la lecture de la session ;
-    // `surChangement` GARDE la session reçue au lieu d'entrer. La récupération se distingue AVANT toute décision, sur
-    // l'adresse seule (`retour.recup`, le `type` du fragment) : elle n'attend jamais. Le flux PKCE (`?code=`) ne porte pas
-    // son type : rien n'est arrêté (`retour.implicite` absent).
-    lienTenu = retour && retour.implicite && surIphone() ? { session: null } : null;
-    if (retour) {
-      montrer('lien');
-      var minuteur = null;
-      var depasse = new Promise(function (resoudre) {
-        minuteur = racine.setTimeout(function () { resoudre(DELAI_DEPASSE); }, DELAI_LIEN_MS);
-      });
-      var lue = null;
-      try { lue = await Promise.race([Auth.sessionCourante(), depasse]); } catch (e) { lue = null; }
-      racine.clearTimeout(minuteur);
-      effacerRetourDeLien();
-      var phraseLien = null;
-      if (lue === DELAI_DEPASSE) {
-        lue = null;
-        phraseLien = PHRASE_LIEN_NON_VERIFIE;
-      } else if (!lue) {
-        phraseLien = retour.erreur ? PHRASE_LIEN_EXPIRE : PHRASE_LIEN_NON_VERIFIE;
-      }
-      // 138 — la session QUE LE LIEN A DONNÉE (ni le délai, ni une session déjà enregistrée), et qui n'est pas une récupération.
-      var duLien = lue;
-      if (lienTenu && duLien && recuperation !== 'due') {
-        proposerRetourIphone(duLien);
-        enregistrerSW();
-        Auth.sessionCourante().catch(function () {});
-        return;
-      }
-      // Sans session du lien (expiré, délai) : rien ne change. Un événement gardé en attendant n'est pas perdu.
-      var tenu = lienTenu;
-      lienTenu = null;
-      lue = lue || (tenu && tenu.session) || Auth.sessionPersistee();
-      // Une entrée a pu partir de l'événement du SDK pendant l'attente : elle décide, pas le délai.
-      if (lue) await entrer(lue);
-      else if (!entreeEnCours && !sessionActive) {
-        allerA(Routeur.CONNEXION, {}, true);
-        rendreEntree('connexion');
-        $('erreur-connexion').className = 'erreur ok';
-        $('erreur-connexion').textContent = phraseLien;
-      }
-    } else if (persistee) {
+    if (persistee) {
       await entrer(persistee);
     } else {
       var entree = Routeur.analyser(racine.location.pathname);

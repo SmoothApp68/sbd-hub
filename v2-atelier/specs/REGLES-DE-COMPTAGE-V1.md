@@ -1,5 +1,7 @@
 # Règles de comptage — v1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGLES-DE-COMPTAGE-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 23 août 2026
 **Statut :** décisions prises en session vocale avec Aurélien.
 

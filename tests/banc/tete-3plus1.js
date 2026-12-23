@@ -168,6 +168,9 @@ function fauxSupabase(sc) {
       let b = null; try { b = req.postDataJSON(); } catch (e) { b = null; }
       const lignes = Array.isArray(b) ? b : (b ? [b] : []);
       if (req.method() === 'POST' && (table === 'sessions' || table === 'sets')) upsert(base[table], lignes);
+      // La base garde le profil et rend la ligne ENTIÈRE, pas les seules colonnes envoyées : en janvier, l'annonce de « Ton année » écrit
+      // une colonne, et la ligne tronquée effaçait la semaine de mesure du profil de l'app (23/12/2026).
+      if (table === 'profiles') { Object.assign(base.profiles[0], lignes[0]); return json([base.profiles[0]], 201); }
       if (req.method() === 'PATCH' && table === 'sessions') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const s = base.sessions.find((x) => x.id === id); if (s) Object.assign(s, b); }
       return json(lignes, 201);
     }

@@ -86,18 +86,23 @@ describe('lignesDesSupersets — les phrases du bloc de l\'aperçu', () => {
     const v = G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer });
     expect(v.titre).toBe('Enchaîner des exercices · 2');
     expect(v.lignes[1].texte).toMatch(/Curl biceps haltère et extension triceps poulie haute en superset dans Haut : ≈ \d+ min de moins\./);
+    // les minutes de la séance affichée (arrondies vers le bas), pas celles du journal ; sous la minute, on ne les dit pas
+    expect(G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 150 }).lignes[1].texte).toMatch(/: ≈ 2 min de moins\.$/);
+    expect(G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 20 }).lignes[1].texte).toMatch(/dans Haut\.$/);
     expect(v.lignes[1].boutons).toEqual([{ cle: 'separer:Haut:' + CURL + ':' + EXT, libelle: 'Les séparer' }]);
   });
   test('la raison est facultative : deux puces juste après un geste, puis « Remettre »', () => {
     const v = G.lignesDesSupersets({ choix: 'oui', journal: [], cartes: s.routines, separees: [[CURL, EXT, 'trop_loin']], derniere: [CURL, EXT], nommer });
     expect(v.lignes.map((l) => l.texte)).toEqual([
-      expect.stringMatching(/^Je n’ai trouvé aucune paire/),
+      expect.stringMatching(/^Il ne reste aucune paire dans tes séances\. Celles qui demandent les mêmes types de matériel/),
       'Curl biceps haltère et extension triceps poulie haute : séparés. Pourquoi ? C’est facultatif.',
       'Curl biceps haltère et extension triceps poulie haute : séparés (trop loin).']);
     expect(v.lignes[1].boutons.map((b) => b.cle)).toEqual(['raison:pas_envie', 'raison:trop_loin']);
     expect(v.lignes[2].boutons[0].cle).toBe('remettre:' + CURL + ':' + EXT);
   });
-  test('rien à dire sans « Oui » ni paire séparée', () => {
+  test('rien à dire sans « Oui » (les paires du manque de temps sont dans « Ce que j’ai changé »)', () => {
+    expect(G.lignesDesSupersets({ choix: 'non', journal: s.journal, cartes: s.routines, separees: [[CURL, EXT]], derniere: null, nommer })).toBeNull();
+    expect(G.lignesDesSupersets({ choix: null, journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer })).toBeNull();
     expect(G.lignesDesSupersets({ choix: null, journal: [], cartes: [], separees: [], derniere: null, nommer })).toBeNull();
   });
   test('une paire retouchée depuis (plus contiguë) ne se dit pas', () => {
@@ -116,9 +121,14 @@ describe('profil — `profiles.supersets`', () => {
     expect(Profil.supersetsValides(['oui'])).toBeNull();
     expect(Profil.supersetsValides(null)).toBeNull();
   });
-  test('au plus 40 paires (le CHECK de la base)', () => {
+  test('au plus 40 paires (le CHECK de la base) : la plus ancienne s\'efface, jamais celle qu\'on vient de séparer', () => {
     const refus = Array.from({ length: 60 }, (_, i) => ['a' + i, 'b' + i]);
     expect(Profil.supersetsValides({ choix: 'oui', refus }).refus).toHaveLength(40);
+    const plein = { supersets: { choix: 'oui', refus: refus.slice(0, 40) } };
+    const apres = Profil.avecPaireSeparee(plein, 'neuf', 'autre');
+    expect(apres.refus).toHaveLength(40);
+    expect(apres.refus[39]).toEqual(['neuf', 'autre']);
+    expect(apres.refus[0]).toEqual(['a1', 'b1']);
   });
   test('séparer puis remettre : la même entrée, la raison la plus récente gagne', () => {
     const p = { supersets: { choix: 'oui', refus: [] } };
@@ -163,9 +173,20 @@ describe('THReco — supersets et dégressive', () => {
   test('la dégressive : une note, jamais pour un débutant ni pour 65 ans et plus', () => {
     const v = Reco.vue('degressive', { debutant: false, plus65: false }, null, { aujourdhui: new Date('2026-12-23') });
     expect(v.dit).toBe('une option si le temps te manque');
-    expect(v.raison).toMatch(/6 études \(142 personnes\)/);
-    expect(v.raison).toMatch(/entre 19 et 27 ans/);
+    expect(v.raison).toMatch(/six études et 142 personnes de 19 à 27 ans/);
     expect(Reco.vue('degressive', { debutant: true }, null, {})).toBeNull();
     expect(Reco.vue('degressive', { plus65: true }, null, {})).toBeNull();
+  });
+});
+
+describe('le raccourci de temps après une réponse', () => {
+  test('`raccourcirRoutine` ne groupe aucune paire quand la personne a répondu (les autres étapes compensent) ; sans réponse, comme avant', () => {
+    const structure = base('associer-haut').structures[0];
+    const sans = Moteur.raccourcirRoutine(structure, 40, [], { sansSuperset: true });
+    const avec = Moteur.raccourcirRoutine(structure, 40, []);
+    expect(sans.journal.filter((j) => j.quoi === 'superset')).toEqual([]);
+    expect(avec.journal.filter((j) => j.quoi === 'superset').length).toBeGreaterThan(0);
+    // la suite compense : la séance sans paire du raccourci tient autant que possible la cible
+    expect(Moteur.dureeEstimee(sans.exercices)).toBeLessThanOrEqual(Moteur.dureeEstimee(structure));
   });
 });

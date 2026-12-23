@@ -1852,7 +1852,7 @@
   // 'loin' = elle a dit « trop loin » pour une paire qui demande les deux MÊMES types de matériel que celle-ci (le catalogue connaît le type, pas
   // le poste dans la salle). Une raison absente ou « pas envie » n'écarte que la paire elle-même.
   function separationsDesPaires(cat, refus) {
-    var cle = function (a, b) { return [a, b].sort().join('\u0000'); };
+    var cle = racine.THProfil.clePaire;
     var separees = {}, loin = {};
     liste(refus).forEach(function (p) {
       separees[cle(p[0], p[1])] = true;
@@ -2233,6 +2233,7 @@
   // Une paire du journal qui n'est plus deux lignes contiguës du même groupe (retouchée depuis) ne se dit pas. Aucune paire : on le dit, jamais forcé.
   function lignesDesSupersets(e) {
     var x = e || {}, nom = x.nommer || function (s) { return s; };
+    if (x.choix !== 'oui') return null;   // sans « Oui », le bloc se tait : les paires du manque de temps sont dans « Ce que j'ai changé »
     var bas = function (t) { t = String(t); return t.charAt(0).toLowerCase() + t.slice(1); };
     var raisons = { pas_envie: 'pas envie', trop_loin: 'trop loin' };
     var lignes = [], paires = 0;
@@ -2244,13 +2245,15 @@
       var a = ex[ia], b = ex[ia + 1];
       if (ia < 0 || !b || b.exercise_slug !== j.b || a.groupe_superset === null || a.groupe_superset === undefined || a.groupe_superset !== b.groupe_superset) return;
       paires += 1;
-      lignes.push({ texte: nom(j.a) + ' et ' + bas(nom(j.b)) + ' en superset dans ' + j.routine + ' : ≈ ' + Math.max(1, Math.round(j.gain_s / 60)) + ' min de moins.',
+      // Les minutes sont celles de la séance TELLE QU'AFFICHÉE (`x.gainDe`, la même estimation que partout), arrondies vers le bas ; sous la minute, on ne les dit pas.
+      var gain = typeof x.gainDe === 'function' ? x.gainDe(j.routine, j.a, j.b) : j.gain_s, mn = Math.floor((Number(gain) || 0) / 60);
+      lignes.push({ texte: nom(j.a) + ' et ' + bas(nom(j.b)) + ' en superset dans ' + j.routine + (mn >= 1 ? ' : ≈ ' + mn + ' min de moins' : '') + '.',
                     retire: false, boutons: [{ cle: 'separer:' + j.routine + ':' + j.a + ':' + j.b, libelle: 'Les séparer' }] });
     });
-    var loin = liste(x.journal).reduce(function (t, j) { return t + (j.type === 'aucune_paire' ? (j.ecartees_trop_loin || 0) : 0); }, 0);
     if (x.choix === 'oui' && paires === 0) {
-      lignes.unshift({ texte: 'Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.' +
-        (loin > 0 ? ' Celles qui demandent les mêmes types de matériel que ta réponse « trop loin » sont écartées.' : ''), retire: false, boutons: [] });
+      var apres = liste(x.separees).length > 0 || !!x.derniere;
+      lignes.unshift({ texte: (apres ? 'Il ne reste aucune paire dans tes séances.' : 'Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.') +
+        (liste(x.separees).some(function (p) { return p[2] === 'trop_loin'; }) ? ' Celles qui demandent les mêmes types de matériel que ta réponse « trop loin » sont écartées.' : ''), retire: false, boutons: [] });
     }
     if (x.derniere) {
       lignes.push({ texte: nom(x.derniere[0]) + ' et ' + bas(nom(x.derniere[1])) + ' : séparés. Pourquoi ? C’est facultatif.', retire: false,

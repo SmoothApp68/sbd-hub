@@ -4949,7 +4949,9 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
-  function raccourcirRoutine(structure, cibleMin, exemptes) {
+  // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
+  // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
+  function raccourcirRoutine(structure, cibleMin, exemptes, options) {
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5014,6 +5016,7 @@
     // 4. les supersets : la paire de voisins qui économise le plus (le premier membre perd son repos).
     for (;;) {
       if (tient()) return fin();
+      if (options && options.sansSuperset === true) break;
       var paire = -1, gain = 0;
       for (var a = 0; a + 1 < r.length; a++) {
         var x = r[a], y = r[a + 1];
@@ -15026,7 +15029,7 @@
     'reco.supersets.temps': { type: 'etude', auteur: 'Zhang, Weakley et coll.', annee: 2025, effectif: 'méta-analyse, 19 études, 313 personnes',
       texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
     'reco.degressive.temps': { type: 'etude', auteur: 'Sødal et coll.', annee: 2023, effectif: 'méta-analyse, 6 études, 142 personnes',
-      texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en nettement moins de temps.' },
+      texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en moins de temps.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.

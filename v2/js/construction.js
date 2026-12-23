@@ -54,7 +54,7 @@
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       var exemptes = Generateur.exemptsDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue);
-      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes);
+      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes, { sansSuperset: ctx.supersets === 'oui' || ctx.supersets === 'non' });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;

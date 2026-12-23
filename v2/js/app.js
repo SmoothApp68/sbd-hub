@@ -18693,7 +18693,7 @@
     var refaire = function () { if (c.historique) assemblerLeProgramme(); else defaire(); };
     if (type === 'separer') {
       var parts = reste.split(':'), b = parts.pop(), a = parts.pop();
-      if (Profil.choixDesSupersets(profil) === 'oui') { ecrire(Profil.avecPaireSeparee(profil, a, b)); c.derniereSeparee = [a, b]; }
+      if (c.entree.supersets === 'oui') { ecrire(Profil.avecPaireSeparee(profil, a, b)); c.derniereSeparee = [a, b]; }
       else { c.entree.refus_stables = (c.entree.refus_stables || []).concat([[a, b]]); }
       refaire();
     } else if (type === 'raison' && c.derniereSeparee) {
@@ -18829,7 +18829,15 @@
       } : null,
       // 23/12/2026 — « Enchaîner des exercices ? » : les paires du coach, les paires séparées, la raison facultative.
       supersets: Generateur.lignesDesSupersets({ choix: c.entree.supersets, journal: c.supersetsJournal, cartes: c.routines, separees: c.entree.refus_stables,
-        derniere: c.derniereSeparee || null, nommer: function (slug) { return nommer(slug); } }),
+        derniere: c.derniereSeparee || null, nommer: function (slug) { return nommer(slug); },
+        // Les minutes dites : celles de la séance telle qu'affichée (après le raccourci), la MÊME estimation que la durée de la carte.
+        gainDe: function (seance, a, b) {
+          var rt = c.routines.filter(function (r) { return r.nom === seance; })[0];
+          if (!rt) return 0;
+          var sans = Object.assign({}, rt, { exercices: rt.exercices.map(function (l) {
+            return l.exercise_slug === a || l.exercise_slug === b ? Object.assign({}, l, { groupe_superset: null }) : l; }) });
+          return Moteur.dureeEstimee(structureDuProgramme(sans)) - Moteur.dureeEstimee(structureDuProgramme(rt));
+        } }),
       surSupersets: gererLesSupersets,
       surChangement: function (n) { if (changements[n]) basculerChangement(changements[n].cle); },
       surSeparer: function (cle) { basculerChangement(cle); },

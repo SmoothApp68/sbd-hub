@@ -169,7 +169,7 @@
   function degressive(f, profil) {
     if (f.debutant || f.plus65 === true || (profil && (profil.debutant === true || profil.plus65 === true))) return null;
     return { cles: ['temps'],
-             raison: 'Dans une méta-analyse de 6 études (142 personnes), la dégressive n’a pas montré de différence nette de gain de muscle avec des séries classiques, en moins de temps. Les personnes avaient entre 19 et 27 ans.',
+             raison: 'C’est une option, pas un besoin : la méta-analyse qui la compare aux séries classiques compte six études et 142 personnes de 19 à 27 ans. Peu de recul, donc, pour une personne qui n’est pas dans cette tranche d’âge.',
              sources: ['reco.degressive.temps'] };
   }
 

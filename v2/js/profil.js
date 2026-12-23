@@ -1393,12 +1393,14 @@
   // Au plus 40 paires (le CHECK de la base). Le questionnaire, l'aperçu du programme et le générateur passent tous par ici.
   var RAISONS_DE_SEPARATION = ['pas_envie', 'trop_loin'];
   var SUPERSETS_REFUS_MAX = 40;
+  // La clé d'une paire, quel que soit l'ordre des deux slugs : UNE seule écriture, lue aussi par `Generateur.separationsDesPaires`.
+  function clePaire(a, b) { return [a, b].sort().join('\u0000'); }
   function supersetsValides(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v) || (v.choix !== 'oui' && v.choix !== 'non')) return null;
     var vus = {}, refus = [];
     (Array.isArray(v.refus) ? v.refus : []).forEach(function (p) {
       if (!Array.isArray(p) || typeof p[0] !== 'string' || typeof p[1] !== 'string' || p[0] === p[1] || refus.length >= SUPERSETS_REFUS_MAX) return;
-      var cle = [p[0], p[1]].sort().join('\u0000');
+      var cle = clePaire(p[0], p[1]);
       if (vus[cle]) return;
       vus[cle] = true;
       refus.push(RAISONS_DE_SEPARATION.indexOf(p[2]) >= 0 ? [p[0], p[1], p[2]] : [p[0], p[1]]);
@@ -1411,16 +1413,17 @@
   // Une paire de plus ou de moins dans les refus (une COPIE du profil à écrire) ; `raison` facultative (la dernière dite gagne).
   function avecPaireSeparee(profil, a, b, raison) {
     var s = supersetsDe(profil) || { choix: 'oui', refus: [] };
-    var cle = [a, b].sort().join('\u0000');
-    var refus = s.refus.filter(function (p) { return [p[0], p[1]].sort().join('\u0000') !== cle; });
+    var cle = clePaire(a, b);
+    var refus = s.refus.filter(function (p) { return clePaire(p[0], p[1]) !== cle; });
     refus.push(RAISONS_DE_SEPARATION.indexOf(raison) >= 0 ? [a, b, raison] : [a, b]);
-    return supersetsValides({ choix: s.choix, refus: refus });
+    // 40 au plus : la plus ancienne s'efface, jamais la paire qui vient d'être séparée.
+    return supersetsValides({ choix: s.choix, refus: refus.slice(-SUPERSETS_REFUS_MAX) });
   }
   function sansPaireSeparee(profil, a, b) {
     var s = supersetsDe(profil);
     if (!s) return null;
-    var cle = [a, b].sort().join('\u0000');
-    return supersetsValides({ choix: s.choix, refus: s.refus.filter(function (p) { return [p[0], p[1]].sort().join('\u0000') !== cle; }) });
+    var cle = clePaire(a, b);
+    return supersetsValides({ choix: s.choix, refus: s.refus.filter(function (p) { return clePaire(p[0], p[1]) !== cle; }) });
   }
   // Ce que la construction du programme lit des supersets pour CE profil : le choix et les paires séparées, seulement si la fiche du but porte
   // la question (`supersetsAuProgramme`) et si la personne n'est pas débutante (la question ne lui est pas posée, un vieux « oui » ne vaut rien).
@@ -2851,7 +2854,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, supersetsPourConstruire: supersetsPourConstruire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
+    departCalisthenieValide: departCalisthenieValide, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

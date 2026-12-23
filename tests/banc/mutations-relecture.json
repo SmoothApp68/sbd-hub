@@ -5,7 +5,7 @@
   { "nom": "memoire-refaite-a-chaque-niveau", "fichier": "v2/js/moteur.js",
     "ancien": "if (relectures !== null) return consignePourDeCalcul(seances, avant, options);", "nouveau": "var relAvant = relectures;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] },
-  { "nom": "prudent-oublie-dans-la-cle", "fichier": "v2/js/moteur.js",
-    "ancien": "return [prudent, instant(avant), i,", "nouveau": "return [instant(avant), i,",
+  { "nom": "cle-sans-la-seance", "fichier": "v2/js/moteur.js",
+    "ancien": "return [prudent, instant(avant), i,", "nouveau": "return ''; return [prudent, instant(avant), i,",
     "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js", "tests/unit/v2-seance-jugee.test.js", "tests/unit/v2-recherche-et-retour.test.js", "tests/unit/v2-phrases-et-reps-faites.test.js", "tests/unit/v2-sans-marge-74.test.js"] }
 ]

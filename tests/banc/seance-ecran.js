@@ -5729,7 +5729,21 @@ const SETS_IMPORTES = [
   // tout le reste tombait en cascade. Le découpeur résistant (`seance-sections.js`) l'appelle dans son `catch` : feuille
   // fermée, séance abandonnée PAR LE GESTE DE L'APP (à défaut, le brouillon et la séance en cours de la base de papier
   // sont effacés), retour sur `/saisie`. Elle ne cache rien : l'exception reste un contrôle en échec.
+  // Et d'abord, CE QUE L'ÉCRAN MONTRAIT : « element is not visible » ne dit ni quelle vue avait pris la place, ni quelle feuille, ni si l'app avait
+  // encore sa séance. Lu avant toute remise en état ; dit dans le journal, jamais compté.
+  const direLEcran = async () => {
+    const vu = await page.evaluate(() => {
+      const f = document.getElementById('feuille-seance'), v = document.activeElement;
+      return { adresse: location.pathname, vues: Array.from(document.querySelectorAll('main > section')).filter((x) => !x.hidden).map((x) => x.id),
+        feuille: f && !f.hidden ? (document.getElementById('feuille-contenu').textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160) : null,
+        blocs: document.querySelectorAll('#vue-seance .bloc-seance').length, champ: v && v.tagName, cachee: document.visibilityState,
+        entree: !!(window.THApp && window.THApp.entreeEnCours && window.THApp.entreeEnCours()), sync: (document.getElementById('etat-sync') || {}).textContent };
+    }).catch((e) => ({ illisible: String(e).slice(0, 120) }));
+    logBanc('   · à l’écran au moment de l’exception : ' + JSON.stringify(Object.assign(vu, {
+      enCoursEnBase: base.sessions.filter((x) => x.statut === 'en_cours').map((x) => x.titre), derniersEnvois: base.journal.slice(-6).map((j) => j.op) })));
+  };
   const remettreAPropre = async () => {
+    await direLEcran();
     // Le FAUX SERVEUR d'abord : une section qui plante entre `base.reseau = false` et `base.reseau = true` (le groupe, 91) laissait
     // le réseau refusé pour TOUTES les suivantes (« page.click: Timeout », « routines arrivées = [] » : 60 échecs en cascade).
     base.reseau = true; base.ecrituresSocialesCoupees = false; base.ecrituresSocialesLentes = 0;
@@ -7938,6 +7952,7 @@ const SETS_IMPORTES = [
     const boutonsO = () => page.evaluate(() =>
       Array.from(document.querySelectorAll('#feuille-contenu button')).map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
     const zonesAvant = JSON.stringify(base.zones);
+    try {
     delete ROUTINE_TERRE.routine_exercises[0].zone;
     await aller('/saisie');
     await demarrerRoutine('Terre');
@@ -8013,7 +8028,7 @@ const SETS_IMPORTES = [
     ok('[O] aucune correction d’exercice écrite non plus',
       JSON.stringify(base.zones) === zonesAvant, JSON.stringify(base.zones));
     await abandonner();
-    delete ROUTINE_TERRE.routine_exercises[0].zone;
+    } finally { delete ROUTINE_TERRE.routine_exercises[0].zone; }   // le décor revient même si la section s'arrête en route
     await aller('/saisie');
   }
 

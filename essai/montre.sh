@@ -17,7 +17,7 @@ service() { adb shell dumpsys activity services $P | grep -E "MontreService|isFo
 adb shell settings put global window_animation_scale 0; adb shell settings put global stay_on_while_plugged_in 0; adb shell settings put system screen_off_timeout 1800000
 adb shell settings put global cached_apps_freezer disabled
 adb root; sleep 3; adb wait-for-device
-adb shell "echo '_ --ignore-certificate-errors --disable-features=Translate,TranslateUI --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url=\"https://localhost:8443\"' > /data/local/tmp/chrome-command-line"
+adb shell "echo '_ --ignore-certificate-errors --disable-features=Translate,TranslateUI --disable-fre --custom-tabs-log-service-requests --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url=\"https://localhost:8443\"' > /data/local/tmp/chrome-command-line"
 adb shell chmod 644 /data/local/tmp/chrome-command-line; adb shell am set-debug-app --persistent com.android.chrome
 adb shell dumpsys package com.android.chrome | grep versionName | head -1 | tee -a $S/resume.txt
 adb shell svc bluetooth enable; sleep 3; dis "Bluetooth : $(adb shell settings get global bluetooth_on)"
@@ -27,7 +27,8 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 for p in BLUETOOTH_CONNECT BLUETOOTH_SCAN; do adb shell pm grant app.essai.expediteur android.permission.$p; done
 echo diffuser > /tmp/montre.ordre; nohup ~/venv/bin/python essai/montre.py > /tmp/montre-py.log 2>&1 & sleep 8
 dis "fausse montre : $(tr '\n' '|' < /tmp/montre.log | cut -c1-300) $(tail -3 /tmp/montre-py.log | cut -c1-300)"
-adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 50); do grep -q "APP prete" /tmp/page.log && break; sleep 3; done
+[ -s /tmp/montre.log ] || { cat /tmp/montre-py.log; echo "===== RÉSUMÉ"; echo "la fausse montre ne s'allume pas"; tail -20 /tmp/montre-py.log; exit 1; }
+adb logcat -G 8M; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 50); do grep -q "APP prete" /tmp/page.log && break; sleep 3; done
 sleep 5; dis "ouverte : $(grep -E 'prete|PONT' /tmp/page.log | cut -d' ' -f3- | tr '\n' '|' | cut -c1-600)"
 
 dis "1. PREMIERE FOIS : connecter, autoriser, choisir"
@@ -40,9 +41,9 @@ dis "3. LIAISON PERDUE"; D=$(ms); montre couper; dis "$(attendre 'MONTRE coupe' 
 dis "4. FIN"; sleep 10; dis "$(terminer)"; sleep 3; dis "montre rendue : $(tail -1 /tmp/montre.log) ; service : $(service)"; dis "graphique : $(D=$(ms); ordre recap; attendre 'RECAP' 10 $D)"
 dis "5. SEANCE SUIVANTE, la montre se signale"; sleep 4; D=$(ms); ordre accueil; attendre "APP prete" 40 $D >/dev/null; demarrer; dis "$(attendre 'MONTRE direct' 45 $D)"; sleep 5; dis "$(terminer)"; sleep 3
 dis "6. MONTRE DEJA RELIEE AU TELEPHONE par une autre app : elle ne se signale plus"
-adb logcat -c; adb shell am start -n app.essai.expediteur/.Tenir >/dev/null; sleep 12; dis "tenue : $(adb logcat -d -s TENIR | tail -1) ; $(tail -1 /tmp/montre.log)"; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; sleep 5
+adb logcat -d > $S/logcat-avant.txt; adb logcat -c; adb shell am start -n app.essai.expediteur/.Tenir >/dev/null; sleep 12; dis "tenue : $(adb logcat -d -s TENIR | tail -1) ; $(tail -1 /tmp/montre.log)"; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; sleep 5
 D=$(ms); ordre accueil; attendre "APP prete" 40 $D >/dev/null; demarrer; dis "$(attendre 'MONTRE direct' 45 $D)"; sleep 15; dis "$(points)"
 dis "7. APP BALAYEE puis rouverte"; adb shell input keyevent 187; sleep 3; adb shell input swipe 540 1200 540 100 150; sleep 4; dis "service : $(service)"; adb shell input keyevent 3; sleep 6; D=$(ms); adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; dis "revenue seule : $(attendre 'MONTRE direct' 70 $D)"; sleep 8; dis "$(points)"; dis "$(terminer)"
 adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -40; grep -E " (Montre|Canal) *:" $S/logcat.txt | tail -15; grep ERREUR /tmp/page.log | sort -u | head
 cp /tmp/page.log /tmp/montre.log /tmp/montre-py.log $S/
-echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log
+echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log; echo "--- android"; cat $S/logcat-avant.txt $S/logcat.txt | grep -E " (Montre|Canal|MontreService) *:|requestPostMessageChannel|onMessageChannelReady|warmup\(\)|OriginVerif" | cut -c1-220 | head -60

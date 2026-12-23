@@ -2673,10 +2673,12 @@
   var GENRES_NOTES = ['effort', 'type_serie', 'reglage'];
   // PR 2 — « Sans coach cette fois » et « Remettre le coach » : `{ geste, slug }` (mesure ; la marque elle-même vit sur l'occurrence).
   var GESTES_SANS_COACH = ['sans_coach', 'coach_remis'];
+  // 23/12/2026 — `calage_question` (`{ slug }`) : la recherche de charge a POSÉ la question « Il t'en restait combien ? » sur cet exercice, dans cette séance (écrit au geste de validation, jamais au rendu). Le moteur compte les séances où elle est restée sans réponse (`chargeARechercher` : deux de suite arrêtent la recherche). Aucune colonne : `sessions.gestes`.
+  var GESTES_CALAGE = ['calage_question'];
   // 16/11/2026 (« Essayer la marche ») — `{ geste, slug: départ, vers: marche }` : « Essayer », « Annuler », « Remettre <départ> »,
   // « Continuer », et « Oui, dans <routine> » à la fin. Une mesure : `equilibres.js` ne les lit pas.
   var GESTES_MARCHE = ['marche_essayee', 'marche_annulee', 'marche_remise', 'marche_continuee', 'marche_routine'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE);
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -2713,6 +2715,7 @@
       // MOTEUR §9.39 — `rate_ignoree` : le cas de la réaction et les clés de ses boutons (vide = une phrase seule).
       // 19/11/2026 — « Prendre X kg » sous une réaction au zéro : le cas (`Z1`) suit le geste (la décision reste appliquée si le zéro est corrigé).
       if (g.geste === 'rate_prise' && g.cas === 'Z1') o.cas = g.cas;
+      if (g.geste === 'rate_prise' && typeof g.serie === 'string' && g.serie) o.serie = g.serie;   // 23/12/2026 — la série sous laquelle il est posé (son rang bouge)
       if (g.geste === 'rate_ignoree') {
         if (typeof g.cas === 'string' && g.cas) o.cas = g.cas;
         if (Array.isArray(g.boutons)) o.boutons = g.boutons.filter(function (b) { return typeof b === 'string' && b; });

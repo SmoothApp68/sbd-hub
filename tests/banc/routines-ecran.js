@@ -1666,6 +1666,28 @@ const ALIAS_COMMUNS = [
     (await compter('#liste-routines .poignee')) + ' poignée(s) · ' +
     (await compter('#liste-routines .demarrer')) + ' « Démarrer »');
 
+  // « Une nouvelle version est prête. » tombe pendant qu'on range : chaque barre fixe garde sa place, aucune n'en couvre une autre.
+  const couvert = (sel) => page.evaluate((q) => {
+    const b = document.querySelector(q), r = b.getBoundingClientRect();
+    const d = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return d === b || b.contains(d) ? '' : (d && (d.id || d.className)) || 'rien';
+  }, sel);
+  const reserveAvantMaj = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.tel')).paddingBottom));
+  await page.evaluate(() => {
+    navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
+    navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
+  });
+  await jusqua('bandeau de mise à jour visible', () => page.evaluate(() => !document.getElementById('bandeau-maj').hidden));
+  ok('[maj-ranger] le bandeau de mise à jour ne couvre ni « Annuler » ni « Enregistrer »',
+    (await couvert('#pied-reorg .principal')) === '' && (await couvert('#pied-reorg .discret')) === '' &&
+    (await couvert('#btn-maj-recharger')) === '',
+    'Enregistrer sous : ' + ((await couvert('#pied-reorg .principal')) || 'rien'));
+  ok('[maj-ranger] et la page lui réserve sa place en bas',
+    await page.evaluate((avant) => {
+      const h = Math.ceil(document.getElementById('bandeau-maj').getBoundingClientRect().height);
+      return h > 0 && parseFloat(getComputedStyle(document.querySelector('.tel')).paddingBottom) === avant + h;
+    }, reserveAvantMaj), reserveAvantMaj + ' px avant');
+
   // ③ LA NON-RÉGRESSION DU DÉFILEMENT, MODE OUVERT. Un glissement vertical
   // POSÉ SUR LA CARTE ne doit rien déplacer — il défile. C'est ce que
   // `touch-action: pan-y` hors poignée garantit, et c'est la chose que trois

@@ -44,6 +44,12 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
     expect(Profil.basculerPriorite(trois, 'tractions')).toEqual(['squat_barre', 'developpe_couche_barre']);
   });
 
+  test('`avecPriorite` (« En faire ma priorité ») : un second « oui » ne retire rien', () => {
+    expect(Profil.avecPriorite(['tractions'], 'squat_barre')).toEqual(['tractions', 'squat_barre']);
+    expect(Profil.avecPriorite(['tractions', 'squat_barre'], 'squat_barre')).toEqual(['tractions', 'squat_barre']);
+    expect(Profil.avecPriorite(null, 'squat_barre')).toEqual(['squat_barre']);
+  });
+
   test('`basculerPriorite` ne modifie pas la liste reçue', () => {
     const l = ['squat_barre'];
     Profil.basculerPriorite(l, 'tractions');

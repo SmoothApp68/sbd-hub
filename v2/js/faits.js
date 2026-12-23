@@ -388,7 +388,8 @@
     // d'une séance se lit par sa routine, sinon par la médiane de ses reps (`Moteur.zonesDeLaSeanceDePlan`) — sans lui, 5, 5, 5, 5 sous une routine en
     // Hypertrophie tombait dans Lourd et la suite redonnait la consigne d'HIER. Pas de `neutre` : « J'ai mal » se lit sur les séries (`sets.douleur`).
     function groupeDuJour(seance, series) {
-      return { seance: { debut: seance.debut, routine_id: seance.routine_id || null }, series: series };
+      // 23/12/2026 — son identifiant et ses gestes aussi : sans l'identifiant, la séance du jour n'était jamais « sous consigne » pour la suite (l'annonce disait autre chose que la consigne d'après).
+      return { seance: { id: seance.id, debut: seance.debut, routine_id: seance.routine_id || null, gestes: seance.gestes }, series: series };
     }
 
     // 266 (MOTEUR §9.22 ter) — LES SEMAINES DE SUITE d'un exercice : les semaines civiles (le lundi) où il a une série de travail ; la
@@ -3015,6 +3016,16 @@
       });
       return sortie;
     }
+    // 23/12/2026 (T02 Q42 C) — LA CHARGE LA PLUS LOURDE déjà faite sur un mouvement avant l'instant `avant` : le record de la médaille
+    // (`Modele.recordsDeLExercice(...).lourde`) de chacun de ses `slugs`, le plus haut ; `null` : jamais fait.
+    function chargeLaPlusLourde(c, slugs, avant) {
+      var index = c.catalogue() || {}, max = null;
+      (slugs || []).forEach(function (slug) {
+        var v = Modele.recordsDeLExercice(seancesDuSlug(c, slug), avant, Modele.optionsDeRecord(index[slug] || null)).lourde.charge;
+        if (v !== null && (max === null || v > max)) max = v;
+      });
+      return max;
+    }
     // 202 (MOTEUR §9.32) — D'OÙ VIENT CE MAX : la série (charge, reps) dont `maxEstimesAvantLeTest` tire son estimation, par exercice. Les
     // reps ne sont plus jetées : au-delà de 5, le calcul est moins fiable et le défaut de la semaine de mesure devient « Série au max ».
     // `null` : aucun max estimé, ou un max sans reps connues (un import, un ancien) — alors aucune condition sur les reps.
@@ -3169,6 +3180,7 @@
       joursDeCardioReguliers: joursDeCardioReguliers,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,
       maxEstimesAvantLeTest: maxEstimesAvantLeTest,
+      chargeLaPlusLourde: chargeLaPlusLourde,
       reprisesAvantLeTest: reprisesAvantLeTest,
       seriesDesMaxEstimesAvantLeTest: seriesDesMaxEstimesAvantLeTest,
       entreeFatigue: entreeFatigue,

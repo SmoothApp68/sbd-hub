@@ -145,7 +145,7 @@
         // 23/12/2026 — la discussion du groupe (v2_187) : les durées sont celles des deux tâches programmées de la base.
         { titre: 'Les messages du groupe de séance', texte: 'Seules les personnes du groupe les lisent. Ils sont effacés 24 heures après la fin de la dernière séance du groupe, à une heure près, et tu peux supprimer les tiens avant. Si quelqu’un signale un message ou un commentaire, une copie de son texte est gardée avec le signalement, même si l’original est effacé, pendant un an au plus.' },
         // 23/12/2026 — le pouls en direct (`pouls.js`) : jamais envoyé, donc absent de « Ce qui est enregistré » et de l'export.
-        { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, affiché, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
+        { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, montré à la fin de la séance, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
         // 19/11/2026 — la montre Garmin : voir `blocsGarmin` (fonction à venir tant que GARMIN_OUVERT est faux).
         { titre: 'Montre Garmin', garmin: true },

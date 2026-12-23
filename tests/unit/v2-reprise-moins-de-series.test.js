@@ -141,10 +141,31 @@ describe('le plan : les lignes en trop partent à la création, les invariants t
     expect(T.lignesARetirer(plan(calcul(avant(56), RETOUR)).p)).toEqual([]);
     expect(T.lignesARetirer(plan(calcul(avant(100), RETOUR, { depuis: null })).p)).toEqual([]);
   });
-  test('une série validée ne part jamais, et « + Série » reste libre ensuite (le retrait ne se rejoue pas au rendu)', () => {
-    const v = plan(calcul(avant(100), RETOUR), { series: 3 });
-    expect(T.lignesARetirer(v.p).map((l) => l.iSerie)).toEqual([2]);
+  test('une seule réduction : « une série de moins » de la sèche en cours ne s’ajoute pas ce jour-là (le même décor, sans reprise, la porte)', () => {
+    const seche = { serieDeMoins: { active: true }, prioritaires: [] };
+    const sans = plan(calcul(avant(56), RETOUR), { escalier: seche });
+    expect(sans.x.consigne.serieDeMoins).toEqual({ routine: 4, series: 3 });
+    const v = plan(calcul(avant(100), RETOUR), { escalier: seche });
+    expect([v.x.consigne.serieDeMoins, v.x.consigne.retourSeries]).toEqual([undefined, { series: 2, routine: 4 }]);
+    expect(T.lignesAEnlever(v.p)).toEqual([]);
     expect(v.erreurs).toEqual([]);
+  });
+  test('une série validée ne part jamais ; une ligne rajoutée ensuite (« + Série ») ne casse aucun invariant', () => {
+    const r = calcul(avant(100), RETOUR), v = plan(r);
+    const avecSeries = (se) => { const e = Object.assign({}, v.e, { seance: Object.assign({}, v.e.seance, { exercices: se.exercices }) }); const p = T.planDeSeance(e); return { p, erreurs: T.verifierPlan(p, e).erreurs }; };
+    // Trois séries déjà faites sur quatre : seule la quatrième, pas faite, part.
+    const faites = Object.assign({}, v.se, { exercices: v.se.exercices.map((x) => Object.assign({}, x, { series: x.series.map((q, k) => (k < 3
+      ? Object.assign({}, q, { charge_kg: r.consigne.ligne.charge, reps: r.consigne.ligne.vise, validee_a: midi(RETOUR) }) : q)) })) });
+    const f = avecSeries(faites);
+    expect(T.lignesARetirer(f.p).map((l) => l.iSerie)).toEqual([3]);
+    expect(f.erreurs).toEqual([]);
+    // La coupe faite (2 lignes), la personne en rajoute une : elle reste hors de la consigne, sans erreur.
+    let se = v.se;
+    T.lignesARetirer(v.p).forEach((l) => { se = S.retirerSerie(se, l.iExo, l.iSerie); });
+    se = S.ajouterSerie(se, 0, 'plus-1');
+    const a = avecSeries(se);
+    expect(a.p.exercices[0].lignes.map((l) => l.role)).toEqual(['ligne', 'ligne', 'hors']);
+    expect(a.erreurs).toEqual([]);
   });
 });
 

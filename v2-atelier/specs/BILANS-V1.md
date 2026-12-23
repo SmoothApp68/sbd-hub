@@ -237,6 +237,9 @@ la liste du niveau (exercice, date, chacun mène à sa séance), le **bronze est
 dans `annee.js` ni `rendu.js`). La carte de la story dit « N médailles : a or, b argent, c bronze » et ses trois lignes prennent l'or d'abord. Le récap de fin de séance range ses
 médailles par niveau, un disque or/argent/bronze devant chacune. Le bilan de la saison (« Nouvelles charges max ») ne change pas.
 
+> **Delta du 23/12/2026 (revue des écrans).** Une pastille dit son état : ouverte (fond plein, contour clair), fermée, ou **éteinte à zéro** (`disabled`, `aria-expanded=false`) : un niveau sans
+> médaille ne s'ouvre pas, puisqu'il n'a rien à montrer.
+
 ### Delta du 11/12/2026 (règle finale) — les ors de la période
 
 La saison et l'année disent « **N ors gagnés, M encore en titre au 31 décembre.** » (un écran « Tes ors ») : N = les médailles OR des séances de la période, M = les exercices dont la

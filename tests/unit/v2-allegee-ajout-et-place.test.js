@@ -159,7 +159,7 @@ describe('PR 4 — l’app allège l’exercice qu’on vient d’ajouter', () =
       planActuel: () => T.planDeSeance(entree()),
       apresGeste: async () => { ctx.gestes++; } };
     vm.createContext(ctx);
-    ['exerciceAjoute', 'allegeePourAjout'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['exerciceAjoute', 'retirerLesLignesDuCoach', 'allegeePourAjout'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   }
 

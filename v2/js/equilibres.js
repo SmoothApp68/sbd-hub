@@ -204,7 +204,9 @@
       ordreDes = Object.keys(rangs).sort(function (a, b) { return rangs[a] - rangs[b] || (a < b ? -1 : 1); });
       var seance = { id: s.id, debut: s.debut, fin: s.fin || null, statut: s.statut || null, routine_id: s.routine_id || null, lundi: lundi, jour: jourCivil, slugs: slugs,
                      gestes: liste(s.gestes).filter(function (g) { return g && /^(raccourci|machine_prise|remplacement|ajout_serie|retrait)$/.test(g.geste); }), series: series, nTravail: travail.length, prevu: liste(s.prevu), ordre: ordreDes,
-                     allegee: s.decharge === true || Moteur().dansPeriodes(e.periodesAllegees, jourCivil) };
+                     allegee: s.decharge === true || Moteur().dansPeriodes(e.periodesAllegees, jourCivil),
+                     // Second lot de la reprise (23/12/2026) : le coach a retiré des séries à cette séance (`reprise_series`).
+                     reprise: liste(s.gestes).some(function (g) { return g && g.geste === 'reprise_series'; }) };
       w.seances.push(seance);
       seancesParId[s.id] = seance;
     });
@@ -992,9 +994,10 @@
   // ── Le TEMPS : les séances écourtées ───────────────────────────────────────────────────────────────────────────
   // Écourtée : moins de 75 % des séries que sa routine prévoyait quand elle a commencé (`prevuDeLaRoutine`, gardé sur la séance ; une
   // séance d'avant le 23/12/2026 ne le porte pas : elle n'est pas jugée), ou « J'ai peu de temps ». Une séance plus longue
-  // que prévu ne compte jamais. Les séances d'une période allégée sont écartées (ni comptées ni jugées).
+  // que prévu ne compte jamais. Les séances d'une période allégée sont écartées (ni comptées ni jugées), et celles où le coach a lui-même retiré
+  // des séries pour une reprise aussi (`reprise`) : faire ce que le coach demandait n'est pas écourter.
   function ecourteeOuNon(s) {
-    if (s.allegee) return null;
+    if (s.allegee || s.reprise) return null;
     var raccourci = s.gestes.some(function (g) { return g && g.geste === 'raccourci'; });
     if (raccourci) return true;
     var prevu = s.prevu.reduce(function (t, x) { return t + x.n; }, 0);

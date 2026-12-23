@@ -714,7 +714,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
     await b.vue().surCreer();
     expect(b.journal.profil.map((x) => [x.programme_construit_dossier, x.exercices_ecartes])).toEqual([['Mon programme', undefined]]);
     const refuse = b.ctx.construit.routines[2].exercices[0].exercise_slug;
-    b.vue().surExercice(2, 0);
+    b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
     coupe = false;
     await b.vue().surCreer();

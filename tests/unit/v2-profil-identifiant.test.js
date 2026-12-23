@@ -63,7 +63,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
                devenirEcrivain: () => Promise.resolve(true) },
-      seanceLue: true, fileLue: true,
+      seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
       local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
       sessionActive: null, profil: null, etat: null, verificationSeance: null,
       entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0,
@@ -93,7 +93,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
     };
     vm.createContext(ctx);
-    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'chargerSeanceLocale', 'chargerBrouillonLocal']
+    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, journal,
       // La synchronisation en vol se libère quand elle a commencé (l'entrée enchaîne plusieurs `await`).
